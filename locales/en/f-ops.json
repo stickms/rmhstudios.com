@@ -79,5 +79,7 @@
   "tab-errors": "Errors",
   "tab-experiments": "Experiments",
   "tab-notices": "Notices",
-  "tab-routes": "Dead routes"
+  "tab-routes": "Dead routes",
+  "desk-route": "Route",
+  "desk-views": "Views"
 }

@@ -11,8 +11,11 @@ use http_body_util::{Either, Full};
 use serde::Deserialize;
 
 use crate::Body;
+use crate::play::Script;
 
 pub const BASE: &str = "/assets/rs/";
+const SCRIPT: &str = "text/javascript; charset=utf-8";
+const WASM: &str = "application/wasm";
 
 /// What a page with islands loads.
 #[derive(Deserialize, Clone, Default)]
@@ -29,6 +32,8 @@ pub struct Entry {
 
 pub struct Client {
     pub entry: Entry,
+    /// The games there are (`scripts/web-rs/games.mjs`), by id.
+    pub games: HashMap<String, Script>,
     files: HashMap<String, File>,
 }
 
@@ -46,13 +51,36 @@ impl Client {
         };
         let entry: Entry = serde_json::from_slice(&read("entry.json")?).map_err(|e| format!("entry.json: {e}"))?;
         let mut files = HashMap::new();
-        let parts = entry.parts.iter().map(|name| (name, "application/wasm"));
-        for (name, kind) in
-            [(&entry.js, "text/javascript; charset=utf-8"), (&entry.wasm, "application/wasm")].into_iter().chain(parts)
-        {
+        let parts = entry.parts.iter().map(|name| (name, WASM));
+        for (name, kind) in [(&entry.js, SCRIPT), (&entry.wasm, WASM)].into_iter().chain(parts) {
             files.insert(name.clone(), File { kind, plain: read(name)?, brotli: read(&format!("{name}.br")).ok() });
         }
-        Ok(Self { entry, files })
+        // The games' own, on a build that has them.
+        let mut games: HashMap<String, Script> = match read("games/games.json") {
+            Ok(list) => serde_json::from_slice(&list).map_err(|e| format!("games.json: {e}"))?,
+            Err(_) => HashMap::new(),
+        };
+        for game in games.values_mut() {
+            for (name, kind) in [(&mut game.js, SCRIPT), (&mut game.wasm, WASM)] {
+                *name = ["games/", name].concat();
+                files.insert(name.clone(), File { kind, plain: read(name)?, brotli: read(&format!("{name}.br")).ok() });
+            }
+        }
+        Ok(Self { entry, games, files })
+    }
+
+    /// Serves these files too: what the games' sheets name.
+    pub fn add(&mut self, files: impl Iterator<Item = (String, Bytes)>) {
+        self.files.extend(files.map(|(name, plain)| {
+            let kind = match name.rsplit('.').next() {
+                Some("woff2") => "font/woff2",
+                Some("webp") => "image/webp",
+                Some("png") => "image/png",
+                Some("svg") => "image/svg+xml",
+                _ => "application/octet-stream",
+            };
+            (name, File { kind, plain, brotli: None })
+        }));
     }
 
     pub fn answer(&self, name: &str, request: &HeaderMap) -> Option<Response<Body>> {

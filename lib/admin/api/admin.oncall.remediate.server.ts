@@ -3,6 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
 import { logAdminAction } from '@/lib/admin-audit.server';
+import { invalidateCached } from '@/lib/cached.server';
 import { oncallClient } from '@/lib/oncall/client.server';
 import { alarmIdOf, isRemediationId, remediationsFor } from '@/lib/oncall/remediations';
 import { availability, RemediationError, runRemediation } from '@/lib/oncall/remediate.server';
@@ -37,6 +38,8 @@ export const route = apiRoute('/api/admin/oncall/remediate', {
       } catch {
         return Response.json({ ok: false, error: 'The watchdog did not answer.' });
       }
+      // Refusals included: the page is drawn again straight away and must not be answered from the 10 s cache.
+      await invalidateCached('oncall:overview');
       const alarm = overview.alarms.find((a) => a.key === body.key);
       if (!alarm) return Response.json({ ok: false, error: 'That alarm no longer exists.' }, { status: 404 });
       if (alarm.state !== 'firing') return Response.json({ ok: false, error: 'That alarm is already resolved.' });

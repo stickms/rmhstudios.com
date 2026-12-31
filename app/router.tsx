@@ -191,7 +191,8 @@ export function getRouter() {
     const stopRecording = router.subscribe('onResolved', (event) => {
       if (event.fromLocation?.pathname !== event.toLocation.pathname) before = event;
     });
-    void import('@/lib/router/route-announce-client').then(({ installRouteAnnouncer }) => {
+    void import('@/lib/router/route-announce-client').then(({ installRouteAnnouncer, followToRustPages }) => {
+      void followToRustPages(router);
       stopRecording();
       installRouteAnnouncer(router, undefined, before);
     });

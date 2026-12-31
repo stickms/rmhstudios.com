@@ -412,6 +412,14 @@ BASE_URL=http://localhost:7005 node testing/e2e/rust-pages.mjs --member         
 BASE_URL=http://localhost:7005 node testing/e2e/early-page.mjs                    # pages while their lists are on their way
 ```
 
+#### Games drawn by Rust
+
+`testing/e2e/rust-games.mjs` opens every game of `web-rs/games/` for a visitor and a member at 1280 and 390 px, in
+Arabic, on the way from the site and back, and with a script that is late or broken; then it runs the game's own
+`e2e.mjs`. `games-kit.mjs` checks the canvas, held keys and the hub on a page that is never on the site. With
+`REACT_URL`, the Node app itself, saves are carried between the two versions.
+[How a game is proven](./rust-games.md#move-a-game)
+
 ### 5d. The globe and the space, frame by frame (hand-run in Chromium, Firefox and WebKit)
 
 `testing/e2e/liquid-frames.mjs` reads every frame while a hand points, presses and goes from page to page. The light

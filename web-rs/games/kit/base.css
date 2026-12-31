@@ -1,0 +1,160 @@
+/* What every game's page begins with, before the game's own sheet (docs/rust-games.md). The site's sheets are not here:
+   nothing of theirs reaches a game, and nothing of a game's reaches them. */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+body {
+  min-height: 100dvh;
+  font-family: system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+a {
+  color: inherit;
+}
+b,
+strong {
+  font-weight: bolder;
+}
+ol,
+ul {
+  list-style: none;
+}
+img,
+svg,
+canvas,
+video {
+  display: block;
+  vertical-align: middle;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: transparent;
+}
+button {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* Until the game runs. */
+.play-wait {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+}
+.play-turn {
+  width: 32px;
+  height: 32px;
+  border: 2px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: play-turn 1s linear infinite;
+}
+@keyframes play-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+html[data-jelly-motion='still'] .play-turn {
+  animation: none;
+}
+/* It says so when it takes long, without a script: that may be what did not come. */
+.play-late {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  visibility: hidden;
+  animation: play-late 0s 10s forwards;
+}
+@keyframes play-late {
+  to {
+    visibility: visible;
+  }
+}
+.play-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.play-ways a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid currentColor;
+  text-decoration: none;
+}
+.play-ways a:focus-visible,
+.play-toast a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.play-toast {
+  position: fixed;
+  z-index: 90;
+  inset-inline: 0;
+  bottom: calc(16px + var(--safe-bottom));
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  min-height: 48px;
+  color: #fff;
+  background: #17171a;
+  border: 1px solid #55555c;
+  font-size: 14px;
+}
+.play-toast a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
