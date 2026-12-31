@@ -35,7 +35,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("predictions", _) => "predictions",
         ("create" | "analytics" | "drafts", _) => "create",
         ("messages" | "groups", _) => "inbox",
-        ("tools", _) => "tools",
+        ("tools" | "mjify", _) => "tools",
         ("services", _) => "services",
         ("ventures", _) => "ventures",
         ("developer", _) => "developer",

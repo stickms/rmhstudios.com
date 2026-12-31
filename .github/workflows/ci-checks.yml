@@ -304,6 +304,7 @@ jobs:
             # What the pages compile in: the site's stylesheets and the views of the space. The Dockerfile's rust stages copy
             # the same.
             /lib/planet/space/views.json
+            /features/mjify/core/src/
             /components/explore/explore-index.css
             /components/explore/explore-modal.css
             /components/explore/nebula/nebula.css

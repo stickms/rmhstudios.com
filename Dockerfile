@@ -611,6 +611,8 @@ RUN cargo chef prepare --recipe-path recipe.json
 COPY components/explore/explore-index.css components/explore/explore-modal.css /src/components/explore/
 COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
 COPY lib/planet/space/views.json /src/lib/planet/space/
+# The solver and sim the idle takeover compiles in (crates/mjify-sim).
+COPY features/mjify/core/src /src/features/mjify/core/src/
 
 FROM rust-chef AS rust-deps
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
@@ -637,6 +639,7 @@ COPY web-rs/crates ./web-rs/crates
 COPY web-rs/games ./web-rs/games
 COPY --from=rust-planner /src/components ./components
 COPY --from=rust-planner /src/lib ./lib
+COPY --from=rust-planner /src/features ./features
 COPY scripts/web-rs/client.mjs scripts/web-rs/games.mjs ./scripts/web-rs/
 RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web-rs/client \
     && WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --out /layers/web-rs-client/app/web-rs/client/games \
