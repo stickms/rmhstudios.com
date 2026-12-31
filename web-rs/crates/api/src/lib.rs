@@ -7,6 +7,7 @@ pub mod cache;
 pub mod catalog;
 pub mod chats;
 pub mod client_ip;
+pub mod compress;
 pub mod cursor;
 pub mod db;
 pub mod endpoint;
@@ -20,13 +21,16 @@ pub mod idempotency;
 pub mod js;
 pub mod limit;
 pub mod metrics;
+pub mod outbound;
 pub mod paths;
 pub mod people;
 pub mod posts;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
+pub mod safe_fetch;
 pub mod session;
+pub mod storage;
 pub mod stream;
 pub mod valid;
 pub mod visible;
@@ -56,6 +60,8 @@ pub struct App {
     /// The channels of the streams, shared with Node.
     pub bus: Arc<bus::Bus>,
     pub cache: Arc<cache::Cache>,
+    /// Files (`storage::Storage`).
+    pub storage: storage::Storage,
     pub limiter: limit::Limiter,
     pub build: Build,
     keys: session::Keys,
@@ -273,6 +279,7 @@ impl Api {
             bus: bus::Bus::new(redis.clone()),
             redis,
             build,
+            storage: storage::Storage::from_env(),
         };
         let endpoints = switched(endpoints::all(), &std::env::var("WEB_RS_API_OFF").unwrap_or_default())?;
         let mut headers = vec![

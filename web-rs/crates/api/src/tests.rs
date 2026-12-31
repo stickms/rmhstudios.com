@@ -16,6 +16,7 @@ fn app() -> Arc<App> {
         read: db.clone(),
         db,
         bus: crate::bus::Bus::new(None),
+        storage: crate::storage::Storage::folder(std::env::temp_dir().join("rmh-api-tests")),
         redis: None,
         cache: cache::Cache::new(None),
         limiter: limit::Limiter::new(None, Some("1")),
