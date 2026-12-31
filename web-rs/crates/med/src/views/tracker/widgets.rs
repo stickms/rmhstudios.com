@@ -7,13 +7,15 @@ use site_ui::icons::{Icon, icon};
 use site_ui::islands::menu::{AnchoredMenu, MenuState};
 
 use crate::query::use_query;
+use crate::ui::controls::Choice;
+use crate::ui::listbox::{Group, Listbox};
 use crate::web;
 
 /// Signals that a page's saved data changed, so that what is read from it under a disclosure asks again.
 #[derive(Clone, Copy)]
 pub struct Changed(pub RwSignal<u32>);
 
-/// A `<select>` that always shows `value`: a choice that is refused stays as it was.
+/// A select that always shows `value`: a choice that is refused stays as it was.
 #[component]
 pub fn Select(
     #[prop(into, optional)] label: Option<String>,
@@ -23,49 +25,25 @@ pub fn Select(
     #[prop(into, optional)] disabled: Signal<bool>,
     #[prop(optional)] id: Option<&'static str>,
     #[prop(default = "")] class: &'static str,
+    #[prop(default = "")] container: &'static str,
 ) -> impl IntoView {
-    let node = NodeRef::<leptos::html::Select>::new();
-    let show = move || {
-        if let Some(select) = node.get_untracked() {
-            select.set_value(&value.get_untracked());
-        }
-    };
-    Effect::new(move || {
-        value.track();
-        options.track();
-        if node.get().is_some() {
-            show();
-        }
+    let groups = Signal::derive(move || {
+        vec![Group {
+            label: String::new(),
+            options: options.get().into_iter().map(|(value, label)| Choice { value, label }).collect(),
+        }]
     });
     view! {
-        <select
-            node_ref=node
-            id=id
-            class=format!("medapp-select {class}")
-            aria-label=label
-            disabled=move || disabled.get()
-            on:change=move |e| {
-                let picked = event_target_value(&e);
-                show();
-                on_change.run(picked);
-            }
-        >
-            {move || {
-                let current = value.get();
-                options
-                    .get()
-                    .into_iter()
-                    .map(|(v, words)| {
-                        let on = v == current;
-                        view! {
-                            <option value=v selected=on>
-                                {words}
-                            </option>
-                        }
-                    })
-                    .collect_view()
-            }}
-        </select>
+        <Listbox
+            label=label
+            id=id.map(str::to_owned)
+            value=value
+            groups=groups
+            on_change=on_change
+            disabled=disabled
+            class=class
+            container=container
+        />
     }
 }
 

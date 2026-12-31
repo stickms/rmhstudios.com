@@ -10,9 +10,10 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use leptos::prelude::*;
+
+use super::listbox::Listbox;
 use serde::de::DeserializeOwned;
 use site_ui::i18n::use_t;
-use site_ui::icons::{Icon, icon};
 
 use super::controls::{Choice, MedMultiSelect};
 use super::labels;
@@ -202,14 +203,9 @@ pub fn use_typed(med: Med, initial: Option<String>) -> (RwSignal<String>, Callba
     (text, typed)
 }
 
-#[derive(Clone, PartialEq)]
-pub struct Group {
-    /// The `<optgroup>`'s label; empty for options outside one.
-    pub label: String,
-    pub options: Vec<Choice>,
-}
+pub use super::listbox::Group;
 
-/// A select drawn as a field (`MedSelect.tsx`), with the platform's list.
+/// A select drawn as a field (`MedSelect.tsx`).
 #[component]
 pub fn MedSelect(
     #[prop(into)] label: String,
@@ -218,46 +214,8 @@ pub fn MedSelect(
     #[prop(into)] groups: Signal<Vec<Group>>,
     #[prop(default = false)] compact: bool,
 ) -> impl IntoView {
-    let option = move |o: Choice| {
-        let on = {
-            let v = o.value.clone();
-            move || value.get() == v
-        };
-        view! {
-            <option value=o.value selected=untrack(&on) prop:selected=on>
-                {o.label}
-            </option>
-        }
-    };
-    view! {
-        <span class="relative block" data-slot="select-control">
-            <select
-                class=if compact {
-                    "medapp-select medapp-select--compact appearance-none w-full"
-                } else {
-                    "medapp-select appearance-none w-full"
-                }
-                aria-label=label
-                on:change:target=move |e| on_change.run(e.target().value())
-            >
-                {move || {
-                    groups
-                        .get()
-                        .into_iter()
-                        .map(|group| {
-                            let options = group.options.into_iter().map(option).collect_view();
-                            if group.label.is_empty() {
-                                options.into_any()
-                            } else {
-                                view! { <optgroup label=group.label>{options}</optgroup> }.into_any()
-                            }
-                        })
-                        .collect_view()
-                }}
-            </select>
-            {icon(Icon::ChevronDown, "pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2")}
-        </span>
-    }
+    let class = if compact { "medapp-select--compact" } else { "" };
+    view! { <Listbox label=label value=value groups=groups on_change=on_change class=class /> }
 }
 
 fn choice(value: impl Into<String>, label: impl Into<String>) -> Choice {

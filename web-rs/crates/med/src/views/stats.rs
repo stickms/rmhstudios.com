@@ -18,6 +18,8 @@ use crate::engine::state_names;
 #[cfg(feature = "ssr")]
 use crate::query::Cache;
 use crate::query::use_query;
+use crate::ui::controls::Choice;
+use crate::ui::listbox::{Group, Listbox};
 use crate::ui::{MedEmpty, MedSignedOut, PageHead};
 use crate::web::{self, Failure};
 
@@ -205,7 +207,7 @@ fn field(
     }
 }
 
-/// A native select; the first option is "Not set".
+/// A select; the first option is "Not set".
 fn select(
     form: Form,
     id: String,
@@ -213,34 +215,17 @@ fn select(
     get: fn(&Draft) -> String,
     set: fn(&mut Draft, String),
 ) -> impl IntoView {
-    let value = move || form.draft.with(get);
-    let chosen = untrack(value);
+    let value = Signal::derive(move || form.draft.with(get));
     let not_set = use_t("medschools").s("stats-not-set", "Not set");
-    view! {
-        <select
-            id=id
-            class="medapp-field medapp-select"
-            disabled=move || form.busy.get()
-            prop:value=value
-            on:change:target=move |e| {
-                let picked = e.target().value();
-                form.change(|d| set(d, picked));
-            }
-        >
-            <option value="">{not_set}</option>
-            {options
-                .into_iter()
-                .map(|(v, label)| {
-                    let on = v == chosen;
-                    view! {
-                        <option value=v selected=on>
-                            {label}
-                        </option>
-                    }
-                })
-                .collect_view()}
-        </select>
-    }
+    let mut all = vec![(String::new(), not_set.to_owned())];
+    all.extend(options);
+    let groups = Signal::stored(vec![Group {
+        label: String::new(),
+        options: all.into_iter().map(|(value, label)| Choice { value, label }).collect(),
+    }]);
+    let picked = Callback::new(move |picked: String| form.change(|d| set(d, picked)));
+    let disabled = Signal::derive(move || form.busy.get());
+    view! { <Listbox id=id value=value groups=groups on_change=picked disabled=disabled /> }
 }
 
 fn attempt_row(form: Form, i: usize) -> impl IntoView {
