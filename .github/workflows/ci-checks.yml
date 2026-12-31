@@ -308,6 +308,9 @@ jobs:
             /web-rs/
             # A test holds the theme's version to React's (crates/ui/src/calc/upkeep.rs).
             /lib/themes/tokens.ts
+            # Tests hold the live hub's rate limits and protocol version to Node's (crates/live-hub).
+            /lib/shared/realtime/protocol.ts
+            /server/socket-server/config.ts
             # Tests hold the passwords' words and the error pages' words to the site's.
             /lib/toolbox/password-words.ts
             /locales/en/c-ui.json
@@ -357,7 +360,7 @@ jobs:
         run: cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings
       - name: Tests
         working-directory: web-rs
-        run: cargo test --locked
+        run: cargo test --locked --no-fail-fast
       # Each game is a crate of its own that nothing else depends on (docs/rust-games.md).
       - name: Games
         working-directory: web-rs
@@ -365,7 +368,7 @@ jobs:
           games=$(for game in games/*/; do echo "-p $(basename "$game")"; done; echo "-p kit-proof -p gl-proof -p live")
           cargo clippy --all-targets --locked $games -- -D warnings
           cargo clippy --target wasm32-unknown-unknown --locked $games -- -D warnings
-          cargo test --locked $games
+          cargo test --locked --no-fail-fast $games
       - name: Save the Rust build
         if: success() && github.ref == 'refs/heads/main' && steps.cargo.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -14,7 +14,7 @@ use web_sys::{Element, HtmlInputElement, HtmlSelectElement, MessageEvent};
 use super::call::peer;
 use super::dom::{esc, find, set_attr};
 use super::socket::{Auth, Heard, Socket};
-use super::{api, lazy, listen, motion, stay};
+use super::{api, lazy, listen, moderate_button, motion, stay};
 use crate::i18n::use_t;
 use crate::icons::{Icon, markup};
 use crate::islands::toast;
@@ -100,7 +100,8 @@ fn connect(room: &Room) {
         })
     });
     let held = room.clone();
-    let socket = Socket::open(&origin, "/socket/", protocol, auth, move |_, heard| match heard {
+    // `hub=live`, as the React room and the room's voice say (`server/socket-server/live-hub.ts`).
+    let socket = Socket::open(&origin, "/socket/?hub=live", protocol, auth, move |_, heard| match heard {
         // Every connect, reconnects included: the hub forgot this socket's room.
         Heard::Connected { .. } => {
             held.held.borrow_mut().connected = true;
@@ -345,6 +346,10 @@ fn wire(room: &Room) {
     listen(&room.page, "click", false, move |event| {
         let Some(target) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
         let Ok(Some(button)) = target.closest("button") else { return };
+        if button.has_attribute("data-admin-moderate") {
+            moderate_button::open(&button, "space", "/spaces");
+            return;
+        }
         if let Some(emoji) = button.get_attribute("data-react") {
             if emit(&held, "space:react", json!({ "spaceId": held.id, "emoji": emoji })) {
                 burst(&held, &emoji);

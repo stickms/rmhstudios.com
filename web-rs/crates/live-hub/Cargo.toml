@@ -1,0 +1,28 @@
+# The hub for calls, group voice calls and live rooms (server/socket-server's `call`, `group-call` and `spaces`
+# handlers), for the day it serves them: the same events, the same words. The games stay with Node (server/CLAUDE.md).
+[package]
+name = "live-hub"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "rmh-live"
+path = "src/main.rs"
+
+[dependencies]
+site-api = { path = "../api" }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query", "json"] }
+getrandom = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+serde.workspace = true
+serde_json.workspace = true
+socketioxide = { version = "0.19", features = ["extensions"] }
+tokio = { version = "1", features = ["macros", "net", "rt", "signal", "sync", "time"] }
+tokio-postgres = "0.7"
+tower-http = { version = "0.6", features = ["cors"] }
+url = "2"
+
+[lints]
+workspace = true

@@ -165,10 +165,6 @@ fn missing() -> AnyView {
 /// A post with its reply box and replies, to stand in another page (/qotd): the post and its replies at `at` and after,
 /// then the badges. None where React's page is wanted, as on the post's own.
 pub(super) fn letter(answers: &Answers, at: usize) -> Option<AnyView> {
-    let user = use_user();
-    if user.as_ref().is_some_and(|user| user.is_admin) {
-        return None;
-    }
     let post: Post = answers.found(at)?;
     let replies: Vec<Reply> = answers.found(at + 1)?;
     let now = now();

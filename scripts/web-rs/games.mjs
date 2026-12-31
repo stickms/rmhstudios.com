@@ -9,6 +9,9 @@
  *
  * A game that is not named keeps the files it has. Needs what client.mjs needs. A game may say in its page.json what it
  * may weigh (`most`, KB compressed); 200 is the limit otherwise.
+ *
+ * BALATRO_MP_TEST=1 with --quick gives /balatro the multiplayer browser tests' way in (the crate's `mp-test` feature,
+ * docs/rust-games.md). It is refused for anything that may ship.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -45,6 +48,8 @@ const out = resolve(outAt < 0 ? join(WORKSPACE, 'client/games') : args.splice(ou
 const QUICK = args.includes('--quick');
 const STRICT = Boolean(process.env.CI || process.env.WEB_RS_STRICT);
 if (QUICK && STRICT) throw new Error('--quick is not for what ships');
+const MP_TEST = process.env.BALATRO_MP_TEST === '1';
+if (MP_TEST && (STRICT || !QUICK)) throw new Error('BALATRO_MP_TEST is for --quick builds only, never what ships');
 const PROFILE = QUICK ? 'browser-quick' : 'browser';
 const all = readdirSync(join(WORKSPACE, 'games')).filter((id) => existsSync(join(WORKSPACE, 'games', id, 'page.json')));
 const wanted = args.filter((arg) => !arg.startsWith('--'));
@@ -76,6 +81,7 @@ run('cargo', [
   '--target',
   TARGET,
   ...ids.flatMap((id) => ['-p', id]),
+  ...(MP_TEST && ids.includes('balatro') ? ['--features', 'balatro/mp-test'] : []),
 ]);
 
 mkdirSync(out, { recursive: true });

@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use js_sys::{Array, Uint8Array};
-use kit::Send as Say;
+use kit::Send;
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 
@@ -30,7 +30,7 @@ struct Page {
 
 thread_local! {
     static PAGE: Rc<Page> = Rc::default();
-    static SAY: RefCell<Option<Say<Msg>>> = const { RefCell::new(None) };
+    static SAY: RefCell<Option<Send<Msg>>> = const { RefCell::new(None) };
 }
 
 fn page() -> Rc<Page> {
@@ -52,7 +52,7 @@ fn element(selector: &str) -> Option<JsValue> {
 }
 
 /// Does what a press or the game's start asked for. It runs within the press.
-pub fn carry(ask: Ask, to: Say<Msg>) {
+pub fn carry(ask: Ask, to: Send<Msg>) {
     SAY.replace(Some(to));
     match ask {
         // After the first view is drawn.
@@ -265,6 +265,8 @@ fn start_mp_entry(session: &Session) {
         Box::new(move || js::clear(&timer))
     };
     page().stub_off.replace(Some(off));
+    #[cfg(feature = "mp-test")]
+    super::mp_test::expose_open(|intent| open_mp(MpIntent::of(intent), None));
     // A rejoin or a continued run starts at boot; an invite waits for the page's join.
     match host.autoload {
         Some(MpAutoload::Rejoin) => open_mp(MpIntent::Rejoin, None),

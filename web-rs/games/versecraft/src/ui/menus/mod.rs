@@ -60,7 +60,6 @@ struct Toast {
 pub enum Msg {
     Go(Screen),
     Back,
-    Quit,
     Continue,
     Tagline(u32),
     SaveFound(u32, bool),
@@ -223,7 +222,6 @@ pub fn update<M: 'static>(local: &mut Local, msg: Msg, store: &Store, cx: &mut C
     match msg {
         Msg::Go(screen) => return vec![Act::SetScreen(screen)],
         Msg::Back => return vec![Act::GoBack],
-        Msg::Quit => cx.go("/games"),
         Msg::Continue => {
             if !state.is_syncing {
                 return vec![Act::Continue { local: slot_text(local, 0) }];

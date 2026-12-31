@@ -1,6 +1,6 @@
 //! /spaces/$id (`components/spaces/SpaceRoom.tsx`), drawn as a studio: a lamp that says whether it is on air, as large
 //! as the room, the people listening round it, and the chat beside it. `browser/spaces.rs` joins the hub.
-//! A site admin's room is React's: moderating it is there.
+//! A site admin also gets the button that moderates it.
 
 use leptos::prelude::*;
 use serde::Deserialize;
@@ -107,9 +107,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let t = use_t("site");
     let path = ["/spaces/", &segment(address.param("id"))].concat();
     let user = use_user();
-    if user.as_ref().is_some_and(|u| u.is_admin) {
-        return None;
-    }
+    let admin = user.as_ref().is_some_and(|u| u.is_admin);
     let space = match answers.said::<Found>(0)? {
         Said::Found(found) => found.space,
         Said::Missing => {
@@ -186,6 +184,22 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         }
     });
     let no_pin = pinned.is_none();
+    let moderate = admin.then(|| {
+        view! {
+            <button
+                type="button"
+                data-slot="button"
+                data-variant="danger"
+                data-size="sm"
+                class=Variant::Danger.class(Size::Sm)
+                data-admin-moderate=space.id.clone()
+                data-words=space.title.clone()
+            >
+                {icon(Icon::ShieldAlert, "")}
+                {use_t("c-moderation").s("moderate-button", "Moderate")}
+            </button>
+        }
+    });
     let transcript = space.transcript.unwrap_or_default();
     let empty = match (space.status.as_str(), space.record_chat, transcript.is_empty()) {
         ("ENDED", false, _) => t.s("space-chat-not-recorded", "This Space's chat wasn't recorded."),
@@ -294,12 +308,18 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
                         <bdi>{by.clone()}</bdi>
                     </a>
                 </p>
-                {is_host
+                {(is_host || admin)
                     .then(|| {
                         view! {
                             <div class="sp-acts">
-                                {button("live", Variant::Primary, t.s("space-go-live", "Go live"), "sp-sched-only")}
-                                {button("end", Variant::Danger, t.s("space-end", "End"), "sp-live-only")}
+                                {is_host
+                                    .then(|| {
+                                        view! {
+                                            {button("live", Variant::Primary, t.s("space-go-live", "Go live"), "sp-sched-only")}
+                                            {button("end", Variant::Danger, t.s("space-end", "End"), "sp-live-only")}
+                                        }
+                                    })}
+                                {moderate}
                             </div>
                         }
                     })}

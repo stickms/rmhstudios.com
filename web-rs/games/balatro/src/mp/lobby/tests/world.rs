@@ -367,6 +367,8 @@ pub struct FakeHub {
     user: String,
     sock: Cell<u64>,
     online: Cell<bool>,
+    /// The socket is not up yet: emits are lost, as in the browser.
+    connecting: Cell<bool>,
     ids: Cell<u32>,
     listeners: RefCell<Vec<(u32, &'static str, OnS2c)>>,
     status_listeners: RefCell<Vec<(u32, OnStatus)>>,
@@ -394,6 +396,19 @@ impl FakeHub {
         });
     }
 
+    pub fn start_connecting(&self) {
+        self.connecting.set(true);
+    }
+
+    /// The first connect.
+    pub fn connect_first(&self) {
+        self.connecting.set(false);
+        let listeners: Vec<OnStatus> = self.status_listeners.borrow().iter().map(|l| l.1.clone()).collect();
+        for f in listeners {
+            f(HubStatus::Connected, false, None);
+        }
+    }
+
     /// The socket drops (tab closed, network gone).
     pub fn drop_line(&self) {
         if !self.online.replace(false) {
@@ -409,10 +424,16 @@ impl FakeHub {
 
 impl HubLike for FakeHub {
     fn status(&self) -> HubStatus {
-        if self.online.get() { HubStatus::Connected } else { HubStatus::Offline }
+        if self.connecting.get() {
+            HubStatus::Connecting
+        } else if self.online.get() {
+            HubStatus::Connected
+        } else {
+            HubStatus::Offline
+        }
     }
     fn emit(&self, msg: C2S) {
-        if !self.online.get() {
+        if !self.online.get() || self.connecting.get() {
             return;
         }
         self.emitted.borrow_mut().push(msg.clone());
@@ -749,6 +770,7 @@ impl World {
             user: id.to_owned(),
             sock: Cell::new(sock),
             online: Cell::new(true),
+            connecting: Cell::new(false),
             ids: Cell::new(0),
             listeners: RefCell::default(),
             status_listeners: RefCell::default(),

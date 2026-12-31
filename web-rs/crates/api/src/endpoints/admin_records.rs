@@ -150,7 +150,7 @@ async fn audit_log(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
             lines.push(cells.map(cell).join(","));
         }
         let body = Bytes::from(lines.join("\r\n") + "\r\n");
-        let reply = Reply { status: StatusCode::OK, headers: HeaderMap::new(), body };
+        let reply = Reply { status: StatusCode::OK, headers: HeaderMap::new(), body, stream: None };
         return Ok(reply
             .header(header::CONTENT_TYPE, "text/csv; charset=utf-8")
             .header(header::CONTENT_DISPOSITION, r#"attachment; filename="audit-log.csv""#)

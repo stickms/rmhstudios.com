@@ -129,5 +129,7 @@
   "status-cancelled": "Cancelled",
   "status-drawn": "Drawn",
   "status-failed": "Not drawn",
-  "status-open": "Open"
+  "status-open": "Open",
+  "list-empty-desc-2": "Start one, or open a link a friend sent you.",
+  "seat-open": "Open seat"
 }
