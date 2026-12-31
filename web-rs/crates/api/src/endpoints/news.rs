@@ -1,14 +1,15 @@
-//! RMH News and its stories (`lib/news.ts`, `lib/news-wire`, `lib/reading/stories.server.ts`).
+//! RMH News and its stories (`lib/news.ts`, `lib/news-wire`, `lib/reading/stories.server.ts`). An article of its own
+//! is Node's to answer.
 
 use http::Method;
 use serde::{Deserialize, Serialize};
 use tokio_postgres::Row;
 
 use crate::cache::Keep;
-use crate::db::{Arg, Sql};
+use crate::db::Sql;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, LIVE_LIST, Who, endpoint};
 use crate::fail::Fail;
-use crate::js::{self, At, Cut};
+use crate::js::{self, At};
 use crate::limit::READ;
 use crate::reply::{Json, Reply};
 
@@ -31,7 +32,6 @@ const PAGE_SIZE: i64 = 30;
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/news/front", front).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
-        endpoint(Method::GET, "/api/news/article/$slug", article).for_whom(Who::Anybody).limit(READ).not_micro(),
         endpoint(Method::GET, "/api/news/stories", stories).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
         endpoint(Method::GET, "/api/news/stories/$slug", story).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
     ]
@@ -133,133 +133,6 @@ async fn find(ctx: &Ctx, search: &Search) -> Result<Found, Fail> {
     let items = items.iter().map(Headline::read).collect::<Result<_, Fail>>()?;
     let total = count.ok_or_else(|| Fail::broke("nothing was counted"))?.try_get(0)?;
     Ok(Found { items, total })
-}
-
-/// What a wire article's page draws (`NewsArticlePage`).
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Article {
-    title: String,
-    description: String,
-    category: String,
-    image: Option<String>,
-    source_url: String,
-    source_publisher: String,
-    published_at: At,
-    summary: Option<Summary>,
-    story: Option<Part>,
-    related: Vec<Headline>,
-    discussion: Discussion,
-    /// The page has an ad to draw.
-    ads: bool,
-}
-
-/// The story an article is part of.
-#[derive(Serialize)]
-struct Part {
-    slug: String,
-    title: String,
-    count: i64,
-}
-
-#[derive(Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Discussion {
-    post_id: Option<String>,
-    post_href: Option<String>,
-    comment_count: i32,
-    repost_count: i32,
-    like_count: i32,
-    reposted: bool,
-    closed: bool,
-}
-
-#[derive(Serialize)]
-struct Summary {
-    tldr: Cut,
-    points: Vec<Cut>,
-}
-
-impl Summary {
-    /// `parseStoredSummary`. None for text that is no summary, and for `''`, which says there was nothing to sum up.
-    fn read(stored: &str) -> Result<Option<Summary>, Fail> {
-        // Half a character, `\ud83d`, goes out of Node as it came.
-        if stored.contains("\\ud") {
-            return Err(Fail::Node);
-        }
-        let Some(stored) = js::Json::parse(stored.as_bytes()) else { return Ok(None) };
-        let (tldr, points) = (stored.get("tldr"), stored.get("points"));
-        let (Some(tldr), Some(points)) = (tldr.and_then(js::Json::as_str), points.and_then(js::Json::as_array)) else {
-            return Ok(None);
-        };
-        let tldr = js::one_line(tldr);
-        let points: Vec<String> = points.iter().filter_map(js::Json::as_str).map(js::one_line).collect();
-        let points: Vec<&String> = points.iter().filter(|point| !point.is_empty()).take(6).collect();
-        if tldr.is_empty() || points.is_empty() {
-            return Ok(None);
-        }
-        let points = points.into_iter().map(|point| Cut::at(point, 320)).collect::<Result<_, _>>()?;
-        Ok(Some(Summary { tldr: Cut::at(&tldr, 360)?, points }))
-    }
-}
-
-/// A published article off the wire. An editorial one, and an admin's look at one that is not published, are React's to
-/// draw, and not found here.
-async fn article(ctx: Ctx, (): ()) -> Result<Json<Article>, Fail> {
-    let slug = ctx.param("slug");
-    let sql = r#"select title, description, category, image, "sourceUrl", "sourcePublisher", "publishedAt", summary, "postId"
-        from news_article where slug = $1 and status = 'PUBLISHED' and origin = 'WIRE'"#;
-    let row = ctx.db.one("newsArticle.page", sql, &[&slug]).await?;
-    let row = row.ok_or_else(|| Reply::error(404, "Not found"))?;
-    let (category, summary): (String, Option<String>) = (row.try_get(2)?, row.try_get(7)?);
-    let part = r#"select s.slug, s.title, (select count(*) from news_story_article o where o."storyId" = s.id)
-        from news_story_article l join news_story s on s.id = l."storyId" where l."articleSlug" = $1"#;
-    let related = r#"select slug, title, description, category, image, "sourcePublisher", "publishedAt" from news_article
-        where status = 'PUBLISHED' and category = $1 and slug <> $2 order by "publishedAt" desc, id desc limit 5"#;
-    let args: [&dyn Arg; 2] = [&category, &slug];
-    let (part, related, discussion) = tokio::try_join!(
-        ctx.db.one("newsStory.ofArticle", part, &args[1..]),
-        ctx.read.all("newsArticle.related", related, &args),
-        discussion(&ctx, row.try_get(8)?),
-    )?;
-    let part =
-        part.map(|row| Ok::<_, Fail>(Part { slug: row.try_get(0)?, title: row.try_get(1)?, count: row.try_get(2)? }));
-    Ok(Json(Article {
-        title: row.try_get(0)?,
-        description: row.try_get(1)?,
-        category,
-        image: row.try_get(3)?,
-        source_url: row.try_get(4)?,
-        source_publisher: row.try_get(5)?,
-        published_at: row.try_get(6)?,
-        summary: Summary::read(summary.as_deref().unwrap_or_default())?,
-        story: part.transpose()?,
-        related: related.iter().map(Headline::read).collect::<Result<_, _>>()?,
-        discussion,
-        ads: ctx.build.article_ads,
-    }))
-}
-
-/// What is said about an article is said under a post. `post` is that post, if somebody has said something.
-async fn discussion(ctx: &Ctx, post: Option<String>) -> Result<Discussion, Fail> {
-    let Some(post) = post.filter(|post| !post.is_empty()) else { return Ok(Discussion::default()) };
-    let sql = r#"select u.handle, p."commentCount", p."repostCount", p."likeCount",
-            exists (select 1 from rmheet_repost r where r."rmheetId" = p.id and r."userId" = $2)
-        from rmheet p join "user" u on u.id = p."userId" where p.id = $1 and p."deletedAt" is null"#;
-    let viewer = ctx.member().map(|user| user.id.clone());
-    let Some(row) = ctx.db.one("rmheet.discussion", sql, &[&post, &viewer]).await? else {
-        return Ok(Discussion { closed: true, ..Discussion::default() });
-    };
-    let handle = row.try_get::<_, Option<String>>(0)?.filter(|handle| !handle.is_empty());
-    Ok(Discussion {
-        post_href: Some(format!("/u/{}/post/{post}", handle.as_deref().unwrap_or("rmh-news"))),
-        post_id: Some(post),
-        comment_count: row.try_get(1)?,
-        repost_count: row.try_get(2)?,
-        like_count: row.try_get(3)?,
-        reposted: row.try_get(4)?,
-        closed: false,
-    })
 }
 
 const STORIES: i64 = 30;

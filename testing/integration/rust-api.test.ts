@@ -327,7 +327,7 @@ describe.skipIf(!has)("the API in Rust", () => {
       ] as const) {
         await db().query(
           `insert into session (id, "userId", token, "expiresAt", "updatedAt") values ('rust-turn', $1, 'rust-turn', now() + $2::interval, now())
-           on conflict (id) do update set "expiresAt" = excluded."expiresAt"`,
+           on conflict (id) do update set "userId" = excluded."userId", "expiresAt" = excluded."expiresAt"`,
           [world.ids.member, left],
         );
         const cookie = `${name}=${sign("rust-turn")}${forget ? `; ${name.replace("session_token", "dont_remember")}=${sign("true")}` : ""}`;
@@ -400,7 +400,7 @@ describe.skipIf(!has)("the API in Rust", () => {
           await db().query(
             `insert into session (id, "userId", token, "expiresAt", "updatedAt") values
              ('rust-old', $1, 'rust-old', now() - interval '1 second', now()), ('rust-due', $1, 'rust-due', now() + interval '1 day', now())
-           on conflict (id) do update set "expiresAt" = excluded."expiresAt"`,
+           on conflict (id) do update set "userId" = excluded."userId", "expiresAt" = excluded."expiresAt"`,
             [world.ids.member],
           );
           wrong["with a session that is over"] = `${name}=${sign("rust-old")}`;

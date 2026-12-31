@@ -151,26 +151,6 @@ export const news: Domain = {
       readers: ["nobody", "member"],
     },
     {
-      endpoint: "GET /api/news/article/$slug",
-      paths: ({ ids }) => [
-        ...[
-          "said",
-          "unsaid",
-          "gone",
-          "no-points",
-          "no-summary",
-          "%C3%A9%20b",
-          "editorial",
-          "staging",
-          "s1",
-          "s4",
-          "nothing",
-        ].map((name) => `/api/news/article/${ids.member}-${name}`),
-        `/api/news/article/rust-${ids.member}2`,
-        "/api/news/article/%F0%9F%91%8D",
-      ],
-    },
-    {
       endpoint: "GET /api/news/stories",
       paths: ({ ids, seeded }) =>
         [

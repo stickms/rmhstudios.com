@@ -78,6 +78,7 @@ struct Named {
 const BOOK: &str = r#"d.id, d.slug, d.title, d.description, d.pages, d.format, coalesce(d."coverKey", '') <> '',
     d.official, d.position, d.reported, d."createdAt", u.id is not null, u.handle, u.name"#;
 const BOOKS: &str = r#"library_document d left join "user" u on u.id = d."uploadedByUserId" where not d.hidden"#;
+const EVERY_BOOK: &str = r#"library_document d left join "user" u on u.id = d."uploadedByUserId""#;
 
 impl Book {
     /// `mapDocToBook`. A shelf does not read the chapters.
@@ -269,11 +270,21 @@ async fn front(ctx: Ctx, (): ()) -> Result<Json<Front>, Fail> {
     Ok(Json(Front { books, posts, collections, albums, playlists, reading }))
 }
 
-async fn books(app: &App) -> Result<Vec<Book>, Fail> {
+/// The shelf. An admin manages the hidden books too (`listAllBooksForAdmin`), and gets each one's contents.
+async fn books(ctx: &Ctx) -> Result<Vec<Book>, Fail> {
     // By the shelf's own order, then by title.
-    let sql =
-        format!(r#"select {BOOK} from {BOOKS} order by d.position, d.title collate "en-x-icu", d."createdAt" desc"#);
-    app.db.all("libraryDocument.shelf", &sql, &[]).await?.iter().map(|row| Book::read(row, None)).collect()
+    const ORDER: &str = r#"order by d.position, d.title collate "en-x-icu", d."createdAt" desc"#;
+    if !ctx.is_admin() {
+        let sql = format!("select {BOOK} from {BOOKS} {ORDER}");
+        return ctx.db.all("libraryDocument.shelf", &sql, &[]).await?.iter().map(|row| Book::read(row, None)).collect();
+    }
+    let sql = format!("select {BOOK}, d.toc, d.hidden from {EVERY_BOOK} {ORDER}");
+    let book = |row: &Row| {
+        let mut book = Book::read(row, row.try_get(14)?)?;
+        book.hidden = row.try_get(15)?;
+        Ok(book)
+    };
+    ctx.db.all("libraryDocument.every", &sql, &[]).await?.iter().map(book).collect()
 }
 
 async fn logs(app: &App) -> Result<Vec<Log>, Fail> {

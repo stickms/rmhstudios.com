@@ -12,6 +12,7 @@
 
 ## Economy, left to Node
 
+- `GET /api/news/article/$slug`: the main line gave it stories, previews and a glossary, so the older copy here is gone.
 - Tips, coin gifts and bets; gifting a membership and a drawn partner's gift.
 - Buying in the shop and on the market, listing on the market and making a product.
 - Making, accepting and reporting a wager; the list of wagers while a challenge has run out.
