@@ -554,6 +554,7 @@ impl Game for Keelsong {
             still,
             governor,
             fixed,
+            #[allow(clippy::default_constructed_unit_structs, reason = "it has fields in a browser")]
             sound: Sound::default(),
             #[cfg(target_arch = "wasm32")]
             renderer: gl::Renderer::new(Quality::HIGH),
