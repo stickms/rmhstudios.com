@@ -19,6 +19,7 @@ use crate::schema::{self, Command};
 use crate::sio::{self, Conn, Io, User};
 use crate::stats::{self, Stats};
 use crate::store::{self, ChatRow, Write};
+use crate::tls::{self, Bus};
 use crate::{auth, js, log, metrics, party, redis_bus, server};
 
 const RECHECK_MS: i64 = 60_000;
@@ -532,10 +533,9 @@ async fn shut_down(app: &Arc<App>) {
 
 async fn serve(cfg: Config) -> Result<(), String> {
     let db = Db::open(&cfg.database_url, cfg.pool_size).map_err(|why| format!("DATABASE_URL {why}"))?;
+    // Without the three channels a moderator's removals would not reach running rooms.
     let redis = match &cfg.redis_url {
-        // Without the three channels a moderator's removals would not reach running rooms.
-        Some(url) if url.starts_with("rediss:") => return Err("REDIS_URL asks for TLS, and Rust has none".to_owned()),
-        Some(url) => Some(redis::Client::open(url.as_str()).map_err(|_| "REDIS_URL is not an address")?),
+        Some(url) => Some(Bus::open(url, tls::extra_roots().as_deref()).map_err(|why| format!("REDIS_URL {why}"))?),
         None => None,
     };
     let (writes, mut waiting) = mpsc::unbounded_channel();
@@ -560,8 +560,8 @@ async fn serve(cfg: Config) -> Result<(), String> {
         }
     });
     tokio::spawn(chat::writer(app.clone(), lines));
-    if let Some(client) = redis {
-        tokio::spawn(redis_bus::listen(app.clone(), client));
+    if let Some(bus) = redis {
+        tokio::spawn(redis_bus::listen(app.clone(), bus));
     }
     if let Err(error) = app.restore_rooms().await {
         // Start anyway: rooms are loaded when somebody joins them.

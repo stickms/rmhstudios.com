@@ -17,8 +17,28 @@ Rooms are read back from the database on either side. What lives only in the hub
 party points, slow mode) is lost on the switch, as on any restart of Node's.
 
 The binary refuses to start, saying why, where it could not be as strict as Node's: `CORS_ORIGIN` or `DATABASE_URL`
-unset, a database or Redis address that asks for TLS (it speaks none), or `REALTIME_REDIS_ADAPTER=1` (it has no Redis
-adapter, so a second replica is Node's alone).
+unset, a TLS setting it cannot follow (below), or `REALTIME_REDIS_ADAPTER=1` (it has no Redis adapter, so a second
+replica is Node's alone).
+
+## TLS
+
+An address is read as Node's libraries read it (`tls.rs`), and the chain and host name are always verified.
+
+| Address                                                      | What is spoken                            |
+| ------------------------------------------------------------ | ----------------------------------------- |
+| `sslmode=prefer`, `require`, `verify-ca`, `verify-full`      | TLS, verified in full (as `pg` 8 does)    |
+| `sslrootcert=<file>`                                         | TLS, and that file is the only trust      |
+| `ssl=true` or `1`; `PGSSLMODE` when the address says nothing | TLS                                       |
+| `sslmode=disable`, `ssl=0`, nothing                          | none                                      |
+| `rediss://`                                                  | TLS, verified in full (as `ioredis` does) |
+
+The public roots are Mozilla's, as Node's are, and `NODE_EXTRA_CA_CERTS` adds to them. It refuses to start on
+`no-verify`, any other `sslmode` or `ssl` value (`ssl=false` turns TLS **on** in `pg`), `sslcert`, `sslkey`,
+`sslnegotiation`, `uselibpqcompat`, a `host` or `port` in the query of a TLS address, a `tls` query or a query on
+`rediss://`, and a CA file holding anything but self-signed CA certificates with no path length or extended key usage.
+
+One thing Node accepts and this does not: a server whose certificate is itself the self-signed CA. Sign the server's
+certificate with the CA.
 
 It reads the same variables as Node's (`server/rmhtube/config.ts`, `SOCKET_PROTOCOL_STRICT`, `INTERNAL_METRICS_TOKEN`,
 `LOG_LEVEL`). Its one database pool has the size of Node's two (`SERVER_DB_POOL_SIZE` + `AUTH_DB_POOL_SIZE`), so
@@ -67,7 +87,8 @@ pnpm exec tsx testing/integration/rust-tube/compare.ts   # both hubs, the same e
 ```
 
 The second needs `DATABASE_URL` and `REDIS_URL`, and a database of its own: it deletes every watch room in it. It does
-not run in CI.
+not run in CI. Neither does `cargo test -p site-tube real_servers -- --ignored`, which connects to a Postgres and a
+Redis that speak TLS (its variables are beside it in `tls.rs`).
 
 Not covered by either: a probe of a real host (the guard refuses every local address, so only its refusals and its HTTP
-client are tested), TLS to a host, a run under load, and the hub behind Apache.
+client are tested), a probe over TLS, a run under load, and the hub behind Apache.

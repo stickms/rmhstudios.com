@@ -6,8 +6,11 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, RecyclingMethod, Runtime, Timeouts};
+use tokio_postgres::config::{Host, SslMode};
 use tokio_postgres::types::{ToSql, Type};
 use tokio_postgres::{NoTls, Row};
+
+use crate::tls::{self, Mode};
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
@@ -44,29 +47,31 @@ pub struct Db {
     pool: Pool,
 }
 
-/// An address that asks for TLS is refused: this speaks none, and must not speak without it.
-fn without_unknown(url: &str) -> Result<String, String> {
-    let Some((base, query)) = url.split_once('?') else { return Ok(url.to_owned()) };
-    let mut kept = Vec::new();
-    for pair in query.split('&').filter(|pair| !pair.is_empty()) {
-        let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
-        match name {
-            "sslmode" if value != "disable" => return Err(format!("asks for sslmode={value}, and Rust has no TLS")),
-            "ssl" if !matches!(value, "0" | "false") => return Err("asks for ssl, and Rust has no TLS".to_owned()),
-            "options" | "application_name" => kept.push(pair),
-            _ => {}
-        }
-    }
-    Ok(if kept.is_empty() { base.to_owned() } else { format!("{base}?{}", kept.join("&")) })
-}
-
 impl Db {
     /// The error never holds the address, which holds a password.
     pub fn open(url: &str, size: usize) -> Result<Db, String> {
-        let mut config = tokio_postgres::Config::from_str(&without_unknown(url)?).map_err(|_| "is not an address")?;
-        config.ssl_mode(tokio_postgres::config::SslMode::Disable);
+        let pgsslmode = std::env::var("PGSSLMODE").ok();
+        let (mode, url) = tls::database(url, pgsslmode.as_deref())?;
+        let mut config = tokio_postgres::Config::from_str(&url).map_err(|_| "is not an address")?;
         config.connect_timeout(WAIT);
-        let manager = Manager::from_config(config, NoTls, ManagerConfig { recycling_method: RecyclingMethod::Fast });
+        let managed = ManagerConfig { recycling_method: RecyclingMethod::Fast };
+        let manager = match mode {
+            Mode::Off => {
+                config.ssl_mode(SslMode::Disable);
+                Manager::from_config(config, NoTls, managed)
+            }
+            Mode::Verify(file) => {
+                if !matches!(config.get_hosts(), [Host::Tcp(_)]) {
+                    return Err("asks for TLS without one host name".to_owned());
+                }
+                if std::env::var("PGSSLNEGOTIATION").is_ok_and(|v| !v.is_empty() && v != "postgres") {
+                    return Err("has PGSSLNEGOTIATION set, which Rust does not do".to_owned());
+                }
+                let connector = tls::connector(file.as_deref(), tls::extra_roots().as_deref())?;
+                config.ssl_mode(SslMode::Require);
+                Manager::from_config(config, tls::Postgres(connector), managed)
+            }
+        };
         let pool = Pool::builder(manager)
             .max_size(size)
             .runtime(Runtime::Tokio1)

@@ -8,17 +8,18 @@ use futures_util::StreamExt;
 
 use crate::hub::App;
 use crate::log;
+use crate::tls::Bus;
 
 pub const CHAT_REMOVED: &str = "rmhtube:chat:removed";
 pub const ROOM_CLOSED: &str = "rmhtube:room:closed";
 pub const MEMBER_ERASED: &str = "rmhtube:member:erased";
 
 /// Listens for as long as the process lives, and again after every loss.
-pub async fn listen(app: Arc<App>, client: redis::Client) {
+pub async fn listen(app: Arc<App>, bus: Bus) {
     let mut wait = Duration::from_millis(200);
     loop {
         let heard: redis::RedisResult<()> = async {
-            let mut link = tokio::time::timeout(Duration::from_secs(5), client.get_async_pubsub())
+            let mut link = tokio::time::timeout(Duration::from_secs(5), bus.pubsub())
                 .await
                 .map_err(|_| std::io::Error::from(std::io::ErrorKind::TimedOut))??;
             link.subscribe(&[CHAT_REMOVED, ROOM_CLOSED, MEMBER_ERASED]).await?;
