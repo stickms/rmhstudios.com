@@ -80,6 +80,7 @@ frame in a large scene belongs on a canvas.
 | Same element?        | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                        |
 | A dialog             | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                        |
 | What a message does  | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                              |
+| Inside Discord       | `kit::discord`, whose doc comment is the guide: the handshake, who is there, presence, `join_hub`                                 |
 | Playing with others  | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself        |
 | Drawing              | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again    |
 | A database           | `cx.db_read`, `db_write`, `db_write_then`: IndexedDB, one store at version 1. A test has `Stage::kept`                            |

@@ -5,16 +5,16 @@
 
 /** Where Discord runs its Activities from, as `@discord/embedded-app-sdk` lists them. */
 const DISCORD_PARENTS = [
-  'https://discord.com',
-  'https://discordapp.com',
-  'https://ptb.discord.com',
-  'https://ptb.discordapp.com',
-  'https://canary.discord.com',
-  'https://canary.discordapp.com',
-  'https://staging.discord.co',
-  'https://pax.discord.com',
+  "https://discord.com",
+  "https://discordapp.com",
+  "https://ptb.discord.com",
+  "https://ptb.discordapp.com",
+  "https://canary.discord.com",
+  "https://canary.discordapp.com",
+  "https://staging.discord.co",
+  "https://pax.discord.com",
 ];
-const PARENT_KEY = 'rmh-discord-parent';
+const PARENT_KEY = "rmh-discord-parent";
 
 /**
  * The SDK posts to `document.referrer`'s origin, which is Discord only for the Activity's first document: after a move
@@ -24,14 +24,21 @@ const PARENT_KEY = 'rmh-discord-parent';
  */
 export function keepDiscordParent(): void {
   try {
-    const from = document.referrer ? new URL(document.referrer).origin : '';
+    const from = document.referrer ? new URL(document.referrer).origin : "";
     if (DISCORD_PARENTS.includes(from)) {
       sessionStorage.setItem(PARENT_KEY, from);
       return;
     }
     const kept = sessionStorage.getItem(PARENT_KEY);
-    if (from === window.location.origin && kept && DISCORD_PARENTS.includes(kept)) {
-      Object.defineProperty(document, 'referrer', { configurable: true, get: () => `${kept}/` });
+    if (
+      from === window.location.origin &&
+      kept &&
+      DISCORD_PARENTS.includes(kept)
+    ) {
+      Object.defineProperty(document, "referrer", {
+        configurable: true,
+        get: () => `${kept}/`,
+      });
     }
   } catch {
     // Storage may be refused in a frame. The first document works without it.
@@ -49,7 +56,13 @@ export interface Presence {
 }
 
 /** The `activity` of `setActivity`. A full HTTPS image address goes by Discord's `mp:external/` proxy form. */
-export function activityFor({ state, details, partySize, imageUrl, imageLabel }: Presence) {
+export function activityFor({
+  state,
+  details,
+  partySize,
+  imageUrl,
+  imageLabel,
+}: Presence) {
   return {
     state,
     details,
@@ -58,8 +71,8 @@ export function activityFor({ state, details, partySize, imageUrl, imageLabel }:
     ...(imageUrl
       ? {
           assets: {
-            large_image: imageUrl.replace(/^https:\/\//, 'mp:external/https/'),
-            large_text: imageLabel ?? 'RMH Studios',
+            large_image: imageUrl.replace(/^https:\/\//, "mp:external/https/"),
+            large_text: imageLabel ?? "RMH Studios",
           },
         }
       : {}),

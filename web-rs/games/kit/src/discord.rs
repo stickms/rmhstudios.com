@@ -4,7 +4,9 @@
 //!
 //! 1. In `page.json` list the address in `pages` with `"discord": true`, `"members": false`, `"alone": true`, its
 //!    `plain` head (title and description) and, until it was tried inside Discord, `"waits"`. Add `r-discord` to the
-//!    namespaces. `play.ts` then gives that page the SDK's script and a head with nothing from another origin.
+//!    namespaces. `play.ts` then gives that page the SDK's script and a head with nothing from another origin. A sheet
+//!    that uses Tailwind adds `@source '../kit/src/discord.rs';`, for the classes of the two screens below. The build
+//!    needs `VITE_DISCORD_ACTIVITY_CLIENT_ID`, and the hubs' `VITE_..._SOCKET_URL`s for the proxy's mappings.
 //! 2. Keep a [`Discord`] in the game and a `#[serde(skip)] Msg::Discord(discord::Event)`. In `new`, on such an address,
 //!    call [`connect`]`(cx, Msg::Discord)`; in `update`, pass the event to [`Discord::hear`] and then do what follows
 //!    from it (on [`Event::Ready`]: join the hub with [`join_hub`]).
@@ -16,6 +18,8 @@
 //! There is no site cookie inside Discord, so `Start::user` is None and `cx.join` would be a guest's: who the player is
 //! comes from the [`Session`]. A request the game makes to the site's API carries `access_token` where the React one
 //! does (in a header or body, never in an address). Never log or store the token.
+//!
+//! `testing/e2e/discord-activity.mjs` stands in for Discord's frame: add the game's walk to it.
 //!
 //! In a test nothing reaches Discord: feed events with `Stage::send(Msg::Discord(..))`, and `Stage::commands` has what
 //! was asked of it, as `discord:<name>` and its JSON.

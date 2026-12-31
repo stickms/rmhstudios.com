@@ -12,7 +12,7 @@ One line each: what is missing or not proven.
 - /study/review: reading aloud and recorded sounds not heard in a browser.
 - English "Study {{count}} due card" has no plural in `locales/en/feed.json` (React has the same).
 - Calendar batch mends not re-checked in a browser (New York time, Japanese month names, the poll grid at 390px).
-- /discord, /discord/lights-out, /discord/rmhbox stay React's: each mounts React games inside the Discord Activity with the Discord SDK, so it can move only when the Rust crates of RMHbox, Slice It, Lights Out and Vibes have a Discord mode.
+- /discord/lights-out has no Rust Discord mode; Slice It, Lights Out and Vibes are still React's from the Rust picker.
 - /join, /join/:code: not opened in a browser (form, sign-in link, adding a world with and without a password, refusals, copy, Arabic, 390px); the Vite build's `/join` stylesheet lists in `bridge.ts` not built.
 - /join/:code: the share picture's address has no `?v=` (as other Rust pages); "Copy the code" has no fallback where the Clipboard API is missing and no toast when it fails.
 - /rmh-internal-affairs: headers read off the Node code, not compared with a running Node; the report-only nonce is new on each answer and on no script, as there.
@@ -23,3 +23,10 @@ One line each: what is missing or not proven.
 - /kaikaidebtcounter: the log's ask-ahead of 1200 px is a tall marker on the kit's `data-seen` (600 px), not pressed; in other languages "covers N years" takes the plain form, not the plural rule's.
 - /kaikaidebtcounter (React, kept as it is): the log retries only once after it has caught up, and may read "nothing new" before its state update runs; a line the stream tells of before the POST answers is counted twice; `api()` gives up on an appraisal after 15 s though the line may still be added; the panel's score dial differs from the hero's until the stats have come.
 - last-pages looked at once in Chromium, signed out only (join empty and unknown code, internal affairs, debt counter with no entries of members'): adding a world, adding a debt, the ask panel, stats and sounds not pressed.
+- Discord mode (/discord, /discord/rmhbox) waits (`WEB_RS_WAITING=1`): nothing of it was tried inside Discord, only against `testing/e2e/discord-activity.mjs` (Chromium; its token endpoint and hub are stand-ins, Firefox not run, not run in CI).
+- Discord mode: whether Discord's client answers a second handshake in one frame (picker to Slice It, Lights Out or Vibes, which reload) is unproven; so is the referrer restore (`keepDiscordParent`) on Discord's mobile apps.
+- Discord mode: the proxy itself (`/.proxy` mappings, its CSP, /assets/rs/ and WebAssembly through it) and the real token exchange and hub with a `discordToken` are unproven.
+- Discord mode: needs `VITE_DISCORD_ACTIVITY_CLIENT_ID` and the socket URLs where `bridge.ts` runs; not checked in the Dockerfile's build of the Rust pages.
+- Discord mode: a root URL mapping to `/` lands on the Rust home page, which does not send a Discord frame to /discord as `__root.tsx` does.
+- Discord mode: Back to games and the other leave of Slice It and Vibes return to React's picker; links to player and minigame pages do nothing (React sends them back to the picker).
+- Discord mode: not compared picture by picture with React's, Arabic and 390px not looked at; playtime, recents and card drops of the kit are asked for without a session.
