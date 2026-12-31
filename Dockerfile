@@ -642,7 +642,7 @@ RUN RUSTFLAGS=-Clink-args=--emit-relocs cargo chef cook --profile browser --targ
 FROM rust-client-tools AS rust-games-deps
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
 # The games' dependencies, cooked in parallel with site-client in the folder and with the flags of games.mjs.
-RUN CARGO_TARGET_DIR=target/games cargo chef cook --profile browser --target wasm32-unknown-unknown -p kit --locked --recipe-path recipe.json
+RUN CARGO_TARGET_DIR=target/games cargo chef cook --profile browser-games --target wasm32-unknown-unknown -p kit --locked --recipe-path recipe.json
 
 FROM rust-client-deps AS rust-client
 WORKDIR /src

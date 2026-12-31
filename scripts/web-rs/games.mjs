@@ -52,7 +52,7 @@ const shardSpec = shardAt < 0 ? null : args.splice(shardAt, 2)[1];
 const QUICK = args.includes('--quick');
 const STRICT = Boolean(process.env.CI || process.env.WEB_RS_STRICT);
 if (QUICK && STRICT) throw new Error('--quick is not for what ships');
-const PROFILE = QUICK ? 'browser-quick' : 'browser';
+const PROFILE = QUICK ? 'browser-quick' : 'browser-games';
 const all = readdirSync(join(WORKSPACE, 'games'))
   .filter((id) => existsSync(join(WORKSPACE, 'games', id, 'page.json')))
   .sort();
