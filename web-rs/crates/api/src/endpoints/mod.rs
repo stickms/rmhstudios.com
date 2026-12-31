@@ -29,6 +29,7 @@ mod groups;
 mod guides;
 mod history;
 mod home;
+mod jams;
 mod library;
 mod lists;
 mod market;
@@ -88,6 +89,7 @@ pub fn all() -> Vec<Endpoint> {
         guides::endpoints(),
         history::endpoints(),
         home::endpoints(),
+        jams::endpoints(),
         library::endpoints(),
         lists::endpoints(),
         market::endpoints(),
