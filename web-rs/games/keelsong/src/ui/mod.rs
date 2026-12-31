@@ -235,6 +235,12 @@ impl Keelsong {
         cx.later(JOIN_MS, Msg::Late(self.count));
     }
 
+    fn quit(&mut self) {
+        self.toasts.clear();
+        self.title();
+        (self.screen, self.last) = (Screen::Title, None);
+    }
+
     fn refuse(&mut self, why: &str, cx: &mut Cx<Msg>) {
         let t = Self::t();
         cx.leave();
@@ -243,6 +249,8 @@ impl Keelsong {
         self.note = match why {
             "missing" => t.s("err-missing", "No crew has that code. Check it and try again"),
             "full" => t.s("err-full", "That crew is full. Start another or join any open crew"),
+            "gone" => t.s("err-gone", "That crew's world has closed. Start another or join any open crew"),
+            "old" => t.s("link-old", "A new version is out. Reload to keep playing"),
             _ => t.s("err-offline", "The crew server did not answer. Try again, or play alone"),
         }
         .into();
@@ -261,10 +269,15 @@ impl Keelsong {
                 "ks:join" => {
                     let answer: Joined = kit::json::read(&data).unwrap_or_default();
                     let Some(snap) = answer.snap.filter(|_| answer.ok) else {
-                        if seated {
-                            self.say(Self::t().s("link-lost", "Connection lost. Reconnecting"), "bad", cx);
+                        let why = answer.why.as_deref().unwrap_or("bad");
+                        if !seated {
+                            self.refuse(why, cx);
+                        } else if why == "missing" {
+                            // The hub began anew and the crew's world is not in it: nothing to wait for.
+                            self.quit();
+                            self.refuse("gone", cx);
                         } else {
-                            self.refuse(answer.why.as_deref().unwrap_or("bad"), cx);
+                            self.say(Self::t().s("link-lost", "Connection lost. Reconnecting"), "bad", cx);
                         }
                         return;
                     };
@@ -283,7 +296,7 @@ impl Keelsong {
                     if seated {
                         self.say(Self::t().s("link-old", "A new version is out. Reload to keep playing"), "bad", cx);
                     } else {
-                        self.refuse("offline", cx);
+                        self.refuse("old", cx);
                     }
                 }
                 _ => {}
@@ -607,9 +620,7 @@ impl Game for Keelsong {
                     cx.emit("ks:leave", &());
                     cx.leave();
                 }
-                self.toasts.clear();
-                self.title();
-                (self.screen, self.last) = (Screen::Title, None);
+                self.quit();
             }
             Msg::Fold => self.folded = !self.folded,
             Msg::Flip(Pad::Run) => self.run = !self.run,

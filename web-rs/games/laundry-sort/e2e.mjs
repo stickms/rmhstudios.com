@@ -8,6 +8,21 @@ const counts = async (page) => (await page.locator('dl dd').allInnerTexts()).map
 /** Software draws a minute of cloth in several. */
 const ROUND = 280_000;
 
+/** Another window of the same member: a tab behind this one would not move. */
+async function beside(page) {
+  const context = await page.context().browser().newContext({
+    storageState: await page.context().storageState(),
+    viewport: page.viewportSize(),
+    serviceWorkers: 'block',
+  });
+  await context.addInitScript(() => {
+    for (const key of ['rmh-lang-picked-v1', 'rmh-welcome-seen-v1']) localStorage.setItem(key, '1');
+    localStorage.setItem('rmh-cookie-consent', 'essential');
+  });
+  const other = await context.newPage();
+  return { other, close: () => context.close() };
+}
+
 export default {
   async 'a round with the mouse, scored'({ page, started, base, game, wrong }) {
     await page.goto(base + game.path + SHORT);
@@ -44,9 +59,9 @@ export default {
   },
 
   /** One seed is one laundry: nobody touches it, and both pages count the same. */
-  async 'the same laundry as the React page'({ page, open, started, base, react, game, wrong }) {
+  async 'the same laundry as the React page'({ page, started, base, react, game, wrong }) {
     if (!react) return;
-    const other = await open();
+    const { other, close } = await beside(page);
     await Promise.all([page.goto(base + game.path + SHORT), other.goto(react + game.path + SHORT)]);
     await started(page);
     const said = await Promise.all(
@@ -56,6 +71,7 @@ export default {
         return (await counts(one)).join();
       }),
     );
+    await close();
     if (said[0] !== said[1]) wrong.push(`Rust counts ${said[0]}, React ${said[1]}`);
   },
 
@@ -161,15 +177,15 @@ export default {
   },
 
   /** With a hub (a build with `VITE_SOCKET_URL`): two members race, from one lobby to the standings. */
-  async 'a race'({ page, open, started, base, react, game, wrong }) {
+  async 'a race'({ page, started, base, game, wrong }) {
     await page.goto(base + game.path);
     await started(page);
     const hub = await page.evaluate(() => JSON.parse(document.getElementById('play-seed').textContent).hub);
     if (!hub) return;
-    await page.getByRole('button', { name: '60s' }).click();
+    await page.getByRole('tab', { name: '60s' }).click();
     await page.getByRole('button', { name: 'Create lobby' }).click();
     const code = await page.locator('.ls-numeric.text-2xl').innerText({ timeout: 20_000 });
-    const other = await open();
+    const { other, close } = await beside(page);
     await other.goto(`${base}${game.path}?lobby=${code}`);
     await started(other);
     await other.getByRole('button', { name: 'Ready up' }).click({ timeout: 20_000 });
@@ -181,6 +197,6 @@ export default {
     await page.getByText(code).first().waitFor();
     await page.getByRole('button', { name: 'Leave', exact: true }).click();
     await start(page).waitFor();
-    void react;
+    await close();
   },
 };

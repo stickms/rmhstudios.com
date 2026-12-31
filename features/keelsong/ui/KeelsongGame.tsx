@@ -234,6 +234,10 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
     link: (state) => {
       if (state === 'lost') say(t('link-lost', { defaultValue: 'Connection lost. Reconnecting' }), 'bad');
       if (state === 'outdated') say(t('link-old', { defaultValue: 'A new version is out. Reload to keep playing' }), 'bad');
+      if (state === 'gone') {
+        quit();
+        setNote(t('err-gone', { defaultValue: "That crew's world has closed. Start another or join any open crew" }));
+      }
     },
   });
   const solo = (): void => {
@@ -257,7 +261,9 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
           ? t('err-missing', { defaultValue: 'No crew has that code. Check it and try again' })
           : why === 'full'
             ? t('err-full', { defaultValue: 'That crew is full. Start another or join any open crew' })
-            : t('err-offline', { defaultValue: 'The crew server did not answer. Try again, or play alone' }),
+            : why === 'outdated'
+              ? t('link-old', { defaultValue: 'A new version is out. Reload to keep playing' })
+              : t('err-offline', { defaultValue: 'The crew server did not answer. Try again, or play alone' }),
       );
     } finally {
       setBusy(false);

@@ -276,6 +276,10 @@ impl Socket {
             Packet::Refused(reason) => {
                 if protocol::auth_refusal(reason) {
                     self.stop();
+                    // An event sent before a refusal does not arrive, so the refusal is heard as the event.
+                    if reason.contains("protocol-outdated") {
+                        (self.0.heard)(self, Heard::Event("protocol:outdated", reason));
+                    }
                 } else {
                     let times = self.0.state.borrow().refused;
                     self.0.state.borrow_mut().refused += 1;

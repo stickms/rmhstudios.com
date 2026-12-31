@@ -151,4 +151,25 @@ fn a_crew_that_is_not_there() {
     stage.press(&Msg::Crew { hidden: false });
     stage.wait(9100.0);
     assert!(stage.html.contains("did not answer"));
+    stage.press(&Msg::Crew { hidden: false });
+    stage.hear(Live::Event("protocol:outdated".into(), "{}".into()));
+    assert!(stage.html.contains("A new version is out") && stage.joined.is_none());
+}
+
+#[test]
+fn a_crew_whose_world_is_gone() {
+    let mut stage = loaded(Start::default().on_hub());
+    let mut world = World::new(5);
+    world.join("me", "Ada");
+    stage.press(&Msg::Crew { hidden: false });
+    stage.hear(Live::Connected { again: false });
+    let snap = kit::json::write(&world.snapshot()).unwrap();
+    stage.hear(Live::Event("ks:join".into(), format!(r#"{{"ok":true,"id":"me","code":"QWER","snap":{snap}}}"#)));
+    assert_eq!(stage.game.screen, Screen::Play);
+    // The hub was started again: it does not know the code any more.
+    stage.hear(Live::Lost);
+    stage.hear(Live::Connected { again: true });
+    stage.hear(Live::Event("ks:join".into(), r#"{"ok":false,"why":"missing"}"#.into()));
+    assert_eq!(stage.game.screen, Screen::Title);
+    assert!(stage.html.contains("world has closed") && stage.joined.is_none());
 }
