@@ -4,11 +4,11 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use http::Method;
+use http::{Method, StatusCode};
 use serde::Serialize;
 use tokio_postgres::Row;
 
-use super::decks::{NAME, NAMED, Named, Rating, rating, role};
+use super::decks::{self, NAME, NAMED, Named, Rating, rating, role};
 use super::review::{self, Pace, REVIEWABLE};
 use crate::db::{Arg, Sql};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
@@ -17,6 +17,7 @@ use crate::js::{At, DAY, Json as Any};
 use crate::limit::{READ, WRITE};
 use crate::reply::{Json, Reply};
 use crate::valid::{No, boolean, integer, object, text};
+
 use crate::zone::{self, Zone};
 
 const FORECAST_DAYS: i64 = 30;
@@ -36,6 +37,8 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/study/decks/$id/editors", editors).limit(READ),
         endpoint(Method::DELETE, "/api/study/decks/$id/editors/$userId", remove_editor).limit(WRITE),
         endpoint(Method::POST, "/api/study/decks/$id/leave", leave).limit(WRITE),
+        endpoint(Method::GET, "/api/study/decks/$id/suggestions", suggestions).limit(READ),
+        endpoint(Method::DELETE, "/api/study/suggestions/$id", withdraw).limit(WRITE),
     ]
 }
 
@@ -868,4 +871,136 @@ async fn leave(ctx: Ctx, (): ()) -> Result<Json<Success>, Fail> {
     let (me, deck) = (ctx.me()?.id.clone(), ctx.param("id").to_owned());
     let sql = r#"delete from deck_editor where "deckId" = $1 and "userId" = $2 and status = 'accepted' returning 1"#;
     if ctx.db.all("deckEditor.leave", sql, &[&deck, &me]).await?.is_empty() { Err(nobody()) } else { Ok(DONE) }
+}
+
+// ── Suggested fixes (`suggestions.server.ts`): reading them and taking one's own back ──
+//
+// Making one and deciding one tell somebody, and stay Node's.
+
+fn refused(status: u16, reason: &str, error: &str) -> Fail {
+    #[derive(Serialize)]
+    struct Refused<'a> {
+        error: &'a str,
+        reason: &'a str,
+    }
+    match Reply::json(&Refused { error, reason }) {
+        Ok(reply) => reply.status(StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST)).into(),
+        Err(fail) => fail,
+    }
+}
+
+struct Scope(bool);
+
+impl Input for Scope {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Scope(given.query.one_of("scope", &["author", "mine"])? == Some("author")))
+    }
+}
+
+#[derive(Serialize)]
+struct Suggester {
+    id: String,
+    name: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ForAuthor {
+    id: String,
+    card_id: String,
+    kind: &'static str,
+    current_front: String,
+    current_back: String,
+    front: String,
+    back: String,
+    note: Option<String>,
+    stale: bool,
+    created_at: At,
+    suggester: Suggester,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MySuggestion {
+    id: String,
+    card_id: String,
+    front: String,
+    back: String,
+    note: Option<String>,
+    status: String,
+    decline_reason: Option<String>,
+    created_at: At,
+}
+
+#[derive(Serialize)]
+struct Suggestions {
+    author: Vec<ForAuthor>,
+    mine: Vec<MySuggestion>,
+}
+
+async fn suggestions(ctx: Ctx, Scope(author): Scope) -> Result<Json<Suggestions>, Fail> {
+    let (me, deck) = (ctx.me()?.id.clone(), ctx.param("id").to_owned());
+    let mut found = Suggestions { author: Vec::new(), mine: Vec::new() };
+    if !author {
+        let sql = r#"select id, "cardId", front, back, note, status, "declineReason", "createdAt" from deck_suggestion
+            where "deckId" = $1 and "suggesterId" = $2 order by "createdAt" desc, id desc limit 50"#;
+        for row in ctx.db.all("deckSuggestion.mine", sql, &[&deck, &me]).await? {
+            found.mine.push(MySuggestion {
+                id: row.try_get(0)?,
+                card_id: row.try_get(1)?,
+                front: row.try_get(2)?,
+                back: row.try_get(3)?,
+                note: row.try_get(4)?,
+                status: row.try_get(5)?,
+                decline_reason: row.try_get(6)?,
+                created_at: row.try_get(7)?,
+            });
+        }
+        return Ok(Json(found));
+    }
+    let own = r#"select 1 from flashcard_deck where id = $1 and "userId" = $2"#;
+    if ctx.db.one("flashcardDeck.own", own, &[&deck, &me]).await?.is_none() {
+        return Err(refused(404, "not-found", "Not found"));
+    }
+    let sql = r#"select s.id, s."cardId", s.front, s.back, s.note, s."baseHash", s."createdAt", c.kind, c.front, c.back,
+            c."frontImageUrl", c."frontImageAlt", c."backImageUrl", c."backImageAlt", u.id,
+            coalesce(up."displayName", u.name, '')
+        from deck_suggestion s join flashcard c on c.id = s."cardId" join "user" u on u.id = s."suggesterId"
+        left join user_profile up on up."userId" = u.id
+        where s."deckId" = $1 and s.status = 'open' order by s."createdAt" asc, s.id asc limit 200"#;
+    for row in ctx.db.all("deckSuggestion.open", sql, &[&deck]).await? {
+        let card =
+            decks::Source { id: row.try_get(1)?, kind: row.try_get(7)?, front: row.try_get(8)?, back: row.try_get(9)? };
+        let pictures = [row.try_get(10)?, row.try_get(11)?, row.try_get(12)?, row.try_get(13)?];
+        let base: String = row.try_get(5)?;
+        found.author.push(ForAuthor {
+            id: row.try_get(0)?,
+            kind: review::card_kind(&card.kind),
+            stale: decks::hash(&card, &pictures, None)? != base,
+            current_front: card.front,
+            current_back: card.back,
+            card_id: card.id,
+            front: row.try_get(2)?,
+            back: row.try_get(3)?,
+            note: row.try_get(4)?,
+            created_at: row.try_get(6)?,
+            suggester: Suggester { id: row.try_get(14)?, name: row.try_get(15)? },
+        });
+    }
+    Ok(Json(found))
+}
+
+async fn withdraw(ctx: Ctx, (): ()) -> Result<Json<Success>, Fail> {
+    let (me, id) = (ctx.me()?.id.clone(), ctx.param("id").to_owned());
+    let sql = r#"update deck_suggestion set status = 'withdrawn', "decidedAt" = $3
+        where id = $1 and "suggesterId" = $2 and status = 'open' returning 1"#;
+    let args: [&dyn Arg; 3] = [&id, &me, &At::now()];
+    if !ctx.db.all("deckSuggestion.withdraw", sql, &args).await?.is_empty() {
+        return Ok(DONE);
+    }
+    let sql = r#"select 1 from deck_suggestion where id = $1 and "suggesterId" = $2"#;
+    match ctx.db.one("deckSuggestion.mineById", sql, &[&id, &me]).await? {
+        Some(_) => Err(refused(409, "already-decided", "This suggestion was already decided")),
+        None => Err(refused(404, "not-found", "Not found")),
+    }
 }

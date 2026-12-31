@@ -940,12 +940,12 @@ fn deletions(text: &str) -> Option<Vec<(i32, Vec<String>)>> {
     Some(found)
 }
 
-/// An authored card of the source.
-struct Source {
-    id: String,
-    kind: String,
-    front: String,
-    back: String,
+/// An authored card: what a copy takes and what its hash is of.
+pub struct Source {
+    pub id: String,
+    pub kind: String,
+    pub front: String,
+    pub back: String,
 }
 
 /// A generated card: its kind, sides and index (`siblingsFor`).
@@ -967,7 +967,7 @@ fn siblings(card: &Source, masks: Option<&review::Occlusion>) -> Vec<(&'static s
 }
 
 /// `cardHash`: of the JSON of the kind, the sides, the pictures when there are any, and the masks of an occlusion card.
-fn hash(card: &Source, pictures: &[Option<String>; 4], masks: Option<&review::Occlusion>) -> Result<String, Fail> {
+pub fn hash(card: &Source, pictures: &[Option<String>; 4], masks: Option<&review::Occlusion>) -> Result<String, Fail> {
     let text = |value: &str| js::stringify(value);
     let mut parts = vec![text(&card.kind)?, text(&card.front)?, text(&card.back)?];
     if pictures[0].as_deref().is_some_and(|url| !url.is_empty())

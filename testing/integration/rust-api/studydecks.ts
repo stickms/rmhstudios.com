@@ -301,6 +301,38 @@ async function reset(world: World) {
       updatedAt: OLD,
     },
   ]);
+  const suggestion = (
+    name: string,
+    cardName: string,
+    more: Record<string, unknown> = {},
+  ) => ({
+    id: at(world, name),
+    deckId: at(world, "plain"),
+    cardId: at(world, cardName),
+    suggesterId: ids.other,
+    front: "better",
+    back: "answer",
+    note: 'why "so"',
+    baseHash: "0".repeat(64),
+    status: "open",
+    createdAt: OLD,
+    ...more,
+  });
+  await insert(db, "deck_suggestion", [
+    suggestion("g1", "p1"),
+    // The hash of `["basic","p3","back of p3"]`: the card is as it was.
+    suggestion("g2", "p3", {
+      createdAt: LATER,
+      baseHash:
+        "4259fff788c1f708b750e7d837ea209cfb44451c0fc855831ee05f4f0f53eb0b",
+    }),
+    suggestion("g3", "p2", {
+      suggesterId: ids.member,
+      status: "declined",
+      declineReason: "no",
+    }),
+    suggestion("g4", "p2", { suggesterId: ids.member }),
+  ]);
   await insert(db, "flashcard_reminder", [
     {
       userId: ids.member,
@@ -578,6 +610,22 @@ export const studyDecks: Domain = {
       each("/leave", ["plain", "shared", "invite"]),
       undefined,
       EDITORS,
+    ),
+    read("GET /api/study/decks/$id/suggestions", (world) => [
+      ...each("/suggestions", ["plain", "pub"])(world),
+      ...each("/suggestions?scope=author", ["plain", "pub"])(world),
+      ...each("/suggestions?scope=all", ["plain"])(world),
+    ]),
+    write(
+      "DELETE /api/study/suggestions/$id",
+      (world) =>
+        ["g1", "g3", "g4", "nothing"].map(
+          (name) => `/api/study/suggestions/${at(world, name)}`,
+        ),
+      undefined,
+      rows(
+        'select id, status, "decidedAt" is null as open from deck_suggestion where "suggesterId" = any($1) order by id',
+      ),
     ),
   ],
 };
