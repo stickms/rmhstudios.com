@@ -3,11 +3,12 @@
 
 use hearthworks::engine::ids::*;
 use hearthworks::engine::save::{decode_world, encode_world};
+use hearthworks::engine::types::Tile;
 use hearthworks::play::store::Tool;
 use hearthworks::ui::{DB, Dock, KEY, META_KEY, Msg, Panel, Town, UNREAD_KEY};
 use kit::cx::User;
 use kit::headless::Stage;
-use kit::{Game, Kept, Start};
+use kit::{Game, Kept, Pointer, PointerKind, Start};
 
 fn key(name: &str) -> (&'static str, &'static str, String) {
     (DB.database, DB.store, name.to_owned())
@@ -229,4 +230,89 @@ fn the_dock_follows_the_tool() {
     stage.press(&Msg::Dock(Dock::Farm));
     stage.send(Msg::Tool(Tool::Road));
     assert!(stage.html.contains("data-mode=\"city\""));
+}
+
+fn pointer(kind: PointerKind, (x, y): (f64, f64)) -> Pointer {
+    let buttons = u16::from(matches!(kind, PointerKind::Down | PointerKind::Move));
+    Pointer { kind, id: 1, x, y, width: 1280.0, height: 800.0, button: 0, buttons, delta: 0.0, on: true }
+}
+
+/// Where a tile is on the screen, now.
+fn at(stage: &Stage<Town>, x: i64, z: i64) -> (f64, f64) {
+    stage.game.on_screen(Tile { x, z }, 1280.0, 800.0).expect("the tile is in view")
+}
+
+fn click(stage: &mut Stage<Town>, x: i64, z: i64) {
+    let on = at(stage, x, z);
+    stage.point(pointer(PointerKind::Down, on));
+    stage.point(pointer(PointerKind::Up, on));
+    play(stage, 100);
+}
+
+#[test]
+fn the_town_is_built_by_pressing_on_it() {
+    let mut stage = visitor();
+    stage.press(&Msg::Play);
+    play(&mut stage, 100);
+    let (trees, lots, figures) = stage.game.standing();
+    assert!(trees > 0 && lots > 0 && figures == 1, "{trees} {lots} {figures}");
+    stage.press(&Msg::Tool(Tool::Build { building: BuildingId::Plot }));
+    click(&mut stage, 17, 17);
+    assert!(stage.html.contains(">280<"), "a plot costs 20: {}", stage.html);
+    assert!(stage.game.standing().1 > lots);
+    stage.press(&Msg::Tool(Tool::Plant { crop: CropId::Wheat }));
+    click(&mut stage, 17, 17);
+    play(&mut stage, 60_000);
+    stage.press(&Msg::Tool(Tool::Harvest));
+    click(&mut stage, 17, 17);
+    stage.press(&Msg::Panel(Panel::Pantry));
+    assert!(stage.html.contains("Sell all"), "{}", stage.html);
+    stage.send(Msg::Away);
+    stage.wait(0.0);
+    let world = saved_world(&stage);
+    assert_eq!(world.buildings.len(), 1);
+    assert_eq!((world.buildings[0].x, world.buildings[0].z), (17, 17));
+}
+
+#[test]
+fn a_road_is_dragged_and_escape_lets_it_go() {
+    let mut stage = visitor();
+    stage.press(&Msg::Play);
+    play(&mut stage, 100);
+    stage.press(&Msg::Dock(Dock::City));
+    stage.press(&Msg::Tool(Tool::Road));
+    let drag = |stage: &mut Stage<Town>, escape: bool| {
+        let (from, to) = (at(stage, 16, 18), at(stage, 19, 18));
+        stage.point(pointer(PointerKind::Down, from));
+        stage.point(pointer(PointerKind::Move, to));
+        if escape {
+            stage.key("Escape");
+        }
+        stage.point(pointer(PointerKind::Up, to));
+        play(stage, 100);
+        stage.send(Msg::Away);
+        stage.wait(0.0);
+        saved_world(stage).city.road_count
+    };
+    assert_eq!(drag(&mut stage, true), 0);
+    assert_eq!(drag(&mut stage, false), 4);
+}
+
+#[test]
+fn a_drag_pans_and_the_wheel_zooms() {
+    let mut stage = visitor();
+    stage.press(&Msg::Play);
+    play(&mut stage, 100);
+    let before = at(&stage, 16, 16);
+    stage.point(pointer(PointerKind::Down, (640.0, 400.0)));
+    stage.point(pointer(PointerKind::Move, (740.0, 400.0)));
+    stage.point(pointer(PointerKind::Up, (740.0, 400.0)));
+    play(&mut stage, 100);
+    let panned = at(&stage, 16, 16);
+    assert!((panned.0 - before.0 - 100.0).abs() < 2.0 && (panned.1 - before.1).abs() < 2.0, "{before:?} {panned:?}");
+    let span = |stage: &Stage<Town>| at(stage, 17, 16).0 - at(stage, 16, 16).0;
+    let wide = span(&stage);
+    stage.point(Pointer { delta: -500.0, ..pointer(PointerKind::Wheel, (640.0, 400.0)) });
+    play(&mut stage, 100);
+    assert!(span(&stage) > wide * 1.5);
 }

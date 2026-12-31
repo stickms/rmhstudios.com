@@ -19,6 +19,8 @@ pub static MILESTONES: List<Milestone> = table!("milestones");
 pub static SKINS: List<Skin> = table!("skins");
 /// The colours, by the names the models use (`art/palette.ts`).
 pub static PALETTE: Map<Text> = table!("palette");
+// The models turn by a quarter of a circle, as the TypeScript writes it.
+#[allow(clippy::approx_constant)]
 pub static MODELS: Map<List<Part>> = table!("models");
 /// In the order of the skins.
 pub static LOOKS: List<Look> = table!("looks");

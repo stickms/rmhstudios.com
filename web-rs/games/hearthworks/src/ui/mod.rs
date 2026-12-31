@@ -6,20 +6,22 @@ mod armory;
 mod art;
 mod city;
 mod hud;
+mod input;
 mod menu;
 mod save;
 mod wardrobe;
 mod words;
 
-use kit::{Cx, Game, Html, Key, Start, html};
+use kit::{Cx, Game, Html, Key, Pointer, PointerKind, Start, html};
 use serde::{Deserialize, Serialize};
 
 use crate::engine::ids::*;
-use crate::engine::types::{Command, Event, Player};
+use crate::engine::types::{Command, Event, Player, Tile};
 use crate::play::combat_input::{Trigger, equipped, reload};
 use crate::play::rig::{Keys, Rig};
 use crate::play::store::{PLAYER, Store, Tool, ViewKind, me};
 use crate::play::tools::{interact_at, tile_in_front};
+use crate::scene::Town3d;
 use words::{event_text, milestone_text, reason, t};
 
 pub use save::{DB, KEY, META_KEY, UNREAD_KEY};
@@ -86,6 +88,11 @@ pub enum Msg {
     Kept,
     #[serde(skip)]
     ToastGone(u32),
+    /// Something done on the town itself.
+    #[serde(skip)]
+    Pointer(Pointer),
+    /// Escape: the road or zone being dragged is let go of.
+    Drop,
 }
 
 struct Toast {
@@ -115,9 +122,23 @@ pub struct Town {
     toast_count: u32,
     /// The time of the last frame played.
     last: Option<f64>,
+    scene: Town3d,
+    hands_on: input::HandsOn,
+    #[cfg(target_arch = "wasm32")]
+    renderer: Option<gl::Renderer>,
 }
 
 impl Town {
+    /// Where the top of a tile is on a canvas this large: for a test that presses it.
+    pub fn on_screen(&self, tile: Tile, width: f64, height: f64) -> Option<(f64, f64)> {
+        self.scene.on_screen(&self.store, tile, width, height)
+    }
+
+    /// Solids of trees and of the town, and figures, that stand in the scene.
+    pub fn standing(&self) -> (usize, usize, usize) {
+        self.scene.counts()
+    }
+
     fn player(&self) -> Option<&Player> {
         self.store.world.players.get(PLAYER)
     }
@@ -243,6 +264,10 @@ impl Game for Town {
             toasts: Vec::new(),
             toast_count: 0,
             last: None,
+            scene: Town3d::new(),
+            hands_on: input::HandsOn::default(),
+            #[cfg(target_arch = "wasm32")]
+            renderer: None,
         }
     }
 
@@ -318,6 +343,8 @@ impl Game for Town {
             Msg::Away => self.save(cx),
             Msg::Kept => cx.go("/games"),
             Msg::ToastGone(n) => self.toasts.retain(|toast| toast.n != n),
+            Msg::Pointer(pointer) => self.on_town(pointer),
+            Msg::Drop => self.hands_on.stroke = None,
         }
     }
 
@@ -351,6 +378,9 @@ impl Game for Town {
             return None;
         }
         let walking = self.store.view == ViewKind::Third;
+        if key.key == "Escape" {
+            return self.hands_on.stroke.is_some().then_some(Msg::Drop);
+        }
         match key.key.to_lowercase().as_str() {
             // Tab is left to move the focus, though the React page turns the view with it too.
             "v" => Some(Msg::ToggleView),
@@ -377,6 +407,25 @@ impl Game for Town {
         }
         let events = self.store.advance(dt);
         self.told(&events, cx);
+        self.scene.frame(&self.store, &self.rig, &events, dt.min(100.0), cx.now);
+        self.scene.show_aim(&self.store, self.hands_on.hover, self.hands_on.stroke);
+    }
+
+    fn pointer(&self, pointer: &Pointer) -> Option<Msg> {
+        // A move over the town is told too, for the tile under it.
+        (!self.menu && (pointer.kind != PointerKind::Move || pointer.on || self.hands_on.busy()))
+            .then_some(Msg::Pointer(*pointer))
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn draw(&mut self, on: &kit::browser::Canvas) {
+        // Behind the menu the town is not drawn anew.
+        if self.menu {
+            return;
+        }
+        let renderer = self.renderer.get_or_insert_with(|| gl::Renderer::new(gl::Governor::for_device().quality()));
+        let picture = self.scene.picture();
+        renderer.draw(on, &mut self.scene.scene, &picture);
     }
 
     fn away(&self) -> Option<Msg> {
