@@ -1,0 +1,22 @@
+# Portal: its names. The page is `source_shell::sp`, the game `sp_client` (docs/rust-source.md).
+[package]
+name = "portal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kit = { path = "../kit" }
+source-play = { path = "../../crates/source-play" }
+source-shell = { path = "../../crates/source-shell", features = ["sp"] }
+source-sp = { path = "../../crates/source-sp" }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

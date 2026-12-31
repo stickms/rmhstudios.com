@@ -1,6 +1,7 @@
 //! What draws a level and what plays its sound, as a client sees them. Both say which files they want, take them one
 //! by one as they come, and are asked each frame. [`open`] and [`Mixer`] give those there are now.
 
+use std::any::Any;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -13,12 +14,16 @@ use source_client::audio::{VolumeGroup, index};
 use source_formats::math::{QAngle, Vec3};
 use source_render::camera::SourceCamera;
 use source_render::entities::common::EntityState;
+use source_render::entities::context::Context;
+use source_render::entities::draw::DrawList;
+use source_render::entities::math::Mat4;
+use source_render::entities::renderer::EntityRenderable;
 use source_render::entities::sp_viewmodel::SpViewModelInput;
 use source_render::entities::viewmodel::ViewModelInput;
-use source_render::scene::BrushDraw;
-use source_render::world::{WorldOptions, WorldRenderer};
+use source_render::map_view::MapView;
 use source_sim::collision::CollisionWorld;
 use source_sim::events::EffectEvent;
+use tf2_client::quality::Plan;
 use tf2_client::settings::Volume;
 
 use crate::package::Package;
@@ -32,6 +37,18 @@ pub enum ViewModel<'a> {
     Player(&'a ViewModelInput),
     /// One model of a game for one player, and what it begins to play: the first of these activities that it has.
     One { model: &'a str, input: SpViewModelInput, play: &'a [&'a str] },
+    /// What the game's own view model ([`StageOptions::own_view`]) reads.
+    Own(&'a dyn Any),
+}
+
+/// A brush entity where it is now.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Brush {
+    pub model: usize,
+    pub origin: Vec3,
+    pub angles: QAngle,
+    /// None leaves it as it is: a trigger is not drawn, though its entity is visible.
+    pub visible: Option<bool>,
 }
 
 /// One frame of the world, in Source units.
@@ -48,8 +65,8 @@ pub struct Picture<'a> {
     /// Of the models drawn over the world.
     pub viewmodel_fov: f64,
     pub entities: &'a [EntityState],
-    /// The brush entities that moved, or that came or went.
-    pub brushes: &'a [BrushDraw],
+    /// Those that moved, came or went.
+    pub brushes: &'a [Brush],
     pub viewmodel: ViewModel<'a>,
     /// Effects that begin now.
     pub effects: &'a [EffectEvent],
@@ -57,86 +74,94 @@ pub struct Picture<'a> {
     pub world: Option<&'a dyn CollisionWorld>,
 }
 
-/// How well it is drawn, from the plan of the device.
-#[derive(Clone, Copy)]
-pub struct StageOptions<'a> {
-    pub max_texture_size: f64,
-    pub anisotropy: f64,
-    pub particles: f64,
-    /// Units; 0 draws all props.
-    pub prop_distance: f64,
-    /// Whether the sun reaches a point.
-    pub sun_visible: Option<&'a dyn Fn(Vec3) -> bool>,
-}
-
-/// A level that is drawn. What it makes stands in the scene of the client, beside what the client adds.
+/// A level that is drawn, with a scene of its own: a renderer that drew another level's is not its renderer.
 pub trait Stage {
-    /// The files it wants now, each named once. Pictures it may leave to the renderer.
+    /// The files it wants now, each named once.
     fn wants(&mut self) -> Vec<String>;
     /// One of those; None when it is not to be had.
-    fn arrived(&mut self, scene: &mut Scene, path: &str, bytes: Option<&[u8]>);
+    fn arrived(&mut self, path: &str, bytes: Option<&[u8]>);
     /// Files that it has asked for and not got.
     fn waiting(&self) -> usize;
+    fn scene(&mut self) -> &mut Scene;
     /// What the client adds to the world goes under this: a portal's oval.
     fn root(&self) -> Id<Node>;
     /// Puts everything where it is now.
-    fn update(&mut self, scene: &mut Scene, picture: &Picture);
+    fn update(&mut self, picture: &Picture);
     /// What to draw from a camera, sky and all, with what can be seen from `seen_from`: for a portal's view that is
-    /// not where the camera is. The last view but the hand's is the world.
-    fn frame(&mut self, scene: &mut Scene, camera: &SourceCamera, seen_from: Vec3, time: f64) -> gl::Frame;
+    /// not where the camera is.
+    fn frame(&mut self, camera: &SourceCamera, seen_from: Vec3, time: f64) -> gl::Frame;
     /// Entities that are drawn.
     fn count(&self) -> usize;
-    /// Takes all of it out of the scene.
-    fn close(self: Box<Self>, scene: &mut Scene);
+}
+
+/// Makes what a game draws in its own way; None leaves the entity to the stage.
+pub type Factory = fn(&EntityState) -> Option<Box<dyn EntityRenderable>>;
+
+/// A game's own arms and weapon, in place of TF2's.
+pub trait OwnView {
+    /// `input` is what [`ViewModel::Own`] had.
+    fn update(&mut self, input: &dyn Any, ctx: &mut Context);
+    fn attachment(&self, name: &str) -> Option<Mat4>;
+    fn draw(&self, list: &mut dyn DrawList);
+}
+
+/// How a level is drawn.
+pub struct StageOptions {
+    /// As much as the device can.
+    pub plan: Plan,
+    pub factory: Option<Factory>,
+    pub own_view: Option<Box<dyn OwnView>>,
+}
+
+impl StageOptions {
+    pub fn new(plan: Plan) -> Self {
+        Self { plan, factory: None, own_view: None }
+    }
 }
 
 /// The stage of a map.
-pub fn open(scene: &mut Scene, package: &Package, options: &StageOptions) -> Box<dyn Stage> {
-    let world = WorldRenderer::new(
-        scene,
-        package.bsp.clone(),
-        Some(package.manifest.clone()),
-        None,
-        &crate::files::base(package.game),
-        &WorldOptions { sun_visible: options.sun_visible, ..WorldOptions::default() },
-    );
-    Box::new(WorldStage { world, viewmodel_fov: 54.0 })
+pub fn open(package: &Package, options: StageOptions) -> Box<dyn Stage> {
+    // For the entity renderer, which the stage does not have yet.
+    let _ = options;
+    Box::new(MapStage(MapView::new(package.bsp.clone(), Some(package.manifest.clone()))))
 }
 
-/// The map and its brush entities alone, until the stage with models and particles is there.
-struct WorldStage {
-    world: WorldRenderer,
-    viewmodel_fov: f64,
-}
+/// The map with its props and brush entities. Models, particles and what is in the hand are not drawn yet.
+struct MapStage(MapView);
 
-impl Stage for WorldStage {
+impl Stage for MapStage {
     fn wants(&mut self) -> Vec<String> {
-        Vec::new()
+        self.0.wanted()
     }
-    fn arrived(&mut self, _scene: &mut Scene, _path: &str, _bytes: Option<&[u8]>) {}
+    fn arrived(&mut self, path: &str, bytes: Option<&[u8]>) {
+        self.0.give(path, bytes);
+    }
     fn waiting(&self) -> usize {
-        0
+        self.0.waiting()
+    }
+    fn scene(&mut self) -> &mut Scene {
+        &mut self.0.scene
     }
     fn root(&self) -> Id<Node> {
-        self.world.root
+        self.0.world.root
     }
-    fn update(&mut self, scene: &mut Scene, picture: &Picture) {
-        self.viewmodel_fov = picture.viewmodel_fov;
+    fn update(&mut self, picture: &Picture) {
+        self.0.viewmodel_fov = picture.viewmodel_fov;
         for brush in picture.brushes {
-            self.world.set_entity_transform(scene, brush.model, brush.origin, brush.angles);
-            self.world.set_visible(scene, brush.model, brush.visible);
+            let MapView { scene, world, .. } = &mut self.0;
+            world.set_entity_transform(scene, brush.model, brush.origin, brush.angles);
+            if let Some(visible) = brush.visible {
+                world.set_visible(scene, brush.model, visible);
+            }
         }
     }
-    fn frame(&mut self, scene: &mut Scene, camera: &SourceCamera, seen_from: Vec3, time: f64) -> gl::Frame {
-        // Fog and the leaf are those of the place it is seen from.
-        self.world.update(scene, &SourceCamera { origin: seen_from, ..*camera }, time);
-        self.world.frame(scene, camera, self.viewmodel_fov)
+    fn frame(&mut self, camera: &SourceCamera, seen_from: Vec3, time: f64) -> gl::Frame {
+        let view = &mut self.0;
+        view.world.update(&mut view.scene, &SourceCamera { origin: seen_from, ..*camera }, time);
+        view.world.frame(&view.scene, camera, view.viewmodel_fov)
     }
     fn count(&self) -> usize {
         0
-    }
-    fn close(self: Box<Self>, scene: &mut Scene) {
-        self.world.dispose(scene);
     }
 }
 

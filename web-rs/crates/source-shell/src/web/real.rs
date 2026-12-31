@@ -70,7 +70,7 @@ pub fn device() -> Device {
         full: is_full("fullscreenElement") || is_full("webkitFullscreenElement"),
         can_full: is_full("fullscreenEnabled"),
         locks_keys: keyboard().is_some_and(|keyboard| method(&keyboard, "lock").is_some()),
-        haptics: kept("rmh-haptics-enabled").is_none_or(|on| on == "1"),
+        haptics: kept("rmh:haptics:enabled").is_none_or(|on| on == "1"),
     }
 }
 

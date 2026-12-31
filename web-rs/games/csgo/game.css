@@ -1,0 +1,6 @@
+/* CS:GO's page: the sheet of the Source games' pages (web-rs/crates/source-shell), and the React page's own two. */
+@import 'tailwindcss' source(none);
+@import '../../crates/source-shell/shell.css';
+@import '../../../components/csgo-game/cs-menu.css';
+@import '../../../components/csgo-game/cs-hud.css';
+@source './src';

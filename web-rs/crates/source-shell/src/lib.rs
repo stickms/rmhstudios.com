@@ -27,6 +27,7 @@ mod run;
 pub mod sp;
 pub mod tables;
 pub mod touch;
+pub mod still;
 mod web;
 
 pub use run::{Around, Loading, Make, Shell};

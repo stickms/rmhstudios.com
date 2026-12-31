@@ -1,0 +1,26 @@
+# Half-Life 2 and Portal in a page: one world, stepped, drawn and heard (docs/rust-source.md)
+[package]
+name = "sp-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+gl = { path = "../../games/gl" }
+kit = { path = "../../games/kit" }
+serde_json.workspace = true
+source-client = { path = "../source-client" }
+source-formats = { path = "../source-formats" }
+source-play = { path = "../source-play" }
+source-render = { path = "../source-render" }
+source-sim = { path = "../source-sim" }
+source-sp = { path = "../source-sp" }
+tf2-client = { path = "../tf2-client" }
+tf2-net = { path = "../tf2-net" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+
+[lints]
+workspace = true

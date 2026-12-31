@@ -1,0 +1,3 @@
+/* The Source games' one sheet (web-rs/crates/source-shell). */
+@import 'tailwindcss' source(none);
+@import '../../crates/source-shell/shell.css';
