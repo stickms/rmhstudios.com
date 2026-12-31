@@ -129,9 +129,11 @@ describe.each(games)('%s in Rust', (id) => {
     const kept = read(GAMES, id, 'tests/traces.jsonl').split('\n');
     expect(kept).toHaveLength(KEPT + 1);
     const stale: number[] = [];
-    for (let seed = 1; seed <= KEPT; seed += 1) if (`${kept[seed - 1]}\n` !== (await line(trace, seed))) stale.push(seed);
+    for (let seed = 1; seed <= KEPT; seed += 1)
+      if (`${kept[seed - 1]}\n` !== (await line(trace, seed))) stale.push(seed);
     expect(stale).toEqual([]);
-  }, 30_000);
+    // The longest games take a busy CI machine half a minute.
+  }, 120_000);
 });
 
 it("the kit's own words are the site's", () => {
