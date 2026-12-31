@@ -44,6 +44,7 @@ pub struct World {
     pub calls: Calls,
     pub groups: Groups,
     pub spaces: Spaces,
+    pub games: crate::games::States,
     serial: u64,
 }
 
@@ -117,6 +118,7 @@ impl Who {
 pub struct Hub {
     pub io: SocketIo,
     pub store: Store,
+    pub db: Db,
     pub sessions: Sessions,
     pub outside: Outside,
     world: Mutex<World>,
@@ -243,6 +245,7 @@ impl Hub {
             hub.spaces_left(&who);
             hub.call_disconnect(&who);
             hub.group_disconnect(&who);
+            crate::games::disconnect(&hub, &who);
             hub.world().limits.forget(who.sid());
         });
     }
@@ -256,7 +259,8 @@ impl Hub {
             Some("call") => self.call_event(who, event, data).await,
             Some("gcall") => self.group_event(who, event, data).await,
             Some("space" | "safety") => self.space_event(who, event, data).await,
-            _ => {}
+            Some(family) => crate::games::event(self, who, family, event, data).await,
+            None => {}
         }
     }
 }
@@ -313,6 +317,7 @@ pub async fn serve(
     let hub = Arc::new(Hub {
         io: io.clone(),
         store: Store(db.clone()),
+        db: db.clone(),
         sessions: Sessions::new(Store(db)),
         outside: Outside::new(&config),
         world: Mutex::default(),

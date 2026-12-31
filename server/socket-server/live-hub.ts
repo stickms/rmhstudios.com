@@ -98,10 +98,28 @@ export function runLiveHub(
   };
 }
 
+/**
+ * The handlers of games and rooms that the Rust hub serves (web-rs/crates/live-hub/src/games/). A handler is named here
+ * once its recorded script hears the same from both hubs (web-rs/crates/live-hub/e2e/).
+ */
+export const AGREED_HANDLERS: readonly string[] = [];
+
+const names = (value: string | undefined): string[] => (value ?? "").split(",").map((name) => name.trim()).filter(Boolean);
+
+/**
+ * Whether `?hub=<name>` goes to the Rust hub: `live` (calls, group calls, live rooms) always, a handler when it has
+ * agreed or is named in `LIVE_HUB_ON`, and never one named in `LIVE_HUB_OFF`.
+ */
+export function servedByLiveHub(name: string | null): boolean {
+  if (name === "live") return true;
+  if (!name || names(process.env.LIVE_HUB_OFF).includes(name)) return false;
+  return AGREED_HANDLERS.includes(name) || names(process.env.LIVE_HUB_ON).includes(name);
+}
+
 /** Whether a request is one of the Socket.IO requests that asked for the live hub. */
 export function wantsLiveHub(url: string | undefined, path: string): boolean {
   if (!url?.startsWith(path)) return false;
-  return new URL(url, "http://hub").searchParams.get("hub") === "live";
+  return servedByLiveHub(new URL(url, "http://hub").searchParams.get("hub"));
 }
 
 /**

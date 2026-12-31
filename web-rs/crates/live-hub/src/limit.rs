@@ -7,7 +7,9 @@ use socketioxide::socket::Sid;
 
 /// How many of an event a socket may send in a window of so many milliseconds. A test holds these to
 /// `server/socket-server/config.ts`. An event with no rule passes.
-pub const RULES: &[(&str, u32, u64)] = &[
+pub type Rule = (&'static str, u32, u64);
+
+pub const RULES: &[Rule] = &[
     ("space:join", 20, 60_000),
     ("space:leave", 30, 60_000),
     ("space:chat", 30, 60_000),
@@ -40,7 +42,8 @@ pub struct Limits(HashMap<Sid, HashMap<&'static str, (u32, u64)>>);
 
 impl Limits {
     pub fn check(&mut self, socket: Sid, event: &str, now: u64) -> bool {
-        let Some(&(event, most, window)) = RULES.iter().find(|rule| rule.0 == event) else { return true };
+        let mut rules = RULES.iter().chain(crate::games::RULES.iter().copied().flatten());
+        let Some(&(event, most, window)) = rules.find(|rule| rule.0 == event) else { return true };
         let (count, began) = self.0.entry(socket).or_default().entry(event).or_insert((0, now));
         if now.saturating_sub(*began) >= window {
             (*count, *began) = (0, now);
