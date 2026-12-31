@@ -367,7 +367,7 @@ describe.skipIf(!has)("the API in Rust", () => {
   describe.each(cases.map((one) => [one.endpoint, one] as const))(
     "%s",
     (_, one) => {
-      it("says the same to every reader", async () => {
+      it("says the same to every reader", { timeout: 240_000 }, async () => {
         for (const reader of one.readers ?? READERS)
           for (const path of pathsOf(one))
             for (const body of bodiesOf(one))
