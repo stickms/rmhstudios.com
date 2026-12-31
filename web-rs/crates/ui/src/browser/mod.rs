@@ -246,8 +246,24 @@ pub fn attach() {
     if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them.
-    when_idle(|| fetch(lazy::overlays()));
+    // For when nothing else is going on; a page is whole without them. Nothing opens over a way in: a dialog would take
+    // the focus from a password half typed, and a language picked there loads the page again without the link's token.
+    if document().query_selector(".sd-stage").is_ok_and(|door| door.is_none()) {
+        when_idle(|| fetch(lazy::overlays()));
+    }
+}
+
+/// As `withoutCode` in `crates/client/pages.js`.
+fn door_lost() {
+    let page = document().unchecked_into::<web_sys::HtmlDocument>();
+    let told = || page.cookie().is_ok_and(|cookies| cookies.contains("rmh-react=1"));
+    let door = page.query_selector(".sd-stage").is_ok_and(|door| door.is_some());
+    if door && !told() {
+        let _ = page.set_cookie("rmh-react=1; path=/; max-age=120; samesite=lax");
+        if told() {
+            let _ = window().location().reload();
+        }
+    }
 }
 
 /// The right-hand column fills itself where the window is wide enough to show it.
@@ -440,7 +456,14 @@ fn parts() {
         fetch(lazy::time());
     }
     if has("[data-stage]") {
-        fetch(lazy::door());
+        fetch(async {
+            let part = lazy::door().await;
+            // Without this part the page is shut: loaded again, it asks for everything again, and React has it.
+            if part.is_err() {
+                door_lost();
+            }
+            part
+        });
     }
     if has("[data-study]") {
         fetch(lazy::study());
