@@ -217,7 +217,15 @@ For others to change:
 ## CS:GO's rooms
 
 - Seen once each, on one machine, over the real hub: a room with a direct path, one through the hub's relay (direct
-  paths forbidden), a kick, and the kicked player refused when they came back. Not seen: two machines, TURN, a match
-  that another member takes over, and a page of React's in a room of Rust's.
+  paths forbidden), a kick, and the kicked player refused when they came back. Not seen: two machines, TURN, a match of
+  CS:GO that another member takes over (TF2's was seen), and a page of React's in a room of Rust's.
 - The list of players with its kick is in the pause menu, and a chip beside the invitation opens it; React has a popover
   there. "Make host" is not ported.
+
+## TF2's rooms (`tf2-play/src/rooms.rs`, `games/tf2/src/rooms.rs`)
+
+- Seen once with two browsers: host, join by `?lobby=`, and the match going on at the member when the host left. The hub
+  was a copy that lets the test map in: the real one takes only the maps of `lib/tf2-game/data/maps.ts`, so nobody can
+  host on the site until the page plays one of them.
+- What the hub refuses is not said to a host, whose match goes on alone.
+- Not there: passwords, private rooms, "make host", chat, the lobby's settings, loadouts of members.

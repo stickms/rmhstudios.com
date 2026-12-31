@@ -13,7 +13,6 @@ use tf2_net::join::{self, Joining};
 use tf2_net::listen::Beats;
 use tf2_net::signal::{Emit, event};
 
-pub const GAME: &str = "csgo";
 /// The heartbeat of a room, and how often the match is written down for whoever goes on with it.
 pub const BEATS: Beats = Beats { upkeep_ms: 100.0, checkpoint_ms: 2000.0 };
 

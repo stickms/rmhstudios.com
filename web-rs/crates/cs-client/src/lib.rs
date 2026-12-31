@@ -6,7 +6,10 @@
 //! - [`hud`] and [`buy`]: what the HUD shows and what can be bought; [`events`]: what was said, off the wire;
 //! - [`client`]: the game that a page runs; [`net`]: what comes from the match; [`render`] and [`player_model`]: what is
 //!   drawn in this game's own way;
-//! - [`online`]: a room between players' browsers, over [`rtc`].
+//! A room between players' browsers is `source_play::online`.
+
+/// What the hub calls this game's rooms.
+pub const GAME: &str = "csgo";
 
 pub mod bots;
 pub mod buy;
@@ -15,9 +18,7 @@ pub mod events;
 pub mod game;
 pub mod hud;
 pub mod net;
-pub mod online;
 pub mod player_model;
 pub mod predict;
 pub mod render;
-pub mod rtc;
 mod seam;

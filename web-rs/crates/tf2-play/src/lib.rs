@@ -5,10 +5,11 @@
 #[cfg(target_arch = "wasm32")]
 mod bodies;
 pub mod client;
-pub mod game;
-pub mod map;
 #[path = "../../cs-client/src/events.rs"]
 mod events;
+pub mod game;
+pub mod map;
 mod net;
+pub mod rooms;
 
 pub use client::{Room, Tf2Client};

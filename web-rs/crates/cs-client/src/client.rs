@@ -2,10 +2,10 @@
 //! and the items are fetched, the match runs in this page with its bots, and each frame takes the player's hands to it
 //! and what it says to the picture, the sound and the HUD.
 
+use crate::GAME;
 use crate::game::{CsGame, Rules, crew};
 use crate::hud::{CsHud, num};
 use crate::net::{Happened, Net};
-use crate::online::{self, BEATS, GAME, Online, Role, Wire};
 use crate::predict::CsPredicted;
 use crate::seam;
 use serde_json::Value;
@@ -16,6 +16,7 @@ use source_cs::data::WeaponTable;
 use source_play::client::{Client, ClientEvent, Connection, HudCommand, Stats};
 use source_play::clock::{FixedStep, FrameInfo};
 use source_play::files::{self, Fetch, Fetched};
+use source_play::online::{self, BEATS, Online, Role, Wire};
 use source_play::package::{Package, PackageLoad};
 use source_play::runtime::Runtime;
 use source_play::stage::{Brush, Picture, Sound, Stage};
