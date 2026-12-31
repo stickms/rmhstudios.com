@@ -198,8 +198,63 @@ plan for a statement after five runs. Give such rows different moments, or say `
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
 Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail, streams,
-jobs for the queue, notifications, the developer API's wrapper. Whoever needs one first writes it as strict as Node's, in
+jobs for the queue, the developer API's wrapper. Whoever needs one first writes it as strict as Node's, in
 a commit of its own, and tells the others.
+
+## How an endpoint pays, notifies and counts
+
+The same rows and the same words as the TypeScript, so an endpoint that does one of these need not stay Node's for it.
+Do not write a second one: what is missing belongs in these files.
+
+| TypeScript                                                            | Rust (`site_api`, `crates/api/src/`)                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `awardCoins`                                                          | `coins::award`                                                     |
+| `creditCoins`, `debitCoins`, `transferCoins` with `tx`                | `coins::credit`, `debit`, `transfer`                               |
+| the same without `tx`, `onlyIfBalanceBelow`                           | `coins::credit_now`, `debit_now`, `transfer_now`, `top_up`         |
+| `createNotification`, `removeNotification`, `dispatch`                | `notify::create`, `remove`, `dispatch`                             |
+| `adjustNotifUnread`, `invalidateNotificationPrefs`                    | `notify::adjust_unread`, `forget_preferences`                      |
+| `feedEventBus.publish`, the other buses                               | `bus::publish(app, "feed", &format!("user:{id}"), &event)`         |
+
+### Coins
+
+```rust
+let tx = ctx.db.begin().await?;
+match coins::debit(&tx, &me.id, price, Move::new(Kind::Purchase).note("A hat").about("shop", &item)).await {
+    Ok(paid) if !paid.replayed => { /* the rest of the purchase, in `tx` */ }
+    Ok(_) => {}
+    Err(coins::Error::Insufficient { .. }) => return Err(Reply::error(400, "Not enough coins").into()),
+    Err(error) => return Err(error.into()),
+}
+tx.commit().await?;
+```
+
+The guards are inside: the recovery hold, the member's stake limits and monthly budget, and the refusals Node throws for
+them. A balance never goes below zero, and a key pays once. **After an error the transaction cannot be committed.** A key
+that another request took while yours ran is such an error inside your own transaction, as in Node; `is_unique_violation`
+tells it.
+
+### Notifications
+
+Call them **after `commit`**: they never fail what they tell of, and take the `App`.
+
+```rust
+notify::create(&ctx.app, &Notice {
+    actor: Some(&me.id),
+    entity: Some(("rmhark", &post_id)),
+    preview: Preview::Text(&text),
+    link: Some(&link),
+    dedupe_unread: true,
+    ..Notice::new(&author, Type::Like)
+})
+.await;
+// A notice of the site's own, said in the reader's language: `notice('gift-coins', { amount })`.
+let preview = Preview::key("gift-coins", vec![("amount", amount.into())]);
+```
+
+Blocks, muted conversations, the settings grid, quiet hours, deduplication and the unread counter are inside. Where
+TypeScript writes `db.notification.create` itself inside a transaction, write that insert yourself in yours.
+
+`testing/integration/rust-effects.test.ts` compares all of this with the TypeScript, case by case; add yours there.
 
 ### The crates
 

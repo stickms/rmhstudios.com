@@ -3,10 +3,12 @@
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
 pub mod auth;
+pub mod bus;
 pub mod cache;
 pub mod catalog;
 pub mod chats;
 pub mod client_ip;
+pub mod coins;
 pub mod cursor;
 pub mod db;
 pub mod endpoint;
@@ -20,9 +22,11 @@ pub mod idempotency;
 pub mod js;
 pub mod limit;
 pub mod metrics;
+pub mod notify;
 pub mod paths;
 pub mod people;
 pub mod posts;
+pub mod push;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
@@ -115,6 +119,8 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+    /// The English of the site's own notices, by their keys (`NOTICE_TEMPLATES`).
+    pub notices: HashMap<String, String>,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]
@@ -309,6 +315,11 @@ impl Api {
         let (db, read) = (app.db.clone(), app.read.clone());
         tokio::spawn(metrics::publish(app.redis.clone(), move || db.state(&read)));
         tokio::spawn(prove(app.clone(), self.ready.clone()));
+    }
+
+    /// What the endpoints work with, for what runs beside them and for tests.
+    pub fn app(&self) -> &Arc<App> {
+        &self.app
     }
 
     pub fn len(&self) -> usize {
