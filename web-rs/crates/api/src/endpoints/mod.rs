@@ -13,7 +13,9 @@ mod community_guard;
 mod census;
 mod challenge;
 mod communities;
+mod community_goals;
 mod community_pages;
+mod context_notes;
 mod creations;
 mod creator;
 mod discovery;
@@ -30,11 +32,13 @@ mod market;
 mod messages;
 mod news;
 mod notifications;
+mod office_hours;
 mod post;
 mod predictions;
 mod preferences;
 mod profile;
 mod profile_extras;
+mod recurring;
 mod saves;
 mod search;
 mod settings;
@@ -58,6 +62,8 @@ pub fn all() -> Vec<Endpoint> {
         challenge::endpoints(),
         communities::endpoints(),
         community_pages::endpoints(),
+        context_notes::endpoints(),
+        community_goals::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
         discovery::endpoints(),
@@ -74,11 +80,13 @@ pub fn all() -> Vec<Endpoint> {
         messages::endpoints(),
         news::endpoints(),
         notifications::endpoints(),
+        office_hours::endpoints(),
         post::endpoints(),
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
         profile_extras::endpoints(),
+        recurring::endpoints(),
         saves::endpoints(),
         search::endpoints(),
         settings::endpoints(),
