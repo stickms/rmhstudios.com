@@ -458,6 +458,8 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     db.hostedWorldMember.deleteMany({ where: { userId } }),
     // The worlds they keep on the account for games of their own machine (versions cascade).
     db.cloudSave.deleteMany({ where: { userId } }),
+    // Their harbours (routes cascade). A ship on its way keeps only the other side, who still gets their own goods back.
+    db.harbour.deleteMany({ where: { ownerId: userId } }),
     db.hostedWorldSave.updateMany({ where: { byId: userId }, data: { byId: null } }),
     db.hostedWorld.updateMany({
       where: { hostId: userId },

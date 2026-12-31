@@ -1006,6 +1006,16 @@ export interface Uniques {
   handleChange: {
     id: ['id'];
   };
+  harbour: {
+    id: ['id'];
+    code: ['code'];
+  };
+  harbourRoute: {
+    aId_bId: ['aId', 'bId'];
+  };
+  harbourVoyage: {
+    id: ['id'];
+  };
   hashtag: {
     id: ['id'];
     tag: ['tag'];
@@ -3107,6 +3117,7 @@ export interface ChildKeys {
     hostedWorldMembers: 'userId';
     hostedWorldSaves: 'byId';
     cloudSaves: 'userId';
+    harbours: 'ownerId';
     pushSubscriptions: 'userId';
     discordWatchAlerts: 'userId';
     referralsMade: 'referrerId';

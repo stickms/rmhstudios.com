@@ -221,6 +221,7 @@ export const relations = defineRelations(tables, (r) => ({
     hostedWorldMembers: r.many.hostedWorldMember({ from: r.user.id, to: r.hostedWorldMember.userId }),
     hostedWorldSaves: r.many.hostedWorldSave({ from: r.user.id, to: r.hostedWorldSave.byId }),
     cloudSaves: r.many.cloudSave({ from: r.user.id, to: r.cloudSave.userId }),
+    harbours: r.many.harbour({ from: r.user.id, to: r.harbour.ownerId }),
     pushSubscriptions: r.many.pushSubscription({ from: r.user.id, to: r.pushSubscription.userId }),
     discordWatchAlerts: r.many.discordWatchAlert({ from: r.user.id, to: r.discordWatchAlert.userId }),
     referralsMade: r.many.referral({ from: r.user.id, to: r.referral.referrerId }),
@@ -555,6 +556,18 @@ export const relations = defineRelations(tables, (r) => ({
   cloudSave: {
     user: r.one.user({ from: r.cloudSave.userId, to: r.user.id, optional: false }),
     versions: r.many.cloudSaveVersion({ from: r.cloudSave.id, to: r.cloudSaveVersion.saveId }),
+  },
+  harbour: {
+    owner: r.one.user({ from: r.harbour.ownerId, to: r.user.id, optional: false }),
+    world: r.one.hostedWorld({ from: r.harbour.worldId, to: r.hostedWorld.id }),
+  },
+  harbourRoute: {
+    a: r.one.harbour({ from: r.harbourRoute.aId, to: r.harbour.id, optional: false }),
+    b: r.one.harbour({ from: r.harbourRoute.bId, to: r.harbour.id, optional: false }),
+  },
+  harbourVoyage: {
+    from: r.one.harbour({ from: r.harbourVoyage.fromId, to: r.harbour.id }),
+    to: r.one.harbour({ from: r.harbourVoyage.toId, to: r.harbour.id }),
   },
   cloudSaveVersion: {
     save: r.one.cloudSave({ from: r.cloudSaveVersion.saveId, to: r.cloudSave.id, optional: false }),
