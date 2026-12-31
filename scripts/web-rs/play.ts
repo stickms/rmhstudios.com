@@ -108,7 +108,15 @@ interface Head {
 /** The head of one address, where it is not the catalog's. */
 function pageHead({ noindex, description, head, bare, crumbs }: Head, path: string): HeadInput | null {
   if (bare) return { meta: [{ title: bare.title }, { name: 'robots', content: bare.robots }] };
-  if (noindex) return noindexHead(noindex, description);
+  if (noindex) {
+    const title = `${noindex} | RMH Studios`;
+    const preview = buildMeta({ title, description: description ?? '', path }).filter((attrs) => {
+      const key = 'property' in attrs ? attrs.property : 'name' in attrs ? attrs.name : '';
+      return /^(og|twitter):/.test(key ?? '') && Boolean('content' in attrs && attrs.content);
+    });
+    const { meta } = noindexHead(noindex, description);
+    return { meta: [...meta, ...preview] };
+  }
   if (!head) return null;
   const { robots, viewport, canonical = !robots, ...said } = head;
   return {
