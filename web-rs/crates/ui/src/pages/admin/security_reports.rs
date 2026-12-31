@@ -101,7 +101,7 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
         Some(mut q) => {
             q.items.sort_by_key(|r| severity_rank(&r.severity));
             let rows = q.items.into_iter().map(row).collect_view();
-            view! { <ul class="dk-rows">{rows}</ul> }.into_any()
+            view! { <ul class="dk-rows" data-stale="">{rows}</ul> }.into_any()
         }
     };
     let frame = Frame::of("/admin/security-reports").title(t.s("security-reports-title", "Security Reports"));
@@ -149,9 +149,16 @@ fn row(r: Report) -> AnyView {
                 })}
                 <p class="dk-quote" dir="auto">{r.description.clone()}</p>
                 {reporter}
-                <form class="rq-inline" data-send="POST" data-to=API data-said=t.s("notes-saved", "Notes saved")>
+                <form
+                    class="rq-inline"
+                    data-send="POST"
+                    data-to=API
+                    data-then="none"
+                    data-said=t.s("notes-saved", "Notes saved")
+                >
                     <input type="hidden" name="id" value=r.id.clone() />
                     <textarea
+                        data-hold=r.id.clone()
                         name="adminNotes"
                         data-empty=""
                         rows="2"
@@ -164,7 +171,13 @@ fn row(r: Report) -> AnyView {
                     <button type="submit" class="dk-btn">{t.s("save-notes", "Save notes")}</button>
                 </form>
                 <div class="dk-rows__do">
-                    <form data-send="POST" data-to=API data-auto="" aria-label=t.s("status-label", "Status")>
+                    <form
+                        data-send="POST"
+                        data-to=API
+                        data-auto=""
+                        data-said-of=t.s("marked-status", "Marked {{label}}")
+                        aria-label=t.s("status-label", "Status")
+                    >
                         <input type="hidden" name="id" value=r.id.clone() />
                         {desk::field(t.s("status-label", "Status"), select)}
                     </form>

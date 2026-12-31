@@ -22,7 +22,9 @@ export default async function tools(h) {
     keys.push(id);
   }
   const key = (i) =>
-    h.one('select "suspendedAt", "suspendReason", "adminRateLimitPerMinute" from developer_api_key where id = $1', [keys[i]]);
+    h.one('select "suspendedAt", "suspendReason", "adminRateLimitPerMinute" from developer_api_key where id = $1', [
+      keys[i],
+    ]);
   await h.go('/admin/api-keys');
   await h.shot('keys', 1280);
   await h.shot('keys', 390);
@@ -105,7 +107,10 @@ export default async function tools(h) {
     await preview.getByText('Every field needs a value').waitFor();
     await page.getByRole('button', { name: 'Save settings' }).click();
     await page.waitForTimeout(400);
-    h.assert((await h.one('select count(*)::int as n from bot_worker_settings where "targetBotCount" = 5000')).n === 0, 'saved 5000');
+    h.assert(
+      (await h.one('select count(*)::int as n from bot_worker_settings where "targetBotCount" = 5000')).n === 0,
+      'saved 5000',
+    );
     await page.locator('input[name=targetBotCount]').fill('37');
     await page.getByRole('button', { name: 'Save settings' }).click();
     await h.said('Saved');
@@ -147,7 +152,11 @@ export default async function tools(h) {
       'select c."clueText" from hunt h join hunt_clue c on c."huntId" = h.id where h.title = $1 order by c.position',
       [title],
     );
-    h.equal(made.map((c) => c.clueText), ['clue one', 'clue two'], 'clues');
+    h.equal(
+      made.map((c) => c.clueText),
+      ['clue one', 'clue two'],
+      'clues',
+    );
   });
   await h.see('a hunt is switched on and off', async () => {
     const active = async () => (await h.one('select active from hunt where title = $1', [title])).active;
@@ -223,7 +232,8 @@ export default async function tools(h) {
   }
   await h.go('/admin/delight?tab=translations&locale=es');
   await h.see('a suggestion is accepted and another rejected, and the export is there', async () => {
-    const status = async (i) => (await h.one('select status from translation_suggestion where id = $1', [words[i]])).status;
+    const status = async (i) =>
+      (await h.one('select status from translation_suggestion where id = $1', [words[i]])).status;
     await h.button('Accept', h.row('accept me')).click();
     await h.row('accept me').waitFor({ state: 'detached' });
     await h.button('Reject', h.row('reject me')).click();
@@ -238,10 +248,18 @@ export default async function tools(h) {
   await h.go('/admin/media-sweep');
   await h.see('a preview shows its counts and deletes nothing', async () => {
     await h.button('Preview').first().click();
-    await page.locator('#sweep-media').getByText(/would be deleted/).waitFor();
+    await page
+      .locator('#sweep-media')
+      .getByText(/would be deleted/)
+      .waitFor();
     h.assert(!(await page.locator('#sweep-media').innerText()).includes('{{'), 'a placeholder is left');
     await h.button('Preview').nth(1).click();
-    await page.locator('#sweep-clips').getByText(/would be deleted|went wrong|clips looked at/).first().waitFor({ timeout: 20000 }).catch(() => h.said(/./));
+    await page
+      .locator('#sweep-clips')
+      .getByText(/would be deleted|went wrong|clips looked at/)
+      .first()
+      .waitFor({ timeout: 20000 })
+      .catch(() => h.said(/./));
   });
   await h.see('running asks first; cancel runs nothing, agreeing runs and is listed', async () => {
     await h.go('/admin/media-sweep');
@@ -253,7 +271,10 @@ export default async function tools(h) {
     h.equal(await runs(), had, 'ran on cancel');
     await h.button('Run now').first().click();
     await h.yes();
-    await page.locator('#sweep-media').getByText(/deleted,/).waitFor({ timeout: 20000 });
+    await page
+      .locator('#sweep-media')
+      .getByText(/deleted,/)
+      .waitFor({ timeout: 20000 });
     await page.waitForTimeout(1200);
     h.assert((await runs()) > had || (await runs()) === 5, 'not listed');
     h.assert((await audited(since)).length > 0, 'no audit row');

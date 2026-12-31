@@ -69,7 +69,10 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
                 }
             })
             .collect_view();
-        desk::section(t.s("desk-waiting", "Waiting for you"), view! { <ul class="dk-queues" style=desk::columns(4)>{cards}</ul> })
+        desk::section(
+            t.s("desk-waiting", "Waiting for you"),
+            view! { <ul class="dk-queues" style=desk::columns(4)>{cards}</ul> },
+        )
     });
     let site = match answers.found::<Analytics>(1) {
         Some(data) => numbers::headline(&data),

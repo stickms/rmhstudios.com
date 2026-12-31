@@ -370,7 +370,9 @@ pub(crate) fn filters(path: &str, keep: Vec<(&'static str, String)>, fields: imp
     let go = t.s("desk-apply", "Show");
     let clear = t.s("desk-clear", "Clear");
     let to = localized(path);
-    let clear_to = to.clone();
+    // Clearing keeps what is not a filter: the tab, the record that is open.
+    let kept: Vec<(&str, Option<&str>)> = keep.iter().map(|(n, v)| (*n, Some(v.as_str()))).collect();
+    let clear_to = localized(&href(path, &kept));
     let keep = keep.into_iter().map(|(n, v)| view! { <input type="hidden" name=n value=v /> }).collect_view();
     view! {
         <form class="dk-filters" method="get" action=to role="search">
@@ -658,6 +660,12 @@ impl Act {
     /// The word the reader types to agree: for what cannot be undone.
     pub(crate) fn word(mut self, word: impl Into<String>) -> Self {
         self.word = Some(word.into());
+        self
+    }
+
+    /// What the agreeing button says, instead of "Confirm".
+    pub(crate) fn yes(mut self, said: impl Into<String>) -> Self {
+        self.yes = Some(said.into());
         self
     }
 
