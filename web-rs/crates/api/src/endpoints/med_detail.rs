@@ -303,12 +303,16 @@ async fn questions(ctx: &Ctx, school: &str) -> Result<Vec<Question>, Fail> {
         .collect()
 }
 
-/// The programs that have a count this cycle, by the rows that may be shown.
+/// The programs that have a count this cycle, by the rows that may be shown: the first row of each, in the order the
+/// table gives them, which is what `distinct` asks of the database in Node.
 async fn programs_with_data(ctx: &Ctx, school: &str, cycle: i32, now: At) -> Result<Vec<String>, Fail> {
+    let shown = format!(r#"c."schoolId" = $1 and c."cycleYear" = $2 and {}"#, med_public::floor("$3"));
     let sql = format!(
-        r#"select distinct c.program::text from med_cycle_count c
-        where c."schoolId" = $1 and c."cycleYear" = $2 and {}"#,
-        med_public::floor("$3")
+        r#"select c.program::text from med_cycle_count c
+        where {shown} and c.id in (select k.id from
+            (select c.id, row_number() over (partition by c.program order by c.id) as n
+                from med_cycle_count c where {shown}) as k
+            where k.n = 1)"#
     );
     let rows = ctx.db.all("medCycleCount.programs", &sql, &[&school, &cycle, &med_public::day(now)]).await?;
     rows.iter().map(|row| Ok(row.try_get(0)?)).collect()

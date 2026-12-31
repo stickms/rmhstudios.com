@@ -157,8 +157,7 @@ impl Stored {
 }
 
 fn cycles_of(p: &Prompt, current: i64) -> Vec<i32> {
-    let cycles: BTreeSet<i32> =
-        p.observations.iter().map(|o| o.cycle).filter(|c| i64::from(*c) <= current).collect();
+    let cycles: BTreeSet<i32> = p.observations.iter().map(|o| o.cycle).filter(|c| i64::from(*c) <= current).collect();
     cycles.into_iter().collect()
 }
 
@@ -219,8 +218,7 @@ fn sorted(mut views: Vec<PromptView>) -> Vec<PromptView> {
 /// A forum thread: a sighting there says a prompt exists, never that a page still lists it.
 fn forum(source_ref: Option<&str>) -> bool {
     let rest = source_ref.and_then(|r| r.strip_prefix("https://"));
-    rest.and_then(|r| r.split_once('/'))
-        .is_some_and(|(host, path)| !host.is_empty() && path.starts_with("threads/"))
+    rest.and_then(|r| r.split_once('/')).is_some_and(|(host, path)| !host.is_empty() && path.starts_with("threads/"))
 }
 
 /// `buildProgram`.
@@ -252,9 +250,8 @@ fn group(
     let shown_cycle = med_public::cycle_arg(current).ok()?;
     let previous = current - 1;
     let before: Vec<&Prompt> = prompts.iter().copied().filter(|p| seen_in(p, previous)).collect();
-    let current_group = |compared_with, prompts| {
-        Some(Group { program, state: "current", shown_cycle, compared_with, prompts })
-    };
+    let current_group =
+        |compared_with, prompts| Some(Group { program, state: "current", shown_cycle, compared_with, prompts });
     if before.is_empty() {
         let views = now.iter().map(|p| view_of(p, current, current, themes, None, None)).collect();
         return current_group(None, sorted(views));

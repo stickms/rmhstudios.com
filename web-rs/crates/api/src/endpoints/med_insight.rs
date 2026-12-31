@@ -208,9 +208,7 @@ async fn chances(ctx: Ctx, query: ChancesQuery) -> Result<Reply, Fail> {
             );
         }
     }
-    let number = |date: &str| {
-        At::parse(date).map(|at| at.0.div_euclid(js::DAY)).ok_or_else(|| Fail::broke("no date"))
-    };
+    let number = |date: &str| At::parse(date).map(|at| at.0.div_euclid(js::DAY)).ok_or_else(|| Fail::broke("no date"));
     let mut out = Vec::new();
     for a in apps {
         let find = |kind: &str| a.milestones.iter().find(|m| m.r#type == kind).map(|m| m.date.clone());

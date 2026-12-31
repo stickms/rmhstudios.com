@@ -1,6 +1,7 @@
 /** Med Schools: the public reads, and what a member keeps of their own (web-rs/crates/api/src/endpoints/med*.rs). */
 import type { Domain, World } from "./cases";
 import { insert } from "./insert";
+import { readCases, seedReads } from "./medschools-reads";
 
 /** Slugs take no capitals, and a database may be seeded twice. */
 const tag = Math.random().toString(36).slice(2, 8);
@@ -455,6 +456,7 @@ async function seed({ db, ids }: World) {
     })),
   );
   await reset({ db, ids } as World);
+  await seedReads({ db, ids } as World, { at, cycle: CYCLE });
   return {};
 }
 
@@ -815,6 +817,8 @@ export const medschools: Domain = {
         `?q=${"x".repeat(81)}`,
         "?q=",
       ].map((query) => `${BASE}/schools${query}`),
+      // A search by name is Node's, which matches with typos and acronyms.
+      nodes: () => [`${BASE}/schools?q=zeta`, `${BASE}/schools?q=%20Emile%20`],
     },
     {
       endpoint: "GET /api/medschools/today",
@@ -934,5 +938,6 @@ export const medschools: Domain = {
         school("closed", "arrivals"),
       ],
     },
+    ...readCases({ at, cycle: CYCLE }, reset),
   ],
 };

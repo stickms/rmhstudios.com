@@ -111,7 +111,11 @@ fn percent(part: usize, whole: usize) -> i64 {
 fn median(mut values: Vec<i64>) -> i64 {
     values.sort_unstable();
     let mid = values.len() / 2;
-    if values.len() % 2 == 1 { values[mid] } else { ((values[mid - 1] + values[mid]) as f64 / 2.0 + 0.5).floor() as i64 }
+    if values.len() % 2 == 1 {
+        values[mid]
+    } else {
+        ((values[mid - 1] + values[mid]) as f64 / 2.0 + 0.5).floor() as i64
+    }
 }
 
 fn build<'a>(rows: impl Iterator<Item = &'a Row>, school: &str) -> Built {
@@ -165,11 +169,8 @@ fn build<'a>(rows: impl Iterator<Item = &'a Row>, school: &str) -> Built {
             *tally.entry(kind).or_default() += 1;
         }
     }
-    let mut outcomes: Vec<(&str, usize, i64)> = tally
-        .into_iter()
-        .filter(|(_, n)| *n >= FLOOR)
-        .map(|(kind, n)| (kind, n, percent(n, base)))
-        .collect();
+    let mut outcomes: Vec<(&str, usize, i64)> =
+        tally.into_iter().filter(|(_, n)| *n >= FLOOR).map(|(kind, n)| (kind, n, percent(n, base))).collect();
     outcomes.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
     Built { base, edges, weeks: weeks.into_iter().filter(|(_, n)| *n >= FLOOR).collect(), outcomes }
 }
@@ -381,11 +382,8 @@ fn score(v: &Viewer, c: &Candidate) -> f64 {
         .iter()
         .filter_map(|(school, day)| c.interview_days.get(school).map(|other| (day - other).abs()))
         .collect();
-    let timing = if gaps.is_empty() {
-        0.0
-    } else {
-        closeness(gaps.iter().sum::<i64>() as f64 / gaps.len() as f64, 30.0)
-    };
+    let timing =
+        if gaps.is_empty() { 0.0 } else { closeness(gaps.iter().sum::<i64>() as f64 / gaps.len() as f64, 30.0) };
     let mut stats = Vec::new();
     if let (Some(a), Some(b)) = (v.gpa, c.gpa) {
         stats.push(closeness(a - b, 0.5));
@@ -393,8 +391,7 @@ fn score(v: &Viewer, c: &Candidate) -> f64 {
     if let (Some(a), Some(b)) = (v.mcat, c.mcat) {
         stats.push(closeness(f64::from(a - b), 10.0));
     }
-    let stats_score =
-        if stats.is_empty() { 0.0 } else { stats.iter().fold(0.0, |a, b| a + b) / stats.len() as f64 };
+    let stats_score = if stats.is_empty() { 0.0 } else { stats.iter().fold(0.0, |a, b| a + b) / stats.len() as f64 };
     // A program alone does not make a stranger a match.
     let program_part = if shared > 0 || stats_score > 0.0 { 0.15 * program } else { 0.0 };
     let total = 0.5 * schools + program_part + 0.2 * timing + 0.15 * stats_score;
@@ -436,6 +433,9 @@ struct Cohort {
     basis: Vec<&'static str>,
 }
 
+/// A member's program, GPA and MCAT.
+type Figures = (Option<String>, Option<f64>, Option<i32>);
+
 /// The flows of the reader's nearest, or nothing where there is no such group.
 async fn like_you(ctx: &Ctx, school: &str, cycle_year: i64) -> Result<Option<Cohort>, Fail> {
     let Some((viewer, basis)) = viewer(ctx, cycle_year).await? else { return Ok(None) };
@@ -447,7 +447,7 @@ async fn like_you(ctx: &Ctx, school: &str, cycle_year: i64) -> Result<Option<Coh
     let rows = events_of(ctx, &people, cycle).await?;
     let sql = r#"select "personHash", program::text, gpa, mcat from med_admit_person_profile
         where "personHash" = any($1)"#;
-    let mut profiles: HashMap<String, (Option<String>, Option<f64>, Option<i32>)> = HashMap::new();
+    let mut profiles: HashMap<String, Figures> = HashMap::new();
     for chunk in people.chunks(CHUNK) {
         for row in ctx.db.all("medAdmitPersonProfile.ofPeople", sql, &[&chunk]).await? {
             profiles.insert(row.try_get(0)?, (row.try_get(1)?, row.try_get(2)?, row.try_get(3)?));
