@@ -12,6 +12,11 @@ pub struct Address {
 }
 
 impl Address {
+    /// Any path, with no names in it: where nothing is.
+    pub fn at(path: &str) -> Address {
+        Address { path: path.into(), ..Self::default() }
+    }
+
     pub fn has_query(&self) -> bool {
         !self.query.is_empty()
     }

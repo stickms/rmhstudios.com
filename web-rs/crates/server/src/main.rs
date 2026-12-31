@@ -89,10 +89,26 @@ impl Site {
         }
         // Who asked for a page, and would be shown it, is kept before the request goes.
         let reader = wants_page(&request).then(|| (Visitor::of(request.headers()).language(), is_https(&request)));
+        let asked = reader.is_some().then(|| (request.uri().path().to_owned(), request.headers().clone()));
         let response = self.app.send(request.map(|body| Either::Right(Either::Left(body)))).await;
         match reader {
             Some((language, https)) if response.extensions().get::<proxy::NotUp>().is_some() => {
                 whole_of(self.documents.down(language), https)
+            }
+            // Node's "not found" page gives way to the site's own, in the same frame as every Rust page.
+            Some((language, https)) if nothing_there(&response) => {
+                let (path, headers) = asked.unwrap_or_default();
+                // A member keeps their own frame; one Node does not name is shown a visitor's.
+                let viewer = if Visitor::of(&headers).session { self.app.viewer(&headers).await } else { None };
+                match self.documents.missing(&path, language, viewer) {
+                    Some(document) => {
+                        let mut ours = whole_of(document, https);
+                        ours.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+                        ours.headers_mut().insert("server-timing", HeaderValue::from_static("rust"));
+                        ours
+                    }
+                    None => response,
+                }
             }
             _ => response,
         }
@@ -326,6 +342,12 @@ fn whole(response: &mut Response<Body>, document: Document) {
     *response.status_mut() = document.status;
     *response.headers_mut() = document.headers;
     *response.body_mut() = Either::Left(Full::new(document.html));
+}
+
+/// Whether Node answered a page that there is none.
+fn nothing_there(response: &Response<Body>) -> bool {
+    let kind = response.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok());
+    response.status() == StatusCode::NOT_FOUND && kind.is_some_and(|v| v.starts_with("text/html"))
 }
 
 /// A browser going somewhere, which is shown what it is sent. A script or a client of the API reads the plain words.

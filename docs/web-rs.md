@@ -92,8 +92,11 @@ and the link rules are held to the TypeScript by traces (`pnpm games:traces rmht
 made in both.
 
 A reader Node does not name in 6 s, an answer that fails or is late, or a drawing that panics gets Rust's own page
-saying so, with "Try again" (503, never kept). A page in `PAGES` leaves some requests to React on purpose. The reply
-says which one drew it: only Rust's has `server-timing: rust`.
+saying so, with "Try again" (503, never kept). When Node answers a browser's page request with 404, `rmh-web` sends its
+own "Nothing is at this address" page (`Documents::missing`) in its place.
+
+A page in `PAGES` leaves some requests to React on purpose. The reply says which one drew it: only Rust's has
+`server-timing: rust`.
 
 | Page                    | Left to React                                                                                                                               | Decided in        |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |

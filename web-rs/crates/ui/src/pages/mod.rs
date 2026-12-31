@@ -3532,14 +3532,6 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             Some((307, ["/builds/", &path["/user-builds/".len()..]].concat()))
         }
         "/psychology" => to(307, "/rmh-research/psychology"),
-        // RMH Research (app/routes/rmh-research/{credits,archive}.tsx). An archive address with a search term is
-        // React's, which carries the term over as its router writes it.
-        "/rmh-research/credits" => to(301, "/rmh-research/sources#credits"),
-        "/rmh-research/archive"
-            if !query.unwrap_or_default().split('&').any(|part| part == "q" || part.starts_with("q=")) =>
-        {
-            to(301, "/rmh-research/search")
-        }
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {
             let tab = tab().filter(|tab| SERVICE_TABS.contains(&tab.as_str()))?;
@@ -3750,6 +3742,40 @@ pub(super) fn not_there(address: &Address) -> Option<Drawn> {
     Some(view.with_head(head).with_status(404))
 }
 
+/// In place of the app's own "not found", for a browser that asked for a page (`Site::answer`). Not in [`PAGES`]: it
+/// has no address of its own.
+pub static NOWHERE: Page = Page {
+    path: "/not-found",
+    // Any page in the site's frame: its sheets are the frame's.
+    route: "/_site/privacy",
+    title: "Page not found | RMH Studios",
+    description: "Nothing is at this address. It may have moved or been removed.",
+    draw: nowhere,
+    ..PAGE
+};
+
+fn nowhere(address: &Address, _: &Answers) -> Option<Drawn> {
+    let t = use_t("c-ui");
+    let head = Head {
+        title: NOWHERE.title.to_owned(),
+        description: NOWHERE.description.to_owned(),
+        path: address.path.to_string(),
+        noindex: true,
+        no_canonical: true,
+        ..Head::default()
+    };
+    Some(
+        drawn(crate::ui::astray::astray(
+            crate::ui::astray::Kind::Missing,
+            t.s("astray-missing-title", "Nothing is at this address"),
+            t.s("astray-missing-body", "It may have moved or been removed."),
+            None,
+        ))?
+        .with_head(head)
+        .with_status(404),
+    )
+}
+
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
     let t = use_t("c-ui");
     let said = t.s("page-error-description", "We could not load this page. Try again, or head back home.");
@@ -3877,7 +3903,8 @@ mod tests {
         let credits = Some((301, "/rmh-research/sources#credits".to_owned()));
         assert_eq!(to("/rmh-research/credits", None), credits);
         assert_eq!(to("/rmh-research/archive", Some("x=1")), Some((301, "/rmh-research/search".to_owned())));
-        assert_eq!(to("/rmh-research/archive", Some("q=sleep")), None);
+        let asked = Some((301, "/rmh-research/search?q=sleep".to_owned()));
+        assert_eq!(to("/rmh-research/archive", Some("q=sleep")), asked);
     }
 
     #[test]
