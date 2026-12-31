@@ -188,6 +188,9 @@ describe('worlds', () => {
     const got = await b.call('GET', `/${id}/save?epoch=2`);
     expect(save.equals(got.body)).toBe(true);
     expect((await a.join({ id })).body).toMatchObject({ role: 'guest', epoch: 2 });
+    // Whoever has been in may keep a copy without hosting. To anybody else the world is not there.
+    for (const who of [a, b]) expect(save.equals((await who.call('GET', `/${id}/save`)).body)).toBe(true);
+    expect((await c.call('GET', `/${id}/save`)).body.code).toBe('not_found');
   });
 
   it('gives a world whose host fell silent to one of those who ask, and only to one', async () => {
@@ -219,12 +222,14 @@ describe('worlds', () => {
     const beat = { epoch: host.body.epoch, players: [inject('carol').id], seconds: 9 };
     expect((await c.call('POST', `/${id}/beat`, beat)).body.code).toBe('not_host');
     expect((await c.join({ code, password: 'coal' })).body.code).toBe('banned');
+    expect((await c.call('GET', `/${id}/save`)).body.code).toBe('banned');
   });
 
   it('asks members for the new password, and forgets the old code', async () => {
     const changed = await a.call('PATCH', `/${id}`, { password: 'ore', newCode: true, visibility: 'public' });
     expect(changed.body.world.code).not.toBe(code);
     expect((await b.join({ id })).body.code).toBe('password_needed');
+    expect((await b.call('GET', `/${id}/save`)).body.code).toBe('password_needed');
     expect((await b.join({ code, password: 'ore' })).body.code).toBe('not_found');
     ({ code } = changed.body.world);
     // On the website, where it answers with the world and nothing of where it runs.

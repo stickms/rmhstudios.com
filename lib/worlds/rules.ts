@@ -66,6 +66,16 @@ export function turnOf(state: HostState, who: { userId: string; build: string; l
   return { do: 'guest' };
 }
 
+/** Why somebody who does not own a world may not have a copy of its save, or null: the same who could go in just now. */
+export function copyRefusal(
+  world: { passwordHash: string | null; passwordVersion: number },
+  member: { banned: boolean; passwordVersion: number } | undefined,
+): 'not_found' | 'banned' | 'password_needed' | null {
+  if (!member) return 'not_found';
+  if (member.banned) return 'banned';
+  return world.passwordHash && member.passwordVersion !== world.passwordVersion ? 'password_needed' : null;
+}
+
 const MINUTE = 60_000;
 /** The newest saves always stay. They are the ones a crash needs. */
 const NEWEST = 3;

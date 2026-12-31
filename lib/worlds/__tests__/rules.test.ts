@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  copyRefusal,
   type HostState,
   LEASE_MS,
   LOST_MS,
@@ -32,6 +33,22 @@ describe('join codes', () => {
   it('refuses what cannot be one', () => {
     for (const typed of ['', 'A9A9FGH', 'A9A9FGHJK', 'A9A9FGH0', 'https://rmhstudios.com/join/'])
       expect(readJoinCode(typed)).toBeNull();
+  });
+});
+
+describe('who may take a copy of the save', () => {
+  const open = { passwordHash: null, passwordVersion: 2 };
+  const locked = { passwordHash: 'x', passwordVersion: 2 };
+
+  it('is every member who could go in just now', () => {
+    expect(copyRefusal(open, { banned: false, passwordVersion: 0 })).toBeNull();
+    expect(copyRefusal(locked, { banned: false, passwordVersion: 2 })).toBeNull();
+  });
+
+  it('is nobody else', () => {
+    expect(copyRefusal(open, undefined)).toBe('not_found');
+    expect(copyRefusal(open, { banned: true, passwordVersion: 2 })).toBe('banned');
+    expect(copyRefusal(locked, { banned: false, passwordVersion: 1 })).toBe('password_needed');
   });
 });
 
