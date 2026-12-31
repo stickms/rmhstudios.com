@@ -1,17 +1,20 @@
-//! The Deadlock tracker's writes that need nothing but the database (`features/deadlock/engine/builds.server.ts`,
-//! `admin.server.ts`): saving and deleting a build, and the admin's care of the stack. Whatever asks the community API
-//! for heroes, items or players stays Node's.
+//! What the Deadlock tracker does with nothing but the database (`features/deadlock/engine/builds.server.ts`,
+//! `admin.server.ts`): reading members' builds, saving and deleting one, and the admin's care of the stack. Whatever asks
+//! the community API for heroes, items or players stays Node's, so does every write of a build's content, which is
+//! checked against the item list, and a search by words, which also finds items by their names.
 
-use http::Method;
+use http::{Method, header};
 use serde::Serialize;
 
-use crate::db::Arg;
+use crate::db::{Arg, Sql};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
-use crate::js::{self, At};
-use crate::limit::WRITE;
+use crate::js::{self, At, Json as Any};
+use crate::limit::{READ, WRITE};
+use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
 use crate::valid::{No, array, integer, object, trimmed};
+use crate::visible;
 
 const TAG: &str = "deadlock";
 const MOST_ACCOUNT: i64 = 4_294_967_295;
@@ -19,6 +22,12 @@ const MOST_STACK: usize = 40;
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
+        endpoint(Method::GET, "/api/deadlock/my-builds", my_builds).limit(READ).not_micro(),
+        endpoint(Method::GET, "/api/deadlock/member-builds/$slug", member_build)
+            .for_whom(Who::Anybody)
+            .limit(READ)
+            .not_micro(),
+        endpoint(Method::GET, "/api/deadlock/community-builds", community).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::POST, "/api/deadlock/member-builds/$slug/save", toggle_save).limit(WRITE),
         endpoint(Method::DELETE, "/api/deadlock/member-builds/$slug", delete_build).limit(WRITE),
         endpoint(Method::PUT, "/api/deadlock/stack/order", order).for_whom(Who::Admin).limit(WRITE),
@@ -265,4 +274,261 @@ async fn settings(ctx: Ctx, weights: Weights) -> Result<Json<Set>, Fail> {
     ctx.db.all("deadlockSettings.save", sql, &args).await?;
     ctx.cache.drop_tag(TAG).await;
     Ok(Json(Set { ok: true, weights }))
+}
+
+// ── Reading members' builds ──
+
+/// A build `b` and its owner.
+fn builds_from() -> String {
+    format!(
+        r#"select b.slug, b."heroId", b.name, b.visibility::text, b.source,
+            coalesce(b."itemIds", '{{}}'), b."saveCount", b."moderatedAt" is not null, b."updatedAt", {}
+            from deadlock_build b join {} on u.id = b."ownerId""#,
+        people::COLUMNS,
+        people::FROM
+    )
+}
+const OWNER: usize = 9;
+
+/// Seconds since 1970.
+fn seconds(at: At) -> i64 {
+    at.0.div_euclid(1000)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Summary {
+    slug: String,
+    hero_id: i32,
+    name: String,
+    visibility: String,
+    source: String,
+    items: Vec<i64>,
+    save_count: i32,
+    owner_name: String,
+    owner_handle: Option<String>,
+    removed: bool,
+    updated_at: i64,
+}
+
+fn summary(ctx: &Ctx, row: &tokio_postgres::Row) -> Result<Summary, Fail> {
+    let owner = Person::read(&ctx.app, row, OWNER)?;
+    let mut items: Vec<i64> = row.try_get(5)?;
+    items.truncate(8);
+    Ok(Summary {
+        slug: row.try_get(0)?,
+        hero_id: row.try_get(1)?,
+        name: row.try_get(2)?,
+        visibility: row.try_get(3)?,
+        source: row.try_get(4)?,
+        items,
+        save_count: row.try_get(6)?,
+        removed: row.try_get(7)?,
+        updated_at: seconds(row.try_get(8)?),
+        owner_name: owner.name.unwrap_or_else(|| "Member".to_owned()),
+        owner_handle: owner.handle,
+    })
+}
+
+fn summaries(ctx: &Ctx, rows: &[tokio_postgres::Row]) -> Result<Vec<Summary>, Fail> {
+    rows.iter().map(|row| summary(ctx, row)).collect()
+}
+
+/// `notBannedWhere` of the owner.
+fn not_banned(now: &str) -> String {
+    format!(r#"(u."bannedUntil" is null or u."bannedUntil" <= {now})"#)
+}
+
+/// `linkedAccountId`: the account of the member's Steam sign-in.
+async fn linked(ctx: &Ctx, me: &str) -> Result<Option<i64>, Fail> {
+    const BASE: i64 = 76_561_197_960_265_728;
+    let sql = r#"select "accountId" from account where "userId" = $1 and "providerId" = 'steam' order by id limit 1"#;
+    let Some(row) = ctx.db.one("account.steam", sql, &[&me.to_owned()]).await? else { return Ok(None) };
+    let id: String = row.try_get(0)?;
+    let id = Some(id).filter(|id| id.len() == 17 && id.bytes().all(|b| b.is_ascii_digit()));
+    Ok(id.and_then(|id| id.parse::<i64>().ok()).map(|id| id - BASE).filter(|n| *n > 0 && *n <= MOST_ACCOUNT))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Mine {
+    mine: Vec<Summary>,
+    saved: Vec<Summary>,
+    account_id: Option<i64>,
+}
+
+async fn my_builds(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    let own = format!(r#"{} where b."ownerId" = $1 order by b."updatedAt" desc, b.id desc limit 200"#, builds_from());
+    let hidden = visible::hidden(&ctx.app, Some(&me)).await;
+    let mut saved = Sql::new(&builds_from());
+    let (who, now) = (saved.arg(me.clone()), saved.arg(At::now()));
+    saved.push(&format!(
+        r#" join deadlock_build_save s on s."buildId" = b.id and s."userId" = {who}
+            where b."moderatedAt" is null and b.visibility::text <> 'PRIVATE' and {}"#,
+        not_banned(&now)
+    ));
+    visible::not_by_column(&mut saved, r#"b."ownerId""#, hidden);
+    saved.push(r#" order by s."createdAt" desc limit 200"#);
+    let args: [&dyn Arg; 1] = [&me];
+    let (own, saved, account_id) = tokio::try_join!(
+        ctx.db.all("deadlockBuild.mine", &own, &args),
+        saved.all(&ctx.db, "deadlockBuild.saved"),
+        linked(&ctx, &me),
+    )?;
+    let body = Mine { mine: summaries(&ctx, &own)?, saved: summaries(&ctx, &saved)?, account_id };
+    Ok(Reply::json(&body)?.header(header::CACHE_CONTROL, "private, no-store"))
+}
+
+#[derive(Serialize)]
+struct Origin {
+    slug: String,
+    name: String,
+}
+
+#[derive(Serialize)]
+struct Owner {
+    id: String,
+    name: String,
+    handle: Option<String>,
+    image: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MemberBuild {
+    id: String,
+    slug: String,
+    hero_id: i32,
+    name: String,
+    description: String,
+    phases: Any,
+    ability_order: Vec<i64>,
+    visibility: String,
+    source: String,
+    game_build_id: Option<i32>,
+    game_version: Option<i32>,
+    save_count: i32,
+    fork_count: i32,
+    fork_of: Option<Origin>,
+    owner: Owner,
+    mine: bool,
+    saved: bool,
+    removed: bool,
+    created_at: i64,
+    updated_at: i64,
+}
+
+async fn member_build(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = ctx.member().map(|user| user.id.clone());
+    let viewer = me.clone().unwrap_or_default();
+    let found = readable(&ctx, &viewer).await?;
+    let sql = format!(
+        r#"select b.id, b.slug, b."heroId", b.name, b.description, b.phases, coalesce(b."abilityOrder", '{{}}'),
+            b.visibility::text, b.source, b."gameBuildId", b."gameVersion", b."saveCount", b."forkCount",
+            b."createdAt", b."updatedAt",
+            exists (select 1 from deadlock_build_save s where s."buildId" = b.id and s."userId" = $2), {}
+            from deadlock_build b join {} on u.id = b."ownerId" where b.id = $1"#,
+        people::COLUMNS,
+        people::FROM
+    );
+    let row = ctx.db.one("deadlockBuild.byId", &sql, &[&found.id, &viewer]).await?;
+    let row = row.ok_or_else(|| Fail::broke("the build went"))?;
+    let fork_of = match &found.fork_of {
+        Some(origin) => {
+            let sql = r#"select slug, name from deadlock_build where id = $1
+                and ("ownerId" = $2 or (visibility::text <> 'PRIVATE' and "moderatedAt" is null))"#;
+            match ctx.db.one("deadlockBuild.origin", sql, &[origin, &viewer]).await? {
+                Some(row) => Some(Origin { slug: row.try_get(0)?, name: row.try_get(1)? }),
+                None => None,
+            }
+        }
+        None => None,
+    };
+    let owner = Person::read(&ctx.app, &row, 16)?;
+    let phases: Any = row.try_get(5)?;
+    let build = MemberBuild {
+        id: row.try_get(0)?,
+        slug: row.try_get(1)?,
+        hero_id: row.try_get(2)?,
+        name: row.try_get(3)?,
+        description: row.try_get(4)?,
+        phases: if phases.as_array().is_some() { phases } else { Any::Array(Vec::new()) },
+        ability_order: row.try_get(6)?,
+        visibility: row.try_get(7)?,
+        source: row.try_get(8)?,
+        game_build_id: row.try_get(9)?,
+        game_version: row.try_get(10)?,
+        save_count: row.try_get(11)?,
+        fork_count: row.try_get(12)?,
+        fork_of,
+        owner: Owner {
+            id: owner.id,
+            name: owner.name.unwrap_or_else(|| "Member".to_owned()),
+            handle: owner.handle,
+            image: owner.image,
+        },
+        mine: me.as_deref() == Some(found.owner.as_str()),
+        saved: me.is_some() && row.try_get(15)?,
+        removed: found.removed,
+        created_at: seconds(row.try_get(13)?),
+        updated_at: seconds(row.try_get(14)?),
+    };
+    Ok(Reply::json(&build)?.header(header::CACHE_CONTROL, "private, no-store"))
+}
+
+struct Listing {
+    hero: Option<i64>,
+    newest: bool,
+    words: bool,
+    author: Option<String>,
+    start: i64,
+}
+
+impl Input for Listing {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let query = given.query;
+        Ok(Listing {
+            hero: query.integer("hero", 1..=100_000)?,
+            newest: query.one_of("sort", &["top", "new"])? == Some("new"),
+            words: query.trimmed("q", 0..=60)?.is_some_and(|q| !q.is_empty()),
+            author: query.trimmed("author", 1..=40)?.map(str::to_owned),
+            start: query.integer("start", 0..=2_400)?.unwrap_or(0),
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct Listed {
+    builds: Vec<Summary>,
+    next: Option<i64>,
+}
+
+async fn community(ctx: Ctx, asked: Listing) -> Result<Reply, Fail> {
+    if asked.words {
+        return Err(Fail::Node);
+    }
+    let me = ctx.member().map(|user| user.id.clone());
+    let hidden = visible::hidden(&ctx.app, me.as_deref()).await;
+    let mut sql = Sql::new(&builds_from());
+    let now = sql.arg(At::now());
+    sql.push(&format!(
+        r#" where b.visibility::text = 'PUBLIC' and b."moderatedAt" is null and {}"#,
+        not_banned(&now)
+    ));
+    if let Some(author) = asked.author {
+        let author = sql.arg(author);
+        sql.push(&format!(r#" and b."ownerId" = {author}"#));
+    }
+    visible::not_by_column(&mut sql, r#"b."ownerId""#, hidden);
+    if let Some(hero) = asked.hero {
+        let hero = sql.arg(hero as i32);
+        sql.push(&format!(r#" and b."heroId" = {hero}"#));
+    }
+    let order = if asked.newest { "" } else { r#"b."saveCount" desc, "# };
+    sql.push(&format!(r#" order by {order}b."updatedAt" desc, b.id desc limit 25 offset {}"#, asked.start));
+    let rows = sql.all(&ctx.db, "deadlockBuild.community").await?;
+    let builds = summaries(&ctx, &rows[..rows.len().min(24)])?;
+    let next = (rows.len() > 24).then_some(asked.start + 24);
+    Ok(Reply::json(&Listed { builds, next })?.header(header::CACHE_CONTROL, "private, max-age=30"))
 }
