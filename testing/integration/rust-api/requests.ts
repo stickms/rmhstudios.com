@@ -131,5 +131,45 @@ export const requests: Domain = {
       before: reset,
       rows,
     },
+    {
+      endpoint: "PATCH /api/requests/$id",
+      paths: (world) =>
+        ["open", "voted", "merged", "shipped", "nothing"].map(
+          (name) => `/api/requests/${id(world, name)}`,
+        ),
+      bodies: [
+        { status: "PLANNED" },
+        { status: "SHIPPED" },
+        { status: "DECLINED", officialNote: "  no  " },
+        { status: "IN_PROGRESS", officialNote: "  Being built now 👍  " },
+        { officialNote: null },
+        { mergedIntoId: null },
+        { mergedIntoId: "nothing" },
+        { status: "OPEN", mergedIntoId: "cnothingatall" },
+        {},
+      ],
+      before: async (world) => {
+        await reset(world);
+        const like = `${id(world, "")}%`;
+        await world.db.query(
+          `delete from notification where "entityType" = 'request' and "entityId" like $1`,
+          [like],
+        );
+        await world.db.query(
+          `update feature_request set status = 'OPEN', "officialNote" = null, "mergedIntoId" = null where id = $1`,
+          [id(world, "open")],
+        );
+      },
+      rows: (world) => [
+        {
+          text: 'select id, status::text, "officialNote", "mergedIntoId", "voteCount" from feature_request where id like $1 order by id',
+          values: [`${id(world, "")}%`],
+        },
+        {
+          text: `select "userId", preview, link from notification where "entityType" = 'request' and "entityId" like $1 order by 1, 2`,
+          values: [`${id(world, "")}%`],
+        },
+      ],
+    },
   ],
 };

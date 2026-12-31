@@ -1,5 +1,4 @@
-//! The public request board (`lib/requests/board.server.ts`). Answering a request, which an admin does and the author is
-//! told of, is Node's.
+//! The public request board (`lib/requests/board.server.ts`). An admin answers a request, and its author is told.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -8,12 +7,13 @@ use http::{Method, StatusCode};
 use serde::Serialize;
 
 use crate::App;
-use crate::db::Sql;
+use crate::db::{Sql, Tx};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::id;
 use crate::js::{self, At, MAX_SAFE_INTEGER};
-use crate::limit::{Limit, READ};
+use crate::limit::{Limit, READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
 use crate::restrictions;
@@ -28,6 +28,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/requests", list).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::POST, "/api/requests", create).limit(FILE).idempotent(),
         endpoint(Method::GET, "/api/requests/$id", one).for_whom(Who::Anybody).limit(READ),
+        endpoint(Method::PATCH, "/api/requests/$id", answer).for_whom(Who::Admin).limit(WRITE),
         endpoint(Method::POST, "/api/requests/$id/vote", vote).limit(VOTE),
     ]
 }
@@ -294,4 +295,142 @@ async fn vote(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     tx.commit().await?;
     let vote_count = if had { count.max(0) } else { count };
     Reply::json(&Voted { request_id: &request, vote_count, has_voted: !had })
+}
+
+/// `requestUpdateSchema`. The outer None of the last two is a field that is not there.
+struct Answered {
+    status: Option<&'static str>,
+    note: Option<Option<String>>,
+    merged: Option<Option<String>>,
+}
+
+/// `z.string().cuid()`.
+fn is_cuid(text: &str) -> bool {
+    text.len() >= 7
+        && text.starts_with(['c', 'C'])
+        && text[1..].bytes().all(|b| b.is_ascii_digit() || b.is_ascii_lowercase())
+}
+
+impl Input for Answered {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = valid::object(given.body)?;
+        let status = body.maybe("status", valid::one_of(&STATUSES))?;
+        let note = body.nullable("officialNote", valid::trimmed(0..=2000))?;
+        let merged = body.nullable("mergedIntoId", |value| value.as_str().filter(|id| is_cuid(id)).ok_or(valid::No))?;
+        if status.is_none() && note.is_none() && merged.is_none() {
+            return Err(Invalid::Body);
+        }
+        let owned = |field: Option<Option<&str>>| field.map(|value| value.map(str::to_owned));
+        Ok(Answered { status, note: owned(note), merged: owned(merged) })
+    }
+}
+
+/// Every vote of a duplicate goes to what it is merged into, one for each member, and both are counted again.
+async fn move_votes(tx: &Tx, from: &str, to: &str) -> Result<(), Fail> {
+    let sql = r#"insert into feature_request_vote ("requestId", "userId")
+        select $2, "userId" from feature_request_vote where "requestId" = $1 on conflict do nothing"#;
+    tx.all("featureRequestVote.move", sql, &[&from, &to]).await?;
+    let sql = r#"delete from feature_request_vote where "requestId" = $1"#;
+    tx.all("featureRequestVote.drop", sql, &[&from]).await?;
+    let sql = r#"update feature_request set "voteCount" =
+        (select count(*) from feature_request_vote where "requestId" = $1), "updatedAt" = $2 where id = $1"#;
+    tx.all("featureRequest.recount", sql, &[&to, &At::now()]).await?;
+    let sql = r#"update feature_request set "voteCount" = 0, "updatedAt" = $2 where id = $1"#;
+    tx.all("featureRequest.emptied", sql, &[&from, &At::now()]).await?;
+    Ok(())
+}
+
+async fn answer(ctx: Ctx, given: Answered) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let request = ctx.param("id");
+    let sql = r#"select "authorId", status::text, "officialNote", title from feature_request where id = $1"#;
+    let Some(row) = ctx.db.one("featureRequest.answered", sql, &[&request]).await? else {
+        return Ok(Reply::error(404, "Request not found"));
+    };
+    let (author, was): (String, String) = (row.try_get(0)?, row.try_get(1)?);
+    let (note_was, title): (Option<String>, String) = (row.try_get(2)?, row.try_get(3)?);
+    let status = given.status.map_or_else(|| was.clone(), str::to_owned);
+    let note = match &given.note {
+        None => note_was,
+        Some(note) => note.clone(),
+    };
+    // `validateStatusNote`.
+    let length = js::len(note.as_deref().map(js::trim).unwrap_or_default());
+    if length > 2000 {
+        return Ok(Reply::error(400, "An official reply must be at most 2000 characters."));
+    }
+    if status == "SHIPPED" || status == "DECLINED" {
+        if length == 0 {
+            return Ok(Reply::error(400, "Shipped and declined requests need an official reply."));
+        }
+        if length < 10 {
+            return Ok(Reply::error(400, "An official reply must be at least 10 characters."));
+        }
+    }
+    let target = given.merged.as_ref().and_then(Option::as_deref);
+    if let Some(target) = target {
+        if target == request {
+            return Ok(Reply::error(400, "A request cannot be merged into itself"));
+        }
+        let sql = r#"select "mergedIntoId" from feature_request where id = $1"#;
+        let Some(row) = ctx.db.one("featureRequest.target", sql, &[&target]).await? else {
+            return Ok(Reply::error(404, "Merge target not found"));
+        };
+        if row.try_get::<_, Option<String>>(0)?.as_deref() == Some(request) {
+            return Ok(Reply::error(409, "That merge would create a loop"));
+        }
+    }
+    let tx = ctx.db.begin().await?;
+    if let Some(target) = target {
+        move_votes(&tx, request, target).await?;
+    }
+    let mut sql = Sql::new("update feature_request set ");
+    let now = sql.arg(At::now());
+    sql.push(&format!(r#""updatedAt" = {now}"#));
+    if let Some(status) = given.status {
+        let status = sql.arg(status.to_owned());
+        sql.push(&format!(r#", status = {status}::text::"RequestStatus""#));
+    }
+    if given.note.is_some() {
+        let note = sql.arg(note);
+        sql.push(&format!(r#", "officialNote" = {note}"#));
+    }
+    if let Some(merged) = &given.merged {
+        let merged = sql.arg(merged.clone());
+        sql.push(&format!(r#", "mergedIntoId" = {merged}"#));
+    }
+    let id = sql.arg(request.to_owned());
+    sql.push(&format!(" where id = {id}"));
+    sql.within(&tx, "featureRequest.update").await?;
+    tx.commit().await?;
+    if let Some(status) = given.status.filter(|status| *status != was) {
+        let said = status.to_lowercase().replacen('_', " ", 1);
+        let link = format!("/roadmap?request={request}");
+        let notice = Notice {
+            actor: Some(me),
+            entity: Some(("request", request)),
+            preview: Preview::key("request-status", vec![("title", title.into()), ("status", said.into())]),
+            link: Some(&link),
+            ..Notice::new(&author, Type::System)
+        };
+        notify::create(&ctx.app, &notice).await;
+    }
+    let shown = find(&ctx, request, None).await?;
+    // `logAdminAction`, which never fails the action.
+    let detail = [
+        given.status.map(|status| format!("status:{status}")),
+        target.map(|target| format!("merged:{target}")),
+    ];
+    let detail = detail.into_iter().flatten().collect::<Vec<_>>().join(" ");
+    let sql = r#"insert into admin_audit_log (id, "adminId", action, "targetType", "targetId", detail)
+        values ($1, $2, 'request.update', 'FeatureRequest', $3, $4)"#;
+    let args: [&dyn crate::db::Arg; 4] = [&id::cuid(), me, &request, &js::head(&detail, 500)];
+    if let Err(fail) = ctx.db.all("adminAuditLog.create", sql, &args).await {
+        eprintln!("[audit] failed to log action: {fail:?}");
+    }
+    match shown {
+        Some(request) => Reply::json(&request),
+        None => Err(Fail::broke("the request went away")),
+    }
 }
