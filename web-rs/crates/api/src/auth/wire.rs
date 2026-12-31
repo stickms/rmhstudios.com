@@ -179,6 +179,17 @@ impl Jar {
             .retain(|(known, _)| known != name && !known.strip_prefix(name).is_some_and(|rest| rest.starts_with('.')));
     }
 
+    /// The value last written under `name`, without its attributes (`parseSetCookieHeader`).
+    pub fn last(&self, name: &str) -> Option<&str> {
+        let (_, line) = self.0.iter().rev().find(|(known, _)| known == name)?;
+        line.split(';').next()
+    }
+
+    /// A line for a cookie whose attributes are not the site's usual ones: all after `name=`.
+    pub fn put(&mut self, name: &str, line: String) {
+        self.0.push((name.to_owned(), line));
+    }
+
     pub fn has(&self, name: &str) -> bool {
         self.0
             .iter()
@@ -198,6 +209,8 @@ impl Jar {
 pub struct Cx {
     pub app: Arc<App>,
     pub request: Request,
+    /// The body as it came, for what must see a form's names twice (`request.clone().text()`).
+    pub raw: Bytes,
     pub jar: Jar,
     /// Headers the answer has whatever it is (`ctx.setHeader`).
     pub headers: Vec<(HeaderName, String)>,
@@ -221,7 +234,7 @@ impl std::ops::Deref for Cx {
 impl Cx {
     pub fn new(app: Arc<App>, request: Request) -> Cx {
         let cookies = Cookies::read(&request.header("cookie").unwrap_or_default());
-        Cx { app, request, jar: Jar::default(), headers: Vec::new(), cookies, session: None, made: Default::default() }
+        Cx { app, request, raw: Bytes::new(), jar: Jar::default(), headers: Vec::new(), cookies, session: None, made: Default::default() }
     }
 
     pub fn set_header(&mut self, name: HeaderName, value: impl Into<String>) {

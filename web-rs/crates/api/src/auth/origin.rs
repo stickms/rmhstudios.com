@@ -82,7 +82,7 @@ pub fn check(config: &Config, request: &Request) -> Result<(), Stop> {
     let check = |value: Option<&Json>, label: &str| {
         let Some(value) = looked(value) else { return Ok(()) };
         let Some(url) = value.as_str() else {
-            return Err(refused(400, "BAD_REQUEST", &format!("Invalid {label}: expected a string")));
+            return Err(super::wire::said(400, Some(&format!("Invalid {label}: expected a string")), None));
         };
         if may_go(config, url) { Ok(()) } else { Err(refusal_of(label)) }
     };

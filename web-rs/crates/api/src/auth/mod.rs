@@ -17,13 +17,15 @@ pub mod verification;
 pub mod wire;
 
 mod account;
+mod deletion;
 mod merge;
 mod passkeys;
 mod passwords;
-mod provider;
+pub(crate) mod provider;
 mod sessions;
 mod social;
 mod two_factor;
+mod webauthn;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -129,11 +131,13 @@ pub struct Route {
     form: bool,
     /// Sends mail, so it is Node's where mail really goes out and Rust has nothing to send it with.
     sends: bool,
+    /// Takes a form and nothing else.
+    form_only: bool,
 }
 
 impl Route {
     pub fn new(method: Method, path: &'static str, run: Run) -> Route {
-        Route { method, path, run, ready: false, form: false, sends: false }
+        Route { method, path, run, ready: false, form: false, sends: false, form_only: false }
     }
 
     pub fn ready(self) -> Route {
@@ -142,6 +146,10 @@ impl Route {
 
     pub fn form(self) -> Route {
         Route { form: true, ..self }
+    }
+
+    pub fn only_form(self) -> Route {
+        Route { form_only: true, ..self }
     }
 
     pub fn sends(self) -> Route {
@@ -212,6 +220,7 @@ impl Router {
         routes.retain(|route| {
             (route.ready || unproven)
                 && !(route.sends && config.email)
+                && social::ours(config, route.path)
                 // Turnstile asks Cloudflare, which Rust cannot yet.
                 && !(config.turnstile.is_some() && matches!(route.path, "/sign-up/email" | "/request-password-reset"))
         });
@@ -343,14 +352,18 @@ async fn read_body<B: Body<Data = Bytes> + Send>(body: B) -> Option<Bytes> {
 }
 
 /// `getBody`: what the router makes of a body.
-fn parse_body(headers: &HeaderMap, bytes: &[u8], form: bool) -> Result<Option<Json>, Stop> {
+fn parse_body(headers: &HeaderMap, bytes: &[u8], form: bool, form_only: bool) -> Result<Option<Json>, Stop> {
     let content = read_header(headers, "content-type").unwrap_or_default();
     let lower = content.to_ascii_lowercase();
     let media = lower.split(';').next().unwrap_or_default().trim();
     let is_form = media == "application/x-www-form-urlencoded";
-    let allowed = media == "application/json" || (form && is_form);
+    let allowed = (media == "application/json" && !form_only) || ((form || form_only) && is_form);
     if !allowed {
-        let types = if form { "application/x-www-form-urlencoded, application/json" } else { "application/json" };
+        let types = match () {
+            () if form_only => "application/x-www-form-urlencoded",
+            () if form => "application/x-www-form-urlencoded, application/json",
+            () => "application/json",
+        };
         if lower.is_empty() {
             if bytes.is_empty() {
                 return Ok(None);
@@ -395,7 +408,10 @@ where
     let label = format!("{method} {path}");
     let broke = |why: &str| {
         crate::metrics::error(&label, why, None);
-        wire::bare(500, Bytes::new())
+        // Node's has no body and so names no type.
+        let mut reply = wire::bare(500, Bytes::new());
+        reply.headers.remove(header::CONTENT_TYPE);
+        reply
     };
     let mut reply = match run(app.clone(), router, method, path, query, headers.clone(), body).await {
         Ok(reply) => reply,
@@ -445,11 +461,14 @@ where
         }
     }
 
+    let mut raw = Bytes::new();
     let body = if method == Method::GET {
         None
     } else {
         let Some(bytes) = read_body(body).await else { return Ok(wire::bare(413, Bytes::new())) };
-        parse_body(&headers, &bytes, route.form)?
+        let parsed = parse_body(&headers, &bytes, route.form, route.form_only)?;
+        raw = bytes;
+        parsed
     };
     let request = Request {
         method: method.clone(),
@@ -464,6 +483,7 @@ where
     }
 
     let mut cx = Cx::new(app, request);
+    cx.raw = raw;
     let done = handle(&mut cx, route).await;
     let mut reply = match done {
         Ok(reply) => reply,
@@ -483,20 +503,29 @@ where
 /// The hooks before and behind a handler.
 async fn handle(cx: &mut Cx, route: &Route) -> Result<Reply, Stop> {
     let actor = hooks::actor(cx).await;
+    if cx.request.path == "/change-email" {
+        account::refuse_placeholder(&cx.request)?;
+    }
     if NEEDS_RECENT.contains(&cx.request.path.as_str()) {
         // The row and not the copy in the cookie: a session that was ended must not pass. Without one the handler
         // answers 401 itself.
         if let Some(signed) = session::current(cx, true).await?
             && At::now().0 - signed.session.created_at.0 > RECENT_MS
         {
-            return Err(wire::refused(403, "SESSION_NOT_FRESH", "Sign in again to change how you sign in."));
+            // Thrown by the hook: its own order of the two fields, and no cookie goes with it.
+            cx.jar = wire::Jar::default();
+            let body = br#"{"code":"SESSION_NOT_FRESH","message":"Sign in again to change how you sign in."}"#;
+            return Err(Stop::Said(Box::new(wire::bare(403, Bytes::from_static(body)))));
         }
     }
-    let reply = (route.run)(cx).await?;
+    // The OAuth provider's hooks, behind the site's own as in Node.
+    // A refusal of a hook takes no cookie with it.
+    provider::before(cx).inspect_err(|_| cx.jar = wire::Jar::default())?;
+    let done = (route.run)(cx).await;
     if let Some(actor) = actor
-        && reply.status.as_u16() < 400
+        && done.as_ref().is_ok_and(|reply| reply.status.as_u16() < 400)
     {
         hooks::succeeded(cx, actor);
     }
-    Ok(reply)
+    provider::after(cx, done).await
 }

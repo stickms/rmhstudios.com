@@ -12,6 +12,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use unicode_normalization::UnicodeNormalization;
 
+use super::account::{mail, send_verification_code, stripe};
 use super::session::{self, UserRow, random_id};
 use super::wire::{Checks, Cx, Stop, ok, refused};
 use super::{Route, effects, hooks, origin, route, secrets};
@@ -20,7 +21,7 @@ use crate::reply::Reply;
 use crate::session::User;
 
 pub fn routes() -> Vec<Route> {
-    vec![route!(POST, "/sign-in/email", sign_in).form().sends(), route!(POST, "/sign-up/email", sign_up).form().sends()]
+    vec![route!(POST, "/sign-in/email", sign_in).form(), route!(POST, "/sign-up/email", sign_up).form()]
 }
 
 /* ── One address's wrong passwords ──────────────────────────────────────── */
@@ -169,7 +170,6 @@ fn read_user(row: &tokio_postgres::Row) -> Result<User, Stop> {
     })
 }
 
-#[expect(dead_code, reason = "used by the paths that are not written yet")]
 pub async fn user_by_id(cx: &Cx, id: &str) -> Result<Option<User>, Stop> {
     let sql = format!(r#"select {USER_COLUMNS} from "user" u where u.id = $1"#);
     cx.db.one("auth.user.byId", &sql, &[&id.to_owned()]).await?.map(|row| read_user(&row)).transpose()
@@ -243,8 +243,10 @@ async fn sign_in_checked(cx: &mut Cx) -> Result<Reply, Stop> {
     if !secrets::verify_password(&hash, &password).await? {
         return Err(wrong_password());
     }
-    // An address is to be confirmed where mail goes out, which is where this path is Node's (`sends`).
+    // An address is to be confirmed where mail goes out; signing in before sends a fresh code (`sendOnSignIn`).
     if cx.app.auth.email && user.email_verified != Some(true) {
+        let (app, email) = (cx.app.clone(), user.email.clone().unwrap_or_default());
+        hooks::beside(send_verification_code(app, email));
         return Err(refused(403, "EMAIL_NOT_VERIFIED", "Email not verified"));
     }
 
@@ -290,12 +292,23 @@ pub fn is_site_image(path: &str) -> bool {
 
 pub const NAME_MAX: usize = 50;
 
+/// A refusal of `assertAuthUserInput`, which names its code first.
+pub fn bad_input(code: &str, message: &str) -> Stop {
+    #[derive(Serialize)]
+    struct Said<'a> {
+        code: &'a str,
+        message: &'a str,
+    }
+    let body = js::stringify(&Said { code, message }).unwrap_or_default();
+    Stop::Said(Box::new(super::wire::bare(400, body.into())))
+}
+
 pub fn bad_name(message: &str) -> Stop {
-    refused(400, "INVALID_NAME", message)
+    bad_input("INVALID_NAME", message)
 }
 
 pub fn bad_image() -> Stop {
-    refused(400, "INVALID_IMAGE", "Choose a profile picture from your profile.")
+    bad_input("INVALID_IMAGE", "Choose a profile picture from your profile.")
 }
 
 /// `assertAuthUserInput` for `/sign-up/email`, and the refusal of an address a provider without e-mail stands in.
@@ -382,9 +395,14 @@ async fn sign_up(cx: &mut Cx) -> Result<Reply, Stop> {
         token: Option<&'a str>,
         user: UserRow<'a>,
     }
-    if user_by_email(cx, &email).await?.is_some() {
+    if let Some(known) = user_by_email(cx, &email).await? {
         if confirm {
             secrets::hash_password(&password).await?;
+            // `onExistingUserSignUp`: the owner of the address is told how they sign in.
+            let app = cx.app.clone();
+            hooks::beside(async move {
+                mail::existing_account(&app, &known.id, known.email.as_deref().unwrap_or_default()).await;
+            });
             return ok(&Out { token: None, user: UserRow::of(&user) });
         }
         let text = "User already exists. Use another email.";
@@ -405,8 +423,13 @@ async fn sign_up(cx: &mut Cx) -> Result<Reply, Stop> {
     tx.all("auth.account.create", sql, &[&random_id(32), &user.id, &hash, &At::now()]).await?;
     tx.commit().await.map_err(failed)?;
     hooks::give_handle(&cx.app, &user.id, user.name.as_deref().unwrap_or_default()).await;
+    let (app, id, name) = (cx.app.clone(), user.id.clone(), user.name.clone().unwrap_or_default());
+    let address = email.clone();
+    hooks::beside(async move { stripe::create_customer(&app, &id, &address, &name).await });
 
     if confirm {
+        // `sendOnSignUp`.
+        hooks::beside(send_verification_code(cx.app.clone(), email));
         return ok(&Out { token: None, user: UserRow::of(&user) });
     }
     let dont_remember = remember == Some(false);

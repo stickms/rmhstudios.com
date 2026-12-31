@@ -6,6 +6,7 @@ use std::sync::Arc;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
+use super::deletion;
 use super::effects::{self, Change};
 use super::secrets::hex;
 use super::session::{Session, Signed, find};
@@ -19,6 +20,8 @@ use crate::js::{self, At};
 pub struct Made {
     /// The session a cookie was set for (`ctx.context.newSession`).
     pub new_session: Option<Signed>,
+    /// An app's request to sign in that this request carried (`provider::before`, or a social sign-in's state).
+    pub oauth: Option<super::provider::Carried>,
 }
 
 /// Work that goes on beside the answer.
@@ -244,9 +247,11 @@ pub fn session_created(cx: &mut Cx, session: &Session) {
 pub fn signed_in(cx: &Cx, session: &Session) {
     let app = cx.app.clone();
     let from = cx.sender();
+    let header = |name| cx.request.header(name);
+    let locale = effects::locale_of(header("cookie").as_deref(), header("accept-language").as_deref());
     let (session_id, user_id) = (session.id.clone(), session.user_id.clone());
     beside(async move {
-        let alerted = alert(&app, &session_id, &user_id, &from).await.unwrap_or_else(|why| {
+        let alerted = alert(&app, &session_id, &user_id, &from, locale).await.unwrap_or_else(|why| {
             eprintln!("[session-alert] failed: {why:?}");
             false
         });
@@ -266,7 +271,13 @@ pub fn signed_in(cx: &Cx, session: &Session) {
 }
 
 /// `onSessionCreated`. True when the account was warned.
-async fn alert(app: &App, session_id: &str, user_id: &str, from: &From) -> Result<bool, crate::fail::Fail> {
+async fn alert(
+    app: &Arc<App>,
+    session_id: &str,
+    user_id: &str,
+    from: &From,
+    locale: &str,
+) -> Result<bool, crate::fail::Fail> {
     let (id, member) = (session_id.to_owned(), user_id.to_owned());
     let sql = r#"select 1 from session where "userId" = $1 and "deviceFp" = $2 and id <> $3 limit 1"#;
     let known = app.db.one("auth.alert.known", sql, &[&member, &from.device, &id]).await?.is_some();
@@ -287,22 +298,37 @@ async fn alert(app: &App, session_id: &str, user_id: &str, from: &From) -> Resul
         "updatedAt" = $5 where id = $1 returning 1"#;
     app.db.one("auth.alert.stamp", sql, &[&id, &from.device, &from.ip_hash, &alerted_at, &now]).await?;
     if alerting {
-        effects::new_device(app, user_id, session_id, &from.device).await;
+        effects::new_device(app, user_id, session_id, &from.device, locale).await;
     }
     Ok(alerting)
 }
 
-/// `cancelDeletion`. Lifting the hold that the request put on (`restoreAfterCancel`) is not written yet: a path that
-/// signs in stays Node's until it is (docs/port-left).
-async fn cancel_deletion(app: &App, user_id: &str) -> Result<(), crate::fail::Fail> {
+/// `cancelDeletion`. A hold left behind with nothing pending (a restore that failed, or a request that never got its
+/// date) is retried at every sign-in.
+async fn cancel_deletion(app: &Arc<App>, user_id: &str) -> Result<(), crate::fail::Fail> {
     let member = user_id.to_owned();
-    let sql = r#"update "user" set "deletionScheduledAt" = null, "updatedAt" = $2
-        where id = $1 and "deletionScheduledAt" is not null and "banReason" is distinct from 'account_deleted'
-        returning 1"#;
-    if app.db.one("auth.deletion.cancel", sql, &[&member, &At::now()]).await?.is_some() {
+    let sql = r#"select "deletionScheduledAt" is not null, "banReason" is not distinct from 'account_deleted'
+        from "user" where id = $1"#;
+    let Some(row) = app.db.one("auth.deletion.pending", sql, &[&member]).await? else { return Ok(()) };
+    let (pending, deleted): (bool, bool) = (row.try_get(0)?, row.try_get(1)?);
+    if deleted {
+        return Ok(());
+    }
+    if pending {
+        // Conditional: a finalisation racing this sign-in has already cleared the date.
+        let sql = r#"update "user" set "deletionScheduledAt" = null, "updatedAt" = $2
+            where id = $1 and "deletionScheduledAt" is not null and "banReason" is distinct from 'account_deleted'
+            returning 1"#;
+        if app.db.one("auth.deletion.cancel", sql, &[&member, &At::now()]).await?.is_none() {
+            return Ok(());
+        }
         let event = Event { user_id: member, kind: "deletion_cancelled", from: None, session_id: None, detail: None };
         record(app, event).await;
         app.cache.drop_key("leaderboard:hidden-users").await;
+    }
+    // The sign-in does not fail on this; the hold stays until a restore succeeds.
+    if let Err(why) = deletion::restore(app, user_id).await {
+        eprintln!("[account] restore after cancel failed: {why:?}");
     }
     Ok(())
 }

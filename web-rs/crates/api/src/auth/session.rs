@@ -279,6 +279,13 @@ pub async fn create(cx: &mut Cx, user_id: &str, dont_remember: bool) -> Result<S
 /// `which`: a condition on `session`, with `$1`.
 async fn end(app: &App, which: &str, value: &dyn Arg, now: At) -> Result<(), Stop> {
     let tx = app.db.begin().await?;
+    end_in(&tx, which, value, now).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// The same within a transaction of the caller's.
+async fn end_in(tx: &crate::db::Tx, which: &str, value: &dyn Arg, now: At) -> Result<(), Stop> {
     let ended = format!("select id from session where {which}");
     let sql =
         format!(r#"update oauth_access_token set revoked = $2 where revoked is null and "sessionId" in ({ended})"#);
@@ -289,7 +296,6 @@ async fn end(app: &App, which: &str, value: &dyn Arg, now: At) -> Result<(), Sto
     );
     tx.all("auth.session.revokeRefresh", &sql, &[value, &now]).await?;
     tx.all("auth.session.delete", &format!("delete from session where {which}"), &[value]).await?;
-    tx.commit().await?;
     Ok(())
 }
 
@@ -301,6 +307,11 @@ pub async fn delete(app: &App, token: &str) -> Result<(), Stop> {
 /// `internalAdapter.deleteUserSessions`.
 pub async fn delete_all(app: &App, user_id: &str) -> Result<(), Stop> {
     end(app, r#""userId" = $1"#, &user_id.to_owned(), At::now()).await
+}
+
+/// `delete_all` as a part of a larger write.
+pub async fn delete_all_in(tx: &crate::db::Tx, user_id: &str) -> Result<(), Stop> {
+    end_in(tx, r#""userId" = $1"#, &user_id.to_owned(), At::now()).await
 }
 
 /// `setCookieCache`: the copy of the session in `session_data`, signed, in as many cookies as it needs.
