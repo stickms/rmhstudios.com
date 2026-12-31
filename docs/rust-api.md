@@ -13,18 +13,33 @@ differently is a bug. When you cannot make one exactly as strict, leave it with 
 endpoint until the last has moved: it is what Rust is compared with, and the way back.
 
 - A page Rust draws asks through the same door. `asks`, `member_asks` and `/api/viewer` are answered in the process, with
-  no HTTP, by the same code with the same checks, the rate limit included.
+  no HTTP, by the same code with the same checks. Only the rate limit does not count them, as it does not count what
+  Node's pages read.
 - `paths.txt` holds the paths of **all** endpoints, Node's too, so `/api/things/new` is never taken for
   `/api/things/$id`. `pnpm api:routes` writes it. A path spelled in a way Node would tidy first (another case, `//`, `..`,
   a slash or a space at the end, `%41` for a letter) goes to Node.
+- **A wanted difference:** a letter outside ASCII that a client puts into an address as it is, not as `%C3%A9`, is read as
+  UTF-8. Node reads each of its bytes as a letter of its own. No browser sends one.
 - A write runs to its end even if the reader leaves. A panic is a 500 for that request alone.
 
 **Turning it off.** `WEB_RS_API=0` in the environment gives the whole API back to Node. `WEB_RS_API_OFF` gives back single
-endpoints, with commas between them: `/api/viewer,POST /api/things/$id`. Neither needs a new build. A name that nothing
-has is reported when the server starts.
+endpoints, with commas between them: `/api/viewer,POST /api/things/$id`. Neither needs a new build. `0`, `false`, `off`
+and `no` are the same, in any case. A name in the list that nothing has leaves **all** of it to Node: whoever turns one
+off in a hurry and misspells it is safe, and the log says why.
 
 Rust also leaves all of it to Node, and says so at start, when it could not be as strict: a database or Redis that asks
-for TLS, an address it cannot read, `BETTER_AUTH_SECRETS`, or no secret.
+for TLS (`PGSSLMODE` too), an address it cannot read or that Node might read otherwise (a host behind the question mark, a
+second `@`), `BETTER_AUTH_SECRETS`, or no secret. Until both databases have answered a first question, Node answers
+everything. `deploy/smoke-test.sh` asks for `/api/news/stories` and fails a release whose Rust does not answer it, unless
+a switch says so.
+
+**While the old and the new server run at once**, as in every deploy, nothing has to agree but what is outside of both:
+the tables, the sessions, and in Redis the counts of the rate limits, the caches and `cache:invalidate`. Rust writes all
+of these as Node does. So a request may go to either, and a rollback leaves nothing behind.
+
+A connection pooler is known by its port, 6432 or 5433. One on another port needs `DATABASE_PREPARE=0`, for Node and for
+Rust: two processes may otherwise take each other's prepared statements. Should the database say that a statement is lost
+or there twice, Rust prepares none from then on.
 
 ## Move one
 
@@ -123,6 +138,7 @@ refused.
   cache between the servers, so it sees a missing one if the seed has rows that are otherwise equal.
 - **Never a time limit on a query itself.** A query dropped halfway still runs. `crate::in_time(patience, work)` gives the
   work a task of its own, which ends by itself and leaves its answer in the cache.
+- A column `with time zone` (the exchange's, `signal_forge_player."updatedAt"`) is given a `db::Moment(at)`, and every other an `At`.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
 
 ### The cache

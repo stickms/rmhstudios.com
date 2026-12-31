@@ -4,6 +4,7 @@ import { db } from '@/lib/db.server';
 import { DISCOVERABLE_POST_SQL } from '@/lib/communities/discovery';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
+import { tagCharacters } from '@/lib/tags-extract.server';
 import type { FeedItem } from '@/lib/feed-types';
 
 export interface TagFeedResult {
@@ -26,11 +27,7 @@ export async function listTagFeed(
 ): Promise<TagFeedResult> {
   // Normalize to how tags are stored (see lib/tags-extract.server.ts): strip a
   // leading '#', lowercase, and keep only tag-legal (Unicode) word chars.
-  const tag = rawTag
-    .replace(/^#+/, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}_]/gu, '')
-    .slice(0, 64);
+  const tag = tagCharacters(rawTag);
   if (!tag) return { tag: '', items: [], nextCursor: null, hasMore: false };
 
   const viewerId = opts.viewerId ?? null;

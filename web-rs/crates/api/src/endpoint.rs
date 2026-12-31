@@ -367,6 +367,8 @@ pub struct Asked<B> {
     pub params: Params,
     pub headers: Arc<HeaderMap>,
     pub body: B,
+    /// A page of ours asks (`Api::inside`), which is the only one that can say so. The rate limit alone heeds it.
+    pub inner: bool,
 }
 
 fn is_read(method: &Method) -> bool {
@@ -394,17 +396,35 @@ fn is_cross_site(app: &App, method: &Method, headers: &HeaderMap, cookie: &str) 
     }
 }
 
-/// Reads a body up to `most` bytes. An error says whether it was too long.
-async fn read_body<B>(body: B, most: usize) -> Result<Bytes, bool>
+/// How long a body may take to come. Without an end, a few slow senders would hold a connection each for good.
+const BODY_PATIENCE: Duration = Duration::from_secs(60);
+
+#[derive(Debug, PartialEq)]
+enum Unread {
+    TooLong,
+    TooSlow,
+    /// It broke off.
+    Broken,
+}
+
+/// Reads a body up to `most` bytes.
+async fn read_body<B>(body: B, most: usize, patience: Duration) -> Result<Bytes, Unread>
+where
+    B: Body<Data = Bytes> + Send,
+{
+    tokio::time::timeout(patience, whole_body(body, most)).await.unwrap_or(Err(Unread::TooSlow))
+}
+
+async fn whole_body<B>(body: B, most: usize) -> Result<Bytes, Unread>
 where
     B: Body<Data = Bytes> + Send,
 {
     let mut body = std::pin::pin!(body);
     let mut whole = BytesMut::new();
     while let Some(frame) = body.frame().await {
-        let Ok(data) = frame.map_err(|_| false)?.into_data() else { continue };
+        let Ok(data) = frame.map_err(|_| Unread::Broken)?.into_data() else { continue };
         if whole.len() + data.len() > most {
-            return Err(true);
+            return Err(Unread::TooLong);
         }
         whole.extend_from_slice(&data);
     }
@@ -439,7 +459,7 @@ async fn checked<B>(app: Arc<App>, endpoint: &Endpoint, asked: Asked<B>) -> Resu
 where
     B: Body<Data = Bytes> + Send,
 {
-    let Asked { method, path, query, params, headers, body } = asked;
+    let Asked { method, path, query, params, headers, body, inner } = asked;
     let cookie = header(&headers, "cookie").unwrap_or_default();
     let too_large = || Reply::error(413, "Request body too large");
 
@@ -486,6 +506,7 @@ where
 
     // 2. How often.
     if let Some(limit) = &endpoint.limit
+        && !inner
         && !(endpoint.unlimited_admin && is_admin)
     {
         let who = match user.filter(|_| limit.by_member) {
@@ -508,10 +529,11 @@ where
         if declared_length(&headers) > most as f64 {
             return Ok(too_large());
         }
-        match read_body(body, most).await {
+        match read_body(body, most, BODY_PATIENCE).await {
             Ok(body) => decode(&body),
-            Err(true) => return Ok(too_large()),
-            Err(false) => String::new(),
+            Err(Unread::TooLong) => return Ok(too_large()),
+            Err(Unread::TooSlow) => return Ok(Reply::error(408, "Request Timeout")),
+            Err(Unread::Broken) => String::new(),
         }
     } else {
         String::new()
