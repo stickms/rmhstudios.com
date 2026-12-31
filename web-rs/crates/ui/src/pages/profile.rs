@@ -16,6 +16,7 @@ use crate::dates::{Day, Moment};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::link::localized;
+use crate::ui::astray::{Kind, astray};
 use crate::ui::{Badges, PageTabs, Post, PostCard, Size, Tab as Strip, Variant};
 use crate::viewer::use_user;
 
@@ -212,7 +213,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let Said::Found(profile) = answers.said::<Profile>(0)? else {
         let head =
             Head { title: "User Not Found | RMH".into(), path, hidden: true, no_canonical: true, ..Head::default() };
-        return Some(Drawn { view: missing().into_any(), head: Some(head), status: 404 });
+        return Some(Drawn { view: missing(), head: Some(head), status: 404 });
     };
     let guestbook = profile.is_own_profile || profile.guestbook_mode.as_deref().is_some_and(|m| m != "off");
     // A tab this reader is not offered shows the posts, as React's does.
@@ -274,15 +275,10 @@ fn head(profile: &Profile, address: &Address) -> Head {
     }
 }
 
-fn missing() -> impl IntoView {
+fn missing() -> AnyView {
     let t = use_t("feed");
-    view! {
-        <div data-slot="site-main-column" class="pass-gone">
-            {petals()}
-            <h1 class="pass-gone__title">{t.s("user-not-found", "User not found")}</h1>
-            <a href=localized("/") data-slot="button" data-variant="default" class=Variant::Default.class(Size::Default)>{t.s("go-home", "Go Home")}</a>
-        </div>
-    }
+    let said = use_t("c-ui").s("astray-missing-body", "It may have moved or been removed.");
+    astray(Kind::Missing, t.s("user-not-found", "User not found"), said, None)
 }
 
 /// The mark's six petals.

@@ -92,7 +92,7 @@ fn close_menu() {
 }
 
 /// A menu by `trigger`; `chose` hears the `data-act` of the row taken.
-fn open_menu(trigger: &Element, label: &str, rows: &str, chose: impl Fn(String) + 'static) {
+pub(super) fn open_menu(trigger: &Element, label: &str, rows: &str, chose: impl Fn(String) + 'static) {
     let was = trigger.get_attribute("aria-expanded").as_deref() == Some("true");
     close_menu();
     if was {
