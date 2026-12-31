@@ -15,7 +15,7 @@ use serde::Serialize;
 use super::effects::{self, Change};
 use super::provider::Carried;
 use super::session::{self, Signed};
-use super::wire::{self, Checks, Cx, Stop, answer, invalid, ok, redirect, refused};
+use super::wire::{self, Checks, Cx, Stop, answer, invalid, ok, refused};
 use super::{Config, Route, hooks, route, secrets};
 use crate::App;
 use crate::js::{At, Json};
@@ -52,6 +52,11 @@ pub fn ours(config: &Config, path: &str) -> bool {
     let needs =
         ["/sign-in/social", "/link-social", "/callback/:id", "/get-access-token", "/refresh-token", "/account-info"];
     providers || !needs.contains(&path)
+}
+
+/// `ctx.redirect`, as the router sends one that was thrown: it says it is JSON.
+fn found(url: &str) -> Reply {
+    wire::redirect(url).header(http::header::CONTENT_TYPE, "application/json")
 }
 
 /* ── What a body holds ──────────────────────────────────────────────────── */
@@ -324,7 +329,7 @@ async fn callback_post(cx: &mut Cx) -> Result<Reply, Stop> {
         }
     }
     let url = format!("{}/callback/{}?{}", cx.app.auth.base(), cx.request.param("id"), params.finish());
-    Ok(redirect(&url))
+    Ok(found(&url))
 }
 
 async fn callback(cx: &mut Cx) -> Result<Reply, Stop> {
@@ -332,10 +337,10 @@ async fn callback(cx: &mut Cx) -> Result<Reply, Stop> {
     let given = |name: &str| cx.request.query(name).filter(|value| !value.is_empty()).map(str::to_owned);
     let (code, error, description) = (given("code"), given("error"), given("error_description"));
     let Some(value) = given("state") else {
-        return Ok(redirect(&state::with_error(&state::error_page(&cx.app.auth), "state_not_found", None)));
+        return Ok(found(&state::with_error(&state::error_page(&cx.app.auth), "state_not_found", None)));
     };
     let state = state::parse(cx, &value).await?;
-    let failed = |code: &str, why: Option<&str>| Ok(redirect(&state::with_error(&state.error_url, code, why)));
+    let failed = |code: &str, why: Option<&str>| Ok(found(&state::with_error(&state.error_url, code, why)));
     if let Some(error) = error {
         return failed(&error, description.as_deref());
     }
@@ -362,7 +367,7 @@ async fn callback(cx: &mut Cx) -> Result<Reply, Stop> {
     let account = link::Account { provider: provider.id, account_id, tokens };
     if let Some(link) = &state.link {
         return match link::connect(cx, link, &info, &account).await? {
-            Ok(()) => Ok(redirect(&state.callback_url)),
+            Ok(()) => Ok(found(&state.callback_url)),
             Err(code) => failed(code, None),
         };
     }
@@ -373,7 +378,7 @@ async fn callback(cx: &mut Cx) -> Result<Reply, Stop> {
         Ok(done) => {
             session::set_cookies(cx, &done.session, &done.user, None)?;
             let to = done.registered.then_some(state.new_user_url.as_deref()).flatten().filter(|url| !url.is_empty());
-            Ok(redirect(to.unwrap_or(&state.callback_url)))
+            Ok(found(to.unwrap_or(&state.callback_url)))
         }
         Err(code) => failed(code, None),
     }
@@ -462,7 +467,7 @@ async fn unlink_account(cx: &mut Cx) -> Result<Reply, Stop> {
     let account_id = checks.string(&cx.request, "accountId").to_owned();
     checks.done()?;
     let signed = session::required_fresh(cx).await?;
-    // The rows are held, so that two requests at once cannot take the last two ways in (Node's can).
+    // The rows are held, so that two requests at once cannot take the last two ways in.
     let tx = cx.db.begin().await?;
     let sql = r#"select id, "providerId" from account where "userId" = $1 order by id for update"#;
     let rows = tx.all("auth.account.hold", sql, &[&signed.user.id]).await?;

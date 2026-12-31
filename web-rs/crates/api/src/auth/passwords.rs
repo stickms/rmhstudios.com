@@ -21,7 +21,7 @@ use crate::reply::Reply;
 use crate::session::User;
 
 pub fn routes() -> Vec<Route> {
-    vec![route!(POST, "/sign-in/email", sign_in).form(), route!(POST, "/sign-up/email", sign_up).form()]
+    vec![route!(POST, "/sign-in/email", sign_in).form().ready(), route!(POST, "/sign-up/email", sign_up).form().ready()]
 }
 
 /* ── One address's wrong passwords ──────────────────────────────────────── */

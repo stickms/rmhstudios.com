@@ -353,10 +353,8 @@ pub async fn end_session(cx: &mut Cx) -> Result<Reply, Stop> {
 /// `completeConfirmedLogout`: the member pressed the button. The signed cookie alone says what was asked.
 pub async fn confirm(cx: &mut Cx) -> Result<Reply, Stop> {
     ensure_apps(&cx.app).await?;
-    let action = cx.request.field("action").and_then(Json::as_str);
-    if action != Some("confirm") {
+    if cx.request.field("action").and_then(Json::as_str) != Some("confirm") {
         let why = match cx.request.body.as_ref() {
-            Some(Json::Object(_)) if action.is_none() => "action is required".to_owned(),
             Some(Json::Object(_)) => "action must be one of: confirm".to_owned(),
             other => format!("Invalid input: expected object, received {}", wire::type_of(other)),
         };

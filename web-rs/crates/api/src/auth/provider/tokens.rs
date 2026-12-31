@@ -311,10 +311,8 @@ pub async fn introspect(cx: &mut Cx) -> Result<Reply, Stop> {
     }
     match told {
         Told::Active { claims, .. } => wire::ok(&Json::Object(claims)),
-        Told::Inactive => wire::ok(&object([("active", Some(Json::Bool(false)))])),
-        // A token nobody knows is one that is not active; one that neither kind could be is an error of the request.
-        Told::Unknown if hint.is_some() => wire::ok(&object([("active", Some(Json::Bool(false)))])),
-        Told::Unknown => Err(bad(400, "token not found", "invalid_request")),
+        // A token nobody knows is one that is not active.
+        Told::Inactive | Told::Unknown => wire::ok(&object([("active", Some(Json::Bool(false)))])),
     }
 }
 

@@ -56,8 +56,7 @@ fn body(cx: &Cx) -> Result<Body, Stop> {
         .collect();
     let resources = if repeated.len() > 1 { repeated } else { field("resource").into_iter().collect() };
     if let Some(resource) = field("resource") {
-        query::resource_uri(&resource)
-            .map_err(|why| wrong(format!("resource: {why}")))?;
+        query::resource_uri(&resource).map_err(|why| wrong(format!("resource: {why}")))?;
     }
     Ok(Body {
         grant,

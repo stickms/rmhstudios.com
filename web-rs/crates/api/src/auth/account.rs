@@ -161,11 +161,7 @@ async fn update_user(cx: &mut Cx) -> Result<Reply, Stop> {
     let sql = r#"update "user" set name = coalesce($2, name), image = case when $3 then $4 else image end,
         "updatedAt" = $5 where id = $1 returning 1"#;
     cx.db
-        .one(
-            "auth.user.update",
-            sql,
-            &[&signed.user.id, &name, &image.is_some(), &image.clone().flatten(), &At::now()],
-        )
+        .one("auth.user.update", sql, &[&signed.user.id, &name, &image.is_some(), &image.clone().flatten(), &At::now()])
         .await?;
     let user = match user_by_id(cx, &signed.user.id).await? {
         Some(user) => {

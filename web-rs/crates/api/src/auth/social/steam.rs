@@ -4,7 +4,8 @@ use http::Method;
 use serde::Serialize;
 
 use super::super::session;
-use super::super::wire::{self, Checks, Cx, Stop, invalid, ok, redirect, said};
+use super::super::wire::{self, Checks, Cx, Stop, invalid, ok, said};
+use super::found;
 use super::link;
 use super::providers::{Info, Tokens, fetch};
 use super::state;
@@ -53,7 +54,11 @@ async fn send_off(cx: &mut Cx, linking: bool) -> Result<Reply, Stop> {
         return Err(off());
     }
     let link = if linking {
-        let signed = session::current(cx, true).await?.ok_or_else(|| wire::empty(401))?;
+        // The row, which the recent sign-in rule has just read; asked again only where it found none.
+        let signed = match cx.session.clone() {
+            Some(signed) => signed,
+            None => session::current(cx, true).await?.ok_or_else(|| wire::empty(401))?,
+        };
         Some(state::link_of(cx, &signed, false)?)
     } else {
         None
@@ -175,7 +180,7 @@ async fn profile(key: &str, steam_id: &str) -> Option<(String, Option<String>)> 
 /// `new URL(errorURL, baseURL)` with `searchParams.set('error', code)`.
 fn failed(cx: &Cx, to: &str, code: &str) -> Reply {
     let Ok(mut url) = url::Url::parse(&cx.app.auth.base()).and_then(|base| base.join(to)) else {
-        return redirect("/");
+        return found("/");
     };
     let mut pairs: Vec<(String, String)> = url.query_pairs().into_owned().collect();
     match pairs.iter().position(|(name, _)| name == "error") {
@@ -191,7 +196,7 @@ fn failed(cx: &Cx, to: &str, code: &str) -> Reply {
     }
     let query = url::form_urlencoded::Serializer::new(String::new()).extend_pairs(pairs).finish();
     url.set_query(Some(&query));
-    redirect(url.as_str())
+    found(url.as_str())
 }
 
 pub async fn callback(cx: &mut Cx) -> Result<Reply, Stop> {
@@ -209,7 +214,7 @@ pub async fn callback(cx: &mut Cx) -> Result<Reply, Stop> {
     let value = cx.request.query("state").unwrap_or_default().to_owned();
     if value.is_empty() {
         let to = state::with_error(&state::error_page(&cx.app.auth), "state_not_found", None);
-        return Ok(redirect(&to));
+        return Ok(found(&to));
     }
     let state = state::parse(cx, &value).await?;
     let made = match assertion(&cx.request.query, &return_to(cx, &value)) {
@@ -224,14 +229,14 @@ pub async fn callback(cx: &mut Cx) -> Result<Reply, Stop> {
     if let Some(link) = &state.link {
         // No tokens, no address to confirm: the state is bound to the browser of the member who asked.
         return Ok(match link::attach(cx, &link.user_id, &account).await? {
-            Ok(()) => redirect(&state.callback_url),
+            Ok(()) => found(&state.callback_url),
             Err(code) => failed(cx, &state.error_url, code),
         });
     }
-    let found = profile(&key, &id).await;
+    let known = profile(&key, &id).await;
     // `overrideUserInfo`: never with the name that stands in when Steam would not say.
-    let refresh = found.is_some();
-    let (name, image) = found.unwrap_or_else(|| ("Steam user".to_owned(), None));
+    let refresh = known.is_some();
+    let (name, image) = known.unwrap_or_else(|| ("Steam user".to_owned(), None));
     let info = Info {
         id: Some(id.clone()),
         name,
@@ -246,7 +251,7 @@ pub async fn callback(cx: &mut Cx) -> Result<Reply, Stop> {
         Ok(done) => {
             session::set_cookies(cx, &done.session, &done.user, None)?;
             let to = done.registered.then_some(state.new_user_url.as_deref()).flatten().filter(|url| !url.is_empty());
-            Ok(redirect(to.unwrap_or(&state.callback_url)))
+            Ok(found(to.unwrap_or(&state.callback_url)))
         }
         Err(code) => Ok(failed(cx, &state.error_url, code)),
     }

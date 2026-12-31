@@ -6,8 +6,9 @@ use sha2::{Digest, Sha256};
 
 use super::super::provider::Carried;
 use super::super::session::{Signed, random_of};
-use super::super::wire::{Cx, Stop, redirect};
+use super::super::wire::{Cx, Stop};
 use super::super::{Config, secrets, verification};
+use super::found;
 use crate::js::{self, At, Json};
 
 /// `generateRandomString`.
@@ -160,7 +161,7 @@ fn read(data: &Json, error_page: &str) -> Option<(State, f64, Option<String>)> {
 /// `parseState`: the kept value, once. Every refusal is a redirect to an error page.
 pub async fn parse(cx: &mut Cx, value: &str) -> Result<State, Stop> {
     let page = error_page(&cx.app.auth);
-    let refuse = |to: &str, code: &str| Stop::Said(Box::new(redirect(&with_error(to, code, None))));
+    let refuse = |to: &str, code: &str| Stop::Said(Box::new(found(&with_error(to, code, None))));
     let name = format!("auth-state:{value}");
     let Some(row) = verification::find(cx, &name).await? else { return Err(refuse(&page, "state_mismatch")) };
     let data = Json::parse(row.value.as_bytes()).and_then(|data| read(&data, &page));
@@ -171,7 +172,7 @@ pub async fn parse(cx: &mut Cx, value: &str) -> Result<State, Stop> {
         return Err(refuse(&state.error_url, "state_mismatch"));
     }
     cx.expire_cookie("state");
-    // Of two at once one gets the row. (Node lets both go on to the provider.)
+    // Of two at once one gets the row.
     let sql = "delete from verification where identifier = $1 returning id";
     if cx.db.all("auth.state.consume", sql, &[&name]).await?.is_empty() {
         return Err(refuse(&state.error_url, "state_mismatch"));

@@ -44,10 +44,11 @@ afterAll(() => new Promise((done) => mock?.close(done)));
 
 /** The state and PKCE's challenge are each run's own. */
 const same = (text: string) =>
-  plain(text)
-    .replace(/(state(?:=|%3D))[A-Za-z0-9_-]{32}/g, '$1<state>')
-    .replace(/(code_challenge=)[A-Za-z0-9_-]{43}/g, '$1<challenge>')
-    .replace(/(better-auth\.state=)[^;]+/g, '$1<value>');
+  plain(
+    text
+      .replace(/(state(?:=|%3D))[A-Za-z0-9_-]{32}/g, '$1<state>')
+      .replace(/(code_challenge=)[A-Za-z0-9_-]{43}/g, '$1<challenge>'),
+  ).replace(/(better-auth\.state=)[^;]+/g, '$1<value>');
 const alike = (got: Got) => {
   const of = shape(got);
   return {
@@ -186,7 +187,12 @@ describeRust('sign-in through other sites', () => {
       expect(node.status).toBe(200);
       const rows = [await row(stateOf(node)), await row(stateOf(rust))];
       const issued = (text: string) => text.replace(/("signedQueryIssuedAtMs":)\d+/, '$1<at>');
-      expect({ ...rows[1]!, value: issued(rows[1]!.value) }).toEqual({ ...rows[0]!, value: issued(rows[0]!.value) });
+      // The built Node loses `serverContext` (its bundle holds the request's state twice); the installed Better Auth,
+      // and Rust, keep it.
+      const context = /"serverContext":\{[^}]*\},/;
+      if (path === '/sign-in/social' && JSON.stringify(body).includes('oauth_query')) expect(rows[1]!.value).toMatch(context);
+      const without = (text: string) => issued(text).replace(context, '');
+      expect({ ...rows[1]!, value: without(rows[1]!.value) }).toEqual({ ...rows[0]!, value: without(rows[0]!.value) });
     }
   });
 
@@ -206,7 +212,7 @@ describeRust('sign-in through other sites', () => {
       expect((await back(state, cookie.replace(/.=?$/, 'x'))).headers.location).toContain('state_mismatch');
       const taken = await back(state, cookie);
       expect(taken.headers.location).toBe('/err?from=1&error=access_denied');
-      expect(taken.setCookies.map(same)).toEqual(['better-auth.state=<value>; Max-Age=0; Path=/; HttpOnly; SameSite=Lax']);
+      expect(taken.setCookies.map(same)).toEqual(['better-auth.state=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax']);
       expect((await back(state, cookie)).headers.location).toContain('/api/auth/error?error=state_mismatch');
       got = await begin();
       await sql(`update verification set value = regexp_replace(value, '"expiresAt":\\d+', '"expiresAt":1') where identifier = $1`, [
