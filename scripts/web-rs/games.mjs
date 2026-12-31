@@ -80,6 +80,10 @@ if (shardSpec) {
   if (!m) throw new Error(`bad --shard ${shardSpec} (expected k/n)`);
   const [k, n] = [Number(m[1]), Number(m[2])];
   if (k < 1 || k > n) throw new Error(`bad --shard ${shardSpec}`);
+  const budget = (id) =>
+    JSON.parse(readFileSync(join(WORKSPACE, 'games', id, 'page.json'), 'utf8')).most ?? MOST_KB;
+  // Sort heaviest first (tie-breaking alphabetically) so large games spread evenly across shards.
+  ids = [...ids].sort((a, b) => budget(b) - budget(a) || a.localeCompare(b));
   ids = ids.filter((_, i) => i % n === k - 1);
 }
 

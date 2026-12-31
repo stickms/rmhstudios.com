@@ -155,6 +155,9 @@ try {
     [8192, 0.005],
     [4096, 0.005],
     [4096, 0.002],
+    [2048, 0.002],
+    [2048, 0.001],
+    [1024, 0.001],
   ];
   const tried = await mapPool(QUICK ? costs.slice(0, 1) : costs, CONCURRENCY, async ([request, chance]) => {
     const folder = join(work, `cut-${request}-${chance}`);
@@ -267,7 +270,15 @@ try {
   // The ways in without WebAssembly, as it is written (crates/client/door.js).
   const door = write('js', readFileSync(join(WORKSPACE, 'crates/client/door.js')), 'door-plain');
   const named = `const DOOR = ${JSON.stringify(`./${door}`)};`;
-  const js = write('js', Buffer.from([COMPILED, named, pages, page, 'await startPages(makePage);\n'].join('\n')));
+  // Strip comment-only lines, JSDoc blocks, and blank lines (matching games.mjs) after perPage() rules run.
+  const stripJs = (code) =>
+    code.replace(/^\s*(?:\/\/.*|\/\*\*[\s\S]*?\*\/)\n/gm, '').replace(/^\s*\n/gm, '');
+  const js = write(
+    'js',
+    Buffer.from(
+      stripJs([COMPILED, named, pages, page, 'await startPages(makePage);\n'].join('\n')),
+    ),
+  );
   // `const NAME = …makeLoad(() => { … new URL("./FILE" … }, [NAMES]…`: a part's own file, and those it shares.
   const loader = /^const (\w+) = (?:wrapAsyncCb\()?makeLoad\([\s\S]*?new URL\("\.\/([^"]+)"[\s\S]*?^, \[(.*)\]\)/gm;
   const files = new Map();

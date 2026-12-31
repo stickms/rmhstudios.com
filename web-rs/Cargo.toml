@@ -115,6 +115,36 @@ opt-level = 2
 [profile.dev.package.image]
 opt-level = 2
 
+# Trace and simulation tests dominated unoptimized test runtime in CI.
+[profile.dev.package.source-sim]
+opt-level = 2
+[profile.dev.package.source-formats]
+opt-level = 2
+[profile.dev.package.source-bots]
+opt-level = 2
+[profile.dev.package.source-sp]
+opt-level = 2
+[profile.dev.package.source-cs]
+opt-level = 2
+[profile.dev.package.tf2-play]
+opt-level = 2
+[profile.dev.package.tf2-hud]
+opt-level = 2
+[profile.dev.package.tf2-hud-editor]
+opt-level = 2
+[profile.dev.package.vega]
+opt-level = 2
+[profile.dev.package.velum2099]
+opt-level = 2
+[profile.dev.package.cursed-logic]
+opt-level = 2
+[profile.dev.package.daily-lights-out]
+opt-level = 2
+[profile.dev.package.void-breaker]
+opt-level = 2
+[profile.dev.package.versecraft]
+opt-level = 2
+
 [profile.release]
 opt-level = 2
 # Every core compiles, and nothing is optimised across crates: with one unit and "thin" the image build took 45 minutes. A page

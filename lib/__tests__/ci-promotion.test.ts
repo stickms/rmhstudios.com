@@ -48,9 +48,11 @@ type Step = {
   with?: Record<string, unknown>;
 };
 type Job = {
+  name?: string;
   if?: string;
   needs?: string | string[];
   permissions?: Record<string, string> | string;
+  strategy?: unknown;
   steps?: Step[];
   with?: Record<string, unknown>;
   outputs?: Record<string, string>;

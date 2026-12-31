@@ -599,10 +599,14 @@ RUN --mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/
 # `cache-rust` (docker-bake.hcl). The Alpine image builds against musl and links it in, so the binary needs nothing
 # from the runner.
 FROM rust:1.101.0-alpine@sha256:8d4d01b8a90fa378730b35ca7a07c6dae02c95a3b4ca5e4905807206f26ae997 AS rust-chef
-RUN apk add --no-cache build-base lld \
+RUN apk add --no-cache build-base \
     && cargo install cargo-chef --locked --version =0.1.79
 # The repository's own layout: a page's stylesheet may be one of the site's (`include_str!` out of web-rs/).
 WORKDIR /src/web-rs
+
+# Native musl builds use lld; wasm32 builds do not need it.
+FROM rust-chef AS rust-native-tools
+RUN apk add --no-cache lld
 
 FROM rust-chef AS rust-planner
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
@@ -627,12 +631,19 @@ COPY data/medschools/crests.json data/medschools/schools.json /src/data/medschoo
 COPY lib/emoji/shortcodes.json /src/lib/emoji/
 COPY features/balatro/engine/game-pack.json features/balatro/engine/engine.json /src/features/balatro/engine/
 
-FROM rust-chef AS rust-deps
+FROM rust-native-tools AS rust-deps
 # One type for every element of every page, in place of a new one each (Leptos's own switch): the pages compile in a tenth of
 # the time, which was 39 minutes for two hundred of them and grew with each (web-rs/Cargo.toml, `profile.release`).
 ENV RUSTFLAGS="--cfg erase_components -Clink-arg=-fuse-ld=lld"
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
-RUN cargo chef cook --release --locked --recipe-path recipe.json
+# Match the exact package selection of `rust-builder` so cargo-chef feature unification matches the real build.
+RUN cargo chef cook --release --locked --recipe-path recipe.json -p site-server
+
+FROM rust-native-tools AS rust-services-deps
+ENV RUSTFLAGS="--cfg erase_components -Clink-arg=-fuse-ld=lld"
+COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
+# Match the exact package selection of `rust-services` so cargo-chef feature unification matches the real build.
+RUN cargo chef cook --release --locked --recipe-path recipe.json -p site-crossing -p site-jobs -p rmhbox-server -p site-tube -p live-hub
 
 # What the browser runs (web-rs/crates/client and web-rs/games/*), built for WebAssembly by scripts/web-rs/client.mjs
 # and games.mjs. The version of wasm-bindgen-cli is the crate's in web-rs/Cargo.lock (scripts/web-rs/__tests__/web-rs.test.ts),
@@ -641,9 +652,12 @@ FROM rust-chef AS rust-client-tools
 RUN apk add --no-cache binaryen nodejs \
     && rustup target add wasm32-unknown-unknown \
     && cargo install wasm-bindgen-cli --locked --version =0.2.131
+
+# Only site-client uses wasm-split-cli; keeping it out of rust-client-tools avoids delaying rust-games-deps.
+FROM rust-client-tools AS rust-client-split-tools
 RUN cargo install wasm_split_cli_support --locked --version =0.2.5 --features build-binary
 
-FROM rust-client-tools AS rust-client-deps
+FROM rust-client-split-tools AS rust-client-deps
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
 # The flags are client.mjs's, so that what is cooked here is used there.
 RUN RUSTFLAGS="--cfg erase_components -Clink-args=--emit-relocs" cargo chef cook --profile browser --target wasm32-unknown-unknown -p site-client --locked --recipe-path recipe.json
@@ -687,19 +701,29 @@ COPY --from=rust-planner /src/features ./features
 COPY scripts/web-rs/games.mjs ./scripts/web-rs/
 
 FROM rust-games-src AS rust-games-1
-RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --shard 1/2 --out /out
+RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --shard 1/4 --out /out
 
 FROM rust-games-src AS rust-games-2
-RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --shard 2/2 --out /out
+RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --shard 2/4 --out /out
+
+FROM rust-games-src AS rust-games-3
+RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --shard 3/4 --out /out
+
+FROM rust-games-src AS rust-games-4
+RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --shard 4/4 --out /out
 
 FROM rust-client-tools AS rust-games
 COPY --from=rust-games-1 /out /tmp/games-1
 COPY --from=rust-games-2 /out /tmp/games-2
+COPY --from=rust-games-3 /out /tmp/games-3
+COPY --from=rust-games-4 /out /tmp/games-4
 RUN mkdir -p /layers/web-rs-games/app/web-rs/client/games \
     && cp -a /tmp/games-1/. /layers/web-rs-games/app/web-rs/client/games/ \
     && cp -a /tmp/games-2/. /layers/web-rs-games/app/web-rs/client/games/ \
-    && node -e 'const fs = require("node:fs"); const a = JSON.parse(fs.readFileSync("/tmp/games-1/games.json", "utf8")); const b = JSON.parse(fs.readFileSync("/tmp/games-2/games.json", "utf8")); const merged = Object.fromEntries(Object.entries({ ...a, ...b }).sort(([x], [y]) => x.localeCompare(y))); fs.writeFileSync("/layers/web-rs-games/app/web-rs/client/games/games.json", JSON.stringify(merged));' \
-    && rm -rf /tmp/games-1 /tmp/games-2 \
+    && cp -a /tmp/games-3/. /layers/web-rs-games/app/web-rs/client/games/ \
+    && cp -a /tmp/games-4/. /layers/web-rs-games/app/web-rs/client/games/ \
+    && node -e 'const fs = require("node:fs"); const all = [1,2,3,4].map((n) => JSON.parse(fs.readFileSync(`/tmp/games-${n}/games.json`, "utf8"))); const merged = Object.fromEntries(Object.entries(Object.assign({}, ...all)).sort(([x], [y]) => x.localeCompare(y))); fs.writeFileSync("/layers/web-rs-games/app/web-rs/client/games/games.json", JSON.stringify(merged));' \
+    && rm -rf /tmp/games-1 /tmp/games-2 /tmp/games-3 /tmp/games-4 \
     && chown -R 1001:1001 /layers/web-rs-games/app \
     && find /layers/web-rs-games -exec touch -h -d @0 {} +
 
@@ -707,16 +731,29 @@ FROM rust-deps AS rust-builder
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/.cargo ./.cargo
 COPY web-rs/crates ./crates
-# Games keep their cargo-chef stubs from rust-deps so game edits never invalidate the server binaries.
+# Games keep their cargo-chef stubs from rust-deps so game edits never invalidate the server binary.
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
 COPY --from=rust-planner /src/app /src/app
 COPY --from=rust-planner /src/data /src/data
-RUN cargo build --release --locked -p site-server -p site-crossing -p site-jobs -p rmhbox-server -p site-tube -p live-hub \
+RUN cargo build --release --locked -p site-server \
     && mkdir -p /layers/web-rs/app/web-rs \
-    && cp target/release/rmh-web target/release/rmh-crossing target/release/rmh-jobs target/release/rmh-box target/release/rmh-tube target/release/rmh-live /layers/web-rs/app/web-rs/ \
+    && cp target/release/rmh-web /layers/web-rs/app/web-rs/ \
     && chown -R 1001:1001 /layers/web-rs/app \
     && find /layers/web-rs -exec touch -h -d @0 {} +
+
+FROM rust-services-deps AS rust-services
+COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
+COPY web-rs/.cargo ./.cargo
+# Exclude UI/server/client/cards crates that none of the five standalone services depend on.
+COPY --exclude=ui --exclude=med --exclude=server --exclude=client --exclude=cards web-rs/crates ./crates
+COPY --from=rust-planner /src/lib /src/lib
+COPY --from=rust-planner /src/features /src/features
+RUN cargo build --release --locked -p site-crossing -p site-jobs -p rmhbox-server -p site-tube -p live-hub \
+    && mkdir -p /layers/web-rs-services/app/web-rs \
+    && cp target/release/rmh-crossing target/release/rmh-jobs target/release/rmh-box target/release/rmh-tube target/release/rmh-live /layers/web-rs-services/app/web-rs/ \
+    && chown -R 1001:1001 /layers/web-rs-services/app \
+    && find /layers/web-rs-services -exec touch -h -d @0 {} +
 
 # ── Stage 3b: Go binaries ────────────────────────────────────────────────
 # Builds status and assets (every cmd/ package; there are no others)
@@ -895,6 +932,7 @@ COPY --link --from=server-builder /layers/dist/ /
 
 # ─── The Rust web server, rmh-crossing, rmh-box, rmh-tube and rmh-live (the `crossing`, `rmhbox`, `rmhtube` and `socket` services in docker-compose.yml) ───
 COPY --link --from=rust-builder /layers/web-rs/ /
+COPY --link --from=rust-services /layers/web-rs-services/ /
 COPY --link --from=rust-client /layers/web-rs-client/ /
 COPY --link --from=rust-games /layers/web-rs-games/ /
 

@@ -94,6 +94,15 @@ import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
 import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document-head';
 import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
+import { ENDPOINTS } from '@/lib/api/registry';
+import { buildOpenApiDocument } from '@/lib/api/openapi';
+import { ALL_SCOPES, DEFAULT_SCOPES, SCOPES } from '@/lib/api/scopes';
+import { tierMinuteLimit } from '@/lib/api/tier-limits';
+import { DEFAULT_STATUS, ERROR_TYPES } from '@/lib/api/errors';
+import { listCatalogGames } from '@/lib/api/games-serializers.server';
+import { WEBHOOK_EVENT_NAMES } from '@/lib/webhooks/events';
+import { gameTitleOf } from '@/lib/webhooks/game-events';
+import { COMPUTE_PACKS, MAX_PACKS_PER_MONTH } from '@/lib/datacenter/compute';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
 
 // tsx compiles a component's JSX to `React.createElement`, which Vite's build would import for it.

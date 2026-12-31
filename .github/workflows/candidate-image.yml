@@ -133,9 +133,9 @@ jobs:
           retention-days: 1
           overwrite: true # a re-run of this job replaces the earlier attempt's seed
 
-  # Compiles the four heavy Rust stages on four separate ARM64 runners in parallel with `build` (which warms Vite on a
-  # fifth runner), exporting each stage's BuildKit cache to GHCR under `cache-pr-<num>-<part>` so `build` imports them
-  # as instant cache hits instead of running all five builds on one 4-CPU runner. Same security boundary as `build`:
+  # Compiles the seven Rust stages on seven separate ARM64 runners in parallel with `build` (which warms Vite on an
+  # eighth runner), exporting each stage's BuildKit cache to GHCR under `cache-pr-<num>-<part>` so `build` imports them
+  # as instant cache hits instead of running them on one 4-CPU runner. Same security boundary as `build`:
   # same-repo non-Dependabot PRs only, no actions/cache, no pnpm/node_modules, private DOCKER_CONFIG deleted after.
   prebuild:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
@@ -144,7 +144,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [rust-builder, rust-client, rust-games-1, rust-games-2]
+        part: [rust-builder, rust-services, rust-client, rust-games-1, rust-games-2, rust-games-3, rust-games-4]
     permissions:
       contents: read
       packages: write
@@ -193,7 +193,7 @@ jobs:
           git config diff.renames false
           node .github/scripts/classify-change.mjs
       - name: Wait for the BuildKit builder
-        if: steps.classify.outputs.candidate == 'true'
+        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.rust == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
         run: |
@@ -208,14 +208,14 @@ jobs:
             docker buildx create --name prebuild --driver docker-container --use --bootstrap
           fi
       - name: Log in to GHCR
-        if: steps.classify.outputs.candidate == 'true'
+        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.rust == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
           GHCR_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       - name: Prebuild ${{ matrix.part }} and export cache
-        if: steps.classify.outputs.candidate == 'true'
+        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.rust == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
           PR_CACHE_PREFIX: cache-pr-${{ github.event.pull_request.number }}
@@ -407,6 +407,7 @@ jobs:
           CANDIDATE_TAG: candidate-${{ steps.classify.outputs.tree }}
           PR_CACHE_PREFIX: ${{ steps.classify.outputs.push == 'true' && format('cache-pr-{0}', github.event.pull_request.number) || '' }}
           PUSH: ${{ steps.classify.outputs.push }}
+          RUST: ${{ steps.classify.outputs.rust }}
           REUSE: ${{ steps.reuse.outputs.reuse }}
           REUSE_WEB: ${{ steps.reuse.outputs.web }}
           REUSE_FULL: ${{ steps.reuse.outputs.full }}
@@ -450,9 +451,9 @@ jobs:
           # --push, not --push --load: with both exporters the metadata file reports the loaded image's digest, not
           # the pushed one (buildx 0.39, tried against a local registry). The test job pulls the pushed digests.
           if [ "$PUSH" = true ]; then output=--push; else output=--load; fi
-          # Warm Vite + build-gates on this runner's 4 CPUs while the 4 `prebuild` runners compile Rust in parallel,
+          # Warm Vite + build-gates on this runner's 4 CPUs while the 7 `prebuild` runners compile Rust in parallel,
           # then wait for `prebuild` to finish exporting its GHCR caches before assembling the final images.
-          if [ "$PUSH" = true ]; then
+          if [ "$PUSH" = true ] && [ "$RUST" = true ]; then
             docker buildx bake -f docker-bake.hcl --progress=plain vite-warm
             node - <<'JS'
           const e = process.env;
@@ -470,8 +471,17 @@ jobs:
                   const { jobs = [] } = await res.json();
                   const pre = jobs.filter((j) => j.name.startsWith('prebuild ('));
                   const pending = pre.filter((j) => j.status !== 'completed');
+                  const failed = pre.filter(
+                    (j) => j.status === 'completed' && j.conclusion !== 'success' && j.conclusion !== 'skipped',
+                  );
+                  if (failed.length) {
+                    console.error(
+                      `[prebuild-wait] failed prebuild job(s): ${failed.map((j) => `${j.name}=${j.conclusion}`).join(', ')}`,
+                    );
+                    process.exit(1);
+                  }
                   console.log(`[prebuild-wait] ${pre.length - pending.length}/${pre.length} completed`);
-                  if (pre.length >= 4 && pending.length === 0) break;
+                  if (pre.length >= 7 && pending.length === 0) break;
                 }
               } catch (err) {
                 console.warn(`[prebuild-wait] poll error: ${err.message}`);
@@ -623,13 +633,18 @@ jobs:
         if: needs.seed.outputs.candidate != 'false'
         env:
           GIT_SHA: candidate-${{ steps.tree.outputs.tree }}
+          INTEGRATION_SHARD: ${{ matrix.shard }}/4
         run: |
-          nohup bash scripts/ci/candidate-tests.sh prepare > "$RUNNER_TEMP/candidate-pg.log" 2>&1 &
+          if [ "${{ matrix.shard }}" = "1" ]; then
+            nohup bash scripts/ci/candidate-tests.sh prepare > "$RUNNER_TEMP/candidate-pg.log" 2>&1 &
+            for ref in "${IMAGE_WEB}:latest" "${IMAGE_FULL}:latest" "${IMAGE_EXCHANGE}:latest"; do
+              nohup docker pull -q "$ref" > /dev/null 2>&1 &
+            done
+          else
+            nohup docker pull -q "${IMAGE_WEB}:latest" > /dev/null 2>&1 &
+          fi
           nohup bash scripts/ci/integration-against-image.sh prepare "${IMAGE_WEB}:latest" \
             > "$RUNNER_TEMP/integration-prepare.log" 2>&1 &
-          for ref in "${IMAGE_WEB}:latest" "${IMAGE_FULL}:latest" "${IMAGE_EXCHANGE}:latest"; do
-            nohup docker pull -q "$ref" > /dev/null 2>&1 &
-          done
       # node_modules for the integration suite, which runs from the runner (the action skips its own: deps-ready).
       - uses: ./.github/actions/setup-deps
         if: needs.seed.outputs.candidate != 'false'

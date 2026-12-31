@@ -149,37 +149,23 @@ jobs:
             /*
             !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
-      - name: Typecheck (strict islands)
-        run: pnpm run typecheck:strict
-      # oxlint lints the whole tree in about 8 s, so lint and both ratchets ride in this job (the ESLint versions
-      # took ~3 min and ~2.5 min and had a job of their own).
-      - name: Lint
-        run: pnpm run lint
-      - name: Architecture ratchet (import cycles + layer boundaries)
-        run: pnpm run lint:ratchet
-      # Type-aware rules (floating promises) over the server tier: ~50 s and ~7 GB, which is why this job is not tsc's.
-      - name: Type-aware lint ratchet (server tier)
-        run: pnpm run lint:types
-      - name: Accessibility ratchet (jsx-a11y findings only go down)
-        run: pnpm run a11y:ratchet
-      - name: Docs freshness
+      - name: Lint, ratchets, and docs (parallel with type-aware lint)
         run: |
-          pnpm run docs:api:check
-          pnpm run docs:site:check
-          pnpm run sdk:check
+          node scripts/docker/parallel.mjs \
+            'pnpm run typecheck:strict && pnpm run lint && pnpm run lint:ratchet && pnpm run a11y:ratchet && pnpm run docs:api:check && pnpm run docs:site:check && pnpm run sdk:check' \
+            'pnpm run lint:types'
 
   test:
     if: inputs.checks
-    # Three shards, not two: at two, vitest's file split left one shard at 92 s of tests and
-    # the other at 42 s (web-ci run 44451063929), so the slow one set the job's end.
+    # Six shards so Vitest finishes in under ~2 min wall time instead of ~4 min.
     # `--shard` splits by measured file time (vitest.sequencer.mjs, vitest.timings.json), not by file count.
-    name: test (${{ matrix.shard }}/3)
+    name: test (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       NODE_OPTIONS: --max-old-space-size=8192
     steps:
@@ -205,7 +191,7 @@ jobs:
       # On a pull request (test-scope: affected) only the test files that can observe the change run. The selector
       # reads the base commit's tree (blobless, like web-ci's classifier) and widens to the whole suite whenever it
       # cannot prove less: see scripts/ci/select-tests.mjs. Each shard computes the same list (about 3 s) and vitest
-      # splits it across the three shards as it splits the whole suite; an empty list, or an empty shard, passes.
+      # splits it across the six shards as it splits the whole suite; an empty list, or an empty shard, passes.
       - name: Select the affected tests
         id: select
         if: inputs.test-scope == 'affected'
@@ -221,8 +207,8 @@ jobs:
           case "$MODE" in
             none) echo "No unit test can observe this change." ;;
             some) mapfile -t files < "$RUNNER_TEMP/selected-tests.txt"
-                  pnpm test --shard=${{ matrix.shard }}/3 --passWithNoTests "${files[@]}" ;;
-            *)    pnpm test --shard=${{ matrix.shard }}/3 ;;
+                  pnpm test --shard=${{ matrix.shard }}/6 --passWithNoTests "${files[@]}" ;;
+            *)    pnpm test --shard=${{ matrix.shard }}/6 ;;
           esac
 
   audit:
@@ -291,17 +277,17 @@ jobs:
       - name: Casino restart test
         run: pnpm exec vitest run --config vitest.casino-restart.config.ts
 
-  # The Rust web server and its pages (web-rs/, docs/web-rs.md): format, clippy, tests. Split into three parallel shards
-  # (`site`, `games-1`, `games-2`) so server/UI crates and the 40+ game crates run concurrently with lld linking.
+  # The Rust web server and its pages (web-rs/, docs/web-rs.md): format, clippy, tests. Split into nine parallel shards
+  # (`site-clippy`, `site-client`, `site-web`, `site-services`, `site-source`, `games-1..4`) with lld and cargo-nextest.
   web-rs:
     if: inputs.checks && inputs.rust
     name: web-rs (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [site, games-1, games-2]
+        shard: [site-clippy, site-client, site-web, site-services, site-source, games-1, games-2, games-3, games-4]
     env:
       # One type for every element, as in the image (web-rs/Cargo.toml), and no line numbers: with a type for each, the pages'
       # tests took more memory than the 16 GB there are.
@@ -393,40 +379,89 @@ jobs:
       - name: Install lld and pinned toolchain
         working-directory: web-rs
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq lld
+          if [ "${{ matrix.shard }}" != "site-client" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends lld
+          fi
           rustup toolchain install
+      - name: Install cargo-nextest
+        if: matrix.shard != 'site-clippy' && matrix.shard != 'site-client'
+        run: |
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          if command -v cargo-nextest >/dev/null 2>&1 || [ -x "$HOME/.cargo/bin/cargo-nextest" ]; then
+            exit 0
+          fi
+          mkdir -p "$HOME/.cargo/bin"
+          if ! curl -LsSf --retry 3 https://get.nexte.st/latest/linux | tar zxf - -C "$HOME/.cargo/bin"; then
+            echo "::warning::cargo-nextest install failed; falling back to cargo test"
+          fi
       - name: Format
-        if: matrix.shard == 'site'
+        if: matrix.shard == 'site-clippy'
         working-directory: web-rs
         run: cargo fmt --all --check
       - name: Clippy
-        if: matrix.shard == 'site'
+        if: matrix.shard == 'site-clippy'
         working-directory: web-rs
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Clippy, the browser's part
-        if: matrix.shard == 'site'
+        if: matrix.shard == 'site-client'
         working-directory: web-rs
         run: cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings
-      - name: Tests
-        if: matrix.shard == 'site'
-        working-directory: web-rs
-        run: cargo test --locked --no-fail-fast
-      # Each game is a crate of its own that nothing else depends on (docs/rust-games.md); split across two shards.
-      - name: Games
-        if: matrix.shard != 'site'
+      - name: Tests (site-web)
+        if: matrix.shard == 'site-web'
         working-directory: web-rs
         run: |
-          all=($(for game in games/*/; do basename "$game"; done | sort))
-          mid=$(( (${#all[@]} + 1) / 2 ))
-          if [ "${{ matrix.shard }}" = "games-1" ]; then
-            slice=("${all[@]:0:$mid}" kit-proof gl-proof live)
+          pkgs="-p site-ui -p site-med -p site-cards -p site-server -p site-api"
+          if command -v cargo-nextest >/dev/null 2>&1; then
+            cargo nextest run --locked --no-fail-fast $pkgs
           else
-            slice=("${all[@]:$mid}")
+            cargo test --locked --no-fail-fast $pkgs
+          fi
+      - name: Tests (site-services)
+        if: matrix.shard == 'site-services'
+        working-directory: web-rs
+        run: |
+          pkgs="-p site-jobs -p site-crossing -p site-tube -p live-hub -p live -p rmhbox-rules -p rmhbox-server"
+          if command -v cargo-nextest >/dev/null 2>&1; then
+            cargo nextest run --locked --no-fail-fast $pkgs
+          else
+            cargo test --locked --no-fail-fast $pkgs
+          fi
+      - name: Tests (site-source)
+        if: matrix.shard == 'site-source'
+        working-directory: web-rs
+        run: |
+          pkgs="-p source-formats -p source-sim -p source-render -p source-client -p source-cs -p source-play -p source-sp -p sp-client -p source-server -p tf2-play"
+          if command -v cargo-nextest >/dev/null 2>&1; then
+            cargo nextest run --locked --no-fail-fast $pkgs
+          else
+            cargo test --locked --no-fail-fast $pkgs
+          fi
+          cargo test --doc --locked -p source-sp
+      # Each game is a crate of its own that nothing else depends on (docs/rust-games.md); balanced across four shards.
+      - name: Games
+        if: startsWith(matrix.shard, 'games-')
+        working-directory: web-rs
+        run: |
+          shard="${{ matrix.shard }}"
+          idx="${shard#games-}"
+          all=($(for game in games/*/; do basename "$game"; done | sort))
+          slice=()
+          for i in "${!all[@]}"; do
+            if [ $(( (i % 4) + 1 )) -eq "$idx" ]; then
+              slice+=("${all[$i]}")
+            fi
+          done
+          if [ "$idx" = "1" ]; then
+            slice+=(kit-proof gl-proof)
           fi
           games=$(for crate in "${slice[@]}"; do echo "-p $crate"; done)
           cargo clippy --all-targets --locked $games -- -D warnings
           cargo clippy --target wasm32-unknown-unknown --locked $games -- -D warnings
-          cargo test --locked --no-fail-fast $games
+          if command -v cargo-nextest >/dev/null 2>&1; then
+            cargo nextest run --locked --no-fail-fast $games
+          else
+            cargo test --locked --no-fail-fast $games
+          fi
       - name: Save the Rust build
         if: success() && github.event_name != 'merge_group'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

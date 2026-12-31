@@ -214,14 +214,18 @@ function "reusable_caches" {
       "type=registry,ref=${IMAGE_WEB}:cache-vibe",
       "type=registry,ref=${IMAGE_WEB}:cache-static",
       "type=registry,ref=${IMAGE_WEB}:cache-rust",
+      "type=registry,ref=${IMAGE_WEB}:cache-rust-services",
       "type=registry,ref=${IMAGE_WEB}:cache-rust-client",
       "type=registry,ref=${IMAGE_WEB}:cache-rust-games",
     ],
     PR_CACHE_PREFIX != "" ? [
       "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-builder",
+      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-services",
       "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-client",
       "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-1",
       "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-2",
+      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-3",
+      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-4",
     ] : [],
   )
 }
@@ -281,6 +285,12 @@ target "cache-rust" {
   target = "rust-deps"
   cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-rust,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
+# The five standalone Rust services' cargo dependencies (Dockerfile stage `rust-services-deps`).
+target "cache-rust-services" {
+  inherits = ["_cache"]
+  target = "rust-services-deps"
+  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-rust-services,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
+}
 # The same for the pages' browser code, with wasm-bindgen-cli, which takes minutes to compile.
 target "cache-rust-client" {
   inherits = ["_cache"]
@@ -306,6 +316,18 @@ target "prebuild-rust-builder" {
     PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-builder"] : [],
   )
   cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-builder,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
+}
+target "prebuild-rust-services" {
+  context    = "."
+  dockerfile = "Dockerfile"
+  platforms  = ["linux/arm64"]
+  target     = "rust-services"
+  output     = ["type=cacheonly"]
+  cache-from = concat(
+    ["type=registry,ref=${IMAGE_WEB}:cache-rust-services"],
+    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-services"] : [],
+  )
+  cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-services,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
 }
 target "prebuild-rust-client" {
   context    = "."
@@ -343,7 +365,31 @@ target "prebuild-rust-games-2" {
   )
   cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-2,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
 }
-# Warms vite-builder + build-gates in the local BuildKit cache while the four Rust prebuild runners run in parallel.
+target "prebuild-rust-games-3" {
+  context    = "."
+  dockerfile = "Dockerfile"
+  platforms  = ["linux/arm64"]
+  target     = "rust-games-3"
+  output     = ["type=cacheonly"]
+  cache-from = concat(
+    ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
+    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-3"] : [],
+  )
+  cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-3,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
+}
+target "prebuild-rust-games-4" {
+  context    = "."
+  dockerfile = "Dockerfile"
+  platforms  = ["linux/arm64"]
+  target     = "rust-games-4"
+  output     = ["type=cacheonly"]
+  cache-from = concat(
+    ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
+    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-4"] : [],
+  )
+  cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-4,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
+}
+# Warms vite-builder + build-gates in the local BuildKit cache while the Rust prebuild runners run in parallel.
 target "vite-warm" {
   context    = "."
   dockerfile = "Dockerfile"
