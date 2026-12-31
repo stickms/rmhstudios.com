@@ -415,6 +415,10 @@ impl<G: Game> Stage<G> {
     }
 
     fn listen(self: &Rc<Self>) {
+        for kind in ["touchend", "click", "keydown"] {
+            let stage = self.clone();
+            on(&window(), kind, move |_| stage.audio.wake());
+        }
         // First, so that a message knows the press it comes from.
         if G::CANVAS {
             self.mind_hands();
@@ -512,7 +516,9 @@ impl<G: Game> Stage<G> {
     }
 
     fn pressed(self: &Rc<Self>, event: &KeyboardEvent) {
-        if event.default_prevented() || event.meta_key() || event.ctrl_key() || event.alt_key() {
+        // With one held, a key is the browser's. One of them by itself is a key like any other: a game may bind it.
+        let held = event.meta_key() || event.ctrl_key() || event.alt_key();
+        if event.default_prevented() || held && !matches!(event.key().as_str(), "Control" | "Alt" | "Meta") {
             return;
         }
         let dialog = self.dialog.borrow().is_some();

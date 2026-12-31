@@ -45,6 +45,16 @@ impl Audio {
         Some(context)
     }
 
+    /// Wakes a context that is there. iOS lets sound begin only from inside a tap or a key press, and a game that asks
+    /// for it after a download is too late.
+    pub fn wake(&self) {
+        if let Some(context) = self.made()
+            && context.state() != AudioContextState::Running
+        {
+            let _ = context.resume();
+        }
+    }
+
     pub fn play(&self, sounds: &[Sound]) {
         let Some(context) = self.context() else { return };
         for sound in sounds {
