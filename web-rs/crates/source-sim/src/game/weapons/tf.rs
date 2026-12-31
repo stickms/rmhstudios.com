@@ -249,7 +249,7 @@ impl Cx<'_> {
             // A shield charge's full crit comes first.
             return self.charge_crit() || self.melee_crit(cmd);
         }
-        if kind == Kind::Sniper {
+        if kind == Kind::Sniper || kind == Kind::Bow {
             return self.crit_boosted();
         }
         // The Ambassador never crits at random.
@@ -343,6 +343,10 @@ impl Cx<'_> {
     }
 
     pub fn reload(&mut self) -> bool {
+        // The bow waits for the refire.
+        if self.kind() == Kind::Bow {
+            return false;
+        }
         // Never while a sticky charge is held.
         if self.kind() == Kind::Sticky && self.x().tf.charge_begin_time > 0.0 {
             return false;
@@ -558,7 +562,10 @@ pub fn item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
     if cx.x().tf.next_attack > cx.now() {
         item_busy_frame(cx, cmd);
     } else {
-        tf_item_post_frame(cx, cmd);
+        match cx.kind() {
+            Kind::Bow => super::bow::item_post_frame(cx, cmd),
+            _ => tf_item_post_frame(cx, cmd),
+        }
     }
     cx.check_effect_bar();
     spy_think(cx);
@@ -640,7 +647,7 @@ fn busy_frame(cx: &mut Cx, cmd: &UserCmd) {
     }
 }
 
-fn tf_item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
+pub(super) fn tf_item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
     let kind = cx.kind();
     if kind == Kind::Sniper {
         sniper::item_post_frame(cx, cmd);
@@ -785,6 +792,7 @@ fn reload_singly_post_frame(cx: &mut Cx) {
 fn primary_attack(cx: &mut Cx, cmd: &UserCmd) {
     match cx.kind() {
         Kind::Stub | Kind::InvisWatch | Kind::DisguiseKit => {}
+        Kind::Bow => super::bow::primary(cx),
         Kind::Lunchbox | Kind::Buff | Kind::Parachute | Kind::Jar | Kind::Flare => super::unlock::primary(cx, cmd),
         Kind::Sticky => gun::sticky_primary(cx, cmd),
         Kind::Knife => melee::knife_primary(cx, cmd),
@@ -828,6 +836,9 @@ fn secondary_attack(cx: &mut Cx, cmd: &UserCmd) {
 }
 
 fn weapon_idle(cx: &mut Cx, cmd: &UserCmd) {
+    if cx.kind() == Kind::Bow && super::bow::idle(cx, cmd) {
+        return;
+    }
     if cx.kind() == Kind::Minigun {
         minigun::idle(cx, cmd);
         return;

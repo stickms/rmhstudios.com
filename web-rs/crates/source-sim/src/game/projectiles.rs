@@ -7,6 +7,7 @@ use super::damage_push::damage_force;
 use super::data::{WeaponScript, grenade_launcher, radius_damage as radii, rocket, stickybomb, syringe, tf_dmg_custom};
 use super::entity::*;
 use super::physics::{MOVECOLLIDE_FLY_CUSTOM, ProjectileState};
+use super::projectiles_arrow::Arrow;
 use super::projectiles_unlock::{Flare, GasManager, Jar};
 use super::rules::GameRules;
 use super::v::{js, remap_clamped, vector_angles};
@@ -59,6 +60,9 @@ pub struct Launch {
     pub radius: f64,
     pub spin_x: f64,
     pub spin_y: f64,
+    /// An arrow's type, gravity, penetration and light.
+    #[serde(skip)]
+    pub arrow: super::projectiles_arrow::ArrowExtra,
 }
 
 /// The launcher a projectile remembers: where it was, and its script.
@@ -82,7 +86,9 @@ impl Launcher {
 }
 
 pub fn factories() -> impl Iterator<Item = (&'static str, Factory)> {
-    let list: [(&str, Factory); 12] = [
+    let list: [(&str, Factory); 14] = [
+        ("tf_projectile_arrow", || Box::<Arrow>::default()),
+        ("tf_projectile_healing_bolt", || Box::<Arrow>::default()),
         ("tf_flame_manager", || Box::<super::weapons::flamethrower::FlameManager>::default()),
         ("env_sniperdot", || Box::<super::weapons::sniper::SniperDot>::default()),
         ("tf_projectile_rocket", || Box::<Rocket>::default()),
@@ -115,7 +121,8 @@ pub fn launcher_weapon(w: &World, id: i32) -> Option<(i32, usize)> {
         .map(|r| &r.launcher)
         .or_else(|| w.class::<Pipebomb>(id).map(|p| &p.launcher))
         .or_else(|| w.class::<Jar>(id).map(|p| &p.launcher))
-        .or_else(|| w.class::<Flare>(id).map(|p| &p.launcher))?;
+        .or_else(|| w.class::<Flare>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<Arrow>(id).map(|p| &p.launcher))?;
     w.tf_player(l.owner)?.weapons.get(l.slot)?.as_ref()?;
     Some((l.owner, l.slot))
 }
@@ -136,11 +143,16 @@ pub fn spawn(w: &mut World, rules: &mut GameRules, classname: &str, launch: &Lau
         ..Default::default()
     };
     let launcher = Launcher { owner: launch.owner, slot: launch.slot, classname: x.stats.classname.clone() };
+    let arrow = super::projectiles_arrow::ArrowExtra { damage_type: x.stats.damage_type, ..launch.arrow };
     let class: Box<dyn Class> = match classname {
         "tf_projectile_rocket" => {
             Box::new(Rocket { state: ProjectileState { kind: KIND_ROCKET, ..state }, launcher, ..Default::default() })
         }
         "tf_projectile_flare" => Box::new(Flare { state, launcher, ..Default::default() }),
+        "tf_projectile_arrow" => Box::new(Arrow::new(state, launcher, arrow)),
+        "tf_projectile_healing_bolt" => {
+            Box::new(Arrow::new(ProjectileState { collide_with_teammates: true, ..state }, launcher, arrow))
+        }
         "tf_projectile_jar" | "tf_projectile_jar_milk" | "tf_projectile_cleaver" | "tf_projectile_jar_gas" => {
             Box::new(Jar { state, launcher, ..Default::default() })
         }
@@ -920,7 +932,9 @@ pub fn detonate(w: &mut World, rules: &mut GameRules, id: i32, fizzle: bool) {
 
 /// IsDeflectable: a rocket or grenade that has not gone off.
 pub fn is_deflectable(w: &World, id: i32) -> bool {
-    w.class::<Rocket>(id).is_some_and(|r| !r.exploded) || w.class::<Pipebomb>(id).is_some_and(|p| !p.exploded)
+    w.class::<Rocket>(id).is_some_and(|r| !r.exploded)
+        || w.class::<Pipebomb>(id).is_some_and(|p| !p.exploded)
+        || w.class::<Arrow>(id).zip(w.entity(id)).is_some_and(|(a, e)| a.deflectable(e))
 }
 
 /// Whether it has been airblasted (its hits then mini-crit).
@@ -928,6 +942,7 @@ pub fn is_deflected(w: &World, id: i32) -> bool {
     w.class::<Rocket>(id)
         .map(|r| r.state.deflected)
         .or_else(|| w.class::<Pipebomb>(id).map(|p| p.state.deflected))
+        .or_else(|| w.class::<Arrow>(id).map(|p| p.state.deflected))
         .is_some_and(|d| d > 0)
 }
 
@@ -956,6 +971,12 @@ pub fn deflected(w: &mut World, rules: &mut GameRules, id: i32, by: i32, dir: Ve
         take_over(w, id, by, &mut r.state, &mut r.launcher);
         r.state.deflected_by = by;
         r.state.deflected += 1;
+    });
+    w.with_class::<Arrow, _>(id, |a, w| {
+        take_over(w, id, by, &mut a.state, &mut a.launcher);
+        a.state.deflected_by = by;
+        a.state.deflected += 1;
+        a.deflected_by(w, id, by);
     });
     let Some(sticky) = w.class::<Pipebomb>(id).map(|p| p.sticky) else { return };
     if sticky {

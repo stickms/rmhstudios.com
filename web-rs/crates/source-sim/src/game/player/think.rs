@@ -556,8 +556,10 @@ fn write_move_attributes(p: &mut Player) {
     let (no_jump, no_duck, parachute, parachute_disabled) =
         (flag("no_jump"), flag("no_duck"), flag("parachute_attribute"), flag("parachute_disabled"));
     let resets = p.hook_player("hype_resets_on_jump", 0.0);
+    // The Huntsman drawn keeps its owner on the ground.
+    let drawn = p.active_weapon().is_some_and(|x| x.kind == weapons::Kind::Bow && x.tf.charge_begin_time != 0.0);
     let a = &mut p.mv.attrs;
-    a.no_jump = no_jump;
+    a.no_jump = no_jump || drawn;
     a.no_duck = no_duck;
     a.hype_resets_on_jump = resets;
     a.parachute = parachute;

@@ -381,6 +381,7 @@ impl Player {
 
     pub fn compute_max_health(&self) -> f64 {
         hook_int(self.hook_player("add_maxhealth", class_speeds::class_max_health(self.player_class)))
+            + crate::game::items::effects::unlock_max_health_bonus(self)
     }
 
     /// The `uber` of the net record: the medigun's charge, once there is one.

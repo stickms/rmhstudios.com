@@ -1176,6 +1176,14 @@ pub(super) fn do_wrench_hit_effect(w: &mut World, id: i32, hit: Option<Vec3>, re
     particle(w, if repair { "nutsnbolts_repair" } else { "nutsnbolts_upgrade" }, pos);
 }
 
+/// The Rescue Ranger's claw: 4 health a metal (the teleporter keeps its own rate).
+pub(crate) fn arrow_repair(w: &mut World, id: i32, player: i32, amount: f64) -> f64 {
+    if w.building(id).is_some_and(|b| b.o.object_type == OBJ_TELEPORTER) {
+        return super::teleporter::command_repair(w, id, player, amount, 1.0);
+    }
+    repair(w, id, player, amount, 1.0, 4.0)
+}
+
 /// Up to `amount × mod` health for metal. Returns the health added.
 pub(super) fn command_repair(w: &mut World, id: i32, player: i32, amount: f64, modifier: f64) -> f64 {
     if w.building(id).is_some_and(|b| b.o.object_type == OBJ_TELEPORTER) {

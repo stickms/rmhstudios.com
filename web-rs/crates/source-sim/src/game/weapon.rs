@@ -144,6 +144,9 @@ pub struct TfState {
     pub taunt_remove_time: f64,
     pub horn_time: f64,
     pub raise_time: f64,
+    /// The Huntsman lowered, waiting for both buttons up; its arrow lit.
+    pub no_fire: bool,
+    pub arrow_alight: bool,
     /// The lunch box last thrown.
     pub thrown_kit: i32,
     /// The category of the sound last asked for.
@@ -235,6 +238,8 @@ impl Default for TfState {
             taunt_remove_time: 0.0,
             horn_time: 0.0,
             raise_time: 0.0,
+            no_fire: false,
+            arrow_alight: false,
             thrown_kit: NO_ENTITY,
             sound_cur: "",
             charged_damage: 0.0,
@@ -393,6 +398,11 @@ impl Weapon {
             };
         }
         match (self.kind, name) {
+            (Kind::Bow, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
+            (Kind::Bow, "aux1") => {
+                let f = flag(s.no_fire) + 2.0 * flag(s.wants_to_shoot) + 4.0 * flag(s.arrow_alight);
+                return Some(NetValue::Num(f));
+            }
             (Kind::Jar, "aux0") => return Some(NetValue::Num(s.toss_time)),
             (Kind::Flare, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
             (Kind::Lunchbox, "aux0") => return Some(NetValue::Num(s.taunt_attack_time)),

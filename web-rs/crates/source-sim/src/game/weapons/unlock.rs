@@ -42,6 +42,8 @@ pub fn own_kind(script: &str) -> Option<Kind> {
         "tf_weapon_parachute_primary" | "tf_weapon_parachute_secondary" => Kind::Parachute,
         "tf_weapon_jar" | "tf_weapon_jar_milk" | "tf_weapon_cleaver" | "tf_weapon_jar_gas" => Kind::Jar,
         "tf_weapon_flaregun" => Kind::Flare,
+        "tf_weapon_compound_bow" => Kind::Bow,
+        "tf_weapon_crossbow" | "tf_weapon_shotgun_building_rescue" => Kind::Gun,
         _ => return None,
     })
 }
@@ -182,6 +184,10 @@ pub fn primary(cx: &mut Cx, cmd: &UserCmd) {
 /// True when the unlock has its own secondary.
 pub fn secondary(cx: &mut Cx, cmd: &UserCmd) -> bool {
     match cx.kind() {
+        Kind::Bow => {
+            super::bow::lower(cx);
+            true
+        }
         Kind::Lunchbox => {
             throw_food(cx);
             true

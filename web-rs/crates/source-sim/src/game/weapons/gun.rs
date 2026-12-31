@@ -19,6 +19,7 @@ use crate::Vec3;
 use crate::collision::CollisionWorld;
 use crate::constants::*;
 use crate::events::{EffectEvent, EffectKind};
+use crate::game::projectiles_arrow::ArrowExtra;
 use crate::random::{UniformRandomStream, hash_seed};
 use crate::types::{TraceResult, UserCmd};
 
@@ -86,7 +87,7 @@ fn fire_setup(cx: &Cx, f: f64, r: f64, u: f64, hit_teammates: bool) -> (Vec3, Ve
     (src, vector_angles(Vec3::new(target.x - src.x, target.y - src.y, target.z - src.z)))
 }
 
-fn fire_delay(cx: &mut Cx) -> f64 {
+pub(super) fn fire_delay(cx: &mut Cx) -> f64 {
     let mut delay = cx.x().stats.fire_delay;
     let reduced = cx.hook("mult_postfiredelay_with_reduced_health", 1.0);
     if reduced != 1.0 {
@@ -129,7 +130,7 @@ pub fn primary(cx: &mut Cx, cmd: &UserCmd) {
     on_attack(cx);
 }
 
-fn remove_disguise(cx: &mut Cx) {
+pub(super) fn remove_disguise(cx: &mut Cx) {
     let team = cx.team();
     if let Some(p) = cx.w.tf_player_mut(cx.id) {
         spy::remove_disguise(p, team);
@@ -157,7 +158,7 @@ fn projectile_type(cx: &mut Cx) -> &'static str {
 }
 
 /// CTFWeaponBaseGun::FireProjectile; the id of what was launched.
-fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
+pub(super) fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
     let launched = match projectile_type(cx) {
         "projectile_bullet" => {
             fire_bullet(cx, cmd);
@@ -176,6 +177,11 @@ fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
             None
         }
         "projectile_syringe" => fire_nail(cx, cmd),
+        name @ ("projectile_arrow"
+        | "projectile_healing_bolt"
+        | "projectile_building_repair_bolt"
+        | "projectile_festive_arrow"
+        | "projectile_festive_healing_bolt") => fire_arrow(cx, name),
         "projectile_pipe" | "projectile_pipe_remote" | "projectile_pipe_remote_practice" | "projectile_cannonball" => {
             fire_pipe(cx)
         }
@@ -305,6 +311,48 @@ fn fire_rocket(cx: &mut Cx) -> Option<i32> {
     let speed = cx.hook("mult_projectile_speed", rocket::SPEED);
     let velocity = velocity_along(angles, speed);
     launch(cx, "tf_projectile_rocket", back.end_pos, angles, velocity, Launch::default())
+}
+
+/// CTFWeaponBaseGun::FireArrow: from (23.5, −8, −3) at the crosshair.
+fn fire_arrow(cx: &mut Cx, name: &str) -> Option<i32> {
+    shoot_sound(cx);
+    let (src, mut angles) = fire_setup(cx, 23.5, -8.0, -3.0, false);
+    let bow = cx.kind() == Kind::Bow;
+    if bow {
+        super::bow::adjust_angles(cx, &mut angles);
+    }
+    let bolt = matches!(cx.x().stats.classname.as_str(), "tf_weapon_crossbow" | "tf_weapon_shotgun_building_rescue");
+    let (speed, gravity, damage) = if bow {
+        (super::bow::speed(cx), super::bow::gravity(cx), super::bow::damage(cx))
+    } else {
+        let damage = cx.x().stats.damage;
+        if bolt {
+            (super::bow::bolt_speed(), super::bow::bolt_gravity(), damage)
+        } else {
+            let scripted = cx.script().map_or(0.0, |s| s.primary.projectile_speed);
+            let speed = cx.hook("mult_projectile_speed", if scripted == 0.0 { 2400.0 } else { scripted });
+            (speed, 0.2, damage)
+        }
+    };
+    let velocity = velocity_along(angles, speed);
+    let arrow_type = PROJECTILE_TYPES.iter().position(|&n| n == name).map_or(0, |i| i as i32);
+    let penetrate = js::to_int32(cx.hook("projectile_penetration", 0.0)) == 1;
+    let arrow = ArrowExtra { arrow_type, gravity, penetrate, alight: bow && cx.x().tf.arrow_alight, damage_type: 0 };
+    let classname =
+        if arrow_type == 11 || arrow_type == 23 { "tf_projectile_healing_bolt" } else { "tf_projectile_arrow" };
+    let crit_type = crit_type(cx);
+    let launch = Launch {
+        owner: cx.id,
+        slot: cx.slot,
+        origin: src,
+        angles,
+        velocity,
+        damage,
+        crit_type,
+        arrow,
+        ..Default::default()
+    };
+    projectiles::spawn(cx.w, cx.rules, classname, &launch)
 }
 
 /// CTFWeaponBaseGun::FireFlare.

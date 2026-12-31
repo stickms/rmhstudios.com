@@ -2,6 +2,7 @@
 //! methods take a [`Cx`] that names it and borrow it only briefly. The TypeScript's class hierarchy is [`Kind`]
 //! and the `match`es on it. A classname with no kind here is the TypeScript's unregistered `StubWeapon`.
 
+pub mod bow;
 pub mod builder;
 pub mod flamethrower;
 pub mod gun;
@@ -50,6 +51,8 @@ pub enum Kind {
     Parachute,
     Jar,
     Flare,
+    /// The Huntsman.
+    Bow,
 }
 
 impl Kind {
@@ -213,6 +216,9 @@ pub fn item_holster_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: u
 pub fn deploy(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     super::weapon::deploy(w, id, slot);
     let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
+    if cx.kind() == Kind::Bow {
+        cx.x().tf.charge_begin_time = 0.0;
+    }
     if cx.kind() == Kind::Builder {
         builder::deployed(&mut cx);
     } else if !cx.kind().is_base() {
@@ -250,6 +256,7 @@ pub fn holster(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
     match cx.kind() {
         Kind::Sticky => gun::sticky_holster(&mut cx),
+        Kind::Bow => bow::holster(&mut cx),
         Kind::Minigun => minigun::holster(&mut cx),
         Kind::Sniper => sniper::holster(&mut cx),
         Kind::Medigun => medigun::holster(&mut cx),
@@ -277,6 +284,7 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     x.tf.crit_time = 0.0;
     x.tf.effect_bar_regen_time = 0.0;
     match x.kind {
+        Kind::Bow => bow::refilled(&mut cx),
         Kind::Bottle if !alive => x.tf.broken = false,
         Kind::Sticky => gun::sticky_fizzle(&mut cx),
         Kind::Minigun => minigun::refilled(&mut cx),
@@ -298,6 +306,7 @@ pub fn on_owner_death(w: &mut World, rules: &mut GameRules, id: i32, slot: usize
     cx.x().on_owner_death();
     match cx.kind() {
         Kind::Sticky => gun::sticky_fizzle(&mut cx),
+        Kind::Bow => bow::owner_died(&mut cx),
         Kind::Builder => builder::owner_died(&mut cx),
         Kind::Minigun => minigun::owner_died(&mut cx),
         Kind::Sniper => sniper::owner_died(&mut cx),

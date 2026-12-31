@@ -196,6 +196,7 @@ classes! {
     59 => crate::game::projectiles_unlock::GasManager,
     60 => crate::game::projectiles_unlock::Flare,
     61 => crate::game::pickups::DroppedLunchbox,
+    62 => crate::game::projectiles_arrow::Arrow,
     // 100 to 119: the map's effects and props.
     100 => crate::game::entities::AmbientGeneric,
     101 => crate::game::entities::PointEffect,
