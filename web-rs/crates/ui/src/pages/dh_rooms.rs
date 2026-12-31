@@ -18,7 +18,7 @@ const STAND: &str = "orbit-stand flex min-h-dvh flex-col items-center justify-ce
 const INPUT: &str = "flex w-full rounded-site border border-site-border bg-site-surface text-site-text transition-[border-color] duration-(--m1) ease-[ease] placeholder:text-site-text-muted aria-invalid:border-site-danger disabled:cursor-not-allowed disabled:opacity-50";
 
 fn big_button(extra: &str) -> String {
-    [&Variant::Primary.class(Size::Default), extra].join(" ")
+    [Variant::Primary.class(Size::Default), extra].join(" ")
 }
 
 pub fn join(address: &Address, _: &Answers) -> Option<Drawn> {

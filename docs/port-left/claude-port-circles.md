@@ -35,3 +35,4 @@
 - Not ported: /discord, /discord/lights-out, /discord/rmhbox are Discord Activities: the Discord SDK handshake and then an embedded React game, with no page of their own.
 - /controller/:code: pressed in no browser against a live hub (this machine has no VITE_SOCKET_URL, so it stays on "Connecting"); a build without that variable connects nowhere, where React uses the same origin. React also sets user-scalable=no in the viewport; the Rust document does not. No controller:leave is sent: closing the page drops the socket.
 - /im/join and /im/join/:code: Chromium at 390px only; not Night, Arabic, Firefox or 1280px; no page-moves entries. The copy button shows a toast but not the check mark.
+- The unit test in web-rs/crates/ui/src/calc/dh_codes.rs has not run: the site-ui test build was killed for memory (SIGKILL) both times. The needless-borrow clippy warning in pages/dh_rooms.rs is mended, clippy not run again after it.
