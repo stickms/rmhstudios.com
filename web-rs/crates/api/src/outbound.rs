@@ -65,3 +65,13 @@ pub async fn read(body: Incoming, most: usize, patience: Duration) -> Result<Byt
         Err(_) => Err(Fail::broke("a body took too long")),
     }
 }
+
+/// A JSON `POST` to a place that the caller names, for a caller that wants the status alone.
+pub async fn post_json(url: &str, authorization: &str, body: Vec<u8>, patience: Duration) -> Result<u16, Fail> {
+    let request = Request::post(url)
+        .header("authorization", authorization)
+        .header("content-type", "application/json")
+        .body(Full::new(Bytes::from(body)))
+        .map_err(Fail::broke)?;
+    Ok(send(request, patience).await?.status().as_u16())
+}
