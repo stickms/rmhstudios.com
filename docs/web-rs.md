@@ -36,6 +36,11 @@ chose (`GET /api/viewer`), and leaves the page to React if the answer takes long
 reader, and one who chose fonts on this device. `WEB_RS_MEMBERS=0` gives signed-in readers React's pages again, without
 a new build.
 
+The ways in (`/login`, `/reset-password`, `/oauth/consent`, `/account/connect`) do nothing without the compiled code. A
+browser that has WebAssembly switched off, or lost a file on its way, sets the cookie `rmh-react` and loads the page
+again, and React answers it (`withoutCode` in `web-rs/crates/client/pages.js`, `Visitor::plain`). React cannot be
+removed before these four pages sign in with plain JavaScript.
+
 A page that shows data names what it needs (`asks`): `GET`s of the site's own API, sent at once with the reader's
 cookies. It is drawn from the answers. If one does not come in 6 seconds, or is not what the page expects, React draws
 the page. `member_asks` are asked only for a reader with a session (the favourites on `/games`). For a page that is the
