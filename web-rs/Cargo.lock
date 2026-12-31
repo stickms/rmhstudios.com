@@ -2415,10 +2415,14 @@ dependencies = [
 name = "site-jobs"
 version = "0.1.0"
 dependencies = [
+ "http",
  "serde",
  "serde_json",
  "site-api",
  "tokio",
+ "unicode-normalization",
+ "unicode-properties",
+ "url",
 ]
 
 [[package]]
