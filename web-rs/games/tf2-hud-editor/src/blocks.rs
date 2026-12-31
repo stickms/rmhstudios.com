@@ -497,7 +497,7 @@ impl Blocks {
             div data-key="members" class="space-y-1" {
                 h4 class="text-[11px] font-semibold uppercase tracking-wider text-app-text-dim" {
                     (t.s("block-members", "Panels"))
-                    span class="ms-1 font-normal normal-case" { (t.with("on-this-page", "({{count}} on this page)", &[("count", &here.len())])) }
+                    span class="ms-1 font-normal normal-case" { (t.count("on-this-page", "({{count}} on this page)", "({{count}} on this page)", here.len() as i64)) }
                 }
                 @for member in &block.members {
                     @let panel = here.iter().find(|panel| member.is(&member_of(panel)));

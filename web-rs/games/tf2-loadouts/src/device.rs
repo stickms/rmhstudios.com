@@ -24,14 +24,22 @@ fn command(name: &str, data: &str, say: &Say) {
     use kit::browser::{document, window};
     use wasm_bindgen_futures::{JsFuture, spawn_local};
 
-    let say = say.clone();
-    let tell = move |name: &str, data: String| say(Live::Event(name.into(), data));
+    let tell = {
+        let say = say.clone();
+        move |name: &str, data: String| say(Live::Event(name.into(), data))
+    };
     match name {
-        "draws" => tell("draws", crate::stage::can_draw().to_string()),
+        "draws" => tell("draws", tf2_stage::supported().to_string()),
+        "stages" => crate::stage::web::wake(say),
+        "stage-reset" => {
+            if let Some(id) = kit::json::read::<String>(data) {
+                crate::stage::web::reset(&id);
+            }
+        }
         // The whole address of a page of the site.
         "share" => {
             let Some(path) = kit::json::read::<String>(data) else { return };
-            let address = [&window().location().origin().unwrap_or_default(), &path].concat();
+            let address = window().location().origin().unwrap_or_default() + &path;
             spawn_local(async move {
                 let done = JsFuture::from(window().navigator().clipboard().write_text(&address)).await;
                 tell("copied", done.is_ok().to_string());

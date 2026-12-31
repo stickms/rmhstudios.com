@@ -12,7 +12,7 @@ use tf2_ui::{Btn, Header, Hue, Kind, Size, Tone, encode, header, icon, icons, pi
 
 use crate::picker::kit_name;
 use crate::player::{self, Look};
-use crate::{Msg, Need, Shared, build, class_name, loadout_url, why};
+use crate::{Msg, Need, Shared, build, class_name, loadout_url, stage, why};
 
 pub struct Seen {
     /// What the address calls it.
@@ -107,6 +107,13 @@ impl Seen {
         }
     }
 
+    pub fn stages(&self, shared: &Shared) -> Vec<(&'static str, stage::Seen)> {
+        let both = self.loadout.as_ref().zip(shared.index.as_ref());
+        both.map(|(loadout, index)| ("player", player::seen(loadout.tf_class, &look(loadout, index), shared)))
+            .into_iter()
+            .collect()
+    }
+
     pub fn view(&self, shared: &Shared) -> Html {
         let t = t();
         let title = self.loadout.as_ref().map_or(t.s("loadout", "Loadout"), |loadout| &loadout.title);
@@ -131,7 +138,7 @@ impl Seen {
                 (self.head(loadout, shared))
                 @match &shared.index {
                     Some(index) => {
-                        (figure(loadout, index, shared))
+                        (player::player("player", loadout.tf_class, &look(loadout, index), shared, "h-72 sm:h-80", html! {}))
                         @if let Some(warnings) = self.warnings.as_ref().filter(|all| !all.is_empty()) { (build::warnings(warnings, index)) }
                         (items(loadout, index))
                     }
@@ -186,15 +193,14 @@ impl Seen {
     }
 }
 
-fn figure(loadout: &Loadout, index: &Index, shared: &Shared) -> Html {
+fn look(loadout: &Loadout, index: &Index) -> Look<'static> {
     let slots = &loadout.slots;
-    let look = Look {
+    Look {
         worn: worn(index, slots, &build::worn_keys(slots), None, None),
         taunt: taunt(slots).map(|entry| entry.item),
         effect: taunt_effect(index, slots),
         clip: None,
-    };
-    player::player("player", loadout.tf_class, &look, shared, "h-72 sm:h-80", html! {})
+    }
 }
 
 fn items(loadout: &Loadout, index: &Index) -> Html {

@@ -1,0 +1,31 @@
+//! The game itself (lib/tf2-game/sim, data): movement, classes, weapons, projectiles, conditions, objectives, round
+//! rules and the game world. It traces through [`crate::collision::MapWorld`] and reports in [`crate::events`].
+//! Module names follow the TypeScript file names, and each is held to it by recorded traces (`tests/`).
+//!
+//! What is and is not written is listed in docs/rust-source.md.
+
+pub mod conditions;
+pub mod damage;
+pub mod damage_info;
+pub mod damage_push;
+pub mod data;
+pub mod entities;
+pub mod entity;
+pub mod hitboxes;
+pub mod hitscan;
+pub mod io;
+pub mod items;
+pub mod lagcomp;
+pub mod movement;
+pub mod physics;
+pub mod pickups;
+pub mod player;
+pub mod projectiles;
+pub mod rules;
+pub mod spawn;
+pub mod testworld;
+pub mod text;
+pub mod v;
+pub mod weapon;
+pub mod weapons;
+pub mod world;

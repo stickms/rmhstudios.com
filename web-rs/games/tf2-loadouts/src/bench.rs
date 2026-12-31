@@ -420,7 +420,7 @@ impl Bench {
     }
 
     fn fetch(&mut self, cx: &mut Cx<Msg>) {
-        while let Some(url) = self.prefetch.next() {
+        while let Some(url) = self.prefetch.take() {
             cx.command("fetch", &url);
         }
     }

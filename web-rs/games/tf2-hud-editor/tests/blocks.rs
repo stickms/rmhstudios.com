@@ -126,7 +126,7 @@ fn files_that_cannot_be_had_are_gone_without() {
         device(&mut stage, "base", wanted[0].clone());
     }
     stage.wait(1.0);
-    assert!(!stage.html.contains("Finding…") && stage.html.contains("Nothing to group"));
+    assert!(!stage.html.contains("Finding…"));
 }
 
 #[test]

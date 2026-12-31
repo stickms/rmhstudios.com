@@ -1,45 +1,15 @@
-//! What is shown in three dimensions, said as plain data: a class with all it wears, or one item. The pages make it of
-//! the loadout; where it is drawn is an element with an id.
+//! What is shown in three dimensions, and where. Each place is an element with an id; what is on it is a
+//! [`Stage`](tf2_stage::Stage), made of the loadout after every message. In a browser `web` holds a viewer for each.
 
-use kit::{Html, html};
-use tf2_loadout::catalog::{Bodygroups, CatalogItem, TfClass};
-use tf2_loadout::models::Team;
-use tf2_loadout::warpaint::WarPaint;
-use tf2_loadout::worn::EffectSpec;
-use tf2_ui::{icon, icons, picture, t};
+#[cfg(target_arch = "wasm32")]
+pub mod web;
 
-/// One worn thing, or the weapon in hand.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Part {
-    /// Its slot and its file: another file in the slot is another part.
-    pub key: String,
-    pub url: String,
-    pub tint: Option<String>,
-    pub effect: Option<EffectSpec>,
-    pub paint: Option<WarPaint>,
-    pub festive: bool,
-}
+use kit::{Cx, Html, act, html};
+use tf2_loadout::catalog::CatalogItem;
+use tf2_stage::Stage;
+use tf2_ui::{IconBtn, icon, icons, picture, t};
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Player {
-    pub class: TfClass,
-    pub team: Team,
-    /// The file of the body.
-    pub body: String,
-    pub groups: Bodygroups,
-    pub parts: Vec<Part>,
-    /// That of a taunt, around the whole player.
-    pub effect: Option<EffectSpec>,
-    /// The file of the clip that plays. None is the body's own.
-    pub clip: Option<String>,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum Show {
-    Player(Box<Player>),
-    /// As this class wears it.
-    Item(TfClass, Box<Part>),
-}
+use crate::{Msg, Shared};
 
 /// Why there is nothing to turn around, or what there is.
 pub enum Seen {
@@ -47,41 +17,96 @@ pub enum Seen {
     Checking,
     /// There is no file: the words for it.
     None(&'static str),
-    Some(Show),
+    Some(Box<Stage>),
 }
 
-/// Whether this build draws in three dimensions at all.
-const DRAWS: bool = false;
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum State {
+    Loading,
+    Ready,
+    Failed,
+}
 
-/// Whether this browser can.
-#[cfg(target_arch = "wasm32")]
-pub fn can_draw() -> bool {
-    use wasm_bindgen::JsCast;
-    DRAWS && {
-        let canvas = kit::browser::document().create_element("canvas").ok();
-        let canvas = canvas.and_then(|canvas| canvas.dyn_into::<web_sys::HtmlCanvasElement>().ok());
-        canvas.is_some_and(|canvas| canvas.get_context("webgl2").ok().flatten().is_some())
+#[derive(Default)]
+pub struct Stages {
+    shown: Vec<(&'static str, Box<Stage>)>,
+    /// How far each has come. One that is not here is loading.
+    states: Vec<(&'static str, State)>,
+}
+
+impl Stages {
+    /// These are on the page now, and no others.
+    pub fn show(&mut self, wanted: Vec<(&'static str, Seen)>, cx: &mut Cx<Msg>) {
+        let wanted = wanted.into_iter().filter_map(|(id, seen)| match seen {
+            Seen::Some(stage) => Some((id, stage)),
+            _ => None,
+        });
+        let wanted: Vec<_> = wanted.collect();
+        if wanted == self.shown {
+            return;
+        }
+        self.states.retain(|(id, _)| wanted.iter().any(|(had, _)| had == id));
+        #[cfg(target_arch = "wasm32")]
+        web::want(&wanted);
+        self.shown = wanted;
+        cx.command("stages", &());
+    }
+
+    pub fn shown(&self, id: &str) -> Option<&Stage> {
+        self.shown.iter().find(|(had, _)| *had == id).map(|(_, stage)| &**stage)
+    }
+
+    pub fn state(&self, id: &str) -> State {
+        self.states.iter().find(|(had, _)| *had == id).map_or(State::Loading, |(_, state)| *state)
+    }
+
+    /// The viewer says how far it is: `["player", "ready"]`.
+    pub fn heard(&mut self, data: &str) {
+        let Some((id, state)) = kit::json::read::<(String, String)>(data) else { return };
+        let Some((id, _)) = self.shown.iter().find(|(had, _)| *had == id) else { return };
+        let state = match state.as_str() {
+            "ready" => State::Ready,
+            "failed" => State::Failed,
+            _ => State::Loading,
+        };
+        self.states.retain(|(had, _)| had != id);
+        self.states.push((id, state));
     }
 }
 
-/// The place `id`, `class` large. `draws` is what the browser said of itself; where it cannot, `item` is there as its
-/// picture.
-pub fn place(id: &str, seen: &Seen, draws: Option<bool>, item: Option<&CatalogItem>, class: &str) -> Html {
+/// The place `id`, `class` large. Where nothing can be turned around, `item` is there as its picture.
+pub fn place(id: &'static str, seen: &Seen, item: Option<&CatalogItem>, shared: &Shared, class: &str) -> Html {
     let t = t();
-    let words = match (draws, seen) {
-        (Some(false), _) => t.s("model-no-webgl", "Your browser cannot show 3D models."),
-        (_, Seen::Checking) => t.s("model-checking", "Checking for a 3D model…"),
-        (_, Seen::None(words)) => words,
-        (_, Seen::Some(_)) => t.s("model-loading", "Loading 3D model…"),
+    let can = shared.draws != Some(false);
+    let stands = can && matches!(seen, Seen::Some(_));
+    let state = shared.stages.state(id);
+    let words = match seen {
+        _ if !can => t.s("model-no-webgl", "Your browser cannot show 3D models."),
+        Seen::Checking => t.s("model-checking", "Checking for a 3D model…"),
+        Seen::None(words) => words,
+        Seen::Some(_) if state == State::Failed => t.s("model-failed", "This model could not be loaded."),
+        Seen::Some(_) => t.s("model-loading", "Loading 3D model…"),
     };
+    let view = t.s("model-view", "3D model viewer");
     html! {
-        div id={ "stage-" (id) } role="img" aria-label=(t.s("model-view", "3D model viewer")) class={ "overflow-hidden border border-app-border bg-app-bg " (class) } {
-            div class="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-xs text-app-text-dim" {
-                @match item {
-                    Some(item) => { div class="min-h-0 w-full max-w-40 flex-1" { (picture(item)) } }
-                    None => { (icon(icons::BOX, "size-6")) }
+        div class={ "relative overflow-hidden border border-app-border bg-app-bg " (class) } {
+            @if stands && shared.draws == Some(true) {
+                canvas id={ "stage-" (id) } data-key={ "stage-" (id) } role="img" aria-label=(view) tabindex="0" class="block size-full cursor-grab touch-none active:cursor-grabbing" {}
+            }
+            @if !stands || state != State::Ready {
+                // Over the canvas, which is there and draws as soon as it can.
+                div data-key="note" class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-app-bg p-4 text-center text-xs text-app-text-dim" {
+                    @match item.filter(|_| !stands || state == State::Failed) {
+                        Some(item) => { div class="min-h-0 w-full max-w-40 flex-1" { (picture(item)) } }
+                        None => { (icon(icons::BOX, "size-6")) }
+                    }
+                    p class="max-w-64" { (words) }
                 }
-                p class="max-w-64" { (words) }
+            } @else {
+                (IconBtn {
+                    icon: Some(icons::CROSSHAIR), label: t.s("reset-view", "Reset view"), press: act(&Msg::Turned(id.into())),
+                    class: "absolute end-2 top-2 z-10 border-app-border-bright bg-app-surface", ..IconBtn::default()
+                }.html())
             }
         }
     }

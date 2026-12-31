@@ -157,7 +157,7 @@ pub fn installed(face: &str) -> bool {
         pen.measure_text("mmmmmmmmmmlli wWÆ0123").map_or(0.0, |words| words.width())
     };
     let own = ["\"", &face.replace('"', ""), "\", "].concat();
-    let there = ["monospace", "serif"].iter().any(|other| width(&[&own, other].concat()) != width(other));
+    let there = ["monospace", "serif"].into_iter().any(|other| width(&[own.as_str(), other].concat()) != width(other));
     PEN.set(Some(pen));
     FACES.with_borrow_mut(|faces| faces.insert(face.to_owned(), there));
     there

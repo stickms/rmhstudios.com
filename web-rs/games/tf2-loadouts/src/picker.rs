@@ -11,6 +11,7 @@ use tf2_ui::{
 };
 
 use crate::bench::Bench;
+use crate::stage::Seen;
 use crate::{Msg, Shared, build, customize, player};
 
 const PART: usize = 60;
@@ -187,6 +188,16 @@ impl Picker {
         }
     }
 
+    /// What of it is to be turned around.
+    pub fn stages(&self, bench: &Bench, shared: &Shared) -> Vec<(&'static str, Seen)> {
+        let looking = self.looking.and_then(|id| bench.index.item(id));
+        let plain = looking.map(|item| (item, LoadoutEntry::plain(item.id)));
+        let current = bench.current().and_then(|(entry, item)| Some((item?, *entry)));
+        let places = [("slot", current), ("look", plain), ("customize", current.filter(|_| self.customizing && plain.is_none()))];
+        let there = places.into_iter().filter_map(|(id, one)| Some((id, one?)));
+        there.map(|(id, (item, entry))| (id, player::seen_item(item, &entry, bench, shared))).collect()
+    }
+
     fn look(&self, item: &CatalogItem, bench: &Bench, shared: &Shared) -> Html {
         let t = t();
         let close = act(&Msg::LookAway);
@@ -205,7 +216,7 @@ impl Picker {
             }.html())
         };
         Modal { id: "look", title: &item.name, about: &about, close: &close, sheet: !shared.wide, ..Modal::default() }
-            .html(player::item("look", item, None, bench, shared, "h-72"), Some(foot))
+            .html(player::item("look", item, &LoadoutEntry::plain(item.id), bench, shared, "h-72"), Some(foot))
     }
 }
 
@@ -243,7 +254,7 @@ fn chosen(bench: &Bench, shared: &Shared, entry: &LoadoutEntry, item: &CatalogIt
     let painted: Vec<&str> = kit.as_deref().into_iter().chain(wear).collect();
     html! {
         div class="grid gap-3 border-b border-app-border p-3 sm:grid-cols-[13rem_minmax(0,1fr)]" {
-            (player::item("slot", item, Some(entry), bench, shared, "h-56"))
+            (player::item("slot", item, entry, bench, shared, "h-56"))
             div class="flex min-w-0 flex-col gap-3" {
                 div class="min-w-0" {
                     p class="truncate text-sm font-semibold" style=[ink(item)] { (item.name) }

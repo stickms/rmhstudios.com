@@ -183,6 +183,8 @@ pub struct World {
     stale: bool,
     /// Width by height, and the one the view was framed for.
     aspect: f32,
+    /// Of the canvas, in pixels of the page.
+    height: f32,
     framed: Option<f32>,
     /// Pictures that were sent for, and those of them that are here. A model is not shown before its own are.
     pantry: Id<Node>,
@@ -219,6 +221,7 @@ impl World {
             still: false,
             stale: true,
             aspect: 1.0,
+            height: 1.0,
             framed: None,
             pantry,
             wanted: Vec::new(),
@@ -304,7 +307,7 @@ impl World {
 
     /// The canvas has another size.
     pub fn resize(&mut self, width: f32, height: f32) {
-        self.aspect = width / height.max(1.0);
+        (self.aspect, self.height) = (width / height.max(1.0), height);
         if let Some(orbit) = &mut self.orbit {
             orbit.height = height;
         }
@@ -738,9 +741,8 @@ impl World {
             self.parts.first().and_then(|one| one.figure.as_ref())
         };
         let Some(figure) = figure else { return };
-        let height = self.orbit.as_ref().map_or(1.0, |orbit| orbit.height);
         let mut orbit = frame(&figure.extent(&self.scene), player, self.aspect);
-        orbit.height = height;
+        orbit.height = self.height;
         (self.orbit, self.framed) = (Some(orbit), Some(self.aspect));
     }
 

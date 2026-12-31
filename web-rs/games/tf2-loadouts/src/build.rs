@@ -13,6 +13,7 @@ use tf2_ui::{
 
 use crate::bench::Bench;
 use crate::player::{self, Look};
+use crate::stage::Seen;
 use crate::{Msg, Shared, class_name};
 
 pub fn slot_name(key: &str) -> String {
@@ -217,6 +218,12 @@ pub fn look<'a>(bench: &'a Bench, shared: &Shared) -> Look<'a> {
         },
         clip: bench.clip.as_deref(),
     }
+}
+
+pub fn stages(bench: &Bench, shared: &Shared) -> Vec<(&'static str, Seen)> {
+    let mut out = vec![("player", player::seen(bench.class, &look(bench, shared), shared))];
+    out.extend(bench.picker.iter().flat_map(|picker| picker.stages(bench, shared)));
+    out
 }
 
 fn figure(bench: &Bench, shared: &Shared) -> Html {

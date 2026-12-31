@@ -15,7 +15,7 @@ mod picker;
 mod player;
 mod save;
 mod seen;
-pub mod stage;
+mod stage;
 
 use std::rc::Rc;
 
@@ -31,6 +31,7 @@ pub use bench::Change;
 use bench::{Bench, Kept};
 use find::Finder;
 use seen::Seen;
+use stage::Stages;
 
 #[derive(Serialize, Deserialize)]
 pub enum Msg {
@@ -67,6 +68,8 @@ pub enum Msg {
     /// By its place in the class's list. None is what the loadout does by itself.
     Clip(Option<usize>),
     Team(Team),
+    /// The view of this place goes back to where it began.
+    Turned(String),
 
     Save,
     SaveShut,
@@ -135,6 +138,7 @@ pub struct Shared {
     wide: bool,
     /// Whether this browser draws models. None until it has said.
     draws: Option<bool>,
+    stages: Stages,
     member: bool,
     need: Option<Need>,
     toasts: Toasts,
@@ -252,6 +256,7 @@ impl Previewer {
         match name.as_str() {
             "media" => self.shared.wide = yes,
             "draws" => self.shared.draws = Some(yes),
+            "stage" => self.shared.stages.heard(data),
             "copied" if yes => self.shared.say(cx, Tone::Success, t().s("link-copied", "Link copied.")),
             "fetched" => {
                 if let Some((url, came)) = kit::json::read::<(String, bool)>(data)
@@ -262,6 +267,23 @@ impl Previewer {
             }
             _ => {}
         }
+    }
+
+    /// What is on the page now to be turned around.
+    fn set_stages(&mut self, cx: &mut Cx<Msg>) {
+        let shared = &self.shared;
+        let wanted = match &self.page {
+            // Not where this browser cannot, or has not said that it can.
+            _ if shared.draws != Some(true) => Vec::new(),
+            Page::Seen(seen) => seen.stages(shared),
+            Page::Builder { bench, .. } => bench.as_deref().map(|bench| build::stages(bench, shared)).unwrap_or_default(),
+        };
+        self.shared.stages.show(wanted, cx);
+    }
+
+    /// The stage at a place of the page, by its id.
+    pub fn stage(&self, id: &str) -> Option<&tf2_stage::Stage> {
+        self.shared.stages.shown(id)
     }
 
     /// Where a reader who signs in comes back to.
@@ -294,6 +316,7 @@ impl Game for Previewer {
             finder: Finder::default(),
             wide: true,
             draws: None,
+            stages: Stages::default(),
             member: start.user.is_some(),
             need: None,
             toasts: Toasts::default(),
@@ -337,8 +360,9 @@ impl Game for Previewer {
             Msg::Close => self.shared.menu = None,
             Msg::Find(text) => return self.shared.finder.typed(text),
             Msg::FindMore => return self.shared.finder.more(),
-            Msg::Heard(what) => return self.heard(&what, cx),
+            Msg::Heard(what) => self.heard(&what, cx),
             Msg::Team(team) => (self.shared.team, self.shared.menu) = (team, None),
+            Msg::Turned(id) => cx.command("stage-reset", &id),
             Msg::ToastGone(id) => self.shared.toasts.end(id),
             Msg::Unsigned => self.shared.need = None,
             Msg::Again => self.ask_catalog(cx),
@@ -361,6 +385,7 @@ impl Game for Previewer {
         if let Page::Seen(seen) = &mut self.page {
             seen.look(self.shared.index.as_deref());
         }
+        self.set_stages(cx);
     }
 
     fn view(&self) -> Html {

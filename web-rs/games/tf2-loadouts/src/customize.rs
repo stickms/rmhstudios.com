@@ -54,7 +54,7 @@ pub fn view(entry: &LoadoutEntry, item: &CatalogItem, bench: &Bench, shared: &Sh
         html! {
             div class="grid gap-4 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]" {
                 div class="flex flex-col gap-2 md:sticky md:top-0 md:self-start" {
-                    (player::item("customize", item, Some(entry), bench, shared, "h-64 md:h-72"))
+                    (player::item("customize", item, entry, bench, shared, "h-64 md:h-72"))
                 }
                 div class="flex min-w-0 flex-col gap-4" {
                     @if item.paintable { (paint(entry, bench, shared)) }

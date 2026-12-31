@@ -19,6 +19,7 @@ pub enum Did {
     Key(String),
 }
 
+type Heard = Closure<dyn FnMut(Event)>;
 /// A picture's address, and its size and pixels.
 type Pixels = (String, Option<(usize, usize, Vec<u8>)>);
 
@@ -28,7 +29,7 @@ pub struct Hands {
     pub bare: Rc<Cell<bool>>,
     did: Rc<RefCell<Vec<Did>>>,
     pixels: Rc<RefCell<Vec<Pixels>>>,
-    heard: Vec<(&'static str, Closure<dyn FnMut(Event)>)>,
+    heard: Vec<(&'static str, Heard)>,
 }
 
 #[derive(Default)]

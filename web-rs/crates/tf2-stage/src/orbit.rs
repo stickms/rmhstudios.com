@@ -174,6 +174,6 @@ mod tests {
         assert!(((eye(&orbit) - target).length() - 8.0).abs() < 1e-4 && (orbit.at.down - PI / 3.0).abs() < 1e-4);
         assert!(target.y > 1.0, "the model follows the finger down: {target:?}");
         assert!(orbit.key("ArrowLeft") && !orbit.key("a") && orbit.key("0"));
-        assert_eq!((eye(&orbit), orbit.touched), (vec3(0.0, 1.0, 4.0), false));
+        assert!((eye(&orbit) - vec3(0.0, 1.0, 4.0)).length() < 1e-5 && !orbit.touched);
     }
 }

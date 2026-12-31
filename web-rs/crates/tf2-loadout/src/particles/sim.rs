@@ -77,7 +77,7 @@ pub struct Particle {
 impl Particle {
     /// A number from 0 to 1, always the same of a channel.
     pub fn random(&self, channel: i32) -> f64 {
-        let id = (self.id + 1) as i32;
+        let id = self.id.wrapping_add(1) as i32;
         let mut h = id.wrapping_mul(0x9e37_79b1_u32 as i32) as u32
             ^ channel.wrapping_add(1).wrapping_mul(0x85eb_ca6b_u32 as i32) as u32;
         h = (h ^ (h >> 15)).wrapping_mul(0x2c1b_3c6d);
@@ -417,7 +417,7 @@ impl Simulation {
 
     /// Goes on by `dt` seconds, a tenth at most, in steps of a sixtieth. What is less than one waits for the next time.
     pub fn advance(&mut self, dt: f64, stage: &dyn Stage) {
-        self.left += dt.min(0.1).max(0.0);
+        self.left += dt.clamp(0.0, 0.1);
         let steps = ((self.left + 1e-9) * 60.0).floor();
         if steps < 1.0 {
             return;
@@ -532,7 +532,7 @@ impl Simulation {
             let number = self.systems[at].emitted;
             let place = self.point_of(at, 0).position;
             let mut p = plan.newborn.clone();
-            p.id = self.systems[at].seed as i64 + number as i64;
+            p.id = (self.systems[at].seed as i64).wrapping_add(number as i64);
             (p.born, p.position) = (born, place);
             let on = On { sim: self, system: at, stage };
             for initializer in &plan.initializers {

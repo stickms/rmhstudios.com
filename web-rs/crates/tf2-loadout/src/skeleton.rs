@@ -2,7 +2,8 @@
 //! that each boot follows its own foot. The sync marks such a cosmetic (`boneMerge`) and gives it a copy of the class's
 //! bones; here each of those becomes the player's bone of the same name.
 
-/// A bone of a skeleton, by its name in the file, which no other bone of it has. `parent` is its place in the same list, None when it is under no bone.
+/// A bone of a skeleton, by its name in the file, which no other bone of it has. `parent` is its place
+/// in the same list, None when it is under no bone.
 #[derive(Clone, Copy, Debug)]
 pub struct Joint<'a> {
     pub name: &'a str,

@@ -219,15 +219,15 @@ fn drafts_of_others_are_left_as_they_are() {
 fn only_the_latest_wishes_are_fetched() {
     let mut fetch = Prefetch::default();
     fetch.ask(["a", "b", "a"].map(str::to_owned));
-    assert_eq!([fetch.next(), fetch.next(), fetch.next()], [Some("a".into()), Some("b".into()), None]);
+    assert_eq!([fetch.take(), fetch.take(), fetch.take()], [Some("a".into()), Some("b".into()), None]);
     fetch.ask((0..8).map(|i| i.to_string()));
     fetch.done("a", true);
-    assert_eq!(fetch.next().as_deref(), Some("2"));
+    assert_eq!(fetch.take().as_deref(), Some("2"));
     fetch.done("b", false);
     // One that came is not asked for again; one that did not, or was dropped, is.
     fetch.ask(["a", "b", "0"].map(str::to_owned));
     let mut left = Vec::new();
-    while let Some(url) = fetch.next() {
+    while let Some(url) = fetch.take() {
         fetch.done(&url, true);
         left.push(url);
     }

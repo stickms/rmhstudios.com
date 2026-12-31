@@ -93,7 +93,7 @@ fn a_font_is_edited_face_by_face() {
 #[test]
 fn borders_are_drawn() {
     let mut stage = stage(Part::Borders);
-    stage.send(Msg::Scheme(Own::Search("scrollbarbuttonborder".into())));
+    stage.send(Msg::Scheme(Own::Search("outlined".into())));
     assert!(stage.html.contains("viewBox=\"0 0 96 48\"") && stage.html.contains("<rect "));
 }
 

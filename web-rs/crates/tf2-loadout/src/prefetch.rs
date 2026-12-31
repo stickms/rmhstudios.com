@@ -12,7 +12,7 @@ pub fn may_prefetch(hidden: bool, save_data: bool, effective_type: &str) -> bool
     !hidden && !save_data && !matches!(effective_type, "2g" | "slow-2g")
 }
 
-/// Say what is wanted with `ask`, then fetch what `next` gives until it gives nothing, and say `done` for each.
+/// Say what is wanted with `ask`, then fetch what `take` gives until it gives nothing, and say `done` for each.
 #[derive(Debug, Default)]
 pub struct Prefetch {
     /// Those asked for before, on their way or here. Each is fetched once in a page's life.
@@ -35,7 +35,7 @@ impl Prefetch {
         }
     }
 
-    pub fn next(&mut self) -> Option<String> {
+    pub fn take(&mut self) -> Option<String> {
         if self.running >= MOST_AT_ONCE || self.waiting.is_empty() {
             return None;
         }
