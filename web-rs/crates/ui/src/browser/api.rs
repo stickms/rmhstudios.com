@@ -121,7 +121,11 @@ pub async fn raw(
 /// The sentence of a refusal that carries one of the site's codes, in the language of the page (`useRefusalText`). None
 /// when the server's own words are it: they are in English, and give a day in its own time.
 async fn in_words(said: &Value) -> Option<String> {
-    let code = said["code"].as_str().filter(|code| code.contains(|c: char| c.is_ascii_alphabetic()))?;
+    // The site's code is under `refusal` when `code` belongs to another layer (`refusalBeside`).
+    let code = said["refusal"].as_str().or_else(|| said["code"].as_str())?;
+    if !code.contains(|c: char| c.is_ascii_alphabetic()) {
+        return None;
+    }
     let lang = Locale::current().code;
     // A refusal names its numbers beside its code, or under `detail`.
     let given = |name: &str| [&said[name], &said["detail"][name]].into_iter().find(|value| !value.is_null());

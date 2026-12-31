@@ -483,6 +483,12 @@ pub fn heard(name: &str, data: Value) {
                 abandon();
                 dispatch(Event::End("gone".into()));
             }
+            // What we asked to start or join was refused, so no room is coming.
+            let refused = matches!(data["code"].as_str(), Some("malformed" | "unauthenticated" | "rate-limited"));
+            let asked = with(|g| g.room.phase == Phase::Joining && (g.start_sent || g.join_sent.is_some()));
+            if refused && asked && named.is_none_or(|call| id().as_deref() == Some(call)) {
+                finish("failed", None);
+            }
         }
         "active" => {
             if let Some(asker) = with(|g| g.asker.clone()) {
@@ -628,7 +634,7 @@ pub fn asked(data: &Value, from: Option<js_sys::Object>) {
 
 /// Rings one person into a new room; more are invited from inside it.
 pub fn adhoc(user: String) {
-    leptos::task::spawn_local(start("adhoc".into(), json!({ "inviteeIds": [user] })));
+    leptos::task::spawn_local(start("adhoc".into(), json!({ "origin": "adhoc", "inviteeIds": [user] })));
 }
 
 /// Opens a room, or walks into a space's. `payload` is `gcall:start`'s.
