@@ -36,6 +36,8 @@ const CORE_FILES: [&str; 3] = [SCHEME, "resource/sourcescheme.res", HUD_LAYOUT_F
 pub const LICENSE: &str = "LICENSE";
 
 const KEEP_MS: f64 = 1200.0;
+/// A file that could not be had is not asked for again so soon.
+const LOST_MS: f64 = 15_000.0;
 const CLOUD_MS: f64 = 4000.0;
 pub const CLOUD_AGAIN_MS: f64 = 15_000.0;
 
@@ -185,6 +187,8 @@ pub struct Core {
     /// Counts edits: a wait for an older one is over.
     pub edits: u32,
     asked: BTreeMap<String, Want>,
+    /// Files that could not be had, and when that was: every message asks for what is not there.
+    lost: BTreeMap<String, f64>,
     /// Asked for together, and what waits for files.
     many: BTreeMap<String, (u32, Want)>,
     batches: u32,
@@ -247,6 +251,7 @@ impl Core {
             jumps: 0,
             edits: 0,
             asked: BTreeMap::new(),
+            lost: BTreeMap::new(),
             many: BTreeMap::new(),
             batches: 0,
             waiting: Vec::new(),
@@ -341,6 +346,8 @@ impl Core {
 
     /// Asks for files of the base that are not here yet.
     pub fn want<'a>(&mut self, cx: &mut Cx<Msg>, paths: impl IntoIterator<Item = &'a str>) {
+        let lost = &self.lost;
+        let paths = paths.into_iter().filter(|path| lost.get(*path).is_none_or(|at| cx.now - at > LOST_MS));
         for want in self.base.wants(paths) {
             cx.command("base", &(&want.path, want.url(false), want.url(true)));
             self.asked.insert(want.path.clone(), want);
@@ -381,7 +388,7 @@ impl Core {
         self.base_turn += 1;
     }
     /// A file of the base is here, or could not be had.
-    pub fn came(&mut self, path: &str, bytes: Option<Vec<u8>>) {
+    pub fn came(&mut self, path: &str, bytes: Option<Vec<u8>>, now: f64) {
         let Some(want) = self.asked.remove(path) else { return };
         match bytes {
             Some(bytes) => {
@@ -393,7 +400,10 @@ impl Core {
                     self.base_turn += 1;
                 }
             }
-            None => self.base.failed(&want),
+            None => {
+                self.lost.insert(path.to_owned(), now);
+                self.base.failed(&want);
+            }
         }
     }
     /// Whether a file of the base that was asked for may still come.

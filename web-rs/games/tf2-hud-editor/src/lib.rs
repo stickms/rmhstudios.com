@@ -260,7 +260,7 @@ impl Editor {
             "base" => {
                 let path = read(&data);
                 let bytes = io::take(&path);
-                self.core.came(&path, bytes);
+                self.core.came(&path, bytes, cx.now);
             }
             "many" => self.core.came_many(kit::json::read(&data).unwrap_or_default()),
             "assets" => {

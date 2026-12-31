@@ -15,6 +15,7 @@ pub const TURN_TIMEOUT_MS: f64 = 12_000.0;
 const KIND_MS: f64 = 500.0;
 /// The other side may send from the moment its end is open, before ours is in use.
 const EARLY_MAX: usize = 512;
+const EARLY_BYTES_MAX: usize = 1 << 20;
 /// More than any browser gathers. Whoever sends more is not connecting.
 const CANDIDATES_MAX: usize = 128;
 
@@ -42,7 +43,7 @@ pub enum Act {
 pub enum Event {
     /// Our own offer or answer, set.
     Described(String),
-    /// There is no offer or answer to be had, or the connection failed.
+    /// There is no offer to be had, or the connection failed.
     Failed,
     /// One of our candidates, or `None` at their end.
     Gathered(Option<Candidate>),
@@ -82,6 +83,7 @@ pub(crate) struct Direct {
     closed: bool,
     deadline: f64,
     early: [Vec<Vec<u8>>; 2],
+    early_bytes: usize,
 }
 
 impl Direct {
@@ -98,6 +100,7 @@ impl Direct {
             closed: false,
             deadline,
             early: Default::default(),
+            early_bytes: 0,
         }
     }
 
@@ -189,12 +192,13 @@ impl Direct {
             Event::Kind { relayed } => self.hand_over(relayed, out),
             Event::Message(channel, data) => {
                 let early = &mut self.early[usize::from(channel == Channel::Reliable)];
-                if early.len() < EARLY_MAX {
+                if early.len() < EARLY_MAX && self.early_bytes + data.len() <= EARLY_BYTES_MAX {
+                    self.early_bytes += data.len();
                     early.push(data);
                 }
             }
             // It closed before anybody used it: that path is no path.
-            Event::Closed(_) if !self.ready => {
+            Event::Closed(_) if !self.ready && self.deadline.is_finite() => {
                 self.settled = false;
                 self.open = [false; 2];
                 self.fail(out);

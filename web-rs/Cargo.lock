@@ -1997,6 +1997,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tf2-flow"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tf2-hud",
+ "tf2-loadout",
+]
+
+[[package]]
 name = "tf2-hub"
 version = "0.1.0"
 dependencies = [
@@ -2033,6 +2043,7 @@ dependencies = [
  "serde_json",
  "tf2-hud",
  "tf2-loadout",
+ "tf2-stage",
  "tf2-ui",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -2063,6 +2074,17 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "tf2-net"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "source-formats",
+ "source-sim",
+ "tf2-loadout",
 ]
 
 [[package]]
