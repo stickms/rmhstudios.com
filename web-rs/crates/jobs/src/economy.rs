@@ -1,10 +1,10 @@
 //! Coins, items, XP and money. Compared row by row, with two runs at the same moment (docs/rust-wave.md).
 //!
 //! In `JOBS`: economy.community-goals, economy.scheduled-gifts, economy.wishlist-alerts, gifting.birthdays,
-//! gifting.exchange-draws, communities.challenge-finalize, exchange.archive, exchange-bots.run.
+//! gifting.exchange-draws, communities.challenge-finalize, exchange.archive, exchange-bots.run, engagement.progression,
+//! arcade.rivals.
 //!
-//! Node's still: engagement.progression (the achievement, XP and quest engines), arcade.rivals (each game's
-//! leaderboard adapter), exchange-bots.plan and exchange-bots.post (they write with a language model through the
+//! Node's still: exchange-bots.plan and exchange-bots.post (they write with a language model through the
 //! personas of lib/rmhark-ai), account.billing-sync and account.billing-reconcile (Stripe), altair.verify-coop, altair.verify-solo and
 //! speedrun.reverify (they run the TypeScript game engines again).
 //!
@@ -16,6 +16,8 @@ mod events;
 mod exchange_bots;
 mod gifts;
 mod goals;
+mod progression;
+mod rivals;
 mod rmx;
 mod wishlist;
 
@@ -34,9 +36,11 @@ pub const JOBS: &[Job] = &[
     job("communities.challenge-finalize", 10),
     job("exchange.archive", 30),
     job("exchange-bots.run", 5),
+    job("engagement.progression", 2),
+    job("arcade.rivals", 30),
 ];
 
-pub async fn run(ctx: &Ctx, name: &str, _data: &Value) -> Result<(), Fail> {
+pub async fn run(ctx: &Ctx, name: &str, data: &Value) -> Result<(), Fail> {
     match name {
         "economy.community-goals" => goals::sweep(ctx).await,
         "economy.scheduled-gifts" => gifts::deliver_due(ctx).await,
@@ -46,6 +50,8 @@ pub async fn run(ctx: &Ctx, name: &str, _data: &Value) -> Result<(), Fail> {
         "communities.challenge-finalize" => events::challenges(ctx).await,
         "exchange.archive" => archive::run(ctx).await,
         "exchange-bots.run" => exchange_bots::run(ctx).await,
+        "engagement.progression" => progression::run(ctx, data).await,
+        "arcade.rivals" => rivals::run(ctx).await,
         other => Err(unknown(other)),
     }
 }

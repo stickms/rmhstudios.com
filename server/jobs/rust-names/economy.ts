@@ -8,4 +8,6 @@ export const NAMES: readonly string[] = [
   'communities.challenge-finalize',
   'exchange.archive',
   'exchange-bots.run',
+  'engagement.progression',
+  'arcade.rivals',
 ];
