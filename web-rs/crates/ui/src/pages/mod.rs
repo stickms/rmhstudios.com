@@ -3146,6 +3146,120 @@ pub static PAGES: &[Page] = &[
         draw: research::home::draw,
         ..research::BASE
     },
+    Page {
+        path: "/rmh-research/authors",
+        title: "Researchers | RMH Research",
+        description: "Find any researcher in any field, and see every researcher whose r-index has been measured here, highest first.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/register.css")
+        )),
+        asks: Some(research::register::asks),
+        draw: research::register::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/authors/:authorId",
+        title: "Researcher | RMH Research",
+        description: "A researcher on RMH Research: their papers, citations and r-index.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/researcher.css")
+        )),
+        asks: Some(research::researcher::asks),
+        draw: research::researcher::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/authors/:authorId/works",
+        title: "A researcher's papers | RMH Research",
+        description: "The papers of one researcher, most cited first.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/register.css")
+        )),
+        asks: Some(research::works::asks),
+        draw: research::works::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/fields",
+        title: "Fields | RMH Research",
+        description: "All 26 fields of science, filed in four domains: physical sciences, life sciences, health sciences and social sciences. Open one to see what it is citing now.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/fields.css")
+        )),
+        asks: Some(research::fields::index_asks),
+        draw: research::fields::index,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/fields/:fieldId",
+        title: "Field | RMH Research",
+        description: "A field of science on RMH Research.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/fields.css")
+        )),
+        asks: Some(research::fields::asks),
+        draw: research::fields::field,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/topics",
+        title: "Papers on a topic | RMH Research",
+        description: "Find the papers OpenAlex files under a keyword or topic, in any field.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/topics.css")
+        )),
+        asks: Some(research::topics::asks),
+        member_asks: Some(research::topics::member_asks),
+        draw: research::topics::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/r-index",
+        title: "The r-index | RMH Research",
+        description: "The r-index measures a body of work by resonance: citations that are independent, that were themselves built on, and that crossed into another field. Measure any researcher from live OpenAlex data.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/r-index.css")
+        )),
+        draw: research::method::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/reports",
+        title: "Reports | RMH Research",
+        description: "The reports written at RMH Research, with the sources and credits they stand on.",
+        sheet: Some(research::SHEET_HOME),
+        draw: research::reports::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/reports/feature-leak",
+        title: "Feature Leak: The True Origins of X | RMH Research",
+        description: "A finding from the RMH Studios Office of Platform Integrity: five facts, a ship-date ledger, and nine departing engineers.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/leak.css")
+        )),
+        draw: research::leak::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/reports/optimization",
+        title: "Speed & Optimization | RMH Research",
+        description: "How RMH Studios stays fast, from a server-seeded first paint, intent prefetching, and optimistic writes to a parallel build and deploy, with the numbers before and after.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/optimization.css")
+        )),
+        draw: research::optimization::draw,
+        ..research::BASE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
@@ -3380,6 +3494,10 @@ pub static PARTS: &[Page] = &[
         draw: store::part,
         ..PAGE
     },
+    Page { path: "/api/rs/research-rindex", asks: Some(research::rindex_panel::part_asks), draw: research::rindex_panel::part, ..PAGE },
+    Page { path: "/api/rs/research-facts", asks: Some(research::researcher::facts_asks), draw: research::researcher::facts_part, ..PAGE },
+    Page { path: "/api/rs/research-watches", asks: Some(research::topics::member_asks), draw: research::topics::watches_part, ..PAGE },
+    Page { path: "/api/rs/research-watch", asks: Some(research::topics::member_asks), draw: research::topics::watch_part, ..PAGE },
 ];
 
 pub fn find_part(path: &str, query: Option<&str>) -> Option<(&'static Page, Address)> {

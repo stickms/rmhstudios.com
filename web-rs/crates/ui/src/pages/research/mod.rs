@@ -13,8 +13,18 @@ use crate::calc::research::{SECTIONS, section_of};
 use crate::i18n::{T, use_t};
 use crate::viewer::use_user;
 
+pub mod fields;
 pub mod home;
 pub mod kit;
+pub mod leak;
+pub mod method;
+pub mod optimization;
+pub mod register;
+pub mod reports;
+pub mod researcher;
+pub mod rindex_panel;
+pub mod topics;
+pub mod works;
 
 pub mod types;
 

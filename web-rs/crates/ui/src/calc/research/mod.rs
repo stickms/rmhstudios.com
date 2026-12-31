@@ -4,7 +4,9 @@
 use super::store::coins;
 use crate::address::{href, segment};
 
+pub mod fields;
 pub mod ids;
+pub mod rindex;
 pub mod search;
 pub mod sheet;
 

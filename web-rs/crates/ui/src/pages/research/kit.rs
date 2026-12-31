@@ -369,6 +369,19 @@ pub fn bars(
     id: &str,
     label_heading: Option<&str>,
 ) -> impl IntoView + use<> {
+    bars_scaled(false, up, series, unit, caption, id, label_heading)
+}
+
+/// [`bars`], with each series on a scale of its own when `each` (which the caption must say).
+pub fn bars_scaled(
+    each: bool,
+    up: bool,
+    series: Vec<Series>,
+    unit: &str,
+    caption: &str,
+    id: &str,
+    label_heading: Option<&str>,
+) -> impl IntoView + use<> {
     let t = words();
     let mut labels: Vec<String> = Vec::new();
     for (label, _, _) in series.iter().flat_map(|s| &s.values) {
@@ -377,7 +390,14 @@ pub fn bars(
         }
     }
     let top = series.iter().flat_map(|s| &s.values).map(|v| v.1).max().unwrap_or(0).max(0);
-    let ratio = move |v: i64| if top > 0 { (v.max(0) as f64) / (top as f64) } else { 0.0 };
+    let tops: Vec<i64> = series
+        .iter()
+        .map(|s| if each { s.values.iter().map(|v| v.1).max().unwrap_or(0) } else { top })
+        .collect();
+    let ratio = move |i: usize, v: i64| {
+        let top = tops.get(i).copied().unwrap_or(0);
+        if top > 0 { (v.max(0) as f64) / (top as f64) } else { 0.0 }
+    };
     let value = |s: &Series, label: &str| s.values.iter().find(|v| v.0 == label).map(|v| (v.1, v.2.clone()));
     let legend = (series.len() > 1).then(|| {
         view! {
@@ -412,7 +432,7 @@ pub fn bars(
                                             .map(|(i, v)| view! {
                                                 <span style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;block-size:100%;flex:1 1 0;min-inline-size:0">
                                                     <span class="pp-bars-col-n">{fig(v)}</span>
-                                                    <span class="pp-bar" data-s=i % 2 style=format!("--v:{};inline-size:100%;max-inline-size:22px", ratio(v))></span>
+                                                    <span class="pp-bar" data-s=i % 2 style=format!("--v:{};inline-size:100%;max-inline-size:22px", ratio(i, v))></span>
                                                 </span>
                                             })
                                             .collect_view()}
@@ -457,7 +477,7 @@ pub fn bars(
                                         .filter_map(|(i, s)| value(s, label).map(|(v, _)| (i, v)))
                                         .map(|(i, v)| view! {
                                             <span class="pp-bars-line">
-                                                <span class="pp-bar" data-s=i % 2 style=format!("--v:{}", ratio(v))></span>
+                                                <span class="pp-bar" data-s=i % 2 style=format!("--v:{}", ratio(i, v))></span>
                                                 <span class="pp-bars-n">{fig(v)}</span>
                                             </span>
                                         })

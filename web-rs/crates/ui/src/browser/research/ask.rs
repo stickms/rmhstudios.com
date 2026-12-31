@@ -220,7 +220,14 @@ fn draw(input: &HtmlInputElement, list: &Element, state: &mut State, found: Vec<
     for s in found {
         let author = s.kind == "author";
         let to = if author { Some(author_href(&s.id)) } else { paper_href(&s.id, None) };
-        let Some(to) = to else { continue };
+        let Some(mut to) = to else { continue };
+        // Where a picked researcher opens to, when the field's place says (`data-rr-ask-hash`).
+        if author
+            && let Some(hash) = input.closest("[data-rr-ask-hash]").ok().flatten()
+        {
+            to.push('#');
+            to.push_str(&hash.get_attribute("data-rr-ask-hash").unwrap_or_default());
+        }
         let id = [&list.id(), "-", &state.hrefs.len().to_string()].concat();
         let hint = s.hint.filter(|h| !h.is_empty());
         let hint = hint.map(|h| ["<bdi dir=\"auto\" class=\"pp-ask-hint\">", &super::esc(&h), "</bdi>"].concat());
