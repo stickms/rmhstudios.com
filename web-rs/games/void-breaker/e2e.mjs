@@ -76,6 +76,15 @@ export default {
     await pause(page);
   },
 
+  /** A shader that does not compile is an error on the console, which fails the check. */
+  async 'the arena is drawn in three dimensions'({ page, started, base, game, wrong }) {
+    await page.goto(base + game.path);
+    await started(page);
+    await play(page).click();
+    await page.waitForTimeout(8000);
+    if (!(await page.locator('canvas[data-canvas="3d"]').count())) wrong.push('it fell back to the flat renderer');
+  },
+
   async 'the keyboard alone'({ page, started, base, game, wrong }) {
     await page.goto(base + game.path);
     await started(page);

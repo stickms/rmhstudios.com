@@ -119,7 +119,9 @@ fn shadow_picture() -> Texture {
             data.extend([0, 0, 0, (alpha * 255.0) as u8]);
         }
     }
-    Texture::data(size, size, gl::texture::Format::Rgba8, data)
+    let mut texture = Texture::data(size, size, gl::texture::Format::Rgba8, data);
+    texture.mips = true;
+    texture
 }
 
 /// A wall of neon windows, some lit.
@@ -147,7 +149,8 @@ fn window_picture() -> Texture {
         }
     }
     let mut texture = Texture::data(size as u32, size as u32, gl::texture::Format::Rgba8, data).repeat();
-    texture.srgb = true;
+    // As a canvas texture of three.js is: in sRGB, with smaller copies, or the windows would sparkle far off.
+    (texture.srgb, texture.mips) = (true, true);
     texture
 }
 
