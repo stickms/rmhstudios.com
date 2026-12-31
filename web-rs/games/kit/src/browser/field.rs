@@ -177,7 +177,8 @@ pub(super) fn measure<G: Game>(stage: &Rc<Stage<G>>) {
     after(0.0, move || {
         let html = document().document_element();
         let still = html.is_some_and(|el| el.get_attribute("data-jelly-motion").as_deref() == Some("still"));
-        let across = window().inner_width().ok().and_then(|w| w.as_f64()).unwrap_or_default();
+        // Whole numbers: writing an `f64` brings 20 KB with it.
+        let across = window().inner_width().ok().and_then(|w| w.as_f64()).unwrap_or_default() as i32;
         for el in found {
             // The size of the words is that of what asks for it, when a part of the element does.
             let words = el.query_selector("[data-font]").ok().flatten();
@@ -240,7 +241,13 @@ pub(super) fn listen<G: Game>(stage: &Rc<Stage<G>>) {
                     let at = el.get_bounding_client_rect();
                     let x = f64::from(finger.client_x()) - at.left();
                     let y = f64::from(finger.client_y()) - at.top();
-                    format!("{what},{},{},{},{}", x.round(), y.round(), finger.pointer_type(), finger.buttons())
+                    format!(
+                        "{what},{},{},{},{}",
+                        x.round() as i32,
+                        y.round() as i32,
+                        finger.pointer_type(),
+                        finger.buttons()
+                    )
                 }
                 // Focus by the keyboard says so.
                 None => {

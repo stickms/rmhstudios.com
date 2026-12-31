@@ -20,7 +20,7 @@ fn art(markup: &str) -> Html {
 }
 
 fn canvas() -> Html {
-    html! { canvas data-canvas data-pointer="canvas" data-pointer="canvas" data-jelly-zone="playfield" class="block h-full w-full" style="image-rendering:pixelated" {} }
+    html! { canvas data-canvas data-jelly-zone="playfield" class="block h-full w-full" style="image-rendering:pixelated" {} }
 }
 
 fn shell(bar: Html, stage: Html, over: Html) -> Html {

@@ -336,6 +336,7 @@ impl Store {
             };
             set_timeout(late, Duration::from_millis(OPEN_WAIT_MS as u64));
         }
+        #[allow(clippy::type_complexity)]
         let continued: Rc<RefCell<Option<(i64, Option<String>)>>> = Rc::default();
         {
             let (store, continued) = (self.clone(), continued.clone());

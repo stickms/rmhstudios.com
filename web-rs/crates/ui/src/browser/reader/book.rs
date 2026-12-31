@@ -130,6 +130,7 @@ pub struct Book {
     hold: Cell<Option<TimeoutHandle>>,
     on_show: Box<dyn Fn(&Shown)>,
     on_raster: Box<dyn Fn(u32)>,
+    #[allow(clippy::type_complexity)]
     observer: RefCell<Option<(ResizeObserver, Closure<dyn FnMut()>)>>,
 }
 

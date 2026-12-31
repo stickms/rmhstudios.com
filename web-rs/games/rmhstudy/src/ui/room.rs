@@ -682,7 +682,7 @@ fn line(app: &App, room: &Room, line: &ChatLine) -> Html {
             @if !line.reactions.is_empty() {
                 div class="flex flex-wrap gap-1 mt-1 pl-3" {
                     @for (emoji, users) in &line.reactions {
-                        @let mine = users.iter().any(|id| *id == room.my_user_id);
+                        @let mine = users.contains(&room.my_user_id);
                         button type="button" data-do=(react(emoji)) aria-pressed=(mine.to_string())
                             class={ "study-hit inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs transition-colors "
                                 @if mine { "border-app-accent bg-app-accent-dim text-app-accent" } @else { "border-app-border bg-app-surface text-app-text-muted" } } {

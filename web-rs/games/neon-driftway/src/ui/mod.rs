@@ -656,7 +656,7 @@ impl Game for Driftway {
     fn cover() -> Html {
         html! {
             div class="relative flex h-dvh w-full flex-col overflow-hidden bg-black" {
-                canvas data-canvas data-pointer="canvas" data-pointer="canvas" data-key="road" class="absolute inset-0 block h-full w-full touch-none" {}
+                canvas data-canvas data-pointer="canvas" data-key="road" class="absolute inset-0 block h-full w-full touch-none" {}
             }
         }
     }

@@ -103,7 +103,7 @@ impl Velum {
                 Screen::Boot => { (self.boot_view()) }
                 Screen::Menu => { (self.menu_view()) }
                 Screen::Console { over } => {
-                    @if *over { canvas id="game-canvas" data-canvas data-pointer="canvas" data-pointer="canvas" data-key="city" aria-label="VELUM 2099" {} }
+                    @if *over { canvas id="game-canvas" data-canvas data-pointer="canvas" data-key="city" aria-label="VELUM 2099" {} }
                     (self.console_view(*over))
                 }
                 Screen::Story(page) => { (self.story_menu(page)) }
@@ -401,7 +401,7 @@ impl Velum {
         let escaping = hud.escape > hud.bust && hud.escape > 0.0;
         let story = sim.story.as_ref();
         html! {
-            canvas id="game-canvas" data-canvas data-pointer="canvas" data-pointer="canvas" data-key="city" aria-label="VELUM 2099" {}
+            canvas id="game-canvas" data-canvas data-pointer="canvas" data-key="city" aria-label="VELUM 2099" {}
             style { (Html::from_already_escaped_const(SCREENS.css.0)) }
             (super::map::hex_hud(0.12 + self.hex * 0.35 * pulse, self.hex * -60.0))
             div aria-hidden="true" {
