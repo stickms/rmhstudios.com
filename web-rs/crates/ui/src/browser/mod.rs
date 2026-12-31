@@ -258,16 +258,10 @@ pub fn attach() {
     }
 }
 
-/// As `withoutCode` in `crates/client/pages.js`.
+/// Gives a way in to `crates/client/door.js`, plain JavaScript, as `crates/client/pages.js` does.
 fn door_lost() {
-    let page = document().unchecked_into::<web_sys::HtmlDocument>();
-    let told = || page.cookie().is_ok_and(|cookies| cookies.contains("rmh-react=1"));
-    let door = page.query_selector(".sd-stage").is_ok_and(|door| door.is_some());
-    if door && !told() {
-        let _ = page.set_cookie("rmh-react=1; path=/; max-age=120; samesite=lax");
-        if told() {
-            let _ = window().location().reload();
-        }
+    if let Ok(plain) = field(&window(), "__rmhPlainDoor").dyn_into::<js_sys::Function>() {
+        let _ = plain.call0(&JsValue::NULL);
     }
 }
 
@@ -475,7 +469,7 @@ fn parts() {
     if has("[data-stage]") {
         fetch(async {
             let part = lazy::door().await;
-            // Without this part the page is shut: loaded again, it asks for everything again, and React has it.
+            // Without this part the page is shut: the plain script works it instead.
             if part.is_err() {
                 door_lost();
             }

@@ -10,8 +10,6 @@ pub struct Visitor<'a> {
     /// They chose fonts of their own on this device.
     pub fonts: bool,
     pub data_saver: bool,
-    /// Their browser cannot run the compiled code, so React answers the ways in (`withoutCode`, `client/pages.js`).
-    pub plain: bool,
     /// The stylesheets this browser says it holds: the whole cookie (`rmh-css=…`).
     css: Option<&'a str>,
     /// The language they picked on the site (`rmh-lang`).
@@ -42,7 +40,6 @@ impl<'a> Visitor<'a> {
             for (name, value) in value.split(';').filter_map(|pair| pair.trim().split_once('=')) {
                 match (name, value.trim()) {
                     ("rmh-lang", code) => visitor.chosen = Some(code),
-                    ("rmh-react", "1") => visitor.plain = true,
                     ("rmh-data-saver", "on") => visitor.data_saver = true,
                     ("rmh-data-saver", "off") => visitor.data_saver = false,
                     _ => {}
@@ -89,8 +86,7 @@ mod tests {
             assert!(Visitor::of(&headers(&[("cookie", cookie)])).session, "{cookie}");
         }
         let visitor = headers(&[("cookie", "rmh-theme=dark; rmh-fonts=inter")]);
-        assert!(!Visitor::of(&visitor).session && Visitor::of(&visitor).fonts && !Visitor::of(&visitor).plain);
-        assert!(Visitor::of(&headers(&[("cookie", "a=1; rmh-react=1")])).plain);
+        assert!(!Visitor::of(&visitor).session && Visitor::of(&visitor).fonts);
     }
 
     #[test]

@@ -11,6 +11,8 @@
  * `scripts/web-rs/client.mjs` puts this file, the glue wasm-bindgen writes and the call of `startPages` in one script.
  */
 
+/* global DOOR */
+
 /** Pages left behind that the back button finds as they were. */
 const KEPT = 3;
 /** What a page on hold may miss before it is not worth keeping. */
@@ -260,16 +262,21 @@ export function fits(now, next) {
  */
 /**
  * A way in (`pages/door.rs`) does nothing without the compiled code, and a browser may have WebAssembly switched off or
- * lose the file on its way. React still draws these pages for one that says so (`Visitor::plain`).
+ * lose the file on its way. Such a browser gets `door.js`, plain JavaScript, whose file name the build puts in `DOOR`.
  */
-function withoutCode(seconds) {
-  if (!document.querySelector('.sd-stage') || document.cookie.includes('rmh-react=1')) return;
-  document.cookie = `rmh-react=1; path=/; max-age=${seconds}; samesite=lax`;
-  if (document.cookie.includes('rmh-react=1')) location.reload();
+function plainDoor() {
+  const stage = document.querySelector('.sd-stage');
+  if (!stage || stage.hasAttribute('data-plain')) return;
+  stage.setAttribute('data-plain', '');
+  const script = document.createElement('script');
+  script.src = new URL(DOOR, import.meta.url);
+  document.head.append(script);
 }
 
 export function startPages(makePage) {
-  if (typeof WebAssembly !== 'object') return withoutCode(86400);
+  // For the compiled code, when a part of it does not come (`door_lost`, `ui/src/browser/mod.rs`).
+  window.__rmhPlainDoor = plainDoor;
+  if (typeof WebAssembly !== 'object') return plainDoor();
   const { documentElement: root, body } = document;
   let count = Number(history.state?.rmhPage) || Date.now();
   const open = (id, url) => ({ id, url, realm: new Realm(), top: 0, left: 0, sheets: null });
@@ -298,7 +305,7 @@ export function startPages(makePage) {
       },
       (error) => {
         console.error(error);
-        withoutCode(120);
+        plainDoor();
       },
     );
   };
