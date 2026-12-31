@@ -71,6 +71,8 @@ pub struct Item {
 #[derive(Deserialize)]
 struct Built {
     card: String,
+    #[serde(default)]
+    fonts: Vec<String>,
     numbers: HashMap<String, Numbers>,
 }
 
@@ -81,6 +83,8 @@ pub struct Kit {
     pub t: T,
     /// The version of the tracker's own share cards.
     card: String,
+    /// Valve's two faces.
+    fonts: Vec<String>,
 }
 
 /// The kit of a page whose first ask is the assets, and whose build list comes after its `asks` answers.
@@ -89,7 +93,7 @@ pub fn kit(answers: &Answers, asks: usize) -> Option<Kit> {
     let mut built: Built = answers.found(asks)?;
     let code = Locale::current().code;
     let f = built.numbers.remove(code).or_else(|| built.numbers.remove("en")).unwrap_or_default();
-    Some(Kit { assets, f, t: use_t("deadlock"), card: built.card })
+    Some(Kit { assets, f, t: use_t("deadlock"), card: built.card, fonts: built.fonts })
 }
 
 impl Kit {
@@ -201,7 +205,9 @@ pub fn avatar(src: Option<&str>, name: &str, size: &str) -> impl IntoView + use<
             <img class=class src=src.to_owned() alt="" loading="lazy" decoding="async" data-dl-initial=initial />
         }
         .into_any(),
-        None => view! { <span class=format!("{class} dl-avatar--blank") aria-hidden="true">{initial}</span> }.into_any(),
+        None => {
+            view! { <span class=format!("{class} dl-avatar--blank") aria-hidden="true">{initial}</span> }.into_any()
+        }
     }
 }
 
@@ -345,7 +351,13 @@ impl Filters {
 
     /// `path`, with this choice where it is not the default.
     pub fn at(self, path: &str) -> String {
-        href(path, &[("rank", (self.rank != "all").then_some(self.rank)), ("window", (self.window != "patch").then_some(self.window))])
+        href(
+            path,
+            &[
+                ("rank", (self.rank != "all").then_some(self.rank)),
+                ("window", (self.window != "patch").then_some(self.window)),
+            ],
+        )
     }
 }
 
@@ -425,16 +437,24 @@ pub fn frame(kit: &Kit, address: &Address, body: AnyView) -> impl IntoView + use
         })
         .collect_view();
     // The card frame's two masks are beside the heroes' art, wherever the app says that is (the CDN in production).
-    let art = kit.assets.heroes.values().find_map(|hero| {
-        hero.card.as_deref()?.split_once("/heroes/").map(|(base, _)| base.to_owned())
-    });
+    let art = kit
+        .assets
+        .heroes
+        .values()
+        .find_map(|hero| hero.card.as_deref()?.split_once("/heroes/").map(|(base, _)| base.to_owned()));
     let masks = art.map(|art| {
         format!(
             "--dl-frame-backer:url(\"{art}/frame/card-backer.webp\");--dl-frame-border:url(\"{art}/frame/card-border.webp\")"
         )
     });
     let home = t.s("home-label-rmhlock", "RMHLOCK, the stack");
+    let fonts = kit
+        .fonts
+        .iter()
+        .map(|font| view! { <link rel="preload" r#as="font" type="font/woff2" href=font.clone() crossorigin="anonymous" /> })
+        .collect_view();
     view! {
+        {fonts}
         <div class="app-theme dl-app" data-app-theme="dark" data-tier="app" data-fluid-press-scope="true">
             <div class="app-page dl-page" style=masks data-dl="">
                 <a class="dl-skip" href="#main-content">{t.s("skip", "Skip to content")}</a>

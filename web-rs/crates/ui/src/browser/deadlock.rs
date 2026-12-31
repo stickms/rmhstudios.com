@@ -378,7 +378,9 @@ fn row(lookup: &Element, hit: &Hit) -> String {
             r#"<img class="dl-avatar dl-avatar--sm" src="{}" alt="" loading="lazy" decoding="async" data-dl-initial="{initial}">"#,
             esc(src)
         ),
-        None => format!(r#"<span class="dl-avatar dl-avatar--sm dl-avatar--blank" aria-hidden="true">{initial}</span>"#),
+        None => {
+            format!(r#"<span class="dl-avatar dl-avatar--sm dl-avatar--blank" aria-hidden="true">{initial}</span>"#)
+        }
     };
     let tag = if hit.is_stack {
         format!(r#"<span class="dl-tag dl-tag--brass">{}</span>"#, esc(&word("data-stack")))
@@ -399,8 +401,7 @@ fn row(lookup: &Element, hit: &Hit) -> String {
 
 fn lookup(root: &Element) {
     let Some(lookup) = find::<Element>(root, "[data-dl-lookup]") else { return };
-    let (Some(form), Some(input)) =
-        (find::<Element>(&lookup, "form"), find::<HtmlInputElement>(&lookup, "input"))
+    let (Some(form), Some(input)) = (find::<Element>(&lookup, "form"), find::<HtmlInputElement>(&lookup, "input"))
     else {
         return;
     };

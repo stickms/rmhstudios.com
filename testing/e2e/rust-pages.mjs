@@ -101,6 +101,8 @@ const QUERY = {
 };
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {
+  // A match is linked from the stack's feed and a player's record, both React's: passed over.
+  '/deadlock/match/:matchId': '/deadlock/stack',
   '/blog/:slug': '/library',
   '/tag/:tag': '/',
   '/u/:userid/post/:postid': '/',

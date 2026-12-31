@@ -331,7 +331,11 @@ const bridge = {
     // RMH Elections' headline face, fetched with its pages (`preloadFont` in app/routes/elections.tsx).
     elections: { font: asset('libre-franklin-latin-wght-normal', 'woff2') },
     // RMH Deadlock: numbers as each language writes them, and the version of its share cards.
-    deadlock: (await import('./deadlock')).deadlockData(),
+    deadlock: {
+      ...(await import('./deadlock')).deadlockData(),
+      // Valve's two faces, which every screen opens on: preloaded, as the React layout route preloads them.
+      fonts: ['valve-pulp-bold', 'valve-oracle-semibold'].map((name) => asset(name, 'woff2')),
+    },
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
     // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.

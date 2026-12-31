@@ -4,8 +4,8 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Kit, asking, headed, kit, mode_name, with_when};
-use crate::i18n::use_t;
 use crate::address::Address;
+use crate::i18n::use_t;
 use crate::pages::{Answers, Drawn};
 
 #[derive(Deserialize)]
@@ -92,7 +92,11 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
         body,
         "Match scoreboard | RMH Deadlock".to_owned(),
         "A Deadlock match scoreboard: both teams, every player’s line and final build.".to_owned(),
-        Some(("deadlock-match", id(address), "A Deadlock match card: both teams with their kills, deaths, assists and souls.")),
+        Some((
+            "deadlock-match",
+            id(address),
+            "A Deadlock match card: both teams with their kills, deaths, assists and souls.",
+        )),
     )
 }
 

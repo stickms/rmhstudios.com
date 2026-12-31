@@ -12,9 +12,24 @@ const SORTS: [&str; 3] = ["weekly", "favorites", "updated"];
 
 /// `BUILD_LANGUAGES` (`engine/meta.ts`), and the site's languages that have one (`buildLanguageFor`).
 const LANGUAGES: [&str; 18] = [
-    "English", "German", "French", "Italian", "Korean", "SpanishSpain", "ChineseSimplified", "Russian", "Thai",
-    "Japanese", "PortuguesePortugal", "Polish", "Czech", "Turkish", "PortugueseBrazil", "Ukrainian",
-    "SpanishLatinAmerica", "Vietnamese",
+    "English",
+    "German",
+    "French",
+    "Italian",
+    "Korean",
+    "SpanishSpain",
+    "ChineseSimplified",
+    "Russian",
+    "Thai",
+    "Japanese",
+    "PortuguesePortugal",
+    "Polish",
+    "Czech",
+    "Turkish",
+    "PortugueseBrazil",
+    "Ukrainian",
+    "SpanishLatinAmerica",
+    "Vietnamese",
 ];
 
 pub fn language_of(locale: &str) -> &'static str {
@@ -103,9 +118,7 @@ impl Asked {
         };
         let lang = match address.query("lang") {
             Some("any") => None,
-            asked => {
-                Some(LANGUAGES.into_iter().find(|of| asked == Some(*of)).unwrap_or_else(|| language_of(locale)))
-            }
+            asked => Some(LANGUAGES.into_iter().find(|of| asked == Some(*of)).unwrap_or_else(|| language_of(locale))),
         };
         let start = address.query("start").and_then(|n| n.parse().ok()).filter(|n| *n <= 1200).unwrap_or(0);
         Asked { members, hero: search_number(address, "hero"), sort, lang, q: search(address, "q"), start }
@@ -309,7 +322,8 @@ pub fn card(kit: &Kit, build: Build, show_hero: bool) -> impl IntoView + use<> {
             }
         })
         .collect_view();
-    let all = t.with("build-more", "Show all {{phases}} phases, {{items}} items", &[("phases", &phases), ("items", &count)]);
+    let all =
+        t.with("build-more", "Show all {{phases}} phases, {{items}} items", &[("phases", &phases), ("items", &count)]);
     let fold = (phases > 2).then(|| {
         view! {
             <button

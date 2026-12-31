@@ -4,8 +4,8 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Kit, asking, avatar, is_admin, kit, page};
-use crate::i18n::use_t;
 use crate::address::Address;
+use crate::i18n::use_t;
 use crate::pages::{Answers, Drawn};
 
 #[derive(Deserialize)]
@@ -88,7 +88,8 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     );
     let count = t.with("members-count", "{{n}} on the stack", &[("n", &overview.members.len())]);
     let members = if overview.members.is_empty() {
-        view! { <p class="dl-muted">{t.s("members-empty", "An admin adds the stack’s Steam accounts here.")}</p> }.into_any()
+        view! { <p class="dl-muted">{t.s("members-empty", "An admin adds the stack’s Steam accounts here.")}</p> }
+            .into_any()
     } else {
         let cards = overview.members.into_iter().map(|member| card(&kit, member)).collect_view();
         view! { <ol class="dl-members">{cards}</ol> }.into_any()

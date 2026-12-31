@@ -6,8 +6,8 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Kit, asking, chips, hero_select, kit, page, search_number};
-use crate::i18n::use_t;
 use crate::address::{Address, href};
+use crate::i18n::use_t;
 use crate::pages::{Answers, Drawn};
 
 const REGIONS: [&str; 5] = ["NAmerica", "Europe", "Asia", "SAmerica", "Oceania"];
@@ -73,7 +73,8 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
         t.s("leaderboard-no-stack", "No one on the stack is on this board yet.").to_owned()
     } else {
         let names = on_stack.join(", ");
-        t.with("leaderboard-stack", "From the stack, {{names}} may be on this board.", &[("names", &names)]).into_owned()
+        t.with("leaderboard-stack", "From the stack, {{names}} may be on this board.", &[("names", &names)])
+            .into_owned()
     };
     let body = view! {
         <h1 class="dl-title">{t.s("leaderboard-page-title", "Leaderboard")}</h1>
@@ -95,7 +96,13 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     page(&kit, address, body)
 }
 
-fn entries(kit: &Kit, address: &Address, entries: Vec<Entry>, region: &str, hero: Option<u32>) -> impl IntoView + use<> {
+fn entries(
+    kit: &Kit,
+    address: &Address,
+    entries: Vec<Entry>,
+    region: &str,
+    hero: Option<u32>,
+) -> impl IntoView + use<> {
     let (t, f) = (use_t("deadlock"), &kit.f);
     if entries.is_empty() {
         return view! {
@@ -108,8 +115,11 @@ fn entries(kit: &Kit, address: &Address, entries: Vec<Entry>, region: &str, hero
     let total = entries.len();
     let count = address.query("show").and_then(|n| n.parse().ok()).unwrap_or(STEP).clamp(STEP, total.max(STEP));
     let scope = hero.map_or_else(|| t.s("leaderboard-every", "every hero").to_owned(), |hero| kit.hero_name(hero));
-    let caption =
-        t.with("leaderboard-caption", "{{region}} leaderboard, {{scope}}, best first.", &[("region", &region), ("scope", &scope)]);
+    let caption = t.with(
+        "leaderboard-caption",
+        "{{region}} leaderboard, {{scope}}, best first.",
+        &[("region", &region), ("scope", &scope)],
+    );
     let rows = entries
         .into_iter()
         .take(count)

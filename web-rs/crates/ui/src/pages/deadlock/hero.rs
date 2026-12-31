@@ -4,8 +4,8 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Filters, Kit, Scope, asking, builds, filter_bar, headed, items, kit, scope_line};
-use crate::i18n::use_t;
 use crate::address::{Address, href, segment};
+use crate::i18n::use_t;
 use crate::pages::{Answers, Drawn};
 
 #[derive(Deserialize)]
@@ -149,8 +149,10 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
         {stack(&kit, hero, detail.stack)}
     };
     let title = format!("{} | RMH Deadlock", name.as_deref().unwrap_or("Hero"));
-    let description =
-        format!("{} in Deadlock: win rate, matchups, items, ability order and builds.", name.as_deref().unwrap_or("A hero"));
+    let description = format!(
+        "{} in Deadlock: win rate, matchups, items, ability order and builds.",
+        name.as_deref().unwrap_or("A hero")
+    );
     headed(&kit, address, body, title, description, None)
 }
 
