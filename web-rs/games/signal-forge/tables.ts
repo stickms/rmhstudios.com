@@ -25,7 +25,12 @@ export default {
   relics: RELICS,
   enemies: { enemies: ENEMIES, encounters: ENCOUNTERS },
   events: EVENTS,
-  texts: { ascension: ASCENSION, labels: LABELS, tutorial: TUTORIAL_STEPS, achievements: SIGNAL_FORGE_ACHIEVEMENT_NAMES },
+  texts: {
+    ascension: ASCENSION,
+    labels: LABELS,
+    tutorial: TUTORIAL_STEPS,
+    achievements: SIGNAL_FORGE_ACHIEVEMENT_NAMES,
+  },
   art: {
     icons: Object.fromEntries(
       Object.entries(ICON).map(([name, d]) => [name, { d, stroked: STROKED.has(name as keyof typeof ICON) }]),
@@ -33,10 +38,7 @@ export default {
     waves: WAVE_PATH,
     inks: ACT_INK,
     shapes: Object.fromEntries(
-      shapes.map((shape) => [
-        shape,
-        renderToStaticMarkup(createElement(Body, { shape, ink: open, coreId: '@id@' })),
-      ]),
+      shapes.map((shape) => [shape, renderToStaticMarkup(createElement(Body, { shape, ink: open, coreId: '@id@' }))]),
     ),
     backdrops: Object.fromEntries(
       scenes.map((scene) => [scene, renderToStaticMarkup(createElement(Backdrop, { scene }))]),

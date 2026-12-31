@@ -19,6 +19,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/account/export` | `GET` | `lib/account/api/account.export.server.ts` |
 | `/api/account/reports` | `GET` | `lib/moderation/api/account.reports.server.ts` |
 | `/api/account/reports/:id/withdraw` | `POST` | `lib/moderation/api/account.reports.$id.withdraw.server.ts` |
+| `/api/account/sign-in-providers` | `GET` | `lib/auth/api/account.sign-in-providers.server.ts` |
 | `/api/account/standing` | `GET` | `lib/account/api/account.standing.server.ts` |
 | `/api/account/strikes/:id/appeal` | `POST` | `lib/account/api/account.strikes.$id.appeal.server.ts` |
 
@@ -28,6 +29,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/achievements/:userId` | `GET` | `lib/achievements/api/achievements.$userId.server.ts` |
 | `/api/achievements/compare` | `GET` | `lib/achievements/api/achievements.compare.server.ts` |
+| `/api/achievements/mine` | `GET` | `lib/achievements/api/achievements.mine.server.ts` |
 | `/api/achievements/tracked` | `GET` | `lib/achievements/api/achievements.tracked.server.ts` |
 | `/api/achievements/tracked/:achievementId` | `DELETE` `PUT` | `lib/achievements/api/achievements.tracked.$achievementId.server.ts` |
 
@@ -53,7 +55,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/appeals` | `GET` | `lib/admin/api/admin.appeals.server.ts` |
 | `/api/admin/appeals/:id` | `POST` | `lib/admin/api/admin.appeals.$id.server.ts` |
 | `/api/admin/audit-log` | `GET` | `lib/admin/api/admin.audit-log.server.ts` |
-| `/api/admin/blog` | `DELETE` `POST` | `lib/admin/api/admin.blog.server.ts` |
+| `/api/admin/blog` | `DELETE` `GET` `POST` | `lib/admin/api/admin.blog.server.ts` |
 | `/api/admin/blog/:slug/revisions` | `GET` | `lib/admin/api/admin.blog.$slug.revisions.server.ts` |
 | `/api/admin/blog/:slug/revisions/:id` | `GET` | `lib/admin/api/admin.blog.$slug.revisions.$id.server.ts` |
 | `/api/admin/blog/media` | `POST` | `lib/admin/api/admin.blog.media.server.ts` |
@@ -154,6 +156,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/predictions` | `GET` | `lib/predictions/api/admin.predictions.server.ts` |
 | `/api/admin/predictions/:id/moderate` | `POST` | `lib/predictions/api/admin.predictions.$id.moderate.server.ts` |
 | `/api/admin/predictions/:id/resolve` | `POST` | `lib/predictions/api/admin.predictions.$id.resolve.server.ts` |
+| `/api/admin/publishing` | `GET` | `lib/admin/api/admin.publishing.server.ts` |
 | `/api/admin/qotd` | `GET` `POST` | `lib/admin/api/admin.qotd.server.ts` |
 | `/api/admin/qotd/:id` | `DELETE` | `lib/admin/api/admin.qotd.$id.server.ts` |
 | `/api/admin/reading/glossary` | `GET` `POST` | `lib/reading/api/admin.reading.glossary.server.ts` |
@@ -178,6 +181,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/review-counts` | `GET` | `lib/admin/api/admin.review-counts.server.ts` |
 | `/api/admin/rideshare/applications` | `GET` `PATCH` | `lib/rideshare/api/admin.rideshare.applications.server.ts` |
 | `/api/admin/rideshare/rides` | `GET` | `lib/rideshare/api/admin.rideshare.rides.server.ts` |
+| `/api/admin/security-reports` | `GET` `POST` | `lib/admin/api/admin.security-reports.server.ts` |
 | `/api/admin/studio-challenges` | `POST` | `lib/creator/api/admin.studio-challenges.server.ts` |
 | `/api/admin/studio-challenges/upload` | `POST` | `lib/creator/api/admin.studio-challenges.upload.server.ts` |
 | `/api/admin/sweeps` | `GET` `POST` | `lib/admin/api/admin.sweeps.server.ts` |

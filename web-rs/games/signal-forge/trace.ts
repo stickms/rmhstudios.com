@@ -48,7 +48,8 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
   if (seed % 2) {
     run.hp = run.maxHp = 300;
     run.gold = 900;
-    for (const relic of sample(r, RELICS, 4 + upTo(r, 10))) if (!run.relics.includes(relic.id)) run.relics.push(relic.id);
+    for (const relic of sample(r, RELICS, 4 + upTo(r, 10)))
+      if (!run.relics.includes(relic.id)) run.relics.push(relic.id);
     for (const card of sample(r, CARDS, 14))
       run.deck.push({ uid: run.nextUid++, id: card.id, ...(next(r) < 0.4 ? { up: true } : {}) });
   }

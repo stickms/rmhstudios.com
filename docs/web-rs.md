@@ -56,35 +56,41 @@ A page with a design of its own ([sets](design/sets.md)) has its stylesheet in `
 What a page fetches of itself later (the next rows of a feed, another tab) is drawn by Rust too: an entry of `PARTS`, at
 `/api/rs/<name>`, which `browser::api::part` asks for as HTML. Rows are then written once, not once for each side.
 
-The idle takeover (`features/mjify/idle/`) is the one piece of TypeScript such a page loads: a widget of the island
-build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough.
+The idle takeover (`features/mjify/idle/`) is a piece of TypeScript such a page loads: a widget of the island build,
+named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough. `/library` loads one
+more when a book is picked for upload, the pdf.js reader of `components/library/analyze.widget.ts`.
+
+A news story written for the site loads one more, `components/reading/rust-widget.ts`, so that highlights, passage
+links, Listen and the reading clock are worked out by the same modules as on React's page. It draws nothing:
+`browser/story/` draws the controls.
 
 ### What React still draws
 
 `PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
-path is in neither, React answers. That is every other full-screen game and app, `/admin`, `/study`, `/search`, the
-blog, and the rest of `app/routes/_site/`. They have not moved yet.
+path is in neither, React answers. That is every other full-screen game and app, a study deck's page and editor,
+`/search`, and the rest of `app/routes/_site/`. They have not moved yet.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 
-| Page                      | Left to React                                                                                                                                                                                                   | Decided in                      |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Any                       | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics                                                             | `crates/server/src/`            |
-| `/`, `/games`             | A reader saving data: React asks for smaller pictures                                                                                                                                                           | `Page::full_pictures`           |
-| `/c/:slug`                | A member. A community with flairs, sister communities, a public mod log, an alt-text rule, a challenge, a census or a read-along; its events, once there are some; a long hall of fame; a post Rust cannot draw | `visitors_only`, `community.rs` |
-| `/communities`            | `?tab=events`, `?tab=spaces`                                                                                                                                                                                    | `communities.rs`                |
-| `/developer`              | A member, whose keys are there                                                                                                                                                                                  | `developer.rs`                  |
-| `/games`                  | `?sub=`, an old address React sends on                                                                                                                                                                          | `games.rs`                      |
-| `/library`                | An admin, `?add`, `?view=reading`, a member's `?view=playlists` and `music`                                                                                                                                     | `library.rs`                    |
-| `/news/:slug`             | Anything but a wire story, and every story in a build with an `article-end` ad unit                                                                                                                             | `news_article.rs`               |
-| `/predictions`            | `?tab=games`, `?tab=forecasting`, and a member who shut themselves out of money games                                                                                                                           | `predictions.rs`                |
-| `/u/:userid`              | `?edit`, `?showcase`, the guestbook, a profile with a showcase or a pet                                                                                                                                         | `profile.rs`                    |
-| `/u/:userid/post/:postid` | A site admin, and a post with an embed, a vibe page, a trade, or a poll whose ballot only React has; a reply that links to a GIF's page                                                                         | `post.rs`, `Post::can_draw`     |
+| Page                    | Left to React                                                                                                                                                     | Decided in           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Any                     | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics               | `crates/server/src/` |
+| `/admin/*`              | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                                                     | `pages/mod.rs`       |
+| `/blog/:slug`           | A member, `?p=`, a reader saving data, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit | `blog.rs`            |
+| `/spaces/:id`           | A site admin: moderating a room is there                                                                                                                          | `pages/spaces.rs`    |
+| `/compete`              | A member who shut themselves out of money games, at `?tab=wagers`                                                                                                 | `compete.rs`         |
+| `/wager/:id`            | A member who shut themselves out of money games                                                                                                                   | `wager.rs`           |
+| `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                                                                                  | `trade.rs`           |
+| `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                  | `news_article.rs`    |
 
-`draw` answers `None` to leave a request to React. In a list, a post that cannot be drawn is left out (Home, the posts
-like this one) or is a link to its own page (a tag, a profile, Explore), so the list stays Rust's. A community is the
-exception: one such post in it leaves the whole page to React.
+`draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
+post): in a list such an item is left out or is a link to its own page, and a community with one is React's.
+
+A post's own page is Rust's for every reader. What a post carries besides its words is asked for and worked on by a part
+of its own (`browser/post_extras.rs`): a vote, a ranked ballot, a code snippet, a vibe and a trade card. A running vibe
+talks to the site through the TypeScript bridge (`components/rmhvibe/feed-widget.ts`, a widget of the island build), and
+a build without its islands shows the vibe's card with a Run that does nothing.
 
 ### What a refused request says
 
@@ -173,8 +179,9 @@ canvases stay. `crates/client/` holds the source and `web-rs/client/` the built 
   [as far as it is](#a-page-before-its-lists) after 120 ms without a byte.
 - **It writes first and measures once.** The swap touches the document in one go; whatever asks where something is
   (scroll, focus) comes after it. A second restyle of the new page was a third of the time in Firefox.
-- **From a page React draws, none of this runs.** Its router takes every link within the site, also to an address in
-  `PAGES`, so the reader gets the React version of that page until a document is loaded.
+- **From a page React draws, none of this runs.** A link there to an address in `PAGES` loads the document
+  (`lib/router/rust-pages.ts`), so nobody meets React's older version of a page that has its new design. Moves by code
+  (`router.navigate`) and links during a call stay in React.
 - **A document is loaded as ever** for anything not in `PAGES`, another language, a sign-in or sign-out, another build
   of the site, an answer that did not come from Rust, and during a call (`browser/stay.rs`).
 
@@ -190,6 +197,11 @@ A script that runs beside the pages (the globe, the space behind them, ads, the 
 
 What such a script adds to `<body>` goes with the page, unless it has `data-rmh-stays`. From such a script follow a link
 with `window.__rmhGo?.(url)`.
+
+What is in the main file every reader loads, so watch three things. An entry of `browser/lazy.rs` that nothing calls
+puts its whole part there (`client.mjs` stops the build on it). So does a direct call past `lazy.rs`. And a generic
+function is there once for every type it is used with: `fetch` and `api::get` pass a boxed future on for that reason,
+which took 40 KB out.
 
 ## What the build hands over
 
@@ -251,6 +263,12 @@ in production: set it in the environment file and deploy again. `crates/server/s
 - The `web-rs` job in `ci-checks.yml` runs format, clippy and the crates' own tests.
 
 ## What was measured
+
+**The build that ships.** The image compiles the server with Leptos's `erase_components` (one type for every element,
+not a new one for each), sixteen units and nothing optimised across crates (`profile.release` in `web-rs/Cargo.toml`,
+`ENV RUSTFLAGS` in the `Dockerfile`). Before, the same code took 39 minutes of the image build and grew with every page.
+Now it takes a few, the binary is 19 MB in place of 94, and eight pages raced fifty times each are the same to the byte
+and drawn as fast (`/news` 2.61 ms against 2.68, `/library` 6.19 against 6.31, `/` 3.17 against 3.33).
 
 2026-12-28, one machine with four cores, the production build, two Node workers. The load came from the same machine.
 

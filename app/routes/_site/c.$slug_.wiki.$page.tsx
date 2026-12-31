@@ -5,17 +5,9 @@ import { PageFrame } from '@/components/feed/PageLayout';
 import { WikiPage } from '@/components/communities/wiki/WikiPage';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { buildCanonical, buildMeta } from '@/lib/seo';
-import { isModerator } from '@/lib/communities/page-policy';
 import { wikiDescription } from '@/lib/communities/wiki-seo';
-import { resolveWikiCommunity, type WikiCommunity } from '@/lib/communities/page-access.server';
-import { getCommunityPage, type CommunityPageDTO } from '@/lib/communities/pages.server';
-
-export interface WikiPageData {
-  community: WikiCommunity;
-  page: CommunityPageDTO;
-  /** A moderator or site admin who is not refused by a timeout or a ban. */
-  canModerate: boolean;
-}
+import type { WikiPageData } from '@/lib/communities/wiki-view.contract';
+import { getWikiPageView } from '@/lib/communities/wiki-view.server';
 
 // The guard is inside the handler (a server function is its own HTTP endpoint): a missing community, a private one
 // the viewer may not read and a missing page are the same null, and the loader's 404.
@@ -23,17 +15,8 @@ const fetchWikiPage = createServerFn({ method: 'GET' })
   .validator(stringParams('slug', 'page'))
   .handler(async ({ data }): Promise<WikiPageData | null> => {
     const session = await getRequestSession();
-    const viewerId = session?.user?.id ?? null;
     const isAdmin = Boolean((session?.user as { isAdmin?: boolean } | undefined)?.isAdmin);
-    const resolved = await resolveWikiCommunity({ slug: data.slug }, viewerId, isAdmin);
-    if (!resolved) return null;
-    const page = await getCommunityPage(resolved.access, data.page, viewerId, isAdmin);
-    if (!page) return null;
-    return {
-      community: resolved.community,
-      page,
-      canModerate: (isAdmin || isModerator(resolved.access.role)) && resolved.access.writeRefusal === null,
-    };
+    return getWikiPageView(data.slug, data.page, session?.user?.id ?? null, isAdmin);
   });
 
 export const Route = createFileRoute('/_site/c/$slug_/wiki/$page')({
