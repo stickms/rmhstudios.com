@@ -210,10 +210,10 @@ async fn disclosures(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         };
         let body = ctx.cache.get(&format!("doctrine:disclosures:rust:{key}"), xp::here(60_000), load).await?;
         Ok(Reply {
-            stream: None,
             status: http::StatusCode::OK,
             headers: http::HeaderMap::new(),
             body: (*body).clone().into(),
+            stream: None,
         }
         .header(header::CONTENT_TYPE, "application/json"))
     };

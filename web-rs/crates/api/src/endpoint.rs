@@ -112,6 +112,11 @@ impl Query {
     pub fn last(&self, name: &str) -> Option<&str> {
         self.0.iter().rev().find(|(known, _)| known == name).map(|(_, value)| value.as_str())
     }
+
+    /// The names that are there, for a `.strict()` schema.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().map(|(name, _)| name.as_str())
+    }
 }
 
 /// What came with a request, for `Input::read`.
@@ -234,6 +239,7 @@ pub struct Endpoint {
     feature: Option<Feature>,
     has_body: bool,
     raw_body: bool,
+    members_body: bool,
     empty_body: bool,
     own_body: bool,
     most_body: Option<usize>,
@@ -274,6 +280,7 @@ where
         feature: None,
         has_body: I::BODY,
         raw_body: I::RAW,
+        members_body: false,
         empty_body: false,
         own_body: false,
         most_body: None,
@@ -325,6 +332,12 @@ impl Endpoint {
     /// `maxBodyBytes`.
     pub fn most_body(self, bytes: usize) -> Self {
         Endpoint { most_body: Some(bytes), ..self }
+    }
+
+    /// Nothing is read from whoever is not signed in: for an endpoint that takes anybody, refuses a stranger in its own
+    /// words and may be sent many megabytes.
+    pub fn body_for_members(self) -> Self {
+        Endpoint { members_body: true, ..self }
     }
 
     /// `idempotent`.
@@ -571,7 +584,8 @@ where
     let member = user.map(|user| user.id.clone());
     let keyed = member.as_ref().filter(|_| endpoint.idempotent);
     let mut raw = Bytes::new();
-    let text = if endpoint.has_body || keyed.is_some() {
+    let not_theirs_to_send = endpoint.members_body && member.is_none();
+    let text = if (endpoint.has_body && !not_theirs_to_send) || keyed.is_some() {
         let most = endpoint.most_body.unwrap_or(MOST_BODY);
         if declared_length(&headers) > most as f64 {
             return Ok(too_large());

@@ -2,6 +2,7 @@
 //!
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
+pub mod ai;
 pub mod arcade_lists;
 pub mod bus;
 pub mod cache;
@@ -15,6 +16,7 @@ pub mod days;
 pub mod db;
 pub mod developer;
 pub mod developer_input;
+pub mod discord;
 pub mod endpoint;
 pub mod endpoints;
 pub mod entitle;
@@ -47,9 +49,11 @@ pub mod safe_fetch;
 pub mod scores;
 pub mod session;
 pub mod sniff;
+pub mod steam;
 pub mod storage;
 pub mod stream;
 pub mod time_cursor;
+pub mod unfurl;
 pub mod upsert;
 pub mod valid;
 pub mod video;
@@ -154,6 +158,10 @@ pub struct Build {
     pub cdn: String,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
+    /// The metric alarm rules of `lib/ops/alarm-rules.ts`.
+    pub alarms: Vec<js::Json>,
+    /// `REPORT_ENTITY_TYPES`: the kinds of thing a report can be of.
+    pub report_kinds: Vec<String>,
     /// Everything the shop sells.
     pub shop: catalog::Shop,
     pub themes: catalog::Themes,
@@ -168,6 +176,11 @@ pub struct Build {
     /// What the datacenter sells, and how many of them a member may hold in a month.
     pub compute_packs: Vec<endpoints::datacenter::Pack>,
     pub most_compute_packs: i64,
+    /// Every way a coin enters or leaves the economy, and how many of each shape.
+    pub coin_flows: js::Json,
+    pub supply_shape: js::Json,
+    /// The games and apps a census counts: id, title, kind, href and whether playtime is tracked.
+    pub census_catalogue: Vec<js::Json>,
     /// The English of the site's own notices, by their keys (`NOTICE_TEMPLATES`).
     pub notices: HashMap<String, String>,
     /// The quests, the arcade's challenges and the rules of scored games.
@@ -435,12 +448,17 @@ impl Api {
             let kept = if headers.contains_key(header::ETAG) { "private, no-cache" } else { "private, no-store" };
             headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(kept));
         }
+        // A file that sandboxes itself carries its whole policy, and Node adds `nosniff` alone (`carriesFramePolicy`).
+        let framed = headers
+            .get(header::CONTENT_SECURITY_POLICY)
+            .and_then(|policy| policy.to_str().ok())
+            .is_some_and(|policy| policy.split(';').any(|part| part.split_whitespace().next() == Some("sandbox")));
         for (name, value) in &self.security {
-            if !headers.contains_key(name) {
+            if !headers.contains_key(name) && (!framed || name == header::X_CONTENT_TYPE_OPTIONS) {
                 headers.insert(name, value.clone());
             }
         }
-        if https && !headers.contains_key(header::STRICT_TRANSPORT_SECURITY) {
+        if https && !framed && !headers.contains_key(header::STRICT_TRANSPORT_SECURITY) {
             let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
             headers.insert(header::STRICT_TRANSPORT_SECURITY, year);
         }
