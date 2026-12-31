@@ -119,7 +119,9 @@ async fn delete(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let tx = ctx.db.begin().await?;
     let sql = r#"delete from community_recurring_thread where id = $1 and "communityId" = $2 returning title"#;
     let Some(row) = tx.one("communityRecurringThread.delete", sql, &[&id, &community.id]).await? else {
-        return Err(Reply::code(404, "not_found", "Not found").into());
+        // The threads' own code, not one of the site's.
+        let body = serde_json::json!({ "error": "Not found", "code": "not_found" });
+        return Err(Reply::json(&body)?.status(http::StatusCode::NOT_FOUND).into());
     };
     let title: String = row.try_get(0)?;
     let detail: Json = serde_json::from_slice(&js::stringify(&Named { name: js::head(&title, 60) })?)?;

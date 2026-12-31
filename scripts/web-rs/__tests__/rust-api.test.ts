@@ -219,8 +219,8 @@ describe("the API in Rust", () => {
       for (const [, table] of code.matchAll(
         /\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=[\s(])/g,
       ))
-        // "You are banned from this community" is a sentence: nothing is called `this`.
-        if (table !== "this" && !tables.has(table!))
+        // "You are banned from this community", "could not be posted" and "join the community" are sentences.
+        if (table !== "this" && table !== "could" && table !== "the" && table !== "unnest" && !tables.has(table!))
           expect(code, `${file}: ${table} is no table`).toMatch(
             new RegExp(`\\b${table} as \\(|lateral|"${table}" as`),
           );

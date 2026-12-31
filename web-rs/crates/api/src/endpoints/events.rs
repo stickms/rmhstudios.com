@@ -100,7 +100,9 @@ async fn updates(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let viewer = ctx.member().map(|user| user.id.clone());
     let event = ctx.param("id").to_owned();
     if !may_view(&ctx, &event, viewer.as_deref()).await? {
-        return Err(Reply::code(404, "NOT_FOUND", "Not found").into());
+        // Node says "Not found" here, not the code's own sentence.
+        let body = serde_json::json!({ "error": "Not found", "code": "NOT_FOUND" });
+        return Err(Reply::json(&body)?.status(http::StatusCode::NOT_FOUND).into());
     }
     let sql = r#"select id, "occurrenceAt", body, "createdAt", "authorId" from event_update
         where "eventId" = $1 and "deletedAt" is null order by "createdAt" desc, id limit 50"#;
