@@ -1,7 +1,16 @@
 //! The Discord bot (server/discord-bot, a gateway connection that `serve` holds, beside its crons) and the
 //! RMHark bot worker (lib/rmhark-ai).
 //!
-//! The group's queues, all Node's until they are in `JOBS`:
+//! Here: none.
+//!
+//! Node's, discord-bot.*: each tick reads the gateway connection's state and shares the tracker's lock with its
+//! handlers, so the five queues and the connection (server/discord-bot/jobs.ts) move together or not at all, and the bot
+//! is not ported. No name of theirs is in the list, so `JOBS_RUST` cannot stop or move the gateway.
+//!
+//! Node's, bot-worker.*: each writes with a language model through the personas of lib/rmhark-ai (post and refresh make
+//! pictures too), and `site-api` has neither a model client nor those prompts.
+//!
+//! The group's queues:
 //! discord-bot.care-tick, discord-bot.watch-flush, discord-bot.watch-identity, discord-bot.watch-summary,
 //! discord-bot.gateway-heartbeat, bot-worker.maintain, bot-worker.post, bot-worker.reply, bot-worker.dm,
 //! bot-worker.refresh, bot-worker.fill.
