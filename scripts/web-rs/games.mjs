@@ -50,7 +50,12 @@ const all = readdirSync(join(WORKSPACE, 'games')).filter((id) => existsSync(join
 const wanted = args.filter((arg) => !arg.startsWith('--'));
 const unknown = wanted.filter((id) => !all.includes(id));
 if (unknown.length) throw new Error(`no such game: ${unknown.join(', ')}`);
-const ids = wanted.length ? wanted : all;
+/** Every address of it waits, so React has it (scripts/web-rs/play.ts): it is built only when it is named. */
+const waits = (id) => {
+  const { pages } = JSON.parse(readFileSync(join(WORKSPACE, 'games', id, 'page.json'), 'utf8'));
+  return Boolean(pages?.length) && pages.every((page) => page.waits);
+};
+const ids = wanted.length ? wanted : all.filter((id) => !waits(id));
 
 /** A folder of its own: the site's part is built with other flags, and one build would undo the other's. */
 const built = join(process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target'), 'games');

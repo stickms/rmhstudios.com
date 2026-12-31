@@ -31,7 +31,7 @@ import { TF2_MAPS } from "@/lib/tf2-game/data/maps";
 import type { Case } from "../../../../scripts/web-rs/compare";
 import { askFor, common, dice, hoverOf, said, type Dice } from "./base";
 
-export const KEPT = 75;
+export const KEPT = 66;
 
 const YEAR = Date.UTC(2026, 0, 1);
 const DAY = 86_400_000;

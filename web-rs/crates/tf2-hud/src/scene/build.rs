@@ -666,7 +666,7 @@ impl<'a> Builder<'a, '_> {
 /// earlier: a panel begins at 0, and `SetZPos` moves it up only past lower ones, so it stops below those that are there
 /// already.
 fn flatten(mut placed: Vec<Placed>, into: &mut Vec<Panel>) {
-    placed.sort_by(|a, b| {
+    kit::js::sort_by(&mut placed, |a, b| {
         let order = if a.panel.z > 0.0 { b.order.cmp(&a.order) } else { a.order.cmp(&b.order) };
         a.panel.z.partial_cmp(&b.panel.z).unwrap_or(std::cmp::Ordering::Equal).then(order)
     });
@@ -713,7 +713,7 @@ pub fn paint_order(files: &[&str], heights: &[Option<f64>]) -> Vec<usize> {
             _ => (at, z),
         })
         .collect();
-    out.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+    kit::js::sort_by(&mut out, |a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
     out.into_iter().map(|(at, _)| at).collect()
 }
 

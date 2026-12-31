@@ -22,8 +22,7 @@ pub fn map_name(map: &str) -> String {
     }
     let small = map.to_lowercase();
     let name = small.strip_suffix("_final").or_else(|| small.strip_suffix("_final1")).unwrap_or(&small);
-    let kinds =
-        ["cp_", "tc_", "pl_", "ad_", "sd_", "rd_", "pd_", "ctf_", "plr_", "koth_", "pass_", "mvm_", "arena_"];
+    let kinds = ["cp_", "tc_", "pl_", "ad_", "sd_", "rd_", "pd_", "ctf_", "plr_", "koth_", "pass_", "mvm_", "arena_"];
     kinds.iter().find_map(|kind| name.strip_prefix(kind)).unwrap_or(name).replace('_', " ")
 }
 

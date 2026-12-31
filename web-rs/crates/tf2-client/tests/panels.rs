@@ -88,19 +88,10 @@ fn answer(ask: &Value, chat_scheme: &Scheme) -> Value {
             measure: &|text, font| text.chars().count() as f64 * 4.5 + font.map_or(1.0, |font| font.len() as f64),
         };
         let icons = files::icons(&source);
-        let env = Env {
-            live,
-            page: &page,
-            times: &times,
-            chat_scheme,
-            icons: &icons,
-            width: &width,
-            images: &picture,
-        };
+        let env = Env { live, page: &page, times: &times, chat_scheme, icons: &icons, width: &width, images: &picture };
         let on = if page.scores { Vec::new() } else { Bindings::new(live).files() };
         let elements = all_elements(env);
-        let frame =
-            Frame { live, test: &test, files: &on, elements, vars: &vars, looks: &looks, buttons: &buttons };
+        let frame = Frame { live, test: &test, files: &on, elements, vars: &vars, looks: &looks, buttons: &buttons };
         stage.draw(&frame);
         // What is kept is what would be made anew.
         let mut other = Stage::default();

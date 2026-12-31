@@ -1,0 +1,50 @@
+[
+  {
+    "name": "drums and bass",
+    "bpm": 128,
+    "confidence": 0.919,
+    "noteCounts": {
+      "expert": 57,
+      "hard": 56,
+      "normal": 42,
+      "easy": 31
+    },
+    "hash": "b6a75394"
+  },
+  {
+    "name": "a drifting band",
+    "bpm": 184.57,
+    "confidence": 0.899,
+    "noteCounts": {
+      "expert": 40,
+      "hard": 40,
+      "normal": 40,
+      "easy": 24
+    },
+    "hash": "8ff02305"
+  },
+  {
+    "name": "noise",
+    "bpm": 144.23,
+    "confidence": 0.762,
+    "noteCounts": {
+      "expert": 19,
+      "hard": 19,
+      "normal": 15,
+      "easy": 8
+    },
+    "hash": "430f868e"
+  },
+  {
+    "name": "too short",
+    "bpm": 120,
+    "confidence": 0,
+    "noteCounts": {
+      "expert": 0,
+      "hard": 0,
+      "normal": 0,
+      "easy": 0
+    },
+    "hash": "33d7157a"
+  }
+]

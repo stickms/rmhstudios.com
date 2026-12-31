@@ -67,8 +67,7 @@ fn robots(mvm: &Mvm, all: bool, running: bool) -> Shown<'_> {
         normal.filter(|one| one.icon == "spy").collect()
     };
     let bar = !support.is_empty() || !mission.is_empty();
-    let extra: Vec<_> =
-        support.into_iter().filter(|one| all || one.limited && one.active).chain(mission).collect();
+    let extra: Vec<_> = support.into_iter().filter(|one| all || one.limited && one.active).chain(mission).collect();
     let places = wave.len() + extra.len();
     let mut once: Vec<&Robot> = Vec::new();
     for one in extra {
@@ -133,8 +132,7 @@ impl<'a> Wave<'a> {
         let red = live.still || (live.state.now / FLASH).floor() % 2.0 == 0.0;
         let icon = |one: &Robot, count: String, x: &mut f64| {
             let warns = matches!(one.icon.as_str(), "spy" | "sentry_buster" | "engineer");
-            let flashes =
-                running && (one.kind == RobotKind::Mission && warns || one.kind == RobotKind::Normal && !all);
+            let flashes = running && (one.kind == RobotKind::Mission && warns || one.kind == RobotKind::Normal && !all);
             let color = if one.kind == RobotKind::Giant {
                 panel.get("color_miniboss").unwrap_or("RedSolid")
             } else if flashes && red {
@@ -168,17 +166,13 @@ impl<'a> Wave<'a> {
             icons.push(icon(one, String::new(), &mut x));
         }
         let word = live.say("TF_MVM_Support", "Support", &[]);
-        let end = if labelled {
-            support_x + (live.measure)(&word, read(WAVE, "SupportLabel").get("font"))
-        } else {
-            0.0
-        };
+        let end =
+            if labelled { support_x + (live.measure)(&word, read(WAVE, "SupportLabel").get("font")) } else { 0.0 };
         let right = behind.x + w;
         let more = if end > right { end - right + gap * 1.5 } else { 0.0 };
         // Under the bar of one who watches someone.
-        let watches = status == STATUS
-            && live.state.freezecam.is_none()
-            && local.is_some_and(|local| spectating || !local.alive);
+        let watches =
+            status == STATUS && live.state.freezecam.is_none() && local.is_some_and(|local| spectating || !local.alive);
         let top = if watches { read(SPECTATOR, "TopBar").num("tall", 0.0) } else { 0.0 };
         Some(Self {
             live,
@@ -221,9 +215,8 @@ impl<'a> Wave<'a> {
         let counts = |value: f64, from: f64, to: f64| {
             whole(value * if live.still { 1.0 } else { ((age - from) / (to - from)).min(1.0) })
         };
-        let after = |at: f64, text: &dyn Fn(&WaveSummary) -> String| {
-            card.filter(|_| age >= at).map(text).unwrap_or_default()
-        };
+        let after =
+            |at: f64, text: &dyn Fn(&WaveSummary) -> String| card.filter(|_| age >= at).map(text).unwrap_or_default();
         let score = |card: &WaveSummary| {
             let all = card.collected + card.missed;
             let share = if all > 0.0 { card.collected / all } else { 1.0 };
@@ -326,8 +319,7 @@ impl Part for Wave<'_> {
         let read = |file: &str, name: &str| block(self.live.source, file, name).unwrap_or_default();
         match (file, name) {
             (BOMB, "fillcontainer") => {
-                let upgrade =
-                    if self.level() >= 3.0 { 1.0 } else { mvm.bomb_upgrade.unwrap_or(0.0).clamp(0.0, 1.0) };
+                let upgrade = if self.level() >= 3.0 { 1.0 } else { mvm.bomb_upgrade.unwrap_or(0.0).clamp(0.0, 1.0) };
                 let mask = read(BOMB, "FillContainer").num("wide", 20.0);
                 Some(vec![("wide", whole(mask * (self.level() + 1.0) + mask * upgrade))])
             }
@@ -337,7 +329,8 @@ impl Part for Wave<'_> {
                 ("tall", whole(self.behind.h)),
             ]),
             (WAVE, "progressbar") => {
-                let left = if mvm.phase != MvmPhase::Complete && mvm.total > 0.0 { mvm.remaining / mvm.total } else { 0.0 };
+                let left =
+                    if mvm.phase != MvmPhase::Complete && mvm.total > 0.0 { mvm.remaining / mvm.total } else { 0.0 };
                 Some(vec![("wide", whole(read(WAVE, "ProgressBar").num("wide", 178.0) * left + SPACER))])
             }
             (WAVE, "progressbarbg") => {

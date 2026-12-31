@@ -60,9 +60,13 @@ and `rmhcharacters` were written here. A feature whose disconnect handler was gu
 
 ## In Rust
 
-`signal-forge`, `cursed-logic`, `keelsong` and `laundry-sort` are drawn by Rust (`web-rs/games/<id>`), and their React
-version answers when it is turned off. A change to their rules, words or tables goes into both: `pnpm games:tables`,
-then `pnpm games:traces <id>`. [How it works, and how to move another](../docs/rust-games.md)
+The features with a crate of the same name in `web-rs/games/` are drawn by Rust, and their React version answers when it
+is turned off (`page.json` says which addresses; of Slice It the chart editor, artist and player pages stay React's). A
+change to their rules, words or tables goes into both: `pnpm games:tables`, then `pnpm games:traces <id>`.
+[How it works, and how to move another](../docs/rust-games.md)
+
+`house-always-wins` is drawn by Rust too. Only its manifest and card are here: its React code is still in
+`lib/house-always-wins/` and `components/house-always-wins/`.
 
 ## Islands (redesign audit B1)
 

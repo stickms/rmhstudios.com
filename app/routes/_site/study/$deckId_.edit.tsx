@@ -28,6 +28,8 @@ export const Route = createFileRoute('/_site/study/$deckId_/edit')({
 function EditDeckPage() {
   const { deckId } = Route.useParams();
   const { detail } = Route.useLoaderData();
+  // The Rust editor sends a reader here for the mask editor (`?tool=occlusion`): the add form opens on it.
+  const { tool } = Route.useSearch() as { tool?: string };
   // `key` re-seeds the editor when the loader data changes (another deck).
-  return <DeckEditor key={deckId} deckId={deckId} initial={detail} />;
+  return <DeckEditor key={deckId} deckId={deckId} initial={detail} startOnMasks={tool === 'occlusion'} />;
 }

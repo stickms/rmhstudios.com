@@ -232,11 +232,7 @@ fn time_added<'a>(live: &Live<'a>, file: &'static str, panel: &'static str, all:
                 valign: Some(Down::Top),
                 wrap: false,
             };
-            Layer {
-                ops: vec![brush.text(place, words, set)],
-                clip: None,
-                alpha: Some(remap(*age, 0.5, 1.0, 1.0, 0.0)),
-            }
+            Layer { ops: vec![brush.text(place, words, set)], clip: None, alpha: Some(remap(*age, 0.5, 1.0, 1.0, 0.0)) }
         };
         now.iter().map(one).collect()
     };
@@ -353,7 +349,9 @@ impl Part for Flags<'_> {
                 return None;
             }
             // The compass flashes while the bomb is close to the hatch.
-            let red = mvm.bomb_carried && mvm.bomb_alarm && !self.live.still
+            let red = mvm.bomb_carried
+                && mvm.bomb_alarm
+                && !self.live.still
                 && (self.live.state.now / 0.2).floor() % 2.0 == 1.0;
             let image = if mvm.bomb_carried { "../hud/bomb_carried" } else { "../hud/bomb_dropped" };
             let panels = vec![
@@ -390,9 +388,7 @@ impl Part for Flags<'_> {
             }
             // Clear until `FlagOutline` flies it in.
             "outlineimage" => Some(vec![("alpha", "0".into())]),
-            "captureflag" => {
-                Some(compass(if red { "red" } else { "blue" }, self.live.state.round.capture_bearing))
-            }
+            "captureflag" => Some(compass(if red { "red" } else { "blue" }, self.live.state.round.capture_bearing)),
             _ => None,
         }
     }

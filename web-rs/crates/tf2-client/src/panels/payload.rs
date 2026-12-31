@@ -107,9 +107,7 @@ fn race_place(source: &Source, track: &Track) -> Over {
         if track.red { ("RedEscortPanel", "if_red_is_top") } else { ("BlueEscortPanel", "if_blue_is_top") };
     let own = at(source, RACE, &[name]).unwrap_or_default();
     let over = at(source, RACE, &[name, more]).filter(|_| track.top).unwrap_or_default();
-    let of = |key: &'static str, usual: &str| {
-        (key, over.get(key).or_else(|| own.get(key)).unwrap_or(usual).to_owned())
-    };
+    let of = |key: &'static str, usual: &str| (key, over.get(key).or_else(|| own.get(key)).unwrap_or(usual).to_owned());
     let size = |key: &'static str, usual: &str| (key, own.get(key).unwrap_or(usual).to_owned());
     vec![
         of("xpos", "c-200"),
@@ -193,7 +191,9 @@ impl Part for Payload<'_> {
         // An arrow while the player pushes, and else why the cart stands.
         let token = self.token(track).unwrap_or(Some(""));
         match name {
-            "teardrop" => Some(vec![("image", "progress_bar_pointer".into()), ("scaleimage", "1".into()), shown(false)]),
+            "teardrop" => {
+                Some(vec![("image", "progress_bar_pointer".into()), ("scaleimage", "1".into()), shown(false)])
+            }
             "capping" => Some(vec![shown(token.is_none())]),
             "blocked" => Some(vec![("image", "progress_bar_nocap".into()), shown(token.is_some())]),
             "progresstext" => {
@@ -222,7 +222,8 @@ impl Part for Payload<'_> {
 /// The points along the line, under the cart (`CSimpleControlPoint`).
 fn points(track: Track<'_>) -> Drawing<'_> {
     let points = &track.cart.checkpoints;
-    let key: Vec<String> = points.iter().map(|point| [&show(point.at), "@", &point.owner.to_string()].concat()).collect();
+    let key: Vec<String> =
+        points.iter().map(|point| [&show(point.at), "@", &point.owner.to_string()].concat()).collect();
     let layers = move |rect: Rect, brush: &Brush| {
         let own = block(brush.source, track.race, &["SimpleControlPointTemplate"]);
         let line = line(brush.source, track.race);
@@ -273,7 +274,12 @@ pub fn pointer_of(shape: Rect) -> Rect {
 fn pointer(track: Track<'_>) -> Drawing<'_> {
     let layers = move |rect: Rect, brush: &Brush| {
         let own = block(brush.source, track.race, &["EscortItemPanel", "EscortTeardrop", "Teardrop"]);
-        let size = [("xpos", "0"), ("ypos", "0"), ("wide", own.get("wide").unwrap_or("54")), ("tall", own.get("tall").unwrap_or("65"))];
+        let size = [
+            ("xpos", "0"),
+            ("ypos", "0"),
+            ("wide", own.get("wide").unwrap_or("54")),
+            ("tall", own.get("tall").unwrap_or("65")),
+        ];
         let shape = brush.place(&Props::from_pairs(size), rect);
         vec![Layer::within(vec![image("progress_bar_pointer", pointer_of(shape))], shape)]
     };

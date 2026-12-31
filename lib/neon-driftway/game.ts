@@ -62,7 +62,7 @@ import {
 import { clamp } from '@/lib/core/math';
 
 /** Paint jobs handed out to traffic so the road isn't monochrome. */
-const TRAFFIC_PAINT = [
+export const TRAFFIC_PAINT = [
   '#5577aa',
   '#aa7755',
   '#dd3355',
@@ -74,7 +74,7 @@ const TRAFFIC_PAINT = [
   '#b03a3a',
   '#6f7d8c',
 ];
-const TRUCK_PAINT = ['#aaaacc', '#8f9aa8', '#c2b48a', '#7a8fa6'];
+export const TRUCK_PAINT = ['#aaaacc', '#8f9aa8', '#c2b48a', '#7a8fa6'];
 
 // eslint-disable-next-line local/no-core-primitive-redefinition -- lerp clamps t to <= 1
 function lerp(a: number, b: number, t: number): number {
@@ -122,7 +122,7 @@ interface ObstacleTemplate {
   driftImpulse: number;
 }
 
-const OBSTACLE_TEMPLATES: Record<string, ObstacleTemplate> = {
+export const OBSTACLE_TEMPLATES: Record<string, ObstacleTemplate> = {
   cone: {
     type: 'cone',
     width: 0.55,
@@ -282,7 +282,7 @@ const OBSTACLE_TEMPLATES: Record<string, ObstacleTemplate> = {
 };
 
 // Per-level weighted obstacle pools (distance-based thresholds in metres)
-const LEVEL_POOLS: Record<
+export const LEVEL_POOLS: Record<
   LevelId,
   {
     key: string;

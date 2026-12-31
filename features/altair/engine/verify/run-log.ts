@@ -57,7 +57,8 @@ export interface RunLog {
 
 /** Quantise a movement intent component to the integer the log stores (and the sim uses). */
 export function quantiseIntent(v: number): number {
-  return Math.max(-100, Math.min(100, Math.round(v * 100)));
+  // `+ 0` turns -0 into 0: the JSON log writes 0, so a host that kept -0 would differ from the server's replay.
+  return Math.max(-100, Math.min(100, Math.round(v * 100))) + 0;
 }
 
 /** Records the between-step calls made to a HostSim. */

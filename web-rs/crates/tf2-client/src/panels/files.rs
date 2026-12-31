@@ -117,9 +117,11 @@ fn read_icons(text: String) -> Icons {
     let Some(root) = doc.block() else { return out };
     let mut kinds = vec![("file".to_owned(), String::new())];
     match root.child("TextureFileRefs") {
-        Some(refs) => kinds.extend(refs.children().take(16).map(|one| {
-            (one.key().to_lowercase(), one.text("prefix").unwrap_or_default().to_lowercase())
-        })),
+        Some(refs) => kinds.extend(
+            refs.children()
+                .take(16)
+                .map(|one| (one.key().to_lowercase(), one.text("prefix").unwrap_or_default().to_lowercase())),
+        ),
         None => {
             kinds.extend([("dfile", "d_"), ("dnegfile", "dneg_")].map(|(key, start)| (key.into(), start.into())));
         }

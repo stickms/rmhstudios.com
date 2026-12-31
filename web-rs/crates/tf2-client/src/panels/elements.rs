@@ -202,8 +202,7 @@ impl<'a> Env<'a> {
     pub fn icon(&self, id: &str, icon: &Icon, rect: Rect) -> Option<Panel> {
         let (w, h) = (self.images)(&icon.path)?;
         let (across, down) = (rect.w / icon.w, rect.h / icon.h);
-        let sheet =
-            Rect { x: rect.x - icon.x * across, y: rect.y - icon.y * down, w: w * across, h: h * down };
+        let sheet = Rect { x: rect.x - icon.x * across, y: rect.y - icon.y * down, w: w * across, h: h * down };
         let ops = vec![image_op(picture_at(sheet, icon.path.clone()))];
         Some(Panel { clip: Some(rect), ..node(id, rect, ops) })
     }

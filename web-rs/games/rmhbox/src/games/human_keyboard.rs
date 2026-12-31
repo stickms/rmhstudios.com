@@ -495,7 +495,7 @@ mod tests {
             let mut pressable = false;
             let (drawn, history) = crate::games::replayed::replay::<State>(trace, spectator, |state, _, _| {
                 pressable |= state
-                    .key(&kit::Key { key: "A".into(), code: "KeyA".into(), repeat: false, dialog: false })
+                    .key(&kit::Key { key: "A".into(), code: "KeyA".into(), ..kit::Key::default() })
                     .is_some();
             });
             assert_eq!(pressable, !spectator);

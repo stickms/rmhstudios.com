@@ -1,6 +1,6 @@
 //! Parts of the browser's code that are fetched when they are first wanted. Everything only they use is cut out of the
 //! main file into one of its own (`scripts/web-rs/client.mjs`), so what is here must be reached through here alone:
-//! one direct call from elsewhere puts it back in the main file.
+//! one direct call from elsewhere puts it back in the main file, and so does an entry here that nothing calls.
 #![allow(unsafe_code)] // The macro's: it calls a function of another WebAssembly file.
 
 use std::pin::Pin;
@@ -15,8 +15,8 @@ use crate::islands::dialog::{Dialog, Look};
 use super::dom::Listener;
 use crate::islands::dialogs;
 
-type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
-type Loaded<T> = Result<T, SplitLoaderError>;
+pub(super) type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
+pub(super) type Loaded<T> = Result<T, SplitLoaderError>;
 
 /// The admin desk: what its buttons and forms send, its queues, tables and index.
 #[wasm_split(admin, fallible)]
@@ -25,6 +25,20 @@ pub fn admin() -> Loaded<()> {
     super::admin_people::attach();
     super::admin_lookup::attach();
     super::admin_bots::attach();
+    Ok(())
+}
+
+/// The viewer of /library/albums/:albumId.
+#[wasm_split(album, fallible)]
+pub fn album() -> Loaded<()> {
+    super::album::attach();
+    Ok(())
+}
+
+/// The book reader of /library/:slug.
+#[wasm_split(reader, fallible)]
+pub fn reader() -> Loaded<()> {
+    super::reader::attach();
     Ok(())
 }
 
@@ -69,6 +83,13 @@ pub fn security() -> Loaded<()> {
     Ok(())
 }
 
+/// The drawer, clock, rewards and party of /arcade.
+#[wasm_split(arcade, fallible)]
+pub fn arcade() -> Loaded<()> {
+    super::arcade::attach();
+    Ok(())
+}
+
 /// The reading tools of a Log.
 #[wasm_split(blog, fallible)]
 pub fn blog() -> Loaded<()> {
@@ -80,6 +101,13 @@ pub fn blog() -> Loaded<()> {
 #[wasm_split(ledger, fallible)]
 pub fn ledger() -> Loaded<()> {
     super::ledger::attach();
+    Ok(())
+}
+
+/// RMH Elections' own frame and its live count.
+#[wasm_split(elections, fallible)]
+pub fn elections() -> Loaded<()> {
+    super::elections::attach();
     Ok(())
 }
 
@@ -313,6 +341,13 @@ pub fn casino_watch() -> Loaded<()> {
 #[wasm_split(time, fallible)]
 pub fn time() -> Loaded<()> {
     super::time::attach();
+    Ok(())
+}
+
+/// A deck's page and its editor.
+#[wasm_split(deck, fallible)]
+pub fn deck() -> Loaded<()> {
+    super::deck::attach();
     Ok(())
 }
 
@@ -586,6 +621,76 @@ pub fn tool_words() -> Loaded<()> {
 #[wasm_split(tool_data, fallible)]
 pub fn tool_data() -> Loaded<()> {
     super::toolbox::data::attach();
+    Ok(())
+}
+
+/// JSON, CSV, data, Markdown, SQL and code.
+#[wasm_split(tool_format, fallible)]
+pub fn tool_format() -> Loaded<()> {
+    super::toolbox::format::attach();
+    Ok(())
+}
+
+/// Hashes, passwords, data addresses and QR codes.
+#[wasm_split(tool_secrets, fallible)]
+pub fn tool_secrets() -> Loaded<()> {
+    super::toolbox::secrets::attach();
+    Ok(())
+}
+
+/// Schedules, time zones, locales and the calculator.
+#[wasm_split(tool_clock, fallible)]
+pub fn tool_clock() -> Loaded<()> {
+    super::toolbox::clock::attach();
+    Ok(())
+}
+
+/// Regular expressions and colour vision.
+#[wasm_split(tool_inspect, fallible)]
+pub fn tool_inspect() -> Loaded<()> {
+    super::toolbox::inspect::attach();
+    Ok(())
+}
+
+/// Pictures, sound and video cut, packed and turned into other kinds.
+#[wasm_split(tool_pictures, fallible)]
+pub fn tool_pictures() -> Loaded<()> {
+    super::toolbox::pictures::attach();
+    Ok(())
+}
+
+/// Bingo sets and cards.
+#[wasm_split(tool_bingo, fallible)]
+pub fn tool_bingo() -> Loaded<()> {
+    super::toolbox::bingo::attach();
+    Ok(())
+}
+
+/// What a file says about itself.
+#[wasm_split(tool_metadata, fallible)]
+pub fn tool_metadata() -> Loaded<()> {
+    super::toolbox::metadata::attach();
+    Ok(())
+}
+
+/// Words read out of pictures.
+#[wasm_split(tool_ocr, fallible)]
+pub fn tool_ocr() -> Loaded<()> {
+    super::toolbox::ocr::attach();
+    Ok(())
+}
+
+/// Media fetched from a post.
+#[wasm_split(tool_downloader, fallible)]
+pub fn tool_downloader() -> Loaded<()> {
+    super::toolbox::downloader::attach();
+    Ok(())
+}
+
+/// The PDF editor.
+#[wasm_split(tool_pdf, fallible)]
+pub fn tool_pdf() -> Loaded<()> {
+    super::toolbox::pdf::attach();
     Ok(())
 }
 
@@ -867,19 +972,6 @@ pub fn community_mod() -> Loaded<()> {
     Ok(())
 }
 
-/// The dialog that times a community's member out (`"timeout"`) or bans them (`"ban"`). `done` hears which was done.
-#[wasm_split(community_mod, fallible)]
-pub fn community_sanction(
-    kind: &'static str,
-    slug: String,
-    member: String,
-    name: String,
-    done: Rc<dyn Fn(&'static str)>,
-) -> Loaded<()> {
-    super::community_mod::sanction::open(kind, &slug, &member, &name, done);
-    Ok(())
-}
-
 /// The menu a moderator has on a member, under `trigger`: "Time out…" and "Ban…", each opening its dialog.
 #[wasm_split(community_mod, fallible)]
 pub fn community_sanction_menu(
@@ -960,5 +1052,12 @@ pub fn library_upload() -> Loaded<()> {
 #[wasm_split(library_reading, fallible)]
 pub fn library_reading() -> Loaded<()> {
     super::library_reading::attach();
+    Ok(())
+}
+
+/// The stage door: signing in and what is round it.
+#[wasm_split(door, fallible)]
+pub fn door() -> Loaded<()> {
+    super::door::attach();
     Ok(())
 }

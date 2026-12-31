@@ -9,7 +9,12 @@ export function dice(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const upTo = (n: number) => Math.floor(next() * n);
-  return { next, upTo, pick: <T>(list: readonly T[]): T => list[upTo(list.length)]!, chance: (p: number) => next() < p };
+  return {
+    next,
+    upTo,
+    pick: <T>(list: readonly T[]): T => list[upTo(list.length)]!,
+    chance: (p: number) => next() < p,
+  };
 }
 export type Dice = ReturnType<typeof dice>;
 

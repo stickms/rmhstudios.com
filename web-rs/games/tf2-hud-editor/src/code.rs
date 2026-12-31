@@ -713,7 +713,7 @@ fn find(search: &Search) -> Html {
             }
             div class="min-w-32 flex-1" { input id="code-with" value=(search.with) placeholder=(with) aria-label=(with) data-input=(r#"{"Code":{"With":"$value"}}"#) data-enter=(on(Msg::Replace))
                 class={ (FIELD) "h-8 w-full" }; }
-            button type="button" disabled[nothing] data-do=(on(Msg::Replace)) class=(BUTTON) { (t.s("replace", "Replace")) }
+            button type="button" disabled[nothing] data-do=(on(Msg::Replace)) class=(BUTTON) { (t.s("replace-one", "Replace")) }
             button type="button" disabled[nothing] data-do=(on(Msg::ReplaceAll)) class=(BUTTON) { (t.s("replace-every", "Replace all")) }
             (IconBtn { icon: Some(icons::X), label: t.s("close", "Close"), press: on(Msg::Done), ..IconBtn::default() }.html())
         }

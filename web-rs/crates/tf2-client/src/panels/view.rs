@@ -68,7 +68,9 @@ fn scope<'a>(env: Env<'a>) -> Option<Element<'a>> {
         let mut ops = Vec::new();
         if has {
             // One corner, turned: the glass is as round as it is wide.
-            for (x, y, rotate) in [(cx - hw, cy - hh, None), (cx, cy - hh, Some(1)), (cx, cy, Some(3)), (cx - hw, cy, Some(2))] {
+            for (x, y, rotate) in
+                [(cx - hw, cy - hh, None), (cx, cy - hh, Some(1)), (cx, cy, Some(3)), (cx - hw, cy, Some(2))]
+            {
                 let rect = Rect { x, y, w: hw, h: hh };
                 ops.push(image_op(ImageOp { rotate, ..picture_at(rect, path) }));
             }
@@ -163,7 +165,8 @@ fn cross<'a>(env: Env<'a>) -> Option<Element<'a>> {
                 let thick = round(size / 16.0).max(1.0);
                 let arm = round(size / 4.0);
                 let half = (thick / 2.0).trunc();
-                let (across, down) = (Rect { y: cy - half, w: arm, h: thick, ..rect }, Rect { x: cx - half, w: thick, h: arm, ..rect });
+                let (across, down) =
+                    (Rect { y: cy - half, w: arm, h: thick, ..rect }, Rect { x: cx - half, w: thick, h: arm, ..rect });
                 let far = size - arm;
                 [across, across.moved(far, 0.0), down, down.moved(0.0, far)].map(|line| fill(line, tint, 0.0)).to_vec()
             }
@@ -265,16 +268,19 @@ fn damage<'a>(env: Env<'a>, out: &mut Vec<Element<'a>>) {
         } else {
             ("delta_item_font_big", "HudFontMedium")
         };
-        out.extend(rising(env, Rising {
-            id: ["CDamageAccountPanel/", &number.id.to_string()].concat(),
-            words: ["-", &show(number.amount)].concat(),
-            font: own.get(key).unwrap_or(usual).to_owned(),
-            // `hud_combattext_red` and the like, whatever the panel says.
-            color: color(255, 0, 0),
-            x: (at.x * env.live.screen.w).trunc(),
-            y: (at.y * env.live.screen.h).trunc(),
-            past: (state.now - number.at) / RISING_SECONDS,
-        }));
+        out.extend(rising(
+            env,
+            Rising {
+                id: ["CDamageAccountPanel/", &number.id.to_string()].concat(),
+                words: ["-", &show(number.amount)].concat(),
+                font: own.get(key).unwrap_or(usual).to_owned(),
+                // `hud_combattext_red` and the like, whatever the panel says.
+                color: color(255, 0, 0),
+                x: (at.x * env.live.screen.w).trunc(),
+                y: (at.y * env.live.screen.h).trunc(),
+                past: (state.now - number.at) / RISING_SECONDS,
+            },
+        ));
     }
 }
 
@@ -295,19 +301,22 @@ fn metal<'a>(env: Env<'a>, out: &mut Vec<Element<'a>>) {
         let past = (state.now - delta.at) / RISING_SECONDS;
         let at = if env.live.still { 1.0 } else { past };
         let came = delta.amount > 0.0;
-        out.extend(rising(env, Rising {
-            id: ["CHudAccountPanel/", &delta.id.to_string()].concat(),
-            words: [if came { "+" } else { "" }, &show(delta.amount)].concat(),
-            font: own.get("delta_item_font").unwrap_or("HudFontMedium").to_owned(),
-            color: if came {
-                env.color(own.get("positivecolor"), color(0, 255, 0))
-            } else {
-                env.color(own.get("negativecolor"), color(255, 0, 0))
+        out.extend(rising(
+            env,
+            Rising {
+                id: ["CHudAccountPanel/", &delta.id.to_string()].concat(),
+                words: [if came { "+" } else { "" }, &show(delta.amount)].concat(),
+                font: own.get("delta_item_font").unwrap_or("HudFontMedium").to_owned(),
+                color: if came {
+                    env.color(own.get("positivecolor"), color(0, 255, 0))
+                } else {
+                    env.color(own.get("negativecolor"), color(255, 0, 0))
+                },
+                x: rect.x + (from.0 + (to.0 - from.0) * at).trunc(),
+                y: rect.y + (from.1 + (to.1 - from.1) * at).trunc(),
+                past,
             },
-            x: rect.x + (from.0 + (to.0 - from.0) * at).trunc(),
-            y: rect.y + (from.1 + (to.1 - from.1) * at).trunc(),
-            past,
-        }));
+        ));
     }
 }
 
@@ -332,12 +341,8 @@ fn callers<'a>(env: Env<'a>, out: &mut Vec<Element<'a>>) {
         let right = caller.angle > 0.0;
         let over = caller.screen.is_some();
         let id = ["MedicCallerPanel/", &caller.id.to_string()].concat();
-        let key = format!(
-            "{cx}|{cy}|{scale}|{hurt}|{}|{}|{over}|{right}|{}",
-            caller.burning,
-            caller.bleeding,
-            env.size()
-        );
+        let key =
+            format!("{cx}|{cy}|{scale}|{hurt}|{}|{}|{over}|{right}|{}", caller.burning, caller.bleeding, env.size());
         let own = id.clone();
         let build = move || {
             let (wide, tall) = (across(56.0), down(48.0));
@@ -352,7 +357,11 @@ fn callers<'a>(env: Env<'a>, out: &mut Vec<Element<'a>>) {
                 let path = ["materials/", image.strip_prefix("../").unwrap_or(image)].concat().to_lowercase();
                 let alpha = alpha * if over { 92.0 / 255.0 } else { 1.0 };
                 let id = [&own, "/", name].concat();
-                Some(Panel { alpha: Some(alpha), clip: Some(rect), ..node(&id, at, vec![image_op(picture_at(at, path))]) })
+                Some(Panel {
+                    alpha: Some(alpha),
+                    clip: Some(rect),
+                    ..node(&id, at, vec![image_op(picture_at(at, path))])
+                })
             };
             let mut out: Vec<Panel> = [
                 part("CallerBG", true, 1.0),

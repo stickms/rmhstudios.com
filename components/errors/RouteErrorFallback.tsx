@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { Link, useRouter } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, Home, RotateCw } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
+import { Astray } from '@/components/errors/Astray';
+import { HttpError } from '@/lib/http';
 import { reportClientError } from '@/lib/client-errors';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
 import { isTransientError } from '@/lib/transient-error';
@@ -20,9 +22,8 @@ interface RouteErrorFallbackProps {
 /**
  * Friendly, theme-aware, mobile-friendly fallback used as a route
  * `errorComponent`. Reports the error once on mount, then offers the user a way
- * to recover (retry / go home) instead of leaving a blank or broken shell.
- * Monochrome by design so it stays consistent with the rest of the site (no
- * accent color) while still reading clearly as an error state.
+ * to recover (retry / go somewhere near / search) instead of leaving a blank or
+ * broken shell. The design is `Astray`'s, which the Rust pages share.
  */
 export function RouteErrorFallback({ error, reset, info }: RouteErrorFallbackProps) {
   const { t } = useTranslation('c-ui');
@@ -74,48 +75,38 @@ export function RouteErrorFallback({ error, reset, info }: RouteErrorFallbackPro
     error instanceof Error ? error.message : typeof error === 'string' ? error : '';
   const message = import.meta.env.DEV ? rawMessage : '';
 
+  // Asked too often: said as itself, since trying again at once would not help.
+  const busy = error instanceof HttpError && error.status === 429;
+
   return (
-    <div
-      role="alert"
-      className="error-page flex min-h-dvh w-full flex-col items-center justify-center px-4 py-10 text-center"
-    >
-      <div className="flex w-full max-w-lg min-w-0 flex-col items-center gap-6 py-5 sm:py-8">
-        <div className="flex h-16 w-16 items-center justify-center text-site-text">
-          <AlertTriangle className="size-8" aria-hidden="true" />
-        </div>
-
-        <div className="w-full min-w-0 max-w-md space-y-3">
-          <h1 className="text-2xl font-bold tracking-tight text-site-text sm:text-3xl">
-            {t('page-error-title', { defaultValue: 'Something went wrong' })}
-          </h1>
-          <p className="text-sm leading-relaxed text-site-text-muted sm:text-base">
-            {t('page-error-description', {
-              defaultValue: 'We could not load this page. Try again, or head back home.',
-            })}
-          </p>
-          {message ? (
-            <p className="surface-field mt-3 max-w-full [overflow-wrap:anywhere] px-3 py-2 text-left font-mono text-xs text-site-text-muted">
-              {message.slice(0, 300)}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="flex w-full max-w-xs flex-col gap-3 sm:max-w-md sm:flex-row sm:justify-center">
-          {reset ? (
-            <Button onClick={retry}>
-              <RotateCw className="size-4" aria-hidden />
-              {t('page-error-retry', { defaultValue: 'Try again' })}
-            </Button>
-          ) : null}
-          <Button asChild variant="default">
-            <Link to="/">
-              <Home className="size-4" aria-hidden />
-              {t('page-error-home', { defaultValue: 'Go home' })}
-            </Link>
+    <Astray
+      alert
+      mark={busy ? '429' : '500'}
+      title={
+        busy
+          ? t('astray-busy-title', { defaultValue: 'Too many requests' })
+          : t('page-error-title', { defaultValue: 'Something went wrong' })
+      }
+      said={
+        busy
+          ? t('astray-busy-body', { defaultValue: 'Wait a moment, then try again.' })
+          : t('page-error-description', { defaultValue: 'We could not load this page. Try again, or head back home.' })
+      }
+      action={
+        reset ? (
+          <Button variant="primary" onClick={retry}>
+            <RotateCw className="size-4" aria-hidden />
+            {t('page-error-retry', { defaultValue: 'Try again' })}
           </Button>
-        </div>
-      </div>
-    </div>
+        ) : undefined
+      }
+    >
+      {message ? (
+        <p className="surface-field max-w-full [overflow-wrap:anywhere] px-3 py-2 text-left font-mono text-xs text-site-text-muted">
+          {message.slice(0, 300)}
+        </p>
+      ) : null}
+    </Astray>
   );
 }
 

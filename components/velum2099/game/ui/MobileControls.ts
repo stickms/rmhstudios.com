@@ -8,7 +8,7 @@
    ═══════════════════════════════════════════ */
 
 const STYLE_ID = 'neurodrive-mc-style';
-const CSS = `
+export const CSS = `
 /* Safe-area inset, not \`inset:0\`: drift, gas and fire all pin to the right edge
    and the exit button to the top-right — the corner a landscape phone hides
    under its sensor housing. The steering ZONE deliberately still starts at the

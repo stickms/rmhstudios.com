@@ -214,6 +214,7 @@ import { route as r_lib_arcade_api_arcade_basket_start } from '@/lib/arcade/api/
 import { route as r_lib_arcade_api_arcade_claim } from '@/lib/arcade/api/arcade.claim.server';
 import { route as r_lib_arcade_api_arcade_daily } from '@/lib/arcade/api/arcade.daily.server';
 import { route as r_lib_arcade_api_arcade_daily_start } from '@/lib/arcade/api/arcade.daily.start.server';
+import { route as r_lib_arcade_api_arcade_page } from '@/lib/arcade/api/arcade.page.server';
 import { route as r_lib_arcade_api_arcade_patch_notes } from '@/lib/arcade/api/arcade.patch-notes.server';
 import { route as r_lib_arcade_api_arcade_patch_notes_id } from '@/lib/arcade/api/arcade.patch-notes.$id.server';
 import { route as r_lib_arcade_api_arcade_patch_notes_admin_gameId } from '@/lib/arcade/api/arcade.patch-notes.admin.$gameId.server';
@@ -646,6 +647,7 @@ import { route as r_lib_game_api_leaderboards_gameId } from '@/lib/game/api/lead
 import { route as r_lib_api_routes_leaderboards_players } from '@/lib/api/routes/leaderboards.players.server';
 import { route as r_lib_library_api_library_slug } from '@/lib/library/api/library.$slug.server';
 import { route as r_lib_library_api_library_slug_marks } from '@/lib/library/api/library.$slug.marks.server';
+import { route as r_lib_library_api_library_albums_slug } from '@/lib/library/api/library.albums.$slug.server';
 import { route as r_lib_library_api_library_collection_id } from '@/lib/library/api/library.collection.$id.server';
 import { route as r_lib_library_api_library_collection_id_cover } from '@/lib/library/api/library.collection.$id.cover.server';
 import { route as r_lib_library_api_library_collection_id_items } from '@/lib/library/api/library.collection.$id.items.server';
@@ -1139,6 +1141,7 @@ import { route as r_lib_shop_api_shop_loadouts } from '@/lib/shop/api/shop.loado
 import { route as r_lib_shop_api_shop_loadouts_id } from '@/lib/shop/api/shop.loadouts.$id.server';
 import { route as r_lib_shop_api_shop_loadouts_id_apply } from '@/lib/shop/api/shop.loadouts.$id.apply.server';
 import { route as r_lib_shop_api_shop_search } from '@/lib/shop/api/shop.search.server';
+import { route as r_lib_auth_api_sign_in_config } from '@/lib/auth/api/sign-in-config.server';
 import { route as r_features_signal_forge_api_signal_forge_abandon } from '@/features/signal-forge/api/signal-forge.abandon.server';
 import { route as r_features_signal_forge_api_signal_forge_leaderboard } from '@/features/signal-forge/api/signal-forge.leaderboard.server';
 import { route as r_features_signal_forge_api_signal_forge_load } from '@/features/signal-forge/api/signal-forge.load.server';
@@ -1262,6 +1265,7 @@ import { route as r_lib_study_api_study_decks_id_updates } from '@/lib/study/api
 import { route as r_lib_study_api_study_folders } from '@/lib/study/api/study.folders.server';
 import { route as r_lib_study_api_study_folders_id } from '@/lib/study/api/study.folders.$id.server';
 import { route as r_lib_study_api_study_highlight_cards } from '@/lib/study/api/study.highlight-cards.server';
+import { route as r_lib_study_api_study_import_preview } from '@/lib/study/api/study.import-preview.server';
 import { route as r_lib_study_api_study_marketplace } from '@/lib/study/api/study.marketplace.server';
 import { route as r_lib_study_api_study_reminders } from '@/lib/study/api/study.reminders.server';
 import { route as r_lib_study_api_study_review } from '@/lib/study/api/study.review.server';
@@ -1607,6 +1611,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_arcade_api_arcade_claim, // /api/arcade/claim
   r_lib_arcade_api_arcade_daily, // /api/arcade/daily
   r_lib_arcade_api_arcade_daily_start, // /api/arcade/daily/start
+  r_lib_arcade_api_arcade_page, // /api/arcade/page
   r_lib_arcade_api_arcade_patch_notes, // /api/arcade/patch-notes
   r_lib_arcade_api_arcade_patch_notes_id, // /api/arcade/patch-notes/$id
   r_lib_arcade_api_arcade_patch_notes_admin_gameId, // /api/arcade/patch-notes/admin/$gameId
@@ -2072,6 +2077,7 @@ const API_ROUTES_L: readonly ApiRoute[] = [
   r_lib_api_routes_leaderboards_players, // /api/leaderboards/players
   r_lib_library_api_library_slug, // /api/library/$slug
   r_lib_library_api_library_slug_marks, // /api/library/$slug/marks
+  r_lib_library_api_library_albums_slug, // /api/library/albums/$slug
   r_lib_library_api_library_collection_id, // /api/library/collection/$id
   r_lib_library_api_library_collection_id_cover, // /api/library/collection/$id/cover
   r_lib_library_api_library_collection_id_items, // /api/library/collection/$id/items
@@ -2586,6 +2592,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_shop_api_shop_loadouts_id, // /api/shop/loadouts/$id
   r_lib_shop_api_shop_loadouts_id_apply, // /api/shop/loadouts/$id/apply
   r_lib_shop_api_shop_search, // /api/shop/search
+  r_lib_auth_api_sign_in_config, // /api/sign-in-config
   r_features_signal_forge_api_signal_forge_abandon, // /api/signal-forge/abandon
   r_features_signal_forge_api_signal_forge_leaderboard, // /api/signal-forge/leaderboard
   r_features_signal_forge_api_signal_forge_load, // /api/signal-forge/load
@@ -2709,6 +2716,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_study_api_study_folders, // /api/study/folders
   r_lib_study_api_study_folders_id, // /api/study/folders/$id
   r_lib_study_api_study_highlight_cards, // /api/study/highlight-cards
+  r_lib_study_api_study_import_preview, // /api/study/import-preview
   r_lib_study_api_study_marketplace, // /api/study/marketplace
   r_lib_study_api_study_reminders, // /api/study/reminders
   r_lib_study_api_study_review, // /api/study/review

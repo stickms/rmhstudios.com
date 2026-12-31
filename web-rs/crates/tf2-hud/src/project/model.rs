@@ -103,12 +103,16 @@ impl Overlay {
     pub fn has_names_of(&self, other: &Self) -> bool {
         self.is(other)
             || self.len() == other.len()
-                && self.files.iter().zip(&*other.files).all(|(a, b)| a.path == b.path && a.file.is_some() == b.file.is_some())
+                && self
+                    .files
+                    .iter()
+                    .zip(&*other.files)
+                    .all(|(a, b)| a.path == b.path && a.file.is_some() == b.file.is_some())
     }
     /// In the order they came.
     pub fn iter(&self) -> impl Iterator<Item = (&Rc<str>, Option<&File>)> {
         let mut all: Vec<_> = self.files.iter().collect();
-        all.sort_unstable_by_key(|entry| entry.turn);
+        kit::js::sort_by(&mut all, |a, b| a.turn.cmp(&b.turn));
         all.into_iter().map(|entry| (&entry.path, entry.file.as_ref()))
     }
 
@@ -163,7 +167,7 @@ impl Overlay {
             .filter(|(path, file)| file.is_some() && !base.is_some_and(|base| base.has(path)))
             .map(|(path, _)| path.clone())
             .collect();
-        added.sort_by(|a, b| compare(a, b, true));
+        kit::js::sort_by(&mut added, |a, b| compare(a, b, true));
         // The base's thousands are in order already, and only what was added has to find its place.
         let order = base.map(Index::in_order).unwrap_or_default();
         let mut out = Vec::with_capacity(order.len() + added.len());
@@ -181,7 +185,7 @@ impl Overlay {
     /// What is in the project, by path.
     pub fn changed(&self, base: Option<&Index>) -> Vec<(Rc<str>, Status)> {
         let mut out: Vec<_> = self.iter().map(|(path, _)| (path.clone(), self.status(base, path))).collect();
-        out.sort_by(|a, b| compare(&a.0, &b.0, false));
+        kit::js::sort_by(&mut out, |a, b| compare(&a.0, &b.0, false));
         out
     }
 

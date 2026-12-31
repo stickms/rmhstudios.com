@@ -14,9 +14,11 @@ mod admin_publish;
 mod admin_queues;
 pub mod ago;
 mod ahead;
+mod album;
 mod altimeter;
 pub mod api;
 mod appearance;
+mod arcade;
 mod arena;
 mod arrange;
 pub mod avatar;
@@ -37,6 +39,7 @@ mod connections;
 pub mod cookie;
 mod create;
 mod credits;
+mod deck;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
@@ -45,7 +48,13 @@ mod developer_explorer;
 mod developer_webhooks;
 pub mod device_data;
 pub mod dom;
+mod door;
+mod door_after;
+mod door_crop;
+mod door_passkey;
+mod door_setup;
 mod drawer;
+mod elections;
 mod emoji;
 pub mod emoji_table;
 mod explore;
@@ -110,6 +119,7 @@ mod profile_settings;
 mod profile_show;
 mod profile_showcase;
 mod profile_voice;
+mod reader;
 mod reading;
 mod referral;
 mod report;
@@ -198,9 +208,8 @@ pub fn attach() {
         tab_badge::attach();
         when_idle(|| {
             fetch(async {
-                if let Ok(pulled) = lazy::appearance().await {
-                    pulled.await;
-                }
+                lazy::appearance().await?.await;
+                Ok(())
             });
         });
         // Anything on the page may ask for the composer, and links to it open it here.
@@ -241,8 +250,11 @@ pub fn attach() {
     if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them.
-    when_idle(|| fetch(lazy::overlays()));
+    // For when nothing else is going on; a page is whole without them. React opens none of them on /arcade, which is
+    // no page of the site shell.
+    if !dom::body().is_some_and(|b| b.query_selector("[data-arcade]").is_ok_and(|found| found.is_some())) {
+        when_idle(|| fetch(lazy::overlays()));
+    }
 }
 
 /// The right-hand column fills itself where the window is wide enough to show it.
@@ -265,6 +277,12 @@ fn margin_column() {
 fn parts() {
     let page = document();
     let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
+    if has("[data-album-viewer]") {
+        fetch(lazy::album());
+    }
+    if has("[data-reader]") {
+        fetch(lazy::reader());
+    }
     if has("[data-desk]") {
         fetch(lazy::admin());
     }
@@ -286,6 +304,9 @@ fn parts() {
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
     }
+    if has(".el-root[data-el]") {
+        fetch(lazy::elections());
+    }
     if has("[data-gift]") {
         fetch(lazy::gifting());
     }
@@ -300,6 +321,9 @@ fn parts() {
     }
     if has(".mq-page") {
         fetch(lazy::games());
+    }
+    if has("[data-arcade]") {
+        fetch(lazy::arcade());
     }
     if has("[data-community-page]") {
         fetch(lazy::community());
@@ -353,6 +377,16 @@ fn parts() {
         Some("tool_words") => fetch(lazy::tool_words()),
         Some("tool_data") => fetch(lazy::tool_data()),
         Some("tool_colour") => fetch(lazy::tool_colour()),
+        Some("tool_format") => fetch(lazy::tool_format()),
+        Some("tool_secrets") => fetch(lazy::tool_secrets()),
+        Some("tool_clock") => fetch(lazy::tool_clock()),
+        Some("tool_inspect") => fetch(lazy::tool_inspect()),
+        Some("tool_pictures") => fetch(lazy::tool_pictures()),
+        Some("tool_bingo") => fetch(lazy::tool_bingo()),
+        Some("tool_metadata") => fetch(lazy::tool_metadata()),
+        Some("tool_ocr") => fetch(lazy::tool_ocr()),
+        Some("tool_downloader") => fetch(lazy::tool_downloader()),
+        Some("tool_pdf") => fetch(lazy::tool_pdf()),
         _ => {}
     }
     if has("[data-community-mod]") {
@@ -424,11 +458,17 @@ fn parts() {
     if has("[data-time]") {
         fetch(lazy::time());
     }
+    if has("[data-stage]") {
+        fetch(lazy::door());
+    }
     if has("[data-study]") {
         fetch(lazy::study());
     }
     if has("[data-practice]") {
         fetch(lazy::practice());
+    }
+    if has("[data-deck-page], [data-deck-editor]") {
+        fetch(lazy::deck());
     }
     if has("[data-review]") {
         fetch(lazy::review());
@@ -557,7 +597,12 @@ fn localized(path: &str) -> String {
 }
 
 /// Fetches a part and starts it. One that cannot be fetched leaves the page as the server drew it.
-fn fetch(part: impl Future + 'static) {
+fn fetch(part: impl Future<Output = lazy::Loaded<()>> + 'static) {
+    begin(Box::pin(part));
+}
+
+/// Not generic, for a page has a hundred parts: each had this in the main file for itself, 28 KB together.
+fn begin(part: lazy::Answer<lazy::Loaded<()>>) {
     leptos::task::spawn_local(async move {
         let _ = part.await;
     });

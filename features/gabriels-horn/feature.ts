@@ -12,6 +12,7 @@ export default defineFeature({
     'features/gabriels-horn/api/gabriels-horn.table-read.server.ts',
     'app/routes/gabriels-horn.tsx',
   ],
-  namespaces: ['c-gabriels-horn', 'gabriels-horn-bots'],
+  // `f-async-games` has the table read's words.
+  namespaces: ['c-gabriels-horn', 'gabriels-horn-bots', 'f-async-games'],
   catalog: 'features/gabriels-horn/catalog.ts',
 });

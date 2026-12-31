@@ -44,7 +44,8 @@ fn parts(live: &Live, note: &Notification) -> Note {
     let path = note.file.as_ref().map(|file| [NOTES, file, team, ".res"].concat());
     let doc = path.and_then(|path| (live.source.read)(&path)).map(read_cached);
     let of = |panel: &str, key: &str| {
-        let own = doc.as_ref()?.block()?.children().filter(Node::is_block).find(|one| one.key().to_lowercase() == panel)?;
+        let own =
+            doc.as_ref()?.block()?.children().filter(Node::is_block).find(|one| one.key().to_lowercase() == panel)?;
         own.text(key).map(str::to_owned)
     };
     let raw = of("notification_label", "labelText").or_else(|| note.text.clone()).unwrap_or_default();
