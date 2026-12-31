@@ -504,7 +504,7 @@ describe('RMH Med Schools, public and anonymous', () => {
     const html = String(res.body);
     expect(html).toContain('<svg');
     expect(html).toContain('Reported events');
-    expect(html).toContain('Source:');
+    expect(html).toContain('Sources:');
     for (const f of FORBIDDEN) expect(html, f).not.toContain(f);
     expect(html).not.toContain('"count":99');
   });

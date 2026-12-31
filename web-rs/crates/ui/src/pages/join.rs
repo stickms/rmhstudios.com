@@ -45,6 +45,7 @@ pub fn form(address: &Address, _: &Answers) -> Option<Drawn> {
                     <input
                         data-slot="input"
                         id="join-code"
+                        value=""
                         placeholder="ABCD-EFGH"
                         dir="ltr"
                         autocomplete="off"

@@ -71,8 +71,6 @@ pub struct Item {
 #[derive(Deserialize)]
 struct Built {
     card: String,
-    #[serde(default)]
-    fonts: Vec<String>,
     numbers: HashMap<String, Numbers>,
 }
 
@@ -83,8 +81,6 @@ pub struct Kit {
     pub t: T,
     /// The version of the tracker's own share cards.
     card: String,
-    /// Valve's two faces.
-    fonts: Vec<String>,
 }
 
 /// The kit of a page whose first ask is the assets, and whose build list comes after its `asks` answers.
@@ -93,7 +89,7 @@ pub fn kit(answers: &Answers, asks: usize) -> Option<Kit> {
     let mut built: Built = answers.found(asks)?;
     let code = Locale::current().code;
     let f = built.numbers.remove(code).or_else(|| built.numbers.remove("en")).unwrap_or_default();
-    Some(Kit { assets, f, t: use_t("deadlock"), card: built.card, fonts: built.fonts })
+    Some(Kit { assets, f, t: use_t("deadlock"), card: built.card })
 }
 
 impl Kit {
@@ -448,13 +444,7 @@ pub fn frame(kit: &Kit, address: &Address, body: AnyView) -> impl IntoView + use
         )
     });
     let home = t.s("home-label-rmhlock", "RMHLOCK, the stack");
-    let fonts = kit
-        .fonts
-        .iter()
-        .map(|font| view! { <link rel="preload" r#as="font" type="font/woff2" href=font.clone() crossorigin="anonymous" /> })
-        .collect_view();
     view! {
-        {fonts}
         <div class="app-theme dl-app" data-app-theme="dark" data-tier="app" data-fluid-press-scope="true">
             <div class="app-page dl-page" style=masks data-dl="">
                 <a class="dl-skip" href="#main-content">{t.s("skip", "Skip to content")}</a>

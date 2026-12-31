@@ -195,7 +195,8 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   // RMH Deadlock is its own frame on the site tier's sheet, with the two sheets its layout route links in `head()`
   // (app/routes/deadlock.tsx): Valve's faces and the tracker's own look.
   const deadlock = [
-    asset('site-tier', 'css'),
+    asset('app-tier', 'css'),
+    ...(routes['__root__']?.css ?? []),
     asset('deadlock', 'css', '@font-face'),
     asset('deadlock', 'css', '.app-theme'),
   ];
@@ -802,6 +803,8 @@ const bridge = {
   routeFonts,
   // The returns edition's headline face, preloaded on `/elections*` (`app/routes/elections.tsx`).
   electionsFonts: ['libre-franklin-latin-wght-normal'].map((name) => asset(name, 'woff2')),
+  // Valve's two faces, preloaded on `/deadlock*` (`app/routes/deadlock.tsx`).
+  deadlockFonts: ['valve-pulp-bold', 'valve-oracle-semibold'].map((name) => asset(name, 'woff2')),
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
   scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
   memberSheets: [asset('AccountMenu', 'css')],

@@ -22,6 +22,9 @@ pub struct Bridge {
     /// RMH Elections' own faces, preloaded on its pages.
     #[serde(default)]
     pub elections_fonts: Vec<String>,
+    /// RMH Deadlock's own faces, preloaded on its pages.
+    #[serde(default)]
+    pub deadlock_fonts: Vec<String>,
     pub css_cookie: CssCookie,
     /// The text of each stylesheet a first visit gets in the page.
     #[serde(skip)]
@@ -269,6 +272,7 @@ pub fn for_tests() -> &'static Bridge {
         bold_font: "/assets/bold.woff2".into(),
         adaptive_fonts: Vec::new(),
         elections_fonts: Vec::new(),
+        deadlock_fonts: Vec::new(),
         css_cookie: CssCookie { value: "rmh-css=v1".into(), script: "cookie()".into() },
         sheets: HashMap::default(),
         inlined: HashMap::from([("/assets/site.css".into(), "a{}".into())]),

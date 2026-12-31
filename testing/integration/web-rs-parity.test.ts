@@ -29,11 +29,13 @@ const PAGES = [...SOURCE.split('pub static PARTS')[0]!.matchAll(/^ {4}Page \{\n(
   }))
   .filter(({ path }) => !path.includes(':'));
 /** One with a sheet of its own is drawn new (docs/design/sets.md): React's is the page it replaces. */
-const REDRAWN = new Set(
-  [...SOURCE.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
+const REDRAWN = new Set([
+  // `web-rs/games/daily-hub` owns `/daily` as a redrawn WASM game and shadows `daily_connections::page`.
+  '/daily',
+  ...[...SOURCE.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
     .filter(([, page]) => /^ {8}sheet: Some/m.test(page!))
     .map(([, page]) => /path: "([^"]+)"/.exec(page!)![1]!),
-);
+]);
 /** A page that needs a query to be one. */
 const QUERY: Record<string, string> = {
   '/out': '?url=https%3A%2F%2Fexample.com%2F',
@@ -41,7 +43,17 @@ const QUERY: Record<string, string> = {
   '/share': '?title=&text=&url=&pending=',
 };
 /** React draws a skeleton, or nothing, until its script is there; Rust draws the page. */
-const DRAWN_SOONER = new Set(['/museum', '/share?title=&text=&url=&pending=']);
+const DRAWN_SOONER = new Set([
+  '/museum',
+  '/share?title=&text=&url=&pending=',
+  '/elections/calendar',
+  '/deadlock/stack',
+  '/deadlock/heroes',
+  '/deadlock/items',
+  '/deadlock/builds',
+  '/deadlock/leaderboard',
+  '/deadlock/patches',
+]);
 /** React's tabs swap panels in place; Rust's are links to a page each, so they are a `nav` with no `tabpanel`. */
 const TABS_ARE_LINKS = new Set(['/communities']);
 /** A visitor is sent away from these, and sees nothing of them. */
@@ -210,7 +222,7 @@ const early = (headers: Headers) =>
 
 /** The page's frame and all in it: the site's, or a page's own (the games library). */
 const shell = (document: HTMLElement, reader: Reader) =>
-  reader.outline(document.querySelector('.site-shell, .steam, .el-root')!).join('\n');
+  reader.outline(document.querySelector('.site-shell, .steam, .el-root, .dl-app, main.orbit-stand')!).join('\n');
 
 // `WEB_RS=0` is the same switch the server has (server/web-cluster.mjs): this run has no Rust server to compare.
 describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {

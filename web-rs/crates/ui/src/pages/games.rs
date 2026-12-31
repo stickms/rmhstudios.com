@@ -76,7 +76,7 @@ pub(super) struct Title {
     pub(super) href: String,
     /// It is downloaded and not played here.
     #[serde(default)]
-    get: bool,
+    pub(super) get: bool,
     #[serde(default)]
     pub(super) about: String,
     #[serde(default)]

@@ -14,6 +14,8 @@ pub struct Page {
     pub route: &'static str,
     pub title: &'static str,
     pub description: &'static str,
+    /// Alt text for the page's static share card when it differs from the title.
+    pub image_alt: Option<&'static str>,
     /// Its own stylesheet (`web-rs/crates/ui/sheets/`), sent inside the document: it is never late and never old.
     pub sheet: Option<&'static str>,
     /// The start of its keys in the `seo` namespace, for a page with an address in every language.
@@ -63,6 +65,7 @@ pub const PAGE: Page = Page {
     route: "",
     title: "",
     description: "",
+    image_alt: None,
     sheet: None,
     seo: None,
     kept: Kept::No,
@@ -113,6 +116,8 @@ pub struct Head {
     pub kind: &'static str,
     /// Its share picture, when it is not the card drawn from the page.
     pub image: Option<Image>,
+    /// Alt text for the static share card when `image` is `None`.
+    pub image_alt: Option<String>,
     /// `noindex, follow`: search engines keep it out.
     pub hidden: bool,
     /// `noindex` alone: the page says nothing about its links.

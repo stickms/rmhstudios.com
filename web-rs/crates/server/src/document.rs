@@ -484,7 +484,7 @@ fn head(
     let absolute = |url: &str| if url.starts_with('/') { format!("{SITE}{url}") } else { url.to_owned() };
     let (image, size, alt) = match &said.image {
         Some(image) => (absolute(&image.url), image.size, image.alt.as_deref()),
-        None => (absolute(&bridge.card(&said.path)), Some((1200, 630)), None),
+        None => (absolute(&bridge.card(&said.path)), Some((1200, 630)), said.image_alt.as_deref()),
     };
     // A card is drawn from the English page, so its text is described in English.
     let alt = alt.unwrap_or(if address.is_some() { page.title } else { title });
@@ -576,6 +576,14 @@ fn head(
     if page.path.starts_with("/elections") {
         meta(out, "name", "theme-color", "#ebebe6");
         for font in &bridge.elections_fonts {
+            let _ = write!(
+                out,
+                r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#
+            );
+        }
+    }
+    if page.path.starts_with("/deadlock") {
+        for font in &bridge.deadlock_fonts {
             let _ = write!(
                 out,
                 r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#

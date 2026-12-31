@@ -12,7 +12,7 @@ use site_ui::pages::{Answer, Answers};
 use crate::proxy::Upstream;
 
 /// After this React draws the page.
-const TIMEOUT: Duration = Duration::from_secs(6);
+const TIMEOUT: Duration = Duration::from_secs(15);
 const FRESH: Duration = Duration::from_secs(30);
 const STALE: Duration = Duration::from_secs(150);
 /// Searches make any number of addresses. The oldest answers go first.

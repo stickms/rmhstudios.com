@@ -186,12 +186,15 @@ use crate::viewer::{Scripted, Viewer};
 #[derive(Clone, Copy)]
 pub struct Year(pub i32);
 
+const STACK_CARD_ALT: &str = "The RMH Stack card: the day’s or week’s leader and the stack’s win rate, KDA and souls.";
+
 pub static PAGES: &[Page] = &[
     Page {
         path: "/deadlock/stack",
         route: "/deadlock/stack",
         title: "Members | RMH Deadlock",
         description: "Everyone on the RMH Stack in Deadlock, with callsigns, ranks and records.",
+        image_alt: Some(STACK_CARD_ALT),
         bare: true,
         script: true,
         parts: &["deadlock"],
@@ -205,6 +208,7 @@ pub static PAGES: &[Page] = &[
         route: "/deadlock/heroes/",
         title: "Hero stats | RMH Deadlock",
         description: "Every Deadlock hero’s win rate, pick rate, KDA and souls, by rank and patch.",
+        image_alt: Some(STACK_CARD_ALT),
         bare: true,
         script: true,
         parts: &["deadlock"],
@@ -231,6 +235,7 @@ pub static PAGES: &[Page] = &[
         route: "/deadlock/items",
         title: "Item stats | RMH Deadlock",
         description: "Every Deadlock item’s win rate, pick rate and buy time, for every hero or one.",
+        image_alt: Some(STACK_CARD_ALT),
         bare: true,
         script: true,
         parts: &["deadlock"],
@@ -244,6 +249,7 @@ pub static PAGES: &[Page] = &[
         route: "/deadlock/builds",
         title: "Builds | RMH Deadlock",
         description: "The most played Deadlock community builds for every hero, phase by phase.",
+        image_alt: Some(STACK_CARD_ALT),
         bare: true,
         script: true,
         parts: &["deadlock"],
@@ -257,6 +263,7 @@ pub static PAGES: &[Page] = &[
         route: "/deadlock/leaderboard",
         title: "Leaderboard | RMH Deadlock",
         description: "Deadlock’s ranked leaderboards by region and hero, and how players spread across the ranks.",
+        image_alt: Some(STACK_CARD_ALT),
         bare: true,
         script: true,
         parts: &["deadlock"],
@@ -270,6 +277,7 @@ pub static PAGES: &[Page] = &[
         route: "/deadlock/patches",
         title: "Patch notes | RMH Deadlock",
         description: "Deadlock’s latest patch notes, from Valve’s announcements, with every hero change.",
+        image_alt: Some(STACK_CARD_ALT),
         bare: true,
         script: true,
         parts: &["deadlock"],
@@ -4421,6 +4429,7 @@ impl Page {
             title: title.to_owned(),
             description: description.to_owned(),
             path: address.path.to_string(),
+            image_alt: self.image_alt.map(str::to_owned),
             ..Head::default()
         }
     }

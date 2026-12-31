@@ -266,7 +266,7 @@ struct RivalRow {
 
 /// A title the library lists, and that React has nothing of its own for.
 fn listed(id: &str) -> bool {
-    id != "nightrail" && games::titles().iter().any(|title| title.id == id)
+    id != "nightrail" && games::titles().iter().any(|title| title.id == id && !title.get)
 }
 
 pub fn asks(address: &Address) -> Vec<String> {
