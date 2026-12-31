@@ -383,6 +383,19 @@ fn refusals_and_a_member_who_is_sent_away() {
 }
 
 #[test]
+fn a_hub_that_does_not_answer_is_said() {
+    let mut stage = Stage::<Laundry>::new(member().on_hub());
+    stage.press(&Msg::Quick);
+    assert!(!stage.presses().contains(&act(&Msg::Quick)), "it is held while it connects");
+    stage.wait(13_000.0);
+    assert!(stage.html.contains("Could not reach the game server.") && stage.presses().contains(&act(&Msg::Quick)));
+    // Without one at all, nothing is waited for.
+    let mut none = Stage::<Laundry>::new(member());
+    none.press(&Msg::Quick);
+    assert!(none.html.contains("Could not reach the game server.") && none.joined.is_none());
+}
+
+#[test]
 fn a_party_ticket_is_redeemed() {
     let user = Some(User { id: "u1".into(), ..User::default() });
     let ticket = [("history:partyTicket", r#"{"game":"laundry-sort","token":"t0k"}"#)];

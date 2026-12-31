@@ -28,7 +28,13 @@ const STRING = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
 /** Every `t.s("key", "English")`, `.with(…)` and `.count("key", "one", "other", n)` of a crate. */
 function calls(folder: string) {
   const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.rs'));
-  const code = files.map((file) => read(folder, file).split('#[cfg(test)]')[0]!.replace(/^\s*\/\/.*$/gm, '')).join('\n');
+  const code = files
+    .map((file) =>
+      read(folder, file)
+        .split('#[cfg(test)]')[0]!
+        .replace(/^\s*\/\/.*$/gm, ''),
+    )
+    .join('\n');
   const pattern = new RegExp(String.raw`\.(s|with|count)\(\s*(${STRING}),\s*(${STRING})(?:,\s*(${STRING}))?`, 'g');
   // A sentence handed to a function that says it (`say(yes, "key", "English", n)`).
   const handed = new RegExp(String.raw`\bsay\([^";]*?(${STRING}),\s*(${STRING})`, 'g');
@@ -55,13 +61,13 @@ describe.each(games)('%s in Rust', (id) => {
 
   it('says what the English catalog says, under the same key', async () => {
     const { namespaces } = await features[`/features/${id}/feature.ts`]!();
-    const english = Object.assign(
-      {},
-      ...namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),
-    ) as Record<string, string>;
+    // The page carries `shared` too (`play.ts`), and two namespaces may have a key of the same name.
+    const english = [...namespaces, 'shared'].map(
+      (ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as Record<string, string>,
+    );
     const all = calls(join(GAMES, id, 'src'));
     expect(all.length).toBeGreaterThan(10);
-    expect(all.filter(([key, text]) => english[key] !== text)).toEqual([]);
+    expect(all.filter(([key, text]) => !english.some((words) => words[key] === text))).toEqual([]);
   });
 
   it('includes the tables the TypeScript has (pnpm games:tables)', async () => {
@@ -77,7 +83,9 @@ describe.each(games)('%s in Rust', (id) => {
     if (!trace) return;
     const kept = read(GAMES, id, 'tests/traces.jsonl').split('\n');
     expect(kept).toHaveLength(KEPT + 1);
-    const stale = Array.from({ length: KEPT }, (_, i) => i + 1).filter((seed) => `${kept[seed - 1]}\n` !== line(trace, seed));
+    const stale = Array.from({ length: KEPT }, (_, i) => i + 1).filter(
+      (seed) => `${kept[seed - 1]}\n` !== line(trace, seed),
+    );
     expect(stale).toEqual([]);
   }, 30_000);
 });

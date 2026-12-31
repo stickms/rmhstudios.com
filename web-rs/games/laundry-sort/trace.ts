@@ -33,7 +33,8 @@ function rayTo(at: Place): Ray {
 /** FNV-1a over the bits of single-precision numbers. */
 function bits(...all: Float32Array[]): number {
   let h = 0x811c9dc5;
-  for (const of of all) for (const word of new Uint32Array(of.buffer, of.byteOffset, of.length)) h = Math.imul(h ^ word, 0x01000193);
+  for (const of of all)
+    for (const word of new Uint32Array(of.buffer, of.byteOffset, of.length)) h = Math.imul(h ^ word, 0x01000193);
   return h >>> 0;
 }
 
@@ -51,7 +52,14 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
     stats: match.stats,
     finished: match.finished,
     events: match.events.map((e) => [e.type, e.garmentId, e.binIndex, e.points, e.combo]),
-    garments: match.world.garments.map((g) => [g.id, g.kind, g.colorIndex, g.state, bits(g.pos, g.vel), match.world.heldIds.has(g.id)]),
+    garments: match.world.garments.map((g) => [
+      g.id,
+      g.kind,
+      g.colorIndex,
+      g.state,
+      bits(g.pos, g.vel),
+      match.world.heldIds.has(g.id),
+    ]),
   });
 
   // A quick screen, a usual one, a slow one, and one that gives way.

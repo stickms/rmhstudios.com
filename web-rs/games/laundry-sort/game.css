@@ -130,7 +130,8 @@ body {
 
 /* The connection's strip and the toast (`ConnectionStatus.tsx`, `site-toaster.tsx`). */
 .ls-banner {
-  background: linear-gradient(
+  background:
+    linear-gradient(
       color-mix(in srgb, currentColor 12%, transparent),
       color-mix(in srgb, currentColor 12%, transparent)
     ),
