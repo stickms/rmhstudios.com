@@ -1081,7 +1081,8 @@ struct SpendBudget {
     monthly_spend_cap: Option<i32>,
     pending_spend_cap: Option<i32>,
     pending_spend_cap_at: Option<At>,
-    spent_this_month: i64,
+    /// As a JavaScript number has it, which past 2^53 is not every whole number.
+    spent_this_month: f64,
     month: String,
 }
 
@@ -1120,7 +1121,7 @@ async fn spend_budget(ctx: &Ctx, me: &str, now: At) -> Result<SpendBudget, Fail>
         row.ok_or_else(|| Fail::broke("the limits are gone"))?;
     }
     let (year, month, _) = now.date();
-    let spent = if cap.now.is_none() {
+    let spent: i64 = if cap.now.is_none() {
         0
     } else {
         let sql = r#"select coalesce(sum(amount), 0)::bigint from coin_transaction
@@ -1139,7 +1140,7 @@ async fn spend_budget(ctx: &Ctx, me: &str, now: At) -> Result<SpendBudget, Fail>
         monthly_spend_cap: cap.now,
         pending_spend_cap: cap.pending,
         pending_spend_cap_at: cap.pending_at,
-        spent_this_month: spent,
+        spent_this_month: spent as f64,
         month: format!("{year:04}-{month:02}"),
     })
 }

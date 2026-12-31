@@ -188,6 +188,7 @@ Chosen for how long they take to build, what they hold in memory, and whether so
 - **`unicode-normalization`** and **`url`** take a name apart and check an address as JavaScript does. The driver and
   Leptos bring both anyway.
 - **`ryu-js`** writes a number as JavaScript does. **`getrandom`** is the system's randomness.
+- **`libm`** is the logarithm JavaScript has, to the last bit: the system's differs now and then, which reorders a ranking.
 - No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS: the database and Redis are
   on the container's own network, and an address that asks for TLS turns the API off.
 

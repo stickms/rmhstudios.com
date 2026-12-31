@@ -454,7 +454,9 @@ export const studio: Domain = {
       before: putBack,
       rows: ({ ids }) => [
         {
-          text: `select id, data, "revokedAt" from studio_project_share where "userId" = any($1) order by id`,
+          // A revoke in Node writes its `Db.DbNull` marker into the column as an object; Rust writes null. Both are cleared.
+          text: `select id, nullif(data::text, '{"name": "DbNull"}')::jsonb as data, "revokedAt"
+            from studio_project_share where "userId" = any($1) order by id`,
           values: [[ids.member, ids.other, ids.banned]],
         },
       ],
@@ -475,7 +477,10 @@ export const studio: Domain = {
       before: async (world) => {
         const { at } = own(world);
         await world.db.query(`delete from studio_challenge_vote where "challengeId" = $1`, [at('voting')]);
-        await world.db.query(`update studio_challenge_entry set "voteCount" = 3 where id = $1`, [at('v1')]);
+        await world.db.query(
+          `update studio_challenge_entry set "voteCount" = case id when $1 then 3 else 1 end where id = any($2)`,
+          [at('v1'), [at('v1'), at('v2')]],
+        );
         await insert(world.db, 'studio_challenge_vote', [
           {
             challengeId: at('voting'),

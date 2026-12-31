@@ -413,7 +413,7 @@ async fn beat(ctx: Ctx, beat: Beat) -> Result<Reply, Fail> {
         return Ok(Reply::json(&Done { ok: false })?.status(http::StatusCode::UNAUTHORIZED));
     };
     let often = Limit::new("history-beat", 120.0, 60_000);
-    if ctx.limiter.check(&often, &ctx.ip()).await.is_some() {
+    if ctx.limiter.check_here(&often, &ctx.ip()).is_some() {
         return Ok(Reply::error(429, "Too many requests"));
     }
     let sql = r#"select "historyPaused" from user_profile where "userId" = $1"#;

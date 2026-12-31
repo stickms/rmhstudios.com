@@ -116,7 +116,7 @@ async fn like(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     if !me.is_admin && me.banned_until.is_some_and(|until| until > At::now()) {
         return Ok(Reply::code(403, "ACCOUNT_SUSPENDED", "Your account is suspended"));
     }
-    if let Some(refused) = ctx.limiter.check(&LIKING, &ctx.ip()).await {
+    if let Some(refused) = ctx.limiter.check_here(&LIKING, &ctx.ip()) {
         return Ok(refused);
     }
     let id = ctx.param("id");

@@ -421,7 +421,7 @@ fn alike(query: &[String], texts: &[Vec<String>], most: usize) -> Vec<usize> {
             }
         }
         for (word, weight) in &mut weights {
-            *weight *= (all / (in_texts.get(word.as_str()).unwrap_or(&0.0) + 1.0)).ln() + 1.0;
+            *weight *= libm::log(all / (in_texts.get(word.as_str()).unwrap_or(&0.0) + 1.0)) + 1.0;
         }
         weights
     };

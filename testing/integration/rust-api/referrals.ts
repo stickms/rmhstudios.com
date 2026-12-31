@@ -38,6 +38,9 @@ export const referrals: Domain = {
       // The other invites. The member has just signed up, the admin long ago.
       async before({ db, ids }) {
         await db.query('delete from referral where "refereeId" = any($1)', [Object.values(ids)]);
+        await db.query(`update "user" set "referralCode" = null where "referralCode" = 'pwcode22' and id <> $1`, [
+          ids.other,
+        ]);
         await db.query(`update "user" set "referralCode" = 'pwcode22' where id = $1`, [ids.other]);
         await db.query(`update "user" set "createdAt" = now() where id = $1`, [ids.member]);
         await db.query(`update "user" set "createdAt" = '2020-01-01' where id = $1`, [ids.admin]);

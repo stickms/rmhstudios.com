@@ -15,6 +15,9 @@ export async function put(
   }
 }
 
+/** One moment for the whole run: what a `before` puts back has the same times for the second server as for the first. */
+const BEGUN = Date.now();
+
 /** So many days ago, and some minutes more. */
 export const ago = (days: number, minutes = 0) =>
-  new Date(Date.now() - days * 86_400_000 - minutes * 60_000);
+  new Date(BEGUN - days * 86_400_000 - minutes * 60_000);
