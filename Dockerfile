@@ -319,7 +319,7 @@ COPY --link --exclude=public --exclude=go-services \
      --exclude=server/bot-worker --exclude=server/doctrine-worker \
      --exclude=server/status --exclude=server/vibe-worker \
      --exclude=server/shared \
-     --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/api \
+     --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/api --exclude=web-rs/crates/shares \
      --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
      --exclude=web-rs/sites --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
 

@@ -39,6 +39,9 @@ pub struct Bridge {
     cards: HashMap<String, Card>,
     card_version: String,
     pub csp: Csp,
+    /// What the feeds and sitemaps need of the build.
+    #[serde(default)]
+    pub shares: Option<site_shares::Build>,
     #[serde(default)]
     pub ads: bool,
     /// The realtime hub a member's browser connects to, on a build that has one (`VITE_SOCKET_URL`).
@@ -277,6 +280,8 @@ pub fn for_tests() -> &'static Bridge {
             reporting_endpoints: "csp=\"/api/csp-report\"".into(),
         },
         ads: false,
+        shares: None,
+        brands: Default::default(),
         api: None,
         hub: Some(Hub { url: "https://hub.test/".into(), protocol: "p1".into() }),
         idle: Some("/islands/idle.js".into()),

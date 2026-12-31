@@ -12,6 +12,7 @@ path = "src/main.rs"
 [dependencies]
 site-api = { path = "../api" }
 site-ui = { path = "../ui" }
+site-shares = { path = "../shares" }
 brand-cars = { path = "../../sites/cars" }
 brand-fashion = { path = "../../sites/fashion" }
 brand-rebar = { path = "../../sites/rebar" }

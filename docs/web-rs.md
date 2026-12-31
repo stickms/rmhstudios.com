@@ -135,6 +135,21 @@ those scripts share.
 A change to such a page is made in Rust and in its React component. `/rmh-cars/ride`, `/rmh-cars/drive` and
 `/rmh-fashion/studio` are applications and are still React's.
 
+## Feeds, sitemaps and `.well-known`
+
+`web-rs/crates/shares` answers `/.well-known/assetlinks.json` and `apple-app-site-association`, every `rss.xml`,
+`/sitemap.xml` and `/sitemaps/*.xml`, byte for byte as the TypeScript route handlers do. It leaves to Node every address
+with nothing behind it (a private community, a build that is not public, an account being deleted), so Node says the 404,
+and every failure. Feeds and sitemaps read through the API's database connections, so they are Node's where the API is.
+`WEB_RS_SHARES=0` turns all of it off, and `WEB_RS_SHARES_OFF=well-known,rss,sitemap` a part.
+
+The TypeScript stays the source: change a predicate in `lib/feed/`, `lib/sitemap.server.ts`, `lib/builds/rss.server.ts`
+or a feed's route and change `feeds.rs` or `sitemap.rs` with it, then run `web-rs/crates/shares/compare/run.sh`. The
+`pages` section and the games with an updates page come from the build (`scripts/web-rs/shares.ts`).
+
+Share cards (`lib/og`), `robots.txt`, the service worker and the manifest are Node's: the last three are files in
+`public/`, and the cards are React components drawn by Takumi.
+
 ## What runs in the browser
 
 Every page is a whole document on the server, and a link moves to the next one without loading it

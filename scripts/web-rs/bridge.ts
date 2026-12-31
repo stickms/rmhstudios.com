@@ -462,6 +462,8 @@ const bridge = {
     ]),
   ),
   // What the API's endpoints in Rust need of the build (`Build` in crates/api/src/lib.rs).
+  // The feeds and sitemaps (web-rs/crates/shares).
+  shares: await (await import('./shares')).shares(),
   api: {
     faces: faces(),
     cosmetics: Object.fromEntries(SHOP_ITEMS.map((item) => [item.id, resolveEquippedCosmetics([item.id])])),

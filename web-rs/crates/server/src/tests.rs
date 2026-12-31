@@ -62,6 +62,7 @@ async fn start() -> Running {
         documents: Documents::new(bridge::for_tests(), None),
         client: None,
         members: false,
+        shares: Shares::open(None, None),
         asks: Asks::new(app.clone()),
         app,
     };
@@ -145,6 +146,7 @@ async fn an_app_that_is_not_up_is_a_503() {
         documents: Documents::new(bridge::for_tests(), None),
         client: None,
         members: false,
+        shares: Shares::open(None, None),
         asks: Asks::new(app.clone()),
         app,
     };

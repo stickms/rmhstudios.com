@@ -276,6 +276,12 @@ impl Api {
         tokio::spawn(metrics::publish(app.redis.clone(), move || db.state()));
     }
 
+    /// The database for writes and what must see them, and the one for reads that may be a moment behind, for what else
+    /// in this process reads: its connections are one budget.
+    pub fn databases(&self) -> (db::Db, db::Db) {
+        (self.app.db.clone(), self.app.read.clone())
+    }
+
     pub fn len(&self) -> usize {
         self.endpoints.len()
     }

@@ -7,6 +7,7 @@
 //! WEB_RS_CLIENT   the folder with what the browser runs (web-rs/client)
 //! WEB_RS_MEMBERS  0 to leave signed-in readers to React, should their pages need to be taken back
 //! WEB_RS_API      0 to leave the whole API to Node, and WEB_RS_API_OFF for single endpoints (docs/rust-api.md)
+//! WEB_RS_SHARES   0 to leave feeds, sitemaps and `.well-known` to Node, and WEB_RS_SHARES_OFF for one kind
 
 mod asks;
 mod brands;
@@ -39,6 +40,8 @@ use site_ui::{Address, Page};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 
+use site_shares::{Databases, Shares};
+
 use asks::Asks;
 use bridge::Bridge;
 use client::Client;
@@ -65,6 +68,7 @@ struct Site {
     documents: Documents,
     client: Option<Client>,
     members: bool,
+    shares: Shares,
     app: Arc<Upstream>,
     asks: Asks,
 }
@@ -100,6 +104,9 @@ impl Site {
             let missing = || text(StatusCode::NOT_FOUND, "Not found");
             return Some(self.client.as_ref().and_then(|c| c.answer(name, request.headers())).unwrap_or_else(missing));
         }
+        if let Some(answer) = self.shares.answer(request.uri().path(), request.headers()).await {
+            return Some(self.shared(request, answer));
+        }
         let visitor = Visitor::of(request.headers());
         if let Some(address) = Address::matched(site_ui::REFUSAL, request.uri().path(), request.uri().query()) {
             return Some(self.refusal(&address, &visitor));
@@ -127,6 +134,23 @@ impl Site {
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());
         self.page(request, Asked { page, address, language, named, has_css }, &visitor).await
+    }
+
+    /// A feed, a sitemap or a `.well-known` file, with the headers Node sends every answer with.
+    fn shared(&self, request: &Request<Incoming>, answer: Response<Bytes>) -> Response<Body> {
+        let mut response = answer.map(|body| Either::Left(Full::new(body)));
+        let headers = response.headers_mut();
+        for (name, value) in self.documents.security() {
+            if !headers.contains_key(&name) {
+                headers.insert(name, value);
+            }
+        }
+        if is_https(request) {
+            let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
+            headers.insert(header::STRICT_TRANSPORT_SECURITY, year);
+        }
+        headers.insert("server-timing", HeaderValue::from_static("rust"));
+        response
     }
 
     /// A full-screen game's page: a document of its own for each reader.
@@ -349,12 +373,16 @@ async fn run() -> Result<(), Box<dyn Error>> {
             None
         }
     };
+    // Feeds and sitemaps read through the API's connections, so without the API they are Node's.
+    let data = api.as_ref().map(|api| api.databases()).map(|(db, read)| Databases { db, read });
+    let shares = Shares::open(bridge.shares.clone(), data);
     let app = Arc::new(Upstream::new(format!("127.0.0.1:{app}").parse()?, api));
     let site = Site {
         documents: Documents::new(bridge, Some(client.entry.clone()))
             .with_games(games)
             .with_sites(client.sites.clone()),
         client: Some(client),
+        shares,
         members: !std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "0"),
         asks: Asks::new(app.clone()),
         app,
