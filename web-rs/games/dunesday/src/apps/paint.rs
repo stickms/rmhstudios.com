@@ -672,7 +672,8 @@ impl Paint {
 
     /// Where on the picture the pointer is: `at` ends with the canvas's left, top, right and bottom.
     fn point(&self, at: &[f64]) -> Option<Point> {
-        let [x, y, .., left, top, right, bottom] = *at else { return None };
+        // `data-drag`'s own order: the time stands third, and the window's size last.
+        let [x, y, _, left, top, right, bottom, ..] = *at else { return None };
         let wide = if right > left { right - left } else { 1.0 };
         let tall = if bottom > top { bottom - top } else { 1.0 };
         let (w, h) = (f64::from(self.picture.width), f64::from(self.picture.height));

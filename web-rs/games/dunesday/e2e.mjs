@@ -39,6 +39,9 @@ async function note(page, name, text) {
   await field.waitFor({ state: 'detached' });
 }
 
+/** Takes back what was said of the console that this check means to happen. */
+const forget = (wrong, what) => wrong.splice(0, wrong.length, ...wrong.filter((line) => !what.test(line)));
+
 const stored = (page) =>
   page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith('dunesday'))));
 
@@ -71,6 +74,8 @@ const tick = async (page) => {
 export default {
   async 'a desktop goes from React to Rust and back'({ page, base, react, game, wrong }) {
     if (!react) return;
+    // The React server here has no hub for calls, and a bare document asks for an icon.
+    const ignore = () => forget(wrong, /Realtime URL is not configured|favicon\.ico/);
     const same = (what, a, b) => {
       if (JSON.stringify(a) !== JSON.stringify(b))
         wrong.push(`${what}: ${JSON.stringify(a).slice(0, 200)} became ${JSON.stringify(b).slice(0, 200)}`);
@@ -102,6 +107,7 @@ export default {
     await win(page).locator('textarea').press('Control+o');
     for (const name of ['From React.txt', 'From Rust.txt'])
       await page.getByText(name).first().waitFor().catch(() => wrong.push(`React does not list ${name}`));
+    ignore();
   },
 
   async 'one press, one call'({ page, base, game, wrong }) {
@@ -126,8 +132,14 @@ export default {
     await open(page, 'Sync');
     await win(page).getByRole('button', { name: 'Turn on sync' }).dblclick();
     await expect('turning sync on, pressed twice', ['POST /api/dunesday/sync']);
-    await tick(page);
-    await win(page).getByRole('button', { name: /Watched/ }).first().click();
+    await open(page, 'Calendar');
+    // Both within the wait before a save, however slow the machine is at finding them.
+    await win(page).evaluate(async (window) => {
+      for (let i = 0; i < 2; i++) {
+        [...window.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Watched').click();
+        await new Promise((done) => setTimeout(done, 200));
+      }
+    });
     await expect('two ticks', ['PUT /api/dunesday/sync/ID'], 2800);
     await open(page, 'Sync');
     // The server refuses an address that is not Discord's, so nothing is posted anywhere.
@@ -146,8 +158,13 @@ export default {
     await win(page).locator('textarea').press('Enter');
     await expect('a question by Enter', ['POST /api/dunesday/ask']);
     await open(page, 'Sync');
+    // It is asked twice, as React asks.
     await win(page).getByRole('button', { name: 'Turn off sync' }).click();
+    await expect('the first press of turning sync off', []);
+    await win(page).getByRole('button', { name: /^Click again/ }).click();
     await expect('turning sync off', ['DELETE /api/dunesday/sync/ID']);
+    // The refused address above is meant to be refused.
+    forget(wrong, /\/discord|status of 400/);
   },
 
   async 'every program opens, and a painted picture is kept'({ page, base, game, wrong }) {
@@ -176,13 +193,66 @@ export default {
     await pause(page, 1200);
     const painted = await page.evaluate(() => {
       const { state } = JSON.parse(localStorage.getItem('dunesday:os'));
-      return Object.values(state.vfs).find((node) => node.name.startsWith('Stroke'))?.content?.slice(0, 22);
+      return Object.values(state.vfs).find((node) => node.name.startsWith('Stroke'))?.content;
     });
-    if (painted !== 'data:image/png;base64,') wrong.push(`the picture was kept as ${painted}`);
+    if (!painted?.startsWith('data:image/png;base64,')) wrong.push(`the picture was kept as ${painted?.slice(0, 30)}`);
+    // The stroke is in it: a sheet that is only white would be a PNG too.
+    const dark = await page.evaluate(async (address) => {
+      const picture = Object.assign(new Image(), { src: address });
+      await picture.decode();
+      const sheet = Object.assign(document.createElement('canvas'), { width: picture.width, height: picture.height });
+      sheet.getContext('2d').drawImage(picture, 0, 0);
+      const { data } = sheet.getContext('2d').getImageData(0, 0, picture.width, picture.height);
+      return data.filter((value, i) => i % 4 === 0 && value < 128).length;
+    }, painted);
+    if (!(dark > 50)) wrong.push(`the stroke is not in the picture (${dark} dark pixels)`);
     await open(page, 'Explorer');
     await win(page).getByText('Pictures', { exact: true }).first().click();
     await win(page).getByText(/^Stroke/).first().dblclick();
     await win(page).locator('img, canvas').first().waitFor().catch(() => wrong.push('Photos does not show it'));
+  },
+
+  async 'what is dragged goes where it is dragged'({ page, base, game, wrong }) {
+    await logon(page, base + game.path);
+    const drag = async (from, x, y) => {
+      const box = await from.boundingBox();
+      const at = [box.x + Math.min(box.width / 2, 40), box.y + Math.min(box.height / 2, 10)];
+      await page.mouse.move(...at);
+      await page.mouse.down();
+      await page.mouse.move(at[0] + x, at[1] + y, { steps: 8 });
+      await page.mouse.up();
+      await pause(page, 500);
+    };
+    const moved = async (what, element, x, y) => {
+      const before = await element.boundingBox();
+      await drag(element, x, y);
+      const after = await element.boundingBox();
+      if (Math.abs(after.x - before.x - x) > 12 || Math.abs(after.y - before.y - y) > 12)
+        wrong.push(`${what} went ${Math.round(after.x - before.x)},${Math.round(after.y - before.y)}, not ${x},${y}`);
+    };
+    const window = win(page);
+    const before = await window.boundingBox();
+    await drag(window.locator('.title-bar'), 120, 60);
+    const after = await window.boundingBox();
+    if (Math.abs(after.x - before.x - 120) > 12 || Math.abs(after.y - before.y - 60) > 12)
+      wrong.push(`the window went ${after.x - before.x},${after.y - before.y}`);
+    await window.locator('.title-bar button[aria-label^="Close"]').click();
+    await moved('a gadget', page.locator('.ds-gadget').first(), -300, 120);
+    await page.locator('.ds-dicon').filter({ hasText: 'Read Me' }).dragTo(page.locator('.ds-dicon').filter({ hasText: 'Recycle Bin' }));
+    await pause(page, 500);
+    if (await page.locator('.ds-dicon').filter({ hasText: 'Read Me' }).count()) wrong.push('the file is not recycled');
+
+    // A card of the deal that may go somewhere is found by the game itself: here the stock is turned and a card held.
+    await open(page, 'Solitaire');
+    const card = win(page).locator('[data-drag]').filter({ visible: true }).last();
+    const held = await card.boundingBox();
+    await page.mouse.move(held.x + held.width / 2, held.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(held.x + held.width / 2 - 200, held.y - 150, { steps: 8 });
+    await pause(page, 300);
+    const now = await win(page).innerHTML();
+    await page.mouse.up();
+    if (!/drag|lift/.test(now)) wrong.push('a held card does not follow');
   },
 
   async 'the keyboard alone'({ page, base, game, wrong }) {

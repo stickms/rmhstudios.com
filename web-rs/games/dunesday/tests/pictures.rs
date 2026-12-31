@@ -32,7 +32,7 @@ fn photos(stage: &mut Stage<Dunesday>, id: u32, msg: Photos) {
 
 /// A stroke on a canvas that lies at the window's corner at its own size.
 fn stroke(phase: &str, x: f64, y: f64, button: i16) -> Stroke {
-    Stroke { phase: phase.into(), at: vec![x, y, 0.0, 0.0, 0.0, 640.0, 400.0], shift: false, button }
+    Stroke { phase: phase.into(), at: vec![x, y, 0.0, 0.0, 0.0, 640.0, 400.0, 1280.0, 800.0], shift: false, button }
 }
 
 fn drag(stage: &mut Stage<Dunesday>, id: u32, from: (f64, f64), to: (f64, f64), button: i16) {
