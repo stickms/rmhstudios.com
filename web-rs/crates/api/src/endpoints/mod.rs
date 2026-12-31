@@ -3,6 +3,9 @@
 use crate::endpoint::Endpoint;
 
 mod admin;
+mod admin_communities;
+mod admin_notes;
+mod admin_records;
 mod bookmarks;
 mod builds;
 mod calls;
@@ -40,6 +43,9 @@ mod waiting;
 pub fn all() -> Vec<Endpoint> {
     [
         admin::endpoints(),
+        admin_communities::endpoints(),
+        admin_notes::endpoints(),
+        admin_records::endpoints(),
         bookmarks::endpoints(),
         builds::endpoints(),
         calls::endpoints(),

@@ -2,7 +2,8 @@
 import type { Case, Domain, World } from "./cases";
 import { insert } from "./insert";
 
-const id = ({ ids }: World, name: string | number) => `${ids.member}-adm-${name}`;
+const id = ({ ids }: World, name: string | number) =>
+  `${ids.member}-adm-${name}`;
 const day = (n: number) => new Date(Date.UTC(2026, 0, n)).toISOString();
 /** A domain name of this run. */
 const host = (world: World, name: string) =>
@@ -40,10 +41,10 @@ const macroRows = (world: World) => [
 ];
 
 async function rule(world: World) {
-  await world.db.query("delete from link_domain_rule where domain like $1 or domain like $2", [
-    `%${host(world, "new")}`,
-    `%${host(world, "gone")}`,
-  ]);
+  await world.db.query(
+    "delete from link_domain_rule where domain like $1 or domain like $2",
+    [`%${host(world, "new")}`, `%${host(world, "gone")}`],
+  );
   await insert(world.db, "link_domain_rule", [
     {
       domain: host(world, "gone"),
@@ -64,7 +65,9 @@ const ruleRows = (world: World) => [
 ];
 
 async function prompts(world: World) {
-  await world.db.query("delete from qotd_prompt where text like 'Case prompt%'");
+  await world.db.query(
+    "delete from qotd_prompt where text like 'Case prompt%'",
+  );
   await insert(
     world.db,
     "qotd_prompt",
@@ -91,7 +94,10 @@ const promptRows = () => [
   },
 ];
 
-const get = (endpoint: string, paths: Case["paths"]): Case => ({ endpoint, paths });
+const get = (endpoint: string, paths: Case["paths"]): Case => ({
+  endpoint,
+  paths,
+});
 
 export const admin: Domain = {
   name: "admin",
@@ -224,7 +230,9 @@ export const admin: Domain = {
 
     // Links of the member: two to one host, one proven. Others claim it too, more than are shown.
     const claimed = host(world, "claimed");
-    const sharers = Array.from({ length: 13 }, (_, n) => id(world, `sharer${n}`));
+    const sharers = Array.from({ length: 13 }, (_, n) =>
+      id(world, `sharer${n}`),
+    );
     await insert(
       db,
       "user",
@@ -236,7 +244,11 @@ export const admin: Domain = {
         updatedAt: day(1),
       })),
     );
-    const link = (n: number, userId: string, more: Record<string, unknown>) => ({
+    const link = (
+      n: number,
+      userId: string,
+      more: Record<string, unknown>,
+    ) => ({
       id: id(world, `link${n}`),
       userId,
       url: `https://${claimed}/${n}`,
@@ -257,7 +269,9 @@ export const admin: Domain = {
     ]);
 
     // Communities whose owner is gone: banned for now, deleted, and one who is well.
-    const owners = ["was-banned", "was-deleted", "is-well"].map((n) => id(world, n));
+    const owners = ["was-banned", "was-deleted", "is-well"].map((n) =>
+      id(world, n),
+    );
     await insert(
       db,
       "user",
@@ -315,8 +329,20 @@ export const admin: Domain = {
       })),
     );
     await insert(db, "link_domain_rule", [
-      { domain: host(world, "seeded"), kind: "ALLOW", note: null, addedById: boss, createdAt: day(2) },
-      { domain: host(world, "other-seeded"), kind: "DENY", note: 'x "y"', addedById: boss, createdAt: day(3) },
+      {
+        domain: host(world, "seeded"),
+        kind: "ALLOW",
+        note: null,
+        addedById: boss,
+        createdAt: day(2),
+      },
+      {
+        domain: host(world, "other-seeded"),
+        kind: "DENY",
+        note: 'x "y"',
+        addedById: boss,
+        createdAt: day(3),
+      },
     ]);
 
     return { claimed, owners: owners.join(" ") };
@@ -324,17 +350,25 @@ export const admin: Domain = {
   cases: [
     get("GET /api/admin/review-counts", ["/api/admin/review-counts"]),
     get("GET /api/admin/users/$id/owned-communities", (world) =>
-      [...world.seeded.owners!.split(" "), world.ids.member, "nobody-has-this"].map(
-        (user) => `/api/admin/users/${user}/owned-communities`,
-      ),
+      [
+        ...world.seeded.owners!.split(" "),
+        world.ids.member,
+        "nobody-has-this",
+      ].map((user) => `/api/admin/users/${user}/owned-communities`),
     ),
     get("GET /api/admin/market", ["/api/admin/market"]),
     get("GET /api/admin/redemptions", ["/api/admin/redemptions"]),
     get("GET /api/admin/emoji-packs", ["/api/admin/emoji-packs"]),
     get("GET /api/admin/reports/claims", ({ ids }) => [
-      ...[ids.member, ids.other, ids.admin, "nothing", "", "x".repeat(64), "x".repeat(65)].map(
-        (user) => `/api/admin/reports/claims?userId=${user}`,
-      ),
+      ...[
+        ids.member,
+        ids.other,
+        ids.admin,
+        "nothing",
+        "",
+        "x".repeat(64),
+        "x".repeat(65),
+      ].map((user) => `/api/admin/reports/claims?userId=${user}`),
       "/api/admin/reports/claims",
       `/api/admin/reports/claims?userId=nothing&userId=${ids.member}`,
     ]),
@@ -375,7 +409,11 @@ export const admin: Domain = {
       endpoint: "POST /api/admin/link-rules",
       paths: ["/api/admin/link-rules"],
       bodies: (world) => [
-        { domain: `  WWW.${host(world, "new").toUpperCase()}. `, kind: "DENY", note: "  why é  " },
+        {
+          domain: `  WWW.${host(world, "new").toUpperCase()}. `,
+          kind: "DENY",
+          note: "  why é  ",
+        },
         { domain: host(world, "new"), kind: "ALLOW", note: "   " },
         { domain: host(world, "gone"), kind: "ALLOW" },
         { domain: "[::1]", kind: "DENY" },
@@ -392,7 +430,9 @@ export const admin: Domain = {
       ],
       before: async (world) => {
         await rule(world);
-        await world.db.query("delete from link_domain_rule where domain = '[::1]'");
+        await world.db.query(
+          "delete from link_domain_rule where domain = '[::1]'",
+        );
       },
       rows: ruleRows,
     },

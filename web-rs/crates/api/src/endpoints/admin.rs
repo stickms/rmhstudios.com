@@ -73,7 +73,13 @@ pub(crate) async fn record_action(
     Ok(())
 }
 
-fn audit_row(admin: &str, action: &str, kind: &str, target: &str, detail: Option<&str>) -> ([String; 5], Option<String>) {
+fn audit_row(
+    admin: &str,
+    action: &str,
+    kind: &str,
+    target: &str,
+    detail: Option<&str>,
+) -> ([String; 5], Option<String>) {
     (
         [id::cuid(), admin.to_owned(), js::head(action, 64).to_owned(), kind.to_owned(), target.to_owned()],
         detail.map(|detail| js::head(detail, 500).to_owned()),
@@ -331,9 +337,7 @@ async fn macros(ctx: Ctx, (): ()) -> Result<Json<Items<Macro>>, Fail> {
     let sql = r#"select id, title, body from mod_macro where "communityId" is null
         order by "createdAt" desc, id limit 50"#;
     let rows = ctx.db.all("modMacro.site", sql, &[]).await?;
-    let items = rows.iter().map(|row| {
-        Ok(Macro { id: row.try_get(0)?, title: row.try_get(1)?, body: row.try_get(2)? })
-    });
+    let items = rows.iter().map(|row| Ok(Macro { id: row.try_get(0)?, title: row.try_get(1)?, body: row.try_get(2)? }));
     Ok(Json(Items { items: items.collect::<Result<_, Fail>>()? }))
 }
 
