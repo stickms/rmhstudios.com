@@ -19,7 +19,8 @@ const ROOT = join(import.meta.dirname, '../..');
 const WORKSPACE = join(ROOT, 'web-rs');
 const TARGET = 'wasm32-unknown-unknown';
 /** A site's script and its WebAssembly, compressed. */
-const MOST_KB = 120;
+/** As a game's: the restaurant's one script carries the motion of ten pages. */
+const MOST_KB = 200;
 const FEATURES = ['bulk-memory', 'multivalue', 'mutable-globals', 'nontrapping-float-to-int', 'reference-types', 'sign-ext'];
 
 const args = process.argv.slice(2);
@@ -29,7 +30,9 @@ const QUICK = args.includes('--quick');
 const STRICT = Boolean(process.env.CI || process.env.WEB_RS_STRICT);
 if (QUICK && STRICT) throw new Error('--quick is not for what ships');
 const PROFILE = QUICK ? 'browser-quick' : 'browser';
-const all = readdirSync(join(WORKSPACE, 'sites')).filter((id) => existsSync(join(WORKSPACE, 'sites', id, 'src/browser.rs')));
+const all = readdirSync(join(WORKSPACE, 'sites')).filter((id) =>
+  ['src/browser.rs', 'src/browser/mod.rs'].some((file) => existsSync(join(WORKSPACE, 'sites', id, file))),
+);
 const wanted = args.filter((arg) => !arg.startsWith('--'));
 const unknown = wanted.filter((id) => !all.includes(id));
 if (unknown.length) throw new Error(`no such site: ${unknown.join(', ')}`);
