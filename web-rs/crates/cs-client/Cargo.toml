@@ -10,8 +10,11 @@ publish.workspace = true
 [dependencies]
 libm = "0.2"
 source-bots = { path = "../source-bots" }
+source-client = { path = "../source-client" }
 source-cs = { path = "../source-cs" }
 source-formats = { path = "../source-formats" }
+source-play = { path = "../source-play" }
+source-render = { path = "../source-render" }
 source-server = { path = "../source-server" }
 source-sim = { path = "../source-sim" }
 tf2-client = { path = "../tf2-client" }
@@ -25,3 +28,8 @@ serde_json = { workspace = true, features = ["float_roundtrip"] }
 
 [lints]
 workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+gl = { path = "../../games/gl" }
+kit = { path = "../../games/kit" }

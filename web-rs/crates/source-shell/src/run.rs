@@ -1,12 +1,12 @@
 use kit::cx::Touch;
 use kit::{Cx, Html, Start, html};
-use maud::PreEscaped;
 use serde::de::DeserializeOwned;
 use source_play::{Client, ClientEvent, Connection, HudCommand};
 use source_play::{LoadStage, Phase, StageState, Trouble};
 use tf2_client::Game;
 use tf2_client::input::{Action, key_label};
 use tf2_client::settings::{self, Settings, Switch};
+use tf2_net::load::STAGES;
 use tf2_ui::{Btn, IconBtn, Kind, Size, icons};
 
 use crate::files::Files;
@@ -213,7 +213,7 @@ impl Shell {
     pub fn running(&self) -> bool {
         self.run.as_ref().is_some_and(|run| run.phase == Phase::Running)
     }
-    pub fn client(&mut self) -> Option<&mut dyn Client> {
+    pub fn client(&mut self) -> Option<&mut (dyn Client + 'static)> {
         self.run.as_mut().map(|run| run.client.as_mut())
     }
     pub fn sharpness(&self) -> f64 {
@@ -250,7 +250,7 @@ impl Shell {
         run.client.input().suspended = is;
         run.client.command(HudCommand::Pause(is));
         if is {
-            run.fingers.end(run.client.input());
+            run.fingers.end(&mut run.client.input());
         } else {
             run.shut = now;
             web::key(None);
@@ -369,7 +369,7 @@ impl Shell {
 
     fn finger<M: 'static>(&mut self, touch: &Touch, cx: &mut Cx<M>) {
         let Some(run) = &mut self.run else { return };
-        let then = run.fingers.touch(&touch.on, touch.id, touch.up, self.game, run.client.input());
+        let then = run.fingers.touch(&touch.on, touch.id, touch.up, self.game, &mut run.client.input());
         if then != touch::Then::Nothing && self.settings.touch.haptics && self.device.haptics {
             cx.vibrate(8);
         }
@@ -383,11 +383,13 @@ impl Shell {
         let Some(run) = &mut self.run else { return };
         let menu = run.menu || run.pause.is_some();
         let on = (&self.settings, &self.device.screen);
-        run.fingers.follow(&cx.hands.fingers, menu, self.game, on, run.client.input());
+        run.fingers.follow(&cx.hands.fingers, menu, self.game, on, &mut run.client.input());
         run.client.frame(cx.now);
-        let input = run.client.input();
-        run.menu = input.menu_open;
-        run.busy = input.menu_open || input.suspended || input.cursor;
+        {
+            let input = run.client.input();
+            run.menu = input.menu_open;
+            run.busy = input.menu_open || input.suspended || input.cursor;
+        }
         let phase = run.client.phase();
         if phase != run.phase {
             run.phase = phase;
@@ -423,10 +425,9 @@ impl Shell {
         let run = self.run.as_ref().filter(|run| run.phase == Phase::Loading)?;
         let progress = run.client.progress();
         let title = if progress.title.is_empty() { &run.title } else { &progress.title };
-        let waits = |stage: &&LoadStage| {
-            matches!(progress.stage(**stage).state, StageState::Pending | StageState::Active)
-        };
-        let stage = LoadStage::ALL.iter().find(waits).map_or("", |stage| stage_name(*stage));
+        let waits =
+            |stage: &&LoadStage| matches!(progress.stage(**stage).state, StageState::Pending | StageState::Active);
+        let stage = STAGES.iter().find(waits).map_or("", |stage| stage_name(*stage));
         Some(Loading { title: title.clone(), share: progress.fraction(), stage })
     }
 
@@ -513,7 +514,7 @@ impl Shell {
                 data-calm=(self.settings.reduced_flashing) data-touch=[touches.then_some("true")] {
                 div class="tf2g-safe-probe" aria-hidden="true" {}
                 (hud::view(state, look))
-                @if let Some(own) = &around.hud { (PreEscaped(own.0.as_str())) }
+                @if let Some(own) = &around.hud { (own) }
                 @if touches && run.pause.is_none() {
                     (run.fingers.view(state, &self.settings, run.menu, self.touch_row(run, to)))
                 }
@@ -536,7 +537,11 @@ impl Shell {
         tf2_ui::icon(if run.copied { icons::CHECK } else { icons::LINK_2 }, class)
     }
     fn full_name(&self) -> &'static str {
-        if self.device.full { t().s("play_exit_fullscreen", "Exit full screen") } else { t().s("play_fullscreen", "Full screen") }
+        if self.device.full {
+            t().s("play_exit_fullscreen", "Exit full screen")
+        } else {
+            t().s("play_fullscreen", "Full screen")
+        }
     }
     fn full_icon(&self, class: &str) -> Html {
         if self.device.full { art::icon("Shrink", class) } else { tf2_ui::icon(icons::EXPAND, class) }
@@ -560,7 +565,7 @@ impl Shell {
                         span class="font-mono text-xs" { (room) }
                     }
                 }
-                @if let Some(own) = &around.corner { (PreEscaped(own.0.as_str())) }
+                @if let Some(own) = &around.corner { (own) }
                 button type="button" class="tf2g-play-chip" data-key="full" data-do=(to(Msg::Full)) aria-label=(self.full_name()) title=(self.full_name()) {
                     (self.full_icon("size-4"))
                 }
@@ -603,13 +608,13 @@ impl Shell {
                 h2 class="tf2hud-title text-center text-3xl sm:text-4xl" { (title) }
                 div class="tf2g-play-bar w-72 max-w-full" aria-hidden="true" { span style={ "width:" (whole(progress.fraction())) "%" } {} }
                 ul class="grid w-72 max-w-full gap-1.5 text-xs" {
-                    @for stage in LoadStage::ALL {
-                        @let at = progress.stage(*stage);
+                    @for stage in STAGES {
+                        @let at = progress.stage(stage);
                         @if at.state != StageState::Skipped {
                             @let done = at.state == StageState::Done;
                             @let n = whole(if done { 1.0 } else { at.done / at.total.max(1.0) });
                             li class="flex items-center gap-2" data-state=(at.state.word()) {
-                                span class={ "w-20 shrink-0 " (if done { "text-app-text" } else { "text-app-text-muted" }) } { (stage_name(*stage)) }
+                                span class={ "w-20 shrink-0 " (if done { "text-app-text" } else { "text-app-text-muted" }) } { (stage_name(stage)) }
                                 span class="tf2g-play-bar tf2g-play-bar-thin min-w-0 flex-1" aria-hidden="true" { span style={ "width:" (n) "%" } {} }
                                 span class="w-9 text-end tabular-nums text-app-text-dim" { (t.with("play_percent", "{{n}}%", &[("n", &n)])) }
                             }

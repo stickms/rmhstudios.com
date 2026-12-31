@@ -1,11 +1,9 @@
 //! `/half-life-2`: the demo of Half-Life 2, Point Insertion, as far as its licence has maps (the React version is
 //! `components/sp-game/Hl2PlayPage.tsx`).
 
-use source_play::{Client, Settings};
 use source_shell::sp::{Page, Sp};
 use source_shell::t;
 use source_sp::constants::SpGame;
-use source_sp::save::SpSave;
 
 pub struct HalfLife2;
 
@@ -27,9 +25,6 @@ impl Sp for HalfLife2 {
             1 => Some(t.s("play_hl2_ch2", "Point Insertion: City 17 Plaza")),
             _ => None,
         }
-    }
-    fn client(map: &str, save: Option<SpSave>, settings: &Settings) -> Box<dyn Client> {
-        source_shell::sp::client(Self::GAME, map, save, settings)
     }
 }
 

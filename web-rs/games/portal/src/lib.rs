@@ -1,10 +1,8 @@
 //! `/portal`: Portal's test chambers 00 to 10 (the React version is `components/sp-game/PortalPlayPage.tsx`).
 
-use source_play::{Client, Settings};
 use source_shell::sp::{Page, Sp};
 use source_shell::t;
 use source_sp::constants::SpGame;
-use source_sp::save::SpSave;
 
 pub struct Portal;
 
@@ -31,9 +29,6 @@ impl Sp for Portal {
             6 => t.s("play_portal_ch06", "Test Chamber 10"),
             _ => return None,
         })
-    }
-    fn client(map: &str, save: Option<SpSave>, settings: &Settings) -> Box<dyn Client> {
-        source_shell::sp::client(Self::GAME, map, save, settings)
     }
 }
 

@@ -25,9 +25,9 @@ pub mod options;
 mod run;
 #[cfg(feature = "sp")]
 pub mod sp;
+pub mod still;
 pub mod tables;
 pub mod touch;
-pub mod still;
 mod web;
 
 pub use run::{Around, Loading, Make, Shell};
@@ -35,8 +35,15 @@ pub use run::{Around, Loading, Make, Shell};
 use kit::cx::{Live, Touch};
 use serde::{Deserialize, Serialize};
 
-/// `data/shell.json` (`pnpm games:tables source-shell`).
-pub static SHELL: tables::Shell = kit::table!("shell");
+mod table {
+    use kit::data::{List, Text};
+
+    use crate::tables::{Art, Drawings, Drawn, Map, Maps, Name};
+
+    /// `data/shell.json` (`pnpm games:tables source-shell`).
+    pub static SHELL: Drawings = kit::table!("shell");
+}
+pub use table::SHELL;
 
 /// The words of the games' pages.
 pub fn t() -> kit::T {

@@ -38,8 +38,6 @@ Unproven:
 
 Not written:
 
-- The rest of the engine's `sim/entities/effects.ts` (sounds, sprites, particles, fog and screen effects of a map). The
-  props are here, in `props.rs`, because the engine has none yet; TF2 needs them too.
 - A dedicated server for Counter-Strike: `source-server`'s binary and door run TF2 only.
 - The console's half for TF2 (`tf2-server.ts`): `server_console.rs` has the limits and permissions with Counter-Strike's
   commands and can be the pattern for it.
@@ -47,3 +45,50 @@ Not written:
 TF2's bouncing projectiles: read against the TypeScript, no second touch in one tick is lost, because a pipe or sticky
 answers its own collision on both sides and the others go where they touch. No recording was made for it. The default
 bounce in `Class::resolve_fly_collision` would lose one for a class that lives through its touch; its comment says so.
+
+## Map effects and props of the shared engine
+
+`web-rs/crates/source-sim/src/game/entities/{effects,props}.rs` against `lib/tf2-game/sim/entities/effects.ts`. The
+recorder is `web-rs/crates/source-sim/traces/run.sh effects`.
+
+- Compared on 4 made-up maps of 400 ticks; no real map has run.
+- No prop collides, in the TypeScript either: nothing there calls `setPropBoundsResolver` or `addMapPropCollision`.
+- `soundlevel_for_radius` is also in `source-client`'s `audio/attenuation.rs`, which `source-sim` cannot use.
+- Of what `registerMapEntities` makes, still missing: flags and capture zones, tracks, trains and the payload's watcher
+  and dispenser. They are being written on `claude/port-q-tf2-b`.
+
+## Half-Life 2 and Portal pages
+
+`web-rs/games/{half-life-2,portal}` on `web-rs/crates/source-shell`, against `components/sp-game` and the shared parts of
+`components/tf2-game`.
+
+Unproven:
+
+- No level has run in the page: this machine has no map or menu files. In Chromium the menus were seen with an empty menu
+  index, and starting a map up to the client's own error. The HUD, the pause menu, the touch controls and the prompt to
+  click were pressed only in `cargo test`, with a game that does nothing (`source_shell::still`).
+- The pointer lock, Escape while it is locked, full screen, the Ctrl+W guard and rebinding a key in the browser.
+- The game's own words for the options and keys (`web/real.rs`, `files`): only the site's own were seen.
+- Firefox, Arabic, and `rust-games.mjs` were not run.
+- The size: only the quick build was made, 2,483 KB. `most` is 2000 in both `page.json`, a guess until the real build.
+
+Not written:
+
+- The developer's console: no panel in Rust to put in. So no "Console" in the pause menu, no backquote key, no net graph,
+  `?console=1` or binds to commands, though the options still offer to turn it on. `ClientEvent::Print` goes nowhere.
+- TF2's parts of the touch controls and of the options (class buttons, chat, voice, name, the advanced list).
+- The hint text and centre messages of a level (`hud.center`): React does not draw them for these games either.
+- iOS Safari's own pinch (`gesturestart`) is held back by `touch-action` alone.
+
+Different from React:
+
+- The main menu is taken off the page while a game is on, so its entrance plays again on coming back.
+- A game's own menu says Quit with a button; the plain one has a link to `/games`.
+
+For others to change:
+
+- `scripts/web-rs/__tests__/games.test.ts` wants more than ten words in a game's own `src` and does not read
+  `source-shell`: it fails for both games (4 and 9 words). The 129 words of `source-shell` were compared with the English
+  catalog by hand and are equal. The same test fails for the three `tf2-*` games, which have no `features/<id>/`.
+- `cargo clippy -D warnings` stops at nine places in `crates/tf2-client`, none of them from this work.
+- The catalog's cards are still in `lib/catalog/games/`; the two manifests name none.

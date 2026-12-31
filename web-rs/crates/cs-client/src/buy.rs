@@ -56,9 +56,10 @@ pub fn entries(table: &WeaponTable, team: i32, money: f64, group: Group) -> Vec<
             .map(|(command, item, price, _)| entry(command, table.gear.get(*item).map_or(*price, |g| g.price)))
             .collect();
     }
-    let ours = table.weapons.iter().filter(|w| {
-        Group::of(w.category) == Some(group) && w.price > 0.0 && (w.team == 0 || w.team == team)
-    });
+    let ours = table
+        .weapons
+        .iter()
+        .filter(|w| Group::of(w.category) == Some(group) && w.price > 0.0 && (w.team == 0 || w.team == team));
     let mut all: Vec<Entry> = ours.map(|w| entry(&w.short, w.price)).collect();
     all.sort_by(|a, b| a.price.total_cmp(&b.price).then_with(|| a.command.cmp(&b.command)));
     all

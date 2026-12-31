@@ -28,17 +28,20 @@ web-rs/games/gl/            the 3D renderer, and its proof beside three.js
 - **Its own WebAssembly.** `scripts/web-rs/games.mjs` builds one file for each game, which only its page names. No other
   page gets a byte more. Over 200 KB compressed the build fails.
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
-  So a change to a rule goes into both until the React version is deleted; the traces fail when only one has it.
+  `"unfinished": true` in `page.json` keeps a game out of what ships: it is built only when it is named
+  (`machine.sh game <id>`). Take it out when the game can be played. So a change to a rule goes into both until the
+  React version is deleted; the traces fail when only one has it.
 
 ### More addresses than one, and apps
 
 `page.json` says what no `feature.ts` does:
 
 - `app`: `path`, `namespaces` and `back` (where its way out leads) of an app that is not under `features/`.
-- `pages`: the addresses one crate draws, `$x` standing for any one part. Each has its own head: `head` is what its React
-  route gives `buildMeta`, `noindex` the title of a page kept out of the index, `crumbs` the pages above it. The game
-  reads where it is with `Start::path()`. An address that is not listed stays React's.
-- `waits`: why an address is React's for now, though it is written. `WEB_RS_WAITING=1` draws it, on a machine of one's own.
+- `pages`: the addresses one crate draws, `$x` standing for any one part. Each has its own head: `head` is what its
+  React route gives `buildMeta`, `noindex` the title of a page kept out of the index, `crumbs` the pages above it. The
+  game reads where it is with `Start::path()`. An address that is not listed stays React's.
+- `waits`: why an address is React's for now, though it is written. `WEB_RS_WAITING=1` draws it, on a machine of one's
+  own.
 - `members`: a visitor gets React's page, which sends them to sign in.
 
 What several crates share, and is no game's, is a crate in `web-rs/crates/`: `tf2-hud` and `tf2-loadout` have the logic
@@ -62,37 +65,37 @@ frame in a large scene belongs on a canvas.
 
 ## The kit
 
-| For                  | Use                                                                                                                            |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| A game               | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                      |
-| A press              | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                         |
-| A field              | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                      |
-| Same element?        | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                     |
-| A dialog             | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                     |
-| What a message does  | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                           |
-| Playing with others  | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself     |
-| Drawing              | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again |
-| Held keys, pointer   | `cx.hands` in a game with a canvas                                                                                             |
-| Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                      |
-| Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`    |
-| Asking the hub       | `cx.call(name, &data)`: the answer comes as a `Live::Event` of the same name                                                   |
-| A tab strip          | `role="tablist"` and `role="tab"`: the arrows, Home and End go round it. Only the tab that is on has `tabindex="0"`            |
-| A picture that fails | `data-fallback` on an `img`: the address shown instead                                                                         |
-| Shaders              | `kit::data::shaders("src/…")` in `build.rs`, `kit::shader!("x.glsl")`: without comments and spaces                             |
-| A file of `public/`  | `start.asset("/music/x.mp3")`: its address, on the CDN where the build has one                                                 |
+| For                  | Use                                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| A game               | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                         |
+| A press              | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                            |
+| A field              | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                         |
+| Same element?        | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                        |
+| A dialog             | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                        |
+| What a message does  | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                              |
+| Playing with others  | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself        |
+| Drawing              | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again    |
+| Held keys, pointer   | `cx.hands` in a game with a canvas                                                                                                |
+| Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                         |
+| Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`       |
+| Asking the hub       | `cx.call(name, &data)`: the answer comes as a `Live::Event` of the same name                                                      |
+| A tab strip          | `role="tablist"` and `role="tab"`: the arrows, Home and End go round it. Only the tab that is on has `tabindex="0"`               |
+| A picture that fails | `data-fallback` on an `img`: the address shown instead                                                                            |
+| Shaders              | `kit::data::shaders("src/…")` in `build.rs`, `kit::shader!("x.glsl")`: without comments and spaces                                |
+| A file of `public/`  | `start.asset("/music/x.mp3")`: its address, on the CDN where the build has one                                                    |
 | Several addresses    | `start.path()`, `query`; `cx.push(url, title)` goes to another, `Game::address` hears the way back, `cx.address(url)` rewrites it |
-| A link to one's own  | `a href="…" data-do=…`: the game answers a plain press, the browser one that asks for a new tab                                |
-| The page around it   | `cx.copy(text, then)`, `cx.session`, `cx.gzip`, `cx.to_end(selector)`, `cx.reveal(selector)`                                   |
-| Recorded sound       | `cx.sample(url, volume)`, `cx.tracks(&urls, volume)`; `cx.tape` where the time has to be exact                                 |
-| What others wait on  | `cx.metronome(Some(50.0))` and `Game::beat`: a hidden tab does not slow it down                                                |
-| What the kit lacks   | `cx.run(\|send\| …)`: the game's own browser code; `cx.attach` and `cx.command` for a part that stays (a microphone)           |
-| Sharp or fast        | `Game::sharpness()`: how many of the screen's pixels the canvas has                                                            |
-| Sounds               | `kit::sound`: oscillators and noise, said as data                                                                              |
-| Words                | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                  |
-| Tables               | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                               |
-| JSON                 | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                      |
-| Sums                 | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                              |
-| Tests                | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                              |
+| A link to one's own  | `a href="…" data-do=…`: the game answers a plain press, the browser one that asks for a new tab                                   |
+| The page around it   | `cx.copy(text, then)`, `cx.session`, `cx.gzip`, `cx.to_end(selector)`, `cx.reveal(selector)`                                      |
+| Recorded sound       | `cx.sample(url, volume)`, `cx.tracks(&urls, volume)`; `cx.tape` where the time has to be exact                                    |
+| What others wait on  | `cx.metronome(Some(50.0))` and `Game::beat`: a hidden tab does not slow it down                                                   |
+| What the kit lacks   | `cx.run(\|send\| …)`: the game's own browser code; `cx.attach` and `cx.command` for a part that stays (a microphone)              |
+| Sharp or fast        | `Game::sharpness()`: how many of the screen's pixels the canvas has                                                               |
+| Sounds               | `kit::sound`: oscillators and noise, said as data                                                                                 |
+| Words                | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                     |
+| Tables               | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                                  |
+| JSON                 | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                         |
+| Sums                 | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                                 |
+| Tests                | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                                 |
 
 It does by itself: Recents, playtime and card drops, crash reports, the screen that stays lit, moves to and from the
 site.
@@ -143,6 +146,7 @@ pnpm rs:compare tf2-hud scene          # writes the few cases the tests keep, an
 pnpm rs:compare tf2-hud scene 6000     # asks that many
 pnpm rs:compare tf2-hud scene --why 7  # both answers to one
 ```
+
 A trace whose engine uses sines imports `scripts/web-rs/sums.ts` first: V8's differ from Rust's in the last bit, and
 `Math.sin` and `cos` are then the same sums.
 

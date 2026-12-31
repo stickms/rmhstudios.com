@@ -6,6 +6,11 @@ use crate::hud::Screen;
 /// Hears of the shell's own messages.
 pub type Send = std::rc::Rc<dyn Fn(Msg)>;
 
+/// What a key becomes. None is Escape.
+pub type Then = Box<dyn Fn(Option<String>) -> Msg>;
+/// Who waits for a key: the row of the list it is for, what it becomes, and who hears of it.
+pub type Wait = (String, Then, Send);
+
 #[derive(Clone, Debug, Default)]
 pub struct Device {
     pub screen: Screen,
@@ -23,7 +28,7 @@ pub struct Device {
 
 #[cfg(not(target_arch = "wasm32"))]
 mod none {
-    use super::{Device, Msg, Send};
+    use super::{Device, Send, Wait};
     use tf2_client::Game;
 
     pub fn device() -> Device {
@@ -33,7 +38,7 @@ mod none {
     pub fn files(_: Game, _: Send) {}
     pub fn guard(_: bool) {}
     pub fn full(_: bool) {}
-    pub fn key(_: Option<(String, Box<dyn Fn(Option<String>) -> Msg>, Send)>) {}
+    pub fn key(_: Option<Wait>) {}
 }
 #[cfg(not(target_arch = "wasm32"))]
 pub use none::*;

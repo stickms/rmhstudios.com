@@ -29,8 +29,14 @@ pub fn is_safe(path: &str) -> bool {
         && path.split('/').all(|part| !part.is_empty() && !part.starts_with(['.', '_']))
 }
 
-/// The address of a file; None for a path that is not one.
+/// The address of a file; None for a path that is not one. `loadout/<name>.glb` is of the loadout's own models, which
+/// have names and no hashes.
 pub fn url(game: Game, path: &str) -> Option<String> {
+    if let Some(name) = path.strip_prefix("loadout/") {
+        let known = |b: u8| b.is_ascii_alphanumeric() || b"_.-".contains(&b);
+        let good = name.bytes().all(known) && name.ends_with(".glb") && !name.starts_with('.');
+        return good.then(|| ["/api/tf2-loadout/models/", name].concat());
+    }
     is_safe(path).then(|| base(game) + path)
 }
 
@@ -107,6 +113,12 @@ pub trait Fetch {
 pub struct Memory {
     pub files: HashMap<String, Vec<u8>>,
     asked: VecDeque<String>,
+}
+
+impl Memory {
+    pub fn new(files: HashMap<String, Vec<u8>>) -> Self {
+        Self { files, asked: VecDeque::new() }
+    }
 }
 
 impl Fetch for Memory {
@@ -197,8 +209,11 @@ mod tests {
     #[test]
     fn only_a_published_file_has_an_address() {
         assert_eq!(url(Game::Hl2, "maps/index.json").as_deref(), Some("/api/hl2-game/assets/maps/index.json"));
+        let part = url(Game::Tf2, "loadout/c_hat.glb");
+        assert_eq!(part.as_deref(), Some("/api/tf2-loadout/models/c_hat.glb"));
         for bad in [
             "maps/../x.json",
+            "loadout/../x.glb",
             "maps/_state.json",
             "/maps/a.json",
             "maps//a.json",

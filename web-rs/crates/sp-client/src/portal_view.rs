@@ -35,7 +35,7 @@ void main() {
 const OVAL: &str = "
 uniform sampler2D uSeen;
 uniform float uHasSeen;
-uniform vec3 uColor;
+uniform vec3 uTint;
 uniform float uTime;
 in vec2 vLocal;
 void main() {
@@ -47,14 +47,14 @@ void main() {
   } else {
     float a = atan(vLocal.y, vLocal.x);
     float s = 0.5 + 0.5 * sin(a * 3.0 - uTime * 2.5 + r * 9.0);
-    col = mix(uColor * 0.25, uColor, s * (1.0 - r * 0.6));
+    col = mix(uTint * 0.25, uTint, s * (1.0 - r * 0.6));
   }
-  col = mix(col, uColor, smoothstep(0.78, 1.0, r) * 0.85);
+  col = mix(col, uTint, smoothstep(0.78, 1.0, r) * 0.85);
   outColor = vec4(col, 1.0);
 }
 ";
 const RIM: &str = "
-uniform vec3 uColor;
+uniform vec3 uTint;
 uniform float uTime;
 in vec2 vLocal;
 float hash(float n) { return fract(sin(n) * 43758.5453); }
@@ -66,7 +66,7 @@ void main() {
   float band = 1.0 - smoothstep(0.0, 0.08, abs(r - 1.04));
   float glow = 1.0 - smoothstep(1.0, 1.16, r);
   float k = band * (0.55 + spark * 0.9) + glow * 0.25;
-  outColor = vec4(uColor * k, k);
+  outColor = vec4(uTint * k, k);
 }
 ";
 
@@ -237,7 +237,8 @@ impl PortalView {
             let at = self.visuals.iter().position(|had| had.state.id == p.id).unwrap_or_else(|| {
                 let looks = scene.share(Uniforms::default());
                 let mut add = |geometry, material, order| {
-                    let node = Node { uniforms: Some(looks), ..Node::mesh(geometry, material).order(order) };
+                    let mut node = Node::mesh(geometry, material).order(order);
+                    node.uniforms = Some(looks);
                     scene.add(root, node)
                 };
                 let (oval, rim) = (add(made.oval, made.view, 1), add(made.rim, made.glow, 2));
@@ -250,7 +251,7 @@ impl PortalView {
             stand(&mut scene[visual.oval], basis(p, OFF_WALL));
             stand(&mut scene[visual.rim], basis(p, OFF_WALL + RIM_OFF));
             show(scene, visual, p.open);
-            scene[visual.looks].set("uColor", PORTAL_COLORS[p.which.min(1)]);
+            scene[visual.looks].set("uTint", PORTAL_COLORS[p.which.min(1)]);
             scene[visual.looks].set("uTime", time as f32);
         }
     }
@@ -285,19 +286,13 @@ impl PortalView {
 
     /// Draws what is seen through every portal in sight. Then the picture itself is drawn from `main`, whose ovals
     /// show it. `size` is the canvas's, in pixels.
-    pub fn draw_views(
-        &mut self,
-        stage: &mut dyn Stage,
-        main: &SourceCamera,
-        size: (u32, u32),
-        time: f64,
-        draw: Draw,
-    ) {
+    pub fn draw_views(&mut self, stage: &mut dyn Stage, main: &SourceCamera, size: (u32, u32), time: f64, draw: Draw) {
         self.views = 0;
         let size = (size.0.max(1), size.1.max(1));
         let half = |n: u32| ((f64::from(n) * NESTED_SCALE).floor() as u32).max(1);
         let small = (half(size.0), half(size.1));
-        let main = Eye { camera: SourceCamera { aspect: f64::from(size.0) / f64::from(size.1), ..*main }, begins: None };
+        let main =
+            Eye { camera: SourceCamera { aspect: f64::from(size.0) / f64::from(size.1), ..*main }, begins: None };
         let all = 0..self.visuals.len();
         for x in all.clone() {
             let Some(exit) = self.partner(x).filter(|_| is_visible(&self.visuals[x].state, &main.camera)) else {
@@ -427,7 +422,8 @@ mod tests {
         let mut stage = Empty(scene, root);
         let mut portals = [portal(10, 11, -200.0, 0.0), portal(11, 10, 200.0, 180.0)];
         let mut view = PortalView::new(2.0);
-        let camera = SourceCamera { origin: src(0.0, 0.0, 64.0), angles: src(0.0, 0.0, 0.0), ..SourceCamera::default() };
+        let camera =
+            SourceCamera { origin: src(0.0, 0.0, 64.0), angles: src(0.0, 0.0, 0.0), ..SourceCamera::default() };
         let mut drawn = Vec::new();
         view.sync(&mut stage, &portals, 0.0);
         view.draw_views(&mut stage, &camera, (800, 600), 0.0, &mut |scene, frame| {
@@ -458,10 +454,8 @@ mod tests {
     #[test]
     fn an_eye_comes_out_as_it_went_in() {
         let (a, b) = (portal(10, 11, -200.0, 0.0), portal(11, 10, 200.0, 180.0));
-        let eye = Eye {
-            camera: SourceCamera { origin: src(100.0, 0.0, 64.0), ..SourceCamera::default() },
-            begins: None,
-        };
+        let eye =
+            Eye { camera: SourceCamera { origin: src(100.0, 0.0, 64.0), ..SourceCamera::default() }, begins: None };
         let out = carry(&eye, &passage(&b, &a), &a);
         assert!((out.camera.origin - src(-300.0, 0.0, 64.0)).length() < 1e-9);
         assert!(source_play::view::angle_between(0.0, out.camera.angles.y).abs() < 1e-9);

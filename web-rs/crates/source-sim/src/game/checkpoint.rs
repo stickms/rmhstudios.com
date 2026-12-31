@@ -182,4 +182,14 @@ classes! {
     48 => crate::game::weapons::sniper::SniperDot,
     49 => crate::game::buildings::Building,
     50 => crate::game::buildings::SentryRocket,
+    // 100 to 119: the map's effects and props.
+    100 => crate::game::entities::AmbientGeneric,
+    101 => crate::game::entities::PointEffect,
+    102 => crate::game::entities::EnvShake,
+    103 => crate::game::entities::EnvFade,
+    104 => crate::game::entities::ObserverPoint,
+    105 => crate::game::entities::FogController,
+    106 => crate::game::entities::Inert,
+    107 => crate::game::entities::InfoNull,
+    108 => crate::game::entities::Prop,
 }

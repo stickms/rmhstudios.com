@@ -34,7 +34,7 @@ macro_rules! any_class {
 }
 pub(crate) use any_class;
 
-/// The classes of Counter-Strike's own.
+/// The classes Counter-Strike adds to the engine's.
 pub const FACTORIES: [(&str, Factory); 10] = [
     ("info_player_terrorist", || Box::<CsTeamSpawn>::default()),
     ("info_player_counterterrorist", || Box::<CsTeamSpawn>::default()),

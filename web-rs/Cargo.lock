@@ -384,16 +384,40 @@ dependencies = [
 name = "cs-client"
 version = "0.1.0"
 dependencies = [
+ "gl",
+ "js-sys",
+ "kit",
  "libm",
  "serde",
  "serde_json",
  "source-bots",
+ "source-client",
  "source-cs",
  "source-formats",
+ "source-play",
+ "source-render",
  "source-server",
  "source-sim",
  "tf2-client",
  "tf2-net",
+]
+
+[[package]]
+name = "csgo"
+version = "0.1.0"
+dependencies = [
+ "cs-client",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "source-cs",
+ "source-play",
+ "source-shell",
+ "source-sim",
+ "tf2-client",
+ "tf2-net",
+ "tf2-ui",
 ]
 
 [[package]]
@@ -824,6 +848,17 @@ name = "guardian"
 version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "17e2ac29387b1aa07a1e448f7bb4f35b500787971e965b02842b900afa5c8f6f"
+
+[[package]]
+name = "half-life-2"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "serde_json",
+ "source-shell",
+ "source-sp",
+ "tf2-client",
+]
 
 [[package]]
 name = "hash32"
@@ -1731,6 +1766,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
+name = "portal"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "serde_json",
+ "source-shell",
+ "source-sp",
+ "tf2-client",
+]
+
+[[package]]
 name = "postcard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2488,6 +2534,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "source-shell"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "source-play",
+ "source-sp",
+ "sp-client",
+ "tf2-client",
+ "tf2-hud",
+ "tf2-net",
+ "tf2-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "source-sim"
 version = "0.1.0"
 dependencies = [
@@ -2508,6 +2575,24 @@ dependencies = [
  "serde_json",
  "source-formats",
  "source-sim",
+]
+
+[[package]]
+name = "sp-client"
+version = "0.1.0"
+dependencies = [
+ "gl",
+ "js-sys",
+ "kit",
+ "serde_json",
+ "source-client",
+ "source-formats",
+ "source-play",
+ "source-render",
+ "source-sim",
+ "source-sp",
+ "tf2-client",
+ "tf2-net",
 ]
 
 [[package]]

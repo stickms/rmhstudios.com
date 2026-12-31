@@ -1,7 +1,7 @@
-uniform sampler2D uMap;
+uniform sampler2D uSkin;
 uniform float uHasMap;
-uniform vec3 uColor;
-uniform float uCutoff;
+uniform vec3 uBase;
+uniform float uAlphaCut;
 uniform vec3 uAmbientCube[6];
 uniform vec3 uModelSunDir;
 uniform vec3 uModelSunColor;
@@ -12,13 +12,13 @@ uniform vec3 uFresnel;  // $phongfresnelranges
 uniform vec3 uRim;      // exponent, boost, enabled
 uniform vec3 uSelfIllumTint;
 uniform vec3 uTint;
-uniform vec3 uGlow;
+uniform vec3 uLookGlow;
 uniform float uAlpha;
 uniform float uCloak;
 uniform vec3 uCloakColor;
 uniform vec4 uModelFogColor;
 uniform vec2 uModelFogRange;
-uniform vec4 uSheen;
+uniform vec4 uLookSheen;
 uniform float uSheenTime;
 #ifdef PAINT
 uniform vec3 uPaint;
@@ -71,8 +71,8 @@ void main() {
     if (n < cut) discard;
     edge = smoothstep(cut, cut + 0.07, n);
   }
-  vec4 albedo = uHasMap > 0.5 ? texture(uMap, vUv) : vec4(1.0);
-  albedo.rgb *= uColor;
+  vec4 albedo = uHasMap > 0.5 ? texture(uSkin, vUv) : vec4(1.0);
+  albedo.rgb *= uBase;
 #ifdef PAINT
   // The game's paint tint (BLENDTINTBYBASEALPHA): where the base alpha says, the paint colour
   // multiplies the albedo, replacing it by the material's factor; unpainted, its own tint.
@@ -82,7 +82,7 @@ void main() {
   albedo.a = mix(albedo.a, 1.0, uPaintMasked);
 #endif
 #ifdef ALPHATEST
-  if (albedo.a < uCutoff) discard;
+  if (albedo.a < uAlphaCut) discard;
 #endif
   vec3 n = normalize(vNormalW);
   if (!gl_FrontFacing) n = -n;
@@ -114,7 +114,7 @@ void main() {
   c = mix(c, albedo.rgb * uSelfIllumTint, albedo.a);
 #endif
 #endif
-  if (uSheen.a > 0.0) {
+  if (uLookSheen.a > 0.0) {
     // Killstreak sheen: a rim in the sheen's colour, and a bright band that sweeps along the
     // weapon (a diagonal of its own model space, metres) in 0.8 s, every 2.5 s.
     float sv = 1.0 - clamp(dot(n, v), 0.0, 1.0);
@@ -124,10 +124,10 @@ void main() {
     float rimS = pow(sv, 2.5);
     // Brighter where the weapon is lit, never gone in the dark.
     float lit = clamp(0.3 + 2.5 * dot(c, vec3(0.3, 0.59, 0.11)), 0.3, 1.0);
-    c += uSheen.rgb * uSheen.a * lit * (0.18 * rimS + band * (0.5 + 0.7 * rimS));
+    c += uLookSheen.rgb * uLookSheen.a * lit * (0.18 * rimS + band * (0.5 + 0.7 * rimS));
   }
   c *= uTint;
-  c += uGlow * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.0);
+  c += uLookGlow * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.0);
   if (uCloak > 0.0) c = mix(uCloakColor, c, edge);
 #ifdef TRANSLUCENT
   float a = albedo.a;

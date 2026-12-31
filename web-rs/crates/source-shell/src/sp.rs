@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 use source_play::Client;
 use source_sp::constants::SpGame;
 use source_sp::save::{SpSave, save_key};
-use tf2_client::settings::Settings;
 use tf2_client::Game as Source;
+use tf2_client::settings::Settings;
 
 use crate::run::{Around, Shell};
 use crate::{SHELL, say, t};
@@ -35,7 +35,6 @@ pub trait Sp: 'static {
     fn subtitle() -> &'static str;
     /// The name of a map, by its place in the list of maps.
     fn chapter(at: usize) -> Option<&'static str>;
-    fn client(map: &str, save: Option<SpSave>, settings: &Settings) -> Box<dyn Client>;
 }
 
 #[derive(Serialize, Deserialize)]
@@ -115,7 +114,7 @@ impl<G: Sp> Page<G> {
     /// The saved chapter's place, if it can be played.
     fn saved(&self) -> Option<usize> {
         let save = self.save.as_ref().filter(|save| self.there(&save.map))?;
-        maps(Self::game()).iter().position(|map| &*map.name == save.map)
+        maps(Self::game()).iter().position(|map| *map.name == *save.map)
     }
 
     fn begin(&mut self, at: usize, save: Option<SpSave>, cx: &mut Cx<Msg>) {
@@ -123,7 +122,7 @@ impl<G: Sp> Page<G> {
         self.map = at;
         self.menu.close();
         let name = map.name.0;
-        let make = Box::new(move |settings: &Settings| G::client(name, save.clone(), settings));
+        let make = Box::new(move |settings: &Settings| client(G::GAME, name, save.as_ref(), settings));
         self.shell.play(Self::title(at), make, cx);
     }
 
@@ -263,11 +262,14 @@ impl<G: Sp> Game for Page<G> {
         let loading = self.shell.loading().zip(self.channel.get());
         let loading = loading.map(|(view, channel)| menu::loading(game, channel, self.map, &view, self.aspect()));
         let around = Around { loading, theme: Self::theme(), ..Around::default() };
-        Self::page(Self::theme(), html! {
-            @if playing { (self.shell.view(around, say::<Msg>)) }
-            @else if let Some(channel) = self.channel.get() { main class="app-viewport" { (self.main_menu(channel)) } }
-            @else { (self.plain_menu()) }
-        })
+        Self::page(
+            Self::theme(),
+            html! {
+                @if playing { (self.shell.view(around, say::<Msg>)) }
+                @else if let Some(channel) = self.channel.get() { main class="app-viewport" { (self.main_menu(channel)) } }
+                @else { (self.plain_menu()) }
+            },
+        )
     }
 }
 
@@ -351,7 +353,11 @@ impl<G: Sp> Page<G> {
     }
 }
 
-/// The game itself.
-pub fn client(_game: SpGame, _map: &str, _save: Option<SpSave>, _settings: &Settings) -> Box<dyn Client> {
-    Box::new(crate::still::Still::new(std::rc::Rc::default()))
+/// The game itself, from the map's start or from what was kept.
+pub fn client(game: SpGame, map: &str, save: Option<&SpSave>, settings: &Settings) -> Box<dyn Client> {
+    let mut options = sp_client::Options::new(game, map, settings.clone());
+    if let Some(save) = save {
+        options = options.from_save(save);
+    }
+    Box::new(sp_client::SpClient::new(options))
 }

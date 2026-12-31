@@ -271,8 +271,7 @@ fn scene(of: &Value) -> VcdScene {
 
 /// Materials that Portal's walls of metal, glass and the like are made of.
 fn refuses_portals(name: &str) -> bool {
-    let names =
-        ["metal", "glass", "grate", "grating", "tools/", "black_", "elevator", "fizzler", "observation"];
+    let names = ["metal", "glass", "grate", "grating", "tools/", "black_", "elevator", "fizzler", "observation"];
     names.iter().any(|part| name.contains(part))
 }
 
@@ -320,7 +319,8 @@ mod tests {
     #[test]
     fn the_json_of_a_glb_is_read_and_a_cut_one_is_not() {
         let json = br#"{"scene":0,"scenes":[{"extras":{"mass":5}}]} "#;
-        let mut glb: Vec<u8> = [0x4654_6c67, 2, 0, json.len() as u32, 0x4e4f_534a].iter().flat_map(|n: &u32| n.to_le_bytes()).collect();
+        let mut glb: Vec<u8> =
+            [0x4654_6c67, 2, 0, json.len() as u32, 0x4e4f_534a].iter().flat_map(|n: &u32| n.to_le_bytes()).collect();
         glb.extend(json);
         assert_eq!(extras(&glb), Some(json!({"mass": 5})));
         assert_eq!(extras(&glb[..glb.len() - 1]), None);

@@ -65,7 +65,9 @@ describe.each(games)('%s in Rust', (id) => {
     const english = [...namespaces, 'shared'].map(
       (ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as Record<string, string>,
     );
-    const all = calls(join(GAMES, id, 'src'));
+    // `words` in page.json names the folders of web-rs that hold what several games say.
+    const { words: shared = [] } = JSON.parse(read(GAMES, id, 'page.json')) as { words?: string[] };
+    const all = [join(GAMES, id, 'src'), ...shared.map((folder) => join(ROOT, 'web-rs', folder))].flatMap(calls);
     expect(all.length).toBeGreaterThan(10);
     expect(all.filter(([key, text]) => !english.some((words) => words[key] === text))).toEqual([]);
   });

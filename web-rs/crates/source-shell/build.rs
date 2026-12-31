@@ -5,5 +5,5 @@
 mod tables;
 
 fn main() {
-    kit::data::build::<tables::Shell>("shell");
+    kit::data::build::<tables::Drawings>("shell");
 }

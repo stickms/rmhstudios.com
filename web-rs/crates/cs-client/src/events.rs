@@ -112,24 +112,13 @@ fn known(it: &Of) -> Option<SimEvent> {
             pos: it.vec("pos")?,
         }),
         "spawn" => SimEvent::Spawn { player: it.int("player")?, team: it.whole("team"), class: it.whole("cls") },
-        "team" => {
-            SimEvent::Team { player: it.int("player")?, team: it.whole("team"), old_team: it.whole("oldTeam") }
-        }
+        "team" => SimEvent::Team { player: it.int("player")?, team: it.whole("team"), old_team: it.whole("oldTeam") },
         "teleport" => SimEvent::Teleport { player: it.int("player")?, yaw: it.num("yaw") },
         "cvar" => SimEvent::Cvar { name: it.text("name")?, value: it.text("value")? },
         "round" => {
             let kind = it.text("kind")?;
-            let all = [
-                "state",
-                "start",
-                "active",
-                "setup_finished",
-                "win",
-                "stalemate",
-                "overtime",
-                "game_over",
-                "timer",
-            ];
+            let all =
+                ["state", "start", "active", "setup_finished", "win", "stalemate", "overtime", "game_over", "timer"];
             SimEvent::Round(RoundEvent {
                 kind: all.into_iter().find(|one| *one == kind)?,
                 state: it.whole("state"),

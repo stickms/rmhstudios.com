@@ -434,6 +434,12 @@ impl AudioBackend for Speakers {
     fn duck(&mut self, gain: f64) {
         self.web.duck(gain);
     }
+    fn wanted(&mut self) -> Vec<String> {
+        self.web.wanted()
+    }
+    fn give(&mut self, path: &str, bytes: Option<&[u8]>) -> bool {
+        self.web.give(path, bytes)
+    }
     fn cache_use(&self) -> (usize, usize) {
         self.web.cache_use()
     }

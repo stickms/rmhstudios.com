@@ -357,10 +357,9 @@ impl Options {
     fn control(&self, control: &'static Control, on: &On, to: To) -> Html {
         let files = on.files;
         let (label, tip) = files.zip(control.res.as_ref()).map(|(files, of)| files.of_control(of)).unwrap_or_default();
-        let raw = label.as_deref().or(control.token.map(|token| token.0));
+        let raw = label.as_deref();
         let label = say(files, raw, t().of(&control.key, control.fallback.0));
-        let tip = tip.as_deref().or(control.tooltip.map(|token| token.0));
-        let tip = tip.map(|tip| say(files, Some(tip), "")).filter(|tip| !tip.is_empty());
+        let tip = tip.map(|tip| say(files, Some(&tip), "")).filter(|tip| !tip.is_empty());
         let id = control.id.0;
         match (control.kind, control.knob().read(on.game, on.settings)) {
             (ControlKind::Slider, Value::Number(n)) => {
@@ -448,9 +447,16 @@ mod tests {
 
     #[test]
     fn numbers_are_written_as_in_react() {
-        assert_eq!([fixed(3.0, 2), fixed(0.022, 3), fixed(-0.5, 2), fixed(1.005, 2)], ["3.00", "0.022", "-0.50", "1.00"]);
         assert_eq!(
-            [written(Some(Format::Percent), 0.6), written(Some(Format::Degrees), 74.6), written(Some(Format::Whole), 200.0)],
+            [fixed(3.0, 2), fixed(0.022, 3), fixed(-0.5, 2), fixed(1.005, 2)],
+            ["3.00", "0.022", "-0.50", "1.00"]
+        );
+        assert_eq!(
+            [
+                written(Some(Format::Percent), 0.6),
+                written(Some(Format::Degrees), 74.6),
+                written(Some(Format::Whole), 200.0)
+            ],
             ["60%", "75°", "200"]
         );
     }

@@ -1,7 +1,7 @@
 //! A game that does nothing by itself: its owner says how far it is and what its HUD shows. For tests, and for a look
 //! at the shell where there are no files of the game.
 
-use std::cell::RefCell;
+use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 
 use source_play::{
@@ -48,19 +48,12 @@ pub struct Still {
     progress: Progress,
     error: Option<ClientError>,
     hud: HudState,
-    input: Input,
 }
 
 impl Still {
     pub fn new(state: Rc<RefCell<State>>) -> Self {
-        let mut out = Self {
-            phase: Phase::Loading,
-            progress: Progress::new(&[]),
-            error: None,
-            hud: HudState::default(),
-            input: Input::default(),
-            state,
-        };
+        let mut out =
+            Self { phase: Phase::Loading, progress: Progress::new(&[]), error: None, hud: HudState::default(), state };
         out.frame(0.0);
         out
     }
@@ -69,13 +62,11 @@ impl Still {
 impl Client for Still {
     fn start(&mut self) {}
     fn frame(&mut self, _: f64) {
-        let mut state = self.state.borrow_mut();
+        let state = self.state.borrow();
         self.phase = state.phase;
         self.progress = state.progress.clone();
         self.error = state.error.clone();
         self.hud = state.hud.clone();
-        state.input = self.input.clone();
-        (self.input.look_yaw, self.input.look_pitch) = (0.0, 0.0);
     }
     #[cfg(target_arch = "wasm32")]
     fn draw(&mut self, _: &kit::browser::Canvas) {}
@@ -100,8 +91,8 @@ impl Client for Still {
     fn command(&mut self, command: HudCommand) {
         self.state.borrow_mut().commands.push(command);
     }
-    fn input(&mut self) -> &mut Input {
-        &mut self.input
+    fn input(&self) -> RefMut<'_, Input> {
+        RefMut::map(self.state.borrow_mut(), |state| &mut state.input)
     }
     fn lock_pointer(&mut self, lock: bool) {
         self.state.borrow_mut().locks.push(lock);
@@ -114,7 +105,7 @@ impl Client for Still {
             fps: 0.0,
             frame_ms: 0.0,
             resolution_scale: 1.0,
-            tier: Tier::Low,
+            tier: Tier::Mobile,
             draws: 0,
             triangles: 0,
             entities: 0,

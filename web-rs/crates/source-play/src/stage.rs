@@ -3,7 +3,7 @@
 
 use std::any::Any;
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use gl::{Id, Node, Scene};
@@ -11,20 +11,30 @@ use source_client::audio::AudioBackend;
 use source_client::audio::captions::CaptionEvent;
 use source_client::audio::engine::{AudioEmit, AudioEngine};
 use source_client::audio::{VolumeGroup, index};
-use source_formats::math::{QAngle, Vec3};
+use source_formats::bsp::BspWorldLight;
+use source_formats::math::{QAngle, Vec3, vec3};
 use source_render::camera::SourceCamera;
-use source_render::entities::common::EntityState;
+use source_render::entities::common::{EntityState, TraceResult as Hit, World};
 use source_render::entities::context::Context;
 use source_render::entities::draw::DrawList;
+use source_render::entities::game::{GameData, WeaponLook};
 use source_render::entities::math::Mat4;
-use source_render::entities::renderer::EntityRenderable;
-use source_render::entities::sp_viewmodel::SpViewModelInput;
+use source_render::entities::renderer::{self, EntityRenderer, Factory, FrameInfo};
+use source_render::entities::sp_viewmodel::{SpViewModelInput, SpViewModelRenderer};
 use source_render::entities::viewmodel::ViewModelInput;
+use source_render::entity_view::EntityView;
+use source_render::lighting::{AmbientCube, SunLight};
 use source_render::map_view::MapView;
+use source_render::particle_library::ParticleLibrary;
+use source_render::world::WorldRenderer;
 use source_sim::collision::CollisionWorld;
+use source_sim::constants::{MASK_OPAQUE, SURF_SKY};
 use source_sim::events::EffectEvent;
+use source_sim::types::TraceResult;
+use tf2_client::Game;
 use tf2_client::quality::Plan;
 use tf2_client::settings::Volume;
+use tf2_net::load::body_trace;
 
 use crate::package::Package;
 
@@ -33,12 +43,11 @@ use crate::package::Package;
 pub enum ViewModel<'a> {
     #[default]
     None,
-    /// The arms and weapon of a player of a match.
+    /// The arms and weapon of a player of a match. A game's own view model ([`StageOptions::own_view`]) is told this
+    /// and, through [`Stage::entities`], whatever else it wants.
     Player(&'a ViewModelInput),
     /// One model of a game for one player, and what it begins to play: the first of these activities that it has.
     One { model: &'a str, input: SpViewModelInput, play: &'a [&'a str] },
-    /// What the game's own view model ([`StageOptions::own_view`]) reads.
-    Own(&'a dyn Any),
 }
 
 /// A brush entity where it is now.
@@ -90,78 +99,217 @@ pub trait Stage {
     /// What to draw from a camera, sky and all, with what can be seen from `seen_from`: for a portal's view that is
     /// not where the camera is.
     fn frame(&mut self, camera: &SourceCamera, seen_from: Vec3, time: f64) -> gl::Frame;
+    /// The drawing of entities, for what a match has beside its frames: a death, footsteps, a game's own view model.
+    fn entities(&mut self) -> Option<&mut EntityRenderer<ParticleLibrary>> {
+        None
+    }
     /// Entities that are drawn.
     fn count(&self) -> usize;
-}
-
-/// Makes what a game draws in its own way; None leaves the entity to the stage.
-pub type Factory = fn(&EntityState) -> Option<Box<dyn EntityRenderable>>;
-
-/// A game's own arms and weapon, in place of TF2's.
-pub trait OwnView {
-    /// `input` is what [`ViewModel::Own`] had.
-    fn update(&mut self, input: &dyn Any, ctx: &mut Context);
-    fn attachment(&self, name: &str) -> Option<Mat4>;
-    fn draw(&self, list: &mut dyn DrawList);
 }
 
 /// How a level is drawn.
 pub struct StageOptions {
     /// As much as the device can.
     pub plan: Plan,
+    /// Makes what a game draws in its own way; None leaves the entity to the stage.
     pub factory: Option<Factory>,
-    pub own_view: Option<Box<dyn OwnView>>,
+    /// A game's own arms and weapon, in place of TF2's.
+    pub own_view: Option<Box<dyn renderer::ViewModel>>,
+    /// The tables that tell the look of players and weapons.
+    pub data: Box<dyn GameData>,
 }
 
 impl StageOptions {
     pub fn new(plan: Plan) -> Self {
-        Self { plan, factory: None, own_view: None }
+        Self { plan, factory: None, own_view: None, data: Box::new(NoData) }
+    }
+}
+
+/// A game without players to see.
+struct NoData;
+
+impl GameData for NoData {
+    fn class_model(&self, _cls: i32) -> Option<String> {
+        None
+    }
+    fn hands_model(&self, _cls: i32) -> Option<String> {
+        None
+    }
+    fn weapon_look(&self, _defindex: i32, _cls: i32) -> Option<WeaponLook> {
+        None
+    }
+    fn class_weapon(&self, _cls: i32, _slot: usize) -> Option<i32> {
+        None
+    }
+    fn vm_activity_name(&self, _id: i32) -> Option<String> {
+        None
     }
 }
 
 /// The stage of a map.
 pub fn open(package: &Package, options: StageOptions) -> Box<dyn Stage> {
-    // For the entity renderer, which the stage does not have yet.
-    let _ = options;
-    Box::new(MapStage(MapView::new(package.bsp.clone(), Some(package.manifest.clone()))))
+    let mut map = MapView::new(package.bsp.clone(), Some(package.manifest.clone()));
+    let mut entities = EntityView::new(&mut map);
+    entities.renderer.factory = options.factory;
+    entities.renderer.own_view = options.own_view;
+    if matches!(package.game, Game::Hl2 | Game::Portal) {
+        // `sv_gravity` of Half-Life 2, for what falls dead.
+        entities.renderer.gravity = Some(600.0);
+    }
+    Box::new(MapStage { map, entities, data: options.data, asked: HashSet::new() })
 }
 
-/// The map with its props and brush entities. Models, particles and what is in the hand are not drawn yet.
-struct MapStage(MapView);
+struct MapStage {
+    map: MapView,
+    entities: EntityView,
+    data: Box<dyn GameData>,
+    /// Files on their way to either.
+    asked: HashSet<String>,
+}
+
+/// The map's light, and what stands in its way.
+struct Lit<'a> {
+    map: &'a WorldRenderer,
+    solid: Option<&'a dyn CollisionWorld>,
+}
+
+/// So far off is the sun.
+const FAR: f64 = 16384.0;
+
+impl Lit<'_> {
+    fn line(&self, from: Vec3, to: Vec3) -> Option<TraceResult> {
+        let mut out = TraceResult::default();
+        self.solid?.trace_line(from, to, MASK_OPAQUE, None, &mut out);
+        Some(out)
+    }
+}
+
+impl World for Lit<'_> {
+    fn sample_ambient(&self, pos: Vec3) -> AmbientCube {
+        self.map.sample_ambient(pos)
+    }
+    fn sun(&self) -> Option<SunLight> {
+        World::sun(self.map)
+    }
+    fn world_lights(&self) -> (&[BspWorldLight], f64) {
+        World::world_lights(self.map)
+    }
+    fn cluster_visible(&self, from: Vec3, cluster: i32) -> bool {
+        World::cluster_visible(self.map, from, cluster)
+    }
+    fn sun_visible(&self, pos: Vec3) -> bool {
+        let Some(sun) = World::sun(self.map) else { return false };
+        let to = vec3(pos.x + sun.dir[0] * FAR, pos.y + sun.dir[1] * FAR, pos.z + sun.dir[2] * FAR);
+        self.line(pos, to).is_none_or(|hit| hit.fraction >= 1.0 || hit.surface_flags as i32 & SURF_SKY as i32 != 0)
+    }
+    fn line_of_sight(&self, a: Vec3, b: Vec3) -> bool {
+        self.line(a, b).is_none_or(|hit| hit.fraction >= 0.99)
+    }
+    fn trace_box(&self, from: Vec3, to: Vec3, radius: f64) -> Option<Hit> {
+        let hit = body_trace(self.solid?, from, to, radius);
+        Some(Hit {
+            fraction: hit.fraction,
+            end_pos: hit.end_pos,
+            normal: hit.plane.normal,
+            start_solid: hit.start_solid || hit.all_solid,
+        })
+    }
+}
+
+/// The one model of a game for one player, on the stage's terms.
+struct One {
+    model: SpViewModelRenderer,
+    input: SpViewModelInput,
+}
+
+impl renderer::ViewModel for One {
+    fn update(&mut self, _: Option<&ViewModelInput>, ctx: &mut Context) {
+        self.model.update(&self.input, ctx);
+    }
+    fn draw(&self, list: &mut dyn DrawList) {
+        self.model.draw(list);
+    }
+    fn attachment(&self, _name: &str) -> Option<Mat4> {
+        None
+    }
+}
 
 impl Stage for MapStage {
     fn wants(&mut self) -> Vec<String> {
-        self.0.wanted()
+        // Both may want one file: a list of models, a picture. It is fetched once.
+        let mut all = self.map.wanted();
+        all.extend(self.entities.wanted());
+        all.retain(|path| self.asked.insert(path.clone()));
+        all
     }
     fn arrived(&mut self, path: &str, bytes: Option<&[u8]>) {
-        self.0.give(path, bytes);
+        self.asked.remove(path);
+        self.map.give(path, bytes);
+        self.entities.give(&mut self.map, path, bytes);
     }
     fn waiting(&self) -> usize {
-        self.0.waiting()
+        self.map.waiting() + self.entities.waiting()
     }
     fn scene(&mut self) -> &mut Scene {
-        &mut self.0.scene
+        &mut self.map.scene
     }
     fn root(&self) -> Id<Node> {
-        self.0.world.root
+        self.map.world.root
+    }
+    fn entities(&mut self) -> Option<&mut EntityRenderer<ParticleLibrary>> {
+        Some(&mut self.entities.renderer)
     }
     fn update(&mut self, picture: &Picture) {
-        self.0.viewmodel_fov = picture.viewmodel_fov;
+        let MapStage { map, entities, data, .. } = self;
+        map.viewmodel_fov = picture.viewmodel_fov;
+        map.camera = picture.camera;
         for brush in picture.brushes {
-            let MapView { scene, world, .. } = &mut self.0;
-            world.set_entity_transform(scene, brush.model, brush.origin, brush.angles);
+            map.world.set_entity_transform(&mut map.scene, brush.model, brush.origin, brush.angles);
             if let Some(visible) = brush.visible {
-                world.set_visible(scene, brush.model, visible);
+                map.world.set_visible(&mut map.scene, brush.model, visible);
             }
         }
+        let mut hands = None;
+        match picture.viewmodel {
+            ViewModel::None => {}
+            ViewModel::Player(input) => hands = Some(input),
+            ViewModel::One { model, input, play } => {
+                let own = entities
+                    .renderer
+                    .own_view
+                    .get_or_insert_with(|| Box::new(One { model: SpViewModelRenderer::new(model), input }));
+                let own: &mut dyn Any = &mut **own;
+                if let Some(one) = own.downcast_mut::<One>() {
+                    one.input = input;
+                    if !play.is_empty() {
+                        one.model.play(play);
+                    }
+                }
+            }
+        }
+        for effect in picture.effects {
+            entities.renderer.effect(effect);
+        }
+        let info = FrameInfo {
+            time: picture.time,
+            dt: picture.dt,
+            local_player: picture.local_player,
+            local_team: picture.local_team,
+            first_person: picture.first_person,
+            camera: picture.camera.position(),
+            visible: None,
+        };
+        let world = Lit { map: &map.world, solid: picture.world };
+        entities.renderer.frame(info, picture.entities.iter().cloned(), hands, &**data, Some(&world));
+        entities.draw(map);
     }
     fn frame(&mut self, camera: &SourceCamera, seen_from: Vec3, time: f64) -> gl::Frame {
-        let view = &mut self.0;
-        view.world.update(&mut view.scene, &SourceCamera { origin: seen_from, ..*camera }, time);
-        view.world.frame(&view.scene, camera, view.viewmodel_fov)
+        let MapView { scene, world, viewmodel_fov, .. } = &mut self.map;
+        world.update(scene, &SourceCamera { origin: seen_from, ..*camera }, time);
+        world.frame(scene, camera, *viewmodel_fov)
     }
     fn count(&self) -> usize {
-        0
+        self.entities.renderer.count()
     }
 }
 
@@ -169,7 +317,7 @@ impl Stage for MapStage {
 pub type Blocked = Box<dyn FnMut(Vec3, Vec3) -> bool>;
 
 pub trait Sound {
-    /// The lists it wants to begin with. The sounds themselves it gets by itself.
+    /// The files it wants now: its lists to begin with, then sounds, unless its backend gets those by itself.
     fn wants(&mut self) -> Vec<String>;
     fn arrived(&mut self, path: &str, bytes: Option<&[u8]>);
     /// The lists are here, or are not to be had.
@@ -216,9 +364,13 @@ impl<B: AudioBackend> Mixer<B> {
 
 impl<B: AudioBackend> Sound for Mixer<B> {
     fn wants(&mut self) -> Vec<String> {
-        std::mem::take(&mut self.lists).into_iter().map(str::to_owned).collect()
+        let lists = std::mem::take(&mut self.lists).into_iter().map(str::to_owned);
+        lists.chain(self.engine.backend.wanted()).collect()
     }
     fn arrived(&mut self, path: &str, bytes: Option<&[u8]>) {
+        if self.engine.backend.give(path, bytes) {
+            return;
+        }
         self.left = self.left.saturating_sub(1);
         // A list that cannot be read is a list that is not there: the game goes on without those sounds.
         let Some(text) = bytes.and_then(|bytes| std::str::from_utf8(bytes).ok()) else { return };

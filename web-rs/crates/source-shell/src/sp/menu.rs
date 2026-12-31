@@ -167,39 +167,44 @@ impl Menu {
         };
         let picked = of.chapters.get(self.picked);
         let title = channel.words("#GameUI_NewGame", word(Action::NewGame));
-        frame(of.game, title, "gui-frame-newgame", html! {
-            ul class="gui-chapters" aria-label=(t.s("play_chapters", "Chapters")) {
-                @for (at, chapter) in of.chapters.iter().enumerate() {
-                    li {
-                        button type="button" class="gui-chapter" aria-pressed=(at == self.picked) disabled[!chapter.there] data-do=(act(&Msg::Pick(at))) {
-                            span class="gui-chapter-n" { (number(at)) }
-                            @if let Some(picture) = picture(channel, at) {
-                                span class="gui-chapter-pic" aria-hidden="true" { img src=(address(of.game, picture)) alt=""; }
-                            } @else {
-                                span class="gui-chapter-blank" aria-hidden="true" { (art::chapter(of.game)) }
-                            }
-                            span class="gui-chapter-title" { (chapter.title) }
-                            @if !chapter.there {
-                                span class="gui-chapter-note" {
-                                    (art::icon("Lock", "size-3.5"))
-                                    (t.s("play_not_available", "Not available yet"))
+        frame(
+            of.game,
+            title,
+            "gui-frame-newgame",
+            html! {
+                ul class="gui-chapters" aria-label=(t.s("play_chapters", "Chapters")) {
+                    @for (at, chapter) in of.chapters.iter().enumerate() {
+                        li {
+                            button type="button" class="gui-chapter" aria-pressed=(at == self.picked) disabled[!chapter.there] data-do=(act(&Msg::Pick(at))) {
+                                span class="gui-chapter-n" { (number(at)) }
+                                @if let Some(picture) = picture(channel, at) {
+                                    span class="gui-chapter-pic" aria-hidden="true" { img src=(address(of.game, picture)) alt=""; }
+                                } @else {
+                                    span class="gui-chapter-blank" aria-hidden="true" { (art::chapter(of.game)) }
+                                }
+                                span class="gui-chapter-title" { (chapter.title) }
+                                @if !chapter.there {
+                                    span class="gui-chapter-note" {
+                                        (art::icon("Lock", "size-3.5"))
+                                        (t.s("play_not_available", "Not available yet"))
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-            footer class="gui-frame-buttons" {
-                p class="gui-frame-status" {
-                    span { (number(self.picked)) }
-                    @if let Some(chapter) = picked { b { (chapter.title) } }
+                footer class="gui-frame-buttons" {
+                    p class="gui-frame-status" {
+                        span { (number(self.picked)) }
+                        @if let Some(chapter) = picked { b { (chapter.title) } }
+                    }
+                    button type="button" class="gui-button gui-button-primary" disabled[!picked.is_some_and(|chapter| chapter.there)] data-do=(act(&Msg::Begin(self.picked))) {
+                        (channel.words("#GameUI_StartNewGame", t.s("play_start_new_game", "Start new game")))
+                    }
+                    button type="button" class="gui-button" data-do=(act(&Msg::Close)) { (channel.words("#GameUI_Cancel", t.s("cancel", "Cancel"))) }
                 }
-                button type="button" class="gui-button gui-button-primary" disabled[!picked.is_some_and(|chapter| chapter.there)] data-do=(act(&Msg::Begin(self.picked))) {
-                    (channel.words("#GameUI_StartNewGame", t.s("play_start_new_game", "Start new game")))
-                }
-                button type="button" class="gui-button" data-do=(act(&Msg::Close)) { (channel.words("#GameUI_Cancel", t.s("cancel", "Cancel"))) }
-            }
-        })
+            },
+        )
     }
 }
 

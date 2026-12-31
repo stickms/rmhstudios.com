@@ -26,7 +26,6 @@ pub mod movement;
 pub mod net_schema;
 mod net_tables;
 pub mod player;
-pub mod props;
 pub mod rules;
 pub mod server_console;
 pub mod tables;

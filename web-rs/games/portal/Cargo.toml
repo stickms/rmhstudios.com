@@ -11,11 +11,11 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 kit = { path = "../kit" }
-source-play = { path = "../../crates/source-play" }
 source-shell = { path = "../../crates/source-shell", features = ["sp"] }
 source-sp = { path = "../../crates/source-sp" }
 
 [dev-dependencies]
+tf2-client = { path = "../../crates/tf2-client" }
 serde_json.workspace = true
 
 [lints]

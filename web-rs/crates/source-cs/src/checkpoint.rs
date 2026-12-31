@@ -94,5 +94,4 @@ classes! {
     7 => crate::weapons::grenades::GrenadeProjectile,
     8 => crate::weapons::grenades::CsArea,
     9 => crate::weapons::c4::PlantedC4,
-    10 => crate::props::Prop,
 }

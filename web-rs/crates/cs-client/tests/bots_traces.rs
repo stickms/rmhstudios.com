@@ -1,19 +1,15 @@
 //! Matches of ten bots against the TypeScript's (`traces/bots.ts`): every ten ticks what they pressed and where they
 //! are. `DEBUG=seed,block` prints a block's ticks; `FIXTURES=<dir>` reads a longer recording.
 
+mod common;
+
+use common::{Room, list, num};
 use cs_client::bots::{Crew, CsBot};
-use serde_json::Value as Json;
 use source_bots::brain::BotDifficulty;
-use source_bots::nav::decode_nav_mesh;
-use source_cs::data::WeaponTable;
 use source_cs::player::cs_player;
 use source_cs::world::{CsMode, CsWorld, CsWorldInit};
-use source_formats::keyvalues::BspEntity;
-use source_sim::Vec3;
-use source_sim::game::testworld::{BoxWorld, Brush, box_brush};
-use source_sim::game::world::{Map, WorldOptions};
+use source_sim::game::world::WorldOptions;
 use source_sim::net::bitbuf::to_uint32;
-use std::sync::Arc;
 
 fn hash(values: &[f64]) -> f64 {
     let mut h: u32 = 0x811c_9dc5;
@@ -25,51 +21,17 @@ fn hash(values: &[f64]) -> f64 {
     f64::from(h)
 }
 
-fn list(v: &Json) -> &[Json] {
-    v.as_array().unwrap()
-}
-fn num(v: &Json) -> f64 {
-    v.as_f64().unwrap()
-}
-fn text(v: &Json) -> String {
-    v.as_str().unwrap().to_owned()
-}
-
-fn read(path: &str) -> String {
-    std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"))
-}
-
 #[test]
 fn bots_play_the_typescripts_matches() {
-    let here = env!("CARGO_MANIFEST_DIR");
-    let from = std::env::var("FIXTURES").unwrap_or(format!("{here}/tests/fixtures"));
-    let doc: Json = serde_json::from_str(&read(&format!("{from}/bots.json"))).unwrap();
-    let table = read(&format!("{here}/../source-cs/tests/fixtures/weapons.json"));
-    let table = Arc::new(WeaponTable::from_json(&table).unwrap());
-    let brushes: Vec<Brush> = list(&doc["brushes"])
-        .iter()
-        .map(|b| {
-            let n: Vec<f64> = list(b)[..6].iter().map(num).collect();
-            Brush {
-                surface_name: text(&b[6]).as_str().into(),
-                ..box_brush(Vec3::new(n[0], n[1], n[2]), Vec3::new(n[3], n[4], n[5]))
-            }
-        })
-        .collect();
-    let pairs = |e: &Json| list(e).iter().map(|p| (text(&p[0]), text(&p[1]))).collect();
-    let entities: Vec<BspEntity> = list(&doc["entities"]).iter().map(|e| BspEntity { props: pairs(e) }).collect();
-    let nav = text(&doc["nav"]);
-    let byte = |at: usize| u8::from_str_radix(&nav[at * 2..at * 2 + 2], 16).unwrap();
-    let nav: Vec<u8> = (0..nav.len() / 2).map(byte).collect();
-    let nav = Arc::new(decode_nav_mesh(&nav).unwrap());
+    let room = Room::read();
     let debug = std::env::var("DEBUG").unwrap_or_default();
-    for run in list(&doc["runs"]) {
+    for run in list(&room.doc["runs"]) {
         let seed = num(&run["seed"]) as i32;
         let mut w = CsWorld::new(CsWorldInit {
-            map: Map::Still(Box::new(BoxWorld::new(brushes.clone()))),
-            entities: entities.clone(),
+            map: room.map(),
+            entities: room.entities.clone(),
             mode: if seed % 3 == 0 { CsMode::Dm } else { CsMode::De },
-            weapons: table.clone(),
+            weapons: room.items.clone(),
             settings: &|s| {
                 s.freeze_time = 2.0;
                 s.round_restart_delay = 1.0;
@@ -78,7 +40,7 @@ fn bots_play_the_typescripts_matches() {
             },
             options: WorldOptions { seed: seed * 131, ..WorldOptions::default() },
         });
-        let mut crew = Crew::with_mesh(nav.clone());
+        let mut crew = Crew::with_mesh(room.nav.clone());
         let levels = [BotDifficulty::Easy, BotDifficulty::Normal, BotDifficulty::Hard, BotDifficulty::Expert];
         let mut bots = Vec::new();
         for i in 0..10 {

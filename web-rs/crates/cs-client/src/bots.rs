@@ -295,8 +295,7 @@ impl CsBot {
             let who = Walker { pos: e.origin, flags: p.mv.flags, water_level: p.mv.water_level };
             self.follower.set_goal(host, w, who.pos, self.goal, e.team, 1.0);
             let look = self.intent.look;
-            self.intent =
-                self.follower.update(host, w, who).unwrap_or(MoveIntent { look, ..MoveIntent::default() });
+            self.intent = self.follower.update(host, w, who).unwrap_or(MoveIntent { look, ..MoveIntent::default() });
             if !engaged {
                 self.look_along(who.pos);
             }
@@ -513,9 +512,8 @@ impl CsBot {
 
     fn try_grenade(&mut self, w: &mut World, id: i32, dist: f64, cmd: &mut UserCmd, t: f64) -> bool {
         if self.grenade_stage == 0 {
-            let has = cs_player(w, id)
-                .and_then(|p| p.weapons[SLOT_PDA as usize].as_ref())
-                .is_some_and(CsWeapon::is_pouch);
+            let has =
+                cs_player(w, id).and_then(|p| p.weapons[SLOT_PDA as usize].as_ref()).is_some_and(CsWeapon::is_pouch);
             if !has || !(300.0..=1200.0).contains(&dist) {
                 return false;
             }
@@ -523,9 +521,8 @@ impl CsBot {
             if self.rng.random_float(0.0, 1.0) > chance {
                 return false;
             }
-            let pouch = cs_player_mut(w, id)
-                .and_then(|p| p.weapons[SLOT_PDA as usize].as_mut())
-                .and_then(CsWeapon::pouch_mut);
+            let pouch =
+                cs_player_mut(w, id).and_then(|p| p.weapons[SLOT_PDA as usize].as_mut()).and_then(CsWeapon::pouch_mut);
             let Some(pouch) = pouch else { return false };
             if ![GrenadeKind::He, GrenadeKind::Flashbang].into_iter().any(|k| pouch.select(k)) {
                 return false;
@@ -666,11 +663,8 @@ impl CsBot {
     /// When it leaves, the place its way goes through, and whether it lurks.
     fn plan(&mut self, w: &World, crew: &Crew, id: i32, targets: &[i32]) {
         let Some(me) = w.entity(id) else { return };
-        let late = if has_c4(w, id) {
-            0.0
-        } else {
-            self.rng.random_float(0.0, if me.team == CS_TEAM_T { 1.0 } else { 2.5 })
-        };
+        let late =
+            if has_c4(w, id) { 0.0 } else { self.rng.random_float(0.0, if me.team == CS_TEAM_T { 1.0 } else { 2.5 }) };
         self.depart_at = js::max(w.curtime, cs(w).freeze_ends_at) + late;
         self.hold = None;
         self.lurk = targets.len() > 1 && is_lurker(w, id);
@@ -688,8 +682,7 @@ impl CsBot {
     /// To a place through the one of this round, until that is reached, cannot be, or takes too long.
     fn route(&mut self, at: Vec3, t: f64, to: Vec3) {
         let f = &self.follower;
-        let lost =
-            |via: Vec3| f.has_path && !f.path.reached_goal && f.goal.x == via.x && f.goal.y == via.y;
+        let lost = |via: Vec3| f.has_path && !f.path.reached_goal && f.goal.x == via.x && f.goal.y == via.y;
         if let Some(via) = self.via.filter(|via| !lost(*via) && t < self.via_until && flat(*via, at) > 160.0) {
             self.goal = via;
             return;

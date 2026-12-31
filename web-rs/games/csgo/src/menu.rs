@@ -3,7 +3,6 @@
 //! Dust II.
 
 use kit::{Html, act, html};
-use maud::PreEscaped;
 use serde::{Deserialize, Serialize};
 use source_play::{Game, files};
 use source_shell::Loading;
@@ -114,7 +113,7 @@ pub fn icon(id: &str, class: &str) -> Html {
     let shape = ART.icons.iter().find(|icon| &*icon.id == id).map_or("", |icon| icon.shape.0);
     html! {
         svg class=(class) viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" { (PreEscaped(shape)) }
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" { (Html::from_already_escaped_const(shape)) }
     }
 }
 
@@ -203,7 +202,7 @@ impl Menu {
         let shot = self.screenshot();
         let video = self.index.as_ref().and_then(|index| published(&index.video.as_ref()?.file)).filter(|_| movie);
         html! {
-            (PreEscaped(ART.scene.0))
+            (Html::from_already_escaped_const(ART.scene.0))
             @if let Some(video) = video {
                 video class="pano-bg" data-key="video" src=(video) autoplay muted loop playsinline aria-hidden="true" poster=[shot] {}
             } @else if let Some(shot) = shot {
@@ -247,7 +246,7 @@ impl Csgo {
         let (t, menu) = (t(), &self.menu);
         let faces = menu.faces();
         html! {
-            @if !faces.is_empty() { style { (PreEscaped(faces)) } }
+            @if !faces.is_empty() { style { (Html::from_already_escaped(faces)) } }
             div class="pano-root" {
                 (menu.backdrop(true))
                 div class="pano-shade" aria-hidden="true" {}
@@ -448,5 +447,22 @@ impl Csgo {
                 }
             }
         }
+    }
+}
+
+impl Rooms {
+    /// Another list from the hub. What was not in the last one is new, unless that one had nothing.
+    pub fn take(&mut self, list: Vec<RoomEntry>) {
+        let list: Vec<RoomEntry> = list.into_iter().filter(|room| room.game == "csgo").collect();
+        let had = self.list.take().unwrap_or_default();
+        self.fresh.retain(|code| list.iter().any(|room| room.code == *code));
+        if !had.is_empty() {
+            for room in &list {
+                if !had.iter().any(|old| old.code == room.code) && !self.fresh.contains(&room.code) {
+                    self.fresh.push(room.code.clone());
+                }
+            }
+        }
+        self.list = Some(list);
     }
 }

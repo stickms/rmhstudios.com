@@ -14,16 +14,14 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{Element, Event, KeyboardEvent, MouseEvent, WheelEvent};
 
-use super::{Device, Send};
+use super::{Device, Send, Wait};
 use crate::Msg;
 use crate::files::Files;
 use crate::hud::Screen;
 
-type Then = Box<dyn Fn(Option<String>) -> Msg>;
-
 thread_local! {
     /// Who waits for the next key, and in which row the wait began.
-    static WAITS: RefCell<Option<(String, Then, Send)>> = const { RefCell::new(None) };
+    static WAITS: RefCell<Option<Wait>> = const { RefCell::new(None) };
     /// A game runs: the tab is not closed by accident.
     static GUARDED: Cell<bool> = const { Cell::new(false) };
 }
@@ -134,11 +132,8 @@ fn first(kind: &str, hear: fn(&Event)) {
     let options = web_sys::AddEventListenerOptions::new();
     options.set_capture(true);
     options.set_passive(false);
-    let _ = window().add_event_listener_with_callback_and_add_event_listener_options(
-        kind,
-        hear.unchecked_ref(),
-        &options,
-    );
+    let _ =
+        window().add_event_listener_with_callback_and_add_event_listener_options(kind, hear.unchecked_ref(), &options);
 }
 
 fn came(code: Option<String>) {
@@ -148,7 +143,7 @@ fn came(code: Option<String>) {
 }
 
 /// The next key, button or turn of the wheel goes to `then`. None waits no longer.
-pub fn key(wait: Option<(String, Then, Send)>) {
+pub fn key(wait: Option<Wait>) {
     WAITS.set(wait);
 }
 
