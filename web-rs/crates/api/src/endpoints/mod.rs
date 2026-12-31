@@ -42,6 +42,7 @@ mod review;
 mod recipes;
 mod research;
 mod saves;
+mod schedule;
 mod search;
 mod settings;
 mod shop;
@@ -101,6 +102,7 @@ pub fn all() -> Vec<Endpoint> {
         review::endpoints(),
         studying::endpoints(),
         bingo::endpoints(),
+        schedule::endpoints(),
         calc::endpoints(),
     ]
     .into_iter()
