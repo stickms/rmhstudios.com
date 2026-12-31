@@ -7,11 +7,13 @@ mod communities;
 mod creations;
 mod creator;
 mod discovery;
+mod elections;
 mod explore;
 mod follows;
 mod groups;
 mod history;
 mod home;
+mod homes;
 mod library;
 mod market;
 mod messages;
@@ -38,11 +40,13 @@ pub fn all() -> Vec<Endpoint> {
         creations::endpoints(),
         creator::endpoints(),
         discovery::endpoints(),
+        elections::endpoints(),
         explore::endpoints(),
         follows::endpoints(),
         groups::endpoints(),
         history::endpoints(),
         home::endpoints(),
+        homes::endpoints(),
         library::endpoints(),
         market::endpoints(),
         messages::endpoints(),
