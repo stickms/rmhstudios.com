@@ -4,8 +4,8 @@
 # `games/kit` what they share (docs/rust-games.md); nothing else depends on them.
 [workspace]
 resolver = "3"
-members = ["crates/live", "crates/ui", "crates/api", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof"]
-default-members = ["crates/live", "crates/ui", "crates/api", "crates/server", "crates/crossing"]
+members = ["crates/live", "crates/ui", "crates/api", "crates/cards", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof"]
+default-members = ["crates/live", "crates/ui", "crates/api", "crates/cards", "crates/server", "crates/crossing"]
 
 [workspace.package]
 version = "0.1.0"
@@ -33,6 +33,14 @@ debug = "line-tables-only"
 
 # A game's tests walk every page the game draws, thousands of times.
 [profile.dev.package.kit]
+opt-level = 2
+
+# A share card takes a minute to draw unoptimised.
+[profile.dev.package.takumi-core]
+opt-level = 2
+[profile.dev.package.takumi-raster]
+opt-level = 2
+[profile.dev.package.image]
 opt-level = 2
 
 [profile.release]

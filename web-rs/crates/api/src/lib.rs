@@ -229,7 +229,7 @@ impl Api {
     ///
     /// Whatever it cannot do exactly as Node does also turns it off: a database or a Redis that asks for TLS, no Redis
     /// address it can read (the two would count a client's requests apart), or no secret to check sessions with.
-    pub fn open(build: Build, security: &Security) -> Result<Api, String> {
+    pub fn open(build: Build, security: &Security, more: Vec<Endpoint>) -> Result<Api, String> {
         if is_off("WEB_RS_API") {
             return Err("turned off (WEB_RS_API=0)".to_owned());
         }
@@ -269,7 +269,10 @@ impl Api {
             redis,
             build,
         };
-        let endpoints = switched(endpoints::all(), &std::env::var("WEB_RS_API_OFF").unwrap_or_default())?;
+        let endpoints = switched(
+            endpoints::all().into_iter().chain(more).collect(),
+            &std::env::var("WEB_RS_API_OFF").unwrap_or_default(),
+        )?;
         let mut headers = vec![
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
             (header::REFERRER_POLICY, "strict-origin-when-cross-origin"),

@@ -1,0 +1,27 @@
+[package]
+name = "site-cards"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# The share pictures of pages (`lib/og`) and what else is a picture or a document and no page (docs/web-rs.md).
+[dependencies]
+site-api = { path = "../api" }
+base64 = "0.23"
+bytes = "1"
+http = "1"
+# Without the default `webp`, which reads the pictures itself in our own way (`media.rs`), and `rayon`.
+takumi = { version = "=2.24.1", default-features = false, features = ["raster-backend", "from-html", "woff2", "svg-source", "font-face", "png", "jpeg"] }
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+site-ui = { path = "../ui" }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+tokio-postgres = "0.7"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true
