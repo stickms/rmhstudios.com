@@ -92,7 +92,7 @@ fn draw(page: &Element, result: &Element, cities: &[String], (from, to): Trip) {
     }
     for (id, value) in [("#nw-from", from), ("#nw-to", to)] {
         if let Some(select) = find::<HtmlSelectElement>(page, id) {
-            select.set_value(&value.map(|v| v.to_string()).unwrap_or_default());
+            select.set_value(value.map(|v| CAMPUSES[v].code).unwrap_or_default());
         }
     }
     let a = from.map(|i| CAMPUSES[i].code).unwrap_or_default();
@@ -219,7 +219,8 @@ pub fn attach(root: &Element) {
         let Some(select) = pressed(&event, "select").and_then(|s| s.dyn_into::<HtmlSelectElement>().ok()) else {
             return;
         };
-        let value = select.value().parse().ok().filter(|&i| i < CAMPUSES.len());
+        let code = select.value();
+        let value = CAMPUSES.iter().position(|c| c.code == code);
         let (from, to) = trip.get();
         set(if select.id() == "nw-from" { (value, to) } else { (from, value) });
     });

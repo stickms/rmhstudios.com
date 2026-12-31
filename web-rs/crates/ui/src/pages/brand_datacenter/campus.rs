@@ -139,147 +139,319 @@ fn dial(pue: f64, label: &'static str, target: &'static str) -> impl IntoView {
 
 /* The drawings (`CampusDrawings.tsx`). */
 
+/// Cabinets as small rack glyphs, ten to a glyph; a glyph fills from the bottom to its lit share.
 fn rack_count(lit: u32, total: u32, label: String) -> impl IntoView {
-    const COLS: u32 = 40;
-    const P: u32 = 9;
-    let rows = total.div_ceil(COLS);
-    let ticks = (0..total)
-        .map(|i| {
+    let t = use_t("c-rmh-datacenter");
+    const PER_ROW: u32 = 34;
+    const GW: u32 = 9;
+    const GAP: u32 = 3;
+    const GH: u32 = 22;
+    let glyphs = total.div_ceil(10);
+    let rows = glyphs.div_ceil(PER_ROW);
+    let boxes = (0..glyphs)
+        .map(|g| {
+            let here = lit.saturating_sub(g * 10).min(10);
+            let inside = total.saturating_sub(g * 10).min(10);
+            let x = (g % PER_ROW) * (GW + GAP);
+            let y = (g / PER_ROW) * (GH + GAP);
+            let fill = (f64::from(here) / 10.0) * f64::from(GH - 4);
+            let outline = |class: &'static str| {
+                view! { <rect x=f64::from(x) + 0.5 y=f64::from(y) + 0.5 width=GW - 1 height=GH - 1 class=class></rect> }
+            };
             view! {
-                <rect
-                    class=if i < lit { "cm-tick is-lit" } else { "cm-tick" }
-                    x=(i % COLS) * P + 1
-                    y=(i / COLS) * P + 1
-                    width=P - 3
-                    height=P - 2
-                ></rect>
-            }
-        })
-        .collect_view();
-    view! {
-        <figure class="cm-fig">
-            <svg viewBox=format!("0 0 {} {}", COLS * P, rows * P) role="img" aria-label=format!("{label}: {lit} / {total}")>
-                {ticks}
-            </svg>
-            <figcaption class="cm-mono">
-                <span>{label}</span>
-                <span>{format!("{lit} / {total}")}</span>
-            </figcaption>
-        </figure>
-    }
-}
-
-fn renewable_scale(share: f64, label: &'static str, grid: &'static str) -> impl IntoView {
-    let pct = percent(share);
-    let fill = (share > 0.0)
-        .then(|| view! { <rect class="cm-green-fill" x="1" y="1" width=318.0 * share height="30"></rect> });
-    let rest =
-        (share <= 0.0).then(|| view! { <text class="cm-grid-word" x="160" y="22" text-anchor="middle">{grid}</text> });
-    view! {
-        <figure class="cm-fig">
-            <svg viewBox="0 0 320 44" role="img" aria-label=format!("{label}: {pct}%")>
-                <defs>
-                    <pattern id="cm-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                        <line x1="0" y1="0" x2="0" y2="8" class="cm-hatch-line"></line>
-                    </pattern>
-                </defs>
-                <rect class="cm-grid-fill" x="1" y="1" width="318" height="30" fill="url(#cm-hatch)"></rect>
-                {fill}
-                <rect class="cm-frame" x="1" y="1" width="318" height="30"></rect>
-                {rest}
-                <path class="cm-ticks" d="M80.5 31V38M160.5 31V38M240.5 31V38"></path>
-            </svg>
-            <figcaption class="cm-mono">
-                <span>{label}</span>
-                <span>{format!("{pct}%")}</span>
-            </figcaption>
-        </figure>
-    }
-}
-
-fn pue_scale(pue: f64, label: &'static str) -> impl IntoView {
-    let target = format!("{PUE_TARGET:.2}");
-    let x = 16.0 + pue_fraction(pue) * 288.0;
-    let tx = 16.0 + pue_fraction(PUE_TARGET) * 288.0;
-    let ticks = [1.0, 1.1, 1.3, 1.4]
-        .map(|v: f64| {
-            let x = 16.0 + pue_fraction(v) * 288.0;
-            view! {
-                <g class="cm-ticks">
-                    <path d=format!("M{x} 20V34")></path>
-                    <text class="cm-svg-n" x=x y="50" text-anchor="middle">{format!("{v:.2}")}</text>
+                <g>
+                    {outline("cm-rc-box")}
+                    {(inside < 10).then(|| outline("cm-rc-short"))}
+                    <rect x=x + 2 y=f64::from(y + GH - 2) - fill width=GW - 4 height=fill class="cm-rc-fill"></rect>
                 </g>
             }
         })
-        .into_iter()
         .collect_view();
     view! {
-        <figure class="cm-fig">
-            <svg viewBox="0 0 320 58" role="img" aria-label=format!("{label}: {pue:.2}, {target}")>
-                <path class="cm-rail" d="M16 27H304"></path>
-                <path class="cm-rail-fill" d=format!("M16 27H{x}")></path>
-                {ticks}
-                <path class="cm-target" d=format!("M{tx} 14V40")></path>
-                <text class="cm-svg-n is-target" x=tx y="11" text-anchor="middle">{target.clone()}</text>
-                <path class="cm-now" d=format!("M{x} 17l8 10-8 10-8-10Z")></path>
+        <figure class="cm-rc">
+            <svg
+                viewBox=format!("0 0 {} {}", PER_ROW * (GW + GAP) - GAP, rows * (GH + GAP) - GAP)
+                role="img"
+                aria-label=format!("{label}: {lit} / {total}")
+                class="cm-rc-svg"
+            >
+                {boxes}
             </svg>
-            <figcaption class="cm-mono">
-                <span>{label}</span>
-                <span>{format!("{pue:.2}")}</span>
+            <figcaption>
+                <span class="cm-mono cm-rc-n">{format!("{lit} / {total}")}</span>
+                " " {label} " · " {t.s("campus-rc-key", "one glyph is ten cabinets")}
             </figcaption>
         </figure>
     }
 }
 
-/// A small drawing of how the hall is cooled, one per design.
+/// A surveyor's scale: a ruled bar with ticks and a pointer standing on the reading.
+fn rule_scale(
+    at: f64,
+    (from, to): (&'static str, &'static str),
+    mark: Option<(f64, String)>,
+    reading: String,
+    hatched: bool,
+    label: &'static str,
+) -> impl IntoView {
+    const W: f64 = 360.0;
+    let x = |f: f64| 4.0 + f * (W - 8.0);
+    let px = x(at.clamp(0.0, 1.0));
+    let fill = if hatched {
+        view! { <rect x=x(0.0) y="30" width=x(1.0) - x(0.0) height="12" fill="url(#cm-hatch)"></rect> }.into_any()
+    } else {
+        view! { <rect x=x(0.0) y="30" width=(px - x(0.0)).max(0.0) height="12" class="cm-rs-fill"></rect> }.into_any()
+    };
+    let ticks = (0..21u32)
+        .map(|i| {
+            let tall = if i % 2 == 0 { 8 } else { 4 };
+            view! { <path d=format!("M{} 42v{tall}", x(f64::from(i) / 20.0)) class="cm-rs-tick"></path> }
+        })
+        .collect_view();
+    let mark = mark.map(|(at, label)| {
+        view! {
+            <g>
+                <path d=format!("M{} 24V54", x(at)) class="cm-rs-mark"></path>
+                <text x=x(at) y="62" text-anchor="middle" class="cm-rs-n">{label}</text>
+            </g>
+        }
+    });
+    let anchor = if at > 0.8 {
+        "end"
+    } else if at < 0.2 {
+        "start"
+    } else {
+        "middle"
+    };
+    let spoken = format!("{label}: {reading}");
+    view! {
+        <figure class="cm-rs">
+            <svg viewBox="0 0 360 62" role="img" aria-label=spoken class="cm-rs-svg">
+                <defs>
+                    <pattern id="cm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <path d="M0 0V6" class="cm-rs-hatch"></path>
+                    </pattern>
+                </defs>
+                <rect x=x(0.0) y="30" width=x(1.0) - x(0.0) height="12" class="cm-rs-bar"></rect>
+                {fill}
+                {ticks}
+                {mark}
+                <path d=format!("M{px} 29l-6-9h12z") class="cm-rs-ptr"></path>
+                <text x=px y="14" text-anchor=anchor class="cm-rs-v">{reading}</text>
+                <text x=x(0.0) y="62" text-anchor="start" class="cm-rs-n">{from}</text>
+                <text x=x(1.0) y="62" text-anchor="end" class="cm-rs-n">{to}</text>
+            </svg>
+            <figcaption>{label}</figcaption>
+        </figure>
+    }
+}
+
+/// 1.00 on the left, the 1.40 floor on the right, the 1.20 target ticked.
+fn pue_scale(pue: f64, label: &'static str) -> impl IntoView {
+    let mark = (pue_fraction(PUE_TARGET), format!("{PUE_TARGET:.2}"));
+    rule_scale(pue_fraction(pue), ("1.00", "1.40"), Some(mark), format!("{pue:.2}"), false, label)
+}
+
+/// The renewable share with a leaf at the reading; a campus on spot grid power is hatched and badged.
+fn renewable_scale(share: f64, label: &'static str, grid: &'static str) -> impl IntoView {
+    let none = share == 0.0;
+    let reading = if none { grid.to_string() } else { format!("{}%", percent(share)) };
+    let leaf = if none {
+        view! {
+            <g>
+                <path d="M4 26h24M8 26V14l8-8 8 8v12M12 26v-8h8v8"></path>
+                <path d="M3 30L29 4"></path>
+            </g>
+        }
+        .into_any()
+    } else {
+        view! {
+            <g>
+                <path d="M6 26C6 14 14 6 27 5c0 13-8 21-19 21z"></path>
+                <path d="M6 26C12 18 17 14 22 11"></path>
+            </g>
+        }
+        .into_any()
+    };
+    view! {
+        <div class="cm-ren" data-grid=none.then_some("true")>
+            {rule_scale(share, ("0", "100%"), None, reading, none, label)}
+            <svg viewBox="0 0 32 32" class="cm-leaf" aria-hidden="true">{leaf}</svg>
+        </div>
+    }
+}
+
+/// A dimension line with its figure over it.
+fn dim(x1: u32, x2: u32, y: u32, text: &'static str) -> impl IntoView {
+    view! {
+        <g class="cm-m-dim">
+            <path d=format!("M{x1} {y}H{x2}M{x1} {}v8M{x2} {}v8", y - 4, y - 4)></path>
+            <text x=f64::from(x1 + x2) / 2.0 y=y - 5 text-anchor="middle">{text}</text>
+        </g>
+    }
+}
+
+fn arrow(x: f64, y: f64, dx: f64, dy: f64) -> impl IntoView {
+    let a = dy.atan2(dx);
+    let hx = |r: f64| x + dx + (a + r).cos() * -7.0;
+    let hy = |r: f64| y + dy + (a + r).sin() * -7.0;
+    let d = format!("M{x} {y}l{dx} {dy}M{} {}L{} {}L{} {}", hx(0.45), hy(0.45), x + dx, y + dy, hx(-0.45), hy(-0.45));
+    view! { <path class="m-f" d=d></path> }
+}
+
+fn line(d: String, class: &'static str) -> impl IntoView {
+    view! { <path d=d class=class></path> }
+}
+
+fn rect(x: u32, y: u32, width: u32, height: u32, class: &'static str) -> impl IntoView {
+    view! { <rect x=x y=y width=width height=height class=class></rect> }
+}
+
+fn word(x: u32, y: u32, class: &'static str, middle: bool, text: &'static str) -> impl IntoView {
+    view! { <text x=x y=y text-anchor=middle.then_some("middle") class=class>{text}</text> }
+}
+
+/// A 200 x 160 drawing of how the campus is cooled, with its parts named and one dimension.
 fn motif(kind: &'static str) -> impl IntoView {
-    let class = format!("cm-motif cm-motif-{kind}");
+    let t = use_t("c-rmh-datacenter");
+    let supply = t.s("cm-m-supply", "SUPPLY");
+    let back = t.s("cm-m-return", "RETURN");
+    let alt = match kind {
+        "rdhx" => t.s("cm-m-alt-rdhx", "Drawing of a rack with a rear-door heat exchanger"),
+        "free" => t.s("cm-m-alt-free", "Drawing of a hall cooled by outside air"),
+        "dlc" => t.s("cm-m-alt-dlc", "Drawing of cold plates on a supply and return manifold"),
+        "adiabatic" => t.s("cm-m-alt-adiabatic", "Drawing of a spray and wetted pad cooling the air stream"),
+        "evaporative" => t.s("cm-m-alt-evaporative", "Drawing of an evaporative cooling tower"),
+        _ => t.s("cm-m-alt-chilled", "Drawing of a chiller loop to an air handler"),
+    };
     let body = match kind {
         "rdhx" => view! {
-            <rect x="14" y="14" width="52" height="92"></rect>
-            <rect x="66" y="14" width="14" height="92" class="cm-motif-fill"></rect>
-            <path d="M16 30H60M16 46H60M16 62H60M16 78H60M16 94H60"></path>
-            <path d="M84 30H112M104 24l8 6-8 6" class="cm-flow"></path>
-            <path d="M84 90H112M92 84l-8 6 8 6" class="cm-flow"></path>
+            <g>
+                {rect(52, 22, 60, 112, "m-s")}
+                {(0..14u32).map(|i| line(format!("M58 {}H106", 30.0 + f64::from(i) * 7.6), "m-f")).collect_view()}
+                {line("M116 22L150 34V122L116 134Z".into(), "m-s")}
+                {(0..11u32)
+                    .map(|i| line(format!("M118 {}L148 {}", 30.0 + f64::from(i) * 8.4, 40.0 + f64::from(i) * 7.6), "m-f"))
+                    .collect_view()}
+                {line("M154 36H176".into(), "m-s")}
+                {line("M154 120H176".into(), "m-s m-r")}
+                {arrow(24.0, 60.0, 24.0, 0.0)}
+                {arrow(24.0, 96.0, 24.0, 0.0)}
+                {word(178, 32, "m-t m-t-s", false, supply)}
+                {word(178, 126, "m-t", false, back)}
+                {word(116, 150, "m-t", false, t.s("cm-m-rdhx", "DOOR COIL"))}
+                {dim(52, 112, 150, "42U")}
+            </g>
         }
         .into_any(),
         "free" => view! {
-            <path d="M8 34C28 34 28 22 48 22M8 58C32 58 36 46 62 46M8 82C32 82 36 70 62 70" class="cm-flow"></path>
-            <path d="M44 16l8 6-8 6M58 40l8 6-8 6M58 64l8 6-8 6"></path>
-            <rect x="78" y="14" width="34" height="92"></rect>
-            <path d="M78 36H112M78 58H112M78 80H112"></path>
+            <g>
+                {line("M40 130V48L100 22L160 48V130Z".into(), "m-s")}
+                {(0..7u32).map(|i| line(format!("M40 {}l14 -6", 56 + i * 10), "m-f")).collect_view()}
+                {rect(74, 78, 52, 38, "m-s")}
+                {(0..4u32).map(|i| line(format!("M80 {}H120", 86 + i * 8), "m-f")).collect_view()}
+                {line("M92 22V8h16V22".into(), "m-s")}
+                {arrow(2.0, 70.0, 32.0, 0.0)}
+                {arrow(2.0, 104.0, 32.0, 0.0)}
+                {arrow(100.0, 6.0, 0.0, -2.0)}
+                {word(2, 62, "m-t", false, t.s("cm-m-air-in-v2", "AIR IN"))}
+                {word(114, 12, "m-t", false, t.s("cm-m-exhaust", "EXHAUST"))}
+                {dim(40, 160, 148, t.s("cm-m-free-dim", "NO COMPRESSOR"))}
+            </g>
         }
         .into_any(),
         "dlc" => view! {
-            <rect x="34" y="34" width="52" height="52"></rect>
-            <rect x="48" y="48" width="24" height="24" class="cm-motif-fill"></rect>
-            <path d="M34 46H14V106H60M86 74H106V14H60" class="cm-flow"></path>
-            <path d="M54 100l8 6-8 6M66 8l-8 6 8 6"></path>
+            <g>
+                {line("M16 30H184".into(), "m-s")}
+                {line("M16 130H184".into(), "m-s m-r")}
+                {[44u32, 100, 156]
+                    .map(|x| {
+                        view! {
+                            <g>
+                                {line(format!("M{x} 30V64M{} 130V96", x + 8), "m-f")}
+                                {rect(x - 22, 64, 44, 32, "m-s")}
+                                {rect(x - 10, 72, 20, 16, "m-f")}
+                                {line(format!("M{} 80h-5M{} 80h5", x - 22, x + 22), "m-f")}
+                            </g>
+                        }
+                    })
+                    .into_iter()
+                    .collect_view()}
+                {arrow(30.0, 22.0, 20.0, 0.0)}
+                {arrow(170.0, 138.0, -20.0, 0.0)}
+                {word(16, 20, "m-t m-t-s", false, supply)}
+                {word(16, 148, "m-t", false, back)}
+                {word(100, 116, "m-t", true, t.s("cm-m-coldplate", "COLD PLATE"))}
+            </g>
         }
         .into_any(),
         "adiabatic" => view! {
-            <path d="M14 82H106M24 82V44H96V82"></path>
-            <path d="M34 82V44M46 82V44M58 82V44M70 82V44M82 82V44"></path>
-            <path d="M42 16l-4 10 4 5 4-5ZM66 16l-4 10 4 5 4-5Z"></path>
-            <path d="M106 66H116M116 66V104H80M88 98l-8 6 8 6" class="cm-flow"></path>
+            <g>
+                {line("M16 44H184M16 116H184".into(), "m-s")}
+                {line("M70 44V116".into(), "m-s")}
+                {line("M70 52l14 8-14 8 14 8-14 8 14 8-14 8".into(), "m-f")}
+                {[56u32, 72, 88, 104]
+                    .map(|y| {
+                        view! {
+                            <g>
+                                <circle cx="46" cy=y r="2" class="m-s"></circle>
+                                {line(format!("M46 {y}l16 -5M46 {y}l17 0M46 {y}l16 5"), "m-f")}
+                            </g>
+                        }
+                    })
+                    .into_iter()
+                    .collect_view()}
+                {arrow(8.0, 80.0, 28.0, 0.0)}
+                {arrow(140.0, 80.0, 34.0, 0.0)}
+                {line("M96 52V108".into(), "m-f m-r")}
+                {word(46, 36, "m-t", true, t.s("cm-m-spray", "SPRAY"))}
+                {word(84, 130, "m-t", false, t.s("cm-m-pad", "WETTED PAD"))}
+                {dim(70, 184, 154, t.s("cm-m-adiabatic-dim", "AIR DROPS 8 K"))}
+            </g>
         }
         .into_any(),
         "evaporative" => view! {
-            <path d="M22 26H98L86 96H34Z"></path>
-            <path d="M32 46H88M36 62H84M40 78H80" class="cm-motif-fill-line"></path>
-            <path d="M46 6v14M60 4v16M74 6v14" class="cm-flow"></path>
+            <g>
+                {line("M52 40H148L158 118H42Z".into(), "m-s")}
+                {(0..7u32)
+                    .map(|i| {
+                        let y = 52 + i * 10;
+                        let d = f64::from((y - 40) * 10) / 78.0;
+                        line(format!("M{} {y}H{}", 52.0 - d, 148.0 + d), "m-f")
+                    })
+                    .collect_view()}
+                <circle cx="100" cy="22" r="14" class="m-s"></circle>
+                {line("M100 22l10-7M100 22l-10-7M100 22v12".into(), "m-f")}
+                {line("M42 122q10-8 20 0t20 0t20 0t20 0t20 0t16 0".into(), "m-s")}
+                {line("M60 46v8M90 46v8M120 46v8".into(), "m-f")}
+                {arrow(170.0, 90.0, -12.0, -50.0)}
+                {word(162, 40, "m-t", false, t.s("cm-m-fan", "FAN"))}
+                {word(2, 86, "m-t", false, t.s("cm-m-fill", "FILL"))}
+                {word(2, 138, "m-t", false, t.s("cm-m-basin", "BASIN"))}
+            </g>
         }
         .into_any(),
         _ => view! {
-            <circle cx="60" cy="60" r="34"></circle>
-            <circle cx="60" cy="60" r="18" class="cm-motif-fill"></circle>
-            <path d="M94 60H112V100H26V60" class="cm-flow"></path>
-            <path d="M32 66l-6-8-6 8"></path>
+            <g>
+                {rect(16, 52, 56, 56, "m-s")}
+                {rect(128, 52, 56, 56, "m-s")}
+                <circle cx="44" cy="80" r="14" class="m-f"></circle>
+                {line("M122 60H190M122 100H190".into(), "m-f")}
+                {line("M72 62H92M108 62H128".into(), "m-s")}
+                {line("M72 98H128".into(), "m-s m-r")}
+                <circle cx="100" cy="62" r="8" class="m-s"></circle>
+                {line("M96 57L106 62L96 67Z".into(), "m-f")}
+                {arrow(80.0, 98.0, -4.0, 0.0)}
+                {word(100, 46, "m-t m-t-s", true, supply)}
+                {word(100, 118, "m-t", true, back)}
+                {word(16, 128, "m-t", false, t.s("cm-m-chiller", "CHILLER"))}
+                {word(128, 128, "m-t", false, t.s("cm-m-crah", "CRAH"))}
+            </g>
         }
         .into_any(),
     };
     view! {
-        <svg class=class viewBox="0 0 120 120" aria-hidden="true">
+        <svg class="cm-motif" viewBox="0 0 200 160" role="img" aria-label=alt>
             {body}
         </svg>
     }
