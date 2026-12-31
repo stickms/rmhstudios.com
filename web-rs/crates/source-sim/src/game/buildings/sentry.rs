@@ -1,5 +1,4 @@
-//! CObjectSentrygun (`sim/buildings/sentry.ts`) and its level 3 rocket. The Wrangler, which takes the gun over,
-//! is an unlock and not written; its shield and control stay in the state and the record.
+//! CObjectSentrygun (`sim/buildings/sentry.ts`), the Wrangler's control of it, and its level 3 rocket.
 
 use super::super::damage::{RadiusDamageInfo, radius_damage};
 use super::super::damage_info::*;
@@ -16,6 +15,7 @@ use crate::Vec3;
 use crate::collision::CollisionWorld;
 use crate::constants::*;
 use crate::events::{EffectEvent, EffectKind, SoundEvent};
+use crate::game::weapons::engineer::laser_dot_of;
 use crate::net::schema::NET_PROJECTILE;
 use crate::net::snapshot::NetValue;
 use crate::types::{NO_ENTITY, TraceResult, WORLD_ENTITY};
@@ -33,6 +33,8 @@ const NEW_TARGET_RATIO: f64 = 0.75;
 const EMPTY_CLICK_DELAY: f64 = 0.2;
 const EYE_AIM_DROP: f64 = 5.0;
 const SHIELD_NORMAL: i32 = 1;
+/// The shield lingers, and the gun sleeps, this long after the Wrangler.
+const WRANGLER_DISABLE_TIME: f64 = 3.0;
 const SHIELD_NORMAL_VALUE: f64 = 0.33;
 const DMG_SENTRY: u32 = DMG_BULLET | DMG_USEDISTANCEMOD | DMG_NOCLOSEDISTANCEMOD;
 
@@ -77,6 +79,12 @@ pub struct Sentry {
     pub player_controlled: bool,
     pub shield_level: i32,
     shield_fade_time: f64,
+    /// The Wrangler's +attack and +attack2.
+    fire_next_frame: bool,
+    fire_rocket_next_frame: bool,
+    /// A player the laser touched, aimed at for 0.2 s.
+    auto_aim_target: i32,
+    auto_aim_start_time: f64,
 }
 
 impl Default for Sentry {
@@ -107,6 +115,10 @@ impl Default for Sentry {
             player_controlled: false,
             shield_level: 0,
             shield_fade_time: 0.0,
+            fire_next_frame: false,
+            fire_rocket_next_frame: false,
+            auto_aim_target: NO_ENTITY,
+            auto_aim_start_time: 0.0,
         }
     }
 }
@@ -411,13 +423,64 @@ fn valid_target_player(w: &World, id: i32, player: i32, from: Vec3, to: Vec3) ->
     visible(w, id, player, from, to)
 }
 
+/// The gun follows the dot, or for a moment the player the laser touched. False when the dot is at its feet.
+fn wrangled(w: &mut World, id: i32, dot: i32) -> bool {
+    let now = w.curtime;
+    let from = eye(w, id);
+    let Some(s) = s(w, id) else { return false };
+    s.player_controlled = true;
+    s.shield_level = SHIELD_NORMAL;
+    s.shield_fade_time = now + WRANGLER_DISABLE_TIME;
+    let (auto, since) = (s.auto_aim_target, s.auto_aim_start_time);
+    let mut target = dot;
+    let mut keep = NO_ENTITY;
+    if now - since < 0.2
+        && w.tf_player(auto).is_some()
+        && w.is_alive(auto)
+        && let Some(to) = w.entity(auto).map(EntityCore::world_space_center)
+        && visible(w, id, auto, from, to)
+    {
+        target = auto;
+        keep = auto;
+    }
+    if let Some(s) = self::s(w, id) {
+        s.auto_aim_target = keep;
+    }
+    let Some(at) = w.entity(target).map(|e| e.origin) else { return false };
+    let d = at - from;
+    if d.x * d.x + d.y * d.y + d.z * d.z <= 30.0 * 30.0 {
+        return false;
+    }
+    let Some((_, s0)) = sr(w, id) else { return false };
+    if target != s0.enemy {
+        found_target(w, id, target, false);
+    }
+    true
+}
+
 /// Players first, then buildings.
 fn find_target(w: &mut World, id: i32) -> bool {
+    let now = w.curtime;
     if let Some(s) = s(w, id) {
+        if s.player_controlled {
+            s.shield_fade_time = now + WRANGLER_DISABLE_TIME;
+        }
         s.player_controlled = false;
     }
-    let Some((o, s0)) = sr(w, id) else { return false };
-    if o.disabled || s0.shield_level == SHIELD_NORMAL {
+    let Some((o, _)) = sr(w, id) else { return false };
+    if o.disabled {
+        return false;
+    }
+    // A builder with the laser out: no seeking.
+    let builder = o.builder;
+    if let Some(dot) = laser_dot_of(w, builder)
+        && wrangled(w, id, dot)
+    {
+        return true;
+    }
+    // No tracking while the shield is up.
+    let Some((_, s0)) = sr(w, id) else { return false };
+    if s0.shield_level == SHIELD_NORMAL {
         return false;
     }
     let old = s0.enemy;
@@ -471,12 +534,12 @@ fn find_target(w: &mut World, id: i32) -> bool {
     }
     let Some(current) = current else { return false };
     if current != old && min_dist2 < old_dist2 * NEW_TARGET_RATIO {
-        found_target(w, id, current);
+        found_target(w, id, current, true);
     }
     true
 }
 
-fn found_target(w: &mut World, id: i32, target: i32) {
+fn found_target(w: &mut World, id: i32, target: i32, say: bool) {
     let l = level(w, id);
     let now = w.curtime;
     let Some(s) = s(w, id) else { return };
@@ -487,7 +550,7 @@ fn found_target(w: &mut World, id: i32, target: i32) {
     if s.next_rocket_attack < now {
         s.next_rocket_attack = now;
     }
-    if !armed {
+    if !armed || !say {
         return;
     }
     if w.is_player(target) {
@@ -540,10 +603,24 @@ fn attack(w: &mut World, rules: &mut GameRules, id: i32) {
     let gx = s0.goal_angles.x - s0.cur_angles.x;
     let gy = s0.goal_angles.y - s0.cur_angles.y;
     if s0.next_attack <= now + 1e-9 && (gx * gx + gy * gy).sqrt() <= sentry::FIRE_ANGLE_TOLERANCE {
-        fire(w, rules, id, enemy);
-        if let Some(s) = s(w, id) {
-            s.next_attack = now + sentry::FIRE_INTERVAL[l];
+        if !s0.player_controlled || s0.fire_next_frame {
+            if let Some(s) = s(w, id) {
+                s.fire_next_frame = false;
+            }
+            fire(w, rules, id, enemy);
         }
+        if let Some(s) = s(w, id) {
+            // A wrangled gun fires twice as fast.
+            let rate = if s.player_controlled { 0.5 } else { 1.0 };
+            s.next_attack = now + sentry::FIRE_INTERVAL[l] * rate;
+        }
+    }
+    if let Some(s) = s(w, id)
+        && s.player_controlled
+        && s.fire_rocket_next_frame
+    {
+        s.fire_rocket_next_frame = false;
+        fire_rocket(w, rules, id, enemy);
     }
 }
 
@@ -911,4 +988,46 @@ impl Class for SentryRocket {
 /// The Wrangler's shield on a sentry (0: none).
 pub(crate) fn shield_level(w: &World, id: i32) -> i32 {
     sr(w, id).map_or(0, |(_, s)| s.shield_level)
+}
+
+/// The player's sentry.
+pub(crate) fn sentry_of(w: &World, player: i32) -> Option<i32> {
+    w.buildings
+        .iter()
+        .copied()
+        .find(|&i| w.entity(i).is_some_and(|e| !e.removed) && sr(w, i).is_some_and(|(o, _)| o.builder == player))
+}
+
+/// The Wrangler was put away.
+pub(crate) fn clear_target(w: &mut World, id: i32) {
+    if let Some(s) = s(w, id) {
+        s.enemy = NO_ENTITY;
+        s.fire_next_frame = false;
+        s.fire_rocket_next_frame = false;
+    }
+}
+
+pub(crate) fn set_auto_aim_target(w: &mut World, id: i32, player: i32) {
+    let now = w.curtime;
+    if let Some(s) = s(w, id) {
+        if s.auto_aim_target != player {
+            s.auto_aim_start_time = now;
+        }
+        s.auto_aim_target = player;
+    }
+}
+
+pub(crate) fn fire_next_frame(w: &mut World, id: i32) {
+    if let Some(s) = s(w, id) {
+        s.fire_next_frame = true;
+    }
+}
+
+/// A level 3 sentry's rockets, on the Wrangler's word.
+pub(crate) fn fire_rocket_next_frame(w: &mut World, id: i32) {
+    if level(w, id) == 3
+        && let Some(s) = s(w, id)
+    {
+        s.fire_rocket_next_frame = true;
+    }
 }

@@ -27,6 +27,7 @@ const AREAS: Record<string, number[]> = {
   energy: [441, 442, 588, 595, 215, 40, 39, 351],
   cannon: [996, 405, 327],
   fury: [1178, 39, 351, 38],
+  gadgets: [140, 997, 528, 40],
 };
 AREAS.mixed = Object.values(AREAS).flat();
 
@@ -37,7 +38,7 @@ const CLASSES: [string, number][] = [
 ];
 const SLOTS = ["primary", "secondary", "melee", "pda2"];
 
-function arsenal(pool: number[]): Arsenal {
+function arsenal(pool: number[], builds = false): Arsenal {
   const items = pool.map((id) => catalog.items.find((i) => i.id === id) ?? fail(id));
   const of = (cls: number, slot: string) => {
     const bit = CLASSES.findIndex((c) => c[1] === cls);
@@ -45,8 +46,9 @@ function arsenal(pool: number[]): Arsenal {
     return items.filter((i) => i.c & (1 << bit) && ((i.o as Record<string, string> | undefined)?.[name] ?? i.s) === slot);
   };
   return {
-    classes: CLASSES.map((c) => c[1]).filter((c) => SLOTS.some((s) => of(c, s).length)),
+    classes: CLASSES.map((c) => c[1]).filter((c) => SLOTS.some((s) => of(c, s).length)).flatMap((c) => (builds && c === 9 ? [9, 9, 9, 9] : [c])),
     ticks: 1200,
+    builds: builds,
     choose(cls, r) {
       const out: Record<string, { item: number }> = {};
       for (const slot of SLOTS) {
@@ -65,7 +67,7 @@ const only = process.env.AREA;
 const runs: unknown[] = [];
 Object.entries(AREAS).forEach(([name, pool], area) => {
   if (only && name !== only) return;
-  const n = Number(process.env.RUNS ?? (name === "mixed" ? 4 : 2));
-  for (let k = 0; k < n; k++) runs.push({ area: name, ...run(1 + k + area * 20, arsenal(pool)) });
+  const n = Number(process.env.RUNS ?? (name === "mixed" || name === "gadgets" ? 4 : 2));
+  for (let k = 0; k < n; k++) runs.push({ area: name, ...run(1 + k + area * 20, arsenal(pool, name === "gadgets")) });
 });
 writeFixture(process.argv[2]!, { catalog: catalog.items, runs });

@@ -96,7 +96,8 @@ Written, and compared with the TypeScript on recorded inputs (`crates/source-sim
 
 Also written: `game::buildings` with the Engineer's PDAs, the builder and the sapper, `game::flags` (CTF),
 `game::train` (payload path, train, watcher and cart dispenser) and `game::items` (the item schema, loadouts beyond
-stock set by a host, stuns, bleeds, rage, charges, feign death, item damage rules) with some unlocks' weapons. The
+stock set by a host, stuns, bleeds, rage, charges, feign death, item damage rules) with the unlocks' weapons and their
+projectiles. The
 server plays ctf, cp, attack/defend, pl, KOTH and arena maps. What is not written is listed in
 [port-left](port-left/claude-port-q-tf2-b.md). Matches on the site run on the TypeScript and nothing switches to Rust.
 
@@ -123,7 +124,9 @@ command. Only the operator, on the server's standard input, can lock it, set a p
 `save <file>` (which `--restore <file>` starts from). `rmh-tf2-server ticket --room … --user … --name …` signs a ticket
 by hand.
 
-`traces/players.ts` compares only what is written: it registers only the weapons written and the Engineer's tools (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`. A building, a train or a watcher is never taken out of reach while its own method runs: a building as a player is, the train's state in `World::trains` as the objectives' is.
+`traces/match.ts` makes the matches of two recordings: `players.ts` (stock loadouts) and `unlocks.ts` (loadouts from
+the TypeScript's test catalogs, a few runs for each area of the unlocks; `AREA=… RUNS=…` records more of one).
+`traces/players.ts` registers only the stock weapons it lists and the Engineer's tools (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`. A building, a train or a watcher is never taken out of reach while its own method runs: a building as a player is, the train's state in `World::trains` as the objectives' is.
 
 How the world is built, for whoever writes the rest: an entity is an `EntityCore` (read by everyone) and a `Class` (its
 own state and virtual methods). The class is taken out of its slot while one of its methods runs, so a call back into

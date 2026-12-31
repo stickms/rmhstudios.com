@@ -1,5 +1,5 @@
-//! The unlocks with a class of their own: `sim/weapons/{lunchbox,buff-item,throwables,flaregun}.ts`. The dropped
-//! Sandvich and the Manmelter are not written.
+//! The unlocks with a class of their own: `sim/weapons/{lunchbox,buff-item,throwables,flaregun}.ts`. Those with more
+//! to them have modules of their own beside this one.
 
 use super::tf::{PLAYERANIMEVENT_ATTACK_SECONDARY, act};
 use super::{Cx, Kind, gun, tf};
@@ -44,6 +44,8 @@ pub fn own_kind(script: &str) -> Option<Kind> {
         "tf_weapon_jar" | "tf_weapon_jar_milk" | "tf_weapon_cleaver" | "tf_weapon_jar_gas" => Kind::Jar,
         "tf_weapon_flaregun" => Kind::Flare,
         "tf_weapon_cannon" => Kind::Cannon,
+        "tf_weapon_laser_pointer" => Kind::Wrangler,
+        "tf_weapon_mechanical_arm" => Kind::MechanicalArm,
         "tf_weapon_rocketlauncher_fireball" => Kind::DragonsFury,
         "tf_weapon_raygun" | "tf_weapon_drg_pomson" => Kind::Raygun,
         "tf_weapon_particle_cannon" => Kind::ParticleCannon,
@@ -200,6 +202,14 @@ pub fn secondary(cx: &mut Cx, cmd: &UserCmd) -> bool {
         return true;
     }
     match cx.kind() {
+        Kind::Wrangler => {
+            super::engineer::wrangler_secondary(cx);
+            true
+        }
+        Kind::MechanicalArm => {
+            super::engineer::arm_secondary(cx);
+            true
+        }
         Kind::Bow => {
             super::bow::lower(cx);
             true

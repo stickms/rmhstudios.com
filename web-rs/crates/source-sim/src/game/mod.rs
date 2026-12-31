@@ -29,6 +29,7 @@ pub mod projectiles;
 pub mod projectiles_arrow;
 pub mod projectiles_energy;
 pub mod projectiles_fireball;
+pub mod projectiles_orb;
 pub mod projectiles_unlock;
 pub mod rules;
 pub mod spawn;

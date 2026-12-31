@@ -7,6 +7,7 @@ pub mod builder;
 pub mod cannon;
 pub mod dragons_fury;
 pub mod energy;
+pub mod engineer;
 pub mod flamethrower;
 pub mod gun;
 pub mod medigun;
@@ -64,6 +65,9 @@ pub enum Kind {
     /// The Loose Cannon.
     Cannon,
     DragonsFury,
+    Wrangler,
+    /// The Short Circuit.
+    MechanicalArm,
 }
 
 impl Kind {
@@ -132,8 +136,8 @@ pub fn zoom_out(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     }
 }
 
-/// `registerStockWeapons`: a stock script's class, or an unlock script's base's. Unlocks with a class of their
-/// own are not written.
+/// `registerStockWeapons`: a stock script's class, or an unlock script's base's. One with a class of its own takes
+/// it from [`own_kind`].
 pub fn kind_of(classname: &str) -> Kind {
     match data::UNLOCK_WEAPON_SCRIPTS.get(classname) {
         None => stock_kind(classname),
@@ -203,6 +207,7 @@ pub fn item_post_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usiz
     let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
     match cx.kind() {
         Kind::Builder => builder::item_post_frame(&mut cx, cmd),
+        Kind::Wrangler => engineer::wrangler_post_frame(&mut cx, cmd),
         k if k.is_base() => {
             if k == Kind::PdaBuild {
                 cx.x().tf.last_buttons = cmd.buttons;
@@ -235,6 +240,9 @@ pub fn deploy(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     }
     if cx.kind() == Kind::Manmelter {
         energy::deployed(&mut cx);
+    }
+    if cx.kind() == Kind::Wrangler {
+        engineer::deployed(&mut cx);
     }
     if cx.kind() == Kind::Builder {
         builder::deployed(&mut cx);
@@ -276,6 +284,7 @@ pub fn holster(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     match cx.kind() {
         Kind::Sticky => gun::sticky_holster(&mut cx),
         Kind::Bow => bow::holster(&mut cx),
+        Kind::Wrangler => engineer::put_away(&mut cx),
         Kind::Cannon => cx.x().tf.detonate_time = 0.0,
         k if k.is_energy() => energy::holster(&mut cx),
         Kind::Minigun => minigun::holster(&mut cx),
@@ -331,6 +340,7 @@ pub fn on_owner_death(w: &mut World, rules: &mut GameRules, id: i32, slot: usize
     match cx.kind() {
         Kind::Sticky => gun::sticky_fizzle(&mut cx),
         Kind::Bow => bow::owner_died(&mut cx),
+        Kind::Wrangler => engineer::put_away(&mut cx),
         Kind::Builder => builder::owner_died(&mut cx),
         Kind::Minigun => minigun::owner_died(&mut cx),
         Kind::Sniper => sniper::owner_died(&mut cx),

@@ -136,13 +136,11 @@ pub(super) fn after_frame(cx: &mut Cx, cmd: &UserCmd) {
                 fire_charged(cx, cmd);
             }
         }
-        Kind::Manmelter => {
-            if cx.x().tf.charge_begin_time > 0.0 {
-                if cmd.buttons & IN_ATTACK2 == 0 {
-                    cx.x().tf.charge_begin_time = 0.0;
-                } else {
-                    charge_post_frame(cx);
-                }
+        Kind::Manmelter if cx.x().tf.charge_begin_time > 0.0 => {
+            if cmd.buttons & IN_ATTACK2 == 0 {
+                cx.x().tf.charge_begin_time = 0.0;
+            } else {
+                charge_post_frame(cx);
             }
         }
         _ => {}

@@ -1,5 +1,6 @@
 //! `sim/weapons/{gun,revolver,launchers}.ts`: CTFWeaponBaseGun's fire flow and what it fires, the revolver, and
-//! the Stickybomb Launcher. Arrows, flares, jars and energy shots belong to unlocks that are not written.
+//! the Stickybomb Launcher. Arrows, flares, jars and energy shots are launched from here
+//! too.
 
 use super::super::conditions::tf_cond;
 use super::super::damage_info::DMG_CRITICAL;
@@ -194,7 +195,8 @@ pub(super) fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
     // The charged shot spends the whole charge.
     if cx.kind() == Kind::ParticleCannon && cx.x().tf.charged_shot {
         cx.x().clip = 0.0;
-    } else {
+    } else if cx.kind() != Kind::MechanicalArm {
+        // The Short Circuit has paid its metal already.
         cx.consume_ammo(ammo);
     }
     // What a hit gave back (add_onhit_addammo) is paid with the shot.

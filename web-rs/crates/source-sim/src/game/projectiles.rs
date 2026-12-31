@@ -1,5 +1,5 @@
-//! `sim/projectiles/{common,rocket,syringe,pipebomb}.ts`. The rest (arrows, flares, jars, energy shots, the
-//! cannonball, fireballs) belong to unlocks and are not written.
+//! `sim/projectiles/{common,rocket,syringe,pipebomb,cannonball}.ts`, and what makes every projectile. The other
+//! unlocks' projectiles are in the `projectiles_*` modules beside this one.
 
 use super::conditions::tf_cond;
 use super::damage::{RadiusDamageInfo, radius_damage};
@@ -12,6 +12,7 @@ use super::physics::{MOVECOLLIDE_FLY_CUSTOM, ProjectileState};
 use super::projectiles_arrow::Arrow;
 use super::projectiles_energy::{EnergyBall, EnergyRing};
 use super::projectiles_fireball::Fireball;
+use super::projectiles_orb::Orb;
 use super::projectiles_unlock::{Flare, GasManager, Jar};
 use super::rules::GameRules;
 use super::v::{js, remap_clamped, vector_angles};
@@ -42,6 +43,7 @@ const DMG_TYPE_PIPE: u32 = DMG_BLAST | DMG_HALF_FALLOFF;
 const DMG_TYPE_STICKY: u32 = DMG_BLAST | DMG_HALF_FALLOFF | DMG_NOCLOSEDISTANCEMOD;
 const DMG_TYPE_SYRINGE: u32 = DMG_BULLET | DMG_USEDISTANCEMOD | DMG_NOCLOSEDISTANCEMOD | DMG_PREVENT_PHYSICS_FORCE;
 const STICKY_DISTANCE_MOD_TIME: f64 = 5.0;
+const GRENADE_DESTROYABLE_TIMER: f64 = 0.25;
 const GRENADE_THINK_INTERVAL: f64 = 0.2;
 const GRENADE_DETONATE_TRACE_UP: f64 = 8.0;
 const GRENADE_DETONATE_TRACE_DOWN: f64 = 32.0;
@@ -99,7 +101,9 @@ impl Launcher {
 }
 
 pub fn factories() -> impl Iterator<Item = (&'static str, Factory)> {
-    let list: [(&str, Factory); 18] = [
+    let list: [(&str, Factory); 20] = [
+        ("tf_projectile_mechanicalarmorb", || Box::<Orb>::default()),
+        ("env_laserdot", || Box::<super::weapons::engineer::LaserDot>::default()),
         ("tf_projectile_balloffire", || Box::<Fireball>::default()),
         ("tf_projectile_cannonball", || Box::new(Pipebomb::cannonball())),
         ("tf_projectile_energy_ring", || Box::<EnergyRing>::default()),
@@ -142,7 +146,8 @@ pub fn launcher_weapon(w: &World, id: i32) -> Option<(i32, usize)> {
         .or_else(|| w.class::<Arrow>(id).map(|p| &p.launcher))
         .or_else(|| w.class::<EnergyRing>(id).map(|p| &p.launcher))
         .or_else(|| w.class::<EnergyBall>(id).map(|p| &p.launcher))
-        .or_else(|| w.class::<Fireball>(id).map(|p| &p.launcher))?;
+        .or_else(|| w.class::<Fireball>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<Orb>(id).map(|p| &p.launcher))?;
     w.tf_player(l.owner)?.weapons.get(l.slot)?.as_ref()?;
     Some((l.owner, l.slot))
 }
@@ -177,6 +182,7 @@ pub fn spawn(w: &mut World, rules: &mut GameRules, classname: &str, launch: &Lau
         "tf_projectile_arrow" => Box::new(Arrow::new(state, launcher, arrow)),
         "tf_projectile_energy_ring" => Box::new(EnergyRing::new(state, launcher)),
         "tf_projectile_balloffire" => Box::new(Fireball::new(state, launcher)),
+        "tf_projectile_mechanicalarmorb" => Box::new(Orb::new(state, launcher)),
         "tf_projectile_energy_ball" => Box::new(EnergyBall::new(state, launcher, launch.charged, launch.afterburn)),
         "tf_projectile_healing_bolt" => {
             Box::new(Arrow::new(ProjectileState { collide_with_teammates: true, ..state }, launcher, arrow))
@@ -730,7 +736,7 @@ impl Pipebomb {
             if let Some(e) = world.entity_mut(other) {
                 e.ground_entity = NO_ENTITY;
                 e.flags &= !FL_ONGROUND;
-                e.velocity = e.velocity + push;
+                e.velocity += push;
             }
         }
         self.penetrated.push(other);
@@ -1064,6 +1070,18 @@ pub fn is_deflectable(w: &World, id: i32) -> bool {
         || w.class::<EnergyBall>(id).is_some_and(|b| !b.exploded)
         || w.class::<Jar>(id).zip(w.entity(id)).is_some_and(|(j, e)| !j.exploded && e.move_type != MOVETYPE_NONE)
         || w.class::<Flare>(id).is_some_and(|f| !f.exploded && f.impact_time == 0.0)
+}
+
+/// What a Short Circuit's orb can destroy: a rocket or a grenade that has flown a while, else what an airblast
+/// could turn.
+pub fn is_destroyable(w: &World, id: i32) -> bool {
+    if let Some(r) = w.class::<Rocket>(id) {
+        return w.curtime > r.destroyable_time;
+    }
+    if let Some(p) = w.class::<Pipebomb>(id) {
+        return w.curtime > p.creation_time + GRENADE_DESTROYABLE_TIMER;
+    }
+    is_deflectable(w, id)
 }
 
 /// Whether it has been airblasted (its hits then mini-crit).

@@ -1,5 +1,4 @@
-//! `sim/projectiles/{jar,flare}.ts`: thrown jars, the cleaver, the gas cloud and flares. Airblasting these is
-//! not written.
+//! `sim/projectiles/{jar,flare}.ts`: thrown jars, the cleaver, the gas cloud and flares.
 
 use super::conditions::tf_cond;
 use super::damage::{RadiusDamageInfo, radius_damage};
@@ -453,7 +452,7 @@ impl Class for GasManager {
                 for (j, other) in self.points.iter().enumerate() {
                     let d = other.0 - at;
                     if i != j && js::hypot(&[d.x, d.y, d.z]) < GAS_POINT_RADIUS * 1.9 {
-                        push = push + d;
+                        push += d;
                         n += 1;
                     }
                 }
@@ -591,7 +590,7 @@ impl Flare {
             if let Some(e) = w.entity_mut(victim) {
                 e.ground_entity = NO_ENTITY;
                 e.flags &= !FL_ONGROUND;
-                e.velocity = e.velocity + Vec3::new(v.x / len * force, v.y / len * force, force);
+                e.velocity += Vec3::new(v.x / len * force, v.y / len * force, force);
             }
         }
         let rx = w.random.random_float(-2.0, 2.0);
