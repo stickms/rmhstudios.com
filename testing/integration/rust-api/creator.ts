@@ -1,6 +1,40 @@
 import type { Domain } from "./cases";
 import { insert } from "./insert";
 
+const tierOf = ({ ids }: World) => `${ids.member}-creator-join`;
+
+/** A tier of `member` that costs 100, and a supporter with 150. */
+async function join(world: World) {
+  const { db, ids } = world;
+  await db.query(`delete from creator_tier where id = $1`, [tierOf(world)]);
+  await db.query(`delete from creator_membership where "tierId" = $1`, [tierOf(world)]);
+  await db.query(`delete from creator_membership where "creatorId" = $1 and "supporterId" = $2`, [ids.member, ids.other]);
+  await db.query(`delete from coin_transaction where "entityType" = 'membership' and "senderId" = $1`, [ids.other]);
+  await db.query(`delete from notification where "entityId" = $1`, [tierOf(world)]);
+  await insert(db, "creator_tier", [
+    { id: tierOf(world), creatorId: ids.member, name: "Joined Tiér", priceCoins: 100, sortOrder: 9, active: true },
+  ]);
+  await db.query(
+    `insert into user_profile (id, "userId", coins, "updatedAt") values ($1, $2, 150, now())
+      on conflict ("userId") do update set coins = 150`,
+    [`${ids.other}-purse`, ids.other],
+  );
+}
+
+const joinRows = (world: World) => [
+  { text: `select "userId", coins from user_profile where "userId" = any($1) order by 1`, values: [[world.ids.member, world.ids.other]] },
+  {
+    text: `select "creatorId", "supporterId", "priceCoins", "tierId" from creator_membership where "tierId" = $1 order by 2`,
+    values: [tierOf(world)],
+  },
+  {
+    text: `select "senderId", "recipientId", amount, type, note from coin_transaction
+      where "entityType" = 'membership' and "senderId" = $1 order by amount`,
+    values: [world.ids.other],
+  },
+  { text: `select "userId", "actorId", preview from notification where "entityId" = $1`, values: [tierOf(world)] },
+];
+
 export const creator: Domain = {
   name: "creator",
   async seed({ db, ids }) {
@@ -125,5 +159,32 @@ export const creator: Domain = {
       paths: ["/api/creator/studio-overview"],
     },
     { endpoint: "GET /api/creator/redeem", paths: ["/api/creator/redeem"] },
+
+    {
+      endpoint: "POST /api/creators/$id/join",
+      paths: (world) => [`/api/creators/${world.ids.member}/join`, "/api/creators/nothing/join"],
+      bodies: (world) => [
+        { tierId: tierOf(world), expectedPrice: 100 },
+        { tierId: tierOf(world), expectedPrice: 99 },
+        { tierId: "nothing", expectedPrice: 100 },
+        { tierId: tierOf(world) },
+        {},
+        "",
+      ],
+      before: join,
+      rows: joinRows,
+      // Thirty days from the moment of the join.
+      unstable: ["expiresAt"],
+    },
+    {
+      endpoint: "POST /api/creators/$id/join",
+      paths: (world) => [`/api/creators/${world.ids.member}/join`],
+      bodies: (world) => [{ tierId: tierOf(world), expectedPrice: 100 }],
+      atOnce: true,
+      readers: ["other"],
+      before: join,
+      rows: joinRows,
+      unstable: ["expiresAt"],
+    },
   ],
 };

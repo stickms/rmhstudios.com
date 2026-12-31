@@ -1,14 +1,16 @@
-//! Birthdays, kudos and the advent calendar (`lib/gifting/`). No coins move here: opening a door, which pays, is
-//! Node's, and so are kudos that are given, which notify.
+//! Birthdays, kudos and the advent calendar (`lib/gifting/`).
 
 use http::{Method, header};
 use serde::Serialize;
 
+use crate::coins::{self, Kind, Move};
 use crate::db::{Arg, Sql};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
-use crate::js::{At, DAY};
-use crate::limit::{READ, WRITE};
+use crate::id;
+use crate::js::{self, At, DAY};
+use crate::limit::{Limit, READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::reply::{Json, Reply};
 use crate::valid::{self, No, object};
 
@@ -21,6 +23,8 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::DELETE, "/api/kudos/$id", delete_kudos).limit(WRITE),
         endpoint(Method::GET, "/api/profile/$id/kudos", kudos).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/advent", advent).limit(READ),
+        endpoint(Method::POST, "/api/advent", open_door).limit(Limit::new("advent-claim", 10.0, 60_000)),
+        endpoint(Method::POST, "/api/profile/$id/kudos", give_kudos).limit(Limit::new("kudos-give", 10.0, 3_600_000)),
     ]
 }
 
@@ -291,4 +295,97 @@ mod tests {
         assert_eq!(door(At::parse("2026-12-24").unwrap()), Some(24));
         assert_eq!(door(At::parse("2026-12-25").unwrap()), None);
     }
+}
+
+#[derive(Serialize)]
+struct Opened {
+    ok: bool,
+    door: i64,
+    coins: i64,
+}
+
+/// `claimAdventDoor`. The ledger's key pays a door once, and the row's unique key says so to the second of two.
+async fn open_door(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    let (year, month, door) = At::now().date();
+    if month != 12 || !(1..=ADVENT_DOORS).contains(&door) {
+        return Ok(Reply::error(409, "closed"));
+    }
+    let (year, door) = (year as i32, door as i32);
+    let sql = r#"select id from advent_claim where "userId" = $1 and year = $2 and door = $3"#;
+    let claim: [&dyn Arg; 3] = [&me, &year, &door];
+    if ctx.db.one("adventClaim.byDoor", sql, &claim).await?.is_some() {
+        return Ok(Reply::error(409, "already-opened"));
+    }
+    let (note, entity) = (format!("Advent calendar, door {door}"), format!("{year}-{door}"));
+    let key = format!("advent:{me}:{year}:{door}");
+    let pay = Move::new(Kind::Reward).note(&note).about("advent", &entity).key(&key);
+    if !coins::award(&ctx.app, &me, ADVENT_COINS, pay).await {
+        return Ok(Reply::error(500, "failed"));
+    }
+    let sql = r#"insert into advent_claim (id, "userId", year, door, coins) values ($1, $2, $3, $4, $5)"#;
+    let (row, paid) = (id::cuid(), ADVENT_COINS as i32);
+    let args: [&dyn Arg; 5] = [&row, &me, &year, &door, &paid];
+    match ctx.db.all("adventClaim.create", sql, &args).await {
+        Ok(_) => Reply::json(&Opened { ok: true, door: door.into(), coins: ADVENT_COINS }),
+        Err(error) if error.is_unique_violation() => Ok(Reply::error(409, "already-opened")),
+        Err(error) => Err(error),
+    }
+}
+
+/// `giveKudosSchema`.
+struct Reason(String);
+
+impl Input for Reason {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Reason(object(given.body)?.must("reason", valid::trimmed(3..=200))?.to_owned()))
+    }
+}
+
+#[derive(Serialize)]
+struct Sent {
+    id: String,
+}
+
+/// `giveKudos`.
+async fn give_kudos(ctx: Ctx, Reason(reason): Reason) -> Result<Reply, Fail> {
+    let (me, to) = (ctx.me()?.id.clone(), ctx.param("id").to_owned());
+    if me == to {
+        return Ok(Reply::error(400, "You cannot give yourself kudos"));
+    }
+    if ctx.db.one("user.exists", r#"select id from "user" where id = $1"#, &[&to]).await?.is_none() {
+        return Ok(Reply::error(404, "Not found"));
+    }
+    let sql = r#"select id from user_block where ("blockerId" = $1 and "blockedId" = $2)
+        or ("blockerId" = $2 and "blockedId" = $1) limit 1"#;
+    let pair: [&dyn Arg; 2] = [&me, &to];
+    if ctx.db.one("userBlock.either", sql, &pair).await?.is_some() {
+        return Ok(Reply::error(403, "Not allowed"));
+    }
+    let now = At::now();
+    let (year, month, day) = now.date();
+    let today = At::parse(&format!("{year:04}-{month:02}-{day:02}T00:00:00Z"))
+        .ok_or_else(|| Fail::broke("today is no date"))?;
+    let sql = r#"select count(*) from kudos where "fromId" = $1 and "toId" = $2 and "createdAt" >= $3"#;
+    if count(&ctx, "kudos.today", sql, &[&me, &to, &today]).await? > 0 {
+        return Ok(Reply::error(429, "You already gave them kudos today"));
+    }
+    let row = id::cuid();
+    let sql = r#"insert into kudos (id, "fromId", "toId", reason) values ($1, $2, $3, $4)"#;
+    let args: [&dyn Arg; 4] = [&row, &me, &to, &reason];
+    ctx.db.all("kudos.create", sql, &args).await?;
+    let link = format!("/u/{to}");
+    notify::create(
+        &ctx.app,
+        &Notice {
+            actor: Some(&me),
+            entity: Some(("kudos", &row)),
+            preview: Preview::key("kudos-received", vec![("reason", js::head(&reason, 100).into())]),
+            link: Some(&link),
+            ..Notice::new(&to, Type::System)
+        },
+    )
+    .await;
+    Ok(Reply::json(&Sent { id: row })?.status(http::StatusCode::CREATED))
 }

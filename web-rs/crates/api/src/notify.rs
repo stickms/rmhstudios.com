@@ -529,7 +529,8 @@ async fn deliver(app: &Arc<App>, notice: &Notice<'_>) -> Result<bool, Fail> {
 
     let (text, key, params) = notice.preview.read(app)?;
     let entity_type = notice.entity.map(|(kind, _)| kind);
-    let entity_id = notice.entity.map(|(_, id)| id);
+    // A type with no id, as `createNotification` takes one, is given as an empty id.
+    let entity_id = notice.entity.map(|(_, id)| id).filter(|id| !id.is_empty());
 
     if notice.dedupe_unread {
         let mut sql = crate::db::Sql::new(r#"select id from notification where not read"#);

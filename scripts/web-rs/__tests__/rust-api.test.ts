@@ -16,7 +16,11 @@ import { MAX_THEME_MARKS } from "@/lib/competitive/jam-themes";
 import { MADE_KINDS } from "@/lib/profile/made";
 import { REQUEST_STATUSES } from "@/lib/requests/status";
 import { ERROR_CODES } from "@/lib/errors/codes";
-import { AWARD_ENTITY_TYPES } from "@/lib/awards/catalog";
+import {
+  AWARD_CATALOG,
+  AWARD_ENTITY_TYPES,
+} from "@/lib/awards/catalog";
+import { FIRST_WEEK_STEPS } from "@/lib/quests/onboarding";
 import { ADVENT_COINS, ADVENT_DOORS } from "@/lib/gifting/advent";
 import { HANDICAP_HOOKS, HANDICAP_PARAM } from "@/lib/ranked/handicap";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
@@ -218,5 +222,36 @@ describe("the API in Rust", () => {
           expect(code, `${file}: ${table} is no table`).toMatch(
             new RegExp(`\\b${table} as \\(|lateral|"${table}" as`),
           );
+  });
+
+  it("gives the site's awards at the site's prices", () => {
+    const awards = [
+      ...rust("endpoints/awards.rs").matchAll(
+        /\("(\w+)", "(\w+)", "((?:\\u\{[0-9a-f]+\})+)", (\d+), (\d+)\)/g,
+      ),
+    ].map(([, id, name, emoji, price, share]) => ({
+      id,
+      name,
+      emoji: emoji!.replace(/\\u\{([0-9a-f]+)\}/g, (_, hex) =>
+        String.fromCodePoint(parseInt(hex, 16)),
+      ),
+      priceCoins: Number(price),
+      recipientShareBps: Number(share),
+    }));
+    expect(awards).toEqual(AWARD_CATALOG);
+  });
+
+  it("walks a new member through the site's first week", () => {
+    const code = rust("endpoints/profile_extras.rs");
+    for (const step of FIRST_WEEK_STEPS)
+      for (const text of [step.id, step.title, step.description, step.href])
+        expect(code).toContain(`"${text}"`);
+    const site = read("lib/onboarding.server.ts");
+    for (const [, itemId, kind] of site.matchAll(
+      /itemId: '([^']+)', kind: '([^']+)'/g,
+    ))
+      expect(code).toContain(`("${itemId}", "${kind}")`);
+    const reward = /FIRST_WEEK_GRADUATION_REWARD = (\d+)/.exec(site)![1];
+    expect(code).toContain(`const GRADUATION_REWARD: i64 = ${reward};`);
   });
 });

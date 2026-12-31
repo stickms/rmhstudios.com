@@ -34,6 +34,38 @@ async function reset(world: World) {
   await insert(world.db, 'content_award', given(world));
 }
 
+const spent = (world: World) => [
+  { text: 'select "userId", coins from user_profile where "userId" = any($1) order by 1', values: [[world.ids.member, world.ids.other]] },
+  {
+    text: `select "senderId", "recipientId", amount, type, note, "entityType", "entityId" from coin_transaction
+      where "entityId" like $1 order by amount, "recipientId"`,
+    values: [`${world.ids.member}-a-%`],
+  },
+  {
+    text: `select "awardId", "giverId", anonymous, "entityType", "entityId" from content_award
+      where "giverId" = $1 order by 1`,
+    values: [world.ids.other],
+  },
+  {
+    text: `select "userId", "actorId", type, preview, "entityId" from notification where "entityId" like $1 order by 4`,
+    values: [`${world.ids.member}-a-%`],
+  },
+];
+
+/** `other` has 130 coins: enough for one bronze award and not for two. */
+async function purse(world: World) {
+  const { db, ids } = world;
+  await reset(world);
+  await db.query('delete from coin_transaction where "entityId" like $1', [`${ids.member}-a-%`]);
+  await db.query('delete from content_award where "giverId" = $1', [ids.other]);
+  await db.query('delete from notification where "entityId" like $1', [`${ids.member}-a-%`]);
+  await db.query(
+    `insert into user_profile (id, "userId", coins, "updatedAt") values ($1, $2, 130, now())
+      on conflict ("userId") do update set coins = 130`,
+    [`${ids.other}-purse`, ids.other],
+  );
+}
+
 export const awards: Domain = {
   name: 'awards',
   async seed(world) {
@@ -77,6 +109,49 @@ export const awards: Domain = {
           values: [`${world.ids.member}-a-%`],
         },
       ],
+    },
+
+    {
+      endpoint: 'GET /api/awards',
+      paths: (world) => [
+        `/api/awards?entityType=rmhark&entityId=${id(world, 'mine')}`,
+        `/api/awards?entityType=comment&entityId=${id(world, 'comment')}`,
+        '/api/awards?entityType=rmhark&entityId=nothing',
+        '/api/awards?entityType=post&entityId=x',
+        '/api/awards?entityType=rmhark&entityId=',
+        '/api/awards',
+      ],
+      before: reset,
+    },
+    {
+      endpoint: 'POST /api/awards',
+      paths: ['/api/awards'],
+      bodies: (world) => {
+        const good = { awardId: 'bronze', entityType: 'rmhark', entityId: id(world, 'mine') };
+        return [
+          good,
+          { ...good, anonymous: true },
+          { ...good, awardId: 'gold' },
+          { ...good, awardId: 'tin' },
+          { ...good, entityId: 'nothing' },
+          { ...good, entityId: id(world, 'theirs') },
+          { ...good, entityType: 'guide' },
+          { ...good, entityType: 'x' },
+          { ...good, anonymous: 'yes' },
+          {},
+        ];
+      },
+      before: purse,
+      rows: spent,
+    },
+    {
+      endpoint: 'POST /api/awards',
+      paths: ['/api/awards'],
+      bodies: (world) => [{ awardId: 'bronze', entityType: 'rmhark', entityId: id(world, 'mine') }],
+      atOnce: true,
+      readers: ['other'],
+      before: purse,
+      rows: spent,
     },
   ],
 };

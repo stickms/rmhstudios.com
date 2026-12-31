@@ -9,13 +9,17 @@ use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
 use crate::fuzzy::escape_like;
 use crate::js::{self, At, DAY, Json as Any};
-use crate::limit::READ;
+use crate::limit::{READ, WRITE};
+use crate::notify::{self, Type};
 use crate::people;
 use crate::reply::Json;
 use crate::valid::{self, object};
 
 pub fn endpoints() -> Vec<Endpoint> {
-    vec![endpoint(Method::GET, "/api/follows", follows).limit(READ)]
+    vec![
+        endpoint(Method::GET, "/api/follows", follows).limit(READ),
+        endpoint(Method::POST, "/api/follows/remove", remove_followers).limit(WRITE),
+    ]
 }
 
 const PAGE_SIZE: usize = 30;
@@ -210,7 +214,6 @@ struct Removed {
 }
 
 /// `bulkRemoveFollowers`. Ids that do not follow the member are skipped and counted.
-#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn remove_followers(ctx: Ctx, Followers(ids): Followers) -> Result<Json<Removed>, Fail> {
     let me = &ctx.me()?.id;
     // `cleanIds`.
@@ -251,22 +254,6 @@ async fn remove_follower(ctx: &Ctx, me: &str, follower: &str) -> Result<bool, Fa
     ctx.cache.drop_key(&format!("following-ids:{follower}")).await;
     ctx.cache.drop_key(&format!("leaderboard:friends:{follower}")).await;
     ctx.cache.drop_tag(&format!("audience:{me}")).await;
-    forget_notice(ctx, me, follower).await;
+    notify::remove(ctx, me, follower, Type::Follow, "user", follower).await;
     Ok(true)
-}
-
-/// `removeNotification` of the "followed you" one. As in Node, a failure is logged and undoes nothing. The unread
-/// counter is dropped and not counted down: it is then counted again from the rows.
-async fn forget_notice(ctx: &Ctx, me: &str, follower: &str) {
-    let sql = r#"delete from notification where "userId" = $1 and "actorId" = $2 and type = 'FOLLOW'
-        and "entityType" = 'user' and "entityId" = $2 and not read returning id"#;
-    match ctx.db.all("notification.unfollowed", sql, &[&me, &follower]).await {
-        Ok(gone) if !gone.is_empty() => {
-            if let Some(redis) = &ctx.redis {
-                redis.delete(&format!("notif:unread:{me}")).await;
-            }
-        }
-        Ok(_) => {}
-        Err(error) => eprintln!("[api] the notice that {follower} followed {me}: {error:?}"),
-    }
 }

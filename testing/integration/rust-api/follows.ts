@@ -37,6 +37,8 @@ async function restoreFollowers(world: World) {
 }
 
 /** Beside whom the posts have follow each other: forty who follow `member`, and some whom `member` follows. */
+
+
 export const follows: Domain = {
   name: 'follows',
   async seed(world) {
@@ -169,6 +171,25 @@ export const follows: Domain = {
           `/api/follows?cursor=${'x'.repeat(401)}`,
         ];
       },
+    },
+
+    {
+      endpoint: 'POST /api/follows/remove',
+      paths: ['/api/follows/remove'],
+      bodies: (world) => [
+        { followerIds: [id(world, 'c1')] },
+        { followerIds: [id(world, 'c1'), ` ${id(world, 'c2')} `, id(world, 'c1'), 'nothing', ' '] },
+        { followerIds: [] },
+        { followerIds: ['x'.repeat(65)] },
+        {},
+      ],
+      before: restoreFollowers,
+      rows: (world) => [
+        { text: 'select id from follow where "followingId" = $1 order by 1', values: [world.ids.member] },
+        { text: 'select id, "followerCount", "followingCount" from "user" where id like $1 order by 1', values: [`${world.ids.member}%`] },
+        { text: 'select "followerId", kind from follow_event where "followingId" = $1 order by 1', values: [world.ids.member] },
+        { text: 'select id from notification where "userId" = $1 and type = \'FOLLOW\' order by 1', values: [world.ids.member] },
+      ],
     },
   ],
 };

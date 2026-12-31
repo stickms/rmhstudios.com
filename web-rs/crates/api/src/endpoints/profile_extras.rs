@@ -7,12 +7,14 @@ use http::{Method, StatusCode, header};
 use serde::Serialize;
 
 use super::profile::{Module, Status, module, modules, status};
+use crate::coins::{self, Kind, Move};
 use crate::db::{Arg, Sql};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Query, Who, endpoint};
 use crate::fail::Fail;
 use crate::id::cuid;
 use crate::js::{self, At, DAY, Json as Any};
 use crate::limit::{Limit, READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::posts::{self, Card};
 use crate::reply::{Json, Reply};
@@ -36,6 +38,13 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::DELETE, "/api/profile/$id/guestbook/$entryId", delete_entry).limit(WRITE),
         endpoint(Method::DELETE, "/api/profile/$id/membership", leave_membership),
         endpoint(Method::GET, "/api/onboarding", onboarding),
+        endpoint(Method::POST, "/api/onboarding", claim_onboarding).limit(Limit::new("onboarding-claim", 5.0, 60_000)),
+        endpoint(Method::GET, "/api/onboarding/first-week", first_week),
+        endpoint(Method::POST, "/api/onboarding/first-week", graduate).limit(Limit::new(
+            "first-week-claim",
+            5.0,
+            60_000,
+        )),
     ]
 }
 
@@ -596,18 +605,16 @@ struct Checklist {
     reward: i64,
 }
 
-/// `getOnboardingStatus`. Claiming the reward pays and notifies, so it is Node's.
-async fn onboarding(ctx: Ctx, (): ()) -> Result<Json<Checklist>, Fail> {
+/// `getOnboardingStatus`.
+async fn checklist(ctx: &Ctx, me: &str) -> Result<Option<Checklist>, Fail> {
     let sql = r#"select u."createdAt",
             (select p."onboardingRewardedAt" is not null from user_profile p where p."userId" = u.id),
             exists (select 1 from rmheet r where r."userId" = u.id and r."deletedAt" is null),
             (select count(*) from follow f where f."followerId" = u.id),
             (select s."totalDays" from streak s where s."userId" = u.id and s.kind = 'daily')
         from "user" u where u.id = $1"#;
-    let Some(row) = ctx.db.one("user.onboarding", sql, &[&ctx.me()?.id]).await? else {
-        return Err(Reply::error(404, "Not found").into());
-    };
-    Ok(Json(Checklist {
+    let Some(row) = ctx.db.one("user.onboarding", sql, &[&me]).await? else { return Ok(None) };
+    Ok(Some(Checklist {
         claimed: row.try_get::<_, Option<bool>>(1)? == Some(true),
         account_created_at: row.try_get(0)?,
         steps: Steps {
@@ -618,4 +625,272 @@ async fn onboarding(ctx: Ctx, (): ()) -> Result<Json<Checklist>, Fail> {
         },
         reward: ONBOARDING_REWARD,
     }))
+}
+
+async fn onboarding(ctx: Ctx, (): ()) -> Result<Json<Checklist>, Fail> {
+    match checklist(&ctx, &ctx.me()?.id).await? {
+        Some(status) => Ok(Json(status)),
+        None => Err(Reply::error(404, "Not found").into()),
+    }
+}
+
+#[derive(Serialize)]
+struct Claimed {
+    result: &'static str,
+    claimed: bool,
+    reward: i64,
+}
+
+/// Flips `column` of the member's profile from null to now, once: of two at the same moment one finds it set.
+async fn claim_once(ctx: &Ctx, me: &str, column: &'static str) -> Result<bool, Fail> {
+    let now = At::now();
+    let sql = format!(
+        r#"update user_profile set "{column}" = $2, "updatedAt" = $2 where "userId" = $1 and "{column}" is null
+            returning id"#
+    );
+    let args: [&dyn Arg; 2] = [&me, &now];
+    if !ctx.db.all("userProfile.claim", &sql, &args).await?.is_empty() {
+        return Ok(true);
+    }
+    // No profile yet: it is made already claimed.
+    let sql = format!(
+        r#"insert into user_profile (id, "userId", "{column}", "updatedAt") values ($1, $2, $3, $3)
+            on conflict do nothing returning id"#
+    );
+    let row = cuid();
+    let args: [&dyn Arg; 3] = [&row, &me, &now];
+    Ok(ctx.db.all("userProfile.claimNew", &sql, &args).await.is_ok_and(|rows| !rows.is_empty()))
+}
+
+/// `claimOnboardingReward`.
+async fn claim_onboarding(ctx: Ctx, (): ()) -> Result<Json<Claimed>, Fail> {
+    let me = ctx.me()?.id.clone();
+    let done = |result| Claimed {
+        result,
+        claimed: result == "claimed",
+        reward: if result == "claimed" { ONBOARDING_REWARD } else { 0 },
+    };
+    let Some(status) = checklist(&ctx, &me).await? else { return Ok(Json(done("incomplete"))) };
+    if status.claimed {
+        return Ok(Json(done("already-claimed")));
+    }
+    let steps = &status.steps;
+    if !steps.posted || steps.follows < steps.follow_target || !steps.checked_in {
+        return Ok(Json(done("incomplete")));
+    }
+    if !claim_once(&ctx, &me, "onboardingRewardedAt").await? {
+        return Ok(Json(done("already-claimed")));
+    }
+    let paid = Move { note: Some("Onboarding checklist complete — welcome aboard!"), ..Move::default() };
+    coins::award(&ctx.app, &me, ONBOARDING_REWARD, paid.about_type("onboarding")).await;
+    notify::create(
+        &ctx.app,
+        &Notice {
+            entity: Some(("coins", "")),
+            preview: Preview::key("onboarding-complete", vec![("coins", ONBOARDING_REWARD.into())]),
+            link: Some("/wallet"),
+            ..Notice::new(&me, Type::System)
+        },
+    )
+    .await;
+    Ok(Json(done("claimed")))
+}
+
+const GRADUATION_REWARD: i64 = 100;
+
+/// `FIRST_WEEK_STEPS`: id, day, title, description, coins and where.
+type Step = (&'static str, i64, &'static str, &'static str, i64, &'static str);
+
+const FIRST_WEEK: [Step; 7] = [
+    ("play_game", 1, "Play a game", "Jump into the arcade and play any game.", 40, "/arcade"),
+    (
+        "spin_wheel",
+        2,
+        "Visit your wallet & spin the wheel",
+        "Check your coin balance and take your daily wheel spin.",
+        30,
+        "/wallet",
+    ),
+    (
+        "join_community",
+        3,
+        "Join a community",
+        "Find a community around something you love and join it.",
+        40,
+        "/communities",
+    ),
+    ("daily_puzzle", 4, "Try a daily puzzle", "Solve one of today’s daily puzzles.", 40, "/daily"),
+    (
+        "customize_profile",
+        5,
+        "Customize your profile",
+        "Add a bio, display name, or avatar so people know it’s you.",
+        30,
+        "/settings/profile",
+    ),
+    (
+        "send_dm",
+        6,
+        "Send a DM or party invite",
+        "Start a conversation — send someone a direct message.",
+        40,
+        "/messages",
+    ),
+    (
+        "daily_checkin",
+        7,
+        "Do a daily check-in",
+        "Check in to start your streak and cap off your first week.",
+        50,
+        "/progress?tab=today",
+    ),
+];
+
+#[derive(Serialize)]
+struct WeekStep {
+    id: &'static str,
+    day: i64,
+    title: &'static str,
+    description: &'static str,
+    coins: i64,
+    href: &'static str,
+    done: bool,
+    available: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Week {
+    steps: Vec<WeekStep>,
+    graduated: bool,
+    all_done: bool,
+    account_created_at: At,
+    graduation_reward: i64,
+}
+
+/// `getFirstWeekStatus`, which pays each step the first time it is seen done.
+async fn week(ctx: &Ctx, me: &str) -> Result<Option<Week>, Fail> {
+    let games: Vec<String> =
+        ctx.build.progress.quests.iter().filter(|q| q.kind == "game_play").map(|q| q.id.clone()).collect();
+    let sql = r#"select u."createdAt", p."firstWeekRewardedAt" is not null, p.bio, p."displayName", p."customImage",
+            p."bannerUrl",
+            exists (select 1 from user_quest q where q."userId" = u.id and q."questId" = any($2) and q.progress > 0),
+            exists (select 1 from daily_wheel_spin w where w."userId" = u.id),
+            exists (select 1 from community_member m where m."userId" = u.id),
+            exists (select 1 from daily_puzzle_score d where d."userId" = u.id),
+            exists (select 1 from chat_message m join chat c on c.id = m."chatId"
+                where m."senderId" = u.id and c.kind = 'dm'),
+            (select s."totalDays" from streak s where s."userId" = u.id and s.kind = 'daily')
+        from "user" u left join user_profile p on p."userId" = u.id where u.id = $1"#;
+    let args: [&dyn Arg; 2] = [&me, &games];
+    let Some(row) = ctx.db.one("user.firstWeek", sql, &args).await? else { return Ok(None) };
+    let created: At = row.try_get(0)?;
+    let filled = |column: usize| -> Result<Option<String>, Fail> { Ok(row.try_get(column)?) };
+    let customized = [filled(2)?, filled(3)?].iter().flatten().any(|text| !js::trim(text).is_empty())
+        || [filled(4)?, filled(5)?].iter().flatten().any(|text| !text.is_empty());
+    let done = [
+        row.try_get::<_, bool>(6)?,
+        row.try_get(7)?,
+        row.try_get(8)?,
+        row.try_get(9)?,
+        customized,
+        row.try_get(10)?,
+        row.try_get::<_, Option<i32>>(11)?.unwrap_or(0) > 0,
+    ];
+    let age = At::now().0 - created.0;
+    let mut before = true;
+    let steps: Vec<WeekStep> = FIRST_WEEK
+        .iter()
+        .zip(done)
+        .map(|(&(id, day, title, description, coins, href), done)| {
+            let available = age >= day * DAY || before;
+            before = before && done;
+            WeekStep { id, day, title, description, coins, href, done, available }
+        })
+        .collect();
+    if let Err(error) = pay_steps(ctx, me, &steps).await {
+        eprintln!("[onboarding] first-week step grant failed: {error:?}");
+    }
+    Ok(Some(Week {
+        graduated: row.try_get::<_, Option<bool>>(1)? == Some(true),
+        all_done: steps.iter().all(|step| step.done),
+        steps,
+        account_created_at: created,
+        graduation_reward: GRADUATION_REWARD,
+    }))
+}
+
+/// `grantDueStepCoins`: the quest's row is written once, and only that writing pays.
+async fn pay_steps(ctx: &Ctx, me: &str, steps: &[WeekStep]) -> Result<(), Fail> {
+    for step in steps.iter().filter(|step| step.done) {
+        let sql = r#"insert into user_quest
+                (id, "userId", "questId", "periodKey", progress, completed, claimed, "updatedAt")
+            values ($1, $2, $3, 'onboarding', 1, true, true, $4) on conflict do nothing returning id"#;
+        let (row, quest, now) = (cuid(), format!("fw.{}", step.id), At::now());
+        let args: [&dyn Arg; 4] = [&row, &me, &quest, &now];
+        if !ctx.db.all("userQuest.firstWeek", sql, &args).await?.is_empty() {
+            let note = format!("First Week: {}", step.title);
+            let paid = Move::new(Kind::Reward).note(&note).about("onboarding-first-week", step.id);
+            coins::award(&ctx.app, me, step.coins, paid).await;
+        }
+    }
+    Ok(())
+}
+
+async fn first_week(ctx: Ctx, (): ()) -> Result<Json<Week>, Fail> {
+    match week(&ctx, &ctx.me()?.id).await? {
+        Some(week) => Ok(Json(week)),
+        None => Err(Reply::error(404, "Not found").into()),
+    }
+}
+
+#[derive(Serialize)]
+struct Graduated {
+    result: &'static str,
+    graduated: bool,
+    reward: i64,
+}
+
+/// `claimFirstWeekGraduation`.
+async fn graduate(ctx: Ctx, (): ()) -> Result<Json<Graduated>, Fail> {
+    let me = ctx.me()?.id.clone();
+    let done = |result| Graduated {
+        result,
+        graduated: result == "graduated",
+        reward: if result == "graduated" { GRADUATION_REWARD } else { 0 },
+    };
+    let Some(status) = week(&ctx, &me).await? else { return Ok(Json(done("not-found"))) };
+    if status.graduated {
+        return Ok(Json(done("already-graduated")));
+    }
+    if !status.all_done {
+        return Ok(Json(done("incomplete")));
+    }
+    if !claim_once(&ctx, &me, "firstWeekRewardedAt").await? {
+        return Ok(Json(done("already-graduated")));
+    }
+    // `FIRST_WEEK_STARTER_PACK`, which a failure does not take the coins from.
+    for (item, kind) in [("badge.newcomer", "BADGE"), ("frame.starter", "AVATAR_FRAME")] {
+        let sql = r#"insert into user_inventory (id, "userId", "itemId", kind)
+            values ($1, $2, $3, $4::text::"ShopItemKind") on conflict do nothing"#;
+        let row = cuid();
+        let args: [&dyn Arg; 4] = [&row, &me, &item, &kind];
+        if let Err(error) = ctx.db.all("userInventory.starter", sql, &args).await {
+            eprintln!("[onboarding] starter pack grant failed: {error:?}");
+        }
+    }
+    let note = "First Week complete — you graduated! 🎓";
+    let paid = Move::new(Kind::Reward).note(note).about("onboarding-first-week", "graduation");
+    coins::award(&ctx.app, &me, GRADUATION_REWARD, paid).await;
+    notify::create(
+        &ctx.app,
+        &Notice {
+            entity: Some(("coins", "")),
+            preview: Preview::key("first-week-complete", vec![("coins", GRADUATION_REWARD.into())]),
+            link: Some("/wallet"),
+            ..Notice::new(&me, Type::System)
+        },
+    )
+    .await;
+    Ok(Json(done("graduated")))
 }

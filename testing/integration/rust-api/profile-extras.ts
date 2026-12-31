@@ -15,6 +15,29 @@ const profiles = (world: World) => [
   "nothing",
 ];
 
+/** `other` has done every step of the checklist and claimed nothing. */
+async function ready(world: World) {
+  const { db, ids } = world;
+  const who = [ids.other];
+  await db.query('delete from notification where "userId" = $1 and preview like \'%checklist%\'', who);
+  await db.query('delete from coin_transaction where "recipientId" = $1 and "entityType" = \'onboarding\'', who);
+  await db.query(
+    `insert into rmheet (id, "userId", content, "updatedAt") values ($1, $2, 'x', now()) on conflict do nothing`,
+    [id(world, "ob-post"), ids.other],
+  );
+  for (const name of ["open", "mutuals", "mine"])
+    await db.query(
+      `insert into follow (id, "followerId", "followingId") values ($1, $2, $3) on conflict do nothing`,
+      [id(world, `ob-${name}`), ids.other, id(world, name)],
+    );
+  await db.query(
+    `insert into streak ("userId", kind, "totalDays", "updatedAt") values ($1, 'daily', 1, now())
+      on conflict ("userId", kind) do update set "totalDays" = 1`,
+    who,
+  );
+  await db.query('update user_profile set "onboardingRewardedAt" = null where "userId" = $1', who);
+}
+
 const entries = (world: World) => {
   const at = (name: string) => id(world, name);
   const entry = (
@@ -390,5 +413,44 @@ export const profileExtras: Domain = {
       ],
     },
     { endpoint: "GET /api/onboarding", paths: ["/api/onboarding"] },
+    {
+      endpoint: "POST /api/onboarding",
+      paths: ["/api/onboarding"],
+      atOnce: true,
+      before: ready,
+      rows: (world) => [
+        {
+          text: 'select "onboardingRewardedAt" is not null as claimed from user_profile where "userId" = $1',
+          values: [world.ids.other],
+        },
+        {
+          text: `select amount, type, note from coin_transaction where "recipientId" = $1 and "entityType" = 'onboarding'`,
+          values: [world.ids.other],
+        },
+        {
+          text: `select type, "entityType", "entityId", preview, link from notification
+            where "userId" = $1 and preview like '%checklist%'`,
+          values: [world.ids.other],
+        },
+      ],
+    },
+    {
+      endpoint: "GET /api/onboarding/first-week",
+      paths: ["/api/onboarding/first-week"],
+      before: ready,
+      rows: (world) => [
+        {
+          text: `select "userId", "questId", progress, completed, claimed from user_quest
+            where "periodKey" = 'onboarding' and "userId" = any($1) order by 1, 2`,
+          values: [Object.values(world.ids)],
+        },
+      ],
+    },
+    {
+      endpoint: "POST /api/onboarding/first-week",
+      paths: ["/api/onboarding/first-week"],
+      atOnce: true,
+      before: ready,
+    },
   ],
 };

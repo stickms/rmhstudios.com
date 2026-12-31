@@ -2,21 +2,29 @@
 
 use std::collections::HashMap;
 
-use http::Method;
+use http::{Method, StatusCode};
 use serde::Serialize;
 use tokio_postgres::Row;
 
 use crate::App;
+use crate::coins::{self, Kind, Move};
 use crate::db::Arg;
-use crate::endpoint::{Ctx, Endpoint, endpoint};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
-use crate::js::{At, Json as Any};
-use crate::reply::Json;
+use crate::id;
+use crate::js::{self, At, DAY, Json as Any};
+use crate::limit::Limit;
+use crate::notify::{self, Notice, Preview, Type};
+use crate::reply::{Json, Reply};
+use crate::valid;
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/creator/studio-overview", studio),
         endpoint(Method::GET, "/api/creator/redeem", redemptions),
+        endpoint(Method::POST, "/api/creators/$id/join", join)
+            .limit(Limit::new("creator-join", 15.0, 60_000))
+            .empty_body(),
     ]
 }
 
@@ -271,4 +279,103 @@ mod tests {
         let january = 2027 * 12;
         assert_eq!([month(january), month(january - 1), month(january - 5)], ["2027-01", "2026-12", "2026-08"]);
     }
+}
+
+/// `joinTierBody`.
+struct Join {
+    tier: String,
+    expected: i64,
+}
+
+impl Input for Join {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = valid::object(given.body)?;
+        Ok(Join {
+            tier: fields.must("tierId", valid::text(1..=64))?.to_owned(),
+            expected: fields.must("expectedPrice", valid::integer(1..=1_000_000))?,
+        })
+    }
+}
+
+/// `MEMBERSHIP_PERIOD_DAYS`.
+const PERIOD: i64 = 30 * DAY;
+
+#[derive(Serialize)]
+struct Repriced {
+    error: &'static str,
+    code: &'static str,
+    price: i32,
+}
+
+/// `PRICE_CHANGED` of `lib/errors/codes.ts`, with what the tier costs now.
+fn repriced(price: i32) -> Result<Reply, Fail> {
+    let error = "The price changed. Check the new price and try again";
+    Ok(Reply::json(&Repriced { error, code: "PRICE_CHANGED", price })?.status(StatusCode::CONFLICT))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Joined {
+    success: bool,
+    expires_at: At,
+    price_coins: i64,
+    tier_name: String,
+}
+
+/// `joinTier`. The price is read again under a lock: the supporter pays what they were shown or nothing.
+async fn join(ctx: Ctx, Join { tier, expected }: Join) -> Result<Reply, Fail> {
+    let (me, creator) = (ctx.me()?.id.clone(), ctx.param("id").to_owned());
+    let gone = || Reply::error(404, "That tier is not available");
+    if me == creator {
+        return Ok(Reply::error(400, "You cannot support yourself"));
+    }
+    let sql = r#"select name, "priceCoins" from creator_tier where id = $1 and "creatorId" = $2 and active"#;
+    let args: [&dyn Arg; 2] = [&tier, &creator];
+    let Some(row) = ctx.db.one("creatorTier.forJoin", sql, &args).await? else { return Ok(gone()) };
+    let (name, price): (String, i32) = (row.try_get(0)?, row.try_get(1)?);
+    if i64::from(price) != expected {
+        return repriced(price);
+    }
+    let now = At::now();
+    let tx = ctx.db.begin().await?;
+    let sql = r#"select "priceCoins", active, "creatorId" from creator_tier where id = $1 for update"#;
+    let Some(row) = tx.one("creatorTier.lock", sql, &[&tier]).await? else { return Ok(gone()) };
+    let (price, active, owner): (i32, bool, &str) = (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?);
+    if !active || owner != creator {
+        return Ok(gone());
+    }
+    if i64::from(price) != expected {
+        return repriced(price);
+    }
+    let note = format!("Joined {name}");
+    let paid = Move::new(Kind::Membership).note(js::head(&note, 280)).about("membership", &creator);
+    // Node catches only its escrow's error here, so too few coins is the 500 it is there.
+    coins::transfer(&tx, &me, &creator, expected, 0, paid).await?;
+    let sql = r#"select "expiresAt" from creator_membership where "creatorId" = $1 and "supporterId" = $2"#;
+    let pair: [&dyn Arg; 2] = [&creator, &me];
+    let until = tx.one("creatorMembership.expiry", sql, &pair).await?;
+    let until: Option<At> = until.map(|row| row.try_get(0)).transpose()?;
+    let expires = until.filter(|until| until.0 > now.0).unwrap_or(now).plus(PERIOD);
+    let sql = r#"insert into creator_membership
+            (id, "creatorId", "supporterId", "priceCoins", "tierId", "startedAt", "expiresAt")
+        values ($1, $2, $3, $4, $5, $6, $7)
+        on conflict ("creatorId", "supporterId") do update set "priceCoins" = excluded."priceCoins",
+            "tierId" = excluded."tierId", "expiresAt" = excluded."expiresAt""#;
+    let row = id::cuid();
+    let args: [&dyn Arg; 7] = [&row, &creator, &me, &price, &tier, &now, &expires];
+    tx.all("creatorMembership.upsert", sql, &args).await?;
+    tx.commit().await?;
+    notify::create(
+        &ctx.app,
+        &Notice {
+            actor: Some(&me),
+            entity: Some(("membership", &tier)),
+            preview: Preview::key("creator-supporter", vec![("tier", name.as_str().into())]),
+            link: Some("/creator-studio"),
+            ..Notice::new(&creator, Type::System)
+        },
+    )
+    .await;
+    Reply::json(&Joined { success: true, expires_at: expires, price_coins: expected, tier_name: name })
 }

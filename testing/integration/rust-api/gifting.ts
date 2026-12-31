@@ -63,6 +63,23 @@ const birthdayRows = (world: World) => [
   },
 ];
 
+const thanks = (world: World) => [
+  {
+    text: 'select "fromId", "toId", reason from kudos where "toId" = $1 and "createdAt" > now() - interval \'1 day\' order by 1',
+    values: [id(world, "thanked")],
+  },
+  {
+    text: `select "userId", "actorId", type, preview, link from notification where "entityType" = 'kudos' and "userId" = $1 order by 2`,
+    values: [id(world, "thanked")],
+  },
+];
+
+async function unthank(world: World) {
+  await world.db.query('delete from kudos where "toId" = $1 and id <> $2', [id(world, "thanked"), id(world, "not-mine")]);
+  await insert(world.db, "kudos", notes(world));
+  await world.db.query(`delete from notification where "entityType" = 'kudos' and "userId" = $1`, [id(world, "thanked")]);
+}
+
 export const gifting: Domain = {
   name: "gifting",
   async seed(world) {
@@ -181,5 +198,24 @@ export const gifting: Domain = {
       },
     },
     { endpoint: "GET /api/advent", paths: ["/api/advent"] },
+
+    {
+      endpoint: "POST /api/profile/$id/kudos",
+      paths: (world) =>
+        [id(world, "thanked"), id(world, "blocks"), world.ids.member, "nothing"].map((to) => `/api/profile/${to}/kudos`),
+      bodies: [{ reason: "  Thank you é  " }, { reason: "👍".repeat(60) }, { reason: "  x  " }, { reason: "x".repeat(201) }, {}],
+      before: unthank,
+      rows: thanks,
+    },
+    {
+      // Outside December 1 to 24 the calendar is shut, for one and for two at once.
+      endpoint: "POST /api/advent",
+      paths: ["/api/advent"],
+      atOnce: true,
+      rows: (world) => [
+        { text: 'select "userId", year, door from advent_claim where "userId" = $1 order by 2, 3', values: [world.ids.member] },
+        { text: `select "recipientId", amount from coin_transaction where "entityType" = 'advent' order by 1`, values: [] },
+      ],
+    },
   ],
 };
