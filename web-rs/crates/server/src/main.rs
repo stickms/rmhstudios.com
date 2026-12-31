@@ -216,9 +216,14 @@ impl Site {
                     });
                     site.asks.answers_then(&asks, then, &headers, shared).await
                 });
-                let viewer = viewer.await?;
+                let Some(viewer) = viewer.await else { return self.broken(request, &asked, started) };
                 match tokio::time::timeout(PATIENCE, &mut answers).await {
-                    Ok(answers) => whole(&mut response, self.documents.draw(&asked, &answers.ok()??, viewer)?),
+                    Ok(answers) => {
+                        let Some(answers) = answers.ok().flatten() else {
+                            return self.broken(request, &asked, started);
+                        };
+                        whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
+                    }
                     Err(_) => match self.documents.early(&asked, viewer.clone()) {
                         Some(early) => {
                             *response.headers_mut() = early.headers;
@@ -229,7 +234,12 @@ impl Site {
                             };
                             *response.body_mut() = Either::Right(Either::Right(Late::new(early.start, rest)));
                         }
-                        None => whole(&mut response, self.documents.draw(&asked, &answers.await.ok()??, viewer)?),
+                        None => {
+                            let Some(answers) = answers.await.ok().flatten() else {
+                                return self.broken(request, &asked, started);
+                            };
+                            whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
+                        }
                     },
                 }
             } else {
@@ -239,7 +249,10 @@ impl Site {
                 });
                 let answers = self.asks.answers_then(&asks, then, request.headers(), shared);
                 let (viewer, answers) = tokio::join!(viewer, answers);
-                whole(&mut response, self.documents.draw(&asked, &answers?, viewer?)?);
+                let (Some(answers), Some(viewer)) = (answers, viewer) else {
+                    return self.broken(request, &asked, started);
+                };
+                whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
             }
         } else {
             let document = self.documents.kept(&asked)?;
@@ -250,7 +263,17 @@ impl Site {
                 *response.body_mut() = Either::Left(Full::new(document.html.clone()));
             }
         }
+        let cache = if response.status() == StatusCode::SERVICE_UNAVAILABLE { "no-store" } else { cache };
         finish(&mut response, request, cache, started);
+        Some(response)
+    }
+
+    /// The page for a reader the app did not name in time, or whose answers did not come. React is not asked: it would
+    /// wait for the same app.
+    fn broken(&self, request: &Request<Incoming>, asked: &Asked, started: Instant) -> Option<Response<Body>> {
+        let mut response = Response::new(Either::Left(Full::default()));
+        whole(&mut response, self.documents.broken(asked, None)?);
+        finish(&mut response, request, "no-store", started);
         Some(response)
     }
 }

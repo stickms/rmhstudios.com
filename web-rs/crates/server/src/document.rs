@@ -92,19 +92,38 @@ impl Documents {
         &self.bridge.css_cookie.value
     }
 
-    /// The page from `answers`, for one reader if there is a `viewer`. None if it is React's to draw, or drawing it
-    /// panicked (the message is on stderr).
+    /// The page from `answers`, for one reader if there is a `viewer`. None if it is React's to draw. An answer the app
+    /// failed to give, or a drawing that panics (the message is on stderr), is [`Self::broken`].
     pub fn draw(&self, asked: &Asked, answers: &Answers, viewer: Option<ViewerPage>) -> Option<Document> {
         let year = OffsetDateTime::now_utc().year();
-        let answers = Some(answers);
-        catch_unwind(AssertUnwindSafe(|| draw(self.bridge, self.client.as_ref(), asked, answers, year, viewer))).ok()?
+        let client = self.client.as_ref();
+        let from = From::Answers(answers);
+        let again = viewer.clone();
+        match catch_unwind(AssertUnwindSafe(|| draw(self.bridge, client, asked, from, year, viewer))) {
+            Ok(Some(document)) => Some(document),
+            // A page gives up on an answer that failed, which is no reason to ask React.
+            Ok(None) if answers.0.iter().any(|a| a.status >= 500 || a.status == 429) => self.broken(asked, again),
+            Ok(None) => None,
+            Err(_) => self.broken(asked, again),
+        }
+    }
+
+    /// The page that says it could not be drawn (503). It is nobody's to keep.
+    pub fn broken(&self, asked: &Asked, viewer: Option<ViewerPage>) -> Option<Document> {
+        let year = OffsetDateTime::now_utc().year();
+        let client = self.client.as_ref();
+        let drawn = catch_unwind(AssertUnwindSafe(|| draw(self.bridge, client, asked, From::Nothing, year, viewer)));
+        let mut document = drawn.ok()??;
+        document.headers.remove(header::ETAG);
+        Some(document)
     }
 
     /// The page before its answers are in. None for an address that has to wait for them.
     pub fn early(&self, asked: &Asked, viewer: Option<ViewerPage>) -> Option<Early> {
         let year = OffsetDateTime::now_utc().year();
         let client = self.client.as_ref();
-        let drawn = catch_unwind(AssertUnwindSafe(|| draw(self.bridge, client, asked, None, year, viewer))).ok()??;
+        let from = From::Early;
+        let drawn = catch_unwind(AssertUnwindSafe(|| draw(self.bridge, client, asked, from, year, viewer))).ok()??;
         let mut headers = drawn.headers;
         headers.remove(header::ETAG);
         let end = find(&drawn.html, b"</main>")?;
@@ -115,7 +134,8 @@ impl Documents {
     /// page, a word about it and the end of the early one.
     pub fn rest(&self, asked: &Asked, answers: Option<Answers>, viewer: Option<ViewerPage>, end: Bytes) -> Bytes {
         let page = answers.and_then(|answers| self.draw(asked, &answers, viewer.clone()));
-        if let Some(html) = page.map(|page| page.html)
+        // A page that broke says so in its own words below: what goes here is the inside of one `<main>`.
+        if let Some(html) = page.filter(|page| page.status != StatusCode::SERVICE_UNAVAILABLE).map(|page| page.html)
             && let Some(main) = find(&html, b"<main ")
             && let Some(open) = find(&html[main..], b">")
         {
@@ -163,6 +183,9 @@ impl Documents {
         // It is everybody's, whatever this reader saves.
         let asked = Asked { saving: false, address: asked.address.clone(), ..*asked };
         let document = Arc::new(self.draw(&asked, &Answers::default(), None)?);
+        if document.status == StatusCode::SERVICE_UNAVAILABLE {
+            return Some(document);
+        }
         self.drawn.write().unwrap_or_else(|e| e.into_inner()).insert(key, document.clone());
         Some(document)
     }
@@ -199,12 +222,21 @@ fn with_data<'a>(bridge: &Bridge, page: &Page, answers: &'a Answers) -> Cow<'a, 
     Cow::Owned(Answers(answers.0.iter().chain([data]).cloned().collect()))
 }
 
+/// What a page is drawn from.
+#[derive(Clone, Copy)]
+enum From<'a> {
+    Answers(&'a Answers),
+    /// Before they are in.
+    Early,
+    /// They are not coming.
+    Nothing,
+}
+
 fn draw(
     bridge: &'static Bridge,
     client: Option<&Entry>,
     asked: &Asked,
-    // None draws it before they are in.
-    answers: Option<&Answers>,
+    from: From<'_>,
     year: i32,
     viewer: Option<ViewerPage>,
 ) -> Option<Document> {
@@ -216,9 +248,10 @@ fn draw(
     let member = viewer.user.is_some();
     let scripted = page.script || member;
     let reader = Reader { locale, address, year, viewer };
-    let Body { html: mut body, head: own_head, status } = match answers {
-        Some(answers) => page.body(&asked.address, &with_data(bridge, page, answers), reader),
-        None => page.early(&asked.address, reader),
+    let Body { html: mut body, head: own_head, status } = match from {
+        From::Answers(answers) => page.body(&asked.address, &with_data(bridge, page, answers), reader),
+        From::Early => page.early(&asked.address, reader),
+        From::Nothing => page.broken(&asked.address, reader),
     }?;
     if asked.saving {
         body = crate::pictures::smaller(&body);
@@ -756,5 +789,16 @@ mod tests {
     #[test]
     fn text_cannot_leave_its_attribute() {
         assert_eq!(Escaped(r#"a "b" <c> & d"#).to_string(), "a &quot;b&quot; &lt;c&gt; &amp; d");
+    }
+
+    #[test]
+    fn an_answer_that_failed_is_said_and_not_left_to_react() {
+        let documents = Documents::new(for_tests(), None);
+        let failed = Answers(vec![Answer { status: 500, body: Default::default() }]);
+        let document = documents.draw(&asked("/news", "en"), &failed, None).unwrap();
+        assert_eq!(document.status, StatusCode::SERVICE_UNAVAILABLE);
+        let html = String::from_utf8_lossy(&document.html);
+        assert!(html.contains("Try again") && html.contains("noindex"));
+        assert!(document.headers.get(header::ETAG).is_none());
     }
 }

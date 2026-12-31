@@ -116,22 +116,11 @@ const by = (path) => {
 
 /** Rust's pages and games that still hand some requests to React: address, what, who. */
 const PARTLY = [
-  [
-    '/:language/… of an address with no page in that language',
-    'React drops the language; Rust leaves it to React',
-    'nobody',
-  ],
-  [
-    'every page',
-    'An answer it asked for fails or is late (unless the page had started), or a drawing panics',
-    'port-admin-b',
-  ],
-  ['every page', 'A reader Node does not name in 800 ms', 'port-admin-b'],
   ['every page', '`WEB_RS_MEMBERS=0` and `WEB_RS=0`, the switches back', 'goes with React'],
-  ['/ and /games', 'A reader saving data: React asks for smaller pictures', 'port-admin-b'],
+  ['a game', 'A member Node does not name in time (`Site::game`)', 'nobody'],
   [
     '/blog/:slug',
-    'A signed-in reader, `?p=`, saving data, a draft or a 404, a Log with glossary links, marked passages or public notes, an `article-end` ad build',
+    'A signed-in reader, `?p=`, a draft or a 404, a Log with glossary links, marked passages or public notes, an `article-end` ad build',
     'port-admin-b',
   ],
   ['/admin/*', 'Anyone not an admin is sent away by React', 'port-admin-b'],

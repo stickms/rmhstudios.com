@@ -7,23 +7,20 @@ script, whose `PARTLY` list holds what a script cannot see. React goes when both
 
 ## Rust's, but not for every request
 
-| Address                                                  | Left to React                                                                                                                                   | Writing it      |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| /:language/… of an address with no page in that language | React drops the language; Rust leaves it to React                                                                                               | nobody          |
-| every page                                               | An answer it asked for fails or is late (unless the page had started), or a drawing panics                                                      | port-admin-b    |
-| every page                                               | A reader Node does not name in 800 ms                                                                                                           | port-admin-b    |
-| every page                                               | `WEB_RS_MEMBERS=0` and `WEB_RS=0`, the switches back                                                                                            | goes with React |
-| / and /games                                             | A reader saving data: React asks for smaller pictures                                                                                           | port-admin-b    |
-| /blog/:slug                                              | A signed-in reader, `?p=`, saving data, a draft or a 404, a Log with glossary links, marked passages or public notes, an `article-end` ad build | port-admin-b    |
-| /admin/*                                                 | Anyone not an admin is sent away by React                                                                                                       | port-admin-b    |
-| /admin/blog/:slug/edit                                   | A slug that does not exist                                                                                                                      | port-admin-b    |
-| /spaces/:id                                              | A site admin (moderating a room)                                                                                                                | nobody          |
-| /compete                                                 | A member who shut themselves out of money games, at `?tab=wagers`                                                                               | nobody          |
-| /wager/:id                                               | The same member                                                                                                                                 | nobody          |
-| /rmexchange/trade/:id                                    | A card the reader may not read (React says not found)                                                                                           | nobody          |
-| /news/:slug                                              | A story written for the site, in a build without its island widgets                                                                             | nobody          |
-| /personas/:id                                            | A site admin who does not own the persona (moderation button)                                                                                   | nobody          |
-| /c/:slug, /thread/:rootId, /u/:userid/post/:postid       | What is no post at all (`Post::can_draw`)                                                                                                       | nobody          |
+| Address                                            | Left to React                                                                                                                      | Writing it      |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| every page                                         | `WEB_RS_MEMBERS=0` and `WEB_RS=0`, the switches back                                                                               | goes with React |
+| a game                                             | A member Node does not name in time (`Site::game`)                                                                                 | nobody          |
+| /blog/:slug                                        | A signed-in reader, `?p=`, a draft or a 404, a Log with glossary links, marked passages or public notes, an `article-end` ad build | port-admin-b    |
+| /admin/*                                           | Anyone not an admin is sent away by React                                                                                          | port-admin-b    |
+| /admin/blog/:slug/edit                             | A slug that does not exist                                                                                                         | port-admin-b    |
+| /spaces/:id                                        | A site admin (moderating a room)                                                                                                   | nobody          |
+| /compete                                           | A member who shut themselves out of money games, at `?tab=wagers`                                                                  | nobody          |
+| /wager/:id                                         | The same member                                                                                                                    | nobody          |
+| /rmexchange/trade/:id                              | A card the reader may not read (React says not found)                                                                              | nobody          |
+| /news/:slug                                        | A story written for the site, in a build without its island widgets                                                                | nobody          |
+| /personas/:id                                      | A site admin who does not own the persona (moderation button)                                                                      | nobody          |
+| /c/:slug, /thread/:rootId, /u/:userid/post/:postid | What is no post at all (`Post::can_draw`)                                                                                          | nobody          |
 
 ## Not in Rust on this branch
 
