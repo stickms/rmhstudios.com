@@ -168,4 +168,4 @@ html[data-jelly-motion='still'] .dep-split i{transition:none}
 .dep-standings--open{opacity:.7}
 .dep-count{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(3.5rem,9cqi,6rem);line-height:1;color:var(--dep-lamp)}
 .dep-count small{font-size:.4em;color:var(--dep-dim)}
-.dep-sheet a[data-slot=button]{min-height:44px;background:var(--dep-lamp);border-color:transparent;color:var(--dep-tile)}
+.dep-page .dep-sheet a[data-slot=button][data-variant=default]{min-height:44px;background:var(--dep-lamp);border-color:transparent;color:var(--dep-tile)}
