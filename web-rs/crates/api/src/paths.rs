@@ -80,6 +80,13 @@ pub fn find(path: &str) -> Option<(&'static str, Params)> {
     let mut params = Params::new();
     for (of, part) in self::parts(template).zip(&parts) {
         match of.strip_prefix('$') {
+            // The rest of the path, as it is written: each endpoint of one reads it itself. The catch-all of the whole
+            // API and of signing in are Node's.
+            Some("") if template != "/api/$" && template != "/api/auth/$" => {
+                let before = self::parts(template).count() - 1;
+                params.push(("_splat", parts[before..].join("/")));
+                break;
+            }
             Some("") => return None,
             Some(name) => params.push((name, js::decode_component(part)?)),
             None if of != *part => return None,
