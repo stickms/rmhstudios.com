@@ -27,6 +27,9 @@ pub struct Choice {
     /// By class word, by slot: the item, where it is not the stock one.
     #[serde(default)]
     pub loadouts: BTreeMap<String, BTreeMap<String, i32>>,
+    /// By class word, by slot: the paint of what is there.
+    #[serde(default)]
+    pub paints: BTreeMap<String, BTreeMap<String, i32>>,
     /// Bots of a match of this page's own.
     #[serde(default = "usual_bots")]
     pub bots: usize,
@@ -76,6 +79,7 @@ impl Default for Choice {
             class: "soldier".to_owned(),
             level: 1,
             loadouts: BTreeMap::new(),
+            paints: BTreeMap::new(),
             bots: usual_bots(),
             hosting: Hosting::default(),
             name: String::new(),

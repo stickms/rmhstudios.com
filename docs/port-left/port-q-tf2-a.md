@@ -14,7 +14,6 @@ React answers the address for everybody. The switch is taking that line out.
 - The menu has no HUD settings of its own (the shell's options in a match have them) and no instant respawn (`Room` of `tf2-play` does not carry it); a room's password and privacy are put on what `rooms.rs` sends the hub.
 - `rust-games.mjs --game tf2`: "to it and back" fails (view transition opt-in).
 - The menu is a plain one, not `tf2-flow`'s main menu; no saved loadouts of the builder (`/tf2/loadout`), only a weapon per slot picked here.
-- `tf2-play/src/data.rs` answers neither `GameData::held_item` nor `cosmetics`: an unlock is drawn as its slot's stock weapon, and nothing is worn. It takes the loadout catalog's models, styles and paints.
-- Loadouts: weapons only (no cosmetics, paints or taunts); a change takes hold in the next match, and a match joined over a room keeps stock. Unlocks without a class of their own act as stock.
+- Loadouts in the menu: weapons, three cosmetics and paints as plain lists; no styles, unusual effects, war paints, killstreaks or taunts. A change takes hold in the next match.
 - The class and side menu opens with `,` and `.` whatever the key settings say; no voice menus, no Engineer or Spy menus.
 - The menu lists every published map; only King of the Hill was tried. Rooms are the hl2 session's (`rooms.rs`).
