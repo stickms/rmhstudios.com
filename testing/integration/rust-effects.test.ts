@@ -7,7 +7,10 @@
  *   cargo build -p site-api --example effects   (in web-rs)
  *   RUST_EFFECTS=1 pnpm exec vitest run --config vitest.integration.config.ts testing/integration/rust-effects.test.ts
  */
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { createECDH, createPublicKey, randomBytes, verify } from "node:crypto";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import pg from "pg";
 import { afterAll, describe, expect, it } from "vitest";
@@ -312,5 +315,88 @@ describe.skipIf(!process.env.RUST_EFFECTS)("coins and notifications in Rust", ()
     const said = { node: await node(one, index), rust: await rust(one, index) };
     expect(unordered(said.rust)).toEqual(unordered(said.node));
     expect(await snapshot("r", index)).toEqual(await snapshot("n", index));
+  });
+});
+
+/** `http_ece`, which web-push seals with: what it can open, a browser can. */
+const ece = createRequire(createRequire(join(import.meta.dirname, "../../package.json")).resolve("web-push"))("http_ece");
+
+/** The fake push service: it keeps what it was sent, and says that `/gone` is. */
+function pushService() {
+  const got: { url: string; headers: Record<string, any>; body: Buffer }[] = [];
+  const server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      got.push({ url: request.url!, headers: request.headers, body: Buffer.concat(chunks) });
+      response.writeHead(request.url === "/gone" ? 410 : 201).end();
+    });
+  });
+  return { got, server };
+}
+
+function pair() {
+  const ecdh = createECDH("prime256v1");
+  ecdh.generateKeys();
+  return ecdh;
+}
+
+describe.skipIf(!process.env.RUST_EFFECTS)("web push in Rust", () => {
+  it("seals what the device opens, signs what the service checks, and forgets a subscription that is gone", async () => {
+    const vapid = pair();
+    const device = pair();
+    const auth = randomBytes(16).toString("base64url");
+    const user = `eff-${run}-push`;
+    await insert(db, "user", [{ id: user, email: `${user}@example.test`, name: "p", updatedAt: now(), createdAt: now(), emailVerified: false }]);
+    const service = pushService();
+    await new Promise<void>((done) => service.server.listen(0, "127.0.0.1", done));
+    const origin = `http://127.0.0.1:${(service.server.address() as { port: number }).port}`;
+    for (const path of ["/here", "/gone"]) {
+      await insert(db, "push_subscription", [{ id: `${user}${path}`, userId: user, endpoint: origin + path, p256dh: device.getPublicKey("base64url"), auth }]);
+    }
+    const keys = { public: vapid.getPublicKey("base64url"), private: vapid.getPrivateKey("base64url") };
+    const input = JSON.stringify({
+      notices: {},
+      steps: [[{ do: "notify", notice: { userId: user, type: "MENTION", entityType: "rmhark", entityId: "p9", preview: "Grüße 👋", link: "/p/9" } }]],
+    });
+    const child = await new Promise<string>((done, fail) => {
+      const running = execFile(
+        RUNNER,
+        { env: { ...process.env, WEB_RS_PUSH_FAKE: "1", VAPID_PUBLIC_KEY: keys.public, VAPID_PRIVATE_KEY: keys.private } },
+        (error, stdout) => (error ? fail(error) : done(stdout)),
+      );
+      running.stdin!.end(input);
+    });
+    expect(child).toContain("true");
+    service.server.close();
+
+    expect(service.got.map((one) => one.url).sort()).toEqual(["/gone", "/here"]);
+    const sent = service.got.find((one) => one.url === "/here")!;
+    expect(sent.headers).toMatchObject({ ttl: "86400", urgency: "normal", "content-encoding": "aes128gcm", "content-type": "application/octet-stream" });
+    const opened = JSON.parse(ece.decrypt(sent.body, { version: "aes128gcm", privateKey: device, authSecret: auth }).toString());
+    expect(opened).toEqual({
+      title: "You were mentioned",
+      body: "Grüße 👋",
+      url: "/p/9",
+      tag: "rmhark:p9",
+      nid: expect.any(String),
+      actions: [{ action: "like", title: "Like" }, { action: "mark-read", title: "Mark as read" }],
+    });
+
+    const [, token, key] = /^vapid t=([^,]+), k=(.+)$/.exec(sent.headers.authorization)!;
+    expect(key).toBe(keys.public);
+    const [head, claims, signature] = token!.split(".");
+    const point = vapid.getPublicKey();
+    const publicKey = createPublicKey({
+      format: "jwk",
+      key: { kty: "EC", crv: "P-256", x: point.subarray(1, 33).toString("base64url"), y: point.subarray(33).toString("base64url") },
+    });
+    expect(verify("sha256", Buffer.from(`${head}.${claims}`), { key: publicKey, dsaEncoding: "ieee-p1363" }, Buffer.from(signature!, "base64url"))).toBe(true);
+    const said = JSON.parse(Buffer.from(claims!, "base64url").toString());
+    expect(said).toMatchObject({ aud: origin, sub: "mailto:admin@rmhstudios.com" });
+    expect(said.exp - Date.now() / 1000).toBeGreaterThan(11 * 3600);
+
+    const left = await db.query(`select endpoint from push_subscription where "userId" = $1`, [user]);
+    expect(left.rows.map((row) => row.endpoint)).toEqual([`${origin}/here`]);
   });
 });

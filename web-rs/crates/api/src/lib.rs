@@ -22,6 +22,7 @@ pub mod js;
 pub mod limit;
 pub mod metrics;
 pub mod notify;
+pub mod outbound;
 pub mod paths;
 pub mod people;
 pub mod posts;
@@ -197,6 +198,11 @@ pub struct Api {
 
 /// Work that a request began and that goes on without it.
 static WORK: LazyLock<TaskTracker> = LazyLock::new(TaskTracker::new);
+
+/// Work that goes on beside an answer, such as a send to another site. A stop waits for it.
+pub fn beside(work: impl Future<Output = ()> + Send + 'static) {
+    WORK.spawn(work);
+}
 
 /// Waits until no such work is left. For a stop, once no request can come any more.
 pub async fn settled() {
