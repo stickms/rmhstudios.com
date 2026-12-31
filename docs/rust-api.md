@@ -61,8 +61,14 @@ Leave Node's module where it is. A later change to either is a change to both.
 | `cache: CACHE_POLICY.liveList`, `etag`  | `.cached(LIVE_LIST)`, `.etag(true)`                                     |
 | `microCache: false`                     | `.not_micro()`. **Easy to miss**: without it a change shows late        |
 
-`trustedOrigins`, `alternateAuth` and `withDeveloperApi` have no counterpart yet. An endpoint with one of them stays
-until somebody writes it, in a commit of its own.
+`trustedOrigins` and `alternateAuth` have no counterpart yet. An endpoint with one of them stays until somebody writes
+it, in a commit of its own.
+
+`withDeveloperApi` is `developer::v1(method, path, options, handler)`: `scope("read:posts")`, `UNSCOPED`,
+`.idempotent()`, `.cost(n)`, `.most_body(n)`. The handler gets `Dev`, whose `json`, `error` and `no_content` are
+TypeScript's. Its cases are in `testing/integration/rust-api/developer.ts`, which asks with every kind of key; what it
+writes besides (usage, refusals, replays, limits) is compared in `testing/integration/rust-api-developer.test.ts`. The
+`OPTIONS` of these routes stays Node's.
 
 The checks and their order are in `endpoint::answer` and nowhere else. An endpoint cannot skip one, so do not write any
 of them by hand. What a handler checks **itself** is yours to carry over, line by line: whose row it is, who may see it,
@@ -179,10 +185,11 @@ plan for a statement after five runs. Give such rows different moments, or say `
 | `visible.rs`, `cursor.rs`      | Who may read a post, whom a viewer has hidden. Where a page of a list ends                   |
 | `fuzzy.rs`                     | Finding a thing by roughly its name, with the scores of `lib/search/score.ts`                |
 | `chats.rs`                     | Who may read a conversation, and what is said of it in a list                                |
+| `developer.rs`                 | `withDeveloperApi`: keys, scopes, limits, quota, test keys, `Idempotency-Key`, usage         |
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
 Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail, streams,
-jobs for the queue, notifications, the developer API's wrapper. Whoever needs one first writes it as strict as Node's, in
+jobs for the queue, notifications. Whoever needs one first writes it as strict as Node's, in
 a commit of its own, and tells the others.
 
 ### The crates
