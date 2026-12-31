@@ -41,6 +41,8 @@ pub(super) struct Done {
 }
 
 #[derive(Clone)]
+// Jobs are few and short lived: boxing the large one would save nothing that matters.
+#[allow(clippy::large_enum_variant)]
 pub(super) enum What {
     /// One item of a post, changed as `signature` says.
     Item { item: String, signature: String, file: File, job: Rc<rules::Job>, settings: Option<conv::Settings> },

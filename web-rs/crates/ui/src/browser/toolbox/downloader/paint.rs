@@ -250,12 +250,10 @@ impl App {
         let have: Vec<Element> = self.blocks(row);
         let names: Vec<String> = have.iter().filter_map(|b| b.get_attribute("data-og")).collect();
         let want: Vec<String> = wanted.iter().map(|w| w.1.name()).collect();
-        if {
-            let (mut a, mut b) = (names.clone(), want.clone());
-            a.sort();
-            b.sort();
-            a == b
-        } {
+        let (mut a, mut b) = (names.clone(), want.clone());
+        a.sort();
+        b.sort();
+        if a == b {
             return;
         }
         have.iter().for_each(Element::remove);
