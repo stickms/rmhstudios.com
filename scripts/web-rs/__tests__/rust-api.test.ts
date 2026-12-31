@@ -8,7 +8,12 @@ import { describe, expect, it } from "vitest";
 import { CLOUDFLARE_RANGES } from "@/lib/api/cloudflare-ranges";
 import { MONO_FONT_IDS, TEXT_FONT_IDS } from "@/lib/appearance/fonts";
 import { MEMBER_FEATURES } from "@/lib/entitlements/features";
+import { SHAPES } from "@/lib/lights-out/shapes";
+import { PLAY_STATUSES } from "@/lib/arcade/backlog";
+import { DAILY_MODES } from "@/lib/daily-puzzles/following-schema";
+import { AI_PUZZLE_MODES } from "@/lib/daily-puzzles/generate-core";
 import { ERROR_CODES } from "@/lib/errors/codes";
+import { SLICE_IT_VERSION } from "@/lib/game/replay-meta";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 import { FIELDS } from "@/lib/rmh-research/scholar/fields";
@@ -54,6 +59,50 @@ const list = (file: string, name: string) => {
 describe("the API in Rust", () => {
   it("believes the same proxies", () => {
     expect(list("client_ip.rs", "CLOUDFLARE")).toEqual([...CLOUDFLARE_RANGES]);
+  });
+
+  it("knows the same daily games and play statuses", () => {
+    expect(list("endpoints/daily_puzzles.rs", "MODES")).toEqual([
+      ...DAILY_MODES,
+    ]);
+    expect(list("endpoints/daily_puzzles.rs", "WRITTEN")).toEqual([
+      ...AI_PUZZLE_MODES,
+    ]);
+    expect(list("endpoints/arcade.rs", "STATUSES")).toEqual([...PLAY_STATUSES]);
+  });
+
+  it("takes boards of the same shapes", () => {
+    const source = rust("endpoints/lights_out.rs");
+    const masks = [
+      ...source.matchAll(/^ {4}\("([^"]+)", &\[([^\]]*)\]\),$/gm),
+    ].map(([, label, rows]) => [
+      label,
+      [...rows!.matchAll(/"([#.]+)"/g)].map((row) => row[1]),
+    ]);
+    expect(masks).toEqual(
+      SHAPES.flatMap((shape) =>
+        shape.type === "custom"
+          ? [
+              [
+                shape.label,
+                shape.mask.map((row) =>
+                  row.map((cell) => (cell ? "#" : ".")).join(""),
+                ),
+              ],
+            ]
+          : [],
+      ),
+    );
+    expect(
+      /const TRIANGLES: \[i64; \d+\] = \[([^\]]*)\];/
+        .exec(source)![1]!
+        .split(",")
+        .map(Number),
+    ).toEqual(
+      SHAPES.flatMap((shape) =>
+        shape.type === "triangle" ? [shape.size] : [],
+      ),
+    );
   });
 
   it("opens each part of the site to the same plans", () => {
@@ -183,6 +232,52 @@ describe("the API in Rust", () => {
     );
     expect(rust("endpoints/recipes.rs")).toContain(
       `const MOST: i64 = ${MAX_RECIPES};`,
+    );
+  });
+
+  it("knows the same games, segments and choices", async () => {
+    const { HEAT_MAX } = await import("@features/altair/engine/data/heat");
+    const { REJECT_REASON_KEYS } = await import("@features/altair/engine/runs");
+    const { WHEEL_SEGMENTS } = await import("@/lib/wheel/wheel");
+    const { SPEEDRUN_VERIFIERS } = await import("@/lib/speedrun/verifier");
+    const { WAGER_ELIGIBLE_GAMES } = await import("@/lib/wager/eligible-games");
+    const { RANKED_GAMES } = await import("@/lib/ranked/elo");
+    const { CHECK_IN_MINUTES } = await import("@/lib/tournaments/checkin");
+    const { DEADLINE_HOURS } = await import("@/lib/tournaments/scheduling");
+    const { MAX_TOURNAMENT_PLAYERS } = await import("@/lib/wager/constants");
+    const altair = rust("endpoints/altair.rs");
+    expect(altair).toContain(`const HEAT_MAX: i32 = ${HEAT_MAX};`);
+    expect(list("endpoints/altair.rs", "REASONS")).toEqual([
+      ...REJECT_REASON_KEYS,
+    ]);
+    expect(rust("endpoints/wheel.rs")).toContain(
+      `[${WHEEL_SEGMENTS.map((s) => `(${s.reward}, ${s.weight})`).join(", ")}];`,
+    );
+    const speedrun = rust("endpoints/speedrun.rs");
+    for (const { game, tier } of SPEEDRUN_VERIFIERS)
+      expect(speedrun).toContain(`("${game}", "${tier}"),`);
+    expect(speedrun).toContain(
+      `const GAMES: [(&str, &str); ${SPEEDRUN_VERIFIERS.length}]`,
+    );
+    const tournaments = rust("endpoints/tournaments.rs");
+    for (const { id, title, href } of WAGER_ELIGIBLE_GAMES)
+      expect(tournaments).toContain(`("${id}", "${title}", "${href}"),`);
+    expect(tournaments).toContain(
+      `const GAMES: [(&str, &str, &str); ${WAGER_ELIGIBLE_GAMES.length}]`,
+    );
+    expect(list("endpoints/tournaments.rs", "RANKED")).toEqual(
+      RANKED_GAMES.map((game) => game.id),
+    );
+    expect(tournaments).toContain(`&[${CHECK_IN_MINUTES.join(", ")}]`);
+    expect(tournaments).toContain(`&[${DEADLINE_HOURS.join(", ")}]`);
+    expect(tournaments).toContain(
+      `const MOST_PLAYERS: usize = ${MAX_TOURNAMENT_PLAYERS};`,
+    );
+  });
+
+  it("says which Slice It! replays are playable", () => {
+    expect(rust("endpoints/slice_it/boards.rs")).toContain(
+      `const VERSION: &str = "${SLICE_IT_VERSION}";`,
     );
   });
 

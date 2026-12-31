@@ -2,11 +2,13 @@
 //!
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
+pub mod arcade_lists;
 pub mod cache;
 pub mod catalog;
 pub mod chats;
 pub mod client_ip;
 pub mod cursor;
+pub mod days;
 pub mod db;
 pub mod endpoint;
 pub mod endpoints;
@@ -21,12 +23,14 @@ pub mod limit;
 pub mod metrics;
 pub mod paths;
 pub mod people;
+pub mod play_lists;
 pub mod posts;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
 pub mod restrictions;
 pub mod session;
+pub mod time_cursor;
 pub mod valid;
 pub mod visible;
 pub mod zone;
@@ -97,8 +101,13 @@ pub struct Build {
     pub map_apps: Vec<Place>,
     /// The first games and apps, as Explore's column lists them.
     pub official_builds: js::Json,
+    /// What the games' own catalogues say.
+    pub play: play_lists::PlayLists,
     /// The games whose saves the site keeps, in the order it lists them.
     pub saved_games: Vec<String>,
+    /// What a score of each scored game may be, as the site lists them (`GAME_SCORE_RULES`).
+    pub score_rules: Vec<js::Json>,
+    pub arcade: arcade_lists::ArcadeLists,
     /// What can be achieved, in the order of the catalog.
     pub achievements: Vec<Achievement>,
     /// Where pictures are served from, or nothing where the site does it itself.

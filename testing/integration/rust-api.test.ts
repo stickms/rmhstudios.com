@@ -42,9 +42,16 @@ const ENDPOINTS = sources.flatMap((name) =>
     ),
   ].map(([, method, path]) => `${method} ${path}`),
 );
+/** Written and not proven: Node answers them (`UNPROVEN` in endpoints/mod.rs). */
+const UNPROVEN = [
+  .../const UNPROVEN[^=]*= &\[([^\]]*)\]/
+    .exec(readFileSync(join(FOLDER, "mod.rs"), "utf8"))![1]!
+    .matchAll(/"([^"]+)"/g),
+].map(([, name]) => name!);
 const only = process.env.RUST_API;
 const cases = domains
   .flatMap((domain) => domain.cases)
+  .filter((one) => !UNPROVEN.includes(one.endpoint))
   .filter((one) => !only || one.endpoint.includes(only));
 
 const READERS: ReaderName[] = ["nobody", "member", "other", "admin", "banned"];
@@ -307,7 +314,12 @@ describe.skipIf(!has)("the API in Rust", () => {
     const covered = new Set(
       domains.flatMap((domain) => domain.cases).map((one) => one.endpoint),
     );
-    expect(ENDPOINTS.filter((name) => !covered.has(name))).toEqual([]);
+    expect(UNPROVEN.filter((name) => !ENDPOINTS.includes(name))).toEqual([]);
+    expect(
+      ENDPOINTS.filter(
+        (name) => !covered.has(name) && !UNPROVEN.includes(name),
+      ),
+    ).toEqual([]);
     expect([...covered].filter((name) => !ENDPOINTS.includes(name))).toEqual(
       [],
     );
@@ -542,6 +554,47 @@ describe.skipIf(!has)("the API in Rust", () => {
           );
         });
       }
+
+      // Two presses of one button. What Rust leaves must be what Node leaves after one request and then the other, or
+      // what Node itself was seen to leave after two at once: never more coins, rows or votes than either.
+      it.runIf(!isRead(one) && one.rows)(
+        "does no more than Node when it is asked twice at once",
+        async () => {
+          const reader =
+            one.readers?.includes("member") === false
+              ? one.readers[0]!
+              : "member";
+          for (const path of pathsOf(one).slice(0, 6))
+            for (const body of bodiesOf(one).slice(0, 4)) {
+              const ask = {
+                method: methodOf(one),
+                path,
+                cookie: cookies[reader],
+                body,
+              };
+              const twice = async (base: string, atOnce: boolean) => {
+                await one.before?.(world);
+                for (const key of (await redis?.keys("rl:*:u:*")) ?? [])
+                  await redis!.del(key);
+                const answers = atOnce
+                  ? await Promise.all([send(base, ask), send(base, ask)])
+                  : [await send(base, ask), await send(base, ask)];
+                return {
+                  statuses: answers.map(({ status }) => status).sort(),
+                  rows: await rowsOf(one),
+                };
+              };
+              const inTurn = await twice(NODE_URL, false);
+              if (inTurn.statuses[0]! >= 400) continue;
+              const may = [inTurn];
+              for (let n = 0; n < 3; n++) may.push(await twice(NODE_URL, true));
+              for (let n = 0; n < 3; n++) {
+                const rust = await twice(BASE_URL, true);
+                expect(may, `${path} ${body ?? ""}`).toContainEqual(rust);
+              }
+            }
+        },
+      );
 
       it("counts a client once for both servers", async () => {
         const ask = {
