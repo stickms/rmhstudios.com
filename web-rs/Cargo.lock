@@ -524,7 +524,6 @@ dependencies = [
  "gl",
  "js-sys",
  "kit",
- "libm",
  "serde",
  "serde_json",
  "source-bots",

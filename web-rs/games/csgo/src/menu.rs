@@ -212,9 +212,9 @@ impl Menu {
     }
 }
 
-fn side(name: &str, on: Option<bool>, press: &Msg, picture: Html) -> Html {
+fn side(name: &str, on: bool, press: &Msg, picture: Html) -> Html {
     html! {
-        button type="button" class={ "pano-side-btn" (if on == Some(true) { " pano-side-btn-on" } else { "" }) } aria-pressed=[on.map(|on| if on { "true" } else { "false" })]
+        button type="button" class={ "pano-side-btn" (if on { " pano-side-btn-on" } else { "" }) } aria-pressed=(is(on))
             data-do=(act(press)) title=(name) {
             (picture)
             span class="pano-side-label" { (name) }
@@ -252,12 +252,15 @@ impl Csgo {
                 div class="pano-shade" aria-hidden="true" {}
                 nav class="pano-sidebar" aria-label=(t.s("play_menu", "Main menu")) {
                     span class="pano-mark" aria-hidden="true" { (icon("Crosshair", "size-7")) }
-                    (side(t.s("cs_play", "Play"), Some(menu.panel == Some(Panel::Play)), &Msg::Panel(Panel::Play),
+                    (side(t.s("cs_play", "Play"), menu.panel == Some(Panel::Play), &Msg::Panel(Panel::Play),
                         menu.own_icon(&["play", "play_filled"], "Play")))
-                    (side(t.s("settings", "Options"), Some(menu.panel == Some(Panel::Settings)), &Msg::Panel(Panel::Settings),
+                    (side(t.s("settings", "Options"), menu.panel == Some(Panel::Settings), &Msg::Panel(Panel::Settings),
                         menu.own_icon(&["settings", "gear"], "Settings")))
                     span class="pano-sidebar-gap" {}
-                    (side(t.s("menu_quit", "Quit"), None, &Msg::Quit, menu.own_icon(&["power", "quit", "exit"], "Power")))
+                    a href="/games" class="pano-side-btn" title=(t.s("menu_quit", "Quit")) {
+                        (menu.own_icon(&["power", "quit", "exit"], "Power"))
+                        span class="pano-side-label" { (t.s("menu_quit", "Quit")) }
+                    }
                 }
                 div class="pano-stage" {
                     header class="pano-masthead" {

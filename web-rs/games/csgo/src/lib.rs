@@ -46,7 +46,6 @@ pub enum Msg {
     How(How),
     Level(String),
     Go,
-    Quit,
     Join(String),
     Refresh,
     Code(String),
@@ -286,7 +285,6 @@ impl Game for Csgo {
                 self.menu.level = LEVELS.iter().position(|level| *level == word).unwrap_or(self.menu.level);
             }
             Msg::Go => self.go(cx),
-            Msg::Quit => cx.go("/games"),
             Msg::Join(code) => self.join(&code, cx),
             Msg::Refresh => self.ask_rooms(cx),
             Msg::Code(text) => self.menu.rooms.code = text.to_uppercase(),

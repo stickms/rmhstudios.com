@@ -141,4 +141,53 @@ sync workflow's and the serving endpoint's, not the page's.
 
 Changed in crates of others: `gl::Camera::begins` (a view that begins at a plane of the world); in `source-render` the
 model and particle shaders' uniforms `uMap`, `uColor`, `uCutoff`, `uGlow` and `uSheen` were renamed, because `gl` sets
-those names itself and every model was plain white; `source_sp::world::snapshot` is public.
+those names itself, so models would have had neither their picture nor their colour; `source_sp::world::snapshot` is public.
+
+## CS:GO page
+
+`web-rs/games/csgo` and `web-rs/crates/cs-client`, against `components/csgo-game`, `lib/csgo-game/{client,bots}` and what
+of `lib/tf2-game/client/tf2-client.ts` an offline match runs through. The bots are held to the TypeScript bit by bit on 8
+matches of 6,000 ticks (`cs-client/traces/run.sh bots`).
+
+Not written. The first has to be there before the page is on for everybody:
+
+- Rooms: "Host a game", "Join" and `?lobby=CODE` end in an error for a member. `CsClient` has to join
+  `tf2_net::{host,join}` and a WebRTC transport, which no crate has for the games yet. With it come kicks, handing a room
+  on, the list of players and the notices about the connection.
+- A room could not go from a host in one edition to a host in the other: the two cannot read each other's checkpoint.
+- The developer's console, chat, and a change of map (the game has one map).
+- The figures that stand in for a player whose model is not published: nothing is drawn.
+- The words of the menu's panels from the game's own files.
+
+Unproven:
+
+- No real de_dust2 has run: this machine has none. In Chromium a match was played on a made-up map without walls or
+  models, and React's page over the same files showed the same HUD, buy wheel and scoreboard.
+- Models, arms, corpses, smoke, fire and the bomb's light were only run with made-up models in `cargo test`; nobody has
+  seen them. Sounds were not heard.
+- The bots' recordings have one plant, no defusal and no explosion.
+- Frame rate and memory with nine bots, and Firefox, Safari, touch in play and controllers.
+- The size: only the quick build was made, 2,103 KB. `most` is 2400, a guess until the real build.
+- `rust-games.mjs` in Chromium: the match passes; six other checks fail here on `menu/index.json` alone, which is a 404
+  without the game's files.
+
+Different from React:
+
+- The match runs on the page's own thread, not in a worker, so a hidden tab slows it. That matters once rooms are there.
+- A death is played to its end before the body goes limp, where React's lets go after 0.2 seconds, and a headshot pushes
+  the whole body and not the head: `Corpse` has neither.
+- The prediction uses `run_player`, which also clears the push of what one stands on.
+- "Quit" is a link to `/games`.
+- The slices of the buy wheel light up a little otherwise as the pointer and the keyboard take turns.
+- Far props are not left out (`prop_distance`), as on the other pages.
+
+Faults of the TypeScript that are kept:
+
+- The scope hardly zooms: `profile.ts` gives `zoomRate` in degrees a second, and `FovState` takes it for seconds.
+- A body is gone at once when its player comes back, not faded: `CsPlayerModel.ensure` throws the bodies away with the
+  old model, after `fadeSoon` was asked for.
+
+For others to change:
+
+- The catalog's card is still in `lib/catalog/games/csgo.ts`.
+- `cargo clippy -D warnings` stops in `crates/tf2-client`; with `--no-deps` both of these crates pass.
