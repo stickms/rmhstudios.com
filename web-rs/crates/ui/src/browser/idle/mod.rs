@@ -157,7 +157,9 @@ fn low_end_or_saving() -> bool {
     let of = |name: &str| if connection.is_object() { super::field(&connection, name) } else { JsValue::UNDEFINED };
     let save_data = of("saveData") == JsValue::TRUE;
     let effective = of("effectiveType").as_string();
-    let stamp = super::storage::read("rmh-soft-render").and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
+    // The browser's own conversion (`Number(s)`), not `str::parse`: that puts 15 KB of float parsing in the main file.
+    let stored = super::storage::read("rmh-soft-render");
+    let stamp = stored.map_or(0.0, |s| JsValue::from_str(&s).unchecked_into_f64());
     let machine = checks::Machine {
         save_data,
         effective_type: effective.as_deref(),
