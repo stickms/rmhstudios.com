@@ -491,9 +491,8 @@ function reply(dice: Dice, asked: Pending): string | null {
 
 /** Whether an answer to this would mean the same to both: React lets an old story's answer into a new one. */
 function current(asked: Pending): boolean {
-  if (asked.url === '/api/versecraft/save') return true;
   if (asked.url === '/api/versecraft/world') return true;
-  if (asked.url === '/api/versecraft/save' && store().genLoading) return false;
+  if (asked.url === '/api/versecraft/save') return !store().genLoading;
   if (asked.url === '/api/versecraft/chapter' && asked.world !== JSON.stringify(store().world)) return false;
   return JSON.parse(asked.body).seed === store().seed;
 }
