@@ -11,7 +11,7 @@ async function extra(world: World) {
   const id = (name: string) => at(world, name);
   const mine = [ids.member, ids.other, ids.admin, ids.banned];
   await db.query(
-    "delete from community where name like 'Founded %' and \"createdById\" = any($1)",
+    "delete from community where name like 'Founded%' and \"createdById\" = any($1)",
     [mine],
   );
   await db.query('delete from notification where "userId" = any($1)', [mine]);
@@ -135,7 +135,7 @@ const rows = (world: World) => {
         values: [people],
       },
       {
-        text: `select c.name, c.description, c.icon, c.color, c."isPrivate", m."userId", m.role::text from community c join community_member m on m."communityId" = c.id where c.name like 'Founded %' and c."createdById" = any($1) order by c.name`,
+        text: `select c.name, c.description, c.icon, c.color, c."isPrivate", m."userId", m.role::text from community c join community_member m on m."communityId" = c.id where c.name like 'Founded%' and c."createdById" = any($1) order by c.name`,
         values: [people],
       },
     ]);

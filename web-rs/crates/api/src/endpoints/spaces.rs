@@ -333,7 +333,7 @@ struct NewSpace {
 impl NewSpace {
     fn parse(body: &Any) -> Result<NewSpace, Issue> {
         let body = zod::object(Some(body))?;
-        let title = zod::trimmed(body.get("title"), 1, 120)?.to_owned();
+        let title = js::stored(zod::trimmed(body.get("title"), 1, 120)?, 120);
         let community = body.get("communityId").map(|value| zod::text(Some(value), 1, 64)).transpose()?;
         let scheduled_at = body.get("scheduledAt").map(|value| zod::datetime(Some(value))).transpose()?;
         let record_chat = match body.get("recordChat") {

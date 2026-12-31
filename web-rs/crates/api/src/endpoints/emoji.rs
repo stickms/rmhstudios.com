@@ -290,23 +290,24 @@ async fn create(ctx: Ctx, new: New) -> Result<Reply, Fail> {
     }
     let base = slug_of(&new.name);
     let mut slug = base.clone();
-    for attempt in 1..=20 {
-        let sql = "select 1 from emoji_pack where slug = $1";
-        if ctx.db.one("emojiPack.slugTaken", sql, &[&slug]).await?.is_none() {
+    let id = cuid();
+    // Nobody else can use it until it has been through moderation. A slug taken at this very moment is taken: with a look
+    // first and a write after it, the second of two presses at once would find an error instead of the next slug.
+    let sql = r#"insert into emoji_pack (id, "ownerId", slug, name, description, kind, visibility, status, "updatedAt")
+        values ($1, $2, $3, $4, $5, $6, $7, 'PENDING', $8) on conflict (slug) do nothing returning id"#;
+    let now = At::now();
+    let mut attempt = 1;
+    loop {
+        let args: [&dyn Arg; 8] = [&id, me, &slug, &new.name, &new.description, &new.kind, &new.visibility, &now];
+        if ctx.db.one("emojiPack.create", sql, &args).await?.is_some() {
             break;
         }
-        slug = js::head(&format!("{base}-{}", attempt + 1), 48).to_owned();
         if attempt == 20 {
             return refused("Could not allocate a slug for that name.");
         }
+        attempt += 1;
+        slug = js::head(&format!("{base}-{attempt}"), 48).to_owned();
     }
-    let id = cuid();
-    // Nobody else can use it until it has been through moderation.
-    let sql = r#"insert into emoji_pack (id, "ownerId", slug, name, description, kind, visibility, status, "updatedAt")
-        values ($1, $2, $3, $4, $5, $6, $7, 'PENDING', $8) returning id"#;
-    let now = At::now();
-    let args: [&dyn Arg; 8] = [&id, me, &slug, &new.name, &new.description, &new.kind, &new.visibility, &now];
-    ctx.db.one("emojiPack.create", sql, &args).await?;
     let sql = format!("select {COLUMNS} from {FROM} where k.id = $1");
     let row = ctx.db.one("emojiPack.created", &sql, &[&id]).await?;
     let pack = Summary::read(&row.ok_or_else(|| Fail::broke("nothing was written"))?)?;

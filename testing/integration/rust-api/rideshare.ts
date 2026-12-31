@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import type { Case, Domain, World } from "./cases";
 import { insert } from "./insert";
 import { people } from "./rows";
@@ -11,6 +12,49 @@ const everyone = (world: World) => [
   ...Object.values(world.ids),
   ...["free", "blocked", "carless"].map((name) => id(world, name)),
 ];
+
+/**
+ * The maps' stand-in, on `INTEGRATION_OSM_FAKE_PORT`: both servers are started with `OSM_NOMINATIM_URL` and
+ * `OSM_OSRM_URL` at it (scripts/ci/integration-against-image.sh). The public services allow about one request a second,
+ * so what they say to one of two servers they need not say to the other.
+ */
+async function maps() {
+  const port = Number(process.env.INTEGRATION_OSM_FAKE_PORT ?? 0);
+  if (!port) return;
+  const place = (label: string, lat: string, lon: string) => ({ display_name: label, lat, lon });
+  const answer = (url: URL): unknown => {
+    if (url.pathname === "/search") {
+      const q = url.searchParams.get("q");
+      if (q === "none at all") return [];
+      if (q === "broken") return "{";
+      if (q === "failing") return null;
+      return [place(`${q}, "é" 👍`, "43.6500", "-79.38"), place("", "1", "2"), place("No place", "x", "2"), {}];
+    }
+    if (url.pathname === "/reverse") {
+      const lat = url.searchParams.get("lat");
+      if (lat === "1") return {};
+      if (lat === "2") return null;
+      return place(`At ${lat}, ${url.searchParams.get("lon")}`, "0", "0");
+    }
+    // Longitude first. From 1,1 there is no road, and from 2,2 the service fails.
+    const from = url.pathname.split("/").at(-1)!.split(/[;,]|%2C|%3B/i);
+    if (from[0] === "1") return { code: "NoRoute", routes: [] };
+    if (from[0] === "2") return null;
+    const coordinates = Array.from({ length: 1001 }, (_, i) => [-79.38 - i / 50_000, 43.65 + i / 20_000]);
+    return { code: "Ok", routes: [{ distance: 6126.5, duration: 779.6, geometry: { coordinates } }] };
+  };
+  const server = createServer((request, response) => {
+    const said = answer(new URL(request.url!, "http://maps"));
+    response.writeHead(said === null ? 500 : 200, { "content-type": "application/json", connection: "close" });
+    response.end(typeof said === "string" ? said : JSON.stringify(said));
+  });
+  await new Promise<void>((done, failed) => {
+    server.once("error", failed);
+    server.listen(port, "127.0.0.1", done);
+  });
+  // It goes when the tests do.
+  server.unref();
+}
 
 /** Trips and drivers as they were before each request. */
 async function put(world: World) {
@@ -269,6 +313,7 @@ const wrongCars = [
 export const rideshare: Domain = {
   name: "rideshare",
   async seed(world) {
+    await maps();
     await put(world);
     return {};
   },
@@ -412,8 +457,8 @@ export const rideshare: Domain = {
         {},
       ],
     ),
-    // The maps. With `OSM_NOMINATIM_URL` and `OSM_OSRM_URL` at a stand-in the answers are its own; without, a place
-    // that cannot be reached says 502, or the straight line, on both.
+    // The maps, as `maps` above answers for them. Without it a place that cannot be reached says 502, or the straight
+    // line, on both.
     {
       endpoint: "GET /api/rideshare/geocode",
       paths: [

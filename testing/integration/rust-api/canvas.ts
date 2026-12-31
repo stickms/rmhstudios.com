@@ -77,6 +77,8 @@ export const canvas: Domain = {
     },
     {
       endpoint: "POST /api/canvas/place",
+      // The end of a wait that begins now.
+      unstable: ["nextAt"],
       atOnce: true,
       paths: ["/api/canvas/place"],
       bodies: (world) => {

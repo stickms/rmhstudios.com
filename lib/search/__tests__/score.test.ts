@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   boundedEditDistance,
   CONFIDENCE,
@@ -180,6 +180,17 @@ describe('tiebreakers stay tiebreakers', () => {
     expect(old).toBe(0.5);
     expect(withRecency(0, new Date())).toBe(0);
     expect(withRecency(0.5, null)).toBe(0.5);
+  });
+
+  it('adds the same to two of one age, however long the search takes between them', () => {
+    const [now, date] = [Date.now(), new Date(Date.now() - 86_400_000)];
+    const first = withRecency(0.5, date, now);
+    vi.useFakeTimers({ now: now + 50 });
+    try {
+      expect(withRecency(0.5, date, now)).toBe(first);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

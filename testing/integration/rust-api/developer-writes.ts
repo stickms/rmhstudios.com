@@ -318,8 +318,8 @@ const homePaths = (world: World) =>
 async function watched(world: World) {
   const { member } = world.ids;
   await world.db.query(
-    `delete from rmhtube_watch_later where "userId" = $1 and url <> all($2)`,
-    [member, ["kept", "1", "2"].map((end) => `https://example.test/${end}`)],
+    `delete from rmhtube_watch_later where "userId" = any($1) and url <> all($2)`,
+    [Object.values(world.ids), ["kept", "1", "2"].map((end) => `https://example.test/${end}`)],
   );
   await insert(world.db, "rmhtube_watch_later", [
     {

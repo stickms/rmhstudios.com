@@ -39,7 +39,7 @@ async function fill(world: World) {
   await insert(db, "community_goal_pledge", [
     { id: 8_100_000, goalId: id, userId: ids.other, coins: 90 },
   ]);
-  for (const [userId, coins] of [[ids.member, 50], [ids.other, 5]] as const) {
+  for (const [userId, coins] of [[ids.member, 50], [ids.other, 5], [ids.admin, 50]] as const) {
     await db.query(
       `insert into user_profile (id, "userId", coins, "updatedAt") values ($1, $2, $3, now())
         on conflict ("userId") do update set coins = $3`,
@@ -55,7 +55,7 @@ const potRows = (world: World) => [
       where "goalId" = $1 order by 1, 2`,
     values: [pot(world)],
   },
-  { text: `select "userId", coins from user_profile where "userId" = any($1) order by 1`, values: [[world.ids.member, world.ids.other]] },
+  { text: `select "userId", coins from user_profile where "userId" = any($1) order by 1`, values: [[world.ids.member, world.ids.other, world.ids.admin]] },
   {
     text: `select "senderId", "recipientId", amount, type, note, "idempotencyKey" ~ '^cgoal-' as keyed
       from coin_transaction where "entityType" = 'cgoal' and "entityId" = $1 order by amount, "recipientId"`,

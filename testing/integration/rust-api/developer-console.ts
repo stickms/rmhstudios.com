@@ -273,7 +273,8 @@ export const developerConsole: Domain = {
       unstable: ["secret", "previousSecretExpiresAt"],
       rows: ({ ids }) => [
         {
-          text: `select id, "previousSecret", left(secret, 6) as kind, length(secret) as long,
+          // A secret made here is 38 long and another each time; those of `put` are shorter and stay as they are.
+          text: `select id, case when length("previousSecret") = 38 then 'made' else "previousSecret" end as previous, left(secret, 6) as kind, length(secret) as long,
             "previousSecretExpiresAt" > now() + interval '23 hours' as day_long
             from webhook_endpoint where "userId" = any($1) order by id`,
           values: [[ids.member, ids.other]],

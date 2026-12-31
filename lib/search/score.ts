@@ -357,13 +357,14 @@ export function withPopularity(score: number, count: number, cap = 0.06): number
 
 /**
  * Freshness nudge for time-ordered corpora (news, posts). Same idea as
- * {@link withPopularity}: a tiebreaker, never a ranker.
+ * {@link withPopularity}: a tiebreaker, never a ranker. Give every row of one search the same `now`: two of the same
+ * age would otherwise differ by the milliseconds between them, and change places from one search to the next.
  */
-export function withRecency(score: number, date: Date | string | null | undefined, cap = 0.04): number {
+export function withRecency(score: number, date: Date | string | null | undefined, now = Date.now(), cap = 0.04): number {
   if (score <= 0 || !date) return score;
   const ts = typeof date === 'string' ? Date.parse(date) : date.getTime();
   if (!Number.isFinite(ts)) return score;
-  const days = (Date.now() - ts) / 86_400_000;
+  const days = (now - ts) / 86_400_000;
   if (days < 0) return score;
   // Full bonus for today, decaying to nothing over ~a year.
   const boost = cap * Math.max(0, 1 - days / 365);

@@ -19,8 +19,10 @@ const profiles = (world: World) => [
 async function ready(world: World) {
   const { db, ids } = world;
   const who = [ids.other];
-  await db.query('delete from notification where "userId" = $1 and preview like \'%checklist%\'', who);
-  await db.query('delete from coin_transaction where "recipientId" = $1 and "entityType" = \'onboarding\'', who);
+  // Another domain's rows can finish these steps for any of them, and what Node paid Rust would find paid.
+  const all = [Object.values(ids)];
+  await db.query('delete from notification where "userId" = any($1) and preview like \'%checklist%\'', all);
+  await db.query('delete from coin_transaction where "recipientId" = any($1) and "entityType" like \'onboarding%\'', all);
   await db.query(
     `insert into rmheet (id, "userId", content, "updatedAt") values ($1, $2, 'x', now()) on conflict do nothing`,
     [id(world, "ob-post"), ids.other],
@@ -35,7 +37,11 @@ async function ready(world: World) {
       on conflict ("userId", kind) do update set "totalDays" = 1`,
     who,
   );
-  await db.query('update user_profile set "onboardingRewardedAt" = null where "userId" = $1', who);
+  await db.query('delete from user_quest where "periodKey" = \'onboarding\' and "userId" = any($1)', all);
+  await db.query(
+    'update user_profile set "onboardingRewardedAt" = null, "firstWeekRewardedAt" = null where "userId" = any($1)',
+    all,
+  );
 }
 
 /** `open` takes endorsements and has two of one skill; `mine` does not. */

@@ -168,6 +168,7 @@ export async function searchPostsScored(
   });
   const byId = new Map(rows.map((r) => [r.id, r]));
 
+  const now = Date.now();
   const scored = ids
     .map((id) => byId.get(id))
     .filter((r): r is (typeof rows)[number] => Boolean(r))
@@ -191,7 +192,7 @@ export async function searchPostsScored(
       const semanticFloor = semanticIds.has(row.id) ? MATCH_FLOOR : 0;
       const effective = Math.max(score, semanticFloor);
       const boosted = hasText
-        ? withRecency(withPopularity(effective, row.likeCount), row.createdAt)
+        ? withRecency(withPopularity(effective, row.likeCount), row.createdAt, now)
         : effective;
       return {
         post: {

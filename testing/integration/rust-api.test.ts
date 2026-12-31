@@ -128,7 +128,14 @@ const isNew = (at: number) => at >= begun && at < Date.now() + 30_000;
 function settled(text: string, unstable: string[] = []): string {
   for (const name of unstable)
     text = text.replace(new RegExp(`"${name}":("(?:[^"\\\\]|\\\\.)*"|[^,}\\]]+)`, 'g'), `"${name}":"…"`);
-  return text.replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, (time) => (isNew(Date.parse(time)) ? '<now>' : time));
+  return (
+    text
+      .replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, (time) => (isNew(Date.parse(time)) ? '<now>' : time))
+      // A calendar's moment has no milliseconds, so it may be up to one second before `begun`.
+      .replace(/\b(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z/g, (time, y, mo, d, h, mi, s) =>
+        isNew(Date.parse(`${y}-${mo}-${d}T${h}:${mi}:${s}.999Z`)) ? '<now>' : time,
+      )
+  );
 }
 /** A row's own id, if it was made during this test. */
 const newIds = (text: string) =>

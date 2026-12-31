@@ -46,6 +46,7 @@ export PORT=7005
 export MEDSCHOOLS_DEDUPE_SECRET=ci-integration-medschools-dedupe-0123456789
 export INTEGRATION_BASE_URL=http://localhost:7005
 export INTEGRATION_AI_FAKE_PORT=7798
+export INTEGRATION_OSM_FAKE_PORT=7797
 export STRIPE_WEBHOOK_SECRET=whsec_ci_integration_not_a_real_secret
 export STRIPE_STARTER_PRICE_ID=price_ci_starter
 export STRIPE_PRO_PRICE_ID=price_ci_pro
@@ -209,6 +210,8 @@ export REDIS_URL=redis://127.0.0.1:6379 PORT=7006 BETTER_AUTH_URL=http://localho
 export INTEGRATION_BASE_URL=http://localhost:7006
 docker rm -f "$web" >/dev/null 2>&1 || true
 docker run -d --name "$compared" --network host "${app_env[@]}" -e REDIS_URL -e NITRO_CLUSTER_WORKERS=1 \
+  -e OSM_NOMINATIM_URL="http://127.0.0.1:${INTEGRATION_OSM_FAKE_PORT}" \
+  -e OSM_OSRM_URL="http://127.0.0.1:${INTEGRATION_OSM_FAKE_PORT}" \
   "$WEB_REF" >/dev/null
 wait_for "the app with a Redis" curl -fs -o /dev/null --max-time 3 "$INTEGRATION_BASE_URL/api/ready"
 # Until its database has answered, Rust leaves everything to Node.

@@ -64,11 +64,12 @@ const memberships = (world: World) => {
 };
 
 /** The lists and who is on them as they began, without whatever a case has made. */
+/** Every list as it was. An id of 25 is of a list that a request made, whatever its name; other domains' ids are longer. */
 async function reset(world: World) {
   const { db, ids } = world;
   const mine = lists(world);
   await db.query(
-    "delete from custom_feed where \"ownerId\" = any($1) and kind in ('list', 'feed') and (id = any($2) or name like 'New%')",
+    "delete from custom_feed where \"ownerId\" = any($1) and kind in ('list', 'feed') and (id = any($2) or id ~ '^c[0-9a-z]{24}$')",
     [
       [...Object.values(ids), id(world, "blocker")],
       mine.map((list) => list.id),
@@ -84,7 +85,7 @@ async function reset(world: World) {
 const listRows = (world: World) => [
   {
     text: `select "ownerId", kind, name, description, visibility::text, pinned, tags, keywords, types, "updatedAt"
-      from custom_feed where "ownerId" = any($1) order by name, "ownerId"`,
+      from custom_feed where "ownerId" = any($1) order by name, "ownerId", id`,
     values: [Object.values(world.ids)],
   },
 ];

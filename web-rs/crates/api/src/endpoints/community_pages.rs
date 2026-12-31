@@ -140,8 +140,8 @@ impl Input for New {
         let community = fields.must("communityId", |v| v.as_str().filter(|id| is_cuid(id)).ok_or(No))?;
         Ok(New {
             community: community.to_owned(),
-            title: fields.must("title", valid::trimmed(2..=120))?.to_owned(),
-            body: fields.must("body", valid::text(1..=100_000))?.to_owned(),
+            title: js::stored(fields.must("title", valid::trimmed(2..=120))?, 120),
+            body: js::stored(fields.must("body", valid::text(1..=100_000))?, 100_000),
             slug: fields.maybe("slug", valid::trimmed(0..=60))?.map(str::to_owned),
             policy: fields.maybe("editPolicy", valid::one_of(POLICIES))?,
             pinned: fields.maybe("pinned", valid::boolean)?.unwrap_or(false),
@@ -212,9 +212,12 @@ impl Input for Change {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
         let fields = valid::object(given.body)?;
         let change = Change {
-            title: fields.maybe("title", valid::trimmed(2..=120))?.map(str::to_owned),
-            body: fields.maybe("body", valid::text(1..=100_000))?.map(str::to_owned),
-            summary: fields.nullable("summary", valid::trimmed(0..=200))?.flatten().map(str::to_owned),
+            title: fields.maybe("title", valid::trimmed(2..=120))?.map(|title| js::stored(title, 120)),
+            body: fields.maybe("body", valid::text(1..=100_000))?.map(|body| js::stored(body, 100_000)),
+            summary: fields
+                .nullable("summary", valid::trimmed(0..=200))?
+                .flatten()
+                .map(|summary| js::stored(summary, 200)),
             base: fields.must("baseUpdatedAt", base_of)?,
             policy: fields.maybe("editPolicy", valid::one_of(POLICIES))?,
             pinned: fields.maybe("pinned", valid::boolean)?,

@@ -23,8 +23,8 @@ const feed = (world: World, name: string, ownerId: string, more: Record<string, 
 /** The feeds a write may have changed, as they were; what a write made is dropped. */
 async function reset(world: World) {
   const { db, ids } = world;
-  const like = `${id(world, '')}%`;
-  await db.query('delete from custom_feed where "ownerId" = any($1) and id not like $2', [Object.values(ids), like]);
+  // An id of 25 is of a feed that a request made. Other domains keep feeds of the same members.
+  await db.query(`delete from custom_feed where "ownerId" = any($1) and id ~ '^c[0-9a-z]{24}$'`, [Object.values(ids)]);
   await db.query('delete from custom_feed where id = any($1)', [['edit', 'public'].map((name) => id(world, name))]);
   await put(db, 'custom_feed', [
     feed(world, 'edit', ids.member, { tags: [tag(world)] }),
@@ -41,7 +41,7 @@ async function reset(world: World) {
 const rows = (world: World) => [
   {
     text: `select name, description, tags, keywords, "isPublic", visibility::text, "subscriberCount", kind, "ownerId"
-      from custom_feed where "ownerId" = any($1) order by name, "ownerId"`,
+      from custom_feed where "ownerId" = any($1) order by name, "ownerId", id`,
     values: [Object.values(world.ids)],
   },
   {

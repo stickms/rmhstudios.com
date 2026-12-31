@@ -1,6 +1,7 @@
 /** The admin desk, g to o: library, Med Schools, background jobs, alarms, a held listing, a gift draw, the sweeps. */
 import type { Case, Domain, World } from './cases';
 import { insert } from './insert';
+import { PgBoss } from 'pg-boss';
 
 const id = ({ ids }: World, name: string) => `${ids.member.replace(/[^A-Za-z0-9]/g, '')}go${name}`;
 const short = (world: World) =>
@@ -511,8 +512,18 @@ const QUEUE = 'rust-go-test';
 const job = (world: World, n: number) =>
   `${Buffer.from(short(world)).toString('hex').slice(0, 8)}-0000-4000-8000-00000000000${n}`;
 
+/** pg-boss makes its tables when the first worker or sender starts, and the web app alone may have started neither. */
+async function tables({ db }: World) {
+  const { rows } = await db.query(`select to_regclass('pgboss.queue') as made`);
+  if (rows[0].made) return;
+  const boss = new PgBoss({ connectionString: process.env.DATABASE_URL!, supervise: false, schedule: false, max: 1 });
+  await boss.start();
+  await boss.stop();
+}
+
 async function queue(world: World) {
   const { db } = world;
+  await tables(world);
   await forget(world);
   await db.query(
     `insert into pgboss.queue (name, policy, retry_limit, retry_delay, retry_backoff, expire_seconds,
