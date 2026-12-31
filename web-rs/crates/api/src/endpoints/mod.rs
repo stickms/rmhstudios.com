@@ -9,12 +9,13 @@ mod census;
 mod challenge;
 mod circle;
 mod communities;
+mod communities_admin;
 mod communities_join;
 mod communities_members;
 mod communities_mod;
+mod communities_ownership;
 mod community_goals;
 mod community_guard;
-mod communities_admin;
 mod community_pages;
 mod context_notes;
 mod creations;
@@ -75,6 +76,7 @@ pub fn all() -> Vec<Endpoint> {
         communities_join::endpoints(),
         communities_members::endpoints(),
         communities_mod::endpoints(),
+        communities_ownership::endpoints(),
         census::endpoints(),
         challenge::endpoints(),
         community_pages::endpoints(),

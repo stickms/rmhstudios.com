@@ -10,7 +10,7 @@ use serde::Serialize;
 use tokio_postgres::Row;
 
 use crate::db::{Arg, Tx};
-use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::id::{cuid, random};
 use crate::js::{self, At, Json as Value};
@@ -23,8 +23,10 @@ use crate::zod::{self, Issue};
 use super::community_guard as guard;
 
 pub fn endpoints() -> Vec<Endpoint> {
-    let create_limit = Limit::new("community-create", 5.0, 60 * 60 * 1000).saying("Too many communities created. Try later.");
+    let create_limit =
+        Limit::new("community-create", 5.0, 60 * 60 * 1000).saying("Too many communities created. Try later.");
     vec![
+        endpoint(Method::GET, "/api/communities/$slug/extras", extras).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::POST, "/api/communities", create).limit(create_limit).empty_body(),
         endpoint(Method::GET, "/api/communities/$slug/automod", automod_rules).limit(READ),
         endpoint(Method::POST, "/api/communities/$slug/automod", add_automod).limit(WRITE),
@@ -1083,8 +1085,7 @@ async fn set_questions(ctx: Ctx, NewQuestions(new): NewQuestions) -> Result<Json
     tx.all("communityOnboardingQuestion.deleteMany", sql, &[&community.id]).await?;
     for (at, question) in new.into_iter().enumerate() {
         let options = question.options.into_iter().enumerate().map(|(n, choice)| {
-            let mut fields =
-                vec![("id", Value::String(format!("o{}", n + 1))), ("label", Value::String(choice.label))];
+            let mut fields = vec![("id", Value::String(format!("o{}", n + 1))), ("label", Value::String(choice.label))];
             if let Some(tag) = choice.role_tag {
                 fields.push(("roleTag", Value::String(tag)));
             }
@@ -1187,8 +1188,11 @@ async fn answer_questions(ctx: Ctx, Answers(answers): Answers) -> Result<Reply, 
             tx.all("communityOnboardingAnswer.create", sql, &args).await?;
         }
         let sql = r#"update community_member set "roleTags" = $2, "followedFlairIds" = $3 where id = $1 returning id"#;
-        let args: [&dyn Arg; 3] =
-            [&member, &tags.iter().take(20).cloned().collect::<Vec<_>>(), &follows.iter().take(20).cloned().collect::<Vec<_>>()];
+        let args: [&dyn Arg; 3] = [
+            &member,
+            &tags.iter().take(20).cloned().collect::<Vec<_>>(),
+            &follows.iter().take(20).cloned().collect::<Vec<_>>(),
+        ];
         if tx.all("communityMember.setTags", sql, &args).await?.is_empty() {
             return Err(Fail::broke("they have left"));
         }
@@ -1199,6 +1203,176 @@ async fn answer_questions(ctx: Ctx, Answers(answers): Answers) -> Result<Reply, 
         if fail.is_unique_violation() { refused(409, "You have already answered these questions") } else { fail }
     })?;
     Ok(Reply::json(&Granted { role_tags: tags, followed_flair_ids: follows })?.status(StatusCode::CREATED))
+}
+
+// ---- what the community's page asks after it has painted ------------------
+
+#[derive(Serialize)]
+struct RuleShown {
+    id: String,
+    position: i32,
+    title: String,
+    description: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Posting {
+    Allowed {
+        ok: bool,
+    },
+    #[serde(rename_all = "camelCase")]
+    Held {
+        ok: bool,
+        reason: &'static str,
+        remaining_ms: Option<i64>,
+        value: i32,
+        message: String,
+    },
+}
+
+/// `checkVerification`: whether the community's requirement lets this member post now.
+fn posting(rule: &Verification, verified: bool, account: At, joined: Option<At>, now: At) -> Posting {
+    let held = |reason, remaining_ms, value, message| Posting::Held { ok: false, reason, remaining_ms, value, message };
+    let plural = if rule.value == 1 { "" } else { "s" };
+    match rule.level {
+        "email" if !verified => {
+            held("email", None, 0, "This community requires a verified email address to post.".to_owned())
+        }
+        "account_age" => {
+            let remaining = account.0 + i64::from(rule.value) * js::DAY - now.0;
+            if remaining <= 0 {
+                return Posting::Allowed { ok: true };
+            }
+            let days = rule.value;
+            let message = format!("This community requires an account at least {days} day{plural} old to post.");
+            held("account_age", Some(remaining), days, message)
+        }
+        "member_age" => {
+            let need = i64::from(rule.value) * 60_000;
+            let Some(joined) = joined else {
+                let message = "Join the community to post in it.".to_owned();
+                return held("member_age", Some(need), rule.value, message);
+            };
+            let remaining = joined.0 + need - now.0;
+            if remaining <= 0 {
+                return Posting::Allowed { ok: true };
+            }
+            let minutes = rule.value;
+            let message = format!("New members can post after {minutes} minute{plural} in the community.");
+            held("member_age", Some(remaining), minutes, message)
+        }
+        _ => Posting::Allowed { ok: true },
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Membership {
+    joined_at: At,
+    followed_flair_ids: Vec<String>,
+    role_tags: Vec<String>,
+    onboarding: Vec<Question>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Extras {
+    flairs: Vec<Flair>,
+    flair_required: bool,
+    star_threshold: i32,
+    verification: Verification,
+    posting: Posting,
+    sisters: Vec<Sister>,
+    rules: Vec<RuleShown>,
+    rules_require_agreement: bool,
+    public_mod_log: bool,
+    require_image_alt: bool,
+    delisted_reason: Option<String>,
+    member: Option<Membership>,
+}
+
+async fn extras(ctx: Ctx, (): ()) -> Result<Json<Extras>, Fail> {
+    let viewer = ctx.member().map(|user| user.id.clone());
+    let sql = r#"select id, "isPrivate", "rulesRequireAgreement", "publicModLog", "delistedAt" is not null,
+        "delistedReason" from community where slug = $1"#;
+    let row = ctx.db.one("community.extras", sql, &[&ctx.param("slug")]).await?.ok_or_else(guard::not_found)?;
+    let id: String = row.try_get(0)?;
+    let private: bool = row.try_get(1)?;
+    let settings = settings_of(&ctx, &id).await?.ok_or_else(guard::not_found)?;
+    let sql = r#"select id, name, color from community_flair where "communityId" = $1
+        order by position, "createdAt", id limit 21"#;
+    let flairs = ctx.db.all("communityFlair.list", sql, &[&id]).await?;
+    let sisters = sisters_of(&ctx, &id).await?;
+    let sql = r#"select id, position + 1, title, description from community_rule where "communityId" = $1
+        order by position, "createdAt", id limit 15"#;
+    let rules = ctx.db.all("communityRule.list", sql, &[&id]).await?;
+    let mut member = None;
+    if let Some(viewer) = &viewer {
+        let sql = r#"select role::text, "joinedAt", coalesce("followedFlairIds", '{}'), coalesce("roleTags", '{}')
+            from community_member where "communityId" = $1 and "userId" = $2"#;
+        member = ctx.db.one("communityMember.extras", sql, &[&id, viewer]).await?;
+    }
+    if private && member.is_none() {
+        return Err(guard::not_found());
+    }
+    let role: Option<String> = member.as_ref().map(|row| row.try_get(0)).transpose()?;
+    let moderates = matches!(role.as_deref(), Some("MOD" | "ADMIN"));
+    let joined: Option<At> = member.as_ref().map(|row| row.try_get(1)).transpose()?;
+    let mut status = Posting::Allowed { ok: true };
+    if let Some(user) = ctx.member()
+        && !moderates
+    {
+        let sql = r#"select "emailVerified", "createdAt" from "user" where id = $1"#;
+        if let Some(row) = ctx.db.one("user.verification", sql, &[&user.id]).await? {
+            let verified: Option<bool> = row.try_get(0)?;
+            let rule = &settings.verification;
+            status = posting(rule, verified == Some(true), row.try_get(1)?, joined, At::now());
+        }
+    }
+    let member = match (member, viewer) {
+        (Some(row), Some(viewer)) => {
+            let mut onboarding = questions_of(&ctx, &id).await?;
+            if !onboarding.is_empty() {
+                let sql = r#"select "questionId" from community_onboarding_answer
+                    where "communityId" = $1 and "userId" = $2 order by id limit 5"#;
+                let answered = ctx.db.all("communityOnboardingAnswer.mine", sql, &[&id, &viewer]).await?;
+                let answered = answered.iter().map(|row| Ok(row.try_get(0)?)).collect::<Result<Vec<String>, Fail>>()?;
+                onboarding.retain(|question| !answered.contains(&question.id));
+            }
+            Some(Membership {
+                joined_at: row.try_get(1)?,
+                followed_flair_ids: row.try_get(2)?,
+                role_tags: row.try_get(3)?,
+                onboarding,
+            })
+        }
+        _ => None,
+    };
+    let delisted: bool = row.try_get(4)?;
+    let reason: Option<String> = row.try_get(5)?;
+    let rule = |row: &Row| {
+        Ok(RuleShown {
+            id: row.try_get(0)?,
+            position: row.try_get(1)?,
+            title: row.try_get(2)?,
+            description: row.try_get(3)?,
+        })
+    };
+    Ok(Json(Extras {
+        flairs: flairs.iter().map(flair).collect::<Result<_, Fail>>()?,
+        flair_required: settings.flair_required,
+        star_threshold: settings.star_threshold,
+        verification: settings.verification,
+        posting: status,
+        sisters,
+        rules: rules.iter().map(rule).collect::<Result<_, Fail>>()?,
+        rules_require_agreement: row.try_get(2)?,
+        public_mod_log: row.try_get(3)?,
+        require_image_alt: settings.require_image_alt,
+        delisted_reason: (moderates && delisted).then(|| reason.unwrap_or_default()),
+        member,
+    }))
 }
 
 #[cfg(test)]

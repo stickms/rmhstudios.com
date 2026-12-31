@@ -1,6 +1,5 @@
 //! Getting into a community and out of it: joining and leaving, withdrawing a request, invite links
-//! (`lib/communities/api/communities.$slug.{join,join-request,invites}*.server.ts`, `invites.server.ts`). Asking to
-//! be let in notifies the moderators, so that write is Node's.
+//! (`lib/communities/api/communities.$slug.{join,join-request,invites}*.server.ts`, `invites.server.ts`).
 
 use base64::Engine;
 use http::{Method, StatusCode};
@@ -60,7 +59,7 @@ async fn member_row(ctx: &Ctx, community: &str, user: &str) -> Result<Option<Str
 }
 
 /// `memberCount` and the row of the history that says why it moved, in the transaction that changes the membership.
-async fn counted(tx: &crate::db::Tx, community: &str, user: &str, joined: bool) -> Result<(), Fail> {
+pub(super) async fn counted(tx: &crate::db::Tx, community: &str, user: &str, joined: bool) -> Result<(), Fail> {
     let by: i32 = if joined { 1 } else { -1 };
     let sql = r#"update community set "memberCount" = "memberCount" + $2 where id = $1 returning id"#;
     if tx.all("community.count", sql, &[&community, &by]).await?.is_empty() {
