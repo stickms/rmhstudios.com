@@ -46,6 +46,10 @@ pub struct Catalog {
     pub error_statuses: HashMap<String, u16>,
     /// `listCatalogGames`.
     pub games: Vec<Json>,
+    /// The ids `isTrackableTitle` takes, what `gameTitleOf` calls each, and which game's each achievement group is.
+    pub trackable: Vec<String>,
+    pub game_titles: HashMap<String, String>,
+    pub achievement_groups: Vec<(String, String)>,
 }
 
 #[derive(Clone, Deserialize)]

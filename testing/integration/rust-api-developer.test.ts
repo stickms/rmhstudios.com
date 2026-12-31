@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BASE_URL, closeDb, db, signUp } from "./lib/client";
 import type { World } from "./rust-api/cases";
 import { insert } from "./rust-api/insert";
-import { forgetSpent, keyOf, seedKeys } from "./rust-api/developer";
+import { forgetSpent, keyOf, seedKeys } from "./rust-api/developer-read";
 
 const NODE_URL = process.env.RUST_API_NODE ?? "";
 const world = { ids: {}, seeded: {} } as World;

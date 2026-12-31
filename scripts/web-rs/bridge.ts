@@ -54,6 +54,9 @@ import { SCOPES } from '@/lib/api/scopes';
 import { DEFAULT_STATUS, ERROR_TYPES } from '@/lib/api/errors';
 import { tierMinuteLimit } from '@/lib/api/tier-limits';
 import { listCatalogGames } from '@/lib/api/games-serializers.server';
+import { isTrackableTitle } from '@/lib/games/route-match';
+import { ACHIEVEMENT_GROUP_BY_GAME_ID } from '@/lib/games/achievement-groups';
+import { gameTitleOf } from '@/lib/webhooks/game-events';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
 
 // tsx compiles a component's JSX to `React.createElement`, which Vite's build would import for it.
@@ -369,6 +372,9 @@ function developer() {
     errorTypes: ERROR_TYPES,
     errorStatuses: DEFAULT_STATUS,
     games: listCatalogGames(),
+    trackable: [...catalogGames, ...catalogApps].map((entry) => entry.id).filter(isTrackableTitle),
+    gameTitles: Object.fromEntries([...catalogGames, ...catalogApps].map(({ id }) => [id, gameTitleOf(id)])),
+    achievementGroups: Object.entries(ACHIEVEMENT_GROUP_BY_GAME_ID),
   };
 }
 
