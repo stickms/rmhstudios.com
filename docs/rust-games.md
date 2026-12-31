@@ -10,6 +10,7 @@ the site's globe, grounds or sheets.
 web-rs/games/<id>/          one crate, one game
   page.json                 ground and ink colours, faces to ask for early, `most` (KB) if it may weigh over 200
                             for a members' or unlisted page: `signedIn`, `title`, `robots`
+                            `under` for addresses below it: {step or `*`: title}, kept out of the index
   game.css                  imports the React page's sheet; Tailwind if it begins with @import 'tailwindcss'
   cover.html                what stands there before the script runs (a test writes it)
   tables.ts  → data/*.json  → build.rs → `static`s
@@ -64,6 +65,10 @@ frame in a large scene belongs on a canvas.
 | JSON                | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                      |
 | Sums                | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                              |
 | Tests               | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                              |
+
+An app of several addresses that keeps one connection (`/rmhstudy`) is one crate whose links change the address itself
+(`web-rs/games/rmhstudy/src/ui/glue.rs`); it lists the addresses in `under`. Left to React there: nothing by address;
+the chat's searchable emoji picker and `:names:` are not in the Rust page, which has a short row of emoji.
 
 It does by itself: Recents, playtime and card drops, crash reports, the screen that stays lit, moves to and from the
 site.

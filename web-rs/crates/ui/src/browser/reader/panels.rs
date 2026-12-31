@@ -145,6 +145,7 @@ impl Reader {
         match name {
             "chapters" => self.chapter_list(),
             "marks" => self.marks_body(),
+            "shelf" => self.shelf_body(),
             "look" => format!(r#"<div class="lib-look">{}</div>"#, self.look_body()),
             "quality" => self.quality_body(),
             _ => self.more_body(),
@@ -289,8 +290,9 @@ impl Reader {
         }
         html += &row("find", Icon::Search, use_t("find-in-book").s("panel-title", "Find in book"));
         html += &fold("marks", Icon::StickyNote, t.s("bookmarks-notes", "Bookmarks & notes"));
+        html += &fold("shelf", Icon::BookMarked, use_t("f-reading").s("shelf-menu", "Shelf"));
         html += &row("text", Icon::FileText, use_t("f-reading").s("text-view-row", "Text view"));
-        html += "<div data-reader-extra></div>";
+        html += &row("ruler", Icon::ScanLine, use_t("f-reading").s("ruler-label", "Reading ruler"));
         html += &fold("look", Icon::Palette, t.s("appearance", "Appearance"));
         if self.is_pdf() {
             html += &fold("quality", Icon::SlidersHorizontal, t.s("page-quality", "Page quality"));

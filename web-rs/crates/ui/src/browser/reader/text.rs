@@ -1,6 +1,6 @@
 //! The text view (`components/reading/ReaderTextView.tsx`): the same book as selectable text, a PDF page or an EPUB
-//! chapter at a time. Highlights, margin notes and Listen work on this text: it says `rmh:reader-text` on the reader
-//! each time a part is on screen, and keeps `[data-reader-tools]` in its bar for their controls.
+//! chapter at a time. Highlights, margin notes, glossary terms, Listen, the ruler and passage links work on this text
+//! (`tools.rs`).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -38,6 +38,14 @@ pub struct TextView {
 impl TextView {
     pub fn is_open(&self) -> bool {
         self.view.borrow().is_some()
+    }
+
+    pub(super) fn element(&self) -> Option<Element> {
+        self.view.borrow().clone()
+    }
+
+    pub(super) fn unit(&self) -> u32 {
+        self.unit.get()
     }
 
     /// Takes on the reader's look (`textViewStyle`).
@@ -94,6 +102,7 @@ fn icon_button(act: &str, label: &str, icon: Icon) -> String {
 impl Reader {
     pub(super) fn toggle_text(self: &Rc<Self>) {
         if self.text.close() {
+            self.text_closed();
             return;
         }
         let t = use_t("f-reading");
@@ -106,7 +115,7 @@ impl Reader {
             (1..=count).map(|n| format!(r#"<option value="{n}">{} {n}</option>"#, esc(name))).collect();
         let region = t.with("text-view-region", "Text view of {{title}}", &[("title", &self.info.title)]);
         let html = format!(
-            r#"<div class="rf-textview" role="region" aria-label="{}" style="{}"><div class="surface-chrome flex flex-wrap items-center gap-2 px-3 py-2"><button type="button" data-slot="button" data-variant="ghost" data-size="sm" class="{}" data-text="back">{}{}</button><div class="ms-auto flex items-center gap-1">{}<select class="rd-input rd-select" data-unit-select aria-label="{}">{options}</select>{}</div><span data-reader-tools></span></div><div class="relative min-h-0 flex-1"><div class="h-full overflow-y-auto" tabindex="0" aria-label="{}"><div class="mx-auto max-w-2xl px-4 py-6"><p role="status" class="sr-only" data-loading></p><div data-note-line></div><div class="rf-textview__body" dir="auto"></div></div></div></div></div>"#,
+            r#"<div class="rf-textview" role="region" aria-label="{}" style="{}"><div class="surface-chrome flex flex-wrap items-center gap-2 px-3 py-2"><button type="button" data-slot="button" data-variant="ghost" data-size="sm" class="{}" data-text="back">{}{}</button><div class="ms-auto flex items-center gap-1">{}<select class="rd-input rd-select" data-unit-select aria-label="{}">{options}</select>{}</div><span data-listen></span>{}</div><div class="relative min-h-0 flex-1" data-over-text><div class="h-full overflow-y-auto" tabindex="0" aria-label="{}"><div class="mx-auto max-w-2xl px-4 py-6"><p role="status" class="sr-only" data-loading></p><div data-missing></div><div data-note-line></div><div class="rf-textview__body" dir="auto"></div><div data-reading-tools></div></div></div></div></div>"#,
             esc(&region),
             esc(&self.text.style.borrow()),
             Variant::Ghost.class(Size::Sm),
@@ -115,9 +124,14 @@ impl Reader {
             icon_button("prev", &t.with("prev-unit", "Previous {{unit}}", &[("unit", &name)]), Icon::ChevronLeft),
             esc(&t.with("go-to-unit", "Go to {{unit}}", &[("unit", &name)])),
             icon_button("next", &t.with("next-unit", "Next {{unit}}", &[("unit", &name)]), Icon::ChevronRight),
+            super::tools::ruler_switch(),
             esc(t.s("text-view-scroll", "Book text")),
         );
         let Some(view) = dom::build(&html) else { return };
+        // A dialog is put on <body>, which a fullscreen element hides.
+        if document().fullscreen_element().is_some() {
+            document().exit_fullscreen();
+        }
         let _ = self.stage.append_child(&view);
         // The page-turn arrows must not fire behind this view.
         listen(&view, "keydown", false, |event| {
@@ -135,8 +149,10 @@ impl Reader {
                 }
             });
         }
-        *self.text.view.borrow_mut() = Some(view);
-        let unit = self.text.jump.get().map_or_else(|| self.current_unit(), |j| j.0);
+        *self.text.view.borrow_mut() = Some(view.clone());
+        self.text_opened(&view);
+        let found = self.text.jump.get().map(|j| j.0).or_else(|| self.linked_unit());
+        let unit = found.unwrap_or_else(|| self.current_unit());
         self.show_unit(unit);
     }
 
@@ -165,13 +181,13 @@ impl Reader {
         say("[data-note-line]", "");
         say(".rf-textview__body", "");
         clear_mark();
+        self.part_loading();
         let reader = self.clone();
         spawn_local(async move {
             let text = reader.unit_text(unit).await;
             if reader.text.generation.get() != generation {
                 return;
             }
-            let Some(body) = find::<Element>(&view, ".rf-textview__body") else { return };
             if let Some(loading) = find::<Element>(&view, "[data-loading]") {
                 loading.set_text_content(Some(""));
             }
@@ -185,26 +201,18 @@ impl Reader {
                 }
                 return;
             }
-            let paragraphs: String = text
-                .split("\n\n")
-                .map(|p| p.trim_matches('\n'))
-                .filter(|p| !p.is_empty())
-                .map(|p| format!("<p>{}</p>", esc(p)))
-                .collect();
-            body.set_inner_html(&paragraphs);
-            reader.paint_mark(&body, &text);
-            let key = format!("{}{unit}", if reader.is_pdf() { 'p' } else { 'c' });
-            let detail = js::object(&[
-                ("slug", reader.info.slug.as_str().into()),
-                ("unit", key.into()),
-                ("body", body.into()),
-            ]);
-            let options = js::object(&[("detail", detail), ("bubbles", true.into())]);
-            let class = js::get(window().unchecked_ref(), "CustomEvent");
-            if let Ok(event) = js::construct(&class, &["rmh:reader-text".into(), options]) {
-                let _ = js::call(&reader.root, "dispatchEvent", &[event]);
-            }
+            reader.part_shown(&view, unit, &text);
         });
+    }
+
+    /// The part's text as plain paragraphs, for the moment before the widget is in: the same split as its own.
+    pub(super) fn plain_part(body: &Element, text: &str) {
+        let paragraphs: String = text
+            .split("\n\n")
+            .map(|p| p.trim_start_matches('\n'))
+            .map(|p| format!("<p>{}</p>", esc(p)))
+            .collect();
+        body.set_inner_html(&paragraphs);
     }
 
     /// The find panel chose a match: the text view, if open, goes to it.
@@ -220,7 +228,7 @@ impl Reader {
         clear_mark();
     }
 
-    fn paint_mark(&self, body: &Element, text: &str) {
+    pub(super) fn paint_mark(&self, body: &Element, text: &str) {
         let Some((unit, range)) = self.text.jump.get() else { return };
         if unit != self.text.unit.get() {
             return;
@@ -230,12 +238,18 @@ impl Reader {
         let at = |offset: usize| -> Option<(JsValue, u32)> {
             let mut before = 0;
             for p in &paragraphs {
-                let node = p.first_child()?;
-                let length = p.text_content()?.encode_utf16().count();
-                if offset <= before + length {
-                    return Some((node.into(), (offset - before) as u32));
+                // A glossary term is a button of its own inside the paragraph.
+                let mut within = p.first_child();
+                while let Some(child) = within {
+                    within = child.next_sibling();
+                    let node = child.first_child().unwrap_or(child);
+                    let length = node.text_content()?.encode_utf16().count();
+                    if offset <= before + length {
+                        return Some((node.into(), (offset - before) as u32));
+                    }
+                    before += length;
                 }
-                before += length + 1;
+                before += 1;
             }
             None
         };
@@ -262,6 +276,7 @@ impl Reader {
         match control.get_attribute("data-text").as_deref() {
             Some("back") => {
                 self.text.close();
+                self.text_closed();
                 self.update_bar();
                 if let Ok(Some(button)) = self.root.query_selector("[data-do=text], [data-menu=more]") {
                     dom::focus(&button);

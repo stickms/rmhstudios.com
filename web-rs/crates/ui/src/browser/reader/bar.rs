@@ -8,7 +8,7 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, Event, HtmlInputElement, KeyboardEvent};
 
-use super::{Reader, Source};
+use super::{Reader, Source, tools};
 use crate::browser::{dom, listen};
 use crate::calc::html::esc;
 use crate::i18n::use_t;
@@ -71,13 +71,14 @@ impl Reader {
             html += &bookmark;
             html += &button("find", Icon::Search, find, r#"aria-pressed="false" aria-keyshortcuts="Control+F Meta+F""#);
             html += &menu_button("marks", Icon::StickyNote, t.s("bookmarks-notes", "Bookmarks & notes"), "dialog");
+            html += &menu_button("shelf", Icon::BookMarked, use_t("f-reading").s("shelf-menu", "Shelf"), "menu");
             html += &button(
                 "text",
                 Icon::FileText,
                 use_t("f-reading").s("text-view", "Text view: highlights and notes"),
                 r#"aria-pressed="false""#,
             );
-            html += r#"<span data-reader-extra></span>"#;
+            html += &button("ruler", Icon::ScanLine, use_t("f-reading").s("ruler-label", "Reading ruler"), r#"aria-pressed="false""#);
             html += &menu_button("look", Icon::Palette, t.s("appearance", "Appearance"), "dialog");
             if !self.epub {
                 html += &menu_button("quality", Icon::SlidersHorizontal, t.s("page-quality", "Page quality"), "menu");
@@ -146,6 +147,7 @@ impl Reader {
                     self.toggle_text();
                     self.update_bar();
                 }
+                "ruler" => self.toggle_ruler(),
                 "details" => self.open_details(&act),
                 "close-details" => {
                     self.panels.close_details();
@@ -166,6 +168,7 @@ impl Reader {
             }
             return;
         }
+        self.shelf_pressed(&from);
         self.panel_pressed(&from);
         self.find.pressed(self, &from);
         self.text_pressed(&from);
@@ -303,6 +306,14 @@ impl Reader {
                 let _ = control.set_attribute("aria-pressed", if on { "true" } else { "false" });
                 let _ = control.class_list().toggle_with_force("is-on", on);
             }
+        }
+        if let Some(ruler) = find("[data-do=ruler]") {
+            let on = tools::ruler_on();
+            let _ = ruler.set_attribute("aria-pressed", if on { "true" } else { "false" });
+            let _ = ruler.class_list().toggle_with_force("is-on", on);
+        }
+        if let Some(menu) = find("[data-menu=shelf]") {
+            let _ = menu.class_list().toggle_with_force("is-on", self.shelf().is_some());
         }
         if let Some(menu) = find("[data-menu=marks]") {
             let _ = menu.class_list().toggle_with_force("is-on", !bookmarks.is_empty() || !notes.is_empty());

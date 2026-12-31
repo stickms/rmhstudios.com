@@ -24,7 +24,7 @@ use crate::ui::button::{GHOST_ICON_SM, GHOST_SM};
 const ROW: &str = "relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center gap-2.5 \
     rounded-none px-3 py-2 text-start text-sm outline-none hover:bg-site-bg-subtle focus-visible:bg-site-bg-subtle";
 
-struct Player {
+pub struct Player {
     host: Element,
     article: Element,
     tools: Tools,
@@ -34,13 +34,19 @@ struct Player {
 }
 
 pub fn attach(story: &Story, tools: &Tools) {
-    if !field(&window(), "speechSynthesis").is_truthy() {
-        return;
-    }
     let Some(host) = find::<Element>(&story.holder, "[data-listen]") else { return };
+    let Some(player) = mount(host, story.article.clone(), tools) else { return };
+    hear(&window(), "pagehide", false, move |_| reset(&player));
+}
+
+/// The Listen button in `host`, reading `article`; none where the browser has no voice.
+pub fn mount(host: Element, article: Element, tools: &Tools) -> Option<Rc<Player>> {
+    if !field(&window(), "speechSynthesis").is_truthy() {
+        return None;
+    }
     let player = Rc::new(Player {
         host,
-        article: story.article.clone(),
+        article,
         tools: tools.clone(),
         at: Cell::new(0),
         of: Cell::new(0),
@@ -53,12 +59,14 @@ pub fn attach(story: &Story, tools: &Tools) {
             press(&this, &act, &event);
         }
     });
-    let this = player.clone();
-    hear(&window(), "pagehide", false, move |_| {
-        this.close();
-        this.tools.call("stopListening", &[]);
-        idle(&this);
-    });
+    Some(player)
+}
+
+/// Stops, and gives the button back.
+pub fn reset(player: &Player) {
+    player.close();
+    player.tools.call("stopListening", &[]);
+    idle(player);
 }
 
 fn button(act: &str, class: &str, size: &str, label: &str, inner: &str) -> String {
