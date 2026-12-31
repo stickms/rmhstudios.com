@@ -1,0 +1,147 @@
+/* The React page's own sheet (and the app tier's under it), and Tailwind's classes as this crate's Rust names them. The
+   site's sheets are not on this page, so what the classes read of them is said here. */
+@import 'tailwindcss' source(none);
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../app/app-theme-tokens.css';
+@import '../../../features/rmhcharacters/ui/rmhcharacters.css';
+@source './src/ui';
+
+@theme inline {
+  --color-site-bg: var(--site-bg);
+  --color-site-bg-subtle: var(--site-bg-subtle);
+  --color-site-surface: var(--site-surface);
+  --color-site-border: var(--site-border);
+  --color-site-text: var(--site-text);
+  --color-site-text-muted: var(--site-text-muted);
+  --color-site-accent: var(--site-accent);
+  --color-site-accent-fg: var(--site-accent-fg);
+  --color-site-danger: var(--site-danger);
+  --color-site-success: var(--site-success);
+  --color-site-notify: var(--site-notify);
+  --color-site-notify-fg: var(--site-notify-fg);
+  --radius-site: var(--site-radius);
+  --radius-site-sm: var(--site-radius-sm);
+  --font-sans: var(--site-font-body);
+  --font-mono: var(--site-font-mono);
+  --text-caption: 11px;
+}
+
+@utility t-heading {
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility t-body {
+  font-size: 14px;
+  line-height: 1.45;
+}
+@utility t-meta {
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+}
+@utility duration-site-fast {
+  transition-duration: 120ms;
+}
+
+:root {
+  --site-font-body: 'PP Neue Montreal', 'PP Neue Montreal Fallback', system-ui, sans-serif;
+  --site-font-display: var(--site-font-body);
+  --site-font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --site-radius: 10px;
+  --site-radius-sm: 6px;
+  --site-control-radius: 10px;
+  --site-border-width: 1px;
+  --site-touch-target: 44px;
+  --site-transition-speed: 160ms;
+  --site-notify: #ff5c7a;
+  --site-notify-fg: #0b0d10;
+  --ease-morph: ease;
+  --m1: 90ms;
+  --m2: 140ms;
+  --z-topbar: 60;
+}
+
+body {
+  font-family: var(--site-font-body);
+}
+.rmhc-app {
+  min-height: 100dvh;
+}
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--app-text);
+  outline-offset: 2px;
+}
+.rmhc-app a[data-slot='button'] {
+  text-decoration: none;
+}
+.rmhc-app :is(button, a, label, summary) {
+  touch-action: manipulation;
+}
+/* A radio drawn as a chip shows where the keyboard is. */
+.rmhc-app label:has(> input.sr-only:focus-visible) {
+  outline: 2px solid var(--app-text);
+  outline-offset: 2px;
+}
+
+/* The shared dialog, inside the app tier. */
+@layer components {
+  .surface-overlay {
+    max-inline-size: calc(100dvw - var(--safe-left, 0px) - var(--safe-right, 0px) - 1rem);
+    background: var(--site-surface);
+    border: 1px solid var(--site-border);
+    border-radius: var(--app-radius);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  }
+}
+.app-theme [data-slot='dialog-overlay'] {
+  background: var(--app-scrim);
+}
+.app-theme [data-slot='dialog-content'] {
+  --site-radius: var(--app-radius);
+  --site-control-radius: var(--app-radius-sm);
+}
+
+/* The tab strip (app/globals/loader-print-access.css), the parts that stand still. */
+.rmhc-app [data-slot='liquid-tabs'] {
+  --tab-radius: max(0px, calc(var(--site-control-radius) - 0.25rem));
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.rmhc-app [data-slot='liquid-tabs'] > * {
+  flex: 1 0 auto;
+}
+.rmhc-app [data-slot='liquid-tabs-sheet'] {
+  background: color-mix(in srgb, var(--site-text) 7%, var(--site-surface));
+  border-radius: var(--site-control-radius);
+}
+.rmhc-app [data-tab-thumb] {
+  background: var(--site-surface);
+  background: light-dark(var(--site-surface), color-mix(in srgb, var(--site-surface) 78%, var(--site-text)));
+  border: var(--site-border-width) solid color-mix(in srgb, var(--site-border) 80%, transparent);
+}
+@media (pointer: coarse) {
+  .rmhc-app [data-slot='liquid-tabs'] button {
+    min-height: var(--site-touch-target);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-app *,
+  .rmhc-app *::before,
+  .rmhc-app *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+html[data-jelly-motion='still'] .rmhc-app * {
+  animation: none !important;
+  transition: none !important;
+}

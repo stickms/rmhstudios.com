@@ -345,6 +345,31 @@ export function readSave(raw: unknown): Partial<GameState> | null {
    ══════════════════════════════════════════════════════════════════════════ */
 
 /**
+ * The counters an honest temple can only ever add to.
+ *
+ * Deliberately excludes `joy`, `grace` and anything else that is *spent*: a
+ * save with less joy than another may simply have bought something, and
+ * treating that as a divergence would put a dialog in front of a player every
+ * time they shopped on two devices. `graceEarned` is the lifetime figure and
+ * `graceSpent` only rises, so both are safe where `grace` is not.
+ */
+export function templeCounters(save: SaveData): Record<string, number> {
+  return {
+    lifetimeJoy: num(save.lifetimeJoy),
+    playtime: num(save.playtime),
+    totalTouches: num(save.totalTouches),
+    ascensions: num(save.ascensions),
+    graceEarned: num(save.graceEarned),
+    graceSpent: num(save.graceSpent),
+    halosCaught: num(save.halosCaught),
+    sinnersStruck: num(save.sinnersStruck),
+    mannaGathered: num(save.manna?.gathered),
+    trophies: save.trophies?.length ?? 0,
+    levels: Object.values(save.sourceLevels ?? {}).reduce((sum, n) => sum + num(n), 0),
+  };
+}
+
+/**
  * The temple's save, wherever it lives.
  *
  * The mechanics — stamping the local copy with whose it is, no-opping the
@@ -392,28 +417,7 @@ export const templeSave = createCloudSave<SaveData>({
     );
   },
 
-  /**
-   * The counters an honest temple can only ever add to.
-   *
-   * Deliberately excludes `joy`, `grace` and anything else that is *spent*: a
-   * save with less joy than another may simply have bought something, and
-   * treating that as a divergence would put a dialog in front of a player every
-   * time they shopped on two devices. `graceEarned` is the lifetime figure and
-   * `graceSpent` only rises, so both are safe where `grace` is not.
-   */
-  monotonic: (save) => ({
-    lifetimeJoy: num(save.lifetimeJoy),
-    playtime: num(save.playtime),
-    totalTouches: num(save.totalTouches),
-    ascensions: num(save.ascensions),
-    graceEarned: num(save.graceEarned),
-    graceSpent: num(save.graceSpent),
-    halosCaught: num(save.halosCaught),
-    sinnersStruck: num(save.sinnersStruck),
-    mannaGathered: num(save.manna?.gathered),
-    trophies: save.trophies?.length ?? 0,
-    levels: Object.values(save.sourceLevels ?? {}).reduce((sum, n) => sum + num(n), 0),
-  }),
+  monotonic: templeCounters,
 
   savedAt: (save) => num(save.lastSaved),
 

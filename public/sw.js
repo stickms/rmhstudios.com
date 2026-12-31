@@ -1,6 +1,9 @@
 /*
  * RMH Studios service worker.
  *
+ * /offline is one whole document with nothing else to load (web-rs/crates/server/src/standalone.rs), so what is
+ * precached is all it needs.
+ *
  * Deliberately conservative so it can never poison the app after a deploy:
  *  - Navigations are ALWAYS network-first; the cache is only a fallback for
  *    the /offline page when the network is unreachable.
@@ -652,10 +655,13 @@ self.addEventListener('fetch', (event) => {
           const cached = await caches.match(OFFLINE_URL);
           return (
             cached ||
-            new Response('You are offline.', {
-              status: 503,
-              headers: { 'Content-Type': 'text/plain' },
-            })
+            // Nothing was kept yet. An empty link is this address again.
+            new Response(
+              '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+                '<meta name="color-scheme" content="light dark"><title>Offline | RMH Studios</title><h1>You are offline.</h1>' +
+                '<p><a href="" style="display:inline-block;padding:12px 0">Try again</a></p></html>',
+              { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },
+            )
           );
         }
       })()

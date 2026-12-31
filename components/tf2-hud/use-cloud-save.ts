@@ -1,16 +1,17 @@
 /**
  * Saving a signed-in HUD to the account: the explicit save (Ctrl+S) and the
- * background autosave share one code path so they cannot disagree about what
- * is dirty. Autosaves are marked so the server folds them into one history
+ * background autosave share one code path (`lib/tf2-hud/cloud-save.ts`) so they cannot
+ * disagree about what is dirty. Autosaves are marked so the server folds them into one history
  * entry instead of burying real versions under hundreds of keystroke saves.
  */
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { useSession } from '@/components/Providers';
 import { ApiError } from '@/lib/tf2-hud/api';
-import { saveExisting, validateForCloud } from '@/lib/tf2-hud/cloud';
+import { validateForCloud } from '@/lib/tf2-hud/cloud';
+import { isSaving, saveToAccount } from '@/lib/tf2-hud/cloud-save';
 import { useTf2HudPrefs } from '@/lib/tf2-hud/prefs';
 import { useEditor } from '@/lib/tf2-hud/store';
 
@@ -20,7 +21,6 @@ const RETRY_DELAY = 15000;
 export function useCloudSave() {
   const { t } = useTranslation('c-tf2-hud');
   const { data: session } = useSession();
-  const inflight = useRef(false);
   const signedIn = Boolean(session);
 
   /** Save the open HUD now. Returns false when there is nowhere to save to yet. */
@@ -28,40 +28,21 @@ export function useCloudSave() {
     async (autosave: boolean): Promise<boolean> => {
       const s = useEditor.getState();
       if (!signedIn || !s.remoteId) return false;
-      if (inflight.current) return true;
       const problem = validateForCloud(s.overlay);
       if (problem) {
         if (!autosave) toast.error(problem);
         s.setSaveState('error');
         return true;
       }
-      inflight.current = true;
-      s.setSaveState('saving');
-      const snapshot = s.overlay;
       try {
-        await saveExisting(s.remoteId, s.meta, s.overlay, undefined, undefined, autosave);
-        // Edits made while the request was in flight keep the HUD marked dirty.
-        const now = useEditor.getState();
-        now.setSaveState(now.overlay === snapshot ? 'saved' : 'dirty');
-        if (!autosave)
-          toast.success(
-            t('saved-account', {
-              defaultValue: 'Saved to your account',
-            }),
-          );
+        await saveToAccount({ autosave, onlyIfChanged: autosave || isSaving() });
+        if (!autosave) toast.success(t('saved-account', { defaultValue: 'Saved to your account' }));
       } catch (e) {
-        useEditor.getState().setSaveState('error');
         if (!autosave) {
           toast.error(
-            e instanceof ApiError
-              ? e.message
-              : t('save-failed', {
-                  defaultValue: 'Could not save. Try again.',
-                }),
+            e instanceof ApiError ? e.message : t('save-failed', { defaultValue: 'Could not save. Try again.' }),
           );
         }
-      } finally {
-        inflight.current = false;
       }
       return true;
     },

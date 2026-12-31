@@ -12,6 +12,8 @@
  * commands this editor does not simulate (FireCommand, PlaySound).
  */
 
+import { ownValue } from '../util/own-value';
+
 export type InterpKind = 'linear' | 'accel' | 'deaccel' | 'spline' | 'pulse' | 'flicker' | 'gain' | 'bias' | 'bounce';
 
 export interface Interp {
@@ -83,7 +85,8 @@ function tokenize(text: string): string[] {
   const n = text.length;
   while (i < n) {
     const c = text[i];
-    if (c === ' ' || c === '\t' || c === '\r' || c === '\n' || c === '﻿') {
+    // The same blanks that end a word below: one that only does that would never be passed.
+    if (/\s/.test(c)) {
       i++;
     } else if (c === '/' && text[i + 1] === '/') {
       while (i < n && text[i] !== '\n') i++;
@@ -169,7 +172,7 @@ export function parseAnimScript(text: string): AnimScript {
       i++;
       if (word === 'animate') {
         const [panel, variable, target, interpWord] = [tokens[i], tokens[i + 1], tokens[i + 2], tokens[i + 3]];
-        const kind = INTERPS[unq(interpWord ?? '').toLowerCase()];
+        const kind = ownValue(INTERPS, unq(interpWord ?? '').toLowerCase());
         if (!panel || !variable || target === undefined || !kind) {
           script.notes.push(`event ${name}: could not read an Animate command`);
           i += 1;
@@ -192,12 +195,13 @@ export function parseAnimScript(text: string): AnimScript {
         i = k + 2;
         continue;
       }
-      const arity = ARITY[word];
+      const arity = ownValue(ARITY, word);
       if (arity === undefined) {
         script.notes.push(`event ${name}: skipped ${word}`);
         continue;
       }
-      const a = tokens.slice(i, i + arity).map(unq);
+      // A script that ends in the middle of a command has blanks for the rest.
+      const a = Array.from({ length: arity }, (_, k) => unq(tokens[i + k] ?? ''));
       i += arity;
       switch (word) {
         case 'runevent':

@@ -116,6 +116,16 @@ const by = (path) => {
 
 /** Rust's pages and games that still hand some requests to React: address, what, who. */
 const PARTLY = [
+  [
+    '/login, /reset-password, /oauth/consent, /account/connect',
+    'WebAssembly off or a file lost (the `rmh-react` cookie): these cannot yet sign in with plain JavaScript, so React cannot go',
+    'nobody',
+  ],
+  [
+    '/elections/*, /library, /library/:slug, /study/:deckId/edit, …',
+    'Cases written in docs/web-rs.md, “What React still draws”',
+    'their writers',
+  ],
   ['every page', '`WEB_RS_MEMBERS=0` and `WEB_RS=0`, the switches back', 'goes with React'],
   ['a game', 'A member Node does not name in time (`Site::game`)', 'nobody'],
   [

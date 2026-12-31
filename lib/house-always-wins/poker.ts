@@ -187,3 +187,40 @@ export function showdown(playerHand: Card[], aiHand: Card[]): Showdown {
     aiValue: av,
   };
 }
+
+/**
+ * What a hand does to the tab and the chips. A win pays the tab down first; a loss takes chips first and puts the rest
+ * on the tab. The result is said as the table says it.
+ */
+export function settleStake(
+  outcome: Showdown['outcome'],
+  stake: number,
+  debt: number,
+  chips: number,
+): { debt: number; chips: number; message: string } {
+  if (outcome === 'win') {
+    const toDebt = Math.min(stake, debt);
+    const leftover = stake - toDebt;
+    return {
+      debt: debt - toDebt,
+      chips: chips + leftover,
+      message:
+        toDebt > 0
+          ? `You take the pot. Tab cut by ${toDebt}${leftover ? `, +${leftover} chips` : ''}.`
+          : `You take the pot. +${stake} chips.`,
+    };
+  }
+  if (outcome === 'lose') {
+    const fromChips = Math.min(stake, chips);
+    const rem = stake - fromChips;
+    return {
+      debt: debt + rem,
+      chips: chips - fromChips,
+      message:
+        rem > 0
+          ? `The house rakes it in. ${fromChips ? `−${fromChips} chips, ` : ''}tab up by ${rem}.`
+          : `The house rakes it in. −${stake} chips.`,
+    };
+  }
+  return { debt, chips, message: 'Split pot. Your stake comes back.' };
+}

@@ -66,7 +66,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/sitemaps/:name` | — | public | `app/routes/sitemaps.$name.ts` |
 | `/slice-it` | Slice It! | public | `app/routes/slice-it/index.tsx` |
 | `/slice-it/artist/:key` | — | public | `app/routes/slice-it/artist.$key.tsx` |
-| `/slice-it/edit/:songId` | Chart editor — Slice It! | public | `app/routes/slice-it/edit.$songId.tsx` |
+| `/slice-it/edit/:songId` | — | public | `app/routes/slice-it/edit.$songId.tsx` |
 | `/slice-it/player/:handle` | — | public | `app/routes/slice-it/player.$handle.tsx` |
 | `/sohumbum` | Is Sohum Joshi A Bum Yet? | public | `app/routes/sohumbum.tsx` |
 | `/sohumbum2/:date` | redirects to `/sohumtracker/$date` | public | `app/routes/sohumbum2/$date.tsx` |

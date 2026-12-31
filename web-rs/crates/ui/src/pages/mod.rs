@@ -2,8 +2,10 @@
 
 mod admin;
 mod ai_practices;
+mod album;
 mod analytics;
 mod announcement_related;
+mod arcade;
 mod arena;
 mod blog;
 mod build_issues;
@@ -27,10 +29,13 @@ mod create_manage;
 mod create_personas;
 mod create_submit;
 mod credits;
+mod deck;
 mod developer;
 mod developer_explorer;
 mod developer_webhooks;
+mod door;
 mod drafts;
+mod elections;
 mod explore;
 mod explore_map;
 mod feeds;
@@ -54,6 +59,7 @@ mod jams;
 mod ledger;
 mod legal;
 mod library;
+mod library_book;
 mod library_playlist;
 mod library_reading;
 mod library_time;
@@ -61,8 +67,8 @@ mod lights_out;
 mod marathon;
 mod meet;
 mod messages;
-mod moved;
 mod moment;
+mod moved;
 mod museum;
 mod news;
 mod news_article;
@@ -151,7 +157,6 @@ pub use crate::i18n::{is_localized, with_locale};
 use crate::layout::Early;
 use crate::link::AddressLocale;
 use crate::shell::SiteShell;
-use crate::ui::{ButtonLink, EmptyState};
 use crate::viewer::{Scripted, Viewer};
 
 /// The year a page says it is, handed in so that a page kept in memory is redrawn when it changes.
@@ -159,6 +164,53 @@ use crate::viewer::{Scripted, Viewer};
 pub struct Year(pub i32);
 
 pub static PAGES: &[Page] = &[
+    Page {
+        path: "/library/:slug",
+        // The site's sheets and the library's: the reader is outside the frame.
+        route: "/_site/library/",
+        sheet: Some(concat!(
+            include_str!("../../../../../components/library/library/reader.css"),
+            include_str!("../../../../../components/reading/reading.css"),
+            include_str!("../../sheets/reader.css")
+        )),
+        title: "Book | RMH Studios Library",
+        description: "Read this book in the RMH Studios library.",
+        script: true,
+        parts: &["reader"],
+        bare: true,
+        data: Some("book-reader"),
+        asks: Some(library_book::asks),
+        draw: library_book::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/library/albums/:albumId",
+        // The site's sheets and the library's: the viewer is outside the frame and brings its own.
+        route: "/_site/library/",
+        sheet: Some(include_str!("../../sheets/album.css")),
+        title: "Album | RMH Studios",
+        description: "Browse this album in the RMH Studios library.",
+        script: true,
+        parts: &["album"],
+        bare: true,
+        asks: Some(album::asks),
+        draw: album::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/arcade",
+        route: "/arcade",
+        title: "Arcade | RMH Studios",
+        description: "Daily challenges, your streak and the ranked summary across every RMH Studios game.",
+        asks: Some(arcade::asks),
+        data: Some("arcade"),
+        // Its menu and its clock work for every reader.
+        script: true,
+        parts: &["arcade"],
+        bare: true,
+        draw: arcade::draw,
+        ..PAGE
+    },
     Page {
         path: "/builds/:slug",
         route: "/_site/builds/$slug",
@@ -546,6 +598,157 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/tools/cron",
+        route: "/_site/tools/",
+        title: "Cron Expression Helper | RMH Studios",
+        description: "Check a cron expression field by field and see the next times it runs, in your time zone or UTC.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_clock.css"))),
+        script: true,
+        parts: &["tool_clock"],
+        draw: |_, _| tool::frame("cron", "tool_clock", tool_forms::clock::cron),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/cron-builder",
+        route: "/_site/tools/",
+        title: "Cron Expression Builder | RMH Studios",
+        description: "Build a cron expression from plain choices for each field and preview its next runs.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_clock.css"))),
+        script: true,
+        parts: &["tool_clock"],
+        draw: |_, _| tool::frame("cron-builder", "tool_clock", tool_forms::clock::cron_builder),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/timezones",
+        route: "/_site/tools/",
+        title: "Time Zone Converter | RMH Studios",
+        description: "See one moment in several time zones at once, with offsets, day changes and working hours, for planning a call.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_clock.css"))),
+        script: true,
+        parts: &["tool_clock"],
+        draw: |_, _| tool::frame("timezones", "tool_clock", tool_forms::clock::timezones),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/locale",
+        route: "/_site/tools/",
+        title: "Number and Date Locale Formatter | RMH Studios",
+        description: "See how a number, currency, date, list or plural reads in 25 locales, using your browser's Intl.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_clock.css"))),
+        script: true,
+        parts: &["tool_clock"],
+        draw: |_, _| tool::frame("locale", "tool_clock", tool_forms::clock::locale),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/metadata",
+        route: "/_site/tools/",
+        title: "Metadata Editor for Music, Books and Photos | RMH Studios",
+        description: "Edit the tags, covers and track numbers of whole albums, book covers, photo dates and locations, and video, PDF and Word details in your browser. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_metadata.css"))),
+        script: true,
+        parts: &["tool_metadata"],
+        draw: |_, _| tool::frame("metadata", "tool_metadata", tool_forms::metadata::metadata),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/crop",
+        route: "/_site/tools/",
+        title: "Image, GIF and Video Cropper | RMH Studios",
+        description: "Crop a picture, GIF or video in your browser to any shape, keep its format or save it as another, and fit it under a size. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_pictures.css"))),
+        script: true,
+        parts: &["tool_pictures"],
+        draw: |_, _| tool::frame("crop", "tool_pictures", tool_forms::pictures::crop),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/compress",
+        route: "/_site/tools/",
+        title: "File Compressor | RMH Studios",
+        description: "Make videos, sound, GIFs and photos smaller or resize them, fit them under a size, or pack any files into a ZIP or GZIP, in your browser. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_pictures.css"))),
+        script: true,
+        parts: &["tool_pictures"],
+        draw: |_, _| tool::frame("compress", "tool_pictures", tool_forms::pictures::compress),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/convert",
+        route: "/_site/tools/",
+        title: "File Converter | RMH Studios",
+        description: "Convert video, audio, GIFs, pictures and data files in your browser. Pull the sound or frames from a video, turn a GIF into an MP4. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_pictures.css"))),
+        script: true,
+        parts: &["tool_pictures"],
+        draw: |_, _| tool::frame("convert", "tool_pictures", tool_forms::pictures::convert),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/clip",
+        route: "/_site/tools/",
+        title: "Video and GIF Clipper | RMH Studios",
+        description: "Cut the part you want from a video, song or GIF in your browser, keep its format or save it as another, and fit it under a size. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_pictures.css"))),
+        script: true,
+        parts: &["tool_pictures"],
+        draw: |_, _| tool::frame("clip", "tool_pictures", tool_forms::pictures::clip),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/pdf",
+        route: "/_site/tools/",
+        title: "PDF Editor | RMH Studios",
+        description: "Change the text in a PDF or a scan, erase, sign, fill in forms and rearrange pages. It all happens in your browser and nothing is uploaded.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/tool.css"),
+            include_str!("../../../../../app/palettes/pdf.css"),
+            include_str!("../../sheets/tool_pdf.css")
+        )),
+        script: true,
+        parts: &["tool_pdf"],
+        draw: |_, _| tool::frame("pdf", "tool_pdf", tool_forms::pdf::pdf),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/ocr",
+        route: "/_site/tools/",
+        title: "Image to Text (OCR) | RMH Studios",
+        description: "Copy the text out of a photo, scan, screenshot or PDF, in 12 languages. It is read in your browser and nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_ocr.css"))),
+        script: true,
+        parts: &["tool_ocr"],
+        draw: |_, _| tool::frame("ocr", "tool_ocr", tool_forms::ocr::ocr),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/downloader",
+        route: "/_site/tools/",
+        title: "X, Instagram and TikTok Downloader | RMH Studios",
+        description: "Paste links to public X, Instagram and TikTok posts to save their videos and pictures, split carousels, convert or compress them, and put music over photos.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/tool.css"),
+            include_str!("../../sheets/tool_pictures.css"),
+            include_str!("../../sheets/tool_downloader.css")
+        )),
+        script: true,
+        parts: &["tool_downloader"],
+        draw: |_, _| tool::frame("downloader", "tool_downloader", tool_forms::downloader::downloader),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/calc",
+        route: "/_site/tools/",
+        title: "Calculator Scratchpad | RMH Studios",
+        description: "A calculator that works line by line, with named values, percentages and functions, like a notepad that does the sums.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_clock.css"))),
+        script: true,
+        parts: &["tool_clock"],
+        draw: |_, _| tool::frame("calc", "tool_clock", tool_forms::clock::calc),
+        ..PAGE
+    },
+    Page {
         path: "/tools/health",
         route: "/_site/tools/",
         title: "BMI and Daily Calorie Calculator | RMH Studios",
@@ -642,6 +845,50 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["tool_words"],
         draw: |_, _| tool::frame("typing", "tool_words", tool_forms::words::typing),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/hash",
+        route: "/_site/tools/",
+        title: "Hash Generator and Checksum Verifier | RMH Studios",
+        description: "MD5, SHA-1, SHA-256, SHA-384 and SHA-512 of text or a file, computed on your device, and a checksum check.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_secrets.css"))),
+        script: true,
+        parts: &["tool_secrets"],
+        draw: |_, _| tool::frame("hash", "tool_secrets", tool_forms::secrets::hash),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/password",
+        route: "/_site/tools/",
+        title: "Password and Passphrase Generator | RMH Studios",
+        description: "Generate strong random passwords and passphrases on your device, with exact entropy, and check a password’s strength.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_secrets.css"))),
+        script: true,
+        parts: &["tool_secrets"],
+        draw: |_, _| tool::frame("password", "tool_secrets", tool_forms::secrets::password),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/datauri",
+        route: "/_site/tools/",
+        title: "Base64 Image and SVG Optimizer | RMH Studios",
+        description: "Turn a picture into a data URI, turn a data URI back into a picture, and shrink SVG files.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_secrets.css"))),
+        script: true,
+        parts: &["tool_secrets"],
+        draw: |_, _| tool::frame("datauri", "tool_secrets", tool_forms::secrets::datauri),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/qr",
+        route: "/_site/tools/",
+        title: "QR Code Generator | RMH Studios",
+        description: "Make a QR code for a link, Wi-Fi login, contact or email in your browser, and download it as PNG or SVG.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_secrets.css"))),
+        script: true,
+        parts: &["tool_secrets"],
+        draw: |_, _| tool::frame("qr", "tool_secrets", tool_forms::secrets::qr),
         ..PAGE
     },
     Page {
@@ -876,6 +1123,30 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/tools/bingo",
+        route: "/_site/tools/",
+        title: "Bingo Card Maker and Caller, Free and Printable | RMH Studios",
+        description: "Make sets of word bingo cards or 75-ball and 90-ball number cards. Edit them with other people, print them, share a link to play on a phone, and call the game from the same page.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_bingo.css"))),
+        script: true,
+        parts: &["tool_bingo"],
+        member_asks: Some(|_| vec!["/api/toolbox/bingo-sets".into()]),
+        draw: tool_forms::bingo::home,
+        ..PAGE
+    },
+    Page {
+        path: "/tools/bingo/:id",
+        route: "/_site/tools/",
+        title: "Bingo set | RMH Studios",
+        description: "A set of bingo cards to print, or to play and call on this page.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_bingo.css"))),
+        script: true,
+        parts: &["tool_bingo"],
+        asks: Some(tool_forms::bingo::asks),
+        draw: tool_forms::bingo::set,
+        ..PAGE
+    },
+    Page {
         path: "/tools/coin",
         route: "/_site/tools/",
         title: "Coin Flip and Random Number | RMH Studios",
@@ -1049,6 +1320,94 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["tool_dev"],
         draw: |_, _| tool::frame("http-status", "tool_dev", tool_forms::dev::http_status),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/regex",
+        route: "/_site/tools/",
+        title: "Regex Builder and Tester (JavaScript) | RMH Studios",
+        description: "Build a JavaScript regular expression from pieces, examples or a description, then test it with highlighted matches and groups, read a plain-English explanation and copy it as code.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_inspect.css"))),
+        script: true,
+        parts: &["tool_inspect"],
+        draw: |_, _| tool::frame("regex", "tool_inspect", tool_forms::inspect::regex),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/colorblind",
+        route: "/_site/tools/",
+        title: "Color Blindness Simulator | RMH Studios",
+        description: "See colours and pictures as people with protanopia, deuteranopia, tritanopia or no colour vision see them.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_inspect.css"))),
+        script: true,
+        parts: &["tool_inspect"],
+        draw: |_, _| tool::frame("colorblind", "tool_inspect", tool_forms::inspect::colorblind),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/json",
+        route: "/_site/tools/",
+        title: "JSON Formatter and Validator | RMH Studios",
+        description: "Validate JSON with the exact line and column of any error, then format, minify or sort it. Runs in your browser.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("json", "tool_format", tool_forms::format::json),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/csv",
+        route: "/_site/tools/",
+        title: "CSV to JSON Converter | RMH Studios",
+        description: "Convert CSV to JSON and JSON to CSV in your browser, with quoted fields, any delimiter and a table preview.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("csv", "tool_format", tool_forms::format::csv),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/data",
+        route: "/_site/tools/",
+        title: "YAML, JSON and TOML Converter | RMH Studios",
+        description: "Convert between YAML, JSON and TOML. Edit either side and the other follows.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("data", "tool_format", tool_forms::format::data),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/markdown",
+        route: "/_site/tools/",
+        title: "Markdown Previewer | RMH Studios",
+        description: "Write Markdown and see it rendered as you type, with tables and task lists, then copy the HTML.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("markdown", "tool_format", tool_forms::format::markdown),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/sql",
+        route: "/_site/tools/",
+        title: "SQL Formatter and Minifier | RMH Studios",
+        description: "Format SQL for PostgreSQL, MySQL, SQLite, SQL Server, BigQuery and more, or minify it.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("sql", "tool_format", tool_forms::format::sql),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/codeformat",
+        route: "/_site/tools/",
+        title: "Code Beautifier and Minifier | RMH Studios",
+        description: "Beautify or minify JavaScript, TypeScript, CSS, HTML and JSON in your browser.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("codeformat", "tool_format", tool_forms::format::codeformat),
         ..PAGE
     },
     Page {
@@ -1409,6 +1768,35 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/study/:deckId",
+        route: "/_site/study/$deckId",
+        sheet: Some(concat!(
+            include_str!("../../sheets/study.css"),
+            include_str!("../../sheets/review.css"),
+            include_str!("../../sheets/deck.css")
+        )),
+        title: "Deck | RMHStudy",
+        description: "A flashcard deck on RMHStudy that only its owner can open.",
+        script: true,
+        parts: &["deck"],
+        asks: Some(deck::asks),
+        member_asks: Some(deck::member_asks),
+        then: Some(deck::then),
+        draw: deck::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/study/:deckId/edit",
+        route: "/_site/study/$deckId_/edit",
+        sheet: Some(concat!(include_str!("../../sheets/study.css"), include_str!("../../sheets/deck.css"))),
+        title: "Edit deck | RMHStudy",
+        parts: &["deck"],
+        asks: Some(deck::asks),
+        then: Some(deck::then),
+        draw: deck::draw_editor,
+        ..PAGE
+    },
+    Page {
         path: "/communities",
         route: "/_site/communities",
         title: "Communities | RMH Studios",
@@ -1500,6 +1888,18 @@ pub static PAGES: &[Page] = &[
         description: "Every place on RMH Studios, as one list.",
         script: true,
         draw: |_, _| drawn(view! { <sections::SectionsPage /> }),
+        ..PAGE
+    },
+    Page {
+        path: "/elections/methodology",
+        route: "/elections/methodology",
+        title: "Methodology | RMH Elections",
+        description: "Where the numbers come from, how often they refresh, what a call means, how swing and the predictor grade are computed.",
+        script: true,
+        parts: &["elections"],
+        bare: true,
+        asks: Some(elections::asks),
+        draw: elections::methodology,
         ..PAGE
     },
     Page {
@@ -1603,6 +2003,60 @@ pub static PAGES: &[Page] = &[
         // Nothing to ask, but it is drawn from its address, so no drawing of it may be kept for the next reader.
         asks: Some(|_| Vec::new()),
         draw: out::draw,
+        ..PAGE
+    },
+    // The stage door: signing in and what is round it (`door.rs`). The top-level routes take the site's sheets.
+    Page {
+        path: "/login",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Login | RMH",
+        description: "Sign in to RMH Studios, or make an account to post, play and save your progress.",
+        asks: Some(door::login_asks),
+        data: Some("sign-in"),
+        draw: door::login,
+        ..PAGE
+    },
+    Page {
+        path: "/reset-password",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Reset password | RMH Studios",
+        description: "Choose a new password for your RMH Studios account with the link from your email.",
+        draw: door::reset,
+        ..PAGE
+    },
+    Page {
+        path: "/oauth/consent",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Sign in with RMH Studios | RMH Studios",
+        description: "A game or app asks to sign you in with your RMH Studios account. See what it gets, then allow it or not.",
+        data: Some("sign-in"),
+        // Its request is in the address: no drawing of it may be kept for the next reader.
+        asks: Some(|_| Vec::new()),
+        draw: door::consent,
+        ..PAGE
+    },
+    Page {
+        path: "/account/connect",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Connect accounts | RMH Studios",
+        description: "Join a new sign-in method to the RMH account you already have, after confirming that it is yours.",
+        member_asks: Some(door::connect_asks),
+        data: Some("sign-in"),
+        // Where it leads is in the address.
+        asks: Some(|_| Vec::new()),
+        draw: door::connect,
         ..PAGE
     },
     Page {
@@ -2837,6 +3291,7 @@ pub static PARTS: &[Page] = &[
         draw: library_playlist::part,
         ..PAGE
     },
+    Page { path: "/api/rs/study-deck", asks: Some(deck::asks), then: Some(deck::then), draw: deck::again, ..PAGE },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
@@ -3019,7 +3474,9 @@ pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, 
 pub fn moves() -> String {
     let (mut pages, mut members, mut visitors) = (Vec::new(), Vec::new(), Vec::new());
     for page in PAGES.iter().filter(|page| !page.bare) {
-        if !page.script {
+        // /login is loaded as a document for a visitor: `document.referrer` then names the page they came from, which
+        // is where they go back to when the link named nowhere, and no page holds what was typed into it.
+        if !page.script || page.path == "/login" {
             members.push(page.path);
         } else if page.visitors_only {
             visitors.push(page.path);
@@ -3147,19 +3604,14 @@ impl Page {
 
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
     let t = use_t("c-ui");
-    let again = address.whole();
-    drawn(view! {
-        <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
-            <EmptyState
-                title=t.s("page-error-title", "Something went wrong")
-                description=t
-                    .s("page-error-description", "We could not load this page. Try again, or head back home.")
-                    .to_owned()
-            >
-                <ButtonLink to=again>{t.s("page-error-retry", "Try again")}</ButtonLink>
-            </EmptyState>
-        </div>
-    })
+    let said = t.s("page-error-description", "We could not load this page. Try again, or head back home.");
+    let again = (address.whole(), t.s("page-error-retry", "Try again").to_owned());
+    drawn(crate::ui::astray::astray(
+        crate::ui::astray::Kind::Broke,
+        t.s("page-error-title", "Something went wrong"),
+        said,
+        Some(again),
+    ))
 }
 
 /// `html` without the marks Leptos leaves for the script that takes a page over (`<!>`), which only islands need. In
@@ -3267,6 +3719,11 @@ mod tests {
         assert_eq!(to("/services", Some("tab=homes")), Some((307, "/services#homes".to_owned())));
         assert_eq!(to("/ventures", Some("tab=deeplink")), Some((307, "/ventures#deeplink".to_owned())));
         assert_eq!((to("/services", Some("tab=x")), to("/ventures", None)), (None, None));
+        let credits = Some((301, "/rmh-research/sources#credits".to_owned()));
+        assert_eq!(to("/rmh-research/credits", None), credits);
+        assert_eq!(to("/rmh-research/archive", Some("x=1")), Some((301, "/rmh-research/search".to_owned())));
+        let asked = Some((301, "/rmh-research/search?q=sleep".to_owned()));
+        assert_eq!(to("/rmh-research/archive", Some("q=sleep")), asked);
     }
 
     #[test]

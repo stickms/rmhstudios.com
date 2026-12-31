@@ -1,0 +1,12 @@
+{
+  "ground": "#fbfaf5",
+  "ink": "#1f2a24",
+  "fonts": ["newsreader-latin-wght-normal"],
+  "members": true,
+  "pages": [
+    { "path": "/rmhstudy" },
+    { "path": "/rmhstudy/history", "noindex": "Focus History" },
+    { "path": "/rmhstudy/planner", "noindex": "Study Planner" },
+    { "path": "/rmhstudy/$room", "noindex": "Study Room" }
+  ]
+}

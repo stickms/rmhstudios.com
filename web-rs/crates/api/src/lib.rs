@@ -2,11 +2,13 @@
 //!
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
+pub mod arcade_lists;
 pub mod cache;
 pub mod catalog;
 pub mod chats;
 pub mod client_ip;
 pub mod cursor;
+pub mod days;
 pub mod db;
 pub mod endpoint;
 pub mod endpoints;
@@ -21,13 +23,18 @@ pub mod limit;
 pub mod metrics;
 pub mod paths;
 pub mod people;
+pub mod play_lists;
 pub mod posts;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
+pub mod restrictions;
 pub mod session;
+pub mod time_cursor;
+pub mod upsert;
 pub mod valid;
 pub mod visible;
+pub mod zone;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -68,6 +75,8 @@ pub struct Build {
     /// The `#rmh-prepaint` block of a reader who has chosen nothing.
     #[serde(skip)]
     pub prepaint: String,
+    /// What Med Schools takes from its own files and lists.
+    pub med: endpoints::med::Catalogue,
     /// How each item of the shop looks on who wears it, by its id.
     pub cosmetics: HashMap<String, js::Json>,
     /// The feed's cards of the games and the apps, in the order of the catalog.
@@ -78,12 +87,16 @@ pub struct Build {
     pub tools: Vec<String>,
     /// The keyboard shortcuts of the site, by their ids.
     pub shortcuts: Vec<String>,
+    /// The same with the keys each has and where it is heard, to find two that meet.
+    pub keymap: Vec<Shortcut>,
+    /// The questions of the day for a day that none was written for.
+    pub qotd_prompts: Vec<String>,
+    /// The quests of a day, by their ids.
+    pub daily_quests: Vec<String>,
     /// The games that heed a member's assists, in order.
     pub assisted_games: Vec<String>,
     /// The version of the pictures that stories are shared with.
     pub story_card: String,
-    /// The build sells the space below an article.
-    pub article_ads: bool,
     /// The businesses a Log can be from, the site's own first.
     pub businesses: Vec<String>,
     /// Every game, by its id.
@@ -95,8 +108,19 @@ pub struct Build {
     pub map_apps: Vec<Place>,
     /// The first games and apps, as Explore's column lists them.
     pub official_builds: js::Json,
+    /// What the games' own catalogues say.
+    pub play: play_lists::PlayLists,
     /// The games whose saves the site keeps, in the order it lists them.
     pub saved_games: Vec<String>,
+    /// What a score of each scored game may be, as the site lists them (`GAME_SCORE_RULES`).
+    pub score_rules: Vec<js::Json>,
+    pub arcade: arcade_lists::ArcadeLists,
+    /// The first segments of the site's pages, as route views are counted by.
+    pub known_routes: Vec<String>,
+    /// The languages the site is served in.
+    pub locales: Vec<String>,
+    /// The apps that can be signed in to with an account, their names by their ids.
+    pub oauth_apps: HashMap<String, String>,
     /// What can be achieved, in the order of the catalog.
     pub achievements: Vec<Achievement>,
     /// Where pictures are served from, or nothing where the site does it itself.
@@ -112,6 +136,13 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub struct Shortcut {
+    pub id: String,
+    pub keys: Vec<String>,
+    pub scope: String,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]

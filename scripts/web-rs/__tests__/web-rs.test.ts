@@ -38,9 +38,10 @@ const STRING = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
 /** Every `t.s("key", "English")`, `.with(…)` and `.count("key", "one", "other", n)`, with the namespace of its `t`. */
 function calls({ file, code }: { file: string; code: string }) {
   const found: { at: string; namespaces: string[]; key: string; english: string }[] = [];
-  // `pages/tool_forms/` write with the `Form` of `pages/tool.rs`, whose `t` is the toolbox's.
+  // `pages/tool_forms/` write with the `Form` of `pages/tool.rs`, and the tools in the browser are handed the `t` of
+  // their page: the toolbox's, unless a file asks for another besides.
   const own = [...code.matchAll(/use_t\("([\w-]+)"\)/g)].map((m) => m[1]!);
-  const names = [...new Set(file.startsWith('pages/tool_forms/') ? ['toolbox', ...own] : own)];
+  const names = [...new Set(/^(pages\/tool_forms|browser\/toolbox)\//.test(file) ? ['toolbox', ...own] : own)];
   const pattern = new RegExp(String.raw`\.(s|with|count)\(\s*(${STRING}),\s*(${STRING})(?:,\s*(${STRING}))?`, 'g');
   for (const [, kind, key, first, second] of code.matchAll(pattern)) {
     const at = `${file} ${key}`;
@@ -135,7 +136,7 @@ describe('the Rust pages', () => {
     );
     expect(files).toContain('components/explore/nebula/nebula.css');
     const [image, ci] = [read('Dockerfile'), read('.github/workflows/ci-checks.yml')];
-    const copies = image.split('\n').filter((line) => /^COPY (components|lib)\//.test(line));
+    const copies = image.split('\n').filter((line) => /^COPY (app|components|lib)\//.test(line));
     expect(files.filter((path) => !copies.some((line) => line.split(' ').includes(path)))).toEqual([]);
     expect(files.filter((path) => !ci.includes(`\n            /${path}\n`))).toEqual([]);
     // The two stages that compile the pages take them on from the stage that copied them.

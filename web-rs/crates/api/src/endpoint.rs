@@ -103,6 +103,11 @@ impl Query {
         self.0.iter().find(|(known, _)| known == name).map(|(_, value)| value.as_str())
     }
 
+    /// `.strict()` on a `query` schema: nothing but these.
+    pub fn only(&self, names: &[&str]) -> Result<(), Invalid> {
+        if self.0.iter().all(|(known, _)| names.contains(&known.as_str())) { Ok(()) } else { Err(Invalid::Query) }
+    }
+
     /// What a `query` schema sees, the last of several.
     pub fn last(&self, name: &str) -> Option<&str> {
         self.0.iter().rev().find(|(known, _)| known == name).map(|(_, value)| value.as_str())
@@ -213,6 +218,7 @@ pub struct Endpoint {
     feature: Option<Feature>,
     has_body: bool,
     empty_body: bool,
+    own_body: bool,
     most_body: Option<usize>,
     idempotent: bool,
     cached: Option<Cached>,
@@ -250,6 +256,7 @@ where
         feature: None,
         has_body: I::BODY,
         empty_body: false,
+        own_body: false,
         most_body: None,
         idempotent: false,
         cached: None,
@@ -288,6 +295,11 @@ impl Endpoint {
     /// `allowEmptyBody`.
     pub fn empty_body(self) -> Self {
         Endpoint { empty_body: true, ..self }
+    }
+
+    /// No `body` schema, and the handler calls `request.json()` itself: to that a byte order mark is no JSON.
+    pub fn own_body(self) -> Self {
+        Endpoint { own_body: true, ..self }
     }
 
     /// `maxBodyBytes`.
@@ -530,6 +542,7 @@ where
             return Ok(too_large());
         }
         match read_body(body, most, BODY_PATIENCE).await {
+            Ok(body) if endpoint.own_body => String::from_utf8_lossy(&body).into_owned(),
             Ok(body) => decode(&body),
             Err(Unread::TooLong) => return Ok(too_large()),
             Err(Unread::TooSlow) => return Ok(Reply::error(408, "Request Timeout")),

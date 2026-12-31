@@ -22,6 +22,7 @@
   "count-failed": "Failed",
   "count-ready": "Ready",
   "count-total": "Total",
+  "desk-close": "Close",
   "detail-created": "Created",
   "detail-data": "Data",
   "detail-dead-letter": "Dead-letter queue",
@@ -71,6 +72,5 @@
   "toast-cancel": "Cancelled {{affected}} of {{requested}}.",
   "toast-delete": "Deleted {{affected}} of {{requested}}.",
   "toast-failed": "The action failed. Refresh and check the list.",
-  "toast-retry": "Retried {{affected}} of {{requested}}.",
-  "desk-close": "Close"
+  "toast-retry": "Retried {{affected}} of {{requested}}."
 }

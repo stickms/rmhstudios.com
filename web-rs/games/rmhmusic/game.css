@@ -1,0 +1,129 @@
+/* The React app's own sheets, so its classes mean here what they mean there; Tailwind for the classes this crate's
+   Rust names. */
+@import 'tailwindcss' source(none);
+@import '../../../app/app-theme-tokens.css';
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../app/styles/steel-surfaces.css';
+@import '../../../components/rmhmusic/rmhmusic.css';
+@source './src';
+
+/* The names the shared controls (the switch, the chart) use for the site's colours. */
+@theme inline {
+  --color-site-bg: var(--site-bg);
+  --color-site-bg-subtle: var(--site-bg-subtle);
+  --color-site-border: var(--site-border);
+  --color-site-text: var(--site-text);
+  --color-site-text-muted: var(--site-text-muted);
+  --color-site-accent: var(--site-accent);
+  --radius-site-sm: var(--site-radius-sm);
+}
+
+/* What the site's sheet gives the app, and this page has no other way to have. */
+:root {
+  --site-font-body: 'PP Neue Montreal', system-ui, sans-serif;
+  --site-font-mono: 'DM Mono';
+  --site-surface: #fff;
+  --site-text: #17171a;
+  --site-text-muted: #55555c;
+  --site-border: #d8d8de;
+  --site-bg: #fff;
+  --site-radius: 8px;
+  --site-radius-sm: 6px;
+  --site-control-radius: 8px;
+  --site-page-gutter: 7px;
+  --play-ground: #f6f0e1;
+  --play-ink: #1a2747;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-app-dark='0']) {
+    --play-ground: #0f182b;
+    --play-ink: #f2ebd9;
+  }
+}
+:root[data-app-dark='1'] {
+  --play-ground: #0f182b;
+  --play-ink: #f2ebd9;
+}
+[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+/* A screen that is a document fills the window, so the paper's margin line reaches its foot (app/globals.css). */
+.app-page {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The app's tabs (app/globals/loader-print-access.css): a raised thumb on a track, one row. */
+[data-slot='liquid-tabs'] {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+[data-slot='liquid-tabs'] > * {
+  flex: 1 0 0%;
+}
+[data-slot='liquid-tabs-sheet'] {
+  border-radius: 10px;
+}
+[data-slot='liquid-tabs'] > *,
+[data-tab-thumb] {
+  border-radius: 6px;
+}
+[data-tab-thumb] {
+  background: var(--app-surface-hover);
+  border: 1px solid var(--app-border);
+}
+
+/* The setup dialog (components/ui/dialog.tsx): the one raised surface, over a scrim. */
+.glass-scrim {
+  background: rgb(26 39 71 / 0.45);
+}
+:root[data-app-dark='1'] .glass-scrim {
+  background: rgb(5 9 18 / 0.6);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-app-dark='0']) .glass-scrim {
+    background: rgb(5 9 18 / 0.6);
+  }
+}
+.rmm-dialog {
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2rem);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-bright);
+  border-radius: var(--app-radius);
+}
+
+/* A tap on a key or a button is not held back for a second one, and a held one selects nothing. */
+.rmhmusic-theme button,
+.rmhmusic-theme a,
+.rmhmusic-theme label {
+  touch-action: manipulation;
+  user-select: none;
+}
+a {
+  text-decoration: none;
+}
+
+/* A full-screen app's corners are squircles; controls stay round (app/globals/base-interaction.css). */
+@supports (corner-shape: squircle) {
+  *,
+  ::before,
+  ::after {
+    corner-shape: squircle;
+  }
+  ::before,
+  ::after {
+    corner-shape: inherit;
+  }
+  :is([role='tab'], [role='tablist'], [role='switch'], input, select) {
+    corner-shape: round;
+  }
+}

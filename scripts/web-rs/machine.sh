@@ -74,8 +74,12 @@ ENV
 
 packages() {
   pnpm install --frozen-lockfile
-  # The checks under testing/e2e import the repository's Playwright, which drives only the Firefox made for it. A browser
-  # that is there already is not fetched again.
+  # The checks under testing/e2e import Playwright, which the machine has and the repository does not install.
+  local own
+  own="$(dirname "$(readlink -f "$(command -v playwright || echo /opt/node22/lib/node_modules/playwright/cli.js)")")"
+  [ -e node_modules/playwright ] || ln -s "$own" node_modules/playwright
+  # The Firefox of the Playwright that the checks import, which may be a newer one than the machine's. It is there
+  # already after the first time.
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD= PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node node_modules/playwright/cli.js install firefox
 }
 
@@ -165,7 +169,7 @@ clippy_server() { (cd web-rs && cargo clippy --all-targets --locked -- -D warnin
 clippy_client() { (cd web-rs && cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings); }
 # Each game is a crate that nothing else depends on (docs/rust-games.md). In a folder of their own: `machine.sh game`
 # may be building one.
-every_game() { for game in "$ROOT"/web-rs/games/*/; do printf -- "-p %s " "$(basename "$game")"; done; echo "-p kit-proof -p live"; }
+every_game() { for game in "$ROOT"/web-rs/games/*/; do printf -- "-p %s " "$(basename "$game")"; done; echo "-p kit-proof -p gl-proof -p live"; }
 clippy_games() {
   local -x CARGO_TARGET_DIR="$ROOT/web-rs/target/games"
   # shellcheck disable=SC2046
@@ -264,6 +268,7 @@ case "${1:-}" in
   e2e)
     browser=${2:?chromium or firefox} file=${3:?a file under testing/e2e}
     shift 3
+    export PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers"
     if [ "$browser" = firefox ]; then
       xvfb-run -a -s '-screen 0 1800x1100x24' node "testing/e2e/$file" --browser firefox "$@"
     else

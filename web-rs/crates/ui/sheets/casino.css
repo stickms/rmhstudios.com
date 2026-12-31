@@ -183,5 +183,5 @@ button.cs-row:not(:disabled):hover .cs-name{text-decoration:underline}
 .cs-strip span{position:relative;display:grid;place-items:center;width:64px;flex:none;font-size:1.25rem;font-weight:700}
 .cs-stop::after{content:"";position:absolute;inset:0;border:4px solid var(--dep-lamp);animation:cs-seen .3s 4s backwards}
 
-html[data-jelly-motion='still'] :is(.cs-card__in,.cs-after,.cs-clock,.cs-paid,.cs-strip,.cs-stop::after,.cs-result){animation:none}
+html[data-jelly-motion='still'] :is(.cs-card__in,.cs-after,.cs-clock,.cs-paid,.cs-strip,.cs-result),html[data-jelly-motion='still'] .cs-stop::after{animation:none}
 @media (forced-colors:active){.cs-felt,.cs-stage,.cs-card__face,.cs-card__back,.cs-num,.cs-outside,.cs-bin{background:Canvas;color:CanvasText;border:1px solid CanvasText}.cs-ball,.cs-glow,.cs-peg{background:CanvasText;fill:CanvasText}.cs-bin[aria-pressed=true]{outline:3px solid Highlight}}

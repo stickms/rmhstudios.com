@@ -62,12 +62,12 @@ pub fn boolean(value: &Json) -> Result<bool, No> {
 
 /// `z.string().min(…).max(…)`, in UTF-16 units.
 pub fn text(length: RangeInclusive<usize>) -> impl Fn(&Json) -> Result<&str, No> {
-    move |value| value.as_str().filter(|text| length.contains(&js::len(text))).ok_or(No)
+    move |value| value.as_str().filter(|text| length.contains(&js::points(text))).ok_or(No)
 }
 
 /// `z.string().trim().min(…).max(…)`.
 pub fn trimmed(length: RangeInclusive<usize>) -> impl Fn(&Json) -> Result<&str, No> {
-    move |value| value.as_str().map(js::trim).filter(|text| length.contains(&js::len(text))).ok_or(No)
+    move |value| value.as_str().map(js::trim).filter(|text| length.contains(&js::points(text))).ok_or(No)
 }
 
 /// `z.enum([…])`.
@@ -97,12 +97,12 @@ fn whole(value: f64, range: &RangeInclusive<i64>) -> Result<i64, No> {
 impl Query {
     /// `z.string().min(…).max(…).optional()`.
     pub fn text(&self, name: &str, length: RangeInclusive<usize>) -> Result<Option<&str>, Invalid> {
-        self.checked(name, |text| Some(text).filter(|text| length.contains(&js::len(text))))
+        self.checked(name, |text| Some(text).filter(|text| length.contains(&js::points(text))))
     }
 
     /// `z.string().trim().min(…).max(…).optional()`.
     pub fn trimmed(&self, name: &str, length: RangeInclusive<usize>) -> Result<Option<&str>, Invalid> {
-        self.checked(name, |text| Some(js::trim(text)).filter(|text| length.contains(&js::len(text))))
+        self.checked(name, |text| Some(js::trim(text)).filter(|text| length.contains(&js::points(text))))
     }
 
     /// `z.enum([…]).optional()`.
@@ -138,6 +138,10 @@ mod tests {
         assert_eq!((fields.must("s", text(3..=3)), fields.must("s", trimmed(1..=1))), (Ok(" é "), Ok("é")));
         assert_eq!((fields.must("i", integer(0..=3)), fields.must("i", integer(0..=2))), (Ok(3), Err(No)));
         assert_eq!((fields.must("f", integer(0..=3)), fields.must("s", integer(0..=3))), (Err(No), Err(No)));
+        // Characters are counted, as this version of Zod does: one emoji does not pass for two.
+        let value = json(r#"{"e":"👍"}"#);
+        let emoji = object(&value).unwrap();
+        assert_eq!((emoji.must("e", text(1..=1)), emoji.must("e", trimmed(2..=9))), (Ok("👍"), Err(No)));
         assert_eq!(fields.must("l", array(1..=1, one_of(&["x"]))), Ok(vec!["x"]));
         assert!(fields.only(&["a"]).is_err() && object(&json("[]")).is_err() && object(&Json::Null).is_err());
     }

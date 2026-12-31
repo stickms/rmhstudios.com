@@ -1,7 +1,7 @@
-import type { Domain } from "./cases";
+import type { Domain } from './cases';
 
 export const viewer: Domain = {
-  name: "viewer",
+  name: 'viewer',
   async seed({ db, ids }) {
     await db.query(
       `insert into appearance_preference ("userId", style, "fontScale", "readableFont", "colorVision", "jellyMotion", "fontMain", "fontMono")
@@ -25,7 +25,5 @@ export const viewer: Domain = {
     );
     return {};
   },
-  cases: [
-    { endpoint: "GET /api/viewer", paths: ["/api/viewer", "/api/viewer?x=1"] },
-  ],
+  cases: [{ endpoint: 'GET /api/viewer', paths: ['/api/viewer', '/api/viewer?x=1'] }],
 };
