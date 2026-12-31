@@ -41,6 +41,7 @@ pub enum Msg {
     Class(String),
     Level(usize),
     Map(String),
+    Set(menu::Setting),
     Go,
     Rooms(rooms::Ask),
     /// The menu of classes and sides over the match, and what is taken there.
@@ -84,6 +85,7 @@ impl Tf2 {
             class: self.choice.class.clone(),
             player: self.name.clone(),
         };
+        let room = self.settled(room);
         let (session, wire) = (self.rooms.session.clone(), self.rooms.wire.clone());
         let kit = self.kit();
         let make = move |settings: &Settings| -> Box<dyn Client> {
@@ -160,6 +162,7 @@ impl Game for Tf2 {
                     self.map = name;
                 }
             }
+            Msg::Set(setting) => self.set(setting, cx),
             Msg::Choose(open) => self.choose(open),
             Msg::Take(class) => self.take_class(class, cx),
             Msg::Team(team) => self.command(source_play::HudCommand::Team(team)),

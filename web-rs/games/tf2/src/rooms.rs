@@ -4,15 +4,17 @@ use crate::{Msg, Tf2, t};
 use kit::{Cx, Html, Live, act, html};
 use serde::{Deserialize, Serialize};
 use source_play::online::{Heard, Wire};
+use source_sim::net::lobby::RoomAdmin;
 use std::cell::RefCell;
 use std::rc::Rc;
-use tf2_net::hub::{Hub, RoomEntry, Say};
+use tf2_net::hub::{Hub, RoomEntry, Say, room_admin};
+use tf2_net::signal;
 use tf2_play::rooms::{GAME, Session};
 
 /// How often a room looks after itself while the page is in the background.
 const BEAT_MS: f64 = 100.0;
 /// The most that a room's name has.
-const ROOM_NAME: usize = 40;
+pub const ROOM_NAME: usize = 40;
 
 #[derive(Serialize, Deserialize)]
 pub enum Ask {
@@ -20,6 +22,7 @@ pub enum Ask {
     Join(String),
     Refresh,
     Code(String),
+    Password(String),
     /// Joins by the code that was typed.
     Enter,
     #[serde(skip)]
@@ -39,6 +42,8 @@ pub struct Rooms {
     /// None before the hub has said anything.
     pub list: Option<Vec<RoomEntry>>,
     code: String,
+    /// For a room that asks for one.
+    password: String,
     /// The page's clock at the last frame.
     pub framed: f64,
 }
@@ -90,7 +95,16 @@ impl Tf2 {
             (std::mem::take(&mut wire.asks), std::mem::take(&mut wire.relayed))
         };
         for emit in asks {
-            if let Ok(data) = serde_json::from_str::<serde_json::Value>(&emit.data) {
+            if let Ok(mut data) = serde_json::from_str::<serde_json::Value>(&emit.data) {
+                // What the client's room and request do not carry of the menu's settings.
+                if let Some(of) = data.as_object_mut() {
+                    if emit.event == signal::event::HOST && self.choice.hosting.private {
+                        of.insert("private".to_owned(), true.into());
+                    }
+                    if emit.event == signal::event::JOIN && !self.rooms.password.is_empty() {
+                        of.insert("password".to_owned(), self.rooms.password.clone().into());
+                    }
+                }
                 cx.emit(emit.event, &data);
             }
         }
@@ -113,13 +127,20 @@ impl Tf2 {
     pub(crate) fn on_rooms(&mut self, ask: Ask, cx: &mut Cx<Msg>) {
         match ask {
             Ask::Host if self.rooms.member => {
-                let name = t().with("play_room_default_name", "{{name}}’s server", &[("name", &self.name)]);
+                let typed = self.choice.hosting.name.trim();
+                let name = if typed.is_empty() {
+                    t().with("play_room_default_name", "{{name}}’s server", &[("name", &self.player_name())])
+                        .into_owned()
+                } else {
+                    typed.to_owned()
+                };
                 self.enter(Session::Host(name.chars().take(ROOM_NAME).collect()), cx);
             }
             Ask::Host => {}
             Ask::Join(code) => self.join(&code, cx),
             Ask::Refresh => self.ask_list(cx),
             Ask::Code(text) => self.rooms.code = text.to_uppercase(),
+            Ask::Password(text) => self.rooms.password = text.chars().take(32).collect(),
             Ask::Enter => {
                 let code = self.rooms.code.clone();
                 self.join(&code, cx);
@@ -153,6 +174,17 @@ impl Tf2 {
                 self.rooms.list.get_or_insert_default();
             }
             Live::Event(name, data) => {
+                // The hub's door has the password, from when the room is there.
+                let password = &self.choice.hosting.password;
+                if name == signal::event::HOSTED
+                    && !password.is_empty()
+                    && matches!(self.rooms.session, Session::Host(_))
+                {
+                    let ask = room_admin(&RoomAdmin::Password { password: password.clone() });
+                    if let Ok(data) = serde_json::from_str::<serde_json::Value>(&ask.data) {
+                        cx.emit(ask.event, &data);
+                    }
+                }
                 let Ok(data) = serde_json::from_str(&data) else { return };
                 if let Some(Say::Rooms(page)) = self.rooms.hub.on_hub(&name, &data, cx.now) {
                     self.rooms.list = Some(page.rooms.into_iter().filter(|room| room.game == GAME).collect());
@@ -198,9 +230,16 @@ impl Tf2 {
                                 autocapitalize="characters" spellcheck="false" placeholder=(t.s("play_code_placeholder", "ABC234"))
                                 data-input=(act(&Msg::Rooms(Ask::Code("$value".into()))));
                         }
+                        label class="flex flex-col gap-1" {
+                            span { (t.s("browser_password", "Password")) }
+                            input type="password" autocomplete="off" maxlength="32" value=(rooms.password)
+                                class="min-h-11 rounded border border-stone-500 bg-stone-900 px-3"
+                                data-input=(act(&Msg::Rooms(Ask::Password("$value".into()))));
+                        }
                         button type="submit" class=(button) disabled[code(&rooms.code).is_none()] { (t.s("play_join", "Join")) }
                     }
                     p { (t.s("cs_host_body", "The match runs in your browser and friends connect to you directly. Bots fill the empty seats.")) }
+                    (self.hosting_view())
                     button type="button" class=(button) data-do=(act(&Msg::Rooms(Ask::Host))) { (t.s("cs_host", "Host a game")) }
                 }
             }
