@@ -224,12 +224,13 @@ impl Driver {
     /// people stand in the way.
     pub fn go_to(&mut self, to: Vec3, near: f64) -> bool {
         for attempt in 0..4 {
-            let way = self.find_path(to).or_else(|c| {
-                if (c.x - to.x).hypot(c.y - to.y) <= near { self.find_path(c) } else { Err(c) }
-            });
+            let way = self
+                .find_path(to)
+                .or_else(|c| if (c.x - to.x).hypot(c.y - to.y) <= near { self.find_path(c) } else { Err(c) });
             let Ok(way) = way else { return false };
             let last = way.len();
-            if way.into_iter().enumerate().all(|(i, p)| self.walk_to(p, if i + 1 == last { 12.0 } else { 10.0 }, 10.0)) {
+            if way.into_iter().enumerate().all(|(i, p)| self.walk_to(p, if i + 1 == last { 12.0 } else { 10.0 }, 10.0))
+            {
                 return true;
             }
             self.cmd.side_move = if attempt % 2 == 1 { 450.0 } else { -450.0 };
@@ -241,7 +242,9 @@ impl Driver {
 
     pub fn change_level(&self) -> Option<(&str, &str, &TransitionData)> {
         self.events.iter().find_map(|e| match e {
-            SpEvent::ChangeLevel { map, landmark, transition } => Some((map.as_str(), landmark.as_str(), &**transition)),
+            SpEvent::ChangeLevel { map, landmark, transition } => {
+                Some((map.as_str(), landmark.as_str(), &**transition))
+            }
             _ => None,
         })
     }

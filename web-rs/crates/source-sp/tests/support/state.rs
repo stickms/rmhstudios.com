@@ -176,10 +176,8 @@ pub fn state_text(w: &SpWorld, events: &[SpEvent]) -> String {
     let mut out = String::new();
     let p = w.p();
     let m = &p.mv;
-    let gun = p.portalgun.map_or_else(
-        || "-".into(),
-        |g| format!("{}{}{}", b(g.can_fire1), b(g.can_fire2), n(g.next_fire)),
-    );
+    let gun =
+        p.portalgun.map_or_else(|| "-".into(), |g| format!("{}{}{}", b(g.can_fire1), b(g.can_fire2), n(g.next_fire)));
     write!(
         out,
         "# {} {}\nplayer {} {} {} {} {} {} {} {} {} {}{}{}{}{} {} {} {} {} {} {gun}",

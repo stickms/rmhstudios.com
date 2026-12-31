@@ -52,6 +52,13 @@ impl SpWorld {
         self.trace(&Sweep { start, end, mins: Vec3::ZERO, maxs: Vec3::ZERO }, mask, filter, out);
     }
 
+    /// A line against the map alone, brush entities where they are now: what muffles a sound, what hides the sun.
+    pub fn trace_map(&self, start: Vec3, end: Vec3, mask: u32) -> TraceResult {
+        let mut tr = TraceResult::default();
+        self.map.trace_line(start, end, mask, None, &mut tr);
+        tr
+    }
+
     pub(crate) fn add_box(&mut self, e: Ent) {
         if !self.boxes.contains(&e) {
             self.boxes.push(e);

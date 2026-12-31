@@ -322,8 +322,8 @@ pub struct Tf2MatchHost {
     pvs: Option<Box<dyn Pvs>>,
     /// By the id the player was added with, ascending.
     pub(crate) humans: BTreeMap<i32, HumanClient>,
-    /// By entity id.
-    pub(crate) bots: BTreeMap<i32, BotClient>,
+    /// By entity, in the order they came: the first of them goes when a human needs the seat.
+    pub(crate) bots: Vec<(i32, BotClient)>,
     brains: BrainFactory,
     strings: ServerStringTable,
     captured: CapturedFrame,
@@ -420,7 +420,7 @@ impl Tf2MatchHost {
             options,
             pvs,
             humans: BTreeMap::new(),
-            bots: BTreeMap::new(),
+            bots: Vec::new(),
             brains,
             strings: ServerStringTable::default(),
             captured: CapturedFrame::default(),
@@ -451,7 +451,7 @@ impl Tf2MatchHost {
 
     /// The bots' entities.
     pub fn bots(&self) -> Vec<i32> {
-        self.bots.keys().copied().collect()
+        self.bots.iter().map(|b| b.0).collect()
     }
 
     /// A player of whichever game this is.
@@ -577,7 +577,7 @@ impl Tf2MatchHost {
         let state = HostState {
             options: self.options.clone(),
             humans: self.humans.iter().map(|(&id, c)| (id, c.entity, c.last_voice_at, c.rtt)).collect(),
-            bots: self.bots.iter().map(|(&entity, b)| (entity, b.command_number)).collect(),
+            bots: self.bots.iter().map(|(entity, b)| (*entity, b.command_number)).collect(),
             next_bot_name: self.next_bot_name,
             world: self.world.checkpoint()?,
         };
@@ -606,7 +606,7 @@ impl Tf2MatchHost {
         host.options = state.options;
         host.next_bot_name = state.next_bot_name;
         for (entity, command_number) in state.bots {
-            host.bots.insert(entity, BotClient { brain: brains(entity), command_number });
+            host.bots.push((entity, BotClient { brain: brains(entity), command_number }));
         }
         for (id, entity, last_voice_at, rtt) in state.humans {
             host.humans.insert(id, HumanClient { last_voice_at, rtt, ..HumanClient::new(entity) });
@@ -634,7 +634,7 @@ impl Tf2MatchHost {
             }
             self.next_bot_name += 1;
             let Some(entity) = self.add_entity(&name, true) else { return n };
-            self.bots.insert(entity, BotClient { brain: (self.brains)(entity), command_number: 0 });
+            self.bots.push((entity, BotClient { brain: (self.brains)(entity), command_number: 0 }));
             self.roster.push((entity, true));
             self.join_team(entity, team);
             self.join_class(entity, "random");
@@ -644,9 +644,8 @@ impl Tf2MatchHost {
 
     /// One bot goes; false when it is not one.
     pub fn remove_bot(&mut self, entity: i32) -> bool {
-        if self.bots.remove(&entity).is_none() {
-            return false;
-        }
+        let Some(at) = self.bots.iter().position(|b| b.0 == entity) else { return false };
+        self.bots.remove(at);
         self.roster.push((entity, false));
         self.remove_entity(entity);
         true
@@ -657,7 +656,7 @@ impl Tf2MatchHost {
         let [red, blue] = self.team_sizes();
         let from = if red > blue { TF_TEAM_RED } else { TF_TEAM_BLUE };
         let mut pick: Option<i32> = None;
-        for &e in self.bots.keys() {
+        for &(e, _) in &self.bots {
             if pick.is_none_or(|p| self.team(e) == from && self.team(p) != from) {
                 pick = Some(e);
             }
@@ -1072,7 +1071,8 @@ impl Tf2MatchHost {
     pub fn queue_commands(&mut self) {
         let next = (self.world.tick_count + 1) as i32;
         let mut cmds = Vec::new();
-        for (&entity, b) in &mut self.bots {
+        for (entity, b) in &mut self.bots {
+            let entity = *entity;
             if self.world.entity(entity).is_none() {
                 continue;
             }

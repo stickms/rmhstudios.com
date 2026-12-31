@@ -3,8 +3,8 @@
 mod support;
 
 use serde_json::Value;
-use source_sim::types::UserCmd;
 use source_formats::math::vec3;
+use source_sim::types::UserCmd;
 use source_sp::constants::SpGame;
 use source_sp::player::{Portalgun, SpUserCmd};
 use source_sp::world::{SpWorld, SpWorldInit};

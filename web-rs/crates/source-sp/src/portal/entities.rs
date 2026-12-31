@@ -168,11 +168,8 @@ pub(crate) fn give_gun(w: &mut SpWorld, e: Ent, other: Ent) {
     let c1 = w[e].kv_bool("CanFirePortal1", true);
     let c2 = w[e].kv_bool("CanFirePortal2", false);
     let had = w.p().portalgun.unwrap_or_default();
-    w.p_mut().portalgun = Some(Portalgun {
-        can_fire1: had.can_fire1 || c1,
-        can_fire2: had.can_fire2 || c2,
-        next_fire: had.next_fire,
-    });
+    w.p_mut().portalgun =
+        Some(Portalgun { can_fire1: had.can_fire1 || c1, can_fire2: had.can_fire2 || c2, next_fire: had.next_fire });
     w.emit(SpEvent::Pickup { entity: e.id, item: "weapon_portalgun" });
     let name = "Weapon_Portalgun.powerup".into();
     w.emit_sound(SoundEvent { name, entity: Some(p.id), ..SoundEvent::default() });

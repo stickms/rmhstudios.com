@@ -16,9 +16,7 @@ fn text(v: Vec3) -> String {
 impl SpWorld {
     pub fn find_landmark(&self, name: &str) -> Option<Ent> {
         let lc = name.to_lowercase();
-        self.entities()
-            .into_iter()
-            .find(|&e| self[e].classname == "info_landmark" && self[e].targetname_lower() == lc)
+        self.entities().into_iter().find(|&e| self[e].classname == "info_landmark" && self[e].targetname_lower() == lc)
     }
 
     /// The player at the same place from the landmark of the same name, with angles, velocity and state; the
@@ -36,8 +34,7 @@ impl SpWorld {
         p.has_suit = c.has_suit;
         p.suit_power = c.suit_power;
         p.flashlight = c.flashlight && c.has_suit;
-        p.portalgun =
-            c.portalgun.map(|g| Portalgun { can_fire1: g.can_fire1, can_fire2: g.can_fire2, next_fire: 0.0 });
+        p.portalgun = c.portalgun.map(|g| Portalgun { can_fire1: g.can_fire1, can_fire2: g.can_fire2, next_fire: 0.0 });
         if c.ducked {
             p.mv.ducked = true;
             p.mv.flags |= FL_DUCKING;
@@ -55,8 +52,7 @@ impl SpWorld {
                 continue;
             }
             let placed = |k: &str| matches!(k.to_lowercase().as_str(), "origin" | "angles" | "parentname");
-            let mut props: Vec<(String, String)> =
-                c.keyvalues.iter().filter(|(k, _)| !placed(k)).cloned().collect();
+            let mut props: Vec<(String, String)> = c.keyvalues.iter().filter(|(k, _)| !placed(k)).cloned().collect();
             props.push(("origin".into(), text(base + c.offset)));
             props.push(("angles".into(), text(c.angles)));
             let e = self.spawn_entity(&c.classname, Some(BspEntity { props }), |_, _| {});

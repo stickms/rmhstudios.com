@@ -35,11 +35,17 @@ pub enum Done {
     /// The pigeon that flew away.
     Remove,
     /// A scripted_sequence's mark.
-    Script { script: Ent, mode: MoveMode },
+    Script {
+        script: Ent,
+        mode: MoveMode,
+    },
     /// An aiscripted_schedule.
     Schedule(Ent),
     /// An ai_goal_actbusy and its hint.
-    Busy { goal: Ent, hint: Ent },
+    Busy {
+        goal: Ent,
+        hint: Ent,
+    },
     /// An ai_goal_actbusy_queue that this actor leaves.
     LeftQueue(Ent),
 }
@@ -411,10 +417,23 @@ pub(crate) fn input(w: &mut SpWorld, e: Ent, i: &Input) -> bool {
                 knock_off(w, e);
             }
         }
-        "setrelationship" | "setsquad" | "setenemyfilter" | "wake" | "sleep" | "setreadinesslow"
-        | "setreadinessmedium" | "setreadinesshigh" | "disableshadow" | "enableshadow" | "speakresponseconcept"
-        | "ignitelifetime" | "startpatrolling" | "stoppatrolling" | "inspecttargetphoto"
-        | "inspecttargetspotlight" | "setlightingoriginhack" => {}
+        "setrelationship"
+        | "setsquad"
+        | "setenemyfilter"
+        | "wake"
+        | "sleep"
+        | "setreadinesslow"
+        | "setreadinessmedium"
+        | "setreadinesshigh"
+        | "disableshadow"
+        | "enableshadow"
+        | "speakresponseconcept"
+        | "ignitelifetime"
+        | "startpatrolling"
+        | "stoppatrolling"
+        | "inspecttargetphoto"
+        | "inspecttargetspotlight"
+        | "setlightingoriginhack" => {}
         _ => return w.base_input(e, i),
     }
     true

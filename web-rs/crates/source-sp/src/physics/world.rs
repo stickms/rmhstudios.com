@@ -20,8 +20,8 @@ use rapier3d::prelude::{
     CCDSolver, CoefficientCombineRule, Collider, ColliderBuilder, ColliderHandle, ColliderSet, DefaultBroadPhase,
     GenericJoint, Group, ImpulseJointHandle, ImpulseJointSet, IntegrationParameters, InteractionGroups,
     InteractionTestMode, IslandManager, MassProperties, MultibodyJointSet, NarrowPhase, PhysicsPipeline,
-    RevoluteJointBuilder, RigidBody, RigidBodyBuilder, RigidBodyHandle, RigidBodySet, RigidBodyType,
-    RopeJointBuilder, SharedShape, SoftBodySet, SphericalJointBuilder,
+    RevoluteJointBuilder, RigidBody, RigidBodyBuilder, RigidBodyHandle, RigidBodySet, RigidBodyType, RopeJointBuilder,
+    SharedShape, SoftBodySet, SphericalJointBuilder,
 };
 use source_formats::bsp::{BspFile, DISP_SURF_NOPHYSICS_COLL, tex_info_material};
 use source_formats::displacement::DisplacementSurface;
@@ -454,8 +454,9 @@ impl PhysicsWorld {
 
     /// Puts the static pieces whose bounds pass into another group (a portal's wall).
     pub fn regroup_static(&mut self, pick: impl Fn(Vec3, Vec3) -> bool, membership: u32) -> Regrouped {
-        let hit: Vec<usize> =
-            (0..self.static_pieces.len()).filter(|&i| pick(self.static_pieces[i].mins, self.static_pieces[i].maxs)).collect();
+        let hit: Vec<usize> = (0..self.static_pieces.len())
+            .filter(|&i| pick(self.static_pieces[i].mins, self.static_pieces[i].maxs))
+            .collect();
         for &i in &hit {
             self.group_static(i, membership);
         }
@@ -479,8 +480,9 @@ impl PhysicsWorld {
         filter: u32,
     ) -> StaticBox {
         let h = |v: f64| js::max(v * METRES_PER_UNIT, 1e-3) as f32;
-        let mut c = ColliderBuilder::cuboid(h(half.x), h(half.y), h(half.z))
-            .position(rapier3d::math::Pose::from_parts(metres(centre), turned.map_or(Rotation::IDENTITY, raw_rotation)));
+        let mut c = ColliderBuilder::cuboid(h(half.x), h(half.y), h(half.z)).position(
+            rapier3d::math::Pose::from_parts(metres(centre), turned.map_or(Rotation::IDENTITY, raw_rotation)),
+        );
         c = c.collision_groups(groups(membership, filter));
         StaticBox(self.insert(c, self.static_body))
     }
@@ -577,7 +579,12 @@ impl PhysicsWorld {
             radius: hypot3(size) / 2.0,
             local_center: vec3((lmin.x + lmax.x) / 2.0, (lmin.y + lmax.y) / 2.0, (lmin.z + lmax.z) / 2.0),
             local_half: vec3(size.x / 2.0, size.y / 2.0, size.z / 2.0),
-            planes: RefCell::new(PlaneCache { pose: [f32::NAN; 7], sets: Vec::new(), mins: Vec3::ZERO, maxs: Vec3::ZERO }),
+            planes: RefCell::new(PlaneCache {
+                pose: [f32::NAN; 7],
+                sets: Vec::new(),
+                mins: Vec3::ZERO,
+                maxs: Vec3::ZERO,
+            }),
             prev_vel: Vec3::ZERO,
             held: false,
             removed: false,

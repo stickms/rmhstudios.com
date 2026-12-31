@@ -240,7 +240,10 @@ fn is_numeric(s: &str) -> bool {
         None => (s.as_str(), None),
     };
     let (whole, part) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-    digits(whole) && digits(part) && !(whole.is_empty() && part.is_empty()) && exponent.is_none_or(|e| !e.is_empty() && digits(&e))
+    digits(whole)
+        && digits(part)
+        && !(whole.is_empty() && part.is_empty())
+        && exponent.is_none_or(|e| !e.is_empty() && digits(&e))
 }
 
 fn word_ok(w: &str, max: usize, more: &str) -> bool {
@@ -502,10 +505,7 @@ impl SpServerConsole {
             "status" => {
                 let at = |v: f64| js_number_to_string(js::round(v));
                 let o = w[p].origin;
-                hooks.print(
-                    &format!("map     : {} at: {} x, {} y, {} z", w.map_name, at(o.x), at(o.y), at(o.z)),
-                    Info,
-                );
+                hooks.print(&format!("map     : {} at: {} x, {} y, {} z", w.map_name, at(o.x), at(o.y), at(o.z)), Info);
                 let game = if self.game == SpGame::Hl2 { "Half-Life 2" } else { "Portal" };
                 let cheats = self.value("sv_cheats").unwrap_or("");
                 hooks.print(&format!("server  : single-player ({game}), sv_cheats {cheats}"), Info);

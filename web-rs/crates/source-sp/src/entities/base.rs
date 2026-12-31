@@ -31,10 +31,10 @@ use source_sim::game::text::atoi;
 use source_sim::types::NO_ENTITY;
 use std::ops::{Deref, DerefMut};
 
-pub use source_sim::game::entity::Input;
 /// An entity as the TypeScript's object reference: `id` is its slot, `serial` its place among all that were
 /// ever made. It goes on naming the same entity when that is removed and its slot is used again.
 pub use source_sim::game::entity::Handle as Ent;
+pub use source_sim::game::entity::Input;
 
 pub type ThinkFn = fn(&mut SpWorld, Ent);
 /// The renderer's own fields of an entity.
@@ -71,7 +71,10 @@ pub enum Kind {
     Player(Box<SpPlayer>),
 
     LogicAuto,
-    LogicRelay { disabled: bool, wait_for_refire: bool },
+    LogicRelay {
+        disabled: bool,
+        wait_for_refire: bool,
+    },
     LogicTimer(Timer),
     /// The cases still to come of PickRandomShuffle.
     LogicCase(Vec<usize>),
@@ -192,10 +195,7 @@ pub(crate) use extra;
 
 impl Entity {
     pub fn new(classname: &str, kind: Kind) -> Self {
-        let is_sp = !matches!(
-            kind,
-            Kind::Point | Kind::LogicRelay { .. } | Kind::Filter(_) | Kind::Trigger(_)
-        );
+        let is_sp = !matches!(kind, Kind::Point | Kind::LogicRelay { .. } | Kind::Filter(_) | Kind::Trigger(_));
         Entity {
             core: EntityCore::new(classname),
             kind,
@@ -312,9 +312,19 @@ fn class_of(c: &str) -> Option<Kind> {
         "filter_activator_class" => Kind::Filter(Filter::new(F::Class)),
         "filter_multi" => Kind::Filter(Filter::new(F::Multi)),
         "filter_combineball_type" => Kind::Filter(Filter::new(F::Ball)),
-        "ai_relationship" | "ai_speechfilter" | "logic_achievement" | "logic_navigation" | "logic_collision_pair"
-        | "env_microphone" | "env_speaker" | "shadow_control" | "func_areaportal" | "func_occluder"
-        | "info_overlay_accessor" | "water_lod_control" | "info_lighting_relative" => Kind::InertLogic,
+        "ai_relationship"
+        | "ai_speechfilter"
+        | "logic_achievement"
+        | "logic_navigation"
+        | "logic_collision_pair"
+        | "env_microphone"
+        | "env_speaker"
+        | "shadow_control"
+        | "func_areaportal"
+        | "func_occluder"
+        | "info_overlay_accessor"
+        | "water_lod_control"
+        | "info_lighting_relative" => Kind::InertLogic,
 
         "trigger_multiple" => Kind::Trigger(Trigger::new(T::Multiple)),
         "trigger_once" => Kind::Trigger(Trigger::new(T::Once)),
@@ -327,7 +337,12 @@ fn class_of(c: &str) -> Option<Kind> {
         "trigger_changelevel" => Kind::Trigger(Trigger::new(T::ChangeLevel)),
         "trigger_portal_cleanser" => Kind::Trigger(Trigger::new(T::Cleanser)),
 
-        "func_brush" | "func_wall" | "func_wall_toggle" | "func_illusionary" | "func_lod" | "func_monitor"
+        "func_brush"
+        | "func_wall"
+        | "func_wall_toggle"
+        | "func_illusionary"
+        | "func_lod"
+        | "func_monitor"
         | "func_reflective_glass" => Kind::Brush(Brush::new(B::Func { disabled: false })),
         "func_clip_vphysics" => Kind::Brush(Brush::new(B::ClipVPhysics)),
         "func_door" | "func_movelinear" => Kind::Brush(Brush::door(brush::DoorClass::Door)),
@@ -372,11 +387,32 @@ fn class_of(c: &str) -> Option<Kind> {
         "script_intro" => Kind::ScriptIntro,
         "env_physexplosion" => Kind::EnvPhysExplosion,
         "env_physimpact" => Kind::EnvPhysImpact,
-        "light" | "light_spot" | "light_dynamic" | "light_environment" | "env_sprite" | "env_beam" | "env_spark"
-        | "env_steam" | "env_splash" | "env_funnel" | "env_starfield" | "env_citadel_energy_core"
-        | "env_smokestack" | "env_texturetoggle" | "env_tonemap_controller" | "env_fog_controller" | "env_sun"
-        | "color_correction" | "material_modify_control" | "point_spotlight" | "point_camera"
-        | "info_particle_system" | "sky_camera" | "func_smokevolume" | "keyframe_rope" | "move_rope"
+        "light"
+        | "light_spot"
+        | "light_dynamic"
+        | "light_environment"
+        | "env_sprite"
+        | "env_beam"
+        | "env_spark"
+        | "env_steam"
+        | "env_splash"
+        | "env_funnel"
+        | "env_starfield"
+        | "env_citadel_energy_core"
+        | "env_smokestack"
+        | "env_texturetoggle"
+        | "env_tonemap_controller"
+        | "env_fog_controller"
+        | "env_sun"
+        | "color_correction"
+        | "material_modify_control"
+        | "point_spotlight"
+        | "point_camera"
+        | "info_particle_system"
+        | "sky_camera"
+        | "func_smokevolume"
+        | "keyframe_rope"
+        | "move_rope"
         | "infodecal" => Kind::VisualToggle,
 
         "prop_portal" => Kind::PropPortal(PropPortal::default()),
@@ -403,10 +439,22 @@ fn class_of(c: &str) -> Option<Kind> {
         "ai_script_conditions" => Kind::AiScriptConditions(ScriptConditions::default()),
         "npc_maker" | "npc_template_maker" => Kind::NpcMaker(NpcMaker::default()),
 
-        "func_ladderendpoint" | "info_ladder" | "info_ladder_dismount" | "phys_constraintsystem" | "info_node"
-        | "info_node_air" | "info_node_hint" | "info_node_air_hint" | "info_node_link" | "func_portal_volume"
+        "func_ladderendpoint"
+        | "info_ladder"
+        | "info_ladder_dismount"
+        | "phys_constraintsystem"
+        | "info_node"
+        | "info_node_air"
+        | "info_node_hint"
+        | "info_node_air_hint"
+        | "info_node_link"
+        | "func_portal_volume"
         | "func_portal_orientation" => Kind::Plain,
-        "info_landmark" | "info_target" | "info_teleport_destination" | "info_player_start" | "info_hint"
+        "info_landmark"
+        | "info_target"
+        | "info_teleport_destination"
+        | "info_player_start"
+        | "info_hint"
         | "info_npc_spawn_destination" => Kind::Point,
         _ => return None,
     })
@@ -875,7 +923,9 @@ pub(crate) fn js_words(value: &str) -> impl Iterator<Item = &str> {
     let edge = |at_edge: bool| at_edge.then_some("").into_iter();
     let words = value.split(is_js_space).filter(|w| !w.is_empty());
     let none = value.chars().all(is_js_space);
-    edge(none || value.starts_with(is_js_space)).chain(words).chain(edge(!value.is_empty() && value.ends_with(is_js_space)))
+    edge(none || value.starts_with(is_js_space))
+        .chain(words)
+        .chain(edge(!value.is_empty() && value.ends_with(is_js_space)))
 }
 
 /// `parseFloat(value) || fallback`.
