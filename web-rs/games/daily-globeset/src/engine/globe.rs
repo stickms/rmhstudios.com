@@ -57,3 +57,18 @@ pub fn smoothstep(from: f64, to: f64, x: f64) -> f64 {
     let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
+
+/// `v` turned by the quaternion `[x, y, z, w]`: the gyroscope's turn, on top of the finger's.
+pub fn rotate(q: [f64; 4], v: Vec3) -> Vec3 {
+    let [x, y, z, w] = q;
+    let (tx, ty, tz) = (2.0 * (y * v.z - z * v.y), 2.0 * (z * v.x - x * v.z), 2.0 * (x * v.y - y * v.x));
+    Vec3 { x: v.x + w * tx + y * tz - z * ty, y: v.y + w * ty + z * tx - x * tz, z: v.z + w * tz + x * ty - y * tx }
+}
+
+/// The inverse of [`to_view`].
+pub fn from_view(v: Vec3, yaw: f64, pitch: f64) -> Vec3 {
+    let (sy, cy) = yaw.to_radians().sin_cos();
+    let (sp, cp) = pitch.to_radians().sin_cos();
+    let (y, z) = (v.y * cp + v.z * sp, -v.y * sp + v.z * cp);
+    Vec3 { x: v.x * cy - z * sy, y, z: v.x * sy + z * cy }
+}

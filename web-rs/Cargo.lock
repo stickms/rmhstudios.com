@@ -549,10 +549,12 @@ name = "daily-globeset"
 version = "0.1.0"
 dependencies = [
  "daily",
+ "js-sys",
  "kit",
  "maud",
  "serde",
  "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]

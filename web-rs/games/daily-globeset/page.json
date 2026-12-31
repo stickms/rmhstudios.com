@@ -19,5 +19,5 @@
       }
     }
   ],
-  "reactQuery": "react=1"
+  "chunk": "js/device.ts"
 }

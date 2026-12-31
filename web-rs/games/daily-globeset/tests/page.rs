@@ -191,3 +191,22 @@ fn anything_may_be_pressed() {
     }
     assert!(seen.len() >= 4, "{seen:?}");
 }
+
+#[test]
+fn the_device_is_offered_what_it_says_it_can_do() {
+    let mut stage: Stage<Globeset> = Stage::new(Start::with(None, &[]));
+    let say = |stage: &mut Stage<Globeset>, said: &str| stage.send(Msg::Device(said.to_owned()));
+    assert!(!stage.html.contains("Walk around it") && !stage.html.contains("View in your room"));
+    say(&mut stage, r#"{"Can":{"ar":false,"room":true}}"#);
+    say(&mut stage, r#"{"Motion":{"offered":true,"enabled":true}}"#);
+    say(&mut stage, r#"{"Tilt":[0,0.7,0,0.7]}"#);
+    assert!(stage.html.contains("Walk around it") && stage.html.contains("View in your room"));
+    stage.press(&Msg::EnterRoom);
+    say(&mut stage, r#"{"Camera":"live"}"#);
+    assert!(stage.html.contains("gs-camera") && stage.html.contains("data-canvas"));
+    stage.press(&Msg::LeaveRoom);
+    assert!(!stage.html.contains("gs-camera"));
+    stage.press(&Msg::EnterRoom);
+    say(&mut stage, r#"{"Camera":"denied"}"#);
+    assert!(stage.html.contains("Camera access was declined") && !stage.html.contains("gs-camera"));
+}
