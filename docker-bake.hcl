@@ -26,6 +26,13 @@ variable "PR_CACHE_PREFIX" {
   default = ""
 }
 
+# Optional HEAD^{tree} SHA set by candidate-image's `prebuild` and `build` jobs when Rust changed on a same-repo PR:
+# each `prebuild-*` pushes a tiny single-layer FROM scratch image (`prebuild-<tree>-<part>`) that `build` binds via
+# `--set web.contexts.<part>=docker-image://...`, so `build` pulls ~50 MB of outputs instead of GBs of mode=max caches.
+variable "PR_PREBUILT_TREE" {
+  default = ""
+}
+
 # The previous build's responsive image variants (the `variants-export` target's output), handed back as the
 # `variants-seed` named context so the image-variants stage encodes only new or changed masters (Dockerfile, above
 # `variants-seed`). Any build-context value: a local directory (CI restores its cache to one), `docker-image://...`.
@@ -213,19 +220,12 @@ function "reusable_caches" {
       "type=registry,ref=${IMAGE_WEB}:cache-media",
       "type=registry,ref=${IMAGE_WEB}:cache-vibe",
       "type=registry,ref=${IMAGE_WEB}:cache-static",
+    ],
+    PR_PREBUILT_TREE == "" ? [
       "type=registry,ref=${IMAGE_WEB}:cache-rust",
       "type=registry,ref=${IMAGE_WEB}:cache-rust-services",
       "type=registry,ref=${IMAGE_WEB}:cache-rust-client",
       "type=registry,ref=${IMAGE_WEB}:cache-rust-games",
-    ],
-    PR_CACHE_PREFIX != "" ? [
-      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-builder",
-      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-services",
-      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-client",
-      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-1",
-      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-2",
-      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-3",
-      "type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-4",
     ] : [],
   )
 }
@@ -304,13 +304,16 @@ target "cache-rust-games" {
   cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-rust-games,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
 # Distributed PR prebuild targets (candidate-image.yml `prebuild` matrix): each compiles one Rust stage on its own
-# ARM64 runner and exports its layer cache to GHCR for `build` to import.
+# ARM64 runner, exports its layer cache under `cache-pr-<num>-<part>` for future pushes, and pushes a tiny single-layer
+# FROM scratch output image under `prebuild-<tree>-<part>` that `build` binds via named context.
 target "prebuild-rust-builder" {
   context    = "."
   dockerfile = "Dockerfile"
   platforms  = ["linux/arm64"]
-  target     = "rust-builder"
-  output     = ["type=cacheonly"]
+  target     = "rust-builder-out"
+  provenance = false
+  tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-builder"] : []
+  output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
   cache-from = concat(
     ["type=registry,ref=${IMAGE_WEB}:cache-rust"],
     PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-builder"] : [],
@@ -321,8 +324,10 @@ target "prebuild-rust-services" {
   context    = "."
   dockerfile = "Dockerfile"
   platforms  = ["linux/arm64"]
-  target     = "rust-services"
-  output     = ["type=cacheonly"]
+  target     = "rust-services-out"
+  provenance = false
+  tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-services"] : []
+  output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
   cache-from = concat(
     ["type=registry,ref=${IMAGE_WEB}:cache-rust-services"],
     PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-services"] : [],
@@ -333,8 +338,10 @@ target "prebuild-rust-client" {
   context    = "."
   dockerfile = "Dockerfile"
   platforms  = ["linux/arm64"]
-  target     = "rust-client"
-  output     = ["type=cacheonly"]
+  target     = "rust-client-out"
+  provenance = false
+  tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-client"] : []
+  output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
   cache-from = concat(
     ["type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
     PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-client"] : [],
@@ -345,8 +352,10 @@ target "prebuild-rust-games-1" {
   context    = "."
   dockerfile = "Dockerfile"
   platforms  = ["linux/arm64"]
-  target     = "rust-games-1"
-  output     = ["type=cacheonly"]
+  target     = "rust-games-1-out"
+  provenance = false
+  tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-games-1"] : []
+  output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
   cache-from = concat(
     ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
     PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-1"] : [],
@@ -357,8 +366,10 @@ target "prebuild-rust-games-2" {
   context    = "."
   dockerfile = "Dockerfile"
   platforms  = ["linux/arm64"]
-  target     = "rust-games-2"
-  output     = ["type=cacheonly"]
+  target     = "rust-games-2-out"
+  provenance = false
+  tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-games-2"] : []
+  output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
   cache-from = concat(
     ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
     PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-2"] : [],
@@ -369,8 +380,10 @@ target "prebuild-rust-games-3" {
   context    = "."
   dockerfile = "Dockerfile"
   platforms  = ["linux/arm64"]
-  target     = "rust-games-3"
-  output     = ["type=cacheonly"]
+  target     = "rust-games-3-out"
+  provenance = false
+  tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-games-3"] : []
+  output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
   cache-from = concat(
     ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
     PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-3"] : [],
@@ -381,8 +394,10 @@ target "prebuild-rust-games-4" {
   context    = "."
   dockerfile = "Dockerfile"
   platforms  = ["linux/arm64"]
-  target     = "rust-games-4"
-  output     = ["type=cacheonly"]
+  target     = "rust-games-4-out"
+  provenance = false
+  tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-games-4"] : []
+  output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
   cache-from = concat(
     ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
     PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-4"] : [],

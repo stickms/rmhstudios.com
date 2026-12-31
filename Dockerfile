@@ -712,7 +712,7 @@ RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --shard 3/4 --out /out
 FROM rust-games-src AS rust-games-4
 RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --shard 4/4 --out /out
 
-FROM rust-client-tools AS rust-games
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS rust-games
 COPY --from=rust-games-1 /out /tmp/games-1
 COPY --from=rust-games-2 /out /tmp/games-2
 COPY --from=rust-games-3 /out /tmp/games-3
@@ -754,6 +754,28 @@ RUN cargo build --release --locked -p site-crossing -p site-jobs -p rmhbox-serve
     && cp target/release/rmh-crossing target/release/rmh-jobs target/release/rmh-box target/release/rmh-tube target/release/rmh-live /layers/web-rs-services/app/web-rs/ \
     && chown -R 1001:1001 /layers/web-rs-services/app \
     && find /layers/web-rs-services -exec touch -h -d @0 {} +
+
+# Tiny single-layer output stages for distributed PR prebuilds (docker-bake.hcl `prebuild-*` -> `build` named contexts).
+FROM scratch AS rust-builder-out
+COPY --from=rust-builder /layers/web-rs/ /layers/web-rs/
+
+FROM scratch AS rust-services-out
+COPY --from=rust-services /layers/web-rs-services/ /layers/web-rs-services/
+
+FROM scratch AS rust-client-out
+COPY --from=rust-client /layers/web-rs-client/ /layers/web-rs-client/
+
+FROM scratch AS rust-games-1-out
+COPY --from=rust-games-1 /out/ /out/
+
+FROM scratch AS rust-games-2-out
+COPY --from=rust-games-2 /out/ /out/
+
+FROM scratch AS rust-games-3-out
+COPY --from=rust-games-3 /out/ /out/
+
+FROM scratch AS rust-games-4-out
+COPY --from=rust-games-4 /out/ /out/
 
 # ── Stage 3b: Go binaries ────────────────────────────────────────────────
 # Builds status and assets (every cmd/ package; there are no others)
