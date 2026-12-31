@@ -48,4 +48,9 @@ impl Socket {
     pub fn emit(&self, name: &str, data: &Value) -> bool {
         self.0.emit(name, &data.to_string())
     }
+
+    /// Closes the connection as the page goes. A page that comes back dials again.
+    pub fn drop_line(&self) {
+        self.0.drop_line();
+    }
 }

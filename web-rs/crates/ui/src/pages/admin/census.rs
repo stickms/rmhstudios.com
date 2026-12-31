@@ -476,21 +476,26 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
         view! { {list} {desk::section(t.s("census-notes-title", "What the columns mean"), notes)} }.into_any()
     };
 
+    // One snapshot is kept a month, the month being UTC's: with this month's stored, it is said before it is written
+    // over.
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+    let this_month = Moment::from_ms(now).iso().get(..7).unwrap_or_default().to_owned();
+    let saved = t.with("census-snapshot-saved", "Snapshot for {{month}} saved.", &[("month", &this_month)]);
     let take = Act::post(t.s("census-take-snapshot", "Take snapshot now"), "/api/admin/census")
         .body(serde_json::json!({}))
-        .done(t.s("desk-snapshot-saved", "Snapshot saved."));
-    // One snapshot is kept a month: with any stored, it is said before one is written over.
-    let take = if of.snapshots.is_empty() {
-        take.view()
-    } else {
+        .done(saved.into_owned());
+    let take = if of.snapshots.iter().any(|s| s.month == this_month) {
+        let title = t.with("census-replace-title", "Replace the {{month}} snapshot?", &[("month", &this_month)]);
         take.ask(
-            t.s("desk-snapshot-title", "Take a snapshot now?"),
+            title.into_owned(),
             t.s(
                 "census-replace-body",
                 "One snapshot is kept per month. Taking one now overwrites the one stored for this month.",
             ),
         )
         .view()
+    } else {
+        take.view()
     };
     desk::page(address, answers, frame.actions(take), view! { {form} {about} {tabs} {body} })
 }

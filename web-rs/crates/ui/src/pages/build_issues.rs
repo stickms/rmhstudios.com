@@ -170,7 +170,7 @@ fn view(build: Of, list: List) -> impl IntoView {
     view! {
         <div data-slot="site-main-column" class="bd-page bi-page w-full min-w-0 pb-dock" data-issues=build.id.clone()>
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
-            <header data-slot="page-header" class="bd-head bi-head">
+            <header class="bd-head bi-head">
                 <a class="bd-back" href=localized(&back_to)>
                     {icon(Icon::ArrowLeft, "rtl:-scale-x-100")}
                     <span>{t.s("back-to-build", "Back to the build")}</span>

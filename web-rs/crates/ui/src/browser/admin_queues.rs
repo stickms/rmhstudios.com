@@ -15,7 +15,7 @@ use web_sys::{Element, Event, HtmlFormElement, HtmlInputElement, HtmlSelectEleme
 
 use super::admin::draw_again;
 use super::dom::{all, find};
-use super::{api, lazy, listen};
+use super::{api, document, lazy, listen, page_locale};
 use crate::islands::dialogs::Confirm;
 use crate::islands::toast;
 
@@ -40,16 +40,42 @@ fn near(of: &Element, selector: &str) -> Option<Element> {
 fn change(event: &Event) {
     let Some(at) = target(event) else { return };
     if at.has_attribute("data-macro") {
-        let filled = at.unchecked_ref::<HtmlSelectElement>().value();
-        if let Some(area) = near(&at, "[data-macro-box]").and_then(|b| find::<HtmlTextAreaElement>(&b, "textarea"))
-            && !filled.is_empty()
-        {
-            area.set_value(&filled);
-        }
+        fill_macro(&at);
         return;
     }
     if let Some(form) = near(&at, "form[data-auto]") {
+        // What it will say names what was chosen.
+        if let Some(said) = form.get_attribute("data-said-of")
+            && let Some(chosen) = find::<Element>(&at, "option:checked").and_then(|o| o.text_content())
+        {
+            let _ = form.set_attribute("data-said", &said.replace("{{label}}", chosen.trim()));
+        }
         let _ = form.unchecked_into::<HtmlFormElement>().request_submit();
+    }
+}
+
+/// The chosen saved response, with this box's member and reason in it.
+fn fill_macro(select: &Element) {
+    let Some(macros) = near(select, "[data-macro-box]") else { return };
+    let Some(body) = find::<Element>(select, "option:checked").and_then(|o| o.get_attribute("data-body")) else {
+        return;
+    };
+    let of = |name: &str| macros.get_attribute(name).unwrap_or_default();
+    let filled = body.replace("{{user}}", &of("data-user")).replace("{{reason}}", &of("data-reason"));
+    if let Some(area) = find::<HtmlTextAreaElement>(&macros, "textarea") {
+        area.set_value(&filled.chars().take(1000).collect::<String>());
+    }
+}
+
+/// The new response goes into every box's list, and nothing else on the page moves.
+fn add_macro(desk: &Element, saved: &Value) {
+    let text = |name: &str| saved[name].as_str().unwrap_or_default();
+    for select in all::<Element>(desk, "select[data-macro]") {
+        let Ok(option) = document().create_element("option") else { continue };
+        let _ = option.set_attribute("value", text("id"));
+        let _ = option.set_attribute("data-body", text("body"));
+        option.set_text_content(Some(text("title")));
+        let _ = select.append_child(&option);
     }
 }
 
@@ -94,6 +120,13 @@ fn changed_only(event: &Event) {
 /// Members whose handle or name is being typed, offered under the field.
 fn people(turn: &Rc<Cell<u32>>, event: &Event) {
     let Some(field) = target(event).and_then(|t| t.dyn_into::<HtmlInputElement>().ok()) else { return };
+    // A flag's key has no capitals and no spaces.
+    if field.has_attribute("data-flag-key") {
+        let lower = field.value().trim().to_lowercase();
+        if lower != field.value() {
+            field.set_value(&lower);
+        }
+    }
     if !field.has_attribute("data-people") {
         return;
     }
@@ -137,6 +170,16 @@ fn word(desk: &Element, key: &str) -> String {
         .unwrap_or_default()
 }
 
+/// A counted phrase in the form the language's plural rules pick: the server writes every form.
+fn counted(desk: &Element, key: &str, count: u64) -> String {
+    let forms: Value = serde_json::from_str(&word(desk, key)).unwrap_or_default();
+    let languages = js_sys::Array::of1(&page_locale().code.into());
+    let rules = js_sys::Intl::PluralRules::new(&languages, &js_sys::Object::new());
+    let form: String = rules.select(count as f64).into();
+    let said = forms[form.as_str()].as_str().or_else(|| forms["other"].as_str()).unwrap_or_default();
+    said.replace("{{count}}", &count.to_string())
+}
+
 async fn send(method: &str, path: &str, body: Option<Value>) -> Result<Value, Option<String>> {
     let headers: &[(&str, &str)] = if body.is_some() { &[("content-type", "application/json")] } else { &[] };
     let body = body.map(|b| JsValue::from_str(&b.to_string()));
@@ -161,22 +204,37 @@ fn click(desk: &Element, event: &Event) {
         let desk = desk.clone();
         spawn_local(async move {
             match send("POST", "/api/admin/mod-macros", Some(json!({ "title": title, "body": body }))).await {
-                Ok(_) => draw_again(desk),
+                Ok(saved) => {
+                    add_macro(&desk, &saved);
+                    if let Some(field) = find::<HtmlInputElement>(&macros, "[data-macro-title]") {
+                        field.set_value("");
+                    }
+                    if let Some(more) = find::<Element>(&macros, "details") {
+                        let _ = more.remove_attribute("open");
+                    }
+                }
                 Err(said) => {
                     toast::error(said.unwrap_or_else(|| word(&desk, "macro-failed")));
                 }
             }
         });
     } else if let Some(button) = near(&at, "[data-macro-delete]") {
-        let picked = near(&button, "[data-macro-box]")
+        let id = near(&button, "[data-macro-box]")
             .and_then(|b| find::<HtmlSelectElement>(&b, "select[data-macro]"))
-            .and_then(|select| find::<Element>(&select, "option:checked")?.get_attribute("data-id"));
-        let Some(id) = picked else { return };
+            .map(|select| select.value())
+            .unwrap_or_default();
+        if id.is_empty() {
+            return;
+        }
         let desk = desk.clone();
         spawn_local(async move {
             let asked: String = js_sys::encode_uri_component(&id).into();
             if send("DELETE", &["/api/admin/mod-macros?id=", &asked].concat(), None).await.is_ok() {
-                draw_again(desk);
+                for option in all::<Element>(&desk, "select[data-macro] option") {
+                    if option.get_attribute("value").as_deref() == Some(id.as_str()) {
+                        option.remove();
+                    }
+                }
             }
         });
     }
@@ -211,20 +269,18 @@ fn decide(desk: Element, button: Element) {
         })
         .collect();
     // The message goes with a decision on one thing only.
-    let message = button
-        .get_attribute("data-target")
-        .and_then(|_| groups.first())
+    let message = groups
+        .first()
+        .filter(|_| groups.len() == 1)
         .and_then(|g| find::<HtmlTextAreaElement>(g, "textarea[name=message]"))
         .map(|a| a.value().trim().to_owned())
         .filter(|m| !m.is_empty());
     let song = remove && targets.iter().any(|t| t["entityType"] == "song");
-    let count = reports.to_string();
-    let title = word(&desk, if action == "resolve" { "resolve-title" } else { "dismiss-title" });
-    let about = word(&desk, if targets.len() == 1 { "about-one" } else { "about" })
-        .replace("{{count}}", &targets.len().to_string());
+    let title = counted(&desk, if action == "resolve" { "resolve-title" } else { "dismiss-title" }, reports);
+    let about = counted(&desk, "about", targets.len() as u64);
     let about = if song { [about, word(&desk, "song")].join(" ") } else { about };
     let confirm = Confirm {
-        title: title.replace("{{count}}", &count),
+        title,
         description: Some(about),
         confirm_label: Some(word(&desk, if remove { "remove" } else { &action })),
         danger: remove,
@@ -251,9 +307,9 @@ fn decide(desk: Element, button: Element) {
         match outcome {
             Ok(done) => {
                 let of = |name: &str| done[name].as_u64().unwrap_or(0);
-                toast::success(word(&desk, "decided").replace("{{count}}", &of("decided").to_string()));
+                toast::success(counted(&desk, "decided", of("decided")));
                 if of("skipped") > 0 {
-                    toast::info(word(&desk, "skipped").replace("{{count}}", &of("skipped").to_string()));
+                    toast::info(counted(&desk, "skipped", of("skipped")));
                 }
                 if of("takedownFailed") > 0 {
                     toast::error(word(&desk, "takedown"));

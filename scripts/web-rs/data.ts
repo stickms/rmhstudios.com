@@ -34,8 +34,13 @@ import { getCuratedBuild } from '@/lib/builds/curated';
 import { arcadeDayKey, challengesForDay } from '@/lib/quests/arcade';
 import { roadmap } from '@/components/roadmap/roadmap-data';
 import { eraKindFor } from '@/components/roadmap/roadmap-model';
+import { PASSPHRASE_WORDS } from '@/lib/toolbox/password-words';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@/lib/security-report-schema';
-import { DEVELOPER_DOCS_URL } from '@/lib/docs-site';
+import { DEVELOPER_DOCS_URL, docsUrl } from '@/lib/docs-site';
+import { endpointsByGroup } from '@/lib/api/registry';
+import { DEFAULT_SCOPES, scopesByGroup, WILDCARD_SCOPES } from '@/lib/api/scopes';
+import { docsPathForGroup, exampleBody, hasRequestBody } from '@/lib/developer/explorer';
+import { WEBHOOK_EVENTS } from '@/lib/webhooks/events';
 import { DEFAULT_FONTS, MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
 import { games, apps } from '@/lib/catalog';
 import { IMAGE_VARIANTS } from '@/lib/images/variants.gen';
@@ -50,6 +55,49 @@ import { WAGER_ELIGIBLE_GAMES } from '@/lib/wager/eligible-games';
 import { MAX_WAGER_STAKE, MIN_WAGER_STAKE } from '@/lib/wager/constants';
 
 const draw = renderToStaticMarkup;
+
+/** /developer and /developer/webhooks: what a key can be granted and what an endpoint can subscribe to. */
+function developer() {
+  return {
+    docs: DEVELOPER_DOCS_URL,
+    groups: scopesByGroup().map((g) => ({
+      group: g.group,
+      scopes: g.scopes.map((s) => ({ id: s.id, explicit: s.explicit ?? false })),
+    })),
+    all: WILDCARD_SCOPES,
+    defaults: DEFAULT_SCOPES,
+    events: WEBHOOK_EVENTS.map(({ name, group }) => ({ name, group: group ?? '' })),
+  };
+}
+
+/** /developer/explorer: every endpoint of the registry, as its list and its form show it. */
+function explorer() {
+  return {
+    groups: endpointsByGroup().map(({ group, endpoints }) => {
+      const page = docsPathForGroup(group);
+      return {
+        group,
+        docs: page ? docsUrl(page) : null,
+        endpoints: endpoints.map((e) => ({
+          op: e.operationId,
+          method: e.method,
+          path: e.path,
+          summary: e.summary,
+          description: e.description,
+          scope: e.scope,
+          params: (e.params ?? []).map((p) => ({
+            name: p.name,
+            in: p.in,
+            type: p.type,
+            required: p.required ?? false,
+            description: p.description,
+          })),
+          body: hasRequestBody(e) ? exampleBody(e) : null,
+        })),
+      };
+    }),
+  };
+}
 
 /** /credits: the rows by kind, each with its licence's page, and every count as each language writes it. */
 function credits() {
@@ -332,6 +380,8 @@ export function pageData(sheets: Record<string, string>) {
   return {
     shell: { ...shell(), sheets },
     emoji: emoji(),
+    // What the passphrase maker draws from, asked for by the browser.
+    'password-words': PASSPHRASE_WORDS,
     'post-badges': badges(),
     profile: profile(),
     'device-data': deviceData(),
@@ -351,7 +401,8 @@ export function pageData(sheets: Record<string, string>) {
       category: SECURITY_CATEGORIES.map(({ value, label }) => [value, label]),
       severity: SECURITY_SEVERITIES.map(({ value, label }) => [value, label]),
     },
-    developer: { docs: DEVELOPER_DOCS_URL },
+    developer: developer(),
+    explorer: explorer(),
     // /compete and /wager: the games a challenge, a match or a bracket may be in, and the stake's limits.
     arena: {
       ranked: RANKED_GAMES,

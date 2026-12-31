@@ -36,6 +36,10 @@ impl Form {
     /// A `{{name}}` of theirs is written `%{name}`: a page as sent has no unfilled placeholder in it.
     pub fn say(&mut self, name: &str, text: &str) {
         let text = text.replace("{{", "%{").replace("}}", "}");
+        // Two drop zones on one page say the same words: an element has one attribute of a name.
+        if self.says.contains(&format!(" data-say-{name}=")) {
+            return;
+        }
         let _ = write!(self.says, r#" data-say-{name}="{}""#, esc(&text));
     }
 
@@ -141,6 +145,15 @@ pub fn copy_button(_: &Form, name: &str) -> String {
     )
 }
 
+/// A labelled area with no copy button beside it.
+pub fn plain_area(name: &str, label: &str, value: &str, rows: u8, attrs: &str) -> String {
+    let control = format!(
+        r#"<textarea id="tl-{name}" data-slot="textarea" class="{AREA} font-mono" data-f="{name}" rows="{rows}" spellcheck="false" dir="ltr" {attrs}>{}</textarea>"#,
+        esc(value)
+    );
+    field(name, label, &control, "")
+}
+
 /// A `ResultRow`: its value is whatever the browser writes into `name`.
 pub fn row(label: &str, name: &str, after: &str) -> String {
     format!(
@@ -235,6 +248,47 @@ pub fn table(name: &str, heads: &[String]) -> String {
     )
 }
 
+/// The libraries a tool may load, by its address (`browser/toolbox/kit.rs`, `library`).
+fn libraries(slug: &str) -> &'static [&'static str] {
+    match slug {
+        "codeformat" => &["codeformat"],
+        "sql" => &["sql"],
+        "clip" | "compress" | "convert" | "crop" | "downloader" => &["ffmpeg"],
+        "metadata" => &["metadata"],
+        "ocr" => &["ocr"],
+        "pdf" => &["pdf"],
+        _ => &[],
+    }
+}
+
+/// Where files come in (`FileDrop`): a button over the native field, the whole area as a drop target, pasting anywhere
+/// on the page and, on a phone, a Paste button. `browser/toolbox/kit.rs` (`files`) works it.
+pub fn drop_zone(
+    f: &mut Form,
+    name: &str,
+    label: &str,
+    hint: &str,
+    button: &str,
+    accept: &str,
+    multiple: bool,
+) -> String {
+    let t = f.t;
+    f.say(
+        "paste-blocked",
+        t.s("paste-blocked", "The clipboard could not be read. Allow pasting when the browser asks, or choose a file."),
+    );
+    f.say("paste-empty", t.s("paste-empty", "There is no picture on the clipboard. Copy one and try again."));
+    let many = if multiple { " multiple" } else { "" };
+    format!(
+        r#"<div class="tl-drop" data-drop="{name}">{upload}<p class="tl-drop-label">{label}</p><p class="t-meta">{hint}</p><div class="tl-buttons"><button type="button" data-slot="button" data-variant="primary" class="{PRIMARY}" data-choose="{name}">{button}</button><button type="button" data-slot="button" data-variant="default" class="{DEFAULT_SM}" data-paste="{name}" hidden>{paste_icon}<span>{paste}</span></button></div><p class="t-meta tl-drop-idle">{also}</p><p class="t-meta tl-drop-over" aria-live="polite" data-release="{release}"></p><input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-file="{name}" accept="{accept}"{many}></div>"#,
+        upload = markup(Icon::Upload, "tl-drop-icon"),
+        paste_icon = markup(Icon::ClipboardPaste, ""),
+        paste = f.s("sd-paste", "Paste"),
+        also = f.s("fc-drop-paste", "You can also drop files here or paste them."),
+        release = f.s("fc-drop-release", "Drop to add"),
+    )
+}
+
 fn drawing(tool: &Tool, class: &str) -> String {
     tool.icon.replacen(" size-5", class, 1)
 }
@@ -245,9 +299,39 @@ pub fn frame(slug: &'static str, part: &'static str, form: fn(&mut Form) -> Stri
     let tool = catalogue().items.iter().find(|tool| tool.slug == slug)?;
     let mut f = Form { t, says: String::new() };
     let work = form(&mut f);
+    for name in libraries(slug) {
+        if let Some(src) = catalogue().widgets.get(*name) {
+            let _ = write!(f.says, r#" data-lib-{name}="{}""#, esc(src));
+        }
+    }
     let name = esc(t.s(&tool.name.0, &tool.name.1));
     let description = esc(t.s(&tool.description.0, &tool.description.1));
-    // The tools beside it in the drawer.
+    let html = format!(
+        r#"<div class="tl-root" data-tool="{slug}" data-tool-part="{part}"{says}><header class="tl-head"><a class="tl-back" href="{hub}">{back_icon}<span>{back}</span></a><div class="tl-title-row"><span class="tl-well" aria-hidden="true"><span class="tl-lifted">{icon}</span></span><div class="tl-names"><h1 class="tl-title">{name}</h1><p class="tl-desc">{description}</p>{local}</div></div></header><div class="tl-work">{work}</div>{more}</div>"#,
+        says = f.says,
+        hub = localized("/tools"),
+        back_icon = markup(Icon::ArrowLeft, ""),
+        back = f.s("back-to-toolbox", "Toolbox"),
+        icon = drawing(tool, ""),
+        // The downloader is the one tool here whose work goes through the server.
+        local = if slug == "downloader" {
+            String::new()
+        } else {
+            format!(
+                r#"<p class="tl-local">{}<span>{}</span></p>"#,
+                markup(Icon::Lock, ""),
+                f.s("frame-local", "Runs on your device")
+            )
+        },
+        more = more(slug),
+    );
+    column(html)
+}
+
+/// The tools beside `slug` in its drawer, for a page that keeps the head and draws the rest itself.
+pub fn more(slug: &str) -> String {
+    let t = use_t("toolbox");
+    let Some(tool) = catalogue().items.iter().find(|tool| tool.slug == slug) else { return String::new() };
     let near: Vec<&Tool> = catalogue().items.iter().filter(|other| other.category == tool.category).collect();
     let at = near.iter().position(|other| other.slug == slug).unwrap_or(0);
     let more: String = near
@@ -264,17 +348,14 @@ pub fn frame(slug: &'static str, part: &'static str, form: fn(&mut Form) -> Stri
             )
         })
         .collect();
-    let html = format!(
-        r#"<div class="tl-root" data-tool="{slug}" data-tool-part="{part}"{says}><header class="tl-head"><a class="tl-back" href="{hub}">{back_icon}<span>{back}</span></a><div class="tl-title-row"><span class="tl-well" aria-hidden="true"><span class="tl-lifted">{icon}</span></span><div class="tl-names"><h1 class="tl-title">{name}</h1><p class="tl-desc">{description}</p><p class="tl-local">{local_icon}<span>{local}</span></p></div></div></header><div class="tl-work">{work}</div><nav class="tl-more" aria-labelledby="tl-more"><h2 id="tl-more" class="t-label">{more_title}</h2><ul>{more}</ul></nav></div>"#,
-        says = f.says,
-        hub = localized("/tools"),
-        back_icon = markup(Icon::ArrowLeft, ""),
-        back = f.s("back-to-toolbox", "Toolbox"),
-        icon = drawing(tool, ""),
-        local_icon = markup(Icon::Lock, ""),
-        local = f.s("frame-local", "Runs on your device"),
-        more_title = f.s("frame-more", "More from this drawer"),
-    );
+    format!(
+        r#"<nav class="tl-more" aria-labelledby="tl-more"><h2 id="tl-more" class="t-label">{}</h2><ul>{more}</ul></nav>"#,
+        esc(t.s("frame-more", "More from this drawer"))
+    )
+}
+
+/// The page whose whole column is `html`.
+pub fn column(html: String) -> Option<Drawn> {
     drawn(view! {
         <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>

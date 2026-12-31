@@ -154,7 +154,8 @@ fn links(answers: &Answers) -> AnyView {
                     .into_any()
                 })
                 .collect();
-            desk::table(
+            // A rule another admin removed first is refused: the list is drawn again.
+            let table = desk::table(
                 t.s("admin-tab-links", "Link warnings"),
                 vec![
                     desk::col(t.s("rules-kind-label", "Rule type")),
@@ -163,7 +164,8 @@ fn links(answers: &Answers) -> AnyView {
                     desk::col(""),
                 ],
                 rows,
-            )
+            );
+            view! { <div class="dk-rules" data-stale="">{table}</div> }.into_any()
         }
     };
     let intro = t.s(

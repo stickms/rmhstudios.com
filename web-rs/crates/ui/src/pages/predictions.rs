@@ -1,9 +1,10 @@
-//! /predictions (`components/predictions/`, `RMHCoinsPage.tsx`): the departures board and, in `predictions_more.rs`,
-//! its Forecasting tab and the notice to a self-excluded member. The casino of the Games tab is still React's.
+//! /predictions (`components/predictions/`, `RMHCoinsPage.tsx`): the departures board; in `predictions_more.rs` its
+//! Forecasting tab and the notice to a self-excluded member; in `predictions_casino.rs` the coin games.
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
+use super::predictions_casino as casino;
 use super::predictions_more::{excluded, forecasting};
 use super::{Answers, Drawn, drawn};
 use crate::address::Address;
@@ -78,7 +79,14 @@ fn seasons(address: &Address) -> bool {
     address.query("tab") == Some("forecasting")
 }
 
+fn playing(address: &Address) -> bool {
+    address.query("tab") == Some("games")
+}
+
 pub(super) fn page_asks(address: &Address) -> Vec<String> {
+    if playing(address) {
+        return casino::asks(address);
+    }
     if seasons(address) {
         // The open markets are what an admin makes a season of.
         return vec!["/api/forecasting/seasons".to_owned(), "/api/predictions?filter=open".to_owned()];
@@ -473,13 +481,10 @@ fn templates() -> String {
 
 pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let viewer = viewer();
-    if address.query("tab") == Some("games") {
-        return None;
-    }
     let signed_in = viewer.user.is_some();
     let admin = viewer.user.as_ref().is_some_and(|user| user.is_admin);
     let title = use_t("site").s("predictions-title", "Predictions");
-    let tab = usize::from(seasons(address)) * 2;
+    let tab = if playing(address) { 1 } else { usize::from(seasons(address)) * 2 };
     // The member's answers come after the page's own: the balance, the limits, the calibration.
     let asked = page_asks(address).len();
     if viewer.risk_hidden {
@@ -491,6 +496,7 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let body = match tab {
         _ if early() => None,
         0 => Some(list(address, answers)?),
+        1 => Some(casino::games(address, answers, signed_in)),
         _ => Some(forecasting(answers, signed_in.then_some(asked + 2), admin)?),
     };
 
@@ -536,6 +542,17 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
                             None => view! { <Waiting count=4 class="dep-list" height="19rem" /> }.into_any(),
                         }}
                         <div hidden inner_html=templates()></div>
+                    </div>
+                }
+                .into_any()
+            } else if tab == 1 {
+                view! {
+                    <div class="dep-board">
+                        {casino::strip(address)}
+                        {match body {
+                            Some(game) => view! { <div class="contents" inner_html=game></div> }.into_any(),
+                            None => view! { <Waiting height="28rem" /> }.into_any(),
+                        }}
                     </div>
                 }
                 .into_any()
