@@ -5,6 +5,8 @@ pub mod fs;
 pub mod js;
 pub mod mp;
 pub mod mp_session;
+#[cfg(feature = "mp-test")]
+pub mod mp_test;
 pub mod pack_loader;
 pub mod packs;
 pub mod page;

@@ -265,6 +265,8 @@ fn start_mp_entry(session: &Session) {
         Box::new(move || js::clear(&timer))
     };
     page().stub_off.replace(Some(off));
+    #[cfg(feature = "mp-test")]
+    super::mp_test::expose_open(|intent| open_mp(MpIntent::of(intent), None));
     // A rejoin or a continued run starts at boot; an invite waits for the page's join.
     match host.autoload {
         Some(MpAutoload::Rejoin) => open_mp(MpIntent::Rejoin, None),

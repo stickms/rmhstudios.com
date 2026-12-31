@@ -144,6 +144,10 @@ pnpm check:consistency
 Arabic, moves to the site and back, a script that is late or broken) and then runs the game's `e2e.mjs`. What of the kit
 no game uses yet is checked by `games-kit.mjs`.
 
+/balatro's multiplayer is driven as the React page's is ([balatro-mp.md](balatro-mp.md), "Test builds"):
+`BALATRO_MP_TEST=1 bash scripts/web-rs/machine.sh game balatro` turns on the crate's `mp-test` feature, which gives the
+page `window.__balatroMp`, `__rmhBalatroOpenMp` and `__rmhBalatroTest`. `games.mjs` refuses it in a strict or full build.
+
 **Finished** means: whole engine, every screen, old saves open, sound, keyboard, touch, words, scores and achievements,
 the traces' number, both browsers, the size, and what was not proven.
 
