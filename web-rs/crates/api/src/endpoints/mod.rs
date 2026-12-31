@@ -125,6 +125,7 @@ mod removals;
 mod research;
 mod review;
 mod rideshare;
+mod rideshare_maps;
 mod rmhcharacters;
 mod rmhcode;
 mod rmhtype;
@@ -347,6 +348,7 @@ pub fn all() -> Vec<Endpoint> {
         rebar::endpoints(),
         rmhcode::endpoints(),
         rideshare::endpoints(),
+        rideshare_maps::endpoints(),
         saved_replies::endpoints(),
         translate::endpoints(),
         v1::endpoints(),

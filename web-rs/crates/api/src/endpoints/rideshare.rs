@@ -103,8 +103,12 @@ fn coerced(value: Option<&Value>, least: i64, most: i64) -> Result<i32, String> 
 fn trimmed(value: Option<&Value>, most: usize) -> Result<String, String> {
     let text = value.and_then(Value::as_str).ok_or_else(|| expected("string", value))?;
     let text = js::trim(text);
-    developer_input::text(Some(text), 1, most)?;
-    Ok(text.to_owned())
+    // Zod counts characters, not UTF-16 units.
+    match js::points(text) {
+        0 => Err("Too small: expected string to have >=1 characters".to_owned()),
+        length if length > most => Err(format!("Too big: expected string to have <={most} characters")),
+        _ => Ok(text.to_owned()),
+    }
 }
 
 fn saying(why: &str) -> Invalid {

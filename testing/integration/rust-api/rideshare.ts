@@ -29,8 +29,12 @@ async function put(world: World) {
     `delete from ride where "riderId" = any($1) or "driverId" = any($1)`,
     [all],
   );
-  await db.query(`delete from rideshare_driver where "userId" = any($1)`, [all]);
-  await db.query(`delete from ride_saved_place where "userId" = any($1)`, [all]);
+  await db.query(`delete from rideshare_driver where "userId" = any($1)`, [
+    all,
+  ]);
+  await db.query(`delete from ride_saved_place where "userId" = any($1)`, [
+    all,
+  ]);
   await insert(db, "user_block", [
     {
       id: id(world, "block"),
@@ -408,5 +412,44 @@ export const rideshare: Domain = {
         {},
       ],
     ),
+    // The maps. With `OSM_NOMINATIM_URL` and `OSM_OSRM_URL` at a stand-in the answers are its own; without, a place
+    // that cannot be reached says 502, or the straight line, on both.
+    {
+      endpoint: "GET /api/rideshare/geocode",
+      paths: [
+        "/api/rideshare/geocode?q=main%20street%20%26%2Fx",
+        "/api/rideshare/geocode?q=none%20at%20all",
+        "/api/rideshare/geocode?q=broken",
+        "/api/rideshare/geocode?q=failing",
+        "/api/rideshare/geocode?q=ab",
+        "/api/rideshare/geocode",
+      ],
+    },
+    {
+      endpoint: "GET /api/rideshare/reverse",
+      paths: [
+        "/api/rideshare/reverse?lat=43.65&lng=-79.38",
+        "/api/rideshare/reverse?lat=1e-7&lng=0",
+        "/api/rideshare/reverse?lat=1&lng=1",
+        "/api/rideshare/reverse?lat=2&lng=2",
+        "/api/rideshare/reverse",
+        "/api/rideshare/reverse?lat=91&lng=0",
+        "/api/rideshare/reverse?lat=x&lng=0",
+      ],
+    },
+    {
+      endpoint: "GET /api/rideshare/directions",
+      paths: [
+        "/api/rideshare/directions?fromLat=43.65&fromLng=-79.38&toLat=43.7&toLng=-79.4",
+        ...["RMH_X", "RMH_BIKE", "RMH_HELI", "nope"].map(
+          (name) =>
+            `/api/rideshare/directions?fromLat=43.65&fromLng=-79.38&toLat=43.7&toLng=-79.4&class=${name}`,
+        ),
+        "/api/rideshare/directions?fromLat=1&fromLng=1&toLat=1&toLng=2&class=RMH_XL",
+        "/api/rideshare/directions?fromLat=2&fromLng=2&toLat=45&toLng=-73&class=RMH_XL",
+        "/api/rideshare/directions?fromLat=91&fromLng=0&toLat=0&toLng=0",
+        "/api/rideshare/directions",
+      ],
+    },
   ],
 };
