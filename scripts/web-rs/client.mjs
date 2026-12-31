@@ -132,9 +132,11 @@ try {
   // had put 30 KB more in the main file.
   const costs = [
     [16384, 0.01],
-    [8192, 0.02],
     [8192, 0.01],
     [4096, 0.01],
+    [8192, 0.005],
+    [4096, 0.005],
+    [4096, 0.002],
   ];
   const tried = (QUICK ? costs.slice(0, 1) : costs).map(([request, chance]) => {
     const folder = join(work, `cut-${request}-${chance}`);
