@@ -22,7 +22,7 @@ export default {
     await grid.focus();
     await page.keyboard.press('Enter');
     await soon(page, () => document.querySelectorAll('[data-note]').length === 2, wrong, 'Enter made no note');
-    // The letter shortcuts (Ctrl+Z, Ctrl+S) match nothing, here as in React: the buttons are pressed.
+    // Undo and Save by their buttons.
     await page.getByRole('button', { name: /^Undo / }).click();
     await soon(page, () => document.querySelectorAll('[data-note]').length < 2, wrong, 'Undo undid nothing');
     await project(page).click();

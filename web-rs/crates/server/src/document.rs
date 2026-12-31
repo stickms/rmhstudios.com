@@ -727,7 +727,7 @@ mod tests {
         let documents = Documents::new(for_tests(), None);
         let text = |path: &str, query: Option<&str>| {
             let (page, address, named) = find(path, query).unwrap();
-            let asked = Asked { page, address, language: "en", named, has_css: true };
+            let asked = Asked { page, address, language: "en", named, has_css: true, saving: false };
             String::from_utf8(documents.kept(&asked).unwrap().html.to_vec()).unwrap()
         };
         for path in ["/messages/", "/groups/"] {
