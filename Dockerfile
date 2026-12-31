@@ -614,6 +614,8 @@ COPY components/reading/reading.css /src/components/reading/
 COPY app/palettes/pdf.css /src/app/palettes/
 COPY components/library/library/reader.css /src/components/library/library/
 COPY lib/planet/space/views.json /src/lib/planet/space/
+# The pages of /rmh-internal-affairs, sent as they are (crates/server/src/affairs.rs).
+COPY lib/internal-affairs/landing.html lib/internal-affairs/department.html lib/internal-affairs/success.html lib/internal-affairs/appeal.html /src/lib/internal-affairs/
 # What two games read as they are built: RMHbox's emoji words and Balatro's pack.
 COPY lib/emoji/shortcodes.json /src/lib/emoji/
 COPY features/balatro/engine/game-pack.json features/balatro/engine/engine.json /src/features/balatro/engine/

@@ -90,6 +90,7 @@ mod messages;
 pub mod motion;
 mod notices;
 mod office;
+mod join;
 mod out;
 mod outbox;
 mod overlays;
@@ -320,6 +321,9 @@ fn parts() {
     }
     if has(".el-root[data-el]") {
         fetch(lazy::elections());
+    }
+    if has("[data-world-door], [data-copy-code]") {
+        fetch(lazy::join());
     }
     if has("[data-gift]") {
         fetch(lazy::gifting());

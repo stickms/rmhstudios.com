@@ -8,6 +8,7 @@
 //! WEB_RS_MEMBERS  0 to leave signed-in readers to React, should their pages need to be taken back
 //! WEB_RS_API      0 to leave the whole API to Node, and WEB_RS_API_OFF for single endpoints (docs/rust-api.md)
 
+mod affairs;
 mod asks;
 mod bridge;
 mod client;
@@ -114,6 +115,13 @@ impl Site {
         // The same for everybody, and it asks the app for nothing (`standalone.rs`).
         if request.uri().path() == "/offline" {
             return Some(whole_of(self.documents.offline(visitor.language()), is_https(request)));
+        }
+        let path = request.uri().path();
+        if let Some(served) = affairs::answer(path, &visitor, self.documents.csp(), is_https(request)) {
+            let mut response = Response::new(Either::Left(Full::new(Bytes::from_static(served.body.as_bytes()))));
+            *response.status_mut() = served.status;
+            *response.headers_mut() = served.headers;
+            return Some(response);
         }
         if let Some(address) = Address::matched(site_ui::REFUSAL, request.uri().path(), request.uri().query()) {
             return Some(self.refusal(&address, &visitor));

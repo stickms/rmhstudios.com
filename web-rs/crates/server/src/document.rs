@@ -111,6 +111,11 @@ impl Documents {
         document
     }
 
+    /// The site's policies, for an answer that is not a page (`affairs.rs`).
+    pub fn csp(&self) -> &crate::bridge::Csp {
+        &self.bridge.csp
+    }
+
     /// The cookie of a browser that holds the current stylesheets.
     pub fn css_cookie(&self) -> &str {
         &self.bridge.css_cookie.value

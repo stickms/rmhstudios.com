@@ -122,6 +122,8 @@ async function stylesheets(): Promise<Record<string, string[]>> {
       out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     // The Arcade tab wears the same frame, outside `/games`.
     if (id === '/arcade') out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The pages of an invite to a world, outside the frame and on the site's sheet (`SITE_SHEET_ROUTES`).
+    if (id === '/join' || id === '/join_/$code') out[id] = [...new Set(css)];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
@@ -504,6 +506,8 @@ const bridge = {
       hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)],
     }),
     reportingEndpoints: REPORTING_ENDPOINTS,
+    // What a route that is no page of React's is sent with, before its nonce (crates/server/src/affairs.rs).
+    bare: buildCspPolicy({}),
   },
   // The cookie notice says more where the build serves ads (`ADSENSE_CLIENT_ID` in lib/ads/adsense.ts).
   ads: Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()),

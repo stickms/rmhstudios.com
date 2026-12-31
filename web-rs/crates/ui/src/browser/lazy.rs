@@ -28,6 +28,13 @@ pub fn admin() -> Loaded<()> {
     Ok(())
 }
 
+/// The forms of /join and /join/:code.
+#[wasm_split(join, fallible)]
+pub fn join() -> Loaded<()> {
+    super::join::attach();
+    Ok(())
+}
+
 /// The viewer of /library/albums/:albumId.
 #[wasm_split(album, fallible)]
 pub fn album() -> Loaded<()> {

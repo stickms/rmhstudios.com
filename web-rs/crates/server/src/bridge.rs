@@ -103,6 +103,8 @@ pub struct Csp {
     pub enforced: String,
     pub report_only: String,
     pub reporting_endpoints: String,
+    /// The report-only policy with no hashes of the static documents and no nonce.
+    pub bare: String,
 }
 
 /// `css` without its comments, line breaks and indents. Text in quotes stays as it is.
@@ -267,6 +269,7 @@ pub fn for_tests() -> &'static Bridge {
             enforced: "frame-ancestors 'self'".into(),
             report_only: "default-src 'self'".into(),
             reporting_endpoints: "csp=\"/api/csp-report\"".into(),
+            bare: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'".into(),
         },
         ads: false,
         api: None,

@@ -75,6 +75,7 @@ mod news_picture;
 mod news_stories;
 mod news_story;
 mod office;
+mod join;
 mod out;
 mod packs;
 mod page;
@@ -1913,6 +1914,29 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/join",
+        route: "/join",
+        title: "Join a world | RMH Studios",
+        description: "Type the join code a friend gave you to get into their world, and add it to your own.",
+        script: true,
+        parts: &["join"],
+        bare: true,
+        draw: join::form,
+        ..PAGE
+    },
+    Page {
+        path: "/join/:code",
+        route: "/join_/$code",
+        title: "World invite | RMH Studios",
+        description: "An invite to a world in a game.",
+        script: true,
+        parts: &["join"],
+        bare: true,
+        asks: Some(join::asks),
+        draw: join::invite,
+        ..PAGE
+    },
+    Page {
         path: "/services",
         route: "/_site/services/",
         title: "Services | RMH Studios",
@@ -3386,6 +3410,10 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
         Some(address.query("tab")?.to_owned())
     };
     let to = |status, to: &str| Some((status, to.to_owned()));
+    // Invites that Industrial Messiah 0.5.5 and 0.5.6 hand out (app/routes/im.join_.$code.tsx).
+    if let Some(code) = path.strip_prefix("/im/join/").filter(|code| !code.is_empty() && !code.contains('/')) {
+        return Some((301, ["/join/", code].concat()));
+    }
     match path {
         // The page is one of an address: React writes the empty `url` in (app/routes/_site/out.tsx).
         "/out" if !query.unwrap_or_default().split('&').any(|part| part == "url" || part.starts_with("url=")) => {
@@ -3415,6 +3443,8 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
         path if path.strip_prefix("/user-builds/").is_some_and(|slug| !slug.is_empty() && !slug.contains('/')) => {
             Some((307, ["/builds/", &path["/user-builds/".len()..]].concat()))
         }
+        // Where typing a code was when only one game had worlds (app/routes/im.join.tsx).
+        "/im/join" => to(301, "/join"),
         "/psychology" => to(307, "/rmh-research/psychology"),
         // RMH Research (app/routes/rmh-research/{credits,archive}.tsx). An archive address with a search term is
         // React's, which carries the term over as its router writes it.
