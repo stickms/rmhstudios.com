@@ -1,0 +1,26 @@
+# TF2 as one page runs it: a match with bots in this page, on a test map of its own (docs/rust-source.md)
+[package]
+name = "tf2-play"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+source-bots = { path = "../source-bots" }
+source-formats = { path = "../source-formats" }
+source-play = { path = "../source-play" }
+source-render = { path = "../source-render" }
+source-server = { path = "../source-server" }
+source-sim = { path = "../source-sim" }
+source-client = { path = "../source-client" }
+tf2-client = { path = "../tf2-client" }
+tf2-net = { path = "../tf2-net" }
+gl = { path = "../../games/gl" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+kit = { path = "../../games/kit" }
+
+[lints]
+workspace = true

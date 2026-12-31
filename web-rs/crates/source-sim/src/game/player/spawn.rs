@@ -2,13 +2,10 @@
 
 use super::*;
 use crate::events::SimEvent;
+use crate::game::items::{effects, schema};
 use crate::game::movement::OBS_MODE_ROAMING;
 use crate::game::spawn::{drop_to_ground, select_spawn_point};
 use crate::game::weapons;
-
-/// The loadout buckets in the order they are equipped, with the public form's slot codes.
-const LOADOUT: [(&str, char); 6] =
-    [("primary", 'P'), ("secondary", 'S'), ("melee", 'M'), ("pda", 'D'), ("pda2", 'E'), ("building", 'B')];
 
 fn refill_weapons(w: &mut World, rules: &mut GameRules, id: i32) {
     for slot in 0..WEAPON_SLOTS {
@@ -16,28 +13,31 @@ fn refill_weapons(w: &mut World, rules: &mut GameRules, id: i32) {
     }
 }
 
-/// GiveDefaultItems, for the stock loadout.
-fn give_default_items(w: &mut World, id: i32) {
+/// CTFPlayer::GiveDefaultItems: the class's loadout, its stock item where none was chosen.
+fn give_default_items(w: &mut World, rules: &mut GameRules, id: i32) {
+    for slot in 0..WEAPON_SLOTS {
+        weapons::on_owner_death(w, rules, id, slot);
+    }
+    let catalog = w.catalog.clone();
     let Some(p) = w.tf_player_mut(id) else { return };
     for x in p.weapons.iter_mut() {
         *x = None;
     }
-    let class = p.player_class;
-    let data = crate::game::data::CLASS_DATA.get(&class);
-    let mut items = Vec::new();
-    for (key, code) in LOADOUT {
-        let Some(&def) = data.and_then(|c| c.default_loadout.get(key)) else { continue };
-        items.push(format!("{code}{def}"));
-        let Some(stats) = weapon::stock_weapon_stats(def, class) else { continue };
+    let plan = schema::plan_loadout(&catalog, p.player_class, p.loadouts.get(&p.player_class));
+    for (stats, attributes) in plan.weapons {
         let slot = usize::try_from(stats.slot).ok().filter(|&s| s < WEAPON_SLOTS && p.weapons[s].is_none());
         if let Some(slot) = slot {
             let mut x = Weapon::new(stats);
+            x.provide_on_active = attributes.apply("provide_on_active", 0.0) == 1.0;
+            x.attributes = attributes;
+            weapons::energy::init(&mut x);
             x.refill();
             p.weapons[slot] = Some(x);
         }
     }
-    p.worn_attributes.clear();
-    p.items = items.join("/");
+    p.worn_attributes = plan.worn;
+    p.items = plan.items;
+    p.loadout_dirty.remove(&p.player_class);
     p.active_slot = -1;
     p.last_slot = -1;
 }
@@ -105,8 +105,8 @@ pub fn spawn_player(w: &mut World, rules: &mut GameRules, id: i32) -> bool {
     p.carried_flag = NO_ENTITY;
 
     // Items first: max health and ammo read their attributes.
-    if p.weapons.iter().all(Option::is_none) {
-        give_default_items(w, id);
+    if p.weapons.iter().all(Option::is_none) || p.loadout_pending() {
+        give_default_items(w, rules, id);
     } else {
         refill_weapons(w, rules, id);
     }
@@ -142,13 +142,8 @@ fn init_class(w: &mut World, id: i32) {
 }
 
 fn reset_meters(w: &mut World, id: i32, spawn: bool) {
-    let Some(p) = w.tf_player_mut(id) else { return };
-    p.meters[0] = 100.0;
-    p.meters[2] = 100.0;
-    p.meters[3] = 100.0;
-    if spawn {
-        p.meters[1] = 0.0;
-        p.mv.scout_hype = 0.0;
+    if let Some(p) = w.tf_player_mut(id) {
+        effects::reset_unlock_meters(p, spawn);
     }
 }
 
@@ -159,6 +154,24 @@ pub fn regenerate(w: &mut World, rules: &mut GameRules, id: i32, refill: bool) {
     if p.life_state != LIFE_ALIVE {
         return;
     }
+    // A loadout chosen since the last spawn is put on here.
+    if p.loadout_pending() {
+        let active = p.active_slot;
+        give_default_items(w, rules, id);
+        let slot = w.tf_player(id).and_then(|p| {
+            usize::try_from(active)
+                .ok()
+                .filter(|&s| p.weapons.get(s).is_some_and(Option::is_some))
+                .or_else(|| p.weapons.iter().position(Option::is_some))
+        });
+        if let Some(slot) = slot {
+            switch_to_slot(w, rules, id, slot as i32);
+        }
+        if let Some(p) = w.tf_player_mut(id) {
+            p.last_slot = -1;
+        }
+    }
+    let Some(p) = w.tf_player(id) else { return };
     let max = p.compute_max_health();
     if let Some(e) = w.entity_mut(id) {
         e.max_health = max;

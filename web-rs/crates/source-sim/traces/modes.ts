@@ -59,7 +59,7 @@ function run(seed: number) {
   const r = rng(seed * 6151 + 29);
   const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
   const pick = <T>(a: readonly T[]): T => a[int(0, a.length - 1)]!;
-  const kind = (seed - 1) % 4;
+  const kind = (seed - 1) % 6;
   const map = build(kind, r);
   const collision = new BrushWorld(map.boxes, map.models);
   const world = new GameWorld({
@@ -139,6 +139,26 @@ function run(seed: number) {
         );
         h.fwd = d < 40 ? 0 : 450;
       }
+      // Flags, their zones and the cart draw people.
+      if (kind >= 4 && r() < 0.8) {
+        const of = (cls: string) =>
+          all().filter((e): e is Entity => !!e && !e.removed && e.classname === cls);
+        let goal: Entity | undefined;
+        if (kind === 4) {
+          const carried = (p as unknown as { carriedFlag: number }).carriedFlag !== -1;
+          goal = carried
+            ? of("func_capturezone").find((z) => z.team === p.team)
+            : of("item_teamflag").find((f) => f.team !== p.team);
+        } else if (p.team === 3 || t % 1000 > 700) goal = of("func_tracktrain")[0];
+        if (goal) {
+          const at =
+            goal.classname === "func_capturezone"
+              ? { x: p.team === 2 ? -800 : 800, y: p.team === 2 ? -120 : 120 }
+              : goal.origin;
+          h.yaw = Math.round((Math.atan2(at.y - p.origin.y, at.x - p.origin.x) * 180) / Math.PI);
+          h.fwd = Math.hypot(at.x - p.origin.x, at.y - p.origin.y) < 20 ? 0 : 450;
+        }
+      }
       cmds.push([i, h.yaw, h.fwd, h.buttons]);
       world.queueCommand(p.id, {
         commandNumber: t,
@@ -175,6 +195,11 @@ function run(seed: number) {
           "team_control_point",
           "team_round_timer",
           "tf_objective_resource",
+          "item_teamflag",
+          "team_train_watcher",
+          "func_tracktrain",
+          "trigger_capture_area",
+          "mapobj_cart_dispenser",
         ].includes(e.classname)
       ) {
         if (e.classname === "math_counter")
@@ -189,7 +214,9 @@ function run(seed: number) {
           ]);
         continue;
       }
-      const rec: Record<string, unknown> = {};
+      if (!e.netSchema()) continue;
+      // Some writers ask whether the record has a field.
+      const rec: Record<string, unknown> = Object.fromEntries(e.netSchema()!.fields.map((f) => [f.name, undefined]));
       e.writeNet(rec as never);
       for (const f of e.netSchema()!.fields)
         state.push([`e${e.id}.${f.name}`, num(rec[f.name])]);

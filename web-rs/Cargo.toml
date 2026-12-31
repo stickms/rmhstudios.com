@@ -19,6 +19,7 @@ members = [
     "crates/tf2-hud",
     "crates/tf2-loadout",
     "crates/tf2-net",
+    "crates/tf2-play",
     "crates/tf2-stage",
     "crates/tf2-ui",
     "crates/ui",
@@ -55,6 +56,7 @@ default-members = [
     "crates/source-sp",
     "crates/sp-client",
     "crates/source-server",
+    "crates/tf2-play",
     "crates/tube",
     "crates/api",
 ]

@@ -45,8 +45,25 @@ impl GameMode for Mode {
     }
 
     fn think(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
-        // The payload's watchers start their overtime here; they are not written.
+        if rules.in_overtime
+            && !self.last_overtime.load(Ordering::Relaxed)
+            && let Some(w) = world.game_world()
+        {
+            super::train::start_overtime(w);
+        }
         self.last_overtime.store(rules.in_overtime, Ordering::Relaxed);
+        if self.name == "ctf" && matches!(rules.state, GR_STATE_RND_RUNNING | GR_STATE_STALEMATE) {
+            let mut best = (-1.0, TEAM_UNASSIGNED);
+            for team in [TF_TEAM_RED, TF_TEAM_BLUE] {
+                let caps = rules.flag_captures[team as usize];
+                if caps >= super::flags::CAPS_PER_ROUND && caps > best.0 {
+                    best = (caps, team);
+                }
+            }
+            if best.1 != TEAM_UNASSIGNED {
+                rules.set_winning_team(world, best.1, WINREASON_FLAG_CAPTURE_LIMIT, true, false);
+            }
+        }
         if self.name != "arena" || rules.state != GR_STATE_STALEMATE {
             return;
         }
@@ -84,7 +101,9 @@ impl GameMode for Mode {
         scorer: Option<i32>,
         _assister: Option<i32>,
     ) {
-        let (Some(w), Some(scorer)) = (world.game_world(), scorer) else { return };
+        let Some(w) = world.game_world() else { return };
+        super::flags::drop_player_flag(w, victim, false);
+        let Some(scorer) = scorer else { return };
         for area in w.objectives.area_ids.clone() {
             if objectives::death_may_block(w, area, victim, scorer) {
                 break;

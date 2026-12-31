@@ -15,6 +15,7 @@ pub use base::*;
 pub use dispenser::Dispenser;
 pub use player::*;
 pub use sapper::{Sapper, attach_and_build, update_attachment_placement};
+pub(crate) use sentry::shield_level;
 pub use sentry::{Sentry, SentryRocket};
 pub use teleporter::Teleporter;
 pub use teleporter::matching as matching_teleporter;

@@ -22,6 +22,7 @@ pub use think::{run_command, server_think, take_health};
 use super::conditions::{Conditions, tf_cond};
 use super::entity::*;
 use super::items::attributes::{AttributeSet, hook_int};
+pub use super::items::effects::UnlockState;
 use super::movement::{self as class_speeds, MoveState};
 use super::rules::{GameRules, LIFE_ALIVE, LIFE_DEAD, RulesPlayer};
 use super::v::js;
@@ -132,6 +133,11 @@ pub struct Player {
     pub active_slot: i32,
     pub last_slot: i32,
     pub worn_attributes: Vec<AttributeSet>,
+    /// The loadout chosen for each class.
+    pub loadouts: std::collections::BTreeMap<i32, crate::game::items::schema::Loadout>,
+    /// Classes whose loadout was chosen since their items were last given.
+    pub loadout_dirty: std::collections::BTreeSet<i32>,
+    pub unlock: UnlockState,
     pub items: String,
     pub cond: Conditions,
     pub stats: PlayerStats,
@@ -179,14 +185,28 @@ pub struct Player {
     pub latency: f64,
     /// Charge-turn memory (`unlock.chargeYaw`).
     pub(super) charge_yaw: f64,
-    pub(super) was_in_water: bool,
-    pub water_exit_time: f64,
     /// The damage-fed crit multiplier.
     pub crit: CritTracker,
     pub spy: SpyState,
 }
 
 impl Player {
+    /// A new loadout for a class (the caller has validated it): put on at the next respawn or resupply.
+    pub fn set_class_loadout(&mut self, class: i32, loadout: Option<crate::game::items::schema::Loadout>) {
+        if class <= 0 || class >= TF_CLASS_COUNT {
+            return;
+        }
+        match loadout {
+            Some(l) => self.loadouts.insert(class, l),
+            None => self.loadouts.remove(&class),
+        };
+        self.loadout_dirty.insert(class);
+    }
+
+    pub fn loadout_pending(&self) -> bool {
+        self.loadout_dirty.contains(&self.player_class)
+    }
+
     pub fn new(name: &str) -> Self {
         Self {
             name: name.to_string(),
@@ -208,6 +228,9 @@ impl Player {
             active_slot: -1,
             last_slot: -1,
             worn_attributes: Vec::new(),
+            loadouts: Default::default(),
+            loadout_dirty: Default::default(),
+            unlock: UnlockState::default(),
             items: String::new(),
             cond: Conditions::default(),
             stats: PlayerStats::default(),
@@ -250,10 +273,8 @@ impl Player {
             lerp_ticks: 0.0,
             latency: 0.0,
             charge_yaw: 0.0,
-            was_in_water: false,
             crit: Default::default(),
             spy: Default::default(),
-            water_exit_time: 0.0,
         }
     }
 
@@ -285,6 +306,11 @@ impl Player {
             }
         }
         value
+    }
+
+    /// `hook_weapon` for a weapon that is only remembered: its attributes, then what is worn.
+    pub fn hook_attributes(&self, weapon: &AttributeSet, class: &str, value: f64) -> f64 {
+        self.worn_attributes.iter().fold(weapon.apply(class, value), |v, a| a.apply(class, v))
     }
 
     pub fn do_animation_event(&mut self, event: i32) {
@@ -360,6 +386,7 @@ impl Player {
 
     pub fn compute_max_health(&self) -> f64 {
         hook_int(self.hook_player("add_maxhealth", class_speeds::class_max_health(self.player_class)))
+            + crate::game::items::effects::unlock_max_health_bonus(self)
     }
 
     /// The `uber` of the net record: the medigun's charge, once there is one.
@@ -480,8 +507,8 @@ impl Player {
             "meter3" => n(self.meters[3]),
             "blastJump" => n(f64::from(self.blast_jump_state)),
             "capArea" => n(f64::from(self.cap_area)),
-            "unlockState" => n(0.0),
-            "loadoutPending" => b(false),
+            "unlockState" => n(f64::from(self.unlock.pack())),
+            "loadoutPending" => b(self.loadout_pending()),
             "inSpawnRoom" => b(self.own_respawn_room_count > 0),
             _ => base_net_field(core, name),
         }
@@ -547,7 +574,10 @@ pub fn should_collide(team: i32, group: i32, mask: u32) -> bool {
 /// Can't attack: humiliated losers, taunting, phased.
 pub fn cannot_attack(w: &World, rules: &GameRules, id: i32) -> bool {
     let (Some(p), Some(e)) = (w.tf_player(id), w.entity(id)) else { return true };
-    p.cond.has(tf_cond::TAUNTING) || p.cond.has(tf_cond::PHASE) || rules.is_humiliated(e.team)
+    p.cond.has(tf_cond::TAUNTING)
+        || p.cond.has(tf_cond::PHASE)
+        || p.unlock.feign_death_ready
+        || rules.is_humiliated(e.team)
 }
 
 /// SDK: Weapon_Switch.
@@ -559,7 +589,7 @@ pub fn switch_to_slot(w: &mut World, rules: &mut GameRules, id: i32, slot: i32) 
     }
     let ready = p.weapons[s].as_ref().is_some_and(|x| match x.kind {
         super::weapons::Kind::Builder => super::weapons::builder::can_deploy(w, id, x),
-        _ => x.can_deploy(),
+        _ => x.can_deploy() && super::weapons::unlock::can_deploy(p, s),
     });
     if !ready {
         return false;
