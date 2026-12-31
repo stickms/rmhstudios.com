@@ -248,21 +248,19 @@ pub fn checked(given: &Params) -> Result<Params, Wrong> {
                 if let Err(why) = resource_uri(value) {
                     // Of a list, the union says only that nothing fit.
                     let why = if values.len() == 1 { why } else { "Invalid input" };
-                    return Err(wrong("invalid_target", format!("resource: {why}")));
+                    return Err(wrong("invalid_request", format!("resource: {why}")));
                 }
                 out.append(name, *value);
             }
             continue;
         }
+        // Only a value outside an enum has a code of its own (`resolveErrorCode`).
         let [value] = values[..] else {
-            return Err(match name {
-                "max_age" | "claims" => wrong("invalid_request", format!("{name}: Invalid input")),
-                "resource" => wrong("invalid_target", format!("{name}: Invalid input")),
-                _ => {
-                    let error = if name == "response_type" { "unsupported_response_type" } else { "invalid_request" };
-                    wrong(error, format!("{name} must not appear more than once"))
-                }
-            });
+            let why = match name {
+                "max_age" | "claims" => format!("{name}: Invalid input"),
+                _ => format!("{name} must not appear more than once"),
+            };
+            return Err(wrong("invalid_request", why));
         };
         let invalid = |why: &str| wrong("invalid_request", format!("{name}: {why}"));
         let value = match name {

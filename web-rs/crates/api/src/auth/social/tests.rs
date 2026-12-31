@@ -109,9 +109,8 @@ async fn stand_in(address: &str, providers: Arc<Providers>) -> String {
                         Ok::<_, std::convert::Infallible>(response)
                     }
                 });
-                let _ = hyper::server::conn::http1::Builder::new()
-                    .serve_connection(TokioIo::new(stream), service)
-                    .await;
+                let _ =
+                    hyper::server::conn::http1::Builder::new().serve_connection(TokioIo::new(stream), service).await;
             });
         }
     });
@@ -205,8 +204,7 @@ impl Side {
             None => {
                 let (path, query) = path.split_once('?').unwrap_or((path, ""));
                 let path = format!("/api/auth{path}");
-                let reply =
-                    answer(self.app.clone(), &self.router, method, &path, query, headers.into(), full).await;
+                let reply = answer(self.app.clone(), &self.router, method, &path, query, headers.into(), full).await;
                 (reply.status.as_u16(), reply.headers, reply.body)
             }
             Some(node) => {
@@ -290,6 +288,17 @@ impl Side {
         all.extend(
             self.rows(&format!(r#"select count(*) as sessions from session where "userId" = {of}"#), email).await,
         );
+        // What the account was told (`notifySignInChange`, the new-device alert): the session's id is each run's own.
+        all.extend(
+            self.rows(
+                &format!(
+                    r#"select type::text, preview, regexp_replace(link, 'revoke=.*', 'revoke=') as link
+                    from notification where "userId" = {of} order by 1, 2, 3"#
+                ),
+                email,
+            )
+            .await,
+        );
         all
     }
 
@@ -305,7 +314,7 @@ impl Side {
         let id = session::random_id(32);
         let sql = r#"insert into "user" (id, name, email, "emailVerified", handle, "createdAt", "updatedAt")
             values ($1, 'Held', $2, $3, $4, now() - interval '1 day', now())"#;
-        let handle = format!("h{}", &id[..12].to_lowercase());
+        let handle = format!("h{}", id[..12].to_lowercase());
         self.app.db.all("test.user", sql, &[&id, &email.to_owned(), &verified, &handle]).await.unwrap();
         let sql = r#"insert into account (id, "userId", "accountId", "providerId", password, "createdAt", "updatedAt")
             values ($1, $2, $2, 'credential', 'x:y', now(), now())"#;
@@ -335,7 +344,8 @@ async fn story(side: &Side, providers: &Providers) -> Vec<String> {
     let mut note = |what: &str, got: &Got| {
         seen.push(format!("{what}: {} {} {:?}", got.status, got.location, got.cookies));
     };
-    let back = r#"{"provider":"discord","callbackURL":"/in?a=1","newUserCallbackURL":"/new","errorCallbackURL":"/err"}"#;
+    let back =
+        r#"{"provider":"discord","callbackURL":"/in?a=1","newUserCallbackURL":"/new","errorCallbackURL":"/err"}"#;
 
     // A new member through Discord.
     let (id, email) = (number(1), format!("d-{run}@example.test"));
@@ -381,7 +391,10 @@ async fn story(side: &Side, providers: &Providers) -> Vec<String> {
     note("denied", &side.send(&mut browser, Method::GET, &denied, None).await);
     for (what, query) in [("no code", ""), ("bad code", "code=nothing&")] {
         let (state, _) = side.start(&mut browser, "/sign-in/social", back).await;
-        note(what, &side.send(&mut browser, Method::GET, &format!("/callback/discord?{query}state={state}"), None).await);
+        note(
+            what,
+            &side.send(&mut browser, Method::GET, &format!("/callback/discord?{query}state={state}"), None).await,
+        );
     }
     let (state, _) = side.start(&mut browser, "/sign-in/social", back).await;
     note("unknown", &side.send(&mut browser, Method::GET, &format!("/callback/nope?code=a&state={state}"), None).await);
@@ -389,25 +402,36 @@ async fn story(side: &Side, providers: &Providers) -> Vec<String> {
     let sql = r#"update verification set value = regexp_replace(value, '"expiresAt":\d+', '"expiresAt":1')
         where identifier = $1 returning id"#;
     side.app.db.all("test.old", sql, &[&format!("auth-state:{state}")]).await.unwrap();
-    note("run out", &side.send(&mut browser, Method::GET, &format!("/callback/discord?code={code}&state={state}"), None).await);
+    note(
+        "run out",
+        &side.send(&mut browser, Method::GET, &format!("/callback/discord?code={code}&state={state}"), None).await,
+    );
 
     // An address that has an account: joined only where both sides have confirmed it.
-    for (what, ours, theirs) in [("unconfirmed here", false, true), ("unconfirmed there", true, false), ("joined", true, true)] {
+    for (what, ours, theirs) in
+        [("unconfirmed here", false, true), ("unconfirmed there", true, false), ("joined", true, true)]
+    {
         let email = format!("{}-{run}@example.test", what.replace(' ', "-"));
         side.insert_member(&email, ours).await;
         let code = format!("{}{run}", what.replace(' ', ""));
         know(&code, discord(&number(2), &email, theirs, "Held New"));
         let mut browser = Browser::default();
         let (state, _) = side.start(&mut browser, "/sign-in/social", back).await;
-        note(what, &side.send(&mut browser, Method::GET, &format!("/callback/discord?code={code}&state={state}"), None).await);
+        note(
+            what,
+            &side.send(&mut browser, Method::GET, &format!("/callback/discord?code={code}&state={state}"), None).await,
+        );
         settle().await;
         rows.extend(side.member(&email).await);
     }
 
     // GitHub, with PKCE and the address from its list.
     let (email, code) = (format!("g-{run}@example.test"), format!("g1{run}"));
-    let profile = format!(r#"{{"id":{},"login":"ghost","name":null,"email":null,"avatar_url":"https://a.test/i"}}"#, number(3));
-    let emails = format!(r#"[{{"email":"x@example.test","primary":false,"verified":false}},{{"email":"{email}","primary":true,"verified":true}}]"#);
+    let profile =
+        format!(r#"{{"id":{},"login":"ghost","name":null,"email":null,"avatar_url":"https://a.test/i"}}"#, number(3));
+    let emails = format!(
+        r#"[{{"email":"x@example.test","primary":false,"verified":false}},{{"email":"{email}","primary":true,"verified":true}}]"#
+    );
     know(&code, (profile, emails));
     let mut browser = Browser::default();
     let (state, query) = side.start(&mut browser, "/sign-in/social", r#"{"provider":"github"}"#).await;
@@ -417,6 +441,29 @@ async fn story(side: &Side, providers: &Providers) -> Vec<String> {
     assert_eq!(challenge(&verifier), query["code_challenge"]);
     settle().await;
     rows.extend(side.member(&email).await);
+
+    // Signing in on the way to an app: what the app asked goes over in the state, and the answer is the app's.
+    let expires = crate::js::At::now().0 / 1000 + 600;
+    let asked_by_app = format!("client_id=nothing&exp={expires}&response_type=code");
+    let sig = side.app.keys.signature(&asked_by_app);
+    let signed = url::form_urlencoded::Serializer::new(asked_by_app).append_pair("sig", &sig).finish();
+    let code = format!("a1{run}");
+    know(&code, discord(&id, &format!("d-{run}@example.test"), true, "Renamed"));
+    let mut app_browser = Browser::default();
+    let body = format!(r#"{{"provider":"discord","callbackURL":"/in","oauth_query":"{signed}"}}"#);
+    let (state, _) = side.start(&mut app_browser, "/sign-in/social", &body).await;
+    let path = format!("/callback/discord?code={code}&state={state}");
+    let mut got = side.send(&mut app_browser, Method::GET, &path, None).await;
+    // The signature and the time of the answer are each run's own.
+    got.body = got.body.split("sig=").next().unwrap_or_default().to_owned();
+    got.location = got.location.split("sig=").next().unwrap_or_default().to_owned();
+    note("to an app", &got);
+    let body = got.body;
+    seen.push(format!("to an app, body: {body}"));
+    let mut note = |what: &str, got: &Got| {
+        seen.push(format!("{what}: {} {} {:?}", got.status, got.location, got.cookies));
+    };
+    settle().await;
 
     // Connecting from Settings.
     let member = format!("d-{run}@example.test");
@@ -433,7 +480,10 @@ async fn story(side: &Side, providers: &Providers) -> Vec<String> {
     );
     for what in ["connect", "connect again"] {
         let (state, _) = side.start(&mut browser, "/link-social", linking).await;
-        note(what, &side.send(&mut browser, Method::GET, &format!("/callback/github?code={code}&state={state}"), None).await);
+        note(
+            what,
+            &side.send(&mut browser, Method::GET, &format!("/callback/github?code={code}&state={state}"), None).await,
+        );
     }
     settle().await;
     rows.extend(side.member(&member).await);
@@ -444,18 +494,28 @@ async fn story(side: &Side, providers: &Providers) -> Vec<String> {
     let (state, _) = side.start(&mut theirs, "/sign-in/social", back).await;
     side.send(&mut theirs, Method::GET, &format!("/callback/discord?code={code2}&state={state}"), None).await;
     let (state, _) = side.start(&mut theirs, "/link-social", linking).await;
-    note("taken", &side.send(&mut theirs, Method::GET, &format!("/callback/github?code={code}&state={state}"), None).await);
+    note(
+        "taken",
+        &side.send(&mut theirs, Method::GET, &format!("/callback/github?code={code}&state={state}"), None).await,
+    );
     // The session that asked has ended.
     let (state, _) = side.start(&mut theirs, "/link-social", linking).await;
     let sql = r#"delete from session where "userId" = (select id from "user" where email = $1) returning id"#;
     side.app.db.all("test.end", sql, &[&format!("o-{run}@example.test")]).await.unwrap();
-    note("ended", &side.send(&mut theirs, Method::GET, &format!("/callback/github?code={code}&state={state}"), None).await);
+    note(
+        "ended",
+        &side.send(&mut theirs, Method::GET, &format!("/callback/github?code={code}&state={state}"), None).await,
+    );
 
     // The tokens: read, refreshed, and the profile behind them.
     let listed = side.send(&mut browser, Method::GET, "/list-accounts", None).await;
     let listed = Json::parse(listed.body.as_bytes()).unwrap();
     let account = |provider: &str| {
-        let found = listed.as_array().unwrap().iter().find(|one| one.get("providerId").and_then(Json::as_str) == Some(provider));
+        let found = listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|one| one.get("providerId").and_then(Json::as_str) == Some(provider));
         found.and_then(|one| one.get("id")).and_then(Json::as_str).unwrap().to_owned()
     };
     let ask = format!(r#"{{"accountId":"{}"}}"#, account("discord"));
@@ -521,13 +581,17 @@ async fn story(side: &Side, providers: &Providers) -> Vec<String> {
         note(what, &side.send(&mut steam, Method::GET, &assertion(&state, id), None).await);
     }
     let (state, _) = side.start(&mut steam, "/sign-in/steam", flow).await;
-    note("cancelled", &side.send(&mut steam, Method::GET, &format!("/steam/callback?state={state}&openid.mode=cancel"), None).await);
+    note(
+        "cancelled",
+        &side.send(&mut steam, Method::GET, &format!("/steam/callback?state={state}&openid.mode=cancel"), None).await,
+    );
     settle().await;
     rows.extend(side.member(&format!("{mine}@steam.placeholder.invalid")).await);
     let linked = steam_id(3);
     know(&linked, (String::from("{}"), String::new()));
     for (what, id) in [("steam connect", &linked), ("steam taken", &mine)] {
-        let (state, _) = side.start(&mut browser, "/link/steam", r#"{"callbackURL":"/s","errorCallbackURL":"/e"}"#).await;
+        let (state, _) =
+            side.start(&mut browser, "/link/steam", r#"{"callbackURL":"/s","errorCallbackURL":"/e"}"#).await;
         note(what, &side.send(&mut browser, Method::GET, &assertion(&state, id), None).await);
     }
     settle().await;
@@ -556,8 +620,12 @@ async fn story(side: &Side, providers: &Providers) -> Vec<String> {
                     out.push(c);
                 }
             }
-            // A generated handle or token in a cookie's line is not there: only names and attributes are kept.
-            out
+            // Ids.
+            let ids = out.split('"').map(|part| {
+                let id = part.len() == 32 && part.bytes().all(|b| b.is_ascii_alphanumeric());
+                if id { "<id>" } else { part }
+            });
+            ids.collect::<Vec<_>>().join("\"")
         })
         .collect()
 }

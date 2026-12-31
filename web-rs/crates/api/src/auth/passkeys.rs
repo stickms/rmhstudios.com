@@ -44,8 +44,7 @@ fn rp_id(cx: &Cx) -> String {
 /// site's own, and the one the credential reports when it is trusted to the letter.
 fn expected_origins(cx: &Cx, response: Option<&Json>) -> Result<Vec<String>, Stop> {
     if !cx.auth.passkey_origins.is_empty() {
-        let given: Vec<String> =
-            cx.auth.passkey_origins.iter().filter(|origin| !origin.is_empty()).cloned().collect();
+        let given: Vec<String> = cx.auth.passkey_origins.iter().filter(|origin| !origin.is_empty()).cloned().collect();
         if given.is_empty() {
             let text = "Passkey origin is not configured. Set the `origin` option of the passkey plugin or \
                         configure `baseURL`.";

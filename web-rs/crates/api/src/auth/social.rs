@@ -1,9 +1,7 @@
 //! Sign-in through other sites: Discord and GitHub (OAuth 2), Steam (OpenID 2), and the accounts a member has of them
 //! (`api/routes/{sign-in,callback,account}.mjs` of Better Auth, `lib/auth/steam.server.ts`).
 //!
-//! The callbacks are not marked ready: they sign somebody in and connect accounts, and what tells the member of that
-//! (`effects`) and what lifts a deletion's hold (`hooks::cancel_deletion`) are not written yet. So is `/unlink-account`
-//! not. The states their first halves make are Node's to the byte, so Node's callback takes them.
+//! What one server starts the other ends: the state, its cookie and the sealed tokens are the same.
 
 mod link;
 mod providers;
@@ -15,6 +13,7 @@ mod tests;
 use serde::Serialize;
 
 use super::effects::{self, Change};
+use super::provider::Carried;
 use super::session::{self, Signed};
 use super::wire::{self, Checks, Cx, Stop, answer, invalid, ok, redirect, refused};
 use super::{Config, Route, hooks, route, secrets};
@@ -27,43 +26,46 @@ pub fn routes() -> Vec<Route> {
     vec![
         route!(POST, "/sign-in/social", sign_in).ready(),
         route!(POST, "/link-social", link_social).ready(),
-        route!(GET, "/callback/:id", callback).sends(),
+        route!(GET, "/callback/:id", callback).ready(),
         // Only the turn into a GET.
         route!(POST, "/callback/:id", callback_post).form().ready(),
         route!(GET, "/list-accounts", list_accounts).ready(),
-        route!(POST, "/unlink-account", unlink_account),
+        route!(POST, "/unlink-account", unlink_account).ready(),
         route!(POST, "/get-access-token", get_access_token).ready(),
         route!(POST, "/refresh-token", refresh_token).ready(),
         route!(GET, "/account-info", account_info).ready(),
         route!(POST, "/sign-in/steam", steam::sign_in).ready(),
         route!(POST, "/link/steam", steam::link).ready(),
-        route!(GET, "/steam/callback", steam::callback).sends(),
+        route!(GET, "/steam/callback", steam::callback).ready(),
     ]
 }
 
-/// Whether this server can do what Node does on a path of this file, with what the environment switches on.
+/// Whether this server can do what Node does on a path of this file, with what the environment switches on: Discord and
+/// GitHub are ported. Where another provider is on, or one of the two has no credentials, Node answers.
 pub fn ours(config: &Config, path: &str) -> bool {
     let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
-    // Discord and GitHub are ported. Where another is on, or one of the two has no credentials, Node answers.
     let providers = config.discord.is_some()
         && config.github.is_some()
         && !["TWITCH", "MICROSOFT", "GITLAB", "X"]
             .iter()
             .any(|name| set(&format!("{name}_CLIENT_ID")) && set(&format!("{name}_CLIENT_SECRET")));
-    // The Stripe plugin makes a customer for every new member, which Rust does not.
-    let stripe = std::env::var("STRIPE_SECRET_KEY").is_ok_and(|key| !key.is_empty() && key != "sk_unconfigured");
-    match path {
-        "/callback/:id" => providers && !stripe,
-        "/steam/callback" => !stripe,
-        "/sign-in/social" | "/link-social" | "/get-access-token" | "/refresh-token" | "/account-info" => providers,
-        _ => true,
-    }
+    let needs =
+        ["/sign-in/social", "/link-social", "/callback/:id", "/get-access-token", "/refresh-token", "/account-info"];
+    providers || !needs.contains(&path)
 }
 
 /* ── What a body holds ──────────────────────────────────────────────────── */
 
-const RESERVED_PARAMS: [&str; 8] =
-    ["state", "client_id", "redirect_uri", "response_type", "code_challenge", "code_challenge_method", "nonce", "scope"];
+const RESERVED_PARAMS: [&str; 8] = [
+    "state",
+    "client_id",
+    "redirect_uri",
+    "response_type",
+    "code_challenge",
+    "code_challenge_method",
+    "nonce",
+    "scope",
+];
 
 /// What the two ways of starting a connection ask for.
 #[derive(Default)]
@@ -152,8 +154,7 @@ fn additional_params(checks: &mut Checks, value: Option<&Json>) -> Vec<(String, 
         }
     }
     if all_text && fields.iter().any(|(name, _)| RESERVED_PARAMS.contains(&name.as_str())) {
-        let text =
-            format!("additionalParams cannot include reserved OAuth parameters: {}", RESERVED_PARAMS.join(", "));
+        let text = format!("additionalParams cannot include reserved OAuth parameters: {}", RESERVED_PARAMS.join(", "));
         checks.issue("additionalParams", &text);
     }
     fields.iter().filter_map(|(name, field)| Some((name.clone(), field.as_str()?.to_owned()))).collect()
@@ -271,7 +272,8 @@ async fn send_off(
 }
 
 async fn sign_in(cx: &mut Cx) -> Result<Reply, Stop> {
-    let context = state::oauth_query(cx)?;
+    // The app's request to sign in that this one carries (`provider::before`) goes over in the state.
+    let context = cx.made.oauth.as_ref().map(Carried::server_context);
     let start = start_body(cx, true)?;
     let provider = provider_of(cx, &start.provider)?;
     if start.id_token {
@@ -281,7 +283,6 @@ async fn sign_in(cx: &mut Cx) -> Result<Reply, Stop> {
 }
 
 async fn link_social(cx: &mut Cx) -> Result<Reply, Stop> {
-    state::oauth_query(cx)?;
     let mut start = start_body(cx, false)?;
     start.new_user_url = None;
     let signed = session::required_from_row(cx).await?;
@@ -308,7 +309,6 @@ fn repeated(cx: &Cx, names: &[&str]) -> Result<(), Stop> {
 }
 
 async fn callback_post(cx: &mut Cx) -> Result<Reply, Stop> {
-    state::oauth_query(cx)?;
     if cx.request.body.is_some() {
         let mut checks = Checks::object(&cx.request)?;
         for name in CALLBACK_FIELDS {
@@ -458,7 +458,6 @@ async fn list_accounts(cx: &mut Cx) -> Result<Reply, Stop> {
 }
 
 async fn unlink_account(cx: &mut Cx) -> Result<Reply, Stop> {
-    state::oauth_query(cx)?;
     let mut checks = Checks::object(&cx.request)?;
     let account_id = checks.string(&cx.request, "accountId").to_owned();
     checks.done()?;
@@ -568,7 +567,8 @@ async fn keep(app: &App, account: &Stored, tokens: &Tokens) -> Result<(), crate:
         "refreshToken" = coalesce($3, "refreshToken"), "accessTokenExpiresAt" = coalesce($4, "accessTokenExpiresAt"),
         "refreshTokenExpiresAt" = coalesce($5, "refreshTokenExpiresAt"), "idToken" = coalesce($6, "idToken"),
         "updatedAt" = $7 where id = $1"#;
-    let values: crate::db::Args = &[&account.id, &access, &refresh, &tokens.access_until, &refresh_until, &id_token, &At::now()];
+    let values: crate::db::Args =
+        &[&account.id, &access, &refresh, &tokens.access_until, &refresh_until, &id_token, &At::now()];
     app.db.all("auth.account.refreshed", sql, values).await?;
     Ok(())
 }
@@ -617,7 +617,6 @@ async fn valid_token<'a>(app: &App, provider: &Provider, account: &'a Stored) ->
 }
 
 async fn get_access_token(cx: &mut Cx) -> Result<Reply, Stop> {
-    state::oauth_query(cx)?;
     let wanted = selection("body", cx.request.body.as_ref().and_then(Json::as_object))?;
     let signed = member(cx).await?;
     let account = chosen(cx, &signed.user.id, wanted.as_deref()).await?;
@@ -626,7 +625,6 @@ async fn get_access_token(cx: &mut Cx) -> Result<Reply, Stop> {
 }
 
 async fn refresh_token(cx: &mut Cx) -> Result<Reply, Stop> {
-    state::oauth_query(cx)?;
     let wanted = selection("body", cx.request.body.as_ref().and_then(Json::as_object))?;
     let signed = member(cx).await?;
     let account = chosen(cx, &signed.user.id, wanted.as_deref()).await?;
@@ -642,10 +640,9 @@ async fn refresh_token(cx: &mut Cx) -> Result<Reply, Stop> {
         refresh_token: &'a str,
         #[serde(skip_serializing_if = "Option::is_none")]
         access_token_expires_at: Option<At>,
-        #[serde(skip_serializing_if = "Option::is_none")]
+        /// The row's, which is `null` where there is none.
         refresh_token_expires_at: Option<At>,
         scope: Option<&'a str>,
-        #[serde(skip_serializing_if = "Option::is_none")]
         id_token: Option<&'a str>,
         provider_id: &'a str,
         account_id: &'a str,

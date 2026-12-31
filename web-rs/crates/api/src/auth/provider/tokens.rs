@@ -401,11 +401,6 @@ pub async fn revoke(cx: &mut Cx) -> Result<Reply, Stop> {
     Err(bad(400, "token not found", "invalid_request"))
 }
 
-/// A 401 of userinfo, with the challenge and the header that lets a browser read it.
-fn unauthorized(description: &str, error: &str, challenge: &str) -> Stop {
-    challenged(401, description, error, challenge)
-}
-
 fn dpop_unauthorized(error: &str, description: &str) -> Stop {
     let challenge =
         format!("DPoP error=\"{error}\", error_description=\"{description}\", algs=\"{}\"", dpop::ALGORITHMS);
@@ -469,7 +464,7 @@ pub async fn userinfo(cx: &mut Cx) -> Result<Reply, Stop> {
     };
     if token.is_empty() {
         let challenge = format!("Bearer, DPoP algs=\"{}\"", dpop::ALGORITHMS);
-        return Err(unauthorized("access token not found", "invalid_request", &challenge));
+        return Err(challenged(401, "access token not found", "invalid_request", &challenge));
     }
     let Told::Active { claims, wanted } = access(&cx.app, &token, None).await? else {
         let (why, code) = ("Invalid access token", "invalid_token");
@@ -477,7 +472,13 @@ pub async fn userinfo(cx: &mut Cx) -> Result<Reply, Stop> {
             return Err(dpop_unauthorized(code, why));
         }
         let challenge = format!("Bearer error=\"{code}\", error_description=\"{why}\"");
-        return Err(unauthorized(why, code, &challenge));
+        // What was found out about a token is told the other way round.
+        let body = object([("error", Some(text(code))), ("error_description", Some(text(why)))]);
+        let headers = [
+            (header::WWW_AUTHENTICATE, challenge.as_str()),
+            (header::ACCESS_CONTROL_EXPOSE_HEADERS, "WWW-Authenticate"),
+        ];
+        return Err(refuse(401, &body, &headers));
     };
     // `enforceDpopBinding`.
     match bound_to(claim(&claims, "cnf")) {

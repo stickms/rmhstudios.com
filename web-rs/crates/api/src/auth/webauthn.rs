@@ -309,8 +309,8 @@ fn verify(key: &[u8], signature: &[u8], data: &[u8], hash: Option<i128>) -> Resu
             let n = need(bytes_at(&key, -1), "Public key was missing n (RSA)")?;
             let e = need(bytes_at(&key, -2), "Public key was missing e (RSA)")?;
             let pss = match alg {
-                -37 | -38 | -39 => true,
-                -257 | -258 | -259 => false,
+                -39..=-37 => true,
+                -259..=-257 => false,
                 _ => return Err(Bad("Unexpected RSA key algorithm")),
             };
             let mut size = hash_of(alg)?;
@@ -505,10 +505,7 @@ mod tests {
         let hash = Sha256::digest(from_base64url(&client("webauthn.create")).unwrap());
         let signature = key.sign(&[data.as_slice(), &hash].concat()).to_bytes().to_vec();
         let statement = |signature: Vec<u8>| {
-            vec![
-                (Value::Text("alg".into()), number(-8)),
-                (Value::Text("sig".into()), Value::Bytes(signature)),
-            ]
+            vec![(Value::Text("alg".into()), number(-8)), (Value::Text("sig".into()), Value::Bytes(signature))]
         };
         register(&attestation("packed", statement(signature.clone()), data.clone()), &expected(&origins)).unwrap();
         let mut wrong = signature;

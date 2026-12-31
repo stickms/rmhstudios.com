@@ -19,12 +19,12 @@ use crate::session::{Session, User};
 
 pub fn routes() -> Vec<Route> {
     vec![
-        route!(POST, "/two-factor/enable", enable),
-        route!(POST, "/two-factor/disable", disable),
-        route!(POST, "/two-factor/get-totp-uri", totp_uri),
-        route!(POST, "/two-factor/verify-totp", verify_totp),
-        route!(POST, "/two-factor/verify-backup-code", verify_backup_code),
-        route!(POST, "/two-factor/generate-backup-codes", generate_backup_codes),
+        route!(POST, "/two-factor/enable", enable).ready(),
+        route!(POST, "/two-factor/disable", disable).ready(),
+        route!(POST, "/two-factor/get-totp-uri", totp_uri).ready(),
+        route!(POST, "/two-factor/verify-totp", verify_totp).ready(),
+        route!(POST, "/two-factor/verify-backup-code", verify_backup_code).ready(),
+        route!(POST, "/two-factor/generate-backup-codes", generate_backup_codes).ready(),
     ]
 }
 
@@ -80,7 +80,8 @@ struct Kept {
 }
 
 async fn kept(cx: &Cx, user_id: &str) -> Result<Option<Kept>, Stop> {
-    let sql = r#"select id, secret, "backupCodes", verified, "lockedUntil" from two_factor where "userId" = $1 limit 1"#;
+    let sql =
+        r#"select id, secret, "backupCodes", verified, "lockedUntil" from two_factor where "userId" = $1 limit 1"#;
     let Some(row) = cx.db.one("auth.twoFactor.find", sql, &[&user_id.to_owned()]).await? else { return Ok(None) };
     Ok(Some(Kept {
         id: row.try_get(0)?,
@@ -185,9 +186,7 @@ fn totp_key(cx: &Cx, sealed: &str) -> Result<Vec<u8>, Fail> {
     let secret = secrets::decrypt(&cx.app.auth.secret, sealed)?;
     match secret.strip_prefix("base32:") {
         None => Ok(secret.into_bytes()),
-        Some(encoded) => {
-            from_base32(&encoded.to_uppercase()).ok_or_else(|| Fail::broke("Invalid Base32 character"))
-        }
+        Some(encoded) => from_base32(&encoded.to_uppercase()).ok_or_else(|| Fail::broke("Invalid Base32 character")),
     }
 }
 

@@ -43,15 +43,11 @@ fn login_url(return_to: &str, realm: &str) -> String {
 
 /// Both ways out: `/sign-in/steam` and `/link/steam`.
 async fn send_off(cx: &mut Cx, linking: bool) -> Result<Reply, Stop> {
-    state::oauth_query(cx)?;
     let mut checks = Checks::object(&cx.request)?;
     let callback = checks.optional_string(&cx.request, "callbackURL").map(str::to_owned);
     let error = checks.optional_string(&cx.request, "errorCallbackURL").map(str::to_owned);
-    let new_user = if linking {
-        None
-    } else {
-        checks.optional_string(&cx.request, "newUserCallbackURL").map(str::to_owned)
-    };
+    let new_user =
+        if linking { None } else { checks.optional_string(&cx.request, "newUserCallbackURL").map(str::to_owned) };
     checks.done()?;
     if cx.app.auth.steam_key.is_none() {
         return Err(off());

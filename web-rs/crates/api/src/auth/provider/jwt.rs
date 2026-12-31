@@ -68,9 +68,10 @@ async fn all(app: &App) -> Result<Vec<Key>, Stop> {
 async fn create(app: &App) -> Result<(), Stop> {
     let seed = crate::id::random::<32>();
     let x = URL_SAFE_NO_PAD.encode(SigningKey::from_bytes(&seed).verifying_key().to_bytes());
-    let public = format!(r#"{{"crv":"Ed25519","x":"{x}","kty":"OKP"}}"#);
+    // As `jose` writes a JWK.
+    let public = format!(r#"{{"kty":"OKP","crv":"Ed25519","x":"{x}"}}"#);
     let d = URL_SAFE_NO_PAD.encode(seed);
-    let private = format!(r#"{{"crv":"Ed25519","d":"{d}","x":"{x}","kty":"OKP"}}"#);
+    let private = format!(r#"{{"kty":"OKP","crv":"Ed25519","x":"{x}","d":"{d}"}}"#);
     let sealed = String::from_utf8(js::stringify(&secrets::encrypt(&app.auth.secret, &private)?)?).unwrap_or_default();
     let sql = r#"insert into jwks (id, "publicKey", "privateKey", "createdAt", alg, crv)
         values ($1, $2, $3, $4, 'EdDSA', 'Ed25519')"#;

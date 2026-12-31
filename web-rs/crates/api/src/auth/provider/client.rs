@@ -4,7 +4,7 @@
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 
-use super::{bad, challenged, equal, hashed};
+use super::{bad, bad_reversed, challenged, equal, hashed};
 use crate::App;
 use crate::auth::wire::{Cx, Stop};
 use crate::js;
@@ -132,7 +132,7 @@ fn basic(header: &str) -> Option<(String, String)> {
 /// `extractClientCredentials`: the form is read as it was sent, since a name must not be there twice.
 pub fn credentials(cx: &Cx) -> Result<Credentials, Stop> {
     let request = &cx.request;
-    let repeated = |description: String| bad(400, &description, "invalid_request");
+    let repeated = |description: String| bad_reversed(400, "invalid_request", &description);
     let form = url::form_urlencoded::parse(&cx.raw).into_owned().collect::<Vec<_>>();
     let read = |name: &str| -> Result<Option<String>, Stop> {
         let values: Vec<&String> =
@@ -169,7 +169,7 @@ pub fn credentials(cx: &Cx) -> Result<Credentials, Stop> {
         let token = |c: char| c.is_ascii_alphanumeric() || "!#$%&'*+-.^_`|~".contains(c);
         let scheme = header.split(js::is_space).next().unwrap_or_default();
         if scheme.is_empty() || !scheme.chars().all(token) {
-            return Err(bad_authorization());
+            return Err(bad_reversed(400, "invalid_request", "Invalid authorization header format"));
         }
         let challenge = if scheme.eq_ignore_ascii_case("basic") { BASIC } else { scheme };
         return Err(invalid_client("unsupported authorization scheme", Some(challenge)));
@@ -181,17 +181,6 @@ pub fn credentials(cx: &Cx) -> Result<Credentials, Stop> {
         (Some(id), None) => Credentials { client_id: Some(id), secret: None, method: Some("none") },
         (None, _) => Credentials::default(),
     })
-}
-
-fn bad_authorization() -> Stop {
-    super::refuse(
-        400,
-        &super::object([
-            ("error", Some(super::text("invalid_request"))),
-            ("error_description", Some(super::text("Invalid authorization header format"))),
-        ]),
-        &[],
-    )
 }
 
 /// `validateClientCredentials`.

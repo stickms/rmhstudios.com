@@ -2,6 +2,7 @@
 //! no provider is trusted by its name, an address joins an account by itself only when both sides have confirmed it,
 //! and a member who is signed in may connect an account of another address.
 
+use super::super::account::{send_verification_code, stripe};
 use super::super::effects::{self, Change};
 use super::super::passwords::{user_by_email, user_by_id};
 use super::super::session::{self, Session, random_id};
@@ -230,8 +231,14 @@ async fn register(cx: &Cx, info: &Info, email: &str, account: &Account) -> Resul
     ];
     tx.all("auth.account.create", INSERT, values).await?;
     tx.commit().await?;
-    // `databaseHooks.user.create.after`.
+    // `databaseHooks.user.create.after`: ours, then the Stripe plugin's.
     hooks::give_handle(&cx.app, &user.id, &info.name).await;
+    let (app, id, address, name) = (cx.app.clone(), user.id.clone(), email.to_owned(), info.name.clone());
+    hooks::beside(async move { stripe::create_customer(&app, &id, &address, &name).await });
+    // `sendOnSignUp`: where mail goes out, an address the provider has not confirmed is sent a code.
+    if cx.app.auth.email && !info.email_verified {
+        hooks::beside(send_verification_code(cx.app.clone(), email.to_owned()));
+    }
     Ok(user)
 }
 

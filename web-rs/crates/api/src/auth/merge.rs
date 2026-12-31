@@ -21,11 +21,11 @@ use crate::reply::Reply;
 
 pub fn routes() -> Vec<Route> {
     vec![
-        route!(GET, "/account-merge/eligibility", eligibility),
-        route!(POST, "/account-merge/start", start),
-        route!(GET, "/account-merge/pending", pending),
-        route!(POST, "/account-merge/confirm", confirm),
-        route!(POST, "/account-merge/cancel", cancel),
+        route!(GET, "/account-merge/eligibility", eligibility).ready(),
+        route!(POST, "/account-merge/start", start).ready(),
+        route!(GET, "/account-merge/pending", pending).ready(),
+        route!(POST, "/account-merge/confirm", confirm).ready(),
+        route!(POST, "/account-merge/cancel", cancel).ready(),
     ]
 }
 
@@ -371,8 +371,7 @@ fn record(cx: &Cx, user_id: String, methods: &[String]) -> Result<(), Stop> {
     } else {
         Some(String::from_utf8_lossy(&js::stringify(&Detail { provider_ids })?).into_owned())
     };
-    let event =
-        hooks::Event { user_id, kind: "account_merged", from: Some(cx.sender()), session_id: None, detail };
+    let event = hooks::Event { user_id, kind: "account_merged", from: Some(cx.sender()), session_id: None, detail };
     let app = Arc::clone(&cx.app);
     hooks::beside(async move { hooks::record(&app, event).await });
     Ok(())

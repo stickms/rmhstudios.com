@@ -213,7 +213,11 @@ async fn use_code(app: &App, identifier: &str, given: &str) -> Result<(), Stop> 
     let value = format!("{hash}:{}", used + 1);
     let name = identifier.to_owned();
     app.db
-        .all("auth.code.back", sql, &[&id_of(identifier), &name, &value, &taken.expires_at, &taken.created_at, &At::now()])
+        .all(
+            "auth.code.back",
+            sql,
+            &[&id_of(identifier), &name, &value, &taken.expires_at, &taken.created_at, &At::now()],
+        )
         .await?;
     Err(invalid_code())
 }
@@ -282,17 +286,17 @@ struct Claims<'a> {
 }
 
 /// `createEmailVerificationToken`: a JWT signed with the secret (HS256).
-fn token(app: &App, email: &str, update_to: Option<&str>, request_type: Option<&str>, user_id: &str) -> Result<String, Stop> {
+fn token(
+    app: &App,
+    email: &str,
+    update_to: Option<&str>,
+    request_type: Option<&str>,
+    user_id: &str,
+) -> Result<String, Stop> {
     let now = At::now().0.div_euclid(1000);
     let (email, update_to) = (email.to_lowercase(), update_to.map(str::to_lowercase));
-    let claims = Claims {
-        email: &email,
-        update_to: update_to.as_deref(),
-        request_type,
-        user_id,
-        iat: now,
-        exp: now + LINK_AGE,
-    };
+    let claims =
+        Claims { email: &email, update_to: update_to.as_deref(), request_type, user_id, iat: now, exp: now + LINK_AGE };
     let said = URL_SAFE_NO_PAD.encode(js::stringify(&claims)?);
     let signed = format!("{}.{said}", URL_SAFE_NO_PAD.encode(r#"{"alg":"HS256"}"#));
     let signature = URL_SAFE_NO_PAD.encode(app.keys.hmac(signed.as_bytes()));

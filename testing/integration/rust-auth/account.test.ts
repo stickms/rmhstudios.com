@@ -398,4 +398,87 @@ describeRust('the account, in Rust as in Node', { timeout: 120_000 }, () => {
     const other = await ready();
     await both2((who) => ({ email: other.email, updateTo: moved(), requestType: 'change-email-verification', userId: other.id }));
   });
+
+  it('sign-in', async () => {
+    const good = 'correct horse 9';
+    const as = (body: (who: Member) => unknown, more: Partial<Sent> = {}) => (who: Member): Sent => ({ body: body(who), ...more });
+    for (const body of [() => ({}), () => [], (w: Member) => ({ email: w.email }), () => ({ email: 'no', password: 'x' }), (w: Member) => ({ email: w.email, password: 'x'.repeat(129) }),
+      (w: Member) => ({ email: w.email, password: 'wrong' }), () => ({ email: freshEmail('nobody'), password: good }), (w: Member) => ({ email: w.email, password: good, rememberMe: 'no' }),
+      (w: Member) => ({ email: w.email.toUpperCase(), password: good }), (w: Member) => ({ email: w.email, password: good, rememberMe: false }),
+      (w: Member) => ({ email: w.email, password: good, callbackURL: '/x' }), (w: Member) => ({ email: w.email, password: good, callbackURL: 'https://evil.test' })])
+      await both('/sign-in/email', as(body));
+    const form = (w: Member) => new URLSearchParams({ email: w.email, password: good }).toString();
+    await both('/sign-in/email', (w) => ({ body: form(w), headers: { 'content-type': 'application/x-www-form-urlencoded' } }));
+    await both('/sign-in/email', as((w) => ({ email: w.email, password: good }), { origin: 'https://evil.test' }));
+    await both('/sign-in/email', as((w) => ({ email: w.email, password: good }), { origin: false, headers: { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' } }));
+    await both('/sign-in/email', as((w) => ({ email: w.email, password: good }), { origin: false }));
+    await both('/sign-in/email', (w) => ({ body: { email: w.email, password: good }, cookie: 'a=b', origin: false }));
+    // Ten wrong passwords of one address, counted by both servers together, lock it on both.
+    const who = await ready();
+    for (let n = 0; n < 10; n++) expect((await send(SERVERS[n % 2]!, '/sign-in/email', { body: { email: who.email, password: 'wrong' } })).status).toBe(401);
+    const [node, rust] = await Promise.all(SERVERS.map((base) => send(base, '/sign-in/email', { body: { email: who.email, password: good } })));
+    expect(node!.json.code).toBe('SIGN_IN_LOCKED');
+    expect(shape(rust!)).toEqual(shape(node!));
+    for (const base of SERVERS) {
+      const ip = freshIp();
+      let last: Got | undefined;
+      for (let n = 0; n < 11; n++) last = await send(base, '/sign-in/email', { body: {}, ip });
+      expect(last!.status).toBe(429);
+    }
+  });
+
+  it('sign-up', async () => {
+    const body = (more: Record<string, unknown> = {}) => ({ name: 'acct', email: freshEmail('up'), password: 'correct horse 9', ...more });
+    for (const more of [{ name: undefined }, { name: 5 }, { name: 'x'.repeat(51) }, { email: 'no' }, { email: undefined }, { password: 'short' }, { password: '' },
+      { password: 'x'.repeat(129) }, { image: 'https://x.test/a.png' }, { image: 5 }, { handle: 'x' }, { username: 'x' }, { bannedUntil: 'x' }, { isAdmin: true },
+      { email: 'x@steam.placeholder.invalid' }, { callbackURL: 'https://evil.test' }, { callbackURL: 5 }, { rememberMe: 'x' }])
+      await both('/sign-up/email', () => ({ body: body(more) }));
+    await both('/sign-up/email', () => ({ body: [] }));
+    await both('/sign-up/email', () => ({ body: body(), origin: 'https://evil.test' }));
+    await both('/sign-up/email', (who) => ({ body: body({ email: who.email.toUpperCase() }) }));
+    for (const more of [{}, { rememberMe: false }, { image: '/images/default/avatar.png' }]) {
+      const out: { got: Got; rows: unknown }[] = [];
+      for (const base of SERVERS) {
+        const sent = body(more);
+        const got = await send(base, '/sign-up/email', { body: sent });
+        await sleep(500);
+        const email = sent.email;
+        const found = await sql(`select name, image, "emailVerified", "twoFactorEnabled", "isAdmin", handle is not null as handle,
+            "stripeCustomerId", (select count(*)::int from session s where s."userId" = u.id) as sessions,
+            (select json_agg(a."providerId") from account a where a."userId" = u.id) as accounts,
+            (select json_agg(e.kind order by e.kind) from security_event e where e."userId" = u.id) as events
+          from "user" u where email = $1`, [email]);
+        out.push({ got, rows: found });
+      }
+      expect(shape(out[1]!.got)).toEqual(shape(out[0]!.got));
+      expect(out[1]!.rows).toEqual(out[0]!.rows);
+    }
+    // Two at once with one address: one account.
+    for (const base of SERVERS) {
+      const sent = body();
+      const got = await Promise.all([base, base].map((server) => send(server, '/sign-up/email', { body: sent })));
+      expect(got.map((g) => g.status).sort()).toEqual([200, 422]);
+    }
+  });
+
+  it('no page of another site posts here', async () => {
+    const paths: [string, (who: Member) => unknown][] = [
+      ['/update-user', () => ({ name: 'x' })], ['/update-session', () => ({})], ['/delete-user', () => ({})],
+      ['/request-password-reset', (who) => ({ email: who.email })], ['/reset-password', () => ({ newPassword: 'abcdefgh', token: 'x' })],
+      ['/change-password', () => ({ currentPassword: 'correct horse 9', newPassword: 'abcdefgh' })], ['/verify-password', () => ({ password: 'x' })],
+      ['/change-email', () => ({ newEmail: 'a@b.co' })], ['/send-verification-email', (who) => ({ email: who.email })],
+      ['/email-otp/send-verification-otp', (who) => ({ email: who.email, type: 'email-verification' })],
+      ['/email-otp/verify-email', (who) => ({ email: who.email, otp: '1' })],
+    ];
+    const who = await ready();
+    for (const [path, body] of paths) {
+      for (const origin of ['https://evil.test', false, 'null'] as const) {
+        const [node, rust] = await Promise.all(SERVERS.map((base) => send(base, path, { body: body(who), cookie: who.cookie, origin })));
+        expect(node!.status, path).toBe(403);
+        expect(shape(rust!), path).toEqual(shape(node!));
+      }
+      const [node, rust] = await Promise.all(SERVERS.map((base) => send(base, path, { body: 'a=b', headers: { 'content-type': 'application/x-www-form-urlencoded' } })));
+      expect(shape(rust!), path).toEqual(shape(node!));
+    }
+  });
 });

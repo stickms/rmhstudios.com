@@ -107,7 +107,8 @@ async fn request_reset(cx: &mut Cx) -> Result<Reply, Stop> {
         status: bool,
         message: &'static str,
     }
-    let answer = Out { status: true, message: "If this email exists in our system, check your email for the reset link" };
+    let answer =
+        Out { status: true, message: "If this email exists in our system, check your email for the reset link" };
     let Some(user) = user_by_email(cx, &email).await? else {
         // As much work as an account's, so that the time says nothing.
         verification::find(&cx.app, "dummy-verification-token").await?;
@@ -284,8 +285,7 @@ async fn change(cx: &mut Cx) -> Result<Reply, Stop> {
     }
     let user_id = signed.user.id.clone();
     let stored = credential(cx, &user_id).await?.flatten().filter(|hash| !hash.is_empty());
-    let stored = stored
-        .ok_or_else(|| refused(400, "CREDENTIAL_ACCOUNT_NOT_FOUND", "Credential account not found"))?;
+    let stored = stored.ok_or_else(|| refused(400, "CREDENTIAL_ACCOUNT_NOT_FOUND", "Credential account not found"))?;
     let hash = secrets::hash_password(&new).await?;
     if !secrets::verify_password(&stored, &current).await? {
         return Err(wrong_current());

@@ -4,8 +4,9 @@
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::{Digest, Sha256};
 
+use super::super::provider::Carried;
 use super::super::session::{Signed, random_of};
-use super::super::wire::{Cx, Stop, bare, redirect};
+use super::super::wire::{Cx, Stop, redirect};
 use super::super::{Config, secrets, verification};
 use crate::js::{self, At, Json};
 
@@ -75,6 +76,8 @@ pub struct State {
     pub error_url: String,
     pub new_user_url: Option<String>,
     pub link: Option<Link>,
+    /// An app's request to sign in that went over with it (`serverContext`).
+    pub context: Option<Json>,
 }
 
 /// `onAPIError.errorURL`.
@@ -92,11 +95,7 @@ pub fn with_error(to: &str, code: &str, description: Option<&str>) -> String {
     let query = params.finish();
     const NOWHERE: &str = "https://better-auth.invalid";
     let relative = to.starts_with('/');
-    let parsed = if relative {
-        url::Url::parse(NOWHERE).and_then(|base| base.join(to))
-    } else {
-        url::Url::parse(to)
-    };
+    let parsed = if relative { url::Url::parse(NOWHERE).and_then(|base| base.join(to)) } else { url::Url::parse(to) };
     // Where to go was checked before it was kept, so both of these are a path of the site.
     let Ok(mut parsed) = parsed else { return "/".to_owned() };
     if relative && parsed.origin().ascii_serialization() != NOWHERE {
@@ -153,6 +152,7 @@ fn read(data: &Json, error_page: &str) -> Option<(State, f64, Option<String>)> {
         error_url,
         new_user_url: optional("newUserURL")?,
         link,
+        context: data.get("serverContext").cloned(),
     };
     Some((state, data.get("expiresAt")?.as_f64()?, optional("oauthState")?))
 }
@@ -178,6 +178,10 @@ pub async fn parse(cx: &mut Cx, value: &str) -> Result<State, Stop> {
     }
     if expires < At::now().0 as f64 {
         return Err(refuse(&state.error_url, "state_mismatch"));
+    }
+    // What the body carries comes first; else the state's, so that a sign-in goes on to the app that asked for it.
+    if cx.made.oauth.is_none() {
+        cx.made.oauth = state.context.as_ref().and_then(Carried::from_server_context);
     }
     Ok(state)
 }
@@ -217,50 +221,6 @@ pub fn challenge(verifier: &str) -> String {
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
 }
 
-/// The hook of the OAuth provider on a body with `oauth_query` (somebody signing in on the way to another app): its
-/// signature is checked, and what it asked for is what `/sign-in/social` keeps as `serverContext`.
-pub fn oauth_query(cx: &Cx) -> Result<Option<Json>, Stop> {
-    let Some(given) = cx.request.field("oauth_query").filter(|value| {
-        !value.is_null() && value.as_bool() != Some(false) && value.as_str() != Some("") && value.as_f64() != Some(0.0)
-    }) else {
-        return Ok(None);
-    };
-    let refuse = || {
-        let body = bytes::Bytes::from_static(br#"{"error":"invalid_signature"}"#);
-        Stop::Said(Box::new(bare(400, body)))
-    };
-    let text = given.as_str().ok_or_else(refuse)?;
-    let text = text.strip_prefix('?').unwrap_or(text);
-    let pairs: Vec<(String, String)> = url::form_urlencoded::parse(text.as_bytes()).into_owned().collect();
-    let first = |name: &str| pairs.iter().find(|(known, _)| known == name).map(|(_, value)| value.as_str());
-    let form = |pairs: &[&(String, String)]| {
-        url::form_urlencoded::Serializer::new(String::new())
-            .extend_pairs(pairs.iter().map(|(name, value)| (name, value)))
-            .finish()
-    };
-    let mut signed: Vec<&(String, String)> = pairs.iter().filter(|(name, _)| name != "sig").collect();
-    signed.sort_by(|a, b| {
-        a.0.encode_utf16().cmp(b.0.encode_utf16()).then_with(|| a.1.encode_utf16().cmp(b.1.encode_utf16()))
-    });
-    let url_safe = |text: &str| text.trim_end_matches('=').replace('+', "-").replace('/', "_");
-    let ours = url_safe(&cx.app.keys.signature(&form(&signed)));
-    let theirs = first("sig").map(|sig| url_safe(&sig.replace(' ', "+")));
-    let expires = first("exp").map_or(0.0, js::number);
-    if pairs.iter().filter(|(name, _)| name == "sig").count() != 1
-        || !theirs.is_some_and(|theirs| secrets::same(theirs.as_bytes(), ours.as_bytes()))
-        || !(expires * 1000.0 >= At::now().0 as f64)
-    {
-        return Err(refuse());
-    }
-    let asked: Vec<&(String, String)> =
-        pairs.iter().filter(|(name, _)| !["sig", "exp", "ba_iat", "ba_pl"].contains(&name.as_str())).collect();
-    let mut context = vec![("query".to_owned(), Json::String(form(&asked)))];
-    if let Some(at) = first("ba_iat").map(js::number).filter(|at| at.is_finite() && *at > 0.0) {
-        context.push(("signedQueryIssuedAtMs".to_owned(), Json::Number(at.trunc())));
-    }
-    Ok(Some(Json::Object(context)))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -272,6 +232,9 @@ mod tests {
         assert_eq!(with("/e?a=1#top"), "/e?a=1&error=no_code#top");
         assert_eq!(with("/a/../e?"), "/e?error=no_code");
         assert_eq!(with("https://rmhstudios.com"), "https://rmhstudios.com/?error=no_code");
-        assert_eq!(with_error("/e", "access_denied", Some("no thanks")), "/e?error=access_denied&error_description=no+thanks");
+        assert_eq!(
+            with_error("/e", "access_denied", Some("no thanks")),
+            "/e?error=access_denied&error_description=no+thanks"
+        );
     }
 }
