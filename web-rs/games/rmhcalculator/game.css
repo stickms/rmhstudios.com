@@ -1,16 +1,17 @@
 /* The React page's own sheets on the site's theme tokens, and Tailwind's classes as this page's Rust names them. */
-@import '../../../app/globals.css';
-@import '../../../app/styles/steel-rules.css';
-@import '../../../app/fonts/rmhcalculator.css';
-@import '../../../components/ui/keycap.css';
-@import '../../../components/ui/choice-group.css';
-@import '../../../components/ui/liquid.css';
-@import '../../../components/ui/dialog.css';
-@import '../../../components/rmhcalculator/rmhcalculator.css';
+@import "tailwindcss" source(none);
+@import "../../../app/globals.css";
+@import "../../../app/styles/steel-rules.css";
+@import "../../../app/fonts/rmhcalculator.css";
+@import "../../../components/ui/keycap.css";
+@import "../../../components/ui/choice-group.css";
+@import "../../../components/ui/liquid.css";
+@import "../../../components/ui/dialog.css";
+@import "../../../components/rmhcalculator/rmhcalculator.css";
 @source './src';
 
 /* The busy glyph spins unless motion is stilled. */
-html[data-jelly-motion='still'] .rmhcalc .animate-spin {
+html[data-jelly-motion="still"] .rmhcalc .animate-spin {
   animation: none;
 }
 /* The skeleton of the saved list. */

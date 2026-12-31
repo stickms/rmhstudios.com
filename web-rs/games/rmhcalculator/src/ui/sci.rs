@@ -138,8 +138,8 @@ pub fn chip(tape: &Tape, now: f64, class: &str) -> Html {
                 @match run {
                     Run::Working => span class="rmhcalc-live__dots" { span {} span {} span {} },
                     Run::Live => span class="rmhcalc-live__dot" {},
-                    Run::Done => (icon("check")),
-                    _ => (icon("square")),
+                    Run::Done => (icon("done")),
+                    _ => (icon("stopped")),
                 }
             }
             span { (run_word(t, run)) }
@@ -189,10 +189,12 @@ pub fn tape_view(
             div class="rmhcalc-tape__head" {
                 h2 id=(title) class="rmhcalc-tape__title rmhcalc-t-label" { (caps(&html! { (t.s("reasoning-done", "Reasoning")) })) }
                 (chip(tape, now, ""))
+                span role="presentation" class="inline-flex" {
                 button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm"
                     class=(ui::button_class(Variant::Ghost, Size::Icon, "rmhcalc-tape__toggle")) aria-label=(show) title=(show)
                     aria-expanded=(if tape.open { "true" } else { "false" }) aria-controls=(body) data-do=(act(toggle)) {
                     (icon("chevron-down"))
+                }
                 }
             }
             div class="rmhcalc-tape__body" id=(body) {

@@ -2,8 +2,8 @@
  * What the calculator in Rust takes from the TypeScript as data (`pnpm games:tables`): the keypad, the units of the
  * notebook, the examples and the drawings of the icons, each written to `data/<name>.json`.
  */
-import { createElement, type ComponentType } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement, type ComponentType } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import {
   ArrowLeft,
   Check,
@@ -27,22 +27,42 @@ import {
   Trash2,
   TriangleAlert,
   X,
-} from 'lucide-react';
-import { EXAMPLES } from '@/components/rmhcalculator/GraphingCalculator';
-import { FN_KEYS, FN_NARROW, FN_WIDE, KEYS, MAIN, MAIN_KEYS } from '@/components/rmhcalculator/keys';
-import { UNITS } from '@/lib/rmhcalculator/notebook';
+} from "lucide-react";
+import { EXAMPLES } from "@/components/rmhcalculator/GraphingCalculator";
+import {
+  FN_KEYS,
+  FN_NARROW,
+  FN_WIDE,
+  KEYS,
+  MAIN,
+  MAIN_KEYS,
+} from "@/components/rmhcalculator/keys";
+import { UNITS } from "@/lib/rmhcalculator/notebook";
 
-const icons: Record<string, ComponentType<{ 'aria-hidden'?: boolean; strokeWidth?: number }>> = {
+// The strokes React gives where it does not take the library's own.
+const strokes: Record<string, number> = {
+  back: 1.75,
+  pi: 1.75,
+  sqrt: 1.75,
+  done: 2.5,
+  stopped: 2.5,
+};
+
+const icons: Record<
+  string,
+  ComponentType<{ "aria-hidden"?: boolean; strokeWidth?: number }>
+> = {
   back: Delete,
   pi: Pi,
   sqrt: Radical,
-  'arrow-left': ArrowLeft,
+  "arrow-left": ArrowLeft,
   check: Check,
-  'chevron-down': ChevronDown,
-  'circle-alert': CircleAlert,
-  'circle-slash': CircleSlash,
+  done: Check,
+  "chevron-down": ChevronDown,
+  "circle-alert": CircleAlert,
+  "circle-slash": CircleSlash,
   copy: Copy,
-  'line-chart': LineChart,
+  "line-chart": LineChart,
   link: Link2,
   loader: LoaderCircle,
   notebook: NotebookPen,
@@ -51,7 +71,7 @@ const icons: Record<string, ComponentType<{ 'aria-hidden'?: boolean; strokeWidth
   rotate: RotateCcw,
   save: Save,
   sigma: Sigma,
-  square: Square,
+  stopped: Square,
   trash: Trash2,
   warning: TriangleAlert,
   x: X,
@@ -62,9 +82,9 @@ export default {
     keys: Object.values(KEYS).map((k) => ({
       id: k.id,
       tone: k.tone,
-      text: 'text' in k.legend ? k.legend.text : null,
-      sup: 'text' in k.legend ? (k.legend.sup ?? null) : null,
-      glyph: 'glyph' in k.legend ? k.legend.glyph : null,
+      text: "text" in k.legend ? k.legend.text : null,
+      sup: "text" in k.legend ? (k.legend.sup ?? null) : null,
+      glyph: "glyph" in k.legend ? k.legend.glyph : null,
       insert: k.insert ?? null,
       action: k.action ?? null,
       func: Boolean(k.fn),
@@ -77,10 +97,17 @@ export default {
     fnKeys: FN_KEYS,
     mainKeys: MAIN_KEYS,
   },
-  units: Object.entries(UNITS).map(([name, u]) => ({ name, dim: u.dim, f: u.f, label: u.label })),
+  units: Object.entries(UNITS).map(([name, u]) => ({
+    name,
+    dim: u.dim,
+    f: u.f,
+    label: u.label,
+  })),
   examples: EXAMPLES,
   icons: Object.entries(icons).map(([name, Icon]) => [
     name,
-    renderToStaticMarkup(createElement(Icon, { 'aria-hidden': true })),
+    renderToStaticMarkup(
+      createElement(Icon, { "aria-hidden": true, strokeWidth: strokes[name] }),
+    ),
   ]),
 };

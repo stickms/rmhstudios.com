@@ -82,11 +82,6 @@ impl Notebooks {
         }
     }
 
-    /// Which document is shown: the print never compares one with another.
-    fn document(&self) -> String {
-        format!("{}:{}", self.generation, self.open().id.unwrap_or_default())
-    }
-
     /// Looks again after the typing rests.
     fn settle(&mut self, cx: &mut Cx<Up>) {
         self.typing += 1;
@@ -103,8 +98,9 @@ impl Notebooks {
                 Line::Empty => String::new(),
             })
             .collect();
-        self.status = match results.get(self.caret) {
-            Some(Line::Error { message }) => Some((self.caret + 1, message.clone())),
+        let line = self.open().body.encode_utf16().take(self.caret).filter(|unit| *unit == 10).count();
+        self.status = match results.get(line) {
+            Some(Line::Error { message }) => Some((line + 1, message.clone())),
             _ => None,
         };
         let document = self.generation * 1000 + self.saved.len() as u32;
@@ -203,9 +199,9 @@ pub fn update(app: &mut App, msg: Msg, cx: &mut Cx<Up>) {
         }
         Msg::Caret(at) => {
             let at: usize = at.parse().unwrap_or_default();
-            let line = n.open().body.encode_utf16().take(at).filter(|unit| *unit == 10).count();
-            if line != n.caret {
-                n.caret = line;
+            // Where in the text, not on which line: the text of this very press may not have been heard yet.
+            if at != n.caret {
+                n.caret = at;
                 n.settle(cx);
             }
         }
@@ -278,7 +274,6 @@ pub fn view(app: &App) -> Html {
     let nb = n.open();
     let results = evaluate(&nb.body);
     let rows = nb.body.split('\n').count().max(MIN_ROWS);
-    let document = n.document();
     html! {
         section class="rmhcalc-paper rmhcalc-nb" data-arrive=[app.arrival.then_some("")] {
             (marks())
@@ -323,7 +318,7 @@ pub fn view(app: &App) -> Html {
                     @for i in 0..results.len() { li { (i + 1) } }
                 }
                 div class="rmhcalc-nb__editor" {
-                    textarea data-key=(document) data-slot="textarea" class={ (ui::TEXTAREA) " rmhcalc-nb__input" } rows=(rows) wrap="off"
+                    textarea data-slot="textarea" class={ (ui::TEXTAREA) " rmhcalc-nb__input" } rows=(rows) wrap="off"
                         spellcheck="false" autocapitalize="off" autocorrect="off" maxlength="10000" dir="auto"
                         aria-label=(f.s("calc-editor", "Notebook lines")) data-value=(nb.body)
                         data-input=(act(&up(Msg::Body("$value".into())))) data-caret=(act(&up(Msg::Caret("$value".into())))) { (nb.body) }

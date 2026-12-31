@@ -346,9 +346,9 @@ impl App {
                                 tabindex=(if on { "0" } else { "-1" }) data-tab-active=(if on { "true" } else { "false" })
                                 data-do=(act(&Msg::Mode(mode)))
                                 class=(if on {
-                                    "min-h-9 items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors pointer-coarse:min-h-11 text-site-text relative flex shrink-0 whitespace-nowrap after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-site-text after:content-[''] after:opacity-100"
+                                    "min-h-9 items-center gap-1.5 py-2.5 text-sm font-medium transition-colors pointer-coarse:min-h-11 text-site-text relative flex shrink-0 whitespace-nowrap after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-site-text after:content-[''] after:opacity-100"
                                 } else {
-                                    "min-h-9 items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors pointer-coarse:min-h-11 text-site-text-muted hover:text-site-text relative flex shrink-0 whitespace-nowrap after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-site-text after:content-[''] after:opacity-0"
+                                    "min-h-9 items-center gap-1.5 py-2.5 text-sm font-medium transition-colors pointer-coarse:min-h-11 text-site-text-muted hover:text-site-text relative flex shrink-0 whitespace-nowrap after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-site-text after:content-[''] after:opacity-0"
                                 }) {
                                 span class="liquid-tabs__label relative z-1" { (label(mode)) }
                             }
