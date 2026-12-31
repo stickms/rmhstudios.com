@@ -79,8 +79,8 @@ pub fn casual_badge(level: i32) -> Show {
     show("models/vgui/12v12_badge.mdl", level / 25, &parts, 2)
 }
 
-/// The badge of one of the 13 Competitive ranks (`CGlickoProgressionDesc::SetupBadgePanel`): in each three laurels come,
-/// and then a star.
+/// The badge of one of the 13 Competitive ranks (`CGlickoProgressionDesc::SetupBadgePanel`): in each three laurels
+/// come, and then a star.
 pub fn competitive_badge(level: i32) -> Show {
     let (at, top) = (level - 1, level == 13);
     let part = |is: bool| i32::from(top || is);

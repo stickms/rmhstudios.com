@@ -195,7 +195,8 @@ impl<'a> Page<'a> {
                 TABS,
                 &["Tab", &at.to_string()].concat(),
                 &keys![
-                    "controlname": "CExButton", "labeltext": words.as_str(), "command": ["_tab ", &at.to_string()].concat(),
+                    "controlname": "CExButton", "labeltext": words.as_str(),
+                    "command": ["_tab ", &at.to_string()].concat(),
                     "xpos": num(x), "ypos": num(y + if on { 2.0 } else { 4.0 } * px), "wide": num(w),
                     "tall": num(tall - if on { 1.0 } else { 3.0 } * px), "zpos": if on { "100" } else { "0" },
                     "border_default": border, "border_armed": border, "defaultfgcolor_override": color,
@@ -293,8 +294,8 @@ impl<'a> Page<'a> {
         let gap = common.units(own.num("auto_layout_horizontal_buffer", 0.0));
         for (at, (more, inner)) in buttons.into_iter().enumerate() {
             let mut keys = keys![
-                "controlname": if has_picture { "CExImageButton" } else { "CExButton" }, "xpos": num(at as f64 * (w + gap)),
-                "ypos": "0", "wide": num(w), "tall": num(tall), "command": ["_nav ", &at.to_string()].concat(),
+                "controlname": if has_picture { "CExImageButton" } else { "CExButton" },
+                "xpos": num(at as f64 * (w + gap)), "ypos": "0", "wide": num(w), "tall": num(tall), "command": ["_nav ", &at.to_string()].concat(),
             ];
             let color = |key: &str| look.get(key).filter(|color| at == active && !color.is_empty());
             if let Some(color) = color("selectedbgcolor_override") {

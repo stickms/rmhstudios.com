@@ -9,11 +9,12 @@ fn hash(text: &str) -> u32 {
     text.bytes().fold(0x811c_9dc5, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193))
 }
 
-/// As script writes it: a whole number has no point.
+/// As script writes it: a whole number has no point. A small one is as `tiny` of `compare/base.ts` leaves it.
 fn plain(value: Value) -> Value {
     match value {
         Value::Number(n) => match n.as_f64() {
             Some(f) if f.fract() == 0.0 && f.abs() < 9e15 => Value::from(f as i64),
+            Some(f) if f.abs() < 1e-4 => Value::from(vec!["tiny".into(), plain((f * 2f64.powi(80)).into())]),
             _ => Value::Number(n),
         },
         Value::Array(all) => all.into_iter().map(plain).collect(),

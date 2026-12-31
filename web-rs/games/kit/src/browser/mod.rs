@@ -78,6 +78,11 @@ fn json<T: serde::de::DeserializeOwned + Default>(id: &str) -> T {
     crate::json::read(&text).unwrap_or_default()
 }
 
+/// [`Start::asset`], for a game's own browser code, which has no `Start`.
+pub fn asset(path: &str) -> String {
+    json::<Seed>("play-seed").assets.unwrap_or_default().of(path)
+}
+
 /// Starts `G` on the page the server drew for it.
 pub fn run<G: Game>() {
     report::install(G::ID, G::NAME);

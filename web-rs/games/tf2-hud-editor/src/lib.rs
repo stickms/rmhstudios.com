@@ -116,12 +116,26 @@ pub enum Msg {
     ToastGone(u32),
     #[serde(skip)]
     Keep(u32),
+    /// The keys rest since the edit of this number.
+    #[serde(skip)]
+    Rested(u32),
     #[serde(skip)]
     SaveBy(u32),
     #[serde(skip)]
     Hud(Option<Box<Hud>>, u16),
     #[serde(skip)]
     Heard(Live),
+}
+
+impl Msg {
+    /// Comes while a file is typed in, and needs nothing that follows from its text.
+    fn is_typing(&self) -> bool {
+        match self {
+            Self::Code(_) | Self::Keep(_) | Self::Rested(_) | Self::ToastGone(_) => true,
+            Self::Heard(Live::Event(name, _)) => name.starts_with("code:") || name == "kept",
+            _ => false,
+        }
+    }
 }
 
 pub(crate) enum Place {
@@ -446,6 +460,7 @@ impl Editor {
             }
             Msg::ZipYes => self.import(cx),
             Msg::ToastGone(id) => core.toasts.end(id),
+            Msg::Rested(edits) => _ = core.rested(edits),
             Msg::Keep(edits) => {
                 if edits == core.edits && matches!(self.place, Place::Editor) {
                     self.keep(cx);
@@ -459,6 +474,13 @@ impl Editor {
             Msg::Hud(hud, status) => self.hud_came(hud, status, cx),
             Msg::Heard(what) => self.heard(what, cx),
         }
+    }
+
+    /// What is made from the files is made anew where they are others now.
+    fn follow(&mut self, cx: &mut Cx<Msg>) {
+        self.core.follow(cx);
+        self.inspector.follow(&mut self.core, cx);
+        self.preview.follow(&mut self.core, cx);
     }
 
     /// Writes the draft to this device, and the address says which it is.
@@ -544,6 +566,11 @@ impl Game for Editor {
     }
 
     fn update(&mut self, msg: Msg, cx: &mut Cx<Msg>) {
+        // Anything but typing finds all as it is now.
+        if self.core.is_held() && !msg.is_typing() {
+            self.core.rested(self.core.edits);
+            self.follow(cx);
+        }
         self.act(msg, cx);
         // Something asked the assistant.
         if self.core.question.is_some() {
@@ -552,9 +579,9 @@ impl Game for Editor {
             }
             self.assistant.asked(&mut self.core, cx);
         }
-        self.core.follow(cx);
-        self.inspector.follow(&mut self.core, cx);
-        self.preview.follow(&mut self.core, cx);
+        if !self.core.is_held() {
+            self.follow(cx);
+        }
         self.code.follow(&self.core, cx);
     }
 
@@ -585,7 +612,9 @@ impl Game for Editor {
 
     fn frame(&mut self, cx: &mut Cx<Msg>) {
         self.core.tick(cx.now, &mut self.ticked);
-        self.core.follow(cx);
+        if !self.core.is_held() {
+            self.core.follow(cx);
+        }
         self.preview.frame(&mut self.core, cx);
     }
 

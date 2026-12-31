@@ -9,6 +9,7 @@ the site's globe, grounds or sheets.
 ```
 web-rs/games/<id>/          one crate, one game
   page.json                 ground and ink colours, faces to ask for early, `most` (KB) if it may weigh over 200
+  js/                       libraries it keeps in JavaScript, built into a script of its own (`chunk` in page.json)
   game.css                  imports the React page's sheet; Tailwind if it begins with @import 'tailwindcss'
   cover.html                what stands there before the script runs (a test writes it)
   tables.ts  → data/*.json  → build.rs → `static`s
@@ -32,14 +33,20 @@ web-rs/games/gl/            the 3D renderer, and its proof beside three.js
 
 ### More addresses than one, and apps
 
-`page.json` says what no `feature.ts` does:
+`page.json` says what no `feature.ts` does. `scripts/web-rs/play.ts` describes each field; the ones for a page that is
+not one game at one address:
 
-- `app`: `path`, `namespaces` and `back` (where its way out leads) of an app that is not under `features/`.
-- `pages`: the addresses one crate draws, `$x` standing for any one part. Each has its own head: `head` is what its React
-  route gives `buildMeta`, `noindex` the title of a page kept out of the index, `crumbs` the pages above it. The game
-  reads where it is with `Start::path()`. An address that is not listed stays React's.
-- `waits`: why an address is React's for now, though it is written. `WEB_RS_WAITING=1` draws it, on a machine of one's own.
-- `members`: a visitor gets React's page, which sends them to sign in.
+| Field | What it says |
+| --- | --- |
+| `app` | `path`, `namespaces` and `back` (where its way out leads) of an app with no `feature.ts`. `namespaces` beside it adds catalogs to a feature's |
+| `pages` | The addresses one crate draws, `$x` standing for any one part. The game reads its own with `Start::path()`; one not listed is React's |
+| Head of a page | `head`: what its React route gives `buildMeta`. `noindex`: the title of one kept out of the index. `crumbs`: the pages above it |
+| `layout` | The pages stand inside a layout route: their heads add to the listed one |
+| `members`, `unless` | A visitor gets React's page, which sends them to sign in; `unless` names a share link that opens it. A page may differ from its game |
+| `react`, `reactQuery` | An address a `$` one would take, and a `name=value` in the address, that stay React's |
+| `waits` | Why an address is React's for now, though it is written. `WEB_RS_WAITING=1` draws it, on a machine of one's own |
+| `hub`, `siteHub` | The variable with the address of a hub of the game's own, and a page that is on the site's all the same |
+| `chunk`, `shim` | Its own JavaScript, for libraries that stay in it: loaded when first asked for, or run before the game |
 
 What several crates share, and is no game's, is a crate in `web-rs/crates/`: `tf2-hud` and `tf2-loadout` have the logic
 of the TF2 tools with no page in it, `tf2-stage` their 3D, `tf2-ui` the controls of their pages: buttons, menus,

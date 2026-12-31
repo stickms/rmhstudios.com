@@ -1,6 +1,6 @@
-//! The loading screen: `CTFStatsSummaryPanel` with the map's card, its picture and who made it or who won most duels, or
-//! for Mann vs. Machine the player's records. Over it is the engine's own loading box (`CLoadingDialog`), in the corner
-//! at the bottom right. The names are samples.
+//! The loading screen: `CTFStatsSummaryPanel` with the map's card, its picture and who made it or who won most duels,
+//! or for Mann vs. Machine the player's records. Over it is the engine's own loading box (`CLoadingDialog`), in the
+//! corner at the bottom right. The names are samples.
 
 use tf2_hud::js::round;
 use tf2_hud::scene::{Op, Panel};

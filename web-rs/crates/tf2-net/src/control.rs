@@ -5,7 +5,7 @@ use serde_json::Value;
 use source_sim::net::lobby::{self, Arg, ExtraCommand};
 use tf2_loadout::loadout::{EffectPlacement, LoadoutEntry, LoadoutSlots, MAX_SEED};
 
-use crate::json::{self, digits, flag, int, list, maybe, number, object, one_of, quoted, short, text, whole, within};
+use crate::json::{self, digits, flag, int, list, maybe, number, object, one_of, quoted, text, whole, within};
 use crate::wire::{TAG_CONTROL, control};
 use crate::words::{
     CHAT_MAX, Goodbye, MAX_PLAYERS, MIN_PLAYERS, NAME_MAX, Path, ROOM_MODES, ROOM_NAME_MAX, USER_ID_MAX,
@@ -54,8 +54,8 @@ impl Command {
             }
             "extra" => Command::Extra(lobby::extra_command(of)?),
             "chat" => {
-                let said = lobby::chat(of)?;
-                Command::Chat { text: said.text, team_only: said.team_only == Some(true) }
+                let line = text(of, "text", CHAT_MAX * 2).filter(|line| !line.is_empty())?;
+                Command::Chat { text: line.into(), team_only: maybe(of, "teamOnly", Value::as_bool)? == Some(true) }
             }
             "loadout" => Command::Loadout { class: one_of(of.get("cls")?, &CLASSES)?, slots: slots(of.get("slots")?)? },
             _ => return None,
@@ -396,7 +396,7 @@ impl HeldSeat {
     /// Whether it says what a hub could have said.
     pub(crate) fn is_sound(&self) -> bool {
         (1..=MOST_PLAYER_ID).contains(&self.player_id)
-            && self.user_id.as_ref().is_none_or(|id| short(&Value::from(id.as_str()), USER_ID_MAX).is_some())
-            && json::units(&self.name) <= NAME_MAX
+            && self.user_id.as_ref().is_none_or(|id| id.chars().count() <= USER_ID_MAX)
+            && self.name.chars().count() <= NAME_MAX
     }
 }

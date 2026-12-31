@@ -6,6 +6,8 @@ use kit::Live;
 use kit::browser::{document, on, window};
 use serde::Deserialize;
 use tf2_ui::page::Say;
+
+use crate::io::put as put_bytes;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 use web_sys::{Element, HtmlElement, HtmlTextAreaElement, KeyboardEvent};
@@ -96,6 +98,14 @@ fn begin(say: &Say) {
     on(&window(), "resize", move |_| {
         if let Some((around, _)) = field() {
             seen(&say_size, &around);
+        }
+    });
+    let say_typed = say.clone();
+    on(&document(), "input", move |event| {
+        let target = event.target().and_then(|el| el.dyn_into::<Element>().ok());
+        if let Some(field) = own(target) {
+            put_bytes(super::TYPED, field.value().into_bytes());
+            tell(&say_typed, "typed", &());
         }
     });
     let say_at = say.clone();

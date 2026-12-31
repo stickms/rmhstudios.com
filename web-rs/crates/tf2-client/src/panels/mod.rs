@@ -12,6 +12,7 @@ pub mod events;
 mod feed;
 pub mod files;
 mod match_bar;
+pub mod menus;
 mod meters;
 pub mod moments;
 mod mvm;
@@ -22,6 +23,7 @@ mod player;
 mod points;
 pub mod prints;
 pub mod scene;
+pub mod selection;
 mod targets;
 pub mod test;
 mod view;
@@ -50,7 +52,8 @@ use crate::scene::Source;
 /// What the game's code sets on a panel, over what its file says.
 pub type Over = Vec<(&'static str, String)>;
 
-/// All that the panels are made from.
+/// All that the panels are made from, for one frame. The source is made for the frame too, over the page's own
+/// (`read: &|path| (page.read)(path)`), or all else would have to live as long as that.
 #[derive(Clone, Copy)]
 pub struct Live<'a> {
     pub state: &'a State,

@@ -135,3 +135,14 @@ export function spoil(d: Dice, value: unknown): unknown {
   const { [key]: had, ...rest } = value as Record<string, unknown>;
   return d.odds(0.3) ? rest : { ...rest, [key]: spoil(d, had) };
 }
+
+/**
+ * The two languages write small numbers in different ways, which says nothing of the numbers: they are made large, by a
+ * power of two that changes no digit.
+ */
+export function tiny(v: unknown): unknown {
+  if (typeof v === 'number') return v !== 0 && Math.abs(v) < 1e-4 ? ['tiny', v * 2 ** 80] : v;
+  if (Array.isArray(v)) return v.map(tiny);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, one]) => [k, tiny(one)]));
+  return v;
+}

@@ -10,13 +10,12 @@
       "head": {
         "title": "TF2 Loadout Previewer | RMH Studios",
         "description": "Build a loadout for every TF2 class: weapons, cosmetics, paints, unusuals, taunts."
-      },
-      "waits": "not yet checked with real models, nor against the real save, like and fork routes"
+      }
     },
     {
       "path": "/tf2/loadout/l/$slug",
       "noindex": "TF2 Loadout",
-      "waits": "not yet checked with real models, nor against the real save, like and fork routes"
+      "description": "A Team Fortress 2 loadout somebody shared: its weapons, cosmetics, paints and effects, on the player in 3D."
     }
   ]
 }

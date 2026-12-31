@@ -99,6 +99,12 @@ impl Overlay {
     pub fn is(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.files, &other.files)
     }
+    /// Whether the same files are in both, deleted or not, whatever is in them.
+    pub fn has_names_of(&self, other: &Self) -> bool {
+        self.is(other)
+            || self.len() == other.len()
+                && self.files.iter().zip(&*other.files).all(|(a, b)| a.path == b.path && a.file.is_some() == b.file.is_some())
+    }
     /// In the order they came.
     pub fn iter(&self) -> impl Iterator<Item = (&Rc<str>, Option<&File>)> {
         let mut all: Vec<_> = self.files.iter().collect();
