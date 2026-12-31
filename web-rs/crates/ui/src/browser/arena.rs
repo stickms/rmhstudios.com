@@ -7,6 +7,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Element, Event, HtmlButtonElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement};
 
 use super::dom::{all, build, esc, find, served, set_attr};
+use super::jams;
 use super::{api, document, listen, stay};
 use crate::i18n::use_t;
 use crate::islands::dialog::{self, Dialog, Look};
@@ -16,11 +17,12 @@ use crate::islands::toast;
 pub fn attach() {
     let Ok(Some(root)) = document().query_selector(".ar-page") else { return };
     localize(&root);
-    for name in ["click", "submit", "change", "input"] {
+    for name in ["click", "submit", "change", "input", "keydown"] {
         let page = root.clone();
         listen(&root, name, false, move |event| match event.type_().as_str() {
             "click" => clicked(&page, &event),
             "submit" => submitted(&page, &event),
+            "keydown" => jams::keyed(&page, &event),
             _ => changed(&page, &event),
         });
     }
@@ -48,7 +50,7 @@ fn here() -> String {
 }
 
 /// What is live on the page, as the server now has it. When the server says React draws it now, so it is loaded.
-async fn reread(page: &Element) {
+pub(super) async fn reread(page: &Element) {
     let fresh = served(&here()).await.and_then(|doc| doc.query_selector(".ar-live").ok().flatten());
     let (Some(fresh), Some(old)) = (fresh, find::<Element>(page, ".ar-live")) else {
         let _ = leptos::prelude::window().location().reload();
@@ -143,7 +145,17 @@ fn clicked(page: &Element, event: &Event) {
         "host" => return host(page),
         "new-wager" => return new_wager(page),
         "yours-more" => return more(page, &pressed),
+        "seed-boards" => {
+            let t = use_t("c-tournaments");
+            let done = said(t.s("speedrun-seed-done", "Starter boards opened"));
+            let failed = t.s("speedrun-seed-failed", "Could not open the starter boards");
+            let path = "/api/speedrun/categories".to_owned();
+            return request(page, &pressed, "POST", path, Some(json!({ "seed": true })), done, failed);
+        }
         _ => {}
+    }
+    if jams::clicked(page, &act, &pressed) {
+        return;
     }
     let Some((held, id)) = id_of(&pressed) else { return };
     let report = |result: &str| json!({ "action": "report", "result": result });
@@ -208,7 +220,7 @@ fn clicked(page: &Element, event: &Event) {
 }
 
 /// A field's value by its name.
-fn value(form: &Element, name: &str) -> String {
+pub(super) fn value(form: &Element, name: &str) -> String {
     let Some(field) = find::<Element>(form, &["[name=", name, "]"].concat()) else { return String::new() };
     if let Some(input) = field.dyn_ref::<HtmlInputElement>() {
         input.value()
@@ -236,6 +248,7 @@ fn submitted(page: &Element, event: &Event) {
     let Some(kind) = form.get_attribute("data-form") else { return };
     event.prevent_default();
     match kind.as_str() {
+        "run" => submit_run(page, &form),
         "ranked" => {
             let opponent = opponent(&form);
             if opponent.is_empty() {
@@ -350,8 +363,39 @@ fn enable(form: &Element, on: bool) {
     }
 }
 
+/// The body names a recording and a board, never a time.
+fn submit_run(page: &Element, form: &Element) {
+    let replay = find::<HtmlInputElement>(form, "[name=replay]:checked").map(|i| i.value());
+    let pick = find::<Element>(page, "form[data-form=run-pick]");
+    let (Some(replay), Some(pick)) = (replay, pick) else { return };
+    let body = json!({
+        "game": pick.get_attribute("data-game"),
+        "slug": pick.get_attribute("data-board"),
+        "replayId": replay,
+    });
+    let done = |answer: &Value| {
+        let t = use_t("c-tournaments");
+        match answer["verdict"]["status"].as_str() {
+            Some("verified") => toast::success(t.s("speedrun-submit-verified", "Run verified and ranked")),
+            Some("rejected") => {
+                let why = answer["verdict"]["message"].as_str().map(str::to_owned);
+                toast::error(why.unwrap_or_else(|| t.s("speedrun-submit-rejected", "Run rejected").to_owned()))
+            }
+            _ => toast::success(t.s("speedrun-submit-queued", "Run submitted — it is in review")),
+        };
+    };
+    let failed = use_t("c-tournaments").s("speedrun-submit-failed", "Could not submit that run");
+    request(page, form, "POST", "/api/speedrun/runs".to_owned(), Some(body), done, failed);
+}
+
 fn changed(page: &Element, event: &Event) {
     let Some(field) = target(event) else { return };
+    if field.get_attribute("name").as_deref() == Some("invite") {
+        if event.type_() == "input" {
+            jams::search(page, &field);
+        }
+        return;
+    }
     if field.get_attribute("name").as_deref() == Some("opponent") {
         if event.type_() == "input" {
             suggest_handles(page, &field);
@@ -360,6 +404,24 @@ fn changed(page: &Element, event: &Event) {
     }
     let Some(form) = field.closest("form[data-form]").ok().flatten() else { return };
     match form.get_attribute("data-form").as_deref() {
+        Some("run-pick") => {
+            if event.type_() == "change" {
+                let board = form.get_attribute("data-board").unwrap_or_default();
+                let part = |text: &str| String::from(js_sys::encode_uri_component(text));
+                stay::go(
+                    &[
+                        "/compete?tab=speedruns&game=",
+                        &part(&value(&form, "game")),
+                        "&board=",
+                        &part(&board),
+                        "&version=",
+                        &part(&value(&form, "version")),
+                    ]
+                    .concat(),
+                );
+            }
+        }
+        Some("run") => enable(&form, find::<Element>(&form, "[name=replay]:checked").is_some()),
         Some("ladder") => {
             if event.type_() == "change" {
                 let game: String = js_sys::encode_uri_component(&value(&form, "ladder")).into();

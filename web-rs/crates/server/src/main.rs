@@ -16,6 +16,7 @@ mod pictures;
 mod play;
 mod proxy;
 mod refusal;
+mod standalone;
 mod visitor;
 
 use std::convert::Infallible;
@@ -70,9 +71,17 @@ struct Site {
 
 impl Site {
     async fn answer(self: &Arc<Self>, request: Request<Incoming>) -> Response<Body> {
-        match self.own(&request).await {
-            Some(own) => own,
-            None => self.app.send(request).await,
+        if let Some(own) = self.own(&request).await {
+            return own;
+        }
+        // Who asked for a page, and would be shown it, is kept before the request goes.
+        let reader = wants_page(&request).then(|| (Visitor::of(request.headers()).language(), is_https(&request)));
+        let response = self.app.send(request).await;
+        match reader {
+            Some((language, https)) if response.extensions().get::<proxy::NotUp>().is_some() => {
+                whole_of(self.documents.down(language), https)
+            }
+            _ => response,
         }
     }
 
@@ -92,6 +101,10 @@ impl Site {
             return Some(self.client.as_ref().and_then(|c| c.answer(name, request.headers())).unwrap_or_else(missing));
         }
         let visitor = Visitor::of(request.headers());
+        // The same for everybody, and it asks the app for nothing (`standalone.rs`).
+        if request.uri().path() == "/offline" {
+            return Some(whole_of(self.documents.offline(visitor.language()), is_https(request)));
+        }
         if let Some(address) = Address::matched(site_ui::REFUSAL, request.uri().path(), request.uri().query()) {
             return Some(self.refusal(&address, &visitor));
         }
@@ -264,6 +277,22 @@ fn whole(response: &mut Response<Body>, document: Document) {
     *response.status_mut() = document.status;
     *response.headers_mut() = document.headers;
     *response.body_mut() = Either::Left(Full::new(document.html));
+}
+
+/// A browser going somewhere, which is shown what it is sent. A script or a client of the API reads the plain words.
+fn wants_page<B>(request: &Request<B>) -> bool {
+    let accept = request.headers().get(header::ACCEPT).and_then(|v| v.to_str().ok());
+    matches!(*request.method(), Method::GET | Method::HEAD) && accept.is_some_and(|v| v.contains("text/html"))
+}
+
+fn whole_of(document: Document, https: bool) -> Response<Body> {
+    let mut response = Response::new(Either::Left(Full::default()));
+    whole(&mut response, document);
+    if https {
+        let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
+        response.headers_mut().insert(header::STRICT_TRANSPORT_SECURITY, year);
+    }
+    response
 }
 
 fn is_https<B>(request: &Request<B>) -> bool {

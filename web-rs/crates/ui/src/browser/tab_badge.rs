@@ -7,16 +7,22 @@ use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d, Element, HtmlCanvasElement, HtmlImageElement};
 
-use super::{inbox, storage};
+use super::{inbox, listen, storage};
 use crate::calc::tab_title::badged;
 
 const FAVICON: &str = "/favicon.svg";
 
+fn wanted() -> bool {
+    storage::read("rmh-tab-badge").as_deref() != Some("0")
+}
+
 pub fn attach() {
     let unread = inbox::unread();
+    // The member's switch is in their settings, which tell of a change.
+    let shown = RwSignal::new(wanted());
+    listen(&window(), "rmh:tab-badge-pref", false, move |_| shown.set(wanted()));
     Effect::new(move |dotted: Option<bool>| {
-        // The member's switch is in their settings; it is read at each change.
-        let count = if storage::read("rmh-tab-badge").as_deref() == Some("0") { 0 } else { unread.get() };
+        let count = if shown.get() { unread.get() } else { 0 };
         let title = document().title();
         let next = badged(&title, count);
         if next != title {

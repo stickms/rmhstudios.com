@@ -26,6 +26,7 @@ mod build_issues;
 mod builds;
 pub mod call;
 mod canvas;
+mod casino;
 mod communities;
 mod community;
 mod community_mod;
@@ -36,11 +37,20 @@ mod connections;
 pub mod cookie;
 mod create;
 mod credits;
+mod deck;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
+mod developer;
+mod developer_explorer;
+mod developer_webhooks;
 pub mod device_data;
 pub mod dom;
+mod door;
+mod door_after;
+mod door_crop;
+mod door_passkey;
+mod door_setup;
 mod drawer;
 mod emoji;
 pub mod emoji_table;
@@ -61,10 +71,14 @@ mod history;
 mod home;
 mod hunt;
 pub mod inbox;
+mod jams;
 mod keys_editor;
 pub mod lazy;
 mod ledger;
 mod library;
+mod library_admin;
+mod library_reading;
+mod library_upload;
 mod lights_out;
 mod marathon;
 mod margin;
@@ -74,6 +88,7 @@ pub mod motion;
 mod notices;
 mod office;
 mod out;
+mod outbox;
 mod overlays;
 mod packs;
 mod palette;
@@ -89,6 +104,7 @@ mod post_menu;
 mod post_page;
 mod post_polls;
 mod post_unlock;
+mod practice;
 mod predictions;
 mod privacy;
 mod profile;
@@ -104,6 +120,7 @@ mod reading;
 mod referral;
 mod report;
 mod requests_desk;
+mod review;
 mod rings;
 mod roadmap;
 mod rum;
@@ -301,8 +318,26 @@ fn parts() {
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
     }
+    if has("[data-reading]") {
+        fetch(lazy::library_reading());
+    }
+    if has("[data-library][data-admin]") {
+        fetch(lazy::library_admin());
+    }
+    // `?add` opens the dialog on arrival.
+    let added =
+        window().location().search().is_ok_and(|q| q.split(['?', '&']).any(|p| p.split('=').next() == Some("add")));
+    if added && has("[data-library]") {
+        fetch(lazy::library_upload());
+    }
     if has("[data-explore], [data-tag-page]") {
         fetch(lazy::explore());
+    }
+    match page.query_selector("[data-dev]").ok().flatten().and_then(|at| at.get_attribute("data-dev")).as_deref() {
+        Some("keys") => fetch(lazy::developer_keys()),
+        Some("webhooks") => fetch(lazy::developer_webhooks()),
+        Some("explorer") => fetch(lazy::developer_explorer()),
+        _ => {}
     }
     if has("[data-toolbox]") {
         fetch(lazy::tools());
@@ -323,6 +358,16 @@ fn parts() {
         Some("tool_words") => fetch(lazy::tool_words()),
         Some("tool_data") => fetch(lazy::tool_data()),
         Some("tool_colour") => fetch(lazy::tool_colour()),
+        Some("tool_format") => fetch(lazy::tool_format()),
+        Some("tool_secrets") => fetch(lazy::tool_secrets()),
+        Some("tool_clock") => fetch(lazy::tool_clock()),
+        Some("tool_inspect") => fetch(lazy::tool_inspect()),
+        Some("tool_pictures") => fetch(lazy::tool_pictures()),
+        Some("tool_bingo") => fetch(lazy::tool_bingo()),
+        Some("tool_metadata") => fetch(lazy::tool_metadata()),
+        Some("tool_ocr") => fetch(lazy::tool_ocr()),
+        Some("tool_downloader") => fetch(lazy::tool_downloader()),
+        Some("tool_pdf") => fetch(lazy::tool_pdf()),
         _ => {}
     }
     if has("[data-community-mod]") {
@@ -370,6 +415,21 @@ fn parts() {
     if has(".dep-page") {
         fetch(lazy::predictions());
     }
+    match page
+        .query_selector("[data-casino]")
+        .ok()
+        .flatten()
+        .and_then(|game| game.get_attribute("data-casino"))
+        .as_deref()
+    {
+        Some("plinko") => fetch(lazy::casino_plinko()),
+        Some("blackjack") => fetch(lazy::casino_blackjack()),
+        Some("holdem") => fetch(lazy::casino_holdem()),
+        Some("baccarat") => fetch(lazy::casino_baccarat()),
+        Some("roulette") => fetch(lazy::casino_roulette()),
+        Some("watch") => fetch(lazy::casino_watch()),
+        _ => {}
+    }
     if has("[data-pass]") {
         fetch(lazy::profile());
     }
@@ -379,8 +439,20 @@ fn parts() {
     if has("[data-time]") {
         fetch(lazy::time());
     }
+    if has("[data-stage]") {
+        fetch(lazy::door());
+    }
     if has("[data-study]") {
         fetch(lazy::study());
+    }
+    if has("[data-practice]") {
+        fetch(lazy::practice());
+    }
+    if has("[data-deck-page], [data-deck-editor]") {
+        fetch(lazy::deck());
+    }
+    if has("[data-review]") {
+        fetch(lazy::review());
     }
     if has("[data-rings], [data-ring]") {
         fetch(lazy::rings());
@@ -566,4 +638,24 @@ pub fn listen(target: &EventTarget, name: &str, capture: bool, heard: impl FnMut
 /// A property of an object web-sys has no type for, `undefined` when there is none.
 pub fn field(object: &JsValue, name: &str) -> JsValue {
     js_sys::Reflect::get(object, &name.into()).unwrap_or(JsValue::UNDEFINED)
+}
+
+/// The page that is being left is not kept for Back: what it shows is no longer so.
+pub fn leave_behind() {
+    if let Some(body) = dom::body() {
+        let _ = body.set_attribute("data-no-keep", "");
+    }
+}
+
+/// This address again, in place of this entry: nothing stale is left behind it.
+pub fn replaced() {
+    leave_behind();
+    let href = window().location().href().unwrap_or_default();
+    let go = field(&window(), "__rmhGo").dyn_into::<js_sys::Function>().ok();
+    let options = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&options, &"replace".into(), &true.into());
+    let moved = go.is_some_and(|go| go.call2(&JsValue::NULL, &href.as_str().into(), &options).is_ok());
+    if !moved {
+        let _ = window().location().replace(&href);
+    }
 }

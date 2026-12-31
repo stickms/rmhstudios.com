@@ -8,7 +8,7 @@ publish.workspace = true
 # `ssr` draws pages on the server and `hydrate` runs their islands in the browser. One build has one of the two.
 [features]
 default = ["ssr"]
-ssr = ["leptos/ssr", "dep:icu_locale_core", "dep:icu_normalizer", "dep:icu_plurals", "dep:regex", "dep:url"]
+ssr = ["leptos/ssr", "dep:icu_locale_core", "dep:icu_normalizer", "dep:icu_plurals", "dep:regex", "dep:url", "dep:markdown", "dep:saphyr-parser", "dep:toml", "dep:qrcodegen"]
 hydrate = [
     "leptos/hydrate",
     "dep:js-sys",
@@ -16,6 +16,11 @@ hydrate = [
     "dep:wasm-bindgen-futures",
     "dep:wasm_split_helpers",
     "dep:web-sys",
+    "dep:markdown",
+    "dep:saphyr-parser",
+    "dep:toml",
+    "dep:miniz_oxide",
+    "dep:qrcodegen",
 ]
 
 [dependencies]
@@ -31,13 +36,24 @@ regex = { version = "1", optional = true }
 js-sys = { version = "0.3", optional = true }
 live = { path = "../live", optional = true }
 url = { version = "2", optional = true }
+qrcodegen = { version = "1", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
 wasm_split_helpers = { version = "0.2", optional = true }
+# Deflate for the compressor's archives (calc/tool/pictures/archive.rs): in the `tool_pictures` lazy part only.
+miniz_oxide = { version = "0.8", optional = true }
+# The format tools (`calc/tool/format/`): in the browser they are in that lazy part only.
+markdown = { version = "1", optional = true }
+saphyr-parser = { version = "0.5", optional = true }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "preserve_order"], optional = true }
+
+[dev-dependencies]
+miniz_oxide = "0.8"
 
 [dependencies.web-sys]
 version = "0.3"
 optional = true
 features = [
+    "AbortController",
     "AbortSignal",
     "AddEventListenerOptions",
     "AnalyserNode",
@@ -96,6 +112,7 @@ features = [
     "HtmlIFrameElement",
     "HtmlImageElement",
     "HtmlInputElement",
+    "HtmlSelectElement",
     "HtmlMediaElement",
     "HtmlTemplateElement",
     "HtmlTextAreaElement",
@@ -134,6 +151,7 @@ features = [
     "PopStateEvent",
     "Range",
     "RegistrationOptions",
+    "RequestCredentials",
     "RequestInit",
     "ResizeObserver",
     "Response",

@@ -1,8 +1,8 @@
 //! The slash commands of a chat (`lib/chat-plus/commands.ts`): which the field offers, and what `/remind` asks for.
 //! The server parses every other command itself.
 
-/// Name, what follows it, the catalog key of what it does in `f-messaging`, and that in English. `gm` is for groups.
-pub const COMMANDS: [(&str, &str, &str, &str); 7] = [
+/// Name, what follows it, the catalog key of what it does in `f-messaging`, and that in English.
+pub const COMMANDS: [(&str, &str, &str, &str); 8] = [
     ("roll", "[N]d<M>", "cmd-roll", "Roll dice for everyone, e.g. /roll 2d6"),
     ("flip", "", "cmd-flip", "Flip a coin"),
     ("poll", "question | option | option", "cmd-poll", "Start a poll (2 to 6 options)"),
@@ -10,22 +10,28 @@ pub const COMMANDS: [(&str, &str, &str, &str); 7] = [
     ("remind", "<time> <text>", "cmd-remind", "Remind yourself later, e.g. /remind 2h call back"),
     ("tip", "<amount> [@name]", "cmd-tip", "Tip coins from your balance"),
     ("gif", "[search]", "cmd-gif", "Search for a GIF"),
+    ("gm", "<what you do>", "cmd-gm", "Ask the AI Game Master to narrate what happens next"),
 ];
 
+/// The Game Master only answers in a group.
+fn offered(name: &str, group: bool) -> bool {
+    group || name != "gm"
+}
+
 /// Which commands what is typed so far could become (`/ro` could be `roll`).
-pub fn suggest(draft: &str) -> Vec<usize> {
+pub fn suggest(draft: &str, group: bool) -> Vec<usize> {
     let Some(typed) = draft.strip_prefix('/').filter(|t| t.bytes().all(|b| b.is_ascii_alphabetic())) else {
         return Vec::new();
     };
     let typed = typed.to_ascii_lowercase();
-    (0..COMMANDS.len()).filter(|&i| COMMANDS[i].0.starts_with(&typed)).collect()
+    (0..COMMANDS.len()).filter(|&i| offered(COMMANDS[i].0, group) && COMMANDS[i].0.starts_with(&typed)).collect()
 }
 
 /// The command a whole line is, and what follows its name.
-pub fn resolve(text: &str) -> Option<(&'static str, &str)> {
+pub fn resolve(text: &str, group: bool) -> Option<(&'static str, &str)> {
     let rest = text.trim().strip_prefix('/')?;
     let (name, args) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
-    let found = COMMANDS.iter().find(|c| c.0.eq_ignore_ascii_case(name))?;
+    let found = COMMANDS.iter().find(|c| offered(c.0, group) && c.0.eq_ignore_ascii_case(name))?;
     Some((found.0, args.trim()))
 }
 
@@ -80,18 +86,21 @@ mod tests {
 
     #[test]
     fn what_is_typed_narrows_the_list() {
-        assert_eq!(suggest("/").len(), COMMANDS.len());
-        assert_eq!(suggest("/ro"), [0]);
-        assert!(suggest("/roll ").is_empty());
-        assert!(suggest("a /ro").is_empty());
+        assert_eq!(suggest("/", true).len(), COMMANDS.len());
+        assert_eq!(suggest("/g", false), [6]);
+        assert_eq!(suggest("/g", true), [6, 7]);
+        assert_eq!(suggest("/ro", false), [0]);
+        assert!(suggest("/roll ", false).is_empty());
+        assert!(suggest("a /ro", false).is_empty());
     }
 
     #[test]
     fn a_line_is_a_command_only_by_its_whole_name() {
-        assert_eq!(resolve("/Roll 2d6 "), Some(("roll", "2d6")));
-        assert_eq!(resolve("/flip"), Some(("flip", "")));
-        assert_eq!(resolve("/usr/bin is a path"), None);
-        assert_eq!(resolve("/gm hello"), None);
+        assert_eq!(resolve("/Roll 2d6 ", false), Some(("roll", "2d6")));
+        assert_eq!(resolve("/flip", false), Some(("flip", "")));
+        assert_eq!(resolve("/usr/bin is a path", true), None);
+        assert_eq!(resolve("/gm hello", false), None);
+        assert_eq!(resolve("/gm hello", true), Some(("gm", "hello")));
     }
 
     #[test]

@@ -129,7 +129,10 @@ fn season(found: Seasons) -> String {
         [r#"<section class="dep-sheet"><h2 class="t-label">"#, &esc(t.s("season", "Forecasting season")), "</h2>"]
             .concat();
     match found.board {
-        None => out += &["<p>", &esc(t.s("no-season", "No season is running yet.")), "</p>"].concat(),
+        None => {
+            let words = t.s("no-season", "No season is running yet.");
+            out += &["<p>", &esc(words), "</p>", &open_places(), &to_markets()].concat();
+        }
         Some(board) => {
             let meta = t
                 .count(
@@ -144,7 +147,7 @@ fn season(found: Seasons) -> String {
             out += &[r#"<p dir="auto">"#, &esc(&meta), "</p>"].concat();
             if board.leaderboard.is_empty() {
                 let none = t.s("no-scores", "Scores appear once a season market resolves.");
-                out += &["<p>", &esc(none), "</p>"].concat();
+                out += &["<p>", &esc(none), "</p>", &open_places()].concat();
             } else {
                 out += r#"<ol class="dep-standings">"#;
                 for (place, row) in board.leaderboard.iter().enumerate() {
@@ -168,6 +171,28 @@ fn season(found: Seasons) -> String {
         }
     }
     out + "</section>"
+}
+
+/// The one thing to do about an empty record.
+fn to_markets() -> String {
+    let t = use_t("f-forecasting");
+    [
+        r#"<a data-slot="button" data-variant="default" class=""#,
+        Variant::Default.class(Size::Default),
+        r#"" href=""#,
+        &crate::link::localized("/predictions"),
+        "\">",
+        &esc(t.s("go-forecast", "Forecast a market")),
+        "</a>",
+    ]
+    .concat()
+}
+
+/// The first three places of the standings, with nobody in them yet.
+fn open_places() -> String {
+    let rows: String =
+        (1..=3).map(|place| format!(r#"<li><span>{place}</span><bdi></bdi><small></small><b>0</b></li>"#)).collect();
+    [r#"<ol class="dep-standings dep-standings--open" aria-hidden="true">"#, &rows, "</ol>"].concat()
 }
 
 fn curve(buckets: &[Bucket], label: &str) -> String {
@@ -215,7 +240,19 @@ fn calibration(mine: Option<Calibration>) -> String {
                 "Not enough data yet: {{n}} of {{min}} resolved forecasts.",
                 &[("n", &n), ("min", &MIN_FOR_PROFILE)],
             );
-            out += &["<p>", &esc(&words), "</p>"].concat();
+            out += &[
+                r#"<div class="dep-profile">"#,
+                &curve(&[], t.s("curve-aria", "Calibration curve: forecast against observed frequency")),
+                r#"<p class="dep-count" dir="ltr">"#,
+                &n,
+                "<small>/",
+                MIN_FOR_PROFILE,
+                "</small></p></div><p>",
+                &esc(&words),
+                "</p>",
+                &to_markets(),
+            ]
+            .concat();
         }
     }
     out + "</section>"

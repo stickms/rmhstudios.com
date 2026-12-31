@@ -214,9 +214,6 @@ button.pass-count span { text-decoration: underline; text-underline-offset: 0.25
 .pass-statusline { display: grid; grid-template-columns: 64px 1fr; gap: 8px; }
 .pass-card { width: 100%; height: auto; border-radius: var(--site-radius); }
 
-.pass-gone { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 64px 20px; text-align: center; }
-.pass-gone .pass-mark { position: static; width: 96px; height: 96px; opacity: 1; color: var(--site-accent); }
-.pass-gone__title { font-family: var(--site-font-display); font-weight: 620; font-size: clamp(2.5rem, 1rem + 8vw, 5rem); line-height: 1; }
 
 html[data-jelly-motion='still'] :is(.pass, .pass-front, .pass-back, .pass-song img) { animation: none !important; }
 @media (forced-colors: active) { .pass-front, .pass-back { border: 2px solid CanvasText; } .pass-slot, .pass-strap { display: none; } .pass-dots { fill: CanvasText; } }

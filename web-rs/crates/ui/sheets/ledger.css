@@ -49,7 +49,7 @@ textarea.lg-field{padding:10px 12px;width:100%}
 .mint-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px}
 .mint-coin{container-type:inline-size;flex:1 1 320px;min-width:0}
 .mint-label{color:var(--site-text-muted)}
-.mint-sum{font-size:min(220px,calc(150cqi/max(var(--n,5),3)));line-height:.9;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mint-sum{font-size:min(220px,calc(150cqi/max(var(--n,5),3)));line-height:.9;font-weight:700;letter-spacing:-.05em;font-variant-numeric:proportional-nums;white-space:nowrap}
 .mint-sum-small{font-size:clamp(40px,6vw,72px);margin:8px 0}
 .mint-side{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 .mint-budget{width:100%}
@@ -82,7 +82,7 @@ html:not([data-motion=still]) [data-spun] .mint-disc{animation:mint-spin 3s cubi
 
 /* The log */
 .log-big{container-type:inline-size;display:flex;flex-direction:column;margin:8px 0}
-.log-big bdi{font-size:min(240px,calc(125cqi/var(--n)));line-height:.9;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.log-big bdi{font-size:min(240px,calc(125cqi/var(--n)));line-height:.9;font-weight:700;letter-spacing:-.05em;font-variant-numeric:proportional-nums}
 .log-big span{font-size:clamp(18px,2.5vw,28px)}
 .log-two{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start;margin:20px 0}
 .log-two:empty{display:none}

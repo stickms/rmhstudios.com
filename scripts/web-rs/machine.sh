@@ -217,6 +217,7 @@ case "${1:-}" in
   e2e)
     browser=${2:?chromium or firefox} file=${3:?a file under testing/e2e}
     shift 3
+    export PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers"
     if [ "$browser" = firefox ]; then
       xvfb-run -a -s '-screen 0 1800x1100x24' node "testing/e2e/$file" --browser firefox "$@"
     else
