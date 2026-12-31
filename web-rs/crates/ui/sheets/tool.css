@@ -578,6 +578,42 @@ section.tl-dial .tl-big {
   border: 1px solid var(--site-border);
 }
 
+/* Where files come in: the slot in the foam. A dashed rule, and the focus ring's outline while files are over it, so
+   the state is a line and not a colour alone. */
+.tl-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: clamp(1.5rem, 4vw, 3rem) 1rem;
+  text-align: center;
+  background: var(--site-surface);
+  border: 1px dashed var(--site-edge);
+  border-radius: var(--site-radius-card);
+}
+.tl-drop[data-over] {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+.tl-drop .tl-buttons {
+  justify-content: center;
+}
+.tl-drop-icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--site-text-muted);
+}
+.tl-drop-label {
+  font: 620 clamp(1.25rem, 3cqi, 2rem) / 1.2 var(--site-font-display);
+}
+.tl-drop[data-over] .tl-drop-idle,
+.tl-drop [data-paste]:not([hidden]) ~ .tl-drop-idle {
+  display: none;
+}
+.tl-drop-over:empty {
+  display: none;
+}
+
 /* Success and danger as words, drawn toward the text colour: a bought theme's own green gives 4:1 on a card. */
 .tl-root .text-site-success {
   color: color-mix(in oklab, var(--site-success) 70%, var(--site-text));
