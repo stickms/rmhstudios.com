@@ -86,9 +86,13 @@ pub(super) fn events(address: &Address, answers: &Answers) -> Option<AnyView> {
             let words = match shown {
                 "mine" => t.s("no-rsvp-events", "You haven't RSVP'd to any upcoming events yet."),
                 "communities" => t.s("no-community-events", "No upcoming events in your communities."),
-                _ => t.s("no-upcoming-events", "No upcoming events yet — create the first one!"),
+                _ => t.s("no-upcoming-events-yet", "No upcoming events yet. Yours can be the first."),
             };
-            view! { <EmptyState description=words.to_owned() /> }.into_any()
+            let act = match viewer {
+                Some(_) => button(Variant::Primary, "host", t.s("new-button", "New")).into_any(),
+                None => sign_in_link(t.s("sign-in", "Sign in"), "/login?callbackURL=%2Fcommunities%3Ftab%3Devents"),
+            };
+            open_place(Icon::CalendarPlus, words, Some(act))
         } else {
             let now = Moment::from_ms(
                 std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
@@ -122,6 +126,37 @@ pub(super) fn events(address: &Address, answers: &Answers) -> Option<AnyView> {
         }
         .into_any(),
     )
+}
+
+fn sign_in_link(word: &str, to: &str) -> AnyView {
+    view! {
+        <a
+            data-slot="button"
+            data-variant="primary"
+            data-size="default"
+            class=Variant::Primary.class(Size::Default)
+            href=localized(to)
+        >
+            {word.to_owned()}
+        </a>
+    }
+    .into_any()
+}
+
+/// An empty list: its first place at the size of a full one, the way to fill it inside, and the places after it.
+fn open_place(mark: Icon, words: &str, act: Option<AnyView>) -> AnyView {
+    view! {
+        <div class="ct-open ct-wide">
+            <div class="ct-open__first">
+                {icon(mark, "ct-open__mark")}
+                <p>{words.to_owned()}</p>
+                {act}
+            </div>
+            <div class="ct-open__next" aria-hidden="true"></div>
+            <div class="ct-open__next" aria-hidden="true"></div>
+        </div>
+    }
+    .into_any()
 }
 
 #[derive(Deserialize)]
@@ -187,10 +222,16 @@ pub(super) fn spaces(answers: &Answers) -> Option<AnyView> {
     } else {
         let live: Live = answers.found(0)?;
         match live.spaces.is_empty() {
-            true => view! {
-                <EmptyState description=t.s("spaces-none-live", "No live Spaces right now. Start one above.").to_owned() />
-            }
-            .into_any(),
+            true => match use_user() {
+                Some(_) => {
+                    open_place(Icon::Mic, t.s("spaces-none-live", "No live Spaces right now. Start one above."), None)
+                }
+                None => open_place(
+                    Icon::Mic,
+                    t.s("spaces-none-live-visitor", "No live Spaces right now."),
+                    Some(sign_in_link(t.s("sign-in", "Sign in"), "/login?callbackURL=%2Fcommunities%3Ftab%3Dspaces")),
+                ),
+            },
             false => {
                 let rows = live.spaces.into_iter().map(space).collect_view();
                 view! { <ul class="ct-events">{rows}</ul> }.into_any()

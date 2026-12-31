@@ -56,8 +56,9 @@ A page with a design of its own ([sets](design/sets.md)) has its stylesheet in `
 What a page fetches of itself later (the next rows of a feed, another tab) is drawn by Rust too: an entry of `PARTS`, at
 `/api/rs/<name>`, which `browser::api::part` asks for as HTML. Rows are then written once, not once for each side.
 
-The idle takeover (`features/mjify/idle/`) is the one piece of TypeScript such a page loads: a widget of the island
-build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough.
+The idle takeover (`features/mjify/idle/`) is a piece of TypeScript such a page loads: a widget of the island build,
+named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough. `/library` loads one
+more when a book is picked for upload, the pdf.js reader of `components/library/analyze.widget.ts`.
 
 A news story written for the site loads one more, `components/reading/rust-widget.ts`, so that highlights, passage
 links, Listen and the reading clock are worked out by the same modules as on React's page. It draws nothing:
@@ -76,19 +77,16 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
 | Any                       | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics                                                                            | `crates/server/src/` |
 | `/admin/*`                | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                                                                                                                  | `pages/mod.rs`       |
-| `/elections/*`          | The overview, map, races, ballot, forecast, leagues, newswire and watch; on a page Rust draws, any `?room=`: the Briefing Room opens over it                      | `pages/elections/`   |
+| `/elections/*`            | The overview, map, races, ballot, forecast, leagues, newswire and watch; on a page Rust draws, any `?room=`: the Briefing Room opens over it                                                                                   | `pages/elections/`   |
 | `/adaptive-intelligence*` | Every page but careers, contact, credits, ethics and open-problems: the overview, fly, lab, models, simulations, emulator, method, ledger, compute, neuromorphic and the 404                                                   | `pages/adaptive/`    |
+| `/deadlock` and under     | A player’s record, the stats page `/deadlock`, `/ask`, `/editor`, `/my-builds`, `/b/:slug`, which are not in `PAGES`; an admin on `/stack`; a list of game builds asked for no language by a reader whose language has its own | `pages/deadlock/`    |
 | `/blog/:slug`             | A member, `?p=`, a reader saving data, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit                                                              | `blog.rs`            |
 | `/spaces/:id`             | A site admin: moderating a room is there                                                                                                                                                                                       | `pages/spaces.rs`    |
-| `/compete`                | `?tab=speedruns`, and a member who shut themselves out of money games at `?tab=wagers`                                                                                                                                         | `compete.rs`         |
-| `/jams`, `/jams/:slug`    | A site admin; on a jam, a member who is on, or invited to, a team in it (the team and feedback panels)                                                                                                                         | `jams.rs`            |
+| `/compete`                | A member who shut themselves out of money games, at `?tab=wagers`                                                                                                                                                              | `compete.rs`         |
 | `/wager/:id`              | A member who shut themselves out of money games                                                                                                                                                                                | `wager.rs`           |
 | `/rmexchange/trade/:id`   | A card the reader may not read, which React answers as not found                                                                                                                                                               | `trade.rs`           |
-| `/developer`              | A member, whose keys are there                                                                                                                                                                                                 | `developer.rs`       |
-| `/deadlock` and under     | A player’s record, the stats page `/deadlock`, `/ask`, `/editor`, `/my-builds`, `/b/:slug`, which are not in `PAGES`; an admin on `/stack`; a list of game builds asked for no language by a reader whose language has its own | `pages/deadlock/`    |
-| `/library`                | An admin, `?add`, `?view=reading`                                                                                                                                                                                              | `library.rs`         |
 | `/news/:slug`             | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                                                                               | `news_article.rs`    |
-| `/predictions`            | `?tab=games`: the casino (Plinko, Blackjack, Hold’em, Baccarat, Roulette), tables and canvases of its own                                                                                                                      | `predictions.rs`     |
+| `/study/:deckId/edit`     | A reader who may not edit (React's 404), `?tool=` (the way to the mask editor and the sound recorder), and a deck that has a picture-occlusion card or a card with a sound                                                     | `deck.rs`            |
 
 `draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
 post): in a list such an item is left out or is a link to its own page, and a community with one is React's.
@@ -97,6 +95,16 @@ A post's own page is Rust's for every reader. What a post carries besides its wo
 of its own (`browser/post_extras.rs`): a vote, a ranked ballot, a code snippet, a vibe and a trade card. A running vibe
 talks to the site through the TypeScript bridge (`components/rmhvibe/feed-widget.ts`, a widget of the island build), and
 a build without its islands shows the vibe's card with a Run that does nothing.
+
+### When something is wrong
+
+Not found, no access and a failure are one design: `ui/src/ui/astray.rs`, and `components/errors/Astray.tsx` for React,
+with one sheet (`sheets/astray.css`) and one list of nearest places (`crates/ui/places.json`). A place is chosen by the
+address's first part alone, and nothing of the address is written out.
+
+Two pages need nothing else to load, and `rmh-web` writes them whole (`crates/server/src/standalone.rs`): `/offline`,
+which the service worker keeps, and the page a browser gets with a 503 while Node is away. Apache sends the second in
+English (`crates/server/pages/down.html`) when the whole container is away.
 
 ### What a refused request says
 
@@ -203,6 +211,11 @@ A script that runs beside the pages (the globe, the space behind them, ads, the 
 
 What such a script adds to `<body>` goes with the page, unless it has `data-rmh-stays`. From such a script follow a link
 with `window.__rmhGo?.(url)`.
+
+What is in the main file every reader loads, so watch three things. An entry of `browser/lazy.rs` that nothing calls
+puts its whole part there (`client.mjs` stops the build on it). So does a direct call past `lazy.rs`. And a generic
+function is there once for every type it is used with: `fetch` and `api::get` pass a boxed future on for that reason,
+which took 40 KB out.
 
 ## What the build hands over
 

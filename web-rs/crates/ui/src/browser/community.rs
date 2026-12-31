@@ -2,9 +2,10 @@
 //! announcements, the flair of a new post, the public log, the offer of ownership, the questions a new member is asked
 //! and the voice room.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::Duration;
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -766,7 +767,8 @@ async fn extras(page: &Page, held: &Rc<RefCell<Held>>) {
         held.borrow_mut().out = out.collect();
     }
     let ids: Vec<String> = held.borrow().members.iter().map(|m| m.id.clone()).collect();
-    for some in ids.chunks(100) {
+    // `NOTE_COUNTS_MAX_IDS`: a longer list is refused.
+    for some in ids.chunks(50) {
         let list = some.iter().map(|id| segment(id)).collect::<Vec<_>>().join(",");
         if let Ok(found) = api::get::<Counts>(&page.api(&["/notes/counts?userIds=", &list].concat())).await {
             held.borrow_mut().notes.extend(found.counts);
@@ -1243,6 +1245,8 @@ fn voice(page: &Page) {
     let root = page.root.clone();
     let id = page.id.clone();
     let holder = window().parent().ok().flatten().filter(|_| stay::framed()).unwrap_or_else(window);
+    let heard = Rc::new(Cell::new(false));
+    let answered = heard.clone();
     listen(&window(), "message", false, move |event| {
         let event = event.unchecked_into::<web_sys::MessageEvent>();
         if window().location().origin().ok().as_deref() != Some(event.origin().as_str()) {
@@ -1251,7 +1255,8 @@ fn voice(page: &Page) {
         let Some(data) = js_sys::JSON::stringify(&event.data()).ok().and_then(|s| s.as_string()) else { return };
         let Ok(data) = serde_json::from_str::<Value>(&data) else { return };
         if data["type"] == "rmh:room" && data["payload"]["originId"] == id.as_str() {
-            banner(&root, &data["payload"]["room"]);
+            answered.set(true);
+            banner(&root, &data["payload"]);
         }
     });
     let held = holder.clone();
@@ -1274,8 +1279,17 @@ fn voice(page: &Page) {
     let id = page.id.clone();
     spawn_local(async move {
         let _ = lazy::calls().await;
-        post(&holder, &json!({ "type": "rmh:room-lookup", "origin": "community", "originId": id }));
+        lookup(holder, id, heard, 0);
     });
+}
+
+/// The call socket takes a moment to join, and a question before that is lost: ask until it answers.
+fn lookup(holder: web_sys::Window, id: String, heard: Rc<Cell<bool>>, tried: u32) {
+    if heard.get() || tried >= 10 {
+        return;
+    }
+    post(&holder, &json!({ "type": "rmh:room-lookup", "origin": "community", "originId": id }));
+    set_timeout(move || lookup(holder, id, heard, tried + 1), Duration::from_secs(1));
 }
 
 fn post(to: &web_sys::Window, message: &Value) {
@@ -1291,9 +1305,9 @@ fn banner(root: &Element, room: &Value) {
     if let Some(old) = find::<Element>(root, "[data-voice-room]") {
         old.remove();
     }
-    let live = !room.is_null();
-    let full = room["full"] == true;
+    let live = room["callId"].is_string();
     let count = room["participantCount"].as_u64().unwrap_or_default() as usize;
+    let full = live && count >= 8;
     let words = if !live {
         t.s("voice-room-empty", "No one is talking yet").to_owned()
     } else if full {

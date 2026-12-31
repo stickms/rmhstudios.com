@@ -275,7 +275,7 @@ impl Socket {
             }
             Packet::Refused(reason) => {
                 if protocol::auth_refusal(reason) {
-                    self.stop();
+                    self.quit();
                     // An event sent before a refusal does not arrive, so the refusal is heard as the event.
                     if reason.contains("protocol-outdated") {
                         (self.0.heard)(self, Heard::Event("protocol:outdated", reason));
@@ -299,7 +299,7 @@ impl Socket {
                 let Some((name, data)) = protocol::parts(json) else { return };
                 // This tab is older than the hub: the same answer forever.
                 if name == "protocol:outdated" {
-                    self.stop();
+                    self.quit();
                 }
                 (self.0.heard)(self, Heard::Event(name, data));
             }
@@ -314,6 +314,20 @@ impl Socket {
                 }
             }
             Packet::Other => {}
+        }
+    }
+
+    /// Closes the connection as the page goes. A page that comes back dials again.
+    pub fn drop_line(&self) {
+        self.close();
+    }
+
+    /// Leaves for good because the hub will not have this tab, and says so to whoever had joined.
+    fn quit(&self) {
+        let joined = self.0.state.borrow().joined;
+        self.stop();
+        if joined {
+            (self.0.heard)(self, Heard::Lost);
         }
     }
 

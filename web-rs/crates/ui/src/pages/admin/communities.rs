@@ -177,7 +177,7 @@ fn row(address: &Address, answers: &Answers, c: Row, shown: bool) -> AnyView {
     });
     let api = ["/api/admin/communities/", &segment(&c.slug)].concat();
     let act = if c.delisted_at.is_some() {
-        Act::post(t.s("relist", "Return to discovery"), [api.as_str(), "/relist"].concat())
+        let relist = Act::post(t.s("relist", "Return to discovery"), [api.as_str(), "/relist"].concat())
             .ask(
                 t.s("relist-title", "Return this community to discovery?"),
                 t.s(
@@ -186,7 +186,10 @@ fn row(address: &Address, answers: &Answers, c: Row, shown: bool) -> AnyView {
                 ),
             )
             .done(t.s("relisted-toast", "The community is back in discovery."))
-            .view()
+            .yes(t.s("relist-confirm", "Return to discovery"))
+            .view();
+        // Refused: another admin was first, so the list is drawn again.
+        view! { <span data-stale="">{relist}</span> }.into_any()
     } else {
         let hint = t
             .with(

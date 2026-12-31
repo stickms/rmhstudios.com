@@ -19,7 +19,7 @@ const FeedbackSheet = lazy(() =>
   import('@/components/access/FeedbackSheet').then((m) => ({ default: m.FeedbackSheet })),
 );
 
-const GAME_HREFS = games.map((g) => g.href);
+const GAME_HREFS = games.filter((g) => !g.downloads).map((g) => g.href);
 
 export function AccessMount() {
   const prefs = useAccessPrefs();

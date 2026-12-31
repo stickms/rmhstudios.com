@@ -47,7 +47,8 @@ export function ogCardPath(
     | 'med-school'
     | 'deadlock-player'
     | 'deadlock-match'
-    | 'rmexchange-trade',
+    | 'rmexchange-trade'
+    | 'world',
   id: string,
 ): string {
   return `/api/og/${kind}/${encodeURIComponent(id)}?v=${cardVersionFor(kind === 'section' ? id : kind)}`;
