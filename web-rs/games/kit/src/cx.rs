@@ -75,6 +75,8 @@ pub struct Start {
     /// The address's path, for an app whose pages are each a document of its own.
     pub(crate) path: String,
     pub(crate) hub: Option<Hub>,
+    /// The CDN, on a build that has one.
+    pub(crate) assets: crate::asset::Assets,
 }
 
 impl Start {
@@ -126,6 +128,11 @@ impl Start {
         return crate::browser::page::history_state(name);
         #[cfg(not(target_arch = "wasm32"))]
         self.kept.get(&["history:", name].concat()).cloned()
+    }
+
+    /// The address of a file of `public/` (`/music/…`, `/sprites/…`), as the site's `asset()` gives it.
+    pub fn asset(&self, path: &str) -> String {
+        self.assets.of(path)
     }
 
     /// A path of this site as a whole address.

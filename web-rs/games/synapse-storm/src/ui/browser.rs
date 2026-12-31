@@ -33,23 +33,26 @@ mod on_a_page {
         Reflect::construct(&class, &with).ok()
     }
 
-    /// The assets service's path, which the site's own origin has too (`lib/storage/asset.ts`).
-    const TRACK: &str = "/music/synapse-storm/when-you-find-me.mp3";
-
     thread_local! {
+        static TRACK: RefCell<String> = const { RefCell::new(String::new()) };
         static TRACK_ELEMENT: RefCell<Option<JsValue>> = const { RefCell::new(None) };
     }
 
     fn track() -> Option<JsValue> {
         TRACK_ELEMENT.with_borrow_mut(|had| {
             if had.is_none() {
-                let audio = make("Audio", &[&TRACK.into()])?;
+                let audio = TRACK.with_borrow(|track| make("Audio", &[&track.as_str().into()]))?;
                 set(&audio, "loop", &true.into());
                 set(&audio, "preload", &"none".into());
                 *had = Some(audio);
             }
             had.clone()
         })
+    }
+
+    /// Where the music is, told once as the game begins.
+    pub fn music_source(address: String) {
+        TRACK.set(address);
     }
 
     /// Plays, and says nothing when the browser will not have it.
@@ -180,6 +183,7 @@ pub use on_a_page::*;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod in_a_test {
+    pub fn music_source(_: String) {}
     pub fn music_play(_: f64) {}
     pub fn music_unlock() {}
     pub fn music_stop() {}

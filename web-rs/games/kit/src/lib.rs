@@ -5,6 +5,7 @@
 //! message does besides changing the state (a sound, a request, a wait) it leaves in [`Cx`]. In the browser
 //! `browser::run` carries those out and brings the page to the new markup ([`diff`]).
 
+pub mod asset;
 #[cfg(target_arch = "wasm32")]
 pub mod browser;
 pub mod cx;

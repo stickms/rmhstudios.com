@@ -707,6 +707,7 @@ impl Game for Storm {
 
     fn new(start: &Start, cx: &mut Cx<Msg>) -> Self {
         browser::watch_keyboard();
+        browser::music_source(start.asset("/music/synapse-storm/when-you-find-me.mp3"));
         let picked: Vec<Category> = start
             .read_json::<Vec<String>>(CUSTOM_STORM)
             .map(|words| {

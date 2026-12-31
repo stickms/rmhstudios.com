@@ -21,6 +21,7 @@ import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
+import { sharedDefine } from '../../vite.shared';
 
 const ROOT = join(import.meta.dirname, '../..');
 const GAMES = join(ROOT, 'web-rs/games');
@@ -37,6 +38,18 @@ interface PageFile {
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
+
+/**
+ * Where this build's heavy files are served from, as React's `asset()` has it (`lib/storage/asset.ts`): the CDN's origin
+ * and each folder's hash, from the constants the Vite build defines. None without a CDN, where a path stays itself.
+ * A game reads it with `Start::asset` (web-rs/games/kit/src/asset.rs).
+ */
+export function assetSource(): { base: string; versions: Record<string, string> } | null {
+  if (!process.env.VITE_CDN_BASE_URL) return null;
+  const define = sharedDefine();
+  const base = (JSON.parse(define.__CDN_BASE__!) as string).replace(/\/+$/, '');
+  return base ? { base, versions: JSON.parse(define.__STATIC_ASSET_VERSIONS__!) as Record<string, string> } : null;
+}
 
 /** A sheet that uses Tailwind, compiled from the classes the game's sources name. */
 async function tailwind(file: string): Promise<string> {
@@ -141,6 +154,7 @@ async function page(id: string, files: Map<string, Buffer>) {
       return FILES + file;
     }),
     css,
+    assets: assetSource(),
     cover: existsSync(cover) ? readFileSync(cover, 'utf8') : '',
   };
 }
@@ -165,6 +179,8 @@ export async function writePlay(server: string): Promise<number> {
   const text = JSON.stringify(games);
   writeFileSync(join(out, 'play.json'), text);
   const hash = createHash('sha256').update(text).digest('hex').slice(0, 8);
-  console.log(`[web-rs] wrote ${out}: ${games.length} games (${hash}), ${[...files.keys()].filter((f) => extname(f)).length} files`);
+  console.log(
+    `[web-rs] wrote ${out}: ${games.length} games (${hash}), ${[...files.keys()].filter((f) => extname(f)).length} files`,
+  );
   return games.length;
 }

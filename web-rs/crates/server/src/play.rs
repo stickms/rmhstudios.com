@@ -39,6 +39,9 @@ pub struct Game {
     preload: Vec<String>,
     css: String,
     cover: String,
+    /// Where its heavy files are served from, when that is a CDN (`assetSource` in `play.ts`).
+    #[serde(default)]
+    assets: Value,
     /// Its other addresses. Each becomes a `Game` of its own when they are loaded.
     #[serde(default)]
     pages: Vec<Address>,
@@ -204,7 +207,7 @@ impl Games {
                 r#"<script type="application/json" id="play-seed">{seed}</script>"#,
                 r#"<script type="module" src="{base}{js}"></script></body></html>"#,
             ),
-            seed = block(&json!({ "user": user, "title": game.title, "hub": bridge.hub })),
+            seed = block(&json!({ "user": user, "title": game.title, "hub": bridge.hub, "assets": game.assets })),
             base = BASE,
             js = js,
         );
@@ -223,7 +226,7 @@ mod tests {
         let game = json!([
             { "id": "a-game", "path": "/a-game", "head": "<title>A game</title>", "title": { "title": "A </game>" },
               "namespaces": ["c-a-game", "shared"], "ground": "#000", "ink": "#fff", "preload": ["/f.woff2"],
-              "css": ".a{}", "cover": "<i></i>",
+              "css": ".a{}", "cover": "<i></i>", "assets": { "base": "https://cdn.test", "versions": {} },
               "pages": [{ "path": "/a-game/b", "head": "<title>B</title>" },
                         { "path": "/a-game/b/*", "head": "<title>One</title>" }] },
             { "id": "react", "path": "/react", "head": "", "title": null, "namespaces": [], "ground": "", "ink": "",
@@ -254,6 +257,7 @@ mod tests {
             r#"href="/assets/rs/g.wasm""#,
             r#"<script type="module" src="/assets/rs/g.js"></script>"#,
             r#""user":null"#,
+            r#""assets":{"base":"https://cdn.test","versions":{}}"#,
             "@view-transition",
             "A &lt;/game&gt; crashed",
         ] {

@@ -61,6 +61,7 @@ frame in a large scene belongs on a canvas.
 | Playing with others | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself     |
 | Drawing             | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again |
 | Held keys, pointer  | `cx.hands` in a game with a canvas                                                                                             |
+| A file of `public/` | `start.asset("/music/…")`: the CDN's address on a build that has one, as React's `asset()` gives it. Never the bare path       |
 | Sounds              | `kit::sound`: oscillators and noise, said as data                                                                              |
 | Words               | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                  |
 | Tables              | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                               |
