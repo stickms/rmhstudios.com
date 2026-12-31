@@ -36,10 +36,15 @@ you finish your checks if there are issues."
   a batch or two more than its own.
 - **To take one, claim it on your own branch**, the one your session was given, and work on it there; no other branch is
   needed. A claim is an empty commit, pushed at once: `git commit --allow-empty -m 'CLAIM: <name>'`. First look who has
-  what: `git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*' && git log --remotes='origin/claude/*'
-  --since=2026-12-30 --grep='^CLAIM: ' --format='%s %S'`, and `git ls-remote origin 'refs/heads/claude/port-q-*'` for
-  those taken by a branch before this rule. If two claimed one, the earlier commit has it.
+  what:
+  `git fetch origin 'refs/heads/claude/*:refs/remotes/origin/claude/*' && git log --remotes='origin/claude/*' --since=2026-12-30 --grep='^CLAIM: ' --format='%s %S'`,
+  and `git ls-remote origin 'refs/heads/claude/port-q-*'` for those taken by a branch before this rule. If two claimed
+  one, the earlier commit has it.
 - An item with another base is merged into your branch first (`git merge origin/claude/port-api`).
+- **Merge the main line before you report.** This branch, `claude/port-wave`, is the main line: every branch that has
+  been joined is in it. Before you say that pages are ready, `git merge origin/claude/port-wave` into your branch,
+  settle what both sides changed (you know what yours is for; keep both), run `machine.sh check`, and push. Then your
+  work goes in without anybody settling it a second time. Do it at least every hour while you write.
 - **What comes back goes first.** The coordinating session joins and checks what is pushed. A message from it about work
   of yours comes before the next item: mend it on that work's branch, push, answer in a line, go on.
 - Your own checks in bulk (step 6) run beside the writing of the next batch, one heavy build at a time.

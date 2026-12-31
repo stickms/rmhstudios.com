@@ -16,6 +16,7 @@ import {
   toneOf,
   twig,
   twigsOf,
+  type Limb,
   type Point,
   type Shape,
   type Strand,
@@ -79,11 +80,22 @@ class Lines {
   }
 }
 
-/** Every light but those of the names is a wild one's: smaller, and fainter. */
-export function still(shape: Shape, knots: readonly Point[], here: number | null): string {
-  const core = coreOf(shape);
+/**
+ * Every light but those of the names is a wild one's: smaller, and fainter. The great tree (../great/layout.ts) brings its own
+ * limbs, and its boughs as lines.
+ */
+export function still(
+  shape: Shape | 'great',
+  knots: readonly Point[],
+  here: number | null,
+  own?: {
+    limbs: readonly (Limb | undefined)[];
+    boughs: readonly { of: number; line: readonly Point[] }[];
+  },
+): string {
+  const core: Point = shape === 'great' ? [0, 0] : coreOf(shape);
   const small = shape === 'seed';
-  const all = limbs(shape, knots);
+  const all = shape === 'great' ? own!.limbs : limbs(shape, knots);
   const many = knots.length;
   const weave = small ? 0.55 : 1;
   const steps = small ? 4 : 7;
@@ -96,8 +108,9 @@ export function still(shape: Shape, knots: readonly Point[], here: number | null
     new Lines(),
   ];
   all.forEach((limb, i) => {
+    if (!limb) return;
     const wild = i >= many;
-    const id = wild ? MOST + i - many : i;
+    const id = wild && !own ? MOST + i - many : i;
     const tone = wild ? ((i - many) % 2 ? 0 : 1) : toneOf(i, many);
     // The one of the page on screen is a group of its own, brighter.
     const key = `${wild ? 'w' : i === here && !small ? 'h' : 'g'}${tone + 1}`;
@@ -113,6 +126,11 @@ export function still(shape: Shape, knots: readonly Point[], here: number | null
       }
     (wild ? wilds : lights).add(key, dot([limb[0], limb[1]]));
   });
+  for (const { of, line } of own?.boughs ?? []) {
+    const key = `g${toneOf(of, many) + 1}`;
+    twigs.add(key, curve(line));
+    tips.add(key, dot(line.at(-1)!));
+  }
   const ink = (key: string) => `g${key[1]}`;
   const power = (key: string) => (key[0] === 'w' ? 0.5 : key[0] === 'h' ? 1.35 : 1);
   const share = (key: string, v: number) => Math.round(Math.min(1, v * power(key)) * 100) / 100;

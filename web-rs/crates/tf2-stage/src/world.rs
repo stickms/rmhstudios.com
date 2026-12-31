@@ -365,6 +365,12 @@ impl World {
         }
     }
 
+    /// An effect is asked for whose file is still to come.
+    pub fn awaits_effects(&self) -> bool {
+        let of = |kind| matches!(kind, Kind::Manifest | Kind::Bundle);
+        self.files.all.iter().any(|(_, kind, file)| of(*kind) && matches!(file, File::Waiting))
+    }
+
     /// The pictures whose pixels are wanted, as the files have them.
     pub fn undecoded(&mut self) -> Vec<(String, Vec<u8>)> {
         std::mem::take(&mut self.undecoded)

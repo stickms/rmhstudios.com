@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 kit = { path = "../kit" }
 tf2-hud = { path = "../../crates/tf2-hud" }
 tf2-loadout = { path = "../../crates/tf2-loadout" }
+tf2-stage = { path = "../../crates/tf2-stage" }
 tf2-ui = { path = "../../crates/tf2-ui" }
 maud.workspace = true
 serde.workspace = true

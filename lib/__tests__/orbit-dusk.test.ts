@@ -18,6 +18,7 @@ function page({ shell = true, hidden = false, stem = true, rtl = false } = {}) {
     append: () => void log.push(`layer in ${name}`),
     setAttribute: () => void log.push('words light'),
     removeAttribute: () => void log.push('words back'),
+    querySelector: () => null,
   });
   // The sidebar's cell, 208px wide and 16px in from the page's start edge. The page is 1270px wide in a window of 1280px:
   // the rest is kept for the scrollbar.
@@ -27,7 +28,7 @@ function page({ shell = true, hidden = false, stem = true, rtl = false } = {}) {
   const frame = {
     offsetTop: 56,
     parentElement: parent('shell'),
-    querySelector: () => sidebar,
+    querySelector: (what: string) => (what === '.site-sidebar' ? sidebar : null),
     getBoundingClientRect: () => ({ left: 0, right: 1270 }),
     before: () => void log.push('layer behind the sidebar'),
   };

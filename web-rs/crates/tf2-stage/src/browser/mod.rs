@@ -2,6 +2,7 @@
 
 mod cards;
 mod hands;
+mod viewers;
 
 use gl::{Id, Quality, Renderer, Texture};
 use kit::browser::{Canvas, now};
@@ -12,6 +13,7 @@ use crate::world::{Event, World};
 use crate::{Press, Stage};
 use cards::Cards;
 use hands::{Did, Hands};
+pub use viewers::show;
 
 /// Pixels drawn for one of CSS, at most.
 const SHARPEST: f64 = 1.5;
@@ -51,6 +53,8 @@ fn lose(gl: &Gl) {
 }
 
 impl Viewer {
+    /// The page gives the canvas its size, a name, and, unless the stage is bare, `tabindex="0"` for the keys and
+    /// `touch-action: none`, or a finger scrolls the page and does not turn the model.
     pub fn new(canvas: HtmlCanvasElement) -> Self {
         Self {
             hands: Hands::new(&canvas),
@@ -180,6 +184,11 @@ impl Viewer {
             (Some(false), true) => self.world.tell(Event::Back),
             _ => {}
         }
+    }
+
+    /// Files or pictures of an unusual effect are still on their way.
+    pub fn awaits_effects(&self) -> bool {
+        self.cards.waits || self.world.awaits_effects()
     }
 
     fn is_in_sight(&self) -> bool {

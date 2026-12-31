@@ -99,5 +99,6 @@
   "votes": "{{n}} votes",
   "votes_one": "{{n}} vote",
   "votes_other": "{{n}} votes",
-  "winner": "Winner"
+  "winner": "Winner",
+  "desk-upload-failed": "Upload failed"
 }

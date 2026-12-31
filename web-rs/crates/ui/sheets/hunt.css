@@ -1,0 +1,41 @@
+/* /hunt: a trail's marker. How far you are stands huge, the clue is the largest writing on the page, and the fastest
+   are a ruled list beside it. References (SR1; ideas only, SR2), opened on Awwwards:
+   - The grid to the page (the-grid-to-the-page): one statement at size on a dark field, the rest small. Taken: the clue.
+   - Off The Grid (off-the-grid): plain underlined names as a catalogue. Taken: the ruled board of names.
+   - pixelence.me (pixelence-me): a save point's counter at the head of a level. Taken: clues solved of clues in all. */
+.hn-page{container-type:inline-size;color:var(--site-text);
+  --hn-field:oklch(from var(--set-hue) .24 min(calc(c*1.2),.045) h);
+  --hn-ink:oklch(.965 .012 90);
+  --hn-dim:oklch(from var(--set-hue) .83 min(calc(c*1.2),.028) h);
+  --hn-lamp:oklch(from var(--site-glow-1) .855 min(calc(c*1.2),.15) h);
+}
+@media (min-width:1024px){.site-shell__frame:has(.hn-page) .site-main{grid-column:2/4}}
+.hn-head{margin:var(--site-page-gutter) var(--site-page-gutter) 1rem}
+.hn-head p{margin:0;max-width:52ch;color:var(--site-text-muted)}
+.hn-title{margin:0;padding:.08em 0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(2.5rem,11cqi,7.5rem);line-height:1;letter-spacing:-.045em}
+:is(:lang(ar),:lang(hi),:lang(zh),:lang(ja),:lang(ur),:lang(fa),:lang(bn),:lang(th)) .hn-title{letter-spacing:0;line-height:1.3}
+.hn-stage{display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr);align-items:start;margin:0 var(--site-page-gutter) var(--site-page-gutter)}
+@container (min-width:820px){.hn-stage{grid-template-columns:minmax(0,2fr) minmax(16rem,1fr)}}
+.hn-stage>.waits>.wait{width:100%}
+.hn-stage>.hn-none{grid-column:1/-1;margin:0}
+section.hn-clue,.hn-none{border-radius:var(--site-radius-lg,var(--site-radius));background:var(--hn-field);color:var(--hn-ink);padding:clamp(1.25rem,4cqi,3rem)}
+section.hn-clue{display:flex;flex-direction:column;gap:.75rem;min-width:0;min-height:22rem}
+.hn-clue h2{margin:0;font-size:1.1rem;color:var(--hn-dim);font-weight:600;overflow-wrap:anywhere}
+.hn-count{margin:0;font-family:var(--site-font-display);font-weight:700;font-size:clamp(5rem,20cqi,11rem);line-height:.85;letter-spacing:-.05em;color:var(--hn-lamp);font-variant-numeric:tabular-nums;text-align:start}
+.hn-count small{font-size:.35em;color:var(--hn-dim);letter-spacing:0}
+.hn-progress{margin:0;color:var(--hn-dim)}
+.hn-hint{margin:.5rem 0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.4rem,4cqi,2.5rem);line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
+.hn-form{display:flex;flex-wrap:wrap;gap:.5rem}
+.hn-form input{flex:1 1 14rem;min-width:0;min-height:48px;padding:0 1rem;border-radius:var(--site-radius);border:2px solid var(--hn-dim)!important;background:var(--hn-ink)!important;color:#14120f!important;font-size:16px}
+.hn-form input::placeholder{color:#55504a!important}
+.hn-form input:focus-visible,.hn-form button:focus-visible{outline:3px solid var(--hn-ink);outline-offset:2px}
+.hn-form button{min-height:48px;padding-inline:1.5rem}
+.hn-board{min-width:0}
+section.hn-board h2{margin:0 0 .5rem;font-family:var(--site-font-display);font-weight:620;font-size:1.35rem}
+.hn-board p{margin:0;color:var(--site-text-muted)}
+.hn-board ol{list-style:none;margin:0;padding:0}
+.hn-board li{display:grid;grid-template-columns:1.75rem 32px minmax(0,1fr) auto;gap:.75rem;align-items:center;min-height:52px;border-block-end:1px solid var(--site-border);font-variant-numeric:tabular-nums}
+.hn-board bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hn-none{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;margin:0 var(--site-page-gutter)}
+.hn-none p{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.5rem,5cqi,3rem);line-height:1.15;text-wrap:balance}
+@media (max-width:639.98px){.hn-head,.hn-stage,.hn-none{margin-inline:0}.hn-head{margin-top:.25rem}}

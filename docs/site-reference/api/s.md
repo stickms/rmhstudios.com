@@ -199,6 +199,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/speedrun/categories` | `GET` `POST` | `lib/speedrun/api/speedrun.categories.server.ts` |
 | `/api/speedrun/leaderboard` | `GET` | `lib/speedrun/api/speedrun.leaderboard.server.ts` |
+| `/api/speedrun/page` | `GET` | `lib/speedrun/api/speedrun.page.server.ts` |
 | `/api/speedrun/queue` | `GET` `POST` | `lib/speedrun/api/speedrun.queue.server.ts` |
 | `/api/speedrun/replays` | `GET` | `lib/speedrun/api/speedrun.replays.server.ts` |
 | `/api/speedrun/runs` | `GET` `POST` | `lib/speedrun/api/speedrun.runs.server.ts` |
@@ -300,6 +301,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/study/decks/:id/rating` | `DELETE` `GET` `PUT` | `lib/study/api/study.decks.$id.rating.server.ts` |
 | `/api/study/decks/:id/review` | `GET` | `lib/study/api/study.decks.$id.review.server.ts` |
 | `/api/study/decks/:id/suggestions` | `GET` `POST` | `lib/study/api/study.decks.$id.suggestions.server.ts` |
+| `/api/study/decks/:id/test` | `GET` | `lib/study/api/study.decks.$id.test.server.ts` |
 | `/api/study/decks/:id/tests` | `GET` `POST` | `lib/study/api/study.decks.$id.tests.server.ts` |
 | `/api/study/decks/:id/updates` | `GET` `POST` | `lib/study/api/study.decks.$id.updates.server.ts` |
 | `/api/study/folders` | `GET` `POST` | `lib/study/api/study.folders.server.ts` |

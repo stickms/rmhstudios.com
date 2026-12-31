@@ -1,6 +1,5 @@
 //! What the game draws into panels as it runs: items in the panels made for them, and the cells of a backpack
-//! (`ModelLayer.tsx`). They are shown as pictures. The models, of items and of classes, will stand in the same places:
-//! see [`Items::view`].
+//! (`ModelLayer.tsx`). They are shown as pictures, until a model stands there ([`super::models`]).
 
 use std::borrow::Cow;
 use std::rc::Rc;
@@ -11,16 +10,13 @@ use tf2_hud::layout::Rect;
 use tf2_hud::pages::Backdrop;
 use tf2_hud::scene::{Panel, Scene, Shows, backpack_cells, shows};
 use tf2_hud::state::Class;
-use tf2_loadout::catalog::{CATALOG_URL, Catalog, CatalogItem, Index, Quality, TfClass};
+use tf2_loadout::catalog::{CATALOG_URL, Catalog, CatalogItem, Index, TfClass};
 use tf2_loadout::models::{MODELS_URL, ModelIds};
+use tf2_loadout::worn::{Worn, sample, worn};
 
 use crate::Msg as All;
 use crate::core::Core;
-
-/// One page of a backpack.
-const MOST: usize = 50;
-/// Cosmetics that the class has on, and that are not in its backpack.
-const WORN: usize = 3;
+use crate::preview::models::Models;
 
 pub enum Msg {
     Catalog(Option<Box<Catalog>>),
@@ -41,33 +37,20 @@ struct Place {
 pub struct Items {
     asked: bool,
     catalog: Option<Index>,
-    models: Option<ModelIds>,
+    pub(super) models: Option<ModelIds>,
     /// What the class has with it, by the numbers of the catalog. Always the same, so that a HUD looks the same.
     backpack: Vec<i32>,
+    /// What it has on.
+    pub(super) worn: Vec<Worn>,
     backpack_of: Option<Class>,
     places: Vec<Place>,
-    seen: Option<(Rc<Scene>, bool)>,
+    /// And whether models are on, and the player behind.
+    seen: Option<(Rc<Scene>, (bool, bool))>,
 }
 
-/// The items a class has with it, the best first: plain ones, then those with a model, then those with a picture.
-fn backpack(catalog: &Index, class: TfClass, models: Option<&ModelIds>) -> Vec<i32> {
-    let has_model = |item: &CatalogItem| models.is_none_or(|models| models.pick(item.id, Some(class), None).is_some());
-    let ranked = |slots: &[&'static str]| {
-        let items = slots.iter().flat_map(|slot| catalog.items_for(class, slot));
-        let mut all: Vec<(i32, u32)> = items
-            .map(|item| {
-                let plain = if item.quality == Quality::Unique { 4 } else { 0 };
-                (-(plain + if has_model(item) { 2 } else { 0 } + i32::from(item.icon.is_some())), item.id as u32)
-            })
-            .collect();
-        all.sort_unstable();
-        all.into_iter().map(|(_, id)| id as i32)
-    };
-    const SLOTS: [&str; 4] = ["primary", "secondary", "melee", "cosmetic1"];
-    let [weapons @ .., cosmetics] = SLOTS;
-    let mut used: Vec<i32> = weapons.iter().filter_map(|slot| ranked(&[slot]).next()).collect();
-    used.extend(ranked(&[cosmetics]).filter(|id| catalog.item(*id).is_some_and(has_model)).take(WORN));
-    ranked(&SLOTS).filter(|id| !used.contains(id)).take(MOST).collect()
+/// The menu's screens show models. In a match the panels are as their files say.
+pub(super) fn are_on(core: &Core) -> bool {
+    core.view.models3d && core.page().is_some_and(|page| page.backdrop == Backdrop::Menu)
 }
 
 fn is_item(panel: &Panel) -> bool {
@@ -90,18 +73,18 @@ impl Items {
     /// Finds the places anew when the scene is another. True when they are.
     pub fn follow(&mut self, core: &Core, cx: &mut Cx<All>) -> bool {
         let Some(scene) = core.scene() else { return false };
-        // The menu's screens have them. In a match the panels are as their files say.
-        let on = core.view.models3d && core.page().is_some_and(|page| page.backdrop == Backdrop::Menu);
+        let on = are_on(core);
         let class = core.state.player_class;
-        let same = self.seen.as_ref().is_some_and(|(had, was)| Rc::ptr_eq(had, scene) && *was == on);
+        let same = self.seen.as_ref().is_some_and(|(had, was)| Rc::ptr_eq(had, scene) && *was == (on, core.view.player3d));
         if same && self.backpack_of.is_none_or(|had| had == class) {
             return false;
         }
-        self.seen = Some((scene.clone(), on));
+        self.seen = Some((scene.clone(), (on, core.view.player3d)));
         let had = self.places.len();
         self.places.clear();
-        let shown = |panel: &&Panel| panel.shown && (is_item(panel) || is_backpack(panel));
-        if !on || !scene.nodes.iter().any(|panel| shown(&panel)) {
+        let uses = |panel: &Panel| panel.shown && (shows(&panel.control).is_some() || is_backpack(panel));
+        let uses = on && scene.nodes.iter().any(uses);
+        if !uses && !core.view.player3d {
             return had > 0;
         }
         // Megabytes, for the pages that need it.
@@ -110,9 +93,16 @@ impl Items {
             cx.get(MODELS_URL, |answer| All::Preview(super::Msg::Items(Msg::Models(answer.found()))));
         }
         if let (Some(catalog), true) = (&self.catalog, self.backpack_of != Some(class)) {
-            let class = TfClass::named(class.word());
-            self.backpack = class.map(|class| backpack(catalog, class, self.models.as_ref())).unwrap_or_default();
+            let models = self.models.as_ref();
+            let of = TfClass::named(class.word()).map(|class| {
+                sample(catalog, class, |id| models.is_none_or(|models| models.pick(id, Some(class), None).is_some()))
+            });
+            self.worn = of.as_ref().map(|of| worn(catalog, &of.slots, &of.cosmetics, None, None)).unwrap_or_default();
+            self.backpack = of.map(|of| of.backpack).unwrap_or_default();
             self.backpack_of = Some(core.state.player_class);
+        }
+        if !uses {
+            return true;
         }
         let count = self.backpack.len();
         let panels = scene.nodes.iter().filter(|panel| panel.shown && is_item(panel)).enumerate();
@@ -139,34 +129,41 @@ impl Items {
         !self.backpack.is_empty() && is_item(panel) && self.places.iter().any(|place| place.key == panel.id)
     }
 
+    /// The item a panel shows.
+    pub(super) fn item_in(&self, key: &str) -> Option<&CatalogItem> {
+        self.places.iter().find(|place| place.key == key).and_then(|place| self.item(place))
+    }
+
+    fn item(&self, place: &Place) -> Option<&CatalogItem> {
+        self.catalog.as_ref()?.item(*self.backpack.get(place.item?)?)
+    }
+
     /// Over the canvas. `zoom` is CSS pixels for one of the scene.
-    ///
-    /// The models go here. A panel that [`shows`] a [`Shows::Player`] keeps its box with a name until there is a
-    /// class to stand in it (`class_hint` says which, or else the one that plays), and one with [`Shows::Item`] has a
-    /// picture until it has a model. Of the places here the first few that are large enough would each have a view.
-    pub fn view(&self, _core: &Core, zoom: f64) -> Html {
-        let place = |r: &Rect| {
-            let px = |value: f64| short(value * zoom);
-            ["left:", &px(r.x), "px;top:", &px(r.y), "px;width:", &px(r.w), "px;height:", &px(r.h), "px"].concat()
-        };
+    pub fn view(&self, models: &Models, zoom: f64) -> Html {
         html! {
             @if !self.places.is_empty() {
                 div data-key="items" class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true" {
                     @for at in &self.places {
-                        @let item = at.item.and_then(|item| self.catalog.as_ref()?.item(*self.backpack.get(item)?));
+                        @let item = self.item(at);
                         @if at.cell {
                             div data-key=(at.key) class="absolute overflow-hidden rounded-app-sm border-2 border-app-border bg-app-bg/60 p-0.5"
-                                style={ (place(&at.rect)) @if let Some(item) = item { (colours(item)) } } {
+                                style={ (place(&at.rect, zoom)) @if let Some(item) = item { (colours(item)) } } {
                                 @if let Some(item) = item { (tf2_ui::picture(item)) }
                             }
-                        } @else if let Some(item) = item {
-                            div data-key=(at.key) class="absolute p-0.5" style=(place(&at.rect)) { (tf2_ui::picture(item)) }
+                        } @else if let Some(item) = item.filter(|_| !models.is_ready(&at.key)) {
+                            div data-key=(at.key) class="absolute p-0.5" style=(place(&at.rect, zoom)) { (tf2_ui::picture(item)) }
                         }
                     }
                 }
             }
         }
     }
+}
+
+/// Where a panel of the scene is on the page.
+pub(super) fn place(r: &Rect, zoom: f64) -> String {
+    let px = |value: f64| short(value * zoom);
+    ["left:", &px(r.x), "px;top:", &px(r.y), "px;width:", &px(r.w), "px;height:", &px(r.h), "px"].concat()
 }
 
 /// The edge of its quality, on the ground of its tier.

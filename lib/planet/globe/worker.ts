@@ -129,6 +129,7 @@ self.onmessage = ({ data }: MessageEvent<Told>) => {
       }
       if (!pane) return;
       pane.part = data.part;
+      pane.seen = data.seen;
       if (data.size) {
         [pane.canvas.width, pane.canvas.height] = data.size;
         pane.drawn = 0;
@@ -158,6 +159,15 @@ self.onmessage = ({ data }: MessageEvent<Told>) => {
       break;
     case 'strike':
       life.strikes[data.limb] = life.struck = data.at;
+      break;
+    case 'boughs':
+      life.boughs = data.boughs;
+      break;
+    case 'bough':
+      if (data.at >= 0) life.bough.at = data.at;
+      life.bough.want = data.at >= 0 ? 1 : 0;
+      if (still) life.bough.heat = life.bough.want;
+      touched = clock();
       break;
     case 'hand': {
       const { hand } = life;

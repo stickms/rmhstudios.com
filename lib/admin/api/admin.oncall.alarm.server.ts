@@ -3,6 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
 import { logAdminAction } from '@/lib/admin-audit.server';
+import { invalidateCached } from '@/lib/cached.server';
 import { oncallClient } from '@/lib/oncall/client.server';
 
 /**
@@ -35,6 +36,8 @@ export const route = apiRoute('/api/admin/oncall/alarm', {
           `/v1/alarms/${encodeURIComponent(body.key)}/${body.action}`,
           { by: session.user.id, name: session.user.name ?? 'an admin' },
         );
+        // The page is drawn again straight away: it must not be answered from the 10 s cache.
+        await invalidateCached('oncall:overview');
         if (!res.ok) return Response.json({ ok: false, error: res.error ?? 'The watchdog refused.' });
         await logAdminAction(session.user.id, `oncall.${body.action}`, {
           targetType: 'oncall_alarm',

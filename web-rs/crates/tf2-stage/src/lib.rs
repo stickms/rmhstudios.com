@@ -26,7 +26,7 @@ mod world;
 mod browser;
 
 #[cfg(target_arch = "wasm32")]
-pub use browser::{Viewer, supported};
+pub use browser::{Viewer, show, supported};
 pub use orbit::{Orbit, Press};
 pub use stage::{Item, Part, Player, Show, Stage};
 pub use world::{Event, World};

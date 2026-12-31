@@ -7,6 +7,7 @@
 
 mod faces;
 mod items;
+mod models;
 mod textures;
 #[cfg(target_arch = "wasm32")]
 pub(crate) mod web;
@@ -32,6 +33,7 @@ use tf2_hud::props::{Props, Reading};
 use tf2_hud::scene::paint::{Axis, Guide, Handle, handle_at};
 use tf2_hud::scene::{Control, Face, Panel, Scene, control_of, read_cached};
 use tf2_hud::view::{Behind, View};
+use tf2_loadout::models::AnimIndex;
 use tf2_ui::{Btn, Size, Tone, icons, t};
 
 use crate::Msg as All;
@@ -104,6 +106,8 @@ pub enum Msg {
     Textures(textures::Msg),
     #[serde(skip)]
     Items(items::Msg),
+    #[serde(skip)]
+    Clips(Option<Box<AnimIndex>>),
 }
 
 /// What the canvas shows. It is painted again when this is another.
@@ -166,6 +170,7 @@ pub struct Preview {
     turn: u32,
     textures: textures::Textures,
     items: items::Items,
+    models: models::Models,
     #[cfg(target_arch = "wasm32")]
     easel: web::Easel,
 }
@@ -495,6 +500,7 @@ impl Preview {
                 self.items.update(msg);
                 self.turn += 1;
             }
+            Msg::Clips(clips) => self.models.clips_came(clips),
         }
     }
 
@@ -535,6 +541,8 @@ impl Preview {
                 }
             }
             "language" => toolbar::language_came(core, cx),
+            // A panel whose class came has no box with a name any more.
+            "model" => self.turn += u32::from(self.models.heard(data)),
             _ => {}
         }
     }
@@ -551,7 +559,9 @@ impl Preview {
             self.turn += 1;
             core.measure_again();
         }
-        self.turn += u32::from(self.items.follow(core, cx));
+        let items = self.items.follow(core, cx);
+        self.turn += u32::from(items);
+        self.models.follow(items, &self.items, core, cx);
         self.find_members(core);
         self.find_guide(core);
     }
@@ -726,11 +736,12 @@ impl Preview {
                         @if view.backdrop == Behind::Image && let Some(image) = image {
                             img data-key="behind" src=(image) alt="" class="absolute inset-0 size-full object-fill" draggable="false";
                         }
-                        // Here goes the player who stands behind the whole HUD (`view.player3d`).
+                        (self.models.behind())
                         // The letters are placed from the left in every language, so the canvas is of one direction.
                         canvas data-canvas data-key="canvas" dir="ltr" tabindex="0" role="application" aria-label=(name) data-takes=(takes)
                             class="tf2hud-canvas absolute inset-0 size-full" style={ "cursor:" (self.cursor(core)) } {}
-                        (self.items.view(core, w / screen.w))
+                        (self.items.view(&self.models, w / screen.w))
+                        (self.models.view(w / screen.w))
                         @if !still { (chips.view(core, picker, w / screen.w)) }
                         @if view.compare_opacity > 0.0 && let Some(image) = image {
                             img data-key="compare" src=(image) alt="" class="pointer-events-none absolute inset-0 size-full object-fill"

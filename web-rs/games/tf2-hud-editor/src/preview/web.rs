@@ -47,7 +47,7 @@ thread_local! {
     static FACES: RefCell<Vec<(String, FontFace)>> = const { RefCell::new(Vec::new()) };
 }
 
-fn tell(name: &str, data: &impl serde::Serialize) {
+pub(super) fn tell(name: &str, data: &impl serde::Serialize) {
     let say = SAY.with_borrow(Clone::clone);
     if let (Some(say), Some(data)) = (say, kit::json::write(data)) {
         say(Live::Event(["preview:", name].concat(), data));
@@ -302,7 +302,7 @@ pub fn draw(preview: &mut Preview, core: &Core, canvas: &Canvas) {
         return;
     }
     let zoom = preview.zoom(core);
-    let Preview { easel, textures, items, members, guide, marquee, .. } = preview;
+    let Preview { easel, textures, items, models, members, guide, marquee, .. } = preview;
     if std::mem::take(&mut textures.went) {
         easel.painter.forget_images();
     }
@@ -319,7 +319,7 @@ pub fn draw(preview: &mut Preview, core: &Core, canvas: &Canvas) {
         images: &|path| textures.got(path),
         fonts: &core.fonts,
         bounds: view.show_bounds,
-        skip_dynamic: Some(&|panel| items.covers(panel)),
+        skip_dynamic: Some(&|panel| items.covers(panel) || models.is_ready(&panel.id)),
         hide_missing: false,
     };
     easel.painter.scene(&mut ink, scene, &options);

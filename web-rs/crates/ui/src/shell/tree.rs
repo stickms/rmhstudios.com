@@ -47,10 +47,19 @@ pub fn wide(word: &str) -> f64 {
     word.chars().map(letter).sum::<f64>() + if last.is_some() { 0.35 } else { 0.0 }
 }
 
-const HALF: f64 = 0.82;
-const START: f64 = 0.045;
-const CORE: Point = (0.745, 0.03);
+const HALF: f64 = 0.81;
+const CORE: Point = (0.03, 0.0);
 const HEART: Point = (0.0, 0.02);
+
+/// How wide half the glass is so far up or down.
+fn glass(y: f64) -> f64 {
+    (1.0 - y.abs().min(0.98).powi(2)).sqrt()
+}
+
+/// Where a name of the column begins.
+fn bow(y: f64) -> f64 {
+    0.06 + 0.28 * glass(y)
+}
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Shape {
@@ -108,12 +117,8 @@ pub struct Stand {
 impl Stand {
     /// What the stylesheet is given of it.
     pub fn style(self, shape: Shape, i: usize) -> String {
-        let x = if shape == Shape::Crown {
-            format!("--x:{:.4};", self.at.0 + if i.is_multiple_of(2) { 1.0 } else { 0.0 })
-        } else {
-            String::new()
-        };
-        format!("--y:{:.4};--h:{:.4};{x}--s:{:.4}", self.y, self.high, self.size / shape.size())
+        let x = self.at.0 + if shape == Shape::Crown && i.is_multiple_of(2) { 1.0 } else { 0.0 };
+        format!("--y:{:.4};--h:{:.4};--x:{x:.4};--s:{:.4}", self.y, self.high, self.size / shape.size())
     }
 }
 
@@ -137,22 +142,15 @@ pub fn column(rows: &[Row], here: Option<usize>) -> Vec<Stand> {
             let from = top;
             top += room / whole * 2.0 * HALF;
             let (y, high) = (f64::midpoint(from, top), top - from);
-            let at = (START, y);
+            let x = bow(y);
+            let at = (x, y);
             let Some(word) = row.wide else {
                 return Stand { y, high, at, size: high.min(0.034), knot: at };
             };
             let big = if here == Some(i) { 0.1 } else { 0.082 };
-            let size = (high * 0.86).min(big * (0.8 + 0.2 * (1.0 - y * y).sqrt())).min(0.49 / word);
-            Stand {
-                y,
-                high,
-                at,
-                size,
-                knot: (
-                    (START + word * size * if here == Some(i) { 1.06 } else { 1.0 } + 0.062).min(CORE.0 - 0.11),
-                    y + 0.004,
-                ),
-            }
+            let room = (0.94 * glass(y.abs() + 0.05) - x) / if here == Some(i) { 1.06 } else { 1.0 };
+            let size = (high * 0.86).min(big * (0.84 + 0.16 * (1.0 - y * y).sqrt())).min(room / word);
+            Stand { y, high, at, size, knot: (x - 0.057, y + 0.004) }
         })
         .collect()
 }
@@ -166,8 +164,7 @@ pub fn crown(words: &[f64], here: Option<usize>) -> Vec<Stand> {
         .map(|(i, word)| {
             let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
             let y = -0.79 + step * (i as f64 + 0.45);
-            let glass = (1.0 - (y.abs() + 0.07).min(0.98).powi(2)).sqrt();
-            let x = 0.27 + 0.235 * glass;
+            let x = 0.27 + 0.235 * glass(y.abs() + 0.07);
             // The name is lower than its light, and has to be inside the glass at its feet.
             let feet = (y.abs() + 0.07).max(y + 0.125).min(0.98);
             let (near, far) = (0.05, 0.95 * (1.0 - feet.powi(2)).sqrt());
@@ -216,7 +213,7 @@ pub fn tone_of(i: usize, many: usize) -> usize {
 pub fn limbs(shape: Shape, knots: &[Point]) -> Vec<Limb> {
     let core = shape.core();
     let (low, share, lean, wild_share, wild_lean, wild): (f64, f64, f64, f64, f64, [f64; 7]) = match shape {
-        Shape::Column => (0.12, 0.6, 0.1, 0.5, 0.2, [-1.04, -0.72, -0.34, 0.02, 0.41, 0.74, 1.05]),
+        Shape::Column => (0.05, 0.78, 0.02, 0.5, 0.05, [-1.48, -0.62, -0.2, 0.12, 0.5, 0.9, 1.48]),
         Shape::Crown => (0.11, 0.7, 0.12, 0.5, 0.1, [-1.77, -1.53, -1.21, 1.87, 1.62, 1.37, 1.06]),
         Shape::Seed => (0.1, 0.42, 0.12, 0.4, 0.1, [-3.01, -0.13, 2.74, 0.4, -1.57, 2.27, 0.88]),
     };

@@ -29,6 +29,21 @@ web-rs/games/kit/           what all of them share
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
   So a change to a rule goes into both until the React version is deleted; the traces fail when only one has it.
 
+### More addresses than one, and apps
+
+`page.json` says what no `feature.ts` does:
+
+- `app`: `path`, `namespaces` and `back` (where its way out leads) of an app that is not under `features/`.
+- `pages`: the addresses one crate draws, `$x` standing for any one part. Each has its own head: `head` is what its React
+  route gives `buildMeta`, `noindex` the title of a page kept out of the index, `crumbs` the pages above it. The game
+  reads where it is with `Start::path()`. An address that is not listed stays React's.
+- `waits`: why an address is React's for now, though it is written. `WEB_RS_WAITING=1` draws it, on a machine of one's own.
+- `members`: a visitor gets React's page, which sends them to sign in.
+
+What several crates share, and is no game's, is a crate in `web-rs/crates/`: `tf2-hud` and `tf2-loadout` have the logic
+of the TF2 tools with no page in it, `tf2-stage` their 3D, `tf2-ui` the controls of their pages: buttons, menus,
+dialogs, tabs, notes. `tf2-ui/src/page.rs` lists the `data-` attributes that its part in the browser works by.
+
 ### Why a crate each
 
 A crate is what Cargo builds again after an edit. With one for each game, an edit builds that game alone (about 2 s, 10
@@ -104,6 +119,15 @@ in ten a blind one, so that refusals are compared.
 ```bash
 pnpm games:traces <id>         # writes the 12 games the tests keep, and compares them
 pnpm games:traces <id> 4000    # plays that many now, on every core
+```
+
+What is no game but a function (a parser, a layout, a rule) is asked questions instead: `compare/<area>.ts` in the crate
+makes them, with the TypeScript's answers, and `tests/<area>.rs` answers them again.
+
+```bash
+pnpm rs:compare tf2-hud scene          # writes the few cases the tests keep, and compares them
+pnpm rs:compare tf2-hud scene 6000     # asks that many
+pnpm rs:compare tf2-hud scene --why 7  # both answers to one
 ```
 
 A difference is shown as the act, the state before it and the fields that differ. Say in the commit how many games and
