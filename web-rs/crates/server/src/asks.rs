@@ -51,6 +51,22 @@ impl Asks {
         answers.into_iter().collect::<Option<Vec<_>>>().map(Answers)
     }
 
+    /// [`Asks::answers`], then whatever `then` names from them.
+    pub async fn answers_then(
+        &self,
+        paths: &[String],
+        then: Option<impl Fn(&Answers) -> Vec<String>>,
+        reader: &HeaderMap,
+        shared: bool,
+    ) -> Option<Answers> {
+        let mut answers = self.answers(paths, reader, shared).await?;
+        if let Some(then) = then {
+            let more = then(&answers);
+            answers.0.extend(self.answers(&more, reader, shared).await?.0);
+        }
+        Some(answers)
+    }
+
     async fn shared(&self, path: &str, reader: &HeaderMap) -> Option<Answer> {
         let mut nobody = reader.clone();
         nobody.remove(header::COOKIE);

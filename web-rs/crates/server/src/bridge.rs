@@ -69,7 +69,7 @@ pub struct Bridge {
     pub data_answers: HashMap<String, Answer>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, serde::Serialize)]
 pub struct Hub {
     pub url: String,
     pub protocol: String,

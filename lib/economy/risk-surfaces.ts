@@ -49,7 +49,8 @@ export function withoutRiskSurfaces<T extends { href: string }>(items: readonly 
  *  - `exempt`: links nothing a self-excluded member sees; the reason says why.
  */
 export type RiskSurfaceLinker =
-  { file: string; how: 'hook' | 'server' } | { file: string; how: 'exempt'; reason: string };
+  | { file: string; how: 'hook' | 'server' }
+  | { file: string; how: 'exempt'; reason: string };
 
 const NOT_A_LINK = 'a path in data or a comment; no member sees a link from it';
 const SIGNED_OUT = 'the signed-out sign-in path; a signed-out viewer is never excluded';
@@ -66,6 +67,7 @@ export const RISK_SURFACE_LINKERS: readonly RiskSurfaceLinker[] = [
   { file: 'components/shell/AccountMenu.tsx', how: 'hook' },
   { file: 'components/site/SidebarEditMode.tsx', how: 'hook' },
   { file: 'components/shell/SectionsList.tsx', how: 'hook' },
+  { file: 'lib/planet/great/tree.server.ts', how: 'server' },
   // Search and shortcuts. The palette filters its own page list; `/api/search` drops the hits on the server.
   { file: 'components/site/CommandPalette.tsx', how: 'hook' },
   { file: 'components/site/KeyboardShortcuts.tsx', how: 'hook' },

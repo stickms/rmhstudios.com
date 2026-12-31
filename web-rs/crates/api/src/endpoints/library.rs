@@ -39,7 +39,7 @@ struct Front {
 /// `LibraryBook`.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Book {
+pub(crate) struct Book {
     slug: String,
     filename: String,
     url: String,
@@ -56,7 +56,7 @@ struct Book {
     curated: bool,
     position: i32,
     created_at: At,
-    hidden: bool,
+    pub(crate) hidden: bool,
     reported: bool,
 }
 
@@ -75,13 +75,13 @@ struct Named {
 }
 
 /// The columns `Book::read` wants of `library_document d left join "user" u`.
-const BOOK: &str = r#"d.id, d.slug, d.title, d.description, d.pages, d.format, coalesce(d."coverKey", '') <> '',
+pub(crate) const BOOK: &str = r#"d.id, d.slug, d.title, d.description, d.pages, d.format, coalesce(d."coverKey", '') <> '',
     d.official, d.position, d.reported, d."createdAt", u.id is not null, u.handle, u.name"#;
 const BOOKS: &str = r#"library_document d left join "user" u on u.id = d."uploadedByUserId" where not d.hidden"#;
 
 impl Book {
     /// `mapDocToBook`. A shelf does not read the chapters.
-    fn read(row: &Row, chapters: Option<js::Json>) -> Result<Book, Fail> {
+    pub(crate) fn read(row: &Row, chapters: Option<js::Json>) -> Result<Book, Fail> {
         let id: String = row.try_get(0)?;
         let format = if row.try_get::<_, &str>(5)? == "epub" { "epub" } else { "pdf" };
         let by_member: bool = row.try_get(11)?;

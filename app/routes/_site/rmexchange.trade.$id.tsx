@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/ui/copy-button';
 import { TradeShareCard, shareUrl } from '@/components/feed/TradeShareCard';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { readTradeCard } from '@/lib/exchange/trade-share.server';
+import { readTradePage } from '@/lib/exchange/trade-share.server';
 import { bpToPct } from '@/lib/exchange/trade-share';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
@@ -21,9 +21,9 @@ const fetchTrade = createServerFn({ method: 'GET' })
   .validator(stringParam)
   .handler(async ({ data: id }) => {
     const session = await getRequestSession();
-    const card = await readTradeCard({ id }, session?.user?.id ?? null);
-    if (!card) throw notFound();
-    const { post, ...rest } = card;
+    const found = await readTradePage(id, session?.user?.id ?? null);
+    if (!found) throw notFound();
+    const { card: rest, isPublic } = found;
     // The whole head is built here, on the server: a route module's top level (and so `head`) lands in the shared
     // client entry, which has a byte budget.
     const pct = `${bpToPct(rest.pnlBp)}%`;
@@ -36,8 +36,6 @@ const fetchTrade = createServerFn({ method: 'GET' })
       image: ogCardPath('rmexchange-trade', id),
       imageAlt: `${rest.symbol} trade card, ${pct}`,
     });
-    // Only a post a stranger could read gets an indexable page.
-    const isPublic = post.audience === 'PUBLIC' && !post.communityPrivate && !post.isSensitive;
     return {
       card: rest,
       head: {

@@ -10,6 +10,12 @@ export const postTradeApi = endpoint<{ res: TradeCard }>()({
   path: '/api/rmharks/$id/trade',
 });
 
+/** The share page's card, by share id. `isPublic` says whether a stranger may read its post. 404 as above. */
+export const tradePageApi = endpoint<{ res: { card: TradeCard; isPublic: boolean } }>()({
+  method: 'GET',
+  path: '/api/rmexchange/trade/$id',
+});
+
 /** The card the signed-in member would share, priced server-side from their own fills. */
 export const sharePreviewApi = endpoint<{
   query: { kind: 'closed' | 'open'; symbol: string; orderId?: string | undefined };

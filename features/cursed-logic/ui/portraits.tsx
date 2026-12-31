@@ -7,7 +7,7 @@
  */
 import type { ProtocolId } from '@features/cursed-logic/engine/types';
 
-const INK: Record<string, string> = {
+export const INK: Record<string, string> = {
   a: '#b6ff3c',
   v: '#a970ff',
   w: '#e8ffd2',
@@ -205,7 +205,17 @@ export function Portrait({ id, size = 144, className, ring = true }: PortraitPro
             const a = (i / 12) * Math.PI * 2;
             const x = 8 + Math.cos(a) * 11.2;
             const y = 8 + Math.sin(a) * 11.2;
-            return <rect key={i} x={x - 0.35} y={y - 0.35} width={0.7} height={0.7} fill={i % 3 === 0 ? '#b6ff3c' : '#a970ff'} transform={`rotate(45 ${x} ${y})`} />;
+            return (
+              <rect
+                key={i}
+                x={x - 0.35}
+                y={y - 0.35}
+                width={0.7}
+                height={0.7}
+                fill={i % 3 === 0 ? '#b6ff3c' : '#a970ff'}
+                transform={`rotate(45 ${x} ${y})`}
+              />
+            );
           })}
         </g>
       )}

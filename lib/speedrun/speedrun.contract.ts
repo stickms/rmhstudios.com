@@ -33,6 +33,30 @@ export const listSpeedrunCategoriesApi = endpoint<{
   path: '/api/speedrun/categories',
 });
 
+/**
+ * The speedrun tab of /compete in one read: the open boards, the board asked for (or the first), and the caller's own
+ * runs and unsubmitted replays for that game.
+ */
+export const getSpeedrunPageApi = endpoint<{
+  query: {
+    game?: string | undefined;
+    slug?: string | undefined;
+    version: string;
+  };
+  res: {
+    categories: SpeedrunCategoryView[];
+    game: string | null;
+    slug: string | null;
+    version: string;
+    board: BoardResult | null;
+    runs: SpeedrunEntryView[];
+    replays: SubmittableReplay[];
+  };
+}>()({
+  method: 'GET',
+  path: '/api/speedrun/page',
+});
+
 /** Admin: open one board, or `{ seed: true }` to open every starter board. */
 export const upsertSpeedrunCategoryApi = endpoint<{
   body:
