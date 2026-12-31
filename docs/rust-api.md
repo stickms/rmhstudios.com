@@ -207,14 +207,15 @@ a commit of its own, and tells the others.
 The same rows and the same words as the TypeScript, so an endpoint that does one of these need not stay Node's for it.
 Do not write a second one: what is missing belongs in these files.
 
-| TypeScript                                                            | Rust (`site_api`, `crates/api/src/`)                               |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `awardCoins`                                                          | `coins::award`                                                     |
-| `creditCoins`, `debitCoins`, `transferCoins` with `tx`                | `coins::credit`, `debit`, `transfer`                               |
-| the same without `tx`, `onlyIfBalanceBelow`                           | `coins::credit_now`, `debit_now`, `transfer_now`, `top_up`         |
-| `createNotification`, `removeNotification`, `dispatch`                | `notify::create`, `remove`, `dispatch`                             |
-| `adjustNotifUnread`, `invalidateNotificationPrefs`                    | `notify::adjust_unread`, `forget_preferences`                      |
-| `feedEventBus.publish`, the other buses                               | `bus::publish(app, "feed", &format!("user:{id}"), &event)`         |
+| TypeScript                                             | Rust (`site_api`, `crates/api/src/`)                       |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| `awardCoins`                                           | `coins::award`                                             |
+| `creditCoins`, `debitCoins`, `transferCoins` with `tx` | `coins::credit`, `debit`, `transfer`                       |
+| the same without `tx`, `onlyIfBalanceBelow`            | `coins::credit_now`, `debit_now`, `transfer_now`, `top_up` |
+| `createNotification`, `removeNotification`, `dispatch` | `notify::create`, `remove`, `dispatch`                     |
+| `adjustNotifUnread`, `invalidateNotificationPrefs`     | `notify::adjust_unread`, `forget_preferences`              |
+| `sendEmail`, `sendEmailBatch`, `sendOnce`              | `mail::send`, `send_batch`, `send_once`                    |
+| `feedEventBus.publish`, the other buses                | `bus::publish(app, "feed", &format!("user:{id}"), &event)` |
 
 ### Coins
 
@@ -252,7 +253,7 @@ notify::create(&ctx.app, &Notice {
 let preview = Preview::key("gift-coins", vec![("amount", amount.into())]);
 ```
 
-Blocks, muted conversations, the settings grid, quiet hours, deduplication and the unread counter are inside. Where
+Blocks, muted conversations, the settings grid, quiet hours, deduplication and the unread counter are inside, and so is web push (`push.rs`). Where
 TypeScript writes `db.notification.create` itself inside a transaction, write that insert yourself in yours.
 
 `testing/integration/rust-effects.test.ts` compares all of this with the TypeScript, case by case; add yours there.
@@ -269,8 +270,10 @@ Chosen for how long they take to build, what they hold in memory, and whether so
 - **`unicode-normalization`** and **`url`** take a name apart and check an address as JavaScript does. The driver and
   Leptos bring both anyway.
 - **`ryu-js`** writes a number as JavaScript does. **`getrandom`** is the system's randomness.
-- No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS: the database and Redis are
-  on the container's own network, and an address that asks for TLS turns the API off.
+- **`hyper-rustls`** with **`ring`** for requests to other sites (`outbound.rs`), with the public roots built in. `ring`
+  also signs and seals web push.
+- No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS to the database or Redis:
+  they are on the container's own network, and an address that asks for TLS turns the API off.
 
 ## What it brings
 

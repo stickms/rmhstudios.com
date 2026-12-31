@@ -606,7 +606,7 @@ async fn deliver(app: &Arc<App>, notice: &Notice<'_>) -> Result<bool, Fail> {
     }
     let payload =
         Payload { title: notice.kind.push_title(), body: text.as_deref(), url: Some(url), tag: tag.as_deref() };
-    crate::push::send(app, notice.user, &payload, Some((&id, notice.kind, entity_type))).await;
+    crate::push::mirror(app, notice.user, &payload, Some((&id, notice.kind, entity_type)));
     Ok(true)
 }
 
@@ -701,7 +701,7 @@ async fn dispatched(app: &Arc<App>, notice: &Notice<'_>, critical: bool) -> Resu
         .await;
     } else if push {
         let payload = Payload { title, body: text.as_deref(), url: Some(url), tag: tag.as_deref() };
-        crate::push::send(app, notice.user, &payload, None).await;
+        crate::push::mirror(app, notice.user, &payload, None);
     }
     if channels.push && quiet {
         let said = !matches!(notice.preview, Preview::None | Preview::Text(""));
