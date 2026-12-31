@@ -66,6 +66,8 @@ struct Page {
     table: Element,
     user: String,
     folder: Option<String>,
+    /// The deck's address, when the review is of one deck.
+    home: Option<String>,
     state: RefCell<State>,
 }
 
@@ -99,6 +101,7 @@ pub fn attach() {
     review::without_answered(&mut batch.cards, &waiting, &user);
     let (listen_on, delay) = listen_prefs();
     let page = Rc::new(Page {
+        home: table.get_attribute("data-home"),
         table,
         user,
         folder,
@@ -135,7 +138,9 @@ pub fn attach() {
     outbox::pump(page.user.clone());
     waiting_line(&page);
     // The server counted a paced deck's new cards in UTC.
-    if zone() != "UTC" && !page.state.borrow().cards.is_empty() {
+    if page.home.is_some() {
+        retarget(&page);
+    } else if zone() != "UTC" && !page.state.borrow().cards.is_empty() {
         again_in_zone(page);
     }
 }
@@ -223,6 +228,19 @@ fn blank(page: &Page, html: &str) {
     set_attr(&page.table, "data-mode", Some("blank"));
     let Some(blank) = part(page, "[data-blank]") else { return };
     blank.set_inner_html(html);
+    retarget(page);
+}
+
+/// In a deck's review "Back to decks" is the way back to that deck.
+fn retarget(page: &Page) {
+    let Some(home) = &page.home else { return };
+    let list = super::localized("/study");
+    for link in all::<Element>(&page.table, "[data-blank] a") {
+        if link.get_attribute("href").as_deref() == Some(list.as_str()) {
+            set_attr(&link, "href", Some(home));
+            link.set_text_content(Some(use_t("study-editor").s("back-to-deck", "Back to deck")));
+        }
+    }
 }
 
 fn finish(page: &Rc<Page>) {
@@ -237,6 +255,10 @@ fn finish(page: &Rc<Page>) {
     blank(page, &html);
     if let Some(bar) = part(page, ".rv-bar span") {
         dom::set_style(&bar, "transform", Some("scaleX(1)"));
+    }
+    // A deck's review ends on the deck, once its answers are there.
+    if page.home.is_some() && page.state.borrow().reviewed + page.state.borrow().set_aside > 0 {
+        return send_all(page);
     }
     // The last answer can still be taken back for a moment, then it goes without being asked.
     let (held, last) = (page.clone(), page.state.borrow().reviewed + page.state.borrow().set_aside);
@@ -419,6 +441,14 @@ fn hear(page: &Rc<Page>) {
             }
         }
         waiting_line(&held);
+        let done = {
+            let s = held.state.borrow();
+            s.at >= s.cards.len() && s.reviewed + s.set_aside > 0
+        };
+        let sent = !outbox::items().iter().any(|i| i.user == held.user);
+        if let Some(home) = held.home.as_ref().filter(|_| done && sent) {
+            super::stay::go(home);
+        }
     });
 }
 
@@ -975,8 +1005,13 @@ fn info(page: &Rc<Page>) {
     let Some(card) = card else { return };
     // The history must hold what has been answered.
     send_all(page);
-    let t = use_t("card-history");
     let label = if card.kind == "occlusion" && card.front.is_empty() { &card.back } else { &card.front };
+    history(&card.id, label);
+}
+
+/// One card's state, schedule and last reviews, and "Start this card over".
+pub(super) fn history(id: &str, label: &str) {
+    let t = use_t("card-history");
     let body = [
         r#"<div class="space-y-1"><h2 data-dialog-title class="t-heading">"#,
         &esc(t.s("title", "Card info")),
@@ -995,14 +1030,14 @@ fn info(page: &Rc<Page>) {
     ]
     .concat();
     let Some(open) = Dialog::open(Look::new(dialog::SM_LG), &body, || {}) else { return };
-    let id = card.id.clone();
+    let held_id = id.to_owned();
     let held = open.clone();
     open.on("click", move |_, event| match dom::act(&event).as_deref() {
-        Some("retry") => load_history(&held, &id),
-        Some("restart") => restart(held.clone(), id.clone()),
+        Some("retry") => load_history(&held, &held_id),
+        Some("restart") => restart(held.clone(), held_id.clone()),
         _ => {}
     });
-    load_history(&open, &card.id);
+    load_history(&open, id);
 }
 
 fn load_history(open: &Dialog, card: &str) {

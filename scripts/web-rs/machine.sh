@@ -165,7 +165,7 @@ clippy_server() { (cd web-rs && cargo clippy --all-targets --locked -- -D warnin
 clippy_client() { (cd web-rs && cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings); }
 # Each game is a crate that nothing else depends on (docs/rust-games.md). In a folder of their own: `machine.sh game`
 # may be building one.
-every_game() { for game in "$ROOT"/web-rs/games/*/; do printf -- "-p %s " "$(basename "$game")"; done; echo "-p kit-proof -p live"; }
+every_game() { for game in "$ROOT"/web-rs/games/*/; do printf -- "-p %s " "$(basename "$game")"; done; echo "-p kit-proof -p gl-proof -p live"; }
 clippy_games() {
   local -x CARGO_TARGET_DIR="$ROOT/web-rs/target/games"
   # shellcheck disable=SC2046

@@ -583,8 +583,11 @@ fn form(open: bool) -> String {
     .concat()
 }
 
-pub(super) fn asks(_: &Address) -> Vec<String> {
-    vec!["/api/study/decks".to_owned()]
+pub(super) fn asks(address: &Address) -> Vec<String> {
+    vec![match zone_of(address) {
+        Some(zone) => ["/api/study/decks?tz=", &segment(zone)].concat(),
+        None => "/api/study/decks".to_owned(),
+    }]
 }
 
 pub(super) fn member_asks(_: &Address) -> Vec<String> {

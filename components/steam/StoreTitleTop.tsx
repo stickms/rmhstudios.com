@@ -3,10 +3,12 @@ import { Link } from '@tanstack/react-router';
 import { ChevronRight, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getCuratedBuild } from '@/lib/builds/curated';
 import { isOffSite } from '@/lib/games/library';
 import { summaryLabel } from '@/lib/games/review-extras';
 import type { RatingAgg } from '@/lib/games/reviews';
 import type { StoreCard } from '@/lib/games/store-types';
+import { DownloadButton } from './DownloadButton';
 import { PlayLabel } from './GameHero';
 import { useReviewLabels } from './review-labels';
 import { WideArt } from './WideCapsule';
@@ -82,7 +84,9 @@ function Glance({ card, status, agg }: Omit<TopProps, 'shots'>) {
   return (
     <div className="stm-glance">
       <WideArt build={card} sizes={CAPSULE_SIZES} />
-      <p className="stm-glance-text" dir="auto">{card.description}</p>
+      <p className="stm-glance-text" dir="auto">
+        {card.description}
+      </p>
       <dl className="stm-facts">
         {card.kind === 'game' ? (
           <Fact label={t('reviews', { defaultValue: 'Reviews' })}>
@@ -113,31 +117,40 @@ function Glance({ card, status, agg }: Omit<TopProps, 'shots'>) {
 export function PlayBox({ card }: { card: StoreCard }) {
   const { t } = useTranslation('games-hub');
   const offSite = isOffSite(card.href);
+  const downloads = getCuratedBuild(card.id)?.downloads;
   return (
     <section className="stm-buy" aria-labelledby="stm-buy-h">
       <div>
         <h2 id="stm-buy-h">
           {card.kind === 'app'
             ? t('steam-buy-launch', { defaultValue: 'Launch {{title}}', title: card.title })
-            : t('steam-buy-play', { defaultValue: 'Play {{title}}', title: card.title })}
+            : downloads
+              ? t('steam-buy-download', { defaultValue: 'Download {{title}}', title: card.title })
+              : t('steam-buy-play', { defaultValue: 'Play {{title}}', title: card.title })}
         </h2>
-        {offSite ? (
+        {downloads ? (
+          <p>{t('steam-buy-newest-free', { defaultValue: 'Free. You get the newest version, and it updates itself.' })}</p>
+        ) : offSite ? (
           <p>{t('steam-buy-offsite', { defaultValue: 'Opens its own site in a new tab.' })}</p>
         ) : card.kind === 'game' ? (
           <p>{t('steam-buy-browser', { defaultValue: 'Runs in your browser. Nothing to install.' })}</p>
         ) : null}
       </div>
-      <div className="stm-buy-act">
-        <span>{t('steam-free', { defaultValue: 'Free' })}</span>
-        <a
-          className="stm-btn stm-btn-play"
-          href={card.href}
-          {...(offSite ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        >
-          <Play aria-hidden />
-          <PlayLabel kind={card.kind} />
-        </a>
-      </div>
+      {downloads ? (
+        <DownloadButton gameId={card.id} systems={downloads} />
+      ) : (
+        <div className="stm-buy-act">
+          <span>{t('steam-free', { defaultValue: 'Free' })}</span>
+          <a
+            className="stm-btn stm-btn-play"
+            href={card.href}
+            {...(offSite ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          >
+            <Play aria-hidden />
+            <PlayLabel kind={card.kind} />
+          </a>
+        </div>
+      )}
     </section>
   );
 }

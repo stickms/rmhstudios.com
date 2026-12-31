@@ -9,11 +9,9 @@ import { CopyButton } from '@/components/ui/copy-button';
 import { Input } from '@/components/ui/input';
 import { api, errorField } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
+import { WORLD_GAMES } from '@/lib/worlds/games';
 import { readJoinCode, showJoinCode } from '@/lib/worlds/rules';
 import { enterWorldApi, type World } from '@/lib/worlds/worlds.contract';
-
-const GAME = 'Industrial Messiah';
-const GET_GAME = 'https://github.com/rmhstudios/industrial-messiah/releases/latest';
 
 interface Props {
   code: string;
@@ -44,7 +42,7 @@ export function WorldInvitePage({ code: typed, preview }: Props) {
                   })}
             </p>
             <Button asChild variant="primary" size="lg" className="w-full">
-              <Link to="/im/join">{t('world-invite-other', { defaultValue: 'Type another code' })}</Link>
+              <Link to="/join">{t('world-invite-other', { defaultValue: 'Type another code' })}</Link>
             </Button>
           </div>
         )}
@@ -55,6 +53,7 @@ export function WorldInvitePage({ code: typed, preview }: Props) {
 
 function Invite({ world, code }: { world: World; code: string }) {
   const { t } = useTranslation('pages');
+  const game = WORLD_GAMES[world.game];
   const { data: session, isPending } = useSession();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +93,7 @@ function Invite({ world, code }: { world: World; code: string }) {
           {t('world-invite-owner', {
             defaultValue: "{{owner}}'s world in {{game}}",
             owner: world.owner.name,
-            game: GAME,
+            game: game.name,
           })}
         </p>
         <p className="inline-flex items-center gap-1.5 text-sm">
@@ -114,7 +113,7 @@ function Invite({ world, code }: { world: World; code: string }) {
           <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
           {t('world-invite-inside', {
             defaultValue: 'It is among your worlds. Open {{game}}, choose Online and join it there.',
-            game: GAME,
+            game: game.name,
           })}
         </p>
       ) : session?.user ? (
@@ -150,7 +149,7 @@ function Invite({ world, code }: { world: World; code: string }) {
         </form>
       ) : (
         <Button asChild variant="primary" size="lg" className="w-full" disabled={isPending}>
-          <Link to="/login" search={{ callbackURL: `/im/join/${code}` }}>
+          <Link to="/login" search={{ callbackURL: `/join/${code}` }}>
             {t('world-invite-sign-in', { defaultValue: 'Sign in to join' })}
           </Link>
         </Button>
@@ -168,11 +167,11 @@ function Invite({ world, code }: { world: World; code: string }) {
         </p>
         <p className="text-sm">
           <a
-            href={GET_GAME}
+            href={game.get}
             className="inline-flex min-h-11 items-center gap-1.5 text-site-text-muted underline underline-offset-4 hover:text-site-text"
           >
             <Download className="size-4" aria-hidden />
-            {t('world-invite-get', { defaultValue: 'Get {{game}}', game: GAME })}
+            {t('world-invite-get', { defaultValue: 'Get {{game}}', game: game.name })}
           </a>
         </p>
       </div>

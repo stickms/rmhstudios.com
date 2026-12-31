@@ -10,7 +10,9 @@ const PatchNotesDialog = lazy(() =>
   })),
 );
 
-const GAME_PATHS = new Set(games.filter((g) => !g.unlisted && g.href.startsWith('/')).map((g) => g.href));
+const GAME_PATHS = new Set(
+  games.filter((g) => !g.unlisted && !g.downloads && g.href.startsWith('/')).map((g) => g.href),
+);
 const seenKey = (gameId: string) => `rmh:patch-seen:${gameId}`;
 
 export interface PatchNote {

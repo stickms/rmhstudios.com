@@ -234,7 +234,16 @@ impl std::ops::Deref for Cx {
 impl Cx {
     pub fn new(app: Arc<App>, request: Request) -> Cx {
         let cookies = Cookies::read(&request.header("cookie").unwrap_or_default());
-        Cx { app, request, raw: Bytes::new(), jar: Jar::default(), headers: Vec::new(), cookies, session: None, made: Default::default() }
+        Cx {
+            app,
+            request,
+            raw: Bytes::new(),
+            jar: Jar::default(),
+            headers: Vec::new(),
+            cookies,
+            session: None,
+            made: Default::default(),
+        }
     }
 
     pub fn set_header(&mut self, name: HeaderName, value: impl Into<String>) {
