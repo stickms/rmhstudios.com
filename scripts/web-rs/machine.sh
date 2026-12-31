@@ -62,7 +62,7 @@ export PATH="$HOME_DIR/bin:$HOME_DIR/node/node_modules/.bin:$HOME/.cargo/bin:\$P
 export NODE_OPTIONS= TZ=UTC pnpm_config_verify_deps_before_run=false
 export DATABASE_URL=postgres://rmh:rmh@127.0.0.1:5432/$DATABASE REDIS_URL=redis://127.0.0.1:$REDIS_PORT
 export BETTER_AUTH_SECRET=0123456789abcdef0123456789abcdef BETTER_AUTH_URL=http://127.0.0.1:$PORT
-export BASE_URL=http://127.0.0.1:$PORT LIBGL_ALWAYS_SOFTWARE=1
+export BASE_URL=http://127.0.0.1:$PORT WEB_RS_BIND=127.0.0.1 LIBGL_ALWAYS_SOFTWARE=1
 export REACT_URL=http://127.0.0.1:1$PORT
 export FIREFOX_PATH="\$(ls -d $HOME_DIR/browsers/firefox-*/firefox/firefox 2> /dev/null | sort -V | tail -1)"
 # A machine that came with a Chromium has it here, whichever build Playwright would look for.

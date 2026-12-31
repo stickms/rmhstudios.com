@@ -322,6 +322,8 @@ COPY --link --exclude=public --exclude=go-services \
      --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/live --exclude=web-rs/crates/tf2-hud --exclude=web-rs/crates/tf2-loadout --exclude=web-rs/crates/tf2-stage --exclude='web-rs/crates/source-*' \
      --exclude=web-rs/crates/api --exclude=web-rs/crates/live-hub --exclude=web-rs/crates/cards --exclude=web-rs/crates/jobs --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
      --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
+# Four game sheets import shell.css, which scans its own src/ for Tailwind classes.
+COPY --link web-rs/crates/source-shell ./web-rs/crates/source-shell
 
 # Responsive image variants + their regenerated manifest, from the cached stage
 # above. Unlike the vibe packages (next note), these DO have to land before

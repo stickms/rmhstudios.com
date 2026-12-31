@@ -2,6 +2,7 @@
 //! request to the Node app beside it. `server/web-cluster.mjs` starts both.
 //!
 //! PORT            where it listens (7005)
+//! WEB_RS_BIND     optional IP address to listen on, e.g. 127.0.0.1 for local tests
 //! APP_PORT        where the Node app listens, on this machine
 //! WEB_RS_BUILD    the file the Vite build left for it (.output/server/web-rs.json)
 //! WEB_RS_CLIENT   the folder with what the browser runs (web-rs/client)
@@ -448,6 +449,10 @@ async fn serve(listener: TcpListener, site: Arc<Site>, stop: impl Future<Output 
 }
 
 async fn listen(port: u16) -> std::io::Result<TcpListener> {
+    if let Ok(address) = std::env::var("WEB_RS_BIND") {
+        let ip = address.parse::<std::net::IpAddr>().map_err(std::io::Error::other)?;
+        return TcpListener::bind((ip, port)).await;
+    }
     // `::` takes IPv4 too, as Node's own default does; a machine without IPv6 has only the other.
     match TcpListener::bind((Ipv6Addr::UNSPECIFIED, port)).await {
         Ok(listener) => Ok(listener),

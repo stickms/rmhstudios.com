@@ -467,6 +467,25 @@ fn declared_length(headers: &HeaderMap) -> f64 {
     header(headers, "content-length").map_or(0.0, |length| js::number(&length))
 }
 
+/// Hyper may close the connection while the client is still writing an ignored or refused body.
+/// Discard a small remainder without buffering it. Never wait indefinitely for a slow upload.
+pub(crate) async fn discard<B: Body<Data = Bytes> + Unpin>(body: &mut B) {
+    const LIMIT: usize = 2 * MOST_BODY;
+    if body.is_end_stream() || body.size_hint().lower() > LIMIT as u64 {
+        return;
+    }
+    let drain = async {
+        let mut left = LIMIT;
+        while let Some(Ok(frame)) = body.frame().await {
+            if let Some(data) = frame.data_ref() {
+                let Some(rest) = left.checked_sub(data.len()) else { break };
+                left = rest;
+            }
+        }
+    };
+    let _ = tokio::time::timeout(Duration::from_secs(1), drain).await;
+}
+
 /// The answer to one request, every check first.
 /// None when the endpoint left it to Node (`Fail::Node`).
 pub async fn answer<B>(app: Arc<App>, endpoint: &Endpoint, asked: Asked<B>) -> Option<Reply>
@@ -478,7 +497,12 @@ where
         crate::metrics::error(&label, why, None);
         Some(Reply::error(500, "Internal Server Error"))
     };
-    match checked(app, endpoint, asked).await {
+    let Asked { method, path, query, params, headers, body, inner } = asked;
+    let mut body = std::pin::pin!(body);
+    let request = Asked { method, path, query, params, headers, body: body.as_mut(), inner };
+    let result = checked(app, endpoint, request).await;
+    discard(&mut body).await;
+    match result {
         Ok(reply) => Some(reply),
         Err(Fail::Refused(reply) | Fail::Thrown(reply)) => Some(*reply),
         Err(Fail::Broke(fail)) => broke(&fail.why),

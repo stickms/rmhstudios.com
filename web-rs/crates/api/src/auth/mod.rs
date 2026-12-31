@@ -413,7 +413,10 @@ where
         reply.headers.remove(header::CONTENT_TYPE);
         reply
     };
-    let mut reply = match run(app.clone(), router, method, path, query, headers.clone(), body).await {
+    let mut body = std::pin::pin!(body);
+    let result = run(app.clone(), router, method, path, query, headers.clone(), body.as_mut()).await;
+    crate::endpoint::discard(&mut body).await;
+    let mut reply = match result {
         Ok(reply) => reply,
         Err(Stop::Said(reply)) => *reply,
         Err(Stop::Broke(fail)) => broke(&format!("{fail:?}")),

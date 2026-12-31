@@ -77,6 +77,25 @@ async fn nobody_is_refused_before_their_request_is_read() {
 }
 
 #[tokio::test]
+async fn an_early_refusal_discards_a_small_body_but_leaves_large_uploads_alone() {
+    let post = endpoint(Method::POST, "/api/viewer", hello);
+    for (size, drained) in [(1_000_009, true), (3_000_000, false)] {
+        let mut body = Full::new(Bytes::from(vec![0; size]));
+        let asked = Asked {
+            method: Method::POST,
+            path: "/api/viewer".into(),
+            query: String::new(),
+            params: Vec::new(),
+            headers: HeaderMap::new().into(),
+            body: &mut body,
+            inner: false,
+        };
+        assert_eq!(answer(app(), &post, asked).await.unwrap().status, 401);
+        assert_eq!(body.is_end_stream(), drained);
+    }
+}
+
+#[tokio::test]
 async fn a_write_another_site_sends_is_refused_or_nobodys() {
     let app = app();
     let evil = [COOKIE, ("origin", "https://evil.example")];
