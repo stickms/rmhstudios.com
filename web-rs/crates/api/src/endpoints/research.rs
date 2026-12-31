@@ -320,9 +320,7 @@ fn filtered(sql: &mut Sql, user: &str, list: &Listing) {
     if let Some(q) = &list.q {
         // `contains` leaves `%` and `_` as they are.
         let q = sql.arg(format!("%{q}%"));
-        sql.push(&format!(
-            " and (s.title ilike {q} or s.authors ilike {q} or s.venue ilike {q} or s.note ilike {q})"
-        ));
+        sql.push(&format!(" and (s.title ilike {q} or s.authors ilike {q} or s.venue ilike {q} or s.note ilike {q})"));
     }
 }
 
@@ -462,9 +460,7 @@ impl Input for Patch {
                 Some(js::trim(string(v)?)).filter(|note| js::len(note) <= 4000).map(str::to_owned).ok_or(No)
             })?,
             status: fields.maybe("status", one_of(&STATUSES))?,
-            last_page: fields
-                .nullable("lastPage", integer(1..=100_000))?
-                .map(|page| page.map(|page| page as i32)),
+            last_page: fields.nullable("lastPage", integer(1..=100_000))?.map(|page| page.map(|page| page as i32)),
         })
     }
 }
@@ -618,7 +614,8 @@ impl Input for Mark {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
         let fields = object(given.body)?;
         Ok(Mark {
-            id: fields.must("id", |v| Some(string(v)?).filter(|id| is_cuid(id, 1..=40)).map(str::to_owned).ok_or(No))?,
+            id: fields
+                .must("id", |v| Some(string(v)?).filter(|id| is_cuid(id, 1..=40)).map(str::to_owned).ok_or(No))?,
             note: fields.maybe("note", |v| {
                 Some(js::trim(string(v)?)).filter(|note| js::len(note) <= 4000).map(str::to_owned).ok_or(No)
             })?,
@@ -1024,18 +1021,9 @@ async fn r_index(ctx: Ctx, Address(address): Address) -> Result<Reply, Fail> {
 
 // ── the indexes ──────────────────────────────────────────────────────────
 
-/// `SOURCE_IDS` of `lib/rmh-research/sources.ts`, in its order.
-const SOURCE_IDS: [&str; 9] = [
-    "openalex",
-    "crossref",
-    "pubmed",
-    "europepmc",
-    "arxiv",
-    "datacite",
-    "opencitations",
-    "ror",
-    "wikidata",
-];
+/// `SOURCE_IDS` of `lib/rmh-research/scholar/sources.ts`, in its order.
+const SOURCE_IDS: [&str; 9] =
+    ["openalex", "crossref", "pubmed", "europepmc", "arxiv", "datacite", "opencitations", "ror", "wikidata"];
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1070,10 +1058,8 @@ async fn sources(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let Some(redis) = &ctx.redis else { return Err(Fail::Node) };
     let now = At::now().0;
     let day: String = At(now).to_string().chars().take(10).filter(|c| *c != '-').collect();
-    let mut keys: Vec<String> = SOURCE_IDS
-        .iter()
-        .flat_map(|id| [format!("rr:src:{id}:cool"), format!("rr:src:{id}:ok")])
-        .collect();
+    let mut keys: Vec<String> =
+        SOURCE_IDS.iter().flat_map(|id| [format!("rr:src:{id}:cool"), format!("rr:src:{id}:ok")]).collect();
     keys.extend(["spent", "low", "limit"].map(|name| format!("rr:oa:b:{day}:{name}")));
     keys.push("rr:oa:b:out".to_owned());
     let keys: Vec<&str> = keys.iter().map(String::as_str).collect();

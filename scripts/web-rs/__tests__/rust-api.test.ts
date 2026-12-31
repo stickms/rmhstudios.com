@@ -12,7 +12,7 @@ import { ERROR_CODES } from "@/lib/errors/codes";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 import { FIELDS } from "@/lib/rmh-research/scholar/fields";
-import { SOURCE_IDS } from "@/lib/rmh-research/sources";
+import { SOURCE_IDS } from "@/lib/rmh-research/scholar/sources";
 import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
 import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
 import { COMMENT_PAGE_SIZE } from "@/lib/predictions/comment-cursor";

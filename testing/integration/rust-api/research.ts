@@ -34,6 +34,11 @@ const cite = (id: string, title: string, more: object = {}) => ({
 async function library(world: World) {
   const { member, other, admin } = world.ids;
   const owners = [member, other, admin];
+  // The harness keeps the row of its session that is due: on a database used before, it is an earlier run's member's.
+  await world.db.query(
+    `update session set "userId" = $1 where id = 'rust-due'`,
+    [member],
+  );
   await world.db.query(
     `delete from research_saved_work where "userId" = any($1)`,
     [owners],
