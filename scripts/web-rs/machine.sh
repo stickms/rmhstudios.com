@@ -156,8 +156,8 @@ clippy_games() {
 }
 # shellcheck disable=SC2046
 game_tests() { (cd web-rs && CARGO_TARGET_DIR="$ROOT/web-rs/target/games" cargo test --locked $(every_game)); }
-# Four test builds with their line numbers, beside the running servers, are more than 16 GB.
-rust_tests() { (cd web-rs && CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked -j 3); }
+# As CI does it: with a type for each element, the pages' tests alone are more than 16 GB.
+rust_tests() { (cd web-rs && RUSTFLAGS='--cfg erase_components' CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --locked -j 2); }
 
 [ -f "$HOME_DIR/env" ] || environment
 . "$HOME_DIR/env"
