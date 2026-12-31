@@ -9,6 +9,8 @@ import { insert } from "./insert";
 import { ago, people, put } from "./rows";
 
 const at = ({ ids }: World, name: string) => `${ids.member}-fw-${name}`;
+/** An option's id: the column holds thirty characters. */
+const opt = ({ ids }: World, name: string) => `${ids.member.slice(-12)}-${name}`;
 const readers = ({ ids }: World) => [
   ids.member,
   ids.other,
@@ -61,8 +63,8 @@ async function seed(world: World) {
     AUTHORS.map((name) => ({
       id: at(world, name),
       name: `Wired ${name} "&" 👍`,
-      username: at(world, name),
-      handle: at(world, name).toLowerCase(),
+      username: at(world, name).slice(-30),
+      handle: at(world, name).slice(-30).toLowerCase(),
     })),
   );
   await put(
@@ -112,7 +114,7 @@ async function seed(world: World) {
           : name === "ranked"
             ? later
             : null,
-      correctOptionId: name === "quiz" ? at(world, "o-quiz-1") : null,
+      correctOptionId: name === "quiz" ? opt(world, "o-quiz-1") : null,
       explanation: name === "quiz" ? 'Because "so"' : null,
     })),
   );
@@ -121,7 +123,7 @@ async function seed(world: World) {
     "rmheet_poll_option",
     POLLS.flatMap((name) =>
       [0, 1, 2].map((n) => ({
-        id: at(world, `o-${name}-${n}`),
+        id: opt(world, `o-${name}-${n}`),
         pollId: at(world, `poll-${name}`),
         text: `Option ${n}`,
         position: n,
@@ -292,7 +294,7 @@ async function reset(world: World) {
       { id: `${own}-follow`, followerId: user, followingId: at(world, "pal2") },
     ]);
     await put(db, "rmheet_poll_vote", [
-      { id: `${own}-vote`, optionId: at(world, "o-multi-2"), userId: user },
+      { id: `${own}-vote`, optionId: opt(world, "o-multi-2"), userId: user },
     ]);
     await insert(db, "follow_event", [
       {
@@ -333,7 +335,7 @@ async function reset(world: World) {
     [at(world, "had")],
   );
   await run(`update rmheet_poll_option set "voteCount" = 4 where id = $1`, [
-    at(world, "o-multi-2"),
+    opt(world, "o-multi-2"),
   ]);
 }
 
@@ -546,16 +548,16 @@ export const feedWired: Domain = {
       endpoint: "POST /api/rmharks/$id/vote",
       paths: vote(["single", "multi", "quiz", "over", "hidden"]),
       bodies: (world) => [
-        { optionId: at(world, "o-single-0") },
-        { optionId: at(world, "o-multi-2") },
-        { optionId: at(world, "o-multi-0") },
-        { optionId: at(world, "o-quiz-0") },
-        { optionId: at(world, "o-quiz-1") },
-        { optionId: at(world, "o-over-0") },
-        { optionId: at(world, "o-hidden-0") },
+        { optionId: opt(world, "o-single-0") },
+        { optionId: opt(world, "o-multi-2") },
+        { optionId: opt(world, "o-multi-0") },
+        { optionId: opt(world, "o-quiz-0") },
+        { optionId: opt(world, "o-quiz-1") },
+        { optionId: opt(world, "o-over-0") },
+        { optionId: opt(world, "o-hidden-0") },
         { optionId: "nope" },
         { optionId: 7 },
-        { ranking: [at(world, "o-single-0")] },
+        { ranking: [opt(world, "o-single-0")] },
         "7",
         {},
       ],
@@ -566,7 +568,7 @@ export const feedWired: Domain = {
       endpoint: "POST /api/rmharks/$id/vote",
       paths: vote(["ranked", "single"]),
       bodies: (world) => {
-        const o = (n: number) => at(world, `o-ranked-${n}`);
+        const o = (n: number) => opt(world, `o-ranked-${n}`);
         return [
           { ranking: [o(2), o(0), o(1)] },
           { ranking: [o(1)] },

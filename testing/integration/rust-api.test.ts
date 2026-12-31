@@ -55,7 +55,7 @@ const part = /^(\d+)\/(\d+)$/.exec(process.env.RUST_API_PART ?? '');
 const cases = domains
   .flatMap((domain) => domain.cases)
   .filter((one) => !UNPROVEN.includes(one.endpoint))
-  .filter((one) => !only || one.endpoint.includes(only))
+  .filter((one) => !only || only.split(",").some((name) => one.endpoint === name || (!name.includes(" ") && one.endpoint.includes(name))))
   .filter((_, at) => !part || at % Number(part[2]) === Number(part[1]) - 1);
 
 const READERS: ReaderName[] = ['nobody', 'member', 'other', 'admin', 'banned'];
