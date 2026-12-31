@@ -112,6 +112,9 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+    /// The Dunesday plan of somebody who has changed nothing (`defaultState`).
+    #[serde(default)]
+    pub dunesday_state: js::Json,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]

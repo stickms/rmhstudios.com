@@ -21,6 +21,7 @@ import type { TFunction } from 'i18next';
 import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
 import { TOOL_CATEGORIES, TOOLS } from '@/lib/toolbox/catalog';
 import { ACCESS_OPTIONS, matchesAccess, PLAY_OPTIONS } from '@/lib/games/access-filter';
+import { defaultState as dunesdayState } from '@/lib/dunesday/state';
 import { breadcrumbSchema } from '@/lib/schema';
 import { catalogItemListSchema } from '@/lib/seo-catalog';
 import { DEFAULT_FONTS, FONT_CATALOGUE } from '@/lib/appearance/fonts';
@@ -427,6 +428,8 @@ const bridge = {
     ...catalogue(),
     zones: zones(),
     diacritics: diacritics(),
+    // The day is the asker's: Rust puts today in its place.
+    dunesdayState: dunesdayState('2000-01-01'),
   },
   catalogs: catalogs(),
   days: days(),

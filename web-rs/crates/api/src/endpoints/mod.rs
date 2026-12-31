@@ -7,6 +7,7 @@ mod communities;
 mod creations;
 mod creator;
 mod discovery;
+mod dunesday;
 mod elections;
 mod explore;
 mod follows;
@@ -27,6 +28,8 @@ mod saves;
 mod search;
 mod settings;
 mod shop;
+mod tf2_hud;
+mod tf2_loadout;
 mod themes;
 mod timeline;
 mod viewer;
@@ -41,6 +44,7 @@ pub fn all() -> Vec<Endpoint> {
         creations::endpoints(),
         creator::endpoints(),
         discovery::endpoints(),
+        dunesday::endpoints(),
         elections::endpoints(),
         explore::endpoints(),
         follows::endpoints(),
@@ -61,6 +65,8 @@ pub fn all() -> Vec<Endpoint> {
         search::endpoints(),
         settings::endpoints(),
         shop::endpoints(),
+        tf2_hud::endpoints(),
+        tf2_loadout::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
         viewer::endpoints(),
