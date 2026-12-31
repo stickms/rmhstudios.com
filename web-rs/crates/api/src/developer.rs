@@ -150,7 +150,7 @@ struct Responder {
     rate: Vec<(&'static str, String)>,
 }
 
-const CORS: [(&str, &str); 5] = [
+pub(crate) const CORS: [(&str, &str); 5] = [
     ("access-control-allow-origin", "*"),
     ("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS"),
     ("access-control-allow-headers", "Authorization, Content-Type, X-API-Key, Idempotency-Key"),

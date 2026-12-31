@@ -1,0 +1,4 @@
+- `/api/v1/exchange/*` (all 15 routes) stays with Node: 14 forward to the exchange engine, and `stream-token` needs the exchange's own wrapper (key or session) and `RMX_INTERNAL_SECRET`.
+- `/api/rmexchange/share/preview` stays with Node: it prices the card from the exchange engine.
+- `web-rs/crates/api/src/ledger.rs` is a copy, byte for byte, of the one on `claude/port-g-altair`, for the datacenter's purchase; a later change to either is a change to both.
+- A second compute pack of one kind within a minute is answered with what is held and no second pack (as Node does; listed, not mended).
