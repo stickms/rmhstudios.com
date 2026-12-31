@@ -60,10 +60,10 @@ and `rmhcharacters` were written here. A feature whose disconnect handler was gu
 
 ## In Rust
 
-`signal-forge`, `cursed-logic`, `vega` and `keelsong` are drawn by Rust (`web-rs/games/<id>`), and their React version
-answers when it is turned off. `nightrail` and `void-breaker` are written there and stay React's (`page.off.json`) until
-their 3D picture is proven. A change to their rules, words or tables goes into both: `pnpm games:tables`, then
-`pnpm games:traces <id>`. [How it works, and how to move another](../docs/rust-games.md)
+`signal-forge`, `cursed-logic`, `vega`, `keelsong`, `nightrail` and `void-breaker` are drawn by Rust
+(`web-rs/games/<id>`), and their React version answers when it is turned off. A change to their rules, words or tables
+goes into both: `pnpm games:tables`, then `pnpm games:traces <id>`.
+[How it works, and how to move another](../docs/rust-games.md)
 
 ## Islands (redesign audit B1)
 
