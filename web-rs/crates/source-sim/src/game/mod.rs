@@ -26,6 +26,7 @@ pub mod physics;
 pub mod pickups;
 pub mod player;
 pub mod projectiles;
+pub mod projectiles_unlock;
 pub mod rules;
 pub mod spawn;
 pub mod testworld;

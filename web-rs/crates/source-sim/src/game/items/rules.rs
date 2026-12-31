@@ -420,6 +420,16 @@ pub fn on_damaged(
             effects::handle_rage_gain(w, a, effects::RAGE_ON_BURN_DAMAGE_DEALT, dealt, 3.0);
         }
     }
+    // A Heavy hit while eating a plate that does not heal through it loses it.
+    if let Some(p) = w.tf_player(victim)
+        && p.player_class == TF_CLASS_HEAVYWEAPONS
+        && p.cond.has(tf_cond::TAUNTING)
+        && let Ok(slot) = usize::try_from(p.active_slot)
+        && let Some(mut cx) = crate::game::weapons::Cx::new(w, rules, victim, slot)
+        && cx.kind() == crate::game::weapons::Kind::Lunchbox
+    {
+        crate::game::weapons::unlock::interrupted(&mut cx);
+    }
     // The Gas Passer's meter fills with damage.
     if let Some(a) = attacker
         && a != victim

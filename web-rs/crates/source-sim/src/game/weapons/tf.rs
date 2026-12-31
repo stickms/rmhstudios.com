@@ -162,8 +162,8 @@ impl Cx<'_> {
 
     // ── The class skill ─────────────────────────────────────────────────────
 
-    /// DoClassSpecialSkill: +attack2 with any weapon: the watch for Spies, detonation for Demomen. The shield
-    /// and picking up buildings are not written.
+    /// DoClassSpecialSkill: +attack2 with any weapon: the watch for Spies, detonation or the shield charge for
+    /// Demomen. Picking up buildings is the builder's.
     pub fn class_skill(&mut self) {
         let t = self.now();
         let Some(p) = self.player() else { return };
@@ -179,6 +179,9 @@ impl Cx<'_> {
         }
         let skilled = |k: Kind| matches!(k, Kind::Sticky | Kind::InvisWatch);
         let Some(slot) = p.weapons.iter().position(|x| x.as_ref().is_some_and(|x| skilled(x.kind))) else {
+            if p.player_class == TF_CLASS_DEMOMAN {
+                crate::game::items::effects::try_shield_charge(self.w, self.rules, self.id);
+            }
             return;
         };
         let own = self.slot;
@@ -774,6 +777,7 @@ fn reload_singly_post_frame(cx: &mut Cx) {
 fn primary_attack(cx: &mut Cx, cmd: &UserCmd) {
     match cx.kind() {
         Kind::Stub | Kind::InvisWatch | Kind::DisguiseKit => {}
+        Kind::Lunchbox | Kind::Buff | Kind::Parachute | Kind::Jar | Kind::Flare => super::unlock::primary(cx, cmd),
         Kind::Sticky => gun::sticky_primary(cx, cmd),
         Kind::Knife => melee::knife_primary(cx, cmd),
         Kind::Fists => melee::punch(cx, cmd, TF_WEAPON_PRIMARY_MODE),
@@ -789,14 +793,22 @@ pub const TF_WEAPON_SECONDARY_MODE: i32 = 1;
 
 fn secondary_attack(cx: &mut Cx, cmd: &UserCmd) {
     let t = cx.now();
+    if super::unlock::secondary(cx, cmd) {
+        return;
+    }
     match cx.kind() {
         Kind::Sticky => gun::sticky_class_skill(cx),
         Kind::Minigun => minigun::shared_attack(cx, cmd),
         Kind::Fists => melee::punch(cx, cmd, TF_WEAPON_SECONDARY_MODE),
         k if k.is_melee() => melee::secondary(cx),
         _ => {
-            // The Soda Popper's hype is not written.
-            if cx.x().stats.weapon_id == TF_WEAPON_SODA_POPPER || cx.x().in_attack2 {
+            if cx.x().stats.weapon_id == TF_WEAPON_SODA_POPPER {
+                if let Some(p) = cx.w.tf_player_mut(cx.id) {
+                    crate::game::items::effects::activate_soda_popper_hype(p);
+                }
+                return;
+            }
+            if cx.x().in_attack2 {
                 return;
             }
             cx.class_skill();

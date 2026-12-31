@@ -189,4 +189,7 @@ classes! {
     55 => crate::game::train::TrainWatcher,
     56 => crate::game::train::CartDispenser,
     57 => crate::game::train::DispenserTrigger,
+    58 => crate::game::projectiles_unlock::Jar,
+    59 => crate::game::projectiles_unlock::GasManager,
+    60 => crate::game::projectiles_unlock::Flare,
 }

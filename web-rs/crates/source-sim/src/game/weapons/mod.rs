@@ -11,6 +11,7 @@ pub mod minigun;
 pub mod sniper;
 pub mod spy;
 pub mod tf;
+pub mod unlock;
 
 use super::data::{self, WeaponScript};
 use super::hitscan::with_rewind;
@@ -43,6 +44,12 @@ pub enum Kind {
     PdaDestroy,
     /// The blueprint, or the Spy's sapper.
     Builder,
+    // Unlocks with a class of their own ([`unlock`]).
+    Lunchbox,
+    Buff,
+    Parachute,
+    Jar,
+    Flare,
 }
 
 impl Kind {
@@ -57,7 +64,7 @@ impl Kind {
     }
 
     pub fn is_melee(self) -> bool {
-        matches!(self, Kind::Melee | Kind::Bottle | Kind::Fists | Kind::Knife | Kind::Wrench)
+        matches!(self, Kind::Melee | Kind::Bottle | Kind::Fists | Kind::Knife | Kind::Wrench | Kind::Buff | Kind::Parachute)
     }
 }
 
@@ -97,10 +104,7 @@ fn stock_kind(classname: &str) -> Kind {
     }
 }
 
-/// The kind of an unlock script with a class of its own, `None` for one that is not written.
-pub fn own_kind(_script: &str) -> Option<Kind> {
-    None
-}
+pub use unlock::own_kind;
 
 /// Lowers the scope of a Sniper Rifle that is zoomed.
 pub fn zoom_out(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
@@ -188,7 +192,7 @@ pub fn item_post_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usiz
             }
             super::weapon::item_post_frame(w, rules, id, slot, cmd);
         }
-        _ => tf::item_post_frame(&mut cx, cmd),
+        _ => unlock::item_post_frame(&mut cx, cmd),
     }
 }
 
@@ -198,7 +202,7 @@ pub fn item_holster_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: u
     if cx.kind() == Kind::PdaBuild {
         builder::pda_holster_frame(&mut cx, cmd);
     } else if !cx.kind().is_base() {
-        tf::item_holster_frame(&mut cx);
+        unlock::item_holster_frame(&mut cx);
     }
 }
 
@@ -220,6 +224,7 @@ pub fn can_holster(w: &World, id: i32, slot: usize) -> bool {
     match x.kind {
         Kind::Builder => super::buildings::carried_object_of(w, id).is_none(),
         Kind::Minigun => x.tf.weapon_state <= minigun::AC_STATE_IDLE,
+        Kind::Buff => x.tf.raise_time <= 0.0,
         Kind::Sniper => !(p.cond.has(super::conditions::tf_cond::ZOOMED) && x.next_primary_attack > w.curtime),
         _ => true,
     }
@@ -276,6 +281,7 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
         Kind::Medigun => medigun::refilled(&mut cx, alive),
         Kind::InvisWatch => spy::watch_refilled(&mut cx),
         Kind::Flamethrower => flamethrower::refilled(&mut cx),
+        Kind::Lunchbox | Kind::Buff | Kind::Parachute | Kind::Jar | Kind::Flare => unlock::refilled(&mut cx),
         _ => {}
     }
     if cx.kind() == Kind::Sticky {

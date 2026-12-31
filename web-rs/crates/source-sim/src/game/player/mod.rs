@@ -564,7 +564,7 @@ pub fn switch_to_slot(w: &mut World, rules: &mut GameRules, id: i32, slot: i32) 
     }
     let ready = p.weapons[s].as_ref().is_some_and(|x| match x.kind {
         super::weapons::Kind::Builder => super::weapons::builder::can_deploy(w, id, x),
-        _ => x.can_deploy(),
+        _ => x.can_deploy() && super::weapons::unlock::can_deploy(p, s),
     });
     if !ready {
         return false;

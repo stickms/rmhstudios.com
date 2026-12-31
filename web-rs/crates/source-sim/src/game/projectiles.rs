@@ -7,6 +7,7 @@ use super::damage_push::damage_force;
 use super::data::{WeaponScript, grenade_launcher, radius_damage as radii, rocket, stickybomb, syringe, tf_dmg_custom};
 use super::entity::*;
 use super::physics::{MOVECOLLIDE_FLY_CUSTOM, ProjectileState};
+use super::projectiles_unlock::{Flare, GasManager, Jar};
 use super::rules::GameRules;
 use super::v::{js, remap_clamped, vector_angles};
 use super::weapons::{Kind, weapon_script};
@@ -81,15 +82,30 @@ impl Launcher {
 }
 
 pub fn factories() -> impl Iterator<Item = (&'static str, Factory)> {
-    let list: [(&str, Factory); 6] = [
+    let list: [(&str, Factory); 12] = [
         ("tf_flame_manager", || Box::<super::weapons::flamethrower::FlameManager>::default()),
         ("env_sniperdot", || Box::<super::weapons::sniper::SniperDot>::default()),
         ("tf_projectile_rocket", || Box::<Rocket>::default()),
         ("tf_projectile_syringe", || Box::<Syringe>::default()),
         ("tf_projectile_pipe", || Box::new(Pipebomb::new(false))),
         ("tf_projectile_pipe_remote", || Box::new(Pipebomb::new(true))),
+        ("tf_projectile_flare", || Box::<Flare>::default()),
+        ("tf_projectile_jar", || Box::<Jar>::default()),
+        ("tf_projectile_jar_milk", || Box::<Jar>::default()),
+        ("tf_projectile_cleaver", || Box::<Jar>::default()),
+        ("tf_projectile_jar_gas", || Box::<Jar>::default()),
+        ("tf_gas_manager", || Box::<GasManager>::default()),
     ];
     list.into_iter()
+}
+
+/// The Detonator's alt fire.
+pub fn detonate_flare(w: &mut World, rules: &mut GameRules, id: i32, self_only: bool) {
+    let Some(mut class) = w.class_mut::<Flare>(id).map(std::mem::take) else { return };
+    class.detonate(w, rules, id, self_only);
+    if let Some(slot) = w.class_mut::<Flare>(id) {
+        *slot = class;
+    }
 }
 
 /// A projectile's `launcher`, as (owner, slot), while the weapon exists.
@@ -97,7 +113,9 @@ pub fn launcher_weapon(w: &World, id: i32) -> Option<(i32, usize)> {
     let l = w
         .class::<Rocket>(id)
         .map(|r| &r.launcher)
-        .or_else(|| w.class::<Pipebomb>(id).map(|p| &p.launcher))?;
+        .or_else(|| w.class::<Pipebomb>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<Jar>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<Flare>(id).map(|p| &p.launcher))?;
     w.tf_player(l.owner)?.weapons.get(l.slot)?.as_ref()?;
     Some((l.owner, l.slot))
 }
@@ -121,6 +139,10 @@ pub fn spawn(w: &mut World, rules: &mut GameRules, classname: &str, launch: &Lau
     let class: Box<dyn Class> = match classname {
         "tf_projectile_rocket" => {
             Box::new(Rocket { state: ProjectileState { kind: KIND_ROCKET, ..state }, launcher, ..Default::default() })
+        }
+        "tf_projectile_flare" => Box::new(Flare { state, launcher, ..Default::default() }),
+        "tf_projectile_jar" | "tf_projectile_jar_milk" | "tf_projectile_cleaver" | "tf_projectile_jar_gas" => {
+            Box::new(Jar { state, launcher, ..Default::default() })
         }
         "tf_projectile_syringe" => {
             Box::new(Syringe { state: ProjectileState { kind: KIND_SYRINGE, collide_with_teammates: true, ..state } })

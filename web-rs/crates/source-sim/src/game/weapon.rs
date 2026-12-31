@@ -138,6 +138,12 @@ pub struct TfState {
     pub crit_shot: bool,
     /// add_onhit_addammo: metal a hit gave, paid after the shot.
     pub ammo_to_add: f64,
+    // The unlocks: a jar's throw, a meal's bites, a banner's horn.
+    pub toss_time: f64,
+    pub taunt_attack_time: f64,
+    pub taunt_remove_time: f64,
+    pub horn_time: f64,
+    pub raise_time: f64,
     /// The category of the sound last asked for.
     #[serde(with = "crate::game::checkpoint::category")]
     pub sound_cur: Category,
@@ -222,6 +228,11 @@ impl Default for TfState {
             started_wind_up_at: -1.0,
             crit_shot: false,
             ammo_to_add: 0.0,
+            toss_time: 0.0,
+            taunt_attack_time: 0.0,
+            taunt_remove_time: 0.0,
+            horn_time: 0.0,
+            raise_time: 0.0,
             sound_cur: "",
             charged_damage: 0.0,
             unzoom_time: -1.0,
@@ -377,6 +388,16 @@ impl Weapon {
                 Kind::DisguiseKit => Some(NetValue::Num(f64::from(spy.desired_disguise_target))),
                 _ => None,
             };
+        }
+        match (self.kind, name) {
+            (Kind::Jar, "aux0") => return Some(NetValue::Num(s.toss_time)),
+            (Kind::Flare, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
+            (Kind::Lunchbox, "aux0") => return Some(NetValue::Num(s.taunt_attack_time)),
+            (Kind::Lunchbox, "aux1") => return Some(NetValue::Num(s.taunt_remove_time)),
+            (Kind::Lunchbox, "aux2") => return Some(NetValue::Num(flag(s.broken))),
+            (Kind::Buff | Kind::Parachute, "aux2") => return Some(NetValue::Num(s.horn_time)),
+            (Kind::Buff | Kind::Parachute, "aux3") => return Some(NetValue::Num(s.raise_time)),
+            _ => {}
         }
         if name == "aux5" && self.kind == Kind::DisguiseKit {
             return Some(NetValue::Num(pair(spy.last_disguise_team, spy.last_disguise_class)));

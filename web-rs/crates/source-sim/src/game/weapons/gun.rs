@@ -164,6 +164,12 @@ fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
             None
         }
         "projectile_rocket" => fire_rocket(cx),
+        "projectile_flare" => fire_flare(cx),
+        "projectile_jar" | "projectile_festive_urine" | "projectfile_breadmonster_jarate" | "projectile_jar_milk"
+        | "projectfile_breadmonster_madmilk" | "projectile_cleaver" | "projectile_jar_gas" => {
+            super::unlock::fire_jar(cx);
+            None
+        }
         "projectile_syringe" => fire_nail(cx, cmd),
         "projectile_pipe" | "projectile_pipe_remote" | "projectile_pipe_remote_practice" | "projectile_cannonball" => {
             fire_pipe(cx)
@@ -285,6 +291,58 @@ fn fire_rocket(cx: &mut Cx) -> Option<i32> {
     let speed = cx.hook("mult_projectile_speed", rocket::SPEED);
     let velocity = velocity_along(angles, speed);
     launch(cx, "tf_projectile_rocket", back.end_pos, angles, velocity, Launch::default())
+}
+
+/// CTFWeaponBaseGun::FireFlare.
+fn fire_flare(cx: &mut Cx) -> Option<i32> {
+    shoot_sound(cx);
+    use projectile_offsets::rocket as off;
+    let ducking = cx.player().is_some_and(|p| p.mv.flags & FL_DUCKING != 0);
+    let (src, angles) = fire_setup(cx, off::FORWARD, off::RIGHT, if ducking { off::DUCK_UP } else { off::UP }, false);
+    let speed = cx.hook("mult_projectile_speed", FLARE_SPEED);
+    let velocity = velocity_along(angles, speed);
+    let id = launch(cx, "tf_projectile_flare", src, angles, velocity, Launch::default())?;
+    if js::to_int32(cx.hook("set_weapon_mode", 0.0)) == 1 {
+        cx.x().tf.pipebombs.push(id);
+    }
+    Some(id)
+}
+
+const FLARE_SPEED: f64 = 2000.0;
+
+/// The thrown jar, gas can or cleaver.
+pub(super) fn toss_jar(cx: &mut Cx) {
+    if !cx.w.options.is_server {
+        return;
+    }
+    let angles = eye_angles(cx.w, cx.id);
+    let (fwd, right, up) = angle_vectors(angles);
+    let eye = eye_position(cx.w, cx.id);
+    let src = eye + fwd * 16.0 + right * 8.0 - up * 6.0;
+    let tr = trace(cx.w, cx.id, eye, src, Some(8.0), MASK_SOLID_BRUSHONLY, 0);
+    if tr.start_solid {
+        return;
+    }
+    let classname = match projectile_type(cx) {
+        "projectile_jar_milk" | "projectfile_breadmonster_madmilk" => "tf_projectile_jar_milk",
+        "projectile_cleaver" => "tf_projectile_cleaver",
+        "projectile_jar_gas" => "tf_projectile_jar_gas",
+        _ => "tf_projectile_jar",
+    };
+    let velocity = if classname == "tf_projectile_cleaver" {
+        let mut dir = fwd * 10.0 + up;
+        dir.normalize();
+        dir * 3000.0
+    } else {
+        let speed = if classname == "tf_projectile_jar_gas" { 2000.0 } else { 1000.0 };
+        let rr = cx.w.random.random_float(-10.0, 10.0);
+        let ru = cx.w.random.random_float(-10.0, 10.0);
+        fwd * speed + up * 200.0 + right * rr + up * ru
+    };
+    if classname == "tf_projectile_jar_gas" {
+        super::unlock::spend_gas(cx);
+    }
+    launch(cx, classname, tr.end_pos, angles, velocity, Launch::default());
 }
 
 /// Syringes: ±1.5° of random pitch and yaw.

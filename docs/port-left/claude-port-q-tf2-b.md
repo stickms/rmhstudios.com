@@ -1,8 +1,15 @@
 # Left to do: claude/port-q-tf2-b (the TF2 simulation and server)
 
-- Unlock weapons with a class of their own, and their projectile kinds: still the stub weapon.
-- Item effects beyond attribute hooks (stuns, the phase's ending stun, bleeds, rage, on-hit and on-kill, item meters) and item damage rules.
-- Non-stock loadouts: `tf2:loadout` stays refused until the `tf2-hud` batch exists.
+- Nothing of the item effects, item damage rules, loadouts, lunch boxes, banners, jars, the cleaver, gas or flares is recorded against the TypeScript or has a test of its own; they build and the earlier recordings still pass.
+- Unlock classes still the stub or stock fallback: bow, crossbow, Rescue Ranger (arrows), Cow Mangler, Bison, Pomson (energy), Manmelter, Loose Cannon (cannonball, double donk), Dragon's Fury (fireball), Wrangler, Short Circuit (orb).
+- The dropped Sandvich (tf_dropped_lunchbox_*) is not written; alt fire with a lunch box does nothing.
+- Airblast does not deflect jars, cleavers or flares.
+- The Dead Ringer's arming (feign-death-ready from the watch) is not in the Rust watch, so feign death is ported but never reached.
+- Revenge crits, on-attack mark (Crit-a-Cola), ending a charge by a swing and the charge's melee crit are written in items::effects but the Rust weapons do not call them yet.
+- Public items carry only defindex and worn: no style, paint, effect, kit or killstreak (a host sets `Player::loadouts` with defindexes only).
+- Non-stock loadouts: a host sets `Player::loadouts` and `World::catalog` (not in checkpoints); `tf2:loadout` from a client stays refused (checkGameLoadout needs the builder's validation), and no bot loadouts.
+- TypeScript fault: the Sydney Sleeper's jarate on hit and its mini-crit ask the rifle for `jarateTime`, which no rifle has, so neither happens; ported as it is.
+- TypeScript fault: nothing implements `onPlayerKill`, `meltInFire` or `backstabBlocked`, so those item reactions never run.
 - The Wrangler, Short Circuit and Rescue Ranger bolts (unlocks); the sentry keeps their state but nothing sets it.
 - Client prediction (`client/net/prediction.ts`): belongs with the Rust client (`tf2-c`); the server does not need it.
 - Map effects and props (sounds, sprites, particles, fog, prop_dynamic, prop_physics): the `hl2` batch has taken them; none were started here.
