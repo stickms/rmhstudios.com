@@ -72,39 +72,45 @@ A test that needs real game files reads a Steam install from `TF2_ROOT` and skip
 
 Written, and compared with the TypeScript on recorded inputs (`crates/source-sim/tests/`):
 
-| Module                                                                          | From                                                 |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `game::movement`, `game::conditions`, `game::damage_info`, `game::damage_push`  | movement, class speeds, conditions, knockback        |
-| `game::rules`                                                                   | the round state machine and respawn waves            |
-| `game::data`                                                                    | class, weapon, item and building tables; damage math |
-| `game::{entity,io,world,text}`, `game::entities`                                | the entity list and tick, I/O, the logic entities    |
-| `game::physics`                                                                 | toss physics, the projectile base, brush movers      |
-| `game::{hitboxes,lagcomp}`                                                      | hitscan boxes, lag compensation                      |
-| `game::{player,damage,weapon,spawn}`                                              | players with stock loadouts, the damage pipeline, the weapon base, spawn points |
-| `game::hitscan`                                                                 | bullets in the world, inside lag compensation |
+| Module                                                                          | From                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `game::movement`, `game::conditions`, `game::damage_info`, `game::damage_push`  | movement, class speeds, conditions, knockback                                                                                                                                                                                                                                      |
+| `game::rules`                                                                   | the round state machine and respawn waves                                                                                                                                                                                                                                          |
+| `game::data`                                                                    | class, weapon, item and building tables; damage math                                                                                                                                                                                                                               |
+| `game::{entity,io,world,text}`, `game::entities`                                | the entity list and tick, I/O, the logic entities                                                                                                                                                                                                                                  |
+| `game::physics`                                                                 | toss physics, the projectile base, brush movers                                                                                                                                                                                                                                    |
+| `game::{hitboxes,lagcomp}`                                                      | hitscan boxes, lag compensation                                                                                                                                                                                                                                                    |
+| `game::{player,damage,weapon,spawn}`                                            | players with stock loadouts, the damage pipeline, the weapon base, spawn points                                                                                                                                                                                                    |
+| `game::hitscan`                                                                 | bullets in the world, inside lag compensation                                                                                                                                                                                                                                      |
 | `game::{weapons,projectiles}`                                                   | the TF weapon base and crits, the hitscan guns, revolver, rocket, grenade, sticky and syringe launchers, the melee weapons and knife, the minigun, the Sniper Rifle, the Medi Gun, the Spy's watch and kit, the Flame Thrower and its airblast; rockets, pipes, stickies, syringes |
-| `game::items::attributes`, `game::pickups`                                      | the attribute hooks; the dropped ammo pack as it falls |
-| `net::{bitbuf,usercmd_codec,event_codec,protocol,schema,snapshot,string_table}` | the wire, byte for byte                              |
-| `net::lobby`                                                                    | what a client may send (not `tf2:loadout`)           |
-| `events`, `net::clock`                                                          | every simulation event                               |
+| `game::{triggers,touch}`                                                        | trigger brushes, filters, respawn rooms and their walls, resupply and no-build volumes; the touch pass                                                                                                                                                                             |
+| `game::entities` (movers, brushes)                                              | doors, linear movers, rotators; switched brushes and area portals                                                                                                                                                                                                                  |
+| `game::{objectives,modes}`                                                      | control points, capture areas, mini-rounds, round timers, `game_round_win`; the CP, attack/defend, KOTH and arena modes                                                                                                                                                            |
+| `game::items::attributes`, `game::pickups`                                      | the attribute hooks; health kits, ammo packs and the dropped ammo pack                                                                                                                                                                                                             |
+| `net::{bitbuf,usercmd_codec,event_codec,protocol,schema,snapshot,string_table}` | the wire, byte for byte                                                                                                                                                                                                                                                            |
+| `net::lobby`                                                                    | what a client may send (not `tf2:loadout`)                                                                                                                                                                                                                                         |
+| `events`, `net::clock`                                                          | every simulation event                                                                                                                                                                                                                                                             |
 
 Every stock weapon but the Engineer's (his PDAs and builder, with the sapper, belong to the buildings) is
-written. Not yet written: the unlocks' own
-weapons (all of these are still the TypeScript's `StubWeapon`) and their projectile kinds; items (the schema,
-loadouts other than stock, and what items do beyond attribute hooks: stuns, including the one that ends a phase,
-bleeds, rage, on-hit and on-kill effects, item meters); buildings; doors, triggers (and the world's touch pass),
-pickups, objectives, game modes; prediction; the match host and runner, checkpoints, the server binary. Until these
-are written, matches run on the TypeScript and nothing switches to Rust.
+written. Not yet written: the unlocks' own weapons (all of these are still the TypeScript's `StubWeapon`) and their
+projectile kinds; items (the schema, loadouts other than stock, and what items do beyond attribute hooks: stuns,
+including the one that ends a phase, bleeds, rage, on-hit and on-kill effects, item meters); buildings, with what a
+no-build volume destroys; CTF's flags and capture zones and the payload's train, path and watcher (a CTF or payload
+map therefore cannot be won here); map effects and props; prediction; the match host and runner, checkpoints, the
+server binary. Until these are written, matches run on the TypeScript and nothing switches to Rust.
 
-`traces/players.ts` compares only what is written: it takes the TypeScript's `touchTriggers` and
-`updateTouches` away, registers only the weapons written (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`.
+`traces/players.ts` compares only what is written: it registers only the weapons written (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`.
 
 How the world is built, for whoever writes the rest: an entity is an `EntityCore` (read by everyone) and a `Class`
 (its own state and virtual methods). The class is taken out of its slot while one of its methods runs, so a call back
 into the same entity then gets the base behaviour; where the TypeScript relies on the override, keep that in mind.
 The round rules are taken out of the world while entities run, and handed to them.
 
-Players are the exception: a player's class is never taken out. `game::player` and `game::damage` are functions of
+An objective's state is in `World::objectives`, not in its class, because points, areas, the master and the
+timers call into one another during their own thinks. A volume that removes itself ends its touches first:
+`World::remove` cannot reach a class that is running.
+
+Players are the other exception: a player's class is never taken out. `game::player` and `game::damage` are functions of
 (world, rules, id) that borrow the player only briefly, so damage, death and spawning can reach any player, the one
 being run included. `World::apply_damage` and the rules' spawn go to them directly. Weapons stay in their owner's
 slot for the same reason. Movement is the one place a copy is made: `MoveState` is taken for the move and written

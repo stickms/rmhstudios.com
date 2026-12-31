@@ -317,8 +317,8 @@ pub fn add_team_respawn_wave_time(world: &mut World, rules: &mut GameRules, team
 }
 
 pub fn restore_original_wave_times(world: &mut World, rules: &mut GameRules) {
-    for t in 0..4 {
-        let v = world.objectives.original_wave_times[t];
+    let times = world.objectives.original_wave_times;
+    for (t, v) in times.into_iter().enumerate() {
         if v >= 0.0 {
             rules.set_team_respawn_wave_time(t as i32, v);
         }

@@ -1,6 +1,6 @@
 //! Map entity classes (`sim/logic.ts`, `sim/entities/`). The logic entities are here; triggers and pickups are
-//! `game::triggers` and `game::pickups`. Brushes and movers are here too; objectives and effects are
-//! not written.
+//! `game::triggers` and `game::pickups`. Brushes and movers are here too; the control points and rounds are
+//! `game::objectives`. Effects are not written.
 
 mod brushes;
 mod logic;

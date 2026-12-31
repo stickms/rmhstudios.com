@@ -332,8 +332,8 @@ fn capture_think(world: &mut World, rules: &mut GameRules, id: i32, touching: &T
     if teams_in_zone > 1 {
         in_zone = TEAM_UNASSIGNED;
     } else {
-        for i in 2..4 {
-            if blockable[i] != 0.0 && in_zone != i as i32 {
+        for (i, &b) in blockable.iter().enumerate().skip(2) {
+            if b != 0.0 && in_zone != i as i32 {
                 teams_in_zone += 1;
             }
         }

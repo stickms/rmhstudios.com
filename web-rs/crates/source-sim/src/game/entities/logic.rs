@@ -1,5 +1,5 @@
 //! `sim/logic.ts` and `sim/entities/logic.ts`: the entities a map counts, times and branches with.
-//! `game_round_win`, the arena and KOTH logic and tf_gamerules' objective inputs wait for the objectives.
+//! `game_round_win`, the arena and KOTH logic and tf_gamerules' objective inputs are in `game::objectives`.
 
 use crate::constants::{TF_TEAM_BLUE, TF_TEAM_RED};
 use crate::events::{HudEvent, Recipients, SimEvent};
