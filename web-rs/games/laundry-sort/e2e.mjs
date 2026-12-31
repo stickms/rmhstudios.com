@@ -87,6 +87,16 @@ export default {
   async 'the keyboard alone'({ page, started, base, game, wrong }) {
     await page.goto(base + game.path);
     await started(page);
+    // A tab strip: the arrows go round it, and the Tab key passes it by.
+    const on = () => page.evaluate(() => [document.activeElement.textContent, document.activeElement.ariaSelected].join());
+    const strip = page.getByRole('tablist').last().getByRole('tab');
+    await strip.and(page.locator('[aria-selected=true]')).focus();
+    const before = await on();
+    await page.keyboard.press('ArrowRight');
+    const after = await on();
+    if (after === before || !after.endsWith('true')) wrong.push(`an arrow went from ${before} to ${after}`);
+    await page.keyboard.press('ArrowLeft');
+    if ((await on()) !== before) wrong.push(`and did not come back to ${before}`);
     await start(page).focus();
     await page.keyboard.press('Enter');
     await page.locator('.ls-legend').waitFor({ state: 'attached' });

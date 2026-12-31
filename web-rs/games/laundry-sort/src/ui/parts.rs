@@ -101,13 +101,13 @@ pub struct Tab {
     pub on: bool,
 }
 
-/// Every tab can be reached with the Tab key.
+/// The Tab key reaches the one that is on; the kit's arrows go to the others.
 pub fn tabs(label: &str, all: impl IntoIterator<Item = Tab>, off: bool) -> Html {
     html! {
         div data-slot="liquid-tabs-sheet" class="surface-field w-full min-w-0 max-w-full rounded-[var(--site-control-radius)]" {
             div role="tablist" aria-label=(label) data-slot="liquid-tabs" class="relative w-full min-w-0 p-1" {
                 @for tab in all {
-                    button type="button" role="tab" aria-selected=(tab.on) data-do=(tab.msg) disabled[off]
+                    button type="button" role="tab" aria-selected=(tab.on) tabindex=(if tab.on { "0" } else { "-1" }) data-do=(tab.msg) disabled[off]
                         class={ "relative flex min-w-max shrink-0 items-center justify-center gap-1.5 rounded-[var(--tab-radius)] font-medium whitespace-nowrap transition-colors duration-site-fast disabled:cursor-not-allowed disabled:opacity-40 min-h-10 pointer-coarse:min-h-11 px-4.5 py-2.5 text-sm "
                             (if tab.on { "text-site-text" } else { "text-site-text-muted hover:text-site-text" }) } {
                         @if tab.on {
