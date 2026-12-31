@@ -35,6 +35,9 @@ use tf2_net::listen::{Failure, Listen, Out};
 use tf2_net::load::{CAMERA_HALF, ClientError, Phase, Progress, Stage as Part, Trouble, camera_trace};
 use tf2_net::session::SeatInfo;
 
+#[path = "loadout.rs"]
+pub mod loadout;
+
 /// A match that this page runs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Room {
@@ -61,6 +64,7 @@ struct World {
 }
 
 pub struct Tf2Client {
+    kit: loadout::Kit,
     pub(crate) room: Room,
     pub(crate) rooms: Rooms,
     pub(crate) runtime: Runtime,
@@ -123,6 +127,7 @@ impl Tf2Client {
     /// With the files and the hands of a test.
     pub fn over(room: Room, runtime: Runtime, files: Box<dyn Fetch>, seed: u32) -> Self {
         Self {
+            kit: loadout::Kit::default(),
             room,
             rooms: Rooms::default(),
             runtime,
@@ -232,6 +237,7 @@ impl Tf2Client {
                     self.progress.finish(Part::Connect);
                     self.connected = true;
                     self.runtime.tell(ClientEvent::Connection(Connection::Connected));
+                    self.equip();
                     self.choose_class(now);
                     // One that took a match over has its room already.
                     self.as_host(now, |host, out| host.start(out));
@@ -312,7 +318,7 @@ impl Tf2Client {
         if self.hud_age >= 1.0 / HUD_HZ {
             self.hud_age = 0.0;
             let fps = self.runtime.meter.fps;
-            self.state = self.net.hud(map::NAME, self.connected, fps, self.net.view_angles.y);
+            self.state = self.net.hud(map::NAME, self.connected, fps, self.net.view_angles.y, &self.kit);
         }
     }
 

@@ -1,11 +1,14 @@
 //! Team Fortress 2 (`/tf2/play`): a class and how hard the bots are, and the game over it. So far one player and bots
 //! on a test map; the React version answers the address as long as `page.json` says `unfinished`.
 
+mod classes;
 mod hud;
+mod loadout;
+mod menu;
 mod rooms;
 
 use kit::cx::Touch;
-use kit::{Cx, Game, Html, Start, html};
+use kit::{Cx, Game, Html, Key, Start, html};
 use serde::{Deserialize, Serialize};
 use source_play::{Client, Settings};
 use source_shell::{Around, Shell};
@@ -38,6 +41,13 @@ pub enum Msg {
     Level(usize),
     Go,
     Rooms(rooms::Ask),
+    /// The menu of classes and sides over the match, and what is taken there.
+    Choose(bool),
+    Take(String),
+    Team(String),
+    Pick(loadout::Pick),
+    #[serde(skip)]
+    Items(Option<Box<loadout::Items>>),
 }
 
 impl From<source_shell::Msg> for Msg {
@@ -48,8 +58,9 @@ impl From<source_shell::Msg> for Msg {
 
 pub struct Tf2 {
     shell: Shell,
-    class: String,
-    level: usize,
+    choice: menu::Choice,
+    items: loadout::Items,
+    choosing: bool,
     name: String,
     rooms: rooms::Rooms,
 }
@@ -58,49 +69,23 @@ kit::page!(Tf2);
 
 impl Tf2 {
     fn go(&mut self, cx: &mut Cx<Msg>) {
+        self.choosing = false;
         let room = Room {
             players: PLAYERS,
             // A room keeps places for whoever comes.
             bots: if self.rooms.session == Session::Offline { PLAYERS - 1 } else { PLAYERS - 2 },
-            difficulty: self.level as i32,
-            class: self.class.clone(),
+            difficulty: self.choice.level as i32,
+            class: self.choice.class.clone(),
             player: self.name.clone(),
         };
         let (session, wire) = (self.rooms.session.clone(), self.rooms.wire.clone());
+        let kit = self.kit();
         let make = move |settings: &Settings| -> Box<dyn Client> {
-            Box::new(client(room.clone(), settings.clone()).in_room(session.clone(), wire.clone()))
+            Box::new(
+                client(room.clone(), settings.clone()).with_kit(kit.clone()).in_room(session.clone(), wire.clone()),
+            )
         };
         self.shell.play("Team Fortress 2", Box::new(make), cx);
-    }
-
-    fn menu_view(&self) -> Html {
-        let button = "min-h-11 rounded border px-4 py-2";
-        let on = "border-amber-400 bg-amber-900 font-bold";
-        let off = "border-stone-500 bg-stone-800";
-        html! {
-            div class="mx-auto flex max-w-xl flex-col gap-4 p-6 text-stone-100" {
-                h1 class="text-3xl font-bold" { "Team Fortress 2" }
-                p { "King of the Hill against bots, on a test map: the game’s own maps and models are not here yet." }
-                h2 class="text-lg font-bold" { "Class" }
-                div class="flex flex-wrap gap-2" {
-                    @for (word, label) in CLASSES {
-                        button type="button" aria-pressed=(self.class == word)
-                            class={ (button) " " (if self.class == word { on } else { off }) }
-                            data-do=(kit::act(&Msg::Class(word.to_owned()))) { (label) }
-                    }
-                }
-                h2 class="text-lg font-bold" { "Bots" }
-                div class="flex flex-wrap gap-2" {
-                    @for (at, label) in LEVELS.iter().enumerate() {
-                        button type="button" aria-pressed=(self.level == at)
-                            class={ (button) " " (if self.level == at { on } else { off }) }
-                            data-do=(kit::act(&Msg::Level(at))) { (label) }
-                    }
-                }
-                button type="button" class={ (button) " " (on) " text-xl" } data-go data-do=(kit::act(&Msg::Go)) { "Play" }
-                (self.rooms_view())
-            }
-        }
     }
 }
 
@@ -133,7 +118,9 @@ impl Game for Tf2 {
         let name = start.user.as_ref().and_then(|user| user.name.clone()).filter(|name| !name.is_empty());
         let name = name.unwrap_or_else(|| "Player".to_owned());
         let rooms = rooms::Rooms::new(start.user.is_some());
-        let mut page = Self { shell, class: "soldier".to_owned(), level: 1, name, rooms };
+        let choice = menu::Choice::read(start);
+        loadout::Items::ask(cx);
+        let mut page = Self { shell, choice, items: loadout::Items::default(), choosing: false, name, rooms };
         page.open_hub(cx);
         if let Some(code) = start.query("lobby").filter(|_| page.rooms.member) {
             page.join(code, cx);
@@ -151,8 +138,19 @@ impl Game for Tf2 {
                 }
             }
             Msg::Shell(msg) => self.shell.update(msg, cx),
-            Msg::Class(class) => self.class = class,
-            Msg::Level(level) => self.level = level.min(LEVELS.len() - 1),
+            Msg::Class(class) => {
+                self.choice.class = class;
+                self.choice.keep(cx);
+            }
+            Msg::Level(level) => {
+                self.choice.level = level.min(LEVELS.len() - 1);
+                self.choice.keep(cx);
+            }
+            Msg::Choose(open) => self.choose(open),
+            Msg::Take(class) => self.take_class(class, cx),
+            Msg::Team(team) => self.command(source_play::HudCommand::Team(team)),
+            Msg::Pick(pick) => self.pick(pick, cx),
+            Msg::Items(items) => self.items = items.map(|items| *items).unwrap_or_default(),
             Msg::Go => self.enter(Session::Offline, cx),
             Msg::Rooms(ask) => self.on_rooms(ask, cx),
         }
@@ -160,8 +158,15 @@ impl Game for Tf2 {
     }
 
     fn view(&self) -> Html {
+        let running = self.shell.running();
         let around = Around {
-            hud: self.shell.running().then(|| self.shell.hud().map(hud::view)).flatten(),
+            hud: running.then(|| {
+                html! {
+                    @if let Some(state) = self.shell.hud() { (hud::view(state)) }
+                    @if self.choosing { (self.class_menu()) }
+                }
+            }),
+            corner: (running && !self.choosing).then(|| self.class_button()),
             ..Around::default()
         };
         tf2_ui::shell(html! {
@@ -170,6 +175,9 @@ impl Game for Tf2 {
         })
     }
 
+    fn key(&self, key: &Key) -> Option<Msg> {
+        self.class_key(key)
+    }
     fn touch(&self, touch: &Touch) -> Option<Msg> {
         self.shell.touch(touch).map(Msg::Shell)
     }

@@ -12,7 +12,7 @@ use source_sim::net::snapshot::EntityState;
 use source_sim::net::snapshot::NetValue;
 use source_sim::types::UserCmd;
 use std::collections::{BTreeSet, HashMap};
-use tf2_client::hud::{Around, Entity, Log, Name, Record, Score, Someone, Source, State, Stock, View};
+use tf2_client::hud::{Around, Entity, Items, Log, Name, Record, Score, Someone, Source, State, View};
 use tf2_net::input::Sender;
 use tf2_net::interp::{Buffer, RenderClock};
 use tf2_net::snapshots::{Snapshots, TimedEvent};
@@ -174,7 +174,7 @@ impl Net {
     }
 
     /// What the HUD shows.
-    pub fn hud(&mut self, map: &str, connected: bool, fps: f64, yaw: f64) -> State {
+    pub fn hud(&mut self, map: &str, connected: bool, fps: f64, yaw: f64, items: &dyn Items) -> State {
         let now = self.server_time;
         let snap = &self.snap;
         let entities: Vec<Entity> = snap
@@ -213,7 +213,7 @@ impl Net {
             server: snap.hello.as_ref().map(|hello| hello.name.as_str()),
             map_ends_at: snap.map_ends_at,
             view: Some(View { origin: self.eye, yaw }),
-            items: &Stock,
+            items,
         };
         tf2_client::hud::state(&source, &mut self.log, self.now, connected, fps)
     }
