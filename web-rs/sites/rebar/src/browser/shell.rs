@@ -547,6 +547,8 @@ fn tonight() {
 
 /* ── the strip's boil ── */
 
+const STRIP_FPS: f64 = 8.0;
+
 fn strip() {
     let (Some(strip), Some(front), Some(back)) =
         (one("svg.rrx-strip"), one("path.rrx-strip-front"), one("path.rrx-strip-back"))
@@ -564,9 +566,11 @@ fn strip() {
     let mut boiled = false;
     let touched = Rc::new(Cell::new(false));
     let was = touched.clone();
+    // React boils it 24 times a second in a worker. Here each drawing is a frame of the whole page's main thread, and the
+    // strip is on screen on every page, so it is drawn on threes.
     live_loop(
         &strip,
-        Some(24.0),
+        Some(STRIP_FPS),
         false,
         move || {
             // nothing to put back before the first boil
@@ -575,7 +579,7 @@ fn strip() {
             }
         },
         move |s, _| {
-            if tier() != Tier::Full || (boiled && s - drawn < 0.75 / 24.0) {
+            if tier() != Tier::Full || (boiled && s - drawn < 0.75 / STRIP_FPS) {
                 return false;
             }
             boiled = true;

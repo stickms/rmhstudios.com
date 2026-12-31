@@ -191,7 +191,6 @@ dependencies = [
  "brand",
  "js-sys",
  "leptos",
- "serde",
  "serde_json",
  "site-ui",
  "wasm-bindgen",

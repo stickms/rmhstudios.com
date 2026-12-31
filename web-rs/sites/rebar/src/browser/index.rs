@@ -245,7 +245,7 @@ fn cabinet(page: Element) {
     let still = state.clone();
     shell::live_loop(
         &page,
-        Some(20.0),
+        Some(10.0),
         true,
         move || {
             for element in &still.borrow().stretch {
@@ -275,8 +275,8 @@ fn cabinet(page: Element) {
                 }
             }
             let settling = s.v != 0.0 || s.said != 0.0;
-            // boil at 20 a second, two outlines a tick taking turns, and not mid-flick
-            if (seconds - s.boil_at < 0.75 / 20.0 && seconds >= s.boil_at) || s.v.abs() > 0.01 {
+            // boil ten times a second (React has a worker for it), two outlines a tick taking turns, and not mid-flick
+            if (seconds - s.boil_at < 0.75 / 10.0 && seconds >= s.boil_at) || s.v.abs() > 0.01 {
                 return settling;
             }
             s.boil_at = seconds;

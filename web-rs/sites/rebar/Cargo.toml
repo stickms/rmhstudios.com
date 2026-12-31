@@ -13,7 +13,7 @@ crate-type = ["rlib"]
 [features]
 default = ["ssr"]
 ssr = ["dep:leptos", "dep:site-ui", "dep:serde_json"]
-browser = ["dep:brand", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:js-sys", "dep:web-sys", "dep:serde", "dep:serde_json"]
+browser = ["dep:brand", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:js-sys", "dep:web-sys", "dep:serde_json"]
 
 [dependencies]
 leptos = { workspace = true, features = ["ssr", "islands"], optional = true }
@@ -22,7 +22,6 @@ brand = { path = "../brand", optional = true }
 wasm-bindgen = { version = "0.2", optional = true }
 js-sys = { version = "0.3", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
-serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 
 [dependencies.web-sys]

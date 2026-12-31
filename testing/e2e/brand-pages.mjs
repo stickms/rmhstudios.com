@@ -30,6 +30,12 @@ const SITES = {
     menu: ['.fx-toggle', '#rmhf-menu'],
     canvas: ['/atelier', '.vfx-mom-stage canvas'],
   },
+  rebar: {
+    root: '/rebar-rutabaga',
+    pages: ['', '/menu', '/menu/:first', '/kitchen', '/rooms', '/private-dining', '/cellar', '/house', '/visit', '/reservations'],
+    menu: ['.rrx-toggle', '#rrx-menu'],
+    canvas: ['', '.rp-hall-live canvas'],
+  },
 };
 
 const { values: args } = parseArgs({ options: { browser: { type: 'string' }, site: { type: 'string' } } });
