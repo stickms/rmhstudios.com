@@ -157,6 +157,8 @@ pub enum Effect<M> {
     Join(String, Hear<M>, Open),
     Emit(String, String),
     Leave,
+    /// The address's query (no `?`), in place of the one there: no new entry in the history.
+    Address(String),
 }
 
 pub struct Cx<M> {
@@ -232,6 +234,11 @@ impl<M> Cx<M> {
     /// What the background music is to do from now on. Say it again after a press: a browser holds it back until one.
     pub fn music(&mut self, tracks: &'static [&'static str], volume: f64, playing: bool) {
         self.effects.push(Effect::Music(tracks, volume, playing));
+    }
+
+    /// Writes `query` (no `?`) into the address, as `history.replaceState` does.
+    pub fn address(&mut self, query: &str) {
+        self.effects.push(Effect::Address(query.into()));
     }
 
     pub fn go(&mut self, url: &str) {

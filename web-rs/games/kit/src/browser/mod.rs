@@ -3,6 +3,7 @@
 mod audio;
 mod canvas;
 mod dom;
+mod drag;
 mod files;
 pub(crate) mod hub;
 mod net;
@@ -165,6 +166,16 @@ impl<G: Game> Stage<G> {
                     }
                 }
                 Effect::Leave => self.leave(),
+                Effect::Address(query) => {
+                    let path = window().location().pathname().unwrap_or_default();
+                    let mark = if query.is_empty() { "" } else { "?" };
+                    if let Ok(history) = window().history() {
+                        let url = [&path, mark, &query].concat();
+                        // The state another script put there is left as it is.
+                        let state = history.state().unwrap_or(JsValue::NULL);
+                        let _ = history.replace_state_with_url(&state, "", Some(&url));
+                    }
+                }
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
             }
         }
@@ -348,6 +359,12 @@ impl<G: Game> Stage<G> {
                 }
             });
         }
+        let stage = self.clone();
+        drag::listen(&self.root, move |msg| {
+            if let Some(msg) = crate::json::read(&msg) {
+                stage.send(msg);
+            }
+        });
         // A finger that is lifted anywhere, and one the browser took away.
         for kind in ["pointerup", "pointercancel"] {
             let stage = self.clone();
