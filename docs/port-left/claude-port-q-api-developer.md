@@ -1,0 +1,6 @@
+- Writes left to Node for want of notifications: `POST /api/v1/events`, `PATCH /events/$id`, its `cancel`, `rsvp` and `updates`; `communities/$slug/sanctions` (+`$id`) and `modqueue/$itemId`; a tournament match's `claim` and `claim/confirm`.
+- Writes left to Node for want of webhooks or jobs: `PUT /me/shelves/$slug` (`reading.finished`), `POST /me/scheduled`, `PATCH /me/scheduled/$id` (community gate, AutoMod, media) and its `publish`.
+- Writes left to Node for want of R2 or the deck editor: `DELETE /me/decks/$id`, every card write under `/me/decks/$id/cards`, and a card's `review`.
+- A list's members: a handle ending in a backslash is a 500 in Node (its `ilike`) and is skipped in Rust.
+- Ladder dates: Rust refuses the odd time forms `new Date` reads (`T1:2`, a time with no colon); ISO forms are alike.
+- The writes' own 30-a-minute budgets are counted in each process, so a member has one in Node and one in Rust while both run.

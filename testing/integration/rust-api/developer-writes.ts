@@ -63,8 +63,8 @@ export async function seedWrites(world: World) {
   ]);
   const listing = (name: string, more: Record<string, unknown> = {}) => ({
     id: at(world, name),
-    listingType: "rent",
-    propertyType: "apartment",
+    listingType: "RENT",
+    propertyType: "APARTMENT",
     title: `H ${name}`,
     description: "d",
     priceCents: 100_000,
@@ -119,6 +119,7 @@ export async function seedWrites(world: World) {
       id: at(world, "book"),
       slug: at(world, "book").toLowerCase(),
       title: "A book",
+      pdfKey: "k",
     },
   ]);
   await insert(world.db, "ladder_company", [
@@ -525,7 +526,7 @@ async function tournaments(world: World) {
     match(2, { claimedById: other }),
     match(3, { claimedAt: null }),
     match(4, { disputedAt: iso(3) }),
-    match(5, { state: "COMPLETED" }),
+    match(5, { state: "COMPLETE" }),
     match(6, { state: "CANCELLED" }),
     match(7, { entrantBId: null }),
   ]);
