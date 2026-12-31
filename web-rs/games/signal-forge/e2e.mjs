@@ -10,7 +10,8 @@ async function step(page) {
     };
     if (document.querySelector('.sf-end')) return 'end';
     if (document.querySelector('.sf-combat')) {
-      if (!press('.sf-hand .is-on-phrase:not(.is-disabled)') && !press('.sf-hand button:not(.is-disabled)')) press('.sf-endturn');
+      if (!press('.sf-hand .is-on-phrase:not(.is-disabled)') && !press('.sf-hand button:not(.is-disabled)'))
+        press('.sf-endturn');
       return 'combat';
     }
     if (document.querySelector('.sf-map')) return press('.sf-chip.is-reachable') && 'map';
@@ -35,7 +36,9 @@ async function play(page, until, pace = 8) {
 
 const settled = (page) =>
   Promise.all([
-    page.waitForResponse((answer) => answer.url().endsWith('/api/signal-forge/save') && answer.ok(), { timeout: 20_000 }),
+    page.waitForResponse((answer) => answer.url().endsWith('/api/signal-forge/save') && answer.ok(), {
+      timeout: 20_000,
+    }),
   ]);
 
 export default {
@@ -44,11 +47,14 @@ export default {
     await started(page);
     await page.getByRole('radio', { name: 'Timed' }).click();
     await page.getByRole('button', { name: 'New run' }).click();
-    const scored = page.waitForResponse((answer) => answer.url().endsWith('/api/signal-forge/score'), { timeout: 60_000 });
+    const scored = page.waitForResponse((answer) => answer.url().endsWith('/api/signal-forge/score'), {
+      timeout: 60_000,
+    });
     scored.catch(() => {});
     // The site takes no score of a run of under three seconds.
     await play(page, (at) => at === 'end', 45);
-    if (!(await scored).ok()) wrong.push(`the score was answered ${(await scored).status()} ${await (await scored).text()}`);
+    if (!(await scored).ok())
+      wrong.push(`the score was answered ${(await scored).status()} ${await (await scored).text()}`);
     await page.getByText('Score recorded.').waitFor();
     await page.getByRole('button', { name: 'Main menu' }).click();
     await page.locator('.sf-lb li').first().waitFor();
@@ -99,7 +105,8 @@ export default {
     await page.keyboard.press('Enter');
     await page.getByRole('dialog').waitFor();
     for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
-    if (!(await page.evaluate(() => document.activeElement?.closest('[role=dialog]')))) wrong.push('Tab leaves the dialog');
+    if (!(await page.evaluate(() => document.activeElement?.closest('[role=dialog]'))))
+      wrong.push('Tab leaves the dialog');
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
     if (!(await page.evaluate(() => document.activeElement?.textContent.includes('How to play'))))

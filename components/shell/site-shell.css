@@ -83,6 +83,8 @@
   max-inline-size: 640px;
   margin-inline: auto;
   padding-inline: 0;
+  /* The page's ground is behind it. One of its own ended on a hard line at the margin. */
+  background: none;
 }
 
 /* ── The brand: the studio's mark in an ink disc, then the name ───────────────────────────────────────────────── */
@@ -218,7 +220,8 @@
     --brand-block: 64px;
     position: sticky;
     inset-block-start: 16px;
-    z-index: 1;
+    /* Over the globe wherever that stands: its glass is a button, and would take the presses meant for the names. */
+    z-index: 2;
     margin-block-start: 16px;
     block-size: calc(100dvh - 32px);
     pointer-events: none;
@@ -226,8 +229,9 @@
   .site-sidebar__inner > * {
     pointer-events: auto;
   }
-  /* On Explore's sky, and while its dusk stands over a page (lib/orbit-dusk.ts), the words take the sky's ink. */
-  .site-shell[data-dusk] .site-sidebar__inner,
+  /* On Explore's sky, as it opens (lib/planet/space/space.ts), and while its dusk stands over a page (lib/orbit-dusk.ts),
+     the words take the sky's ink. */
+  .site-shell:is([data-sky], [data-dusk]) .site-sidebar__inner,
   .site-shell__frame:has(.xn) .site-sidebar__inner {
     --site-text: var(--nebula-ink-strong);
     --site-text-muted: var(--nebula-ink-soft);
@@ -344,19 +348,19 @@
 }
 .site-sidebar__list > li {
   position: absolute;
-  inset-inline-start: calc(var(--globe-x) + 0.045 * var(--globe-r) - 14px - var(--frame-start));
+  inset-inline-start: calc(var(--globe-x) + (var(--x) - 0.1) * var(--globe-r) - var(--frame-start));
   inset-block-start: calc(var(--globe-y) - 16px + (var(--y) - var(--h) / 2) * var(--globe-ry));
   block-size: calc(var(--h) * var(--globe-ry));
   font-size: calc(var(--globe-r) * 0.108);
   line-height: 1.2;
 }
-/* The row is the target, as far as its light. */
+/* The row is the target, from its light on. */
 .site-shell .site-sidebar .site-sidebar__link {
   display: flex;
   align-items: center;
   block-size: 100%;
   min-inline-size: calc(var(--globe-r) * 0.46);
-  padding: 0 calc(var(--globe-r) * 0.1) 0 14px;
+  padding: 0 14px 0 calc(var(--globe-r) * 0.1);
   border: 0;
   border-radius: var(--site-radius-sm);
   background: none;
@@ -369,7 +373,7 @@
   white-space: nowrap;
 }
 [dir='rtl'] .site-shell .site-sidebar .site-sidebar__link {
-  padding: 0 14px 0 calc(var(--globe-r) * 0.1);
+  padding: 0 calc(var(--globe-r) * 0.1) 0 14px;
 }
 .site-sidebar__label {
   text-shadow:
@@ -400,7 +404,7 @@
   font-size: 0.42em;
   font-weight: 650;
   line-height: 2.2;
-  margin-inline-start: 14px;
+  margin-inline-start: calc(var(--globe-r) * 0.1);
   color: var(--planet-on);
   white-space: nowrap;
 }

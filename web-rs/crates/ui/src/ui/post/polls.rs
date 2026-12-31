@@ -1,14 +1,23 @@
-//! Ranked and quiz polls (`components/feed/RankedPoll.tsx`, `RankedResult.tsx`, `QuizPollView.tsx`) as they read
-//! without a ballot: a member who could still vote is given React's page (`Post::can_draw`).
+//! Ranked and quiz polls (`components/feed/RankedPoll.tsx`, `RankedBallot.tsx`, `RankedResult.tsx`,
+//! `QuizPollView.tsx`). `browser/post_extras.rs` is what votes on them.
 
 use leptos::prelude::*;
 
-use super::model::{Count, Poll};
+use super::model::{Choice, Count, Poll};
+use crate::calc::ballot::{BALLOT_OFF, BALLOT_ON, NAME_OFF, NAME_ON};
 use crate::dates::{Day, Moment};
 use crate::i18n::use_t;
+use crate::icons::{Icon, icon};
+use crate::ui::{Size, Variant};
+use crate::viewer::use_user;
 
 const NEAR_END_MS: i64 = 2 * 86_400_000;
 const ROW: &str = "flex items-center justify-between gap-3 border-b border-site-border py-2";
+const GRIP: &str = "cursor-grab touch-none text-site-text-muted active:cursor-grabbing";
+const SELECT: &str = "flex w-auto min-w-20 cursor-pointer appearance-none items-center justify-between gap-2 \
+    transition-colors duration-(--m1) ease-[ease] h-9 px-3 py-1 pe-9 [&>span:first-child]:min-w-0 \
+    [&>span:first-child]:truncate [&>span:first-child]:text-start rounded-site border border-site-border \
+    bg-site-surface text-site-text text-base sm:text-sm";
 
 /// `Math.round(count / total * 100)`.
 fn share(count: u64, total: u64) -> u64 {
@@ -90,12 +99,167 @@ fn result(poll: &Poll, count: &Count) -> AnyView {
     .into_any()
 }
 
+/// The options of a ballot's row, ranked at `rank` (from 1) or not.
+/// `at` is its place in the poll, which those left out stand in.
+fn ballot_row(option: &Choice, at: usize, rank: Option<usize>, ranked: usize) -> AnyView {
+    let t = use_t("ranked-polls");
+    let ui = use_t("c-ui");
+    let on = rank.is_some();
+    let name = [" ", &option.text].concat();
+    let up = ui.with("move-up", "Move up{{name}}", &[("name", &name)]).into_owned();
+    let down = ui.with("move-down", "Move down{{name}}", &[("name", &name)]).into_owned();
+    let of = t.with("rank-of", "Rank of {{name}}", &[("name", &option.text)]).into_owned();
+    let shown = rank.map_or_else(|| t.s("not-ranked", "Not ranked").to_owned(), |rank| rank.to_string());
+    let mover = |which: &'static str, words: String, drawn: Icon, off: bool| {
+        view! {
+            <button
+                type="button"
+                data-slot="button"
+                data-variant="ghost"
+                data-size="icon-sm"
+                class=Variant::Ghost.class(Size::IconSm)
+                data-move=which
+                aria-label=words.clone()
+                title=words
+                disabled=off
+            >
+                {icon(drawn, "h-4 w-4")}
+            </button>
+        }
+    };
+    view! {
+        <li
+            class=if on { BALLOT_ON } else { BALLOT_OFF }
+            data-option=option.id.clone()
+            data-at=at.to_string()
+            data-name=option.text.clone()
+            data-rank=rank.map(|rank| rank.to_string())
+        >
+            <span data-grip data-gesture="" class=GRIP aria-hidden="true" hidden=!on>
+                {icon(Icon::GripVertical, "h-4 w-4")}
+            </span>
+            <span class="t-meta w-4 shrink-0 text-right" data-number hidden=!on>{rank}</span>
+            <span class=if on { NAME_ON } else { NAME_OFF } data-text>{option.text.clone()}</span>
+            <span class="relative inline-block w-auto" data-slot="select-control">
+                <button
+                    type="button"
+                    role="combobox"
+                    aria-expanded="false"
+                    aria-haspopup="listbox"
+                    aria-autocomplete="none"
+                    data-state="closed"
+                    data-slot="select"
+                    data-value=rank.unwrap_or(0).to_string()
+                    aria-label=of
+                    class=SELECT
+                >
+                    <span>{shown}</span>
+                    {icon(
+                        Icon::ChevronDown,
+                        "pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-site-text-muted",
+                    )}
+                </button>
+            </span>
+            <span class="flex shrink-0 items-center" data-moves hidden=!on>
+                {mover("up", up, Icon::ChevronUp, rank == Some(1))}
+                {mover("down", down, Icon::ChevronDown, rank == Some(ranked))}
+            </span>
+        </li>
+    }
+    .into_any()
+}
+
+/// The ranking form. A `form`, so that a press inside it is never the card's.
+fn ballot(poll: &Poll) -> AnyView {
+    let t = use_t("ranked-polls");
+    let mine: Vec<&Choice> =
+        poll.my_ranking.iter().filter_map(|id| poll.options.iter().find(|o| o.id == *id)).collect();
+    let at = |option: &Choice| poll.options.iter().position(|o| o.id == option.id).unwrap_or(0);
+    let ranked = mine
+        .iter()
+        .enumerate()
+        .map(|(i, option)| ballot_row(option, at(option), Some(i + 1), mine.len()))
+        .collect_view();
+    let rest = poll
+        .options
+        .iter()
+        .filter(|o| !poll.my_ranking.contains(&o.id))
+        .map(|option| ballot_row(option, at(option), None, mine.len()))
+        .collect_view();
+    view! {
+        <form data-ballot>
+            <p class="t-meta mb-2">
+                {t.s("ballot-hint", "Order the options you like, best first. Leave out any you do not want.")}
+            </p>
+            <ol data-ranked class="flex flex-col gap-0">{ranked}</ol>
+            <ul data-unranked class="mt-2">{rest}</ul>
+            <p class="sr-only" role="status" aria-live="polite" data-announce></p>
+            <div class="mt-3 flex items-center gap-2">
+                <button
+                    type="submit"
+                    data-slot="button"
+                    data-variant="primary"
+                    class=Variant::Primary.class(Size::Default)
+                    disabled=mine.is_empty()
+                >
+                    {t.s("submit-ranking", "Submit ranking")}
+                </button>
+                {(!mine.is_empty())
+                    .then(|| {
+                        view! {
+                            <button
+                                type="button"
+                                data-slot="button"
+                                data-variant="ghost"
+                                class=Variant::Ghost.class(Size::Default)
+                                data-ballot-cancel
+                            >
+                                {t.s("cancel", "Cancel")}
+                            </button>
+                        }
+                    })}
+            </div>
+        </form>
+    }
+    .into_any()
+}
+
 pub fn ranked(poll: &Poll, now: Moment) -> AnyView {
     let t = use_t("ranked-polls");
     let life = use_t("poll-lifecycle");
     let closed = !poll.open(now);
     let count = poll.result.as_ref().filter(|_| closed);
-    let options = count.is_none().then(|| {
+    let member = use_user().is_some();
+    let voted = !poll.my_ranking.is_empty();
+    let ballot_shown = !closed && member && !voted;
+    let changer = (!closed && voted).then(|| {
+        let ranking: Vec<String> = poll
+            .my_ranking
+            .iter()
+            .enumerate()
+            .map(|(i, id)| {
+                let text = poll.options.iter().find(|o| o.id == *id).map_or("", |o| o.text.as_str());
+                [&(i + 1).to_string(), " ", text].concat()
+            })
+            .collect();
+        let words = t.with("your-ranking", "Your ranking: {{ranking}}", &[("ranking", &ranking.join(", "))]);
+        view! {
+            <div class="mb-3 flex items-center justify-between gap-2" data-while-kept>
+                <p class="t-body">{words.into_owned()}</p>
+                <button
+                    type="button"
+                    data-slot="button"
+                    data-variant="ghost"
+                    class=Variant::Ghost.class(Size::Sm)
+                    data-change
+                >
+                    {t.s("change", "Change")}
+                </button>
+            </div>
+            <template data-again>{ballot(poll)}</template>
+        }
+    });
+    let options = (count.is_none() && !ballot_shown).then(|| {
         let rows = poll.options.iter().map(|option| {
             view! {
                 <li class=[ROW, " last:border-b-0"].concat()>
@@ -104,7 +268,7 @@ pub fn ranked(poll: &Poll, now: Moment) -> AnyView {
                 </li>
             }
         });
-        view! { <ul>{rows.collect_view()}</ul> }
+        view! { <ul data-while-kept>{rows.collect_view()}</ul> }
     });
     let note = if !closed {
         Some(t.s("first-preferences-note", "First preferences so far. The final result is counted when the poll ends."))
@@ -128,10 +292,12 @@ pub fn ranked(poll: &Poll, now: Moment) -> AnyView {
         end(at, said, relative)
     });
     view! {
-        <div class="mt-3 px-4 py-3">
+        <div class="mt-3 px-4 py-3" data-poll=(!closed && member).then_some("ranked")>
             <p class="t-heading mb-2">{poll.question.clone()}</p>
             {closed.then(|| view! { <p class="t-label mb-2">{t.s("final-result", "Final result")}</p> })}
             {count.map(|count| result(poll, count))}
+            {ballot_shown.then(|| ballot(poll))}
+            {changer}
             {options}
             {note.map(|note| view! { <p class="t-meta mt-2">{note}</p> })}
             <p class="t-meta mt-2">{ballots.into_owned()} {when}</p>
@@ -147,6 +313,7 @@ pub fn quiz(poll: &Poll, now: Moment) -> AnyView {
     let correct = poll.correct_option_id.as_deref();
     // The answer is known without voting or an end only to the author.
     let author = correct.is_some() && !answered && !closed;
+    let member = use_user().is_some();
     let options = if answered || closed || author {
         let rows = poll.options.iter().map(|option| {
             let right = correct == Some(option.id.as_str());
@@ -176,7 +343,8 @@ pub fn quiz(poll: &Poll, now: Moment) -> AnyView {
             view! {
                 <button
                     type="button"
-                    disabled=true
+                    disabled=!member
+                    data-vote-option=member.then(|| option.id.clone())
                     class="t-body flex min-h-11 w-full items-center border-b border-site-border py-2 text-left transition-colors hover:bg-site-bg-subtle disabled:opacity-60"
                 >
                     {option.text.clone()}
@@ -185,7 +353,14 @@ pub fn quiz(poll: &Poll, now: Moment) -> AnyView {
         });
         view! {
             <div class="border-t border-site-border">
-                {rows.collect_view()} <p class="t-meta mt-2">{t.s("quiz-sign-in", "Sign in to answer.")}</p>
+                {rows.collect_view()}
+                <p class="t-meta mt-2">
+                    {if member {
+                        t.s("quiz-final-note", "One answer, and it is final.")
+                    } else {
+                        t.s("quiz-sign-in", "Sign in to answer.")
+                    }}
+                </p>
             </div>
         }
         .into_any()
@@ -217,7 +392,7 @@ pub fn quiz(poll: &Poll, now: Moment) -> AnyView {
         end(at, said.to_owned(), Some(relative.to_owned()))
     });
     view! {
-        <div class="mt-3">
+        <div class="mt-3" data-poll=(member && !closed && !answered && !author).then_some("quiz")>
             <p class="t-label">{t.s("quiz-marker", "Quiz")}</p>
             <p class="t-heading mb-2">{poll.question.clone()}</p>
             {options}

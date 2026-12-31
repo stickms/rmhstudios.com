@@ -98,8 +98,8 @@ simulator shots: a ground as an image layer under the ramps painted only inside 
 
 - It is a simulator: the same Safari engine and bar logic as a phone, not a guarantee of a pixel match on hardware.
   Report what a real phone shows over what the simulator shows, if they ever disagree.
-- The workflow serves `node .output/server/index.mjs`, which has no Rust, so the pictures are of the pages React draws.
-  For the pages visitors get, start [the Rust server](web-rs.md#run-it) on a Mac and run the script by hand.
+- The workflow serves the Rust server in front of the Node app, as production does, from the quick build of
+  `scripts/web-rs/machine.sh`: the pictures are right and the speed is not. "Probe the routes" says who drew each page.
 - Everything but the shot at the top of the page needs `idb`: the swipes to the middle and the bottom, the globe, and
   closing Safari's first-run popup. The log says `idb: NOT FOUND` when they are skipped.
 - The themed run loads the theme from localStorage as a signed-out visitor; a page that re-derives or clears it after

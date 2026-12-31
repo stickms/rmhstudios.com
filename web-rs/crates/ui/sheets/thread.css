@@ -1,0 +1,115 @@
+/* A thread and a shared moment. Both are one thing told large: the thread by its numbers, the moment by its number.
+   Ideas only (docs/design-sources.md SR1, SR2): the numbered margin of a book's apparatus, and the single figure of a
+   scoreboard. Nothing moves. Colours are the theme's tokens, so every theme holds 4.5:1 as the site's text does. */
+@media (min-width: 1024px) {
+  .site-main > :is(.th-page, .mo-page) {
+    max-width: none;
+  }
+}
+:is(.th-page, .mo-page) {
+  container-type: inline-size;
+}
+.th-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
+  color: var(--site-text-muted);
+}
+.th-back svg {
+  width: 16px;
+  height: 16px;
+}
+.th-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 24px;
+  padding: 0 12px 16px;
+}
+.th-title {
+  font: 620 clamp(3rem, 15cqi, 7rem) / 1.05 var(--site-font-display);
+}
+.th-count {
+  color: var(--site-text-muted);
+}
+.th-posts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--lq-gap, 3px);
+}
+.th-posts > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.th-no {
+  font: 620 2.5rem / 1 var(--site-font-display);
+  color: var(--site-accent);
+  padding: 8px 12px 4px;
+  font-variant-numeric: tabular-nums;
+}
+.th-post {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The numbers stand beside, on one line down the page. */
+@container (min-width: 620px) {
+  .th-posts > li {
+    grid-template-columns: minmax(7rem, 22cqi) minmax(0, 1fr);
+  }
+  .th-no {
+    font-size: clamp(5rem, 14cqi, 11rem);
+    line-height: 0.95;
+    text-align: end;
+    padding: 4px 24px 0 0;
+    border-inline-end: 2px solid var(--site-accent);
+    padding-inline: 0 24px;
+  }
+  .th-post {
+    padding-inline-start: 24px;
+    max-width: 720px;
+  }
+}
+
+.mo-page {
+  padding-inline: 12px;
+}
+.mo-kind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-block: 16px 0;
+  font-weight: 600;
+}
+.mo-by {
+  color: var(--site-text-muted);
+  font-weight: 400;
+}
+.mo-value {
+  font: 620 clamp(3.5rem, 100cqi / var(--mo-n) * 1.55, 17rem) / 1.02 var(--site-font-display);
+  color: var(--site-text);
+  overflow-wrap: anywhere;
+  margin-block: 8px;
+}
+.mo-sub {
+  font-size: 1.25rem;
+  color: var(--site-text-muted);
+  max-width: 40ch;
+}
+.mo-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 20px;
+}
+.mo-card {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  height: auto;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-card);
+}

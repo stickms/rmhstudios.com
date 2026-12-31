@@ -24,7 +24,10 @@ export function Backdrop({ sector }: { sector: number }) {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden>
       <div className="cl-ground" />
-      <svg className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 w-[900px] max-w-none opacity-[0.16]" viewBox="-100 -100 200 200">
+      <svg
+        className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 w-[900px] max-w-none opacity-[0.16]"
+        viewBox="-100 -100 200 200"
+      >
         <circle r={92} fill="none" stroke={tint} strokeWidth={0.6} />
         <circle r={84} fill="none" stroke="#a970ff" strokeWidth={0.3} strokeDasharray="2 3" />
         <circle r={52} fill="none" stroke={tint} strokeWidth={0.4} />
@@ -44,7 +47,16 @@ export function Backdrop({ sector }: { sector: number }) {
           const y = Math.sin(a) * 84;
           return (
             <g key={i}>
-              <rect x={x - 4} y={y - 4} width={8} height={8} fill="#06040a" stroke={tint} strokeWidth={0.6} transform={`rotate(45 ${x} ${y})`} />
+              <rect
+                x={x - 4}
+                y={y - 4}
+                width={8}
+                height={8}
+                fill="#06040a"
+                stroke={tint}
+                strokeWidth={0.6}
+                transform={`rotate(45 ${x} ${y})`}
+              />
               <text x={x} y={y + 2} fontSize={5} textAnchor="middle" fill={tint} fontFamily="Silkscreen, monospace">
                 {['∧', '∨', '¬', '⊕', '→', '↔', '⊥'][i]}
               </text>

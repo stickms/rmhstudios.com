@@ -54,7 +54,10 @@ export default {
     masks: MASKS,
     inks: INK,
     tints: SECTOR_TINT,
-    backdrop: renderToStaticMarkup(createElement(Backdrop, { sector: root })).replaceAll(SECTOR_TINT[root - 1]!, '@tint@'),
+    backdrop: renderToStaticMarkup(createElement(Backdrop, { sector: root })).replaceAll(
+      SECTOR_TINT[root - 1]!,
+      '@tint@',
+    ),
   },
   words: Object.fromEntries(Object.entries(english).filter(([key]) => ID.test(key))),
 };
