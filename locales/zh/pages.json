@@ -187,6 +187,7 @@
   "oauth-gets-not": "它不会获取你的电子邮件地址或密码。你可以在“设置”的“安全”中结束此操作。",
   "oauth-gets-profile": "你的名字、用户名和头像",
   "oauth-gets-worlds": "你的世界：创建、加入和托管它们",
+  "oauth-gets-worlds-and-saves": "你的世界及其存档：创建、加入并托管它们",
   "oauth-home": "前往 RMH Studios",
   "oauth-title": "登录 {{app}}",
   "official-launch": "启动",

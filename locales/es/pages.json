@@ -191,6 +191,7 @@
   "oauth-gets-not": "No obtiene tu dirección de correo electrónico ni tu contraseña. Puedes finalizar esto en Ajustes, Seguridad.",
   "oauth-gets-profile": "Tu nombre, tu identificador y tu foto",
   "oauth-gets-worlds": "Tus mundos: créalos, únete a ellos y alójalos",
+  "oauth-gets-worlds-and-saves": "Tus mundos y sus partidas guardadas: créalos, únete a ellos y alójalos",
   "oauth-home": "Ir a RMH Studios",
   "oauth-title": "Inicia sesión en {{app}}",
   "official-launch": "Iniciar",

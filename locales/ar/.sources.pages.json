@@ -194,6 +194,7 @@
   "oauth-gets-not": "It does not get your email address or password. You can end this in Settings, Security.",
   "oauth-gets-profile": "Your name, handle and picture",
   "oauth-gets-worlds": "Your worlds: make them, join them and host them",
+  "oauth-gets-worlds-and-saves": "Your worlds and their saves: make them, join them and host them",
   "oauth-home": "Go to RMH Studios",
   "oauth-title": "Sign in to {{app}}",
   "official-launch": "Launch",

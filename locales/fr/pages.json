@@ -191,6 +191,7 @@
   "oauth-gets-not": "Il n'obtient pas votre adresse e-mail ni votre mot de passe. Vous pouvez mettre fin à cela dans Paramètres, Sécurité.",
   "oauth-gets-profile": "Votre nom, votre pseudo et votre image",
   "oauth-gets-worlds": "Vos mondes : créez-les, rejoignez-les et hébergez-les",
+  "oauth-gets-worlds-and-saves": "Vos mondes et leurs sauvegardes : créez-les, rejoignez-les et hébergez-les",
   "oauth-home": "Aller sur RMH Studios",
   "oauth-title": "Se connecter à {{app}}",
   "official-launch": "Lancer",

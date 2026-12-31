@@ -187,6 +187,7 @@
   "oauth-gets-not": "メールアドレスやパスワードは取得しません。設定のセキュリティで終了できます。",
   "oauth-gets-profile": "名前、ハンドル、画像",
   "oauth-gets-worlds": "あなたのワールド：作成、参加、ホスト",
+  "oauth-gets-worlds-and-saves": "あなたのワールドとそのセーブデータ：作成、参加、ホストができます",
   "oauth-home": "RMH Studios へ",
   "oauth-title": "{{app}} にサインイン",
   "official-launch": "起動",
