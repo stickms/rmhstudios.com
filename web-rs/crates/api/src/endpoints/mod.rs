@@ -120,6 +120,7 @@ mod sitewide_announcement;
 mod slice_it;
 mod speedrun;
 mod streak;
+mod streams;
 mod studio;
 mod study;
 mod studying;
@@ -259,6 +260,7 @@ pub fn all() -> Vec<Endpoint> {
         speedrun::endpoints(),
         streak::endpoints(),
         temple_of_joy::endpoints(),
+        streams::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
         tube::endpoints(),

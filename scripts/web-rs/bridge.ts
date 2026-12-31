@@ -53,8 +53,17 @@ import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } fr
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
-import { ASSIST_CAPABLE } from '@/lib/game/assist';
+import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
+import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
+import namespaces from '@/web-rs/crates/ui/namespaces.json';
+import { ASSIST_CAPABLE, HONOURED_SETTINGS } from '@/lib/game/assist';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { NOTICE_TEMPLATES } from '@/lib/notifications/notice-keys';
+import { QUESTS } from '@/lib/quests/catalog';
+import { POOL as ARCADE_POOL } from '@/lib/quests/arcade';
+import { GAME_SCORE_RULES } from '@/lib/game/registry';
+import { ACHIEVEMENT_GROUP_BY_GAME_ID } from '@/lib/games/achievement-groups';
+import { SEASON_EPOCH, SEASON_MS } from '@/lib/seasons/clock';
 import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
 import { BUSINESS_IDS } from '@/lib/businesses';
 import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
@@ -275,7 +284,10 @@ function tools() {
         return src ? [[name, src]] : [];
       }),
     ),
-    categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
+    categories: TOOL_CATEGORIES.map((category) => ({
+      id: category,
+      label: categoryLabel(t, category),
+    })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
       return {
@@ -598,6 +610,18 @@ const bridge = {
     computePacks: COMPUTE_PACKS,
     mostComputePacks: MAX_PACKS_PER_MONTH,
     med: medSchools(),
+    notices: NOTICE_TEMPLATES,
+    progress: {
+      quests: QUESTS,
+      arcade: ARCADE_POOL,
+      scoreRules: GAME_SCORE_RULES,
+      achievementGames: Object.fromEntries(
+        Object.entries(ACHIEVEMENT_GROUP_BY_GAME_ID).map(([gameId, group]) => [group, gameId]),
+      ),
+      assistHonoured: HONOURED_SETTINGS,
+      seasonEpoch: SEASON_EPOCH,
+      seasonMs: SEASON_MS,
+    },
   },
   catalogs: catalogs(),
   days: days(),

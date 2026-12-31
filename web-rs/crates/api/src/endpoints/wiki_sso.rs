@@ -40,7 +40,7 @@ fn mac(key: &[u8], message: &[u8]) -> Result<Vec<u8>, Fail> {
 }
 
 fn redirect(location: &str) -> Reply {
-    Reply { status: StatusCode::FOUND, headers: http::HeaderMap::new(), body: bytes::Bytes::new() }
+    Reply { stream: None, status: StatusCode::FOUND, headers: http::HeaderMap::new(), body: bytes::Bytes::new() }
         .header(header::LOCATION, location)
         .header(header::CACHE_CONTROL, "no-store")
 }

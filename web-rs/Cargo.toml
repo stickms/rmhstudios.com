@@ -33,6 +33,7 @@ members = [
 ]
 default-members = [
     "crates/live",
+    "crates/api",
     "crates/ui",
     "crates/server",
     "crates/crossing",

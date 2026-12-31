@@ -36,15 +36,18 @@ const sources = readdirSync(FOLDER, {
   // `GET /api/v1/openapi.json` is declared beside the developer API's wrapper.
   .concat('../developer.rs');
 /** `endpoint(Method::GET, "/api/viewer", …)` in the Rust source. The path may have a name: `let marks = "/api/…";`. */
-const ENDPOINTS = sources.flatMap((name) => {
-  const text = readFileSync(join(FOLDER, name), 'utf8');
-  const named = new Map(
-    [...text.matchAll(/\b(?:let|const) (\w+)(?:: &str)? = "(\/api\/[^"]+)";/g)].map(([, id, path]) => [id!, path!]),
-  );
-  return [...text.matchAll(/\b(?:endpoint|v1)(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g)].map(
-    ([, method, path, id]) => `${method} ${path ?? named.get(id!) ?? id}`,
-  );
-});
+const ENDPOINTS = sources
+  .flatMap((name) => {
+    const text = readFileSync(join(FOLDER, name), 'utf8');
+    const named = new Map(
+      [...text.matchAll(/\b(?:let|const) (\w+)(?:: &str)? = "(\/api\/[^"]+)";/g)].map(([, id, path]) => [id!, path!]),
+    );
+    return [...text.matchAll(/\b(?:endpoint|v1)(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g)].map(
+      ([, method, path, id]) => `${method} ${path ?? named.get(id!) ?? id}`,
+    );
+  })
+  // A stream never ends, so rust-api-streams.test.ts compares those.
+  .filter((name) => !name.endsWith('/stream'));
 /** Written and not proven: Node answers them (`UNPROVEN` in endpoints/mod.rs). */
 const UNPROVEN = [
   .../const UNPROVEN[^=]*= &\[([^\]]*)\]/

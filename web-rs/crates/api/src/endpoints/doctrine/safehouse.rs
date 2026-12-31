@@ -209,8 +209,13 @@ async fn disclosures(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
             String::from_utf8(js::stringify(&items)?).map_err(Fail::broke)
         };
         let body = ctx.cache.get(&format!("doctrine:disclosures:rust:{key}"), xp::here(60_000), load).await?;
-        Ok(Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: (*body).clone().into() }
-            .header(header::CONTENT_TYPE, "application/json"))
+        Ok(Reply {
+            stream: None,
+            status: http::StatusCode::OK,
+            headers: http::HeaderMap::new(),
+            body: (*body).clone().into(),
+        }
+        .header(header::CONTENT_TYPE, "application/json"))
     };
     caught("GET /api/doctrine/safehouse/disclosures", done.await)
 }

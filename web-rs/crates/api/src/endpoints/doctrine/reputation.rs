@@ -58,7 +58,7 @@ fn rank(xp: i64) -> Rank {
 
 /// An answer that was written when it was made.
 fn kept(body: &str) -> Reply {
-    Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: body.to_owned().into() }
+    Reply { stream: None, status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: body.to_owned().into() }
         .header(header::CONTENT_TYPE, "application/json")
 }
 

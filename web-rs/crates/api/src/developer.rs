@@ -182,7 +182,7 @@ impl Responder {
 
     fn text(&self, status: u16, body: Bytes) -> Reply {
         let status = StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-        let reply = Reply { status, headers: HeaderMap::new(), body };
+        let reply = Reply { stream: None, status, headers: HeaderMap::new(), body };
         self.dress(reply.header(header::CONTENT_TYPE, "application/json"))
     }
 
@@ -197,7 +197,12 @@ impl Responder {
     }
 
     fn empty(&self) -> Reply {
-        self.dress(Reply { status: StatusCode::NO_CONTENT, headers: HeaderMap::new(), body: Bytes::new() })
+        self.dress(Reply {
+            stream: None,
+            status: StatusCode::NO_CONTENT,
+            headers: HeaderMap::new(),
+            body: Bytes::new(),
+        })
     }
 }
 
@@ -1025,7 +1030,7 @@ pub(crate) mod address {
 pub fn openapi() -> Endpoint {
     let read = async |ctx: Ctx, (): ()| {
         let body = Bytes::from(ctx.app.build.developer.openapi.clone());
-        let mut reply = Reply { status: StatusCode::OK, headers: HeaderMap::new(), body }
+        let mut reply = Reply { stream: None, status: StatusCode::OK, headers: HeaderMap::new(), body }
             .header(header::CONTENT_TYPE, "application/json")
             .header(header::CACHE_CONTROL, "public, max-age=3600");
         for (name, value) in CORS {
@@ -1042,7 +1047,8 @@ pub fn preflights(endpoints: &[Endpoint]) -> Vec<Endpoint> {
     let paths: std::collections::BTreeSet<&'static str> =
         endpoints.iter().map(|known| known.path).filter(|path| path.starts_with("/api/v1/")).collect();
     let preflight = async |_: Ctx, (): ()| {
-        let mut reply = Reply { status: StatusCode::NO_CONTENT, headers: HeaderMap::new(), body: Bytes::new() };
+        let mut reply =
+            Reply { stream: None, status: StatusCode::NO_CONTENT, headers: HeaderMap::new(), body: Bytes::new() };
         for (name, value) in CORS {
             reply = with(reply, name, value);
         }
