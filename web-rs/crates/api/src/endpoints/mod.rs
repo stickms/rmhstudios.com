@@ -3,13 +3,16 @@
 use crate::endpoint::Endpoint;
 
 mod achievements;
+mod activity;
 mod admin;
 mod altair;
 mod arcade;
 mod battlepass;
 mod bingo;
+mod blog;
 mod bookmarks;
 mod books;
+mod build_talk;
 mod builds;
 mod calc;
 mod calls;
@@ -21,12 +24,14 @@ mod cursed_logic;
 mod daily_puzzles;
 mod deadlock;
 mod decks;
+mod delight;
 mod discovery;
 mod doctrine;
 mod dream_rift;
 mod emoji;
 mod engagement;
 mod explore;
+mod feed_controls;
 mod feed_tools;
 mod follows;
 mod gabriels_horn;
@@ -56,34 +61,46 @@ mod neon_driftway;
 mod news;
 mod nightrail;
 mod notifications;
+mod personas;
 mod planner;
 mod playlists;
 mod post;
 mod post_actions;
+mod post_extras;
+mod post_states;
 mod predictions;
 mod preferences;
 mod profile;
+mod push;
+mod qotd;
 mod ranked;
 mod reading;
 mod recipes;
+mod referrals;
 mod reminders;
+mod removal;
 mod research;
 mod review;
+mod rmhcharacters;
 mod rmhtype;
 mod saves;
+mod scheduled;
 mod search;
 mod series;
 mod settings;
 mod shop;
 mod signal_forge;
+mod sitewide_announcement;
 mod slice_it;
 mod speedrun;
 mod streak;
+mod studio;
 mod study;
 mod studying;
 mod temple_of_joy;
 mod themes;
 mod timeline;
+mod today;
 mod tournaments;
 mod tube;
 mod vega;
@@ -129,6 +146,7 @@ const UNPROVEN: &[&str] = &[
     "GET /api/toolbox/bingo-sets/$id/people",
     "GET /api/toolbox/bingo-sets/public",
 ];
+mod wishlist;
 mod wrapped;
 
 /// A line for each file of this folder.
@@ -137,12 +155,16 @@ pub fn all() -> Vec<Endpoint> {
         books::endpoints(),
         admin::endpoints(),
         bookmarks::endpoints(),
+        activity::endpoints(),
+        blog::endpoints(),
+        build_talk::endpoints(),
         builds::endpoints(),
         calls::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
         deadlock::endpoints(),
+        delight::endpoints(),
         discovery::endpoints(),
         doctrine::endpoints(),
         achievements::endpoints(),
@@ -156,6 +178,7 @@ pub fn all() -> Vec<Endpoint> {
         emoji::endpoints(),
         engagement::endpoints(),
         explore::endpoints(),
+        feed_controls::endpoints(),
         feed_tools::endpoints(),
         follows::endpoints(),
         gabriels_horn::endpoints(),
@@ -184,8 +207,11 @@ pub fn all() -> Vec<Endpoint> {
         nightrail::endpoints(),
         notifications::endpoints(),
         playlists::endpoints(),
+        personas::endpoints(),
         post::endpoints(),
         post_actions::endpoints(),
+        post_extras::endpoints(),
+        post_states::endpoints(),
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
@@ -193,8 +219,14 @@ pub fn all() -> Vec<Endpoint> {
         research::endpoints(),
         ranked::endpoints(),
         rmhtype::endpoints(),
+        push::endpoints(),
+        qotd::endpoints(),
+        referrals::endpoints(),
         reminders::endpoints(),
+        removal::endpoints(),
+        rmhcharacters::endpoints(),
         saves::endpoints(),
+        scheduled::endpoints(),
         search::endpoints(),
         series::endpoints(),
         settings::endpoints(),
@@ -209,6 +241,9 @@ pub fn all() -> Vec<Endpoint> {
         tube::endpoints(),
         tournaments::endpoints(),
         vega::endpoints(),
+        sitewide_announcement::endpoints(),
+        studio::endpoints(),
+        today::endpoints(),
         versecraft::endpoints(),
         vibe::endpoints(),
         viewer::endpoints(),
@@ -224,6 +259,7 @@ pub fn all() -> Vec<Endpoint> {
         calc::endpoints(),
         wheel::endpoints(),
         wrapped::endpoints(),
+        wishlist::endpoints(),
     ]
     .into_iter()
     .flatten()

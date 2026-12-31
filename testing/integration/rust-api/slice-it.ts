@@ -144,6 +144,8 @@ export const sliceIt: Domain = {
       updatedAt: ago(3),
       ...more,
     });
+    // Of runs before this one on the same database: a random song of one length is this run's.
+    await world.db.query(`delete from "Song" where id like '%-slice-long'`);
     await put(world, 'Song', [
       song(n.song, {
         coverUrl: 'slice-it/covers/x.webp',

@@ -43,6 +43,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/news/article/$slug", article).for_whom(Who::Anybody).limit(READ).not_micro(),
         endpoint(Method::GET, "/api/news/stories", stories).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
         endpoint(Method::GET, "/api/news/stories/$slug", story).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
+        endpoint(Method::GET, "/api/news/discussion", discussed).for_whom(Who::Anybody).limit(READ).not_micro(),
     ]
 }
 
@@ -482,7 +483,7 @@ async fn follow_story(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
             return Ok(Reply::json(&body)?.status(http::StatusCode::CONFLICT));
         }
         let sql = r#"insert into news_story_follow ("storyId", "userId") values ($1, $2) returning "storyId""#;
-        tx.one("newsStoryFollow.create", sql, &[&story, me]).await?;
+        tx.must("newsStoryFollow.create", sql, &[&story, me]).await?;
     }
     tx.commit().await?;
     Reply::json(&StoryFollow { following: true })
@@ -498,4 +499,21 @@ async fn unfollow_story(ctx: Ctx, (): ()) -> Result<Json<StoryFollow>, Fail> {
         returning id"#;
     ctx.db.all("readingSubscription.deleteStory", sql, &[me, &slug]).await?;
     Ok(Json(StoryFollow { following: false }))
+}
+
+struct About(String);
+
+impl Input for About {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(About(given.query.text("slug", 1..=200)?.ok_or(Invalid::Query)?.to_owned()))
+    }
+}
+
+/// An article's comments and reposts. Making the post they hang under is Node's.
+async fn discussed(ctx: Ctx, About(slug): About) -> Result<Reply, Fail> {
+    let sql = r#"select "postId" from news_article where slug = $1 and status::text = 'PUBLISHED'"#;
+    let Some(row) = ctx.db.one("newsArticle.postId", sql, &[&slug]).await? else {
+        return Ok(Reply::error(404, "Not found"));
+    };
+    Reply::json(&discussion(&ctx, row.try_get(0)?).await?)
 }

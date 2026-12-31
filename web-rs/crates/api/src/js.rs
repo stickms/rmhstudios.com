@@ -503,6 +503,11 @@ pub fn len(text: &str) -> usize {
     if text.is_ascii() { text.len() } else { text.encode_utf16().count() }
 }
 
+/// What Zod's `min`, `max` and `length` count: characters. One emoji is one, where `text.length` says two.
+pub fn points(text: &str) -> usize {
+    text.chars().count()
+}
+
 /// `text.slice(0, most)`. JavaScript can cut a character of two units in half; what is left of it is dropped here.
 pub fn head(text: &str, most: usize) -> &str {
     let mut units = 0;
@@ -540,6 +545,11 @@ impl Cut {
     /// The whole text.
     pub fn whole(text: &str) -> Result<Cut, serde_json::Error> {
         Cut::write(text, None, "")
+    }
+
+    /// What Zod's `min`, `max` and `length` count: characters. One emoji is one, where `text.length` says two.
+    pub fn points(text: &str) -> usize {
+        text.chars().count()
     }
 
     /// `text.slice(0, most)`.

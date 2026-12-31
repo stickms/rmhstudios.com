@@ -756,7 +756,7 @@ impl Input for Settings {
                 value
                     .as_str()
                     .map(js::trim)
-                    .filter(|text| (least..=most).contains(&js::len(text)))
+                    .filter(|text| (least..=most).contains(&js::points(text)))
                     .map(str::to_owned)
                     .ok_or(No)
             }

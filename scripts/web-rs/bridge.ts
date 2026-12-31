@@ -80,6 +80,8 @@ import { catalogIconPath } from "@/lib/catalog/icons";
 import { iconVariantUrl } from "@/lib/images/icon-variants.gen";
 import { variantUrl } from "@/lib/images/variants.gen";
 import { SITE_SHORTCUTS } from "@/lib/shortcuts/registry";
+import { BUILTIN_QOTD_PROMPTS } from "@/lib/posts-plus/qotd-builtin";
+import { QUESTS } from "@/lib/quests/catalog";
 import { SHOP_ITEMS } from "@/lib/shop/catalog";
 import { cardName, SET_SIZE } from "@/lib/cards/cards";
 import { OFFICIAL_SITE_THEMES, officialThemeView } from "@/lib/themes/official";
@@ -629,6 +631,11 @@ const bridge = {
     },
     titles: titles(),
     shortcuts: SITE_SHORTCUTS.map((shortcut) => shortcut.id),
+    keymap: SITE_SHORTCUTS.map(({ id, keys, scope }) => ({ id, keys, scope })),
+    qotdPrompts: BUILTIN_QOTD_PROMPTS,
+    dailyQuests: QUESTS.filter((quest) => quest.period === "daily").map(
+      (quest) => quest.id,
+    ),
     assistedGames: [...ASSIST_CAPABLE].sort(),
     storyCard: cardVersionFor("story"),
     businesses: BUSINESS_IDS,

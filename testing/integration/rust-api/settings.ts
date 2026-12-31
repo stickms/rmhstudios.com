@@ -263,6 +263,25 @@ function writes(): Case[] {
   ];
 }
 
+/** The member has a loosening that came due, the other one that waits, the admin none at all. */
+const limits: Case["before"] = async ({ db, ids }) => {
+  await db.query('delete from user_play_limits where "userId" = any($1)', [
+    Object.values(ids),
+  ]);
+  await db.query(
+    `insert into user_play_limits ("userId", "dailyCoinCap", "pendingCap", "pendingCapAt", "monthlySpendCap", "pendingSpendCap", "pendingSpendCapAt", "updatedAt")
+     values ($1, 100, 200, '2020-01-01', 1000, null, '2020-01-01', '2020-01-01'),
+            ($2, 100, 200, '2099-01-01', 1000, 2000, '2099-01-01', '2020-01-01')`,
+    [ids.member, ids.other],
+  );
+};
+const limitRows: Case["rows"] = ({ ids }) => [
+  {
+    text: `select "userId", "dailyCoinCap", "pendingCap", date_trunc('hour', "pendingCapAt") as daily_at, "monthlySpendCap", "pendingSpendCap", date_trunc('hour', "pendingSpendCapAt") as spend_at, date_trunc('hour', "selfExcludedUntil") as excluded, date_trunc('hour', "coolOffUntil") as cool from user_play_limits where "userId" = any($1) order by 1`,
+    values: [Object.values(ids)],
+  },
+];
+
 export const settings: Domain = {
   name: "settings",
   async seed(world) {
@@ -432,6 +451,42 @@ export const settings: Domain = {
     };
   },
   cases: [
+    {
+      endpoint: "GET /api/settings/play-limits",
+      paths: ["/api/settings/play-limits"],
+      before: limits,
+      rows: limitRows,
+    },
+    {
+      endpoint: "POST /api/settings/play-limits",
+      paths: ["/api/settings/play-limits"],
+      bodies: [
+        { dailyCoinCap: 50 },
+        { dailyCoinCap: 5000 },
+        { dailyCoinCap: null },
+        { monthlySpendCap: 100 },
+        { monthlySpendCap: 9000 },
+        { monthlySpendCap: null },
+        { cancelPendingSpendCap: true },
+        { excludeForDays: 1 },
+        { excludeForDays: 365, coolOffForDays: 30, dailyCoinCap: 1 },
+        { monthlySpendCap: 500, cancelPendingSpendCap: true },
+        { dailyCoinCap: 0 },
+        { monthlySpendCap: 99 },
+        { coolOffForDays: 31 },
+        { cancelPendingSpendCap: false },
+        {},
+      ],
+      before: limits,
+      rows: limitRows,
+      // Days from the moment of asking.
+      unstable: [
+        "selfExcludedUntil",
+        "coolOffUntil",
+        "pendingCapAt",
+        "pendingSpendCapAt",
+      ],
+    },
     ...writes(),
     {
       endpoint: "GET /api/settings/auto-delete",

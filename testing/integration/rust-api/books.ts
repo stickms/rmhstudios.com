@@ -186,7 +186,7 @@ export const books: Domain = {
   name: "books",
   async seed(world) {
     await world.db.query(
-      `delete from library_collection where slug ~ '^(new-shelf-|new-und|new-both|42)'`,
+      `delete from library_collection where slug ~ '^(new-shelf-|new-und|new-both|new-audited|42)'`,
     );
     await world.db.query(`create or replace function bk_audit(ids text[])
       returns table ("adminId" text, action varchar, "targetType" varchar, detail varchar) language plpgsql as $$

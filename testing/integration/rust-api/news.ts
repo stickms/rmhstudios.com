@@ -226,5 +226,16 @@ export const news: Domain = {
         ].map((slug) => `/api/news/stories/${slug}`),
       readers: ["nobody", "member"],
     },
+    {
+      endpoint: "GET /api/news/discussion",
+      paths: ({ ids }) =>
+        ["said", "unsaid", "gone", "no-points", "staging", "nothing"]
+          .map((name) => `/api/news/discussion?slug=${ids.member}-${name}`)
+          .concat(
+            "/api/news/discussion",
+            "/api/news/discussion?slug=",
+            `/api/news/discussion?slug=${"x".repeat(201)}`,
+          ),
+    },
   ],
 };

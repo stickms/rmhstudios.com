@@ -144,13 +144,13 @@ async fn like_comment(ctx: Ctx, (): ()) -> Result<Json<Toggled>, Fail> {
     let tx = ctx.db.begin().await?;
     if liked {
         let sql = r#"insert into rmheet_comment_like (id, "commentId", "userId") values ($1, $2, $3) returning id"#;
-        tx.one("rmheetCommentLike.create", sql, &[&cuid(), &comment, me]).await?;
+        tx.must("rmheetCommentLike.create", sql, &[&cuid(), &comment, me]).await?;
         let sql = r#"update rmheet_comment set "likeCount" = "likeCount" + 1, "updatedAt" = $2 where id = $1
             returning id"#;
-        tx.one("rmheetComment.liked", sql, &[&comment, &At::now()]).await?;
+        tx.must("rmheetComment.liked", sql, &[&comment, &At::now()]).await?;
     } else if let Some(row) = &existing {
         let like: &str = row.try_get(0)?;
-        tx.one("rmheetCommentLike.delete", "delete from rmheet_comment_like where id = $1 returning id", &[&like])
+        tx.must("rmheetCommentLike.delete", "delete from rmheet_comment_like where id = $1 returning id", &[&like])
             .await?;
         let sql = r#"update rmheet_comment set "likeCount" = "likeCount" - 1, "updatedAt" = $2
             where id = $1 and "likeCount" > 0 returning id"#;

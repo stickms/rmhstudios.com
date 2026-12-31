@@ -194,7 +194,7 @@ async fn create_text(ctx: Ctx, new: NewText) -> Result<Reply, Fail> {
 }
 
 fn is_text_id(id: &str) -> bool {
-    (1..=40).contains(&js::len(id))
+    (1..=40).contains(&js::points(id))
 }
 
 #[derive(Serialize)]
@@ -1415,7 +1415,7 @@ struct OneGhost {
 
 async fn ghost(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let (me, passage) = (&ctx.me()?.id, ctx.param("passageId"));
-    if !(1..=80).contains(&js::len(passage)) {
+    if !(1..=80).contains(&js::points(passage)) {
         return Ok(Reply::error(400, "Invalid passage"));
     }
     // A saved text's ghost is read only after the text is shown to be theirs.

@@ -331,7 +331,7 @@ async fn rate(ctx: Ctx, Stars(listing, stars): Stars) -> Result<Json<Rated>, Fai
     };
     let sql = r#"insert into versecraft_seed_rating ("listingId", "userId", stars) values ($1, $2, $3)
         on conflict ("listingId", "userId") do update set stars = $3 returning stars"#;
-    tx.one("versecraftSeedRating.save", sql, &[&listing, me, &stars]).await?;
+    tx.must("versecraftSeedRating.save", sql, &[&listing, me, &stars]).await?;
     let sql = r#"update versecraft_seed_listing set "ratingSum" = "ratingSum" + $2,
         "ratingCount" = "ratingCount" + $3 where id = $1 returning "ratingSum", "ratingCount""#;
     let added = (stars - before.unwrap_or(0), i32::from(before.is_none()));

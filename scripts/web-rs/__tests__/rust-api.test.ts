@@ -14,7 +14,9 @@ import { DAILY_MODES } from "@/lib/daily-puzzles/following-schema";
 import { AI_PUZZLE_MODES } from "@/lib/daily-puzzles/generate-core";
 import { ERROR_CODES } from "@/lib/errors/codes";
 import { SLICE_IT_VERSION } from "@/lib/game/replay-meta";
-import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
+import { FILTER_KINDS, SECURITY_EVENT_KINDS } from "@/lib/auth/security-log";
+import { NOTIFY_CATEGORIES } from "@/lib/notify/categories";
+import { SIDEBAR_ARRANGEABLE_IDS, WIDGET_KINDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 import { FIELDS } from "@/lib/rmh-research/scholar/fields";
 import { SOURCE_IDS } from "@/lib/rmh-research/scholar/sources";
@@ -33,6 +35,8 @@ import { MAX_FOLDERS_PER_MEMBER } from "@/lib/study/folders";
 import { MAX_TEST_POINTS, TEST_KINDS } from "@/lib/study/practice-test";
 import { LEECH_RESET } from "@/lib/study/queue";
 import { MAX_NOTEBOOKS, MAX_PLANS } from "@/lib/tools/schemas";
+import { THEME_DERIVATION_VERSION, THEME_VAR_NAMES } from "@/lib/themes/tokens";
+import { INSTRUMENTS } from "../../../features/rmexchange/engine/instruments";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const API = join(ROOT, "web-rs/crates/api/src");
@@ -169,6 +173,44 @@ describe("the API in Rust", () => {
     ]);
   });
 
+  it("names the same instruments on a trade card", () => {
+    const source = rust("endpoints/post_extras.rs");
+    const body =
+      /const INSTRUMENTS: \[\(&str, &str\); \d+\] = \[([\s\S]*?)\];/.exec(
+        source,
+      )![1]!;
+    expect(
+      [...body.matchAll(/\("([^"]+)", "([^"]+)"\)/g)].map((match) => [
+        match[1],
+        match[2],
+      ]),
+    ).toEqual(INSTRUMENTS.map((one) => [one.symbol, one.name]));
+  });
+
+  it("knows the same widgets, kinds of event and puzzles", () => {
+    expect(list("endpoints/preferences.rs", "WIDGETS")).toEqual([
+      ...WIDGET_KINDS,
+    ]);
+    expect(list("endpoints/preferences.rs", "CATEGORIES")).toEqual([
+      ...NOTIFY_CATEGORIES,
+    ]);
+    const kinds = ["SIGN_INS", "METHODS", "ACCOUNT"].map((name) =>
+      list("endpoints/settings.rs", name),
+    );
+    expect(kinds).toEqual([
+      [...FILTER_KINDS["sign-ins"]],
+      [...FILTER_KINDS.methods],
+      [...FILTER_KINDS.account],
+    ]);
+    expect(kinds.flat().sort()).toEqual([...SECURITY_EVENT_KINDS].sort());
+    const puzzles = /const PUZZLE_MODES = \[([^\]]*)\]/.exec(
+      read("lib/quests/api/today.server.ts"),
+    )![1]!;
+    expect(list("endpoints/today.rs", "PUZZLE_MODES")).toEqual(
+      [...puzzles.matchAll(/'([^']*)'/g)].map((match) => match[1]),
+    );
+  });
+
   it("stops at the same numbers", () => {
     const shop = rust("endpoints/shop.rs");
     expect(shop).toContain(`const FEATURED: usize = ${DAILY_FEATURED_COUNT};`);
@@ -193,6 +235,16 @@ describe("the API in Rust", () => {
     expect(rust("endpoints/creations.rs")).toContain(
       `const PAGES: usize = ${pages};`,
     );
+  });
+
+  it("derives a theme as the site does now", () => {
+    const themes = rust("endpoints/themes.rs");
+    expect(themes).toContain(
+      `const DERIVATION: u32 = ${THEME_DERIVATION_VERSION};`,
+    );
+    expect(
+      [...themes.matchAll(/\(\s*"(--site-[\w-]+)",/g)].map((match) => match[1]),
+    ).toEqual(THEME_VAR_NAMES);
   });
 
   it("knows the same perks", () => {

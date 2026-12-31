@@ -81,13 +81,13 @@ fn saved_id(text: &str) -> Option<String> {
 
 /// One tag as stored: Unicode-normalised, trimmed, inner runs of space closed to one.
 fn tag(raw: &str) -> Option<String> {
-    if js::len(raw) > 200 {
+    if js::points(raw) > 200 {
         return None;
     }
     let normal: String = raw.nfc().collect();
     let tag = normal.split(js::is_space).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
     let control = tag.chars().any(|c| c < ' ' || c == '\u{7f}');
-    ((1..=40).contains(&js::len(&tag)) && !control).then_some(tag)
+    ((1..=40).contains(&js::points(&tag)) && !control).then_some(tag)
 }
 
 /// Repeats dropped ignoring case, the first spelling kept.
@@ -457,7 +457,7 @@ impl Input for Patch {
             id: fields.must("id", |v| saved_id(string(v)?).ok_or(No))?,
             tags: fields.maybe("tags", array(0..=20, |v| tag(string(v)?).ok_or(No)))?.map(dedupe),
             note: fields.maybe("note", |v| {
-                Some(js::trim(string(v)?)).filter(|note| js::len(note) <= 4000).map(str::to_owned).ok_or(No)
+                Some(js::trim(string(v)?)).filter(|note| js::points(note) <= 4000).map(str::to_owned).ok_or(No)
             })?,
             status: fields.maybe("status", one_of(&STATUSES))?,
             last_page: fields.nullable("lastPage", integer(1..=100_000))?.map(|page| page.map(|page| page as i32)),
@@ -617,7 +617,7 @@ impl Input for Mark {
             id: fields
                 .must("id", |v| Some(string(v)?).filter(|id| is_cuid(id, 1..=40)).map(str::to_owned).ok_or(No))?,
             note: fields.maybe("note", |v| {
-                Some(js::trim(string(v)?)).filter(|note| js::len(note) <= 4000).map(str::to_owned).ok_or(No)
+                Some(js::trim(string(v)?)).filter(|note| js::points(note) <= 4000).map(str::to_owned).ok_or(No)
             })?,
             tag: fields.maybe("tag", one_of(&HIGHLIGHT_TAGS))?,
         })
@@ -938,7 +938,7 @@ struct Address(String);
 impl Input for Address {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
         let id = given.query.last("id").map(js::trim).filter(|id| {
-            (2..=200).contains(&js::len(id)) && !id.chars().any(|c| js::is_space(c) || "<>\"".contains(c))
+            (2..=200).contains(&js::points(id)) && !id.chars().any(|c| js::is_space(c) || "<>\"".contains(c))
         });
         id.map(|id| Address(id.to_owned())).ok_or(Invalid::Query)
     }

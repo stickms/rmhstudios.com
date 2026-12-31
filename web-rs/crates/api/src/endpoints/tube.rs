@@ -53,7 +53,7 @@ fn media_url(text: &str) -> Option<String> {
     let trimmed = js::trim(text);
     url::Url::parse(trimmed).ok()?;
     let clean: String = trimmed.chars().filter(|c| !matches!(c, '\t' | '\n' | '\r')).collect();
-    if js::len(&clean) > 2048 {
+    if js::points(&clean) > 2048 {
         return None;
     }
     let key = js::trim(&clean).split('#').next().unwrap_or_default();

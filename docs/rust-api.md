@@ -53,6 +53,7 @@ or there twice, Rust prepares none from then on.
 3. **Name it** in `endpoints/mod.rs`, a line for each file.
 4. **Write its cases** in `testing/integration/rust-api/<domain>.ts`.
 5. `bash scripts/web-rs/machine.sh api things` builds, serves and compares. A test fails for an endpoint without cases.
+   What is written and has no cases yet is named in `UNPROVEN` in `endpoints/mod.rs`, and stays Node's.
 6. `machine.sh check`, `pnpm check:consistency` on the staged files, commit, push.
 
 Leave Node's module where it is. A later change to either is a change to both.
@@ -110,7 +111,8 @@ The body is compared byte for byte.
 - Times are `js::At`, `BIGINT` is `js::Big`, a `jsonb` column is `js::Json`, `DECIMAL` is text (`::text` in the query).
 - A division, an average or a score is an `f64`, written as JavaScript writes it. `Math.round` rounds a half up:
   `(x + 0.5).floor()`.
-- `text.length` and `.max(80)` count UTF-16 units: `js::len`, `js::head`. `\s` and `trim()` are `js::is_space`,
+- `text.length` counts UTF-16 units: `js::len`, `js::head`. **Zod counts characters** in `.min`, `.max` and `.length`:
+  `js::points`, which `valid::text` and `trimmed` use. `\s` and `trim()` are `js::is_space`,
   `js::trim`. `Number(text)` is `js::number`. `new Date(text)` is `At::parse`.
 - `localeCompare` sorts as ICU does. Let the database sort: `order by title collate "en-x-icu"`.
 - What the code takes from a TypeScript catalogue (shop items, games, badges) comes with the build: a field of `api` in
@@ -141,6 +143,8 @@ refused.
   work a task of its own, which ends by itself and leaves its answer in the cache.
 - A column `with time zone` (the exchange's, `signal_forge_player."updatedAt"`) is given a `db::Moment(at)`, and every other an `At`.
 - An `upsert` of only the fields that were said is `db::Upsert`.
+- A row that Node changes or deletes with `update` or `delete` must be there: `tx.must(…)` with `returning`. With `tx.all`
+  two presses at once both take one off a count. The comparison sends every write twice at once and looks at the rows.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
 
 ### The cache

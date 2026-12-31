@@ -203,7 +203,7 @@ async fn toggle_pin(ctx: Ctx, (): ()) -> Result<Json<Pinned>, Fail> {
     let (post, now) = (ctx.param("id").to_owned(), At::now());
     let (tx, in_community, mut held) = locked_pins(&ctx, now).await?;
     if held.iter().any(|(id, _)| *id == post) {
-        tx.one("rmheet.unpin", SET_PIN, &[&post, &None::<At>, &now]).await?;
+        tx.must("rmheet.unpin", SET_PIN, &[&post, &None::<At>, &now]).await?;
         held.retain(|(id, _)| *id != post);
     } else {
         // A community's posts are pinned by its moderators, not on a member's profile.
@@ -215,7 +215,7 @@ async fn toggle_pin(ctx: Ctx, (): ()) -> Result<Json<Pinned>, Fail> {
         }
         // After every other, even if two are pinned within a millisecond.
         let at = held.iter().map(|(_, at)| at.plus(1)).fold(now, Ord::max);
-        tx.one("rmheet.pin", SET_PIN, &[&post, &at, &now]).await?;
+        tx.must("rmheet.pin", SET_PIN, &[&post, &at, &now]).await?;
         held.push((post.clone(), at));
     }
     tx.commit().await?;
@@ -244,7 +244,7 @@ async fn move_pin(ctx: Ctx, Direction(up): Direction) -> Result<Json<Pinned>, Fa
     let (mine, theirs) = (held[at].1, held[other].1);
     (held[at].1, held[other].1) = (theirs, mine);
     for place in [at, other] {
-        tx.one("rmheet.movePin", SET_PIN, &[&held[place].0, &held[place].1, &now]).await?;
+        tx.must("rmheet.movePin", SET_PIN, &[&held[place].0, &held[place].1, &now]).await?;
     }
     tx.commit().await?;
     Ok(Json(Pinned { success: true, state: state(&held, &post) }))
@@ -395,7 +395,7 @@ async fn end_poll(ctx: Ctx, (): ()) -> Result<Json<PollView>, Fail> {
         return Err(poll_closed());
     }
     let sql = r#"update rmheet_poll set "closedAt" = $2 where id = $1 returning id"#;
-    tx.one("rmheetPoll.end", sql, &[&poll, &now]).await?;
+    tx.must("rmheetPoll.end", sql, &[&poll, &now]).await?;
     tx.commit().await?;
     times.closed = Some(now);
     Ok(Json(times.view(now)))
@@ -428,7 +428,7 @@ async fn extend_poll(ctx: Ctx, Days(days): Days) -> Result<Json<PollView>, Fail>
     }
     let closes = closes.plus(days * DAY);
     let sql = r#"update rmheet_poll set "closesAt" = $2, "extendedAt" = $3 where id = $1 returning id"#;
-    tx.one("rmheetPoll.extend", sql, &[&poll, &closes, &now]).await?;
+    tx.must("rmheetPoll.extend", sql, &[&poll, &closes, &now]).await?;
     tx.commit().await?;
     (times.closes, times.extended) = (Some(closes), Some(now));
     Ok(Json(times.view(now)))

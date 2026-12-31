@@ -276,6 +276,136 @@ function writes(): Case[] {
   ];
 }
 
+/** Puts the member's and the other's preferences back. The admin has no row, so the first save makes one. */
+const newRow =
+  (table: string): Case["before"] =>
+  async ({ db, ids }) => {
+    await db.query(`delete from ${table} where "userId" = any($1)`, [
+      [ids.admin, ids.banned],
+    ]);
+  };
+const tableRows =
+  (table: string, columns: string): Case["rows"] =>
+  ({ ids }) => [
+    {
+      text: `select "userId", ${columns} from ${table} where "userId" = any($1) order by 1, 2`,
+      values: [Object.values(ids)],
+    },
+  ];
+
+const rowWrite = (
+  endpoint: string,
+  table: string,
+  columns: string,
+  bodies: Case["bodies"],
+): Case => ({
+  endpoint,
+  paths: [endpoint.split(" ")[1]!],
+  bodies,
+  before: newRow(table),
+  rows: tableRows(table, columns),
+});
+
+const keys = (overrides: unknown, singleKeys: unknown = "on") => ({
+  singleKeys,
+  overrides,
+});
+
+/** The keys, the looks and the layout. */
+const looks: Case[] = [
+  rowWrite(
+    "PUT /api/preferences/keyboard",
+    "keyboard_preference",
+    '"singleKeys", overrides, "updatedAt"',
+    [
+      keys({}),
+      keys({ "site.search": ["mod+k"] }),
+      keys({ "site.palette": ["mod+p"] }, "alt"),
+      keys({ "site.palette": ["a", "b"] }),
+      keys({ "site.compose": ["mod+W"] }),
+      keys({ "site.compose": ["g"] }),
+      keys({ "site.compose": ["/"] }),
+      keys({ "site.compose": ["N"] }, "off"),
+      keys({ gone: ["a"] }),
+      keys({ "site.compose": [] }),
+      keys({ "site.compose": "n" }),
+      keys({ ["x".repeat(65)]: ["a"] }),
+      keys({}, "maybe"),
+      { singleKeys: "on" },
+      {},
+    ],
+  ),
+  {
+    endpoint: "GET /api/preferences/appearance",
+    paths: ["/api/preferences/appearance"],
+  },
+  rowWrite(
+    "PUT /api/preferences/appearance",
+    "appearance_preference",
+    'style, accent, "customAccent", "fontScale", density, "readableFont", "colorVision", "jellyMotion", "fontMain", "fontReading", "fontMono", "updatedAt"',
+    [
+      {},
+      {
+        style: "graphite",
+        fontScale: 1125,
+        density: "compact",
+        readableFont: true,
+      },
+      { style: null, colorVision: "none", jellyMotion: "still", flyover: "on" },
+      {
+        colorVision: "protanopia",
+        fontMain: "inter",
+        fontReading: "same",
+        fontMono: "dm-mono",
+      },
+      { fontMain: null, fontReading: null },
+      { style: "steel" },
+      { fontScale: 900 },
+      { fontMain: "same" },
+      { fontMono: "inter" },
+      { readableFont: null },
+      null,
+    ],
+  ),
+  {
+    endpoint: "GET /api/preferences/layout",
+    paths: ["/api/preferences/layout"],
+  },
+  rowWrite(
+    "PUT /api/preferences/layout",
+    "layout_preference",
+    'sidebar, "homeStack", "toolPins", "updatedAt"',
+    [
+      {},
+      {
+        sidebar: {
+          pinned: ["/tools", "/games"],
+          hidden: ["/games", "/news", "/news"],
+          order: ["/news", "/"],
+          segments: [
+            { id: "a", name: "  Mine\n\t too ", items: ["/news", "/news"] },
+            { id: "a", name: "", items: ["/news", "/games"], more: 1 },
+          ],
+          more: 1,
+        },
+      },
+      {
+        homeStack: [
+          { kind: "wallet", collapsed: true },
+          { kind: "wallet" },
+          { kind: "arcade", collapsed: false },
+        ],
+        toolPins: ["image", "compress", "gone"],
+      },
+      { sidebar: {}, homeStack: [], toolPins: [] },
+      { sidebar: null },
+      { sidebar: { hidden: ["/"] } },
+      { homeStack: [{ kind: "x" }] },
+      { toolPins: ["A"] },
+    ],
+  ),
+];
+
 export const preferences: Domain = {
   name: "preferences",
   async seed(world) {
@@ -388,5 +518,6 @@ export const preferences: Domain = {
       paths: ["/api/settings/game-assists"],
     },
     ...writes(),
+    ...looks,
   ],
 };

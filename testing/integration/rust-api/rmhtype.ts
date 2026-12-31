@@ -29,12 +29,10 @@ const restore = async (world: World) => {
   const id = at(world, 'changed');
   await db.query('delete from rmhtype_text where id = $1', [id]);
   await db.query('delete from rmhtype_ghost where "passageId" = $1', [`text:${id}`]);
-  await db.query('delete from rmhtype_text_run where "textId" = $1 and id not like $2', [
-    at(world, 'theirs'),
-    `${ids.member}%`,
-  ]);
+  await db.query('delete from rmhtype_text where id = $1', [at(world, 'theirs')]);
   await insert(db, 'rmhtype_text', [
     text(id, ids.member, { runs: 2, bestWpm: 20, bestAccuracy: 90 }),
+    text(at(world, 'theirs'), ids.other),
   ]);
   await insert(
     db,
@@ -64,6 +62,22 @@ const changedRows = (world: World) => [
     values: [`text:${at(world, 'changed')}`],
   },
 ];
+
+/** What everybody has typed fastest. */
+const ghosts = async ({ db, ids }: World) => {
+  const { member } = ids;
+  await db.query('delete from rmhtype_ghost where "userId" = any($1)', [Object.values(ids)]);
+  await insert(db, 'rmhtype_ghost', [
+    ...['easy-01', 'easy-02', 'code-py-fib', 'lore'].map((passageId, n) => ({
+      userId: member,
+      passageId,
+      wpm: 80 - (n >> 1),
+      timeMs: 15_000 + n,
+      samples: [2, 4, 6],
+      updatedAt: ago(n * DAY),
+    })),
+  ]);
+};
 
 const noNewTexts = async ({ db }: World) => {
   await db.query("delete from rmhtype_text where title like 'rust %'");
@@ -166,16 +180,7 @@ export const rmhtype: Domain = {
         followingId,
       })),
     );
-    await insert(db, 'rmhtype_ghost', [
-      ...['easy-01', 'easy-02', 'code-py-fib', 'lore'].map((passageId, n) => ({
-        userId: member,
-        passageId,
-        wpm: 80 - (n >> 1),
-        timeMs: 15_000 + n,
-        samples: [2, 4, 6],
-        updatedAt: ago(n * DAY),
-      })),
-    ]);
+    await ghosts(world);
     await insert(
       db,
       'rmhtype_key_stat',
@@ -548,8 +553,7 @@ export const rmhtype: Domain = {
       endpoint: 'DELETE /api/rmhtype/ghosts',
       paths: ['/api/rmhtype/ghosts'],
       before: async ({ db, ids }) => {
-        // `other` has only this one, whatever the cases before have left.
-        await db.query('delete from rmhtype_ghost where "userId" = $1', [ids.other]);
+        await ghosts({ db, ids } as World);
         await insert(db, 'rmhtype_ghost', [
           {
             userId: ids.other,

@@ -19,6 +19,7 @@ pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/temple-of-joy/save", load),
         endpoint(Method::POST, "/api/temple-of-joy/save", save)
+            .own_body()
             .limit(Limit::new("toj-save", 20.0, 60_000))
             .most_body(MOST_BODY),
         endpoint(Method::DELETE, "/api/temple-of-joy/save", wipe).limit(Limit::new("toj-wipe", 5.0, 60_000)),

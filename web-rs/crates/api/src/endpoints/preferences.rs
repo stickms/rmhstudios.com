@@ -3,6 +3,10 @@
 
 use http::Method;
 use serde::Serialize;
+use tokio_postgres::Row;
+
+use super::viewer::{MONO_FACES, PLACES, TEXT_FACES};
+use crate::Shortcut;
 
 use crate::chats;
 use crate::db::Upsert;
@@ -12,6 +16,7 @@ use crate::id::cuid;
 use crate::js::{self, At};
 use crate::limit::{Limit, READ, WRITE};
 use crate::reply::{Json, Reply};
+use crate::upsert::{self, Column, Val};
 use crate::valid::{Fields, No, array, boolean, integer, object, one_of, text};
 
 pub fn endpoints() -> Vec<Endpoint> {
@@ -31,6 +36,11 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::PUT, "/api/preferences/conversation", set_conversation)
             .limit(a_minute("conversation-pref", 40.0)),
         endpoint(Method::POST, "/api/settings/game-assists", set_game_assists).limit(WRITE),
+        endpoint(Method::PUT, "/api/preferences/keyboard", set_keyboard).limit(WRITE),
+        endpoint(Method::GET, "/api/preferences/appearance", appearance),
+        endpoint(Method::PUT, "/api/preferences/appearance", set_appearance).limit(a_minute("appearance-prefs", 30.0)),
+        endpoint(Method::GET, "/api/preferences/layout", layout),
+        endpoint(Method::PUT, "/api/preferences/layout", set_layout).limit(a_minute("layout", 30.0)),
     ]
 }
 
@@ -620,7 +630,7 @@ async fn set_muted_words(ctx: Ctx, new: NewMutedWords) -> Result<Json<MutedWords
 
 /// `scopeKey`: a kind of conversation and an id.
 fn scope_key(value: &str) -> Option<String> {
-    (js::len(value) <= 80 && chats::is_scope_key(value)).then(|| value.to_owned())
+    (js::points(value) <= 80 && chats::is_scope_key(value)).then(|| value.to_owned())
 }
 
 #[derive(Serialize)]
@@ -784,6 +794,462 @@ async fn set_conversation(ctx: Ctx, mut new: NewConversation) -> Result<Reply, F
             Reply::json(&save_conversation(&ctx, scope, &new).await?)
         }
     }
+}
+
+/// The member's own row of a table that has one for each.
+fn own_key(ctx: &Ctx) -> Result<[Column; 1], Fail> {
+    Ok([("userId", Val::text(&ctx.me()?.id))])
+}
+
+struct NewKeyboard {
+    single_keys: &'static str,
+    overrides: Vec<(String, Vec<String>)>,
+}
+
+impl Input for NewKeyboard {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let single_keys = fields.must("singleKeys", one_of(&["on", "off", "alt"]))?;
+        let mut overrides = Vec::new();
+        for (id, keys) in fields.must("overrides", |value| value.as_object().ok_or(No))? {
+            // Zod leaves this one out of a record.
+            if id == "__proto__" {
+                continue;
+            }
+            let keys =
+                array(1..=2, |key| key.as_str().filter(|key| is_keystroke(key)).map(str::to_owned).ok_or(No))(keys)?;
+            if js::points(id) > 64 {
+                return Err(Invalid::Body);
+            }
+            overrides.push((id.clone(), keys));
+        }
+        if overrides.len() > MOST_OVERRIDES {
+            return Err(Invalid::Body);
+        }
+        Ok(NewKeyboard { single_keys, overrides })
+    }
+}
+
+/// `validateOverrides`: each is a shortcut of the site, none takes a key the browser needs, and none meets another one
+/// that is heard in the same place.
+fn are_usable(overrides: &[(String, Vec<String>)], keymap: &[Shortcut]) -> bool {
+    /// A keystroke in one spelling (`normalize` in `lib/shortcuts/registry.ts`).
+    fn canonical(spec: &str) -> String {
+        let lower = js::trim(spec).to_lowercase();
+        if lower == "+" {
+            return lower;
+        }
+        let mut parts: Vec<&str> = lower.split('+').collect();
+        let key = parts.pop().filter(|key| !key.is_empty()).unwrap_or("+");
+        let held: String = ["mod", "alt", "shift"]
+            .into_iter()
+            .filter(|held| parts.contains(held))
+            .map(|held| format!("{held}+"))
+            .collect();
+        held + key
+    }
+    let applied: Vec<(&str, Vec<String>, &str)> = keymap
+        .iter()
+        .map(|shortcut| {
+            let own = overrides.iter().find(|(id, _)| *id == shortcut.id);
+            let keys = own.map_or(&shortcut.keys, |(_, keys)| keys);
+            (shortcut.id.as_str(), keys.iter().map(|key| canonical(key)).collect(), shortcut.scope.as_str())
+        })
+        .collect();
+    overrides.iter().all(|(id, keys)| {
+        let Some((_, own, scope)) = applied.iter().find(|(known, ..)| known == id) else { return false };
+        // The command palette is one key.
+        (id != "site.palette" || keys.len() == 1)
+            && !keys.iter().any(|key| is_reserved(&canonical(key)))
+            && !applied.iter().any(|(other, theirs, place)| {
+                other != id
+                    && (scope == place || *scope == "global" || *place == "global")
+                    && (own.starts_with(theirs) || theirs.starts_with(own))
+            })
+    })
+}
+
+async fn set_keyboard(ctx: Ctx, new: NewKeyboard) -> Result<Json<Keyboard>, Fail> {
+    if !are_usable(&new.overrides, &ctx.build.keymap) {
+        return Err(Reply::error(400, "Invalid input").into());
+    }
+    let strings = |keys: Vec<String>| js::Json::Array(keys.into_iter().map(js::Json::String).collect());
+    let overrides = js::Json::Object(new.overrides.into_iter().map(|(id, keys)| (id, strings(keys))).collect());
+    let row = upsert::Upsert {
+        table: "keyboard_preference",
+        key: &own_key(&ctx)?,
+        create_only: &[],
+        set: &[("singleKeys", Val::text(new.single_keys)), ("overrides", Val::Json(overrides))],
+        updated_at: true,
+        returning: r#""singleKeys", overrides"#,
+    }
+    .run(&ctx.db, "keyboardPreference.upsert")
+    .await?;
+    let mode: &str = row.try_get(0)?;
+    Ok(Json(Keyboard {
+        single_keys: ["on", "off", "alt"].into_iter().find(|known| *known == mode).unwrap_or("on"),
+        overrides: shortcuts(&row.try_get(1)?, &ctx.build.shortcuts),
+    }))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Appearance {
+    style: Option<String>,
+    font_scale: Option<i32>,
+    density: Option<String>,
+    readable_font: bool,
+    color_vision: Option<String>,
+    jelly_motion: Option<String>,
+    font_main: Option<String>,
+    font_reading: Option<String>,
+    font_mono: Option<String>,
+    updated_at: Option<At>,
+}
+
+const APPEARANCE: &str = r#"style, "fontScale", density, "readableFont", "colorVision", "jellyMotion", "fontMain",
+    "fontReading", "fontMono", "updatedAt""#;
+
+impl Appearance {
+    fn read(row: &Row) -> Result<Appearance, Fail> {
+        Ok(Appearance {
+            style: row.try_get(0)?,
+            font_scale: row.try_get(1)?,
+            density: row.try_get(2)?,
+            readable_font: row.try_get(3)?,
+            color_vision: row.try_get(4)?,
+            jelly_motion: row.try_get(5)?,
+            font_main: row.try_get(6)?,
+            font_reading: row.try_get(7)?,
+            font_mono: row.try_get(8)?,
+            updated_at: row.try_get(9)?,
+        })
+    }
+}
+
+async fn appearance(ctx: Ctx, (): ()) -> Result<Json<Appearance>, Fail> {
+    let sql = format!(r#"select {APPEARANCE} from appearance_preference where "userId" = $1"#);
+    let row = ctx.db.one("appearancePreference.own", &sql, &[&ctx.me()?.id]).await?;
+    Ok(Json(match row {
+        Some(row) => Appearance::read(&row)?,
+        None => Appearance {
+            style: None,
+            font_scale: None,
+            density: None,
+            readable_font: false,
+            color_vision: None,
+            jelly_motion: None,
+            font_main: None,
+            font_reading: None,
+            font_mono: None,
+            updated_at: None,
+        },
+    }))
+}
+
+struct NewAppearance(Vec<Column>);
+
+impl Input for NewAppearance {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let mut set = Vec::new();
+        let chosen = |name: &str, allowed: &dyn Fn(&str) -> bool| -> Result<Option<Option<String>>, No> {
+            fields.nullable(name, |value| value.as_str().filter(|value| allowed(value)).map(str::to_owned).ok_or(No))
+        };
+        if let Some(style) = chosen("style", &|style| ["default", "graphite"].contains(&style))? {
+            set.push(("style", Val::Text(style)));
+        }
+        let scale = fields.nullable("fontScale", |value| {
+            let value = value.as_f64().ok_or(No)?;
+            [875, 1000, 1125, 1250].into_iter().find(|known| f64::from(*known) == value).ok_or(No)
+        })?;
+        if let Some(scale) = scale {
+            set.push(("fontScale", Val::Int(scale)));
+        }
+        if let Some(density) = chosen("density", &|density| ["cozy", "compact"].contains(&density))? {
+            set.push(("density", Val::Text(density)));
+        }
+        if let Some(readable) = fields.maybe("readableFont", boolean)? {
+            set.push(("readableFont", Val::Bool(readable)));
+        }
+        let visions = ["none", "deuteranopia", "protanopia", "tritanopia"];
+        if let Some(vision) = chosen("colorVision", &|vision| visions.contains(&vision))? {
+            set.push(("colorVision", Val::Text(vision.filter(|vision| vision != "none"))));
+        }
+        if let Some(motion) = chosen("jellyMotion", &|motion| ["lively", "still"].contains(&motion))? {
+            set.push(("jellyMotion", Val::Text(motion)));
+        }
+        // Retired: older pages still send it.
+        chosen("flyover", &|flyover| ["on", "off"].contains(&flyover))?;
+        if let Some(face) = chosen("fontMain", &|face| TEXT_FACES.contains(&face))? {
+            set.push(("fontMain", Val::Text(face)));
+        }
+        if let Some(face) = chosen("fontReading", &|face| face == "same" || TEXT_FACES.contains(&face))? {
+            set.push(("fontReading", Val::Text(face)));
+        }
+        if let Some(face) = chosen("fontMono", &|face| MONO_FACES.contains(&face))? {
+            set.push(("fontMono", Val::Text(face)));
+        }
+        Ok(NewAppearance(set))
+    }
+}
+
+async fn set_appearance(ctx: Ctx, NewAppearance(mut set): NewAppearance) -> Result<Json<Appearance>, Fail> {
+    // What older pages left in the retired colours goes with any save.
+    set.extend([("accent", Val::Text(None)), ("customAccent", Val::Text(None))]);
+    let row = upsert::Upsert {
+        table: "appearance_preference",
+        key: &own_key(&ctx)?,
+        create_only: &[],
+        set: &set,
+        updated_at: true,
+        returning: APPEARANCE,
+    }
+    .run(&ctx.db, "appearancePreference.upsert")
+    .await?;
+    ctx.cache.drop_key(&format!("appearance:seed:{}", ctx.me()?.id)).await;
+    Ok(Json(Appearance::read(&row)?))
+}
+
+const WIDGETS: [&str; 8] = ["arcade", "streak", "continue", "friends", "ladder", "livenow", "events", "wallet"];
+
+/// All of them but the wallet: the desktop's own column.
+const DEFAULT_STACK: usize = 7;
+
+/// Every place but the feed, and but those that are only there once pinned.
+fn hideable() -> &'static [&'static str] {
+    &PLACES[1..PLACES.len() - 1]
+}
+
+fn is_slug(text: &str, most: usize) -> bool {
+    (1..=most).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+fn strings(values: Vec<String>) -> js::Json {
+    js::Json::Array(values.into_iter().map(js::Json::String).collect())
+}
+
+/// The texts of a list that are allowed, each once.
+fn known_of<'a>(value: Option<&'a js::Json>, allowed: &[&str]) -> Vec<&'a str> {
+    let mut kept: Vec<&str> = Vec::new();
+    for item in value.and_then(js::Json::as_array).unwrap_or_default().iter().filter_map(js::Json::as_str) {
+        if allowed.contains(&item) && !kept.contains(&item) {
+            kept.push(item);
+        }
+    }
+    kept
+}
+
+/// `parseSidebarPref`.
+fn sidebar(raw: &js::Json) -> Result<js::Json, Fail> {
+    let owned = |items: Vec<&str>| strings(items.into_iter().map(str::to_owned).collect());
+    let pinned = known_of(raw.get("pinned"), &PLACES);
+    let mut hidden = known_of(raw.get("hidden"), hideable());
+    hidden.retain(|place| !pinned.contains(place));
+    let order = known_of(raw.get("order"), &PLACES);
+    let mut kept = vec![
+        ("pinned".to_owned(), owned(pinned)),
+        ("hidden".to_owned(), owned(hidden)),
+        ("order".to_owned(), owned(order)),
+    ];
+    let mut segments = Vec::new();
+    let (mut placed, mut ids): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+    for entry in raw.get("segments").and_then(js::Json::as_array).unwrap_or_default().iter().take(12) {
+        if entry.as_object().is_none() && entry.as_array().is_none() {
+            continue;
+        }
+        let asked = entry.get("id").and_then(js::Json::as_str);
+        let id = match asked.filter(|id| is_slug(id, 24) && !ids.iter().any(|known| known == id)) {
+            Some(id) => id.to_owned(),
+            None => {
+                let mut n = segments.len();
+                while ids.contains(&format!("g{n}")) {
+                    n += 1;
+                }
+                format!("g{n}")
+            }
+        };
+        ids.push(id.clone());
+        let mut items = Vec::new();
+        for item in entry.get("items").and_then(js::Json::as_array).unwrap_or_default() {
+            let Some(item) = item.as_str() else { continue };
+            if PLACES.contains(&item) && !placed.iter().any(|known| known == item) {
+                placed.push(item.to_owned());
+                items.push(item.to_owned());
+            }
+        }
+        let name = entry.get("name").and_then(js::Json::as_str).map(js::one_line).unwrap_or_default();
+        segments.push(js::Json::Object(vec![
+            ("id".to_owned(), js::Json::String(id)),
+            ("name".to_owned(), js::Json::String(js::head(&name, 32).to_owned())),
+            ("items".to_owned(), strings(items)),
+        ]));
+    }
+    if !segments.is_empty() {
+        kept.push(("segments".to_owned(), js::Json::Array(segments)));
+    }
+    Ok(js::Json::Object(kept))
+}
+
+fn widget(kind: &str, collapsed: bool) -> js::Json {
+    let mut item = vec![("kind".to_owned(), js::Json::String(kind.to_owned()))];
+    if collapsed {
+        item.push(("collapsed".to_owned(), js::Json::Bool(true)));
+    }
+    js::Json::Object(item)
+}
+
+/// `parseHomeStack`.
+fn home_stack(raw: &js::Json) -> js::Json {
+    let mut kept = Vec::new();
+    let mut seen: Vec<&str> = Vec::new();
+    for entry in raw.as_array().unwrap_or_default() {
+        let kind = entry.as_str().or_else(|| entry.get("kind")?.as_str());
+        let Some(kind) = kind.filter(|kind| WIDGETS.contains(kind) && !seen.contains(kind)) else { continue };
+        seen.push(kind);
+        kept.push(widget(kind, entry.get("collapsed").and_then(js::Json::as_bool) == Some(true)));
+    }
+    if kept.is_empty() {
+        kept = WIDGETS[..DEFAULT_STACK].iter().map(|kind| widget(kind, false)).collect();
+    }
+    js::Json::Array(kept)
+}
+
+/// `parseToolPins`: tools there are, once each. A pin on a tool that was folded into another goes to that one.
+fn tool_pins<'a>(stored: impl Iterator<Item = &'a str>, tools: &[String]) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::new();
+    for pin in stored {
+        let pin = if pin == "image" { "compress" } else { pin };
+        if tools.iter().any(|tool| tool == pin) && !kept.iter().any(|known| known == pin) {
+            kept.push(pin.to_owned());
+        }
+    }
+    kept
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Layout {
+    sidebar: js::Json,
+    home_stack: js::Json,
+    tool_pins: Vec<String>,
+}
+
+/// A stored row, or none, as the page applies it (`applied`).
+fn applied(row: Option<&Row>, tools: &[String]) -> Result<Layout, Fail> {
+    let (side, stack, pins): (js::Json, js::Json, js::Json) = match row {
+        Some(row) => (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?),
+        None => (js::Json::Null, js::Json::Null, js::Json::Null),
+    };
+    // By shape first, at most 64 of them, and then by what there is (`parseToolPinIds`).
+    let mut shaped: Vec<&str> = Vec::new();
+    for pin in pins.as_array().unwrap_or_default().iter().filter_map(js::Json::as_str) {
+        if shaped.len() < 64 && is_slug(pin, 40) && !shaped.contains(&pin) {
+            shaped.push(pin);
+        }
+    }
+    Ok(Layout {
+        sidebar: sidebar(&side)?,
+        home_stack: home_stack(&stack),
+        tool_pins: tool_pins(shaped.into_iter(), tools),
+    })
+}
+
+async fn layout(ctx: Ctx, (): ()) -> Result<Json<Layout>, Fail> {
+    let sql = r#"select sidebar, "homeStack", "toolPins" from layout_preference where "userId" = $1"#;
+    let row = ctx.db.one("layoutPreference.own", sql, &[&ctx.me()?.id]).await?;
+    Ok(Json(applied(row.as_ref(), &ctx.build.tools)?))
+}
+
+struct NewLayout {
+    sidebar: Option<js::Json>,
+    home_stack: Option<js::Json>,
+    tool_pins: Option<Vec<String>>,
+}
+
+/// A list of places, no longer than there are.
+fn places<'a>(allowed: &'static [&'static str]) -> impl Fn(&'a js::Json) -> Result<js::Json, No> {
+    move |value| {
+        let kept = array(0..=allowed.len(), |item| {
+            item.as_str().filter(|item| allowed.contains(item)).map(str::to_owned).ok_or(No)
+        })(value)?;
+        Ok(strings(kept))
+    }
+}
+
+fn new_segment(value: &js::Json) -> Result<js::Json, No> {
+    let fields = object(value)?;
+    let id = fields.must("id", |id| id.as_str().filter(|id| is_slug(id, 24)).ok_or(No))?;
+    let name = fields.must("name", text(0..=32))?;
+    Ok(js::Json::Object(vec![
+        ("id".to_owned(), js::Json::String(id.to_owned())),
+        ("name".to_owned(), js::Json::String(name.to_owned())),
+        ("items".to_owned(), fields.must("items", places(&PLACES))?),
+    ]))
+}
+
+fn new_sidebar(value: &js::Json) -> Result<js::Json, No> {
+    let fields: Fields<'_> = object(value)?;
+    let mut kept = Vec::new();
+    for (name, allowed) in [("pinned", &PLACES[..]), ("hidden", hideable()), ("order", &PLACES[..])] {
+        if let Some(list) = fields.maybe(name, places(allowed))? {
+            kept.push((name.to_owned(), list));
+        }
+    }
+    if let Some(segments) = fields.maybe("segments", array(0..=12, new_segment))? {
+        kept.push(("segments".to_owned(), js::Json::Array(segments)));
+    }
+    Ok(js::Json::Object(kept))
+}
+
+impl Input for NewLayout {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let stack = fields.maybe(
+            "homeStack",
+            array(0..=WIDGETS.len(), |item| {
+                let item = object(item)?;
+                let kind = item.must("kind", |kind| kind.as_str().filter(|kind| WIDGETS.contains(kind)).ok_or(No))?;
+                let mut kept = vec![("kind".to_owned(), js::Json::String(kind.to_owned()))];
+                if let Some(collapsed) = item.maybe("collapsed", boolean)? {
+                    kept.push(("collapsed".to_owned(), js::Json::Bool(collapsed)));
+                }
+                Ok(js::Json::Object(kept))
+            }),
+        )?;
+        let pins = fields.maybe(
+            "toolPins",
+            array(0..=64, |pin| pin.as_str().filter(|pin| is_slug(pin, 40)).map(str::to_owned).ok_or(No)),
+        )?;
+        Ok(NewLayout {
+            sidebar: fields.maybe("sidebar", new_sidebar)?,
+            home_stack: stack.map(js::Json::Array),
+            tool_pins: pins,
+        })
+    }
+}
+
+async fn set_layout(ctx: Ctx, new: NewLayout) -> Result<Json<Layout>, Fail> {
+    let mut set = Vec::new();
+    set.extend(new.sidebar.map(|value| ("sidebar", Val::Json(value))));
+    set.extend(new.home_stack.map(|value| ("homeStack", Val::Json(value))));
+    let pins = new.tool_pins.map(|pins| strings(tool_pins(pins.iter().map(String::as_str), &ctx.build.tools)));
+    set.extend(pins.map(|value| ("toolPins", Val::Json(value))));
+    let row = upsert::Upsert {
+        table: "layout_preference",
+        key: &own_key(&ctx)?,
+        create_only: &[],
+        set: &set,
+        updated_at: true,
+        returning: r#"sidebar, "homeStack", "toolPins""#,
+    }
+    .run(&ctx.db, "layoutPreference.upsert")
+    .await?;
+    ctx.cache.drop_key(&format!("layout:seed:{}", ctx.me()?.id)).await;
+    Ok(Json(applied(Some(&row), &ctx.build.tools)?))
 }
 
 #[cfg(test)]

@@ -58,7 +58,7 @@ struct Studio {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Overview {
+pub(super) struct Overview {
     earnings: Earnings,
     by_source: Sources,
     monthly: Vec<Month>,
@@ -85,14 +85,40 @@ struct Month {
 /// What supporters pay for, and what they get.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Tier {
-    id: String,
+pub(super) struct Tier {
+    pub(super) id: String,
     name: String,
     price_coins: i32,
     perks: Vec<&'static str>,
-    sort_order: i32,
-    active: bool,
+    pub(super) sort_order: i32,
+    pub(super) active: bool,
 }
+
+/// The perks of a stored or a given list that there are, each once.
+pub(super) fn perks<'a>(given: impl Iterator<Item = &'a str>) -> Vec<&'static str> {
+    let mut perks: Vec<&'static str> = Vec::new();
+    for perk in given {
+        perks.extend(PERKS.iter().find(|known| **known == perk && !perks.contains(*known)));
+    }
+    perks
+}
+
+impl Tier {
+    /// What `TIER_COLUMNS` selects.
+    pub(super) fn read(row: &Row) -> Result<Tier, Fail> {
+        let stored: Any = row.try_get(3)?;
+        Ok(Tier {
+            id: row.try_get(0)?,
+            name: row.try_get(1)?,
+            price_coins: row.try_get(2)?,
+            perks: perks(stored.as_array().unwrap_or_default().iter().filter_map(Any::as_str)),
+            sort_order: row.try_get(4)?,
+            active: row.try_get(5)?,
+        })
+    }
+}
+
+pub(super) const TIER_COLUMNS: &str = r#"id, name, "priceCoins", perks, "sortOrder", active"#;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -122,6 +148,11 @@ fn month(at: i64) -> String {
 }
 
 async fn studio(ctx: Ctx, (): ()) -> Result<Json<Studio>, Fail> {
+    Ok(Json(Studio { overview: overview(&ctx).await? }))
+}
+
+/// `getStudioOverview`, of the reader.
+pub(super) async fn overview(ctx: &Ctx) -> Result<Overview, Fail> {
     let me = &ctx.me()?.id;
     let now = At::now();
     let (year, this_month, _) = now.date();
@@ -132,8 +163,10 @@ async fn studio(ctx: Ctx, (): ()) -> Result<Json<Studio>, Fail> {
             where "recipientId" = $1 and "createdAt" >= $2 and ({GIVEN} or {SOLD}) group by 1, 2"#
     );
     let supporters = r#"select count(*) from creator_membership where "creatorId" = $1 and "expiresAt" > $2"#;
-    let tiers = r#"select id, name, "priceCoins", perks, "sortOrder", active from creator_tier
-        where "creatorId" = $1 and active order by "sortOrder" asc"#;
+    let tiers = format!(
+        r#"select {TIER_COLUMNS} from creator_tier where "creatorId" = $1 and active
+        order by "sortOrder" asc"#
+    );
     let tips = r#"select t.id, t.amount::float8, t.note, t."createdAt", u.id, u.name, u.handle, u.image from (
             select * from coin_transaction where "recipientId" = $1 and type = 'TIP' and amount > 0
             order by "createdAt" desc, id asc limit 8) t
@@ -142,10 +175,10 @@ async fn studio(ctx: Ctx, (): ()) -> Result<Json<Studio>, Fail> {
     let of_months: [&dyn Arg; 2] = [me, &since];
     let of_now: [&dyn Arg; 2] = [me, &now];
     let (earnings, sums, supporters, tiers, tips) = tokio::try_join!(
-        earnings(&ctx, me),
+        earnings(ctx, me),
         ctx.db.all("coinTransaction.byMonth", &by_month, &of_months),
         ctx.db.one("creatorMembership.count", supporters, &of_now),
-        ctx.db.all("creatorTier.active", tiers, &mine),
+        ctx.db.all("creatorTier.active", &tiers, &mine),
         ctx.db.all("coinTransaction.lastTips", tips, &mine),
     )?;
 
@@ -166,21 +199,6 @@ async fn studio(ctx: Ctx, (): ()) -> Result<Json<Studio>, Fail> {
         let by = months.get(&at).copied().unwrap_or_default();
         Month { month: month(at), by, total: by.tips + by.memberships + by.sales }
     });
-    let tier = |row: &Row| {
-        let stored: Any = row.try_get(3)?;
-        let mut perks: Vec<&'static str> = Vec::new();
-        for perk in stored.as_array().unwrap_or_default().iter().filter_map(Any::as_str) {
-            perks.extend(PERKS.iter().find(|known| **known == perk && !perks.contains(*known)));
-        }
-        Ok(Tier {
-            id: row.try_get(0)?,
-            name: row.try_get(1)?,
-            price_coins: row.try_get(2)?,
-            perks,
-            sort_order: row.try_get(4)?,
-            active: row.try_get(5)?,
-        })
-    };
     let tip = |row: &Row| {
         let sender = match row.try_get(4)? {
             Some(id) => Some(Sender { id, name: row.try_get(5)?, handle: row.try_get(6)?, image: row.try_get(7)? }),
@@ -194,16 +212,14 @@ async fn studio(ctx: Ctx, (): ()) -> Result<Json<Studio>, Fail> {
             sender,
         })
     };
-    Ok(Json(Studio {
-        overview: Overview {
-            earnings,
-            by_source,
-            monthly: monthly.collect(),
-            supporter_count: supporters.map_or(Ok(0), |row| row.try_get(0))?,
-            tiers: tiers.iter().map(tier).collect::<Result<_, Fail>>()?,
-            recent_tips: tips.iter().map(tip).collect::<Result<_, Fail>>()?,
-        },
-    }))
+    Ok(Overview {
+        earnings,
+        by_source,
+        monthly: monthly.collect(),
+        supporter_count: supporters.map_or(Ok(0), |row| row.try_get(0))?,
+        tiers: tiers.iter().map(Tier::read).collect::<Result<_, Fail>>()?,
+        recent_tips: tips.iter().map(tip).collect::<Result<_, Fail>>()?,
+    })
 }
 
 #[derive(Serialize)]

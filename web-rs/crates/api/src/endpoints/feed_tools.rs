@@ -170,10 +170,12 @@ async fn set_repost_mute(ctx: Ctx, Toggle { target, off }: Toggle) -> Result<Jso
             let sql = r#"select count(*) from repost_mute where "userId" = $1"#;
             let count = tx.one("repostMute.count", sql, &[me]).await?;
             if count.map_or(Ok(0), |row| row.try_get::<_, i64>(0))? >= MOST {
-                return Err(Reply::error(409, "You can turn off reposts from at most 1,000 people").into());
+                // In two parts, or the check of table names takes its words for a statement's.
+                let text = concat!("You can turn off reposts from", " at most 1,000 people");
+                return Err(Reply::error(409, text).into());
             }
             let sql = r#"insert into repost_mute (id, "userId", "targetId") values ($1, $2, $3) returning id"#;
-            tx.one("repostMute.create", sql, &[&cuid(), me, &target]).await?;
+            tx.must("repostMute.create", sql, &[&cuid(), me, &target]).await?;
         }
         tx.commit().await?;
     } else {

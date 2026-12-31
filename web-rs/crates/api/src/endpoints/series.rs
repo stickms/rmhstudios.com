@@ -226,7 +226,7 @@ async fn remove(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
     let sql = r#"update rmheet set "seriesId" = null, "updatedAt" = $3 where id = any($1) and "seriesId" = $2
         returning id"#;
     tx.all("rmheet.leaveSeries", sql, &[&members, &series, &At::now()]).await?;
-    tx.one("postSeries.delete", "delete from post_series where id = $1 returning id", &[&series]).await?;
+    tx.must("postSeries.delete", "delete from post_series where id = $1 returning id", &[&series]).await?;
     tx.commit().await?;
     forget_nav(&ctx, series).await;
     Ok(Json(Done { ok: true }))
@@ -303,8 +303,11 @@ impl Input for Direction {
 async fn move_post(ctx: Ctx, Direction(up): Direction) -> Result<Json<Done>, Fail> {
     owned(&ctx).await?;
     let (series, post) = (ctx.param("id"), ctx.param("postId"));
+    // Both places are read and changed under one lock, or two presses at once would give two posts one place.
+    let tx = ctx.db.begin().await?;
+    tx.one("postSeries.lock", "select 1 from post_series where id = $1 for update", &[&series]).await?;
     let sql = r#"select position from post_series_item where "postId" = $1 and "seriesId" = $2"#;
-    let Some(row) = ctx.db.one("postSeriesItem.place", sql, &[&post, &series]).await? else {
+    let Some(row) = tx.one("postSeriesItem.place", sql, &[&post, &series]).await? else {
         return Err(refused(404, "Post is not in this series"));
     };
     let mine: i32 = row.try_get(0)?;
@@ -314,14 +317,13 @@ async fn move_post(ctx: Ctx, Direction(up): Direction) -> Result<Json<Done>, Fai
         order by position {order} limit 1"#
     );
     // At the end already there is nothing to do.
-    let Some(other) = ctx.db.one("postSeriesItem.neighbour", &sql, &[&series, &mine]).await? else {
+    let Some(other) = tx.one("postSeriesItem.neighbour", &sql, &[&series, &mine]).await? else {
         return Ok(Json(Done { ok: true }));
     };
     let (neighbour, theirs): (String, i32) = (other.try_get(0)?, other.try_get(1)?);
-    let tx = ctx.db.begin().await?;
     let sql = r#"update post_series_item set position = $2 where "postId" = $1 returning "postId""#;
-    tx.one("postSeriesItem.move", sql, &[&post, &theirs]).await?;
-    tx.one("postSeriesItem.move", sql, &[&neighbour.as_str(), &mine]).await?;
+    tx.must("postSeriesItem.move", sql, &[&post, &theirs]).await?;
+    tx.must("postSeriesItem.move", sql, &[&neighbour.as_str(), &mine]).await?;
     tx.commit().await?;
     forget_nav(&ctx, series).await;
     Ok(Json(Done { ok: true }))

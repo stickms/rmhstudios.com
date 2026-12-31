@@ -8,14 +8,16 @@ use super::preferences::profile_row;
 use crate::cache::{Keep, display_key};
 use crate::cursor::Cursor;
 use crate::db::Sql;
+use crate::db::Tx;
 use crate::endpoint::{Cached, Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::id::cuid;
 use crate::js::{self, At, Cut};
 use crate::limit::{Limit, READ, WRITE};
 use crate::reply::{Json, Reply};
-use crate::valid::{No, boolean, object, one_of, trimmed};
+use crate::valid::{No, boolean, integer, object, one_of, trimmed};
 use crate::{people, posts, visible};
+use tokio_postgres::Row;
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
@@ -50,6 +52,8 @@ pub fn endpoints() -> Vec<Endpoint> {
             10.0,
             60_000,
         )),
+        endpoint(Method::GET, "/api/settings/play-limits", play_limits).limit(READ),
+        endpoint(Method::POST, "/api/settings/play-limits", set_play_limits).limit(WRITE),
     ]
 }
 
@@ -995,4 +999,288 @@ async fn remove_signal(ctx: Ctx, signal: Signal) -> Result<Json<Recorded>, Fail>
     ctx.db.all("feedSignal.remove", sql, &[me, &signal.kind, &signal.target]).await?;
     ctx.cache.drop_key(&format!("feed-signals:{me}")).await;
     Ok(Json(Recorded { ok: true }))
+}
+
+/* ── Play limits (`lib/economy/play-limits.ts`, `spend-budget.ts`) ───────── */
+
+/// How long a loosening waits.
+const LOOSENING_DELAY: i64 = 86_400_000;
+
+/// A cap, and a change of it that is waiting. Both caps go by the same rule.
+#[derive(Clone, Copy, Default)]
+struct Cap {
+    now: Option<i32>,
+    pending: Option<i32>,
+    pending_at: Option<At>,
+}
+
+impl Cap {
+    fn matured(&self, at: At) -> bool {
+        self.pending_at.is_some_and(|pending| pending <= at)
+    }
+
+    /// A matured change folded in.
+    fn settled(&self, at: At) -> Cap {
+        if self.matured(at) { Cap { now: self.pending, pending: None, pending_at: None } } else { *self }
+    }
+
+    /// What it is after asking for `asked`: less at once, more a day later.
+    fn change(&self, asked: Option<i32>, at: At) -> Cap {
+        let base = self.settled(at);
+        let loosens = match (base.now, asked) {
+            (current, None) => current.is_some(),
+            (None, Some(_)) => false,
+            (Some(current), Some(next)) => next > current,
+        };
+        if loosens {
+            Cap { now: base.now, pending: asked, pending_at: Some(at.plus(LOOSENING_DELAY)) }
+        } else {
+            Cap { now: asked, pending: None, pending_at: None }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct Limits {
+    daily: Cap,
+    excluded_until: Option<At>,
+    cool_off_until: Option<At>,
+}
+
+const LIMITS: &str = r#"select "dailyCoinCap", "pendingCap", "pendingCapAt", "selfExcludedUntil", "coolOffUntil"
+    from user_play_limits where "userId" = $1"#;
+
+const BUDGET: &str = r#"select "monthlySpendCap", "pendingSpendCap", "pendingSpendCapAt"
+    from user_play_limits where "userId" = $1"#;
+
+fn cap_of(row: &Row) -> Result<Cap, Fail> {
+    Ok(Cap { now: row.try_get(0)?, pending: row.try_get(1)?, pending_at: row.try_get(2)? })
+}
+
+fn limits_of(row: Option<&Row>) -> Result<Limits, Fail> {
+    let Some(row) = row else { return Ok(Limits::default()) };
+    Ok(Limits { daily: cap_of(row)?, excluded_until: row.try_get(3)?, cool_off_until: row.try_get(4)? })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PlayLimits {
+    daily_coin_cap: Option<i32>,
+    self_excluded_until: Option<At>,
+    cool_off_until: Option<At>,
+    pending_cap: Option<i32>,
+    pending_cap_at: Option<At>,
+    staked_today: i64,
+    surfaces_hidden: bool,
+    spend_budget: SpendBudget,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SpendBudget {
+    monthly_spend_cap: Option<i32>,
+    pending_spend_cap: Option<i32>,
+    pending_spend_cap_at: Option<At>,
+    /// `Number(sum)`: past 2^53 it is the nearest number JavaScript has.
+    spent_this_month: f64,
+    month: String,
+}
+
+fn play_view(limits: &Limits, staked: i64, spend_budget: SpendBudget, now: At) -> PlayLimits {
+    let daily = limits.daily.settled(now);
+    PlayLimits {
+        daily_coin_cap: daily.now,
+        self_excluded_until: limits.excluded_until,
+        cool_off_until: limits.cool_off_until,
+        pending_cap: daily.pending,
+        pending_cap_at: daily.pending_at,
+        staked_today: staked,
+        surfaces_hidden: limits.excluded_until.is_some_and(|until| until > now),
+        spend_budget,
+    }
+}
+
+/// Coins staked since midnight UTC.
+async fn staked_today(ctx: &Ctx, me: &str, now: At) -> Result<i64, Fail> {
+    let sql = r#"select coalesce(sum(amount), 0)::bigint from coin_transaction
+        where "senderId" = $1 and type = 'WAGER' and "createdAt" >= $2"#;
+    let midnight = At(now.0 - now.0.rem_euclid(js::DAY));
+    let row = ctx.db.one("coinTransaction.stakedToday", sql, &[&me, &midnight]).await?;
+    Ok(row.map_or(Ok(0), |row| row.try_get(0))?)
+}
+
+/// What the panel shows of the monthly budget, settling a matured change on the way (`getSpendBudget`).
+async fn spend_budget(ctx: &Ctx, me: &str, now: At) -> Result<SpendBudget, Fail> {
+    let row = ctx.db.one("userPlayLimits.budget", BUDGET, &[&me]).await?;
+    let mut cap = row.as_ref().map(cap_of).transpose()?.unwrap_or_default();
+    if cap.matured(now) {
+        cap = cap.settled(now);
+        let sql = r#"update user_play_limits set "monthlySpendCap" = $2, "pendingSpendCap" = null,
+            "pendingSpendCapAt" = null, "updatedAt" = $3 where "userId" = $1 returning "userId""#;
+        let row = ctx.db.one("userPlayLimits.settleBudget", sql, &[&me, &cap.now, &At::now()]).await?;
+        row.ok_or_else(|| Fail::broke("the limits are gone"))?;
+    }
+    let (year, month, _) = now.date();
+    let spent = if cap.now.is_none() {
+        0.0
+    } else {
+        let sql = r#"select coalesce(sum(amount), 0)::bigint from coin_transaction
+            where "senderId" = $1 and type in ('PURCHASE', 'TIP', 'GIFT', 'MEMBERSHIP', 'MARKET')
+                and "createdAt" >= $2 and "createdAt" < $3"#;
+        let day = |text: String| At::parse(&text).ok_or_else(|| Fail::broke("no such day"));
+        let start = day(format!("{year:04}-{month:02}-01"))?;
+        let end = day(match month {
+            12 => format!("{:04}-01-01", year + 1),
+            _ => format!("{year:04}-{:02}-01", month + 1),
+        })?;
+        let row = ctx.db.one("coinTransaction.spentThisMonth", sql, &[&me, &start, &end]).await?;
+        row.map_or(Ok(0), |row| row.try_get::<_, i64>(0))? as f64
+    };
+    Ok(SpendBudget {
+        monthly_spend_cap: cap.now,
+        pending_spend_cap: cap.pending,
+        pending_spend_cap_at: cap.pending_at,
+        spent_this_month: spent,
+        month: format!("{year:04}-{month:02}"),
+    })
+}
+
+async fn play_limits(ctx: Ctx, (): ()) -> Result<Json<PlayLimits>, Fail> {
+    let me = &ctx.me()?.id;
+    let now = At::now();
+    let mut limits = limits_of(ctx.db.one("userPlayLimits.own", LIMITS, &[me]).await?.as_ref())?;
+    // The row is rewritten once a waiting change has come due.
+    if limits.daily.matured(now) {
+        limits.daily = limits.daily.settled(now);
+        let sql = r#"update user_play_limits set "dailyCoinCap" = $2, "pendingCap" = null, "pendingCapAt" = null,
+            "updatedAt" = $3 where "userId" = $1 returning "userId""#;
+        let row = ctx.db.one("userPlayLimits.settle", sql, &[me, &limits.daily.now, &At::now()]).await?;
+        row.ok_or_else(|| Fail::broke("the limits are gone"))?;
+    }
+    let staked = staked_today(&ctx, me, now).await?;
+    Ok(Json(play_view(&limits, staked, spend_budget(&ctx, me, now).await?, now)))
+}
+
+/// `playLimitsChangeSchema`.
+struct LimitChange {
+    daily_cap: Option<Option<i32>>,
+    spend_cap: Option<Option<i32>>,
+    cancel_spend_cap: bool,
+    exclude_days: Option<i64>,
+    cool_off_days: Option<i64>,
+}
+
+impl Input for LimitChange {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let cap = |name: &str, range: std::ops::RangeInclusive<i64>| {
+            fields.nullable(name, integer(range)).map(|cap| cap.map(|cap| cap.map(|cap| cap as i32)))
+        };
+        let change = LimitChange {
+            daily_cap: cap("dailyCoinCap", 1..=10_000_000)?,
+            spend_cap: cap("monthlySpendCap", 100..=10_000_000)?,
+            cancel_spend_cap: fields
+                .maybe("cancelPendingSpendCap", |value| value.as_bool().filter(|yes| *yes).ok_or(No))?
+                .is_some(),
+            exclude_days: fields.maybe("excludeForDays", integer(1..=365))?,
+            cool_off_days: fields.maybe("coolOffForDays", integer(1..=30))?,
+        };
+        let nothing = change.daily_cap.is_none()
+            && change.exclude_days.is_none()
+            && change.cool_off_days.is_none()
+            && change.spend_cap.is_none()
+            && !change.cancel_spend_cap;
+        if nothing || (change.spend_cap.is_some() && change.cancel_spend_cap) {
+            return Err(Invalid::Body);
+        }
+        Ok(change)
+    }
+}
+
+/// An exclusion and a cool-off are only ever made longer.
+fn extended(current: Option<At>, days: Option<i64>, now: At) -> Option<At> {
+    match days {
+        Some(days) => {
+            let until = now.plus(days * js::DAY);
+            Some(current.filter(|current| *current > until).unwrap_or(until))
+        }
+        None => current,
+    }
+}
+
+async fn write_budget(tx: &Tx, me: &str, change: &LimitChange, now: At) -> Result<(), Fail> {
+    let key = format!("spend-budget-settings:{me}");
+    tx.all("userPlayLimits.lock", "select pg_advisory_xact_lock(hashtext($1))", &[&key]).await?;
+    let row = tx.one("userPlayLimits.budget", BUDGET, &[&me]).await?;
+    let current = row.as_ref().map(cap_of).transpose()?.unwrap_or_default();
+    let next = if change.cancel_spend_cap {
+        Cap { pending: None, pending_at: None, ..current.settled(now) }
+    } else {
+        match change.spend_cap {
+            Some(asked) => current.change(asked, now),
+            None => current.settled(now),
+        }
+    };
+    let sql = r#"insert into user_play_limits ("userId", "monthlySpendCap", "pendingSpendCap", "pendingSpendCapAt",
+            "updatedAt") values ($1, $2, $3, $4, $5)
+        on conflict ("userId") do update set "monthlySpendCap" = $2, "pendingSpendCap" = $3,
+            "pendingSpendCapAt" = $4, "updatedAt" = $5"#;
+    tx.all("userPlayLimits.setBudget", sql, &[&me, &next.now, &next.pending, &next.pending_at, &At::now()]).await?;
+    Ok(())
+}
+
+async fn set_play_limits(ctx: Ctx, change: LimitChange) -> Result<Json<PlayLimits>, Fail> {
+    let me = &ctx.me()?.id;
+    let now = At::now();
+    let tx = ctx.db.begin().await?;
+    let current = limits_of(tx.one("userPlayLimits.own", LIMITS, &[me]).await?.as_ref())?;
+    let next = Limits {
+        daily: match change.daily_cap {
+            Some(asked) => current.daily.change(asked, now),
+            None => current.daily.settled(now),
+        },
+        excluded_until: extended(current.excluded_until, change.exclude_days, now),
+        cool_off_until: extended(current.cool_off_until, change.cool_off_days, now),
+    };
+    let sql = r#"insert into user_play_limits ("userId", "dailyCoinCap", "selfExcludedUntil", "coolOffUntil",
+            "pendingCap", "pendingCapAt", "updatedAt") values ($1, $2, $3, $4, $5, $6, $7)
+        on conflict ("userId") do update set "dailyCoinCap" = $2, "selfExcludedUntil" = $3, "coolOffUntil" = $4,
+            "pendingCap" = $5, "pendingCapAt" = $6, "updatedAt" = $7"#;
+    let daily = next.daily;
+    tx.all(
+        "userPlayLimits.set",
+        sql,
+        &[me, &daily.now, &next.excluded_until, &next.cool_off_until, &daily.pending, &daily.pending_at, &At::now()],
+    )
+    .await?;
+    if change.spend_cap.is_some() || change.cancel_spend_cap {
+        write_budget(&tx, me, &change, now).await?;
+    }
+    tx.commit().await?;
+    let staked = staked_today(&ctx, me, now).await?;
+    Ok(Json(play_view(&next, staked, spend_budget(&ctx, me, now).await?, now)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_limit_tightens_at_once_and_loosens_a_day_later() {
+        let at = At(1_000);
+        let day = Some(At(1_000 + LOOSENING_DELAY));
+        let is = |cap: Cap| (cap.now, cap.pending, cap.pending_at);
+        let capped = Cap::default().change(Some(100), at);
+        assert_eq!(is(capped), (Some(100), None, None));
+        for looser in [Some(200), None] {
+            assert_eq!(is(capped.change(looser, at)), (Some(100), looser, day));
+        }
+        // Tightening takes a waiting loosening with it, and one that came due is the cap.
+        let waiting = capped.change(None, at);
+        assert_eq!(is(waiting.change(Some(50), at)), (Some(50), None, None));
+        assert_eq!(is(waiting.settled(At(1_000 + LOOSENING_DELAY))), (None, None, None));
+        assert_eq!(extended(day, Some(1), At(0)), day);
+        assert_eq!(extended(None, Some(1), at), Some(At(1_000 + js::DAY)));
+    }
 }

@@ -171,7 +171,7 @@ struct Built {
 
 /// `z.string().trim().min(1).max(60)` with no control character but the newline, the return and the tab.
 fn built_name(value: &Json) -> Result<&str, No> {
-    let name = value.as_str().map(js::trim).filter(|name| (1..=60).contains(&js::len(name))).ok_or(No)?;
+    let name = value.as_str().map(js::trim).filter(|name| (1..=60).contains(&js::points(name))).ok_or(No)?;
     if name.chars().any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t')) { Err(No) } else { Ok(name) }
 }
 

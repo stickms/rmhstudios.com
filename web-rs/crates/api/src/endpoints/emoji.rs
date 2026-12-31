@@ -1,5 +1,5 @@
-//! Packs of a member's own emoji and stickers (`lib/emoji/packs.server.ts`). Adding a picture to one takes an upload,
-//! which stays Node's.
+//! Packs of a member's own emoji and stickers (`lib/emoji/packs.server.ts`). Uploading a picture is Node's; adding an
+//! uploaded one to a pack is here.
 
 use http::{Method, StatusCode};
 use serde::Serialize;
@@ -11,8 +11,8 @@ use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::entitle;
 use crate::fail::Fail;
 use crate::id::cuid;
-use crate::js::{self, At};
-use crate::limit::{READ, WRITE};
+use crate::js::{self, At, DAY};
+use crate::limit::{READ, UPLOAD, WRITE};
 use crate::reply::{Json, Reply};
 use crate::valid::{object, one_of, text, trimmed};
 
@@ -27,6 +27,7 @@ pub fn endpoints() -> Vec<Endpoint> {
             .limit(WRITE),
         endpoint(Method::POST, "/api/emoji-packs/$slug/subscribe", subscribe).limit(WRITE),
         endpoint(Method::DELETE, "/api/emoji-packs/$slug/subscribe", unsubscribe).limit(WRITE),
+        endpoint(Method::POST, "/api/emoji-packs/$slug/items", add_item).feature(entitle::STICKER_PACKS).limit(UPLOAD),
     ]
 }
 
@@ -328,24 +329,15 @@ impl Input for ItemId {
 
 async fn remove_item(ctx: Ctx, ItemId(item): ItemId) -> Result<Json<Done>, Fail> {
     let me = &ctx.me()?.id;
-    let sql = r#"select id, "ownerId", status from emoji_pack where slug = $1"#;
-    let row = ctx.db.one("emojiPack.owned", sql, &[&ctx.param("slug")]).await?;
-    // Somebody else's reads as missing.
-    let Some(row) = row.filter(|row| row.try_get::<_, &str>(1).is_ok_and(|owner| owner == me)) else {
-        return Err(missing("Pack not found."));
-    };
-    if row.try_get::<_, &str>(2)? == "REMOVED" {
-        return Err(Reply::error(403, "This pack was removed by moderation.").into());
-    }
-    let pack: String = row.try_get(0)?;
+    let (pack, _) = owned(&ctx, ctx.param("slug"), me).await?;
     let sql = r#"select 1 from emoji_pack_item where id = $1 and "packId" = $2"#;
     if ctx.db.one("emojiPackItem.ofPack", sql, &[&item, &pack]).await?.is_none() {
         return Err(missing("Item not found."));
     }
     let tx = ctx.db.begin().await?;
-    tx.one("emojiPackItem.delete", "delete from emoji_pack_item where id = $1 returning id", &[&item]).await?;
+    tx.must("emojiPackItem.delete", "delete from emoji_pack_item where id = $1 returning id", &[&item]).await?;
     let sql = r#"update emoji_pack set "itemCount" = "itemCount" - 1, "updatedAt" = $2 where id = $1 returning id"#;
-    tx.one("emojiPack.lessItems", sql, &[&pack, &At::now()]).await?;
+    tx.must("emojiPack.lessItems", sql, &[&pack, &At::now()]).await?;
     tx.commit().await?;
     Ok(Json(Done { ok: true }))
 }
@@ -370,10 +362,10 @@ async fn subscribe(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
         let tx = ctx.db.begin().await?;
         let sql = r#"insert into emoji_pack_subscription ("packId", "userId", position) values ($1, $2, $3)
             returning "packId""#;
-        tx.one("emojiPackSubscription.create", sql, &[&pack, me, &(count as i32)]).await?;
+        tx.must("emojiPackSubscription.create", sql, &[&pack, me, &(count as i32)]).await?;
         let sql = r#"update emoji_pack set "subscriberCount" = "subscriberCount" + 1, "updatedAt" = $2
             where id = $1 returning id"#;
-        tx.one("emojiPack.moreSubscribers", sql, &[&pack, &At::now()]).await?;
+        tx.must("emojiPack.moreSubscribers", sql, &[&pack, &At::now()]).await?;
         tx.commit().await?;
     }
     Ok(Json(Done { ok: true }))
@@ -391,10 +383,111 @@ async fn unsubscribe(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
     if tx.one("emojiPackSubscription.delete", sql, &[&pack, me]).await?.is_some() {
         let sql = r#"update emoji_pack set "subscriberCount" = "subscriberCount" - 1, "updatedAt" = $2
             where id = $1 returning id"#;
-        tx.one("emojiPack.fewerSubscribers", sql, &[&pack, &At::now()]).await?;
+        tx.must("emojiPack.fewerSubscribers", sql, &[&pack, &At::now()]).await?;
     }
     tx.commit().await?;
     Ok(Json(Done { ok: true }))
+}
+
+/// `assertOwned`: somebody else's pack reads as missing. Its id, and how many items it has.
+async fn owned(ctx: &Ctx, slug: &str, me: &str) -> Result<(String, i32), Fail> {
+    let sql = r#"select id, "ownerId", status, "itemCount" from emoji_pack where slug = $1"#;
+    let row = ctx.db.one("emojiPack.owned", sql, &[&slug]).await?;
+    let Some(row) = row.filter(|row| row.try_get::<_, &str>(1).is_ok_and(|owner| owner == me)) else {
+        return Err(missing("Pack not found."));
+    };
+    if row.try_get::<_, &str>(2)? == "REMOVED" {
+        return Err(Reply::error(403, "This pack was removed by moderation.").into());
+    }
+    Ok((row.try_get(0)?, row.try_get(3)?))
+}
+
+const MOST_ITEMS: i32 = 100;
+
+struct NewItem {
+    name: String,
+    kind: &'static str,
+    media: String,
+    alt: String,
+}
+
+/// `^[a-z0-9][a-z0-9_+-]{1,31}$`.
+fn is_shortcode(name: &str) -> bool {
+    let is_plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit();
+    (2..=32).contains(&name.len())
+        && name.starts_with(is_plain)
+        && name.chars().all(|c| is_plain(c) || matches!(c, '_' | '+' | '-'))
+}
+
+impl Input for NewItem {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let name = fields.must("name", |value| value.as_str().ok_or(crate::valid::No))?;
+        let name = js::trim(name).to_lowercase();
+        if !is_shortcode(&name) {
+            return Err(Invalid::Body);
+        }
+        Ok(NewItem {
+            name,
+            kind: fields.maybe("kind", one_of(&["emoji", "sticker"]))?.unwrap_or("emoji"),
+            media: fields.must("mediaId", text(1..=64))?.to_owned(),
+            alt: fields.must("alt", trimmed(1..=140))?.to_owned(),
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct Added {
+    item: Item,
+}
+
+async fn add_item(ctx: Ctx, new: NewItem) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let (pack, item_count) = owned(&ctx, ctx.param("slug"), me).await?;
+    if item_count >= MOST_ITEMS {
+        return Ok(Reply::error(400, "A pack can hold at most 100 items."));
+    }
+    // An upload of their own that nothing has yet, so that no item points at a picture of elsewhere.
+    let sql = r#"select "userId", url, status::text, "contentType", "createdAt" from "Media" where id = $1"#;
+    let missing = || Reply::error(404, "Media not found.");
+    let Some(row) = ctx.db.one("media.forPack", sql, &[&new.media]).await? else { return Ok(missing()) };
+    if row.try_get::<_, String>(0)? != *me {
+        return Ok(missing());
+    }
+    let used = || Reply::error(400, "That upload is already in use.");
+    if row.try_get::<_, String>(2)? != "PENDING" {
+        return Ok(used());
+    }
+    if row.try_get::<_, At>(4)? < At::now().plus(-DAY) {
+        return Ok(missing());
+    }
+    let url: String = row.try_get(1)?;
+    let animated = matches!(row.try_get::<_, &str>(3)?, "image/gif" | "image/webp");
+    let sql = r#"select 1 from emoji_pack_item where "packId" = $1 and name = $2"#;
+    if ctx.db.one("emojiPackItem.byName", sql, &[&pack, &new.name]).await?.is_some() {
+        return Ok(Reply::error(409, &format!("\":{}:\" is already used in this pack.", new.name)));
+    }
+
+    let tx = ctx.db.begin().await?;
+    let sql = r#"update "Media" set status = 'ATTACHED' where id = $1 and status::text = 'PENDING' returning id"#;
+    if tx.all("media.claim", sql, &[&new.media]).await?.is_empty() {
+        return Ok(used());
+    }
+    let (id, now) = (cuid(), At::now());
+    let sql = r#"insert into emoji_pack_item (id, "packId", name, kind, url, alt, animated, position, "usageCount",
+        "createdAt") values ($1, $2, $3, $4, $5, $6, $7, $8, 0, $9)"#;
+    let args: [&dyn Arg; 9] = [&id, &pack, &new.name, &new.kind, &url, &new.alt, &animated, &item_count, &now];
+    tx.all("emojiPackItem.create", sql, &args).await?;
+    // Any change sends the pack back to be looked at: it must not be approved empty and filled afterwards.
+    let sql = r#"update emoji_pack set "itemCount" = "itemCount" + 1, status = 'PENDING', "updatedAt" = $2
+        where id = $1 returning id"#;
+    if tx.all("emojiPack.filled", sql, &[&pack, &now]).await?.is_empty() {
+        return Err(Fail::broke("the pack is gone"));
+    }
+    tx.commit().await?;
+    let item = Item { id, name: new.name, kind: new.kind.to_owned(), url, alt: new.alt, animated };
+    Ok(Reply::json(&Added { item })?.status(StatusCode::CREATED))
 }
 
 #[cfg(test)]

@@ -488,6 +488,13 @@ impl Tx {
         only(name, self.all(name, sql, args).await?)
     }
 
+    /// The one row that is made, changed or deleted, which the statement returns. An error, which rolls everything
+    /// back, when it was not there: `update` and `delete` of the query builder. **Of two presses at once** the second
+    /// finds nothing left, and must not count again what goes with it.
+    pub async fn must(&self, name: &'static str, sql: &str, args: Args<'_>) -> Result<Row, Fail> {
+        self.one(name, sql, args).await?.ok_or_else(|| Fail::broke(format_args!("{name} found no row")))
+    }
+
     /// A statement whose shape depends on what was asked.
     pub async fn run(&self, name: &'static str, sql: &Sql) -> Result<Vec<Row>, Fail> {
         self.all(name, &sql.text, &sql.args()).await
