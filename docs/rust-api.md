@@ -61,8 +61,9 @@ Leave Node's module where it is. A later change to either is a change to both.
 | `cache: CACHE_POLICY.liveList`, `etag`  | `.cached(LIVE_LIST)`, `.etag(true)`                                     |
 | `microCache: false`                     | `.not_micro()`. **Easy to miss**: without it a change shows late        |
 
-`trustedOrigins`, `alternateAuth` and `withDeveloperApi` have no counterpart yet. An endpoint with one of them stays
-until somebody writes it, in a commit of its own.
+An `alternateAuth` that takes an app's access token with a scope (`userOfToken`) is `.tokens("worlds")` on an endpoint
+for `Who::Anybody`, and the caller is `ctx.user_id()`. `trustedOrigins`, any other `alternateAuth` and `withDeveloperApi`
+have no counterpart yet. An endpoint with one of them stays until somebody writes it, in a commit of its own.
 
 The checks and their order are in `endpoint::answer` and nowhere else. An endpoint cannot skip one, so do not write any
 of them by hand. What a handler checks **itself** is yours to carry over, line by line: whose row it is, who may see it,
