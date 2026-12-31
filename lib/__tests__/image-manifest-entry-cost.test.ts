@@ -53,8 +53,11 @@ const OPTIMIZED_IMAGE = resolve(ROOT, 'components/ui/OptimizedImage.tsx');
  *
  * 2026-12-22: RAISED 11,800 -> 12,000 B (OPT-01 line in scripts/check-bundle-budget.ts). RMH TF2 Hub became three
  * listed titles, and the two new ones bring a card, banner and logo each: six rows, 11,828 B with them.
+ *
+ * 2026-12-30: RAISED 12,000 -> 12,300 B (OPT-01 line in scripts/check-bundle-budget.ts). Industrial Messiah's card,
+ * banner and logo, the same three rows every listed game has: 12,192 B with them.
  */
-const MANIFEST_BYTE_BUDGET = 12_000;
+const MANIFEST_BYTE_BUDGET = 12_300;
 
 /**
  * Rows one top-level folder of public/images/ may add. `games/` is the largest
@@ -68,7 +71,8 @@ const GRANDFATHERED_FOLDERS: Record<string, number> = {
   // 124: MJify's card, banner and logo (2026-12-06), the same three rows every listed app has (its icon is not a row).
   // 130: Team Fortress 2 and TF2 Loadout Previewer (2026-12-22), the same three rows each.
   // 133: Keelsong's card, banner and logo (2026-12-23), the same three rows.
-  games: 133,
+  // 136: Industrial Messiah's (2026-12-30), the same three rows.
+  games: 136,
 };
 
 /** Folders excluded from the manifest because their rows would cost every page. */

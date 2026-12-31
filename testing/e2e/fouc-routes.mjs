@@ -408,8 +408,8 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of the legacy profile route.',
   },
-  '/im/join/$code': {
-    path: '/im/join/AAAA-AAAA',
+  '/join/$code': {
+    path: '/join/AAAA-AAAA',
     fidelity: 'shell',
     why: 'No world has this code: the page says so, in the same frame as an invite.',
   },
@@ -665,6 +665,8 @@ export const EXCLUDED_STATIC_PATHS = {
   '/news/rss.xml': 'Server route emitting an RSS feed; a feed reader does not paint it.',
   '/sitemap.xml': 'Server route emitting XML for crawlers, not an HTML document.',
   '/robots.txt': 'Static file served from `public/`, not a React page.',
+  '/im/join': 'Answers with a redirect to /join; it never paints.',
+  '/im/join/$code': 'Answers with a redirect to /join/$code; it never paints.',
   '/handle': 'Server route that resolves a handle and answers with a redirect; it never paints.',
   '/rmh-internal-affairs':
     'Server route serving a prebuilt static bundle with its own stylesheet, outside the React tree and the `--site-*` contract entirely.',
