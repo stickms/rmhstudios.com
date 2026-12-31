@@ -166,7 +166,7 @@ async fn give(ctx: Ctx, gift: Gift) -> Result<Json<Receipt>, Fail> {
     notify::dispatch(
         &ctx.app,
         &Notice {
-            actor: Some(me.as_str()).filter(|_| !gift.anonymous),
+            actor: (!gift.anonymous).then_some(me.as_str()),
             entity: Some((gift.kind, &gift.entity)),
             category: Some(notify::Category::Economy),
             preview,

@@ -82,5 +82,35 @@ export const friendly: Domain = {
         },
       ],
     },
+    {
+      endpoint: "POST /api/friendly",
+      paths: ["/api/friendly"],
+      bodies: (world) => [
+        { game: "void-breaker", opponent: world.ids.other, handicap: true },
+        { game: "altair", opponent: world.ids.other },
+        { game: "chess", opponent: world.ids.other },
+        { game: "altair", opponent: "nobody-at-all" },
+        { game: "altair", opponent: world.ids.member },
+        { game: "altair", opponent: "" },
+        { game: "altair", opponent: world.ids.other, handicap: "yes" },
+        {},
+      ],
+      before: async ({ db, ids }) => {
+        // Every seeded one is named `-v-`: the rest were sent by a case before.
+        await db.query('delete from friendly_challenge where "challengerId" = $1 and id not like $2', [
+          ids.member,
+          '%-v-%',
+        ]);
+      },
+      rows: (world) => [
+        {
+          text: `select game, "challengerId", "opponentId", status, "handicapKind", "handicapAmount", "handicapUserId", "ratingGap"
+            from friendly_challenge where "challengerId" = $1 and id not like $2 order by 1, 3`,
+          values: [world.ids.member, '%-v-%'],
+        },
+      ],
+      // A new id each time.
+      unstable: ["id"],
+    },
   ],
 };

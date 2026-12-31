@@ -38,6 +38,23 @@ async function ready(world: World) {
   await db.query('update user_profile set "onboardingRewardedAt" = null where "userId" = $1', who);
 }
 
+/** `open` takes endorsements and has two of one skill; `mine` does not. */
+async function skills(world: World) {
+  const { db, ids } = world;
+  const open = id(world, "open");
+  await db.query('delete from skill_endorsement where "targetId" = $1', [open]);
+  await db.query(
+    `insert into profile_layout ("userId", modules, "updatedAt") values ($1, $2, now())
+      on conflict ("userId") do update set modules = $2`,
+    [open, JSON.stringify([{ kind: "endorsements" }])],
+  );
+  await insert(db, "skill_endorsement", [
+    { endorserId: ids.other, targetId: open, skill: "writing" },
+    { endorserId: ids.admin, targetId: open, skill: "writing" },
+    { endorserId: ids.member, targetId: open, skill: "teaching" },
+  ]);
+}
+
 const entries = (world: World) => {
   const at = (name: string) => id(world, name);
   const entry = (
@@ -413,6 +430,33 @@ export const profileExtras: Domain = {
       ],
     },
     { endpoint: "GET /api/onboarding", paths: ["/api/onboarding"] },
+    {
+      endpoint: "GET /api/profile/$id/endorsements",
+      paths: (world) =>
+        [id(world, "open"), id(world, "mine"), "nothing"].map((who) => `/api/profile/${who}/endorsements`),
+      before: skills,
+    },
+    {
+      endpoint: "PUT /api/profile/$id/endorsements",
+      paths: (world) =>
+        [id(world, "open"), id(world, "mine"), world.ids.member, "nothing"].map(
+          (who) => `/api/profile/${who}/endorsements`,
+        ),
+      bodies: [
+        { skill: "writing", on: true },
+        { skill: "teaching", on: false },
+        { skill: "juggling", on: true },
+        { skill: "writing" },
+        {},
+      ],
+      before: skills,
+      rows: (world) => [
+        {
+          text: 'select "endorserId", skill from skill_endorsement where "targetId" = $1 order by 1, 2',
+          values: [id(world, "open")],
+        },
+      ],
+    },
     {
       endpoint: "POST /api/onboarding",
       paths: ["/api/onboarding"],

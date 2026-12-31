@@ -1,14 +1,15 @@
-//! Friendly challenges (`lib/competitive/friendly.server.ts`): unranked, and they move no rating. Sending one notifies,
-//! so it is Node's.
+//! Friendly challenges (`lib/competitive/friendly.server.ts`): unranked, and they move no rating.
 
-use http::{Method, header};
+use http::{Method, StatusCode, header};
 use serde::Serialize;
 
 use crate::db::Arg;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
+use crate::id;
 use crate::js::At;
 use crate::limit::{READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
 use crate::valid::{self, No, object};
@@ -16,6 +17,7 @@ use crate::valid::{self, No, object};
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/friendly", list).limit(READ),
+        endpoint(Method::POST, "/api/friendly", send).limit(WRITE),
         endpoint(Method::POST, "/api/friendly/$id", act).limit(WRITE),
     ]
 }
@@ -153,4 +155,128 @@ async fn act(ctx: Ctx, action: Action) -> Result<Json<Done>, Fail> {
         }
     }
     Ok(Json(Done { ok: true }))
+}
+
+/// `RANKED_GAMES` of `lib/ranked/elo.ts`.
+const RANKED_GAMES: [&str; 9] = [
+    "altair",
+    "rmhbox",
+    "signal-forge",
+    "vega",
+    "void-breaker",
+    "neon-driftway",
+    "dream-rift",
+    "laundry-sort",
+    "synapse-storm",
+];
+/// `BASE_RATING`.
+const BASE_RATING: i32 = 1000;
+
+struct Challenged {
+    game: String,
+    opponent: String,
+    handicap: bool,
+}
+
+impl Input for Challenged {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        Ok(Challenged {
+            game: fields.must("game", valid::text(0..=40))?.to_owned(),
+            opponent: fields.must("opponent", valid::text(1..=64))?.to_owned(),
+            handicap: fields.maybe("handicap", valid::boolean)?.unwrap_or(false),
+        })
+    }
+}
+
+/// `handicapFor`: what the lower rated gets, and whether that is the first of the two.
+fn head_start(game: &str, first: i32, second: i32) -> Option<(&'static str, i32, bool, i32)> {
+    // `HANDICAP_HOOKS`, `HANDICAP_MIN_GAP` and `HANDICAP_STEP`: at most three, for a gap of 100 and each 150 more.
+    HANDICAP_HOOKS.iter().find(|(known, _)| *known == game)?;
+    let gap = (first - second).abs();
+    (gap >= 100).then(|| ("hp", (1 + (gap - 100) / 150).min(3), first < second, gap))
+}
+
+#[derive(Serialize)]
+struct Sent {
+    id: String,
+}
+
+/// `createFriendly`.
+async fn send(ctx: Ctx, asked: Challenged) -> Result<Reply, Fail> {
+    let user = ctx.me()?;
+    let (me, name) = (user.id.clone(), user.name.clone());
+    if !RANKED_GAMES.contains(&asked.game.as_str()) {
+        return Ok(Reply::error(400, "Unknown game"));
+    }
+    let sql = r#"select id from "user" where id = $1 or handle = $1 limit 1"#;
+    let Some(row) = ctx.db.one("user.byIdOrHandle", sql, &[&asked.opponent]).await? else {
+        return Ok(Reply::error(404, "Player not found"));
+    };
+    let opponent: String = row.try_get(0)?;
+    if opponent == me {
+        return Ok(Reply::error(400, "You cannot challenge yourself"));
+    }
+    let sql = r#"select count(*) from friendly_challenge
+        where "challengerId" = $1 and status in ('pending', 'accepted')"#;
+    let open: i64 = match ctx.db.one("friendlyChallenge.count", sql, &[&me]).await? {
+        Some(row) => row.try_get(0)?,
+        None => 0,
+    };
+    if open >= 20 {
+        return Ok(Reply::error(429, "Too many open challenges"));
+    }
+    let mut start = None;
+    if asked.handicap && HANDICAP_HOOKS.iter().any(|(known, _)| *known == asked.game) {
+        let sql = r#"select "userId", rating from elo_rating where game = $1 and "userId" in ($2, $3)"#;
+        let args: [&dyn Arg; 3] = [&asked.game, &me, &opponent];
+        let rows = ctx.db.all("eloRating.pair", sql, &args).await?;
+        let rate = |id: &str| -> Result<i32, Fail> {
+            for row in &rows {
+                if row.try_get::<_, &str>(0)? == id {
+                    return Ok(row.try_get(1)?);
+                }
+            }
+            Ok(BASE_RATING)
+        };
+        start = head_start(&asked.game, rate(&me)?, rate(&opponent)?)
+            .map(|(kind, amount, to_me, gap)| (kind, amount, if to_me { &me } else { &opponent }, gap));
+    }
+    let row = id::cuid();
+    let sql = r#"insert into friendly_challenge
+            (id, game, "challengerId", "opponentId", "handicapKind", "handicapAmount", "handicapUserId", "ratingGap")
+        values ($1, $2, $3, $4, $5, $6, $7, $8)"#;
+    let kind = start.map(|start| start.0);
+    let amount = start.map_or(0, |start| start.1);
+    let to = start.map(|start| start.2.clone());
+    let gap = start.map_or(0, |start| start.3);
+    let args: [&dyn Arg; 8] = [&row, &asked.game, &me, &opponent, &kind, &amount, &to, &gap];
+    ctx.db.all("friendlyChallenge.create", sql, &args).await?;
+    notify::create(
+        &ctx.app,
+        &Notice {
+            actor: Some(&me),
+            entity: Some(("friendly", &row)),
+            preview: Preview::key("friendly-challenge", vec![("name", name.as_deref().unwrap_or("Someone").into())]),
+            link: Some("/compete?tab=ranked"),
+            ..Notice::new(&opponent, Type::System)
+        },
+    )
+    .await;
+    Ok(Reply::json(&Sent { id: row })?.status(StatusCode::CREATED))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::head_start;
+
+    #[test]
+    fn a_head_start_is_the_lower_rated_players_and_no_more_than_three() {
+        assert_eq!(head_start("void-breaker", 1000, 1099), None);
+        assert_eq!(head_start("void-breaker", 1000, 1100), Some(("hp", 1, true, 100)));
+        assert_eq!(head_start("void-breaker", 1250, 1000), Some(("hp", 2, false, 250)));
+        assert_eq!(head_start("void-breaker", 3000, 1000), Some(("hp", 3, false, 2000)));
+        assert_eq!(head_start("altair", 3000, 1000), None);
+    }
 }

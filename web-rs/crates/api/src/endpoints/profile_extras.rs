@@ -38,6 +38,12 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::DELETE, "/api/profile/$id/guestbook/$entryId", delete_entry).limit(WRITE),
         endpoint(Method::DELETE, "/api/profile/$id/membership", leave_membership),
         endpoint(Method::GET, "/api/onboarding", onboarding),
+        endpoint(Method::GET, "/api/profile/$id/endorsements", endorsements).for_whom(Who::Anybody).limit(READ),
+        endpoint(Method::PUT, "/api/profile/$id/endorsements", endorse).limit(Limit::new(
+            "profile-endorse",
+            40.0,
+            60_000,
+        )),
         endpoint(Method::POST, "/api/onboarding", claim_onboarding).limit(Limit::new("onboarding-claim", 5.0, 60_000)),
         endpoint(Method::GET, "/api/onboarding/first-week", first_week),
         endpoint(Method::POST, "/api/onboarding/first-week", graduate).limit(Limit::new(
@@ -893,4 +899,116 @@ async fn graduate(ctx: Ctx, (): ()) -> Result<Json<Graduated>, Fail> {
     )
     .await;
     Ok(Json(done("graduated")))
+}
+
+/// `SKILLS` of `lib/profile/skills.ts`.
+const SKILLS: [&str; 16] = [
+    "beatmaking",
+    "music-production",
+    "pixel-art",
+    "illustration",
+    "3d-modelling",
+    "level-design",
+    "game-design",
+    "programming",
+    "writing",
+    "video-editing",
+    "streaming",
+    "speedrunning",
+    "modding",
+    "community-building",
+    "translation",
+    "teaching",
+];
+
+/// `acceptsEndorsements`: the owner has the Skills module.
+async fn accepts(ctx: &Ctx, target: &str) -> Result<bool, Fail> {
+    let sql = r#"select modules from profile_layout where "userId" = $1"#;
+    let stored = ctx.db.one("profileLayout.modules", sql, &[&target]).await?;
+    let stored: Option<Any> = stored.map(|row| row.try_get::<_, Option<js::Json>>(0)).transpose()?.flatten();
+    Ok(modules(stored.as_ref()).iter().any(|module| module.kind == "endorsements"))
+}
+
+#[derive(Serialize)]
+struct Endorsements {
+    counts: Any,
+    mine: Vec<String>,
+    open: bool,
+}
+
+/// `getEndorsements`.
+async fn endorsed(ctx: &Ctx, target: &str) -> Result<Endorsements, Fail> {
+    let sql = r#"select skill, count(*)::int from skill_endorsement where "targetId" = $1 group by skill"#;
+    let mut counts = Vec::new();
+    for row in ctx.db.all("skillEndorsement.counts", sql, &[&target]).await? {
+        let skill: String = row.try_get(0)?;
+        if SKILLS.contains(&skill.as_str()) {
+            counts.push((skill, Any::Number(row.try_get::<_, i32>(1)?.into())));
+        }
+    }
+    let mine = match ctx.member() {
+        Some(viewer) => {
+            let sql = r#"select skill from skill_endorsement where "targetId" = $1 and "endorserId" = $2
+                order by "endorserId", "targetId", skill limit 64"#;
+            let args: [&dyn Arg; 2] = [&target, &viewer.id];
+            let rows = ctx.db.all("skillEndorsement.mine", sql, &args).await?;
+            rows.iter().map(|row| Ok(row.try_get(0)?)).collect::<Result<_, Fail>>()?
+        }
+        None => Vec::new(),
+    };
+    Ok(Endorsements { counts: Any::Object(counts), mine, open: accepts(ctx, target).await? })
+}
+
+async fn endorsements(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let found = endorsed(&ctx, ctx.param("id")).await?;
+    Ok(Reply::json(&found)?.header(header::CACHE_CONTROL, "private, no-store"))
+}
+
+struct Endorse {
+    skill: String,
+    on: bool,
+}
+
+impl Input for Endorse {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        Ok(Endorse {
+            skill: fields.must("skill", valid::text(1..=32))?.to_owned(),
+            on: fields.must("on", valid::boolean)?,
+        })
+    }
+}
+
+/// `setEndorsement`.
+async fn endorse(ctx: Ctx, Endorse { skill, on }: Endorse) -> Result<Reply, Fail> {
+    let (me, target) = (ctx.me()?.id.clone(), ctx.param("id").to_owned());
+    if !SKILLS.contains(&skill.as_str()) {
+        return Ok(Reply::error(400, "Unknown skill."));
+    }
+    if me == target {
+        return Ok(Reply::error(400, "You can't endorse yourself."));
+    }
+    let args: [&dyn Arg; 3] = [&me, &target, &skill];
+    if on {
+        let sql = r#"select "banReason" is not distinct from 'account_deleted' or "deletionScheduledAt" is not null
+            from "user" where id = $1"#;
+        let gone = match ctx.db.one("user.endorsable", sql, &[&target]).await? {
+            Some(row) => row.try_get(0)?,
+            None => true,
+        };
+        if gone || blocked_either_way(&ctx, &me, &target).await? {
+            return Ok(Reply::error(404, "Member not found."));
+        }
+        if !accepts(&ctx, &target).await? {
+            return Ok(Reply::error(403, "This member is not accepting endorsements."));
+        }
+        let sql = r#"insert into skill_endorsement ("endorserId", "targetId", skill) values ($1, $2, $3)
+            on conflict do nothing"#;
+        ctx.db.all("skillEndorsement.create", sql, &args).await?;
+    } else {
+        let sql = r#"delete from skill_endorsement where "endorserId" = $1 and "targetId" = $2 and skill = $3"#;
+        ctx.db.all("skillEndorsement.delete", sql, &args).await?;
+    }
+    Reply::json(&endorsed(&ctx, &target).await?)
 }

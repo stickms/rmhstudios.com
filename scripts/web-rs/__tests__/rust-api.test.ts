@@ -21,6 +21,8 @@ import {
   AWARD_ENTITY_TYPES,
 } from "@/lib/awards/catalog";
 import { FIRST_WEEK_STEPS } from "@/lib/quests/onboarding";
+import { RANKED_GAMES } from "@/lib/ranked/elo";
+import { SKILLS } from "@/lib/profile/skills";
 import { ADVENT_COINS, ADVENT_DOORS } from "@/lib/gifting/advent";
 import { HANDICAP_HOOKS, HANDICAP_PARAM } from "@/lib/ranked/handicap";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
@@ -253,5 +255,14 @@ describe("the API in Rust", () => {
       expect(code).toContain(`("${itemId}", "${kind}")`);
     const reward = /FIRST_WEEK_GRADUATION_REWARD = (\d+)/.exec(site)![1];
     expect(code).toContain(`const GRADUATION_REWARD: i64 = ${reward};`);
+  });
+
+  it("knows the site's ranked games and skills", () => {
+    expect(list("endpoints/friendly.rs", "RANKED_GAMES")).toEqual(
+      RANKED_GAMES.map((game) => game.id),
+    );
+    expect(list("endpoints/profile_extras.rs", "SKILLS")).toEqual(
+      SKILLS.map((skill) => skill.id),
+    );
   });
 });
