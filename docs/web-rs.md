@@ -201,6 +201,11 @@ A script that runs beside the pages (the globe, the space behind them, ads, the 
 What such a script adds to `<body>` goes with the page, unless it has `data-rmh-stays`. From such a script follow a link
 with `window.__rmhGo?.(url)`.
 
+What is in the main file every reader loads, so watch three things. An entry of `browser/lazy.rs` that nothing calls
+puts its whole part there (`client.mjs` stops the build on it). So does a direct call past `lazy.rs`. And a generic
+function is there once for every type it is used with: `fetch` and `api::get` pass a boxed future on for that reason,
+which took 40 KB out.
+
 ## What the build hands over
 
 `pnpm web-rs:bridge` runs at the end of `build:frontend` and writes `.output/server/web-rs.json`: the stylesheets of

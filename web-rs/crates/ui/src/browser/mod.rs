@@ -187,9 +187,8 @@ pub fn attach() {
         tab_badge::attach();
         when_idle(|| {
             fetch(async {
-                if let Ok(pulled) = lazy::appearance().await {
-                    pulled.await;
-                }
+                lazy::appearance().await?.await;
+                Ok(())
             });
         });
         // Anything on the page may ask for the composer, and links to it open it here.
@@ -507,7 +506,12 @@ fn localized(path: &str) -> String {
 }
 
 /// Fetches a part and starts it. One that cannot be fetched leaves the page as the server drew it.
-fn fetch(part: impl Future + 'static) {
+fn fetch(part: impl Future<Output = lazy::Loaded<()>> + 'static) {
+    begin(Box::pin(part));
+}
+
+/// Not generic, for a page has a hundred parts: each had this in the main file for itself, 28 KB together.
+fn begin(part: lazy::Answer<lazy::Loaded<()>>) {
     leptos::task::spawn_local(async move {
         let _ = part.await;
     });

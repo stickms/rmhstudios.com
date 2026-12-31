@@ -1,6 +1,6 @@
 //! Parts of the browser's code that are fetched when they are first wanted. Everything only they use is cut out of the
 //! main file into one of its own (`scripts/web-rs/client.mjs`), so what is here must be reached through here alone:
-//! one direct call from elsewhere puts it back in the main file.
+//! one direct call from elsewhere puts it back in the main file, and so does an entry here that nothing calls.
 #![allow(unsafe_code)] // The macro's: it calls a function of another WebAssembly file.
 
 use std::pin::Pin;
@@ -15,8 +15,8 @@ use crate::islands::dialog::{Dialog, Look};
 use super::dom::Listener;
 use crate::islands::dialogs;
 
-type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
-type Loaded<T> = Result<T, SplitLoaderError>;
+pub(super) type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
+pub(super) type Loaded<T> = Result<T, SplitLoaderError>;
 
 /// The admin desk: what its buttons and forms send, its queues, tables and index.
 #[wasm_split(admin, fallible)]
@@ -787,19 +787,6 @@ pub fn community() -> Loaded<()> {
 #[wasm_split(community_mod, fallible)]
 pub fn community_mod() -> Loaded<()> {
     super::community_mod::attach();
-    Ok(())
-}
-
-/// The dialog that times a community's member out (`"timeout"`) or bans them (`"ban"`). `done` hears which was done.
-#[wasm_split(community_mod, fallible)]
-pub fn community_sanction(
-    kind: &'static str,
-    slug: String,
-    member: String,
-    name: String,
-    done: Rc<dyn Fn(&'static str)>,
-) -> Loaded<()> {
-    super::community_mod::sanction::open(kind, &slug, &member, &name, done);
     Ok(())
 }
 
