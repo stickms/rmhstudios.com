@@ -1,13 +1,6 @@
 {
   "path": "/rmhcalculator",
-  "namespaces": [
-    "c-rmhcalculator",
-    "calc-graphs",
-    "f-tools",
-    "common",
-    "c-ui",
-    "errors"
-  ],
+  "namespaces": ["c-rmhcalculator", "calc-graphs", "f-tools", "common", "c-ui", "errors"],
   "head": {
     "title": "RMH Calculator",
     "description": "A scientific and graphing calculator. A reasoning model computes every answer and plots every curve, with its working shown as it goes."
