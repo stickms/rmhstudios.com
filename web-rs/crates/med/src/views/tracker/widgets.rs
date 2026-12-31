@@ -80,7 +80,9 @@ pub fn Check(
 #[component]
 pub fn RowMenu(
     state: MenuState,
-    #[prop(into)] label: String,
+    /// Follows what it names: a list that is renamed.
+    #[prop(into)]
+    label: Signal<String>,
     #[prop(into)] menu_label: String,
     #[prop(into, optional)] disabled: Signal<bool>,
     #[prop(into, optional)] busy: Signal<bool>,
@@ -92,8 +94,8 @@ pub fn RowMenu(
             type="button"
             data-slot="med-icon-button"
             class="medapp-round"
-            aria-label=label.clone()
-            title=label
+            aria-label=move || label.get()
+            title=move || label.get()
             aria-haspopup="menu"
             aria-expanded=move || state.expanded()
             aria-busy=move || busy.get().then_some("true")

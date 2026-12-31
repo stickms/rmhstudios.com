@@ -110,9 +110,8 @@ pub fn ListSection(
     };
 
     let name = move || list.with(|l| l.name.clone());
-    let actions = t
-        .with("lists-actions", "Actions for {{name}}", &[("name", &list.with_untracked(|l| l.name.clone()))])
-        .into_owned();
+    let actions =
+        Signal::derive(move || t.with("lists-actions", "Actions for {{name}}", &[("name", &name())]).into_owned());
     let pick = move |then: Callback<()>| {
         Callback::new(move |()| {
             menu.close();
