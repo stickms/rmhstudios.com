@@ -51,6 +51,8 @@ const cases: Case[] = [
     endpoint: "GET /api/moderation/mute",
     paths: ["/api/moderation/mute"],
     before: mutes,
+    // Some were muted at one moment.
+    anyOrder: ["muted"],
   },
   {
     endpoint: "POST /api/moderation/mute",

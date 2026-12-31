@@ -735,7 +735,8 @@ impl Input for LimitNote {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
         let note = |value| {
             let note = value_text(value)?;
-            if js::len(note) > 500 || has_control(note) { Err(No) } else { Ok(note.to_owned()) }
+            // `clip` shortens it once more, as `length` counts.
+            if js::points(note) > 500 || has_control(note) { Err(No) } else { Ok(js::stored(js::trim(note), 500)) }
         };
         Ok(LimitNote(object(given.body)?.maybe("note", note)?.unwrap_or_default()))
     }

@@ -112,6 +112,10 @@ impl Input for TiersGiven {
 
 async fn save_tiers(ctx: Ctx, TiersGiven(given): TiersGiven) -> Result<Json<Tiers>, Fail> {
     let me = &ctx.me()?.id;
+    // The schema counts characters, and `saveTiers` counts once more as `length` does.
+    if given.iter().any(|tier| js::len(&tier.name) > 40) {
+        return Err(Reply::error(400, "Each tier needs a name of 1–40 characters").into());
+    }
     let tx = ctx.db.begin().await?;
     // Two presses at once would each make the tiers.
     let one_at_a_time = "select pg_advisory_xact_lock(hashtext($1))";

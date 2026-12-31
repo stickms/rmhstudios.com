@@ -203,4 +203,19 @@ docker rm -f "$web" >/dev/null 2>&1 || true
 docker run -d --name "$compared" --network host "${app_env[@]}" -e REDIS_URL -e NITRO_CLUSTER_WORKERS=1 \
   "$WEB_REF" >/dev/null
 wait_for "the app with a Redis" curl -fs -o /dev/null --max-time 3 "$INTEGRATION_BASE_URL/api/ready"
-pnpm test:integration testing/integration/rust-api.test.ts 2>&1 | tee "$log_dir/rust-api-against-image.log"
+# Until its database has answered, Rust leaves everything to Node.
+rust_answers() {
+  curl -fsS -o /dev/null -D - --max-time 3 "$INTEGRATION_BASE_URL/api/news/stories" | grep -qi '^server-timing:.*rust'
+}
+if ! wait_for "the API in Rust" rust_answers; then
+  echo "::error title=The API in Rust answers nothing::Node answers /api/news/stories in the image. Look for [rmh-web] and [api] in the log below: they say why Rust left the API to it." >&2
+  exit 1
+fi
+# Every endpoint takes the better part of an hour here. Each run compares a twelfth, and the next run the next one;
+# RUST_API_PART=1/1 compares them all.
+export RUST_API_PART="${RUST_API_PART:-$((${GITHUB_RUN_NUMBER:-0} % 12 + 1))/12}"
+echo "comparing part ${RUST_API_PART} of the endpoints in Rust with Node's"
+if ! pnpm test:integration testing/integration/rust-api.test.ts 2>&1 | tee "$log_dir/rust-api-against-image.log"; then
+  echo "::error title=Rust and Node answer differently::Part ${RUST_API_PART} of testing/integration/rust-api.test.ts. Each failure above names the endpoint, the reader and both answers. WEB_RS_API_OFF gives one endpoint back to Node." >&2
+  exit 1
+fi

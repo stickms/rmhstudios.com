@@ -45,6 +45,13 @@ async function reset({ db, ids }: World) {
     `delete from reading_subscription where "userId" = any($1) and target = any($2)`,
     [everyone, stories],
   );
+  // The admin's cases of stories begin with none at all.
+  await db.query(
+    `insert into news_story (id, slug, title, "updatedAt") select id, id, title, now() from (
+       select unnest($1::text[]) as id, 'x' as title union all select $2 || n, 'x' from generate_series(1, 200) as n) as s
+     on conflict do nothing`,
+    [stories, at(ids, "many-")],
+  );
   await db.query(
     `insert into news_story_follow ("storyId", "userId") values ($1, $2)`,
     [stories[0], ids.member],
