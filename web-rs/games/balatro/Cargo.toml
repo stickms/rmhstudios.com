@@ -8,6 +8,11 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# The browser tests' way in (`host::mp_test`). `scripts/web-rs/games.mjs` turns it on only for a quick build asked for
+# with BALATRO_MP_TEST=1, never for what ships.
+mp-test = []
+
 [dependencies]
 kit = { path = "../kit" }
 maud.workspace = true

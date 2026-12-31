@@ -112,7 +112,10 @@ pub fn view(store: &Store, local: &Local, t: &T) -> Html {
                         (pill("⧉", t.s("play-a-seed", "Play a seed"), Msg::Go(Screen::WorldSetup), "vc-btn"))
                         (pill("⚙", t.s("settings", "Settings"), Msg::Go(Screen::Settings), "vc-btn"))
                     }
-                    (pill("✕", t.s("quit", "Quit"), Msg::Quit, "vc-btn"))
+                    a href="/games" class="vc-btn" {
+                        span class="vc-btn__mark" aria-hidden="true" { "✕" }
+                        (t.s("quit", "Quit"))
+                    }
                 }
                 @if !state.is_logged_in && !local.checking {
                     p class="vc-hint" {
