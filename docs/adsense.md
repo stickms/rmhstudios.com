@@ -121,11 +121,11 @@ profile of the reader.
 Declared in `AD_PLACEMENTS` (`lib/ads/adsense.ts`). Each reserves a `minHeight` before the creative exists, so a unit
 that fills 800ms into the read doesn't shove the paragraph out from under the reader — a filled slot has a CLS of zero.
 
-| Placement      | Where it renders                                                                                                                   |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `article-end`  | Below the body of a blog post (`/blog/$slug`, React) and a news article (`/news/$slug`; with this unit set, React draws the story) |
-| `index-footer` | Bottom of the library index, after the last row (both editions)                                                                    |
-| `rail`         | Declared, and rendered by no page                                                                                                  |
+| Placement      | Where it renders                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `article-end`  | Below the body of a blog post (`/blog/$slug`, drawn by Rust with `ui::ad`) and a news article (`/news/$slug`; with this unit set, React draws the story) |
+| `index-footer` | Bottom of the library index, after the last row (both editions)                                                                                          |
+| `rail`         | Declared, and rendered by no page                                                                                                                        |
 
 Adding a placement: add an entry to `AD_PLACEMENTS`, create the matching unit in the AdSense dashboard, add
 `<placement>=<slot id>` to `VITE_ADSENSE_SLOTS`, and render `<AdSlot placement="…" />` where it goes. On a page that

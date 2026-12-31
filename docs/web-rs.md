@@ -75,7 +75,9 @@ links, Listen and the reading clock are worked out by the same modules as on Rea
 
 `PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
 path is in neither, React answers. That is every other full-screen game and app, `/search`, and the rest of
-`app/routes/_site/`. They have not moved yet.
+`app/routes/_site/`. They have not moved yet. The Discord Activity (`/discord`, `/discord/rmhbox`,
+`/discord/lights-out`) needs Discord's embedded SDK (sign-in by its handshake, its URL mappings) and the games' Activity
+clients, none of which Rust has.
 
 Of RMHTube (`web-rs/games/rmhtube`) the landing, `/rmhtube`, and a party's page, `/rmhtube/party/<id>`, are Rust's, for
 a member (Node sends anyone else to sign in). The watch room, `/rmhtube/<code>`, is **React's**: the crate's `page.json`
@@ -101,7 +103,6 @@ A page in `PAGES` leaves some requests to React on purpose. The reply says which
 | Page                    | Left to React                                                                                                                                                              | Decided in         |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
 | `/admin/*`              | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                                                              | `pages/mod.rs`     |
-| `/blog/:slug`           | A member, `?p=`, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit                                | `blog.rs`          |
 | `/spaces/:id`           | A site admin: moderating a room is there                                                                                                                                   | `pages/spaces.rs`  |
 | `/compete`              | A member who shut themselves out of money games, at `?tab=wagers`                                                                                                          | `compete.rs`       |
 | `/wager/:id`            | A member who shut themselves out of money games                                                                                                                            | `wager.rs`         |

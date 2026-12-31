@@ -1,6 +1,6 @@
 /**
- * The reading tools' work on a text that Rust draws, a news article or a part of a book in the reader
- * (web-rs/crates/ui/src/{pages/news_story.rs,browser/reader/}): anchoring and painting highlights, glossary terms,
+ * The reading tools' work on a text that Rust draws, a news article, a Log or a part of a book in the reader
+ * (web-rs/crates/ui/src/{pages/news_story.rs,pages/blog.rs,browser/reader/}): anchoring and painting highlights, glossary terms,
  * passage links, Listen and the reading clock, from the same framework-free modules React uses, so that a highlight made
  * on either page lands on the same words. It draws no controls: `browser/story/` there draws them and calls these. Built as a widget of the island build (vite.islands.config.ts), named to the page by
  * scripts/web-rs/bridge.ts. Values cross as JSON.
@@ -400,10 +400,10 @@ function setPrefs(prefsJson: string): void {
 /* ── The reading clock (`useReadingClock.ts`) ── */
 
 /**
- * Counts reading of an article or a book from the reader's own activity; a page turn says `rmh:turn` on the document.
+ * Counts reading of an article, a Log or a book from the reader's own activity; a page turn says `rmh:turn` on the document.
  * Returns what stops it and sends the rest.
  */
-function clock(key: string, recorded: () => void, kind: 'news' | 'library' = 'news'): () => void {
+function clock(key: string, recorded: () => void, kind: 'news' | 'blog' | 'library' = 'news'): () => void {
   const tz = deviceTimeZone();
   let state = initialClock;
   const flush = () => {

@@ -132,7 +132,8 @@ pub fn pane(slug: &str, close: &str) -> String {
     .concat()
 }
 
-fn row(comment: &Value, now: Moment) -> String {
+/// One comment's row under `class`, for the dialog and for a comment just posted on a Log's page.
+pub fn row(comment: &Value, now: Moment, class: &str) -> String {
     let user = &comment["user"];
     let name = user["name"].as_str().or_else(|| user["username"].as_str()).unwrap_or_default();
     let id = esc(comment["id"].as_str().unwrap_or_default());
@@ -172,7 +173,9 @@ fn row(comment: &Value, now: Moment) -> String {
         ]);
     }
     [
-        r#"<li class="flex gap-3 border-b border-site-border py-4 last:border-b-0">"#,
+        r#"<li class=""#,
+        class,
+        "\">",
         &crate::avatar::html(user["image"].as_str(), name, 32, ""),
         r#"<div class="min-w-0 flex-1"><div class="flex items-center gap-2"><span class="t-label truncate text-site-text">"#,
         &esc(name),
@@ -205,7 +208,8 @@ fn draw(content: &Element, thread: &Thread) {
         ]
         .concat()
     } else {
-        let rows: String = thread.comments.iter().map(|c| row(c, now)).collect();
+        let class = "flex gap-3 border-b border-site-border py-4 last:border-b-0";
+        let rows: String = thread.comments.iter().map(|c| row(c, now, class)).collect();
         [r#"<ul class="arrive">"#, &rows, "</ul>"].concat()
     });
 }

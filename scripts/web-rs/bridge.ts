@@ -126,11 +126,7 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   };
   visit('__root__', [asset('site-tier', 'css')]);
   // Adaptive Intelligence's layout links its faces and its two sheets in `head()`.
-  const ai = [
-    asset('adaptive-intelligence', 'css', '@font-face'),
-    asset('venture-fx', 'css'),
-    asset('rmhtech', 'css'),
-  ];
+  const ai = [asset('adaptive-intelligence', 'css', '@font-face'), asset('venture-fx', 'css'), asset('rmhtech', 'css')];
   for (const [id, sheets] of Object.entries(out))
     if (id.startsWith('/adaptive-intelligence')) sheets.splice(1, 0, ...ai);
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
@@ -472,6 +468,8 @@ function medSchools() {
   };
 }
 
+const pages = (await import('./data')).pageData({ ...sheets(false), ...sheets(true) });
+
 const bridge = {
   siteSheet,
   // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
@@ -565,7 +563,9 @@ const bridge = {
   games: await games(),
   tools: tools(),
   data: {
-    ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    ...pages,
+    // A Log: what its related posts are drawn with, and the reading tools' widget.
+    'blog-page': { ...pages.feed, tools: widget('components/reading/rust-widget.ts') },
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
     // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.

@@ -7,22 +7,21 @@ script, whose `PARTLY` list holds what a script cannot see. React goes when both
 
 ## Rust's, but not for every request
 
-| Address                                                        | Left to React                                                                                                                      | Writing it      |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| /login, /reset-password, /oauth/consent, /account/connect      | WebAssembly off or a file lost (the `rmh-react` cookie): these cannot yet sign in with plain JavaScript, so React cannot go        | nobody          |
-| /elections/*, /library, /library/:slug, /study/:deckId/edit, … | Cases written in docs/web-rs.md, “What React still draws”                                                                          | their writers   |
-| every page                                                     | `WEB_RS_MEMBERS=0` and `WEB_RS=0`, the switches back                                                                               | goes with React |
-| a game                                                         | A member Node does not name in time (`Site::game`)                                                                                 | nobody          |
-| an address with nothing                                        | Node still answers it, and Rust replaces its 404 page: when React goes, Rust must tell an unknown address itself                   | port-admin-b    |
-| /blog/:slug                                                    | A signed-in reader, `?p=`, a draft or a 404, a Log with glossary links, marked passages or public notes, an `article-end` ad build | port-admin-b    |
-| /admin/*                                                       | Anyone not an admin is sent away by React                                                                                          | port-admin-b    |
-| /spaces/:id                                                    | A site admin (moderating a room)                                                                                                   | nobody          |
-| /compete                                                       | A member who shut themselves out of money games, at `?tab=wagers`                                                                  | nobody          |
-| /wager/:id                                                     | The same member                                                                                                                    | nobody          |
-| /rmexchange/trade/:id                                          | A card the reader may not read (React says not found)                                                                              | nobody          |
-| /news/:slug                                                    | A story written for the site, in a build without its island widgets                                                                | nobody          |
-| /personas/:id                                                  | A site admin who does not own the persona (moderation button)                                                                      | nobody          |
-| /c/:slug, /thread/:rootId, /u/:userid/post/:postid             | What is no post at all (`Post::can_draw`)                                                                                          | nobody          |
+| Address                                                        | Left to React                                                                                                               | Writing it      |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| /login, /reset-password, /oauth/consent, /account/connect      | WebAssembly off or a file lost (the `rmh-react` cookie): these cannot yet sign in with plain JavaScript, so React cannot go | nobody          |
+| /elections/*, /library, /library/:slug, /study/:deckId/edit, … | Cases written in docs/web-rs.md, “What React still draws”                                                                   | their writers   |
+| every page                                                     | `WEB_RS_MEMBERS=0` and `WEB_RS=0`, the switches back                                                                        | goes with React |
+| a game                                                         | A member Node does not name in time (`Site::game`)                                                                          | nobody          |
+| an address with nothing                                        | Node still answers it, and Rust replaces its 404 page: when React goes, Rust must tell an unknown address itself            | port-admin-b    |
+| /admin/*                                                       | Anyone not an admin is sent away by React                                                                                   | port-admin-b    |
+| /spaces/:id                                                    | A site admin (moderating a room)                                                                                            | nobody          |
+| /compete                                                       | A member who shut themselves out of money games, at `?tab=wagers`                                                           | nobody          |
+| /wager/:id                                                     | The same member                                                                                                             | nobody          |
+| /rmexchange/trade/:id                                          | A card the reader may not read (React says not found)                                                                       | nobody          |
+| /news/:slug                                                    | A story written for the site, in a build without its island widgets                                                         | nobody          |
+| /personas/:id                                                  | A site admin who does not own the persona (moderation button)                                                               | nobody          |
+| /c/:slug, /thread/:rootId, /u/:userid/post/:postid             | What is no post at all (`Post::can_draw`)                                                                                   | nobody          |
 
 ## Not in Rust on this branch
 

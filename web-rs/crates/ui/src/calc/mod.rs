@@ -58,8 +58,6 @@ pub mod notices;
 #[cfg(any(feature = "hydrate", test))]
 pub mod packs;
 pub mod palette;
-#[cfg(any(feature = "hydrate", test))]
-pub mod passage;
 pub mod patch;
 pub mod placement;
 pub mod poll;
