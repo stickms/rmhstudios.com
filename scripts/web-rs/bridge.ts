@@ -198,6 +198,13 @@ function tools() {
   };
 }
 
+function optionalFontSheet(id: string): string {
+  try {
+    return asset(id, 'css', '@font-face');
+  } catch {
+    return '';
+  }
+}
 const sheets = (mono: boolean) =>
   Object.fromEntries(
     FONT_CATALOGUE.filter((font) => (font.kind === 'mono') === mono).map((font) => [
@@ -297,7 +304,8 @@ const bridge = {
         label,
         family,
         kind,
-        sheet: asset(id, 'css', '@font-face'),
+        // The default face is also inside the site's sheet: a build that emits no file of its own goes on without.
+        sheet: id === DEFAULT_FONTS.main ? optionalFontSheet(id) : asset(id, 'css', '@font-face'),
       })),
     },
   },
