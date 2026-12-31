@@ -308,12 +308,38 @@ const UNPROVEN: &[&str] = &[
     "POST /api/slice-it/admin/takedown",
     "POST /api/tournaments/$id/matches/$matchId/withdraw",
 ];
+pub mod datacenter;
+mod developer_console;
+pub mod exchange;
+mod globeset;
+mod handles;
+mod memory;
+mod presence;
+mod rebar;
+mod rideshare;
+mod rideshare_maps;
+mod rmhcode;
+mod saved_replies;
+mod translate;
+mod v1;
+mod v1_body;
+mod v1_content;
+mod v1_me;
+mod v1_mine;
+mod v1_search;
+mod v1_social;
+mod v1_webhooks;
+mod v1_write_decks;
+mod v1_write_own;
+mod v1_write_play;
+mod velum2099;
+mod wiki_sso;
 mod wishlist;
 mod wrapped;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
-    [
+    let mut all: Vec<Endpoint> = [
         books::endpoints(),
         account::endpoints(),
         admin::endpoints(),
@@ -517,9 +543,36 @@ pub fn all() -> Vec<Endpoint> {
         stamps::endpoints(),
         webrings::endpoints(),
         when::endpoints(),
+        datacenter::endpoints(),
+        developer_console::endpoints(),
+        exchange::endpoints(),
+        globeset::endpoints(),
+        handles::endpoints(),
+        memory::endpoints(),
+        presence::endpoints(),
+        rebar::endpoints(),
+        rideshare::endpoints(),
+        rideshare_maps::endpoints(),
+        rmhcode::endpoints(),
+        saved_replies::endpoints(),
+        translate::endpoints(),
+        v1::endpoints(),
+        v1_content::endpoints(),
+        v1_me::endpoints(),
+        v1_mine::endpoints(),
+        v1_search::endpoints(),
+        v1_social::endpoints(),
+        v1_webhooks::endpoints(),
+        v1_write_decks::endpoints(),
+        v1_write_own::endpoints(),
+        v1_write_play::endpoints(),
+        velum2099::endpoints(),
+        wiki_sso::endpoints(),
     ]
     .into_iter()
     .flatten()
     .filter(|endpoint| !UNPROVEN.contains(&&*format!("{} {}", endpoint.method, endpoint.path)))
-    .collect()
+    .collect();
+    all.extend(crate::developer::preflights(&all));
+    all
 }

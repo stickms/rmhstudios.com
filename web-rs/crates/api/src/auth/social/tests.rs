@@ -138,6 +138,7 @@ fn app() -> Arc<App> {
         cache: crate::cache::Cache::new(None),
         limiter: crate::limit::Limiter::new(None, Some("1")),
         build: Build::default(),
+        usage: crate::developer::Usage::default(),
         keys: crate::session::Keys::new(&secret, auth.secure),
         auth,
         origins: Vec::new(),

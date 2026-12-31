@@ -15,6 +15,8 @@ pub mod compress;
 pub mod cursor;
 pub mod days;
 pub mod db;
+pub mod developer;
+pub mod developer_input;
 pub mod discord;
 pub mod endpoint;
 pub mod endpoints;
@@ -26,6 +28,7 @@ pub mod guard;
 pub mod id;
 pub mod idempotency;
 pub mod js;
+pub mod ledger;
 pub mod limit;
 pub mod llm;
 pub mod mail;
@@ -92,6 +95,8 @@ pub struct App {
     pub storage: storage::Storage,
     pub limiter: limit::Limiter,
     pub build: Build,
+    /// What the developer API's keys have used and is not written yet.
+    pub usage: developer::Usage,
     keys: session::Keys,
     /// What sign-in needs from the environment.
     auth: auth::Config,
@@ -186,6 +191,17 @@ pub struct Build {
     pub notices: HashMap<String, String>,
     /// The quests, the arcade's challenges and the rules of scored games.
     pub progress: progress::Catalog,
+    /// RMexcHange's instruments (`INSTRUMENTS`).
+    #[serde(default)]
+    pub exchange_instruments: Vec<endpoints::exchange::Instrument>,
+    /// What the developer API's wrapper takes from the TypeScript catalogues.
+    #[serde(default)]
+    pub developer: developer::Catalog,
+    /// What the datacenter sells, and how many of them a member may hold in a month.
+    #[serde(default)]
+    pub compute_packs: Vec<endpoints::datacenter::Pack>,
+    #[serde(default)]
+    pub most_compute_packs: i64,
 }
 
 #[derive(Clone, serde::Deserialize)]
@@ -326,6 +342,7 @@ impl App {
             origins: origins(&[site, set("SITE_URL")]),
             trusted_hops: 1,
             micro: Micro::new(None),
+            usage: developer::Usage::default(),
             db,
             read,
             bus: bus::Bus::new(redis.clone()),
@@ -397,6 +414,7 @@ impl Api {
             origins: origins(&[Some(site), set("SITE_URL")]),
             trusted_hops: hops.max(1.0) as usize,
             micro: Micro::new(std::env::var("API_RESPONSE_CACHE_ENTRIES").ok().as_deref()),
+            usage: developer::Usage::default(),
             db,
             read,
             bus: bus::Bus::new(redis.clone()),

@@ -173,7 +173,18 @@ pub struct Ctx {
     pub params: Params,
     pub headers: Arc<HeaderMap>,
     pub known: Option<Known>,
+    /// The method as it was asked: a `HEAD` that a `GET` answers is still a `HEAD`.
+    pub method: Method,
+    /// The path as it was sent.
+    pub path: String,
+    /// What follows `?`.
+    pub query: Query,
+    /// The body unread, for an endpoint that reads it itself (`reads_itself`).
+    pub body: Mutex<Option<RawBody>>,
 }
+
+/// A body that nobody has read. An error says only that it broke off.
+pub type RawBody = Pin<Box<dyn Body<Data = Bytes, Error = ()> + Send>>;
 
 impl std::ops::Deref for Ctx {
     type Target = App;
@@ -236,6 +247,7 @@ pub struct Endpoint {
     cached: Option<Cached>,
     etag: Option<bool>,
     micro: bool,
+    raw: bool,
     prepare: Prepare,
 }
 
@@ -276,6 +288,7 @@ where
         cached: None,
         etag: None,
         micro: true,
+        raw: false,
         prepare,
     }
 }
@@ -347,6 +360,13 @@ impl Endpoint {
         Endpoint { micro: false, ..self }
     }
 
+    /// A route that is no `defineHandler` in Node: it asks who is there, counts, reads its body and says who may keep
+    /// the answer by itself. Nothing of that is done for it, so it is only for what has a wrapper of its own that does
+    /// (`developer.rs`).
+    pub fn reads_itself(self) -> Self {
+        Endpoint { who: Who::Unasked, raw: true, ..self }
+    }
+
     /// What is wrong with how it is declared. A server with such an endpoint does not start its API.
     pub fn mistake(&self) -> Option<String> {
         let wrong = |why: &str| Some(format!("{} {}: {why}", self.method, self.path));
@@ -409,7 +429,7 @@ fn is_read(method: &Method) -> bool {
 
 /// A write that carries the session cookie and that a browser sent from a page of another origin
 /// (`lib/api/cross-site.ts`).
-fn is_cross_site(app: &App, method: &Method, headers: &HeaderMap, cookie: &str) -> bool {
+pub(crate) fn is_cross_site(app: &App, method: &Method, headers: &HeaderMap, cookie: &str) -> bool {
     if is_read(method) || !session::may_be_known(cookie) {
         return false;
     }
@@ -429,10 +449,10 @@ fn is_cross_site(app: &App, method: &Method, headers: &HeaderMap, cookie: &str) 
 }
 
 /// How long a body may take to come. Without an end, a few slow senders would hold a connection each for good.
-const BODY_PATIENCE: Duration = Duration::from_secs(60);
+pub(crate) const BODY_PATIENCE: Duration = Duration::from_secs(60);
 
 #[derive(Debug, PartialEq)]
-enum Unread {
+pub(crate) enum Unread {
     TooLong,
     TooSlow,
     /// It broke off.
@@ -440,7 +460,7 @@ enum Unread {
 }
 
 /// Reads a body up to `most` bytes.
-async fn read_body<B>(body: B, most: usize, patience: Duration) -> Result<Bytes, Unread>
+pub(crate) async fn read_body<B>(body: B, most: usize, patience: Duration) -> Result<Bytes, Unread>
 where
     B: Body<Data = Bytes> + Send,
 {
@@ -490,7 +510,7 @@ pub(crate) async fn discard<B: Body<Data = Bytes> + Unpin>(body: &mut B) {
 /// None when the endpoint left it to Node (`Fail::Node`).
 pub async fn answer<B>(app: Arc<App>, endpoint: &Endpoint, asked: Asked<B>) -> Option<Reply>
 where
-    B: Body<Data = Bytes> + Send,
+    B: Body<Data = Bytes> + Send + 'static,
 {
     let label = format!("{} {}", endpoint.method, endpoint.path);
     let broke = |why: &str| {
@@ -498,10 +518,19 @@ where
         Some(Reply::error(500, "Internal Server Error"))
     };
     let Asked { method, path, query, params, headers, body, inner } = asked;
-    let mut body = std::pin::pin!(body);
-    let request = Asked { method, path, query, params, headers, body: body.as_mut(), inner };
-    let result = checked(app, endpoint, request).await;
-    discard(&mut body).await;
+    let result = if endpoint.raw {
+        // Its wrapper reads the body itself and nobody is left to drain what it does not read.
+        let unread: RawBody = Box::pin(body.map_err(|_| ()));
+        let request =
+            Asked { method, path, query, params, headers, body: http_body_util::Empty::<Bytes>::new(), inner };
+        checked(app, endpoint, request, Some(unread)).await
+    } else {
+        let mut body = std::pin::pin!(body);
+        let request = Asked { method, path, query, params, headers, body: body.as_mut(), inner };
+        let result = checked(app, endpoint, request, None).await;
+        discard(&mut body).await;
+        result
+    };
     match result {
         Ok(reply) => Some(reply),
         Err(Fail::Refused(reply) | Fail::Thrown(reply)) => Some(*reply),
@@ -511,7 +540,7 @@ where
     }
 }
 
-async fn checked<B>(app: Arc<App>, endpoint: &Endpoint, asked: Asked<B>) -> Result<Reply, Fail>
+async fn checked<B>(app: Arc<App>, endpoint: &Endpoint, asked: Asked<B>, unread: Option<RawBody>) -> Result<Reply, Fail>
 where
     B: Body<Data = Bytes> + Send,
 {
@@ -581,8 +610,8 @@ where
     let member = user.map(|user| user.id.clone());
     let keyed = member.as_ref().filter(|_| endpoint.idempotent);
     let mut raw = Bytes::new();
-    let unread = endpoint.members_body && member.is_none();
-    let text = if (endpoint.has_body && !unread) || keyed.is_some() {
+    let not_theirs_to_send = endpoint.members_body && member.is_none();
+    let text = if (endpoint.has_body && !not_theirs_to_send) || keyed.is_some() {
         let most = endpoint.most_body.unwrap_or(MOST_BODY);
         if declared_length(&headers) > most as f64 {
             return Ok(too_large());
@@ -615,7 +644,16 @@ where
         Json::Null
     };
     let search = Query(js::search_params(&query));
-    let ctx = Ctx { app: app.clone(), params, headers: headers.clone(), known };
+    let ctx = Ctx {
+        app: app.clone(),
+        params,
+        headers: headers.clone(),
+        known,
+        method: method.clone(),
+        path: path.clone(),
+        query: search.clone(),
+        body: Mutex::new(unread),
+    };
     let content_type = header(&headers, "content-type").unwrap_or_default();
     let given = Given { body: &json, query: &search, raw: &raw, content_type: &content_type };
     let work = match (endpoint.prepare)(ctx, given) {
@@ -678,7 +716,7 @@ where
     }
 
     // 5. Who may keep the answer. A read that may hold a member's data and says nothing about it is nobody's to keep.
-    if !matches!(method, Method::GET | Method::HEAD) {
+    if endpoint.raw || !matches!(method, Method::GET | Method::HEAD) {
         return Ok(reply);
     }
     let mut control: Vec<(HeaderName, String)> = Vec::new();
@@ -717,7 +755,7 @@ where
 }
 
 /// `new TextDecoder().decode(body)`.
-fn decode(body: &[u8]) -> String {
+pub(crate) fn decode(body: &[u8]) -> String {
     String::from_utf8_lossy(body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(body)).into_owned()
 }
 

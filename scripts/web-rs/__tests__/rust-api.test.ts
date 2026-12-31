@@ -267,8 +267,8 @@ describe('the API in Rust', () => {
       // A name with a bracket right behind it is a function, such as `unnest(`, and no table.
       for (const [, table] of code.matchAll(/\b(?:from|join|(?<!do |for )update|insert into) "?([A-Za-z_]\w*)"?(?=\s)/g))
         // Neither is a keyword: a list of words that a search leaves out reads "from as", an error says "from at most" or "from creator activity", and a statement put together
-        // from two texts reads "update set". `embedding` is a table that pgvector's migration makes, outside the schema.
-        if (!tables.has(table!) && !['a', 'as', 'at', 'could', 'creator', 'embedding', 'set', 'the', 'this'].includes(table!))
+        // from two texts reads "update set", and `is distinct from true` is a comparison. `embedding` is a table that pgvector's migration makes, outside the schema.
+        if (!tables.has(table!) && !['a', 'as', 'at', 'could', 'creator', 'embedding', 'set', 'the', 'this', 'true'].includes(table!))
           expect(code, `${file}: ${table} is no table`).toMatch(new RegExp(`\\b${table} as \\(|lateral|"${table}" as`));
   });
 });

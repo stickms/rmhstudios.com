@@ -678,6 +678,35 @@ function zones(): Record<string, string> {
   >;
 }
 
+/**
+ * What `withDeveloperApi` takes from the TypeScript catalogues: the endpoints a test key is answered for, the scopes a
+ * wildcard never grants, a tier's limit and each refusal code's kind and status.
+ */
+function developer() {
+  return {
+    endpoints: ENDPOINTS.map(({ method, path, operationId, status, paginated, responseExample }) => ({
+      method,
+      path,
+      operationId,
+      status,
+      paginated,
+      example: responseExample,
+    })),
+    openapi: JSON.stringify(buildOpenApiDocument(), null, 2),
+    explicitScopes: SCOPES.filter((scope) => scope.explicit).map((scope) => scope.id),
+    minuteLimits: Object.fromEntries(['free', 'starter', 'pro', 'enterprise'].map((t) => [t, tierMinuteLimit(t)])),
+    errorTypes: ERROR_TYPES,
+    errorStatuses: DEFAULT_STATUS,
+    games: listCatalogGames(),
+    allScopes: ALL_SCOPES,
+    defaultScopes: DEFAULT_SCOPES,
+    webhookEvents: WEBHOOK_EVENT_NAMES,
+    trackable: [...catalogGames, ...catalogApps].map((entry) => entry.id).filter(isTrackableTitle),
+    gameTitles: Object.fromEntries([...catalogGames, ...catalogApps].map(({ id }) => [id, gameTitleOf(id)])),
+    achievementGroups: Object.entries(ACHIEVEMENT_GROUP_BY_GAME_ID),
+  };
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 /** The catalog and the copy of the section cards, for the share cards (`Data` in web-rs/crates/cards). */
@@ -810,6 +839,7 @@ const bridge = {
     announcements: announcements(),
     postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
+    exchangeInstruments: INSTRUMENTS.map(({ symbol, name, kind }) => ({ symbol, name, kind })),
     alarms: METRIC_ALARMS,
     reportKinds: REPORT_ENTITY_TYPES,
     shop: SHOP_ITEMS,
@@ -857,6 +887,9 @@ const bridge = {
     ...catalogue(),
     zones: zones(),
     diacritics: diacritics(),
+    developer: developer(),
+    computePacks: COMPUTE_PACKS,
+    mostComputePacks: MAX_PACKS_PER_MONTH,
     med: medSchools(),
     // What the desk's economy page and census name (lib/economy/flows.ts, `catalogue` in lib/admin/census.server.ts).
     coinFlows: COIN_FLOWS,

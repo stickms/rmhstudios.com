@@ -193,6 +193,12 @@ return n
         self.state.ask(redis::cmd("SMISMEMBER").arg(key).arg(members)).await
     }
 
+    /// `redisPresenceCount`: how many are in any of the sets at `keys`.
+    pub async fn union_count(&self, keys: &[&str]) -> Option<usize> {
+        let members = self.state.ask::<Vec<Vec<u8>>>(redis::cmd("SUNION").arg(keys)).await;
+        members.map(|members| members.len())
+    }
+
     /// `filterOnlineUsers([member])`: whether a member was here in these two minutes. None when Redis does not say.
     pub async fn is_online(&self, member: &str) -> Option<bool> {
         let minute = crate::js::At::now().0.div_euclid(60_000);
