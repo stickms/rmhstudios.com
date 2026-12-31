@@ -45,6 +45,7 @@ import { RANKED_GAMES } from '@/lib/ranked/elo';
 import { HANDICAP_HOOKS } from '@/lib/ranked/handicap';
 import { WAGER_ELIGIBLE_GAMES } from '@/lib/wager/eligible-games';
 import { MAX_WAGER_STAKE, MIN_WAGER_STAKE } from '@/lib/wager/constants';
+import { adaptive } from './adaptive';
 
 const draw = renderToStaticMarkup;
 
@@ -312,6 +313,7 @@ export function pageData(sheets: Record<string, string>) {
     // The home feed's rows: the badges, and the smaller copies of the releases' art.
     feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),
+    'adaptive-intelligence': adaptive(),
     // /roadmap's line map.
     roadmap: roadmap.map((era) => ({ ...era, committed: eraKindFor(era.year) === 'committed' })),
     history: history(),

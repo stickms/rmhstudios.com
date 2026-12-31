@@ -1,5 +1,6 @@
 //! Every page the Rust server draws.
 
+mod adaptive;
 mod admin;
 mod ai_practices;
 mod analytics;
@@ -27,8 +28,10 @@ mod create_manage;
 mod create_personas;
 mod create_submit;
 mod credits;
+mod deadlock;
 mod developer;
 mod drafts;
+mod elections;
 mod explore;
 mod explore_map;
 mod feeds;
@@ -148,6 +151,115 @@ use crate::viewer::{Scripted, Viewer};
 pub struct Year(pub i32);
 
 pub static PAGES: &[Page] = &[
+    Page {
+        path: "/deadlock/stack",
+        route: "/deadlock/stack",
+        title: "Members | RMH Deadlock",
+        description: "Everyone on the RMH Stack in Deadlock, with callsigns, ranks and records.",
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::roster::asks),
+        data: Some("deadlock"),
+        draw: deadlock::roster::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/heroes",
+        route: "/deadlock/heroes/",
+        title: "Hero stats | RMH Deadlock",
+        description: "Every Deadlock hero’s win rate, pick rate, KDA and souls, by rank and patch.",
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::heroes::asks),
+        data: Some("deadlock"),
+        draw: deadlock::heroes::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/heroes/:heroId",
+        route: "/deadlock/heroes/$heroId",
+        title: "Hero | RMH Deadlock",
+        description: "A hero in Deadlock: win rate, matchups, items, ability order and builds.",
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::hero::asks),
+        data: Some("deadlock"),
+        draw: deadlock::hero::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/items",
+        route: "/deadlock/items",
+        title: "Item stats | RMH Deadlock",
+        description: "Every Deadlock item’s win rate, pick rate and buy time, for every hero or one.",
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::items::asks),
+        data: Some("deadlock"),
+        draw: deadlock::items::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/builds",
+        route: "/deadlock/builds",
+        title: "Builds | RMH Deadlock",
+        description: "The most played Deadlock community builds for every hero, phase by phase.",
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::builds::asks),
+        data: Some("deadlock"),
+        draw: deadlock::builds::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/leaderboard",
+        route: "/deadlock/leaderboard",
+        title: "Leaderboard | RMH Deadlock",
+        description: "Deadlock’s ranked leaderboards by region and hero, and how players spread across the ranks.",
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::leaderboard::asks),
+        data: Some("deadlock"),
+        draw: deadlock::leaderboard::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/patches",
+        route: "/deadlock/patches",
+        title: "Patch notes | RMH Deadlock",
+        description: "Deadlock’s latest patch notes, from Valve’s announcements, with every hero change.",
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::patches::asks),
+        data: Some("deadlock"),
+        draw: deadlock::patches::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/deadlock/match/:matchId",
+        route: "/deadlock/match/$matchId",
+        title: "Match scoreboard | RMH Deadlock",
+        description: "A Deadlock match scoreboard: both teams, every player’s line and final build.",
+        bare: true,
+        script: true,
+        parts: &["deadlock"],
+        asks: Some(deadlock::board::asks),
+        data: Some("deadlock"),
+        draw: deadlock::board::draw,
+        ..PAGE
+    },
+    adaptive::CAREERS,
+    adaptive::CONTACT,
+    adaptive::CREDITS,
+    adaptive::ETHICS,
+    adaptive::OPEN_PROBLEMS,
     Page {
         path: "/builds/:slug",
         route: "/_site/builds/$slug",
@@ -1462,6 +1574,18 @@ pub static PAGES: &[Page] = &[
         description: "Every place on RMH Studios, as one list.",
         script: true,
         draw: |_, _| drawn(view! { <sections::SectionsPage /> }),
+        ..PAGE
+    },
+    Page {
+        path: "/elections/methodology",
+        route: "/elections/methodology",
+        title: "Methodology | RMH Elections",
+        description: "Where the numbers come from, how often they refresh, what a call means, how swing and the predictor grade are computed.",
+        script: true,
+        parts: &["elections"],
+        bare: true,
+        asks: Some(elections::asks),
+        draw: elections::methodology,
         ..PAGE
     },
     Page {

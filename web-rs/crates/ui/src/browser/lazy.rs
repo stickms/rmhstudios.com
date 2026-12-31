@@ -18,6 +18,13 @@ use crate::islands::dialogs;
 type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
 type Loaded<T> = Result<T, SplitLoaderError>;
 
+/// Adaptive Intelligence's menu, form and figures.
+#[wasm_split(adaptive, fallible)]
+pub fn adaptive() -> Loaded<()> {
+    super::adaptive::attach();
+    Ok(())
+}
+
 /// The admin desk: what its buttons and forms send, its queues, tables and index.
 #[wasm_split(admin, fallible)]
 pub fn admin() -> Loaded<()> {
@@ -80,6 +87,13 @@ pub fn blog() -> Loaded<()> {
 #[wasm_split(ledger, fallible)]
 pub fn ledger() -> Loaded<()> {
     super::ledger::attach();
+    Ok(())
+}
+
+/// RMH Elections' own frame and its live count.
+#[wasm_split(elections, fallible)]
+pub fn elections() -> Loaded<()> {
+    super::elections::attach();
     Ok(())
 }
 
@@ -827,5 +841,12 @@ pub fn community_notes(slug: String, member: String, name: String, changed: Box<
 #[wasm_split(security_desk, fallible)]
 pub fn security_desk() -> Loaded<()> {
     super::security_desk::attach();
+    Ok(())
+}
+
+/// The presses of the Deadlock tracker's pages.
+#[wasm_split(deadlock, fallible)]
+pub fn deadlock() -> Loaded<()> {
+    super::deadlock::attach();
     Ok(())
 }

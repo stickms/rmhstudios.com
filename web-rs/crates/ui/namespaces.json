@@ -18,6 +18,7 @@
   "read-receipts",
   "away-message",
   "c-blog",
+  "c-rmhtech",
   "c-economy",
   "c-groupcall",
   "follows",
@@ -207,6 +208,8 @@
   "bracket-list",
   "achievement-tracker",
   "c-daily-puzzles",
+  "c-elections",
   "more-packs",
-  "pack-reports"
+  "pack-reports",
+  "deadlock"
 ]

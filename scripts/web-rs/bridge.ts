@@ -79,7 +79,7 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
   const visit = (id: string, above: string[]) => {
     const css = [...above, ...(routes[id]?.css ?? [])];
-    if (id.startsWith('/_site/')) out[id] = [...new Set(css)];
+    if (id.startsWith('/_site/') || id.startsWith('/adaptive-intelligence')) out[id] = [...new Set(css)];
     // The games library is its own frame, on the app tier's sheet (lib/native-material-routes.ts), with the sheet its
     // `/games` route links in `head()`.
     if (id === '/games/_library/')
@@ -87,8 +87,29 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
+  // Adaptive Intelligence's layout links its faces and its two sheets in `head()`.
+  const ai = [
+    asset('adaptive-intelligence', 'css', '@font-face'),
+    asset('venture-fx', 'css'),
+    asset('rmhtech', 'css'),
+  ];
+  for (const [id, sheets] of Object.entries(out))
+    if (id.startsWith('/adaptive-intelligence')) sheets.splice(1, 0, ...ai);
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
   for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
+  // RMH Elections is a site of its own, on the app tier's sheet, with the sheets its routes link in `head()`
+  // (app/routes/elections.tsx, components/elections/pages/assets.ts).
+  const elections = [
+    asset('app-tier', 'css'),
+    asset('elections', 'css', '@font-face'),
+    asset('elections', 'css', '.el-root'),
+    asset('chrome', 'css', '.el-root'),
+    asset('status', 'css', '[data-page=status]'),
+    asset('base', 'css', '.pg'),
+  ];
+  for (const page of ['methodology']) {
+    out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
+  }
   return out;
 }
 
@@ -243,6 +264,10 @@ const bridge = {
   latinFont: asset(`${DEFAULT_FONTS.main}-latin-400-normal`, 'woff2'),
   boldFont: asset(`${DEFAULT_FONTS.main}-latin-700-normal`, 'woff2'),
   css: await stylesheets(),
+  // The faces Adaptive Intelligence's pages paint first (`font-display: optional`: preloaded or not at all).
+  adaptiveFonts: ['inter-latin-wght-normal', 'dm-mono-latin-400-normal', 'dm-mono-latin-500-normal'].map((name) =>
+    asset(name, 'woff2'),
+  ),
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
   scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
   memberSheets: [asset('AccountMenu', 'css')],
@@ -283,6 +308,8 @@ const bridge = {
   tools: tools(),
   data: {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    // RMH Deadlock: numbers as each language writes them, and the version of its share cards.
+    deadlock: (await import('./deadlock')).deadlockData(),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
     // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.

@@ -127,6 +127,7 @@ pub enum Icon {
     MapPin,
     Medal,
     Megaphone,
+    Menu,
     Merge,
     MessageCircle,
     MessageSquare,
@@ -137,6 +138,7 @@ pub enum Icon {
     Mic,
     MicOff,
     Minus,
+    MonitorPlay,
     Moon,
     MoreHorizontal,
     Music,
@@ -736,6 +738,10 @@ impl Icon {
                 r#"lucide lucide-megaphone"#,
                 r#"<path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"></path><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"></path><path d="M8 6v8"></path>"#,
             ),
+            Icon::Menu => (
+                r#"lucide lucide-menu"#,
+                r#"<path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h16"></path>"#,
+            ),
             Icon::Merge => (
                 r#"lucide lucide-merge"#,
                 r#"<path d="m8 6 4-4 4 4"></path><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"></path><path d="m20 22-5-5"></path>"#,
@@ -775,6 +781,10 @@ impl Icon {
             Icon::Minus => (
                 r#"lucide lucide-minus"#,
                 r#"<path d="M5 12h14"></path>"#,
+            ),
+            Icon::MonitorPlay => (
+                r#"lucide lucide-monitor-play"#,
+                r#"<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"></path><path d="M12 17v4"></path><path d="M8 21h8"></path><rect x="2" y="3" width="20" height="14" rx="2"></rect>"#,
             ),
             Icon::Moon => (
                 r#"lucide lucide-moon"#,

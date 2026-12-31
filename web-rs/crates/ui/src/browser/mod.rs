@@ -1,6 +1,7 @@
 //! What islands share in the browser. Timers and window listeners are Leptos' own (`set_interval_with_handle`,
 //! `window_event_listener`).
 
+mod adaptive;
 mod admin;
 mod admin_bots;
 mod admin_lookup;
@@ -35,8 +36,10 @@ mod desk;
 mod desk_bulk;
 mod desk_saves;
 pub mod device_data;
+mod deadlock;
 pub mod dom;
 mod drawer;
+mod elections;
 mod emoji;
 pub mod emoji_table;
 mod explore;
@@ -249,6 +252,9 @@ fn margin_column() {
 fn parts() {
     let page = document();
     let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
+    if has(".tmc-root") {
+        fetch(lazy::adaptive());
+    }
     if has("[data-desk]") {
         fetch(lazy::admin());
     }
@@ -258,8 +264,14 @@ fn parts() {
     if has(post::CARD) {
         fetch(lazy::posts());
     }
+    if has("[data-dl]") {
+        fetch(lazy::deadlock());
+    }
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
+    }
+    if has(".el-root[data-el]") {
+        fetch(lazy::elections());
     }
     if has("[data-gift]") {
         fetch(lazy::gifting());

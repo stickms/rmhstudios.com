@@ -19,11 +19,13 @@ pub mod community_mod;
 pub mod compose;
 pub mod connections;
 pub mod count;
+pub mod deadlock;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;
 #[cfg(any(feature = "hydrate", test))]
 pub mod drawer;
 pub mod earnings;
+pub mod elections;
 #[cfg(any(feature = "hydrate", test))]
 pub mod embed;
 #[cfg(any(feature = "hydrate", test))]
