@@ -358,7 +358,8 @@ async fn random_member(app: &App, slug: &str, from: &str, viewer: Option<&str>) 
 async fn hop(ctx: Ctx, Leaving(from): Leaving) -> Result<Reply, Fail> {
     let slug = ctx.param("slug");
     if !is_slug(slug) {
-        let reply = Reply { status: StatusCode::NOT_FOUND, headers: HeaderMap::new(), body: "Not found".into() };
+        let reply =
+            Reply { status: StatusCode::NOT_FOUND, headers: HeaderMap::new(), body: "Not found".into(), stream: None };
         return Ok(reply.header(header::CONTENT_TYPE, "text/plain;charset=UTF-8"));
     }
     let viewer = ctx.member().map(|member| member.id.as_str());
@@ -366,6 +367,6 @@ async fn hop(ctx: Ctx, Leaving(from): Leaving) -> Result<Reply, Fail> {
         Some(target) => format!("/u/{}", js::encode_component(&target)),
         None => format!("/rings/{slug}"),
     };
-    let reply = Reply { status: StatusCode::FOUND, headers: HeaderMap::new(), body: "".into() };
+    let reply = Reply { status: StatusCode::FOUND, headers: HeaderMap::new(), body: "".into(), stream: None };
     Ok(reply.header(header::LOCATION, &location).header(header::CACHE_CONTROL, "private, no-store"))
 }

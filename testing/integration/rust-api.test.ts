@@ -41,7 +41,9 @@ const ENDPOINTS = sources.flatMap((name) =>
       /\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*"([^"]+)"/g,
     ),
   ].map(([, method, path]) => `${method} ${path}`),
-);
+)
+  // A stream never ends, so rust-api-streams.test.ts compares those.
+  .filter((name) => !name.endsWith("/stream"));
 const only = process.env.RUST_API;
 const cases = domains
   .flatMap((domain) => domain.cases)

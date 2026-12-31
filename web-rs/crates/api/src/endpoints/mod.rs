@@ -53,6 +53,7 @@ mod settings;
 mod shop;
 mod spaces;
 mod stamps;
+mod streams;
 mod themes;
 mod timeline;
 mod viewer;
@@ -113,6 +114,7 @@ pub fn all() -> Vec<Endpoint> {
         shop::endpoints(),
         spaces::endpoints(),
         stamps::endpoints(),
+        streams::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
         viewer::endpoints(),

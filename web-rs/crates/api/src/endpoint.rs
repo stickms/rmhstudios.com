@@ -114,6 +114,9 @@ pub struct Given<'a> {
     /// The body, or `Null` when there is none or it is no JSON, which a schema then refuses.
     pub body: &'a Json,
     pub query: &'a Query,
+    /// The body's bytes, for an input with `RAW`, and what the sender says they are.
+    pub raw: &'a Bytes,
+    pub content_type: &'a str,
 }
 
 /// Why it was not taken. The reader is told no more than Node tells them.
@@ -128,6 +131,8 @@ pub enum Invalid {
 pub trait Input: Sized + Send + 'static {
     /// Reads the body, which costs memory, so say it only where there is one.
     const BODY: bool = false;
+    /// Takes the bytes (`Given::raw`) and not JSON.
+    const RAW: bool = false;
     fn read(given: Given<'_>) -> Result<Self, Invalid>;
 }
 
@@ -212,6 +217,7 @@ pub struct Endpoint {
     banned_too: bool,
     feature: Option<Feature>,
     has_body: bool,
+    raw_body: bool,
     empty_body: bool,
     most_body: Option<usize>,
     idempotent: bool,
@@ -249,6 +255,7 @@ where
         banned_too: false,
         feature: None,
         has_body: I::BODY,
+        raw_body: I::RAW,
         empty_body: false,
         most_body: None,
         idempotent: false,
@@ -524,13 +531,25 @@ where
     }
     let member = user.map(|user| user.id.clone());
     let keyed = member.as_ref().filter(|_| endpoint.idempotent);
+    let mut raw = Bytes::new();
     let text = if endpoint.has_body || keyed.is_some() {
         let most = endpoint.most_body.unwrap_or(MOST_BODY);
         if declared_length(&headers) > most as f64 {
             return Ok(too_large());
         }
-        match read_body(body, most, BODY_PATIENCE).await {
-            Ok(body) => decode(&body),
+        // A file of many megabytes over a slow line takes longer than a form does.
+        let patience = if most > 10 * MOST_BODY { BODY_PATIENCE * 10 } else { BODY_PATIENCE };
+        match read_body(body, most, patience).await {
+            // Only a key has a use for a form's bytes as text.
+            Ok(body) if endpoint.raw_body && keyed.is_none() => {
+                raw = body;
+                String::new()
+            }
+            Ok(body) => {
+                let text = decode(&body);
+                raw = body;
+                text
+            }
             Err(Unread::TooLong) => return Ok(too_large()),
             Err(Unread::TooSlow) => return Ok(Reply::error(408, "Request Timeout")),
             Err(Unread::Broken) => String::new(),
@@ -538,7 +557,7 @@ where
     } else {
         String::new()
     };
-    let json = if endpoint.has_body {
+    let json = if endpoint.has_body && !endpoint.raw_body {
         let empty = || if endpoint.empty_body { Json::Object(Vec::new()) } else { Json::Null };
         Json::parse(text.as_bytes()).unwrap_or_else(empty)
     } else {
@@ -546,7 +565,9 @@ where
     };
     let search = Query(js::search_params(&query));
     let ctx = Ctx { app: app.clone(), params, headers: headers.clone(), known };
-    let work = match (endpoint.prepare)(ctx, Given { body: &json, query: &search }) {
+    let content_type = header(&headers, "content-type").unwrap_or_default();
+    let given = Given { body: &json, query: &search, raw: &raw, content_type: &content_type };
+    let work = match (endpoint.prepare)(ctx, given) {
         Ok(work) => work,
         Err(Invalid::Body) => return Ok(Reply::error(400, "Invalid input")),
         Err(Invalid::Query) => return Ok(Reply::error(400, "Invalid query")),
@@ -573,6 +594,7 @@ where
                     status: status.unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
                     headers: HeaderMap::new(),
                     body: body.into(),
+                    stream: None,
                 };
                 return Ok(reply
                     .header(header::CONTENT_TYPE, "application/json")
@@ -632,7 +654,8 @@ where
         let tag = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(Sha1::digest(&reply.body));
         let tag = format!("W/\"{tag}\"");
         if header(&headers, "if-none-match").is_some_and(|known| matches(&known, &tag)) {
-            reply = Reply { status: StatusCode::NOT_MODIFIED, headers: HeaderMap::new(), body: Bytes::new() };
+            reply =
+                Reply { status: StatusCode::NOT_MODIFIED, headers: HeaderMap::new(), body: Bytes::new(), stream: None };
         }
         reply = reply.header(header::ETAG, &tag);
     }
@@ -751,6 +774,7 @@ impl Micro {
     fn may_keep(reply: &Reply) -> bool {
         reply.status == StatusCode::OK
             && reply.body.len() <= 64 * 1024
+            && reply.stream.is_none()
             && !reply.headers.contains_key(header::SET_COOKIE)
             && !reply.headers.contains_key(header::CONTENT_ENCODING)
     }

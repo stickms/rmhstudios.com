@@ -257,7 +257,8 @@ async fn ics(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     lines.push(format!("STATUS:{}", if booking.canceled.is_some() { "CANCELLED" } else { "CONFIRMED" }));
     lines.extend(["END:VEVENT".to_owned(), "END:VCALENDAR".to_owned()]);
     let body = lines.iter().map(|line| fold(line)).collect::<Vec<_>>().join("\r\n") + "\r\n";
-    let reply = Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: body.into() };
+    let reply =
+        Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: body.into(), stream: None };
     Ok(reply
         .header(header::CONTENT_TYPE, "text/calendar; charset=utf-8")
         .header(header::CONTENT_DISPOSITION, "attachment; filename=\"office-hours.ics\"")

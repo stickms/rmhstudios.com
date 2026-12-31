@@ -164,7 +164,7 @@ async fn state(ctx: Ctx, which: Which<false>) -> Result<Reply, Fail> {
         return Ok(Reply::error(404, "Canvas not found"));
     };
     let board: Vec<u8> = row.try_get(0)?;
-    let reply = Reply { status: StatusCode::OK, headers: HeaderMap::new(), body: Bytes::from(board) };
+    let reply = Reply { status: StatusCode::OK, headers: HeaderMap::new(), body: Bytes::from(board), stream: None };
     Ok(reply.header(header::CONTENT_TYPE, "application/octet-stream").header(header::CACHE_CONTROL, "no-store"))
 }
 

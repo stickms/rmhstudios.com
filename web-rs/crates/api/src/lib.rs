@@ -2,10 +2,13 @@
 //!
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
+pub mod bus;
 pub mod cache;
 pub mod catalog;
 pub mod chats;
 pub mod client_ip;
+pub mod coins;
+pub mod compress;
 pub mod cursor;
 pub mod db;
 pub mod endpoint;
@@ -19,18 +22,33 @@ pub mod id;
 pub mod idempotency;
 pub mod js;
 pub mod limit;
+pub mod mail;
+pub mod media;
 pub mod metrics;
+pub mod multipart;
+pub mod notify;
+pub mod outbound;
 pub mod paths;
 pub mod people;
+pub mod picture;
 pub mod posts;
 pub mod profile_modules;
+pub mod progress;
+pub mod push;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
 pub mod restrictions;
+pub mod safe_fetch;
+pub mod scores;
 pub mod session;
+pub mod sniff;
+pub mod storage;
+pub mod stream;
 pub mod valid;
+pub mod video;
 pub mod visible;
+pub mod webhooks;
 pub mod zod;
 
 use std::collections::HashMap;
@@ -55,7 +73,11 @@ pub struct App {
     /// Reads that may be a moment behind: the replica, where there is one (`dbRead`).
     pub read: db::Db,
     pub redis: Option<Arc<redis::Redis>>,
+    /// The channels of the streams, shared with Node.
+    pub bus: Arc<bus::Bus>,
     pub cache: Arc<cache::Cache>,
+    /// Files (`storage::Storage`).
+    pub storage: storage::Storage,
     pub limiter: limit::Limiter,
     pub build: Build,
     keys: session::Keys,
@@ -116,6 +138,10 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+    /// The English of the site's own notices, by their keys (`NOTICE_TEMPLATES`).
+    pub notices: HashMap<String, String>,
+    /// The quests, the arcade's challenges and the rules of scored games.
+    pub progress: progress::Catalog,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]
@@ -196,6 +222,11 @@ pub struct Api {
 /// Work that a request began and that goes on without it.
 static WORK: LazyLock<TaskTracker> = LazyLock::new(TaskTracker::new);
 
+/// Work that goes on beside an answer, such as a send to another site. A stop waits for it.
+pub fn beside(work: impl Future<Output = ()> + Send + 'static) {
+    WORK.spawn(work);
+}
+
 /// Waits until no such work is left. For a stop, once no request can come any more.
 pub async fn settled() {
     WORK.close();
@@ -270,8 +301,10 @@ impl Api {
             micro: Micro::new(std::env::var("API_RESPONSE_CACHE_ENTRIES").ok().as_deref()),
             db,
             read,
+            bus: bus::Bus::new(redis.clone()),
             redis,
             build,
+            storage: storage::Storage::from_env(),
         };
         let endpoints = switched(endpoints::all(), &std::env::var("WEB_RS_API_OFF").unwrap_or_default())?;
         let mut headers = vec![
@@ -296,11 +329,17 @@ impl Api {
             redis.start();
         }
         app.cache.start();
+        app.bus.start();
         tokio::spawn(app.db.clone().tidy());
         tokio::spawn(app.read.clone().tidy());
         let (db, read) = (app.db.clone(), app.read.clone());
         tokio::spawn(metrics::publish(app.redis.clone(), move || db.state(&read)));
         tokio::spawn(prove(app.clone(), self.ready.clone()));
+    }
+
+    /// What the endpoints work with, for what runs beside them and for tests.
+    pub fn app(&self) -> &Arc<App> {
+        &self.app
     }
 
     pub fn len(&self) -> usize {
@@ -350,6 +389,9 @@ impl Api {
         let mut response = Response::new(reply.body);
         *response.status_mut() = reply.status;
         *response.headers_mut() = reply.headers;
+        if let Some(stream) = reply.stream {
+            response.extensions_mut().insert(stream);
+        }
         let headers = response.headers_mut();
         if !headers.contains_key(header::CACHE_CONTROL) {
             let kept = if headers.contains_key(header::ETAG) { "private, no-cache" } else { "private, no-store" };
