@@ -33,6 +33,7 @@ mod search;
 mod selling;
 mod settings;
 mod shop;
+mod staking;
 mod tf2_hud;
 mod tf2_loadout;
 mod themes;
@@ -75,6 +76,7 @@ pub fn all() -> Vec<Endpoint> {
         selling::endpoints(),
         settings::endpoints(),
         shop::endpoints(),
+        staking::endpoints(),
         tf2_hud::endpoints(),
         tf2_loadout::endpoints(),
         themes::endpoints(),
