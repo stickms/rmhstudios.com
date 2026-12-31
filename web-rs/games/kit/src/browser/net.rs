@@ -62,6 +62,24 @@ async fn call(method: &str, path: &str, body: Option<&str>) -> Result<Answer, Js
     Ok(Answer { status: answer.status(), text })
 }
 
+/// An answer that never came.
+pub fn nobody() -> Answer {
+    Answer { status: 0, text: String::new() }
+}
+
+/// A form with its files. No time limit: a large file takes as long as it takes.
+pub async fn submit(method: &str, path: &str, data: &web_sys::FormData) -> Answer {
+    let send = async {
+        let request = RequestInit::new();
+        request.set_method(method);
+        request.set_body(data);
+        let answer: Response = JsFuture::from(window().fetch_with_str_and_init(path, &request)).await?.unchecked_into();
+        let text = JsFuture::from(answer.text()?).await?.as_string().unwrap_or_default();
+        Ok::<_, JsValue>(Answer { status: answer.status(), text })
+    };
+    send.await.unwrap_or_else(|_| nobody())
+}
+
 /// Sends a report that outlives the page. Nothing is heard back.
 pub fn beacon(path: &str, body: &impl Serialize) {
     let json = web_sys::BlobPropertyBag::new();

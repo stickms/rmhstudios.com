@@ -22,6 +22,7 @@ import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { definePage } from '@/lib/route/define-page';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
+import { sharedDefine } from '../../vite.shared';
 
 const ROOT = join(import.meta.dirname, '../..');
 const GAMES = join(ROOT, 'web-rs/games');
@@ -36,12 +37,19 @@ interface PageFile {
   /** The faces the first screen is set in, by file name: asked for with the page. */
   fonts?: string[];
   /** An app's other addresses, which its one page script answers too, each with its React route's head. */
-  pages?: { path: string; title: string; description: string; noIndex?: boolean }[];
+  pages?: {
+    path: string;
+    title: string;
+    description: string;
+    noIndex?: boolean;
+  }[];
   /**
    * Sounds and music the game fetches by name, as `public/` has them. The head says where each one is (the CDN, where
    * the site has one): a `meta name="play-media"` the game reads.
    */
   media?: string[];
+  /** The folder of `public/` its sounds or pictures are in, which a CDN may serve (`lib/storage/asset.ts`). */
+  assets?: string;
 }
 
 /** `lib/storage/asset.ts` with what Vite would have compiled into it (`vite.shared.ts`). */
@@ -53,6 +61,14 @@ async function addresses(): Promise<(path: string) => string> {
   return (await import('@/lib/storage/asset')).asset;
 }
 
+/** What goes before a path of `public/<dir>/`: nothing without a CDN, as `asset()` has it. */
+function cdn(dir: string): string {
+  const define = sharedDefine();
+  const base = (JSON.parse(define.__CDN_BASE__!) as string).replace(/\/+$/, '');
+  const version = (JSON.parse(define.__STATIC_ASSET_VERSIONS__!) as Record<string, string>)[dir];
+  return base && version ? `${base}/static/${version}` : base;
+}
+
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
 
 /** A sheet that uses Tailwind, compiled from the classes the game's sources name. */
@@ -62,8 +78,15 @@ async function tailwind(file: string): Promise<string> {
   const { compile } = (await import(pathToFileURL(from.resolve('@tailwindcss/node')).href)) as {
     compile: (
       css: string,
-      options: { base: string; shouldRewriteUrls: boolean; onDependency: () => void },
-    ) => Promise<{ sources: unknown[]; build: (candidates: string[]) => string }>;
+      options: {
+        base: string;
+        shouldRewriteUrls: boolean;
+        onDependency: () => void;
+      },
+    ) => Promise<{
+      sources: unknown[];
+      build: (candidates: string[]) => string;
+    }>;
   };
   const { Scanner } = from('@tailwindcss/oxide') as {
     Scanner: new (options: { sources: unknown[] }) => { scan: () => string[] };
@@ -98,12 +121,20 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
     assetNames: '[name]-[hash]',
     publicPath: FILES,
     external: ['/images/*'],
-    loader: { '.woff2': 'file', '.webp': 'file', '.svg': 'file', '.png': 'file' },
+    loader: {
+      '.woff2': 'file',
+      '.webp': 'file',
+      '.svg': 'file',
+      '.png': 'file',
+    },
     plugins: [
       {
         name: 'game',
         setup(to) {
-          to.onResolve({ filter: /^game$/ }, () => ({ path: own, namespace: 'game' }));
+          to.onResolve({ filter: /^game$/ }, () => ({
+            path: own,
+            namespace: 'game',
+          }));
           to.onLoad({ filter: /.*/, namespace: 'game' }, () => ({
             contents: css,
             loader: 'css',
@@ -148,6 +179,7 @@ async function page(id: string, files: Map<string, Buffer>) {
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
+    assets: own.assets ? cdn(own.assets) : '',
     ground: own.ground,
     ink: own.ink,
     preload: (own.fonts ?? []).map((name) => {

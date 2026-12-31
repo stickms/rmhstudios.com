@@ -30,6 +30,9 @@ pub struct Game {
     /// What the recents keep of it.
     title: Value,
     namespaces: Vec<String>,
+    /// What goes before a path of its files in `public/`: a CDN's address, or nothing.
+    #[serde(default)]
+    assets: String,
     ground: String,
     ink: String,
     preload: Vec<String>,
@@ -192,7 +195,7 @@ impl Games {
                 r#"<script type="application/json" id="play-seed">{seed}</script>"#,
                 r#"<script type="module" src="{base}{js}"></script></body></html>"#,
             ),
-            seed = block(&json!({ "user": user, "title": game.title, "hub": bridge.hub })),
+            seed = block(&json!({ "user": user, "title": game.title, "hub": bridge.hub, "assets": game.assets })),
             base = BASE,
             js = js,
         );

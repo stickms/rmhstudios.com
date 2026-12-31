@@ -2,11 +2,9 @@
 
 export type Trace = (seed: number) => Generator<[act: unknown, state: unknown] | [start: unknown]>;
 
-/** As serde_json writes a value: keys in order, nothing that is undefined. */
+/** As `kit::trace` hashes a value: numbers as script writes them, keys in order, nothing that is undefined. */
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  // serde_json turns to an exponent below 0.00001, script only below 0.000001.
-  if (typeof value === 'number' && Math.abs(value) >= 1e-6 && Math.abs(value) < 1e-5) return value.toExponential();
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   const entries = Object.entries(value).filter(([, v]) => v !== undefined);
   entries.sort(([a], [b]) => (a < b ? -1 : 1));
