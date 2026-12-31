@@ -601,7 +601,18 @@ Worlds of a game that players host in turn ([contract](../docs/hosted-worlds.md)
 crossing, a small Rust service in the web image, carries the packets between them, so that no player learns another's
 address. Without it the site works and everybody can open their own world, but nobody can join another's.
 
-1. Open UDP 24600 to 25000 to the internet, in the machine's firewall (`ufw allow 24600:25000/udp`) and the provider's.
+1. Open UDP 24600 to 25000 to the internet, in both firewalls:
+   - The provider's. On Oracle Cloud that is an ingress rule in the security list of the instance's subnet: not stateless,
+     source `0.0.0.0/0`, UDP, source port empty, destination ports `24600-25000`.
+   - The machine's own. Production runs firewalld, whose rules neither `ufw status` nor `iptables -S` shows:
+
+     ```bash
+     Z=$(sudo firewall-cmd --get-zone-of-interface=enp0s6 2>/dev/null || sudo firewall-cmd --get-default-zone)
+     sudo firewall-cmd --zone="$Z" --add-port=24600-25000/udp
+     sudo firewall-cmd --permanent --zone="$Z" --add-port=24600-25000/udp
+     ```
+
+     With ufw: `ufw allow 24600:25000/udp`.
 2. Make a DNS name that points at the machine itself, for example `play.rmhstudios.com`, with Cloudflare's proxy **off**
    ("DNS only"), since Cloudflare carries no UDP. Whoever looks that name up learns the machine's own address, which the
    proxied names hide. So let the firewall take web traffic (TCP 80 and 443) from
@@ -615,6 +626,9 @@ only when that or its settings changed. Whoever plays through it then is back in
 Without `CROSSING_HOST` it removes the container.
 
 `curl http://127.0.0.1:24600/health` on the machine says how many hosts and lines there are and what was carried.
+`deploy.sh` checks the service only from the machine itself, so it says that the crossing is up even when a firewall lets
+nobody through. If `hosts` stays 0 while somebody hosts a world online, no valid call arrives: look at both firewalls
+first.
 
 `CROSSING_LINES` (400) is how many guests can play at once, over all worlds, and
 `CROSSING_TOTAL_BYTES` (25000000, 200 Mbit/s in and as much out) is what it may take of the machine's line.
