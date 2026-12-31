@@ -1,6 +1,9 @@
 import type { Domain, World } from "./cases";
 import { insert } from "./insert";
-import { ago } from "./rows";
+
+/** One moment for every time the rows are put back. */
+const BEGUN = Date.now();
+const ago = (days: number) => new Date(BEGUN - days * 86_400_000);
 
 const of = (ids: World["ids"], name: string) => `${ids.member}-home-${name}`;
 
@@ -9,14 +12,14 @@ const listings = (ids: World["ids"]) =>
   (
     [
       // The member's own come first: a view of one's own is not counted, so two reads of it say the same.
-      ["mine", ids.member, { priceDroppedAt: ago(2, "day"), priceCents: 140000 }],
+      ["mine", ids.member, { priceDroppedAt: ago(2), priceCents: 140000 }],
       ["mine-sold", ids.member, { status: "SOLD" }],
       ["mine-taken", ids.member, { status: "REMOVED", moderatedAt: "2026-03-01T00:00:00.000Z" }],
       [
         "theirs",
         ids.other,
         {
-          priceDroppedAt: ago(1, "day"),
+          priceDroppedAt: ago(1),
           images: ["/a.jpg", "/b.jpg", "/c.jpg"],
           imageAlts: ["  A\ta\r\n\nroom\u0001\u0085 ", "é".repeat(400) + "👍".repeat(400)],
           aiImages: ["/b.jpg"],
@@ -30,7 +33,7 @@ const listings = (ids: World["ids"]) =>
       ],
       ["theirs-off", ids.other, { status: "RENTED", images: null, imageAlts: null, amenities: null, aiImages: null }],
       ["theirs-taken", ids.other, { status: "REMOVED", moderatedAt: "2026-03-01T00:00:00.000Z" }],
-      ["room", ids.other, { propertyType: "ROOM", priceDroppedAt: ago(40, "day") }],
+      ["room", ids.other, { propertyType: "ROOM", priceDroppedAt: ago(40) }],
       ["room-other", ids.admin, { propertyType: "ROOM" }],
       ["orphan", null, { listingType: "SALE", priceCents: 99999999 }],
       ["unsaved", ids.other, {}],
@@ -91,14 +94,14 @@ async function restore({ db, ids }: World) {
     })),
   );
   const changes = [
-    ["mine", 150000, 140000, "author", ago(2, "day")],
-    ["theirs", 100000, 123000, "feed", ago(20, "day")],
-    ["theirs", 133456, 123456, "author", ago(1, "day")],
-    ["theirs", 133000, 133456, "other", ago(10, "day")],
-    ["room", 160000, 150000, "author", ago(40, "day")],
-    ["unsaved", 0, 150000, "author", ago(3, "day")],
-    ["orphan", 100000000, 99999999, "feed", ago(3, "day")],
-    ...Array.from({ length: 22 }, (_, n) => ["room-other", 200000 + n * 333, 150000, "author", ago(50 + n, "day")] as const),
+    ["mine", 150000, 140000, "author", ago(2)],
+    ["theirs", 100000, 123000, "feed", ago(20)],
+    ["theirs", 133456, 123456, "author", ago(1)],
+    ["theirs", 133000, 133456, "other", ago(10)],
+    ["room", 160000, 150000, "author", ago(40)],
+    ["unsaved", 0, 150000, "author", ago(3)],
+    ["orphan", 100000000, 99999999, "feed", ago(3)],
+    ...Array.from({ length: 22 }, (_, n) => ["room-other", 200000 + n * 333, 150000, "author", ago(50 + n)] as const),
   ] as const;
   await insert(
     db,
@@ -203,6 +206,13 @@ const newWatch = (rest: Record<string, unknown> = {}) => ({ label: "  New <one> 
 export const homes: Domain = {
   name: "homes",
   async seed(world) {
+    // Its own statement inside, so that it looks after it has waited: Node does not wait for a view it counts.
+    await world.db.query(
+      `create or replace function rust_home_views(text) returns jsonb language plpgsql volatile as $$
+       begin perform pg_sleep(0.1);
+       return (select jsonb_agg(jsonb_build_array(id, status, "viewsCount", "updatedAt" > '2026-06-01') order by id)
+         from home_listing where id like $1); end $$`,
+    );
     await restore(world);
     return {};
   },
@@ -224,9 +234,10 @@ export const homes: Domain = {
     },
     {
       endpoint: "GET /api/homes/listings/$id",
-      paths: at(""),
+      // The first ones count no view for `member` or `other`, who are asked twice in a row.
+      paths: at("", ["theirs-taken", ...NAMES]),
       before: restore,
-      rows: listingRows,
+      rows: ({ ids }) => [{ text: `select rust_home_views($1)`, values: [`${of(ids, "")}%`] }],
     },
     {
       endpoint: "DELETE /api/homes/listings/$id",
@@ -262,6 +273,7 @@ export const homes: Domain = {
         { note: " \u0002 " },
         { note: "👍".repeat(1000) },
         { note: "👍".repeat(1001) },
+        { note: `a${"👍".repeat(2500)}` },
         { note: "a".repeat(1000) + " ".repeat(3000) },
         { note: "a".repeat(4001) },
         { note: null },
@@ -360,6 +372,9 @@ export const homes: Domain = {
         newWatch({ listingType: "LEASE" }),
         newWatch({ label: "   " }),
         newWatch({ label: "a".repeat(121) }),
+        newWatch({ label: "👍".repeat(61), locationLabel: "👍".repeat(101) }),
+        newWatch({ label: `a${"👍".repeat(119)}`, locationLabel: `a${"👍".repeat(199)}` }),
+        newWatch({ label: "👍".repeat(121) }),
         {},
         "{",
       ],

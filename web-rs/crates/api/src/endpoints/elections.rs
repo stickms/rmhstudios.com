@@ -3,6 +3,8 @@
 //! The rest of the desk is Node's: what needs the live results (asked of other sites and kept in Node's memory), and what
 //! goes through the realtime channel of Node's process (chat, reactions, the streams, a host changing a room's screen).
 
+use std::ops::RangeInclusive;
+
 use http::{Method, StatusCode, header};
 use serde::Serialize;
 use tokio_postgres::Row;
@@ -40,6 +42,11 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/elections/rooms/$code", room).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::DELETE, "/api/elections/rooms/$code", delete_room).limit(WRITE),
     ]
+}
+
+/// `z.string().min(…).max(…)`: Zod counts characters, not the UTF-16 units that `valid::text` counts.
+fn string(length: RangeInclusive<usize>) -> impl Fn(&Json) -> Result<&str, valid::No> {
+    move |value| value.as_str().filter(|text| length.contains(&text.chars().count())).ok_or(valid::No)
 }
 
 /* ── The calendar (`lib/elections/calendar.ts`) ────────────────────────── */
@@ -252,10 +259,10 @@ impl Input for NewLeague {
         let fields = valid::object(given.body)?;
         let name = fields.get("name").and_then(Json::as_str).ok_or(Invalid::Body)?;
         let name = js::one_line(&name.chars().filter(|c| u32::from(*c) > 31).collect::<String>());
-        if !(2..=60).contains(&js::len(&name)) {
+        if !(2..=60).contains(&name.chars().count()) {
             return Err(Invalid::Body);
         }
-        let cycle = fields.must("cycle", valid::text(4..=10))?.to_owned();
+        let cycle = fields.must("cycle", string(4..=10))?.to_owned();
         Ok(NewLeague { name, cycle })
     }
 }
@@ -441,7 +448,7 @@ struct OfCycle(String);
 
 impl Input for OfCycle {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let cycle = given.query.text("cycle", 0..=10)?.ok_or(Invalid::Query)?;
+        let cycle = given.query.last("cycle").filter(|cycle| cycle.chars().count() <= 10).ok_or(Invalid::Query)?;
         Ok(OfCycle(cycle.to_owned()))
     }
 }
@@ -513,9 +520,15 @@ impl Input for NewRoom {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
         let fields = valid::object(given.body)?;
         Ok(NewRoom {
-            name: fields.must("name", valid::trimmed(2..=60))?.to_owned(),
+            name: fields
+                .get("name")
+                .and_then(Json::as_str)
+                .map(js::trim)
+                .filter(|name| (2..=60).contains(&name.chars().count()))
+                .ok_or(Invalid::Body)?
+                .to_owned(),
             visibility: fields.must("visibility", valid::one_of(&["PUBLIC", "PRIVATE"]))?,
-            cycle: fields.must("cycle", valid::text(0..=10))?.to_owned(),
+            cycle: fields.must("cycle", string(0..=10))?.to_owned(),
             config: fields.get("config").cloned(),
         })
     }
@@ -602,7 +615,7 @@ fn default_config() -> Json {
 
 /// `paneSchema`: the pane as it is kept, or None for one it refuses.
 fn read_pane(raw: &Json) -> Option<Json> {
-    let id = raw.get("id")?.as_str().filter(|id| (1..=24).contains(&js::len(id)))?;
+    let id = string(1..=24)(raw.get("id")?).ok()?;
     let kind = raw.get("kind")?.as_str()?;
     let chosen = |name: &str, names: &[&str], fallback: &str| match raw.get(name) {
         None => Some(text(fallback)),
@@ -616,7 +629,7 @@ fn read_pane(raw: &Json) -> Option<Json> {
         "stream" => {
             let url = match raw.get("url") {
                 None => "",
-                Some(value) => value.as_str().filter(|url| js::len(url) <= 300)?,
+                Some(value) => string(0..=300)(value).ok()?,
             };
             vec![("url", text(url))]
         }

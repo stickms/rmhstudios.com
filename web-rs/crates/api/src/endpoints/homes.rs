@@ -5,6 +5,8 @@
 //! is posted or edited (its address is looked up and its watchers are told). Of `GET /api/homes/listings` only the
 //! member's own two lists are answered here; the search is left to Node (`Fail::Node`).
 
+use std::ops::RangeInclusive;
+
 use http::{Method, header};
 use serde::Serialize;
 use tokio_postgres::Row;
@@ -47,6 +49,18 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::PATCH, "/api/homes/watches", set_watch).limit(WATCH),
         endpoint(Method::DELETE, "/api/homes/watches", delete_watch).limit(WATCH),
     ]
+}
+
+/// `z.string().min(…).max(…)`: Zod counts characters, not the UTF-16 units that `valid::text` counts.
+fn string(length: RangeInclusive<usize>) -> impl Fn(&Json) -> Result<&str, No> {
+    move |value| value.as_str().filter(|text| length.contains(&text.chars().count())).ok_or(No)
+}
+
+/// `text.slice(0, most)` as the database gets it: half of a character of two units is written as U+FFFD.
+fn sliced(text: &str, most: usize) -> String {
+    let head = js::head(text, most);
+    let half = head.len() < text.len() && js::len(head) < most;
+    format!("{head}{}", if half { "\u{fffd}" } else { "" })
 }
 
 /// `Math.round`.
@@ -145,7 +159,7 @@ fn clean_alt(value: &str) -> String {
             out.push(c);
         }
     }
-    js::head(js::trim(&out), 1000).to_owned()
+    sliced(js::trim(&out), 1000)
 }
 
 fn read_row(row: &Row, viewer: Option<&str>) -> Result<Loaded, Fail> {
@@ -250,7 +264,7 @@ async fn listings(ctx: Ctx, query: crate::endpoint::Query) -> Result<Reply, Fail
         return Err(Fail::Node);
     }
     let Some(viewer) = ctx.member().map(|user| user.id.clone()) else {
-        return Ok(Reply::error(401, "Unauthorized"));
+        return Ok(Reply::error(401, "Unauthorized").header(header::CACHE_CONTROL, "private, no-store"));
     };
     let found = own_listings(&ctx, &viewer, scope == "mine").await;
     match found {
@@ -259,13 +273,14 @@ async fn listings(ctx: Ctx, query: crate::endpoint::Query) -> Result<Reply, Fail
             struct Listings {
                 listings: Vec<Listing>,
             }
-            Reply::json(&Listings { listings })
+            // Node's route says nothing of who may keep it, and so does this: no `Vary: Cookie`.
+            Ok(Reply::json(&Listings { listings })?.header(header::CACHE_CONTROL, "private, no-store"))
         }
         Err(error) => {
             if let Fail::Broke(broke) = &error {
                 crate::metrics::error("GET /api/homes/listings", &broke.why, None);
             }
-            Ok(Reply::error(502, "Search is unavailable right now."))
+            Ok(Reply::error(502, "Search is unavailable right now.").header(header::CACHE_CONTROL, "private, no-store"))
         }
     }
 }
@@ -384,7 +399,7 @@ struct Note(Option<String>);
 impl Input for Note {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let note = normal_note(valid::object(given.body)?.must("note", valid::text(0..=4000))?);
+        let note = normal_note(valid::object(given.body)?.must("note", string(0..=4000))?);
         if note.as_ref().is_some_and(|note| note.chars().count() > 1000) {
             return Err(Invalid::Body);
         }
@@ -465,7 +480,7 @@ struct Ids(String);
 
 impl Input for Ids {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let ids = given.query.text("ids", 0..=1000)?.ok_or(Invalid::Query)?;
+        let ids = given.query.last("ids").filter(|ids| ids.chars().count() <= 1000).ok_or(Invalid::Query)?;
         let known = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | ',' | '-') || js::is_space(c);
         if !ids.chars().all(known) {
             return Err(Invalid::Query);
@@ -754,7 +769,13 @@ fn new_watch(body: &Json) -> Result<NewWatch, No> {
         Ok(value.map(|value| round(value * 100.0).min(f64::from(i32::MAX)) as i32))
     };
     Ok(NewWatch {
-        label: js::head(fields.must("label", valid::trimmed(1..=120))?, 120).to_owned(),
+        label: fields
+            .get("label")
+            .and_then(Json::as_str)
+            .map(js::trim)
+            .filter(|label| (1..=120).contains(&label.chars().count()))
+            .map(|label| sliced(label, 120))
+            .ok_or(No)?,
         listing_type: fields.nullable("listingType", valid::one_of(&["RENT", "SALE"]))?.flatten(),
         property_types: fields
             .maybe("propertyTypes", valid::array(0..=6, type_of))?
@@ -763,10 +784,10 @@ fn new_watch(body: &Json) -> Result<NewWatch, No> {
             .map(str::to_owned)
             .collect(),
         location: fields
-            .nullable("locationLabel", valid::text(0..=200))?
+            .nullable("locationLabel", string(0..=200))?
             .flatten()
             .filter(|label| !label.is_empty())
-            .map(str::to_owned),
+            .map(|label| sliced(label, 200)),
         lat: fields.nullable("lat", number(-90.0, 90.0))?.flatten(),
         lng: fields.nullable("lng", number(-180.0, 180.0))?.flatten(),
         radius: fields.nullable("radiusKm", number(1.0, 500.0))?.flatten().map(|km| round(km).clamp(1.0, 500.0) as i32),
@@ -788,10 +809,6 @@ impl Input for NewWatch {
 
 async fn create_watch(ctx: Ctx, new: NewWatch) -> Result<Reply, Fail> {
     let me = ctx.me()?.id.clone();
-    // 100 million dollars are more cents than the column holds: Node's insert fails there.
-    if [new.min_cents, new.max_cents].contains(&Some(i32::MAX)) {
-        return Err(Fail::broke("a price past what the column holds"));
-    }
     let sql = r#"select count(*) from home_watch where "userId" = $1"#;
     let count: i64 = match ctx.db.one("homeWatch.count", sql, &[&me]).await? {
         Some(row) => row.try_get(0)?,
@@ -799,6 +816,10 @@ async fn create_watch(ctx: Ctx, new: NewWatch) -> Result<Reply, Fail> {
     };
     if count >= MOST_WATCHES {
         return Ok(Reply::error(409, "You have reached the maximum number of watches."));
+    }
+    // More cents than the column holds: Node's insert fails there.
+    if [new.min_cents, new.max_cents].contains(&Some(i32::MAX)) {
+        return Err(Fail::broke("a price past what the column holds"));
     }
     let mut sql = Sql::new(
         r#"insert into home_watch (id, "userId", label, "listingType", "propertyTypes", "locationLabel", lat, lng,
@@ -843,7 +864,7 @@ impl Input for Toggle {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
         let read = || -> Result<Toggle, No> {
             let fields = valid::object(given.body)?;
-            let id = fields.must("id", valid::text(1..=64))?.to_owned();
+            let id = fields.must("id", string(1..=64))?.to_owned();
             Ok(Toggle { id, active: fields.must("active", valid::boolean)? })
         };
         read().map_err(|_| Invalid::Saying(Box::new(Reply::error(400, "Invalid request"))))
