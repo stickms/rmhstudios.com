@@ -97,7 +97,8 @@ pub struct Member {
 pub struct Label {
     pub id: String,
     pub label: String,
-    pub language: Option<String>,
+    pub lang: Option<String>,
+    pub cue_count: f64,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
