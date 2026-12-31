@@ -545,6 +545,157 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/tools/cron",
+        route: "/_site/tools/",
+        title: "Cron Expression Helper | RMH Studios",
+        description: "Check a cron expression field by field and see the next times it runs, in your time zone or UTC.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_clock.css"))),
+        script: true,
+        parts: &["tool_clock"],
+        draw: |_, _| tool::frame("cron", "tool_clock", tool_forms::clock::cron),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/cron-builder",
+        route: "/_site/tools/",
+        title: "Cron Expression Builder | RMH Studios",
+        description: "Build a cron expression from plain choices for each field and preview its next runs.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_clock.css"))),
+        script: true,
+        parts: &["tool_clock"],
+        draw: |_, _| tool::frame("cron-builder", "tool_clock", tool_forms::clock::cron_builder),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/timezones",
+        route: "/_site/tools/",
+        title: "Time Zone Converter | RMH Studios",
+        description: "See one moment in several time zones at once, with offsets, day changes and working hours, for planning a call.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_clock.css"))),
+        script: true,
+        parts: &["tool_clock"],
+        draw: |_, _| tool::frame("timezones", "tool_clock", tool_forms::clock::timezones),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/locale",
+        route: "/_site/tools/",
+        title: "Number and Date Locale Formatter | RMH Studios",
+        description: "See how a number, currency, date, list or plural reads in 25 locales, using your browser's Intl.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_clock.css"))),
+        script: true,
+        parts: &["tool_clock"],
+        draw: |_, _| tool::frame("locale", "tool_clock", tool_forms::clock::locale),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/metadata",
+        route: "/_site/tools/",
+        title: "Metadata Editor for Music, Books and Photos | RMH Studios",
+        description: "Edit the tags, covers and track numbers of whole albums, book covers, photo dates and locations, and video, PDF and Word details in your browser. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_metadata.css"))),
+        script: true,
+        parts: &["tool_metadata"],
+        draw: |_, _| tool::frame("metadata", "tool_metadata", tool_forms::metadata::metadata),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/crop",
+        route: "/_site/tools/",
+        title: "Image, GIF and Video Cropper | RMH Studios",
+        description: "Crop a picture, GIF or video in your browser to any shape, keep its format or save it as another, and fit it under a size. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_pictures.css"))),
+        script: true,
+        parts: &["tool_pictures"],
+        draw: |_, _| tool::frame("crop", "tool_pictures", tool_forms::pictures::crop),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/compress",
+        route: "/_site/tools/",
+        title: "File Compressor | RMH Studios",
+        description: "Make videos, sound, GIFs and photos smaller or resize them, fit them under a size, or pack any files into a ZIP or GZIP, in your browser. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_pictures.css"))),
+        script: true,
+        parts: &["tool_pictures"],
+        draw: |_, _| tool::frame("compress", "tool_pictures", tool_forms::pictures::compress),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/convert",
+        route: "/_site/tools/",
+        title: "File Converter | RMH Studios",
+        description: "Convert video, audio, GIFs, pictures and data files in your browser. Pull the sound or frames from a video, turn a GIF into an MP4. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_pictures.css"))),
+        script: true,
+        parts: &["tool_pictures"],
+        draw: |_, _| tool::frame("convert", "tool_pictures", tool_forms::pictures::convert),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/clip",
+        route: "/_site/tools/",
+        title: "Video and GIF Clipper | RMH Studios",
+        description: "Cut the part you want from a video, song or GIF in your browser, keep its format or save it as another, and fit it under a size. Nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_pictures.css"))),
+        script: true,
+        parts: &["tool_pictures"],
+        draw: |_, _| tool::frame("clip", "tool_pictures", tool_forms::pictures::clip),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/pdf",
+        route: "/_site/tools/",
+        title: "PDF Editor | RMH Studios",
+        description: "Change the text in a PDF or a scan, erase, sign, fill in forms and rearrange pages. It all happens in your browser and nothing is uploaded.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/tool.css"),
+            include_str!("../../../../../app/palettes/pdf.css"),
+            include_str!("../../sheets/tool_pdf.css")
+        )),
+        script: true,
+        parts: &["tool_pdf"],
+        draw: |_, _| tool::frame("pdf", "tool_pdf", tool_forms::pdf::pdf),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/ocr",
+        route: "/_site/tools/",
+        title: "Image to Text (OCR) | RMH Studios",
+        description: "Copy the text out of a photo, scan, screenshot or PDF, in 12 languages. It is read in your browser and nothing is uploaded.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_ocr.css"))),
+        script: true,
+        parts: &["tool_ocr"],
+        draw: |_, _| tool::frame("ocr", "tool_ocr", tool_forms::ocr::ocr),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/downloader",
+        route: "/_site/tools/",
+        title: "X, Instagram and TikTok Downloader | RMH Studios",
+        description: "Paste links to public X, Instagram and TikTok posts to save their videos and pictures, split carousels, convert or compress them, and put music over photos.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/tool.css"),
+            include_str!("../../sheets/tool_pictures.css"),
+            include_str!("../../sheets/tool_downloader.css")
+        )),
+        script: true,
+        parts: &["tool_downloader"],
+        draw: |_, _| tool::frame("downloader", "tool_downloader", tool_forms::downloader::downloader),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/calc",
+        route: "/_site/tools/",
+        title: "Calculator Scratchpad | RMH Studios",
+        description: "A calculator that works line by line, with named values, percentages and functions, like a notepad that does the sums.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_clock.css"))),
+        script: true,
+        parts: &["tool_clock"],
+        draw: |_, _| tool::frame("calc", "tool_clock", tool_forms::clock::calc),
+        ..PAGE
+    },
+    Page {
         path: "/tools/health",
         route: "/_site/tools/",
         title: "BMI and Daily Calorie Calculator | RMH Studios",
@@ -641,6 +792,50 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["tool_words"],
         draw: |_, _| tool::frame("typing", "tool_words", tool_forms::words::typing),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/hash",
+        route: "/_site/tools/",
+        title: "Hash Generator and Checksum Verifier | RMH Studios",
+        description: "MD5, SHA-1, SHA-256, SHA-384 and SHA-512 of text or a file, computed on your device, and a checksum check.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_secrets.css"))),
+        script: true,
+        parts: &["tool_secrets"],
+        draw: |_, _| tool::frame("hash", "tool_secrets", tool_forms::secrets::hash),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/password",
+        route: "/_site/tools/",
+        title: "Password and Passphrase Generator | RMH Studios",
+        description: "Generate strong random passwords and passphrases on your device, with exact entropy, and check a password’s strength.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_secrets.css"))),
+        script: true,
+        parts: &["tool_secrets"],
+        draw: |_, _| tool::frame("password", "tool_secrets", tool_forms::secrets::password),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/datauri",
+        route: "/_site/tools/",
+        title: "Base64 Image and SVG Optimizer | RMH Studios",
+        description: "Turn a picture into a data URI, turn a data URI back into a picture, and shrink SVG files.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_secrets.css"))),
+        script: true,
+        parts: &["tool_secrets"],
+        draw: |_, _| tool::frame("datauri", "tool_secrets", tool_forms::secrets::datauri),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/qr",
+        route: "/_site/tools/",
+        title: "QR Code Generator | RMH Studios",
+        description: "Make a QR code for a link, Wi-Fi login, contact or email in your browser, and download it as PNG or SVG.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_secrets.css"))),
+        script: true,
+        parts: &["tool_secrets"],
+        draw: |_, _| tool::frame("qr", "tool_secrets", tool_forms::secrets::qr),
         ..PAGE
     },
     Page {
@@ -875,6 +1070,30 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/tools/bingo",
+        route: "/_site/tools/",
+        title: "Bingo Card Maker and Caller, Free and Printable | RMH Studios",
+        description: "Make sets of word bingo cards or 75-ball and 90-ball number cards. Edit them with other people, print them, share a link to play on a phone, and call the game from the same page.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_bingo.css"))),
+        script: true,
+        parts: &["tool_bingo"],
+        member_asks: Some(|_| vec!["/api/toolbox/bingo-sets".into()]),
+        draw: tool_forms::bingo::home,
+        ..PAGE
+    },
+    Page {
+        path: "/tools/bingo/:id",
+        route: "/_site/tools/",
+        title: "Bingo set | RMH Studios",
+        description: "A set of bingo cards to print, or to play and call on this page.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_bingo.css"))),
+        script: true,
+        parts: &["tool_bingo"],
+        asks: Some(tool_forms::bingo::asks),
+        draw: tool_forms::bingo::set,
+        ..PAGE
+    },
+    Page {
         path: "/tools/coin",
         route: "/_site/tools/",
         title: "Coin Flip and Random Number | RMH Studios",
@@ -1048,6 +1267,94 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["tool_dev"],
         draw: |_, _| tool::frame("http-status", "tool_dev", tool_forms::dev::http_status),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/regex",
+        route: "/_site/tools/",
+        title: "Regex Builder and Tester (JavaScript) | RMH Studios",
+        description: "Build a JavaScript regular expression from pieces, examples or a description, then test it with highlighted matches and groups, read a plain-English explanation and copy it as code.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_inspect.css"))),
+        script: true,
+        parts: &["tool_inspect"],
+        draw: |_, _| tool::frame("regex", "tool_inspect", tool_forms::inspect::regex),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/colorblind",
+        route: "/_site/tools/",
+        title: "Color Blindness Simulator | RMH Studios",
+        description: "See colours and pictures as people with protanopia, deuteranopia, tritanopia or no colour vision see them.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_inspect.css"))),
+        script: true,
+        parts: &["tool_inspect"],
+        draw: |_, _| tool::frame("colorblind", "tool_inspect", tool_forms::inspect::colorblind),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/json",
+        route: "/_site/tools/",
+        title: "JSON Formatter and Validator | RMH Studios",
+        description: "Validate JSON with the exact line and column of any error, then format, minify or sort it. Runs in your browser.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("json", "tool_format", tool_forms::format::json),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/csv",
+        route: "/_site/tools/",
+        title: "CSV to JSON Converter | RMH Studios",
+        description: "Convert CSV to JSON and JSON to CSV in your browser, with quoted fields, any delimiter and a table preview.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("csv", "tool_format", tool_forms::format::csv),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/data",
+        route: "/_site/tools/",
+        title: "YAML, JSON and TOML Converter | RMH Studios",
+        description: "Convert between YAML, JSON and TOML. Edit either side and the other follows.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("data", "tool_format", tool_forms::format::data),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/markdown",
+        route: "/_site/tools/",
+        title: "Markdown Previewer | RMH Studios",
+        description: "Write Markdown and see it rendered as you type, with tables and task lists, then copy the HTML.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("markdown", "tool_format", tool_forms::format::markdown),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/sql",
+        route: "/_site/tools/",
+        title: "SQL Formatter and Minifier | RMH Studios",
+        description: "Format SQL for PostgreSQL, MySQL, SQLite, SQL Server, BigQuery and more, or minify it.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("sql", "tool_format", tool_forms::format::sql),
+        ..PAGE
+    },
+    Page {
+        path: "/tools/codeformat",
+        route: "/_site/tools/",
+        title: "Code Beautifier and Minifier | RMH Studios",
+        description: "Beautify or minify JavaScript, TypeScript, CSS, HTML and JSON in your browser.",
+        sheet: Some(concat!(include_str!("../../sheets/tool.css"), include_str!("../../sheets/tool_format.css"))),
+        script: true,
+        parts: &["tool_format"],
+        draw: |_, _| tool::frame("codeformat", "tool_format", tool_forms::format::codeformat),
         ..PAGE
     },
     Page {

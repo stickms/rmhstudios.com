@@ -31,6 +31,7 @@ import { getPremiumTheme } from '@/lib/shop/themes';
 import { deriveAppliedTheme } from '@/lib/themes/tokens';
 import { roadmap } from '@/components/roadmap/roadmap-data';
 import { eraKindFor } from '@/components/roadmap/roadmap-model';
+import { PASSPHRASE_WORDS } from '@/lib/toolbox/password-words';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@/lib/security-report-schema';
 import { DEVELOPER_DOCS_URL, docsUrl } from '@/lib/docs-site';
 import { endpointsByGroup } from '@/lib/api/registry';
@@ -353,6 +354,8 @@ export function pageData(sheets: Record<string, string>) {
   return {
     shell: { ...shell(), sheets },
     emoji: emoji(),
+    // What the passphrase maker draws from, asked for by the browser.
+    'password-words': PASSPHRASE_WORDS,
     'post-badges': badges(),
     profile: profile(),
     'device-data': deviceData(),

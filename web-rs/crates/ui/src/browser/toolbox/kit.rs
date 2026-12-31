@@ -6,7 +6,10 @@ use std::rc::Rc;
 use js_sys::{Array, Object, Reflect};
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{Element, Event, HtmlButtonElement, HtmlElement, HtmlInputElement, HtmlTextAreaElement, KeyboardEvent};
+use web_sys::{
+    Blob, ClipboardEvent, DragEvent, Element, Event, File, FileList, HtmlButtonElement, HtmlElement, HtmlInputElement,
+    HtmlTextAreaElement, KeyboardEvent,
+};
 
 use crate::browser::dom::{all, find, set_attr};
 use crate::browser::{listen, page_locale, select};
@@ -307,6 +310,211 @@ impl Tool {
             );
         });
     }
+}
+
+impl Tool {
+    /// The library `name` (`components/toolbox/widgets/`): its script is asked for the first time, and what it
+    /// registered is given back. None where it could not be loaded.
+    pub async fn library(&self, name: &str) -> Option<JsValue> {
+        let held = || global("__rmhTools").map(|all| get(&all, name)).filter(|library| library.is_object());
+        if let Some(library) = held() {
+            return Some(library);
+        }
+        let src = self.root.get_attribute(&["data-lib-", name].concat())?;
+        let script = document().create_element("script").ok()?;
+        set_attr(&script, "type", Some("module"));
+        set_attr(&script, "src", Some(&src));
+        let loaded = js_sys::Promise::new(&mut |done, failed| {
+            let script = script.unchecked_ref::<HtmlElement>();
+            script.set_onload(Some(&done));
+            script.set_onerror(Some(&failed));
+        });
+        document().head()?.append_child(&script).ok()?;
+        let loaded = wasm_bindgen_futures::JsFuture::from(loaded).await;
+        if loaded.is_err() {
+            // So that the next try asks again.
+            script.remove();
+            return None;
+        }
+        held()
+    }
+
+    /// Hands every file that comes in by the drop zone `name` (`pages::tool::drop_zone`) to `took`.
+    pub fn files(&self, name: &str, took: impl Fn(&Tool, Vec<File>) + 'static) {
+        let Some(zone) = self.get::<HtmlElement>(&["[data-drop='", name, "']"].concat()) else { return };
+        let Some(input) = find::<HtmlInputElement>(&zone, "input[type=file]") else { return };
+        let multiple = input.multiple();
+        let accept = input.accept();
+        let tool = self.clone();
+        let take: Rc<dyn Fn(Vec<File>)> = Rc::new(move |mut files: Vec<File>| {
+            if !multiple {
+                files.truncate(1);
+            }
+            if !files.is_empty() {
+                took(&tool, files);
+            }
+        });
+        if let Some(choose) = find::<HtmlElement>(&zone, "[data-choose]") {
+            let input = input.clone();
+            listen(&choose, "click", false, move |_| input.click());
+        }
+        let (picked, took) = (input.clone(), take.clone());
+        listen(&input, "change", false, move |_| {
+            took(list(picked.files()));
+            picked.set_value("");
+        });
+        let release = find::<Element>(&zone, "[data-release]");
+        for kind in ["dragenter", "dragover", "dragleave", "drop"] {
+            let (zone, took, release) = (zone.clone(), take.clone(), release.clone());
+            listen(&zone.clone(), kind, false, move |event| {
+                let drag = event.unchecked_ref::<DragEvent>();
+                let over = match event.type_().as_str() {
+                    "dragleave" => drag
+                        .related_target()
+                        .and_then(|to| to.dyn_into::<web_sys::Node>().ok())
+                        .is_some_and(|to| zone.contains(Some(&to))),
+                    "drop" => false,
+                    _ => true,
+                };
+                if event.type_() != "dragleave" {
+                    event.prevent_default();
+                }
+                set_attr(&zone, "data-over", over.then_some(""));
+                if let Some(release) = &release {
+                    let words = if over { release.get_attribute("data-release") } else { None };
+                    let words = words.unwrap_or_default();
+                    if release.text_content().as_deref() != Some(&words) {
+                        release.set_text_content(Some(&words));
+                    }
+                }
+                if event.type_() == "drop" {
+                    took(list(drag.data_transfer().and_then(|data| data.files())));
+                }
+            });
+        }
+        let took = take.clone();
+        listen(&window(), "paste", false, move |event| {
+            let pasted = event.unchecked_ref::<ClipboardEvent>();
+            if event.default_prevented() {
+                return;
+            }
+            let data = pasted.clipboard_data();
+            let files = list(data.as_ref().and_then(web_sys::DataTransfer::files));
+            if files.is_empty() {
+                return;
+            }
+            let target = event.target().and_then(|t| t.dyn_into::<Element>().ok());
+            let at = |selector: &str| target.as_ref().is_some_and(|t| closest(t, selector).is_some());
+            // A copied cell or document is text and a picture of it at once: in a text field the text is wanted.
+            let text = data.is_some_and(|data| data.types().includes(&"text/plain".into(), 0));
+            if at("[contenteditable='true']") || (text && at("input:not([type='file']), textarea")) {
+                return;
+            }
+            event.prevent_default();
+            took(files);
+        });
+        self.paste_button(&zone, &accept, take);
+    }
+
+    /// A phone or tablet has no Ctrl+V: a button reads the clipboard, where the tool takes a picture.
+    fn paste_button(&self, zone: &Element, accept: &str, take: Rc<dyn Fn(Vec<File>)>) {
+        let Some(button) = find::<Element>(zone, "[data-paste]") else { return };
+        let clipboard: JsValue = window().navigator().clipboard().into();
+        let coarse = window().match_media("(pointer: coarse)").ok().flatten().is_some_and(|m| m.matches());
+        let takes_pictures = accept.is_empty()
+            || accept.split(',').map(str::trim).any(|rule| matches!(rule, "image/*" | "image/png" | ".png"));
+        if !coarse || !takes_pictures || !get(&clipboard, "read").is_function() {
+            return;
+        }
+        set_attr(&button, "hidden", None);
+        let tool = self.clone();
+        listen(&button, "click", false, move |_| {
+            let (tool, clipboard, take) = (tool.clone(), clipboard.clone(), take.clone());
+            leptos::task::spawn_local(async move {
+                match pictures_on(&clipboard).await {
+                    None => {
+                        toast::error(tool.say("paste-blocked"));
+                    }
+                    Some(files) if files.is_empty() => {
+                        toast::error(tool.say("paste-empty"));
+                    }
+                    Some(files) => take(files),
+                }
+            });
+        });
+    }
+}
+
+async fn resolved(value: Option<JsValue>) -> Option<JsValue> {
+    let promise: js_sys::Promise = value?.dyn_into().ok()?;
+    wasm_bindgen_futures::JsFuture::from(promise).await.ok()
+}
+
+/// The pictures on the clipboard, as named files; None where it could not be read. For a tool with a Paste button
+/// of its own beside the drop zone's.
+pub async fn clipboard_pictures() -> Option<Vec<File>> {
+    pictures_on(&window().navigator().clipboard().into()).await
+}
+
+/// The pictures on the clipboard, as named files; None where it could not be read.
+async fn pictures_on(clipboard: &JsValue) -> Option<Vec<File>> {
+    let items: Array = resolved(call(clipboard, "read", &[])).await?.dyn_into().ok()?;
+    let mut out = Vec::new();
+    for item in items.iter() {
+        let types: Array = get(&item, "types").dyn_into().ok()?;
+        // One item is one thing in several formats, so one of them is enough.
+        let Some(kind) = types.iter().filter_map(|t| t.as_string()).find(|t| t.starts_with("image/")) else {
+            continue;
+        };
+        let blob: Blob = resolved(call(&item, "getType", &[kind.as_str().into()])).await?.dyn_into().ok()?;
+        let ext = match kind.as_str() {
+            "image/jpeg" => "jpg",
+            "image/svg+xml" => "svg",
+            other => &other["image/".len()..],
+        };
+        let options = object(&[("type", &kind)]);
+        let parts = Array::of1(&blob);
+        let file = construct(&global("File")?, &[parts.into(), ["pasted.", ext].concat().into(), options])?;
+        out.push(file.dyn_into().ok()?);
+    }
+    Some(out)
+}
+
+pub fn list(files: Option<FileList>) -> Vec<File> {
+    files.map(|files| (0..files.length()).filter_map(|i| files.get(i)).collect()).unwrap_or_default()
+}
+
+/// What a file or blob holds.
+pub async fn bytes(blob: &Blob) -> Option<Vec<u8>> {
+    let buffer = wasm_bindgen_futures::JsFuture::from(blob.array_buffer()).await.ok()?;
+    Some(js_sys::Uint8Array::new(&buffer).to_vec())
+}
+
+/// A blob of `bytes` of the kind `mime`.
+pub fn blob(bytes: &[u8], mime: &str) -> Option<Blob> {
+    let parts = Array::of1(&js_sys::Uint8Array::from(bytes));
+    construct(&global("Blob")?, &[parts.into(), object(&[("type", mime)])])?.dyn_into().ok()
+}
+
+/// Saves `blob` to the reader's device as `name`.
+pub fn save(blob: &Blob, name: &str) {
+    let Ok(url) = web_sys::Url::create_object_url_with_blob(blob) else { return };
+    let link = document().create_element("a").ok().and_then(|a| a.dyn_into::<HtmlElement>().ok());
+    if let (Some(link), Some(body)) = (link, document().body()) {
+        set_attr(&link, "href", Some(&url));
+        set_attr(&link, "download", Some(name));
+        if body.append_child(&link).is_ok() {
+            link.click();
+            link.remove();
+        }
+    }
+    // Some browsers read the address after the press has returned.
+    set_timeout(
+        move || {
+            let _ = web_sys::Url::revoke_object_url(&url);
+        },
+        std::time::Duration::from_secs(60),
+    );
 }
 
 pub fn value_of(element: &Element) -> String {
