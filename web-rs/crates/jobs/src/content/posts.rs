@@ -35,7 +35,7 @@ struct Event<'a> {
 }
 
 /// Into the author's recycle bin. Whether this call was the one that put it there.
-async fn soft_delete(ctx: &Ctx, user: &str, post: &str) -> Result<bool, Fail> {
+pub(super) async fn soft_delete(ctx: &Ctx, user: &str, post: &str) -> Result<bool, Fail> {
     let found = ctx
         .db
         .one("jobs.posts.one", r#"select "userId", "deletedAt" is not null from rmheet where id = $1"#, &[&post])

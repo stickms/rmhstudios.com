@@ -2,11 +2,11 @@
 //!
 //! Here: posts.expire, posts.auto-delete, links.dead-link-rescue, blog.publish-due, discovery.post-created,
 //! discovery.daily, discovery.today, doctrine.sahur-activation, doctrine.reputation-decay, communities.contributors,
-//! profile-links.reverify, bulk.reclaim, moderation.sweep-reclaim.
+//! profile-links.reverify, bulk.run, bulk.reclaim, moderation.sweep-reclaim.
 //!
 //! Node's: messages.send-scheduled and posts.publish-scheduled (no send or publish pipeline in Rust),
 //! daily-puzzles.prewarm and doctrine.daily-puzzles (their puzzle banks are TypeScript), news.ingest,
-//! news.feed-pick, deadlock.sync, bulk.run, moderation.sweep.
+//! news.feed-pick, deadlock.sync, moderation.sweep.
 //!
 //! The group's queues:
 //! messages.send-scheduled, posts.publish-scheduled, posts.expire, posts.auto-delete, links.dead-link-rescue,
@@ -20,6 +20,7 @@
 
 mod alerts;
 mod blog;
+mod bulk;
 mod communities;
 mod discovery;
 mod doctrine;
@@ -46,6 +47,7 @@ pub const JOBS: &[Job] = &[
     job("doctrine.reputation-decay", 30),
     job("communities.contributors", 30),
     job("profile-links.reverify", 30),
+    job("bulk.run", 2).workers(4),
     job("bulk.reclaim", 5),
     job("moderation.sweep-reclaim", 5),
 ];
@@ -63,6 +65,7 @@ pub async fn run(ctx: &Ctx, name: &str, data: &Value) -> Result<(), Fail> {
         "doctrine.reputation-decay" => doctrine::decay(ctx).await,
         "communities.contributors" => communities::contributors(ctx).await,
         "profile-links.reverify" => links::reverify(ctx).await,
+        "bulk.run" => bulk::run(ctx, data).await,
         "bulk.reclaim" => reclaim::bulk(ctx).await,
         "moderation.sweep-reclaim" => reclaim::sweeps(ctx).await,
         other => Err(unknown(other)),

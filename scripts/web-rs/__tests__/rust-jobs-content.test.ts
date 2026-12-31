@@ -395,7 +395,7 @@ const register = async () => {
 
 describe("the names", () => {
   it("are those compared here", () => {
-    expect(NAMES).toHaveLength(13);
+    expect(NAMES).toHaveLength(14);
   });
 
   it("queued-logs.json is the list of lib/blog/queued-logs.ts", async () => {
@@ -423,7 +423,8 @@ compare({
   seed,
   register,
   clocked,
-  jobs: NAMES.map((name) => ({
+  // `bulk.run` takes an operation: ./rust-jobs-content-bulk.test.ts.
+  jobs: NAMES.filter((name) => name !== "bulk.run").map((name) => ({
     name,
     env,
     ...(name === "discovery.post-created" ? { data: { postId: "p1" } } : {}),

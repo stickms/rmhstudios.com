@@ -11,6 +11,7 @@ export const NAMES: readonly string[] = [
   "doctrine.reputation-decay",
   "communities.contributors",
   "profile-links.reverify",
+  "bulk.run",
   "bulk.reclaim",
   "moderation.sweep-reclaim",
 ];
