@@ -79,5 +79,39 @@ export const rebar: Domain = {
       { id: 1 },
       {},
     ]),
+    write("POST", () => {
+      const good = {
+        serviceDate: first,
+        seating: "20:45",
+        partySize: 2,
+        name: "  Åsa 🎈 ",
+        email: " New@Test.Invalid ",
+      };
+      return [
+        good,
+        { ...good, seating: "17:30", partySize: 1 },
+        { ...good, seating: "17:30", partySize: 2 },
+        // Already held by this address.
+        {
+          ...good,
+          email: "a@test.invalid",
+          seating: "17:30",
+          serviceDate: second,
+        },
+        { ...good, note: "  " },
+        { ...good, note: " by the window " },
+        { ...good, seating: "18:00" },
+        { ...good, serviceDate: "2020-01-01" },
+        { ...good, serviceDate: "2020-01-05" },
+        { ...good, serviceDate: "2027-13-40" },
+        { ...good, partySize: 7 },
+        { ...good, partySize: 1.5 },
+        { ...good, name: " " },
+        { ...good, email: "a..b@test.invalid" },
+        { ...good, email: "a@-x.com" },
+        { ...good, note: "n".repeat(501) },
+        {},
+      ];
+    }),
   ],
 };

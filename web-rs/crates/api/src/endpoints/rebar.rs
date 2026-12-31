@@ -1,5 +1,5 @@
-//! Rebar & Rutabaga's book (`lib/rebar-rutabaga`): what is free, and cancelling, which asks for the member who took
-//! the table. Taking one has not been compared in full and is Node's.
+//! Rebar & Rutabaga's book (`lib/rebar-rutabaga`): what is free, taking a table, and cancelling, which asks for the
+//! member who took it.
 
 use http::Method;
 use serde::Serialize;
@@ -7,10 +7,10 @@ use serde::Serialize;
 use crate::db::Arg;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
-use crate::js::{At, DAY};
+use crate::js::{self, At, DAY};
 use crate::limit::{READ, WRITE};
-use crate::reply::Json;
-use crate::valid;
+use crate::reply::{Json, Reply};
+use crate::{id, valid};
 
 const SEATINGS: [&str; 2] = ["17:30", "20:45"];
 const COVERS: i64 = 22;
@@ -19,6 +19,7 @@ const MOST_PARTY: i64 = 6;
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/services/rebar-reservations", availability).for_whom(Who::Anybody).limit(READ),
+        endpoint(Method::POST, "/api/services/rebar-reservations", book).for_whom(Who::Anybody).limit(WRITE),
         endpoint(Method::DELETE, "/api/services/rebar-reservations", cancel).limit(WRITE),
     ]
 }
@@ -134,6 +135,126 @@ async fn availability(ctx: Ctx, (): ()) -> Result<Json<Book>, Fail> {
     };
     let availability = Month { month, covers: COVERS, max_party_size: MOST_PARTY, nights };
     Ok(Json(Book { availability, mine }))
+}
+
+struct Request {
+    date: String,
+    seating: String,
+    party: i64,
+    name: String,
+    email: String,
+    note: Option<String>,
+}
+
+/// Zod's `z.string().email()`.
+fn is_email(text: &str) -> bool {
+    let Some((local, domain)) = text.split_once('@') else { return false };
+    let Some((before, last)) = domain.rsplit_once('.') else { return false };
+    let label = |label: &str| {
+        label.starts_with(|c: char| c.is_ascii_alphanumeric())
+            && label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    };
+    !local.starts_with('.')
+        && !local.contains("..")
+        && local.ends_with(|c: char| c.is_ascii_alphanumeric() || "_+-".contains(c))
+        && local.bytes().all(|b| b.is_ascii_alphanumeric() || b"_'+-.".contains(&b))
+        && before.split('.').all(label)
+        && last.len() >= 2
+        && last.bytes().all(|b| b.is_ascii_alphabetic())
+}
+
+impl Input for Request {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = valid::object(given.body)?;
+        let email = body.must("email", valid::trimmed(0..=160))?;
+        if !is_email(email) {
+            return Err(Invalid::Body);
+        }
+        Ok(Request {
+            date: body.must("serviceDate", valid::text(10..=10))?.to_owned(),
+            seating: body.must("seating", valid::text(0..=5))?.to_owned(),
+            party: body.must("partySize", valid::integer(1..=MOST_PARTY))?,
+            name: body.must("name", valid::trimmed(1..=80))?.to_owned(),
+            email: email.to_owned(),
+            note: body.maybe("note", valid::trimmed(0..=500))?.map(str::to_owned),
+        })
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Detail {
+    reason: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    seats_left: Option<i64>,
+}
+
+#[derive(Serialize)]
+struct Refused {
+    error: &'static str,
+    code: &'static str,
+    detail: Detail,
+}
+
+/// An `AppError` with what it says of the reason.
+fn refused(
+    status: u16,
+    code: &'static str,
+    error: &'static str,
+    reason: &'static str,
+    seats_left: Option<i64>,
+) -> Result<Reply, Fail> {
+    let mut reply = Reply::json(&Refused { error, code, detail: Detail { reason, seats_left } })?;
+    reply.status = http::StatusCode::from_u16(status).map_err(Fail::broke)?;
+    Ok(reply)
+}
+
+fn invalid(reason: &'static str) -> Result<Reply, Fail> {
+    refused(400, "INVALID_INPUT", "Check the form and try again", reason, None)
+}
+
+/// `book`. The seats are counted and then taken with no lock, as in Node; two bookings of one address for one sitting
+/// are stopped by the index.
+async fn book(ctx: Ctx, asked: Request) -> Result<Reply, Fail> {
+    let Some(day) = day_of(&asked.date) else { return invalid("malformed") };
+    if !serves(day) {
+        return invalid("not-a-service-day");
+    }
+    if asked.date.get(..7) != Some(bookable(At::now()).as_str()) {
+        return refused(410, "GONE", "That has expired", "outside-window", None);
+    }
+    let Some(seating) = SEATINGS.iter().find(|seating| **seating == asked.seating) else { return invalid("seating") };
+    let email = js::trim(&asked.email).to_lowercase();
+    let tx = ctx.db.begin().await?;
+    let sql = r#"select coalesce(sum("partySize"), 0) from rebar_reservation
+        where "serviceDate" = $1 and seating = $2 and status = 'booked'"#;
+    let args: [&dyn Arg; 2] = [&asked.date, seating];
+    let already: i64 = tx.must("rebar.taken", sql, &args).await?.try_get(0)?;
+    let left = (COVERS - already).max(0);
+    let party = i32::try_from(asked.party).map_err(Fail::broke)?;
+    if left < asked.party {
+        let why = "Someone else changed this first";
+        return refused(409, "CONFLICT", why, "full", Some(left));
+    }
+    let row = id::cuid();
+    let member = ctx.member().map(|user| user.id.clone());
+    let note = asked.note.filter(|note| !note.is_empty());
+    let name = js::trim(&asked.name);
+    let sql = r#"insert into rebar_reservation
+        (id, "userId", "serviceDate", seating, "partySize", name, email, note)
+        values ($1, $2, $3, $4, $5, $6, $7, $8) returning id, "serviceDate", seating, "partySize""#;
+    let args: [&dyn Arg; 8] = [&row, &member, &asked.date, seating, &party, &name, &email, &note];
+    let made = match tx.must("rebar.book", sql, &args).await {
+        Ok(row) => booking(&row)?,
+        // The address holds a table for this sitting already: the index says so.
+        Err(fail) if fail.is_unique_violation() => {
+            return refused(409, "CONFLICT", "Someone else changed this first", "already-booked", None);
+        }
+        Err(fail) => return Err(fail),
+    };
+    tx.commit().await?;
+    Reply::json(&made)
 }
 
 struct Cancel(String);
