@@ -306,8 +306,10 @@ impl Site {
                 });
                 let answers = self.asks.answers_then(&asks, then, request.headers(), shared);
                 let (viewer, answers) = tokio::join!(viewer, answers);
-                let (Some(answers), Some(viewer)) = (answers, viewer) else {
-                    return self.broken(request, &asked, started);
+                let (answers, viewer) = match (answers, viewer) {
+                    (Some(answers), Some(viewer)) => (answers, viewer),
+                    (None, Some(_)) if asked.page.path.starts_with("/deadlock") => return None,
+                    _ => return self.broken(request, &asked, started),
                 };
                 whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
             }

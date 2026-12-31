@@ -602,11 +602,9 @@ describe('lists and preferences', () => {
     // the public default does not.
     const pressed = (html: string) =>
       Object.fromEntries(
-        [
-          ...html.matchAll(
-            /<input type="checkbox" class="medapp-check"([^>]*?)\s*\/?><span>(MD|MD-PhD|DO|DO-PhD)<\/span>/g,
-          ),
-        ].map((m) => [m[2], String(/\bchecked\b/.test(m[1]!))]),
+        [...html.matchAll(/<input\b([^>]*)>\s*<span>(MD|MD-PhD|DO|DO-PhD)<\/span>/g)]
+          .filter((m) => /\bclass="[^"]*\bmedapp-check\b/.test(m[1]!))
+          .map((m) => [m[2], String(/\bchecked\b/.test(m[1]!))]),
       );
     expect(pressed(signedIn)).toEqual({ MD: 'false', 'MD-PhD': 'true', DO: 'false', 'DO-PhD': 'false' });
     expect(pressed(signedOut)).toEqual({ MD: 'true', 'MD-PhD': 'true', DO: 'true', 'DO-PhD': 'true' });

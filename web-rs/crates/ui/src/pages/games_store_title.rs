@@ -6,6 +6,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::games;
 use super::games_store::{self as store, Caps, Card};
 use super::steam::{self, Frame, Sub};
 use super::{Answers, Drawn, Head, drawn};
@@ -149,7 +150,11 @@ const AWARDS: [(&str, &str, &str, u32); 6] = [
 ];
 
 pub fn asks(address: &Address) -> Vec<String> {
-    vec![["/api/games/store/", &segment(address.param("gameId"))].concat()]
+    let id = address.param("gameId");
+    if games::titles().iter().any(|title| title.id == id && title.get) {
+        return Vec::new();
+    }
+    vec![["/api/games/store/", &segment(id)].concat()]
 }
 
 pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
