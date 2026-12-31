@@ -33,6 +33,7 @@ mod v1;
 mod v1_content;
 mod v1_me;
 mod v1_social;
+mod v1_webhooks;
 mod viewer;
 mod waiting;
 
@@ -70,6 +71,7 @@ pub fn all() -> Vec<Endpoint> {
         v1_content::endpoints(),
         v1_me::endpoints(),
         v1_social::endpoints(),
+        v1_webhooks::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
     ]
