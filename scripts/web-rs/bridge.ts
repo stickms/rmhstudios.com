@@ -342,6 +342,8 @@ const bridge = {
   tools: tools(),
   data: {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    // RMH Deeplink's pages, drawn by its React components.
+    ...(await (await import('./deeplink')).deeplinkData()),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
   },
