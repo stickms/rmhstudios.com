@@ -30,8 +30,10 @@ thread_local! {
     static TRACK: RefCell<Option<Rc<Track>>> = const { RefCell::new(None) };
 }
 
+/// A path of `public/` is fetched from where the build has it (`asset`).
 fn element(url: &str) -> Option<HtmlAudioElement> {
-    let audio = HtmlAudioElement::new_with_src(url).ok()?;
+    let url = if url.starts_with('/') { super::asset(url) } else { url.to_owned() };
+    let audio = HtmlAudioElement::new_with_src(&url).ok()?;
     audio.set_preload("auto");
     Some(audio)
 }

@@ -1,14 +1,15 @@
-//! `PropEntity` of the engine's `sim/entities/effects.ts`: the map's props, a model and its animation for the renderer.
-//! None collides here: `prop_physics` stands in the map's static props, and nobody gives the others a box.
+//! `PropEntity` of `sim/entities/effects.ts`: the map's props, a model and its animation for the renderer. None collides,
+//! as in the TypeScript, where nobody installs the resolver of their boxes (`setPropBoundsResolver`) or adds the
+//! `prop_physics` to the map's static props (`addMapPropCollision`).
 
-use crate::entities::any_class;
-use source_sim::game::entity::*;
-use source_sim::game::rules::GameRules;
-use source_sim::game::text::{atof, atoi};
-use source_sim::game::world::{Factory, World};
-use source_sim::net::snapshot::NetValue;
+use crate::game::entity::*;
+use crate::game::rules::GameRules;
+use crate::game::text::{atof, atoi};
+use crate::game::world::{Factory, World};
+use crate::net::snapshot::NetValue;
 use std::any::Any;
 
+/// `entities/net.ts`.
 const NET_PROP: u32 = 197;
 
 pub const FACTORIES: [(&str, Factory); 6] = [
@@ -42,7 +43,12 @@ impl Default for Prop {
 }
 
 impl Class for Prop {
-    any_class!();
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
 
     fn key_value(&mut self, core: &mut EntityCore, key: &str, value: &str) -> bool {
         match key {

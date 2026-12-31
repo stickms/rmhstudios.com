@@ -529,10 +529,10 @@ impl Page {
             return;
         }
         if let Some(by) = at.get_attribute("data-split") {
-            let mirrored = is_mirrored();
-            let step = match (key.as_str(), mirrored) {
-                ("ArrowLeft", false) | ("ArrowRight", true) => -2.0,
-                ("ArrowRight", false) | ("ArrowLeft", true) => 2.0,
+            // To where the arrow shows, in any language.
+            let step = match key.as_str() {
+                "ArrowLeft" => -2.0,
+                "ArrowRight" => 2.0,
                 _ => return,
             };
             stop();

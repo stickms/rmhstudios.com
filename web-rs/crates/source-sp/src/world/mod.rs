@@ -13,7 +13,7 @@ pub mod convex_trace;
 pub mod events;
 pub mod free_space;
 mod movers;
-mod snapshot;
+pub mod snapshot;
 mod touch;
 
 pub use snapshot::{AnimSnapshot, EntitySnapshot, PlayerSnapshot, SpSnapshot, ViewSnapshot};

@@ -331,18 +331,19 @@ impl<M: Match> Listen<M> {
         [self.upkeep_at, self.checkpoint_at, self.clock.wake_at()].into_iter().flatten().min_by(f64::total_cmp)
     }
 
+    /// Does all that is due, what was due first before the rest.
     pub fn wake(&mut self, now: f64, out: &mut Vec<Out>) {
-        let beats = self.hosting.peers;
-        if self.clock.wake_at().is_some_and(|at| at <= now) {
-            self.pump(now, out);
-        }
-        if let Some(beats) = beats.filter(|_| self.upkeep_at.is_some_and(|at| at <= now)) {
-            self.upkeep_at = Some(now + upkeep(beats));
-            out.push(Out::Upkeep);
-        }
-        if let Some(beats) = beats.filter(|_| self.checkpoint_at.is_some_and(|at| at <= now)) {
-            self.checkpoint_at = checkpoint(beats).map(|ms| now + ms);
-            self.write_down(out);
+        while let Some(at) = self.wake_at().filter(|at| *at <= now) {
+            let beats = self.hosting.peers;
+            if self.clock.wake_at() == Some(at) {
+                self.pump(now, out);
+            } else if self.upkeep_at == Some(at) {
+                self.upkeep_at = beats.map(|beats| now + upkeep(beats));
+                out.push(Out::Upkeep);
+            } else {
+                self.checkpoint_at = beats.and_then(checkpoint).map(|ms| now + ms);
+                self.write_down(out);
+            }
         }
     }
 

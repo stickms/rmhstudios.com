@@ -1,6 +1,6 @@
 //! TF2's holidays by the date (`econ_holidays.cpp`), for which the main menu dresses up: its background has blocks for
-//! them (`if_halloween_3`), and `scripts/characterbackgrounds.txt` says who may stand on it. The caller has the date and
-//! the dice.
+//! them (`if_halloween_3`), and `scripts/characterbackgrounds.txt` says who may stand on it. The caller has the date
+//! and the dice.
 
 use tf2_hud::js::number;
 use tf2_hud::kv::{Doc, Node};
@@ -55,8 +55,8 @@ pub struct Look {
 /// More of one than this says nothing more.
 const MOST_WEIGHT: f64 = 100.0;
 
-/// What `CHudMainMenuOverride` picks once: the holiday's background, and a character by weight. `characters` is the text
-/// of the file, and `roll(n)` a whole number below `n`.
+/// What `CHudMainMenuOverride` picks once: the holiday's background, and a character by weight. `characters` is the
+/// text of the file, and `roll(n)` a whole number below `n`.
 pub fn look(characters: Option<&str>, ms: f64, roll: &mut dyn FnMut(usize) -> usize) -> Look {
     let on = holidays(ms);
     let first = on.first().copied();

@@ -250,7 +250,8 @@ fn brackets(hl2: &Hl2) -> Html {
     let ammo = if hl2.clip >= 0.0 && hl2.clip + hl2.reserve > 0.0 { 1.0 } else { 0.0 };
     let arc = |side: f64, share: f64| {
         let (from, to) = (PI * 0.7, PI * 1.3);
-        let point = |a: f64| [short(24.0 + side * -a.cos() * 14.0), " ".to_owned(), short(24.0 + a.sin() * -14.0)].concat();
+        let point =
+            |a: f64| [short(24.0 + side * -a.cos() * 14.0), " ".to_owned(), short(24.0 + a.sin() * -14.0)].concat();
         let sweep = if side < 0.0 { "0" } else { "1" };
         let way = |end: f64| ["M", &point(from), " A14 14 0 0 ", sweep, " ", &point(end)].concat();
         html! {

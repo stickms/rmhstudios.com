@@ -1,4 +1,5 @@
 //! Asks what `scripts/web-rs/compare.ts` asked the TypeScript, and holds the answers to its own.
+#![allow(dead_code)]
 
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -33,13 +34,11 @@ fn plain(value: Value) -> Value {
     }
 }
 
-#[allow(dead_code)]
 pub fn json(value: impl Serialize) -> Value {
     serde_json::to_value(value).unwrap()
 }
 
 /// A file of the game's own HUD, or None.
-#[allow(dead_code)]
 pub fn base(path: &str) -> Option<String> {
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../public/tf2-hud/base").join(path);
     std::fs::read(file).ok().map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
@@ -74,7 +73,6 @@ pub fn compare(area: &str, answer: impl Fn(&Value) -> Value) {
 }
 
 /// The game's own files, each read from the disk once.
-#[allow(dead_code)]
 pub fn file(path: &str) -> Option<&'static str> {
     thread_local!(static HAD: RefCell<HashMap<String, Option<&'static str>>> = RefCell::default());
     HAD.with_borrow_mut(|had| {
@@ -82,15 +80,14 @@ pub fn file(path: &str) -> Option<&'static str> {
     })
 }
 
-#[allow(dead_code)]
 pub fn text(value: &Value) -> &str {
     value.as_str().unwrap()
 }
-#[allow(dead_code)]
+
 pub fn list(value: &Value) -> &[Value] {
     value.as_array().unwrap()
 }
-#[allow(dead_code)]
+
 pub fn at(value: &Value) -> usize {
     value.as_u64().unwrap() as usize
 }
@@ -101,7 +98,6 @@ fn leak<T>(value: T) -> &'static T {
 
 /// The screen that a question is about, made as `Ask` in `compare/base.ts` says. It is never let go of: that is as
 /// long as a test takes.
-#[allow(dead_code)]
 pub fn screen(ask: &Value) -> Common<'static> {
     thread_local!(static SCHEMES: RefCell<HashMap<String, &'static Scheme>> = RefCell::default());
     let env = Env::named(text(&ask["env"])).unwrap();
@@ -140,7 +136,6 @@ pub fn screen(ask: &Value) -> Common<'static> {
     }
 }
 /// The game's own HUD, on a common screen.
-#[allow(dead_code)]
 pub fn usual() -> Common<'static> {
     screen(&json!({
         "screen": [1280, 720], "env": "windows", "minmode": false, "hover": null, "words": {}, "gone": [], "swap": [],
@@ -182,7 +177,6 @@ fn action(action: &Action) -> Value {
 }
 
 /// A screen as `said` in `compare/base.ts` says it.
-#[allow(dead_code)]
 pub fn said(made: &Made) -> Value {
     let mut scene = json(&made.scene);
     for panel in scene["nodes"].as_array_mut().unwrap() {

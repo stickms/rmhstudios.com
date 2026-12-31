@@ -1,6 +1,6 @@
-//! The help bubbles of a "?" (`CExplanationPopup`): popups of the screen's own file, one after the other, each with a tail
-//! to what it is about. One whose file says `res_file_controls` has its contents from a file for all of them, and is as
-//! high as its words. In the game each grows out of its tail; here it is simply open.
+//! The help bubbles of a "?" (`CExplanationPopup`): popups of the screen's own file, one after the other, each with a
+//! tail to what it is about. One whose file says `res_file_controls` has its contents from a file for all of them, and
+//! is as high as its words. In the game each grows out of its tail; here it is simply open.
 
 use std::collections::HashMap;
 

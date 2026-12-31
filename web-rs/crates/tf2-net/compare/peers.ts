@@ -13,7 +13,7 @@ import type { P2pHostedPayload } from '@/lib/tf2-game/net/p2p/signal';
 import type { MatchCommand, RoomSummary } from '@/lib/tf2-game/server/match-host';
 import { frameReliable, tagged } from '@/lib/tf2-game/net/p2p/wire';
 import { resolveIceServers } from '@/lib/shared/p2p/ice';
-import { b64, dice, settle, spoil, WALL, World, type Dice } from './base';
+import { b64, dice, settle, spoil, tiny, WALL, World, type Dice } from './base';
 
 type Json = unknown;
 interface Actor {
@@ -798,10 +798,10 @@ export async function* cases(count: number): AsyncGenerator<{ ask: Json; got: Js
         play.world.plan(40, drain);
       };
       play.world.plan(40, drain);
-      const end = 1000 + (small ? 1600 + at * 300 : d.pick([6000, 15000, 40000]));
+      const end = 1000 + (small ? 1300 + at * 200 : d.pick([6000, 15000, 40000]));
       await play.world.runUntil(end);
       for (const a of play.actors) a.ask.steps.push([end, 'end']);
-      yield { ask: { wall: WALL, actors: play.actors.map((a) => a.ask) }, got: play.actors.map((a) => a.got) };
+      yield { ask: { wall: WALL, actors: play.actors.map((a) => a.ask) }, got: tiny(play.actors.map((a) => a.got)) };
     } finally {
       World.restore();
     }

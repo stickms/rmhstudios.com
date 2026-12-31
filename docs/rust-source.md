@@ -88,14 +88,16 @@ Written, and compared with the TypeScript on recorded inputs (`crates/source-sim
 | `game::entities` (movers, brushes)                                              | doors, linear movers, rotators; switched brushes and area portals                                                                                                                                                                                                                  |
 | `game::{objectives,modes}`                                                      | control points, capture areas, mini-rounds, round timers, `game_round_win`; the CP, attack/defend, KOTH and arena modes                                                                                                                                                            |
 | `game::items::attributes`, `game::pickups`                                      | the attribute hooks; health kits, ammo packs and the dropped ammo pack                                                                                                                                                                                                             |
+| `game::entities::{effects,props}`                                               | what a map only shows and sounds: ambient sounds, sprites, particles, glows, sparks, shakes, fades, fog, spectator cameras, props                                                                                                                                                  |
 | `net::{bitbuf,usercmd_codec,event_codec,protocol,schema,snapshot,string_table}` | the wire, byte for byte                                                                                                                                                                                                                                                            |
 | `net::lobby`                                                                    | what a client may send (not `tf2:loadout`)                                                                                                                                                                                                                                         |
 | `events`, `net::clock`                                                          | every simulation event                                                                                                                                                                                                                                                             |
 | `source_server::{host,level,runner}`                                            | the match host (every packet as the TypeScript reads it), map packages and BSPs, the fixed-step clock                                                                                                                                                                              |
 
-Also written: `game::buildings` with the Engineer's PDAs, the builder and the sapper, `game::flags` (CTF) and
-`game::train` (payload path, train, watcher and cart dispenser). The server plays ctf, cp, attack/defend, pl, KOTH
-and arena maps with stock loadouts. What is not written is listed in
+Also written: `game::buildings` with the Engineer's PDAs, the builder and the sapper, `game::flags` (CTF),
+`game::train` (payload path, train, watcher and cart dispenser) and `game::items` (the item schema, loadouts beyond
+stock set by a host, stuns, bleeds, rage, charges, feign death, item damage rules) with some unlocks' weapons. The
+server plays ctf, cp, attack/defend, pl, KOTH and arena maps. What is not written is listed in
 [port-left](port-left/claude-port-q-tf2-b.md). Matches on the site run on the TypeScript and nothing switches to Rust.
 
 ## Checkpoints
@@ -103,7 +105,7 @@ and arena maps with stock loadouts. What is not written is listed in
 `World::checkpoint` and `restore` (`game::checkpoint`) write a match down between ticks, and `Tf2MatchHost` adds the
 seats and bots. The bytes are postcard, this crate's own: only a Rust host restores them. The players, modes, movers
 and world recordings are each restored into a new world every 97 ticks and stay equal to the TypeScript. A new entity
-class gets a number in the list at the end of `game/checkpoint.rs`, and a change to any state written moves
+class gets a number in the list at the end of `game/checkpoint.rs` (100 to 119 are the map's effects and props, 128 and up another game's), and a change to any state written moves
 `VERSION`.
 
 ## The dedicated server

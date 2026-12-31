@@ -192,4 +192,14 @@ classes! {
     58 => crate::game::projectiles_unlock::Jar,
     59 => crate::game::projectiles_unlock::GasManager,
     60 => crate::game::projectiles_unlock::Flare,
+    // 100 to 119: the map's effects and props.
+    100 => crate::game::entities::AmbientGeneric,
+    101 => crate::game::entities::PointEffect,
+    102 => crate::game::entities::EnvShake,
+    103 => crate::game::entities::EnvFade,
+    104 => crate::game::entities::ObserverPoint,
+    105 => crate::game::entities::FogController,
+    106 => crate::game::entities::Inert,
+    107 => crate::game::entities::InfoNull,
+    108 => crate::game::entities::Prop,
 }

@@ -69,14 +69,14 @@ fn look_uniforms(look: &InstanceLook, out: &mut Uniforms) {
     out.set("uLocalDir", Value::V3s(look.local_dir.iter().map(|c| v3(*c)).collect()));
     out.set("uLocalColor", Value::V3s(look.local_color.iter().map(|c| v3(*c)).collect()));
     out.set("uTint", v3(look.tint));
-    out.set("uGlow", v3(look.glow));
+    out.set("uLookGlow", v3(look.glow));
     out.set("uAlpha", look.alpha);
     out.set("uCloak", look.cloak);
     out.set("uCloakColor", v3(look.cloak_color));
     out.set("uPaintOn", f32::from(u8::from(look.paint.is_some())));
     out.set("uPaint", v3(look.paint.unwrap_or([1.0; 3])));
     let [r, g, b, a] = look.sheen;
-    out.set("uSheen", vec4(r, g, b, a));
+    out.set("uLookSheen", vec4(r, g, b, a));
     out.set("uSheenTime", look.sheen_time);
 }
 
@@ -176,16 +176,16 @@ impl GlEntities {
         // A file beside the models: `../tex/<sha>.webp`.
         if let Some(file) = image.and_then(|i| i.uri.as_deref()) {
             let file = file.trim_start_matches("../");
-            u.set("uMap", self.textures.acquire(scene, Some(files), file));
+            u.set("uSkin", self.textures.acquire(scene, Some(files), file));
         } else if let Some((data, kind)) = image.and_then(|i| Some((i.data.as_ref()?, &i.mime_type))) {
             // A picture inside the GLB.
             let mut own = Texture::new(Source::Encoded(data.clone(), kind.clone())).repeat();
             own.flip = false;
-            u.set("uMap", scene.texture(own));
+            u.set("uSkin", scene.texture(own));
         }
         u.set("uHasMap", f32::from(u8::from(desc.has_map)));
-        u.set("uColor", v3(desc.color));
-        u.set("uCutoff", desc.cutoff);
+        u.set("uBase", v3(desc.color));
+        u.set("uAlphaCut", desc.cutoff);
         let [a, b, c, d] = desc.phong;
         u.set("uPhong", vec4(a, b, c, d));
         u.set("uFresnel", v3(desc.fresnel));
@@ -310,7 +310,7 @@ impl GlEntities {
             if !self.cards.contains_key(&key) {
                 let mut u = Uniforms::default();
                 if let Some(file) = &key.0 {
-                    u.set("uMap", self.textures.acquire(scene, Some(files), file));
+                    u.set("uSkin", self.textures.acquire(scene, Some(files), file));
                 }
                 u.set("uHasMap", f32::from(u8::from(key.0.is_some())));
                 let material = scene.material(Material {

@@ -54,6 +54,15 @@ impl PartialEq for Same {
     }
 }
 
+/// Files of the same names, however they were edited.
+struct Names(Overlay);
+
+impl PartialEq for Names {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.has_names_of(&other.0)
+    }
+}
+
 /// The very same thing.
 pub(crate) struct One<T: ?Sized>(pub Option<Rc<T>>);
 
@@ -95,7 +104,7 @@ enum Dialog {
 }
 
 /// What the list is made from: the files, those of the game, what is wrong in them, and what is looked for.
-type From = (Same, One<Index>, One<Vec<Issue>>, Filter, String, Vec<String>);
+type From = (Names, One<Index>, One<Vec<Issue>>, Filter, String, Vec<String>);
 
 pub struct Files {
     typed: String,
@@ -540,7 +549,7 @@ impl Files {
         let t = t();
         let filter = core.prefs.tree_filter;
         let key = (
-            Same(core.project.overlay.clone()),
+            Names(core.project.overlay.clone()),
             One(core.base.index.clone()),
             One(Some(Rc::clone(core.issues()))),
             filter,

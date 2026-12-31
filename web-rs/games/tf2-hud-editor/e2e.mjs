@@ -113,7 +113,7 @@ async function upload(page, name, bytes, to) {
   await page.getByRole('tab', { name: 'Files', exact: true }).click();
   await page.locator('#files-upload').setInputFiles({ name, mimeType: '', buffer: Buffer.from(bytes) });
   await page.getByLabel(`Destination for ${name}`).fill(to);
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'detached' });
 }
 
@@ -164,23 +164,34 @@ export default {
   async 'a panel is dragged, and undone'(all) {
     const { page, base, wrong } = all;
     await begin(all, base + EDITOR);
-    await pick(page, 'HudWeaponAmmo');
+    await onFile(page, HEALTH, 'Preview this file');
+    await pick(page, 'PlayerStatusHealthValue');
+    const canvas = await page.getByRole('application').boundingBox();
+    const by = canvas.width / 1920;
+    const middle = async () => {
+      const [wide, high, x, y] = await place(page);
+      return { x: canvas.x + (x + wide / 2) * by, y: canvas.y + (y + high / 2) * by };
+    };
+    // A press picks what is on top there, which may be another one.
+    let from = await middle();
+    for (let step = 0; step < 3; step += 1) {
+      await page.mouse.click(from.x, from.y);
+      from = await middle();
+    }
     const [xpos, ypos] = [await value(page, 'xpos'), await value(page, 'ypos')];
     const [wide, high, x, y] = await place(page);
     const before = await picture(page);
-    const canvas = await page.getByRole('application').boundingBox();
-    const by = canvas.width / 1920;
-    const from = { x: canvas.x + (x + wide / 2) * by, y: canvas.y + (y + high / 2) * by };
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(from.x - 30, from.y - 20, { steps: 4 });
     await page.mouse.move(from.x - 90, from.y - 45, { steps: 6 });
     await page.mouse.up();
-    // The panel stands so many units from the right and from below. 480 of them are the screen's height.
+    // The screen's height is 480 of the file's units. A place from the right or from below grows as the panel goes away.
     const unit = canvas.height / 480;
-    const far = (had, pixels) => Math.abs(Number(had.slice(1)) + pixels / unit);
+    const units = (had) => Number(had.replace(/^[a-z]/, ''));
+    const far = (had, pixels) => units(had) + (/^r/.test(had) ? pixels : -pixels) / unit;
     const moved = [await value(page, 'xpos'), await value(page, 'ypos')];
-    if (Math.abs(far(xpos, 90) - moved[0].slice(1)) > 1 || Math.abs(far(ypos, 45) - moved[1].slice(1)) > 1)
+    if (Math.abs(far(xpos, 90) - units(moved[0])) > 1 || Math.abs(far(ypos, 45) - units(moved[1])) > 1)
       wrong.push(`from ${xpos}, ${ypos} it came to ${moved}`);
     const shown = await place(page);
     if (Math.abs(x - shown[2] - 90 / by) > 3 || Math.abs(y - shown[3] - 45 / by) > 3) wrong.push(`the inspector has it at ${shown}`);
@@ -188,7 +199,7 @@ export default {
     if (!after) wrong.push('the preview is as it was');
     const draft = await until(async () => (await drafts(page))[0]);
     if (draft.files.length !== 1) wrong.push(`other files changed: ${names(draft)}`);
-    const lines = await changed(page, base, draft, LAYOUT);
+    const lines = await changed(page, base, draft, HEALTH);
     if (lines.length !== 2 || !lines[0].includes(`"${moved[0]}"`) || !lines[1].includes(`"${moved[1]}"`))
       wrong.push(`in the file: ${lines.join(' / ')}`);
 
@@ -204,7 +215,7 @@ export default {
     // The arrow keys move it by a unit.
     await page.getByRole('application').focus();
     await page.keyboard.press('ArrowLeft');
-    const nudged = `r${Number(moved[0].slice(1)) + 1}`;
+    const nudged = moved[0].replace(/-?\d+$/, (had) => Number(had) + (/^r/.test(moved[0]) ? 1 : -1));
     if (!(await until(async () => (await value(page, 'xpos')) === nudged, 2000))) wrong.push(`an arrow key makes ${moved[0]} ${await value(page, 'xpos')}`);
   },
 
@@ -373,7 +384,7 @@ export default {
       await page.getByRole('button', { name: 'Save & share' }).click();
       await dialog.getByText('the first').waitFor();
       await dialog.getByRole('button', { name: 'Restore v1', exact: true }).click();
-      await page.getByText('Restored v1').waitFor();
+      await page.getByText('Restored v1 as').waitFor();
       if ((await saved()).xpos !== 'r101') wrong.push(`restored, it has ${(await saved()).xpos}`);
       await page.goto(`${base}${EDITOR}?hud=${id}`);
       await started(page);
@@ -412,7 +423,7 @@ export default {
     // Back to the tabs on top of the tree.
     for (let step = 0; step < 60 && (await focused()) !== 'Files'; step += 1) await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('ArrowRight');
-    await tabTo(page, /^PlayerStatusHealthValue\b/);
+    await tabTo(page, /^PlayerStatusHealthValue/);
     await page.keyboard.press('Enter');
     await tabTo(page, /^xpos$/, 200);
     const before = await place(page);
@@ -436,9 +447,7 @@ export default {
     await page.getByRole('region', { name: 'Outline' }).getByRole('button', { name: /^HudWeaponAmmo / }).first().click();
     await look('the outline');
     await hand('Edit');
-    await page.locator('#right').click();
-    await look('the list of tools');
-    await page.getByRole('option', { name: 'Inspector', exact: true }).click();
+    await show(page, 'Inspector');
     await inspector(page, 'ypos').fill('r77');
     await look('the inspector');
     const lines = await changed(page, base, await until(async () => (await drafts(page))[0]), LAYOUT);
@@ -520,6 +529,8 @@ export default {
       }
       const ways = await page.evaluate(() => [...document.querySelectorAll('canvas[data-canvas],[data-code]')].map((el) => getComputedStyle(el).direction));
       if (ways.some((way) => way !== 'ltr')) wrong.push(`the picture and the code go ${ways}`);
+      // The words of other languages are not in every copy of the repository.
+      if (!(await page.evaluate(() => /command-palette/.test(document.getElementById('play-words')?.textContent ?? '')))) continue;
       const english = await page.evaluate(() =>
         [...document.querySelectorAll('button[aria-label]')].map((el) => el.ariaLabel).filter((name) => /^[A-Za-z &]{6,}$/.test(name)),
       );

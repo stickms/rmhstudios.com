@@ -152,7 +152,9 @@ fn commentary(inside: &mut Inside) {
 /// None without its file.
 pub(crate) fn build(common: &Common, which: Dialog) -> Option<Scene> {
     let field = || -> Keys {
-        keys!["controlname": "EditablePanel", "border": "ButtonDepressedBorder", "bgcolor_override": "TextEntry.BgColor"]
+        keys![
+            "controlname": "EditablePanel", "border": "ButtonDepressedBorder", "bgcolor_override": "TextEntry.BgColor",
+        ]
     };
     let (file, title, set) = match which {
         Dialog::Achievements => (

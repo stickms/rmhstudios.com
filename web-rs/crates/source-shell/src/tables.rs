@@ -45,7 +45,7 @@ pub struct Maps {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Shell {
+pub struct Drawings {
     pub icons: List<Drawn>,
     pub actions: List<Name>,
     pub hl2: Art,

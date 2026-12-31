@@ -8,14 +8,16 @@ rust-version.workspace = true
 publish.workspace = true
 
 [features]
-sp = ["dep:serde_json", "dep:source-sp"]
+sp = ["dep:serde_json", "dep:source-sp", "dep:sp-client"]
 
 [dependencies]
 kit = { path = "../../games/kit" }
 source-play = { path = "../source-play" }
 source-sp = { path = "../source-sp", optional = true }
+sp-client = { path = "../sp-client", optional = true }
 tf2-client = { path = "../tf2-client" }
 tf2-hud = { path = "../tf2-hud" }
+tf2-net = { path = "../tf2-net" }
 tf2-ui = { path = "../tf2-ui" }
 maud.workspace = true
 serde.workspace = true

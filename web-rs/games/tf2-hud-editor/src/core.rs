@@ -35,6 +35,9 @@ const CORE_FILES: [&str; 3] = [SCHEME, "resource/sourcescheme.res", HUD_LAYOUT_F
 /// Beside the base's files, and in no list of them.
 pub const LICENSE: &str = "LICENSE";
 
+/// A file of so many bytes is long.
+const LONG: usize = 24 * 1024;
+const REST_MS: f64 = 140.0;
 const KEEP_MS: f64 = 1200.0;
 /// A file that could not be had is not asked for again so soon.
 const LOST_MS: f64 = 15_000.0;
@@ -186,6 +189,8 @@ pub struct Core {
     jumps: u32,
     /// Counts edits: a wait for an older one is over.
     pub edits: u32,
+    /// What follows from the edit of this number has not been done.
+    held: Option<u32>,
     asked: BTreeMap<String, Want>,
     /// Files that could not be had, and when that was: every message asks for what is not there.
     lost: BTreeMap<String, f64>,
@@ -250,6 +255,7 @@ impl Core {
             assets_turn: 0,
             jumps: 0,
             edits: 0,
+            held: None,
             asked: BTreeMap::new(),
             lost: BTreeMap::new(),
             many: BTreeMap::new(),
@@ -524,6 +530,22 @@ impl Core {
     }
 
     // Projects.
+
+    /// Something is typed in a long file. What follows from it waits until the keys rest: it takes longer than there is
+    /// between two of them.
+    pub fn typed(&mut self, cx: &mut Cx<Msg>, length: usize) {
+        if length > LONG {
+            self.held = Some(self.edits);
+            cx.later(REST_MS, Msg::Rested(self.edits));
+        }
+    }
+    pub fn is_held(&self) -> bool {
+        self.held.is_some()
+    }
+    /// The keys rest, or something else than typing is done. False when nothing waited, or a key came since `edits`.
+    pub fn rested(&mut self, edits: u32) -> bool {
+        self.held.take_if(|held| *held == edits).is_some()
+    }
 
     /// Another project takes the place of this one.
     pub fn load(&mut self, draft: String, meta: Meta, overlay: Overlay) {

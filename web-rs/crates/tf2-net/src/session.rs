@@ -412,11 +412,14 @@ impl Session {
                 link: None,
                 counts: [(0, f64::NEG_INFINITY); 7],
             };
-            // Nobody has two seats, and no two have one.
-            if self.seats.iter().any(|s| s.user_id == *user || s.player_id == seat.player_id) {
+            // No two have one seat, and nobody has two: the later one counts.
+            if self.seats.iter().any(|s| s.player_id == seat.player_id && s.user_id != *user) {
                 continue;
             }
-            self.seats.push(restored);
+            match self.seats.iter().position(|s| s.user_id == *user) {
+                Some(at) => self.seats[at] = restored,
+                None => self.seats.push(restored),
+            }
             self.next_player = self.next_player.max(seat.player_id + 1);
         }
         out.push(Out::Seats);

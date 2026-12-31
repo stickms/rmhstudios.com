@@ -32,6 +32,8 @@ const MOST_FOUND: usize = 5000;
 /// Words that are offered at once.
 const MOST_OFFERED: usize = 200;
 const LOOK_MS: f64 = 400.0;
+/// Where the browser's part lays what was typed (`io::put`).
+pub const TYPED: &str = "typed";
 
 #[derive(Default)]
 pub struct Code {
@@ -362,6 +364,7 @@ impl Code {
         self.read(text);
         let path = self.path.clone();
         core.write(cx, &path, &file, None);
+        core.typed(cx, file.len());
         self.source = core.text(&path);
         self.look_later(cx);
     }
@@ -508,6 +511,13 @@ impl Code {
                     self.offer = None;
                 }
             }
+            // The whole text: as a message of the page's it would be written down and read again.
+            "typed" => {
+                if let Some(text) = crate::io::take(TYPED).and_then(|text| String::from_utf8(text).ok()) {
+                    self.update(Msg::Typed(text), core, cx);
+                    self.heard("at", data, core, cx);
+                }
+            }
             "find" => self.update(Msg::Find, core, cx),
             "offer" => self.offer = offer(&self.text, self.to, true, core),
             "key" => {
@@ -601,7 +611,7 @@ impl Code {
                             (self.line(line))
                         }
                     }
-                    textarea data-code-field data-input=(r#"{"Code":{"Typed":"$value"}}"#) aria-label=(path) spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"
+                    textarea data-code-field aria-label=(path) spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"
                         aria-autocomplete="list" aria-expanded=(if self.offer.is_some() { "true" } else { "false" }) aria-controls="code-offers"
                         aria-activedescendant=[self.offer.as_ref().map(|offer| ["code-offer-", &offer.at.to_string()].concat())] {}
                     @if let Some(offer) = &self.offer { (self.offers(offer)) }

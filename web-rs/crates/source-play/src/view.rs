@@ -190,8 +190,7 @@ pub fn third_person(eye: Vec3, angles: QAngle, trace: WallTrace) -> Vec3 {
 pub fn chase_cam(eye: Vec3, angles: QAngle, distance: f64, trace: WallTrace) -> (Vec3, f64) {
     let distance = clamp(distance, CHASE_CAM_DISTANCE.0, CHASE_CAM_DISTANCE.1);
     let (at, fraction) = trace(eye, behind(eye, angles, distance));
-    let distance =
-        if fraction < 1.0 { hypot(&[eye.x - at.x, eye.y - at.y, eye.z - at.z]) } else { distance };
+    let distance = if fraction < 1.0 { hypot(&[eye.x - at.x, eye.y - at.y, eye.z - at.z]) } else { distance };
     (at, distance)
 }
 
@@ -228,8 +227,7 @@ pub fn freeze_cam(p: &Freeze, target_eye: Vec3, target_alive: bool, elapsed: f64
     let (dx, dy) = (aim.x - p.start.x, aim.y - p.start.y);
     let far = hypot(&[dx, dy]);
     let far = if far == 0.0 { 1.0 } else { far };
-    let mut at =
-        vec3(aim.x - dx / far * p.distance, aim.y - dy / far * p.distance, target_eye.z + p.z_offset);
+    let mut at = vec3(aim.x - dx / far * p.distance, aim.y - dy / far * p.distance, target_eye.z + p.z_offset);
     let (hit, fraction) = trace(aim, at);
     if fraction < 1.0 {
         // Close by it aims at the eyes, from higher up, so as not to look up at the chin.

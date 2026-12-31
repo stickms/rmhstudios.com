@@ -3,8 +3,8 @@
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 use web_sys::{
-    AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, HtmlSelectElement,
-    HtmlTextAreaElement, Node, Window,
+    AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, HtmlOptionElement,
+    HtmlSelectElement, HtmlTextAreaElement, Node, Window,
 };
 
 use crate::diff::Page;
@@ -81,6 +81,12 @@ impl Page for Real {
                 "checked" => field.set_checked(true),
                 _ => {}
             }
+        }
+        // What the reader picked is the list's own; a new pick from the game has to be set on it.
+        if name == "selected"
+            && let Some(option) = on.dyn_ref::<HtmlOptionElement>()
+        {
+            option.set_selected(true);
         }
         // What a text area or a list holds is no attribute of it: `data-value` says it.
         if name == "data-value" {

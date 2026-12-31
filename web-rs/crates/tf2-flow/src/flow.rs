@@ -1,6 +1,6 @@
 //! The way into a match, step by step: the dashboard's side panels (the list of modes, Casual, or Mann vs. Machine with
-//! its tour and missions), the queue, "your match is ready", and the match. There is no matchmaking behind it: the queue
-//! is a wait, and the match that is found is the one the page starts.
+//! its tour and missions), the queue, "your match is ready", and the match. There is no matchmaking behind it: the
+//! queue is a wait, and the match that is found is the one the page starts.
 
 use std::collections::BTreeSet;
 

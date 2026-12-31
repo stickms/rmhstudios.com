@@ -127,7 +127,7 @@ impl Export {
 
     pub fn view(&self, core: &Core) -> Html {
         let t = t();
-        let changed = core.project.overlay.changed(core.index()).len();
+        let changed = core.project.overlay.len();
         let folder = slug(&core.project.meta.name);
         let is_busy = self.busy.is_some();
         // It stays until the zip is made.

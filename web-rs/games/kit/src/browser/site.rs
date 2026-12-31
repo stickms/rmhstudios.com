@@ -22,6 +22,9 @@ const IDLE_MS: f64 = 300_000.0;
 /// The title a page is (`CatalogRoute` in `lib/games/route-match.ts`), as the recents keep it.
 #[derive(Deserialize, Serialize)]
 pub struct Title {
+    /// The catalog's, which several pages of one app share. The recents do not have it.
+    #[serde(default, skip_serializing)]
+    id: Option<String>,
     href: String,
     title: String,
     gradient: String,
@@ -32,8 +35,9 @@ pub struct Title {
     at: f64,
 }
 
-pub fn attach(title: Option<Title>, id: &'static str, signed_in: bool) {
-    let Some(title) = title else { return };
+pub fn attach(title: Option<Title>, id: &str, signed_in: bool) {
+    let Some(mut title) = title else { return };
+    let id = title.id.take().unwrap_or_else(|| id.to_owned());
     recent(title);
     if signed_in {
         beat(id);
@@ -64,7 +68,7 @@ struct Beat {
     drops: Vec<Drop>,
 }
 
-fn beat(id: &'static str) {
+fn beat(id: String) {
     let touched = Rc::new(Cell::new(now()));
     for kind in ["pointerdown", "pointermove", "keydown", "wheel"] {
         let touched = touched.clone();
@@ -74,8 +78,9 @@ fn beat(id: &'static str) {
         if !visible() || now() - touched.get() > IDLE_MS {
             return;
         }
+        let title = ["{\"gameId\":\"", &id, "\"}"].concat();
         spawn_local(async move {
-            let answer = ask("POST", "/api/games/playtime", Some(["{\"gameId\":\"", id, "\"}"].concat())).await;
+            let answer = ask("POST", "/api/games/playtime", Some(title)).await;
             for card in answer.found::<Beat>().into_iter().flat_map(|beat| beat.drops) {
                 tell(&card);
             }

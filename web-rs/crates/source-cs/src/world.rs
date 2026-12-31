@@ -21,7 +21,7 @@ use source_sim::game::entity::{Class, EntityCore, Handle, collision_group};
 use source_sim::game::movement::MoveParams;
 use source_sim::game::rules::{GameMode, GameRules, RulesOptions};
 use source_sim::game::v::js;
-use source_sim::game::world::{EntityFilter, Factory, GameState, Map, PlayerGame, World, WorldOptions};
+use source_sim::game::world::{EntityFilter, GameState, Map, PlayerGame, World, WorldOptions};
 use source_sim::net::schema;
 use source_sim::net::snapshot::{CaptureOptions, CapturedFrame, NetValue, Pvs, capture_record, weapon_key};
 use source_sim::types::{NO_ENTITY, TraceResult, UserCmd};
@@ -151,7 +151,7 @@ impl DerefMut for CsWorld {
 impl CsWorld {
     pub fn new(init: CsWorldInit) -> Self {
         net_schema::register();
-        let mut world = World::new(init.map, init.entities, init.options, RulesOptions::default(), &factories());
+        let mut world = World::new(init.map, init.entities, init.options, RulesOptions::default(), &FACTORIES);
         let mode = init.mode;
         let mut settings = CsSettings::new(mode);
         (init.settings)(&mut settings);
@@ -522,9 +522,4 @@ fn deathmatch_spot(w: &mut World, player: i32, all: Vec<i32>) -> Option<i32> {
     let choice = [safe, free, pool].into_iter().find(|c| !c.is_empty())?;
     let at = w.random.random_int(0, choice.len() as i32 - 1);
     choice.get(at as usize).copied()
-}
-
-/// The classes Counter-Strike adds to the engine's.
-fn factories() -> Vec<(&'static str, Factory)> {
-    [FACTORIES.as_slice(), &crate::props::FACTORIES].concat()
 }

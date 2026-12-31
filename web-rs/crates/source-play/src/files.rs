@@ -7,8 +7,7 @@ use tf2_client::Game;
 pub use tf2_net::load::Fetched;
 
 const KINDS: [&str; 7] = ["maps", "mdl", "tex", "snd", "particles", "ui", "menu"];
-const TYPES: [&str; 12] =
-    ["glb", "webp", "json", "mp3", "bin", "bsp", "svg", "ttf", "otf", "woff", "woff2", "webm"];
+const TYPES: [&str; 12] = ["glb", "webp", "json", "mp3", "bin", "bsp", "svg", "ttf", "otf", "woff", "woff2", "webm"];
 
 /// The address that a game's paths are under, with a slash at its end.
 pub fn base(game: Game) -> String {
@@ -30,8 +29,14 @@ pub fn is_safe(path: &str) -> bool {
         && path.split('/').all(|part| !part.is_empty() && !part.starts_with(['.', '_']))
 }
 
-/// The address of a file; None for a path that is not one.
+/// The address of a file; None for a path that is not one. `loadout/<name>.glb` is of the loadout's own models, which
+/// have names and no hashes.
 pub fn url(game: Game, path: &str) -> Option<String> {
+    if let Some(name) = path.strip_prefix("loadout/") {
+        let known = |b: u8| b.is_ascii_alphanumeric() || b"_.-".contains(&b);
+        let good = name.bytes().all(known) && name.ends_with(".glb") && !name.starts_with('.');
+        return good.then(|| ["/api/tf2-loadout/models/", name].concat());
+    }
     is_safe(path).then(|| base(game) + path)
 }
 
@@ -110,6 +115,12 @@ pub struct Memory {
     asked: VecDeque<String>,
 }
 
+impl Memory {
+    pub fn new(files: HashMap<String, Vec<u8>>) -> Self {
+        Self { files, asked: VecDeque::new() }
+    }
+}
+
 impl Fetch for Memory {
     fn fetch(&mut self, path: &str) {
         self.asked.push_back(path.to_owned());
@@ -126,6 +137,71 @@ impl Fetch for Memory {
     }
 }
 
+/// Files that several parts of a client ask for, each fetched once at a time and given to everyone who asked.
+pub struct Desk<T> {
+    pub fetch: Box<dyn Fetch>,
+    asked: Vec<(String, T)>,
+}
+
+impl<T: Copy + PartialEq> Desk<T> {
+    pub fn new(fetch: Box<dyn Fetch>) -> Self {
+        Self { fetch, asked: Vec::new() }
+    }
+
+    pub fn ask(&mut self, path: &str, who: T) {
+        let on_its_way = self.asked.iter().any(|(had, _)| had == path);
+        self.asked.push((path.to_owned(), who));
+        if !on_its_way {
+            self.fetch.fetch(path);
+        }
+    }
+
+    /// What came, and for whom.
+    pub fn arrived(&mut self) -> Vec<(String, Vec<T>, Fetched)> {
+        let came = self.fetch.arrived();
+        came.into_iter()
+            .map(|(path, got)| {
+                let who = self.asked.iter().filter(|(had, _)| *had == path).map(|(_, who)| *who).collect();
+                self.asked.retain(|(had, _)| *had != path);
+                (path, who, got)
+            })
+            .collect()
+    }
+
+    /// One who asks for all of its files as itself.
+    pub fn of(&mut self, who: T) -> Asker<'_, T> {
+        Asker { desk: self, who }
+    }
+
+    /// Everybody but `who` is gone: what they asked for is not given to them.
+    pub fn keep(&mut self, who: &[T]) {
+        self.asked.retain(|(_, had)| who.contains(had));
+    }
+}
+
+pub struct Asker<'a, T> {
+    desk: &'a mut Desk<T>,
+    who: T,
+}
+
+impl<T: Copy + PartialEq> Fetch for Asker<'_, T> {
+    fn fetch(&mut self, path: &str) {
+        self.desk.ask(path, self.who);
+    }
+    fn arrived(&mut self) -> Vec<(String, Fetched)> {
+        Vec::new()
+    }
+    fn cancel(&mut self) {}
+}
+
+/// None for whatever went wrong.
+pub fn bytes(got: &Fetched) -> Option<&[u8]> {
+    match got {
+        Fetched::Bytes(bytes) => Some(bytes),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,9 +209,18 @@ mod tests {
     #[test]
     fn only_a_published_file_has_an_address() {
         assert_eq!(url(Game::Hl2, "maps/index.json").as_deref(), Some("/api/hl2-game/assets/maps/index.json"));
-        for bad in
-            ["maps/../x.json", "maps/_state.json", "/maps/a.json", "maps//a.json", "x/a.json", "maps/a.exe", "maps/A.json"]
-        {
+        let part = url(Game::Tf2, "loadout/c_hat.glb");
+        assert_eq!(part.as_deref(), Some("/api/tf2-loadout/models/c_hat.glb"));
+        for bad in [
+            "maps/../x.json",
+            "loadout/../x.glb",
+            "maps/_state.json",
+            "/maps/a.json",
+            "maps//a.json",
+            "x/a.json",
+            "maps/a.exe",
+            "maps/A.json",
+        ] {
             assert_eq!(url(Game::Tf2, bad), None, "{bad}");
         }
     }

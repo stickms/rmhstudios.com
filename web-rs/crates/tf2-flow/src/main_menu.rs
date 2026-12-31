@@ -436,8 +436,7 @@ impl Menu<'_, '_> {
     pub fn make(&self) -> Option<Made> {
         let Self { common, in_game, look, news, .. } = self;
         let menu = common.doc(MENU)?;
-        let mut fill = Fill::default();
-        fill.conditions = look.conditions.clone();
+        let mut fill = Fill { conditions: look.conditions.clone(), ..Fill::default() };
         fill.conditions.push(holiday::shape(common.screen).to_owned());
         fill.hide(MENU, &OFF);
         fill.show(MENU, "QuitButton", !in_game);

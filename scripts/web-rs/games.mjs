@@ -50,7 +50,11 @@ const all = readdirSync(join(WORKSPACE, 'games')).filter((id) => existsSync(join
 const wanted = args.filter((arg) => !arg.startsWith('--'));
 const unknown = wanted.filter((id) => !all.includes(id));
 if (unknown.length) throw new Error(`no such game: ${unknown.join(', ')}`);
-const ids = wanted.length ? wanted : all;
+/** `unfinished` in its page.json: built when it is named, to look at. What ships leaves it out, and React answers. */
+const unfinished = (id) =>
+  JSON.parse(readFileSync(join(WORKSPACE, 'games', id, 'page.json'), 'utf8')).unfinished === true;
+if (STRICT && wanted.some(unfinished)) throw new Error('an unfinished game does not ship');
+const ids = wanted.length ? wanted : all.filter((id) => !unfinished(id));
 
 /** A folder of its own: the site's part is built with other flags, and one build would undo the other's. */
 const built = join(process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target'), 'games');

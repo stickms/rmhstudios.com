@@ -58,6 +58,11 @@ impl SimPlayer {
         Some(Self { world, id })
     }
 
+    /// The player's entity in this world.
+    pub fn id(&self) -> i32 {
+        self.id
+    }
+
     fn restore_player(&mut self, r: &Record<'_>) {
         let team = r.int("team").clamp(0, 3);
         let class = r.int("cls").clamp(0, 9);
