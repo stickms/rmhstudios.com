@@ -25,6 +25,7 @@ mod saves;
 mod search;
 mod settings;
 mod shop;
+mod streams;
 mod themes;
 mod timeline;
 mod viewer;
@@ -56,6 +57,7 @@ pub fn all() -> Vec<Endpoint> {
         search::endpoints(),
         settings::endpoints(),
         shop::endpoints(),
+        streams::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
         viewer::endpoints(),

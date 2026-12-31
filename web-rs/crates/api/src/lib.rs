@@ -8,6 +8,7 @@ pub mod catalog;
 pub mod chats;
 pub mod client_ip;
 pub mod coins;
+pub mod compress;
 pub mod cursor;
 pub mod db;
 pub mod endpoint;
@@ -21,18 +22,26 @@ pub mod idempotency;
 pub mod js;
 pub mod limit;
 pub mod mail;
+pub mod media;
 pub mod metrics;
+pub mod multipart;
 pub mod notify;
 pub mod outbound;
 pub mod paths;
 pub mod people;
+pub mod picture;
 pub mod posts;
 pub mod push;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
+pub mod safe_fetch;
 pub mod session;
+pub mod sniff;
+pub mod storage;
+pub mod stream;
 pub mod valid;
+pub mod video;
 pub mod visible;
 
 use std::collections::HashMap;
@@ -57,7 +66,11 @@ pub struct App {
     /// Reads that may be a moment behind: the replica, where there is one (`dbRead`).
     pub read: db::Db,
     pub redis: Option<Arc<redis::Redis>>,
+    /// The channels of the streams, shared with Node.
+    pub bus: Arc<bus::Bus>,
     pub cache: Arc<cache::Cache>,
+    /// Files (`storage::Storage`).
+    pub storage: storage::Storage,
     pub limiter: limit::Limiter,
     pub build: Build,
     keys: session::Keys,
@@ -279,8 +292,10 @@ impl Api {
             micro: Micro::new(std::env::var("API_RESPONSE_CACHE_ENTRIES").ok().as_deref()),
             db,
             read,
+            bus: bus::Bus::new(redis.clone()),
             redis,
             build,
+            storage: storage::Storage::from_env(),
         };
         let endpoints = switched(endpoints::all(), &std::env::var("WEB_RS_API_OFF").unwrap_or_default())?;
         let mut headers = vec![
@@ -305,6 +320,7 @@ impl Api {
             redis.start();
         }
         app.cache.start();
+        app.bus.start();
         tokio::spawn(app.db.clone().tidy());
         tokio::spawn(app.read.clone().tidy());
         let (db, read) = (app.db.clone(), app.read.clone());
@@ -364,6 +380,9 @@ impl Api {
         let mut response = Response::new(reply.body);
         *response.status_mut() = reply.status;
         *response.headers_mut() = reply.headers;
+        if let Some(stream) = reply.stream {
+            response.extensions_mut().insert(stream);
+        }
         let headers = response.headers_mut();
         if !headers.contains_key(header::CACHE_CONTROL) {
             let kept = if headers.contains_key(header::ETAG) { "private, no-cache" } else { "private, no-store" };

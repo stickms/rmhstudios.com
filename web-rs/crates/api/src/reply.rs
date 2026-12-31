@@ -12,6 +12,8 @@ pub struct Reply {
     pub status: StatusCode,
     pub headers: HeaderMap,
     pub body: Bytes,
+    /// An answer that goes on (`stream::open`), and then `body` is empty.
+    pub stream: Option<crate::stream::Stream>,
 }
 
 #[derive(Serialize)]
@@ -24,9 +26,20 @@ struct Refusal<'a> {
 impl Reply {
     /// `Response.json(value)`.
     pub fn json<T: Serialize + ?Sized>(value: &T) -> Result<Reply, Fail> {
-        let mut reply = Reply { status: StatusCode::OK, headers: HeaderMap::new(), body: js::stringify(value)?.into() };
+        let mut reply = Reply {
+            status: StatusCode::OK,
+            headers: HeaderMap::new(),
+            body: js::stringify(value)?.into(),
+            stream: None,
+        };
         reply.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
         Ok(reply)
+    }
+
+    /// A status and nothing else, for headers and a body of its own.
+    pub fn empty(status: u16) -> Reply {
+        let status = StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+        Reply { status, headers: HeaderMap::new(), body: Bytes::new(), stream: None }
     }
 
     /// `Response.json({ error }, { status })`.
@@ -42,7 +55,7 @@ impl Reply {
     fn refusal(status: u16, error: &str, code: Option<&str>) -> Reply {
         let body = js::stringify(&Refusal { error, code }).unwrap_or_default();
         let status = StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-        let mut reply = Reply { status, headers: HeaderMap::new(), body: body.into() };
+        let mut reply = Reply { status, headers: HeaderMap::new(), body: body.into(), stream: None };
         reply.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
         reply
     }
