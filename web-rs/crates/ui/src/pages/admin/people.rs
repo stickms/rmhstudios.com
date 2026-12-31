@@ -270,6 +270,7 @@ pub(in super::super) fn member_asks(address: &Address) -> Vec<String> {
             &[("q", asked(address, "nq")), ("cursor", asked(address, "nc"))],
         ));
         all.push([base.as_str(), "/owned-communities"].concat());
+        all.push(href("/api/admin/users", &[("id", Some(id))]));
     }
     desk::asks(all)
 }
@@ -303,7 +304,13 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
     );
     let users = answers.found::<Users>(1);
     let record = open(address).map(|id| {
-        let member = users.as_ref().and_then(|u| u.items.iter().find(|m| m.id == id)).cloned();
+        let named = answers.found::<Users>(7);
+        let member = [users.as_ref(), named.as_ref()]
+            .into_iter()
+            .flatten()
+            .flat_map(|u| u.items.iter())
+            .find(|m| m.id == id)
+            .cloned();
         panel(address, answers, id, member)
     });
     let list = match users {
@@ -327,7 +334,7 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
                 ],
                 rows,
             );
-            view! { {table} {more} }.into_any()
+            view! { <div class="dk-people">{table}</div> {more} }.into_any()
         }
     };
     let words = view! {
@@ -429,10 +436,10 @@ fn row(address: &Address, m: Member) -> AnyView {
                 </div>
                 {handle_form}
             </td>
-            {desk::num_cell(m.count.user_builds as f64)}
-            {desk::num_cell(m.count.rmharks as f64)}
-            {desk::num_cell(coins)}
-            {desk::num_cell(m.active_strikes as f64)}
+            {figure(t.s("desk-col-builds", "Builds"), m.count.user_builds as f64)}
+            {figure(t.s("desk-col-posts", "Posts"), m.count.rmharks as f64)}
+            {figure(t.s("desk-col-coins", "Coins"), coins)}
+            {figure(t.s("desk-col-strikes", "Strikes"), m.active_strikes as f64)}
             <td>
                 <div class="dk-rows__do">
                     <a class=if flagged { "dk-btn dk-btn--danger" } else { "dk-btn" } href=record>
@@ -445,6 +452,12 @@ fn row(address: &Address, m: Member) -> AnyView {
         </tr>
     }
     .into_any()
+}
+
+/// A number's cell that says what it counts where the table has no heads (a phone).
+fn figure(label: &'static str, value: f64) -> AnyView {
+    let said = desk::decimal(value);
+    view! { <td data-num="" data-v=value.to_string() data-label=label>{said}</td> }.into_any()
 }
 
 fn feature_said(feature: &str) -> &'static str {
@@ -732,7 +745,7 @@ fn owned(of: Owned) -> Option<AnyView> {
                 let label = t.with("admin-moderator-for", "New owner of {{name}}", &[("name", &c.name)]).into_owned();
                 let done = t.with("assigned", "New owner set for {{name}}.", &[("name", &c.name)]).into_owned();
                 view! {
-                    <form class="dk-line" data-send="POST" data-to=to data-said=done>
+                    <form class="dk-line" data-send="PUT" data-to=to data-said=done>
                         {desk::field(
                             label,
                             view! {
@@ -801,6 +814,9 @@ fn wallet(base: &str, coins: Coins) -> AnyView {
                 data-send="POST"
                 data-to=to.clone()
                 data-coins=""
+                data-over="100000"
+                data-need-note=t.s("note-required", "Note (required for a correction)")
+                data-need-amount=t.s("confirm-amount", "Type the amount again to confirm")
                 data-said=t.s("adjusted", "Coins adjusted.")
             >
                 <input type="hidden" name="key" value="" />
@@ -848,6 +864,7 @@ fn wallet(base: &str, coins: Coins) -> AnyView {
                         .into_owned();
                     Act::post(t.s("reverse", "Reverse"), [to.as_str(), "/", &segment(&a.id), "/reverse"].concat())
                         .ask(t.s("reverse-title", "Reverse this adjustment?"), about)
+                        .yes(t.s("reverse", "Reverse"))
                         .danger()
                         .done(t.s("reversed-toast", "Adjustment reversed."))
                         .view()
@@ -869,7 +886,8 @@ fn wallet(base: &str, coins: Coins) -> AnyView {
                 }
             })
             .collect_view();
-        view! { <ul class="dk-rows">{rows}</ul> }.into_any()
+        // A refused reversal: someone else was first, so the list is drawn again.
+        view! { <ul class="dk-rows" data-stale="">{rows}</ul> }.into_any()
     };
     desk::section(
         t.s("desk-coins", "Coins"),
@@ -891,15 +909,19 @@ fn membership(base: &str, name: &str) -> AnyView {
     let hint = t
         .with("grant-months-hint", "A whole number from {{min}} to {{max}}.", &[("min", &1), ("max", &24)])
         .into_owned();
+    let a = use_t("admin");
+    let granted = a.with("alert-membership-granted", "Granted {{action}}.", &[("action", &"{{tier}}")]).into_owned();
     let revoke = Act::post(t.s("grant-tier-revoke", "Revoke active grants"), to.clone())
         .body(json!({ "revoke": true }))
+        .done(a.s("alert-grants-revoked", "Active grants revoked."))
+        .yes(t.s("grant-revoke", "Revoke"))
         .ask(t.s("grant-tier-revoke", "Revoke active grants"), name.to_owned())
         .danger()
         .view();
     desk::section(
         title,
         view! {
-            <form class="dk-form" data-send="POST" data-to=to>
+            <form class="dk-form" data-send="POST" data-to=to data-said=granted>
                 <p class="dk-note">{t.s("grant-description", "A gift membership starts now and ends after the months you choose.")}</p>
                 <div class="dk-form__row">
                     {desk::field(
@@ -936,7 +958,7 @@ fn secure(base: &str, name: &str, of: Secure) -> AnyView {
     };
     let calendar = if of.calendar_feed { t.s("calendar-yes", "Yes") } else { t.s("calendar-no", "None") };
     let counts = view! {
-        <ul class="dk-rows">
+        <ul class="dk-rows dk-kv">
             {line(t.s("count-sessions", "Signed-in sessions"), desk::num(of.sessions))}
             {line(t.s("count-api-keys", "API keys"), desk::num(of.api_keys))}
             {line(t.s("count-rmhcode-v2", "RMH Code sign-ins"), desk::num(of.rmh_code_tokens))}
@@ -1009,7 +1031,7 @@ fn secure(base: &str, name: &str, of: Secure) -> AnyView {
                 view! { <textarea name="reason" rows="2" maxlength="500" required=""></textarea> },
             )}
             <button type="submit" class="dk-btn dk-btn--danger">{t.s("submit", "Secure account")}</button>
-            <div class="dk-said" role="status"></div>
+            <div class="dk-said" role="status" id="dk-secured" data-keep=""></div>
         </form>
     };
     desk::section(
@@ -1169,6 +1191,7 @@ fn note(to: &str, me: Option<&str>, n: Note) -> AnyView {
                 "It collapses to a \"Deleted by\" line for every admin. The member never sees notes.",
             ),
         )
+        .yes(t.s("delete", "Delete"))
         .danger()
         .view();
     let earlier = (!n.edited_from.is_empty()).then(|| {
@@ -1254,6 +1277,18 @@ fn sweep(id: &str, name: &str, open: bool) -> AnyView {
             data-hint=t.s("ban-hint", "A sweep never bans the account.")
             data-ban-link=t.s("ban-link", "Suspend the account separately")
             data-record=lookup
+            data-refusal-subject-not-found=t.s("refusal-subject-not-found", "That account was not found.")
+            data-refusal-subject-admin=t.s("refusal-subject-admin", "An admin account cannot be swept.")
+            data-refusal-subject-deleted=t.s("refusal-subject-deleted", "That account has been deleted.")
+            data-refusal-window-future=t.s("refusal-window-future", "The window cannot end in the future.")
+            data-refusal-over-limit=t.s("refusal-over-limit", "The window holds more than 5,000 items. Choose a shorter window.")
+            data-refusal-nothing-to-remove=t.s("refusal-nothing-to-remove", "There is nothing to remove in that window.")
+            data-refusal-not-a-preview=t.s("refusal-not-a-preview", "This sweep was already started.")
+            data-refusal-preview-expired=t.s("refusal-preview-expired", "This preview is out of date. Preview it again.")
+            data-refusal-already-running=t.s("refusal-already-running", "Another sweep of this account is still running.")
+            data-refusal-confirm-limit=t.s("refusal-confirm-limit", "You have started ten sweeps in the last hour. Try later.")
+            data-refusal-not-found=t.s("refusal-not-found", "That sweep was not found.")
+            data-refusal-generic=t.s("refusal-generic", "Something went wrong. Try again.")
             data-ask=t.s("confirm-title", "Remove {{number}} items?")
             data-about=t.s("confirm-body", "They disappear from every feed and the member gets one notice. You can undo the sweep.")
             data-old=t.s("confirm-old-account", "This account is {{days}} days old.")

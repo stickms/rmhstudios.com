@@ -2,6 +2,7 @@
 import { apps, games } from '@/lib/catalog';
 import { isSelfExcluded } from '@/lib/economy/play-limits.server';
 import { withoutRiskSurfaces } from '@/lib/economy/risk-surfaces';
+import { orFallback } from '@/lib/errors/settle';
 import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config';
 import { getServerI18n } from '@/lib/i18n/instances';
 import { loadNamespaces } from '@/lib/i18n/resources';
@@ -34,7 +35,7 @@ export interface Reader {
 
 /** The games this member played last, newest first. Their titles are names and stay as they are. */
 async function played(id: string): Promise<Leaf[]> {
-  const ids = await listRecentGameIds(id, 4).catch(() => []);
+  const ids = await orFallback(listRecentGameIds(id, 4), [], { source: 'planet:recent-games' });
   return ids.flatMap((id) => {
     const title = [...games, ...apps].find((entry) => entry.id === id && !entry.unlisted && entry.href.startsWith('/'));
     return title ? [{ href: title.href, word: title.title }] : [];

@@ -223,7 +223,8 @@ fn selector(node: &JsValue) -> Option<String> {
     let mut node = node.clone().dyn_into::<Element>().ok();
     let mut out = String::new();
     while let Some(element) = node {
-        let id = element.id();
+        // Not `element.id()`: in a form with a field named "id" that is the field, not a string, and reading it traps.
+        let id = element.get_attribute("id").unwrap_or_default();
         let part = if id.is_empty() {
             let classes = element.class_list();
             let names = Array::new();

@@ -7,6 +7,7 @@ import { getPostBySlug } from '@/lib/blog';
 import type { BlogPage } from '@/lib/blog/blog-page.contract';
 import { withImageSizes } from '@/lib/blog/image-sizes.server';
 import { getBusiness } from '@/lib/businesses';
+import { buildGlossaryMatcher, findGlossaryMatches } from '@/lib/reading/glossary';
 import { extractFootnotes } from '@/lib/reading/footnotes';
 import { getDocBundle } from '@/lib/reading/highlights.server';
 import { extractOutline } from '@/lib/reading/outline';
@@ -31,6 +32,9 @@ export async function loadBlogPage(slug: string): Promise<BlogPage | null> {
   const announcement = post.announcement === true;
   const { body, notes } = extractFootnotes(content);
   const bundle = await getDocBundle('blog', slug, null);
+  // Only a term these words name needs React's popovers: the glossary is one list for every Log.
+  const matcher = buildGlossaryMatcher(bundle.glossary);
+  const linked = !!matcher && findGlossaryMatches(content, matcher, new Set()).length > 0;
   return {
     title,
     date,
@@ -53,7 +57,7 @@ export async function loadBlogPage(slug: string): Promise<BlogPage | null> {
     }) as Record<string, unknown>,
     react:
       (ADSENSE_CLIENT_ID !== '' && slotIdFor('article-end') !== '') ||
-      bundle.glossary.length > 0 ||
+      linked ||
       bundle.popular.length > 0 ||
       bundle.publicNotes.length > 0,
   };

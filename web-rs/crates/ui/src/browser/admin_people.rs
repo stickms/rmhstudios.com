@@ -21,6 +21,7 @@ pub fn attach() {
     listen(&desk, "submit", true, move |event| submit(&heard, &event));
     listen(&desk, "click", false, |event| click(&event));
     listen(&desk, "input", false, |event| input(&event));
+    listen(&desk, "change", false, |event| input(&event));
 }
 
 fn target(event: &Event) -> Option<Element> {
@@ -46,7 +47,32 @@ fn ticked(form: &Element, name: &str) -> bool {
     find::<HtmlInputElement>(form, &["[name=", name, "]"].concat()).is_some_and(|i| i.checked())
 }
 
+/// What the server would refuse about a coin adjustment, said by the browser before it is sent: a correction with no
+/// note, and a large amount not typed the second time (`lib/economy/adjustments.ts`).
+fn check_coins(form: &Element) {
+    let note = value(form, "note");
+    let unsaid = value(form, "reason") == "correction" && note.trim().is_empty();
+    if let Some(area) = find::<HtmlTextAreaElement>(form, "[name=note]") {
+        area.set_custom_validity(&if unsaid { attr(form, "data-need-note") } else { String::new() });
+    }
+    let amount: f64 = super::dom::parsed(&value(form, "amount"));
+    let again: f64 = super::dom::parsed(&value(form, "confirmAmount"));
+    let unconfirmed = amount > super::dom::parsed(&attr(form, "data-over")) && again != amount;
+    if let Some(input) = find::<HtmlInputElement>(form, "[name=confirmAmount]") {
+        input.set_custom_validity(&if unconfirmed { attr(form, "data-need-amount") } else { String::new() });
+    }
+}
+
 fn input(event: &Event) {
+    if let Some(form) = target(event).and_then(|t| t.closest("form[data-coins]").ok().flatten()) {
+        check_coins(&form);
+    }
+    // A preview is of the form as it was: once a field changes, what it offered to remove is gone.
+    if let Some(form) = target(event).and_then(|t| t.closest("form[data-sweep]").ok().flatten())
+        && let Some(out) = find::<Element>(&form, ".dk-said")
+    {
+        out.set_inner_html("");
+    }
     let Some(field) = event.target().and_then(|t| t.dyn_into::<HtmlInputElement>().ok()) else { return };
     if field.has_attribute("data-lower") {
         let typed = field.value();
@@ -55,6 +81,12 @@ fn input(event: &Event) {
         if clean != typed {
             field.set_value(&clean);
         }
+    }
+}
+
+fn draw_again_from(at: &Element) {
+    if let Ok(Some(desk)) = at.closest("[data-desk]") {
+        super::admin::draw_again(desk);
     }
 }
 
@@ -111,13 +143,21 @@ async fn agreed(title: String, about: String, yes: String) -> bool {
     }
 }
 
-async fn post(path: &str, body: Option<Value>) -> Result<Value, Option<String>> {
+/// A refused sweep call in words: its `reason`, else what the server said.
+fn refused(form: &Element, body: &Value) -> String {
+    body["reason"]
+        .as_str()
+        .and_then(|r| form.get_attribute(&["data-refusal-", r].concat()))
+        .unwrap_or_else(|| attr(form, "data-refusal-generic"))
+}
+
+async fn post(path: &str, body: Option<Value>) -> Result<Value, Value> {
     let body = body.map(|b| JsValue::from_str(&b.to_string()));
     let headers: &[(&str, &str)] = if body.is_some() { &[("content-type", "application/json")] } else { &[] };
     match api::raw("POST", path, body, headers, Some(60_000)).await {
         Ok(answer) if answer.ok() => Ok(answer.body),
-        Ok(answer) => Err(answer.body["error"].as_str().map(str::to_owned)),
-        Err(_) => Err(None),
+        Ok(answer) => Err(answer.body),
+        Err(_) => Err(Value::Null),
     }
 }
 
@@ -143,8 +183,7 @@ fn secure(form: Element) {
                 if let Some(area) = find::<HtmlTextAreaElement>(&form, "[name=reason]") {
                     area.set_value("");
                 }
-                let at = js_sys::Date::new(&JsValue::from_str(done["at"].as_str().unwrap_or_default()));
-                let when: String = at.to_locale_string(super::page_locale().code, &js_sys::Object::new()).into();
+                let when = dated(done["at"].as_str().unwrap_or_default());
                 let count = |word: &str, key: &str| attr(&form, word).replace("{{count}}", &done[key].to_string());
                 let mut lines = vec![attr(&form, "data-heading").replace("{{when}}", &when)];
                 lines.push(count("data-sessions", "sessions"));
@@ -155,11 +194,14 @@ fn secure(form: Element) {
                 lines.push(attr(&form, if rotated { "data-calendar-yes" } else { "data-calendar-no" }));
                 if let Some(out) = find::<Element>(&form, ".dk-said") {
                     out.set_inner_html(&lines.iter().map(|l| ["<p>", &esc(l), "</p>"].concat()).collect::<String>());
+                    set_attr(&out, "data-filled", Some(""));
                 }
                 toast::success(lines.swap_remove(0));
+                // The counts above are of before.
+                draw_again_from(&form);
             }
-            Err(message) => {
-                toast::error(message.unwrap_or_else(|| attr(&form, "data-failed")));
+            Err(body) => {
+                toast::error(body["error"].as_str().map_or_else(|| attr(&form, "data-failed"), str::to_owned));
             }
         }
     });
@@ -187,16 +229,26 @@ fn preview(form: Element) {
         "strike": ticked(&form, "strike"),
     });
     let _ = form.set_attribute("data-busy", "");
+    // The last preview goes now: its button must not be pressed while this one is on its way.
+    if let Some(out) = find::<Element>(&form, ".dk-said") {
+        out.set_inner_html("");
+    }
     spawn_local(async move {
         let outcome = post("/api/admin/sweeps", Some(body)).await;
         let _ = form.remove_attribute("data-busy");
         match outcome {
             Ok(found) => show(&form, &found),
-            Err(message) => {
-                toast::error(message.unwrap_or_default());
+            Err(body) => {
+                toast::error(refused(&form, &body));
             }
         }
     });
+}
+
+/// A moment as the reader writes one.
+fn dated(at: &str) -> String {
+    let date = js_sys::Date::new(&JsValue::from_str(at));
+    date.to_locale_string(super::page_locale().code, &js_sys::Object::new()).into()
 }
 
 /// Step two: what the sweep would remove, and the button that starts it.
@@ -220,7 +272,7 @@ fn show(form: &Element, found: &Value) {
     if over {
         html += &["<p role=\"alert\" class=\"dk-empty\">", &esc(&word("data-over")), "</p>"].concat();
     }
-    html += "<ul class=\"dk-rows\">";
+    html += "<ul class=\"dk-rows dk-kv\">";
     html += &row(&word("data-age"), &word("data-age-days").replace("{{days}}", &account["ageDays"].to_string()));
     html += &row(&word("data-strikes"), &strikes);
     html += &row(&word("data-engaged"), &p["engaged"].to_string());
@@ -236,6 +288,8 @@ fn show(form: &Element, found: &Value) {
                 &esc(&text),
                 "</p><p class=\"dk-note\">",
                 &esc(&kind),
+                " · ",
+                &esc(&dated(item["createdAt"].as_str().unwrap_or_default())),
                 "</p></div></li>",
             ]
             .concat();
@@ -296,9 +350,9 @@ fn click(event: &Event) {
                         out.set_inner_html("");
                     }
                 }
-                Err(message) => {
+                Err(body) => {
                     set_attr(&button, "disabled", None);
-                    toast::error(message.unwrap_or_default());
+                    toast::error(refused(&form, &body));
                 }
             }
         });
@@ -314,19 +368,19 @@ fn click(event: &Event) {
             match post(&attr(&button, "data-erase"), None).await {
                 Ok(done) if done["erased"] == true => {
                     toast::success(attr(&button, "data-done"));
-                    if let Ok(Some(row)) = button.closest("tr") {
-                        row.remove();
-                    }
+                    draw_again_from(&button);
                 }
                 Ok(done) => {
                     toast::error(
                         attr(&button, "data-again").replace("{{name}}", done["errorName"].as_str().unwrap_or_default()),
                     );
                     let _ = button.remove_attribute("data-busy");
+                    draw_again_from(&button);
                 }
-                Err(message) => {
-                    toast::error(message.unwrap_or_else(|| attr(&button, "data-failed")));
+                Err(body) => {
+                    toast::error(body["error"].as_str().map_or_else(|| attr(&button, "data-failed"), str::to_owned));
                     let _ = button.remove_attribute("data-busy");
+                    draw_again_from(&button);
                 }
             }
         });

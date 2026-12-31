@@ -98,6 +98,7 @@ pub enum Icon {
     Image,
     ImageOff,
     ImagePlus,
+    Images,
     Inbox,
     Info,
     KeyRound,
@@ -619,6 +620,10 @@ impl Icon {
             Icon::ImagePlus => (
                 r#"lucide lucide-image-plus"#,
                 r#"<path d="M16 5h6"></path><path d="M19 2v6"></path><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"></path><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path><circle cx="9" cy="9" r="2"></circle>"#,
+            ),
+            Icon::Images => (
+                r#"lucide lucide-images"#,
+                r#"<path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"></path><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"></path><circle cx="13" cy="7" r="1" fill="currentColor"></circle><rect x="8" y="2" width="14" height="14" rx="2"></rect>"#,
             ),
             Icon::Inbox => (
                 r#"lucide lucide-inbox"#,
