@@ -282,9 +282,8 @@ impl Felt<'_> {
             self.places.insert(pc.card.id, (at.0 + pc.x, at.1 + pc.y, id));
         }
         let fixed = label.is_some();
-        let label = label.unwrap_or_else(|| {
-            pile_label(self.t, &pile_name(self.t, self.spiders, id), &self.game.piles()[id])
-        });
+        let label =
+            label.unwrap_or_else(|| pile_label(self.t, &pile_name(self.t, self.spiders, id), &self.game.piles()[id]));
         self.piles.push(Pile { id, x: at.0, y: at.1, w: size.0, h: size.1, cards, label, slot, fixed });
     }
 
@@ -332,8 +331,7 @@ impl Felt<'_> {
         let wide = m.cw + if three { fan * 2.0 } else { 0.0 };
         self.add(sol::WASTE, (m.col(1), y0), (wide, m.ch), shown.collect(), "plain", None);
 
-        for f in sol::F0..sol::T0 {
-            let pile = &g.piles[f];
+        for (f, pile) in g.piles.iter().enumerate().take(sol::T0).skip(sol::F0) {
             let x = m.col(3 + f - sol::F0);
             let from = pile.len().saturating_sub(2);
             self.hide(f, &pile[..from], x, y0);
@@ -359,15 +357,14 @@ impl Felt<'_> {
         // The finished runs, one stack each.
         let fx = m.col(0);
         let mut runs = Vec::new();
-        for f in spider::F0..spider::T0 {
+        for (f, pile) in g.piles.iter().enumerate().take(spider::T0).skip(spider::F0) {
             let k = (f - spider::F0) as f64;
-            for (i, &card) in g.piles[f].iter().enumerate() {
+            for (i, &card) in pile.iter().enumerate() {
                 runs.push(PileCard { card, x: k * step, y: 0.0, i, grab: false });
                 self.places.insert(card.id, (fx + k * step, yb, f));
             }
         }
-        let done =
-            self.t.with("sp-found-label", "Completed runs: {{n}} of 8", &[("n", &g.done)]).into_owned();
+        let done = self.t.with("sp-found-label", "Completed runs: {{n}} of 8", &[("n", &g.done)]).into_owned();
         let slot = if g.done > 0 { "none" } else { "plain" };
         self.piles.push(Pile {
             id: spider::F0,
@@ -872,8 +869,14 @@ impl Table {
         // Anything the reader does closes the menu.
         if !matches!(
             msg,
-            Msg::Menu(_) | Msg::MenuKey(_) | Msg::Measure | Msg::Tick(_) | Msg::Auto(_) | Msg::Unhint(_)
-                | Msg::Unstatus(_) | Msg::Returned(_)
+            Msg::Menu(_)
+                | Msg::MenuKey(_)
+                | Msg::Measure
+                | Msg::Tick(_)
+                | Msg::Auto(_)
+                | Msg::Unhint(_)
+                | Msg::Unstatus(_)
+                | Msg::Returned(_)
         ) {
             self.menu = None;
         }
@@ -1035,15 +1038,13 @@ impl Table {
         let layout = self.layout(t, self.room.size(at.desk, at.win, BARS));
         let m = layout.m;
         let class = if self.spiders { "ds-cards ds-spider" } else { "ds-cards ds-sol" };
-        let table = if self.spiders {
-            t.s("sp-table", "Spider Solitaire table")
-        } else {
-            t.s("sol-table", "Solitaire table")
-        };
+        let table =
+            if self.spiders { t.s("sp-table", "Spider Solitaire table") } else { t.s("sol-table", "Solitaire table") };
         let menus = [t.s("cards-menu-game", "Game"), t.s("cards-menu-help", "Help")];
-        let seconds = self.game.started().map_or(0.0, |start| {
-            (self.game.ended().unwrap_or(self.now.max(start)) - start) / 1000.0
-        });
+        let seconds = self
+            .game
+            .started()
+            .map_or(0.0, |start| (self.game.ended().unwrap_or(self.now.max(start)) - start) / 1000.0);
         let filled = |key, english: &'static str, n: &dyn Display| t.with(key, english, &[("n", n)]).into_owned();
         html! {
             div class=(class) tabindex="-1" style="outline:none" data-listen="ctrl+z"
@@ -1087,10 +1088,8 @@ impl Table {
     }
 
     fn pile(&self, at: &At<Msg>, m: Metrics, pile: &Pile) -> Html {
-        let style = [
-            "left:", &px(pile.x), ";top:", &px(pile.y), ";width:", &px(pile.w), ";height:", &px(pile.h),
-        ]
-        .concat();
+        let style =
+            ["left:", &px(pile.x), ";top:", &px(pile.y), ";width:", &px(pile.w), ";height:", &px(pile.h)].concat();
         let from = self.selected.filter(|&s| s == pile.id).map(|_| self.game.pick_index(pile.id));
         let hint_from = self.hint.filter(|h| h.src == pile.id).map(|h| match h.i {
             i if i >= 0 => i,
@@ -1111,9 +1110,7 @@ impl Table {
                 }
             };
         }
-        let hinted = self.hint.is_some_and(|h| {
-            h.dst == pile.id as i32 || (h.i < 0 && pile.id == sol::STOCK)
-        });
+        let hinted = self.hint.is_some_and(|h| h.dst == pile.id as i32 || (h.i < 0 && pile.id == sol::STOCK));
         let class = match (from.is_some(), hinted) {
             (true, true) => "ds-pile ds-pile--selected ds-pile--hint",
             (true, false) => "ds-pile ds-pile--selected",
@@ -1161,10 +1158,7 @@ impl Table {
             (returning, " ds-card--returning"),
         ];
         flags.iter().filter(|f| f.0).for_each(|f| class.push_str(f.1));
-        let mut style = [
-            "left:", &px(pc.x), ";top:", &px(pc.y), ";width:", &px(m.cw), ";height:", &px(m.ch),
-        ]
-        .concat();
+        let mut style = ["left:", &px(pc.x), ";top:", &px(pc.y), ";width:", &px(m.cw), ";height:", &px(m.ch)].concat();
         if let Some(s) = slide {
             let order = s.order.min(40).to_string();
             style += &[";--fx:", &px(s.dx), ";--fy:", &px(s.dy), ";--i:", &order].concat();

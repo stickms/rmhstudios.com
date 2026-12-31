@@ -77,7 +77,10 @@ pub enum Menu {
     /// The Start menu's other ways to leave.
     Leave,
     /// An app's own menu, made as it was asked for ([`crate::ui::app::Ctx::menu`]).
-    App { label: String, items: Vec<Entry> },
+    App {
+        label: String,
+        items: Vec<Entry>,
+    },
 }
 
 /// An item of an app's menu. An empty `then` is a separator.

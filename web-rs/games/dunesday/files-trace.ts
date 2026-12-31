@@ -170,11 +170,7 @@ function files(seed: number) {
         case "write":
           act.at = some();
           act.name = one(["", "x", "two\r\nlines"]);
-          vfs = V.writeContent(
-            vfs,
-            find(act.at as string),
-            act.name as string,
-          );
+          vfs = V.writeContent(vfs, find(act.at as string), act.name as string);
           break;
         case "move":
           act.at = some();
@@ -235,7 +231,11 @@ function files(seed: number) {
 /** A part of a component's source as a module of its own. */
 async function cut(component: string, body: (source: string) => string) {
   const source = readFileSync(
-    join(import.meta.dirname, "../../../components/dunesday/os/apps", component),
+    join(
+      import.meta.dirname,
+      "../../../components/dunesday/os/apps",
+      component,
+    ),
     "utf8",
   );
   const folder = mkdtempSync(join(tmpdir(), "cut-"));
@@ -268,31 +268,132 @@ async function prompt() {
       "}",
     ].join("\n"),
   );
-  return made.make as (deps: unknown) => (
-    cwd: string,
-    raw: string,
-  ) => { out: string[]; clear?: boolean };
+  return made.make as (
+    deps: unknown,
+  ) => (cwd: string, raw: string) => { out: string[]; clear?: boolean };
 }
 
 const COMMANDS = [
-  "help", "help dir", "HELP Cd", "help zz", "cls", "ver", "c:", "z:", "cd", "cd ..", "cd..", "cd Documents",
-  "cd desktop", "cd \\", "cd \\Users", "cd C:\\Users\\Guest", "cd /d Documents", 'cd "Pictures"', "cd nothing",
-  "cd Read Me.txt", "cd ..\\..\\..", "dir", "DIR", "dir Documents", "dir *.txt", "dir /b", "dir nothing",
-  "dir Pictures\\Sample*", "dir Pictures\\Sample Pictures\\*", "dir ..", "dir \\", "tree", "tree \\Users",
-  'tree "Read Me.txt"', "tree nothing", 'type "Read Me.txt"', "type *.txt", "type Desktop", 'type "Dunesday Planner"',
-  'type "Pictures\\Sample Pictures\\*"', "type", "type nothing", "echo", "echo.", "echo hi", "echo  two  ",
-  "ECHO.exe x", "mkdir x", "md a\\b\\c", "md x", 'md "Read Me.txt\\y"', "md ..\\z ..\\z", "md bad:name",
-  "md \\top", "md C:\\Users\\n", "mkdir", "del x", "del *.txt", "del Documents\\*", "del nothing", "del",
-  'del /q "Read Me.txt"', "erase r.txt", "rmdir x", "rmdir a", "rd /s a", "rd /S Documents", "rmdir Desktop",
-  'rmdir "Read Me.txt"', "rmdir nothing", "rd", 'ren "Read Me.txt" r.txt', "ren x y", "ren x", "ren x a\\b",
-  "ren Documents D", 'rename r.txt "Marathon notes.txt"', "ren nothing x", "ren x Documents",
-  'copy "Read Me.txt" Documents', "copy r.txt r.txt", "copy *.txt x", "copy *.txt", 'copy "Read Me.txt" new.txt',
-  'copy "Read Me.txt" nosuch\\b', "copy x y", "copy", 'copy "Read Me.txt" ..\\Documents\\c.txt',
-  'copy "Read Me.txt" "Dunesday Planner"', 'copy "Dunesday Planner" r.txt', "copy new.txt r.txt", "whoami",
-  "hostname", "color", "color zz", "color 1f", "color 77", "color 123", "title hi", "title", "taskkill",
-  "taskkill /IM nothing", "taskkill /im explorer.exe", "taskkill /PID 2026", "taskkill /IM DWM", "ping",
-  "ping localhost", "ping -t ::1", "ping /n DUNESDAY-PC", "ping example.com", "ipconfig", "dunesday", "shutdown",
-  "nonsense", "Foo.exe bar", '"quoted', ".\\x", "x", 'r.txt', "   ",
+  "help",
+  "help dir",
+  "HELP Cd",
+  "help zz",
+  "cls",
+  "ver",
+  "c:",
+  "z:",
+  "cd",
+  "cd ..",
+  "cd..",
+  "cd Documents",
+  "cd desktop",
+  "cd \\",
+  "cd \\Users",
+  "cd C:\\Users\\Guest",
+  "cd /d Documents",
+  'cd "Pictures"',
+  "cd nothing",
+  "cd Read Me.txt",
+  "cd ..\\..\\..",
+  "dir",
+  "DIR",
+  "dir Documents",
+  "dir *.txt",
+  "dir /b",
+  "dir nothing",
+  "dir Pictures\\Sample*",
+  "dir Pictures\\Sample Pictures\\*",
+  "dir ..",
+  "dir \\",
+  "tree",
+  "tree \\Users",
+  'tree "Read Me.txt"',
+  "tree nothing",
+  'type "Read Me.txt"',
+  "type *.txt",
+  "type Desktop",
+  'type "Dunesday Planner"',
+  'type "Pictures\\Sample Pictures\\*"',
+  "type",
+  "type nothing",
+  "echo",
+  "echo.",
+  "echo hi",
+  "echo  two  ",
+  "ECHO.exe x",
+  "mkdir x",
+  "md a\\b\\c",
+  "md x",
+  'md "Read Me.txt\\y"',
+  "md ..\\z ..\\z",
+  "md bad:name",
+  "md \\top",
+  "md C:\\Users\\n",
+  "mkdir",
+  "del x",
+  "del *.txt",
+  "del Documents\\*",
+  "del nothing",
+  "del",
+  'del /q "Read Me.txt"',
+  "erase r.txt",
+  "rmdir x",
+  "rmdir a",
+  "rd /s a",
+  "rd /S Documents",
+  "rmdir Desktop",
+  'rmdir "Read Me.txt"',
+  "rmdir nothing",
+  "rd",
+  'ren "Read Me.txt" r.txt',
+  "ren x y",
+  "ren x",
+  "ren x a\\b",
+  "ren Documents D",
+  'rename r.txt "Marathon notes.txt"',
+  "ren nothing x",
+  "ren x Documents",
+  'copy "Read Me.txt" Documents',
+  "copy r.txt r.txt",
+  "copy *.txt x",
+  "copy *.txt",
+  'copy "Read Me.txt" new.txt',
+  'copy "Read Me.txt" nosuch\\b',
+  "copy x y",
+  "copy",
+  'copy "Read Me.txt" ..\\Documents\\c.txt',
+  'copy "Read Me.txt" "Dunesday Planner"',
+  'copy "Dunesday Planner" r.txt',
+  "copy new.txt r.txt",
+  "whoami",
+  "hostname",
+  "color",
+  "color zz",
+  "color 1f",
+  "color 77",
+  "color 123",
+  "title hi",
+  "title",
+  "taskkill",
+  "taskkill /IM nothing",
+  "taskkill /im explorer.exe",
+  "taskkill /PID 2026",
+  "taskkill /IM DWM",
+  "ping",
+  "ping localhost",
+  "ping -t ::1",
+  "ping /n DUNESDAY-PC",
+  "ping example.com",
+  "ipconfig",
+  "dunesday",
+  "shutdown",
+  "nonsense",
+  "Foo.exe bar",
+  '"quoted',
+  ".\\x",
+  "x",
+  "r.txt",
+  "   ",
 ];
 
 /** What a date or the free space says differs by nature: both sides put a mark for it. */
@@ -346,10 +447,9 @@ async function console_(seed: number) {
     }
   };
   const t = (_: string, o: Record<string, unknown>) =>
-    String(o.count === 1 && o.defaultValue_one ? o.defaultValue_one : o.defaultValue).replace(
-      /\{\{(\w+)\}\}/g,
-      (_m, name) => String(o[name]),
-    );
+    String(
+      o.count === 1 && o.defaultValue_one ? o.defaultValue_one : o.defaultValue,
+    ).replace(/\{\{(\w+)\}\}/g, (_m, name) => String(o[name]));
   const noop = () => {};
   const num = (n: number) => n.toLocaleString("en-US");
   const execute = make({
@@ -362,7 +462,9 @@ async function console_(seed: number) {
     num,
     dayLabel: (d: string) => d.split("-").map(Number).join("-"),
     dateStr: () => "D",
-    useOs: { getState: () => ({ vfs, fs, windows: [], close: noop, setTitle: noop }) },
+    useOs: {
+      getState: () => ({ vfs, fs, windows: [], close: noop, setTitle: noop }),
+    },
     openApp: noop,
     openNode: noop,
     showMessage: noop,
@@ -405,7 +507,10 @@ async function calculator() {
   const made = await import(pathToFileURL(file).href);
   rmSync(folder, { recursive: true, force: true });
   return made as {
-    reduce: (s: Record<string, unknown>, key: unknown) => Record<string, unknown>;
+    reduce: (
+      s: Record<string, unknown>,
+      key: unknown,
+    ) => Record<string, unknown>;
     fmt: (n: number) => string;
     INITIAL: Record<string, unknown>;
   };
@@ -413,9 +518,10 @@ async function calculator() {
 
 const KEYS: unknown[] = [
   ...Array.from({ length: 10 }, (_, d) => ({ k: "digit", d: String(d) })),
-  ...Array.from({ length: 6 }, (_, d) => ({ k: "digit", d: String(d + 4) })).filter(
-    (key) => key.d.length === 1,
-  ),
+  ...Array.from({ length: 6 }, (_, d) => ({
+    k: "digit",
+    d: String(d + 4),
+  })).filter((key) => key.d.length === 1),
   { k: "dot" },
   ...["+", "-", "*", "/"].map((op) => ({ k: "op", op })),
   ...["+", "*", "/"].map((op) => ({ k: "op", op })),
@@ -466,7 +572,15 @@ for (let seed = 1; seed <= count; seed++) {
       10 ** Math.floor(r() * 50 - 24);
     return [n, calc.fmt(n)];
   });
-  lines.push(JSON.stringify({ seed, files: files(seed), console: await console_(seed), keys, numbers }));
+  lines.push(
+    JSON.stringify({
+      seed,
+      files: files(seed),
+      console: await console_(seed),
+      keys,
+      numbers,
+    }),
+  );
 }
 writeFileSync(
   join(import.meta.dirname, "tests/files.jsonl"),

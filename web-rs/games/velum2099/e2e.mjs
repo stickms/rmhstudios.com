@@ -125,29 +125,32 @@ export default {
   },
 
   async "L lays the live stream over the picture"({ page, base, game, wrong }) {
-    let magenta;
+    /** The server's answer, made once there is a page to draw it. */
+    const magenta = [];
     let frames = 0;
     await page.routeWebSocket("ws://localhost:8765/ws", (ws) =>
       ws.onMessage((message) => {
         if (typeof message !== "string" && message.length > 1000) frames += 1;
-        ws.send(magenta);
+        ws.send(magenta[0]);
       }),
     );
     await drive(page, base, game);
-    magenta = Buffer.from(
-      (
-        await page.evaluate(() => {
-          const canvas = Object.assign(document.createElement("canvas"), {
-            width: 64,
-            height: 64,
-          });
-          const pen = canvas.getContext("2d");
-          pen.fillStyle = "#f0f";
-          pen.fillRect(0, 0, 64, 64);
-          return canvas.toDataURL("image/jpeg");
-        })
-      ).split(",")[1],
-      "base64",
+    magenta.push(
+      Buffer.from(
+        (
+          await page.evaluate(() => {
+            const canvas = Object.assign(document.createElement("canvas"), {
+              width: 64,
+              height: 64,
+            });
+            const pen = canvas.getContext("2d");
+            pen.fillStyle = "#f0f";
+            pen.fillRect(0, 0, 64, 64);
+            return canvas.toDataURL("image/jpeg");
+          })
+        ).split(",")[1],
+        "base64",
+      ),
     );
     /** How red the ground under the car is, 0 to 255. */
     const red = async () => {

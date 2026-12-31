@@ -97,11 +97,6 @@
   }
 }
 
-.ds-app-missing {
-  padding: 24px;
-  text-align: center;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ds-os-win,
   .ds-sm,

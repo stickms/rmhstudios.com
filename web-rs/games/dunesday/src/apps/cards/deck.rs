@@ -79,7 +79,7 @@ pub fn metrics(w: f64, h: f64, cols: usize, tall: f64) -> Metrics {
     let gap = round(w * 0.014).clamp(3.0, 14.0);
     let by_width = ((w - gap * (cols + 1.0)) / cols).floor();
     let by_height = ((h - gap * 3.0) / tall / 1.4).floor();
-    let cw = by_width.min(by_height).min(116.0).max(16.0);
+    let cw = by_width.min(by_height).clamp(16.0, 116.0);
     let ch = round(cw * 1.4);
     let left = round((w - (cols * cw + (cols - 1.0) * gap)) / 2.0).max(gap);
     Metrics { gap, cw, ch, left }

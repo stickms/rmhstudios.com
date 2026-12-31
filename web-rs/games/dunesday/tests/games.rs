@@ -182,11 +182,8 @@ fn minesweeper() {
             "chord" => field.chord(i, act.now).is_some(),
             "new" => {
                 let typed = valid_dims(act.rows, act.cols, act.mines);
-                let dims = if act.level == "custom" {
-                    typed
-                } else {
-                    LEVELS.iter().find(|l| l.0 == act.level).map(|l| l.1)
-                };
+                let dims =
+                    if act.level == "custom" { typed } else { LEVELS.iter().find(|l| l.0 == act.level).map(|l| l.1) };
                 if let Some(dims) = dims {
                     if act.level == "custom" {
                         custom = dims;
@@ -199,6 +196,6 @@ fn minesweeper() {
             }
             other => panic!("no act {other}"),
         };
-        did.then(|| Minesweeper { field, custom })
+        did.then_some(Minesweeper { field, custom })
     });
 }

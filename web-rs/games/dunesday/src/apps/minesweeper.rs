@@ -110,8 +110,8 @@ fn read_saved(saved: &Object) -> (String, Dims, bool, Record) {
     let level = level.filter(|l| l == "custom" || LEVELS.iter().any(|known| known.0 == l));
     let custom = saved.object("custom");
     let number = |key| custom.get::<f64>(key).unwrap_or(f64::NAN);
-    let custom = valid_dims(number("rows"), number("cols"), number("mines"))
-        .unwrap_or(Dims { rows: 9, cols: 9, mines: 10 });
+    let custom =
+        valid_dims(number("rows"), number("cols"), number("mines")).unwrap_or(Dims { rows: 9, cols: 9, mines: 10 });
     let marks = saved.get::<bool>("marks").unwrap_or(true);
     let record = Record { best: saved.record("best"), played: saved.record("played"), won: saved.record("won") };
     (level.unwrap_or_else(|| "beginner".to_owned()), custom, marks, record)
@@ -616,9 +616,7 @@ impl Minesweeper {
                 let last = self.field.last;
                 let text = match dialog {
                     Dialog::Lost => t.s("ms-lost-body", "Sorry, you lost this game. Better luck next time!"),
-                    _ if last.is_best => {
-                        t.s("ms-won-best", "Congratulations — that is your best time on this level!")
-                    }
+                    _ if last.is_best => t.s("ms-won-best", "Congratulations — that is your best time on this level!"),
                     _ => t.s("ms-won-body", "Congratulations, you cleared the minefield."),
                 };
                 let name = if dialog == Dialog::Lost {
@@ -771,8 +769,7 @@ mod buttons {
                 }
             });
             let heard = heard.into_js_value();
-            let _ = kit::browser::window()
-                .add_event_listener_with_callback_and_bool(kind, heard.unchecked_ref(), true);
+            let _ = kit::browser::window().add_event_listener_with_callback_and_bool(kind, heard.unchecked_ref(), true);
         }
     }
 }

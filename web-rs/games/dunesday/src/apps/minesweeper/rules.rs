@@ -152,7 +152,7 @@ impl Game {
     fn place(&mut self, safe: usize, rand: &mut dyn FnMut() -> f64) {
         let total = self.rows * self.cols;
         let around: Vec<usize> = neighbours(safe, self.rows, self.cols).collect();
-        let spare = total as isize - around.len() as isize - 1 >= self.mines as isize;
+        let spare = total as isize - around.len() as isize > self.mines as isize;
         let mut pool: Vec<usize> = (0..total).filter(|&i| i != safe && !(spare && around.contains(&i))).collect();
         shuffle(&mut pool, rand);
         self.cells.iter_mut().for_each(|c| (c.mine, c.adj) = (false, 0));
@@ -245,7 +245,7 @@ impl Field {
                     self.record.best.insert(level.clone(), time);
                 }
             }
-            let best = level.and_then(|_| if is_best { Some(time) } else { previous });
+            let best = level.and(if is_best { Some(time) } else { previous });
             self.last = Outcome { time, best, is_best };
             return Heard::Won;
         }

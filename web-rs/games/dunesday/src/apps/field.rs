@@ -70,7 +70,9 @@ pub fn watch_fields() {
             let _ = js_sys::Reflect::set(&options, &"bubbles".into(), &true.into());
             let Some(class) = get(&window(), "Event") else { return };
             let args = js_sys::Array::of2(&"change".into(), &options);
-            if let Ok(change) = js_sys::Reflect::construct(wasm_bindgen::JsCast::unchecked_ref::<js_sys::Function>(&class), &args) {
+            if let Ok(change) =
+                js_sys::Reflect::construct(wasm_bindgen::JsCast::unchecked_ref::<js_sys::Function>(&class), &args)
+            {
                 call(&target, "dispatchEvent", &[change]);
             }
         });
@@ -89,7 +91,7 @@ pub fn rect(id: &str) -> Option<[f64; 3]> {
     #[cfg(target_arch = "wasm32")]
     {
         let r = call(&by_id(id)?, "getBoundingClientRect", &[])?;
-        return Some([number(&r, "left")?, number(&r, "top")?, number(&r, "bottom")?]);
+        Some([number(&r, "left")?, number(&r, "top")?, number(&r, "bottom")?])
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -114,7 +116,7 @@ pub fn selection(id: &str) -> Option<(usize, usize)> {
     #[cfg(target_arch = "wasm32")]
     {
         let field = by_id(id)?;
-        return Some((number(&field, "selectionStart")? as usize, number(&field, "selectionEnd")? as usize));
+        Some((number(&field, "selectionStart")? as usize, number(&field, "selectionEnd")? as usize))
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -150,7 +152,9 @@ pub fn paste_into(id: &str) {
             let _ = js_sys::Reflect::set(&options, &"bubbles".into(), &true.into());
             let Some(event) = get(&window(), "Event") else { return };
             let args = js_sys::Array::of2(&"input".into(), &options);
-            if let Ok(event) = js_sys::Reflect::construct(wasm_bindgen::JsCast::unchecked_ref::<js_sys::Function>(&event), &args) {
+            if let Ok(event) =
+                js_sys::Reflect::construct(wasm_bindgen::JsCast::unchecked_ref::<js_sys::Function>(&event), &args)
+            {
                 call(&field, "dispatchEvent", &[event]);
             }
         });
@@ -169,6 +173,7 @@ pub fn open_tab(url: &str) {
 }
 
 /// What a frame holds that it did not at the last look: the React component's `onLoad`.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub enum Frame {
     /// Nothing new, or not loaded yet.
     Waiting,
@@ -193,7 +198,7 @@ pub fn frame(id: &str) -> Frame {
         let _ = js_sys::Reflect::set(&page, &"__dsSeen".into(), &true.into());
         let part = |name| text(&at, name).unwrap_or_default();
         let path = [part("pathname"), part("search"), part("hash")].concat();
-        return Frame::Loaded { path, title: text(&page, "title").unwrap_or_default() };
+        Frame::Loaded { path, title: text(&page, "title").unwrap_or_default() }
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -244,7 +249,7 @@ pub fn url(input: &str, base: Option<&str>) -> Option<Url> {
         }
         let u = js_sys::Reflect::construct(class.unchecked_ref::<js_sys::Function>(), &args).ok()?;
         let of = |name| text(&u, name).unwrap_or_default();
-        return Some(Url {
+        Some(Url {
             protocol: of("protocol"),
             hostname: of("hostname"),
             origin: of("origin"),
@@ -252,7 +257,7 @@ pub fn url(input: &str, base: Option<&str>) -> Option<Url> {
             search: of("search"),
             hash: of("hash"),
             href: of("href"),
-        });
+        })
     }
     #[cfg(not(target_arch = "wasm32"))]
     plain_url(input, base)

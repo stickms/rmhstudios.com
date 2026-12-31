@@ -1,8 +1,7 @@
-//! The apps, one module each (docs/rust-dunesday.md). Every program of `engine::apps` is listed here; one not yet
-//! written draws a note that it is not there. Writing an app changes only its own module.
+//! The apps, one module each (docs/rust-dunesday.md). Every program of `engine::apps` is listed here.
+//! Writing an app changes only its own module.
 
 use kit::{Html, Key, Touch};
-use maud::html;
 use serde::{Deserialize, Serialize};
 
 use crate::engine::apps::AppId;
@@ -15,34 +14,6 @@ pub(crate) mod field;
 
 /// What Solitaire, Spider and Minesweeper share.
 pub mod cards;
-
-/// What a window shows while its app is not written.
-pub(crate) fn missing() -> Html {
-    html! { div class="ds-app-missing" { p { "This program is not yet part of this version." } } }
-}
-
-macro_rules! stub {
-    ($app:ident) => {
-        #[derive(serde::Serialize, serde::Deserialize)]
-        pub enum Msg {}
-
-        pub struct $app;
-
-        impl crate::ui::app::App for $app {
-            type Msg = Msg;
-            fn open(_: &mut crate::ui::app::Ctx<Msg>) -> Self {
-                Self
-            }
-            fn update(&mut self, msg: Msg, _: &mut crate::ui::app::Ctx<Msg>) {
-                match msg {}
-            }
-            fn view(&self, _: &crate::ui::app::At<Msg>) -> kit::Html {
-                crate::apps::missing()
-            }
-        }
-    };
-}
-pub(crate) use stub;
 
 macro_rules! apps {
     ($($id:ident => $module:ident::$app:ident,)*) => {

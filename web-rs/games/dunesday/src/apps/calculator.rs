@@ -154,7 +154,14 @@ pub fn fmt(n: f64) -> String {
         return "0".to_owned();
     }
     if !n.is_finite() {
-        return if n.is_nan() { "NaN" } else if n > 0.0 { "Infinity" } else { "-Infinity" }.to_owned();
+        return if n.is_nan() {
+            "NaN"
+        } else if n > 0.0 {
+            "Infinity"
+        } else {
+            "-Infinity"
+        }
+        .to_owned();
     }
     let abs = n.abs();
     let (below, digits, power) = sixteen(n);

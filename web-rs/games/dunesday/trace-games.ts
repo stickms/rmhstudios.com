@@ -7,7 +7,14 @@
  *   pnpm exec tsx --tsconfig tsconfig.site.json web-rs/games/dunesday/trace-games.ts 2000     # that many, compared now
  */
 import { execFileSync } from "node:child_process";
-import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
+import {
+  closeSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeSync,
+} from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,11 +31,19 @@ function cut(file: string, from: RegExp, to: RegExp): string {
   const source = readFileSync(join(APPS, file), "utf8");
   const start = source.search(from);
   const length = source.slice(start).search(to);
-  if (start < 0 || length < 0) throw new Error(`${file}: a mark is gone (${from}, ${to})`);
-  return source.slice(start, start + length).replace(/^export \{[^}]*\};$/gm, "").replace(/^export /gm, "");
+  if (start < 0 || length < 0)
+    throw new Error(`${file}: a mark is gone (${from}, ${to})`);
+  return source
+    .slice(start, start + length)
+    .replace(/^export \{[^}]*\};$/gm, "")
+    .replace(/^export /gm, "");
 }
 
-function load(code: string, given: Record<string, unknown>, names: string[]): Any {
+function load(
+  code: string,
+  given: Record<string, unknown>,
+  names: string[],
+): Any {
   const body = `${stripTypeScriptTypes(code)}\nreturn { ${names.join(", ")} };`;
   return new Function(...Object.keys(given), body)(...Object.values(given));
 }
@@ -40,30 +55,73 @@ const cards = load(
   cut("cards.tsx", /export type Suit/, /\/\* -+ text\/i18n/) +
     cut("cards.tsx", /export function cardMetrics/, /\/\* -+ motion/),
   { shuffle },
-  ["ALL_SUITS", "isRed", "topOf", "makeDeck", "faceUp", "faceDown", "cardMetrics", "fanOffsets"],
+  [
+    "ALL_SUITS",
+    "isRed",
+    "topOf",
+    "makeDeck",
+    "faceUp",
+    "faceDown",
+    "cardMetrics",
+    "fanOffsets",
+  ],
 );
 
 const RULES = [/const STOCK = 0;/, /\/\* -+ component/] as const;
 const sol = load(
   cut("SolitaireApp.tsx", ...RULES),
   { ...cards, shuffle, Date: fakeDate },
-  ["newGame", "canPick", "pickIndex", "legal", "applyMove", "drawStock", "bestDest", "fitIndex", "findHints",
-    "canAutoComplete", "autoStep"],
+  [
+    "newGame",
+    "canPick",
+    "pickIndex",
+    "legal",
+    "applyMove",
+    "drawStock",
+    "bestDest",
+    "fitIndex",
+    "findHints",
+    "canAutoComplete",
+    "autoStep",
+  ],
 );
 const spider = load(
   cut("SpiderApp.tsx", ...RULES),
   { ...cards, shuffle, Date: fakeDate },
-  ["newGame", "runStart", "canPick", "legal", "applyMove", "dealRow", "bestDest", "fitIndex", "findHints",
-    "hasEmptyColumn", "SUIT_SETS"],
+  [
+    "newGame",
+    "runStart",
+    "canPick",
+    "legal",
+    "applyMove",
+    "dealRow",
+    "bestDest",
+    "fitIndex",
+    "findHints",
+    "hasEmptyColumn",
+    "SUIT_SETS",
+  ],
 );
 
 const MINES = load(
   cut("MinesweeperApp.tsx", /const STORAGE_KEY/, /export default function/),
   { readJson: () => null, writeJson: () => true },
-  ["LEVELS", "validDims", "neighbours", "emptyGame", "placeMines", "openCells", "maxMines"],
+  [
+    "LEVELS",
+    "validDims",
+    "neighbours",
+    "emptyGame",
+    "placeMines",
+    "openCells",
+    "maxMines",
+  ],
 );
 const MOVES = stripTypeScriptTypes(
-  cut("MinesweeperApp.tsx", /const finish = \(g: Game/, /\/\* ─+ Pointer plumbing/),
+  cut(
+    "MinesweeperApp.tsx",
+    /const finish = \(g: Game/,
+    /\/\* ─+ Pointer plumbing/,
+  ),
 );
 const mineMoves = new Function(
   "game, saved, startedAt, setGame, setElapsed, persist, setLastResult, setAnnounce, setDialog, sfx, t, openCells, placeMines, neighbours, Date",
@@ -97,12 +155,21 @@ function dice(seed: number) {
   return { r, up, one: <T>(all: T[]): T => all[up(all.length)]! };
 }
 
-const range = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i);
-const felt = (cardsOf: Any[][], w: number, h: number, cols: number, tall: number) => {
+const range = (from: number, to: number) =>
+  Array.from({ length: to - from }, (_, i) => from + i);
+const felt = (
+  cardsOf: Any[][],
+  w: number,
+  h: number,
+  cols: number,
+  tall: number,
+) => {
   const { gap, cw, ch, left } = cards.cardMetrics(w, h, cols, tall);
   return {
     m: { gap, cw, ch, left },
-    fans: cardsOf.map((pile) => cards.fanOffsets(pile, ch, h - ch - gap * 3, 0.1, 0.26)),
+    fans: cardsOf.map((pile) =>
+      cards.fanOffsets(pile, ch, h - ch - gap * 3, 0.1, 0.26),
+    ),
   };
 };
 
@@ -113,14 +180,29 @@ function solEndgame(d: ReturnType<typeof dice>) {
   const g = seeded(1, () => sol.newGame(d.one([1, 3])));
   const top = 7 + d.up(6);
   let id = 0;
-  const card = (suit: string, rank: number, up = true) => ({ id: id++, suit, rank, up });
-  const piles: Any[][] = range(0, 13).map(() => []);
-  ["S", "H", "D", "C"].forEach((suit, f) => range(1, top + 1).forEach((rank) => piles[2 + f]!.push(card(suit, rank))));
-  [["S", "H"], ["H", "S"], ["C", "D"], ["D", "C"]].forEach((pair, c) => {
-    for (let rank = 13; rank > top; rank--) piles[6 + c]!.push(card(pair[(13 - rank) % 2]!, rank));
+  const card = (suit: string, rank: number, up = true) => ({
+    id: id++,
+    suit,
+    rank,
+    up,
   });
-  if (d.r() < 0.4 && piles[6]!.length) piles[d.r() < 0.5 ? 0 : 1]!.push({ ...piles[6]!.pop(), up: false });
-  if (d.r() < 0.4 && piles[7]!.length > 1) piles[7]![0] = { ...piles[7]![0], up: false };
+  const piles: Any[][] = range(0, 13).map(() => []);
+  ["S", "H", "D", "C"].forEach((suit, f) =>
+    range(1, top + 1).forEach((rank) => piles[2 + f]!.push(card(suit, rank))),
+  );
+  [
+    ["S", "H"],
+    ["H", "S"],
+    ["C", "D"],
+    ["D", "C"],
+  ].forEach((pair, c) => {
+    for (let rank = 13; rank > top; rank--)
+      piles[6 + c]!.push(card(pair[(13 - rank) % 2]!, rank));
+  });
+  if (d.r() < 0.4 && piles[6]!.length)
+    piles[d.r() < 0.5 ? 0 : 1]!.push({ ...piles[6]!.pop(), up: false });
+  if (d.r() < 0.4 && piles[7]!.length > 1)
+    piles[7]![0] = { ...piles[7]![0], up: false };
   return { ...g, piles };
 }
 
@@ -130,9 +212,13 @@ function solSeen(g: Any, layout: Any) {
     hints: sol.findHints(g),
     pick: range(0, 13).map((p) => sol.pickIndex(g, p)),
     best: range(0, 13).flatMap((p) =>
-      g.piles[p].flatMap((_: Any, i: number) => (sol.canPick(g, p, i) ? [sol.bestDest(g, p, i)] : [])),
+      g.piles[p].flatMap((_: Any, i: number) =>
+        sol.canPick(g, p, i) ? [sol.bestDest(g, p, i)] : [],
+      ),
     ),
-    fit: range(0, 13).flatMap((src) => range(2, 13).map((dst) => sol.fitIndex(g, src, dst))),
+    fit: range(0, 13).flatMap((src) =>
+      range(2, 13).map((dst) => sol.fitIndex(g, src, dst)),
+    ),
     auto: sol.canAutoComplete(g),
     felt: layout,
   };
@@ -141,7 +227,10 @@ function solSeen(g: Any, layout: Any) {
 const solitaire: Trace = function* (seed) {
   const d = dice(seed);
   let layout = felt([], 800, 500, 7, 2.9);
-  let g = seed % 3 === 0 ? solEndgame(d) : seeded(seed, () => sol.newGame(d.one([1, 3])));
+  let g =
+    seed % 3 === 0
+      ? solEndgame(d)
+      : seeded(seed, () => sol.newGame(d.one([1, 3])));
   layout = felt(g.piles.slice(6), 800, 500, 7, 2.9);
   yield [solSeen(g, layout)];
   for (let step = 0; step < 220; step++) {
@@ -151,7 +240,9 @@ const solitaire: Trace = function* (seed) {
     let next: Any = null;
     const every = range(0, 13).flatMap((src) =>
       g.piles[src].flatMap((_: Any, i: number) =>
-        range(2, 13).map((dst) => ({ src, i, dst })).filter((m) => sol.legal(g, m)),
+        range(2, 13)
+          .map((dst) => ({ src, i, dst }))
+          .filter((m) => sol.legal(g, m)),
       ),
     );
     const hints = sol.findHints(g).filter((m: Any) => m.dst >= 0);
@@ -170,7 +261,10 @@ const solitaire: Trace = function* (seed) {
     } else if (roll < 0.13) {
       const move = { src: d.up(13), i: d.up(14) - 1, dst: d.up(14) - 1 };
       act = { t: "move", ...move, now };
-      next = move.dst >= 0 && move.i >= 0 && sol.legal(g, move) ? sol.applyMove(g, move) : null;
+      next =
+        move.dst >= 0 && move.i >= 0 && sol.legal(g, move)
+          ? sol.applyMove(g, move)
+          : null;
     } else if (sol.canAutoComplete(g) && roll < 0.8) {
       act = { t: "auto", now };
       next = sol.autoStep(g);
@@ -201,8 +295,11 @@ function spiderEndgame(d: ReturnType<typeof dice>) {
   let id = 0;
   const piles: Any[][] = range(0, 19).map(() => []);
   const set = spider.SUIT_SETS[suits];
-  const run = (suit: string) => range(0, 13).map((k) => ({ id: id++, suit, rank: 13 - k, up: true }));
-  range(0, 8 - left).forEach((f) => piles[1 + f]!.push(...run(set[f % set.length]).reverse()));
+  const run = (suit: string) =>
+    range(0, 13).map((k) => ({ id: id++, suit, rank: 13 - k, up: true }));
+  range(0, 8 - left).forEach((f) =>
+    piles[1 + f]!.push(...run(set[f % set.length]).reverse()),
+  );
   range(0, left).forEach((k) => {
     const all = run(set[(8 - left + k) % set.length]);
     const at = 3 + d.up(8);
@@ -213,7 +310,11 @@ function spiderEndgame(d: ReturnType<typeof dice>) {
     const from = piles[9]!;
     if (from.length > 2) from[0] = { ...from[0], up: false };
   }
-  if (d.r() < 0.3) range(0, 10).forEach(() => piles[10]!.length && piles[0]!.push({ ...piles[10]!.pop(), up: false }));
+  if (d.r() < 0.3)
+    range(0, 10).forEach(
+      () =>
+        piles[10]!.length && piles[0]!.push({ ...piles[10]!.pop(), up: false }),
+    );
   return { ...g, piles, done: 8 - left };
 }
 
@@ -223,9 +324,13 @@ function spiderSeen(g: Any, layout: Any) {
     hints: spider.findHints(g),
     pick: range(0, 19).map((p) => spider.runStart(g.piles[p])),
     best: range(9, 19).flatMap((p) =>
-      g.piles[p].flatMap((_: Any, i: number) => (spider.canPick(g, p, i) ? [spider.bestDest(g, p, i)] : [])),
+      g.piles[p].flatMap((_: Any, i: number) =>
+        spider.canPick(g, p, i) ? [spider.bestDest(g, p, i)] : [],
+      ),
     ),
-    fit: range(9, 19).flatMap((src) => range(9, 19).map((dst) => spider.fitIndex(g, src, dst))),
+    fit: range(9, 19).flatMap((src) =>
+      range(9, 19).map((dst) => spider.fitIndex(g, src, dst)),
+    ),
     empty: spider.hasEmptyColumn(g),
     felt: layout,
   };
@@ -233,7 +338,10 @@ function spiderSeen(g: Any, layout: Any) {
 
 const spiders: Trace = function* (seed) {
   const d = dice(seed);
-  let g = seed % 3 === 0 ? spiderEndgame(d) : seeded(seed, () => spider.newGame(d.one([1, 1, 2, 4])));
+  let g =
+    seed % 3 === 0
+      ? spiderEndgame(d)
+      : seeded(seed, () => spider.newGame(d.one([1, 1, 2, 4])));
   let layout = felt(g.piles.slice(9), 800, 500, 10, 2.8);
   yield [spiderSeen(g, layout)];
   for (let step = 0; step < 220; step++) {
@@ -243,7 +351,9 @@ const spiders: Trace = function* (seed) {
     let next: Any = null;
     const every = range(9, 19).flatMap((src) =>
       g.piles[src].flatMap((_: Any, i: number) =>
-        range(9, 19).map((dst) => ({ src, i, dst })).filter((m) => spider.legal(g, m)),
+        range(9, 19)
+          .map((dst) => ({ src, i, dst }))
+          .filter((m) => spider.legal(g, m)),
       ),
     );
     const hints = spider.findHints(g).filter((m: Any) => m.dst >= 0);
@@ -262,7 +372,10 @@ const spiders: Trace = function* (seed) {
     } else if (roll < 0.13) {
       const move = { src: d.up(19), i: d.up(14) - 1, dst: d.up(20) - 1 };
       act = { t: "move", ...move, now };
-      next = move.dst >= 0 && move.i >= 0 && spider.legal(g, move) ? spider.applyMove(g, move) : null;
+      next =
+        move.dst >= 0 && move.i >= 0 && spider.legal(g, move)
+          ? spider.applyMove(g, move)
+          : null;
     } else if (roll < 0.65 && hints.length) {
       const move = hints[d.up(Math.min(2, hints.length))];
       act = { t: "move", ...move, now };
@@ -285,8 +398,19 @@ const spiders: Trace = function* (seed) {
 
 const minesweeper: Trace = function* (seed) {
   const d = dice(seed);
-  const size = () => ({ rows: 9 + d.up(16), cols: 9 + d.up(22), mines: 10 + d.up(80) });
-  const level = d.one(["beginner", "beginner", "beginner", "intermediate", "expert", "custom"]);
+  const size = () => ({
+    rows: 9 + d.up(16),
+    cols: 9 + d.up(22),
+    mines: 10 + d.up(80),
+  });
+  const level = d.one([
+    "beginner",
+    "beginner",
+    "beginner",
+    "intermediate",
+    "expert",
+    "custom",
+  ]);
   const s: Any = {
     game: null,
     level,
@@ -308,20 +432,46 @@ const minesweeper: Trace = function* (seed) {
   /** One of the component's moves, on a copy. False when it did nothing. */
   const move = (which: "reveal" | "toggleFlag" | "chord", i: number) => {
     let did = false;
-    const saved = { level: s.level, marks: s.marks, ...structuredClone(s.record) };
+    const saved = {
+      level: s.level,
+      marks: s.marks,
+      ...structuredClone(s.record),
+    };
     const startedAt = { current: s.startedAt };
     const quiet = () => {};
-    const sfx = { pop: quiet, tick: quiet, bloop: quiet, undo: quiet, fanfare: quiet };
+    const sfx = {
+      pop: quiet,
+      tick: quiet,
+      bloop: quiet,
+      undo: quiet,
+      fanfare: quiet,
+    };
     mineMoves(
-      s.game, saved, startedAt,
-      (g: Any) => { s.game = g; did = true; },
-      (n: number) => { s.elapsed = n; },
+      s.game,
+      saved,
+      startedAt,
+      (g: Any) => {
+        s.game = g;
+        did = true;
+      },
+      (n: number) => {
+        s.elapsed = n;
+      },
       (patch: Any) => {
         const next = patch({ ...saved, ...s.record });
         s.record = { best: next.best, played: next.played, won: next.won };
       },
-      (last: Any) => { s.last = last; },
-      quiet, quiet, sfx, () => "", MINES.openCells, MINES.placeMines, MINES.neighbours, fakeDate,
+      (last: Any) => {
+        s.last = last;
+      },
+      quiet,
+      quiet,
+      sfx,
+      () => "",
+      MINES.openCells,
+      MINES.placeMines,
+      MINES.neighbours,
+      fakeDate,
     )[which](i);
     s.startedAt = startedAt.current;
     return did;
@@ -332,14 +482,25 @@ const minesweeper: Trace = function* (seed) {
     const now = clock.now;
     const cells = s.game.cells;
     const over = s.game.status === "won" || s.game.status === "lost";
-    const where = (test: (c: Any) => boolean) => range(0, cells.length).filter((i) => test(cells[i]));
+    const where = (test: (c: Any) => boolean) =>
+      range(0, cells.length).filter((i) => test(cells[i]));
     const roll = d.r();
     let act: Any;
     let did = false;
     if ((over && roll < 0.6) || roll < 0.02) {
-      const next = d.one(["beginner", "beginner", "intermediate", "expert", "custom"]);
-      const typed = d.r() < 0.7 ? size() : { rows: d.up(40), cols: d.up(40), mines: d.up(900) - 5 };
-      const dims = next === "custom" ? MINES.validDims(typed) : MINES.LEVELS[next];
+      const next = d.one([
+        "beginner",
+        "beginner",
+        "intermediate",
+        "expert",
+        "custom",
+      ]);
+      const typed =
+        d.r() < 0.7
+          ? size()
+          : { rows: d.up(40), cols: d.up(40), mines: d.up(900) - 5 };
+      const dims =
+        next === "custom" ? MINES.validDims(typed) : MINES.LEVELS[next];
       act = { t: "new", level: next, ...typed };
       if (dims) {
         s.level = next;
@@ -351,17 +512,24 @@ const minesweeper: Trace = function* (seed) {
       const which = d.one(["reveal", "flag", "chord"] as const);
       const i = d.up(cells.length);
       act = { t: which, i, now, seed: seed * 1000 + step };
-      did = seeded(seed * 1000 + step, () => move(which === "flag" ? "toggleFlag" : which, i));
+      did = seeded(seed * 1000 + step, () =>
+        move(which === "flag" ? "toggleFlag" : which, i),
+      );
     } else {
-      const safe = where((c) => !c.mine && (c.state === "hidden" || c.state === "q"));
+      const safe = where(
+        (c) => !c.mine && (c.state === "hidden" || c.state === "q"),
+      );
       const mines = where((c) => c.mine && c.state === "hidden");
       const numbers = where((c) => c.state === "open" && c.adj > 0);
       let which: "reveal" | "flag" | "chord" = "reveal";
       let i = s.game.placed && safe.length ? d.one(safe) : d.up(cells.length);
       if (roll < 0.35 && mines.length) [which, i] = ["flag", d.one(mines)];
-      else if (roll < 0.45 && numbers.length) [which, i] = ["chord", d.one(numbers)];
+      else if (roll < 0.45 && numbers.length)
+        [which, i] = ["chord", d.one(numbers)];
       act = { t: which, i, now, seed: seed * 1000 + step };
-      did = seeded(seed * 1000 + step, () => move(which === "flag" ? "toggleFlag" : which, i));
+      did = seeded(seed * 1000 + step, () =>
+        move(which === "flag" ? "toggleFlag" : which, i),
+      );
     }
     yield [act, did ? structuredClone({ field: s, custom }) : null];
   }
@@ -375,15 +543,33 @@ const count = Number(process.argv[2] ?? KEPT);
 const folder = count > KEPT ? mkdtempSync(join(tmpdir(), "games-")) : null;
 try {
   for (const [kind, trace] of Object.entries(KINDS)) {
-    const file = join(folder ?? join(import.meta.dirname, "tests"), `traces-${kind}.jsonl`);
+    const file = join(
+      folder ?? join(import.meta.dirname, "tests"),
+      `traces-${kind}.jsonl`,
+    );
     const out = openSync(file, "w");
     for (let seed = 1; seed <= count; seed++) writeSync(out, line(trace, seed));
     closeSync(out);
-    execFileSync("cargo", ["test", "--release", "--locked", "-p", "dunesday", "--test", "games", kind, "--", "--nocapture"], {
-      cwd: join(ROOT, "web-rs"),
-      stdio: "inherit",
-      env: { ...process.env, ...(folder ? { TRACES: file } : {}) },
-    });
+    execFileSync(
+      "cargo",
+      [
+        "test",
+        "--release",
+        "--locked",
+        "-p",
+        "dunesday",
+        "--test",
+        "games",
+        kind,
+        "--",
+        "--nocapture",
+      ],
+      {
+        cwd: join(ROOT, "web-rs"),
+        stdio: "inherit",
+        env: { ...process.env, ...(folder ? { TRACES: file } : {}) },
+      },
+    );
     if (folder) rmSync(file);
   }
 } finally {

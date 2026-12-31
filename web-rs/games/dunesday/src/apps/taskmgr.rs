@@ -190,15 +190,8 @@ impl App for Taskmgr {
 
     fn open(ctx: &mut Ctx<Msg>) -> Self {
         let now = ctx.desk.now;
-        let mut this = Self {
-            section: Section::Apps,
-            app: None,
-            proc: None,
-            samples: Vec::new(),
-            started: now,
-            now,
-            stored: 0,
-        };
+        let mut this =
+            Self { section: Section::Apps, app: None, proc: None, samples: Vec::new(), started: now, now, stored: 0 };
         this.sample(ctx);
         this
     }
@@ -296,10 +289,8 @@ fn graph(values: impl ExactSizeIterator<Item = f64>, label: &str) -> Html {
     let step = 100.0 / (HISTORY - 1) as f64;
     let offset = HISTORY - values.len();
     let count = values.len();
-    let points: Vec<String> = values
-        .enumerate()
-        .map(|(i, v)| format!("{:.2},{:.2}", (offset + i) as f64 * step, 100.0 - v))
-        .collect();
+    let points: Vec<String> =
+        values.enumerate().map(|(i, v)| format!("{:.2},{:.2}", (offset + i) as f64 * step, 100.0 - v)).collect();
     html! {
         svg class="ds-tm-graph" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label=(label) {
             @for i in 1..10 { line x1="0" x2="100" y1=(i * 10) y2=(i * 10) class="ds-tm-grid" {} }

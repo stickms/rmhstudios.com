@@ -103,9 +103,8 @@ fn units(text: &str) -> Vec<u16> {
 /// Where `needle` next is, from `from` and then from the start, whatever the case.
 fn find(text: &str, needle: &str, from: usize) -> Option<usize> {
     let (text, needle) = (units(text), units(needle));
-    let at = |from: usize| {
-        (from..=text.len().checked_sub(needle.len())?).find(|&i| text[i..i + needle.len()] == needle[..])
-    };
+    let at =
+        |from: usize| (from..=text.len().checked_sub(needle.len())?).find(|&i| text[i..i + needle.len()] == needle[..]);
     at(from).or_else(|| at(0))
 }
 
@@ -280,10 +279,7 @@ impl Notepad {
                     size("np-font-large", "Large text", 19),
                 ]
             }
-            _ => vec![Entry {
-                checked: Some(self.status),
-                ..item(t.s("np-statusbar", "Status Bar"), Msg::Status, "")
-            }],
+            _ => vec![Entry { checked: Some(self.status), ..item(t.s("np-statusbar", "Status Bar"), Msg::Status, "") }],
         };
         let at = field::rect(&format!("ds-np-{which}-{}", ctx.win)).map_or([0.0; 2], |r| [r[0], r[2]]);
         ctx.menu(which, items, at);
@@ -384,7 +380,8 @@ impl App for Notepad {
 
     fn open(ctx: &mut Ctx<Msg>) -> Self {
         let file = ctx.param("file");
-        let text = file.as_ref().and_then(|f| ctx.desk.os.vfs.get(f)).and_then(|n| n.content.clone()).unwrap_or_default();
+        let text =
+            file.as_ref().and_then(|f| ctx.desk.os.vfs.get(f)).and_then(|n| n.content.clone()).unwrap_or_default();
         let this = Self {
             file,
             saved: text.clone(),

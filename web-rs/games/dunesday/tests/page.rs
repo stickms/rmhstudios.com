@@ -1,5 +1,7 @@
 //! The desktop drawn and pressed without a browser.
 
+use std::path::Path;
+
 use dunesday::apps::AppMsg;
 use dunesday::apps::run::Msg as Run;
 use dunesday::engine::apps::{AppId, DEFS};
@@ -9,7 +11,7 @@ use dunesday::engine::value::Object;
 use dunesday::ui::Dunesday;
 use dunesday::ui::msg::{Drag, End, Menu, Msg, Pos, Pref};
 use kit::Start;
-use kit::headless::Stage;
+use kit::headless::{Stage, cover};
 
 fn visitor() -> Stage<Dunesday> {
     Stage::new(Start::with(None, &[]))
@@ -177,4 +179,9 @@ fn every_program_opens_and_anything_may_be_pressed() {
             stage.wait(500.0);
         }
     }
+}
+
+#[test]
+fn the_cover_is_the_logon_screens_wall() {
+    cover::<Dunesday>(&Path::new(env!("CARGO_MANIFEST_DIR")).join("cover.html"));
 }

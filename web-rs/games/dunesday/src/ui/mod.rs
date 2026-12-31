@@ -523,6 +523,16 @@ impl Game for Dunesday {
         apps::pixels(&self.states.iter().find(|s| s.0 == id)?.1)
     }
 
+    fn cover() -> Html {
+        html! {
+            div class="ds ds-os ds-glass--sky" data-night="false" style="font-size:100%" {
+                main class="ds-logon" data-key="logon" {
+                    div class="ds-logon-bg" aria-hidden="true" { div class="ds-logon-glow" {} }
+                }
+            }
+        }
+    }
+
     fn new(start: &Start, cx: &mut Cx<Msg>) -> Self {
         let now = cx.clock;
         let today = dom::today(now);

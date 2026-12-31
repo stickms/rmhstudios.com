@@ -53,6 +53,9 @@ settings of sync. `State::share_code` is written; the calendar file (`buildIcs` 
 
 No shared state: its own storage keys and `ctx.sfx`. Cards are dragged with `data-drag`; a flag is `data-context`.
 
+Written: `apps/cards/` (the table both card games use), `solitaire`, `spider`, `minesweeper`. Their rules are held to
+the React apps' by `trace-games.ts` and `tests/games.rs`, the screens by `tests/games_page.rs`; no browser has run them.
+
 ### 3. Pictures (about 6,300 lines)
 
 `os/apps/{PaintApp 3670, PhotosApp 1900, paint.css 744}`.

@@ -221,9 +221,13 @@ fn internet_explorer_frames_this_site_alone() {
     ] {
         assert_eq!(page(refused), Page::Invalid, "{refused}");
     }
-    for outside in
-        ["https://example.com", "example.com/a", "//evil.example/x", "https://rmhstudios.com.evil.example/", "https://rmhstudios.com@evil.example/"]
-    {
+    for outside in [
+        "https://example.com",
+        "example.com/a",
+        "//evil.example/x",
+        "https://rmhstudios.com.evil.example/",
+        "https://rmhstudios.com@evil.example/",
+    ] {
         assert_eq!(page(outside), Page::External, "{outside}");
     }
     for inside in ["/dunesday", "/Dunesday/x", "rmhstudios.com/dunesday?a", "/blog/../dunesday#plan=x"] {
@@ -240,7 +244,8 @@ fn internet_explorer_frames_this_site_alone() {
     say(&mut stage, Ie::Query("iron".into()));
     assert!(stage.html.contains("ds-ie-results"));
     say(&mut stage, Ie::Go("/blog".into()));
-    let sandbox = r#"sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox""#;
+    let sandbox =
+        r#"sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox""#;
     assert!(stage.html.contains(sandbox) && stage.html.contains(r#"src="/blog""#));
     say(&mut stage, Ie::Typed("example.com".into()));
     say(&mut stage, Ie::Submit);

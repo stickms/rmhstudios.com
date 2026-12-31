@@ -4,3 +4,5 @@
 pub mod chrome;
 pub mod deck;
 pub mod table;
+#[cfg(test)]
+mod tests;

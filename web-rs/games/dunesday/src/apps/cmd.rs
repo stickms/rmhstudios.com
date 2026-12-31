@@ -8,11 +8,11 @@ use serde::{Deserialize, Serialize};
 use super::field;
 use super::taskmgr::processes;
 use crate::engine::apps::{ALIASES, AppId};
+use crate::engine::date;
 use crate::engine::os::{Params, params};
 use crate::engine::schedule::{self, PlanEntry};
 use crate::engine::state::DUNESDAY;
 use crate::engine::vfs::{self, DRIVE, Error, HOME, Kind, New, Node, QUOTA_BYTES, RECYCLE, ROOT, Vfs};
-use crate::engine::date;
 use crate::ui::app::{App, At, Ctx};
 use crate::ui::dom;
 
@@ -242,7 +242,11 @@ impl Cmd {
                         None => say(&mut out, "cmd-help-unknown", "This command is not supported by the help utility."),
                     }
                 } else {
-                    say(&mut out, "cmd-help-intro", "For more information on a specific command, type HELP command-name");
+                    say(
+                        &mut out,
+                        "cmd-help-intro",
+                        "For more information on a specific command, type HELP command-name",
+                    );
                     out.extend(rows.iter().map(|(c, d)| format!("{c:<12}{d}")));
                 }
             }
@@ -284,8 +288,12 @@ impl Cmd {
                     Some(root) => {
                         say(&mut out, "cmd-tree-head", "Folder PATH listing");
                         out.push(
-                            t.with("cmd-vol-serial-lower", "Volume serial number is {{serial}}", &[("serial", &"1218-2026")])
-                                .into_owned(),
+                            t.with(
+                                "cmd-vol-serial-lower",
+                                "Volume serial number is {{serial}}",
+                                &[("serial", &"1218-2026")],
+                            )
+                            .into_owned(),
                         );
                         out.push(vfs::path_of(files, &root));
                         let start = out.len();
@@ -491,7 +499,8 @@ impl Cmd {
             "ping" => match args.iter().find(|a| !a.starts_with(['-', '/'])) {
                 None => say(&mut out, "cmd-ping-usage", "Usage: ping target_name"),
                 Some(host) => {
-                    let local = ["localhost", "127.0.0.1", "::1", "dunesday-pc"].iter().any(|l| host.eq_ignore_ascii_case(l));
+                    let local =
+                        ["localhost", "127.0.0.1", "::1", "dunesday-pc"].iter().any(|l| host.eq_ignore_ascii_case(l));
                     if local {
                         let addr = if host == "::1" { "::1" } else { "127.0.0.1" };
                         let one = |key: &str, english: &'static str| {
@@ -579,7 +588,8 @@ impl Cmd {
         match node.map(|n| ctx.desk.open_node(n)) {
             Some(open) => ctx.desktop(open),
             None => {
-                let text = "Windows cannot find “{{name}}”. Make sure you typed the name correctly, and then try again.";
+                let text =
+                    "Windows cannot find “{{name}}”. Make sure you typed the name correctly, and then try again.";
                 out.push(ctx.desk.words().with("cmd-start-missing", text, &[("name", &target)]).into_owned());
             }
         }
@@ -655,11 +665,7 @@ impl Cmd {
         }
         let input = &self.input;
         let quotes = input.matches('"').count();
-        let start = if quotes % 2 == 1 {
-            input.rfind('"').unwrap_or(0)
-        } else {
-            input.rfind(' ').map_or(0, |i| i + 1)
-        };
+        let start = if quotes % 2 == 1 { input.rfind('"').unwrap_or(0) } else { input.rfind(' ').map_or(0, |i| i + 1) };
         let token = input[start..].replace('"', "");
         let cut = token.rfind('\\').map_or(0, |i| i + 1);
         let (folder, prefix) = token.split_at(cut);

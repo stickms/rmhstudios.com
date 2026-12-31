@@ -6,6 +6,8 @@
  *
  * The draws of `Math.random` that decide something go into the act; those of three.js and of the city's colours do not.
  */
+// V8's sines are swapped for Rust's before anything runs, so the lines are the same whatever ran in the process first.
+import '../../../scripts/web-rs/sums';
 import type { Trace } from '../../../scripts/web-rs/trace-lines';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the game's classes are `@ts-nocheck`
@@ -146,15 +148,26 @@ function moveWorld(scene: Loose, position: Loose, dt: number) {
   }
 }
 
+/** Who asked for a draw, as a stack names them. Read from the frames themselves: mapping each through the source maps,
+ *  as `stack` does by itself under a TypeScript loader, is most of a drive's time. */
+function caller(): string {
+  const { prepareStackTrace, stackTraceLimit } = Error;
+  Error.stackTraceLimit = 3;
+  Error.prepareStackTrace = (_error, frames) => String(frames[2]);
+  const at: { stack?: string } = {};
+  Error.captureStackTrace(at);
+  const said = at.stack ?? '';
+  Object.assign(Error, { prepareStackTrace, stackTraceLimit });
+  return said;
+}
+
 export const trace: Trace = function* (seed) {
   const r = mulberry(seed * 7919 + 13);
   const play = mulberry(seed * 31 + 5);
   const upTo = (n: number) => Math.floor(r() * n);
   let rolls: number[] = [];
   Math.random = () => {
-    Error.stackTraceLimit = 3;
-    const caller = new Error().stack?.split('\n')[2] ?? '';
-    if (!DECIDES.test(caller)) return cosmetic();
+    if (!DECIDES.test(caller())) return cosmetic();
     const roll = play();
     rolls.push(roll);
     return roll;

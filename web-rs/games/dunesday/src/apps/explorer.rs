@@ -10,13 +10,13 @@ use serde::{Deserialize, Serialize};
 
 use super::field::{self, glyph};
 use crate::engine::apps::AppId;
+use crate::engine::date;
 use crate::engine::os::{Clipboard, params};
 use crate::engine::schedule;
 use crate::engine::state::Entry as Title;
 use crate::engine::vfs::{
     self, DESKTOP, DOCUMENTS, DOWNLOADS, DRIVE, HOME, Kind, MUSIC, New, Node, PICTURES, RECYCLE, ROOT, VIDEOS,
 };
-use crate::engine::date;
 use crate::ui::app::{App, At, Ctx};
 use crate::ui::desk::{Desk, Payload};
 use crate::ui::dom;
@@ -311,7 +311,11 @@ impl Explorer {
                     date: String::new(),
                     sort_date: i as f64,
                     status: t
-                        .with("status-group", "{{seen}} of {{total}} watched", &[("seen", &seen), ("total", &inside.len())])
+                        .with(
+                            "status-group",
+                            "{{seen}} of {{total}} watched",
+                            &[("seen", &seen), ("total", &inside.len())],
+                        )
                         .into_owned(),
                     node: None,
                     title: None,
@@ -1177,7 +1181,8 @@ impl Explorer {
             Col::Size => t.s("col-size", "Size"),
             Col::Status => t.s("col-status", "Status"),
         };
-        let mut class = String::from(if self.large { "ds-ex-list ds-ex-list--icons" } else { "ds-ex-list ds-ex-list--details" });
+        let mut class =
+            String::from(if self.large { "ds-ex-list ds-ex-list--icons" } else { "ds-ex-list ds-ex-list--details" });
         if over.is_some() && over == target.as_deref() {
             class.push_str(" ds-drop-over");
         }
@@ -1185,7 +1190,9 @@ impl Explorer {
         let listens = if self.renaming.is_some() {
             None
         } else {
-            Some("arrowup arrowdown arrowleft arrowright home end enter delete f2 space backspace ctrl+a ctrl+c ctrl+x ctrl+v")
+            Some(
+                "arrowup arrowdown arrowleft arrowright home end enter delete f2 space backspace ctrl+a ctrl+c ctrl+x ctrl+v",
+            )
         };
         let anchor = self.anchor.as_ref().filter(|a| items.iter().any(|i| &i.key == *a));
         html! {

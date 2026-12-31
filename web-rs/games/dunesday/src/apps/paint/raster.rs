@@ -46,7 +46,7 @@ impl Bitmap {
     pub fn over_white(width: u32, height: u32, from: &[u8]) -> Self {
         let mut all = Self::new(width, height);
         if from.len() == all.rgba.len() {
-            for (to, from) in all.rgba.chunks_exact_mut(4).zip(from.chunks_exact(4)) {
+            for (to, from) in all.rgba.as_chunks_mut::<4>().0.iter_mut().zip(from.as_chunks::<4>().0) {
                 let alpha = u32::from(from[3]);
                 for i in 0..3 {
                     to[i] = ((u32::from(from[i]) * alpha + 255 * (255 - alpha) + 127) / 255) as u8;
