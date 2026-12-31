@@ -1780,6 +1780,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "slice-it-editor"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
+
+[[package]]
 name = "slotmap"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,0 +1,11 @@
+{
+  "assets": "music",
+  "feature": "slice-it",
+  "path": "/slice-it/edit/*",
+  "title": "Chart editor — Slice It!",
+  "noindex": true,
+  "ground": "#0b1241",
+  "ink": "#f0f1f6",
+  "fonts": ["Archivo-wdth-wght", "IBMPlexMono-Medium"],
+  "most": 260
+}

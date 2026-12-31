@@ -14,6 +14,10 @@
 // frame shows one with the other's ground; and when its script does not come, or is broken, the page says so.
 // Then the game's own check, `web-rs/games/<id>/e2e.mjs`, if it has one.
 //
+// A page under another (`path` in page.json) says more in its e2e.mjs: `where(request, base)`, the address to open for
+// the signed-in member (`request` has their cookies); `back`, where its way back leads if not to /games; `refused`,
+// what a visitor's browser may log there.
+//
 // Exits 1 if anything failed, after running everything.
 // ─────────────────────────────────────────────────────────────────────────────
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -24,13 +28,17 @@ const { values: args } = parseArgs({ options: { browser: { type: 'string' }, gam
 const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
 const EXECUTABLE = { chromium: process.env.CHROMIUM_PATH, firefox: process.env.FIREFOX_PATH };
 const GAMES = new URL('../../web-rs/games/', import.meta.url);
-const games = readdirSync(GAMES)
-  .filter((id) => existsSync(new URL(`${id}/page.json`, GAMES)) && (!args.game || args.game === id))
-  .map((id) => {
-    const manifest = readFileSync(new URL(`../../features/${id}/feature.ts`, import.meta.url), 'utf8');
-    const { ground } = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
-    return { id, path: /basePath: '([^']+)'/.exec(manifest)[1], ground };
-  });
+const games = await Promise.all(
+  readdirSync(GAMES)
+    .filter((id) => existsSync(new URL(`${id}/page.json`, GAMES)) && (!args.game || args.game === id))
+    .map(async (id) => {
+      const { ground, feature = id, path } = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
+      const manifest = readFileSync(new URL(`../../features/${feature}/feature.ts`, import.meta.url), 'utf8');
+      const own = existsSync(new URL(`${id}/e2e.mjs`, GAMES)) ? await import(new URL(`${id}/e2e.mjs`, GAMES)) : {};
+      const back = own.back ?? '/games';
+      return { id, path: path ?? /basePath: '([^']+)'/.exec(manifest)[1], ground, back, own };
+    }),
+);
 const SIZES = [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
@@ -65,7 +73,9 @@ async function signIn(who) {
  *  makes no transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). */
 const OUTSIDE = /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850/;
 
-async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } = {}) {
+/** `refused` is what the page of a member's thing may log for a visitor. */
+async function open(browser, { size = SIZES[0], cookies = [], language = 'en', refused } = {}) {
+  const expected = cookies.length ? undefined : refused;
   const context = await browser.newContext({ viewport: size, serviceWorkers: 'block' });
   await context.addCookies([
     ...cookies,
@@ -92,12 +102,14 @@ async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } 
   const wrong = [];
   page.on('pageerror', (error) => wrong.push(`script: ${error}`));
   page.on('console', (message) => {
-    const at = message.location().url;
-    if (message.type() === 'error' && !OUTSIDE.test(at + message.text())) wrong.push(`console: ${message.text()} ${at}`);
+    const said = `${message.location().url} ${message.text()}`;
+    if (message.type() === 'error' && !OUTSIDE.test(said) && !expected?.test(said))
+      wrong.push(`console: ${message.text()} ${message.location().url}`);
   });
   page.on('response', (answer) => {
-    if (answer.status() >= 400 && answer.url().startsWith(BASE) && !OUTSIDE.test(answer.url()))
-      wrong.push(`${answer.status()} ${answer.url()}`);
+    const said = `${answer.status()} ${answer.url()}`;
+    if (answer.status() >= 400 && answer.url().startsWith(BASE) && !OUTSIDE.test(said) && !expected?.test(said))
+      wrong.push(said);
   });
   return { context, page, wrong };
 }
@@ -106,14 +118,14 @@ const started = (page) => page.waitForSelector('#play[data-started]', { state: '
 const rgb = (hex) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
 async function page(browser, game, size, who, cookies) {
-  const { context, page, wrong } = await open(browser, { size, cookies });
+  const { context, page, wrong } = await open(browser, { size, cookies, refused: game.own.refused });
   try {
     const answer = await page.goto(BASE + game.path);
     if (!answer.headers()['server-timing']?.startsWith('rust')) wrong.push('React answered');
     await started(page);
     await page.waitForLoadState('networkidle');
     wrong.push(
-      ...(await page.evaluate((ground) => {
+      ...(await page.evaluate(([ground, back]) => {
         const out = [];
         if (document.getElementById('play-wait')) out.push('the loading frame is still there');
         if (document.querySelector('link[rel=stylesheet],[data-rmh-css],[data-rmh-site],[data-rmh-planet]'))
@@ -126,10 +138,10 @@ async function page(browser, game, size, who, cookies) {
           const says = control.getAttribute('aria-label') || control.textContent.trim() || control.title;
           if (!says && !control.labels?.length) out.push(`no name: ${control.outerHTML.slice(0, 120)}`);
         }
-        if (!document.querySelector('#play a[href="/games"]')) out.push('no way back to /games');
+        if (!document.querySelector(`#play a[href="${back}"]`)) out.push(`no way back to ${back}`);
         for (const img of document.images) if (img.complete && !img.naturalWidth) out.push(`broken: ${img.src}`);
         return out;
-      }, rgb(game.ground))),
+      }, [rgb(game.ground), game.back])),
     );
   } catch (error) {
     wrong.push(String(error).split('\n')[0]);
@@ -140,7 +152,7 @@ async function page(browser, game, size, who, cookies) {
 }
 
 async function arabic(browser, game) {
-  const { context, page, wrong } = await open(browser, { language: 'ar', size: SIZES[1] });
+  const { context, page, wrong } = await open(browser, { language: 'ar', size: SIZES[1], refused: game.own.refused });
   await page.goto(BASE + game.path);
   await started(page).catch(() => wrong.push('it does not start'));
   const [dir, over] = await page.evaluate(() => [
@@ -155,7 +167,7 @@ async function arabic(browser, game) {
 
 /** From the library to the game, back by the browser, and there again by the game's own link. */
 async function moves(browser, game) {
-  const { context, page, wrong } = await open(browser);
+  const { context, page, wrong } = await open(browser, { refused: game.own.refused });
   const asked = [];
   page.on('request', (request) => asked.push(request.url()));
   try {
@@ -178,12 +190,15 @@ async function moves(browser, game) {
     if (await page.$('#play')) wrong.push('back shows the game');
     await page.goForward();
     await started(page);
-    await page.click('#play a[href="/games"]');
-    await page.waitForURL('**/games');
-    await page.waitForSelector('main h1');
-    await page.waitForTimeout(400);
-    const dark = await page.evaluate((ground) => window.__frames.find((f) => f.ground === ground), rgb(game.ground));
-    if (dark) wrong.push("on the way out, a frame of the site had the game's ground");
+    await page.click(`#play a[href="${game.back}"]`);
+    await page.waitForURL(`**${game.back}`);
+    // Back to a page of the site, or to the game it is a part of.
+    if (game.back === '/games') {
+      await page.waitForSelector('main h1');
+      await page.waitForTimeout(400);
+      const dark = await page.evaluate((ground) => window.__frames.find((f) => f.ground === ground), rgb(game.ground));
+      if (dark) wrong.push("on the way out, a frame of the site had the game's ground");
+    }
   } catch (error) {
     wrong.push(String(error).split('\n')[0]);
   }
@@ -218,7 +233,13 @@ for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
   });
   console.log(`\n${name} ${browser.version()}`);
   const member = await signIn('games');
-  for (const game of games) {
+  for (const found of games) {
+    let game = found;
+    if (found.own.where) {
+      const request = await playwright.request.newContext({ storageState: { cookies: member, origins: [] } });
+      game = { ...found, path: await found.own.where(request, BASE) };
+      await request.dispose();
+    }
     await Promise.all([
       ...SIZES.flatMap((size) => [
         page(browser, game, size, 'a visitor', []),
@@ -227,9 +248,8 @@ for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
       arabic(browser, game),
     ]);
     await Promise.all([moves(browser, game), failures(browser, game)]);
-    const own = new URL(`${game.id}/e2e.mjs`, GAMES);
-    if (existsSync(own)) {
-      const { default: checks } = await import(own);
+    const { default: checks } = game.own;
+    if (checks) {
       const react = process.env.REACT_URL?.replace(/\/$/, '');
       for (const [what, check] of Object.entries(checks)) {
         const opened = await open(browser, { cookies: member });

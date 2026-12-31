@@ -128,7 +128,7 @@ impl Site {
         let started = Instant::now();
         let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
         let mut response = Response::new(Either::Left(Full::default()));
-        whole(&mut response, self.documents.game(game, visitor.language(), viewer.as_ref()));
+        whole(&mut response, self.documents.game(game, request.uri().path(), visitor.language(), viewer.as_ref()));
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);
         Some(response)
     }

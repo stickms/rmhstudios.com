@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { FeatureManifest } from '@/lib/core/feature';
+import type { PageFile } from '../play';
 import { KEPT, line, type Trace } from '../trace-lines';
 
 // Slice It's trace hears the scores a match sends by standing in for its network module, with a Node hook that Vite's
@@ -21,10 +22,17 @@ const GAMES = join(ROOT, 'web-rs/games');
 const read = (...path: string[]) => readFileSync(join(...path), 'utf8');
 
 const tables = import.meta.glob<Record<string, unknown>>('/web-rs/games/*/tables.ts', { import: 'default' });
-const traces = import.meta.glob<Trace>('/web-rs/games/*/trace.ts', { import: 'trace' });
-const features = import.meta.glob<FeatureManifest>('/features/*/feature.ts', { import: 'default' });
+const traces = import.meta.glob<Trace>('/web-rs/games/*/trace.ts', {
+  import: 'trace',
+});
+const features = import.meta.glob<FeatureManifest>('/features/*/feature.ts', {
+  import: 'default',
+});
 
 const games = readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
+const pageOf = (id: string) => JSON.parse(read(GAMES, id, 'page.json')) as PageFile;
+/** The feature a crate's page belongs to: its own name, unless its page.json says another. */
+const featureOf = (id: string) => features[`/features/${pageOf(id).feature ?? id}/feature.ts`]!();
 
 /** A Rust string literal's value. */
 const unquote = (literal: string) =>
@@ -35,8 +43,17 @@ const STRING = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
 
 /** Every `t.s("key", "English")`, `.with(…)` and `.count("key", "one", "other", n)` of a crate. */
 function calls(folder: string) {
-  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.rs'));
-  const code = files.map((file) => read(folder, file).split('#[cfg(test)]')[0]!.replace(/^\s*\/\/.*$/gm, '')).join('\n');
+  const files = readdirSync(folder, {
+    recursive: true,
+    encoding: 'utf8',
+  }).filter((file) => file.endsWith('.rs'));
+  const code = files
+    .map((file) =>
+      read(folder, file)
+        .split('#[cfg(test)]')[0]!
+        .replace(/^\s*\/\/.*$/gm, ''),
+    )
+    .join('\n');
   const pattern = new RegExp(String.raw`\.(s|with|count)\(\s*(${STRING}),\s*(${STRING})(?:,\s*(${STRING}))?`, 'g');
   // A sentence handed to a function that says it (`say(yes, "key", "English", n)`).
   const handed = new RegExp(String.raw`\bsay\([^";]*?(${STRING}),\s*(${STRING})`, 'g');
@@ -55,16 +72,24 @@ function calls(folder: string) {
 
 describe.each(games)('%s in Rust', (id) => {
   it('has a page of a game the site knows', async () => {
-    const feature = await features[`/features/${id}/feature.ts`]!();
+    const feature = await featureOf(id);
     expect(feature.basePath).toMatch(/^\/[\w-]+$/);
-    const page = JSON.parse(read(GAMES, id, 'page.json')) as { ground: string; ink: string };
+    const page = pageOf(id);
+    // A page under a feature's address names itself, and what follows may only be one step of anything.
+    if (page.path) {
+      expect(page.path.startsWith(`${feature.basePath}/`)).toBe(true);
+      expect(page.path).toMatch(/^(\/[\w-]+)+(\/\*)?$/);
+      expect(page.title).toBeTruthy();
+    }
     expect([page.ground, page.ink].filter((color) => !/^#[\da-f]{6}$/.test(color))).toEqual([]);
   });
 
   it('says what the English catalog says, under the same key', async () => {
-    const { namespaces } = await features[`/features/${id}/feature.ts`]!();
+    const { namespaces } = await featureOf(id);
     // A page with several namespaces may hold one key in two of them, with different words ("Close", "CLOSE").
-    const english = namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as Record<string, string>);
+    const english = namespaces.map(
+      (ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as Record<string, string>,
+    );
     const all = calls(join(GAMES, id, 'src'));
     expect(all.length).toBeGreaterThan(10);
     expect(all.filter(([key, text]) => !english.some((catalog) => catalog[key] === text))).toEqual([]);
@@ -83,13 +108,17 @@ describe.each(games)('%s in Rust', (id) => {
     if (!trace) return;
     const kept = read(GAMES, id, 'tests/traces.jsonl').split('\n');
     expect(kept).toHaveLength(KEPT + 1);
-    const stale = Array.from({ length: KEPT }, (_, i) => i + 1).filter((seed) => `${kept[seed - 1]}\n` !== line(trace, seed));
+    const stale = Array.from({ length: KEPT }, (_, i) => i + 1).filter(
+      (seed) => `${kept[seed - 1]}\n` !== line(trace, seed),
+    );
     expect(stale).toEqual([]);
   }, 30_000);
 });
 
 it("the kit's own words are the site's", () => {
-  const english = { ...JSON.parse(read(ROOT, 'locales/en/games-hub.json')) } as Record<string, string>;
+  const english = {
+    ...JSON.parse(read(ROOT, 'locales/en/games-hub.json')),
+  } as Record<string, string>;
   expect(calls(join(GAMES, 'kit/src')).filter(([key, text]) => english[key] !== text)).toEqual([]);
   // What the server writes around a game (crates/server/src/play.rs).
   const shared = JSON.parse(read(ROOT, 'locales/en/shared.json')) as Record<string, string>;

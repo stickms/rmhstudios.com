@@ -20,6 +20,7 @@ import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { buildMeta, noindexHead } from '@/lib/seo';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
 import { sharedDefine } from '../../vite.shared';
 
@@ -29,7 +30,16 @@ const GAMES = join(ROOT, 'web-rs/games');
 const FILES = '/assets/rs/play/';
 
 /** `web-rs/games/<id>/page.json`: what of a page no other file says. */
-interface PageFile {
+export interface PageFile {
+  /**
+   * For a page under a feature, whose crate is not the feature's own: the feature, its address (a last step of `*` is
+   * any one step) and its title, which the site's name follows.
+   */
+  feature?: string;
+  path?: string;
+  title?: string;
+  /** Kept out of search results, as `noindexHead` keeps a page. */
+  noindex?: boolean;
   /** The page's colours until its sheet draws, and the loading frame's. */
   ground: string;
   ink: string;
@@ -56,8 +66,15 @@ async function tailwind(file: string): Promise<string> {
   const { compile } = (await import(pathToFileURL(from.resolve('@tailwindcss/node')).href)) as {
     compile: (
       css: string,
-      options: { base: string; shouldRewriteUrls: boolean; onDependency: () => void },
-    ) => Promise<{ sources: unknown[]; build: (candidates: string[]) => string }>;
+      options: {
+        base: string;
+        shouldRewriteUrls: boolean;
+        onDependency: () => void;
+      },
+    ) => Promise<{
+      sources: unknown[];
+      build: (candidates: string[]) => string;
+    }>;
   };
   const { Scanner } = from('@tailwindcss/oxide') as {
     Scanner: new (options: { sources: unknown[] }) => { scan: () => string[] };
@@ -92,12 +109,20 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
     assetNames: '[name]-[hash]',
     publicPath: FILES,
     external: ['/images/*'],
-    loader: { '.woff2': 'file', '.webp': 'file', '.svg': 'file', '.png': 'file' },
+    loader: {
+      '.woff2': 'file',
+      '.webp': 'file',
+      '.svg': 'file',
+      '.png': 'file',
+    },
     plugins: [
       {
         name: 'game',
         setup(to) {
-          to.onResolve({ filter: /^game$/ }, () => ({ path: own, namespace: 'game' }));
+          to.onResolve({ filter: /^game$/ }, () => ({
+            path: own,
+            namespace: 'game',
+          }));
           to.onLoad({ filter: /.*/, namespace: 'game' }, () => ({
             contents: css,
             loader: 'css',
@@ -115,9 +140,27 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
   return out.trim().replaceAll('</style', '<\\/style');
 }
 
+/** Where `rmh-web` puts the step an address takes under `/*` (`play.rs`). */
+const STEP = '__page__';
+
+/** The tags over the feature's for a page under it: what React's `head()` there gives, with the preview it gets from them. */
+export function underHead(own: PageFile, path: string, above: HeadInput): HeadInput {
+  const named = noindexHead(own.title!);
+  const description = above.meta?.find((tag) => tag.name === 'description')?.content;
+  const preview = buildMeta({
+    title: named.meta[0]!.title!,
+    description: description as string,
+    path,
+  }).filter((tag) => /^(og|twitter):/.test(String('property' in tag ? tag.property : 'name' in tag ? tag.name : '')));
+  return {
+    meta: [...named.meta.filter((tag) => own.noindex || tag.name !== 'robots'), ...preview],
+  };
+}
+
 async function page(id: string, files: Map<string, Buffer>) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
-  const { default: feature } = (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as {
+  const of = own.feature ?? id;
+  const { default: feature } = (await import(pathToFileURL(join(ROOT, 'features', of, 'feature.ts')).href)) as {
     default: FeatureManifest;
   };
   const root: HeadInput = {
@@ -127,10 +170,13 @@ async function page(id: string, files: Map<string, Buffer>) {
   };
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
+  const head: HeadInput = feature.kind === 'app' ? appRouteHead(of) : gameRouteHead(of);
+  const path = own.path ?? feature.basePath;
+  const heads = own.path ? [root, head, underHead(own, path.replace('*', STEP), head)] : [root, head];
   return {
     id,
-    path: feature.basePath,
-    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]),
+    path,
+    head: renderHead(heads),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
@@ -167,6 +213,8 @@ export async function writePlay(server: string): Promise<number> {
   const text = JSON.stringify(games);
   writeFileSync(join(out, 'play.json'), text);
   const hash = createHash('sha256').update(text).digest('hex').slice(0, 8);
-  console.log(`[web-rs] wrote ${out}: ${games.length} games (${hash}), ${[...files.keys()].filter((f) => extname(f)).length} files`);
+  console.log(
+    `[web-rs] wrote ${out}: ${games.length} games (${hash}), ${[...files.keys()].filter((f) => extname(f)).length} files`,
+  );
   return games.length;
 }

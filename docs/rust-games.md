@@ -26,6 +26,9 @@ web-rs/games/kit/           what all of them share
   feature's `feature.ts` and the catalog into `.output/server/play/`.
 - **Its own WebAssembly.** `scripts/web-rs/games.mjs` builds one file for each game, which only its page names. No other
   page gets a byte more. Over 200 KB compressed the build fails.
+- **A page under a feature** (the chart editor, `/slice-it/edit/*`) is a crate of its own. Its `page.json` names the
+  `feature`, the `path` (a last step of `*` is any one step), the `title` and `noindex`; its `e2e.mjs` says what
+  `rust-games.mjs` cannot guess: `where`, `back`, `refused`.
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
   So a change to a rule goes into both until the React version is deleted; the traces fail when only one has it.
 
@@ -57,6 +60,10 @@ frame in a large scene belongs on a canvas.
 | Playing with others | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself     |
 | Drawing             | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again |
 | Held keys, pointer  | `cx.hands` in a game with a canvas                                                                                             |
+| A surface to drag on | `data-pointer="name"` with `pointer` (down, move, up, leave, wheel); `resized` for the canvas                                  |
+| A tool's keyboard   | `const KEYBOARD`: Ctrl, Meta and Alt reach `key`, which says where it is (`data-keys`)                                         |
+| Unsaved work        | `unsaved`: the browser asks before the page is left                                                                            |
+| A page of one thing | `start.path()`                                                                                                                 |
 | Sounds              | `kit::sound`: oscillators and noise, said as data                                                                              |
 | Recorded sound      | `cx.tape(Command::…)`, `cx.music`, `cx.pressed`: `AudioManager`'s clock. `cx.samples()` for what reads the sound               |
 | Time-critical input | `key_up`, `touch` on `data-touch` (many fingers), `cx.hands.pads`                                                              |

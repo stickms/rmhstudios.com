@@ -2,6 +2,7 @@
 //! screen's cover, the reader's words and who they are. `scripts/web-rs/play.ts` leaves what it is made of beside
 //! `web-rs.json`, and `scripts/web-rs/games.mjs` the game itself. A game that lacks either is React's.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -21,8 +22,9 @@ use crate::document::{Document, Escaped, headers};
 #[derive(Deserialize)]
 pub struct Game {
     id: String,
+    /// Its address. One that ends in `/*` is any one step under it (`/slice-it/edit/<song>`).
     path: String,
-    /// The head's tags, the same as on its React page.
+    /// The head's tags, the same as on its React page. `__page__` stands for the step the `*` took.
     head: String,
     /// What the recents keep of it.
     title: Value,
@@ -37,6 +39,22 @@ pub struct Game {
     cover: String,
     #[serde(skip)]
     script: Script,
+}
+
+/// Where the head has the step of an address under `/*`.
+const STEP: &str = "__page__";
+
+impl Game {
+    /// The step under `/*` that `path` takes, empty for the address itself. None where `path` is not this page's: a
+    /// step is one an id is written in, and anything else is the Node app's to answer.
+    fn step<'a>(&self, path: &'a str) -> Option<&'a str> {
+        let Some(under) = self.path.strip_suffix('*') else { return (self.path == path).then_some("") };
+        let step = path.strip_prefix(under)?;
+        let plain = !step.is_empty()
+            && step.len() <= 100
+            && step.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_');
+        plain.then_some(step)
+    }
 }
 
 /// Its files under `/assets/rs/`.
@@ -73,7 +91,7 @@ impl Games {
     }
 
     pub fn find(&self, path: &str) -> Option<&Game> {
-        self.games.iter().find(|game| game.path == path)
+        self.games.iter().find(|game| game.step(path).is_some())
     }
 
     /// The faces and pictures the sheets name, for `client.rs` to serve.
@@ -102,8 +120,18 @@ impl Games {
         words
     }
 
-    /// The page for one reader, in their language. It is never kept.
-    pub fn draw(&self, bridge: &'static Bridge, game: &Game, language: &'static str, user: Option<&User>) -> Document {
+    /// The page for one reader, in their language. It is never kept. `path` is the address asked for, which [`find`]
+    /// gave this game for.
+    ///
+    /// [`find`]: Games::find
+    pub fn draw(
+        &self,
+        bridge: &'static Bridge,
+        game: &Game,
+        path: &str,
+        language: &'static str,
+        user: Option<&User>,
+    ) -> Document {
         let words: serde_json::Map<String, Value> = game
             .namespaces
             .iter()
@@ -119,6 +147,8 @@ impl Games {
         let locale = bridge.locale(language);
         let Script { js, wasm } = &game.script;
         let Game { head, css, cover, ground, ink, .. } = game;
+        let step = game.step(path).unwrap_or_default();
+        let head = if step.is_empty() { Cow::Borrowed(head.as_str()) } else { head.replace(STEP, step).into() };
         let mut html = String::with_capacity(head.len() + css.len() + cover.len() + 16 * 1024);
         let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}"><head>{head}"#, locale.code, locale.dir());
         for font in &game.preload {
@@ -149,7 +179,8 @@ impl Games {
         );
         let ways = format!(
             r#"<p class="play-ways"><a href="{}">{}</a><a href="/games">{}</a></p>"#,
-            game.path,
+            // What `find` took is safe in an attribute.
+            path,
             Escaped(&shared("try-again", "Try Again")),
             Escaped(&shared("back-to-games", "Back to games")),
         );
@@ -196,12 +227,15 @@ mod tests {
             { "id": "a-game", "path": "/a-game", "head": "<title>A game</title>", "title": { "title": "A </game>" },
               "namespaces": ["c-a-game", "shared"], "ground": "#000", "ink": "#fff", "preload": ["/f.woff2"],
               "css": ".a{}", "cover": "<i></i>" },
+            { "id": "under", "path": "/a-game/edit/*", "head": "<meta content=\"/a-game/edit/__page__\">",
+              "title": null, "namespaces": [], "ground": "#000", "ink": "#fff", "preload": [], "css": "", "cover": "" },
             { "id": "react", "path": "/react", "head": "", "title": null, "namespaces": [], "ground": "", "ink": "",
               "preload": [], "css": "", "cover": "" }
         ]);
         std::fs::write(folder.join("play.json"), game.to_string()).unwrap();
         std::fs::write(folder.join("words/es/shared.json"), r#"{"loading":"Cargando</script>","some":["x"]}"#).unwrap();
-        let scripts = HashMap::from([("a-game".to_owned(), Script { js: "g.js".into(), wasm: "g.wasm".into() })]);
+        let script = |id: &str| (id.to_owned(), Script { js: "g.js".into(), wasm: "g.wasm".into() });
+        let scripts = HashMap::from([script("a-game"), script("under")]);
         let games = Games::load(folder.clone(), &scripts).unwrap();
         games.words("shared", "es");
         std::fs::remove_dir_all(folder).unwrap();
@@ -217,7 +251,7 @@ mod tests {
         let games = games("document");
         assert!(games.find("/react").is_none(), "nothing was built of it");
         let game = games.find("/a-game").unwrap();
-        let page = html(games.draw(for_tests(), game, "en", None));
+        let page = html(games.draw(for_tests(), game, "/a-game", "en", None));
         for part in [
             r#"<html lang="en" dir="ltr"><head><title>A game</title>"#,
             r#"<div id="play"><i></i></div>"#,
@@ -234,10 +268,25 @@ mod tests {
     }
 
     #[test]
+    fn a_page_under_another_takes_one_step_of_the_address() {
+        let games = games("under");
+        assert_eq!(games.find("/a-game").unwrap().id, "a-game");
+        for other in
+            ["/a-game/", "/a-game/edit", "/a-game/edit/", "/a-game/edit/a/b", "/a-game/edit/%3Cb%3E", "/a-game/x"]
+        {
+            assert!(games.find(other).is_none(), "{other}");
+        }
+        let game = games.find("/a-game/edit/s-1_A").unwrap();
+        let page = html(games.draw(for_tests(), game, "/a-game/edit/s-1_A", "en", None));
+        assert!(page.contains(r#"<meta content="/a-game/edit/s-1_A">"#));
+        assert!(page.contains(r#"<a href="/a-game/edit/s-1_A">"#) && !page.contains("__page__"));
+    }
+
+    #[test]
     fn a_readers_name_and_words_stay_in_their_blocks() {
         let games = games("words");
         let user = User { id: "u1".into(), name: Some("</script><b>".into()), ..User::default() };
-        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "es", Some(&user)));
+        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "/a-game", "es", Some(&user)));
         assert!(page.contains(r#""name":"\u003c/script>\u003cb>""#) && page.contains("Cargando&lt;/script&gt;"));
         assert!(page.contains(r#"id="play-words">{"shared":{"loading":"Cargando\u003c/script>"}}"#));
     }
