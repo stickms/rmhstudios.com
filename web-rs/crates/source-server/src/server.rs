@@ -6,6 +6,7 @@ use crate::door::{ConnId, Door, MESSAGE_MAX_BYTES, Out};
 use crate::host::{MatchHost, Tf2MatchHost};
 use crate::level::Level;
 use crate::runner::MatchRunner;
+use source_sim::game::checkpoint::CheckpointError;
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::net::{TcpListener, TcpStream};
@@ -40,6 +41,9 @@ struct Conn {
     backed_up: bool,
     closing: bool,
 }
+
+/// A saved match: the door's seats, and the host's checkpoint.
+pub type Save = (Vec<(String, i32, String)>, Vec<u8>);
 
 /// Loads a map for `map <name>`: the level and its mode.
 pub type LoadLevel = Box<dyn Fn(&str) -> Result<(Level, String), String>>;
@@ -94,6 +98,16 @@ impl Server {
         })
     }
 
+    /// The match and its seats as bytes; [`Server::read_save`] reads them back.
+    pub fn save(&self) -> Result<Vec<u8>, CheckpointError> {
+        Ok(postcard::to_stdvec(&(self.door.seats(), self.host.checkpoint()?))?)
+    }
+
+    /// (seats, the host's checkpoint) of a saved match.
+    pub fn read_save(bytes: &[u8]) -> Result<Save, CheckpointError> {
+        Ok(postcard::from_bytes(bytes)?)
+    }
+
     fn now(&self) -> f64 {
         self.start.elapsed().as_secs_f64() * 1000.0
     }
@@ -126,7 +140,7 @@ impl Server {
         self.write(now);
     }
 
-    /// An operator's line: `lock`, `unlock`, `password [word]`, `kick <who>`, `map <name>`, `status`, `quit`.
+    /// An operator's line: `lock`, `unlock`, `password [word]`, `kick <who>`, `map <name>`, `save <file>`, `status`, `quit`.
     pub fn command(&mut self, line: &str) -> String {
         let (verb, rest) = line.trim().split_once(' ').unwrap_or((line.trim(), ""));
         let rest = rest.trim();
@@ -154,12 +168,17 @@ impl Server {
                 Some(Err(e)) => format!("map: {e}"),
                 None => "map: this server has one map".into(),
             },
+            "save" => match self.save().map(|bytes| std::fs::write(rest, bytes)) {
+                Ok(Ok(())) => format!("saved to {rest}"),
+                Ok(Err(e)) => format!("save: {e}"),
+                Err(e) => format!("save: {e}"),
+            },
             "status" => serde_json::to_string(&self.host.summary()).unwrap_or_default(),
             "quit" => {
                 self.stopped = true;
                 "stopping".into()
             }
-            _ => "commands: lock, unlock, password [word], kick <who>, map <name>, status, quit".into(),
+            _ => "commands: lock, unlock, password [word], kick <who>, map <name>, save <file>, status, quit".into(),
         }
     }
 

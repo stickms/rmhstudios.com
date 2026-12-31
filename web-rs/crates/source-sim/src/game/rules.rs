@@ -39,7 +39,7 @@ pub const LIFE_ALIVE: i32 = 0;
 pub const LIFE_DYING: i32 = 1;
 pub const LIFE_DEAD: i32 = 2;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RulesOptions {
     pub respawn_wave_time: f64,
     pub bonus_round_time: f64,
@@ -76,7 +76,7 @@ impl Default for RulesOptions {
 }
 
 /// What the rules read of a player.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RulesPlayer {
     pub id: i32,
     pub team: i32,
@@ -89,7 +89,7 @@ pub struct RulesPlayer {
 }
 
 /// The `round` event the rules emit.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum RoundEvent {
     State { state: i32 },
     Start { state: i32, full_round: bool },
@@ -136,6 +136,10 @@ pub trait GameMode: Send + Sync {
     ) {
     }
     fn on_player_spawned(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld, _player: i32) {}
+    /// What the mode keeps from one tick to the next, for a checkpoint.
+    fn kept(&self) -> bool {
+        false
+    }
     fn on_round_start(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld) {}
     fn on_round_active(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld) {}
     fn think(&self, _rules: &mut GameRules, _world: &mut dyn RulesWorld) {}
@@ -155,9 +159,11 @@ fn team_index(team: i32) -> Option<usize> {
     usize::try_from(team).ok().filter(|&t| t < 4)
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct GameRules {
     pub options: RulesOptions,
+    /// A checkpoint names it; restoring plugs it in again.
+    #[serde(skip)]
     pub mode: Option<Arc<dyn GameMode>>,
     pub state: i32,
     pub state_entered_at: f64,

@@ -97,8 +97,16 @@ written. Not yet written: the unlocks' own weapons (all of these are still the T
 projectile kinds; items (the schema, loadouts other than stock, and what items do beyond attribute hooks: stuns,
 including the one that ends a phase, bleeds, rage, on-hit and on-kill effects, item meters); buildings, with what a
 no-build volume destroys; CTF's flags and capture zones and the payload's train, path and watcher (a CTF or payload
-map therefore cannot be won here, and the server refuses one); map effects and props; prediction; checkpoints; the
+map therefore cannot be won here, and the server refuses one); map effects and props; prediction; the
 developer console and the bots (`tf2-c`'s). Matches on the site run on the TypeScript and nothing switches to Rust.
+
+## Checkpoints
+
+`World::checkpoint` and `restore` (`game::checkpoint`) write a match down between ticks, and `Tf2MatchHost` adds the
+seats and bots. The bytes are postcard, this crate's own: only a Rust host restores them. The players, modes, movers
+and world recordings are each restored into a new world every 97 ticks and stay equal to the TypeScript. A new entity
+class gets a number in the list at the end of `game/checkpoint.rs`, and a change to any state written moves
+`VERSION`.
 
 ## The dedicated server
 
@@ -112,7 +120,7 @@ nothing issues tickets either. Who joins is decided by `source_server::door`, wh
 TypeScript: only a ticket signed with the secret, for this room and not run out (the account's id and name come from
 it, never from the client); 12 humans at most; the hub's rate limits; commands checked against `net::lobby`; no
 loadout and no console command. Only the operator, on the server's standard input, can lock it, set a password,
-kick or change the map. `rmh-tf2-server ticket --room … --user … --name …` signs a ticket by hand.
+kick, change the map or `save <file>` (which `--restore <file>` starts from). `rmh-tf2-server ticket --room … --user … --name …` signs a ticket by hand.
 
 `traces/players.ts` compares only what is written: it registers only the weapons written (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`.
 

@@ -40,7 +40,7 @@ const SF_REMOVE_ON_FIRE: u32 = 0x001;
 const SF_ALLOW_FAST_RETRIGGER: u32 = 0x002;
 const SF_AUTO_FIREONCE: u32 = 0x01;
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct LogicRelay {
     pub disabled: bool,
     pub wait_for_refire: bool,
@@ -109,7 +109,7 @@ impl Class for LogicRelay {
 }
 
 /// logic_auto: fires 0.2 s after (re)spawn. No global state is ever on, so one that asks never fires.
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct LogicAuto;
 
 impl Class for LogicAuto {
@@ -136,7 +136,7 @@ impl Class for LogicAuto {
 }
 
 /// tf_gamerules: the map's handle on the rules.
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct GameRulesProxy;
 
 impl Class for GameRulesProxy {
@@ -181,7 +181,7 @@ impl Class for GameRulesProxy {
 
 const MAX_LOGIC_CASES: usize = 16;
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct LogicCase {
     pub cases: [String; MAX_LOGIC_CASES],
 }
@@ -227,7 +227,7 @@ impl Class for LogicCase {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct LogicCompare {
     pub in_value: f64,
     pub compare_value: f64,
@@ -274,7 +274,7 @@ impl Class for LogicCompare {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct LogicBranch {
     pub value: bool,
 }
@@ -315,7 +315,7 @@ impl Class for LogicBranch {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct LogicMultiCompare {
     values: Vec<f64>,
     should_compare_to_value: bool,
@@ -358,7 +358,7 @@ impl Class for LogicMultiCompare {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct MathCounter {
     pub value: f64,
     pub min: f64,
@@ -484,6 +484,7 @@ impl Class for MathCounter {
 const SF_MATH_REMAP_IGNORE_OUT_OF_RANGE: u32 = 1;
 const SF_MATH_REMAP_CLAMP_OUTPUT_TO_RANGE: u32 = 2;
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct MathRemap {
     pub in_min: f64,
     pub in_max: f64,
@@ -540,6 +541,7 @@ impl Class for MathRemap {
 
 const SF_TIMER_UPDOWN: u32 = 1;
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct LogicTimer {
     pub refire_time: f64,
     pub lower_random: f64,
@@ -672,7 +674,7 @@ impl Class for LogicTimer {
 }
 
 /// game_end: ends the match.
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct GameEnd;
 
 impl Class for GameEnd {
@@ -692,7 +694,7 @@ impl Class for GameEnd {
 
 const SF_ENVTEXT_ALLPLAYERS: u32 = 0x0001;
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct GameText {
     pub message: String,
 }
@@ -734,7 +736,7 @@ impl Class for GameText {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct GameTextTf;
 
 impl Class for GameTextTf {

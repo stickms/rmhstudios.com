@@ -359,3 +359,49 @@ fn the_operators_lock_password_and_kick_and_the_rates() {
     assert_eq!(door.human_count(), 0);
     assert!(host.is_empty());
 }
+
+#[test]
+fn a_checkpoint_restores_the_match_and_its_seats() {
+    use source_server::host::{MatchCommand, PlayerInfo, StandStillBrain};
+    let options = MatchOptions { max_players: 8, bot_count: 3, mode: "cp".into(), ..MatchOptions::default() };
+    let mut host = Tf2MatchHost::new(options, level());
+    host.add_player(1, PlayerInfo { name: "Ana".into(), spectate: false });
+    host.on_command(1, MatchCommand::Team("red".into()));
+    host.on_command(1, MatchCommand::Class("soldier".into()));
+    for _ in 0..700 {
+        host.tick();
+    }
+    host.drain_outgoing();
+    let mut restored =
+        Tf2MatchHost::restore(&host.checkpoint().unwrap(), level(), |_| Box::new(StandStillBrain)).unwrap();
+    assert_eq!(restored.summary(), host.summary());
+    for _ in 0..1000 {
+        host.tick();
+        restored.tick();
+    }
+    assert_eq!(restored.summary(), host.summary());
+    let place = |h: &Tf2MatchHost| {
+        h.world
+            .ids()
+            .into_iter()
+            .filter_map(|i| h.world.entity(i))
+            .map(|e| (e.id, e.origin, e.health))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(place(&restored), place(&host));
+    // The restored client is told everything again.
+    restored.drain_outgoing();
+    restored.tick();
+    restored.tick();
+    assert!(!restored.drain_outgoing().is_empty());
+
+    let mut door = Door::new(DoorOptions { secret: secret(), code: ROOM.into(), name: "Test".into(), max_players: 8 });
+    door.restore_seats(&[("ana".into(), 1, "Ana".into())], 0.0);
+    door.set_locked(true);
+    let mut data = vec![TAG_CONTROL];
+    data.extend(json!({ "t": "join", "ticket": ticket("ana", ROOM) }).to_string().into_bytes());
+    door.message(1, &data, &mut restored, 1.0, 0);
+    assert_eq!(door.player_of("ana"), Some(1));
+    assert!(door.joined(1));
+    assert!(Tf2MatchHost::restore(&[1, 2, 3], level(), |_| Box::new(StandStillBrain)).is_err());
+}

@@ -88,42 +88,45 @@ fn every_tick_is_the_typescripts() {
     let debug: Vec<usize> =
         std::env::var("DEBUG").unwrap_or_default().split(',').filter_map(|s| s.parse().ok()).collect();
     for (run, sc) in list(&fixture("movers")["runs"]).iter().enumerate() {
-        let v = |n: &[f64], at: usize| Vec3::new(n[at], n[at + 1], n[at + 2]);
-        let brushes = list(&sc["boxes"])
-            .iter()
-            .map(|b| {
-                let n = nums(b);
-                box_brush(v(&n, 0), v(&n, 3))
-            })
-            .collect();
-        let models: Vec<_> = list(&sc["models"])
-            .iter()
-            .map(|b| {
-                let n = nums(b);
-                (v(&n, 0), v(&n, 3))
-            })
-            .collect();
-        let entities = list(&sc["entities"])
-            .iter()
-            .map(|kv| BspEntity {
-                props: list(kv)
-                    .iter()
-                    .map(|p| (p[0].as_str().unwrap().into(), p[1].as_str().unwrap().into()))
-                    .collect(),
-            })
-            .collect();
-        let mut w = World::new(
-            Map::Brushes(Box::new(BrushWorld::new(brushes, &models))),
-            entities,
-            WorldOptions { seed: num(&sc["seed"]) as i32, ..WorldOptions::default() },
-            RulesOptions {
-                preround_time: 1.0,
-                respawn_wave_time: 2.0,
-                instant_respawn: true,
-                ..RulesOptions::default()
-            },
-            &[],
-        );
+        let make = || {
+            let v = |n: &[f64], at: usize| Vec3::new(n[at], n[at + 1], n[at + 2]);
+            let brushes = list(&sc["boxes"])
+                .iter()
+                .map(|b| {
+                    let n = nums(b);
+                    box_brush(v(&n, 0), v(&n, 3))
+                })
+                .collect();
+            let models: Vec<_> = list(&sc["models"])
+                .iter()
+                .map(|b| {
+                    let n = nums(b);
+                    (v(&n, 0), v(&n, 3))
+                })
+                .collect();
+            let entities = list(&sc["entities"])
+                .iter()
+                .map(|kv| BspEntity {
+                    props: list(kv)
+                        .iter()
+                        .map(|p| (p[0].as_str().unwrap().into(), p[1].as_str().unwrap().into()))
+                        .collect(),
+                })
+                .collect();
+            World::new(
+                Map::Brushes(Box::new(BrushWorld::new(brushes, &models))),
+                entities,
+                WorldOptions { seed: num(&sc["seed"]) as i32, ..WorldOptions::default() },
+                RulesOptions {
+                    preround_time: 1.0,
+                    respawn_wave_time: 2.0,
+                    instant_respawn: true,
+                    ..RulesOptions::default()
+                },
+                &[],
+            )
+        };
+        let mut w = make();
         let mut ids = Vec::new();
         for (i, j) in list(&sc["joins"]).iter().enumerate() {
             let j = nums(j);
@@ -136,6 +139,12 @@ fn every_tick_is_the_typescripts() {
         }
         let hashes: &[Json] = list(&sc["hashes"]);
         for (t, tick) in list(&sc["ticks"]).iter().enumerate() {
+            // Now and then the match goes on in another world, restored from a checkpoint.
+            if t % 97 == 50 {
+                let bytes = w.checkpoint().expect("a checkpoint");
+                w = make();
+                w.restore(&bytes).expect("restored");
+            }
             for p in list(&tick[0]) {
                 let id = num(&p[0]) as i32;
                 let by = num(&p[3]);

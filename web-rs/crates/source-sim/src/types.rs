@@ -5,7 +5,7 @@ use source_formats::math::{QAngle, Vec3};
 use std::sync::Arc;
 
 /// One tick of input (CUserCmd). Built by the client, simulated by both.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct UserCmd {
     pub command_number: i32,
     pub tick_count: i32,
@@ -27,13 +27,13 @@ pub const WORLD_ENTITY: i32 = 0;
 /// The entity a trace reports when it hit nothing.
 pub const NO_ENTITY: i32 = -1;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct TracePlane {
     pub normal: Vec3,
     pub dist: f64,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct TraceResult {
     /// 0 to 1 of the way before a hit; 1 is clear.
     pub fraction: f64,

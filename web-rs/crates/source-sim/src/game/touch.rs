@@ -10,7 +10,7 @@ use crate::events::SimEvent;
 use crate::types::NO_ENTITY;
 use std::collections::HashMap;
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct Touches {
     /// In registration order.
     volumes: Vec<Handle>,

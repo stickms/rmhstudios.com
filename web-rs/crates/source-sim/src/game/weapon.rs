@@ -41,7 +41,7 @@ pub const TF_RELOAD_FINISH: i32 = 3;
 pub const TF_WEAPON_SWITCH_TIME: f64 = 0.5;
 
 /// What a weapon is built from.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct WeaponStats {
     pub classname: String,
     pub defindex: i32,
@@ -68,7 +68,7 @@ pub struct WeaponStats {
     pub speed_mod: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Weapon {
     pub stats: WeaponStats,
     pub clip: f64,
@@ -90,8 +90,11 @@ pub struct Weapon {
     pub tf: TfState,
 }
 
+/// A sound category's name (an alias, so that serde does not take it to be borrowed from the checkpoint).
+pub type Category = &'static str;
+
 /// CTFWeaponBase's state, and each kind's own.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TfState {
     pub vm_activity: i32,
     pub vm_activity_seq: i32,
@@ -134,7 +137,8 @@ pub struct TfState {
     pub started_wind_up_at: f64,
     pub crit_shot: bool,
     /// The category of the sound last asked for.
-    pub sound_cur: &'static str,
+    #[serde(with = "crate::game::checkpoint::category")]
+    pub sound_cur: Category,
     // The Sniper Rifle.
     pub charged_damage: f64,
     pub unzoom_time: f64,

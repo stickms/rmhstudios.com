@@ -18,7 +18,7 @@ use super::weapon::Weapon;
 use super::world::World;
 use crate::types::UserCmd;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Kind {
     #[default]
     Stub,

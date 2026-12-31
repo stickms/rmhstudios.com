@@ -15,7 +15,7 @@ const UNLOCK_THINK_TIME: f64 = 0.1;
 const NET_CONTROL_POINT: u32 = 192;
 const TIME_EPS: f64 = 1e-6;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct PointTeam {
     cap_sound: String,
     model: String,
@@ -42,7 +42,7 @@ impl Default for PointTeam {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct Point {
     pub print_name: String,
     group: f64,
@@ -411,7 +411,8 @@ pub(super) fn lock_input(world: &mut World, rules: &GameRules, id: i32, unlock_i
     }
 }
 
-struct PointClass(Option<Box<Point>>);
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct PointClass(Option<Box<Point>>);
 
 impl Class for PointClass {
     fn as_any(&self) -> &dyn Any {
@@ -572,7 +573,7 @@ impl Class for PointClass {
 
 // ── Mini-rounds ──────────────────────────────────────────────────────────
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Round {
     pub disabled: bool,
     cp_names: String,
@@ -649,7 +650,8 @@ fn round_selected_to_play(world: &mut World, id: i32) {
     setup_spawn_points_for_round(world, &name, &points);
 }
 
-struct RoundClass(Option<Box<Round>>);
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct RoundClass(Option<Box<Round>>);
 
 impl Class for RoundClass {
     fn as_any(&self) -> &dyn Any {
@@ -705,7 +707,7 @@ impl Class for RoundClass {
 
 // ── The master ───────────────────────────────────────────────────────────
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Master {
     pub disabled: bool,
     cap_layout: String,
@@ -1004,7 +1006,8 @@ fn master_round_activate(world: &mut World, id: i32) {
     }
 }
 
-struct MasterClass(Option<Box<Master>>);
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct MasterClass(Option<Box<Master>>);
 
 impl Class for MasterClass {
     fn as_any(&self) -> &dyn Any {

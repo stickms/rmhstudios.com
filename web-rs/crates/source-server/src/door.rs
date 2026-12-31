@@ -173,6 +173,24 @@ impl Door {
         }
     }
 
+    /// The seats, to be written beside a checkpoint: (account, player id, name).
+    pub fn seats(&self) -> Vec<(String, i32, String)> {
+        self.seats.iter().map(|(user, s)| (user.clone(), s.player, s.name.clone())).collect()
+    }
+
+    /// A door for a match restored from a checkpoint (`restoreSeats`): every seat is held for its account, and
+    /// released after the grace like one that dropped.
+    pub fn restore_seats(&mut self, seats: &[(String, i32, String)], now: f64) {
+        for (user, player, name) in seats {
+            self.next_player = self.next_player.max(player + 1);
+            self.seen.insert(user.clone());
+            self.seats.insert(
+                user.clone(),
+                Seat { player: *player, name: name.clone(), conn: None, dropped_at: now, counters: HashMap::new() },
+            );
+        }
+    }
+
     pub fn take(&mut self) -> Vec<Out> {
         std::mem::take(&mut self.out)
     }

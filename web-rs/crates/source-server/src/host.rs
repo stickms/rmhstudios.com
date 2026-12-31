@@ -11,6 +11,7 @@
 use crate::level::Level;
 use source_sim::Vec3;
 use source_sim::constants::*;
+use source_sim::game::checkpoint::CheckpointError;
 use source_sim::game::player;
 use source_sim::game::rules::{RulesOptions, RulesWorld};
 use source_sim::game::weapons;
@@ -262,6 +263,17 @@ pub(crate) struct BotClient {
     pub(crate) command_number: i32,
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
+struct HostState {
+    options: MatchOptions,
+    /// (id, entity, last voice, round trip).
+    humans: Vec<(i32, i32, f64, f64)>,
+    /// (entity, command number).
+    bots: Vec<(i32, i32)>,
+    next_bot_name: usize,
+    world: Vec<u8>,
+}
+
 pub struct Tf2MatchHost {
     pub world: World,
     pub options: MatchOptions,
@@ -415,6 +427,45 @@ impl Tf2MatchHost {
             class = self.world.random.random_int(1, TF_CLASS_COUNT - 1);
         }
         self.world.with_rules(|w, rules| player::request_class(w, rules, entity, class));
+    }
+
+    // ── Checkpoints (`checkpoint`, `restore`) ────────────────────────────
+
+    /// The whole match as bytes, between ticks: the world, every human's seat and the bots. A bot's brain is made
+    /// anew by the restoring host; one that keeps something from tick to tick is not carried.
+    pub fn checkpoint(&self) -> Result<Vec<u8>, CheckpointError> {
+        let state = HostState {
+            options: self.options.clone(),
+            humans: self.humans.iter().map(|(&id, c)| (id, c.entity, c.last_voice_at, c.rtt)).collect(),
+            bots: self.bots.iter().map(|(&entity, b)| (entity, b.command_number)).collect(),
+            next_bot_name: self.next_bot_name,
+            world: self.world.checkpoint()?,
+        };
+        Ok(postcard::to_stdvec(&state)?)
+    }
+
+    /// The options a checkpoint's match was made with, to load its map by.
+    pub fn checkpoint_options(bytes: &[u8]) -> Result<MatchOptions, CheckpointError> {
+        Ok(postcard::from_bytes::<HostState>(bytes)?.options)
+    }
+
+    /// A match from a checkpoint, on the same map. Every human keeps their seat and their client starts over; a
+    /// seat nobody reclaims is removed by whoever runs the room.
+    pub fn restore(bytes: &[u8], level: Level, brains: BrainFactory) -> Result<Self, CheckpointError> {
+        let state: HostState = postcard::from_bytes(bytes)?;
+        let (mut world, pvs) = create_world(level, &state.options, 0, None);
+        world.restore(&state.world)?;
+        // No bots of its own: the checkpoint's come back.
+        let mut host = Self::with_world(MatchOptions { bot_count: 0, ..state.options.clone() }, world, pvs, brains);
+        host.options = state.options;
+        host.next_bot_name = state.next_bot_name;
+        for (entity, command_number) in state.bots {
+            host.bots.insert(entity, BotClient { brain: brains(entity), command_number });
+        }
+        for (id, entity, last_voice_at, rtt) in state.humans {
+            host.humans.insert(id, HumanClient { last_voice_at, rtt, ..HumanClient::new(entity) });
+        }
+        Ok(host)
     }
 
     // ── Bots ─────────────────────────────────────────────────────────────

@@ -16,6 +16,7 @@ source-formats = { path = "../source-formats" }
 source-sim = { path = "../source-sim" }
 serde.workspace = true
 serde_json.workspace = true
+postcard = { version = "1", default-features = false, features = ["use-std"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }

@@ -45,7 +45,7 @@ const STICKY_IMPULSE_TO_VELOCITY: f64 = 0.5;
 const NAIL_HALF_EXTENT: f64 = 1.0;
 
 /// What a weapon launches.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Launch {
     pub owner: i32,
     /// The launching weapon's slot.
@@ -61,7 +61,7 @@ pub struct Launch {
 }
 
 /// The launcher a projectile remembers: where it was, and its script.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Launcher {
     pub owner: i32,
     pub slot: usize,
@@ -231,11 +231,12 @@ fn explode_projectile(
 
 // ── Rockets ─────────────────────────────────────────────────────────────────
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct Rocket {
     pub state: ProjectileState,
     pub launcher: Launcher,
     /// The original launcher's script.
+    #[serde(with = "crate::game::checkpoint::script")]
     script: Option<&'static WeaponScript>,
     destroyable_time: f64,
     exploded: bool,
@@ -326,7 +327,7 @@ impl Class for Rocket {
 
 // ── Syringes ────────────────────────────────────────────────────────────────
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct Syringe {
     pub state: ProjectileState,
 }
@@ -425,6 +426,7 @@ impl Class for Syringe {
 
 // ── Pipes and stickies ──────────────────────────────────────────────────────
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Pipebomb {
     pub state: ProjectileState,
     pub launcher: Launcher,

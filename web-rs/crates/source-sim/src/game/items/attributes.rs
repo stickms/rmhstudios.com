@@ -14,7 +14,7 @@ pub fn apply_attribute_op(value: f64, op: i32, modifier: f64) -> f64 {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Attribute {
     /// The attribute class.
     pub class: String,
@@ -23,7 +23,7 @@ pub struct Attribute {
 }
 
 /// One item's attributes, in schema order.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct AttributeSet {
     pub all: Vec<Attribute>,
 }

@@ -39,7 +39,7 @@ const TIME_EPS: f64 = 1e-6;
 const CHAN_DOOR: i32 = 6;
 const CHAN_LINEAR: i32 = 4;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 enum Movement {
     #[default]
     None,
@@ -48,7 +48,7 @@ enum Movement {
 }
 
 /// What runs when a move is done.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 enum Done {
     #[default]
     Nothing,
@@ -58,7 +58,7 @@ enum Done {
     Arrive,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct DoorState {
     pub rotating: bool,
     noise_moving: String,
@@ -75,7 +75,7 @@ pub struct DoorState {
     has_move_dir: bool,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct LinearState {
     start_position: f64,
     sound_start: String,
@@ -83,7 +83,7 @@ pub struct LinearState {
     current_sound: String,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct RotatingState {
     max_speed: f64,
     fan_friction: f64,
@@ -91,7 +91,7 @@ pub struct RotatingState {
     reversed: bool,
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub enum Kind {
     Door(DoorState),
     Linear(LinearState),
@@ -99,7 +99,7 @@ pub enum Kind {
 }
 
 /// CBaseToggle with the pusher physics every mover shares.
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct Mover {
     pub kind: Kind,
     pub speed: f64,

@@ -8,6 +8,7 @@ use crate::game::rules::{GR_STATE_STALEMATE, WINREASON_DEFEND_UNTIL_TIME_LIMIT, 
 use crate::game::text::{atof, atoi};
 
 /// game_round_win.
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct RoundWin {
     force_map_reset: bool,
     win_reason: f64,
@@ -68,7 +69,7 @@ impl Class for RoundWin {
 }
 
 /// tf_gamerules: the map's handle on the rules, with the objectives' inputs.
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct RulesProxy {
     base: GameRulesProxy,
 }
@@ -164,6 +165,7 @@ impl Class for RulesProxy {
 }
 
 /// tf_logic_koth: makes the two teams' clocks.
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct KothLogic {
     timer_length: f64,
     unlock_point: f64,
@@ -250,6 +252,7 @@ impl Class for KothLogic {
 }
 
 /// tf_logic_arena: when the arena's point unlocks.
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct ArenaLogic {
     enable_delay: f64,
     fired: bool,

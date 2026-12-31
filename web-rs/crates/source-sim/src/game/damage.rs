@@ -16,7 +16,7 @@ use crate::types::{NO_ENTITY, TraceResult};
 const CUSTOM_PLASMA_CHARGED: i32 = 47;
 const CUSTOM_CLEAVER_CRIT: i32 = 55;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct DistanceAndCrit {
     pub damage: f64,
     pub current: f64,
@@ -247,7 +247,7 @@ pub fn apply_push_from_damage(w: &mut World, rules: &GameRules, id: i32, info: &
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RadiusDamageInfo {
     pub info: DamageInfo,
     pub src: Vec3,

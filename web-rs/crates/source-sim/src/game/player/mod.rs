@@ -61,7 +61,7 @@ pub const TF_DEATH_ASSISTER_DOMINATION: u32 = 0x0002;
 pub const TF_DEATH_REVENGE: u32 = 0x0004;
 pub const TF_DEATH_ASSISTER_REVENGE: u32 = 0x0008;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PlayerStats {
     pub kills: f64,
     pub deaths: f64,
@@ -99,7 +99,7 @@ pub fn calc_player_score(s: &PlayerStats) -> f64 {
         + (s.bonus_points / 10.0).trunc()
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Healer {
     pub id: i32,
     /// HP per second.
@@ -110,7 +110,7 @@ pub struct Healer {
     pub accum: f64,
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct Player {
     pub name: String,
     pub is_bot: bool,

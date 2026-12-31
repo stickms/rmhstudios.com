@@ -7,10 +7,10 @@
 //! Written: control points (CP, attack/defend, KOTH, arena) and round timers. Flags (CTF) and the payload's
 //! train watcher are not.
 
-mod area;
-mod logic;
-mod point;
-mod timer;
+pub(crate) mod area;
+pub(crate) mod logic;
+pub(crate) mod point;
+pub(crate) mod timer;
 
 pub(crate) use area::death_may_block;
 pub use area::{Area, AreaTeam, CaptureArea};
@@ -38,7 +38,10 @@ pub const MP_BLOCKSTYLE: i32 = 1;
 pub const MP_CAPDETERIORATE_TIME: f64 = 90.0;
 const NET_OBJECTIVE: u32 = 196;
 
-#[derive(Default)]
+/// A mode's name (an alias, so that serde does not take it to be borrowed from a checkpoint).
+pub type GameType = &'static str;
+
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct Objectives {
     /// The points, areas, masters, rounds and timers, each in the order they spawned.
     pub point_ids: Vec<i32>,
@@ -62,7 +65,8 @@ pub struct Objectives {
     pub ctf_capture_bonus_time: f64,
     original_wave_times: [f64; 4],
     /// "", "ctf", "cp", "cp_ad", "koth", "pl" or "arena".
-    pub game_type: &'static str,
+    #[serde(with = "crate::game::checkpoint::game_type")]
+    pub game_type: GameType,
     pub is_koth: bool,
     pub is_arena: bool,
     pub arena_cap_enable_time: f64,
@@ -361,6 +365,7 @@ pub(crate) fn setup_spawn_points_for_round(world: &mut World, round: &str, point
 // ── The objective resource ───────────────────────────────────────────────
 
 /// tf_objective_resource: what every client's HUD reads of the objectives.
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct ObjectiveResource;
 
 impl Class for ObjectiveResource {

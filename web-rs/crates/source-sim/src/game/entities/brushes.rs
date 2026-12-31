@@ -50,7 +50,7 @@ fn shown(world: &World, id: i32) -> bool {
 }
 
 /// func_brush and func_wall.
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct FuncBrush {
     solidity: f64,
     start_disabled: bool,
@@ -109,6 +109,7 @@ impl Class for FuncBrush {
 }
 
 /// func_wall_toggle.
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct FuncWallToggle;
 
 impl FuncWallToggle {
@@ -142,6 +143,7 @@ impl Class for FuncWallToggle {
 }
 
 /// func_illusionary and func_lod.
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct FuncIllusionary;
 
 impl Class for FuncIllusionary {
@@ -154,7 +156,7 @@ impl Class for FuncIllusionary {
 }
 
 /// func_areaportal and func_areaportalwindow.
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct AreaPortal {
     pub open: bool,
     pub portal_number: f64,
@@ -208,6 +210,7 @@ impl Class for AreaPortal {
 }
 
 /// func_occluder, func_dustmotes, func_smokevolume.
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct FuncRenderVolume;
 
 impl Class for FuncRenderVolume {

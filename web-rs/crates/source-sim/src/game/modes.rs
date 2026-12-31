@@ -19,6 +19,10 @@ impl GameMode for Mode {
         self.name
     }
 
+    fn kept(&self) -> bool {
+        self.last_overtime.load(Ordering::Relaxed)
+    }
+
     fn on_round_start(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
         let Some(w) = world.game_world() else { return };
         objectives::restore_original_wave_times(w, rules);
@@ -126,6 +130,12 @@ pub fn detect_game_type(world: &World) -> &'static str {
     owners.sort_unstable();
     owners.dedup();
     if owners.len() == 1 && owners[0] != TEAM_UNASSIGNED { "cp_ad" } else { "cp" }
+}
+
+/// The mode by its name, as a checkpoint restores it.
+pub(super) fn restored(name: &str, last_overtime: bool) -> Option<Arc<dyn GameMode>> {
+    let name = ["", "ctf", "cp", "cp_ad", "koth", "pl", "arena"].into_iter().find(|&n| n == name)?;
+    Some(Arc::new(Mode { name, last_overtime: AtomicBool::new(last_overtime) }))
 }
 
 impl World {

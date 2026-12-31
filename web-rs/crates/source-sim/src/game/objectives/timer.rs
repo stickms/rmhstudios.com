@@ -27,7 +27,7 @@ const WARNINGS: [(f64, &str, bool); 12] = [
     (1.0, "On1SecRemain", true),
 ];
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct Timer {
     pub paused: bool,
     pub time_remaining: f64,
@@ -333,7 +333,8 @@ fn round_spawn(world: &mut World, rules: &mut GameRules, id: i32) {
     }
 }
 
-struct TimerClass(Option<Box<Timer>>);
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct TimerClass(Option<Box<Timer>>);
 
 impl Class for TimerClass {
     fn as_any(&self) -> &dyn Any {

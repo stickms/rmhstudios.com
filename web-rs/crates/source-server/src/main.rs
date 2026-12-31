@@ -3,6 +3,7 @@
 //! ```text
 //! RMH_TF2_SECRET=… rmh-tf2-server --assets <tree> --map cp_dustbowl --room ABCDEF [--listen 127.0.0.1:27015]
 //! RMH_TF2_SECRET=… rmh-tf2-server --bsp <file> --mode cp --map cp_x --room ABCDEF
+//! RMH_TF2_SECRET=… rmh-tf2-server --assets <tree> --room ABCDEF --restore <file saved with `save <file>`>
 //! RMH_TF2_SECRET=… rmh-tf2-server ticket --room ABCDEF --user <account id> --name <name> [--hours 4]
 //! ```
 //!
@@ -26,7 +27,7 @@ fn main() -> std::process::ExitCode {
 mod native {
     use source_formats::fs::DirSource;
     use source_server::door::{Door, DoorOptions};
-    use source_server::host::{MatchOptions, Tf2MatchHost};
+    use source_server::host::{MatchOptions, StandStillBrain, Tf2MatchHost};
     use source_server::level::{Level, load_bsp, load_package};
     use source_server::server::{LoadLevel, Server};
     use source_server::ticket::{Secret, Ticket};
@@ -85,36 +86,64 @@ mod native {
             return Ok(());
         }
 
-        let map = need("map")?;
+        // A saved match goes on: its map, its options and its seats.
+        let saved = match get("restore") {
+            Some(path) => {
+                let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+                Some(Server::read_save(&bytes).map_err(|e| format!("{path}: {e}"))?)
+            }
+            None => None,
+        };
+        let options = match &saved {
+            Some((_, state)) => Some(Tf2MatchHost::checkpoint_options(state).map_err(|e| e.to_string())?),
+            None => None,
+        };
+        let map = match &options {
+            Some(o) => o.map.clone(),
+            None => need("map")?.to_owned(),
+        };
         let (level, mode, load): (Level, String, Option<LoadLevel>) = match (get("bsp"), get("assets")) {
             (Some(path), _) => {
-                let mode = need("mode")?;
+                let mode = match &options {
+                    Some(o) => o.mode.as_str(),
+                    None => need("mode")?,
+                };
                 playable(mode)?;
                 let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
                 // A lone BSP has no prop models: static props do not collide.
                 (load_bsp(&bytes, |_| None)?, mode.into(), None)
             }
             (None, Some(assets)) => {
-                let (level, mode) = published(assets, map)?;
+                let (level, mode) = published(assets, &map)?;
                 let assets = assets.to_owned();
                 (level, mode, Some(Box::new(move |map: &str| published(&assets, map))))
             }
             (None, None) => return Err("--assets <tree> or --bsp <file> is required".into()),
         };
 
-        let max_players = number("max-players", 12)?.clamp(2, 24) as usize;
-        let name = get("name").unwrap_or(map).to_owned();
-        let options = MatchOptions {
-            map: map.into(),
-            mode,
-            max_players,
-            bot_count: number("bots", 0)?.min(23) as usize,
-            name: name.clone(),
-            seed: unix as u32,
-            ..MatchOptions::default()
+        let (host, seats) = match (saved, options) {
+            (Some((seats, state)), Some(_)) => {
+                let host =
+                    Tf2MatchHost::restore(&state, level, |_| Box::new(StandStillBrain)).map_err(|e| e.to_string())?;
+                (host, seats)
+            }
+            _ => {
+                let options = MatchOptions {
+                    map: map.clone(),
+                    mode,
+                    max_players: number("max-players", 12)?.clamp(2, 24) as usize,
+                    bot_count: number("bots", 0)?.min(23) as usize,
+                    name: get("name").unwrap_or(&map).to_owned(),
+                    seed: unix as u32,
+                    ..MatchOptions::default()
+                };
+                (Tf2MatchHost::new(options, level), Vec::new())
+            }
         };
-        let host = Tf2MatchHost::new(options, level);
-        let door = Door::new(DoorOptions { secret, code: code.into(), name, max_players });
+        let (name, max_players) = (host.options.name.clone(), host.options.max_players);
+        let map = host.options.map.clone();
+        let mut door = Door::new(DoorOptions { secret, code: code.into(), name, max_players });
+        door.restore_seats(&seats, 0.0);
         let listen = get("listen").unwrap_or("127.0.0.1:27015");
         let listener = std::net::TcpListener::bind(listen).map_err(|e| format!("{listen}: {e}"))?;
 

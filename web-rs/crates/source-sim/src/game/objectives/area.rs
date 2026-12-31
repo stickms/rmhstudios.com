@@ -13,7 +13,7 @@ pub const AREA_THINK_TIME: f64 = 0.1;
 pub const MAX_AREA_CAPPERS: usize = 9;
 const TIME_EPS: f64 = 1e-6;
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct AreaTeam {
     pub num_required_to_cap: f64,
     pub can_cap: bool,
@@ -23,13 +23,13 @@ pub struct AreaTeam {
     blocked_touching: f64,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 struct Blocker {
     player: i32,
     cap_attempt: u32,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Area {
     cap_point_name: String,
     cap_time: f64,
@@ -513,7 +513,7 @@ fn round_spawn(world: &mut World, id: i32) {
 }
 
 /// The trigger_capture_area class: the trigger's own state here, the capture's in `Objectives`.
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct CaptureArea {
     pub base: TriggerBase,
     pending: Option<Box<Area>>,

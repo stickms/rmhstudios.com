@@ -1,6 +1,7 @@
 //! `sim/world.ts`: the entity list, the server's tick and the composite collision world. Entity thinks
 //! and parents, toss physics, trigger touches, the round rules and the I/O queue run here in Source's order.
 
+use super::checkpoint::{self, CheckpointError};
 use super::damage_info::{DMG_GENERIC, DamageInfo};
 use super::entity::*;
 use super::io::{EventQueue, MAX_EVENTS_PER_SERVICE, QueuedEvent, Target, parse_add_output, parse_output_action};
@@ -1313,6 +1314,80 @@ impl World {
         {
             b.set_model_transform(model as usize, origin, angles);
         }
+    }
+
+    // ── Checkpoints ──────────────────────────────────────────────────────
+
+    /// The world as bytes, between ticks. Events not yet drained are not in it.
+    pub fn checkpoint(&self) -> Result<Vec<u8>, CheckpointError> {
+        let mut entities = Vec::with_capacity(self.slots.len());
+        for slot in &self.slots {
+            entities.push(match slot {
+                Some(Slot { core, class: Some(class) }) => {
+                    let (tag, state) = checkpoint::save_class(class.as_ref())?;
+                    Some((core, tag, state))
+                }
+                _ => None,
+            });
+        }
+        let rules = self.rules.as_ref().ok_or(CheckpointError::Running)?;
+        let mode = rules.mode.as_ref().map(|m| (m.name().to_owned(), m.kept()));
+        let brushes = match &self.map {
+            Map::Brushes(b) => Some(b.capture_model_state()),
+            Map::Still(_) => None,
+        };
+        let mut bytes = postcard::to_stdvec(&(checkpoint::VERSION, self.tick_count, self.curtime, self.gravity))?;
+        let part = postcard::to_stdvec(&(&entities, rules, mode, brushes))?;
+        bytes.extend(part);
+        bytes.extend(postcard::to_stdvec(&(&self.lagcomp, &self.last_spawn, &self.queue, &self.random))?);
+        bytes.extend(postcard::to_stdvec(&(&self.serials, &self.free_slots, self.next_id, &self.bbox))?);
+        bytes.extend(postcard::to_stdvec(&(
+            self.first_round,
+            &self.touches,
+            &self.objectives,
+            self.round_state,
+            &self.initial_model_solid,
+        ))?);
+        Ok(bytes)
+    }
+
+    /// Puts a checkpoint onto a world made on the same map with the same options. Nothing changes when the bytes
+    /// are refused.
+    pub fn restore(&mut self, bytes: &[u8]) -> Result<(), CheckpointError> {
+        let ((version, tick_count, curtime, gravity), rest) = postcard::take_from_bytes::<(u32, i64, f64, f64)>(bytes)?;
+        if version != checkpoint::VERSION {
+            return Err(CheckpointError::Version);
+        }
+        type Entities = Vec<Option<(EntityCore, u8, Vec<u8>)>>;
+        type Rules = (Entities, GameRules, Option<(String, bool)>, Option<crate::collision::BrushModelState>);
+        let ((entities, mut rules, mode, brushes), rest) = postcard::take_from_bytes::<Rules>(rest)?;
+        let ((lagcomp, last_spawn, queue, random), rest) = postcard::take_from_bytes(rest)?;
+        let ((serials, free_slots, next_id, bbox), rest) = postcard::take_from_bytes(rest)?;
+        let (first_round, touches, objectives, round_state, initial_model_solid) = postcard::from_bytes(rest)?;
+        let mut slots = Vec::with_capacity(entities.len());
+        for entity in entities {
+            slots.push(match entity {
+                Some((core, tag, state)) => Some(Slot { core, class: Some(checkpoint::load_class(tag, &state)?) }),
+                None => None,
+            });
+        }
+        if let Some((name, kept)) = mode {
+            rules.mode = Some(super::modes::restored(&name, kept).ok_or(CheckpointError::UnknownClass)?);
+        }
+        if let (Some(state), Map::Brushes(b)) = (&brushes, &mut self.map)
+            && !b.restore_model_state(state)
+        {
+            return Err(CheckpointError::OtherMap);
+        }
+        (self.tick_count, self.curtime, self.gravity) = (tick_count, curtime, gravity);
+        self.slots = slots;
+        self.rules = Some(rules);
+        (self.lagcomp, self.last_spawn, self.queue, self.random) = (lagcomp, last_spawn, queue, random);
+        (self.serials, self.free_slots, self.next_id, self.bbox) = (serials, free_slots, next_id, bbox);
+        (self.first_round, self.touches, self.objectives) = (first_round, touches, objectives);
+        (self.round_state, self.initial_model_solid) = (round_state, initial_model_solid);
+        self.events.clear();
+        Ok(())
     }
 
     // ── Network ──────────────────────────────────────────────────────────
