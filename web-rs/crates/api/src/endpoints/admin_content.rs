@@ -146,7 +146,11 @@ async fn add_term(ctx: Ctx, new: NewTerm) -> Result<Reply, Fail> {
     let aliases = distinct(&new.aliases);
     let row = ctx
         .db
-        .one("glossaryTerm.create", &sql, &[&id, &new.term, &term_key, &aliases, &new.definition, &new.link, me, &At::now()])
+        .one(
+            "glossaryTerm.create",
+            &sql,
+            &[&id, &new.term, &term_key, &aliases, &new.definition, &new.link, me, &At::now()],
+        )
         .await?
         .ok_or_else(|| Fail::broke("no term"))?;
     ctx.cache.drop_key("reading:glossary").await;
@@ -165,8 +169,7 @@ async fn change_term(ctx: Ctx, new: NewTerm) -> Result<Reply, Fail> {
             "updatedAt" = $7 where id = $1 returning {TERM}"#
     );
     let aliases = distinct(&new.aliases);
-    let args: [&dyn crate::db::Arg; 7] =
-        [&id, &new.term, &term_key, &aliases, &new.definition, &new.link, &At::now()];
+    let args: [&dyn crate::db::Arg; 7] = [&id, &new.term, &term_key, &aliases, &new.definition, &new.link, &At::now()];
     let Some(row) = ctx.db.one("glossaryTerm.update", &sql, &args).await? else { return Ok(not_found()) };
     ctx.cache.drop_key("reading:glossary").await;
     Reply::json(&OneTerm { term: term(&row)? })
