@@ -146,7 +146,8 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
       label: t('store-research-reader', { ns: 'device-data', defaultValue: 'RMH Research reader' }),
       hint: t('store-research-reader-hint-2', {
         ns: 'device-data',
-        defaultValue: 'The page you reached in each paper, your citation style, how you read a paper and whether pages are dimmed',
+        defaultValue:
+          'The page you reached in each paper, your citation style, how you read a paper and whether pages are dimmed',
       }),
     },
     'research-silo-from': {

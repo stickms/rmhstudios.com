@@ -129,6 +129,8 @@ for (const view of VIEWS) {
     })),
   ]);
   await context.addInitScript((seen) => {
+    // Not in the email proof's frame, which is sandboxed and has no storage to touch.
+    if (window.origin === 'null') return;
     if (seen) localStorage.setItem(seen, '1');
     for (const [k, v] of Object.entries({
       'rmh-lang-picked-v1': '1',

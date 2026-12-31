@@ -2,10 +2,15 @@
 //! `window_event_listener`).
 
 mod admin;
+mod admin_blog;
 mod admin_bots;
+mod admin_email;
 mod admin_lookup;
+mod admin_more;
+mod admin_ops;
 mod admin_people;
 mod admin_profiler;
+mod admin_publish;
 mod admin_queues;
 pub mod ago;
 mod ahead;
@@ -21,6 +26,7 @@ mod build_issues;
 mod builds;
 pub mod call;
 mod canvas;
+mod casino;
 mod communities;
 mod community;
 mod community_mod;
@@ -34,6 +40,9 @@ mod credits;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
+mod developer;
+mod developer_explorer;
+mod developer_webhooks;
 pub mod device_data;
 pub mod dom;
 mod drawer;
@@ -56,10 +65,14 @@ mod history;
 mod home;
 mod hunt;
 pub mod inbox;
+mod jams;
 mod keys_editor;
 pub mod lazy;
 mod ledger;
 mod library;
+mod library_admin;
+mod library_reading;
+mod library_upload;
 mod lights_out;
 mod marathon;
 mod margin;
@@ -258,6 +271,15 @@ fn parts() {
     if has("[data-rf-tools]") {
         fetch(lazy::story());
     }
+    if has("[data-release-draft], [data-grants], [data-uploader]") {
+        fetch(lazy::admin_publish());
+    }
+    if has("[data-blog-editor]") {
+        fetch(lazy::admin_blog());
+    }
+    if has("[data-mail-desk]") {
+        fetch(lazy::admin_email());
+    }
     if has(post::CARD) {
         fetch(lazy::posts());
     }
@@ -291,8 +313,26 @@ fn parts() {
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
     }
+    if has("[data-reading]") {
+        fetch(lazy::library_reading());
+    }
+    if has("[data-library][data-admin]") {
+        fetch(lazy::library_admin());
+    }
+    // `?add` opens the dialog on arrival.
+    let added =
+        window().location().search().is_ok_and(|q| q.split(['?', '&']).any(|p| p.split('=').next() == Some("add")));
+    if added && has("[data-library]") {
+        fetch(lazy::library_upload());
+    }
     if has("[data-explore], [data-tag-page]") {
         fetch(lazy::explore());
+    }
+    match page.query_selector("[data-dev]").ok().flatten().and_then(|at| at.get_attribute("data-dev")).as_deref() {
+        Some("keys") => fetch(lazy::developer_keys()),
+        Some("webhooks") => fetch(lazy::developer_webhooks()),
+        Some("explorer") => fetch(lazy::developer_explorer()),
+        _ => {}
     }
     if has("[data-toolbox]") {
         fetch(lazy::tools());
@@ -359,6 +399,21 @@ fn parts() {
     }
     if has(".dep-page") {
         fetch(lazy::predictions());
+    }
+    match page
+        .query_selector("[data-casino]")
+        .ok()
+        .flatten()
+        .and_then(|game| game.get_attribute("data-casino"))
+        .as_deref()
+    {
+        Some("plinko") => fetch(lazy::casino_plinko()),
+        Some("blackjack") => fetch(lazy::casino_blackjack()),
+        Some("holdem") => fetch(lazy::casino_holdem()),
+        Some("baccarat") => fetch(lazy::casino_baccarat()),
+        Some("roulette") => fetch(lazy::casino_roulette()),
+        Some("watch") => fetch(lazy::casino_watch()),
+        _ => {}
     }
     if has("[data-pass]") {
         fetch(lazy::profile());
@@ -456,6 +511,9 @@ fn parts() {
     if has(".sh-page") {
         fetch(lazy::site_history());
     }
+    if has("[data-desk] [data-more]") {
+        fetch(lazy::admin_more());
+    }
     if has(".hp-page") {
         fetch(lazy::help());
     }
@@ -464,6 +522,9 @@ fn parts() {
     }
     if has(".tr-page") {
         fetch(lazy::translate());
+    }
+    if has("[data-desk] [data-dk-more]") {
+        fetch(lazy::admin_ops());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());
