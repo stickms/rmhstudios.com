@@ -26,4 +26,5 @@ sha2 = "0.11"
 workspace = true
 
 [dev-dependencies]
+tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
 serde_json = { workspace = true, features = ["float_roundtrip"] }

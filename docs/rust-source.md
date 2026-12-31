@@ -16,19 +16,19 @@ browser crate. All four check for `wasm32-unknown-unknown` and natively.
 
 ## Who owns what
 
-| Module                                                                                   | From                            | Owner |
-| ---------------------------------------------------------------------------------------- | ------------------------------- | ----- |
-| `source_formats::{binary,bsp,displacement,keyvalues,lzma,zip,vpk,vtf,vmt,mdl,phy,model}` | `formats/`                      | tf2-a |
-| `source_formats::fs`                                                                     | `GameFileSystem`                | tf2-a |
-| `source_formats::math`                                                                   | `core/vec.ts` (ported)          | tf2-a |
-| `source_sim::collision`                                                                  | `core/types.ts`, `world/`       | tf2-a |
-| `source_sim::{constants,types,random}`                                                   | `core/` (ported)                | both  |
-| `source_sim::events`                                                                     | `sim/events.ts`                 | tf2-b |
-| `source_sim::{game,net}`                                                                 | `sim/`, `data/`, `net/`         | tf2-b |
-| a server binary, in a crate of its own                                                   | `server/`, `socket-server/tf2/` | tf2-b |
-| `source_render` (with `particles`)                                                       | `render/`                       | tf2-a |
-| `source_client::audio`                                                                   | `audio/`                        | tf2-a |
-| the rest of `source_client`                                                              | `client/`, `console/`, `bots/`  | tf2-c |
+| Module                                                                                   | From                           | Owner |
+| ---------------------------------------------------------------------------------------- | ------------------------------ | ----- |
+| `source_formats::{binary,bsp,displacement,keyvalues,lzma,zip,vpk,vtf,vmt,mdl,phy,model}` | `formats/`                     | tf2-a |
+| `source_formats::fs`                                                                     | `GameFileSystem`               | tf2-a |
+| `source_formats::math`                                                                   | `core/vec.ts` (ported)         | tf2-a |
+| `source_sim::collision`                                                                  | `core/types.ts`, `world/`      | tf2-a |
+| `source_sim::{constants,types,random}`                                                   | `core/` (ported)               | both  |
+| `source_sim::events`                                                                     | `sim/events.ts`                | tf2-b |
+| `source_sim::{game,net}`                                                                 | `sim/`, `data/`, `net/`        | tf2-b |
+| `source_server`: the match host, its clock, the door, the dedicated server               | `server/`, `net/p2p/`, the hub | tf2-b |
+| `source_render` (with `particles`)                                                       | `render/`                      | tf2-a |
+| `source_client::audio`                                                                   | `audio/`                       | tf2-a |
+| the rest of `source_client`                                                              | `client/`, `console/`, `bots/` | tf2-c |
 
 A module marked "To be written" is a place kept for its owner. In a file that two batches share, add; do not reshape
 what another reads without saying so.
@@ -62,7 +62,7 @@ browser, and a `gl::Renderer` in the page puts it on a canvas.
 - Tests compare with numbers recorded from the TypeScript under Node (`crates/source-*/tests/`).
 
 ```bash
-cd web-rs && cargo test -p source-formats -p source-sim -p source-render -p source-client
+cd web-rs && cargo test -p source-formats -p source-sim -p source-render -p source-client -p source-server
 ```
 
 A test that needs real game files reads a Steam install from `TF2_ROOT` and skips without it, as
@@ -90,14 +90,29 @@ Written, and compared with the TypeScript on recorded inputs (`crates/source-sim
 | `net::{bitbuf,usercmd_codec,event_codec,protocol,schema,snapshot,string_table}` | the wire, byte for byte                                                                                                                                                                                                                                                            |
 | `net::lobby`                                                                    | what a client may send (not `tf2:loadout`)                                                                                                                                                                                                                                         |
 | `events`, `net::clock`                                                          | every simulation event                                                                                                                                                                                                                                                             |
+| `source_server::{host,level,runner}`                                            | the match host (every packet as the TypeScript reads it), map packages and BSPs, the fixed-step clock                                                                                                                                                                              |
 
 Every stock weapon but the Engineer's (his PDAs and builder, with the sapper, belong to the buildings) is
 written. Not yet written: the unlocks' own weapons (all of these are still the TypeScript's `StubWeapon`) and their
 projectile kinds; items (the schema, loadouts other than stock, and what items do beyond attribute hooks: stuns,
 including the one that ends a phase, bleeds, rage, on-hit and on-kill effects, item meters); buildings, with what a
 no-build volume destroys; CTF's flags and capture zones and the payload's train, path and watcher (a CTF or payload
-map therefore cannot be won here); map effects and props; prediction; the match host and runner, checkpoints, the
-server binary. Until these are written, matches run on the TypeScript and nothing switches to Rust.
+map therefore cannot be won here, and the server refuses one); map effects and props; prediction; checkpoints; the
+developer console and the bots (`tf2-c`'s). Matches on the site run on the TypeScript and nothing switches to Rust.
+
+## The dedicated server
+
+`cargo run --release -p source-server -- --assets <asset tree> --map cp_dustbowl --room ABCDEF` (or
+`--bsp <file> --mode cp`), with `RMH_TF2_SECRET` set (32 bytes or more). It plays cp, attack/defend, KOTH and arena
+maps over plain `ws://` on 127.0.0.1:27015; put a proxy in front that ends TLS. The messages are
+`net/p2p/wire.ts`'s tag and body, one to a WebSocket message (a snapshot without the sequence header).
+
+No TypeScript client speaks to it yet: the site's matches are peer to peer, and the Rust client is `tf2-c`'s. So
+nothing issues tickets either. Who joins is decided by `source_server::door`, which is never looser than the
+TypeScript: only a ticket signed with the secret, for this room and not run out (the account's id and name come from
+it, never from the client); 12 humans at most; the hub's rate limits; commands checked against `net::lobby`; no
+loadout and no console command. Only the operator, on the server's standard input, can lock it, set a password,
+kick or change the map. `rmh-tf2-server ticket --room … --user … --name …` signs a ticket by hand.
 
 `traces/players.ts` compares only what is written: it registers only the weapons written (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`.
 
@@ -115,6 +130,9 @@ Players are the other exception: a player's class is never taken out. `game::pla
 being run included. `World::apply_damage` and the rules' spawn go to them directly. Weapons stay in their owner's
 slot for the same reason. Movement is the one place a copy is made: `MoveState` is taken for the move and written
 back around each callback that reads the player.
+
+`source-server`'s recording is `crates/source-server/traces/host.ts` (`traces/run.sh`): it compares what each client
+decodes, not the bytes, since an event's keys are in another order on the wire.
 
 The recordings are made by `crates/source-sim/traces/*.ts`. After a change to the TypeScript they cover, record again
 (`crates/source-sim/traces/run.sh <name>`; `gen-schema` and `gen-data` write generated Rust and JSON) and mend the

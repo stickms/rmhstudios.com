@@ -17,11 +17,39 @@ import { hashNumbers, hashString, rng, writeFixture } from "./record";
 
 // The weapons that are in Rust (`game::weapons::stock_kind`).
 for (const name of [
-  "scattergun", "shotgun_primary", "shotgun_soldier", "shotgun_hwg", "shotgun_pyro", "pistol", "pistol_scout",
-  "smg", "syringegun_medic", "rocketlauncher", "grenadelauncher", "revolver", "pipebomblauncher", "bat",
-  "shovel", "fireaxe", "club", "bonesaw", "bottle", "fists", "knife", "wrench", "minigun", "sniperrifle", "medigun", "invis", "pda_spy", "flamethrower",
+  "scattergun",
+  "shotgun_primary",
+  "shotgun_soldier",
+  "shotgun_hwg",
+  "shotgun_pyro",
+  "pistol",
+  "pistol_scout",
+  "smg",
+  "syringegun_medic",
+  "rocketlauncher",
+  "grenadelauncher",
+  "revolver",
+  "pipebomblauncher",
+  "bat",
+  "shovel",
+  "fireaxe",
+  "club",
+  "bonesaw",
+  "bottle",
+  "fists",
+  "knife",
+  "wrench",
+  "minigun",
+  "sniperrifle",
+  "medigun",
+  "invis",
+  "pda_spy",
+  "flamethrower",
 ])
-  registerWeapon(`tf_weapon_${name}`, STOCK_WEAPON_FACTORIES[`tf_weapon_${name}`]!);
+  registerWeapon(
+    `tf_weapon_${name}`,
+    STOCK_WEAPON_FACTORIES[`tf_weapon_${name}`]!,
+  );
 
 const debug = (process.env.DEBUG ?? "").split(",").map(Number);
 const num = (v: unknown): number =>
@@ -35,14 +63,23 @@ function run(seed: number) {
   const map = build(kind, r);
   const collision = new BrushWorld(map.boxes, map.models);
   const world = new GameWorld({
-    map: { collision, entities: map.entities.map((kv) => new BspEntity(kv)) } as never,
+    map: {
+      collision,
+      entities: map.entities.map((kv) => new BspEntity(kv)),
+    } as never,
     options: {
       seed: seed * 131,
-      rules: { preroundTime: 1, respawnWaveTime: 2, bonusRoundTime: 3, waitingForPlayersTime: 1 },
+      rules: {
+        preroundTime: 1,
+        respawnWaveTime: 2,
+        bonusRoundTime: 3,
+        waitingForPlayersTime: 1,
+      },
     },
   });
   world.setMode(createGameModeForMap(world));
-  const all = () => (world as unknown as { entities: (Entity | undefined)[] }).entities;
+  const all = () =>
+    (world as unknown as { entities: (Entity | undefined)[] }).entities;
 
   const count = 8;
   const joins: number[][] = [];
@@ -67,18 +104,39 @@ function run(seed: number) {
     players.forEach((p, i) => {
       const h = held[i]!;
       if (r() < 0.008) h.to = int(0, map.names.length - 1);
-      const points = all().filter((e): e is Entity => !!e && !e.removed && e.classname === "team_control_point");
+      const points = all().filter(
+        (e): e is Entity =>
+          !!e && !e.removed && e.classname === "team_control_point",
+      );
       // Mostly walk at a point worth taking.
-      const wanted = points.filter((e) => (e as unknown as { ownerTeam: number }).ownerTeam !== p.team);
-      const target = wanted.length && r() < 0.9 ? wanted[(h.to + i) % Math.min(2, wanted.length)]! : points[h.to % points.length];
+      const wanted = points.filter(
+        (e) => (e as unknown as { ownerTeam: number }).ownerTeam !== p.team,
+      );
+      const target =
+        wanted.length && r() < 0.9
+          ? wanted[(h.to + i) % Math.min(2, wanted.length)]!
+          : points[h.to % points.length];
       if (r() < 0.06) {
-        h.buttons = (r() < 0.15 ? 2 : 0) | (r() < 0.05 ? 4 : 0) | (r() < shooting ? 1 : 0);
+        h.buttons =
+          (r() < 0.15 ? 2 : 0) |
+          (r() < 0.05 ? 4 : 0) |
+          (r() < shooting ? 1 : 0);
         h.fwd = pick([450, 450, 450, 450, 0]);
         h.yaw = int(-180, 180);
       }
       if (target && r() < 0.7) {
-        h.yaw = Math.round((Math.atan2(target.origin.y - p.origin.y, target.origin.x - p.origin.x) * 180) / Math.PI);
-        const d = Math.hypot(target.origin.x - p.origin.x, target.origin.y - p.origin.y);
+        h.yaw = Math.round(
+          (Math.atan2(
+            target.origin.y - p.origin.y,
+            target.origin.x - p.origin.x,
+          ) *
+            180) /
+            Math.PI,
+        );
+        const d = Math.hypot(
+          target.origin.x - p.origin.x,
+          target.origin.y - p.origin.y,
+        );
         h.fwd = d < 40 ? 0 : 450;
       }
       cmds.push([i, h.yaw, h.fwd, h.buttons]);
@@ -99,45 +157,94 @@ function run(seed: number) {
     const state: [string, number][] = [];
     for (const p of players)
       for (const [n, v] of Object.entries({
-        x: p.origin.x, y: p.origin.y, z: p.origin.z, health: p.health, life: p.lifeState, area: p.capArea,
-        captures: p.stats.captures, defenses: p.stats.defenses, respawnAt: (p as unknown as { respawnAt: number }).respawnAt,
+        x: p.origin.x,
+        y: p.origin.y,
+        z: p.origin.z,
+        health: p.health,
+        life: p.lifeState,
+        area: p.capArea,
+        captures: p.stats.captures,
+        defenses: p.stats.defenses,
+        respawnAt: (p as unknown as { respawnAt: number }).respawnAt,
       }))
         state.push([`p${p.id}.${n}`, v as number]);
     for (const e of all()) {
       if (!e || e.removed || e.id <= 32) continue;
-      if (!["team_control_point", "team_round_timer", "tf_objective_resource"].includes(e.classname)) {
-        if (e.classname === "math_counter") state.push([`count${e.id}`, (e as unknown as { value: number }).value]);
+      if (
+        ![
+          "team_control_point",
+          "team_round_timer",
+          "tf_objective_resource",
+        ].includes(e.classname)
+      ) {
+        if (e.classname === "math_counter")
+          state.push([
+            `count${e.id}`,
+            (e as unknown as { value: number }).value,
+          ]);
         if (e.classname === "info_player_teamspawn")
-          state.push([`spawn${e.id}`, +(e as unknown as { disabled: boolean }).disabled * 8 + e.team]);
+          state.push([
+            `spawn${e.id}`,
+            +(e as unknown as { disabled: boolean }).disabled * 8 + e.team,
+          ]);
         continue;
       }
       const rec: Record<string, unknown> = {};
       e.writeNet(rec as never);
-      for (const f of e.netSchema()!.fields) state.push([`e${e.id}.${f.name}`, num(rec[f.name])]);
+      for (const f of e.netSchema()!.fields)
+        state.push([`e${e.id}.${f.name}`, num(rec[f.name])]);
     }
     const rules = world.rules;
     for (const [n, v] of Object.entries({
-      state: rules.state, winner: rules.winningTeam, red: rules.teamScores[2]!, blue: rules.teamScores[3]!,
-      setup: +rules.inSetup, overtime: +rules.inOvertime, remaining: rules.roundsRemaining,
-      played: rules.roundsPlayed, waveRed: rules.teamRespawnWaveTimes[2]!, waveBlue: rules.teamRespawnWaveTimes[3]!,
+      state: rules.state,
+      winner: rules.winningTeam,
+      red: rules.teamScores[2]!,
+      blue: rules.teamScores[3]!,
+      setup: +rules.inSetup,
+      overtime: +rules.inOvertime,
+      remaining: rules.roundsRemaining,
+      played: rules.roundsPlayed,
+      waveRed: rules.teamRespawnWaveTimes[2]!,
+      waveBlue: rules.teamRespawnWaveTimes[3]!,
     }))
       state.push([`rules.${n}`, v]);
     for (const [k, e] of world.drainEvents().entries()) {
       const ev = e as unknown as Record<string, unknown>;
       let what: string = e.type;
-      if (e.type === "sound") what += ` ${ev.name} ${ev.entity ?? 0} ${ev.team ?? 0} ${ev.stop ? 1 : 0}`;
-      if (e.type === "capture") what += ` ${ev.kind} ${ev.point} ${ev.pointName} ${ev.team} ${(ev.cappers as number[]).join(",")}`;
-      if (e.type === "round") what += ` ${ev.kind} ${ev.state} ${ev.team ?? ""} ${ev.reason ?? ""} ${ev.time ?? ""}`;
-      const kindName = e.type === "capture" ? `capture ${ev.kind}` : e.type === "round" ? `round ${ev.kind}` : e.type;
+      if (e.type === "sound")
+        what += ` ${ev.name} ${ev.entity ?? 0} ${ev.team ?? 0} ${ev.stop ? 1 : 0}`;
+      if (e.type === "capture")
+        what += ` ${ev.kind} ${ev.point} ${ev.pointName} ${ev.team} ${(ev.cappers as number[]).join(",")}`;
+      if (e.type === "round")
+        what += ` ${ev.kind} ${ev.state} ${ev.team ?? ""} ${ev.reason ?? ""} ${ev.time ?? ""}`;
+      const kindName =
+        e.type === "capture"
+          ? `capture ${ev.kind}`
+          : e.type === "round"
+            ? `round ${ev.kind}`
+            : e.type;
       reached[kindName] = (reached[kindName] ?? 0) + 1;
       state.push([`event${k}.${e.type}`, hashString(what)]);
     }
-    if (debug[0] === seed && debug[1] === t) console.error(JSON.stringify(state));
+    if (debug[0] === seed && debug[1] === t)
+      console.error(JSON.stringify(state));
     ticks.push(cmds);
     hashes.push(hashNumbers(state.map((s) => s[1])));
   }
   if (process.env.REACHED) console.log(seed, kind, JSON.stringify(reached));
-  return { seed: seed * 131, boxes: map.boxes, models: map.models, entities: map.entities, joins, ticks, hashes };
+  return {
+    seed: seed * 131,
+    boxes: map.boxes,
+    models: map.models,
+    entities: map.entities,
+    joins,
+    ticks,
+    hashes,
+  };
 }
 
-writeFixture(process.argv[2]!, { runs: Array.from({ length: Number(process.env.RUNS ?? 12) }, (_, i) => run(i + 1)) });
+writeFixture(process.argv[2]!, {
+  runs: Array.from({ length: Number(process.env.RUNS ?? 12) }, (_, i) =>
+    run(i + 1),
+  ),
+});

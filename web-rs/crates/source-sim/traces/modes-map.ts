@@ -15,10 +15,12 @@ export function build(kind: number, r: () => number) {
   ];
   const models: number[][] = [];
   const entities: Kv[] = [[["classname", "worldspawn"]]];
-  const add = (cls: string, kv: Record<string, string>) => entities.push([["classname", cls], ...Object.entries(kv)]);
+  const add = (cls: string, kv: Record<string, string>) =>
+    entities.push([["classname", cls], ...Object.entries(kv)]);
   const count = kind === 0 || kind === 1 ? 1 : kind === 2 ? 5 : 4;
   const names = Array.from({ length: count }, (_, i) => `cp${i}`);
-  const at = (i: number) => (count === 1 ? 0 : Math.round(-600 + (1200 * i) / (count - 1)));
+  const at = (i: number) =>
+    count === 1 ? 0 : Math.round(-600 + (1200 * i) / (count - 1));
   for (let i = 0; i < 16; i++) {
     const team = i % 2 ? 3 : 2;
     const side = team === 2 ? -1 : 1;
@@ -39,8 +41,16 @@ export function build(kind: number, r: () => number) {
         });
   }
   if (kind === 3) {
-    add("info_player_teamspawn", { origin: "-800 100 8", TeamNum: "2", round_redspawn: "stage_a" });
-    add("info_player_teamspawn", { origin: "-500 100 8", TeamNum: "3", round_bluespawn: "stage_b" });
+    add("info_player_teamspawn", {
+      origin: "-800 100 8",
+      TeamNum: "2",
+      round_redspawn: "stage_a",
+    });
+    add("info_player_teamspawn", {
+      origin: "-500 100 8",
+      TeamNum: "3",
+      round_bluespawn: "stage_b",
+    });
   }
   const unlocked = () => ({
     OnCapTeam1: "count,Add,1,0,-1",
@@ -49,8 +59,7 @@ export function build(kind: number, r: () => number) {
     OnUnlocked: "count,Add,5,0,-1",
   });
   for (let i = 0; i < count; i++) {
-    const owner =
-      kind === 2 ? (i < 2 ? 2 : i > 2 ? 3 : 0) : kind === 3 ? 3 : 0;
+    const owner = kind === 2 ? (i < 2 ? 2 : i > 2 ? 3 : 0) : kind === 3 ? 3 : 0;
     const previous: Record<string, string> = {};
     if (kind === 3 && i > 0) previous["team_previouspoint_2_0"] = names[i - 1]!;
     add("team_control_point", {
@@ -68,7 +77,10 @@ export function build(kind: number, r: () => number) {
       ...previous,
       ...unlocked(),
       ...(kind === 0
-        ? { OnOwnerChangedToTeam1: "tf_gamerules,SetRedKothClockActive,,0,-1", OnOwnerChangedToTeam2: "tf_gamerules,SetBlueKothClockActive,,0,-1" }
+        ? {
+            OnOwnerChangedToTeam1: "tf_gamerules,SetRedKothClockActive,,0,-1",
+            OnOwnerChangedToTeam2: "tf_gamerules,SetBlueKothClockActive,,0,-1",
+          }
         : {}),
     });
     models.push([at(i) - 80, -100, 0, at(i) + 80, 100, 120]);
@@ -95,11 +107,32 @@ export function build(kind: number, r: () => number) {
     caplayout: "0 1 2",
     OnWonByTeam1: "count,Add,1000,0,-1",
   });
-  if (kind === 0) add("tf_logic_koth", { timer_length: pick(["12", "20"]), unlock_point: pick(["0", "3"]) });
-  if (kind === 1) add("tf_logic_arena", { CapEnableDelay: "4", capenabledelay: "4", OnCapEnabled: "cp0,SetLocked,0,0,-1" });
+  if (kind === 0)
+    add("tf_logic_koth", {
+      timer_length: pick(["12", "20"]),
+      unlock_point: pick(["0", "3"]),
+    });
+  if (kind === 1)
+    add("tf_logic_arena", {
+      CapEnableDelay: "4",
+      capenabledelay: "4",
+      OnCapEnabled: "cp0,SetLocked,0,0,-1",
+    });
   if (kind === 3) {
-    add("team_control_point_round", { targetname: "stage_a", cpr_cp_names: "cp0 cp1", cpr_priority: "2", cpr_restrict_team_cap_win: "3", OnStart: "count,Add,17,0,-1" });
-    add("team_control_point_round", { targetname: "stage_b", cpr_cp_names: "cp2 cp3", cpr_priority: "1", cpr_restrict_team_cap_win: "3", OnEnd: "count,Add,19,0,-1" });
+    add("team_control_point_round", {
+      targetname: "stage_a",
+      cpr_cp_names: "cp0 cp1",
+      cpr_priority: "2",
+      cpr_restrict_team_cap_win: "3",
+      OnStart: "count,Add,17,0,-1",
+    });
+    add("team_control_point_round", {
+      targetname: "stage_b",
+      cpr_cp_names: "cp2 cp3",
+      cpr_priority: "1",
+      cpr_restrict_team_cap_win: "3",
+      OnEnd: "count,Add,19,0,-1",
+    });
   }
   if (kind === 3 || (kind === 2 && r() < 0.6)) {
     add("team_round_timer", {
@@ -114,7 +147,11 @@ export function build(kind: number, r: () => number) {
       On5SecRemain: "count,Add,31,0,-1",
     });
   }
-  add("game_round_win", { targetname: "win", TeamNum: "2", force_map_reset: "1", OnRoundWin: "count,Add,37,0,-1" });
+  add("game_round_win", {
+    targetname: "win",
+    TeamNum: "2",
+    force_map_reset: "1",
+    OnRoundWin: "count,Add,37,0,-1",
+  });
   return { boxes, models, entities, names };
 }
-
