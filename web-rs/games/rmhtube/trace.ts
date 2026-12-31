@@ -7,6 +7,8 @@ import { isNativeVideo, maybeRawMediaUrl, parseMedia, parseTimestamp, playableUr
 import { acceptServerAnchor, extrapolate, isNewerAnchor } from '@/lib/rmhtube/sync-math';
 import { observePosition, planSync, refineSeekLead } from '@/lib/rmhtube/sync-plan';
 import type { VideoState } from '@/lib/rmhtube/types';
+import { partyAct } from './trace-party';
+import { room as roomAtFirst, roomAct } from './trace-room';
 
 const num = (dice: Rng, from: number, to: number) => Math.round((from + dice.next() * (to - from)) * 1000) / 1000;
 const flip = (dice: Rng, p = 0.5) => dice.next() < p;
@@ -119,6 +121,17 @@ export function* trace(seed: number): Generator<[act: unknown, state: unknown] |
       act = { kind, raw };
       out = parseTimestamp(raw);
     }
+    yield [act, { out: sorted(out ?? null) }];
+  }
+  let room = roomAtFirst(dice);
+  yield [{ kind: 'begin', room }, { out: sorted({ room, said: null }) }];
+  for (let i = 0; i < 100; i++) {
+    const [act, after, said] = roomAct(dice, room);
+    room = after;
+    yield [act, { out: sorted({ room: after, said }) }];
+  }
+  for (let i = 0; i < 80; i++) {
+    const [act, out] = partyAct(dice);
     yield [act, { out: sorted(out ?? null) }];
   }
 }

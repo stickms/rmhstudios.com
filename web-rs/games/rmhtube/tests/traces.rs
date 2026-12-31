@@ -2,7 +2,11 @@
 
 use std::path::Path;
 
-use rmhtube::engine::{media, sync, types::VideoState};
+use kit::json::Raw;
+use rmhtube::engine::{
+    media, party, room, sync,
+    types::{Room, VideoState},
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -22,6 +26,13 @@ enum Act {
     Lead { current: f64, lead_used: f64, drift_after: f64, rate: f64 },
     Media { raw: String },
     Stamp { raw: String },
+    Begin { room: Value },
+    Room { action: String, payload: Value, now: f64 },
+    Card { pool: Vec<String>, seed: String, user: String, called: Vec<String> },
+    Pool { text: String },
+    Key { url: String },
+    Clock { seconds: f64 },
+    Start { start: f64, now: f64 },
 }
 
 fn read<T: serde::de::DeserializeOwned>(value: &Value) -> T {
@@ -41,7 +52,7 @@ fn tidy(value: Value) -> Value {
     }
 }
 
-fn run(act: &Act) -> Value {
+fn run(before: &str, act: &Act) -> Value {
     match act {
         Act::Extrapolate { state, server_now } => json!(sync::extrapolate(&read::<VideoState>(state), *server_now)),
         Act::Newer { a, b } => json!(sync::is_newer(&read(a), &read(b))),
@@ -66,11 +77,37 @@ fn run(act: &Act) -> Value {
             })
         }
         Act::Stamp { raw } => json!(media::timestamp(raw)),
+        Act::Begin { room } => json!({ "room": read::<Room>(room), "said": null }),
+        Act::Room { action, payload, now } => {
+            // The room is the one the step before left.
+            let before: Value = serde_json::from_str(before).expect("a room");
+            let mut after: Room = read(&before["room"]);
+            let said = if action == "REMOVE" {
+                room::remove_message(&mut after, payload["messageId"].as_str().unwrap_or_default());
+                None
+            } else {
+                let action = room::Action { kind: action.clone(), payload: Raw(payload.to_string()), seq: 1.0 };
+                room::apply(&mut after, &action, *now)
+            };
+            let said = said.map(|s| json!({ "event": s.event, "content": s.content, "queued": s.queued }));
+            json!({ "room": after, "said": said })
+        }
+        Act::Card { pool, seed, user, called } => match party::make_card(pool, seed, user) {
+            Some(card) => json!({ "cells": card, "lines": party::completed_lines(&card, called) }),
+            None => Value::Null,
+        },
+        Act::Pool { text } => json!(party::parse_pool(text)),
+        Act::Key { url } => json!(party::media_key(url)),
+        Act::Clock { seconds } => json!(party::duration(*seconds)),
+        Act::Start { start, now } => {
+            let (value, unit) = rmhtube::ui::relative_start(*start, *now);
+            json!({ "open": party::can_join(*start, *now), "value": value, "unit": unit })
+        }
     }
 }
 
 #[test]
 fn every_answer_is_the_typescript_one() {
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/traces.jsonl");
-    kit::trace::repeat(&file, |_: &State, act: &Act| Some(State { out: tidy(run(act)).to_string() }));
+    kit::trace::repeat(&file, |state: &State, act: &Act| Some(State { out: tidy(run(&state.out, act)).to_string() }));
 }
