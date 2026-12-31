@@ -2,10 +2,14 @@
  * The economy jobs of `rmh-jobs` (web-rs/crates/jobs/src/economy.rs) beside the Node handlers, and each money job run
  * twice at once. How to run it: ./jobs-harness.ts.
  */
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drawExchange } from "@/lib/gifting/secret-santa";
 import { NOTICE_TEMPLATES } from "@/lib/notifications/notice-keys";
 import { SHOP_ITEMS } from "@/lib/shop/catalog";
@@ -70,6 +74,10 @@ const TABLES = [
   "community_challenge_entry",
   "community_flair",
   "community_post_flair",
+  "exchange_trade",
+  "exchange_news",
+  "exchange_firm_stats",
+  "exchange_archive",
 ];
 
 const paid = SHOP_ITEMS.filter((item) => item.price > 0 && !item.requiresTier);
@@ -214,15 +222,22 @@ function seed(): string[] {
   ];
 }
 
-const { reset } = compare({
+/** The archive's test fills its own tables instead. */
+let seeding: (() => string[]) | undefined;
+
+const { reset, snapshot } = compare({
   tables: TABLES,
-  seed,
+  seed: () => (seeding ?? seed)(),
   register: async () => [
     (await import("@/lib/economy/jobs.server")).registerEconomyCrons,
     (await import("@/lib/gifting/jobs.server")).registerGiftingCrons,
     (await import("@/lib/communities/jobs.server")).registerCommunityCrons,
   ],
-  jobs: NAMES.map((name) => ({ name, env })),
+  // The exchange's two have their own seed and fakes, below.
+  jobs: NAMES.filter((name) => !name.startsWith("exchange")).map((name) => ({
+    name,
+    env,
+  })),
   // Ids each side makes, clocks of its own (Node's defaults are of its frozen clock, the database's of its own), and
   // the draw's random seed with what follows from it.
   clocked: {
@@ -235,6 +250,7 @@ const { reset } = compare({
     gift_exchange_member: ["recipientId"],
     community_flair: ["id", "createdAt"],
     community_post_flair: ["flairId", "createdAt"],
+    exchange_archive: ["md5", "bytes", "verified_at"],
   },
 });
 
@@ -301,3 +317,390 @@ async function snapshotCounts() {
     (select count(*)::text from notification) notices,
     (select count(*)::text from community_flair) flairs`);
 }
+
+// ─── the exchange: a fake rmx-server and a fake object store, one local server ───
+
+const objects = new Map<string, Buffer>();
+let asked: string[] = [];
+let uploads = 0;
+
+const MINUTE = 60_000;
+const nowMinute = Math.floor(NOW.getTime() / MINUTE) * MINUTE;
+const market = (symbol: string, status = "open", kind = "stock") => ({
+  symbol,
+  name: symbol,
+  kind,
+  sector: "tech",
+  tickSize: "0.01",
+  qtyDecimals: kind === "stock" ? 0 : 4,
+  status,
+  nextChange: null,
+});
+const ticker = (symbol: string) => ({
+  symbol,
+  last: "101.00",
+  bid: "100.99",
+  ask: "101.01",
+  bidSize: "5",
+  askSize: "5",
+  sessionOpen: true,
+  high: null,
+  low: null,
+  volume: "10",
+  change: null,
+  changePct: null,
+  ts: NOW.getTime(),
+});
+/** Sixty minutes that rose from 95 to 101. */
+const candles = Array.from({ length: 60 }, (_, i) => {
+  const c = (95 + (i * 6) / 59).toFixed(2);
+  return { t: nowMinute - (59 - i) * MINUTE, o: c, h: c, l: c, c, v: "1" };
+});
+const position = (symbol: string, qty: string, avgPx: string) => ({
+  symbol,
+  qty,
+  avgPx,
+  last: "101.00",
+  unrealizedPnl: "0.00",
+});
+const account = (bot: string) => ({
+  cash: "50000.00",
+  reserved: "100.00",
+  equity: "100000.00",
+  positions:
+    bot === "tb"
+      ? [position("PEAR", "10", "100.00")]
+      : bot === "te"
+        ? [position("PEAR", "7", "140.00")]
+        : [],
+  season: { id: 1, startsAt: 0, endsAt: 1 },
+  feeTier: 0,
+  volume30d: "0.00",
+  nextTierAt: null,
+});
+const openOrder = (id: string, side: string, price: string) => ({
+  id,
+  symbol: "PEAR",
+  side,
+  type: "limit",
+  price,
+  qty: "3",
+  filledQty: "0",
+  tif: "gtc",
+  status: "open",
+});
+
+const server = createServer((request, response) => {
+  const chunks: Buffer[] = [];
+  request.on("data", (chunk: Buffer) => chunks.push(chunk));
+  request.on("end", () => {
+    const body = Buffer.concat(chunks);
+    const url = new URL(request.url!, "http://x");
+    const bot = String(request.headers["x-rmx-account"] ?? "");
+    const answer = (data: unknown, status = 200) => {
+      response.writeHead(status, { "content-type": "application/json" });
+      response.end(JSON.stringify(data));
+    };
+    if (url.pathname.startsWith("/bucket/")) {
+      const key = decodeURIComponent(url.pathname.slice("/bucket/".length));
+      if (request.method === "PUT") {
+        uploads++;
+        objects.set(key, body);
+        response.writeHead(200).end();
+        return;
+      }
+      const held = objects.get(key);
+      if (!held) {
+        response.writeHead(404).end();
+        return;
+      }
+      response.writeHead(200, {
+        "content-length": held.length,
+        etag: `"${createHash("md5").update(held).digest("hex")}"`,
+      });
+      response.end(request.method === "HEAD" ? undefined : held);
+      return;
+    }
+    if (request.headers["x-rmx-internal"] !== "s3cret") return answer({}, 401);
+    const sent = body.length
+      ? JSON.stringify(
+          Object.entries(JSON.parse(body.toString())).sort(([a], [b]) =>
+            a.localeCompare(b),
+          ),
+        )
+      : "";
+    asked.push(
+      `${request.method} ${url.pathname}?${url.searchParams} ${bot} ${sent}`,
+    );
+    const path = url.pathname.slice("/v1/".length).split("/");
+    if (path[0] === "markets" && path.length === 1)
+      return answer([
+        market("PEAR"),
+        market("RMHC", "open", "crypto"),
+        market("NVY", "closed"),
+      ]);
+    if (path[2] === "ticker") return answer(ticker(path[1]!));
+    if (path[2] === "candles") return answer(candles);
+    if (path[0] === "news")
+      return answer([
+        {
+          id: "7",
+          ts: nowMinute - 20 * MINUTE,
+          symbols: ["PEAR"],
+          headline: "Up",
+        },
+      ]);
+    if (path[0] === "account") return answer(account(bot));
+    if (path[0] === "orders" && request.method === "GET")
+      return answer(
+        bot === "tb"
+          ? [
+              openOrder("11", "buy", "100.74"),
+              openOrder("12", "sell", "150.00"),
+            ]
+          : [],
+      );
+    if (request.method === "DELETE") return answer({});
+    // One bot is refused by the exchange.
+    if (bot === "tc")
+      return answer({ error: { code: "insufficient_funds" } }, 422);
+    return answer({ ...openOrder("99", "buy", "1.00"), id: "99" });
+  });
+});
+
+let origin = "";
+beforeAll(async () => {
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(() => {
+  server.close();
+});
+
+const recorded = mkdtempSync(join(tmpdir(), "rmx-archive-"));
+const day = (back: number) => ago(back).slice(0, 10);
+for (const [dataset, back, name] of [
+  ["bbo", 2, "00.csv.gz"],
+  ["bbo", 2, "01.csv.gz"],
+  ["depth", 2, "00.csv.gz"],
+  ["depth", 2, "01.csv.gz.part"],
+] as const) {
+  mkdirSync(join(recorded, dataset, day(back)), { recursive: true });
+  writeFileSync(
+    join(recorded, dataset, day(back), name),
+    gzipSync(`${name},PEAR,1,2,3,4\n`),
+  );
+}
+
+const rmxEnv = () => ({
+  ...env,
+  RMX_URL: origin,
+  RMX_INTERNAL_SECRET: "s3cret",
+  DEEPSEEK_API_KEY: "unused",
+});
+const archiveEnv = () => ({
+  ...rmxEnv(),
+  S3_ENDPOINT: origin,
+  S3_BUCKET: "bucket",
+  S3_ACCESS_KEY_ID: "a",
+  S3_SECRET_ACCESS_KEY: "b",
+  S3_REGION: "auto",
+  EXCHANGE_ARCHIVE_DIR: recorded,
+});
+
+const archiveSeed = () => [
+  ...[
+    [1, "PEAR", 12345, 10, 3],
+    [2, "RMHC", 5, 12345, 2],
+    [3, "PEAR", 100, 1, 2],
+    [4, "PEAR", 100, 1, 0],
+  ].map(
+    ([id, symbol, price, qty, back]) =>
+      `insert into exchange_trade(id,seq,symbol,price,qty,aggressor,maker_order_id,taker_order_id,ts) values (${id},${id},'${symbol}',${price},${qty},'buy',1,2,'${ago(back as number)}')`,
+  ),
+  `insert into exchange_news(ts,symbols,headline) values ('${ago(2)}','{PEAR,NVY}','A "big", day' || chr(13) || chr(10) || 'indeed'), ('${ago(2, 5)}',null,'Plain')`,
+  `insert into exchange_firm_stats(firm_id,ts,equity,pnl_day,pnl_season,volume,market_share,avg_spread_bp) values ('b','${ago(2)}',100,-5,0,7,1234,0.125), ('a','${ago(2)}',1,2,3,4,5,1.005)`,
+];
+
+async function nodeHandler(
+  register: (boss: never) => Promise<unknown>,
+  name: string,
+  vars: Record<string, string>,
+) {
+  let handler: (() => Promise<unknown>) | undefined;
+  // The bots' registration reads the environment, and so do the handlers.
+  for (const [key, value] of Object.entries(vars)) vi.stubEnv(key, value);
+  await register({
+    createQueue: async () => undefined,
+    schedule: async () => undefined,
+    work: async (queue: string, run: () => Promise<unknown>) => {
+      if (queue === name) handler = run;
+    },
+  } as never);
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+  try {
+    await handler!();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  }
+}
+
+const unpacked = () =>
+  Object.fromEntries(
+    [...objects].map(([key, body]) => [
+      key,
+      (key.endsWith(".gz") ? gunzipSync(body) : body).toString(),
+    ]),
+  );
+
+describe.skipIf(!url)("the exchange jobs in Rust, beside Node", () => {
+  it("archives the files and rows that Node archives, once", async () => {
+    // Registering reads nothing of the environment.
+    vi.stubEnv("RMX_URL", origin);
+    const { registerExchangeArchiveCron } =
+      await import("@/lib/exchange/archive.server");
+    seeding = archiveSeed;
+    const rowsNow = async () => ({
+      exchange_archive: (await snapshot()).exchange_archive!,
+    });
+    const run = () =>
+      rust(["run", "exchange.archive", String(NOW.getTime())], archiveEnv());
+
+    await reset();
+    objects.clear();
+    await nodeHandler(
+      registerExchangeArchiveCron,
+      "exchange.archive",
+      archiveEnv(),
+    );
+    const node = [await rowsNow(), unpacked()] as const;
+    expect(Object.keys(node[1]).length).toBeGreaterThan(8);
+
+    await reset();
+    objects.clear();
+    await run();
+    const strip = (rows: Record<string, string[]>) =>
+      rows.exchange_archive!.map((row) => {
+        const read = JSON.parse(row);
+        delete read.md5;
+        delete read.bytes;
+        delete read.verified_at;
+        return JSON.stringify(read);
+      });
+    expect(strip(await rowsNow()).sort()).toEqual(strip(node[0]).sort());
+    expect(unpacked()).toEqual(node[1]);
+    // What is recorded is what is stored.
+    for (const row of await rows(`select key, md5 from exchange_archive`))
+      expect(
+        createHash("md5").update(objects.get(row.key)!).digest("hex"),
+      ).toBe(row.md5);
+
+    // A second run uploads nothing.
+    const before = uploads;
+    await run();
+    expect(uploads).toBe(before);
+
+    // Two at once: the same bytes under the same keys, one row a day.
+    await reset();
+    objects.clear();
+    await Promise.all([run(), run()]);
+    expect(strip(await rowsNow()).sort()).toEqual(strip(node[0]).sort());
+    expect(unpacked()).toEqual(node[1]);
+    seeding = undefined;
+  }, 120_000);
+
+  it("trades as the Node runner trades", async () => {
+    const bots = ["ta", "tb", "tc", "td", "te", "tf", "tg"];
+    const common = {
+      symbols: ["PEAR"],
+      orderPctEquity: 3,
+      maxPositionPct: 20,
+      holdingMinutes: 600,
+      stopLossPct: 5,
+      takeProfitPct: 50,
+      actEverySec: 3600,
+      orderStyle: "marketable",
+      note: "n",
+    };
+    const strategies: Record<string, object> = {
+      ta: {
+        ...common,
+        kind: "momentum",
+        lookbackMin: 30,
+        thresholdPct: 1,
+        symbols: ["PEAR", "RMHC", "NVY"],
+      },
+      tb: {
+        ...common,
+        kind: "passive_lp",
+        orderStyle: "resting_limit",
+        halfSpreadBps: 25,
+        levels: 3,
+        inventoryLimitPct: 10,
+      },
+      tc: {
+        ...common,
+        kind: "news_reactive",
+        reactWithinMin: 60,
+        fade: false,
+        minMovePct: 0.5,
+      },
+      td: {
+        ...common,
+        kind: "rebalancer",
+        symbols: ["RMHC"],
+        weights: { RMHC: 0.1 },
+        bandPct: 5,
+      },
+      te: { ...common, kind: "breakout", lookbackMin: 30, bufferPct: 1 },
+      tf: { kind: "nonsense" },
+      tg: { ...common, kind: "dip_buyer", lookbackMin: 30, dropPct: 1 },
+    };
+    const reset = async () => {
+      await client.query(
+        `truncate exchange_bot_trader, bot_worker_settings, "user" cascade`,
+      );
+      await client.query(
+        `insert into bot_worker_settings(id,"tradersEnabled","traderBotOrdersPerMin","updatedAt") values ('default',true,3,'${ago(1)}')`,
+      );
+      for (const [n, bot] of bots.entries()) {
+        await client.query(
+          `insert into "user"(id,name,"isBot","updatedAt") values ('${bot}','${bot}',true,'${ago(1)}')`,
+        );
+        await client.query(
+          `insert into exchange_bot_trader("botId",tier,strategy,state,"createdAt") values ('${bot}','${bot === "tb" ? "skilled" : "average"}','${JSON.stringify(strategies[bot])}','{"shared":["1"],"openedAt":{"OLD":1}}','${ago(1, -n)}')`,
+        );
+      }
+    };
+    const look = async () => ({
+      asked: [...asked].sort().map((line) =>
+        // The candles of the last four hours, by each side's own clock.
+        line.replace(/from=\d+/, "from=T"),
+      ),
+      traders: await rows(
+        `select "botId", state, equity, "ordersDay", "ordersToday", "nextLookAt" > '${ago(-0.01)}' later from exchange_bot_trader order by "botId"`,
+      ),
+    });
+    const { registerExchangeBotJobs } =
+      await import("@/lib/exchange-bots/jobs.server");
+
+    await reset();
+    asked = [];
+    await nodeHandler(
+      registerExchangeBotJobs as never,
+      "exchange-bots.run",
+      rmxEnv(),
+    );
+    const node = await look();
+    expect(
+      node.asked.filter((l) => l.startsWith("POST")).length,
+    ).toBeGreaterThan(2);
+    expect(node.asked.some((l) => l.startsWith("DELETE"))).toBe(true);
+
+    await reset();
+    asked = [];
+    await rust(["run", "exchange-bots.run", String(NOW.getTime())], rmxEnv());
+    expect(await look()).toEqual(node);
+  }, 150_000);
+});

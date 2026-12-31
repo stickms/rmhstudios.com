@@ -6,4 +6,6 @@ export const NAMES: readonly string[] = [
   'gifting.birthdays',
   'gifting.exchange-draws',
   'communities.challenge-finalize',
+  'exchange.archive',
+  'exchange-bots.run',
 ];
