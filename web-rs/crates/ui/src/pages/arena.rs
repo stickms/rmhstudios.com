@@ -1,11 +1,12 @@
 //! /compete and /wager/:id (`app/routes/_site/compete.tsx`, `components/{compete,wager}/`,
-//! `components/feed/{Ranked,Leaderboard}Column.tsx`): the arena; the speedrun boards are `speedruns.rs`. A match for
-//! a member who shut themselves out of money games is React's, which shows until when.
+//! `components/feed/{Ranked,Leaderboard}Column.tsx`): the arena; the speedrun boards are `speedruns.rs`. A member who
+//! shut themselves out of money games is shown no wager: the ladders in place of that tab, and until when in place of
+//! a match (`components/settings/ExcludedNotice.tsx`).
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Answers, Drawn, Said, drawn, speedruns};
+use super::{Answers, Drawn, Said, drawn, exclusion, speedruns};
 use crate::address::{Address, segment};
 use crate::avatar::UserAvatar;
 use crate::calc::html::apart;
@@ -99,6 +100,12 @@ fn empty(text: &'static str) -> impl IntoView {
     view! { <p class="ar-empty" data-slot="empty-state">{text}</p> }
 }
 
+/// What a visitor finds at an address that is a member's.
+fn way_in(back: &str) -> AnyView {
+    let to = ["/login?callbackURL=", &segment(back)].concat();
+    view! { <p class="ar-empty">{link_button(to, use_t("common").s("sign-in", "Sign in"))}</p> }.into_any()
+}
+
 /// The head of every arena page: the name as a poster.
 pub(super) fn head(title: String) -> impl IntoView {
     let style = poster(&title);
@@ -158,6 +165,29 @@ pub(super) fn asks(address: &Address) -> Vec<String> {
 }
 
 pub(super) fn member_asks(address: &Address) -> Vec<String> {
+    let mut asks = tab_member_asks(address);
+    // Last, so that the tab's own answers stay where they are.
+    asks.push(exclusion::ASK.to_owned());
+    asks
+}
+
+/// Where [`member_asks`] leaves the limits' answer.
+fn limits_at(address: &Address) -> usize {
+    asks(address).len() + tab_member_asks(address).len()
+}
+
+/// A member shut out of wagers who asks for them gets the ladders, which are asked for once that is known.
+pub(super) fn then(address: &Address, answers: &Answers) -> Vec<String> {
+    let shut = address.query("tab") == Some("wagers")
+        && matches!(exclusion::until(answers, limits_at(address)), Some(Some(_)));
+    if !shut {
+        return Vec::new();
+    }
+    let ladders = Address::matched("/compete", "/compete", None);
+    ladders.map(|at| [asks(&at), tab_member_asks(&at)].concat()).unwrap_or_default()
+}
+
+fn tab_member_asks(address: &Address) -> Vec<String> {
     match tab_of(address, false) {
         "ranked" => vec!["/api/ranked/standing".to_owned(), "/api/friendly".to_owned()],
         "tournaments" if status(address) == "YOURS" => {
@@ -171,11 +201,19 @@ pub(super) fn member_asks(address: &Address) -> Vec<String> {
 pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let viewer = viewer();
     let signed_in = viewer.user.is_some();
-    let tab = tab_of(address, viewer.risk_hidden);
-    // What `asks` asked was for the tab of the address: a member shut out of wagers is shown the ladders from React.
-    if viewer.risk_hidden && address.query("tab") == Some("wagers") {
-        return None;
-    }
+    // The limits say it, not the menus' flag alone, which is off when it could not be read.
+    let shut = viewer.risk_hidden || (signed_in && exclusion::until(answers, limits_at(address))?.is_some());
+    let tab = tab_of(address, shut);
+    // Theirs are the ladders' answers, after the limits (`then`).
+    let moved;
+    let answers = if shut && address.query("tab") == Some("wagers") {
+        let after = answers.0.get(limits_at(address) + 1..)?;
+        // A visitor's flag is never set, so these are a member's.
+        moved = Answers(after.to_vec());
+        &moved
+    } else {
+        answers
+    };
     let body = match tab {
         "speedruns" => speedruns::section(answers, &viewer)?,
         "tournaments" => tournaments(address, answers, signed_in)?,
@@ -192,7 +230,7 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         ("wagers", t.s("compete-tab-wagers", "Wagers"), "/compete?tab=wagers"),
         ("leaderboard", t.s("compete-tab-leaderboard", "Leaderboard"), "/compete?tab=leaderboard"),
     ];
-    if viewer.risk_hidden {
+    if shut {
         tabs.retain(|(id, ..)| *id != "wagers");
     }
     let tabs = tabs
@@ -739,9 +777,9 @@ fn tournament_card(tourney: Tourney, yours: bool) -> impl IntoView {
 fn tournaments(address: &Address, answers: &Answers, signed_in: bool) -> Option<AnyView> {
     let t = use_t("c-tournaments");
     let current = status(address);
-    // The tab is a member's; a visitor's address for it is React's to sort out.
+    // The tab is a member's.
     if current == "YOURS" && !signed_in {
-        return None;
+        return Some(way_in("/compete?tab=tournaments&status=yours"));
     }
     let yours = current == "YOURS";
     let found: Tournaments = answers.found(0)?;
@@ -1052,7 +1090,7 @@ fn wagers(address: &Address, answers: &Answers, viewer: Option<&str>) -> Option<
     let t = use_t("c-wager");
     let current = wager_view(address);
     if current == "mine" && viewer.is_none() {
-        return None;
+        return Some(way_in("/compete?tab=wagers&view=mine"));
     }
     let found: Wagers = answers.found(0)?;
     let mut tabs = vec![("open", t.s("tab-open", "Open challenges"), "/compete?tab=wagers")];
@@ -1155,7 +1193,7 @@ fn players(address: &Address, answers: &Answers, signed_in: bool) -> Option<AnyV
     let t = use_t("feed");
     let current = scope(address);
     if current == "friends" && !signed_in {
-        return None;
+        return Some(way_in("/compete?tab=leaderboard&scope=friends"));
     }
     let board: Board = answers.found(0)?;
     let mut tabs = vec![("global", t.s("leaderboard-global", "Global"), "/compete?tab=leaderboard")];
@@ -1203,9 +1241,10 @@ pub(super) fn wager_asks(address: &Address) -> Vec<String> {
 
 pub(super) fn wager_page(_: &Address, answers: &Answers) -> Option<Drawn> {
     let viewer = viewer();
-    // A member who shut themselves out sees React's notice, with the day it ends.
-    if viewer.risk_hidden {
-        return None;
+    if viewer.user.is_some() {
+        if let Some(until) = exclusion::until(answers, 1)? {
+            return excluded_match(until);
+        }
     }
     let t = use_t("c-wager");
     let found: Said<One> = answers.said(0)?;
@@ -1223,4 +1262,29 @@ pub(super) fn wager_page(_: &Address, answers: &Answers) -> Option<Drawn> {
         </div>
     })
     .map(|d| d.with_status(status))
+}
+
+pub(super) fn wager_member_asks(_: &Address) -> Vec<String> {
+    vec![exclusion::ASK.to_owned()]
+}
+
+/// `ExcludedWagerPage`: the frame, the way back to the arena, and the notice. The match is not drawn.
+fn excluded_match(until: Moment) -> Option<Drawn> {
+    let t = use_t("exclusion-hides");
+    let date = until.day(Day::Long);
+    let heading = t.with("excluded-title", "You excluded yourself from staking until {{date}}", &[("date", &date)]);
+    drawn(view! {
+        <div data-slot="site-main-column" class="ar-page w-full min-w-0 pb-dock">
+            <span hidden data-shell-margin="off" data-shell-wide=""></span>
+            <p><a class="ar-back" href="/compete">"← "{t.s("wager-back", "Back to compete")}</a></p>
+            {head(t.s("wager-title", "Wager Match").to_owned())}
+            <div class="ar-live ar-solo">
+                <div class="ar-empty" data-slot="empty-state">
+                    <p>{heading.into_owned()}</p>
+                    <p>{t.s("excluded-body", "Coin games are hidden from menus and search while it lasts. Nothing else on the site changed.")}</p>
+                    {link_button("/settings/privacy".to_owned(), t.s("excluded-settings", "Play limits"))}
+                </div>
+            </div>
+        </div>
+    })
 }

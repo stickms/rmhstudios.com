@@ -556,6 +556,7 @@
 /api/games/hub/post
 /api/games/hub/thread
 /api/games/library
+/api/games/market
 /api/games/market/buy
 /api/games/market/cancel
 /api/games/market/list
@@ -568,6 +569,7 @@
 /api/games/synapse-storm/rivals
 /api/games/synapse-storm/save
 /api/games/synapse-storm/score
+/api/games/trades
 /api/games/trades/accept
 /api/games/trades/cancel
 /api/games/trades/decline

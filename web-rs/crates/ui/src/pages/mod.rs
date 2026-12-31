@@ -27,12 +27,14 @@ mod create_manage;
 mod create_personas;
 mod create_submit;
 mod credits;
+mod daily_connections;
 mod deck;
 mod developer;
 mod developer_explorer;
 mod developer_webhooks;
 mod door;
 mod drafts;
+mod exclusion;
 mod explore;
 mod explore_map;
 mod feeds;
@@ -122,6 +124,7 @@ mod share;
 mod site_history;
 mod spaces;
 mod speedruns;
+mod steam;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -404,6 +407,16 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/daily",
+        route: "/daily/",
+        title: "Daily Puzzles | RMH Studios",
+        description: "Seven daily brain puzzles, the daily arcade mutator and member-made Connections grids. A new set at midnight EST.",
+        bare: true,
+        asks: Some(daily_connections::asks),
+        draw: daily_connections::page,
+        ..PAGE
+    },
+    Page {
         path: "/connections/mine",
         route: "/_site/connections/mine",
         script: true,
@@ -515,6 +528,83 @@ pub static PAGES: &[Page] = &[
             include_str!("../../../../../components/reading/reading.css"),
         )),
         draw: news_article::article,
+        ..PAGE
+    },
+    Page {
+        path: "/games/shop",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam"],
+        title: "Points shop | RMH Studios",
+        description: "Spend points on cosmetics for your profile and games, then choose which to wear.",
+        asks: Some(|_| vec!["/api/shop".to_owned()]),
+        member_asks: Some(|_| vec![steam::TRADES.to_owned()]),
+        draw: steam::shop,
+        ..PAGE
+    },
+    Page {
+        path: "/games/marketplace",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam"],
+        title: "Player marketplace | RMH Studios",
+        description: "Cosmetics other players are selling for coins. A tenth of each sale is burned.",
+        asks: Some(|_| vec!["/api/market/listings?sort=recent".to_owned()]),
+        member_asks: Some(|_| vec![steam::TRADES.to_owned()]),
+        draw: steam::marketplace,
+        ..PAGE
+    },
+    Page {
+        path: "/games/membership",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam"],
+        title: "Membership | RMH Studios",
+        description: "What an RMH Studios membership includes and what it costs, billed monthly and yours to cancel at any time.",
+        asks: Some(|_| vec!["/api/store/membership".to_owned()]),
+        member_asks: Some(|_| vec![steam::TRADES.to_owned()]),
+        draw: steam::membership,
+        ..PAGE
+    },
+    Page {
+        path: "/games/market",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam"],
+        title: "Community Market | RMH Studios",
+        description: "Buy and sell trading cards with RMH coins. A 10% fee is burned on every sale.",
+        asks: Some(|_| vec!["/api/games/market".to_owned()]),
+        member_asks: Some(|_| vec![steam::TRADES.to_owned()]),
+        draw: steam::market,
+        ..PAGE
+    },
+    Page {
+        path: "/games/trades",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam"],
+        title: "Trade Offers | RMH Studios",
+        description: "",
+        member_asks: Some(|_| vec![steam::TRADES.to_owned()]),
+        draw: steam::trades,
+        ..PAGE
+    },
+    Page {
+        path: "/games/:game/updates",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam"],
+        title: "Updates and patch notes | RMH Studios",
+        description: "Every update to the game, newest first, with what changed in each version.",
+        asks: Some(steam::updates_asks),
+        member_asks: Some(|_| vec![steam::TRADES.to_owned()]),
+        draw: steam::updates,
         ..PAGE
     },
     Page {
@@ -1736,7 +1826,11 @@ pub static PAGES: &[Page] = &[
     Page {
         path: "/study/:deckId/edit",
         route: "/_site/study/$deckId_/edit",
-        sheet: Some(concat!(include_str!("../../sheets/study.css"), include_str!("../../sheets/deck.css"))),
+        sheet: Some(concat!(
+            include_str!("../../sheets/study.css"),
+            include_str!("../../sheets/review.css"),
+            include_str!("../../sheets/deck.css")
+        )),
         title: "Edit deck | RMHStudy",
         parts: &["deck"],
         asks: Some(deck::asks),
@@ -2147,6 +2241,7 @@ pub static PAGES: &[Page] = &[
         asks: Some(arena::asks),
         member_asks: Some(arena::member_asks),
         data: Some("arena"),
+        then: Some(arena::then),
         draw: arena::page,
         ..PAGE
     },
@@ -2159,6 +2254,7 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["arena"],
         asks: Some(arena::wager_asks),
+        member_asks: Some(arena::wager_member_asks),
         draw: arena::wager_page,
         ..PAGE
     },
@@ -3316,6 +3412,21 @@ const SERVICE_TABS: [&str; 6] = ["homes", "rmhladder", "rideshare", "restaurant"
 const VENTURE_TABS: [&str; 7] =
     ["rmh-capital", "rmh-datacenter", "rmh-pmc", "rmh-research", "adaptive-intelligence", "deeplink", "elections"];
 
+/// A language in the address of a page with one address only: where the page is (the root route's `beforeLoad`, and
+/// `stripUrlLocale`, which leaves exactly one slash at the start). A title's own page is React's to judge.
+fn without_language(path: &str) -> Option<String> {
+    let after = URL_LOCALES.into_iter().find_map(|code| {
+        let after = path.strip_prefix('/')?.strip_prefix(code)?;
+        (after.is_empty() || after.starts_with('/')).then_some(after)
+    })?;
+    let page = ["/", after.trim_start_matches(['/', '\\'])].concat();
+    let trimmed = match page.trim_end_matches('/') {
+        "" => "/",
+        trimmed => trimmed,
+    };
+    (!crate::i18n::is_localized(trimmed) && !trimmed.starts_with("/games/")).then_some(page)
+}
+
 /// Where an address that has moved leads, as React's routes redirect it.
 pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
     let tab = || {
@@ -3323,6 +3434,10 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
         Some(address.query("tab")?.to_owned())
     };
     let to = |status, to: &str| Some((status, to.to_owned()));
+    if let Some(page) = without_language(path) {
+        let had = query.filter(|query| !query.is_empty()).map(|query| ["?", query].concat()).unwrap_or_default();
+        return Some((307, [&page, had.as_str()].concat()));
+    }
     match path {
         // The page is one of an address: React writes the empty `url` in (app/routes/_site/out.tsx).
         "/out" if !query.unwrap_or_default().split('&').any(|part| part == "url" || part.starts_with("url=")) => {
@@ -3481,6 +3596,15 @@ impl Page {
         self.markup(address, answers, reader, false, false)
     }
 
+    /// A page of one thing that is not there (or that this reader may not know is there), where `draw` has no word of
+    /// its own for it: the app answered 404 for what the address names, so the page says so, and is not React's. Not
+    /// the blog's or studying's, whose own pages decide.
+    fn gone(&self, address: &Address, answers: &Answers) -> Option<Drawn> {
+        let of_one = self.path.contains("/:") && !self.path.starts_with("/blog/") && !self.path.starts_with("/study/");
+        let missing = answers.0.first().is_some_and(|answer| matches!(answer.status, 404 | 410));
+        (of_one && missing).then(|| not_there(address))?
+    }
+
     fn markup(&self, address: &Address, answers: &Answers, reader: Reader, framed: bool, early: bool) -> Option<Body> {
         let Reader { locale, address: language, year, viewer } = reader;
         if self.admin && !viewer.user.as_ref().is_some_and(|user| user.is_admin) {
@@ -3499,7 +3623,8 @@ impl Page {
             if early {
                 provide_context(Early);
             }
-            let Drawn { view, head, status } = (self.draw)(address, answers)?;
+            let drawn = (self.draw)(address, answers).or_else(|| framed.then(|| self.gone(address, answers))?);
+            let Drawn { view, head, status } = drawn?;
             let view = if early {
                 // Gone from sight as soon as the page is after it (`sheets/ground.css`), and then for good
                 // (`browser::start`).
@@ -3521,6 +3646,21 @@ impl Page {
         owner.unset_with_forced_cleanup();
         body
     }
+}
+
+/// Nothing is at this address, or nothing this reader may be told of.
+pub(super) fn not_there(address: &Address) -> Option<Drawn> {
+    let t = use_t("c-ui");
+    let title = t.s("astray-missing-title", "Nothing is at this address");
+    let head = Head {
+        title: format!("{title} | RMH Studios"),
+        path: address.path.to_string(),
+        noindex: true,
+        ..Head::default()
+    };
+    let said = t.s("astray-missing-body", "It may have moved or been removed.");
+    let view = drawn(crate::ui::astray::astray(crate::ui::astray::Kind::Missing, title, said, None))?;
+    Some(view.with_head(head).with_status(404))
 }
 
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
@@ -3634,6 +3774,13 @@ mod tests {
         assert_eq!(to("/out", None), Some((307, "/out?url=".to_owned())));
         assert_eq!(to("/out", Some("x=1")), Some((307, "/out?x=1&url=".to_owned())));
         assert_eq!(to("/out", Some("url=")), None);
+        assert_eq!(to("/es/wallet", Some("a=1")), Some((307, "/wallet?a=1".to_owned())));
+        assert_eq!(to("/es//evil.com", None), Some((307, "/evil.com".to_owned())));
+        assert_eq!(to("/ar/\\evil.com", None), Some((307, "/evil.com".to_owned())));
+        assert_eq!(to("/es", None), None);
+        assert_eq!(to("/es/privacy/", None), None);
+        assert_eq!(to("/es/games/altair", None), None);
+        assert_eq!(to("/arcade", None), None);
         assert_eq!(to("/psychology", Some("a=1")), Some((307, "/rmh-research/psychology".to_owned())));
         assert_eq!(to("/services/fashion", None), Some((301, "/rmh-fashion".to_owned())));
         assert_eq!(to("/services", Some("tab=cars")), Some((307, "/rmh-cars/models".to_owned())));
