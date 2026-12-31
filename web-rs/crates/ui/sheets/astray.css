@@ -1,0 +1,30 @@
+/* The pages for when something is wrong (ui/src/ui/astray.rs, components/errors/Astray.tsx). One idea for all of them:
+   the way here is drawn as stops on a line, each one you can go back to, and the line breaks off at what went wrong. */
+.astray-page { container-type: inline-size; inline-size: 100%; }
+.site-main .astray-page[data-slot='site-main-column'] { max-inline-size: 1100px; }
+.astray { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 40px; align-items: center;
+  padding-block: 24px 64px; text-align: start; }
+.astray-trail { grid-column: 1 / -1; }
+.astray-trail ol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0; margin: 0; padding: 0; list-style: none; }
+.astray-trail li { display: flex; align-items: center; margin: 0; }
+.astray-trail li + li::before { content: ''; inline-size: 24px; border-block-start: 2px solid var(--site-edge); }
+.astray-trail ol::after { content: ''; flex: 1; min-inline-size: 48px; border-block-start: 2px dashed var(--site-edge); }
+.astray-stop { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; justify-content: center;
+  padding-inline: 18px; border: 1px solid var(--site-edge); border-radius: 999px; color: var(--site-text);
+  font-weight: 600; text-decoration: none; }
+a.astray-stop:hover { background: var(--site-text); color: var(--site-bg); }
+.astray-mark { margin: 0; color: var(--site-text); font-family: var(--site-font-display); font-weight: 700;
+  font-size: clamp(7rem, 34cqi, 19rem); line-height: 0.9; letter-spacing: -0.05em; direction: ltr; unicode-bidi: isolate; }
+.astray-body { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-inline-size: 0; }
+.astray-title { margin: 0; color: var(--site-text); font-family: var(--site-font-display); font-weight: 650;
+  font-size: clamp(2rem, 6cqi, 3.25rem); line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; }
+.astray-said { margin: 0; max-inline-size: 36em; color: var(--site-text-muted); font-size: 1.0625rem; line-height: 1.55; }
+.astray-ways { display: flex; flex-wrap: wrap; gap: 8px; }
+.astray-ways > * { min-block-size: 44px; }
+.astray-search { display: flex; gap: 8px; inline-size: 100%; max-inline-size: 32rem; margin-block-start: 8px; }
+.astray-search input { flex: 1; min-inline-size: 0; min-block-size: 44px; }
+.astray-search button { min-block-size: 44px; }
+@container (min-width: 760px) {
+  .astray { grid-template-columns: auto minmax(0, 1fr); }
+  .astray-mark { font-size: clamp(9rem, 30cqi, 19rem); }
+}

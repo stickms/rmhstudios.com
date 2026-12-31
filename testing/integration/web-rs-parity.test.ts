@@ -40,8 +40,8 @@ const QUERY: Record<string, string> = {
   // React sends a reader without it to the address with it.
   '/share': '?title=&text=&url=&pending=',
 };
-/** React draws a skeleton and fetches what the page is about; Rust draws the page. */
-const DRAWN_SOONER = new Set(['/museum']);
+/** React draws a skeleton, or nothing, until its script is there; Rust draws the page. */
+const DRAWN_SOONER = new Set(['/museum', '/share?title=&text=&url=&pending=']);
 /** React's tabs swap panels in place; Rust's are links to a page each, so they are a `nav` with no `tabpanel`. */
 const TABS_ARE_LINKS = new Set(['/communities']);
 /** A visitor is sent away from these, and sees nothing of them. */

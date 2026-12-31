@@ -1184,6 +1184,7 @@
 /api/shop/loadouts/$id/apply
 /api/shop/purchase
 /api/shop/search
+/api/sign-in-config
 /api/signal-forge/abandon
 /api/signal-forge/leaderboard
 /api/signal-forge/load
@@ -1311,6 +1312,7 @@
 /api/study/folders
 /api/study/folders/$id
 /api/study/highlight-cards
+/api/study/import-preview
 /api/study/marketplace
 /api/study/reminders
 /api/study/review
