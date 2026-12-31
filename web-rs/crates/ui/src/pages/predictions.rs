@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use super::predictions_casino as casino;
 use super::predictions_more::{excluded, forecasting};
-use super::{Answers, Drawn, drawn};
+use super::{Answers, Drawn, drawn, exclusion};
 use crate::address::Address;
 use crate::calc::flaps::flaps;
 use crate::calc::html::{apart, esc, isolated};
@@ -487,7 +487,8 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let tab = if playing(address) { 1 } else { usize::from(seasons(address)) * 2 };
     // The member's answers come after the page's own: the balance, the limits, the calibration.
     let asked = page_asks(address).len();
-    if viewer.risk_hidden {
+    // The limits say it, not the menus' flag alone, which is off when it could not be read.
+    if viewer.risk_hidden || (signed_in && !early() && exclusion::until(answers, asked + 1)?.is_some()) {
         let limits = if early() { None } else { Some(answers.found(asked + 1)?) };
         return excluded(title, limits);
     }

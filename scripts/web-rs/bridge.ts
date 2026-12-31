@@ -122,15 +122,13 @@ async function stylesheets(): Promise<Record<string, string[]>> {
       out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     // The Arcade tab wears the same frame, outside `/games`.
     if (id === '/arcade') out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The daily hub is a full-screen page of the app tier (web-rs/crates/ui/src/pages/daily_connections.rs).
+    if (id === '/daily/') out[id] = [...new Set([asset('app-tier', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
   // Adaptive Intelligence's layout links its faces and its two sheets in `head()`.
-  const ai = [
-    asset('adaptive-intelligence', 'css', '@font-face'),
-    asset('venture-fx', 'css'),
-    asset('rmhtech', 'css'),
-  ];
+  const ai = [asset('adaptive-intelligence', 'css', '@font-face'), asset('venture-fx', 'css'), asset('rmhtech', 'css')];
   for (const [id, sheets] of Object.entries(out))
     if (id.startsWith('/adaptive-intelligence')) sheets.splice(1, 0, ...ai);
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
