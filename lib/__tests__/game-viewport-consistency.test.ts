@@ -350,7 +350,8 @@ const GAME_DIRS: Record<string, string[]> = {
 };
 
 function catalogGameIds(): string[] {
-  return games.map((g) => g.id);
+  // A game to download has no page of its own to play on.
+  return games.filter((g) => !g.downloads).map((g) => g.id);
 }
 
 function gamesWithoutPlayfield(): string[] {

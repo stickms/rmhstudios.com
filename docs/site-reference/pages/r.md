@@ -151,7 +151,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmhmusic/insights` | — | sign-in | `app/routes/rmhmusic/insights.tsx` |
 | `/rmhmusic/lesson/:lessonId` | — | sign-in | `app/routes/rmhmusic/lesson.$lessonId.tsx` |
 | `/rmhmusic/practice` | — | sign-in | `app/routes/rmhmusic/practice.tsx` |
-| `/rmhmusic/r/:token` | A shared result \| RMH Music | public | `app/routes/rmhmusic_.r.$token.tsx` |
+| `/rmhmusic/r/:token` | — | public | `app/routes/rmhmusic_.r.$token.tsx` |
 | `/rmhmusic/songs` | — | sign-in | `app/routes/rmhmusic/songs.index.tsx` |
 | `/rmhmusic/songs/:songId` | — | sign-in | `app/routes/rmhmusic/songs.$songId.index.tsx` |
 | `/rmhmusic/songs/:songId/edit` | — | sign-in | `app/routes/rmhmusic/songs.$songId.edit.tsx` |

@@ -37,6 +37,7 @@ mod connections;
 pub mod cookie;
 mod create;
 mod credits;
+mod deck;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
@@ -45,6 +46,11 @@ mod developer_explorer;
 mod developer_webhooks;
 pub mod device_data;
 pub mod dom;
+mod door;
+mod door_after;
+mod door_crop;
+mod door_passkey;
+mod door_setup;
 mod drawer;
 mod emoji;
 pub mod emoji_table;
@@ -433,11 +439,17 @@ fn parts() {
     if has("[data-time]") {
         fetch(lazy::time());
     }
+    if has("[data-stage]") {
+        fetch(lazy::door());
+    }
     if has("[data-study]") {
         fetch(lazy::study());
     }
     if has("[data-practice]") {
         fetch(lazy::practice());
+    }
+    if has("[data-deck-page], [data-deck-editor]") {
+        fetch(lazy::deck());
     }
     if has("[data-review]") {
         fetch(lazy::review());

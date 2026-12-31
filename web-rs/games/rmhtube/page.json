@@ -1,32 +1,50 @@
 {
+  "app": {
+    "path": "/rmhtube",
+    "namespaces": [
+      "c-rmhtube",
+      "watch-parties",
+      "tube-subscriptions",
+      "rmhtube-stats",
+      "errors",
+      "c-ui",
+      "f-watch",
+      "c-moderation",
+      "my-reports",
+      "tube-room-reports",
+      "tube-chat-reports",
+      "rmhtube-playlists",
+      "rmhtube-subtitles",
+      "feed",
+      "f-safety",
+      "shared"
+    ],
+    "back": "/apps"
+  },
   "ground": "#fdf8f9",
   "ink": "#2a1a24",
   "fonts": ["fraunces-latin-opsz-normal", "neue-montreal-latin-400-normal"],
-  "path": "/rmhtube",
-  "namespaces": [
-    "c-rmhtube",
-    "watch-parties",
-    "tube-subscriptions",
-    "rmhtube-stats",
-    "errors",
-    "c-ui",
-    "f-watch",
-    "c-moderation",
-    "my-reports",
-    "tube-room-reports",
-    "tube-chat-reports",
-    "rmhtube-playlists",
-    "rmhtube-subtitles",
-    "feed",
-    "f-safety",
-    "shared"
-  ],
-  "member": true,
-  "under": "Watch Room",
   "most": 260,
   "shim": "shim/room.ts",
-  "folders": [
-    ["party", "RMH Tube watch party | RMH Studios", "A scheduled watch party on RMH Tube: when it starts, who is going, and a link to join.", "RMH Tube on RMH Studios."]
-  ],
-  "hub": "VITE_RMHTUBE_SOCKET_URL"
+  "hub": "VITE_RMHTUBE_SOCKET_URL",
+  "members": true,
+  "pages": [
+    {
+      "path": "/rmhtube"
+    },
+    {
+      "path": "/rmhtube/party/$id",
+      "head": {
+        "title": "RMH Tube watch party | RMH Studios",
+        "description": "A scheduled watch party on RMH Tube: when it starts, who is going, and a link to join.",
+        "imageAlt": "RMH Tube on RMH Studios.",
+        "path": "/rmhtube",
+        "robots": "noindex, follow"
+      }
+    },
+    {
+      "path": "/rmhtube/$code",
+      "noindex": "Watch Room"
+    }
+  ]
 }

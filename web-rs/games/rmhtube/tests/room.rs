@@ -36,7 +36,7 @@ fn room(me: &str) -> Value {
 fn entered(me: &str) -> Test<Stage> {
     fake::answer("start", r#"{"wide":true,"pip":true,"origin":"https://example.test"}"#);
     let user = kit::cx::User { id: me.into(), ..Default::default() };
-    let mut test = Test::new(Start::with(Some(user), &[]).at("/rmhtube/ABCDEF", ""));
+    let mut test = Test::new(Start::with(Some(user), &[]).at("/rmhtube/ABCDEF"));
     assert_eq!(test.joined.as_deref(), Some("/rmhtube-ws/"));
     assert!(test.html.contains("ABCDEF"));
     test.hear(Live::Connected { again: false });

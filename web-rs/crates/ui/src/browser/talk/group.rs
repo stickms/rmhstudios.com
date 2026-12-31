@@ -65,8 +65,9 @@ pub(super) fn listen(talk: &Held) {
     // A connection made again may have missed something.
     let held = talk.clone();
     let mut first = true;
-    heard.push(dom::on(&source, "open", move |_| {
-        if !std::mem::take(&mut first) {
+    heard.push(dom::on(&source, "open", move |event| {
+        // The server's own first message is named "open" too.
+        if !event.has_type::<MessageEvent>() && !std::mem::take(&mut first) {
             back(&held);
         }
     }));

@@ -7,4 +7,5 @@
 - RMHTube: the Arabic text of the watch room has not been looked at.
 - RMHTube: `rust-games.mjs` passes in Chromium; it has not been run in Firefox since the room was turned on.
 - RMHTube: run with a member the hub still has in a room, `rust-games.mjs` is sent to the room and fails its page checks.
-- RMHType: not looked at again after the merge of `claude/port-wave`; its tests pass.
+- RMHType: after the kit of `claude/port-wave` took over, its pages open in Chromium; its `e2e.mjs` cases have not run, and not every lesson address was opened.
+- RMHType and RMHTube: not opened in Firefox since that merge.

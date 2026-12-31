@@ -814,7 +814,7 @@ pub fn view(ui: &RoomUi, app_: &Stage, room: &Room) -> Html {
             form data-key="composer" data-submit=(on(Act::Send)) class="flex gap-2 px-1.5 py-3 border-t border-app-border" {
                 div class="relative flex-1 min-w-0" {
                     input id="tube-compose" aria-label=(t.s("field-chat-message", "Chat message")) type="text" dir="auto" value=(chat.draft) autocomplete="off"
-                        data-input=(act(Msg::Field(Field::Chat, "$value".into()))) data-keys[chat.suggesting()] maxlength=(MAX_LENGTH) placeholder=(placeholder)
+                        data-input=(act(Msg::Field(Field::Chat, "$value".into()))) data-typing[chat.suggesting()] maxlength=(MAX_LENGTH) placeholder=(placeholder)
                         class="w-full px-3 py-2 rounded-app-sm text-sm border border-app-border bg-app-bg text-app-text placeholder:text-app-text-dim outline-none focus:ring-1 focus:ring-app-accent";
                     @if chat.suggesting() {
                         div role="listbox" class="surface-overlay absolute bottom-full start-0 z-50 mb-1 w-64 max-w-full overflow-hidden rounded-site-sm py-1" {

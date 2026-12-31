@@ -228,7 +228,7 @@ const API: &str = "/api/rmhtube/parties/ABCDEF";
 
 fn visit() -> Test<Stage> {
     let user = kit::cx::User { id: "u1".into(), ..Default::default() };
-    let test = Test::new(Start::with(Some(user), &[]).at("/rmhtube/party/ABCDEF", ""));
+    let test = Test::new(Start::with(Some(user), &[]).at("/rmhtube/party/ABCDEF"));
     assert_eq!(test.joined, None, "a party's page is on no hub");
     test
 }
@@ -252,7 +252,7 @@ fn a_guest_goes_copies_the_link_follows_the_host_and_reports() {
     assert!(test.html.contains("This party is closed."));
     test.press_text(&does("Copy"));
     test.wait(0.0);
-    assert_eq!(test.copied.as_deref(), Some("https://example.test/rmhtube/party/ABCDEF"));
+    assert_eq!(test.copied.last().map(String::as_str), Some("https://example.test/rmhtube/party/ABCDEF"));
     assert!(test.html.contains("Link copied"));
     test.press(&Msg::Subscribe("h1".into(), true));
     assert!(test.answer("/api/rmhtube/subscribe/h1", 200, json!({ "ok": true })));

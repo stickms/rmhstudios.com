@@ -6,11 +6,13 @@
 import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
 import type { DeckCard, DeckDetail, DecksList } from '@/lib/study.server';
+import type { ParseResult } from '@/lib/study/import';
 import type {
   addCardBody,
   createDeckBody,
   listDecksQuery,
   importCardsBody,
+  importPreviewBody,
   reorderCardsBody,
   reviewCardBody,
   updateCardBody,
@@ -157,4 +159,16 @@ export const reorderCardsApi = endpoint<{
 }>()({
   method: 'PUT',
   path: '/api/study/decks/$id/order',
+});
+
+/**
+ * Pasted text or a file's, read by the parser the import panel uses; nothing is stored. The Rust editor asks here rather
+ * than keep a second parser.
+ */
+export const previewImportApi = endpoint<{
+  body: z.infer<typeof importPreviewBody>;
+  res: ParseResult;
+}>()({
+  method: 'POST',
+  path: '/api/study/import-preview',
 });

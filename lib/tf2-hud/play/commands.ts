@@ -4,6 +4,7 @@
  * editor's pages. Anything else is reported, not guessed at.
  */
 
+import { ownValue } from '../util/own-value';
 import type { Team, Tf2Class } from '../fixtures';
 
 export type PlayAction =
@@ -103,14 +104,14 @@ export function interpretCommand(raw: string | undefined): PlayAction {
     };
   }
   if (cmd === 'select') {
-    const cls = CLASS_BY_SELECT[Number(args[0])];
+    const cls = ownValue(CLASS_BY_SELECT, String(Number(args[0])));
     if (cls)
       return {
         type: 'class',
         cls,
       };
   }
-  const page = PAGE[cmd];
+  const page = ownValue(PAGE, cmd);
   if (page)
     return {
       type: 'page',

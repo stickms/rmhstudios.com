@@ -11,12 +11,15 @@ const KEY = 'rmh-tf2-loadout-drafts';
 
 type Drafts = Partial<Record<TfClass, LoadoutSlots>>;
 
+/** A list is an object too, but what is put on one by name is not in its JSON. */
+const isRecord = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
 function read(): Drafts {
   return readJson<Drafts>(
     KEY,
     {},
     {
-      validate: (v) => (v && typeof v === 'object' ? (v as Drafts) : undefined),
+      validate: (v) => (isRecord(v) ? (v as Drafts) : undefined),
     },
   );
 }
@@ -52,9 +55,13 @@ interface Presets {
 }
 
 const readPresets = () =>
-  readJson<Partial<Record<TfClass, Presets>>>(PRESETS_KEY, {}, {
-    validate: (v) => (v && typeof v === 'object' ? (v as Partial<Record<TfClass, Presets>>) : undefined),
-  });
+  readJson<Partial<Record<TfClass, Presets>>>(
+    PRESETS_KEY,
+    {},
+    {
+      validate: (v) => (isRecord(v) ? (v as Partial<Record<TfClass, Presets>>) : undefined),
+    },
+  );
 
 /** The class's preset in use, 0 to 3. */
 export const presetOn = (cls: TfClass): number => readPresets()[cls]?.on ?? 0;

@@ -9,7 +9,7 @@ use serde_json::json;
 
 fn member(path: &str, query: &str, kept: &[(&str, &str)]) -> Stage<App> {
     let user = User { id: "u1".into(), name: Some("Ada".into()), ..User::default() };
-    Stage::new(Start::with(Some(user), kept).at(path, query))
+    Stage::new(Start::with(Some(user), kept).at(&[path, "?", query].concat()))
 }
 
 fn event(stage: &mut Stage<App>, name: &str, data: serde_json::Value) {
@@ -92,7 +92,7 @@ fn a_custom_run_is_not_ranked_and_the_stats_switch_is_kept() {
     let mut stage = member("/rmhtype/progress", "", &[("rmhtype-settings", settings)]);
     stage.send(Msg::Library(rmhtype::ui::library::LibraryMsg::Pasted("the cat".into())));
     stage.send(Msg::Library(rmhtype::ui::library::LibraryMsg::StartCustom));
-    assert_eq!(stage.at.as_deref(), Some("/rmhtype/solo"));
+    assert_eq!(stage.address.as_deref(), Some("/rmhtype/solo"));
     typed(&mut stage, |v| Msg::Solo(rmhtype::ui::solo::SoloMsg::Typed(v)), "the cat");
     assert!(stage.emitted.iter().all(|(name, _)| name != "rmhtype:solo:finish"));
     assert!(stage.asked.iter().all(|asked| asked.path != "/api/rmhtype/keystats" || asked.method == "GET"));
@@ -109,7 +109,7 @@ fn a_race_is_joined_typed_and_finished() {
         "settings": { "difficulty": "easy", "passageLength": "short" }, "players": [player("u1", true), player("u2", false)],
         "chat": [], "bannedUsers": [{ "userId": "u3", "userName": "Bo", "bannedAt": 0, "reason": null }], "progress": [] });
     event(&mut stage, "rmhtype:room:state", room);
-    assert_eq!(stage.at.as_deref(), Some("/rmhtype/ABC123"));
+    assert_eq!(stage.address.as_deref(), Some("/rmhtype/ABC123"));
     stage.press_text(r#"{"Race":"Start"}"#);
     assert_eq!(sent(&stage, "rmhtype:game:start"), json!({ "roomCode": "ABC123" }));
     event(&mut stage, "rmhtype:game:countdown", json!({ "seconds": 3 }));
@@ -129,7 +129,7 @@ fn a_race_is_joined_typed_and_finished() {
     event(&mut stage, "rmhtype:game:finalResults", json!({ "rankings": [rank] }));
     assert!(stage.html.contains("Play Again"));
     event(&mut stage, "rmhtype:room:kicked", json!({}));
-    assert_eq!(stage.at.as_deref(), Some("/rmhtype"));
+    assert_eq!(stage.address.as_deref(), Some("/rmhtype"));
 }
 
 #[test]
@@ -185,7 +185,7 @@ fn its_lessons_are_the_addresses_the_server_draws() {
         .as_array()
         .unwrap()
         .iter()
-        .filter_map(|p| p[0].as_str()?.strip_prefix("/rmhtype/lessons/"))
+        .filter_map(|p| p["path"].as_str()?.strip_prefix("/rmhtype/lessons/"))
         .collect();
     for (_, lessons) in rmhtype::engine::COURSES.iter() {
         for lesson in lessons.iter() {

@@ -145,7 +145,7 @@ export default {
     const text = await passage(page);
     if (text.length < 20) wrong.push(`the drill is ${text}`);
     await page.waitForFunction(() =>
-      document.activeElement?.hasAttribute("data-keys"),
+      document.activeElement?.hasAttribute("data-typing"),
     );
     await page.keyboard.type(text, { delay: 40 });
     await page.getByRole("heading", { name: "Lesson complete" }).waitFor();

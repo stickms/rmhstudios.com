@@ -23,8 +23,8 @@
 @source './src';
 
 /* "Keep typing" says nothing while the keys are heard. */
-input[data-keys]:focus ~ [data-refocus],
-input[data-keys]:focus ~ * [data-refocus] {
+input[data-typing]:focus ~ [data-refocus],
+input[data-typing]:focus ~ * [data-refocus] {
   display: none;
 }
 a[data-do] {

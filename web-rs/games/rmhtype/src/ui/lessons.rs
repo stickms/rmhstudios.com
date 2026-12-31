@@ -198,7 +198,7 @@ pub fn enter_lesson(app: &mut App, id: &str, cx: &mut Cx<Msg>) {
         Some(lesson) => {
             let seed = (cx.random() * 4_294_967_296.0).floor();
             app.lessons.typer = Some(Typer::new(&lessons::drill(lesson, seed)));
-            cx.focus("[data-keys]");
+            cx.focus("[data-typing]");
         }
         None if id == lessons::PRACTICE_ID => {
             #[derive(Serialize)]
@@ -265,7 +265,7 @@ fn accept(app: &mut App, body: &str, cx: &mut Cx<Msg>) -> bool {
     {
         l.typer = Some(Typer::new(passage));
         l.practice = Practice::Idle;
-        cx.focus("[data-keys]");
+        cx.focus("[data-typing]");
     }
     let first = l.state.is_none();
     l.state = Some(next);
@@ -381,13 +381,13 @@ pub fn update(app: &mut App, m: LessonsMsg, cx: &mut Cx<Msg>) {
             match drill.filter(|text| !text.is_empty()) {
                 Some(drill) => {
                     app.lessons.typer = Some(Typer::new(&drill));
-                    cx.focus("[data-keys]");
+                    cx.focus("[data-typing]");
                 }
                 None => app.lessons.load_failed = true,
             }
         }
         LessonsMsg::Press(key) => press(app, &key, cx),
-        LessonsMsg::Refocus => cx.focus("[data-keys]"),
+        LessonsMsg::Refocus => cx.focus("[data-typing]"),
         LessonsMsg::SaveAgain => {
             if let Some(lesson) = lessons::by_id(lesson_id(app)) {
                 record(app, lesson, cx);
@@ -447,7 +447,7 @@ pub fn update(app: &mut App, m: LessonsMsg, cx: &mut Cx<Msg>) {
             if let Some(passage) = app.lessons.state.as_ref().and_then(|s| s.text.as_deref()) {
                 app.lessons.typer = Some(Typer::new(passage));
                 app.lessons.practice = Practice::Typing;
-                cx.focus("[data-keys]");
+                cx.focus("[data-typing]");
             }
         }
         LessonsMsg::PracticeClose => app.lessons.practice = Practice::Idle,
@@ -668,7 +668,7 @@ fn typed_text(typer: &Typer, label: &str) -> Html {
     let word = engine::units(&typer.text).iter().take(typed.len()).filter(|u| **u == 32).count();
     html! {
         p class="sr-only" aria-live="polite" { (words.get(word).copied().unwrap_or_default()) }
-        input data-key="keys" data-keys="" value="" readonly aria-label=(label) autocomplete="off" autocapitalize="off"
+        input data-key="keys" data-typing="" value="" readonly aria-label=(label) autocomplete="off" autocapitalize="off"
             autocorrect="off" spellcheck="false" class="sr-only";
         div lang="en" dir="ltr" data-do=(act(&msg(LessonsMsg::Refocus)))
             class="rmhtype-passage select-none rounded-app border border-app-border p-5 text-2xl leading-relaxed" {

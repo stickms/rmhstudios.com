@@ -542,7 +542,7 @@ fn discovery(alerts: Option<Alerts>, memories: Option<Enabled>) -> impl IntoView
                 class="desk-input desk-input--plain"
                 name="query"
                 minlength="2"
-                maxlength="100"
+                maxlength="80"
                 required=""
                 aria-label=label
                 placeholder=t.s("alerts-placeholder", "\"slice it\" charts -leak")

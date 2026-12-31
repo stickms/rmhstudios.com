@@ -105,6 +105,17 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
       'Three Vault Keys and more than one ending',
     ],
   },
+  'industrial-messiah': {
+    note: 'Start by gathering manna by hand, then earn your first harvester. Bring a friend early. You can open your world to others with a code, and whoever stays keeps it running when you go.',
+    features: [
+      'Play alone, or with up to eight in a world that passes from host to host',
+      'Invite friends with a link or a code, and add a password if you like',
+      'Lay out workshops, streams and golden tracks into a factory of your own',
+      'Earn the serpents’ trust and ride them, or fight them',
+      'Hold off four great houses, and answer a plague now and then',
+      'It updates itself, on Windows, macOS and Linux',
+    ],
+  },
   keelsong: {
     note: 'Everything you do makes noise, and the keelback hunts by sound. Start with one small bloom near the outpost, watch the meter at the bottom of the screen, and walk home before it fills.',
     features: [
