@@ -450,7 +450,7 @@ pub fn bars_scaled(
                         .iter()
                         .enumerate()
                         .map(|(i, label)| {
-                            let tick = (last - i) % step == 0;
+                            let tick = (last - i).is_multiple_of(step);
                             view! { <span data-tick=tick.then_some("")><bdi>{label.clone()}</bdi></span> }
                         })
                         .collect_view()}
