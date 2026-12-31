@@ -7,6 +7,7 @@ mod communities;
 mod creations;
 mod creator;
 mod discovery;
+mod engagement;
 mod explore;
 mod feed_tools;
 mod follows;
@@ -42,6 +43,7 @@ pub fn all() -> Vec<Endpoint> {
         creations::endpoints(),
         creator::endpoints(),
         discovery::endpoints(),
+        engagement::endpoints(),
         explore::endpoints(),
         feed_tools::endpoints(),
         follows::endpoints(),
