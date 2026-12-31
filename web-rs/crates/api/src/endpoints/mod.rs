@@ -4,6 +4,7 @@ use crate::endpoint::Endpoint;
 
 mod admin;
 mod admin_communities;
+mod admin_content;
 mod admin_notes;
 mod admin_records;
 mod bookmarks;
@@ -44,6 +45,7 @@ pub fn all() -> Vec<Endpoint> {
     [
         admin::endpoints(),
         admin_communities::endpoints(),
+        admin_content::endpoints(),
         admin_notes::endpoints(),
         admin_records::endpoints(),
         bookmarks::endpoints(),
