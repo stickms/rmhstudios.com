@@ -582,10 +582,10 @@ impl Class for TriggerHurt {
         self.base.start_touch(world, rules, id, other);
     }
 
-    fn end_touch(&mut self, world: &mut World, mut rules: Option<&mut GameRules>, id: i32, other: i32) {
+    fn end_touch(&mut self, world: &mut World, rules: Option<&mut GameRules>, id: i32, other: i32) {
         // Anyone who leaves without having been hurt takes half a second's worth now.
         if self.base.passes(world, rules.as_deref(), id, other) && !self.hurt_this_pass.iter().any(|h| h.id == other) {
-            self.hurt(world, rules.as_deref_mut(), id, other, self.damage * 0.5);
+            self.hurt(world, rules, id, other, self.damage * 0.5);
         }
         self.base.end_touch(world, id, other);
     }

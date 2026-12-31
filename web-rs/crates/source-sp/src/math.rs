@@ -165,6 +165,42 @@ pub fn hypot2(x: f64, y: f64) -> f64 {
     js::hypot(&[x, y])
 }
 
+/// The fewest digits that read back as `n`, in the form "1.25e-3". Two of them can lie equally near; Rust takes the
+/// upper one and JavaScript the even one.
+fn shortest(n: f64) -> String {
+    let s = format!("{n:e}");
+    let (digits, exponent) = s.split_once('e').expect("an exponent");
+    let last = digits.as_bytes()[digits.len() - 1];
+    if last.is_multiple_of(2) {
+        return s;
+    }
+    let below = format!("{}{}", &digits[..digits.len() - 1], char::from(last - 1));
+    let places = digits.split_once('.').map_or(0, |(_, d)| d.len());
+    let exact = format!("{:.*e}", places + 60, n);
+    let point = if places == 0 { "." } else { "" };
+    let between = exact.strip_prefix(&format!("{below}{point}5")).and_then(|rest| rest.split_once('e'));
+    let even = format!("{below}e{exponent}");
+    let tie = between.is_some_and(|(rest, _)| rest.bytes().all(|b| b == b'0')) && even.parse() == Ok(n);
+    if tie { even } else { s }
+}
+
+/// "1.25e-3" written out.
+fn plain(s: &str) -> String {
+    let (digits, exponent) = s.split_once('e').expect("an exponent");
+    let (sign, digits) = digits.strip_prefix('-').map_or(("", digits), |d| ("-", d));
+    let e: i32 = exponent.parse().expect("a number");
+    let digits = digits.replace('.', "");
+    let whole = e + 1;
+    if whole <= 0 {
+        return format!("{sign}0.{}{digits}", "0".repeat(whole.unsigned_abs() as usize));
+    }
+    let whole = whole as usize;
+    if digits.len() <= whole {
+        return format!("{sign}{digits}{}", "0".repeat(whole - digits.len()));
+    }
+    format!("{sign}{}.{}", &digits[..whole], &digits[whole..])
+}
+
 /// `String(n)`.
 pub fn js_number_to_string(n: f64) -> String {
     if n.is_nan() {
@@ -176,11 +212,10 @@ pub fn js_number_to_string(n: f64) -> String {
     if n.is_infinite() {
         return if n > 0.0 { "Infinity".into() } else { "-Infinity".into() };
     }
-    let a = n.abs();
-    if (1e-6..1e21).contains(&a) {
-        return format!("{n}");
+    let s = shortest(n);
+    if (1e-6..1e21).contains(&n.abs()) {
+        return plain(&s);
     }
-    let s = format!("{n:e}");
     match s.split_once("e-") {
         Some(_) => s,
         None => s.replace('e', "e+"),

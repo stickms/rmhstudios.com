@@ -49,11 +49,13 @@ fn body_record(w: &SpWorld, entity: i32, b: BodyId) -> BodyRecord {
 }
 
 /// The saved state over what the entity is now. Its keys stay, and so do outputs that got their first
-/// connection since.
+/// connection since, and the renderer's fields of a plain point that had none.
 fn restore_entity(now: &mut Entity, saved: &Entity) {
     let kv = now.core.kv.take();
     let mut outputs = std::mem::take(&mut now.core.outputs);
+    let extra = now.extra.take().filter(|_| !now.is_sp && saved.extra.is_none());
     *now = saved.clone();
+    now.extra = now.extra.take().or(extra);
     for o in &mut now.core.outputs {
         outputs.retain(|was| !was.name.eq_ignore_ascii_case(&o.name));
     }

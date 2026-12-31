@@ -99,10 +99,7 @@ pub fn strings(v: &Json) -> Vec<String> {
 pub fn brush(b: &Json) -> Brush {
     let n: Vec<f64> = list(b)[..6].iter().map(num).collect();
     let name = b[6].as_str().unwrap();
-    Brush {
-        surface_name: name.into(),
-        ..box_brush(Vec3::new(n[0], n[1], n[2]), Vec3::new(n[3], n[4], n[5]))
-    }
+    Brush { surface_name: name.into(), ..box_brush(Vec3::new(n[0], n[1], n[2]), Vec3::new(n[3], n[4], n[5])) }
 }
 
 pub fn box_world(brushes: &Json) -> BoxWorld {

@@ -356,8 +356,7 @@ fn command(w: &mut CsWorld, r: &mut Rng, ids: &[i32], (i, t, calm): (usize, i32,
         select = if p.active_slot != 4 { 5 } else { 0 };
         buttons = u32::from(r.chance(0.9985));
         (fwd, side) = (0.0, 0.0);
-    } else if let Some(o) =
-        bomb.filter(|o| w.is_alive(id) && team == 3 && js::hypot(&[o.x - me.x, o.y - me.y]) < 90.0)
+    } else if let Some(o) = bomb.filter(|o| w.is_alive(id) && team == 3 && js::hypot(&[o.x - me.x, o.y - me.y]) < 90.0)
     {
         aim_at(h, o, -60.0);
         buttons = if r.chance(0.9985) { 32 } else { 0 };

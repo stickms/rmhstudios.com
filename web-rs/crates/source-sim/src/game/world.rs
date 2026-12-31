@@ -442,7 +442,7 @@ impl World {
 
     /// TakeHealth on any entity; `over` is DMG_IGNORE_MAXHEALTH.
     pub fn take_health(&mut self, id: i32, amount: f64, over: bool) -> f64 {
-        if self.tf_player(id).is_some() {
+        if self.is_player(id) {
             return player::take_health(self, id, amount, over);
         }
         let Some(e) = self.entity_mut(id).filter(|e| e.take_damage != DAMAGE_NO) else { return 0.0 };

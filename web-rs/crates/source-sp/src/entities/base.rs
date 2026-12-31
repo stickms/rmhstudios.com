@@ -601,12 +601,16 @@ impl SpWorld {
         let int = || atoi(i.value);
         match i.name {
             "kill" => self.remove(e),
+            // Two that are each other's parent go once (the TypeScript runs out of stack on them).
+            "killhierarchy" if self.killing.contains(&e) => {}
             "killhierarchy" => {
+                self.killing.push(e);
                 for c in self.entities() {
                     if !self[c].removed && self[c].parent == e.id {
                         self.accept_input(c, &Input { name: "killhierarchy", value: "", ..*i });
                     }
                 }
+                self.killing.pop();
                 self.remove(e);
             }
             "addoutput" => {

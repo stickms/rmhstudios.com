@@ -9,6 +9,7 @@ web-rs/crates/
   source-sim/       the simulation, server and client alike       depends on formats
   source-render/    what is drawn                                 depends on formats, sim
   source-client/    the player's side                             depends on formats, sim, render
+  source-cs/        CS:GO's rules, on the shared world            depends on formats, sim
 ```
 
 Nothing points back. A native game server links `source-sim` and `source-formats`, and neither of them may take a
@@ -113,3 +114,13 @@ back around each callback that reads the player.
 The recordings are made by `crates/source-sim/traces/*.ts`. After a change to the TypeScript they cover, record again
 (`crates/source-sim/traces/run.sh <name>`; `gen-schema` and `gen-data` write generated Rust and JSON) and mend the
 Rust until the tests pass.
+
+## CS:GO (`source-cs`)
+
+`lib/csgo-game` without its client: players, weapons, grenades, the bomb, both modes, money, networking, prediction's
+hold on a client, and the match's console. It runs in the shared `World`, which carries players of another game through
+`PlayerGame` (`game/world.rs`); the head of `source-cs/src/lib.rs` says how. 70 made-up matches of 280,000 ticks and 200
+runs of a host with a predicting client were equal tick by tick.
+
+Not written, each for want of what it stands on in the shared crates: the bots (navigation mesh), checkpoints, the match
+host beyond score and clock, the console's permissions and limits. Not tried: a real map, and the bytes of a snapshot.

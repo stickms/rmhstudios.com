@@ -146,6 +146,8 @@ pub struct SpWorld {
     bodies: Vec<(i32, BodyId)>,
     touch: touch::Touches,
     rider: movers::Rider,
+    /// Those a KillHierarchy is on its way through.
+    pub(crate) killing: Vec<Ent>,
     /// Set to keep every input that reaches an entity.
     pub dispatched: Option<Vec<Dispatched>>,
 }
@@ -270,6 +272,7 @@ impl SpWorld {
             bodies: Vec::new(),
             touch: touch::Touches::default(),
             rider: movers::Rider::default(),
+            killing: Vec::new(),
             dispatched: None,
         };
         w.world_entity = w.add(Entity::new("worldspawn", Kind::Plain));
