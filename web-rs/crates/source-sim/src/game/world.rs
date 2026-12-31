@@ -302,6 +302,8 @@ pub struct World {
     factories: HashMap<String, Factory>,
     first_round: bool,
     pub(super) touches: super::touch::Touches,
+    /// What the control points, areas, rounds and timers share.
+    pub objectives: super::objectives::Objectives,
     /// The rules' state, as their last event said.
     round_state: i32,
     initial_model_solid: Vec<bool>,
@@ -323,6 +325,7 @@ impl World {
         let mut all: HashMap<String, Factory> = super::entities::factories().collect();
         all.insert("info_player_teamspawn".into(), || Box::<super::spawn::TeamSpawn>::default());
         all.insert("tf_ammo_pack".into(), || Box::<super::pickups::DroppedAmmoPack>::default());
+        all.extend(super::objectives::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(super::projectiles::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(factories.iter().map(|&(name, f)| (name.to_lowercase(), f)));
         let start = options.start_tick.max(0);
@@ -348,6 +351,7 @@ impl World {
             factories: all,
             first_round: true,
             touches: Default::default(),
+            objectives: super::objectives::Objectives::new(),
             round_state: 0,
             initial_model_solid,
         };
@@ -837,6 +841,7 @@ impl World {
             s.1 = self.curtime;
         }
         self.spawn_map_entities(rules, true);
+        self.last_spawn.clear();
     }
 
     // ── Base behaviour ───────────────────────────────────────────────────
@@ -1303,7 +1308,8 @@ impl World {
                 continue;
             }
             let Some(s) = class.net_schema(e).and_then(schema::by_id) else { continue };
-            let rec: Vec<NetValue> = s.fields.iter().map(|f| class.net_field(e, f.name)).collect();
+            let rec: Vec<NetValue> =
+                s.fields.iter().map(|f| class.net_field_in(self, self.rules.as_ref(), e, f.name)).collect();
             let is_player = class.rules_player(e).is_some();
             let owner_id = if is_player {
                 e.id
@@ -1416,6 +1422,10 @@ impl CollisionWorld for World {
 }
 
 impl RulesWorld for World {
+    fn game_world(&mut self) -> Option<&mut World> {
+        Some(self)
+    }
+
     fn curtime(&self) -> f64 {
         self.curtime
     }

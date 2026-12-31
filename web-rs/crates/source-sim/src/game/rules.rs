@@ -102,6 +102,11 @@ pub enum RoundEvent {
 }
 
 pub trait RulesWorld {
+    /// The game world, for a mode that reads its entities; `None` for a stand-in.
+    fn game_world(&mut self) -> Option<&mut super::world::World> {
+        None
+    }
+
     fn curtime(&self) -> f64;
     /// The players in the game, ascending by entity id.
     fn players(&self) -> Vec<RulesPlayer>;

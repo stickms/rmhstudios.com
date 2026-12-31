@@ -414,6 +414,11 @@ pub trait Class: Any + Send {
         base_net_field(core, name)
     }
 
+    /// `net_field` for a class whose state is not in itself (the objectives').
+    fn net_field_in(&self, _world: &World, _rules: Option<&GameRules>, core: &EntityCore, name: &str) -> NetValue {
+        self.net_field(core, name)
+    }
+
     /// Whether `player` is sent this entity at all.
     fn transmits_to(&self, _player: i32) -> bool {
         true
