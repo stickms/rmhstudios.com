@@ -133,7 +133,7 @@ pub fn cites(at: &Address, answers: &Answers) -> Option<Drawn> {
         .enumerate()
         .map(|(i, w)| {
             view! {
-                <div data-rr-more=(i >= FIRST_ROWS).then_some("") hidden=i >= FIRST_ROWS style="display:contents">
+                <div data-rr-more=(i >= FIRST_ROWS).then_some("") hidden={i >= FIRST_ROWS} style="display:contents">
                     {row(t, w, Vec::new(), true)}
                 </div>
             }
@@ -146,7 +146,7 @@ pub fn cites(at: &Address, answers: &Answers) -> Option<Drawn> {
         let base = href("/api/rs/research-cites", &[("id", Some(&id)), ("dir", Some(&dir))]);
         let pages = ((total + per - 1) / per).min(MAX_PAGES);
         view! {
-            <button type="button" class="pp-act" data-rr-next=base data-rr-page-at="2" data-rr-pages=pages hidden=count > FIRST_ROWS>
+            <button type="button" class="pp-act" data-rr-next=base data-rr-page-at="2" data-rr-pages=pages hidden={count > FIRST_ROWS}>
                 {t.s("pp-wk-more", "Show more")}
             </button>
         }

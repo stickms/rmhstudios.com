@@ -715,7 +715,7 @@ fn shelf(t: T, item: Option<&SavedItem>, member: bool) -> impl IntoView + use<> 
                         .into_iter()
                         .map(|(value, name)| view! {
                             <label class="pp-choice-item">
-                                <input type="radio" name="rr-shelf-status" value=value checked=value == status />
+                                <input type="radio" name="rr-shelf-status" value=value checked={value == status} />
                                 <span class="pp-choice-mark" aria-hidden="true"></span>
                                 <span class="pp-choice-text">{name}</span>
                             </label>

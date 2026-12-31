@@ -3142,7 +3142,6 @@ pub static PAGES: &[Page] = &[
         description: "Papers and researchers in every field, free to read and cite, with the r-index to measure how far a result travelled.",
         sheet: Some(research::SHEET_HOME),
         asks: Some(research::home::asks),
-        early: true,
         draw: research::home::draw,
         ..research::BASE
     },
@@ -3156,7 +3155,6 @@ pub static PAGES: &[Page] = &[
         )),
         asks: Some(research::search::asks),
         data: Some("rr-cite"),
-        early: true,
         draw: research::search::draw,
         ..research::BASE
     },
@@ -3790,7 +3788,7 @@ impl Page {
 
     /// The page before its answers are in: its frame, its title and controls, and still blocks for the rest.
     pub fn early(&self, address: &Address, reader: Reader) -> Option<Body> {
-        self.markup(address, &Answers::default(), reader, true, true)
+        self.markup(address, &Answers::default(), reader, !self.bare, true)
     }
 
     /// In place of a page whose answers did not come after its frame had gone.

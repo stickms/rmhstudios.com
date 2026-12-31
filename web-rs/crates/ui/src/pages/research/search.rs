@@ -476,7 +476,7 @@ fn facets(t: T, group: Group, label: &str) -> impl IntoView + use<> {
                 _ => name,
             };
             let row = check(o.search.at(PATH), o.on, name, o.count.map(kit::fig));
-            view! { <div data-rr-more=(i >= SHOWN).then_some("") hidden=i >= SHOWN>{row}</div> }
+            view! { <div data-rr-more=(i >= SHOWN).then_some("") hidden={i >= SHOWN}>{row}</div> }
         })
         .collect_view();
     let more = (hidden > 0).then(|| {
@@ -744,7 +744,7 @@ fn lab_rows(t: T, lab: Lab, people: &[Person]) -> impl IntoView + use<> {
             let last = c.last_year.map(|y| t.with("rr-find-co-last", "latest {{year}}", &[("year", &y)]).into_owned());
             let line = [Some(shared), last].into_iter().flatten().collect::<Vec<_>>().join(" · ");
             view! {
-                <div data-rr-more=(i >= COAUTHORS).then_some("") hidden=i >= COAUTHORS style="display:contents">
+                <div data-rr-more=(i >= COAUTHORS).then_some("") hidden={i >= COAUTHORS} style="display:contents">
                     {kit::person_row(&c.id, &c.name, None, line, None)}
                 </div>
             }
