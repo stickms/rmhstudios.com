@@ -335,7 +335,7 @@ fn card(a: &Alarm, now: f64, available: &BTreeMap<String, Available>, focused: b
         view! { <p class="dk-line">{desk::badge(said.into_owned(), Tone::Bad)} {at(by.at)}</p> }
     });
     view! {
-        <li id=format!("alarm-{}", a.key) class=focused.then_some("dk-focus") aria-current=focused.then_some("true")>
+        <li id=format!("alarm-{}", a.key) class=focused.then_some("dk-focus") aria-current=focused.then_some("true") data-again="">
             <div class="dk-rows__what">
                 <p class="dk-line">
                     {desk::badge(sev, if a.sev <= 2 { Tone::Bad } else { Tone::Warn })} {phase} <code>{a.key.clone()}</code>
@@ -386,8 +386,8 @@ fn chart(s: &Series, deploys: &[Deploy]) -> AnyView {
     let line = s.points.iter().map(|p| format!("{:.1},{:.1}", x(p.t), y(p.v))).collect::<Vec<_>>().join(" ");
     let marks: Vec<&Deploy> = deploys.iter().filter(|d| d.at >= t0 && d.at <= t1).collect();
     let label = t.with(
-        "chart-label",
-        "{{title}}, latest {{value}}. Use the arrow keys to read earlier points.",
+        "chart-label-data",
+        "{{title}}, latest {{value}}. Open Show data to read earlier points.",
         &[("title", &title), ("value", &value(latest, &s.unit))],
     );
     let thresholds = s
@@ -696,5 +696,10 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
             {rules}
         },
     );
-    desk::page(address, answers, frame, view! { {figures} {alarms} {beats} {metrics} {rules} })
+    let said = t.s("refreshed", "Updated {{when}} · refreshes every 30s");
+    let updated = match said.split_once("{{when}}") {
+        Some((before, after)) => view! { <p class="dk-note">{before} {at(now)} {after}</p> }.into_any(),
+        None => view! { <p class="dk-note">{said}</p> }.into_any(),
+    };
+    desk::page(address, answers, frame, view! { {updated} {figures} {alarms} {beats} {metrics} {rules} })
 }

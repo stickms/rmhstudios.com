@@ -5,9 +5,10 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::super::{Answers, Drawn};
-use super::desk::{self, Act, Frame, Tone};
+use super::desk::{self, Act, Frame};
 use crate::address::{Address, segment};
 use crate::i18n::use_t;
+use crate::icons::{Icon, icon};
 
 #[derive(Deserialize)]
 struct Held {
@@ -52,7 +53,7 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
         }
         Some(held) => {
             let rows = held.listings.into_iter().map(row).collect_view();
-            view! { <ul class="dk-rows">{rows}</ul> }.into_any()
+            view! { <ul class="dk-rows" data-stale="">{rows}</ul> }.into_any()
         }
     };
     let frame = Frame::of("/admin/market").title(t.s("market-review-title", "Marketplace Review")).about(t.s(
@@ -68,6 +69,8 @@ fn row(listing: Listing) -> AnyView {
     let name = listing.item.map_or(listing.item_id, |item| item.name);
     let seller =
         listing.seller.handle.or(listing.seller.name).unwrap_or_else(|| listing.seller.id.chars().take(6).collect());
+    let listed = t.s("market-review-listed", "listed {{when}}");
+    let listed = listed.split_once("{{when}}").unwrap_or((listed, ""));
     let median = match listing.median_coins {
         None => t.s("market-review-no-median", "No sales of this item in the last 30 days").to_owned(),
         Some(median) => t
@@ -83,11 +86,14 @@ fn row(listing: Listing) -> AnyView {
             <div class="dk-rows__what">
                 <p class="dk-line">
                     <b dir="auto">{name}</b>
-                    {desk::badge(desk::decimal(listing.price_coins), Tone::Warn)}
+                    <span class="dk-badge" data-tone="plain">
+                        {icon(Icon::Coins, "h-4 w-4")}
+                        {desk::decimal(listing.price_coins)}
+                    </span>
                 </p>
                 <p class="dk-line dk-note">
                     <span>"@" {seller}</span>
-                    <span>{desk::when(&listing.created_at)}</span>
+                    <span>{listed.0} {desk::when(&listing.created_at)} {listed.1}</span>
                 </p>
                 <p class="dk-note">{median}</p>
             </div>
