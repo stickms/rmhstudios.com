@@ -239,9 +239,7 @@ function faces() {
   const source = readFileSync('lib/appearance/font-assets.gen.ts', 'utf8');
   const paths = source.matchAll(/^ {2}'([\w-]+)': \{ sheet: '[^']+', latin: '[^']*\/([^'/]+)\.woff2' \}/gm);
   const sheet = { ...sheets(false), ...sheets(true) };
-  const all = Object.fromEntries(
-    [...paths].map(([, id, latin]) => [id, { sheet: sheet[id!]!, latin: asset(latin!, 'woff2') }]),
-  );
+  const all = Object.fromEntries([...paths].map(([, id, latin]) => [id, { sheet: sheet[id!]!, latin: asset(latin!, 'woff2') }]));
   if (Object.keys(all).length !== FONT_CATALOGUE.length) throw new Error('font-assets.gen.ts does not list every face');
   return all;
 }
@@ -306,10 +304,7 @@ function catalogue() {
         const icon = catalogIconPath(entry);
         const { title, description, href } = entry;
         return [
-          [
-            id,
-            { isGame: gameIds.has(id), title, line: description, href, icon: icon ? iconVariantUrl(icon, 160) : null },
-          ],
+          [id, { isGame: gameIds.has(id), title, line: description, href, icon: icon ? iconVariantUrl(icon, 160) : null }],
         ];
       }),
     ),
