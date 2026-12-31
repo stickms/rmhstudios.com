@@ -1,15 +1,17 @@
-//! Where the room asks for the watch-party games (`components/rmhtube/party/PartyLauncher.tsx`): the button in the
-//! header, the panel it opens, and what lies over the video. They are written apart, under `ui/party*`; until they
-//! are, these are empty, and `page.json` leaves the room to React.
+//! Where the room draws the watch-party games (`party.rs`): the button in the header with the panel it opens, and what
+//! lies over the video.
 
 use kit::{Html, html};
 
+use super::super::party::Party;
+use crate::engine::types::Room;
+
 /// `<PartyLauncher />`, in the header's row of buttons.
-pub fn launcher() -> Html {
-    html! {}
+pub fn launcher(party: &Party, room: &Room) -> Html {
+    html! { (party.launcher()) (party.panel(room)) }
 }
 
 /// `<PartyOverlaySlot />`, over the video.
-pub fn overlay() -> Html {
-    html! {}
+pub fn overlay(party: &Party) -> Html {
+    party.overlay()
 }

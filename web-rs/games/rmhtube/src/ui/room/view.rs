@@ -98,7 +98,7 @@ fn page(ui: &RoomUi, app_: &Stage, room: &Room, now: f64) -> Html {
     let host = room.is_host();
     let player = html! {
         (controls::player(ui, app_, room))
-        (party_slot::overlay())
+        (party_slot::overlay(&ui.party))
     };
     let ban = t.s("ban-list", "Ban List");
     let invite = t.s("create-invite", "Create Invite");
@@ -112,7 +112,7 @@ fn page(ui: &RoomUi, app_: &Stage, room: &Room, now: f64) -> Html {
                         button data-key="ban" type="button" data-do=(act(Msg::Open(Panel::BanList))) class=(ICON_BUTTON) title=(ban) aria-label=(ban) { (icon("ban", "h-5 w-5")) }
                         button data-key="invite" type="button" data-do=(act(Msg::Open(Panel::Invite))) class=(ICON_BUTTON) title=(invite) aria-label=(invite) { (icon("link-2", "h-5 w-5")) }
                     }
-                    (party_slot::launcher())
+                    (party_slot::launcher(&ui.party, room))
                     button data-key="settings" type="button" data-do=(act(Msg::Open(Panel::Settings))) class=(ICON_BUTTON) title=(settings) aria-label=(settings) { (icon("settings", "h-5 w-5")) }
                 }
             }

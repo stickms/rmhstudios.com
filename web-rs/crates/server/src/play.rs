@@ -45,6 +45,9 @@ pub struct Game {
     /// The hub the game plays on, when it is not the site's.
     #[serde(default)]
     hub: Option<Value>,
+    /// Scripts of the page's own, loaded before the game's.
+    #[serde(default)]
+    scripts: Vec<String>,
     css: String,
     cover: String,
     #[serde(skip)]
@@ -215,6 +218,10 @@ impl Games {
         if !words.is_empty() {
             let _ =
                 write!(html, r#"<script type="application/json" id="play-words">{}</script>"#, block(&words.into()));
+        }
+        // Module scripts run in the order they stand: the game finds what they set up.
+        for script in &game.scripts {
+            let _ = write!(html, r#"<script type="module" src="{script}"></script>"#);
         }
         let _ = write!(
             html,

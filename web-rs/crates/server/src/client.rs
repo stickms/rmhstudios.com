@@ -73,6 +73,7 @@ impl Client {
     pub fn add(&mut self, files: impl Iterator<Item = (String, Bytes)>) {
         self.files.extend(files.map(|(name, plain)| {
             let kind = match name.rsplit('.').next() {
+                Some("js") => SCRIPT,
                 Some("woff2") => "font/woff2",
                 Some("webp") => "image/webp",
                 Some("png") => "image/png",

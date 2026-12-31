@@ -8,7 +8,7 @@
  *   files/<name>-<hash>.<ext>    what the sheets name: the faces
  */
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -52,6 +52,11 @@ interface PageFile {
   folders?: [string, string, string, string][];
   /** A hub of the page's own origin: the variable its React client reads (`VITE_RMHTUBE_SOCKET_URL`). */
   hub?: string;
+  /**
+   * A script of the page's own, beside the game's WebAssembly: what only a library can do (the players of others).
+   * Bundled here, where the site's packages are.
+   */
+  shim?: string;
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -122,6 +127,34 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
   return out.trim().replaceAll('</style', '<\\/style');
 }
 
+/** The game's own script and the parts it asks for later, among the files; the address of the one to load. */
+async function shimOf(id: string, file: string, files: Map<string, Buffer>): Promise<string> {
+  // The elements `react-player` plays others' videos with are its own dependencies.
+  const players = dirname(realpathSync(join(ROOT, 'node_modules/react-player')));
+  const built = await build({
+    entryPoints: [join(GAMES, id, file)],
+    bundle: true,
+    splitting: true,
+    format: 'esm',
+    target: 'es2022',
+    minify: true,
+    write: false,
+    outdir: '/',
+    entryNames: `${id}-[name]-[hash]`,
+    chunkNames: `${id}-[name]-[hash]`,
+    nodePaths: [players],
+    tsconfig: join(ROOT, 'tsconfig.json'),
+    define: { 'process.env.NODE_ENV': '"production"' },
+    legalComments: 'none',
+    logLevel: 'error',
+    metafile: true,
+  });
+  for (const out of built.outputFiles) files.set(basename(out.path), Buffer.from(out.contents));
+  const entry = Object.entries(built.metafile.outputs).find(([, out]) => out.entryPoint?.endsWith(file));
+  if (!entry) throw new Error(`${id}: ${file} made no script`);
+  return FILES + basename(entry[0]);
+}
+
 async function page(id: string, files: Map<string, Buffer>) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
   const manifest = join(ROOT, 'features', id, 'feature.ts');
@@ -161,6 +194,7 @@ async function page(id: string, files: Map<string, Buffer>) {
       if (!file) throw new Error(`${id}: its sheet has no face called ${name}`);
       return FILES + file;
     }),
+    scripts: own.shim ? [await shimOf(id, own.shim, files)] : [],
     css,
     cover: existsSync(cover) ? readFileSync(cover, 'utf8') : '',
   };

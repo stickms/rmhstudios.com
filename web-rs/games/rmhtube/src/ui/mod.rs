@@ -154,6 +154,8 @@ pub struct Stage {
     pub room: Option<Box<room::RoomUi>>,
     /// The viewer's subtitle choice, as stored.
     kept_subtitles: Option<String>,
+    /// Whether the viewer keeps timed comments off, as stored.
+    kept_timed: Option<String>,
     status: Status,
     own: Own,
     code: String,
@@ -430,6 +432,7 @@ impl Stage {
         Self {
             room: None,
             kept_subtitles: start.read(room::SUBTITLE_KEY),
+            kept_timed: start.read(party::SHOW_KEY),
             party_page: None,
             status,
             own: Own::read(start.read(KEY).as_deref()),
@@ -480,6 +483,8 @@ impl Game for Stage {
         let mut stage = Self::empty(start, cx, status);
         stage.flash(start, cx);
         if let Some(code) = party_page::code_of(start.path()) {
+            // React's party page dials no hub: no dot of one, and no strip while it is dialled.
+            stage.status = Status::Idle;
             stage.party_page = Some(party_page::Page::new(code, cx));
             cx.get("/api/rmhtube/subscriptions", Msg::Hosts);
             return stage;
@@ -652,7 +657,12 @@ impl Game for Stage {
             Msg::SaveParty => self.save_party(cx),
             Msg::PartySaved(answer) => self.party_saved(cx, answer),
             Msg::PartyPage(msg) => self.party_update(msg, cx),
-            Msg::Party(_) => {}
+            Msg::Party(msg) => {
+                if let Some(mut room) = self.room.take() {
+                    room.games(self, msg, cx);
+                    self.room = Some(room);
+                }
+            }
             Msg::Close => self.dialog = None,
             Msg::Room(msg) => {
                 if let Some(mut room) = self.room.take() {

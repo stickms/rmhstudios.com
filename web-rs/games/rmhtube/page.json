@@ -14,9 +14,16 @@
     "c-moderation",
     "my-reports",
     "tube-room-reports",
+    "tube-chat-reports",
+    "rmhtube-playlists",
+    "rmhtube-subtitles",
+    "feed",
+    "f-safety",
     "shared"
   ],
   "member": true,
+  "most": 260,
+  "shim": "shim/room.ts",
   "folders": [
     ["party", "RMH Tube watch party | RMH Studios", "A scheduled watch party on RMH Tube: when it starts, who is going, and a link to join.", "RMH Tube on RMH Studios."]
   ],

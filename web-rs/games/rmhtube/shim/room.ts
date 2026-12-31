@@ -23,7 +23,6 @@ import {
   EMOJI_CATEGORIES,
 } from '../../../../lib/emoji/catalog';
 import shortcodes from '../../../../lib/emoji/shortcodes.json';
-import { mediaKey } from '../../../../lib/rmhtube/party';
 import { bindMediaElement, clearMediaSession, setMediaHandlers, setMediaMeta } from '../../../../lib/media/media-session';
 
 type Media = HTMLVideoElement & { config?: unknown };
@@ -414,7 +413,6 @@ const shim = {
   },
   label: (raw: string) => normalizeLabel(raw) ?? '',
   lang: (raw: string) => normalizeLang(raw) ?? '',
-  media_key: (url: string) => mediaKey(url),
   time: (at: string) => new Date(Number(at)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
   list: (names: string) => {
     const all = JSON.parse(names) as string[];

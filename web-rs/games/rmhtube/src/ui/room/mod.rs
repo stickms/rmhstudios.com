@@ -266,6 +266,8 @@ pub struct RoomUi {
     pub origin: String,
     pub floating: Vec<(u32, String, f64)>,
     pub chat: chat::State,
+    /// The watch-party games (`party.rs`).
+    pub party: super::party::Party,
     pub members: members::State,
     typing: BTreeMap<String, u32>,
     pub toured: u32,
@@ -366,6 +368,7 @@ impl RoomUi {
             origin: page.origin,
             floating: Vec::new(),
             chat: chat::State::default(),
+            party: super::party::Party::new(app_.kept_timed.as_deref()),
             members: members::State::default(),
             typing: BTreeMap::new(),
             toured: 0,
@@ -570,6 +573,7 @@ impl RoomUi {
     /// After anything that may have changed the room: the player, the subtitles, the media keys.
     fn sync_to_room(&mut self, app_: &mut Stage, cx: &mut Cx<App>, before: (Option<String>, bool, f64, f64)) {
         let Some(room) = &self.room else { return };
+        self.party.follow(cx, room);
         let item = room.current_item.clone();
         let (leader, rate, rev) = (room.is_leader(), room.video_state.playback_rate, room.video_state.rev);
         let id = item.as_ref().map(|i| i.id.clone());
@@ -695,7 +699,6 @@ impl RoomUi {
                 chat::unresolved(self, cx);
                 if first {
                     cx.store(WENT, &self.code);
-                    cx.emit("rmhtube:party:sync", &Nothing {});
                     self.remember(app_, cx);
                 }
             }
@@ -844,6 +847,11 @@ impl RoomUi {
             "rmhtube:room:not_in_room" => {
                 if self.room.is_some() {
                     self.drop_room(cx);
+                }
+            }
+            "rmhtube:party:state" => {
+                if let Some((kind, text)) = self.party.heard(data) {
+                    app_.toast(cx, kind, text);
                 }
             }
             "rmhtube:room:kicked" => {
@@ -1238,8 +1246,7 @@ impl RoomUi {
             }
             Msg::Heat(url) => {
                 if url == self.heat_of {
-                    let key = call("media_key", &[&url]);
-                    let key = if key.is_empty() { url.clone() } else { key };
+                    let key = crate::engine::party::media_key(&url);
                     let path = ["/api/rmhtube/heat?url=", &super::encode(&key)].concat();
                     cx.get(&path, move |answer| app(Msg::HeatFound(Box::new((url, answer)))));
                 }
@@ -1345,6 +1352,15 @@ impl RoomUi {
         (key.key == "Escape").then(|| {
             if self.sheet.is_some() { Msg::Close } else { Msg::Port("escape".into()) }
         })
+    }
+
+    /// A press or an answer of the watch-party games.
+    pub fn games(&mut self, app_: &mut Stage, msg: super::party::Msg, cx: &mut Cx<App>) {
+        let now = self.server_now(cx.clock);
+        let Some(room) = &self.room else { return };
+        if let Some((kind, text)) = self.party.update(msg, cx, room, now) {
+            app_.toast(cx, kind, text);
+        }
     }
 
     pub fn view(&self, app_: &Stage) -> kit::Html {
