@@ -23,7 +23,15 @@ const plan = (seed: number, settings: Plan['settings'], ids: string[], skill: nu
           ? g.chance(0.1)
             ? { type: 'tap', pad: next, more: 1 }
             : { pad: next }
-          : g.pick<unknown>([{ pad: (next + 1) % 4 }, { pad: 4 }, { pad: 1.5 }, { pad: '1' }, { type: 'x', pad: 1 }, null, 2]);
+          : g.pick<unknown>([
+              { pad: (next + 1) % 4 },
+              { pad: 4 },
+              { pad: 1.5 },
+              { pad: '1' },
+              { type: 'x', pad: 1 },
+              null,
+              2,
+            ]);
         await g.input(user, g.chance(0.9) ? 'tap' : g.pick(['input', 'poke']), data, g.pick([50, 200, 900]));
       } else if (what === 1) await g.wait(g.pick([700, 3000, 9000]));
       else if (what === 2) await g.state(g.chance(0.6) ? user : null);

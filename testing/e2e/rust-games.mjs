@@ -142,26 +142,30 @@ async function page(browser, game, size, who, cookies, path = game.path) {
     // A game with a scene builds it first; what is missing is said below.
     await page.waitForSelector(wayOut(game.back), { state: 'attached', timeout: 8000 }).catch(() => {});
     wrong.push(
-      ...(await page.evaluate(([ground, back, way]) => {
-        const out = [];
-        if (document.getElementById('play-wait')) out.push('the loading frame is still there');
-        if (document.querySelector('link[rel=stylesheet],[data-rmh-css],[data-rmh-site],[data-rmh-planet]'))
-          out.push('something of the site is on the page');
-        const other = ground && window.__frames.find((frame) => frame.ground !== ground);
-        if (other) out.push(`a frame at ${other.at.toFixed(0)} ms had the ground ${other.ground}`);
-        const over = document.documentElement.scrollWidth - innerWidth;
-        if (over > 0) out.push(`${over}px wider than the window`);
-        for (const control of document.querySelectorAll('button,a[href],input,select')) {
-          // A file field that a button presses is nobody's to find.
-          if (control.closest('[aria-hidden=true],[hidden]')) continue;
-          const says = control.getAttribute('aria-label') || control.textContent.trim() || control.title;
-          if (!says && !control.labels?.length) out.push(`no name: ${control.outerHTML.slice(0, 120)}`);
-        }
-        if (back && !document.querySelector(way)) out.push(`no way back to ${back}`);
-        // One with `data-gone` has given its place to something else.
-        for (const img of document.images) if (img.complete && !img.naturalWidth && !('gone' in img.dataset)) out.push(`broken: ${img.src}`);
-        return out;
-      }, [rgb(game.ground), path === game.path && game.back, wayOut(game.back)])),
+      ...(await page.evaluate(
+        ([ground, back, way]) => {
+          const out = [];
+          if (document.getElementById('play-wait')) out.push('the loading frame is still there');
+          if (document.querySelector('link[rel=stylesheet],[data-rmh-css],[data-rmh-site],[data-rmh-planet]'))
+            out.push('something of the site is on the page');
+          const other = ground && window.__frames.find((frame) => frame.ground !== ground);
+          if (other) out.push(`a frame at ${other.at.toFixed(0)} ms had the ground ${other.ground}`);
+          const over = document.documentElement.scrollWidth - innerWidth;
+          if (over > 0) out.push(`${over}px wider than the window`);
+          for (const control of document.querySelectorAll('button,a[href],input,select')) {
+            // A file field that a button presses is nobody's to find.
+            if (control.closest('[aria-hidden=true],[hidden]')) continue;
+            const says = control.getAttribute('aria-label') || control.textContent.trim() || control.title;
+            if (!says && !control.labels?.length) out.push(`no name: ${control.outerHTML.slice(0, 120)}`);
+          }
+          if (back && !document.querySelector(way)) out.push(`no way back to ${back}`);
+          // One with `data-gone` has given its place to something else.
+          for (const img of document.images)
+            if (img.complete && !img.naturalWidth && !('gone' in img.dataset)) out.push(`broken: ${img.src}`);
+          return out;
+        },
+        [rgb(game.ground), path === game.path && game.back, wayOut(game.back)],
+      )),
     );
   } catch (error) {
     wrong.push(String(error).split('\n')[0]);
@@ -192,7 +196,10 @@ async function turnedAway(browser, game) {
   const { pathname } = new URL(page.url());
   await context.close();
   // The page it leads to is the site's, with its own concerns.
-  say(`${game.id}, a visitor is asked to sign in`, pathname === '/login' ? [] : [`a visitor is at ${pathname}`, ...wrong]);
+  say(
+    `${game.id}, a visitor is asked to sign in`,
+    pathname === '/login' ? [] : [`a visitor is at ${pathname}`, ...wrong],
+  );
 }
 
 /** The way out: a link, or the button of a game whose engine only a new document gives back. */
@@ -216,7 +223,10 @@ async function moves(browser, game, cookies) {
     }, game.path);
     await started(page);
     await page.waitForTimeout(400);
-    const other = await page.evaluate((ground) => ground && window.__frames.find((f) => f.ground !== ground), rgb(game.ground));
+    const other = await page.evaluate(
+      (ground) => ground && window.__frames.find((f) => f.ground !== ground),
+      rgb(game.ground),
+    );
     if (other) wrong.push(`on the way in, a frame had the ground ${other.ground}`);
     await page.goBack();
     await page.waitForSelector('main h1');
@@ -283,8 +293,7 @@ for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
       ...(game.members ? [turnedAway(browser, game)] : []),
       arabic(browser, game, as),
     ]);
-    for (const path of game.more)
-      await Promise.all(SIZES.flatMap((size) => both(size, path)));
+    for (const path of game.more) await Promise.all(SIZES.flatMap((size) => both(size, path)));
     await Promise.all([moves(browser, game, as), failures(browser, game, as)]);
     const own = new URL(`${game.id}/e2e.mjs`, GAMES);
     if (existsSync(own)) {

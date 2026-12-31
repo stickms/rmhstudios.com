@@ -58,9 +58,7 @@ pub fn shown_scores(state: &State) -> (f64, f64) {
     let round = &state.round;
     let new = round.win.as_ref().filter(|win| win.round_complete && win.since.is_some_and(|since| since < 2.0));
     match new {
-        Some(win) => {
-            (win.red_score_before.unwrap_or(win.red_score), win.blue_score_before.unwrap_or(win.blue_score))
-        }
+        Some(win) => (win.red_score_before.unwrap_or(win.red_score), win.blue_score_before.unwrap_or(win.blue_score)),
         None => (round.red_score, round.blue_score),
     }
 }
@@ -161,7 +159,8 @@ impl Part for MatchBar<'_> {
             "roundcounter" => lights(&self.live),
             "teamstatus" if !self.portraits.is_empty() => {
                 let one = |one: &Portrait| {
-                    let numbers = [f64::from(one.id), f64::from(one.team), one.place as f64, step(one.drop), one.health];
+                    let numbers =
+                        [f64::from(one.id), f64::from(one.team), one.place as f64, step(one.drop), one.health];
                     let numbers = numbers.map(show).join(",");
                     [numbers.as_str(), if one.is_local { ",l," } else { "," }, &one.image, ",", &one.respawn].concat()
                 };
@@ -213,9 +212,8 @@ fn lights<'a>(live: &Live<'a>) -> Option<Drawing<'a>> {
 
 fn portrait(rect: Rect, brush: &Brush, one: &Portrait, count: usize) -> Layer {
     let blue = one.team == TF_TEAM_BLUE;
-    let block = |path: &[&str]| -> Props {
-        at(brush.source, FILE, &[&["TeamStatus"], path].concat()).unwrap_or_default()
-    };
+    let block =
+        |path: &[&str]| -> Props { at(brush.source, FILE, &[&["TeamStatus"], path].concat()).unwrap_or_default() };
     let status = block(&[]);
     let panels = block(&["playerpanels_kv"]);
     let of = |name: &str| block(&["playerpanels_kv", name]);
@@ -284,7 +282,8 @@ fn portrait(rect: Rect, brush: &Brush, one: &Portrait, count: usize) -> Layer {
     if !one.respawn.is_empty() && one.drop > 0.0 {
         let label = of("respawntime");
         let own = label.get("fgcolor_override").or_else(|| label.get("fgcolor")).unwrap_or("Label.TextColor");
-        let set = Set { font: label.get("font"), color: Some(brush.color(Some(own), super::brush::TAN)), ..Set::default() };
+        let set =
+            Set { font: label.get("font"), color: Some(brush.color(Some(own), super::brush::TAN)), ..Set::default() };
         let rect = Rect { y: panel.y + round(brush.px(21.0) * one.drop), ..brush.place(&label, panel) };
         ops.push(brush.text(rect, one.respawn.clone(), set));
     }

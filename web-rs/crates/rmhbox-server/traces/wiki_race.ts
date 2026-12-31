@@ -11,19 +11,151 @@ let state = 12345;
 const roll = (n: number) => (state = (state * 48271) % 2147483647) % n;
 const of = <T>(list: T[]) => list[roll(list.length)];
 
-const tags = ['a', 'A', 'img', 'p', 'P', 'div', 'span', 'b', 'i', 'li', 'ul', 'ol', 'table', 'tr', 'td', 'th', 'tbody',
-  'thead', 'h2', 'dt', 'dd', 'dl', 'script', 'style', 'textarea', 'option', 'select', 'noscript', 'nav', 'footer',
-  'iframe', 'svg', 'math', 'object', 'br', 'hr', 'wbr', 'col', 'center', 'plaintext', 'title', 'template', 'form',
-  'input', 'meta', 'link', 'base', 'sup', 'ruby', 'rt', 'figure', 'x-y', 'a:b', 'ſ'];
-const attrNames = ['href', 'HREF', 'src', 'SRC', 'class', 'Class', 'alt', 'width', 'height', 'colspan', 'rowspan',
-  'data-wiki-target', 'onerror', 'onclick', 'style', 'id', 'srcset', '__proto__', '=x', 'href', 'class'];
-const attrValues = ['./Paris', './Caf%C3%A9', './Bad%E0%A4%A', './A#b', './File:X', 'javascript:alert(1)', 'http://x.test/a.png',
-  '//x.test/a.png', 'HTTPS://x.test/a', 'data:image/svg+xml,<svg onload=alert(1)>', 'mw-editsection', 'mw-ref reference',
-  'stripped-link', '"><script>alert(1)</script>', "'><img src=x onerror=alert(1)>", '&quot;&gt;&lt;', '&amp', '&ampx', '&amp=1',
-  '&#x3c;script&#62;', '&#128;', '&#0;', '&#xD800;', '&#99999999;', '&notin;', '&notit;', '&copy', '&nbsp;', './%22onmouseover=%22x',
-  '10', '', 'a b', './', 'é 日本', './a&amp;b', '&lt;/a>', 'x>y'];
-const texts = ['hi', ' ', '\n', 'a < b', '1 > 0', '&', '&amp;', '&lt;script&gt;', '&nbsp', '&#x27;', '"quoted"', "'", '<', '>', '</',
-  '<!-- c -->', '<!---->', '<!-->', '<!-- unterminated', '<!DOCTYPE html>', '<?xml ?>', '<![CDATA[<b>x</b>]]>', '<![CDATA[', 'é日本🎉', '= "'];
+const tags = [
+  'a',
+  'A',
+  'img',
+  'p',
+  'P',
+  'div',
+  'span',
+  'b',
+  'i',
+  'li',
+  'ul',
+  'ol',
+  'table',
+  'tr',
+  'td',
+  'th',
+  'tbody',
+  'thead',
+  'h2',
+  'dt',
+  'dd',
+  'dl',
+  'script',
+  'style',
+  'textarea',
+  'option',
+  'select',
+  'noscript',
+  'nav',
+  'footer',
+  'iframe',
+  'svg',
+  'math',
+  'object',
+  'br',
+  'hr',
+  'wbr',
+  'col',
+  'center',
+  'plaintext',
+  'title',
+  'template',
+  'form',
+  'input',
+  'meta',
+  'link',
+  'base',
+  'sup',
+  'ruby',
+  'rt',
+  'figure',
+  'x-y',
+  'a:b',
+  'ſ',
+];
+const attrNames = [
+  'href',
+  'HREF',
+  'src',
+  'SRC',
+  'class',
+  'Class',
+  'alt',
+  'width',
+  'height',
+  'colspan',
+  'rowspan',
+  'data-wiki-target',
+  'onerror',
+  'onclick',
+  'style',
+  'id',
+  'srcset',
+  '__proto__',
+  '=x',
+  'href',
+  'class',
+];
+const attrValues = [
+  './Paris',
+  './Caf%C3%A9',
+  './Bad%E0%A4%A',
+  './A#b',
+  './File:X',
+  'javascript:alert(1)',
+  'http://x.test/a.png',
+  '//x.test/a.png',
+  'HTTPS://x.test/a',
+  'data:image/svg+xml,<svg onload=alert(1)>',
+  'mw-editsection',
+  'mw-ref reference',
+  'stripped-link',
+  '"><script>alert(1)</script>',
+  "'><img src=x onerror=alert(1)>",
+  '&quot;&gt;&lt;',
+  '&amp',
+  '&ampx',
+  '&amp=1',
+  '&#x3c;script&#62;',
+  '&#128;',
+  '&#0;',
+  '&#xD800;',
+  '&#99999999;',
+  '&notin;',
+  '&notit;',
+  '&copy',
+  '&nbsp;',
+  './%22onmouseover=%22x',
+  '10',
+  '',
+  'a b',
+  './',
+  'é 日本',
+  './a&amp;b',
+  '&lt;/a>',
+  'x>y',
+];
+const texts = [
+  'hi',
+  ' ',
+  '\n',
+  'a < b',
+  '1 > 0',
+  '&',
+  '&amp;',
+  '&lt;script&gt;',
+  '&nbsp',
+  '&#x27;',
+  '"quoted"',
+  "'",
+  '<',
+  '>',
+  '</',
+  '<!-- c -->',
+  '<!---->',
+  '<!-->',
+  '<!-- unterminated',
+  '<!DOCTYPE html>',
+  '<?xml ?>',
+  '<![CDATA[<b>x</b>]]>',
+  '<![CDATA[',
+  'é日本🎉',
+  '= "',
+];
 
 function piece(depth: number): string {
   const kind = roll(10);
@@ -34,7 +166,8 @@ function piece(depth: number): string {
     const name = of(attrNames);
     const value = of(attrValues);
     const quote = of(['"', "'", '']);
-    attrs += of([' ', ' ', '\n', '  ']) + (roll(8) === 0 ? name : `${name}${of(['=', '=', ' = '])}${quote}${value}${quote}`);
+    attrs +=
+      of([' ', ' ', '\n', '  ']) + (roll(8) === 0 ? name : `${name}${of(['=', '=', ' = '])}${quote}${value}${quote}`);
   }
   const end = of(['>', '>', '>', '/>', ' >', '']);
   let inner = '';
@@ -96,7 +229,8 @@ async function answer(g: Game) {
   let status = 200;
   if (g.chance(0.08)) status = 404;
   let url = next.url;
-  if (g.chance(0.12)) url = `${next.url.split('/page/html/')[0]}/page/html/${encodeURIComponent(g.chance(0.3) ? goal : `${title}_x`)}`;
+  if (g.chance(0.12))
+    url = `${next.url.split('/page/html/')[0]}/page/html/${encodeURIComponent(g.chance(0.3) ? goal : `${title}_x`)}`;
   const links = [g.pick(places), g.pick(places), g.pick(places)];
   if (g.chance(0.35)) links.push(goal);
   const text = `<p>${title.replace(/[<&]/g, '')}</p>${links.map((l) => `<a href="./${encodeURIComponent(l)}">${l}</a>`).join(' ')}<script>x</script>`;
@@ -121,13 +255,22 @@ async function play(g: Game) {
       const links = [...(ps?.currentArticleLinks ?? [])] as string[];
       const goal = h.state.articlePair.targetArticle.title as string;
       const target = links.includes(goal) && g.chance(0.6) ? goal : links.length ? g.pick(links) : 'Nowhere';
-      await g.input(user, 'NAVIGATE', { targetTitle: g.chance(0.1) ? ` ${target} ` : target }, g.pick([20, 100, 700, 2500]));
+      await g.input(
+        user,
+        'NAVIGATE',
+        { targetTitle: g.chance(0.1) ? ` ${target} ` : target },
+        g.pick([20, 100, 700, 2500]),
+      );
     } else if (act === 6 && ps) {
       const index = g.pick([0, 0, 1, ps.path.length - 1, ps.path.length, -1, 0.5]);
       const title = g.chance(0.85) ? (ps.path[index] ?? 'x') : 'wrong';
       await g.input(user, 'GO_BACK', { targetTitle: title, pathIndex: index }, g.pick([50, 1500]));
     } else if (act === 7) {
-      await g.input(user, g.pick(['NAVIGATE', 'GO_BACK']), g.pick([{}, null, { targetTitle: '' }, { targetTitle: 'x'.repeat(301) }, []]));
+      await g.input(
+        user,
+        g.pick(['NAVIGATE', 'GO_BACK']),
+        g.pick([{}, null, { targetTitle: '' }, { targetTitle: 'x'.repeat(301) }, []]),
+      );
       if (g.chance(0.3)) await g.input('zed', 'NAVIGATE', { targetTitle: 'Aa' });
     } else if (act === 8 && g.chance(0.4)) {
       await g.op('pause');

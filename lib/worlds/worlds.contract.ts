@@ -1,6 +1,7 @@
 /** The worlds API, for the site's pages. A game reads docs/hosted-worlds.md, which says the same in words. */
 import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
+import type { WorldGame } from '@/lib/worlds/games';
 import type {
   banWorldBody,
   beatWorldBody,
@@ -17,6 +18,7 @@ import type {
 
 export interface World {
   id: string;
+  game: WorldGame;
   name: string;
   owner: { id: string; name: string; handle: string | null };
   visibility: 'public' | 'unlisted';

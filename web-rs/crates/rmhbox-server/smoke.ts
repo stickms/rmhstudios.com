@@ -98,7 +98,10 @@ try {
   const b = client({ token: `${run}bt` });
   await b.wait('rmhbox:lobby:not_in_lobby');
   b.socket.emit('rmhbox:lobby:browse', {});
-  ok((await b.wait('rmhbox:lobby:browse_result')).lobbies.some((l: any) => l.lobbyId === lobbyId), 'browse');
+  ok(
+    (await b.wait('rmhbox:lobby:browse_result')).lobbies.some((l: any) => l.lobbyId === lobbyId),
+    'browse',
+  );
   b.socket.emit('rmhbox:lobby:join', { lobbyId });
   await b.wait('rmhbox:lobby:state_snapshot');
   b.socket.emit('rmhbox:lobby:chat', { lobbyId, content: 'hello <there>' });
@@ -139,10 +142,9 @@ try {
     ));
   }
   await new Promise((r) => setTimeout(r, 300));
-  const { rows: profiles } = await db.query(
-    `SELECT * FROM "rmhbox_profile" WHERE "userId" LIKE $1 ORDER BY "userId"`,
-    [`${run}%`],
-  );
+  const { rows: profiles } = await db.query(`SELECT * FROM "rmhbox_profile" WHERE "userId" LIKE $1 ORDER BY "userId"`, [
+    `${run}%`,
+  ]);
   ok(matches.length === 1 && matches[0].playerCount === 2, 'the match is stored');
   ok(profiles.length === 2 && profiles[0].totalGamesPlayed === 1, 'both profiles');
   ok(profiles[0].minigameStats['rhyme-time'].gamesPlayed === 1, 'minigame stats');

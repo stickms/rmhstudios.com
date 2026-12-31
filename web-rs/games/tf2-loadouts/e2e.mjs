@@ -5,10 +5,18 @@ const LOADOUTS = '/api/tf2-loadout/loadouts';
 
 /** A pyramid as a model file, so that something stands there without the game's own files. */
 function model() {
-  const corners = [[-8, 0, -8], [8, 0, -8], [8, 0, 8], [-8, 0, 8], [0, 24, 0]];
+  const corners = [
+    [-8, 0, -8],
+    [8, 0, -8],
+    [8, 0, 8],
+    [-8, 0, 8],
+    [0, 24, 0],
+  ];
   const sides = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4, 0, 2, 1, 0, 3, 2];
   const at = Buffer.from(new Float32Array(sides.flatMap((corner) => corners[corner])).buffer);
-  const out = Buffer.from(new Float32Array(sides.flatMap((corner) => [corners[corner][0] / 12, 0.5, corners[corner][2] / 12])).buffer);
+  const out = Buffer.from(
+    new Float32Array(sides.flatMap((corner) => [corners[corner][0] / 12, 0.5, corners[corner][2] / 12])).buffer,
+  );
   const said = JSON.stringify({
     asset: { version: '2.0' },
     scene: 0,
@@ -34,7 +42,10 @@ function model() {
 
 /** Somebody else, signed in: what is shared is liked and copied by them. */
 async function somebodyElse(page, base) {
-  const context = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+  const context = await page
+    .context()
+    .browser()
+    .newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
   context.setDefaultTimeout(8000);
   const data = { name: 'Rust reader', email: 'rust-loadouts-reader@example.test', password: 'rust-pages-local-only' };
   for (const way of ['sign-in', 'sign-up', 'sign-in']) {
@@ -71,7 +82,10 @@ export default {
       await dialog.getByRole('textbox', { name: 'Description' }).fill('Made by a check.');
       await dialog.getByRole('button', { name: /Visibility|Private/ }).click();
       await page.getByRole('option', { name: 'Public (workshop)' }).click();
-      const [saved] = await Promise.all([answer('POST', LOADOUTS), dialog.getByRole('button', { name: 'Save', exact: true }).click()]);
+      const [saved] = await Promise.all([
+        answer('POST', LOADOUTS),
+        dialog.getByRole('button', { name: 'Save', exact: true }).click(),
+      ]);
       if (saved.status() !== 201) return void wrong.push(`saving answers ${saved.status()}: ${await saved.text()}`);
       const loadout = await saved.json();
       made.push([page, loadout.id]);
@@ -118,7 +132,8 @@ export default {
       await started(reader);
       await reader.getByRole('button', { name: 'Melee: Equalizer' }).waitFor();
       const theirs = await (await other.request.get(`${base}${LOADOUTS}/${copy}`)).json();
-      if (theirs.visibility !== 'PRIVATE' || theirs.forkOf?.id !== loadout.id) wrong.push(`the copy is ${JSON.stringify(theirs).slice(0, 300)}`);
+      if (theirs.visibility !== 'PRIVATE' || theirs.forkOf?.id !== loadout.id)
+        wrong.push(`the copy is ${JSON.stringify(theirs).slice(0, 300)}`);
       // A copy is private: whoever made the first does not see it, and is told so.
       const before = wrong.length;
       await page.goto(`${base}/tf2/loadout/l/${theirs.slug}`);
@@ -190,10 +205,14 @@ export default {
     await page.getByRole('button', { name: /^Melee:/ }).click();
     await page.locator('[data-picker] input[type=search]').fill('Sandman');
     await page.locator('[data-picker] li').getByRole('button', { name: 'Sandman', exact: true }).click();
-    await page.waitForFunction(() => performance.getEntriesByType('resource').some((one) => /models\/44\.glb/.test(one.name)));
+    await page.waitForFunction(() =>
+      performance.getEntriesByType('resource').some((one) => /models\/44\.glb/.test(one.name)),
+    );
     // One that does not come says so, and the page goes on.
     await page.unroute('**/api/tf2-loadout/models/*');
-    await page.route('**/api/tf2-loadout/models/*', (route) => route.fulfill({ body: 'nothing', contentType: 'model/gltf-binary' }));
+    await page.route('**/api/tf2-loadout/models/*', (route) =>
+      route.fulfill({ body: 'nothing', contentType: 'model/gltf-binary' }),
+    );
     await page.reload();
     await started(page);
     await page.getByText('This model could not be loaded.').first().waitFor();

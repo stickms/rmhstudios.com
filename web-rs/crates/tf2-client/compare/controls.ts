@@ -1,17 +1,63 @@
 /** Settings as they are kept, keys, what turns the view, what a device can draw, and hours of input in small. */
-import { bindableActions, bindingIndex, defaultKeybinds, IMPULSE_ACTIONS, HELD_ACTIONS, isHeldAction, rebind, unbind, type Action } from '@/lib/tf2-game/client/input/actions';
+import {
+  bindableActions,
+  bindingIndex,
+  defaultKeybinds,
+  IMPULSE_ACTIONS,
+  HELD_ACTIONS,
+  isHeldAction,
+  rebind,
+  unbind,
+  type Action,
+} from '@/lib/tf2-game/client/input/actions';
 import { GamepadInput } from '@/lib/tf2-game/client/input/gamepad';
-import { applyLook, buildUserCmd, createInputState, drainImpulses, pushImpulse, releaseAll, setHeld } from '@/lib/tf2-game/client/input/input-state';
+import {
+  applyLook,
+  buildUserCmd,
+  createInputState,
+  drainImpulses,
+  pushImpulse,
+  releaseAll,
+  setHeld,
+} from '@/lib/tf2-game/client/input/input-state';
 import { KeyboardMouseInput, keyLabel, releasePointer } from '@/lib/tf2-game/client/input/keyboard-mouse';
 import { dragToLook, floatingOrigin, isTouchFirst, knobOffset, stickVector } from '@/lib/tf2-game/client/input/touch';
 import { FrameGovernor, pixelRatioFor, planQuality, type DeviceInfo } from '@/lib/tf2-game/client/quality';
-import { defaultSettings, devConsoleEnabled, mouseToDegrees, zoomSensitivityScale } from '@/lib/tf2-game/client/settings';
+import {
+  defaultSettings,
+  devConsoleEnabled,
+  mouseToDegrees,
+  zoomSensitivityScale,
+} from '@/lib/tf2-game/client/settings';
 import type { Case } from '../../../../scripts/web-rs/compare';
 import { dice, near, type Dice } from './dice';
 import { GAMES, some, written } from './kept';
 
 export const KEPT = 40;
-const CODES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyG', 'KeyQ', 'KeyZ', 'Space', 'Tab', 'Escape', 'Digit1', 'Digit3', 'Digit9', 'ControlLeft', 'ShiftLeft', 'ArrowUp', 'F5', 'Numpad4', 'Mouse1', 'MWheelUp', 'Period'];
+const CODES = [
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'KeyE',
+  'KeyG',
+  'KeyQ',
+  'KeyZ',
+  'Space',
+  'Tab',
+  'Escape',
+  'Digit1',
+  'Digit3',
+  'Digit9',
+  'ControlLeft',
+  'ShiftLeft',
+  'ArrowUp',
+  'F5',
+  'Numpad4',
+  'Mouse1',
+  'MWheelUp',
+  'Period',
+];
 
 // A page for the listeners.
 type Listener = (event: unknown) => void;
@@ -35,7 +81,12 @@ class Spot {
 let now = 0;
 const page = { pads: [] as unknown[], focus: true };
 const body = new Spot();
-const doc = Object.assign(new Spot(), { body, pointerLockElement: null as unknown, hasFocus: () => page.focus, exitPointerLock: () => undefined });
+const doc = Object.assign(new Spot(), {
+  body,
+  pointerLockElement: null as unknown,
+  hasFocus: () => page.focus,
+  exitPointerLock: () => undefined,
+});
 const win = new Spot();
 Object.assign(globalThis, { window: win, document: doc, HTMLElement: Spot, Node: Spot });
 Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => page.pads }, configurable: true });
@@ -45,7 +96,10 @@ const pad = (d: Dice) => ({
   connected: d.chance(0.95),
   mapping: d.chance(0.9) ? 'standard' : '',
   axes: Array.from({ length: d.pick([4, 4, 4, 2]) }, () => Math.round((d.next() * 2 - 1) * 100) / 100),
-  buttons: Array.from({ length: d.pick([16, 17, 10]) }, () => ({ pressed: d.chance(0.15), value: d.pick([0, 0, 0, 0.2, 0.36, 1]) })),
+  buttons: Array.from({ length: d.pick([16, 17, 10]) }, () => ({
+    pressed: d.chance(0.15),
+    value: d.pick([0, 0, 0, 0.2, 0.36, 1]),
+  })),
 });
 
 /** What a player does at the page, and the commands that come of it. */
@@ -64,7 +118,13 @@ function session(d: Dice, few: boolean): Case {
   [now, page.focus, page.pads] = [0, true, []];
   const asked: string[] = [];
   let locks = 0;
-  const keyboard = new KeyboardMouseInput({ target: target as never, state, getSettings: () => settings, onImpulse: (action) => asked.push(action), ...(shares ? { keyScope: scope as never } : {}) });
+  const keyboard = new KeyboardMouseInput({
+    target: target as never,
+    state,
+    getSettings: () => settings,
+    onImpulse: (action) => asked.push(action),
+    ...(shares ? { keyScope: scope as never } : {}),
+  });
   keyboard.lock = async () => (locks++, true);
   keyboard.attach();
   const pads = new GamepadInput(state, game, () => settings);
@@ -76,7 +136,30 @@ function session(d: Dice, few: boolean): Case {
     now += d.pick([1, 16, 100, 500]);
     let ours = false;
     const event = { preventDefault: () => (ours = true) };
-    const kind = d.pick(['down', 'down', 'down', 'up', 'up', 'mouse', 'mouseup', 'move', 'wheel', 'lock', 'lock', 'blur', 'pointer', 'pads', 'pads', 'flags', 'touch', 'command', 'command', 'look', 'push', 'release']);
+    const kind = d.pick([
+      'down',
+      'down',
+      'down',
+      'up',
+      'up',
+      'mouse',
+      'mouseup',
+      'move',
+      'wheel',
+      'lock',
+      'lock',
+      'blur',
+      'pointer',
+      'pads',
+      'pads',
+      'flags',
+      'touch',
+      'command',
+      'command',
+      'look',
+      'push',
+      'release',
+    ]);
     const code = d.chance(0.7) ? d.pick(CODES) : d.pick(Object.values(settings.keybinds).flat());
     const binds = Object.values(settings.keybinds).flat();
     let act: unknown[] = [kind];
@@ -139,7 +222,16 @@ function session(d: Dice, few: boolean): Case {
       act = [kind, weapons ?? null];
       const quick = state.weaponQuick ?? false;
       const { viewAngles, forwardMove, sideMove, buttons, weaponSelect } = buildUserCmd(state, view, settings, weapons);
-      out.push([near(viewAngles.x), near(viewAngles.y), near(forwardMove), near(sideMove), buttons, weaponSelect, quick, drainImpulses(state)]);
+      out.push([
+        near(viewAngles.x),
+        near(viewAngles.y),
+        near(forwardMove),
+        near(sideMove),
+        buttons,
+        weaponSelect,
+        quick,
+        drainImpulses(state),
+      ]);
     }
     acts.push([now, ...act]);
     got.push(out);
@@ -172,8 +264,17 @@ function quality(d: Dice): Case {
     if (governor.sample(ms)) scales.push([i, governor.scale]);
   }
   return {
-    ask: { device: { ...device, deviceMemory: device.deviceMemory ?? null, cores: device.cores ?? null }, text, frames },
-    got: { plan, bare: planQuality(device, settings.quality), scales, ratio: pixelRatioFor(plan, device.dpr, governor.scale) },
+    ask: {
+      device: { ...device, deviceMemory: device.deviceMemory ?? null, cores: device.cores ?? null },
+      text,
+      frames,
+    },
+    got: {
+      plan,
+      bare: planQuality(device, settings.quality),
+      scales,
+      ratio: pixelRatioFor(plan, device.dpr, governor.scale),
+    },
   };
 }
 
@@ -181,12 +282,34 @@ function sums(d: Dice): Case {
   const game = d.pick(GAMES);
   const { text, settings } = some(d, game);
   const at = () => Math.round(d.next() * 4000) / 10;
-  const [a, b, from, to] = [{ x: at(), y: at() }, { x: at(), y: at() }, { x: at(), y: at() }, { x: at() + 200, y: at() + 200 }];
+  const [a, b, from, to] = [
+    { x: at(), y: at() },
+    { x: at(), y: at() },
+    { x: at(), y: at() },
+    { x: at() + 200, y: at() + 200 },
+  ];
   const radius = d.pick([56, 30, 100, 0]);
-  const pointers = { coarsePointer: d.chance(0.7), anyFinePointer: d.chance(0.3), hoverNone: d.chance(0.7), maxTouchPoints: d.upTo(3) };
+  const pointers = {
+    coarsePointer: d.chance(0.7),
+    anyFinePointer: d.chance(0.3),
+    hoverNone: d.chance(0.7),
+    maxTouchPoints: d.upTo(3),
+  };
   const [dx, dy, fov] = [d.upTo(300) - 150, d.upTo(300) - 150, d.pick([0, 20, 75, 90])];
   const turned = mouseToDegrees(dx, dy, settings, settings.sensitivity);
-  const code = d.pick([...CODES, 'Semicolon', 'AltRight', 'Backquote', 'Key', 'KeyAB', 'Digit', 'Mouse9', 'MWheelLeft', 'IntlRo', 'CapsLock']);
+  const code = d.pick([
+    ...CODES,
+    'Semicolon',
+    'AltRight',
+    'Backquote',
+    'Key',
+    'KeyAB',
+    'Digit',
+    'Mouse9',
+    'MWheelLeft',
+    'IntlRo',
+    'CapsLock',
+  ]);
   const action = d.pick([...HELD_ACTIONS, ...IMPULSE_ACTIONS]) as Action;
   const bound = rebind(settings.keybinds, action, code);
   const list = (binds: object) => Object.entries(binds);

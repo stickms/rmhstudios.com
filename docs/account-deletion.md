@@ -66,6 +66,7 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `ChatInvite` | erase | Group invite links the member created. |
 | `ChatMention` | erase | Group mentions that name the member (sprint 07 group-mentions). |
 | `CloseFriend` | erase | Both directions: the member's own list (ownerId) and their presence in others' lists (memberId); a tombstone in someone's circle widens and narrows nothing. |
+| `CloudSave` | erase | Worlds the member keeps on the account, with their versions (cascade); the stored files go after the transaction. |
 | `CoinAdjustment` | deidentify | Adjustments are financial records; the admin's free-text note about the member goes. |
 | `CommunityBan` | erase | Sanctions about the member are deleted; where they were the moderator the reference is nulled. |
 | `CommunityContributorScore` | erase | Rule 1: the member's row on contributor lists; each row is independent, so other members' scores are unaffected. |

@@ -2,8 +2,8 @@
  * The drawings the app's React screens take from lucide, as the markup inside each `<svg>`.
  * `pnpm games:tables rmhbox` writes `data/icons.json`.
  */
-import { renderToStaticMarkup } from "react-dom/server";
-import * as React from "react";
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as React from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -96,7 +96,7 @@ import {
   Zap,
   Infinity as InfinityIcon,
   Map as MapIcon,
-} from "lucide-react";
+} from 'lucide-react';
 
 const drawings: Record<string, React.ComponentType> = {
   AlertCircle,
@@ -194,17 +194,14 @@ const drawings: Record<string, React.ComponentType> = {
 
 const kebab = (name: string) =>
   name
-    .replace(/([a-z])([A-Z0-9])/g, "$1-$2")
-    .replace(/([0-9])([A-Z])/g, "$1-$2")
+    .replace(/([a-z])([A-Z0-9])/g, '$1-$2')
+    .replace(/([0-9])([A-Z])/g, '$1-$2')
     .toLowerCase();
 
 const icons = Object.fromEntries(
   Object.entries(drawings).map(([name, icon]) => {
     const svg = renderToStaticMarkup(React.createElement(icon));
-    return [
-      kebab(name),
-      svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>")),
-    ];
+    return [kebab(name), svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'))];
   }),
 );
 

@@ -34,7 +34,12 @@ async function play(g: Game, players: string[], care: number) {
     const holder = [...state.deal].find(([, letters]) => (letters as string[]).includes(next))?.[0] as string;
     if (g.chance(0.03)) await g.wait(g.pick([1000, 5000, 8000, 40_000]));
     else if (g.chance(3 / 100))
-      await g.input(user, g.pick(['press', 'input', 'nope']), g.pick([null, {}, { key: 'A' }, { key: 'ab' }, { type: 'x', key: 'a' }, { type: 'press', key: 'e' }, 'a']), 50);
+      await g.input(
+        user,
+        g.pick(['press', 'input', 'nope']),
+        g.pick([null, {}, { key: 'A' }, { key: 'ab' }, { type: 'x', key: 'a' }, { type: 'press', key: 'e' }, 'a']),
+        50,
+      );
     else if (g.chance(care) && holder) await g.input(holder, 'press', { key: next }, g.pick([30, 150, 300, 600]));
     else await g.input(user, 'press', { key: g.pick('abcdefghijklmnopqrstuvwxyz'.split('')) }, g.pick([10, 100, 700]));
   }

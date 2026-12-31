@@ -104,9 +104,19 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
             'bad',
           );
         case 'thirst':
-          return say(mine ? t('you-thirst', { defaultValue: 'Your water ran out' }) : t('mate-thirst', { defaultValue: '{{name}} ran out of water', name: e.name }), 'bad');
+          return say(
+            mine
+              ? t('you-thirst', { defaultValue: 'Your water ran out' })
+              : t('mate-thirst', { defaultValue: '{{name}} ran out of water', name: e.name }),
+            'bad',
+          );
         case 'squall':
-          return say(mine ? t('you-squall', { defaultValue: 'The glass squall cut you down' }) : t('mate-squall', { defaultValue: 'The squall took {{name}}', name: e.name }), 'bad');
+          return say(
+            mine
+              ? t('you-squall', { defaultValue: 'The glass squall cut you down' })
+              : t('mate-squall', { defaultValue: 'The squall took {{name}}', name: e.name }),
+            'bad',
+          );
         case 'rakeLost':
           return say(t('rake-lost', { defaultValue: 'The rake was swallowed. A new one is being built' }), 'bad');
         case 'rakeBack':
@@ -119,7 +129,11 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
           return say(t('built', { defaultValue: '{{name}} built an upgrade for the crew', name: e.name }), 'good');
         case 'denied':
           if (!mine) return;
-          return say(e.why === 'full' ? t('satchel-full', { defaultValue: 'Satchel full' }) : t('not-enough', { defaultValue: 'Not enough banked salt' }));
+          return say(
+            e.why === 'full'
+              ? t('satchel-full', { defaultValue: 'Satchel full' })
+              : t('not-enough', { defaultValue: 'Not enough banked salt' }),
+          );
         default:
       }
     },
@@ -190,19 +204,25 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
       else inp.clear();
     };
     const size = new ResizeObserver(() => st.resize());
-    void st.load((k) => !gone && setProgress(k)).then(() => {
-      if (gone) return;
-      size.observe(el);
-      document.addEventListener('visibilitychange', wake);
-      // The title is drawn over a quiet World of its own.
-      title();
-      setScreen('title');
-      onStage?.(st, inp);
-      wake();
-    });
+    void st
+      .load((k) => !gone && setProgress(k))
+      .then(() => {
+        if (gone) return;
+        size.observe(el);
+        document.addEventListener('visibilitychange', wake);
+        // The title is drawn over a quiet World of its own.
+        title();
+        setScreen('title');
+        onStage?.(st, inp);
+        wake();
+      });
     const title = (): void => {
       st.reset();
-      const quiet = new SoloDriver('', { snapshot: (s) => st.receive({ ...s, divers: [], events: [] }), link: () => {} }, 7);
+      const quiet = new SoloDriver(
+        '',
+        { snapshot: (s) => st.receive({ ...s, divers: [], events: [] }), link: () => {} },
+        7,
+      );
       quiet.world.leave('solo');
       st.driver = quiet;
     };
@@ -233,7 +253,8 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
     snapshot: (s) => stage.current?.receive(s),
     link: (state) => {
       if (state === 'lost') say(t('link-lost', { defaultValue: 'Connection lost. Reconnecting' }), 'bad');
-      if (state === 'outdated') say(t('link-old', { defaultValue: 'A new version is out. Reload to keep playing' }), 'bad');
+      if (state === 'outdated')
+        say(t('link-old', { defaultValue: 'A new version is out. Reload to keep playing' }), 'bad');
       if (state === 'gone') {
         quit();
         setNote(t('err-gone', { defaultValue: "That crew's world has closed. Start another or join any open crew" }));
@@ -295,18 +316,30 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
 
   return (
     <div className="ks" data-touch={touch || undefined}>
-      <canvas ref={canvas} data-jelly-zone="playfield" tabIndex={-1} aria-label={t('canvas', { defaultValue: 'The dry sea floor' })} />
+      <canvas
+        ref={canvas}
+        data-jelly-zone="playfield"
+        tabIndex={-1}
+        aria-label={t('canvas', { defaultValue: 'The dry sea floor' })}
+      />
 
       {screen === 'loading' && (
         <div className="ks-title" role="status">
           <h1>Keelsong</h1>
-          <p className="ks-num">{t('raising', { defaultValue: 'Raising the dunes, {{percent}}%', percent: Math.round(progress * 100) })}</p>
+          <p className="ks-num">
+            {t('raising', { defaultValue: 'Raising the dunes, {{percent}}%', percent: Math.round(progress * 100) })}
+          </p>
         </div>
       )}
       {screen === 'failed' && (
         <div className="ks-title" role="alert">
           <h1>Keelsong</h1>
-          <p>{t('no-gl', { defaultValue: 'This browser could not start 3D graphics. Turn on hardware acceleration, or open the page in another browser.' })}</p>
+          <p>
+            {t('no-gl', {
+              defaultValue:
+                'This browser could not start 3D graphics. Turn on hardware acceleration, or open the page in another browser.',
+            })}
+          </p>
         </div>
       )}
 
@@ -315,7 +348,8 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
           <h1>Keelsong</h1>
           <p>
             {t('pitch', {
-              defaultValue: 'The sea dried up and left its salt singing. Cut it, haul it home, and be off the sand before the keelback hears you.',
+              defaultValue:
+                'The sea dried up and left its salt singing. Cut it, haul it home, and be off the sand before the keelback hears you.',
             })}
           </p>
           <div className="ks-row">
@@ -325,7 +359,9 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
             {joinCrew && (
               <>
                 <button type="button" className="ks-btn" disabled={busy} onClick={() => void crew({})}>
-                  {busy ? t('joining', { defaultValue: 'Joining' }) : t('join-open', { defaultValue: 'Join open crew' })}
+                  {busy
+                    ? t('joining', { defaultValue: 'Joining' })
+                    : t('join-open', { defaultValue: 'Join open crew' })}
                 </button>
                 <button type="button" className="ks-btn" disabled={busy} onClick={() => void crew({ hidden: true })}>
                   {t('start-private', { defaultValue: 'Start private crew' })}
@@ -348,8 +384,25 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
                 if (code.trim()) void crew({ code: code.trim() });
               }}
             >
-              <input id="ks-name" className="ks-field" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} aria-label={t('name', { defaultValue: 'Your name' })} placeholder={t('name', { defaultValue: 'Your name' })} />
-              <input id="ks-code" className="ks-field" value={code} maxLength={8} autoCapitalize="characters" onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label={t('code', { defaultValue: 'Crew code' })} placeholder={t('code', { defaultValue: 'Crew code' })} />
+              <input
+                id="ks-name"
+                className="ks-field"
+                value={name}
+                maxLength={24}
+                onChange={(e) => setName(e.target.value)}
+                aria-label={t('name', { defaultValue: 'Your name' })}
+                placeholder={t('name', { defaultValue: 'Your name' })}
+              />
+              <input
+                id="ks-code"
+                className="ks-field"
+                value={code}
+                maxLength={8}
+                autoCapitalize="characters"
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                aria-label={t('code', { defaultValue: 'Crew code' })}
+                placeholder={t('code', { defaultValue: 'Crew code' })}
+              />
               <button type="submit" className="ks-btn" disabled={busy || !code.trim()}>
                 {t('join-code', { defaultValue: 'Join by code' })}
               </button>
@@ -437,27 +490,45 @@ function Guide({ id, onPick }: { id: Exhibit; onPick: (id: Exhibit | null) => vo
   const text: Record<Exhibit, [string, string]> = {
     keelback: [
       t('g-keelback', { defaultValue: 'Keelback' }),
-      t('g-keelback-text', { defaultValue: 'Ninety metres of plate with a skull like a ship’s bow. It swims under open sand, steers by sound and cannot dig through coral. Fins on the surface mean it has heard you.' }),
+      t('g-keelback-text', {
+        defaultValue:
+          'Ninety metres of plate with a skull like a ship’s bow. It swims under open sand, steers by sound and cannot dig through coral. Fins on the surface mean it has heard you.',
+      }),
     ],
     moth: [
       t('g-moth', { defaultValue: 'Mothwing' }),
-      t('g-moth-text', { defaultValue: 'A two-seat skiff hung under four beating cloth wings. Sunlight and the outpost charge it. It is silent above nine metres and strong enough to sling a rake.' }),
+      t('g-moth-text', {
+        defaultValue:
+          'A two-seat skiff hung under four beating cloth wings. Sunlight and the outpost charge it. It is silent above nine metres and strong enough to sling a rake.',
+      }),
     ],
     rake: [
       t('g-rake', { defaultValue: 'Rake' }),
-      t('g-rake-text', { defaultValue: 'Drop it by a bloom and it combs salt faster than any diver, for as long as you dare. Nothing on the sand is louder. Lift it out before the fins arrive.' }),
+      t('g-rake-text', {
+        defaultValue:
+          'Drop it by a bloom and it combs salt faster than any diver, for as long as you dare. Nothing on the sand is louder. Lift it out before the fins arrive.',
+      }),
     ],
     diver: [
       t('g-diver', { defaultValue: 'Salt diver' }),
-      t('g-diver-text', { defaultValue: 'Brass helmet, waxed coat, sixty measures of salt at most. Footsteps carry through sand. Walk softly or stay on coral.' }),
+      t('g-diver-text', {
+        defaultValue:
+          'Brass helmet, waxed coat, sixty measures of salt at most. Footsteps carry through sand. Walk softly or stay on coral.',
+      }),
     ],
     bloom: [
       t('g-bloom', { defaultValue: 'Salt bloom' }),
-      t('g-bloom-text', { defaultValue: 'What the sea left behind. The needles hum in a chord you can follow by ear, and cutting them makes the ground ring.' }),
+      t('g-bloom-text', {
+        defaultValue:
+          'What the sea left behind. The needles hum in a chord you can follow by ear, and cutting them makes the ground ring.',
+      }),
     ],
     buoy: [
       t('g-buoy', { defaultValue: 'Bell buoy' }),
-      t('g-buoy-text', { defaultValue: 'Rings for twenty-six seconds, louder than a rake. Set it far from your crew and the keelback will go there first.' }),
+      t('g-buoy-text', {
+        defaultValue:
+          'Rings for twenty-six seconds, louder than a rake. Set it far from your crew and the keelback will go there first.',
+      }),
     ],
   };
   return (
@@ -490,7 +561,19 @@ function Bar({ label, value, k, color }: { label: string; value: string; k: numb
   );
 }
 
-function Hud({ view, code, touch, act, input }: { view: View; code: string; touch: boolean; act: (p: Press) => void; input: Input }) {
+function Hud({
+  view,
+  code,
+  touch,
+  act,
+  input,
+}: {
+  view: View;
+  code: string;
+  touch: boolean;
+  act: (p: Press) => void;
+  input: Input;
+}) {
   const { t } = useTranslation('c-keelsong');
   const { snap, me } = view;
   const mood = danger(view);
@@ -529,7 +612,8 @@ function Hud({ view, code, touch, act, input }: { view: View; code: string; touc
   // The song line: one drawn wave whose height is how loud this diver is.
   const amp = 1 + view.noise * 11;
   let wave = 'M0 13';
-  for (let x = 2; x <= 192; x += 2) wave += `L${x} ${(13 + Math.sin(x * 0.27 + snap.t * 9) * Math.sin(x * 0.0164 * Math.PI * 0.32 * 3.14) * amp).toFixed(1)}`;
+  for (let x = 2; x <= 192; x += 2)
+    wave += `L${x} ${(13 + Math.sin(x * 0.27 + snap.t * 9) * Math.sin(x * 0.0164 * Math.PI * 0.32 * 3.14) * amp).toFixed(1)}`;
   const mates = snap.divers.filter((d) => d.id !== me.id);
 
   return (
@@ -537,7 +621,13 @@ function Hud({ view, code, touch, act, input }: { view: View; code: string; touc
       <div className="ks-compass ks-panel">
         {compass(view).map((m) => (
           <div key={m.key} className="ks-mark ks-num" style={{ left: `${50 + m.at * 45}%` }}>
-            <svg viewBox="0 0 24 24" fill={m.c === undefined ? MARK_COLOR[m.kind] : hex(SAILS[m.c % SAILS.length]!)} fillRule="evenodd" role="img" aria-label={markNames[m.kind]}>
+            <svg
+              viewBox="0 0 24 24"
+              fill={m.c === undefined ? MARK_COLOR[m.kind] : hex(SAILS[m.c % SAILS.length]!)}
+              fillRule="evenodd"
+              role="img"
+              aria-label={markNames[m.kind]}
+            >
               <path d={MARKS[m.kind]} />
             </svg>
             {m.metres}
@@ -552,14 +642,36 @@ function Hud({ view, code, touch, act, input }: { view: View; code: string; touc
       {me.st !== 'down' && !flying && <div className="ks-aim" />}
 
       <div className="ks-vitals ks-panel">
-        <Bar label={t('health', { defaultValue: 'Health' })} value={String(Math.ceil(me.hp))} k={me.hp / DIVER.health} color="var(--ks-coral)" />
-        <Bar label={t('water', { defaultValue: 'Water' })} value={String(Math.ceil(me.water))} k={me.water / waterMax} color="var(--ks-water)" />
+        <Bar
+          label={t('health', { defaultValue: 'Health' })}
+          value={String(Math.ceil(me.hp))}
+          k={me.hp / DIVER.health}
+          color="var(--ks-coral)"
+        />
+        <Bar
+          label={t('water', { defaultValue: 'Water' })}
+          value={String(Math.ceil(me.water))}
+          k={me.water / waterMax}
+          color="var(--ks-water)"
+        />
         {flying ? (
-          <Bar label={t('charge', { defaultValue: 'Wing charge' })} value={String(Math.ceil(snap.moths[me.moth]?.charge ?? 0))} k={(snap.moths[me.moth]?.charge ?? 0) / 100} color="var(--ks-gold)" />
+          <Bar
+            label={t('charge', { defaultValue: 'Wing charge' })}
+            value={String(Math.ceil(snap.moths[me.moth]?.charge ?? 0))}
+            k={(snap.moths[me.moth]?.charge ?? 0) / 100}
+            color="var(--ks-gold)"
+          />
         ) : (
-          <Bar label={t('salt', { defaultValue: 'Salt' })} value={`${Math.floor(me.salt)} / ${DIVER.satchel}`} k={me.salt / DIVER.satchel} color="var(--ks-salt)" />
+          <Bar
+            label={t('salt', { defaultValue: 'Salt' })}
+            value={`${Math.floor(me.salt)} / ${DIVER.satchel}`}
+            k={me.salt / DIVER.satchel}
+            color="var(--ks-salt)"
+          />
         )}
-        {!touch && <span style={{ fontSize: 14 }}>{t('buoys', { defaultValue: 'Bell buoys: {{count}}', count: me.buoys })}</span>}
+        {!touch && (
+          <span style={{ fontSize: 14 }}>{t('buoys', { defaultValue: 'Bell buoys: {{count}}', count: me.buoys })}</span>
+        )}
       </div>
 
       <div className="ks-crew ks-panel">
@@ -602,7 +714,9 @@ function Hud({ view, code, touch, act, input }: { view: View; code: string; touc
       {me.st === 'down' ? (
         <div className="ks-under">
           {t('down', { defaultValue: 'Lost to the sand' })}
-          <small className="ks-num">{t('respawn', { defaultValue: 'Back at the outpost in {{count}}', count: Math.max(1, Math.ceil(me.wait)) })}</small>
+          <small className="ks-num">
+            {t('respawn', { defaultValue: 'Back at the outpost in {{count}}', count: Math.max(1, Math.ceil(me.wait)) })}
+          </small>
         </div>
       ) : (
         mood === 'under' && (
@@ -630,9 +744,15 @@ function Shop({ view, act, folds }: { view: View; act: (p: Press) => void; folds
   const { t } = useTranslation('c-keelsong');
   const { snap } = view;
   const goods: Record<UpgradeId, [string, string]> = {
-    cutter: [t('u-cutter', { defaultValue: 'Felted cutter' }), t('u-cutter-text', { defaultValue: 'Cutting is half as loud' })],
+    cutter: [
+      t('u-cutter', { defaultValue: 'Felted cutter' }),
+      t('u-cutter-text', { defaultValue: 'Cutting is half as loud' }),
+    ],
     flask: [t('u-flask', { defaultValue: 'Deep flask' }), t('u-flask-text', { defaultValue: 'Carry 60% more water' })],
-    wings: [t('u-wings', { defaultValue: 'Storm wings' }), t('u-wings-text', { defaultValue: 'Faster, and steady in a squall' })],
+    wings: [
+      t('u-wings', { defaultValue: 'Storm wings' }),
+      t('u-wings-text', { defaultValue: 'Faster, and steady in a squall' }),
+    ],
   };
   return (
     <div className="ks-shop ks-panel" data-open={open || undefined}>
@@ -643,27 +763,35 @@ function Shop({ view, act, folds }: { view: View; act: (p: Press) => void; folds
       ) : (
         <h3>{t('workshop', { defaultValue: 'Workshop' })}</h3>
       )}
-      {open && UPGRADE_IDS.map((id, i) => {
-        const done = snap.built.includes(id);
-        return (
-          <button key={id} type="button" disabled={done || snap.bank < UPGRADES[id]} onClick={() => act(`shop${i + 1}` as Press)}>
-            <kbd>{i + 1}</kbd>
-            <span>
-              <b>{goods[id][0]}</b>
-              <small>{goods[id][1]}</small>
-            </span>
-            <span className="ks-num">{done ? t('built-label', { defaultValue: 'Built' }) : UPGRADES[id]}</span>
-          </button>
-        );
-      })}
-      {open && <button type="button" disabled={buoyFull(view) || snap.bank < BUOY.cost} onClick={() => act('shop4')}>
-        <kbd>4</kbd>
-        <span>
-          <b>{t('u-buoy', { defaultValue: 'Bell buoy' })}</b>
-          <small>{t('u-buoy-text', { defaultValue: 'Draws the keelback away' })}</small>
-        </span>
-        <span className="ks-num">{BUOY.cost}</span>
-      </button>}
+      {open &&
+        UPGRADE_IDS.map((id, i) => {
+          const done = snap.built.includes(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              disabled={done || snap.bank < UPGRADES[id]}
+              onClick={() => act(`shop${i + 1}` as Press)}
+            >
+              <kbd>{i + 1}</kbd>
+              <span>
+                <b>{goods[id][0]}</b>
+                <small>{goods[id][1]}</small>
+              </span>
+              <span className="ks-num">{done ? t('built-label', { defaultValue: 'Built' }) : UPGRADES[id]}</span>
+            </button>
+          );
+        })}
+      {open && (
+        <button type="button" disabled={buoyFull(view) || snap.bank < BUOY.cost} onClick={() => act('shop4')}>
+          <kbd>4</kbd>
+          <span>
+            <b>{t('u-buoy', { defaultValue: 'Bell buoy' })}</b>
+            <small>{t('u-buoy-text', { defaultValue: 'Draws the keelback away' })}</small>
+          </span>
+          <span className="ks-num">{BUOY.cost}</span>
+        </button>
+      )}
     </div>
   );
 }

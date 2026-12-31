@@ -83,7 +83,7 @@ async function one(plan: Plan): Promise<string[]> {
   timers = [];
   seed = plan.seed;
   let script = plan.seed * 7919 + 13;
-  const own = () => ((script = (script * 48271) % 2147483647) / 2147483647);
+  const own = () => (script = (script * 48271) % 2147483647) / 2147483647;
   const config = {
     game: plan.game,
     seed: plan.seed,
@@ -212,9 +212,14 @@ async function one(plan: Plan): Promise<string[]> {
     answer: (data, resolve, after = 10) => step({ op: 'answer', data }, after, resolve),
     state: (user) =>
       step({ op: 'state', user }, 0, () =>
-        say({ to: 'lobby', event: 'state', data: user ? handler.getStateForPlayer(user) : handler.getStateForSpectator() }),
+        say({
+          to: 'lobby',
+          event: 'state',
+          data: user ? handler.getStateForPlayer(user) : handler.getStateForSpectator(),
+        }),
       ),
-    results: () => step({ op: 'results' }, 0, () => say({ to: 'lobby', event: 'results', data: handler.computeResults() })),
+    results: () =>
+      step({ op: 'results' }, 0, () => say({ to: 'lobby', event: 'results', data: handler.computeResults() })),
     pick: (list) => list[Math.floor(own() * list.length)],
     chance: (p) => own() < p,
   };

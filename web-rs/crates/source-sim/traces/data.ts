@@ -1,25 +1,13 @@
 /** Records the damage formulas for `tests/data.rs`. Run with `web-rs/crates/source-sim/traces/run.sh data`. */
-import {
-  maxBuffedHealth,
-  medicRegenPerTick,
-} from "../../../../lib/tf2-game/data/classes";
-import { buildingMaxHealth } from "../../../../lib/tf2-game/data/buildings";
-import * as d from "../../../../lib/tf2-game/data/damage";
-import { rng, writeFixture } from "./record";
+import { maxBuffedHealth, medicRegenPerTick } from '../../../../lib/tf2-game/data/classes';
+import { buildingMaxHealth } from '../../../../lib/tf2-game/data/buildings';
+import * as d from '../../../../lib/tf2-game/data/damage';
+import { rng, writeFixture } from './record';
 
 const r = rng(7);
 const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
 const pick = <T>(a: readonly T[]): T => a[int(0, a.length - 1)]!;
-const bits = [
-  0,
-  1 << 18,
-  1 << 21,
-  (1 << 21) | (1 << 17),
-  1 << 17,
-  1 << 10,
-  2,
-  64,
-];
+const bits = [0, 1 << 18, 1 << 21, (1 << 21) | (1 << 17), 1 << 17, 1 << 10, 2, 64];
 const cases = [];
 for (let i = 0; i < 1500; i++) {
   const input = {
@@ -51,15 +39,10 @@ for (let i = 0; i < 1500; i++) {
     out: [
       d.applyDistanceAndCrit({
         ...input,
-        crit: (["none", "mini", "full"] as const)[input.crit]!,
+        crit: (['none', 'mini', 'full'] as const)[input.crit]!,
         optimalDistance: input.optimal ?? undefined,
       }),
-      d.radiusDamageAt(
-        input.damage,
-        radius,
-        input.distance / 8,
-        input.damageType,
-      ),
+      d.radiusDamageAt(input.damage, radius, input.distance / 8, input.damageType),
       d.damageForce(size, input.damage, 9),
       d.fallDamage(fallSpeed, hp, roll),
       d.critChanceMultiplier(input.distance / 2),

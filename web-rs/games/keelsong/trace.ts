@@ -10,7 +10,6 @@ import { DEW, REEFS, heightAt, rng } from '@features/keelsong/engine/terrain';
 import type { Action, PoseInput } from '@features/keelsong/engine/types';
 import { World } from '@features/keelsong/engine/world';
 
-
 /** The generator with its state in sight: the world's own is a closure, so its place is found by its next draws. */
 function open(world: World, seed: number): { dice: number } {
   const hidden = world as unknown as { rand: () => number };

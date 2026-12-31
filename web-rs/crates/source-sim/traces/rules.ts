@@ -2,20 +2,12 @@
  * Records the round rules, the conditions, the max-speed rules and the damage knockback against made
  * worlds, for `tests/rules_traces.rs`. Run with `web-rs/crates/source-sim/traces/run.sh rules`.
  */
-import {
-  calculateMaxSpeed,
-  tfFallDamage,
-  type MaxSpeedInput,
-} from "../../../../lib/tf2-game/sim/class-speeds";
-import { Conditions } from "../../../../lib/tf2-game/sim/conditions";
-import {
-  GameRules,
-  type GameMode,
-  type RulesOptions,
-} from "../../../../lib/tf2-game/sim/rules";
-import { applyPushFromDamage } from "../../../../lib/tf2-game/sim/damage-push";
-import { createDamageInfo } from "../../../../lib/tf2-game/sim/damage-info";
-import { hashNumbers, hashString, rng, writeFixture } from "./record";
+import { calculateMaxSpeed, tfFallDamage, type MaxSpeedInput } from '../../../../lib/tf2-game/sim/class-speeds';
+import { Conditions } from '../../../../lib/tf2-game/sim/conditions';
+import { GameRules, type GameMode, type RulesOptions } from '../../../../lib/tf2-game/sim/rules';
+import { applyPushFromDamage } from '../../../../lib/tf2-game/sim/damage-push';
+import { createDamageInfo } from '../../../../lib/tf2-game/sim/damage-info';
+import { hashNumbers, hashString, rng, writeFixture } from './record';
 
 const r = rng(99);
 const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
@@ -70,28 +62,24 @@ function rulesRun(run: number) {
     cleanUpMap: () => log.push(2),
     forEachEntity: (fn: (e: { acceptInput(n: string): void }) => void) =>
       fn({ acceptInput: (n) => void log.push(3, hashString(n)) }),
-    forEachPlayer: (fn: (p: P) => void) =>
-      entities.forEach((p) => p && !p.removed && fn(p)),
+    forEachPlayer: (fn: (p: P) => void) => entities.forEach((p) => p && !p.removed && fn(p)),
     entity: () => null,
   };
   const rules = new GameRules(world as never, options);
   if (useMode) {
     const mode: GameMode = {
-      name: "test",
+      name: 'test',
       onRoundStart: () => void log.push(10),
       onRoundActive: (rl) => void log.push(11, rl.state),
       think: (rl) => {
         const k = Math.floor(world.curtime * 1000) % 977;
-        if (k < 3 && rl.state === 4)
-          rl.setWinningTeam(2 + (k % 2), 1 + (k % 4), k !== 1);
+        if (k < 3 && rl.state === 4) rl.setWinningTeam(2 + (k % 2), 1 + (k % 4), k !== 1);
         else if (k === 5 && rl.state === 4) rl.setStalemate(5);
       },
-      onRoundWin: (rl, team, reason) =>
-        void log.push(12, team, reason, rl.state),
+      onRoundWin: (rl, team, reason) => void log.push(12, team, reason, rl.state),
       allowsRespawn: (_rl, p) => (p as unknown as P).id !== 3,
       respawnWaveTime: (_rl, team) => (team === 2 ? 7 : undefined),
-      forceMapResetNextRound: () =>
-        rules.roundsPlayed % 3 === 2 ? false : undefined,
+      forceMapResetNextRound: () => (rules.roundsPlayed % 3 === 2 ? false : undefined),
     };
     rules.mode = mode;
   }
@@ -145,8 +133,7 @@ function rulesRun(run: number) {
       const kind = pick([0, 0, 1, 2, 2, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10]);
       let op = [kind, int(1, 12), 0, 0];
       if (kind === 2) op = [2, op[1]!, pick([0, 1, 2, 3]), int(0, 9)];
-      else if (kind === 3)
-        op = [3, op[1]!, pick([1, 2]), pick([-1, -1, 3, 20])];
+      else if (kind === 3) op = [3, op[1]!, pick([1, 2]), pick([-1, -1, 3, 20])];
       else if (kind === 4) op = [4, op[1]!, r() < 0.8 ? 1 : 0, 0];
       else if (kind === 5) {
         if (r() < 0.8) continue;
@@ -205,12 +192,7 @@ function conditions() {
   const hashes: number[] = [];
   for (let i = 0; i < 3000; i++) {
     const kind = pick([0, 0, 0, 1, 2, 3, 3, 3]);
-    const op = [
-      kind,
-      r() < 0.5 ? int(0, 40) : int(0, 165),
-      pick([-1, 0.01, 0.1, 1, 5]),
-      pick([-1, 3, 9]),
-    ];
+    const op = [kind, r() < 0.5 ? int(0, 40) : int(0, 165), pick([-1, 0.01, 0.1, 1, 5]), pick([-1, 3, 9])];
     if (r() < 0.005) op[0] = 4;
     ops.push(op);
     const [k, cond, d, prov] = op as [number, number, number, number];
@@ -220,14 +202,7 @@ function conditions() {
     else if (k === 3) c.think(0.015);
     else c.clear();
     hashes.push(
-      hashNumbers([
-        ...log,
-        ...c.bits,
-        c.duration(cond),
-        c.getProvider(cond),
-        +c.critBoosted,
-        +c.invulnerable,
-      ]),
+      hashNumbers([...log, ...c.bits, c.duration(cond), c.getProvider(cond), +c.critBoosted, +c.invulnerable]),
     );
     log.length = 0;
   }
@@ -251,7 +226,7 @@ function speeds() {
         aimingWithBow: maybe(true),
         aimingSpeedMult: maybe(r() * 2),
         speedBoost: maybe(true),
-        teamWin: maybe(pick(["none", "winner", "loser"])),
+        teamWin: maybe(pick(['none', 'winner', 'loser'])),
         weaponSpeedMod: maybe(r() * 2),
         swordSpeedMod: maybe(1 + r()),
         shieldCharging: maybe(true),
@@ -298,8 +273,7 @@ function pushes() {
     info.damageType = pick([0, 2, 64, 66]);
     info.customKill = pick([0, 0, 44]);
     info.weaponId = pick([0, 61, 22]);
-    const sentry =
-      r() < 0.3 ? [int(-2000, 2000), int(-2000, 2000), int(-100, 100)] : null;
+    const sentry = r() < 0.3 ? [int(-2000, 2000), int(-2000, 2000), int(-100, 100)] : null;
     const cls = int(1, 9);
     const flags = r() < 0.5 ? 1 : 0;
     const reduce = r() < 0.2 ? 0.6 : 1;
@@ -326,8 +300,7 @@ function pushes() {
           ? []
           : [
               {
-                apply: (k: string, v: number) =>
-                  k === "damage_force_reduction" ? v * reduce : v,
+                apply: (k: string, v: number) => (k === 'damage_force_reduction' ? v * reduce : v),
               },
             ],
       weapons: [],

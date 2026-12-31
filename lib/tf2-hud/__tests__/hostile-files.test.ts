@@ -23,7 +23,10 @@ describe('files that nobody would write', () => {
   it.each(['RunEvent', 'StopEvent', 'RunEventChild', 'StopAnimation', 'StopPanelAnimations', 'SetVisible'])(
     'a script cut off after %s still runs',
     (word) => {
-      const ctl = new AnimController(parseAnimScript(`event A { ${word}`), { base: () => undefined, color: () => undefined });
+      const ctl = new AnimController(parseAnimScript(`event A { ${word}`), {
+        base: () => undefined,
+        color: () => undefined,
+      });
       ctl.fire('A', 0);
       expect(() => ctl.advance(1)).not.toThrow();
     },

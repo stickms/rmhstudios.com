@@ -10,10 +10,15 @@ export default {
     await button(page, 'Play alone').click();
     await page.getByText('Lantern fuel').waitFor();
     // The canvas has the page's keys: a key goes to the game and not to a button.
-    if (!(await page.evaluate(() => document.activeElement?.tagName === 'CANVAS'))) wrong.push('the canvas has not the keyboard');
+    if (!(await page.evaluate(() => document.activeElement?.tagName === 'CANVAS')))
+      wrong.push('the canvas has not the keyboard');
     const before = await home(page);
     await page.keyboard.down('w');
-    await page.waitForFunction((was) => Math.abs(Number(document.querySelector('[data-key=home]').textContent) - was) > 5, before, { timeout: 30_000 });
+    await page.waitForFunction(
+      (was) => Math.abs(Number(document.querySelector('[data-key=home]').textContent) - was) > 5,
+      before,
+      { timeout: 30_000 },
+    );
     await page.keyboard.up('w');
     await page.keyboard.press('b');
     await page.getByText('Bell buoys: 1').waitFor();
@@ -41,7 +46,12 @@ export default {
         const flat = new OffscreenCanvas(64, 40).getContext('2d');
         flat.drawImage(image, 0, 0, image.width, image.height / 3, 0, 0, 64, 40);
         const { data } = flat.getImageData(0, 0, 64, 40);
-        return new Set(Array.from({ length: 64 * 40 }, (_, i) => `${data[i * 4] >> 3},${data[i * 4 + 1] >> 3},${data[i * 4 + 2] >> 3}`)).size;
+        return new Set(
+          Array.from(
+            { length: 64 * 40 },
+            (_, i) => `${data[i * 4] >> 3},${data[i * 4 + 1] >> 3},${data[i * 4 + 2] >> 3}`,
+          ),
+        ).size;
       }, picture);
     };
     await page.waitForTimeout(1500);

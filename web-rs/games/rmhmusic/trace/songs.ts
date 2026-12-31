@@ -11,7 +11,13 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { blankScore } from '@/lib/rmhmusic/score/blank';
 import { keyToAction } from '@/lib/rmhmusic/score/editor-keys';
-import { flaggedMeasures, initialState, reduce, type EditorAction, type EditorState } from '@/lib/rmhmusic/score/editor';
+import {
+  flaggedMeasures,
+  initialState,
+  reduce,
+  type EditorAction,
+  type EditorState,
+} from '@/lib/rmhmusic/score/editor';
 import { cursorRect, deriveTab, eventAt, layoutScore } from '@/lib/rmhmusic/score/layout';
 import { scoreToSong } from '@/lib/rmhmusic/score/melody';
 import { parseMusicXml, toMusicXml } from '@/lib/rmhmusic/score/musicxml';
@@ -91,16 +97,31 @@ function madeRecord(song: Song, mode: 'wait' | 'play'): SongRunRecord {
 }
 
 function songCases(song: Song) {
-  out('song', song, notesOf(song), songBeats(song), [0, 3, 9, 200].map((i) => phraseAt(song, i)));
+  out(
+    'song',
+    song,
+    notesOf(song),
+    songBeats(song),
+    [0, 3, 9, 200].map((i) => phraseAt(song, i)),
+  );
   for (const version of SONG_VERSIONS)
-    for (const width of [pick([40, 260, 340, 620 + upTo(400)])]) out('layout', song, version, width, scoreLayout(song, version, width));
-  for (const range of ['soprano', 'alto', 'tenor', 'bass'] as const) out('range', song, range, songForRange(song, range));
+    for (const width of [pick([40, 260, 340, 620 + upTo(400)])])
+      out('layout', song, version, width, scoreLayout(song, version, width));
+  for (const range of ['soprano', 'alto', 'tenor', 'bass'] as const)
+    out('range', song, range, songForRange(song, range));
   for (let i = 0; i < 3; i++) {
     const mode = i % 2 ? 'play' : 'wait';
     const record = madeRecord(song, mode);
     const segments = spotSegments(song, record);
     out('record', song, record, checkSongRun(song, record), segments);
-    if (segments[0]) out('segment', song, segments[0], segmentSong(song, segments[0]), [50, 60, 73, 100, 140].map((p) => spotBpm(song, p)));
+    if (segments[0])
+      out(
+        'segment',
+        song,
+        segments[0],
+        segmentSong(song, segments[0]),
+        [50, 60, 73, 100, 140].map((p) => spotBpm(song, p)),
+      );
     if (segments.length === 0) continue;
     let spot: SpotState | null = spotReducer(null, { type: 'open', segments, mode });
     const steps: unknown[] = [];
@@ -267,12 +288,18 @@ function docCases(doc: ScoreDoc) {
     out('xml', bad, parsed(bad));
   }
   const tl = buildTimeline(doc);
-  out('ranges', doc, [0, 1, 2, 9].map((m) => [measureRange(tl, m), indexOfEvent(tl, m, 0), indexOfEvent(tl, m, 2)]));
+  out(
+    'ranges',
+    doc,
+    [0, 1, 2, 9].map((m) => [measureRange(tl, m), indexOfEvent(tl, m, 0), indexOfEvent(tl, m, 2)]),
+  );
   out(
     'tabs',
     doc,
     doc.measures.flatMap((m) =>
-      m.events.flatMap((e) => (e.kind === 'note' ? e.heads.map((h) => deriveTab(h, doc.meta.tuning, doc.meta.capo, -12)) : [])),
+      m.events.flatMap((e) =>
+        e.kind === 'note' ? e.heads.map((h) => deriveTab(h, doc.meta.tuning, doc.meta.capo, -12)) : [],
+      ),
     ),
   );
 }
@@ -350,7 +377,12 @@ function playerCase(doc: ScoreDoc) {
   }
   player.dispose();
   [globalThis.setTimeout, globalThis.clearTimeout] = real;
-  out('player', doc, acts, heard.filter((h) => (h as unknown[])[0] !== 'off'));
+  out(
+    'player',
+    doc,
+    acts,
+    heard.filter((h) => (h as unknown[])[0] !== 'off'),
+  );
 }
 
 const seeds = Number(process.argv[2] ?? 4);
@@ -369,7 +401,35 @@ for (let seed = 1; seed <= seeds; seed++) {
 for (const instrument of ['piano', 'guitar', 'voice'] as const)
   for (const range of [undefined, 'soprano', 'alto', 'tenor', 'bass'] as const)
     out('versionfor', instrument, range ?? null, versionFor(instrument, range));
-for (const key of ['a', 'B', 'g', 'h', '1', '5', '7', '8', 'r', 'T', '.', '#', '+', '-', 'Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'm', 'z', 'Z', 'y', 'Enter'])
+for (const key of [
+  'a',
+  'B',
+  'g',
+  'h',
+  '1',
+  '5',
+  '7',
+  '8',
+  'r',
+  'T',
+  '.',
+  '#',
+  '+',
+  '-',
+  'Backspace',
+  'Delete',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'm',
+  'z',
+  'Z',
+  'y',
+  'Enter',
+])
   for (let mods = 0; mods < 16; mods++) {
     const press = { key, shiftKey: !!(mods & 1), ctrlKey: !!(mods & 2), metaKey: !!(mods & 4), altKey: !!(mods & 8) };
     out('key', press, keyToAction(press));
@@ -388,8 +448,15 @@ for (let i = 0; i < 20; i++) {
     parentId: random() < 0.5 ? null : `f${upTo(n + 1)}`,
     songCount: upTo(5),
   }));
-  out('folders', folders, folderLines(folders).map((f) => [f.id, f.depth]));
+  out(
+    'folders',
+    folders,
+    folderLines(folders).map((f) => [f.id, f.depth]),
+  );
 }
 for (const raw of ['', '   ', ' a ', 'x'.repeat(100), '\t ode ']) out('search', raw, searchText(raw) ?? null);
 
-writeFileSync(process.env.SONGS_TRACE ?? join(import.meta.dirname, '../tests/data/songs.jsonl'), `${lines.join('\n')}\n`);
+writeFileSync(
+  process.env.SONGS_TRACE ?? join(import.meta.dirname, '../tests/data/songs.jsonl'),
+  `${lines.join('\n')}\n`,
+);

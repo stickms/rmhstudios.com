@@ -55,9 +55,13 @@ interface Presets {
 }
 
 const readPresets = () =>
-  readJson<Partial<Record<TfClass, Presets>>>(PRESETS_KEY, {}, {
-    validate: (v) => (isRecord(v) ? (v as Partial<Record<TfClass, Presets>>) : undefined),
-  });
+  readJson<Partial<Record<TfClass, Presets>>>(
+    PRESETS_KEY,
+    {},
+    {
+      validate: (v) => (isRecord(v) ? (v as Partial<Record<TfClass, Presets>>) : undefined),
+    },
+  );
 
 /** The class's preset in use, 0 to 3. */
 export const presetOn = (cls: TfClass): number => readPresets()[cls]?.on ?? 0;

@@ -120,8 +120,18 @@ const BUFFS: [(usize, &str, u8, &str); 10] = [
     (tf_cond::MEDIGUN_UBER_BULLET_RESIST, "playerstatus_medicuberbulletresistimage", 0, "../HUD/defense_buff_bullet_"),
     (tf_cond::MEDIGUN_UBER_BLAST_RESIST, "playerstatus_medicuberblastresistimage", 1, "../HUD/defense_buff_explosion_"),
     (tf_cond::MEDIGUN_UBER_FIRE_RESIST, "playerstatus_medicuberfireresistimage", 2, "../HUD/defense_buff_fire_"),
-    (tf_cond::MEDIGUN_SMALL_BULLET_RESIST, "playerstatus_medicsmallbulletresistimage", 0, "../HUD/defense_buff_bullet_"),
-    (tf_cond::MEDIGUN_SMALL_BLAST_RESIST, "playerstatus_medicsmallblastresistimage", 1, "../HUD/defense_buff_explosion_"),
+    (
+        tf_cond::MEDIGUN_SMALL_BULLET_RESIST,
+        "playerstatus_medicsmallbulletresistimage",
+        0,
+        "../HUD/defense_buff_bullet_",
+    ),
+    (
+        tf_cond::MEDIGUN_SMALL_BLAST_RESIST,
+        "playerstatus_medicsmallblastresistimage",
+        1,
+        "../HUD/defense_buff_explosion_",
+    ),
     (tf_cond::MEDIGUN_SMALL_FIRE_RESIST, "playerstatus_medicsmallfireresistimage", 2, "../HUD/defense_buff_fire_"),
     (tf_cond::OFFENSEBUFF, "playerstatus_soldieroffensebuff", 3, "../Effects/soldier_buff_offense_"),
     (tf_cond::DEFENSEBUFF, "playerstatus_soldierdefensebuff", 4, "../Effects/soldier_buff_defense_"),
@@ -290,9 +300,7 @@ impl Part for Player<'_> {
                     _ => None,
                 }
             }
-            AMMO if name == "hudweaponlowammoimage" => {
-                Some(self.local.is_some_and(|local| is_low_ammo(&local.ammo)))
-            }
+            AMMO if name == "hudweaponlowammoimage" => Some(self.local.is_some_and(|local| is_low_ammo(&local.ammo))),
             MEDIC => match name {
                 "chargelabel" | "chargemeter" => Some(!self.vaccinator),
                 "individualchargeslabel" => Some(self.vaccinator),
@@ -327,9 +335,8 @@ impl Part for Player<'_> {
                 }
                 Some(out)
             }
-            (CLASS, "playerstatusclassimage") => class_image(local).map(|image| {
-                vec![("controlname", "ImagePanel".into()), ("image", image), ("scaleimage", "1".into())]
-            }),
+            (CLASS, "playerstatusclassimage") => class_image(local)
+                .map(|image| vec![("controlname", "ImagePanel".into()), ("image", image), ("scaleimage", "1".into())]),
             // Both begin clear, and the animations of a disguise bring them in.
             (CLASS, "playerstatusspyimage" | "playerstatusspyoutlineimage") if !self.live.still => {
                 Some(vec![("alpha", "0".into())])

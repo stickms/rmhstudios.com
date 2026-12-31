@@ -6,9 +6,7 @@ use tf2_hud::js::{Named, round, show, words as split};
 use tf2_hud::kv::Node;
 use tf2_hud::layout::Rect;
 use tf2_hud::props::{Props, Reading};
-use tf2_hud::scene::{
-    Across, Context, Embed, Face, Op, Panel, Scene, TextOp, armed, build, image_path, read_cached,
-};
+use tf2_hud::scene::{Across, Context, Embed, Face, Op, Panel, Scene, TextOp, armed, build, image_path, read_cached};
 use tf2_hud::scheme::Rgba;
 use tf2_hud::tables::{Class, Team};
 
@@ -58,8 +56,7 @@ pub enum Action {
 }
 
 /// By the numbers the game has for them.
-const CLASSES: [&str; 10] =
-    ["", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer"];
+const CLASSES: [&str; 10] = ["", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer"];
 /// From left to right in the menu, which is also the order of their keys.
 const ORDER: [i32; 9] = [1, 3, 7, 4, 6, 9, 5, 2, 8];
 
@@ -193,15 +190,19 @@ impl Menu<'_> {
     fn targets(&self, scene: &Scene, file: &str, is_now: impl Fn(Action) -> bool) -> Vec<Target> {
         let there = |panel: &&Panel| {
             let is_button = panel.control.to_ascii_lowercase().contains("button");
-            panel.shown && panel.file == file && !panel.is_frame && panel.rect.w > 0.0 && panel.rect.h > 0.0 && is_button
+            panel.shown
+                && panel.file == file
+                && !panel.is_frame
+                && panel.rect.w > 0.0
+                && panel.rect.h > 0.0
+                && is_button
         };
         let one = |panel: &Panel| {
             let name = panel.key_path.last().unwrap_or(&panel.name);
             let own = block(self.live.source, file, name)?;
             let action = action(own.get("command")?)?;
-            let inside = |other: &&Panel| {
-                other.parent_id.as_ref() == Some(&panel.id) && other.name.to_lowercase() == "subimage"
-            };
+            let inside =
+                |other: &&Panel| other.parent_id.as_ref() == Some(&panel.id) && other.name.to_lowercase() == "subimage";
             let picture = scene.nodes.iter().find(inside);
             let ops = panel.ops.iter().chain(picture.into_iter().flat_map(|picture| &picture.ops));
             let image = ops.into_iter().find_map(|op| match op {
@@ -310,9 +311,8 @@ impl Menu<'_> {
             None => mine.or(Some(6)),
         };
         let mate = |name: &str| mates.get(name.strip_prefix("countimage")?.parse::<usize>().ok()?).copied();
-        let picture = |class: ClassChoice| {
-            ["class_sel_sm_", picture_name(class), if red { "_red" } else { "_blu" }].concat()
-        };
+        let picture =
+            |class: ClassChoice| ["class_sel_sm_", picture_name(class), if red { "_red" } else { "_blu" }].concat();
         let gate = |file: &str, name: &str| {
             let name = name.to_lowercase();
             Some(match name.as_str() {
@@ -724,11 +724,7 @@ impl Menu<'_> {
             if row.is_some_and(|row| row.is_local) {
                 ops.push(fill(Rect { y, h: high, ..at }, Rgba { a: 200.0, ..color(46, 43, 42) }, 0.0));
             }
-            let mut x = at.x
-                + px("medal_width", 20.0)
-                + px("medal_spacer_width", 4.0)
-                + 32.0
-                + px("spacer_width", 2.0);
+            let mut x = at.x + px("medal_width", 20.0) + px("medal_spacer_width", 4.0) + 32.0 + px("spacer_width", 2.0);
             let class_w = px("class_width", 25.0);
             let stat = px("stat_width", 43.0);
             for (column, words) in cells.into_iter().enumerate() {
@@ -749,12 +745,7 @@ impl Menu<'_> {
                 }
                 if let Some(row) = row.filter(|row| !class_name(row.cls).is_empty()) {
                     let size = class_w.min(high);
-                    let rect = Rect {
-                        x: x + (class_w - size) / 2.0,
-                        y: y + (high - size) / 2.0,
-                        w: size,
-                        h: size,
-                    };
+                    let rect = Rect { x: x + (class_w - size) / 2.0, y: y + (high - size) / 2.0, w: size, h: size };
                     let name = ["../hud/", &board_picture(row.cls), if dim { "_d" } else { "" }].concat();
                     ops.push(image_op(picture_at(rect, image_path(&name))));
                 }
@@ -790,8 +781,7 @@ impl Menu<'_> {
         ];
         let head = head.map(|(token, words)| live.say(token, words, &[]));
         let mut out = vec![part("header".into(), "header".into(), at.y, line(at.y, head, None))];
-        let mut rows: Vec<&ScoreRow> =
-            live.state.scoreboard.iter().filter(|row| row.team == TF_TEAM_RED).collect();
+        let mut rows: Vec<&ScoreRow> = live.state.scoreboard.iter().filter(|row| row.team == TF_TEAM_RED).collect();
         rows.sort_by(|a, b| b.score.total_cmp(&a.score));
         for (place, row) in rows.into_iter().enumerate() {
             let y = at.y + (place as f64 + 1.0) * high;
@@ -802,8 +792,7 @@ impl Menu<'_> {
             let none = || "0".to_owned();
             let credits = live.state.mvm.as_ref().filter(|_| row.is_local).map_or(0.0, |mvm| mvm.credits);
             let ping = if row.bot { live.say("TF_Scoreboard_Bot", "BOT", &[]) } else { show(row.ping) };
-            let cells =
-                [row.name.clone(), show(row.score), none(), none(), none(), none(), show(credits), ping];
+            let cells = [row.name.clone(), show(row.score), none(), none(), none(), none(), show(credits), ping];
             let id = ["row", &row.id.to_string()].concat();
             out.push(part(id, row.name.clone(), y, line(y, cells, Some(row))));
         }
@@ -897,11 +886,8 @@ pub fn scoreboard_vars(live: &Live) -> Named<String> {
     let me = rows.iter().find(|row| row.is_local);
     let players = |team: i32| {
         let count = rows.iter().filter(|row| row.team == team).count();
-        let (token, words) = if count == 1 {
-            ("TF_ScoreBoard_Player", "%s1 player")
-        } else {
-            ("TF_ScoreBoard_Players", "%s1 players")
-        };
+        let (token, words) =
+            if count == 1 { ("TF_ScoreBoard_Player", "%s1 player") } else { ("TF_ScoreBoard_Players", "%s1 players") };
         live.say(token, words, &[&count.to_string()])
     };
     let watchers: Vec<&str> = rows.iter().filter(|row| row.team < 2).map(|row| row.name.as_str()).collect();
@@ -912,11 +898,8 @@ pub fn scoreboard_vars(live: &Live) -> Named<String> {
         _ => live.say("ScoreBoard_Spectators", "%s1 spectators: %s2", &[&count, &names]),
     };
     let points = |score: f64| {
-        let (token, words) = if score == 1.0 {
-            ("TF_ScoreBoard_Point", "%s1 point")
-        } else {
-            ("TF_ScoreBoard_Points", "%s1 points")
-        };
+        let (token, words) =
+            if score == 1.0 { ("TF_ScoreBoard_Point", "%s1 point") } else { ("TF_ScoreBoard_Points", "%s1 points") };
         live.say(token, words, &[&show(score)])
     };
     let server = round.server.as_deref().filter(|name| !name.is_empty());

@@ -77,7 +77,12 @@ async function openAudio({ job, field }: { job: number; field: string }, say: (e
 
 /** `useTranscribe`'s `run`. */
 async function notes(
-  { job, start, length, stem }: { job: number; start: number; length: number; stem: 'other' | 'vocals' | 'bass' | null },
+  {
+    job,
+    start,
+    length,
+    stem,
+  }: { job: number; start: number; length: number; stem: 'other' | 'vocals' | 'bass' | null },
   say: (e: object) => void,
 ) {
   const { samples: all, file, job: of } = audio;

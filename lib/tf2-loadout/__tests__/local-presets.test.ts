@@ -3,7 +3,11 @@ import { loadDraft, presetOn, saveDraft, switchPreset } from '../local-drafts';
 
 beforeEach(() => {
   const kept = new Map<string, string>();
-  const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+  const storage = {
+    getItem: (k: string) => kept.get(k) ?? null,
+    setItem: (k: string, v: string) => void kept.set(k, v),
+    removeItem: (k: string) => void kept.delete(k),
+  };
   vi.stubGlobal('localStorage', storage);
   vi.stubGlobal('window', { localStorage: storage });
 });

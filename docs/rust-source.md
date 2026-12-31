@@ -1,7 +1,7 @@
 # The Source engine in Rust
 
-The crates that the Source-engine games share: TF2 first ([tf2-game.md](tf2-game.md) says what the engine is and what
-it follows), then Half-Life 2, Portal and CS:GO. The TypeScript in `lib/tf2-game` is what they are ported from.
+The crates that the Source-engine games share: TF2 first ([tf2-game.md](tf2-game.md) says what the engine is and what it
+follows), then Half-Life 2, Portal and CS:GO. The TypeScript in `lib/tf2-game` is what they are ported from.
 
 ```
 web-rs/crates/
@@ -41,13 +41,13 @@ what another reads without saying so.
 - **Files**: everything reads through `fs::AssetSource` (synchronous). A server uses `DirSource` or a VPK; the browser
   fetches first and fills a `MemorySource`.
 - **Traces**: movement, weapons and bots take `&dyn collision::CollisionWorld`; the game takes the map as
-  `collision::MapWorld` (which moves brush entities) and adds the entities' boxes in its own `CollisionWorld`.
-  Contents and masks are `u32`, entity ids `i32` (`NO_ENTITY`, `WORLD_ENTITY`).
+  `collision::MapWorld` (which moves brush entities) and adds the entities' boxes in its own `CollisionWorld`. Contents
+  and masks are `u32`, entity ids `i32` (`NO_ENTITY`, `WORLD_ENTITY`).
 - **Input**: `types::UserCmd`.
 - **Out of a tick**: `events::SimEvent`. `SoundEvent` and `EffectEvent` are whole; the other kinds of `sim/events.ts`
   are added with the game, as variants.
-- **To the screen**: `source_client::GameFeed` fills a `source_render::scene::Scene`, which a `Renderer` draws. The
-  feed is either prediction over the network or a world run in the page. The renderer never sees the game world.
+- **To the screen**: `source_client::GameFeed` fills a `source_render::scene::Scene`, which a `Renderer` draws. The feed
+  is either prediction over the network or a world run in the page. The renderer never sees the game world.
 - **Sound**: the mixer in `source_client::audio` decides `Voice`s; an `AudioBackend` plays them.
 
 Drawing goes on `web-rs/games/gl`: `source-render` makes a map into a `gl::Scene`, which builds and tests without a
@@ -94,59 +94,61 @@ Written, and compared with the TypeScript on recorded inputs (`crates/source-sim
 | `events`, `net::clock`                                                          | every simulation event                                                                                                                                                                                                                                                             |
 | `source_server::{host,level,runner}`                                            | the match host (every packet as the TypeScript reads it), map packages and BSPs, the fixed-step clock                                                                                                                                                                              |
 
-Every stock weapon but the Engineer's (his PDAs and builder, with the sapper, belong to the buildings) is
-written. Not yet written: the unlocks' own weapons (all of these are still the TypeScript's `StubWeapon`) and their
-projectile kinds; items (the schema, loadouts other than stock, and what items do beyond attribute hooks: stuns,
-including the one that ends a phase, bleeds, rage, on-hit and on-kill effects, item meters); buildings, with what a
-no-build volume destroys; CTF's flags and capture zones and the payload's train, path and watcher (a CTF or payload
-map therefore cannot be won here, and the server refuses one); prediction; the
-developer console and the bots (`tf2-c`'s). Matches on the site run on the TypeScript and nothing switches to Rust.
+Every stock weapon but the Engineer's (his PDAs and builder, with the sapper, belong to the buildings) is written. Not
+yet written: the unlocks' own weapons (all of these are still the TypeScript's `StubWeapon`) and their projectile kinds;
+items (the schema, loadouts other than stock, and what items do beyond attribute hooks: stuns, including the one that
+ends a phase, bleeds, rage, on-hit and on-kill effects, item meters); buildings, with what a no-build volume destroys;
+CTF's flags and capture zones and the payload's train, path and watcher (a CTF or payload map therefore cannot be won
+here, and the server refuses one); prediction; the developer console and the bots (`tf2-c`'s). Matches on the site run
+on the TypeScript and nothing switches to Rust.
 
 ## Checkpoints
 
 `World::checkpoint` and `restore` (`game::checkpoint`) write a match down between ticks, and `Tf2MatchHost` adds the
-seats and bots. The bytes are postcard, this crate's own: only a Rust host restores them. The players, modes, movers
-and world recordings are each restored into a new world every 97 ticks and stay equal to the TypeScript. A new entity
-class gets a number in the list at the end of `game/checkpoint.rs` (100 to 119 are the map's effects and props, 128 and up another game's), and a change to any state written moves
-`VERSION`.
+seats and bots. The bytes are postcard, this crate's own: only a Rust host restores them. The players, modes, movers and
+world recordings are each restored into a new world every 97 ticks and stay equal to the TypeScript. A new entity class
+gets a number in the list at the end of `game/checkpoint.rs` (100 to 119 are the map's effects and props, 128 and up
+another game's), and a change to any state written moves `VERSION`.
 
 ## The dedicated server
 
 `cargo run --release -p source-server -- --assets <asset tree> --map cp_dustbowl --room ABCDEF` (or
-`--bsp <file> --mode cp`), with `RMH_TF2_SECRET` set (32 bytes or more). It plays cp, attack/defend, KOTH and arena
-maps over plain `ws://` on 127.0.0.1:27015; put a proxy in front that ends TLS. The messages are
-`net/p2p/wire.ts`'s tag and body, one to a WebSocket message (a snapshot without the sequence header).
+`--bsp <file> --mode cp`), with `RMH_TF2_SECRET` set (32 bytes or more). It plays cp, attack/defend, KOTH and arena maps
+over plain `ws://` on 127.0.0.1:27015; put a proxy in front that ends TLS. The messages are `net/p2p/wire.ts`'s tag and
+body, one to a WebSocket message (a snapshot without the sequence header).
 
-No TypeScript client speaks to it yet: the site's matches are peer to peer, and the Rust client is `tf2-c`'s. So
-nothing issues tickets either. Who joins is decided by `source_server::door`, which is never looser than the
-TypeScript: only a ticket signed with the secret, for this room and not run out (the account's id and name come from
-it, never from the client); 12 humans at most; the hub's rate limits; commands checked against `net::lobby`; no
-loadout and no console command. Only the operator, on the server's standard input, can lock it, set a password,
-kick, change the map or `save <file>` (which `--restore <file>` starts from). `rmh-tf2-server ticket --room … --user … --name …` signs a ticket by hand.
+No TypeScript client speaks to it yet: the site's matches are peer to peer, and the Rust client is `tf2-c`'s. So nothing
+issues tickets either. Who joins is decided by `source_server::door`, which is never looser than the TypeScript: only a
+ticket signed with the secret, for this room and not run out (the account's id and name come from it, never from the
+client); 12 humans at most; the hub's rate limits; commands checked against `net::lobby`; no loadout and no console
+command. Only the operator, on the server's standard input, can lock it, set a password, kick, change the map or
+`save <file>` (which `--restore <file>` starts from). `rmh-tf2-server ticket --room … --user … --name …` signs a ticket
+by hand.
 
-`traces/players.ts` compares only what is written: it registers only the weapons written (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`.
+`traces/players.ts` compares only what is written: it registers only the weapons written (`RUNS=60` records more games
+than the eight kept), and gives nobody `TF_COND_PHASE`.
 
-How the world is built, for whoever writes the rest: an entity is an `EntityCore` (read by everyone) and a `Class`
-(its own state and virtual methods). The class is taken out of its slot while one of its methods runs, so a call back
-into the same entity then gets the base behaviour; where the TypeScript relies on the override, keep that in mind.
-The round rules are taken out of the world while entities run, and handed to them.
+How the world is built, for whoever writes the rest: an entity is an `EntityCore` (read by everyone) and a `Class` (its
+own state and virtual methods). The class is taken out of its slot while one of its methods runs, so a call back into
+the same entity then gets the base behaviour; where the TypeScript relies on the override, keep that in mind. The round
+rules are taken out of the world while entities run, and handed to them.
 
-An objective's state is in `World::objectives`, not in its class, because points, areas, the master and the
-timers call into one another during their own thinks. A volume that removes itself ends its touches first:
-`World::remove` cannot reach a class that is running.
+An objective's state is in `World::objectives`, not in its class, because points, areas, the master and the timers call
+into one another during their own thinks. A volume that removes itself ends its touches first: `World::remove` cannot
+reach a class that is running.
 
 Players are the other exception: a player's class is never taken out. `game::player` and `game::damage` are functions of
 (world, rules, id) that borrow the player only briefly, so damage, death and spawning can reach any player, the one
-being run included. `World::apply_damage` and the rules' spawn go to them directly. Weapons stay in their owner's
-slot for the same reason. Movement is the one place a copy is made: `MoveState` is taken for the move and written
-back around each callback that reads the player.
+being run included. `World::apply_damage` and the rules' spawn go to them directly. Weapons stay in their owner's slot
+for the same reason. Movement is the one place a copy is made: `MoveState` is taken for the move and written back around
+each callback that reads the player.
 
 `source-server`'s recording is `crates/source-server/traces/host.ts` (`traces/run.sh`): it compares what each client
 decodes, not the bytes, since an event's keys are in another order on the wire.
 
 The recordings are made by `crates/source-sim/traces/*.ts`. After a change to the TypeScript they cover, record again
-(`crates/source-sim/traces/run.sh <name>`; `gen-schema` and `gen-data` write generated Rust and JSON) and mend the
-Rust until the tests pass.
+(`crates/source-sim/traces/run.sh <name>`; `gen-schema` and `gen-data` write generated Rust and JSON) and mend the Rust
+until the tests pass.
 
 ## CS:GO (`source-cs`)
 
@@ -164,6 +166,6 @@ its gets one there, and a changed one moves `VERSION` in `source-sim`'s `game/ch
 (friendly fire) are not in a world's checkpoint; `CsMatchHost` puts them back.
 
 `tests/host_traces.rs` reads every packet of 6 matches on a map with brush doors, zones, triggers and props as the
-TypeScript's clients do (`traces/run.sh host`); `tests/match_traces.rs` compares the bytes of snapshots and goes on from a
-checkpoint every 97 ticks. What is not written or not proven is in
+TypeScript's clients do (`traces/run.sh host`); `tests/match_traces.rs` compares the bytes of snapshots and goes on from
+a checkpoint every 97 ticks. What is not written or not proven is in
 [the list](port-left/claude-port-g-gl.md#csgo-rules).

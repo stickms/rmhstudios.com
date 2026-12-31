@@ -44,8 +44,7 @@ impl<'a> Notices<'a> {
 
     pub fn on(&self) -> Vec<&'static str> {
         let round = &self.live.state.round;
-        let counts =
-            !round.waiting && round.round_state != RoundState::Preround && self.live.state.freezecam.is_none();
+        let counts = !round.waiting && round.round_state != RoundState::Preround && self.live.state.freezecam.is_none();
         let all = [
             (GOAL, self.goal.is_some()),
             (STALEMATE, self.stalemate),

@@ -55,12 +55,7 @@ pub fn team_color(team: i32) -> Rgba {
 
 pub fn both(a: Rect, b: Rect) -> Rect {
     let (x, y) = (a.x.max(b.x), a.y.max(b.y));
-    Rect {
-        x,
-        y,
-        w: ((a.x + a.w).min(b.x + b.w) - x).max(0.0),
-        h: ((a.y + a.h).min(b.y + b.h) - y).max(0.0),
-    }
+    Rect { x, y, w: ((a.x + a.w).min(b.x + b.w) - x).max(0.0), h: ((a.y + a.h).min(b.y + b.h) - y).max(0.0) }
 }
 
 /// Around both.

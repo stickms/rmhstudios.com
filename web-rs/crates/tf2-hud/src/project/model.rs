@@ -103,7 +103,11 @@ impl Overlay {
     pub fn has_names_of(&self, other: &Self) -> bool {
         self.is(other)
             || self.len() == other.len()
-                && self.files.iter().zip(&*other.files).all(|(a, b)| a.path == b.path && a.file.is_some() == b.file.is_some())
+                && self
+                    .files
+                    .iter()
+                    .zip(&*other.files)
+                    .all(|(a, b)| a.path == b.path && a.file.is_some() == b.file.is_some())
     }
     /// In the order they came.
     pub fn iter(&self) -> impl Iterator<Item = (&Rc<str>, Option<&File>)> {

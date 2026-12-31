@@ -18,8 +18,7 @@ const DEFENDED: i32 = 4;
 const STALEMATE: i32 = 5;
 
 pub fn team_name(live: &Live, team: i32) -> String {
-    let (token, name) =
-        if team == TF_TEAM_BLUE { ("TF_BlueTeam_Name", "BLU") } else { ("TF_RedTeam_Name", "RED") };
+    let (token, name) = if team == TF_TEAM_BLUE { ("TF_BlueTeam_Name", "BLU") } else { ("TF_RedTeam_Name", "RED") };
     live.say(token, name, &[])
 }
 
@@ -134,7 +133,8 @@ impl Part for WinPanel<'_> {
             return Some(!what.starts_with("badge") && place <= win.top.len());
         }
         // Nobody counts streaks here, and the faces of captains are for tournaments.
-        let streak = name.strip_prefix("killstreakplayer").is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
+        let streak =
+            name.strip_prefix("killstreakplayer").is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
         (streak || name.starts_with("redleaderavatar") || name.starts_with("blueleaderavatar")).then_some(false)
     }
 

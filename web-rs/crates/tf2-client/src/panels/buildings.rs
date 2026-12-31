@@ -102,9 +102,7 @@ impl<'a> Buildings<'a> {
             }
             ("background", On::Sapper(_)) => Some(["obj_status_background_", team].concat()),
             ("targeticon", _) => self.sapper.map(|sapper| match sapper.kind {
-                BuildingKind::Sentry => {
-                    ["obj_status_sentrygun_", &show(sapper.level.clamp(1.0, 3.0))].concat()
-                }
+                BuildingKind::Sentry => ["obj_status_sentrygun_", &show(sapper.level.clamp(1.0, 3.0))].concat(),
                 BuildingKind::Dispenser => "obj_status_dispenser".to_owned(),
                 BuildingKind::Entrance => "obj_status_tele_entrance".to_owned(),
                 BuildingKind::Exit => "obj_status_tele_exit".to_owned(),
@@ -219,9 +217,7 @@ impl Part for Buildings<'_> {
         let name_of = mark.icon.unwrap_or_default();
         let icon = icons(self.live.source).get(&name_of)?.clone();
         let tint = match on {
-            On::Building(of) if name == "alerttray" => {
-                Some(tray(alert(of), self.live.state.now, self.live.still))
-            }
+            On::Building(of) if name == "alerttray" => Some(tray(alert(of), self.live.state.now, self.live.still)),
             _ => None,
         };
         let key = [&name_of, " ", &tint.map(|tint| show(tint.g)).unwrap_or_default()].concat();

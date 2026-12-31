@@ -47,8 +47,7 @@ function lump(c: Vec3, r: number): number[] {
   const pts: number[] = [];
   if (chance(0.5)) {
     const n = 5 + int(10);
-    for (let i = 0; i < n; i++)
-      pts.push(f(c.x + range(-r, r)), f(c.y + range(-r, r)), f(c.z + range(-r, r)));
+    for (let i = 0; i < n; i++) pts.push(f(c.x + range(-r, r)), f(c.y + range(-r, r)), f(c.z + range(-r, r)));
   } else {
     const h = v(range(8, r), range(8, r), range(8, r));
     const box = boxPoints(v(-h.x, -h.y, -h.z), h);
@@ -110,19 +109,16 @@ function world(index: number) {
     );
   const hullBrush = (c: Vec3, r: number, contents: number) => {
     const hull = convexHull(lump(c, r));
-    if (!hull)
-      return boxBrush(v(c.x - 32, c.y - 32, c.z - 32), v(c.x + 32, c.y + 32, c.z + 32), contents);
+    if (!hull) return boxBrush(v(c.x - 32, c.y - 32, c.z - 32), v(c.x + 32, c.y + 32, c.z + 32), contents);
     const ps = hullPlanes(hull);
     const rows: number[][] = [];
-    for (let i = 0; i < ps.count; i++)
-      rows.push([...ps.planes.subarray(i * 4, i * 4 + 4), ps.bevel[i]]);
+    for (let i = 0; i < ps.count; i++) rows.push([...ps.planes.subarray(i * 4, i * 4 + 4), ps.bevel[i]]);
     return addBrush(rows, contents, {
       mins: v(c.x - r, c.y - r, c.z - r),
       maxs: v(c.x + r, c.y + r, c.z + r),
     });
   };
-  const somewhere = () =>
-    v(Math.round(range(-900, 900)), Math.round(range(-900, 900)), Math.round(range(-100, 400)));
+  const somewhere = () => v(Math.round(range(-900, 900)), Math.round(range(-900, 900)), Math.round(range(-100, 400)));
 
   const solid: number[] = [boxBrush(v(-1024, -1024, -256), v(1024, 1024, -128), 1)];
   for (let i = 0; i < 36; i++) {
@@ -133,11 +129,7 @@ function world(index: number) {
       solid.push(
         boxBrush(
           c,
-          v(
-            c.x + Math.round(range(8, 300)),
-            c.y + Math.round(range(8, 300)),
-            c.z + Math.round(range(8, 200)),
-          ),
+          v(c.x + Math.round(range(8, 300)), c.y + Math.round(range(8, 300)), c.z + Math.round(range(8, 200))),
           contents,
         ),
       );
@@ -172,11 +164,7 @@ function world(index: number) {
     const reach = (b: Box, side: number) => {
       let m = -Infinity;
       for (let i = 0; i < 8; i++) {
-        const p = [
-          i & 1 ? b.maxs.x : b.mins.x,
-          i & 2 ? b.maxs.y : b.mins.y,
-          i & 4 ? b.maxs.z : b.mins.z,
-        ];
+        const p = [i & 1 ? b.maxs.x : b.mins.x, i & 2 ? b.maxs.y : b.mins.y, i & 4 ? b.maxs.z : b.mins.z];
         m = Math.max(m, side * (n[0] * p[0] + n[1] * p[1] + n[2] * p[2] - d));
       }
       return m > -2;
@@ -211,21 +199,13 @@ function world(index: number) {
     const list: number[] = [];
     const n = 1 + int(3);
     for (let i = 0; i < n; i++) {
-      const c = v(
-        Math.round(range(-80, 80)),
-        Math.round(range(-80, 80)),
-        Math.round(range(-40, 120)),
-      );
+      const c = v(Math.round(range(-80, 80)), Math.round(range(-80, 80)), Math.round(range(-40, 120)));
       if (chance(0.3)) list.push(hullBrush(c, range(20, 80), pick(CONTENTS)));
       else
         list.push(
           boxBrush(
             c,
-            v(
-              c.x + Math.round(range(8, 120)),
-              c.y + Math.round(range(8, 120)),
-              c.z + Math.round(range(8, 120)),
-            ),
+            v(c.x + Math.round(range(8, 120)), c.y + Math.round(range(8, 120)), c.z + Math.round(range(8, 120))),
             pick(CONTENTS),
           ),
         );
@@ -252,8 +232,7 @@ function world(index: number) {
       ['classname', pick(CLASSES)],
       ['model', `*${m}`],
     ];
-    if (chance(0.8))
-      props.push(['origin', `${int(1200) - 600}  ${range(-600, 600)} ${int(300) - 50}`]);
+    if (chance(0.8)) props.push(['origin', `${int(1200) - 600}  ${range(-600, 600)} ${int(300) - 50}`]);
     if (chance(0.3)) props.push(['Solidity', pick(['0', '1', '2'])]);
     entities.push(props);
   }
@@ -264,10 +243,7 @@ function world(index: number) {
     const size = 5;
     const o = somewhere();
     const u = v(range(100, 300), range(-40, 40), k % 2 ? range(-150, 150) : 0);
-    const w =
-      k === 3
-        ? v(range(-30, 30), range(-30, 30), 250)
-        : v(range(-40, 40), range(100, 300), range(-60, 60));
+    const w = k === 3 ? v(range(-30, 30), range(-30, 30), 250) : v(range(-40, 40), range(100, 300), range(-60, 60));
     const positions = new Float32Array(size * size * 3);
     for (let i = 0; i < size; i++)
       for (let j = 0; j < size; j++) {
@@ -321,17 +297,7 @@ function world(index: number) {
   line('displacements', displacements.length);
   for (const d of displacements) {
     if (!d) line(0);
-    else
-      line(
-        1,
-        d.flags,
-        d.contents,
-        d.texInfo,
-        d.positions.length,
-        ...d.positions,
-        d.indices.length,
-        ...d.indices,
-      );
+    else line(1, d.flags, d.contents, d.texInfo, d.positions.length, ...d.positions, d.indices.length, ...d.indices);
   }
 
   const bsp = {
@@ -378,9 +344,7 @@ function world(index: number) {
 
   // Static props.
   const propCentres: Vec3[] = [];
-  const hulls = [lump(v(0, 0, 40), 48), lump(v(0, 0, 20), 24), lump(v(30, 0, 10), 64)].map((h) =>
-    Float32Array.from(h),
-  );
+  const hulls = [lump(v(0, 0, 40), 48), lump(v(0, 0, 20), 24), lump(v(30, 0, 10), 64)].map((h) => Float32Array.from(h));
   for (let i = 0; i < 24; i++) {
     const solidType = pick([6, 6, 6, 6, 2, 0]);
     const set = chance(0.1) ? [] : chance(0.3) ? [hulls[int(3)], hulls[int(3)]] : [hulls[int(3)]];
@@ -411,8 +375,7 @@ function world(index: number) {
   }
 
   // Queries.
-  const centre = (b: Box) =>
-    v((b.mins.x + b.maxs.x) / 2, (b.mins.y + b.maxs.y) / 2, (b.mins.z + b.maxs.z) / 2);
+  const centre = (b: Box) => v((b.mins.x + b.maxs.x) / 2, (b.mins.y + b.maxs.y) / 2, (b.mins.z + b.maxs.z) / 2);
   const modelCentre = (m: number) => {
     const o = v(0, 0, 0);
     col.getModelTransform(m, o, v(0, 0, 0));

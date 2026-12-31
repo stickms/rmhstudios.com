@@ -1,9 +1,11 @@
-Every game on [https://rmhstudios.com rmhstudios.com] runs in the browser. Scores, progress and coins are saved to your account.
+Every game on [https://rmhstudios.com rmhstudios.com] runs in the browser, but for Industrial Messiah, which is a download. Scores, progress and coins are saved to your account.
 
 {| class="wikitable"
 ! Name !! What it is
 |-
 | Hearthworks || Build a cozy town, farm and forage, cook and sell — in one world you plan from above.
+|-
+| Industrial Messiah || Industrialize paradise, alone or with up to eight: gather manna, build the factory, ride the serpents. For Windows, macOS and Linux.
 |-
 | RMHbox || Join a lobby and play 16+ party minigames with friends.
 |-
