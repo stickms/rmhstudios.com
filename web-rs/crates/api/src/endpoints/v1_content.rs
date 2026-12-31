@@ -20,6 +20,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         v1(Method::GET, "/api/v1/feed", scope("read:feed").cost(2), feed),
         v1(Method::GET, "/api/v1/posts", scope("read:posts"), own_posts),
         v1(Method::GET, "/api/v1/me/bookmarks", scope("read:bookmarks"), bookmarks),
+        v1(Method::DELETE, "/api/v1/posts/$id/bookmark", scope("write:bookmarks").idempotent(), unbookmark),
         v1(Method::GET, "/api/v1/me/followers", scope("read:profile"), my_followers),
         v1(Method::GET, "/api/v1/me/following", scope("read:profile"), my_following),
         v1(Method::GET, "/api/v1/users/$handle", scope("read:users"), user),
@@ -881,4 +882,31 @@ async fn build(dev: Dev) -> Result<Reply, Fail> {
         created_at: row.try_get("made")?,
         published_at: row.try_get("published")?,
     })
+}
+
+#[derive(Serialize)]
+struct Saved {
+    bookmarked: bool,
+}
+
+/// `setBookmark(userId, postId, false)`: the save and, with it, a tombstone for whoever syncs. A bookmark that is not
+/// there is left as it is. Adding one stays Node's: it queues progress and webhooks.
+async fn unbookmark(dev: Dev) -> Result<Reply, Fail> {
+    let post = dev.param("id").to_owned();
+    let sql = r#"select id from saved_item where "userId" = $1 and "entityType" = 'rmhark' and "entityId" = $2"#;
+    let args: [&dyn Arg; 2] = [&dev.user_id, &post];
+    if let Some(row) = dev.db.one("v1.bookmarks.find", sql, &args).await? {
+        let id: String = row.try_get(0)?;
+        let tx = dev.db.begin().await?;
+        let delete = r#"delete from saved_item where id = $1 and "userId" = $2 returning id"#;
+        let gone = tx.all("v1.bookmarks.delete", delete, &[&id, &dev.user_id]).await?;
+        if !gone.is_empty() {
+            let insert = r#"insert into sync_tombstone ("userId", kind, "entityId", "deletedAt")
+                values ($1, 'bookmark', $2, $3)"#;
+            let args: [&dyn Arg; 3] = [&dev.user_id, &post, &At::now()];
+            tx.all("v1.bookmarks.tombstone", insert, &args).await?;
+        }
+        tx.commit().await?;
+    }
+    dev.json(&Saved { bookmarked: false })
 }

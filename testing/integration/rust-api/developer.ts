@@ -156,6 +156,38 @@ export const developer: Domain = {
       "/api/v1/me/bookmarks?since=nonsense",
       `/api/v1/me/bookmarks?since=${"x".repeat(41)}`,
     ),
+    {
+      endpoint: "DELETE /api/v1/posts/$id/bookmark",
+      paths: ({ ids }) => [
+        `/api/v1/posts/${ids.member}-post4/bookmark`,
+        `/api/v1/posts/${ids.member}-none/bookmark`,
+      ],
+      headers: presented,
+      readers: ["nobody", "member"],
+      // A test key answers with an id made up for it.
+      unstable: ["request_id", "id"],
+      // The save is put back, whoever's key took it away.
+      before: async ({ db, ids }) => {
+        await forgetSpent();
+        await db.query(`delete from sync_tombstone where "userId" = any($1)`, [
+          [ids.member, ids.other],
+        ]);
+        await db.query(
+          `insert into saved_item (id, "userId", "entityType", "entityId", "createdAt") values ($1, $2, 'rmhark', $3, '2026-01-05T12:00:04') on conflict do nothing`,
+          [`${ids.member}-save4`, ids.member, `${ids.member}-post4`],
+        );
+      },
+      rows: ({ ids }) => [
+        {
+          text: `select "userId", "entityId" from saved_item where "userId" = $1 order by id`,
+          values: [ids.member],
+        },
+        {
+          text: `select "userId", kind, "entityId" from sync_tombstone where "userId" = any($1) order by id`,
+          values: [[ids.member, ids.other]],
+        },
+      ],
+    },
     read(
       "/api/v1/me/followers",
       "/api/v1/me/followers?limit=1",
