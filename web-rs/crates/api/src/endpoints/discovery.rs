@@ -1,24 +1,33 @@
 //! What a member has asked to hear of, and why a tag is everywhere (`lib/discovery`).
 
-use http::{Method, header};
+use http::{Method, StatusCode, header};
 use serde::{Deserialize, Serialize};
+use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
 
 use crate::App;
 use crate::cache::Keep;
 use crate::db::Arg;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
+use crate::id;
 use crate::js::{self, At, Cut, DAY};
-use crate::limit::READ;
+use crate::limit::{READ, WRITE};
 use crate::people;
 use crate::reply::Reply;
+use crate::valid::{self, boolean, object};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/discovery/trending/$tag", trending).for_whom(Who::Unasked).limit(READ),
         endpoint(Method::GET, "/api/discovery/memories", memories).limit(READ),
+        endpoint(Method::PUT, "/api/discovery/memories", set_memories).limit(WRITE),
+        endpoint(Method::GET, "/api/discovery/today", today).for_whom(Who::Unasked).limit(READ),
         endpoint(Method::GET, "/api/discovery/alerts", alerts).limit(READ),
         endpoint(Method::GET, "/api/discovery/watch", watch).limit(READ),
+        endpoint(Method::POST, "/api/discovery/alerts", add_alert).limit(WRITE),
+        endpoint(Method::DELETE, "/api/discovery/alerts", remove_alert).limit(WRITE),
+        endpoint(Method::PUT, "/api/discovery/watch", set_watch).limit(WRITE),
     ]
 }
 
@@ -172,4 +181,194 @@ async fn watch(ctx: Ctx, watched: Watched) -> Result<Reply, Fail> {
     let level = row.map(|row| row.try_get::<_, String>(0)).transpose()?;
     let level = level.filter(|level| matches!(level.as_str(), "all" | "important"));
     own(&Level { level: level.unwrap_or_else(|| "nothing".to_owned()) })
+}
+
+struct NewMemories(bool);
+
+impl Input for NewMemories {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(NewMemories(object(given.body)?.must("enabled", boolean)?))
+    }
+}
+
+async fn set_memories(ctx: Ctx, NewMemories(enabled): NewMemories) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = match enabled {
+        true => {
+            r#"insert into memories_opt_in ("userId") values ($1) on conflict ("userId") do nothing returning "userId""#
+        }
+        false => r#"delete from memories_opt_in where "userId" = $1 returning "userId""#,
+    };
+    ctx.db.all("memoriesOptIn.set", sql, &[me]).await?;
+    Reply::json(&Enabled { enabled })
+}
+
+/// The day's digest, as a job made it. Where there is none yet, Node makes it as it answers.
+async fn today(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let load = async || {
+        let sql = "select payload from daily_digest_snapshot order by day desc limit 1";
+        let row = ctx.db.one("dailyDigestSnapshot.latest", sql, &[]).await?.ok_or(Fail::Node)?;
+        Ok(row.try_get::<_, js::Json>(0)?)
+    };
+    let digest = ctx.cache.get("discovery:today", Keep::ms(5 * 60_000), load).await?;
+    Ok(Reply::json(&*digest)?.header(header::CACHE_CONTROL, "public, max-age=300, s-maxage=600"))
+}
+
+/// `fold` (`lib/search/keyword-alerts.ts`): without accents, in lower case.
+fn fold(text: &str) -> String {
+    text.nfd().filter(|c| !is_combining_mark(*c)).collect::<String>().to_lowercase()
+}
+
+/// The words a term of an alert looks for.
+fn words(term: &str) -> Vec<String> {
+    let folded = fold(term);
+    let words = folded.split(|c| !(js::is_letter(c) || js::is_number(c)));
+    words.filter(|word| !word.is_empty()).map(str::to_owned).collect()
+}
+
+/// `/(-?)(?:"([^"]+)"|(\S+))/g`: each term, and whether it excludes.
+fn terms(source: &str) -> Vec<(bool, &str)> {
+    let quoted = |text: &str| text.strip_prefix('"')?.find('"').filter(|end| *end > 0);
+    let mut found = Vec::new();
+    let mut rest = source.trim_start_matches(js::is_space);
+    while !rest.is_empty() {
+        let minus = rest.strip_prefix('-').filter(|after| after.chars().next().is_some_and(|c| !js::is_space(c)));
+        let text = minus.unwrap_or(rest);
+        let (term, after) = match quoted(text) {
+            Some(end) => (&text[1..=end], &text[end + 2..]),
+            None => text.split_at(text.find(js::is_space).unwrap_or(text.len())),
+        };
+        found.push((minus.is_some(), term));
+        rest = after.trim_start_matches(js::is_space);
+    }
+    found
+}
+
+/// What is kept of an alert, and the longest word it needs (`compileAlert`, `alertAnchor`). None when nothing is looked
+/// for.
+fn compile(query: &str) -> Option<(&str, String)> {
+    let source = js::head(js::trim(query), 80);
+    let needed: Vec<String> =
+        terms(source).into_iter().filter(|(excludes, _)| !excludes).flat_map(|(_, term)| words(term)).collect();
+    let mut anchor: Option<&String> = None;
+    for word in &needed {
+        if js::len(word) > anchor.map_or(0, |best| js::len(best)) && js::len(word) <= 64 {
+            anchor = Some(word);
+        }
+    }
+    anchor.map(|anchor| (source, anchor.clone()))
+}
+
+struct NewAlert(String);
+
+impl Input for NewAlert {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(NewAlert(valid::object(given.body)?.must("query", valid::trimmed(2..=80))?.to_owned()))
+    }
+}
+
+#[derive(Serialize)]
+struct Added {
+    alert: Alert,
+}
+
+async fn add_alert(ctx: Ctx, NewAlert(query): NewAlert) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let Some((source, anchor)) = compile(&query) else {
+        return Ok(Reply::error(400, "Add at least one word to look for"));
+    };
+    let added = |id: String| {
+        let alert = Alert { id, query: source.to_owned() };
+        Ok::<_, Fail>(Reply::json(&Added { alert })?.status(StatusCode::CREATED))
+    };
+    // The same terms twice are the alert that is there.
+    let sql = r#"select id from custom_feed where "ownerId" = $1 and kind = 'alert' and query = $2 limit 1"#;
+    if let Some(row) = ctx.db.one("customFeed.sameAlert", sql, &[me, &source]).await? {
+        return added(row.try_get(0)?);
+    }
+    let sql = r#"select count(*) from custom_feed where "ownerId" = $1 and kind = 'alert'"#;
+    let row = ctx.db.one("customFeed.countAlerts", sql, &[me]).await?;
+    if row.map_or(Ok(0), |row| row.try_get::<_, i64>(0))? >= 10 {
+        return Ok(Reply::error(409, "You can have at most 10 alerts"));
+    }
+    let (id, name, now) = (id::cuid(), js::head(source, 60), At::now());
+    let sql = r#"insert into custom_feed (id, "ownerId", kind, name, query, anchor, notify, tags, keywords, types,
+        "isPublic", visibility, pinned, "subscriberCount", "createdAt", "updatedAt")
+        values ($1, $2, 'alert', $3, $4, $5, true, '{}', '{}', '{}', false, 'PRIVATE', false, 0, $6, $6)"#;
+    ctx.db.all("customFeed.createAlert", sql, &[&id, me, &name, &source, &anchor, &now]).await?;
+    added(id)
+}
+
+struct Gone(String);
+
+impl Input for Gone {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Gone(given.query.text("id", 1..=40)?.ok_or(Invalid::Query)?.to_owned()))
+    }
+}
+
+#[derive(Serialize)]
+struct Removed {
+    ok: bool,
+}
+
+async fn remove_alert(ctx: Ctx, Gone(id): Gone) -> Result<Reply, Fail> {
+    let sql = r#"delete from custom_feed where id = $1 and "ownerId" = $2 and kind = 'alert'"#;
+    ctx.db.all("customFeed.deleteAlert", sql, &[&id, &ctx.me()?.id]).await?;
+    Reply::json(&Removed { ok: true })
+}
+
+struct Watching(Watched, &'static str);
+
+impl Input for Watching {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = valid::object(given.body)?;
+        let kind = fields.must("kind", valid::one_of(&["community", "build", "market"]))?;
+        let target = fields.must("targetId", valid::trimmed(1..=200))?.to_owned();
+        let level = fields.must("level", valid::one_of(&["all", "important", "nothing"]))?;
+        Ok(Watching(Watched { kind, target }, level))
+    }
+}
+
+/// Whether they may watch it: what they cannot see is not there.
+async fn may_watch(ctx: &Ctx, me: &str, watched: &Watched) -> Result<bool, Fail> {
+    let target = &watched.target;
+    Ok(match watched.kind {
+        "community" => {
+            let sql = r#"select "isPrivate" from community where id = $1"#;
+            match ctx.db.one("community.isPrivate", sql, &[target]).await? {
+                None => false,
+                Some(row) if !row.try_get::<_, bool>(0)? => true,
+                Some(_) => {
+                    let sql = r#"select 1 from community_member where "communityId" = $1 and "userId" = $2 limit 1"#;
+                    ctx.db.one("communityMember.is", sql, &[target, &me]).await?.is_some()
+                }
+            }
+        }
+        "build" => {
+            let sql = r#"select 1 from user_build where id = $1 and visibility::text = 'PUBLIC' limit 1"#;
+            ctx.db.one("userBuild.public", sql, &[target]).await?.is_some()
+        }
+        _ => ctx.build.shop.item(target).is_some(),
+    })
+}
+
+async fn set_watch(ctx: Ctx, Watching(watched, level): Watching) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    if level == "nothing" {
+        let sql = r#"delete from watch where "userId" = $1 and kind = $2 and "targetId" = $3"#;
+        ctx.db.all("watch.remove", sql, &[me, &watched.kind, &watched.target]).await?;
+    } else {
+        if !may_watch(&ctx, me, &watched).await? {
+            return Ok(Reply::error(404, "Not found"));
+        }
+        let sql = r#"insert into watch (id, "userId", kind, "targetId", level, "createdAt") values ($1, $2, $3, $4, $5, $6)
+            on conflict ("userId", kind, "targetId") do update set level = excluded.level"#;
+        let (id, now) = (id::cuid(), At::now());
+        ctx.db.all("watch.set", sql, &[&id, me, &watched.kind, &watched.target, &level, &now]).await?;
+    }
+    Reply::json(&Level { level: level.to_owned() })
 }

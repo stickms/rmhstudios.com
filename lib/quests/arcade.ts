@@ -67,7 +67,7 @@ export interface ArcadeState {
  * appear more than once so the daily pick can vary the metric it asks for.
  * Rewards stay in the xp 40–70 / coins 10–20 band.
  */
-const POOL: ArcadeChallengeDef[] = [
+export const POOL: ArcadeChallengeDef[] = [
   {
     game: 'laundry-sort',
     title: 'Score 4,000 in Laundry Sort',

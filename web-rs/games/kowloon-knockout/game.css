@@ -1,0 +1,16 @@
+/* The React page's own sheets: one source while both are drawn. */
+@import '../../../components/kowloon-knockout/kowloon-knockout.css';
+@import '../../../components/kowloon-knockout/kk-backdrop.css';
+@import '../../../components/kowloon-knockout/kk-menu.css';
+@import '../../../components/kowloon-knockout/kk-screens.css';
+@import '../../../components/kowloon-knockout/kk-hud.css';
+
+/* The thumb that steers is heard by the canvas, which so fills the screen under the pad too. */
+.kowloon-knockout .kk-arena--touch .kk-canvas-host {
+  bottom: 0;
+}
+a,
+.kowloon-knockout button {
+  touch-action: manipulation;
+  user-select: none;
+}

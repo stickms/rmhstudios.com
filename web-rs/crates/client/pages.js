@@ -258,7 +258,18 @@ export function fits(now, next) {
  *
  * `makePage(realm, moves)` gives a page's code: a function that starts it on the document as it stands.
  */
+/**
+ * A way in (`pages/door.rs`) does nothing without the compiled code, and a browser may have WebAssembly switched off or
+ * lose the file on its way. React still draws these pages for one that says so (`Visitor::plain`).
+ */
+function withoutCode(seconds) {
+  if (!document.querySelector('.sd-stage') || document.cookie.includes('rmh-react=1')) return;
+  document.cookie = `rmh-react=1; path=/; max-age=${seconds}; samesite=lax`;
+  if (document.cookie.includes('rmh-react=1')) location.reload();
+}
+
 export function startPages(makePage) {
+  if (typeof WebAssembly !== 'object') return withoutCode(86400);
   const { documentElement: root, body } = document;
   let count = Number(history.state?.rmhPage) || Date.now();
   const open = (id, url) => ({ id, url, realm: new Realm(), top: 0, left: 0, sheets: null });
@@ -285,7 +296,10 @@ export function startPages(makePage) {
       () => {
         of.started = true;
       },
-      (error) => console.error(error),
+      (error) => {
+        console.error(error);
+        withoutCode(120);
+      },
     );
   };
 

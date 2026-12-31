@@ -1,4 +1,4 @@
-//! What strangers send, against the TypeScript's own checks (`compare/wire.ts`): the same is taken, and the same is not.
+//! What strangers send, against the checks of the TypeScript (`compare/wire.ts`): the same is taken, the same is not.
 
 mod common;
 

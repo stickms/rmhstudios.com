@@ -122,7 +122,7 @@ fn files(of: &Export) -> Vec<(Rc<str>, File)> {
         files.extend(untouched.filter_map(|path| Some((path.clone(), File::copy(path, of.base.bytes(path)?)))));
     }
     files.retain(|(path, _)| of.blocks || &**path != BLOCKS);
-    files.sort_by(|a, b| a.0.cmp(&b.0));
+    kit::js::sort_by(&mut files, |a, b| a.0.cmp(&b.0));
     files
 }
 

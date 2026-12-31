@@ -28,8 +28,8 @@ const JUMP: f64 = 0.25;
 
 // ── The clock ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/// The server's time, from when snapshots arrive: the least delayed of the last second sets it, and it is moved gently so
-/// that what is drawn never jumps.
+/// The server's time, from when snapshots arrive: the least delayed of the last second sets it, and it is moved gently
+/// so that what is drawn never jumps.
 #[derive(Clone, Debug)]
 pub struct RenderClock {
     /// How far behind the server others are drawn, in seconds.
@@ -317,7 +317,8 @@ impl Buffer {
         self.tracks.get(&key).map(|t| &t.schema)
     }
 
-    /// Writes the entity's fields at a time into `out`, in the order of its schema. None for an entity that is not known.
+    /// Writes the entity's fields at a time into `out`, in the order of its schema. None for an entity that is not
+    /// known.
     pub fn sample(&self, key: u64, time: f64, out: &mut Vec<NetValue>) -> Option<Found> {
         let track = self.tracks.get(&key)?;
         let (first, newest) = (track.samples.first()?, track.samples.last()?);

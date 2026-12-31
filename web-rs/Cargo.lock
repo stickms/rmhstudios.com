@@ -34,6 +34,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
+name = "altair"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "any_spawner"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -196,6 +209,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "balatro"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "live",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "base16"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -331,7 +359,7 @@ dependencies = [
  "cfg-if",
  "cipher",
  "cpufeatures 0.3.2",
- "rand_core",
+ "rand_core 0.10.1",
 ]
 
 [[package]]
@@ -571,7 +599,7 @@ dependencies = [
  "getrandom 0.4.4",
  "hybrid-array",
  "num-traits",
- "rand_core",
+ "rand_core 0.10.1",
  "serdect",
  "subtle",
  "zeroize",
@@ -595,7 +623,7 @@ checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
 dependencies = [
  "getrandom 0.4.4",
  "hybrid-array",
- "rand_core",
+ "rand_core 0.10.1",
 ]
 
 [[package]]
@@ -605,7 +633,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3633a51a39c69ebbaa4feaa694bd83d241e4093901c84a0963b19d9bb3f0cf8f"
 dependencies = [
  "crypto-bigint",
- "rand_core",
+ "rand_core 0.10.1",
 ]
 
 [[package]]
@@ -653,6 +681,117 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "daily"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-alibi"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-chainlink"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-globeset"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-hub"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-impostor"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-lights-out"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-outcast"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-spectrum"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "daily-stats"
+version = "0.1.0"
+dependencies = [
+ "daily",
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -768,6 +907,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "doctrine"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "dotenvy"
 version = "0.15.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -778,6 +928,21 @@ name = "drain_filter_polyfill"
 version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "669a445ee724c5c69b1b06fe0b63e70a1c84bc9bb7d9696cd4f4e3ec45050408"
+
+[[package]]
+name = "dream-rift"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "libm",
+ "maud",
+ "qrcodegen",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
 
 [[package]]
 name = "ecdsa"
@@ -850,7 +1015,7 @@ dependencies = [
  "hybrid-array",
  "pem-rfc7468",
  "pkcs8",
- "rand_core",
+ "rand_core 0.10.1",
  "sec1",
  "subtle",
  "zeroize",
@@ -877,7 +1042,7 @@ dependencies = [
  "smallvec",
  "thiserror 2.0.27",
  "tokio",
- "tokio-tungstenite",
+ "tokio-tungstenite 0.30.0",
  "tokio-util",
  "tower-layer",
  "tower-service",
@@ -897,7 +1062,7 @@ dependencies = [
  "http-body",
  "http-body-util",
  "pin-project-lite",
- "rand",
+ "rand 0.10.5",
  "serde",
  "serde_json",
  "smallvec",
@@ -974,7 +1139,7 @@ version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a1f686ab92a9fb0eaf188f6c6c87b89490baa6fdb0db4544ba4dc47f7942489f"
 dependencies = [
- "rand_core",
+ "rand_core 0.10.1",
  "subtle",
 ]
 
@@ -1127,6 +1292,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "gabriels-horn"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1151,6 +1326,18 @@ dependencies = [
 
 [[package]]
 name = "getrandom"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "r-efi 5.3.0",
+ "wasip2",
+]
+
+[[package]]
+name = "getrandom"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
@@ -1158,8 +1345,8 @@ dependencies = [
  "cfg-if",
  "js-sys",
  "libc",
- "r-efi",
- "rand_core",
+ "r-efi 7.2.0",
+ "rand_core 0.10.1",
  "wasm-bindgen",
 ]
 
@@ -1237,7 +1424,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7fd1a1c7a5206c5b7a3f5a0d7ccd3ff85d0c8f5133d62a02680255b0004af5f4"
 dependencies = [
  "ff",
- "rand_core",
+ "rand_core 0.10.1",
  "subtle",
 ]
 
@@ -1312,6 +1499,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6303bc9732ae41b04cb554b844a762b4115a61bfaa81e3e83050991eeb56863f"
 dependencies = [
  "digest 0.11.3",
+]
+
+[[package]]
+name = "house-always-wins"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]
@@ -1467,6 +1667,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "icu_locale"
+version = "2.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0493e48731671e9a251b8d5555e337c451088dfb08e179543e45bd28d6983d4d"
+dependencies = [
+ "icu_collections",
+ "icu_locale_core",
+ "icu_locale_data",
+ "icu_locale_fallback",
+ "icu_provider",
+ "tinystr",
+ "zerovec",
+]
+
+[[package]]
 name = "icu_locale_core"
 version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1479,6 +1694,12 @@ dependencies = [
  "writeable",
  "zerovec",
 ]
+
+[[package]]
+name = "icu_locale_data"
+version = "2.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "52956d2a1d20a9ce7777efbadbc199782dae77bac8638597fee58a4e50382f1d"
 
 [[package]]
 name = "icu_locale_fallback"
@@ -1717,6 +1938,18 @@ name = "konst_macro_rules"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a4933f3f57a8e9d9da04db23fb153356ecaf00cbd14aee46279c33dc80925c37"
+
+[[package]]
+name = "kowloon-knockout"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "libm",
+ "maud",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
 
 [[package]]
 name = "laundry-sort"
@@ -2056,10 +2289,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "neon-driftway"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "next_tuple"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60993920e071b0c9b66f14e2b32740a4e27ffc82854dcd72035887f336a09a28"
+
+[[package]]
+name = "nightrail"
+version = "0.1.0"
+dependencies = [
+ "gl",
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
 
 [[package]]
 name = "num-conv"
@@ -2303,7 +2562,7 @@ dependencies = [
  "hmac",
  "md-5",
  "memchr",
- "rand",
+ "rand 0.10.5",
  "sha2 0.11.3",
  "stringprep",
 ]
@@ -2337,6 +2596,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958"
 
 [[package]]
+name = "ppv-lite86"
+version = "0.2.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9"
+dependencies = [
+ "zerocopy",
+]
+
+[[package]]
 name = "prettyplease"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2355,7 +2623,7 @@ dependencies = [
  "crypto-bigint",
  "crypto-common 0.2.2",
  "ff",
- "rand_core",
+ "rand_core 0.10.1",
  "subtle",
  "zeroize",
 ]
@@ -2440,7 +2708,7 @@ dependencies = [
  "bytes",
  "getrandom 0.4.4",
  "lru-slab",
- "rand",
+ "rand 0.10.5",
  "rand_pcg",
  "ring",
  "rustc-hash",
@@ -2500,9 +2768,25 @@ dependencies = [
 
 [[package]]
 name = "r-efi"
+version = "5.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f"
+
+[[package]]
+name = "r-efi"
 version = "7.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
+
+[[package]]
+name = "rand"
+version = "0.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b9ef1d0d795eb7d84685bca4f72f3649f064e6641543d3a8c415898726a57b41"
+dependencies = [
+ "rand_chacha",
+ "rand_core 0.9.5",
+]
 
 [[package]]
 name = "rand"
@@ -2512,7 +2796,26 @@ checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
 dependencies = [
  "chacha20",
  "getrandom 0.4.4",
- "rand_core",
+ "rand_core 0.10.1",
+]
+
+[[package]]
+name = "rand_chacha"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d3022b5f1df60f26e1ffddd6c66e8aa15de382ae63b3a0c1bfc0e4d3e3f325cb"
+dependencies = [
+ "ppv-lite86",
+ "rand_core 0.9.5",
+]
+
+[[package]]
+name = "rand_core"
+version = "0.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c"
+dependencies = [
+ "getrandom 0.3.4",
 ]
 
 [[package]]
@@ -2527,7 +2830,7 @@ version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "eb95882a1e14462c69aea9984bb261293ccfe6022ef8de0eda18bd5afb0052df"
 dependencies = [
- "rand_core",
+ "rand_core 0.10.1",
 ]
 
 [[package]]
@@ -2708,6 +3011,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rmexchange"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
+
+[[package]]
 name = "rmhbox"
 version = "0.1.0"
 dependencies = [
@@ -2752,6 +3067,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "rmhcalculator"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rmhcharacters"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "rmhmusic"
 version = "0.1.0"
 dependencies = [
@@ -2762,6 +3101,44 @@ dependencies = [
  "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "rmhstudy"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "rmhtube"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rmhtype"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
  "web-sys",
 ]
 
@@ -2779,7 +3156,7 @@ dependencies = [
  "hmac",
  "pkcs1",
  "pkcs8",
- "rand_core",
+ "rand_core 0.10.1",
  "sha2 0.11.3",
  "signature",
  "spki",
@@ -3092,6 +3469,17 @@ dependencies = [
 
 [[package]]
 name = "sha1"
+version = "0.10.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a978451301f4db1d02937a4ab3ccce137717b81826e79b7d49ffe3244a13c3b8"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.2.17",
+ "digest 0.10.7",
+]
+
+[[package]]
+name = "sha1"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aacc4cc499359472b4abe1bf11d0b12e688af9a805fa5e3016f9a386dc2d0214"
@@ -3162,7 +3550,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"
 dependencies = [
  "digest 0.11.3",
- "rand_core",
+ "rand_core 0.10.1",
 ]
 
 [[package]]
@@ -3190,6 +3578,7 @@ dependencies = [
  "hyper",
  "hyper-rustls",
  "hyper-util",
+ "libm",
  "p256",
  "p384",
  "redis",
@@ -3200,7 +3589,7 @@ dependencies = [
  "scrypt",
  "serde",
  "serde_json",
- "sha1",
+ "sha1 0.11.0",
  "sha2 0.11.3",
  "tokio",
  "tokio-postgres",
@@ -3253,6 +3642,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "site-tube"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bytes",
+ "deadpool-postgres",
+ "futures-util",
+ "getrandom 0.4.4",
+ "http",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "icu_locale",
+ "indexmap",
+ "percent-encoding",
+ "redis",
+ "ryu-js",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+ "tokio-postgres",
+ "tokio-rustls",
+ "tokio-tungstenite 0.29.0",
+ "unicode-normalization",
+ "url",
+ "webpki-roots",
+]
+
+[[package]]
 name = "site-ui"
 version = "0.1.0"
 dependencies = [
@@ -3282,6 +3701,30 @@ name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+
+[[package]]
+name = "slice-it"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
+
+[[package]]
+name = "slice-it-editor"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
 
 [[package]]
 name = "slotmap"
@@ -3544,7 +3987,7 @@ dependencies = [
  "log",
  "percent-encoding",
  "serde",
- "sha1",
+ "sha1 0.11.0",
  "sha2 0.11.3",
  "sqlx-core",
  "thiserror 2.0.27",
@@ -3574,7 +4017,7 @@ dependencies = [
  "log",
  "md-5",
  "memchr",
- "rand",
+ "rand 0.10.5",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -3628,6 +4071,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "studio"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "live",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3653,6 +4111,18 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "synapse-storm"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -3705,6 +4175,17 @@ dependencies = [
  "throw_error",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "temple-of-joy"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3973,7 +4454,7 @@ dependencies = [
  "pin-project-lite",
  "postgres-protocol",
  "postgres-types",
- "rand",
+ "rand 0.10.5",
  "socket2",
  "tokio",
  "tokio-util",
@@ -4003,6 +4484,18 @@ dependencies = [
 
 [[package]]
 name = "tokio-tungstenite"
+version = "0.29.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f72a05e828585856dacd553fba484c242c46e391fb0e58917c942ee9202915c"
+dependencies = [
+ "futures-util",
+ "log",
+ "tokio",
+ "tungstenite 0.29.0",
+]
+
+[[package]]
+name = "tokio-tungstenite"
 version = "0.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "17a073bfed563fa236697a068031408a93cd9522e08abf9933ead3e73411bd71"
@@ -4010,7 +4503,7 @@ dependencies = [
  "futures-util",
  "log",
  "tokio",
- "tungstenite",
+ "tungstenite 0.30.0",
 ]
 
 [[package]]
@@ -4149,6 +4642,22 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "tungstenite"
+version = "0.29.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c01152af293afb9c7c2a57e4b559c5620b421f6d133261c60dd2d0cdb38e6b8"
+dependencies = [
+ "bytes",
+ "data-encoding",
+ "http",
+ "httparse",
+ "log",
+ "rand 0.9.5",
+ "sha1 0.10.7",
+ "thiserror 2.0.27",
+]
+
+[[package]]
+name = "tungstenite"
 version = "0.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e48ac77174b19c110a50ab2128b24215ac9cb40e0e12e093fb602d175c569d22"
@@ -4158,8 +4667,8 @@ dependencies = [
  "http",
  "httparse",
  "log",
- "rand",
- "sha1",
+ "rand 0.10.5",
+ "sha1 0.11.0",
  "thiserror 2.0.27",
 ]
 
@@ -4295,10 +4804,60 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
+name = "vega"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "velum2099"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "libm",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "versecraft"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "void-breaker"
+version = "0.1.0"
+dependencies = [
+ "gl",
+ "js-sys",
+ "kit",
+ "libm",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
 
 [[package]]
 name = "walkdir"

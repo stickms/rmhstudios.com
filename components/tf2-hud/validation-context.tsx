@@ -3,6 +3,7 @@
  */
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { orFallback } from '@/lib/errors/settle';
 import { useEditor } from '@/lib/tf2-hud/store';
 import { extOf, isTextPath } from '@/lib/tf2-hud/project/paths';
 import { useValidation, type ValidationResult } from '@/lib/tf2-hud/use-validation';
@@ -46,7 +47,7 @@ export function ValidationProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     void ensureFiles([...baseIndex.files.keys()].filter(isRead))
       // What came is checked, and the rest is counted.
-      .catch(() => ensureFiles([]).catch(() => undefined))
+      .catch(() => orFallback(ensureFiles([]), undefined, { source: 'tf2-hud:validation' }))
       .finally(() => current && setLoading(false));
     return () => {
       current = false;

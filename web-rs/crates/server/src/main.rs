@@ -136,6 +136,9 @@ impl Site {
         if page.visitors_only && visitor.session {
             return None;
         }
+        if visitor.plain && matches!(page.path, "/login" | "/reset-password" | "/oauth/consent" | "/account/connect") {
+            return None;
+        }
         // A page that loads no script is the same either way.
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());

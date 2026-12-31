@@ -702,7 +702,9 @@ pub(super) fn consent(address: &Address, answers: &Answers) -> Option<Drawn> {
     let worlds = params.get("scope").is_some_and(|scope| scope.split(' ').any(|s| s == "worlds"));
     let mut gets = vec![t.s("oauth-gets-profile", "Your name, handle and picture")];
     if worlds {
-        gets.push(t.s("oauth-gets-worlds", "Your worlds: make them, join them and host them"));
+        gets.push(
+            t.s("oauth-gets-worlds-and-saves", "Your worlds and their saves: make them, join them and host them"),
+        );
     }
     let list: String = gets
         .iter()

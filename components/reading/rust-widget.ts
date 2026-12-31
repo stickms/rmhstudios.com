@@ -1,14 +1,16 @@
 /**
- * The reading tools' work on an article that Rust draws (web-rs/crates/ui/src/pages/news_story.rs): anchoring and
- * painting highlights, passage links, Listen and the reading clock, from the same framework-free modules React uses, so
- * that a highlight made on either page lands on the same words. It draws nothing: `browser/story.rs` there draws the
- * controls and calls these. Built as a widget of the island build (vite.islands.config.ts), named to the page by
+ * The reading tools' work on a text that Rust draws, a news article or a part of a book in the reader
+ * (web-rs/crates/ui/src/{pages/news_story.rs,browser/reader/}): anchoring and painting highlights, glossary terms,
+ * passage links, Listen and the reading clock, from the same framework-free modules React uses, so that a highlight made
+ * on either page lands on the same words. It draws no controls: `browser/story/` there draws them and calls these. Built as a widget of the island build (vite.islands.config.ts), named to the page by
  * scripts/web-rs/bridge.ts. Values cross as JSON.
  */
 import { createReader, type Reader } from '@/lib/audio/read-aloud';
 import { api as call } from '@/lib/contract/client';
 import { recordReadingTimeApi } from '@/lib/reading/time.contract';
 import { deviceTimeZone } from '@/lib/core/zoned-time';
+import { buildGlossaryMatcher, findGlossaryMatches } from '@/lib/reading/glossary';
+import type { GlossaryTermView } from '@/lib/reading/schema';
 import {
   buildPassageShare,
   buildPassageUrl,
@@ -53,13 +55,49 @@ import {
 let root: HTMLElement | null = null;
 let index: TextIndex | null = null;
 let flash: number | undefined;
+/** What the text on screen is of its document: '' for an article, "p12" or "c3" for a part of a book. */
+let unit = '';
 
 const current = (): TextIndex | null => (index ??= root ? buildTextIndex(root) : null);
 
-/** The article the calls below work on, indexed afresh. */
-function open(element: HTMLElement): void {
+/** The text the calls below work on, indexed afresh. */
+function open(element: HTMLElement, at = ''): void {
   root = element;
+  unit = at;
   index = buildTextIndex(element);
+}
+
+/**
+ * A part of a book as paragraphs, each glossary term a button at its first occurrence (`ReaderTextView`): the same text
+ * nodes in the same order as React's, so offsets agree. `label` is the translated `Glossary: {{term}}`.
+ */
+function fill(body: HTMLElement, text: string, glossaryJson: string, label: string): void {
+  const glossary = JSON.parse(glossaryJson) as GlossaryTermView[];
+  const matcher = glossary.length ? buildGlossaryMatcher(glossary) : null;
+  const seen = new Set<string>();
+  body.replaceChildren(
+    ...text.split(/\n{2,}/).map((words) => {
+      const paragraph = document.createElement('p');
+      let at = 0;
+      for (const m of matcher ? findGlossaryMatches(words, matcher, seen) : []) {
+        if (m.start > at) paragraph.append(words.slice(at, m.start));
+        const term = document.createElement('button');
+        term.type = 'button';
+        term.className = 'rf-term';
+        term.setAttribute('aria-expanded', 'false');
+        term.setAttribute('aria-haspopup', 'dialog');
+        term.dataset.name = m.term.term;
+        term.dataset.definition = m.term.definition;
+        term.dataset.link = m.term.linkUrl ?? '';
+        term.dataset.label = label.replace('{{term}}', () => m.term.term);
+        term.textContent = words.slice(m.start, m.end);
+        paragraph.append(term);
+        at = m.end;
+      }
+      paragraph.append(words.slice(at));
+      return paragraph;
+    }),
+  );
 }
 
 interface Mine {
@@ -83,7 +121,7 @@ function paint(mineJson: string, popularJson: string): string {
   const popular: Range[] = [];
   if (at && at.text) {
     for (const h of JSON.parse(mineJson) as Mine[]) {
-      if (h.unit !== '') continue;
+      if (h.unit !== unit) continue;
       const hit = resolveAnchor(at.text, h);
       if (!hit) {
         lost.push(h.id);
@@ -94,7 +132,7 @@ function paint(mineJson: string, popularJson: string): string {
       if (range) (h.note ? noted : plain).push(range);
     }
     for (const p of JSON.parse(popularJson) as { unit: string; readers: number; sample: string; start: number }[]) {
-      if (p.unit !== '' || p.readers < MIN_READERS_TO_SHOW) continue;
+      if (p.unit !== unit || p.readers < MIN_READERS_TO_SHOW) continue;
       const anchor = { exact: p.sample, prefix: '', suffix: '', start: p.start, end: p.start + p.sample.length };
       const hit = resolveAnchor(at.text, anchor);
       const range = hit ? offsetsToRange(at, hit.start, hit.end) : null;
@@ -132,7 +170,7 @@ function anchor(start: number, end: number): string {
   const at = current();
   const made = at ? createAnchor(at.text, start, end) : null;
   if (!at || !made) return '';
-  return JSON.stringify({ unit: '', ...made, version: textVersion(at.text) });
+  return JSON.stringify({ unit, ...made, version: textVersion(at.text) });
 }
 
 /** The sentences a highlight touches, for the "N readers" counts. */
@@ -173,7 +211,7 @@ function clear(): void {
 function passageUrl(start: number, end: number): string {
   const at = current();
   const found = at ? selectionAnchor(at.text, start, end) : null;
-  const code = found ? encodePassage(found, '') : null;
+  const code = found ? encodePassage(found, unit) : null;
   return code ? buildPassageUrl(window.location.origin, window.location.pathname, code) : '';
 }
 
@@ -184,7 +222,7 @@ function share(start: number, end: number, title: string, template: string): str
   if (!found) return '';
   const made = buildPassageShare({
     anchor: found,
-    unit: '',
+    unit,
     title,
     origin: window.location.origin,
     pathname: window.location.pathname,
@@ -195,11 +233,19 @@ function share(start: number, end: number, title: string, template: string): str
 
 const LANDMARK = 'p,li,blockquote,h1,h2,h3,h4,h5,h6,td,th,dt,dd,pre,figcaption';
 
-/** Arrives at a `?p=` link: marks the passage, scrolls to it and focuses it. False when the text no longer has it. */
-function arrive(code: string, label: string): boolean {
+/** The page or chapter a `?p=` link was made in: "p12", "c3", or empty. */
+function linkedUnit(code: string): string {
+  return decodePassage(code)?.unit ?? '';
+}
+
+/**
+ * Arrives at a `?p=` link: marks the passage, and unless `stay`, scrolls to it and focuses it. False when the text no
+ * longer has it.
+ */
+function arrive(code: string, label: string, stay = false): boolean {
   const decoded = decodePassage(code);
   const at = current();
-  if (!decoded || decoded.unit !== '' || !at?.text) return false;
+  if (!decoded || decoded.unit !== unit || !at?.text) return false;
   const hit = resolveAnchor(at.text, decoded.anchor);
   const range = hit ? offsetsToRange(at, hit.start, passageMarkEnd(decoded.anchor, hit.start, at.text.length)) : null;
   if (!range) return false;
@@ -211,8 +257,10 @@ function arrive(code: string, label: string): boolean {
     block.setAttribute('aria-label', label);
     block.setAttribute('data-passage-landmark', '');
     if (!block.hasAttribute('tabindex')) block.setAttribute('tabindex', '-1');
-    block.scrollIntoView({ block: 'center', behavior: 'auto' });
-    block.focus({ preventScroll: true });
+    if (!stay) {
+      block.scrollIntoView({ block: 'center', behavior: 'auto' });
+      block.focus({ preventScroll: true });
+    }
   }
   return true;
 }
@@ -351,8 +399,11 @@ function setPrefs(prefsJson: string): void {
 
 /* ── The reading clock (`useReadingClock.ts`) ── */
 
-/** Counts reading of this article from the reader's own activity. Returns what stops it and sends the rest. */
-function clock(key: string, recorded: () => void): () => void {
+/**
+ * Counts reading of an article or a book from the reader's own activity; a page turn says `rmh:turn` on the document.
+ * Returns what stops it and sends the rest.
+ */
+function clock(key: string, recorded: () => void, kind: 'news' | 'library' = 'news'): () => void {
   const tz = deviceTimeZone();
   let state = initialClock;
   const flush = () => {
@@ -361,7 +412,7 @@ function clock(key: string, recorded: () => void): () => void {
       state = out.state;
       if (out.seconds < 1) return;
       void call(recordReadingTimeApi, {
-        body: { kind: 'news', key, seconds: out.seconds, ...(tz ? { tz } : {}) },
+        body: { kind, key, seconds: out.seconds, ...(tz ? { tz } : {}) },
         keepalive: true,
       }).then(recorded, () => undefined);
     }
@@ -384,7 +435,7 @@ function clock(key: string, recorded: () => void): () => void {
     state = speaking ? onListenStart(state, Date.now()) : onListenEnd(state, Date.now());
     if (!speaking) flush();
   };
-  const events = ['scroll', 'keydown', 'pointerdown', 'wheel', 'touchmove'] as const;
+  const events = ['scroll', 'keydown', 'pointerdown', 'wheel', 'touchmove', 'rmh:turn'] as const;
   for (const name of events) document.addEventListener(name, activity, { passive: true, capture: true });
   document.addEventListener('visibilitychange', visibility);
   window.addEventListener('pagehide', hide);
@@ -423,6 +474,8 @@ function card(shape: CardShape, passage: string, exact: string, picksJson: strin
 
 const api = {
   open,
+  fill,
+  linkedUnit,
   paint,
   resolve,
   selection,

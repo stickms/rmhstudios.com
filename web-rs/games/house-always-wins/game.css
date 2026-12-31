@@ -1,0 +1,113 @@
+/* The React page's own sheet, and Tailwind's classes as this game's Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../components/house-always-wins/game/haw-menu.css';
+@source './src';
+/* The menu's art and the icons are React's own markup (`tables.ts`). */
+@source './data/art.json';
+
+:root {
+  --ease-smooth: cubic-bezier(0.3, 0, 0.15, 1);
+}
+
+/* The full-screen primitives this page uses, as `app/globals/comfort-suite.css` has them. */
+@layer components {
+  .app-viewport {
+    height: 100vh;
+    height: calc(100dvh - var(--kb-inset, 0px));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .app-ground {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+  .app-screen {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    justify-content: safe center;
+    align-items: center;
+    align-items: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1rem + var(--safe-bottom))
+      calc(1rem + var(--safe-left));
+  }
+  .app-safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .app-safe-x {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .app-safe-pad {
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  }
+  .app-stage-fit {
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .app-stage {
+    --app-stage-ar: 16 / 9;
+    position: relative;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: var(--app-stage-ar);
+  }
+  @supports (container-type: size) {
+    .app-stage {
+      width: min(100cqw, 100cqh * (var(--app-stage-ar)));
+      height: min(100cqh, 100cqw / (var(--app-stage-ar)));
+    }
+  }
+}
+
+/* A tap is not held back for a second one, and a press that is held selects nothing. */
+#play button {
+  touch-action: manipulation;
+  user-select: none;
+}
+#play button:focus-visible:not(.haw-btn),
+#play input:focus-visible,
+#play ul:focus-visible {
+  outline: 2px solid #f0c674;
+  outline-offset: 2px;
+}
+
+@keyframes haw-toast-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.haw-toast {
+  animation: haw-toast-in 2.2s ease forwards;
+}
+
+/* "Quit" is a link to the games. */
+a.haw-btn {
+  text-decoration: none;
+}
+
+/* Still motion: nothing moves by itself but the game. */
+html[data-jelly-motion='still'] :is(.haw-menu *, .haw-menu *::before, .haw-menu *::after, .haw-toast, .animate-pulse) {
+  animation: none !important;
+  transition: none !important;
+}

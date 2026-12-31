@@ -316,7 +316,7 @@ impl Filter {
 }
 
 /// `z.string().datetime()`: a day that there is, a time with its seconds, and `Z`.
-fn is_datetime(text: &str) -> bool {
+pub(super) fn is_datetime(text: &str) -> bool {
     let Some((day, time)) = text.strip_suffix('Z').and_then(|text| text.split_once('T')) else { return false };
     let (clock, fraction) = time.split_once('.').map_or((time, None), |(clock, rest)| (clock, Some(rest)));
     clock.len() == 8

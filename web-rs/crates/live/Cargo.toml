@@ -14,6 +14,7 @@ wasm-bindgen-futures = "0.4"
 version = "0.3"
 features = [
     "AddEventListenerOptions",
+    "BinaryType",
     "Document",
     "Event",
     "EventTarget",

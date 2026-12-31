@@ -75,7 +75,9 @@ impl Axis {
 /// Puts them one after the other from where the first is, with what `gap` says between them.
 fn in_a_row(panels: &[&Panel], axis: Axis, gap: impl Fn(&[&Panel]) -> f64) -> Moves {
     let mut sorted = panels.to_vec();
-    sorted.sort_by(|a, b| axis.of(&a.rect).0.partial_cmp(&axis.of(&b.rect).0).unwrap_or(Ordering::Equal));
+    kit::js::sort_by(&mut sorted, |a, b| {
+        axis.of(&a.rect).0.partial_cmp(&axis.of(&b.rect).0).unwrap_or(Ordering::Equal)
+    });
     let gap = gap(&sorted);
     let Some(mut at) = sorted.first().map(|panel| axis.of(&panel.rect).0) else { return Moves::new() };
     let mut out = Moves::new();
