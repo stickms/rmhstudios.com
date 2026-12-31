@@ -186,8 +186,11 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/sohumtracker/activity` | `GET` | `lib/sohumtracker/api/sohumtracker.activity.server.ts` |
 | `/api/sohumtracker/alert` | `GET` `POST` | `lib/sohumtracker/api/sohumtracker.alert.server.ts` |
+| `/api/sohumtracker/day` | `GET` | `lib/sohumtracker/api/sohumtracker.day.server.ts` |
 | `/api/sohumtracker/export` | `GET` | `lib/sohumtracker/api/sohumtracker.export.server.ts` |
+| `/api/sohumtracker/period` | `GET` | `lib/sohumtracker/api/sohumtracker.period.server.ts` |
 | `/api/sohumtracker/stream` | `GET` | `app/routes/api/sohumtracker/stream.ts` |
+| `/api/sohumtracker/view` | `GET` | `lib/sohumtracker/api/sohumtracker.view.server.ts` |
 
 ## `/api/spaces`
 

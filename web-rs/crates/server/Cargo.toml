@@ -12,6 +12,12 @@ path = "src/main.rs"
 [dependencies]
 site-api = { path = "../api" }
 site-ui = { path = "../ui" }
+site-ladder = { path = "../ladder" }
+site-homes = { path = "../homes" }
+site-cars = { path = "../cars" }
+site-odds = { path = "../odds" }
+site-doctrine = { path = "../doctrine" }
+site-dunesday = { path = "../dunesday" }
 base64 = "0.23"
 bytes = "1"
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }

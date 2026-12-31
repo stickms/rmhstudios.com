@@ -12,20 +12,11 @@ import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { auth } from '@/lib/auth';
 import { db } from '@/lib/db.server';
-import {
-  getOverview,
-  listRuns,
-  listStaleSources,
-  type QueriesDb,
-} from '@/lib/rmhladder/server/queries';
-import { resumeSubsystemReadiness } from '@/lib/rmhladder/resume/readiness.server';
-import { detectLadderHealthAlerts, resolveAlertThresholds } from '@/lib/rmhladder/health-alerts';
+import { loadHealth } from '@/lib/rmhladder/server/manage.server';
 import { useTranslation } from 'react-i18next';
 import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { Badge } from '@/components/rmhladder/ui/badge';
 import { Button } from '@/components/rmhladder/ui/button';
-
-const queriesDb = db as unknown as QueriesDb;
 
 const fetchHealth = createServerFn({ method: 'GET' }).handler(async () => {
   const request = getRequest();
@@ -37,34 +28,7 @@ const fetchHealth = createServerFn({ method: 'GET' }).handler(async () => {
     select: { isAdmin: true },
   });
   if (!admin?.isAdmin) throw redirect({ to: '/rmhladder' });
-  const resumeReadiness = resumeSubsystemReadiness();
-  const [stale, runs, overview, openMassExpiryTasks] = await Promise.all([
-    listStaleSources(queriesDb),
-    listRuns(queriesDb, 20),
-    getOverview(queriesDb, session.user.id, { includeAdminStats: true }),
-    db.ladderReviewTask.count({ where: { reason: 'mass_expiry_suspected', status: 'open' } }),
-  ]);
-
-  // Derive last-completed-run signals from the already-fetched runs (sorted by startedAt desc).
-  const lastCompletedRun = (runs as AnyRow[]).find((r) => r.finishedAt != null) ?? null;
-  const lastCompletedRunAt = lastCompletedRun ? (lastCompletedRun.finishedAt as Date) : null;
-  const latestRun = lastCompletedRun
-    ? {
-        errorCount: lastCompletedRun.errorCount as number,
-        discoveredCount: lastCompletedRun.discoveredCount as number,
-      }
-    : null;
-
-  const alerts = detectLadderHealthAlerts({
-    now: new Date(),
-    lastCompletedRunAt,
-    latestRun,
-    openMassExpiryTasks,
-    resumeReady: resumeReadiness.ready,
-    thresholds: resolveAlertThresholds(),
-  });
-
-  return { stale, runs, openReviewTasks: overview.openReviewTasks, resumeReadiness, alerts };
+  return loadHealth(session.user.id);
 });
 
 export const Route = createFileRoute('/rmhladder/health')({

@@ -72,7 +72,7 @@ mod feeds;
 mod follows;
 mod games;
 mod gifting;
-mod glide;
+pub mod glide;
 mod globe;
 pub mod grow_panel;
 mod handbook;
@@ -262,7 +262,7 @@ pub fn attach() {
     // For when nothing else is going on; a page is whole without them. Nothing opens over a way in: a dialog would take
     // the focus from a password half typed, and a language picked there loads the page again without the link's token.
     // React opens none of them on /arcade either, which is no page of the site shell.
-    if document().query_selector(".sd-stage, [data-arcade]").is_ok_and(|found| found.is_none()) {
+    if document().query_selector(".sd-stage, [data-arcade], body[data-bare]").is_ok_and(|found| found.is_none()) {
         when_idle(|| fetch(lazy::overlays()));
     }
 }

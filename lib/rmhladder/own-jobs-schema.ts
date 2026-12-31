@@ -85,3 +85,13 @@ export const ownJobBody = z
 export const ownJobPatchBody = ownJobBody;
 
 export type OwnJobBody = z.infer<typeof ownJobBody>;
+
+/** The 400 of a body the schema refuses: the fields at fault, for a form that does not hold the schema itself. */
+export const ownJobRefused = (error: z.ZodError) =>
+  Response.json(
+    {
+      error: 'Invalid input',
+      issues: error.issues.map((issue) => ({ field: issue.path[0], message: issue.message })),
+    },
+    { status: 400 },
+  );

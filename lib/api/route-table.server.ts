@@ -496,6 +496,7 @@ import { route as r_lib_events_api_events_id_waitlist } from '@/lib/events/api/e
 import { route as r_lib_api_routes_experiments } from '@/lib/api/routes/experiments.server';
 import { route as r_lib_discovery_api_explore } from '@/lib/discovery/api/explore.server';
 import { route as r_lib_discovery_api_explore_map } from '@/lib/discovery/api/explore.map.server';
+import { route as r_lib_feed_api_feed_embed_post_id } from '@/lib/feed/api/feed.embed-post.$id.server';
 import { route as r_lib_feed_api_feed_hashtag_search } from '@/lib/feed/api/feed.hashtag-search.server';
 import { route as r_lib_feed_api_feed_mention_search } from '@/lib/feed/api/feed.mention-search.server';
 import { route as r_lib_feed_api_feed_post_head_id } from '@/lib/feed/api/feed.post-head.$id.server';
@@ -908,6 +909,7 @@ import { route as r_lib_reminders_api_reminders } from '@/lib/reminders/api/remi
 import { route as r_lib_reminders_api_reminders_id } from '@/lib/reminders/api/reminders.$id.server';
 import { route as r_lib_game_api_replays } from '@/lib/game/api/replays.server';
 import { route as r_lib_game_api_replays_id } from '@/lib/game/api/replays.$id.server';
+import { route as r_lib_game_api_replays_id_view } from '@/lib/game/api/replays.$id.view.server';
 import { route as r_lib_game_api_replays_board } from '@/lib/game/api/replays.board.server';
 import { route as r_lib_game_api_replays_ghost_friends } from '@/lib/game/api/replays.ghost.friends.server';
 import { route as r_lib_game_api_replays_mine } from '@/lib/game/api/replays.mine.server';
@@ -1024,23 +1026,34 @@ import { route as r_lib_rmhcode_api_rmhcode_auth_initiate } from '@/lib/rmhcode/
 import { route as r_lib_rmhcode_api_rmhcode_auth_list } from '@/lib/rmhcode/api/rmhcode.auth.list.server';
 import { route as r_lib_rmhcode_api_rmhcode_auth_revoke } from '@/lib/rmhcode/api/rmhcode.auth.revoke.server';
 import { route as r_lib_rmhcode_api_rmhcode_auth_validate } from '@/lib/rmhcode/api/rmhcode.auth.validate.server';
+import { route as r_lib_rmhladder_api_rmhladder_alerts } from '@/lib/rmhladder/api/rmhladder.alerts.server';
 import { route as r_lib_rmhladder_api_rmhladder_answers } from '@/lib/rmhladder/api/rmhladder.answers.server';
 import { route as r_lib_rmhladder_api_rmhladder_calendar } from '@/lib/rmhladder/api/rmhladder.calendar.server';
+import { route as r_lib_rmhladder_api_rmhladder_companies } from '@/lib/rmhladder/api/rmhladder.companies.server';
 import { route as r_lib_rmhladder_api_rmhladder_export } from '@/lib/rmhladder/api/rmhladder.export.server';
+import { route as r_lib_rmhladder_api_rmhladder_front } from '@/lib/rmhladder/api/rmhladder.front.server';
+import { route as r_lib_rmhladder_api_rmhladder_health } from '@/lib/rmhladder/api/rmhladder.health.server';
 import { route as r_lib_rmhladder_api_rmhladder_import } from '@/lib/rmhladder/api/rmhladder.import.server';
 import { route as r_lib_rmhladder_api_rmhladder_insights } from '@/lib/rmhladder/api/rmhladder.insights.server';
 import { route as r_lib_rmhladder_api_rmhladder_interview_reports } from '@/lib/rmhladder/api/rmhladder.interview-reports.server';
+import { route as r_lib_rmhladder_api_rmhladder_jobs } from '@/lib/rmhladder/api/rmhladder.jobs.server';
+import { route as r_lib_rmhladder_api_rmhladder_jobs_jobId } from '@/lib/rmhladder/api/rmhladder.jobs.$jobId.server';
+import { route as r_lib_rmhladder_api_rmhladder_jobs_jobId_action } from '@/lib/rmhladder/api/rmhladder.jobs.$jobId.action.server';
 import { route as r_lib_rmhladder_api_rmhladder_offers } from '@/lib/rmhladder/api/rmhladder.offers.server';
 import { route as r_lib_rmhladder_api_rmhladder_offers_id } from '@/lib/rmhladder/api/rmhladder.offers.$id.server';
 import { route as r_lib_rmhladder_api_rmhladder_offers_id_decide } from '@/lib/rmhladder/api/rmhladder.offers.$id.decide.server';
 import { route as r_lib_rmhladder_api_rmhladder_own_jobs } from '@/lib/rmhladder/api/rmhladder.own-jobs.server';
 import { route as r_lib_rmhladder_api_rmhladder_own_jobs_id } from '@/lib/rmhladder/api/rmhladder.own-jobs.$id.server';
+import { route as r_lib_rmhladder_api_rmhladder_pipeline } from '@/lib/rmhladder/api/rmhladder.pipeline.server';
 import { route as r_lib_rmhladder_api_rmhladder_prep } from '@/lib/rmhladder/api/rmhladder.prep.server';
 import { route as r_lib_rmhladder_api_rmhladder_referral_requests_id } from '@/lib/rmhladder/api/rmhladder.referral-requests.$id.server';
 import { route as r_lib_rmhladder_api_rmhladder_referrals } from '@/lib/rmhladder/api/rmhladder.referrals.server';
 import { route as r_lib_rmhladder_api_rmhladder_referrals_id } from '@/lib/rmhladder/api/rmhladder.referrals.$id.server';
 import { route as r_lib_rmhladder_api_rmhladder_referrals_id_request } from '@/lib/rmhladder/api/rmhladder.referrals.$id.request.server';
+import { route as r_lib_rmhladder_api_rmhladder_review } from '@/lib/rmhladder/api/rmhladder.review.server';
 import { route as r_lib_rmhladder_api_rmhladder_searches } from '@/lib/rmhladder/api/rmhladder.searches.server';
+import { route as r_lib_rmhladder_api_rmhladder_settings } from '@/lib/rmhladder/api/rmhladder.settings.server';
+import { route as r_lib_rmhladder_api_rmhladder_settings_keywords } from '@/lib/rmhladder/api/rmhladder.settings.keywords.server';
 import { route as r_lib_rmhmusic_api_rmhmusic_folders } from '@/lib/rmhmusic/api/rmhmusic.folders.server';
 import { route as r_lib_rmhmusic_api_rmhmusic_folders_id } from '@/lib/rmhmusic/api/rmhmusic.folders.$id.server';
 import { route as r_lib_rmhmusic_api_rmhmusic_folders_id_songs_songId } from '@/lib/rmhmusic/api/rmhmusic.folders.$id.songs.$songId.server';
@@ -1198,7 +1211,10 @@ import { route as r_features_slice_it_api_slice_it_songs_upload } from '@/featur
 import { route as r_features_slice_it_api_slice_it_uploader_stats } from '@/features/slice-it/api/slice-it.uploader-stats.server';
 import { route as r_lib_sohumtracker_api_sohumtracker_activity } from '@/lib/sohumtracker/api/sohumtracker.activity.server';
 import { route as r_lib_sohumtracker_api_sohumtracker_alert } from '@/lib/sohumtracker/api/sohumtracker.alert.server';
+import { route as r_lib_sohumtracker_api_sohumtracker_day } from '@/lib/sohumtracker/api/sohumtracker.day.server';
 import { route as r_lib_sohumtracker_api_sohumtracker_export } from '@/lib/sohumtracker/api/sohumtracker.export.server';
+import { route as r_lib_sohumtracker_api_sohumtracker_period } from '@/lib/sohumtracker/api/sohumtracker.period.server';
+import { route as r_lib_sohumtracker_api_sohumtracker_view } from '@/lib/sohumtracker/api/sohumtracker.view.server';
 import { route as r_lib_spaces_api_spaces } from '@/lib/spaces/api/spaces.server';
 import { route as r_lib_spaces_api_spaces_id_end } from '@/lib/spaces/api/spaces.$id.end.server';
 import { route as r_lib_spaces_api_spaces_id_start } from '@/lib/spaces/api/spaces.$id.start.server';
@@ -1918,6 +1934,7 @@ const API_ROUTES_E: readonly ApiRoute[] = [
 ];
 
 const API_ROUTES_F: readonly ApiRoute[] = [
+  r_lib_feed_api_feed_embed_post_id, // /api/feed/embed-post/$id
   r_lib_feed_api_feed_hashtag_search, // /api/feed/hashtag-search
   r_lib_feed_api_feed_mention_search, // /api/feed/mention-search
   r_lib_feed_api_feed_post_head_id, // /api/feed/post-head/$id
@@ -2366,6 +2383,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_reminders_api_reminders_id, // /api/reminders/$id
   r_lib_game_api_replays, // /api/replays
   r_lib_game_api_replays_id, // /api/replays/$id
+  r_lib_game_api_replays_id_view, // /api/replays/$id/view
   r_lib_game_api_replays_board, // /api/replays/board
   r_lib_game_api_replays_ghost_friends, // /api/replays/ghost/friends
   r_lib_game_api_replays_mine, // /api/replays/mine
@@ -2482,23 +2500,34 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rmhcode_api_rmhcode_auth_list, // /api/rmhcode/auth/list
   r_lib_rmhcode_api_rmhcode_auth_revoke, // /api/rmhcode/auth/revoke
   r_lib_rmhcode_api_rmhcode_auth_validate, // /api/rmhcode/auth/validate
+  r_lib_rmhladder_api_rmhladder_alerts, // /api/rmhladder/alerts
   r_lib_rmhladder_api_rmhladder_answers, // /api/rmhladder/answers
   r_lib_rmhladder_api_rmhladder_calendar, // /api/rmhladder/calendar
+  r_lib_rmhladder_api_rmhladder_companies, // /api/rmhladder/companies
   r_lib_rmhladder_api_rmhladder_export, // /api/rmhladder/export
+  r_lib_rmhladder_api_rmhladder_front, // /api/rmhladder/front
+  r_lib_rmhladder_api_rmhladder_health, // /api/rmhladder/health
   r_lib_rmhladder_api_rmhladder_import, // /api/rmhladder/import
   r_lib_rmhladder_api_rmhladder_insights, // /api/rmhladder/insights
   r_lib_rmhladder_api_rmhladder_interview_reports, // /api/rmhladder/interview-reports
+  r_lib_rmhladder_api_rmhladder_jobs, // /api/rmhladder/jobs
+  r_lib_rmhladder_api_rmhladder_jobs_jobId, // /api/rmhladder/jobs/$jobId
+  r_lib_rmhladder_api_rmhladder_jobs_jobId_action, // /api/rmhladder/jobs/$jobId/action
   r_lib_rmhladder_api_rmhladder_offers, // /api/rmhladder/offers
   r_lib_rmhladder_api_rmhladder_offers_id, // /api/rmhladder/offers/$id
   r_lib_rmhladder_api_rmhladder_offers_id_decide, // /api/rmhladder/offers/$id/decide
   r_lib_rmhladder_api_rmhladder_own_jobs, // /api/rmhladder/own-jobs
   r_lib_rmhladder_api_rmhladder_own_jobs_id, // /api/rmhladder/own-jobs/$id
+  r_lib_rmhladder_api_rmhladder_pipeline, // /api/rmhladder/pipeline
   r_lib_rmhladder_api_rmhladder_prep, // /api/rmhladder/prep
   r_lib_rmhladder_api_rmhladder_referral_requests_id, // /api/rmhladder/referral-requests/$id
   r_lib_rmhladder_api_rmhladder_referrals, // /api/rmhladder/referrals
   r_lib_rmhladder_api_rmhladder_referrals_id, // /api/rmhladder/referrals/$id
   r_lib_rmhladder_api_rmhladder_referrals_id_request, // /api/rmhladder/referrals/$id/request
+  r_lib_rmhladder_api_rmhladder_review, // /api/rmhladder/review
   r_lib_rmhladder_api_rmhladder_searches, // /api/rmhladder/searches
+  r_lib_rmhladder_api_rmhladder_settings, // /api/rmhladder/settings
+  r_lib_rmhladder_api_rmhladder_settings_keywords, // /api/rmhladder/settings/keywords
   r_lib_rmhmusic_api_rmhmusic_folders, // /api/rmhmusic/folders
   r_lib_rmhmusic_api_rmhmusic_folders_id, // /api/rmhmusic/folders/$id
   r_lib_rmhmusic_api_rmhmusic_folders_id_songs_songId, // /api/rmhmusic/folders/$id/songs/$songId
@@ -2659,7 +2688,10 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_features_slice_it_api_slice_it_uploader_stats, // /api/slice-it/uploader-stats
   r_lib_sohumtracker_api_sohumtracker_activity, // /api/sohumtracker/activity
   r_lib_sohumtracker_api_sohumtracker_alert, // /api/sohumtracker/alert
+  r_lib_sohumtracker_api_sohumtracker_day, // /api/sohumtracker/day
   r_lib_sohumtracker_api_sohumtracker_export, // /api/sohumtracker/export
+  r_lib_sohumtracker_api_sohumtracker_period, // /api/sohumtracker/period
+  r_lib_sohumtracker_api_sohumtracker_view, // /api/sohumtracker/view
   r_lib_spaces_api_spaces, // /api/spaces
   r_lib_spaces_api_spaces_id_end, // /api/spaces/$id/end
   r_lib_spaces_api_spaces_id_start, // /api/spaces/$id/start

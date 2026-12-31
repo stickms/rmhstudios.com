@@ -83,6 +83,15 @@
   padding: 22px 22px 8px;
 }
 
+/* A grid's own column is as wide as its widest word: a long address would push the sheet past its edge instead of
+   being cut short. */
+.rmhc-root .rd-sheet-body,
+.rmhc-root .rd-step,
+.rmhc-root .rd-more,
+.rmhc-root .rd-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .rmhc-root .rd-title {
   margin: 0;
   font-family: var(--rd-display);

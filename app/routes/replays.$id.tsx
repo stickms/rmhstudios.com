@@ -13,8 +13,8 @@ import { stringParam } from '@/lib/route/server-fn-input';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Clock, Trophy } from 'lucide-react';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { canViewReplay, getReplay, isSpeedrunProof } from '@/lib/replays.server';
-import { replayKind, type ReplayKind, type ReplayVisibility } from '@/lib/game/replay-library';
+import { replayForViewer } from '@/lib/replays.server';
+import type { ReplayVisibility } from '@/lib/game/replay-library';
 import { toast } from '@/lib/toast';
 import { REPLAY_GAME_TITLES } from '@/lib/game/replay-meta';
 import { buildMeta, buildCanonical, ogCardPath } from '@/lib/seo';
@@ -26,22 +26,9 @@ import { useState } from 'react';
 const fetchReplay = createServerFn({ method: 'GET' })
   .validator(stringParam)
   .handler(async ({ data: id }) => {
-    const replay = await getReplay(id);
-    if (!replay) return { replay: null, mine: null };
-
     const session = await getRequestSession();
-    const isOwner = !!session && session.user.id === replay.author.id;
     // Unlisted replays only render for their owner, and a blocked pair cannot open each other's.
-    if (!(await canViewReplay(replay, session?.user.id ?? null))) return { replay: null, mine: null };
-
-    // The owner's controls need to know what the replay is (a speedrun proof cannot be deleted or unlisted).
-    const mine: { kind: ReplayKind; visibility: ReplayVisibility } | null = isOwner
-      ? {
-          kind: replayKind(replay.game, await isSpeedrunProof(replay.id)),
-          visibility: replay.visibility === 'public' ? 'public' : 'unlisted',
-        }
-      : null;
-    return { replay, mine };
+    return replayForViewer(id, session?.user.id ?? null);
   });
 
 function gameTitle(game: string): string {

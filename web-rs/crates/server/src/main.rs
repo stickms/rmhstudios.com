@@ -422,6 +422,17 @@ async fn listen(port: u16) -> std::io::Result<TcpListener> {
 }
 
 async fn run() -> Result<(), Box<dyn Error>> {
+    site_ui::pages::add(
+        [
+            site_ladder::pages::PAGES,
+            site_homes::pages::PAGES,
+            site_cars::pages::PAGES,
+            site_dunesday::pages::PAGES,
+            site_doctrine::pages::PAGES,
+            site_odds::pages::PAGES,
+        ]
+        .concat(),
+    );
     let port = |name: &str| std::env::var(name).ok().map(|v| v.parse::<u16>().map_err(|e| format!("{name}={v}: {e}")));
     let own = port("PORT").transpose()?.unwrap_or(7005);
     let app = port("APP_PORT").transpose()?.ok_or("APP_PORT is not set")?;

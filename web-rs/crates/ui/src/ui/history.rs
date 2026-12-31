@@ -47,10 +47,11 @@ fn resumable(position: Option<f64>, duration: Option<f64>) -> bool {
 }
 
 pub fn switch_class(on: bool) -> String {
-    let lit = if on { "bg-site-accent in-[.site-shell]:bg-site-text " } else { "" };
+    // One background only, as `cn` leaves React's: with both, the sheet's order picks the unlit one.
+    let fill = if on { "bg-site-accent in-[.site-shell]:bg-site-text " } else { "bg-site-border " };
     [
-        "relative block h-5 w-11 shrink-0 rounded-full bg-site-border transition-[background-color] duration-(--m1) ease-[ease] after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] ",
-        lit,
+        "relative block h-5 w-11 shrink-0 rounded-full transition-[background-color] duration-(--m1) ease-[ease] after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] ",
+        fill,
         "cursor-pointer",
     ]
     .concat()

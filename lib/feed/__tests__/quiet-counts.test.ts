@@ -528,6 +528,8 @@ const REDACTS = /redactCounts|nullPostCounts|countsHiddenFrom|hideCounts/;
  * a decision; a new file that mentions a count must be added to `QUIET_COUNT_READ_PATHS` or here.
  */
 const EXEMPT: Record<string, string> = {
+  'app/routes/embed.post.$id.tsx': 'draws the counts lib/feed/embed-post.server.ts already redacted',
+  'lib/feed/embed-post.contract.ts': 'the type of what lib/feed/embed-post.server.ts redacted',
   // Counts a member reads about their OWN posts.
   'lib/feed/api/rmharks.$id.insights.server.ts': 'author-only insights (404 for anyone else)',
   'lib/analytics.server.ts': "creator analytics of one's own posts",

@@ -12,6 +12,7 @@ See the [API inventory](../api.md) for how to read the tables.
 
 | Route | Methods | Source |
 | ----- | ------- | ------ |
+| `/api/feed/embed-post/:id` | `GET` | `lib/feed/api/feed.embed-post.$id.server.ts` |
 | `/api/feed/hashtag-search` | `GET` | `lib/feed/api/feed.hashtag-search.server.ts` |
 | `/api/feed/image/:filename` | `GET` | `app/routes/api/feed/image/$filename.ts` |
 | `/api/feed/mention-search` | `GET` | `lib/feed/api/feed.mention-search.server.ts` |

@@ -79,6 +79,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/replays` | `POST` | `lib/game/api/replays.server.ts` |
 | `/api/replays/:id` | `DELETE` `GET` `PATCH` | `lib/game/api/replays.$id.server.ts` |
+| `/api/replays/:id/view` | `GET` | `lib/game/api/replays.$id.view.server.ts` |
 | `/api/replays/board` | `GET` | `lib/game/api/replays.board.server.ts` |
 | `/api/replays/ghost` | `GET` `POST` | `app/routes/api/replays/ghost.ts` |
 | `/api/replays/ghost/friends` | `GET` | `lib/game/api/replays.ghost.friends.server.ts` |
@@ -261,18 +262,26 @@ See the [API inventory](../api.md) for how to read the tables.
 
 | Route | Methods | Source |
 | ----- | ------- | ------ |
+| `/api/rmhladder/alerts` | `GET` `POST` | `lib/rmhladder/api/rmhladder.alerts.server.ts` |
 | `/api/rmhladder/answers` | `DELETE` `GET` `PUT` | `lib/rmhladder/api/rmhladder.answers.server.ts` |
 | `/api/rmhladder/calendar` | `GET` | `lib/rmhladder/api/rmhladder.calendar.server.ts` |
+| `/api/rmhladder/companies` | `GET` `POST` | `lib/rmhladder/api/rmhladder.companies.server.ts` |
 | `/api/rmhladder/events` | `POST` | `app/routes/api/rmhladder/events.ts` |
 | `/api/rmhladder/export` | `GET` | `lib/rmhladder/api/rmhladder.export.server.ts` |
+| `/api/rmhladder/front` | `GET` | `lib/rmhladder/api/rmhladder.front.server.ts` |
+| `/api/rmhladder/health` | `GET` | `lib/rmhladder/api/rmhladder.health.server.ts` |
 | `/api/rmhladder/import` | `POST` | `lib/rmhladder/api/rmhladder.import.server.ts` |
 | `/api/rmhladder/insights` | `GET` | `lib/rmhladder/api/rmhladder.insights.server.ts` |
 | `/api/rmhladder/interview-reports` | `GET` `POST` | `lib/rmhladder/api/rmhladder.interview-reports.server.ts` |
+| `/api/rmhladder/jobs` | `GET` | `lib/rmhladder/api/rmhladder.jobs.server.ts` |
+| `/api/rmhladder/jobs/:jobId` | `GET` | `lib/rmhladder/api/rmhladder.jobs.$jobId.server.ts` |
+| `/api/rmhladder/jobs/:jobId/action` | `POST` | `lib/rmhladder/api/rmhladder.jobs.$jobId.action.server.ts` |
 | `/api/rmhladder/offers` | `GET` `POST` | `lib/rmhladder/api/rmhladder.offers.server.ts` |
 | `/api/rmhladder/offers/:id` | `DELETE` `PATCH` | `lib/rmhladder/api/rmhladder.offers.$id.server.ts` |
 | `/api/rmhladder/offers/:id/decide` | `POST` | `lib/rmhladder/api/rmhladder.offers.$id.decide.server.ts` |
 | `/api/rmhladder/own-jobs` | `POST` | `lib/rmhladder/api/rmhladder.own-jobs.server.ts` |
 | `/api/rmhladder/own-jobs/:id` | `DELETE` `PATCH` | `lib/rmhladder/api/rmhladder.own-jobs.$id.server.ts` |
+| `/api/rmhladder/pipeline` | `GET` `PATCH` | `lib/rmhladder/api/rmhladder.pipeline.server.ts` |
 | `/api/rmhladder/prep` | `POST` | `lib/rmhladder/api/rmhladder.prep.server.ts` |
 | `/api/rmhladder/referral-requests/:id` | `PATCH` | `lib/rmhladder/api/rmhladder.referral-requests.$id.server.ts` |
 | `/api/rmhladder/referrals` | `GET` `POST` | `lib/rmhladder/api/rmhladder.referrals.server.ts` |
@@ -282,7 +291,10 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/rmhladder/resume/:id` | `DELETE` `GET` | `app/routes/api/rmhladder/resume/$id.ts` |
 | `/api/rmhladder/resume/:id/analyze` | `POST` | `app/routes/api/rmhladder/resume/$id/analyze.ts` |
 | `/api/rmhladder/resume/:id/confirm` | `POST` | `app/routes/api/rmhladder/resume/$id/confirm.ts` |
+| `/api/rmhladder/review` | `GET` `POST` | `lib/rmhladder/api/rmhladder.review.server.ts` |
 | `/api/rmhladder/searches` | `DELETE` `GET` `POST` | `lib/rmhladder/api/rmhladder.searches.server.ts` |
+| `/api/rmhladder/settings` | `GET` `PATCH` | `lib/rmhladder/api/rmhladder.settings.server.ts` |
+| `/api/rmhladder/settings/keywords` | `POST` | `lib/rmhladder/api/rmhladder.settings.keywords.server.ts` |
 
 ## `/api/rmhmusic`
 

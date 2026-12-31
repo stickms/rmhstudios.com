@@ -7,6 +7,12 @@
 resolver = "3"
 members = [
     "crates/live",
+    "crates/ladder",
+    "crates/homes",
+    "crates/cars",
+    "crates/dunesday",
+    "crates/doctrine",
+    "crates/odds",
     "crates/rmhbox-rules",
     "crates/rmhbox-server",
     "crates/source-bots",
@@ -38,6 +44,13 @@ members = [
 default-members = [
     "crates/live",
     "crates/ui",
+    "crates/ladder",
+    "crates/homes",
+    "crates/cars",
+    "crates/dunesday",
+    "crates/doctrine",
+    "crates/odds",
+    "crates/api",
     "crates/server",
     "crates/crossing",
     "crates/rmhbox-rules",
@@ -47,7 +60,6 @@ default-members = [
     "crates/source-render",
     "crates/source-client",
     "crates/tube",
-    "crates/api",
     "crates/jobs",
 ]
 

@@ -48,6 +48,7 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url));
  * `reading` is an article's reading features (components/reading/island.tsx), served by lib/islands/reading-island.server.ts.
  * `idle` is the idle takeover, `planet` the navigation (docs/design/navigation.md) and `ads` the advertisements and `vibe` a
  * post's running vibe, `bookReader` the programs the book reader hosts, for pages drawn by Rust, named to them by scripts/web-rs/bridge.ts, as is `storyTools`, the reading tools of a news article.
+ * `ridemap` is the trip map of the RMH Cars apps.
  *
  * Built by a SECOND run of this config (`ISLAND_BUILD=widgets`, started by `buildWidgetsAfterFeatures` below), not together with the feature
  * islands. In one build the bundler hoists whatever the entries share into common chunks, and a new entry that shares
@@ -60,6 +61,8 @@ export const WIDGET_ISLANDS: Record<string, string> = {
   planet: 'lib/planet/widget.ts',
   ads: 'lib/ads/widget.entry.ts',
   nebula: 'components/explore/nebula/widget.ts',
+  homesplat: 'components/homes/index/plat-widget.ts',
+  ridemap: 'lib/rideshare/map-widget.ts',
   vibe: 'components/rmhvibe/feed-widget.ts',
   storyTools: 'components/reading/rust-widget.ts',
   bookAnalysis: 'components/library/analyze.widget.ts',

@@ -29,6 +29,7 @@ import {
   type BoardReplay,
   type LibraryReplay,
   type MyReplaysPage,
+  type ReplayKind,
   type ReplayVisibility,
 } from '@/lib/game/replay-library';
 
@@ -209,6 +210,27 @@ export async function canViewReplay(
   if (viewerId === replay.author.id) return true;
   if (replay.visibility !== 'public') return false;
   return !(await getBlockedAuthorIds(viewerId)).includes(replay.author.id);
+}
+
+/**
+ * What the replay viewer (`/replays/$id`) is drawn from: the replay when `viewerId` may open it (`canViewReplay`),
+ * and for its owner what their controls need to know.
+ */
+export async function replayForViewer(
+  id: string,
+  viewerId: string | null,
+): Promise<{ replay: ReplayView | null; mine: { kind: ReplayKind; visibility: ReplayVisibility } | null }> {
+  const replay = await getReplay(id);
+  if (!replay || !(await canViewReplay(replay, viewerId))) return { replay: null, mine: null };
+  // The owner's controls need to know what the replay is (a speedrun proof cannot be deleted or unlisted).
+  const mine =
+    viewerId === replay.author.id
+      ? {
+          kind: replayKind(replay.game, await isSpeedrunProof(replay.id)),
+          visibility: normalizeVisibility(replay.visibility),
+        }
+      : null;
+  return { replay, mine };
 }
 
 /** The ids among `ids` that back a speedrun entry (`SpeedrunEntry.replayId` is a plain string, not a relation). */

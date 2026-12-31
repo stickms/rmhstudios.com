@@ -16,7 +16,7 @@ import {
 } from '@/lib/rmhladder/server-fn-schemas.server';
 import { auth } from '@/lib/auth';
 import { db } from '@/lib/db.server';
-import { listReviewTasks, type QueriesDb } from '@/lib/rmhladder/server/queries';
+import { loadReviewTasks } from '@/lib/rmhladder/server/manage.server';
 import {
   resolveReviewTask,
   type ActionsDb,
@@ -29,7 +29,6 @@ import { Button } from '@/components/rmhladder/ui/button';
 import { EmptyState } from '@/components/rmhladder/ui/empty-state';
 import { Tabs } from '@/components/rmhladder/ui/tabs';
 
-const queriesDb = db as unknown as QueriesDb;
 const actionsDb = db as unknown as ActionsDb;
 
 type AnyRow = Record<string, unknown>;
@@ -42,8 +41,7 @@ const fetchTasks = createServerFn({ method: 'GET' })
     if (!session?.user) throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/review' } });
     const admin = await db.user.findUnique({ where: { id: session.user.id }, select: { isAdmin: true } });
     if (!admin?.isAdmin) throw redirect({ to: '/rmhladder' });
-    const tasks = await listReviewTasks(queriesDb, { status: data.tab });
-    return { tasks: data.tab === 'resolved' ? tasks.slice(0, 50) : tasks };
+    return loadReviewTasks(data.tab);
   });
 
 const doResolve = createServerFn({ method: 'POST' })

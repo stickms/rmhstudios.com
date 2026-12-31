@@ -110,6 +110,8 @@ const PUBLIC_DESPITE_SCAN: Record<string, string> = {
  * decision, not a to-do.
  */
 const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
+  '/api/feed/embed-post/$id':
+    'asked by the server that draws the embed; a deleted or hidden post must stop showing at once',
   '/api/sign-in-config':
     'which ways to sign in this server has: read by the Rust server for its own page, never by a browser',
   '/api/spaces': 'raw handler (no defineHandler options to declare on); live room list',
@@ -129,6 +131,8 @@ const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
   '/api/awards': 'the giver must see the award immediately after paying coins for it',
   '/api/ai/takeaways':
     "returns 200 [] when the AI call fails; an HTTP cache would pin that failure (the handler's own memo deliberately never does)",
+  '/api/rmh-pmc/posts': 'newsroom posts an editor can withdraw; a withdrawal must not be stale',
+  '/api/rmh-pmc/posts/$slug': 'newsroom posts an editor can withdraw; a withdrawal must not be stale',
   '/api/rmhladder/interview-reports': 'user-submitted reports behind a visibility flag; removal must not be stale',
   '/api/slice-it/replay': 'replays have a visibility flag; a flip to private must not be stale',
   '/api/handles/history': 'impersonation signal that changes at a rename; low traffic',

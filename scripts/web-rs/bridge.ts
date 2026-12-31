@@ -14,6 +14,7 @@ import * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
+import { APP_SHEETS } from './app-sheets';
 import { arcadeLists } from './arcade-lists';
 import { keyArt } from './key-art';
 import { writePlay } from './play';
@@ -155,6 +156,8 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   for (const page of ['methodology']) {
     out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
   }
+  for (const [route, sheets] of Object.entries(APP_SHEETS))
+    out[route] = sheets.map(([name, holds]) => sheet(name, holds));
   brandRoutes(routes, out);
   return out;
 }
@@ -167,10 +170,7 @@ const BRANDS = ['/rmh-capital', '/rmh-datacenter', '/rmh-pmc', '/deeplink', '/ad
 /** The faces each brand route preloads, by route id (`Page::route`). */
 const routeFonts: Record<string, string[]> = {};
 
-function brandRoutes(
-  routes: Record<string, { css?: string[]; children?: string[] }>,
-  out: Record<string, string[]>,
-) {
+function brandRoutes(routes: Record<string, { css?: string[]; children?: string[] }>, out: Record<string, string[]>) {
   // By the source's path in the repository; Vite names some of them in full and some from the root.
   const built = Object.fromEntries(
     Object.entries(
@@ -214,6 +214,17 @@ function brandRoutes(
   const root = { sheets: [asset('app-tier', 'css')], fonts: [] };
   for (const id of routes['__root__']?.children ?? [])
     if (BRANDS.some((brand) => id === brand || id.startsWith(`${brand}/`))) visit(id, root);
+}
+
+/** The URL of the one built sheet called `<name>-<hash>.css` that holds `holds`. */
+function sheet(name: string, holds: string): string {
+  const pattern = new RegExp(`^${name}-[\\w-]{8}\\.css$`);
+  const found = assets.filter(
+    (file) => pattern.test(file) && readFileSync(join(output, 'public/assets', file), 'utf8').includes(holds),
+  );
+  if (found.length !== 1)
+    throw new Error(`expected one built ${name}.css with ${holds}, found: ${found.join(', ') || 'none'}`);
+  return `/assets/${found[0]}`;
 }
 
 /** The namespaces the Rust pages read, in every language with an address. A missing one is drawn in English. */
@@ -407,6 +418,13 @@ function widget(source: string): string | null {
   const other = [...reached].find((key) => built[key]?.isEntry);
   if (other) throw new Error(`${source} would start ${other} too`);
   return `/islands/${entry.file}`;
+}
+
+/** `ADSENSE_CLIENT_ID !== '' && slotIdFor('article-end') !== ''` (lib/ads/adsense.ts, which only Vite can load). */
+function sellsArticleEnd(): boolean {
+  const slots = (process.env.VITE_ADSENSE_SLOTS ?? '').split(',').map((entry) => entry.split('='));
+  const isSold = slots.some(([place, ...id]) => place!.trim() === 'article-end' && id.join('=').trim());
+  return Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()) && isSold;
 }
 
 /** What the endpoints say of the site's games and apps. An id that both have is the game's. */
@@ -656,6 +674,10 @@ const bridge = {
     ...(await (await import('./deeplink')).deeplinkData()),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
+    // The plat map of RMHHomes (components/homes/index/plat-widget.ts).
+    'homes-plat': { src: widget('components/homes/index/plat-widget.ts') },
+    // The trip map of the rider and driver apps (lib/rideshare/map-widget.ts).
+    'cars-map': { src: widget('lib/rideshare/map-widget.ts') },
     // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.
     'vibe-feed': { src: widget('components/rmhvibe/feed-widget.ts') },
     // Anchoring, passage links, Listen and the reading clock on a news article written for the site.

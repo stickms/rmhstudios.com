@@ -6,13 +6,13 @@ mod album;
 mod analytics;
 mod announcement_related;
 mod arcade;
+mod arena;
+mod blog;
 mod brand_capital;
 mod brand_datacenter;
 mod brand_deeplink;
 mod brand_pmc;
 mod brand_rmhtech;
-mod arena;
-mod blog;
 mod build_issues;
 mod builds;
 mod calendar;
@@ -170,6 +170,18 @@ use crate::viewer::{Scripted, Viewer};
 /// The year a page says it is, handed in so that a page kept in memory is redrawn when it changes.
 #[derive(Clone, Copy)]
 pub struct Year(pub i32);
+
+static MORE: std::sync::OnceLock<Vec<&'static [Page]>> = std::sync::OnceLock::new();
+
+/// The pages of the other crates (`ladder`, `homes`, `cars`), which the server hands over as it starts.
+pub fn add(more: Vec<&'static [Page]>) {
+    let _ = MORE.set(more);
+}
+
+/// [`PAGES`] and what was [added](add).
+pub fn all() -> impl Iterator<Item = &'static Page> {
+    PAGES.iter().chain(MORE.get().into_iter().flatten().flat_map(|pages| pages.iter()))
+}
 
 pub static PAGES: &[Page] = &[
     Page {
@@ -3616,13 +3628,9 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             Some((307, ["/builds/", &path["/user-builds/".len()..]].concat()))
         }
         "/psychology" => to(307, "/rmh-research/psychology"),
-        // RMH Research (app/routes/rmh-research/{credits,archive}.tsx). An archive address with a search term is
-        // React's, which carries the term over as its router writes it.
-        "/rmh-research/credits" => to(301, "/rmh-research/sources#credits"),
-        "/rmh-research/archive"
-            if !query.unwrap_or_default().split('&').any(|part| part == "q" || part.starts_with("q=")) =>
-        {
-            to(301, "/rmh-research/search")
+        // The tracker's old address for a day, which is carried along (`app/routes/sohumbum2/$date.tsx`).
+        path if path.strip_prefix("/sohumbum2/").is_some_and(|date| !date.is_empty() && !date.contains('/')) => {
+            Some((307, path.replacen("/sohumbum2/", "/sohumtracker/", 1)))
         }
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {
@@ -3660,8 +3668,7 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
 /// The page at a request's path, that address, and the language the path names.
 pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, Option<&'static str>)> {
     let at = |path: &str, localized: bool| {
-        PAGES
-            .iter()
+        all()
             .filter(|page| !localized || page.seo.is_some())
             .find_map(|page| Address::matched(page.path, path, query).map(|address| (page, address)))
     };
@@ -3680,7 +3687,7 @@ pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, 
 /// them: those with the site's script for everyone, those that have it for members, and those members get from React.
 pub fn moves() -> String {
     let (mut pages, mut members, mut visitors) = (Vec::new(), Vec::new(), Vec::new());
-    for page in PAGES.iter().filter(|page| !page.bare) {
+    for page in all().filter(|page| !page.bare) {
         // /login is loaded as a document for a visitor: `document.referrer` then names the page they came from, which
         // is where they go back to when the link named nowhere, and no page holds what was typed into it.
         if !page.script || page.path == "/login" {
@@ -3961,7 +3968,10 @@ mod tests {
         let credits = Some((301, "/rmh-research/sources#credits".to_owned()));
         assert_eq!(to("/rmh-research/credits", None), credits);
         assert_eq!(to("/rmh-research/archive", Some("x=1")), Some((301, "/rmh-research/search".to_owned())));
-        assert_eq!(to("/rmh-research/archive", Some("q=sleep")), None);
+        assert_eq!(
+            to("/rmh-research/archive", Some("q=sleep")),
+            Some((301, "/rmh-research/search?q=sleep".to_owned()))
+        );
     }
 
     #[test]
@@ -3975,7 +3985,7 @@ mod tests {
         let html = |page: &Page| {
             let address = Address::matched(page.path, page.path, None).unwrap();
             let reader = Reader { locale: Locale::ENGLISH, address: None, year: 2027, viewer: Viewer::default() };
-            page.body(&address, &Answers::default(), reader).unwrap().html
+            page.body(&address, &Answers::default(), reader).map(|drawn| drawn.html)
         };
         // A tool's page is drawn from its entry in the catalogue the server is given at start.
         let tools: Vec<_> = PAGES
@@ -3986,8 +3996,14 @@ mod tests {
         tools::provide(serde_json::from_value(serde_json::json!({ "categories": [], "items": tools })).unwrap());
         // A brand site's page for one of many is drawn from its address: its pattern names none of them.
         let written = |page: &&Page| !(page.bare && page.path.contains("/:"));
-        for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none() && !page.admin).filter(written) {
-            let html = html(page);
+        for page in
+            PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none() && !page.admin).filter(written)
+        {
+            // A member's own page is left to React without one, and drawn from nothing else.
+            let Some(html) = html(page) else {
+                assert!(page.member_asks.is_some(), "{}", page.path);
+                continue;
+            };
             // What a `<template>` holds is not in the document: another width's layout, for the script to put in.
             let mut parts = html.split("<template");
             let mut shown = parts.next().unwrap_or_default().to_owned();
@@ -3996,6 +4012,6 @@ mod tests {
             assert!(!html.contains("{{"), "{} has an unfilled placeholder", page.path);
         }
         let dated = PAGES.iter().find(|page| page.path == "/copyright").unwrap();
-        assert!(html(dated).contains("© 2027"));
+        assert!(html(dated).unwrap().contains("© 2027"));
     }
 }

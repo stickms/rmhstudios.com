@@ -326,6 +326,10 @@ fn draw(
         let quoted = |text: &str| text.replace('&', "&amp;").replace('"', "&quot;");
         let _ = write!(html, r#" data-hub="{}" data-hub-protocol="{}""#, quoted(&hub.url), quoted(&hub.protocol));
     }
+    // A page outside the site's frame takes none of what the shell lays over one.
+    if page.bare {
+        html.push_str(" data-bare");
+    }
     let _ = write!(html, "><script>{}</script>", bridge.prepaint.body);
     // On every page, with or without the rest of the site's script. Before the page, which may still be on its way.
     if let Some(planet) = bridge.planet.as_ref().filter(|_| !page.bare) {
