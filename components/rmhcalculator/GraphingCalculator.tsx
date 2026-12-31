@@ -58,7 +58,7 @@ import type { GraphLinkContent, GraphLinkDomain } from '@/lib/rmhcalculator/grap
 import type { CalcGraphFull } from '@/lib/rmhcalculator/graphs-schema';
 import { toast } from '@/lib/toast';
 
-const EXAMPLES = ['sin(x)', 'x^2 - 3', '1/x', 'e^x', 'x^3 - 2x', 'tan(x)', 'ln(x)', 'cos(x)/x'];
+export const EXAMPLES = ['sin(x)', 'x^2 - 3', '1/x', 'e^x', 'x^3 - 2x', 'tan(x)', 'ln(x)', 'cos(x)/x'];
 const MAX_FUNCTIONS = 4;
 /** Below this the page is one column and the sheet sits under Plot (styles/graphing.css). */
 const ONE_COLUMN = '(max-width: 1023.98px)';

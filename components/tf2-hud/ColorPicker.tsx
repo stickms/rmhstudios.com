@@ -29,6 +29,9 @@ import { cn } from '@/lib/utils';
 import { Swatch } from './swatch';
 import { Btn, Popover, TextField } from './ui';
 
+/** What the opacity bar's colour fades to. A sheet's own checker sets the size of every picture behind it. */
+const CHECKER =
+  'repeating-conic-gradient(var(--tf2-checker-b) 0 25%, var(--tf2-checker-a) 0 50%) 0 0 / 12px 12px';
 const OPAQUE_BLACK: Rgba = { r: 0, g: 0, b: 0, a: 255 };
 const OPAQUE_WHITE: Rgba = { r: 255, g: 255, b: 255, a: 255 };
 
@@ -150,6 +153,7 @@ export function PickerBody({ value, scheme, onChange, onCreateSchemeColor }: Bod
         {t('cp-hue', { defaultValue: 'Hue' })}
         <input
           type="range"
+          dir="ltr"
           min={0}
           max={360}
           value={Math.round(hsv.h)}
@@ -168,6 +172,7 @@ export function PickerBody({ value, scheme, onChange, onCreateSchemeColor }: Bod
         {t('cp-alpha', { defaultValue: 'Opacity' })} · {Math.round((alpha / 255) * 100)}%
         <input
           type="range"
+          dir="ltr"
           min={0}
           max={255}
           value={alpha}
@@ -176,9 +181,9 @@ export function PickerBody({ value, scheme, onChange, onCreateSchemeColor }: Bod
             setAlpha(a);
             emit(hsv, a);
           }}
-          className="tf2hud-checker mt-1 h-3 w-full cursor-pointer appearance-none rounded-full"
+          className="mt-1 h-3 w-full cursor-pointer appearance-none rounded-full"
           style={{
-            backgroundImage: `linear-gradient(to right, transparent, ${rgbaCss({ ...rgba, a: 255 })})`,
+            background: `linear-gradient(to right, transparent, ${rgbaCss({ ...rgba, a: 255 })}), ${CHECKER}`,
           }}
         />
       </label>

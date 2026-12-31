@@ -1,0 +1,35 @@
+/* The React app's own sheets, in the order its page loads them (`app/globals.css` is written out: it says to leave
+   web-rs/games out of the scan), and Tailwind's classes as this game's Rust names them. */
+@import "tailwindcss" source(none);
+@import "../../../app/fonts/choice/neue-montreal.css";
+@import "../../../app/fonts/choice/dm-mono.css";
+@import "../../../app/fonts/choice-rules.css";
+@import "../../../app/app-theme-tokens.css";
+@import "../../../app/styles/steel-surfaces.css";
+@import "../../../app/styles/setting-focus.css";
+@import "../../../app/styles/steel-type.css";
+@import "../../../app/styles/steel-chrome.css";
+@import "../../../app/styles/steel-overlay.css";
+@import "../../../app/globals/tokens-themes.css";
+@import "../../../app/globals/comfort-suite.css";
+@import "../../../app/globals/base-interaction.css";
+@import "../../../app/globals/page-motion.css";
+@import "../../../app/globals/components-reveal.css";
+@import "../../../app/globals/loader-print-access.css";
+@import "../../../app/fonts/app-wash.css";
+@import "../../../components/ui/liquid.css";
+@import "../../../components/ui/dialog.css";
+@import "../../../components/rmhtype/rmhtype.css";
+@source './src';
+
+/* "Keep typing" says nothing while the keys are heard. */
+input[data-typing]:focus ~ [data-refocus],
+input[data-typing]:focus ~ * [data-refocus] {
+  display: none;
+}
+a[data-do] {
+  text-decoration: none;
+}
+a[data-do].underline {
+  text-decoration: underline;
+}

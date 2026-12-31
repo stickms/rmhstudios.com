@@ -34,7 +34,7 @@ export interface BulletSpriteInfo {
 }
 
 /** Authored radius (collision radius) per shape. */
-const SHAPE_RADIUS: Record<BulletShape, number> = {
+export const SHAPE_RADIUS: Record<BulletShape, number> = {
   pellet: 3,
   rice: 4,
   orb: 6,
@@ -47,7 +47,7 @@ const SHAPE_RADIUS: Record<BulletShape, number> = {
   orbXL: 18,
 };
 
-const DIRECTIONAL: Record<BulletShape, boolean> = {
+export const DIRECTIONAL: Record<BulletShape, boolean> = {
   pellet: false,
   rice: true,
   orb: false,

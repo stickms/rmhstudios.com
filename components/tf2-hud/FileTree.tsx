@@ -28,7 +28,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { TfTabs, type TfTab } from './TfTabs';
 import { changedFiles, statusOf } from '@/lib/tf2-hud/project/model';
-import { HUD_ROOT_FOLDERS, basename, categoryOf, type FileCategory } from '@/lib/tf2-hud/project/paths';
+import { HUD_ROOT_FOLDERS, basename, categoryOf, sanitizePath, type FileCategory } from '@/lib/tf2-hud/project/paths';
 import type { FileStatus } from '@/lib/tf2-hud/project/types';
 import { useTf2HudPrefs } from '@/lib/tf2-hud/prefs';
 import { useEditor } from '@/lib/tf2-hud/store';
@@ -215,10 +215,21 @@ export default function FileTree() {
     URL.revokeObjectURL(url);
   };
 
+  const create = (path: string, text: string) => {
+    if (createFile(path, text) !== null) return;
+    const there = sanitizePath(path);
+    if (there) openFile(there);
+    toast.error(
+      there
+        ? t('file-exists', { defaultValue: 'There is already a file at {{path}}.', path: there })
+        : t('bad-path', { defaultValue: 'Invalid path: {{path}}', path }),
+    );
+  };
+
   const duplicate = async (path: string, to: string) => {
     await ensureFiles([path]);
     const text = readText(path);
-    if (text !== undefined) createFile(to, text);
+    if (text !== undefined) create(to, text);
     else
       toast.error(
         t('cannot-duplicate', {
@@ -593,7 +604,7 @@ export default function FileTree() {
         })}
         onSubmit={(value) => {
           if (!prompt) return;
-          if (prompt.kind === 'new') createFile(value, '');
+          if (prompt.kind === 'new') create(value, '');
           else if (prompt.kind === 'rename') renamePath(prompt.path, value);
           else void duplicate(prompt.path, value);
         }}

@@ -29,18 +29,32 @@ impl Line for Socket {
     fn emit(&self, name: &str, data: &str) {
         Socket::emit(self, name, data);
     }
+    fn ask(&self, name: &str, data: &str) {
+        Socket::ask(self, name, data);
+    }
     fn leave(&self) {
         self.stop();
     }
 }
 
 pub fn open(hub: &Hub, path: &str, hear: Box<dyn Fn(Live)>) -> Box<dyn Line> {
-    let heard = move |_: &Socket, what: Heard| {
+    let heard = move |socket: &Socket, what: Heard| {
+        // What the hub calls this connection, before `Connected` is heard of: an event named `$id`.
+        if matches!(what, Heard::Connected { .. })
+            && let Some(id) = crate::json::write(&socket.id())
+        {
+            hear(Live::Event("$id".to_owned(), id));
+        }
         hear(match what {
             Heard::Connected { again } => Live::Connected { again },
             Heard::Lost => Live::Lost,
             Heard::Event(name, data) => Live::Event(name.to_owned(), data.to_owned()),
         });
     };
-    Box::new(Socket::open(&hub.url, path, hub.protocol.clone(), Box::new(|| Box::pin(who())), heard))
+    // A hub with no address of its own is the site's origin, as socket.io takes none to mean.
+    let origin = match hub.url.as_str() {
+        "" => crate::browser::window().location().origin().unwrap_or_default(),
+        url => url.to_owned(),
+    };
+    Box::new(Socket::open(&origin, path, hub.protocol.clone(), Box::new(|| Box::pin(who())), heard))
 }

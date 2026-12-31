@@ -105,6 +105,8 @@ export function ElectionsLiveProvider({
   const [wireState, setWireState] = useState<string | null>(null);
   const [room, setRoom] = useState<RoomSource | null>(() => {
     const c = roomCode?.toUpperCase();
+    // `?room=solo` is the Briefing Room asked for from a page the Rust server draws (web-rs `pages/elections`).
+    if (c === 'SOLO') return { kind: 'solo' };
     return c && isRoomCode(c) ? { kind: 'hosted', code: c } : null;
   });
 

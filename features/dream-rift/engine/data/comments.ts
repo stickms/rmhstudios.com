@@ -26,7 +26,7 @@ export type CommentEvent =
     | 'ambient';
 
 /** Pools of phrases per event. Mix of JP, kaomoji, net-slang and clap-counts. */
-const POOLS: Record<CommentEvent, string[]> = {
+export const POOLS: Record<CommentEvent, string[]> = {
     stageStart: ['いくぞ！', 'はじまた', 'ここからが本番', 'Stage Start!', '気合い入れろ', 'うぽつ', 'キタ━━━(゜∀゜)━━━!!', 'wktk', '待機', '始まったか', 'レッツゴー'],
     bossStart: ['ボス来た！', '弾幕注意', 'ここ難所', 'BOSS!!', '避けゲー開始', '集中集中', '殺意の波動', '弾幕ヤバスギ', 'うわぁぁぁ', 'ファイト！', '構えろ', '来るぞ…'],
     spellCapture: ['スペルカード取得！', 'ナイス回避！', 'ノーミス神', 'Capture!', 'うまE', 'GJ!!', '888888', 'すごE', 'てえてえ', '完璧だ', 'プロの動き', 'CAPTURE!!', '神回避ｗ', 'うますぎぃ'],

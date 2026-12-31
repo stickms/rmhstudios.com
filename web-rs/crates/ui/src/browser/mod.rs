@@ -14,9 +14,11 @@ mod admin_publish;
 mod admin_queues;
 pub mod ago;
 mod ahead;
+mod album;
 mod altimeter;
 pub mod api;
 mod appearance;
+mod arcade;
 mod arena;
 mod arrange;
 pub mod avatar;
@@ -52,6 +54,7 @@ mod door_crop;
 mod door_passkey;
 mod door_setup;
 mod drawer;
+mod elections;
 mod emoji;
 pub mod emoji_table;
 mod explore;
@@ -116,6 +119,7 @@ mod profile_settings;
 mod profile_show;
 mod profile_showcase;
 mod profile_voice;
+mod reader;
 mod reading;
 mod referral;
 mod report;
@@ -248,7 +252,8 @@ pub fn attach() {
     }
     // For when nothing else is going on; a page is whole without them. Nothing opens over a way in: a dialog would take
     // the focus from a password half typed, and a language picked there loads the page again without the link's token.
-    if document().query_selector(".sd-stage").is_ok_and(|door| door.is_none()) {
+    // React opens none of them on /arcade either, which is no page of the site shell.
+    if document().query_selector(".sd-stage, [data-arcade]").is_ok_and(|found| found.is_none()) {
         when_idle(|| fetch(lazy::overlays()));
     }
 }
@@ -286,6 +291,12 @@ fn margin_column() {
 fn parts() {
     let page = document();
     let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
+    if has("[data-album-viewer]") {
+        fetch(lazy::album());
+    }
+    if has("[data-reader]") {
+        fetch(lazy::reader());
+    }
     if has("[data-desk]") {
         fetch(lazy::admin());
     }
@@ -307,6 +318,9 @@ fn parts() {
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
     }
+    if has(".el-root[data-el]") {
+        fetch(lazy::elections());
+    }
     if has("[data-gift]") {
         fetch(lazy::gifting());
     }
@@ -321,6 +335,9 @@ fn parts() {
     }
     if has(".mq-page") {
         fetch(lazy::games());
+    }
+    if has("[data-arcade]") {
+        fetch(lazy::arcade());
     }
     if has("[data-community-page]") {
         fetch(lazy::community());

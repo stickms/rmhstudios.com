@@ -1,0 +1,5 @@
+/* The React page's own classes: the site's sheet (the reader's theme) and what this page's Rust names. */
+@import "tailwindcss" source(none);
+@import "../daily/daily.css";
+
+@source './src';

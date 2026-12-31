@@ -41,7 +41,7 @@ export interface Drop extends SpawnDesc {
 }
 
 /** Relative frequency of each cut. Shirts are the friendliest to grab. */
-const KIND_WEIGHTS: Record<GarmentKind, number> = {
+export const KIND_WEIGHTS: Record<GarmentKind, number> = {
   shirt: 0.34,
   pants: 0.26,
   towel: 0.22,

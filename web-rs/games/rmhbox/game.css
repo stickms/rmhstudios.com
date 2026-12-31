@@ -1,0 +1,22 @@
+/* What the React pages load: the full-screen tier's sheet (`app/app-tier.css`), RMH Box's palette and its display faces,
+   with Tailwind's classes as this game's Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../app/globals.css';
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../app/fonts/choice-rules.css';
+@import '../../../app/app-theme-tokens.css';
+@import '../../../app/styles/steel-surfaces.css';
+@import '../../../app/styles/setting-focus.css';
+@import '../../../app/styles/steel-type.css';
+@import '../../../app/styles/steel-chrome.css';
+@import '../../../app/styles/steel-overlay.css';
+@import '../../../components/rmhbox/rmhbox.css';
+@import '../../../app/fonts/app-wash.css';
+@source './src';
+
+/* A tap on a tile is not held back for a second one. */
+.rmhbox-theme button,
+.rmhbox-theme a {
+  touch-action: manipulation;
+}
