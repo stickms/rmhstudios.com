@@ -15,7 +15,7 @@ mod think;
 
 pub use damage::{commit_suicide, die, ignite, on_take_damage};
 pub use spawn::{regenerate, request_class, request_team, spawn_player};
-pub(crate) use think::max_buffed_health;
+pub(crate) use think::{compute_max_speed, max_buffed_health};
 pub use think::{run_command, server_think};
 
 use super::conditions::{Conditions, tf_cond};

@@ -15,6 +15,7 @@ import {
 import { NET_PLAYER, NET_WEAPON } from "../../../../lib/tf2-game/sim/net-schema";
 import { BaseProjectile } from "../../../../lib/tf2-game/sim/physics";
 import type { Player } from "../../../../lib/tf2-game/sim/player";
+import { requestDisguise } from "../../../../lib/tf2-game/sim/weapons";
 import { registerWeapon } from "../../../../lib/tf2-game/sim/weapon-api";
 import { STOCK_WEAPON_FACTORIES } from "../../../../lib/tf2-game/sim/weapons";
 import { GameWorld } from "../../../../lib/tf2-game/sim/world";
@@ -49,7 +50,7 @@ const BUTTONS = [1, 2, 4, 8, 16, 512, 1024, 2048, 8192];
 for (const name of [
   "scattergun", "shotgun_primary", "shotgun_soldier", "shotgun_hwg", "shotgun_pyro", "pistol", "pistol_scout",
   "smg", "syringegun_medic", "rocketlauncher", "grenadelauncher", "revolver", "pipebomblauncher", "bat",
-  "shovel", "fireaxe", "club", "bonesaw", "bottle", "fists", "knife", "wrench", "minigun", "sniperrifle", "medigun",
+  "shovel", "fireaxe", "club", "bonesaw", "bottle", "fists", "knife", "wrench", "minigun", "sniperrifle", "medigun", "invis", "pda_spy",
 ])
   registerWeapon(`tf_weapon_${name}`, STOCK_WEAPON_FACTORIES[`tf_weapon_${name}`]!);
 
@@ -133,7 +134,7 @@ function run(seed: number) {
     while (r() < 0.12) {
       const a = int(0, count - 1);
       const b = int(0, count - 1);
-      const kind = int(0, 12);
+      const kind = int(0, 15);
       let poke: number[];
       if (kind <= 4) {
         const self = r() < 0.2;
@@ -193,6 +194,9 @@ function run(seed: number) {
         players[a]!.velocity.x = poke[2]!;
         players[a]!.velocity.y = poke[3]!;
         players[a]!.velocity.z = poke[4]!;
+      } else if (r() < 0.6) {
+        poke = [9, a, int(1, 9), pick([2, 3])];
+        requestDisguise(players[a]!, poke[2]!, poke[3]!);
       } else {
         poke = [8, a, int(0, 1)];
         players[a]!.buddha = !!poke[2];

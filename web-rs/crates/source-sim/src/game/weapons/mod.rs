@@ -28,6 +28,8 @@ pub enum Kind {
     Minigun,
     Sniper,
     Medigun,
+    InvisWatch,
+    DisguiseKit,
     /// Bat, shovel, fire axe, kukri, bonesaw.
     Melee,
     Bottle,
@@ -60,6 +62,8 @@ fn stock_kind(classname: &str) -> Kind {
         "tf_weapon_minigun" => Kind::Minigun,
         "tf_weapon_sniperrifle" => Kind::Sniper,
         "tf_weapon_medigun" => Kind::Medigun,
+        "tf_weapon_invis" => Kind::InvisWatch,
+        "tf_weapon_pda_spy" => Kind::DisguiseKit,
         "tf_weapon_pipebomblauncher" => Kind::Sticky,
         "tf_weapon_bat" | "tf_weapon_shovel" | "tf_weapon_fireaxe" | "tf_weapon_club" | "tf_weapon_bonesaw" => {
             Kind::Melee
@@ -219,6 +223,7 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
         Kind::Minigun => minigun::refilled(&mut cx),
         Kind::Sniper => sniper::refilled(&mut cx),
         Kind::Medigun => medigun::refilled(&mut cx, alive),
+        Kind::InvisWatch => spy::watch_refilled(&mut cx),
         _ => {}
     }
     if cx.kind() == Kind::Sticky {
@@ -235,6 +240,16 @@ pub fn on_owner_death(w: &mut World, rules: &mut GameRules, id: i32, slot: usize
         Kind::Minigun => minigun::owner_died(&mut cx),
         Kind::Sniper => sniper::owner_died(&mut cx),
         Kind::Medigun => medigun::owner_died(&mut cx),
+        Kind::InvisWatch => spy::watch_owner_died(&mut cx),
+        Kind::DisguiseKit => spy::kit_owner_died(&mut cx),
         _ => {}
     }
+}
+
+/// `requestDisguise`: what the disguise menu asks for.
+pub fn request_disguise(w: &mut World, rules: &mut GameRules, id: i32, class: i32, team: i32) -> bool {
+    let kit = w
+        .tf_player(id)
+        .and_then(|p| p.weapons.iter().position(|x| x.as_ref().is_some_and(|x| x.kind == Kind::DisguiseKit)));
+    kit.and_then(|slot| Cx::new(w, rules, id, slot)).is_some_and(|mut cx| spy::disguise_as(&mut cx, team, class))
 }

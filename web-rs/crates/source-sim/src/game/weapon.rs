@@ -8,7 +8,7 @@
 use super::data::{self, STOCK_WEAPONS};
 use super::hitscan::{FireBullets, fire_bullets};
 use super::items::attributes::AttributeSet;
-use super::player;
+use super::player::{self, Player};
 use super::rules::GameRules;
 use super::v::js;
 use super::weapons::{self, Kind};
@@ -155,6 +155,8 @@ pub struct TfState {
     pub found_target: bool,
     /// Patients let go during a charge, and when.
     pub detached: [(i32, f64); 8],
+    /// The watch's: the owner's health at its last think.
+    pub prev_health: f64,
 }
 
 impl Default for TfState {
@@ -211,6 +213,7 @@ impl Default for TfState {
             ready_notified: false,
             found_target: false,
             detached: [(NO_ENTITY, 0.0); 8],
+            prev_health: 0.0,
         }
     }
 }
@@ -258,7 +261,7 @@ impl Weapon {
     }
 
     pub fn can_deploy(&self) -> bool {
-        true
+        self.kind != Kind::InvisWatch
     }
 
     fn reserve_ammo(&self, ammo: &[i32; TF_AMMO_COUNT]) -> f64 {
@@ -266,10 +269,10 @@ impl Weapon {
     }
 
     /// The NET_WEAPON record.
-    pub fn net_field(&self, owner: i32, name: &str, crit_mult: f64) -> NetValue {
+    pub fn net_field(&self, owner: i32, name: &str, player: &Player) -> NetValue {
         let n = NetValue::Num;
         if self.kind != Kind::Stub
-            && let Some(v) = self.tf_net_field(name, crit_mult)
+            && let Some(v) = self.tf_net_field(name, player)
         {
             return v;
         }
@@ -293,17 +296,36 @@ impl Weapon {
 
 impl Weapon {
     /// The record's fields a real weapon adds.
-    fn tf_net_field(&self, name: &str, crit_mult: f64) -> Option<NetValue> {
+    fn tf_net_field(&self, name: &str, player: &Player) -> Option<NetValue> {
+        let spy = &player.spy;
+        let pair = |team: i32, class: i32| f64::from(team * 16 + class);
         let s = &self.tf;
         let flag = |b: bool| f64::from(u8::from(b));
         if name == "aux4" {
             return match self.kind {
                 Kind::Sniper => Some(NetValue::Num(s.zoomed_at)),
                 Kind::Medigun => Some(NetValue::Num(s.release_started_at)),
+                Kind::InvisWatch => Some(NetValue::Num(s.prev_health)),
+                Kind::DisguiseKit => Some(NetValue::Num(f64::from(spy.desired_disguise_target))),
                 _ => None,
             };
         }
+        if name == "aux5" && self.kind == Kind::DisguiseKit {
+            return Some(NetValue::Num(pair(spy.last_disguise_team, spy.last_disguise_class)));
+        }
         let aux: [f64; 4] = match self.kind {
+            Kind::InvisWatch => [
+                spy.invis_change_complete_time,
+                spy.stealth_no_attack_expire,
+                spy.stealth_next_change_time,
+                spy.last_stealth_expose_time,
+            ],
+            Kind::DisguiseKit => [
+                pair(spy.desired_disguise_team, spy.desired_disguise_class),
+                spy.disguise_complete_time,
+                spy.disguise_health,
+                f64::from(spy.disguise_weapon),
+            ],
             Kind::Revolver => [s.last_accuracy_check, 0.0, 0.0, 0.0],
             Kind::Minigun => [
                 f64::from(s.weapon_state),
@@ -343,7 +365,7 @@ impl Weapon {
             "critRequests" => s.crit_requests,
             "critTime" => s.crit_time,
             "lastCritCheck" => s.last_crit_check_time,
-            "critMult" => crit_mult,
+            "critMult" => player.crit.crit_mult_byte,
             "effectBarRegenTime" => s.effect_bar_regen_time,
             "aux0" => aux[0],
             "aux1" => aux[1],

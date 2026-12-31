@@ -22,7 +22,7 @@ const DEMO_CHARGE_REGEN_RATE: f64 = 8.3;
 const ENERGY_DRINK_CONSUME_RATE: f64 = 12.5;
 
 /// TeamFortress_CalculateMaxSpeed. `follow` stops two Medics healing each other going round.
-fn compute_max_speed(w: &World, rules: &GameRules, id: i32, follow: bool) -> f64 {
+pub(crate) fn compute_max_speed(w: &World, rules: &GameRules, id: i32, follow: bool) -> f64 {
     let (Some(e), Some(p)) = (w.entity(id), w.tf_player(id)) else { return 0.0 };
     let x = p.active_weapon();
     let c = |c: usize| p.cond.has(c);
@@ -531,26 +531,27 @@ fn condition_think(w: &mut World, id: i32, dt: f64) {
             }
         }
         if p.cond.has(tf_cond::PHASE) || p.cond.has(tf_cond::ENERGY_BUFF) {
-            p.meters[2] -= dt * ENERGY_DRINK_CONSUME_RATE;
+            p.meters[2] = js::fround(p.meters[2] - dt * ENERGY_DRINK_CONSUME_RATE);
             if p.meters[2] <= 0.0 {
                 p.meters[2] = 0.0;
                 p.cond.remove(tf_cond::PHASE);
                 p.cond.remove(tf_cond::ENERGY_BUFF);
             }
         } else if p.meters[2] < 100.0 {
-            p.meters[2] = js::min(100.0, p.meters[2] + dt * 3.3);
+            p.meters[2] = js::min(100.0, js::fround(p.meters[2] + dt * 3.3));
         }
     }
     if p.player_class == TF_CLASS_DEMOMAN {
         if p.cond.has(tf_cond::SHIELD_CHARGE) {
-            p.meters[0] -= dt * (100.0 / p.hook_player("mod_charge_time", DEMO_CHARGE_DRAIN_TIME));
+            p.meters[0] =
+                js::fround(p.meters[0] - dt * (100.0 / p.hook_player("mod_charge_time", DEMO_CHARGE_DRAIN_TIME)));
             if p.meters[0] <= 0.0 {
                 p.meters[0] = 0.0;
                 p.cond.remove(tf_cond::SHIELD_CHARGE);
             }
         } else if p.meters[0] < 100.0 {
             let regen = js::max(p.hook_player("charge_recharge_rate", DEMO_CHARGE_REGEN_RATE), 1.0);
-            p.meters[0] = js::min(100.0, p.meters[0] + dt * regen);
+            p.meters[0] = js::fround(js::min(100.0, p.meters[0] + dt * regen));
         }
         if p.cond.has(tf_cond::SHIELD_CHARGE) && p.meters[0] < 75.0 && !p.cond.has(tf_cond::CRITBOOSTED_DEMO_CHARGE) {
             p.cond.add(tf_cond::CRITBOOSTED_DEMO_CHARGE, permanent, NO_ENTITY);

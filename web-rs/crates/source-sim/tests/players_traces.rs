@@ -13,6 +13,7 @@ use source_sim::game::player;
 use source_sim::game::projectiles::{Pipebomb, Rocket, Syringe};
 use source_sim::game::rules::RulesOptions;
 use source_sim::game::testworld::{BoxWorld, box_brush};
+use source_sim::game::weapons;
 use source_sim::game::weapons::sniper::SniperDot;
 use source_sim::game::world::{Map, World, WorldOptions};
 use source_sim::net::event_codec::{Value, WireEvent};
@@ -96,10 +97,7 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
         ]);
         for x in p.weapons.iter().flatten() {
             for f in &weapons.fields {
-                state.push((
-                    format!("{id}.w{}.{}", x.stats.slot, f.name),
-                    net(&x.net_field(id, f.name, p.crit.crit_mult_byte)),
-                ));
+                state.push((format!("{id}.w{}.{}", x.stats.slot, f.name), net(&x.net_field(id, f.name, p))));
             }
         }
     }
@@ -203,6 +201,9 @@ fn poke(w: &mut World, ids: &[i32], p: &[f64]) {
                     player::request_team(w, rules, a, n(2) as i32);
                 }
             });
+        }
+        9 => {
+            w.with_rules(|w, rules| weapons::request_disguise(w, rules, id(1), n(2) as i32, n(3) as i32));
         }
         5 => w.with_rules(|w, rules| player::regenerate(w, rules, id(1), n(2) != 0.0)),
         6 => {

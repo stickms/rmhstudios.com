@@ -162,8 +162,8 @@ impl Cx<'_> {
 
     // ── The class skill ─────────────────────────────────────────────────────
 
-    /// DoClassSpecialSkill: +attack2 with any weapon. The watch, the shield and picking up buildings are not
-    /// written, so only the stickies answer.
+    /// DoClassSpecialSkill: +attack2 with any weapon: the watch for Spies, detonation for Demomen. The shield
+    /// and picking up buildings are not written.
     pub fn class_skill(&mut self) {
         let t = self.now();
         let Some(p) = self.player() else { return };
@@ -177,12 +177,17 @@ impl Cx<'_> {
         } else if p.player_class != TF_CLASS_DEMOMAN {
             return;
         }
-        let Some(slot) = p.weapons.iter().position(|x| x.as_ref().is_some_and(|x| x.kind == Kind::Sticky)) else {
+        let skilled = |k: Kind| matches!(k, Kind::Sticky | Kind::InvisWatch);
+        let Some(slot) = p.weapons.iter().position(|x| x.as_ref().is_some_and(|x| skilled(x.kind))) else {
             return;
         };
         let own = self.slot;
         self.slot = slot;
-        gun::sticky_class_skill(self);
+        if self.kind() == Kind::Sticky {
+            gun::sticky_class_skill(self);
+        } else {
+            spy::activate_watch(self);
+        }
         self.slot = own;
     }
 
@@ -541,6 +546,16 @@ pub fn item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
         tf_item_post_frame(cx, cmd);
     }
     cx.check_effect_bar();
+    spy_think(cx);
+}
+
+/// The watch and the kit think whether they are out or not.
+fn spy_think(cx: &mut Cx) {
+    match cx.kind() {
+        Kind::InvisWatch => spy::cloak_think(cx),
+        Kind::DisguiseKit => spy::disguise_think(cx),
+        _ => {}
+    }
 }
 
 pub fn item_holster_frame(cx: &mut Cx) {
@@ -549,6 +564,7 @@ pub fn item_holster_frame(cx: &mut Cx) {
     if cx.kind() == Kind::Medigun {
         medigun::charge_think(cx);
     }
+    spy_think(cx);
 }
 
 /// What `Deploy` adds to the base's.
@@ -748,7 +764,7 @@ fn reload_singly_post_frame(cx: &mut Cx) {
 
 fn primary_attack(cx: &mut Cx, cmd: &UserCmd) {
     match cx.kind() {
-        Kind::Stub => {}
+        Kind::Stub | Kind::InvisWatch | Kind::DisguiseKit => {}
         Kind::Sticky => gun::sticky_primary(cx, cmd),
         Kind::Knife => melee::knife_primary(cx, cmd),
         Kind::Fists => melee::punch(cx, cmd, TF_WEAPON_PRIMARY_MODE),
