@@ -30,6 +30,7 @@ mod post;
 mod predictions;
 mod preferences;
 mod profile;
+mod profile_extras;
 mod saves;
 mod search;
 mod settings;
@@ -69,6 +70,7 @@ pub fn all() -> Vec<Endpoint> {
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
+        profile_extras::endpoints(),
         saves::endpoints(),
         search::endpoints(),
         settings::endpoints(),

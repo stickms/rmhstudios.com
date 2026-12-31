@@ -1,0 +1,339 @@
+import type { Domain, World } from "./cases";
+import { insert } from "./insert";
+import { ago, people } from "./rows";
+
+const id = ({ ids }: World, name: string) => `${ids.member}-x-${name}`;
+
+/** Whose pages are asked about, one for each setting of the follow lists, and the five readers. */
+const profiles = (world: World) => [
+  world.ids.member,
+  world.ids.other,
+  ...["open", "mutuals", "mine", "strange", "blocks"].map((name) =>
+    id(world, name),
+  ),
+  `${id(world, "open")}H`,
+  "nothing",
+];
+
+const entries = (world: World) => {
+  const at = (name: string) => id(world, name);
+  const entry = (
+    name: string,
+    ownerId: string,
+    authorId: string,
+    createdAt: Date,
+    hiddenAt: Date | null = null,
+  ) => ({
+    id: at(name),
+    ownerId,
+    authorId,
+    body: `${name} "hello" é 🐈`,
+    createdAt,
+    hiddenAt,
+  });
+  const tied = ago(3, "hour");
+  return [
+    ...Array.from({ length: 22 }, (_, i) =>
+      entry(`e${i}`, at("open"), at("f1"), ago(1 + i, "day")),
+    ),
+    entry("t1", at("open"), at("f2"), tied),
+    entry("t2", at("open"), at("f2"), tied),
+    entry("hidden", at("open"), at("f2"), ago(1, "hour"), ago(0)),
+    entry("mine", at("open"), world.ids.member, ago(2, "hour")),
+    entry("on-me", world.ids.member, at("f1"), ago(2, "hour")),
+    entry("closed", at("mine"), at("f1"), ago(2, "hour")),
+  ];
+};
+
+async function resetBook(world: World) {
+  const { db } = world;
+  await db.query("delete from guestbook_entry where id like $1", [
+    `${world.ids.member}-x-%`,
+  ]);
+  await insert(db, "guestbook_entry", entries(world));
+  await db.query(
+    `update user_profile set "guestbookMode" = 'off' where "userId" = any($1)`,
+    [Object.values(world.ids)],
+  );
+  await db.query(
+    `insert into user_profile (id, "userId", "guestbookMode", "updatedAt") values ($1, $2, 'following', now())
+     on conflict ("userId") do update set "guestbookMode" = 'following'`,
+    [id(world, "pm"), world.ids.member],
+  );
+}
+
+const bookRows = (world: World) => [
+  {
+    text: 'select id, "hiddenAt" from guestbook_entry where id like $1 order by 1',
+    values: [`${world.ids.member}-x-%`],
+  },
+  {
+    text: 'select "userId", "guestbookMode" from user_profile where "userId" = any($1) order by 1',
+    values: [Object.values(world.ids)],
+  },
+];
+
+async function resetStatus(world: World) {
+  await world.db.query(
+    `update user_profile set "statusEmoji" = '🎮', "statusText" = 'before', "statusExpires" = null, "statusAuto" = true
+     where "userId" = any($1)`,
+    [Object.values(world.ids)],
+  );
+}
+
+const statusRows = (world: World) => [
+  {
+    // When it ends is so long after the request, which the two answers are not asked at.
+    text: `select "userId", "statusEmoji", "statusText", "statusAuto",
+        round(extract(epoch from "statusExpires" - now() at time zone 'utc') / 600) as ends
+      from user_profile where "userId" = any($1) order by 1`,
+    values: [Object.values(world.ids)],
+  },
+];
+
+export const profileExtras: Domain = {
+  name: "profile-extras",
+  async seed(world) {
+    const { db, ids } = world;
+    const at = (name: string) => id(world, name);
+    const listed = Array.from({ length: 24 }, (_, i) => at(`f${i}`));
+    await people(db, [
+      { id: at("open"), name: "Open", handle: `${at("open")}H` },
+      ...["mutuals", "mine", "strange", "blocks"].map((name) => ({
+        id: at(name),
+        name,
+      })),
+      ...listed.map((id, i) => ({
+        id,
+        name: i % 5 ? `Listed ${i} É` : null,
+        isVerified: i % 3 === 0,
+        image: i % 2 ? "/a.png" : null,
+      })),
+    ]);
+    await insert(
+      db,
+      "user_profile",
+      (
+        [
+          ["open", "everyone", "everyone"],
+          ["mutuals", "mutuals", "off"],
+          ["mine", "me", "off"],
+          ["strange", "sometimes", "odd"],
+          ["blocks", "everyone", "everyone"],
+        ] as const
+      ).map(([name, followListVisibility, guestbookMode]) => ({
+        id: at(`p-${name}`),
+        userId: at(name),
+        followListVisibility,
+        guestbookMode,
+        updatedAt: new Date(),
+      })),
+    );
+    const owners = ["open", "mutuals", "mine", "strange", "blocks"].map(at);
+    await insert(db, "follow", [
+      ...owners.flatMap((owner, o) =>
+        listed.flatMap((other, i) => [
+          // Two at a moment, which their ids then order.
+          {
+            id: at(`in${o}-${i}`),
+            followerId: other,
+            followingId: owner,
+            createdAt: ago(i >> 1, "hour"),
+          },
+          {
+            id: at(`out${o}-${i}`),
+            followerId: owner,
+            followingId: other,
+            createdAt: ago(i >> 1, "hour"),
+          },
+        ]),
+      ),
+      {
+        id: at("m1"),
+        followerId: ids.member,
+        followingId: at("mutuals"),
+        createdAt: ago(50, "day"),
+      },
+      {
+        id: at("m2"),
+        followerId: at("mutuals"),
+        followingId: ids.member,
+        createdAt: ago(50, "day"),
+      },
+      {
+        id: at("m3"),
+        followerId: ids.member,
+        followingId: at("f3"),
+        createdAt: ago(50, "day"),
+      },
+    ]);
+    await insert(db, "user_block", [
+      { id: at("k1"), blockerId: at("blocks"), blockedId: ids.member },
+      { id: at("k2"), blockerId: ids.other, blockedId: at("f1") },
+      { id: at("k3"), blockerId: at("f2"), blockedId: ids.other },
+    ]);
+    await resetBook(world);
+    return {};
+  },
+  cases: [
+    ...(["followers", "following"] as const).map((list) => ({
+      endpoint: `GET /api/profile/$id/${list}`,
+      paths: (world: World) => {
+        const at = `/api/profile/${id(world, "open")}/${list}`;
+        const edge = id(world, list === "followers" ? "in0-5" : "out0-5");
+        return [
+          ...profiles(world).map((who) => `/api/profile/${who}/${list}`),
+          `${at}?limit=5`,
+          `${at}?limit=0`,
+          `${at}?limit=51`,
+          `${at}?limit=x`,
+          `${at}?limit=5&cursor=${ago(2, "hour").toISOString()}_${edge}`,
+          `${at}?cursor=${ago(3, "hour").toISOString()}`,
+          `${at}?cursor=${ago(3, "hour").toISOString()}_`,
+          `${at}?cursor=_x`,
+          `${at}?cursor=`,
+        ];
+      },
+      nodes: (world: World) => [
+        `/api/profile/${id(world, "open")}/${list}?cursor=yesterday`,
+      ],
+    })),
+    { endpoint: "GET /api/profile/me", paths: ["/api/profile/me"] },
+    { endpoint: "GET /api/profile/layout", paths: ["/api/profile/layout"] },
+    {
+      endpoint: "PUT /api/profile/layout",
+      paths: ["/api/profile/layout"],
+      bodies: [
+        { modules: [] },
+        {
+          modules: [
+            { kind: "about", config: { text: "é", other: 1 } },
+            { kind: "about", config: {} },
+            { kind: "stats" },
+            {
+              kind: "top-four",
+              config: { items: [{ id: "a", kind: "game", more: 1 }] },
+            },
+            { kind: "made" },
+            { kind: "counter", config: { a: 1 } },
+          ],
+          other: 1,
+        },
+        { modules: [{ kind: "about" }] },
+        { modules: [{ kind: "stats", config: null }] },
+        { modules: [{ kind: "nothing" }] },
+        { modules: Array.from({ length: 13 }, () => ({ kind: "stats" })) },
+        { modules: {} },
+        {},
+      ],
+      before: async (world) => {
+        await world.db.query(
+          'delete from profile_layout where "userId" = any($1)',
+          [Object.values(world.ids)],
+        );
+      },
+      rows: (world) => [
+        {
+          text: 'select "userId", modules from profile_layout where "userId" = any($1) order by 1',
+          values: [Object.values(world.ids)],
+        },
+      ],
+    },
+    {
+      endpoint: "PUT /api/profile/status",
+      paths: ["/api/profile/status"],
+      bodies: [
+        { emoji: " 🎧 ", text: " t ", expiresIn: "1h", auto: true },
+        { text: "t", expiresIn: "30m" },
+        { emoji: "x", expiresIn: "today" },
+        { emoji: "  ", text: "", expiresIn: "1h" },
+        { emoji: null, text: null, expiresIn: null },
+        {},
+        { emoji: "x".repeat(17) },
+        { text: "x".repeat(81) },
+        { expiresIn: "1d" },
+        { auto: null },
+      ],
+      before: resetStatus,
+      rows: statusRows,
+    },
+    {
+      endpoint: "DELETE /api/profile/status",
+      paths: ["/api/profile/status"],
+      before: resetStatus,
+      rows: statusRows,
+    },
+    {
+      endpoint: "GET /api/profile/$id/guestbook",
+      paths: (world) => {
+        const at = `/api/profile/${id(world, "open")}/guestbook`;
+        return [
+          ...profiles(world).map((who) => `/api/profile/${who}/guestbook`),
+          `${at}?cursor=${id(world, "t2")}`,
+          `${at}?cursor=${id(world, "on-me")}`,
+          `${at}?cursor=nothing`,
+          `${at}?cursor=`,
+          `${at}?cursor=${"x".repeat(65)}`,
+        ];
+      },
+      before: resetBook,
+    },
+    {
+      endpoint: "PATCH /api/profile/$id/guestbook",
+      paths: (world) =>
+        [world.ids.member, world.ids.other].map(
+          (who) => `/api/profile/${who}/guestbook`,
+        ),
+      bodies: [{ mode: "everyone" }, { mode: "off" }, { mode: "odd" }, {}],
+      before: resetBook,
+      rows: bookRows,
+    },
+    {
+      endpoint: "PATCH /api/profile/$id/guestbook/$entryId",
+      paths: (world) => [
+        `/api/profile/${world.ids.member}/guestbook/${id(world, "on-me")}`,
+        `/api/profile/${world.ids.member}/guestbook/${id(world, "mine")}`,
+        `/api/profile/${id(world, "open")}/guestbook/${id(world, "mine")}`,
+        `/api/profile/${world.ids.member}/guestbook/nothing`,
+      ],
+      bodies: [{ hidden: true }, { hidden: false }, { hidden: "x" }, {}],
+      before: resetBook,
+      rows: bookRows,
+    },
+    {
+      endpoint: "DELETE /api/profile/$id/guestbook/$entryId",
+      paths: (world) =>
+        ["mine", "on-me", "nothing"].map(
+          (name) =>
+            `/api/profile/${id(world, "open")}/guestbook/${id(world, name)}`,
+        ),
+      before: resetBook,
+      rows: bookRows,
+    },
+    {
+      endpoint: "DELETE /api/profile/$id/membership",
+      paths: (world) =>
+        [id(world, "open"), `${id(world, "open")}H`, "nothing"].map(
+          (who) => `/api/profile/${who}/membership`,
+        ),
+      before: async (world) => {
+        await insert(world.db, "creator_membership", [
+          {
+            id: id(world, "sub"),
+            creatorId: id(world, "open"),
+            supporterId: world.ids.member,
+            priceCoins: 5,
+            expiresAt: ago(-1, "day"),
+          },
+        ]);
+      },
+      rows: (world) => [
+        {
+          text: 'select "creatorId", "supporterId" from creator_membership where "creatorId" = $1 order by 2',
+          values: [id(world, "open")],
+        },
+      ],
+    },
+    { endpoint: "GET /api/onboarding", paths: ["/api/onboarding"] },
+  ],
+};
