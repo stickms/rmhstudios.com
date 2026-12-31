@@ -94,12 +94,11 @@ async fn routes(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
                 known: true,
             })
             .collect();
-        routes.extend(
-            found
-                .iter()
-                .filter(|(name, _)| !known.contains(name))
-                .map(|(route, views)| Viewed { route: route.clone(), views: *views, known: false }),
-        );
+        routes.extend(found.iter().filter(|(name, _)| !known.contains(name)).map(|(route, views)| Viewed {
+            route: route.clone(),
+            views: *views,
+            known: false,
+        }));
         routes.sort_by_key(|viewed| viewed.views);
         let tracking_since = first.map(|row| row.try_get::<_, Option<String>>(0)).transpose()?.flatten();
         Ok::<_, Fail>(RouteViews { tracking_since, routes })
@@ -195,9 +194,8 @@ async fn running(ctx: &Ctx) -> Result<std::sync::Arc<Vec<Running>>, Fail> {
     let load = async || {
         let sql = r#"select id, key, "testPct" from experiment where status = 'RUNNING' order by id limit 50"#;
         let rows = ctx.db.all("experiment.running", sql, &[]).await?;
-        let rows = rows.iter().map(|row| {
-            Ok(Running { id: row.try_get(0)?, key: row.try_get(1)?, test_pct: row.try_get(2)? })
-        });
+        let rows =
+            rows.iter().map(|row| Ok(Running { id: row.try_get(0)?, key: row.try_get(1)?, test_pct: row.try_get(2)? }));
         rows.collect::<Result<Vec<_>, Fail>>()
     };
     ctx.cache.get(RUNNING, Keep::ms(60_000).here(), load).await
@@ -461,7 +459,8 @@ async fn update_experiment(ctx: Ctx, patch: Patch) -> Result<Reply, Fail> {
     if !changed {
         let resumed = if starts { r#" and "startedAt" is not null"# } else { "" };
         let sql = format!("{set} where id = $1{guard}{resumed} returning id");
-        changed = !ctx.db.all("experiment.update", &sql, &[&patch.id, &patch.status, &patch.test_pct]).await?.is_empty();
+        changed =
+            !ctx.db.all("experiment.update", &sql, &[&patch.id, &patch.status, &patch.test_pct]).await?.is_empty();
     }
     ctx.cache.drop_key(RUNNING).await;
     if !changed {
@@ -539,9 +538,8 @@ impl Input for NewNotice {
         if link_url.as_deref().is_some_and(|link| !ours(link)) {
             return Err(Invalid::Body);
         }
-        let ends_at = fields.maybe("endsAt", |value| {
-            value.as_str().filter(|text| is_datetime(text)).and_then(At::parse).ok_or(No)
-        })?;
+        let ends_at = fields
+            .maybe("endsAt", |value| value.as_str().filter(|text| is_datetime(text)).and_then(At::parse).ok_or(No))?;
         Ok(NewNotice {
             title: fields.must("title", trimmed(1..=120))?.to_owned(),
             body: fields.must("body", trimmed(1..=500))?.to_owned(),
@@ -560,7 +558,7 @@ async fn create_notice(ctx: Ctx, new: NewNotice) -> Result<Reply, Fail> {
     if (new.segment == "game" && value.is_none())
         || (new.segment == "locale" && !ctx.build.locales.iter().any(|known| Some(known.as_str()) == value))
     {
-        return Ok(Reply::error(400, "Invalid request body"));
+        return Ok(Reply::error(400, "Invalid input"));
     }
     let id = id::cuid();
     let kept = if matches!(new.segment, "all" | "new") { None } else { value };

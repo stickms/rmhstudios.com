@@ -15,7 +15,6 @@ use crate::reply::Reply;
 use crate::valid::{No, array, boolean, object, one_of, trimmed};
 
 pub fn endpoints() -> Vec<Endpoint> {
-    const TRANSLATIONS: &str = "/api/admin/delight/translations";
     vec![
         endpoint(Method::GET, "/api/admin/delight/fools", fools).limit(READ),
         endpoint(Method::POST, "/api/admin/delight/fools", set_fools).limit(WRITE),
@@ -26,7 +25,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::POST, "/api/admin/delight/museum", create_era).limit(WRITE),
         endpoint(Method::PUT, "/api/admin/delight/museum/$id", update_era).limit(WRITE),
         endpoint(Method::DELETE, "/api/admin/delight/museum/$id", delete_era).limit(WRITE),
-        endpoint(Method::GET, TRANSLATIONS, suggestions).limit(READ),
+        endpoint(Method::GET, "/api/admin/delight/translations", suggestions).limit(READ),
         endpoint(Method::POST, "/api/admin/delight/translations/$id", review).limit(WRITE),
         endpoint(Method::GET, "/api/admin/delight/translations/export", export).limit(READ),
     ]
@@ -298,15 +297,17 @@ impl Input for Era {
         let day = |value: &'_ js::Json| {
             let text = value.as_str().ok_or(No)?;
             let shaped = text.len() == 10
-                && text.bytes().enumerate().all(|(at, b)| {
-                    if at == 4 || at == 7 { b == b'-' } else { b.is_ascii_digit() }
-                });
-            Some(text.to_owned()).filter(|_| shaped).ok_or(No)
+                && text.bytes().enumerate().all(
+                    |(at, b)| {
+                        if at == 4 || at == 7 { b == b'-' } else { b.is_ascii_digit() }
+                    },
+                );
+            shaped.then(|| text.to_owned()).ok_or(No)
         };
         let image = fields.nullable("imageUrl", |value| {
             let text = trimmed(0..=500)(value)?;
             let fine = text.starts_with("https://") && url::Url::parse(text).is_ok();
-            Some(text.to_owned()).filter(|_| fine).ok_or(No)
+            fine.then(|| text.to_owned()).ok_or(No)
         })?;
         Ok(Era {
             date: fields.must("eraDate", day)?,
