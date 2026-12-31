@@ -1,6 +1,7 @@
 /** What the desk decides and tells a member: appeals, emoji packs, feedback, keys, communities, puzzle reports. */
 import type { Case, Domain, World } from "./cases";
 import { insert } from "./insert";
+import { people } from "./rows";
 
 const id = ({ ids }: World, name: string | number) =>
   `${ids.member}-td-${name}`.slice(-38);
@@ -18,14 +19,14 @@ const forget = async ({ db, ids }: World) => {
     [ids.admin, ACTIONS],
   );
   await db.query('delete from notification where "userId" = any($1)', [
-    Object.values(ids),
+    [...Object.values(ids), struck({ db, ids } as World)],
   ]);
 };
 const told = (world: World) => [
   {
     text: `select "userId", "actorId", type, "entityType", "entityId", preview, "previewKey", "previewParams", link
       from notification where "userId" = any($1) order by "userId", "entityType", "entityId", preview`,
-    values: [Object.values(world.ids)],
+    values: [[...Object.values(world.ids), struck(world)]],
   },
   {
     text: `select action, "targetType", "targetId", detail from admin_audit_log where "adminId" = $1
@@ -34,22 +35,27 @@ const told = (world: World) => [
   },
 ];
 
+/** A member of these cases alone, whom they ban and lift. */
+const struck = (world: World) => id(world, "struck");
+
 async function appeals(world: World) {
   const { db, ids } = world;
-  await db.query("delete from user_strike where id like $1", [
-    `%${id(world, "")}%`,
+  await people(db, [
+    { id: struck(world), name: "Struck", email: `${struck(world)}@x.invalid` },
   ]);
-  await db.query('delete from user_strike where "userId" = $1', [ids.other]);
+  await db.query('delete from user_strike where "userId" = $1', [
+    struck(world),
+  ]);
   await db.query(
     `update "user" set "bannedUntil" = '2099-01-01', "banReason" = 'Reached 3 strikes' where id = $1`,
-    [ids.other],
+    [struck(world)],
   );
   await insert(
     db,
     "user_strike",
     ["PENDING", "NONE", "NONE", "UPHELD"].map((appealStatus, n) => ({
       id: id(world, `strike${n}`),
-      userId: ids.other,
+      userId: struck(world),
       adminId: ids.admin,
       reason: `Strike ${n}`,
       appealStatus,
@@ -60,21 +66,14 @@ async function appeals(world: World) {
   await forget(world);
 }
 
-/** The other reader is banned only for these cases. */
-const unban = (world: World) =>
-  world.db.query(
-    `update "user" set "bannedUntil" = null, "banReason" = null where id = $1`,
-    [world.ids.other],
-  );
-
 const appealRows = (world: World) => [
   {
     text: `select id, "appealStatus", "appealNote", "appealAdminId" from user_strike where "userId" = $1 order by id`,
-    values: [world.ids.other],
+    values: [struck(world)],
   },
   {
     text: `select "bannedUntil" is null, "banReason" from "user" where id = $1`,
-    values: [world.ids.other],
+    values: [struck(world)],
   },
   ...told(world),
 ];
@@ -368,7 +367,12 @@ export const adminTold: Domain = {
         "/api/admin/communities/none/delist",
       ],
       before: communities,
-      bodies: [{ reason: " spam é " }, { reason: "spam" }, { reason: "spams" }, {}],
+      bodies: [
+        { reason: " spam é " },
+        { reason: "spam" },
+        { reason: "spams" },
+        {},
+      ],
       rows: communityRows,
       unstable: ["delistedAt"],
     },
@@ -392,10 +396,7 @@ export const adminTold: Domain = {
     {
       endpoint: "POST /api/admin/daily-puzzles/review",
       paths: ["/api/admin/daily-puzzles/review"],
-      before: async (world) => {
-        await unban(world);
-        await reports(world);
-      },
+      before: reports,
       bodies: () => [
         {
           gameMode: "outcast",

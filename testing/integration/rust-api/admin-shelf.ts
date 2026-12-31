@@ -1,6 +1,7 @@
 /** The desk's albums, keys, bots, census, puzzles, balance, supply, a Log's deletion and context notes. */
 import type { Case, Domain, World } from "./cases";
 import { insert } from "./insert";
+import { people } from "./rows";
 
 const id = ({ ids }: World, name: string | number) =>
   `${ids.member}-sh-${name}`.slice(-38);
@@ -140,16 +141,18 @@ async function keys(world: World) {
 }
 
 async function bots(world: World) {
-  const { db, ids } = world;
+  const { db } = world;
   await db.query("delete from bot_worker_settings");
   await db.query("delete from exchange_bot_trader");
+  const bot = id(world, "bot");
+  await people(db, [{ id: bot, name: "Bot é", email: `${bot}@x.invalid` }]);
   await db.query(
     `update "user" set "isBot" = true, "botPersona" = $2, "botLastPostAt" = $3 where id = $1`,
-    [ids.other, "THEME: x.\nACTIVITY: very online", at(5)],
+    [bot, "THEME: x.\nACTIVITY: very online", at(5)],
   );
   await insert(db, "exchange_bot_trader", [
     {
-      botId: ids.other,
+      botId: bot,
       tier: "sloppy",
       liquidity: true,
       poster: false,
@@ -164,12 +167,6 @@ async function bots(world: World) {
   ]);
   await forgetAudit(world);
 }
-
-/** The other reader is a bot only for these cases. */
-const unbot = (world: World) =>
-  world.db.query(`update "user" set "isBot" = false where id = $1`, [
-    world.ids.other,
-  ]);
 
 async function saved(world: World) {
   await bots(world);
@@ -615,10 +612,7 @@ export const adminShelf: Domain = {
         "/api/admin/census?month=2026-13",
       ],
       {
-        before: async (world) => {
-          await unbot(world);
-          await census(world);
-        },
+        before: census,
         fresh: true,
         // Postgres counts its own reads, so these differ between any two censuses.
         unstable: [
