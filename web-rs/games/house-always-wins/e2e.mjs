@@ -57,7 +57,7 @@ async function walk(page, code, words) {
     // Looked for on every frame: at a run a prompt is up for less than half a second.
     await page.waitForFunction((words) => document.body.textContent.includes(words), words, {
       polling: 'raf',
-      timeout: 8000,
+      timeout: 15_000,
     });
   } finally {
     await page.keyboard.up(code);

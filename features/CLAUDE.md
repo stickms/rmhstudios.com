@@ -64,6 +64,9 @@ and `rmhcharacters` were written here. A feature whose disconnect handler was gu
 turned off. A change to their rules, words or tables goes into both: `pnpm games:tables`, then `pnpm games:traces <id>`.
 [How it works, and how to move another](../docs/rust-games.md)
 
+`house-always-wins` is drawn by Rust too. Only its manifest and card are here: its React code is still in
+`lib/house-always-wins/` and `components/house-always-wins/`.
+
 ## Islands (redesign audit B1)
 
 A feature with `features/<id>/island.tsx` is an **island**: built by `vite.islands.config.ts` (`pnpm build:islands`, run
