@@ -1,6 +1,5 @@
 //! The admin desk of RMH Med Schools (`features/medschools/api`): the names the scrapers could not match, the captured
-//! profiles, and the Q&A limit requests. Deciding one of those notifies the member and correcting a school's prompts
-//! parses them, so both stay Node's.
+//! profiles, and the Q&A limit requests. Correcting a school's prompts parses them, and stays Node's.
 
 use std::collections::HashMap;
 
@@ -13,10 +12,11 @@ use crate::db::Tx;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::id;
-use crate::js::{At, Json as Any};
-use crate::limit::{READ, WRITE};
+use crate::js::{self, At, Json as Any};
+use crate::limit::{Limit, READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::reply::{Json, Reply};
-use crate::valid::{object, text};
+use crate::valid::{No, object, one_of, text};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
@@ -26,6 +26,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/admin/medschools/person-profiles", profiles).for_whom(Who::Admin).limit(READ),
         endpoint(Method::GET, "/api/admin/medschools/person-profiles/$hash", profile).for_whom(Who::Admin).limit(READ),
         endpoint(Method::GET, "/api/admin/medschools/qa-limit-requests", limit_requests).for_whom(Who::Admin),
+        endpoint(Method::POST, "/api/admin/medschools/qa-limit-requests", decide).for_whom(Who::Admin).limit(DECIDING),
     ]
 }
 
@@ -411,4 +412,87 @@ async fn limit_requests(ctx: Ctx, (): ()) -> Result<Json<LimitRequests>, Fail> {
     });
     recent.truncate(50);
     Ok(Json(LimitRequests { pending, active, recent }))
+}
+
+const DECIDING: Limit = Limit::new("mutation:admin/medschools-qa-limit", 30.0, 60_000).by_member();
+
+/// `limitDecisionBody`.
+struct Decision {
+    id: String,
+    action: &'static str,
+    note: String,
+}
+
+impl Input for Decision {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        // No control characters but the tab and the ends of a line.
+        let note = |value: &Any| {
+            value
+                .as_str()
+                .map(js::trim)
+                .filter(|note| js::len(note) <= 500 && !note.chars().any(|c| c.is_control() && !"\n\r\t".contains(c)))
+                .map(str::to_owned)
+                .ok_or(No)
+        };
+        Ok(Decision {
+            id: fields.must("id", text(1..=64))?.to_owned(),
+            action: fields.must("action", one_of(&["approve", "decline", "revoke"]))?,
+            note: fields.maybe("adminNote", note)?.unwrap_or_default(),
+        })
+    }
+}
+
+/// `decideLimitRequest`: a claim on the status, so of two admins one decides; then the member is told.
+async fn decide(ctx: Ctx, asked: Decision) -> Result<Reply, Fail> {
+    let conflict = || Fail::thrown(409, "CONFLICT", "Someone else changed this first");
+    let sql = r#"select "userId" from med_qa_limit_request where id = $1"#;
+    let Some(row) = ctx.db.one("medQaLimitRequest.byId", sql, &[&asked.id]).await? else {
+        return Err(Fail::thrown(404, "NOT_FOUND", "That doesn't exist (or was removed)"));
+    };
+    let applicant: String = row.try_get(0)?;
+    let me = ctx.me()?.id.clone();
+    let (sql, key, noted) = match asked.action {
+        "approve" => (
+            r#"update med_qa_limit_request set status = 'APPROVED', "decidedAt" = $2, "decidedBy" = $3,
+                "adminNote" = $4 where id = $1 and status = 'PENDING' returning id"#,
+            "medschools-qa-limit-approved",
+            "medschools-qa-limit-approved-note",
+        ),
+        "decline" => (
+            r#"update med_qa_limit_request set status = 'DECLINED', "decidedAt" = $2, "decidedBy" = $3,
+                "adminNote" = $4 where id = $1 and status = 'PENDING' returning id"#,
+            "medschools-qa-limit-declined",
+            "medschools-qa-limit-declined-note",
+        ),
+        // A revoke is recorded beside the approval, which stays as it was.
+        _ => (
+            r#"update med_qa_limit_request set status = 'REVOKED', "revokedAt" = $2, "revokedBy" = $3,
+                "revokeNote" = $4 where id = $1 and status = 'APPROVED' returning id"#,
+            "medschools-qa-limit-revoked",
+            "medschools-qa-limit-revoked-note",
+        ),
+    };
+    let note = js::head(&asked.note, 500);
+    match ctx.db.all("medQaLimitRequest.decide", sql, &[&asked.id, &At::now(), &me, &note]).await {
+        Ok(rows) if rows.is_empty() => return Err(conflict()),
+        // An approval the member somehow holds already.
+        Err(fail) if fail.is_unique_violation() => return Err(conflict()),
+        other => other?,
+    };
+    let action = format!("medschools.qa-limit.{}", asked.action);
+    audit(&ctx, &me, &action, "User", Some(&applicant), None).await;
+    let preview = match note.is_empty() {
+        true => Preview::key(key, Vec::new()),
+        false => Preview::key(noted, vec![("note", note.into())]),
+    };
+    let notice = Notice {
+        entity: Some(("medschools-qa-limit", &asked.id)),
+        preview,
+        link: Some("/med/ask"),
+        ..Notice::new(&applicant, Type::System)
+    };
+    notify::create(&ctx.app, &notice).await;
+    Reply::json(&Done { ok: true })
 }

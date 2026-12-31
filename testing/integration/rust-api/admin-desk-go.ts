@@ -224,6 +224,8 @@ async function captured(world: World) {
 
 async function limits(world: World) {
   const { db, ids } = world;
+  await forget(world);
+  await db.query(`delete from notification where "entityType" = 'medschools-qa-limit'`);
   await db.query(`delete from med_qa_limit_request where "userId" in ($1, $2)`, [ids.member, ids.other]);
   const ask = (name: string, userId: string, status: string, more: Record<string, unknown> = {}) => ({
     id: id(world, `l${name}`),
@@ -292,6 +294,32 @@ const medschools: Case[] = [
     endpoint: "GET /api/admin/medschools/qa-limit-requests",
     paths: ["/api/admin/medschools/qa-limit-requests"],
     before: limits,
+  },
+  {
+    endpoint: "POST /api/admin/medschools/qa-limit-requests",
+    paths: ["/api/admin/medschools/qa-limit-requests"],
+    bodies: (w) => [
+      { id: id(w, "lp"), action: "approve", adminNote: "  yes é  " },
+      { id: id(w, "lp"), action: "decline" },
+      { id: id(w, "lp"), action: "revoke" },
+      { id: id(w, "la"), action: "revoke", adminNote: "no more" },
+      { id: id(w, "la"), action: "approve" },
+      { id: "nothing", action: "approve" },
+      { id: id(w, "lp"), action: "drop" },
+      { id: id(w, "lp"), action: "approve", adminNote: "a\u0000b" },
+      {},
+    ],
+    before: limits,
+    rows: (w) => [
+      {
+        text: `select id, status::text, "adminNote", "decidedBy", "revokedBy", "revokeNote", "decidedAt" is null as open
+          from med_qa_limit_request where id like $1 order by id`,
+        values: [`${id(w, "l")}%`],
+      },
+      // Node waits for neither the audit row nor the notice.
+      { text: "select * from rust_go_late_audit($1)", values: [w.ids.admin] },
+      { text: "select * from rust_go_late_notices($1)", values: [`${id(w, "l")}%`] },
+    ],
   },
 ];
 
@@ -646,7 +674,16 @@ export const adminDeskGo: Domain = {
       begin
         perform pg_sleep(0.3);
         return query select a.action::text, a."targetId"::text, a.detail::text from admin_audit_log a
-          where a."adminId" = by and a.action like 'library.%' order by 1, 2, 3;
+          where a."adminId" = by and (a.action like 'library.%' or a.action like 'medschools.qa%') order by 1, 2, 3;
+      end $$`);
+    await db.query(`create or replace function rust_go_late_notices(like_id text)
+      returns table (who text, kind text, entity text, words text, key text, params text, link text)
+      language plpgsql volatile as $$
+      begin
+        perform pg_sleep(0.3);
+        return query select n."userId"::text, n.type::text, n."entityId"::text, n.preview::text, n."previewKey"::text,
+          n."previewParams"::text, n.link::text from notification n
+          where n."entityType" = 'medschools-qa-limit' and n."entityId" like like_id order by 3, 4;
       end $$`);
     return {};
   },
