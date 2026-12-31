@@ -1,11 +1,11 @@
-import type { Domain } from "./cases";
+import type { Domain } from './cases';
 
 export const delight: Domain = {
-  name: "delight",
+  name: 'delight',
   cases: [
     {
-      endpoint: "GET /api/delight/config",
-      paths: ["/api/delight/config"],
+      endpoint: 'GET /api/delight/config',
+      paths: ['/api/delight/config'],
       fresh: true,
     },
   ],

@@ -1,8 +1,8 @@
-import type { Domain, World } from "./cases";
-import { ago, put } from "./put";
+import type { Domain, World } from './cases';
+import { ago, put } from './put';
 
 const at = ({ ids }: World, name: string) => `${ids.member}-sch-${name}`;
-const far = new Date("2099-01-02T03:04:05Z");
+const far = new Date('2099-01-02T03:04:05Z');
 
 /**
  * The drafts, scheduled posts and capsules of `admin`, none due, as before a write. `member` has drafts of the history
@@ -21,67 +21,64 @@ async function restore(world: World) {
     updatedAt: ago(1, name.length),
     ...more,
   });
-  await put(world, "scheduled_post", [
-    post("plain"),
-    post("full", {
-      gifUrl: "https://example.com/a.gif",
-      gifAlt: "a",
-      contentWarning: "w",
-      imageUrls: ["/a", "/b"],
-      imageAlts: ["x"],
-      audience: "FOLLOWERS",
+  await put(world, 'scheduled_post', [
+    post('plain'),
+    post('full', {
+      gifUrl: 'https://example.com/a.gif',
+      gifAlt: 'a',
+      contentWarning: 'w',
+      imageUrls: ['/a', '/b'],
+      imageAlts: ['x'],
+      audience: 'FOLLOWERS',
       unlockPrice: 3,
-      poll: JSON.stringify({ question: "q", options: ["a", "b"] }),
+      poll: JSON.stringify({ question: 'q', options: ['a', 'b'] }),
       scheduledAt: far,
     }),
-    post("refused", { scheduledAt: far }),
-    post("sealed", { isCapsule: true, scheduledAt: far, imageUrls: ["/a"] }),
-    post("opened", {
+    post('refused', { scheduledAt: far }),
+    post('sealed', { isCapsule: true, scheduledAt: far, imageUrls: ['/a'] }),
+    post('opened', {
       isCapsule: true,
       scheduledAt: ago(2),
-      publishedId: at(world, "post"),
+      publishedId: at(world, 'post'),
     }),
-    post("long-ago", {
+    post('long-ago', {
       isCapsule: true,
       scheduledAt: ago(90),
-      publishedId: at(world, "post2"),
+      publishedId: at(world, 'post2'),
     }),
-    post("theirs", { userId: ids.other }),
+    post('theirs', { userId: ids.other }),
   ]);
   const notice = (name: string, days: number, preview: string) => ({
     id: at(world, name),
     userId: ids.admin,
-    type: "SYSTEM",
-    entityType: "scheduled-refused",
-    entityId: at(world, "refused"),
+    type: 'SYSTEM',
+    entityType: 'scheduled-refused',
+    entityId: at(world, 'refused'),
     preview,
     createdAt: ago(days),
   });
-  await put(world, "notification", [
-    notice("n1", 0, "Newest"),
-    notice("n2", 0.5, "Older"),
-  ]);
+  await put(world, 'notification', [notice('n1', 0, 'Newest'), notice('n2', 0.5, 'Older')]);
 }
 
 export const scheduled: Domain = {
-  name: "scheduled",
+  name: 'scheduled',
   async seed(world) {
     await restore(world);
     return {};
   },
   cases: [
     {
-      endpoint: "GET /api/scheduled",
+      endpoint: 'GET /api/scheduled',
       before: restore,
-      paths: ["/api/scheduled"],
+      paths: ['/api/scheduled'],
     },
     {
-      endpoint: "GET /api/scheduled/capsules",
+      endpoint: 'GET /api/scheduled/capsules',
       before: restore,
-      paths: ["/api/scheduled/capsules"],
+      paths: ['/api/scheduled/capsules'],
     },
     {
-      endpoint: "DELETE /api/scheduled/$id",
+      endpoint: 'DELETE /api/scheduled/$id',
       before: restore,
       rows: (world) => [
         {
@@ -90,9 +87,7 @@ export const scheduled: Domain = {
         },
       ],
       paths: (world) =>
-        ["plain", "sealed", "opened", "theirs", "none"].map(
-          (name) => `/api/scheduled/${at(world, name)}`,
-        ),
+        ['plain', 'sealed', 'opened', 'theirs', 'none'].map((name) => `/api/scheduled/${at(world, name)}`),
     },
   ],
 };

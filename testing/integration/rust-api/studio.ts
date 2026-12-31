@@ -1,11 +1,11 @@
-import type { Domain, World } from "./cases";
-import { insert } from "./insert";
+import type { Domain, World } from './cases';
+import { insert } from './insert';
 
 const clip = {
-  trackId: "t1",
+  trackId: 't1',
   startBeat: 0,
   durationBeats: 4,
-  color: "#fff",
+  color: '#fff',
 };
 /** A project with one of every part, more than the schema keeps, and text that JSON escapes. */
 const project = (id: string, more: Record<string, unknown> = {}) => ({
@@ -16,35 +16,35 @@ const project = (id: string, more: Record<string, unknown> = {}) => ({
   extra: true,
   tracks: [
     {
-      id: "t1",
-      name: "vocals.wav",
-      type: "audio",
-      color: "red",
+      id: 't1',
+      name: 'vocals.wav',
+      type: 'audio',
+      color: 'red',
       volume: 1,
       pan: -0.25,
       muted: false,
       soloed: false,
       armed: true,
-      clipIds: ["a", "m"],
+      clipIds: ['a', 'm'],
       height: 80,
       pluginChain: [
         {
-          id: "p",
-          pluginId: "eq",
-          type: "effect",
-          params: { gain: 1e-7, "2": 3 },
+          id: 'p',
+          pluginId: 'eq',
+          type: 'effect',
+          params: { gain: 1e-7, '2': 3 },
           preset: null,
           bypassed: false,
           hidden: 1,
         },
       ],
-      sends: [{ busId: "b", level: 0.5 }],
+      sends: [{ busId: 'b', level: 0.5 }],
     },
     {
-      id: "t2",
-      name: "Keys\n",
-      type: "midi",
-      color: "blue",
+      id: 't2',
+      name: 'Keys\n',
+      type: 'midi',
+      color: 'blue',
       volume: 0,
       pan: 0,
       muted: true,
@@ -59,10 +59,10 @@ const project = (id: string, more: Record<string, unknown> = {}) => ({
   clips: {
     a: {
       ...clip,
-      id: "a",
-      name: "take.wav",
-      type: "audio",
-      bufferId: "buffer-1",
+      id: 'a',
+      name: 'take.wav',
+      type: 'audio',
+      bufferId: 'buffer-1',
       sampleOffset: 0,
       fadeInBeats: 0,
       fadeOutBeats: 1,
@@ -70,32 +70,30 @@ const project = (id: string, more: Record<string, unknown> = {}) => ({
     },
     m: {
       ...clip,
-      id: "m",
-      name: "notes",
-      type: "midi",
-      notes: [
-        { id: "n", pitch: 60, startBeat: -1, durationBeats: 1, velocity: 99.5 },
-      ],
+      id: 'm',
+      name: 'notes',
+      type: 'midi',
+      notes: [{ id: 'n', pitch: 60, startBeat: -1, durationBeats: 1, velocity: 99.5 }],
     },
     u: {
       ...clip,
-      id: "u",
-      name: "",
-      type: "automation",
-      automationParam: "gain",
-      breakpoints: [{ beat: 0, value: 1, curve: "step" }],
+      id: 'u',
+      name: '',
+      type: 'automation',
+      automationParam: 'gain',
+      breakpoints: [{ beat: 0, value: 1, curve: 'step' }],
     },
-    p: { ...clip, id: "p", name: "", type: "pattern", patternId: "x" },
+    p: { ...clip, id: 'p', name: '', type: 'pattern', patternId: 'x' },
   },
   patterns: [
     {
-      id: "x",
-      name: "beat",
+      id: 'x',
+      name: 'beat',
       lengthBeats: 4,
       stepsPerBeat: 4,
       tracks: [
         {
-          instrumentId: "kick",
+          instrumentId: 'kick',
           steps: [
             { active: true, velocity: 100 },
             { active: false, velocity: 0, pitch: 3 },
@@ -110,16 +108,11 @@ const project = (id: string, more: Record<string, unknown> = {}) => ({
   ...more,
 });
 
-const day = (n: number, minutes = 0) =>
-  new Date(Date.UTC(2026, 0, 1 + n, 0, minutes)).toISOString();
+const day = (n: number, minutes = 0) => new Date(Date.UTC(2026, 0, 1 + n, 0, minutes)).toISOString();
 
 const own = ({ ids }: World) => {
   const at = (name: string) => `${ids.member.slice(0, 40)}-st-${name}`;
-  const token = (n: number) =>
-    `${ids.member.replace(/[^A-Za-z0-9]/g, "").slice(-18)}000${n}`.padStart(
-      22,
-      "x",
-    );
+  const token = (n: number) => `${ids.member.replace(/[^A-Za-z0-9]/g, '').slice(-18)}000${n}`.padStart(22, 'x');
   return { at, token };
 };
 
@@ -129,15 +122,13 @@ const putBack = async (world: World) => {
   const { at, token } = own(world);
   const people = [ids.member, ids.other, ids.admin, ids.banned];
   for (const table of [
-    "studio_project_share",
-    "studio_project_share_open",
-    "studio_project_revision",
-    "studio_project",
+    'studio_project_share',
+    'studio_project_share_open',
+    'studio_project_revision',
+    'studio_project',
   ])
     await db.query(`delete from ${table} where "userId" = any($1)`, [people]);
-  await db.query(`delete from creator_tier where "creatorId" = any($1)`, [
-    people,
-  ]);
+  await db.query(`delete from creator_tier where "creatorId" = any($1)`, [people]);
   const saved = (name: string, userId: string, n: number) => ({
     id: at(name),
     userId,
@@ -148,21 +139,21 @@ const putBack = async (world: World) => {
     createdAt: day(0),
     updatedAt: day(n),
   });
-  await insert(db, "studio_project", [
-    saved("one", ids.member, 1),
-    saved("two", ids.member, 2),
-    saved("theirs", ids.other, 3),
+  await insert(db, 'studio_project', [
+    saved('one', ids.member, 1),
+    saved('two', ids.member, 2),
+    saved('theirs', ids.other, 3),
   ]);
   await insert(
     db,
-    "studio_project_revision",
+    'studio_project_revision',
     Array.from({ length: 20 }, (_, n) => ({
       id: at(`v${n}`),
-      projectId: at("one"),
+      projectId: at('one'),
       userId: ids.member,
       revision: n - 30,
       name: `version ${n}`,
-      data: project(at("one")),
+      data: project(at('one')),
       sizeBytes: n === 0 ? 20 * 1024 * 1024 : 10,
       trackCount: 2,
       savedAt: day(-30 + n),
@@ -172,54 +163,54 @@ const putBack = async (world: World) => {
     id: at(`share${n}`),
     token: token(n),
     userId,
-    projectId: at("one"),
+    projectId: at('one'),
     name: `shared ${n}`,
-    data: project("shared"),
+    data: project('shared'),
     sizeBytes: 100,
     trackCount: 2,
     missingSamples: 1,
     createdAt: day(n),
     ...more,
   });
-  await insert(db, "studio_project_share", [
+  await insert(db, 'studio_project_share', [
     shared(1, ids.member),
     shared(2, ids.member, { revokedAt: day(3), data: null }),
     shared(3, ids.other),
     shared(4, ids.banned),
     shared(5, ids.member, { data: { broken: true } }),
   ]);
-  await insert(db, "creator_tier", [
+  await insert(db, 'creator_tier', [
     {
-      id: at("gold"),
+      id: at('gold'),
       creatorId: ids.member,
-      name: "Gold",
+      name: 'Gold',
       priceCoins: 500,
-      perks: ["chat", "nothing", "badge", "chat"],
+      perks: ['chat', 'nothing', 'badge', 'chat'],
       sortOrder: 2,
     },
     {
-      id: at("base"),
+      id: at('base'),
       creatorId: ids.member,
-      name: "Base",
+      name: 'Base',
       priceCoins: 100,
       perks: {},
       sortOrder: 1,
     },
     {
-      id: at("old"),
+      id: at('old'),
       creatorId: ids.member,
-      name: "Old",
+      name: 'Old',
       priceCoins: 100,
       sortOrder: 0,
       active: false,
     },
   ]);
-  await insert(db, "creator_membership", [
+  await insert(db, 'creator_membership', [
     {
-      id: at("sup"),
+      id: at('sup'),
       creatorId: ids.member,
       supporterId: ids.other,
-      tierId: at("gold"),
+      tierId: at('gold'),
       priceCoins: 500,
       startedAt: day(0),
       expiresAt: day(30),
@@ -229,11 +220,11 @@ const putBack = async (world: World) => {
 
 const projectIds = (world: World) => {
   const { at } = own(world);
-  return [at("one"), at("theirs"), at("none"), "no.such", "x".repeat(65)];
+  return [at('one'), at('theirs'), at('none'), 'no.such', 'x'.repeat(65)];
 };
 const tokens = (world: World) => {
   const { token } = own(world);
-  return [...[1, 2, 3, 4, 5, 9].map(token), "short"];
+  return [...[1, 2, 3, 4, 5, 9].map(token), 'short'];
 };
 
 const projectRows = ({ ids }: World) => [
@@ -251,7 +242,7 @@ const projectRows = ({ ids }: World) => [
 ];
 
 export const studio: Domain = {
-  name: "studio",
+  name: 'studio',
   async seed(world) {
     const { db, ids } = world;
     const { at } = own(world);
@@ -259,55 +250,48 @@ export const studio: Domain = {
     const challenge = (name: string, from: number) => ({
       id: at(name),
       title: name,
-      brief: "Flip it",
+      brief: 'Flip it',
       sampleKey: `studio-challenge/${name} é.wav`,
-      sampleName: "sample.wav",
+      sampleName: 'sample.wav',
       startsAt: new Date(Date.now() + from * 86_400_000).toISOString(),
       endsAt: new Date(Date.now() + (from + 10) * 86_400_000).toISOString(),
-      votingEndsAt: new Date(
-        Date.now() + (from + 20) * 86_400_000,
-      ).toISOString(),
+      votingEndsAt: new Date(Date.now() + (from + 20) * 86_400_000).toISOString(),
       createdById: ids.admin,
     });
-    await insert(db, "studio_challenge", [
-      challenge("coming", 5),
-      challenge("open", -5),
-      challenge("voting", -15),
-      { ...challenge("over", -40), finalizedAt: day(0), winnerId: at("e1") },
+    await insert(db, 'studio_challenge', [
+      challenge('coming', 5),
+      challenge('open', -5),
+      challenge('voting', -15),
+      { ...challenge('over', -40), finalizedAt: day(0), winnerId: at('e1') },
     ]);
-    const entry = (
-      id: string,
-      challengeId: string,
-      userId: string,
-      n: number,
-    ) => ({
+    const entry = (id: string, challengeId: string, userId: string, n: number) => ({
       id: at(id),
       challengeId: at(challengeId),
       userId,
       title: `entry ${id}`,
-      linkUrl: "https://example.com/a",
+      linkUrl: 'https://example.com/a',
       audioKey: n % 2 ? `studio-challenge/${userId}-1.mp3` : null,
       voteCount: n,
       createdAt: day(n),
     });
-    await insert(db, "studio_challenge_entry", [
-      entry("e1", "over", ids.other, 2),
-      entry("e2", "over", ids.member, 5),
-      entry("v1", "voting", ids.other, 3),
-      entry("v2", "voting", ids.member, 1),
+    await insert(db, 'studio_challenge_entry', [
+      entry('e1', 'over', ids.other, 2),
+      entry('e2', 'over', ids.member, 5),
+      entry('v1', 'voting', ids.other, 3),
+      entry('v2', 'voting', ids.member, 1),
     ]);
     return {};
   },
   cases: [
-    { endpoint: "GET /api/studio/overview", paths: ["/api/studio/overview"] },
+    { endpoint: 'GET /api/studio/overview', paths: ['/api/studio/overview'] },
     {
-      endpoint: "GET /api/studio/tiers",
+      endpoint: 'GET /api/studio/tiers',
       before: putBack,
-      paths: ["/api/studio/tiers"],
+      paths: ['/api/studio/tiers'],
     },
     {
-      endpoint: "PUT /api/studio/tiers",
-      paths: ["/api/studio/tiers"],
+      endpoint: 'PUT /api/studio/tiers',
+      paths: ['/api/studio/tiers'],
       before: putBack,
       rows: ({ ids }) => [
         {
@@ -320,118 +304,109 @@ export const studio: Domain = {
       bodies: (world) => {
         const { at } = own(world);
         const tier = {
-          name: " New é ",
+          name: ' New é ',
           priceCoins: 100,
-          perks: ["posts", "x", "posts"],
+          perks: ['posts', 'x', 'posts'],
           sortOrder: 5,
         };
         return [
           { tiers: [tier] },
           {
             tiers: [
-              { ...tier, id: at("base") },
+              { ...tier, id: at('base') },
               { ...tier, sortOrder: 0 },
             ],
           },
-          { tiers: [{ ...tier, id: at("old"), perks: undefined }] },
+          { tiers: [{ ...tier, id: at('old'), perks: undefined }] },
           { tiers: [{ ...tier, priceCoins: 99 }] },
-          { tiers: [{ ...tier, name: " " }] },
+          { tiers: [{ ...tier, name: ' ' }] },
           { tiers: [tier, tier, tier, tier] },
           { tiers: [] },
           {},
-          "",
+          '',
         ];
       },
     },
     {
-      endpoint: "GET /api/studio/projects",
+      endpoint: 'GET /api/studio/projects',
       before: putBack,
-      paths: ["/api/studio/projects"],
+      paths: ['/api/studio/projects'],
     },
     {
-      endpoint: "GET /api/studio/projects/$id",
+      endpoint: 'GET /api/studio/projects/$id',
       before: putBack,
-      paths: (world) =>
-        projectIds(world).map((id) => `/api/studio/projects/${id}`),
+      paths: (world) => projectIds(world).map((id) => `/api/studio/projects/${id}`),
     },
     {
-      endpoint: "GET /api/studio/projects/$id/versions",
+      endpoint: 'GET /api/studio/projects/$id/versions',
       before: putBack,
-      paths: (world) =>
-        projectIds(world).map((id) => `/api/studio/projects/${id}/versions`),
+      paths: (world) => projectIds(world).map((id) => `/api/studio/projects/${id}/versions`),
     },
     {
-      endpoint: "GET /api/studio/projects/$id/versions/$versionId",
+      endpoint: 'GET /api/studio/projects/$id/versions/$versionId',
       before: putBack,
       paths: (world) => {
         const { at } = own(world);
         return projectIds(world).flatMap((id) =>
-          [at("v1"), "none", "x".repeat(65)].map(
-            (version) => `/api/studio/projects/${id}/versions/${version}`,
-          ),
+          [at('v1'), 'none', 'x'.repeat(65)].map((version) => `/api/studio/projects/${id}/versions/${version}`),
         );
       },
     },
     {
-      endpoint: "POST /api/studio/projects",
-      paths: ["/api/studio/projects"],
+      endpoint: 'POST /api/studio/projects',
+      paths: ['/api/studio/projects'],
       before: putBack,
       rows: projectRows,
       bodies: (world) => {
         const { at } = own(world);
         const body = (id: string, data: unknown = project(id)) => ({
           id,
-          name: " New ",
+          name: ' New ',
           data,
         });
         return [
-          body(at("new")),
-          body(at("one")),
-          body(at("theirs")),
-          body(at("new"), project(at("other"))),
-          body(at("new"), project(at("new"), { bpm: 19 })),
-          body(at("new"), project(at("new"), { timeSignature: [4] })),
-          body(at("new"), project(at("new"), { clips: [] })),
-          body(at("new"), project(at("new"), { tracks: [{}] })),
-          body("no.such"),
+          body(at('new')),
+          body(at('one')),
+          body(at('theirs')),
+          body(at('new'), project(at('other'))),
+          body(at('new'), project(at('new'), { bpm: 19 })),
+          body(at('new'), project(at('new'), { timeSignature: [4] })),
+          body(at('new'), project(at('new'), { clips: [] })),
+          body(at('new'), project(at('new'), { tracks: [{}] })),
+          body('no.such'),
           {},
         ];
       },
     },
     {
-      endpoint: "PUT /api/studio/projects/$id",
-      paths: (world) =>
-        projectIds(world).map((id) => `/api/studio/projects/${id}`),
+      endpoint: 'PUT /api/studio/projects/$id',
+      paths: (world) => projectIds(world).map((id) => `/api/studio/projects/${id}`),
       before: putBack,
       rows: projectRows,
       bodies: (world) => {
         const { at } = own(world);
-        const data = project(at("one"), { masterVolume: 1 });
+        const data = project(at('one'), { masterVolume: 1 });
         return [
-          { name: "Saved", data, baseRevision: 3 },
-          { name: "Saved", data, baseRevision: 2 },
-          { name: "Saved", data, baseRevision: 0 },
-          { name: "Saved", data },
+          { name: 'Saved', data, baseRevision: 3 },
+          { name: 'Saved', data, baseRevision: 2 },
+          { name: 'Saved', data, baseRevision: 0 },
+          { name: 'Saved', data },
         ];
       },
     },
     {
-      endpoint: "DELETE /api/studio/projects/$id",
-      paths: (world) =>
-        projectIds(world).map((id) => `/api/studio/projects/${id}`),
+      endpoint: 'DELETE /api/studio/projects/$id',
+      paths: (world) => projectIds(world).map((id) => `/api/studio/projects/${id}`),
       before: putBack,
       rows: projectRows,
-      bodies: [""],
+      bodies: [''],
     },
     {
-      endpoint: "POST /api/studio/projects/$id/versions/$versionId/restore",
+      endpoint: 'POST /api/studio/projects/$id/versions/$versionId/restore',
       paths: (world) => {
         const { at } = own(world);
-        return [at("one"), at("theirs"), "no.such"].flatMap((id) =>
-          [at("v0"), at("v1"), "none"].map(
-            (version) =>
-              `/api/studio/projects/${id}/versions/${version}/restore`,
-          ),
+        return [at('one'), at('theirs'), 'no.such'].flatMap((id) =>
+          [at('v0'), at('v1'), 'none'].map((version) => `/api/studio/projects/${id}/versions/${version}/restore`),
         );
       },
       before: putBack,
@@ -439,13 +414,13 @@ export const studio: Domain = {
       bodies: [{ baseRevision: 3 }, { baseRevision: 1 }, {}],
     },
     {
-      endpoint: "GET /api/studio/shares",
+      endpoint: 'GET /api/studio/shares',
       before: putBack,
-      paths: ["/api/studio/shares"],
+      paths: ['/api/studio/shares'],
     },
     {
-      endpoint: "POST /api/studio/shares",
-      paths: ["/api/studio/shares"],
+      endpoint: 'POST /api/studio/shares',
+      paths: ['/api/studio/shares'],
       before: putBack,
       rows: ({ ids }) => [
         {
@@ -456,28 +431,26 @@ export const studio: Domain = {
         },
       ],
       // Only the token of the answer differs between two calls.
-      unstable: ["token"],
+      unstable: ['token'],
       bodies: (world) => {
         const { at } = own(world);
         return [
-          { projectId: at("one") },
-          { projectId: at("theirs") },
-          { projectId: at("none") },
-          { projectId: "no.such" },
+          { projectId: at('one') },
+          { projectId: at('theirs') },
+          { projectId: at('none') },
+          { projectId: 'no.such' },
           {},
         ];
       },
     },
     {
-      endpoint: "GET /api/studio/shares/$token",
+      endpoint: 'GET /api/studio/shares/$token',
       before: putBack,
-      paths: (world) =>
-        tokens(world).map((token) => `/api/studio/shares/${token}`),
+      paths: (world) => tokens(world).map((token) => `/api/studio/shares/${token}`),
     },
     {
-      endpoint: "DELETE /api/studio/shares/$token",
-      paths: (world) =>
-        tokens(world).map((token) => `/api/studio/shares/${token}`),
+      endpoint: 'DELETE /api/studio/shares/$token',
+      paths: (world) => tokens(world).map((token) => `/api/studio/shares/${token}`),
       before: putBack,
       rows: ({ ids }) => [
         {
@@ -485,61 +458,50 @@ export const studio: Domain = {
           values: [[ids.member, ids.other, ids.banned]],
         },
       ],
-      bodies: [""],
+      bodies: [''],
     },
     {
-      endpoint: "GET /api/studio/challenges",
-      paths: ["/api/studio/challenges"],
+      endpoint: 'GET /api/studio/challenges',
+      paths: ['/api/studio/challenges'],
     },
     {
-      endpoint: "GET /api/studio/challenges/$id",
+      endpoint: 'GET /api/studio/challenges/$id',
       paths: (world) =>
-        ["coming", "open", "voting", "over", "none"].map(
-          (name) => `/api/studio/challenges/${own(world).at(name)}`,
-        ),
+        ['coming', 'open', 'voting', 'over', 'none'].map((name) => `/api/studio/challenges/${own(world).at(name)}`),
     },
     {
-      endpoint: "POST /api/studio/challenges/$id/vote",
-      paths: (world) =>
-        ["open", "voting", "none"].map(
-          (name) => `/api/studio/challenges/${own(world).at(name)}/vote`,
-        ),
+      endpoint: 'POST /api/studio/challenges/$id/vote',
+      paths: (world) => ['open', 'voting', 'none'].map((name) => `/api/studio/challenges/${own(world).at(name)}/vote`),
       before: async (world) => {
         const { at } = own(world);
-        await world.db.query(
-          `delete from studio_challenge_vote where "challengeId" = $1`,
-          [at("voting")],
-        );
-        await world.db.query(
-          `update studio_challenge_entry set "voteCount" = 3 where id = $1`,
-          [at("v1")],
-        );
-        await insert(world.db, "studio_challenge_vote", [
+        await world.db.query(`delete from studio_challenge_vote where "challengeId" = $1`, [at('voting')]);
+        await world.db.query(`update studio_challenge_entry set "voteCount" = 3 where id = $1`, [at('v1')]);
+        await insert(world.db, 'studio_challenge_vote', [
           {
-            challengeId: at("voting"),
+            challengeId: at('voting'),
             voterId: world.ids.admin,
-            entryId: at("v2"),
+            entryId: at('v2'),
           },
         ]);
       },
       rows: (world) => [
         {
           text: `select "voterId", "entryId" from studio_challenge_vote where "challengeId" = $1 order by "voterId"`,
-          values: [own(world).at("voting")],
+          values: [own(world).at('voting')],
         },
         {
           text: `select id, "voteCount" from studio_challenge_entry where "challengeId" = $1 order by id`,
-          values: [own(world).at("voting")],
+          values: [own(world).at('voting')],
         },
       ],
       bodies: (world) => {
         const { at } = own(world);
         return [
-          { entryId: at("v1") },
-          { entryId: at("v2") },
-          { entryId: at("e1") },
-          { entryId: "none" },
-          { entryId: "" },
+          { entryId: at('v1') },
+          { entryId: at('v2') },
+          { entryId: at('e1') },
+          { entryId: 'none' },
+          { entryId: '' },
           {},
         ];
       },

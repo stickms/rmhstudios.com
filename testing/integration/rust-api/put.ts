@@ -1,11 +1,7 @@
-import type { World } from "./cases";
+import type { World } from './cases';
 
 /** Inserts rows by their columns' names. A row that is there already stays as it is. */
-export async function put(
-  { db }: World,
-  table: string,
-  rows: Record<string, unknown>[],
-) {
+export async function put({ db }: World, table: string, rows: Record<string, unknown>[]) {
   for (const row of rows) {
     const names = Object.keys(row);
     await db.query(
@@ -16,5 +12,4 @@ export async function put(
 }
 
 /** So many days ago, and some minutes more. */
-export const ago = (days: number, minutes = 0) =>
-  new Date(Date.now() - days * 86_400_000 - minutes * 60_000);
+export const ago = (days: number, minutes = 0) => new Date(Date.now() - days * 86_400_000 - minutes * 60_000);

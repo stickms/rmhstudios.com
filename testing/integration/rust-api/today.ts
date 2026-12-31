@@ -1,19 +1,19 @@
-import type { Domain } from "./cases";
-import { ago, put } from "./put";
+import type { Domain } from './cases';
+import { ago, put } from './put';
 
 const day = (n: number) => ago(n).toISOString().slice(0, 10);
 
 export const today: Domain = {
-  name: "today",
+  name: 'today',
   async seed(world) {
     const { member, other, admin, banned } = world.ids;
     const updatedAt = new Date();
     // Yesterday, a gap that two freezes bridge, one they do not, and today.
-    await put(world, "streak", [
-      { userId: member, kind: "daily", current: 4, lastDay: day(1), updatedAt },
+    await put(world, 'streak', [
+      { userId: member, kind: 'daily', current: 4, lastDay: day(1), updatedAt },
       {
         userId: other,
-        kind: "daily",
+        kind: 'daily',
         current: 4,
         lastDay: day(3),
         freezeTokens: 2,
@@ -21,15 +21,15 @@ export const today: Domain = {
       },
       {
         userId: admin,
-        kind: "daily",
+        kind: 'daily',
         current: 4,
         lastDay: day(4),
         freezeTokens: 2,
         updatedAt,
       },
-      { userId: banned, kind: "daily", current: 4, lastDay: day(0), updatedAt },
+      { userId: banned, kind: 'daily', current: 4, lastDay: day(0), updatedAt },
     ]);
-    await put(world, "daily_wheel_spin", [
+    await put(world, 'daily_wheel_spin', [
       {
         id: `${member}-spin`,
         userId: member,
@@ -40,8 +40,8 @@ export const today: Domain = {
     ]);
     await put(
       world,
-      "daily_puzzle_score",
-      ["alibi", "globeset", "other"].map((gameMode) => ({
+      'daily_puzzle_score',
+      ['alibi', 'globeset', 'other'].map((gameMode) => ({
         id: `${member}-${gameMode}`,
         userId: member,
         gameMode,
@@ -50,12 +50,12 @@ export const today: Domain = {
     );
     await put(
       world,
-      "user_quest",
+      'user_quest',
       [
-        ["d.post", true, false],
-        ["d.like", true, true],
-        ["d.game", false, false],
-        ["gone", true, false],
+        ['d.post', true, false],
+        ['d.like', true, true],
+        ['d.game', false, false],
+        ['gone', true, false],
       ].map(([questId, completed, claimed]) => ({
         id: `${member}-today-${questId}`,
         userId: member,
@@ -67,5 +67,5 @@ export const today: Domain = {
     );
     return {};
   },
-  cases: [{ endpoint: "GET /api/today", paths: ["/api/today"] }],
+  cases: [{ endpoint: 'GET /api/today', paths: ['/api/today'] }],
 };
