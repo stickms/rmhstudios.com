@@ -387,7 +387,7 @@ struct Delist(String);
 impl Input for Delist {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        Ok(Delist(object(given.body)?.must("reason", trimmed(3..=300))?.to_owned()))
+        Ok(Delist(object(given.body)?.must("reason", trimmed(5..=300))?.to_owned()))
     }
 }
 
