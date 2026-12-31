@@ -1627,6 +1627,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kaikaidebtcounter"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "keelsong"
 version = "0.1.0"
 dependencies = [
