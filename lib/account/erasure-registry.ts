@@ -803,6 +803,11 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
     decision: 'erase',
     reason: "The member's listings (inquiries and favourites cascade from the listing).",
   },
+  Harbour: {
+    decision: 'erase',
+    reason:
+      "Harbours of the member's own worlds, with who they traded with (cascade). Ships of theirs stay without a name until the other side has unloaded.",
+  },
   HomeRoommateProfile: {
     decision: 'erase',
     reason: "The member's roommate profile.",
