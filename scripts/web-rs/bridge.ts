@@ -85,6 +85,8 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     // `/games` route links in `head()`.
     if (id === '/games/_library/')
       out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The album viewer has a frame of its own, on the site's sheet (lib/style-tier.ts).
+    if (id === '/library/albums/$albumId') out[id] = [...new Set(css)];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);

@@ -159,6 +159,7 @@ features = [
     "WebGlTexture",
     "WebGlUniformLocation",
     "WebSocket",
+    "WheelEvent",
     "Window",
 ]
 

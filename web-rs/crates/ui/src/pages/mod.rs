@@ -1,6 +1,7 @@
 //! Every page the Rust server draws.
 
 mod ai_practices;
+mod album;
 mod analytics;
 mod announcement_related;
 mod communities;
@@ -994,6 +995,20 @@ pub static PAGES: &[Page] = &[
         asks: Some(library::asks),
         draw: library::draw,
         early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/library/albums/:id",
+        route: "/library/albums/$albumId",
+        title: "Album | RMH Studios",
+        description: "Browse this album in the RMH Studios library.",
+        script: true,
+        parts: &["album"],
+        asks: Some(album::asks),
+        draw: album::draw,
+        // The viewer fills the window.
+        bare: true,
+        kept: Kept::Shortly,
         ..PAGE
     },
     Page {

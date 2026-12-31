@@ -18,6 +18,13 @@ use crate::islands::dialogs;
 type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
 type Loaded<T> = Result<T, SplitLoaderError>;
 
+/// The album viewer of /library/albums/:id.
+#[wasm_split(album, fallible)]
+pub fn album() -> Loaded<()> {
+    super::album::attach();
+    Ok(())
+}
+
 /// The home feed's composer.
 #[wasm_split(compose, fallible)]
 pub fn composer_row() -> Loaded<()> {

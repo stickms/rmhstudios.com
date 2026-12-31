@@ -3,6 +3,7 @@
 
 pub mod ago;
 mod ahead;
+pub mod album;
 mod altimeter;
 pub mod api;
 mod appearance;
@@ -202,6 +203,9 @@ fn parts() {
     }
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
+    }
+    if has(".av[data-album]") {
+        fetch(lazy::album());
     }
     if has("[data-composer]") {
         fetch(lazy::composer_row());

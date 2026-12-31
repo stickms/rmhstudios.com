@@ -29,6 +29,7 @@ pub enum Icon {
     CalendarCheck,
     CalendarClock,
     CalendarDays,
+    Captions,
     Car,
     ChartColumn,
     Check,
@@ -54,6 +55,7 @@ pub enum Icon {
     Crown,
     Dices,
     Disc3,
+    Download,
     Ellipsis,
     ExternalLink,
     Eye,
@@ -195,6 +197,8 @@ pub enum Icon {
     Wrench,
     X,
     Zap,
+    ZoomIn,
+    ZoomOut,
 }
 
 impl Icon {
@@ -305,6 +309,10 @@ impl Icon {
                 r#"lucide lucide-calendar-days"#,
                 r#"<path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path>"#,
             ),
+            Icon::Captions => (
+                r#"lucide lucide-captions lucide-subtitles"#,
+                r#"<rect width="18" height="14" x="3" y="5" rx="2" ry="2"></rect><path d="M7 15h4m4 0h2M7 11h2m4 0h4"></path>"#,
+            ),
             Icon::Car => (
                 r#"lucide lucide-car"#,
                 r#"<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle>"#,
@@ -404,6 +412,10 @@ impl Icon {
             Icon::Disc3 => (
                 r#"lucide lucide-disc-3"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><path d="M6 12c0-1.7.7-3.2 1.8-4.2"></path><circle cx="12" cy="12" r="2"></circle><path d="M18 12c0 1.7-.7 3.2-1.8 4.2"></path>"#,
+            ),
+            Icon::Download => (
+                r#"lucide lucide-download"#,
+                r#"<path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path>"#,
             ),
             Icon::Ellipsis => (
                 r#"lucide lucide-ellipsis lucide-more-horizontal"#,
@@ -968,6 +980,14 @@ impl Icon {
             Icon::Zap => (
                 r#"lucide lucide-zap"#,
                 r#"<path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"></path>"#,
+            ),
+            Icon::ZoomIn => (
+                r#"lucide lucide-zoom-in"#,
+                r#"<circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line><line x1="11" x2="11" y1="8" y2="14"></line><line x1="8" x2="14" y1="11" y2="11"></line>"#,
+            ),
+            Icon::ZoomOut => (
+                r#"lucide lucide-zoom-out"#,
+                r#"<circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line><line x1="8" x2="14" y1="11" y2="11"></line>"#,
             ),
         }
     }
