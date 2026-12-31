@@ -80,16 +80,6 @@ fn lost() {
 }
 
 fn read(text: &str, version: &str) {
-    // An acknowledgement: `43<number>[value]`.
-    if let Some(rest) = text.strip_prefix("43") {
-        let digits = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
-        let Ok(tag) = rest[..digits].parse::<u32>() else { return };
-        let body = rest[digits..].strip_prefix('[').and_then(|b| b.strip_suffix(']')).map(str::to_owned);
-        if LINE.with_borrow_mut(|l| l.as_mut().is_some_and(|l| l.waiting.remove(&tag))) {
-            say(Event::JamAck(tag, body));
-        }
-        return;
-    }
     match protocol::read(text) {
         Packet::Open { .. } => {
             let version = version.to_owned();
@@ -103,6 +93,12 @@ fn read(text: &str, version: &str) {
         Packet::Event(json) => {
             if let Some((name, data)) = protocol::parts(json) {
                 say(Event::JamHeard(name.to_owned(), data.to_owned()));
+            }
+        }
+        Packet::Answer(tag, values) => {
+            let body = values.strip_prefix('[').and_then(|b| b.strip_suffix(']')).map(str::to_owned);
+            if LINE.with_borrow_mut(|l| l.as_mut().is_some_and(|l| l.waiting.remove(&tag))) {
+                say(Event::JamAck(tag, body));
             }
         }
         Packet::Refused(_) | Packet::Disconnect | Packet::Close => lost(),
