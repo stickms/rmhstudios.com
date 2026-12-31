@@ -1,0 +1,1 @@
+"{\"prefetch\":[{\"where\":{\"and\":[{\"href_matches\":\"/*\"},{\"not\":{\"href_matches\":[\"/api/*\",\"/logout*\",\"/_serverFn/*\"]}},{\"not\":{\"selector_matches\":\"[rel~=\\\"nofollow\\\"], [download], [target=\\\"_blank\\\"]\"}}]},\"eagerness\":\"moderate\"}]}"

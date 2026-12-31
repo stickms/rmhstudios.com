@@ -1,0 +1,4 @@
+{
+ "enforced": "frame-ancestors 'self' https://discord.com https://*.discord.com https://*.discordsays.com",
+ "reportingEndpoints": "csp=\"/api/csp-report\""
+}

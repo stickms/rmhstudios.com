@@ -108,9 +108,6 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let replies: Vec<Reply> = answers.found(1)?;
     let said: PostHead = answers.found(2)?;
     let now = now();
-    if !post.can_draw() {
-        return None;
-    }
     let ink = ink(&post);
     let head = Head { ground: ink.as_deref().and_then(crate::calc::hue::of), ..head(path, said.head) };
     let badges: Badges = answers.found(3).unwrap_or_default();

@@ -183,7 +183,7 @@ pub(super) fn fame(ctx: &Ctx, answers: &Answers) -> Option<AnyView> {
             />
         }
         .into_any(),
-        false => view! { <div data-fame>{posts(&starred.items, ctx.now)?}</div> }.into_any(),
+        false => view! { <div data-fame>{posts(&starred.items, ctx.now)}</div> }.into_any(),
     };
     let more = starred.next_cursor.map(|cursor| {
         view! {

@@ -100,6 +100,9 @@ pub fn attach() {
     popover::attach(&story.article);
     ruler::attach(&story);
     sidenotes(&story.article);
+    if src.is_empty() {
+        return;
+    }
     widget(&src, move |tools| {
         tools.call("open", &[story.article.clone().into()]);
         // Back to the page as it was left: another article may have been opened since. Heard before the others.

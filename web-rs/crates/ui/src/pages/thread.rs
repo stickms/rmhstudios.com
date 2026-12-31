@@ -30,10 +30,6 @@ pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
     let now = Moment::from_ms(
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
     );
-    // A thread with a post left out would not be the thread: one that only React draws leaves the page to it.
-    if !thread.items.iter().all(|post| post.can_draw()) {
-        return None;
-    }
     let head = head(thread.items.first()?);
     drawn(view(&thread.items, now)).map(|page| page.with_head(head))
 }

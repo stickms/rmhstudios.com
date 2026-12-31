@@ -18,6 +18,15 @@ pub(super) struct Limits {
     self_excluded_until: Option<String>,
 }
 
+impl Limits {
+    /// When the exclusion that holds now ends (`readExclusionNotice`): a past one hides nothing.
+    pub(super) fn excluded_until(&self) -> Option<Moment> {
+        let now =
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        self.self_excluded_until.as_deref().and_then(Moment::read).filter(|at| at.ms() > now)
+    }
+}
+
 #[derive(Deserialize)]
 struct Seasons {
     board: Option<Board>,

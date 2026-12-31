@@ -1,0 +1,545 @@
+[
+ {
+  "id": "studio",
+  "kind": "indexeddb",
+  "names": [
+   "rmh-studio-db"
+  ],
+  "personal": true,
+  "unsent": "studio",
+  "label": [
+   "store-studio",
+   "Studio projects and samples"
+  ]
+ },
+ {
+  "id": "drafts",
+  "kind": "indexeddb",
+  "names": [
+   "rmh-drafts"
+  ],
+  "personal": true,
+  "unsent": "drafts",
+  "label": [
+   "store-drafts",
+   "Unsent drafts"
+  ]
+ },
+ {
+  "id": "library-reader",
+  "kind": "indexeddb",
+  "names": [
+   "rmh-library-reader",
+   "rmh-library-layout"
+  ],
+  "personal": true,
+  "label": [
+   "store-library-reader",
+   "Library reader"
+  ],
+  "hint": [
+   "store-library-reader-hint",
+   "Book pages saved for reading offline"
+  ]
+ },
+ {
+  "id": "tf2-hud-drafts",
+  "kind": "indexeddb",
+  "names": [
+   "rmh-tf2-hud"
+  ],
+  "personal": true,
+  "label": [
+   "store-tf2-hud-drafts",
+   "HUD drafts"
+  ]
+ },
+ {
+  "id": "balatro-runs",
+  "kind": "indexeddb",
+  "names": [
+   "rmh-balatro-mp",
+   "rmh-balatro-replays"
+  ],
+  "personal": true,
+  "label": [
+   "store-balatro-runs",
+   "Balatro matches"
+  ],
+  "hint": [
+   "store-balatro-runs-hint",
+   "Match rejoin snapshots and replays"
+  ]
+ },
+ {
+  "id": "balatro-packs",
+  "kind": "indexeddb",
+  "names": [
+   "rmh-balatro"
+  ],
+  "personal": false,
+  "label": [
+   "store-balatro-packs",
+   "Balatro game packs"
+  ],
+  "hint": [
+   "store-balatro-packs-hint",
+   "Game files downloaded once so Balatro starts faster"
+  ]
+ },
+ {
+  "id": "hearthworks-saves",
+  "kind": "indexeddb",
+  "names": [
+   "hearthworks"
+  ],
+  "personal": true,
+  "label": [
+   "store-hearthworks-saves",
+   "Hearthworks worlds"
+  ]
+ },
+ {
+  "id": "mjify-presets",
+  "kind": "indexeddb",
+  "names": [
+   "mjify"
+  ],
+  "personal": true,
+  "label": [
+   "store-mjify-presets",
+   "MJify presets"
+  ],
+  "hint": [
+   "store-mjify-presets-hint",
+   "Images you turned into Marlon Jack, kept on this device only"
+  ]
+ },
+ {
+  "id": "offline-caches",
+  "kind": "cache-prefix",
+  "names": [
+   "rmh-static-",
+   "rmh-images-"
+  ],
+  "personal": false,
+  "label": [
+   "store-offline-caches",
+   "Offline caches"
+  ]
+ },
+ {
+  "id": "draft-keys",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmh-compose-draft",
+   "rmh-tf2-loadout-drafts",
+   "rmh-tf2-loadout-presets",
+   "rmh-wiki-draft:",
+   "dl-build-draft"
+  ],
+  "personal": true,
+  "unsent": "drafts",
+  "label": [
+   "store-draft-keys",
+   "Saved drafts"
+  ]
+ },
+ {
+  "id": "account-markers",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmh-auth-user",
+   "rmh-explorer-key",
+   "account-merge:",
+   "rmh-recents",
+   "rmh-games-has-recents",
+   "rmh-games-follows-anyone",
+   "rmh-reading-goal-shape",
+   "rmh-continue-reading",
+   "rmh-connections-shape",
+   "rmh-margin-lists",
+   "rmh-resume-hidden",
+   "rmh:feed:seen-through:",
+   "rmh-streak-last-checkin",
+   "rmh-emoji-frequent",
+   "reading-notebook",
+   "rmh-library-favorites",
+   "rmh-elections-picks:",
+   "rmh-puzzle-history",
+   "rmh-daily-puzzle",
+   "blocked-muted",
+   "rmh.toolbox.",
+   "rmh-music-tap-beat-bpm",
+   "rmh-studio-cloud-links:"
+  ],
+  "personal": true,
+  "label": [
+   "store-account-markers",
+   "Your markers and caches"
+  ],
+  "hint": [
+   "store-account-markers-hint",
+   "Recent items, reading marks, alerts and your cached sign-in details"
+  ]
+ },
+ {
+  "id": "game-saves",
+  "kind": "localstorage-prefix",
+  "names": [
+   "dr.hi.",
+   "dr.practice",
+   "dr:room:",
+   "voidbreaker-save",
+   "vb-meta",
+   "vb-boss-rush",
+   "nightrail.unlocks",
+   "neon-driftway.unlocks",
+   "ndw.livery",
+   "ndw-ghost-mode",
+   "temple_of_joy_save",
+   "velum2099_story_save",
+   "neurodrive_best",
+   "haw-meta",
+   "haw-save-v2",
+   "haw-ngplus-v1",
+   "versecraft-save-",
+   "rmh-globeset-run",
+   "rmh-globeset-stats",
+   "lightsout-discord-",
+   "dunesday:",
+   "rmh-balatro-mp-history",
+   "rmh-balatro-mp-rejoin",
+   "rmh-balatro-mp-settings",
+   "ss_mp_",
+   "synapse-storm",
+   "rmh-offline-best",
+   "rmh-homes-",
+   "rmh-tf2-game-hud",
+   "rmh-tf2-loadout-class",
+   "rmh:tf2-game:",
+   "rmh:sp-game:save:",
+   "rmhcharacters:roster",
+   "rmhcalc:model",
+   "rmhtube:",
+   "gh:table-code",
+   "velum.playerName",
+   "rmh-kaikai-debt",
+   "rmh:cursed-logic:run",
+   "rmh:cursed-logic:tutorial-done",
+   "cursed-logic-shop",
+   "rmh:vega:run",
+   "rmh:vega:tutorial-done",
+   "rmh:vega:catalogued",
+   "rmh:signal-forge:meta",
+   "rmh:signal-forge:tutorial-done"
+  ],
+  "personal": true,
+  "label": [
+   "store-game-saves",
+   "Game saves and progress"
+  ],
+  "hint": [
+   "store-game-saves-hint",
+   "Saves, unlocks, high scores and run history from the games"
+  ]
+ },
+ {
+  "id": "site-preferences",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmh-access",
+   "rmh-quiet-hours",
+   "rmh-color-vision",
+   "rmh-density",
+   "rmh-font-scale",
+   "rmh-readable-font",
+   "rmh-jelly-motion",
+   "rmh-font-",
+   "rmh-appearance-",
+   "rmh-style",
+   "rmh-user-theme",
+   "rmh-lang-picked",
+   "rmh-data-saver",
+   "rmh-cookie-consent",
+   "rmh-shake-ok",
+   "rmh-motion-ok",
+   "rmh-soft-render",
+   "rmh-library-folds",
+   "rmh-layout-",
+   "rmh:haptics:",
+   "rmh:keyboard-prefs",
+   "rmh-tab-badge",
+   "rmh-delight-cfg",
+   "rmh-fools",
+   "rmh-welcome-seen",
+   "rmh-whatsnew-seen",
+   "rmh-freemonth-snooze",
+   "rmh-sitewide-announcements-seen",
+   "rmh:patch-seen:",
+   "rmh:stale-build",
+   "rmh:route-error-retry-at",
+   "better-auth.message",
+   "community-onboarding-dismissed:",
+   "qotd-dismissed:",
+   "rmh.bracket.view",
+   "rmh-reading-ruler",
+   "rmh-reader-sync-off",
+   "rmh-epub-theme",
+   "rmh-reader-look",
+   "rmh-tf2-ctrlw-hint",
+   "rmh-device-clear-on-sign-out",
+   "rmhmusic-mode",
+   "rmh-medschool-mode",
+   "rmh-medschool-filters",
+   "rmh-medschool-source",
+   "rmhtype-settings",
+   "rmhmusic-practice-mode",
+   "rmh-elections-split",
+   "rmh-elections-room",
+   "rmh-elections-alerts",
+   "rmh-medschool-ask-think",
+   "rmh-login-art",
+   "rmexchange.escConfirm",
+   "rmexchange.chartInterval",
+   "rmexchange.indicators"
+  ],
+  "personal": false,
+  "label": [
+   "store-site-preferences",
+   "Site preferences"
+  ],
+  "hint": [
+   "store-site-preferences-hint",
+   "Theme, language, text settings and tips you dismissed"
+  ]
+ },
+ {
+  "id": "game-preferences",
+  "kind": "localstorage-prefix",
+  "names": [
+   "vb-",
+   "rmh:vega:audio",
+   "haw-music-",
+   "haw-sfx-",
+   "kk-",
+   "neon-driftway.vr",
+   "neurodrive_settings",
+   "neurodrive_minimap_pos",
+   "dr.",
+   "rmh-globeset-shapes",
+   "rmh-globeset-view",
+   "synapse-storm-settings",
+   "rmh:cursed-logic:settings",
+   "rmh:signal-forge:muted",
+   "rmh:signal-forge:mode",
+   "rmh:tf2-game:settings:"
+  ],
+  "personal": false,
+  "label": [
+   "store-game-preferences",
+   "Game settings"
+  ]
+ },
+ {
+  "id": "mjify-prefs",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmh-idle-mjify",
+   "rmh-mjify-once"
+  ],
+  "personal": false,
+  "label": [
+   "store-mjify-prefs",
+   "MJify settings"
+  ],
+  "hint": [
+   "store-mjify-prefs-hint",
+   "Whether the idle page takeover is on, and whether you have made your first MJify"
+  ]
+ },
+ {
+  "id": "character-rolls",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmhcharacters:rolls:"
+  ],
+  "personal": true,
+  "label": [
+   "store-character-rolls",
+   "Character rolls"
+  ],
+  "hint": [
+   "store-character-rolls-hint",
+   "The last 50 dice rolls of each character, kept on this device only"
+  ]
+ },
+ {
+  "id": "rmhtype-layout",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmh:rmhtype:layout"
+  ],
+  "personal": false,
+  "label": [
+   "store-rmhtype-layout",
+   "RMHType keyboard layout"
+  ]
+ },
+ {
+  "id": "rmhtube-subtitles",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmh:rmhtube:subtitles"
+  ],
+  "personal": false,
+  "label": [
+   "store-rmhtube-subtitles-v2",
+   "RMH Tube subtitles"
+  ]
+ },
+ {
+  "id": "card-listen",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmh:study:listen"
+  ],
+  "personal": false,
+  "label": [
+   "store-card-listen",
+   "Flashcard Listen"
+  ],
+  "hint": [
+   "store-card-listen-hint",
+   "Whether Listen is on in your reviews and how long it waits before showing the answer"
+  ]
+ },
+ {
+  "id": "study-outbox",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmh:study:outbox"
+  ],
+  "personal": false,
+  "label": [
+   "store-study-outbox",
+   "Unsent flashcard answers"
+  ],
+  "hint": [
+   "store-study-outbox-hint",
+   "Grades given while the connection was lost, kept until they are saved"
+  ]
+ },
+ {
+  "id": "ndw-ghost-friend",
+  "kind": "localstorage-prefix",
+  "names": [
+   "ndw-ghost-friend"
+  ],
+  "personal": true,
+  "label": [
+   "store-ndw-ghost-friend",
+   "Neon Driftway ghost friend"
+  ],
+  "hint": [
+   "store-ndw-ghost-friend-hint",
+   "The friend whose ghost you race on each level"
+  ]
+ },
+ {
+  "id": "homes-compare-place",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmh:homes:compare-place"
+  ],
+  "personal": true,
+  "label": [
+   "store-homes-compare-place",
+   "Homes comparison place"
+  ],
+  "hint": [
+   "store-homes-compare-place-hint",
+   "The place you entered to measure distance to when comparing saved homes"
+  ]
+ },
+ {
+  "id": "rmexchange-drawings",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmexchange.drawings."
+  ],
+  "personal": true,
+  "label": [
+   "store-rmexchange-drawings",
+   "RMexcHange chart drawings"
+  ]
+ },
+ {
+  "id": "research-reader",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rr-read:",
+   "rr-cite-style",
+   "rr-lately"
+  ],
+  "personal": true,
+  "label": [
+   "store-research-reader",
+   "RMH Research reader"
+  ],
+  "hint": [
+   "store-research-reader-hint-2",
+   "The page you reached in each paper, your citation style, how you read a paper and whether pages are dimmed"
+  ]
+ },
+ {
+  "id": "research-silo-from",
+  "kind": "localstorage-prefix",
+  "names": [
+   "silo-from:"
+  ],
+  "personal": true,
+  "label": [
+   "store-research-silo-from",
+   "RMH Research room history"
+  ],
+  "hint": [
+   "store-research-silo-from-hint",
+   "Where each RMH Research sheet was opened from, for this browser session"
+  ]
+ },
+ {
+  "id": "research-kept",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rr-kept"
+  ],
+  "personal": true,
+  "label": [
+   "store-research-kept",
+   "Papers kept in this browser"
+  ],
+  "hint": [
+   "store-research-kept-hint",
+   "RMH Research papers you kept without signing in, with their notes and tags"
+  ]
+ },
+ {
+  "id": "toolbox",
+  "kind": "localstorage-prefix",
+  "names": [
+   "rmh-toolbox-pins",
+   "rmh-filetools-",
+   "rmh-ocr-language"
+  ],
+  "personal": false,
+  "label": [
+   "store-toolbox",
+   "Toolbox"
+  ],
+  "hint": [
+   "store-toolbox-hint",
+   "Pinned tools, and the file tools’ settings and last-chosen formats"
+  ]
+ }
+]

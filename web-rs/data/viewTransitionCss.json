@@ -1,0 +1,1 @@
+"@view-transition{navigation:auto}html[data-jelly-motion='still']::view-transition-group(*),html[data-jelly-motion='still']::view-transition-old(*),html[data-jelly-motion='still']::view-transition-new(*){animation:none}"

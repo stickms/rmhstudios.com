@@ -1,0 +1,342 @@
+{
+ "months": {
+  "en": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ],
+  "zh": [
+   "一月",
+   "二月",
+   "三月",
+   "四月",
+   "五月",
+   "六月",
+   "七月",
+   "八月",
+   "九月",
+   "十月",
+   "十一月",
+   "十二月"
+  ],
+  "ar": [
+   "يناير",
+   "فبراير",
+   "مارس",
+   "أبريل",
+   "مايو",
+   "يونيو",
+   "يوليو",
+   "أغسطس",
+   "سبتمبر",
+   "أكتوبر",
+   "نوفمبر",
+   "ديسمبر"
+  ],
+  "hi": [
+   "जनवरी",
+   "फ़रवरी",
+   "मार्च",
+   "अप्रैल",
+   "मई",
+   "जून",
+   "जुलाई",
+   "अगस्त",
+   "सितंबर",
+   "अक्टूबर",
+   "नवंबर",
+   "दिसंबर"
+  ],
+  "es": [
+   "enero",
+   "febrero",
+   "marzo",
+   "abril",
+   "mayo",
+   "junio",
+   "julio",
+   "agosto",
+   "septiembre",
+   "octubre",
+   "noviembre",
+   "diciembre"
+  ],
+  "fr": [
+   "janvier",
+   "février",
+   "mars",
+   "avril",
+   "mai",
+   "juin",
+   "juillet",
+   "août",
+   "septembre",
+   "octobre",
+   "novembre",
+   "décembre"
+  ],
+  "pt": [
+   "janeiro",
+   "fevereiro",
+   "março",
+   "abril",
+   "maio",
+   "junho",
+   "julho",
+   "agosto",
+   "setembro",
+   "outubro",
+   "novembro",
+   "dezembro"
+  ],
+  "ru": [
+   "январь",
+   "февраль",
+   "март",
+   "апрель",
+   "май",
+   "июнь",
+   "июль",
+   "август",
+   "сентябрь",
+   "октябрь",
+   "ноябрь",
+   "декабрь"
+  ],
+  "ja": [
+   "1月",
+   "2月",
+   "3月",
+   "4月",
+   "5月",
+   "6月",
+   "7月",
+   "8月",
+   "9月",
+   "10月",
+   "11月",
+   "12月"
+  ]
+ },
+ "topFour": [
+  [
+   "game",
+   "altair",
+   "Altair"
+  ],
+  [
+   "game",
+   "csgo",
+   "Counter-Strike: Global Offensive"
+  ],
+  [
+   "game",
+   "cursed-logic",
+   "Cursed Logic"
+  ],
+  [
+   "game",
+   "daily-puzzles",
+   "Daily Puzzles"
+  ],
+  [
+   "game",
+   "dream-rift",
+   "Dream Rift"
+  ],
+  [
+   "app",
+   "dunesday",
+   "Dunesday"
+  ],
+  [
+   "game",
+   "gabriels-horn",
+   "Gabriel's Horn"
+  ],
+  [
+   "game",
+   "half-life-2",
+   "Half-Life 2"
+  ],
+  [
+   "game",
+   "hearthworks",
+   "Hearthworks"
+  ],
+  [
+   "game",
+   "house-always-wins",
+   "House Always Wins"
+  ],
+  [
+   "game",
+   "industrial-messiah",
+   "Industrial Messiah"
+  ],
+  [
+   "game",
+   "keelsong",
+   "Keelsong"
+  ],
+  [
+   "game",
+   "kowloon-knockout",
+   "Kowloon Knockout"
+  ],
+  [
+   "game",
+   "laundry-sort",
+   "Laundry Sort"
+  ],
+  [
+   "app",
+   "mjify",
+   "MJify"
+  ],
+  [
+   "game",
+   "neon-driftway",
+   "Neon Driftway"
+  ],
+  [
+   "game",
+   "nightrail",
+   "Nightrail"
+  ],
+  [
+   "game",
+   "portal",
+   "Portal"
+  ],
+  [
+   "game",
+   "vega",
+   "Project Vega"
+  ],
+  [
+   "app",
+   "rmexchange",
+   "RMexcHange"
+  ],
+  [
+   "game",
+   "rmhbox",
+   "RMH Box"
+  ],
+  [
+   "app",
+   "rmhcalculator",
+   "RMH Calculator"
+  ],
+  [
+   "app",
+   "rmhcode",
+   "RMH Code"
+  ],
+  [
+   "app",
+   "rmhcharacters",
+   "RMH Dungeons & Finders"
+  ],
+  [
+   "app",
+   "rmhladder",
+   "RMH Ladder"
+  ],
+  [
+   "app",
+   "rmhmusic",
+   "RMH Music"
+  ],
+  [
+   "app",
+   "rmh-strategies",
+   "RMH Strategies"
+  ],
+  [
+   "app",
+   "studio",
+   "RMH Studio"
+  ],
+  [
+   "app",
+   "rmhstudy",
+   "RMH Study"
+  ],
+  [
+   "app",
+   "rmhtube",
+   "RMH Tube"
+  ],
+  [
+   "app",
+   "rmhtype",
+   "RMH Type"
+  ],
+  [
+   "app",
+   "rmhhomes",
+   "RMHHomes"
+  ],
+  [
+   "game",
+   "signal-forge",
+   "Signal Forge"
+  ],
+  [
+   "game",
+   "slice-it",
+   "Slice It!"
+  ],
+  [
+   "game",
+   "synapse-storm",
+   "Synapse Storm"
+  ],
+  [
+   "game",
+   "rmh-tf2",
+   "Team Fortress 2"
+  ],
+  [
+   "game",
+   "temple-of-joy",
+   "Temple of Joy"
+  ],
+  [
+   "app",
+   "rmh-tf2-hud",
+   "TF2 HUD Editor"
+  ],
+  [
+   "app",
+   "rmh-tf2-loadout",
+   "TF2 Loadout Previewer"
+  ],
+  [
+   "game",
+   "velum2099",
+   "VELUM2099"
+  ],
+  [
+   "game",
+   "versecraft",
+   "Versecraft"
+  ],
+  [
+   "game",
+   "void-breaker",
+   "Void Breaker"
+  ]
+ ]
+}

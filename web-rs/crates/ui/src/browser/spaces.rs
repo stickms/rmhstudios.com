@@ -13,6 +13,8 @@ use web_sys::{Element, HtmlInputElement, HtmlSelectElement, MessageEvent};
 
 use super::call::peer;
 use super::dom::{esc, find, set_attr};
+use super::lazy::PostAsk;
+use super::post_menu::Subject;
 use super::socket::{Auth, Heard, Socket};
 use super::{api, lazy, listen, motion, stay};
 use crate::i18n::use_t;
@@ -358,6 +360,7 @@ fn wire(room: &Room) {
                 emit(&held, "space:pin", json!({ "spaceId": held.id, "pinned": null }));
             }
             Some("voice") => speak(&held),
+            Some("moderate") => moderate(&held, &button),
             _ => {}
         }
     });
@@ -397,6 +400,22 @@ fn wire(room: &Room) {
     let held = room.clone();
     listen(&window(), "pagehide", false, move |_| {
         emit(&held, "space:leave", json!({ "spaceId": held.id }));
+    });
+}
+
+/// A site admin's remove or edit. A room that is gone leaves for the list.
+fn moderate(room: &Room, button: &Element) {
+    let title = button.get_attribute("data-title").unwrap_or_default();
+    let done: Box<dyn Fn(&str)> = Box::new(|action| {
+        if action == "remove" {
+            stay::go(&super::localized("/spaces"));
+        } else {
+            let _ = window().location().reload();
+        }
+    });
+    let subject = Subject { kind: "space", id: room.id.clone(), removed: false };
+    spawn_local(async move {
+        let _ = lazy::post_ask(PostAsk::Moderate(subject, title, done)).await;
     });
 }
 

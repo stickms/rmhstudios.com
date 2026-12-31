@@ -1,0 +1,1655 @@
+{
+ "rankedGames": [
+  {
+   "id": "altair",
+   "name": "Altair"
+  },
+  {
+   "id": "rmhbox",
+   "name": "RMH Box"
+  },
+  {
+   "id": "signal-forge",
+   "name": "Signal Forge"
+  },
+  {
+   "id": "vega",
+   "name": "Vega"
+  },
+  {
+   "id": "void-breaker",
+   "name": "Void Breaker"
+  },
+  {
+   "id": "neon-driftway",
+   "name": "Neon Driftway"
+  },
+  {
+   "id": "dream-rift",
+   "name": "Dream Rift"
+  },
+  {
+   "id": "laundry-sort",
+   "name": "Laundry Sort"
+  },
+  {
+   "id": "synapse-storm",
+   "name": "Synapse Storm"
+  }
+ ],
+ "rankTiers": [
+  {
+   "key": "master",
+   "label": "Master",
+   "min": 1500,
+   "color": "#a855f7"
+  },
+  {
+   "key": "diamond",
+   "label": "Diamond",
+   "min": 1350,
+   "color": "#60a5fa"
+  },
+  {
+   "key": "platinum",
+   "label": "Platinum",
+   "min": 1200,
+   "color": "#22d3ee"
+  },
+  {
+   "key": "gold",
+   "label": "Gold",
+   "min": 1050,
+   "color": "#eab308"
+  },
+  {
+   "key": "silver",
+   "label": "Silver",
+   "min": 900,
+   "color": "#9ca3af"
+  },
+  {
+   "key": "bronze",
+   "label": "Bronze",
+   "min": 0,
+   "color": "#cd7f32"
+  }
+ ],
+ "passages": [
+  {
+   "id": "easy-01",
+   "text": "The quick brown fox jumps over the lazy dog near the river bank on a warm summer day.",
+   "title": "The quick brown fox…"
+  },
+  {
+   "id": "easy-02",
+   "text": "She sells seashells by the seashore while the sun sets behind the old lighthouse.",
+   "title": "She sells seashells by…"
+  },
+  {
+   "id": "easy-03",
+   "text": "A gentle breeze swept through the garden carrying the sweet scent of fresh flowers.",
+   "title": "A gentle breeze swept…"
+  },
+  {
+   "id": "easy-04",
+   "text": "The old man sat on the wooden bench watching the children play in the park.",
+   "title": "The old man sat…"
+  },
+  {
+   "id": "easy-05",
+   "text": "Rain began to fall softly on the quiet street as the evening lights turned on.",
+   "title": "Rain began to fall…"
+  },
+  {
+   "id": "easy-06",
+   "text": "The little cat jumped from the table to the chair and then onto the warm rug.",
+   "title": "The little cat jumped…"
+  },
+  {
+   "id": "easy-07",
+   "text": "Every morning the baker would open his shop before the rest of the town woke up.",
+   "title": "Every morning the baker…"
+  },
+  {
+   "id": "easy-08",
+   "text": "The train moved slowly through the countryside past green fields and small villages.",
+   "title": "The train moved slowly…"
+  },
+  {
+   "id": "easy-09",
+   "text": "Birds sang their morning songs high up in the tall oak tree beside the house.",
+   "title": "Birds sang their morning…"
+  },
+  {
+   "id": "easy-10",
+   "text": "The dog ran across the yard chasing a bright red ball thrown by the young girl.",
+   "title": "The dog ran across…"
+  },
+  {
+   "id": "med-01",
+   "text": "Technology continues to reshape how we communicate and interact with the world around us. From smartphones to artificial intelligence, each innovation brings both opportunities and challenges that society must carefully navigate.",
+   "title": "Technology continues to reshape…"
+  },
+  {
+   "id": "med-02",
+   "text": "The ancient library held thousands of manuscripts dating back centuries. Scholars from distant lands would travel for weeks just to spend a few precious hours studying the fragile pages within its stone walls.",
+   "title": "The ancient library held…"
+  },
+  {
+   "id": "med-03",
+   "text": "Programming requires a unique combination of logical thinking and creative problem solving. The best developers understand that elegant code is not just functional but readable and maintainable by others who come after them.",
+   "title": "Programming requires a unique…"
+  },
+  {
+   "id": "med-04",
+   "text": "The ocean stretched endlessly before the small fishing boat. Captain Torres checked his compass and adjusted the sails, knowing that the weather could change without warning this far from shore.",
+   "title": "The ocean stretched endlessly…"
+  },
+  {
+   "id": "med-05",
+   "text": "In the heart of the bustling city, a small garden provided a peaceful refuge. Office workers would escape there during lunch breaks, finding solace among the carefully tended roses and quiet fountains.",
+   "title": "In the heart of…"
+  },
+  {
+   "id": "med-06",
+   "text": "Music has the remarkable ability to evoke powerful emotions and transport us to different times and places. A single melody can bring back vivid memories that we thought were long forgotten.",
+   "title": "Music has the remarkable…"
+  },
+  {
+   "id": "med-07",
+   "text": "The scientific method requires careful observation, hypothesis formation, and rigorous testing. Each experiment builds upon the work of those who came before, gradually expanding our understanding of the natural world.",
+   "title": "The scientific method requires…"
+  },
+  {
+   "id": "med-08",
+   "text": "Cooking is both an art and a science. The precise measurements matter just as much as the creative intuition that guides a chef to combine unexpected flavors into something truly extraordinary.",
+   "title": "Cooking is both an…"
+  },
+  {
+   "id": "med-09",
+   "text": "The mountain trail wound through dense forest before emerging above the tree line. From there the hikers could see the entire valley spread out below them bathed in golden afternoon sunlight.",
+   "title": "The mountain trail wound…"
+  },
+  {
+   "id": "med-10",
+   "text": "Writing well demands practice and patience. Every great author has spent countless hours revising their work, searching for the perfect word or phrase that captures exactly what they want to express.",
+   "title": "Writing well demands practice…"
+  },
+  {
+   "id": "hard-01",
+   "text": "The epistemological foundations of modern quantum mechanics challenge our classical intuitions about determinism and causality. Heisenberg's uncertainty principle demonstrates that the very act of measurement fundamentally alters the system being observed, rendering complete knowledge theoretically impossible.",
+   "title": "The epistemological foundations of…"
+  },
+  {
+   "id": "hard-02",
+   "text": "Throughout the annals of jurisprudence, the tension between individual liberty and collective security has produced some of the most consequential philosophical debates. Constitutional scholars continue to grapple with the boundaries of governmental authority in an increasingly interconnected digital landscape.",
+   "title": "Throughout the annals of…"
+  },
+  {
+   "id": "hard-03",
+   "text": "The architectural magnificence of Gothic cathedrals exemplifies medieval engineering's ambitious pursuit of verticality and luminosity. Flying buttresses, ribbed vaults, and pointed arches distributed tremendous structural forces, enabling the construction of unprecedented expanses of stained glass that transformed interior spaces into kaleidoscopes of colored light.",
+   "title": "The architectural magnificence of…"
+  },
+  {
+   "id": "hard-04",
+   "text": "Neuroplasticity research has revolutionized our understanding of the human brain's remarkable capacity for reorganization. Contrary to previously held beliefs about fixed neural pathways, contemporary neuroscience demonstrates that synaptic connections continuously adapt in response to experience, learning, and environmental stimuli throughout the entire lifespan.",
+   "title": "Neuroplasticity research has revolutionized…"
+  },
+  {
+   "id": "hard-05",
+   "text": "The philosophical implications of artificial general intelligence extend far beyond technological considerations into fundamental questions about consciousness, moral agency, and the nature of understanding itself. If a sufficiently complex computational system exhibits behaviors indistinguishable from human cognition, the traditional Cartesian framework for defining sentience becomes increasingly inadequate.",
+   "title": "The philosophical implications of…"
+  },
+  {
+   "id": "hard-06",
+   "text": "Macroeconomic policy operates within a complex web of interdependent variables where interventions frequently produce counterintuitive results. The relationship between monetary supply, inflation expectations, and aggregate demand defies simplistic modeling, requiring policymakers to constantly recalibrate their approaches based on emerging empirical data.",
+   "title": "Macroeconomic policy operates within…"
+  },
+  {
+   "id": "hard-07",
+   "text": "The biodiversity of tropical rainforest ecosystems represents an intricate tapestry of symbiotic relationships developed over millions of years of coevolution. Each species occupies a precisely defined ecological niche; the removal of even a single organism can trigger cascading effects throughout the entire food web.",
+   "title": "The biodiversity of tropical…"
+  },
+  {
+   "id": "hard-08",
+   "text": "Cryptographic protocols underpinning modern digital security rely on the computational intractability of certain mathematical problems, particularly integer factorization and discrete logarithms. The advent of practical quantum computing threatens to fundamentally undermine these foundations, necessitating the urgent development of post-quantum cryptographic standards.",
+   "title": "Cryptographic protocols underpinning modern…"
+  },
+  {
+   "id": "hard-09",
+   "text": "The phenomenological tradition in continental philosophy, inaugurated by Edmund Husserl and subsequently developed by Heidegger and Merleau-Ponty, seeks to describe the structures of conscious experience as they present themselves to awareness, bracketing all presuppositions about the external world's independent existence.",
+   "title": "The phenomenological tradition in…"
+  },
+  {
+   "id": "hard-10",
+   "text": "Sustainable urban planning requires the integration of transportation infrastructure, green space allocation, energy-efficient building design, and equitable housing policy into a cohesive framework that anticipates demographic shifts while preserving the cultural heritage and unique character of existing neighborhoods.",
+   "title": "Sustainable urban planning requires…"
+  }
+ ],
+ "codeSnippets": [
+  {
+   "id": "code-ts-debounce",
+   "text": "function debounce(fn, wait) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), wait);\n  };\n}",
+   "title": "ts-debounce"
+  },
+  {
+   "id": "code-py-fib",
+   "text": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a",
+   "title": "py-fib"
+  },
+  {
+   "id": "code-go-worker",
+   "text": "func worker(jobs <-chan int, out chan<- int) {\n  for j := range jobs {\n    out <- j * 2\n  }\n}",
+   "title": "go-worker"
+  },
+  {
+   "id": "code-rs-count",
+   "text": "fn count_words(s: &str) -> usize {\n    s.split_whitespace().count()\n}",
+   "title": "rs-count"
+  },
+  {
+   "id": "code-sql-top",
+   "text": "SELECT user_id, COUNT(*) AS posts\nFROM posts\nWHERE created_at > now() - interval '7 days'\nGROUP BY user_id\nORDER BY posts DESC\nLIMIT 10;",
+   "title": "sql-top"
+  },
+  {
+   "id": "code-ts-groupby",
+   "text": "const groupBy = (xs, key) =>\n  xs.reduce((acc, x) => {\n    (acc[x[key]] ||= []).push(x);\n    return acc;\n  }, {});",
+   "title": "ts-groupby"
+  },
+  {
+   "id": "code-py-with",
+   "text": "with open(path) as f:\n    for line in f:\n        if \"error\" in line.lower():\n            print(line.strip())",
+   "title": "py-with"
+  },
+  {
+   "id": "code-css-card",
+   "text": ".card {\n  display: grid;\n  gap: 0.75rem;\n  padding: 1rem;\n  border-radius: 12px;\n}",
+   "title": "css-card"
+  },
+  {
+   "id": "code-sh-backup",
+   "text": "for f in *.log; do\n  gzip -9 \"$f\"\n  mv \"$f.gz\" archive/\ndone",
+   "title": "sh-backup"
+  },
+  {
+   "id": "code-ts-retry",
+   "text": "async function retry(fn, tries = 3) {\n  for (let i = 0; i < tries; i++) {\n    try {\n      return await fn();\n    } catch (err) {\n      if (i === tries - 1) throw err;\n    }\n  }\n}",
+   "title": "ts-retry"
+  }
+ ],
+ "lessons": [
+  {
+   "id": "l01",
+   "layout": "qwerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l02",
+   "layout": "qwerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l03",
+   "layout": "qwerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l04",
+   "layout": "qwerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l05",
+   "layout": "qwerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l06",
+   "layout": "qwerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l07",
+   "layout": "qwerty",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l08",
+   "layout": "qwerty",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l09",
+   "layout": "qwerty",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l10",
+   "layout": "qwerty",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l11",
+   "layout": "qwerty",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l12",
+   "layout": "qwerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l13",
+   "layout": "qwerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l14",
+   "layout": "qwerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l15",
+   "layout": "qwerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l16",
+   "layout": "qwerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l17",
+   "layout": "qwerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l18",
+   "layout": "qwerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l19",
+   "layout": "qwerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "l20",
+   "layout": "qwerty",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l21",
+   "layout": "qwerty",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l22",
+   "layout": "qwerty",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l23",
+   "layout": "qwerty",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l24",
+   "layout": "qwerty",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "l25",
+   "layout": "qwerty",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "az-l01",
+   "layout": "azerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "az-l02",
+   "layout": "azerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "az-l03",
+   "layout": "azerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "az-l04",
+   "layout": "azerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "az-l05",
+   "layout": "azerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "az-l06",
+   "layout": "azerty",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "az-l07",
+   "layout": "azerty",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l08",
+   "layout": "azerty",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l09",
+   "layout": "azerty",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l10",
+   "layout": "azerty",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l11",
+   "layout": "azerty",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l12",
+   "layout": "azerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l13",
+   "layout": "azerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l14",
+   "layout": "azerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l15",
+   "layout": "azerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l16",
+   "layout": "azerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l17",
+   "layout": "azerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l18",
+   "layout": "azerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "az-l19",
+   "layout": "azerty",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l01",
+   "layout": "dvorak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l02",
+   "layout": "dvorak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l03",
+   "layout": "dvorak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l04",
+   "layout": "dvorak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l05",
+   "layout": "dvorak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l06",
+   "layout": "dvorak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l07",
+   "layout": "dvorak",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l08",
+   "layout": "dvorak",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l09",
+   "layout": "dvorak",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l10",
+   "layout": "dvorak",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l11",
+   "layout": "dvorak",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l12",
+   "layout": "dvorak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l13",
+   "layout": "dvorak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l14",
+   "layout": "dvorak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l15",
+   "layout": "dvorak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l16",
+   "layout": "dvorak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l17",
+   "layout": "dvorak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l18",
+   "layout": "dvorak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l19",
+   "layout": "dvorak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "dv-l20",
+   "layout": "dvorak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l21",
+   "layout": "dvorak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l22",
+   "layout": "dvorak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l23",
+   "layout": "dvorak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l24",
+   "layout": "dvorak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "dv-l25",
+   "layout": "dvorak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l01",
+   "layout": "colemak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l02",
+   "layout": "colemak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l03",
+   "layout": "colemak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l04",
+   "layout": "colemak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l05",
+   "layout": "colemak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l06",
+   "layout": "colemak",
+   "wpm": [
+    8,
+    12,
+    16
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l07",
+   "layout": "colemak",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l08",
+   "layout": "colemak",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l09",
+   "layout": "colemak",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l10",
+   "layout": "colemak",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l11",
+   "layout": "colemak",
+   "wpm": [
+    12,
+    17,
+    22
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l12",
+   "layout": "colemak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l13",
+   "layout": "colemak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l14",
+   "layout": "colemak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l15",
+   "layout": "colemak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l16",
+   "layout": "colemak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l17",
+   "layout": "colemak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l18",
+   "layout": "colemak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l19",
+   "layout": "colemak",
+   "wpm": [
+    14,
+    20,
+    26
+   ],
+   "accuracy": 92
+  },
+  {
+   "id": "cm-l20",
+   "layout": "colemak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l21",
+   "layout": "colemak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l22",
+   "layout": "colemak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l23",
+   "layout": "colemak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l24",
+   "layout": "colemak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  },
+  {
+   "id": "cm-l25",
+   "layout": "colemak",
+   "wpm": [
+    10,
+    15,
+    20
+   ],
+   "accuracy": 90
+  }
+ ],
+ "trickNames": [
+  "Signal Flare",
+  "Lantern Drop",
+  "Portside Roll",
+  "Starboard Roll",
+  "Ladder Kick",
+  "Crane Swing",
+  "Harbor Twist",
+  "Nightshift Spin"
+ ],
+ "timeZones": [
+  "UTC",
+  "Africa/Abidjan",
+  "Africa/Accra",
+  "Africa/Addis_Ababa",
+  "Africa/Algiers",
+  "Africa/Asmera",
+  "Africa/Bamako",
+  "Africa/Bangui",
+  "Africa/Banjul",
+  "Africa/Bissau",
+  "Africa/Blantyre",
+  "Africa/Brazzaville",
+  "Africa/Bujumbura",
+  "Africa/Cairo",
+  "Africa/Casablanca",
+  "Africa/Ceuta",
+  "Africa/Conakry",
+  "Africa/Dakar",
+  "Africa/Dar_es_Salaam",
+  "Africa/Djibouti",
+  "Africa/Douala",
+  "Africa/El_Aaiun",
+  "Africa/Freetown",
+  "Africa/Gaborone",
+  "Africa/Harare",
+  "Africa/Johannesburg",
+  "Africa/Juba",
+  "Africa/Kampala",
+  "Africa/Khartoum",
+  "Africa/Kigali",
+  "Africa/Kinshasa",
+  "Africa/Lagos",
+  "Africa/Libreville",
+  "Africa/Lome",
+  "Africa/Luanda",
+  "Africa/Lubumbashi",
+  "Africa/Lusaka",
+  "Africa/Malabo",
+  "Africa/Maputo",
+  "Africa/Maseru",
+  "Africa/Mbabane",
+  "Africa/Mogadishu",
+  "Africa/Monrovia",
+  "Africa/Nairobi",
+  "Africa/Ndjamena",
+  "Africa/Niamey",
+  "Africa/Nouakchott",
+  "Africa/Ouagadougou",
+  "Africa/Porto-Novo",
+  "Africa/Sao_Tome",
+  "Africa/Tripoli",
+  "Africa/Tunis",
+  "Africa/Windhoek",
+  "America/Adak",
+  "America/Anchorage",
+  "America/Anguilla",
+  "America/Antigua",
+  "America/Araguaina",
+  "America/Argentina/La_Rioja",
+  "America/Argentina/Rio_Gallegos",
+  "America/Argentina/Salta",
+  "America/Argentina/San_Juan",
+  "America/Argentina/San_Luis",
+  "America/Argentina/Tucuman",
+  "America/Argentina/Ushuaia",
+  "America/Aruba",
+  "America/Asuncion",
+  "America/Bahia",
+  "America/Bahia_Banderas",
+  "America/Barbados",
+  "America/Belem",
+  "America/Belize",
+  "America/Blanc-Sablon",
+  "America/Boa_Vista",
+  "America/Bogota",
+  "America/Boise",
+  "America/Buenos_Aires",
+  "America/Cambridge_Bay",
+  "America/Campo_Grande",
+  "America/Cancun",
+  "America/Caracas",
+  "America/Catamarca",
+  "America/Cayenne",
+  "America/Cayman",
+  "America/Chicago",
+  "America/Chihuahua",
+  "America/Ciudad_Juarez",
+  "America/Coral_Harbour",
+  "America/Cordoba",
+  "America/Costa_Rica",
+  "America/Coyhaique",
+  "America/Creston",
+  "America/Cuiaba",
+  "America/Curacao",
+  "America/Danmarkshavn",
+  "America/Dawson",
+  "America/Dawson_Creek",
+  "America/Denver",
+  "America/Detroit",
+  "America/Dominica",
+  "America/Edmonton",
+  "America/Eirunepe",
+  "America/El_Salvador",
+  "America/Fort_Nelson",
+  "America/Fortaleza",
+  "America/Glace_Bay",
+  "America/Godthab",
+  "America/Goose_Bay",
+  "America/Grand_Turk",
+  "America/Grenada",
+  "America/Guadeloupe",
+  "America/Guatemala",
+  "America/Guayaquil",
+  "America/Guyana",
+  "America/Halifax",
+  "America/Havana",
+  "America/Hermosillo",
+  "America/Indiana/Knox",
+  "America/Indiana/Marengo",
+  "America/Indiana/Petersburg",
+  "America/Indiana/Tell_City",
+  "America/Indiana/Vevay",
+  "America/Indiana/Vincennes",
+  "America/Indiana/Winamac",
+  "America/Indianapolis",
+  "America/Inuvik",
+  "America/Iqaluit",
+  "America/Jamaica",
+  "America/Jujuy",
+  "America/Juneau",
+  "America/Kentucky/Monticello",
+  "America/Kralendijk",
+  "America/La_Paz",
+  "America/Lima",
+  "America/Los_Angeles",
+  "America/Louisville",
+  "America/Lower_Princes",
+  "America/Maceio",
+  "America/Managua",
+  "America/Manaus",
+  "America/Marigot",
+  "America/Martinique",
+  "America/Matamoros",
+  "America/Mazatlan",
+  "America/Mendoza",
+  "America/Menominee",
+  "America/Merida",
+  "America/Metlakatla",
+  "America/Mexico_City",
+  "America/Miquelon",
+  "America/Moncton",
+  "America/Monterrey",
+  "America/Montevideo",
+  "America/Montserrat",
+  "America/Nassau",
+  "America/New_York",
+  "America/Nome",
+  "America/Noronha",
+  "America/North_Dakota/Beulah",
+  "America/North_Dakota/Center",
+  "America/North_Dakota/New_Salem",
+  "America/Ojinaga",
+  "America/Panama",
+  "America/Paramaribo",
+  "America/Phoenix",
+  "America/Port-au-Prince",
+  "America/Port_of_Spain",
+  "America/Porto_Velho",
+  "America/Puerto_Rico",
+  "America/Punta_Arenas",
+  "America/Rankin_Inlet",
+  "America/Recife",
+  "America/Regina",
+  "America/Resolute",
+  "America/Rio_Branco",
+  "America/Santarem",
+  "America/Santiago",
+  "America/Santo_Domingo",
+  "America/Sao_Paulo",
+  "America/Scoresbysund",
+  "America/Sitka",
+  "America/St_Barthelemy",
+  "America/St_Johns",
+  "America/St_Kitts",
+  "America/St_Lucia",
+  "America/St_Thomas",
+  "America/St_Vincent",
+  "America/Swift_Current",
+  "America/Tegucigalpa",
+  "America/Thule",
+  "America/Tijuana",
+  "America/Toronto",
+  "America/Tortola",
+  "America/Vancouver",
+  "America/Whitehorse",
+  "America/Winnipeg",
+  "America/Yakutat",
+  "Antarctica/Casey",
+  "Antarctica/Davis",
+  "Antarctica/DumontDUrville",
+  "Antarctica/Macquarie",
+  "Antarctica/Mawson",
+  "Antarctica/McMurdo",
+  "Antarctica/Palmer",
+  "Antarctica/Rothera",
+  "Antarctica/Syowa",
+  "Antarctica/Troll",
+  "Antarctica/Vostok",
+  "Arctic/Longyearbyen",
+  "Asia/Aden",
+  "Asia/Almaty",
+  "Asia/Amman",
+  "Asia/Anadyr",
+  "Asia/Aqtau",
+  "Asia/Aqtobe",
+  "Asia/Ashgabat",
+  "Asia/Atyrau",
+  "Asia/Baghdad",
+  "Asia/Bahrain",
+  "Asia/Baku",
+  "Asia/Bangkok",
+  "Asia/Barnaul",
+  "Asia/Beirut",
+  "Asia/Bishkek",
+  "Asia/Brunei",
+  "Asia/Calcutta",
+  "Asia/Chita",
+  "Asia/Colombo",
+  "Asia/Damascus",
+  "Asia/Dhaka",
+  "Asia/Dili",
+  "Asia/Dubai",
+  "Asia/Dushanbe",
+  "Asia/Famagusta",
+  "Asia/Gaza",
+  "Asia/Hebron",
+  "Asia/Hong_Kong",
+  "Asia/Hovd",
+  "Asia/Irkutsk",
+  "Asia/Jakarta",
+  "Asia/Jayapura",
+  "Asia/Jerusalem",
+  "Asia/Kabul",
+  "Asia/Kamchatka",
+  "Asia/Karachi",
+  "Asia/Katmandu",
+  "Asia/Khandyga",
+  "Asia/Krasnoyarsk",
+  "Asia/Kuala_Lumpur",
+  "Asia/Kuching",
+  "Asia/Kuwait",
+  "Asia/Macau",
+  "Asia/Magadan",
+  "Asia/Makassar",
+  "Asia/Manila",
+  "Asia/Muscat",
+  "Asia/Nicosia",
+  "Asia/Novokuznetsk",
+  "Asia/Novosibirsk",
+  "Asia/Omsk",
+  "Asia/Oral",
+  "Asia/Phnom_Penh",
+  "Asia/Pontianak",
+  "Asia/Pyongyang",
+  "Asia/Qatar",
+  "Asia/Qostanay",
+  "Asia/Qyzylorda",
+  "Asia/Rangoon",
+  "Asia/Riyadh",
+  "Asia/Saigon",
+  "Asia/Sakhalin",
+  "Asia/Samarkand",
+  "Asia/Seoul",
+  "Asia/Shanghai",
+  "Asia/Singapore",
+  "Asia/Srednekolymsk",
+  "Asia/Taipei",
+  "Asia/Tashkent",
+  "Asia/Tbilisi",
+  "Asia/Tehran",
+  "Asia/Thimphu",
+  "Asia/Tokyo",
+  "Asia/Tomsk",
+  "Asia/Ulaanbaatar",
+  "Asia/Urumqi",
+  "Asia/Ust-Nera",
+  "Asia/Vientiane",
+  "Asia/Vladivostok",
+  "Asia/Yakutsk",
+  "Asia/Yekaterinburg",
+  "Asia/Yerevan",
+  "Atlantic/Azores",
+  "Atlantic/Bermuda",
+  "Atlantic/Canary",
+  "Atlantic/Cape_Verde",
+  "Atlantic/Faeroe",
+  "Atlantic/Madeira",
+  "Atlantic/Reykjavik",
+  "Atlantic/South_Georgia",
+  "Atlantic/St_Helena",
+  "Atlantic/Stanley",
+  "Australia/Adelaide",
+  "Australia/Brisbane",
+  "Australia/Broken_Hill",
+  "Australia/Darwin",
+  "Australia/Eucla",
+  "Australia/Hobart",
+  "Australia/Lindeman",
+  "Australia/Lord_Howe",
+  "Australia/Melbourne",
+  "Australia/Perth",
+  "Australia/Sydney",
+  "Europe/Amsterdam",
+  "Europe/Andorra",
+  "Europe/Astrakhan",
+  "Europe/Athens",
+  "Europe/Belgrade",
+  "Europe/Berlin",
+  "Europe/Bratislava",
+  "Europe/Brussels",
+  "Europe/Bucharest",
+  "Europe/Budapest",
+  "Europe/Busingen",
+  "Europe/Chisinau",
+  "Europe/Copenhagen",
+  "Europe/Dublin",
+  "Europe/Gibraltar",
+  "Europe/Guernsey",
+  "Europe/Helsinki",
+  "Europe/Isle_of_Man",
+  "Europe/Istanbul",
+  "Europe/Jersey",
+  "Europe/Kaliningrad",
+  "Europe/Kiev",
+  "Europe/Kirov",
+  "Europe/Lisbon",
+  "Europe/Ljubljana",
+  "Europe/London",
+  "Europe/Luxembourg",
+  "Europe/Madrid",
+  "Europe/Malta",
+  "Europe/Mariehamn",
+  "Europe/Minsk",
+  "Europe/Monaco",
+  "Europe/Moscow",
+  "Europe/Oslo",
+  "Europe/Paris",
+  "Europe/Podgorica",
+  "Europe/Prague",
+  "Europe/Riga",
+  "Europe/Rome",
+  "Europe/Samara",
+  "Europe/San_Marino",
+  "Europe/Sarajevo",
+  "Europe/Saratov",
+  "Europe/Simferopol",
+  "Europe/Skopje",
+  "Europe/Sofia",
+  "Europe/Stockholm",
+  "Europe/Tallinn",
+  "Europe/Tirane",
+  "Europe/Ulyanovsk",
+  "Europe/Vaduz",
+  "Europe/Vatican",
+  "Europe/Vienna",
+  "Europe/Vilnius",
+  "Europe/Volgograd",
+  "Europe/Warsaw",
+  "Europe/Zagreb",
+  "Europe/Zurich",
+  "Indian/Antananarivo",
+  "Indian/Chagos",
+  "Indian/Christmas",
+  "Indian/Cocos",
+  "Indian/Comoro",
+  "Indian/Kerguelen",
+  "Indian/Mahe",
+  "Indian/Maldives",
+  "Indian/Mauritius",
+  "Indian/Mayotte",
+  "Indian/Reunion",
+  "Pacific/Apia",
+  "Pacific/Auckland",
+  "Pacific/Bougainville",
+  "Pacific/Chatham",
+  "Pacific/Easter",
+  "Pacific/Efate",
+  "Pacific/Enderbury",
+  "Pacific/Fakaofo",
+  "Pacific/Fiji",
+  "Pacific/Funafuti",
+  "Pacific/Galapagos",
+  "Pacific/Gambier",
+  "Pacific/Guadalcanal",
+  "Pacific/Guam",
+  "Pacific/Honolulu",
+  "Pacific/Kiritimati",
+  "Pacific/Kosrae",
+  "Pacific/Kwajalein",
+  "Pacific/Majuro",
+  "Pacific/Marquesas",
+  "Pacific/Midway",
+  "Pacific/Nauru",
+  "Pacific/Niue",
+  "Pacific/Norfolk",
+  "Pacific/Noumea",
+  "Pacific/Pago_Pago",
+  "Pacific/Palau",
+  "Pacific/Pitcairn",
+  "Pacific/Ponape",
+  "Pacific/Port_Moresby",
+  "Pacific/Rarotonga",
+  "Pacific/Saipan",
+  "Pacific/Tahiti",
+  "Pacific/Tarawa",
+  "Pacific/Tongatapu",
+  "Pacific/Truk",
+  "Pacific/Wake",
+  "Pacific/Wallis"
+ ]
+}

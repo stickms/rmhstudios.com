@@ -1,0 +1,728 @@
+{
+ "pages": [
+  {
+   "id": "home",
+   "title": "Home",
+   "href": "/",
+   "icon": "Home",
+   "keywords": "feed timeline rmharks posts following",
+   "member": false
+  },
+  {
+   "id": "explore",
+   "title": "Explore & Search",
+   "href": "/explore",
+   "icon": "Compass",
+   "keywords": "search find discover trending explore",
+   "member": false
+  },
+  {
+   "id": "messages",
+   "title": "Messages",
+   "href": "/messages",
+   "icon": "Inbox",
+   "keywords": "inbox dm chat conversations direct",
+   "member": true
+  },
+  {
+   "id": "notifications",
+   "title": "Notifications",
+   "href": "/notifications",
+   "icon": "Bell",
+   "keywords": "alerts mentions activity inbox",
+   "member": true
+  },
+  {
+   "id": "bookmarks",
+   "title": "Bookmarks",
+   "href": "/saves",
+   "icon": "Bookmark",
+   "keywords": "saved posts read later",
+   "member": true
+  },
+  {
+   "id": "library",
+   "title": "Library",
+   "href": "/library",
+   "icon": "Library",
+   "keywords": "books reading documents pdf epub shelves",
+   "member": false
+  },
+  {
+   "id": "communities",
+   "title": "Communities",
+   "href": "/communities",
+   "icon": "Users",
+   "keywords": "groups clubs events spaces live audio rooms rsvp",
+   "member": false
+  },
+  {
+   "id": "store",
+   "title": "Store",
+   "href": "/store",
+   "icon": "ShoppingBag",
+   "keywords": "shop marketplace buy market listings trade sell cosmetics",
+   "member": false
+  },
+  {
+   "id": "arcade",
+   "title": "Arcade Pass",
+   "href": "/arcade",
+   "icon": "Gamepad2",
+   "keywords": "games daily challenge leaderboard ranking create",
+   "member": false
+  },
+  {
+   "id": "predictions",
+   "title": "Predictions",
+   "href": "/predictions",
+   "icon": "TrendingUp",
+   "keywords": "bets markets coins wagers forecasts casino blackjack poker holdem baccarat roulette tables",
+   "member": false
+  },
+  {
+   "id": "games",
+   "title": "Games",
+   "href": "/games",
+   "icon": "Gamepad2",
+   "keywords": "play arcade browser multiplayer puzzle catalog builds",
+   "member": false
+  },
+  {
+   "id": "apps",
+   "title": "Apps",
+   "href": "/apps",
+   "icon": "AppWindow",
+   "keywords": "tools watch listen study type code catalog builds",
+   "member": false
+  },
+  {
+   "id": "create",
+   "title": "Create",
+   "href": "/create",
+   "icon": "Wand2",
+   "keywords": "vibe build ai generate creator studio personas arcade earnings",
+   "member": false
+  },
+  {
+   "id": "achievements",
+   "title": "Achievements",
+   "href": "/progress?tab=achievements",
+   "icon": "Trophy",
+   "keywords": "badges progress streaks journey quests battlepass",
+   "member": true
+  },
+  {
+   "id": "wallet",
+   "title": "Wallet",
+   "href": "/wallet",
+   "icon": "Wallet",
+   "keywords": "coins balance transactions ledger staking vault daily wheel spin",
+   "member": true
+  },
+  {
+   "id": "daily",
+   "title": "Daily Puzzles",
+   "href": "/daily",
+   "icon": "Puzzle",
+   "keywords": "lights out alibi spectrum outcast chainlink impostor globeset puzzle set cards",
+   "member": false
+  },
+  {
+   "id": "blog",
+   "title": "Blog",
+   "href": "/blog",
+   "icon": "Newspaper",
+   "keywords": "articles research posts writing",
+   "member": false
+  },
+  {
+   "id": "news",
+   "title": "News",
+   "href": "/news",
+   "icon": "Newspaper",
+   "keywords": "headlines updates announcements",
+   "member": false
+  },
+  {
+   "id": "study",
+   "title": "Study Decks",
+   "href": "/study",
+   "icon": "BookOpen",
+   "keywords": "flashcards learn revision rmhstudy decks",
+   "member": false
+  },
+  {
+   "id": "psychology",
+   "title": "Psychology",
+   "href": "/rmh-research/psychology",
+   "icon": "BookOpen",
+   "keywords": "research psychologists zeigarnik kahneman flow design why how it works",
+   "member": false
+  },
+  {
+   "id": "roadmap",
+   "title": "Roadmap",
+   "href": "/roadmap",
+   "icon": "Map",
+   "keywords": "plans upcoming features changelog",
+   "member": false
+  },
+  {
+   "id": "pricing",
+   "title": "Pricing",
+   "href": "/store?tab=membership",
+   "icon": "Gem",
+   "keywords": "subscription membership plans upgrade billing stripe",
+   "member": false
+  },
+  {
+   "id": "ranked",
+   "title": "Ranked",
+   "href": "/compete?tab=ranked",
+   "icon": "Trophy",
+   "keywords": "leaderboard elo competitive ladder seasons",
+   "member": false
+  },
+  {
+   "id": "help",
+   "title": "Help",
+   "href": "/help",
+   "icon": "HelpCircle",
+   "keywords": "help support concierge assistant faq questions guide contact",
+   "member": false
+  },
+  {
+   "id": "settings",
+   "title": "Settings",
+   "href": "/settings",
+   "icon": "SlidersHorizontal",
+   "keywords": "settings preferences appearance theme language locale notifications account",
+   "member": false
+  },
+  {
+   "id": "appearance",
+   "title": "Appearance",
+   "href": "/settings/appearance",
+   "icon": "Palette",
+   "keywords": "theme dark mode light mode midnight daylight accent colour color font text size density reduce motion",
+   "member": false
+  },
+  {
+   "id": "notification-settings",
+   "title": "Notification settings",
+   "href": "/settings/notifications",
+   "icon": "Bell",
+   "keywords": "notifications push email alerts mute settings",
+   "member": true
+  },
+  {
+   "id": "security",
+   "title": "Passkeys & Security",
+   "href": "/settings/security",
+   "icon": "KeyRound",
+   "keywords": "passkey webauthn password sign-in settings account sessions devices two factor",
+   "member": true
+  },
+  {
+   "id": "privacy",
+   "title": "Privacy & Data",
+   "href": "/settings/privacy",
+   "icon": "ShieldUser",
+   "keywords": "privacy data export download gdpr delete account erasure settings",
+   "member": true
+  },
+  {
+   "id": "content-settings",
+   "title": "Content preferences",
+   "href": "/settings/content",
+   "icon": "SlidersHorizontal",
+   "keywords": "content preferences feed controls hide bots alt text auto delete posts sensitive settings",
+   "member": true
+  },
+  {
+   "id": "close-friends",
+   "title": "Close Friends",
+   "href": "/settings/privacy#close-friends",
+   "icon": "Users",
+   "keywords": "close friends circle inner circle private audience list settings",
+   "member": true
+  },
+  {
+   "id": "profile-customization",
+   "title": "Profile customization",
+   "href": "/settings/profile",
+   "icon": "Sparkles",
+   "keywords": "profile customize customise cosmetics banner links birthday modules settings",
+   "member": true
+  },
+  {
+   "id": "account-status",
+   "title": "Account status",
+   "href": "/settings/security#account-status",
+   "icon": "ShieldUser",
+   "keywords": "account status standing strikes warnings moderation appeal suspended ban settings",
+   "member": true
+  },
+  {
+   "id": "tournaments",
+   "title": "Tournaments",
+   "href": "/compete?tab=tournaments",
+   "icon": "Trophy",
+   "keywords": "tournament bracket competition compete cup event prize",
+   "member": false
+  },
+  {
+   "id": "speedruns",
+   "title": "Speedruns",
+   "href": "/compete?tab=speedruns",
+   "icon": "Timer",
+   "keywords": "speedrun speed run times records fastest leaderboard",
+   "member": false
+  },
+  {
+   "id": "wagers",
+   "title": "Wagers",
+   "href": "/compete?tab=wagers",
+   "icon": "Coins",
+   "keywords": "wager bet challenge coins head to head",
+   "member": false
+  },
+  {
+   "id": "toolbox",
+   "title": "Toolbox",
+   "href": "/tools",
+   "icon": "SlidersHorizontal",
+   "keywords": "tools utilities word count json formatter regex base64 hash uuid cron contrast converter timestamp time zone date calculator loan tip split password dice random picker teams",
+   "member": false
+  },
+  {
+   "id": "events",
+   "title": "Events",
+   "href": "/communities?tab=events",
+   "icon": "Calendar",
+   "keywords": "events calendar rsvp meetup schedule happening",
+   "member": false
+  },
+  {
+   "id": "spaces",
+   "title": "Spaces",
+   "href": "/communities?tab=spaces",
+   "icon": "Radio",
+   "keywords": "spaces live audio voice rooms talk listen",
+   "member": false
+  },
+  {
+   "id": "shop",
+   "title": "Shop",
+   "href": "/store?tab=shop",
+   "icon": "ShoppingBag",
+   "keywords": "shop cosmetics name colour badges frames buy coins",
+   "member": false
+  },
+  {
+   "id": "market",
+   "title": "Marketplace",
+   "href": "/store?tab=market",
+   "icon": "Store",
+   "keywords": "market marketplace trade sell listings players",
+   "member": false
+  },
+  {
+   "id": "services",
+   "title": "Services",
+   "href": "/services",
+   "icon": "LayoutGrid",
+   "keywords": "services housing homes jobs careers rideshare ride taxi uber restaurant",
+   "member": false
+  },
+  {
+   "id": "rideshare",
+   "title": "RMH Rideshare",
+   "href": "/rmh-cars/rideshare",
+   "icon": "Car",
+   "keywords": "rideshare ride taxi uber lyft driver drive trip car",
+   "member": false
+  },
+  {
+   "id": "med",
+   "title": "RMH Med Schools",
+   "href": "/med",
+   "icon": "GraduationCap",
+   "keywords": "med school medical school md do phd mstp admissions amcas aacomas interview secondary waitlist cycle sdn cycletrack admit",
+   "member": false
+  },
+  {
+   "id": "cars",
+   "title": "RMH Cars",
+   "href": "/rmh-cars",
+   "icon": "Car",
+   "keywords": "cars fleet vehicles models 3d",
+   "member": false
+  },
+  {
+   "id": "fashion",
+   "title": "RMH Fashion",
+   "href": "/rmh-fashion",
+   "icon": "Shirt",
+   "keywords": "fashion couture clothes wardrobe outfit style 3d collections lookbook",
+   "member": false
+  },
+  {
+   "id": "ventures",
+   "title": "RMH Ventures",
+   "href": "/ventures",
+   "icon": "Rocket",
+   "keywords": "ventures capital datacenter pmc adaptive intelligence deeplink brands company",
+   "member": false
+  },
+  {
+   "id": "developer",
+   "title": "Developer API",
+   "href": "/developer",
+   "icon": "Terminal",
+   "keywords": "developer api keys rest openapi docs integration webhooks",
+   "member": false
+  },
+  {
+   "id": "earnings",
+   "title": "Creator earnings",
+   "href": "/create/earnings",
+   "icon": "Wallet",
+   "keywords": "creator studio earnings tips payouts redeem analytics",
+   "member": true
+  },
+  {
+   "id": "emoji-packs",
+   "title": "Emoji packs",
+   "href": "/emoji-packs",
+   "icon": "Smile",
+   "keywords": "emoji stickers packs custom reactions",
+   "member": false
+  },
+  {
+   "id": "history",
+   "title": "History",
+   "href": "/history",
+   "icon": "History",
+   "keywords": "history recently viewed watched played continue resume",
+   "member": true
+  },
+  {
+   "id": "drafts",
+   "title": "Drafts",
+   "href": "/drafts",
+   "icon": "FileText",
+   "keywords": "drafts unsent posts scheduled saved",
+   "member": true
+  },
+  {
+   "id": "recap",
+   "title": "Weekly recap",
+   "href": "/progress?tab=week",
+   "icon": "Sparkles",
+   "keywords": "recap weekly summary stats wrapped year review",
+   "member": true
+  }
+ ],
+ "games": [
+  {
+   "id": "hearthworks",
+   "title": "Hearthworks",
+   "href": "/hearthworks",
+   "keywords": "City Builder Farming Cooking Relaxing Build a cozy town, farm and forage, cook and sell, in one world you plan from above."
+  },
+  {
+   "id": "industrial-messiah",
+   "title": "Industrial Messiah",
+   "href": "/games/industrial-messiah",
+   "keywords": "Factory Co-op Multiplayer Open World 3D Industrialize paradise, alone or with up to eight. Gather manna, build the factory, ride the serpents."
+  },
+  {
+   "id": "rmhbox",
+   "title": "RMH Box",
+   "href": "/rmhbox",
+   "keywords": "Multiplayer Party Minigames Join a lobby and play 16+ party minigames with friends."
+  },
+  {
+   "id": "altair",
+   "title": "Altair",
+   "href": "/altair",
+   "keywords": "Action Roguelike Multiplayer Survive the swarm on a deep-space mining rig, with weapons that fire themselves."
+  },
+  {
+   "id": "daily-puzzles",
+   "title": "Daily Puzzles",
+   "href": "/daily",
+   "keywords": "Puzzle Daily Brain Games Seven daily brain games, fresh at midnight EST: Lights Out, Alibi, Spectrum and more."
+  },
+  {
+   "id": "versecraft",
+   "title": "Versecraft",
+   "href": "/versecraft",
+   "keywords": "Visual Novel AI-Generated Romance Poetry A visual novel that writes a new emotional story every time. Share your seed."
+  },
+  {
+   "id": "slice-it",
+   "title": "Slice It!",
+   "href": "/slice-it",
+   "keywords": "Arcade Rhythm Action A neon rhythm game where you slice through every beat."
+  },
+  {
+   "id": "velum2099",
+   "title": "VELUM2099",
+   "href": "/velum2099",
+   "keywords": "Simulation Driving 3D Cyberpunk Run timed deliveries across a neon city and outrun the police."
+  },
+  {
+   "id": "synapse-storm",
+   "title": "Synapse Storm",
+   "href": "/synapse-storm",
+   "keywords": "Action Puzzle Fast-paced Juggle a storm of micro-challenges. Stay sharp."
+  },
+  {
+   "id": "temple-of-joy",
+   "title": "Temple of Joy",
+   "href": "/temple-of-joy",
+   "keywords": "Idle Clicker Prestige Minigames A golden idle clicker about building an unreasonable amount of gladness."
+  },
+  {
+   "id": "neon-driftway",
+   "title": "Neon Driftway",
+   "href": "/neon-driftway",
+   "keywords": "Arcade Racing 3D VR A first-person 3D highway racer, steered from the driver’s seat."
+  },
+  {
+   "id": "laundry-sort",
+   "title": "Laundry Sort",
+   "href": "/laundry-sort",
+   "keywords": "Multiplayer Physics 3D Catch simulated cloth garments mid-air and sort them by wash."
+  },
+  {
+   "id": "void-breaker",
+   "title": "Void Breaker",
+   "href": "/void-breaker",
+   "keywords": "Arcade Shooter 3D Survival An obsidian-and-gold arena shooter. Collect shards, dash, slow time, detonate."
+  },
+  {
+   "id": "kowloon-knockout",
+   "title": "Kowloon Knockout",
+   "href": "/kowloon-knockout",
+   "keywords": "Fighting Multiplayer 3D A neon 3D brawler in 90s Hong Kong. Combos, and up to 4-player free-for-all or teams."
+  },
+  {
+   "id": "vega",
+   "title": "Project Vega",
+   "href": "/vega",
+   "keywords": "Strategy Tower Defense Horror Single-player A clinical-horror tower defense. Hold the corridor against the specimens, wave by wave, to containment."
+  },
+  {
+   "id": "signal-forge",
+   "title": "Signal Forge",
+   "href": "/signal-forge",
+   "keywords": "Roguelike Deckbuilder Rhythm Strategy A rhythmic roguelike deckbuilder. Land your cards on the phrase, bank the heat, fire the Forge Burst."
+  },
+  {
+   "id": "cursed-logic",
+   "title": "Cursed Logic",
+   "href": "/cursed-logic",
+   "keywords": "Strategy Duel Roguelite Mind Games A mind-game duel against rogue Protocols that lie. Read their tells, climb nine duels, reach the root."
+  },
+  {
+   "id": "house-always-wins",
+   "title": "House Always Wins",
+   "href": "/house-always-wins",
+   "keywords": "Metroidvania Platformer Narrative Pixel Art A dark casino metroidvania. Explore the abandoned Mirage Royale and outwit The House."
+  },
+  {
+   "id": "dream-rift",
+   "title": "Dream Rift",
+   "href": "/dream-rift",
+   "keywords": "Bullet Hell Multiplayer Danmaku Pixel Art A danmaku bullet hell across three dream worlds, solo or up to 4-player co-op."
+  },
+  {
+   "id": "gabriels-horn",
+   "title": "Gabriel's Horn",
+   "href": "/gabriels-horn",
+   "keywords": "Multiplayer Card Game Bluffing Party A bluffing card game where you can’t see your own dice. Spot the liar, hold the fewest cards."
+  },
+  {
+   "id": "nightrail",
+   "title": "Nightrail",
+   "href": "/nightrail",
+   "keywords": "Arcade Racing 3D Trick Scoring An on-rails trick racer. Your courier train never slows: drift, land tricks, deliver."
+  },
+  {
+   "id": "keelsong",
+   "title": "Keelsong",
+   "href": "/keelsong",
+   "keywords": "Survival Co-op Multiplayer 3D Co-op survival on a dried-up sea floor. Cut singing salt, fly mothwings and outrun the keelback."
+  },
+  {
+   "id": "rmh-tf2",
+   "title": "Team Fortress 2",
+   "href": "/tf2/play",
+   "keywords": "Valve FPS Multiplayer Beta Team Fortress 2 in your browser: all nine classes, online or offline against bots."
+  },
+  {
+   "id": "half-life-2",
+   "title": "Half-Life 2",
+   "href": "/half-life-2",
+   "keywords": "Valve FPS Single-player Beta The opening of Half-Life 2, Point Insertion, on a clean-room browser engine."
+  },
+  {
+   "id": "portal",
+   "title": "Portal",
+   "href": "/portal",
+   "keywords": "Valve FPS Single-player Beta Portal’s first test chambers, in your browser. Place linked portals and walk through them."
+  },
+  {
+   "id": "csgo",
+   "title": "Counter-Strike: Global Offensive",
+   "href": "/csgo",
+   "keywords": "Valve FPS Multiplayer Beta Counter-Strike: Global Offensive in your browser: bomb defusal or deathmatch on Dust II, against bots or friends."
+  }
+ ],
+ "apps": [
+  {
+   "id": "rmhtube",
+   "title": "RMH Tube",
+   "href": "/rmhtube",
+   "keywords": "Watch Party Real-time Beta Watch videos together in sync. Make a room, queue media, chat."
+  },
+  {
+   "id": "rmhtype",
+   "title": "RMH Type",
+   "href": "/rmhtype",
+   "keywords": "Typing Multiplayer Competitive Beta Test your typing speed solo or race friends in real time."
+  },
+  {
+   "id": "rmhmusic",
+   "title": "RMH Music",
+   "href": "/rmhmusic",
+   "keywords": "Music Learning Piano Guitar MIDI Beta Learn piano and guitar by playing into a microphone, MIDI keyboard, computer keyboard or on-screen keys. Read notes with spaced repetition, find them on the fretboard and keyboard, match pitch, train your ear for intervals and chords, play chords, and practise rhythm with a metronome."
+  },
+  {
+   "id": "rmhstudy",
+   "title": "RMH Study",
+   "href": "/rmhstudy",
+   "keywords": "Pomodoro Study Productivity Beta Study together with synced Pomodoro timers, focus tracking and flashcards."
+  },
+  {
+   "id": "rmh-tf2-hud",
+   "title": "TF2 HUD Editor",
+   "href": "/tf2/hud-editor",
+   "keywords": "TF2 HUD Editor Beta Edit a custom Team Fortress 2 HUD with a live preview, then download it ready to install."
+  },
+  {
+   "id": "rmh-tf2-loadout",
+   "title": "TF2 Loadout Previewer",
+   "href": "/tf2/loadout",
+   "keywords": "TF2 Loadout 3D Beta Dress every Team Fortress 2 class in weapons, cosmetics, paints and unusuals, and see it in 3D."
+  },
+  {
+   "id": "studio",
+   "title": "RMH Studio",
+   "href": "/studio",
+   "keywords": "DAW Music Production Beta Make beats in your browser: multi-track DAW with synths, drums, effects and samples."
+  },
+  {
+   "id": "rmhcode",
+   "title": "RMH Code",
+   "href": "/rmhcode",
+   "keywords": "AI CLI Developer Tools Beta An AI coding assistant. Build with Claude and publish to User Builds."
+  },
+  {
+   "id": "rmh-strategies",
+   "title": "RMH Strategies",
+   "href": "/strategies",
+   "keywords": "Puzzles Community Reputation Beta The coalition command center: daily puzzles, a tiered safehouse, reputation, Sahur Mode."
+  },
+  {
+   "id": "rmhladder",
+   "title": "RMH Ladder",
+   "href": "/rmhladder",
+   "keywords": "Careers Jobs Early Career AI Beta Verified internships, new-grad programs and early-career roles, from official sources."
+  },
+  {
+   "id": "rmhcalculator",
+   "title": "RMH Calculator",
+   "href": "/rmhcalculator",
+   "keywords": "Calculator Graphing AI Beta A graphing and scientific calculator with live reasoning, graphs included."
+  },
+  {
+   "id": "rmhhomes",
+   "title": "RMHHomes",
+   "href": "/homes",
+   "keywords": "Housing Search Maps Beta A housing marketplace: member posts and real listings on one map. Filter and save."
+  },
+  {
+   "id": "dunesday",
+   "title": "Dunesday",
+   "href": "/dunesday",
+   "keywords": "Planner Movies AI Plan an MCU + Dune marathon that ends before Doomsday and Dune: Part Three."
+  },
+  {
+   "id": "rmhcharacters",
+   "title": "RMH Dungeons & Finders",
+   "href": "/rmhcharacters",
+   "keywords": "Tabletop D&D Pathfinder AI Beta Build and run D&D 5e and Pathfinder 2e characters, with a rules advisor."
+  },
+  {
+   "id": "rmexchange",
+   "title": "RMexcHange",
+   "href": "/rmexchange",
+   "keywords": "Trading Simulation API Beta Day-trade 20 parody stocks and 3 RMH coins on a live, simulated exchange."
+  },
+  {
+   "id": "mjify",
+   "title": "MJify",
+   "href": "/mjify",
+   "keywords": "Image Morph Tool New Turn any image into Marlon Jack."
+  }
+ ],
+ "styles": [
+  {
+   "id": "default",
+   "label": "Day",
+   "icon": "☀",
+   "group": "RMH",
+   "bg": "#efeeea"
+  },
+  {
+   "id": "graphite",
+   "label": "Night",
+   "icon": "◐",
+   "group": "RMH",
+   "bg": "#0a0c0f"
+  }
+ ],
+ "fonts": {
+  "defaults": {
+   "main": "neue-montreal",
+   "reading": "same",
+   "mono": "dm-mono"
+  },
+  "text": [
+   "neue-montreal",
+   "dm-sans",
+   "inter",
+   "geist",
+   "ibm-plex-sans",
+   "public-sans",
+   "charter",
+   "source-serif-4",
+   "literata",
+   "newsreader",
+   "lora",
+   "merriweather",
+   "spectral"
+  ],
+  "mono": [
+   "dm-mono",
+   "jetbrains-mono",
+   "geist-mono",
+   "ibm-plex-mono"
+  ]
+ }
+}

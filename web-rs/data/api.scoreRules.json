@@ -1,0 +1,91 @@
+[
+ {
+  "id": "synapse-storm",
+  "label": "Synapse Storm",
+  "maxScore": 5000000,
+  "maxScorePerSecond": 3000,
+  "minDurationMs": 3000,
+  "direction": "higher-is-better",
+  "progressLabel": "Combo",
+  "maxProgress": 10000
+ },
+ {
+  "id": "neon-driftway",
+  "label": "Neon Driftway",
+  "maxScore": 5000000,
+  "maxScorePerSecond": 4000,
+  "minDurationMs": 3000,
+  "direction": "higher-is-better",
+  "progressLabel": "Distance",
+  "maxProgress": 1000000
+ },
+ {
+  "id": "void-breaker",
+  "label": "Void Breaker",
+  "maxScore": 10000000,
+  "maxScorePerSecond": 5000,
+  "minDurationMs": 3000,
+  "direction": "higher-is-better",
+  "progressLabel": "Wave",
+  "maxProgress": 500
+ },
+ {
+  "id": "vega",
+  "label": "Project Vega",
+  "maxScore": 470000,
+  "maxScorePerSecond": 400,
+  "minDurationMs": 3000,
+  "direction": "higher-is-better",
+  "progressLabel": "Wave",
+  "maxProgress": 100
+ },
+ {
+  "id": "signal-forge",
+  "label": "Signal Forge",
+  "maxScore": 100000,
+  "maxScorePerSecond": 1000,
+  "minDurationMs": 3000,
+  "direction": "higher-is-better",
+  "progressLabel": "Floor",
+  "maxProgress": 24
+ },
+ {
+  "id": "cursed-logic",
+  "label": "Cursed Logic",
+  "maxScore": 150000,
+  "direction": "higher-is-better",
+  "progressLabel": "Duels",
+  "maxProgress": 9
+ },
+ {
+  "id": "nightrail",
+  "label": "Nightrail",
+  "maxScore": 4000000,
+  "maxScorePerSecond": 12000,
+  "minDurationMs": 5000,
+  "direction": "higher-is-better",
+  "progressLabel": "Distance",
+  "maxProgress": 50000
+ },
+ {
+  "id": "void-breaker-boss-rush",
+  "label": "Void Breaker Boss Rush",
+  "unlisted": true,
+  "maxScore": 10000000,
+  "maxScorePerSecond": 5000,
+  "minDurationMs": 20000,
+  "direction": "higher-is-better",
+  "progressLabel": "Bosses",
+  "maxProgress": 8
+ },
+ {
+  "id": "temple-of-joy-efficiency",
+  "label": "Temple of Joy efficiency",
+  "unlisted": true,
+  "maxScore": 31000,
+  "minDurationMs": 3600000,
+  "direction": "higher-is-better",
+  "progressLabel": "Hours played",
+  "maxProgress": 1000000
+ }
+]

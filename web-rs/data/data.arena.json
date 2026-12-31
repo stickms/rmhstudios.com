@@ -1,0 +1,77 @@
+{
+ "ranked": [
+  {
+   "id": "altair",
+   "name": "Altair"
+  },
+  {
+   "id": "rmhbox",
+   "name": "RMH Box"
+  },
+  {
+   "id": "signal-forge",
+   "name": "Signal Forge"
+  },
+  {
+   "id": "vega",
+   "name": "Vega"
+  },
+  {
+   "id": "void-breaker",
+   "name": "Void Breaker"
+  },
+  {
+   "id": "neon-driftway",
+   "name": "Neon Driftway"
+  },
+  {
+   "id": "dream-rift",
+   "name": "Dream Rift"
+  },
+  {
+   "id": "laundry-sort",
+   "name": "Laundry Sort"
+  },
+  {
+   "id": "synapse-storm",
+   "name": "Synapse Storm"
+  }
+ ],
+ "handicap": [
+  "void-breaker"
+ ],
+ "wager": [
+  {
+   "id": "rmhtype",
+   "title": "RMHType",
+   "authoritative": true
+  },
+  {
+   "id": "slice-it",
+   "title": "Slice It!",
+   "authoritative": false
+  },
+  {
+   "id": "kowloon-knockout",
+   "title": "Kowloon Knockout",
+   "authoritative": false
+  },
+  {
+   "id": "void-breaker",
+   "title": "Void Breaker",
+   "authoritative": false
+  },
+  {
+   "id": "synapse-storm",
+   "title": "Synapse Storm",
+   "authoritative": false
+  },
+  {
+   "id": "neon-driftway",
+   "title": "Neon Driftway",
+   "authoritative": false
+  }
+ ],
+ "minStake": 5,
+ "maxStake": 100000
+}

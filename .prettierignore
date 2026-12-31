@@ -3758,3 +3758,6 @@ docs/announcements/
 # Numbers recorded from the TypeScript for the Rust tests (machine-written).
 web-rs/crates/source-sim/tests/fixtures/
 web-rs/crates/source-sim/src/game/data/*.json
+
+# Taken from the build as it is (scripts/web-rs/snapshot.ts).
+web-rs/data/

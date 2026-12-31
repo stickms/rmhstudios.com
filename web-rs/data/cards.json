@@ -1,0 +1,402 @@
+{
+ "/": {
+  "file": "default",
+  "version": "planet-1"
+ },
+ "/games": {
+  "file": "games",
+  "version": "planet-1"
+ },
+ "/apps": {
+  "file": "apps",
+  "version": "planet-1"
+ },
+ "/blog": {
+  "file": "blog",
+  "version": "planet-1"
+ },
+ "/elections": {
+  "file": "elections",
+  "version": "planet-1"
+ },
+ "/news": {
+  "file": "news",
+  "version": "planet-1"
+ },
+ "/news/stories": {
+  "file": "news-stories",
+  "version": "planet-1"
+ },
+ "/rmhladder": {
+  "file": "rmhladder",
+  "version": "planet-1"
+ },
+ "/library": {
+  "file": "library",
+  "version": "planet-1"
+ },
+ "/daily": {
+  "file": "daily",
+  "version": "planet-1"
+ },
+ "/market": {
+  "file": "market",
+  "version": "planet-1"
+ },
+ "/store": {
+  "file": "pricing",
+  "version": "planet-1"
+ },
+ "/leaderboard": {
+  "file": "leaderboard",
+  "version": "planet-1"
+ },
+ "/rmh-capital": {
+  "file": "rmh-capital",
+  "version": "planet-1"
+ },
+ "/rmh-datacenter": {
+  "file": "rmh-datacenter",
+  "version": "planet-1"
+ },
+ "/rmh-research": {
+  "file": "rmh-research",
+  "version": "planet-1"
+ },
+ "/rmh-pmc": {
+  "file": "rmh-pmc",
+  "version": "planet-1"
+ },
+ "/deeplink": {
+  "file": "deeplink",
+  "version": "dl-1"
+ },
+ "/ventures": {
+  "file": "ventures",
+  "version": "planet-1"
+ },
+ "/med": {
+  "file": "med",
+  "version": "med-1"
+ },
+ "/med/live": {
+  "file": "med-live",
+  "version": "med-1"
+ },
+ "/deadlock": {
+  "file": "deadlock",
+  "version": "dlk-1"
+ },
+ "/communities": {
+  "file": "communities",
+  "version": "planet-1"
+ },
+ "/groups": {
+  "file": "groups",
+  "version": "planet-1"
+ },
+ "/create/builds": {
+  "file": "user-builds",
+  "version": "planet-1"
+ },
+ "/create/personas": {
+  "file": "personas",
+  "version": "planet-1"
+ },
+ "/create": {
+  "file": "create",
+  "version": "planet-1"
+ },
+ "/builds": {
+  "file": "user-builds",
+  "version": "planet-1"
+ },
+ "/developer": {
+  "file": "developer",
+  "version": "planet-1"
+ },
+ "/rmh-research/psychology": {
+  "file": "psychology",
+  "version": "planet-1"
+ },
+ "/site-history": {
+  "file": "site-history",
+  "version": "planet-1"
+ },
+ "/progress": {
+  "file": "progress",
+  "version": "planet-1"
+ },
+ "/arcade": {
+  "file": "arcade",
+  "version": "planet-1"
+ },
+ "/compete": {
+  "file": "compete",
+  "version": "planet-1"
+ },
+ "/connections": {
+  "file": "connections",
+  "version": "planet-1"
+ },
+ "/lights-out/boards": {
+  "file": "lights-out-boards",
+  "version": "planet-1"
+ },
+ "/quotes": {
+  "file": "quotes",
+  "version": "planet-1"
+ },
+ "/rmhbox-packs": {
+  "file": "rmhbox-packs",
+  "version": "planet-1"
+ },
+ "/kaikaidebtcounter": {
+  "file": "kaikaidebtcounter",
+  "version": "planet-1"
+ },
+ "/explore": {
+  "file": "explore",
+  "version": "planet-1"
+ },
+ "/sections": {
+  "file": "sections",
+  "version": "planet-1"
+ },
+ "/strategies": {
+  "file": "strategies",
+  "version": "planet-1"
+ },
+ "/controller": {
+  "file": "controller",
+  "version": "planet-1"
+ },
+ "/help": {
+  "file": "help",
+  "version": "planet-1"
+ },
+ "/roadmap": {
+  "file": "roadmap",
+  "version": "planet-1"
+ },
+ "/jams": {
+  "file": "jams",
+  "version": "planet-1"
+ },
+ "/rings": {
+  "file": "rings",
+  "version": "planet-1"
+ },
+ "/rmh-cars": {
+  "file": "cars",
+  "version": "planet-1"
+ },
+ "/rmh-fashion": {
+  "file": "fashion",
+  "version": "planet-1"
+ },
+ "/rebar-rutabaga": {
+  "file": "rebar-rutabaga",
+  "version": "planet-1"
+ },
+ "/services": {
+  "file": "services",
+  "version": "planet-1"
+ },
+ "/homes/rent-split": {
+  "file": "rent-split",
+  "version": "planet-1"
+ },
+ "/homes": {
+  "file": "homes",
+  "version": "planet-1"
+ },
+ "/rmh-cars/rideshare": {
+  "file": "rideshare",
+  "version": "planet-1"
+ },
+ "/tf2/play": {
+  "file": "tf2-play",
+  "version": "planet-1"
+ },
+ "/tf2/workshop": {
+  "file": "tf2-workshop",
+  "version": "planet-1"
+ },
+ "/tf2/loadout": {
+  "file": "tf2-loadout",
+  "version": "planet-1"
+ },
+ "/tf2/hud-editor": {
+  "file": "tf2-hud-editor",
+  "version": "planet-1"
+ },
+ "/tf2": {
+  "file": "tf2",
+  "version": "planet-1"
+ },
+ "/predictions": {
+  "file": "predictions",
+  "version": "planet-1"
+ },
+ "/qotd": {
+  "file": "qotd",
+  "version": "planet-1"
+ },
+ "/tools": {
+  "file": "tools",
+  "version": "planet-1"
+ },
+ "/photo-of-the-day": {
+  "file": "photo-of-the-day",
+  "version": "planet-1"
+ },
+ "/calendar": {
+  "file": "calendar",
+  "version": "planet-1"
+ },
+ "/when": {
+  "file": "when",
+  "version": "planet-1"
+ },
+ "/canvas": {
+  "file": "canvas",
+  "version": "planet-1"
+ },
+ "/museum": {
+  "file": "museum",
+  "version": "planet-1"
+ },
+ "/emoji-packs": {
+  "file": "emoji-packs",
+  "version": "planet-1"
+ },
+ "/study": {
+  "file": "study",
+  "version": "planet-1"
+ },
+ "/slice-it": {
+  "file": "slice-it",
+  "version": "planet-1"
+ },
+ "/rmhbox": {
+  "file": "rmhbox",
+  "version": "planet-1"
+ },
+ "/rmhcalculator": {
+  "file": "rmhcalculator",
+  "version": "calc-1"
+ },
+ "/dunesday": {
+  "file": "dunesday",
+  "version": "planet-1"
+ },
+ "/design": {
+  "file": "design",
+  "version": "planet-1"
+ },
+ "/adaptive-intelligence": {
+  "file": "adaptive-intelligence",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/fly": {
+  "file": "ai-fly",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/lab": {
+  "file": "ai-lab",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/models": {
+  "file": "ai-models",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/models/lif": {
+  "file": "ai-model-lif",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/models/izhikevich": {
+  "file": "ai-model-izhikevich",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/models/hodgkin-huxley": {
+  "file": "ai-model-hodgkin-huxley",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/models/multicompartment": {
+  "file": "ai-model-multicompartment",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/models/rate": {
+  "file": "ai-model-rate",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/simulations": {
+  "file": "ai-simulations",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/simulations/brunel-2000": {
+  "file": "ai-sim-brunel-2000",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/simulations/potjans-diesmann": {
+  "file": "ai-sim-potjans-diesmann",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/simulations/c-elegans": {
+  "file": "ai-sim-c-elegans",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/simulations/hh-dt-study": {
+  "file": "ai-sim-hh-dt-study",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/simulations/neuromorphic-port": {
+  "file": "ai-sim-neuromorphic-port",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/emulator": {
+  "file": "ai-emulator",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/method": {
+  "file": "ai-method",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/ledger": {
+  "file": "ai-ledger",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/compute": {
+  "file": "ai-compute",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/neuromorphic": {
+  "file": "ai-neuromorphic",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/ethics": {
+  "file": "ai-ethics",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/open-problems": {
+  "file": "ai-open-problems",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/careers": {
+  "file": "ai-careers",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/contact": {
+  "file": "ai-contact",
+  "version": "ai-1"
+ },
+ "/adaptive-intelligence/credits": {
+  "file": "ai-credits",
+  "version": "ai-1"
+ },
+ "/credits": {
+  "file": "credits",
+  "version": "planet-1"
+ }
+}

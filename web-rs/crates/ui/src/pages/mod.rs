@@ -2158,6 +2158,7 @@ pub static PAGES: &[Page] = &[
         parts: &["arena"],
         asks: Some(arena::asks),
         member_asks: Some(arena::member_asks),
+        then: Some(arena::then),
         data: Some("arena"),
         draw: arena::page,
         ..PAGE
@@ -2171,6 +2172,7 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["arena"],
         asks: Some(arena::wager_asks),
+        member_asks: Some(arena::wager_member_asks),
         draw: arena::wager_page,
         ..PAGE
     },
@@ -3328,6 +3330,19 @@ const SERVICE_TABS: [&str; 6] = ["homes", "rmhladder", "rideshare", "restaurant"
 const VENTURE_TABS: [&str; 7] =
     ["rmh-capital", "rmh-datacenter", "rmh-pmc", "rmh-research", "adaptive-intelligence", "deeplink", "elections"];
 
+/// `/es/wallet` is `/wallet`: only some pages have an address per language, and React's root route sends the rest to
+/// their own (`app/routes/__root.tsx`). None for every other address.
+fn without_needless_language(path: &str) -> Option<String> {
+    let rest = URL_LOCALES.into_iter().find_map(|code| {
+        let rest = path.strip_prefix('/')?.strip_prefix(code)?;
+        (rest.is_empty() || rest.starts_with('/')).then_some(rest)
+    })?;
+    // One slash and no backslash, so that `/es//elsewhere` never leads off the site (`stripUrlLocale`).
+    let page = ["/", rest.trim_start_matches(['/', '\\'])].concat();
+    let trimmed = page.trim_end_matches('/');
+    (!crate::i18n::is_localized(if trimmed.is_empty() { "/" } else { trimmed })).then_some(page)
+}
+
 /// Where an address that has moved leads, as React's routes redirect it.
 pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
     let tab = || {
@@ -3335,6 +3350,10 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
         Some(address.query("tab")?.to_owned())
     };
     let to = |status, to: &str| Some((status, to.to_owned()));
+    if let Some(page) = without_needless_language(path) {
+        let had = query.filter(|query| !query.is_empty()).map(|query| ["?", query].concat()).unwrap_or_default();
+        return Some((307, [page, had].concat()));
+    }
     match path {
         // The page is one of an address: React writes the empty `url` in (app/routes/_site/out.tsx).
         "/out" if !query.unwrap_or_default().split('&').any(|part| part == "url" || part.starts_with("url=")) => {
@@ -3579,6 +3598,18 @@ fn without_marks(html: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_language_is_dropped_from_the_address_of_a_page_that_has_none() {
+        let to = |path, query| redirect(path, query).map(|(_, to)| to);
+        assert_eq!(to("/es/wallet", None).as_deref(), Some("/wallet"));
+        assert_eq!(to("/ar/quotes", Some("page=2")).as_deref(), Some("/quotes?page=2"));
+        assert_eq!(to("/es//elsewhere.example", None).as_deref(), Some("/elsewhere.example"));
+        assert_eq!(to("/es/\\elsewhere.example", None).as_deref(), Some("/elsewhere.example"));
+        for path in ["/es", "/es/", "/es/privacy", "/es/games/", "/esports", "/wallet"] {
+            assert_eq!(to(path, None), None, "{path}");
+        }
+    }
 
     #[test]
     fn only_a_page_with_an_address_per_language_answers_at_one() {

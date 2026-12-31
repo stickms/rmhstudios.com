@@ -1,0 +1,66 @@
+{
+ "category": [
+  [
+   "RCE",
+   "Remote code execution"
+  ],
+  [
+   "AUTH_BYPASS",
+   "Authentication bypass / account takeover"
+  ],
+  [
+   "ACCESS_CONTROL",
+   "Broken access control / IDOR"
+  ],
+  [
+   "SSRF",
+   "Server-side request forgery (SSRF)"
+  ],
+  [
+   "INJECTION",
+   "Injection (SQL / command)"
+  ],
+  [
+   "XSS",
+   "Cross-site scripting (XSS)"
+  ],
+  [
+   "PAYMENTS",
+   "Payment / entitlement manipulation"
+  ],
+  [
+   "DATA_EXPOSURE",
+   "Sensitive data / secret exposure"
+  ],
+  [
+   "CSRF",
+   "Cross-site request forgery (CSRF)"
+  ],
+  [
+   "OPEN_REDIRECT",
+   "Open redirect / phishing"
+  ],
+  [
+   "OTHER",
+   "Something else"
+  ]
+ ],
+ "severity": [
+  [
+   "critical",
+   "Critical"
+  ],
+  [
+   "high",
+   "High"
+  ],
+  [
+   "medium",
+   "Medium"
+  ],
+  [
+   "low",
+   "Low"
+  ]
+ ]
+}

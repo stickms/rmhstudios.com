@@ -1,10 +1,10 @@
 //! A shared RMexcHange trade (`app/routes/_site/rmexchange.trade.$id.tsx`, `components/feed/TradeShareCard.tsx`): the
-//! card a member posted, at its own address. A card the viewer may not read is React's, which says it is not there.
+//! card a member posted, at its own address. A card the viewer may not read is not found, as React says it.
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Answers, Drawn, Head, Image, drawn};
+use super::{Answers, Drawn, Head, Image, Said, drawn};
 use crate::address::{Address, segment};
 use crate::avatar;
 use crate::calc::trade::{grouped, held, percent, spark};
@@ -12,6 +12,7 @@ use crate::dates::{Day, Moment};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::link::localized;
+use crate::ui::astray::{Kind, astray};
 use crate::ui::{Size, Variant};
 
 const W: f64 = 320.0;
@@ -60,6 +61,15 @@ pub fn asks(address: &Address) -> Vec<String> {
     vec![["/api/rmexchange/trade/", &segment(address.param("id"))].concat()]
 }
 
+/// `components/errors/NotFound.tsx`.
+fn missing(path: String) -> Option<Drawn> {
+    let t = use_t("c-ui");
+    let title = t.s("astray-missing-title", "Nothing is at this address");
+    let said = t.s("astray-missing-body", "It may have moved or been removed.");
+    let head = Head { title: "RMH Studios".to_owned(), path, noindex: true, no_canonical: true, ..Head::default() };
+    Some(drawn(astray(Kind::Missing, title, said, None))?.with_head(head).with_status(404))
+}
+
 /// A time as the server writes it; `browser/gifting.rs` writes it again in the reader's own.
 fn at(ms: i64) -> impl IntoView + use<> {
     let moment = Moment::from_ms(ms);
@@ -69,7 +79,7 @@ fn at(ms: i64) -> impl IntoView + use<> {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
-    let found: Answer = answers.found(0)?;
+    let Said::Found(found) = answers.said::<Answer>(0)? else { return missing(address.path.to_string()) };
     let card = found.card;
     let t = use_t("rmexchange");
     let open = card.status == "open";

@@ -1,0 +1,1178 @@
+{
+ "UNAUTHORIZED": {
+  "i18n": "errors:unauthorized",
+  "text": "Sign in to continue"
+ },
+ "FORBIDDEN": {
+  "i18n": "errors:forbidden",
+  "text": "You don't have access to this"
+ },
+ "UPGRADE_REQUIRED": {
+  "i18n": "errors:upgradeRequired",
+  "text": "This feature needs a membership"
+ },
+ "INVALID_INPUT": {
+  "i18n": "errors:invalidInput",
+  "text": "Check the form and try again"
+ },
+ "NOT_FOUND": {
+  "i18n": "errors:notFound",
+  "text": "That doesn't exist (or was removed)"
+ },
+ "CONFLICT": {
+  "i18n": "errors:conflict",
+  "text": "Someone else changed this first"
+ },
+ "GONE": {
+  "i18n": "errors:gone",
+  "text": "That has expired"
+ },
+ "RATE_LIMITED": {
+  "i18n": "errors:rateLimited",
+  "text": "Slow down for a moment"
+ },
+ "QUOTA_EXCEEDED": {
+  "i18n": "errors:quotaExceeded",
+  "text": "You're out of storage"
+ },
+ "QUERY_BUDGET_EXCEEDED": {
+  "i18n": "errors:queryBudget",
+  "text": "That request was too expensive to serve"
+ },
+ "INSUFFICIENT_COINS": {
+  "i18n": "errors:insufficientCoins",
+  "text": "You don't have enough coins"
+ },
+ "STAKE_LIMIT_REACHED": {
+  "i18n": "errors:stakeLimit",
+  "text": "You've reached the limit you set"
+ },
+ "SELF_EXCLUDED": {
+  "i18n": "errors:selfExcluded",
+  "text": "You've excluded yourself from staking coins"
+ },
+ "COOL_OFF_ACTIVE": {
+  "i18n": "errors:coolOff",
+  "text": "You're taking a break from staking coins"
+ },
+ "RECOVERY_HOLD": {
+  "i18n": "errors:recoveryHold",
+  "text": "This account's password was reset recently. Coin transfers, payout changes and redemptions are paused for 72 hours."
+ },
+ "SPEND_BUDGET_REACHED": {
+  "i18n": "spending-budget:overBudget",
+  "text": "This would go over your monthly budget"
+ },
+ "AI_UNAVAILABLE": {
+  "i18n": "errors:aiUnavailable",
+  "text": "AI features are offline"
+ },
+ "AI_BUDGET_EXCEEDED": {
+  "i18n": "errors:aiBudget",
+  "text": "You've used this month's AI allowance"
+ },
+ "STORAGE_UNAVAILABLE": {
+  "i18n": "errors:storageUnavailable",
+  "text": "Uploads are temporarily unavailable"
+ },
+ "INTERNAL": {
+  "i18n": "errors:internal",
+  "text": "Something went wrong on our side"
+ },
+ "EVENT_FULL": {
+  "i18n": "errors:eventFull",
+  "text": "This event is full"
+ },
+ "WAITLIST_CLOSED": {
+  "i18n": "errors:waitlistClosed",
+  "text": "The waitlist is closed"
+ },
+ "WAITLIST_FULL": {
+  "i18n": "errors:waitlistFull",
+  "text": "The waitlist is full"
+ },
+ "EVENT_CANCELED": {
+  "i18n": "errors:eventCanceled",
+  "text": "This event was canceled"
+ },
+ "EVENT_DATE_SKIPPED": {
+  "i18n": "errors:eventDateSkipped",
+  "text": "This date was skipped"
+ },
+ "RSVP_FAILED": {
+  "i18n": "errors:rsvpFailed",
+  "text": "Could not update RSVP"
+ },
+ "EVENT_DATES_HOST_ONLY": {
+  "i18n": "errors:eventDatesHostOnly",
+  "text": "Only the host or a co-host can change dates"
+ },
+ "EVENT_DATE_LOCKED": {
+  "i18n": "errors:eventDateLocked",
+  "text": "That date cannot be changed"
+ },
+ "EVENT_UPDATE_FAILED": {
+  "i18n": "errors:eventUpdateFailed",
+  "text": "That update could not be posted"
+ },
+ "COMMUNITY_POST_JOIN_REQUIRED": {
+  "i18n": "errors:communityPostJoinRequired",
+  "text": "Join the community to post in it"
+ },
+ "COMMUNITY_JOIN_REQUIRED": {
+  "i18n": "errors:communityJoinRequired",
+  "text": "Join the community first"
+ },
+ "COMMUNITY_FLAIR_REQUIRED": {
+  "i18n": "errors:communityFlairRequired",
+  "text": "Choose a flair for your post — this community requires one."
+ },
+ "COMMUNITY_MODS_ONLY": {
+  "i18n": "errors:communityModsOnly",
+  "text": "Only community mods can do that"
+ },
+ "COMMUNITY_SANCTION_SELF": {
+  "i18n": "errors:communitySanctionSelf",
+  "text": "You can't sanction yourself"
+ },
+ "COMMUNITY_OWNER_PROTECTED": {
+  "i18n": "errors:communityOwnerProtected",
+  "text": "The owner can't be banned or timed out"
+ },
+ "COMMUNITY_MOD_SANCTION_OWNER_ONLY": {
+  "i18n": "errors:communityModSanctionOwnerOnly",
+  "text": "Only the owner can sanction a mod"
+ },
+ "COMMUNITY_NOT_A_MEMBER": {
+  "i18n": "errors:communityNotAMember",
+  "text": "Not a member"
+ },
+ "COMMUNITY_MEMBER_NOT_FOUND": {
+  "i18n": "errors:communityMemberNotFound",
+  "text": "Member not found"
+ },
+ "COMMUNITY_RULE_NOT_FOUND": {
+  "i18n": "errors:communityRuleNotFound",
+  "text": "Rule not found"
+ },
+ "COMMUNITY_ALREADY_MEMBER": {
+  "i18n": "errors:communityAlreadyMember",
+  "text": "You are already a member"
+ },
+ "COMMUNITY_IS_OPEN": {
+  "i18n": "errors:communityIsOpen",
+  "text": "This community is open: just join it"
+ },
+ "COMMUNITY_CREATOR_CANNOT_LEAVE": {
+  "i18n": "errors:communityCreatorCannotLeave",
+  "text": "The creator cannot leave the community"
+ },
+ "COMMUNITY_INVITE_INVALID": {
+  "i18n": "errors:communityInviteInvalid",
+  "text": "This invite isn't valid"
+ },
+ "COMMUNITY_INVITES_PRIVATE_ONLY": {
+  "i18n": "errors:communityInvitesPrivateOnly",
+  "text": "Only private communities have invite links"
+ },
+ "COMMUNITY_INVITE_LIMIT": {
+  "i18n": "errors:communityInviteLimit",
+  "text": "A community can have at most {{max}} live invite links"
+ },
+ "COMMUNITY_ANNOUNCE_MODS_ONLY": {
+  "i18n": "errors:communityAnnounceModsOnly",
+  "text": "Only mods can post announcements"
+ },
+ "COMMUNITY_OWNER_ROLE_LOCKED": {
+  "i18n": "errors:communityOwnerRoleLocked",
+  "text": "The owner's role can't be changed"
+ },
+ "COMMUNITY_ADMIN_ROLE_LOCKED": {
+  "i18n": "errors:communityAdminRoleLocked",
+  "text": "Can't change an admin"
+ },
+ "COMMUNITY_OWNER_NOT_REMOVABLE": {
+  "i18n": "errors:communityOwnerNotRemovable",
+  "text": "The owner can't be removed"
+ },
+ "COMMUNITY_MOD_REMOVE_OWNER_ONLY": {
+  "i18n": "errors:communityModRemoveOwnerOnly",
+  "text": "Only the owner can remove a mod"
+ },
+ "COMMUNITY_NOT_ALLOWED": {
+  "i18n": "errors:communityNotAllowed",
+  "text": "Not allowed"
+ },
+ "COMMUNITY_MACRO_LIMIT": {
+  "i18n": "errors:communityMacroLimit",
+  "text": "Macro limit reached"
+ },
+ "COMMUNITY_BANNED": {
+  "i18n": "community-bans:refusal-ban-open",
+  "text": "You are banned from this community until a moderator lifts it.",
+  "withDate": {
+   "i18n": "community-bans:refusal-ban-until",
+   "text": "You are banned from this community until {{date}}."
+  }
+ },
+ "COMMUNITY_TIMED_OUT": {
+  "i18n": "community-bans:refusal-timeout-open",
+  "text": "You are timed out of this community. You can read but not post.",
+  "withDate": {
+   "i18n": "community-bans:refusal-timeout-until",
+   "text": "You are timed out of this community until {{date}}. You can read but not post."
+  }
+ },
+ "GROUP_OWNER_ONLY": {
+  "i18n": "errors:groupOwnerOnly",
+  "text": "Only the owner can do that"
+ },
+ "GROUP_NOT_ALLOWED": {
+  "i18n": "errors:groupNotAllowed",
+  "text": "You can't do that"
+ },
+ "GROUP_OWNER_ABOVE_ADMINS": {
+  "i18n": "errors:groupOwnerAboveAdmins",
+  "text": "The owner is already above admins"
+ },
+ "GROUP_ADMIN_LIMIT": {
+  "i18n": "errors:groupAdminLimit",
+  "text": "A group can have {{max}} admins"
+ },
+ "GROUP_USE_LEAVE": {
+  "i18n": "errors:groupUseLeave",
+  "text": "Use leave instead"
+ },
+ "GROUP_ALREADY_OWNER": {
+  "i18n": "errors:groupAlreadyOwner",
+  "text": "You already own this group"
+ },
+ "GROUP_INVITE_UNUSABLE": {
+  "i18n": "errors:groupInviteUnusable",
+  "text": "This invite can't be used"
+ },
+ "GROUP_TOO_MANY": {
+  "i18n": "errors:groupTooMany",
+  "text": "You are in too many groups"
+ },
+ "GROUP_NEEDS_MEMBER": {
+  "i18n": "errors:groupNeedsMember",
+  "text": "Add at least one other member"
+ },
+ "GROUP_INVITE_LIMIT": {
+  "i18n": "errors:groupInviteLimit",
+  "text": "A group can have {{max}} invite links at a time"
+ },
+ "GROUP_NOT_A_MEMBER": {
+  "i18n": "errors:groupNotAMember",
+  "text": "Not a member"
+ },
+ "GROUP_ONE_TO_ONE_ONLY": {
+  "i18n": "errors:groupOneToOneOnly",
+  "text": "Receipts and typing indicators only apply to one-to-one chats"
+ },
+ "CONVERSATION_NOT_FOUND": {
+  "i18n": "errors:conversationNotFound",
+  "text": "Conversation not found"
+ },
+ "MESSAGE_NOT_FOUND": {
+  "i18n": "errors:messageNotFound",
+  "text": "Message not found"
+ },
+ "MESSAGE_REQUEST_NOT_FOUND": {
+  "i18n": "errors:messageRequestNotFound",
+  "text": "Request not found"
+ },
+ "MESSAGE_USER_NOT_FOUND": {
+  "i18n": "errors:messageUserNotFound",
+  "text": "User not found"
+ },
+ "MESSAGE_NOT_ACCEPTING": {
+  "i18n": "errors:messageNotAccepting",
+  "text": "This user is not accepting messages."
+ },
+ "MESSAGE_FOLLOWS_ONLY": {
+  "i18n": "errors:messageFollowsOnly",
+  "text": "This user only accepts messages from people they follow."
+ },
+ "MESSAGE_NO_LONGER_ALLOWED": {
+  "i18n": "errors:messageNoLongerAllowed",
+  "text": "You can no longer message this person"
+ },
+ "MESSAGE_SELF": {
+  "i18n": "errors:messageSelf",
+  "text": "Cannot message yourself"
+ },
+ "MESSAGE_TOO_FAST": {
+  "i18n": "errors:messageTooFast",
+  "text": "You're sending messages too quickly. Please slow down."
+ },
+ "MESSAGE_PAYLOAD_TOO_LARGE": {
+  "i18n": "errors:messagePayloadTooLarge",
+  "text": "Message payload too large"
+ },
+ "MESSAGE_EMOJI_INVALID": {
+  "i18n": "errors:messageEmojiInvalid",
+  "text": "Invalid emoji"
+ },
+ "MESSAGE_IMAGE_INVALID": {
+  "i18n": "errors:messageImageInvalid",
+  "text": "Invalid image reference"
+ },
+ "MESSAGE_REQUEST_TEXT_ONLY": {
+  "i18n": "errors:messageRequestTextOnly",
+  "text": "A message request can only contain text."
+ },
+ "MESSAGE_NO_LONGER_ACCEPTING": {
+  "i18n": "errors:messageNoLongerAccepting",
+  "text": "This user is no longer accepting messages."
+ },
+ "MESSAGE_COULD_NOT_SEND": {
+  "i18n": "errors:messageCouldNotSend",
+  "text": "The message could not be sent"
+ },
+ "VOICE_TOO_LARGE": {
+  "i18n": "errors:voiceTooLarge",
+  "text": "That recording is too large."
+ },
+ "VOICE_MISSING": {
+  "i18n": "errors:voiceMissing",
+  "text": "No recording provided"
+ },
+ "VOICE_LENGTH_INVALID": {
+  "i18n": "errors:voiceLengthInvalid",
+  "text": "Invalid recording length"
+ },
+ "AUDIO_FORMAT_UNSUPPORTED": {
+  "i18n": "errors:audioFormatUnsupported",
+  "text": "That audio format is not supported."
+ },
+ "ACCOUNT_SUSPENDED": {
+  "i18n": "errors:accountSuspended",
+  "text": "Your account is suspended"
+ },
+ "SAVED_REPLY_LIMIT": {
+  "i18n": "errors:savedReplyLimit",
+  "text": "You can keep up to {{max}} saved replies"
+ },
+ "SAVED_REPLY_NOT_FOUND": {
+  "i18n": "errors:savedReplyNotFound",
+  "text": "Saved reply not found"
+ },
+ "FORWARD_NOTHING": {
+  "i18n": "errors:forwardNothing",
+  "text": "Nothing to forward"
+ },
+ "FORWARD_KIND_BLOCKED": {
+  "i18n": "errors:forwardKindBlocked",
+  "text": "This kind of message can't be forwarded"
+ },
+ "FORWARD_ONE_CHAT_ONLY": {
+  "i18n": "errors:forwardOneChatOnly",
+  "text": "Messages forwarded many times can only go to one chat at a time"
+ },
+ "CHAT_NOT_FOUND": {
+  "i18n": "errors:chatNotFound",
+  "text": "Chat not found"
+ },
+ "CHAT_FOLDER_NOT_FOUND": {
+  "i18n": "errors:chatFolderNotFound",
+  "text": "Folder not found"
+ },
+ "CHAT_FOLDER_LIMIT": {
+  "i18n": "errors:chatFolderLimit",
+  "text": "You can have up to {{max}} folders"
+ },
+ "CHAT_FOLDER_FULL": {
+  "i18n": "errors:chatFolderFull",
+  "text": "That folder is full"
+ },
+ "CHAT_PIN_LIMIT": {
+  "i18n": "errors:chatPinLimit",
+  "text": "You can pin up to {{max}} messages"
+ },
+ "CHAT_POLL_NOT_FOUND": {
+  "i18n": "errors:chatPollNotFound",
+  "text": "No such poll"
+ },
+ "CHAT_POLL_OPTION_INVALID": {
+  "i18n": "errors:chatPollOptionInvalid",
+  "text": "Invalid option"
+ },
+ "CHAT_THREAD_NOT_FOUND": {
+  "i18n": "errors:chatThreadNotFound",
+  "text": "Thread not found"
+ },
+ "CHAT_CHECKLIST_NOT_FOUND": {
+  "i18n": "errors:chatChecklistNotFound",
+  "text": "Checklist not found"
+ },
+ "TIP_SELF": {
+  "i18n": "errors:tipSelf",
+  "text": "You can't tip yourself"
+ },
+ "TIP_RECIPIENT_NOT_FOUND": {
+  "i18n": "errors:tipRecipientNotFound",
+  "text": "Recipient not found"
+ },
+ "COINS_NOT_ENOUGH": {
+  "i18n": "errors:coinsNotEnough",
+  "text": "Not enough coins"
+ },
+ "PRICE_CHANGED": {
+  "i18n": "errors:priceChanged",
+  "text": "The price changed. Check the new price and try again"
+ },
+ "BUILD_NOT_FOUND": {
+  "i18n": "errors:buildNotFound",
+  "text": "Build not found"
+ },
+ "BUILD_RELEASE_OWNER_ONLY": {
+  "i18n": "errors:buildReleaseOwnerOnly",
+  "text": "Only the build’s owner can publish a release"
+ },
+ "BUILD_RELEASE_DELETE_OWNER_ONLY": {
+  "i18n": "errors:buildReleaseDeleteOwnerOnly",
+  "text": "Only the build’s owner can delete a release"
+ },
+ "BUILD_VERSION_EXISTS": {
+  "i18n": "errors:buildVersionExists",
+  "text": "This build already has that version"
+ },
+ "BUILD_RELEASE_NOT_FOUND": {
+  "i18n": "errors:buildReleaseNotFound",
+  "text": "Release not found"
+ },
+ "BUILD_PICTURES_OWNER_ONLY": {
+  "i18n": "errors:buildPicturesOwnerOnly",
+  "text": "Only the build’s owner can add pictures"
+ },
+ "BUILD_SCREENSHOTS_OWNER_ONLY": {
+  "i18n": "errors:buildScreenshotsOwnerOnly",
+  "text": "Only the build’s owner can change screenshots"
+ },
+ "BUILD_PRICE_CHANGED": {
+  "i18n": "errors:buildPriceChanged",
+  "text": "The price of this build changed. Check the new price and try again"
+ },
+ "FILE_MISSING": {
+  "i18n": "errors:fileMissing",
+  "text": "No file provided"
+ },
+ "STUDY_DECK_FULL": {
+  "i18n": "errors:studyDeckFull",
+  "text": "Deck is full"
+ },
+ "STUDY_DECK_LIMIT": {
+  "i18n": "errors:studyDeckLimit",
+  "text": "Too many decks"
+ },
+ "STUDY_DECK_NOT_FOUND": {
+  "i18n": "errors:studyDeckNotFound",
+  "text": "Deck not found"
+ },
+ "STUDY_DECK_OWN": {
+  "i18n": "errors:studyDeckOwn",
+  "text": "You already own this deck"
+ },
+ "STUDY_CARD_INVALID": {
+  "i18n": "errors:studyCardInvalid",
+  "text": "Invalid card"
+ },
+ "STUDY_PICTURE_INVALID": {
+  "i18n": "errors:studyPictureInvalid",
+  "text": "Invalid picture"
+ },
+ "STUDY_PICTURE_REUPLOAD": {
+  "i18n": "errors:studyPictureReupload",
+  "text": "Upload the picture again"
+ },
+ "STUDY_PICTURE_ANIMATED": {
+  "i18n": "errors:studyPictureAnimated",
+  "text": "Use a still picture, not an animated one"
+ },
+ "STUDY_PICTURE_CARD_LIMIT": {
+  "i18n": "errors:studyPictureCardLimit",
+  "text": "Too many cards carry a picture"
+ },
+ "STUDY_SOUND_INVALID": {
+  "i18n": "errors:studySoundInvalid",
+  "text": "Invalid sound"
+ },
+ "STUDY_SOUND_REUPLOAD": {
+  "i18n": "errors:studySoundReupload",
+  "text": "Upload the sound again"
+ },
+ "STUDY_SOUND_CARD_LIMIT": {
+  "i18n": "errors:studySoundCardLimit",
+  "text": "Too many cards carry a sound"
+ },
+ "STUDY_SOUND_TOO_LARGE": {
+  "i18n": "errors:studySoundTooLarge",
+  "text": "That sound is too large. Keep it under 512 KB."
+ },
+ "STUDY_SOUND_TOO_LONG": {
+  "i18n": "errors:studySoundTooLong",
+  "text": "A sound can be up to 15 seconds."
+ },
+ "STUDY_UPLOAD_LIMIT": {
+  "i18n": "errors:studyUploadLimit",
+  "text": "Daily upload limit reached."
+ },
+ "STUDY_IMPORT_INVALID": {
+  "i18n": "errors:studyImportInvalid",
+  "text": "Invalid import"
+ },
+ "STUDY_FOLDER_LIMIT": {
+  "i18n": "errors:studyFolderLimit",
+  "text": "Too many folders"
+ },
+ "STUDY_NAME_TAKEN": {
+  "i18n": "errors:studyNameTaken",
+  "text": "Name taken"
+ },
+ "STUDY_NAME_INVALID": {
+  "i18n": "errors:studyNameInvalid",
+  "text": "Invalid name"
+ },
+ "STUDY_TUTOR_OFFLINE": {
+  "i18n": "errors:studyTutorOffline",
+  "text": "AI tutor is not configured"
+ },
+ "STUDY_TUTOR_SLOW": {
+  "i18n": "errors:studyTutorSlow",
+  "text": "Slow down a moment"
+ },
+ "HANDLE_COOLDOWN": {
+  "i18n": "errors:handleCooldown",
+  "text": "You can only change your handle once every 30 days"
+ },
+ "HANDLE_TAKEN": {
+  "i18n": "errors:handleTaken",
+  "text": "This handle is already taken"
+ },
+ "HANDLE_RECLAIM_BLOCKED": {
+  "i18n": "errors:handleReclaimBlocked",
+  "text": "That handle was released recently and is not available yet"
+ },
+ "HANDLE_UNCHANGED": {
+  "i18n": "errors:handleUnchanged",
+  "text": "That is already your handle"
+ },
+ "ACCOUNT_NOT_FOUND": {
+  "i18n": "errors:accountNotFound",
+  "text": "Account not found"
+ },
+ "FOLLOW_SELF": {
+  "i18n": "errors:followSelf",
+  "text": "Cannot follow yourself"
+ },
+ "FOLLOW_BLOCKED": {
+  "i18n": "errors:followBlocked",
+  "text": "You cannot follow this member"
+ },
+ "POST_NOT_FOUND": {
+  "i18n": "errors:postNotFound",
+  "text": "Post not found"
+ },
+ "POST_LOCKED": {
+  "i18n": "errors:postLocked",
+  "text": "This post is locked"
+ },
+ "POST_UNLOCK_TO_DRAFT": {
+  "i18n": "errors:postUnlockToDraft",
+  "text": "Unlock this post to draft a reply."
+ },
+ "POST_EMPTY": {
+  "i18n": "errors:postEmpty",
+  "text": "Post cannot be empty"
+ },
+ "POST_QUOTED_NOT_FOUND": {
+  "i18n": "errors:postQuotedNotFound",
+  "text": "Quoted post not found"
+ },
+ "POST_REPLY_LIMITED": {
+  "i18n": "errors:postReplyLimited",
+  "text": "The author limited who can reply to this post"
+ },
+ "POST_THREAD_TOO_SHORT": {
+  "i18n": "errors:postThreadTooShort",
+  "text": "A thread needs at least 2 posts"
+ },
+ "POST_IMAGE_TOO_LARGE": {
+  "i18n": "errors:postImageTooLarge",
+  "text": "That image is too large."
+ },
+ "POST_IMAGE_MISSING": {
+  "i18n": "errors:postImageMissing",
+  "text": "No image provided"
+ },
+ "AI_DRAFT_UNAVAILABLE": {
+  "i18n": "errors:aiDraftUnavailable",
+  "text": "AI drafting is not available right now."
+ },
+ "TOURNAMENT_NOT_FOUND": {
+  "i18n": "errors:tournamentNotFound",
+  "text": "Tournament not found"
+ },
+ "TOURNAMENT_MATCH_NOT_FOUND": {
+  "i18n": "errors:tournamentMatchNotFound",
+  "text": "Match not found"
+ },
+ "TOURNAMENT_NOT_YOUR_MATCH": {
+  "i18n": "errors:tournamentNotYourMatch",
+  "text": "Not your match"
+ },
+ "TOURNAMENT_ONLY_PLAYERS": {
+  "i18n": "errors:tournamentOnlyPlayers",
+  "text": "Only the two players can do this"
+ },
+ "TOURNAMENT_HOST_ONLY": {
+  "i18n": "errors:tournamentHostOnly",
+  "text": "Only the host can do this"
+ },
+ "TOURNAMENT_NOT_LIVE": {
+  "i18n": "errors:tournamentNotLive",
+  "text": "Tournament is not live"
+ },
+ "TOURNAMENT_MATCH_NOT_READY": {
+  "i18n": "errors:tournamentMatchNotReady",
+  "text": "Match is not ready"
+ },
+ "TOURNAMENT_FULL": {
+  "i18n": "errors:tournamentFull",
+  "text": "Tournament is full"
+ },
+ "TOURNAMENT_NO_CHECKIN": {
+  "i18n": "errors:tournamentNoCheckin",
+  "text": "This tournament has no check-in"
+ },
+ "TOURNAMENT_RESULT_ANSWERED": {
+  "i18n": "errors:tournamentResultAnswered",
+  "text": "This result was already answered"
+ },
+ "TOURNAMENT_RESULT_SETTLED": {
+  "i18n": "errors:tournamentResultSettled",
+  "text": "This result was already settled"
+ },
+ "TOURNAMENT_RESULT_DISPUTED": {
+  "i18n": "errors:tournamentResultDisputed",
+  "text": "This result is disputed; the host decides it"
+ },
+ "TOURNAMENT_REGISTRATION_CLOSED": {
+  "i18n": "errors:tournamentRegistrationClosed",
+  "text": "Registration is closed"
+ },
+ "TOURNAMENT_CHECKIN_CLOSED": {
+  "i18n": "errors:tournamentCheckinClosed",
+  "text": "Check-in is closed"
+ },
+ "TOURNAMENT_CHECKIN_NOT_OPEN": {
+  "i18n": "errors:tournamentCheckinNotOpen",
+  "text": "Check-in has not opened yet"
+ },
+ "TOURNAMENT_NOT_REGISTERED": {
+  "i18n": "errors:tournamentNotRegistered",
+  "text": "You are not registered"
+ },
+ "TOURNAMENT_ALREADY_REGISTERED": {
+  "i18n": "errors:tournamentAlreadyRegistered",
+  "text": "Already registered"
+ },
+ "TOURNAMENT_SEEDING_LOCKED": {
+  "i18n": "errors:tournamentSeedingLocked",
+  "text": "Seeding is locked once the tournament starts"
+ },
+ "TOURNAMENT_WITHDRAW_AFTER_START": {
+  "i18n": "errors:tournamentWithdrawAfterStart",
+  "text": "Cannot withdraw after start"
+ },
+ "TOURNAMENT_ALREADY_STARTED": {
+  "i18n": "errors:tournamentAlreadyStarted",
+  "text": "Already started"
+ },
+ "TOURNAMENT_TOO_FEW": {
+  "i18n": "errors:tournamentTooFew",
+  "text": "Not enough players to start"
+ },
+ "TOURNAMENT_ENTRY_FEE_COINS": {
+  "i18n": "errors:tournamentEntryFeeCoins",
+  "text": "Not enough coins for the entry fee"
+ },
+ "TOURNAMENT_OVER": {
+  "i18n": "errors:tournamentOver",
+  "text": "This tournament is over"
+ },
+ "TOURNAMENT_ACCOUNT_RESTRICTED": {
+  "i18n": "errors:tournamentAccountRestricted",
+  "text": "Your account is restricted"
+ },
+ "TOURNAMENT_NO_RESULT_TO_CONFIRM": {
+  "i18n": "errors:tournamentNoResultToConfirm",
+  "text": "There is no result to confirm"
+ },
+ "TOURNAMENT_NO_RESULT_TO_DISPUTE": {
+  "i18n": "errors:tournamentNoResultToDispute",
+  "text": "There is no result to dispute"
+ },
+ "TOURNAMENT_NO_RESULT_TO_WITHDRAW": {
+  "i18n": "errors:tournamentNoResultToWithdraw",
+  "text": "There is no result to withdraw"
+ },
+ "TOURNAMENT_OWN_REPORT_CONFIRM": {
+  "i18n": "errors:tournamentOwnReportConfirm",
+  "text": "You cannot confirm your own report"
+ },
+ "TOURNAMENT_OWN_REPORT_DISPUTE": {
+  "i18n": "errors:tournamentOwnReportDispute",
+  "text": "You cannot dispute your own report"
+ },
+ "TOURNAMENT_PROPOSAL_EXPIRED": {
+  "i18n": "errors:tournamentProposalExpired",
+  "text": "The proposed time has passed"
+ },
+ "TOURNAMENT_PROPOSAL_CHANGED": {
+  "i18n": "errors:tournamentProposalChanged",
+  "text": "The proposal changed"
+ },
+ "TOURNAMENT_BAD_WINNER": {
+  "i18n": "errors:tournamentBadWinner",
+  "text": "Winner must be in this match"
+ },
+ "EVENT_NOT_FOUND": {
+  "i18n": "errors:eventNotFound",
+  "text": "Not found"
+ },
+ "DEADLOCK_UPSTREAM_UNAVAILABLE": {
+  "i18n": "errors:deadlockUpstreamUnavailable",
+  "text": "The Deadlock stats service is not answering. Try again in a few minutes."
+ },
+ "DEADLOCK_ACCOUNT_UNREADABLE": {
+  "i18n": "errors:deadlockAccountUnreadable",
+  "text": "Enter a Steam profile link, a SteamID64 or an account id."
+ },
+ "DEADLOCK_ALREADY_TRACKED": {
+  "i18n": "errors:deadlockAlreadyTracked",
+  "text": "That account is already on the RMH Stack."
+ },
+ "DEADLOCK_STACK_FULL": {
+  "i18n": "errors:deadlockStackFull",
+  "text": "The RMH Stack is full. Remove a member first."
+ },
+ "DEADLOCK_BUILD_NO_HERO": {
+  "i18n": "errors:deadlockBuildNoHero",
+  "text": "Pick a hero for the build."
+ },
+ "DEADLOCK_BUILD_NO_NAME": {
+  "i18n": "errors:deadlockBuildNoName",
+  "text": "Give the build a name."
+ },
+ "DEADLOCK_BUILD_NO_ITEMS": {
+  "i18n": "errors:deadlockBuildNoItems",
+  "text": "Add at least one item to the build."
+ },
+ "DEADLOCK_BUILD_LIMIT": {
+  "i18n": "errors:deadlockBuildLimit",
+  "text": "You have {{max}} builds, the most one member can keep. Delete one to make another."
+ },
+ "DEADLOCK_BUILD_IMPORT_UNREADABLE": {
+  "i18n": "errors:deadlockBuildImportUnreadable",
+  "text": "Paste an in-game build id, a share code or a link to a build here."
+ },
+ "DEADLOCK_BUILD_NOT_FOUND": {
+  "i18n": "errors:deadlockBuildNotFound",
+  "text": "No build matches that. An in-game build may be private or deleted."
+ },
+ "MEDSCHOOLS_SHARING_UNAVAILABLE": {
+  "i18n": "errors:medschoolsSharingUnavailable",
+  "text": "Sharing is not available right now"
+ },
+ "MEDSCHOOLS_ACCOUNT_TOO_NEW": {
+  "i18n": "errors:medschoolsAccountTooNew",
+  "text": "Sharing needs an account at least {{days}} days old"
+ },
+ "MEDSCHOOLS_DUPLICATE": {
+  "i18n": "errors:medschoolsDuplicate",
+  "text": "That school is already in this cycle"
+ },
+ "MEDSCHOOLS_CAP": {
+  "i18n": "errors:medschoolsCap",
+  "text": "You can track up to {{max}} schools in one cycle"
+ },
+ "MEDSCHOOLS_LIST_CAP": {
+  "i18n": "errors:medschoolsListCap",
+  "text": "You can keep up to {{max}} lists"
+ },
+ "MEDSCHOOLS_ITEM_CAP": {
+  "i18n": "errors:medschoolsItemCap",
+  "text": "A list holds up to {{max}} schools"
+ },
+ "MEDSCHOOLS_LIST_DUPLICATE": {
+  "i18n": "errors:medschoolsListDuplicate",
+  "text": "That school is already on this list"
+ },
+ "MEDSCHOOLS_STALE_ORDER": {
+  "i18n": "errors:medschoolsStaleOrder",
+  "text": "Your lists changed in another tab. Reload to see them"
+ },
+ "MEDSCHOOLS_QA_DAILY_CAP": {
+  "i18n": "errors:medschoolsQaDailyCap",
+  "text": "You have used today's questions. Try again tomorrow"
+ },
+ "MEDSCHOOLS_QA_BUSY": {
+  "i18n": "errors:medschoolsQaBusy",
+  "text": "Your last question is still being answered. Try again in a minute"
+ },
+ "MEDSCHOOLS_QA_PAUSED": {
+  "i18n": "errors:medschoolsQaPaused",
+  "text": "Questions are paused right now"
+ },
+ "MEDSCHOOLS_QA_LIMIT_PENDING": {
+  "i18n": "errors:medschoolsQaLimitPending",
+  "text": "You already have a request waiting for review"
+ },
+ "MEDSCHOOLS_QA_LIMIT_WAIT": {
+  "i18n": "errors:medschoolsQaLimitWait",
+  "text": "A recent request was declined. You can ask again after the date shown on the page"
+ },
+ "MEDSCHOOLS_QA_LIMIT_NOT_NEEDED": {
+  "i18n": "errors:medschoolsQaLimitNotNeeded",
+  "text": "Your account already has a higher limit than a request can give"
+ },
+ "MEDSCHOOLS_IMPORT_UNSUPPORTED": {
+  "i18n": "errors:medschoolsImportUnsupported",
+  "text": "That file could not be read. Use a spreadsheet (.xlsx or .csv), a Word document (.docx), a PDF or a text file"
+ },
+ "MEDSCHOOLS_IMPORT_TOO_LARGE": {
+  "i18n": "errors:medschoolsImportTooLarge",
+  "text": "That file is over 2 MB. Export just the sheet with your dates and try again"
+ },
+ "MEDSCHOOLS_IMPORT_EMPTY": {
+  "i18n": "errors:medschoolsImportEmpty",
+  "text": "No application dates were found in that file"
+ },
+ "PARTY_FULL": {
+  "i18n": "errors:partyFull",
+  "text": "This party is full"
+ },
+ "PARTY_LIMIT": {
+  "i18n": "errors:partyLimit",
+  "text": "You have reached the limit for parties"
+ },
+ "PARTY_SYSTEM_MISMATCH": {
+  "i18n": "errors:partySystemMismatch",
+  "text": "That character is for a different game than this party"
+ },
+ "PARTY_JOIN_REFUSED": {
+  "i18n": "errors:partyJoinRefused",
+  "text": "You cannot join this party"
+ },
+ "PARTY_ALREADY_MEMBER": {
+  "i18n": "errors:partyAlreadyMember",
+  "text": "You are already in this party"
+ },
+ "PARTY_ORDER_CHANGED": {
+  "i18n": "errors:partyOrderChanged",
+  "text": "The turn order changed. Reload it and try again"
+ },
+ "LIGHTS_OUT_BOARD_LIMIT": {
+  "i18n": "errors:lightsOutBoardLimit",
+  "text": "You have reached the limit for new boards"
+ },
+ "LIGHTS_OUT_BOARD_UNPLAYABLE": {
+  "i18n": "errors:lightsOutBoardUnplayable",
+  "text": "A board must be solvable in at least three moves"
+ },
+ "STUDIO_SHARE_LIMIT": {
+  "i18n": "errors:studioShareLimit",
+  "text": "You can have {{max}} shared links at a time. Stop sharing one to make another."
+ },
+ "READ_ALONG_CAP": {
+  "i18n": "errors:readAlongCap",
+  "text": "A community can have {{max}} active read-alongs"
+ },
+ "READ_ALONG_FULL": {
+  "i18n": "errors:readAlongFull",
+  "text": "This read-along has {{max}} readers and is full"
+ },
+ "READ_ALONG_STARTED": {
+  "i18n": "errors:readAlongStarted",
+  "text": "The first part has opened, so the parts can no longer be changed"
+ },
+ "READ_ALONG_ENDED": {
+  "i18n": "errors:readAlongEnded",
+  "text": "This read-along has ended"
+ },
+ "DECK_EDITOR_ALREADY": {
+  "i18n": "errors:deckEditorAlready",
+  "text": "This member is already invited"
+ },
+ "DECK_EDITOR_COPY": {
+  "i18n": "errors:deckEditorCopy",
+  "text": "A copy of another member's deck can't have editors"
+ },
+ "DECK_EDITOR_FULL": {
+  "i18n": "errors:deckEditorFull",
+  "text": "A deck can have at most {{max}} editors"
+ },
+ "DECK_EDITOR_INVITES_FULL": {
+  "i18n": "errors:deckEditorInvitesFull",
+  "text": "You can have at most {{max}} invitations waiting"
+ },
+ "DECK_EDITOR_UNAVAILABLE": {
+  "i18n": "errors:deckEditorUnavailable",
+  "text": "This member can't be invited"
+ },
+ "TYPE_CHALLENGE_RACED": {
+  "i18n": "errors:typeChallengeRaced",
+  "text": "This race has already been run"
+ },
+ "TYPE_CHALLENGE_UNAVAILABLE": {
+  "i18n": "errors:typeChallengeUnavailable",
+  "text": "This member can't be challenged"
+ },
+ "TYPE_CHALLENGE_PASSAGE": {
+  "i18n": "errors:typeChallengePassage",
+  "text": "That passage can't be sent as a challenge"
+ },
+ "TYPE_CHALLENGE_NO_RUN": {
+  "i18n": "errors:typeChallengeNoRun",
+  "text": "Set a best run on that passage first"
+ },
+ "TYPE_CHALLENGE_FULL": {
+  "i18n": "errors:typeChallengeFull",
+  "text": "You can have at most {{max}} challenges waiting"
+ },
+ "TYPE_CHALLENGE_PAIR_FULL": {
+  "i18n": "errors:typeChallengePairFull",
+  "text": "You already have {{max}} challenges waiting for this member"
+ },
+ "LISTING_PHOTO_ALT_TOO_LONG": {
+  "i18n": "errors:listingPhotoAltTooLong",
+  "text": "A photo description can have at most {{max}} characters"
+ },
+ "LISTING_PHOTO_NOT_SITE": {
+  "i18n": "errors:listingPhotoNotSite",
+  "text": "Use photos uploaded to this listing"
+ },
+ "MEDSCHOOLS_LIST_IMPORT_EMPTY": {
+  "i18n": "errors:medschoolsListImportEmpty",
+  "text": "No medical schools were found in that file"
+ },
+ "MEDSCHOOLS_LIST_IMPORT_UNSUPPORTED": {
+  "i18n": "errors:medschoolsListImportUnsupported",
+  "text": "That file could not be read. Use a spreadsheet (.xlsx or .csv), a Word document (.docx), a PDF or a text file with your school names"
+ },
+ "MEDSCHOOLS_LIST_IMPORT_TOO_LARGE": {
+  "i18n": "errors:medschoolsListImportTooLarge",
+  "text": "That file is over 2 MB. Save just the school names in a smaller file, or paste them"
+ },
+ "MEDSCHOOLS_LIST_IMPORT_UNREADABLE": {
+  "i18n": "errors:medschoolsListImportUnreadable",
+  "text": "The school names could not be read this time. Try again, or paste a shorter list"
+ },
+ "PARTY_ROLL_NO_CHARACTER": {
+  "i18n": "errors:partyRollNoCharacter",
+  "text": "Bring a character to this party to roll"
+ },
+ "GHOST_FRIEND_UNAVAILABLE": {
+  "i18n": "errors:ghostFriendUnavailable",
+  "text": "That ghost is not available"
+ },
+ "CHART_REVISION_GONE": {
+  "i18n": "errors:chartRevisionGone",
+  "text": "That version is no longer kept"
+ },
+ "CONNECTIONS_GRID_PLAYED": {
+  "i18n": "errors:connectionsGridPlayed",
+  "text": "This grid has been played, so it can no longer be changed"
+ },
+ "CONNECTIONS_GRID_INCOMPLETE": {
+  "i18n": "errors:connectionsGridIncomplete",
+  "text": "Fill in all four groups before publishing"
+ },
+ "DECK_RATING_NOT_STUDIED": {
+  "i18n": "errors:deckRatingNotStudied",
+  "text": "Study your copy of this deck a little more before rating it"
+ },
+ "HOME_COMPARE_TOO_MANY": {
+  "i18n": "errors:homeCompareTooMany",
+  "text": "Compare at most {{max}} homes at a time"
+ },
+ "ERASURE_NOT_OVERDUE": {
+  "i18n": "errors:erasureNotOverdue",
+  "text": "This account is not overdue for deletion"
+ },
+ "ERASURE_IN_PROGRESS": {
+  "i18n": "errors:erasureInProgress",
+  "text": "This account's deletion is already running"
+ },
+ "CONTENT_REMOVED_BY_MODERATOR": {
+  "i18n": "errors:contentRemovedByModerator",
+  "text": "A moderator removed this, so it cannot be made public again"
+ },
+ "API_KEY_REASON_RESERVED": {
+  "i18n": "errors:apiKeyReasonReserved",
+  "text": "That reason is reserved; write another one"
+ },
+ "TUBE_SUBSCRIBE_SELF": {
+  "i18n": "errors:tubeSubscribeSelf",
+  "text": "You cannot subscribe to yourself"
+ },
+ "TUBE_SUBSCRIBE_LIMIT": {
+  "i18n": "errors:tubeSubscribeLimit",
+  "text": "You can subscribe to up to {{max}} hosts. Unsubscribe from one first"
+ },
+ "LADDER_OWN_JOB_LIMIT": {
+  "i18n": "errors:ladderOwnJobLimit",
+  "text": "You can track up to {{max}} jobs you added yourself. Delete one first"
+ },
+ "LIST_MEMBER_REFUSED": {
+  "i18n": "errors:listMemberRefused",
+  "text": "That person can't be added to this list"
+ },
+ "NEWS_STORY_FOLLOW_LIMIT": {
+  "i18n": "errors:newsStoryFollowLimit",
+  "text": "You can follow up to {{max}} stories. Unfollow one first"
+ },
+ "PREDICTION_PRICE_MOVED": {
+  "i18n": "errors:predictionPriceMoved",
+  "text": "The price moved while you were trading. Check the new quote and try again"
+ },
+ "PREDICTION_NOT_ENOUGH_SHARES": {
+  "i18n": "errors:predictionNotEnoughShares",
+  "text": "You do not hold that many shares"
+ },
+ "RIDE_BLOCKED": {
+  "i18n": "errors:rideBlocked",
+  "text": "You cannot ride with this member"
+ },
+ "RIDE_DRIVER_NOT_APPROVED": {
+  "i18n": "errors:rideDriverNotApproved",
+  "text": "You must be an approved driver"
+ },
+ "RIDE_NOT_READY": {
+  "i18n": "errors:rideNotReady",
+  "text": "This trip is not ready for that yet"
+ },
+ "RIDE_CLOSED": {
+  "i18n": "errors:rideClosed",
+  "text": "This trip is already closed"
+ },
+ "RIDE_CHAT_CLOSED": {
+  "i18n": "errors:rideChatClosed",
+  "text": "Chat is off for this trip"
+ },
+ "RIDE_ACTIVE": {
+  "i18n": "errors:rideActive",
+  "text": "You already have an active ride. Finish or cancel it first"
+ },
+ "RIDE_SCHEDULE_TOO_SOON": {
+  "i18n": "errors:rideScheduleTooSoon",
+  "text": "Choose a pickup time at least 5 minutes from now"
+ },
+ "RIDE_SCHEDULE_TOO_FAR": {
+  "i18n": "errors:rideScheduleTooFar",
+  "text": "You can schedule rides up to 30 days ahead"
+ },
+ "RIDE_SCHEDULE_LIMIT": {
+  "i18n": "errors:rideScheduleLimit",
+  "text": "You can have up to {{max}} scheduled rides"
+ },
+ "PUZZLE_REPORT_NOT_PLAYED": {
+  "i18n": "errors:puzzleReportNotPlayed",
+  "text": "Finish this puzzle before reporting it"
+ },
+ "PUZZLE_ALREADY_STARTED": {
+  "i18n": "errors:puzzleAlreadyStarted",
+  "text": "Players have already played this puzzle, so it cannot be replaced"
+ },
+ "PUZZLE_CHANGED": {
+  "i18n": "errors:puzzleChanged",
+  "text": "This puzzle changed since you opened it. Reload to see it"
+ },
+ "GAME_CONTENT_REMOVED_BY_MODERATOR": {
+  "i18n": "errors:gameContentRemovedByModerator",
+  "text": "A moderator removed this, so it cannot be changed or deleted"
+ },
+ "IMPERSONATION_UNKNOWN": {
+  "i18n": "errors:impersonationUnknown",
+  "text": "We could not find that account"
+ },
+ "IMPERSONATION_SELF": {
+  "i18n": "errors:impersonationSelf",
+  "text": "Choose a different account: an account cannot be reported for being itself, and you cannot report your own"
+ },
+ "TUBE_ROOM_NAME_REMOVED": {
+  "i18n": "errors:tubeRoomNameRemoved",
+  "text": "A moderator removed a room with this name. Choose another"
+ },
+ "CONVERSATION_PIN_LIMIT": {
+  "i18n": "errors:conversationPinLimit",
+  "text": "You can pin up to {{max}} conversations. Unpin one first"
+ },
+ "JAM_EDIT_LOCKED": {
+  "i18n": "errors:jamEditLocked",
+  "text": "This can no longer change: the jam has started"
+ },
+ "JAM_DATES_ORDER": {
+  "i18n": "errors:jamDatesOrder",
+  "text": "Dates must run: start, submissions close, rating close"
+ },
+ "JAM_DEADLINE_SHORTER": {
+  "i18n": "errors:jamDeadlineShorter",
+  "text": "Deadlines can only move later once the jam has started"
+ },
+ "JAM_SHORTLIST_LOCKED": {
+  "i18n": "errors:jamShortlistLocked",
+  "text": "The shortlist can no longer change: a member has already voted"
+ },
+ "JAM_VOTE_OPENS_LATE": {
+  "i18n": "errors:jamVoteOpensLate",
+  "text": "Voting must open before the jam starts"
+ },
+ "FEATURE_RESTRICTED": {
+  "i18n": "errors:featureRestricted",
+  "text": "This is restricted on your account. See Settings, Account status"
+ },
+ "FEATURE_RESTRICTED_UNTIL": {
+  "i18n": "errors:featureRestrictedUntil",
+  "text": "This is restricted on your account until {{endsAt}}. See Settings, Account status"
+ },
+ "GUESTBOOK_CLOSED": {
+  "i18n": "errors:guestbookClosed",
+  "text": "This guestbook is not open to you"
+ },
+ "GUESTBOOK_DAILY_LIMIT": {
+  "i18n": "errors:guestbookDailyLimit",
+  "text": "You can sign this guestbook once a day"
+ },
+ "CALC_GRAPH_LIMIT": {
+  "i18n": "errors:calcGraphLimit",
+  "text": "You can keep up to {{max}} saved graphs. Delete one to save another"
+ },
+ "COOP_RUN_UNKNOWN": {
+  "i18n": "errors:coopRunUnknown",
+  "text": "That co-op run can't be posted"
+ },
+ "JAM_SUGGESTION_LIMIT": {
+  "i18n": "errors:jamSuggestionLimit",
+  "text": "You can suggest up to {{max}} themes for a jam"
+ },
+ "JAM_SUGGESTIONS_CLOSED": {
+  "i18n": "errors:jamSuggestionsClosed",
+  "text": "Theme suggestions for this jam are closed"
+ },
+ "JAM_DELETE_STARTED": {
+  "i18n": "errors:jamDeleteStarted",
+  "text": "A jam that has started or has entries cannot be deleted"
+ },
+ "REMOVAL_REVIEW_CLOSED": {
+  "i18n": "errors:removalReviewClosed",
+  "text": "This removal can no longer be reviewed"
+ },
+ "REMOVAL_REVIEW_ALREADY_ASKED": {
+  "i18n": "errors:removalReviewAlreadyAsked",
+  "text": "You have already asked for a second look at this"
+ }
+}

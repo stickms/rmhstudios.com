@@ -80,15 +80,15 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | Any                     | A reader Node does not name in time, answers that fail or are late (unless [the page has started](#a-page-before-its-lists)), a drawing that panics                        | `crates/server/src/` |
 | `/admin/*`              | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                                                              | `pages/mod.rs`       |
 | `/blog/:slug`           | A member, `?p=`, a reader saving data, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit          | `blog.rs`            |
-| `/spaces/:id`           | A site admin: moderating a room is there                                                                                                                                   | `pages/spaces.rs`    |
-| `/compete`              | A member who shut themselves out of money games, at `?tab=wagers`                                                                                                          | `compete.rs`         |
-| `/wager/:id`            | A member who shut themselves out of money games                                                                                                                            | `wager.rs`           |
-| `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                                                                                           | `trade.rs`           |
-| `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                           | `news_article.rs`    |
 | `/study/:deckId/edit`   | A reader who may not edit (React's 404), `?tool=` (the way to the mask editor and the sound recorder), and a deck that has a picture-occlusion card or a card with a sound | `deck.rs`            |
 
 `draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
-post): in a list such an item is left out or is a link to its own page, and a community with one is React's.
+post): in a list such an item is left out or is a link to its own page. A community, a thread and a post's own page draw
+whatever their endpoints send, which is only posts.
+
+A member who shut themselves out of money games is offered no wagers: `/compete?tab=wagers` shows them the ladders, and
+`/wager/:id` says until when. Both believe the member's own limits, not only the viewer. In a build without its islands a
+news story written for the site is drawn without Listen, highlights and passage links.
 
 A post's own page is Rust's for every reader. What a post carries besides its words is asked for and worked on by a part
 of its own (`browser/post_extras.rs`): a vote, a ranked ballot, a code snippet, a vibe and a trade card. A running vibe

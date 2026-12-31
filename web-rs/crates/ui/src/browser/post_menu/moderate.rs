@@ -251,13 +251,25 @@ fn fields(kind: &str, text: &str) -> String {
         ]
         .concat()
     };
+    let two = || text.split_once('\n').unwrap_or((text, ""));
     if kind == "community" {
-        let (name, about) = text.split_once('\n').unwrap_or((text, ""));
+        let (name, about) = two();
         return [
             field("mod-text", t.s("moderate-field-name", "Name"), "1", "60", name),
             field("mod-desc", t.s("moderate-field-description", "Description"), "3", "500", about),
         ]
         .concat();
+    }
+    if kind == "persona" {
+        let (name, tagline) = two();
+        return [
+            field("mod-text", t.s("moderate-field-name", "Name"), "1", "40", name),
+            field("mod-desc", t.s("moderate-field-tagline", "Tagline"), "1", "120", tagline),
+        ]
+        .concat();
+    }
+    if kind == "space" {
+        return field("mod-text", t.s("moderate-field-title", "Title"), "1", "120", text);
     }
     let max = if kind == "comment" { "2000" } else { "5000" };
     field("mod-text", t.s("moderate-field-content", "Text"), "4", max, text)
@@ -265,7 +277,8 @@ fn fields(kind: &str, text: &str) -> String {
 
 /// What is being moderated.
 pub struct Subject {
-    /// `rmhark`, `comment` or `community`, whose words are its name and then, on the next lines, its description.
+    /// `rmhark`, `comment`, `space` (its words are its title), `community` or `persona`, whose words are its name and
+    /// then, on the next lines, its description or tagline.
     pub kind: &'static str,
     pub id: String,
     /// Already removed by moderation: restoring is all there is to do.
@@ -317,7 +330,8 @@ pub fn show(subject: Subject, text: &str, done: Done) {
         r#"<div data-when-on hidden class="grid gap-2 sm:grid-cols-2">"#,
         &select(
             "feature",
-            if subject.kind == "comment" { "comment" } else { "post" },
+            // `DEFAULT_FEATURE` (`lib/moderation/content.ts`).
+            if subject.kind == "rmhark" { "post" } else { subject.kind },
             t.s("moderate-timeout-feature", "Feature"),
         ),
         &select("duration", "7", t.s("moderate-timeout-duration", "Duration")),
@@ -426,10 +440,11 @@ fn send(open: &Dialog, content: &Element, kind: &str, id: &str, then: Rc<Done>) 
     }
     let mut body = json!({ "entityType": kind, "entityId": id, "action": chosen, "reason": why });
     if chosen == "edit" {
-        body["fields"] = if kind == "community" {
-            json!({ "name": written("#mod-text"), "description": written("#mod-desc") })
-        } else {
-            json!({ "content": written("#mod-text") })
+        body["fields"] = match kind {
+            "community" => json!({ "name": written("#mod-text"), "description": written("#mod-desc") }),
+            "persona" => json!({ "name": written("#mod-text"), "tagline": written("#mod-desc") }),
+            "space" => json!({ "title": written("#mod-text") }),
+            _ => json!({ "content": written("#mod-text") }),
         };
     }
     if on("strike") {

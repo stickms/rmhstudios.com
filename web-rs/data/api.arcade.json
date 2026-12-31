@@ -1,0 +1,388 @@
+{
+ "battlePass": {
+  "minScale": 0.6,
+  "maxScale": 2.5,
+  "costs": [
+   300,
+   310,
+   320,
+   330,
+   340,
+   350,
+   360,
+   370,
+   380,
+   390,
+   400,
+   410,
+   420,
+   430,
+   440,
+   450,
+   460,
+   470,
+   480,
+   490,
+   500,
+   510,
+   520,
+   530,
+   540,
+   550,
+   560,
+   570,
+   580,
+   590
+  ]
+ },
+ "challenges": [
+  {
+   "game": "laundry-sort",
+   "title": "Score 4,000 in Laundry Sort",
+   "metric": "score",
+   "target": 4000,
+   "xp": 50,
+   "coins": 12
+  },
+  {
+   "game": "laundry-sort",
+   "title": "Play 2 rounds of Laundry Sort",
+   "metric": "plays",
+   "target": 2,
+   "xp": 40,
+   "coins": 10
+  },
+  {
+   "game": "void-breaker",
+   "title": "Score 8,000 in Void Breaker",
+   "metric": "score",
+   "target": 8000,
+   "xp": 60,
+   "coins": 15
+  },
+  {
+   "game": "void-breaker",
+   "title": "Clear 5 waves in Void Breaker",
+   "metric": "clear",
+   "target": 5,
+   "xp": 55,
+   "coins": 14
+  },
+  {
+   "game": "kowloon-knockout",
+   "title": "Win a Kowloon Knockout brawl",
+   "metric": "win",
+   "target": 1,
+   "xp": 60,
+   "coins": 16
+  },
+  {
+   "game": "neon-driftway",
+   "title": "Score 6,000 in Neon Driftway",
+   "metric": "score",
+   "target": 6000,
+   "xp": 55,
+   "coins": 14
+  },
+  {
+   "game": "nightrail",
+   "title": "Score 25,000 in Nightrail",
+   "metric": "score",
+   "target": 25000,
+   "xp": 55,
+   "coins": 14
+  },
+  {
+   "game": "nightrail",
+   "title": "Cover 2,000m in a single Nightrail run",
+   "metric": "clear",
+   "target": 2000,
+   "xp": 50,
+   "coins": 12
+  },
+  {
+   "game": "slice-it",
+   "title": "Score 5,000 in Slice It!",
+   "metric": "score",
+   "target": 5000,
+   "xp": 50,
+   "coins": 12
+  },
+  {
+   "game": "slice-it",
+   "title": "Play today's Slice It! daily challenge",
+   "metric": "daily",
+   "target": 1,
+   "xp": 70,
+   "coins": 20
+  },
+  {
+   "game": "slice-it",
+   "title": "Finish a Slice It! song above 95% accuracy",
+   "metric": "accuracy",
+   "target": 0.95,
+   "xp": 55,
+   "coins": 14
+  },
+  {
+   "game": "slice-it",
+   "title": "Full combo any Slice It! song",
+   "metric": "fullCombo",
+   "target": 1,
+   "xp": 60,
+   "coins": 16
+  },
+  {
+   "game": "synapse-storm",
+   "title": "Score 3,000 in Synapse Storm",
+   "metric": "score",
+   "target": 3000,
+   "xp": 50,
+   "coins": 12
+  },
+  {
+   "game": "dream-rift",
+   "title": "Clear 2 stages in Dream Rift",
+   "metric": "clear",
+   "target": 2,
+   "xp": 60,
+   "coins": 16
+  },
+  {
+   "game": "dream-rift",
+   "title": "Score 50,000 in Dream Rift",
+   "metric": "score",
+   "target": 50000,
+   "xp": 65,
+   "coins": 18
+  },
+  {
+   "game": "velum2099",
+   "title": "Bank 5,000 credits in VELUM2099",
+   "metric": "score",
+   "target": 5000,
+   "xp": 55,
+   "coins": 14
+  },
+  {
+   "game": "temple-of-joy",
+   "title": "Play Temple of Joy today",
+   "metric": "plays",
+   "target": 1,
+   "xp": 40,
+   "coins": 10
+  }
+ ],
+ "seeded": [
+  {
+   "id": "laundry-sort",
+   "maxScore": 1000000,
+   "minDurationMs": 40000,
+   "modifiers": [
+    {
+     "id": "frantic-60",
+     "label": "Sprint: frantic, 60s",
+     "options": {
+      "difficulty": "frantic",
+      "durationSec": 60
+     }
+    },
+    {
+     "id": "relaxed-120",
+     "label": "Marathon: relaxed, 120s",
+     "options": {
+      "difficulty": "relaxed",
+      "durationSec": 120
+     }
+    },
+    {
+     "id": "standard-90",
+     "label": "Standard shift: standard, 90s",
+     "options": {
+      "difficulty": "standard",
+      "durationSec": 90
+     }
+    },
+    {
+     "id": "frantic-120",
+     "label": "Rush hour: frantic, 120s",
+     "options": {
+      "difficulty": "frantic",
+      "durationSec": 120
+     }
+    }
+   ]
+  },
+  {
+   "id": "dream-rift",
+   "maxScore": 10000000,
+   "minDurationMs": 10000,
+   "modifiers": [
+    {
+     "id": "lunatic-bllm",
+     "label": "Nightmare: lunatic with Reika",
+     "options": {
+      "difficulty": "lunatic",
+      "character": "bllm"
+     }
+    },
+    {
+     "id": "hard-mls",
+     "label": "Witch hunt: hard with Mira",
+     "options": {
+      "difficulty": "hard",
+      "character": "mls"
+     }
+    },
+    {
+     "id": "normal-qln",
+     "label": "Frostbite: normal with Aoi",
+     "options": {
+      "difficulty": "normal",
+      "character": "qln"
+     }
+    },
+    {
+     "id": "hard-lmy",
+     "label": "Lantern run: hard with Hikari",
+     "options": {
+      "difficulty": "hard",
+      "character": "lmy"
+     }
+    },
+    {
+     "id": "easy-dyj",
+     "label": "Garden stroll: easy with Midori",
+     "options": {
+      "difficulty": "easy",
+      "character": "dyj"
+     }
+    }
+   ]
+  }
+ ],
+ "laundryCeiling": 240,
+ "honouredAssists": {
+  "neon-driftway": [
+   "speedFloor",
+   "calmVisuals",
+   "colorSafe"
+  ],
+  "laundry-sort": [
+   "colorSafe",
+   "noTimedInput"
+  ],
+  "vega": [
+   "speedFloor",
+   "calmVisuals",
+   "colorSafe",
+   "noTimedInput"
+  ]
+ },
+ "paths": [
+  {
+   "id": "hearthworks",
+   "href": "/hearthworks"
+  },
+  {
+   "id": "industrial-messiah",
+   "href": "/games/industrial-messiah"
+  },
+  {
+   "id": "rmhbox",
+   "href": "/rmhbox"
+  },
+  {
+   "id": "altair",
+   "href": "/altair"
+  },
+  {
+   "id": "daily-puzzles",
+   "href": "/daily"
+  },
+  {
+   "id": "versecraft",
+   "href": "/versecraft"
+  },
+  {
+   "id": "slice-it",
+   "href": "/slice-it"
+  },
+  {
+   "id": "velum2099",
+   "href": "/velum2099"
+  },
+  {
+   "id": "synapse-storm",
+   "href": "/synapse-storm"
+  },
+  {
+   "id": "temple-of-joy",
+   "href": "/temple-of-joy"
+  },
+  {
+   "id": "neon-driftway",
+   "href": "/neon-driftway"
+  },
+  {
+   "id": "laundry-sort",
+   "href": "/laundry-sort"
+  },
+  {
+   "id": "void-breaker",
+   "href": "/void-breaker"
+  },
+  {
+   "id": "kowloon-knockout",
+   "href": "/kowloon-knockout"
+  },
+  {
+   "id": "vega",
+   "href": "/vega"
+  },
+  {
+   "id": "signal-forge",
+   "href": "/signal-forge"
+  },
+  {
+   "id": "cursed-logic",
+   "href": "/cursed-logic"
+  },
+  {
+   "id": "house-always-wins",
+   "href": "/house-always-wins"
+  },
+  {
+   "id": "dream-rift",
+   "href": "/dream-rift"
+  },
+  {
+   "id": "gabriels-horn",
+   "href": "/gabriels-horn"
+  },
+  {
+   "id": "nightrail",
+   "href": "/nightrail"
+  },
+  {
+   "id": "keelsong",
+   "href": "/keelsong"
+  },
+  {
+   "id": "rmh-tf2",
+   "href": "/tf2/play"
+  },
+  {
+   "id": "half-life-2",
+   "href": "/half-life-2"
+  },
+  {
+   "id": "portal",
+   "href": "/portal"
+  },
+  {
+   "id": "csgo",
+   "href": "/csgo"
+  }
+ ]
+}

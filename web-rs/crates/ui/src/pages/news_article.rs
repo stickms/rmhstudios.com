@@ -68,8 +68,9 @@ pub fn article(address: &Address, answers: &Answers) -> Option<Drawn> {
     let article: Article = answers.found(0)?;
     let slug = address.param("slug");
     let written = article.origin != "WIRE";
-    // A written story's reading tools run the widget of the island build; a build without its islands leaves it to React.
-    let tools = if written { answers.found::<Tools>(1)?.src? } else { String::new() };
+    // A written story's reading tools run the widget of the island build. A build without its islands names none: the
+    // story is drawn all the same, and the tools that need the widget are not offered.
+    let tools = if written { answers.found::<Tools>(1)?.src.unwrap_or_default() } else { String::new() };
     let described = article
         .summary
         .as_ref()

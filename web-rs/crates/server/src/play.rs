@@ -79,6 +79,8 @@ struct SubPage {
 /// A game drawn at an address, with what is that address's own.
 pub struct Found<'a> {
     game: &'a Game,
+    /// The pattern the address fitted.
+    pub route: &'a str,
     pub head: &'a str,
     title: &'a Value,
     /// Only a member is drawn it.
@@ -155,12 +157,14 @@ impl Games {
             let members = game.members && !game.unless.as_deref().is_some_and(|name| shared(query, name));
             let hub = game.hub.as_ref();
             if game.pages.is_empty() {
-                let found = Found { game, head: &game.head, title: &game.title, members, share: None, hub };
+                let found =
+                    Found { game, route: &game.path, head: &game.head, title: &game.title, members, share: None, hub };
                 return (game.path == path).then_some(found);
             }
             let page = address(&game.pages, path)?;
             Some(Found {
                 game,
+                route: &page.path,
                 head: &page.head,
                 title: &page.title,
                 members: page.members.unwrap_or(members),

@@ -137,16 +137,13 @@ struct Feed {
     pinned: Vec<Post>,
 }
 
-pub(super) fn posts(items: &[Post], now: Moment) -> Option<AnyView> {
+pub(super) fn posts(items: &[Post], now: Moment) -> AnyView {
     posts_of(&items.iter().collect::<Vec<_>>(), now)
 }
 
-fn posts_of(items: &[&Post], now: Moment) -> Option<AnyView> {
-    if !items.iter().all(|post| post.can_draw()) {
-        return None;
-    }
+fn posts_of(items: &[&Post], now: Moment) -> AnyView {
     let cards = items.iter().map(|post| view! { <div class="feed-card-cv"><PostCard post=post now=now /></div> });
-    Some(cards.collect_view().into_any())
+    cards.collect_view().into_any()
 }
 
 pub(super) fn name_of(t: T, person: Option<&Person>) -> String {
@@ -190,8 +187,8 @@ pub fn community(address: &Address, answers: &Answers) -> Option<Drawn> {
             let flair = address.query("flair");
             let held: &[Post] = if flair.is_some() { &[] } else { &feed.pinned };
             let rest: Vec<&Post> = feed.items.iter().filter(|post| !held.iter().any(|pin| pin.id == post.id)).collect();
-            let pinned = posts(held, now)?;
-            let list = posts_of(&rest, now)?;
+            let pinned = posts(held, now);
+            let list = posts_of(&rest, now);
             let nothing = rest.is_empty() && held.is_empty();
             let filter = community_member::filter(&plus, &ctx, flair);
             view! {

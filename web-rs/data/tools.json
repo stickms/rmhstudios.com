@@ -1,0 +1,1056 @@
+{
+ "categories": [
+  {
+   "id": "files",
+   "label": [
+    "category-files",
+    "Files"
+   ]
+  },
+  {
+   "id": "text",
+   "label": [
+    "category-text",
+    "Text"
+   ]
+  },
+  {
+   "id": "developer",
+   "label": [
+    "category-developer",
+    "Developer"
+   ]
+  },
+  {
+   "id": "numbers",
+   "label": [
+    "category-numbers",
+    "Numbers and money"
+   ]
+  },
+  {
+   "id": "time",
+   "label": [
+    "category-time",
+    "Dates and time"
+   ]
+  },
+  {
+   "id": "everyday",
+   "label": [
+    "category-everyday",
+    "Everyday"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "slug": "convert",
+   "category": "files",
+   "name": [
+    "tool-convert-name",
+    "File converter"
+   ],
+   "description": [
+    "tool-convert-desc",
+    "Convert video, audio, pictures and data files, pull audio or frames from a video. Nothing is uploaded."
+   ],
+   "keywords": "file converter mp4 mov webm mkv gif mp3 wav flac ogg m4a extract audio frames png jpg webp avif ico json yaml csv ffmpeg video audio",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-file-cog lucide-file-cog-2 size-5\" aria-hidden=\"true\"><path d=\"M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z\"></path><path d=\"M20 8v12a2 2 0 0 1-2 2h-4.182\"></path><path d=\"m3.305 19.53.923-.382\"></path><path d=\"M4 10.592V4a2 2 0 0 1 2-2h8\"></path><path d=\"m4.228 16.852-.924-.383\"></path><path d=\"m5.852 15.228-.383-.923\"></path><path d=\"m5.852 20.772-.383.924\"></path><path d=\"m8.148 15.228.383-.923\"></path><path d=\"m8.53 21.696-.382-.924\"></path><path d=\"m9.773 16.852.922-.383\"></path><path d=\"m9.773 19.148.922.383\"></path><circle cx=\"7\" cy=\"18\" r=\"3\"></circle></svg>"
+  },
+  {
+   "slug": "compress",
+   "category": "files",
+   "name": [
+    "tool-compress-name",
+    "File compressor"
+   ],
+   "description": [
+    "tool-compress-desc-2",
+    "Make videos, sound, GIFs and photos smaller or resize them, or pack any files into a ZIP. Nothing is uploaded."
+   ],
+   "keywords": "compressor shrink smaller file size under 8mb discord zip gzip deflate archive image photo resize jpeg webp png exif",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-file-archive size-5\" aria-hidden=\"true\"><path d=\"M13.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v11.5\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M8 12v-1\"></path><path d=\"M8 18v-2\"></path><path d=\"M8 7V6\"></path><circle cx=\"8\" cy=\"20\" r=\"2\"></circle></svg>"
+  },
+  {
+   "slug": "clip",
+   "category": "files",
+   "name": [
+    "tool-clip-name",
+    "Video and GIF clipper"
+   ],
+   "description": [
+    "tool-clip-desc",
+    "Cut the part you want from a video, song or GIF and save it in any format. Nothing is uploaded."
+   ],
+   "keywords": "clipper trim cut video gif audio clip shorten",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-scissors size-5\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"3\"></circle><path d=\"M8.12 8.12 12 12\"></path><path d=\"M20 4 8.12 15.88\"></path><circle cx=\"6\" cy=\"18\" r=\"3\"></circle><path d=\"M14.8 14.8 20 20\"></path></svg>"
+  },
+  {
+   "slug": "crop",
+   "category": "files",
+   "name": [
+    "tool-crop-name",
+    "Image, GIF and video cropper"
+   ],
+   "description": [
+    "tool-crop-desc",
+    "Cut a picture, GIF or video down to the part you want, in any shape. Nothing is uploaded."
+   ],
+   "keywords": "cropper crop cut out aspect ratio square picture photo gif video frame",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-crop size-5\" aria-hidden=\"true\"><path d=\"M6 2v14a2 2 0 0 0 2 2h14\"></path><path d=\"M18 22V8a2 2 0 0 0-2-2H2\"></path></svg>"
+  },
+  {
+   "slug": "pdf",
+   "category": "files",
+   "name": [
+    "tool-pdf-name",
+    "PDF editor"
+   ],
+   "description": [
+    "tool-pdf-desc",
+    "Change the text in a PDF, scans included. Erase, sign, fill in forms and move pages. Nothing is uploaded."
+   ],
+   "keywords": "pdf editor edit pdf edit text scanned pdf scan sign signature fill form redact black out erase highlight annotate merge pdf split pdf rotate reorder pages delete page acrobat document",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-file-pen lucide-file-edit size-5\" aria-hidden=\"true\"><path d=\"M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z\"></path></svg>"
+  },
+  {
+   "slug": "ocr",
+   "category": "files",
+   "name": [
+    "tool-ocr-name",
+    "Image to text"
+   ],
+   "description": [
+    "tool-ocr-desc",
+    "Copy the text out of a photo, scan, screenshot or PDF, in 12 languages. Nothing is uploaded."
+   ],
+   "keywords": "ocr text recognition image to text photo picture scan screenshot extract text copy text read scanner document receipt pdf scanned pdf pdf to text",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-scan-text size-5\" aria-hidden=\"true\"><path d=\"M3 7V5a2 2 0 0 1 2-2h2\"></path><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"></path><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"></path><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"></path><path d=\"M7 8h8\"></path><path d=\"M7 12h10\"></path><path d=\"M7 16h6\"></path></svg>"
+  },
+  {
+   "slug": "metadata",
+   "category": "files",
+   "name": [
+    "tool-metadata-name",
+    "Metadata editor"
+   ],
+   "description": [
+    "tool-metadata-desc",
+    "Edit the tags, covers and details inside music, video, photos, books and documents, whole albums at once. Nothing is uploaded."
+   ],
+   "keywords": "tag editor tags id3 mp3tag album album art cover track number disc artist genre lyrics music flac m4a epub ebook comic cbz exif gps location photo iptc xmp pdf author docx video mp4 mkv rename strip",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-tags size-5\" aria-hidden=\"true\"><path d=\"M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z\"></path><path d=\"M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193\"></path><circle cx=\"10.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"></circle></svg>"
+  },
+  {
+   "slug": "downloader",
+   "category": "files",
+   "name": [
+    "tool-downloader-name",
+    "Social media downloader"
+   ],
+   "description": [
+    "tool-downloader-desc",
+    "Save videos and pictures from public X, Instagram and TikTok posts, in another format or smaller, or with music."
+   ],
+   "keywords": "download save twitter x instagram tiktok reel reels carousel slideshow video photo gif tweet music mp3",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-download size-5\" aria-hidden=\"true\"><path d=\"M12 15V3\"></path><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><path d=\"m7 10 5 5 5-5\"></path></svg>"
+  },
+  {
+   "slug": "text-stats",
+   "category": "text",
+   "name": [
+    "tool-text-stats-name",
+    "Text statistics"
+   ],
+   "description": [
+    "tool-text-stats-desc",
+    "Count words, characters and sentences, and estimate reading time."
+   ],
+   "keywords": "word count characters reading time",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-type size-5\" aria-hidden=\"true\"><path d=\"M12 4v16\"></path><path d=\"M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2\"></path><path d=\"M9 20h6\"></path></svg>"
+  },
+  {
+   "slug": "case",
+   "category": "text",
+   "name": [
+    "tool-case-name",
+    "Case converter"
+   ],
+   "description": [
+    "tool-case-desc",
+    "Turn text into camelCase, snake_case, kebab-case, Title Case and more."
+   ],
+   "keywords": "camel snake kebab title case",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-case-sensitive size-5\" aria-hidden=\"true\"><path d=\"m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16\"></path><path d=\"M22 9v7\"></path><path d=\"M3.304 13h6.392\"></path><circle cx=\"18.5\" cy=\"12.5\" r=\"3.5\"></circle></svg>"
+  },
+  {
+   "slug": "diff",
+   "category": "text",
+   "name": [
+    "tool-diff-name",
+    "Text diff"
+   ],
+   "description": [
+    "tool-diff-desc",
+    "Compare two texts line by line and see what was added or removed."
+   ],
+   "keywords": "compare changes difference",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-diff size-5\" aria-hidden=\"true\"><path d=\"M12 3v14\"></path><path d=\"M5 10h14\"></path><path d=\"M5 21h14\"></path></svg>"
+  },
+  {
+   "slug": "json",
+   "category": "developer",
+   "name": [
+    "tool-json-name",
+    "JSON formatter"
+   ],
+   "description": [
+    "tool-json-desc",
+    "Validate, format, minify and sort JSON, with the exact position of any error."
+   ],
+   "keywords": "format validate minify pretty",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-braces lucide-curly-braces size-5\" aria-hidden=\"true\"><path d=\"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1\"></path><path d=\"M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1\"></path></svg>"
+  },
+  {
+   "slug": "csv",
+   "category": "developer",
+   "name": [
+    "tool-csv-name",
+    "CSV and JSON converter"
+   ],
+   "description": [
+    "tool-csv-desc",
+    "Convert CSV to JSON and back, with quoted fields and any delimiter."
+   ],
+   "keywords": "spreadsheet json convert table",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-table size-5\" aria-hidden=\"true\"><path d=\"M12 3v18\"></path><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M3 9h18\"></path><path d=\"M3 15h18\"></path></svg>"
+  },
+  {
+   "slug": "regex",
+   "category": "developer",
+   "name": [
+    "tool-regex-builder-name",
+    "Regex builder and tester"
+   ],
+   "description": [
+    "tool-regex-builder-desc",
+    "Build a regular expression from pieces, examples or a description, then test and explain it."
+   ],
+   "keywords": "regular expression regex regexp match pattern builder generator",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-regex size-5\" aria-hidden=\"true\"><path d=\"M17 3v10\"></path><path d=\"m12.67 5.5 8.66 5\"></path><path d=\"m12.67 10.5 8.66-5\"></path><path d=\"M9 17a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2z\"></path></svg>"
+  },
+  {
+   "slug": "encode",
+   "category": "developer",
+   "name": [
+    "tool-encode-name",
+    "Encoder and decoder"
+   ],
+   "description": [
+    "tool-encode-desc",
+    "Base64, URL, HTML entity and hex encoding, both ways."
+   ],
+   "keywords": "base64 url html entities hex",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-file-code-corner lucide-file-code-2 size-5\" aria-hidden=\"true\"><path d=\"M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"m5 16-3 3 3 3\"></path><path d=\"m9 22 3-3-3-3\"></path></svg>"
+  },
+  {
+   "slug": "hash",
+   "category": "developer",
+   "name": [
+    "tool-hash-name",
+    "Hash generator"
+   ],
+   "description": [
+    "tool-hash-desc",
+    "SHA-1, SHA-256, SHA-384 and SHA-512 of text or a file, and checksum checks."
+   ],
+   "keywords": "sha checksum digest verify",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-hash size-5\" aria-hidden=\"true\"><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\"></line><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\"></line><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\"></line><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\"></line></svg>"
+  },
+  {
+   "slug": "ids",
+   "category": "developer",
+   "name": [
+    "tool-ids-name",
+    "ID generator"
+   ],
+   "description": [
+    "tool-ids-desc",
+    "Generate UUIDs, ULIDs and nano IDs, and read the time inside one."
+   ],
+   "keywords": "uuid ulid nanoid guid",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-fingerprint-pattern lucide-fingerprint size-5\" aria-hidden=\"true\"><path d=\"M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4\"></path><path d=\"M14 13.12c0 2.38 0 6.38-1 8.88\"></path><path d=\"M17.29 21.02c.12-.6.43-2.3.5-3.02\"></path><path d=\"M2 12a10 10 0 0 1 18-6\"></path><path d=\"M2 16h.01\"></path><path d=\"M21.8 16c.2-2 .131-5.354 0-6\"></path><path d=\"M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2\"></path><path d=\"M8.65 22c.21-.66.45-1.32.57-2\"></path><path d=\"M9 6.8a6 6 0 0 1 9 5.2v2\"></path></svg>"
+  },
+  {
+   "slug": "cron",
+   "category": "developer",
+   "name": [
+    "tool-cron-name",
+    "Cron helper"
+   ],
+   "description": [
+    "tool-cron-desc",
+    "Check a cron expression field by field and see when it runs next."
+   ],
+   "keywords": "schedule crontab next run",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-timer size-5\" aria-hidden=\"true\"><line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"></line><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"></line><circle cx=\"12\" cy=\"14\" r=\"8\"></circle></svg>"
+  },
+  {
+   "slug": "contrast",
+   "category": "developer",
+   "name": [
+    "tool-contrast-name",
+    "Contrast checker"
+   ],
+   "description": [
+    "tool-contrast-desc",
+    "Check a text and background colour pair against WCAG 2.2."
+   ],
+   "keywords": "wcag colour color accessibility",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-contrast size-5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 18a6 6 0 0 0 0-12z\"></path></svg>"
+  },
+  {
+   "slug": "base",
+   "category": "numbers",
+   "name": [
+    "tool-base-name",
+    "Number base converter"
+   ],
+   "description": [
+    "tool-base-desc",
+    "Binary, octal, decimal, hex and any base to 36, with signed integers."
+   ],
+   "keywords": "binary hex octal radix",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-binary size-5\" aria-hidden=\"true\"><rect x=\"14\" y=\"14\" width=\"4\" height=\"6\" rx=\"2\"></rect><rect x=\"6\" y=\"4\" width=\"4\" height=\"6\" rx=\"2\"></rect><path d=\"M6 20h4\"></path><path d=\"M14 10h4\"></path><path d=\"M6 14h2v6\"></path><path d=\"M14 4h2v6\"></path></svg>"
+  },
+  {
+   "slug": "loan",
+   "category": "numbers",
+   "name": [
+    "tool-loan-name",
+    "Loan calculator"
+   ],
+   "description": [
+    "tool-loan-desc",
+    "Monthly payment, total interest and a full repayment schedule."
+   ],
+   "keywords": "mortgage interest amortization",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-landmark size-5\" aria-hidden=\"true\"><path d=\"M10 18v-7\"></path><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"></path><path d=\"M14 18v-7\"></path><path d=\"M18 18v-7\"></path><path d=\"M3 22h18\"></path><path d=\"M6 18v-7\"></path></svg>"
+  },
+  {
+   "slug": "split-bill",
+   "category": "numbers",
+   "name": [
+    "tool-split-bill-name",
+    "Bill splitter"
+   ],
+   "description": [
+    "tool-split-bill-desc",
+    "Add tax and tip, then split a bill evenly or by shares."
+   ],
+   "keywords": "tip restaurant share",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-receipt size-5\" aria-hidden=\"true\"><path d=\"M12 17V7\"></path><path d=\"M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8\"></path><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\"></path></svg>"
+  },
+  {
+   "slug": "timestamp",
+   "category": "time",
+   "name": [
+    "tool-timestamp-name",
+    "Timestamp converter"
+   ],
+   "description": [
+    "tool-timestamp-desc",
+    "Convert Unix timestamps to dates and back."
+   ],
+   "keywords": "unix epoch iso 8601",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-clock size-5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 6v6l4 2\"></path></svg>"
+  },
+  {
+   "slug": "timezones",
+   "category": "time",
+   "name": [
+    "tool-timezones-name",
+    "Time zone converter"
+   ],
+   "description": [
+    "tool-timezones-desc",
+    "See one moment in several time zones, for planning across them."
+   ],
+   "keywords": "world clock time zone meeting",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-earth lucide-globe-2 size-5\" aria-hidden=\"true\"><path d=\"M21.54 15H17a2 2 0 0 0-2 2v4.54\"></path><path d=\"M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17\"></path><path d=\"M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05\"></path><circle cx=\"12\" cy=\"12\" r=\"10\"></circle></svg>"
+  },
+  {
+   "slug": "date-calc",
+   "category": "time",
+   "name": [
+    "tool-date-calc-name",
+    "Date calculator"
+   ],
+   "description": [
+    "tool-date-calc-desc",
+    "Days between two dates, business days, and adding or subtracting time."
+   ],
+   "keywords": "days between business days add days",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-calendar-range size-5\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"></rect><path d=\"M16 2v3\"></path><path d=\"M3 9h18\"></path><path d=\"M8 2v3\"></path><path d=\"M17 13h-6\"></path><path d=\"M13 17H7\"></path><path d=\"M7 13h.01\"></path><path d=\"M17 17h.01\"></path></svg>"
+  },
+  {
+   "slug": "password",
+   "category": "everyday",
+   "name": [
+    "tool-password-name",
+    "Password generator"
+   ],
+   "description": [
+    "tool-password-desc",
+    "Strong random passwords and passphrases, made on your device."
+   ],
+   "keywords": "passphrase generator strength",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-key-round size-5\" aria-hidden=\"true\"><path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"></path><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"></circle></svg>"
+  },
+  {
+   "slug": "dice",
+   "category": "everyday",
+   "name": [
+    "tool-dice-name",
+    "Dice roller"
+   ],
+   "description": [
+    "tool-dice-desc",
+    "Roll any dice in standard notation, like 4d6kh3 or 2d20+5."
+   ],
+   "keywords": "d20 roll tabletop",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-dices size-5\" aria-hidden=\"true\"><rect width=\"12\" height=\"12\" x=\"2\" y=\"10\" rx=\"2\" ry=\"2\"></rect><path d=\"m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6\"></path><path d=\"M6 18h.01\"></path><path d=\"M10 14h.01\"></path><path d=\"M15 6h.01\"></path><path d=\"M18 9h.01\"></path></svg>"
+  },
+  {
+   "slug": "picker",
+   "category": "everyday",
+   "name": [
+    "tool-picker-name",
+    "Random picker"
+   ],
+   "description": [
+    "tool-picker-desc",
+    "Draw winners from a list, shuffle it, or split it into teams."
+   ],
+   "keywords": "random teams raffle shuffle",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shuffle size-5\" aria-hidden=\"true\"><path d=\"m18 14 4 4-4 4\"></path><path d=\"m18 2 4 4-4 4\"></path><path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"></path><path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"></path><path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"></path></svg>"
+  },
+  {
+   "slug": "bingo",
+   "category": "everyday",
+   "name": [
+    "tool-bingo-name",
+    "Bingo card maker"
+   ],
+   "description": [
+    "tool-bingo-desc",
+    "Make word or number cards to print, share or play on screen, and call the game."
+   ],
+   "keywords": "bingo card generator printable caller 75 ball 90 ball housie tombola party classroom ai",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-grid-3x3 lucide-grid lucide-grid-3-x-3 size-5\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M3 9h18\"></path><path d=\"M3 15h18\"></path><path d=\"M9 3v18\"></path><path d=\"M15 3v18\"></path></svg>"
+  },
+  {
+   "slug": "units",
+   "category": "numbers",
+   "name": [
+    "tool-units-name",
+    "Unit converter"
+   ],
+   "description": [
+    "tool-units-desc",
+    "Length, weight, volume, temperature, speed, area, data and time, with two-way fields."
+   ],
+   "keywords": "convert length weight temperature metric imperial cooking",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-ruler size-5\" aria-hidden=\"true\"><path d=\"M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z\"></path><path d=\"m14.5 12.5 2-2\"></path><path d=\"m11.5 9.5 2-2\"></path><path d=\"m8.5 6.5 2-2\"></path><path d=\"m17.5 15.5 2-2\"></path></svg>"
+  },
+  {
+   "slug": "recipe",
+   "category": "everyday",
+   "name": [
+    "tool-recipe-name",
+    "Recipe scaler"
+   ],
+   "description": [
+    "tool-recipe-desc",
+    "Scale ingredient lists for a different number of servings, in cooking fractions."
+   ],
+   "keywords": "ingredients servings scale cooking fractions",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chef-hat size-5\" aria-hidden=\"true\"><path d=\"M10 11v5\"></path><path d=\"M14 11v5\"></path><path d=\"M6 12.65c0-.457-.316-.844-.727-1.041A4 4 0 0 1 7.52 4.034a1.53 1.53 0 0 0 1.367-.547 4 4 0 0 1 6.225 0 1.53 1.53 0 0 0 1.367.547 4 4 0 0 1 2.248 7.575c-.411.197-.727.584-.727 1.04V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z\"></path><path d=\"M6 16h12\"></path></svg>"
+  },
+  {
+   "slug": "percent",
+   "category": "numbers",
+   "name": [
+    "tool-percent-name",
+    "Percentage calculator"
+   ],
+   "description": [
+    "tool-percent-desc",
+    "Percent of, percent change, adding or removing a percentage, and working backwards."
+   ],
+   "keywords": "percentage increase decrease change markup",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-percent size-5\" aria-hidden=\"true\"><line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\"></line><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\"></circle><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\"></circle></svg>"
+  },
+  {
+   "slug": "discount",
+   "category": "numbers",
+   "name": [
+    "tool-discount-name",
+    "Discount and sale price"
+   ],
+   "description": [
+    "tool-discount-desc",
+    "Sale price with a stacked coupon and sales tax, and what you save."
+   ],
+   "keywords": "sale coupon price savings tax",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-tag size-5\" aria-hidden=\"true\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"></path><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"></circle></svg>"
+  },
+  {
+   "slug": "savings",
+   "category": "numbers",
+   "name": [
+    "tool-savings-name",
+    "Savings and compound interest"
+   ],
+   "description": [
+    "tool-savings-desc",
+    "Growth with monthly contributions, a year-by-year table, or what to save to reach a goal."
+   ],
+   "keywords": "compound interest investing retirement goal inflation",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-trending-up size-5\" aria-hidden=\"true\"><path d=\"M16 7h6v6\"></path><path d=\"m22 7-8.5 8.5-5-5L2 17\"></path></svg>"
+  },
+  {
+   "slug": "home",
+   "category": "numbers",
+   "name": [
+    "tool-home-name",
+    "Home affordability and rent vs buy"
+   ],
+   "description": [
+    "tool-home-desc",
+    "What you can afford, and whether renting or buying comes out ahead."
+   ],
+   "keywords": "mortgage afford rent vs buy house down payment",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-house lucide-home size-5\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"></path><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"></path></svg>"
+  },
+  {
+   "slug": "trip",
+   "category": "everyday",
+   "name": [
+    "tool-trip-name",
+    "Trip cost"
+   ],
+   "description": [
+    "tool-trip-desc",
+    "Fuel and cost for a drive, in miles or kilometres, split between people."
+   ],
+   "keywords": "fuel gas petrol mpg road trip cost",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-car size-5\" aria-hidden=\"true\"><path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"></path><circle cx=\"7\" cy=\"17\" r=\"2\"></circle><path d=\"M9 17h6\"></path><circle cx=\"17\" cy=\"17\" r=\"2\"></circle></svg>"
+  },
+  {
+   "slug": "health",
+   "category": "everyday",
+   "name": [
+    "tool-health-name",
+    "BMI and calories"
+   ],
+   "description": [
+    "tool-health-desc",
+    "Body mass index, the healthy range for your height, and daily calorie estimates."
+   ],
+   "keywords": "bmi calories bmr tdee weight fitness",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-heart-pulse size-5\" aria-hidden=\"true\"><path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"></path><path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"></path></svg>"
+  },
+  {
+   "slug": "paper",
+   "category": "numbers",
+   "name": [
+    "tool-paper-name",
+    "Aspect ratio and paper sizes"
+   ],
+   "description": [
+    "tool-paper-desc",
+    "Simplify a ratio, resize to keep it, and look up A4, Letter and other sheet sizes."
+   ],
+   "keywords": "aspect ratio a4 letter resolution resize dpi",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-maximize size-5\" aria-hidden=\"true\"><path d=\"M8 3H5a2 2 0 0 0-2 2v3\"></path><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"></path><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"></path><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"></path></svg>"
+  },
+  {
+   "slug": "jwt",
+   "category": "developer",
+   "name": [
+    "tool-jwt-name",
+    "JWT decoder"
+   ],
+   "description": [
+    "tool-jwt-desc",
+    "Read a token's header, claims and expiry in your browser. It never checks the signature."
+   ],
+   "keywords": "json web token bearer decode claims expiry",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-key-round size-5\" aria-hidden=\"true\"><path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"></path><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"></circle></svg>"
+  },
+  {
+   "slug": "url",
+   "category": "developer",
+   "name": [
+    "tool-url-name",
+    "URL parser"
+   ],
+   "description": [
+    "tool-url-desc",
+    "Split a URL into parts, edit its query parameters as rows and rebuild it."
+   ],
+   "keywords": "query string parameters parse host path",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-link-horizontal lucide-link-2 size-5\" aria-hidden=\"true\"><path d=\"M9 17H7A5 5 0 0 1 7 7h2\"></path><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"></path><line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\"></line></svg>"
+  },
+  {
+   "slug": "color",
+   "category": "developer",
+   "name": [
+    "tool-color-name",
+    "Colour converter and palette"
+   ],
+   "description": [
+    "tool-color-desc",
+    "HEX, RGB, HSL and OKLCH conversion, plus shades and matching colour schemes."
+   ],
+   "keywords": "hex rgb hsl oklch palette shades harmony",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-palette size-5\" aria-hidden=\"true\"><path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"></path><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"></circle><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"></circle></svg>"
+  },
+  {
+   "slug": "data",
+   "category": "developer",
+   "name": [
+    "tool-data-name",
+    "YAML, JSON and TOML converter"
+   ],
+   "description": [
+    "tool-data-desc",
+    "Convert config files between YAML, JSON and TOML, editing either side."
+   ],
+   "keywords": "yaml toml json convert config",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-file-braces lucide-file-json size-5\" aria-hidden=\"true\"><path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1\"></path><path d=\"M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1\"></path></svg>"
+  },
+  {
+   "slug": "sql",
+   "category": "developer",
+   "name": [
+    "tool-sql-name",
+    "SQL formatter"
+   ],
+   "description": [
+    "tool-sql-desc",
+    "Format or minify SQL, with dialects for PostgreSQL, MySQL, SQLite and more."
+   ],
+   "keywords": "query format beautify minify postgres mysql",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-database size-5\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"></ellipse><path d=\"M3 5v14a9 3 0 0 0 18 0V5\"></path><path d=\"M3 12a9 3 0 0 0 18 0\"></path></svg>"
+  },
+  {
+   "slug": "http-status",
+   "category": "developer",
+   "name": [
+    "tool-http-status-name",
+    "HTTP status codes"
+   ],
+   "description": [
+    "tool-http-status-desc",
+    "Search HTTP status codes by number, name or meaning."
+   ],
+   "keywords": "404 500 redirect status code http error",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-globe size-5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"></path><path d=\"M2 12h20\"></path></svg>"
+  },
+  {
+   "slug": "duration",
+   "category": "time",
+   "name": [
+    "tool-duration-name",
+    "ISO 8601 duration converter"
+   ],
+   "description": [
+    "tool-duration-desc",
+    "Convert between ISO 8601 durations and seconds, in either direction."
+   ],
+   "keywords": "iso 8601 seconds period pt1h convert",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-hourglass size-5\" aria-hidden=\"true\"><path d=\"M5 22h14\"></path><path d=\"M5 2h14\"></path><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"></path><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"></path></svg>"
+  },
+  {
+   "slug": "escape",
+   "category": "developer",
+   "name": [
+    "tool-escape-name",
+    "Escape and unescape"
+   ],
+   "description": [
+    "tool-escape-desc",
+    "Escape text for JSON, JavaScript, regex, SQL, shell, CSV and XML, and reverse it."
+   ],
+   "keywords": "escape unescape quotes string backslash shell sql",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-quote size-5\" aria-hidden=\"true\"><path d=\"M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z\"></path><path d=\"M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z\"></path></svg>"
+  },
+  {
+   "slug": "semver",
+   "category": "developer",
+   "name": [
+    "tool-semver-name",
+    "Semver checker"
+   ],
+   "description": [
+    "tool-semver-desc",
+    "Parse and compare versions, test npm-style ranges and bump a version."
+   ],
+   "keywords": "version range npm caret tilde bump",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-package size-5\" aria-hidden=\"true\"><path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"></path><path d=\"M12 22V12\"></path><polyline points=\"3.29 7 12 12 20.71 7\"></polyline><path d=\"m7.5 4.27 9 5.15\"></path></svg>"
+  },
+  {
+   "slug": "user-agent",
+   "category": "developer",
+   "name": [
+    "tool-user-agent-name",
+    "User-Agent parser"
+   ],
+   "description": [
+    "tool-user-agent-desc",
+    "Read a User-Agent string, and see your own browser's details."
+   ],
+   "keywords": "browser device os ua what is my browser screen",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-smartphone size-5\" aria-hidden=\"true\"><rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"></rect><path d=\"M12 18h.01\"></path></svg>"
+  },
+  {
+   "slug": "json-diff",
+   "category": "developer",
+   "name": [
+    "tool-json-diff-name",
+    "JSON diff"
+   ],
+   "description": [
+    "tool-json-diff-desc",
+    "Compare two JSON documents and list every difference by path."
+   ],
+   "keywords": "compare json changes structural paths",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-git-compare size-5\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"18\" r=\"3\"></circle><circle cx=\"6\" cy=\"6\" r=\"3\"></circle><path d=\"M13 6h3a2 2 0 0 1 2 2v7\"></path><path d=\"M11 18H8a2 2 0 0 1-2-2V9\"></path></svg>"
+  },
+  {
+   "slug": "totp",
+   "category": "developer",
+   "name": [
+    "tool-totp-name",
+    "TOTP generator"
+   ],
+   "description": [
+    "tool-totp-desc",
+    "Time-based one-time codes from a secret, with a countdown, for testing 2FA."
+   ],
+   "keywords": "2fa otp authenticator two factor rfc 6238",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield-check size-5\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"m9 12 2 2 4-4\"></path></svg>"
+  },
+  {
+   "slug": "cron-builder",
+   "category": "developer",
+   "name": [
+    "tool-cron-builder-name",
+    "Cron builder"
+   ],
+   "description": [
+    "tool-cron-builder-desc",
+    "Build a cron expression from plain choices and preview when it runs."
+   ],
+   "keywords": "cron schedule crontab generator builder",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-calendar-clock size-5\" aria-hidden=\"true\"><path d=\"M16 2v3\"></path><path d=\"M17 15.5v1.7l1 .625\"></path><path d=\"M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935\"></path><path d=\"M3 9h9.873\"></path><path d=\"M8 2v3\"></path><circle cx=\"17\" cy=\"17\" r=\"5\"></circle></svg>"
+  },
+  {
+   "slug": "markdown",
+   "category": "text",
+   "name": [
+    "tool-markdown-name",
+    "Markdown previewer"
+   ],
+   "description": [
+    "tool-markdown-desc",
+    "Live Markdown preview with tables, and copy the result as HTML."
+   ],
+   "keywords": "md preview html gfm tables",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-file-text size-5\" aria-hidden=\"true\"><path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M10 9H8\"></path><path d=\"M16 13H8\"></path><path d=\"M16 17H8\"></path></svg>"
+  },
+  {
+   "slug": "clean",
+   "category": "text",
+   "name": [
+    "tool-clean-name",
+    "Text cleaner"
+   ],
+   "description": [
+    "tool-clean-desc",
+    "Sort, dedupe, trim and replace across lines of text."
+   ],
+   "keywords": "sort lines dedupe remove blank find replace trim list",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-eraser size-5\" aria-hidden=\"true\"><path d=\"M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21\"></path><path d=\"m5.082 11.09 8.828 8.828\"></path></svg>"
+  },
+  {
+   "slug": "lorem",
+   "category": "text",
+   "name": [
+    "tool-lorem-name",
+    "Lorem ipsum and fake data"
+   ],
+   "description": [
+    "tool-lorem-desc",
+    "Placeholder paragraphs, or rows of fake records as JSON or CSV."
+   ],
+   "keywords": "placeholder lorem ipsum dummy mock data sample",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-wand-sparkles lucide-wand-2 size-5\" aria-hidden=\"true\"><path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\"></path><path d=\"m14 7 3 3\"></path><path d=\"M5 6v4\"></path><path d=\"M19 14v4\"></path><path d=\"M10 2v2\"></path><path d=\"M7 8H3\"></path><path d=\"M21 16h-4\"></path><path d=\"M11 3H9\"></path></svg>"
+  },
+  {
+   "slug": "readability",
+   "category": "text",
+   "name": [
+    "tool-readability-name",
+    "Readability scorer"
+   ],
+   "description": [
+    "tool-readability-desc",
+    "Reading ease and grade level by five standard formulas."
+   ],
+   "keywords": "flesch grade level reading ease gunning fog smog",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-book-open size-5\" aria-hidden=\"true\"><path d=\"M12 5v16\"></path><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"></path></svg>"
+  },
+  {
+   "slug": "slug",
+   "category": "text",
+   "name": [
+    "tool-slug-name",
+    "Slug and title case"
+   ],
+   "description": [
+    "tool-slug-desc",
+    "Clean URL slugs, and headline, every-word or sentence case."
+   ],
+   "keywords": "url title case headline permalink kebab",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-hash size-5\" aria-hidden=\"true\"><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\"></line><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\"></line><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\"></line><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\"></line></svg>"
+  },
+  {
+   "slug": "ciphers",
+   "category": "everyday",
+   "name": [
+    "tool-ciphers-name",
+    "Morse and ciphers"
+   ],
+   "description": [
+    "tool-ciphers-desc",
+    "Morse, NATO spelling, ROT13 and Caesar, Atbash and Vigenère."
+   ],
+   "keywords": "morse rot13 caesar nato atbash vigenere cipher code",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-radio size-5\" aria-hidden=\"true\"><path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\"></path><path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\"></path><path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\"></path><path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\"></path><circle cx=\"12\" cy=\"12\" r=\"2\"></circle></svg>"
+  },
+  {
+   "slug": "unicode",
+   "category": "text",
+   "name": [
+    "tool-unicode-name",
+    "Unicode inspector"
+   ],
+   "description": [
+    "tool-unicode-desc",
+    "Code points, UTF-8 and UTF-16 bytes, character kinds and normalisation."
+   ],
+   "keywords": "emoji code point utf-8 utf-16 normalize character",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-languages size-5\" aria-hidden=\"true\"><path d=\"m5 8 6 6\"></path><path d=\"m4 14 6-6 2-3\"></path><path d=\"M2 5h12\"></path><path d=\"M7 2h1\"></path><path d=\"m22 22-5-10-5 10\"></path><path d=\"M14 18h6\"></path></svg>"
+  },
+  {
+   "slug": "keywords",
+   "category": "text",
+   "name": [
+    "tool-keywords-name",
+    "Keyword density"
+   ],
+   "description": [
+    "tool-keywords-desc",
+    "Word and phrase frequency, with each one's share of the text."
+   ],
+   "keywords": "keyword density word frequency seo phrases count words",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-search size-5\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"></path><circle cx=\"11\" cy=\"11\" r=\"8\"></circle></svg>"
+  },
+  {
+   "slug": "countdown",
+   "category": "time",
+   "name": [
+    "tool-countdown-name",
+    "Countdown, timer and stopwatch"
+   ],
+   "description": [
+    "tool-countdown-desc",
+    "Count down to a date, run a timer, or time laps."
+   ],
+   "keywords": "timer stopwatch laps countdown days until",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-timer size-5\" aria-hidden=\"true\"><line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"></line><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"></line><circle cx=\"12\" cy=\"14\" r=\"8\"></circle></svg>"
+  },
+  {
+   "slug": "pomodoro",
+   "category": "time",
+   "name": [
+    "tool-pomodoro-name",
+    "Pomodoro timer"
+   ],
+   "description": [
+    "tool-pomodoro-desc",
+    "Focus blocks and breaks, with the countdown in the tab title."
+   ],
+   "keywords": "focus study work breaks productivity",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-coffee size-5\" aria-hidden=\"true\"><path d=\"M10 2v2\"></path><path d=\"M14 2v2\"></path><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"></path><path d=\"M6 2v2\"></path></svg>"
+  },
+  {
+   "slug": "typing",
+   "category": "everyday",
+   "name": [
+    "tool-typing-name",
+    "Typing speed test"
+   ],
+   "description": [
+    "tool-typing-desc",
+    "Words per minute and accuracy on a passage or random words."
+   ],
+   "keywords": "wpm speed accuracy practice words per minute",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-keyboard size-5\" aria-hidden=\"true\"><path d=\"M10 8h.01\"></path><path d=\"M12 12h.01\"></path><path d=\"M14 8h.01\"></path><path d=\"M16 12h.01\"></path><path d=\"M18 8h.01\"></path><path d=\"M6 8h.01\"></path><path d=\"M7 16h10\"></path><path d=\"M8 12h.01\"></path><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"></rect></svg>"
+  },
+  {
+   "slug": "coin",
+   "category": "everyday",
+   "name": [
+    "tool-coin-name",
+    "Coin flip and random number"
+   ],
+   "description": [
+    "tool-coin-desc",
+    "Flip coins, get a yes or no, or draw random numbers."
+   ],
+   "keywords": "flip heads tails yes no random number decide",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-coins size-5\" aria-hidden=\"true\"><path d=\"M13.744 17.736a6 6 0 1 1-7.48-7.48\"></path><path d=\"M15 6h1v4\"></path><path d=\"m6.134 14.768.866-.5 2 3.464\"></path><circle cx=\"16\" cy=\"8\" r=\"6\"></circle></svg>"
+  },
+  {
+   "slug": "age",
+   "category": "time",
+   "name": [
+    "tool-age-name",
+    "Age and birthday calculator"
+   ],
+   "description": [
+    "tool-age-desc",
+    "Exact age, the weekday you were born, and days to the next birthday."
+   ],
+   "keywords": "birthday how old days until birthday born years",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-cake size-5\" aria-hidden=\"true\"><path d=\"M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8\"></path><path d=\"M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1\"></path><path d=\"M2 21h20\"></path><path d=\"M7 8v3\"></path><path d=\"M12 8v3\"></path><path d=\"M17 8v3\"></path><path d=\"M7 4h.01\"></path><path d=\"M12 4h.01\"></path><path d=\"M17 4h.01\"></path></svg>"
+  },
+  {
+   "slug": "timecard",
+   "category": "time",
+   "name": [
+    "tool-timecard-name",
+    "Time card"
+   ],
+   "description": [
+    "tool-timecard-desc",
+    "Hours worked from start, end and break, with overtime and pay."
+   ],
+   "keywords": "hours worked timesheet overtime pay shift break",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-calendar-clock size-5\" aria-hidden=\"true\"><path d=\"M16 2v3\"></path><path d=\"M17 15.5v1.7l1 .625\"></path><path d=\"M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935\"></path><path d=\"M3 9h9.873\"></path><path d=\"M8 2v3\"></path><circle cx=\"17\" cy=\"17\" r=\"5\"></circle></svg>"
+  },
+  {
+   "slug": "qr",
+   "category": "everyday",
+   "name": [
+    "tool-qr-name",
+    "QR code generator"
+   ],
+   "description": [
+    "tool-qr-desc",
+    "QR codes for links, Wi-Fi, contacts and email, as PNG or SVG."
+   ],
+   "keywords": "qr code wifi vcard barcode scan",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-qr-code size-5\" aria-hidden=\"true\"><rect width=\"5\" height=\"5\" x=\"3\" y=\"3\" rx=\"1\"></rect><rect width=\"5\" height=\"5\" x=\"16\" y=\"3\" rx=\"1\"></rect><rect width=\"5\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"></rect><path d=\"M21 16h-3a2 2 0 0 0-2 2v3\"></path><path d=\"M21 21v.01\"></path><path d=\"M12 7v3a2 2 0 0 1-2 2H7\"></path><path d=\"M3 12h.01\"></path><path d=\"M12 3h.01\"></path><path d=\"M12 16v.01\"></path><path d=\"M16 12h1\"></path><path d=\"M21 12v.01\"></path><path d=\"M12 21v-1\"></path></svg>"
+  },
+  {
+   "slug": "colorblind",
+   "category": "developer",
+   "name": [
+    "tool-colorblind-name",
+    "Colour-blindness simulator"
+   ],
+   "description": [
+    "tool-colorblind-desc",
+    "See colours and pictures as different kinds of colour blindness show them."
+   ],
+   "keywords": "color blind protanopia deuteranopia accessibility simulator",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-eye size-5\" aria-hidden=\"true\"><path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle></svg>"
+  },
+  {
+   "slug": "datauri",
+   "category": "developer",
+   "name": [
+    "tool-datauri-name",
+    "Data URI and SVG optimiser"
+   ],
+   "description": [
+    "tool-datauri-desc",
+    "Pictures to and from data URIs, and a safe SVG minifier."
+   ],
+   "keywords": "base64 data uri svg optimize image inline",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-file-code-corner lucide-file-code-2 size-5\" aria-hidden=\"true\"><path d=\"M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"m5 16-3 3 3 3\"></path><path d=\"m9 22 3-3-3-3\"></path></svg>"
+  },
+  {
+   "slug": "codeformat",
+   "category": "developer",
+   "name": [
+    "tool-codeformat-name",
+    "Code beautifier and minifier"
+   ],
+   "description": [
+    "tool-codeformat-desc",
+    "Format or minify JavaScript, TypeScript, CSS, HTML and JSON."
+   ],
+   "keywords": "prettier minify beautify javascript css html typescript format",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-code-xml lucide-code-2 size-5\" aria-hidden=\"true\"><path d=\"m18 16 4-4-4-4\"></path><path d=\"m6 8-4 4 4 4\"></path><path d=\"m14.5 4-5 16\"></path></svg>"
+  },
+  {
+   "slug": "css",
+   "category": "developer",
+   "name": [
+    "tool-css-name",
+    "CSS generators"
+   ],
+   "description": [
+    "tool-css-desc",
+    "Shadows, gradients, corners, flexbox and fluid sizes, with live previews."
+   ],
+   "keywords": "box shadow gradient border radius flexbox clamp fluid typography",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-sliders-horizontal size-5\" aria-hidden=\"true\"><path d=\"M10 5H3\"></path><path d=\"M12 19H3\"></path><path d=\"M14 3v4\"></path><path d=\"M16 17v4\"></path><path d=\"M21 12h-9\"></path><path d=\"M21 19h-5\"></path><path d=\"M21 5h-7\"></path><path d=\"M8 10v4\"></path><path d=\"M8 12H3\"></path></svg>"
+  },
+  {
+   "slug": "locale",
+   "category": "developer",
+   "name": [
+    "tool-locale-name",
+    "Locale formatter"
+   ],
+   "description": [
+    "tool-locale-desc",
+    "How a number, date or list reads in 25 languages and regions."
+   ],
+   "keywords": "intl i18n number format date format currency localization",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-languages size-5\" aria-hidden=\"true\"><path d=\"m5 8 6 6\"></path><path d=\"m4 14 6-6 2-3\"></path><path d=\"M2 5h12\"></path><path d=\"M7 2h1\"></path><path d=\"m22 22-5-10-5 10\"></path><path d=\"M14 18h6\"></path></svg>"
+  },
+  {
+   "slug": "calc",
+   "category": "numbers",
+   "name": [
+    "tool-calc-name",
+    "Calculator scratchpad"
+   ],
+   "description": [
+    "tool-calc-desc",
+    "A line-by-line calculator with named values, percentages and functions."
+   ],
+   "keywords": "calculator scratchpad expression variables math percent",
+   "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-calculator size-5\" aria-hidden=\"true\"><rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"></rect><line x1=\"8\" x2=\"16\" y1=\"6\" y2=\"6\"></line><line x1=\"16\" x2=\"16\" y1=\"14\" y2=\"18\"></line><path d=\"M16 10h.01\"></path><path d=\"M12 10h.01\"></path><path d=\"M8 10h.01\"></path><path d=\"M12 14h.01\"></path><path d=\"M8 14h.01\"></path><path d=\"M12 18h.01\"></path><path d=\"M8 18h.01\"></path></svg>"
+  }
+ ]
+}

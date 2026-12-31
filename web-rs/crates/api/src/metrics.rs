@@ -203,7 +203,7 @@ fn roll(all: &mut All, minute: i64) {
 }
 
 /// A `ProcessSnapshot`. What only a Node process has is 0 or empty.
-fn snapshot(pool: [usize; 4]) -> Value {
+pub fn snapshot(pool: [usize; 4]) -> Value {
     let all = all();
     let kinds = |row: [u64; 4]| json!({ "l1_hit": row[0], "l2_hit": row[1], "miss": row[2], "stale": row[3] });
     let mut routes: Vec<_> = all.routes.iter().collect();

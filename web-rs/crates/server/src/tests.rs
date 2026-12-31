@@ -61,6 +61,7 @@ async fn start() -> Running {
     let site = Site {
         documents: Documents::new(bridge::for_tests(), None),
         client: None,
+        files: None,
         members: false,
         asks: Asks::new(app.clone()),
         app,
@@ -144,6 +145,7 @@ async fn an_app_that_is_not_up_is_a_503() {
     let site = Site {
         documents: Documents::new(bridge::for_tests(), None),
         client: None,
+        files: None,
         members: false,
         asks: Asks::new(app.clone()),
         app,
@@ -163,4 +165,22 @@ async fn an_app_that_is_not_up_is_a_503() {
     let answer = running.ask(&format!("GET /offline HTTP/1.1\r\n{END}")).await;
     assert!(answer.starts_with("HTTP/1.1 200") && answer.contains("cache-control: private, no-cache"), "{answer}");
     running.server.abort();
+}
+
+#[tokio::test]
+async fn a_page_drawn_here_is_counted_under_its_route() {
+    let site = start().await;
+    site.ask(&format!("GET /es/privacy?from=mail HTTP/1.1\r\n{END}")).await;
+    let seen = site_api::metrics::snapshot([0; 4]);
+    let routes: Vec<_> = seen["routes"].as_array().unwrap().iter().map(|row| row["route"].clone()).collect();
+    assert!(routes.iter().any(|route| route == "/privacy"), "{routes:?}");
+    assert!(!routes.iter().any(|route| route.as_str().is_some_and(|r| r.contains("es") || r.contains('?'))));
+}
+
+#[tokio::test]
+async fn a_page_that_panics_is_answered_and_counted() {
+    let answer = counted(&Method::GET, "/breaks", async { panic!("on purpose") }).await.unwrap();
+    assert_eq!(answer.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    let seen = site_api::metrics::snapshot([0; 4]);
+    assert!(seen["errors"].as_array().unwrap().iter().any(|error| error["route"] == "GET /breaks"));
 }

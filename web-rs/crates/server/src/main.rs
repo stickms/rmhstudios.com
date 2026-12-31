@@ -6,12 +6,17 @@
 //! WEB_RS_BUILD    the file the Vite build left for it (.output/server/web-rs.json)
 //! WEB_RS_CLIENT   the folder with what the browser runs (web-rs/client)
 //! WEB_RS_MEMBERS  0 to leave signed-in readers to React, should their pages need to be taken back
+//! WEB_RS_FILES    1 to send the build's static files from here (`files.rs`), else they are Node's
 //! WEB_RS_API      0 to leave the whole API to Node, and WEB_RS_API_OFF for single endpoints (docs/rust-api.md)
 
 mod asks;
 mod bridge;
 mod client;
 mod document;
+mod files;
+// Read by its tests only, until `bridge.rs` takes its tables.
+#[cfg(test)]
+mod intl;
 mod late;
 mod pictures;
 mod play;
@@ -21,11 +26,14 @@ mod share;
 mod standalone;
 mod visitor;
 
+use std::collections::BTreeSet;
 use std::convert::Infallible;
 use std::error::Error;
 use std::net::{Ipv4Addr, Ipv6Addr};
+use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::task::Poll;
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
@@ -35,6 +43,7 @@ use hyper::body::Incoming;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
 use hyper_util::server::graceful::GracefulShutdown;
+use site_api::metrics;
 use site_ui::i18n::URL_LOCALES;
 use site_ui::pages::Kept;
 use site_ui::{Address, Page};
@@ -45,6 +54,7 @@ use asks::Asks;
 use bridge::Bridge;
 use client::Client;
 use document::{Asked, Document, Documents};
+use files::Files;
 use late::Late;
 use play::Games;
 use proxy::Upstream;
@@ -66,6 +76,7 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(7);
 struct Site {
     documents: Documents,
     client: Option<Client>,
+    files: Option<Files>,
     members: bool,
     app: Arc<Upstream>,
     asks: Asks,
@@ -80,6 +91,13 @@ impl Site {
                 Ok(response) => response.map(|body| Either::Left(Full::new(body))),
                 Err(nodes) => self.app.send(nodes.map(|()| Either::Left(Full::default()))).await,
             };
+        }
+        if let Some(files) = &self.files
+            && !request.uri().path().starts_with(client::BASE)
+            && let Some(file) =
+                files.answer(request.method(), request.uri().path(), request.headers(), is_https(&request))
+        {
+            return file.map(|body| Either::Left(Full::new(body)));
         }
         if let Some(own) = self.own(&request).await {
             return own;
@@ -113,7 +131,8 @@ impl Site {
         let visitor = Visitor::of(request.headers());
         // The same for everybody, and it asks the app for nothing (`standalone.rs`).
         if request.uri().path() == "/offline" {
-            return Some(whole_of(self.documents.offline(visitor.language()), is_https(request)));
+            let offline = async { Some(whole_of(self.documents.offline(visitor.language()), is_https(request))) };
+            return counted(request.method(), "/offline", offline).await;
         }
         if let Some(address) = Address::matched(site_ui::REFUSAL, request.uri().path(), request.uri().query()) {
             return Some(self.refusal(&address, &visitor));
@@ -130,7 +149,8 @@ impl Site {
             return Some(response);
         }
         if let Some(found) = self.documents.games.find(request.uri().path(), request.uri().query()) {
-            return self.game(request, found, &visitor).await;
+            let route = label(found.route);
+            return counted(request.method(), route, self.game(request, found, &visitor)).await;
         }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
         if page.visitors_only && visitor.session {
@@ -140,7 +160,8 @@ impl Site {
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());
         let saving = visitor.data_saver;
-        self.page(request, Asked { page, address, language, named, has_css, saving }, &visitor).await
+        let asked = Asked { page, address, language, named, has_css, saving };
+        counted(request.method(), page.path, self.page(request, asked, &visitor)).await
     }
 
     /// A full-screen game's page: a document of its own for each reader.
@@ -279,6 +300,45 @@ impl Site {
     }
 }
 
+/// Counts a page's answer for the admin performance page, as `server/nitro/otel.ts` does, under its route and never its
+/// address. A panic is counted as its error and answered. What is left to the app is the app's to count.
+async fn counted(
+    method: &Method,
+    route: &'static str,
+    work: impl Future<Output = Option<Response<Body>>>,
+) -> Option<Response<Body>> {
+    let started = Instant::now();
+    let method = if *method == Method::HEAD { "HEAD" } else { "GET" };
+    let mut work = std::pin::pin!(work);
+    let caught = std::future::poll_fn(|context| {
+        match std::panic::catch_unwind(AssertUnwindSafe(|| work.as_mut().poll(context))) {
+            Ok(poll) => poll.map(Ok),
+            Err(_) => Poll::Ready(Err(())),
+        }
+    });
+    let response = match caught.await {
+        Ok(response) => response?,
+        Err(()) => {
+            metrics::error(&format!("{method} {route}"), "it panicked", None);
+            text(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error")
+        }
+    };
+    metrics::request(method, route, response.status().as_u16(), started.elapsed(), 0);
+    Some(response)
+}
+
+/// A game's route as a label that lasts. The build names them, so there are only so many.
+fn label(route: &str) -> &'static str {
+    static KNOWN: Mutex<BTreeSet<&str>> = Mutex::new(BTreeSet::new());
+    let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(label) = known.get(route) {
+        return label;
+    }
+    let label = String::from(route).leak();
+    known.insert(label);
+    label
+}
+
 /// The headers a page is sent with that its document does not know.
 fn finish(response: &mut Response<Body>, request: &Request<Incoming>, cache: &'static str, started: Instant) {
     let headers = response.headers_mut();
@@ -405,6 +465,13 @@ async fn run() -> Result<(), Box<dyn Error>> {
     client.add(Games::files(&play));
     let games = Games::load(play, &client.games)?;
     let bridge = Bridge::load(&build)?;
+    // Beside the folder the bridge's file is in.
+    let files = match build.parent().and_then(|server| server.parent()) {
+        Some(output) if std::env::var("WEB_RS_FILES").is_ok_and(|on| on == "1") => {
+            Some(Files::new(&output.join("public"), &bridge)?)
+        }
+        _ => None,
+    };
     let api = match bridge.open_api() {
         Ok(api) => {
             api.start();
@@ -420,6 +487,7 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let site = Site {
         documents: Documents::new(bridge, Some(client.entry.clone())).with_games(games),
         client: Some(client),
+        files,
         members: !std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "0"),
         asks: Asks::new(app.clone()),
         app,

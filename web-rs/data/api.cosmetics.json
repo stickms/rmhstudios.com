@@ -1,0 +1,876 @@
+{
+ "color.sunset": {
+  "nameColor": {
+   "color": "#fb923c"
+  }
+ },
+ "color.ocean": {
+  "nameColor": {
+   "color": "#38bdf8"
+  }
+ },
+ "color.mint": {
+  "nameColor": {
+   "color": "#34d399"
+  }
+ },
+ "color.crimson": {
+  "nameColor": {
+   "color": "#f43f5e"
+  }
+ },
+ "color.violet": {
+  "nameColor": {
+   "color": "#a78bfa"
+  }
+ },
+ "color.gold": {
+  "nameColor": {
+   "color": "#fbbf24"
+  }
+ },
+ "color.rainbow": {
+  "nameColor": {
+   "gradient": "linear-gradient(90deg,#f472b6,#c084fc,#818cf8)"
+  }
+ },
+ "frame.gold": {
+  "avatarFrame": {
+   "color": "#fbbf24"
+  }
+ },
+ "frame.starter": {
+  "avatarFrame": {
+   "color": "#34d399"
+  }
+ },
+ "frame.neon": {
+  "avatarFrame": {
+   "color": "#22d3ee"
+  }
+ },
+ "frame.fire": {
+  "avatarFrame": {
+   "gradient": "conic-gradient(#f97316,#ef4444,#f97316)"
+  }
+ },
+ "frame.ice": {
+  "avatarFrame": {
+   "gradient": "conic-gradient(#38bdf8,#a5f3fc,#38bdf8)"
+  }
+ },
+ "frame.rainbow": {
+  "avatarFrame": {
+   "gradient": "conic-gradient(#38bdf8,#818cf8,#c084fc,#818cf8,#38bdf8)"
+  }
+ },
+ "badge.star": {
+  "badge": {
+   "emoji": "⭐",
+   "art": "badge.star"
+  }
+ },
+ "badge.newcomer": {
+  "badge": {
+   "emoji": "🌱",
+   "art": "badge.newcomer"
+  }
+ },
+ "badge.fire": {
+  "badge": {
+   "emoji": "🔥",
+   "art": "badge.fire"
+  }
+ },
+ "badge.heart": {
+  "badge": {
+   "emoji": "💖",
+   "art": "badge.heart"
+  }
+ },
+ "badge.bolt": {
+  "badge": {
+   "emoji": "⚡",
+   "art": "badge.bolt"
+  }
+ },
+ "badge.crown": {
+  "badge": {
+   "emoji": "👑",
+   "art": "badge.crown"
+  }
+ },
+ "badge.diamond": {
+  "badge": {
+   "emoji": "💎",
+   "art": "badge.diamond"
+  }
+ },
+ "badge.galaxy": {
+  "badge": {
+   "emoji": "🌌",
+   "art": "badge.galaxy"
+  }
+ },
+ "flair.accent": {
+  "postFlair": {
+   "className": "flair-accent",
+   "color": "var(--site-accent)"
+  }
+ },
+ "flair.gold": {
+  "postFlair": {
+   "className": "flair-gold",
+   "color": "#cfa94f"
+  }
+ },
+ "flair.rainbow": {
+  "postFlair": {
+   "className": "flair-rainbow",
+   "gradient": "linear-gradient(180deg,#d98aa6,#c18ad6)"
+  }
+ },
+ "banner.dusk": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#f97316,#db2777)"
+  }
+ },
+ "banner.aurora": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#22d3ee,#a78bfa)"
+  }
+ },
+ "banner.matrix": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#022c22,#16a34a)"
+  }
+ },
+ "banner.galaxy": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#1e1b4b,#7c3aed,#db2777)"
+  }
+ },
+ "pet.cat": {
+  "pet": {
+   "emoji": "🐱",
+   "art": "pet.cat"
+  }
+ },
+ "pet.dragon": {
+  "pet": {
+   "emoji": "🐲",
+   "art": "pet.dragon"
+  }
+ },
+ "pet.ghost": {
+  "pet": {
+   "emoji": "👻",
+   "art": "pet.ghost"
+  }
+ },
+ "pet.robot": {
+  "pet": {
+   "emoji": "🤖",
+   "art": "pet.robot"
+  }
+ },
+ "theme.midnight": {
+  "theme": {
+   "id": "midnight",
+   "accent": "#3b82f6",
+   "accentHover": "#2563eb",
+   "accentFg": "#ffffff",
+   "accentDim": "rgba(59,130,246,0.14)",
+   "gradient": "linear-gradient(135deg,#0f172a,#1e3a8a,#2563eb)"
+  }
+ },
+ "theme.vapor": {
+  "theme": {
+   "id": "vapor",
+   "accent": "#f472b6",
+   "accentHover": "#ec4899",
+   "accentFg": "#1a0b1f",
+   "accentDim": "rgba(244,114,182,0.16)",
+   "gradient": "linear-gradient(135deg,#7c3aed,#db2777,#22d3ee)"
+  }
+ },
+ "color.x.coral": {
+  "nameColor": {
+   "color": "#ff7f6b"
+  }
+ },
+ "color.x.teal": {
+  "nameColor": {
+   "color": "#14b8a6"
+  }
+ },
+ "color.x.magenta": {
+  "nameColor": {
+   "color": "#d946ef"
+  }
+ },
+ "color.x.lime": {
+  "nameColor": {
+   "color": "#a3e635"
+  }
+ },
+ "color.x.aurora": {
+  "nameColor": {
+   "gradient": "linear-gradient(90deg,#22d3ee,#60a5fa,#a78bfa)"
+  }
+ },
+ "color.x.molten": {
+  "nameColor": {
+   "gradient": "linear-gradient(90deg,#f97316,#ef4444,#fbbf24)"
+  }
+ },
+ "color.x.galaxy": {
+  "nameColor": {
+   "gradient": "linear-gradient(90deg,#4f46e5,#7c3aed,#c026d3)"
+  }
+ },
+ "color.x.holographic": {
+  "nameColor": {
+   "gradient": "linear-gradient(90deg,#a5f3fc,#bfdbfe,#ddd6fe)"
+  }
+ },
+ "frame.x.silver": {
+  "avatarFrame": {
+   "color": "#cbd5e1"
+  }
+ },
+ "frame.x.sakura": {
+  "avatarFrame": {
+   "gradient": "conic-gradient(#fb7185,#fbcfe8,#fda4af,#fb7185)"
+  }
+ },
+ "frame.x.ember": {
+  "avatarFrame": {
+   "gradient": "conic-gradient(#f97316,#fbbf24,#ef4444,#f97316)"
+  }
+ },
+ "frame.x.glacier": {
+  "avatarFrame": {
+   "gradient": "conic-gradient(#38bdf8,#a5f3fc,#e0f2fe,#38bdf8)"
+  }
+ },
+ "frame.x.venom": {
+  "avatarFrame": {
+   "gradient": "conic-gradient(#22c55e,#a3e635,#16a34a,#22c55e)"
+  }
+ },
+ "frame.x.nebula": {
+  "avatarFrame": {
+   "gradient": "conic-gradient(#4f46e5,#7c3aed,#c026d3,#7c3aed,#4f46e5)"
+  }
+ },
+ "frame.x.prismatic": {
+  "avatarFrame": {
+   "gradient": "conic-gradient(#a5f3fc,#bfdbfe,#ddd6fe,#bfdbfe,#a5f3fc)"
+  }
+ },
+ "badge.x.sparkle": {
+  "badge": {
+   "emoji": "✨",
+   "art": "badge.x.sparkle"
+  }
+ },
+ "badge.x.rocket": {
+  "badge": {
+   "emoji": "🚀",
+   "art": "badge.x.rocket"
+  }
+ },
+ "badge.x.clover": {
+  "badge": {
+   "emoji": "🍀",
+   "art": "badge.x.clover"
+  }
+ },
+ "badge.x.trophy": {
+  "badge": {
+   "emoji": "🏆",
+   "art": "badge.x.trophy"
+  }
+ },
+ "badge.x.game": {
+  "badge": {
+   "emoji": "🎮",
+   "art": "badge.x.game"
+  }
+ },
+ "badge.x.crystal": {
+  "badge": {
+   "emoji": "🔮",
+   "art": "badge.x.crystal"
+  }
+ },
+ "badge.x.comet": {
+  "badge": {
+   "emoji": "☄️",
+   "art": "badge.x.comet"
+  }
+ },
+ "badge.x.unicorn": {
+  "badge": {
+   "emoji": "🦄",
+   "art": "badge.x.unicorn"
+  }
+ },
+ "badge.x.skull": {
+  "badge": {
+   "emoji": "💀",
+   "art": "badge.x.skull"
+  }
+ },
+ "badge.x.dragon": {
+  "badge": {
+   "emoji": "🐉",
+   "art": "badge.x.dragon"
+  }
+ },
+ "badge.x.atom": {
+  "badge": {
+   "emoji": "⚛️",
+   "art": "badge.x.atom"
+  }
+ },
+ "badge.x.milky-way": {
+  "badge": {
+   "emoji": "🌌",
+   "art": "badge.x.milky-way"
+  }
+ },
+ "flair.x.neon": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#5fb3c4"
+  }
+ },
+ "flair.x.ocean": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#5b9fc4,#6bbfc9)"
+  }
+ },
+ "flair.x.ember": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#d98a5b,#c9645f)"
+  }
+ },
+ "flair.x.frost": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#bcd6e6"
+  }
+ },
+ "flair.x.toxic": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#9fbf6e,#74b98a)"
+  }
+ },
+ "flair.x.prism": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#d98a9c,#d9a67a,#cfc27a)"
+  }
+ },
+ "flair.x.ink": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "var(--site-text)"
+  }
+ },
+ "flair.x.slate": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#8a96a8"
+  }
+ },
+ "flair.x.sage": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#9bb59b"
+  }
+ },
+ "flair.x.sakura": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#e0a3b4"
+  }
+ },
+ "flair.x.honey": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#d9b45f"
+  }
+ },
+ "flair.x.terracotta": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#d9825f"
+  }
+ },
+ "flair.x.fern": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#5fb87a"
+  }
+ },
+ "flair.x.periwinkle": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#7a85d9"
+  }
+ },
+ "flair.x.lilac": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#b9a3e0"
+  }
+ },
+ "flair.x.copper": {
+  "postFlair": {
+   "className": "flair-solid",
+   "color": "#b87a5f"
+  }
+ },
+ "flair.x.nord": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#88a9c4,#8fbcbb)"
+  }
+ },
+ "flair.x.vampire": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#b48ad9,#d98ab4)"
+  }
+ },
+ "flair.x.tokyo": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#7aa2d9,#a58ad9)"
+  }
+ },
+ "flair.x.rose-pine": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#d98aa0,#e0b88a)"
+  }
+ },
+ "flair.x.gruvbox": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#c99a4f,#b9764f)"
+  }
+ },
+ "flair.x.solar": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#c9a24f,#c9774f)"
+  }
+ },
+ "flair.x.mocha": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#dba7cf,#bba8dc)"
+  }
+ },
+ "flair.x.lagoon-deep": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#4f7ab8,#4fa5b8)"
+  }
+ },
+ "flair.x.forest": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#6a9f6e,#9fb55f)"
+  }
+ },
+ "flair.x.volcano": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#b8574f,#d98a4f)"
+  }
+ },
+ "flair.x.rose-gold": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#d9a3a0,#d9b88a)"
+  }
+ },
+ "flair.x.dusk-violet": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#b872c4,#8a7ad9)"
+  }
+ },
+ "flair.x.northern": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#7ad9a8,#6ab8c9,#8a85d9)"
+  }
+ },
+ "flair.x.sunrise": {
+  "postFlair": {
+   "className": "flair-gradient",
+   "gradient": "linear-gradient(180deg,#c9748f,#d98a5b,#d9b062)"
+  }
+ },
+ "banner.x.mono-noir": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#0a0a0a,#3f3f46)"
+  }
+ },
+ "banner.x.candy": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#f472b6,#c084fc)"
+  }
+ },
+ "banner.x.sandstorm": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#b45309,#fcd34d)"
+  }
+ },
+ "banner.x.vaporwave": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#a21caf,#22d3ee)"
+  }
+ },
+ "banner.x.sunrise": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#fde047,#fb923c,#f43f5e)"
+  }
+ },
+ "banner.x.forest": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#14532d,#16a34a,#a3e635)"
+  }
+ },
+ "banner.x.firestorm": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#7f1d1d,#ef4444,#fbbf24)"
+  }
+ },
+ "banner.x.northern-lights": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#064e3b,#22d3ee,#a78bfa)"
+  }
+ },
+ "banner.x.cosmos": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#1e1b4b,#7c3aed,#2563eb,#db2777)"
+  }
+ },
+ "banner.x.spectra": {
+  "banner": {
+   "gradient": "linear-gradient(135deg,#f43f5e,#fbbf24,#34d399,#38bdf8,#a78bfa)"
+  }
+ },
+ "pet.x.fox": {
+  "pet": {
+   "emoji": "🦊",
+   "art": "pet.x.fox"
+  }
+ },
+ "pet.x.panda": {
+  "pet": {
+   "emoji": "🐼",
+   "art": "pet.x.panda"
+  }
+ },
+ "pet.x.penguin": {
+  "pet": {
+   "emoji": "🐧",
+   "art": "pet.x.penguin"
+  }
+ },
+ "pet.x.owl": {
+  "pet": {
+   "emoji": "🦉",
+   "art": "pet.x.owl"
+  }
+ },
+ "pet.x.tiger": {
+  "pet": {
+   "emoji": "🐯",
+   "art": "pet.x.tiger"
+  }
+ },
+ "pet.x.octopus": {
+  "pet": {
+   "emoji": "🐙",
+   "art": "pet.x.octopus"
+  }
+ },
+ "pet.x.dino": {
+  "pet": {
+   "emoji": "🦕",
+   "art": "pet.x.dino"
+  }
+ },
+ "pet.x.whale": {
+  "pet": {
+   "emoji": "🐳",
+   "art": "pet.x.whale"
+  }
+ },
+ "pet.x.dragon2": {
+  "pet": {
+   "emoji": "🐉",
+   "art": "pet.x.dragon2"
+  }
+ },
+ "pet.x.fairy": {
+  "pet": {
+   "emoji": "🧚",
+   "art": "pet.x.fairy"
+  }
+ },
+ "pet.x.void-cat": {
+  "pet": {
+   "emoji": "🐈‍⬛",
+   "art": "pet.x.void-cat"
+  }
+ },
+ "theme.x.arctic": {
+  "theme": {
+   "id": "arctic",
+   "accent": "#22d3ee",
+   "accentHover": "#06b6d4",
+   "accentFg": "#062c33",
+   "accentDim": "rgba(34,211,238,0.14)",
+   "gradient": "linear-gradient(135deg,#0e7490,#a5f3fc)"
+  }
+ },
+ "theme.x.meadow": {
+  "theme": {
+   "id": "meadow",
+   "accent": "#84cc16",
+   "accentHover": "#65a30d",
+   "accentFg": "#0c1c05",
+   "accentDim": "rgba(132,204,22,0.16)",
+   "gradient": "linear-gradient(135deg,#166534,#a3e635)"
+  }
+ },
+ "theme.x.neon-city": {
+  "theme": {
+   "id": "neon-city",
+   "accent": "#22d3ee",
+   "accentHover": "#06b6d4",
+   "accentFg": "#06121f",
+   "accentDim": "rgba(34,211,238,0.16)",
+   "gradient": "linear-gradient(135deg,#0f172a,#22d3ee,#db2777)"
+  }
+ },
+ "theme.x.golden-hour": {
+  "theme": {
+   "id": "golden-hour",
+   "accent": "#fbbf24",
+   "accentHover": "#f59e0b",
+   "accentFg": "#2b1a00",
+   "accentDim": "rgba(251,191,36,0.16)",
+   "gradient": "linear-gradient(135deg,#b45309,#fbbf24,#fde68a)"
+  }
+ },
+ "theme.x.deep-space": {
+  "theme": {
+   "id": "deep-space",
+   "accent": "#7c3aed",
+   "accentHover": "#6d28d9",
+   "accentFg": "#ffffff",
+   "accentDim": "rgba(124,58,237,0.18)",
+   "gradient": "linear-gradient(135deg,#020617,#4338ca,#7c3aed)"
+  }
+ },
+ "theme.x.cyberpunk": {
+  "theme": {
+   "id": "cyberpunk",
+   "accent": "#22d3ee",
+   "accentHover": "#0ea5b7",
+   "accentFg": "#1a0312",
+   "accentDim": "rgba(34,211,238,0.16)",
+   "gradient": "linear-gradient(135deg,#831843,#22d3ee,#fde047)"
+  }
+ },
+ "theme.x.inferno": {
+  "theme": {
+   "id": "inferno",
+   "accent": "#ef4444",
+   "accentHover": "#dc2626",
+   "accentFg": "#ffffff",
+   "accentDim": "rgba(239,68,68,0.16)",
+   "gradient": "linear-gradient(135deg,#450a0a,#ef4444,#fbbf24)"
+  }
+ },
+ "theme.x.prism-break": {
+  "theme": {
+   "id": "prism-break",
+   "accent": "#f43f5e",
+   "accentHover": "#e11d48",
+   "accentFg": "#ffffff",
+   "accentDim": "rgba(244,63,94,0.14)",
+   "gradient": "linear-gradient(135deg,#f43f5e,#fbbf24,#34d399,#38bdf8,#a78bfa)"
+  }
+ },
+ "theme.x.iridescence": {
+  "theme": {
+   "id": "iridescence",
+   "accent": "#a78bfa",
+   "accentHover": "#8b5cf6",
+   "accentFg": "#1a1030",
+   "accentDim": "rgba(167,139,250,0.16)",
+   "gradient": "linear-gradient(135deg,#fca5a5,#fde68a,#a7f3d0,#bfdbfe,#ddd6fe)"
+  }
+ },
+ "theme.x.seafoam": {
+  "theme": {
+   "id": "seafoam",
+   "accent": "#2dd4bf",
+   "accentHover": "#14b8a6",
+   "accentFg": "#04302b",
+   "accentDim": "rgba(45,212,191,0.16)",
+   "gradient": "linear-gradient(135deg,#134e4a,#2dd4bf,#ccfbf1)"
+  }
+ },
+ "theme.x.ember": {
+  "theme": {
+   "id": "ember",
+   "accent": "#f97316",
+   "accentHover": "#ea580c",
+   "accentFg": "#2a0d00",
+   "accentDim": "rgba(249,115,22,0.16)",
+   "gradient": "linear-gradient(135deg,#7c2d12,#f97316,#fdba74)"
+  }
+ },
+ "theme.x.jade": {
+  "theme": {
+   "id": "jade",
+   "accent": "#10b981",
+   "accentHover": "#059669",
+   "accentFg": "#04241a",
+   "accentDim": "rgba(16,185,129,0.16)",
+   "gradient": "linear-gradient(135deg,#064e3b,#10b981,#6ee7b7)"
+  }
+ },
+ "theme.x.orchid": {
+  "theme": {
+   "id": "orchid",
+   "accent": "#d946ef",
+   "accentHover": "#c026d3",
+   "accentFg": "#2b0533",
+   "accentDim": "rgba(217,70,239,0.16)",
+   "gradient": "linear-gradient(135deg,#4a044e,#d946ef,#f5d0fe)"
+  }
+ },
+ "theme.x.steel": {
+  "theme": {
+   "id": "steel",
+   "accent": "#94a3b8",
+   "accentHover": "#64748b",
+   "accentFg": "#0f172a",
+   "accentDim": "rgba(148,163,184,0.18)",
+   "gradient": "linear-gradient(135deg,#0f172a,#475569,#cbd5e1)"
+  }
+ },
+ "theme.x.indigo-drift": {
+  "theme": {
+   "id": "indigo-drift",
+   "accent": "#4f46e5",
+   "accentHover": "#4338ca",
+   "accentFg": "#ffffff",
+   "accentDim": "rgba(79,70,229,0.18)",
+   "gradient": "linear-gradient(135deg,#1e1b4b,#4f46e5,#a5b4fc)"
+  }
+ },
+ "theme.x.tidepool": {
+  "theme": {
+   "id": "tidepool",
+   "accent": "#38bdf8",
+   "accentHover": "#0ea5e9",
+   "accentFg": "#052033",
+   "accentDim": "rgba(56,189,248,0.16)",
+   "gradient": "linear-gradient(135deg,#082f49,#38bdf8,#bae6fd)"
+  }
+ },
+ "theme.x.harvest": {
+  "theme": {
+   "id": "harvest",
+   "accent": "#eab308",
+   "accentHover": "#ca8a04",
+   "accentFg": "#2a1f00",
+   "accentDim": "rgba(234,179,8,0.16)",
+   "gradient": "linear-gradient(135deg,#713f12,#eab308,#fef08a)"
+  }
+ },
+ "theme.x.royal-plum": {
+  "theme": {
+   "id": "royal-plum",
+   "accent": "#9333ea",
+   "accentHover": "#7e22ce",
+   "accentFg": "#ffffff",
+   "accentDim": "rgba(147,51,234,0.18)",
+   "gradient": "linear-gradient(135deg,#2e1065,#9333ea,#e9d5ff)"
+  }
+ },
+ "theme.x.moss": {
+  "theme": {
+   "id": "moss",
+   "accent": "#4ade80",
+   "accentHover": "#22c55e",
+   "accentFg": "#052e16",
+   "accentDim": "rgba(74,222,128,0.16)",
+   "gradient": "linear-gradient(135deg,#14532d,#4ade80,#d9f99d)"
+  }
+ },
+ "theme.x.obsidian": {
+  "theme": {
+   "id": "obsidian",
+   "accent": "#e5c07b",
+   "accentHover": "#d4a95c",
+   "accentFg": "#241a05",
+   "accentDim": "rgba(229,192,123,0.16)",
+   "gradient": "linear-gradient(135deg,#09090b,#3f3f46,#e5c07b)"
+  }
+ },
+ "theme.x.venom": {
+  "theme": {
+   "id": "venom",
+   "accent": "#bef264",
+   "accentHover": "#a3e635",
+   "accentFg": "#1a2400",
+   "accentDim": "rgba(190,242,100,0.16)",
+   "gradient": "linear-gradient(135deg,#1a0b2e,#4c1d95,#bef264)"
+  }
+ },
+ "theme.x.nebula": {
+  "theme": {
+   "id": "nebula",
+   "accent": "#c084fc",
+   "accentHover": "#a855f7",
+   "accentFg": "#1b0733",
+   "accentDim": "rgba(192,132,252,0.16)",
+   "gradient": "linear-gradient(135deg,#0b1026,#4338ca,#c084fc,#f472b6,#38bdf8)"
+  }
+ },
+ "site.aurora": {},
+ "site.ember": {},
+ "site.lagoon": {},
+ "site.orchid": {},
+ "site.paper": {},
+ "site.mint": {},
+ "site.fjord": {},
+ "site.nocturne": {},
+ "site.sundial": {},
+ "site.campfire": {},
+ "site.neon": {},
+ "site.latte": {},
+ "site.arcade": {},
+ "site.phosphor": {},
+ "site.newsprint": {},
+ "site.sunset": {}
+}

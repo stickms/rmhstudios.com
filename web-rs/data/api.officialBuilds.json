@@ -1,0 +1,28 @@
+[
+ {
+  "id": "hearthworks",
+  "title": "Hearthworks",
+  "thumbnailUrl": "/images/games/hearthworks.webp",
+  "href": "/hearthworks",
+  "status": "Early access"
+ },
+ {
+  "id": "industrial-messiah",
+  "title": "Industrial Messiah",
+  "thumbnailUrl": "/images/games/industrial-messiah.webp",
+  "href": "/games/industrial-messiah",
+  "status": "Beta"
+ },
+ {
+  "id": "rmhtube",
+  "title": "RMH Tube",
+  "thumbnailUrl": "/images/games/rmhtube.webp",
+  "href": "/rmhtube"
+ },
+ {
+  "id": "rmhtype",
+  "title": "RMH Type",
+  "thumbnailUrl": "/images/games/rmhtype.webp",
+  "href": "/rmhtype"
+ }
+]

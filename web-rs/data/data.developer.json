@@ -1,0 +1,447 @@
+{
+ "docs": "https://docs.rmhstudios.com/en/latest/developer-api/index.html",
+ "example": {
+  "path": "/api/v1/me",
+  "answer": "{\n  \"id\": \"ck_user123\",\n  \"name\": \"Ada\",\n  \"handle\": \"ada\",\n  \"image\": \"https://…\",\n  \"createdAt\": \"2026-01-02T03:04:05.000Z\",\n  \"tier\": \"pro\",\n  \"stats\": {\n    \"coins\": 1234,\n    \"xp\": 5200,\n    \"level\": 7,\n    \"followers\": 12,\n    \"following\": 30,\n    \"posts\": 88\n  }\n}"
+ },
+ "groups": [
+  {
+   "group": "Account",
+   "scopes": [
+    {
+     "id": "read:profile",
+     "explicit": false
+    },
+    {
+     "id": "read:notifications",
+     "explicit": false
+    },
+    {
+     "id": "read:bookmarks",
+     "explicit": false
+    },
+    {
+     "id": "write:bookmarks",
+     "explicit": false
+    },
+    {
+     "id": "write:notifications",
+     "explicit": true
+    }
+   ]
+  },
+  {
+   "group": "Posts",
+   "scopes": [
+    {
+     "id": "read:posts",
+     "explicit": false
+    },
+    {
+     "id": "write:posts",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Feed",
+   "scopes": [
+    {
+     "id": "read:feed",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Users",
+   "scopes": [
+    {
+     "id": "read:users",
+     "explicit": false
+    },
+    {
+     "id": "write:follows",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Engagement",
+   "scopes": [
+    {
+     "id": "write:likes",
+     "explicit": false
+    },
+    {
+     "id": "write:comments",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Media",
+   "scopes": [
+    {
+     "id": "write:media",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Content",
+   "scopes": [
+    {
+     "id": "read:builds",
+     "explicit": false
+    },
+    {
+     "id": "read:content",
+     "explicit": false
+    },
+    {
+     "id": "read:leaderboards",
+     "explicit": false
+    },
+    {
+     "id": "read:slice-it",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Games",
+   "scopes": [
+    {
+     "id": "read:games",
+     "explicit": false
+    },
+    {
+     "id": "read:slice-it-runs",
+     "explicit": true
+    }
+   ]
+  },
+  {
+   "group": "Study",
+   "scopes": [
+    {
+     "id": "read:study",
+     "explicit": false
+    },
+    {
+     "id": "write:study",
+     "explicit": false
+    },
+    {
+     "id": "write:study-reviews",
+     "explicit": true
+    }
+   ]
+  },
+  {
+   "group": "Webhooks",
+   "scopes": [
+    {
+     "id": "manage:webhooks",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Events",
+   "scopes": [
+    {
+     "id": "read:events",
+     "explicit": false
+    },
+    {
+     "id": "write:events",
+     "explicit": false
+    },
+    {
+     "id": "manage:events",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Communities",
+   "scopes": [
+    {
+     "id": "read:communities",
+     "explicit": false
+    },
+    {
+     "id": "write:communities",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Reading",
+   "scopes": [
+    {
+     "id": "read:reading",
+     "explicit": false
+    },
+    {
+     "id": "write:reading",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Tournaments",
+   "scopes": [
+    {
+     "id": "read:tournaments",
+     "explicit": false
+    },
+    {
+     "id": "write:tournaments",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Scheduled",
+   "scopes": [
+    {
+     "id": "read:scheduled",
+     "explicit": false
+    },
+    {
+     "id": "write:scheduled",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Search",
+   "scopes": [
+    {
+     "id": "read:search",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Feeds",
+   "scopes": [
+    {
+     "id": "read:feeds",
+     "explicit": false
+    },
+    {
+     "id": "write:feeds",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Practice",
+   "scopes": [
+    {
+     "id": "read:practice",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "Moderation",
+   "scopes": [
+    {
+     "id": "manage:moderation",
+     "explicit": true
+    }
+   ]
+  },
+  {
+   "group": "RMHTube",
+   "scopes": [
+    {
+     "id": "read:rmhtube",
+     "explicit": false
+    },
+    {
+     "id": "write:rmhtube",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "RMHCharacters",
+   "scopes": [
+    {
+     "id": "read:characters",
+     "explicit": false
+    }
+   ]
+  },
+  {
+   "group": "RMHLadder",
+   "scopes": [
+    {
+     "id": "read:ladder",
+     "explicit": true
+    },
+    {
+     "id": "write:ladder",
+     "explicit": true
+    }
+   ]
+  },
+  {
+   "group": "RMH Homes",
+   "scopes": [
+    {
+     "id": "read:homes",
+     "explicit": true
+    },
+    {
+     "id": "write:homes",
+     "explicit": true
+    }
+   ]
+  },
+  {
+   "group": "RMexcHange",
+   "scopes": [
+    {
+     "id": "read:market",
+     "explicit": true
+    },
+    {
+     "id": "read:account",
+     "explicit": true
+    },
+    {
+     "id": "trade:orders",
+     "explicit": true
+    }
+   ]
+  }
+ ],
+ "all": [
+  "read:profile",
+  "read:posts",
+  "write:posts",
+  "read:feed",
+  "read:users",
+  "write:follows",
+  "write:likes",
+  "write:comments",
+  "read:notifications",
+  "read:bookmarks",
+  "write:bookmarks",
+  "write:media",
+  "read:builds",
+  "read:content",
+  "read:leaderboards",
+  "read:slice-it",
+  "read:games",
+  "read:study",
+  "write:study",
+  "manage:webhooks",
+  "read:events",
+  "write:events",
+  "read:communities",
+  "write:communities",
+  "read:reading",
+  "write:reading",
+  "read:tournaments",
+  "write:tournaments",
+  "read:scheduled",
+  "write:scheduled",
+  "read:search",
+  "read:feeds",
+  "write:feeds",
+  "read:practice",
+  "manage:events",
+  "read:rmhtube",
+  "write:rmhtube",
+  "read:characters"
+ ],
+ "defaults": [
+  "read:profile",
+  "read:posts",
+  "read:feed",
+  "read:users",
+  "read:notifications",
+  "read:bookmarks",
+  "read:builds",
+  "read:content",
+  "read:leaderboards",
+  "read:slice-it",
+  "read:games",
+  "read:study",
+  "read:events",
+  "read:communities",
+  "read:reading",
+  "read:tournaments",
+  "read:scheduled",
+  "read:search",
+  "read:feeds",
+  "read:practice",
+  "read:rmhtube",
+  "read:characters"
+ ],
+ "events": [
+  {
+   "name": "post.created",
+   "group": ""
+  },
+  {
+   "name": "post.deleted",
+   "group": ""
+  },
+  {
+   "name": "follow.created",
+   "group": ""
+  },
+  {
+   "name": "follow.deleted",
+   "group": ""
+  },
+  {
+   "name": "like.created",
+   "group": ""
+  },
+  {
+   "name": "comment.created",
+   "group": ""
+  },
+  {
+   "name": "bookmark.created",
+   "group": ""
+  },
+  {
+   "name": "personal_best.created",
+   "group": "games"
+  },
+  {
+   "name": "achievement.unlocked",
+   "group": "games"
+  },
+  {
+   "name": "build.released",
+   "group": "builds"
+  },
+  {
+   "name": "event.rsvp_changed",
+   "group": "events"
+  },
+  {
+   "name": "reading.finished",
+   "group": "reading"
+  },
+  {
+   "name": "highlight.created",
+   "group": "reading"
+  },
+  {
+   "name": "tournament.match_settled",
+   "group": "tournaments"
+  }
+ ]
+}

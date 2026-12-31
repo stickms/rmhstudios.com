@@ -1,0 +1,522 @@
+{
+ "hearthworks": {
+  "title": "Hearthworks",
+  "hue": 32,
+  "place": 8,
+  "cards": [
+   "The Pursuit",
+   "The Hazard",
+   "The Breakthrough",
+   "The Finale",
+   "The Rival",
+   "The Ally"
+  ]
+ },
+ "industrial-messiah": {
+  "title": "Industrial Messiah",
+  "hue": 348,
+  "place": 10,
+  "cards": [
+   "The Rival",
+   "The Pursuit",
+   "The Breakthrough",
+   "The Hazard",
+   "The Opening",
+   "The Finale"
+  ]
+ },
+ "rmhbox": {
+  "title": "RMH Box",
+  "hue": 86,
+  "place": 19,
+  "cards": [
+   "The Pursuit",
+   "The Opening",
+   "The Rival",
+   "The Breakthrough",
+   "The Hazard",
+   "The Finale"
+  ]
+ },
+ "altair": {
+  "title": "Altair",
+  "hue": 217,
+  "place": 0,
+  "cards": [
+   "The Opening",
+   "The Breakthrough",
+   "The Relic",
+   "The Pursuit",
+   "The Ally",
+   "The Rival"
+  ]
+ },
+ "daily-puzzles": {
+  "title": "Daily Puzzles",
+  "hue": 353,
+  "place": 3,
+  "cards": [
+   "The Opening",
+   "The Pursuit",
+   "The Ally",
+   "The Breakthrough",
+   "The Rival",
+   "The Finale"
+  ]
+ },
+ "versecraft": {
+  "title": "Versecraft",
+  "hue": 27,
+  "place": 38,
+  "cards": [
+   "The Opening",
+   "The Relic",
+   "The Ally",
+   "The Finale",
+   "The Breakthrough",
+   "The Hazard"
+  ]
+ },
+ "slice-it": {
+  "title": "Slice It!",
+  "hue": 14,
+  "place": 31,
+  "cards": [
+   "The Rival",
+   "The Hazard",
+   "The Finale",
+   "The Relic",
+   "The Breakthrough",
+   "The Opening"
+  ]
+ },
+ "velum2099": {
+  "title": "VELUM2099",
+  "hue": 195,
+  "place": 37,
+  "cards": [
+   "The Opening",
+   "The Pursuit",
+   "The Relic",
+   "The Breakthrough",
+   "The Ally",
+   "The Finale"
+  ]
+ },
+ "synapse-storm": {
+  "title": "Synapse Storm",
+  "hue": 181,
+  "place": 32,
+  "cards": [
+   "The Opening",
+   "The Hazard",
+   "The Relic",
+   "The Ally",
+   "The Pursuit",
+   "The Rival"
+  ]
+ },
+ "temple-of-joy": {
+  "title": "Temple of Joy",
+  "hue": 118,
+  "place": 34,
+  "cards": [
+   "The Pursuit",
+   "The Opening",
+   "The Rival",
+   "The Breakthrough",
+   "The Hazard",
+   "The Finale"
+  ]
+ },
+ "neon-driftway": {
+  "title": "Neon Driftway",
+  "hue": 301,
+  "place": 15,
+  "cards": [
+   "The Opening",
+   "The Relic",
+   "The Hazard",
+   "The Ally",
+   "The Breakthrough",
+   "The Pursuit"
+  ]
+ },
+ "laundry-sort": {
+  "title": "Laundry Sort",
+  "hue": 158,
+  "place": 13,
+  "cards": [
+   "The Rival",
+   "The Opening",
+   "The Pursuit",
+   "The Finale",
+   "The Ally",
+   "The Breakthrough"
+  ]
+ },
+ "void-breaker": {
+  "title": "Void Breaker",
+  "hue": 131,
+  "place": 39,
+  "cards": [
+   "The Ally",
+   "The Relic",
+   "The Pursuit",
+   "The Finale",
+   "The Breakthrough",
+   "The Rival"
+  ]
+ },
+ "kowloon-knockout": {
+  "title": "Kowloon Knockout",
+  "hue": 290,
+  "place": 12,
+  "cards": [
+   "The Hazard",
+   "The Pursuit",
+   "The Rival",
+   "The Opening",
+   "The Finale",
+   "The Ally"
+  ]
+ },
+ "vega": {
+  "title": "Project Vega",
+  "hue": 209,
+  "place": 18,
+  "cards": [
+   "The Opening",
+   "The Relic",
+   "The Rival",
+   "The Ally",
+   "The Hazard",
+   "The Pursuit"
+  ]
+ },
+ "signal-forge": {
+  "title": "Signal Forge",
+  "hue": 194,
+  "place": 30,
+  "cards": [
+   "The Rival",
+   "The Pursuit",
+   "The Hazard",
+   "The Finale",
+   "The Breakthrough",
+   "The Ally"
+  ]
+ },
+ "cursed-logic": {
+  "title": "Cursed Logic",
+  "hue": 227,
+  "place": 2,
+  "cards": [
+   "The Opening",
+   "The Hazard",
+   "The Relic",
+   "The Ally",
+   "The Breakthrough",
+   "The Rival"
+  ]
+ },
+ "house-always-wins": {
+  "title": "House Always Wins",
+  "hue": 64,
+  "place": 9,
+  "cards": [
+   "The Rival",
+   "The Finale",
+   "The Pursuit",
+   "The Relic",
+   "The Breakthrough",
+   "The Opening"
+  ]
+ },
+ "dream-rift": {
+  "title": "Dream Rift",
+  "hue": 223,
+  "place": 4,
+  "cards": [
+   "The Ally",
+   "The Rival",
+   "The Relic",
+   "The Breakthrough",
+   "The Hazard",
+   "The Finale"
+  ]
+ },
+ "gabriels-horn": {
+  "title": "Gabriel's Horn",
+  "hue": 35,
+  "place": 6,
+  "cards": [
+   "The Ally",
+   "The Rival",
+   "The Opening",
+   "The Pursuit",
+   "The Breakthrough",
+   "The Hazard"
+  ]
+ },
+ "nightrail": {
+  "title": "Nightrail",
+  "hue": 242,
+  "place": 16,
+  "cards": [
+   "The Ally",
+   "The Hazard",
+   "The Rival",
+   "The Breakthrough",
+   "The Finale",
+   "The Opening"
+  ]
+ },
+ "keelsong": {
+  "title": "Keelsong",
+  "hue": 286,
+  "place": 11,
+  "cards": [
+   "The Ally",
+   "The Pursuit",
+   "The Opening",
+   "The Breakthrough",
+   "The Hazard",
+   "The Finale"
+  ]
+ },
+ "rmh-tf2": {
+  "title": "Team Fortress 2",
+  "hue": 160,
+  "place": 33,
+  "cards": [
+   "The Hazard",
+   "The Opening",
+   "The Pursuit",
+   "The Finale",
+   "The Rival",
+   "The Breakthrough"
+  ]
+ },
+ "half-life-2": {
+  "title": "Half-Life 2",
+  "hue": 67,
+  "place": 7,
+  "cards": [
+   "The Opening",
+   "The Ally",
+   "The Breakthrough",
+   "The Hazard",
+   "The Relic",
+   "The Finale"
+  ]
+ },
+ "portal": {
+  "title": "Portal",
+  "hue": 148,
+  "place": 17,
+  "cards": [
+   "The Relic",
+   "The Pursuit",
+   "The Rival",
+   "The Finale",
+   "The Hazard",
+   "The Breakthrough"
+  ]
+ },
+ "csgo": {
+  "title": "Counter-Strike: Global Offensive",
+  "hue": 248,
+  "place": 1,
+  "cards": [
+   "The Pursuit",
+   "The Opening",
+   "The Rival",
+   "The Hazard",
+   "The Breakthrough",
+   "The Relic"
+  ]
+ },
+ "rmhtube": {
+  "title": "RMH Tube",
+  "hue": 129,
+  "place": 28,
+  "cards": [
+   "The Relic",
+   "The Ally",
+   "The Breakthrough",
+   "The Finale",
+   "The Opening",
+   "The Hazard"
+  ]
+ },
+ "rmhtype": {
+  "title": "RMH Type",
+  "hue": 87,
+  "place": 29,
+  "cards": [
+   "The Breakthrough",
+   "The Rival",
+   "The Ally",
+   "The Pursuit",
+   "The Relic",
+   "The Hazard"
+  ]
+ },
+ "rmhmusic": {
+  "title": "RMH Music",
+  "hue": 272,
+  "place": 24,
+  "cards": [
+   "The Ally",
+   "The Hazard",
+   "The Rival",
+   "The Finale",
+   "The Pursuit",
+   "The Breakthrough"
+  ]
+ },
+ "rmhstudy": {
+  "title": "RMH Study",
+  "hue": 356,
+  "place": 27,
+  "cards": [
+   "The Rival",
+   "The Pursuit",
+   "The Opening",
+   "The Ally",
+   "The Hazard",
+   "The Finale"
+  ]
+ },
+ "rmh-tf2-hud": {
+  "title": "TF2 HUD Editor",
+  "hue": 226,
+  "place": 35,
+  "cards": [
+   "The Hazard",
+   "The Pursuit",
+   "The Opening",
+   "The Relic",
+   "The Rival",
+   "The Finale"
+  ]
+ },
+ "rmh-tf2-loadout": {
+  "title": "TF2 Loadout Previewer",
+  "hue": 155,
+  "place": 36,
+  "cards": [
+   "The Opening",
+   "The Hazard",
+   "The Relic",
+   "The Ally",
+   "The Breakthrough",
+   "The Rival"
+  ]
+ },
+ "studio": {
+  "title": "RMH Studio",
+  "hue": 214,
+  "place": 26,
+  "cards": [
+   "The Rival",
+   "The Relic",
+   "The Pursuit",
+   "The Ally",
+   "The Breakthrough",
+   "The Finale"
+  ]
+ },
+ "rmhcode": {
+  "title": "RMH Code",
+  "hue": 258,
+  "place": 21,
+  "cards": [
+   "The Rival",
+   "The Opening",
+   "The Hazard",
+   "The Finale",
+   "The Pursuit",
+   "The Breakthrough"
+  ]
+ },
+ "rmh-strategies": {
+  "title": "RMH Strategies",
+  "hue": 225,
+  "place": 25,
+  "cards": [
+   "The Relic",
+   "The Pursuit",
+   "The Opening",
+   "The Breakthrough",
+   "The Ally",
+   "The Hazard"
+  ]
+ },
+ "rmhladder": {
+  "title": "RMH Ladder",
+  "hue": 47,
+  "place": 23,
+  "cards": [
+   "The Relic",
+   "The Breakthrough",
+   "The Ally",
+   "The Finale",
+   "The Hazard",
+   "The Rival"
+  ]
+ },
+ "rmhcalculator": {
+  "title": "RMH Calculator",
+  "hue": 343,
+  "place": 20,
+  "cards": [
+   "The Opening",
+   "The Breakthrough",
+   "The Ally",
+   "The Hazard",
+   "The Relic",
+   "The Pursuit"
+  ]
+ },
+ "dunesday": {
+  "title": "Dunesday",
+  "hue": 81,
+  "place": 5,
+  "cards": [
+   "The Opening",
+   "The Ally",
+   "The Relic",
+   "The Hazard",
+   "The Pursuit",
+   "The Finale"
+  ]
+ },
+ "rmhcharacters": {
+  "title": "RMH Dungeons & Finders",
+  "hue": 303,
+  "place": 22,
+  "cards": [
+   "The Opening",
+   "The Ally",
+   "The Breakthrough",
+   "The Hazard",
+   "The Relic",
+   "The Finale"
+  ]
+ },
+ "mjify": {
+  "title": "MJify",
+  "hue": 303,
+  "place": 14,
+  "cards": [
+   "The Opening",
+   "The Hazard",
+   "The Breakthrough",
+   "The Ally",
+   "The Relic",
+   "The Rival"
+  ]
+ }
+}

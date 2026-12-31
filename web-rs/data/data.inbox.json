@@ -1,0 +1,1393 @@
+{
+ "notices": {
+  "achievement-almost": [
+   "notice-language",
+   "notice-achievement-almost",
+   "Almost there: {{name}}"
+  ],
+  "achievement-halfway": [
+   "notice-language",
+   "notice-achievement-halfway",
+   "Halfway to {{name}}"
+  ],
+  "achievement-unlocked": [
+   "notice-language",
+   "notice-achievement-unlocked",
+   "Achievement unlocked: {{name}}"
+  ],
+  "achievement-unlocked-coins": [
+   "notice-language",
+   "notice-achievement-unlocked-coins",
+   "Achievement unlocked: {{name}} (+{{coins}} coins)"
+  ],
+  "appeal-accepted": [
+   "notice-language",
+   "notice-appeal-accepted",
+   "Your appeal was accepted — the strike has been removed from your account."
+  ],
+  "appeal-upheld": [
+   "notice-language",
+   "notice-appeal-upheld",
+   "Your appeal was reviewed and the strike stands."
+  ],
+  "award-received": [
+   "notice-language",
+   "notice-award-received",
+   "Your {{target}} received a {{award}} award {{emoji}}"
+  ],
+  "balatro-invite": [
+   "notice-language",
+   "notice-balatro-invite",
+   "{{name}} invited you to a Balatro lobby"
+  ],
+  "birthday-today": [
+   "notice-language",
+   "notice-birthday-today",
+   "It's {{name}}'s birthday today. Say happy birthday!"
+  ],
+  "build-release": [
+   "notice-language",
+   "notice-build-release",
+   "{{title}} {{version}} is out"
+  ],
+  "build-unlocked": [
+   "notice-language",
+   "notice-build-unlocked",
+   "{{name}} unlocked your build for {{price}} coins"
+  ],
+  "card-order-filled": [
+   "notice-language",
+   "notice-card-order-filled",
+   "Your buy order for {{card}} filled for {{coins}} coins"
+  ],
+  "card-sold": [
+   "notice-language",
+   "notice-card-sold",
+   "bought your {{card}} card for {{coins}} coins"
+  ],
+  "card-trade-accepted": [
+   "notice-language",
+   "notice-card-trade-accepted",
+   "accepted your trade offer"
+  ],
+  "card-trade-declined": [
+   "notice-language",
+   "notice-card-trade-declined",
+   "declined your trade offer"
+  ],
+  "card-trade-offered": [
+   "notice-language",
+   "notice-card-trade-offered",
+   "sent you a trade offer"
+  ],
+  "coins-added": [
+   "notice-language",
+   "notice-coins-added",
+   "RMH Studios added {{amount}} coins: {{reason}}"
+  ],
+  "coins-removed": [
+   "notice-language",
+   "notice-coins-removed",
+   "RMH Studios removed {{amount}} coins: {{reason}}"
+  ],
+  "community-ban-lifted": [
+   "notice-language",
+   "notice-community-ban-lifted",
+   "Your ban from {{community}} was lifted"
+  ],
+  "community-ban-open": [
+   "notice-language",
+   "notice-community-ban-open",
+   "You were banned from {{community}} until a moderator lifts it"
+  ],
+  "community-ban-open-rule": [
+   "notice-language",
+   "notice-community-ban-open-rule",
+   "You were banned from {{community}} until a moderator lifts it. Rule: {{rule}}"
+  ],
+  "community-ban-until": [
+   "notice-language",
+   "notice-community-ban-until",
+   "You were banned from {{community}} until {{endsAt}}"
+  ],
+  "community-ban-until-rule": [
+   "notice-language",
+   "notice-community-ban-until-rule",
+   "You were banned from {{community}} until {{endsAt}}. Rule: {{rule}}"
+  ],
+  "community-challenge-won": [
+   "notice-language",
+   "notice-community-challenge-won",
+   "You won the \"{{title}}\" challenge"
+  ],
+  "community-hall-of-fame": [
+   "notice-language",
+   "notice-community-hall-of-fame",
+   "Your post made the hall of fame in {{community}}"
+  ],
+  "community-join-approved": [
+   "notice-language",
+   "notice-community-join-approved",
+   "You're in: your request to join {{community}} was approved"
+  ],
+  "community-join-asked": [
+   "notice-language",
+   "notice-community-join-asked",
+   "{{name}} asked to join {{community}}"
+  ],
+  "community-join-declined": [
+   "notice-language",
+   "notice-community-join-declined",
+   "Your request to join {{community}} was not approved"
+  ],
+  "community-pin": [
+   "notice-language",
+   "notice-community-pin",
+   "Moderators of {{community}} pinned your post"
+  ],
+  "community-post-alert": [
+   "notice-language",
+   "notice-community-post-alert",
+   "{{author}} posted in {{community}}"
+  ],
+  "community-post-alerts-collapsed": [
+   "notice-language",
+   "notice-community-post-alerts-collapsed",
+   "New posts in {{community}}"
+  ],
+  "community-timeout-lifted": [
+   "notice-language",
+   "notice-community-timeout-lifted",
+   "Your timeout in {{community}} was lifted"
+  ],
+  "community-timeout-open": [
+   "notice-language",
+   "notice-community-timeout-open",
+   "You were timed out in {{community}} until a moderator lifts it"
+  ],
+  "community-timeout-open-rule": [
+   "notice-language",
+   "notice-community-timeout-open-rule",
+   "You were timed out in {{community}} until a moderator lifts it. Rule: {{rule}}"
+  ],
+  "community-timeout-until": [
+   "notice-language",
+   "notice-community-timeout-until",
+   "You were timed out in {{community}} until {{endsAt}}"
+  ],
+  "community-timeout-until-rule": [
+   "notice-language",
+   "notice-community-timeout-until-rule",
+   "You were timed out in {{community}} until {{endsAt}}. Rule: {{rule}}"
+  ],
+  "creator-supporter": [
+   "notice-language",
+   "notice-creator-supporter",
+   "You have a new {{tier}} supporter!"
+  ],
+  "deletion-drafts-waited": [
+   "notice-language",
+   "notice-deletion-drafts-waited",
+   "{{count}} scheduled posts were not published while your account was set to be deleted"
+  ],
+  "deletion-drafts-waited-one": [
+   "notice-language",
+   "notice-deletion-drafts-waited-one",
+   "1 scheduled post was not published while your account was set to be deleted"
+  ],
+  "emoji-pack-approved": [
+   "notice-language",
+   "notice-emoji-pack-approved",
+   "Your pack \"{{pack}}\" was approved — anyone can install it now"
+  ],
+  "emoji-pack-removed": [
+   "notice-language",
+   "notice-emoji-pack-removed",
+   "Your pack \"{{pack}}\" was removed by moderators"
+  ],
+  "emoji-pack-removed-note": [
+   "notice-language",
+   "notice-emoji-pack-removed-note",
+   "Your pack \"{{pack}}\" was removed by moderators: {{note}}"
+  ],
+  "event-canceled": [
+   "notice-language",
+   "notice-event-canceled",
+   "\"{{title}}\" was canceled."
+  ],
+  "event-cohost-accepted": [
+   "notice-language",
+   "notice-event-cohost-accepted",
+   "{{name}} accepted your invitation to co-host {{title}}"
+  ],
+  "event-cohost-invited": [
+   "notice-language",
+   "notice-event-cohost-invited",
+   "{{name}} invited you to co-host {{title}}"
+  ],
+  "event-host-rotation": [
+   "notice-language",
+   "notice-event-host-rotation",
+   "You are in the host rotation for \"{{title}}\"."
+  ],
+  "event-occurrence-moved": [
+   "notice-language",
+   "notice-event-occurrence-moved",
+   "{{title}} on {{occurrenceAt}} moves to {{startsAt}}"
+  ],
+  "event-occurrence-restored": [
+   "notice-language",
+   "notice-event-occurrence-restored",
+   "{{title}} on {{occurrenceAt}} is back on"
+  ],
+  "event-occurrence-skipped": [
+   "notice-language",
+   "notice-event-occurrence-skipped",
+   "{{title}} on {{occurrenceAt}} is skipped"
+  ],
+  "event-starts-soon": [
+   "notice-language",
+   "notice-event-starts-soon",
+   "\"{{title}}\" starts in 15 minutes."
+  ],
+  "event-starts-tomorrow": [
+   "notice-language",
+   "notice-event-starts-tomorrow",
+   "\"{{title}}\" starts tomorrow."
+  ],
+  "event-waitlist-promoted": [
+   "notice-language",
+   "notice-event-waitlist-promoted",
+   "A place opened up: you are going to {{title}}"
+  ],
+  "exchange-drawn": [
+   "notice-language",
+   "notice-exchange-drawn",
+   "\"{{title}}\" is drawn: see who you are gifting."
+  ],
+  "exchange-drawn-mixtape": [
+   "notice-language",
+   "notice-exchange-drawn-mixtape",
+   "\"{{title}}\" is drawn: your mixtape is ready."
+  ],
+  "exchange-undrawable": [
+   "notice-language",
+   "notice-exchange-undrawable",
+   "\"{{title}}\" could not be drawn: it needs {{min}}+ members the exclusions allow."
+  ],
+  "feedback-replied": [
+   "notice-language",
+   "notice-feedback-replied",
+   "We replied to your feedback"
+  ],
+  "first-week-complete": [
+   "notice-language",
+   "notice-first-week-complete",
+   "First Week complete! +{{coins}} coins and a starter cosmetic pack 🎉"
+  ],
+  "flashcards-due": [
+   "notice-language",
+   "notice-flashcards-due",
+   "{{count}} flashcards are due"
+  ],
+  "flashcards-due-one": [
+   "notice-language",
+   "notice-flashcards-due-one",
+   "1 flashcard is due"
+  ],
+  "friendly-challenge": [
+   "notice-language",
+   "notice-friendly-challenge",
+   "{{name}} sent you a friendly challenge"
+  ],
+  "game-guide-new": [
+   "notice-language",
+   "notice-game-guide-new",
+   "New guide for {{game}}: {{title}}"
+  ],
+  "game-updated": [
+   "notice-language",
+   "notice-game-updated",
+   "{{game}} updated to {{version}}: {{title}}"
+  ],
+  "gift-coins": [
+   "notice-language",
+   "notice-gift-coins",
+   "🎁 You received a gift of {{amount}} coins!"
+  ],
+  "gift-coins-note": [
+   "notice-language",
+   "notice-gift-coins-note",
+   "🎁 You received a gift of {{amount}} coins: “{{note}}”"
+  ],
+  "gift-refunded": [
+   "notice-language",
+   "notice-gift-refunded",
+   "Your scheduled gift ({{item}}) could not be delivered, so you were refunded."
+  ],
+  "gift-waiting": [
+   "notice-language",
+   "notice-gift-waiting",
+   "You have a gift waiting to be unwrapped!"
+  ],
+  "goal-delivered": [
+   "notice-language",
+   "notice-goal-delivered",
+   "Your community goal was delivered — thank you for chipping in!"
+  ],
+  "goal-funded": [
+   "notice-language",
+   "notice-goal-funded",
+   "A community goal you pledged to has been fully funded!"
+  ],
+  "goal-refunded": [
+   "notice-language",
+   "notice-goal-refunded",
+   "A community goal you pledged to ended — your coins were refunded."
+  ],
+  "group-added": [
+   "notice-language",
+   "notice-group-added",
+   "{{actor}} added you to {{group}}"
+  ],
+  "handover-accepted": [
+   "notice-language",
+   "notice-handover-accepted",
+   "{{name}} accepted ownership of {{community}}"
+  ],
+  "handover-declined": [
+   "notice-language",
+   "notice-handover-declined",
+   "{{name}} declined ownership of {{community}}"
+  ],
+  "handover-offered": [
+   "notice-language",
+   "notice-handover-offered",
+   "{{name}} offered you ownership of {{community}}"
+  ],
+  "handover-owner": [
+   "notice-language",
+   "notice-handover-owner",
+   "You are now the owner of {{community}}"
+  ],
+  "handover-withdrawn": [
+   "notice-language",
+   "notice-handover-withdrawn",
+   "{{name}} withdrew the offer of {{community}}"
+  ],
+  "home-watch-rental": [
+   "notice-language",
+   "notice-home-watch-rental",
+   "New rental matching “{{label}}”: {{title}} — ${{price}} in {{city}}, {{state}}"
+  ],
+  "home-watch-sale": [
+   "notice-language",
+   "notice-home-watch-sale",
+   "New home for sale matching “{{label}}”: {{title}} — ${{price}} in {{city}}, {{state}}"
+  ],
+  "jam-feedback-many": [
+   "notice-language",
+   "notice-jam-feedback-many",
+   "{{count}} new pieces of feedback on your entry in {{jam}}"
+  ],
+  "jam-feedback-one": [
+   "notice-language",
+   "notice-jam-feedback-one",
+   "New feedback on your entry in {{jam}}"
+  ],
+  "jam-team-added": [
+   "notice-language",
+   "notice-jam-team-added",
+   "{{name}} added you to their entry in {{jam}}"
+  ],
+  "jam-team-joined": [
+   "notice-language",
+   "notice-jam-team-joined",
+   "{{name}} joined your entry in {{jam}}"
+  ],
+  "jam-theme-revealed": [
+   "notice-language",
+   "notice-jam-theme-revealed",
+   "The theme of {{jam}} is {{theme}}"
+  ],
+  "keyword-alert": [
+   "notice-language",
+   "notice-keyword-alert",
+   "\"{{keyword}}\": {{text}}"
+  ],
+  "kudos-received": [
+   "notice-language",
+   "notice-kudos-received",
+   "Kudos: {{reason}}"
+  ],
+  "level-reached": [
+   "notice-language",
+   "notice-level-reached",
+   "You reached level {{level}}!"
+  ],
+  "member-joined": [
+   "notice-language",
+   "notice-member-joined",
+   "{{name}} became a member 🎉"
+  ],
+  "membership-gifted": [
+   "notice-language",
+   "notice-membership-gifted",
+   "{{name}} gifted you {{months}} month(s) of {{tier}}!"
+  ],
+  "membership-granted": [
+   "notice-language",
+   "notice-membership-granted",
+   "An admin granted you {{months}} month(s) of {{tier}}!"
+  ],
+  "medschools-qa-limit-approved": [
+   "notice-language",
+   "notice-medschools-qa-limit-approved",
+   "Your request for a higher Q&A limit was approved"
+  ],
+  "medschools-qa-limit-approved-note": [
+   "notice-language",
+   "notice-medschools-qa-limit-approved-note",
+   "Your request for a higher Q&A limit was approved: {{note}}"
+  ],
+  "medschools-qa-limit-declined": [
+   "notice-language",
+   "notice-medschools-qa-limit-declined",
+   "Your request for a higher Q&A limit was declined"
+  ],
+  "medschools-qa-limit-declined-note": [
+   "notice-language",
+   "notice-medschools-qa-limit-declined-note",
+   "Your request for a higher Q&A limit was declined: {{note}}"
+  ],
+  "medschools-qa-limit-revoked": [
+   "notice-language",
+   "notice-medschools-qa-limit-revoked",
+   "Your higher Q&A limit was withdrawn"
+  ],
+  "medschools-qa-limit-revoked-note": [
+   "notice-language",
+   "notice-medschools-qa-limit-revoked-note",
+   "Your higher Q&A limit was withdrawn: {{note}}"
+  ],
+  "memory-one-year": [
+   "notice-language",
+   "notice-memory-one-year",
+   "1 year ago today: {{text}}"
+  ],
+  "memory-years": [
+   "notice-language",
+   "notice-memory-years",
+   "{{years}} years ago today: {{text}}"
+  ],
+  "message-request-accepted": [
+   "notice-language",
+   "notice-message-request-accepted",
+   "accepted your message request"
+  ],
+  "moderation-edited": [
+   "notice-language",
+   "notice-moderation-edited",
+   "Your {{noun}}{{named}} was edited by site moderation. Reason: {{reason}}"
+  ],
+  "moderation-edited-strike": [
+   "notice-language",
+   "notice-moderation-edited-strike",
+   "Your {{noun}}{{named}} was edited by site moderation. Reason: {{reason}} A strike was added to your account; you can review or appeal it in Settings → Account status."
+  ],
+  "moderation-removed": [
+   "notice-language",
+   "notice-moderation-removed",
+   "Your {{noun}}{{named}} was removed by site moderation. Reason: {{reason}}"
+  ],
+  "moderation-removed-strike": [
+   "notice-language",
+   "notice-moderation-removed-strike",
+   "Your {{noun}}{{named}} was removed by site moderation. Reason: {{reason}} A strike was added to your account; you can review or appeal it in Settings → Account status."
+  ],
+  "moderation-restored": [
+   "notice-language",
+   "notice-moderation-restored",
+   "Your {{noun}}{{named}} was restored by site moderation."
+  ],
+  "office-hours-booked": [
+   "notice-language",
+   "notice-office-hours-booked",
+   "{{name}} booked your office hours for {{startsAt}}."
+  ],
+  "office-hours-cancelled": [
+   "notice-language",
+   "notice-office-hours-cancelled",
+   "{{name}} cancelled the office-hours booking for {{startsAt}}."
+  ],
+  "office-hours-confirmed": [
+   "notice-language",
+   "notice-office-hours-confirmed",
+   "You are booked with {{name}} on {{startsAt}}. Download the calendar file from the booking page."
+  ],
+  "onboarding-complete": [
+   "notice-language",
+   "notice-onboarding-complete",
+   "Checklist complete! +{{coins}} coins. Welcome to RMH Studios 🎉"
+  ],
+  "party-cancelled": [
+   "notice-language",
+   "notice-party-cancelled",
+   "Cancelled: {{name}}"
+  ],
+  "party-invite": [
+   "notice-language",
+   "notice-party-invite",
+   "{{name}} invited you to a party"
+  ],
+  "party-starting-now": [
+   "notice-language",
+   "notice-party-starting-now",
+   "Starting now: {{name}}"
+  ],
+  "party-starting-soon": [
+   "notice-language",
+   "notice-party-starting-soon",
+   "Starting in 15 minutes: {{name}}"
+  ],
+  "party-time-changed": [
+   "notice-language",
+   "notice-party-time-changed",
+   "Time changed: {{name}}"
+  ],
+  "pile-on": [
+   "notice-language",
+   "notice-pile-on",
+   "A post of yours is getting a burst of replies from people you do not know."
+  ],
+  "poll-ended-no-votes": [
+   "notice-language",
+   "notice-poll-ended-no-votes",
+   "Your poll ended with no votes"
+  ],
+  "poll-ended-tie": [
+   "notice-language",
+   "notice-poll-ended-tie",
+   "Your poll ended in a tie: {{names}} with {{percent}}% each"
+  ],
+  "poll-ended-won": [
+   "notice-language",
+   "notice-poll-ended-won",
+   "Your poll ended: {{names}} won with {{percent}}%"
+  ],
+  "poll-locked": [
+   "notice-language",
+   "notice-poll-locked",
+   "\"{{title}}\" is locked in for {{startsAt}}. Open the poll to add it to your calendar."
+  ],
+  "poll-pick-times": [
+   "notice-language",
+   "notice-poll-pick-times",
+   "{{name}} needs you to pick times for \"{{title}}\"."
+  ],
+  "poll-ranked-ended": [
+   "notice-language",
+   "notice-poll-ranked-ended",
+   "Your ranked poll ended: {{winner}} won the count"
+  ],
+  "poll-ranked-ended-no-votes": [
+   "notice-language",
+   "notice-poll-ranked-ended-no-votes",
+   "Your ranked poll ended with no votes"
+  ],
+  "poll-ranked-voter-ended": [
+   "notice-language",
+   "notice-poll-ranked-voter-ended",
+   "A ranked poll you voted in ended"
+  ],
+  "poll-ranked-voter-ended-winner": [
+   "notice-language",
+   "notice-poll-ranked-voter-ended-winner",
+   "A ranked poll you voted in ended: {{winner}} won the count"
+  ],
+  "poll-voter-ended": [
+   "notice-language",
+   "notice-poll-voter-ended",
+   "A poll you voted in ended"
+  ],
+  "post-unlocked": [
+   "notice-language",
+   "notice-post-unlocked",
+   "{{name}} unlocked your post for 🪙 {{price}}"
+  ],
+  "ranked-challenge": [
+   "notice-language",
+   "notice-ranked-challenge",
+   "{{name}} challenged you to a ranked match"
+  ],
+  "recurring-paused": [
+   "notice-language",
+   "notice-recurring-paused",
+   "The recurring thread \"{{title}}\" in {{community}} was paused"
+  ],
+  "redemption-approved": [
+   "notice-language",
+   "notice-redemption-approved",
+   "Your redemption was approved"
+  ],
+  "redemption-declined": [
+   "notice-language",
+   "notice-redemption-declined",
+   "Your redemption was declined and your coins were refunded"
+  ],
+  "redemption-fulfilled": [
+   "notice-language",
+   "notice-redemption-fulfilled",
+   "Your redemption was fulfilled 🎉"
+  ],
+  "referral-active": [
+   "notice-language",
+   "notice-referral-active",
+   "{{name}} is now active — you both earned {{coins}} coins!"
+  ],
+  "referral-bonus": [
+   "notice-language",
+   "notice-referral-bonus",
+   "Referral bonus: +{{coins}} coins for joining through an invite!"
+  ],
+  "referral-request-accepted": [
+   "notice-language",
+   "notice-referral-request-accepted",
+   "Your referral request for {{company}} was accepted"
+  ],
+  "referral-request-new": [
+   "notice-language",
+   "notice-referral-request-new",
+   "New referral request for {{company}}"
+  ],
+  "referral-request-passed": [
+   "notice-language",
+   "notice-referral-request-passed",
+   "Your referral request for {{company}} was passed on"
+  ],
+  "reminder-note": [
+   "notice-language",
+   "notice-reminder-note",
+   "{{label}} — {{note}}"
+  ],
+  "report-action-taken": [
+   "notice-language",
+   "notice-report-action-taken",
+   "Your report was reviewed: action taken"
+  ],
+  "report-no-violation": [
+   "notice-language",
+   "notice-report-no-violation",
+   "Your report was reviewed: no violation found"
+  ],
+  "request-status": [
+   "notice-language",
+   "notice-request-status",
+   "Your request \"{{title}}\" is now {{status}}"
+  ],
+  "restriction-lifted": [
+   "notice-language",
+   "notice-restriction-lifted",
+   "The restriction on {{label}} has been lifted."
+  ],
+  "restriction-permanent": [
+   "notice-language",
+   "notice-restriction-permanent",
+   "{{label}} has been permanently restricted on your account. Reason: {{reason}}"
+  ],
+  "restriction-until": [
+   "notice-language",
+   "notice-restriction-until",
+   "{{label}} has been restricted on your account until {{endsAt}}. Reason: {{reason}}"
+  ],
+  "ride-accepted": [
+   "notice-language",
+   "notice-ride-accepted",
+   "{{driver}} accepted your ride and is on the way."
+  ],
+  "ride-cancelled-by-driver": [
+   "notice-language",
+   "notice-ride-cancelled-by-driver",
+   "Your driver cancelled — request a new ride anytime."
+  ],
+  "ride-cancelled-by-rider": [
+   "notice-language",
+   "notice-ride-cancelled-by-rider",
+   "The rider cancelled this trip."
+  ],
+  "ride-complete": [
+   "notice-language",
+   "notice-ride-complete",
+   "Your trip is complete. Tap to rate your driver."
+  ],
+  "ride-requested": [
+   "notice-language",
+   "notice-ride-requested",
+   "New {{rideClass}} request: {{pickup}} → {{dropoff}}"
+  ],
+  "ride-started": [
+   "notice-language",
+   "notice-ride-started",
+   "Your trip has started. Enjoy the ride!"
+  ],
+  "ride-tipped": [
+   "notice-language",
+   "notice-ride-tipped",
+   "Your rider added a {{tip}} tip. Thanks for the great ride!"
+  ],
+  "rival-beat": [
+   "notice-language",
+   "notice-rival-beat",
+   "{{name}} just beat your best in {{game}}."
+  ],
+  "rival-passed-many": [
+   "notice-language",
+   "notice-rival-passed-many",
+   "{{name}} and {{count}} more rivals just passed your best score."
+  ],
+  "rival-passed-one-more": [
+   "notice-language",
+   "notice-rival-passed-one-more",
+   "{{name}} and 1 more rival just passed your best score."
+  ],
+  "scheduled-alt-required": [
+   "notice-language",
+   "notice-scheduled-alt-required",
+   "Your scheduled post to {{community}} was not published: an image needs a description"
+  ],
+  "scheduled-held": [
+   "notice-language",
+   "notice-scheduled-held",
+   "Your scheduled post to {{community}} is waiting for a moderator"
+  ],
+  "scheduled-refused": [
+   "notice-language",
+   "notice-scheduled-refused",
+   "Your scheduled post to {{community}} was not published: {{reason}}"
+  ],
+  "series-new-part": [
+   "notice-language",
+   "notice-series-new-part",
+   "New part in \"{{series}}\""
+  ],
+  "spend-budget-80": [
+   "notice-language",
+   "notice-spend-budget-80",
+   "You have used 80% of your spending budget"
+  ],
+  "streak-continues": [
+   "notice-language",
+   "notice-streak-continues",
+   "Your {{days}}-day streak continues if you check in today."
+  ],
+  "strike-warning": [
+   "notice-language",
+   "notice-strike-warning",
+   "You received a moderation warning: {{reason}}. You can review or appeal it in Settings → Account status."
+  ],
+  "studio-challenge-won": [
+   "notice-language",
+   "notice-studio-challenge-won",
+   "Your flip won \"{{title}}\""
+  ],
+  "study-buddy-found-at": [
+   "notice-language",
+   "notice-study-buddy-found-at",
+   "Study buddy found: {{name}} will do {{minutes}} minutes of {{subject}} with you at {{startsAt}}."
+  ],
+  "study-buddy-found-now": [
+   "notice-language",
+   "notice-study-buddy-found-now",
+   "Study buddy found: {{name}} will do {{minutes}} minutes of {{subject}} with you right now."
+  ],
+  "study-buddy-nobody-now": [
+   "notice-language",
+   "notice-study-buddy-nobody-now",
+   "No study partner for {{subject}} turned up this time. Try again or book a slot."
+  ],
+  "study-buddy-nobody-slot": [
+   "notice-language",
+   "notice-study-buddy-nobody-slot",
+   "Nobody else booked your {{subject}} study slot. Try another time."
+  ],
+  "sweep-restored": [
+   "notice-language",
+   "notice-sweep-restored",
+   "{{count}} posts and replies were restored by site moderation."
+  ],
+  "sweep-restored-one": [
+   "notice-language",
+   "notice-sweep-restored-one",
+   "1 post or reply was restored by site moderation."
+  ],
+  "time-capsule-opened": [
+   "notice-language",
+   "notice-time-capsule-opened",
+   "Your time capsule has opened"
+  ],
+  "tip-received": [
+   "notice-language",
+   "notice-tip-received",
+   "{{sender}} tipped you 🪙 {{amount}}"
+  ],
+  "tip-received-note": [
+   "notice-language",
+   "notice-tip-received-note",
+   "{{sender}} tipped you 🪙 {{amount}} — “{{note}}”"
+  ],
+  "tournament-checkin-open": [
+   "notice-language",
+   "notice-tournament-checkin-open",
+   "Check-in is open for {{name}}"
+  ],
+  "tournament-match-awarded": [
+   "notice-language",
+   "notice-tournament-match-awarded",
+   "The host awarded a match in {{name}}"
+  ],
+  "tournament-match-due-soon": [
+   "notice-language",
+   "notice-tournament-match-due-soon",
+   "Your {{name}} match is due in 12 hours"
+  ],
+  "tournament-match-in-hour": [
+   "notice-language",
+   "notice-tournament-match-in-hour",
+   "Your {{name}} match is in an hour"
+  ],
+  "tournament-removed-no-checkin": [
+   "notice-language",
+   "notice-tournament-removed-no-checkin",
+   "You were removed from {{name}} because you did not check in"
+  ],
+  "tournament-result-disputed": [
+   "notice-language",
+   "notice-tournament-result-disputed",
+   "A result was disputed in {{name}}"
+  ],
+  "tournament-result-host-decided": [
+   "notice-language",
+   "notice-tournament-result-host-decided",
+   "The host decided a result in {{name}}"
+  ],
+  "tournament-result-reported": [
+   "notice-language",
+   "notice-tournament-result-reported",
+   "A result was reported in {{name}}: confirm or dispute it"
+  ],
+  "tournament-result-settled-late": [
+   "notice-language",
+   "notice-tournament-result-settled-late",
+   "A result in {{name}} was settled: it was not answered in time"
+  ],
+  "tournament-started": [
+   "notice-language",
+   "notice-tournament-started",
+   "{{name}} has started — check your bracket"
+  ],
+  "tournament-time-agreed": [
+   "notice-language",
+   "notice-tournament-time-agreed",
+   "A time is agreed for your {{name}} match"
+  ],
+  "tournament-time-proposed": [
+   "notice-language",
+   "notice-tournament-time-proposed",
+   "Your opponent proposed a time for your {{name}} match"
+  ],
+  "tournament-time-set-by-host": [
+   "notice-language",
+   "notice-tournament-time-set-by-host",
+   "The host set a time for your {{name}} match"
+  ],
+  "wager-accepted": [
+   "notice-language",
+   "notice-wager-accepted",
+   "Your {{game}} challenge was accepted — play now"
+  ],
+  "wager-challenged": [
+   "notice-language",
+   "notice-wager-challenged",
+   "You've been challenged to {{game}} for {{coins}} coins"
+  ],
+  "wager-won": [
+   "notice-language",
+   "notice-wager-won",
+   "You won a wager — {{coins}} coins paid out"
+  ],
+  "watch-market-listing": [
+   "notice-language",
+   "notice-watch-market-listing",
+   "New listing for {{item}}: {{price}} coins"
+  ],
+  "wishlist-daily-shop": [
+   "notice-language",
+   "notice-wishlist-daily-shop",
+   "{{item}} is in today's shop"
+  ],
+  "wishlist-price-drop": [
+   "notice-language",
+   "notice-wishlist-price-drop",
+   "{{item}} dropped to {{price}} coins"
+  ],
+  "wishlist-target-met": [
+   "notice-language",
+   "notice-wishlist-target-met",
+   "{{item}} is at {{price}} coins — within your target price"
+  ],
+  "deck-suggestions-new": [
+   "notice-language",
+   "notice-deck-suggestions-new",
+   "New suggestions on {{deck}}"
+  ],
+  "deck-suggestion-accepted": [
+   "notice-language",
+   "notice-deck-suggestion-accepted",
+   "Your suggestion to {{deck}} was accepted"
+  ],
+  "deck-suggestion-declined": [
+   "notice-language",
+   "notice-deck-suggestion-declined",
+   "Your suggestion to {{deck}} was not taken: {{reason}}"
+  ],
+  "build-issues-new": [
+   "notice-language",
+   "notice-build-issues-new",
+   "New issues on {{build}}"
+  ],
+  "build-issue-confirmed": [
+   "notice-language",
+   "notice-build-issue-confirmed",
+   "Your issue on {{build}} was confirmed: {{issue}}"
+  ],
+  "build-issue-fixed": [
+   "notice-language",
+   "notice-build-issue-fixed",
+   "Your issue on {{build}} was fixed in {{version}}: {{issue}}"
+  ],
+  "build-issue-fixed-seen": [
+   "notice-language",
+   "notice-build-issue-fixed-seen",
+   "An issue you see too on {{build}} was fixed in {{version}}: {{issue}}"
+  ],
+  "build-issue-wont-fix": [
+   "notice-language",
+   "notice-build-issue-wont-fix",
+   "Your issue on {{build}} will not be fixed: {{issue}}"
+  ],
+  "build-issue-duplicate": [
+   "notice-language",
+   "notice-build-issue-duplicate",
+   "Your issue on {{build}} was marked as a duplicate: {{issue}}"
+  ],
+  "build-issue-reopened": [
+   "notice-language",
+   "notice-build-issue-reopened",
+   "Your issue on {{build}} was reopened: {{issue}}"
+  ],
+  "webhook-admin-disabled": [
+   "notice-language",
+   "notice-webhook-admin-disabled",
+   "An admin turned off your webhook to {{host}}: {{reason}}"
+  ],
+  "speedrun-run-verified": [
+   "notice-language",
+   "notice-speedrun-run-verified",
+   "Your {{game}} run was verified"
+  ],
+  "speedrun-run-rejected": [
+   "notice-language",
+   "notice-speedrun-run-rejected",
+   "Your {{game}} run was not verified: {{reason}}"
+  ],
+  "community-delisted": [
+   "notice-language",
+   "notice-community-delisted",
+   "{{community}} is out of discovery: {{reason}}"
+  ],
+  "read-along-part-open": [
+   "notice-language",
+   "notice-read-along-part-open",
+   "{{book}}: \"{{part}}\" is open in {{community}}"
+  ],
+  "deck-editor-invited": [
+   "notice-language",
+   "notice-deck-editor-invited",
+   "{{name}} invited you to edit {{deck}}"
+  ],
+  "deck-editor-accepted": [
+   "notice-language",
+   "notice-deck-editor-accepted",
+   "{{name}} accepted your invitation to edit {{deck}}"
+  ],
+  "bingo-set-edit": [
+   "notice-language",
+   "notice-bingo-set-edit",
+   "{{name}} invited you to edit a bingo set"
+  ],
+  "bingo-set-view": [
+   "notice-language",
+   "notice-bingo-set-view",
+   "{{name}} shared a bingo set with you"
+  ],
+  "type-challenge-received": [
+   "notice-language",
+   "notice-type-challenge-received",
+   "{{name}} challenged you to beat {{wpm}} WPM on '{{passage}}'"
+  ],
+  "type-challenge-won": [
+   "notice-language",
+   "notice-type-challenge-won",
+   "You beat {{name}}'s {{wpm}} WPM on '{{passage}}'"
+  ],
+  "type-challenge-lost": [
+   "notice-language",
+   "notice-type-challenge-lost",
+   "You lost to {{name}}'s {{wpm}} WPM on '{{passage}}'"
+  ],
+  "type-challenge-draw": [
+   "notice-language",
+   "notice-type-challenge-draw",
+   "You drew with {{name}} at {{wpm}} WPM on '{{passage}}'"
+  ],
+  "type-challenge-unfinished": [
+   "notice-language",
+   "notice-type-challenge-unfinished",
+   "You did not finish the race against {{name}}'s {{wpm}} WPM on '{{passage}}'"
+  ],
+  "type-challenge-forfeited": [
+   "notice-language",
+   "notice-type-challenge-forfeited",
+   "{{name}} did not finish your race on '{{passage}}'"
+  ],
+  "home-price-drop": [
+   "notice-language",
+   "notice-home-price-drop",
+   "{{title}} in {{city}}, {{state}} dropped from ${{was}} to ${{now}}"
+  ],
+  "ladder-match": [
+   "notice-language",
+   "notice-ladder-match",
+   "{{title}} at {{company}} is a {{relevance}}% preference match."
+  ],
+  "ladder-matches": [
+   "notice-language",
+   "notice-ladder-matches",
+   "{{count}} new verified roles match your preferences."
+  ],
+  "ladder-matches-one": [
+   "notice-language",
+   "notice-ladder-matches-one",
+   "1 new verified role matches your preferences."
+  ],
+  "ladder-search-match": [
+   "notice-language",
+   "notice-ladder-search-match",
+   "{{title}} at {{company}} matches your saved search “{{search}}”."
+  ],
+  "ladder-search-matches": [
+   "notice-language",
+   "notice-ladder-search-matches",
+   "{{count}} new verified roles match your saved search “{{search}}”."
+  ],
+  "ladder-search-matches-one": [
+   "notice-language",
+   "notice-ladder-search-matches-one",
+   "1 new verified role matches your saved search “{{search}}”."
+  ],
+  "ladder-follow-up": [
+   "notice-language",
+   "notice-ladder-follow-up",
+   "Follow up on {{title}} at {{company}}."
+  ],
+  "ladder-interview": [
+   "notice-language",
+   "notice-ladder-interview",
+   "Interview for {{title}} at {{company}} is {{interviewAt}}."
+  ],
+  "ladder-closing": [
+   "notice-language",
+   "notice-ladder-closing",
+   "{{title}} at {{company}} closes in {{count}} days."
+  ],
+  "ladder-closing-one": [
+   "notice-language",
+   "notice-ladder-closing-one",
+   "{{title}} at {{company}} closes in 1 day."
+  ],
+  "api-key-suspended": [
+   "notice-language",
+   "notice-api-key-suspended",
+   "Your API key {{name}} was suspended: {{reason}}"
+  ],
+  "api-key-restored": [
+   "notice-language",
+   "notice-api-key-restored",
+   "Your API key {{name}} works again"
+  ],
+  "report-decision": [
+   "notice-language",
+   "notice-report-decision",
+   "A moderator reviewed a report about your content: {{message}}"
+  ],
+  "recipe-message": [
+   "notice-language",
+   "notice-recipe-message",
+   "{{recipe}}: {{message}}"
+  ],
+  "admin-review-impersonation": [
+   "notice-language",
+   "notice-admin-review-impersonation",
+   "New impersonation report needs review"
+  ],
+  "admin-review-report": [
+   "notice-language",
+   "notice-admin-review-report",
+   "New {{kind}} report needs review"
+  ],
+  "admin-review-automod": [
+   "notice-language",
+   "notice-admin-review-automod",
+   "Automated screening flagged a {{kind}} ({{category}})"
+  ],
+  "admin-review-appeal": [
+   "notice-language",
+   "notice-admin-review-appeal",
+   "A user has appealed a moderation strike."
+  ],
+  "admin-review-redemption": [
+   "notice-language",
+   "notice-admin-review-redemption",
+   "New {{kind}} redemption for {{count}} coins"
+  ],
+  "admin-review-music-score": [
+   "notice-language",
+   "notice-admin-review-music-score",
+   "A Daily board score asks for a look (automated check)"
+  ],
+  "admin-review-market": [
+   "notice-language",
+   "notice-admin-review-market",
+   "Marketplace listing held for review: {{count}} coins (≥10× median)"
+  ],
+  "tube-party-scheduled": [
+   "notice-language",
+   "notice-tube-party-scheduled",
+   "{{host}} scheduled a watch party: {{title}} on {{startsAt}}"
+  ],
+  "news-story-article": [
+   "notice-language",
+   "notice-news-story-article",
+   "{{story}}: {{title}}"
+  ],
+  "dm-received": [
+   "notice-language",
+   "notice-dm-received",
+   "{{name}} sent you a message"
+  ],
+  "game-thread-reply": [
+   "notice-language",
+   "notice-game-thread-reply",
+   "{{name}} replied in {{title}}"
+  ],
+  "song-comment": [
+   "notice-language",
+   "notice-song-comment",
+   "{{name}} commented on {{title}}"
+  ],
+  "puzzle-report-reviewed": [
+   "notice-language",
+   "notice-puzzle-report-reviewed",
+   "Your report on the {{mode}} puzzle for {{dateKey}} was reviewed. {{outcome}} {{note}}"
+  ],
+  "jam-deadline-moved": [
+   "notice-language",
+   "notice-jam-deadline-moved",
+   "{{title}} moved its deadlines: submissions close {{submitEndsAt}}, ratings close {{ratingEndsAt}}"
+  ],
+  "game-thread-mention": [
+   "notice-language",
+   "notice-game-thread-mention",
+   "{{name}} mentioned you in {{title}}"
+  ],
+  "content-removed-after-report": [
+   "notice-language",
+   "notice-content-removed-after-report",
+   "Your {{kind}} was removed after a report."
+  ],
+  "content-removed-after-report-message": [
+   "notice-language",
+   "notice-content-removed-after-report-message",
+   "Your {{kind}} was removed after a report: {{message}}"
+  ],
+  "removal-review-restored": [
+   "notice-language",
+   "notice-removal-review-restored",
+   "A moderator looked again at your {{kind}} and restored it."
+  ],
+  "removal-review-upheld": [
+   "notice-language",
+   "notice-removal-review-upheld",
+   "A moderator looked again at your {{kind}}. The removal stands."
+  ],
+  "music-song-hidden": [
+   "notice-language",
+   "notice-music-song-hidden",
+   "Your song \"{{title}}\" is hidden while a moderator reviews reports about it."
+  ],
+  "music-song-restored": [
+   "notice-language",
+   "notice-music-song-restored",
+   "Your song \"{{title}}\" is visible again after a moderator reviewed the reports."
+  ]
+ },
+ "kinds": {
+  "rmhark": [
+   "my-reports",
+   "kind-rmhark",
+   "Post"
+  ],
+  "comment": [
+   "my-reports",
+   "kind-comment",
+   "Reply"
+  ],
+  "user": [
+   "my-reports",
+   "kind-user",
+   "Profile"
+  ],
+  "build": [
+   "my-reports",
+   "kind-build",
+   "Build"
+  ],
+  "dm": [
+   "my-reports",
+   "kind-dm",
+   "Message"
+  ],
+  "song": [
+   "my-reports",
+   "kind-song",
+   "Song"
+  ],
+  "stamp": [
+   "my-reports",
+   "kind-stamp",
+   "Stamp"
+  ],
+  "webring": [
+   "my-reports",
+   "kind-webring",
+   "Webring"
+  ],
+  "ladder-interview": [
+   "my-reports",
+   "kind-ladder-interview",
+   "Interview report"
+  ],
+  "music-score": [
+   "my-reports",
+   "kind-music-score",
+   "Music score"
+  ],
+  "music-song": [
+   "my-reports",
+   "kind-music-song",
+   "Music song"
+  ],
+  "music-share": [
+   "my-reports",
+   "kind-music-share",
+   "Shared music result"
+  ],
+  "jam-feedback": [
+   "my-reports",
+   "kind-jam-feedback",
+   "Jam feedback"
+  ],
+  "build-comment": [
+   "my-reports",
+   "kind-build-comment",
+   "Build comment"
+  ],
+  "build-issue": [
+   "my-reports",
+   "kind-build-issue",
+   "Build issue"
+  ],
+  "lights-out-board": [
+   "my-reports",
+   "kind-lights-out-board",
+   "Lights Out board"
+  ]
+ },
+ "modes": {
+  "alibi": [
+   "daily-stats",
+   "mode-alibi",
+   "Alibi"
+  ],
+  "spectrum": [
+   "daily-stats",
+   "mode-spectrum",
+   "Spectrum"
+  ],
+  "outcast": [
+   "daily-stats",
+   "mode-outcast",
+   "Outcast"
+  ],
+  "chainlink": [
+   "daily-stats",
+   "mode-chainlink",
+   "Chainlink"
+  ],
+  "impostor": [
+   "daily-stats",
+   "mode-impostor",
+   "Impostor"
+  ]
+ },
+ "outcomes": {
+  "fault": [
+   "fix-notices",
+   "outcome-fault",
+   "You were right: the puzzle had a fault. Thank you."
+  ],
+  "stands": [
+   "fix-notices",
+   "outcome-stands",
+   "We checked the puzzle and its answer stands."
+  ]
+ },
+ "games": {
+  "hearthworks": "Hearthworks",
+  "industrial-messiah": "Industrial Messiah",
+  "rmhbox": "RMH Box",
+  "altair": "Altair",
+  "daily-puzzles": "Daily Puzzles",
+  "versecraft": "Versecraft",
+  "slice-it": "Slice It!",
+  "velum2099": "VELUM2099",
+  "synapse-storm": "Synapse Storm",
+  "temple-of-joy": "Temple of Joy",
+  "neon-driftway": "Neon Driftway",
+  "laundry-sort": "Laundry Sort",
+  "void-breaker": "Void Breaker",
+  "kowloon-knockout": "Kowloon Knockout",
+  "vega": "Project Vega",
+  "signal-forge": "Signal Forge",
+  "cursed-logic": "Cursed Logic",
+  "house-always-wins": "House Always Wins",
+  "dream-rift": "Dream Rift",
+  "gabriels-horn": "Gabriel's Horn",
+  "nightrail": "Nightrail",
+  "keelsong": "Keelsong",
+  "rmh-tf2": "Team Fortress 2",
+  "half-life-2": "Half-Life 2",
+  "portal": "Portal",
+  "csgo": "Counter-Strike: Global Offensive"
+ }
+}
