@@ -86,7 +86,7 @@ services() {
     su postgres -c "psql -qc \"create role rmh login superuser password 'rmh'\"" 2> /dev/null || true
     su postgres -c "psql -qc 'create database $DATABASE owner rmh'"
   fi
-  redis-cli -p "$REDIS_PORT" ping > /dev/null 2>&1 || redis-server --port "$REDIS_PORT" --save '' --daemonize yes > /dev/null
+  redis-cli -p "$REDIS_PORT" ping > /dev/null 2>&1 || redis-server --port "$REDIS_PORT" --save '' --daemonize yes > /dev/null 3>&-
 }
 
 database() {
@@ -150,7 +150,7 @@ rust_api() { (cd web-rs && cargo build --locked -p site-api --example serve); }
 serve_api() {
   stop "api-$API_PORT"
   APP_PORT=1$PORT PORT=$API_PORT WEB_RS_BUILD=.output/server/web-rs.json \
-    setsid nohup "${CARGO_TARGET_DIR:-web-rs/target}/debug/examples/serve" > "$LOGS/api-$API_PORT.log" 2>&1 < /dev/null &
+    setsid nohup "${CARGO_TARGET_DIR:-web-rs/target}/debug/examples/serve" > "$LOGS/api-$API_PORT.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/api-$API_PORT.pid"
   ready "http://127.0.0.1:$API_PORT/api/viewer" "api-$API_PORT"
 }

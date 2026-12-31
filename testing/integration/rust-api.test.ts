@@ -42,10 +42,11 @@ const ENDPOINTS = sources.flatMap((name) =>
     ),
   ].map(([, method, path]) => `${method} ${path}`),
 );
-const only = process.env.RUST_API;
+/** One part of a name, or several with commas between them. */
+const only = process.env.RUST_API?.split(",");
 const cases = domains
   .flatMap((domain) => domain.cases)
-  .filter((one) => !only || one.endpoint.includes(only));
+  .filter((one) => !only || only.some((part) => one.endpoint.includes(part)));
 
 const READERS: ReaderName[] = ["nobody", "member", "other", "admin", "banned"];
 /** The headers a client or a cache acts on. The rest are the server's own, or differ with every request. */
@@ -173,10 +174,10 @@ const newIds = (text: string) =>
  * order, so the database gives them as it likes: that depends on its plan, and changes with every write to a row.
  */
 function inOrder(text: string, lists: string[] = []): string {
-  const visit = (value: unknown): void => {
+  const visit = (value: unknown, wanted: (name: string) => boolean): void => {
     if (!value || typeof value !== "object") return;
     for (const [name, inside] of Object.entries(value)) {
-      if (inside && (lists.includes(name) || name === "cosmetics")) {
+      if (inside && wanted(name)) {
         const [before, after] = Array.isArray(inside)
           ? [
               inside,
@@ -190,11 +191,16 @@ function inOrder(text: string, lists: string[] = []): string {
           () => `"${name}":${JSON.stringify(after)}`,
         );
       }
-      visit(inside);
+      visit(inside, wanted);
     }
   };
-  if (text.startsWith("{") && (lists.length || text.includes('"cosmetics"')))
-    visit(JSON.parse(text));
+  if (text.startsWith("{")) {
+    // The lists first, each as it was sent: a change inside one would hide it from the next pass.
+    if (lists.length) visit(JSON.parse(text), (name) => lists.includes(name));
+    if (text.includes('"cosmetics"'))
+      visit(JSON.parse(text), (name) => name === "cosmetics");
+  }
+
   return text;
 }
 

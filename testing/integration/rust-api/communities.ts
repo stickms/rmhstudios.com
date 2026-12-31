@@ -159,6 +159,18 @@ export const communities: Domain = {
         ),
       );
     }
+    await put(db, "community_page_revision", [
+      ...["wide", "shut", "split", "plain"].flatMap((name, n) =>
+        [0, 1, 2].map((i) => ({
+          id: 900_000 + Math.floor(Math.random() * 1e8) * 10 + n * 3 + i,
+          pageId: at(`${name}-mods-false`),
+          editorId: i % 2 ? other : member,
+          body: `Earlier ${name} ${i} <b>`,
+          summary: i ? `why ${i}` : null,
+          createdAt: ago(i + 1, "day"),
+        })),
+      ),
+    ]);
     return {};
   },
   cases: [
@@ -184,6 +196,13 @@ export const communities: Domain = {
         ),
         `/api/communities/${cuid(world, "wide")}`,
       ],
+    },
+    {
+      endpoint: "GET /api/community-pages/$id/revisions",
+      paths: (world) =>
+        ["wide", "shut", "split", "plain", "none"]
+          .flatMap((name) => [`${name}-mods-false`, `${name}-members-false`])
+          .map((page) => `/api/community-pages/${cuid(world, page)}/revisions`),
     },
     {
       endpoint: "GET /api/community-pages",

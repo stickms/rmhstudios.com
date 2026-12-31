@@ -17,6 +17,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/communities", communities).for_whom(Who::Anybody),
         endpoint(Method::GET, "/api/communities/$slug", community).for_whom(Who::Anybody),
         endpoint(Method::GET, "/api/community-pages", pages).for_whom(Who::Anybody).limit(READ),
+        endpoint(Method::GET, "/api/community-pages/$id/revisions", revisions).for_whom(Who::Anybody).limit(READ),
     ]
 }
 
@@ -426,6 +427,64 @@ async fn pages(ctx: Ctx, asked: Pages) -> Result<Reply, Fail> {
         refusal: access.refusal.map(|(why, _)| why).or(refusal),
         refusal_ends_at: access.refusal.and_then(|(_, ends)| ends),
     })
+}
+
+#[derive(Serialize)]
+struct History {
+    revisions: Vec<Revision>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Revision {
+    id: String,
+    body: String,
+    summary: Option<String>,
+    created_at: At,
+    editor: Option<Editor>,
+}
+
+#[derive(Serialize)]
+struct Editor {
+    id: String,
+    name: Option<String>,
+    handle: Option<String>,
+    image: Option<String>,
+}
+
+/// A page's history (`listRevisions`), for who may read the page.
+async fn revisions(ctx: Ctx, (): ()) -> Result<Json<History>, Fail> {
+    let not_found = || Fail::from(Reply::error(404, "Not found"));
+    let id = ctx.param("id").to_owned();
+    let sql = r#"select "communityId" from community_page where id = $1"#;
+    let row = ctx.db.one("communityPage.community", sql, &[&id]).await?;
+    let community: String = row.ok_or_else(not_found)?.try_get(0)?;
+    let asked = Pages { community_id: Some(community), community_slug: None, slug: None };
+    let viewer = viewer(&ctx);
+    if access(&ctx, &asked, viewer.as_deref(), ctx.is_admin()).await?.is_none() {
+        return Err(not_found());
+    }
+    let sql = r#"select r.id, r.body, r.summary, r."createdAt", u.id, coalesce(up."displayName", u.name), u.handle,
+            coalesce(up."customImage", u.image)
+        from community_page_revision r left join "user" u on u.id = r."editorId"
+        left join user_profile up on up."userId" = u.id
+        where r."pageId" = $1 order by r."createdAt" desc, r.id limit 50"#;
+    let rows = ctx.db.all("communityPageRevision.list", sql, &[&id]).await?;
+    let revision = |row: &tokio_postgres::Row| {
+        let editor: Option<String> = row.try_get(4)?;
+        Ok(Revision {
+            id: row.try_get::<_, i64>(0)?.to_string(),
+            body: row.try_get(1)?,
+            summary: row.try_get(2)?,
+            created_at: row.try_get(3)?,
+            editor: editor
+                .map(|id| {
+                    Ok::<_, Fail>(Editor { id, name: row.try_get(5)?, handle: row.try_get(6)?, image: row.try_get(7)? })
+                })
+                .transpose()?,
+        })
+    };
+    Ok(Json(History { revisions: rows.iter().map(revision).collect::<Result<_, Fail>>()? }))
 }
 
 #[cfg(test)]
