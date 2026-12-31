@@ -1,4 +1,5 @@
 import type { Domain, World } from "./cases";
+import { FORM, form, png } from "./forms";
 import { ago, people, put } from "./rows";
 
 const id = ({ ids }: World, name: string) => `${ids.member}-st-${name}`;
@@ -6,6 +7,23 @@ const id = ({ ids }: World, name: string) => `${ids.member}-st-${name}`;
 async function reset(world: World) {
   const { db, ids } = world;
   const like = `${id(world, "")}%`;
+  await db.query(
+    `delete from stamp where "creatorId" = any($1) and (name like 'Made%' or name = 'Doomed')`,
+    [Object.values(ids)],
+  );
+  await put(db, "stamp", [
+    {
+      id: id(world, "doomed"),
+      creatorId: ids.member,
+      name: "Doomed",
+      imageKey: "profile-stamps/doomed.webp",
+      imageUrl: "/api/stamps/image/doomed.webp",
+      width: 88,
+      height: 31,
+      bytes: 1,
+      createdAt: ago(9, "day"),
+    },
+  ]);
   await db.query('delete from profile_stamp where "userId" = any($1)', [
     Object.values(ids),
   ]);
@@ -112,6 +130,49 @@ export const stamps: Domain = {
       paths: wall,
       before: reset,
       rows,
+    },
+    {
+      endpoint: "POST /api/stamps",
+      paths: ["/api/stamps"],
+      headers: () => [FORM],
+      bodies: [
+        form({ image: png(88, 31), name: "  Made é  " }),
+        form({ image: png(200, 31), name: "Made" }),
+        form({ image: png(8, 8), name: "Made" }),
+        form({ image: Buffer.from("no picture"), name: "Made" }),
+        form({ image: Buffer.alloc(97 * 1024), name: "Made" }),
+        form({ image: Buffer.alloc(200 * 1024), name: "Made" }),
+        form({ image: png(88, 31), name: "x".repeat(41) }),
+        form({ image: png(88, 31) }),
+        form({ image: "text", name: "Made" }),
+      ],
+      before: reset,
+      // The file's name holds the moment.
+      unstable: ["imageUrl"],
+      rows: (world) => [
+        {
+          text: 'select "creatorId", name, width, height from stamp where "creatorId" = any($1) and name like \'Made%\' order by 1, 2',
+          values: [Object.values(world.ids)],
+        },
+      ],
+    },
+    {
+      endpoint: "DELETE /api/stamps/$id",
+      paths: (world) => [
+        `/api/stamps/${id(world, "doomed")}`,
+        `/api/stamps/${id(world, "s1")}`,
+        "/api/stamps/nothing",
+      ],
+      before: reset,
+      rows,
+    },
+    {
+      endpoint: "GET /api/stamps/image/$filename",
+      paths: [
+        "/api/stamps/image/nothing.webp",
+        "/api/stamps/image/nothing.png",
+        "/api/stamps/image/..%2Fx.webp",
+      ],
     },
   ],
 };

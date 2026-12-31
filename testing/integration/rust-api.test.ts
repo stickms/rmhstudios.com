@@ -119,7 +119,10 @@ async function send(
   const res = await fetch(base + path, {
     method,
     redirect: "manual",
-    body,
+    // An upload's bytes (rust-api/forms.ts).
+    body: body?.startsWith("latin1:")
+      ? Buffer.from(body.slice(7), "latin1")
+      : body,
     headers: {
       "x-forwarded-for": address,
       ...(cookie ? { cookie } : {}),

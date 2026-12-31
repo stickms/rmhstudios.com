@@ -1,4 +1,5 @@
 import type { Domain, World } from "./cases";
+import { FORM, form, png } from "./forms";
 import { ago, people, put } from "./rows";
 
 const id = ({ ids }: World, name: string) =>
@@ -101,6 +102,31 @@ export const photo: Domain = {
         ),
       before: reset,
       rows,
+    },
+    {
+      endpoint: "POST /api/photo-of-the-day",
+      paths: ["/api/photo-of-the-day"],
+      headers: () => [FORM],
+      bodies: [
+        form({ image: png(40, 30), caption: '  A "new" é  ' }),
+        form({ image: png(40, 30), caption: png(1, 1) }),
+        form({ image: Buffer.from("no picture") }),
+        form({ image: "text" }),
+      ],
+      // Everybody but `member` and `other` has none yet today.
+      before: async (world) => {
+        await reset(world);
+        await world.db.query(
+          'delete from photo_nomination where "userId" = any($1) and id not like $2',
+          [Object.values(world.ids), `${id(world, "")}%`],
+        );
+      },
+      rows: (world) => [
+        {
+          text: 'select "userId", caption from photo_nomination where "userId" = any($1) order by 1',
+          values: [Object.values(world.ids)],
+        },
+      ],
     },
   ],
 };

@@ -1,29 +1,43 @@
-//! Stamps and the walls they are collected on (`lib/profile/stamps.server.ts`). Making one, deleting one and serving its
-//! picture are Node's, which has the files.
+//! Stamps and the walls they are collected on (`lib/profile/stamps.server.ts`). The picture is a
+//! WebP under `profile-stamps/`.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use http::{Method, header};
+use http::{Method, StatusCode, header};
 use serde::Serialize;
 
 use crate::App;
-use crate::db::Sql;
+use crate::db::{Arg, Sql};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
-use crate::limit::{Limit, READ};
+use crate::js::{At, DAY};
+use crate::limit::{Limit, READ, WRITE};
 use crate::people::{self, Person};
 use crate::profile_modules;
+use crate::multipart::Form;
+use crate::picture::{self, Format, Want};
 use crate::reply::Reply;
+use crate::storage::keys;
+use crate::{id, js, sniff};
 
 const WALL: Limit = Limit::new("stamp-wall", 60.0, 60_000);
 /// The stamps on one wall.
 const MOST_ON_WALL: i64 = 50;
 const PAGE: usize = 40;
+const CREATE: Limit = Limit::new("stamp-create", 6.0, 60_000).saying("Too many uploads. Try again in a minute.");
+/// `STAMP_MAX_UPLOAD_BYTES`, and what is stored at most.
+const MOST_UPLOAD: usize = 96 * 1024;
+const MOST_STORED: usize = 64 * 1024;
+const PREFIX: &str = "profile-stamps/";
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/stamps", browse).for_whom(Who::Anybody).limit(READ),
+        // A longer body than any stamp's gets the handler's own word for it, up to this.
+        endpoint(Method::POST, "/api/stamps", create).limit(CREATE).most_body(8 * 1024 * 1024),
+        endpoint(Method::DELETE, "/api/stamps/$id", delete).limit(WRITE),
+        endpoint(Method::GET, "/api/stamps/image/$filename", image).for_whom(Who::Unasked).limit(READ).etag(false),
         endpoint(Method::GET, "/api/stamps/mine", mine).limit(READ),
         endpoint(Method::POST, "/api/stamps/$id/wall", add).limit(WALL),
         endpoint(Method::DELETE, "/api/stamps/$id/wall", remove).limit(WALL),
@@ -197,4 +211,121 @@ async fn remove(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     }
     tx.commit().await?;
     Reply::json(&Success { success: true })
+}
+
+fn too_large(text: &str) -> Reply {
+    Reply::error(413, text)
+}
+
+async fn create(ctx: Ctx, form: Form) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let declared = ctx.header("content-length").map_or(0.0, |length| js::number(&length));
+    if declared > (MOST_UPLOAD + 64 * 1024) as f64 {
+        return Ok(Reply::code(413, "POST_IMAGE_TOO_LARGE", "That image is too large."));
+    }
+    if form.0.is_none() {
+        return Ok(Reply::error(400, "Invalid input"));
+    }
+    let Some(file) = form.file("image") else {
+        return Ok(Reply::code(400, "POST_IMAGE_MISSING", "No image provided"));
+    };
+    let name = form.text("name");
+    let Some(name) = name.as_deref().map(js::trim).filter(|name| (1..=40).contains(&js::len(name))) else {
+        return Ok(Reply::error(400, "Give your stamp a name (up to 40 characters)."));
+    };
+    let over = "That file is too big — stamps are capped at 96 KB.";
+    if file.data.len() > MOST_UPLOAD {
+        return Ok(too_large(over));
+    }
+    let now = At::now();
+    let sql = r#"select count(*), count(*) filter (where "createdAt" >= $2) from stamp where "creatorId" = $1"#;
+    let row = ctx.db.one("stamp.made", sql, &[me, &now.plus(-DAY)]).await?;
+    let row = row.ok_or_else(|| Fail::broke("nothing was counted"))?;
+    if row.try_get::<_, i64>(0)? >= 12 {
+        return Ok(Reply::error(409, "You can create up to 12 stamps."));
+    }
+    if row.try_get::<_, i64>(1)? >= 3 {
+        return Ok(Reply::error(429, "You can create 3 stamps a day."));
+    }
+    // `judgeStampImage`.
+    let format = "Stamps must be a PNG, GIF or WebP.";
+    let kind = sniff::image_type(&file.data).filter(|kind| *kind != "image/jpeg");
+    let (Some(kind), Some((width, height))) = (kind, picture::dimensions(&file.data)) else {
+        return Ok(Reply::error(400, format));
+    };
+    if !matches!(kind, "image/png" | "image/gif" | "image/webp") {
+        return Ok(Reply::error(400, format));
+    }
+    if width > 176 || height > 176 {
+        return Ok(Reply::error(400, "Stamps are at most 176×176 pixels."));
+    }
+    // One thin edge is fine when the other is wide, as on the classic 88x31 button.
+    if (width < 16 || height < 16) && (width.max(height) < 32 || width.min(height) < 8) {
+        return Ok(Reply::error(400, "That image is too small to read."));
+    }
+    let want = Want {
+        quality: 90,
+        format: Format::Webp,
+        animated: matches!(kind, "image/gif" | "image/webp"),
+        ..Want::default()
+    };
+    let made = picture::optimize(file.data.clone(), want)
+        .await
+        .map_err(|why| Fail::broke(format!("a picture could not be read: {}", why.0)))?;
+    if made.data.len() > MOST_STORED {
+        return Ok(too_large(over));
+    }
+    let mut random = [0u8; 4];
+    getrandom::fill(&mut random).map_err(Fail::broke)?;
+    let filename = format!("{me}-{}-{}.webp", now.0, u32::from_le_bytes(random) % 1_000_000_000);
+    let key = format!("{PREFIX}{filename}");
+    ctx.storage.put(&key, made.data.clone(), made.content_type).await?;
+    let cdn = &ctx.build.cdn;
+    let url = if cdn.is_empty() { format!("/api/stamps/image/{filename}") } else { format!("{cdn}/{key}") };
+    let sql = format!(
+        r#"insert into stamp (id, "creatorId", name, "imageKey", "imageUrl", width, height, bytes)
+        values ($1, $2, $3, $4, $5, $6, $7, $8) returning {COLUMNS}"#
+    );
+    let (width, height) = (made.width as i32, made.height as i32);
+    let bytes = made.data.len() as i32;
+    let args: [&dyn Arg; 8] = [&id::cuid(), me, &name, &key, &url, &width, &height, &bytes];
+    let rows = ctx.db.all("stamp.create", &sql, &args).await?;
+    let stamp = views(&ctx, &rows, None).await?.pop().ok_or_else(|| Fail::broke("no stamp was written"))?;
+
+    #[derive(Serialize)]
+    struct Made {
+        stamp: Stamp,
+    }
+    Ok(Reply::json(&Made { stamp })?.status(StatusCode::CREATED))
+}
+
+async fn delete(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = r#"delete from stamp where id = $1 and "creatorId" = $2 returning "imageKey""#;
+    let rows = ctx.db.all("stamp.delete", sql, &[&ctx.param("id"), me]).await?;
+    let Some(row) = rows.first() else { return Ok(Reply::error(404, "Not found")) };
+    let key: String = row.try_get(0)?;
+    if let Err(fail) = ctx.storage.delete(&key).await {
+        eprintln!("[stamps] the picture stays: {fail:?}");
+    }
+    Reply::json(&Success { success: true })
+}
+
+async fn image(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let missing = || {
+        let mut reply = Reply::empty(404).header(header::CONTENT_TYPE, "text/plain;charset=UTF-8");
+        reply.body = "Not found".into();
+        Ok(reply)
+    };
+    let filename = ctx.param("filename");
+    if !keys::is_safe_filename(filename) || !filename.ends_with(".webp") {
+        return missing();
+    }
+    let Some(object) = ctx.storage.get(&format!("{PREFIX}{filename}")).await? else { return missing() };
+    let mut reply = Reply::empty(200)
+        .header(header::CONTENT_TYPE, "image/webp")
+        .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
+    reply.body = object.body;
+    Ok(reply)
 }

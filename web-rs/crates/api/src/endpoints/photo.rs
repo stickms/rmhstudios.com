@@ -1,24 +1,31 @@
 //! The photo of the day (`lib/delight/photo.server.ts`): one nomination and one vote a member a day, in UTC.
-//! Nominating is Node's, which takes the picture in.
+//! A nomination's picture is taken in as a post's is.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use http::{Method, header};
+use http::{Method, StatusCode, header};
 use serde::Serialize;
 
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
-use crate::id;
-use crate::js::{At, DAY};
-use crate::limit::{READ, WRITE};
+use crate::js::{self, At, DAY};
+use crate::multipart::Form;
+use crate::{id, media};
+use crate::limit::{Limit, READ, WRITE};
 use crate::people::{self, Person};
 use crate::reply::Reply;
 use crate::valid;
 
+const UPLOAD: Limit = Limit::new("potd-upload", 5.0, 60_000).by_member();
+
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/photo-of-the-day", page).for_whom(Who::Anybody).limit(READ),
+        // The `post` surface's ceiling, the caption and the envelope.
+        endpoint(Method::POST, "/api/photo-of-the-day", nominate)
+            .limit(UPLOAD)
+            .most_body(media::POST.most_bytes + 1024 * 1024),
         endpoint(Method::POST, "/api/photo-of-the-day/vote", vote).limit(WRITE),
         endpoint(Method::DELETE, "/api/photo-of-the-day/$id", remove).limit(WRITE),
     ]
@@ -180,4 +187,41 @@ async fn remove(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let sql = r#"delete from photo_nomination where id = $1 and ($2 or "userId" = $3) returning 1"#;
     let gone = ctx.db.all("photoNomination.delete", sql, &[&ctx.param("id"), &ctx.is_admin(), me]).await?;
     if gone.is_empty() { Ok(Reply::error(404, "Not found")) } else { Reply::json(&Done { ok: true }) }
+}
+
+async fn nominate(ctx: Ctx, form: Form) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    // `formData()` throws on what is no form.
+    if form.0.is_none() {
+        return Err(Fail::broke("no form"));
+    }
+    let Some(file) = form.file("image") else { return Ok(Reply::error(400, "No image provided")) };
+    // `String(…)` of a file is its class's name.
+    let caption = match form.text("caption") {
+        Some(text) => text,
+        None if form.parts().iter().any(|part| part.name == "caption") => "[object File]".to_owned(),
+        None => String::new(),
+    };
+    let caption = js::head(js::trim(&caption), 140);
+    let prepared = match media::prepare(&ctx, file.data.clone(), media::POST, None).await? {
+        Ok(prepared) => prepared,
+        Err(refusal) => return Ok(refusal.reply()),
+    };
+    let (stored, _) = prepared.store(&ctx, me, None).await?;
+    let today = day(At::now());
+    let taken = || Ok(Reply::error(409, "You already nominated a photo today"));
+    let sql = r#"insert into photo_nomination (id, "userId", "dayKey", "imageUrl", caption) values ($1, $2, $3, $4, $5)
+        on conflict ("userId", "dayKey") do nothing returning id"#;
+    let made = id::cuid();
+    // Whatever goes wrong here, Node says that there is one already.
+    match ctx.db.all("photoNomination.create", sql, &[&made, me, &today, &stored.url, &caption]).await {
+        Ok(rows) if !rows.is_empty() => {
+            #[derive(Serialize)]
+            struct Made {
+                id: String,
+            }
+            Ok(Reply::json(&Made { id: made })?.status(StatusCode::CREATED))
+        }
+        _ => taken(),
+    }
 }
