@@ -1,0 +1,19 @@
+{
+  "ground": "#0b0b0d",
+  "ink": "#f4f3ef",
+  "app": {
+    "path": "/v",
+    "back": "/create",
+    "namespaces": ["pages", "c-rmhvibe", "c-moderation", "common", "c-ui", "errors"]
+  },
+  "head": {
+    "title": "Vibe | RMH Studios",
+    "description": "A vibe page generated on RMH Studios."
+  },
+  "reactQuery": "react=1",
+  "shim": "js/host.ts",
+  "pages": [
+    { "path": "/v/new", "noindex": "New Vibe" },
+    { "path": "/v/$slug", "share": "vibe" }
+  ]
+}
