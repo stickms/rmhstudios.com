@@ -1739,7 +1739,7 @@ pub static PAGES: &[Page] = &[
         sheet: Some(concat!(include_str!("../../sheets/study.css"), include_str!("../../sheets/deck.css"))),
         title: "Edit deck | RMHStudy",
         parts: &["deck"],
-        member_asks: Some(deck::asks),
+        asks: Some(deck::asks),
         then: Some(deck::then),
         draw: deck::draw_editor,
         ..PAGE

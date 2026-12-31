@@ -26,28 +26,35 @@ pub fn button(variant: Variant, size: Size, act: &str, inside: &str, more: &str)
 /// Why a card cannot be saved, in the reader's words.
 pub fn error_text(error: CardError) -> String {
     let t = use_t("flashcard-types");
-    let over = |key: &str, one: &'static str, other: &'static str, max: usize| {
-        t.count(key, one, other, max).replace("{{max}}", &max.to_string())
-    };
+    let max = |words: std::borrow::Cow<'static, str>, max: usize| words.replace("{{max}}", &max.to_string());
     match error {
         CardError::FrontRequired => t.s("error-front-required", "Add the front of the card").into(),
         CardError::BackRequired => t.s("error-back-required", "Add the back of the card").into(),
-        CardError::FrontTooLong => over(
-            "error-front-too-long",
-            "The front is over {{max}} character",
-            "The front is over {{max}} characters",
+        CardError::FrontTooLong => max(
+            t.count(
+                "error-front-too-long",
+                "The front is over {{max}} character",
+                "The front is over {{max}} characters",
+                deck::SIDE_MAX,
+            ),
             deck::SIDE_MAX,
         ),
-        CardError::BackTooLong => over(
-            "error-back-too-long",
-            "The back is over {{max}} character",
-            "The back is over {{max}} characters",
+        CardError::BackTooLong => max(
+            t.count(
+                "error-back-too-long",
+                "The back is over {{max}} character",
+                "The back is over {{max}} characters",
+                deck::SIDE_MAX,
+            ),
             deck::SIDE_MAX,
         ),
-        CardError::ClozeTooLong => over(
-            "error-cloze-too-long",
-            "The text is over {{max}} character",
-            "The text is over {{max}} characters",
+        CardError::ClozeTooLong => max(
+            t.count(
+                "error-cloze-too-long",
+                "The text is over {{max}} character",
+                "The text is over {{max}} characters",
+                deck::CLOZE_MAX,
+            ),
             deck::CLOZE_MAX,
         ),
         CardError::Cloze(ClozeError::NoDeletions) => {

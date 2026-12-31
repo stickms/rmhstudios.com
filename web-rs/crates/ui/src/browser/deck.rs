@@ -199,6 +199,7 @@ fn redraw(page: &Rc<Page>, parts: &'static [&'static str]) {
         if !page.root.is_connected() {
             return;
         }
+        let at = document().active_element();
         let focused = in_use(&page);
         for name in parts {
             let selector = ["[data-part=", name, "]"].concat();
@@ -233,7 +234,9 @@ fn redraw(page: &Rc<Page>, parts: &'static [&'static str]) {
             keep_facts(&page, &fresh);
         }
         settle(&page);
-        if let Some(element) = focused.and_then(|selector| page.find(&selector)) {
+        // Only a control that was drawn anew: one that stayed keeps the focus it has.
+        let gone = at.is_some_and(|at| !at.is_connected());
+        if let Some(element) = focused.filter(|_| gone).and_then(|selector| page.find(&selector)) {
             dom::focus(&element);
         }
     });
@@ -326,7 +329,10 @@ fn press(page: &Rc<Page>, pressed: &Element) {
         "move" => move_menu(page, pressed),
         "export" => export_menu(page, pressed),
         "report" => {
-            let _ = lazy::report("study-deck", page.deck.clone());
+            let deck = page.deck.clone();
+            spawn_local(async move {
+                let _ = lazy::report("study-deck", deck).await;
+            });
         }
         "delete-deck" => delete_deck(page),
         "accept" | "decline" => answer(page, pressed, act == "accept"),
@@ -671,8 +677,8 @@ fn save_card(page: &Rc<Page>, form: &Element) {
                 dom::focus(&front);
             }
         } else {
-            // The row is taken from the fresh list; a form left in it would be kept.
-            form.remove();
+            // The row shows its card again at once; the fresh list brings what was saved.
+            cancel(&form);
         }
         redraw(&page, if page.editor { &["tabs", "count", "list"] } else { &["tools", "hero", "side", "cards"] });
     });
@@ -1419,7 +1425,12 @@ fn decide(page: &Rc<Page>, from: &Element, body: Value) {
 fn decline(page: &Rc<Page>, pressed: &Element) {
     let Some(row) = closest(pressed, "[data-suggestion]") else { return };
     let t = use_t("deck-suggestions");
-    let long = t.with("decline-too-long", "Keep the reason under {{count}} characters", &[("count", &200)]);
+    let long = t.count(
+        "decline-too-long",
+        "Keep the reason under {{count}} characters",
+        "Keep the reason under {{count}} characters",
+        200,
+    );
     let question = Prompt {
         title: t.s("decline-title", "Decline this suggestion").to_owned(),
         label: Some(t.s("decline-label", "Reason for the member (optional)").to_owned()),
@@ -1596,9 +1607,8 @@ fn save_order(page: &Rc<Page>) {
 
 fn delete_card(page: &Rc<Page>, pressed: &Element) {
     let Some(row) = closest(pressed, "li.dk-card") else { return };
-    let Some(list) = row.parent_element() else { return };
     let id = attr(&row, "data-id");
-    let next = row.next_element_sibling();
+    let next = row.next_element_sibling().map(|n| attr(&n, "data-id"));
     page.pending.borrow_mut().push(id.clone());
     row.remove();
     ends(page);
@@ -1607,8 +1617,10 @@ fn delete_card(page: &Rc<Page>, pressed: &Element) {
         let (page, id, row) = (page.clone(), id.clone(), row.clone());
         Rc::new(move || {
             page.pending.borrow_mut().retain(|p| *p != id);
-            let before = next.as_ref().filter(|n| n.parent_element().is_some());
-            let _ = list.insert_before(&row, before.map(|n| n.unchecked_ref()));
+            // The list may have been drawn again meanwhile: the card goes back into the one that is there.
+            let Some(list) = page.find(".dk-sortable") else { return };
+            let before = next.as_ref().and_then(|id| page.find(&[".dk-sortable > li[data-id='", id, "']"].concat()));
+            let _ = list.insert_before(&row, before.as_ref().map(|n| n.unchecked_ref()));
             ends(&page);
         })
     };
@@ -1894,23 +1906,22 @@ fn show_preview(
     }
     let mut html = ["<p>", &esc(&summary), "</p>"].concat();
     let alert = |words: &str| [r#"<p class="dk-error" role="alert">"#, &esc(words), "</p>"].concat();
-    let over = |key: &str, one: &'static str, other: &'static str, max: usize| {
-        t.count(key, one, other, max).replace("{{max}}", &max.to_string())
-    };
     if too_many {
-        html += &alert(&over(
+        let words = t.count(
             "too-many",
             "One import adds at most {{max}} card. Split the list.",
             "One import adds at most {{max}} cards. Split the list.",
             deck::IMPORT_MAX,
-        ));
+        );
+        html += &alert(&words.replace("{{max}}", &deck::IMPORT_MAX.to_string()));
     } else if full {
-        html += &alert(&over(
+        let words = t.count(
             "deck-full",
             "A deck holds at most {{max}} card.",
             "A deck holds at most {{max}} cards.",
             deck::DECK_MAX,
-        ));
+        );
+        html += &alert(&words.replace("{{max}}", &deck::DECK_MAX.to_string()));
     }
     let types = use_t("flashcard-types");
     let type_name = |kind: &str| match kind {

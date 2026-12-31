@@ -633,11 +633,14 @@ fn editors(view: Option<Editors>) -> String {
             let list = if editors.is_empty() {
                 [r#"<p class="dk-meta">"#, &esc(t.s("editors-empty", "No editors yet")), "</p>"].concat()
             } else {
-                let used = t.with(
-                    "editors-used",
-                    "{{count}} of {{max}} places used",
-                    &[("count", &editors.len()), ("max", &max)],
-                );
+                let used = t
+                    .count(
+                        "editors-used",
+                        "{{count}} of {{max}} places used",
+                        "{{count}} of {{max}} places used",
+                        editors.len(),
+                    )
+                    .replace("{{max}}", &max.to_string());
                 let rows: String = editors
                     .iter()
                     .map(|editor| {
@@ -730,7 +733,7 @@ fn stats(deck: &str, stats: Option<Stats>) -> String {
     let t = use_t("study-stats");
     let share = if row.cards > 0.0 { row.mature / row.cards } else { 0.0 };
     let percent = [number((share * 100.0).round() as i64), "%".to_owned()].concat();
-    let due = t.with("summary-due", "Due today: {{count}}", &[("count", &row.due_today)]);
+    let due = t.count("summary-due", "Due today: {{count}}", "Due today: {{count}}", row.due_today.max(0) as usize);
     let mature = t.with("summary-mature", "Mature: {{share}}", &[("share", &percent)]);
     [
         r#"<p class="dk-stats"><span>"#,
@@ -1836,6 +1839,7 @@ fn editor_row(card: &Card) -> String {
     acts += &tool("edit", Icon::Pencil, &named("edit-card", "Edit card {{front}}"), "");
     acts += &tool("delete", Icon::Trash2, &named("delete-card", "Delete card {{front}}"), "");
     let item = esc(&name);
+    let spaced = [" ", &name].concat();
     [
         r#"<li class="dk-card""#,
         &carried(card),
@@ -1844,8 +1848,8 @@ fn editor_row(card: &Card) -> String {
         r#""><div class="dk-order"><span class="dk-grip" aria-hidden="true">"#,
         &markup(Icon::GripVertical, "h-5 w-5"),
         "</span>",
-        &tool("up", Icon::ArrowUp, &t.with("move-up", "Move {{item}} up", &[("item", &name)]), ""),
-        &tool("down", Icon::ArrowDown, &t.with("move-down", "Move {{item}} down", &[("item", &name)]), ""),
+        &tool("up", Icon::ArrowUp, &use_t("c-ui").with("move-up", "Move up{{name}}", &[("name", &spaced)]), ""),
+        &tool("down", Icon::ArrowDown, &use_t("c-ui").with("move-down", "Move down{{name}}", &[("name", &spaced)]), ""),
         r#"</div><div class="dk-face">"#,
         &front,
         r#"</div><div class="dk-face">"#,
