@@ -70,13 +70,53 @@ jobs:
           createdb rmh
       - name: Migrate
         run: node scripts/db/migrate.mjs
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/wasm*
+            web-rs/target
+          key: ios-web-rs-${{ hashFiles('web-rs/rust-toolchain.toml', 'web-rs/Cargo.lock') }}
+      # The pages a visitor gets are Rust's (docs/web-rs.md), so it is built too, beside the Node app: the quick build of
+      # scripts/web-rs/machine.sh, which looks the same and is made in a tenth of the time.
       - name: Build
-        run: pnpm run build:frontend
+        run: |
+          rust() {
+            set -e
+            brew list binaryen > /dev/null 2>&1 || brew install binaryen
+            cd web-rs
+            rustup toolchain install
+            # The runner's rustup is Homebrew's, which makes no such folder.
+            mkdir -p ~/.cargo/bin
+            export PATH="$HOME/.cargo/bin:$PATH"
+            local v name
+            v=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+            name="wasm-bindgen-$v-aarch64-apple-darwin"
+            wasm-bindgen --version 2> /dev/null | grep -qF "$v" || {
+              curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$v/$name.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+              cp "$RUNNER_TEMP/$name"/wasm-* ~/.cargo/bin/
+            }
+            command -v wasm-split-cli || cargo install --locked wasm_split_cli_support --version 0.2.5 --features build-binary
+            export RUSTC_BOOTSTRAP=1 RUSTFLAGS='--cfg erase_components' CARGO_PROFILE_DEV_DEBUG=0
+            CARGO_TARGET_DIR="$PWD/target/quick" cargo build --locked -p site-server
+            cd ..
+            CARGO_TARGET_DIR="$PWD/web-rs/target/quick-browser" node scripts/web-rs/client.mjs --quick "$RUNNER_TEMP/client"
+          }
+          (rust) > "$RUNNER_TEMP/rust.log" 2>&1 &
+          rust_pid=$!
+          # To a file: its long list to a pipe that another program holds too ended it half way (EAGAIN).
+          pnpm run build:frontend > "$RUNNER_TEMP/build.log" 2>&1 || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
+          wait $rust_pid || { tail -60 "$RUNNER_TEMP/rust.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/rust.log"
 
+      # Rust on 7005, as in production, with the Node app behind it.
       - name: Start the server
         run: |
-          nohup node .output/server/index.mjs > "$RUNNER_TEMP/server.log" 2>&1 &
+          PORT=17005 WEB_RS=0 nohup node .output/server/index.mjs > "$RUNNER_TEMP/server.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/server.pid"
+          PORT=7005 APP_PORT=17005 WEB_RS_MEMBERS=1 WEB_RS_CLIENT="$RUNNER_TEMP/client" \
+            WEB_RS_BUILD=.output/server/web-rs.json \
+            nohup web-rs/target/quick/debug/rmh-web > "$RUNNER_TEMP/rust-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/rust.pid"
           for i in $(seq 1 90); do
             if curl -fsS -o /dev/null http://localhost:7005/; then echo "server up after ${i}s"; exit 0; fi
             sleep 1
@@ -87,7 +127,8 @@ jobs:
         run: |
           for p in $(echo "${{ inputs.routes }}" | tr ',' ' '); do
             code=$(curl -s -o "$RUNNER_TEMP/probe.html" -w '%{http_code}' "http://localhost:7005$p")
-            echo "$p -> $code"
+            grep -q '/assets/rs/site-' "$RUNNER_TEMP/probe.html" && by=Rust || by=React
+            echo "$p -> $code, drawn by $by"
             grep -o 'Something went wrong' "$RUNNER_TEMP/probe.html" | head -1 || true
           done
           echo "--- server log so far ---"; tail -60 "$RUNNER_TEMP/server.log"
@@ -157,7 +198,7 @@ jobs:
           if-no-files-found: warn
       - name: Server log
         if: always()
-        run: tail -100 "$RUNNER_TEMP/server.log" 2>/dev/null || true
+        run: tail -100 "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/rust-server.log" 2>/dev/null || true
       - name: Postgres log
         if: always()
         run: tail -60 "$(brew --prefix)/var/log/postgresql@17.log" 2>/dev/null || true
@@ -165,4 +206,5 @@ jobs:
         if: always()
         run: |
           kill "$(cat "$RUNNER_TEMP/server.pid" 2>/dev/null)" 2>/dev/null || true
+          kill "$(cat "$RUNNER_TEMP/rust.pid" 2>/dev/null)" 2>/dev/null || true
           kill "$(cat "$RUNNER_TEMP/proxy.pid" 2>/dev/null)" 2>/dev/null || true

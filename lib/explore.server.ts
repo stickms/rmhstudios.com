@@ -264,7 +264,8 @@ export async function listExplore(viewerId: string | null): Promise<ExploreResul
   // scan. Order isn't guaranteed by an `IN` query, so re-sort by likeCount.
   const hotRows = hotCandidateIds.length
     ? await db.rMHark.findMany({
-        where: { id: { in: hotCandidateIds }, deletedAt: null, ...notHidden, ...aud, ...discoverablePostWhere() },
+        // `AND`, because both rules are an `OR`: spread into one object, the second took the first one's place.
+        where: { id: { in: hotCandidateIds }, deletedAt: null, ...notHidden, AND: [aud, discoverablePostWhere()] },
         include: rmharkIncludeLite(viewerId),
       })
     : [];

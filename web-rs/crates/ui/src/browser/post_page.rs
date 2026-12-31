@@ -73,9 +73,58 @@ pub fn attach() {
         set_attr(&link, "href", Some(&to));
     }
     seen(&page);
+    gifs(&page);
+    // Errors do not bubble: caught on the way down.
+    listen(&page, "error", true, |event| {
+        let Some(img) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
+        if img.class_list().contains("post-reply__media")
+            && let Some(link) = img.parent_element()
+        {
+            lost(&link);
+        }
+    });
     let id = String::from(js_sys::encode_uri_component(&post_id()));
     related(&page, id);
     author(&page);
+}
+
+/// `ChatMediaEmbed`: a GIF's page is asked for its picture. One that has none shows nothing.
+fn gifs(within: &Element) {
+    for place in all::<Element>(within, "[data-tenor]") {
+        let Some(url) = place.get_attribute("data-tenor") else { continue };
+        spawn_local(async move {
+            #[derive(Deserialize)]
+            #[serde(rename_all = "camelCase")]
+            struct Found {
+                gif_url: Option<String>,
+            }
+            let asked = ["/api/oembed?url=", &String::from(js_sys::encode_uri_component(&url))].concat();
+            let source = api::get::<Found>(&asked).await.ok().and_then(|found| found.gif_url);
+            let Some(source) = source else { return place.remove() };
+            let Some(link) = super::dom::build(
+                "<a target=\"_blank\" rel=\"noopener noreferrer\" class=\"post-reply__link arrive\">\
+                 <img class=\"post-reply__media\" alt=\"\" loading=\"lazy\" decoding=\"async\"></a>",
+            ) else {
+                return;
+            };
+            let _ = link.set_attribute("href", &url);
+            set_attr(&link, "data-failed", place.get_attribute("data-failed").as_deref());
+            if let Some(img) = link.first_element_child() {
+                let _ = img.set_attribute("src", &source);
+            }
+            let _ = place.replace_with_with_node_1(&link);
+        });
+    }
+}
+
+fn lost(link: &Element) {
+    let html =
+        ["<div class=\"post-reply__lost\">", &markup(Icon::ImageOff, "h-3.5 w-3.5"), "<span></span></div>"].concat();
+    let Some(said) = super::dom::build(&html) else { return };
+    if let Some(words) = said.last_element_child() {
+        words.set_text_content(link.get_attribute("data-failed").as_deref());
+    }
+    let _ = link.replace_with_with_node_1(&said);
 }
 
 /// The full time in the reader's own zone; the server wrote the day alone.
@@ -196,6 +245,7 @@ fn redraw_without(on: Option<String>, gone: Option<String>) {
         let Ok(html) = api::part(&["/api/rs/post-replies?id=", &id, &gone].concat()).await else { return };
         let Some(fresh) = super::dom::build(&html) else { return };
         let _ = thread.replace_with_with_node_1(&fresh);
+        gifs(&fresh);
         for controls in &kept.open {
             if let Some(button) = find::<Element>(&fresh, &["[aria-controls='", controls, "']"].concat()) {
                 unfold(&button, true);
@@ -328,6 +378,10 @@ fn click(event: &Event) {
         if let Ok(history) = window().history() {
             let _ = history.back();
         }
+    } else if closest("[data-restore]").is_some() {
+        moderate("rmhark", post_id(), true, String::new(), |_| {
+            let _ = window().location().reload();
+        });
     } else if let Some(button) = closest("[data-follow]") {
         follow(button);
     } else if let Some(button) = closest("[data-notes-open]") {
@@ -646,6 +700,9 @@ fn menu(reply: Element, trigger: Element) {
     if reply.has_attribute("data-mine") {
         rows += &post_menu::row("delete", Some(Icon::Trash2), t.s("delete", "Delete"), true);
     }
+    if reply.has_attribute("data-moderate") {
+        rows += &post_menu::row("moderate", Some(Icon::ShieldAlert), t.s("moderate-reply", "Moderate"), true);
+    }
     let label = t.s("more-options", "More options");
     let from = trigger.clone();
     open_menu(&trigger, label, "py-1.5 w-52", &rows, move |act| {
@@ -657,8 +714,26 @@ fn menu(reply: Element, trigger: Element) {
             "hide" => hide(at, id.clone(), !hidden),
             "pin" => pin(id.clone(), pinned),
             "delete" => delete(at, id.clone()),
+            "moderate" => {
+                let words = reply.get_attribute("data-moderate").unwrap_or_default();
+                let gone = id.clone();
+                moderate("comment", id.clone(), false, words, move |action| {
+                    if action == "remove" {
+                        bump(-1);
+                        redraw_without(None, Some(gone.clone()));
+                    }
+                });
+            }
             _ => {}
         }
+    });
+}
+
+/// The site admin's dialog, in the post menu's part.
+fn moderate(kind: &'static str, id: String, removed: bool, words: String, done: impl Fn(&str) + 'static) {
+    let subject = post_menu::Subject { kind, id, removed };
+    spawn_local(async move {
+        let _ = lazy::post_ask(lazy::PostAsk::Moderate(subject, words, Box::new(done))).await;
     });
 }
 

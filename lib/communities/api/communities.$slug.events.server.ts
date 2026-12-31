@@ -4,6 +4,7 @@ import { communityEventsApi } from '@/lib/communities/events.contract';
 import { communityEventsQuery } from '@/lib/communities/events-schema';
 import { communityWithRole } from '@/lib/communities/guard.server';
 import { canViewCommunityEvents, listCommunityPastEvents, listEvents } from '@/lib/events.server';
+import { listUpdatesByEvent } from '@/lib/events/updates.server';
 
 /**
  * GET /api/communities/$slug/events?when=upcoming|past — a community's events for its Events tab.
@@ -17,7 +18,7 @@ export const route = apiRoute('/api/communities/$slug/events', {
   GET: implement(
     communityEventsApi,
     { auth: 'optional', rateLimit: 'read', query: communityEventsQuery },
-    async ({ params, userId, query }) => {
+    async ({ params, userId, isAdmin, query }) => {
       const community = await communityWithRole(params.slug, userId);
       if (!community || !(await canViewCommunityEvents(community.id, userId))) {
         return Response.json({ events: [] });
@@ -26,7 +27,9 @@ export const route = apiRoute('/api/communities/$slug/events', {
         query.when === 'past'
           ? await listCommunityPastEvents(community.id, userId)
           : await listEvents({ scope: 'community', communityId: community.id, userId });
-      return { events };
+      if (!query.updates) return { events };
+      const ids = events.map((event) => event.id);
+      return { events, updates: await listUpdatesByEvent(ids, userId, isAdmin) };
     },
   ),
 });

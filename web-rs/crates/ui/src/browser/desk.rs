@@ -482,6 +482,11 @@ fn save(root: Element, control: Element, value: Value) {
         (Some(false), _, Some(off)) => json!(off),
         _ => value.clone(),
     };
+    // A switch whose state is the opposite of what is kept.
+    let sent = match value.as_bool() {
+        Some(on) if control.has_attribute("data-not") => json!(!on),
+        _ => sent,
+    };
     say(&control, "", false);
     show(&control, &value);
     // One of a set, sent as the set.
@@ -509,6 +514,12 @@ fn save(root: Element, control: Element, value: Value) {
             }
             Err(error) => {
                 show(&control, &was);
+                // What hangs on the control's value hears that it is back.
+                let init = web_sys::EventInit::new();
+                init.set_bubbles(true);
+                if let Ok(event) = Event::new_with_event_init_dict("rmh:put-back", &init) {
+                    let _ = control.dispatch_event(&event);
+                }
                 let text = told(&root, "data-failed").replace("%s", &why(&root, &control, &error));
                 say(&control, &text, true);
                 toast::error(text);
