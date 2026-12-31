@@ -19,3 +19,12 @@
 - /compete and /wager/:id: a member's exclusion is read from /api/settings/play-limits (now asked on every member view); when that answer fails the page is React's. The date is written in UTC.
 - A `/:` page whose first answer is 404 now says nothing is at the address, in the shared words, and not the React page's own words for it. Such a 404 is kept by nobody.
 - /compete at a member's address (`view=mine`, `scope=friends`, `status=yours`) shows a visitor a sign-in button.
+
+## study
+
+- /study/:deckId/edit and the deck page's card forms now have the mask editor and the sound recorder in Rust. Only a failed API answer goes to React.
+- Mask editor and recorder tried in Chromium with a fake microphone only: not Firefox, Safari, touch, a real microphone, the 15 second stop or a refused microphone.
+- Not looked at in Night, Arabic or at length on a phone; `rust-pages.mjs` and `page-moves.mjs` not run on these pages.
+- A non-owner editor's form not pressed in a browser: it sends no sound fields, and the server strips and keeps them anyway.
+- The mask editor's picture keeps its old description as alt text until the picture or a mask changes (React follows each key).
+- TypeScript fault: `CardForm` sends `frontSound: null` and `backSound: null` for an editor, who has no sound fields (the server ignores them).
