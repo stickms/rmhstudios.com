@@ -188,6 +188,16 @@ impl UnlockState {
             | (u32::from(self.rage_draining) << 18)
     }
 
+    /// The other way round, for a client that predicts.
+    pub fn unpack(&mut self, of: u32) {
+        self.decapitations = (of & 0xff) as _;
+        self.revenge_crits = (of >> 8 & 0x3f) as _;
+        self.next_melee_crit = (of >> 14 & 3) as _;
+        self.feign_death_ready = of & 1 << 16 != 0;
+        self.razorback_broken = of & 1 << 17 != 0;
+        self.rage_draining = of & 1 << 18 != 0;
+    }
+
     fn active_stun(&self) -> Option<&StunRecord> {
         usize::try_from(self.stun_index).ok().and_then(|i| self.stuns.get(i))
     }

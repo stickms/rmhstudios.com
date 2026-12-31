@@ -10,11 +10,13 @@
 //! end of a phase does not yet stun.
 
 mod damage;
+mod restore;
 mod spawn;
 mod think;
 
 pub(crate) use damage::recent_damager;
 pub use damage::{commit_suicide, die, eye_position, ignite, on_take_damage};
+pub use restore::{Record, restore};
 pub use spawn::{regenerate, request_class, request_team, spawn_player};
 pub(crate) use think::{compute_max_speed, max_buffed_health};
 pub use think::{run_command, server_think, take_health};

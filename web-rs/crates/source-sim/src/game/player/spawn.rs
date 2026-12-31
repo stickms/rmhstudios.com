@@ -13,6 +13,22 @@ fn refill_weapons(w: &mut World, rules: &mut GameRules, id: i32) {
     }
 }
 
+fn made(stats: weapon::WeaponStats, attributes: AttributeSet) -> Weapon {
+    let mut x = Weapon::new(stats);
+    x.provide_on_active = attributes.apply("provide_on_active", 0.0) == 1.0;
+    x.attributes = attributes;
+    weapons::energy::init(&mut x);
+    x
+}
+
+/// The weapon that a server says is in a slot; one that is not known keeps its place.
+pub(super) fn weapon_of(catalog: &schema::Catalog, defindex: i32, class: i32, slot: usize) -> Weapon {
+    match schema::weapon_for_item(catalog, defindex, class) {
+        Some((stats, attributes)) => made(stats, attributes),
+        None => Weapon::new(weapon::WeaponStats { defindex, slot: slot as i32, ..Default::default() }),
+    }
+}
+
 /// CTFPlayer::GiveDefaultItems: the class's loadout, its stock item where none was chosen.
 fn give_default_items(w: &mut World, rules: &mut GameRules, id: i32) {
     for slot in 0..WEAPON_SLOTS {
@@ -27,10 +43,7 @@ fn give_default_items(w: &mut World, rules: &mut GameRules, id: i32) {
     for (stats, attributes) in plan.weapons {
         let slot = usize::try_from(stats.slot).ok().filter(|&s| s < WEAPON_SLOTS && p.weapons[s].is_none());
         if let Some(slot) = slot {
-            let mut x = Weapon::new(stats);
-            x.provide_on_active = attributes.apply("provide_on_active", 0.0) == 1.0;
-            x.attributes = attributes;
-            weapons::energy::init(&mut x);
+            let mut x = made(stats, attributes);
             x.refill();
             p.weapons[slot] = Some(x);
         }

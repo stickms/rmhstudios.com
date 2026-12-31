@@ -286,6 +286,16 @@ pub fn weapon_for_item(catalog: &Catalog, defindex: i32, class: i32) -> Option<(
     Some((s, attrs))
 }
 
+/// The attributes of what is worn in a weapon's place, from the public form of a loadout (`EquipPlan::items`).
+pub fn worn_attributes(catalog: &Catalog, items: &str, class: i32) -> Vec<AttributeSet> {
+    let worn = |item: &str| {
+        let item = item.strip_suffix('w')?.get(1..)?.parse().ok()?;
+        let play = resolve_item(catalog, item, class)?;
+        (play.kind == PlayKind::Wearable).then_some(play.attributes)
+    };
+    items.split('/').filter_map(worn).collect()
+}
+
 /// What a class is given.
 pub struct EquipPlan {
     /// The weapons, in the order they are equipped.

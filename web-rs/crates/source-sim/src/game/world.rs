@@ -308,6 +308,8 @@ fn clip_to_box(e: &EntityCore, start: Vec3, end: Vec3, mins: Vec3, maxs: Vec3, o
 }
 
 pub struct World {
+    /// A client's, whose own player makes sounds and effects before the server says them.
+    pub predicts: bool,
     pub options: WorldOptions,
     pub map: Map,
     /// The item schema beyond the stock table (`setItemCatalog`), installed by the host.
@@ -376,6 +378,7 @@ impl World {
         all.extend(factories.iter().map(|&(name, f)| (name.to_lowercase(), f)));
         let start = options.start_tick.max(0);
         let mut world = Self {
+            predicts: false,
             options,
             catalog: Default::default(),
             map,
@@ -1358,7 +1361,7 @@ impl World {
 
     /// EmitSound. Without a position it goes with the entity's centre, but not a player's.
     pub fn emit_sound(&mut self, mut sound: events::SoundEvent) {
-        if !self.options.is_server {
+        if !self.options.is_server && !self.predicts {
             return;
         }
         if sound.pos.is_none() && sound.entity != 0 {
@@ -1371,7 +1374,7 @@ impl World {
     }
 
     pub fn emit_effect(&mut self, effect: events::EffectEvent) {
-        if self.options.is_server {
+        if self.options.is_server || self.predicts {
             self.events.push(SimEvent::Effect(effect));
         }
     }

@@ -97,7 +97,7 @@ impl Tf2 {
                             data-do=(kit::act(&Msg::Level(at))) { (label) }
                     }
                 }
-                button type="button" class={ (button) " " (on) " text-xl" } data-play data-do=(kit::act(&Msg::Go)) { "Play" }
+                button type="button" class={ (button) " " (on) " text-xl" } data-go data-do=(kit::act(&Msg::Go)) { "Play" }
                 (self.rooms_view())
             }
         }

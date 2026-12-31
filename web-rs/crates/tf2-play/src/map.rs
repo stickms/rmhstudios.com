@@ -22,6 +22,9 @@ struct Box3 {
     colour: [u8; 3],
 }
 
+/// A node: its plane, two children and bounds.
+type Node = (i32, i32, i32, [f32; 3], [f32; 3]);
+
 fn solid(mins: [f32; 3], maxs: [f32; 3], colour: [u8; 3]) -> Box3 {
     Box3 { mins, maxs, colour }
 }
@@ -35,7 +38,7 @@ struct Writer {
     sides: i32,
     leafs: i32,
     leaf_brushes: u16,
-    nodes: Vec<(i32, i32, i32, [f32; 3], [f32; 3])>,
+    nodes: Vec<Node>,
     faces: i32,
     vertexes: u16,
 }

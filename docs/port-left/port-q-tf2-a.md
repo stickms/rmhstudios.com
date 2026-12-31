@@ -1,8 +1,17 @@
-- source-render: MapView and EntityView have not been drawn in a browser by this branch; their shaders compile and link in Chromium (SwiftShader).
-- source-render: nothing was tried with real TF2 assets (map package, prop and player GLBs, particle bundles, sounds).
-- source-render: particle cards draw the first texture and first sequence frame only; no second texture, ramp, frame blending, soft edges, refraction, alpha test or material scroll.
-- source-render: particles collide with nothing (the loadout's simulation gets no map or model to trace).
-- source-render: unusual effects (`unusual:<id>`, the loadout particle channel) are not loaded and draw nothing.
-- source-render: particle systems are not preloaded, so the first muzzle flash or impact of a match may be missed.
-- source-render: decals and tracers have not been looked at.
-- source-client: the Web Audio backend has not been heard in a browser; a page has to hand `AudioBackend::wanted` and `give` through (source-play's `Mixer` does not yet).
+# Left to do: claude/port-q-tf2-a (tf2-c, the TF2 game page)
+
+`/tf2/play` in Rust is `web-rs/games/tf2` over `web-rs/crates/tf2-play`. It is `unfinished` in its `page.json`, so
+React answers the address for everybody. The switch is taking that line out.
+
+- No TF2 files: the only map is the generated `koth_testmap` (`tf2-play/src/map.rs`). A published map package is not tried.
+- Players and projectiles are boxes; no player, weapon, view, building or pickup models, no particle files.
+- No sound at all.
+- No prediction: this player is drawn where the last snapshot says.
+- The HUD is a plain one (health, ammunition, hill clocks, kill feed): not the game's (`tf2-hud`), no scoreboard, chat, weapon row or damage numbers.
+- The menu is a plain one, not `tf2-flow`'s main menu; its words are English and do not go through `t()`.
+- No team or class choice during a match, no voice menus, no Engineer or Spy menus.
+- King of the Hill only, 12 players, offline. Rooms (host, join by code, `?lobby=`) are the hl2 session's, into `games/tf2`.
+- No loadouts, no developer console, no saved choice of class and difficulty.
+- The navigation mesh is made while the bots play.
+- Dying and spectating: the camera sits over the body; no killer view or spectator cycling.
+- Not looked at: Firefox, a phone and touch, Arabic, the size of the WebAssembly, `rust-games.mjs`.
