@@ -74,7 +74,6 @@ games with it) and was tried with two members in Chromium and Firefox on Node's 
 | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | The pop-out window with video and chat (Document Picture-in-Picture); Rust opens video only | A second root for the kit to draw and hear |
 | Vimeo and Twitch never seen playing (they play on neither side on the test machine)         | A machine that can play them               |
-| The Rust hub (`rmh-tube`) never tried with the room                                         | A run of the same two-member check         |
 
 `"under": "Watch Room"` in `page.json` turns it on. The reducer, the sync maths, the drift planner and the link rules
 are held to the TypeScript by traces (`pnpm games:traces rmhtube`). A change to any of these pages is made in both.

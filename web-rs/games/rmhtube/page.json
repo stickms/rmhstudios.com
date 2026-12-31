@@ -22,7 +22,6 @@
     "shared"
   ],
   "member": true,
-  "under": "Watch Room",
   "most": 260,
   "shim": "shim/room.ts",
   "folders": [

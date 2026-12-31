@@ -239,5 +239,7 @@
   "watch-together": "Watch Together",
   "you-label": "(you)",
   "your-settings": "Yours",
-  "your-settings-note": "Saved on this device only"
+  "your-settings-note": "Saved on this device only",
+  "emoji-none": "No emoji found",
+  "emoji-search": "Search emoji"
 }
