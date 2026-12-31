@@ -2,7 +2,9 @@ import type { Case, Domain, World } from "./cases";
 import { insert } from "./insert";
 
 const at = (world: World, name: string) => `${world.ids.member}-${name}`;
-const soon = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+/** Fixed moments far ahead, so that both sides have the same rows. */
+const soon = (minutes: number) =>
+  new Date(Date.UTC(2031, 0, 1) + minutes * 60_000);
 const OLD = "2026-01-02T03:04:05.678Z";
 
 const RESULT = {
@@ -114,7 +116,7 @@ async function reset(world: World) {
   await insert(db, "study_buddy_request", [
     request("b1", {}),
     request("b2", { startsAt: soon(30), mode: "now" }),
-    request("lapsed", { expiresAt: soon(-1) }),
+    request("lapsed", { expiresAt: OLD }),
     request("theirs", { userId: ids.other }),
   ]);
   const match = (name: string, a: string, b: string, minutes: number) => ({

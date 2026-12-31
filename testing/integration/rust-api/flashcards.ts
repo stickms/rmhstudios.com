@@ -74,7 +74,6 @@ async function reset(world: World) {
     kind: "basic",
     position: 1,
     createdAt: OLD,
-    updatedAt: OLD,
     ...more,
   });
   await insert(db, "flashcard", [
@@ -254,30 +253,34 @@ export const flashcards: Domain = {
       paths: each("/api/study/decks", "/tests", DECKS),
       before: reset,
     },
-    write(
-      "POST /api/study/decks/$id/tests",
-      each("/api/study/decks", "/tests", DECKS),
-      (world) => {
-        const taken = {
-          total: 2,
-          correct: 1,
-          kinds: ["written"],
-          durationMs: 1e9,
-          missedCardIds: [at(world, "c1"), at(world, "c1")],
-          seed: 1,
-        };
-        return [
-          taken,
-          { ...taken, total: 100 },
-          { ...taken, correct: 3 },
-          { ...taken, correct: 2 },
-          { ...taken, missedCardIds: [at(world, "note")] },
-          { ...taken, kinds: ["written", "written"] },
-          { ...taken, durationMs: -1 },
-          { ...taken, seed: 2 ** 31 },
-        ];
-      },
-      TESTS,
-    ),
+    {
+      // The result's id comes from a sequence, which each request moves on.
+      unstable: ["id"],
+      ...write(
+        "POST /api/study/decks/$id/tests",
+        each("/api/study/decks", "/tests", DECKS),
+        (world) => {
+          const taken = {
+            total: 2,
+            correct: 1,
+            kinds: ["written"],
+            durationMs: 1e9,
+            missedCardIds: [at(world, "c1"), at(world, "c1")],
+            seed: 1,
+          };
+          return [
+            taken,
+            { ...taken, total: 100 },
+            { ...taken, correct: 3 },
+            { ...taken, correct: 2 },
+            { ...taken, missedCardIds: [at(world, "note")] },
+            { ...taken, kinds: ["written", "written"] },
+            { ...taken, durationMs: -1 },
+            { ...taken, seed: 2 ** 31 },
+          ];
+        },
+        TESTS,
+      ),
+    },
   ],
 };

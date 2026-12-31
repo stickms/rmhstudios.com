@@ -50,6 +50,15 @@ async function reset(world: World) {
   ]);
   await insert(
     db,
+    "deadlock_player",
+    ACCOUNTS.map((accountId) => ({
+      accountId,
+      createdAt: OLD,
+      updatedAt: OLD,
+    })),
+  );
+  await insert(
+    db,
     "deadlock_stack_member",
     ACCOUNTS.map((accountId, sortOrder) => ({
       accountId,
