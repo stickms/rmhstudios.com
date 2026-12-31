@@ -126,6 +126,8 @@ pub struct Town {
     hands_on: input::HandsOn,
     #[cfg(target_arch = "wasm32")]
     renderer: Option<gl::Renderer>,
+    /// The browser has no WebGL 2: the town cannot be shown, and that is said.
+    no_picture: bool,
 }
 
 impl Town {
@@ -268,6 +270,7 @@ impl Game for Town {
             hands_on: input::HandsOn::default(),
             #[cfg(target_arch = "wasm32")]
             renderer: None,
+            no_picture: false,
         }
     }
 
@@ -354,6 +357,11 @@ impl Game for Town {
                 // Behind the menu the town takes no focus, and stands still.
                 div.hw-world inert[self.menu] {
                     canvas.hw-scene data-canvas aria-hidden="true" {}
+                    @if self.no_picture {
+                        p.hw-toast.hw-no-picture role="alert" {
+                            (t().s("no-webgl", "This browser cannot draw the town: it has no WebGL 2."))
+                        }
+                    }
                     (hud::view(self))
                 }
                 @if self.menu { (menu::view(self)) }
@@ -420,12 +428,13 @@ impl Game for Town {
     #[cfg(target_arch = "wasm32")]
     fn draw(&mut self, on: &kit::browser::Canvas) {
         // Behind the menu the town is not drawn anew.
-        if self.menu {
+        if self.menu || self.no_picture {
             return;
         }
         let renderer = self.renderer.get_or_insert_with(|| gl::Renderer::new(gl::Governor::for_device().quality()));
         let picture = self.scene.picture();
         renderer.draw(on, &mut self.scene.scene, &picture);
+        self.no_picture = renderer.missing();
     }
 
     fn away(&self) -> Option<Msg> {

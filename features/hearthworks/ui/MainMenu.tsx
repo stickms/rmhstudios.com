@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Hammer, House, LogOut, UsersRound } from 'lucide-react';
 import { useQuitGame } from '@/hooks/useQuitGame';

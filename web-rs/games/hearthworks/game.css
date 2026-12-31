@@ -65,3 +65,10 @@
   font-size: 0.875rem;
   text-align: center;
 }
+
+.hw-no-picture {
+  position: absolute;
+  inset-inline: 12px;
+  top: 40%;
+  margin-inline: auto;
+}

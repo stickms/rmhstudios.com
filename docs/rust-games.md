@@ -56,6 +56,8 @@ frame in a large scene belongs on a canvas.
 | What a message does | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                           |
 | Playing with others | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself     |
 | Drawing             | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again |
+| A database          | `cx.db_read`, `db_write`, `db_write_then`: IndexedDB, one store at version 1. A test has `Stage::kept`                         |
+| Presses on canvas   | `Game::pointer`: down, move, up and wheel, with the canvas's size. `Stage::point` in a test                                    |
 | Held keys, pointer  | `cx.hands` in a game with a canvas                                                                                             |
 | Sounds              | `kit::sound`: oscillators and noise, said as data                                                                              |
 | Words               | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                  |
