@@ -213,6 +213,7 @@ impl GlEntities {
             side: if desc.double_sided { Side::Both } else { Side::Front },
             blend,
             writes_depth: Some(!desc.translucent),
+            waits: true,
             ..Material::default()
         };
         scene.material(m)
@@ -358,6 +359,7 @@ impl GlEntities {
                     },
                     writes_depth: Some(false),
                     tests_depth: look.depth_test,
+                    waits: true,
                     ..Material::default()
                 });
                 let instances = scene.instances(Instances::default());

@@ -252,14 +252,14 @@ impl Panel {
     }
 
     /// The open console. `to` writes a message of the panel into the page (`data-do`).
-    pub fn view(&self, con: &GameConsole, to: fn(Msg) -> String) -> Html {
+    pub fn view(&self, con: &GameConsole, to: &dyn Fn(Msg) -> String) -> Html {
         match &self.editing {
             Some((file, text)) => editor(file, text, to),
             None => self.panel(con, to),
         }
     }
 
-    fn panel(&self, con: &GameConsole, to: fn(Msg) -> String) -> Html {
+    fn panel(&self, con: &GameConsole, to: &dyn Fn(Msg) -> String) -> Html {
         let t = t();
         let lines = con.console().lines();
         let alert = lines.iter().rev().take_while(|l| l.id > self.seen).find(|l| l.level == Level::Error);
@@ -331,7 +331,7 @@ fn level_word(level: Level) -> &'static str {
     }
 }
 
-fn editor(file: &str, text: &str, to: fn(Msg) -> String) -> Html {
+fn editor(file: &str, text: &str, to: &dyn Fn(Msg) -> String) -> Html {
     let t = t();
     let title = t.with("console_editing", "Editing {{file}}", &[("file", &file)]);
     let label = t.with("console_editor_label", "Contents of {{file}}", &[("file", &file)]);

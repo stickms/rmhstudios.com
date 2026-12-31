@@ -1,5 +1,6 @@
 //! What a page sees of a running game (`GameClient` and `HudCommand` of the TypeScript).
 
+use source_sim::Vec3;
 use std::cell::RefMut;
 
 use source_sim::net::lobby::Arg;
@@ -133,6 +134,21 @@ pub trait Client {
     }
     /// The host sends a player away, for as long as the room lives.
     fn kick(&mut self, _player: i32) {}
+    /// Whether the match runs in this page.
+    fn is_authority(&self) -> bool {
+        true
+    }
+    /// Where the player is, looks and goes.
+    fn position(&self) -> Option<[Vec3; 3]> {
+        None
+    }
+    /// Turns the player's view.
+    fn look(&mut self, _angles: Vec3) {}
+    fn third_person(&mut self, _on: bool) {}
+    /// Moves this page's match to another map; false when it cannot.
+    fn change_level(&mut self, _map: &str) -> bool {
+        false
+    }
     /// Ends the game and gives everything back.
     fn stop(&mut self);
 }

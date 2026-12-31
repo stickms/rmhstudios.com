@@ -7,6 +7,7 @@ use crate::hud::{self, CsHud, num};
 use crate::predict::CsPredicted;
 use source_cs::data::WeaponTable;
 use source_formats::math::QAngle;
+use source_play::client::ClientEvent;
 use source_sim::Vec3;
 use source_sim::constants::TICK_INTERVAL;
 use source_sim::events::{Recipients, SimEvent};
@@ -48,6 +49,8 @@ pub struct Net {
     /// The server's time in that picture, in seconds.
     pub server_time: f64,
     pub happened: Vec<Happened>,
+    /// For the page's console.
+    pub said: Vec<ClientEvent>,
 }
 
 impl Default for Net {
@@ -67,6 +70,7 @@ impl Default for Net {
             now: 0.0,
             server_time: 0.0,
             happened: Vec::new(),
+            said: Vec::new(),
         }
     }
 }
@@ -142,9 +146,15 @@ impl Net {
         if !timed.event.visible_to(local, team) {
             return;
         }
+        if let Some((text, level, angles)) = events::printed(&timed.event) {
+            self.said.push(ClientEvent::Print(text, level));
+            self.view_angles = angles.unwrap_or(self.view_angles);
+            return;
+        }
         let event = events::read(&timed.event);
         match &event {
             SimEvent::Cvar { name, value } => {
+                self.said.push(ClientEvent::Cvar(name.clone(), value.clone()));
                 self.cvar(name, value);
                 return;
             }

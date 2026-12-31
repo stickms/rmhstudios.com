@@ -590,6 +590,14 @@ impl Card {
             }
             let Some(item) = Item::of(id, node, scene.square) else { return };
             let Some(material) = scene.get_material(item.material) else { return };
+            let mut there = |value: &crate::material::Value| match value {
+                crate::material::Value::Tex(id) => self.gpu.image(scene, *id).is_some(),
+                _ => true,
+            };
+            // All are asked for, so that they come together.
+            if material.waits && material.uniforms.0.iter().filter(|(_, value)| !there(value)).count() > 0 {
+                return;
+            }
             if material.blend == Blend::None { solid.push(item) } else { clear.push(item) }
         });
 

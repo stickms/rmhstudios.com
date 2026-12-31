@@ -20,6 +20,7 @@
 
 pub mod art;
 pub mod console;
+mod devconsole;
 pub mod files;
 pub mod hud;
 pub mod options;
@@ -73,6 +74,15 @@ pub enum Msg {
     Kick(i32),
     /// The hint about Ctrl+W goes; or crouching gets another key first.
     Hint(bool),
+    /// The developer's console opens, from the pause menu; what is pressed in it; and a key it has something for.
+    OpenConsole,
+    Console(console::Msg),
+    #[serde(skip)]
+    Key {
+        code: String,
+        down: bool,
+        repeat: bool,
+    },
     #[serde(skip)]
     Copied(bool),
     #[serde(skip)]

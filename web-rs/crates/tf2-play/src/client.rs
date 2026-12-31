@@ -37,6 +37,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use tf2_client::Game;
 use tf2_client::hud::State;
+use tf2_client::hud::state::ChatLine;
 use tf2_client::input::Input;
 use tf2_client::settings::Settings;
 use tf2_net::control::Command;
@@ -61,6 +62,8 @@ pub struct Room {
 
 /// The HUD is made anew so many times a second.
 pub(crate) const HUD_HZ: f64 = 20.0;
+/// All seats of a match that nobody else comes into: the bots fill as many as the room has, the console may add others.
+const SEATS: usize = 24;
 
 /// The level, once it is here.
 pub(crate) struct World {
@@ -96,6 +99,8 @@ pub struct Tf2Client {
     /// How far this player's own arms are cloaked.
     pub(crate) invis: f64,
     pub(crate) last_buttons: u32,
+    /// `thirdperson` of the console.
+    pub(crate) from_outside: bool,
     pub(crate) paused: bool,
     pub(crate) connected: bool,
     pub(crate) hud_age: f64,
@@ -219,6 +224,7 @@ impl Tf2Client {
             shown,
             invis: 0.0,
             last_buttons: 0,
+            from_outside: false,
             paused: false,
             connected: false,
             hud_age: f64::INFINITY,
@@ -331,11 +337,30 @@ impl Tf2Client {
 
     /// `changelevel` in this page's own match: the map is fetched first. False when there is no such map, or one is on
     /// its way already.
-    pub fn change_level(&mut self, name: &str) -> bool {
+    fn move_to(&mut self, name: &str) -> bool {
         let known = files::find_map(Game::Tf2, name);
         let (Some(map), None, true) = (known, &self.next, self.listen.game().is_some()) else { return false };
         self.next = Some(PackageLoad::start(Game::Tf2, map.name, &mut Progress::new(&[]), self.files.as_mut()));
         true
+    }
+
+    /// In a room it goes to whoever has the room, who tells everybody; alone it is shown here.
+    fn chat(&mut self, text: String, team_only: bool, now: f64) {
+        if self.rooms.is_member() {
+            return self.ask(Command::Chat { text, team_only }, now);
+        }
+        if self.rooms.online.is_some() {
+            return self.as_host(now, |host, out| _ = host.chat(&text, team_only, now, out));
+        }
+        let line = ChatLine {
+            name: self.net.name(),
+            team: self.net.team(),
+            text,
+            team_only,
+            dead: !self.net.alive(),
+            ..ChatLine::default()
+        };
+        self.net.log.say(line, self.net.now);
     }
 
     fn move_match(&mut self, package: Package) {
@@ -356,6 +381,11 @@ impl Tf2Client {
         self.room.map = map;
         self.net.prediction = None;
         (self.world, self.package) = (None, None);
+        // The renderer goes by the numbers of one scene's things.
+        #[cfg(target_arch = "wasm32")]
+        if let Some(screen) = &mut self.screen {
+            screen.renderer = gl::Renderer::new(self.runtime.quality());
+        }
         self.phase = Phase::Loading;
         self.textures = 1;
         if let Some(sound) = &mut self.sound {
@@ -392,7 +422,7 @@ impl Tf2Client {
         let options = MatchOptions {
             map: self.room.map.clone(),
             mode: self.room.mode(),
-            max_players: self.room.players,
+            max_players: if self.rooms.online.is_some() { self.room.players } else { SEATS.max(self.room.players) },
             bot_count: self.room.bots,
             name: self.rooms.name(),
             seed: self.seed,
@@ -401,9 +431,10 @@ impl Tf2Client {
         };
         let bsp = package.bsp.clone();
         let goods = self.kit.goods.clone();
+        let owner = self.listen.local_player();
         let game = match self.rooms.take_match() {
-            Some(written) => Tf2Game::restore(&written, level, bsp, goods),
-            None => Ok(Tf2Game::new(options, level, self.room.difficulty, bsp, goods)),
+            Some(written) => Tf2Game::restore(&written, level, bsp, goods, owner),
+            None => Ok(Tf2Game::new(options, level, self.room.difficulty, bsp, goods, owner)),
         };
         let online = self.rooms.online.is_some();
         let game = game.map(|mut game| {
@@ -552,6 +583,9 @@ impl Client for Tf2Client {
         self.talk(now);
         self.begin(now);
         self.follow_match();
+        if let Some(scale) = self.listen.game().map(|game| game.console.timescale()) {
+            self.listen.set_timescale(scale);
+        }
         if self.listen.wake_at().is_some_and(|at| at <= now) {
             let mut out = Vec::new();
             self.listen.wake(now, &mut out);
@@ -601,7 +635,9 @@ impl Client for Tf2Client {
         &self.state
     }
     fn events(&mut self) -> Vec<ClientEvent> {
-        self.runtime.events()
+        let mut all = self.runtime.events();
+        all.append(&mut self.net.said);
+        all
     }
 
     fn command(&mut self, command: HudCommand) {
@@ -619,7 +655,7 @@ impl Client for Tf2Client {
                 }
             }
             HudCommand::Extra { command, args } => self.ask(Command::Extra(ExtraCommand { command, args }), now),
-            HudCommand::Chat { text, team_only } => self.ask(Command::Chat { text, team_only }, now),
+            HudCommand::Chat { text, team_only } => self.chat(text, team_only, now),
             HudCommand::Voice { menu, item } => self.ask(Command::Voice { menu, item }, now),
             HudCommand::Build { destroy, kind, mode } => {
                 let verb = if destroy { "destroy" } else { "build" };
@@ -659,6 +695,22 @@ impl Client for Tf2Client {
     fn kick(&mut self, player: i32) {
         let now = self.at;
         self.as_host(now, |host, out| host.kick(player, now, out));
+    }
+    fn is_authority(&self) -> bool {
+        !self.rooms.is_member()
+    }
+    fn position(&self) -> Option<[Vec3; 3]> {
+        let velocity = self.net.prediction.as_ref()?.player.player()?.mv.velocity;
+        Some([self.shown.origin, self.net.view_angles, velocity])
+    }
+    fn look(&mut self, angles: Vec3) {
+        self.net.view_angles = angles;
+    }
+    fn third_person(&mut self, on: bool) {
+        self.from_outside = on;
+    }
+    fn change_level(&mut self, map: &str) -> bool {
+        self.move_to(map)
     }
     fn stop(&mut self) {
         self.go_offline();

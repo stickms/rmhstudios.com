@@ -270,7 +270,7 @@ impl Tf2Client {
             player: &|id| self.target(id),
             pick_target: &|after, back| self.pick(after, back),
             fov,
-            third_person: taunting,
+            third_person: taunting || self.from_outside,
             trace: &trace,
         });
         self.view = view;

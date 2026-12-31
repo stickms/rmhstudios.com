@@ -39,6 +39,14 @@ mod none {
     pub fn guard(_: bool) {}
     pub fn full(_: bool) {}
     pub fn key(_: Option<Wait>) {}
+    pub fn bound(_: Vec<String>) {}
+    pub fn kept(_: &str) -> Option<String> {
+        None
+    }
+    pub fn keep(_: &str, _: &str) -> bool {
+        false
+    }
+    pub fn forget(_: &str) {}
 }
 #[cfg(not(target_arch = "wasm32"))]
 pub use none::*;

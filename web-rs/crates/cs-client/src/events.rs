@@ -1,6 +1,7 @@
 //! An event off the wire as the simulation says it, for those kinds that Counter-Strike sends and the page hears. What
 //! is of another kind, or has not what it needs, stays as it came.
 
+use source_play::client::PrintLevel;
 use source_sim::events::*;
 use source_sim::net::event_codec::{Value, WireEvent};
 
@@ -130,6 +131,18 @@ fn known(it: &Of) -> Option<SimEvent> {
         }
         _ => return None,
     })
+}
+
+/// A line of the match's console, and where it turns the view.
+pub fn printed(event: &WireEvent) -> Option<(String, PrintLevel, Option<source_sim::Vec3>)> {
+    let it = Of(event);
+    let level = match it.whole("level") {
+        1 => PrintLevel::Warn,
+        2 => PrintLevel::Error,
+        3 => PrintLevel::Success,
+        _ => PrintLevel::Info,
+    };
+    (event.kind == "console").then(|| (it.text("text").unwrap_or_default(), level, it.vec("setang")))
 }
 
 pub fn read(event: &WireEvent) -> SimEvent {

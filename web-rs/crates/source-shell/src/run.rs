@@ -11,6 +11,7 @@ use tf2_net::session::SeatInfo;
 use tf2_net::words::Path;
 use tf2_ui::{Btn, IconBtn, Kind, Size, icons};
 
+use crate::devconsole::Dev;
 use crate::files::Files;
 use crate::options::{On, Options, Then};
 use crate::touch::{Fingers, extra};
@@ -22,13 +23,13 @@ pub type Make = Box<dyn Fn(&Settings) -> Box<dyn Client>>;
 
 /// What may be open over the game.
 #[derive(Clone, Copy, PartialEq)]
-enum Pause {
+pub(crate) enum Pause {
     List,
     Options,
 }
 
-struct Run {
-    client: Box<dyn Client>,
+pub(crate) struct Run {
+    pub client: Box<dyn Client>,
     make: Make,
     title: String,
     /// Which try it is: each has a canvas of its own.
@@ -38,7 +39,7 @@ struct Run {
     connection: Connection,
     room: Option<String>,
     copied: bool,
-    pause: Option<Pause>,
+    pub pause: Option<Pause>,
     /// When it last shut: Escape may come twice, as a key and as the end of the lock.
     shut: f64,
     /// A menu of the HUD has the keys or the mouse.
@@ -89,7 +90,10 @@ pub struct Shell {
     asked: Vec<Action>,
     hint: bool,
     turns: u32,
-    run: Option<Run>,
+    pub(crate) run: Option<Run>,
+    pub(crate) dev: Option<Dev>,
+    /// `?console=1`.
+    pub(crate) wants_console: bool,
 }
 
 const HINT: &str = "rmh-tf2-ctrlw-hint";
@@ -172,6 +176,8 @@ impl Shell {
             asked: Vec::new(),
             turns: 0,
             run: None,
+            dev: None,
+            wants_console: start.query("console").is_some_and(|on| on == "1"),
         }
     }
 
@@ -237,8 +243,9 @@ impl Shell {
     pub fn asked(&mut self) -> Vec<Action> {
         std::mem::take(&mut self.asked)
     }
+    /// The pause menu or the console has the keys.
     pub fn is_paused(&self) -> bool {
-        self.run.as_ref().is_some_and(|run| run.pause.is_some())
+        self.console_open() || self.run.as_ref().is_some_and(|run| run.pause.is_some())
     }
     fn heard(&mut self, action: Action, now: f64) {
         if action == Action::Menu && !(self.takes_menu && !self.is_paused()) {
@@ -303,7 +310,7 @@ impl Shell {
         }
     }
 
-    fn changed<M: 'static>(&mut self, cx: &mut Cx<M>) {
+    pub(crate) fn changed<M: 'static>(&mut self, cx: &mut Cx<M>) {
         cx.store(&settings::key(self.game), &self.settings.write());
         if let Some(run) = &mut self.run {
             run.client.settings_changed(self.settings.clone());
@@ -314,7 +321,10 @@ impl Shell {
         match msg {
             Msg::Options(msg) => match self.options.update(msg, self.game, &mut self.settings) {
                 Then::Nothing => {}
-                Then::Changed => self.changed(cx),
+                Then::Changed => {
+                    self.changed(cx);
+                    self.tell_console();
+                }
                 Then::Deaf => cx.run(|_| web::key(None)),
                 Then::Listen => {
                     let row = self.options.binding.as_ref().map(|(_, row)| row.clone()).unwrap_or_default();
@@ -380,8 +390,15 @@ impl Shell {
                     keys.push(key.to_owned());
                     self.settings.keybinds.set(Action::Duck, keys);
                     self.changed(cx);
+                    self.tell_console();
                 }
             }
+            Msg::OpenConsole => {
+                self.pause(None, cx.now);
+                self.open_console(cx);
+            }
+            Msg::Console(ask) => self.on_console(ask, cx),
+            Msg::Key { code, down, repeat } => self.console_key(&code, down, repeat, cx),
             Msg::Sized => self.device = web::device(),
             Msg::Files(files) => self.files = Some(*files),
             // What stands in the markup (`data-escape`) is a message of the page.
@@ -419,7 +436,7 @@ impl Shell {
     }
 
     /// The page's `frame`.
-    pub fn frame<M: 'static>(&mut self, cx: &mut Cx<M>) {
+    pub fn frame<M: From<Msg> + 'static>(&mut self, cx: &mut Cx<M>) {
         let Some(run) = &mut self.run else { return };
         let menu = run.menu || run.pause.is_some();
         let on = (&self.settings, &self.device.screen);
@@ -436,15 +453,20 @@ impl Shell {
             web::guard(phase == Phase::Running);
             if phase == Phase::Running {
                 self.device = web::device();
+                self.start_console(cx);
             }
         }
-        for event in run.client.events() {
+        self.console_frame(cx);
+        let events = self.run.as_mut().map(|run| run.client.events()).unwrap_or_default();
+        for event in events {
             let Some(run) = &mut self.run else { return };
             match event {
                 ClientEvent::Asked(action) => self.heard(action, cx.now),
                 ClientEvent::Lock(on) => run.locked = on,
                 ClientEvent::Connection(now) => run.connection = now,
                 ClientEvent::Room(code) => run.room = Some(code),
+                ClientEvent::Print(text, level) => self.console_said(&text, level),
+                ClientEvent::Cvar(name, value) => self.console_heard(&name, &value, cx),
                 ClientEvent::Exit => self.leave(),
                 _ => {}
             }
@@ -492,7 +514,8 @@ impl Shell {
         let (t, touches) = (t(), self.touches());
         let running = run.phase == Phase::Running;
         let upright = running && self.device.touch && self.device.upright && !run.upright;
-        let prompt = running && !self.device.touch && !run.locked && !run.busy && run.pause.is_none();
+        let prompt =
+            !self.console_open() && running && !self.device.touch && !run.locked && !run.busy && run.pause.is_none();
         html! {
             div class="tf2g-play-layer" data-key={ "run-" (run.turn) } {
                 div class="tf2g-stage relative h-full w-full overflow-hidden bg-black text-app-text" data-touch=[self.device.touch.then_some("true")]
@@ -559,6 +582,10 @@ impl Shell {
                     (run.fingers.view(state, &self.settings, run.menu, self.touch_row(run, to)))
                 }
                 (hud::fps(state, &self.settings))
+                @if let Some(graph) = self.graph() { (graph) }
+                @if let Some(dev) = self.dev.as_ref().filter(|dev| dev.con.is_open()) {
+                    (dev.panel.view(&dev.con, &|ask| to(Msg::Console(ask))))
+                }
                 @if let Some(pause) = run.pause { (self.paused(pause, to)) }
             }
         }
@@ -760,6 +787,9 @@ impl Shell {
                         div class="flex flex-col gap-2" {
                             (Btn { size: Size::Md, kind: Kind::Primary, text: t.s("resume", "Resume game"), press: close.clone(), ..Btn::default() }.html())
                             (Btn { size: Size::Md, text: t.s("settings", "Options"), press: to(Msg::Settings(true)), ..Btn::default() }.html())
+                            @if self.has_console() {
+                                (Btn { size: Size::Md, text: t.s("console", "Console"), press: to(Msg::OpenConsole), ..Btn::default() }.html())
+                            }
                             (Btn { size: Size::Md, kind: Kind::Danger, text: t.s("quit_game", "Quit game"), press: to(Msg::Leave), ..Btn::default() }.html())
                         }
                         @if let Some(seats) = self.run.as_ref().and_then(|run| run.client.seats()) { (Self::players(&seats, to)) }

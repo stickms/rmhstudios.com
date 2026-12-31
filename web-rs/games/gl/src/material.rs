@@ -184,6 +184,8 @@ pub struct Material {
     pub uniforms: Uniforms,
     /// Values it has in common with other materials.
     pub shared: Option<Id<Uniforms>>,
+    /// Nothing is drawn with it until the pictures in `uniforms` are there; else they read as white until then.
+    pub waits: bool,
 }
 
 impl Default for Material {
@@ -220,6 +222,7 @@ impl Default for Material {
             shader: None,
             uniforms: Uniforms::default(),
             shared: None,
+            waits: false,
         }
     }
 }

@@ -19,6 +19,8 @@ pub enum Wrap {
 
 #[derive(Clone, Debug)]
 pub enum Source {
+    /// Nothing yet: it is given later. Read as white, or waited for ([`Material::waits`](crate::Material::waits)).
+    Pending,
     /// Fetched and decoded by the renderer when it is first drawn, or at `Renderer::prepare`. White until then.
     Url(String),
     /// The bytes of a WebP, PNG or JPEG file, and its type (`image/webp`).

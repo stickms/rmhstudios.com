@@ -2,6 +2,7 @@
 
 use crate::client::mode_of;
 use crate::loadout::{self, Goods};
+use crate::server_console::{Policy, ServerConsole};
 use source_bots::brain::{BotDifficulty, BotManager, TfBotBrain};
 use source_bots::nav::generate::NavGenOptions;
 use source_formats::bsp::BspFile;
@@ -11,7 +12,7 @@ use source_server::host::{
 use source_server::level::Level;
 use source_sim::game::world::World;
 use source_sim::types::UserCmd;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 use tf2_loadout::catalog::TfClass;
 use tf2_net::control::{Command, PlayerInfo, PlayerSummary, Round, Summary};
@@ -20,8 +21,7 @@ use tf2_net::session::{Packet, To};
 
 /// The bots of a match and what they share.
 struct Bots {
-    /// The next map, for when the match moves to it.
-    next: NextMap,
+    orders: SharedOrders,
     manager: BotManager,
     brains: BTreeMap<i32, TfBotBrain>,
 }
@@ -37,7 +37,7 @@ impl BotDriver for Bots {
         self.brains.insert(entity, TfBotBrain::new(entity, difficulty, None));
     }
     fn new_level(&mut self, _: &mut World) {
-        if let Some(bsp) = self.next.lock().ok().and_then(|mut next| next.take()) {
+        if let Some(bsp) = self.orders.lock().ok().and_then(|mut orders| orders.next.take()) {
             self.manager = BotManager::with_map(bsp, NavGenOptions::default());
         }
     }
@@ -45,6 +45,11 @@ impl BotDriver for Bots {
         self.brains.remove(&entity);
     }
     fn think(&mut self, world: &mut World, entity: i32) -> UserCmd {
+        if let Ok(orders) = self.orders.lock()
+            && (self.manager.force_class != orders.force_class || self.manager.fixed_class != orders.fixed_class)
+        {
+            (self.manager.force_class, self.manager.fixed_class) = (orders.force_class, orders.fixed_class.clone());
+        }
         self.manager.update(world);
         self.brains
             .get_mut(&entity)
@@ -52,13 +57,22 @@ impl BotDriver for Bots {
     }
 }
 
-/// Handed to the bots, who are the host's.
-type NextMap = Arc<Mutex<Option<Arc<BspFile>>>>;
+/// What the bots, who are the host's, are told.
+#[derive(Default)]
+struct Orders {
+    /// The next map, for when the match moves to it.
+    next: Option<Arc<BspFile>>,
+    /// The console's `tf_bot_force_class`, 0 for none, and the bots it added as a class.
+    force_class: i32,
+    fixed_class: HashMap<i32, i32>,
+}
+type SharedOrders = Arc<Mutex<Orders>>;
 
 pub struct Tf2Game {
     pub host: Tf2MatchHost,
     goods: Option<Arc<Goods>>,
-    bsp: NextMap,
+    orders: SharedOrders,
+    pub console: ServerConsole,
     /// Where [`Match::change_level`] goes, with the map for the bots.
     pub next: Option<(Level, Arc<BspFile>)>,
 }
@@ -70,11 +84,12 @@ impl Tf2Game {
         difficulty: i32,
         bsp: Arc<BspFile>,
         goods: Option<Arc<Goods>>,
+        owner: i32,
     ) -> Self {
         let mut host = Tf2MatchHost::new(options, level);
         host.bot_difficulty = difficulty;
-        let next = drive(&mut host, bsp);
-        Self::with(host, goods, next)
+        let orders = drive(&mut host, bsp);
+        Self::with(host, goods, orders, owner)
     }
 
     /// Goes on with the match of a host who left.
@@ -83,31 +98,36 @@ impl Tf2Game {
         level: Level,
         bsp: Arc<BspFile>,
         goods: Option<Arc<Goods>>,
+        owner: i32,
     ) -> Result<Self, String> {
         let mut host = Tf2MatchHost::restore(checkpoint, level, stand_still).map_err(|e| format!("{e:?}"))?;
-        let next = drive(&mut host, bsp);
-        Ok(Self::with(host, goods, next))
+        let orders = drive(&mut host, bsp);
+        Ok(Self::with(host, goods, orders, owner))
     }
 
-    fn with(mut host: Tf2MatchHost, goods: Option<Arc<Goods>>, bsp: NextMap) -> Self {
+    fn with(mut host: Tf2MatchHost, goods: Option<Arc<Goods>>, orders: SharedOrders, owner: i32) -> Self {
         if let Some(goods) = &goods {
             host.world.catalog = goods.items.clone();
         }
-        Self { host, goods, bsp, next: None }
+        let console = ServerConsole::new(&host, Policy { listen: true, owner: Some(owner) });
+        Self { host, goods, orders, console, next: None }
     }
 }
 
 /// The bots think for themselves from then on.
-fn drive(host: &mut Tf2MatchHost, bsp: Arc<BspFile>) -> NextMap {
-    let next = NextMap::default();
+fn drive(host: &mut Tf2MatchHost, bsp: Arc<BspFile>) -> SharedOrders {
+    let orders = SharedOrders::default();
     let manager = BotManager::with_map(bsp, NavGenOptions::default());
-    host.set_bot_driver(Box::new(Bots { next: Arc::clone(&next), manager, brains: BTreeMap::new() }));
-    next
+    host.set_bot_driver(Box::new(Bots { orders: Arc::clone(&orders), manager, brains: BTreeMap::new() }));
+    orders
 }
 
 impl Match for Tf2Game {
     fn add_player(&mut self, id: i32, info: &PlayerInfo) {
         self.host.add_player(id, Seat { name: info.name.clone(), spectate: info.spectate });
+        if let Some(entity) = self.host.entity_of(id) {
+            self.console.joined(&mut self.host.world, entity);
+        }
     }
     fn remove_player(&mut self, id: i32) {
         self.host.remove_player(id);
@@ -121,7 +141,12 @@ impl Match for Tf2Game {
             Command::Class(class) => MatchCommand::Class((*class).to_owned()),
             Command::Chat { text, team_only } => MatchCommand::Chat { text: text.clone(), team_only: *team_only },
             Command::Voice { menu, item } => MatchCommand::Voice { menu: i64::from(*menu), item: i64::from(*item) },
-            Command::Extra(extra) => MatchCommand::Extra(extra.clone()),
+            Command::Extra(extra) => {
+                if self.console.handle(&mut self.host, id, extra) {
+                    return;
+                }
+                MatchCommand::Extra(extra.clone())
+            }
             Command::Loadout { class, slots } => {
                 let (Some(entity), Some(class)) = (self.host.entity_of(id), TfClass::named(class)) else { return };
                 return loadout::apply(&mut self.host.world, self.goods.as_deref(), entity, class, slots);
@@ -134,8 +159,8 @@ impl Match for Tf2Game {
     }
     fn change_level(&mut self, map: &str) {
         let Some((level, bsp)) = self.next.take() else { return };
-        if let Ok(mut next) = self.bsp.lock() {
-            *next = Some(bsp);
+        if let Ok(mut orders) = self.orders.lock() {
+            orders.next = Some(bsp);
         }
         self.host.change_level(map, &mode_of(map), level);
     }
@@ -143,6 +168,15 @@ impl Match for Tf2Game {
         self.host.tick_count() as f64
     }
     fn tick(&mut self) {
+        self.console.tick(&mut self.host);
+        if let Ok(mut orders) = self.orders.lock() {
+            orders.force_class = self.console.force_class();
+            if orders.fixed_class.len() != self.console.fixed_classes().len()
+                || self.console.fixed_classes().iter().any(|(bot, class)| orders.fixed_class.get(bot) != Some(class))
+            {
+                orders.fixed_class = self.console.fixed_classes().iter().map(|(bot, class)| (*bot, *class)).collect();
+            }
+        }
         self.host.tick();
     }
     fn take_packets(&mut self) -> Vec<Packet> {

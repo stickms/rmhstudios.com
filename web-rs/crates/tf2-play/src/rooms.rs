@@ -8,7 +8,8 @@ use source_play::online::{self, BEATS, Online, Role, Wire};
 use source_sim::net::lobby::CLASS_CHOICES;
 use std::cell::RefCell;
 use std::rc::Rc;
-use tf2_net::control::{Command, Joined, PlayerInfo};
+use tf2_client::hud::state::ChatLine;
+use tf2_net::control::{Chat, Command, Joined, PlayerInfo};
 use tf2_net::host::{self, Host};
 use tf2_net::join::{self, Ended, Joining};
 use tf2_net::listen::{Hosting, LOCAL_PLAYER, Listen, Match, Setup};
@@ -180,8 +181,9 @@ impl Tf2Client {
                 host::Out::Refused(why) if why == "auth-required" => {
                     self.fail(Trouble::AuthRequired, signal::event::HOST);
                 }
-                // There is no chat to show yet, and nothing that hands a room over by hand.
-                host::Out::Refused(_) | host::Out::Chat(_) | host::Out::Seats | host::Out::Transferred(_) => {}
+                host::Out::Chat(line) => self.has_said(&line),
+                // Nothing hands a room over by hand.
+                host::Out::Refused(_) | host::Out::Seats | host::Out::Transferred(_) => {}
             }
         }
     }
@@ -220,10 +222,23 @@ impl Tf2Client {
                     return;
                 }
                 join::Out::Ended(why) => self.has_ended(why),
-                join::Out::Connected(_) | join::Out::Chat(_) | join::Out::Peers(_) | join::Out::Clock(_) => {}
+                join::Out::Chat(line) => self.has_said(&line),
+                join::Out::Connected(_) | join::Out::Peers(_) | join::Out::Clock(_) => {}
             }
         }
         self.start_prediction();
+    }
+
+    fn has_said(&mut self, line: &Chat) {
+        let shown = ChatLine {
+            name: line.name.clone(),
+            team: line.team,
+            text: line.text.clone(),
+            team_only: line.team_only,
+            system: line.from <= 0.0,
+            ..ChatLine::default()
+        };
+        self.net.log.say(shown, self.net.now);
     }
 
     fn is_away(&mut self) {

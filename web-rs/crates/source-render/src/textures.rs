@@ -47,13 +47,15 @@ impl TextureCache {
 
     /// The bytes of a wanted file. Without them, or for a file nobody holds, the texture stays white.
     pub fn give(&mut self, scene: &mut Scene, file: &str, bytes: Option<&[u8]>) {
-        if let (Some((id, _)), Some(bytes)) = (self.entries.get(file), bytes) {
-            scene[*id].source = Source::Encoded(bytes.to_vec(), mime(file).into());
+        let source = || match bytes {
+            Some(bytes) => Source::Encoded(bytes.to_vec(), mime(file).into()),
+            None => Source::Pixels { width: 1, height: 1, format: Format::Rgba8, data: vec![255; 4] },
+        };
+        if let Some((id, _)) = self.entries.get(file) {
+            scene[*id].source = source();
         }
-        for (name, id) in self.cards.iter().filter(|(name, _)| name.file == file) {
-            if let Some(bytes) = bytes {
-                scene[*id].source = Source::Encoded(bytes.to_vec(), mime(&name.file).into());
-            }
+        for (_, id) in self.cards.iter().filter(|(name, _)| name.file == file) {
+            scene[*id].source = source();
         }
         self.waiting.remove(file);
     }
@@ -85,7 +87,7 @@ impl TextureCache {
             Some(bytes) => Source::Encoded(bytes.to_vec(), mime(file).into()),
             None if self.base.is_empty() => {
                 self.wanted.push(file.to_owned());
-                Source::Pixels { width: 1, height: 1, format: Format::Rgba8, data: vec![255; 4] }
+                Source::Pending
             }
             None => Source::Url(format!("{}{file}", self.base)),
         };
@@ -109,7 +111,7 @@ impl TextureCache {
                         if self.waiting.insert(of.file.clone()) {
                             self.wanted.push(of.file.clone());
                         }
-                        Source::Pixels { width: 1, height: 1, format: Format::Rgba8, data: vec![255; 4] }
+                        Source::Pending
                     }
                     None => Source::Url([&self.base, of.file.as_str()].concat()),
                 };

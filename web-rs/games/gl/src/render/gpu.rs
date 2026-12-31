@@ -556,6 +556,9 @@ impl Gpu {
     }
 
     fn picture(&mut self, id: Id<Texture>, version: u32, of: &Texture) -> Option<Image> {
+        if matches!(of.source, Source::Pending) {
+            return None;
+        }
         let target = match &of.source {
             Source::Cube(_) => Gl::TEXTURE_CUBE_MAP,
             Source::Layers { .. } => Gl::TEXTURE_2D_ARRAY,

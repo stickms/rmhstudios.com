@@ -3,7 +3,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use js_sys::{Function, Reflect};
-use kit::browser::{document, kept, on, window};
+pub use kit::browser::kept;
+use kit::browser::{document, on, window};
 use tf2_client::Game;
 use tf2_client::input::{Pointers, mouse_code};
 use tf2_hud::language::{self, Words};
@@ -22,6 +23,8 @@ use crate::hud::Screen;
 thread_local! {
     /// Who waits for the next key, and in which row the wait began.
     static WAITS: RefCell<Option<Wait>> = const { RefCell::new(None) };
+    /// The keys that the console has something for, beside its own.
+    static BOUND: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     /// A game runs: the tab is not closed by accident.
     static GUARDED: Cell<bool> = const { Cell::new(false) };
 }
@@ -74,6 +77,7 @@ pub fn device() -> Device {
 
 /// The shell hears of the window for as long as the page is there.
 pub fn listen(send: Send) {
+    console_keys(send.clone());
     let say = send.clone();
     on(&window(), "resize", move |_| say(Msg::Sized));
     on(&document(), "fullscreenchange", move |_| {
@@ -122,6 +126,70 @@ pub fn listen(send: Send) {
             event.prevent_default();
             let up = event.unchecked_ref::<WheelEvent>().delta_y() < 0.0;
             came(Some(if up { "MWheelUp" } else { "MWheelDown" }.to_owned()));
+        }
+    });
+}
+
+/// The keys of the console's binds.
+pub fn bound(codes: Vec<String>) {
+    BOUND.set(codes);
+}
+
+fn storage() -> Option<web_sys::Storage> {
+    window().local_storage().ok().flatten()
+}
+/// False when it is full or forbidden.
+pub fn keep(key: &str, value: &str) -> bool {
+    storage().is_some_and(|kept| kept.set_item(key, value).is_ok())
+}
+pub fn forget(key: &str) {
+    let _ = storage().map(|kept| kept.remove_item(key));
+}
+
+/// A field that text is typed into has its keys to itself.
+fn is_field(event: &Event) -> bool {
+    let at = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+    at.is_some_and(|el| el.closest("input, textarea, select, [contenteditable]").ok().flatten().is_some())
+}
+
+/// The console's own key and those it has a bind for, down and up.
+fn console_keys(send: Send) {
+    let is_ours = |code: &str| code == "Backquote" || BOUND.with_borrow(|codes| codes.iter().any(|had| had == code));
+    let hear = move |event: Event, code: String, down: bool, repeat: bool| {
+        if GUARDED.get() && is_ours(&code) && !(down && is_field(&event)) {
+            if down {
+                event.prevent_default();
+            }
+            send(Msg::Key { code, down, repeat });
+        }
+    };
+    let hear = Rc::new(hear);
+    for (kind, down) in [("keydown", true), ("keyup", false)] {
+        let hear = hear.clone();
+        on(&window(), kind, move |event| {
+            let key: &KeyboardEvent = event.unchecked_ref();
+            if !(key.ctrl_key() || key.alt_key() || key.meta_key()) || !down {
+                let (code, repeat) = (key.code(), key.repeat());
+                hear(event, code, down, repeat);
+            }
+        });
+    }
+    let locked = || document().pointer_lock_element().is_some();
+    for (kind, down) in [("mousedown", true), ("mouseup", false)] {
+        let hear = hear.clone();
+        on(&window(), kind, move |event| {
+            let code = mouse_code(event.unchecked_ref::<MouseEvent>().button().max(0) as u32);
+            if locked() || !down {
+                hear(event, code, down, false);
+            }
+        });
+    }
+    on(&window(), "wheel", move |event| {
+        let by = event.unchecked_ref::<WheelEvent>().delta_y();
+        if locked() && by != 0.0 {
+            let code = if by < 0.0 { "MWheelUp" } else { "MWheelDown" };
+            hear(event.clone(), code.to_owned(), true, false);
+            hear(event, code.to_owned(), false, false);
         }
     });
 }

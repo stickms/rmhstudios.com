@@ -1190,7 +1190,9 @@ impl Client for CsClient {
         &self.state
     }
     fn events(&mut self) -> Vec<ClientEvent> {
-        self.runtime.events()
+        let mut all = self.runtime.events();
+        all.append(&mut self.net.said);
+        all
     }
 
     fn command(&mut self, command: HudCommand) {
@@ -1238,6 +1240,16 @@ impl Client for CsClient {
     fn kick(&mut self, player: i32) {
         let now = self.at;
         self.as_host(now, |host, out| host.kick(player, now, out));
+    }
+    fn is_authority(&self) -> bool {
+        !matches!(&self.online, Some(Online { role: Role::Member(_), .. }))
+    }
+    fn position(&self) -> Option<[Vec3; 3]> {
+        let velocity = self.net.prediction.as_ref()?.player.player()?.mv.velocity;
+        Some([self.shown.origin, self.net.view_angles, velocity])
+    }
+    fn look(&mut self, angles: Vec3) {
+        self.net.view_angles = angles;
     }
     fn stop(&mut self) {
         self.go_offline();
