@@ -47,6 +47,11 @@ pub fn read(frame: &str) -> Packet<'_> {
     }
 }
 
+/// The connection's id out of `40{"sid":".."}`, or nothing.
+pub fn id(frame: &str) -> &str {
+    frame.split_once("\"sid\":\"").and_then(|(_, rest)| rest.split_once('"')).map_or("", |(id, _)| id)
+}
+
 /// An event's name and its first value, as JSON: `["name",{..},..]`. Names have nothing escaped in them.
 pub fn parts(event: &str) -> Option<(&str, &str)> {
     let (name, rest) = event.strip_prefix("[\"")?.split_once('"')?;
@@ -130,6 +135,7 @@ mod tests {
         assert_eq!(read(open), Packet::Open { ping: 45000 });
         assert_eq!(read("2"), Packet::Ping);
         assert_eq!(read(r#"40{"sid":"b"}"#), Packet::Connected);
+        assert_eq!([id(r#"40{"sid":"b"}"#), id("40")], ["b", ""]);
         assert_eq!(read("41"), Packet::Disconnect);
         assert_eq!(read(r#"42["call:ringing",{}]"#), Packet::Event(r#"["call:ringing",{}]"#));
         assert_eq!(read(r#"4212["a"]"#), Packet::Event(r#"["a"]"#));
