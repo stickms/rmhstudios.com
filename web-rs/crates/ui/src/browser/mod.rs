@@ -352,6 +352,16 @@ fn parts() {
         Some("tool_words") => fetch(lazy::tool_words()),
         Some("tool_data") => fetch(lazy::tool_data()),
         Some("tool_colour") => fetch(lazy::tool_colour()),
+        Some("tool_format") => fetch(lazy::tool_format()),
+        Some("tool_secrets") => fetch(lazy::tool_secrets()),
+        Some("tool_clock") => fetch(lazy::tool_clock()),
+        Some("tool_inspect") => fetch(lazy::tool_inspect()),
+        Some("tool_pictures") => fetch(lazy::tool_pictures()),
+        Some("tool_bingo") => fetch(lazy::tool_bingo()),
+        Some("tool_metadata") => fetch(lazy::tool_metadata()),
+        Some("tool_ocr") => fetch(lazy::tool_ocr()),
+        Some("tool_downloader") => fetch(lazy::tool_downloader()),
+        Some("tool_pdf") => fetch(lazy::tool_pdf()),
         _ => {}
     }
     if has("[data-community-mod]") {
