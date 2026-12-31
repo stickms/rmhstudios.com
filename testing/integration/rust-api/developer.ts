@@ -6,6 +6,7 @@
 import type { Case, Domain } from "./cases";
 import { seedContent } from "./developer-content";
 import { achieve, mineCases, seedMine } from "./developer-me";
+import { moreCases, seedMore } from "./developer-more";
 import { searchCases } from "./developer-search";
 import { seedSocial, socialCases } from "./developer-social";
 import { putHooks, webhookCases } from "./developer-webhooks";
@@ -27,6 +28,7 @@ export const developer: Domain = {
     await seedContent(world);
     await seedMine(world);
     await seedSocial(world);
+    await seedMore(world);
     await putHooks(world);
     await achieve(world, ACHIEVED);
     return {};
@@ -166,6 +168,7 @@ export const developer: Domain = {
     },
     ...mineCases(),
     ...socialCases(),
+    ...moreCases(),
     ...searchCases(),
     ...webhookCases(),
   ],
