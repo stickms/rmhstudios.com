@@ -235,6 +235,11 @@ impl<G: Game> Stage<G> {
                         line.ask(&name, &data);
                     }
                 }
+                Effect::Bytes { name, bytes, lossy } => {
+                    if let Some(line) = &*self.line.borrow() {
+                        line.emit_bytes(&name, &bytes, lossy);
+                    }
+                }
                 Effect::Emit(name, data) => {
                     if let Some(line) = &*self.line.borrow() {
                         line.emit(&name, &data);

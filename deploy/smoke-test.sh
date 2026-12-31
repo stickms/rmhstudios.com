@@ -13,6 +13,10 @@
 #   /blog/rss.xml   200 + <rss                      — DB-backed render path
 #   /sitemap.xml    200 + <sitemapindex | <urlset   — route tree + catalogs
 #
+# With SMOKE_RUST=1 also /api/news/stories, which must come from the database AND from the server in Rust
+# (docs/rust-api.md). Node answers whatever Rust does not, so without this nobody would hear that Rust does nothing.
+# hotswap-web.sh sets it, unless the environment gives the API back to Node (WEB_RS, WEB_RS_API, WEB_RS_API_OFF).
+#
 # Used by deploy/hotswap-web.sh as the gate right after the flip and as the
 # probe on every round of the post-deploy bake. Also safe to run by hand:
 #   deploy/smoke-test.sh                      # against this host's Apache
@@ -72,5 +76,28 @@ probe /              '<html'
 probe /api/ready     ''
 probe /blog/rss.xml  '<rss'
 probe /sitemap.xml   '<sitemapindex' '<urlset'
+
+if [ "${SMOKE_RUST:-0}" = 1 ]; then
+    rust_path=/api/news/stories
+    host_hdr=()
+    [ -n "$ORIGIN_HOST" ] && host_hdr=(-H "Host: ${ORIGIN_HOST}")
+    resp=$(curl -sS -D - --max-time "$SMOKE_TIMEOUT" ${host_hdr[@]+"${host_hdr[@]}"} \
+        -H 'User-Agent: rmh-deploy-smoke/1' "${BASE_URL}${rust_path}" 2>/dev/null | tr -d '\0\r') || resp='HTTP/1.1 000'
+    code="${resp#* }"
+    code="${code:0:3}"
+    # The headers alone, in small letters.
+    head="${resp%%$'\n\n'*}"
+    head="${head,,}"
+    if [ "$code" != 200 ]; then
+        echo "[smoke] FAIL ${rust_path} — HTTP ${code}" >&2
+        case "$code" in 000 | 502 | 503 | 504) slow ;; *) broken ;; esac
+    elif [[ ! "$head" =~ $'\n'server-timing:[^$'\n']*rust ]]; then
+        # Until its database answers, Rust leaves everything to Node: a moment at a start, and no longer.
+        echo "[smoke] FAIL ${rust_path} — answered by Node and not by Rust; the web log says why ([rmh-web], [api])" >&2
+        broken
+    else
+        say "ok   ${rust_path} (Rust)"
+    fi
+fi
 
 exit "$failed"

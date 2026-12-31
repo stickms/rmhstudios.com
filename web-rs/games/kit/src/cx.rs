@@ -43,8 +43,17 @@ pub trait Line {
     fn ask(&self, name: &str, data: &str) {
         self.emit(name, data);
     }
+    /// An event whose one value is bytes. With `lossy` it is dropped while the connection has much still to send.
+    fn emit_bytes(&self, _name: &str, _bytes: &[u8], _lossy: bool) {}
     fn leave(&self);
 }
+
+/// The bytes of an event that carried some: its data is then a string with a character for each byte.
+pub fn bytes_of(data: &str) -> Option<Vec<u8>> {
+    let text: String = json::read(data)?;
+    text.chars().map(|c| u8::try_from(u32::from(c)).ok()).collect()
+}
+
 /// Connects to the hub. A function's address, so that only a game that joins has the client in it.
 pub(crate) type Open = fn(&Hub, &str, Box<dyn Fn(Live)>) -> Box<dyn Line>;
 
@@ -314,6 +323,12 @@ pub enum Effect<M> {
         then: Then<M>,
     },
     Emit(String, String),
+    /// `lossy`: rather lost than late.
+    Bytes {
+        name: String,
+        bytes: Vec<u8>,
+        lossy: bool,
+    },
     /// An event the hub answers.
     Call(String, String),
     Leave,
@@ -515,6 +530,12 @@ impl<M> Cx<M> {
         if let Some(data) = json::write(data) {
             self.effects.push(Effect::Emit(name.into(), data));
         }
+    }
+
+    /// Sends an event whose one value is bytes. With `lossy` it is dropped while the connection has much still to send.
+    /// One that comes is a `Live::Event` too: [`bytes_of`] reads its data.
+    pub fn emit_bytes(&mut self, name: &str, bytes: Vec<u8>, lossy: bool) {
+        self.effects.push(Effect::Bytes { name: name.into(), bytes, lossy });
     }
 
     /// Sends an event that the hub answers (Socket.IO's acknowledgement). The answer comes as a `Live::Event` with the

@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 // curl is the only external boundary: a stand-in serves each probed path.
-function smoke(fakeCurl: string) {
+function smoke(fakeCurl: string, env: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'rmh-smoke-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'bin'));
@@ -20,6 +20,7 @@ function smoke(fakeCurl: string) {
       PATH: `${join(dir, 'bin')}:/usr/bin:/bin`,
       BASE_URL: 'http://smoke.test',
       ORIGIN_HOST: '',
+      ...env,
     },
     encoding: 'utf8',
     timeout: 10_000,
@@ -72,5 +73,17 @@ esac`);
     const result = smoke(`printf 'maintenance\\n200'`);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("body lacks '<html'");
+  });
+  it('fails when Node answers for the server in Rust, if Rust is meant to', () => {
+    const answers = (head: string) =>
+      pages.replace('  *) ', `  */api/news/stories) printf 'HTTP/1.1 ${head}\\r\\n\\r\\n{"rust":1}' ;;\n  *) `);
+    const said = (head: string, rust = '1') => smoke(answers(head), { SMOKE_RUST: rust });
+    expect(said('200 OK\\r\\nServer-Timing: rust, total;dur=1').status).toBe(0);
+    const nodes = said('200 OK\\r\\nServer-Timing: total;dur=1');
+    expect(nodes.status).toBe(1);
+    expect(nodes.stderr).toContain('answered by Node and not by Rust');
+    expect(said('500 Oops\\r\\nServer-Timing: rust').status).toBe(1);
+    expect(said('503 Down').status).toBe(2);
+    expect(said('200 OK', '0').status).toBe(0);
   });
 });

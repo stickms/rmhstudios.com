@@ -29,7 +29,9 @@
 pub mod client;
 pub mod clock;
 pub mod files;
+pub mod online;
 pub mod package;
+pub mod rtc;
 pub mod runtime;
 pub mod stage;
 pub mod view;

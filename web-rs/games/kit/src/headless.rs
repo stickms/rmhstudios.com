@@ -120,6 +120,7 @@ impl<G: Game> Stage<G> {
                 Effect::Go(url) => self.gone = Some(url),
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) | Effect::Call(name, data) => self.emitted.push((name, data)),
+                Effect::Bytes { name, bytes, .. } => self.emitted.push((name, format!("{} bytes", bytes.len()))),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
                 Effect::Attach(hear, _) => self.device = Some(hear),
                 Effect::Command(name, data) => self.commands.push((name, data)),

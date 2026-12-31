@@ -67,6 +67,9 @@ pub enum Msg {
     /// An upright phone plays all the same.
     Upright,
     Invite,
+    /// The host's list of players, which is in the pause menu.
+    Players,
+    Kick(i32),
     /// The hint about Ctrl+W goes; or crouching gets another key first.
     Hint(bool),
     #[serde(skip)]

@@ -2481,7 +2481,11 @@ describe('the integration database migrated ahead with main’s image', () => {
       ].join('\n'),
       { mode: 0o755 },
     );
-    writeFileSync(resolve(dir, 'curl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+    writeFileSync(
+      resolve(dir, 'curl'),
+      '#!/bin/bash\n[[ "$*" != *"-D -"* ]] || echo "server-timing: rust, total;dur=1"\nexit 0\n',
+      { mode: 0o755 },
+    );
     writeFileSync(resolve(dir, 'pnpm'), `#!/bin/bash\necho "suite ran $*" >> "${dir}/calls"\n`, { mode: 0o755 });
     const baseEnv = {
       PATH: `${dir}:/usr/bin:/bin`,

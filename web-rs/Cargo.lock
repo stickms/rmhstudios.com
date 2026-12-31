@@ -2897,6 +2897,7 @@ dependencies = [
  "percent-encoding",
  "pin-project-lite",
  "ryu",
+ "sha1_smol",
  "socket2",
  "tokio",
  "tokio-util",
@@ -3424,6 +3425,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha1_smol"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d"
+
+[[package]]
 name = "sha2"
 version = "0.10.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3490,6 +3497,36 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cec46f711611ccc34f2e73b2c8a1ae785dc993c84467a374c7f9f70cc30acfb5"
 
 [[package]]
+name = "site-api"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bytes",
+ "deadpool-postgres",
+ "futures-util",
+ "getrandom 0.4.4",
+ "hmac",
+ "http",
+ "http-body",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "libm",
+ "redis",
+ "ryu-js",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.3",
+ "tokio",
+ "tokio-postgres",
+ "tokio-util",
+ "unicode-normalization",
+ "unicode-properties",
+ "url",
+]
+
+[[package]]
 name = "site-client"
 version = "0.1.0"
 dependencies = [
@@ -3525,6 +3562,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
+ "site-api",
  "site-ui",
  "time",
  "tokio",
@@ -4207,9 +4245,11 @@ dependencies = [
  "kit",
  "maud",
  "serde",
+ "serde_json",
  "source-play",
  "source-shell",
  "tf2-client",
+ "tf2-net",
  "tf2-play",
  "tf2-ui",
 ]
@@ -4559,6 +4599,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "libc",
  "pin-project-lite",
  "tokio",

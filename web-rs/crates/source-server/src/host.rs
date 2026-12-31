@@ -271,7 +271,7 @@ pub trait HostGame: Send + Sync {
 /// Another game, or `None` for TF2.
 pub type Game = Option<&'static dyn HostGame>;
 
-fn stand_still(_entity: i32) -> Box<dyn BotBrain> {
+pub fn stand_still(_entity: i32) -> Box<dyn BotBrain> {
     Box::new(StandStillBrain)
 }
 

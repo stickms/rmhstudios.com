@@ -88,6 +88,7 @@ frame in a large scene belongs on a canvas.
 | Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                         |
 | Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`       |
 | Asking the hub       | `cx.call(name, &data)`: the answer comes as a `Live::Event` of the same name                                                      |
+| Bytes over the hub   | `cx.emit_bytes(name, bytes, lossy)`; one that comes is a `Live::Event`, and `kit::bytes_of(&data)` reads it                       |
 | Some keys here       | `data-keys="Enter Alt+ArrowUp"` with `data-onkey` on or around a field; `"$value"` is the key. `*` is any that types              |
 | A typing test        | `data-typing` on a field: every key is `Game::key`'s. `data-nopaste`: nothing is pasted or copied                                 |
 | What a field holds   | `value` on an `input`, `selected` on an `option`, `data-value` on a `textarea`                                                    |

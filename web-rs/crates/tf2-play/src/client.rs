@@ -2,8 +2,9 @@
 //! page, and each frame takes the player's hands to it and what it says to the picture and the HUD.
 
 use crate::game::Tf2Game;
-use crate::net::{Happened, Net, num};
 use crate::map;
+use crate::net::{Happened, Net, num};
+use crate::rooms::{MODE, Rooms};
 use source_play::client::{Client, ClientEvent, Connection, HudCommand, Stats};
 use source_play::clock::{FixedStep, FrameInfo};
 use source_play::files::{Fetch, Fetched};
@@ -29,9 +30,10 @@ use tf2_client::Game;
 use tf2_client::hud::State;
 use tf2_client::input::{Input, Weapons};
 use tf2_client::settings::{Settings, zoom_scale};
-use tf2_net::control::{Command, PlayerInfo};
-use tf2_net::listen::{Failure, Hosting, Listen, Out, Setup};
+use tf2_net::control::Command;
+use tf2_net::listen::{Failure, Listen, Out};
 use tf2_net::load::{CAMERA_HALF, ClientError, Phase, Progress, Stage as Part, Trouble, camera_trace};
+use tf2_net::session::SeatInfo;
 
 /// A match that this page runs.
 #[derive(Clone, Debug, PartialEq)]
@@ -59,19 +61,20 @@ struct World {
 }
 
 pub struct Tf2Client {
-    room: Room,
-    runtime: Runtime,
+    pub(crate) room: Room,
+    pub(crate) rooms: Rooms,
+    pub(crate) runtime: Runtime,
     files: Box<dyn Fetch>,
     phase: Phase,
-    progress: Progress,
+    pub(crate) progress: Progress,
     error: Option<ClientError>,
     world: Option<World>,
-    listen: Listen<Tf2Game>,
-    net: Net,
+    pub(crate) listen: Listen<Tf2Game>,
+    pub(crate) net: Net,
     ticks: FixedStep,
     eye: Vec3,
     paused: bool,
-    connected: bool,
+    pub(crate) connected: bool,
     hud_age: f64,
     camera: SourceCamera,
     effects: Vec<EffectEvent>,
@@ -80,7 +83,7 @@ pub struct Tf2Client {
     started: bool,
     state: State,
     /// The page's clock at the last frame, in milliseconds.
-    at: f64,
+    pub(crate) at: f64,
     #[cfg(target_arch = "wasm32")]
     screen: Option<Screen>,
 }
@@ -121,6 +124,7 @@ impl Tf2Client {
     pub fn over(room: Room, runtime: Runtime, files: Box<dyn Fetch>, seed: u32) -> Self {
         Self {
             room,
+            rooms: Rooms::default(),
             runtime,
             files,
             phase: Phase::Loading,
@@ -146,12 +150,13 @@ impl Tf2Client {
         }
     }
 
-    fn fail(&mut self, code: Trouble, detail: &str) {
+    pub(crate) fn fail(&mut self, code: Trouble, detail: &str) {
         if self.phase == Phase::Error {
             return;
         }
         self.phase = Phase::Error;
         self.error = Some(ClientError { code, detail: detail.to_owned(), retryable: false });
+        self.go_offline();
         self.listen.stop();
         self.files.cancel();
     }
@@ -180,40 +185,56 @@ impl Tf2Client {
     /// Begins the match once the level is made.
     fn begin(&mut self, now: f64) {
         let Some(world) = &self.world else { return };
-        if self.listen.game().is_some() {
+        // In somebody else's match there is none of our own.
+        if self.listen.game().is_some() || self.rooms.is_member() {
             return;
         }
         self.progress.begin(Part::World, 1.0);
         let package = &world.package;
-        let level =
-            Level { map: Map::Brushes(Box::new(package.collision())), entities: package.bsp.entities.clone(), pvs: None };
+        let level = Level {
+            map: Map::Brushes(Box::new(package.collision())),
+            entities: package.bsp.entities.clone(),
+            pvs: None,
+        };
         let options = MatchOptions {
             map: map::NAME.to_owned(),
-            mode: "koth".to_owned(),
+            mode: MODE.to_owned(),
             max_players: self.room.players,
             bot_count: self.room.bots,
-            name: "Offline".to_owned(),
+            name: self.rooms.name(),
             seed: self.seed,
             auto_team: true,
             ..MatchOptions::default()
         };
-        let game = Tf2Game::new(options, level, self.room.difficulty, package.bsp.clone());
+        let bsp = package.bsp.clone();
+        let game = match self.rooms.take_match() {
+            Some(written) => Tf2Game::restore(&written, level, bsp),
+            None => Ok(Tf2Game::new(options, level, self.room.difficulty, bsp)),
+        };
+        let online = self.rooms.online.is_some();
+        let game = game.map(|mut game| {
+            if online {
+                // Each snapshot in one datagram.
+                game.host.snapshot_max_bytes = tf2_net::wire::PEER_SNAPSHOT_MAX;
+            }
+            game
+        });
         let mut out = Vec::new();
-        self.listen.loaded(Ok(game), now, &mut out);
+        self.listen.loaded(game, now, &mut out);
         self.progress.finish(Part::World);
         self.carry(out, now);
     }
 
-    fn carry(&mut self, out: Vec<Out>, now: f64) {
+    pub(crate) fn carry(&mut self, out: Vec<Out>, now: f64) {
         for one in out {
             match one {
                 Out::Joined(_) => {
                     self.progress.finish(Part::Connect);
                     self.connected = true;
                     self.runtime.tell(ClientEvent::Connection(Connection::Connected));
-                    if let Some(class) = CLASS_CHOICES.iter().find(|class| **class == self.room.class) {
-                        self.ask(Command::Class(class), now);
-                    }
+                    self.choose_class(now);
+                    // One that took a match over has its room already.
+                    self.as_host(now, |host, out| host.start(out));
                 }
                 Out::Snapshot(bytes) => self.net.snapshot(&bytes, now),
                 Out::Events(bytes) => self.net.reliable(&bytes, now),
@@ -221,14 +242,25 @@ impl Tf2Client {
                     let code = if why == Failure::Map { Trouble::MapFailed } else { Trouble::Room };
                     self.fail(code, &detail);
                 }
-                // Nobody else comes in.
-                _ => {}
+                Out::Load(_) => {}
+                Out::WriteDown => self.write_down(now),
+                Out::Summary(summary) => self.as_host(now, |host, out| host.on_summary(summary, now, out)),
+                Out::Peers { tick, packets } => {
+                    self.as_host(now, |host, out| host.deliver(tick, &packets, now, out));
+                }
+                Out::Upkeep => self.as_host(now, |host, out| host.upkeep(now, out)),
+                Out::Checkpoint { data, .. } => self.as_host(now, |host, out| host.on_checkpoint(&data, now, out)),
             }
         }
     }
 
     /// Something for the match, and what comes back.
-    fn ask(&mut self, command: Command, now: f64) {
+    pub(crate) fn ask(&mut self, command: Command, now: f64) {
+        if let Some(member) = self.rooms.member() {
+            let mut out = Vec::new();
+            member.command(command, now, &mut out);
+            return self.carry_member(out, now);
+        }
         let mut out = Vec::new();
         self.listen.command(command, &mut out);
         self.carry(out, now);
@@ -293,6 +325,11 @@ impl Tf2Client {
         let weapons = (!slots.is_empty()).then_some(weapons);
         let made = self.runtime.input().command(&mut self.net.view_angles, settings, weapons);
         if let Some(packet) = self.net.command(tick, made) {
+            if let Some(member) = self.rooms.member() {
+                let mut out = Vec::new();
+                member.send_input(&packet, now, &mut out);
+                return self.carry_member(out, now);
+            }
             let mut out = Vec::new();
             self.listen.input(&packet, &mut out);
             self.carry(out, now);
@@ -378,7 +415,8 @@ impl Tf2Client {
 
     /// The match stands still under the menu, and goes on from there.
     fn pause(&mut self, on: bool) {
-        if self.paused == on {
+        // Others play on.
+        if self.rooms.online.is_some() || self.paused == on {
             return;
         }
         self.paused = on;
@@ -401,15 +439,7 @@ impl Client for Tf2Client {
         self.progress.begin(Part::Connect, 1.0);
         self.runtime.tell(ClientEvent::Connection(Connection::Connecting));
         self.load_map();
-        let setup = Setup {
-            match_id: "LOCAL".to_owned(),
-            map: map::NAME.to_owned(),
-            mode: "koth".to_owned(),
-            name: "Offline".to_owned(),
-            max_players: self.room.players as i32,
-        };
-        let me = PlayerInfo { name: self.room.player.clone(), ..PlayerInfo::default() };
-        self.listen.start(setup, Hosting::default(), me, self.at, &mut Vec::new());
+        self.open_session();
     }
 
     fn frame(&mut self, now: f64) {
@@ -423,6 +453,7 @@ impl Client for Tf2Client {
                 world.stage.arrived(&path, bytes.as_deref());
             }
         }
+        self.talk(now);
         self.begin(now);
         if self.listen.wake_at().is_some_and(|at| at <= now) {
             let mut out = Vec::new();
@@ -510,9 +541,17 @@ impl Client for Tf2Client {
         self.runtime.seat.borrow_mut().settings = settings;
     }
     fn stats(&self) -> Stats {
-        Stats { entities: self.entities.len(), ping_ms: Some(0.0), ..self.runtime.stats() }
+        Stats { entities: self.entities.len(), ping_ms: self.rooms.ping(), ..self.runtime.stats() }
+    }
+    fn seats(&self) -> Option<Vec<SeatInfo>> {
+        self.rooms.seats()
+    }
+    fn kick(&mut self, player: i32) {
+        let now = self.at;
+        self.as_host(now, |host, out| host.kick(player, now, out));
     }
     fn stop(&mut self) {
+        self.go_offline();
         self.listen.stop();
         self.files.cancel();
         self.phase = Phase::Ended;

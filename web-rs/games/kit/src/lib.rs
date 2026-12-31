@@ -23,6 +23,7 @@ pub mod words;
 
 pub use cx::{
     Answer, Cx, Edit, Effect, Finger, Hands, Key, Live, Piece, Pointer, Pointing, Send, Sock, Start, Touch, Turned,
+    bytes_of,
 };
 pub use maud::{Html, html};
 pub use words::{T, date, number, use_t};

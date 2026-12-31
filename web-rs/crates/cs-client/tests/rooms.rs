@@ -2,10 +2,10 @@
 //! come back, and a match that goes on at the other when its host leaves.
 
 use cs_client::client::{CsClient, Look, Room, Session};
-use cs_client::online::{Heard, Wire};
 use serde_json::{Value, json};
 use source_play::client::Client;
 use source_play::files::Memory;
+use source_play::online::{Heard, Wire};
 use source_play::runtime::Runtime;
 use std::cell::RefCell;
 use std::collections::HashMap;

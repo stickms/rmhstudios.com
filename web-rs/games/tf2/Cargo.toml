@@ -14,10 +14,12 @@ kit = { path = "../kit" }
 source-play = { path = "../../crates/source-play" }
 source-shell = { path = "../../crates/source-shell" }
 tf2-client = { path = "../../crates/tf2-client" }
+tf2-net = { path = "../../crates/tf2-net" }
 tf2-play = { path = "../../crates/tf2-play" }
 tf2-ui = { path = "../../crates/tf2-ui" }
 maud.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

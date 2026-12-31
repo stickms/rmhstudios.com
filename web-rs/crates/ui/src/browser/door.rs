@@ -48,6 +48,12 @@ pub fn replace(to: &str) {
     let _ = window().location().replace(rules::safe_path(to));
 }
 
+/// Goes on as a member. The document is loaded: a page read ahead before the sign-in was drawn for a visitor, and
+/// `location.assign` would show that one (`scripts/web-rs/client.mjs`).
+fn leave(to: &str) {
+    let _ = window().location().set_href(to);
+}
+
 /// Why a request did not do what was asked.
 pub struct Refused {
     pub code: String,
@@ -216,6 +222,9 @@ fn login(stage: Element) {
         if field(&event, "persisted").is_truthy() {
             again.done();
             again.clone().signed_in();
+            if again.view() == "start" && !again.up() {
+                door_passkey::offer(again.clone());
+            }
         }
     });
     // Signed in from another tab.
@@ -293,7 +302,7 @@ impl Login {
         let seconds = ((js_sys::Date::now() / 1000.0) as u64).to_string();
         let told = [r#"{"event":"session","data":{"trigger":"getSession"},"timestamp":"#, &seconds, "}"].concat();
         storage::write("better-auth.message", &told);
-        stay::go(&self.back);
+        leave(&self.back);
     }
 
     /// Sends the reader on if they are signed in by now. Not while the offer after a sign-up is open.
@@ -305,7 +314,7 @@ impl Login {
             if let Ok(session) = ask("GET", "/api/auth/get-session", None, None).await
                 && session["user"].is_object()
             {
-                stay::go(&self.back);
+                leave(&self.back);
             }
         });
     }
@@ -427,6 +436,9 @@ impl Login {
         }
         self.done();
         self.show("start", "");
+        if !self.up() {
+            door_passkey::offer(self);
+        }
     }
 
     fn social(self: Rc<Self>, on: Element) {
@@ -527,6 +539,7 @@ impl Login {
                 self.done();
                 let t = use_t("pages");
                 self.fail(&refused.words(t.s("generic-error", "Something went wrong. Please try again.")));
+                door_passkey::offer(self);
             }
         }
     }
@@ -753,12 +766,14 @@ impl Login {
     // ---- Cloudflare's check ------------------------------------------------------------------------------------------
 
     /// The token for `action`: none where there is no check. `Err` while it has not finished, which is said.
-    fn token(&self, action: &str) -> Result<Option<String>, ()> {
+    fn token(self: &Rc<Self>, action: &'static str) -> Result<Option<String>, ()> {
         if self.key.is_none() {
             return Ok(None);
         }
         let token = self.tokens.borrow().iter().find(|(a, ..)| a == action).and_then(|(_, token, _)| token.clone());
         if token.is_none() {
+            // Its script may have been lost on the way.
+            self.captcha(action);
             let t = use_t("pages");
             self.fail(t.s("captcha-wait", "Checking your browser. Try again in a moment."));
             return Err(());
@@ -811,7 +826,12 @@ impl Login {
         };
         listen(&script, "load", false, move |_| draw());
         let gone = script.clone();
-        listen(&script, "error", false, move |_| gone.remove());
+        let login = self.clone();
+        // The next time the form is opened it is asked for again.
+        listen(&script, "error", false, move |_| {
+            gone.remove();
+            login.tokens.borrow_mut().retain(|(a, ..)| a != action);
+        });
     }
 
     fn draw_captcha(self: Rc<Self>, action: &'static str, key: &str, host: &Element) {

@@ -2,12 +2,14 @@
 //! on a test map; the React version answers the address as long as `page.json` says `unfinished`.
 
 mod hud;
+mod rooms;
 
 use kit::cx::Touch;
 use kit::{Cx, Game, Html, Start, html};
 use serde::{Deserialize, Serialize};
 use source_play::{Client, Settings};
 use source_shell::{Around, Shell};
+use tf2_play::rooms::Session;
 use tf2_play::{Room, Tf2Client};
 
 const CLASSES: [(&str, &str); 9] = [
@@ -35,6 +37,7 @@ pub enum Msg {
     Class(String),
     Level(usize),
     Go,
+    Rooms(rooms::Ask),
 }
 
 impl From<source_shell::Msg> for Msg {
@@ -48,6 +51,7 @@ pub struct Tf2 {
     class: String,
     level: usize,
     name: String,
+    rooms: rooms::Rooms,
 }
 
 kit::page!(Tf2);
@@ -56,13 +60,15 @@ impl Tf2 {
     fn go(&mut self, cx: &mut Cx<Msg>) {
         let room = Room {
             players: PLAYERS,
-            bots: PLAYERS - 1,
+            // A room keeps places for whoever comes.
+            bots: if self.rooms.session == Session::Offline { PLAYERS - 1 } else { PLAYERS - 2 },
             difficulty: self.level as i32,
             class: self.class.clone(),
             player: self.name.clone(),
         };
+        let (session, wire) = (self.rooms.session.clone(), self.rooms.wire.clone());
         let make = move |settings: &Settings| -> Box<dyn Client> {
-            Box::new(client(room.clone(), settings.clone()))
+            Box::new(client(room.clone(), settings.clone()).in_room(session.clone(), wire.clone()))
         };
         self.shell.play("Team Fortress 2", Box::new(make), cx);
     }
@@ -92,6 +98,7 @@ impl Tf2 {
                     }
                 }
                 button type="button" class={ (button) " " (on) " text-xl" } data-go data-do=(kit::act(&Msg::Go)) { "Play" }
+                (self.rooms_view())
             }
         }
     }
@@ -120,10 +127,20 @@ impl Game for Tf2 {
     }
 
     fn new(start: &Start, cx: &mut Cx<Msg>) -> Self {
-        let shell = Shell::new(source_play::Game::Tf2, start);
+        let mut shell = Shell::new(source_play::Game::Tf2, start);
+        shell.invites = Some("/tf2/play");
         shell.open(cx);
         let name = start.user.as_ref().and_then(|user| user.name.clone()).filter(|name| !name.is_empty());
-        Self { shell, class: "soldier".to_owned(), level: 1, name: name.unwrap_or_else(|| "Player".to_owned()) }
+        let name = name.unwrap_or_else(|| "Player".to_owned());
+        let rooms = rooms::Rooms::new(start.user.is_some());
+        let mut page = Self { shell, class: "soldier".to_owned(), level: 1, name, rooms };
+        page.open_hub(cx);
+        if let Some(code) = start.query("lobby").filter(|_| page.rooms.member) {
+            page.join(code, cx);
+            // It is used up: a reload does not go back into the room.
+            cx.address("/tf2/play");
+        }
+        page
     }
 
     fn update(&mut self, msg: Msg, cx: &mut Cx<Msg>) {
@@ -136,8 +153,10 @@ impl Game for Tf2 {
             Msg::Shell(msg) => self.shell.update(msg, cx),
             Msg::Class(class) => self.class = class,
             Msg::Level(level) => self.level = level.min(LEVELS.len() - 1),
-            Msg::Go => self.go(cx),
+            Msg::Go => self.enter(Session::Offline, cx),
+            Msg::Rooms(ask) => self.on_rooms(ask, cx),
         }
+        self.send(cx);
     }
 
     fn view(&self) -> Html {
@@ -158,7 +177,9 @@ impl Game for Tf2 {
         self.shell.playing()
     }
     fn frame(&mut self, cx: &mut Cx<Msg>) {
+        self.rooms.framed = cx.now;
         self.shell.frame(cx);
+        self.send(cx);
     }
     #[cfg(target_arch = "wasm32")]
     fn draw(&mut self, on: &kit::browser::Canvas) {

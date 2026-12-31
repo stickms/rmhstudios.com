@@ -6,13 +6,13 @@ use crate::events;
 use source_formats::math::QAngle;
 use source_sim::Vec3;
 use source_sim::constants::TICK_INTERVAL;
-use source_sim::events::{SimEvent};
+use source_sim::events::SimEvent;
 use source_sim::game::rules::LIFE_ALIVE;
+use source_sim::net::snapshot::EntityState;
+use source_sim::net::snapshot::NetValue;
 use source_sim::types::UserCmd;
 use std::collections::{BTreeSet, HashMap};
 use tf2_client::hud::{Around, Entity, Log, Name, Record, Score, Someone, Source, State, Stock, View};
-use source_sim::net::snapshot::EntityState;
-use source_sim::net::snapshot::NetValue;
 use tf2_net::input::Sender;
 use tf2_net::interp::{Buffer, RenderClock};
 use tf2_net::snapshots::{Snapshots, TimedEvent};
@@ -63,6 +63,15 @@ fn place(of: &EntityState) -> Vec3 {
 }
 
 impl Net {
+    /// Another player in the match, or the stream from its beginning. Commands go on being counted.
+    pub fn restart(&mut self) {
+        self.snap.reset();
+        self.buffer.clear();
+        self.known.clear();
+        self.sender = Sender::after(self.sender.last());
+        self.clock.resync();
+    }
+
     pub fn local(&self) -> i32 {
         self.snap.local_entity as i32
     }

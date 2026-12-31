@@ -7,12 +7,13 @@ pub mod menu;
 pub mod tables;
 pub mod wheel;
 
+use cs_client::GAME;
 use cs_client::client::{CsClient, Look, Room, Session};
-use cs_client::online::{GAME, Heard, Wire};
 use kit::cx::Touch;
 use kit::{Cx, Game, Html, Key, Live, Start, html};
 use menu::{How, LEVELS, MAP, Menu, Mode, Panel};
 use serde::{Deserialize, Serialize};
+use source_play::online::{Heard, Wire};
 use source_play::{Client, HudCommand, Settings};
 use source_shell::{Around, Shell};
 use source_sim::net::lobby::Arg;
@@ -161,6 +162,9 @@ impl Csgo {
             if let Ok(data) = serde_json::from_str::<serde_json::Value>(&emit.data) {
                 cx.emit(emit.event, &data);
             }
+        }
+        for (packet, reliable) in std::mem::take(&mut self.wire.borrow_mut().relayed) {
+            cx.emit_bytes("tf2:p2p:relay", packet, !reliable);
         }
     }
 

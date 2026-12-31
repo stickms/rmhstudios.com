@@ -3,7 +3,9 @@
 use source_bots::brain::{BotDifficulty, BotManager, TfBotBrain};
 use source_bots::nav::generate::NavGenOptions;
 use source_formats::bsp::BspFile;
-use source_server::host::{BotDriver, MatchCommand, MatchHost, MatchOptions, PlayerInfo as Seat, Tf2MatchHost};
+use source_server::host::{
+    BotDriver, MatchCommand, MatchHost, MatchOptions, PlayerInfo as Seat, Tf2MatchHost, stand_still,
+};
 use source_server::level::Level;
 use source_sim::game::world::World;
 use source_sim::types::UserCmd;
@@ -34,7 +36,9 @@ impl BotDriver for Bots {
     }
     fn think(&mut self, world: &mut World, entity: i32) -> UserCmd {
         self.manager.update(world);
-        self.brains.get_mut(&entity).map_or_else(UserCmd::default, |brain| brain.think(world, &mut self.manager, entity))
+        self.brains
+            .get_mut(&entity)
+            .map_or_else(UserCmd::default, |brain| brain.think(world, &mut self.manager, entity))
     }
 }
 
@@ -46,10 +50,22 @@ impl Tf2Game {
     pub fn new(options: MatchOptions, level: Level, difficulty: i32, bsp: Arc<BspFile>) -> Self {
         let mut host = Tf2MatchHost::new(options, level);
         host.bot_difficulty = difficulty;
-        let manager = BotManager::with_map(bsp, NavGenOptions::default());
-        host.set_bot_driver(Box::new(Bots { manager, brains: BTreeMap::new() }));
+        drive(&mut host, bsp);
         Self { host }
     }
+
+    /// Goes on with the match of a host who left.
+    pub fn restore(checkpoint: &[u8], level: Level, bsp: Arc<BspFile>) -> Result<Self, String> {
+        let mut host = Tf2MatchHost::restore(checkpoint, level, stand_still).map_err(|e| format!("{e:?}"))?;
+        drive(&mut host, bsp);
+        Ok(Self { host })
+    }
+}
+
+/// The bots think for themselves from then on.
+fn drive(host: &mut Tf2MatchHost, bsp: Arc<BspFile>) {
+    let manager = BotManager::with_map(bsp, NavGenOptions::default());
+    host.set_bot_driver(Box::new(Bots { manager, brains: BTreeMap::new() }));
 }
 
 impl Match for Tf2Game {

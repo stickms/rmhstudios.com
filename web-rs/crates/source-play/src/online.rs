@@ -13,7 +13,6 @@ use tf2_net::join::{self, Joining};
 use tf2_net::listen::Beats;
 use tf2_net::signal::{Emit, event};
 
-pub const GAME: &str = "csgo";
 /// The heartbeat of a room, and how often the match is written down for whoever goes on with it.
 pub const BEATS: Beats = Beats { upkeep_ms: 100.0, checkpoint_ms: 2000.0 };
 
@@ -34,6 +33,8 @@ pub struct Wire {
     pub heard: VecDeque<Heard>,
     /// For the hub.
     pub asks: Vec<Emit>,
+    /// Packets that the hub is to carry to a player with no path of their own, and whether each has to arrive.
+    pub relayed: Vec<(Vec<u8>, bool)>,
 }
 
 impl Wire {
@@ -95,8 +96,12 @@ impl Online {
     pub fn carry(&mut self, net: Net) {
         match net {
             Net::Hub(emit) => self.emit(emit),
-            // The page's line to the hub has no binary events: a player without a path of their own is not reached.
-            Net::Relay { .. } => {}
+            // How much waits in the socket only the page's line knows, and drops by.
+            Net::Relay { packet, reliable } => {
+                if self.hub.may_relay(reliable, 0) {
+                    self.wire.borrow_mut().relayed.push((packet, reliable));
+                }
+            }
             Net::Direct(conn, act) => self.rtc.carry(conn, act),
         }
     }
@@ -117,6 +122,13 @@ impl Online {
                     }
                 }
                 Heard::Lost => self.hub.lost(),
+                Heard::Event(name, data) if name == event::RELAY => {
+                    let Some(bytes) = kit::bytes_of(&data) else { continue };
+                    match &mut self.role {
+                        Role::Host(it) => it.on_relay(&bytes, now, &mut host),
+                        Role::Member(it) => it.on_relay(&bytes, now, &mut member),
+                    }
+                }
                 Heard::Event(name, data) => {
                     let Ok(data) = serde_json::from_str::<Value>(&data) else { continue };
                     match &mut self.role {

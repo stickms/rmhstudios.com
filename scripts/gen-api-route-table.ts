@@ -1,6 +1,6 @@
 /**
- * Generate `lib/api/route-table.server.ts`: the list of registered API endpoints
- * (third-pass audit AR3).
+ * Generate `lib/api/route-table.server.ts`, the list of registered API endpoints
+ * (third-pass audit AR3), and `web-rs/crates/api/src/paths.txt`, the paths of all of them.
  *
  * An endpoint registers itself by exporting `route = apiRoute('/api/…', { … })` from a
  * `*.server.ts` module under `lib/` or `features/`. This writes the one module that
@@ -13,7 +13,17 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { API_ROUTE_TABLE, registeredApiRoutes } from '../lib/api/route-sources';
+import { API_ROUTE_TABLE, apiSources, registeredApiRoutes } from '../lib/api/route-sources';
+
+/** Every path the site's API answers, for the Rust web server (docs/rust-api.md). */
+export const API_PATHS = 'web-rs/crates/api/src/paths.txt';
+
+/**
+ * The templates of all endpoints, route files included. Rust answers a request only when the template that wins among
+ * ALL of them is one it has: knowing only its own, it would take `/api/things/new` for `/api/things/$id`.
+ */
+export const renderApiPaths = (root: string = process.cwd()): string =>
+  [...new Set(apiSources(root).map(({ template }) => template))].sort().join('\n') + '\n';
 
 export function renderRouteTable(root: string = process.cwd()): string {
   const routes = registeredApiRoutes(root);
@@ -79,16 +89,20 @@ export function renderRouteTable(root: string = process.cwd()): string {
 
 if (process.argv[1]?.endsWith('gen-api-route-table.ts')) {
   const root = process.cwd();
-  const target = join(root, API_ROUTE_TABLE);
-  const next = renderRouteTable(root);
-  const previous = existsSync(target) ? readFileSync(target, 'utf8') : null;
-  if (previous === next) {
-    process.stdout.write(`${API_ROUTE_TABLE} is up to date.\n`);
-  } else if (process.argv.includes('--check')) {
-    console.error(`${API_ROUTE_TABLE} is stale. Run \`pnpm api:routes\`.`);
-    process.exit(1);
-  } else {
-    writeFileSync(target, next);
-    process.stdout.write(`wrote ${API_ROUTE_TABLE}\n`);
+  for (const [file, next] of [
+    [API_ROUTE_TABLE, renderRouteTable(root)],
+    [API_PATHS, renderApiPaths(root)],
+  ] as const) {
+    const target = join(root, file);
+    const previous = existsSync(target) ? readFileSync(target, 'utf8') : null;
+    if (previous === next) {
+      process.stdout.write(`${file} is up to date.\n`);
+    } else if (process.argv.includes('--check')) {
+      console.error(`${file} is stale. Run \`pnpm api:routes\`.`);
+      process.exitCode = 1;
+    } else {
+      writeFileSync(target, next);
+      process.stdout.write(`wrote ${file}\n`);
+    }
   }
 }
