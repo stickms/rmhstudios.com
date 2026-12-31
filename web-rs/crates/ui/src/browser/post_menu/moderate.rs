@@ -251,25 +251,24 @@ fn fields(kind: &str, text: &str) -> String {
         ]
         .concat()
     };
-    let two = || text.split_once('\n').unwrap_or((text, ""));
-    if kind == "community" {
-        let (name, about) = two();
-        return [
-            field("mod-text", t.s("moderate-field-name", "Name"), "1", "60", name),
-            field("mod-desc", t.s("moderate-field-description", "Description"), "3", "500", about),
-        ]
-        .concat();
+    if kind == "space" {
+        return field("mod-text", t.s("moderate-field-title", "Title"), "1", "120", text);
     }
     if kind == "persona" {
-        let (name, tagline) = two();
+        let (name, tagline) = text.split_once('\n').unwrap_or((text, ""));
         return [
             field("mod-text", t.s("moderate-field-name", "Name"), "1", "40", name),
             field("mod-desc", t.s("moderate-field-tagline", "Tagline"), "1", "120", tagline),
         ]
         .concat();
     }
-    if kind == "space" {
-        return field("mod-text", t.s("moderate-field-title", "Title"), "1", "120", text);
+    if kind == "community" {
+        let (name, about) = text.split_once('\n').unwrap_or((text, ""));
+        return [
+            field("mod-text", t.s("moderate-field-name", "Name"), "1", "60", name),
+            field("mod-desc", t.s("moderate-field-description", "Description"), "3", "500", about),
+        ]
+        .concat();
     }
     let max = if kind == "comment" { "2000" } else { "5000" };
     field("mod-text", t.s("moderate-field-content", "Text"), "4", max, text)
@@ -277,8 +276,8 @@ fn fields(kind: &str, text: &str) -> String {
 
 /// What is being moderated.
 pub struct Subject {
-    /// `rmhark`, `comment`, `space` (its words are its title), `community` or `persona`, whose words are its name and
-    /// then, on the next lines, its description or tagline.
+    /// `rmhark`, `comment`, `space`, or `community` and `persona`, whose words are the name and then, on the next lines,
+    /// the description or the tagline.
     pub kind: &'static str,
     pub id: String,
     /// Already removed by moderation: restoring is all there is to do.
@@ -330,8 +329,11 @@ pub fn show(subject: Subject, text: &str, done: Done) {
         r#"<div data-when-on hidden class="grid gap-2 sm:grid-cols-2">"#,
         &select(
             "feature",
-            // `DEFAULT_FEATURE` (`lib/moderation/content.ts`).
-            if subject.kind == "rmhark" { "post" } else { subject.kind },
+            // `DEFAULT_FEATURE`.
+            match subject.kind {
+                "rmhark" => "post",
+                other => other,
+            },
             t.s("moderate-timeout-feature", "Feature"),
         ),
         &select("duration", "7", t.s("moderate-timeout-duration", "Duration")),

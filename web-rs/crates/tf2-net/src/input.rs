@@ -1,5 +1,5 @@
-//! The player's commands (CInput::CreateMove and CL_SendMove): one a tick, numbered, rounded to what the wire carries so
-//! that prediction runs what the server will, and sent with the three before it, since a packet may be lost.
+//! The player's commands (CInput::CreateMove and CL_SendMove): one a tick, numbered, rounded to what the wire carries
+//! so that prediction runs what the server will, and sent with the three before it, since a packet may be lost.
 
 use source_formats::math::js;
 use source_sim::net::usercmd_codec::{InputPacket, MAX_CMDS_PER_PACKET, canonicalize_user_cmd, encode_input_packet};
@@ -21,8 +21,8 @@ impl Sender {
         self.last
     }
 
-    /// The next command. `made` has the angles, the moves, the buttons and the weapon; its number, its tick and its seed
-    /// are set here.
+    /// The next command. `made` has the angles, the moves, the buttons and the weapon; its number, its tick and its
+    /// seed are set here.
     pub fn command(&mut self, tick: f64, made: UserCmd) -> UserCmd {
         self.last = self.last.saturating_add(1);
         let tick_count = js::max(0.0, tick.floor()) as i32;

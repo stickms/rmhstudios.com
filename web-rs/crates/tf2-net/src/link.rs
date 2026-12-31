@@ -1,4 +1,5 @@
-//! One connection between a host and a member, over two channels. The link does what neither end should have to think of:
+//! One connection between a host and a member, over two channels. The link does what neither end should have to think
+//! of:
 //!
 //! - An unreliable message is dropped, and counted, when the channel holds much already: a stale snapshot is worth
 //!   nothing. Reliable ones wait here until the channel has room, and somebody so slow that they pile up is let go.

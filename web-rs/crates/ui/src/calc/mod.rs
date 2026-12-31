@@ -1,7 +1,9 @@
 //! The arithmetic behind the behaviours and islands, apart from the DOM so that it can be tested natively.
 
-#[cfg(any(feature = "hydrate", test))]
 pub mod access;
+#[cfg(any(feature = "hydrate", test))]
+#[cfg(any(feature = "hydrate", test))]
+pub mod album;
 #[cfg(any(feature = "hydrate", test))]
 pub mod altimeter;
 pub mod arrange;
@@ -20,8 +22,11 @@ pub mod community_mod;
 pub mod compose;
 pub mod connections;
 pub mod count;
+pub mod deadlock;
 pub mod deck;
 pub mod deck_form;
+pub mod deck_masks;
+pub mod deck_sound;
 pub mod developer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;
@@ -29,6 +34,7 @@ pub mod door;
 #[cfg(any(feature = "hydrate", test))]
 pub mod drawer;
 pub mod earnings;
+pub mod elections;
 #[cfg(any(feature = "hydrate", test))]
 pub mod embed;
 #[cfg(any(feature = "hydrate", test))]
@@ -55,8 +61,6 @@ pub mod notices;
 #[cfg(any(feature = "hydrate", test))]
 pub mod packs;
 pub mod palette;
-#[cfg(any(feature = "hydrate", test))]
-pub mod passage;
 pub mod patch;
 pub mod placement;
 pub mod poll;
@@ -98,5 +102,7 @@ pub fn js_space(c: char) -> bool {
     (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
 }
 pub mod jam;
+#[cfg(any(feature = "hydrate", test))]
+pub mod reader;
 pub mod speedrun;
 pub mod trade;

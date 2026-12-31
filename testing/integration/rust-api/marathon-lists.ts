@@ -89,9 +89,7 @@ export const marathonLists: Domain = {
     },
     {
       endpoint: 'GET /api/marathon-lists/shared/$shareId',
-      paths: ['mine', 'theirs', 'nothing'].map(
-        (name) => `/api/marathon-lists/shared/share-${name}`,
-      ),
+      paths: ['mine', 'theirs', 'nothing'].map((name) => `/api/marathon-lists/shared/share-${name}`),
       before: lists,
     },
   ],

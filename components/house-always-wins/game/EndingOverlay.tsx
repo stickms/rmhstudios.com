@@ -7,7 +7,7 @@ interface EndingDef {
   accent: string;
 }
 
-const ENDINGS: Record<string, EndingDef> = {
+export const ENDINGS: Record<string, EndingDef> = {
   settled: {
     title: "PAID IN FULL",
     body: "You slide every chip across the felt. The House counts them twice, then thrice, then — finds nothing left to hold over you. The gold mask tilts. For the first time the doors open outward. You walk into a morning you weren't sure existed. Free. Actually free.",

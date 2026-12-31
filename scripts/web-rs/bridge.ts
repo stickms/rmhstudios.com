@@ -22,6 +22,20 @@ import { playLists } from './play-lists';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
+import sites from '@/data/medschools/program-sites.json';
+import mdphdPrograms from '@/data/medschools/mdphd-programs.json';
+import schoolPages from '@/data/medschools/school-pages.json';
+import { programLinksOf } from '@/features/medschools/api/program-links.server';
+import { releaseZoneOf } from '@/features/medschools/engine/release-times';
+import {
+  CURRICULUM_KIND_IDS,
+  FACT_KIND_IDS,
+  MSAR_PAGE_URL,
+  MSAR_REPORTS,
+  PROFILE_KIND_IDS,
+} from '@/features/medschools/engine/school-facts';
+import { THEME_IDS } from '@/features/medschools/engine/secondaries/theme-ids';
+import { HOME_STATE_CODES } from '@/features/medschools/engine/tracker';
 import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
 import { TOOL_CATEGORIES, TOOLS } from '@/lib/toolbox/catalog';
 import { downloadPath } from '@/lib/games/downloads';
@@ -32,35 +46,41 @@ import { DEFAULT_FONTS, FONT_CATALOGUE } from '@/lib/appearance/fonts';
 import { buildCspPolicy, FRAME_ANCESTORS, REPORTING_ENDPOINTS } from '@/lib/csp/policy.server';
 import { cookieScript, CSS_COOKIE, cssVersionOf } from '@/lib/critical-css/transform';
 import { LOCALES } from '@/lib/i18n/config';
+import { OAUTH_APPS } from '@/lib/auth/oauth-clients';
+import { STATIC_ROUTES, catalogRoutes } from '@/lib/sitemap';
 import { localizedPageOf } from '@/lib/i18n/localized-paths';
 import { cardVersionFor, OG_CARD_VERSION, STATIC_CARD_INDEX } from '@/lib/og/static-card-index';
-import {
-  buildPrepaintConfig,
-  PREPAINT_BODY_SCRIPT,
-  serializePrepaintConfig,
-} from '@/lib/prepaint/config';
+import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } from '@/lib/prepaint/config';
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { ASSIST_CAPABLE } from '@/lib/game/assist';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { NOTICE_TEMPLATES } from '@/lib/notifications/notice-keys';
+import { QUESTS } from '@/lib/quests/catalog';
+import { POOL as ARCADE_POOL } from '@/lib/quests/arcade';
+import { GAME_SCORE_RULES } from '@/lib/game/registry';
+import { HONOURED_SETTINGS } from '@/lib/game/assist';
+import { ACHIEVEMENT_GROUP_BY_GAME_ID } from '@/lib/games/achievement-groups';
+import { SEASON_EPOCH, SEASON_MS } from '@/lib/seasons/clock';
 import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
+import { COIN_FLOWS, supplyShape } from '@/lib/economy/flows';
+import { isTrackableTitle } from '@/lib/games/route-match';
 import { BUSINESS_IDS } from '@/lib/businesses';
 import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
-import { GAME_SCORE_RULES } from '@/lib/game/registry';
 import { catalogIconPath } from '@/lib/catalog/icons';
 import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
 import { variantUrl } from '@/lib/images/variants.gen';
 import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
+import { BUILTIN_QOTD_PROMPTS } from '@/lib/posts-plus/qotd-builtin';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
+import { METRIC_ALARMS } from '@/lib/ops/alarm-rules';
+import { REPORT_ENTITY_TYPES } from '@/lib/moderation/report-constants';
 import { cardName, SET_SIZE } from '@/lib/cards/cards';
 import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
 import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
 import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
-import {
-  STATIC_DOCUMENT_SPECULATION_RULES,
-  STATIC_DOCUMENT_VIEW_TRANSITION_CSS,
-} from '@/lib/static-document';
+import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
 import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
 
@@ -70,9 +90,7 @@ Object.assign(globalThis, { React });
 // The components data.ts draws import their stylesheets, which the Vite build already has.
 registerHooks({
   load: (url, context, next) =>
-    url.endsWith('.css')
-      ? { format: 'module', source: '', shortCircuit: true }
-      : next(url, context),
+    url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context),
 });
 
 const output = resolve(process.argv[2] ?? '.output');
@@ -82,14 +100,10 @@ const assets = readdirSync(join(output, 'public/assets'));
 function asset(name: string, extension: string, start = ''): string {
   const pattern = new RegExp(`^${name}-[\\w-]{8}\\.${extension}$`);
   const found = assets.filter(
-    (file) =>
-      pattern.test(file) &&
-      readFileSync(join(output, 'public/assets', file), 'utf8').startsWith(start),
+    (file) => pattern.test(file) && readFileSync(join(output, 'public/assets', file), 'utf8').startsWith(start),
   );
   if (found.length !== 1)
-    throw new Error(
-      `expected one built ${name}.${extension}, found: ${found.join(', ') || 'none'}`,
-    );
+    throw new Error(`expected one built ${name}.${extension}, found: ${found.join(', ') || 'none'}`);
   return `/assets/${found[0]}`;
 }
 
@@ -111,17 +125,60 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
   const visit = (id: string, above: string[]) => {
     const css = [...above, ...(routes[id]?.css ?? [])];
-    if (id.startsWith('/_site/')) out[id] = [...new Set(css)];
+    if (id.startsWith('/_site/') || id.startsWith('/adaptive-intelligence')) out[id] = [...new Set(css)];
     // The games library is its own frame, on the app tier's sheet (lib/native-material-routes.ts), with the sheet its
     // `/games` route links in `head()`.
     if (id === '/games/_library/')
       out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The Arcade tab wears the same frame, outside `/games`.
+    if (id === '/arcade') out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The daily hub is a full-screen page of the app tier (web-rs/crates/ui/src/pages/daily_connections.rs).
+    if (id === '/daily/') out[id] = [...new Set([asset('app-tier', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
+  // /med (web-rs/crates/med) is a top-level route that links its own sheet in `head()`, on the site's.
+  // Its menus are `AnchoredMenu`s, whose sheet React loads with their chunk.
+  out['/med'] = [asset('site-tier', 'css'), asset('medschools', 'css'), asset('anchored-menu', 'css')];
+  // Adaptive Intelligence's layout links its faces and its two sheets in `head()`.
+  const ai = [asset('adaptive-intelligence', 'css', '@font-face'), asset('venture-fx', 'css'), asset('rmhtech', 'css')];
+  for (const [id, sheets] of Object.entries(out))
+    if (id.startsWith('/adaptive-intelligence')) sheets.splice(1, 0, ...ai);
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
-  for (const [id, names] of Object.entries(HEAD_SHEETS))
-    out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
+  for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
+  // RMH Elections is a site of its own, on the app tier's sheet, with the sheets its routes link in `head()`
+  // (app/routes/elections.tsx, components/elections/pages/assets.ts).
+  const elections = [
+    asset('app-tier', 'css'),
+    asset('elections', 'css', '@font-face'),
+    asset('elections', 'css', '.el-root'),
+    asset('chrome', 'css', '.el-root'),
+    asset('status', 'css', '[data-page=status]'),
+    asset('base', 'css', '.pg'),
+  ];
+  for (const page of ['calendar', 'methodology']) {
+    out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
+  }
+  // The not-found page links none of the pages' sheets.
+  out['/elections/404'] = elections.slice(0, -1);
+  // RMH Deadlock is its own frame on the site tier's sheet, with the two sheets its layout route links in `head()`
+  // (app/routes/deadlock.tsx): Valve's faces and the tracker's own look.
+  const deadlock = [
+    asset('site-tier', 'css'),
+    asset('deadlock', 'css', '@font-face'),
+    asset('deadlock', 'css', '.app-theme'),
+  ];
+  for (const page of [
+    'stack',
+    'heroes/',
+    'heroes/$heroId',
+    'items',
+    'builds',
+    'leaderboard',
+    'patches',
+    'match/$matchId',
+  ])
+    out[`/deadlock/${page}`] = deadlock;
   for (const [route, sheets] of Object.entries(APP_SHEETS))
     out[route] = sheets.map(([name, holds]) => sheet(name, holds));
   return out;
@@ -131,14 +188,10 @@ async function stylesheets(): Promise<Record<string, string[]>> {
 function sheet(name: string, holds: string): string {
   const pattern = new RegExp(`^${name}-[\\w-]{8}\\.css$`);
   const found = assets.filter(
-    (file) =>
-      pattern.test(file) &&
-      readFileSync(join(output, 'public/assets', file), 'utf8').includes(holds),
+    (file) => pattern.test(file) && readFileSync(join(output, 'public/assets', file), 'utf8').includes(holds),
   );
   if (found.length !== 1)
-    throw new Error(
-      `expected one built ${name}.css with ${holds}, found: ${found.join(', ') || 'none'}`,
-    );
+    throw new Error(`expected one built ${name}.css with ${holds}, found: ${found.join(', ') || 'none'}`);
   return `/assets/${found[0]}`;
 }
 
@@ -153,9 +206,7 @@ function catalogs() {
       if (!existsSync(file)) continue;
       const strings = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
       out[locale][namespace] = Object.fromEntries(
-        Object.entries(strings).filter(
-          (entry): entry is [string, string] => typeof entry[1] === 'string',
-        ),
+        Object.entries(strings).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
       );
     }
   }
@@ -189,20 +240,12 @@ const days = () => {
  */
 async function games() {
   const titles = listCuratedBuilds();
-  const art = (
-    build: CuratedBuild,
-    props: { width: number; height: number; sizes?: string; icon?: boolean },
-  ) => renderToStaticMarkup(createElement(TitleArt, { build, ...props }));
-  const met = <T extends string>(
-    id: string,
-    options: readonly T[],
-    filter: (option: T) => [T[], T[]],
-  ) =>
+  const art = (build: CuratedBuild, props: { width: number; height: number; sizes?: string; icon?: boolean }) =>
+    renderToStaticMarkup(createElement(TitleArt, { build, ...props }));
+  const met = <T extends string>(id: string, options: readonly T[], filter: (option: T) => [T[], T[]]) =>
     options.filter((option) => {
       const [play, access] = filter(option);
-      return matchesAccess(capabilitiesFor(id), { play, access } as Parameters<
-        typeof matchesAccess
-      >[1]);
+      return matchesAccess(capabilitiesFor(id), { play, access } as Parameters<typeof matchesAccess>[1]);
     });
   const arts = await Promise.all(titles.map((build) => keyArt(build.bannerUrl, build.hue)));
   return {
@@ -240,9 +283,7 @@ async function games() {
 
 /** Every title by its id: its name, hue and cards' names, and its place among the names. Equal names have one place. */
 function titles() {
-  const names = [...new Set(listCuratedBuilds().map((build) => build.title))].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const names = [...new Set(listCuratedBuilds().map((build) => build.title))].sort((a, b) => a.localeCompare(b));
   const place = (title: string) => names.findIndex((name) => name.localeCompare(title) === 0);
   return Object.fromEntries(
     listCuratedBuilds().map(({ id, title, hue }) => [
@@ -262,10 +303,7 @@ function titles() {
  * what `toolCopy` asks a translator for, and its icon drawn by the component React uses.
  */
 function tools() {
-  const t = ((key: string, options: { defaultValue: string }) => [
-    key,
-    options.defaultValue,
-  ]) as unknown as TFunction;
+  const t = ((key: string, options: { defaultValue: string }) => [key, options.defaultValue]) as unknown as TFunction;
   return {
     // The libraries some tools load when they are first needed (components/toolbox/widgets/register.ts).
     widgets: Object.fromEntries(
@@ -274,7 +312,10 @@ function tools() {
         return src ? [[name, src]] : [];
       }),
     ),
-    categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
+    categories: TOOL_CATEGORIES.map((category) => ({
+      id: category,
+      label: categoryLabel(t, category),
+    })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
       return {
@@ -283,14 +324,19 @@ function tools() {
         name,
         description,
         keywords: tool.keywords.join(' '),
-        icon: renderToStaticMarkup(
-          createElement(icon, { className: 'size-5', 'aria-hidden': true }),
-        ),
+        icon: renderToStaticMarkup(createElement(icon, { className: 'size-5', 'aria-hidden': true })),
       };
     }),
   };
 }
 
+function optionalFontSheet(id: string): string {
+  try {
+    return asset(id, 'css', '@font-face');
+  } catch {
+    return '';
+  }
+}
 const sheets = (mono: boolean) =>
   Object.fromEntries(
     FONT_CATALOGUE.filter((font) => (font.kind === 'mono') === mono).map((font) => [
@@ -303,21 +349,21 @@ const sheets = (mono: boolean) =>
 /** Each typeface's sheet and Latin file, as built. `font-assets.gen.ts` imports them as Vite does, so it is read. */
 function faces() {
   const source = readFileSync('lib/appearance/font-assets.gen.ts', 'utf8');
-  const paths = source.matchAll(
-    /^ {2}'([\w-]+)': \{ sheet: '[^']+', latin: '[^']*\/([^'/]+)\.woff2' \}/gm,
-  );
+  const paths = source.matchAll(/^ {2}'([\w-]+)': \{ sheet: '[^']+', latin: '[^']*\/([^'/]+)\.woff2' \}/gm);
   const sheet = { ...sheets(false), ...sheets(true) };
   const all = Object.fromEntries(
     [...paths].map(([, id, latin]) => [id, { sheet: sheet[id!]!, latin: asset(latin!, 'woff2') }]),
   );
-  if (Object.keys(all).length !== FONT_CATALOGUE.length)
-    throw new Error('font-assets.gen.ts does not list every face');
+  if (Object.keys(all).length !== FONT_CATALOGUE.length) throw new Error('font-assets.gen.ts does not list every face');
   return all;
 }
 
 const siteSheet = asset('site-tier', 'css');
 const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
-const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
+const cssCookie = {
+  value: `${CSS_COOKIE}=${cssVersion}`,
+  script: cookieScript(cssVersion),
+};
 
 /** The address of a widget of the island build (vite.islands.config.ts), or null on a build without its islands. */
 function widget(source: string): string | null {
@@ -342,15 +388,6 @@ function widget(source: string): string | null {
   return `/islands/${entry.file}`;
 }
 
-/** `ADSENSE_CLIENT_ID !== '' && slotIdFor('article-end') !== ''` (lib/ads/adsense.ts, which only Vite can load). */
-function sellsArticleEnd(): boolean {
-  const slots = (process.env.VITE_ADSENSE_SLOTS ?? '').split(',').map((entry) => entry.split('='));
-  const isSold = slots.some(
-    ([place, ...id]) => place!.trim() === 'article-end' && id.join('=').trim(),
-  );
-  return Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()) && isSold;
-}
-
 /** What the endpoints say of the site's games and apps. An id that both have is the game's. */
 function catalogue() {
   type Entry = (typeof catalogGames)[number] & { hidden?: boolean };
@@ -363,16 +400,12 @@ function catalogue() {
     image: imagePath ? (variantUrl(imagePath, 160) ?? imagePath) : null,
   });
   // The first of two that share an id, as `find` has it.
-  const byId = (entries: readonly Entry[]) =>
-    [...entries].reverse().map((entry) => [entry.id, entry] as const);
+  const byId = (entries: readonly Entry[]) => [...entries].reverse().map((entry) => [entry.id, entry] as const);
   const all = new Map([...byId(catalogApps), ...byId(catalogGames)]);
   const gameIds = new Set(catalogGames.map((game) => game.id));
   return {
     games: Object.fromEntries(
-      byId(catalogGames).map(([id, { title, href, imagePath }]) => [
-        id,
-        { title, href, image: imagePath ?? null },
-      ]),
+      byId(catalogGames).map(([id, { title, href, imagePath }]) => [id, { title, href, image: imagePath ?? null }]),
     ),
     // What is new on the site (`releasesFromNotes` in lib/home-updates.server.ts).
     releases: Object.fromEntries(
@@ -433,42 +466,63 @@ function zones(): Record<string, string> {
       return null;
     }
   };
-  return Object.fromEntries(
-    names.map((name) => [name, place(name)] as const).filter((entry) => entry[1]),
-  ) as Record<string, string>;
+  return Object.fromEntries(names.map((name) => [name, place(name)] as const).filter((entry) => entry[1])) as Record<
+    string,
+    string
+  >;
 }
 
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 /** The cards of the site's games and apps in the feed, as `buildStaticAnnouncementItems` (lib/feed/timeline.ts) makes them. */
 function announcements() {
-  const card =
-    (type: string) => (entry: (typeof catalogGames)[number] | (typeof catalogApps)[number]) => {
-      const icon = catalogIconPath(entry);
-      const { id, title, description, href, imagePath, bannerPath, tags, gradient, iconName } =
-        entry;
-      const [createdAt, iconPath] = [
-        '2025-01-01T00:00:00.000Z',
-        icon ? iconVariantUrl(icon, 160) : undefined,
-      ];
-      const what = {
-        title,
-        description,
-        href,
-        imagePath,
-        bannerPath,
-        iconPath,
-        tags,
-        gradient,
-        iconName,
-      };
-      return { id: `build:${id}`, type, createdAt, ...what };
+  const card = (type: string) => (entry: (typeof catalogGames)[number] | (typeof catalogApps)[number]) => {
+    const icon = catalogIconPath(entry);
+    const { id, title, description, href, imagePath, bannerPath, tags, gradient, iconName } = entry;
+    const [createdAt, iconPath] = ['2025-01-01T00:00:00.000Z', icon ? iconVariantUrl(icon, 160) : undefined];
+    const what = {
+      title,
+      description,
+      href,
+      imagePath,
+      bannerPath,
+      iconPath,
+      tags,
+      gradient,
+      iconName,
     };
+    return { id: `build:${id}`, type, createdAt, ...what };
+  };
   return {
     games: catalogGames.map(card('game_announcement')),
     apps: catalogApps.filter((app) => !app.hidden).map(card('app_announcement')),
   };
 }
+
+/** What the Med Schools endpoints take from the feature's catalogues and data files. */
+function medSchools() {
+  const slugs = new Set([
+    ...Object.keys(sites.sites),
+    ...Object.keys(sites.mdphd),
+    ...schoolPages.schools.map((school) => school.slug),
+    ...mdphdPrograms.schools.map((school) => school.slug),
+  ]);
+  return {
+    factKinds: FACT_KIND_IDS,
+    curriculumKinds: CURRICULUM_KIND_IDS,
+    profileKinds: PROFILE_KIND_IDS,
+    msarReports: MSAR_REPORTS,
+    msarPageUrl: MSAR_PAGE_URL,
+    themeIds: THEME_IDS,
+    links: Object.fromEntries([...slugs].map((slug) => [slug, programLinksOf(slug)])),
+    stateZones: Object.fromEntries(HOME_STATE_CODES.map((state) => [state, releaseZoneOf(state)])),
+  };
+}
+
+const pages = (await import('./data')).pageData({
+  ...sheets(false),
+  ...sheets(true),
+});
 
 const bridge = {
   siteSheet,
@@ -477,22 +531,22 @@ const bridge = {
   latinFont: asset(`${DEFAULT_FONTS.main}-latin-400-normal`, 'woff2'),
   boldFont: asset(`${DEFAULT_FONTS.main}-latin-700-normal`, 'woff2'),
   css: await stylesheets(),
+  // The faces Adaptive Intelligence's pages paint first (`font-display: optional`: preloaded or not at all).
+  adaptiveFonts: ['inter-latin-wght-normal', 'dm-mono-latin-400-normal', 'dm-mono-latin-500-normal'].map((name) =>
+    asset(name, 'woff2'),
+  ),
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
   scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
   memberSheets: [asset('AccountMenu', 'css')],
   prepaint: {
-    config: serializePrepaintConfig(
-      buildPrepaintConfig({ fonts: { t: sheets(false), m: sheets(true) } }),
-    ),
+    config: serializePrepaintConfig(buildPrepaintConfig({ fonts: { t: sheets(false), m: sheets(true) } })),
     head: PREPAINT_CODE,
     body: PREPAINT_BODY_SCRIPT,
   },
   jsonLd: jsonLdScript([organizationSchema(), websiteSchema()]).children,
   speculationRules: STATIC_DOCUMENT_SPECULATION_RULES,
   viewTransitionCss: STATIC_DOCUMENT_VIEW_TRANSITION_CSS,
-  cards: Object.fromEntries(
-    STATIC_CARD_INDEX.map(([path, file]) => [path, { file, version: cardVersionFor(file) }]),
-  ),
+  cards: Object.fromEntries(STATIC_CARD_INDEX.map(([path, file]) => [path, { file, version: cardVersionFor(file) }])),
   cardVersion: OG_CARD_VERSION,
   csp: {
     enforced: FRAME_ANCESTORS,
@@ -509,9 +563,7 @@ const bridge = {
   planet: widget('lib/planet/widget.ts'),
   ad: process.env.VITE_ADSENSE_CLIENT_ID?.trim() ? widget('lib/ads/widget.entry.ts') : null,
   // Voice calls on a member's page (lib/shared/realtime/client.ts); none on a build without a hub.
-  hub: process.env.VITE_SOCKET_URL
-    ? { url: process.env.VITE_SOCKET_URL, protocol: PROTOCOL_VERSION }
-    : null,
+  hub: process.env.VITE_SOCKET_URL ? { url: process.env.VITE_SOCKET_URL, protocol: PROTOCOL_VERSION } : null,
   // A refused request's sentence, by its code: the browser asks for the one it needs (crates/server/src/refusal.rs).
   refusals: Object.fromEntries(
     Object.entries<ErrorCodeDef>(ERROR_CODES).map(([code, { i18n, text, withDate }]) => [
@@ -522,41 +574,94 @@ const bridge = {
   // What the API's endpoints in Rust need of the build (`Build` in crates/api/src/lib.rs).
   api: {
     faces: faces(),
-    cosmetics: Object.fromEntries(
-      SHOP_ITEMS.map((item) => [item.id, resolveEquippedCosmetics([item.id])]),
-    ),
+    cosmetics: Object.fromEntries(SHOP_ITEMS.map((item) => [item.id, resolveEquippedCosmetics([item.id])])),
     announcements: announcements(),
     postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
+    alarms: METRIC_ALARMS,
+    reportKinds: REPORT_ENTITY_TYPES,
     shop: SHOP_ITEMS,
     themes: {
-      official: Object.fromEntries(
-        Object.keys(OFFICIAL_SITE_THEMES).map((id) => [id, officialThemeView(id)]),
-      ),
+      official: Object.fromEntries(Object.keys(OFFICIAL_SITE_THEMES).map((id) => [id, officialThemeView(id)])),
       fallback: DEFAULT_THEME_TOKENS,
     },
     titles: titles(),
     shortcuts: SITE_SHORTCUTS.map((shortcut) => shortcut.id),
+    keymap: SITE_SHORTCUTS.map(({ id, keys, scope }) => ({ id, keys, scope })),
+    qotdPrompts: BUILTIN_QOTD_PROMPTS,
+    dailyQuests: QUESTS.filter((quest) => quest.period === 'daily').map((quest) => quest.id),
     assistedGames: [...ASSIST_CAPABLE].sort(),
     storyCard: cardVersionFor('story'),
-    articleAds: sellsArticleEnd(),
     businesses: BUSINESS_IDS,
     savedGames: SHARED_SAVE_GAMES,
     play: playLists(),
     scoreRules: GAME_SCORE_RULES,
+    // What the desk's insights name: the site's pages by their first segment, and its languages.
+    knownRoutes: [
+      ...new Set(
+        [...STATIC_ROUTES, ...catalogRoutes()].map((entry) =>
+          entry.loc === '/' ? '/' : `/${entry.loc.split('/').filter(Boolean)[0]}`,
+        ),
+      ),
+    ],
+    locales: LOCALES,
+    oauthApps: Object.fromEntries(OAUTH_APPS.map((app) => [app.clientId, app.name])),
     achievements: ACHIEVEMENTS,
     arcade: arcadeLists(),
     cdn: (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, ''),
     ...catalogue(),
     zones: zones(),
     diacritics: diacritics(),
+    med: medSchools(),
+    // What the desk's economy page and census name (lib/economy/flows.ts, `catalogue` in lib/admin/census.server.ts).
+    coinFlows: COIN_FLOWS,
+    supplyShape: supplyShape(),
+    censusCatalogue: [
+      ...catalogGames.map((g) => ({
+        id: g.id,
+        title: g.title,
+        kind: 'game',
+        href: g.href,
+      })),
+      ...catalogApps.map((a) => ({
+        id: a.id,
+        title: a.title,
+        kind: 'app',
+        href: a.href,
+      })),
+    ].map((e) => ({ ...e, tracked: isTrackableTitle(e.id) })),
+    notices: NOTICE_TEMPLATES,
+    progress: {
+      quests: QUESTS,
+      arcade: ARCADE_POOL,
+      scoreRules: GAME_SCORE_RULES,
+      achievementGames: Object.fromEntries(
+        Object.entries(ACHIEVEMENT_GROUP_BY_GAME_ID).map(([gameId, group]) => [group, gameId]),
+      ),
+      assistHonoured: HONOURED_SETTINGS,
+      seasonEpoch: SEASON_EPOCH,
+      seasonMs: SEASON_MS,
+    },
   },
   catalogs: catalogs(),
   days: days(),
   games: await games(),
   tools: tools(),
   data: {
-    ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    ...pages,
+    // A Log: what its related posts are drawn with, and the reading tools' widget.
+    'blog-page': {
+      ...pages.feed,
+      tools: widget('components/reading/rust-widget.ts'),
+    },
+    // RMH Elections' headline face, fetched with its pages (`preloadFont` in app/routes/elections.tsx).
+    elections: { font: asset('libre-franklin-latin-wght-normal', 'woff2') },
+    // RMH Deadlock: numbers as each language writes them, and the version of its share cards.
+    deadlock: {
+      ...(await import('./deadlock')).deadlockData(),
+      // Valve's two faces, which every screen opens on: preloaded, as the React layout route preloads them.
+      fonts: ['valve-pulp-bold', 'valve-oracle-semibold'].map((name) => asset(name, 'woff2')),
+    },
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
     // The plat map of RMHHomes (components/homes/index/plat-widget.ts).
@@ -569,6 +674,19 @@ const bridge = {
     'news-reading': { src: widget('components/reading/rust-widget.ts') },
     // The reader of a picked book, for /library's upload dialog.
     'library-analyze': { src: widget('components/library/analyze.widget.ts') },
+    // The book reader's programs of others (pdf.js, epub-ts) and the faces a book may be set in.
+    'book-reader': {
+      src: widget('components/library/rust-reader.ts'),
+      tools: widget('components/reading/rust-widget.ts'),
+      faces: FONT_CATALOGUE.filter((font) => font.kind !== 'mono').map(({ id, label, family, kind }) => ({
+        id,
+        label,
+        family,
+        kind,
+        // The default face is also inside the site's sheet: a build that emits no file of its own goes on without.
+        sheet: id === DEFAULT_FONTS.main ? optionalFontSheet(id) : asset(id, 'css', '@font-face'),
+      })),
+    },
   },
 };
 

@@ -1,0 +1,261 @@
+/* The React page's own sheets: one source while both are drawn. What its scripts style inline is below. */
+@import "../../../components/velum2099/velum2099-global.css";
+@import "../../../components/velum2099/velum2099-terminal.css";
+
+.velum2099-root {
+  position: fixed;
+  inset: 0;
+  cursor: auto;
+  touch-action: none;
+  user-select: none;
+}
+.velum2099-root button,
+.velum2099-root input {
+  font: inherit;
+}
+.velum2099-root button.menu-item {
+  display: block;
+  width: 100%;
+  text-align: start;
+  background: none;
+  border: 0;
+}
+.vl-console {
+  flex: 1;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  color: inherit;
+}
+.vl-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 410;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(8, 4, 20, 0.97),
+    rgba(2, 1, 8, 0.99)
+  );
+  font-family: "VT323", monospace;
+  color: #00ffea;
+}
+.velum2099-root .vl-panel {
+  width: min(720px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  border: 2px solid #00ffea;
+  border-radius: 6px;
+  background: rgba(4, 6, 16, 0.88);
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow:
+    0 0 24px rgba(0, 255, 234, 0.35),
+    inset 0 0 40px rgba(0, 255, 234, 0.06);
+}
+.vl-title {
+  font-size: 30px;
+  letter-spacing: 3px;
+  color: #ff00aa;
+  text-shadow: 0 0 10px #ff00aa;
+  text-align: center;
+}
+.vl-tag {
+  text-align: center;
+  color: #5f7da0;
+  font-size: 16px;
+}
+.velum2099-root .vl-btn {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  text-align: start;
+  cursor: pointer;
+  background: rgba(0, 255, 234, 0.05);
+  border: 1px solid #00ffea;
+  border-radius: 6px;
+  color: #eafcff;
+  font-size: 20px;
+  letter-spacing: 2px;
+  padding: 11px 16px;
+}
+.velum2099-root .vl-btn:hover {
+  background: rgba(0, 255, 234, 0.16);
+}
+.velum2099-root .vl-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.velum2099-root button:focus-visible,
+.velum2099-root input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.vl-sub {
+  display: block;
+  font-size: 14px;
+  color: #5f7da0;
+  letter-spacing: 0;
+}
+.vl-h {
+  font-size: 18px;
+  letter-spacing: 2px;
+}
+.vl-p {
+  font-size: 17px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+.velum2099-root .vl-list {
+  padding-inline-start: 20px;
+  font-size: 16px;
+  color: #bfe0f5;
+}
+.vl-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.velum2099-root .vl-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid #00ffea;
+  color: #00ffea;
+  font-size: 20px;
+  padding: 6px 10px;
+  border-radius: 4px;
+}
+.vl-caps {
+  text-transform: uppercase;
+  letter-spacing: 4px;
+}
+.velum2099-root .vl-code {
+  font-size: 24px;
+  text-align: center;
+  letter-spacing: 6px;
+  color: #ff00aa;
+  border: 1px dashed #ff00aa;
+  border-radius: 4px;
+  padding: 6px;
+}
+.vl-players li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  list-style: none;
+  color: #cfefff;
+}
+.vl-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.vl-name {
+  flex: 1;
+}
+.velum2099-root .vl-chat {
+  height: 140px;
+  overflow: auto;
+  border: 1px solid rgba(0, 255, 234, 0.3);
+  border-radius: 4px;
+  padding: 8px;
+  font-size: 17px;
+  color: #dfefff;
+  background: rgba(0, 0, 0, 0.4);
+}
+.vl-status {
+  font-size: 16px;
+  min-height: 20px;
+  text-align: center;
+  color: #ff6677;
+}
+.velum2099-root .vl-phrase {
+  position: fixed;
+  left: 0;
+  font-family: "VT323", monospace;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 150;
+  letter-spacing: 2px;
+}
+.vl-fps {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  color: #0f0;
+  font: bold 14px monospace;
+  z-index: 9999;
+  pointer-events: none;
+}
+.vl-radio {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  right: calc(12px + var(--safe-right));
+  font-family: "VT323", monospace;
+  font-size: 16px;
+  color: #0ff;
+  z-index: 200;
+  pointer-events: none;
+}
+.velum2099-root .nd-mc.vl-through,
+.velum2099-root .nd-mc.vl-through * {
+  pointer-events: none;
+}
+.velum2099-root .vl-exit,
+.velum2099-root .vl-dock {
+  position: fixed;
+  z-index: 330;
+  min-height: 44px;
+  min-width: 54px;
+  background: rgba(4, 8, 18, 0.7);
+  border: 1px solid rgba(0, 255, 213, 0.4);
+  border-radius: 6px;
+  color: #cfe9ff;
+  padding: 4px 12px;
+  pointer-events: auto;
+}
+.velum2099-root .vl-exit {
+  top: calc(150px + var(--safe-top));
+  right: calc(12px + var(--safe-right));
+}
+.velum2099-root .vl-dock {
+  bottom: calc(6rem + var(--vv-follow, 0px));
+  right: calc(12px + var(--safe-right));
+}
+.velum2099-root .vl-post {
+  pointer-events: auto;
+  min-height: 44px;
+  margin-inline-start: 10px;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  color: inherit;
+}
+.velum2099-root .vl-board {
+  position: fixed;
+  z-index: 420;
+  inset: 10% 0 auto;
+  margin-inline: auto;
+  width: min(520px, 94vw);
+  max-height: 80dvh;
+  overflow: auto;
+  background: rgba(4, 6, 16, 0.96);
+  border: 1px solid #00ffd5;
+  border-radius: 8px;
+  padding: 16px;
+  color: #dcefff;
+}
+.vl-board li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}

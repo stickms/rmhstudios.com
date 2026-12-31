@@ -35,6 +35,7 @@ import {
   createRealtimeClient,
   type RealtimeClient,
   type RealtimeClientOptions,
+  LIVE_HUB_QUERY,
 } from '@/lib/shared/realtime/client';
 import type { RealtimeStatus } from '@/lib/shared/realtime/types';
 import type { IceServer } from '@/lib/call/ice';
@@ -600,6 +601,7 @@ export function initGroupCalls(): void {
     name: 'group-calls',
     url: import.meta.env.VITE_SOCKET_URL,
     path: '/socket/',
+    query: LIVE_HUB_QUERY,
     auth: async () => {
       // `token`, not a user id: the hub authenticates the Better Auth session
       // token against the `session` table and derives the user from it. A

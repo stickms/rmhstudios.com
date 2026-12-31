@@ -28,6 +28,9 @@ web-rs/games/gl/            the 3D renderer, and its proof beside three.js
   feature's `feature.ts` and the catalog into `.output/server/play/`.
 - **Its own WebAssembly.** `scripts/web-rs/games.mjs` builds one file for each game, which only its page names. No other
   page gets a byte more. Over 200 KB compressed the build fails.
+- **A page under a feature** (the chart editor, `/slice-it/edit/*`) is a crate of its own. Its `page.json` names the
+  `feature`, the `path` (a last step of `*` is any one step), the `title` and `noindex`; its `e2e.mjs` says what
+  `rust-games.mjs` cannot guess: `where`, `back`, `refused`.
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
   So a change to a rule goes into both until the React version is deleted; the traces fail when only one has it.
 
@@ -79,6 +82,7 @@ frame in a large scene belongs on a canvas.
 | What a message does  | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                              |
 | Playing with others  | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself        |
 | Drawing              | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again    |
+| A database           | `cx.db_read`, `db_write`, `db_write_then`: IndexedDB, one store at version 1. A test has `Stage::kept`                            |
 | Held keys, pointer   | `cx.hands` in a game with a canvas                                                                                                |
 | Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                         |
 | Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`       |
@@ -105,11 +109,18 @@ frame in a large scene belongs on a canvas.
 | Sums                 | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                                 |
 | Tests                | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                                 |
 
+An app of several addresses that keeps one connection (`/rmhstudy`) is one crate whose links change the address itself
+(`web-rs/games/rmhstudy/src/ui/glue.rs`); it lists the addresses in `pages`. Left to React there: nothing by address;
+the chat's searchable emoji picker and `:names:` are not in the Rust page, which has a short row of emoji.
+
 It does by itself: Recents, playtime and card drops, crash reports, the screen that stays lit, moves to and from the
 site.
 
 It does not have yet, and the first game that needs one adds it: performance reports (RUM), WebRTC, files a player
 gives, recorded sound, a controller, hubs of another origin (RMHbox, RMHTube).
+
+A track of music is played by House Always Wins with an `audio` element of its own (`src/ui/dom.rs`): `page.json` names
+the files under `media`, and the page's head says where each one is, the CDN where the site has one.
 
 A thing two games need goes into the kit in a commit of its own.
 
@@ -194,6 +205,11 @@ pnpm check:consistency
 `rust-games.mjs` asks the same of every game (drawn by Rust, starts, named controls, nothing wider than the window,
 Arabic, moves to the site and back, a script that is late or broken) and then runs the game's `e2e.mjs`. What of the kit
 no game uses yet is checked by `games-kit.mjs`.
+
+/balatro's multiplayer is driven as the React page's is ([balatro-mp.md](balatro-mp.md), "Test builds"):
+`BALATRO_MP_TEST=1 bash scripts/web-rs/machine.sh game balatro` turns on the crate's `mp-test` feature, which gives the
+page `window.__balatroMp`, `__rmhBalatroOpenMp` and `__rmhBalatroTest`. `games.mjs` refuses it in a strict or full
+build.
 
 **Finished** means: whole engine, every screen, old saves open, sound, keyboard, touch, words, scores and achievements,
 the traces' number, both browsers, the size, and what was not proven.
@@ -281,7 +297,7 @@ sign-in page. Sizes: S under 8,000 lines, M to 15,000, L to 30,000, XL over.
 
 | Order | Page                                         | Lines   | Load     | Size | What is particular                                                             |
 | ----- | -------------------------------------------- | ------- | -------- | ---- | ------------------------------------------------------------------------------ |
-| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | The first with a canvas; already an island                                     |
+| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | Moved: 117 KB, the first with a canvas                                         |
 | 3     | `/gabriels-horn`                             | 9,100   | 520 KB   | M    | The first on the hub                                                           |
 | 4     | `/house-always-wins`                         | 8,600   | 503 KB   | M    | 2D canvas                                                                      |
 | 5     | `/synapse-storm`                             | 10,700  | 535 KB   | M    | Hub                                                                            |

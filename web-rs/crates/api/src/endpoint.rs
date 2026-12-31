@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use base64::Engine;
 use bytes::{Bytes, BytesMut};
+use futures_util::FutureExt;
 use http::{HeaderMap, HeaderName, Method, StatusCode, header};
 use http_body::Body;
 use http_body_util::BodyExt;
@@ -102,9 +103,19 @@ impl Query {
         self.0.iter().find(|(known, _)| known == name).map(|(_, value)| value.as_str())
     }
 
+    /// `.strict()` on a `query` schema: nothing but these.
+    pub fn only(&self, names: &[&str]) -> Result<(), Invalid> {
+        if self.0.iter().all(|(known, _)| names.contains(&known.as_str())) { Ok(()) } else { Err(Invalid::Query) }
+    }
+
     /// What a `query` schema sees, the last of several.
     pub fn last(&self, name: &str) -> Option<&str> {
         self.0.iter().rev().find(|(known, _)| known == name).map(|(_, value)| value.as_str())
+    }
+
+    /// The names that are there, for a `.strict()` schema.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().map(|(name, _)| name.as_str())
     }
 }
 
@@ -113,6 +124,9 @@ pub struct Given<'a> {
     /// The body, or `Null` when there is none or it is no JSON, which a schema then refuses.
     pub body: &'a Json,
     pub query: &'a Query,
+    /// The body's bytes, for an input with `RAW`, and what the sender says they are.
+    pub raw: &'a Bytes,
+    pub content_type: &'a str,
 }
 
 /// Why it was not taken. The reader is told no more than Node tells them.
@@ -127,6 +141,8 @@ pub enum Invalid {
 pub trait Input: Sized + Send + 'static {
     /// Reads the body, which costs memory, so say it only where there is one.
     const BODY: bool = false;
+    /// Takes the bytes (`Given::raw`) and not JSON.
+    const RAW: bool = false;
     fn read(given: Given<'_>) -> Result<Self, Invalid>;
 }
 
@@ -211,7 +227,10 @@ pub struct Endpoint {
     banned_too: bool,
     feature: Option<Feature>,
     has_body: bool,
+    raw_body: bool,
+    members_body: bool,
     empty_body: bool,
+    own_body: bool,
     most_body: Option<usize>,
     idempotent: bool,
     cached: Option<Cached>,
@@ -248,7 +267,10 @@ where
         banned_too: false,
         feature: None,
         has_body: I::BODY,
+        raw_body: I::RAW,
+        members_body: false,
         empty_body: false,
+        own_body: false,
         most_body: None,
         idempotent: false,
         cached: None,
@@ -289,9 +311,20 @@ impl Endpoint {
         Endpoint { empty_body: true, ..self }
     }
 
+    /// No `body` schema, and the handler calls `request.json()` itself: to that a byte order mark is no JSON.
+    pub fn own_body(self) -> Self {
+        Endpoint { own_body: true, ..self }
+    }
+
     /// `maxBodyBytes`.
     pub fn most_body(self, bytes: usize) -> Self {
         Endpoint { most_body: Some(bytes), ..self }
+    }
+
+    /// Nothing is read from whoever is not signed in: for an endpoint that takes anybody, refuses a stranger in its own
+    /// words and may be sent many megabytes.
+    pub fn body_for_members(self) -> Self {
+        Endpoint { members_body: true, ..self }
     }
 
     /// `idempotent`.
@@ -366,6 +399,8 @@ pub struct Asked<B> {
     pub params: Params,
     pub headers: Arc<HeaderMap>,
     pub body: B,
+    /// A page of ours asks (`Api::inside`), which is the only one that can say so. The rate limit alone heeds it.
+    pub inner: bool,
 }
 
 fn is_read(method: &Method) -> bool {
@@ -393,17 +428,35 @@ fn is_cross_site(app: &App, method: &Method, headers: &HeaderMap, cookie: &str) 
     }
 }
 
-/// Reads a body up to `most` bytes. An error says whether it was too long.
-async fn read_body<B>(body: B, most: usize) -> Result<Bytes, bool>
+/// How long a body may take to come. Without an end, a few slow senders would hold a connection each for good.
+const BODY_PATIENCE: Duration = Duration::from_secs(60);
+
+#[derive(Debug, PartialEq)]
+enum Unread {
+    TooLong,
+    TooSlow,
+    /// It broke off.
+    Broken,
+}
+
+/// Reads a body up to `most` bytes.
+async fn read_body<B>(body: B, most: usize, patience: Duration) -> Result<Bytes, Unread>
+where
+    B: Body<Data = Bytes> + Send,
+{
+    tokio::time::timeout(patience, whole_body(body, most)).await.unwrap_or(Err(Unread::TooSlow))
+}
+
+async fn whole_body<B>(body: B, most: usize) -> Result<Bytes, Unread>
 where
     B: Body<Data = Bytes> + Send,
 {
     let mut body = std::pin::pin!(body);
     let mut whole = BytesMut::new();
     while let Some(frame) = body.frame().await {
-        let Ok(data) = frame.map_err(|_| false)?.into_data() else { continue };
+        let Ok(data) = frame.map_err(|_| Unread::Broken)?.into_data() else { continue };
         if whole.len() + data.len() > most {
-            return Err(true);
+            return Err(Unread::TooLong);
         }
         whole.extend_from_slice(&data);
     }
@@ -438,7 +491,7 @@ async fn checked<B>(app: Arc<App>, endpoint: &Endpoint, asked: Asked<B>) -> Resu
 where
     B: Body<Data = Bytes> + Send,
 {
-    let Asked { method, path, query, params, headers, body } = asked;
+    let Asked { method, path, query, params, headers, body, inner } = asked;
     let cookie = header(&headers, "cookie").unwrap_or_default();
     let too_large = || Reply::error(413, "Request body too large");
 
@@ -485,6 +538,7 @@ where
 
     // 2. How often.
     if let Some(limit) = &endpoint.limit
+        && !inner
         && !(endpoint.unlimited_admin && is_admin)
     {
         let who = match user.filter(|_| limit.by_member) {
@@ -502,20 +556,35 @@ where
     }
     let member = user.map(|user| user.id.clone());
     let keyed = member.as_ref().filter(|_| endpoint.idempotent);
-    let text = if endpoint.has_body || keyed.is_some() {
+    let mut raw = Bytes::new();
+    let unread = endpoint.members_body && member.is_none();
+    let text = if (endpoint.has_body && !unread) || keyed.is_some() {
         let most = endpoint.most_body.unwrap_or(MOST_BODY);
         if declared_length(&headers) > most as f64 {
             return Ok(too_large());
         }
-        match read_body(body, most).await {
-            Ok(body) => decode(&body),
-            Err(true) => return Ok(too_large()),
-            Err(false) => String::new(),
+        // A file of many megabytes over a slow line takes longer than a form does.
+        let patience = if most > 10 * MOST_BODY { BODY_PATIENCE * 10 } else { BODY_PATIENCE };
+        match read_body(body, most, patience).await {
+            // Only a key has a use for a form's bytes as text.
+            Ok(body) if endpoint.raw_body && keyed.is_none() => {
+                raw = body;
+                String::new()
+            }
+            Ok(body) if endpoint.own_body => String::from_utf8_lossy(&body).into_owned(),
+            Ok(body) => {
+                let text = decode(&body);
+                raw = body;
+                text
+            }
+            Err(Unread::TooLong) => return Ok(too_large()),
+            Err(Unread::TooSlow) => return Ok(Reply::error(408, "Request Timeout")),
+            Err(Unread::Broken) => String::new(),
         }
     } else {
         String::new()
     };
-    let json = if endpoint.has_body {
+    let json = if endpoint.has_body && !endpoint.raw_body {
         let empty = || if endpoint.empty_body { Json::Object(Vec::new()) } else { Json::Null };
         Json::parse(text.as_bytes()).unwrap_or_else(empty)
     } else {
@@ -523,7 +592,9 @@ where
     };
     let search = Query(js::search_params(&query));
     let ctx = Ctx { app: app.clone(), params, headers: headers.clone(), known };
-    let work = match (endpoint.prepare)(ctx, Given { body: &json, query: &search }) {
+    let content_type = header(&headers, "content-type").unwrap_or_default();
+    let given = Given { body: &json, query: &search, raw: &raw, content_type: &content_type };
+    let work = match (endpoint.prepare)(ctx, given) {
         Ok(work) => work,
         Err(Invalid::Body) => return Ok(Reply::error(400, "Invalid input")),
         Err(Invalid::Query) => return Ok(Reply::error(400, "Invalid query")),
@@ -550,6 +621,7 @@ where
                     status: status.unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
                     headers: HeaderMap::new(),
                     body: body.into(),
+                    stream: None,
                 };
                 return Ok(reply
                     .header(header::CONTENT_TYPE, "application/json")
@@ -560,6 +632,11 @@ where
 
     // 4. The work itself.
     let ttl = if method == Method::GET { endpoint.micro_ttl(&app) } else { Duration::ZERO };
+    // A panic is a failure like any other here, so that a key that was claimed is given back.
+    let work: Work = Box::pin(async {
+        let done = std::panic::AssertUnwindSafe(work).catch_unwind().await;
+        done.unwrap_or_else(|_| Err(Fail::broke("it panicked")))
+    });
     let done = if ttl.is_zero() { work.await } else { app.micro.get(&path, &search, ttl, work).await };
     let mut reply = match done {
         Ok(reply) => reply,
@@ -604,7 +681,8 @@ where
         let tag = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(Sha1::digest(&reply.body));
         let tag = format!("W/\"{tag}\"");
         if header(&headers, "if-none-match").is_some_and(|known| matches(&known, &tag)) {
-            reply = Reply { status: StatusCode::NOT_MODIFIED, headers: HeaderMap::new(), body: Bytes::new() };
+            reply =
+                Reply { status: StatusCode::NOT_MODIFIED, headers: HeaderMap::new(), body: Bytes::new(), stream: None };
         }
         reply = reply.header(header::ETAG, &tag);
     }
@@ -663,7 +741,8 @@ impl Micro {
         }
         let mut pairs = query.0.clone();
         pairs.sort();
-        let mut key = path.to_owned();
+        // A `?`, which no path holds, so that no path looks like another one with a query.
+        let mut key = format!("{path}?");
         for (name, value) in &pairs {
             // With their lengths, no two queries make one key.
             key.push_str(&format!("&{}:{name}{}:{value}", name.len(), value.len()));
@@ -722,7 +801,26 @@ impl Micro {
     fn may_keep(reply: &Reply) -> bool {
         reply.status == StatusCode::OK
             && reply.body.len() <= 64 * 1024
+            && reply.stream.is_none()
             && !reply.headers.contains_key(header::SET_COOKIE)
             && !reply.headers.contains_key(header::CONTENT_ENCODING)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_path_is_never_taken_for_another_with_a_query() {
+        let query = |pairs: &[(&str, &str)]| Query(pairs.iter().map(|(a, b)| ((*a).into(), (*b).into())).collect());
+        let asked = Micro::key("/api/x", &query(&[("a", "1")])).unwrap();
+        for path in ["/api/x&1:a1:1", "/api/x&1:a1:1&"] {
+            assert_ne!(Micro::key(path, &query(&[])).unwrap(), asked);
+        }
+        assert_eq!(
+            Micro::key("/api/x", &query(&[("b", ""), ("a", "1")])),
+            Micro::key("/api/x", &query(&[("a", "1"), ("b", "")]))
+        );
     }
 }

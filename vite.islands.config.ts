@@ -47,8 +47,9 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url));
  * Island entries that are not a feature's: a widget hydrated inside an ordinary page, not an app with a page of its own.
  * `reading` is an article's reading features (components/reading/island.tsx), served by lib/islands/reading-island.server.ts.
  * `idle` is the idle takeover, `planet` the navigation (docs/design/navigation.md), `ads` the advertisements, `vibe` a
- * post's running vibe and `storyTools` a news article's reading tools, for pages drawn by Rust, named to them by
- * scripts/web-rs/bridge.ts, as is `ridemap`, the trip map of the RMH Cars apps.
+ * post's running vibe, `storyTools` a news article's reading tools and `bookReader` the programs the book reader hosts,
+ * for pages drawn by Rust, named to them by scripts/web-rs/bridge.ts, as is `ridemap`, the trip map of the RMH Cars
+ * apps.
  *
  * Built by a SECOND run of this config (`ISLAND_BUILD=widgets`, started by `buildWidgetsAfterFeatures` below), not together with the feature
  * islands. In one build the bundler hoists whatever the entries share into common chunks, and a new entry that shares
@@ -73,6 +74,7 @@ export const WIDGET_ISLANDS: Record<string, string> = {
   'tool-metadata': 'components/toolbox/widgets/metadata.ts',
   'tool-ocr': 'components/toolbox/widgets/ocr.ts',
   'tool-pdf': 'components/toolbox/widgets/pdf.ts',
+  bookReader: 'components/library/rust-reader.ts',
 };
 
 /** The widget build writes into the same directory, beside the feature islands, with a manifest of its own. */

@@ -6,18 +6,13 @@ import { challengesForDay } from '@/lib/quests/arcade';
 const TODAY = utcDayKey();
 const MUTATOR = dailyMutator(TODAY);
 /** When an attempt that is long enough to be a run was begun. */
-const begun = () => new Date(Date.now() - 10 * 60_000).toISOString();
+const start = Date.now();
+const begun = () => new Date(start - 10 * 60_000).toISOString();
 
 const runs = async ({ db, ids }: World) => {
   const everyone = Object.values(ids);
   await db.query('delete from arcade_seed_run where "userId" = any($1)', [everyone]);
-  const run = (
-    kind: string,
-    gameId: string,
-    seedKey: string,
-    userId: string,
-    more: Record<string, unknown> = {},
-  ) => ({
+  const run = (kind: string, gameId: string, seedKey: string, userId: string, more: Record<string, unknown> = {}) => ({
     id: `ar-${kind}-${seedKey}-${userId}`,
     kind,
     gameId,
@@ -107,10 +102,9 @@ const playingRows = ({ ids }: World) => [
 /** With `timedOut`, `other` may not comment. The case after the one that needs it lifts it again. */
 const tips = async ({ db, ids }: World, timedOut = false) => {
   await db.query("delete from achievement_tip where id like 'tip-%'");
-  await db.query(
-    'delete from achievement_tip where "userId" = any($1) and "achievementId" like \'social.%\'',
-    [Object.values(ids)],
-  );
+  await db.query('delete from achievement_tip where "userId" = any($1) and "achievementId" like \'social.%\'', [
+    Object.values(ids),
+  ]);
   await db.query("delete from feature_restriction where id = 'fr-tip'");
   const tip = (name: string, userId: string, more: Record<string, unknown> = {}) => ({
     id: `tip-${name}`,
@@ -359,17 +353,13 @@ export const arcade: Domain = {
     },
     {
       endpoint: 'DELETE /api/arcade/backlog',
-      paths: ['gameId=laundry-sort', 'gameId=nothing', ''].map(
-        (query) => `/api/arcade/backlog?${query}`,
-      ),
+      paths: ['gameId=laundry-sort', 'gameId=nothing', ''].map((query) => `/api/arcade/backlog?${query}`),
       before: playing,
       rows: playingRows,
     },
     {
       endpoint: 'GET /api/arcade/patch-notes',
-      paths: ['path=/laundry-sort', 'path=/nowhere', 'path=', ''].map(
-        (query) => `/api/arcade/patch-notes?${query}`,
-      ),
+      paths: ['path=/laundry-sort', 'path=/nowhere', 'path=', ''].map((query) => `/api/arcade/patch-notes?${query}`),
       before: notes,
       fresh: true,
     },
@@ -400,12 +390,9 @@ export const arcade: Domain = {
     },
     {
       endpoint: 'GET /api/arcade/tips',
-      paths: [
-        'achievementId=social.first_post',
-        'achievementId=social.posts_10',
-        'achievementId=nothing',
-        '',
-      ].map((query) => `/api/arcade/tips?${query}`),
+      paths: ['achievementId=social.first_post', 'achievementId=social.posts_10', 'achievementId=nothing', ''].map(
+        (query) => `/api/arcade/tips?${query}`,
+      ),
       before: tips,
     },
     {

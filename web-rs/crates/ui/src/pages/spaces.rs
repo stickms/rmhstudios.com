@@ -1,6 +1,6 @@
 //! /spaces/$id (`components/spaces/SpaceRoom.tsx`), drawn as a studio: a lamp that says whether it is on air, as large
 //! as the room, the people listening round it, and the chat beside it. `browser/spaces.rs` joins the hub.
-//! A site admin also has the button that moderates the room.
+//! A site admin also gets the button that moderates it.
 
 use leptos::prelude::*;
 use serde::Deserialize;
@@ -184,6 +184,22 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         }
     });
     let no_pin = pinned.is_none();
+    let moderate = admin.then(|| {
+        view! {
+            <button
+                type="button"
+                data-slot="button"
+                data-variant="danger"
+                data-size="sm"
+                class=Variant::Danger.class(Size::Sm)
+                data-admin-moderate=space.id.clone()
+                data-words=space.title.clone()
+            >
+                {icon(Icon::ShieldAlert, "")}
+                {use_t("c-moderation").s("moderate-button", "Moderate")}
+            </button>
+        }
+    });
     let transcript = space.transcript.unwrap_or_default();
     let empty = match (space.status.as_str(), space.record_chat, transcript.is_empty()) {
         ("ENDED", false, _) => t.s("space-chat-not-recorded", "This Space's chat wasn't recorded."),
@@ -294,31 +310,18 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
                 </p>
                 {(is_host || admin)
                     .then(|| {
-                        let hosts = is_host
-                            .then(|| {
-                                view! {
-                                    {button("live", Variant::Primary, t.s("space-go-live", "Go live"), "sp-sched-only")}
-                                    {button("end", Variant::Danger, t.s("space-end", "End"), "sp-live-only")}
-                                }
-                            });
-                        // The server checks the admin again; this only offers it.
-                        let moderate = admin
-                            .then(|| {
-                                view! {
-                                    <button
-                                        type="button"
-                                        data-slot="button"
-                                        data-variant="danger"
-                                        class=Variant::Danger.class(Size::Sm)
-                                        data-act="moderate"
-                                        data-title=space.title.clone()
-                                    >
-                                        {icon(Icon::ShieldAlert, "")}
-                                        {use_t("c-moderation").s("moderate-button", "Moderate")}
-                                    </button>
-                                }
-                            });
-                        view! { <div class="sp-acts">{hosts} {moderate}</div> }
+                        view! {
+                            <div class="sp-acts">
+                                {is_host
+                                    .then(|| {
+                                        view! {
+                                            {button("live", Variant::Primary, t.s("space-go-live", "Go live"), "sp-sched-only")}
+                                            {button("end", Variant::Danger, t.s("space-end", "End"), "sp-live-only")}
+                                        }
+                                    })}
+                                {moderate}
+                            </div>
+                        }
                     })}
                 <div class="sp-audience sp-not-ended">
                     <span aria-hidden="true">{icon(Icon::Users, "")}</span>

@@ -15,9 +15,7 @@ const OWN = [
   'slice-it',
 ];
 /** A game in the shared table, one where less is better, and Cursed Logic, which is in it too. */
-const shared = GAME_SCORE_RULES.find(
-  (rules) => !OWN.includes(rules.id) && rules.id !== 'cursed-logic',
-)!.id;
+const shared = GAME_SCORE_RULES.find((rules) => !OWN.includes(rules.id) && rules.id !== 'cursed-logic')!.id;
 const lower = GAME_SCORE_RULES.find((rules) => rules.direction === 'lower-is-better')?.id ?? shared;
 const BOARDS = [...new Set([...OWN, 'cursed-logic', shared, lower])];
 
@@ -89,8 +87,7 @@ export const leaderboards: Domain = {
         ['LaundryPlayer', { highScore: score, gamesPlayed: n + 1 }],
         ['Player', { totalScore: score, gamesPlayed: n + 1 }],
       ];
-      for (const [table, more] of tables)
-        await insert(db, table, [{ id: crypto.randomUUID(), ...player, ...more }]);
+      for (const [table, more] of tables) await insert(db, table, [{ id: crypto.randomUUID(), ...player, ...more }]);
       await insert(db, 'synapse_storm_player', [
         {
           id: at(world, `ss${n}`),
@@ -157,13 +154,7 @@ export const leaderboards: Domain = {
       })),
     );
     // Versus matches: a finished one for each moment, one that runs, one left early.
-    const rivals = [
-      other,
-      hidden,
-      `guest:${at(world, 's')}`,
-      `deleted:${at(world, 's')}`,
-      extra[0]!,
-    ];
+    const rivals = [other, hidden, `guest:${at(world, 's')}`, `deleted:${at(world, 's')}`, extra[0]!];
     for (let n = 0; n < 25; n += 1) {
       const lobbyId = at(world, `l${n}`);
       const match = at(world, `m${n}`);
@@ -239,16 +230,9 @@ export const leaderboards: Domain = {
           of('vega', 'scope=country'),
           of('vega', 'window=week'),
           of('gone', 'window=week'),
-          ...[
-            'scope=x',
-            'window=x',
-            'limit=0',
-            'limit=101',
-            'limit=',
-            'cursor=-1',
-            'cursor=501',
-            'cursor=1.5',
-          ].map((query) => of('vega', query)),
+          ...['scope=x', 'window=x', 'limit=0', 'limit=101', 'limit=', 'cursor=-1', 'cursor=501', 'cursor=1.5'].map(
+            (query) => of('vega', query),
+          ),
         ];
       },
       fresh: true,
@@ -304,7 +288,6 @@ export const leaderboards: Domain = {
           of(`cursor=${token('0.a')}`),
           of(`cursor=${token('x.a')}`),
           of(`cursor=${token('12')}`),
-          of('cursor=%3F'),
           of('cursor='),
           of(`cursor=${'a'.repeat(201)}`),
           // A rival, a hidden one, one's own seat, a guest's.

@@ -1,13 +1,21 @@
+import { createHash } from 'node:crypto';
 import type { Domain, World } from './cases';
 import { insert } from './insert';
 
 const META = { ascensionUnlocked: 2, wins: 1, runs: 4, tutorialDone: true };
 
+/** The column is a uuid. */
+const uuid = (text: string) =>
+  createHash('md5')
+    .update(text)
+    .digest('hex')
+    .replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
+
 const saved = async ({ db, ids }: World) => {
   const everyone = Object.values(ids);
   await db.query('delete from "SignalForgePlayer" where "userId" = any($1)', [everyone]);
   const player = (userId: string, savedRunState: unknown, n: number) => ({
-    id: `${userId}-sf`,
+    id: uuid(userId),
     username: `${userId}-sf`,
     userId,
     highScore: 700 - (n >> 1),

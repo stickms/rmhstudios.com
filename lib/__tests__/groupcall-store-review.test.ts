@@ -58,6 +58,7 @@ vi.mock('@/lib/session/live-session', () => ({
 }));
 
 vi.mock('@/lib/shared/realtime/client', () => ({
+  LIVE_HUB_QUERY: { hub: 'live' },
   createRealtimeClient: (options: typeof mocks.options) => {
     mocks.options = options;
     return mocks.client;

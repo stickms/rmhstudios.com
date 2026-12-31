@@ -22,6 +22,7 @@
   "challenge-error": "Something went wrong",
   "challenge-none": "No sample flip is running yet. Check back soon.",
   "challenge-title": "Sample flip",
+  "desk-upload-failed": "Upload failed",
   "embed-attach": "Attach",
   "embed-cancel": "Cancel",
   "embed-chip": "Code snippet",
@@ -99,6 +100,5 @@
   "votes": "{{n}} votes",
   "votes_one": "{{n}} vote",
   "votes_other": "{{n}} votes",
-  "winner": "Winner",
-  "desk-upload-failed": "Upload failed"
+  "winner": "Winner"
 }

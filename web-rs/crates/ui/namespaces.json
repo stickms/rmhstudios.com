@@ -1,4 +1,6 @@
 [
+  "c-library",
+  "find-in-book",
   "daily-stats",
   "fix-notices",
   "notice-language",
@@ -18,6 +20,7 @@
   "read-receipts",
   "away-message",
   "c-blog",
+  "c-rmhtech",
   "c-economy",
   "c-groupcall",
   "follows",
@@ -218,10 +221,12 @@
   "bracket-list",
   "achievement-tracker",
   "c-daily-puzzles",
+  "c-elections",
   "more-packs",
   "pack-reports",
   "f-arcade",
   "game-updates",
+  "rss-feeds",
   "c-admin",
   "log-drafts",
   "dev-explorer",
@@ -230,7 +235,6 @@
   "key-restrictions",
   "webhook-activity",
   "highlights",
-  "c-library",
   "c-rmhladder",
   "ladder-offers",
   "ladder-insights",
@@ -250,5 +254,6 @@
   "doctrine-ledger",
   "r-strategies",
   "r-sohumbum",
-  "r-sohumtracker"
+  "r-sohumtracker",
+  "deadlock"
 ]

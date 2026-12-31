@@ -95,6 +95,15 @@ end
 return {count, redis.call('PTTL', KEYS[1])}
 ";
 
+/// `INCRBY_TTL_LUA` in `lib/redis.server.ts`.
+const ADD: &str = "
+local n = redis.call('INCRBY', KEYS[1], ARGV[1])
+if n == tonumber(ARGV[1]) and tonumber(ARGV[2]) > 0 then
+  redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[2]))
+end
+return n
+";
+
 impl Redis {
     pub fn open(url: &str, state: Option<&str>) -> Result<Redis, String> {
         let cache = Link::new(url)?;
@@ -125,6 +134,12 @@ impl Redis {
         found.filter(|found| found.len() == keys.len()).unwrap_or_else(|| vec![None; keys.len()])
     }
 
+    /// `redisStateMGet`: one place for each key of the side that is not forgotten. None when Redis does not say.
+    pub async fn state_get_many(&self, keys: &[&str]) -> Option<Vec<Option<Vec<u8>>>> {
+        let found: Vec<Option<Vec<u8>>> = self.state.ask(redis::cmd("MGET").arg(keys)).await?;
+        Some(found).filter(|found| found.len() == keys.len())
+    }
+
     pub async fn set(&self, key: &str, value: &[u8], ttl: Duration) {
         let ms = ttl.as_millis() as u64;
         self.cache.ask::<()>(redis::cmd("SET").arg(key).arg(value).arg("PX").arg(ms)).await;
@@ -134,8 +149,40 @@ impl Redis {
         self.cache.ask::<i64>(redis::cmd("DEL").arg(key)).await;
     }
 
+    /// `redisIncrBy`, on the side that is not forgotten: what is new lives for `ttl`.
+    pub async fn add(&self, key: &str, by: i64, ttl: Duration) -> Option<i64> {
+        let mut connection = self.state.connection()?;
+        let script = Script::new(ADD);
+        let mut call = script.key(key);
+        call.arg(by).arg(ttl.as_millis() as u64);
+        self.state.checked(call.invoke_async(&mut connection).await)
+    }
+
     pub async fn publish(&self, channel: &str, message: &[u8]) {
         self.cache.ask::<i64>(redis::cmd("PUBLISH").arg(channel).arg(message)).await;
+    }
+
+    /// `redisIncrBy`: adds on the side that is not forgotten, and sets the time on the first touch. None when Redis does
+    /// not say.
+    pub async fn incr_by(&self, key: &str, by: i64, ttl: Duration) -> Option<i64> {
+        const INCR: &str = "
+local n = redis.call('INCRBY', KEYS[1], ARGV[1])
+if n == tonumber(ARGV[1]) and tonumber(ARGV[2]) > 0 then
+  redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[2]))
+end
+return n
+";
+        self.state.ask(redis::cmd("EVAL").arg(INCR).arg(1).arg(key).arg(by).arg(ttl.as_millis() as u64)).await
+    }
+
+    /// Whether Redis took the message.
+    pub async fn sent(&self, channel: &str, message: &[u8]) -> bool {
+        self.cache.ask::<i64>(redis::cmd("PUBLISH").arg(channel).arg(message)).await.is_some()
+    }
+
+    /// A connection of its own, to listen on.
+    pub async fn pubsub(&self) -> Option<redis::aio::PubSub> {
+        self.cache.client.get_async_pubsub().await.ok()
     }
 
     /// Which of `members` are in the set at `key`, on the side that is not forgotten.

@@ -113,6 +113,14 @@ pub fn community(sql: &mut Sql, p: &str, viewer: Option<&str>) {
     ));
 }
 
+/// `column` is none of these.
+pub fn not_by_column(sql: &mut Sql, column: &str, authors: Vec<String>) {
+    if !authors.is_empty() {
+        let authors = sql.arg(authors);
+        sql.push(&format!(" and not {column} = any({authors})"));
+    }
+}
+
 /// Not by one of these.
 pub fn not_by(sql: &mut Sql, p: &str, authors: Vec<String>) {
     if !authors.is_empty() {

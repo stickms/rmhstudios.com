@@ -208,6 +208,7 @@
 /api/arcade/claim
 /api/arcade/daily
 /api/arcade/daily/start
+/api/arcade/page
 /api/arcade/patch-notes
 /api/arcade/patch-notes/$id
 /api/arcade/patch-notes/admin/$gameId
@@ -562,6 +563,7 @@
 /api/games/hub/post
 /api/games/hub/thread
 /api/games/library
+/api/games/market
 /api/games/market/buy
 /api/games/market/cancel
 /api/games/market/list
@@ -574,6 +576,7 @@
 /api/games/synapse-storm/rivals
 /api/games/synapse-storm/save
 /api/games/synapse-storm/score
+/api/games/trades
 /api/games/trades/accept
 /api/games/trades/cancel
 /api/games/trades/decline
@@ -675,6 +678,7 @@
 /api/leaderboards/players
 /api/library/$slug
 /api/library/$slug/marks
+/api/library/albums/$slug
 /api/library/collection/$id
 /api/library/collection/$id/cover
 /api/library/collection/$id/items

@@ -38,7 +38,13 @@ impl Line for Socket {
 }
 
 pub fn open(hub: &Hub, path: &str, hear: Box<dyn Fn(Live)>) -> Box<dyn Line> {
-    let heard = move |_: &Socket, what: Heard| {
+    let heard = move |socket: &Socket, what: Heard| {
+        // What the hub calls this connection, before `Connected` is heard of: an event named `$id`.
+        if matches!(what, Heard::Connected { .. })
+            && let Some(id) = crate::json::write(&socket.id())
+        {
+            hear(Live::Event("$id".to_owned(), id));
+        }
         hear(match what {
             Heard::Connected { again } => Live::Connected { again },
             Heard::Lost => Live::Lost,

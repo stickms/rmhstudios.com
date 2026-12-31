@@ -30,9 +30,7 @@ const tricks = async (world: World) => {
     trick('banned', ids.banned, 9),
     trick('old', ids.member, 1, { week: '2026-01-05' }),
   ]);
-  await insert(db, 'nightrail_trick_vote', [
-    { trickId: at(world, 'theirs'), userId: ids.member, week: week() },
-  ]);
+  await insert(db, 'nightrail_trick_vote', [{ trickId: at(world, 'theirs'), userId: ids.member, week: week() }]);
 };
 
 const player = async (world: World) => {
@@ -46,9 +44,7 @@ const player = async (world: World) => {
       highScore: 1000,
     },
   ]);
-  await db.query('update "NightrailPlayer" set "highScore" = 1000 where "userId" = $1', [
-    ids.member,
-  ]);
+  await db.query('update "NightrailPlayer" set "highScore" = 1000 where "userId" = $1', [ids.member]);
 };
 
 const rows = () => [

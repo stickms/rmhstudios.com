@@ -113,6 +113,7 @@ export const KEPT: Record<string, Keep> = {
   'data.arena': whole,
   'data.services': whole,
   'data.ventures': whole,
+  'data.arcade': whole,
 };
 
 const HASHED = 'hashed file names of the build';

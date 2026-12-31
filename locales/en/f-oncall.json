@@ -22,6 +22,7 @@
   "chart-label": "{{title}}, latest {{value}}. Use the arrow keys to read earlier points.",
   "chart-label-data": "{{title}}, latest {{value}}. Open Show data to read earlier points.",
   "chart-latest": "Latest",
+  "chart-show-data": "Show data",
   "chart-table": "Show data",
   "chart-threshold": "Alarm above {{value}} · {{rule}}",
   "chart-threshold-muted": "{{rule}} (muted)",
@@ -30,6 +31,8 @@
   "confirm-escalate-title": "Escalate to Sev1?",
   "confirm-resolve-body": "It closes the alert in Discord. If the check is still failing, the alarm fires again on its next run.",
   "confirm-resolve-title": "Resolve this alarm?",
+  "desk-time": "Time",
+  "desk-value": "Value",
   "discord-user": "Discord user {{id}}",
   "escalate": "Escalate",
   "escalated-by": "Escalated to Sev1 by {{who}}, {{when}}",
@@ -96,6 +99,7 @@
   "rule-save-failed": "Could not save the alarm rule. Try again.",
   "rule-saved": "Alarm rule saved.",
   "rule-threshold": "Alarm above ({{unit}})",
+  "rule-unmute": "Unmute",
   "rule-window": "Window",
   "rules-body": "Thresholds over the one-minute metrics history. Defaults live in lib/ops/alarm-rules.ts; a change here overrides the code until you reset it.",
   "rules-failed": "Could not load the alarm rules. Refresh to try again.",
@@ -107,9 +111,5 @@
   "source": "Source",
   "unreachable-body": "The watchdog did not answer. Paging runs on the watchdog itself, so alerts still reach #rmh-oncall — check there.",
   "unreachable-title": "Watchdog unreachable",
-  "working": "Working…",
-  "desk-time": "Time",
-  "desk-value": "Value",
-  "chart-show-data": "Show data",
-  "rule-unmute": "Unmute"
+  "working": "Working…"
 }

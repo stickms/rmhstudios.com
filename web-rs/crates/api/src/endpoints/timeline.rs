@@ -252,7 +252,7 @@ async fn signals(app: &App, viewer: &str) -> Result<Vec<String>, Fail> {
 
 /// `getRepostMutedIds`. A list that cannot be read is empty, as in Node: it is a wish, not a protection.
 async fn repost_mutes(app: &App, viewer: &str) -> Vec<String> {
-    let sql = r#"select "targetId" from repost_mute where "userId" = $1 limit 1000"#;
+    let sql = r#"select "targetId" from repost_mute where "userId" = $1 order by id limit 1000"#;
     let load = async || visible::ids(app, "repostMute.own", sql, viewer).await;
     match app.cache.get(&format!("repost-mutes:{viewer}"), Keep::ms(30_000), load).await {
         Ok(ids) => (*ids).clone(),
@@ -264,8 +264,8 @@ async fn repost_mutes(app: &App, viewer: &str) -> Vec<String> {
 }
 
 /// `getFollowingIds`.
-async fn follows(app: &App, viewer: &str) -> Result<Vec<String>, Fail> {
-    let sql = r#"select "followingId" from follow where "followerId" = $1 order by "createdAt" desc limit 5000"#;
+pub(crate) async fn follows(app: &App, viewer: &str) -> Result<Vec<String>, Fail> {
+    let sql = r#"select "followingId" from follow where "followerId" = $1 order by "createdAt" desc, id limit 5000"#;
     let load = async || visible::ids(app, "follow.ids", sql, viewer).await;
     Ok((*app.cache.get(&format!("following-ids:{viewer}"), Keep::ms(30_000), load).await?).clone())
 }
@@ -457,7 +457,7 @@ fn hashtags(text: &str) -> Vec<String> {
 async fn interest(app: &App, viewer: &str) -> Interest {
     let load = async || {
         let sql = r#"select p."userId", p.content from rmheet_like l join rmheet p on p.id = l."rmheetId"
-            where l."userId" = $1 order by l."createdAt" desc limit 80"#;
+            where l."userId" = $1 order by l."createdAt" desc, l.id limit 80"#;
         let mut counts: [Vec<(String, f64)>; 2] = Default::default();
         let mut count = |which: usize, name: String| {
             let of = &mut counts[which];

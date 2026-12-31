@@ -18,4 +18,5 @@ pub fn attach() {
     site_odds::browser::attach();
     site_doctrine::browser::attach();
     site_dunesday::browser::attach();
+    site_med::browser::attach();
 }

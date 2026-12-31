@@ -4,7 +4,8 @@
 //!   for thirty seconds, with its player, team, class and score.
 //! - What members send is checked as the hub checks it: an input packet for its length, a command for its shape, and
 //!   both for how many come in a minute.
-//! - The match's packets go to each member's link, chat to those who may hear it, and how everybody is connected to all.
+//! - The match's packets go to each member's link, chat to those who may hear it, and how everybody is connected to
+//!   all.
 //! - Whoever is kicked stays out for as long as the room lives. When the host leaves, members are told, and the best
 //!   placed one may go on with the match.
 

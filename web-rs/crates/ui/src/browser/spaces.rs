@@ -13,10 +13,8 @@ use web_sys::{Element, HtmlInputElement, HtmlSelectElement, MessageEvent};
 
 use super::call::peer;
 use super::dom::{esc, find, set_attr};
-use super::lazy::PostAsk;
-use super::post_menu::Subject;
 use super::socket::{Auth, Heard, Socket};
-use super::{api, lazy, listen, motion, stay};
+use super::{api, lazy, listen, moderate_button, motion, stay};
 use crate::i18n::use_t;
 use crate::icons::{Icon, markup};
 use crate::islands::toast;
@@ -102,7 +100,8 @@ fn connect(room: &Room) {
         })
     });
     let held = room.clone();
-    let socket = Socket::open(&origin, "/socket/", protocol, auth, move |_, heard| match heard {
+    // `hub=live`, as the React room and the room's voice say (`server/socket-server/live-hub.ts`).
+    let socket = Socket::open(&origin, "/socket/?hub=live", protocol, auth, move |_, heard| match heard {
         // Every connect, reconnects included: the hub forgot this socket's room.
         Heard::Connected { .. } => {
             held.held.borrow_mut().connected = true;
@@ -347,6 +346,10 @@ fn wire(room: &Room) {
     listen(&room.page, "click", false, move |event| {
         let Some(target) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
         let Ok(Some(button)) = target.closest("button") else { return };
+        if button.has_attribute("data-admin-moderate") {
+            moderate_button::open(&button, "space", "/spaces");
+            return;
+        }
         if let Some(emoji) = button.get_attribute("data-react") {
             if emit(&held, "space:react", json!({ "spaceId": held.id, "emoji": emoji })) {
                 burst(&held, &emoji);
@@ -360,7 +363,6 @@ fn wire(room: &Room) {
                 emit(&held, "space:pin", json!({ "spaceId": held.id, "pinned": null }));
             }
             Some("voice") => speak(&held),
-            Some("moderate") => moderate(&held, &button),
             _ => {}
         }
     });
@@ -400,22 +402,6 @@ fn wire(room: &Room) {
     let held = room.clone();
     listen(&window(), "pagehide", false, move |_| {
         emit(&held, "space:leave", json!({ "spaceId": held.id }));
-    });
-}
-
-/// A site admin's remove or edit. A room that is gone leaves for the list.
-fn moderate(room: &Room, button: &Element) {
-    let title = button.get_attribute("data-title").unwrap_or_default();
-    let done: Box<dyn Fn(&str)> = Box::new(|action| {
-        if action == "remove" {
-            stay::go(&super::localized("/spaces"));
-        } else {
-            let _ = window().location().reload();
-        }
-    });
-    let subject = Subject { kind: "space", id: room.id.clone(), removed: false };
-    spawn_local(async move {
-        let _ = lazy::post_ask(PostAsk::Moderate(subject, title, done)).await;
     });
 }
 

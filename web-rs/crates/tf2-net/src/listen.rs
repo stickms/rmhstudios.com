@@ -1,6 +1,6 @@
-//! The listen server: a match in this browser, for play against bots and for a host between peers. The page sends it the
-//! packets it would send a server, and gets the same snapshots and reliable batches back, so that offline play runs the
-//! codecs, the prediction and the interpolation of online play.
+//! The listen server: a match in this browser, for play against bots and for a host between peers. The page sends it
+//! the packets it would send a server, and gets the same snapshots and reliable batches back, so that offline play runs
+//! the codecs, the prediction and the interpolation of online play.
 //!
 //! The match itself is behind [`Match`]. Loading it and writing it down take time, so the server asks for them
 //! ([`Out::Load`], [`Out::WriteDown`]) and is told when they are done.

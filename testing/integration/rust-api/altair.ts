@@ -52,15 +52,7 @@ export const altair: Domain = {
       { status: 'victory', gameTime: -1, kills: 3, level: 2 },
       null,
     ];
-    const statuses = [
-      'verified',
-      'rejected',
-      'unverified',
-      'submitted',
-      'open',
-      'expired',
-      'abandoned',
-    ];
+    const statuses = ['verified', 'rejected', 'unverified', 'submitted', 'open', 'expired', 'abandoned'];
     await insert(
       db,
       'altair_solo_run',
@@ -144,12 +136,7 @@ export const altair: Domain = {
     },
     {
       endpoint: 'GET /api/altair/coop-place',
-      paths: paths('/api/altair/coop-place', [
-        'type=coop-wins',
-        'type=coop-revives',
-        'type=time',
-        '',
-      ]),
+      paths: paths('/api/altair/coop-place', ['type=coop-wins', 'type=coop-revives', 'type=time', '']),
     },
     {
       endpoint: 'GET /api/altair/runs',

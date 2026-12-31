@@ -47,9 +47,9 @@ const chart = (world: World, id: string, more: Record<string, unknown>) => ({
 async function restore(world: World) {
   const { db, ids } = world;
   const n = names(world);
-  await db.query(`delete from "SongLike" where "songId" = $1`, [n.song]);
-  await db.query(`delete from "SongPlay" where "songId" = $1`, [n.song]);
-  await db.query(`update "Song" set plays = 40 where id = $1`, [n.song]);
+  await db.query(`delete from "SongLike" where "songId" = any($1)`, [[n.song, n.hidden]]);
+  await db.query(`delete from "SongPlay" where "songId" = any($1)`, [[n.song, n.hidden]]);
+  await db.query(`update "Song" set plays = 40 where id = any($1)`, [[n.song, n.hidden]]);
   await db.query(`delete from chart_review where "chartId" = $1`, [n.ranked]);
   await db.query(`delete from "ChartPack" where "curatorId" = any($1) and id <> all($2::uuid[])`, [
     Object.values(ids),
@@ -80,17 +80,26 @@ async function restore(world: World) {
       updatedAt: ago(0),
     },
   ]);
-  await db.query(
-    `update "ChartPack" set title = 'Pack', description = null, "isPublic" = false where id = $1`,
-    [n.pack],
-  );
+  await db.query(`update "ChartPack" set title = 'Pack', description = null, "isPublic" = false where id = $1`, [
+    n.pack,
+  ]);
   await put(world, 'ChartPackItem', [
     { packId: n.pack, songId: n.other, position: 10 },
     { packId: n.pack, songId: n.hidden, position: 20 },
     { packId: n.album, songId: n.song, position: 10 },
   ]);
-  await db.query(`delete from slice_setlist where id = $1`, [n.list]);
+  await db.query(`delete from slice_setlist where id = any($1)`, [[n.list, n.closed]]);
   await put(world, 'slice_setlist', [
+    {
+      id: n.closed,
+      ownerId: ids.other,
+      name: 'Public',
+      description: 'd',
+      isPublic: true,
+      songIds: [n.other],
+      createdAt: ago(1),
+      updatedAt: ago(0),
+    },
     {
       id: n.list,
       ownerId: ids.member,
@@ -134,6 +143,8 @@ export const sliceIt: Domain = {
       updatedAt: ago(3),
       ...more,
     });
+    // Of runs before this one on the same database: a random song of one length is this run's.
+    await world.db.query(`delete from "Song" where id like '%-slice-long'`);
     await put(world, 'Song', [
       song(n.song, {
         coverUrl: 'slice-it/covers/x.webp',
@@ -170,12 +181,7 @@ export const sliceIt: Domain = {
         createdAt: ago(4),
       }),
     ]);
-    const board = (
-      name: string,
-      userId: string,
-      score: number,
-      more: Record<string, unknown> = {},
-    ) => ({
+    const board = (name: string, userId: string, score: number, more: Record<string, unknown> = {}) => ({
       id: n.at(name),
       songId: n.song,
       userId,
@@ -299,18 +305,6 @@ export const sliceIt: Domain = {
         visibility: 'private',
       },
     ]);
-    await put(world, 'slice_setlist', [
-      {
-        id: n.closed,
-        ownerId: ids.other,
-        name: 'Public',
-        description: 'd',
-        isPublic: true,
-        songIds: [n.other],
-        createdAt: ago(1),
-        updatedAt: ago(0),
-      },
-    ]);
     await restore(world);
     return {};
   },
@@ -333,10 +327,7 @@ export const sliceIt: Domain = {
             'plays',
             'yourScore',
             'relevance',
-          ].flatMap((sort) => [
-            `${mine}&sort=${sort}`,
-            `${mine}&sort=${sort}&dir=asc&limit=1&cursor=1`,
-          ]),
+          ].flatMap((sort) => [`${mine}&sort=${sort}`, `${mine}&sort=${sort}&dir=asc&limit=1&cursor=1`]),
           `${mine}&limit=1&cursor=${ago(2).toISOString()}`,
           `${mine}&q=alph`,
           `${mine}&q=alph&sort=yourScore&mine=true`,
@@ -376,9 +367,7 @@ export const sliceIt: Domain = {
     {
       endpoint: 'GET /api/slice-it/songs/$id/charts',
       paths: (world) =>
-        [names(world).song, names(world).other, names(world).hidden].map(
-          (id) => `${A}/songs/${id}/charts`,
-        ),
+        [names(world).song, names(world).other, names(world).hidden].map((id) => `${A}/songs/${id}/charts`),
     },
     {
       endpoint: 'GET /api/slice-it/songs/$id/comments',
@@ -400,17 +389,13 @@ export const sliceIt: Domain = {
     {
       endpoint: 'GET /api/slice-it/songs/artist/$key',
       paths: (world) =>
-        [names(world).at('art'), names(world).at('solo'), 'nobody-at-all'].map(
-          (key) => `${A}/songs/artist/${key}`,
-        ),
+        [names(world).at('art'), names(world).at('solo'), 'nobody-at-all'].map((key) => `${A}/songs/artist/${key}`),
     },
     {
       endpoint: 'DELETE /api/slice-it/songs/$id/comments',
       paths: (world) => {
         const n = names(world);
-        return [`?commentId=${n.at('comment')}`, '?commentId=none', ''].map(
-          (q) => `${A}/songs/${n.song}/comments${q}`,
-        );
+        return [`?commentId=${n.at('comment')}`, '?commentId=none', ''].map((q) => `${A}/songs/${n.song}/comments${q}`);
       },
       before: restore,
       rows: (world) => [
@@ -422,8 +407,7 @@ export const sliceIt: Domain = {
     },
     {
       endpoint: 'POST /api/slice-it/songs/$id/like',
-      paths: (world) =>
-        [names(world).song, names(world).hidden, 'nothing'].map((id) => `${A}/songs/${id}/like`),
+      paths: (world) => [names(world).song, names(world).hidden, 'nothing'].map((id) => `${A}/songs/${id}/like`),
       before: restore,
       rows: (world) => [
         {
@@ -434,8 +418,7 @@ export const sliceIt: Domain = {
     },
     {
       endpoint: 'POST /api/slice-it/songs/$id/play',
-      paths: (world) =>
-        [names(world).song, names(world).hidden, 'nothing'].map((id) => `${A}/songs/${id}/play`),
+      paths: (world) => [names(world).song, names(world).hidden, 'nothing'].map((id) => `${A}/songs/${id}/play`),
       before: restore,
       rows: (world) => [
         {
@@ -451,18 +434,13 @@ export const sliceIt: Domain = {
     {
       endpoint: 'GET /api/slice-it/packs',
       paths: (world) =>
-        [
-          '',
-          'scope=mine',
-          `artist=${names(world).at('art')}`,
-          'kind=album&limit=1&cursor=1',
-          'scope=x',
-        ].map((q) => `${A}/packs?${q}`),
+        ['', 'scope=mine', `artist=${names(world).at('art')}`, 'kind=album&limit=1&cursor=1', 'scope=x'].map(
+          (q) => `${A}/packs?${q}`,
+        ),
     },
     {
       endpoint: 'GET /api/slice-it/packs/$id',
-      paths: (world) =>
-        [names(world).pack, names(world).album, none, 'x'].map((id) => `${A}/packs/${id}`),
+      paths: (world) => [names(world).pack, names(world).album, none, 'x'].map((id) => `${A}/packs/${id}`),
     },
     {
       endpoint: 'POST /api/slice-it/packs',
@@ -496,12 +474,7 @@ export const sliceIt: Domain = {
       paths: (world: World) => [names(world).pack, none, 'x'].map((id) => `${A}/packs/${id}`),
       ...(method === 'PATCH'
         ? {
-            bodies: [
-              { title: 'Renamed', description: 'd', isPublic: true },
-              { description: null },
-              {},
-              { title: 1 },
-            ],
+            bodies: [{ title: 'Renamed', description: 'd', isPublic: true }, { description: null }, {}, { title: 1 }],
           }
         : {}),
       before: restore,
@@ -514,8 +487,7 @@ export const sliceIt: Domain = {
     })),
     {
       endpoint: 'PATCH /api/slice-it/packs/$id/items',
-      paths: (world) =>
-        [names(world).pack, names(world).album, none].map((id) => `${A}/packs/${id}/items`),
+      paths: (world) => [names(world).pack, names(world).album, none].map((id) => `${A}/packs/${id}/items`),
       bodies: (world) => {
         const n = names(world);
         return [
@@ -570,8 +542,7 @@ export const sliceIt: Domain = {
     },
     ...(['PATCH', 'DELETE'] as const).map((method) => ({
       endpoint: `${method} /api/slice-it/setlists/$id`,
-      paths: (world: World) =>
-        [names(world).list, names(world).closed, none].map((id) => `${A}/setlists/${id}`),
+      paths: (world: World) => [names(world).list, names(world).closed, none].map((id) => `${A}/setlists/${id}`),
       ...(method === 'PATCH'
         ? {
             bodies: (world: World) => [
@@ -598,18 +569,15 @@ export const sliceIt: Domain = {
     })),
     {
       endpoint: 'GET /api/slice-it/charts',
-      paths: (world) =>
-        [`?songId=${names(world).song}`, '?songId=none', ''].map((q) => `${A}/charts${q}`),
+      paths: (world) => [`?songId=${names(world).song}`, '?songId=none', ''].map((q) => `${A}/charts${q}`),
     },
     {
       endpoint: 'GET /api/slice-it/charts/$id',
-      paths: (world) =>
-        [names(world).draft, names(world).ranked, none, 'x'].map((id) => `${A}/charts/${id}`),
+      paths: (world) => [names(world).draft, names(world).ranked, none, 'x'].map((id) => `${A}/charts/${id}`),
     },
     {
       endpoint: 'DELETE /api/slice-it/charts/$id',
-      paths: (world) =>
-        [names(world).doomed, names(world).ranked, none].map((id) => `${A}/charts/${id}`),
+      paths: (world) => [names(world).doomed, names(world).ranked, none].map((id) => `${A}/charts/${id}`),
       before: restore,
       rows: (world) => [
         {
@@ -624,16 +592,10 @@ export const sliceIt: Domain = {
     },
     ...(['PUT', 'DELETE'] as const).map((method) => ({
       endpoint: `${method} /api/slice-it/charts/$id/reviews`,
-      paths: (world: World) =>
-        [names(world).ranked, names(world).draft, none].map((id) => `${A}/charts/${id}/reviews`),
+      paths: (world: World) => [names(world).ranked, names(world).draft, none].map((id) => `${A}/charts/${id}/reviews`),
       ...(method === 'PUT'
         ? {
-            bodies: [
-              { fit: 4, fun: 5, body: ' "good" ' },
-              { fit: 1, fun: 1, body: '' },
-              { fit: 6, fun: 1 },
-              {},
-            ],
+            bodies: [{ fit: 4, fun: 5, body: ' "good" ' }, { fit: 1, fun: 1, body: '' }, { fit: 6, fun: 1 }, {}],
           }
         : {}),
       before: restore,
@@ -647,8 +609,7 @@ export const sliceIt: Domain = {
     })),
     {
       endpoint: 'GET /api/slice-it/charts/$id/misses',
-      paths: (world) =>
-        [names(world).draft, names(world).ranked, none].map((id) => `${A}/charts/${id}/misses`),
+      paths: (world) => [names(world).draft, names(world).ranked, none].map((id) => `${A}/charts/${id}/misses`),
     },
     {
       endpoint: 'GET /api/slice-it/charts/$id/revisions',
@@ -703,8 +664,7 @@ export const sliceIt: Domain = {
     },
     {
       endpoint: 'GET /api/slice-it/showcase',
-      paths: ({ ids }) =>
-        [`?userId=${ids.member}`, '?userId=nobody', ''].map((q) => `${A}/showcase${q}`),
+      paths: ({ ids }) => [`?userId=${ids.member}`, '?userId=nobody', ''].map((q) => `${A}/showcase${q}`),
     },
     {
       endpoint: 'GET /api/slice-it/uploader-stats',
@@ -715,28 +675,21 @@ export const sliceIt: Domain = {
       paths: (world) => {
         const song = names(world).song;
         const { member, other } = world.ids;
-        return [
-          `songId=${song}&userIds=${member},%20${other},,`,
-          `songId=${song}&userIds=`,
-          `songId=${song}`,
-        ].map((q) => `${A}/replay?${q}`);
+        return [`songId=${song}&userIds=${member},%20${other},,`, `songId=${song}&userIds=`, `songId=${song}`].map(
+          (q) => `${A}/replay?${q}`,
+        );
       },
     },
     {
       endpoint: 'GET /api/slice-it/replay/$id',
-      paths: (world) =>
-        ['replay', 'unlisted', 'none'].map((name) => `${A}/replay/${names(world).at(name)}`),
+      paths: (world) => ['replay', 'unlisted', 'none'].map((name) => `${A}/replay/${names(world).at(name)}`),
     },
     {
       endpoint: 'GET /api/slice-it/admin/review',
       paths: (world) =>
-        [
-          '',
-          '?limit=1',
-          `?songId=${names(world).song}&difficulty=hard`,
-          '?songId=none',
-          '?limit=0',
-        ].map((q) => `${A}/admin/review${q}`),
+        ['', '?limit=1', `?songId=${names(world).song}&difficulty=hard`, '?songId=none', '?limit=0'].map(
+          (q) => `${A}/admin/review${q}`,
+        ),
     },
     {
       endpoint: 'GET /api/slice-it/admin/takedown',

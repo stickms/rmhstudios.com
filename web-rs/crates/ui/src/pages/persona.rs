@@ -135,16 +135,17 @@ fn view(chat: Chat, signed_in: bool, admin: bool) -> impl IntoView {
         let label = reports.s("report-persona", "Report this persona");
         view! { <button type="button" class="pc-act" aria-label=label title=label data-pc-report="">{icon(Icon::Flag, "")}</button> }
     });
-    // Not on the admin's own. The server checks the admin again.
     let moderate = (admin && !p.is_owner).then(|| {
+        let words = [p.name.as_str(), "\n", p.tagline.as_deref().unwrap_or_default()].concat();
         view! {
             <button
                 type="button"
                 data-slot="button"
                 data-variant="danger"
+                data-size="sm"
                 class=Variant::Danger.class(Size::Sm)
-                data-pc-moderate=p.name.clone()
-                data-tagline=p.tagline.clone().unwrap_or_default()
+                data-admin-moderate=p.id.clone()
+                data-words=words
             >
                 {icon(Icon::ShieldAlert, "")}
                 {use_t("c-moderation").s("moderate-button", "Moderate")}

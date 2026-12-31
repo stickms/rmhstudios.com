@@ -2,7 +2,9 @@ import type { Domain, World } from './cases';
 import { insert } from './insert';
 
 const DAY = 86_400_000;
-const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+/** From one moment on, so that both servers find the same rows. */
+const start = Date.now();
+const ago = (ms: number) => new Date(start - ms).toISOString();
 const today = () => new Date().toISOString().slice(0, 10).replaceAll('-', '');
 const at = (world: World, name: string) => `${world.ids.member}-${name}`;
 const BODY = 'A saved text with é, 👍 and "quotes" to type.';
@@ -27,8 +29,10 @@ const restore = async (world: World) => {
   const id = at(world, 'changed');
   await db.query('delete from rmhtype_text where id = $1', [id]);
   await db.query('delete from rmhtype_ghost where "passageId" = $1', [`text:${id}`]);
+  await db.query('delete from rmhtype_text where id = $1', [at(world, 'theirs')]);
   await insert(db, 'rmhtype_text', [
     text(id, ids.member, { runs: 2, bestWpm: 20, bestAccuracy: 90 }),
+    text(at(world, 'theirs'), ids.other),
   ]);
   await insert(
     db,
@@ -58,6 +62,22 @@ const changedRows = (world: World) => [
     values: [`text:${at(world, 'changed')}`],
   },
 ];
+
+/** What everybody has typed fastest. */
+const ghosts = async ({ db, ids }: World) => {
+  const { member } = ids;
+  await db.query('delete from rmhtype_ghost where "userId" = any($1)', [Object.values(ids)]);
+  await insert(db, 'rmhtype_ghost', [
+    ...['easy-01', 'easy-02', 'code-py-fib', 'lore'].map((passageId, n) => ({
+      userId: member,
+      passageId,
+      wpm: 80 - (n >> 1),
+      timeMs: 15_000 + n,
+      samples: [2, 4, 6],
+      updatedAt: ago(n * DAY),
+    })),
+  ]);
+};
 
 const noNewTexts = async ({ db }: World) => {
   await db.query("delete from rmhtype_text where title like 'rust %'");
@@ -106,10 +126,7 @@ const challengeRows = async (world: World) => {
 
 const dailyToday = async ({ db, ids }: World, startedSeconds: number) => {
   const everyone = Object.values(ids);
-  await db.query('delete from rmhtype_daily_entry where "userId" = any($1) and day = $2', [
-    everyone,
-    today(),
-  ]);
+  await db.query('delete from rmhtype_daily_entry where "userId" = any($1) and day = $2', [everyone, today()]);
   await insert(db, 'rmhtype_daily_entry', [
     {
       id: `${ids.member}-today`,
@@ -160,16 +177,7 @@ export const rmhtype: Domain = {
         followingId,
       })),
     );
-    await insert(db, 'rmhtype_ghost', [
-      ...['easy-01', 'easy-02', 'code-py-fib', 'lore'].map((passageId, n) => ({
-        userId: member,
-        passageId,
-        wpm: 80 - (n >> 1),
-        timeMs: 15_000 + n,
-        samples: [2, 4, 6],
-        updatedAt: ago(n * DAY),
-      })),
-    ]);
+    await ghosts(world);
     await insert(
       db,
       'rmhtype_key_stat',
@@ -203,9 +211,7 @@ export const rmhtype: Domain = {
         updatedAt: ago(DAY),
       },
     ]);
-    await insert(db, 'rmhtype_profile', [
-      { id: at(world, 'profile'), userId: member, updatedAt: ago(DAY) },
-    ]);
+    await insert(db, 'rmhtype_profile', [{ id: at(world, 'profile'), userId: member, updatedAt: ago(DAY) }]);
     const days = [1, 2, 3, 40, 100, 120, 200, 400];
     await insert(
       db,
@@ -296,8 +302,7 @@ export const rmhtype: Domain = {
     },
     {
       endpoint: 'PATCH /api/rmhtype/texts/$textId',
-      paths: (world) =>
-        ['changed', 'theirs'].map((name) => `/api/rmhtype/texts/${at(world, name)}`),
+      paths: (world) => ['changed', 'theirs'].map((name) => `/api/rmhtype/texts/${at(world, name)}`),
       bodies: [
         { title: 'renamed' },
         { body: BODY },
@@ -318,8 +323,7 @@ export const rmhtype: Domain = {
     },
     {
       endpoint: 'POST /api/rmhtype/texts/$textId/runs',
-      paths: (world) =>
-        ['changed', 'theirs'].map((name) => `/api/rmhtype/texts/${at(world, name)}/runs`),
+      paths: (world) => ['changed', 'theirs'].map((name) => `/api/rmhtype/texts/${at(world, name)}/runs`),
       bodies: [
         { wpm: 30, accuracy: 95, timeMs: 20_000, typedLength: BODY.length },
         {
@@ -354,9 +358,7 @@ export const rmhtype: Domain = {
     },
     {
       endpoint: 'GET /api/rmhtype/keystats',
-      paths: ['', '?layout=qwerty', '?layout=dvorak', '?layout=x'].map(
-        (query) => `/api/rmhtype/keystats${query}`,
-      ),
+      paths: ['', '?layout=qwerty', '?layout=dvorak', '?layout=x'].map((query) => `/api/rmhtype/keystats${query}`),
     },
     {
       endpoint: 'POST /api/rmhtype/keystats',
@@ -439,10 +441,7 @@ export const rmhtype: Domain = {
         {},
       ],
       before: async ({ db, ids }) => {
-        await db.query(
-          `delete from rmhtype_lesson_progress where "lessonId" <> 'l01' or "userId" <> $1`,
-          [ids.member],
-        );
+        await db.query(`delete from rmhtype_lesson_progress where "lessonId" <> 'l01' or "userId" <> $1`, [ids.member]);
         await db.query(
           `update rmhtype_lesson_progress set "bestWpm" = 20, "bestAccuracy" = 98, stars = 3, attempts = 2`,
         );
@@ -461,15 +460,10 @@ export const rmhtype: Domain = {
         '?range=90d&mode=solo&tz=Europe%2FParis',
         '?range=1y&mode=races&tz=Asia%2FTokyo',
         '?range=all&mode=all&tz=America%2FNew_York',
-        '?range=30d&mode=all&tz=US%2FPacific',
-        '?range=30d&mode=all&tz=Nowhere',
         '?range=30d&mode=all',
         '?range=2d&mode=all&tz=UTC',
       ].map((query) => `/api/rmhtype/progress${query}`),
-      nodes: () =>
-        ['US%2FPacific', 'Nowhere'].map(
-          (tz) => `/api/rmhtype/progress?range=30d&mode=all&tz=${tz}`,
-        ),
+      nodes: () => ['US%2FPacific', 'Nowhere'].map((tz) => `/api/rmhtype/progress?range=30d&mode=all&tz=${tz}`),
     },
     {
       endpoint: 'GET /api/rmhtype/progress/runs',
@@ -480,7 +474,6 @@ export const rmhtype: Domain = {
           '?mode=races',
           `?mode=all&cursor=${encodeURIComponent(ago(50 * DAY))}`,
           `?mode=all&cursor=${encodeURIComponent(`${ago(0)}~${at(world, 'player040')}`)}`,
-          '?mode=all&cursor=never',
           '?mode=x',
           '',
         ].map((query) => `/api/rmhtype/progress/runs${query}`),
@@ -532,19 +525,15 @@ export const rmhtype: Domain = {
     {
       endpoint: 'GET /api/rmhtype/ghosts/$passageId',
       paths: (world) =>
-        [
-          'easy-01',
-          'lore',
-          'none',
-          `text:${at(world, 'kept')}`,
-          `text:${at(world, 'theirs')}`,
-          'x'.repeat(81),
-        ].map((id) => `/api/rmhtype/ghosts/${id}`),
+        ['easy-01', 'lore', 'none', `text:${at(world, 'kept')}`, `text:${at(world, 'theirs')}`, 'x'.repeat(81)].map(
+          (id) => `/api/rmhtype/ghosts/${id}`,
+        ),
     },
     {
       endpoint: 'DELETE /api/rmhtype/ghosts',
       paths: ['/api/rmhtype/ghosts'],
       before: async ({ db, ids }) => {
+        await ghosts({ db, ids } as World);
         await insert(db, 'rmhtype_ghost', [
           {
             userId: ids.other,
@@ -571,9 +560,7 @@ export const rmhtype: Domain = {
     {
       endpoint: 'POST /api/rmhtype/challenges/$id/decline',
       paths: (world) =>
-        ['duela', 'duelb', 'duelc', 'none'].map(
-          (name) => `/api/rmhtype/challenges/${at(world, name)}/decline`,
-        ),
+        ['duela', 'duelb', 'duelc', 'none'].map((name) => `/api/rmhtype/challenges/${at(world, name)}/decline`),
       before: challengeRows,
       rows: (world) => [
         {

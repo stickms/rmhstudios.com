@@ -7,8 +7,6 @@ use wasm_bindgen::JsCast;
 use web_sys::{Element, Event, HtmlElement, HtmlTextAreaElement, KeyboardEvent};
 
 use super::dom::{esc, find, set_attr};
-use super::lazy::PostAsk;
-use super::post_menu::Subject;
 use super::{api, lazy, listen, stay};
 use crate::islands::dialogs::Confirm;
 
@@ -24,10 +22,10 @@ pub fn attach() {
         if let Ok(Some(button)) = at.closest("[data-pc-delete]") {
             let title = button.get_attribute("data-pc-delete").unwrap_or_default();
             delete(id.clone(), title);
+        } else if let Ok(Some(button)) = at.closest("[data-admin-moderate]") {
+            super::moderate_button::open(&button, "persona", "/personas");
         } else if at.closest("[data-pc-report]").ok().flatten().is_some() {
             super::fetch(lazy::report("persona", id.clone()));
-        } else if let Ok(Some(button)) = at.closest("[data-pc-moderate]") {
-            moderate(id.clone(), &button);
         }
         let _ = root;
     });
@@ -53,24 +51,6 @@ pub fn attach() {
         });
     }
     ready(&field, &send);
-}
-
-/// A site admin's remove or edit. A persona that is gone leaves for the list.
-fn moderate(id: String, button: &Element) {
-    let name = button.get_attribute("data-pc-moderate").unwrap_or_default();
-    let tagline = button.get_attribute("data-tagline").unwrap_or_default();
-    let words = [&name, "\n", &tagline].concat();
-    let done: Box<dyn Fn(&str)> = Box::new(|action| {
-        if action == "remove" {
-            stay::go(&super::localized("/personas"));
-        } else {
-            let _ = window().location().reload();
-        }
-    });
-    let subject = Subject { kind: "persona", id, removed: false };
-    spawn_local(async move {
-        let _ = lazy::post_ask(PostAsk::Moderate(subject, words, done)).await;
-    });
 }
 
 fn scroll(thread: &Element) {

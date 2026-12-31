@@ -7,7 +7,8 @@ const CELLS = '111100101';
 
 const boards = async ({ db, ids }: World) => {
   const everyone = Object.values(ids);
-  await db.query('delete from lights_out_board where "authorId" = any($1)', [everyone]);
+  // The names are the same in every run on one database.
+  await db.query(`delete from lights_out_board where "authorId" = any($1) or id like 'lo-%'`, [everyone]);
   const board = (name: string, authorId: string, more: Record<string, unknown> = {}) => ({
     id: `lo-${name}`,
     authorId,

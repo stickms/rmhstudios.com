@@ -2,18 +2,18 @@
  * Contract for a Log as the Rust page of /blog/$slug draws it (web-rs/crates/ui/src/pages/blog.rs). Client-safe.
  */
 import { endpoint } from '@/lib/contract/endpoint';
-import type { Footnote } from '@/lib/reading/footnotes';
-import type { OutlineItem } from '@/lib/reading/outline';
+import type { GlossaryTermView } from '@/lib/reading/schema';
 
 export interface BlogPage {
   title: string;
   date: string;
   description: string;
-  /** The Markdown, with picture sizes written on and footnote references turned into links. */
-  body: string;
-  notes: Footnote[];
-  outline: OutlineItem[];
-  minutes: number;
+  /** The Markdown, with picture sizes written on. */
+  content: string;
+  /** The terms the reader's page links in it. */
+  glossary: GlossaryTermView[];
+  /** Anything but `published` is shown to an admin alone, and kept by nobody. */
+  status: 'published' | 'draft' | 'scheduled';
   tags: string[];
   announcement: boolean;
   /** An announcement's business, for its byline. */
@@ -23,11 +23,9 @@ export interface BlogPage {
   image: { url: string; card: boolean };
   /** The schema.org node. */
   jsonLd: Record<string, unknown>;
-  /** The page has something only React draws: an ad unit, glossary links, marked passages or public notes. */
-  react: boolean;
 }
 
-/** A live Log. 404 for any other, a draft included. */
+/** A live Log; to an admin, a draft or scheduled one as well. 404 for anything else. */
 export const getBlogPageApi = endpoint<{
   res: BlogPage;
 }>()({ method: 'GET', path: '/api/blog/$slug/page' });

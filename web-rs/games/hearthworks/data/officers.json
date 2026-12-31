@@ -1,0 +1,1 @@
+[{"id":"metrocop","name":"Metrocop","hp":60,"weapon":"pistol","damageMul":0.85,"fireMul":2,"spreadMul":1.6,"drop":40},{"id":"combine-soldier","name":"Combine soldier","hp":130,"weapon":"rifle","damageMul":0.9,"fireMul":3.5,"spreadMul":1.1,"drop":90}]

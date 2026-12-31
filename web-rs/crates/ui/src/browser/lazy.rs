@@ -28,6 +28,20 @@ pub fn admin() -> Loaded<()> {
     Ok(())
 }
 
+/// The viewer of /library/albums/:albumId.
+#[wasm_split(album, fallible)]
+pub fn album() -> Loaded<()> {
+    super::album::attach();
+    Ok(())
+}
+
+/// The book reader of /library/:slug.
+#[wasm_split(reader, fallible)]
+pub fn reader() -> Loaded<()> {
+    super::reader::attach();
+    Ok(())
+}
+
 /// The home feed's composer.
 #[wasm_split(compose, fallible)]
 pub fn composer_row() -> Loaded<()> {
@@ -69,6 +83,13 @@ pub fn security() -> Loaded<()> {
     Ok(())
 }
 
+/// The drawer, clock, rewards and party of /arcade.
+#[wasm_split(arcade, fallible)]
+pub fn arcade() -> Loaded<()> {
+    super::arcade::attach();
+    Ok(())
+}
+
 /// The reading tools of a Log.
 #[wasm_split(blog, fallible)]
 pub fn blog() -> Loaded<()> {
@@ -80,6 +101,13 @@ pub fn blog() -> Loaded<()> {
 #[wasm_split(ledger, fallible)]
 pub fn ledger() -> Loaded<()> {
     super::ledger::attach();
+    Ok(())
+}
+
+/// RMH Elections' own frame and its live count.
+#[wasm_split(elections, fallible)]
+pub fn elections() -> Loaded<()> {
+    super::elections::attach();
     Ok(())
 }
 
@@ -509,6 +537,13 @@ pub fn communities() -> Loaded<()> {
 #[wasm_split(games, fallible)]
 pub fn games() -> Loaded<()> {
     super::games::attach();
+    Ok(())
+}
+
+/// The games' own frame: its drawer, and the buttons of the shop, market, trades and updates.
+#[wasm_split(steam, fallible)]
+pub fn steam() -> Loaded<()> {
+    super::steam::attach();
     Ok(())
 }
 
@@ -968,6 +1003,13 @@ pub fn community_notes(slug: String, member: String, name: String, changed: Box<
 #[wasm_split(security_desk, fallible)]
 pub fn security_desk() -> Loaded<()> {
     super::security_desk::attach();
+    Ok(())
+}
+
+/// The presses of the Deadlock tracker's pages.
+#[wasm_split(deadlock, fallible)]
+pub fn deadlock() -> Loaded<()> {
+    super::deadlock::attach();
     Ok(())
 }
 

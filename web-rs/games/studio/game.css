@@ -1,0 +1,22 @@
+/* The React page's sheets, and Tailwind's classes as this app's Rust names them. */
+@import 'tailwindcss' source(none);
+/* The parts of the site's sheet the studio is drawn with. Not `globals.css` itself: it shuts `web-rs/games` out of
+   Tailwind's scan, this app's Rust with it. */
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../app/fonts/choice-rules.css';
+@import '../../../app/app-theme-tokens.css';
+@import '../../../app/styles/steel-surfaces.css';
+@import '../../../app/styles/setting-focus.css';
+@import '../../../app/styles/steel-type.css';
+@import '../../../app/styles/steel-overlay.css';
+@import '../../../app/globals/tokens-themes.css';
+@import '../../../app/globals/comfort-suite.css';
+@import '../../../app/globals/base-interaction.css';
+@import '../../../app/globals/loader-print-access.css';
+@import '../../../components/studio/studio.css';
+@source './src';
+
+.studio-theme {
+  color-scheme: dark;
+}

@@ -123,6 +123,9 @@ const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
     'only the Rust web server asks it, to draw the page; a Log that is taken down must not be stale',
   '/api/feed/post-head/$id':
     'the words of a post in its page head; an edit, a deletion or a move to a smaller audience must not be stale',
+  '/api/library/$slug': 'an uploaded book its owner or an admin can delete or hide; the page must not show it after',
+  '/api/library/albums/$slug':
+    'only the Rust web server asks it, to draw the page; an album taken back must not be stale',
   '/api/moments/$id': 'a shared moment its owner can delete; the page must not show it after',
   '/api/account/sign-in-providers': 'follows the deploy configuration; asked only on the security page',
   '/api/awards': 'the giver must see the award immediately after paying coins for it',
