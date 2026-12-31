@@ -139,6 +139,8 @@ describe.each(games)('%s in Rust', (id) => {
 it("the kit's own words are the site's", () => {
   const english = {
     ...JSON.parse(read(ROOT, 'locales/en/games-hub.json')),
+    // kit::discord's screens: a Discord page lists this namespace in its page.json.
+    ...JSON.parse(read(ROOT, 'locales/en/r-discord.json')),
   } as Record<string, string>;
   expect(calls(join(GAMES, 'kit/src')).filter(([key, text]) => english[key] !== text)).toEqual([]);
   // What the server writes around a game (crates/server/src/play.rs).
