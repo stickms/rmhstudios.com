@@ -1,4 +1,4 @@
-/** PUT /api/worlds/$id/save?epoch=N: the host saves, as raw bytes. GET: the last save, for the host or the owner. */
+/** PUT /api/worlds/$id/save?epoch=N: the host saves, as raw bytes. GET: the last save, for the host or a member. */
 import { defineHandler } from '@/lib/api/handler.server';
 import { apiRoute } from '@/lib/api/route.server';
 import { readRequestBodyLimited } from '@/lib/http-body.server';

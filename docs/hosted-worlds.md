@@ -79,7 +79,7 @@ type World = {
 | `POST /api/worlds/$id/ban`                                  | `{ userId, banned }`                                                          | `{ ok }`, owner only                                                                                                                                                                                     |
 | `POST /api/worlds/$id/beat`                                 | `{ epoch, players: userId[], seconds }`                                       | `{ ok, banned: userId[] }`                                                                                                                                                                               |
 | `PUT /api/worlds/$id/save?epoch=N`                          | the bytes, at most 16 MB                                                      | `{ ok, saveId }`                                                                                                                                                                                         |
-| `GET /api/worlds/$id/save?epoch=N`                          |                                                                               | the bytes. The host, or the owner without `epoch`. 204 for a new world                                                                                                                                   |
+| `GET /api/worlds/$id/save?epoch=N`                          |                                                                               | the bytes. The host, or without `epoch` the owner and every member. 204 for a new world                                                                                                                  |
 | `GET /api/worlds/$id/saves`, `POST /api/worlds/$id/restore` | `{ saveId }`                                                                  | `{ saves: { id, createdAt, playedSeconds, size, version, by }[] }`, newest first, closer together the newer they are, and going back to one (`{ ok }`). Owner only, `restore` only while nobody is in it |
 | `POST /api/worlds/$id/pass`                                 | `{ epoch, to: userId }`                                                       | `{ ok }`: only `to` can take over during the next 30 s                                                                                                                                                   |
 | `POST /api/worlds/$id/rest`                                 | `{ epoch }`                                                                   | `{ ok }`: the host is out and nobody took over                                                                                                                                                           |
@@ -101,6 +101,10 @@ needs neither again until the password changes. A person has ten guesses at a wo
 everybody together 200; then `too_many`. An invite link is `https://rmhstudios.com/join/ABCD-EFGH` in every game: the
 code says which world, and the world which game. The page and its preview take that game's name, picture and download
 from `lib/worlds/games.ts`, where a new game gets its row. `/im/join/…` in older invites leads there too.
+
+**Who may take a copy.** The owner and every member who could go in just now. Somebody who was shut out reads `banned`,
+and one who has not given a changed password yet `password_needed`. Any member may host and has the whole save then, so
+a copy shows them nothing new. Only the owner sees older saves.
 
 **Who hosts.** One host holds the lease, numbered by `epoch`. `beat` every 10 s renews it for 30 s. `join` answers
 `host` when no lease is held, with an epoch one higher. Everything a host writes names its epoch, and an old one gets

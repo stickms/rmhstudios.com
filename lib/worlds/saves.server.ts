@@ -4,7 +4,7 @@ import { db } from '@/lib/db.server';
 import { deleteObject, getObject, putObject } from '@/lib/storage/s3.server';
 import { WorldRefusal } from '@/lib/worlds/auth.server';
 import { nameOf, PERSON } from '@/lib/worlds/people.server';
-import { isRunning, savesToDrop } from '@/lib/worlds/rules';
+import { copyRefusal, isRunning, savesToDrop } from '@/lib/worlds/rules';
 import type { WorldSave } from '@/lib/worlds/worlds.contract';
 
 const NEWEST = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
@@ -60,15 +60,26 @@ export async function writeSave(userId: string, worldId: string, epoch: number, 
   return file({ id: worldId, where: mine, refusal: 'not_host' }, bytes, { byId: userId, epoch, ...world });
 }
 
-/** The last save: for the host of this epoch, or for the owner to keep a copy. Null for a new world. */
+/**
+ * The last save: for the host of this epoch, or without one for the owner and the members, to keep a copy. Any member
+ * may host and gets the save then, so this shows them nothing they could not have. Null for a new world.
+ */
 export async function readSave(userId: string, worldId: string, epoch?: number): Promise<Buffer | null> {
   const world = await db.hostedWorld.findUnique({
     where: { id: worldId },
-    select: { ownerId: true, hostId: true, epoch: true },
+    select: {
+      ownerId: true,
+      hostId: true,
+      epoch: true,
+      passwordHash: true,
+      passwordVersion: true,
+      members: { where: { userId }, select: { banned: true, passwordVersion: true } },
+    },
   });
   if (!world) throw new WorldRefusal('not_found');
   if (epoch === undefined) {
-    if (world.ownerId !== userId) throw new WorldRefusal('not_found');
+    const no = world.ownerId === userId ? null : copyRefusal(world, world.members[0]);
+    if (no) throw new WorldRefusal(no, no === 'password_needed' ? 'Join once with the new password first.' : undefined);
   } else if (world.hostId !== userId || world.epoch !== epoch) throw new WorldRefusal('not_host');
   const save = await db.hostedWorldSave.findFirst({
     where: { worldId },
