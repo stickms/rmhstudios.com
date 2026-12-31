@@ -62,15 +62,7 @@ fn weekdays(code: &str) -> [&'static str; 7] {
         "hi" => ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"],
         "es" => ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
         "fr" => ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
-        "pt" => [
-            "domingo",
-            "segunda-feira",
-            "terça-feira",
-            "quarta-feira",
-            "quinta-feira",
-            "sexta-feira",
-            "sábado",
-        ],
+        "pt" => ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"],
         "ru" => ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"],
         "ja" => ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"],
         _ => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -166,7 +158,9 @@ fn season_sun_line(t: T, s: Season) -> &'static str {
 /// Captions: what each captioned picture is, from its record.
 fn caption(t: T, name: &str) -> &'static str {
     match name {
-        "packhus" => t.s("visit.max.capPackhus", "Packhusplatsen, three hundred metres from the door, on an old postcard."),
+        "packhus" => {
+            t.s("visit.max.capPackhus", "Packhusplatsen, three hundred metres from the door, on an old postcard.")
+        }
         "hamngatorne" => t.s(
             "visit.max.capHamngator",
             "Norra and Södra Hamngatan along the Great Harbour Canal, a photochrom by Photoglob.",
@@ -187,10 +181,9 @@ fn caption(t: T, name: &str) -> &'static str {
             "visit.max.capAurora",
             "The northern lights over the Earth, photographed from the International Space Station.",
         ),
-        "timetable" => t.s(
-            "visit.max.capTimetable",
-            "Consolidated railroad timetables, a broadsheet in the Library of Congress.",
-        ),
+        "timetable" => {
+            t.s("visit.max.capTimetable", "Consolidated railroad timetables, a broadsheet in the Library of Congress.")
+        }
         "brewer" => t.s("visit.max.capBrewer", "The ship John W. Brewer under full sail, about 1845."),
         _ => t.s("visit.max.capGull", "Audubon’s Black-backed Gull, from The Birds of America."),
     }
@@ -258,12 +251,9 @@ fn shape_css(shape: Shape, seed: u32) -> String {
             1.1,
             5,
         ),
-        Shape::Shield => jagged(
-            &[(2.0, 3.0), (50.0, 0.0), (98.0, 4.0), (100.0, 70.0), (52.0, 100.0), (0.0, 72.0)],
-            seed,
-            1.4,
-            10,
-        ),
+        Shape::Shield => {
+            jagged(&[(2.0, 3.0), (50.0, 0.0), (98.0, 4.0), (100.0, 70.0), (52.0, 100.0), (0.0, 72.0)], seed, 1.4, 10)
+        }
     }
 }
 
@@ -403,7 +393,15 @@ fn img(name: &str, sizes: &'static str, eager: bool, mask: Option<String>) -> im
 type Place = [i32; 7];
 
 /// A loose picture in a section's collage. `motion` is empty for one that holds still.
-fn loose(name: &str, at: Place, layer: &str, seed: u32, shape: Shape, eager: bool, motion: &str) -> impl IntoView + use<> {
+fn loose(
+    name: &str,
+    at: Place,
+    layer: &str,
+    seed: u32,
+    shape: Shape,
+    eager: bool,
+    motion: &str,
+) -> impl IntoView + use<> {
     let p = pic(name);
     let mask = (!p.cut).then(|| shape_css(shape, seed));
     let [x, y, w, mx, my, mw, rot] = at;
@@ -453,11 +451,47 @@ fn poster(
 
 /// The pictures the background walls are pasted from.
 const WALL_POOL: [&str; 41] = [
-    "hamngatorne", "situation", "map1755", "stockholm", "timetable", "chicagoplan", "handkerchief", "herringnet",
-    "inkwash", "zodiaque", "amsteamship", "greateastern", "calypso", "farewell", "storacanal", "lindholmen",
-    "hinriksberg", "fishfleet", "racer", "brewer", "mishima", "maisaka", "mitsuke", "collioure", "janetudor",
-    "reckoning", "kungstradgarden", "gustavadolf", "packhus", "station", "floatingdock", "caleuro", "kiteboy",
-    "corbiere", "poseidon", "boattrain", "jamaica", "eddystone", "prussia", "atlascard", "murielcard",
+    "hamngatorne",
+    "situation",
+    "map1755",
+    "stockholm",
+    "timetable",
+    "chicagoplan",
+    "handkerchief",
+    "herringnet",
+    "inkwash",
+    "zodiaque",
+    "amsteamship",
+    "greateastern",
+    "calypso",
+    "farewell",
+    "storacanal",
+    "lindholmen",
+    "hinriksberg",
+    "fishfleet",
+    "racer",
+    "brewer",
+    "mishima",
+    "maisaka",
+    "mitsuke",
+    "collioure",
+    "janetudor",
+    "reckoning",
+    "kungstradgarden",
+    "gustavadolf",
+    "packhus",
+    "station",
+    "floatingdock",
+    "caleuro",
+    "kiteboy",
+    "corbiere",
+    "poseidon",
+    "boattrain",
+    "jamaica",
+    "eddystone",
+    "prussia",
+    "atlascard",
+    "murielcard",
 ];
 
 /// The back layer of a section: a fly-posted wall.
@@ -567,7 +601,15 @@ fn pictogram(kind: &str, seed: u32) -> impl IntoView + use<> {
         .enumerate()
         .map(|(i, s)| view! { <path class="rv-pic-ink" d=scribble(s, seed + i as u32 * 13, 0.35, 0.9)></path> })
         .collect();
-    let blot = blob_path(Blob { seed: seed + 5, cx: 12.0, cy: 12.0, r: 11.0, roughness: 0.24, spikes: 0.08, ..Default::default() });
+    let blot = blob_path(Blob {
+        seed: seed + 5,
+        cx: 12.0,
+        cy: 12.0,
+        r: 11.0,
+        roughness: 0.24,
+        spikes: 0.08,
+        ..Default::default()
+    });
     view! {
         <svg class="rv-pic" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
             <path class="rv-pic-blot" d=blot></path>
@@ -661,7 +703,8 @@ fn street(t: T) -> impl IntoView + use<> {
         .map(|i| view! { <path class="rv-chev" d="M-8 -9L4 0L-8 9" transform=along(f64::from(i) * CHEV_GAP)></path> })
         .collect();
     let hatch = scribble_path(Scribble { seed: 47, x: 206.0, y: 336.0, w: 228.0, h: 78.0, loops: 14 });
-    let here = starburst_path(Star { seed: 49, cx: 412.0, cy: 330.0, r: 24.0, rays: 12, inner: 0.5, jitter: 0.3, t: 0.0 });
+    let here =
+        starburst_path(Star { seed: 49, cx: 412.0, cy: 330.0, r: 24.0, rays: 12, inner: 0.5, jitter: 0.3, t: 0.0 });
     let arrow = arrow_path(Arrow { seed: 61, x1: 500.0, y1: 176.0, x2: 426.0, y2: 314.0, w: 7.0, head: 3.0 });
     let alt = t.s(
         "visit.planAlt",
@@ -743,9 +786,7 @@ fn live(t: T, now: i64) -> Live {
         main: fill(sign.main, sign.main_time),
         sub: fill(sign.sub, sign.sub_time),
         lit: matches!(status, crate::data::hours::Status::Doors { .. } | crate::data::hours::Status::Seating { .. }),
-        clock: t
-            .s("visit.max.clock", "Stockholm {{time}}")
-            .replace("{{time}}", &clock_text(stockholm_now(now).min)),
+        clock: t.s("visit.max.clock", "Stockholm {{time}}").replace("{{time}}", &clock_text(stockholm_now(now).min)),
         sunset: sunset.map_or_else(|| "—".to_owned(), |s| clock_text(s.min)),
         sun_line,
         season: season_at(now),
@@ -798,7 +839,8 @@ fn head(t: T, l: &Live) -> impl IntoView + use<> {
     };
     let ticker = [0, 1].map(|_| view! { <span>{ticks()}</span> }).to_vec();
     let lede_clip = polygon_css(Poly { seed: 16, roughness: 0.18, ..Default::default() });
-    let ribbon = ribbon_path(Ribbon { seed: 14, x1: 4.0, y1: 30.0, x2: 396.0, y2: 30.0, w: 52.0, amp: Some(4.0), t: 0.0 });
+    let ribbon =
+        ribbon_path(Ribbon { seed: 14, x1: 4.0, y1: 30.0, x2: 396.0, y2: 30.0, w: 52.0, amp: Some(4.0), t: 0.0 });
     let lamp = starburst_css(Star { seed: 18, rays: 10, inner: 0.6, jitter: 0.25, ..Default::default() });
     view! {
         <header class="rv-sec rv-head">
@@ -870,8 +912,18 @@ fn map(t: T) -> impl IntoView + use<> {
         cut("fleuve", 30, [46, -3, 9, 40, -1, 20, -4], "drift"),
     ];
     let facts = [
-        (t.s("visit.taxi", "From Centralstationen"), t.s("visit.taxiValue", "About 14 minutes by taxi"), "sun", Shape::Tag),
-        (t.s("visit.parking", "Parking"), t.s("visit.parkingValue", "Four spaces on the apron, first come"), "mint", Shape::Ticket),
+        (
+            t.s("visit.taxi", "From Centralstationen"),
+            t.s("visit.taxiValue", "About 14 minutes by taxi"),
+            "sun",
+            Shape::Tag,
+        ),
+        (
+            t.s("visit.parking", "Parking"),
+            t.s("visit.parkingValue", "Four spaces on the apron, first come"),
+            "mint",
+            Shape::Ticket,
+        ),
         (t.s("visit.phone", "Telephone"), "+46 31 18 14 63", "pink", Shape::Tape),
     ];
     let facts: Vec<_> = facts

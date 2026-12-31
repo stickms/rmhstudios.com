@@ -238,11 +238,12 @@ fn sorts(discs: Vec<Element>) {
                 *axis.borrow_mut() = Some(drawn);
             }
             let place = ["data-order", "data-diameter", "data-temp"][mode.min(2)];
-            for (i, disc) in discs.iter().enumerate() {
+            for disc in &discs {
+                let wait = (number(disc, "data-no") as u32).saturating_sub(1) * 30;
                 for g in within(disc, ".rp-disc-g") {
                     let at = g.get_attribute(place).unwrap_or_default();
                     let Some((x, y)) = at.split_once(' ') else { continue };
-                    let style = format!("transform:translate({x}px, {y}px);transition-delay:{}ms", i * 30);
+                    let style = format!("transform:translate({x}px, {y}px);transition-delay:{wait}ms");
                     set_attr(&g, "style", Some(&style));
                 }
             }

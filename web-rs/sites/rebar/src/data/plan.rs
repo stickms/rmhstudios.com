@@ -66,9 +66,7 @@ pub fn shop_chairs() -> Vec<(f64, f64)> {
 }
 
 pub fn bulbs() -> Vec<(f64, f64)> {
-    (0..4)
-        .flat_map(|r| (0..6).map(move |c| (3.5 + f64::from(c) * 4.8, 2.6 + f64::from(r) * 3.0)))
-        .collect()
+    (0..4).flat_map(|r| (0..6).map(move |c| (3.5 + f64::from(c) * 4.8, 2.6 + f64::from(r) * 3.0))).collect()
 }
 
 /// `viewFor`: the view that frames a room, or the whole sheet.

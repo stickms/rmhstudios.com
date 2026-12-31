@@ -6,9 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use wasm_bindgen::prelude::*;
-use web_sys::{
-    Element, Event, HtmlElement, HtmlInputElement, KeyboardEvent, ScrollBehavior, ScrollToOptions,
-};
+use web_sys::{Element, Event, HtmlElement, HtmlInputElement, KeyboardEvent, ScrollBehavior, ScrollToOptions};
 
 use super::kitchen::{on_motion_change, tier};
 
@@ -230,8 +228,7 @@ fn tick(s: &mut Swing, parts: &Loads, dt: f64) -> bool {
     let v = if dt > 0.0 { (y - before) / dt } else { 0.0 };
     s.last_y = Some(y);
     s.speed += (v - s.speed) * (dt * 10.0).min(1.0);
-    let target =
-        if s.speed.abs() > 6.0 { (-s.speed * 0.9 * 0.0042).clamp(-SWING_MAX, SWING_MAX) } else { 0.0 };
+    let target = if s.speed.abs() > 6.0 { (-s.speed * 0.9 * 0.0042).clamp(-SWING_MAX, SWING_MAX) } else { 0.0 };
     let steps = (dt / (1.0 / 120.0)).ceil().max(1.0);
     for _ in 0..steps as u32 {
         let h = dt / steps;

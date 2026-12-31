@@ -45,7 +45,14 @@ pub struct Course {
     pub signature: bool,
 }
 
-const fn course(id: &'static str, no: u32, technique: Technique, diameter_mm: i32, temp_c: i32, bath_sec: u32) -> Course {
+const fn course(
+    id: &'static str,
+    no: u32,
+    technique: Technique,
+    diameter_mm: i32,
+    temp_c: i32,
+    bath_sec: u32,
+) -> Course {
     Course { id, no, technique, diameter_mm, temp_c, bath_sec, signature: false }
 }
 

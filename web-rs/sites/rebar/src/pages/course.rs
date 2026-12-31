@@ -920,7 +920,7 @@ fn page(id: &'static str) -> AnyView {
     let world_lead = inset(1, 1).pop();
     let title_style = format!(
         "font-size:max(26px, min({size}px, {:.2}vw, 10.5cqi));font-weight:{weight};font-variation-settings:'YEAR' {year}",
-        f64::from(size) / 96.0 * 10.5
+        (f64::from(size) / 96.0 * 10.5 * 100.0).round() / 100.0
     );
     let axes = t
         .with(

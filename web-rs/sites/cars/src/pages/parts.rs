@@ -63,7 +63,7 @@ pub fn words(slug: &str) -> Words {
         "xl" => Words {
             epithet: t.s("model-xl-epithet", "The charabanc"),
             tagline: t.s("model-xl-tagline", "Room for the crew"),
-            blurb: t.s("model-xl-blurb", "A three-row people carrier with a squared-off tail: the tallest, widest body on the road fleet."),
+            blurb: t.s("model-xl-blurb", "A three-row people carrier with a squared-off tail, the tallest, widest body on the road fleet."),
             drivetrain: t.s("model-xl-drivetrain", "Hybrid, all-wheel drive"),
             ancestor: t.s("model-xl-ancestor", "The char-à-bancs"),
             ancestry: t.s("model-xl-ancestry", "A char-à-bancs is a carriage with benches: rows of forward-facing seats for a party on an outing, and later the name of the first motor coaches. XL seats six on three rows, for the trip where everyone arrives together or nobody does."),

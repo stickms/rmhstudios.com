@@ -53,7 +53,12 @@ pub const SHOP_TABLE: Table = Table {
 
 /// The hall's tables, drawn at 50 units to the metre.
 pub fn hall_tables() -> [Table; 6] {
-    std::array::from_fn(|i| Table { x: 62.0 + (i % 3) as f64 * 225.0, y: 104.0 + (i / 3) as f64 * 140.0, w: 150.0, h: 48.0 })
+    std::array::from_fn(|i| Table {
+        x: 62.0 + (i % 3) as f64 * 225.0,
+        y: 104.0 + (i / 3) as f64 * 140.0,
+        w: 150.0,
+        h: 48.0,
+    })
 }
 
 pub fn clamp_guests(mode: DiningMode, n: i64) -> i64 {
@@ -134,7 +139,11 @@ pub fn places_for(mode: DiningMode, n: i64) -> Vec<Place> {
             used[ti] += 1;
             let north = k < 2;
             let x = tb.x + tb.w * if k % 2 == 0 { 0.28 } else { 0.72 };
-            Place { x: r1(x), y: r1(if north { tb.y - 20.0 } else { tb.y + tb.h + 20.0 }), side: if north { -1 } else { 1 } }
+            Place {
+                x: r1(x),
+                y: r1(if north { tb.y - 20.0 } else { tb.y + tb.h + 20.0 }),
+                side: if north { -1 } else { 1 },
+            }
         })
         .collect()
 }

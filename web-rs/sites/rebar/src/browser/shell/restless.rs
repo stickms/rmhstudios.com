@@ -428,10 +428,8 @@ fn flush(walks: &Walks) {
             std::mem::take(&mut state.due).into_iter().filter(|d| d.on.get() && d.el.is_connected()).collect();
         (batch, state.live_version)
     };
-    let stale: Vec<&Rc<Drift>> = batch
-        .iter()
-        .filter(|d| d.stale.get() || d.plan.borrow().is_none() || d.planned.get() != version)
-        .collect();
+    let stale: Vec<&Rc<Drift>> =
+        batch.iter().filter(|d| d.stale.get() || d.plan.borrow().is_none() || d.planned.get() != version).collect();
     if !stale.is_empty() {
         plan(walks, &stale);
     }
@@ -795,10 +793,9 @@ fn changed(walks: &Walks, host: &Element, records: Array) {
         let vw = get(&window(), "innerWidth").as_f64().unwrap_or(0.0);
         for el in added {
             let parent_focus = el.parent_element().and_then(|p| p.closest(FOCUSABLE).ok().flatten()).is_some();
-            if el.is_connected() && el.closest(".rrx-nav").ok().flatten().is_none() && !parent_focus {
-                if host.contains(Some(&el)) {
-                    visit(&walks, &el, vw);
-                }
+            let nav = el.closest(".rrx-nav").ok().flatten().is_some();
+            if el.is_connected() && !nav && !parent_focus && host.contains(Some(&el)) {
+                visit(&walks, &el, vw);
             }
         }
     });

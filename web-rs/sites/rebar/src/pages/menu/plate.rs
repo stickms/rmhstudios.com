@@ -293,8 +293,7 @@ pub fn plate(t: T) -> impl IntoView {
     by_size.sort_by_key(|&i| -COURSES[i].diameter_mm);
     let discs: Vec<_> = by_size
         .into_iter()
-        .enumerate()
-        .map(|(drawn, i)| {
+        .map(|i| {
             let c = &COURSES[i];
             let r = radius(c);
             let name = course_text(t, c.id).name;
@@ -312,7 +311,7 @@ pub fn plate(t: T) -> impl IntoView {
                 <a href=format!("/rebar-rutabaga/menu/{}", c.id) class="rp-disc" aria-label=label
                     data-hot=if hot { "true" } else { "false" } data-no=c.no data-mm=c.diameter_mm data-name=named(c)>
                     <g class="rp-disc-g"
-                        style=format!("transform:translate({x}px, {y}px);transition-delay:{}ms", drawn * 30)
+                        style=format!("transform:translate({x}px, {y}px);transition-delay:{}ms", i * 30)
                         data-order=at(0) data-diameter=at(1) data-temp=at(2)>
                         <path class="rp-disc-hit" d=disc_path(f64::max(r + 4.0, 22.0), c.no * 13, 0.0) fill="transparent"></path>
                         <path class="rp-disc-ring" d=disc_path(r + 6.0, c.no * 17 + 3, 0.0) fill="none"

@@ -6,24 +6,24 @@
 
 mod restless;
 
+// Pages' own scripts include it too (their `super::` paths expect it beside them).
+#[allow(dead_code, clippy::duplicate_mod)]
 #[path = "../data/hours.rs"]
-#[allow(dead_code)]
 pub mod hours;
 #[path = "../data/intl.rs"]
 #[allow(dead_code)]
 pub mod intl;
 #[path = "../data/menu.rs"]
-#[allow(dead_code)]
+#[allow(dead_code, unused_imports)]
 mod menu;
-#[path = "../organic.rs"]
-#[allow(dead_code)]
-pub mod organic;
 #[path = "../data/pages.rs"]
 #[allow(dead_code)]
 mod pages;
 #[path = "../data/prices.rs"]
 #[allow(dead_code)]
 mod prices;
+
+pub(super) use crate::organic;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -87,9 +87,11 @@ pub fn low_end() -> bool {
     below("deviceMemory", 4.0) || below("hardwareConcurrency", 3.0)
 }
 
+type Listener = Rc<dyn Fn(Tier)>;
+
 thread_local! {
     static TIER: Cell<Tier> = const { Cell::new(Tier::Still) };
-    static ON_TIER: RefCell<Vec<Rc<dyn Fn(Tier)>>> = const { RefCell::new(Vec::new()) };
+    static ON_TIER: RefCell<Vec<Listener>> = const { RefCell::new(Vec::new()) };
 }
 
 pub fn tier() -> Tier {
@@ -377,8 +379,7 @@ fn menu_overlay() {
     else {
         return;
     };
-    let state =
-        Rc::new(Menu { toggle, menu, label, open: Cell::new(false), overflow: RefCell::new(String::new()) });
+    let state = Rc::new(Menu { toggle, menu, label, open: Cell::new(false), overflow: RefCell::new(String::new()) });
     let clicked = state.clone();
     on(&state.toggle, "click", move |_| clicked.set(!clicked.open.get()));
     for link in within(&state.menu, "a") {
@@ -462,9 +463,8 @@ fn leaving(event: &MouseEvent) -> Option<(Element, String)> {
         return None;
     }
     // A file (a picture's credits) is not a page.
-    let file = path.rsplit_once('.').is_some_and(|(_, ext)| {
-        !ext.is_empty() && ext.chars().all(|c| c.is_ascii_alphanumeric())
-    });
+    let file =
+        path.rsplit_once('.').is_some_and(|(_, ext)| !ext.is_empty() && ext.chars().all(|c| c.is_ascii_alphanumeric()));
     let here = location.pathname().ok()?;
     (!file && path.trim_end_matches('/') != here.trim_end_matches('/')).then_some((link, path))
 }
@@ -532,7 +532,9 @@ fn tonight() {
             Status::Doors { seating, start } => {
                 say(if seating == 0 { "data-doors1" } else { "data-doors2" }, None, start)
             }
-            Status::Seating { seating, .. } => say(if seating == 0 { "data-seating1" } else { "data-seating2" }, None, 0),
+            Status::Seating { seating, .. } => {
+                say(if seating == 0 { "data-seating1" } else { "data-seating2" }, None, 0)
+            }
             Status::Done { next, doors } => say("data-done", Some(next), doors),
             Status::Private { next, doors } => say("data-private", Some(next), doors),
             Status::Closed { next, doors, .. } => say("data-shut", Some(next), doors),
@@ -552,9 +554,8 @@ fn strip() {
         return;
     };
     let draw = |front: &Element, back: &Element, t_front: f64, t_back: f64| {
-        let path = |seed, h, tear, per_side, t| {
-            torn_rect_path(Torn { seed, w: 1200.0, h, tear: Some(tear), per_side, t })
-        };
+        let path =
+            |seed, h, tear, per_side, t| torn_rect_path(Torn { seed, w: 1200.0, h, tear: Some(tear), per_side, t });
         set_attr(front, "d", Some(&path(401, 96.0, 11.0, 56, t_front)));
         set_attr(back, "d", Some(&path(402, 112.0, 16.0, 44, t_back)));
     };

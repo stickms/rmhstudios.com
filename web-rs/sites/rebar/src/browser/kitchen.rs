@@ -49,8 +49,8 @@ fn low_end() -> bool {
 }
 
 /// Calls `run` when the reader turns Still on or off.
-pub(super) fn on_motion_change(mut run: impl FnMut() + 'static) {
-    let changed = Closure::<dyn FnMut()>::new(move || run());
+pub(super) fn on_motion_change(run: impl FnMut() + 'static) {
+    let changed = Closure::<dyn FnMut()>::new(run);
     let Ok(observer) = MutationObserver::new(changed.as_ref().unchecked_ref()) else { return };
     let options = MutationObserverInit::new();
     options.set_attributes(true);
@@ -131,10 +131,10 @@ fn show_board(root: &Element) {
         say(root, "done", &[("time", &time)])
     };
     // A live region says a text again each time it is written, so only a change is.
-    if let Some(at) = brand::one(".rk-board-line") {
-        if at.text_content().as_deref() != Some(&line) {
-            at.set_text_content(Some(&line));
-        }
+    if let Some(at) = brand::one(".rk-board-line")
+        && at.text_content().as_deref() != Some(&line)
+    {
+        at.set_text_content(Some(&line));
     }
     for (at, docket) in brand::all(".rk-pass").iter().zip(board.dockets) {
         brand::set_attr(at, "data-pass", Some(docket.kind()));
@@ -233,16 +233,7 @@ struct Feel {
 }
 
 fn bar_d(seed: u32, t: f64, bend: f64) -> String {
-    wobble_line(Wobble {
-        seed,
-        x1: 0.0,
-        y1: 20.0,
-        x2: 1000.0,
-        y2: 20.0,
-        amp: Some(5.0 + bend),
-        step: Some(20.0),
-        t,
-    })
+    wobble_line(Wobble { seed, x1: 0.0, y1: 20.0, x2: 1000.0, y2: 20.0, amp: Some(5.0 + bend), step: Some(20.0), t })
 }
 
 fn draw_bar(bar: &Bar, t: f64, bend: f64) {

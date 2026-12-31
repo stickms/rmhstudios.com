@@ -17,7 +17,8 @@ fn grouped(code: &str, n: u64) -> String {
     let mut out = String::new();
     for (at, digit) in digits.chars().enumerate() {
         let left = digits.len() - at;
-        let breaks = at > 0 && if code == "hi" { left == 3 || (left > 3 && left % 2 == 1) } else { left % 3 == 0 };
+        let breaks = at > 0
+            && if code == "hi" { left == 3 || (left > 3 && !left.is_multiple_of(2)) } else { left.is_multiple_of(3) };
         if breaks {
             out.push_str(mark);
         }
@@ -44,7 +45,7 @@ pub fn kronor(code: &str, amount: i64) -> String {
 pub fn one_decimal(code: &str, value: f64) -> String {
     let tenths = (value * 10.0).round() as u64;
     let mut out = grouped(code, tenths / 10);
-    if tenths % 10 != 0 {
+    if !tenths.is_multiple_of(10) {
         out.push(if matches!(code, "es" | "fr" | "pt" | "ru") { ',' } else { '.' });
         out.push_str(&(tenths % 10).to_string());
     }
@@ -74,7 +75,20 @@ pub fn day_name(code: &str, dow: u32, day: u32, month: u32) -> String {
         "ar" => (
             "{w}، {d} {m}",
             ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
-            ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+            [
+                "يناير",
+                "فبراير",
+                "مارس",
+                "أبريل",
+                "مايو",
+                "يونيو",
+                "يوليو",
+                "أغسطس",
+                "سبتمبر",
+                "أكتوبر",
+                "نوفمبر",
+                "ديسمبر",
+            ],
         ),
         "hi" => (
             "{w}, {d} {m}",
@@ -84,22 +98,74 @@ pub fn day_name(code: &str, dow: u32, day: u32, month: u32) -> String {
         "es" => (
             "{w}, {d} de {m}",
             ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
-            ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+            [
+                "enero",
+                "febrero",
+                "marzo",
+                "abril",
+                "mayo",
+                "junio",
+                "julio",
+                "agosto",
+                "septiembre",
+                "octubre",
+                "noviembre",
+                "diciembre",
+            ],
         ),
         "fr" => (
             "{w} {d} {m}",
             ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
-            ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+            [
+                "janvier",
+                "février",
+                "mars",
+                "avril",
+                "mai",
+                "juin",
+                "juillet",
+                "août",
+                "septembre",
+                "octobre",
+                "novembre",
+                "décembre",
+            ],
         ),
         "pt" => (
             "{w}, {d} de {m}",
             ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"],
-            ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+            [
+                "janeiro",
+                "fevereiro",
+                "março",
+                "abril",
+                "maio",
+                "junho",
+                "julho",
+                "agosto",
+                "setembro",
+                "outubro",
+                "novembro",
+                "dezembro",
+            ],
         ),
         "ru" => (
             "{w}, {d} {m}",
             ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"],
-            ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+            [
+                "января",
+                "февраля",
+                "марта",
+                "апреля",
+                "мая",
+                "июня",
+                "июля",
+                "августа",
+                "сентября",
+                "октября",
+                "ноября",
+                "декабря",
+            ],
         ),
         "ja" => (
             "{m}月{d}日{w}",
@@ -109,7 +175,20 @@ pub fn day_name(code: &str, dow: u32, day: u32, month: u32) -> String {
         _ => (
             "{w} {d} {m}",
             ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-            ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+            [
+                "January",
+                "February",
+                "March",
+                "April",
+                "May",
+                "June",
+                "July",
+                "August",
+                "September",
+                "October",
+                "November",
+                "December",
+            ],
         ),
     };
     pattern

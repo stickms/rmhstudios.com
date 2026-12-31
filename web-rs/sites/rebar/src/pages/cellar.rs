@@ -8,12 +8,13 @@ use std::fmt::Write;
 
 use leptos::prelude::*;
 use site_ui::Address;
-use site_ui::i18n::{Locale, T, use_t};
+use site_ui::i18n::{T, use_t};
 use site_ui::pages::{Answers, Drawn, drawn};
 
+use super::menu::words::{course_text, juice_pairing};
 use crate::data::cellar_strata::{
-    BOTTLE_REGIONS, FIELD_H, FIELD_W, STORE_DEPTH_M, STRATA, Speck, WATER_DEPTH_M, bottle_specks, rack_depth, speck_path,
-    temp_at_depth,
+    BOTTLE_REGIONS, FIELD_H, FIELD_W, STORE_DEPTH_M, STRATA, Speck, WATER_DEPTH_M, bottle_specks, rack_depth,
+    speck_path, temp_at_depth,
 };
 use crate::data::menu::COURSES;
 use crate::data::prices::{JUICE_PAIRING_SEK, WINE_PAIRING_SEK};
@@ -22,53 +23,11 @@ use crate::organic::{
     jitter_polygon_css, js_round, polygon_css, ribbon_path, rng, scribble_path, splat_path, starburst_path, tape_css,
     wobble_line,
 };
-use crate::shell::kronor;
+use crate::shell::{kronor, one_decimal};
 
 const DIR: &str = "/rebar-rutabaga/collage/cellar";
 
 // ── words ────────────────────────────────────────────────────────────────
-
-fn course_name(t: T, id: &str) -> &'static str {
-    match id {
-        "birch-caviar" => t.s("course.birch-caviar.name", "Birch Sap Caviar"),
-        "rye-espuma" => t.s("course.rye-espuma.name", "Rye Air, Cultured Butter Gel"),
-        "oyster-reverse" => t.s("course.oyster-reverse.name", "Oyster, Reverse-Spherified"),
-        "rutabaga-400" => t.s("course.rutabaga-400.name", "Rutabaga Sphere, 400 Days"),
-        "cod-nitro" => t.s("course.cod-nitro.name", "Cod Collar, Koji, Nitro"),
-        "marrow-pearls" => t.s("course.marrow-pearls.name", "Bone Marrow Pearls, Lingonberry"),
-        "reindeer-smoke" => t.s("course.reindeer-smoke.name", "Reindeer, Juniper Smoke Sphere"),
-        "cloudberry-frozen" => t.s("course.cloudberry-frozen.name", "Cloudberry, Frozen Reverse"),
-        _ => t.s("course.gravel.name", "Gravel"),
-    }
-}
-
-fn course_pairing(t: T, id: &str) -> &'static str {
-    match id {
-        "birch-caviar" => t.s("course.birch-caviar.pairing", "None. It would be in the way."),
-        "rye-espuma" => t.s("course.rye-espuma.pairing", "Pilsner, Bruket Bryggeri"),
-        "oyster-reverse" => t.s("course.oyster-reverse.pairing", "Riesling, Mosel 2021"),
-        "rutabaga-400" => t.s("course.rutabaga-400.pairing", "Savagnin, Jura 2018"),
-        "cod-nitro" => t.s("course.cod-nitro.pairing", "Chablis 1er Cru, 2020"),
-        "marrow-pearls" => t.s("course.marrow-pearls.pairing", "Blaufränkisch, Burgenland 2019"),
-        "reindeer-smoke" => t.s("course.reindeer-smoke.pairing", "Syrah, Northern Rhône 2018"),
-        "cloudberry-frozen" => t.s("course.cloudberry-frozen.pairing", "Sea buckthorn kombucha"),
-        _ => t.s("course.gravel.pairing", "Coffee, Kaffeverket"),
-    }
-}
-
-fn juice_pairing(t: T, id: &str) -> &'static str {
-    match id {
-        "birch-caviar" => t.s("juice.birch-caviar", "Cold birch sap, unreduced"),
-        "rye-espuma" => t.s("juice.rye-espuma", "Kvass from the bread course’s own starter"),
-        "oyster-reverse" => t.s("juice.oyster-reverse", "Green apple and sorrel, pressed at four"),
-        "rutabaga-400" => t.s("juice.rutabaga-400", "Roasted rutabaga tea, salted"),
-        "cod-nitro" => t.s("juice.cod-nitro", "Fermented pear and celeriac"),
-        "marrow-pearls" => t.s("juice.marrow-pearls", "Lingonberry and black pepper shrub"),
-        "reindeer-smoke" => t.s("juice.reindeer-smoke", "Juniper and blackcurrant leaf"),
-        "cloudberry-frozen" => t.s("juice.cloudberry-frozen", "Sea buckthorn kombucha, dry"),
-        _ => t.s("juice.gravel", "Cold-brewed coffee, Kaffeverket"),
-    }
-}
 
 /// The ground at a layer: its name and one true thing about it.
 fn stratum_text(t: T, id: &str) -> (&'static str, &'static str) {
@@ -85,15 +44,69 @@ fn stratum_text(t: T, id: &str) -> (&'static str, &'static str) {
 /// A rack's grape, soil, juice fruit and note.
 fn rack_text(t: T, id: &str) -> [&'static str; 4] {
     match id {
-        "birch-caviar" => [t.s("cellar.max.rack.birch-caviar.grape", "No wine, so no grape"), t.s("cellar.max.rack.birch-caviar.soil", "Stony till under the birches north of Alingsås"), t.s("cellar.max.rack.birch-caviar.fruit", "Silver birch sap (Betula pendula)"), t.s("cellar.max.rack.birch-caviar.note", "The sap is drawn the same eleven days as the caviar’s, and poured cold.")],
-        "rye-espuma" => [t.s("cellar.max.rack.rye-espuma.grape", "No grape: barley and hops"), t.s("cellar.max.rack.rye-espuma.soil", "Clay plain of Västergötland"), t.s("cellar.max.rack.rye-espuma.fruit", "Rye (Secale cereale)"), t.s("cellar.max.rack.rye-espuma.note", "The one brewed glass of the night, because the course is bread.")],
-        "oyster-reverse" => [t.s("cellar.max.rack.oyster-reverse.grape", "Riesling"), t.s("cellar.max.rack.oyster-reverse.soil", "Blue Devonian slate"), t.s("cellar.max.rack.oyster-reverse.fruit", "Green apple and sorrel"), t.s("cellar.max.rack.oyster-reverse.note", "All acid and stone, which is what an oyster asks of a glass.")],
-        "rutabaga-400" => [t.s("cellar.max.rack.rutabaga-400.grape", "Savagnin"), t.s("cellar.max.rack.rutabaga-400.soil", "Grey Jura marl"), t.s("cellar.max.rack.rutabaga-400.fruit", "Rutabaga, roasted (Brassica napus)"), t.s("cellar.max.rack.rutabaga-400.note", "Nutty and a little oxidised; it meets the 400 days halfway.")],
-        "cod-nitro" => [t.s("cellar.max.rack.cod-nitro.grape", "Chardonnay"), t.s("cellar.max.rack.cod-nitro.soil", "Kimmeridgian limestone and clay, full of fossil oyster shells"), t.s("cellar.max.rack.cod-nitro.fruit", "Pear and celeriac"), t.s("cellar.max.rack.cod-nitro.note", "Cold and chalky; the frozen butter needs its acid.")],
-        "marrow-pearls" => [t.s("cellar.max.rack.marrow-pearls.grape", "Blaufränkisch"), t.s("cellar.max.rack.marrow-pearls.soil", "Heavy loam and clay of Mittelburgenland"), t.s("cellar.max.rack.marrow-pearls.fruit", "Lingonberry (Vaccinium vitis-idaea)"), t.s("cellar.max.rack.marrow-pearls.note", "Dark fruit and pepper, to stand beside the sour berries.")],
-        "reindeer-smoke" => [t.s("cellar.max.rack.reindeer-smoke.grape", "Syrah"), t.s("cellar.max.rack.reindeer-smoke.soil", "Granite"), t.s("cellar.max.rack.reindeer-smoke.fruit", "Juniper and blackcurrant leaf"), t.s("cellar.max.rack.reindeer-smoke.note", "Granite under those vines, granite and gneiss under this hall.")],
-        "cloudberry-frozen" => [t.s("cellar.max.rack.cloudberry-frozen.grape", "No grape: sea buckthorn"), t.s("cellar.max.rack.cloudberry-frozen.soil", "Sand and gravel by the sea"), t.s("cellar.max.rack.cloudberry-frozen.fruit", "Sea buckthorn (Hippophae rhamnoides)"), t.s("cellar.max.rack.cloudberry-frozen.note", "The same glass both ways. No wine is cold enough for the cloudberry.")],
-        _ => [t.s("cellar.max.rack.gravel.grape", "No grape: coffee (Coffea arabica)"), t.s("cellar.max.rack.gravel.soil", "Volcanic loam, this season’s beans"), t.s("cellar.max.rack.gravel.fruit", "Coffee cherry, roasted"), t.s("cellar.max.rack.gravel.note", "Roasted the week it is poured, by Kaffeverket.")],
+        "birch-caviar" => [
+            t.s("cellar.max.rack.birch-caviar.grape", "No wine, so no grape"),
+            t.s("cellar.max.rack.birch-caviar.soil", "Stony till under the birches north of Alingsås"),
+            t.s("cellar.max.rack.birch-caviar.fruit", "Silver birch sap (Betula pendula)"),
+            t.s(
+                "cellar.max.rack.birch-caviar.note",
+                "The sap is drawn the same eleven days as the caviar’s, and poured cold.",
+            ),
+        ],
+        "rye-espuma" => [
+            t.s("cellar.max.rack.rye-espuma.grape", "No grape: barley and hops"),
+            t.s("cellar.max.rack.rye-espuma.soil", "Clay plain of Västergötland"),
+            t.s("cellar.max.rack.rye-espuma.fruit", "Rye (Secale cereale)"),
+            t.s("cellar.max.rack.rye-espuma.note", "The one brewed glass of the night, because the course is bread."),
+        ],
+        "oyster-reverse" => [
+            t.s("cellar.max.rack.oyster-reverse.grape", "Riesling"),
+            t.s("cellar.max.rack.oyster-reverse.soil", "Blue Devonian slate"),
+            t.s("cellar.max.rack.oyster-reverse.fruit", "Green apple and sorrel"),
+            t.s("cellar.max.rack.oyster-reverse.note", "All acid and stone, which is what an oyster asks of a glass."),
+        ],
+        "rutabaga-400" => [
+            t.s("cellar.max.rack.rutabaga-400.grape", "Savagnin"),
+            t.s("cellar.max.rack.rutabaga-400.soil", "Grey Jura marl"),
+            t.s("cellar.max.rack.rutabaga-400.fruit", "Rutabaga, roasted (Brassica napus)"),
+            t.s("cellar.max.rack.rutabaga-400.note", "Nutty and a little oxidised; it meets the 400 days halfway."),
+        ],
+        "cod-nitro" => [
+            t.s("cellar.max.rack.cod-nitro.grape", "Chardonnay"),
+            t.s("cellar.max.rack.cod-nitro.soil", "Kimmeridgian limestone and clay, full of fossil oyster shells"),
+            t.s("cellar.max.rack.cod-nitro.fruit", "Pear and celeriac"),
+            t.s("cellar.max.rack.cod-nitro.note", "Cold and chalky; the frozen butter needs its acid."),
+        ],
+        "marrow-pearls" => [
+            t.s("cellar.max.rack.marrow-pearls.grape", "Blaufränkisch"),
+            t.s("cellar.max.rack.marrow-pearls.soil", "Heavy loam and clay of Mittelburgenland"),
+            t.s("cellar.max.rack.marrow-pearls.fruit", "Lingonberry (Vaccinium vitis-idaea)"),
+            t.s("cellar.max.rack.marrow-pearls.note", "Dark fruit and pepper, to stand beside the sour berries."),
+        ],
+        "reindeer-smoke" => [
+            t.s("cellar.max.rack.reindeer-smoke.grape", "Syrah"),
+            t.s("cellar.max.rack.reindeer-smoke.soil", "Granite"),
+            t.s("cellar.max.rack.reindeer-smoke.fruit", "Juniper and blackcurrant leaf"),
+            t.s(
+                "cellar.max.rack.reindeer-smoke.note",
+                "Granite under those vines, granite and gneiss under this hall.",
+            ),
+        ],
+        "cloudberry-frozen" => [
+            t.s("cellar.max.rack.cloudberry-frozen.grape", "No grape: sea buckthorn"),
+            t.s("cellar.max.rack.cloudberry-frozen.soil", "Sand and gravel by the sea"),
+            t.s("cellar.max.rack.cloudberry-frozen.fruit", "Sea buckthorn (Hippophae rhamnoides)"),
+            t.s(
+                "cellar.max.rack.cloudberry-frozen.note",
+                "The same glass both ways. No wine is cold enough for the cloudberry.",
+            ),
+        ],
+        _ => [
+            t.s("cellar.max.rack.gravel.grape", "No grape: coffee (Coffea arabica)"),
+            t.s("cellar.max.rack.gravel.soil", "Volcanic loam, this season’s beans"),
+            t.s("cellar.max.rack.gravel.fruit", "Coffee cherry, roasted"),
+            t.s("cellar.max.rack.gravel.note", "Roasted the week it is poured, by Kaffeverket."),
+        ],
     }
 }
 
@@ -136,18 +149,6 @@ fn caption(t: T, name: &str) -> &'static str {
         "caulophryne" => t.s("cellar.max.cap.caulophryne", "Caulophryne, a fanfin anglerfish."),
         _ => "",
     }
-}
-
-/// A whole number as `Intl.NumberFormat` groups it in the page's language.
-fn counted(n: usize) -> String {
-    let mark = match Locale::current().code {
-        "es" if n < 10_000 => "",
-        "es" | "pt" => ".",
-        "fr" => "\u{202f}",
-        "ru" => "\u{a0}",
-        _ => ",",
-    };
-    if n < 1000 { n.to_string() } else { format!("{}{mark}{:03}", n / 1000, n % 1000) }
 }
 
 /// Broken at its sentences, so no run of words is a wall.
@@ -208,6 +209,7 @@ fn field_of(seed: u32, tear: f64, class: &str) -> impl IntoView + use<> {
 }
 
 /// One stratum's upper edge: `(seed, y, amp)`.
+#[allow(clippy::approx_constant)] // 6.28 as the TypeScript has it
 fn band_path(seed: u32, y: f64, amp: f64) -> String {
     let mut r = rng(seed);
     let waves = [(1.3, 1.0), (2.9, 0.55), (6.1, 0.3), (13.7, 0.14)].map(|(k, a)| {
@@ -271,8 +273,22 @@ fn bubbles(seed: u32, n: u32, tone: &str) -> impl IntoView + use<> {
 /// A wine bottle drawn by hand.
 fn rack_bottle(seed: u32, tone: &str) -> impl IntoView + use<> {
     const OUTLINE: [Pt; 16] = [
-        (44.0, 2.0), (56.0, 2.0), (56.0, 8.0), (55.0, 30.0), (58.0, 38.0), (66.0, 46.0), (70.0, 56.0), (70.0, 96.0),
-        (64.0, 99.0), (36.0, 99.0), (30.0, 96.0), (30.0, 56.0), (34.0, 46.0), (42.0, 38.0), (45.0, 30.0), (44.0, 8.0),
+        (44.0, 2.0),
+        (56.0, 2.0),
+        (56.0, 8.0),
+        (55.0, 30.0),
+        (58.0, 38.0),
+        (66.0, 46.0),
+        (70.0, 56.0),
+        (70.0, 96.0),
+        (64.0, 99.0),
+        (36.0, 99.0),
+        (30.0, 96.0),
+        (30.0, 56.0),
+        (34.0, 46.0),
+        (42.0, 38.0),
+        (45.0, 30.0),
+        (44.0, 8.0),
     ];
     let mut r = rng(seed);
     let mut points = Vec::with_capacity(96);
@@ -448,21 +464,133 @@ const fn mark(k: &'static str, x: f64, y: f64, w: f64, c: &'static str, r: f64, 
 }
 
 const HERO_GROUNDS: [Spot; 3] = [
-    Spot { n: "bg-arch", x: -6.0, y: -2.0, w: 96.0, xm: Some(-18.0), ym: Some(-1.0), wm: Some(150.0), r: -2.4, h: 58.0, hm: Some(46.0), ..SPOT },
-    Spot { n: "bg-market", x: 30.0, y: 40.0, w: 78.0, xm: Some(-8.0), ym: Some(40.0), wm: Some(128.0), r: 3.1, h: 62.0, hm: Some(34.0), ..SPOT },
-    Spot { n: "bg-pier", x: -10.0, y: 64.0, w: 54.0, xm: Some(-26.0), ym: Some(68.0), wm: Some(140.0), r: -4.2, h: 40.0, hm: Some(36.0), ..SPOT },
+    Spot {
+        n: "bg-arch",
+        x: -6.0,
+        y: -2.0,
+        w: 96.0,
+        xm: Some(-18.0),
+        ym: Some(-1.0),
+        wm: Some(150.0),
+        r: -2.4,
+        h: 58.0,
+        hm: Some(46.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-market",
+        x: 30.0,
+        y: 40.0,
+        w: 78.0,
+        xm: Some(-8.0),
+        ym: Some(40.0),
+        wm: Some(128.0),
+        r: 3.1,
+        h: 62.0,
+        hm: Some(34.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-pier",
+        x: -10.0,
+        y: 64.0,
+        w: 54.0,
+        xm: Some(-26.0),
+        ym: Some(68.0),
+        wm: Some(140.0),
+        r: -4.2,
+        h: 40.0,
+        hm: Some(36.0),
+        ..SPOT
+    },
 ];
 const HERO_MID: [Spot; 5] = [
-    Spot { n: "insects", x: 60.0, y: 6.0, w: 22.0, xm: Some(50.0), ym: Some(3.0), wm: Some(46.0), mo: "crawl", d: 1, ..SPOT },
-    Spot { n: "grapevines", x: 1.0, y: 62.0, w: 9.0, xm: Some(82.0), ym: Some(50.0), wm: Some(16.0), mo: "sway", ..SPOT },
-    Spot { n: "treeroot", x: 89.0, y: 58.0, w: 10.0, xm: Some(78.0), ym: Some(66.0), wm: Some(22.0), mo: "drift", d: 2, ..SPOT },
-    Spot { n: "kantharos", x: 70.0, y: 84.0, w: 11.0, xm: Some(60.0), ym: Some(88.0), wm: Some(26.0), mo: "pulse", d: 3, ..SPOT },
+    Spot {
+        n: "insects",
+        x: 60.0,
+        y: 6.0,
+        w: 22.0,
+        xm: Some(50.0),
+        ym: Some(3.0),
+        wm: Some(46.0),
+        mo: "crawl",
+        d: 1,
+        ..SPOT
+    },
+    Spot {
+        n: "grapevines",
+        x: 1.0,
+        y: 62.0,
+        w: 9.0,
+        xm: Some(82.0),
+        ym: Some(50.0),
+        wm: Some(16.0),
+        mo: "sway",
+        ..SPOT
+    },
+    Spot {
+        n: "treeroot",
+        x: 89.0,
+        y: 58.0,
+        w: 10.0,
+        xm: Some(78.0),
+        ym: Some(66.0),
+        wm: Some(22.0),
+        mo: "drift",
+        d: 2,
+        ..SPOT
+    },
+    Spot {
+        n: "kantharos",
+        x: 70.0,
+        y: 84.0,
+        w: 11.0,
+        xm: Some(60.0),
+        ym: Some(88.0),
+        wm: Some(26.0),
+        mo: "pulse",
+        d: 3,
+        ..SPOT
+    },
     Spot { n: "snuff", x: 46.0, y: 88.0, w: 7.0, xm: Some(6.0), ym: Some(90.0), wm: Some(18.0), mo: "drift", ..SPOT },
 ];
 const HERO_FORE: [Spot; 3] = [
-    Spot { n: "amphora2", x: 52.0, y: 33.0, w: 8.0, xm: Some(80.0), ym: Some(18.0), wm: Some(18.0), r: 6.0, mo: "sway", ..SPOT },
-    Spot { n: "scarab", x: 1.0, y: 47.0, w: 6.0, xm: Some(2.0), ym: Some(40.0), wm: Some(14.0), r: -14.0, mo: "crawl", ..SPOT },
-    Spot { n: "cabbage", x: 91.0, y: 28.0, w: 8.0, xm: Some(84.0), ym: Some(58.0), wm: Some(16.0), mo: "pulse", tape: true, ..SPOT },
+    Spot {
+        n: "amphora2",
+        x: 52.0,
+        y: 33.0,
+        w: 8.0,
+        xm: Some(80.0),
+        ym: Some(18.0),
+        wm: Some(18.0),
+        r: 6.0,
+        mo: "sway",
+        ..SPOT
+    },
+    Spot {
+        n: "scarab",
+        x: 1.0,
+        y: 47.0,
+        w: 6.0,
+        xm: Some(2.0),
+        ym: Some(40.0),
+        wm: Some(14.0),
+        r: -14.0,
+        mo: "crawl",
+        ..SPOT
+    },
+    Spot {
+        n: "cabbage",
+        x: 91.0,
+        y: 28.0,
+        w: 8.0,
+        xm: Some(84.0),
+        ym: Some(58.0),
+        wm: Some(16.0),
+        mo: "pulse",
+        tape: true,
+        ..SPOT
+    },
 ];
 const HERO_MARKS: [Mark; 7] = [
     mark("star", 30.0, 2.0, 8.0, "yellow", 8.0, false),
@@ -474,24 +602,147 @@ const HERO_MARKS: [Mark; 7] = [
     mark("arrow", 40.0, 76.0, 12.0, "cream", 160.0, true),
 ];
 const RACKS_GROUNDS: [Spot; 3] = [
-    Spot { n: "bg-racks", x: -8.0, y: -1.0, w: 112.0, xm: Some(0.0), ym: Some(0.0), wm: Some(170.0), r: 2.6, h: 44.0, hm: Some(35.0), ..SPOT },
-    Spot { n: "bg-pier", x: 16.0, y: 31.0, w: 94.0, xm: Some(0.0), ym: Some(34.0), wm: Some(170.0), r: -3.4, h: 72.0, hm: Some(34.0), ..SPOT },
-    Spot { n: "bg-well", x: -12.0, y: 52.0, w: 82.0, xm: Some(-8.0), ym: Some(65.0), wm: Some(170.0), r: 4.1, h: 52.0, hm: Some(36.0), ..SPOT },
+    Spot {
+        n: "bg-racks",
+        x: -8.0,
+        y: -1.0,
+        w: 112.0,
+        xm: Some(0.0),
+        ym: Some(0.0),
+        wm: Some(170.0),
+        r: 2.6,
+        h: 44.0,
+        hm: Some(35.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-pier",
+        x: 16.0,
+        y: 31.0,
+        w: 94.0,
+        xm: Some(0.0),
+        ym: Some(34.0),
+        wm: Some(170.0),
+        r: -3.4,
+        h: 72.0,
+        hm: Some(34.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-well",
+        x: -12.0,
+        y: 52.0,
+        w: 82.0,
+        xm: Some(-8.0),
+        ym: Some(65.0),
+        wm: Some(170.0),
+        r: 4.1,
+        h: 52.0,
+        hm: Some(36.0),
+        ..SPOT
+    },
 ];
 const RACKS_MID: [Spot; 9] = [
-    Spot { n: "joseon", x: 88.0, y: 13.0, w: 9.0, xm: Some(76.0), ym: Some(12.0), wm: Some(20.0), mo: "drift", d: 2, ..SPOT },
-    Spot { n: "romanbottle", x: 1.0, y: 22.0, w: 10.0, xm: Some(2.0), ym: Some(24.0), wm: Some(20.0), mo: "sway", ..SPOT },
-    Spot { n: "glassbottle", x: 89.0, y: 33.0, w: 9.0, xm: Some(80.0), ym: Some(34.0), wm: Some(18.0), mo: "pulse", d: 1, ..SPOT },
+    Spot {
+        n: "joseon",
+        x: 88.0,
+        y: 13.0,
+        w: 9.0,
+        xm: Some(76.0),
+        ym: Some(12.0),
+        wm: Some(20.0),
+        mo: "drift",
+        d: 2,
+        ..SPOT
+    },
+    Spot {
+        n: "romanbottle",
+        x: 1.0,
+        y: 22.0,
+        w: 10.0,
+        xm: Some(2.0),
+        ym: Some(24.0),
+        wm: Some(20.0),
+        mo: "sway",
+        ..SPOT
+    },
+    Spot {
+        n: "glassbottle",
+        x: 89.0,
+        y: 33.0,
+        w: 9.0,
+        xm: Some(80.0),
+        ym: Some(34.0),
+        wm: Some(18.0),
+        mo: "pulse",
+        d: 1,
+        ..SPOT
+    },
     Spot { n: "mercury", x: 2.0, y: 42.0, w: 6.0, xm: Some(4.0), ym: Some(45.0), wm: Some(12.0), mo: "sway", ..SPOT },
-    Spot { n: "pharmacy", x: 88.0, y: 52.0, w: 10.0, xm: Some(78.0), ym: Some(55.0), wm: Some(20.0), mo: "drift", d: 3, ..SPOT },
+    Spot {
+        n: "pharmacy",
+        x: 88.0,
+        y: 52.0,
+        w: 10.0,
+        xm: Some(78.0),
+        ym: Some(55.0),
+        wm: Some(20.0),
+        mo: "drift",
+        d: 3,
+        ..SPOT
+    },
     Spot { n: "cooler", x: 0.0, y: 61.0, w: 12.0, xm: Some(2.0), ym: Some(64.0), wm: Some(24.0), mo: "pulse", ..SPOT },
-    Spot { n: "bizen", x: 86.0, y: 69.0, w: 13.0, xm: Some(72.0), ym: Some(73.0), wm: Some(28.0), mo: "drift", d: 2, ..SPOT },
+    Spot {
+        n: "bizen",
+        x: 86.0,
+        y: 69.0,
+        w: 13.0,
+        xm: Some(72.0),
+        ym: Some(73.0),
+        wm: Some(28.0),
+        mo: "drift",
+        d: 2,
+        ..SPOT
+    },
     Spot { n: "achira", x: 1.0, y: 79.0, w: 11.0, xm: Some(4.0), ym: Some(82.0), wm: Some(22.0), mo: "pulse", ..SPOT },
-    Spot { n: "corkscrew", x: 58.0, y: 95.5, w: 22.0, xm: Some(40.0), ym: Some(97.0), wm: Some(50.0), r: -6.0, mo: "swim", ..SPOT },
+    Spot {
+        n: "corkscrew",
+        x: 58.0,
+        y: 95.5,
+        w: 22.0,
+        xm: Some(40.0),
+        ym: Some(97.0),
+        wm: Some(50.0),
+        r: -6.0,
+        mo: "swim",
+        ..SPOT
+    },
 ];
 const RACKS_FORE: [Spot; 2] = [
-    Spot { n: "ladybird", x: 84.0, y: 96.0, w: 7.0, xm: Some(84.0), ym: Some(92.0), wm: Some(14.0), r: 20.0, mo: "crawl", ..SPOT },
-    Spot { n: "amphora", x: 2.0, y: 92.0, w: 8.0, xm: Some(4.0), ym: Some(94.0), wm: Some(14.0), r: -8.0, mo: "sway", ..SPOT },
+    Spot {
+        n: "ladybird",
+        x: 84.0,
+        y: 96.0,
+        w: 7.0,
+        xm: Some(84.0),
+        ym: Some(92.0),
+        wm: Some(14.0),
+        r: 20.0,
+        mo: "crawl",
+        ..SPOT
+    },
+    Spot {
+        n: "amphora",
+        x: 2.0,
+        y: 92.0,
+        w: 8.0,
+        xm: Some(4.0),
+        ym: Some(94.0),
+        wm: Some(14.0),
+        r: -8.0,
+        mo: "sway",
+        ..SPOT
+    },
 ];
 const RACKS_MARKS: [Mark; 7] = [
     mark("star", 84.0, 2.0, 10.0, "yellow", -6.0, false),
@@ -503,19 +754,99 @@ const RACKS_MARKS: [Mark; 7] = [
     mark("ribbon", 14.0, 97.0, 38.0, "orange", 2.0, false),
 ];
 const WATER_GROUNDS: [Spot; 3] = [
-    Spot { n: "bg-sea", x: -4.0, y: -1.0, w: 110.0, xm: Some(-26.0), ym: Some(-1.0), wm: Some(160.0), r: -2.2, h: 64.0, hm: Some(62.0), ..SPOT },
-    Spot { n: "bg-harbor", x: 46.0, y: 34.0, w: 62.0, xm: Some(4.0), ym: Some(46.0), wm: Some(120.0), r: 3.6, h: 68.0, hm: Some(56.0), ..SPOT },
-    Spot { n: "bg-wheel", x: -9.0, y: 54.0, w: 60.0, xm: Some(-34.0), ym: Some(64.0), wm: Some(112.0), r: -4.4, h: 48.0, hm: Some(38.0), ..SPOT },
+    Spot {
+        n: "bg-sea",
+        x: -4.0,
+        y: -1.0,
+        w: 110.0,
+        xm: Some(-26.0),
+        ym: Some(-1.0),
+        wm: Some(160.0),
+        r: -2.2,
+        h: 64.0,
+        hm: Some(62.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-harbor",
+        x: 46.0,
+        y: 34.0,
+        w: 62.0,
+        xm: Some(4.0),
+        ym: Some(46.0),
+        wm: Some(120.0),
+        r: 3.6,
+        h: 68.0,
+        hm: Some(56.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-wheel",
+        x: -9.0,
+        y: 54.0,
+        w: 60.0,
+        xm: Some(-34.0),
+        ym: Some(64.0),
+        wm: Some(112.0),
+        r: -4.4,
+        h: 48.0,
+        hm: Some(38.0),
+        ..SPOT
+    },
 ];
 const WATER_MID: [Spot; 4] = [
-    Spot { n: "octopus", x: 38.0, y: 68.0, w: 18.0, xm: Some(46.0), ym: Some(74.0), wm: Some(46.0), mo: "swim", d: 2, ..SPOT },
-    Spot { n: "fishplate", x: 78.0, y: 3.0, w: 15.0, xm: Some(66.0), ym: Some(2.0), wm: Some(32.0), mo: "spin", d: 1, ..SPOT },
+    Spot {
+        n: "octopus",
+        x: 38.0,
+        y: 68.0,
+        w: 18.0,
+        xm: Some(46.0),
+        ym: Some(74.0),
+        wm: Some(46.0),
+        mo: "swim",
+        d: 2,
+        ..SPOT
+    },
+    Spot {
+        n: "fishplate",
+        x: 78.0,
+        y: 3.0,
+        w: 15.0,
+        xm: Some(66.0),
+        ym: Some(2.0),
+        wm: Some(32.0),
+        mo: "spin",
+        d: 1,
+        ..SPOT
+    },
     Spot { n: "shell", x: 2.0, y: 87.0, w: 18.0, xm: Some(2.0), ym: Some(90.0), wm: Some(42.0), mo: "drift", ..SPOT },
     Spot { n: "lingzhi", x: 50.0, y: 1.0, w: 10.0, xm: Some(4.0), ym: Some(1.0), wm: Some(24.0), mo: "pulse", ..SPOT },
 ];
 const WATER_FORE: [Spot; 2] = [
-    Spot { n: "rockvase", x: 92.0, y: 64.0, w: 7.0, xm: Some(86.0), ym: Some(40.0), wm: Some(13.0), r: 8.0, mo: "sway", ..SPOT },
-    Spot { n: "nautiluscup", x: 26.0, y: 93.0, w: 8.0, xm: Some(82.0), ym: Some(84.0), wm: Some(15.0), r: -6.0, mo: "pulse", ..SPOT },
+    Spot {
+        n: "rockvase",
+        x: 92.0,
+        y: 64.0,
+        w: 7.0,
+        xm: Some(86.0),
+        ym: Some(40.0),
+        wm: Some(13.0),
+        r: 8.0,
+        mo: "sway",
+        ..SPOT
+    },
+    Spot {
+        n: "nautiluscup",
+        x: 26.0,
+        y: 93.0,
+        w: 8.0,
+        xm: Some(82.0),
+        ym: Some(84.0),
+        wm: Some(15.0),
+        r: -6.0,
+        mo: "pulse",
+        ..SPOT
+    },
 ];
 const WATER_MARKS: [Mark; 6] = [
     mark("splat", 30.0, 4.0, 10.0, "cyan", 0.0, false),
@@ -526,22 +857,137 @@ const WATER_MARKS: [Mark; 6] = [
     mark("scribble", 22.0, 76.0, 12.0, "acid", 0.0, true),
 ];
 const DOWN_GROUNDS: [Spot; 5] = [
-    Spot { n: "bg-vault", x: -5.0, y: -1.0, w: 108.0, xm: Some(-4.0), ym: Some(0.0), wm: Some(170.0), r: 1.9, h: 33.0, hm: Some(31.0), ..SPOT },
-    Spot { n: "bg-milky", x: -11.0, y: 26.0, w: 70.0, xm: Some(-10.0), ym: Some(27.0), wm: Some(124.0), r: -3.3, h: 46.0, hm: Some(24.0), ..SPOT },
-    Spot { n: "bg-well", x: 52.0, y: 21.0, w: 56.0, xm: Some(-12.0), ym: Some(45.0), wm: Some(130.0), r: 4.4, h: 52.0, hm: Some(28.0), ..SPOT },
-    Spot { n: "bg-night", x: 28.0, y: 48.0, w: 34.0, xm: Some(22.0), ym: Some(53.0), wm: Some(76.0), r: -5.2, h: 18.0, hm: Some(13.0), ..SPOT },
-    Spot { n: "bg-fire", x: -14.0, y: 66.0, w: 122.0, xm: Some(-6.0), ym: Some(69.0), wm: Some(172.0), r: -1.8, h: 36.0, hm: Some(32.0), ..SPOT },
+    Spot {
+        n: "bg-vault",
+        x: -5.0,
+        y: -1.0,
+        w: 108.0,
+        xm: Some(-4.0),
+        ym: Some(0.0),
+        wm: Some(170.0),
+        r: 1.9,
+        h: 33.0,
+        hm: Some(31.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-milky",
+        x: -11.0,
+        y: 26.0,
+        w: 70.0,
+        xm: Some(-10.0),
+        ym: Some(27.0),
+        wm: Some(124.0),
+        r: -3.3,
+        h: 46.0,
+        hm: Some(24.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-well",
+        x: 52.0,
+        y: 21.0,
+        w: 56.0,
+        xm: Some(-12.0),
+        ym: Some(45.0),
+        wm: Some(130.0),
+        r: 4.4,
+        h: 52.0,
+        hm: Some(28.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-night",
+        x: 28.0,
+        y: 48.0,
+        w: 34.0,
+        xm: Some(22.0),
+        ym: Some(53.0),
+        wm: Some(76.0),
+        r: -5.2,
+        h: 18.0,
+        hm: Some(13.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-fire",
+        x: -14.0,
+        y: 66.0,
+        w: 122.0,
+        xm: Some(-6.0),
+        ym: Some(69.0),
+        wm: Some(172.0),
+        r: -1.8,
+        h: 36.0,
+        hm: Some(32.0),
+        ..SPOT
+    },
 ];
 const DOWN_MID: [Spot; 4] = [
     Spot { n: "romanlamp", x: 2.0, y: 3.0, w: 10.0, xm: Some(60.0), ym: Some(1.0), wm: Some(26.0), mo: "swim", ..SPOT },
-    Spot { n: "hanlamp", x: 46.0, y: 40.0, w: 9.0, xm: Some(70.0), ym: Some(40.0), wm: Some(22.0), mo: "pulse", d: 2, ..SPOT },
+    Spot {
+        n: "hanlamp",
+        x: 46.0,
+        y: 40.0,
+        w: 9.0,
+        xm: Some(70.0),
+        ym: Some(40.0),
+        wm: Some(22.0),
+        mo: "pulse",
+        d: 2,
+        ..SPOT
+    },
     Spot { n: "snuff", x: 3.0, y: 70.0, w: 7.0, xm: Some(4.0), ym: Some(72.0), wm: Some(16.0), mo: "drift", ..SPOT },
-    Spot { n: "nautiluscup", x: 70.0, y: 92.0, w: 7.0, xm: Some(70.0), ym: Some(93.0), wm: Some(16.0), mo: "pulse", d: 1, ..SPOT },
+    Spot {
+        n: "nautiluscup",
+        x: 70.0,
+        y: 92.0,
+        w: 7.0,
+        xm: Some(70.0),
+        ym: Some(93.0),
+        wm: Some(16.0),
+        mo: "pulse",
+        d: 1,
+        ..SPOT
+    },
 ];
 const DOWN_FORE: [Spot; 3] = [
-    Spot { n: "glassbottle", x: 95.0, y: 52.0, w: 6.0, xm: Some(88.0), ym: Some(49.0), wm: Some(12.0), r: 10.0, mo: "sway", ..SPOT },
-    Spot { n: "mercury", x: 94.0, y: 80.0, w: 5.0, xm: Some(88.0), ym: Some(82.0), wm: Some(10.0), r: -12.0, mo: "sway", ..SPOT },
-    Spot { n: "ladybird", x: 30.0, y: 96.0, w: 6.0, xm: Some(4.0), ym: Some(88.0), wm: Some(12.0), r: -24.0, mo: "crawl", ..SPOT },
+    Spot {
+        n: "glassbottle",
+        x: 95.0,
+        y: 52.0,
+        w: 6.0,
+        xm: Some(88.0),
+        ym: Some(49.0),
+        wm: Some(12.0),
+        r: 10.0,
+        mo: "sway",
+        ..SPOT
+    },
+    Spot {
+        n: "mercury",
+        x: 94.0,
+        y: 80.0,
+        w: 5.0,
+        xm: Some(88.0),
+        ym: Some(82.0),
+        wm: Some(10.0),
+        r: -12.0,
+        mo: "sway",
+        ..SPOT
+    },
+    Spot {
+        n: "ladybird",
+        x: 30.0,
+        y: 96.0,
+        w: 6.0,
+        xm: Some(4.0),
+        ym: Some(88.0),
+        wm: Some(12.0),
+        r: -24.0,
+        mo: "crawl",
+        ..SPOT
+    },
 ];
 const DOWN_MARKS: [Mark; 7] = [
     mark("star", 40.0, 1.0, 9.0, "acid", 4.0, false),
@@ -553,17 +999,82 @@ const DOWN_MARKS: [Mark; 7] = [
     mark("ribbon", 4.0, 83.0, 44.0, "violet", -2.0, false),
 ];
 const END_GROUNDS: [Spot; 2] = [
-    Spot { n: "bg-galaxy", x: -6.0, y: -7.0, w: 64.0, xm: Some(-24.0), ym: Some(-1.0), wm: Some(150.0), r: -2.1, h: 114.0, hm: Some(54.0), ..SPOT },
-    Spot { n: "bg-wheel", x: 50.0, y: -8.0, w: 56.0, xm: Some(-12.0), ym: Some(46.0), wm: Some(136.0), r: 2.8, h: 116.0, hm: Some(56.0), ..SPOT },
+    Spot {
+        n: "bg-galaxy",
+        x: -6.0,
+        y: -7.0,
+        w: 64.0,
+        xm: Some(-24.0),
+        ym: Some(-1.0),
+        wm: Some(150.0),
+        r: -2.1,
+        h: 114.0,
+        hm: Some(54.0),
+        ..SPOT
+    },
+    Spot {
+        n: "bg-wheel",
+        x: 50.0,
+        y: -8.0,
+        w: 56.0,
+        xm: Some(-12.0),
+        ym: Some(46.0),
+        wm: Some(136.0),
+        r: 2.8,
+        h: 116.0,
+        hm: Some(56.0),
+        ..SPOT
+    },
 ];
 const END_MID: [Spot; 7] = [
     Spot { n: "hanlamp", x: 38.0, y: 6.0, w: 10.0, xm: Some(62.0), ym: Some(2.0), wm: Some(28.0), mo: "pulse", ..SPOT },
-    Spot { n: "kantharos", x: 60.0, y: 46.0, w: 9.0, xm: Some(4.0), ym: Some(70.0), wm: Some(24.0), mo: "drift", ..SPOT },
-    Spot { n: "fishlamp", x: 86.0, y: 6.0, w: 10.0, xm: Some(70.0), ym: Some(72.0), wm: Some(26.0), mo: "swim", ..SPOT },
+    Spot {
+        n: "kantharos",
+        x: 60.0,
+        y: 46.0,
+        w: 9.0,
+        xm: Some(4.0),
+        ym: Some(70.0),
+        wm: Some(24.0),
+        mo: "drift",
+        ..SPOT
+    },
+    Spot {
+        n: "fishlamp",
+        x: 86.0,
+        y: 6.0,
+        w: 10.0,
+        xm: Some(70.0),
+        ym: Some(72.0),
+        wm: Some(26.0),
+        mo: "swim",
+        ..SPOT
+    },
     Spot { n: "joseon", x: 4.0, y: 58.0, w: 6.0, xm: Some(40.0), ym: Some(76.0), wm: Some(14.0), mo: "sway", ..SPOT },
-    Spot { n: "scarab", x: 47.0, y: 62.0, w: 6.0, xm: Some(86.0), ym: Some(40.0), wm: Some(12.0), r: 30.0, mo: "crawl", ..SPOT },
+    Spot {
+        n: "scarab",
+        x: 47.0,
+        y: 62.0,
+        w: 6.0,
+        xm: Some(86.0),
+        ym: Some(40.0),
+        wm: Some(12.0),
+        r: 30.0,
+        mo: "crawl",
+        ..SPOT
+    },
     Spot { n: "cooler", x: 74.0, y: 70.0, w: 9.0, xm: Some(22.0), ym: Some(86.0), wm: Some(22.0), mo: "pulse", ..SPOT },
-    Spot { n: "romanlamp", x: 24.0, y: 74.0, w: 10.0, xm: Some(60.0), ym: Some(88.0), wm: Some(24.0), mo: "swim", ..SPOT },
+    Spot {
+        n: "romanlamp",
+        x: 24.0,
+        y: 74.0,
+        w: 10.0,
+        xm: Some(60.0),
+        ym: Some(88.0),
+        wm: Some(24.0),
+        mo: "swim",
+        ..SPOT
+    },
 ];
 const END_MARKS: [Mark; 6] = [
     mark("star", 50.0, 30.0, 10.0, "magenta", -10.0, false),
@@ -577,7 +1088,13 @@ const END_MARKS: [Mark; 6] = [
 fn pos(s: &Spot) -> String {
     format!(
         "--x:{}%;--y:{}%;--w:{}%;--xm:{}%;--ym:{}%;--wm:{}%;--r:{}deg",
-        s.x, s.y, s.w, s.xm.unwrap_or(s.x), s.ym.unwrap_or(s.y), s.wm.unwrap_or(s.w * 1.7), s.r,
+        s.x,
+        s.y,
+        s.w,
+        s.xm.unwrap_or(s.x),
+        s.ym.unwrap_or(s.y),
+        s.wm.unwrap_or(s.w * 1.7),
+        s.r,
     )
 }
 
@@ -636,7 +1153,10 @@ fn grounds(spots: &'static [Spot], seed: u32, eager: bool) -> impl IntoView + us
             let name = s.n;
             let style = format!(
                 "{};--h:{}%;--hm:{}%;clip-path:{}",
-                pos(s), s.h, s.hm.unwrap_or(s.h), jitter(seed + i * 11, 3.4, 22),
+                pos(s),
+                s.h,
+                s.hm.unwrap_or(s.h),
+                jitter(seed + i * 11, 3.4, 22),
             );
             view! {
                 <img
@@ -830,7 +1350,7 @@ fn racks(t: T) -> impl IntoView {
             let at = i as usize;
             let [grapes, soil, fruit, note] = rack_text(t, c.id);
             let none = c.id == "birch-caviar";
-            let pairing = course_pairing(t, c.id);
+            let pairing = course_text(t, c.id).pairing;
             // "Riesling, Mosel 2021": the name big, the place small.
             let (wine, place) = pairing.split_once(", ").unwrap_or((pairing, ""));
             let d = rack_depth(at);
@@ -845,7 +1365,7 @@ fn racks(t: T) -> impl IntoView {
                             " · "
                             <bdi>{format!("{} °C", temp_at_depth(d))}</bdi>
                         </span>
-                        <a href=format!("/rebar-rutabaga/menu/{}", c.id)>{course_name(t, c.id)}</a>
+                        <a href=format!("/rebar-rutabaga/menu/{}", c.id)>{course_text(t, c.id).name}</a>
                     </th>
                     <td role="cell" class="rp-rack-wine" data-none=if none { "true" } else { "false" }>
                         <span class="rp-pour">{wine}</span>
@@ -1030,7 +1550,7 @@ fn bottle_field(t: T) -> impl IntoView {
                         <path d=d fill=r.fill[0]></path>
                     </svg>
                     <span class="rc-region-name">{region_name(t, r.id)}</span>
-                    <span class="rc-region-n">{counted(r.n)}</span>
+                    <span class="rc-region-n">{one_decimal(r.n as f64)}</span>
                 </li>
             }
         })
@@ -1091,13 +1611,14 @@ fn deep_balloon() -> String {
 fn downstairs(t: T) -> impl IntoView {
     let title = t.s("cellar.downTitle", "The foundry’s oil store.");
     let facts = [
-        (t.s("cellar.factBottles", "Bottles"), counted(1400)),
+        (t.s("cellar.factBottles", "Bottles"), one_decimal(1400.0)),
         (t.s("cellar.factTemp", "Temperature"), "11 °C".to_owned()),
         (t.s("cellar.factDepth", "Below the slab"), "3.2 m".to_owned()),
         (t.s("cellar.factGlass", "By the glass"), t.s("cellar.factGlassValue", "Twelve, changed weekly").to_owned()),
         (
             t.s("cellar.factCorkage", "Your own bottle"),
-            t.with("cellar.factCorkageValue", "{{price}}, one bottle per table", &[("price", &kronor(450))]).into_owned(),
+            t.with("cellar.factCorkageValue", "{{price}}, one bottle per table", &[("price", &kronor(450))])
+                .into_owned(),
         ),
     ];
     let facts = facts.into_iter().map(|(k, v)| view! { <div><dt>{k}</dt><dd>{v}</dd></div> }).collect::<Vec<_>>();
@@ -1203,7 +1724,8 @@ fn gauge(t: T) -> impl IntoView {
             line(720 + i, 10.0, y, if i % 5 == 0 { 34.0 } else { 22.0 }, y + 1.5, 1.2, None)
         })
         .collect();
-    let bob = blob_path(Blob { seed: 760, cx: 20.0, cy: 20.0, r: 12.0, roughness: 0.3, spikes: 0.14, ..Default::default() });
+    let bob =
+        blob_path(Blob { seed: 760, cx: 20.0, cy: 20.0, r: 12.0, roughness: 0.3, spikes: 0.14, ..Default::default() });
     let numbers = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, STORE_DEPTH_M]
         .into_iter()
         .map(|m| {
@@ -1227,9 +1749,9 @@ fn gauge(t: T) -> impl IntoView {
             </div>
             <p class="rp-gauge-read rc-gauge-read">
                 <span class="rc-gauge-k">{t.s("cellar.max.gaugeDepth", "Depth")}</span>
-                <bdi><b data-depth="">"0.0"</b>" m"</bdi>
+                <bdi><b data-depth="true">"0.0"</b>" m"</bdi>
                 <span class="rc-gauge-k">{t.s("cellar.max.gaugeTemp", "Air")}</span>
-                <bdi><b data-temp="">"19"</b>" °C"</bdi>
+                <bdi><b data-temp="true">"19"</b>" °C"</bdi>
             </p>
         </aside>
     }

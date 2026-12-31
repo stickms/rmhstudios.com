@@ -36,7 +36,7 @@ features = [
     "HtmlCanvasElement", "HtmlElement", "HtmlFormElement", "HtmlImageElement", "HtmlInputElement",
     "HtmlSelectElement", "HtmlTextAreaElement", "IntersectionObserver", "IntersectionObserverEntry",
     "IntersectionObserverInit", "KeyboardEvent", "Location", "MediaQueryList", "MouseEvent", "Node", "NodeList",
-    "MutationObserver", "MutationObserverInit", "PointerEvent", "ResizeObserver", "Request", "RequestInit", "RequestCredentials", "Response", "ScrollBehavior",
+    "Text", "MutationObserver", "MutationObserverInit", "PointerEvent", "ResizeObserver", "Request", "RequestInit", "RequestCredentials", "Response", "ScrollBehavior",
     "ScrollIntoViewOptions", "ScrollToOptions", "Storage", "Window", "css", "Performance",
 ]
 

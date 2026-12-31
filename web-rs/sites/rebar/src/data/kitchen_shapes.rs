@@ -11,11 +11,19 @@ fn pct(points: &[Pt]) -> String {
 
 /// `balloonCss`: a lumpy body with a tail on the end side (`end`) or the start side.
 pub fn balloon_css(seed: u32, end: bool) -> String {
-    let body: Vec<Pt> =
-        blob_points(Blob { seed, cx: 50.0, cy: 42.0, r: 50.0, points: 120, roughness: 0.05, spikes: 0.012, ..Blob::default() })
-            .into_iter()
-            .map(|(x, y)| (50.0 + (x - 50.0) * 1.04, 42.0 + (y - 42.0) * 0.92))
-            .collect();
+    let body: Vec<Pt> = blob_points(Blob {
+        seed,
+        cx: 50.0,
+        cy: 42.0,
+        r: 50.0,
+        points: 120,
+        roughness: 0.05,
+        spikes: 0.012,
+        ..Blob::default()
+    })
+    .into_iter()
+    .map(|(x, y)| (50.0 + (x - 50.0) * 1.04, 42.0 + (y - 42.0) * 0.92))
+    .collect();
     let at = if end { 78.0 } else { 22.0 };
     let (mut k, mut best) = (0, f64::INFINITY);
     for (i, &(x, y)) in body.iter().enumerate() {
@@ -29,7 +37,7 @@ pub fn balloon_css(seed: u32, end: bool) -> String {
     let dir = if end { 1.0 } else { -1.0 };
     let base = body[k];
     let tip = (base.0 + dir * (6.0 + r.next() * 4.0), 99.0);
-    let mut tail = vec![
+    let mut tail = [
         (base.0 - 5.0, base.1),
         (base.0 - 2.0 + dir * 3.0, base.1 + (tip.1 - base.1) * 0.45),
         tip,

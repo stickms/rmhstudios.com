@@ -342,7 +342,9 @@ fn cut(name: &str, class: &str) -> impl IntoView + use<> {
 
 fn deco_d(kind: &str, seed: u32) -> String {
     match kind {
-        "star" => starburst_path(Star { seed, cx: 50.0, cy: 50.0, r: 46.0, rays: 16, inner: 0.6, ..Default::default() }),
+        "star" => {
+            starburst_path(Star { seed, cx: 50.0, cy: 50.0, r: 46.0, rays: 16, inner: 0.6, ..Default::default() })
+        }
         "splat" => splat_path(Splat { seed, cx: 50.0, cy: 50.0, r: 24.0, fingers: 7, t: 0.0 }),
         "bolt" => bolt_path(Bolt { seed, x1: 10.0, y1: 14.0, x2: 90.0, y2: 86.0, w: 6.0, teeth: 5 }),
         "ribbon" => {
@@ -381,8 +383,7 @@ fn strip(items: &[&'static str], seed: u32, class: &str) -> impl IntoView + use<
         .zip(0..)
         .map(|(&name, i)| {
             let n = seed + i;
-            let clip = (!dims(name).3)
-                .then(|| format!("clip-path:{}", mid_clip(SHAPES[n as usize % 4], n, 13, 0.8)));
+            let clip = (!dims(name).3).then(|| format!("clip-path:{}", mid_clip(SHAPES[n as usize % 4], n, 13, 0.8)));
             view! {
                 <span class=format!("rk-strip-pic rk-strip-{i}")>
                     {(i > 0).then(|| deco(KINDS[n as usize % 5], seed * 7 + i, "rk-strip-deco"))}
@@ -508,11 +509,26 @@ fn pass_words(t: T) -> PassWords {
         tonight1: t.s("kitchen.max.passTonight1", "Tonight at {{time}}, first seating."),
         tonight2: t.s("kitchen.max.passTonight2", "Tonight at {{time}}, second seating."),
         next: t.s("kitchen.max.passNext", "Next on the pass {{day}} at {{time}}."),
-        cold: t.s("kitchen.max.boardCold", "Stockholm time {{time}}. The pass is cold. The next docket leaves at {{at}} tonight."),
-        closed: t.s("kitchen.max.boardClosed", "Stockholm time {{time}}. The pass is cold until {{day}}. The first docket leaves at {{at}}."),
-        pass: t.s("kitchen.max.boardPass", "Stockholm time {{time}}. A seating is at the table, and No. {{no}} is on the pass now."),
-        board_due: t.s("kitchen.max.boardDue", "Stockholm time {{time}}. A seating is at the table. No. {{no}} leaves the pass in {{n}} min."),
-        done: t.s("kitchen.max.boardDone", "Stockholm time {{time}}. Every docket of this seating has left the pass; the table is on its last course."),
+        cold: t.s(
+            "kitchen.max.boardCold",
+            "Stockholm time {{time}}. The pass is cold. The next docket leaves at {{at}} tonight.",
+        ),
+        closed: t.s(
+            "kitchen.max.boardClosed",
+            "Stockholm time {{time}}. The pass is cold until {{day}}. The first docket leaves at {{at}}.",
+        ),
+        pass: t.s(
+            "kitchen.max.boardPass",
+            "Stockholm time {{time}}. A seating is at the table, and No. {{no}} is on the pass now.",
+        ),
+        board_due: t.s(
+            "kitchen.max.boardDue",
+            "Stockholm time {{time}}. A seating is at the table. No. {{no}} leaves the pass in {{n}} min.",
+        ),
+        done: t.s(
+            "kitchen.max.boardDone",
+            "Stockholm time {{time}}. Every docket of this seating has left the pass; the table is on its last course.",
+        ),
     }
 }
 
@@ -643,11 +659,7 @@ fn head(t: T, board: &Board, w: &PassWords) -> impl IntoView {
         .into_iter()
         .enumerate()
         .map(|(i, word)| {
-            let style = format!(
-                "--i:{i};--rot:{}deg;--dx:{}",
-                ((i * 47) % 23) as i64 - 11,
-                ((i * 37) % 13) as i64 - 6
-            );
+            let style = format!("--i:{i};--rot:{}deg;--dx:{}", ((i * 47) % 23) as i64 - 11, ((i * 37) % 13) as i64 - 6);
             view! {
                 <span class=format!("rk-word rk-w-{}", i % 6) style=style>{word}</span>
                 {(i + 1 < count).then_some(" ")}
@@ -767,7 +779,16 @@ const DOCKET_CUTS: [Option<&str>; 9] = [
 const TUMBLERS: [[&str; 2]; 3] = [["citron", "chou"], ["radish", "asparagus"], ["chou", "citron"]];
 
 fn clip_shape(seed: u32) -> String {
-    blob_path(Blob { seed, cx: 30.0, cy: 13.0, r: 11.0, aspect: 2.4, roughness: 0.24, spikes: 0.12, ..Default::default() })
+    blob_path(Blob {
+        seed,
+        cx: 30.0,
+        cy: 13.0,
+        r: 11.0,
+        aspect: 2.4,
+        roughness: 0.24,
+        spikes: 0.12,
+        ..Default::default()
+    })
 }
 
 /// The clip that holds a slip to its rail.
@@ -785,11 +806,7 @@ fn docket(t: T, w: &PassWords, d: Docket, i: usize, k: usize) -> impl IntoView +
     let c = &COURSES[i];
     let (name, pairing) = course_words(t, c.id);
     let n = i as u32;
-    let style = format!(
-        "--i:{k};--flap:{}s;--tilt:{}deg",
-        3.1 + ((i * 7) % 5) as f64 * 0.37,
-        ((i * 7) % 5) as i64 - 2
-    );
+    let style = format!("--i:{k};--flap:{}s;--tilt:{}deg", 3.1 + ((i * 7) % 5) as f64 * 0.37, ((i * 7) % 5) as i64 - 2);
     let bath = if c.bath_sec > 0 {
         view! { <bdi>{format!("{} s", c.bath_sec)}</bdi> }.into_any()
     } else {
@@ -978,7 +995,7 @@ fn prep_sheet(t: T) -> impl IntoView {
                 .map(|(k, c)| {
                     view! {
                         <span>
-                            {if k > 0 { ", " } else { "" }}
+                            {(k > 0).then_some(", ")}
                             <a href=course_link(c.id)>{course_words(t, c.id).0}</a>
                         </span>
                     }
@@ -1040,8 +1057,7 @@ fn prep_sheet(t: T) -> impl IntoView {
     }
 }
 
-const STATION_PICS: [&str; 6] =
-    ["cut-tableclock", "watch", "cut-saucepan", "cut-oysterplate", "basket", "cut-scale"];
+const STATION_PICS: [&str; 6] = ["cut-tableclock", "watch", "cut-saucepan", "cut-oysterplate", "basket", "cut-scale"];
 
 /// `stationTools`: id, name and note, in the stations' order.
 fn station_tools(t: T) -> [(&'static str, &'static str, &'static str); 6] {
@@ -1081,12 +1097,36 @@ fn station_tools(t: T) -> [(&'static str, &'static str, &'static str); 6] {
 
 fn stations(t: T) -> impl IntoView {
     let rows = [
-        (t.s("kitchen.roleHead", "Head chef"), "1", t.s("kitchen.roleHeadDuty", "Calls every course from the pass; tastes every bath at 16:00.")),
-        (t.s("kitchen.roleSous", "Sous chefs"), "2", t.s("kitchen.roleSousDuty", "One on the hot line, one on the cold; they swap on Fridays.")),
-        (t.s("kitchen.roleBath", "Bath cooks"), "2", t.s("kitchen.roleBathDuty", "Drop, time, rinse and plate every sphere; nobody else touches the bath.")),
-        (t.s("kitchen.roleGarde", "Garde-manger"), "1", t.s("kitchen.roleGardeDuty", "Oysters, cures, the 400-day salt, and the koji room.")),
-        (t.s("kitchen.rolePastry", "Pastry"), "1", t.s("kitchen.rolePastryDuty", "The cloudberry, the gravel, and Tuesday’s butter.")),
-        (t.s("kitchen.rolePass", "Pass and plates"), "2", t.s("kitchen.rolePassDuty", "Warm the steel, wipe the rims, carry. Two hundred plates a seating.")),
+        (
+            t.s("kitchen.roleHead", "Head chef"),
+            "1",
+            t.s("kitchen.roleHeadDuty", "Calls every course from the pass; tastes every bath at 16:00."),
+        ),
+        (
+            t.s("kitchen.roleSous", "Sous chefs"),
+            "2",
+            t.s("kitchen.roleSousDuty", "One on the hot line, one on the cold; they swap on Fridays."),
+        ),
+        (
+            t.s("kitchen.roleBath", "Bath cooks"),
+            "2",
+            t.s("kitchen.roleBathDuty", "Drop, time, rinse and plate every sphere; nobody else touches the bath."),
+        ),
+        (
+            t.s("kitchen.roleGarde", "Garde-manger"),
+            "1",
+            t.s("kitchen.roleGardeDuty", "Oysters, cures, the 400-day salt, and the koji room."),
+        ),
+        (
+            t.s("kitchen.rolePastry", "Pastry"),
+            "1",
+            t.s("kitchen.rolePastryDuty", "The cloudberry, the gravel, and Tuesday’s butter."),
+        ),
+        (
+            t.s("kitchen.rolePass", "Pass and plates"),
+            "2",
+            t.s("kitchen.rolePassDuty", "Warm the steel, wipe the rims, carry. Two hundred plates a seating."),
+        ),
     ];
     let tool_col = t.s("kitchen.max.colTool", "The tool");
     let count_col = t.s("kitchen.colCount", "Cooks");
@@ -1231,9 +1271,7 @@ fn map_slip(t: T) -> impl IntoView {
         .zip(910..)
         .map(|(km, seed)| {
             let r = km / MAP_KM * MAP_UNITS;
-            let label = t
-                .with("kitchen.km", "{{km}} km", &[("km", &crate::shell::one_decimal(km))])
-                .into_owned();
+            let label = t.with("kitchen.km", "{{km}} km", &[("km", &crate::shell::one_decimal(km))]).into_owned();
             view! {
                 <g>
                     <path d=outline(seed, r, 0.04, 0.025, 160) class="rk-map-ring"></path>

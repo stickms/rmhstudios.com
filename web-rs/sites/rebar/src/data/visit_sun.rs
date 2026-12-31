@@ -15,7 +15,8 @@ fn rad(d: f64) -> f64 {
 fn solar(a: Ymd, hour_utc: f64) -> (f64, f64) {
     let leap = (a.y % 4 == 0 && a.y % 100 != 0) || a.y % 400 == 0;
     let day_of_year = (day_number(a) - day_number(Ymd { y: a.y, m: 1, d: 1 }) + 1) as f64;
-    let g = 2.0 * std::f64::consts::PI / if leap { 366.0 } else { 365.0 } * (day_of_year - 1.0 + (hour_utc - 12.0) / 24.0);
+    let g =
+        2.0 * std::f64::consts::PI / if leap { 366.0 } else { 365.0 } * (day_of_year - 1.0 + (hour_utc - 12.0) / 24.0);
     let eq_time = 229.18
         * (0.000075 + 0.001868 * g.cos()
             - 0.032077 * g.sin()
@@ -140,8 +141,21 @@ pub struct Sign {
 
 /// The names of the sign's words.
 pub const SIGN_WORDS: [&str; 15] = [
-    "before", "before-sub", "doors", "doors-sub", "open-last", "open-last-sub", "open", "open-sub", "done", "next",
-    "private", "july", "midsummer", "winter", "shut",
+    "before",
+    "before-sub",
+    "doors",
+    "doors-sub",
+    "open-last",
+    "open-last-sub",
+    "open",
+    "open-sub",
+    "done",
+    "next",
+    "private",
+    "july",
+    "midsummer",
+    "winter",
+    "shut",
 ];
 
 pub fn sign_for(status: Status) -> Sign {
@@ -190,15 +204,17 @@ mod tests {
 
     #[test]
     fn seasons_as_the_typescript_has_them() {
-        let days = [(2026, [(3, 20, 1104), (6, 21, 1336), (9, 23, 1151), (12, 21, 926)]),
-            (2027, [(3, 20, 1104), (6, 21, 1336), (9, 23, 1151), (12, 22, 926)])];
+        let days = [
+            (2026, [(3, 20, 1104), (6, 21, 1336), (9, 23, 1151), (12, 21, 926)]),
+            (2027, [(3, 20, 1104), (6, 21, 1336), (9, 23, 1151), (12, 22, 926)]),
+        ];
         for (year, expected) in days {
             for (season, (m, d, min)) in Season::ALL.into_iter().zip(expected) {
                 let (day, sunset) = season_sunset(year, season);
                 assert_eq!((day.m, day.d, sunset.unwrap().min), (m, d, min), "{year} {}", season.as_str());
             }
         }
-        let at = |y, m, d, hour| day_number(Ymd { y, m, d }) * DAY_MS + hour * 3_600_000;
+        let at = |y, m, d, hour: i64| day_number(Ymd { y, m, d }) * DAY_MS + hour * 3_600_000;
         assert_eq!(season_at(at(2026, 3, 20, 10)), Season::Winter);
         assert_eq!(season_at(at(2026, 3, 21, 0)), Season::Spring);
         assert_eq!(season_at(at(2026, 12, 30, 12)), Season::Winter);
@@ -206,7 +222,9 @@ mod tests {
 
     #[test]
     fn walks_as_the_typescript_has_them() {
-        use super::super::visit_way::{LANDMARKS, PARKING_ROSENLUND, PARKING_SKEPPSBRON, STOPS, metres_from, walk_minutes};
+        use super::super::visit_way::{
+            LANDMARKS, PARKING_ROSENLUND, PARKING_SKEPPSBRON, STOPS, metres_from, walk_minutes,
+        };
         let walks: Vec<(i64, i64)> = STOPS
             .iter()
             .map(|s| s.at)
@@ -216,7 +234,19 @@ mod tests {
             .collect();
         assert_eq!(
             walks,
-            [(3, 160), (8, 440), (9, 510), (3, 180), (7, 380), (9, 510), (9, 540), (18, 1070), (20, 1190), (1, 30), (6, 330)]
+            [
+                (3, 160),
+                (8, 440),
+                (9, 510),
+                (3, 180),
+                (7, 380),
+                (9, 510),
+                (9, 540),
+                (18, 1070),
+                (20, 1190),
+                (1, 30),
+                (6, 330)
+            ]
         );
     }
 }

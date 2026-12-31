@@ -90,13 +90,7 @@ pub fn stockholm_now(ms: i64) -> Local {
     let local = ms + offset_min(ms) * 60_000;
     let days = local.div_euclid(DAY_MS);
     let date = from_day_number(days);
-    Local {
-        y: date.y,
-        m: date.m,
-        d: date.d,
-        dow: day_of_week(date),
-        min: (local.rem_euclid(DAY_MS) / 60_000) as u32,
-    }
+    Local { y: date.y, m: date.m, d: date.d, dow: day_of_week(date), min: (local.rem_euclid(DAY_MS) / 60_000) as u32 }
 }
 
 /// Midsummer Eve: the Friday from 19 to 25 June.
@@ -191,4 +185,25 @@ pub fn status_at(ms: i64) -> Status {
 /// "17:15" for minutes after midnight. Latin digits on purpose: a clock face, like the sign on the door.
 pub fn clock_text(min: u32) -> String {
     format!("{:02}:{:02}", min / 60, min % 60)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Values the TypeScript gives, across both changes of the clock.
+    #[test]
+    fn stockholm_as_the_typescript_has_it() {
+        let clock = |ms| {
+            let l = stockholm_now(ms);
+            (l.y, l.m, l.d, l.dow, l.min)
+        };
+        assert_eq!(clock(1_806_195_540_000), (2027, 3, 28, 0, 119));
+        assert_eq!(clock(1_806_195_600_000), (2027, 3, 28, 0, 180));
+        assert_eq!(clock(1_792_889_940_000), (2026, 10, 25, 0, 179));
+        assert_eq!(clock(1_792_890_000_000), (2026, 10, 25, 0, 120));
+        assert_eq!(status_at(1_799_857_200_000), Status::Doors { seating: 0, start: 1050 });
+        let next = Ymd { y: 2027, m: 3, d: 31 };
+        assert_eq!(status_at(1_806_195_600_000), Status::Closed { reason: None, next, doors: 1035 });
+    }
 }

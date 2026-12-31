@@ -1,9 +1,6 @@
 //! What moves on `/rebar-rutabaga/visit`: the sign, the Stockholm clock, the sunset and the season kept current, the
 //! sections' motion at rest only while they are on screen, and the chevrons marching to the door.
 
-#[path = "../data/hours.rs"]
-#[allow(dead_code)]
-mod hours;
 #[path = "../data/visit_sun.rs"]
 #[allow(dead_code)]
 mod visit_sun;
@@ -15,6 +12,7 @@ use wasm_bindgen::prelude::*;
 use web_sys::Element;
 
 use super::kitchen::{on_motion_change, tier};
+use super::shell::hours;
 use hours::{Status, clock_text, day_of_week, status_at, stockholm_now};
 use visit_sun::{SIGN_WORDS, Season, coming_sunset, season_at, sign_for, sunset_tonight};
 

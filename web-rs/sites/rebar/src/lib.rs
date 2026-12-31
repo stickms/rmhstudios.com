@@ -1,5 +1,8 @@
 //! The `rebar` brand site (Rebar & Rutabaga), drawn by Rust with the stylesheets and class names its React pages have.
 
+// The pages are deep trees, and drawing one is a type of the same depth.
+#![recursion_limit = "256"]
+
 #[cfg(feature = "ssr")]
 mod collage;
 #[cfg(feature = "ssr")]

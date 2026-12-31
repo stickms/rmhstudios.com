@@ -44,7 +44,7 @@ fn deg(n: f64) -> String {
     let code = Locale::current().code;
     let value = n.abs();
     let mut out = crate::data::intl::one_decimal(code, value);
-    if ((value * 10.0).round() as u64) % 10 == 0 {
+    if ((value * 10.0).round() as u64).is_multiple_of(10) {
         out.push_str(if matches!(code, "es" | "fr" | "pt" | "ru") { ",0" } else { ".0" });
     }
     out
@@ -224,7 +224,16 @@ fn pieces(names: [&'static str; 3], seed: u32, class: &str, flip: bool) -> impl 
         .map(|(((name, d), m), i)| {
             let style = format!(
                 "--x:{}%;--y:{}%;--w:{}%;--h:{}%;--r:{}deg;--xm:{}%;--ym:{}%;--wm:{}%;--hm:{}%;--rm:{}deg;clip-path:{}",
-                d.x, d.y, d.w, d.h, d.r, m.x, m.y, m.w, m.h, m.r,
+                d.x,
+                d.y,
+                d.w,
+                d.h,
+                d.r,
+                m.x,
+                m.y,
+                m.w,
+                m.h,
+                m.r,
                 jitter(seed + 7 * i, 2.6 + f64::from(i) * 0.5, 20 + i as usize * 3),
             );
             let sizes = format!("(max-width: 640px) 130vw, {}vw", (d.w + 0.5).floor());
@@ -269,7 +278,9 @@ fn shape(kind: &str, seed: u32, tone: &str, class: &str, paper: Option<&str>) ->
 fn ink(kind: &str, seed: u32, class: &str) -> impl IntoView + use<> {
     let d = match kind {
         "bolt" => bolt_path(Bolt { seed, x1: 8.0, y1: 4.0, x2: 92.0, y2: 96.0, w: 18.0, teeth: 5 }),
-        "ribbon" => ribbon_path(Ribbon { seed, x1: 2.0, y1: 50.0, x2: 98.0, y2: 50.0, w: 9.0, amp: Some(10.0), t: 0.0 }),
+        "ribbon" => {
+            ribbon_path(Ribbon { seed, x1: 2.0, y1: 50.0, x2: 98.0, y2: 50.0, w: 9.0, amp: Some(10.0), t: 0.0 })
+        }
         "scribble" => scribble_path(Scribble { seed, x: 4.0, y: 10.0, w: 92.0, h: 80.0, loops: 8 }),
         _ => arrow_path(Arrow { seed, x1: 6.0, y1: 20.0, x2: 90.0, y2: 80.0, w: 3.4, head: 3.0 }),
     };
@@ -297,7 +308,16 @@ fn ransom(text: &'static str) -> impl IntoView {
 
 /// Words set along a wobbling path.
 fn curve(id: String, text: String, seed: u32, class: &str, lift: f64) -> impl IntoView + use<> {
-    let d = wobble_line(Wobble { seed, x1: 6.0, y1: 58.0, x2: 414.0, y2: 58.0 - lift, amp: Some(7.0), step: Some(26.0), t: 0.0 });
+    let d = wobble_line(Wobble {
+        seed,
+        x1: 6.0,
+        y1: 58.0,
+        x2: 414.0,
+        y2: 58.0 - lift,
+        amp: Some(7.0),
+        step: Some(26.0),
+        t: 0.0,
+    });
     view! {
         <svg class=format!("ro-curve {class}") viewBox="0 0 420 70" focusable="false">
             <path id=id.clone() class="ro-curve-path" d=d></path>
@@ -309,7 +329,16 @@ fn curve(id: String, text: String, seed: u32, class: &str, lift: f64) -> impl In
 }
 
 /// A decorative picture on a parallax layer.
-fn cut(name: &'static str, class: &str, seed: u32, depth: u32, sizes: &str, eager: bool, rough: f64, mask: &str) -> impl IntoView + use<> {
+fn cut(
+    name: &'static str,
+    class: &str,
+    seed: u32,
+    depth: u32,
+    sizes: &str,
+    eager: bool,
+    rough: f64,
+    mask: &str,
+) -> impl IntoView + use<> {
     let p = pic(name);
     let style = (!p.cut).then(|| clip(&mask_css(mask, seed, rough)));
     view! {
@@ -334,14 +363,31 @@ fn field_class(tone: &str, paper: Option<&str>, class: &str) -> String {
 }
 
 /// `Field` as a `div`.
-fn field(seed: u32, tone: &str, paper: Option<&str>, class: &str, tear: f64, children: impl IntoView + 'static) -> impl IntoView {
+fn field(
+    seed: u32,
+    tone: &str,
+    paper: Option<&str>,
+    class: &str,
+    tear: f64,
+    children: impl IntoView + 'static,
+) -> impl IntoView {
     view! { <div class=field_class(tone, paper, class)>{field_bg(seed, tear, paper)}{children}</div> }
 }
 
 // ── constellations ────────────────────────────────────────────────────
 
 /// A constellation as freehand lines between spiky stars, in a box at (x, y).
-fn figure(c: &Constellation, x: f64, y: f64, w: f64, h: f64, seed: u32, amp: f64, scale: f64, class: Option<String>) -> impl IntoView + use<> {
+fn figure(
+    c: &Constellation,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    seed: u32,
+    amp: f64,
+    scale: f64,
+    class: Option<String>,
+) -> impl IntoView + use<> {
     let points = chart_points(c, w, h, w.min(h) * 0.12);
     let lines = c
         .lines
@@ -370,11 +416,11 @@ fn figure(c: &Constellation, x: f64, y: f64, w: f64, h: f64, seed: u32, amp: f64
             view! { <path class="ro-star" style=style d=d></path> }
         })
         .collect_view();
-    view! {
-        <g transform=format!("translate({x} {y})")>
-            <g class=class>{lines}{stars}</g>
-        </g>
-    }
+    let inner = match class {
+        Some(class) => view! { <g class=class>{lines}{stars}</g> }.into_any(),
+        None => view! { <g>{lines}{stars}</g> }.into_any(),
+    };
+    view! { <g transform=format!("translate({x} {y})")>{inner}</g> }
 }
 
 // ── the sheet ─────────────────────────────────────────────────────────
@@ -401,8 +447,10 @@ fn sheet(t: T) -> impl IntoView {
     let grid = grid.into_iter().map(|d| view! { <path d=d></path> }).collect_view();
     let (hall, sw, sp, bath, p) = (plan::HALL, plan::WEIGHBRIDGE, plan::PATTERNS, plan::BATH, plan::PLATFORM);
     let (pass, shop_table) = (plan::PASS, plan::SHOP_TABLE);
-    let cross = ink_line(p.x, p.y, p.x + p.w, p.y + p.h, 31, 0.07, 0.35) + &ink_line(p.x + p.w, p.y, p.x, p.y + p.h, 32, 0.07, 0.35);
-    let doors = ink_line(hall.x, 6.0, hall.x, 8.0, 43, 0.05, 0.2) + &ink_line(hall.x + hall.w, 6.0, hall.x + hall.w, 8.0, 44, 0.05, 0.2);
+    let cross = ink_line(p.x, p.y, p.x + p.w, p.y + p.h, 31, 0.07, 0.35)
+        + &ink_line(p.x + p.w, p.y, p.x, p.y + p.h, 32, 0.07, 0.35);
+    let doors = ink_line(hall.x, 6.0, hall.x, 8.0, 43, 0.05, 0.2)
+        + &ink_line(hall.x + hall.w, 6.0, hall.x + hall.w, 8.0, 44, 0.05, 0.2);
     let tables = plan::TABLES
         .into_iter()
         .zip(0u32..)
@@ -436,7 +484,8 @@ fn sheet(t: T) -> impl IntoView {
             view! { <path class="ro-flame" d=d></path> }
         })
         .collect_view();
-    let templates = ink_rect(Rect { x: sp.x + 0.35, y: sp.y + 0.35, w: sp.w - 0.7, h: sp.h - 0.7 }, 205, 0.0, 0.06, 0.0, 0.35);
+    let templates =
+        ink_rect(Rect { x: sp.x + 0.35, y: sp.y + 0.35, w: sp.w - 0.7, h: sp.h - 0.7 }, 205, 0.0, 0.06, 0.0, 0.35);
     view! {
         <svg
             class="ro-plan"
@@ -510,7 +559,17 @@ fn plan_sky() -> impl IntoView {
             let r = plan::room(id);
             let x = (r.x + r.w / 2.0 - s.x) * 10.0 - pw / 2.0;
             let y = (r.y + r.h / 2.0 - s.y) * 10.0 - ph / 2.0 + if id == "bath" { -40.0 } else { 0.0 };
-            figure(rooms_sky::of_room(id), x, y, pw, ph, 700 + i as u32 * 40, 1.6, 1.4, Some(format!("ro-drift ro-drift-{}", i + 1)))
+            figure(
+                rooms_sky::of_room(id),
+                x,
+                y,
+                pw,
+                ph,
+                700 + i as u32 * 40,
+                1.6,
+                1.4,
+                Some(format!("ro-drift ro-drift-{}", i + 1)),
+            )
         })
         .collect_view();
     view! {
@@ -534,39 +593,42 @@ fn sun_chart(t: T, sky: SevenPm) -> impl IntoView {
             splat(x, y, radius, 860 + i, 4 + (r.next() * 3.0).floor() as u32)
         })
         .collect();
-    let bands = [
-        (0.0, t.s("rooms.max.chartHorizon", "Horizon")),
-        (-6.0, "−6°"),
-        (-12.0, "−12°"),
-        (-18.0, "−18°"),
-    ]
-    .into_iter()
-    .zip(0u32..)
-    .map(|((a, label), i)| {
-        let d = wobble_line(Wobble {
-            seed: 820 + i,
-            x1: 16.0,
-            y1: y_of(a),
-            x2: W - 16.0,
-            y2: y_of(a),
-            amp: Some(if i == 0 { 3.0 } else { 2.0 }),
-            step: Some(8.0),
-            t: 0.0,
-        });
-        view! {
-            <g>
-                <path class=if i == 0 { "ro-sun-horizon" } else { "ro-sun-band" } d=d></path>
-                <text class="ro-sun-label" x=W - 20.0 y=y_of(a) - 4.0 text-anchor="end">{label}</text>
-            </g>
-        }
-    })
-    .collect_view();
+    let bands = [(0.0, t.s("rooms.max.chartHorizon", "Horizon")), (-6.0, "−6°"), (-12.0, "−12°"), (-18.0, "−18°")]
+        .into_iter()
+        .zip(0u32..)
+        .map(|((a, label), i)| {
+            let d = wobble_line(Wobble {
+                seed: 820 + i,
+                x1: 16.0,
+                y1: y_of(a),
+                x2: W - 16.0,
+                y2: y_of(a),
+                amp: Some(if i == 0 { 3.0 } else { 2.0 }),
+                step: Some(8.0),
+                t: 0.0,
+            });
+            view! {
+                <g>
+                    <path class=if i == 0 { "ro-sun-horizon" } else { "ro-sun-band" } d=d></path>
+                    <text class="ro-sun-label" x=W - 20.0 y=y_of(a) - 4.0 text-anchor="end">{label}</text>
+                </g>
+            }
+        })
+        .collect_view();
     let label_words = t.s("rooms.max.chartLabel", "The sun’s height at 19:00 over Göteborg: today {{today}} degrees, on 21 June {{june}}, on 21 December {{dec}}.");
     let today_words = t.s("rooms.max.chartToday", "Today, {{deg}}°");
     let (today, june, dec) = (signed(sky.alt), signed(sky.june), signed(sky.december));
     let label = say(label_words, &[("today", &today), ("june", &june), ("dec", &dec)]);
     let now_y = y_of(sky.alt) + if sky.alt > -20.0 { 34.0 } else { -24.0 };
-    let sky_path = blob_path(Blob { seed: 811, cx: W / 2.0, cy: 40.0, r: 120.0, aspect: 2.6, roughness: 0.2, ..Default::default() });
+    let sky_path = blob_path(Blob {
+        seed: 811,
+        cx: W / 2.0,
+        cy: 40.0,
+        r: 120.0,
+        aspect: 2.6,
+        roughness: 0.2,
+        ..Default::default()
+    });
     view! {
         <svg class="ro-sun" viewBox="0 0 600 190" role="img" aria-label=label data-w-label=label_words data-w-today=today_words>
             <path class="ro-sun-sky" d=sky_path></path>
@@ -602,7 +664,10 @@ struct Room {
 }
 
 fn rooms(t: T) -> [Room; 4] {
-    let bath_light = t.s("rooms.max.lightUpBath", "Lit from under the water, the same at noon as at midnight. The bath keeps no time of day.");
+    let bath_light = t.s(
+        "rooms.max.lightUpBath",
+        "Lit from under the water, the same at noon as at midnight. The bath keeps no time of day.",
+    );
     [
         Room {
             id: "weighbridge",
@@ -781,12 +846,27 @@ fn card(t: T, i: usize, room: Room, sky: SevenPm) -> impl IntoView {
     let top_pic = pic(set.top);
     let top_style = (!top_pic.cut).then(|| clip(&poly(1810 + n, 0.16, 0.04)));
     let float_shape = poly(1777, 0.18, 0.05);
-    let sky_ground = blob_path(Blob { seed: 1820 + n, cx: 80.0, cy: 55.0, r: 46.0, aspect: 1.5, roughness: 0.22, spikes: 0.06, ..Default::default() });
+    let sky_ground = blob_path(Blob {
+        seed: 1820 + n,
+        cx: 80.0,
+        cy: 55.0,
+        r: 46.0,
+        aspect: 1.5,
+        roughness: 0.22,
+        spikes: 0.06,
+        ..Default::default()
+    });
     let star = if top >= 0.0 {
-        say(t.s("rooms.max.starClimbs", "{{star}} climbs at most {{deg}}° over Göteborg."), &[("star", &c.brightest.0), ("deg", &deg(top))])
+        say(
+            t.s("rooms.max.starClimbs", "{{star}} climbs at most {{deg}}° over Göteborg."),
+            &[("star", &c.brightest.0), ("deg", &deg(top))],
+        )
     } else {
         say(
-            t.s("rooms.max.starNever", "{{star}} stays {{deg}}° below Göteborg’s horizon at its highest. It never rises here."),
+            t.s(
+                "rooms.max.starNever",
+                "{{star}} stays {{deg}}° below Göteborg’s horizon at its highest. It never rises here.",
+            ),
             &[("star", &c.brightest.0), ("deg", &deg(top))],
         )
     };
@@ -927,7 +1007,15 @@ fn head(t: T) -> impl IntoView {
         })
         .collect::<Vec<_>>()
         .join("   ✶   ");
-    let sky = blob_path(Blob { seed: 1311, cx: 200.0, cy: 200.0, r: 170.0, roughness: 0.16, spikes: 0.06, ..Default::default() });
+    let sky = blob_path(Blob {
+        seed: 1311,
+        cx: 200.0,
+        cy: 200.0,
+        r: 170.0,
+        roughness: 0.16,
+        spikes: 0.06,
+        ..Default::default()
+    });
     let nocturne = pic("nocturne");
     view! {
         <header class="ro-head">
@@ -1049,7 +1137,7 @@ fn plan_section(t: T) -> impl IntoView {
                         <span class="ro-tb-v">{t.s("rooms.tbNoteVal", "Hall as built; other rooms indicative")}</span>
                     })}
                     <div class="ro-field ro-t-violet ro-tb-cell ro-tb-read" aria-hidden="true">
-                        {field_bg(1618, 2.2, None)}
+                        <span class="ro-field-bg" style=clip(&jitter(1618, 2.2, 22))></span>
                         <span class="ro-tb-k">{t.s("rooms.tbPointer", "Pointer")}</span>
                         <span class="ro-tb-v">"x — y —"</span>
                     </div>
@@ -1062,11 +1150,20 @@ fn plan_section(t: T) -> impl IntoView {
 fn seven(t: T, sky: SevenPm) -> impl IntoView {
     let band = bands(t)[rooms_sky::light(sky.alt)];
     let today = if sky.alt < 0.0 {
-        say(t.s("rooms.max.sunBelow", "Today at 19:00 the sun is {{deg}}° below the horizon ({{band}})."), &[("deg", &deg(sky.alt)), ("band", &band)])
+        say(
+            t.s("rooms.max.sunBelow", "Today at 19:00 the sun is {{deg}}° below the horizon ({{band}})."),
+            &[("deg", &deg(sky.alt)), ("band", &band)],
+        )
     } else {
-        say(t.s("rooms.max.sunAbove", "Today at 19:00 the sun is {{deg}}° above the horizon ({{band}})."), &[("deg", &deg(sky.alt)), ("band", &band)])
+        say(
+            t.s("rooms.max.sunAbove", "Today at 19:00 the sun is {{deg}}° above the horizon ({{band}})."),
+            &[("deg", &deg(sky.alt)), ("band", &band)],
+        )
     };
-    let year_words = t.s("rooms.max.sevenYear", "At 19:00 on 21 June it stands {{june}}° above the horizon; on 21 December, {{dec}}° below.");
+    let year_words = t.s(
+        "rooms.max.sevenYear",
+        "At 19:00 on 21 June it stands {{june}}° above the horizon; on 21 December, {{dec}}° below.",
+    );
     let year = say(year_words, &[("june", &deg(sky.june)), ("dec", &deg(sky.december))]);
     view! {
         <section class="ro-seven" aria-labelledby="ro-seven-h">

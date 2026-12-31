@@ -12,9 +12,7 @@ use crate::data::hours::{self, Status, Ymd, clock_text, status_at};
 use crate::data::intl;
 use crate::data::menu::{MAX_DIAMETER_MM, MIN_DIAMETER_MM};
 use crate::data::pages::{PAGE_GROUNDS, PageGlyph, PageKey, collage_key_for};
-use crate::organic::{
-    Arrow, Blob, Torn, Wobble, arrow_path, blob_path, js_round, rng, torn_rect_path, wobble_line,
-};
+use crate::organic::{Arrow, Blob, Torn, Wobble, arrow_path, blob_path, rng, torn_rect_path, wobble_line};
 
 const NS: &str = "c-rebar-rutabaga";
 const PIC: &str = "/rebar-rutabaga/collage/chrome";
@@ -36,9 +34,7 @@ pub fn day_name(date: Ymd) -> String {
 
 /// The instant the page is drawn at, in milliseconds since the epoch.
 pub fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |since| since.as_millis() as i64)
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |since| since.as_millis() as i64)
 }
 
 /* ── the mark ── */
@@ -300,7 +296,6 @@ fn foot_pic(name: &str, class_name: String, style: Option<String>) -> impl IntoV
 
 /// Every page of the house, in the order a guest meets it, with its name, its line and a teaser.
 pub struct RoomPage {
-    pub key: PageKey,
     pub path: &'static str,
     pub glyph: PageGlyph,
     pub pic: &'static str,
@@ -361,14 +356,15 @@ pub fn pages(t: T) -> Vec<RoomPage> {
                     t.s("chrome.max.teaseVisit", "The way to the door, and whether it is open now."),
                 ),
             };
-            RoomPage { key: page.key, path: page.path, glyph: page.glyph, pic: page.pic, name, line, teaser }
+            RoomPage { path: page.path, glyph: page.glyph, pic: page.pic, name, line, teaser }
         })
         .collect()
 }
 
 fn is_current(path: &str, to: &str) -> Option<&'static str> {
     let rest = path.strip_prefix(to)?;
-    let on = if to == "/rebar-rutabaga" { rest.is_empty() || rest == "/" } else { rest.is_empty() || rest.starts_with('/') };
+    let on =
+        if to == "/rebar-rutabaga" { rest.is_empty() || rest == "/" } else { rest.is_empty() || rest.starts_with('/') };
     on.then_some("page")
 }
 
@@ -572,8 +568,26 @@ fn certificate_first() -> impl IntoView {
     let t = use_t(NS);
     let tag_eye = format!(
         "{}{}",
-        blob_path(Blob { seed: 441, cx: 20.0, cy: 20.0, r: 15.0, roughness: 0.16, spikes: 0.05, points: 60, ..Default::default() }),
-        blob_path(Blob { seed: 442, cx: 20.0, cy: 20.0, r: 7.0, roughness: 0.2, spikes: 0.04, points: 40, ..Default::default() }),
+        blob_path(Blob {
+            seed: 441,
+            cx: 20.0,
+            cy: 20.0,
+            r: 15.0,
+            roughness: 0.16,
+            spikes: 0.05,
+            points: 60,
+            ..Default::default()
+        }),
+        blob_path(Blob {
+            seed: 442,
+            cx: 20.0,
+            cy: 20.0,
+            r: 7.0,
+            roughness: 0.2,
+            spikes: 0.04,
+            points: 40,
+            ..Default::default()
+        }),
     );
     let tag_string = wobble_line(Wobble {
         seed: 443,
@@ -788,11 +802,6 @@ fn footer(path: &str) -> impl IntoView + use<> {
             </div>
         </footer>
     }
-}
-
-/// `js_round` of the organic outlines, for pages that round as `Math.round` does.
-pub fn round(n: f64) -> i64 {
-    js_round(n) as i64
 }
 
 /// The page inside the chrome: skip link, nav, menu, `<main>`, footer. The splash is the script's.

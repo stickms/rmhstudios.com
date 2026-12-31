@@ -166,8 +166,7 @@ fn ground_as(pic: &'static Pic, seed: u32, place: Place, eager: bool, sizes: &'s
         let over = w - 100.0;
         (format!("{:.1}%", -over * (0.25 + g.next() * 0.5)), format!("{w:.1}%"))
     });
-    let style =
-        format!("{};--gt:{tilt:.2}deg;--gtm:{tilt_m:.2}deg;{}", place.style(lie), clip(jitter(seed, 5.0, 24)));
+    let style = format!("{};--gt:{tilt:.2}deg;--gtm:{tilt_m:.2}deg;{}", place.style(lie), clip(jitter(seed, 5.0, 24)));
     view! {
         <span class="ix-ground ix-sp" aria-hidden="true" style=style>
             <img
@@ -321,7 +320,8 @@ fn curved(id: &'static str, text: &'static str, seed: u32) -> impl IntoView {
     for i in 1..=96 {
         let i = f64::from(i);
         let x = 8.0 + i * 6.2;
-        let y = 92.0 - ((i / 96.0) * std::f64::consts::PI).sin() * 54.0 + (i * 0.11).sin() * 5.0 + (r.next() - 0.5) * 0.8;
+        let y =
+            92.0 - ((i / 96.0) * std::f64::consts::PI).sin() * 54.0 + (i * 0.11).sin() * 5.0 + (r.next() - 0.5) * 0.8;
         d.push_str(&format!(" L {x:.1} {y:.1}"));
     }
     let size = 48.0_f64.min(js_round(1150.0 / 12.0_f64.max(text.chars().count() as f64)));
@@ -351,8 +351,7 @@ fn stamp_frame(seed: u32) -> impl IntoView {
         ((94.0, 93.0), (6.0, 94.0)),
         ((6.0, 94.0), (5.0, 7.0)),
     ];
-    let d: String =
-        strokes.iter().zip(1..).map(|(&(a, b), k)| wobble(seed + k, a, b, 0.9, Some(4.0))).collect();
+    let d: String = strokes.iter().zip(1..).map(|(&(a, b), k)| wobble(seed + k, a, b, 0.9, Some(4.0))).collect();
     view! {
         <svg class="ix-stamp-frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <path d=d></path>
@@ -441,8 +440,7 @@ fn torn_top(seed: u32) -> String {
     let mut pts = Vec::new();
     let n = 56;
     for k in 0..n {
-        let x = f64::from(k) * 100.0 / f64::from(n - 1)
-            + if k > 0 && k < n - 1 { (r.next() - 0.5) * 1.2 } else { 0.0 };
+        let x = f64::from(k) * 100.0 / f64::from(n - 1) + if k > 0 && k < n - 1 { (r.next() - 0.5) * 1.2 } else { 0.0 };
         let tongue = if r.next() < 0.12 { 10.0 + r.next() * 14.0 } else { 0.0 };
         pts.push(format!("{x:.1}% {}px", num(2.0 + r.next() * 26.0 + tongue, 1.0)));
     }
@@ -533,8 +531,17 @@ impl Lump {
 /// A hanging course's sphere: a boiling body with a still shine.
 fn sphere_skin(i: u32) -> impl IntoView {
     let seed = 900 + i;
-    let body = blob_path(Blob { seed, cx: 50.0, cy: 50.0, r: 50.0, roughness: 0.16, spikes: 0.04, ..Default::default() });
-    let shine = blob_path(Blob { seed: 950 + i, cx: 34.0, cy: 30.0, r: 11.0, roughness: 0.3, spikes: 0.05, ..Default::default() });
+    let body =
+        blob_path(Blob { seed, cx: 50.0, cy: 50.0, r: 50.0, roughness: 0.16, spikes: 0.04, ..Default::default() });
+    let shine = blob_path(Blob {
+        seed: 950 + i,
+        cx: 34.0,
+        cy: 30.0,
+        r: 11.0,
+        roughness: 0.3,
+        spikes: 0.05,
+        ..Default::default()
+    });
     view! {
         <svg viewBox="0 0 100 100" focusable="false">
             <path class="ix-sphere-body" data-blob=format!("{seed} 50 0.16 0.04 0.12") d=body></path>
@@ -735,14 +742,17 @@ fn ticker(t: T) -> AnyView {
 
 /* ── the almanac ── */
 
-fn date_name(t: T, date: Ymd) -> String {
+fn date_name(date: Ymd) -> String {
     intl::day_name_plain(Locale::current().code, day_of_week(date), date.d, date.m)
 }
 
 /// Every sentence the almanac can show, for the script to pick from as the clock moves.
 fn almanac_words(t: T) -> Vec<(&'static str, &'static str)> {
     vec![
-        ("open", t.s("home.max.tonightOpen", "Open tonight. Doors at {{d1}} and {{d2}}, seatings at {{s1}} and {{s2}}.")),
+        (
+            "open",
+            t.s("home.max.tonightOpen", "Open tonight. Doors at {{d1}} and {{d2}}, seatings at {{s1}} and {{s2}}."),
+        ),
         ("before", t.s("home.max.phaseBefore", "The candles are not lit yet.")),
         ("doors-first", t.s("home.max.phaseDoors1", "The doors are open for the first seating.")),
         ("first", t.s("home.max.phaseFirst", "The first seating is at the table.")),
@@ -777,7 +787,10 @@ fn almanac_words(t: T) -> Vec<(&'static str, &'static str)> {
         ("waning-gibbous", t.s("home.max.moonWanGib", "waning gibbous")),
         ("last-quarter", t.s("home.max.moonLast", "at last quarter")),
         ("waning-crescent", t.s("home.max.moonWanCres", "a waning crescent")),
-        ("moon-line", t.s("home.max.moonLine", "About {{lit}} per cent lit, {{phase}}. It is the rutabaga’s cousin, below.")),
+        (
+            "moon-line",
+            t.s("home.max.moonLine", "About {{lit}} per cent lit, {{phase}}. It is the rutabaga’s cousin, below."),
+        ),
     ]
 }
 
@@ -795,14 +808,14 @@ impl Said {
     }
 }
 
-fn tonight_line(t: T, said: &Said, now: i64) -> AnyView {
+fn tonight_line(said: &Said, now: i64) -> AnyView {
     let [d1, d2] = DOORS_MIN.map(clock_text);
     let [s1, s2] = SEATING_START_MIN.map(clock_text);
     let line = |glyph: &'static str, text: String| {
         view! { <p><span class="ix-glyph" aria-hidden="true">{glyph}" "</span>{text}</p> }.into_any()
     };
     let closed = |why: &str, next: Ymd| {
-        let next = date_name(t, next);
+        let next = date_name(next);
         line("◇", format!("{why} {}", filled(said.get("next"), &[("next", &next), ("d1", &d1)])))
     };
     match tonight_at(now) {
@@ -837,7 +850,8 @@ fn almanac(t: T) -> AnyView {
             ("next", said.get(season.next)),
         ],
     );
-    let daylight_line = filled(said.get("daylight-line"), &[("h", &(minutes / 60).to_string()), ("m", &(minutes % 60).to_string())]);
+    let daylight_line =
+        filled(said.get("daylight-line"), &[("h", &(minutes / 60).to_string()), ("m", &(minutes % 60).to_string())]);
     let change_line = match change {
         c if c > 0 => filled(said.get("daylight-more"), &[("n", &c.to_string())]),
         c if c < 0 => filled(said.get("daylight-less"), &[("n", &(-c).to_string())]),
@@ -875,12 +889,12 @@ fn almanac(t: T) -> AnyView {
     let today = stockholm_now(now).date();
     let head = field(51, "chart", "ix-alm-head").div(view! {
         <h2 id="ix-almanac-title" class="ix-wet">{t.s("home.max.almanacTitle", "The almanac in the margin")}</h2>
-        <p class="ix-alm-date ix-vertical">{date_name(t, today)}</p>
+        <p class="ix-alm-date ix-vertical">{date_name(today)}</p>
     });
     let tonight = field(52, "paper", "ix-alm-slip ix-slip-a ix-stamp-slip").div(view! {
         {tape(521, "sky", "m")}
         <h3>{t.s("home.max.tonightTitle", "Tonight")}</h3>
-        <div class="ix-stamp">{stamp_frame(522)}{tonight_line(t, &said, now)}</div>
+        <div class="ix-stamp">{stamp_frame(522)}{tonight_line(&said, now)}</div>
     });
     let season_slip = field(53, "pink", "ix-alm-slip ix-slip-b").div(view! {
         {layer(&SCARAB, 531, 6, "100px").class("ix-fore ix-fore-tr").view()}
@@ -933,9 +947,7 @@ fn almanac(t: T) -> AnyView {
             {kalrot}
         </aside>
     };
-    said.words
-        .iter()
-        .fold(aside.into_any(), |view, (name, text)| view.attr(format!("data-w-{name}"), *text).into_any())
+    said.words.iter().fold(aside.into_any(), |view, (name, text)| view.attr(format!("data-w-{name}"), *text).into_any())
 }
 
 /* ── the premise ── */
@@ -1197,7 +1209,8 @@ fn rail(t: T) -> AnyView {
             {note_mark(t, 12)}
         </p>
     });
-    let trolley = blob_path(Blob { seed: 78, cx: 50.0, cy: 50.0, r: 46.0, roughness: 0.16, spikes: 0.05, ..Default::default() });
+    let trolley =
+        blob_path(Blob { seed: 78, cx: 50.0, cy: 50.0, r: 46.0, roughness: 0.16, spikes: 0.05, ..Default::default() });
     view! {
         <section class="rp-rail ix-rail ix-torn" aria-labelledby="rp-courses" style=torn_top(1801)>
             {lip(706, "cobalt")}

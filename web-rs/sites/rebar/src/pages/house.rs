@@ -7,8 +7,8 @@ use site_ui::i18n::{T, use_t};
 use site_ui::pages::{Answers, Drawn, drawn};
 
 use crate::organic::{
-    Arrow, Blob, Bolt, Jitter, Poly, Ribbon, Scribble, Splat, Star, Torn, Wobble, arrow_path, blob_path,
-    bolt_path, jitter_polygon_css, js_round, polygon_css, ribbon_path, rng, scribble_path, splat_path, starburst_css,
+    Arrow, Blob, Bolt, Jitter, Poly, Ribbon, Scribble, Splat, Star, Torn, Wobble, arrow_path, blob_path, bolt_path,
+    jitter_polygon_css, js_round, polygon_css, ribbon_path, rng, scribble_path, splat_path, starburst_css,
     starburst_path, tape_css, torn_rect_path, wobble_line,
 };
 
@@ -113,8 +113,6 @@ struct YearNotes {
 #[derive(Clone, Copy)]
 enum Cap {
     Saturn,
-    Poseidon,
-    Wpa,
     Bessemer,
     Circus,
     FishMarket,
@@ -138,26 +136,58 @@ enum Cap {
 /// What the collections call each picture: the scrapbook captions.
 fn caption(t: T, cap: Cap) -> &'static str {
     match cap {
-        Cap::Saturn => t.s("house.max.capSaturn", "A Saturn rocket on the pad, Saturn Apollo Program. NASA, Marshall Space Flight Center"),
-        Cap::Poseidon => t.s("house.max.capPoseidon", "Gothenburg. Poseidon and the Municipal Theatre. Postcard, Library of Congress"),
-        Cap::Wpa => t.s("house.max.capWpa", "WPA poster design, a woman holding flowers and wheat. Library of Congress"),
-        Cap::Bessemer => t.s("house.max.capBessemer", "A Bessemer converter blowing, Republic Steel, Youngstown, Ohio. Alfred T. Palmer, Library of Congress"),
+        Cap::Saturn => t.s(
+            "house.max.capSaturn",
+            "A Saturn rocket on the pad, Saturn Apollo Program. NASA, Marshall Space Flight Center",
+        ),
+        Cap::Bessemer => t.s(
+            "house.max.capBessemer",
+            "A Bessemer converter blowing, Republic Steel, Youngstown, Ohio. Alfred T. Palmer, Library of Congress",
+        ),
         Cap::Circus => t.s("house.max.capCircus", "Circus poster, Omaha, Nebraska. John Vachon, Library of Congress"),
-        Cap::FishMarket => t.s("house.max.capFish", "The fishing fleet and fish market, Gothenburg, Sweden. Stereograph, Library of Congress"),
-        Cap::Mariner => t.s("house.max.capMariner", "Mars on approach, Nix Olympica showing through the dust. Mariner 9, NASA/JPL"),
+        Cap::FishMarket => t.s(
+            "house.max.capFish",
+            "The fishing fleet and fish market, Gothenburg, Sweden. Stereograph, Library of Congress",
+        ),
+        Cap::Mariner => {
+            t.s("house.max.capMariner", "Mars on approach, Nix Olympica showing through the dust. Mariner 9, NASA/JPL")
+        }
         Cap::Timetable => t.s("house.max.capTimetable", "Consolidated railroad time-tables. Library of Congress"),
-        Cap::FoundryCrane => t.s("house.max.capCrane", "Looking into a foundry building, the foundry crane inside the large door. Jet Lowe, HAER"),
-        Cap::Zarya => t.s("house.max.capZarya", "Zarya, the space station’s first module, seen on a spacewalk of STS-88. NASA"),
-        Cap::Newsstand => t.s("house.max.capNewsstand", "Newsstand, Chicago, Illinois. John Vachon, Library of Congress"),
-        Cap::CastingFloor => t.s("house.max.capCasting", "Interior, foundry casting floor, Ricks Foundry, Pennsylvania. Jet Lowe, HAER"),
-        Cap::M87 => t.s("house.max.capM87", "The jet of the galaxy Messier 87, whose black hole was the first one pictured. NASA/JPL-Caltech"),
-        Cap::IngotMold => t.s("house.max.capIngot", "An ingot mould at the Youngstown Steel Heritage Museum. Carol M. Highsmith"),
-        Cap::Memento => t.s("house.max.capMemento", "Advertisement for Memento, Inventions Exhibition, South Kensington, 1885. The Met"),
-        Cap::Ingenuity => t.s("house.max.capIngenuity", "NASA’s Ingenuity Mars Helicopter before launch. NASA/JPL-Caltech"),
+        Cap::FoundryCrane => t.s(
+            "house.max.capCrane",
+            "Looking into a foundry building, the foundry crane inside the large door. Jet Lowe, HAER",
+        ),
+        Cap::Zarya => {
+            t.s("house.max.capZarya", "Zarya, the space station’s first module, seen on a spacewalk of STS-88. NASA")
+        }
+        Cap::Newsstand => {
+            t.s("house.max.capNewsstand", "Newsstand, Chicago, Illinois. John Vachon, Library of Congress")
+        }
+        Cap::CastingFloor => {
+            t.s("house.max.capCasting", "Interior, foundry casting floor, Ricks Foundry, Pennsylvania. Jet Lowe, HAER")
+        }
+        Cap::M87 => t.s(
+            "house.max.capM87",
+            "The jet of the galaxy Messier 87, whose black hole was the first one pictured. NASA/JPL-Caltech",
+        ),
+        Cap::IngotMold => {
+            t.s("house.max.capIngot", "An ingot mould at the Youngstown Steel Heritage Museum. Carol M. Highsmith")
+        }
+        Cap::Memento => t.s(
+            "house.max.capMemento",
+            "Advertisement for Memento, Inventions Exhibition, South Kensington, 1885. The Met",
+        ),
+        Cap::Ingenuity => {
+            t.s("house.max.capIngenuity", "NASA’s Ingenuity Mars Helicopter before launch. NASA/JPL-Caltech")
+        }
         Cap::TradeCard => t.s("house.max.capTrade", "Trade card, British, 19th century. The Met"),
         Cap::Parrot => t.s("house.max.capParrot", "Parrot, carved by Wilhelm Schimmel, 1865–90. The Met"),
-        Cap::KremlinClock => t.s("house.max.capClock", "Kremlin Tower Clock, House of Fabergé. Cleveland Museum of Art"),
-        Cap::Seashell => t.s("house.max.capShell", "Seashell Salt, Gorham Manufacturing Company. Cleveland Museum of Art"),
+        Cap::KremlinClock => {
+            t.s("house.max.capClock", "Kremlin Tower Clock, House of Fabergé. Cleveland Museum of Art")
+        }
+        Cap::Seashell => {
+            t.s("house.max.capShell", "Seashell Salt, Gorham Manufacturing Company. Cleveland Museum of Art")
+        }
         Cap::Moon => t.s("house.max.capMoon", "A nearly full Moon, photographed from Apollo 8. NASA"),
     }
 }
@@ -227,14 +257,39 @@ fn year_notes(t: T) -> [YearNotes; 7] {
 
 /// The scrapbook pile in the stage's corner: one cut-out lands for each stop of the ride after the first.
 const PILE: [Pic; 14] = [
-    WPA, BESSEMER, MARINER, ZARYA, M87, INGENUITY, KREMLIN_CLOCK, MOON, POSEIDON, CIRCUS, PARROT, NEWSSTAND, MEMENTO,
+    WPA,
+    BESSEMER,
+    MARINER,
+    ZARYA,
+    M87,
+    INGENUITY,
+    KREMLIN_CLOCK,
+    MOON,
+    POSEIDON,
+    CIRCUS,
+    PARROT,
+    NEWSSTAND,
+    MEMENTO,
     FISH_MARKET,
 ];
 
 /// Each stop's large background picture, in ride order.
 const BGS: [Pic; 15] = [
-    BG_SQUARE, BG_SHIPYARD, BG_SKATING, BG_ISS, BG_CRAB, BG_JEZERO, BG_FIREWORKS, BG_LUNAR, BG_CIRCUITS, BG_LYON,
-    BG_MARKET, BG_RAILYARD, BG_CHARING, BG_SAMPLEBOOK, BG_MOONNIGHT,
+    BG_SQUARE,
+    BG_SHIPYARD,
+    BG_SKATING,
+    BG_ISS,
+    BG_CRAB,
+    BG_JEZERO,
+    BG_FIREWORKS,
+    BG_LUNAR,
+    BG_CIRCUITS,
+    BG_LYON,
+    BG_MARKET,
+    BG_RAILYARD,
+    BG_CHARING,
+    BG_SAMPLEBOOK,
+    BG_MOONNIGHT,
 ];
 /// For each date: a middle picture beside the clippings, and a foreground cut-out over the seam.
 const DATE_MID: [Pic; 7] = [WASP_TURNIP, SKATING_SEASON, SKYLAB, BLACK_BASS, YEAR_FAIR, CIRCUS_POSTER, CUP_MATCH];
@@ -359,7 +414,8 @@ fn seam_css(seed: u32) -> String {
 /// Pushes every `x% y%` of a polygon away from its middle.
 fn swollen(polygon: &str) -> String {
     let inner = polygon.strip_prefix("polygon(").and_then(|p| p.strip_suffix(')')).unwrap_or(polygon);
-    let out = |n: &str| n.strip_suffix('%')?.parse::<f64>().ok().map(|v| format!("{}%", fixed(50.0 + (v - 50.0) * 1.18, 1)));
+    let out =
+        |n: &str| n.strip_suffix('%')?.parse::<f64>().ok().map(|v| format!("{}%", fixed(50.0 + (v - 50.0) * 1.18, 1)));
     let points: Vec<String> = inner
         .split(',')
         .map(|point| {
@@ -381,13 +437,17 @@ fn shapes() -> String {
         out.push(format!("--m{i}:{}", polygon_css(Poly { t: 0.9, ..lump })));
     }
     for i in 0..TORNS as u32 {
-        out.push(format!("--t{i}:{}", jitter_polygon_css(Jitter { seed: 7500 + i * 7, tear: 1.6, per_side: 18, t: 0.0 })));
+        out.push(format!(
+            "--t{i}:{}",
+            jitter_polygon_css(Jitter { seed: 7500 + i * 7, tear: 1.6, per_side: 18, t: 0.0 })
+        ));
     }
     for i in 0..SEAMS {
         out.push(format!("--s{i}:{}", seam_css(7550 + i * 11)));
     }
     for i in 0..3 {
-        let burst = Star { seed: 7600 + i * 9, rays: 13 + i as usize * 3, inner: 0.8, jitter: 0.12, ..Default::default() };
+        let burst =
+            Star { seed: 7600 + i * 9, rays: 13 + i as usize * 3, inner: 0.8, jitter: 0.12, ..Default::default() };
         out.push(format!("--sb{i}:{}", starburst_css(burst)));
     }
     for i in 0..4 {
@@ -424,6 +484,8 @@ fn rail_path(seed: u32, len: f64, upright: bool) -> String {
     };
     let flange = |s: u32, height: f64| {
         let mut q = rng(s);
+        // 6.28 as the TypeScript has it, not a full turn: the same rail, number for number.
+        #[allow(clippy::approx_constant)]
         let phase = q.next() * 6.28;
         let mut d = String::new();
         let mut a = 0.0;
@@ -451,7 +513,8 @@ fn rail_path(seed: u32, len: f64, upright: bool) -> String {
 
 /// An arrow drawn by hand: a wobbling shaft and a bent head.
 fn arrow_stroke() -> String {
-    let shaft = wobble_line(Wobble { seed: 7700, x1: 2.0, y1: 12.0, x2: 44.0, y2: 12.0, amp: Some(2.2), ..Default::default() });
+    let shaft =
+        wobble_line(Wobble { seed: 7700, x1: 2.0, y1: 12.0, x2: 44.0, y2: 12.0, amp: Some(2.2), ..Default::default() });
     shaft + "M34 4L40 8L45 12L39 16L33 21"
 }
 
@@ -511,8 +574,10 @@ fn rail(seed: u32) -> impl IntoView + use<> {
 /// A trolley on the rail: a torn steel box and two lumpy wheels. Three of them, so neighbours differ.
 fn trolley(k: u32) -> impl IntoView + use<> {
     let k = k % 3;
-    let torn_box = torn_rect_path(Torn { seed: 7600 + k, w: 44.0, h: 36.0, tear: Some(2.4), per_side: 40, ..Default::default() });
-    let wheel = |seed, cx| blob_path(Blob { seed, cx, cy: 38.0, r: 6.0, roughness: 0.42, spikes: 0.22, ..Default::default() });
+    let torn_box =
+        torn_rect_path(Torn { seed: 7600 + k, w: 44.0, h: 36.0, tear: Some(2.4), per_side: 40, ..Default::default() });
+    let wheel =
+        |seed, cx| blob_path(Blob { seed, cx, cy: 38.0, r: 6.0, roughness: 0.42, spikes: 0.22, ..Default::default() });
     let wheels = wheel(7610 + k, 10.0) + &wheel(7620 + k, 34.0);
     view! {
         // the jiggle on the HTML span, the rest walk on the svg: Chrome cannot run both on one svg off the main thread
@@ -666,7 +731,8 @@ fn ransom(text: &str) -> impl IntoView + use<> {
 }
 
 fn stamp_ring(k: u32) -> impl IntoView + use<> {
-    let d = torn_rect_path(Torn { seed: 8700 + k, w: 200.0, h: 60.0, tear: Some(3.2), per_side: 30, ..Default::default() });
+    let d =
+        torn_rect_path(Torn { seed: 8700 + k, w: 200.0, h: 60.0, tear: Some(3.2), per_side: 30, ..Default::default() });
     view! {
         <svg class="rph-stamp-ring" viewBox="-4 -4 208 68" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <path d=d></path>
@@ -677,8 +743,18 @@ fn stamp_ring(k: u32) -> impl IntoView + use<> {
 /// The decade's name run along a ribbon (SVG text on a wobbling path).
 fn decade_ribbon(n: usize, name: &'static str) -> impl IntoView + use<> {
     let k = (n % 3) as u32;
-    let ribbon = ribbon_path(Ribbon { seed: 8400 + k, x1: 8.0, y1: 30.0, x2: 352.0, y2: 30.0, w: 30.0, amp: Some(8.0), t: 0.0 });
-    let line = wobble_line(Wobble { seed: 8400 + k, x1: 14.0, y1: 37.0, x2: 346.0, y2: 37.0, amp: Some(6.0), step: Some(10.0), t: 0.0 });
+    let ribbon =
+        ribbon_path(Ribbon { seed: 8400 + k, x1: 8.0, y1: 30.0, x2: 352.0, y2: 30.0, w: 30.0, amp: Some(8.0), t: 0.0 });
+    let line = wobble_line(Wobble {
+        seed: 8400 + k,
+        x1: 14.0,
+        y1: 37.0,
+        x2: 346.0,
+        y2: 37.0,
+        amp: Some(6.0),
+        step: Some(10.0),
+        t: 0.0,
+    });
     let id = format!("rph-d{n}");
     view! {
         // The path runs left to right; in an rtl page text on it would start at the path's far end and fall off it.
@@ -719,9 +795,28 @@ struct Load {
 
 fn load(l: Load, children: AnyView) -> impl IntoView + use<> {
     let n = l.n;
-    let cable = wobble_line(Wobble { seed: 7900 + (n % 4) as u32, x1: 5.0, y1: 0.0, x2: 5.0, y2: 84.0, amp: Some(2.2), step: Some(4.0), t: 0.0 });
-    let string = wobble_line(Wobble { seed: 8810, x1: 4.0, y1: 4.0, x2: 60.0, y2: 30.0, amp: Some(4.0), step: Some(4.0), t: 0.0 });
-    let hole = blob_path(Blob { seed: 8820, cx: 8.0, cy: 8.0, r: 5.0, roughness: 0.4, spikes: 0.2, ..Default::default() });
+    let cable = wobble_line(Wobble {
+        seed: 7900 + (n % 4) as u32,
+        x1: 5.0,
+        y1: 0.0,
+        x2: 5.0,
+        y2: 84.0,
+        amp: Some(2.2),
+        step: Some(4.0),
+        t: 0.0,
+    });
+    let string = wobble_line(Wobble {
+        seed: 8810,
+        x1: 4.0,
+        y1: 4.0,
+        x2: 60.0,
+        y2: 30.0,
+        amp: Some(4.0),
+        step: Some(4.0),
+        t: 0.0,
+    });
+    let hole =
+        blob_path(Blob { seed: 8820, cx: 8.0, cy: 8.0, r: 5.0, roughness: 0.4, spikes: 0.2, ..Default::default() });
     let picture = l.img.map(|src| {
         view! {
             <img class="rp-plate-img" src=src width="800" height="800" alt="" loading=if l.first { "eager" } else { "lazy" } decoding="async"/>
@@ -865,7 +960,10 @@ fn intro(t: T) -> AnyView {
         </header>
     }
     .into_any();
-    bay(Bay { class: "rp-bay-intro", trolley: false, decade: "d60", seed: 1, ground: GROUNDS[0], bg: 0, fg: DOOR_KEY }, children)
+    bay(
+        Bay { class: "rp-bay-intro", trolley: false, decade: "d60", seed: 1, ground: GROUNDS[0], bg: 0, fg: DOOR_KEY },
+        children,
+    )
 }
 
 fn dated(t: T) -> Vec<AnyView> {
@@ -965,7 +1063,16 @@ fn dated(t: T) -> Vec<AnyView> {
 
 fn section_aa(t: T, then_alt: &'static str, now_alt: &'static str) -> AnyView {
     let scribble = scribble_path(Scribble { seed: 8500, x: 4.0, y: 4.0, w: 152.0, h: 52.0, loops: 8 });
-    let track = wobble_line(Wobble { seed: 7950, x1: 4.0, y1: 10.0, x2: 396.0, y2: 10.0, amp: Some(5.0), step: Some(8.0), t: 0.0 });
+    let track = wobble_line(Wobble {
+        seed: 7950,
+        x1: 4.0,
+        y1: 10.0,
+        x2: 396.0,
+        y2: 10.0,
+        amp: Some(5.0),
+        step: Some(8.0),
+        t: 0.0,
+    });
     let value = t.s("house.wipeValue", "{{pct}} per cent foundry");
     let children = view! {
         {cut(BESSEMER, "b", 30, false)}
@@ -1033,7 +1140,10 @@ fn section_aa(t: T, then_alt: &'static str, now_alt: &'static str) -> AnyView {
         </div>
     }
     .into_any();
-    bay(Bay { class: "rp-bay-aa", trolley: true, decade: "d90", seed: 40, ground: GROUNDS[8], bg: 8, fg: WALL_CLOCK }, children)
+    bay(
+        Bay { class: "rp-bay-aa", trolley: true, decade: "d90", seed: 40, ground: GROUNDS[8], bg: 8, fg: WALL_CLOCK },
+        children,
+    )
 }
 
 fn kept(t: T) -> Vec<AnyView> {
@@ -1052,7 +1162,15 @@ fn kept(t: T) -> Vec<AnyView> {
     }
     .into_any();
     let mut out = vec![bay(
-        Bay { class: "rp-bay-keptintro", trolley: false, decade: "dnow", seed: 43, ground: GROUNDS[9], bg: 9, fg: SCARAB },
+        Bay {
+            class: "rp-bay-keptintro",
+            trolley: false,
+            decade: "dnow",
+            seed: 43,
+            ground: GROUNDS[9],
+            bg: 9,
+            fg: SCARAB,
+        },
         head,
     )];
     // figure, title, body, plate picture, stub, the picture pinned beside it
@@ -1161,12 +1279,26 @@ fn end(t: T) -> AnyView {
         </div>
     }
     .into_any();
-    bay(Bay { class: "rp-bay-end", trolley: false, decade: "dnow", seed: 60, ground: GROUNDS[14], bg: 14, fg: GREEN_BEETLE }, children)
+    bay(
+        Bay {
+            class: "rp-bay-end",
+            trolley: false,
+            decade: "dnow",
+            seed: 60,
+            ground: GROUNDS[14],
+            bg: 14,
+            fg: GREEN_BEETLE,
+        },
+        children,
+    )
 }
 
 fn page() -> impl IntoView {
     let t = use_t("c-rebar-rutabaga");
-    let then_alt = t.s("house.thenAlt", "The inside of a foundry hall in the working years, an overhead crane above the floor. Not our hall.");
+    let then_alt = t.s(
+        "house.thenAlt",
+        "The inside of a foundry hall in the working years, an overhead crane above the floor. Not our hall.",
+    );
     let now_alt = t.s("house.nowAlt", "A long table laid for dinner under hanging lamps in a high hall. Not our hall.");
     let ticker = t.s(
         "house.max.ticker",
@@ -1184,7 +1316,16 @@ fn page() -> impl IntoView {
             }
         })
         .collect();
-    let line = wobble_line(Wobble { seed: 7960, x1: 0.0, y1: 5.0, x2: 1000.0, y2: 5.0, amp: Some(3.5), step: Some(12.0), t: 0.0 });
+    let line = wobble_line(Wobble {
+        seed: 7960,
+        x1: 0.0,
+        y1: 5.0,
+        x2: 1000.0,
+        y2: 5.0,
+        amp: Some(3.5),
+        step: Some(12.0),
+        t: 0.0,
+    });
     let track_label = t.s(
         "house.trackLabelRail",
         "The house, sixty-three years from left to right. Scroll down to ride the rail, or use the arrow keys.",

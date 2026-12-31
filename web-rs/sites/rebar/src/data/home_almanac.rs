@@ -193,3 +193,17 @@ pub const COUSINS: [(&str, Cousin); 9] = [
 pub fn cousin_of(id: &str) -> Option<Cousin> {
     COUSINS.iter().find(|(course, _)| *course == id).map(|(_, cousin)| *cousin)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Values the TypeScript gives.
+    #[test]
+    fn the_sky_as_the_typescript_has_it() {
+        let at = 1_799_857_200_000;
+        assert_eq!((moon_at(at).phase, moon_at(at).lit), ("first-quarter", 33));
+        assert_eq!(daylight_at(at), (426, 3));
+        assert_eq!(season_at(at).days_to_next, 66);
+    }
+}

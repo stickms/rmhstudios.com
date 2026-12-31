@@ -128,8 +128,8 @@ pub fn attach() {
     });
 }
 
-fn resize(of: &Element, mut run: impl FnMut() + 'static) {
-    let called = Closure::<dyn FnMut()>::new(move || run());
+fn resize(of: &Element, run: impl FnMut() + 'static) {
+    let called = Closure::<dyn FnMut()>::new(run);
     let Ok(observer) = ResizeObserver::new(called.as_ref().unchecked_ref()) else { return };
     observer.observe(of);
     called.forget();
@@ -372,7 +372,12 @@ fn tick(sheet: &Shared, now: f64) {
             let p = ((clock - *g.start.get_or_insert(clock)) / 0.7).min(1.0);
             let e = if p < 0.5 { 4.0 * p * p * p } else { 1.0 - (-2.0 * p + 2.0).powi(3) / 2.0 };
             let at = |a: f64, b: f64| a + (b - a) * e;
-            let r = Rect { x: at(g.from.x, g.to.x), y: at(g.from.y, g.to.y), w: at(g.from.w, g.to.w), h: at(g.from.h, g.to.h) };
+            let r = Rect {
+                x: at(g.from.x, g.to.x),
+                y: at(g.from.y, g.to.y),
+                w: at(g.from.w, g.to.w),
+                h: at(g.from.h, g.to.h),
+            };
             apply(&mut s, r);
             if p < 1.0 {
                 s.glide = Some(g);

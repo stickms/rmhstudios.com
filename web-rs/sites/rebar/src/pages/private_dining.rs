@@ -7,6 +7,7 @@ use site_ui::Address;
 use site_ui::i18n::{T, use_t};
 use site_ui::pages::{Answers, Drawn, drawn};
 
+use super::menu::words::course_text;
 use crate::data::dining::{
     DEPOSIT_SEK, DiningMode, SHOP_TABLE, SVG_H, SVG_W, candles_for, deposit_sek, hall_tables, places_for, total_sek,
 };
@@ -26,26 +27,14 @@ const DIR: &str = "/rebar-rutabaga/collage/private";
 
 // ── words ────────────────────────────────────────────────────────────────
 
-fn course_name(t: T, id: &str) -> &'static str {
-    match id {
-        "birch-caviar" => t.s("course.birch-caviar.name", "Birch Sap Caviar"),
-        "rye-espuma" => t.s("course.rye-espuma.name", "Rye Air, Cultured Butter Gel"),
-        "oyster-reverse" => t.s("course.oyster-reverse.name", "Oyster, Reverse-Spherified"),
-        "rutabaga-400" => t.s("course.rutabaga-400.name", "Rutabaga Sphere, 400 Days"),
-        "cod-nitro" => t.s("course.cod-nitro.name", "Cod Collar, Koji, Nitro"),
-        "marrow-pearls" => t.s("course.marrow-pearls.name", "Bone Marrow Pearls, Lingonberry"),
-        "reindeer-smoke" => t.s("course.reindeer-smoke.name", "Reindeer, Juniper Smoke Sphere"),
-        "cloudberry-frozen" => t.s("course.cloudberry-frozen.name", "Cloudberry, Frozen Reverse"),
-        _ => t.s("course.gravel.name", "Gravel"),
-    }
-}
-
 fn caption(t: T, name: &str) -> Option<&'static str> {
     Some(match name {
         "hals" => t.s("private.max.capHals", "Dirck Hals, A Banquet, 1628."),
         "deheem" => t.s("private.max.capDeheem", "Jan Davidsz de Heem, Still Life, a Banqueting Scene, about 1640."),
         "flegel" => t.s("private.max.capFlegel", "Georg Flegel, Still Life, about 1625 to 1630."),
-        "meissonnier" => t.s("private.max.capMeissonnier", "Juste-Aurèle Meissonnier, a centrepiece and tureen, engraved 1746."),
+        "meissonnier" => {
+            t.s("private.max.capMeissonnier", "Juste-Aurèle Meissonnier, a centrepiece and tureen, engraved 1746.")
+        }
         "auguste" => t.s("private.max.capAuguste", "Henri Auguste, design for a covered tureen, about 1770 to 1800."),
         "boyvin" => t.s("private.max.capBoyvin", "René Boyvin, a salt cellar with Neptune, engraving."),
         "strada" => t.s("private.max.capStrada", "Ottavio Strada, design for a salt cellar and a tazza."),
@@ -56,24 +45,48 @@ fn caption(t: T, name: &str) -> Option<&'static str> {
         "peacock" => t.s("private.max.capPeacock", "Meissen porcelain peacock, 1741."),
         "pineapple" => t.s("private.max.capPineapple", "Caspar Beutmüller the Younger, pineapple cup, 1600s."),
         "horn" => t.s("private.max.capHorn", "A Danish drinking horn, 1800s, after one of the 1400s."),
-        "flame" => t.s("private.max.capFlame", "A candle flame in normal gravity, and one in microgravity burning as a dim blue dome. NASA Glenn."),
+        "flame" => t.s(
+            "private.max.capFlame",
+            "A candle flame in normal gravity, and one in microgravity burning as a dim blue dome. NASA Glenn.",
+        ),
         "harbour" => t.s("private.max.capHarbour", "Harbour of Göteborg from Hinriksberg, stereograph, 1905."),
-        "toast" => t.s("private.max.capToast", "“A health to the traveller”, Hinriksberg over Göteborg harbour, stereograph, 1905."),
+        "toast" => t.s(
+            "private.max.capToast",
+            "“A health to the traveller”, Hinriksberg over Göteborg harbour, stereograph, 1905.",
+        ),
         "lobster" => t.s("private.max.capLobster", "Bronze lobster, Padua, about 1500 to 1550."),
         "tulips" => t.s("private.max.capTulips", "Jacob Marrel, four tulips, about 1635 to 1645."),
         "fireworks" => t.s("private.max.capFireworks", "Fireworks over Nuremberg, 1659, engraving."),
-        "rose" => t.s("private.max.capRose", "Pierre-Joseph Redouté, the Frankfurt rose, from Les Roses, 1817 to 1824."),
-        "candlesticks" => t.s("private.max.capCandlesticks", "Juste-Aurèle Meissonnier, a pair of candlesticks, about 1740."),
-        "snyders" => t.s("private.max.capSnyders", "Frans Snyders, still life with game, fruit and vegetables in a market, 1614."),
-        "diningroom" => t.s("private.max.capDiningroom", "A Thorne miniature room, an English dining room of 1770 to 1790, built about 1937."),
-        "oudry" => t.s("private.max.capOudry", "Jean-Baptiste Oudry, still life with a monkey, fruit and flowers, 1724."),
+        "rose" => {
+            t.s("private.max.capRose", "Pierre-Joseph Redouté, the Frankfurt rose, from Les Roses, 1817 to 1824.")
+        }
+        "candlesticks" => {
+            t.s("private.max.capCandlesticks", "Juste-Aurèle Meissonnier, a pair of candlesticks, about 1740.")
+        }
+        "snyders" => t.s(
+            "private.max.capSnyders",
+            "Frans Snyders, still life with game, fruit and vegetables in a market, 1614.",
+        ),
+        "diningroom" => t.s(
+            "private.max.capDiningroom",
+            "A Thorne miniature room, an English dining room of 1770 to 1790, built about 1937.",
+        ),
+        "oudry" => {
+            t.s("private.max.capOudry", "Jean-Baptiste Oudry, still life with a monkey, fruit and flowers, 1724.")
+        }
         "moillon" => t.s("private.max.capMoillon", "Louise Moillon, a basket of fruit and a bunch of asparagus, 1630."),
         "partridge" => t.s("private.max.capPartridge", "Meissen partridge tureen, about 1748."),
         "centerpiece" => t.s("private.max.capCenterpiece", "John Bridge, a silver centrepiece, 1824 to 1825."),
-        "export" => t.s("private.max.capExport", "A covered tureen made in China for the American market, about 1787 to 1790."),
-        "siren" => t.s("private.max.capSiren", "Workshop of Severo da Ravenna, a candelabrum shaped as a siren, about 1520."),
+        "export" => {
+            t.s("private.max.capExport", "A covered tureen made in China for the American market, about 1787 to 1790.")
+        }
+        "siren" => {
+            t.s("private.max.capSiren", "Workshop of Severo da Ravenna, a candelabrum shaped as a siren, about 1520.")
+        }
         "boulton" => t.s("private.max.capBoulton", "Matthew Boulton, candelabrum, about 1770."),
-        "schongauer" => t.s("private.max.capSchongauer", "Martin Schongauer, a vine ornament with parrots, before 1474."),
+        "schongauer" => {
+            t.s("private.max.capSchongauer", "Martin Schongauer, a vine ornament with parrots, before 1474.")
+        }
         "parrot" => t.s("private.max.capParrot", "Wilhelm Schimmel, a carved parrot, 1870 to 1890."),
         "hurdygurdy" => t.s("private.max.capHurdygurdy", "Cornelis Visscher, The Hurdy-Gurdy Player, 1648 to 1658."),
         "dusart" => t.s("private.max.capDusart", "Cornelis Dusart, a violin player seated in the inn, 1685."),
@@ -86,8 +99,12 @@ fn caption(t: T, name: &str) -> Option<&'static str> {
         "market" => t.s("private.max.capMarket", "The central market at Göteborg, stereograph, 1906."),
         "crayfish" => t.s("private.max.capCrayfish", "A Moche crayfish ornament, 500s to 600s."),
         "punch" => t.s("private.max.capPunch", "Adrian Bancker, punch bowl, about 1750."),
-        "dietzsch" => t.s("private.max.capDietzsch", "Barbara Regina Dietzsch, a tulip, a tiger moth and a beetle, about 1750."),
-        "bosschaert" => t.s("private.max.capBosschaert", "Ambrosius Bosschaert the Elder, flowers in a roemer, about 1620."),
+        "dietzsch" => {
+            t.s("private.max.capDietzsch", "Barbara Regina Dietzsch, a tulip, a tiger moth and a beetle, about 1750.")
+        }
+        "bosschaert" => {
+            t.s("private.max.capBosschaert", "Ambrosius Bosschaert the Elder, flowers in a roemer, about 1620.")
+        }
         "peeters" => t.s("private.max.capPeeters", "Clara Peeters, a bouquet of flowers, about 1612."),
         "luster" => t.s("private.max.capLuster", "A Lüsterweibchen, the figure from a horn chandelier, 1500s."),
         "orion" => t.s("private.max.capOrion", "Hubble, a bow shock round a young star in the Orion Nebula, 1999."),
@@ -104,7 +121,10 @@ fn house_toast(t: T, occasion: &str) -> [&'static str; 3] {
     match occasion {
         "birthday" => [
             t.s("private.max.occBirthday", "A birthday"),
-            t.s("private.max.toastBirthday", "To one more year at the table, and to a cook who will never ask your age. Skål."),
+            t.s(
+                "private.max.toastBirthday",
+                "To one more year at the table, and to a cook who will never ask your age. Skål.",
+            ),
             t.s("private.max.whoBirthday", "The pastry cook writes the name on the gravel course in burnt sugar."),
         ],
         "wedding" => [
@@ -114,12 +134,18 @@ fn house_toast(t: T, occasion: &str) -> [&'static str; 3] {
         ],
         "company" => [
             t.s("private.max.occCompany", "A company dinner"),
-            t.s("private.max.toastCompany", "To the work that brought us here, and to leaving it at the door tonight. Skål."),
+            t.s(
+                "private.max.toastCompany",
+                "To the work that brought us here, and to leaving it at the door tonight. Skål.",
+            ),
             t.s("private.max.whoCompany", "No slides and no screen. The room has no socket on the table side."),
         ],
         _ => [
             t.s("private.max.occFarewell", "A farewell"),
-            t.s("private.max.toastFarewell", "To the one who is leaving, and to the chair we keep for the return. Skål."),
+            t.s(
+                "private.max.toastFarewell",
+                "To the one who is leaving, and to the chair we keep for the return. Skål.",
+            ),
             t.s("private.max.whoFarewell", "The guest of honour leaves with the menu card, signed by the brigade."),
         ],
     }
@@ -269,7 +295,16 @@ struct Spot {
 }
 
 #[allow(clippy::too_many_arguments)]
-const fn spot(n: &'static str, at: [f64; 3], phone: [f64; 3], r: f64, d: u8, m: &'static str, cap: bool, eager: bool) -> Spot {
+const fn spot(
+    n: &'static str,
+    at: [f64; 3],
+    phone: [f64; 3],
+    r: f64,
+    d: u8,
+    m: &'static str,
+    cap: bool,
+    eager: bool,
+) -> Spot {
     Spot { n, at, phone, r, d, m, cap, eager }
 }
 
@@ -373,8 +408,15 @@ fn layer(t: T, spots: &'static [Spot], seed: u32, class: &str) -> impl IntoView 
         .map(|(s, i)| {
             let style = format!(
                 "--x:{}%;--y:{}%;--w:{};--mx:{}%;--my:{}%;--mw:{};--r:{}deg;--k:{i};--cs:{};--mcs:{}",
-                s.at[0], s.at[1], s.at[2], s.phone[0], s.phone[1], s.phone[2], s.r,
-                u8::from(s.at[0] > 60.0), u8::from(s.phone[0] > 55.0),
+                s.at[0],
+                s.at[1],
+                s.at[2],
+                s.phone[0],
+                s.phone[1],
+                s.phone[2],
+                s.r,
+                u8::from(s.at[0] > 60.0),
+                u8::from(s.phone[0] > 55.0),
             );
             let class = format!("rpd-pic rpd-depth-{} rpd-m-{}", s.d, s.m);
             let sizes = format!("(max-width: 800px) {}vw, {}vw", s.phone[2], s.at[2]);
@@ -548,17 +590,14 @@ fn garland(seed: u32, class: &str) -> impl IntoView + use<> {
             (f * 1000.0, 18.0 + (f * std::f64::consts::PI * 2.0).sin().abs() * 62.0)
         })
         .collect();
-    let cord: String = points
-        .windows(2)
-        .zip(1_u32..)
-        .map(|(w, i)| line(seed + i, w[0].0, w[0].1, w[1].0, w[1].1, 2.5, 6.0))
-        .collect();
+    let cord: String =
+        points.windows(2).zip(1_u32..).map(|(w, i)| line(seed + i, w[0].0, w[0].1, w[1].0, w[1].1, 2.5, 6.0)).collect();
     let buds = points[1..24]
         .iter()
         .zip(0_u32..)
         .map(|(&(x, y), i)| {
             let r = f64::from(9 + ((seed * 7 + i * 13) % 11));
-            let d = if (i + seed) % 5 == 0 {
+            let d = if (i + seed).is_multiple_of(5) {
                 starburst_path(Star {
                     seed: seed * 31 + i,
                     cx: x,
@@ -665,7 +704,8 @@ fn tablescape(t: T, state: &State) -> impl IntoView + use<> {
         .into_iter()
         .zip(0_u32..)
         .map(|(tb, i)| {
-            let d = torn_rect_path(Torn { seed: 6100 + i * 13, w: tb.w, h: tb.h, tear: Some(4.5), per_side: 42, t: 0.0 });
+            let d =
+                torn_rect_path(Torn { seed: 6100 + i * 13, w: tb.w, h: tb.h, tear: Some(4.5), per_side: 42, t: 0.0 });
             view! { <path class="rpd-top" transform=format!("translate({} {})", tb.x, tb.y) d=d></path> }
         })
         .collect::<Vec<_>>();
@@ -676,7 +716,8 @@ fn tablescape(t: T, state: &State) -> impl IntoView + use<> {
             // One setting per index: a lumpy charger and dish, a wobbling glass and two bent pieces of cutlery
             // (`browser/private_dining.rs` draws the same ones for the places it adds).
             let glass_y = if p.side < 0 { -3.0 } else { 3.0 };
-            let cutlery = line(4500 + i, -28.0, -15.0, -28.0, 15.0, 1.6, 2.0) + &line(4600 + i, 28.0, -17.0, 28.0, 17.0, 1.6, 2.0);
+            let cutlery = line(4500 + i, -28.0, -15.0, -28.0, 15.0, 1.6, 2.0)
+                + &line(4600 + i, 28.0, -17.0, 28.0, 17.0, 1.6, 2.0);
             view! {
                 <g class="rp-place" style=format!("transform:translate({}px, {}px) scale({scale});--i:{i}", p.x, p.y)>
                     <g class="rpd-land">
@@ -737,7 +778,6 @@ fn tablescape(t: T, state: &State) -> impl IntoView + use<> {
 struct State {
     mode: DiningMode,
     guests: i64,
-    mode_name: &'static str,
     label: String,
     total_label: String,
     total: String,
@@ -753,11 +793,8 @@ struct State {
 
 fn state(t: T, mode: DiningMode, guests: i64) -> State {
     let shop = mode == DiningMode::Patterns;
-    let mode_name = if shop {
-        t.s("private.optPatterns", "The pattern shop")
-    } else {
-        t.s("private.optHall", "The whole hall")
-    };
+    let mode_name =
+        if shop { t.s("private.optPatterns", "The pattern shop") } else { t.s("private.optHall", "The whole hall") };
     let candles = candles_for(mode, guests).len();
     let label = if shop {
         t.with(
@@ -791,7 +828,12 @@ fn state(t: T, mode: DiningMode, guests: i64) -> State {
     let share = t.with(
         "private.max.depShare",
         "{{dep}} a guest, about {{pct}} per cent of the menu. For {{n}} guests, {{total}}.",
-        &[("dep", &kronor(DEPOSIT_SEK)), ("pct", &deposit_share()), ("n", &guests), ("total", &kronor(deposit_sek(guests)))],
+        &[
+            ("dep", &kronor(DEPOSIT_SEK)),
+            ("pct", &deposit_share()),
+            ("n", &guests),
+            ("total", &kronor(deposit_sek(guests))),
+        ],
     );
     let vars: [(&str, &dyn std::fmt::Display); 2] = [("mode", &mode_name), ("n", &guests)];
     let mailto = format!(
@@ -802,7 +844,6 @@ fn state(t: T, mode: DiningMode, guests: i64) -> State {
     State {
         mode,
         guests,
-        mode_name,
         label: label.into_owned(),
         total_label: t.with("private.totalLabel", "Nine courses for {{n}}", &[("n", &guests)]).into_owned(),
         total: kronor(total_sek(guests)),
@@ -850,7 +891,8 @@ fn states(t: T) -> impl IntoView {
                 .map(|p| format!("{},{},{}", p.x, p.y, p.side))
                 .collect::<Vec<_>>()
                 .join(";");
-            let candles = candles_for(s.mode, s.guests).iter().map(|(x, y)| format!("{x},{y}")).collect::<Vec<_>>().join(";");
+            let candles =
+                candles_for(s.mode, s.guests).iter().map(|(x, y)| format!("{x},{y}")).collect::<Vec<_>>().join(";");
             let [plates, pours, rounds, menu, wine, juice] = s.facts;
             view! {
                 <template
@@ -896,7 +938,8 @@ fn torn_top(seed: u32) -> String {
         .map(|i| {
             let a = r.next() * 26.0;
             let b = f64::from(i % 2) * r.next() * 10.0;
-            format!("{:.1}% {:.1}px", f64::from(i) / 64.0 * 100.0, 4.0 + a + b)
+            // `toFixed(1)` takes the larger of two equally near tenths, which `{:.1}` alone does not.
+            format!("{:.1}% {:.1}px", js_round(f64::from(i) / 64.0 * 1000.0) / 10.0, 4.0 + a + b)
         })
         .collect::<Vec<_>>()
         .join(", ");
@@ -971,12 +1014,13 @@ fn head(t: T) -> impl IntoView {
         let items = COURSES
             .iter()
             .map(|c| {
-                view! { <span class="rpd-ribbon-item">{course_name(t, c.id)}" "<span class="rpd-ribbon-mark">"❦"</span>" "</span> }
+                view! { <span class="rpd-ribbon-item">{course_text(t, c.id).name}" "<span class="rpd-ribbon-mark">"❦"</span>" "</span> }
             })
             .collect::<Vec<_>>();
         view! { <span class="rpd-ribbon-run">{items}</span> }
     };
-    let band = ribbon_path(Ribbon { seed: 26, x1: -10.0, y1: 30.0, x2: 1010.0, y2: 30.0, w: 46.0, amp: Some(6.0), t: 0.0 });
+    let band =
+        ribbon_path(Ribbon { seed: 26, x1: -10.0, y1: 30.0, x2: 1010.0, y2: 30.0, w: 46.0, amp: Some(6.0), t: 0.0 });
     view! {
         <header class="rpd-sec rpd-head">
             {ground("diningroom", 11, true)}
@@ -1141,7 +1185,7 @@ fn feast(t: T, now: &State) -> impl IntoView + use<> {
             view! {
                 <li>
                     <span class="rpd-card-no" aria-hidden="true">{c.no}</span>
-                    <span class="rpd-card-name">{course_name(t, c.id)}</span>
+                    <span class="rpd-card-name">{course_text(t, c.id).name}</span>
                     <span class="rpd-card-times"><bdi>{format!("× {}", now.guests)}</bdi></span>
                 </li>
             }
@@ -1190,7 +1234,15 @@ fn feast(t: T, now: &State) -> impl IntoView + use<> {
         .zip(0_u32..)
         .map(|((id, head, body), k)| {
             let d = if k % 2 == 1 {
-                starburst_path(Star { seed: 90 + k, cx: 20.0, cy: 20.0, r: 16.0, rays: 11, inner: 0.62, ..Default::default() })
+                starburst_path(Star {
+                    seed: 90 + k,
+                    cx: 20.0,
+                    cy: 20.0,
+                    r: 16.0,
+                    rays: 11,
+                    inner: 0.62,
+                    ..Default::default()
+                })
             } else {
                 blob(90 + k, 20.0, 20.0, 14.0, 0.3, 0.16, 120, 1.0)
             };

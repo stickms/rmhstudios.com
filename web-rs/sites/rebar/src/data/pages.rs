@@ -73,7 +73,13 @@ pub const PAGE_GROUNDS: [PageEntry; 9] = [
         ["#ff8a00", "#00a86b", "#ff3df2"],
         "kochi-fish",
     ),
-    entry(PageKey::Cellar, "/rebar-rutabaga/cellar", PageGlyph::Bottle, ["#6b00ff", "#ff5a36", "#a6ff00"], "alabastron"),
+    entry(
+        PageKey::Cellar,
+        "/rebar-rutabaga/cellar",
+        PageGlyph::Bottle,
+        ["#6b00ff", "#ff5a36", "#a6ff00"],
+        "alabastron",
+    ),
     entry(PageKey::House, "/rebar-rutabaga/house", PageGlyph::Hook, ["#00b3ff", "#ff0054", "#ffd400"], "foundry"),
     entry(PageKey::Rooms, "/rebar-rutabaga/rooms", PageGlyph::Plan, ["#00ff9c", "#ff4f00", "#3a00c9"], "heart"),
     entry(
