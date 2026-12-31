@@ -87,6 +87,7 @@ pub(super) fn localise(within: &Element) {
             "when" => written(ms, "", &[("weekday", "short"), ("month", "short"), ("day", "numeric"), HOUR, MINUTE]),
             "day" => written(ms, "", &[("weekday", "long"), ("month", "long"), ("day", "numeric")]),
             "date" => written(ms, "", &[("month", "short"), ("day", "numeric")]),
+            "next-day" => written(ms, "", &[("weekday", "long"), ("month", "short"), ("day", "numeric")]),
             _ => written(ms, "", &[("weekday", "long"), ("month", "long"), ("day", "numeric"), HOUR, MINUTE]),
         };
         let inner = time.query_selector("bdi").ok().flatten().unwrap_or_else(|| time.clone());
@@ -197,6 +198,13 @@ async fn nights(holder: Element, keep_focus: bool) {
     if keep_focus && writing {
         return;
     }
+    // Nor one that has been ticked or filled and left for a moment.
+    let touched = all::<HtmlInputElement>(&holder, "input")
+        .iter()
+        .any(|i| i.checked() != i.default_checked() || i.value() != i.default_value());
+    if keep_focus && touched {
+        return;
+    }
     localise(&next);
     if holder.inner_html() != next.inner_html() {
         holder.set_inner_html(&next.inner_html());
@@ -225,6 +233,19 @@ fn calendar(page: Element) {
     );
     *minute.borrow_mut() = every.ok();
     let failed = || use_t("f-competitive").s("gn-failed", "Could not save");
+    // The games of a new night are played in the order they were ticked.
+    let ticked: Rc<RefCell<Vec<String>>> = Rc::default();
+    let order = ticked.clone();
+    listen(&holder, "change", false, move |event| {
+        let Some(game) = event.target().and_then(|t| t.dyn_into::<HtmlInputElement>().ok()) else { return };
+        if game.name() == "game" {
+            let mut order = order.borrow_mut();
+            order.retain(|id| *id != game.value());
+            if game.checked() {
+                order.push(game.value());
+            }
+        }
+    });
     let at = holder.clone();
     listen(&holder, "submit", false, move |event| {
         event.prevent_default();
@@ -237,10 +258,12 @@ fn calendar(page: Element) {
             ("PATCH", json!({ "id": attr(&form, "data-night"), "lobby": lobby }))
         } else {
             let start = time::minutes_of(&value(&form, "time")).unwrap_or(0);
-            let games: Vec<String> = all::<HtmlInputElement>(&form, "input[name=game]:checked")
+            let mut games: Vec<String> = all::<HtmlInputElement>(&form, "input[name=game]:checked")
                 .iter()
                 .map(HtmlInputElement::value)
                 .collect();
+            let order = ticked.borrow();
+            games.sort_by_key(|id| order.iter().position(|ticked| ticked == id).unwrap_or(usize::MAX));
             let body = json!({
                 "title": value(&form, "title"),
                 "weekday": number(&form, "weekday"),
@@ -304,6 +327,7 @@ fn picker(form: &Element) {
         return;
     };
     let typed = Rc::new(RefCell::new(0u32));
+    let picked = typed.clone();
     let found = Rc::new(RefCell::new(Vec::new()));
     let (kept, form_at, out, box_) = (found.clone(), form.clone(), list.clone(), input.clone());
     listen(&input, "input", false, move |_| {
@@ -379,6 +403,8 @@ fn picker(form: &Element) {
             .concat(),
         );
         box_.set_value("");
+        // A search still on its way for the old words is not to open the list again.
+        *picked.borrow_mut() += 1;
         set_attr(&shown, "hidden", Some(""));
         dom::focus(&box_);
     });
@@ -451,7 +477,11 @@ fn when(page: Element) {
         spawn_local(async move {
             let made = ask("POST", "/api/when", Some(body)).await;
             match made.as_ref().ok().and_then(|v| v["id"].as_str().or_else(|| v["poll"]["id"].as_str())) {
-                Some(id) => super::go(&["/when/", &String::from(js_sys::encode_uri_component(id))].concat()),
+                Some(id) => {
+                    // Back gives the form as new, not as it was sent.
+                    super::leave_behind();
+                    super::go(&["/when/", &String::from(js_sys::encode_uri_component(id))].concat());
+                }
                 None => {
                     toast::error(made.err().flatten().unwrap_or_else(|| attr(&form, "data-failed")));
                     busy(&button, false);
@@ -562,8 +592,44 @@ fn settings(form: Element) {
     });
 }
 
+/// The open times and the bookings read again, in place: the page stays where it was.
 fn again() {
-    super::stay::go(&window().location().href().unwrap_or_default());
+    spawn_local(async move {
+        let location = window().location();
+        let at = location.pathname().unwrap_or_default() + &location.search().unwrap_or_default();
+        let Some(fresh) = dom::served(&at).await else { return super::replaced() };
+        for held in ["[data-book]", "[data-bookings]"] {
+            let Ok(old) = document().query_selector_all(held) else { continue };
+            let Ok(new) = fresh.query_selector_all(held) else { continue };
+            for i in 0..old.length() {
+                let pair = (old.item(i), new.item(i));
+                if let (Some(old), Some(new)) = pair
+                    && let (Ok(old), Ok(new)) = (old.dyn_into::<Element>(), new.dyn_into::<Element>())
+                {
+                    old.set_inner_html(&new.inner_html());
+                    localise(&old);
+                    if let Some(list) = find::<Element>(&old, "[data-slots]") {
+                        open_days(&list);
+                        name_slots(&list);
+                    }
+                }
+            }
+        }
+    });
+}
+
+/// Each time said with its day: a reader moving by button hears which it is.
+fn name_slots(list: &Element) {
+    let zone = zone();
+    for slot in all::<Element>(list, "li[data-at]") {
+        let Some(button) = find::<Element>(&slot, "button, a") else { continue };
+        let said = written(
+            parsed_ms(&attr(&slot, "data-at")),
+            "",
+            &[("weekday", "long"), ("month", "long"), ("day", "numeric"), HOUR, MINUTE, ("timeZone", &zone)],
+        );
+        set_attr(&button, "aria-label", Some(&said));
+    }
 }
 
 fn cancelling(holder: Element) {
@@ -628,6 +694,7 @@ fn booking(section: Element) {
     let zone = zone();
     if let Some(list) = find::<Element>(&section, "[data-slots]") {
         open_days(&list);
+        name_slots(&list);
     }
     let at = section.clone();
     listen(&section, "click", false, move |event| {
@@ -686,6 +753,7 @@ fn booking(section: Element) {
                         find::<HtmlTextAreaElement>(within, "[data-said]").map(|t| t.value()).unwrap_or_default();
                     let body = json!({ "startsAt": starts, "note": note });
                     let (path, booked, failed, close) = (path.clone(), booked.clone(), failed.clone(), close.clone());
+                    let button = button.clone();
                     spawn_local(async move {
                         match ask("POST", &path, Some(body)).await {
                             Ok(_) => {
@@ -693,10 +761,11 @@ fn booking(section: Element) {
                                 shut(close);
                                 again();
                             }
-                            // Somebody else may have taken it: the times are read again.
+                            // The dialog and the note stay. Somebody else may have taken the time: the times behind
+                            // are read again.
                             Err(said) => {
                                 toast::error(said.unwrap_or(failed));
-                                shut(close);
+                                busy(&button, false);
                                 again();
                             }
                         }
@@ -731,11 +800,16 @@ fn photo(page: Element) {
     let failed = attr(&page, "data-failed");
     let again = {
         let holder = holder.clone();
-        move || {
+        move |keep_form: bool| {
             let holder = holder.clone();
             async move {
                 if let Some(next) = drawn("/api/rs/photo").await {
+                    // A half-filled nomination, its chosen file with it, is carried over a vote or a removal.
+                    let written = keep_form.then(|| find::<Element>(&holder, "[data-nominate]")).flatten();
                     holder.set_inner_html(&next.inner_html());
+                    if let (Some(old), Some(new)) = (written, find::<Element>(&holder, "[data-nominate]")) {
+                        let _ = new.replace_with_with_node_1(&old);
+                    }
                 }
             }
         }
@@ -757,7 +831,7 @@ fn photo(page: Element) {
                 ask("DELETE", &["/api/photo-of-the-day/", &id].concat(), None).await
             };
             match done {
-                Ok(_) => redraw().await,
+                Ok(_) => redraw(true).await,
                 Err(error) => {
                     toast::error(error.unwrap_or(said));
                     busy(&button, false);
@@ -781,6 +855,10 @@ fn photo(page: Element) {
             .files()
             .and_then(|files| files.get(0))
             .and_then(|file| web_sys::Url::create_object_url_with_blob(&file).ok());
+        // The picture shown before is let go: the document outlives the page.
+        if let Some(old) = preview.get_attribute("src").filter(|old| old.starts_with("blob:")) {
+            let _ = web_sys::Url::revoke_object_url(&old);
+        }
         set_attr(&preview, "src", url.as_deref());
         set_attr(&preview, "hidden", url.is_none().then_some(""));
         set_attr(&words, "hidden", url.is_some().then_some(""));
@@ -804,7 +882,7 @@ fn photo(page: Element) {
             match sent {
                 Ok(answer) if answer.ok() => {
                     toast::success(done);
-                    redraw().await;
+                    redraw(false).await;
                 }
                 Ok(answer) => {
                     let error = answer.body.get("error").and_then(Value::as_str).map(str::to_owned);

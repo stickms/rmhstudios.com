@@ -1,0 +1,31 @@
+[
+  { "at": ["games"], "to": "/games", "key": "astray-place-games", "name": "Games" },
+  { "at": ["news"], "to": "/news", "key": "astray-place-news", "name": "News" },
+  { "at": ["blog", "library", "reading"], "to": "/library", "key": "astray-place-library", "name": "Library" },
+  {
+    "at": ["store", "wallet", "exchange", "emoji-packs", "advent"],
+    "to": "/store",
+    "key": "astray-place-store",
+    "name": "Store"
+  },
+  {
+    "at": ["c", "communities", "spaces"],
+    "to": "/communities",
+    "key": "astray-place-communities",
+    "name": "Communities"
+  },
+  { "at": ["study"], "to": "/study", "key": "astray-place-study", "name": "Study" },
+  { "at": ["tools"], "to": "/tools", "key": "astray-place-tools", "name": "Tools" },
+  { "at": ["messages", "groups"], "to": "/messages", "key": "astray-place-messages", "name": "Messages" },
+  { "at": ["rings"], "to": "/rings", "key": "astray-place-rings", "name": "Webrings" },
+  { "at": ["feeds", "lists"], "to": "/feeds", "key": "astray-place-feeds", "name": "Feeds" },
+  { "at": ["connections"], "to": "/connections", "key": "astray-place-connections", "name": "Connections" },
+  { "at": ["predictions"], "to": "/predictions", "key": "astray-place-predictions", "name": "Predictions" },
+  { "at": ["create", "builds"], "to": "/create", "key": "astray-place-create", "name": "Create" },
+  {
+    "at": ["u", "tag", "thread", "moments", "series", "explore"],
+    "to": "/explore",
+    "key": "astray-place-explore",
+    "name": "Explore"
+  }
+]

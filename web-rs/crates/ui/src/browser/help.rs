@@ -14,6 +14,9 @@ use crate::islands::toast;
 
 /// The model takes its time (`AI_TIMEOUT_MS`).
 const WAIT_MS: u32 = 60_000;
+/// How much of the conversation is sent, and how much of each part (`assistantAskSchema`).
+const PAST: usize = 20;
+const PART: usize = 2_000;
 
 #[derive(Serialize, Clone)]
 struct Said {
@@ -73,8 +76,9 @@ pub fn attach() {
                 match answer {
                     Ok(reply) if !reply.answer.is_empty() => {
                         history.update_value(|h| {
-                            h.push(Said { role: "user", content: question });
-                            h.push(Said { role: "assistant", content: reply.answer.clone() });
+                            h.push(Said { role: "user", content: cut(&question) });
+                            h.push(Said { role: "assistant", content: cut(&reply.answer) });
+                            h.drain(..h.len().saturating_sub(PAST));
                         });
                         write(&page, &reply.answer, &reply.links, false, false);
                     }
@@ -135,6 +139,12 @@ pub fn attach() {
             }
         });
     }
+}
+
+/// The first `PART` characters as the schema counts them, in UTF-16.
+fn cut(text: &str) -> String {
+    let mut left = PART;
+    text.chars().take_while(|c| left.checked_sub(c.len_utf16()).map(|now| left = now).is_some()).collect()
 }
 
 fn sendable(page: &Element) {

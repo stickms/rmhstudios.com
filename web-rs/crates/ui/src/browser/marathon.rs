@@ -147,7 +147,12 @@ impl Planner {
         if name.is_empty() || !long.is_finite() || long < 1.0 || self.draft.borrow().items.len() >= MAX_ITEMS {
             return;
         }
-        self.draft.borrow_mut().items.push(Item { title: name, minutes: long.round().min(1e6) as u32 });
+        // The most a saved list takes (`marathonItemSchema`); the browser says so beside the field.
+        if long > 2000.0 {
+            minutes.report_validity();
+            return;
+        }
+        self.draft.borrow_mut().items.push(Item { title: name, minutes: long.round() as u32 });
         title.set_value("");
         self.redraw();
         let _ = title.focus();

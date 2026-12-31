@@ -34,6 +34,8 @@
   "study",
   "study-browse",
   "study-stats",
+  "study-practice",
+  "study-review",
   "settings",
   "rings",
   "series",
@@ -59,5 +61,6 @@
   "advent",
   "exchange",
   "packs",
-  "trade"
+  "trade",
+  "door"
 ]
