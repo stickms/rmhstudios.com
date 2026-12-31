@@ -33,12 +33,20 @@ const NEEDS = {
   'another way to sign in': /alternateAuth|withDeveloperApi/,
 };
 
+// Use the same literal and named paths as the comparison suite. Unproven handlers still go to Node.
+const endpoints = 'web-rs/crates/api/src/endpoints';
+const unproven = /const UNPROVEN[^=]*= &\[([^\]]*)\]/.exec(readFileSync(`${endpoints}/mod.rs`, 'utf8'))[1];
+const pending = new Set([...unproven.matchAll(/"([^"]+)"/g)].map(([, name]) => name));
 const rust = new Set(
-  globSync('web-rs/crates/api/src/endpoints/**/*.rs').flatMap((file) =>
-    [...readFileSync(file, 'utf8').matchAll(/\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*"([^"]+)"/g)].map(
-      ([, method, path]) => `${method} ${path}`,
-    ),
-  ),
+  globSync(`${endpoints}/**/*.rs`).flatMap((file) => {
+    const source = readFileSync(file, 'utf8');
+    const named = new Map(
+      [...source.matchAll(/\b(?:let|const) (\w+)(?:: &str)? = "(\/api\/[^"]+)";/g)].map(([, id, path]) => [id, path]),
+    );
+    return [...source.matchAll(/\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g)]
+      .map(([, method, path, id]) => `${method} ${path ?? named.get(id) ?? id}`)
+      .filter((name) => !pending.has(name));
+  }),
 );
 
 const batchOf = new Map(
@@ -78,7 +86,7 @@ if (asked) {
     );
 } else {
   const sum = (of) => of.reduce((n, one) => n + one.open.length, 0);
-  console.log(`Rust answers ${rust.size}, Node alone ${sum(left)} in ${left.length} files.`);
+  console.log(`Rust answers ${rust.size}, Node alone ${sum(left)} in ${left.length} files. Awaiting comparison: ${pending.size}.`);
   for (const batch of Object.keys(BATCHES)) {
     const own = left.filter((one) => one.batch === batch);
     console.log(

@@ -315,11 +315,11 @@ fn live(root: &Element) {
                             if typed.get() == turn {
                                 stay::go(&url);
                             }
-                        } else if typed.get() == turn {
-                            if let Ok(history) = window().history() {
-                                let state = history.state().unwrap_or(JsValue::NULL);
-                                let _ = history.replace_state_with_url(&state, "", Some(&url));
-                            }
+                        } else if typed.get() == turn
+                            && let Ok(history) = window().history()
+                        {
+                            let state = history.state().unwrap_or(JsValue::NULL);
+                            let _ = history.replace_state_with_url(&state, "", Some(&url));
                         }
                     });
                 },

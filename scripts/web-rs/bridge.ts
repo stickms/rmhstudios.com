@@ -78,6 +78,7 @@ import { isTrackableTitle } from '@/lib/games/route-match';
 import { BUSINESS_IDS, BUSINESSES } from '@/lib/businesses';
 import { EMAIL_REWRITE, SAFETY_FRAME, systemFor } from '@/lib/ai/prompts';
 import { BRAND } from '@/lib/email/brand';
+import { SITE_URL } from '@/lib/seo';
 import { catalogIconPath } from '@/lib/catalog/icons';
 import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
 import { variantUrl } from '@/lib/images/variants.gen';

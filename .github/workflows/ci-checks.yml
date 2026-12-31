@@ -344,6 +344,13 @@ jobs:
             /components/reading/reading.css
             /app/palettes/pdf.css
             /lib/emoji/shortcodes.json
+            /lib/auth/oauth-clients.ts
+            /lib/device-data/registry.ts
+            /components/rmhvibe/VibeFrame.tsx
+            /features/rmexchange/engine/instruments.ts
+            /features/balatro/engine/lua/mp_test/json.lua
+            /features/balatro/engine/lua/mp_test/sched.lua
+            /features/balatro/engine/lua/mp_test/autopilot.lua
             /features/balatro/engine/game-pack.json
             /features/balatro/engine/engine.json
             /features/balatro/engine/mp/bridge-schema.gen.ts

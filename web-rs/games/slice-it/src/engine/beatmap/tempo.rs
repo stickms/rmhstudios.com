@@ -199,7 +199,7 @@ pub fn fit_constant_tempo(beats: &[f64], duration: f64) -> Option<(Vec<f64>, f64
         grid.push(origin + k * period);
         k += 1.0;
     }
-    (grid.len() >= 4).then(|| (grid, 60.0 / period))
+    (grid.len() >= 4).then_some((grid, 60.0 / period))
 }
 
 /// Shifts the grid by the median of how far the onsets near its beats are from them.

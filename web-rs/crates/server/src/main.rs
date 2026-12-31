@@ -468,7 +468,7 @@ async fn run() -> Result<(), Box<dyn Error>> {
     client.add(Games::files(&play));
     let games = Games::load(play, &client.games)?;
     let bridge = Bridge::load(&build)?;
-    let shares = cards::endpoints(&bridge, &build, own, app).unwrap_or_else(|why| {
+    let shares = cards::endpoints(bridge, &build, own, app).unwrap_or_else(|why| {
         eprintln!("[rmh-web] the share cards are Node's: {why}");
         Vec::new()
     });
