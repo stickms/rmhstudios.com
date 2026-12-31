@@ -556,6 +556,10 @@ const bridge = {
     'homes-plat': { src: widget('components/homes/index/plat-widget.ts') },
     // The trip map of the rider and driver apps (lib/rideshare/map-widget.ts).
     'cars-map': { src: widget('lib/rideshare/map-widget.ts') },
+    // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.
+    'vibe-feed': { src: widget('components/rmhvibe/feed-widget.ts') },
+    // Anchoring, passage links, Listen and the reading clock on a news article written for the site.
+    'news-reading': { src: widget('components/reading/rust-widget.ts') },
   },
 };
 

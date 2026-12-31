@@ -12,7 +12,9 @@ const step = (page) =>
     };
     if ([...document.querySelectorAll('.cl-window-title')].some((el) => el.textContent === 'RUN SUMMARY')) return 'end';
     if (document.querySelector('.cl-action'))
-      return document.querySelector('.cl-card[aria-pressed=true]') ? press('.cl-action') && 'command' : press('.cl-card') && 'stance';
+      return document.querySelector('.cl-card[aria-pressed=true]')
+        ? press('.cl-action') && 'command'
+        : press('.cl-card') && 'stance';
     return press('.cl-card, .cl-cmd-primary') && 'between';
   });
 
@@ -25,7 +27,9 @@ export default {
     await page.goto(base + game.path);
     await started(page);
     await without(page);
-    const scored = page.waitForResponse((answer) => answer.url().endsWith('/api/cursed-logic/score'), { timeout: 60_000 });
+    const scored = page.waitForResponse((answer) => answer.url().endsWith('/api/cursed-logic/score'), {
+      timeout: 60_000,
+    });
     scored.catch(() => {});
     await page.getByRole('button', { name: /Start run|New run/ }).click();
     for (let i = 0; (await step(page)) !== 'end'; i++) {
@@ -88,7 +92,8 @@ export default {
     await page.keyboard.press('Enter');
     await page.getByRole('dialog').waitFor();
     for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
-    if (!(await page.evaluate(() => document.activeElement?.closest('[role=dialog]')))) wrong.push('Tab leaves the manual');
+    if (!(await page.evaluate(() => document.activeElement?.closest('[role=dialog]'))))
+      wrong.push('Tab leaves the manual');
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
   },
@@ -101,7 +106,13 @@ export default {
     // A round whose clash is a Strike into a Block: the hold.
     await page.evaluate((key) => {
       const save = JSON.parse(localStorage.getItem(key));
-      Object.assign(save.run.duel, { intended: 'Block', stance: 'Commit', stanceOffer: ['Commit', 'Guard', 'Read'], lockedRounds: 2, modifier: null });
+      Object.assign(save.run.duel, {
+        intended: 'Block',
+        stance: 'Commit',
+        stanceOffer: ['Commit', 'Guard', 'Read'],
+        lockedRounds: 2,
+        modifier: null,
+      });
       localStorage.setItem(key, JSON.stringify(save));
     }, SAVE);
     await page.reload();
@@ -111,7 +122,8 @@ export default {
     const hold = page.locator('.cl-mini button').first();
     await hold.waitFor();
     const said = await page.evaluate(async () => {
-      const finger = (kind, on, pointerId) => on.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerId, pointerType: 'touch' }));
+      const finger = (kind, on, pointerId) =>
+        on.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerId, pointerType: 'touch' }));
       const [hold, brace] = document.querySelectorAll('.cl-mini button');
       const text = () => document.querySelector('.cl-mini')?.textContent ?? '';
       finger('pointerdown', hold, 5);
