@@ -806,7 +806,7 @@ pub fn attach(root: Element) {
     // The week picker needs no data: its weeks are counted from today.
     if let Some(select) = find::<Element>(&root, "[data-study-figures] select") {
         let html = week_select(&state.borrow());
-        select.set_outer_html(&html.replacen("data-week ", "", 1));
+        select.set_outer_html(&html);
     }
     let held = state.clone();
     listen(&root, "click", false, move |event| click(&held, &event));

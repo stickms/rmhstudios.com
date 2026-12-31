@@ -1757,8 +1757,11 @@ mod tests {
     fn every_page_draws_its_own_title_once() {
         let html = |page: &Page| {
             let address = Address::matched(page.path, page.path, None).unwrap();
-            let reader = Reader { locale: Locale::ENGLISH, address: None, year: 2027, viewer: Viewer::default() };
-            page.body(&address, &Answers::default(), reader).unwrap().html
+            let reader = |viewer| Reader { locale: Locale::ENGLISH, address: None, year: 2027, viewer };
+            // A page only members get from here is drawn for one.
+            let member = || Viewer { user: Some(Default::default()), ..Viewer::default() };
+            let body = |viewer| page.body(&address, &Answers::default(), reader(viewer));
+            body(Viewer::default()).or_else(|| body(member())).unwrap().html
         };
         // A tool's page is drawn from its entry in the catalogue the server is given at start.
         let tools: Vec<_> = PAGES

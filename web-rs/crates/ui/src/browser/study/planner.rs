@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use leptos::prelude::document;
 use leptos::task::spawn_local;
 use serde::Deserialize;
 use serde::de::IgnoredAny;
@@ -12,7 +13,7 @@ use web_sys::{Element, Event};
 
 use super::{connect, emit, heard_trouble, input_of, number_of, open_room, written};
 use crate::browser::api::{self, ApiError};
-use crate::browser::dom::{find, number, set_attr};
+use crate::browser::dom::{find, focus, number, set_attr};
 use crate::browser::listen;
 use crate::browser::socket::Heard;
 use crate::calc::study::{self as calc, Draft, Topic};
@@ -71,7 +72,16 @@ fn draw(state: &Shared) {
         let s = state.borrow();
         let saved: Vec<(String, String)> =
             s.saved.iter().filter_map(|plan| Some((plan.id.clone()?, plan.title.clone()))).collect();
+        // The control that was pressed is drawn anew: the keyboard goes back to it.
+        let active = document().active_element().filter(|at| s.element.contains(Some(at)));
+        let held = active.and_then(|at| {
+            let by = ["data-do", "data-field"].into_iter().find(|name| at.has_attribute(name))?;
+            Some(["[", by, "=", &at.get_attribute(by)?, "]"].concat())
+        });
         s.element.set_inner_html(&calc::planner(&s.draft, &saved, &today(), &number));
+        if let Some(again) = held.and_then(|selector| find::<Element>(&s.element, &selector)) {
+            focus(&again);
+        }
     }
     draw_plan(state);
 }

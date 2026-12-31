@@ -30,6 +30,8 @@ struct Room {
     work_duration_ms: f64,
 }
 
+thread_local!(static DRAWN: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) });
+
 /// The buttons that need the hub: off until it is there, and Join until the code is whole.
 fn enable(root: &Element, connected: bool) {
     if let Some(create) = find::<HtmlButtonElement>(root, "[data-do=create]") {
@@ -56,6 +58,7 @@ fn rooms(root: &Element, rooms: &[Room]) {
     let Some(list) = find::<Element>(root, "[data-study-rooms]") else { return };
     let t = use_t("c-rmhstudy");
     if rooms.is_empty() {
+        DRAWN.set(String::new());
         let none = t.s("no-public-rooms", "No public rooms available. Create one!");
         return list
             .set_inner_html(&format!(r#"<p class="text-sm text-app-text-muted text-center py-4">{}</p>"#, esc(none)));
@@ -89,7 +92,11 @@ fn rooms(root: &Element, rooms: &[Room]) {
         );
     }
     out.push_str("</div>");
-    list.set_inner_html(&out);
+    // Asked every ten seconds: redrawn only when it differs, so that the keyboard keeps its place.
+    if DRAWN.with_borrow(|drawn| *drawn != out) {
+        list.set_inner_html(&out);
+        DRAWN.set(out);
+    }
 }
 
 fn hear(root: &Element, heard: Heard) {

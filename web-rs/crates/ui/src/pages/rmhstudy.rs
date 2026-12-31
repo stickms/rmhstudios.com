@@ -31,6 +31,7 @@ fn shell(kind: &'static str, inner: String) -> Option<Drawn> {
 
 /// `RmhStudyHeader`.
 fn header(back: &str, href: &str, history_here: bool) -> String {
+    let name = if history_here { "p" } else { "h1" };
     let t = use_t("rmhstudy-focus");
     let back = esc(back);
     let current = if history_here { r#" aria-current="page""# } else { "" };
@@ -44,7 +45,11 @@ fn header(back: &str, href: &str, history_here: bool) -> String {
         &back,
         r#"</span><span class="sr-only xs:hidden">"#,
         &back,
-        r#"</span></a></div><h1 class="hidden truncate px-2 text-lg font-bold tracking-tight sm:block" style="font-family: var(--app-font-display)">RMH Study</h1><div class="flex min-w-0 items-center justify-end gap-2"><a href="/rmhstudy/history" aria-label=""#,
+        r#"</span></a></div><"#,
+        name,
+        r#" class="hidden truncate px-2 text-lg font-bold tracking-tight sm:block" style="font-family: var(--app-font-display)">RMH Study</"#,
+        name,
+        r#"><div class="flex min-w-0 items-center justify-end gap-2"><a href="/rmhstudy/history" aria-label=""#,
         &esc(t.s("header-history", "Focus history")),
         r#"""#,
         current,
