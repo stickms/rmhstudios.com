@@ -133,6 +133,8 @@ async function page(browser, game, size, who, cookies) {
         const over = document.documentElement.scrollWidth - innerWidth;
         if (over > 0) out.push(`${over}px wider than the window`);
         for (const control of document.querySelectorAll('button,a[href],input,select')) {
+          // Out of reach of the keyboard and of a screen reader alike: a phone's keyboard stands on such a field.
+          if (control.getAttribute('aria-hidden') === 'true' && control.tabIndex < 0) continue;
           const says = control.getAttribute('aria-label') || control.textContent.trim() || control.title;
           if (!says && !control.labels?.length) out.push(`no name: ${control.outerHTML.slice(0, 120)}`);
         }
