@@ -1585,6 +1585,7 @@ pub static PAGES: &[Page] = &[
         parts: &["elections"],
         bare: true,
         asks: Some(elections::asks),
+        data: Some("elections"),
         draw: elections::methodology,
         ..PAGE
     },

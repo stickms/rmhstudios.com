@@ -1,1 +1,1866 @@
-{"calendar":{"parse":[{"raw":"2026","cycle":{"year":2026,"kind":"midterm","date":"2026-11-03","title":"2026 Midterm Elections","shortTitle":"2026 Midterms"}},{"raw":"2028","cycle":{"year":2028,"kind":"presidential","date":"2028-11-07","title":"2028 Presidential Election","shortTitle":"2028 Presidential"}},{"raw":"2027","cycle":null},{"raw":"2018","cycle":null},{"raw":"2100","cycle":{"year":2100,"kind":"presidential","date":"2100-11-02","title":"2100 Presidential Election","shortTitle":"2100 Presidential"}},{"raw":"2102","cycle":null},{"raw":"2026-11-03","cycle":{"year":2026,"kind":"midterm","date":"2026-11-03","title":"2026 Midterm Elections","shortTitle":"2026 Midterms"}},{"raw":"2026-11-04","cycle":{"year":2026,"kind":"other","date":"2026-11-04","title":"Nov 4, 2026 Elections","shortTitle":"Nov 4, 2026"}},{"raw":"2028-11-07","cycle":{"year":2028,"kind":"presidential","date":"2028-11-07","title":"2028 Presidential Election","shortTitle":"2028 Presidential"}},{"raw":"2026-02-31","cycle":null},{"raw":"2026-03-08","cycle":{"year":2026,"kind":"other","date":"2026-03-08","title":"Mar 8, 2026 Elections","shortTitle":"Mar 8, 2026"}},{"raw":"2026-03-09","cycle":{"year":2026,"kind":"other","date":"2026-03-09","title":"Mar 9, 2026 Elections","shortTitle":"Mar 9, 2026"}},{"raw":"2026-11-01","cycle":{"year":2026,"kind":"other","date":"2026-11-01","title":"Nov 1, 2026 Elections","shortTitle":"Nov 1, 2026"}},{"raw":"2026-11-02","cycle":{"year":2026,"kind":"other","date":"2026-11-02","title":"Nov 2, 2026 Elections","shortTitle":"Nov 2, 2026"}},{"raw":"2006-04-02","cycle":{"year":2006,"kind":"other","date":"2006-04-02","title":"Apr 2, 2006 Elections","shortTitle":"Apr 2, 2006"}},{"raw":"2006-10-29","cycle":{"year":2006,"kind":"other","date":"2006-10-29","title":"Oct 29, 2006 Elections","shortTitle":"Oct 29, 2006"}},{"raw":"2006-10-30","cycle":{"year":2006,"kind":"other","date":"2006-10-30","title":"Oct 30, 2006 Elections","shortTitle":"Oct 30, 2006"}},{"raw":"1999-01-01","cycle":null},{"raw":"2024-02-29","cycle":{"year":2024,"kind":"other","date":"2024-02-29","title":"Feb 29, 2024 Elections","shortTitle":"Feb 29, 2024"}},{"raw":"2025-02-29","cycle":null},{"raw":"abc","cycle":null},{"raw":"","cycle":null},{"raw":"2026-1-3","cycle":null},{"raw":"20261103","cycle":null}],"now":[{"at":1710053999000,"current":"2024-11-05","options":["2022-11-08","2024-11-05","2026-11-03","2028-11-07"],"phases":[["2024-11-05","upcoming",240],["2026-03-08","upcoming",728],["2026-03-09","upcoming",729],["2026-11-01","upcoming",966],["2026-11-02","upcoming",967],["2028-11-07","upcoming",1703],["2032-11-02","upcoming",3159],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1730782799000,"current":"2024-11-05","options":["2022-11-08","2024-11-05","2026-11-03","2028-11-07"],"phases":[["2024-11-05","upcoming",0],["2026-03-08","upcoming",488],["2026-03-09","upcoming",489],["2026-11-01","upcoming",726],["2026-11-02","upcoming",727],["2028-11-07","upcoming",1463],["2032-11-02","upcoming",2919],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1730782800000,"current":"2024-11-05","options":["2022-11-08","2024-11-05","2026-11-03","2028-11-07"],"phases":[["2024-11-05","election-day",0],["2026-03-08","upcoming",488],["2026-03-09","upcoming",489],["2026-11-01","upcoming",726],["2026-11-02","upcoming",727],["2028-11-07","upcoming",1463],["2032-11-02","upcoming",2919],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1730869200000,"current":"2024-11-05","options":["2022-11-08","2024-11-05","2026-11-03","2028-11-07"],"phases":[["2024-11-05","counting",0],["2026-03-08","upcoming",487],["2026-03-09","upcoming",488],["2026-11-01","upcoming",725],["2026-11-02","upcoming",726],["2028-11-07","upcoming",1462],["2032-11-02","upcoming",2918],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1732683599000,"current":"2024-11-05","options":["2022-11-08","2024-11-05","2026-11-03","2028-11-07"],"phases":[["2024-11-05","counting",0],["2026-03-08","upcoming",466],["2026-03-09","upcoming",467],["2026-11-01","upcoming",704],["2026-11-02","upcoming",705],["2028-11-07","upcoming",1441],["2032-11-02","upcoming",2897],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1732683600000,"current":"2026-11-03","options":["2024-11-05","2026-11-03","2028-11-07","2030-11-05"],"phases":[["2024-11-05","archive",0],["2026-03-08","upcoming",466],["2026-03-09","upcoming",467],["2026-11-01","upcoming",704],["2026-11-02","upcoming",705],["2028-11-07","upcoming",1441],["2032-11-02","upcoming",2897],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1767225600000,"current":"2026-11-03","options":["2024-11-05","2026-11-03","2028-11-07","2030-11-05"],"phases":[["2024-11-05","archive",0],["2026-03-08","upcoming",66],["2026-03-09","upcoming",67],["2026-11-01","upcoming",304],["2026-11-02","upcoming",305],["2028-11-07","upcoming",1041],["2032-11-02","upcoming",2497],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1793707200000,"current":"2026-11-03","options":["2024-11-05","2026-11-03","2028-11-07","2030-11-05"],"phases":[["2024-11-05","archive",0],["2026-03-08","archive",0],["2026-03-09","archive",0],["2026-11-01","counting",0],["2026-11-02","counting",0],["2028-11-07","upcoming",735],["2032-11-02","upcoming",2191],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1798761599000,"current":"2028-11-07","options":["2026-11-03","2028-11-07","2030-11-05","2032-11-02"],"phases":[["2024-11-05","archive",0],["2026-03-08","archive",0],["2026-03-09","archive",0],["2026-11-01","archive",0],["2026-11-02","archive",0],["2028-11-07","upcoming",676],["2032-11-02","upcoming",2132],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1813060800000,"current":"2028-11-07","options":["2026-11-03","2028-11-07","2030-11-05","2032-11-02"],"phases":[["2024-11-05","archive",0],["2026-03-08","archive",0],["2026-03-09","archive",0],["2026-11-01","archive",0],["2026-11-02","archive",0],["2028-11-07","upcoming",511],["2032-11-02","upcoming",1967],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1857250800000,"current":"2028-11-07","options":["2026-11-03","2028-11-07","2030-11-05","2032-11-02"],"phases":[["2024-11-05","archive",0],["2026-03-08","archive",0],["2026-03-09","archive",0],["2026-11-01","archive",0],["2026-11-02","archive",0],["2028-11-07","election-day",0],["2032-11-02","upcoming",1455],["2006-10-29","archive",0],["2006-04-03","archive",0]]},{"at":1982977200000,"current":"2032-11-02","options":["2030-11-05","2032-11-02","2034-11-07","2036-11-04"],"phases":[["2024-11-05","archive",0],["2026-03-08","archive",0],["2026-03-09","archive",0],["2026-11-01","archive",0],["2026-11-02","archive",0],["2028-11-07","archive",0],["2032-11-02","upcoming",0],["2006-10-29","archive",0],["2006-04-03","archive",0]]}]},"summary":[{"snapshot":{"live":false,"races":[],"chambers":{}},"total":0,"called":0,"counting":0,"flips":0,"headline":"Results will appear here as soon as polls report."},{"snapshot":{"live":false,"races":[{"status":"upcoming","flipped":false,"candidates":[],"office":"senate","label":"x"}],"chambers":{"senate":{"office":"senate","seatsUp":33,"seats":{"DEM":45,"GOP":40,"OTH":0}},"governor":{"office":"governor","seatsUp":11,"seats":{"DEM":20,"GOP":25,"OTH":0}},"house":{"office":"house","seatsUp":435,"seats":{"DEM":100,"GOP":101,"OTH":0}},"president":{"office":"president","seatsUp":538,"seats":{"DEM":0,"GOP":0,"OTH":0}}}},"total":1,"called":0,"counting":0,"flips":0,"headline":"On the ballot: 538 President · 33 Senate · 435 House · 11 Governors. Live results the moment polls close."},{"snapshot":{"live":false,"races":[{"status":"upcoming","flipped":false,"candidates":[],"office":"senate","label":"x"},{"status":"upcoming","flipped":false,"candidates":[],"office":"senate","label":"x"}],"chambers":{}},"total":2,"called":0,"counting":0,"flips":0,"headline":"2 races on the ballot. Live results the moment polls close."},{"snapshot":{"live":true,"races":[{"status":"called","flipped":false,"candidates":[],"office":"senate","label":"x"},{"status":"counting","flipped":false,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"},{"status":"called","flipped":true,"candidates":[],"office":"senate","label":"x"}],"chambers":{"senate":{"office":"senate","seatsUp":33,"seats":{"DEM":45,"GOP":40,"OTH":0}},"governor":{"office":"governor","seatsUp":11,"seats":{"DEM":20,"GOP":25,"OTH":0}},"house":{"office":"house","seatsUp":435,"seats":{"DEM":100,"GOP":101,"OTH":0}},"president":{"office":"president","seatsUp":538,"seats":{"DEM":0,"GOP":0,"OTH":0}}}},"total":17,"called":16,"counting":1,"flips":12,"headline":"Senate GOP 40–Dem 45 · House GOP 101–Dem 100 · 16/17 races called"},{"snapshot":{"live":true,"races":[{"status":"counting","flipped":false,"candidates":[],"office":"senate","label":"x"}],"chambers":{"governor":{"office":"governor","seatsUp":11,"seats":{"DEM":20,"GOP":25,"OTH":0}}}},"total":1,"called":0,"counting":1,"flips":0,"headline":"0 of 1 races called"}],"alerts":[{"prefs":{"major":true,"calls":false,"states":[],"sound":false},"events":[{"event":{"id":"x","kind":"call","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":3,"text":""},"alert":true},{"event":{"id":"x","kind":"call","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"call","importance":3,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":3,"text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":3,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"lead-change","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":3,"text":""},"alert":true},{"event":{"id":"x","kind":"lead-change","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"lead-change","importance":3,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"polls-closed","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":3,"text":""},"alert":true},{"event":{"id":"x","kind":"polls-closed","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"polls-closed","importance":3,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"clinch","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":3,"text":""},"alert":true},{"event":{"id":"x","kind":"clinch","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"clinch","importance":3,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"news","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"state":"GA","text":""},"alert":false}]},{"prefs":{"major":false,"calls":true,"states":[],"sound":false},"events":[{"event":{"id":"x","kind":"call","importance":1,"text":""},"alert":true},{"event":{"id":"x","kind":"call","importance":1,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"call","importance":1,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"call","importance":3,"text":""},"alert":true},{"event":{"id":"x","kind":"call","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"call","importance":3,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":1,"text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":1,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":1,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":3,"text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":3,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"lead-change","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":1,"text":""},"alert":true},{"event":{"id":"x","kind":"clinch","importance":1,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"clinch","importance":1,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"clinch","importance":3,"text":""},"alert":true},{"event":{"id":"x","kind":"clinch","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"clinch","importance":3,"state":"GA","text":""},"alert":true},{"event":{"id":"x","kind":"news","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"state":"GA","text":""},"alert":false}]},{"prefs":{"major":false,"calls":false,"states":["PA"],"sound":false},"events":[{"event":{"id":"x","kind":"call","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":1,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"call","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"call","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":1,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"flip","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":1,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"lead-change","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"lead-change","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":1,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"polls-closed","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"polls-closed","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":1,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"clinch","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":3,"state":"PA","text":""},"alert":true},{"event":{"id":"x","kind":"clinch","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"state":"GA","text":""},"alert":false}]},{"prefs":{"major":false,"calls":false,"states":[],"sound":true},"events":[{"event":{"id":"x","kind":"call","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"call","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"flip","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"lead-change","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"polls-closed","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"clinch","importance":3,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":1,"text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":1,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":1,"state":"GA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"state":"PA","text":""},"alert":false},{"event":{"id":"x","kind":"news","importance":3,"state":"GA","text":""},"alert":false}]}]}
+{
+  "calendar": {
+    "parse": [
+      {
+        "raw": "2026",
+        "cycle": {
+          "year": 2026,
+          "kind": "midterm",
+          "date": "2026-11-03",
+          "title": "2026 Midterm Elections",
+          "shortTitle": "2026 Midterms"
+        }
+      },
+      {
+        "raw": "2028",
+        "cycle": {
+          "year": 2028,
+          "kind": "presidential",
+          "date": "2028-11-07",
+          "title": "2028 Presidential Election",
+          "shortTitle": "2028 Presidential"
+        }
+      },
+      { "raw": "2027", "cycle": null },
+      { "raw": "2018", "cycle": null },
+      {
+        "raw": "2100",
+        "cycle": {
+          "year": 2100,
+          "kind": "presidential",
+          "date": "2100-11-02",
+          "title": "2100 Presidential Election",
+          "shortTitle": "2100 Presidential"
+        }
+      },
+      { "raw": "2102", "cycle": null },
+      {
+        "raw": "2026-11-03",
+        "cycle": {
+          "year": 2026,
+          "kind": "midterm",
+          "date": "2026-11-03",
+          "title": "2026 Midterm Elections",
+          "shortTitle": "2026 Midterms"
+        }
+      },
+      {
+        "raw": "2026-11-04",
+        "cycle": {
+          "year": 2026,
+          "kind": "other",
+          "date": "2026-11-04",
+          "title": "Nov 4, 2026 Elections",
+          "shortTitle": "Nov 4, 2026"
+        }
+      },
+      {
+        "raw": "2028-11-07",
+        "cycle": {
+          "year": 2028,
+          "kind": "presidential",
+          "date": "2028-11-07",
+          "title": "2028 Presidential Election",
+          "shortTitle": "2028 Presidential"
+        }
+      },
+      { "raw": "2026-02-31", "cycle": null },
+      {
+        "raw": "2026-03-08",
+        "cycle": {
+          "year": 2026,
+          "kind": "other",
+          "date": "2026-03-08",
+          "title": "Mar 8, 2026 Elections",
+          "shortTitle": "Mar 8, 2026"
+        }
+      },
+      {
+        "raw": "2026-03-09",
+        "cycle": {
+          "year": 2026,
+          "kind": "other",
+          "date": "2026-03-09",
+          "title": "Mar 9, 2026 Elections",
+          "shortTitle": "Mar 9, 2026"
+        }
+      },
+      {
+        "raw": "2026-11-01",
+        "cycle": {
+          "year": 2026,
+          "kind": "other",
+          "date": "2026-11-01",
+          "title": "Nov 1, 2026 Elections",
+          "shortTitle": "Nov 1, 2026"
+        }
+      },
+      {
+        "raw": "2026-11-02",
+        "cycle": {
+          "year": 2026,
+          "kind": "other",
+          "date": "2026-11-02",
+          "title": "Nov 2, 2026 Elections",
+          "shortTitle": "Nov 2, 2026"
+        }
+      },
+      {
+        "raw": "2006-04-02",
+        "cycle": {
+          "year": 2006,
+          "kind": "other",
+          "date": "2006-04-02",
+          "title": "Apr 2, 2006 Elections",
+          "shortTitle": "Apr 2, 2006"
+        }
+      },
+      {
+        "raw": "2006-10-29",
+        "cycle": {
+          "year": 2006,
+          "kind": "other",
+          "date": "2006-10-29",
+          "title": "Oct 29, 2006 Elections",
+          "shortTitle": "Oct 29, 2006"
+        }
+      },
+      {
+        "raw": "2006-10-30",
+        "cycle": {
+          "year": 2006,
+          "kind": "other",
+          "date": "2006-10-30",
+          "title": "Oct 30, 2006 Elections",
+          "shortTitle": "Oct 30, 2006"
+        }
+      },
+      { "raw": "1999-01-01", "cycle": null },
+      {
+        "raw": "2024-02-29",
+        "cycle": {
+          "year": 2024,
+          "kind": "other",
+          "date": "2024-02-29",
+          "title": "Feb 29, 2024 Elections",
+          "shortTitle": "Feb 29, 2024"
+        }
+      },
+      { "raw": "2025-02-29", "cycle": null },
+      { "raw": "abc", "cycle": null },
+      { "raw": "", "cycle": null },
+      { "raw": "2026-1-3", "cycle": null },
+      { "raw": "20261103", "cycle": null }
+    ],
+    "now": [
+      {
+        "at": 1710053999000,
+        "current": "2024-11-05",
+        "options": ["2022-11-08", "2024-11-05", "2026-11-03", "2028-11-07"],
+        "phases": [
+          ["2024-11-05", "upcoming", 240],
+          ["2026-03-08", "upcoming", 728],
+          ["2026-03-09", "upcoming", 729],
+          ["2026-11-01", "upcoming", 966],
+          ["2026-11-02", "upcoming", 967],
+          ["2028-11-07", "upcoming", 1703],
+          ["2032-11-02", "upcoming", 3159],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1730782799000,
+        "current": "2024-11-05",
+        "options": ["2022-11-08", "2024-11-05", "2026-11-03", "2028-11-07"],
+        "phases": [
+          ["2024-11-05", "upcoming", 0],
+          ["2026-03-08", "upcoming", 488],
+          ["2026-03-09", "upcoming", 489],
+          ["2026-11-01", "upcoming", 726],
+          ["2026-11-02", "upcoming", 727],
+          ["2028-11-07", "upcoming", 1463],
+          ["2032-11-02", "upcoming", 2919],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1730782800000,
+        "current": "2024-11-05",
+        "options": ["2022-11-08", "2024-11-05", "2026-11-03", "2028-11-07"],
+        "phases": [
+          ["2024-11-05", "election-day", 0],
+          ["2026-03-08", "upcoming", 488],
+          ["2026-03-09", "upcoming", 489],
+          ["2026-11-01", "upcoming", 726],
+          ["2026-11-02", "upcoming", 727],
+          ["2028-11-07", "upcoming", 1463],
+          ["2032-11-02", "upcoming", 2919],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1730869200000,
+        "current": "2024-11-05",
+        "options": ["2022-11-08", "2024-11-05", "2026-11-03", "2028-11-07"],
+        "phases": [
+          ["2024-11-05", "counting", 0],
+          ["2026-03-08", "upcoming", 487],
+          ["2026-03-09", "upcoming", 488],
+          ["2026-11-01", "upcoming", 725],
+          ["2026-11-02", "upcoming", 726],
+          ["2028-11-07", "upcoming", 1462],
+          ["2032-11-02", "upcoming", 2918],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1732683599000,
+        "current": "2024-11-05",
+        "options": ["2022-11-08", "2024-11-05", "2026-11-03", "2028-11-07"],
+        "phases": [
+          ["2024-11-05", "counting", 0],
+          ["2026-03-08", "upcoming", 466],
+          ["2026-03-09", "upcoming", 467],
+          ["2026-11-01", "upcoming", 704],
+          ["2026-11-02", "upcoming", 705],
+          ["2028-11-07", "upcoming", 1441],
+          ["2032-11-02", "upcoming", 2897],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1732683600000,
+        "current": "2026-11-03",
+        "options": ["2024-11-05", "2026-11-03", "2028-11-07", "2030-11-05"],
+        "phases": [
+          ["2024-11-05", "archive", 0],
+          ["2026-03-08", "upcoming", 466],
+          ["2026-03-09", "upcoming", 467],
+          ["2026-11-01", "upcoming", 704],
+          ["2026-11-02", "upcoming", 705],
+          ["2028-11-07", "upcoming", 1441],
+          ["2032-11-02", "upcoming", 2897],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1767225600000,
+        "current": "2026-11-03",
+        "options": ["2024-11-05", "2026-11-03", "2028-11-07", "2030-11-05"],
+        "phases": [
+          ["2024-11-05", "archive", 0],
+          ["2026-03-08", "upcoming", 66],
+          ["2026-03-09", "upcoming", 67],
+          ["2026-11-01", "upcoming", 304],
+          ["2026-11-02", "upcoming", 305],
+          ["2028-11-07", "upcoming", 1041],
+          ["2032-11-02", "upcoming", 2497],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1793707200000,
+        "current": "2026-11-03",
+        "options": ["2024-11-05", "2026-11-03", "2028-11-07", "2030-11-05"],
+        "phases": [
+          ["2024-11-05", "archive", 0],
+          ["2026-03-08", "archive", 0],
+          ["2026-03-09", "archive", 0],
+          ["2026-11-01", "counting", 0],
+          ["2026-11-02", "counting", 0],
+          ["2028-11-07", "upcoming", 735],
+          ["2032-11-02", "upcoming", 2191],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1798761599000,
+        "current": "2028-11-07",
+        "options": ["2026-11-03", "2028-11-07", "2030-11-05", "2032-11-02"],
+        "phases": [
+          ["2024-11-05", "archive", 0],
+          ["2026-03-08", "archive", 0],
+          ["2026-03-09", "archive", 0],
+          ["2026-11-01", "archive", 0],
+          ["2026-11-02", "archive", 0],
+          ["2028-11-07", "upcoming", 676],
+          ["2032-11-02", "upcoming", 2132],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1813060800000,
+        "current": "2028-11-07",
+        "options": ["2026-11-03", "2028-11-07", "2030-11-05", "2032-11-02"],
+        "phases": [
+          ["2024-11-05", "archive", 0],
+          ["2026-03-08", "archive", 0],
+          ["2026-03-09", "archive", 0],
+          ["2026-11-01", "archive", 0],
+          ["2026-11-02", "archive", 0],
+          ["2028-11-07", "upcoming", 511],
+          ["2032-11-02", "upcoming", 1967],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1857250800000,
+        "current": "2028-11-07",
+        "options": ["2026-11-03", "2028-11-07", "2030-11-05", "2032-11-02"],
+        "phases": [
+          ["2024-11-05", "archive", 0],
+          ["2026-03-08", "archive", 0],
+          ["2026-03-09", "archive", 0],
+          ["2026-11-01", "archive", 0],
+          ["2026-11-02", "archive", 0],
+          ["2028-11-07", "election-day", 0],
+          ["2032-11-02", "upcoming", 1455],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      },
+      {
+        "at": 1982977200000,
+        "current": "2032-11-02",
+        "options": ["2030-11-05", "2032-11-02", "2034-11-07", "2036-11-04"],
+        "phases": [
+          ["2024-11-05", "archive", 0],
+          ["2026-03-08", "archive", 0],
+          ["2026-03-09", "archive", 0],
+          ["2026-11-01", "archive", 0],
+          ["2026-11-02", "archive", 0],
+          ["2028-11-07", "archive", 0],
+          ["2032-11-02", "upcoming", 0],
+          ["2006-10-29", "archive", 0],
+          ["2006-04-03", "archive", 0]
+        ]
+      }
+    ]
+  },
+  "summary": [
+    {
+      "snapshot": { "live": false, "races": [], "chambers": {} },
+      "total": 0,
+      "called": 0,
+      "counting": 0,
+      "flips": 0,
+      "headline": "Results will appear here as soon as polls report."
+    },
+    {
+      "snapshot": {
+        "live": false,
+        "races": [
+          {
+            "status": "upcoming",
+            "flipped": false,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          }
+        ],
+        "chambers": {
+          "senate": {
+            "office": "senate",
+            "seatsUp": 33,
+            "seats": { "DEM": 45, "GOP": 40, "OTH": 0 }
+          },
+          "governor": {
+            "office": "governor",
+            "seatsUp": 11,
+            "seats": { "DEM": 20, "GOP": 25, "OTH": 0 }
+          },
+          "house": {
+            "office": "house",
+            "seatsUp": 435,
+            "seats": { "DEM": 100, "GOP": 101, "OTH": 0 }
+          },
+          "president": {
+            "office": "president",
+            "seatsUp": 538,
+            "seats": { "DEM": 0, "GOP": 0, "OTH": 0 }
+          }
+        }
+      },
+      "total": 1,
+      "called": 0,
+      "counting": 0,
+      "flips": 0,
+      "headline": "On the ballot: 538 President · 33 Senate · 435 House · 11 Governors. Live results the moment polls close."
+    },
+    {
+      "snapshot": {
+        "live": false,
+        "races": [
+          {
+            "status": "upcoming",
+            "flipped": false,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "upcoming",
+            "flipped": false,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          }
+        ],
+        "chambers": {}
+      },
+      "total": 2,
+      "called": 0,
+      "counting": 0,
+      "flips": 0,
+      "headline": "2 races on the ballot. Live results the moment polls close."
+    },
+    {
+      "snapshot": {
+        "live": true,
+        "races": [
+          {
+            "status": "called",
+            "flipped": false,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "counting",
+            "flipped": false,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          },
+          {
+            "status": "called",
+            "flipped": true,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          }
+        ],
+        "chambers": {
+          "senate": {
+            "office": "senate",
+            "seatsUp": 33,
+            "seats": { "DEM": 45, "GOP": 40, "OTH": 0 }
+          },
+          "governor": {
+            "office": "governor",
+            "seatsUp": 11,
+            "seats": { "DEM": 20, "GOP": 25, "OTH": 0 }
+          },
+          "house": {
+            "office": "house",
+            "seatsUp": 435,
+            "seats": { "DEM": 100, "GOP": 101, "OTH": 0 }
+          },
+          "president": {
+            "office": "president",
+            "seatsUp": 538,
+            "seats": { "DEM": 0, "GOP": 0, "OTH": 0 }
+          }
+        }
+      },
+      "total": 17,
+      "called": 16,
+      "counting": 1,
+      "flips": 12,
+      "headline": "Senate GOP 40–Dem 45 · House GOP 101–Dem 100 · 16/17 races called"
+    },
+    {
+      "snapshot": {
+        "live": true,
+        "races": [
+          {
+            "status": "counting",
+            "flipped": false,
+            "candidates": [],
+            "office": "senate",
+            "label": "x"
+          }
+        ],
+        "chambers": {
+          "governor": {
+            "office": "governor",
+            "seatsUp": 11,
+            "seats": { "DEM": 20, "GOP": 25, "OTH": 0 }
+          }
+        }
+      },
+      "total": 1,
+      "called": 0,
+      "counting": 1,
+      "flips": 0,
+      "headline": "0 of 1 races called"
+    }
+  ],
+  "alerts": [
+    {
+      "prefs": { "major": true, "calls": false, "states": [], "sound": false },
+      "events": [
+        {
+          "event": { "id": "x", "kind": "call", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "call", "importance": 3, "text": "" },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": { "id": "x", "kind": "flip", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "flip", "importance": 3, "text": "" },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": { "id": "x", "kind": "clinch", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "clinch", "importance": 3, "text": "" },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": { "id": "x", "kind": "news", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "news", "importance": 3, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        }
+      ]
+    },
+    {
+      "prefs": { "major": false, "calls": true, "states": [], "sound": false },
+      "events": [
+        {
+          "event": { "id": "x", "kind": "call", "importance": 1, "text": "" },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": { "id": "x", "kind": "call", "importance": 3, "text": "" },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": { "id": "x", "kind": "flip", "importance": 1, "text": "" },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": { "id": "x", "kind": "flip", "importance": 3, "text": "" },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "clinch", "importance": 1, "text": "" },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": { "id": "x", "kind": "clinch", "importance": 3, "text": "" },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": { "id": "x", "kind": "news", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "news", "importance": 3, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        }
+      ]
+    },
+    {
+      "prefs": {
+        "major": false,
+        "calls": false,
+        "states": ["PA"],
+        "sound": false
+      },
+      "events": [
+        {
+          "event": { "id": "x", "kind": "call", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "call", "importance": 3, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "flip", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "flip", "importance": 3, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "clinch", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "clinch", "importance": 3, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": true
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "news", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "news", "importance": 3, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        }
+      ]
+    },
+    {
+      "prefs": { "major": false, "calls": false, "states": [], "sound": true },
+      "events": [
+        {
+          "event": { "id": "x", "kind": "call", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "call", "importance": 3, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "call",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "flip", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "flip", "importance": 3, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "flip",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "lead-change",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "polls-closed",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "clinch", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "clinch", "importance": 3, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "clinch",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "news", "importance": 1, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 1,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 1,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": { "id": "x", "kind": "news", "importance": 3, "text": "" },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 3,
+            "state": "PA",
+            "text": ""
+          },
+          "alert": false
+        },
+        {
+          "event": {
+            "id": "x",
+            "kind": "news",
+            "importance": 3,
+            "state": "GA",
+            "text": ""
+          },
+          "alert": false
+        }
+      ]
+    }
+  ]
+}

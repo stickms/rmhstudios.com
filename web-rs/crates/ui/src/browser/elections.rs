@@ -220,7 +220,7 @@ fn notify(event: &calc::Event) {
     let _ = js_sys::Reflect::set(&options, &"tag".into(), &event.id.as_str().into());
     let arguments = js_sys::Array::of2(&JsValue::from_str(event.alert_title()), &options);
     // Some mobile browsers only allow notifications from a service worker, and refuse here.
-    let _ = js_sys::Reflect::construct(class.unchecked_ref(), &arguments);
+    let _ = js_sys::Reflect::construct(class.unchecked_ref::<js_sys::Function>(), &arguments);
 }
 
 /// The day's events: `history` first, then each `event` as it happens. The browser reconnects by itself.

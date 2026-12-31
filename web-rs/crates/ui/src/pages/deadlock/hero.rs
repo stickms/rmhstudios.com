@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Filters, Kit, Scope, asking, builds, filter_bar, headed, items, kit, scope_line, with_when};
+use super::{Filters, Kit, Scope, asking, builds, filter_bar, headed, items, kit, scope_line};
 use crate::address::{Address, href, segment};
 use crate::pages::{Answers, Drawn};
 
@@ -247,7 +247,7 @@ fn abilities(kit: &Kit, abilities: Vec<Ability>, paths: Vec<Path>) -> impl IntoV
                     &[("n", &(at + 1)), ("games", &f.compact(p.games)), ("rate", &f.pct(p.win_rate, 1))],
                 );
                 view! {
-                    <button type="button" class="dl-chip" aria-pressed=if at == 0 { "true" } else { "false" } data-dl-path=at>
+                    <button type="button" class="dl-chip" aria-pressed={if at == 0 { "true" } else { "false" }} data-dl-path=at>
                         {said.into_owned()}
                     </button>
                 }
@@ -381,7 +381,7 @@ fn stack(kit: &Kit, hero: u32, stack: Vec<OnHero>) -> impl IntoView + use<> {
                         <a class="dl-who" href=format!("/deadlock/player/{}", m.account_id)>{m.name}</a>
                         <span class="dl-num dl-muted">{games}</span>
                         <span class="dl-num">
-                            <span class=if m.wins * 2 >= m.games { "dl-win" } else { "dl-loss" }>{kit.f.pct(rate, 0)}</span>
+                            <span class={if m.wins * 2 >= m.games { "dl-win" } else { "dl-loss" }}>{kit.f.pct(rate, 0)}</span>
                         </span>
                     </li>
                 }

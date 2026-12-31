@@ -228,8 +228,10 @@ pub fn attach() {
     if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them.
-    when_idle(|| fetch(lazy::overlays()));
+    // For when nothing else is going on; a page is whole without them. RMH Elections is a site of its own, without them.
+    if document().query_selector(".el-root[data-el]").ok().flatten().is_none() {
+        when_idle(|| fetch(lazy::overlays()));
+    }
 }
 
 /// The right-hand column fills itself where the window is wide enough to show it.

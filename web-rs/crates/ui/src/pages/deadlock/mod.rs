@@ -182,9 +182,9 @@ impl Kit {
         });
         view! {
             <span class="dl-wr">
-                <span class=if up { "dl-win" } else { "dl-loss" }>{self.f.pct(rate, 1)}</span>
+                <span class={if up { "dl-win" } else { "dl-loss" }}>{self.f.pct(rate, 1)}</span>
                 <span class="dl-wr__track" aria-hidden="true">
-                    <i class=if up { "dl-wr__up" } else { "dl-wr__down" } style=bar></i>
+                    <i class={if up { "dl-wr__up" } else { "dl-wr__down" }} style=bar></i>
                 </span>
                 {thin}
             </span>
@@ -275,7 +275,7 @@ pub fn chips(
                     class="dl-chip"
                     name=value.map(|_| name)
                     value=value
-                    aria-pressed=if pressed { "true" } else { "false" }
+                    aria-pressed={if pressed { "true" } else { "false" }}
                 >
                     {text.to_owned()}
                 </button>
@@ -410,7 +410,7 @@ const NAV: [(&str, &str, &str); 9] = [
 ];
 
 /// `DeadlockApp`: the header with the wordmark, the nav and the player lookup, and the footer that credits the data.
-pub fn frame(kit: &Kit, address: &Address, body: impl IntoView + 'static) -> impl IntoView + use<> {
+pub fn frame(kit: &Kit, address: &Address, body: AnyView) -> impl IntoView + use<> {
     let t = kit.t;
     let path: &str = &address.path;
     let under = |base: &str| path == base || path.strip_prefix(base).is_some_and(|rest| rest.starts_with('/'));
@@ -492,7 +492,7 @@ fn lookup_box(t: T) -> impl IntoView {
 
 /// A page under the frame, its head as its React route writes it.
 pub fn page(kit: &Kit, address: &Address, body: impl IntoView + 'static) -> Option<Drawn> {
-    drawn(frame(kit, address, body))
+    drawn(frame(kit, address, body.into_any()))
 }
 
 /// The same, with a head that depends on what it was drawn from. `card` is a share card of the tracker's own.

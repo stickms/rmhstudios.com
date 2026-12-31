@@ -268,6 +268,8 @@ pub struct Breaker {
     aimed: f64,
     /// The canvas as the page shows it.
     pub size: (f64, f64),
+    /// Pixels of the 3D picture for one of CSS, as many as the machine keeps up with.
+    pub sharp: f64,
     pub touch: bool,
     played: Vec<(&'static str, f64)>,
     music_on: bool,
@@ -428,6 +430,7 @@ impl Page for Breaker {
             hand_at: None,
             aimed: 0.0,
             size: (CANVAS_WIDTH, CANVAS_HEIGHT),
+            sharp: 2.0,
             touch,
             played: Vec::new(),
             music_on: false,
@@ -698,6 +701,11 @@ impl Page for Breaker {
     #[cfg(target_arch = "wasm32")]
     fn draw(&mut self, on: &kit::browser::Canvas) {
         art::draw(self, on);
+    }
+
+    fn sharpness(&self) -> f64 {
+        // The React page's 3D buffer is never wider than the arena's 1280.
+        if self.prefs.three { self.sharp.min(CANVAS_WIDTH / self.size.0.max(1.0)).clamp(0.4, 2.0) } else { 2.0 }
     }
 
     fn away(&self) -> Option<Msg> {

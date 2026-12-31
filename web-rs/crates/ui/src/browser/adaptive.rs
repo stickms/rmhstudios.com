@@ -15,8 +15,8 @@ use web_sys::{
 };
 
 use super::dom::{all, body, find, focus, set_attr, set_style};
-use super::motion::{Play, TEMPO, animate, motion_still};
 use super::listen;
+use super::motion::{Play, TEMPO, animate, motion_still};
 
 pub fn attach() {
     let Some(root) = document().query_selector(".tmc-root").ok().flatten() else { return };
@@ -34,17 +34,18 @@ fn reveal(root: &Element) {
     if motion_still() {
         return;
     }
-    let seen = Closure::<dyn FnMut(Array, IntersectionObserver)>::new(|entries: Array, observer: IntersectionObserver| {
-        for entry in entries.iter() {
-            let entry: IntersectionObserverEntry = entry.unchecked_into();
-            if !entry.is_intersecting() {
-                continue;
+    let seen =
+        Closure::<dyn FnMut(Array, IntersectionObserver)>::new(|entries: Array, observer: IntersectionObserver| {
+            for entry in entries.iter() {
+                let entry: IntersectionObserverEntry = entry.unchecked_into();
+                if !entry.is_intersecting() {
+                    continue;
+                }
+                let target = entry.target();
+                let _ = target.class_list().add_1("is-in");
+                observer.unobserve(&target);
             }
-            let target = entry.target();
-            let _ = target.class_list().add_1("is-in");
-            observer.unobserve(&target);
-        }
-    });
+        });
     let options = IntersectionObserverInit::new();
     options.set_root_margin("0px 0px -8% 0px");
     let Ok(observer) = IntersectionObserver::new_with_options(seen.into_js_value().unchecked_ref(), &options) else {
@@ -219,7 +220,10 @@ fn neuron(root: &Element) {
                 }
                 if let Some(bulb) = bulbs.get(i) {
                     let _ = bulb.class_list().toggle_with_force("is-on", on);
-                    if on && let Some(ring) = &ring && ring.parent_element().as_ref() != Some(bulb) {
+                    if on
+                        && let Some(ring) = &ring
+                        && ring.parent_element().as_ref() != Some(bulb)
+                    {
                         let dot = bulb.first_element_child();
                         if let Some(dot) = &dot {
                             set_attr(ring, "cx", dot.get_attribute("cx").as_deref());
@@ -419,7 +423,13 @@ fn numerals(root: &Element) {
                     animate(
                         work,
                         &[&[("transform", &from)], &[("transform", "none")]],
-                        Play { ms: 400.0 * TEMPO, delay: 0.0, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none", pseudo: None },
+                        Play {
+                            ms: 400.0 * TEMPO,
+                            delay: 0.0,
+                            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                            fill: "none",
+                            pseudo: None,
+                        },
                     );
                 }
             }

@@ -171,12 +171,12 @@ fn team(kit: &Kit, board: &Board, side: u8) -> impl IntoView + use<> {
         .collect_view();
     let badge = board.team_badges.get(usize::from(side)).copied().flatten();
     view! {
-        <section class=if side == 0 { "dl-panel dl-team" } else { "dl-panel dl-team dl-team--sapphire" } aria-labelledby=head.clone()>
+        <section class={if side == 0 { "dl-panel dl-team" } else { "dl-panel dl-team dl-team--sapphire" }} aria-labelledby=format!("dl-team-{side}")>
             <div class="dl-team__head">
                 <h2 class="dl-team__name" id=head style="margin:0">
                     {name}
                     " "
-                    <span class=if won { "dl-result dl-result--w" } else { "dl-result dl-result--l" }>
+                    <span class={if won { "dl-result dl-result--w" } else { "dl-result dl-result--l" }}>
                         {if won { t.s("result-win", "Victory") } else { t.s("result-loss", "Defeat") }}
                     </span>
                 </h2>

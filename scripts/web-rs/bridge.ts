@@ -110,6 +110,24 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   for (const page of ['methodology']) {
     out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
   }
+  // RMH Deadlock is its own frame on the site tier's sheet, with the two sheets its layout route links in `head()`
+  // (app/routes/deadlock.tsx): Valve's faces and the tracker's own look.
+  const deadlock = [
+    asset('site-tier', 'css'),
+    asset('deadlock', 'css', '@font-face'),
+    asset('deadlock', 'css', '.app-theme'),
+  ];
+  for (const page of [
+    'stack',
+    'heroes/',
+    'heroes/$heroId',
+    'items',
+    'builds',
+    'leaderboard',
+    'patches',
+    'match/$matchId',
+  ])
+    out[`/deadlock/${page}`] = deadlock;
   return out;
 }
 
@@ -308,6 +326,8 @@ const bridge = {
   tools: tools(),
   data: {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    // RMH Elections' headline face, fetched with its pages (`preloadFont` in app/routes/elections.tsx).
+    elections: { font: asset('libre-franklin-latin-wght-normal', 'woff2') },
     // RMH Deadlock: numbers as each language writes them, and the version of its share cards.
     deadlock: (await import('./deadlock')).deadlockData(),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.

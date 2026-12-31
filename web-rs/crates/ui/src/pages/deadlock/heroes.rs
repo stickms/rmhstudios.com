@@ -64,7 +64,7 @@ fn table(kit: &Kit, filters: Filters, mut rows: Vec<Row>) -> impl IntoView + use
         .map(|(at, (key, label))| {
             view! {
                 <th scope="col" aria-sort=(at == 0).then_some("descending")>
-                    <button type="button" class="dl-sort" aria-pressed=if at == 0 { "true" } else { "false" } data-dl-sort=key>
+                    <button type="button" class="dl-sort" aria-pressed={if at == 0 { "true" } else { "false" }} data-dl-sort=key>
                         {label}
                     </button>
                 </th>

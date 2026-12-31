@@ -85,8 +85,9 @@ fn menu(t: T) -> impl IntoView {
                     }
                 })
                 .collect_view();
+            let labelled = heading.clone();
             view! {
-                <section class="ai-index-group" aria-labelledby=heading.clone()>
+                <section class="ai-index-group" aria-labelledby=labelled>
                     <h2 id=heading class="ai-index-h" style=style>
                         {title}
                     </h2>
@@ -99,7 +100,12 @@ fn menu(t: T) -> impl IntoView {
         <div id="ai-index" class="ai-index" hidden="" data-state="closed">
             <nav class="ai-index-in" aria-label=t.s("nav.index-label", "Index of pages")>
                 <div class="ai-index-groups">{groups}</div>
-                <a href=to("contact") class="ai-index-cta" style=at()>
+                <a
+                    href=to("contact")
+                    class="ai-index-cta"
+                    aria-current=is_within(&path, &to("contact")).then_some("page")
+                    style=at()
+                >
                     {t.s("request-access", "Request access")}
                 </a>
             </nav>

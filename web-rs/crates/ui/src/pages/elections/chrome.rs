@@ -10,8 +10,6 @@ use crate::calc::elections::{self as calc, Words};
 use crate::dates::Moment;
 use crate::i18n::{T, use_t};
 use crate::icons::{Icon, icon};
-use crate::shell::cookie::CookieNotice;
-use crate::viewer::scripted;
 
 /// The pages under `/elections`, in the bar's order (`lib/elections/site.ts`). The overview is apart.
 const SECTIONS: [&str; 9] =
@@ -181,7 +179,15 @@ pub fn frame<V: IntoView + 'static>(live: &Live, current: &'static str, body: V)
     let public = href("/api/elections/public", &[("cycle", Some(&param))]);
     let brand = view! { {tally_mark()} <span>{t.s("site.brandFull", "RMH Elections")}</span> };
 
+    let preload = leptos::html::link()
+        .attr("rel", "preload")
+        .attr("as", "font")
+        .attr("type", "font/woff2")
+        .attr("href", live.font.clone())
+        .attr("crossorigin", "anonymous");
     view! {
+        // The bar and every headline are set in it, and it is only used if it is there for the first paint.
+        {preload}
         <div class="el-root" data-el=config>
             <a class="el-skip" href="#main">{t.s("site.skip", "Skip to content")}</a>
             <header class="el-cb">
@@ -239,6 +245,5 @@ pub fn frame<V: IntoView + 'static>(live: &Live, current: &'static str, body: V)
                 </div>
             </footer>
         </div>
-        {scripted().then(|| view! { <CookieNotice /> })}
     }
 }

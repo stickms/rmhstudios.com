@@ -15,9 +15,16 @@ use crate::calc::elections::{self as calc, Board, calendar};
 use crate::dates::Moment;
 use crate::i18n::Locale;
 
+/// `?cycle=` as React's router reads it: its own links write a year in quotes (`?cycle=%222028%22`).
+fn carried(address: &Address) -> Option<String> {
+    let raw = address.query("cycle")?;
+    let value = serde_json::from_str::<String>(raw).unwrap_or_else(|_| raw.to_owned());
+    (!value.is_empty() && value.chars().count() <= 10).then_some(value)
+}
+
 /// The election day the address names, when it names one. Anything else is the current one, as the React loader reads it.
 fn named(address: &Address) -> Option<calendar::Cycle> {
-    calendar::parse_day(address.query("cycle").filter(|raw| raw.chars().count() <= 10)?)
+    calendar::parse_day(&carried(address)?)
 }
 
 pub fn asks(address: &Address) -> Vec<String> {
@@ -35,6 +42,13 @@ pub struct Live {
     pub now: i64,
     /// `?cycle=` as the address has it, which the microsite's links keep.
     pub carried: Option<String>,
+    /// Where the build put the headline face.
+    pub font: String,
+}
+
+#[derive(serde::Deserialize)]
+struct Built {
+    font: String,
 }
 
 fn live(address: &Address, answers: &Answers) -> Option<Live> {
@@ -44,13 +58,15 @@ fn live(address: &Address, answers: &Answers) -> Option<Live> {
     }
     let response: calc::Response = answers.found(0)?;
     let now = Moment::read(&response.server_time)?.ms();
+    let built: Built = answers.found(1)?;
     Some(Live {
+        font: built.font,
         board: Board::of(&response),
         options: calendar::cycle_options(now),
         cycle: response.cycle,
         phase: response.phase,
         now,
-        carried: address.query("cycle").filter(|raw| raw.chars().count() <= 10).map(str::to_owned),
+        carried: carried(address),
     })
 }
 
@@ -125,4 +141,24 @@ pub fn methodology(address: &Address, answers: &Answers) -> Option<Drawn> {
     );
     let body = methodology::body(&live);
     drawn(chrome::frame(&live, "methodology", body)).map(|drawn| drawn.with_head(head))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cycle_is_read_with_or_without_the_routers_quotes() {
+        for (query, ask) in [
+            ("", "/api/elections"),
+            ("cycle=2028", "/api/elections?cycle=2028"),
+            ("cycle=%222028%22", "/api/elections?cycle=2028"),
+            ("cycle=2026-11-03", "/api/elections?cycle=2026"),
+            ("cycle=2025-11-04", "/api/elections?cycle=2025-11-04"),
+            ("cycle=nonsense", "/api/elections"),
+        ] {
+            let address = Address::matched("/elections/methodology", "/elections/methodology", Some(query)).unwrap();
+            assert_eq!(asks(&address), [ask], "{query}");
+        }
+    }
 }

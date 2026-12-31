@@ -74,7 +74,7 @@ pub fn table(kit: &Kit, mut rows: Vec<Row>, base: f64, cap: usize) -> impl IntoV
     .enumerate()
     .map(|(at, (slot, name))| {
         view! {
-            <button type="button" class="dl-chip" aria-pressed=if at == 0 { "true" } else { "false" } data-dl-slot=slot>
+            <button type="button" class="dl-chip" aria-pressed={if at == 0 { "true" } else { "false" }} data-dl-slot=slot>
                 {name}
             </button>
         }
@@ -94,7 +94,7 @@ pub fn table(kit: &Kit, mut rows: Vec<Row>, base: f64, cap: usize) -> impl IntoV
                 <button
                     type="button"
                     class="dl-sort"
-                    aria-pressed=if at == 0 { "true" } else { "false" }
+                    aria-pressed={if at == 0 { "true" } else { "false" }}
                     data-dl-sort=key
                     data-dl-up=(key == "buyMinute").then_some("")
                 >

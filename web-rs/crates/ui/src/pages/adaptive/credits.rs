@@ -37,10 +37,7 @@ fn licence_text(t: T, raw: &str) -> String {
 /// left-to-right page name.
 fn list(data: &Data, names: &[&str]) -> String {
     let isolated = |name: &str| format!("\u{2068}{name}\u{2069}");
-    let pattern = data
-        .lists
-        .get(Locale::current().code)
-        .and_then(|patterns| patterns.get(names.len().checked_sub(1)?));
+    let pattern = data.lists.get(Locale::current().code).and_then(|patterns| patterns.get(names.len().checked_sub(1)?));
     match pattern {
         Some(pattern) => names
             .iter()
@@ -128,9 +125,7 @@ pub fn draw(_: &Address, answers: &Answers) -> Option<Drawn> {
     let t = use_t("c-rmhtech");
     // The memorial first, then by the year each was taken.
     let mut ordered: Vec<_> = data.photos.iter().collect();
-    ordered.sort_by(|a, b| {
-        (a.id != "memorial", a.year, &a.id).cmp(&(b.id != "memorial", b.year, &b.id))
-    });
+    ordered.sort_by(|a, b| (a.id != "memorial", a.year, &a.id).cmp(&(b.id != "memorial", b.year, &b.id)));
     let source = t.s("credits.source", "Original");
     let photos = ordered
         .into_iter()
