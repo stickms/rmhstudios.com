@@ -6,6 +6,11 @@ mod album;
 mod analytics;
 mod announcement_related;
 mod arcade;
+mod brand_capital;
+mod brand_datacenter;
+mod brand_deeplink;
+mod brand_pmc;
+mod brand_rmhtech;
 mod arena;
 mod blog;
 mod build_issues;
@@ -2584,6 +2589,85 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    // brand: capital. One `brand_capital::NAME,` line a page.
+    brand_capital::HOME,
+    brand_capital::FIRM,
+    brand_capital::BUSINESSES_PAGE,
+    brand_capital::DEALS_PAGE,
+    brand_capital::PLATFORM,
+    brand_capital::TEAM,
+    brand_capital::HISTORY,
+    brand_capital::INSIGHTS_PAGE,
+    brand_capital::CAREERS,
+    brand_capital::CONTACT,
+    brand_capital::BUSINESS,
+    brand_capital::DEAL,
+    brand_capital::ARTICLE,
+    brand_capital::APPLY_PAGE,
+    // brand: datacenter. One `brand_datacenter::NAME,` line a page.
+    brand_datacenter::HOME,
+    brand_datacenter::FACILITIES,
+    brand_datacenter::CAMPUS,
+    brand_datacenter::POWER,
+    brand_datacenter::COOLING,
+    brand_datacenter::NETWORK,
+    brand_datacenter::PLATFORM,
+    brand_datacenter::SLA,
+    brand_datacenter::SUSTAINABILITY,
+    brand_datacenter::TOUR,
+    brand_datacenter::CONTACT,
+    // brand: pmc. One `brand_pmc::NAME,` line a page.
+    brand_pmc::HOME,
+    brand_pmc::CAPABILITIES,
+    brand_pmc::UMBRELLA,
+    brand_pmc::CAREERS,
+    brand_pmc::COMMAND,
+    brand_pmc::CONTACT,
+    brand_pmc::OPERATIONS,
+    brand_pmc::ARTICLE,
+    // brand: deeplink. One `brand_deeplink::NAME,` line a page.
+    brand_deeplink::HOME,
+    brand_deeplink::OVERVIEW,
+    brand_deeplink::CO_SCIENTIST,
+    brand_deeplink::INSTRUMENT,
+    brand_deeplink::METHODS,
+    brand_deeplink::GLOSSARY,
+    brand_deeplink::BIBLIOGRAPHY,
+    brand_deeplink::OPEN_PROBLEMS,
+    brand_deeplink::ETHICS,
+    brand_deeplink::CHARTER,
+    brand_deeplink::DECODER_DESIGN,
+    brand_deeplink::CALIBRATION_DRIFT,
+    brand_deeplink::CLOSED_LOOP_SIMULATION,
+    brand_deeplink::SIGNAL_QUALITY,
+    brand_deeplink::DATASET_AUDIT,
+    brand_deeplink::WRITE_UP,
+    brand_deeplink::PREFRONTAL,
+    brand_deeplink::MOTOR,
+    brand_deeplink::SOMATOSENSORY,
+    brand_deeplink::VISUAL,
+    brand_deeplink::TEMPORAL,
+    brand_deeplink::HIPPOCAMPUS,
+    brand_deeplink::THALAMUS,
+    brand_deeplink::CEREBELLUM,
+    brand_deeplink::CAPABILITIES,
+    brand_deeplink::ATLAS,
+    // brand: rmhtech. One `brand_rmhtech::NAME,` line a page.
+    brand_rmhtech::HOME,
+    brand_rmhtech::MODELS,
+    brand_rmhtech::MODEL,
+    brand_rmhtech::SIMULATIONS,
+    brand_rmhtech::SIMULATION,
+    brand_rmhtech::LEDGER,
+    brand_rmhtech::METHOD,
+    brand_rmhtech::ETHICS,
+    brand_rmhtech::CREDITS,
+    brand_rmhtech::CAREERS,
+    brand_rmhtech::OPEN_PROBLEMS,
+    brand_rmhtech::CONTACT,
+    brand_rmhtech::COMPUTE,
+    brand_rmhtech::NEUROMORPHIC,
+    brand_rmhtech::EMULATOR,
     Page {
         path: "/roadmap",
         route: "/_site/roadmap",
@@ -3569,7 +3653,7 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             };
             Some((307, to_path))
         }
-        path => moved::moved(path, query),
+        path => brand_deeplink::moved(path).map(|to| (301, to.to_owned())).or_else(|| moved::moved(path, query)),
     }
 }
 
@@ -3900,9 +3984,15 @@ mod tests {
             .map(|slug| serde_json::json!({ "slug": slug, "category": "", "name": [slug, slug], "description": [slug, slug], "keywords": "", "icon": "" }))
             .collect();
         tools::provide(serde_json::from_value(serde_json::json!({ "categories": [], "items": tools })).unwrap());
-        for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none() && !page.admin) {
+        // A brand site's page for one of many is drawn from its address: its pattern names none of them.
+        let written = |page: &&Page| !(page.bare && page.path.contains("/:"));
+        for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none() && !page.admin).filter(written) {
             let html = html(page);
-            assert_eq!(html.matches("<h1").count(), 1, "{}", page.path);
+            // What a `<template>` holds is not in the document: another width's layout, for the script to put in.
+            let mut parts = html.split("<template");
+            let mut shown = parts.next().unwrap_or_default().to_owned();
+            shown.extend(parts.map(|part| part.split_once("</template>").map_or("", |(_, after)| after)));
+            assert_eq!(shown.matches("<h1").count(), 1, "{}", page.path);
             assert!(!html.contains("{{"), "{} has an unfilled placeholder", page.path);
         }
         let dated = PAGES.iter().find(|page| page.path == "/copyright").unwrap();

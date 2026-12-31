@@ -8,8 +8,13 @@ pub mod album;
 pub mod altimeter;
 pub mod arrange;
 pub mod ballot;
+pub mod brand_datacenter;
+pub mod brand_deeplink;
+#[cfg(any(feature = "hydrate", test))]
+pub mod brand_pmc;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
+pub mod capital;
 pub mod casino;
 pub mod caught;
 pub mod chart;
@@ -75,6 +80,7 @@ pub mod reading;
 pub mod report;
 pub mod review;
 pub mod risk;
+pub mod rmhtech;
 pub mod roadmap;
 pub mod search;
 #[cfg(any(feature = "hydrate", test))]

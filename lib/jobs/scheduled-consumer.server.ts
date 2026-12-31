@@ -19,6 +19,13 @@ import { getBoss } from '@/lib/jobs/boss.server';
 const BOOT_RETRIES = 3;
 const BOOT_RETRY_MS = 31_000;
 
+let toRust: ReadonlySet<string> = new Set();
+
+/** The queues that `rmh-jobs` consumes (server/jobs/rust-jobs.ts): created and scheduled here, never worked. */
+export function leaveToRust(queues: ReadonlySet<string>): void {
+  toRust = queues;
+}
+
 /** Structural subset of createQueue options this helper forwards. */
 export interface ScheduledConsumerOptions {
   /** pg-boss queue name. */
@@ -77,7 +84,8 @@ export async function startScheduledConsumer(
     expireInSeconds: opts.expireInSeconds,
   });
   await started.schedule(opts.queue, opts.cron, {}, { tz: 'UTC' });
-  await started.work(
+  if (toRust.has(opts.queue)) opts.log.warn(`[${opts.queue}] moved to rmh-jobs (JOBS_RUST)`);
+  else await started.work(
     opts.queue,
     { pollingIntervalSeconds: opts.pollingIntervalSeconds ?? 30 },
     async (jobs) => {

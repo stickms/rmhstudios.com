@@ -136,6 +136,8 @@ mod sitewide_announcement;
 mod slice_it;
 mod speedrun;
 mod streak;
+/// Today's featured items, for the wishlist job too.
+pub use shop::featured as daily_featured;
 mod streams;
 mod studio;
 mod study;

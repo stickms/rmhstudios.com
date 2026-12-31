@@ -3622,6 +3622,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "site-jobs"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "site-api",
+ "tokio",
+]
+
+[[package]]
 name = "site-server"
 version = "0.1.0"
 dependencies = [

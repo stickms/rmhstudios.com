@@ -1,5 +1,5 @@
 # The site in Rust (docs/web-rs.md). `ui` is the pages (Leptos), `server` the web server in front of the Node app, and
-# `client` the part of `ui` that runs in the browser. `crossing` is a service of its own (docs/hosted-worlds.md). `client` is built for wasm32 on its own (`pnpm web-rs:client`):
+# `client` the part of `ui` that runs in the browser. `jobs` is the queue's worker in Rust (docs/rust-jobs.md). `crossing` is a service of its own (docs/hosted-worlds.md). `client` is built for wasm32 on its own (`pnpm web-rs:client`):
 # in one build with the server, Cargo would turn on both halves of `ui` at once. `games/` has a crate for each game, and
 # `games/kit` what they share (docs/rust-games.md); nothing else depends on them. `crates/source-*` are the Source-engine
 # games' engine (docs/rust-source.md).
@@ -30,6 +30,7 @@ members = [
     "games/gl/proof",
     "crates/tube",
     "crates/api",
+    "crates/jobs",
     "crates/svc",
     "crates/status",
     "crates/assets",
@@ -47,6 +48,7 @@ default-members = [
     "crates/source-client",
     "crates/tube",
     "crates/api",
+    "crates/jobs",
 ]
 
 [workspace.package]

@@ -50,8 +50,10 @@ import type { Db } from '@/lib/db';
 import { openDatabase } from '@/lib/db/open.server';
 import {
   startScheduledConsumer,
+  leaveToRust,
   type ScheduledConsumer,
 } from '../../lib/jobs/scheduled-consumer.server';
+import { movedToRust } from '../jobs/rust-jobs';
 import schoolsJson from '../../data/medschools/schools.json';
 import cyclesJson from '../../data/medschools/cycles.json';
 import { createGuard } from './guard';
@@ -993,6 +995,7 @@ let rmhPublishConsumer: ScheduledConsumer | null = null;
 let forecastConsumer: ScheduledConsumer | null = null;
 
 async function main() {
+  leaveToRust(movedToRust());
   // The Admit jobs hash dedupe keys with this and refuse to run without it; CycleTrack never reads it.
   if (!secretOk()) {
     log.error(

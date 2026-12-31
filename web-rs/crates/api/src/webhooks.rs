@@ -1,17 +1,19 @@
 //! Outgoing webhooks (`lib/webhooks/emit.server.ts` and `signature.ts`): a row for each delivery, a signed `POST` to the
-//! member's endpoint through `safe_fetch`, and the next attempt's time when it fails. The retries are the Node jobs
-//! worker's, from the same rows. An event never fails what it tells of.
+//! member's endpoint through `safe_fetch`, and the next attempt's time when it fails. The retries (`deliver_due`) are the jobs
+//! workers', Node's or `rmh-jobs`, from the same rows. An event never fails what it tells of.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use bytes::Bytes;
+use futures_util::StreamExt;
 use hmac::{Hmac, KeyInit, Mac};
 use http::{HeaderMap, HeaderName, HeaderValue, Method};
 use serde::Serialize;
 use sha2::Sha256;
 
 use crate::App;
+use crate::db::Db;
 use crate::fail::Fail;
 use crate::id;
 use crate::js::{self, At, Json};
@@ -92,9 +94,8 @@ async fn post(url: &str, headers: HeaderMap, body: Bytes) -> Result<u16, String>
 }
 
 /// One attempt, and what came of it. Exactly one of those who try the same attempt claims it and sends.
-async fn attempt(app: &App, delivery: &str, event: &str, body: Bytes, endpoint: &Endpoint, number: i32) {
-    let claimed = app
-        .db
+async fn attempt(db: &Db, delivery: &str, event: &str, body: Bytes, endpoint: &Endpoint, number: i32) {
+    let claimed = db
         .all(
             "webhookDelivery.claim",
             r#"update webhook_delivery set attempts = $2, "nextAttemptAt" = $3
@@ -133,14 +134,14 @@ async fn attempt(app: &App, delivery: &str, event: &str, body: Bytes, endpoint: 
     let took = i32::try_from(At::now().0 - now.0).unwrap_or(i32::MAX);
 
     let written = match outcome {
-        Ok(status @ 200..=299) => delivered(app, delivery, &endpoint.id, number, i32::from(status), took).await,
+        Ok(status @ 200..=299) => delivered(db, delivery, &endpoint.id, number, i32::from(status), took).await,
         outcome => {
             let status = outcome.as_ref().ok().map(|status| i32::from(*status));
             let why = match outcome {
                 Ok(status) => format!("HTTP {status}"),
                 Err(why) => js::head(&why, 500).to_owned(),
             };
-            failed(app, delivery, endpoint, number, status, &why, took).await
+            failed(db, delivery, endpoint, number, status, &why, took).await
         }
     };
     if let Err(error) = written {
@@ -148,8 +149,8 @@ async fn attempt(app: &App, delivery: &str, event: &str, body: Bytes, endpoint: 
     }
 }
 
-async fn delivered(app: &App, delivery: &str, endpoint: &str, number: i32, status: i32, took: i32) -> Result<(), Fail> {
-    let tx = app.db.begin().await?;
+async fn delivered(db: &Db, delivery: &str, endpoint: &str, number: i32, status: i32, took: i32) -> Result<(), Fail> {
+    let tx = db.begin().await?;
     let now = At::now();
     tx.all(
         "webhookDelivery.delivered",
@@ -168,7 +169,7 @@ async fn delivered(app: &App, delivery: &str, endpoint: &str, number: i32, statu
 }
 
 async fn failed(
-    app: &App,
+    db: &Db,
     delivery: &str,
     endpoint: &Endpoint,
     number: i32,
@@ -178,24 +179,22 @@ async fn failed(
 ) -> Result<(), Fail> {
     let wait = BACKOFF[usize::try_from(number).unwrap_or(0).min(BACKOFF.len() - 1)];
     let state = if number >= MOST_ATTEMPTS { "FAILED" } else { "PENDING" };
-    app.db
-        .all(
-            "webhookDelivery.failed",
-            r#"update webhook_delivery set status = $3::text::"WebhookDeliveryStatus", "responseStatus" = $4,
+    db.all(
+        "webhookDelivery.failed",
+        r#"update webhook_delivery set status = $3::text::"WebhookDeliveryStatus", "responseStatus" = $4,
                  "durationMs" = $5, error = $6, "nextAttemptAt" = $7
                where id = $1 and status = 'PENDING' and attempts = $2"#,
-            &[&delivery, &number, &state, &status, &took, &why, &At::now().plus(wait)],
-        )
-        .await?;
+        &[&delivery, &number, &state, &status, &took, &why, &At::now().plus(wait)],
+    )
+    .await?;
     let failures = endpoint.failures + 1;
-    app.db
-        .all(
-            "webhookEndpoint.failed",
-            r#"update webhook_endpoint set "failureCount" = $2, "lastDeliveryAt" = $3, "updatedAt" = $3,
+    db.all(
+        "webhookEndpoint.failed",
+        r#"update webhook_endpoint set "failureCount" = $2, "lastDeliveryAt" = $3, "updatedAt" = $3,
                  enabled = enabled and $2 < $4 where id = $1"#,
-            &[&endpoint.id, &failures, &At::now(), &DISABLED_AFTER],
-        )
-        .await?;
+        &[&endpoint.id, &failures, &At::now(), &DISABLED_AFTER],
+    )
+    .await?;
     Ok(())
 }
 
@@ -236,13 +235,18 @@ async fn create<T: Serialize + ?Sized>(
 const SENDING: &str = r#"id, url, secret, "failureCount", "previousSecret", "previousSecretExpiresAt""#;
 
 fn read(row: &tokio_postgres::Row) -> Result<Endpoint, Fail> {
-    let previous: Option<String> = row.try_get(4)?;
-    let until: Option<At> = row.try_get(5)?;
+    read_from(row, 0)
+}
+
+/// The columns of `SENDING`, the first of which is column `at`.
+fn read_from(row: &tokio_postgres::Row, at: usize) -> Result<Endpoint, Fail> {
+    let previous: Option<String> = row.try_get(at + 4)?;
+    let until: Option<At> = row.try_get(at + 5)?;
     Ok(Endpoint {
-        id: row.try_get(0)?,
-        url: row.try_get(1)?,
-        secret: row.try_get(2)?,
-        failures: row.try_get(3)?,
+        id: row.try_get(at)?,
+        url: row.try_get(at + 1)?,
+        secret: row.try_get(at + 2)?,
+        failures: row.try_get(at + 3)?,
         previous: previous.filter(|secret| !secret.is_empty()).zip(until),
     })
 }
@@ -261,7 +265,7 @@ pub async fn emit<T: Serialize + ?Sized>(app: &Arc<App>, user: &str, event: &str
             let (delivery, body) = create(app, &endpoint.id, event, created, data, None).await?;
             // The first attempt is not waited for.
             let (app, event) = (app.clone(), event.to_owned());
-            crate::beside(async move { attempt(&app, &delivery, &event, body, &endpoint, 1).await });
+            crate::beside(async move { attempt(&app.db, &delivery, &event, body, &endpoint, 1).await });
         }
         Ok::<_, Fail>(())
     };
@@ -284,6 +288,54 @@ pub async fn deliver_to<T: Serialize + ?Sized>(
     let Some(row) = app.db.one("webhookEndpoint.byId", &sql, &[&endpoint]).await? else { return Ok(None) };
     let endpoint = read(&row)?;
     let (delivery, body) = create(app, &endpoint.id, event, At::now(), data, redelivery_of).await?;
-    attempt(app, &delivery, event, body, &endpoint, 1).await;
+    attempt(&app.db, &delivery, event, body, &endpoint, 1).await;
     Ok(Some(delivery))
+}
+
+/// A delivery to try: its id, event and body, the endpoint, and the number of the attempt.
+type Due = (String, String, Bytes, Endpoint, i32);
+
+/// Distinct endpoints drained at once. Each one's own deliveries go one after another.
+const AT_ONCE: usize = 6;
+
+/// `deliverDuePending`: the retries that are due by `now`, oldest first.
+pub async fn deliver_due(db: &Db, most: i64, now: At) -> Result<(), Fail> {
+    let sql = r#"select d.id, d.event, d.payload, d.attempts, e.enabled and e."adminDisabledAt" is null,
+                   e.id, e.url, e.secret, e."failureCount", e."previousSecret", e."previousSecretExpiresAt"
+                 from webhook_delivery d join webhook_endpoint e on e.id = d."endpointId"
+                 where d.status = 'PENDING' and d."nextAttemptAt" <= $1
+                 order by d."nextAttemptAt", d.id limit $2"#;
+    let rows = db.all("webhookDelivery.due", sql, &[&now, &most]).await?;
+    let mut off = Vec::new();
+    // By endpoint, in the order each is first seen.
+    let mut groups: Vec<Vec<Due>> = Vec::new();
+    for row in &rows {
+        let id: String = row.try_get(0)?;
+        if !row.try_get::<_, bool>(4)? {
+            off.push(id);
+            continue;
+        }
+        let payload: Json = row.try_get(2)?;
+        let endpoint = read_from(row, 5)?;
+        let number = row.try_get::<_, i32>(3)? + 1;
+        let due = (id, row.try_get(1)?, Bytes::from(js::stringify(&payload)?), endpoint, number);
+        match groups.iter_mut().find(|group| group[0].3.id == due.3.id) {
+            Some(group) => group.push(due),
+            None => groups.push(vec![due]),
+        }
+    }
+    if !off.is_empty() {
+        let sql = "update webhook_delivery set status = 'FAILED', error = 'endpoint disabled' \
+                   where id = any($1) and status = 'PENDING'";
+        if let Err(error) = db.all("webhookDelivery.off", sql, &[&off]).await {
+            eprintln!("[api] webhooks: {error:?}");
+        }
+    }
+    let sends = groups.into_iter().map(|group| async move {
+        for (delivery, event, body, endpoint, number) in group {
+            attempt(db, &delivery, &event, body, &endpoint, number).await;
+        }
+    });
+    futures_util::stream::iter(sends).buffer_unordered(AT_ONCE).collect::<()>().await;
+    Ok(())
 }

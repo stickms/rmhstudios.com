@@ -65,3 +65,26 @@ pub async fn read(body: Incoming, most: usize, patience: Duration) -> Result<Byt
         Err(_) => Err(Fail::broke("a body took too long")),
     }
 }
+
+/// A `GET` of JSON from a place that the caller names: the status, and the body of a success.
+pub async fn get_json(url: &str, authorization: &str, most: usize, patience: Duration) -> Result<(u16, Bytes), Fail> {
+    let request = Request::get(url)
+        .header("authorization", authorization)
+        .header("accept", "application/json")
+        .body(Full::new(Bytes::new()))
+        .map_err(Fail::broke)?;
+    let response = send(request, patience).await?;
+    let status = response.status();
+    let body = if status.is_success() { read(response.into_body(), most, patience).await? } else { Bytes::new() };
+    Ok((status.as_u16(), body))
+}
+
+/// A JSON `POST` to a place that the caller names, for a caller that wants the status alone.
+pub async fn post_json(url: &str, authorization: &str, body: Vec<u8>, patience: Duration) -> Result<u16, Fail> {
+    let request = Request::post(url)
+        .header("authorization", authorization)
+        .header("content-type", "application/json")
+        .body(Full::new(Bytes::from(body)))
+        .map_err(Fail::broke)?;
+    Ok(send(request, patience).await?.status().as_u16())
+}

@@ -15,6 +15,7 @@ use ring::{aead, agreement, hmac};
 use serde::Serialize;
 
 use crate::App;
+use crate::db::Db;
 use crate::fail::Fail;
 use crate::js::{self, At};
 use crate::notify::{Payload, Type};
@@ -189,10 +190,9 @@ async fn post(vapid: &Vapid, endpoint: &str, p256dh: &str, auth: &str, message: 
 }
 
 /// Sends `message` to every subscription of `user`, and forgets those the push service says are gone.
-async fn send(app: &App, user: &str, message: &[u8]) -> Result<(), Fail> {
+async fn send(db: &Db, user: &str, message: &[u8]) -> Result<(), Fail> {
     let Some(vapid) = &*CONFIGURED else { return Ok(()) };
-    let rows = app
-        .db
+    let rows = db
         .all(
             "pushSubscription.byUser",
             r#"select id, endpoint, p256dh, auth from push_subscription where "userId" = $1"#,
@@ -208,7 +208,7 @@ async fn send(app: &App, user: &str, message: &[u8]) -> Result<(), Fail> {
         match post(vapid, &endpoint, &p256dh, &auth, message).await {
             Ok(404 | 410) => {
                 let gone = "delete from push_subscription where id = $1";
-                if let Err(error) = app.db.all("pushSubscription.delete", gone, &[&id]).await {
+                if let Err(error) = db.all("pushSubscription.delete", gone, &[&id]).await {
                     eprintln!("[api] push: not forgotten: {error:?}");
                 }
             }
@@ -234,8 +234,19 @@ pub fn mirror(app: &Arc<App>, user: &str, payload: &Payload<'_>, row: Option<(&s
     let Ok(message) = js::stringify(&sent) else { return };
     let (app, user) = (app.clone(), user.to_owned());
     crate::beside(async move {
-        if let Err(error) = send(&app, &user, &message).await {
+        if let Err(error) = send(&app.db, &user, &message).await {
             eprintln!("[api] push: {error:?}");
         }
     });
+}
+
+/// `sendPushToUser`, waited for, for a job: the payload alone, with no row's buttons.
+pub async fn to_user(db: &Db, user: &str, payload: &Payload<'_>) {
+    if CONFIGURED.is_none() {
+        return;
+    }
+    let Ok(message) = js::stringify(&Sent { payload, nid: None, actions: None }) else { return };
+    if let Err(error) = send(db, user, &message).await {
+        eprintln!("[api] push: {error:?}");
+    }
 }
