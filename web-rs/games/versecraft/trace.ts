@@ -790,10 +790,10 @@ export async function* trace(seed: number): AsyncGenerator<[act: unknown, state:
       yield [turn, changed ? state() : null];
     }
   } finally {
-    Math.random = realRandom;
-    Date.now = realNow;
-    // Nothing of this game is left under way for the next one.
+    // Nothing of this game is left under way for the next one, and what still saves does so by this game's clock.
     for (const asked of pending.splice(0)) asked.answer(null);
     await flush();
+    Math.random = realRandom;
+    Date.now = realNow;
   }
 }
