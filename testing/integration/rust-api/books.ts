@@ -1,6 +1,10 @@
 import type { Case, Domain, World } from "./cases";
 import { ago, put } from "./put";
 
+/** One moment for every reset: the same rows for both servers. */
+const NOW = Date.now();
+const past = (days: number) => new Date(NOW - days * 86_400_000);
+
 /** Ids of this file's rows. */
 const at = (world: World, name: string) => `bk-${world.ids.member}-${name}`;
 const people = (world: World) => Object.values(world.ids);
@@ -34,12 +38,12 @@ async function marks(world: World) {
     mark(member, 1, { location: "e1:1:2/3:400", label: "Here" }),
     mark(member, 2, { kind: "note", page: 2, label: "#fff", body: 'A "note"' }),
     mark(member, 3, { page: 2 }),
-    mark(member, 4, { deletedAt: ago(1), updatedAt: ago(1) }),
-    mark(member, 5, { deletedAt: ago(40), updatedAt: ago(40) }),
+    mark(member, 4, { deletedAt: past(1), updatedAt: past(1) }),
+    mark(member, 5, { deletedAt: past(40), updatedAt: past(40) }),
     mark(member, 6, {
       docSlug: at(world, "other-book"),
-      deletedAt: ago(40),
-      updatedAt: ago(40),
+      deletedAt: past(40),
+      updatedAt: past(40),
     }),
     mark(member, 7, {
       clientId: "place",
@@ -74,9 +78,10 @@ const sent = (n: number, more: Record<string, unknown> = {}) => ({
 
 async function collections(world: World) {
   const { member, other } = world.ids;
+  // And what a request has made: its id is the server's.
   await world.db.query(
-    `delete from library_collection where id like 'bk-%' or "ownerUserId" = any($1)
-    and title like 'New %'`,
+    `delete from library_collection where id like 'bk-%'
+      or ("ownerUserId" = any($1) and id ~ '^c[0-9a-z]{24}$')`,
     [people(world)],
   );
   await world.db.query(
@@ -91,7 +96,7 @@ async function collections(world: World) {
       title: "Bk mine",
       description: "Mine",
       ownerUserId: member,
-      createdAt: ago(2),
+      createdAt: past(2),
       position: 3,
       updatedAt,
     },
@@ -100,7 +105,7 @@ async function collections(world: World) {
       slug: cid(world, "theirs"),
       title: "Bk theirs",
       ownerUserId: other,
-      createdAt: ago(2),
+      createdAt: past(2),
       position: 4,
       updatedAt,
     },
@@ -109,7 +114,7 @@ async function collections(world: World) {
       id: cid(world, "slug"),
       slug: "new-shelf",
       title: "Bk slug",
-      createdAt: ago(2),
+      createdAt: past(2),
       updatedAt,
     },
   ]);
@@ -135,18 +140,37 @@ const collectionRows = (world: World) => [
     text: `select "collectionId", "bookSlug", position from library_collection_item
       where "collectionId" like 'bk-%' order by 1, 2`,
   },
-  {
-    text: `select "adminId", action, "targetType", detail from admin_audit_log
-      where "targetType" = 'LibraryCollection' and "adminId" = any($1) order by action, detail`,
-    values: [people(world)],
-  },
 ];
 
 const oneCollection = (world: World) =>
-  ["mine", "theirs", "none", "..", "a%20b"].map(
+  ["mine", "theirs", "none", "a.b", "a%20b"].map(
     (name) =>
-      `/api/library/collection/${name.startsWith(".") || name.includes("%") ? name : cid(world, name)}`,
+      `/api/library/collection/${name.includes(".") || name.includes("%") ? name : cid(world, name)}`,
   );
+
+/** What an admin does is written down, by Node behind its answer and without waiting for it. */
+const audited = (
+  endpoint: string,
+  more: Pick<Case, "paths" | "bodies">,
+): Case => ({
+  endpoint,
+  readers: ["admin"],
+  before: async (world) => {
+    await new Promise((done) => setTimeout(done, 250));
+    await collections(world);
+  },
+  rows: (world) => [
+    { text: "select * from bk_audit($1)", values: [people(world)] },
+  ],
+  ...more,
+});
+
+const mine = (world: World) => [
+  `/api/library/collection/${cid(world, "theirs")}`,
+];
+const mineItems = (world: World) => [
+  `/api/library/collection/${cid(world, "theirs")}/items`,
+];
 
 const writes = (
   endpoint: string,
@@ -161,6 +185,16 @@ const writes = (
 export const books: Domain = {
   name: "books",
   async seed(world) {
+    await world.db.query(
+      `delete from library_collection where slug ~ '^(new-shelf-|new-und|new-both|42)'`,
+    );
+    await world.db.query(`create or replace function bk_audit(ids text[])
+      returns table ("adminId" text, action varchar, "targetType" varchar, detail varchar) language plpgsql as $$
+      begin
+        perform pg_sleep(0.25);
+        return query select a."adminId", a.action, a."targetType", a.detail from admin_audit_log a
+          where a."targetType" = 'LibraryCollection' and a."adminId" = any(ids) order by a.action, a.detail;
+      end $$`);
     const { member, other } = world.ids;
     const book = (name: string, more: Record<string, unknown> = {}) => ({
       id: at(world, name),
@@ -382,6 +416,27 @@ export const books: Domain = {
         { slugs: "x" },
         "null",
       ],
+    }),
+    audited("POST /api/library/collections", {
+      paths: ["/api/library/collections"],
+      bodies: [{ title: "New audited" }],
+    }),
+    audited("PATCH /api/library/collection/$id", {
+      paths: mine,
+      bodies: [{ title: "New name", description: "New" }],
+    }),
+    audited("DELETE /api/library/collection/$id", { paths: mine }),
+    audited("POST /api/library/collection/$id/items", {
+      paths: mineItems,
+      bodies: (world) => [{ bookSlug: at(world, "to-report") }],
+    }),
+    audited("DELETE /api/library/collection/$id/items", {
+      paths: mineItems,
+      bodies: [{ bookSlug: "none" }],
+    }),
+    audited("PATCH /api/library/collection/$id/items", {
+      paths: mineItems,
+      bodies: [{ slugs: ["a", "b"] }],
     }),
   ],
 };
