@@ -17,6 +17,8 @@ const SONGS: &str = "/api/rmhmusic/songbook";
 const FILE: &str = "#rmm-import-file";
 /// The box a read page's notation is drawn in.
 const SCORE: &str = "[data-imp-score]";
+/// What React says, in English for every reader.
+pub(super) const UNOPENED: &str = "Couldn't open that file.";
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum Msg {
@@ -260,8 +262,7 @@ impl Screen for Import {
     }
 
     fn files(&mut self, heard: Heard, cx: &mut Cx<App>) {
-        let t = t();
-        let lost = || t.s("imp-err-open", "Couldn't open that file.").to_owned();
+        let lost = || UNOPENED.to_owned();
         match heard {
             Heard::SheetOpened { job, count } if job == self.job => {
                 self.pages = std::iter::repeat_with(One::default).take(count).collect();

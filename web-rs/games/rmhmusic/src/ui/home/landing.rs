@@ -64,7 +64,7 @@ fn msg(m: super::Msg) -> App {
 }
 
 /// A clef-and-note glyph: filled once a star is earned, open while it can be played, dashed while it cannot yet.
-fn notehead(kind: &str, class: &str) -> Markup {
+pub(crate) fn notehead(kind: &str, class: &str) -> Markup {
     html! {
         svg viewBox="0 0 16 12" aria-hidden="true" focusable="false" class={ "h-3 w-4 shrink-0 overflow-visible " (class) } {
             ellipse cx="8" cy="6" rx="6.5" ry="4.4" transform="rotate(-20 8 6)"

@@ -5,6 +5,7 @@ use kit::Start;
 use kit::cx::User;
 use kit::headless::Stage;
 use rmhmusic::device::files::{Ask, Heard, Stage as Run};
+use rmhmusic::ui::social::{report, result as result_page};
 use rmhmusic::ui::songs::{import, transcribe};
 use rmhmusic::ui::{App, Msg};
 use serde_json::{Value, json};
@@ -200,4 +201,62 @@ fn a_recording_is_transcribed_drafted_and_saved() {
     stage.send(Msg::Transcribe(transcribe::Msg::File));
     says(&mut stage, Heard::AudioFailed { job: 2, message: None });
     assert!(stage.html.contains("open that file."), "{}", stage.html);
+}
+
+const RESULT: &str = "/api/rmhmusic/r/AbCdEfGhIjKlMnOpQrSt_-";
+
+fn shared(user: Option<User>) -> Stage<App> {
+    Stage::new(Start::with(user, &[]).at("/rmhmusic/r/AbCdEfGhIjKlMnOpQrSt_-"))
+}
+
+fn result(name: Value, mine: bool) -> Value {
+    json!({
+        "state": "live", "id": "sh1", "mine": mine, "name": name, "image": null, "today": true,
+        "payload": { "v": 1, "kind": "daily", "date": "2026-12-31", "score": 90, "stars": 2, "right": 18, "played": 20,
+                     "skipped": 0, "avgMs": 1500 },
+        "lines": { "lead": "x", "title": "x", "subtitle": "x", "stars": "x" }
+    })
+}
+
+#[test]
+fn a_shared_result_is_anybodys_and_says_one_thing_when_it_is_gone() {
+    let mut stage = shared(None);
+    assert!(stage.html.contains("Loading this result…"));
+    // Nothing of a learner's is asked for.
+    assert_eq!(stage.asked.iter().map(|a| a.path.as_str()).collect::<Vec<_>>(), [RESULT]);
+    assert!(stage.commands.is_empty());
+    assert!(stage.answer(RESULT, 429, json!({})));
+    assert!(stage.html.contains("load this result."), "{}", stage.html);
+    stage.press(&Msg::Result(result_page::Msg::Retry));
+    assert!(stage.answer(RESULT, 200, json!({ "state": "gone" })));
+    assert!(stage.html.contains("This result is no longer shared") && stage.html.contains("Try RMH Music"));
+
+    let mut stage = shared(None);
+    assert!(stage.answer(RESULT, 200, result(Value::Null, false)));
+    assert!(stage.html.contains("90 points") && stage.html.contains("18 of 20 right"), "{}", stage.html);
+    assert!(stage.html.contains("A learner") && !stage.html.contains("data-slot=\"avatar\""));
+    assert!(!stage.html.contains("Report") && !stage.html.contains("challenge"));
+}
+
+#[test]
+fn a_signed_in_viewer_may_report_another_members_result() {
+    let user = User { id: "u2".into(), ..User::default() };
+    let mut stage = shared(Some(user.clone()));
+    assert!(stage.answer(RESULT, 200, result(json!("Ada"), false)));
+    assert!(stage.html.contains("Ada") && stage.html.contains("data-slot=\"avatar\""));
+    assert!(stage.html.contains("challenge"));
+    stage.press(&Msg::Result(result_page::Msg::Report));
+    stage.key("Escape");
+    assert!(!stage.html.contains("aria-modal"));
+    stage.press(&Msg::Result(result_page::Msg::Report));
+    stage.send(Msg::Result(result_page::Msg::Reported(report::Msg::Reason(0))));
+    stage.press_text(&kit::act(&Msg::Result(result_page::Msg::Reported(report::Msg::Submit))));
+    assert_eq!(
+        sent(&stage, "POST", "/api/moderation/report"),
+        [json!({ "entityType": "music-share", "entityId": "sh1", "reason": "SPAM" })]
+    );
+
+    let mut stage = shared(Some(user));
+    assert!(stage.answer(RESULT, 200, result(json!("Ada"), true)));
+    assert!(!stage.html.contains("Report"));
 }

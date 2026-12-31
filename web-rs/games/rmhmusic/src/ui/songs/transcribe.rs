@@ -194,7 +194,7 @@ impl Transcribe {
     }
 
     fn unopened(&mut self, message: Option<String>) {
-        let lost = || t().s("imp-err-open", "Couldn't open that file.").to_owned();
+        let lost = || super::import::UNOPENED.to_owned();
         self.phase = Phase::Error;
         self.error = Some(Why::File(message.unwrap_or_else(lost)));
     }

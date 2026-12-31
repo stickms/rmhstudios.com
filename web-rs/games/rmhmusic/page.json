@@ -21,7 +21,8 @@
     { "path": "/rmhmusic/songs/$songId/edit", "noindex": "RMHMusic Edit Song" },
     { "path": "/rmhmusic/sprint", "noindex": "RMHMusic Sight reading" },
     { "path": "/rmhmusic/daily", "noindex": "RMHMusic Daily board" },
-    { "path": "/rmhmusic/friends", "noindex": "RMHMusic Friends and sharing" }
+    { "path": "/rmhmusic/friends", "noindex": "RMHMusic Friends and sharing" },
+    { "path": "/rmhmusic/r/$token", "members": false, "share": true }
   ],
   "ground": "var(--play-ground, #f6f0e1)",
   "ink": "var(--play-ink, #1a2747)",

@@ -15,6 +15,7 @@ mod late;
 mod play;
 mod proxy;
 mod refusal;
+mod share;
 mod visitor;
 
 use std::convert::Infallible;
@@ -131,11 +132,14 @@ impl Site {
         if found.members && viewer.as_ref().is_none_or(|viewer| viewer.user.is_none()) {
             return None;
         }
+        // A shared link's head is made of what the link shows now. With no answer, Node draws the page.
+        let path = request.uri().path();
+        let head = match found.share {
+            Some(share) => share.head(path, found.head, &self.app, request.headers()).await?,
+            None => found.head.into(),
+        };
         let mut response = Response::new(Either::Left(Full::default()));
-        whole(
-            &mut response,
-            self.documents.game((found.game, found.head), request.uri().path(), visitor.language(), viewer.as_ref()),
-        );
+        whole(&mut response, self.documents.game((found.game, &head), path, visitor.language(), viewer.as_ref()));
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);
         Some(response)
     }

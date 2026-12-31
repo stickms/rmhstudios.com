@@ -9,6 +9,7 @@ the site's globe, grounds or sheets.
 ```
 web-rs/games/<id>/          one crate, one game
   page.json                 ground and ink colours, faces to ask for early, `most` (KB) if it may weigh over 200
+  js/                       libraries it keeps in JavaScript, built into a script of its own (`chunk` in page.json)
   game.css                  imports the React page's sheet; Tailwind if it begins with @import 'tailwindcss'
   cover.html                what stands there before the script runs (a test writes it)
   tables.ts  → data/*.json  → build.rs → `static`s

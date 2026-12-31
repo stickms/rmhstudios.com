@@ -6,5 +6,6 @@ pub mod intl;
 pub mod line;
 pub mod parts;
 pub mod report;
+pub mod result;
 pub mod share;
 pub mod text;

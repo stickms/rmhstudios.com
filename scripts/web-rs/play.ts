@@ -21,6 +21,7 @@ import { LOCALES } from '@/lib/i18n/config';
 import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
+import { sharedResultHead } from '@/lib/rmhmusic/social/share-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { noindexHead } from '@/lib/seo';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
@@ -51,9 +52,10 @@ interface PageFile {
   /**
    * The addresses drawn, for one with several (`$x` stands for a segment); all others are React's. `noindex` is the
    * title of a page kept out of the index, as its React route says it; without it the page has the catalog's head.
-   * `react` leaves an address to React that a `$` one after it would take. `members` says it for one address alone.
+   * `react` leaves an address to React that a `$` one after it would take. `members` says it for one address alone. `share` is
+   * the public page of an RMH Music result, headed by its link.
    */
-  pages?: { path: string; noindex?: string; fonts?: boolean; react?: boolean; members?: boolean }[];
+  pages?: { path: string; noindex?: string; fonts?: boolean; react?: boolean; members?: boolean; share?: boolean }[];
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -203,6 +205,27 @@ export async function chunk(id: string, entry: string, assets: string, files: Ma
   return FILES + basename(first[0]);
 }
 
+/**
+ * A page at a shared link (`share` in page.json) has a head for each link. `head` is that of a link that is gone; `live`
+ * is that of one that shows, with stand-ins that `rmh-web` fills from what `ask` answers (crates/server/src/share.rs).
+ */
+function shared(root: HeadInput) {
+  const lines = { title: '__TITLE__', lead: '__LEAD__', subtitle: '__REST__', stars: '' };
+  const live = sharedResultHead('__TOKEN__', {
+    state: 'live',
+    mine: false,
+    payload: { v: 1, kind: 'song', songId: '', mode: 'wait', version: 'piano', score: 0, stars: 0 },
+    lines,
+    name: '__NAME__',
+    image: null,
+    today: false,
+  });
+  return {
+    head: renderHead([root, { meta: sharedResultHead('', null) }]),
+    share: { ask: '/api/rmhmusic/r/$token', live: renderHead([root, { meta: live }]) },
+  };
+}
+
 /** What goes before `/<folder>/…`, as `asset()` of lib/storage/asset.ts puts it in the React build. */
 async function assetBase(folder: string): Promise<string> {
   const base = (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, '');
@@ -236,12 +259,10 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
     path: feature.basePath,
     head: renderHead([root, listed]) + assets,
     members: own.members ?? false,
-    pages: (own.pages ?? []).map(({ path, noindex, react, members }) => ({
-      path,
-      react,
-      members,
-      head: renderHead([root, noindex ? noindexHead(noindex) : listed]) + assets,
-    })),
+    pages: (own.pages ?? []).map(({ path, noindex, react, members, share }) => {
+      const one = share ? shared(root) : { head: renderHead([root, noindex ? noindexHead(noindex) : listed]) + assets };
+      return { path, react, members, ...one };
+    }),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],

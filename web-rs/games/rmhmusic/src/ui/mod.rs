@@ -59,6 +59,7 @@ pub enum Msg {
     Editor(songs::editor::Msg),
     Import(songs::import::Msg),
     Transcribe(songs::transcribe::Msg),
+    Result(social::result::Msg),
 }
 
 /// The screen of an address.
@@ -192,6 +193,12 @@ impl Game for App {
         let mut shared = Shared { dark: stored.map_or_else(env::system_dark, |m| m.dark), ..Shared::default() };
         let weak = matches!(start.query("weak"), Some("true" | "1"));
         shared.tempo = start.read(crate::engine::learn::flow::KEY);
+        // A shared result's page is anybody's: none of what a learner has is read or started.
+        if let Some(token) = start.path().strip_prefix("/rmhmusic/r/") {
+            let mut screen = social::result::SharedResult::new(token, start.user.is_some());
+            screen.enter(&mut shared, cx);
+            return Self { shared, screen: Box::new(screen), frames: false, started: false };
+        }
         let mut screen: Box<dyn Screen> = match start.path() {
             "/rmhmusic/practice" => Box::new(lessons::Lessons::practice(weak)),
             "/rmhmusic/history" => Box::new(home::history::History::new(start.query("song").map(str::to_owned))),

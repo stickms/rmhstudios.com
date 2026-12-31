@@ -8,17 +8,26 @@
 
 ## Rust
 
-`web-rs/games/rmhmusic/` draws RMH Music in Rust at the addresses listed in its `page.json`, for signed-in members
-([Games in Rust](../rust-games.md)). The React version stays: it answers when Rust is off, and always for
-`/rmhmusic/songs/import`, `/rmhmusic/songs/transcribe` and `/rmhmusic/r/$token`. **A change to a rule or a screen goes
-into both.** The endpoints are the same ones. Where the Rust pages differ or are not yet proven (2026-12-31):
+`web-rs/games/rmhmusic/` draws every address of RMH Music in Rust: for signed-in members, and `/rmhmusic/r/$token` for
+anyone ([Games in Rust](../rust-games.md)). The React version stays: it answers when Rust is off. **A change to a rule or
+a screen goes into both.** The endpoints are the same ones.
+
+- Import and transcribe run the libraries React runs (pdf.js, Basic Pitch, Demucs) from `js/files.ts`, a script
+  `scripts/web-rs/play.ts` builds and a screen loads when it first needs it. pdf.js's worker and ONNX Runtime's
+  WebAssembly are the Vite build's own files under `/assets/`, so that build comes first.
+- A shared result's head is `lib/rmhmusic/social/share-head.ts` for both servers; Rust fills it for each link
+  (`web-rs/crates/server/src/share.rs`).
+
+Where the Rust pages differ or are not yet proven (2026-12-31):
 
 - Not tried with a real microphone, MIDI device or finger; on-screen keys do not slide under a finger, and lifting one
   of several fingers releases all.
 - The microphone and MIDI do not start by themselves where permission was already given: the learner presses once.
 - A tap on the rhythm pad is timed when it is handled, not by the event's own time.
 - Written music in songs is drawn by its own SVG engraver, not VexFlow; the paper backdrop has no drifting notes.
-- One WebAssembly file for every screen: 429 KB compressed (`most` is 450).
+- One WebAssembly file for every screen: 445 KB compressed (`most` is 450), so there is little room left.
+- Import was tried with the reading endpoint's answers made up (no model key on the test machine). Demucs was tried
+  with the real model on the CPU, not WebGPU. None of the three newer pages was tried in Firefox or Safari.
 
 ## 1. What shipped (in production on `main`)
 
@@ -43,6 +52,9 @@ all sound goes through `audio/voice.ts` / `audio/sequence.ts` (lifecycle callbac
 `onNoteStart`, `onAllStarted`).
 
 ## 2. Recent work
+
+**Known bug, both versions (found 2026-12-31):** sharing a song best fails with a 500. `saveBest` gives the row a
+36-character UUID (`songs.server.ts`) and `music_share.rowId` is `varchar(32)`. A Daily result is not affected.
 
 ### 2.00000000 Learning improvements: insights, Today, hints, accidentals, intervals, spot-practice — done
 

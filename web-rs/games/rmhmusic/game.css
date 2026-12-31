@@ -49,6 +49,14 @@
   transform: scaleX(-1);
 }
 
+/* A screen that is a document fills the window, so the paper's margin line reaches its foot (app/globals.css). */
+.app-page {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
 /* The app's tabs (app/globals/loader-print-access.css): a raised thumb on a track, one row. */
 [data-slot='liquid-tabs'] {
   display: flex;

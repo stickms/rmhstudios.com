@@ -16,6 +16,7 @@ use site_ui::viewer::User;
 use crate::bridge::Bridge;
 use crate::client::BASE;
 use crate::document::{Document, Escaped, headers};
+use crate::share::Share;
 
 /// A game as `play.json` has it.
 #[derive(Deserialize)]
@@ -53,6 +54,9 @@ struct SubPage {
     /// Whether this address alone is for members, when it differs from the game's.
     #[serde(default)]
     members: Option<bool>,
+    /// For the page of a shared link: `head` is that of a link that is gone, and this makes a live one's.
+    #[serde(default)]
+    share: Option<Share>,
 }
 
 /// The first that fits: a fixed address goes before a `$` one.
@@ -95,6 +99,7 @@ pub struct Found<'a> {
     pub head: &'a str,
     /// Only a member is drawn it.
     pub members: bool,
+    pub share: Option<&'a Share>,
 }
 
 impl Games {
@@ -116,10 +121,12 @@ impl Games {
     pub fn find(&self, path: &str) -> Option<Found<'_>> {
         self.games.iter().find_map(|game| {
             if game.pages.is_empty() {
-                return (game.path == path).then_some(Found { game, head: &game.head, members: game.members });
+                let found = Found { game, head: &game.head, members: game.members, share: None };
+                return (game.path == path).then_some(found);
             }
             let page = address(&game.pages, path)?;
-            Some(Found { game, head: &page.head, members: page.members.unwrap_or(game.members) })
+            let members = page.members.unwrap_or(game.members);
+            Some(Found { game, head: &page.head, members, share: page.share.as_ref() })
         })
     }
 
@@ -300,7 +307,8 @@ mod tests {
 
     #[test]
     fn an_address_left_to_react_is_not_taken_by_a_later_pattern() {
-        let page = |path: &str, react| SubPage { path: path.into(), head: String::new(), react, members: None };
+        let page =
+            |path: &str, react| SubPage { path: path.into(), head: String::new(), react, members: None, share: None };
         let pages = [page("/a/import", true), page("/a/$id", false)];
         assert!(address(&pages, "/a/import").is_none());
         assert!(address(&pages, "/a/x1").is_some_and(|p| p.path == "/a/$id"));
@@ -308,7 +316,13 @@ mod tests {
 
     #[test]
     fn a_page_may_say_for_itself_whether_it_is_for_members() {
-        let page = |path: &str, members| SubPage { path: path.into(), head: String::new(), react: false, members };
+        let page = |path: &str, members| SubPage {
+            path: path.into(),
+            head: String::new(),
+            react: false,
+            members,
+            share: None,
+        };
         let game = Game {
             id: "a".into(),
             path: "/a".into(),

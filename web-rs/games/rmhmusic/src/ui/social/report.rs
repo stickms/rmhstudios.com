@@ -79,6 +79,11 @@ impl Report {
         Self { kind: Some("music-song"), ..Self::new(entity_id) }
     }
 
+    /// A shared result (`/rmhmusic/r/$token`).
+    pub fn share(entity_id: String) -> Self {
+        Self { kind: Some("music-share"), ..Self::new(entity_id) }
+    }
+
     /// What the report came to, once it has.
     pub fn update(&mut self, msg: Msg, cx: &mut Cx<App>, wrap: fn(Msg) -> App) -> Option<Done> {
         match msg {
