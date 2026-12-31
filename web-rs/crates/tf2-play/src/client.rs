@@ -1,43 +1,53 @@
-//! A running match against bots, as its page sees it (`client/tf2-client.ts`): the map is made, the match runs in this
-//! page, and each frame takes the player's hands to it and what it says to the picture and the HUD.
+//! A running match, as its page sees it (`client/tf2-client.ts`): the map is fetched, the match runs in this page with
+//! its bots or in a room's, and [`crate::frame`] takes the player's hands to it and what it says to the picture, the
+//! sound and the HUD.
 
+use crate::data::Tables;
 use crate::game::Tf2Game;
 use crate::map;
-use crate::net::{Happened, Net, num};
-use crate::rooms::{MODE, Rooms};
+use crate::net::Net;
+use crate::predict::Tf2Predicted;
+use crate::rooms::{Rooms, Session};
+use source_client::audio::loops::LateStartFilter;
 use source_play::client::{Client, ClientEvent, Connection, HudCommand, Stats};
-use source_play::clock::{FixedStep, FrameInfo};
-use source_play::files::{Fetch, Fetched};
-use source_play::package::Package;
+use source_play::clock::FixedStep;
+use source_play::files::{self, Fetch, Fetched};
+use source_play::package::{Package, PackageLoad};
 use source_play::runtime::Runtime;
-use source_play::stage::{self, Picture, Stage, StageOptions};
+use source_play::stage::{self, Brush, Sound, Stage, StageOptions};
+use source_play::view::{FirstPerson, FovState, ViewController, ViewFrame, ViewResult};
 use source_render::camera::SourceCamera;
-use source_render::entities::common::{EntityState as Shown, Fields, NetValue as Field};
+use source_render::entities::common::EntityState as Shown;
 use source_server::host::MatchOptions;
 use source_server::level::Level;
 use source_sim::Vec3;
+use source_sim::collision::CollisionWorld;
 use source_sim::collision::map::MapCollision;
-use source_sim::constants::{TEAM_SPECTATOR, TICK_INTERVAL};
-use source_sim::events::{EffectEvent, SimEvent};
-use source_sim::game::rules::LIFE_ALIVE;
+use source_sim::constants::{MASK_OPAQUE, TICK_INTERVAL};
+use source_sim::events::EffectEvent;
+use source_sim::game::data::find_tf2_local_map;
 use source_sim::game::world::Map;
 use source_sim::net::lobby::{CLASS_CHOICES, ExtraCommand, TEAM_CHOICES};
-use source_sim::net::snapshot::{EntityState, NetValue};
+use source_sim::net::pvs::PvsCuller;
+use source_sim::net::snapshot::Pvs;
+use source_sim::types::TraceResult;
 use std::cell::RefMut;
+use std::collections::HashMap;
 use std::rc::Rc;
-#[cfg(target_arch = "wasm32")]
 use tf2_client::Game;
 use tf2_client::hud::State;
-use tf2_client::input::{Input, Weapons};
-use tf2_client::settings::{Settings, zoom_scale};
+use tf2_client::input::Input;
+use tf2_client::settings::Settings;
 use tf2_net::control::Command;
 use tf2_net::listen::{Failure, Listen, Out};
-use tf2_net::load::{CAMERA_HALF, ClientError, Phase, Progress, Stage as Part, Trouble, camera_trace};
+use tf2_net::load::{ClientError, Phase, Progress, Stage as Part, Trouble};
 use tf2_net::session::SeatInfo;
 
 /// A match that this page runs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Room {
+    /// One of `source_play::files::maps`, or the test map, which is made here.
+    pub map: String,
     pub players: usize,
     pub bots: usize,
     /// 0 easy to 3 expert.
@@ -49,39 +59,48 @@ pub struct Room {
 }
 
 /// The HUD is made anew so many times a second.
-const HUD_HZ: f64 = 20.0;
+pub(crate) const HUD_HZ: f64 = 20.0;
 
-/// The level, once it is made.
-struct World {
-    package: Package,
-    collision: Rc<MapCollision>,
-    stage: Box<dyn Stage>,
-    #[cfg(target_arch = "wasm32")]
-    bodies: crate::bodies::Bodies,
+/// The level, once it is here.
+pub(crate) struct World {
+    pub package: Package,
+    pub collision: Rc<MapCollision>,
+    pub stage: Box<dyn Stage>,
+    /// Where each brush entity was last put.
+    pub brushes: HashMap<usize, Brush>,
 }
 
 pub struct Tf2Client {
     pub(crate) room: Room,
     pub(crate) rooms: Rooms,
     pub(crate) runtime: Runtime,
-    files: Box<dyn Fetch>,
+    pub(crate) files: Box<dyn Fetch>,
     phase: Phase,
     pub(crate) progress: Progress,
     error: Option<ClientError>,
-    world: Option<World>,
+    pub(crate) sound: Option<Box<dyn Sound>>,
+    pub(crate) late: LateStartFilter,
+    package: Option<PackageLoad>,
+    pub(crate) world: Option<World>,
     pub(crate) listen: Listen<Tf2Game>,
     pub(crate) net: Net,
-    ticks: FixedStep,
-    eye: Vec3,
-    paused: bool,
+    pub(crate) ticks: FixedStep,
+    pub(crate) view: ViewController,
+    pub(crate) fov: FovState,
+    pub(crate) shown: ViewResult,
+    /// How far this player's own arms are cloaked.
+    pub(crate) invis: f64,
+    pub(crate) last_buttons: u32,
+    pub(crate) paused: bool,
     pub(crate) connected: bool,
-    hud_age: f64,
-    camera: SourceCamera,
-    effects: Vec<EffectEvent>,
-    entities: Vec<Shown>,
+    pub(crate) hud_age: f64,
+    pub(crate) camera: SourceCamera,
+    textures: usize,
+    pub(crate) effects: Vec<EffectEvent>,
+    pub(crate) entities: Vec<Shown>,
     seed: u32,
     started: bool,
-    state: State,
+    pub(crate) state: State,
     /// The page's clock at the last frame, in milliseconds.
     pub(crate) at: f64,
     #[cfg(target_arch = "wasm32")]
@@ -94,16 +113,28 @@ struct Screen {
     devices: source_play::browser::Devices,
 }
 
-fn field(value: &NetValue) -> Field {
-    match value {
-        NetValue::Num(n) => Field::Number(*n),
-        NetValue::Bool(on) => Field::Number(f64::from(u8::from(*on))),
-        NetValue::Str(text) => Field::Text(text.to_string()),
+impl Room {
+    /// What is played on its map.
+    pub fn mode(&self) -> String {
+        let known = find_tf2_local_map(&self.map).map(|map| map.mode.clone());
+        known.unwrap_or_else(|| if self.map == map::NAME { "koth" } else { "ctf" }.to_owned())
     }
 }
 
-fn fields(entity: &EntityState, values: &[NetValue]) -> Fields {
-    entity.schema.fields.iter().zip(values).map(|(f, value)| (f.name.to_owned(), field(value))).collect()
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn random() -> f64 {
+    js_sys::Math::random()
+}
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn random() -> f64 {
+    0.5
+}
+
+/// Whether the way between two points is free.
+pub(crate) fn is_clear(map: &MapCollision, from: Vec3, to: Vec3) -> bool {
+    let mut out = TraceResult::default();
+    map.trace_line(from, to, MASK_OPAQUE, None, &mut out);
+    out.fraction >= 0.99
 }
 
 impl Tf2Client {
@@ -113,7 +144,7 @@ impl Tf2Client {
         let runtime = Runtime::new(Game::Tf2, settings, &device);
         let net = Box::new(source_play::browser::Net::new(Game::Tf2));
         let seed = (js_sys::Math::random() * f64::from(i32::MAX)) as u32;
-        let mut client = Self::over(room, runtime, net, seed);
+        let mut client = Self::over(room, runtime, net, source_play::browser::sound(Game::Tf2), seed);
         if !device.webgl2 {
             client.fail(Trouble::WebGl, "no WebGL 2");
         }
@@ -121,7 +152,32 @@ impl Tf2Client {
     }
 
     /// With the files and the hands of a test.
-    pub fn over(room: Room, runtime: Runtime, files: Box<dyn Fetch>, seed: u32) -> Self {
+    pub fn over(
+        room: Room,
+        runtime: Runtime,
+        files: Box<dyn Fetch>,
+        mut sound: Option<Box<dyn Sound>>,
+        seed: u32,
+    ) -> Self {
+        if let Some(sound) = &mut sound {
+            sound.set_volume(&runtime.seat.borrow().settings.volume);
+        }
+        let fov = FovState::new(runtime.seat.borrow().settings.fov);
+        let mut view = ViewController::new(random);
+        let shown = view.update(&ViewFrame {
+            now: 0.0,
+            dt: 0.0,
+            alive: true,
+            spectator: false,
+            first: FirstPerson::default(),
+            view_angles: Vec3::ZERO,
+            roam_origin: Vec3::ZERO,
+            player: &|_| None,
+            pick_target: &|_, _| -1,
+            fov: 90.0,
+            third_person: false,
+            trace: &|_, to| (to, 1.0),
+        });
         Self {
             room,
             rooms: Rooms::default(),
@@ -130,15 +186,23 @@ impl Tf2Client {
             phase: Phase::Loading,
             progress: Progress::new(&[]),
             error: None,
+            sound,
+            late: LateStartFilter::new(TICK_INTERVAL),
+            package: None,
             world: None,
             listen: Listen::default(),
             net: Net::default(),
             ticks: FixedStep::default(),
-            eye: Vec3::ZERO,
+            view,
+            fov,
+            shown,
+            invis: 0.0,
+            last_buttons: 0,
             paused: false,
             connected: false,
             hud_age: f64::INFINITY,
             camera: SourceCamera::default(),
+            textures: 1,
             effects: Vec::new(),
             entities: Vec::new(),
             seed,
@@ -154,32 +218,92 @@ impl Tf2Client {
         if self.phase == Phase::Error {
             return;
         }
+        self.fail_with(ClientError { code, detail: detail.to_owned(), retryable: false });
+    }
+    fn fail_with(&mut self, error: ClientError) {
         self.phase = Phase::Error;
-        self.error = Some(ClientError { code, detail: detail.to_owned(), retryable: false });
+        self.error = Some(error);
         self.go_offline();
+        self.quiet();
+    }
+    /// Nothing runs, comes or sounds any more.
+    fn quiet(&mut self) {
         self.listen.stop();
         self.files.cancel();
+        if let Some(sound) = &mut self.sound {
+            sound.stop_all();
+        }
     }
 
-    fn load_map(&mut self) {
-        let package = match map::package() {
-            Ok(package) => package,
-            Err(why) => return self.fail(Trouble::MapFailed, &why),
+    /// The map of the room: one of the published, or the test map of [`map`].
+    pub(crate) fn load_map(&mut self) {
+        if self.room.map == map::NAME {
+            map::TITLE.clone_into(&mut self.progress.title);
+            return match map::package() {
+                Ok(package) => self.has_map(package),
+                Err(why) => self.fail(Trouble::MapFailed, &why),
+            };
+        }
+        let Some(map) = files::find_map(Game::Tf2, &self.room.map) else {
+            let why = format!("unknown map {}", self.room.map);
+            return self.fail(Trouble::MapMissing, &why);
         };
-        map::TITLE.clone_into(&mut self.progress.title);
+        map.title.clone_into(&mut self.progress.title);
+        self.package = Some(PackageLoad::start(Game::Tf2, map.name, &mut self.progress, self.files.as_mut()));
+    }
+    pub(crate) fn has_asked_for_map(&self) -> bool {
+        self.package.is_some() || self.world.is_some()
+    }
+
+    fn has_map(&mut self, package: Package) {
         let collision = Rc::new(package.collision());
-        let mut stage = stage::open(&package, StageOptions::new(self.runtime.plan));
-        #[cfg(target_arch = "wasm32")]
-        let bodies = crate::bodies::Bodies::new(stage.as_mut());
-        #[cfg(not(target_arch = "wasm32"))]
-        let _ = &mut stage;
-        self.world = Some(World {
-            package,
-            collision,
-            stage,
-            #[cfg(target_arch = "wasm32")]
-            bodies,
-        });
+        if let Some(sound) = &mut self.sound {
+            let map = collision.clone();
+            sound.set_blocked(Box::new(move |from, to| !is_clear(&map, from, to)));
+        }
+        self.progress.begin(Part::Textures, 1.0);
+        self.progress.begin(Part::Models, 1.0);
+        let mut options = StageOptions::new(self.runtime.plan);
+        options.data = Box::new(Tables);
+        let mut stage = stage::open(&package, options);
+        if let Some(entities) = stage.entities() {
+            for model in crate::data::models() {
+                entities.models.peek(model);
+            }
+        }
+        self.world = Some(World { package, collision, stage, brushes: HashMap::new() });
+    }
+
+    fn arrived(&mut self, path: &str, got: Fetched) {
+        if let Some(load) = &mut self.package
+            && load.has_asked(path)
+        {
+            match load.arrived(path, got, &mut self.progress, self.files.as_mut()) {
+                Some(Ok(package)) => self.has_map(package),
+                Some(Err(error)) => self.fail_with(error),
+                None => {}
+            }
+            return;
+        }
+        let bytes = if let Fetched::Bytes(bytes) = got { Some(bytes) } else { None };
+        if let Some(sound) = &mut self.sound {
+            sound.arrived(path, bytes.as_deref());
+        }
+        if let Some(world) = &mut self.world {
+            world.stage.arrived(path, bytes.as_deref());
+        }
+    }
+
+    pub(crate) fn start_prediction(&mut self) {
+        let Some(world) = &self.world else { return };
+        if !self.net.wants_prediction() {
+            return;
+        }
+        let map = Map::Brushes(Box::new(world.package.collision()));
+        let entities = world.package.bsp.entities.clone();
+        if let Some(player) = Tf2Predicted::new(map, entities, self.net.seed(), &self.net.name()) {
+            self.net.predict(player);
+        }
     }
 
     /// Begins the match once the level is made.
@@ -194,11 +318,11 @@ impl Tf2Client {
         let level = Level {
             map: Map::Brushes(Box::new(package.collision())),
             entities: package.bsp.entities.clone(),
-            pvs: None,
+            pvs: PvsCuller::new(Rc::new((*package.bsp).clone())).map(|pvs| Box::new(pvs) as Box<dyn Pvs>),
         };
         let options = MatchOptions {
-            map: map::NAME.to_owned(),
-            mode: MODE.to_owned(),
+            map: self.room.map.clone(),
+            mode: self.room.mode(),
             max_players: self.room.players,
             bot_count: self.room.bots,
             name: self.rooms.name(),
@@ -252,6 +376,7 @@ impl Tf2Client {
                 Out::Checkpoint { data, .. } => self.as_host(now, |host, out| host.on_checkpoint(&data, now, out)),
             }
         }
+        self.start_prediction();
     }
 
     /// Something for the match, and what comes back.
@@ -266,151 +391,34 @@ impl Tf2Client {
         self.carry(out, now);
     }
 
+    /// Everything that is needed for the first picture is here.
     fn look_whether_ready(&mut self) {
+        let sounds = self.sound.as_ref().is_none_or(|sound| sound.ready());
+        if sounds {
+            self.progress.finish(Part::Sounds);
+        }
         let Some(world) = &mut self.world else { return };
         for file in world.stage.wants() {
             self.files.fetch(&file);
         }
-        if world.stage.waiting() == 0 && self.net.snap.latest().is_some() {
-            for part in [Part::Sounds, Part::Textures, Part::Models] {
-                self.progress.finish(part);
-            }
+        let waiting = world.stage.waiting();
+        self.textures = self.textures.max(waiting);
+        let done = (self.textures - waiting) as f64;
+        self.progress.step(Part::Textures, done, Some(self.textures as f64));
+        self.progress.step(Part::Models, done, Some(self.textures as f64));
+        if waiting == 0 && sounds && self.net.snap.latest().is_some() {
+            self.progress.finish(Part::Textures);
+            self.progress.finish(Part::Models);
             self.phase = Phase::Running;
             self.ticks.reset();
         }
     }
 
-    fn pads() -> Vec<Option<tf2_client::input::Pad>> {
+    pub(crate) fn pads() -> Vec<Option<tf2_client::input::Pad>> {
         #[cfg(target_arch = "wasm32")]
         return source_play::browser::pads();
         #[cfg(not(target_arch = "wasm32"))]
         return Vec::new();
-    }
-
-    fn play(&mut self, now: f64) {
-        let Some((frame, asked)) = self.runtime.frame(now, &Self::pads()) else { return };
-        drop(asked);
-        let settings = self.runtime.seat.borrow().settings.clone();
-        self.net.now += frame.dt;
-        {
-            let mut input = self.runtime.input();
-            input.look_scale = zoom_scale(settings.fov, settings.fov, settings.zoom_ratio);
-            input.look(&mut self.net.view_angles, &settings, true);
-            input.mouse = Default::default();
-            (input.look_yaw, input.look_pitch) = (0.0, 0.0);
-        }
-        self.net.server_time = if self.net.clock.is_synced() { self.net.clock.server_time(now) } else { 0.0 };
-        let due = if self.paused { 0 } else { self.ticks.advance(frame.dt * self.net.timescale) };
-        for at in 0..due {
-            self.tick((self.net.server_time / TICK_INTERVAL).floor() + f64::from(at), &settings, now);
-        }
-        self.place();
-        self.see();
-        self.hear();
-        self.paint(&frame, &settings);
-        self.hud_age += frame.dt;
-        if self.hud_age >= 1.0 / HUD_HZ {
-            self.hud_age = 0.0;
-            let fps = self.runtime.meter.fps;
-            self.state = self.net.hud(map::NAME, self.connected, fps, self.net.view_angles.y);
-        }
-    }
-
-    fn tick(&mut self, tick: f64, settings: &Settings, now: f64) {
-        let mut slots: Vec<i32> = self.net.snap.local_weapons().iter().map(|(slot, _)| *slot as i32 + 1).collect();
-        slots.sort_unstable();
-        let me = self.net.me();
-        let weapons =
-            Weapons { slots: &slots, active: num(me, "activeSlot") as i32 + 1, last: num(me, "lastSlot") as i32 + 1 };
-        let weapons = (!slots.is_empty()).then_some(weapons);
-        let made = self.runtime.input().command(&mut self.net.view_angles, settings, weapons);
-        if let Some(packet) = self.net.command(tick, made) {
-            if let Some(member) = self.rooms.member() {
-                let mut out = Vec::new();
-                member.send_input(&packet, now, &mut out);
-                return self.carry_member(out, now);
-            }
-            let mut out = Vec::new();
-            self.listen.input(&packet, &mut out);
-            self.carry(out, now);
-        }
-    }
-
-    /// Where every entity is in this picture: the others a little behind, this player where it was last said to be.
-    fn place(&mut self) {
-        let render_time = self.net.server_time - self.net.clock.interp;
-        let local = self.net.local();
-        self.entities.clear();
-        let mut values = Vec::new();
-        for entity in self.net.snap.entities() {
-            let id = entity.key as i32;
-            let sampled = id != local && self.net.buffer.sample(entity.key, render_time, &mut values).is_some();
-            let all = fields(entity, if sampled { &values } else { &entity.values });
-            let kind = entity.schema.kind.to_owned();
-            self.entities.push(Shown { id, kind, fields: all, ..Shown::default() });
-        }
-        self.net.buffer.prune(render_time);
-    }
-
-    /// The camera: in this player's eyes; dead, over where it lies.
-    fn see(&mut self) {
-        let me = self.net.me();
-        let alive = self.net.alive();
-        let mut eye = Vec3::new(num(me, "ox"), num(me, "oy"), num(me, "oz"));
-        let spectator = me.is_none() || self.net.team() <= TEAM_SPECTATOR;
-        if spectator || !alive {
-            let up = Vec3::new(eye.x, eye.y, eye.z + 96.0);
-            eye = match &self.world {
-                Some(world) => camera_trace(world.collision.as_ref(), eye, up, CAMERA_HALF).0,
-                None => up,
-            };
-        } else {
-            eye.z += num(me, "mv_viewOffsetZ");
-        }
-        self.eye = eye;
-        self.net.eye = eye;
-    }
-
-    fn hear(&mut self) {
-        for Happened(event) in std::mem::take(&mut self.net.happened) {
-            if let SimEvent::Effect(effect) = event {
-                self.effects.push(effect);
-            }
-        }
-    }
-
-    fn paint(&mut self, frame: &FrameInfo, settings: &Settings) {
-        self.camera.set(self.eye, self.net.view_angles, settings.fov);
-        let Some(world) = &mut self.world else { return };
-        for file in world.stage.wants() {
-            self.files.fetch(&file);
-        }
-        let shown: Vec<Shown> = self.entities.iter().filter(|s| s.kind != "brush").cloned().collect();
-        let local = self.net.snap.local_entity as i32;
-        world.stage.update(&Picture {
-            time: self.net.server_time - self.net.clock.interp,
-            dt: frame.dt,
-            local_player: local,
-            local_team: num(self.net.snap.local_player(), "team") as i32,
-            first_person: true,
-            camera: self.camera,
-            viewmodel_fov: settings.viewmodel_fov,
-            entities: &shown,
-            effects: &self.effects,
-            world: Some(world.collision.as_ref()),
-            ..Picture::default()
-        });
-        #[cfg(target_arch = "wasm32")]
-        world.bodies.place(
-            world.stage.as_mut(),
-            shown.iter().filter(|s| {
-                s.id != local
-                    && (s.kind == "projectile" || (s.kind == "player" && s.num("lifeState") as i32 == LIFE_ALIVE))
-            }),
-        );
-        #[cfg(not(target_arch = "wasm32"))]
-        let _ = LIFE_ALIVE;
-        self.effects.clear();
     }
 
     /// The match stands still under the menu, and goes on from there.
@@ -438,7 +446,12 @@ impl Client for Tf2Client {
         self.progress.begin(Part::Sounds, 1.0);
         self.progress.begin(Part::Connect, 1.0);
         self.runtime.tell(ClientEvent::Connection(Connection::Connecting));
-        self.load_map();
+        for file in self.sound.iter_mut().flat_map(|sound| sound.wants()) {
+            self.files.fetch(&file);
+        }
+        if !matches!(self.rooms.session, Session::Join(_)) {
+            self.load_map();
+        }
         self.open_session();
     }
 
@@ -447,10 +460,17 @@ impl Client for Tf2Client {
         if matches!(self.phase, Phase::Error | Phase::Ended) {
             return;
         }
+        if self.phase == Phase::Loading {
+            for (path, bytes, total) in self.files.arriving() {
+                if let Some(load) = &self.package {
+                    load.arriving(&path, bytes, total, &mut self.progress);
+                }
+            }
+        }
         for (path, got) in self.files.arrived() {
-            let bytes = if let Fetched::Bytes(bytes) = got { Some(bytes) } else { None };
-            if let Some(world) = &mut self.world {
-                world.stage.arrived(&path, bytes.as_deref());
+            self.arrived(&path, got);
+            if self.phase == Phase::Error {
+                return;
             }
         }
         self.talk(now);
@@ -538,6 +558,10 @@ impl Client for Tf2Client {
         }
     }
     fn settings_changed(&mut self, settings: Settings) {
+        self.fov.set_default(settings.fov);
+        if let Some(sound) = &mut self.sound {
+            sound.set_volume(&settings.volume);
+        }
         self.runtime.seat.borrow_mut().settings = settings;
     }
     fn stats(&self) -> Stats {
@@ -552,8 +576,7 @@ impl Client for Tf2Client {
     }
     fn stop(&mut self) {
         self.go_offline();
-        self.listen.stop();
-        self.files.cancel();
+        self.quiet();
         self.phase = Phase::Ended;
         #[cfg(target_arch = "wasm32")]
         {

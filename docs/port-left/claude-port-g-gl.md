@@ -225,7 +225,19 @@ For others to change:
 ## TF2's rooms (`tf2-play/src/rooms.rs`, `games/tf2/src/rooms.rs`)
 
 - Seen once with two browsers: host, join by `?lobby=`, and the match going on at the member when the host left. The hub
-  was a copy that lets the test map in: the real one takes only the maps of `lib/tf2-game/data/maps.ts`, so nobody can
-  host on the site until the page plays one of them.
+  was a copy that lets the test map in; a room on a published map has not been tried since the page plays those.
+- A room whose host changes the map ends for its members, where React loads the next one.
 - What the hub refuses is not said to a host, whose match goes on alone.
 - Not there: passwords, private rooms, "make host", chat, the lobby's settings, loadouts of members.
+
+## TF2's client (`tf2-play/src/{client,frame,predict,data,net}.rs`)
+
+- Seen once in Chromium on the real Viaduct as a soldier with bots: the arms, walking, a rocket, sounds fetched, kills
+  told. Not looked at: the other nine maps, the sniper's scope, cloak, taunts from outside, watching others, buildings,
+  bodies, and whether any of it sounds right.
+- Setting the predicted player from the server's record is compared field by field for six classes on the test map; a
+  whole predicted run is not compared with the TypeScript's.
+- Cosmetics, paints, killstreaks and unlocks have no look: `data.rs` knows the stock weapons only (`held_item` and
+  `cosmetics` of `GameData` are not answered).
+- Only the bodies and the arms are asked for before the match; weapons come as they are seen, as in React.
+- Footsteps, chat, MvM, the console and `thirdperson` are not there.

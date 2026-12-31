@@ -280,6 +280,12 @@ impl Player {
         }
     }
 
+    /// The sound its weapon goes on making; empty for none.
+    pub fn weapon_loop(&self) -> &str {
+        let weapon = self.active_weapon().filter(|_| self.life_state == LIFE_ALIVE);
+        weapon.map_or("", |x| super::weapons::loop_sound(x, &self.ammo))
+    }
+
     pub fn active_weapon(&self) -> Option<&Weapon> {
         usize::try_from(self.active_slot).ok().and_then(|s| self.weapons.get(s)?.as_ref())
     }
@@ -470,12 +476,7 @@ impl Player {
             "cond4" => n(f64::from(self.cond.bits[4])),
             "activeWeapon" => n(self.active_weapon().map_or(-1.0, |w| f64::from(w.stats.defindex))),
             "activeSlot" => n(f64::from(self.active_slot)),
-            "weaponLoop" => NetValue::Str(
-                self.active_weapon()
-                    .filter(|_| self.life_state == LIFE_ALIVE)
-                    .map_or("", |x| super::weapons::loop_sound(x, &self.ammo))
-                    .into(),
-            ),
+            "weaponLoop" => NetValue::Str(self.weapon_loop().into()),
             "animEvent" => n(f64::from(self.anim_event)),
             "animEventSeq" => n(f64::from(self.anim_event_seq)),
             "disguiseTeam" => n(f64::from(self.disguise_team)),

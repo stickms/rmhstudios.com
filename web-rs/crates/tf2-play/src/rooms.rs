@@ -3,7 +3,6 @@
 //! away `tf2_net`'s host decides.
 
 use crate::client::{Room, Tf2Client};
-use crate::map;
 use source_play::client::{ClientEvent, Connection};
 use source_play::online::{self, BEATS, Online, Role, Wire};
 use source_sim::net::lobby::CLASS_CHOICES;
@@ -19,7 +18,6 @@ use tf2_net::signal::{self, Hosted};
 
 /// What the hub calls this game's rooms.
 pub const GAME: &str = "tf2";
-pub const MODE: &str = "koth";
 const LEVELS: [&str; 4] = ["easy", "normal", "hard", "expert"];
 
 /// Whose match it is.
@@ -109,8 +107,8 @@ impl Tf2Client {
     fn open(&mut self, name: String, seat: Option<i32>) {
         let announced = signal::Room {
             game: Some(GAME),
-            map: map::NAME.to_owned(),
-            mode: Some(MODE.to_owned()),
+            map: self.room.map.clone(),
+            mode: Some(self.room.mode()),
             max_players: self.room.players as i32,
             bot_count: self.room.bots as i32,
             bot_difficulty: LEVELS[self.room.difficulty.clamp(0, 3) as usize].to_owned(),
@@ -127,8 +125,8 @@ impl Tf2Client {
     fn run(&mut self, name: String, hosting: Hosting) {
         let setup = Setup {
             match_id: "LOCAL".to_owned(),
-            map: map::NAME.to_owned(),
-            mode: MODE.to_owned(),
+            map: self.room.map.clone(),
+            mode: self.room.mode(),
             name,
             max_players: self.room.players as i32,
         };
@@ -225,6 +223,7 @@ impl Tf2Client {
                 join::Out::Connected(_) | join::Out::Chat(_) | join::Out::Peers(_) | join::Out::Clock(_) => {}
             }
         }
+        self.start_prediction();
     }
 
     fn is_away(&mut self) {
@@ -233,7 +232,11 @@ impl Tf2Client {
     }
 
     fn has_joined(&mut self, joined: Joined, now: f64) {
-        if joined.map != map::NAME {
+        if !self.has_asked_for_map() {
+            self.room.map.clone_from(&joined.map);
+            self.load_map();
+        } else if joined.map != self.room.map {
+            // The TypeScript loads the next one here.
             return self.fail(Trouble::MapMissing, &joined.map);
         }
         self.progress.finish(Part::Connect);
@@ -278,6 +281,7 @@ impl Tf2Client {
             return self.fail(Trouble::HostLeft, "the host left (nothing to continue from)");
         };
         self.room = Room {
+            map: joined.map,
             players: joined.max_players.max(0) as usize,
             bots: 0,
             difficulty: 1,

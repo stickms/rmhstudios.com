@@ -1,5 +1,4 @@
-//! Team Fortress 2 (`/tf2/play`): a class and how hard the bots are, and the game over it. So far one player and bots
-//! on a test map; the React version answers the address as long as `page.json` says `unfinished`.
+//! Team Fortress 2 (`/tf2/play`): a class and how hard the bots are, and the game over it. The React version answers the address as long as `page.json` says `unfinished`.
 
 mod hud;
 mod rooms;
@@ -17,13 +16,14 @@ const CLASSES: [(&str, &str); 9] = [
     ("soldier", "Soldier"),
     ("pyro", "Pyro"),
     ("demoman", "Demoman"),
-    ("heavyweapons", "Heavy"),
+    ("heavy", "Heavy"),
     ("engineer", "Engineer"),
     ("medic", "Medic"),
     ("sniper", "Sniper"),
     ("spy", "Spy"),
 ];
 const LEVELS: [&str; 4] = ["Easy", "Normal", "Hard", "Expert"];
+const MAP: &str = "koth_viaduct";
 /// Six on each side.
 const PLAYERS: usize = 12;
 
@@ -50,6 +50,8 @@ pub struct Tf2 {
     shell: Shell,
     class: String,
     level: usize,
+    /// `?map=`, until the menu has a list of them.
+    map: String,
     name: String,
     rooms: rooms::Rooms,
 }
@@ -59,6 +61,7 @@ kit::page!(Tf2);
 impl Tf2 {
     fn go(&mut self, cx: &mut Cx<Msg>) {
         let room = Room {
+            map: self.map.clone(),
             players: PLAYERS,
             // A room keeps places for whoever comes.
             bots: if self.rooms.session == Session::Offline { PLAYERS - 1 } else { PLAYERS - 2 },
@@ -80,7 +83,7 @@ impl Tf2 {
         html! {
             div class="mx-auto flex max-w-xl flex-col gap-4 p-6 text-stone-100" {
                 h1 class="text-3xl font-bold" { "Team Fortress 2" }
-                p { "King of the Hill against bots, on a test map: the game’s own maps and models are not here yet." }
+                p { "A match against bots." }
                 h2 class="text-lg font-bold" { "Class" }
                 div class="flex flex-wrap gap-2" {
                     @for (word, label) in CLASSES {
@@ -113,7 +116,7 @@ fn client(room: Room, settings: Settings) -> Tf2Client {
 fn client(room: Room, settings: Settings) -> Tf2Client {
     let device = tf2_client::quality::Device { webgl2: true, pixel_ratio: 1.0, ..Default::default() };
     let runtime = source_play::runtime::Runtime::new(tf2_client::Game::Tf2, settings, &device);
-    Tf2Client::over(room, runtime, Box::new(source_play::files::Memory::default()), 1)
+    Tf2Client::over(room, runtime, Box::new(source_play::files::Memory::default()), None, 1)
 }
 
 impl Game for Tf2 {
@@ -132,8 +135,11 @@ impl Game for Tf2 {
         shell.open(cx);
         let name = start.user.as_ref().and_then(|user| user.name.clone()).filter(|name| !name.is_empty());
         let name = name.unwrap_or_else(|| "Player".to_owned());
+        let maps = source_play::files::maps(source_play::Game::Tf2);
+        let map = start.query("map").filter(|name| maps.iter().any(|map| map.name == *name));
+        let map = map.map_or_else(|| MAP.to_owned(), |name| name.to_string());
         let rooms = rooms::Rooms::new(start.user.is_some());
-        let mut page = Self { shell, class: "soldier".to_owned(), level: 1, name, rooms };
+        let mut page = Self { shell, class: "soldier".to_owned(), level: 1, map, name, rooms };
         page.open_hub(cx);
         if let Some(code) = start.query("lobby").filter(|_| page.rooms.member) {
             page.join(code, cx);

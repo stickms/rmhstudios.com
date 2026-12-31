@@ -12,8 +12,15 @@ fn a_match_runs_on_the_test_map() {
     let settings = Settings::read(None, tf2_client::Game::Tf2);
     let device = tf2_client::quality::Device { webgl2: true, pixel_ratio: 1.0, ..Default::default() };
     let runtime = Runtime::new(tf2_client::Game::Tf2, settings, &device);
-    let room = Room { players: 8, bots: 7, difficulty: 1, class: "soldier".into(), player: "Tester".into() };
-    let mut client = Tf2Client::over(room, runtime, Box::new(Memory::default()), 7);
+    let room = Room {
+        map: "koth_testmap".into(),
+        players: 8,
+        bots: 7,
+        difficulty: 1,
+        class: "soldier".into(),
+        player: "Tester".into(),
+    };
+    let mut client = Tf2Client::over(room, runtime, Box::new(Memory::default()), None, 7);
     client.start();
     for i in 0..3600 {
         client.frame(f64::from(i) * 1000.0 / 60.0);

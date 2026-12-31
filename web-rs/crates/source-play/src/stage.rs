@@ -10,6 +10,7 @@ use gl::{Id, Node, Scene};
 use source_client::audio::AudioBackend;
 use source_client::audio::captions::CaptionEvent;
 use source_client::audio::engine::{AudioEmit, AudioEngine};
+use source_client::audio::loops::EntityLoopSounds;
 use source_client::audio::{VolumeGroup, index};
 use source_formats::bsp::BspWorldLight;
 use source_formats::math::{QAngle, Vec3, vec3};
@@ -338,6 +339,9 @@ pub trait Sound {
     fn set_blocked(&mut self, blocked: Blocked);
     /// Where every entity is now; `local` is the player's own, which is heard as near.
     fn place(&mut self, local: i32, entities: &HashMap<i32, Vec3>);
+    /// The sound that goes on at each of these entities (empty for none), at `now` in seconds: whoever is not named is
+    /// silent from here on.
+    fn loops(&mut self, _wanted: &[(i32, String)], _now: f64) {}
     /// Empty is none.
     fn soundscape(&mut self, name: &str);
     /// Once a frame, with the ear.
@@ -352,6 +356,7 @@ pub struct Mixer<B: AudioBackend> {
     places: Rc<RefCell<HashMap<i32, Vec3>>>,
     lists: Vec<&'static str>,
     left: usize,
+    loops: EntityLoopSounds,
 }
 
 const INDEX: &str = "snd/index.json";
@@ -368,7 +373,7 @@ impl<B: AudioBackend> Mixer<B> {
         if lists.len() > 1 {
             engine.want_captions(true);
         }
-        Self { engine, places, left: lists.len(), lists }
+        Self { engine, places, left: lists.len(), lists, loops: EntityLoopSounds::default() }
     }
 }
 
@@ -400,6 +405,7 @@ impl<B: AudioBackend> Sound for Mixer<B> {
         self.engine.emit(sound);
     }
     fn stop_all(&mut self) {
+        self.loops.stop_all(&mut self.engine);
         self.engine.stop_all();
     }
     fn set_volume(&mut self, volume: &Volume) {
@@ -414,6 +420,9 @@ impl<B: AudioBackend> Sound for Mixer<B> {
     fn place(&mut self, local: i32, entities: &HashMap<i32, Vec3>) {
         self.engine.set_local_entity(Some(local));
         self.places.borrow_mut().clone_from(entities);
+    }
+    fn loops(&mut self, wanted: &[(i32, String)], now: f64) {
+        self.loops.update(&mut self.engine, wanted.iter().map(|(id, name)| (*id, name.as_str())), now);
     }
     fn soundscape(&mut self, name: &str) {
         if !name.is_empty() && self.engine.current_soundscape() != Some(name) {
