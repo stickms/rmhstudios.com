@@ -210,10 +210,7 @@ pub struct StandStillBrain;
 
 impl BotBrain for StandStillBrain {
     fn think(&mut self, world: &World, entity: i32) -> UserCmd {
-        UserCmd {
-            view_angles: world.tf_player(entity).map_or(Vec3::ZERO, |p| p.eye_angles),
-            ..UserCmd::default()
-        }
+        UserCmd { view_angles: world.tf_player(entity).map_or(Vec3::ZERO, |p| p.eye_angles), ..UserCmd::default() }
     }
 }
 
@@ -493,11 +490,12 @@ impl Tf2MatchHost {
         if !self.disguise_kit_out(entity) {
             return;
         }
-        let Some((last, held)) = self
-            .world
-            .tf_player(entity)
-            .map(|p| (p.last_slot, std::array::from_fn::<bool, { source_sim::game::weapon::WEAPON_SLOTS }, _>(|i| p.weapons[i].is_some())))
-        else {
+        let Some((last, held)) = self.world.tf_player(entity).map(|p| {
+            (
+                p.last_slot,
+                std::array::from_fn::<bool, { source_sim::game::weapon::WEAPON_SLOTS }, _>(|i| p.weapons[i].is_some()),
+            )
+        }) else {
             return;
         };
         if last < 0 {

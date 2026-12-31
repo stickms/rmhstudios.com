@@ -106,7 +106,7 @@ pub fn load_package(assets: &dyn AssetSource, map: &str) -> Result<Level, String
                 let hulls = table.get((*props.get(key)?)?).filter(|h| !h.is_empty())?;
                 let mut mins = Vec3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY);
                 let mut maxs = Vec3::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
-                for p in hulls.iter().flat_map(|c| c.chunks_exact(3)) {
+                for p in hulls.iter().flat_map(|c| c.as_chunks::<3>().0) {
                     mins = Vec3::new(mins.x.min(p[0]), mins.y.min(p[1]), mins.z.min(p[2]));
                     maxs = Vec3::new(maxs.x.max(p[0]), maxs.y.max(p[1]), maxs.z.max(p[2]));
                 }

@@ -18,6 +18,7 @@ use crate::events::{self, SimEvent};
 use crate::net::schema;
 use crate::net::snapshot::{
     ALWAYS_CLASSNAMES, CaptureOptions, CapturedFrame, NetValue, Pvs, RULES_KEY, WEAPON_KEY_BASE, capture_record,
+    weapon_key,
 };
 use crate::random::UniformRandomStream;
 use crate::types::{NO_ENTITY, TraceResult, UserCmd, WORLD_ENTITY};
@@ -1363,6 +1364,30 @@ impl World {
                 cluster,
             };
             list.push(capture_record(key, f64::from(e.serial), &s, &rec, opts, prior(key)));
+        }
+        // Weapons, only for their owner.
+        if let Some(s) = schema::by_id(schema::NET_WEAPON) {
+            for id in 1..=MAX_PLAYERS as i32 {
+                let (Some(e), Some(p)) = (self.entity(id), self.tf_player(id)) else { continue };
+                if !list.iter().any(|c| c.key == id as u64) {
+                    continue;
+                }
+                for (slot, w) in p.weapons.iter().enumerate() {
+                    let Some(w) = w else { continue };
+                    let rec: Vec<NetValue> = s.fields.iter().map(|f| w.net_field(id, f.name, p)).collect();
+                    let key = weapon_key(id as u32, slot as u32);
+                    let serial = f64::from(1 + w.stats.defindex.abs() % 0x7fff);
+                    let opts = CaptureOptions {
+                        owner_id: id,
+                        owner_only: true,
+                        transmit: None,
+                        pos: e.origin,
+                        always: true,
+                        cluster: -1,
+                    };
+                    list.push(capture_record(key, serial, &s, &rec, opts, prior(key)));
+                }
+            }
         }
         list.sort_by_key(|c| c.key);
         CapturedFrame { tick, list }
