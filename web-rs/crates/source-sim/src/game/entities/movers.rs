@@ -1,5 +1,5 @@
 //! `sim/entities/movers.ts`: the moving brushes. Doors, linear movers and rotators; the track train and its path
-//! are not written (they belong to the payload objective).
+//! are in `game::train`.
 
 use crate::Vec3;
 use crate::constants::TICK_INTERVAL;

@@ -3,6 +3,7 @@
  * damage, death, healing, afterburn, respawning) for `tests/players_traces.rs`. The weapons that are in Rust are
  * registered (the rest stay `StubWeapon`s). Run with `web-rs/crates/source-sim/traces/run.sh players`; `DEBUG=seed,tick` prints a tick.
  */
+import { registerBuildings } from "../../../../lib/tf2-game/sim/buildings";
 import { BspEntity } from "../../../../lib/tf2-game/formats/keyvalues";
 import {
   boxBrush,
@@ -56,6 +57,8 @@ for (const name of [
   "shovel", "fireaxe", "club", "bonesaw", "bottle", "fists", "knife", "wrench", "minigun", "sniperrifle", "medigun", "invis", "pda_spy", "flamethrower",
 ])
   registerWeapon(`tf_weapon_${name}`, STOCK_WEAPON_FACTORIES[`tf_weapon_${name}`]!);
+// The Engineer's PDAs and builder, and the sapper.
+registerBuildings();
 
 const debug = (process.env.DEBUG ?? "").split(",").map(Number);
 

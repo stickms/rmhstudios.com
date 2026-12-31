@@ -129,6 +129,7 @@ fn set_num_cappers(world: &mut World, id: i32, n: f64, blocked: bool) {
     world.fire_output(id, "OnNumCappersChanged", me, &format!("{n}"), 0.0);
     let n2 = if blocked { -1.0 } else { n };
     world.fire_output(id, "OnNumCappersChanged2", me, &format!("{n2}"), 0.0);
+    crate::game::train::area_cappers(world, id, n2 as i32);
 }
 
 fn update_num_players(world: &mut World, id: i32, blocked: bool) {

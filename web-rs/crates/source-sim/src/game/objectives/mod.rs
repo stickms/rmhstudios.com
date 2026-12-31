@@ -4,8 +4,7 @@
 //! a point, its areas, the master and the timers call into one another in the middle of their own thinks, and a
 //! class is out of its slot while it runs. The classes only hand the world's calls on.
 //!
-//! Written: control points (CP, attack/defend, KOTH, arena) and round timers. Flags (CTF) and the payload's
-//! train watcher are not.
+//! Flags are in [`super::flags`], the payload's train and watcher in [`super::train`].
 
 pub(crate) mod area;
 pub(crate) mod logic;
@@ -251,7 +250,7 @@ pub fn timer_may_expire(world: &mut World) -> bool {
     if o.cap_in_progress_buffer >= now {
         return false;
     }
-    !(o.ctf_overtime_allowed && super::flags::any_flag_away(world))
+    !(o.ctf_overtime_allowed && super::flags::any_flag_away(world)) && super::train::timers_may_expire(world)
 }
 
 /// Each team spawns at its farthest point.
@@ -418,11 +417,24 @@ impl Class for ObjectiveResource {
             "blueRole" => NetValue::Num(o.team_role[blue]),
             "arenaCapEnableAt" => NetValue::Num(o.arena_cap_enable_time),
             "requiredObserverTarget" => n(o.required_observer_target),
-            // The capture zones are CTF's, which is not written.
-            "redZone" | "blueZone" => NetValue::Bool(false),
+            "redZone" => NetValue::Bool(zone_of(world, TF_TEAM_RED).is_some()),
+            "blueZone" => NetValue::Bool(zone_of(world, TF_TEAM_BLUE).is_some()),
+            "redZoneX" => NetValue::Num(zone_of(world, TF_TEAM_RED).map_or(0.0, |z| z.x)),
+            "redZoneY" => NetValue::Num(zone_of(world, TF_TEAM_RED).map_or(0.0, |z| z.y)),
+            "blueZoneX" => NetValue::Num(zone_of(world, TF_TEAM_BLUE).map_or(0.0, |z| z.x)),
+            "blueZoneY" => NetValue::Num(zone_of(world, TF_TEAM_BLUE).map_or(0.0, |z| z.y)),
             _ => NetValue::Num(0.0),
         }
     }
+}
+
+/// The centre of the team's last enabled capture zone, for its carrier's compass.
+fn zone_of(world: &World, team: i32) -> Option<crate::Vec3> {
+    world.find_by_classname("func_capturezone").into_iter().rev().find_map(|z| {
+        let zone = world.class::<super::flags::CaptureZone>(z)?;
+        let e = world.entity(z)?;
+        (e.team == team && !zone.base.disabled).then(|| e.world_space_center())
+    })
 }
 
 pub fn ensure_objective_resource(world: &mut World, rules: &mut GameRules) {

@@ -182,4 +182,9 @@ classes! {
     50 => crate::game::buildings::SentryRocket,
     51 => crate::game::flags::CaptureFlag,
     52 => crate::game::flags::CaptureZone,
+    53 => crate::game::train::PathTrack,
+    54 => crate::game::train::TrackTrain,
+    55 => crate::game::train::TrainWatcher,
+    56 => crate::game::train::CartDispenser,
+    57 => crate::game::train::DispenserTrigger,
 }

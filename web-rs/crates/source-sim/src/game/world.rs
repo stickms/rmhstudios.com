@@ -309,6 +309,8 @@ pub struct World {
     /// The rules' state and winner, as their last events said.
     round_state: i32,
     round_winner: i32,
+    /// What the paths, trains and watchers share.
+    pub trains: super::train::Trains,
     /// The buildings, in the order they were made.
     pub buildings: Vec<i32>,
     initial_model_solid: Vec<bool>,
@@ -334,6 +336,7 @@ impl World {
         all.extend(super::projectiles::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(super::buildings::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(super::flags::FACTORIES.map(|(n, f)| (n.to_string(), f)));
+        all.extend(super::train::FACTORIES.map(|(n, f)| (n.to_string(), f)));
         all.extend(factories.iter().map(|&(name, f)| (name.to_lowercase(), f)));
         let start = options.start_tick.max(0);
         let mut world = Self {
@@ -362,6 +365,7 @@ impl World {
             round_state: 0,
             round_winner: 0,
             buildings: Vec::new(),
+            trains: Default::default(),
             initial_model_solid,
         };
         world.lagcomp.enabled = options.lag_compensation;
@@ -1166,6 +1170,7 @@ impl World {
         self.curtime = self.tick_count as f64 * TICK_INTERVAL;
         self.rebuild_bbox();
         self.with_rules(|w, rules| {
+            w.trains.in_overtime = rules.in_overtime;
             w.run_players(rules);
             // Thinks and physics. Entities made on the way think this tick too, as the list grows.
             let mut i = MAX_PLAYERS + 1;
@@ -1388,7 +1393,7 @@ impl World {
         bytes.extend(part);
         bytes.extend(postcard::to_stdvec(&(&self.lagcomp, &self.last_spawn, &self.queue, &self.random))?);
         bytes.extend(postcard::to_stdvec(&(&self.serials, &self.free_slots, self.next_id, &self.bbox))?);
-        bytes.extend(postcard::to_stdvec(&(self.round_winner, &self.buildings))?);
+        bytes.extend(postcard::to_stdvec(&(self.round_winner, &self.buildings, &self.trains))?);
         bytes.extend(postcard::to_stdvec(&(
             self.first_round,
             &self.touches,
@@ -1411,7 +1416,7 @@ impl World {
         let ((entities, mut rules, mode, brushes), rest) = postcard::take_from_bytes::<Rules>(rest)?;
         let ((lagcomp, last_spawn, queue, random), rest) = postcard::take_from_bytes(rest)?;
         let ((serials, free_slots, next_id, bbox), rest) = postcard::take_from_bytes(rest)?;
-        let ((round_winner, buildings), rest) = postcard::take_from_bytes(rest)?;
+        let ((round_winner, buildings, trains), rest) = postcard::take_from_bytes(rest)?;
         let (first_round, touches, objectives, round_state, initial_model_solid) = postcard::from_bytes(rest)?;
         let mut slots = Vec::with_capacity(entities.len());
         for entity in entities {
@@ -1435,7 +1440,7 @@ impl World {
         (self.serials, self.free_slots, self.next_id, self.bbox) = (serials, free_slots, next_id, bbox);
         (self.first_round, self.touches, self.objectives) = (first_round, touches, objectives);
         (self.round_state, self.initial_model_solid) = (round_state, initial_model_solid);
-        (self.round_winner, self.buildings) = (round_winner, buildings);
+        (self.round_winner, self.buildings, self.trains) = (round_winner, buildings, trains);
         self.events.clear();
         Ok(())
     }

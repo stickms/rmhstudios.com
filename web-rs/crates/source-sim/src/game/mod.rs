@@ -31,6 +31,7 @@ pub mod spawn;
 pub mod testworld;
 pub mod text;
 pub mod touch;
+pub mod train;
 pub mod triggers;
 pub mod v;
 pub mod weapon;

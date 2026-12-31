@@ -37,12 +37,12 @@ mod native {
     use std::io::BufRead;
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    /// The modes whose rules are all here: flags and the payload's train are not written, so their maps cannot be won.
+    /// The modes whose rules are here.
     fn playable(mode: &str) -> Result<(), String> {
-        if ["cp", "cp_ad", "koth", "arena"].contains(&mode) {
+        if ["ctf", "cp", "cp_ad", "koth", "pl", "arena"].contains(&mode) {
             Ok(())
         } else {
-            Err(format!("the mode \"{mode}\" cannot be played here yet (cp, cp_ad, koth and arena can)"))
+            Err(format!("the mode \"{mode}\" cannot be played here (ctf, cp, cp_ad, koth, pl and arena can)"))
         }
     }
 

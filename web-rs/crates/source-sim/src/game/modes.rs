@@ -45,7 +45,12 @@ impl GameMode for Mode {
     }
 
     fn think(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
-        // The payload's watchers start their overtime here; they are not written.
+        if rules.in_overtime
+            && !self.last_overtime.load(Ordering::Relaxed)
+            && let Some(w) = world.game_world()
+        {
+            super::train::start_overtime(w);
+        }
         self.last_overtime.store(rules.in_overtime, Ordering::Relaxed);
         if self.name == "ctf" && matches!(rules.state, GR_STATE_RND_RUNNING | GR_STATE_STALEMATE) {
             let mut best = (-1.0, TEAM_UNASSIGNED);

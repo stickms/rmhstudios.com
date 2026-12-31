@@ -713,7 +713,5 @@ impl Class for CaptureZone {
     }
 }
 
-pub const FACTORIES: [(&str, Factory); 2] = [
-    ("item_teamflag", || Box::<CaptureFlag>::default()),
-    ("func_capturezone", || Box::<CaptureZone>::default()),
-];
+pub const FACTORIES: [(&str, Factory); 2] =
+    [("item_teamflag", || Box::<CaptureFlag>::default()), ("func_capturezone", || Box::<CaptureZone>::default())];
