@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { drawing } from '../space/drawing';
 import { COUNT, PARTS, VIEW, ellipses } from '../space/fibres';
 import type { Set as Look } from '../space/sets';
+import names from '../space/names.json';
 import views from '../space/views.json';
 
 /** What the server's drawing is held to as well (web-rs/crates/ui/src/fibres.rs). */
@@ -21,6 +22,10 @@ describe('the space behind every page', () => {
       expect(seen).toHaveLength(fibres.length);
       seen.forEach((parts, k) => parts.forEach((n, i) => expect(Math.abs(n - fibres[k]![i]!)).toBeLessThan(0.02)));
     }
+  });
+
+  it('has every name in names.json, which is all a page of React loads of it', () => {
+    expect([...names].sort()).toEqual(Object.keys(views).sort());
   });
 
   it('is drawn in three sheets that turn against each other, every circle once and each melting at its rim', () => {

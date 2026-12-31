@@ -1,0 +1,241 @@
+/* THE GLOBE AS LARGE AS THE WINDOW (docs/design/navigation.md, "The whole site on it"). great.ts brings this sheet with it on
+   the first sign that somebody wants the globe, so no page carries it. `.great` hangs on <html>, beside the body, and stays
+   there while a page takes another one's place under it. It paints nothing itself: what paints is the ball. */
+.great {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-hub-orb-open);
+  overflow: clip;
+  visibility: hidden;
+  color: var(--planet-on);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.2;
+  cursor: zoom-out;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.great[data-out] {
+  visibility: visible;
+}
+.great[data-limb],
+.great a {
+  cursor: pointer;
+}
+/* Laid out where it is open. One transform on it carries the light and the names. */
+.great__ball {
+  position: absolute;
+  inset-block-start: calc(50% - var(--r));
+  left: calc(50% - var(--r));
+  inline-size: calc(2 * var(--r));
+  block-size: calc(2 * var(--r));
+}
+.great[data-moving] :is(.great__ball, .great__name) {
+  will-change: transform;
+}
+.great__light {
+  position: absolute;
+  inset: -8%;
+  inline-size: 116%;
+  block-size: 116%;
+}
+[dir='rtl'] .great__light {
+  scale: -1 1;
+}
+/* The still pictures, of the column's tree and of the great one, until there is light and where there is none. */
+.great .globe-nav__still {
+  --c: 50% 50%;
+  --round: closest-side;
+  --thread: max(1.2px, var(--r) * 0.0028);
+  --heart: 4.5%;
+  --heart-end: 10%;
+  --k: 9%;
+}
+.great .globe-nav__still[data-of='column'] {
+  --c: 51.5% 50%;
+  --k: 16%;
+  --heart: 7%;
+  --heart-end: 20%;
+}
+.great [data-shape] > * {
+  stroke-width: calc(var(--w) * var(--thread));
+}
+.great[data-lit] .globe-nav__still {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s ease,
+    visibility 0s 0.3s;
+}
+.great ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Every name is laid with its middle on the ball's, and moved from there. */
+.great a {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.great a::before {
+  content: '';
+  position: absolute;
+  inset: -0.12em -0.2em;
+}
+.great__word {
+  text-shadow:
+    0 0 0.3em var(--p-deep),
+    0 0 0.12em var(--p-deep);
+  transition: scale 0.34s var(--ease-orbit);
+}
+.great__name {
+  font-weight: 500;
+}
+.great__name[aria-current='page'] {
+  font-weight: 700;
+}
+.great__name[data-on] > .great__word {
+  scale: 1.06;
+}
+.great__under a,
+.great__roots a {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.great__under a::before {
+  inset: calc((var(--band) - 100%) / -2) -0.7em;
+}
+.great__roots a::before {
+  inset: calc((var(--band) - 100%) / -2) -0.7em;
+}
+.great :is(.great__under, .great__roots) a[data-on] > .great__word {
+  text-decoration: underline;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.22em;
+}
+.great a:focus-visible {
+  outline: none;
+}
+.great a:focus-visible > .great__word {
+  outline: max(2px, 0.05em) solid var(--planet-on);
+  outline-offset: 0.02em;
+  border-radius: var(--site-radius-sm);
+}
+.great__count {
+  position: absolute;
+  inset-inline-start: calc(100% + 0.25em);
+  padding: 0.05em 0.5em;
+  border-radius: var(--site-radius-pill);
+  background: var(--site-notify);
+  color: var(--site-notify-fg);
+  font-size: 0.36em;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+/* The way back: a cross, dark on the white heat of the core. */
+.great .great__close {
+  position: absolute;
+  inset-block-start: calc(50% - 32px);
+  left: calc(50% - 32px);
+  inline-size: 64px;
+  block-size: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  background: none;
+  cursor: zoom-out;
+}
+.great__close::before,
+.great__close::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(50% - 1.3px);
+  inset-inline-start: calc(50% - 11px);
+  inline-size: 22px;
+  block-size: 2.6px;
+  border-radius: var(--site-radius-pill);
+  background: var(--p-deep);
+  transition: scale 0.24s var(--ease-orbit);
+}
+.great__close::before {
+  rotate: 45deg;
+}
+.great__close::after {
+  rotate: -45deg;
+}
+.great__close:hover::before,
+.great__close:hover::after {
+  scale: 1.25 1;
+}
+.great .great__close:focus-visible {
+  outline: 2.5px solid var(--p-deep);
+  outline-offset: -12px;
+}
+/* What has been typed, under the core. */
+.great__typed {
+  position: absolute;
+  inset-block-start: calc(50% + 52px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.1em 0.6em;
+  border-radius: var(--site-radius-pill);
+  background: var(--p-deep);
+  font-size: 22px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.great__typed:empty {
+  display: none;
+}
+/* The page while it is out: the column's own light and names are on it, what else there is goes. */
+.site-margin,
+.altimeter,
+.site-sidebar__brand {
+  transition: opacity 0.24s ease;
+}
+[data-globe-out] :is(.site-margin, .altimeter, .site-sidebar__brand) {
+  opacity: 0;
+}
+[data-great] :is(.globe-nav__ball, .globe-nav__dock, .site-sidebar__list, .site-sidebar .globe-nav__still) {
+  opacity: 0;
+  transition: none;
+}
+html[data-jelly-motion='still']
+  :is(.great *, .great__close::before, .great__close::after, .site-margin, .altimeter, .site-sidebar__brand) {
+  transition: none;
+}
+@media (forced-colors: active) {
+  .great__light {
+    display: none;
+  }
+  .great .globe-nav__still {
+    visibility: visible;
+    opacity: 1;
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+  .great .globe-nav__still::after,
+  .great .globe-nav__still > svg,
+  .great .globe-nav__still[data-of='column'] {
+    display: none;
+  }
+  .great__close::before,
+  .great__close::after {
+    background: ButtonText;
+  }
+}
+@media print {
+  .great {
+    display: none;
+  }
+}

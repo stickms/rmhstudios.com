@@ -316,6 +316,16 @@ export async function readTradeCard(
   };
 }
 
+/** What the share page shows, for its React loader and for `GET /api/rmexchange/trade/$id`. */
+export async function readTradePage(id: string, viewerId: string | null) {
+  const found = await readTradeCard({ id }, viewerId);
+  if (!found) return null;
+  const { post, ...card } = found;
+  // Only a post a stranger could read gets an indexable page.
+  const isPublic = post.audience === 'PUBLIC' && !post.communityPrivate && !post.isSensitive;
+  return { card, isPublic };
+}
+
 async function unlocksFor(postId: string, userId: string) {
   return db.postUnlock.findMany({ where: { rmheetId: postId, userId }, select: { id: true }, take: 1 });
 }

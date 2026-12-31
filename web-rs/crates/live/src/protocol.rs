@@ -47,10 +47,41 @@ pub fn read(frame: &str) -> Packet<'_> {
     }
 }
 
+/// An event's name and its first value, as JSON: `["name",{..},..]`. Names have nothing escaped in them.
+pub fn parts(event: &str) -> Option<(&str, &str)> {
+    let (name, rest) = event.strip_prefix("[\"")?.split_once('"')?;
+    let Some(rest) = rest.strip_prefix(',') else { return Some((name, "null")) };
+    let (mut depth, mut quoted, mut escaped) = (0, false, false);
+    let end = rest.find(|c| {
+        match c {
+            _ if escaped => escaped = false,
+            '\\' if quoted => escaped = true,
+            '"' => quoted = !quoted,
+            _ if quoted => {}
+            ',' | ']' if depth == 0 => return true,
+            '[' | '{' => depth += 1,
+            ']' | '}' => depth -= 1,
+            _ => {}
+        }
+        false
+    });
+    Some((name, &rest[..end?]))
+}
+
 fn number(json: &str, key: &str) -> u32 {
     let after = json.split_once(key).map_or("", |(_, after)| after);
     let end = after.find(|c: char| !c.is_ascii_digit()).unwrap_or(after.len());
     after[..end].parse().unwrap_or(0)
+}
+
+/// `auth` with the version of the events this page knows, after whatever it says itself.
+pub fn stamped(auth: &str, version: &str) -> String {
+    // None on a build without a hub of its own: the hub takes a client that names none.
+    if version.is_empty() {
+        return auth.to_owned();
+    }
+    let own = auth.trim().trim_start_matches('{').trim_end_matches('}').trim();
+    ["{", own, if own.is_empty() { "" } else { "," }, "\"protocol\":\"", version, "\"}"].concat()
 }
 
 /// Asks to join the default namespace with `auth`, a JSON object.
@@ -87,7 +118,7 @@ pub fn refused_ms(times: u32, random: f64) -> u32 {
     (f64::from(1000u32 << times.min(4)).min(15000.0) * (0.75 + random * 0.5)) as u32
 }
 
-/// A refusal that the same credentials would get forever.
+/// A refusal (its JSON) that the same credentials would get forever.
 pub fn auth_refusal(message: &str) -> bool {
     let message = message.to_ascii_lowercase();
     ["auth", "token", "protocol-outdated"].iter().any(|word| message.contains(word))
@@ -113,8 +144,18 @@ mod tests {
     }
 
     #[test]
+    fn an_event_comes_apart() {
+        assert_eq!(parts(r#"["a:b"]"#), Some(("a:b", "null")));
+        assert_eq!(parts(r#"["a",{"x":[1,"],\\\""]},2]"#), Some(("a", r#"{"x":[1,"],\\\""]}"#)));
+        assert_eq!(parts(r#"["a",3]"#), Some(("a", "3")));
+        assert_eq!([parts("[1]"), parts(r#"["a",{"#), parts("")], [None; 3]);
+    }
+
+    #[test]
     fn frames_are_written() {
         assert_eq!(connect(r#"{"token":"t"}"#), r#"40{"token":"t"}"#);
+        assert_eq!(stamped("{}", "p1"), r#"{"protocol":"p1"}"#);
+        assert_eq!(stamped(r#"{"token":"t"}"#, "p1"), r#"{"token":"t","protocol":"p1"}"#);
         assert_eq!(event("call:accept", r#"{"callId":"c"}"#), r#"42["call:accept",{"callId":"c"}]"#);
         assert_eq!(address("https://a.example/", "/socket/"), "wss://a.example/socket/?EIO=4&transport=websocket");
         assert_eq!(address("http://h:1", "/socket/"), "ws://h:1/socket/?EIO=4&transport=websocket");

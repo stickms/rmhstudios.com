@@ -1,0 +1,39 @@
+/* What a few admin pages add to the desk (admin.css): the balance and its chart, a topic's counts, the ranked gate's
+   evidence, a pack's pictures. Same references and cost as the desk: no script at rest, no animation. */
+.ax-mono{font-family:var(--site-font-mono,monospace);overflow-wrap:anywhere}
+.ax-bad{color:var(--site-danger)}
+.ax-pics{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none}
+.ax-pics img{width:48px;height:48px;object-fit:contain}
+.ax-money{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.ax-money section{display:grid;gap:.5rem;padding:1.25rem;border-radius:var(--site-radius);background:var(--site-text);color:var(--site-bg)}
+.ax-money h2{font-size:14px}
+.ax-money b{font-family:var(--site-font-display);font-weight:620;font-size:clamp(3rem,11cqi,7rem);line-height:1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ax-money dl{display:flex;flex-wrap:wrap;gap:1.5rem}
+.ax-money dt{font-size:13px}
+.ax-money dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.ax-chart{display:grid;gap:.5rem;padding:1rem;border-radius:var(--site-radius);background:var(--on-surface,var(--site-surface));color:var(--site-text);min-width:0}
+.ax-chart figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;min-height:1.5rem;font-size:14px;font-weight:700}
+.ax-chart svg{width:100%;height:14rem;touch-action:pan-y;direction:ltr}
+.ax-chart text{fill:var(--site-text-muted);font-size:10px}
+.ax-chart .ax-area{fill:var(--site-accent);opacity:.14}
+.ax-chart .ax-line{fill:none;stroke:var(--site-accent);stroke-width:2;stroke-linejoin:round}
+.ax-chart .ax-grid{stroke:var(--site-border);stroke-dasharray:3 3}
+.ax-chart rect{fill:transparent}
+.ax-chart rect:hover{fill:color-mix(in oklab,var(--site-text) 14%,transparent)}
+.ax-chart>p{min-height:14rem;display:grid;place-items:center;text-align:center;color:var(--site-text-muted)}
+.ax-counts{display:flex;flex-wrap:wrap;gap:.25rem 1rem;font-size:13px}
+.ax-topic{display:grid;gap:.35rem;flex:1 1 100%;min-width:0;min-height:44px;color:inherit;text-decoration:none}
+.ax-topic:hover b{text-decoration:underline}
+.ax-gates{display:grid;gap:0 1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr));width:100%}
+.ax-gates>div{border-top:1px solid var(--site-border);padding-top:.5rem}
+.ax-gates dt{font-size:12px;font-weight:700;color:var(--site-text-muted)}
+.ax-gates dd{margin:0!important;display:flex;flex-wrap:wrap;gap:.25rem .5rem;align-items:baseline}
+.ax-gates dd b{font-size:1.25rem}
+.ax-gates [data-ok=no] b{text-decoration:underline wavy var(--site-danger)}
+.ax-open{display:grid;gap:.75rem;padding:1rem;border-radius:var(--site-radius);background:var(--on-surface,var(--site-surface));color:var(--site-text)}
+.ax-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.25rem 1rem}
+.ax-facts dt{font-weight:700;font-size:13px;color:var(--site-text-muted)}
+.ax-facts dd{margin:0}
+.ax-storage{display:grid;gap:.5rem;padding:1.25rem;border-radius:var(--site-radius);background:var(--on-surface,var(--site-surface));color:var(--site-text)}
+.ax-storage b{font-family:var(--site-font-display);font-weight:620;font-size:clamp(2.5rem,9cqi,6rem);line-height:1;font-variant-numeric:tabular-nums}
+.ax-storage meter{width:100%;height:1.25rem}

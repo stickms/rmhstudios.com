@@ -15,6 +15,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
 import { keyArt } from './key-art';
+import { writePlay } from './play';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
@@ -37,6 +38,7 @@ import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { ASSIST_CAPABLE } from '@/lib/game/assist';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { NOTICE_TEMPLATES } from '@/lib/notifications/notice-keys';
 import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
 import { COIN_FLOWS, supplyShape } from '@/lib/economy/flows';
 import { isTrackableTitle } from '@/lib/games/route-match';
@@ -212,6 +214,13 @@ function titles() {
 function tools() {
   const t = ((key: string, options: { defaultValue: string }) => [key, options.defaultValue]) as unknown as TFunction;
   return {
+    // The libraries some tools load when they are first needed (components/toolbox/widgets/register.ts).
+    widgets: Object.fromEntries(
+      ['codeformat', 'sql', 'ffmpeg', 'metadata', 'ocr', 'pdf'].flatMap((name) => {
+        const src = widget(`components/toolbox/widgets/${name}.ts`);
+        return src ? [[name, src]] : [];
+      }),
+    ),
     categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
@@ -448,6 +457,7 @@ const bridge = {
       ...catalogGames.map((g) => ({ id: g.id, title: g.title, kind: 'game', href: g.href })),
       ...catalogApps.map((a) => ({ id: a.id, title: a.title, kind: 'app', href: a.href })),
     ].map((e) => ({ ...e, tracked: isTrackableTitle(e.id) })),
+    notices: NOTICE_TEMPLATES,
   },
   catalogs: catalogs(),
   days: days(),
@@ -457,9 +467,16 @@ const bridge = {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
+    // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.
+    'vibe-feed': { src: widget('components/rmhvibe/feed-widget.ts') },
+    // Anchoring, passage links, Listen and the reading clock on a news article written for the site.
+    'news-reading': { src: widget('components/reading/rust-widget.ts') },
+    // The reader of a picked book, for /library's upload dialog.
+    'library-analyze': { src: widget('components/library/analyze.widget.ts') },
   },
 };
 
 const file = join(output, 'server/web-rs.json');
 writeFileSync(file, JSON.stringify(bridge));
 console.log(`[web-rs] wrote ${file}: ${Object.keys(bridge.css).length} routes`);
+await writePlay(join(output, 'server'));

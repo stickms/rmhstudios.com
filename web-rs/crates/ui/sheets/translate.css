@@ -1,0 +1,39 @@
+/* /translate: the chosen language named in its own script across the window, then two stones, English and yours.
+   References (SR1; ideas only, SR2):
+   - The British Museum's Rosetta Stone pages (britishmuseum.org): the same line in two scripts, side by side.
+   - Google Fonts (fonts.google.com): a script shown at display size as the thing itself.
+   - Weblate (hosted.weblate.org): source on one side, the field on the other, one row a string. */
+.tr-page{container-type:inline-size;display:grid;gap:1.25rem;align-content:start}
+.tr-head{display:grid;gap:.5rem;min-width:0}
+.tr-title{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.6rem,4cqi,2.6rem);line-height:1.1;overflow-wrap:anywhere}
+.tr-head>p{margin:0;max-width:60ch;color:var(--site-text-muted)}
+.tr-head .tr-tongue{color:var(--site-text);font-family:var(--site-font-display);font-weight:620;font-size:clamp(4rem,19cqi,13rem);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;padding-block-end:.1em;border-block-end:.5rem solid var(--set-hue,var(--site-accent))}
+.tr-tongues{display:flex;flex-wrap:wrap;gap:.5rem}
+.tr-tongues a{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border:2px solid var(--site-text);border-radius:var(--site-radius-pill);color:var(--site-text);font-weight:600;text-decoration:none}
+.tr-tongues a[aria-current]{background:var(--site-text);color:var(--site-bg);text-decoration:underline;text-underline-offset:4px}
+.tr-pick{display:grid;gap:.35rem;max-width:36rem;font-weight:600}
+.tr-page :is(select,input){box-sizing:border-box;min-height:44px;width:100%;min-width:0;padding:0 .75rem;border:1px solid var(--site-text-muted);border-radius:var(--site-radius);background:var(--on-surface,var(--site-surface));color:var(--site-text);font:inherit;font-size:16px}
+.tr-page :is(select,input,a,button):focus-visible{outline:3px solid var(--site-text);outline-offset:2px}
+.tr-none{margin:0;padding:clamp(1.5rem,6cqi,4rem) 0;font-family:var(--site-font-display);font-size:clamp(1.6rem,4cqi,2.8rem)}
+.tr-list ul{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.tr-list li{display:grid;gap:2px;min-width:0}
+.tr-en,.tr-yours{display:grid;gap:.6rem;align-content:start;min-width:0;padding:1rem;border-radius:var(--site-radius);overflow-wrap:anywhere}
+.tr-en{background:var(--site-text);color:var(--site-bg);font-size:1.15rem;line-height:1.45}
+.tr-yours{background:var(--on-surface,var(--site-surface))}
+.tr-list p{margin:0}
+.tr-key{font-family:var(--site-font-mono,monospace);font-size:12px;opacity:.85}
+.tr-now{color:var(--site-text-muted);font-size:14px}
+.tr-other{display:flex;align-items:center;gap:.75rem}
+.tr-other span{flex:1;min-width:0}
+.tr-vote{min-height:44px;min-width:64px;cursor:pointer}
+.tr-vote[aria-pressed=true]{border:3px solid var(--site-text);font-weight:700}
+.tr-yours form{display:flex;flex-wrap:wrap;gap:.5rem}
+.tr-yours input{flex:1 1 12rem}
+.tr-yours form button{min-height:44px;cursor:pointer}
+.tr-steps{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-block:1rem}
+.tr-steps :is(a,.tr-end){display:inline-flex;align-items:center;min-height:44px;padding:0 1rem}
+.tr-end{opacity:.45}
+.tr-list[data-busy]{opacity:.6}
+@container (min-width:760px){
+  .tr-list li{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}

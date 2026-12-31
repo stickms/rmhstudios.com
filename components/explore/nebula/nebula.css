@@ -47,15 +47,29 @@
     radial-gradient(120% 90% at 50% 40%, var(--nebula-deep-1), var(--nebula-deep-2) 55%, var(--nebula-deep-3));
   mask-image: var(--xn-fade-mask);
 }
-/* With script, the engine's first frame is the opening's deep space: the flat deepest dusk, from the frame's top down.
-   The stand-in and the frame's sky (below) are that same flat colour until then, so nothing changes when the engine
-   takes over, and no edge shows where the stage's top meets the frame's sky, in the gutters on either side of the stem
-   (recorded frame by frame, 2026-12-15: a lighter stand-in under a darker frame drew a hard line there, then the whole
-   sky dropped to dark on the engine's first frame). Without script the gradients above stay: nothing replaces them. */
+/* With script it stands exactly where the engine's canvas will (`.xn-canvas`): over the whole window, behind the globe and
+   the page's head. As wide as the stage it ended on a hard line at the globe's side and under the search (owner,
+   2026-12-30: "a sharp edge where the left sidebar meets the page content instead of everything having a shared
+   background"). */
 @media (scripting: enabled) {
   .xn::before {
-    background: var(--nebula-deep-3);
+    /* The frame it is placed against is a grid: with an area it would be that one's. */
+    grid-area: auto;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    margin: 0;
+    block-size: calc(var(--xn-sky, 100svh) + var(--xn-fade));
   }
+}
+/* What is beside the page takes the sky's colour while the first screen is in sight (`--bar`, ground.css): the strip a
+   scrollbar keeps free, and the two behind Safari's bars on an iPhone, where the page's pale ground stood along the dark
+   sky on a hard line. The page keeps its own ground, laid over the body's. */
+html[data-set]:has(.xn:not([data-xn-past])) {
+  --bar: var(--nebula-deep-3);
+}
+html[data-set] body:has(.xn) {
+  background-image: linear-gradient(var(--ground), var(--ground));
 }
 
 /* From 1024px the stage runs from 16px past the stem to the window's far edge (the margin is off on this page,
@@ -113,11 +127,11 @@
 /* The sky above the stage before the engine has drawn it, and always without script: the frame takes the dusk for the
    first screen (the stage covers all of it below its own top). */
 .site-shell__frame:has(.xn) {
-  background: linear-gradient(var(--nebula-deep-3), var(--nebula-deep-2)) 0 0 / 100% calc(100svh - 24px) no-repeat;
+  background: linear-gradient(var(--nebula-deep-3), var(--nebula-deep-2)) 0 0 / 100% 100svh no-repeat;
 }
 @media (scripting: enabled) {
   .site-shell__frame:has(.xn) {
-    background: linear-gradient(var(--nebula-deep-3), var(--nebula-deep-3)) 0 0 / 100% calc(100svh - 24px) no-repeat;
+    background: linear-gradient(var(--nebula-deep-3), var(--nebula-deep-3)) 0 0 / 100% 100svh no-repeat;
   }
 }
 /* On a phone the bar over the page stands in the sky too: under it the sky began on a hard line. The sky is placed
@@ -150,20 +164,34 @@
 .site-shell:has(.xn)::after {
   inset-block-start: 100svh;
 }
-/* The sidebar stays in view down the whole page, past the sky's end, so a piece of the dusk goes with it, under the
-   planet, for its words, which take the sky's ink (site-shell.css, with the dusk's own). 16px off the window's edges like
-   the box it is in, and fading before them. */
+/* As the black hole floods the sky, the frame and the scrollbar's strip go with it: they are painted over the layer that
+   rises behind the globe (lib/orbit-dusk.ts), and stood there as a purple strip with an edge down the sidebar once the
+   page itself had gone (recorded in Firefox, 2026-12-30). The canvas covers the change. */
+.site-shell[data-dusk='hole'] .site-shell__frame:has(.xn) {
+  background-image: linear-gradient(var(--nebula-hole), var(--nebula-hole));
+}
+html[data-set]:has(.site-shell[data-dusk='hole'] .xn:not([data-xn-past])) {
+  --bar: var(--nebula-hole);
+}
+.site-shell[data-dusk='hole'] .site-shell__frame:has(.xn)::after {
+  display: none;
+}
+/* The sidebar stays in view down the whole page, past the sky's end, so the dusk goes on under it down the page, for its
+   words, which take the sky's ink (site-shell.css, with the dusk's own). It begins where the sky thins out. Over the sky
+   there is nothing: a flat strip there had an edge of its own beside the painted one. */
 @media (min-width: 1024px) {
-  .site-shell__frame:has(.xn) > .globe-nav::before {
+  .site-shell__frame:has(.xn)::after {
     content: '';
     position: absolute;
-    z-index: -1;
-    inset-block: 0;
-    inset-inline: calc(-1 * var(--frame-start, 16px)) -8px;
+    z-index: 0;
+    inset-block: calc(100svh - 260px) 0;
+    inset-inline-start: 0;
+    inline-size: calc(var(--frame-start, 16px) + var(--shell-nav, 208px) + 8px);
     background: linear-gradient(to right, var(--nebula-deep-3) 72%, transparent);
-    mask-image: linear-gradient(transparent, black 40px calc(100% - 40px), transparent);
+    mask-image: linear-gradient(transparent, black 260px);
+    pointer-events: none;
   }
-  [dir='rtl'] .site-shell__frame:has(.xn) > .globe-nav::before {
+  [dir='rtl'] .site-shell__frame:has(.xn)::after {
     background: linear-gradient(to left, var(--nebula-deep-3) 72%, transparent);
   }
 }
