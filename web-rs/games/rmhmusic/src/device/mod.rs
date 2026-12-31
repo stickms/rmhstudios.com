@@ -23,6 +23,7 @@
 
 pub mod catalog;
 pub mod ear;
+pub mod files;
 pub mod load;
 pub mod timing;
 pub mod voices;

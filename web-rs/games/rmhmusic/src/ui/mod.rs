@@ -30,6 +30,7 @@ pub mod tuner;
 use kit::{Cx, Game, Html, Key, Live, Start, html};
 use serde::{Deserialize, Serialize};
 
+use crate::device::files::Heard;
 use crate::device::{self, Command, Event};
 
 /// Where the toggle's choice is kept, as `{"dark":true}` (`lib/rmhmusic/learn/mode.ts`).
@@ -56,6 +57,8 @@ pub enum Msg {
     Song(songs::play::Msg),
     NewSong(songs::new::Msg),
     Editor(songs::editor::Msg),
+    Import(songs::import::Msg),
+    Transcribe(songs::transcribe::Msg),
 }
 
 /// The screen of an address.
@@ -63,8 +66,13 @@ fn open(path: &str) -> Box<dyn Screen> {
     if let Some(id) = path.strip_prefix("/rmhmusic/lesson/") {
         return Box::new(lessons::Lessons::lesson(id));
     }
-    // `page.json` leaves import and transcribe to React.
     if let Some(id) = path.strip_prefix("/rmhmusic/songs/") {
+        if id == "import" {
+            return Box::<songs::import::Import>::default();
+        }
+        if id == "transcribe" {
+            return Box::<songs::transcribe::Transcribe>::default();
+        }
         if id == "new" {
             return Box::<songs::new::New>::default();
         }
@@ -92,6 +100,8 @@ pub trait Screen {
     fn settle(&mut self, _shared: &Shared, _cx: &mut Cx<Msg>) {}
     /// What the device says, after `shared.devices` has taken it.
     fn heard(&mut self, _event: &Event, _shared: &mut Shared, _cx: &mut Cx<Msg>) {}
+    /// What the library script says (`device/files.rs`).
+    fn files(&mut self, _heard: Heard, _cx: &mut Cx<Msg>) {}
     /// Whether it wants every poll of the microphone now.
     fn frames(&self, _shared: &Shared) -> bool {
         false
@@ -144,6 +154,9 @@ impl App {
     }
 
     fn heard(&mut self, live: &Live, cx: &mut Cx<Msg>) {
+        if let Some(heard) = Heard::of(live) {
+            return self.screen.files(heard, cx);
+        }
         let Some(event) = Event::of(live) else { return };
         self.shared.devices.heard(&event);
         input::heard(&mut self.shared, &event, cx);

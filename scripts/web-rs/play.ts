@@ -6,10 +6,12 @@
  *   play.json                    each game's page
  *   words/<language>/<ns>.json   read when somebody asks for a game in that language
  *   files/<name>-<hash>.<ext>    what the sheets name: the faces
+ *   files/<name>-<hash>.js(.br)  the libraries a game loads when it first needs them (`chunk` in its page.json)
  */
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { brotliCompressSync } from 'node:zlib';
 import { basename, dirname, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
@@ -39,6 +41,11 @@ interface PageFile {
   app?: { path: string; namespaces: string[] };
   /** Only members are drawn it; anybody else gets React's, which sends them to sign in. */
   members?: boolean;
+  /**
+   * A script of the game's for libraries it has in JavaScript (`js/<name>.ts`), loaded when a screen first asks. The page
+   * says where it is: a `meta name="play-chunk"`.
+   */
+  chunk?: string;
   /** The folder of `public/` whose files the game fetches (`music`): the page names where they are, the CDN or here. */
   assets?: string;
   /**
@@ -117,6 +124,82 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
   return out.trim().replaceAll('</style', '<\\/style');
 }
 
+/**
+ * A file of a package that the Vite build has already put under `/assets/` for React's screens (pdf.js's worker, ONNX
+ * Runtime's WebAssembly): the same bytes are asked for from there, not kept a second time.
+ */
+function emitted(assets: string, source: string): string {
+  const extension = extname(source);
+  const stem = `${basename(source, extension)}-`;
+  const bytes = readFileSync(source);
+  const found = readdirSync(assets).find(
+    (file) => file.startsWith(stem) && file.endsWith(extension) && readFileSync(join(assets, file)).equals(bytes),
+  );
+  if (!found) throw new Error(`the Vite build has no copy of ${source}`);
+  return `/assets/${found}`;
+}
+
+/**
+ * The game's `chunk`, split where it imports on demand, into `files`, each part with its Brotli form. The imports mean
+ * what they mean in the Vite build (vite.config.ts): `?url` is where a file is, and Basic Pitch runs on the parts of
+ * TensorFlow.js that `lib/rmhmusic/audio/tfjs.ts` names. Returns the address of its first file.
+ */
+export async function chunk(id: string, entry: string, assets: string, files: Map<string, Buffer>): Promise<string> {
+  const built = await build({
+    absWorkingDir: ROOT,
+    entryPoints: [join(GAMES, id, entry)],
+    tsconfig: join(ROOT, 'tsconfig.json'),
+    bundle: true,
+    splitting: true,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2022',
+    minify: true,
+    write: false,
+    metafile: true,
+    outdir: join(ROOT, 'chunk'),
+    entryNames: `${id}-[name]-[hash]`,
+    chunkNames: `${id}-part-[hash]`,
+    logLevel: 'error',
+    legalComments: 'none',
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      'import.meta.env.DEV': 'false',
+      'import.meta.env.PROD': 'true',
+      'import.meta.env.SSR': 'false',
+    },
+    alias: { '@tensorflow/tfjs': join(ROOT, 'lib/rmhmusic/audio/tfjs.ts') },
+    plugins: [
+      {
+        name: 'built-files',
+        setup(to) {
+          to.onResolve({ filter: /\?url$/ }, async ({ path, resolveDir, kind }) => {
+            const found = await to.resolve(path.slice(0, -'?url'.length), { resolveDir, kind });
+            return { path: found.path, namespace: 'url' };
+          });
+          to.onLoad({ filter: /.*/, namespace: 'url' }, ({ path }) => ({
+            contents: `export default ${JSON.stringify(emitted(assets, path))};`,
+          }));
+          to.onLoad({ filter: /onnxruntime-web[\\/]dist[\\/].*\.mjs$/ }, ({ path }) => ({
+            contents: readFileSync(path, 'utf8').replace(
+              /new URL\("([\w.-]+\.wasm)",\s*import\.meta\.url\)/g,
+              (_, name: string) => `new URL("${emitted(assets, join(dirname(path), name))}",import.meta.url)`,
+            ),
+          }));
+        },
+      },
+    ],
+  });
+  for (const file of built.outputFiles) {
+    const bytes = Buffer.from(file.contents);
+    files.set(basename(file.path), bytes);
+    files.set(`${basename(file.path)}.br`, brotliCompressSync(bytes));
+  }
+  const first = Object.entries(built.metafile.outputs).find(([, out]) => out.entryPoint?.endsWith(entry));
+  if (!first) throw new Error(`${id}: ${entry} made no script`);
+  return FILES + basename(first[0]);
+}
+
 /** What goes before `/<folder>/…`, as `asset()` of lib/storage/asset.ts puts it in the React build. */
 async function assetBase(folder: string): Promise<string> {
   const base = (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, '');
@@ -126,7 +209,7 @@ async function assetBase(folder: string): Promise<string> {
   return version ? `${base}/static/${version}` : base;
 }
 
-async function page(id: string, files: Map<string, Buffer>) {
+async function page(id: string, files: Map<string, Buffer>, built: string) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
   const feature = own.app
     ? { basePath: own.app.path, namespaces: own.app.namespaces, kind: 'app' as const }
@@ -140,9 +223,10 @@ async function page(id: string, files: Map<string, Buffer>) {
   };
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
-  const assets = own.assets
+  let assets = own.assets
     ? `<meta name="asset-base" content="${(await assetBase(own.assets)).replaceAll('"', '&quot;')}">`
     : '';
+  if (own.chunk) assets += `<meta name="play-chunk" content="${await chunk(id, own.chunk, built, files)}">`;
   const listed = feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id);
   return {
     id,
@@ -176,7 +260,9 @@ export async function writePlay(server: string): Promise<number> {
   mkdirSync(join(out, 'files'), { recursive: true });
   const files = new Map<string, Buffer>();
   const games = [];
-  for (const id of playGames()) games.push(await page(id, files));
+  // Vite's own files, beside the server it built.
+  const built = join(server, '../public/assets');
+  for (const id of playGames()) games.push(await page(id, files, built));
   for (const [name, bytes] of files) writeFileSync(join(out, 'files', name), bytes);
   for (const locale of LOCALES) {
     if (locale === 'en') continue;

@@ -1,11 +1,13 @@
 //! The songbook's screens: `components/rmhmusic/learn/songs/` and `components/rmhmusic/score/`.
 
 pub mod editor;
+pub mod import;
 pub mod library;
 pub mod new;
 pub mod play;
 pub mod score_view;
 pub mod sheet;
+pub mod transcribe;
 pub mod web;
 
 use std::borrow::Cow;
@@ -18,6 +20,15 @@ use crate::engine::songs::library::Instrument;
 pub const TEXT_BUTTON: &str = super::social::parts::TEXT_BUTTON;
 pub const SMALL_BUTTON: &str = "inline-flex min-h-11 items-center rounded-app-sm px-2 text-sm font-medium text-app-accent transition-colors hover:bg-app-surface-hover disabled:opacity-50";
 pub const FIELD: &str = "min-h-11 w-full rounded-app-sm border border-app-border bg-app-surface px-3 text-sm text-app-text placeholder:text-app-text-muted";
+
+/// A file field's look (`FILE_FIELD`): the button sits 6px from the field's edge on every side.
+pub fn file_field() -> String {
+    [
+        &FIELD.replace(" px-3", ""),
+        " file:mr-3 file:cursor-pointer file:rounded-app-sm file:border-0 file:bg-app-accent file:h-7 file:px-3 file:text-sm file:font-medium file:text-app-accent-fg p-1.5",
+    ]
+    .concat()
+}
 
 pub fn instrument_name(instrument: Instrument) -> &'static str {
     let t = t();

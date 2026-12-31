@@ -3,7 +3,7 @@
 use kit::{Answer, Cx, Html, act, html};
 use serde::{Deserialize, Serialize};
 
-use super::{FIELD, instrument_name, web};
+use super::{FIELD, file_field, instrument_name, web};
 use crate::engine::score::blank::blank_score;
 use crate::engine::score::musicxml::parse_music_xml;
 use crate::engine::score::schema::ScoreDoc;
@@ -146,11 +146,6 @@ impl Screen for New {
 
     fn view(&self, s: &Shared) -> Html {
         let t = t();
-        let file_field = [
-            &FIELD.replace(" px-3", ""),
-            " file:mr-3 file:cursor-pointer file:rounded-app-sm file:border-0 file:bg-app-accent file:h-7 file:px-3 file:text-sm file:font-medium file:text-app-accent-fg p-1.5",
-        ]
-        .concat();
         let label = "block space-y-1 text-sm font-medium text-app-text";
         let body = html! {
             // `method="dialog"` outside a `<dialog>` sends nothing: Enter in a field presses the button.
@@ -178,7 +173,7 @@ impl Screen for New {
                 label class=(label) {
                     (t.s("new-import", "Start from a MusicXML file (optional)"))
                     input id="rmm-new-file" type="file" accept=".xml,.musicxml,application/xml,text/xml"
-                        data-change=(act(&msg(Msg::File))) class=(file_field);
+                        data-change=(act(&msg(Msg::File))) class=(file_field());
                 }
                 @if let Some(doc) = &self.imported {
                     p role="status" data-key="imported" class="text-sm text-app-text-muted" {

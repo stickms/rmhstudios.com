@@ -2,6 +2,7 @@
 //! watching for a reader who looks away.
 
 mod dom;
+mod files;
 mod keys;
 mod mic;
 mod midi;
@@ -16,6 +17,7 @@ use kit::Live;
 use kit::cx::Line;
 use wasm_bindgen::prelude::*;
 
+use super::files::Ask;
 use super::{Away, Command, Event, Failure, InstrumentId, MicSettings, Phase, SoundStatus, Source};
 use crate::engine::input::away_watch::{AWAY_BLUR_MS, AwayWatch};
 use crate::engine::input::events::NoteEvent;
@@ -40,7 +42,8 @@ impl Default for Input {
 
 pub struct Dev {
     me: Weak<Dev>,
-    hear: Box<dyn Fn(Live)>,
+    hear: Rc<dyn Fn(Live)>,
+    files: files::Files,
     ids: Cell<u32>,
 
     // Sound.
@@ -358,8 +361,11 @@ struct Open(Rc<Dev>);
 
 impl Line for Open {
     fn emit(&self, name: &str, data: &str) {
-        if let Some(command) = Command::of(&(name.to_owned(), data.to_owned())) {
+        let said = (name.to_owned(), data.to_owned());
+        if let Some(command) = Command::of(&said) {
             self.0.command(command);
+        } else if let Some(ask) = Ask::of(&said) {
+            self.0.files.ask(ask);
         }
     }
 
@@ -379,8 +385,10 @@ impl Line for Open {
 }
 
 pub fn open(hear: Box<dyn Fn(Live)>) -> Box<dyn Line> {
+    let hear: Rc<dyn Fn(Live)> = hear.into();
     let dev = Rc::new_cyclic(|me| Dev {
         me: me.clone(),
+        files: files::Files::new(hear.clone()),
         hear,
         ids: Cell::new(0),
         audio: RefCell::default(),

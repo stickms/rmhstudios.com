@@ -54,6 +54,11 @@ mod page {
         static READ: RefCell<Option<Option<String>>> = const { RefCell::new(None) };
     }
 
+    /// Whether a field has a file.
+    pub fn chosen(field: &str) -> bool {
+        get(&get(&find(field), "files"), "length").as_f64().unwrap_or(0.0) > 0.0
+    }
+
     /// Reads the file a field has, then presses `then`. None when it could not be read.
     pub fn read_file(field: &str, then: &'static str) {
         let files = get(&find(field), "files");
@@ -139,6 +144,9 @@ mod page {
 mod page {
     pub fn on_resize(_: &'static str) {}
     pub fn scroll_box(_: &str, _: f64, _: bool) {}
+    pub fn chosen(_: &str) -> bool {
+        true
+    }
     pub fn read_file(_: &str, _: &'static str) {}
     pub fn file_read() -> Option<Option<String>> {
         None

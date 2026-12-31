@@ -2,6 +2,7 @@
   "app": { "path": "/rmhmusic", "namespaces": ["c-rmhmusic", "c-ui", "music-history", "music-rhythms", "c-moderation", "my-reports", "bass-clef", "music-scales", "music-chords"] },
   "members": true,
   "assets": "music",
+  "chunk": "js/files.ts",
   "most": 450,
   "pages": [
     { "path": "/rmhmusic" },
@@ -13,8 +14,8 @@
     { "path": "/rmhmusic/practice", "noindex": "RMHMusic Practice" },
     { "path": "/rmhmusic/tuner", "noindex": "RMHMusic Tuner" },
     { "path": "/rmhmusic/songs", "noindex": "RMHMusic Songs" },
-    { "path": "/rmhmusic/songs/import", "react": true },
-    { "path": "/rmhmusic/songs/transcribe", "react": true },
+    { "path": "/rmhmusic/songs/import", "noindex": "RMHMusic Import Sheet Music" },
+    { "path": "/rmhmusic/songs/transcribe", "noindex": "RMHMusic Transcribe" },
     { "path": "/rmhmusic/songs/new", "noindex": "RMHMusic New Song" },
     { "path": "/rmhmusic/songs/$songId", "noindex": "RMHMusic Song" },
     { "path": "/rmhmusic/songs/$songId/edit", "noindex": "RMHMusic Edit Song" },
