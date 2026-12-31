@@ -537,9 +537,7 @@ impl Game for Dunesday {
     #[cfg(target_arch = "wasm32")]
     fn shown(&mut self, root: &kit::browser::web_sys::Element) {
         pictures::show(root, |name| self.pixels(name));
-        if let Some(send) = events::sender() {
-            pictures::sizes(root, send);
-        }
+        pictures::sizes(root);
     }
 
     fn cover() -> Html {
@@ -591,7 +589,7 @@ impl Game for Dunesday {
         dom::ground(desk.book.state.night);
         dom::watch_hands();
         #[cfg(target_arch = "wasm32")]
-        cx.run(events::listen);
+        events::listen();
         cx.later(1000.0, Msg::Tick);
         let earned = desk.book.earned();
         let state_saved = desk.book.state.clone();
@@ -670,6 +668,7 @@ impl Game for Dunesday {
                     Phase::Boot => (view::boot(desk, self.wait)),
                 }
                 @if let Some(popup) = &self.popup { (popup.view(desk)) }
+                span id=(events::SAY) hidden {}
             }
         }
     }

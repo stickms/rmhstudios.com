@@ -221,6 +221,7 @@ each). Look with `twiggy` or at the name section when a game is over 150 KB.
 | `/tf2`          | 461 KB                          | 174 KB                       |
 | `/keelsong`     | 345 KB                          | 204 KB                       |
 | `/laundry-sort` | 772 KB                          | 189 KB                       |
+| `/dunesday`     | 534 KB                          | 400 KB                       |
 
 Compressed with Brotli; React's is all the JavaScript the page loads in its first five seconds, at quality 9.
 

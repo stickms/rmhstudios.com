@@ -1,21 +1,23 @@
 # Dunesday in Rust
 
-`/dunesday` moves to `web-rs/games/dunesday` on the kit ([Games in Rust](rust-games.md)). The desktop is written; most
-apps are not. There is no `page.json` yet, so the page is React's until every app is here.
+`/dunesday` is drawn by `web-rs/games/dunesday` on the kit ([Games in Rust](rust-games.md)): the desktop and every
+program. React's page stays, and answers where Rust is off; a change goes into both. Its WebAssembly and script are
+about 400 KB compressed, so `page.json` allows 420: React's page loads 534 KB of JavaScript in its first five seconds.
 
 | Where                | What                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------- |
 | `src/engine/`        | The plan (`state.rs`, `schedule.rs`), the files (`vfs.rs`), windows and prefs (`os.rs`)   |
 | `src/ui/`            | Session screens, desktop, window manager, taskbar, Start, menus, scenery, sounds, sync    |
-| `src/apps/`          | One module for each program. Written: `dialog`, `about`, `run`, `aquarium`                |
+| `src/apps/`          | One module for each program                                                               |
 | `tests/traces.rs`    | Stored plans read and planned as TypeScript does (`pnpm games:traces dunesday 2000`)      |
-| `tests/page.rs`      | The desktop pressed without a browser                                                     |
+| `tests/*.rs`         | The desktop and programs pressed without a browser                                        |
+| `e2e.mjs`            | In a browser: saves both ways with React, one call for each press, keys, drags, touch     |
 | `features/dunesday/` | Manifest and catalog card. `components/dunesday/` and `lib/dunesday/` stay where they are |
 
 ## An app
 
-An app is one module in `src/apps/` that implements `ui::app::App`. All are listed in `apps/mod.rs` already, as stubs:
-writing one changes only its own file (or folder), a sheet import in `game.css` and its tests. `apps/run.rs` is the
+An app is one module in `src/apps/` that implements `ui::app::App`. All are listed in `apps/mod.rs`:
+adding one changes its own file (or folder), that list, a sheet import in `game.css` and its tests. `apps/run.rs` is the
 example with all the parts.
 
 - **State**: the struct. There is one for each window, made by `open(ctx)` and dropped with the window.
@@ -34,7 +36,15 @@ when the message is done), `os` holds the files, windows, clipboard and prefs (s
 (`Msg::Sync` turns it on and off). Anything dragged and dropped goes through `desk.dragging` and `desk.drop_on`, so
 that the Recycle Bin, folders and Videos behave alike everywhere.
 
-## Groups for writers
+## What the desktop does that the kit does not
+
+- `ui/events.rs`: `data-context`, `data-twice`, `data-out`, `data-listen` with `data-keydown`. It sends at once, by a press
+  on the view's own hidden element: a job's `send` waits a turn, and a key typed meanwhile overtakes it.
+- `ui/pictures.rs`: `canvas data-pixels`, drawn once the view is shown (`Game::shown`); reading a picture and writing a
+  PNG; Paint's canvas and Photos by `data-pointer` (`paint:<window>`, `photos:<window>`).
+- The kit's `data-drag` gives the desktop `data-drag-all`.
+
+## The programs
 
 Lines are the TypeScript and CSS of `components/dunesday/`.
 
@@ -53,17 +63,15 @@ settings of sync. `State::share_code` is written; the calendar file (`buildIcs` 
 
 No shared state: its own storage keys and `ctx.sfx`. Cards are dragged with `data-drag`; a flag is `data-context`.
 
-Written: `apps/cards/` (the table both card games use), `solitaire`, `spider`, `minesweeper`. Their rules are held to
-the React apps' by `trace-games.ts` and `tests/games.rs`, the screens by `tests/games_page.rs`; no browser has run them.
+`apps/cards/` (the table both card games use), `solitaire`, `spider`, `minesweeper`. Their rules are held to the React
+apps' by `trace-games.ts` and `tests/games.rs`, the screens by `tests/games_page.rs`.
 
 ### 3. Pictures (about 6,300 lines)
 
 `os/apps/{PaintApp 3670, PhotosApp 1900, paint.css 744}`.
 
-Written: `apps/paint.rs` (with `paint/raster.rs`, which draws the picture itself, one pixel for one of CSS) and
-`apps/photos.rs`, pressed in `tests/pictures.rs`; no browser has run them. For them the kit has `Game::PICTURES`:
-`canvas data-pixels` (any number, filled from `Game::pixels` or `App::pixels`), `data-sized`, `data-wheel`,
-`data-pinch`, `data-hover`, and `Cx::picture` to read one. `data-drag-other` drags with the other button too.
+`apps/paint.rs` (with `paint/raster.rs`, which draws the picture itself) and `apps/photos.rs`, pressed in
+`tests/pictures.rs`.
 
 ### 4. Files, web and tools (about 6,000 lines)
 
@@ -73,8 +81,8 @@ PersonalizeApp 214, utilities.css 671}`.
 Shared: `os.vfs` (Explorer, Notepad, Cmd), `os.clipboard`, `os.windows` (Task Manager), `os.prefs` (Personalization),
 the watch list (Explorer's Videos, its titles dropped as `Payload::Titles`). IE's frame may be no wider than today.
 
-## What the desktop does not do yet
+## What React's page does and this one does not
 
-Compared with React: bubbles rise and pop but do not shy away or get thrown; no wallpaper parallax; no ripple or tick
-on every button; no confetti; no Caps Lock warning; the taskbar glow does not follow the pointer. No browser has run it:
-that needs `page.json` (`ground` `#bfe6ff`, `ink`), and its size against the 200 KB limit is not measured.
+Decoration: bubbles rise and pop but do not shy away or get thrown, the wallpaper has no parallax, buttons have no
+water ripple or tick, and a watched title bursts no confetti. Paint draws one pixel for one of CSS, where React's
+canvas has up to two on a sharp screen; the pictures both save are the same size.

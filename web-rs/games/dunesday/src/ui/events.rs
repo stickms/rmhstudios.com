@@ -1,19 +1,17 @@
-//! What a window system hears that the kit does not say, by the desktop's own browser code (`Cx::run`):
+//! What a window system hears that the kit does not say, by the desktop's own browser code:
 //! `data-context` for the other button or a long press (the message, with `"$at"` where `[x,y]` goes), `data-twice`,
 //! `data-out`, and `data-listen="enter ctrl+s"` with `data-keydown`, which hears those keys on an element, fields
 //! included (the message, with `"$key"` where the key's name goes). Also what was held as a pointer went down, and what
 //! is under it, for a drag.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 
-use kit::cx::Send;
-
-use super::msg::Msg;
+/// The view's element by whose `data-do` a message heard here is sent.
+pub(crate) const SAY: &str = "ds-say";
 
 thread_local! {
     /// `(touch, ctrl or meta, shift)` of the last pointer event.
     static FLAGS: Cell<(bool, bool, bool)> = const { Cell::new((false, false, false)) };
-    static SEND: RefCell<Option<Send<Msg>>> = const { RefCell::new(None) };
 }
 
 pub(crate) fn flags() -> (bool, bool, bool) {
@@ -34,26 +32,25 @@ pub(crate) fn drop_under(x: f64, y: f64) -> Option<String> {
     }
 }
 
-/// Sends a message written as the view writes one, if the listening has begun.
+/// Sends a message written as the view writes one, at once: by pressing the view's own [`SAY`], so that the kit takes
+/// it as any press. (A job's `send` waits for the next turn, and a key typed meanwhile would overtake it.)
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn sender() -> Option<impl Fn(String) + Clone + 'static> {
-    let send = SEND.with_borrow(Clone::clone)?;
-    Some(move |text: String| {
-        if let Some(msg) = kit::json::read(&text) {
-            send(msg);
-        }
-    })
+pub(crate) fn say(message: String) {
+    use kit::browser::web_sys::HtmlElement;
+    use wasm_bindgen::JsCast;
+
+    let Some(by) = kit::browser::document().get_element_by_id(SAY) else { return };
+    let _ = by.set_attribute("data-do", &message);
+    by.unchecked_into::<HtmlElement>().click();
 }
 
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn listen(send: Send<Msg>) {
+pub(crate) fn listen() {
     use kit::browser::web_sys::{Element, Event, KeyboardEvent, MouseEvent, PointerEvent};
     use kit::browser::{document, window};
     use wasm_bindgen::JsCast;
     use wasm_bindgen::prelude::{Closure, JsValue};
 
-    SEND.set(Some(send));
-    let Some(say) = sender() else { return };
     let Some(root) = document().get_element_by_id("play") else { return };
 
     // On the way down, so as to come before what acts on the event.
@@ -79,7 +76,6 @@ pub(crate) fn listen(send: Send<Msg>) {
         );
     }
 
-    let tell = say.clone();
     on(
         "contextmenu",
         Box::new(move |event| {
@@ -94,13 +90,12 @@ pub(crate) fn listen(send: Send<Msg>) {
             event.prevent_default();
             let at = [f64::from(mouse.client_x()), f64::from(mouse.client_y())];
             if let Some(at) = kit::json::write(&at[..]) {
-                tell(template.replace("\"$at\"", &at));
+                say(template.replace("\"$at\"", &at));
             }
         }),
     );
 
     for (kind, attribute) in [("dblclick", "data-twice"), ("pointerout", "data-out")] {
-        let tell = say.clone();
         on(
             kind,
             Box::new(move |event| {
@@ -108,7 +103,7 @@ pub(crate) fn listen(send: Send<Msg>) {
                 let found = element(&event).and_then(|el| el.closest(&selector).ok()?);
                 let Some(found) = found.filter(|el| !el.has_attribute("disabled")) else { return };
                 if let Some(msg) = found.get_attribute(attribute) {
-                    tell(msg);
+                    say(msg);
                 }
             }),
         );

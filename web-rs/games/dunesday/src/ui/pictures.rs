@@ -223,7 +223,7 @@ mod browser {
 
     /// Says the inner size of each `data-sized` element whose size is another than was last said. The message is
     /// written with `"$size"` for `[w,h]`, and is sent once the page is done being drawn.
-    pub(crate) fn sizes(root: &Element, send: impl Fn(String) + Clone + 'static) {
+    pub(crate) fn sizes(root: &Element) {
         for element in every(root, "[data-sized]") {
             let size = [element.client_width(), element.client_height()];
             let Some(size) = kit::json::write(&size[..]) else { continue };
@@ -232,8 +232,8 @@ mod browser {
             }
             let _ = element.set_attribute("data-was", &size);
             if let Some(msg) = element.get_attribute("data-sized") {
-                let (msg, send) = (msg.replace("\"$size\"", &size), send.clone());
-                after(0.0, move || send(msg));
+                let msg = msg.replace("\"$size\"", &size);
+                after(0.0, move || crate::ui::events::say(msg));
             }
         }
     }
