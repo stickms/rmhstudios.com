@@ -621,7 +621,15 @@ SMOKE="${SCRIPT_DIR}/smoke-test.sh"
 progress_stage() { echo "::deploy-stage::$1"; }
 progress_note() { echo "::deploy-note::$1"; }
 fmt_dur() { if [ "$1" -ge 60 ]; then printf '%dm %02ds' $(($1 / 60)) $(($1 % 60)); else printf '%ds' "$1"; fi; }
-smoke() { ORIGIN_HOST="$ORIGIN_HOST" bash "$SMOKE"; }
+# Whether the API in Rust is meant to answer: not when a line of the environment gives it back to Node.
+env_line() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d "\"' " || true; }
+SMOKE_RUST=1
+for switch in WEB_RS WEB_RS_API; do
+    said="$(env_line "$switch")"
+    case "${said,,}" in 0 | false | off | no) SMOKE_RUST=0 ;; esac
+done
+case "$(env_line WEB_RS_API_OFF)" in */api/news/stories*) SMOKE_RUST=0 ;; esac
+smoke() { ORIGIN_HOST="$ORIGIN_HOST" SMOKE_RUST="$SMOKE_RUST" bash "$SMOKE"; }
 
 # Bring the stopped old container back, flip Apache to it, retire the new one.
 # Never flips to an old container that is not itself healthy: if both fail, the
