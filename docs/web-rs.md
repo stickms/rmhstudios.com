@@ -3,13 +3,14 @@
 The site is moving from React to Rust, one section at a time (owner, 2026-12-28). `web-rs/` holds the result: a web
 server, and the pages drawn with [Leptos](https://leptos.dev). How to move a page: [the port](rust-port.md).
 
-| Crate                    | What it is                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `web-rs/crates/ui`       | The pages: shell, navigation, words, icons, and the islands in them. Leptos.                           |
-| `web-rs/crates/api`      | The endpoints that have moved from Node, and what they stand on ([moving one](rust-api.md)).           |
-| `web-rs/crates/server`   | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw.                  |
-| `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                            |
-| `web-rs/crates/crossing` | `rmh-crossing`, a service of its own: the UDP way between players ([hosted worlds](hosted-worlds.md)). |
+| Crate                    | What it is                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `web-rs/crates/ui`       | The pages: shell, navigation, words, icons, and the islands in them. Leptos.                                             |
+| `web-rs/crates/api`      | The endpoints that have moved from Node, and what they stand on ([moving one](rust-api.md)).                             |
+| `web-rs/crates/server`   | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw.                                    |
+| `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                                              |
+| `web-rs/crates/crossing` | `rmh-crossing`, a service of its own: the UDP way between players ([hosted worlds](hosted-worlds.md)).                   |
+| `web-rs/crates/live-hub` | `rmh-live`: calls, group calls and live rooms over Socket.IO, off until `LIVE_HUB_RS=1` ([server](../server/CLAUDE.md)). |
 
 ## How a request is answered
 
