@@ -31,11 +31,13 @@ pub mod paths;
 pub mod people;
 pub mod picture;
 pub mod posts;
+pub mod progress;
 pub mod push;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
 pub mod safe_fetch;
+pub mod scores;
 pub mod session;
 pub mod sniff;
 pub mod storage;
@@ -134,6 +136,8 @@ pub struct Build {
     pub diacritics: Vec<(u32, u32)>,
     /// The English of the site's own notices, by their keys (`NOTICE_TEMPLATES`).
     pub notices: HashMap<String, String>,
+    /// The quests, the arcade's challenges and the rules of scored games.
+    pub progress: progress::Catalog,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]

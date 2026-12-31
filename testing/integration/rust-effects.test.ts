@@ -14,6 +14,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import pg from "pg";
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { challengesForDay } from "../../lib/quests/arcade";
 import { insert } from "./rust-api/insert";
 
 type Call = Record<string, any>;
@@ -450,6 +451,316 @@ const cases: Case[] = [
   },
 ];
 
+const today = new Date().toISOString().slice(0, 10);
+const daysAgo = (n: number) =>
+  new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+/** The day's three challenges, so a case can finish one. */
+const challenges = challengesForDay(today);
+const resultFor = (c: (typeof challenges)[number]) => ({
+  do: "result",
+  user: "@a",
+  game: c.game,
+  score: 1e9,
+  cleared: 1e9,
+  won: true,
+  daily: true,
+  accuracy: 1,
+  isFullCombo: true,
+});
+const submit = (game: string, score: number, more: Call = {}) => ({
+  do: "score",
+  user: "@a",
+  game,
+  score,
+  ...more,
+});
+const streakRow = (more: Call) => ({
+  streak: [
+    {
+      userId: "@a",
+      kind: "daily",
+      current: 6,
+      longest: 6,
+      totalDays: 6,
+      updatedAt: now(),
+      ...more,
+    },
+  ],
+});
+
+const earnings: Case[] = [
+  {
+    name: "XP makes levels, with their notices and achievements",
+    steps: [
+      [{ do: "xp", user: "@a", amount: 50 }],
+      [{ do: "xp", user: "@a", amount: 60 }],
+      [{ do: "xp", user: "@a", amount: 10000 }],
+      [{ do: "xp", user: "@a", amount: 0 }],
+    ],
+  },
+  {
+    name: "social XP pays once for a target",
+    steps: [
+      [{ do: "social", user: "@a", kind: "like", target: "p1" }],
+      [{ do: "social", user: "@a", kind: "like", target: "p1" }],
+      [{ do: "social", user: "@a" }],
+    ],
+  },
+  {
+    name: "an achievement unlocks once, two at once, and pays the referral",
+    seed: {
+      referral: [
+        { id: "ref-@a", referrerId: "@b", refereeId: "@a", code: "c-@a" },
+      ],
+    },
+    steps: [
+      [
+        { do: "grant", user: "@a", achievement: "special.streak_7" },
+        { do: "grant", user: "@a", achievement: "special.streak_7" },
+      ],
+      [{ do: "grant", user: "@a", achievement: "no.such" }],
+    ],
+  },
+  {
+    name: "progress toward an achievement, tracked, with its milestones",
+    seed: {
+      achievement_track: [
+        { userId: "@a", achievementId: "special.quest_master" },
+      ],
+    },
+    steps: [
+      [
+        {
+          do: "progress",
+          user: "@a",
+          achievement: "special.quest_master",
+          by: 1,
+        },
+      ],
+      [
+        {
+          do: "progress",
+          user: "@a",
+          achievement: "special.quest_master",
+          to: 6,
+        },
+      ],
+      [
+        {
+          do: "progress",
+          user: "@a",
+          achievement: "special.quest_master",
+          to: 24,
+        },
+      ],
+      [
+        {
+          do: "progress",
+          user: "@a",
+          achievement: "special.quest_master",
+          by: 100,
+        },
+      ],
+      [
+        {
+          do: "progress",
+          user: "@a",
+          achievement: "special.quest_master",
+          by: 1,
+        },
+      ],
+    ],
+  },
+  {
+    name: "quests move, are claimed once, two at once",
+    steps: [
+      [{ do: "quests", user: "@a", kind: "like_given", by: 2 }],
+      [{ do: "claimQuest", user: "@a", quest: "d.like" }],
+      [{ do: "quests", user: "@a", kind: "like_given", by: 2 }],
+      [
+        { do: "claimQuest", user: "@a", quest: "d.like" },
+        { do: "claimQuest", user: "@a", quest: "d.like" },
+      ],
+      [{ do: "claimQuest", user: "@a", quest: "d.like" }],
+      [{ do: "claimQuest", user: "@a", quest: "nope" }],
+      [{ do: "play", user: "@a" }],
+      [{ do: "play", user: "@a" }],
+      [{ do: "study", user: "@a" }],
+      [{ do: "study", user: "@a" }],
+    ],
+  },
+  {
+    name: "the day's challenges: a result, the arcade streak, one claim",
+    seed: {
+      streak: [
+        {
+          userId: "@a",
+          kind: "arcade",
+          current: 2,
+          longest: 2,
+          lastDay: daysAgo(1),
+          totalDays: 2,
+          updatedAt: now(),
+        },
+      ],
+    },
+    steps: [
+      [
+        {
+          do: "result",
+          user: "@a",
+          game: challenges[0]!.game,
+          score: 1,
+          cleared: 1,
+        },
+      ],
+      [resultFor(challenges[0]!)],
+      [resultFor(challenges[1]!)],
+      [resultFor(challenges[2]!)],
+      [
+        { do: "claimChallenge", user: "@a", challenge: challenges[0]!.id },
+        { do: "claimChallenge", user: "@a", challenge: challenges[0]!.id },
+      ],
+      [
+        {
+          do: "claimChallenge",
+          user: "@a",
+          challenge: "a.2001-01-01.nothing.score",
+        },
+      ],
+    ],
+  },
+  {
+    name: "a first check-in, and again the same day",
+    steps: [[{ do: "checkIn", user: "@a" }], [{ do: "checkIn", user: "@a" }]],
+  },
+  {
+    name: "two check-ins at once pay once, and the seventh day unlocks",
+    seed: streakRow({ lastDay: daysAgo(1) }),
+    steps: [
+      [
+        { do: "checkIn", user: "@a" },
+        { do: "checkIn", user: "@a" },
+      ],
+    ],
+  },
+  {
+    name: "freezes bridge missed days",
+    seed: streakRow({ lastDay: daysAgo(3), freezeTokens: 2 }),
+    steps: [[{ do: "checkIn", user: "@a" }]],
+  },
+  {
+    name: "too few freezes start over",
+    seed: streakRow({ lastDay: daysAgo(3), freezeTokens: 1 }),
+    steps: [[{ do: "checkIn", user: "@a" }]],
+  },
+  {
+    name: "a freeze is bought only with coins, and three at most; the first check-in after it",
+    seed: coins("@a", 500),
+    steps: [
+      [{ do: "buyFreeze", user: "@a" }],
+      [{ do: "buyFreeze", user: "@a" }],
+      [{ do: "buyFreeze", user: "@a" }],
+      [{ do: "buyFreeze", user: "@a" }],
+      [{ do: "checkIn", user: "@a" }],
+      [{ do: "buyFreeze", user: "@b" }],
+    ],
+  },
+  {
+    name: "scores in the shared table: bounds, a first best, a better and a worse one",
+    seed: {
+      dev_recipe: [
+        {
+          id: "rec-@a",
+          userId: "@a",
+          name: "r",
+          trigger: "new_pb",
+          action: "notify",
+        },
+      ],
+    },
+    steps: [
+      [
+        submit("temple-of-joy-efficiency", 4200, {
+          progress: 3,
+          durationMs: 4000000,
+          username: "  Né <b> o  ",
+          meta: { level: 2 },
+        }),
+      ],
+      [
+        submit("temple-of-joy-efficiency", 100, {
+          progress: 9,
+          durationMs: 4000000,
+        }),
+      ],
+      [
+        submit("temple-of-joy-efficiency", 5000.4, {
+          progress: 1,
+          durationMs: 4000000,
+          meta: { level: 3 },
+        }),
+      ],
+      [submit("temple-of-joy-efficiency", -1)],
+      [submit("temple-of-joy-efficiency", 1e15)],
+      [submit("vega", 5)],
+      [submit("nothing", 5)],
+      [submit("void-breaker-boss-rush", 10, { durationMs: 5 })],
+      [submit("void-breaker-boss-rush", 1000000, { durationMs: 21000 })],
+      [
+        submit("cursed-logic", 50, {
+          meta: { sector: 9, victory: 1, other: 4 },
+        }),
+      ],
+    ],
+  },
+  ...[
+    "void-breaker",
+    "neon-driftway",
+    "nightrail",
+    "signal-forge",
+    "synapse-storm",
+  ].map((game): Case => ({
+    name: `scores of ${game}`,
+    steps: [
+      [
+        submit(game, 1000, {
+          progress: 3,
+          durationMs: 120000,
+          meta: {
+            level: 9,
+            multiplier: 4,
+            finished: 1,
+            puzzlesSolved: 2,
+            peakDifficulty: 3,
+          },
+        }),
+      ],
+      [
+        submit(game, 500, {
+          progress: 7,
+          durationMs: 90000,
+          username: `${game.slice(0, 8)} ${run}`,
+        }),
+      ],
+      [submit(game, 1500, { progress: 1, durationMs: 200000 })],
+    ],
+  })),
+  {
+    name: "an assisted run stays off the board",
+    seed: {
+      game_assist_preference: [
+        { userId: "@a", colorSafe: true, updatedAt: now() },
+      ],
+    },
+    steps: [
+      [submit("nightrail", 700, { durationMs: 120000 })],
+      [submit("temple-of-joy-efficiency", 700, { durationMs: 4000000 })],
+    ],
+  },
+];
+cases.push(...earnings);
+
 const db = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   options: "-c timezone=UTC",
@@ -490,6 +801,19 @@ const SNAPSHOT: Record<string, string> = {
   notifications: `select "userId", "actorId", type::text, "entityType", "entityId", preview, "previewKey", "previewParams", link, read, "groupKey", length(id) as id from notification where "userId" like $1`,
   held: `select "userId", category, channel, payload - 'nid' as payload, "dedupeKey", "flushedAt" from held_notification where "userId" like $1`,
   limits: `select "userId", "spendNoticeMonth" from user_play_limits where "userId" like $1`,
+  season: `select "userId", "seasonId", "seasonXp" from user_season_progress where "userId" like $1`,
+  achievements: `select "userId", "achievementId", progress, "unlockedAt" is not null as unlocked from user_achievement where "userId" like $1`,
+  tracks: `select "userId", "achievementId", "notifiedPct" from achievement_track where "userId" like $1`,
+  referrals: `select "refereeId", "rewardedAt" is not null as rewarded from referral where "refereeId" like $1`,
+  quests: `select "userId", "questId", "periodKey", progress, completed, claimed from user_quest where "userId" like $1`,
+  streaks: `select "userId", kind, current, longest, "lastDay", "totalDays", "freezeTokens" from streak where "userId" like $1`,
+  stats: `select "userId", "gameId", username, score, progress, plays, meta from game_stat where "userId" like $1`,
+  bests: `select "userId", "gameId", score, previous, progress from game_personal_best where "userId" like $1`,
+  voids: `select "userId", replace(username, left("userId", 6), '') as username, "highScore", "bestWave", "bestTimeMs", "gamesPlayed" from "VoidBreakerPlayer" where "userId" like $1`,
+  neon: `select "userId", replace(username, left("userId", 6), '') as username, "highScore", "bestDistance", "bestTimeMs", "bestLevel", "gamesPlayed" from "NeonDriftwayPlayer" where "userId" like $1`,
+  rail: `select "userId", replace(username, left("userId", 6), '') as username, "highScore", "bestDistance", "bestMultiplier", "bestLevel", "runsFinished", "gamesPlayed" from "NightrailPlayer" where "userId" like $1`,
+  forge: `select "userId", replace(username, left("userId", 6), '') as username, "highScore", "floorReached", "gamesPlayed" from "SignalForgePlayer" where "userId" like $1`,
+  synapse: `select "userId", "highScore", "maxCombo", "puzzlesSolved", "peakDifficulty", "totalTime" from synapse_storm_player where "userId" like $1`,
 };
 
 async function snapshot(side: string, index: number) {
@@ -502,6 +826,101 @@ async function snapshot(side: string, index: number) {
       .sort();
   }
   return out;
+}
+
+/** The calls of what a member earns, and of a score. */
+async function earned(c: Call): Promise<unknown> {
+  const xp = await import("@/lib/xp/engine.server");
+  const achievements = await import("@/lib/achievements/engine.server");
+  const quests = await import("@/lib/quests/engine.server");
+  const arcade = await import("@/lib/game/results.server");
+  const streak = await import("@/lib/streak.server");
+  switch (c.do) {
+    case "xp":
+      return xp.awardXp(c.user, c.amount);
+    case "social": {
+      const { claimSocialXp } = await import("@/lib/xp/social-xp.server");
+      return claimSocialXp(
+        c.user,
+        c.kind ? { kind: c.kind, targetId: c.target } : undefined,
+      );
+    }
+    case "grant":
+      return achievements.grantAchievement(c.user, c.achievement);
+    case "progress":
+      return achievements.progressAchievement(c.user, c.achievement, {
+        by: c.by,
+        setProgress: c.to,
+      });
+    case "quests":
+      await quests.progressQuests(c.user, c.kind, c.by);
+      return null;
+    case "play":
+      await quests.recordGamePlay(c.user);
+      return null;
+    case "study":
+      await quests.recordStudyReview(c.user);
+      return null;
+    case "claimQuest":
+      return quests.claimQuest(c.user, c.quest);
+    case "claimChallenge":
+      return arcade.claimArcadeChallenge(c.user, c.challenge);
+    case "result":
+      await arcade.reportGameResult(c.user, c as never);
+      return null;
+    case "checkIn":
+      return streak.checkIn(c.user);
+    case "buyFreeze":
+      try {
+        return await streak.buyFreeze(c.user);
+      } catch (error) {
+        return {
+          error: (error as { code?: string }).code ?? (error as Error).message,
+        };
+      }
+    case "score": {
+      const { submitGameScore } = await import("@/lib/game/submit.server");
+      return JSON.parse(
+        JSON.stringify(
+          await submitGameScore({
+            ...c,
+            gameId: c.game,
+            userId: c.user,
+          } as never),
+        ),
+      );
+    }
+    default:
+      throw new Error(`no call ${c.do}`);
+  }
+}
+const EARNING = [
+  "xp",
+  "social",
+  "grant",
+  "progress",
+  "quests",
+  "play",
+  "study",
+  "claimQuest",
+  "claimChallenge",
+  "result",
+  "checkIn",
+  "buyFreeze",
+  "score",
+];
+
+async function offTheBoards() {
+  for (const table of [
+    "game_stat",
+    '"VoidBreakerPlayer"',
+    '"NeonDriftwayPlayer"',
+    '"NightrailPlayer"',
+    '"SignalForgePlayer"',
+    "synapse_storm_player",
+  ]) {
+    await db.query(`delete from ${table} where "userId" like 'eff-%'`);
+  }
 }
 
 async function node(one: Case, index: number): Promise<unknown[]> {
@@ -522,6 +941,7 @@ async function node(one: Case, index: number): Promise<unknown[]> {
     }
   };
   const call = async (c: Call) => {
+    if (EARNING.includes(c.do)) return earned(c);
     const opts = {
       type: c.type,
       note: c.note,
@@ -583,11 +1003,7 @@ async function node(one: Case, index: number): Promise<unknown[]> {
 }
 
 async function rust(one: Case, index: number): Promise<unknown[]> {
-  const { NOTICE_TEMPLATES } = await import("@/lib/notifications/notice-keys");
-  const input = JSON.stringify({
-    notices: NOTICE_TEMPLATES,
-    steps: named(one.steps, "r", index),
-  });
+  const input = JSON.stringify({ steps: named(one.steps, "r", index) });
   return JSON.parse(
     execFileSync(RUNNER, { input, encoding: "utf8" })
       .trim()
@@ -596,11 +1012,17 @@ async function rust(one: Case, index: number): Promise<unknown[]> {
   );
 }
 
+/** JSON with its keys in order: the runner's own values have none. */
+const canonical = (value: unknown) =>
+  JSON.stringify(value, (_key, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort())
+      : v,
+  );
+
 /** What the steps of one call each at once may answer in either order. */
 const unordered = (results: unknown[]) =>
-  results.map((step) =>
-    (step as unknown[]).map((r) => JSON.stringify(r)).sort(),
-  );
+  results.map((step) => (step as unknown[]).map((r) => canonical(r)).sort());
 
 describe.skipIf(!process.env.RUST_EFFECTS)(
   "coins and notifications in Rust",
@@ -608,14 +1030,19 @@ describe.skipIf(!process.env.RUST_EFFECTS)(
     it.each(cases.map((one, index) => [one.name, one, index] as const))(
       "%s",
       async (_name, one, index) => {
+        // A made-up name is the first letters of the id, which all members here share.
+        await offTheBoards();
         await seed(one, "n", index);
+        const said = { node: await node(one, index), rust: [] as unknown[] };
+        const nodes = await snapshot("n", index);
+        // Off the boards, so that the other side's places are its own.
+        await offTheBoards();
         await seed(one, "r", index);
-        const said = {
-          node: await node(one, index),
-          rust: await rust(one, index),
-        };
+        said.rust = await rust(one, index);
         expect(unordered(said.rust)).toEqual(unordered(said.node));
-        expect(await snapshot("r", index)).toEqual(await snapshot("n", index));
+        if (one.name.startsWith("scores"))
+          expect(nodes.bests!.length).toBeGreaterThan(0);
+        expect(await snapshot("r", index)).toEqual(nodes);
       },
     );
   },
@@ -689,7 +1116,6 @@ describe.skipIf(!process.env.RUST_EFFECTS)("web push in Rust", () => {
       private: vapid.getPrivateKey("base64url"),
     };
     const input = JSON.stringify({
-      notices: {},
       steps: [
         [
           {
@@ -925,7 +1351,6 @@ describe.skipIf(!process.env.RUST_EFFECTS)("mail in Rust", () => {
     const fromNode = got.splice(0);
 
     const input = JSON.stringify({
-      notices: {},
       steps: steps(members[1]!).map((c) => [c]),
     });
     const said = await new Promise<string>((done, fail) => {
@@ -1046,9 +1471,7 @@ describe.skipIf(!process.env.RUST_EFFECTS)("outgoing webhooks in Rust", () => {
         { env: { ...process.env, WEB_RS_WEBHOOK_FAKE: "1" } },
         (error, stdout) => (error ? fail(error) : done(stdout)),
       );
-      running.stdin!.end(
-        JSON.stringify({ notices: {}, steps: ours.map((c) => [c]) }),
-      );
+      running.stdin!.end(JSON.stringify({ steps: ours.map((c) => [c]) }));
     });
     server.close();
     expect(
