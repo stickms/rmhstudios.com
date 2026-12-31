@@ -19,6 +19,7 @@ mod groups;
 mod history;
 mod home;
 mod homes;
+mod kaikai;
 mod library;
 mod locker;
 mod market;
@@ -69,6 +70,7 @@ pub fn all() -> Vec<Endpoint> {
         history::endpoints(),
         home::endpoints(),
         homes::endpoints(),
+        kaikai::endpoints(),
         library::endpoints(),
         locker::endpoints(),
         market::endpoints(),
