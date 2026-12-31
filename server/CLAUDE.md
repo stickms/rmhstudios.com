@@ -18,7 +18,7 @@ Current production (Docker Compose on the VPS):
 | `web` (pages, API)                             | **Rust** + **Node** | 7005 (blue/green spare: 7015) | `server/web-cluster.mjs` → `web-rs/rmh-web` → `.output/server/worker.mjs` (loopback, port + 10000) |
 | `socket` (games hub)                           | **Node**            | 7001                          | `dist-server/server/socket-server/index.cjs`                                                       |
 | `rmhbox` (party games)                         | **Node**            | 7676                          | `dist-server/server/rmhbox/index.cjs`                                                              |
-| `rmhtube` (watch together)                     | **Node**            | 7003                          | `dist-server/server/rmhtube/index.cjs`                                                             |
+| `rmhtube` (watch together)                     | **Rust** (rmh-tube)| 7003                          | `/app/web-rs/rmh-tube`; Node: `dist-server/server/rmhtube/index.cjs`                              |
 | `ladder-worker` (job cron)                     | **Node**            | —                             | `dist-server/server/ladder-worker/index.cjs`                                                       |
 | `medschools-worker` (CycleTrack + Admit + SDN) | **Node**            | —                             | `dist-server/server/medschools-worker/index.cjs`                                                   |
 | `jobs` (pg-boss async backbone)                | **Node**            | —                             | `dist-server/server/jobs/index.cjs`                                                                |
@@ -168,7 +168,7 @@ Consequences:
     returning client gets its snapshot, as after any reconnect) and no Redis adapter.
 - **`rmhtube/`** — watch-together hub, port 7003, path `/rmhtube-ws/`. Hard auth. Leader-authoritative sync (2s
   heartbeat), media queue, chat. **Restores rooms from DB on boot** (rmhbox restores lobbies only with durable lobbies
-  on; see above). It has a second in Rust, off unless `RMHTUBE_COMMAND` is set: a change here goes there too
+  on; see above). It has a second in Rust, which compose runs unless `RMHTUBE_COMMAND` names Node's: a change goes to both
   ([`docs/rmhtube-rust.md`](../docs/rmhtube-rust.md)).
 - **`ladder-worker/`** — RMHLadder job-discovery pipeline consumer. No port. The schedule is a **pg-boss cron** (queue
   `ladder.pipeline`, `exclusive`, UTC, `LADDER_CRON_SCHEDULE`, default every 12h): the worker registers the queue +

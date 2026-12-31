@@ -2,17 +2,17 @@
 
 `web-rs/crates/tube` (`rmh-tube`) is [`server/rmhtube`](../server/CLAUDE.md) again: the same port, path, health route,
 Engine.IO and Socket.IO messages to the same client, limits, schemas, database writes, Redis channels and flush on the way
-down. **It is off.** Node's hub is the default and stays the way back.
+down. **It is on**: compose starts it, and Node's hub is the way back.
 
 ## Switching
 
-In the env file:
+To return to Node, in the env file:
 
 ```sh
-RMHTUBE_COMMAND=/app/web-rs/rmh-tube
+RMHTUBE_COMMAND="node dist-server/server/rmhtube/index.cjs"
 ```
 
-then `docker compose up -d rmhtube`. Take the line out and run it again to return to Node. Neither needs a new image.
+then `docker compose up -d rmhtube`. Take the line out and run it again to return to Rust. Neither needs a new image.
 Rooms are read back from the database on either side. What lives only in the hub's memory (bans, invites, votes, pins,
 party points, slow mode) is lost on the switch, as on any restart of Node's.
 
@@ -26,7 +26,7 @@ It reads the same variables as Node's (`server/rmhtube/config.ts`, `SOCKET_PROTO
 
 ## A change goes to both
 
-While Node's hub is the default, a change to `server/rmhtube`, or to what it imports from `lib/rmhtube`, `server/shared`
+While Node's hub is kept, a change to `server/rmhtube`, or to what it imports from `lib/rmhtube`, `server/shared`
 and `lib/safety`, has to be made in the crate too. Where each is:
 
 | TypeScript                                                       | Rust (`web-rs/crates/tube/src`)        |

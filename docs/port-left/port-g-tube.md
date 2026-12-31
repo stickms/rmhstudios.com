@@ -9,3 +9,4 @@
 - RMHTube: run with a member the hub still has in a room, `rust-games.mjs` is sent to the room and fails its page checks.
 - RMHType: after the kit of `claude/port-wave` took over, its pages open in Chromium; its `e2e.mjs` cases have not run, and not every lesson address was opened.
 - RMHType and RMHTube: not opened in Firefox since that merge.
+- The Rust hub is the default: not tried in the built image, with a TLS database or Redis (it refuses to start) or REALTIME_REDIS_ADAPTER=1 (likewise), behind Apache, or under load.
