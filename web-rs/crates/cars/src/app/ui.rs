@@ -194,7 +194,8 @@ pub fn ride_map(trip: Memo<Trip>) -> impl IntoView {
                     view! {
                         <div
                             class="min-h-0 w-full flex-1"
-                            data-ride-map=data
+                            data-ride-map=""
+                            data-map=data
                             data-pickup-words=words[0]
                             data-dropoff-words=words[1]
                             data-driver-words=words[2]

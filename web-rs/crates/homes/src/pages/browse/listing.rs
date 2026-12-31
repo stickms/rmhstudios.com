@@ -63,7 +63,8 @@ fn of(address: &Address) -> String {
 
 pub fn asks(address: &Address) -> Vec<String> {
     let of = of(address);
-    vec![of.clone(), format!("{of}/prices")]
+    // A drawing is not a viewing: the browser counts it (`browser/browse/listing.rs`).
+    vec![format!("{of}?count=0"), format!("{of}/prices")]
 }
 
 pub fn member_asks(address: &Address) -> Vec<String> {
@@ -586,7 +587,7 @@ fn split_panel(l: &Listing) -> impl IntoView + use<> {
     }
 }
 
-fn gone() -> Option<Drawn> {
+fn gone(address: &Address) -> Option<Drawn> {
     let t = use_t("c-homes");
     let body = view! {
         <section class="hm-status" aria-labelledby="lp-gone-h">
@@ -599,7 +600,14 @@ fn gone() -> Option<Drawn> {
         </section>
     }
     .into_any();
-    let head = Head { title: "Listing | RMHHomes".to_owned(), hidden: true, no_canonical: true, ..Head::default() };
+    // The share picture is drawn from the address, so a head always has one.
+    let head = Head {
+        title: "Listing | RMHHomes".to_owned(),
+        path: format!("/homes/listing/{}", segment(address.param("id"))),
+        hidden: true,
+        no_canonical: true,
+        ..Head::default()
+    };
     drawn(shell::frame(body)).map(|d| d.with_head(head))
 }
 
@@ -622,10 +630,10 @@ fn head(l: &Listing) -> Head {
     }
 }
 
-pub fn draw(_address: &Address, answers: &Answers) -> Option<Drawn> {
+pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let l = match answers.said::<One>(0)? {
         Said::Found(one) => one.listing,
-        Said::Missing => return gone(),
+        Said::Missing => return gone(address),
     };
     let widget = answers.found::<Widget>(answers.0.len().checked_sub(1)?).and_then(|w| w.src);
     let t = use_t("c-homes");

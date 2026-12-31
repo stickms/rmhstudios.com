@@ -31,6 +31,7 @@ pub fn attach() {
 
 #[wasm_split(homes_browse, fallible)]
 fn load(root: Element) -> Result<(), wasm_split_helpers::SplitLoaderError> {
+    said_before();
     if root.has_attribute("data-homes-index") {
         index::run(root);
     } else if root.has_attribute("data-homes-listing") {
@@ -95,6 +96,53 @@ fn set_text(element: &Element, selector: &str, text: &str) {
 
 fn failed(error: &site_ui::browser::api::ApiError, fallback: &str) {
     toast::error(error.message.clone().unwrap_or_else(|| fallback.to_owned()));
+    raise_toasts();
+}
+
+const NEXT_TOAST: &str = "rmh-homes-toast";
+
+fn session() -> Option<JsValue> {
+    js_sys::Reflect::get(&window(), &"sessionStorage".into()).ok().filter(JsValue::is_object)
+}
+
+fn call(on: &JsValue, name: &str, args: &[&str]) -> Option<JsValue> {
+    let function: js_sys::Function = js_sys::Reflect::get(on, &name.into()).ok()?.dyn_into().ok()?;
+    let args: js_sys::Array = args.iter().map(|a| JsValue::from_str(a)).collect();
+    function.apply(on, &args).ok()
+}
+
+/// Says `text` on the page that is opened next: a move is a new document, which would take this one's toast with it.
+fn toast_next(text: &str) {
+    if session().and_then(|s| call(&s, "setItem", &[NEXT_TOAST, text])).is_none() {
+        toast::success(text);
+    }
+}
+
+fn said_before() {
+    let Some(session) = session() else { return };
+    let Some(text) = call(&session, "getItem", &[NEXT_TOAST]).and_then(|v| v.as_string()) else { return };
+    call(&session, "removeItem", &[NEXT_TOAST]);
+    toast::success(text);
+}
+
+const TOASTS: &str = "section[aria-label=\"Notifications alt+T\"]";
+
+/// A modal `<dialog>` lies over the whole page, the toasts with it: while one is up they are shown inside it.
+fn raise_toasts() {
+    if let Ok(Some(dialog)) = document().query_selector("dialog.km-card[open]")
+        && let Ok(Some(toasts)) = document().query_selector(TOASTS)
+        && !dialog.contains(Some(&toasts))
+    {
+        let _ = dialog.append_child(&toasts);
+    }
+}
+
+fn lower_toasts() {
+    if let Some(body) = dom::body()
+        && let Ok(Some(toasts)) = document().query_selector(TOASTS)
+    {
+        let _ = body.append_child(&toasts);
+    }
 }
 
 async fn confirmed(question: dialogs::Confirm) -> bool {

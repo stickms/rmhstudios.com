@@ -10,7 +10,8 @@ use site_ui::islands::{dialogs, toast};
 use web_sys::{Element, HtmlDialogElement};
 
 use super::{
-    attr, checked, common, confirmed_over, encoded, failed, here, on, pressed, set_hidden, set_text, swap, word, words,
+    attr, checked, common, confirmed_over, encoded, failed, here, lower_toasts, on, pressed, raise_toasts, set_hidden,
+    set_text, swap, word, words,
 };
 
 const MAX: usize = 4;
@@ -111,6 +112,7 @@ impl Cabinet {
                 Ok(_) => {
                     if let Some(done) = done {
                         toast::success(done);
+                        raise_toasts();
                     }
                     if close {
                         at.dialog.close();
@@ -143,6 +145,7 @@ pub fn run(root: Element) {
     );
     let closed = at.clone();
     on(&dialog, "close", move |_| {
+        lower_toasts();
         if closed.dialog.has_attribute("data-asking") {
             return;
         }

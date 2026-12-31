@@ -71,6 +71,13 @@
   border-inline-end: 1px solid var(--pg-line);
 }
 
+/* A grid's own column is as wide as its widest word: a long trip in the logbook would push the panel under the trip
+   pane, its buttons with it. */
+.rmhc-root .dv-panel,
+.rmhc-root .dv-trip-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .rmhc-root .dv-title {
   margin: 0;
   font-family: var(--dv-label);

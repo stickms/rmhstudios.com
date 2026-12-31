@@ -1,7 +1,7 @@
 /**
  * RMHHomes — single listing API.
  *
- *   GET    /api/homes/listings/$id   → listing detail (+ increments views)
+ *   GET    /api/homes/listings/$id   → listing detail (+ increments views, except with `?count=0`)
  *   PATCH  /api/homes/listings/$id   → edit (full body) OR change status ({status})
  *   DELETE /api/homes/listings/$id   → delete (owner only)
  */
@@ -53,8 +53,10 @@ const statusSchema = z.object({
 });
 
 export const route = apiRoute('/api/homes/listings/$id', {
-  GET: implement(C.getHomeListingApi, { auth: 'optional' }, async ({ params, session }) => {
-    const listing = await getListing(params.id, session?.user.id ?? null);
+  GET: implement(C.getHomeListingApi, { auth: 'optional' }, async ({ request, params, session }) => {
+    // `?count=0` is a server drawing the page: only a browser's read is a viewing.
+    const counts = new URL(request.url).searchParams.get('count') !== '0';
+    const listing = await getListing(params.id, session?.user.id ?? null, counts);
     if (!listing) return Response.json({ error: 'Listing not found' }, { status: 404 });
     return Response.json({ listing });
   }),

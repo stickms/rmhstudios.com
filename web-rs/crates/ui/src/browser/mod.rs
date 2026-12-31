@@ -173,8 +173,11 @@ pub fn attach() {
     if dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them.
-    when_idle(|| fetch(lazy::overlays()));
+    // For when nothing else is going on; a page is whole without them. A page of its own frame has none
+    // (React mounts them in `_site` alone).
+    if !dom::body().is_some_and(|b| b.has_attribute("data-bare")) {
+        when_idle(|| fetch(lazy::overlays()));
+    }
 }
 
 /// The right-hand column fills itself where the window is wide enough to show it.

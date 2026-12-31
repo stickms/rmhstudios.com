@@ -10,7 +10,8 @@ use wasm_bindgen::JsCast;
 use web_sys::{Element, KeyboardEvent};
 
 use super::{
-    attr, common, confirmed, encoded, failed, here, on, pressed, set_hidden, set_text, split, swap, value, word, words,
+    attr, common, confirmed, encoded, failed, here, on, pressed, set_hidden, set_text, split, swap, toast_next, value,
+    word, words,
 };
 
 fn frames(roll: &Element) -> Vec<Element> {
@@ -132,6 +133,13 @@ pub fn run(root: Element) {
     let words = Rc::new(words(&root, "data-words"));
     common::run(&root, Rc::new(|_, _| {}));
     photos(&root);
+    {
+        // The viewing, counted as React's read of the listing counts it: from a browser.
+        let path = path(&id);
+        leptos::task::spawn_local(async move {
+            let _ = api::get::<Value>(&path).await;
+        });
+    }
 
     {
         let (root, id, words) = (root.clone(), id.clone(), words.clone());
@@ -177,7 +185,7 @@ pub fn run(root: Element) {
                 }
                 match api::act::<Value>("DELETE", &path(&id)).await {
                     Ok(_) => {
-                        toast::success(word(&words, "deleted"));
+                        toast_next(&word(&words, "deleted"));
                         stay::go("/homes/manage");
                     }
                     Err(_) => {

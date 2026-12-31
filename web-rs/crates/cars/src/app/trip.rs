@@ -342,7 +342,7 @@ fn chat(live: Live, user: StoredValue<Option<String>>) -> impl IntoView {
                             view! {
                                 <div class=if mine { "flex justify-end" } else { "flex justify-start" }>
                                     <div class=format!(
-                                        "max-w-[75%] rounded-site px-3 py-1.5 text-sm {}",
+                                        "max-w-[80%] rounded-site px-3 py-1.5 text-sm {}",
                                         if mine {
                                             "rounded-br-sm bg-site-accent text-(--site-accent-fg)"
                                         } else {

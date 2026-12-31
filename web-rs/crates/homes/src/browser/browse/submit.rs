@@ -15,7 +15,8 @@ use web_sys::{Element, HtmlDialogElement, KeyboardEvent};
 use super::location::{self, Calls, Place};
 use super::sign::{self, Draft};
 use super::{
-    attr, checked, confirmed, encoded, failed, field, on, pressed, set_hidden, set_text, set_value, value, word, words,
+    attr, checked, confirmed, encoded, failed, field, on, pressed, set_hidden, set_text, set_value, toast_next, value,
+    word, words,
 };
 
 const STEPS: [&str; 4] = ["what", "where", "photos", "review"];
@@ -584,7 +585,7 @@ async fn post(form: Rc<Form>) {
     };
     match api::send::<Value>(method, &path, &body).await {
         Ok(answer) => {
-            toast::success(if id.is_empty() { "Listing posted" } else { "Listing updated" });
+            toast_next(if id.is_empty() { "Listing posted" } else { "Listing updated" });
             let to = if id.is_empty() { answer["id"].as_str().unwrap_or_default().to_owned() } else { id };
             stay::go(&format!("/homes/listing/{}", encoded(&to)));
         }

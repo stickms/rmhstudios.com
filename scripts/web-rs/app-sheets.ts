@@ -14,8 +14,8 @@ export const CARS_SHEETS: Sheet[] = [TIER, ['rmh-cars', '@font-face'], ['venture
 
 export const APP_SHEETS: Record<string, Sheet[]> = {
   // Each page: the layout's sheets, its own, then what is shared.
-  '/homes/': [...HOMES_SHEETS, ['index', '.ix{'], SHARED, ['anchored-menu', ''], ['maplibre', '']],
-  '/homes/listing': [...HOMES_SHEETS, ['listing', '.hm-p-listing'], ['index', '.ix{'], SHARED, ['maplibre', '']],
+  '/homes/': [...HOMES_SHEETS, ['index', '.ix{height'], SHARED, ['anchored-menu', ''], ['maplibre', '']],
+  '/homes/listing': [...HOMES_SHEETS, ['listing', '.hm-p-listing'], ['index', '.ix{height'], SHARED, ['maplibre', '']],
   '/homes/submit': [...HOMES_SHEETS, ['submit', '.sg{'], SHARED, ['anchored-menu', '']],
   '/homes/manage': [...HOMES_SHEETS, ['manage', '.hm-p-manage'], SHARED],
   '/homes/rent-split': [...HOMES_SHEETS, ['rent-split', ''], SHARED],
