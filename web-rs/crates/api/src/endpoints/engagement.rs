@@ -205,7 +205,7 @@ async fn hide_comment(ctx: Ctx, Hide(hidden): Hide) -> Result<Json<Hidden>, Fail
     }
     let now = At::now();
     let sql = r#"update rmheet_comment set "hiddenAt" = $2, "updatedAt" = $3 where id = $1 returning id"#;
-    ctx.db.one("rmheetComment.hide", sql, &[&comment, &Some(now).filter(|_| hidden), &now]).await?;
+    ctx.db.one("rmheetComment.hide", sql, &[&comment, &hidden.then_some(now), &now]).await?;
     // A hidden reply cannot stay pinned to the top.
     if hidden {
         let sql = r#"update rmheet set "pinnedCommentId" = null, "updatedAt" = $3

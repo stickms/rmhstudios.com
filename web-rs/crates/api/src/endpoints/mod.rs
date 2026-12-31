@@ -7,6 +7,7 @@ mod communities;
 mod creations;
 mod creator;
 mod discovery;
+mod emoji;
 mod engagement;
 mod explore;
 mod feed_tools;
@@ -32,6 +33,7 @@ mod settings;
 mod shop;
 mod themes;
 mod timeline;
+mod versecraft;
 mod viewer;
 mod waiting;
 
@@ -43,6 +45,7 @@ pub fn all() -> Vec<Endpoint> {
         creations::endpoints(),
         creator::endpoints(),
         discovery::endpoints(),
+        emoji::endpoints(),
         engagement::endpoints(),
         explore::endpoints(),
         feed_tools::endpoints(),
@@ -68,6 +71,7 @@ pub fn all() -> Vec<Endpoint> {
         shop::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
+        versecraft::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
     ]

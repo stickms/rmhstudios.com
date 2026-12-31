@@ -9,14 +9,17 @@ use crate::db::Arg;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, Cut, DAY};
-use crate::limit::READ;
+use crate::limit::{READ, WRITE};
 use crate::people;
 use crate::reply::Reply;
+use crate::valid::{boolean, object};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/discovery/trending/$tag", trending).for_whom(Who::Unasked).limit(READ),
         endpoint(Method::GET, "/api/discovery/memories", memories).limit(READ),
+        endpoint(Method::PUT, "/api/discovery/memories", set_memories).limit(WRITE),
+        endpoint(Method::GET, "/api/discovery/today", today).for_whom(Who::Unasked).limit(READ),
         endpoint(Method::GET, "/api/discovery/alerts", alerts).limit(READ),
         endpoint(Method::GET, "/api/discovery/watch", watch).limit(READ),
     ]
@@ -172,4 +175,36 @@ async fn watch(ctx: Ctx, watched: Watched) -> Result<Reply, Fail> {
     let level = row.map(|row| row.try_get::<_, String>(0)).transpose()?;
     let level = level.filter(|level| matches!(level.as_str(), "all" | "important"));
     own(&Level { level: level.unwrap_or_else(|| "nothing".to_owned()) })
+}
+
+struct NewMemories(bool);
+
+impl Input for NewMemories {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(NewMemories(object(given.body)?.must("enabled", boolean)?))
+    }
+}
+
+async fn set_memories(ctx: Ctx, NewMemories(enabled): NewMemories) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = match enabled {
+        true => {
+            r#"insert into memories_opt_in ("userId") values ($1) on conflict ("userId") do nothing returning "userId""#
+        }
+        false => r#"delete from memories_opt_in where "userId" = $1 returning "userId""#,
+    };
+    ctx.db.all("memoriesOptIn.set", sql, &[me]).await?;
+    Reply::json(&Enabled { enabled })
+}
+
+/// The day's digest, as a job made it. Where there is none yet, Node makes it as it answers.
+async fn today(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let load = async || {
+        let sql = "select payload from daily_digest_snapshot order by day desc limit 1";
+        let row = ctx.db.one("dailyDigestSnapshot.latest", sql, &[]).await?.ok_or(Fail::Node)?;
+        Ok(row.try_get::<_, js::Json>(0)?)
+    };
+    let digest = ctx.cache.get("discovery:today", Keep::ms(5 * 60_000), load).await?;
+    Ok(Reply::json(&*digest)?.header(header::CACHE_CONTROL, "public, max-age=300, s-maxage=600"))
 }
