@@ -4,6 +4,8 @@
   "fonts": ["neue-montreal-latin-400-normal"],
   "most": 500,
   "members": true,
-  "noindex": "Balatro",
-  "namespaces": ["c-ui"]
+  "namespaces": ["c-ui"],
+  "pages": [
+    { "path": "/balatro", "bare": { "title": "Balatro | RMH Studios", "robots": "noindex, nofollow" } }
+  ]
 }

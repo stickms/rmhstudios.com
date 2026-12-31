@@ -83,6 +83,13 @@ pub fn security() -> Loaded<()> {
     Ok(())
 }
 
+/// The drawer, clock, rewards and party of /arcade.
+#[wasm_split(arcade, fallible)]
+pub fn arcade() -> Loaded<()> {
+    super::arcade::attach();
+    Ok(())
+}
+
 /// The reading tools of a Log.
 #[wasm_split(blog, fallible)]
 pub fn blog() -> Loaded<()> {
@@ -94,6 +101,13 @@ pub fn blog() -> Loaded<()> {
 #[wasm_split(ledger, fallible)]
 pub fn ledger() -> Loaded<()> {
     super::ledger::attach();
+    Ok(())
+}
+
+/// RMH Elections' own frame and its live count.
+#[wasm_split(elections, fallible)]
+pub fn elections() -> Loaded<()> {
+    super::elections::attach();
     Ok(())
 }
 

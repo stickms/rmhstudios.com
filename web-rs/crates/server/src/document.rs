@@ -493,11 +493,28 @@ fn head(
             meta(out, kind, name, content);
         }
     }
+    // Adaptive Intelligence has a mark of its own, and two faces more (`app/routes/adaptive-intelligence.tsx`).
+    let adaptive = page.path.starts_with("/adaptive-intelligence");
+    out.push_str(if adaptive {
+        concat!(
+            r#"<link rel="icon" type="image/svg+xml" href="/brand/adaptive-intelligence-favicon.svg">"#,
+            r#"<link rel="icon" type="image/png" sizes="32x32" href="/brand/adaptive-intelligence-favicon-32.png">"#,
+            r#"<link rel="icon" type="image/png" sizes="16x16" href="/brand/adaptive-intelligence-favicon-16.png">"#,
+            r#"<link rel="apple-touch-icon" href="/brand/adaptive-intelligence-apple-touch.png">"#,
+        )
+    } else {
+        concat!(
+            r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
+            // Safari reads neither an SVG icon nor the manifest's: tabs, bookmarks and the Home Screen take these two.
+            r#"<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">"#,
+            r#"<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"#,
+        )
+    });
+    for font in bridge.adaptive_fonts.iter().filter(|_| adaptive) {
+        let _ =
+            write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
+    }
     out.push_str(concat!(
-        r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
-        // Safari reads neither an SVG icon nor the manifest's: tabs, bookmarks and the Home Screen take these two.
-        r#"<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">"#,
-        r#"<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"#,
         r#"<link rel="manifest" href="/manifest.webmanifest">"#,
         r#"<link rel="search" type="application/opensearchdescription+xml" title="RMH Studios" href="/opensearch.xml">"#,
     ));

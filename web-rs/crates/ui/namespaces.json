@@ -20,6 +20,7 @@
   "read-receipts",
   "away-message",
   "c-blog",
+  "c-rmhtech",
   "c-economy",
   "c-groupcall",
   "follows",
@@ -191,7 +192,6 @@
   "community-insights",
   "community-alt-text",
   "recurring-threads",
-  "read-alongs",
   "build-comments",
   "build-releases",
   "build-issues",
@@ -223,6 +223,7 @@
   "bracket-list",
   "achievement-tracker",
   "c-daily-puzzles",
+  "c-elections",
   "more-packs",
   "pack-reports",
   "f-arcade",
@@ -235,5 +236,6 @@
   "key-restrictions",
   "webhook-activity",
   "highlights",
-  "c-library"
+  "c-library",
+  "deadlock"
 ]

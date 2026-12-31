@@ -39,7 +39,8 @@ interface PatchVersion {
   categories: PatchCategory[];
 }
 
-const PATCH_NOTES: PatchVersion[] = [
+// Exported for the page drawn by Rust (web-rs/games/altair/tables.ts).
+export const PATCH_NOTES: PatchVersion[] = [
   {
     version: 'v1.3.3',
     title: 'WebGL Renderer & Visual Polish',

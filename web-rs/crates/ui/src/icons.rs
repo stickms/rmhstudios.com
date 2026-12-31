@@ -159,6 +159,7 @@ pub enum Icon {
     Maximize2,
     Medal,
     Megaphone,
+    Menu,
     Merge,
     MessageCircle,
     MessageSquare,
@@ -171,6 +172,7 @@ pub enum Icon {
     MicOff,
     Minimize2,
     Minus,
+    MonitorPlay,
     MonitorSmartphone,
     Moon,
     MoreHorizontal,
@@ -247,6 +249,7 @@ pub enum Icon {
     Sticker,
     StickyNote,
     Store,
+    Swords,
     Tablet,
     Target,
     Terminal,
@@ -912,6 +915,10 @@ impl Icon {
                 r#"lucide lucide-megaphone"#,
                 r#"<path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"></path><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"></path><path d="M8 6v8"></path>"#,
             ),
+            Icon::Menu => (
+                r#"lucide lucide-menu"#,
+                r#"<path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h16"></path>"#,
+            ),
             Icon::Merge => (
                 r#"lucide lucide-merge"#,
                 r#"<path d="m8 6 4-4 4 4"></path><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"></path><path d="m20 22-5-5"></path>"#,
@@ -959,6 +966,10 @@ impl Icon {
             Icon::Minus => (
                 r#"lucide lucide-minus"#,
                 r#"<path d="M5 12h14"></path>"#,
+            ),
+            Icon::MonitorPlay => (
+                r#"lucide lucide-monitor-play"#,
+                r#"<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"></path><path d="M12 17v4"></path><path d="M8 21h8"></path><rect x="2" y="3" width="20" height="14" rx="2"></rect>"#,
             ),
             Icon::MonitorSmartphone => (
                 r#"lucide lucide-monitor-smartphone"#,
@@ -1263,6 +1274,10 @@ impl Icon {
             Icon::Store => (
                 r#"lucide lucide-store"#,
                 r#"<path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"></path><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"></path><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"></path>"#,
+            ),
+            Icon::Swords => (
+                r#"lucide lucide-swords"#,
+                r#"<path d="m13 19 6-6"></path><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"></path><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"></path><path d="m16 16 4 4"></path><path d="m19 21 2-2"></path><path d="m5 14 4 4"></path><path d="m5 21-2-2"></path><path d="M7.5 16.5 4 20"></path>"#,
             ),
             Icon::Tablet => (
                 r#"lucide lucide-tablet"#,

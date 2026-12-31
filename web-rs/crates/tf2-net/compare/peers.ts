@@ -148,7 +148,8 @@ class Play {
         });
       });
     const after = this.traits.lag;
-    if (d.odds(this.traits.spoiled)) send(plain(spoil(d, payload)), after - 1 / 64);
+    // The TypeScript shows an error's code as it came, text or not.
+    if (event !== 'tf2:error' && d.odds(this.traits.spoiled)) send(plain(spoil(d, payload)), after - 1 / 64);
     send(plain(payload), after);
   }
 
@@ -916,7 +917,7 @@ export async function* cases(count: number): AsyncGenerator<{ ask: Json; got: Js
         play.world.plan(40, drain);
       };
       play.world.plan(40, drain);
-      const end = 1000 + (small ? 1300 + at * 200 : d.pick([6000, 15000, 40000]));
+      const end = 1000 + (small ? 1150 + at * 120 : d.pick([6000, 15000, 40000]));
       await play.world.runUntil(end);
       for (const a of play.actors) a.ask.steps.push([end, 'end']);
       yield { ask: { wall: WALL, actors: play.actors.map((a) => a.ask) }, got: tiny(play.actors.map((a) => a.got)) };

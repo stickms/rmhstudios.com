@@ -14,6 +14,16 @@ export default defineFeature({
     'lib/game/api/games.synapse-storm.score.server.ts',
     'app/routes/synapse-storm.tsx',
   ],
-  namespaces: ['c-synapse-storm', 'synapse-matches', 'synapse-rivals'],
+  // The page in Rust says these itself, which React has from the parts it shares with the site.
+  namespaces: [
+    'c-synapse-storm',
+    'synapse-matches',
+    'synapse-rivals',
+    'f-async-games',
+    'game-assists',
+    'c-game',
+    'errors',
+    'site',
+  ],
   catalog: 'features/synapse-storm/catalog.ts',
 });

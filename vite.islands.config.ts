@@ -62,7 +62,6 @@ export const WIDGET_ISLANDS: Record<string, string> = {
   nebula: 'components/explore/nebula/widget.ts',
   vibe: 'components/rmhvibe/feed-widget.ts',
   storyTools: 'components/reading/rust-widget.ts',
-  bookReader: 'components/library/rust-reader.ts',
   bookAnalysis: 'components/library/analyze.widget.ts',
   // The libraries of the tools Rust draws (components/toolbox/widgets/register.ts). Only those that exist are built.
   'tool-codeformat': 'components/toolbox/widgets/codeformat.ts',
@@ -71,6 +70,7 @@ export const WIDGET_ISLANDS: Record<string, string> = {
   'tool-metadata': 'components/toolbox/widgets/metadata.ts',
   'tool-ocr': 'components/toolbox/widgets/ocr.ts',
   'tool-pdf': 'components/toolbox/widgets/pdf.ts',
+  bookReader: 'components/library/rust-reader.ts',
 };
 
 /** The widget build writes into the same directory, beside the feature islands, with a manifest of its own. */

@@ -15,6 +15,7 @@ import { basename, dirname, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { brotliCompressSync } from 'node:zlib';
 import { build } from 'esbuild';
+import { games } from '@/lib/catalog';
 import type { FeatureManifest } from '@/lib/core/feature';
 import { matchCatalogRoute } from '@/lib/games/route-match';
 import { LOCALES } from '@/lib/i18n/config';
@@ -41,11 +42,7 @@ interface PageFile {
   /** The faces the first screen is set in, by file name: asked for with the page. One of `public/` by its address. */
   fonts?: string[];
   /** For an app that is not under `features/` yet, or one of several pages of a feature: what its `feature.ts` would say. */
-  app?: {
-    path: string;
-    namespaces: string[];
-    /** Where its way out leads, if not to /games (rust-games.mjs). */ back?: string;
-  };
+  app?: { path: string; namespaces: string[]; /** Where its way out leads, if not to /games (rust-games.mjs). */ back?: string };
   /** Catalogs the page reads besides the feature's own. */
   namespaces?: string[];
   /** The catalog entry whose head the layout route gives the page, when that is not the crate's own id. */
@@ -102,12 +99,15 @@ interface Head {
     viewport?: string;
     canonical?: boolean;
   };
+  /** Only these, for a page the catalog does not list and nobody should find. */
+  bare?: { title: string; robots: string };
   /** The pages above it. */
   crumbs?: { name: string; path: string }[];
 }
 
 /** The head of one address, where it is not the catalog's. */
-function pageHead({ noindex, description, head, crumbs }: Head, path: string): HeadInput | null {
+function pageHead({ noindex, description, head, bare, crumbs }: Head, path: string): HeadInput | null {
+  if (bare) return { meta: [{ title: bare.title }, { name: 'robots', content: bare.robots }] };
   if (noindex) return noindexHead(noindex, description);
   if (!head) return null;
   const { robots, viewport, canonical = !robots, ...said } = head;
@@ -313,19 +313,26 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
   const feature = own.app
     ? { basePath: own.app.path, namespaces: own.app.namespaces, kind: 'app' as const }
-    : ((await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as { default: FeatureManifest })
-        .default;
+    : (
+        (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as { default: FeatureManifest }
+      ).default;
   const root: HeadInput = {
     meta: ROOT_META,
     links: [...ROOT_LINKS],
     scripts: [...prepaintHeadScripts({}), jsonLdScript([organizationSchema(), websiteSchema()])],
   };
+  const pages = (own.pages ?? []).filter((page) => !page.waits || process.env.WEB_RS_WAITING === '1');
+  // All of it is React's for now.
+  if (own.pages && !pages.length) return null;
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
-  const assets = own.chunk ? `<meta name="play-chunk" content="${await script(id, own.chunk, built, files)}">` : '';
+  const assets = own.chunk
+    ? `<meta name="play-chunk" content="${await script(id, own.chunk, built, files)}">`
+    : '';
+  const entry = own.listed ?? id;
   const main =
     pageHead(own, feature.basePath) ??
-    (feature.kind === 'app' ? appRouteHead(own.listed ?? id) : gameRouteHead(own.listed ?? id));
+    (games.some((game) => game.id === entry) ? gameRouteHead(entry) : appRouteHead(entry));
   const headOf = (page: Head & { path: string; alone?: boolean }) => {
     const said = pageHead(page, page.path);
     return renderHead(said ? [root, ...(own.layout && !page.alone ? [main] : []), said] : [root, main]) + assets;
@@ -339,19 +346,15 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
     react_query: own.reactQuery,
     hub: own.hub ? { url: process.env[own.hub] ?? '', protocol: PROTOCOL_VERSION } : undefined,
     before: own.shim ? [await script(id, own.shim, built, files)] : [],
-    pages: (own.pages ?? [])
-      .filter((page) => !page.waits || process.env.WEB_RS_WAITING === '1')
-      .map((page) => ({
-        path: page.path,
-        react: page.react,
-        members: page.members,
-        site_hub: page.siteHub,
-        title: matchCatalogRoute(page.path),
-        ...(page.share ? shared(root) : { head: headOf(page) }),
-      })),
+    pages: pages.map((page) => ({
+      path: page.path,
+      react: page.react,
+      members: page.members,
+      site_hub: page.siteHub,
+      title: matchCatalogRoute(page.path),
+      ...(page.share ? shared(root) : { head: headOf(page) }),
+    })),
     title: matchCatalogRoute(feature.basePath),
-    // What a page the catalog does not list is called.
-    name: own.noindex,
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, ...(own.namespaces ?? []), 'shared', 'games-hub'])],
     assets: assetSource(),
@@ -377,7 +380,10 @@ export async function writePlay(server: string): Promise<number> {
   const games = [];
   // Vite's own files, beside the server it built.
   const built = join(server, '../public/assets');
-  for (const id of playGames()) games.push(await page(id, files, built));
+  for (const id of playGames()) {
+    const made = await page(id, files, built);
+    if (made) games.push(made);
+  }
   for (const [name, bytes] of files) writeFileSync(join(out, 'files', name), bytes);
   for (const locale of LOCALES) {
     if (locale === 'en') continue;

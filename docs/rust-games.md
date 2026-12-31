@@ -28,6 +28,9 @@ web-rs/games/gl/            the 3D renderer, and its proof beside three.js
   feature's `feature.ts` and the catalog into `.output/server/play/`.
 - **Its own WebAssembly.** `scripts/web-rs/games.mjs` builds one file for each game, which only its page names. No other
   page gets a byte more. Over 200 KB compressed the build fails.
+- **A page under a feature** (the chart editor, `/slice-it/edit/*`) is a crate of its own. Its `page.json` names the
+  `feature`, the `path` (a last step of `*` is any one step), the `title` and `noindex`; its `e2e.mjs` says what
+  `rust-games.mjs` cannot guess: `where`, `back`, `refused`.
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
   So a change to a rule goes into both until the React version is deleted; the traces fail when only one has it.
 
@@ -114,6 +117,9 @@ site.
 
 It does not have yet, and the first game that needs one adds it: performance reports (RUM), WebRTC, files a player
 gives, recorded sound, a controller, hubs of another origin (RMHbox, RMHTube).
+
+A track of music is played by House Always Wins with an `audio` element of its own (`src/ui/dom.rs`): `page.json` names
+the files under `media`, and the page's head says where each one is, the CDN where the site has one.
 
 A thing two games need goes into the kit in a commit of its own.
 
@@ -289,7 +295,7 @@ sign-in page. Sizes: S under 8,000 lines, M to 15,000, L to 30,000, XL over.
 
 | Order | Page                                         | Lines   | Load     | Size | What is particular                                                             |
 | ----- | -------------------------------------------- | ------- | -------- | ---- | ------------------------------------------------------------------------------ |
-| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | The first with a canvas; already an island                                     |
+| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | Moved: 117 KB, the first with a canvas                                         |
 | 3     | `/gabriels-horn`                             | 9,100   | 520 KB   | M    | The first on the hub                                                           |
 | 4     | `/house-always-wins`                         | 8,600   | 503 KB   | M    | 2D canvas                                                                      |
 | 5     | `/synapse-storm`                             | 10,700  | 535 KB   | M    | Hub                                                                            |

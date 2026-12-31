@@ -226,7 +226,7 @@ async function check(browser, path, view) {
       return UNFINISHED.has(path) ? null : [`${answer.status()}, not drawn by Rust`];
     if (answer.status() !== 200) wrong.push(`answered ${answer.status()}`);
     await page.waitForLoadState('load');
-    if (args.member && !(await page.locator('.site-shell[data-member]').count())) wrong.push('drawn for a visitor');
+    if (args.member && !(await page.locator('.site-shell[data-member], [data-arcade][data-member]').count())) wrong.push('drawn for a visitor');
 
     const seen = await page.evaluate(async (themes) => {
       await document.fonts.ready;

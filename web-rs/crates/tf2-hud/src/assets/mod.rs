@@ -143,7 +143,7 @@ pub fn materials_changed(a: &Overlay, b: &Overlay) -> bool {
     fn of(from: &Overlay) -> Vec<(&str, Option<Sha1>)> {
         let all = from.iter().map(|(path, file)| (&**path, file.map(|file| file.sha1)));
         let mut all: Vec<_> = all.filter(|(path, _)| path.starts_with("materials/")).collect();
-        all.sort_unstable();
+        kit::js::sort_by(&mut all, Ord::cmp);
         all
     }
     !a.is(b) && of(a) != of(b)

@@ -1,6 +1,6 @@
 //! The connection to the games hub, apart from the socket: what is said while it is gone, what of the hub's answers is
-//! taken, and how far away it is. Matches run in browsers, so the hub has only the list of rooms, a host's door, and the
-//! signals of [`crate::host`] and [`crate::join`].
+//! taken, and how far away it is. Matches run in browsers, so the hub has only the list of rooms, a host's door, and
+//! the signals of [`crate::host`] and [`crate::join`].
 
 use std::collections::VecDeque;
 

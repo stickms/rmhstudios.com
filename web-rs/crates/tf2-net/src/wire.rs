@@ -1,10 +1,10 @@
 //! What crosses the two channels between a host and one member, and the hub's relay when there is no path between
 //! them. Little-endian.
 //!
-//! `unreliable` (unordered, never sent again), every message within [`UNRELIABLE_MAX`], so that no datagram is cut up on
-//! the way: a tag, then for [`TAG_INPUT`] and [`TAG_SNAPSHOT`] the header of [`sequenced`] and the packet; for
-//! [`TAG_PING`] a u32 number and the f64 time it was sent; for [`TAG_PONG`] the same echoed and the f64 match tick (−1 for
-//! none).
+//! `unreliable` (unordered, never sent again), every message within [`UNRELIABLE_MAX`], so that no datagram is cut up
+//! on the way: a tag, then for [`TAG_INPUT`] and [`TAG_SNAPSHOT`] the header of [`sequenced`] and the packet; for
+//! [`TAG_PING`] a u32 number and the f64 time it was sent; for [`TAG_PONG`] the same echoed and the f64 match tick (−1
+//! for none).
 //!
 //! `reliable` (ordered): frames that carry a message whole or in parts ([`frames`]). A message is [`TAG_EVENTS`] and a
 //! batch of the reliable stream, [`TAG_CONTROL`] and JSON, or [`TAG_CHECKPOINT`] and a packed checkpoint.
@@ -195,7 +195,8 @@ impl Assembler {
 // ── The hub's relay ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 /// A packet that the hub carries for a member with no path of its own: a byte whose lowest bit says `reliable`, the
-/// member's slot (1 to 127, which the hub writes itself on a member's packets), and what the channel would have carried.
+/// member's slot (1 to 127, which the hub writes itself on a member's packets), and what the channel would have
+/// carried.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Relayed<'a> {
     pub slot: u8,

@@ -8,8 +8,8 @@ import * as rulesets from '@features/balatro/engine/mp/rulesets/rulesets';
 import { MP_DECKS, VANILLA_DECKS } from '@features/balatro/engine/mp/setup/draft';
 
 /** An object whose key order is applied, as pairs. */
-function pairs<T extends object>(def: T) {
-  const out: Record<string, unknown> = { ...def };
+function pairs(def: object) {
+  const out = { ...def } as Record<string, unknown>;
   for (const key of ['gameModifiers', 'startingParams', 'forceOptions']) {
     const value = out[key];
     if (value) out[key] = Object.entries(value);

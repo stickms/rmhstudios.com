@@ -204,7 +204,7 @@ impl Test {
                 if opens {
                     (self.typed, self.more) = (String::new(), 0);
                     self.names = core.controller().script().events().iter().map(|event| event.name.clone()).collect();
-                    self.names.sort_by(|a, b| compare(a, b, false));
+                    kit::js::sort_by(&mut self.names, |a, b| compare(a, b, false));
                 }
             }
             Msg::Typed(text) => (self.typed, self.more) = (text, 0),

@@ -18,6 +18,7 @@ mod album;
 mod altimeter;
 pub mod api;
 mod appearance;
+mod arcade;
 mod arena;
 mod arrange;
 pub mod avatar;
@@ -53,6 +54,7 @@ mod door_crop;
 mod door_passkey;
 mod door_setup;
 mod drawer;
+mod elections;
 mod emoji;
 pub mod emoji_table;
 mod explore;
@@ -248,8 +250,11 @@ pub fn attach() {
     if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them.
-    when_idle(|| fetch(lazy::overlays()));
+    // For when nothing else is going on; a page is whole without them. React opens none of them on /arcade, which is
+    // no page of the site shell.
+    if !dom::body().is_some_and(|b| b.query_selector("[data-arcade]").is_ok_and(|found| found.is_some())) {
+        when_idle(|| fetch(lazy::overlays()));
+    }
 }
 
 /// The right-hand column fills itself where the window is wide enough to show it.
@@ -299,6 +304,9 @@ fn parts() {
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
     }
+    if has(".el-root[data-el]") {
+        fetch(lazy::elections());
+    }
     if has("[data-gift]") {
         fetch(lazy::gifting());
     }
@@ -313,6 +321,9 @@ fn parts() {
     }
     if has(".mq-page") {
         fetch(lazy::games());
+    }
+    if has("[data-arcade]") {
+        fetch(lazy::arcade());
     }
     if has("[data-community-page]") {
         fetch(lazy::community());

@@ -31,6 +31,7 @@ pub mod door;
 #[cfg(any(feature = "hydrate", test))]
 pub mod drawer;
 pub mod earnings;
+pub mod elections;
 #[cfg(any(feature = "hydrate", test))]
 pub mod embed;
 #[cfg(any(feature = "hydrate", test))]

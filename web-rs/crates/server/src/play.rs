@@ -36,9 +36,6 @@ pub struct Game {
     preload: Vec<String>,
     css: String,
     cover: String,
-    /// What it is called where the catalog does not say.
-    #[serde(default)]
-    name: Option<String>,
     /// Only a member is drawn this page; anybody else is React's, which sends them to sign in.
     #[serde(default)]
     members: bool,
@@ -260,7 +257,7 @@ impl Games {
             Escaped(&shared("try-again", "Try Again")),
             Escaped(&shared("back-to-games", "Back to games")),
         );
-        let name = title["title"].as_str().or(game.name.as_deref()).unwrap_or(&game.id);
+        let name = title["title"].as_str().unwrap_or(&game.id);
         let _ = write!(
             html,
             concat!(

@@ -50,11 +50,17 @@ fn by_field(text: &str) -> Option<()> {
     done?.as_bool().filter(|done| *done).map(|_| ())
 }
 
+fn window_path() -> String {
+    window().location().pathname().unwrap_or_default()
+}
+
 /// Writes the address bar anew, with no entry in the history.
 pub fn replace_address(url: &str) {
     let window: JsValue = window().into();
     let Some(history) = get(&window, "history") else { return };
     let Some(replace) = get(&history, "replaceState").and_then(|f| f.dyn_into::<Function>().ok()) else { return };
+    let path = window_path();
+    let url = if url == "?" { &path } else { url };
     let state = get(&history, "state").unwrap_or(JsValue::NULL);
     let _ = replace.call3(&history, &state, &"".into(), &url.into());
 }

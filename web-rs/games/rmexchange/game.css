@@ -1,0 +1,26 @@
+/* The site's own sheet, so that every theme, Day and Night, and the reader's comforts hold here as on the React page.
+   What `app/globals.css` imports, without its `@source` lines, which leave this folder out: the classes here are the
+   crate's own. */
+@import 'tailwindcss' source(none);
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../app/fonts/choice-rules.css';
+@import '../../../app/app-theme-tokens.css';
+@import '../../../app/styles/steel-surfaces.css';
+@import '../../../app/styles/setting-focus.css';
+@import '../../../app/styles/steel-type.css';
+@import '../../../app/styles/steel-chrome.css';
+@import '../../../app/styles/steel-overlay.css';
+@import '../../../app/globals/tokens-themes.css';
+@import '../../../app/globals/comfort-suite.css';
+@import '../../../app/globals/base-interaction.css';
+@import '../../../app/globals/loader-print-access.css';
+@import '../../../app/styles/steel-rules.css';
+
+@source './src';
+
+canvas[data-canvas] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

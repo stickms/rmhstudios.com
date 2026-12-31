@@ -214,6 +214,7 @@ import { route as r_lib_arcade_api_arcade_basket_start } from '@/lib/arcade/api/
 import { route as r_lib_arcade_api_arcade_claim } from '@/lib/arcade/api/arcade.claim.server';
 import { route as r_lib_arcade_api_arcade_daily } from '@/lib/arcade/api/arcade.daily.server';
 import { route as r_lib_arcade_api_arcade_daily_start } from '@/lib/arcade/api/arcade.daily.start.server';
+import { route as r_lib_arcade_api_arcade_page } from '@/lib/arcade/api/arcade.page.server';
 import { route as r_lib_arcade_api_arcade_patch_notes } from '@/lib/arcade/api/arcade.patch-notes.server';
 import { route as r_lib_arcade_api_arcade_patch_notes_id } from '@/lib/arcade/api/arcade.patch-notes.$id.server';
 import { route as r_lib_arcade_api_arcade_patch_notes_admin_gameId } from '@/lib/arcade/api/arcade.patch-notes.admin.$gameId.server';
@@ -1616,6 +1617,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_arcade_api_arcade_claim, // /api/arcade/claim
   r_lib_arcade_api_arcade_daily, // /api/arcade/daily
   r_lib_arcade_api_arcade_daily_start, // /api/arcade/daily/start
+  r_lib_arcade_api_arcade_page, // /api/arcade/page
   r_lib_arcade_api_arcade_patch_notes, // /api/arcade/patch-notes
   r_lib_arcade_api_arcade_patch_notes_id, // /api/arcade/patch-notes/$id
   r_lib_arcade_api_arcade_patch_notes_admin_gameId, // /api/arcade/patch-notes/admin/$gameId

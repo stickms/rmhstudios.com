@@ -23,7 +23,7 @@ import { unlockTestCatalog, UNLOCK_ITEMS } from '@/lib/tf2-game/sim/items/__fixt
 import type { Case } from '../../../../scripts/web-rs/compare';
 import { dice, type Dice } from './dice';
 
-export const KEPT = 12;
+export const KEPT = 11;
 // As CS:GO's part of the page does.
 markPlayerSchema('cs_player');
 
@@ -68,7 +68,10 @@ const FIRST = 50000;
       ]),
     })),
   );
-  setItemCatalog({ ...catalog, items: [...catalog.items, ...(own as never[])] });
+  setItemCatalog({
+    ...catalog,
+    items: [...catalog.items, ...(own as never[])],
+  });
 }
 const OWN = Array.from({ length: (ALL_SCRIPTS.length + 3) * 2 }, (_, i) => FIRST + i);
 const DEFS = [...UNLOCK_ITEMS.map((item) => item.id), ...OWN, ...OWN];
@@ -340,7 +343,11 @@ function event(d: Dice): SimEvent {
       team: d.pick([2, 3, 0]),
       flag: 61,
     }),
-    chat: () => ({ from: id(), text: d.pick(['hello', 'é']), ...(d.chance(0.3) ? { team: 2 } : {}) }),
+    chat: () => ({
+      from: id(),
+      text: d.pick(['hello', 'é']),
+      ...(d.chance(0.3) ? { team: 2 } : {}),
+    }),
     hud: () => ({
       kind: d.pick(['text', 'announce', 'center', 'alert', 'training']),
       key: d.pick(['#TF_CTF_Wrong_Goal', '#TF_NoTeleWithFlag', 'Words', '#x']),
@@ -442,7 +449,11 @@ function played(d: Dice, few: boolean) {
   const log = new HudEventLog();
   const beeps = new MeterBeeps();
   const [steps, got]: unknown[][] = [[], []];
-  const used = { defs: new Set<number>(), items: new Set<string>(), classes: new Set<number>() };
+  const used = {
+    defs: new Set<number>(),
+    items: new Set<string>(),
+    classes: new Set<number>(),
+  };
   let now = 100;
   const local = d.pick([1, 1, 1, 2, -1]);
   for (let i = few ? 2 : 5; i > 0; i--) {
@@ -451,7 +462,10 @@ function played(d: Dice, few: boolean) {
     const players = new Map(Array.from({ length: d.upTo(few ? 3 : 7) }, (_, id) => [id + 1, player(d, curtime)]));
     const own = d.chance(0.9) ? (players.get(local) ?? player(d, curtime)) : null;
     const weapons = own
-      ? Array.from({ length: d.upTo(5) }, (_, slot) => ({ slot, record: weapon(d, slot, curtime) }))
+      ? Array.from({ length: d.upTo(5) }, (_, slot) => ({
+          slot,
+          record: weapon(d, slot, curtime),
+        }))
       : [];
     const names = new Map(
       [...players.keys(), 7].filter(() => d.chance(0.9)).map((id) => [id, { name: d.pick(NAMES), bot: d.chance(0.3) }]),
@@ -516,7 +530,13 @@ function played(d: Dice, few: boolean) {
       if (cls!.defaultLoadout.primary !== undefined) used.defs.add(cls!.defaultLoadout.primary);
     const events = Array.from({ length: d.upTo(few ? 3 : 7) }, () => event(d));
     const place = (id: number) =>
-      players.get(id) ? { x: Number(players.get(id)!.ox ?? 0), y: Number(players.get(id)!.oy ?? 0), z: 3 } : null;
+      players.get(id)
+        ? {
+            x: Number(players.get(id)!.ox ?? 0),
+            y: Number(players.get(id)!.oy ?? 0),
+            z: 3,
+          }
+        : null;
     const eye = d.pick([undefined, { x: 1, y: 2, z: 3 }]);
     let n = 0;
     Math.random = () => (n++ % 2 ? 0.9 : 0.2);
@@ -544,7 +564,11 @@ function played(d: Dice, few: boolean) {
       places: Object.fromEntries([...players.keys()].map((id) => [id, place(id)])),
       eye: eye ?? null,
       reset,
-      source: { ...source, names: Object.fromEntries(names), scores: Object.fromEntries(scores) },
+      source: {
+        ...source,
+        names: Object.fromEntries(names),
+        scores: Object.fromEntries(scores),
+      },
     });
     got.push([bare(state), calls, heard]);
     states.push(state);
@@ -553,7 +577,11 @@ function played(d: Dice, few: boolean) {
 }
 
 function sums(d: Dice): Case {
-  const point = () => ({ x: d.upTo(4000) - 2000, y: d.upTo(4000) - 2000, z: d.upTo(400) - 200 });
+  const point = () => ({
+    x: d.upTo(4000) - 2000,
+    y: d.upTo(4000) - 2000,
+    z: d.upTo(400) - 200,
+  });
   const [eye, p, angles] = [point(), point(), { x: d.upTo(180) - 90, y: d.upTo(360), z: 0 }];
   const [seconds, health, most] = [d.next() * 4000 - 9, d.upTo(200), d.pick([0, 125, 175, 101])];
   const raw = d.pick([
