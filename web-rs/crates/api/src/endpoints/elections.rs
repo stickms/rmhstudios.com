@@ -86,8 +86,7 @@ fn parse_day(raw: &str) -> Option<Day> {
     if !shaped {
         return None;
     }
-    let (year, month, day): (i64, i64, i64) =
-        (raw[..4].parse().ok()?, raw[5..7].parse().ok()?, raw[8..].parse().ok()?);
+    let (year, month, day): (i64, i64, i64) = (raw[..4].parse().ok()?, raw[5..7].parse().ok()?, raw[8..].parse().ok()?);
     // The 31st of a month with 30 days is read as a day of the next, which it is not.
     if !(2000..=2100).contains(&year) || midnight(year, month, day)?.date() != (year, month, day) {
         return None;
@@ -755,10 +754,10 @@ fn is_start(raw: &str) -> bool {
     // `1h2m3.5s`, each part there or not.
     let mut rest = value;
     for (unit, fraction) in [('h', false), ('m', false), ('s', true)] {
-        if let Some((amount, after)) = rest.split_once(unit) {
-            if if fraction { number(amount) } else { is_digits(amount) } {
-                rest = after;
-            }
+        if let Some((amount, after)) = rest.split_once(unit)
+            && (if fraction { number(amount) } else { is_digits(amount) })
+        {
+            rest = after;
         }
     }
     rest.is_empty() && !value.is_empty() && positive(value)
@@ -844,11 +843,10 @@ fn embeddable(raw: &str) -> Result<bool, Fail> {
         }
         _ => {
             let lower = path.to_ascii_lowercase();
-            let is_file = [
-                "mp4", "ogg", "ogv", "webm", "mov", "m4v", "m4a", "mp3", "wav", "aac", "flac", "m3u8", "mpd",
-            ]
-            .iter()
-            .any(|end| lower.ends_with(&format!(".{end}")));
+            let is_file =
+                ["mp4", "ogg", "ogv", "webm", "mov", "m4v", "m4a", "mp3", "wav", "aac", "flac", "m3u8", "mpd"]
+                    .iter()
+                    .any(|end| lower.ends_with(&format!(".{end}")));
             if is_file {
                 if js::decode_component(path.rsplit('/').next().unwrap_or_default()).is_none() {
                     return Err(Fail::broke("URI malformed"));

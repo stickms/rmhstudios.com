@@ -11,6 +11,7 @@ import { MEMBER_FEATURES } from "@/lib/entitlements/features";
 import { ERROR_CODES } from "@/lib/errors/codes";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
+import { STATE_NAMES } from "@/lib/elections/states";
 import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
 import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
 import { COMMENT_PAGE_SIZE } from "@/lib/predictions/comment-cursor";
@@ -144,6 +145,18 @@ describe("the API in Rust", () => {
     )![1]!;
     expect(list("endpoints/creator.rs", "PERKS")).toEqual(
       [...perks.matchAll(/'([^']*)'/g)].map((match) => match[1]),
+    );
+  });
+
+  it("knows the same election markets and states", () => {
+    const resolvers = [
+      ...read("lib/elections/markets.ts").matchAll(/_RESOLVER = '([^']+)'/g),
+    ].map((match) => match[1]);
+    expect(list("endpoints/elections.rs", "MARKET_KEYS").sort()).toEqual(
+      resolvers.sort(),
+    );
+    expect(list("endpoints/elections.rs", "STATES").sort()).toEqual(
+      Object.keys(STATE_NAMES).sort(),
     );
   });
 

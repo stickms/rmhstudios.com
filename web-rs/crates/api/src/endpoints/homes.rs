@@ -23,12 +23,8 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/homes/listings", listings).for_whom(Who::Anybody),
         endpoint(Method::GET, "/api/homes/listings/$id", listing).for_whom(Who::Anybody),
         endpoint(Method::DELETE, "/api/homes/listings/$id", delete_listing),
-        endpoint(Method::POST, "/api/homes/listings/$id/favorite", favorite).limit(Limit::new(
-            "homes-favorite",
-            60.0,
-            60_000,
-        )
-        .saying("Too many requests.")),
+        endpoint(Method::POST, "/api/homes/listings/$id/favorite", favorite)
+            .limit(Limit::new("homes-favorite", 60.0, 60_000).saying("Too many requests.")),
         endpoint(Method::DELETE, "/api/homes/listings/$id/favorite", unfavorite),
         endpoint(Method::PUT, "/api/homes/listings/$id/favorite/alerts", set_alerts).limit(WRITE),
         endpoint(Method::PUT, "/api/homes/listings/$id/favorite/note", set_note).limit(WRITE),
@@ -276,7 +272,9 @@ async fn listings(ctx: Ctx, query: crate::endpoint::Query) -> Result<Reply, Fail
 
 async fn own_listings(ctx: &Ctx, viewer: &str, mine: bool) -> Result<Vec<Listing>, Fail> {
     let sql = if mine {
-        format!(r#"select {COLUMNS} from {FROM} where l."authorId" = $1 order by l."createdAt" desc, l.id asc limit 200"#)
+        format!(
+            r#"select {COLUMNS} from {FROM} where l."authorId" = $1 order by l."createdAt" desc, l.id asc limit 200"#
+        )
     } else {
         // What a moderator removed drops out of everybody's saved list.
         format!(
@@ -510,8 +508,7 @@ async fn compare(ctx: Ctx, Ids(raw): Ids) -> Result<Reply, Fail> {
             code: &'static str,
             max: u32,
         }
-        let body =
-            TooMany { error: "Compare at most 4 homes at a time", code: "HOME_COMPARE_TOO_MANY", max: 4 };
+        let body = TooMany { error: "Compare at most 4 homes at a time", code: "HOME_COMPARE_TOO_MANY", max: 4 };
         return Ok(Reply::json(&body)?.status(http::StatusCode::BAD_REQUEST));
     }
     let mut loaded: Vec<Loaded> = Vec::new();
@@ -543,7 +540,8 @@ async fn compare(ctx: Ctx, Ids(raw): Ids) -> Result<Reply, Fail> {
         for row in ctx.db.all("homeListingPriceChange.last", &sql, &[&found]).await? {
             let listing: String = row.try_get(5)?;
             if let Some((_, last)) = changes.iter_mut().find(|(id, last)| *id == listing && last.is_null()) {
-                *last = Json::parse(&js::stringify(&change(&row)?)?).ok_or_else(|| Fail::broke("a change is no JSON"))?;
+                *last =
+                    Json::parse(&js::stringify(&change(&row)?)?).ok_or_else(|| Fail::broke("a change is no JSON"))?;
             }
         }
     }
