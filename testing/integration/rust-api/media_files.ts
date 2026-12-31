@@ -92,11 +92,13 @@ export const mediaFiles: Domain = {
     await file(`albums/${id}/notes.txt`, BYTES.repeat(30), true);
 
     // Books: plain, gzipped, an EPUB, one under another key, one hidden, one without a file.
+    let bookAge = 0;
     const book = (name: string, more: Record<string, unknown> = {}) => ({
       id: `${low(world)}-${name}`,
       slug: `${id}-${name}`,
       title: `Book ${name} ${id}`,
       pdfKey: `library/${low(world)}-${name}.pdf`,
+      createdAt: new Date(Date.now() - (bookAge += 1) * 1000),
       sizeBytes: BYTES.length,
       ...more,
     });
@@ -186,7 +188,7 @@ export const mediaFiles: Domain = {
       [other, `${id}.webp`],
     ] as const)
       await db.query(
-        `insert into user_profile ("userId", "bannerUrl", "updatedAt") values ($1, $2, now())
+        `insert into user_profile (id, "userId", "bannerUrl", "updatedAt") values ($1, $1, $2, now())
          on conflict ("userId") do update set "bannerUrl" = excluded."bannerUrl"`,
         [user, `/api/profile/banner/${name}`],
       );
