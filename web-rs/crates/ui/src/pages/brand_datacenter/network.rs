@@ -91,13 +91,12 @@ fn select(id: &'static str, label: &'static str, cities: [&'static str; 6]) -> i
     let options = CAMPUSES
         .iter()
         .zip(cities)
-        .enumerate()
-        .map(|(i, (c, city))| view! { <option value=i>{format!("{} {city}", c.code)}</option> })
+        .map(|(c, city)| view! { <option value=c.code>{format!("{} {city}", c.code)}</option> })
         .collect_view();
     view! {
         <label for=id>{label}</label>
         <select id=id class="nw-select">
-            <option value="">{t.s("net-trip-any", "Choose a campus")}</option>
+            <option value="" selected>{t.s("net-trip-any", "Choose a campus")}</option>
             {options}
         </select>
     }
