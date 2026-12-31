@@ -17,11 +17,14 @@ mod admin_feedback;
 mod admin_flags;
 mod admin_insights;
 mod admin_misc;
+mod admin_members;
 mod admin_notes;
 mod admin_outbox;
 mod admin_records;
 mod admin_rideshare;
 mod admin_stories;
+mod admin_sweeps;
+mod admin_webhooks;
 mod bookmarks;
 mod builds;
 mod calls;
@@ -46,6 +49,7 @@ mod post;
 mod predictions;
 mod preferences;
 mod profile;
+mod removals;
 mod saves;
 mod search;
 mod settings;
@@ -74,11 +78,14 @@ pub fn all() -> Vec<Endpoint> {
         admin_flags::endpoints(),
         admin_insights::endpoints(),
         admin_misc::endpoints(),
+        admin_members::endpoints(),
         admin_notes::endpoints(),
         admin_outbox::endpoints(),
         admin_records::endpoints(),
         admin_rideshare::endpoints(),
         admin_stories::endpoints(),
+        admin_sweeps::endpoints(),
+        admin_webhooks::endpoints(),
         bookmarks::endpoints(),
         builds::endpoints(),
         calls::endpoints(),
@@ -103,6 +110,7 @@ pub fn all() -> Vec<Endpoint> {
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
+        removals::endpoints(),
         saves::endpoints(),
         search::endpoints(),
         settings::endpoints(),
