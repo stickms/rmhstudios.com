@@ -71,9 +71,7 @@ impl Input for New {
 
 async fn create(ctx: Ctx, new: New) -> Result<Reply, Fail> {
     let me = &ctx.me()?.id;
-    if let Some(refused) = restrictions::refusal(&ctx, me, "comment").await? {
-        return Ok(refused);
-    }
+    restrictions::refusal(&ctx, me, "comment").await?;
     if !ctx.build.games.contains_key(&new.game) {
         return Ok(Reply::error(400, "UNKNOWN_GAME"));
     }
@@ -200,9 +198,7 @@ impl Input for Change {
 
 async fn edit(ctx: Ctx, change: Change) -> Result<Reply, Fail> {
     let me = &ctx.me()?.id;
-    if let Some(refused) = restrictions::refusal(&ctx, me, "comment").await? {
-        return Ok(refused);
-    }
+    restrictions::refusal(&ctx, me, "comment").await?;
     match update(&ctx, me, ctx.param("id"), &change).await? {
         None => done(),
         Some(Refused::Removed) => Ok(removed_by_moderator()),

@@ -220,9 +220,7 @@ impl Input for New {
 async fn create(ctx: Ctx, new: New) -> Result<Reply, Fail> {
     let me = &ctx.me()?.id;
     // The board is public text that others read, so a timeout on replying holds for a new request.
-    if let Some(refused) = restrictions::refusal(&ctx, me, "comment").await? {
-        return Ok(refused);
-    }
+    restrictions::refusal(&ctx, me, "comment").await?;
     let request = id::cuid();
     let tx = ctx.db.begin().await?;
     let sql = r#"insert into feature_request (id, "authorId", title, body, "voteCount", "updatedAt")

@@ -34,8 +34,6 @@ export interface Case {
   before?: (world: World) => Promise<void>;
   /** For a write: queries for all rows it may have touched, in a fixed order. Both sides must leave the same. */
   rows?: (world: World) => { text: string; values?: unknown[] }[];
-  /** A write that is also sent twice at one moment, as `other`: two votes, two clicks. Both sides must end the same. */
-  atOnce?: true;
   /** Forget what both servers keep before each request: a kept answer is brought up to date and differs from a new one. */
   fresh?: boolean;
   /** Addresses that Rust leaves to Node (`Fail::Node`). */

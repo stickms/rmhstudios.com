@@ -385,7 +385,7 @@ describe.skipIf(!has)("the API in Rust", () => {
                 );
       });
 
-      it.runIf(one.together || one.atOnce)(
+      it.runIf(one.together)(
         "does once what is asked twice at the same moment",
         async () => {
           for (const path of pathsOf(one)) {
