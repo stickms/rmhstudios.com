@@ -199,7 +199,7 @@ impl Bridge {
             report_only: self.csp.report_only.clone(),
             reporting_endpoints: self.csp.reporting_endpoints.clone(),
         };
-        Api::open(Build { prepaint: self.prepaint.config.clone(), ..build }, &security, more)
+        Api::open_with(Build { prepaint: self.prepaint.config.clone(), ..build }, &security, more)
     }
 
     pub fn sheet(&self, css: &'static str) -> &str {

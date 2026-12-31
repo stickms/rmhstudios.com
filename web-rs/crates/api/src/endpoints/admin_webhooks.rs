@@ -298,7 +298,7 @@ async fn figures(ctx: &Ctx, ids: &[String]) -> Result<HashMap<String, Figures>, 
         let figures = Figures {
             deliveries: row.try_get(1)?,
             failed,
-            failure_rate: (settled > 0).then(|| failed as f64 / settled as f64),
+            failure_rate: (settled > 0).then_some(failed as f64 / settled as f64),
             median_ms: median.map(|median| (median + 0.5).floor()),
         };
         out.insert(row.try_get(0)?, figures);

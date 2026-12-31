@@ -353,7 +353,7 @@ fn heat(stats: &[(i32, i32, i32)], duration: f64) -> Vec<Bucket> {
         buckets[index].misses += i64::from(misses);
     }
     for bucket in &mut buckets {
-        bucket.rate = (bucket.attempts > 0).then(|| bucket.misses as f64 / bucket.attempts as f64);
+        bucket.rate = (bucket.attempts > 0).then_some(bucket.misses as f64 / bucket.attempts as f64);
     }
     buckets
 }

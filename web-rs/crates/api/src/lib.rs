@@ -300,7 +300,12 @@ impl Api {
     ///
     /// Whatever it cannot do exactly as Node does also turns it off: a database or a Redis that asks for TLS, no Redis
     /// address it can read (the two would count a client's requests apart), or no secret to check sessions with.
-    pub fn open(build: Build, security: &Security, more: Vec<Endpoint>) -> Result<Api, String> {
+    pub fn open(build: Build, security: &Security) -> Result<Api, String> {
+        Api::open_with(build, security, Vec::new())
+    }
+
+    /// `open`, with the endpoints of another crate beside the API's own.
+    pub fn open_with(build: Build, security: &Security, more: Vec<Endpoint>) -> Result<Api, String> {
         if is_off("WEB_RS_API") {
             return Err("turned off (WEB_RS_API=0)".to_owned());
         }

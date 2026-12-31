@@ -63,7 +63,7 @@ struct Struck {
 }
 
 /// `dropLearnerBoardCaches`: today's and yesterday's boards of RMH Music, and the member's friends.
-async fn drop_boards(ctx: &Ctx, member: &str) {
+pub(crate) async fn drop_boards(ctx: &Ctx, member: &str) {
     let now = At::now();
     for at in [now, now.plus(-DAY)] {
         let date: String = at.to_string().chars().take(10).collect();

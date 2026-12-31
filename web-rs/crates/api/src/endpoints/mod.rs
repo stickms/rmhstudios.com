@@ -5,6 +5,7 @@ use crate::endpoint::Endpoint;
 mod account;
 mod achievements;
 mod activity;
+mod activity_sync;
 mod admin;
 mod admin_actions;
 mod admin_albums;
@@ -48,7 +49,9 @@ mod builds;
 mod calc;
 mod calls;
 mod cards;
+mod cloud_saves;
 mod communities;
+mod connections;
 mod creations;
 mod creator;
 mod cursed_logic;
@@ -72,6 +75,7 @@ mod history;
 mod home;
 mod hunt;
 mod inbox;
+mod jams;
 mod laundry_sort;
 mod leaderboards;
 mod library;
@@ -87,6 +91,7 @@ mod med_member;
 mod med_public;
 mod med_release;
 mod med_secondaries;
+mod med_tracker;
 mod media_files;
 mod member_safety;
 mod messages;
@@ -110,14 +115,18 @@ mod push;
 mod qotd;
 mod ranked;
 mod reading;
+mod reading_marking;
 mod recipes;
 mod referrals;
 mod reminders;
 mod removal;
 mod removals;
+mod replays;
 mod research;
 mod review;
+mod rmhbox;
 mod rmhcharacters;
+mod rmhmusic;
 mod rmhtype;
 mod saves;
 mod schedule;
@@ -129,16 +138,20 @@ mod shop;
 mod signal_forge;
 mod sitewide_announcement;
 mod slice_it;
+mod slice_rest;
 mod speedrun;
 mod streak;
 mod streams;
 mod studio;
 mod study;
+mod study_test;
 mod studying;
+mod subtitles;
 mod temple_of_joy;
 mod themes;
 mod timeline;
 mod today;
+mod tournament_claim;
 mod tournaments;
 mod tube;
 mod uploads;
@@ -158,8 +171,87 @@ const UNPROVEN: &[&str] = &[
     "PATCH /api/admin/api-keys/$id",
     "POST /api/admin/communities/$slug/delist",
     "PUT /api/admin/communities/$slug/owner",
+    "PUT /api/medschools/me/tracker/cycle",
+    "DELETE /api/medschools/me/tracker/cycle",
+    "POST /api/medschools/me/tracker/applications",
+    "PATCH /api/medschools/me/tracker/applications/$id",
+    "DELETE /api/medschools/me/tracker/applications/$id",
+    "PUT /api/medschools/me/tracker/applications/$id/milestones/$type",
+    "DELETE /api/medschools/me/tracker/applications/$id/milestones/$type",
+    "POST /api/medschools/me/tracker/import/save",
+    "POST /api/medschools/me/lists/$id/add-to-tracker",
+    "GET /api/study/decks/$id/test",
+    "POST /api/reading/highlights",
+    "PUT /api/reading/shelves",
     "PATCH /api/admin/feedback/$id",
     "POST /api/admin/daily-puzzles/review",
+    "GET /api/game-saves/$gameId",
+    "POST /api/game-saves/$gameId",
+    "DELETE /api/game-saves/$gameId",
+    "GET /api/game-saves/$gameId/snapshots",
+    "GET /api/game-saves/$gameId/snapshots/$id",
+    "POST /api/game-saves/$gameId/restore",
+    "GET /api/replays/mine",
+    "GET /api/replays/board",
+    "GET /api/replays/ghost",
+    "GET /api/replays/ghost/friends",
+    "GET /api/replays/$id",
+    "PATCH /api/replays/$id",
+    "DELETE /api/replays/$id",
+    "GET /api/discord/daily-progress",
+    "POST /api/discord/daily-progress",
+    "GET /api/discord/vibe-launch",
+    "GET /api/rmhtube/rooms/$roomId/items/$itemId/subtitles/$subtitleId",
+    "GET /api/rmhbox/history",
+    "GET /api/rmhbox/stats",
+    "GET /api/rmhbox/leaderboard",
+    "GET /api/rmhbox/packs",
+    "DELETE /api/rmhbox/packs/$id",
+    "PATCH /api/rmhbox/packs/$id",
+    "DELETE /api/rmhbox/presets/$id",
+    "GET /api/rmhmusic/folders",
+    "POST /api/rmhmusic/folders",
+    "PATCH /api/rmhmusic/folders/$id",
+    "DELETE /api/rmhmusic/folders/$id",
+    "PUT /api/rmhmusic/folders/$id/songs/$songId",
+    "DELETE /api/rmhmusic/folders/$id/songs/$songId",
+    "GET /api/rmhmusic/songbook",
+    "GET /api/rmhmusic/songbook/search",
+    "GET /api/rmhmusic/songbook/$id",
+    "DELETE /api/rmhmusic/songbook/$id",
+    "GET /api/rmhmusic/songs",
+    "GET /api/rmhmusic/history/entries",
+    "GET /api/rmhmusic/history/songs/$songId",
+    "GET /api/rmhmusic/social",
+    "PUT /api/rmhmusic/social",
+    "DELETE /api/rmhmusic/share",
+    "DELETE /api/rmhmusic/share/$id",
+    "GET /api/jams/$slug",
+    "DELETE /api/jams/$slug",
+    "POST /api/jams",
+    "POST /api/jams/$slug/entry",
+    "GET /api/jams/$slug/entries/$entryId/feedback",
+    "GET /api/jams/$slug/entries/$entryId/team",
+    "DELETE /api/jams/$slug/entries/$entryId/team",
+    "POST /api/jams/$slug/feedback/$id/helpful",
+    "DELETE /api/jams/$slug/feedback/$id/helpful",
+    "GET /api/jams/$slug/suggestions",
+    "POST /api/jams/$slug/suggestions",
+    "DELETE /api/jams/$slug/suggestions/$id",
+    "PUT /api/jams/$slug/theme-candidates",
+    "GET /api/connections/grids",
+    "POST /api/connections/grids",
+    "GET /api/connections/grids/$id",
+    "PATCH /api/connections/grids/$id",
+    "DELETE /api/connections/grids/$id",
+    "POST /api/connections/grids/$id/guess",
+    "POST /api/connections/grids/$id/publish",
+    "POST /api/connections/grids/$id/rate",
+    "POST /api/connections/grids/$id/schedule",
+    "GET /api/connections/mine",
+    "GET /api/slice-it/songs/$id/cover",
+    "POST /api/slice-it/admin/takedown",
+    "POST /api/tournaments/$id/matches/$matchId/withdraw",
 ];
 mod wishlist;
 mod wrapped;
@@ -206,6 +298,12 @@ pub fn all() -> Vec<Endpoint> {
         build_talk::endpoints(),
         builds::endpoints(),
         calls::endpoints(),
+        rmhmusic::endpoints(),
+        rmhbox::endpoints(),
+        subtitles::endpoints(),
+        activity_sync::endpoints(),
+        cloud_saves::endpoints(),
+        replays::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
@@ -247,6 +345,7 @@ pub fn all() -> Vec<Endpoint> {
         med_flows::endpoints(),
         med_insight::endpoints(),
         med_secondaries::endpoints(),
+        med_tracker::endpoints(),
         med_public::endpoints(),
         member_safety::endpoints(),
         messages::endpoints(),
@@ -266,6 +365,7 @@ pub fn all() -> Vec<Endpoint> {
         preferences::endpoints(),
         profile::endpoints(),
         reading::endpoints(),
+        reading_marking::endpoints(),
         research::endpoints(),
         ranked::endpoints(),
         rmhtype::endpoints(),
@@ -293,6 +393,10 @@ pub fn all() -> Vec<Endpoint> {
         uploads::endpoints(),
         tube::endpoints(),
         tournaments::endpoints(),
+        jams::endpoints(),
+        connections::endpoints(),
+        slice_rest::endpoints(),
+        tournament_claim::endpoints(),
         vega::endpoints(),
         sitewide_announcement::endpoints(),
         studio::endpoints(),
@@ -303,6 +407,7 @@ pub fn all() -> Vec<Endpoint> {
         void_breaker::endpoints(),
         waiting::endpoints(),
         study::endpoints(),
+        study_test::endpoints(),
         recipes::endpoints(),
         planner::endpoints(),
         decks::endpoints(),

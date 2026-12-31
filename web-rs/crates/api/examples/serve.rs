@@ -43,7 +43,7 @@ async fn main() -> Result<(), Error> {
         report_only: text("csp", "reportOnly")?,
         reporting_endpoints: text("csp", "reportingEndpoints")?,
     };
-    let api = Arc::new(Api::open(build, &security, Vec::new())?);
+    let api = Arc::new(Api::open(build, &security)?);
     api.start();
     let client: Client<_, Either<Incoming, Full<Bytes>>> = Client::builder(TokioExecutor::new()).build_http();
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", own)).await?;
