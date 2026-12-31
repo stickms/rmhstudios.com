@@ -166,7 +166,7 @@ mod lmsr {
             if f == 0.0 {
                 return if k == 0 { 0.0 } else { dk * LN2_HI + dk * LN2_LO };
             }
-            let r = f * f * (0.5 - 0.333_333_333_333_333_33 * f);
+            let r = f * f * (0.5 - 0.333_333_333_333_333_3 * f);
             return if k == 0 { f - r } else { dk * LN2_HI - ((r - dk * LN2_LO) - f) };
         }
         let s = f / (2.0 + f);
@@ -829,8 +829,7 @@ async fn submit(ctx: Ctx, asked: Submitted) -> Result<Reply, Fail> {
     let market = id::cuid();
     let sql = r#"insert into prediction (id, title, description, "creatorId", "closesAt", status, "updatedAt")
         values ($1, $2, $3, $4, $5, 'PENDING', $6)"#;
-    let args: [&dyn crate::db::Arg; 6] =
-        [&market, &asked.title, &asked.description, &user, &closes, &At::now()];
+    let args: [&dyn crate::db::Arg; 6] = [&market, &asked.title, &asked.description, &user, &closes, &At::now()];
     ctx.db.all("prediction.create", sql, &args).await?;
     let row = ctx.db.one("prediction.find", MARKET, &[&market]).await?;
     let m = Market::read(&row.ok_or_else(|| Fail::broke("the market has gone"))?)?;
@@ -877,9 +876,7 @@ async fn restricted(ctx: &Ctx, user: &str) -> Result<Option<Reply>, Fail> {
         until: Option<At>,
     }
     let (error, code) = match until {
-        None => {
-            ("This is restricted on your account. See Settings, Account status".to_owned(), "FEATURE_RESTRICTED")
-        }
+        None => ("This is restricted on your account. See Settings, Account status".to_owned(), "FEATURE_RESTRICTED"),
         Some(until) => (
             format!("This is restricted on your account until {until}. See Settings, Account status"),
             "FEATURE_RESTRICTED_UNTIL",

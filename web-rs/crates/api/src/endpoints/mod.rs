@@ -13,6 +13,7 @@ mod elections;
 mod exchanges;
 mod explore;
 mod follows;
+mod forecasting;
 mod gifting;
 mod groups;
 mod history;
@@ -32,16 +33,19 @@ mod rmhladder;
 mod rmhladder_offers;
 mod rmhladder_reads;
 mod saves;
+mod savings;
 mod search;
 mod selling;
 mod settings;
 mod shop;
+mod sohum;
 mod staking;
 mod tf2_hud;
 mod tf2_loadout;
 mod themes;
 mod timeline;
 mod viewer;
+mod wagers;
 mod waiting;
 mod worlds;
 
@@ -59,6 +63,7 @@ pub fn all() -> Vec<Endpoint> {
         exchanges::endpoints(),
         explore::endpoints(),
         follows::endpoints(),
+        forecasting::endpoints(),
         gifting::endpoints(),
         groups::endpoints(),
         history::endpoints(),
@@ -78,16 +83,19 @@ pub fn all() -> Vec<Endpoint> {
         rmhladder_offers::endpoints(),
         rmhladder_reads::endpoints(),
         saves::endpoints(),
+        savings::endpoints(),
         search::endpoints(),
         selling::endpoints(),
         settings::endpoints(),
         shop::endpoints(),
+        sohum::endpoints(),
         staking::endpoints(),
         tf2_hud::endpoints(),
         tf2_loadout::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
         viewer::endpoints(),
+        wagers::endpoints(),
         waiting::endpoints(),
         worlds::endpoints(),
     ]

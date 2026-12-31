@@ -12,6 +12,7 @@ import { ERROR_CODES } from "@/lib/errors/codes";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 import { CURRENCY_CODES, currencyDigits } from "@/lib/rmhladder/offers";
+import { WAGER_ELIGIBLE_GAMES } from "@/lib/wager/eligible-games";
 import { STATE_NAMES } from "@/lib/elections/states";
 import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
 import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
@@ -173,6 +174,21 @@ describe("the API in Rust", () => {
     expect(places(2).length).toBe(
       codes.length - places(0).length - places(3).length,
     );
+  });
+
+  it("knows the games a match can be staked on", () => {
+    const body = /const GAMES: [^=]*= \[([\s\S]*?)\n\];/.exec(
+      rust("endpoints/wagers.rs"),
+    )![1]!;
+    const games = [...body.matchAll(/\("([^"]+)", "([^"]+)", (\w+)\)/g)].map(
+      ([, id, title, authoritative]) => ({
+        id,
+        title,
+        href: `/${id}`,
+        authoritative: authoritative === "true",
+      }),
+    );
+    expect(games).toEqual([...WAGER_ELIGIBLE_GAMES]);
   });
 
   it("asks the database for no table or cache key by a name that is not there", () => {

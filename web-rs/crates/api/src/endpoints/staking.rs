@@ -105,10 +105,8 @@ async fn vault(ctx: Ctx, (): ()) -> Result<Json<Vault>, Fail> {
     let user = &ctx.me()?.id;
     let coins = r#"select coins from user_profile where "userId" = $1"#;
     let args: [&dyn Arg; 1] = [user];
-    let (stake, profile) = tokio::try_join!(
-        ctx.db.one("coinStake.find", SELECT, &args),
-        ctx.db.one("userProfile.coins", coins, &args),
-    )?;
+    let (stake, profile) =
+        tokio::try_join!(ctx.db.one("coinStake.find", SELECT, &args), ctx.db.one("userProfile.coins", coins, &args),)?;
     let stake = match stake {
         None => view(0, 0, false),
         Some(row) => {
