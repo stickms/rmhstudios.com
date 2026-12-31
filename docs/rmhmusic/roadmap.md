@@ -6,6 +6,20 @@
 > (FSRS, Learning/Test mode and the wrong note on the staff; before that Phase 5). If this file disagrees
 > with the code, the code wins; fix this file. Plans live in `docs/superpowers/plans/`.
 
+## Rust
+
+`web-rs/games/rmhmusic/` draws RMH Music in Rust at the addresses listed in its `page.json`, for signed-in members
+([Games in Rust](../rust-games.md)). The React version stays: it answers when Rust is off, and always for
+`/rmhmusic/songs/import`, `/rmhmusic/songs/transcribe` and `/rmhmusic/r/$token`. **A change to a rule or a screen goes
+into both.** The endpoints are the same ones. Where the Rust pages differ or are not yet proven (2026-12-31):
+
+- Not tried with a real microphone, MIDI device or finger; on-screen keys do not slide under a finger, and lifting one
+  of several fingers releases all.
+- The microphone and MIDI do not start by themselves where permission was already given: the learner presses once.
+- A tap on the rhythm pad is timed when it is handled, not by the event's own time.
+- Written music in songs is drawn by its own SVG engraver, not VexFlow; the paper backdrop has no drifting notes.
+- One WebAssembly file for every screen: 429 KB compressed (`most` is 450).
+
 ## 1. What shipped (in production on `main`)
 
 | PR | What |
