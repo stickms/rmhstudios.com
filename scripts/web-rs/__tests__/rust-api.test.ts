@@ -13,6 +13,14 @@ import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 import { CURRENCY_CODES, currencyDigits } from "@/lib/rmhladder/offers";
 import { WAGER_ELIGIBLE_GAMES } from "@/lib/wager/eligible-games";
+import {
+  ANNUAL_INTEREST_RATE,
+  DEBT_CATEGORIES,
+  DEBT_EPOCH_MS,
+  GENERATE_AHEAD_ROWS,
+  LEDGER_PAGE_SIZE,
+} from "@/lib/kaikai-debt/debt";
+import { DISTRIBUTION_EDGES } from "@/lib/kaikai-debt/stats";
 import { STATE_NAMES } from "@/lib/elections/states";
 import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
 import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
@@ -189,6 +197,31 @@ describe("the API in Rust", () => {
       }),
     );
     expect(games).toEqual([...WAGER_ELIGIBLE_GAMES]);
+  });
+
+  it("keeps Kaikai's tab by the same numbers", () => {
+    const code = rust("endpoints/kaikai.rs");
+    const constant = (name: string) =>
+      new RegExp(`const ${name}: [^=]*= ([^;]*);`).exec(code)![1]!;
+    const number = (name: string) =>
+      Number(constant(name).replace(/^At\(|\)$|_/g, ""));
+    expect([
+      number("EPOCH"),
+      number("RATE"),
+      number("PAGE"),
+      number("AHEAD"),
+    ]).toEqual([
+      DEBT_EPOCH_MS,
+      ANNUAL_INTEREST_RATE,
+      LEDGER_PAGE_SIZE,
+      GENERATE_AHEAD_ROWS,
+    ]);
+    expect(list("endpoints/kaikai.rs", "CATEGORIES")).toEqual([
+      ...DEBT_CATEGORIES,
+    ]);
+    expect([...constant("EDGES").matchAll(/[\d.e]+/g)].map(Number)).toEqual([
+      ...DISTRIBUTION_EDGES,
+    ]);
   });
 
   it("asks the database for no table or cache key by a name that is not there", () => {

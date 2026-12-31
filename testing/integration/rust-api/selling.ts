@@ -4,7 +4,7 @@ import { insert } from "./insert";
 const own = ({ ids }: World, name: string) => `${ids.member}-sl-${name}`;
 
 /** A product on sale, one taken down, somebody else's; listings in every state; two wishes. */
-async function plant(world: World) {
+export async function plant(world: World) {
   const { db, ids } = world;
   const { member, other } = ids;
   const when = "2026-03-01T00:00:00.000Z";
@@ -83,8 +83,7 @@ const written = (
   paths: Case["paths"],
   rows: Case["rows"],
   bodies?: Case["bodies"],
-  unstable?: string[],
-): Case => ({ endpoint, paths, bodies, rows, unstable, before: plant });
+): Case => ({ endpoint, paths, bodies, rows, before: plant });
 
 const products = (world: World) =>
   ["sale", "down", "theirs", "active", "nope"].map(
@@ -147,8 +146,22 @@ const WISHES: unknown[] = [
 export const selling: Domain = {
   name: "selling",
   cases: [
-    // `updatedAt` is the moment of the write.
-    written("PATCH /api/storefront/products/$id", products, listings, PATCHES),
+    written(
+      "PATCH /api/storefront/products/$id",
+      products,
+      listings,
+      PATCHES.slice(0, 3),
+    ),
+    // Every body, on one's own product alone: each pair of requests takes a fresh start.
+    {
+      ...written(
+        "PATCH /api/storefront/products/$id",
+        (world) => [`/api/storefront/products/${own(world, "sale")}`],
+        listings,
+        PATCHES,
+      ),
+      readers: ["member"],
+    },
     written("DELETE /api/storefront/products/$id", products, listings),
     written("POST /api/wishlist", ["/api/wishlist"], wishes, WISHES),
     written("DELETE /api/wishlist", ["/api/wishlist"], wishes, WISHES),

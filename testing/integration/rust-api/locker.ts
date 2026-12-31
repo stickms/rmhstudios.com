@@ -10,7 +10,7 @@ const WORN: [string, string, boolean][] = [
 ];
 
 /** What `other` and `admin` own and wear, and their saved looks. `banned` owns nothing. */
-async function plant(world: World) {
+export async function plant(world: World) {
   const { db, ids } = world;
   for (const user of [ids.member, ids.other, ids.admin])
     for (const [item, kind, equipped] of WORN)

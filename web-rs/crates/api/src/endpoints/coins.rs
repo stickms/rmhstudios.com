@@ -49,11 +49,7 @@ pub async fn coins_of(app: &App, member: &str) -> Result<f64, Fail> {
 
 async fn claim(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let me = &ctx.me()?.id;
-    let entry = Entry {
-        entity_type: Some("daily-claim"),
-        note: Some("Low-balance top-up"),
-        ..Entry::default()
-    };
+    let entry = Entry { entity_type: Some("daily-claim"), note: Some("Low-balance top-up"), ..Entry::default() };
     let tx = ctx.db.begin().await?;
     if ledger::top_up(&tx, me, 10, 10, &entry).await? != Paid::Done {
         return Ok(Reply::error(400, "You can only claim coins when your balance is below 10"));

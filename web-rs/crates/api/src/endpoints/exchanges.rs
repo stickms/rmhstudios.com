@@ -236,7 +236,12 @@ async fn one(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
                 excluded: row.try_get(2)?,
                 tracks: row.try_get(3)?,
                 gifted_at: row.try_get(4)?,
-                user: Chip { id: row.try_get(5)?, handle: row.try_get(6)?, name: row.try_get(7)?, image: row.try_get(8)? },
+                user: Chip {
+                    id: row.try_get(5)?,
+                    handle: row.try_get(6)?,
+                    name: row.try_get(7)?,
+                    image: row.try_get(8)?,
+                },
             })
         })
         .collect::<Result<Vec<_>, Fail>>()?;
