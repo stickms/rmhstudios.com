@@ -376,3 +376,8 @@ async fn decline_and_restrict(target: String, mute: Option<&'static str>) -> boo
     }
     false
 }
+
+/// Whether this browser can be in a call.
+pub fn peer_supported() -> bool {
+    peer::supported()
+}

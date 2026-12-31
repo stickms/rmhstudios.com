@@ -158,6 +158,8 @@ export async function writePlay(server: string): Promise<number> {
   const text = JSON.stringify(games);
   writeFileSync(join(out, 'play.json'), text);
   const hash = createHash('sha256').update(text).digest('hex').slice(0, 8);
-  console.log(`[web-rs] wrote ${out}: ${games.length} games (${hash}), ${[...files.keys()].filter((f) => extname(f)).length} files`);
+  console.log(
+    `[web-rs] wrote ${out}: ${games.length} games (${hash}), ${[...files.keys()].filter((f) => extname(f)).length} files`,
+  );
   return games.length;
 }

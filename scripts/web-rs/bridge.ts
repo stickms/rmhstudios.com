@@ -223,22 +223,6 @@ const mjify = () => ({
   ].map(([id, name]) => [id, name, asset(id!, 'png'), asset(id!, 'bin')]),
 });
 
-/** /mjify: the React build's own solver worker, core and pictures, which the Rust page works with too. */
-const mjify = () => ({
-  worker: asset('mjify\\.worker', 'js'),
-  core: asset('mjify_core', 'wasm'),
-  marlon: asset('marlonjack-128', 'png'),
-  // Small enough that Vite inlines it, so there is no file to name.
-  weights: `data:image/png;base64,${readFileSync('features/mjify/assets/weights-128.png').toString('base64')}`,
-  presets: [
-    ['altair', 'Altair'],
-    ['hearthworks', 'Hearthworks'],
-    ['nightrail', 'Nightrail'],
-    ['dream-rift', 'Dream Rift'],
-    ['cursed-logic', 'Cursed Logic'],
-  ].map(([id, name]) => [id, name, asset(id!, 'png'), asset(id!, 'bin')]),
-});
-
 const siteSheet = asset('site-tier', 'css');
 const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
 const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
@@ -318,7 +302,10 @@ const bridge = {
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
     mjify: mjify(),
-    mjify: mjify(),
+    // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.
+    'vibe-feed': { src: widget('components/rmhvibe/feed-widget.ts') },
+    // Anchoring, passage links, Listen and the reading clock on a news article written for the site.
+    'news-reading': { src: widget('components/reading/rust-widget.ts') },
   },
 };
 

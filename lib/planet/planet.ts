@@ -7,6 +7,9 @@
  *  - On a phone it is small and floats over the bottom edge. A press, or a pull upward, and it grows to fill the window with
  *    every name on it. The finger that pulled it up can go on along the names and let go on one: one stroke.
  *
+ *  - A press on a desktop's bare glass, and the ball grows until it is the window, with the whole site on it (./great/great.ts,
+ *    which is asked for when a hand comes near).
+ *
  * It works on the server's plain links (`.site-sidebar`, `.globe-nav`), which stand on the still tree without it, and owns the
  * attributes it writes: `data-open`, `data-live`, `data-held` and `data-swipe` on `.globe-nav`, `inert` and `aria-expanded`
  * on its parts, `data-globe`, `-out` and `-wide` on the root, `data-named` and `data-headed` on a name.
@@ -22,6 +25,7 @@ import { ORBIT, ease } from './globe/ease';
 import { canDraw, listen, tell } from './globe/engine';
 import { BALL, NAMES, PARTS, PER, SIZE, type Pane, type Part, type Pose } from './globe/pose';
 import { MOST, TYPE, column, coreOf, crown, limbs, seed, wide, type Row, type Shape, type Stand } from './globe/tree';
+import type { Great, Place, Stem } from './great/great';
 import { forgetInks, lightInks } from './inks';
 import { globeKeyAction } from './keys';
 import { setOf, type Set as Look } from './space/sets';
@@ -87,6 +91,10 @@ const canvases: Partial<Record<Pane, HTMLCanvasElement>> = {};
 const sizes: Partial<Record<Pane, [number, number]>> = {};
 /** Whether they were made for a desktop's globe: a phone's is another. */
 let sizedFor: boolean | undefined;
+
+/** The globe as large as a desktop's window. It is not a page's: one page after the other has it. */
+let great: Great | undefined;
+let bringing: Promise<Great> | undefined;
 
 /** Moves an element to the front of `parent`, under all it has, without its picture going out for a frame where the browser can. */
 function put(parent: Element, el: Element): void {
@@ -273,7 +281,14 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
     const thread = Math.min(rx, ry);
     const ball: Record<(typeof PARTS)[number], number> = {
       ...{ rx, ry, x, y },
-      ...{ core: 0.115, fat: Math.max(1.15, (thread / 340) * 1.45), weave: 1, twigs: 1, halo: 30, disc: 0, up: 0 },
+      // It swells for a hand on the bare glass, which can press it.
+      ...{
+        core: ready ? 0.18 : 0.16,
+        fat: Math.max(1.15, (thread / 340) * 1.55),
+        weave: 1,
+        twigs: 1,
+      },
+      ...{ halo: 30, disc: 0, up: 0, grown: 0 },
       pull: over < 0 ? 1 : 0.35,
       ...(shape === 'crown' && { core: 0.155, fat: Math.max(0.9, (thread / 186) * 1.1), halo: 20, up: 1 }),
       ...(shape === 'seed' && { core: 0.24, fat: 0.62, weave: 0.55, twigs: 0, halo: 9, disc: 1 }),
@@ -298,6 +313,8 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
             ],
         NAMES + i * 4,
       );
+      // Only the great tree has small ones.
+      pose[NAMES + (MOST + i) * 4 + 1] = 9;
     }
     return pose;
   }
@@ -311,8 +328,15 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
   /** Tells the light where all of it goes, `start` on this page's clock. */
   function go(last: number, start: number, guess?: number): void {
     const { timeOrigin } = performance;
-    if (canDraw())
-      tell({ to: 'go', pose: pose(rests), at: timeOrigin + start, last, guess: guess && timeOrigin + guess });
+    // Its light is the great one's while that is out.
+    if (canDraw() && !(desk.matches && great?.out))
+      tell({
+        to: 'go',
+        pose: pose(rests),
+        at: timeOrigin + start,
+        last,
+        guess: guess && timeOrigin + guess,
+      });
   }
   /** The names and the light, where a hand has them. */
   let stood = -1;
@@ -402,6 +426,8 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
   /** The canvas that has its picture, if the light has said so. */
   let has: Pane | undefined;
   listen((said) => {
+    great?.heard(said);
+    if (desk.matches && said === 'wide') return;
     if (said === 'none')
       for (const name of ['rest', 'wide'] as const) {
         canvases[name]?.remove();
@@ -609,6 +635,57 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
   }
   const shut = button.getAttribute('aria-label') ?? '';
 
+  // ── As large as a desktop's window ────────────────────────────────────────────────────────────────────────────
+
+  /** The hand is on the bare glass. */
+  let ready = false;
+  const stem: Stem = {
+    ...{ button, dock, column: aside! },
+    places: () =>
+      lit().map(({ id, link, label }): Place => ({
+        id,
+        link: link!,
+        label: label!,
+      })),
+    ball() {
+      measure();
+      return big;
+    },
+    pose() {
+      ready = false;
+      stood = here();
+      stand();
+      return picture('column');
+    },
+    hold(at) {
+      held = at < 0 ? undefined : lit()[at];
+      colour();
+    },
+    strike: (limb) => canDraw() && !still() && tell({ to: 'strike', limb, at: clock() }),
+    head,
+    behind,
+    back: () => place(0),
+  };
+  /** Asks for it, on the first sign of a hand. */
+  function bring(): Promise<Great> {
+    bringing ??= import('./great/great').then(
+      (made) => (great = new made.Great(stem)),
+      (error) => {
+        bringing = undefined;
+        throw error;
+      },
+    );
+    return bringing;
+  }
+  const near = () => void (desk.matches && !great && bring().catch(() => undefined));
+  function grow(): void {
+    // It did not come: every place has a page too.
+    bring().then(
+      (one) => (stop.signal.aborted ? undefined : one.show(byHand)),
+      () => location.assign('/sections'),
+    );
+  }
+
   // ── Hands ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
   let byHand = false;
@@ -643,14 +720,23 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
         if (Math.sign(bx) === Math.sign(s.at[0]) && d < near) [name, near] = [names[i], d];
       });
     }
+    const bare = desk.matches && inside && !name;
+    if (inside) near();
+    if (bare !== ready) {
+      ready = bare;
+      if (name === held) place();
+    }
     hold(name);
     step();
     if (canDraw() && !still()) tell({ to: 'hand', x: bx, y: by, want: inside && !name ? 1 : 0 });
   }
   function away(): void {
-    if (!pointer && !held) return;
+    if (!pointer && !held && !ready) return;
     pointer = null;
     finger = false;
+    const was = ready;
+    ready = false;
+    if (was && !held) place();
     hold(undefined);
     if (canDraw()) tell({ to: 'hand', want: 0 });
   }
@@ -662,7 +748,7 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
     (event) => {
       if (press && event.pointerId === press.id) return dragged(event);
       if (event.pointerType === 'touch' && !finger) return;
-      if (!open && !desk.matches) return;
+      if (desk.matches ? great?.out : !open) return;
       // Once a frame is as often as it is seen.
       if (!next)
         requestAnimationFrame(() => {
@@ -679,7 +765,9 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
     },
     { passive: true },
   );
-  on(html, 'pointerleave', away);
+  on(html, 'pointerleave', () => great?.out || away());
+  on(button, 'pointerdown', near);
+  on(button, 'focus', near);
   // A finger has no way to point first: the names make room for it as it lands, and it can go on along them and let go on
   // another. The rows are lower than a finger is wide where the window is, and this is what makes up for it.
   if (aside) {
@@ -770,8 +858,10 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
       if (dragging && event.isTrusted && root.contains(event.target)) {
         event.preventDefault();
         event.stopPropagation();
-      } else if (button.contains(event.target)) setOpen(!open);
-      else if (event.target.closest('.globe-nav__veil')) setOpen(false);
+      } else if (button.contains(event.target)) {
+        if (desk.matches) grow();
+        else setOpen(!open);
+      } else if (event.target.closest('.globe-nav__veil')) setOpen(false);
     },
     { capture: true },
   );
@@ -846,8 +936,14 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
     measure();
     if (canDraw()) {
       tell({ to: 'still', on: still() });
-      if (canvases.rest && desk.matches !== sizedFor) renew(0);
-      else for (const name of ['wide', 'rest'] as const) pane(name);
+      if (canvases.rest && desk.matches !== sizedFor) {
+        // The open ball of a phone and the great one have one place with the light, and each its own canvas.
+        great?.drop(true);
+        canvases.wide?.remove();
+        delete canvases.wide;
+        delete sizes.wide;
+        renew(0);
+      } else for (const name of ['wide', 'rest'] as const) pane(name);
       if (!open && !fly) tell({ to: 'on', name: 'rest' });
     }
     const start = performance.now();
@@ -878,6 +974,7 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
     if (records.some((r) => r.type === 'attributes')) {
       headed = ahead = undefined;
       if (open) setOpen(false);
+      great?.arrive();
     }
     place();
   });
@@ -902,6 +999,7 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
     if (!event.persisted) return;
     headed = ahead = undefined;
     setOpen(false, 0);
+    great?.drop();
     all();
   });
   // Under a page that scrolls the small ball holds its light, and so does a desktop's where frames are dear, and any ball
@@ -971,6 +1069,10 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
   watch();
   // A window that was drawn wider or narrower has the other globe.
   desk.addEventListener('change', watch, { signal: stop.signal });
+  if (great) great.bind(stem);
+  else void bringing?.then((one) => stop.signal.aborted || one.bind(stem)).catch(() => undefined);
+  // The page came while the great globe was out: it goes home to this one.
+  if (great?.out) great.arrive();
 
   return (over = false) => {
     const words = new Map(names.flatMap(({ id, way }) => (id && way ? [[id, way] as const] : [])));
@@ -986,7 +1088,8 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
     for (const box of [pins, part('bar')]) if (box) box.inert = true;
     for (const observer of [boxes, changes, looks, sight, covers]) observer.disconnect();
     for (const name of ['data-live', 'data-open', 'data-swipe', 'data-held', 'data-homing']) root.removeAttribute(name);
-    html.removeAttribute('data-globe-out');
+    if (!over) great?.drop();
+    if (!great?.out) html.removeAttribute('data-globe-out');
     behind(false);
     if (canDraw()) tell({ to: 'hold', on: false });
     // The pictures wait beside the page until the next one has its globe.

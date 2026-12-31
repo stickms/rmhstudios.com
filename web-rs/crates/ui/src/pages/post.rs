@@ -7,7 +7,7 @@ use serde::Deserialize;
 use super::{Answers, Drawn, Head, Image, Said};
 use crate::address::{Address, segment};
 use crate::calc::count::count_of;
-use crate::calc::gif::gif_source;
+use crate::calc::gif::{gif_source, tenor};
 use crate::dates::Moment;
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
@@ -96,18 +96,7 @@ fn picture(url: &str) -> Option<String> {
     if image { Some(url.to_owned()) } else { gif_source(url) }
 }
 
-/// A page of a GIF is asked for its picture by React alone.
-fn pending(reply: &Reply) -> bool {
-    links(&reply.content).any(|url| url.contains("tenor.com/view/") && picture(url).is_none())
-        || reply.replies.iter().any(pending)
-}
-
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
-    let user = use_user();
-    // A site admin moderates from React's page.
-    if user.as_ref().is_some_and(|user| user.is_admin) {
-        return None;
-    }
     let path = ["/u/", &segment(address.param("userid")), "/post/", &id_of(address)].concat();
     let Said::Found(post) = answers.said::<Post>(0)? else {
         // Its head still names the author of a post this reader may not see, as React's loader does.
@@ -118,15 +107,14 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let replies: Vec<Reply> = answers.found(1)?;
     let said: PostHead = answers.found(2)?;
     let now = now();
-    let reader = user.as_ref().map(|user| user.id.as_str());
-    if !post.can_draw(reader, now) || replies.iter().any(pending) {
+    if !post.can_draw() {
         return None;
     }
     let ink = ink(&post);
     let head = Head { ground: ink.as_deref().and_then(crate::calc::hue::of), ..head(path, said.head) };
     let badges: Badges = answers.found(3).unwrap_or_default();
     provide_context(std::sync::Arc::new(badges));
-    Some(Drawn { view: view(&post, &replies, now, ink).into_any(), head: Some(head), status: 200 })
+    Some(Drawn { view: view(&post, &replies, now, ink, true).into_any(), head: Some(head), status: 200 })
 }
 
 /// The writer's own name's colour, which is the sheet's and the ground's. The site's accent where they wear none.
@@ -180,7 +168,27 @@ fn missing() -> impl IntoView {
     }
 }
 
-fn view(post: &Post, replies: &[Reply], now: Moment, ink: Option<String>) -> impl IntoView {
+/// A post with its reply box and replies, to stand in another page (/qotd): the post and its replies at `at` and after,
+/// then the badges. None where React's page is wanted, as on the post's own.
+pub(super) fn letter(answers: &Answers, at: usize) -> Option<AnyView> {
+    let user = use_user();
+    if user.as_ref().is_some_and(|user| user.is_admin) {
+        return None;
+    }
+    let post: Post = answers.found(at)?;
+    let replies: Vec<Reply> = answers.found(at + 1)?;
+    let now = now();
+    if !post.can_draw() {
+        return None;
+    }
+    let badges: Badges = answers.found(at + 2).unwrap_or_default();
+    provide_context(std::sync::Arc::new(badges));
+    let ink = ink(&post);
+    Some(view(&post, &replies, now, ink, false).into_any())
+}
+
+/// `alone` on the post's own page, which has its heading and its way back.
+fn view(post: &Post, replies: &[Reply], now: Moment, ink: Option<String>, alone: bool) -> impl IntoView {
     let t = use_t("feed");
     let author = post.user.as_ref();
     let name = author.and_then(|u| u.name.as_deref()).filter(|n| !n.is_empty());
@@ -197,6 +205,22 @@ fn view(post: &Post, replies: &[Reply], now: Moment, ink: Option<String>) -> imp
         };
         view! { <p class="post-slip">{words}</p> }
     });
+    let restore = (deleted && post.deleted_by_admin && use_user().is_some_and(|user| user.is_admin)).then(|| {
+        view! {
+            <div class="px-3 pt-3">
+                <button
+                    type="button"
+                    data-slot="button"
+                    data-variant="danger"
+                    class=crate::ui::Variant::Danger.class(crate::ui::Size::Sm)
+                    data-restore
+                >
+                    {icon(Icon::ShieldAlert, "")}
+                    {use_t("c-moderation").s("moderate-button-restore", "Moderate: restore")}
+                </button>
+            </div>
+        }
+    });
     let author_id = author.map(|u| u.id.clone());
     let words = post.content.as_deref().unwrap_or_default();
     // A picture takes the room of the largest sizes.
@@ -207,7 +231,7 @@ fn view(post: &Post, replies: &[Reply], now: Moment, ink: Option<String>) -> imp
     let ink = ink.map(|colour| ["--post-ink:", &colour].concat());
     view! {
         <div
-            data-slot="site-main-column"
+            data-slot=alone.then_some("site-main-column")
             class="post-desk"
             data-post-page=post.id.clone()
             data-author=author_id
@@ -215,18 +239,21 @@ fn view(post: &Post, replies: &[Reply], now: Moment, ink: Option<String>) -> imp
             style=ink
         >
             <span hidden data-shell-margin="off" data-shell-wide=""></span>
-            <h1 class="sr-only">{title}</h1>
-            <div class="post-desk__back">
-                <button type="button" class="page-heading__back" data-back>
-                    {icon(Icon::ArrowLeft, "")}
-                    <span>{t.s("back", "Back")}</span>
-                </button>
-            </div>
+            {alone.then(|| view! {
+                <h1 class="sr-only">{title}</h1>
+                <div class="post-desk__back">
+                    <button type="button" class="page-heading__back" data-back>
+                        {icon(Icon::ArrowLeft, "")}
+                        <span>{t.s("back", "Back")}</span>
+                    </button>
+                </div>
+            })}
             <div class="post-letter">
                 {orbit()}
                 <PostCard post=post now=now focal=true />
             </div>
             {note}
+            {restore}
             <div class="post-below">
                 <div class="post-below__talk">
                     {(!deleted).then(|| composer(post))}
@@ -569,7 +596,14 @@ fn one(reply: &Reply, to: Option<&str>, author: Option<&str>, pinned: bool, dept
     let name = user.name.as_deref().filter(|n| !n.is_empty()).unwrap_or_else(|| t.s("unknown-user", "Unknown"));
     let called = user.handle.as_deref().filter(|h| !h.is_empty()).unwrap_or(name).to_owned();
     let at = Moment::read(&reply.created_at);
-    let embeds: Vec<(&str, String)> = links(&reply.content).filter_map(|url| Some((url, picture(url)?))).collect();
+    // A link and its picture; none for a GIF's page, whose picture is asked for (`browser/post_page.rs`).
+    let mut embeds: Vec<(&str, Option<String>)> = Vec::new();
+    for url in links(&reply.content) {
+        let found = picture(url);
+        if (found.is_some() || tenor(url)) && !embeds.iter().any(|(seen, _)| *seen == url) {
+            embeds.push((url, found));
+        }
+    }
     let words = if embeds.is_empty() {
         reply.content.clone()
     } else {
@@ -578,6 +612,7 @@ fn one(reply: &Reply, to: Option<&str>, author: Option<&str>, pinned: bool, dept
     };
     let gone = reply.deleted_at.is_some();
     let mine = me.as_deref() == Some(reply.user_id.as_str());
+    let admin = use_user().is_some_and(|user| user.is_admin);
     let owns = me.is_some() && me.as_deref() == author;
     let label = t.s("more-options", "More options");
     let actions = (!gone).then(|| {
@@ -627,6 +662,7 @@ fn one(reply: &Reply, to: Option<&str>, author: Option<&str>, pinned: bool, dept
             data-reply=reply.id.clone()
             data-to=called.clone()
             data-mine=mine.then_some("")
+            data-moderate=(!gone && !mine && admin).then(|| reply.content.clone())
             data-can-hide=owns.then_some("")
             data-can-pin=can_pin.then_some("")
             data-hidden=reply.hidden.then_some("")
@@ -668,10 +704,7 @@ fn one(reply: &Reply, to: Option<&str>, author: Option<&str>, pinned: bool, dept
                     view! { <p class="t-meta post-reply__to">{words}</p> }
                 })}
             <div class="post-reply__text">{crate::ui::post::content(&words, "t-body break-words whitespace-pre-wrap")}</div>
-            {embeds
-                .iter()
-                .map(|(_, src)| view! { <img class="post-reply__media" src=src.clone() alt="" loading="lazy" decoding="async" /> })
-                .collect_view()}
+            {embeds.iter().map(|(url, src)| media(url, src.as_deref())).collect_view()}
             <p class="post-reply__translated" data-translated hidden></p>
             {actions}
             {(!gone).then(|| chips(&reply.reactions))}
@@ -680,16 +713,30 @@ fn one(reply: &Reply, to: Option<&str>, author: Option<&str>, pinned: bool, dept
     .into_any()
 }
 
+/// `ChatMediaEmbed`: a picture a reply links to, itself a link to it.
+fn media(url: &str, src: Option<&str>) -> AnyView {
+    let failed = use_t("shared").s("failed-to-load-media", "Failed to load media");
+    match src {
+        Some(src) => view! {
+            <a href=url.to_owned() target="_blank" rel="noopener noreferrer" class="post-reply__link" data-failed=failed>
+                <img class="post-reply__media" src=src.to_owned() alt="" loading="lazy" decoding="async" />
+            </a>
+        }
+        .into_any(),
+        None => view! { <div class="post-reply__gif" data-tenor=url.to_owned() data-failed=failed></div> }.into_any(),
+    }
+}
+
 /// The posts like this one, asked for after the page.
 pub fn unlocked_asks(address: &Address) -> Vec<String> {
     vec![["/api/rmharks/", &segment(address.query("id").unwrap_or_default())].concat()]
 }
 
-/// What a paid-for post holds, to stand where its lock stood. None for what only React can draw.
+/// What a paid-for post holds, to stand where its lock stood.
 pub fn unlocked(address: &Address, answers: &Answers) -> Option<Drawn> {
     let post: Post = answers.found(0)?;
     let now = now();
-    if !post.can_draw(use_user().as_ref().map(|user| user.id.as_str()), now) {
+    if !post.can_draw() {
         return None;
     }
     let focal = address.query("focal").is_some();
@@ -709,14 +756,13 @@ struct Similar {
 pub fn related(_: &Address, answers: &Answers) -> Option<Drawn> {
     let similar: Similar = answers.found(0)?;
     let t = use_t("feed");
-    let reader = use_user().map(|user| user.id);
     let now = now();
     let badges: Badges = answers.found(1).unwrap_or_default();
     provide_context(std::sync::Arc::new(badges));
     let cards: Vec<_> = similar
         .items
         .iter()
-        .filter(|post| post.can_draw(reader.as_deref(), now))
+        .filter(|post| post.can_draw())
         .map(|post| view! { <PostCard post=post now=now /> })
         .collect();
     let view = (!cards.is_empty()).then(|| {

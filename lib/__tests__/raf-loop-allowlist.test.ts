@@ -181,6 +181,9 @@ const ALLOW = new Set<string>([
   // it draws every other frame after 25 s without a hand, fewer pixels where frames are late, and none at all where that
   // is still too much.
   'lib/planet/planet.ts',
+  // The same globe as large as a desktop's window. Not a loop either: one frame for a pointer that moved, and two before the
+  // ball sets off, so that it is seen where it stands. The compositor moves it.
+  'lib/planet/great/great.ts',
   // The way from page to page (docs/design/epoch.md). Not a loop: a press asks for one frame, so that what follows the
   // answer to it starts after that is on screen, and a new page for two. The space itself is moved by the stylesheet.
   'lib/planet/space/space.ts',

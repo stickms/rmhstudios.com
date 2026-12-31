@@ -319,7 +319,7 @@ COPY --link --exclude=public --exclude=go-services \
      --exclude=server/bot-worker --exclude=server/doctrine-worker \
      --exclude=server/status --exclude=server/vibe-worker \
      --exclude=server/shared \
-     --exclude=web-rs/crates/server --exclude=web-rs/crates/client \
+     --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/live \
      --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
      --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
 
@@ -610,11 +610,15 @@ RUN cargo chef prepare --recipe-path recipe.json
 # (scripts/web-rs/__tests__/web-rs.test.ts).
 COPY components/explore/explore-index.css components/explore/explore-modal.css /src/components/explore/
 COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
+COPY components/reading/reading.css /src/components/reading/
 COPY lib/planet/space/views.json /src/lib/planet/space/
 # The solver and sim the idle takeover compiles in (crates/mjify-sim).
 COPY features/mjify/core/src /src/features/mjify/core/src/
 
 FROM rust-chef AS rust-deps
+# One type for every element of every page, in place of a new one each (Leptos's own switch): the pages compile in a tenth of
+# the time, which was 39 minutes for two hundred of them and grew with each (web-rs/Cargo.toml, `profile.release`).
+ENV RUSTFLAGS="--cfg erase_components"
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
 RUN cargo chef cook --release --locked --recipe-path recipe.json
 
