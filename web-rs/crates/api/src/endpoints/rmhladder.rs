@@ -82,7 +82,7 @@ pub fn company_name(name: &str) -> String {
 }
 
 #[derive(Serialize)]
-struct Ok_ {
+struct Deleted {
     ok: bool,
 }
 
@@ -275,10 +275,10 @@ async fn save_answers(ctx: Ctx, NewBank(new): NewBank) -> Result<reply::Json<Ans
     Ok(reply::Json(Answers { answers: bank(&row)? }))
 }
 
-async fn delete_answers(ctx: Ctx, (): ()) -> Result<reply::Json<Ok_>, Fail> {
+async fn delete_answers(ctx: Ctx, (): ()) -> Result<reply::Json<Deleted>, Fail> {
     let sql = r#"delete from ladder_answer_bank where "userId" = $1"#;
     ctx.db.all("ladderAnswerBank.delete", sql, &[&ctx.me()?.id]).await?;
-    Ok(reply::Json(Ok_ { ok: true }))
+    Ok(reply::Json(Deleted { ok: true }))
 }
 
 /* ---------------------------------------------------------- saved searches */
@@ -426,12 +426,12 @@ impl Input for Which {
     }
 }
 
-async fn delete_search(ctx: Ctx, Which(id): Which) -> Result<reply::Json<Ok_>, Fail> {
+async fn delete_search(ctx: Ctx, Which(id): Which) -> Result<reply::Json<Deleted>, Fail> {
     let sql = r#"delete from ladder_saved_search where id = $1 and "userId" = $2 returning id"#;
     if ctx.db.all("ladderSavedSearch.delete", sql, &[&id, &ctx.me()?.id]).await?.is_empty() {
         return Err(not_found("Not found"));
     }
-    Ok(reply::Json(Ok_ { ok: true }))
+    Ok(reply::Json(Deleted { ok: true }))
 }
 
 /* ------------------------------------------------------- interview reports */
@@ -585,7 +585,7 @@ impl Input for Asked {
 }
 
 #[derive(Serialize)]
-struct Who_ {
+struct Member {
     id: String,
     name: Option<String>,
     image: Option<String>,
@@ -595,8 +595,8 @@ struct Who_ {
 /// `resolveUser`, of the columns `WHO` selects.
 const WHO: &str = r#"u.id, coalesce(p."displayName", u.name), coalesce(p."customImage", u.image), u.username"#;
 
-fn who(row: &Row, from: usize) -> Result<Who_, Fail> {
-    Ok(Who_ {
+fn who(row: &Row, from: usize) -> Result<Member, Fail> {
+    Ok(Member {
         id: row.try_get(from)?,
         name: row.try_get(from + 1)?,
         image: row.try_get(from + 2)?,
@@ -613,7 +613,7 @@ struct Open {
     note: Option<String>,
     spots_left: i64,
     created_at: At,
-    referrer: Who_,
+    referrer: Member,
     my_request: Option<String>,
 }
 
@@ -635,7 +635,7 @@ struct Asking {
     pitch: String,
     status: String,
     created_at: At,
-    applicant: Who_,
+    applicant: Member,
 }
 
 #[derive(Serialize)]
@@ -645,7 +645,7 @@ struct Sent {
     status: String,
     company_name: String,
     roles: String,
-    referrer: Who_,
+    referrer: Member,
 }
 
 #[derive(Serialize)]
