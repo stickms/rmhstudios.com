@@ -9,7 +9,9 @@ use site_ui::address::Address;
 
 use crate::query::Cache;
 use crate::shell::Frame;
-use crate::{views, web};
+#[cfg(feature = "ssr")]
+use crate::views;
+use crate::web;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Route {
@@ -116,7 +118,11 @@ pub fn use_med() -> Med {
 }
 
 #[component]
-pub fn App(seed: Seed) -> impl IntoView {
+pub fn App(
+    seed: Seed,
+    /// The page of a route: [`any_page`] on the server, in the browser only the one that was fetched (`browser.rs`).
+    page: fn(Route) -> AnyView,
+) -> impl IntoView {
     let cache = Cache(Arc::new(seed.cache.into_iter().map(|(k, v)| (k, v.into())).collect()));
     let query = (!seed.query.is_empty()).then_some(seed.query.as_str());
     let (route, address) = matched(&seed.path, query).unwrap_or((Route::Index, Address::default()));
@@ -126,7 +132,14 @@ pub fn App(seed: Seed) -> impl IntoView {
     crate::shell::provide(med);
     #[cfg(feature = "hydrate")]
     crate::browser::follow(med);
-    let page = match route {
+    let page = page(route);
+    view! { <Frame>{page}</Frame> }
+}
+
+/// Every page. Only the server calls it: a call in the browser would put them all in one file.
+#[cfg(feature = "ssr")]
+pub fn any_page(route: Route) -> AnyView {
+    match route {
         Route::Index => view! { <views::index::IndexPage /> }.into_any(),
         Route::Live => view! { <views::live::LivePage /> }.into_any(),
         Route::School => view! { <views::school::SchoolPage /> }.into_any(),
@@ -136,6 +149,5 @@ pub fn App(seed: Seed) -> impl IntoView {
         Route::Stats => view! { <views::stats::StatsPage /> }.into_any(),
         Route::Ask => view! { <views::ask::AskPage /> }.into_any(),
         Route::Practice => view! { <views::practice::PracticePage /> }.into_any(),
-    };
-    view! { <Frame>{page}</Frame> }
+    }
 }

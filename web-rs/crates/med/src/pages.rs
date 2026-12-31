@@ -27,7 +27,7 @@ macro_rules! page {
             kept: $kept,
             script: true,
             bare: true,
-            parts: &["med"],
+            parts: &[concat!("med_", stringify!($module))],
             asks: Some(views::$module::asks),
             member_asks: Some(views::$module::member_asks),
             draw: |address, answers| {
@@ -121,7 +121,7 @@ fn draw(
     let words = Locale::current().words_with("medschools").map(|words| words.replace('<', "\\u003c"));
     let view = view! {
         <div id="med-root">
-            <App seed=seed />
+            <App seed=seed page=crate::app::any_page />
         </div>
         {words.map(|words| view! { <script type="application/json" id="rmh-words" inner_html=words></script> })}
         <script type="application/json" id="med-data" inner_html=block></script>
