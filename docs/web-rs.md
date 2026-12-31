@@ -70,18 +70,11 @@ links, Listen and the reading clock are worked out by the same modules as on Rea
 path is in neither, React answers. That is every other full-screen game and app, a study deck's page and editor,
 `/search`, and the rest of `app/routes/_site/`. They have not moved yet.
 
-Of RMHTube (`web-rs/games/rmhtube`) the landing, `/rmhtube`, and a party's page, `/rmhtube/party/<id>`, are
-Rust's, for a member (Node sends anyone else to sign in). The watch room, `/rmhtube/<code>`, is **React's**: the
-crate's `page.json` names no `under`. The room is written in Rust too (`src/ui/room`, `shim/room.ts`, the watch-party
-games with it) and was tried with two members in Chromium and Firefox on Node's hub. It stays React's for what is left:
-
-| Left                                                                                        | What it takes                              |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| The pop-out window with video and chat (Document Picture-in-Picture); Rust opens video only | A second root for the kit to draw and hear |
-| Vimeo and Twitch never seen playing (they play on neither side on the test machine)         | A machine that can play them               |
-
-`"under": "Watch Room"` in `page.json` turns it on. The reducer, the sync maths, the drift planner and the link rules
-are held to the TypeScript by traces (`pnpm games:traces rmhtube`). A change to any of these pages is made in both.
+RMHTube (`web-rs/games/rmhtube`) is Rust's for a member (Node sends anyone else to sign in): the landing, `/rmhtube`,
+a party's page, `/rmhtube/party/<id>`, and the watch room, `/rmhtube/<code>` (`"under": "Watch Room"` in `page.json`),
+with the watch-party games in it. What is missing or unproven is listed in
+[port-left](./port-left/port-g-tube.md). The reducer, the sync maths, the drift planner and the link rules are held to
+the TypeScript by traces (`pnpm games:traces rmhtube`). A change to any of these pages is made in both.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.

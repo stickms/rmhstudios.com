@@ -1,8 +1,8 @@
-/** What only a browser can say of the RMHTube landing and a party's page (`testing/e2e/rust-games.mjs`). The hub has to be running. */
+/** What only a browser can say of the RMHTube landing, the watch room and a party's page (`testing/e2e/rust-games.mjs`). The hub has to be running. */
 
 const KEPT = 'rmhtube-settings';
 
-/** The room is React's, and on a machine with no hub of the site's own it says so; a transition it did not ask for. */
+/** A machine with no hub of the site's own says so, and a page may say it made a transition it did not ask for. */
 const theirs = (wrong) => {
   const own = wrong.filter((line) => !/Realtime URL is not configured|ViewTransition opt-in disabled/.test(line));
   wrong.splice(0, wrong.length, ...own);
@@ -25,7 +25,9 @@ export default {
     await create(page).click();
     await page.waitForURL(/\/rmhtube\/[A-Z2-9]{6}$/);
     const code = page.url().split('/').pop();
-    // React's room writes its history; the Rust landing reads it back.
+    const answer = await page.request.get(`${base}${game.path}/${code}`);
+    if (!answer.headers()['server-timing']?.startsWith('rust')) wrong.push('React answered the watch room');
+    // The room writes its history; the landing reads it back.
     await page.waitForFunction(([key, code]) => localStorage.getItem(key)?.includes(code), [KEPT, code]);
     // One account has one seat on the hub, so it is the same window that comes back.
     await land();
@@ -54,6 +56,8 @@ export default {
       // Five a day is all the site takes, and a machine that has run this often has had them.
       page.getByRole('alert').waitFor(),
     ]);
+    // The refusal of a sixth, which the alert says.
+    wrong.splice(0, wrong.length, ...wrong.filter((line) => !line.includes('429')));
     theirs(wrong);
   },
 
