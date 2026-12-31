@@ -575,6 +575,9 @@ struct Today {
     schools: Vec<TodaySchool>,
 }
 
+/// A school by its id, and each source's count.
+type Counted = (String, TodaySchool, Vec<(String, i64)>);
+
 async fn today(ctx: Ctx, query: TodayQuery) -> Result<Reply, Fail> {
     let now = At::now();
     let cycle = cycle_arg(site_cycle(&ctx, now, None).await?)?;
@@ -602,7 +605,7 @@ async fn today(ctx: Ctx, query: TodayQuery) -> Result<Reply, Fail> {
         {seen} and c.date = $5::text::date order by s.name collate "en-x-icu", s.id"#
     );
     let rows = ctx.db.all("medCycleCount.ofDay", &sql, &[&cycle, &programs, &degree, &today, &date]).await?;
-    let mut of_school: Vec<(String, TodaySchool, Vec<(String, i64)>)> = Vec::new();
+    let mut of_school: Vec<Counted> = Vec::new();
     for row in &rows {
         let id: String = row.try_get(0)?;
         let source: String = row.try_get(1)?;
@@ -637,7 +640,7 @@ async fn today(ctx: Ctx, query: TodayQuery) -> Result<Reply, Fail> {
             Some(school)
         })
         .collect();
-    schools.sort_by(|a, b| b.count.cmp(&a.count));
+    schools.sort_by_key(|a| std::cmp::Reverse(a.count));
     let is_today = date == today;
     Reply::json(&Today { date: Some(date), is_today, program: query.program, schools })
 }
@@ -979,7 +982,7 @@ async fn summary(ctx: Ctx, SummaryQuery(narrow): SummaryQuery) -> Result<Reply, 
     }
     counts.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.event_type.cmp(&b.event_type)));
     let mut active: Vec<SchoolCount> = by_school.iter().map(|(_, school, _)| school.clone()).collect();
-    active.sort_by(|a, b| b.count.cmp(&a.count));
+    active.sort_by_key(|a| std::cmp::Reverse(a.count));
     active.truncate(5);
 
     let invited: Vec<&LiveSchool> =
@@ -994,7 +997,7 @@ async fn summary(ctx: Ctx, SummaryQuery(narrow): SummaryQuery) -> Result<Reply, 
             Some(SchoolCount { school: (*school).clone(), count })
         })
         .collect();
-    waves.sort_by(|a, b| b.count.cmp(&a.count));
+    waves.sort_by_key(|a| std::cmp::Reverse(a.count));
     waves.truncate(5);
     Reply::json(&Summary { as_of: now, since, counts, waves, active })
 }
