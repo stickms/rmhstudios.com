@@ -1,7 +1,5 @@
 //! The handles an account had, and the two accounts of an impersonation report
-//! (`lib/api/routes/handles.*.server.ts`, `lib/handles`). Filing a report tells the admins, which Rust cannot yet, so
-//! `POST /api/handles/impersonation` is Node's.
-//! So is changing a handle, which has not been compared in full.
+//! (`lib/api/routes/handles.*.server.ts`, `lib/handles`).
 
 use http::Method;
 use serde::Serialize;
@@ -10,14 +8,58 @@ use crate::db::Arg;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, Json};
-use crate::limit::READ;
+use crate::limit::{Limit, READ};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::reply::{Json as Said, Reply};
+use crate::{cache, id};
 
 /// How long a former handle is shown.
 const THIRTY_DAYS: i64 = 30 * 86_400_000;
+const CHANGE: Limit = Limit::new("handle-change", 5.0, 3_600_000).by_member();
+const REPORT: Limit =
+    Limit::new("impersonation-report", 5.0, 3_600_000).by_member().saying("Too many reports. Please slow down.");
+/// `RESERVED_HANDLES`.
+const RESERVED: &[&str] = &[
+    "admin",
+    "api",
+    "auth",
+    "login",
+    "signup",
+    "register",
+    "settings",
+    "profile",
+    "post",
+    "messages",
+    "notifications",
+    "search",
+    "explore",
+    "help",
+    "about",
+    "terms",
+    "privacy",
+    "support",
+    "feedback",
+    "rmh",
+    "rmhstudios",
+    "mod",
+    "moderator",
+    "system",
+    "null",
+    "undefined",
+    "home",
+    "feed",
+    "builds",
+    "games",
+    "blog",
+    "research",
+    "news",
+];
+
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/handles/change", history).limit(READ),
+        endpoint(Method::POST, "/api/handles/change", change).limit(CHANGE),
+        endpoint(Method::POST, "/api/handles/impersonation", report).limit(REPORT),
         endpoint(Method::GET, "/api/handles/history", known_as).for_whom(Who::Unasked).limit(READ),
         endpoint(Method::GET, "/api/handles/impersonation", comparison).for_whom(Who::Admin).limit(READ),
     ]
@@ -311,4 +353,264 @@ async fn comparison(ctx: Ctx, Report(report): Report) -> Result<Reply, Fail> {
     let name_similarity = similarity(name_of(&accused).as_deref(), name_of(&impersonated).as_deref());
     let note = header.map(|(_, note)| note).or(details).unwrap_or_default();
     Reply::json(&Comparison { report_id, note, accused, impersonated, name_similarity, contested_hosts })
+}
+
+struct Wanted(String);
+
+impl Input for Wanted {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        if given.body.as_object().is_none() {
+            return Err(saying(expected("object", Some(given.body))));
+        }
+        let value = given.body.get("handle");
+        let handle = js::trim(value.and_then(Json::as_str).ok_or_else(|| saying(expected("string", value)))?);
+        // Zod counts characters here, not UTF-16 units.
+        match js::points(handle) {
+            0..3 => Err(saying("Too small: expected string to have >=3 characters".to_owned())),
+            3..=20 => Ok(Wanted(handle.to_owned())),
+            _ => Err(saying("Too big: expected string to have <=20 characters".to_owned())),
+        }
+    }
+}
+
+/// `handleSchema`'s first complaint.
+fn refused(handle: &str) -> Option<&'static str> {
+    let letters = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_';
+    if js::points(handle) < 3 {
+        Some("Handle must be at least 3 characters")
+    } else if js::points(handle) > 20 {
+        Some("Handle must be at most 20 characters")
+    } else if !handle.starts_with(|c: char| c.is_ascii_lowercase()) || !handle.chars().all(letters) {
+        Some("Handle must start with a letter and contain only lowercase letters, numbers, and underscores")
+    } else if RESERVED.contains(&handle) {
+        Some("This handle is reserved")
+    } else {
+        None
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Refusal {
+    error: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<&'static str>,
+    reason: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    retry_after_ms: Option<i64>,
+}
+
+fn refusal(status: u16, error: &'static str, code: &'static str, reason: &'static str) -> Result<Reply, Fail> {
+    wait(status, error, code, reason, 0)
+}
+
+fn wait(status: u16, error: &'static str, code: &'static str, reason: &'static str, ms: i64) -> Result<Reply, Fail> {
+    let retry_after_ms = (ms > 0).then_some(ms);
+    let code = (!code.is_empty()).then_some(code);
+    let mut reply = Reply::json(&Refusal { error, code, reason, retry_after_ms })?;
+    reply.status = http::StatusCode::from_u16(status).map_err(Fail::broke)?;
+    if reason == "cooldown" && ms > 0 {
+        reply = reply.header(http::header::RETRY_AFTER, &((ms + 999) / 1000).to_string());
+    }
+    Ok(reply)
+}
+
+fn taken() -> Result<Reply, Fail> {
+    refusal(409, "This handle is already taken", "HANDLE_TAKEN", "taken")
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Changed {
+    handle: String,
+    previous_handle: Option<String>,
+}
+
+/// `changeHandle`.
+async fn change(ctx: Ctx, Wanted(asked): Wanted) -> Result<Reply, Fail> {
+    let next = js::trim(&asked).to_lowercase();
+    if let Some(why) = refused(&next) {
+        return refusal(400, why, "", "invalid");
+    }
+    let me = ctx.me()?;
+    let (member, now) = (me.id.clone(), At::now());
+    let sql = r#"select handle, "handleChangedAt" from "user" where id = $1"#;
+    let Some(row) = ctx.db.one("handle.mine", sql, &[&member]).await? else {
+        return refusal(404, "Account not found", "ACCOUNT_NOT_FOUND", "no-account");
+    };
+    let previous: Option<String> = row.try_get(0)?;
+    let changed: Option<At> = row.try_get(1)?;
+    if previous.as_deref() == Some(next.as_str()) {
+        return refusal(400, "That is already your handle", "HANDLE_UNCHANGED", "unchanged");
+    }
+    let left = changed.map_or(0, |at| (THIRTY_DAYS - (now.0 - at.0)).max(0));
+    if !ctx.is_admin() && left != 0 {
+        let why = "You can only change your handle once every 30 days";
+        return wait(429, why, "HANDLE_COOLDOWN", "cooldown", left);
+    }
+    let sql = r#"select "userId", "createdAt" from handle_change where "oldHandle" = $1
+        order by "createdAt" desc, id asc limit 1"#;
+    if let Some(row) = ctx.db.one("handle.releases", sql, &[&next]).await? {
+        let (whose, at): (String, At) = (row.try_get(0)?, row.try_get(1)?);
+        if whose != member && now.0 - at.0 < THIRTY_DAYS {
+            let why = "That handle was released recently and is not available yet";
+            let left = (THIRTY_DAYS - (now.0 - at.0)).max(0);
+            return wait(409, why, "HANDLE_RECLAIM_BLOCKED", "reclaim-blocked", left);
+        }
+    }
+    let previous = previous.filter(|handle| !handle.is_empty());
+    let written = async {
+        let tx = ctx.db.begin().await?;
+        let sql = r#"select id from "user" where handle = $1"#;
+        if let Some(row) = tx.one("handle.holder", sql, &[&next]).await?
+            && row.try_get::<_, String>(0)? != member
+        {
+            return Ok::<_, Fail>(false);
+        }
+        let sql = r#"update "user" set handle = $2, "handleChangedAt" = $3, "updatedAt" = $3 where id = $1
+            returning id"#;
+        let args: [&dyn Arg; 3] = [&member, &next, &now];
+        tx.must("handle.set", sql, &args).await?;
+        if let Some(previous) = &previous {
+            let sql = r#"insert into handle_change (id, "userId", "oldHandle", "newHandle") values ($1, $2, $3, $4)"#;
+            let row = id::cuid();
+            let args: [&dyn Arg; 4] = [&row, &member, previous, &next];
+            tx.all("handle.record", sql, &args).await?;
+        }
+        tx.commit().await?;
+        Ok(true)
+    };
+    match written.await {
+        Ok(true) => {}
+        Ok(false) => return taken(),
+        Err(fail) if fail.is_unique_violation() => return taken(),
+        Err(fail) => return Err(fail),
+    }
+    if let Some(previous) = &previous {
+        // `recordSecurityEvent`: without a request there is no device and no address. Never fails the change.
+        let detail = serde_json::json!({ "oldHandle": previous, "newHandle": next }).to_string();
+        let sql =
+            r#"insert into security_event ("userId", kind, detail) values ($1, 'handle_changed', $2::text::jsonb)"#;
+        if let Err(error) = ctx.db.all("handle.security", sql, &[&member, &detail]).await {
+            eprintln!("[api] security log: {error:?}");
+        }
+    }
+    ctx.cache.drop_key(&cache::display_key(&member)).await;
+    ctx.cache.drop_key(&format!("{{profile-miss}}:{next}")).await;
+    Reply::json(&Changed { handle: next, previous_handle: previous })
+}
+
+struct Accusation {
+    accused: String,
+    /// The handle, or else the id.
+    handle: Option<String>,
+    member: Option<String>,
+    note: String,
+}
+
+impl Input for Accusation {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = given.body;
+        if body.as_object().is_none() {
+            return Err(saying(expected("object", Some(body))));
+        }
+        // Zod counts characters, not UTF-16 units.
+        let counted = |value: Option<&Json>, trim: bool, least: usize, most: usize| {
+            let text = value.and_then(Json::as_str).ok_or_else(|| saying(expected("string", value)))?;
+            let text = if trim { js::trim(text) } else { text };
+            match js::points(text) {
+                length if length < least => {
+                    Err(saying(format!("Too small: expected string to have >={least} characters")))
+                }
+                length if length > most => Err(saying(format!("Too big: expected string to have <={most} characters"))),
+                _ => Ok(text.to_owned()),
+            }
+        };
+        let optional = |name: &str, trim: bool, least: usize, most: usize| match body.get(name) {
+            None => Ok(None),
+            value => counted(value, trim, least, most).map(Some),
+        };
+        let accused = counted(body.get("accusedUserId"), false, 1, 64)?;
+        let member = optional("impersonatedUserId", false, 1, 64)?;
+        let handle = optional("impersonatedHandle", true, 1, 21)?
+            .map(|handle| handle.strip_prefix('@').unwrap_or(&handle).to_lowercase());
+        let note = optional("note", true, 0, 700)?.unwrap_or_default();
+        if member.is_none() == handle.is_none() {
+            return Err(saying("Send either impersonatedUserId or impersonatedHandle".to_owned()));
+        }
+        Ok(Accusation { accused, handle, member, note })
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Filed {
+    success: bool,
+    report_id: String,
+    already_reported: bool,
+}
+
+/// `fileImpersonationReport`, and `notifyAdminsOfReview` for a new one.
+async fn report(ctx: Ctx, asked: Accusation) -> Result<Reply, Fail> {
+    let reporter = ctx.me()?.id.clone();
+    let accused = ctx.db.one("handle.accused", r#"select id from "user" where id = $1"#, &[&asked.accused]).await?;
+    let impersonated = match (&asked.handle, &asked.member) {
+        (Some(handle), _) => {
+            ctx.db.one("handle.impersonated", r#"select id, handle from "user" where handle = $1"#, &[handle]).await?
+        }
+        (None, Some(member)) => {
+            ctx.db.one("handle.impersonated", r#"select id, handle from "user" where id = $1"#, &[member]).await?
+        }
+        (None, None) => None,
+    };
+    let (Some(accused), Some(impersonated)) = (accused, impersonated) else {
+        return Ok(Reply::code(404, "IMPERSONATION_UNKNOWN", "We could not find that account"));
+    };
+    let accused: String = accused.try_get(0)?;
+    let (impersonated, handle): (String, Option<String>) = (impersonated.try_get(0)?, impersonated.try_get(1)?);
+    if accused == impersonated || accused == reporter {
+        let why = "Choose a different account: an account cannot be reported for being itself, and you cannot report \
+            your own";
+        return Ok(Reply::code(400, "IMPERSONATION_SELF", why));
+    }
+    let tx = ctx.db.begin().await?;
+    let lock = format!("impersonation-report:{reporter}:{accused}");
+    tx.all("handle.reportLock", "select pg_advisory_xact_lock(hashtext($1))::text", &[&lock]).await?;
+    let sql = r#"select id from content_report where "reporterId" = $1 and "entityType" = 'impersonation'
+        and "entityId" = $2 and status::text in ('PENDING', 'REVIEWING') limit 1"#;
+    if let Some(row) = tx.one("handle.openReport", sql, &[&reporter, &accused]).await? {
+        let report_id = row.try_get(0)?;
+        tx.commit().await?;
+        return Reply::json(&Filed { success: true, report_id, already_reported: true });
+    }
+    let named = handle.filter(|handle| !handle.is_empty()).map(|handle| format!("@{handle} ")).unwrap_or_default();
+    let header = format!("[impersonating] {named}(id: {impersonated})");
+    let note = js::trim(&asked.note);
+    let details = if note.is_empty() { header } else { format!("{header}\n\n{note}") };
+    let details = js::head(&details, 1000).to_owned();
+    let report_id = id::cuid();
+    let sql = r#"insert into content_report (id, "reporterId", "entityType", "entityId", reason, details, "targetUserId")
+        values ($1, $2, 'impersonation', $3, 'OTHER', $4, $3)"#;
+    let args: [&dyn Arg; 4] = [&report_id, &reporter, &accused, &details];
+    tx.all("handle.fileReport", sql, &args).await?;
+    tx.commit().await?;
+    match ctx.db.all("handle.admins", r#"select id from "user" where "isAdmin""#, &[]).await {
+        Ok(admins) => {
+            for row in admins {
+                let admin: String = row.try_get(0)?;
+                let notice = Notice {
+                    entity: Some(("admin-review", "reports")),
+                    preview: Preview::key("admin-review-impersonation", vec![]),
+                    link: Some("/admin/reports"),
+                    dedupe_unread: true,
+                    ..Notice::new(&admin, Type::System)
+                };
+                notify::create(&ctx.app, &notice).await;
+            }
+        }
+        Err(error) => eprintln!("[api] admin review: {error:?}"),
+    }
+    Reply::json(&Filed { success: true, report_id, already_reported: false })
 }

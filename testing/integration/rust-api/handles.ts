@@ -63,10 +63,33 @@ const seeded = (world: World) => [
   `/api/handles/history?userId=${"a".repeat(65)}`,
 ];
 
+const handleRows = ({ ids }: World) => [
+  {
+    text: `select id, handle, "handleChangedAt" is null as never from "user" where id = any($1) order by id`,
+    values: [Object.values(ids)],
+  },
+  {
+    text: `select "userId", "oldHandle", "newHandle" from handle_change where "userId" = any($1)
+      order by "userId", "oldHandle", "newHandle"`,
+    values: [Object.values(ids)],
+  },
+  { text: `select * from handle_events($1)`, values: [Object.values(ids)] },
+];
+
 export const handles: Domain = {
   name: "handles",
   async seed(world) {
     const { db, ids } = world;
+    // Both servers write these after they have answered. A statement inside a function sees what was written while
+    // it waited.
+    await db.query(`create or replace function handle_events(who text[]) returns table (j text)
+      language plpgsql volatile as $$ begin perform pg_sleep(0.15);
+      return query select concat_ws('|', "userId", kind, device, "ipHash", detail::text) from security_event
+        where "userId" = any(who) order by 1; end $$`);
+    await db.query(`create or replace function handle_notices() returns table (j text)
+      language plpgsql volatile as $$ begin perform pg_sleep(0.15);
+      return query select concat_ws('|', "userId", type::text, "entityId", preview, "previewKey", link)
+        from notification where "entityType" = 'admin-review' order by 1; end $$`);
     await put(world);
     await insert(db, "user", [
       {
@@ -170,6 +193,107 @@ export const handles: Domain = {
         ),
         "/api/handles/impersonation",
         `/api/handles/impersonation?reportId=${"a".repeat(65)}`,
+      ],
+    },
+    {
+      endpoint: "POST /api/handles/change",
+      paths: ["/api/handles/change"],
+      before: (world) => put(world),
+      // The time left of a released name is counted from the clock.
+      unstable: ["retryAfterMs"],
+      bodies: (world) => [
+        ...["new_one", "frozen", "thawed", "back"].map((name) => ({
+          handle: tag(world, name),
+        })),
+        { handle: ` ${tag(world, "New_Case").toUpperCase()} ` },
+        { handle: own(world, "member") },
+        { handle: own(world, "other") },
+        { handle: "admin" },
+        { handle: "ab" },
+        { handle: "1abc" },
+        { handle: "a".repeat(21) },
+        { handle: "has space" },
+        { handle: 5 },
+        {},
+        [],
+        "{",
+      ],
+      rows: handleRows,
+    },
+    {
+      endpoint: "POST /api/handles/change",
+      paths: ["/api/handles/change"],
+      // Only these two changed lately: the check of the limit asks as `other`, whose own 429 would be taken for it.
+      async before(world) {
+        await put(world);
+        await world.db.query(
+          `update "user" set "handleChangedAt" = $2 where id = any($1)`,
+          [[world.ids.member, world.ids.admin], ago(3)],
+        );
+      },
+      readers: ["member", "admin"],
+      bodies: (world) => [{ handle: tag(world, "new_one") }],
+      // The time left is counted from the clock.
+      unstable: ["retryAfterMs"],
+      rows: handleRows,
+    },
+    {
+      endpoint: "POST /api/handles/impersonation",
+      paths: ["/api/handles/impersonation"],
+      async before(world) {
+        const all = Object.values(world.ids);
+        await world.db.query(
+          `delete from content_report where "reporterId" = any($1) and id not like $2`,
+          [all, `${world.ids.member}-handle-%`],
+        );
+        await world.db.query(
+          `delete from notification where "entityType" = 'admin-review'`,
+        );
+        await put(world);
+      },
+      bodies: (world) => [
+        {
+          accusedUserId: world.ids.other,
+          impersonatedHandle: `@${own(world, "member").toUpperCase()}`,
+          note: ' they "copied" me 🎈 ',
+        },
+        {
+          accusedUserId: world.ids.other,
+          impersonatedUserId: world.ids.member,
+        },
+        {
+          accusedUserId: world.ids.member,
+          impersonatedUserId: world.ids.other,
+        },
+        {
+          accusedUserId: world.ids.other,
+          impersonatedUserId: world.ids.other,
+        },
+        { accusedUserId: "nobody", impersonatedUserId: world.ids.member },
+        { accusedUserId: world.ids.other, impersonatedHandle: "nobody_here" },
+        {
+          accusedUserId: world.ids.other,
+          impersonatedUserId: world.ids.member,
+          impersonatedHandle: "x",
+        },
+        { accusedUserId: world.ids.other },
+        {
+          accusedUserId: world.ids.other,
+          impersonatedUserId: world.ids.member,
+          note: "n".repeat(701),
+        },
+        { impersonatedHandle: "x" },
+        "[]",
+      ],
+      // A new report's id is made by the server.
+      unstable: ["reportId"],
+      rows: (world) => [
+        {
+          text: `select "reporterId", "entityType", "entityId", reason, details, "targetUserId", status
+            from content_report where "reporterId" = any($1) order by "reporterId", "entityId", details`,
+          values: [Object.values(world.ids)],
+        },
+        { text: `select * from handle_notices()` },
       ],
     },
   ],
