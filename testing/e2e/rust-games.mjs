@@ -41,7 +41,7 @@ const games = readdirSync(GAMES)
       more: more.map((page) => page.path),
       // A ground the reader's theme gives is no one colour.
       ground: own.ground.startsWith('#') ? own.ground : null,
-      back: own.app?.back ?? '/games',
+      back: own.back ?? own.app?.back ?? '/games',
       members: own.members ?? false,
       waits: pages.some((page) => page.path === path && waits(page)),
     };

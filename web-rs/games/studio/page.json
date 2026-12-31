@@ -3,5 +3,6 @@
   "ink": "#f1f2f4",
   "members": true,
   "unless": "share",
+  "back": "",
   "most": 300
 }
