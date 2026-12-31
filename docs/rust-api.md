@@ -206,14 +206,15 @@ a commit of its own, and tells the others.
 The same rows and the same words as the TypeScript, so an endpoint that does one of these need not stay Node's for it.
 Do not write a second one: what is missing belongs in these files.
 
-| TypeScript                                                            | Rust (`site_api`, `crates/api/src/`)                               |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `awardCoins`                                                          | `coins::award`                                                     |
-| `creditCoins`, `debitCoins`, `transferCoins` with `tx`                | `coins::credit`, `debit`, `transfer`                               |
-| the same without `tx`, `onlyIfBalanceBelow`                           | `coins::credit_now`, `debit_now`, `transfer_now`, `top_up`         |
-| `createNotification`, `removeNotification`, `dispatch`                | `notify::create`, `remove`, `dispatch`                             |
-| `adjustNotifUnread`, `invalidateNotificationPrefs`                    | `notify::adjust_unread`, `forget_preferences`                      |
-| `feedEventBus.publish`, the other buses                               | `bus::publish(app, "feed", &format!("user:{id}"), &event)`         |
+| TypeScript                                             | Rust (`site_api`, `crates/api/src/`)                       |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| `awardCoins`                                           | `coins::award`                                             |
+| `creditCoins`, `debitCoins`, `transferCoins` with `tx` | `coins::credit`, `debit`, `transfer`                       |
+| the same without `tx`, `onlyIfBalanceBelow`            | `coins::credit_now`, `debit_now`, `transfer_now`, `top_up` |
+| `createNotification`, `removeNotification`, `dispatch` | `notify::create`, `remove`, `dispatch`                     |
+| `adjustNotifUnread`, `invalidateNotificationPrefs`     | `notify::adjust_unread`, `forget_preferences`              |
+| `sendEmail`, `sendEmailBatch`, `sendOnce`              | `mail::send`, `send_batch`, `send_once`                    |
+| `feedEventBus.publish`, the other buses                | `bus::publish(app, "feed", &format!("user:{id}"), &event)` |
 
 ### Coins
 

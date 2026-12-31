@@ -8,8 +8,10 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use site_api::coins::{self, Kind, Move};
 use site_api::notify::{self, Category, Notice, Param, Preview, Type};
-use site_api::push;
 use site_api::{Api, App, Build, Security};
+use site_api::{mail, push};
+
+type Headers = std::collections::BTreeMap<String, String>;
 
 fn text<'a>(call: &'a Value, name: &str) -> Option<&'a str> {
     call.get(name).and_then(Value::as_str)
@@ -116,6 +118,36 @@ async fn call(app: Arc<App>, call: Value) -> Value {
             let body = push::seal(said("p256dh"), said("auth"), said("payload").as_bytes()).expect("sealed");
             let line = vapid.authorization(said("audience"), site_api::js::At::now()).expect("signed");
             json!({ "body": body, "authorization": line })
+        }
+        "mail" | "batch" => {
+            let headers = |mail: &Value| serde_json::from_value::<Headers>(mail["headers"].clone()).ok();
+            let mails = call["mails"].as_array().cloned().unwrap_or_default();
+            let kept: Vec<Option<Headers>> = mails.iter().map(headers).collect();
+            let built: Vec<mail::Mail<'_>> = mails
+                .iter()
+                .zip(&kept)
+                .map(|(one, headers)| mail::Mail {
+                    to: text(one, "to").unwrap_or_default(),
+                    subject: text(one, "subject").unwrap_or_default(),
+                    html: text(one, "html").unwrap_or_default(),
+                    text: text(one, "text"),
+                    headers: headers.as_ref(),
+                })
+                .collect();
+            if call["do"] == "batch" {
+                json!(mail::send_batch(&built).await)
+            } else if let Some(dedupe) = text(&call, "dedupeKey") {
+                let kind = match text(&call, "kind") {
+                    Some("security") => mail::Delivery::Security,
+                    Some("digest") => mail::Delivery::Digest,
+                    Some("campaign") => mail::Delivery::Campaign,
+                    _ => mail::Delivery::Service,
+                };
+                let sent = mail::send_once(&app, user, kind, dedupe, &built[0]).await;
+                json!(format!("{sent:?}").to_lowercase())
+            } else {
+                json!(mail::send(&built[0]).await)
+            }
         }
         "remove" => {
             let types =

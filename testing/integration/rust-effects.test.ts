@@ -24,20 +24,53 @@ interface Case {
   steps: Call[][];
 }
 
-const RUNNER = join(import.meta.dirname, "../../web-rs/target/debug/examples/effects");
+const RUNNER = join(
+  import.meta.dirname,
+  "../../web-rs/target/debug/examples/effects",
+);
 const run = `${Date.now().toString(36)}`;
 const MEMBERS = ["a", "b", "c"];
 
-const notice = (notice: Call): Call => ({ do: "notify", notice: { userId: "@a", actorId: "@b", type: "LIKE", ...notice } });
-const like = (more: Call = {}) => notice({ entityType: "rmhark", entityId: "p1", preview: "Hello “you” 👋", link: "/p/1", dedupeUnread: true, ...more });
-const coins = (user: string, amount: number) => ({ user_profile: [{ id: `prof-${user}`, userId: user, coins: amount, updatedAt: new Date(0).toISOString() }] });
+const notice = (notice: Call): Call => ({
+  do: "notify",
+  notice: { userId: "@a", actorId: "@b", type: "LIKE", ...notice },
+});
+const like = (more: Call = {}) =>
+  notice({
+    entityType: "rmhark",
+    entityId: "p1",
+    preview: "Hello “you” 👋",
+    link: "/p/1",
+    dedupeUnread: true,
+    ...more,
+  });
+const coins = (user: string, amount: number) => ({
+  user_profile: [
+    {
+      id: `prof-${user}`,
+      userId: user,
+      coins: amount,
+      updatedAt: new Date(0).toISOString(),
+    },
+  ],
+});
 const now = () => new Date().toISOString();
 
 const cases: Case[] = [
   {
     name: "an award, its repeat, and two at once with one key",
     steps: [
-      [{ do: "award", user: "@a", amount: 25, key: "@a:k1", note: "A quest", entityType: "quest", entityId: "q1" }],
+      [
+        {
+          do: "award",
+          user: "@a",
+          amount: 25,
+          key: "@a:k1",
+          note: "A quest",
+          entityType: "quest",
+          entityId: "q1",
+        },
+      ],
       [{ do: "award", user: "@a", amount: 25, key: "@a:k1" }],
       [
         { do: "award", user: "@b", amount: 7, key: "@b:k2" },
@@ -45,7 +78,15 @@ const cases: Case[] = [
       ],
       [{ do: "award", user: "@a", amount: 0 }],
       [{ do: "award", user: "@a", amount: -5 }],
-      [{ do: "credit", user: "@a", amount: 3, type: "ADMIN", note: "x".repeat(300) }],
+      [
+        {
+          do: "credit",
+          user: "@a",
+          amount: 3,
+          type: "ADMIN",
+          note: "x".repeat(300),
+        },
+      ],
     ],
   },
   {
@@ -76,7 +117,17 @@ const cases: Case[] = [
     name: "a transfer with a fee, and too little",
     seed: coins("@a", 50),
     steps: [
-      [{ do: "transfer", user: "@a", to: "@b", amount: 40, fee: 4, type: "MARKET", key: "@a:t1" }],
+      [
+        {
+          do: "transfer",
+          user: "@a",
+          to: "@b",
+          amount: 40,
+          fee: 4,
+          type: "MARKET",
+          key: "@a:t1",
+        },
+      ],
       [{ do: "transfer", user: "@a", to: "@b", amount: 40 }],
       [{ do: "transfer", user: "@a", to: "@a", amount: 1 }],
       [{ do: "transfer", user: "@a", to: "@b", amount: 5, fee: 5 }],
@@ -97,7 +148,16 @@ const cases: Case[] = [
     name: "after a password reset nothing goes to another member",
     seed: {
       ...coins("@a", 100),
-      admin_audit_log: [{ id: "audit-@a", adminId: "@a", action: "account.recovery.completed", targetType: "user", targetId: "@a", createdAt: now() }],
+      admin_audit_log: [
+        {
+          id: "audit-@a",
+          adminId: "@a",
+          action: "account.recovery.completed",
+          targetType: "user",
+          targetId: "@a",
+          createdAt: now(),
+        },
+      ],
     },
     steps: [
       [{ do: "transfer", user: "@a", to: "@b", amount: 10 }],
@@ -120,12 +180,29 @@ const cases: Case[] = [
   },
   {
     name: "a member who excluded themself",
-    seed: { ...coins("@a", 1000), user_play_limits: [{ userId: "@a", selfExcludedUntil: "2099-01-01T00:00:00.000Z", updatedAt: now() }] },
-    steps: [[{ do: "debit", user: "@a", amount: 1, type: "WAGER" }], [{ do: "debit", user: "@a", amount: 1 }]],
+    seed: {
+      ...coins("@a", 1000),
+      user_play_limits: [
+        {
+          userId: "@a",
+          selfExcludedUntil: "2099-01-01T00:00:00.000Z",
+          updatedAt: now(),
+        },
+      ],
+    },
+    steps: [
+      [{ do: "debit", user: "@a", amount: 1, type: "WAGER" }],
+      [{ do: "debit", user: "@a", amount: 1 }],
+    ],
   },
   {
     name: "the monthly budget holds two spends at once, and says when eight tenths are gone",
-    seed: { ...coins("@a", 1000), user_play_limits: [{ userId: "@a", monthlySpendCap: 100, updatedAt: now() }] },
+    seed: {
+      ...coins("@a", 1000),
+      user_play_limits: [
+        { userId: "@a", monthlySpendCap: 100, updatedAt: now() },
+      ],
+    },
     steps: [
       [{ do: "debit", user: "@a", amount: 50 }],
       [
@@ -142,7 +219,16 @@ const cases: Case[] = [
     steps: [
       [like()],
       [like({ preview: "Changed" })],
-      [{ do: "remove", user: "@a", actor: "@b", type: "LIKE", entityType: "rmhark", entityId: "p1" }],
+      [
+        {
+          do: "remove",
+          user: "@a",
+          actor: "@b",
+          type: "LIKE",
+          entityType: "rmhark",
+          entityId: "p1",
+        },
+      ],
       [like()],
       [like({ actorId: "@c" })],
       [notice({ actorId: "@a" })],
@@ -152,79 +238,243 @@ const cases: Case[] = [
     name: "one row for a thread whoever writes, and a preview that is too long",
     steps: [
       [like({ type: "MENTION", dedupeAnyActor: true })],
-      [like({ type: "MENTION", dedupeAnyActor: true, actorId: "@c", link: "/p/2", preview: "Later" })],
+      [
+        like({
+          type: "MENTION",
+          dedupeAnyActor: true,
+          actorId: "@c",
+          link: "/p/2",
+          preview: "Later",
+        }),
+      ],
       [notice({ type: "COMMENT", preview: "é".repeat(400) })],
-      [like({ type: "MENTION", dedupeAnyActor: true, preview: "é".repeat(400) })],
+      [
+        like({
+          type: "MENTION",
+          dedupeAnyActor: true,
+          preview: "é".repeat(400),
+        }),
+      ],
     ],
   },
   {
     name: "what was turned off, and what cannot be",
-    seed: { notification_preference: [{ userId: "@a", likes: false, system: false, matrix: { economy: { inapp: false } } }] },
+    seed: {
+      notification_preference: [
+        {
+          userId: "@a",
+          likes: false,
+          system: false,
+          matrix: { economy: { inapp: false } },
+        },
+      ],
+    },
     steps: [
       [like()],
       [notice({ type: "FOLLOW" })],
-      [notice({ type: "SYSTEM", entityType: "tip", entityId: "1", category: "economy" })],
-      [notice({ type: "SYSTEM", entityType: "moderation", entityId: "1", actorId: null, key: "coins-added", params: { amount: 1500, reason: "a {{reason}}" } })],
-      [notice({ type: "SYSTEM", entityType: "other", entityId: "1", preview: "Muted" })],
+      [
+        notice({
+          type: "SYSTEM",
+          entityType: "tip",
+          entityId: "1",
+          category: "economy",
+        }),
+      ],
+      [
+        notice({
+          type: "SYSTEM",
+          entityType: "moderation",
+          entityId: "1",
+          actorId: null,
+          key: "coins-added",
+          params: { amount: 1500, reason: "a {{reason}}" },
+        }),
+      ],
+      [
+        notice({
+          type: "SYSTEM",
+          entityType: "other",
+          entityId: "1",
+          preview: "Muted",
+        }),
+      ],
     ],
   },
   {
     name: "a block in either direction",
-    seed: { user_block: [{ id: "block-@a", blockerId: "@b", blockedId: "@a" }] },
+    seed: {
+      user_block: [{ id: "block-@a", blockerId: "@b", blockedId: "@a" }],
+    },
     steps: [
       [like()],
       [notice({ type: "SYSTEM", entityType: "security", entityId: "1" })],
-      [{ do: "dispatch", notice: { userId: "@a", actorId: "@b", type: "SYSTEM", category: "economy", preview: "no" } }],
+      [
+        {
+          do: "dispatch",
+          notice: {
+            userId: "@a",
+            actorId: "@b",
+            type: "SYSTEM",
+            category: "economy",
+            preview: "no",
+          },
+        },
+      ],
     ],
   },
   {
     name: "a conversation that is muted or for mentions only",
     seed: {
       conversation_pref: [
-        { userId: "@a", scopeKey: "post:muted", muteUntil: "2099-01-01T00:00:00.000Z", updatedAt: now() },
-        { userId: "@a", scopeKey: "post:mentions", mentionsOnly: true, updatedAt: now() },
-        { userId: "@a", scopeKey: "post:over", muteUntil: "2001-01-01T00:00:00.000Z", updatedAt: now() },
+        {
+          userId: "@a",
+          scopeKey: "post:muted",
+          muteUntil: "2099-01-01T00:00:00.000Z",
+          updatedAt: now(),
+        },
+        {
+          userId: "@a",
+          scopeKey: "post:mentions",
+          mentionsOnly: true,
+          updatedAt: now(),
+        },
+        {
+          userId: "@a",
+          scopeKey: "post:over",
+          muteUntil: "2001-01-01T00:00:00.000Z",
+          updatedAt: now(),
+        },
       ],
     },
     steps: [
       [notice({ type: "COMMENT", conversationKey: "post:muted" })],
-      [notice({ type: "COMMENT", conversationKey: "post:mentions", entityType: "rmhark", entityId: "1" })],
-      [notice({ type: "COMMENT", conversationKey: "post:mentions", addressed: true, entityType: "rmhark", entityId: "2" })],
+      [
+        notice({
+          type: "COMMENT",
+          conversationKey: "post:mentions",
+          entityType: "rmhark",
+          entityId: "1",
+        }),
+      ],
+      [
+        notice({
+          type: "COMMENT",
+          conversationKey: "post:mentions",
+          addressed: true,
+          entityType: "rmhark",
+          entityId: "2",
+        }),
+      ],
       [notice({ type: "MENTION", conversationKey: "post:mentions" })],
-      [notice({ type: "COMMENT", conversationKey: "post:over", entityType: "rmhark", entityId: "3" })],
-      [{ do: "dispatch", notice: { userId: "@a", type: "COMMENT", category: "replies", conversationKey: "post:muted" } }],
+      [
+        notice({
+          type: "COMMENT",
+          conversationKey: "post:over",
+          entityType: "rmhark",
+          entityId: "3",
+        }),
+      ],
+      [
+        {
+          do: "dispatch",
+          notice: {
+            userId: "@a",
+            type: "COMMENT",
+            category: "replies",
+            conversationKey: "post:muted",
+          },
+        },
+      ],
     ],
   },
   {
     name: "quiet hours hold the push, and the gateway heeds the grid",
-    seed: { notification_preference: [{ userId: "@a", quietStart: 0, quietEnd: 1439, tz: "europe/BERLIN", matrix: { follows: { push: false }, events: { inapp: false } } }] },
+    seed: {
+      notification_preference: [
+        {
+          userId: "@a",
+          quietStart: 0,
+          quietEnd: 1439,
+          tz: "europe/BERLIN",
+          matrix: { follows: { push: false }, events: { inapp: false } },
+        },
+      ],
+    },
     steps: [
       [like({ preview: "Held" })],
       [notice({ type: "FOLLOW", entityType: "user", entityId: "u" })],
       [notice({ type: "REPOST", preview: null })],
-      [{ do: "dispatch", notice: { userId: "@a", type: "SYSTEM", category: "events", entityType: "event", entityId: "e1", key: "event-starts-soon", params: { title: "Game night" }, link: "/events/1", groupKey: "event:e1" } }],
-      [{ do: "dispatch", notice: { userId: "@a", type: "SYSTEM", category: "system", preview: "Now", skipPush: false }, critical: true }],
-      [{ do: "dispatch", notice: { userId: "@a", type: "SYSTEM", category: "follows" } }],
+      [
+        {
+          do: "dispatch",
+          notice: {
+            userId: "@a",
+            type: "SYSTEM",
+            category: "events",
+            entityType: "event",
+            entityId: "e1",
+            key: "event-starts-soon",
+            params: { title: "Game night" },
+            link: "/events/1",
+            groupKey: "event:e1",
+          },
+        },
+      ],
+      [
+        {
+          do: "dispatch",
+          notice: {
+            userId: "@a",
+            type: "SYSTEM",
+            category: "system",
+            preview: "Now",
+            skipPush: false,
+          },
+          critical: true,
+        },
+      ],
+      [
+        {
+          do: "dispatch",
+          notice: { userId: "@a", type: "SYSTEM", category: "follows" },
+        },
+      ],
     ],
   },
 ];
 
-const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, options: "-c timezone=UTC" });
+const db = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  options: "-c timezone=UTC",
+});
 afterAll(() => db.end());
 
 /** The case with its own members, for one side. */
 function named<T>(value: T, side: string, index: number): T {
   return JSON.parse(
-    JSON.stringify(value).replace(/@([abc])/g, (_m, who) => `eff-${run}-${index}-${side}-${who}`),
+    JSON.stringify(value).replace(
+      /@([abc])/g,
+      (_m, who) => `eff-${run}-${index}-${side}-${who}`,
+    ),
   );
 }
 
 async function seed(one: Case, side: string, index: number) {
   for (const who of MEMBERS) {
     const id = named(`@${who}`, side, index);
-    await insert(db, "user", [{ id, email: `${id}@example.test`, name: who, updatedAt: now(), createdAt: now(), emailVerified: false }]);
+    await insert(db, "user", [
+      {
+        id,
+        email: `${id}@example.test`,
+        name: who,
+        updatedAt: now(),
+        createdAt: now(),
+        emailVerified: false,
+      },
+    ]);
   }
-  for (const [table, rows] of Object.entries(one.seed ?? {})) await insert(db, table, named(rows, side, index));
+  for (const [table, rows] of Object.entries(one.seed ?? {}))
+    await insert(db, table, named(rows, side, index));
 }
 
 const SNAPSHOT: Record<string, string> = {
@@ -240,7 +490,9 @@ async function snapshot(side: string, index: number) {
   const mine = `eff-${run}-${index}-${side}-%`;
   for (const [name, sql] of Object.entries(SNAPSHOT)) {
     const { rows } = await db.query(sql, [mine]);
-    out[name] = rows.map((row) => JSON.stringify(row).replaceAll(`-${index}-${side}-`, "-")).sort();
+    out[name] = rows
+      .map((row) => JSON.stringify(row).replaceAll(`-${index}-${side}-`, "-"))
+      .sort();
   }
   return out;
 }
@@ -252,7 +504,9 @@ async function node(one: Case, index: number): Promise<unknown[]> {
   const { dispatch } = await import("@/lib/notify/dispatch.server");
   const { notice: noticed } = await import("@/lib/notifications/notice-keys");
 
-  const moved = async (work: Promise<{ applied: boolean; replayed: boolean }>) => {
+  const moved = async (
+    work: Promise<{ applied: boolean; replayed: boolean }>,
+  ) => {
     try {
       const { applied, replayed } = await work;
       return { applied, replayed };
@@ -277,23 +531,45 @@ async function node(one: Case, index: number): Promise<unknown[]> {
       case "debit":
         return moved(ledger.debitCoins(c.user, c.amount, opts));
       case "transfer":
-        return moved(ledger.transferCoins(c.user, c.to, c.amount, { ...opts, fee: c.fee }));
+        return moved(
+          ledger.transferCoins(c.user, c.to, c.amount, { ...opts, fee: c.fee }),
+        );
       case "topUp":
-        return moved(ledger.creditCoins(c.user, c.amount, { ...opts, onlyIfBalanceBelow: c.below }));
+        return moved(
+          ledger.creditCoins(c.user, c.amount, {
+            ...opts,
+            onlyIfBalanceBelow: c.below,
+          }),
+        );
       case "remove":
-        await notifications.removeNotification({ userId: c.user, actorId: c.actor, type: c.type, entityType: c.entityType, entityId: c.entityId });
+        await notifications.removeNotification({
+          userId: c.user,
+          actorId: c.actor,
+          type: c.type,
+          entityType: c.entityType,
+          entityId: c.entityId,
+        });
         return null;
       default: {
         const { key, params, ...given } = c.notice;
-        const input = { ...given, preview: key ? noticed(key, params) : given.preview };
+        const input = {
+          ...given,
+          preview: key ? noticed(key, params) : given.preview,
+        };
         if (c.do === "notify") return notifications.deliverNotification(input);
-        await dispatch({ ...input, scopeKey: given.conversationKey, isMention: given.addressed, urgency: c.critical ? "critical" : "normal" });
+        await dispatch({
+          ...input,
+          scopeKey: given.conversationKey,
+          isMention: given.addressed,
+          urgency: c.critical ? "critical" : "normal",
+        });
         return null;
       }
     }
   };
   const results = [];
-  for (const step of named(one.steps, "n", index)) results.push(await Promise.all(step.map(call)));
+  for (const step of named(one.steps, "n", index))
+    results.push(await Promise.all(step.map(call)));
   // What Node does without waiting for it.
   await new Promise((done) => setTimeout(done, 200));
   return results;
@@ -301,25 +577,49 @@ async function node(one: Case, index: number): Promise<unknown[]> {
 
 async function rust(one: Case, index: number): Promise<unknown[]> {
   const { NOTICE_TEMPLATES } = await import("@/lib/notifications/notice-keys");
-  const input = JSON.stringify({ notices: NOTICE_TEMPLATES, steps: named(one.steps, "r", index) });
-  return JSON.parse(execFileSync(RUNNER, { input, encoding: "utf8" }).trim().split("\n").at(-1)!);
+  const input = JSON.stringify({
+    notices: NOTICE_TEMPLATES,
+    steps: named(one.steps, "r", index),
+  });
+  return JSON.parse(
+    execFileSync(RUNNER, { input, encoding: "utf8" })
+      .trim()
+      .split("\n")
+      .at(-1)!,
+  );
 }
 
 /** What the steps of one call each at once may answer in either order. */
-const unordered = (results: unknown[]) => results.map((step) => (step as unknown[]).map((r) => JSON.stringify(r)).sort());
+const unordered = (results: unknown[]) =>
+  results.map((step) =>
+    (step as unknown[]).map((r) => JSON.stringify(r)).sort(),
+  );
 
-describe.skipIf(!process.env.RUST_EFFECTS)("coins and notifications in Rust", () => {
-  it.each(cases.map((one, index) => [one.name, one, index] as const))("%s", async (_name, one, index) => {
-    await seed(one, "n", index);
-    await seed(one, "r", index);
-    const said = { node: await node(one, index), rust: await rust(one, index) };
-    expect(unordered(said.rust)).toEqual(unordered(said.node));
-    expect(await snapshot("r", index)).toEqual(await snapshot("n", index));
-  });
-});
+describe.skipIf(!process.env.RUST_EFFECTS)(
+  "coins and notifications in Rust",
+  () => {
+    it.each(cases.map((one, index) => [one.name, one, index] as const))(
+      "%s",
+      async (_name, one, index) => {
+        await seed(one, "n", index);
+        await seed(one, "r", index);
+        const said = {
+          node: await node(one, index),
+          rust: await rust(one, index),
+        };
+        expect(unordered(said.rust)).toEqual(unordered(said.node));
+        expect(await snapshot("r", index)).toEqual(await snapshot("n", index));
+      },
+    );
+  },
+);
 
 /** `http_ece`, which web-push seals with: what it can open, a browser can. */
-const ece = createRequire(createRequire(join(import.meta.dirname, "../../package.json")).resolve("web-push"))("http_ece");
+const ece = createRequire(
+  createRequire(join(import.meta.dirname, "../../package.json")).resolve(
+    "web-push",
+  ),
+)("http_ece");
 
 /** The fake push service: it keeps what it was sent, and says that `/gone` is. */
 function pushService() {
@@ -328,7 +628,11 @@ function pushService() {
     const chunks: Buffer[] = [];
     request.on("data", (chunk) => chunks.push(chunk));
     request.on("end", () => {
-      got.push({ url: request.url!, headers: request.headers, body: Buffer.concat(chunks) });
+      got.push({
+        url: request.url!,
+        headers: request.headers,
+        body: Buffer.concat(chunks),
+      });
       response.writeHead(request.url === "/gone" ? 410 : 201).end();
     });
   });
@@ -347,22 +651,65 @@ describe.skipIf(!process.env.RUST_EFFECTS)("web push in Rust", () => {
     const device = pair();
     const auth = randomBytes(16).toString("base64url");
     const user = `eff-${run}-push`;
-    await insert(db, "user", [{ id: user, email: `${user}@example.test`, name: "p", updatedAt: now(), createdAt: now(), emailVerified: false }]);
+    await insert(db, "user", [
+      {
+        id: user,
+        email: `${user}@example.test`,
+        name: "p",
+        updatedAt: now(),
+        createdAt: now(),
+        emailVerified: false,
+      },
+    ]);
     const service = pushService();
-    await new Promise<void>((done) => service.server.listen(0, "127.0.0.1", done));
+    await new Promise<void>((done) =>
+      service.server.listen(0, "127.0.0.1", done),
+    );
     const origin = `http://127.0.0.1:${(service.server.address() as { port: number }).port}`;
     for (const path of ["/here", "/gone"]) {
-      await insert(db, "push_subscription", [{ id: `${user}${path}`, userId: user, endpoint: origin + path, p256dh: device.getPublicKey("base64url"), auth }]);
+      await insert(db, "push_subscription", [
+        {
+          id: `${user}${path}`,
+          userId: user,
+          endpoint: origin + path,
+          p256dh: device.getPublicKey("base64url"),
+          auth,
+        },
+      ]);
     }
-    const keys = { public: vapid.getPublicKey("base64url"), private: vapid.getPrivateKey("base64url") };
+    const keys = {
+      public: vapid.getPublicKey("base64url"),
+      private: vapid.getPrivateKey("base64url"),
+    };
     const input = JSON.stringify({
       notices: {},
-      steps: [[{ do: "notify", notice: { userId: user, type: "MENTION", entityType: "rmhark", entityId: "p9", preview: "Grüße 👋", link: "/p/9" } }]],
+      steps: [
+        [
+          {
+            do: "notify",
+            notice: {
+              userId: user,
+              type: "MENTION",
+              entityType: "rmhark",
+              entityId: "p9",
+              preview: "Grüße 👋",
+              link: "/p/9",
+            },
+          },
+        ],
+      ],
     });
     const child = await new Promise<string>((done, fail) => {
       const running = execFile(
         RUNNER,
-        { env: { ...process.env, WEB_RS_PUSH_FAKE: "1", VAPID_PUBLIC_KEY: keys.public, VAPID_PRIVATE_KEY: keys.private } },
+        {
+          env: {
+            ...process.env,
+            WEB_RS_PUSH_FAKE: "1",
+            VAPID_PUBLIC_KEY: keys.public,
+            VAPID_PRIVATE_KEY: keys.private,
+          },
+        },
         (error, stdout) => (error ? fail(error) : done(stdout)),
       );
       running.stdin!.end(input);
@@ -370,33 +717,232 @@ describe.skipIf(!process.env.RUST_EFFECTS)("web push in Rust", () => {
     expect(child).toContain("true");
     service.server.close();
 
-    expect(service.got.map((one) => one.url).sort()).toEqual(["/gone", "/here"]);
+    expect(service.got.map((one) => one.url).sort()).toEqual([
+      "/gone",
+      "/here",
+    ]);
     const sent = service.got.find((one) => one.url === "/here")!;
-    expect(sent.headers).toMatchObject({ ttl: "86400", urgency: "normal", "content-encoding": "aes128gcm", "content-type": "application/octet-stream" });
-    const opened = JSON.parse(ece.decrypt(sent.body, { version: "aes128gcm", privateKey: device, authSecret: auth }).toString());
+    expect(sent.headers).toMatchObject({
+      ttl: "86400",
+      urgency: "normal",
+      "content-encoding": "aes128gcm",
+      "content-type": "application/octet-stream",
+    });
+    const opened = JSON.parse(
+      ece
+        .decrypt(sent.body, {
+          version: "aes128gcm",
+          privateKey: device,
+          authSecret: auth,
+        })
+        .toString(),
+    );
     expect(opened).toEqual({
       title: "You were mentioned",
       body: "Grüße 👋",
       url: "/p/9",
       tag: "rmhark:p9",
       nid: expect.any(String),
-      actions: [{ action: "like", title: "Like" }, { action: "mark-read", title: "Mark as read" }],
+      actions: [
+        { action: "like", title: "Like" },
+        { action: "mark-read", title: "Mark as read" },
+      ],
     });
 
-    const [, token, key] = /^vapid t=([^,]+), k=(.+)$/.exec(sent.headers.authorization)!;
+    const [, token, key] = /^vapid t=([^,]+), k=(.+)$/.exec(
+      sent.headers.authorization,
+    )!;
     expect(key).toBe(keys.public);
     const [head, claims, signature] = token!.split(".");
     const point = vapid.getPublicKey();
     const publicKey = createPublicKey({
       format: "jwk",
-      key: { kty: "EC", crv: "P-256", x: point.subarray(1, 33).toString("base64url"), y: point.subarray(33).toString("base64url") },
+      key: {
+        kty: "EC",
+        crv: "P-256",
+        x: point.subarray(1, 33).toString("base64url"),
+        y: point.subarray(33).toString("base64url"),
+      },
     });
-    expect(verify("sha256", Buffer.from(`${head}.${claims}`), { key: publicKey, dsaEncoding: "ieee-p1363" }, Buffer.from(signature!, "base64url"))).toBe(true);
+    expect(
+      verify(
+        "sha256",
+        Buffer.from(`${head}.${claims}`),
+        { key: publicKey, dsaEncoding: "ieee-p1363" },
+        Buffer.from(signature!, "base64url"),
+      ),
+    ).toBe(true);
     const said = JSON.parse(Buffer.from(claims!, "base64url").toString());
-    expect(said).toMatchObject({ aud: origin, sub: "mailto:admin@rmhstudios.com" });
+    expect(said).toMatchObject({
+      aud: origin,
+      sub: "mailto:admin@rmhstudios.com",
+    });
     expect(said.exp - Date.now() / 1000).toBeGreaterThan(11 * 3600);
 
-    const left = await db.query(`select endpoint from push_subscription where "userId" = $1`, [user]);
+    const left = await db.query(
+      `select endpoint from push_subscription where "userId" = $1`,
+      [user],
+    );
     expect(left.rows.map((row) => row.endpoint)).toEqual([`${origin}/here`]);
+  });
+});
+
+describe.skipIf(!process.env.RUST_EFFECTS)("mail in Rust", () => {
+  it("asks the provider for the same, once per key, five security mails an hour", async () => {
+    const got: { path: string; key: string; body: unknown }[] = [];
+    const server = createServer((request, response) => {
+      let body = "";
+      request.on("data", (chunk) => (body += chunk));
+      request.on("end", () => {
+        got.push({
+          path: request.url!,
+          key: request.headers.authorization!,
+          body: JSON.parse(body),
+        });
+        const refused = body.includes("refuse me");
+        response
+          .writeHead(refused ? 422 : 200, {
+            "content-type": "application/json",
+          })
+          .end(refused ? '{"name":"no"}' : "{}");
+      });
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const fake = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+
+    const mail = (to: string, more: Call = {}) => ({
+      to,
+      subject: "Hi “x”",
+      html: "<p>é</p>",
+      ...more,
+    });
+    const steps = (user: string): Call[] => [
+      {
+        do: "mail",
+        mails: [
+          mail("a@example.test", {
+            text: "é",
+            headers: { "List-Unsubscribe": "<x>" },
+          }),
+        ],
+      },
+      { do: "mail", mails: [mail("1@steam.placeholder.invalid")] },
+      { do: "mail", mails: [mail("a@example.test", { subject: "refuse me" })] },
+      {
+        do: "batch",
+        mails: [
+          mail("a@example.test"),
+          mail("1@x.placeholder.invalid"),
+          mail("b@example.test", { text: "" }),
+        ],
+      },
+      {
+        do: "mail",
+        user,
+        dedupeKey: "k1",
+        kind: "service",
+        mails: [mail("a@example.test")],
+      },
+      {
+        do: "mail",
+        user,
+        dedupeKey: "k1",
+        kind: "service",
+        mails: [mail("a@example.test")],
+      },
+      {
+        do: "mail",
+        user,
+        dedupeKey: "k2",
+        kind: "service",
+        mails: [mail("a@example.test", { subject: "refuse me" })],
+      },
+      {
+        do: "mail",
+        user,
+        dedupeKey: "k2",
+        kind: "service",
+        mails: [mail("a@example.test")],
+      },
+      ...[1, 2, 3, 4, 5, 6].map((n) => ({
+        do: "mail",
+        user,
+        dedupeKey: `s${n}`,
+        kind: "security",
+        mails: [mail("a@example.test")],
+      })),
+    ];
+    const members = ["n", "r"].map((side) => `eff-${run}-mail-${side}`);
+    for (const id of members) {
+      await insert(db, "user", [
+        {
+          id,
+          email: `${id}@example.test`,
+          name: "m",
+          updatedAt: now(),
+          createdAt: now(),
+          emailVerified: false,
+        },
+      ]);
+    }
+
+    const env = {
+      RESEND_API_KEY: "re_test",
+      EMAIL_FROM: "Test <t@example.test>",
+    };
+    Object.assign(process.env, env);
+    const real = globalThis.fetch;
+    globalThis.fetch = (input, init) =>
+      real(String(input).replace("https://api.resend.com", fake), init);
+    const node: unknown[] = [];
+    try {
+      const { sendEmail, sendEmailBatch } =
+        await import("@/lib/email/send.server");
+      const { sendOnce } = await import("@/lib/email/deliveries.server");
+      for (const c of steps(members[0]!)) {
+        if (c.do === "batch") node.push(await sendEmailBatch(c.mails));
+        else if (c.dedupeKey)
+          node.push(
+            await sendOnce({
+              ...c.mails[0],
+              userId: c.user,
+              kind: c.kind,
+              dedupeKey: c.dedupeKey,
+            }),
+          );
+        else node.push(await sendEmail(c.mails[0]));
+      }
+    } finally {
+      globalThis.fetch = real;
+    }
+    const fromNode = got.splice(0);
+
+    const input = JSON.stringify({
+      notices: {},
+      steps: steps(members[1]!).map((c) => [c]),
+    });
+    const said = await new Promise<string>((done, fail) => {
+      const running = execFile(
+        RUNNER,
+        { env: { ...process.env, ...env, WEB_RS_MAIL_FAKE: fake } },
+        (error, stdout) => (error ? fail(error) : done(stdout)),
+      );
+      running.stdin!.end(input);
+    });
+    server.close();
+    expect(
+      (JSON.parse(said.trim().split("\n").at(-1)!) as unknown[][]).map(
+        (step) => step[0],
+      ),
+    ).toEqual(node);
+    expect(got).toEqual(fromNode);
+    const log = async (id: string) =>
+      (
+        await db.query(
+          `select kind, "dedupeKey" from email_delivery where "userId" = $1 order by "dedupeKey"`,
+          [id],
+        )
+      ).rows;
+    expect(await log(members[1]!)).toEqual(await log(members[0]!));
   });
 });

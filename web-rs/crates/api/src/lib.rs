@@ -20,6 +20,7 @@ pub mod id;
 pub mod idempotency;
 pub mod js;
 pub mod limit;
+pub mod mail;
 pub mod metrics;
 pub mod notify;
 pub mod outbound;
