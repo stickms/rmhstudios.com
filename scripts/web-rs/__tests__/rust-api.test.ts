@@ -7,6 +7,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CLOUDFLARE_RANGES } from "@/lib/api/cloudflare-ranges";
 import { MONO_FONT_IDS, TEXT_FONT_IDS } from "@/lib/appearance/fonts";
+import {
+  MOD_ACTIONS_BY_GROUP,
+  PUBLIC_MOD_ACTIONS,
+} from "@/lib/communities/modlog";
 import { MEMBER_FEATURES } from "@/lib/entitlements/features";
 import { ERROR_CODES } from "@/lib/errors/codes";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
@@ -44,6 +48,20 @@ const list = (file: string, name: string) => {
 };
 
 describe("the API in Rust", () => {
+  it("files and shows a community's log as the site does", () => {
+    const file = "endpoints/communities_mod.rs";
+    expect(list(file, "CONTENT_ACTIONS")).toEqual([
+      ...MOD_ACTIONS_BY_GROUP.content,
+    ]);
+    expect(list(file, "MEMBER_ACTIONS")).toEqual([
+      ...MOD_ACTIONS_BY_GROUP.members,
+    ]);
+    expect(list(file, "SETTING_ACTIONS")).toEqual([
+      ...MOD_ACTIONS_BY_GROUP.settings,
+    ]);
+    expect(list(file, "PUBLIC_ACTIONS")).toEqual([...PUBLIC_MOD_ACTIONS]);
+  });
+
   it("believes the same proxies", () => {
     expect(list("client_ip.rs", "CLOUDFLARE")).toEqual([...CLOUDFLARE_RANGES]);
   });
@@ -163,7 +181,8 @@ describe("the API in Rust", () => {
       for (const [, table] of code.matchAll(
         /\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=[\s(])/g,
       ))
-        if (!tables.has(table!))
+        // "You are banned from this community" is a sentence: nothing is called `this`.
+        if (table !== "this" && !tables.has(table!))
           expect(code, `${file}: ${table} is no table`).toMatch(
             new RegExp(`\\b${table} as \\(|lateral|"${table}" as`),
           );

@@ -4,6 +4,9 @@ use crate::endpoint::Endpoint;
 
 mod builds;
 mod communities;
+mod communities_members;
+mod communities_mod;
+mod community_guard;
 mod creations;
 mod creator;
 mod discovery;
@@ -35,6 +38,8 @@ pub fn all() -> Vec<Endpoint> {
     [
         builds::endpoints(),
         communities::endpoints(),
+        communities_members::endpoints(),
+        communities_mod::endpoints(),
         creations::endpoints(),
         creator::endpoints(),
         discovery::endpoints(),
