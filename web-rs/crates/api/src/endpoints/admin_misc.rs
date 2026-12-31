@@ -2,9 +2,12 @@
 //! DeepSeek balance that was recorded, the coin supply and which email designers are set up.
 
 use std::collections::HashMap;
+use std::time::Duration;
 
-use http::{Method, header};
-use serde::Serialize;
+use bytes::Bytes;
+use http::{Method, Request, StatusCode, header};
+use http_body_util::{BodyExt, Full, Limited};
+use serde::{Deserialize, Serialize};
 
 use super::admin::{log_action, record_action};
 use crate::db::Sql;
@@ -22,7 +25,9 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::PATCH, "/api/admin/context-notes/$id", hide_note).limit(WRITE),
         endpoint(Method::GET, "/api/admin/daily-puzzles", puzzles).limit(READ),
         endpoint(Method::POST, "/api/admin/daily-puzzles/review", review).limit(WRITE),
+        endpoint(Method::GET, "/api/admin/deepseek/balance", balance).limit(READ),
         endpoint(Method::GET, "/api/admin/deepseek/history", deepseek).limit(READ),
+        endpoint(Method::POST, "/api/admin/deepseek/refresh", refresh_balance).limit(WRITE).empty_body(),
         endpoint(Method::GET, "/api/admin/economy", economy),
         endpoint(Method::GET, "/api/admin/email/ai/design", designers),
     ]
@@ -48,12 +53,7 @@ async fn delete_log(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
         // Node means to answer 404 here, and its driver's error gets past the check: a 500.
         return Err(Fail::broke("no such Log"));
     }
-    // `invalidateLogCaches`.
-    ctx.cache.drop_key("sitewide-announcement:current").await;
-    ctx.cache.drop_tag("home-updates").await;
-    ctx.cache.drop_key("sidebar:blogPosts").await;
-    ctx.cache.drop_key("blog:rss").await;
-    ctx.cache.drop_prefix("feed:announcements:").await;
+    super::admin_logs::drop_log_caches(&ctx).await;
     log_action(&ctx, &me, "blog.delete", "BlogPost", &slug, None).await;
     Reply::json(&Done { success: true })
 }
@@ -670,6 +670,197 @@ async fn deepseek(ctx: Ctx, Hours(hours): Hours) -> Result<Reply, Fail> {
         })
         .collect();
     Ok(Reply::json(&History { hours, series })?.header(header::CACHE_CONTROL, "no-store"))
+}
+
+// --- the DeepSeek balance as it is now ------------------------------------------------------------------------------
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Purse {
+    currency: String,
+    total_balance: f64,
+    granted_balance: f64,
+    topped_up_balance: f64,
+}
+
+/// The value that both servers keep for half a minute.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Balance {
+    is_available: bool,
+    balances: Vec<Purse>,
+    fetched_at: String,
+}
+
+/// The answer of `GET /user/balance` as the schema takes it.
+fn balance_of(said: &Json) -> Option<Balance> {
+    let amount = |of: &Json, name: &str| {
+        let text = js::trim(of.get(name)?.as_str()?);
+        Some(js::number(text)).filter(|n| !text.is_empty() && n.is_finite())
+    };
+    let purse = |of: &Json| {
+        let currency = of.get("currency")?.as_str().filter(|c| (1..=8).contains(&js::len(c)))?;
+        Some(Purse {
+            currency: currency.to_owned(),
+            total_balance: amount(of, "total_balance")?,
+            granted_balance: amount(of, "granted_balance")?,
+            topped_up_balance: amount(of, "topped_up_balance")?,
+        })
+    };
+    let now = String::from_utf8(js::stringify(&At::now()).ok()?).ok()?;
+    Some(Balance {
+        is_available: said.get("is_available")?.as_bool()?,
+        balances: said.get("balance_infos")?.as_array()?.iter().map(purse).collect::<Option<_>>()?,
+        fetched_at: now.trim_matches('"').to_owned(),
+    })
+}
+
+/// `fetchDeepseekBalance`. A refusal is the code alone: never the address or the key.
+async fn fetch_balance() -> Result<Balance, Fail> {
+    let set = |name: &str| std::env::var(name).ok().map(|v| js::trim(&v).to_owned()).filter(|v| !v.is_empty());
+    let Some(key) = set("DEEPSEEK_API_KEY") else { return Err(Fail::broke("not_configured")) };
+    let base = set("DEEPSEEK_BASE_URL").unwrap_or_else(|| "https://api.deepseek.com".to_owned());
+    let base = base.trim_end_matches('/');
+    let base = base.strip_suffix("/v1").unwrap_or(base);
+    let request = Request::get(format!("{base}/user/balance"))
+        .header("authorization", format!("Bearer {key}"))
+        .header("accept", "application/json")
+        .body(Full::new(Bytes::new()))
+        .map_err(|_| Fail::broke("http_502"))?;
+    let patience = Duration::from_secs(10);
+    let asked = async {
+        let answer = crate::outbound::send(request, patience).await.map_err(|_| Fail::broke("http_502"))?;
+        if !answer.status().is_success() {
+            return Err(Fail::broke(format_args!("http_{}", answer.status().as_u16())));
+        }
+        let body = Limited::new(answer.into_body(), 1 << 20).collect().await;
+        let body = body.map_err(|_| Fail::broke("invalid_response"))?.to_bytes();
+        Json::parse(&body).as_ref().and_then(balance_of).ok_or_else(|| Fail::broke("invalid_response"))
+    };
+    tokio::time::timeout(patience, asked).await.map_err(|_| Fail::broke("timeout"))?
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Snap {
+    created_at: At,
+    currency: String,
+    is_available: bool,
+    total_balance: f64,
+    granted_balance: f64,
+    topped_up_balance: f64,
+    source: String,
+}
+
+#[derive(Serialize)]
+struct Upstream<'a> {
+    error: &'a str,
+    #[serde(rename = "upstreamStatus", skip_serializing_if = "Option::is_none")]
+    status: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    latest: Option<Vec<Snap>>,
+}
+
+/// `deepseekErrorResponse`: trouble over there is never a 500. Anything else is.
+fn upstream(fail: Fail, latest: Option<Vec<Snap>>) -> Result<Reply, Fail> {
+    let code = match &fail {
+        Fail::Broke(broke) => broke.why.clone(),
+        _ => return Err(fail),
+    };
+    let status = code.strip_prefix("http_").and_then(|n| n.parse().ok());
+    let said = match code.as_str() {
+        "not_configured" => StatusCode::SERVICE_UNAVAILABLE,
+        "timeout" => StatusCode::GATEWAY_TIMEOUT,
+        "invalid_response" => StatusCode::BAD_GATEWAY,
+        _ if status.is_some() => StatusCode::BAD_GATEWAY,
+        _ => return Err(fail),
+    };
+    let body = Upstream { error: &code, status, latest };
+    Ok(Reply::json(&body)?.status(said).header(header::CACHE_CONTROL, "no-store"))
+}
+
+/// `getLatestDeepseekSnapshots`: the newest row of each currency.
+async fn latest(ctx: &Ctx) -> Result<Vec<Snap>, Fail> {
+    let sql = r#"select "createdAt", currency, "isAvailable", "totalBalance"::float8, "grantedBalance"::float8,
+        "toppedUpBalance"::float8, source from deepseek_balance_snapshot order by "createdAt" desc, id limit 20"#;
+    let mut out: Vec<Snap> = Vec::new();
+    for row in ctx.db.all("deepseekBalanceSnapshot.latest", sql, &[]).await? {
+        let currency: String = row.try_get(1)?;
+        if out.iter().any(|known| known.currency == currency) {
+            continue;
+        }
+        out.push(Snap {
+            created_at: row.try_get(0)?,
+            currency,
+            is_available: row.try_get(2)?,
+            total_balance: row.try_get(3)?,
+            granted_balance: row.try_get(4)?,
+            topped_up_balance: row.try_get(5)?,
+            source: row.try_get(6)?,
+        });
+    }
+    Ok(out)
+}
+
+#[derive(Serialize)]
+struct Live<'a> {
+    live: &'a Balance,
+    latest: Vec<Snap>,
+}
+
+async fn balance(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let latest = latest(&ctx).await?;
+    match ctx.cache.get("deepseek:balance", crate::cache::Keep::ms(30_000), fetch_balance).await {
+        Ok(live) => Ok(Reply::json(&Live { live: &live, latest })?.header(header::CACHE_CONTROL, "no-store")),
+        Err(fail) => upstream(fail, Some(latest)),
+    }
+}
+
+#[derive(Serialize)]
+struct Refreshed<'a> {
+    live: &'a Balance,
+    snapshots: Vec<Snap>,
+}
+
+/// `recordDeepseekBalance('manual')`: one row for each currency and hour.
+async fn refresh_balance(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let live = match fetch_balance().await {
+        Ok(live) => live,
+        Err(fail) => return upstream(fail, None),
+    };
+    let at = At::parse(&live.fetched_at).ok_or_else(|| Fail::broke("no moment"))?;
+    let hour = At(at.0.div_euclid(HOUR) * HOUR);
+    let mut snapshots = Vec::new();
+    for purse in &live.balances {
+        let sql = r#"insert into deepseek_balance_snapshot (id, "createdAt", "hourBucket", currency, "isAvailable",
+            "totalBalance", "grantedBalance", "toppedUpBalance", source)
+            values ($1, $2, $3, $4, $5, $6::float8, $7::float8, $8::float8, 'manual')
+            on conflict (currency, "hourBucket", source) do update set "createdAt" = excluded."createdAt",
+            "isAvailable" = excluded."isAvailable", "totalBalance" = excluded."totalBalance",
+            "grantedBalance" = excluded."grantedBalance", "toppedUpBalance" = excluded."toppedUpBalance""#;
+        let id = crate::id::cuid();
+        let args: [&dyn crate::db::Arg; 8] = [
+            &id,
+            &at,
+            &hour,
+            &purse.currency,
+            &live.is_available,
+            &purse.total_balance,
+            &purse.granted_balance,
+            &purse.topped_up_balance,
+        ];
+        ctx.db.all("deepseekBalanceSnapshot.upsert", sql, &args).await?;
+        snapshots.push(Snap {
+            created_at: at,
+            currency: purse.currency.clone(),
+            is_available: live.is_available,
+            total_balance: purse.total_balance,
+            granted_balance: purse.granted_balance,
+            topped_up_balance: purse.topped_up_balance,
+            source: "manual".to_owned(),
+        });
+    }
+    Ok(Reply::json(&Refreshed { live: &live, snapshots })?.header(header::CACHE_CONTROL, "no-store"))
 }
 
 // --- the coin supply -----------------------------------------------------------------------------------------------
