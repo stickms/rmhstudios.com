@@ -12,6 +12,8 @@
   "delete-description": "Elle se réduit à une ligne « Supprimé par » pour chaque admin. Le membre ne voit jamais les notes.",
   "delete-title": "Supprimer cette note ?",
   "deleted-line": "Supprimé par {{name}} le {{date}}",
+  "desk-link-report": "Signaler (facultatif)",
+  "desk-link-strike": "Avertissement (facultatif)",
   "earlier-versions": "Versions antérieures",
   "edit": "Modifier la note",
   "edit-label": "Modifier la note",

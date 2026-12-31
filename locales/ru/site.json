@@ -1134,6 +1134,7 @@
   "space-listening_other": "{{count}} слушают",
   "space-live-tag": "В эфире",
   "space-message-placeholder": "Напишите что-нибудь…",
+  "space-missing": "Это пространство не существует",
   "space-no-transcript": "Сообщения не были записаны.",
   "space-not-started": "Этот Space ещё не начался.",
   "space-now-live": "Вы в эфире",
@@ -1151,6 +1152,7 @@
   "space-status-ended": "Завершено",
   "space-status-live": "В эфире",
   "space-status-scheduled": "Запланировано",
+  "space-title-fallback": "Прямой эфир",
   "space-unpin": "Открепить",
   "space-voice-room-title": "Голосовая комната в {{community}}",
   "spaces-create-cta": "Начать",
@@ -1244,5 +1246,11 @@
   "ventures-sheet-rindex": "r‑индекс",
   "ventures-sheet-simulations": "Симуляции",
   "ventures-sheet-tour": "Тур",
+  "venue-game": "Игра",
+  "venue-irl": "Очно",
+  "venue-space": "Космос",
+  "venue-tournament": "Турнир",
+  "venue-url": "В сети",
+  "venue-url-link": "Онлайн-ссылка",
   "your-current-plan": "Ваш текущий план"
 }

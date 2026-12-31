@@ -127,6 +127,7 @@
   "series-empty": "Aún no hay partes",
   "series-empty-owner": "Añade una de tus publicaciones públicas o elige esta serie cuando compongas una nueva.",
   "series-empty-reader": "Todavía no se ha añadido nada a esta serie.",
+  "series-first-hint": "Ponle nombre a tu primera serie y luego añade publicaciones desde el menú + del compositor.",
   "series-follow": "Seguir serie",
   "series-follow-failed": "No se pudo actualizar tu seguimiento",
   "series-followers": "{{n}} seguidores",

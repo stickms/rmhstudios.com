@@ -1101,6 +1101,7 @@
   "space-listening_other": "{{count}} ouvindo",
   "space-live-tag": "Ao vivo",
   "space-message-placeholder": "Diga algo…",
+  "space-missing": "Este Espaço não existe",
   "space-no-transcript": "Nenhuma mensagem foi gravada.",
   "space-not-started": "Este Space ainda não começou.",
   "space-now-live": "Você está ao vivo",
@@ -1118,6 +1119,7 @@
   "space-status-ended": "Encerrada",
   "space-status-live": "Ao vivo",
   "space-status-scheduled": "Agendado",
+  "space-title-fallback": "Space ao vivo",
   "space-unpin": "Desafixar",
   "space-voice-room-title": "Sala de voz em {{community}}",
   "spaces-create-cta": "Iniciar",
@@ -1210,5 +1212,11 @@
   "ventures-sheet-rindex": "O índice r",
   "ventures-sheet-simulations": "Simulações",
   "ventures-sheet-tour": "Tour",
+  "venue-game": "Jogo",
+  "venue-irl": "Presencial",
+  "venue-space": "Espaço",
+  "venue-tournament": "Torneio",
+  "venue-url": "Online",
+  "venue-url-link": "Link online",
   "your-current-plan": "Seu plano atual"
 }

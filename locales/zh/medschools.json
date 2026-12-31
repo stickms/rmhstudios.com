@@ -229,6 +229,7 @@
   "curriculum-years": "{{years}} 年",
   "curriculum-yes": "是",
   "description": "来源报告的、尚未匹配到任何学校的名称。请将每个名称映射到一所学校，或忽略它。",
+  "desk-newest": "返回第一页",
   "empty": "没有需要映射的内容",
   "empty-hint": "每个来源名称都已匹配到学校或已被忽略。",
   "event-acceptance": "录取",

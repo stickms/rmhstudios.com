@@ -1,4 +1,5 @@
 {
+  "back-to-games": "Retour aux jeux",
   "chat-placeholder": "Discuter...",
   "connected": "Connecté",
   "connecting": "Connexion…",
@@ -11,6 +12,7 @@
   "game-crashed": "Le jeu a planté",
   "game-crashed-named": "{{gameName}} a planté",
   "game-paused": "Jeu en pause",
+  "game-slow": "Cela prend plus de temps que prévu.",
   "loading": "Chargement…",
   "no-messages-yet": "Aucun message pour l'instant",
   "not-connected": "Non connecté",

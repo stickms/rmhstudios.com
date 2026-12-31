@@ -15,6 +15,7 @@
   "empty-description": "最初のボードを作って友達に送りましょう。",
   "empty-mine-title": "まだボードを作っていません",
   "empty-title": "ボードはまだありません",
+  "failed": "うまくいきませんでした。もう一度お試しください。",
   "fewest-empty": "このボードを解いた人はまだいません。",
   "fewest-heading": "最少手数",
   "loading": "ボードを読み込み中",

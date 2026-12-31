@@ -12,6 +12,8 @@
   "delete-description": "Ela é reduzida a uma linha \"Excluído por\" para todos os administradores. O membro nunca vê as notas.",
   "delete-title": "Excluir esta nota?",
   "deleted-line": "Excluído por {{name}} em {{date}}",
+  "desk-link-report": "Denunciar (opcional)",
+  "desk-link-strike": "Advertência (opcional)",
   "earlier-versions": "Versões anteriores",
   "edit": "Editar nota",
   "edit-label": "Editar nota",

@@ -1,4 +1,5 @@
 {
+  "back-to-games": "العودة إلى الألعاب",
   "chat-placeholder": "دردشة...",
   "connected": "متصل",
   "connecting": "جارٍ الاتصال…",
@@ -11,6 +12,7 @@
   "game-crashed": "تعطلت اللعبة",
   "game-crashed-named": "تعطلت {{gameName}}",
   "game-paused": "اللعبة متوقفة مؤقتًا",
+  "game-slow": "يستغرق هذا وقتًا أطول من اللازم.",
   "loading": "جارٍ التحميل…",
   "no-messages-yet": "لا توجد رسائل بعد.",
   "not-connected": "غير متصل",

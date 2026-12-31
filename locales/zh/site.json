@@ -1035,6 +1035,7 @@
   "space-listening_other": "{{count}} 人正在收听",
   "space-live-tag": "直播中",
   "space-message-placeholder": "说点什么…",
+  "space-missing": "此空间不存在",
   "space-no-transcript": "未记录任何消息。",
   "space-not-started": "此 Space 尚未开始",
   "space-now-live": "你正在直播",
@@ -1052,6 +1053,7 @@
   "space-status-ended": "已结束",
   "space-status-live": "直播中",
   "space-status-scheduled": "已安排",
+  "space-title-fallback": "直播空间",
   "space-unpin": "取消置顶",
   "space-voice-room-title": "{{community}} 中的语音房间",
   "spaces-create-cta": "开始",
@@ -1142,5 +1144,11 @@
   "ventures-sheet-rindex": "r‑指数",
   "ventures-sheet-simulations": "模拟",
   "ventures-sheet-tour": "导览",
+  "venue-game": "游戏",
+  "venue-irl": "线下",
+  "venue-space": "太空",
+  "venue-tournament": "锦标赛",
+  "venue-url": "在线",
+  "venue-url-link": "在线链接",
   "your-current-plan": "您当前的计划"
 }

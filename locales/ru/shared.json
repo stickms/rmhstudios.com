@@ -1,4 +1,5 @@
 {
+  "back-to-games": "Назад к играм",
   "chat-placeholder": "Чат...",
   "connected": "Подключено",
   "connecting": "Подключение…",
@@ -11,6 +12,7 @@
   "game-crashed": "Игра вылетела",
   "game-crashed-named": "{{gameName}} вылетела",
   "game-paused": "Игра на паузе",
+  "game-slow": "Это занимает больше времени, чем должно.",
   "loading": "Загрузка…",
   "no-messages-yet": "Пока нет сообщений",
   "not-connected": "Не подключён",

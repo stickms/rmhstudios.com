@@ -10,6 +10,8 @@
   "delete-description": "对所有管理员来说，它会折叠为一行“由……删除”。成员永远看不到备注。",
   "delete-title": "删除此备注？",
   "deleted-line": "由 {{name}} 于 {{date}} 删除",
+  "desk-link-report": "举报（可选）",
+  "desk-link-strike": "违规记录（可选）",
   "earlier-versions": "更早的版本",
   "edit": "编辑笔记",
   "edit-label": "编辑笔记",

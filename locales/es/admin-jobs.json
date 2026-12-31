@@ -25,6 +25,7 @@
   "count-failed": "Fallidos",
   "count-ready": "Listo",
   "count-total": "Total",
+  "desk-close": "Cerrar",
   "detail-created": "Creado",
   "detail-data": "Datos",
   "detail-dead-letter": "Cola de mensajes muertos",

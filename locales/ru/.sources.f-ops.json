@@ -23,6 +23,8 @@
   "dead-none": "Nothing here.",
   "dead-rest": "Everything else",
   "dead-since": "Counting since {{date}}.",
+  "desk-route": "Route",
+  "desk-views": "Views",
   "errors-count": "{{count}} events",
   "errors-count_few": "{{count}} events",
   "errors-count_many": "{{count}} events",

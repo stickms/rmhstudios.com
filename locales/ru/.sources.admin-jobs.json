@@ -28,6 +28,7 @@
   "count-failed": "Failed",
   "count-ready": "Ready",
   "count-total": "Total",
+  "desk-close": "Close",
   "detail-created": "Created",
   "detail-data": "Data",
   "detail-dead-letter": "Dead-letter queue",

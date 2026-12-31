@@ -4,6 +4,7 @@
   "admin-tab-view-as": "Ver como membro",
   "admin-title": "Ferramentas de segurança",
   "back-to-admin": "Voltar ao admin",
+  "desk-col-note": "Nota",
   "field-macro-message": "Mensagem para o autor",
   "macro-delete": "Excluir esta resposta salva",
   "macro-message-placeholder": "Mensagem opcional para o autor. Use {{user}} e {{reason}} nas respostas salvas.",

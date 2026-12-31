@@ -119,6 +119,7 @@
   "series-empty": "还没有部分",
   "series-empty-owner": "添加你的一个公开帖子，或在发布新帖子时选择此系列。",
   "series-empty-reader": "此系列还没有添加任何内容。",
+  "series-first-hint": "为你的第一个系列命名，然后从发布器的 + 菜单向其中添加帖子。",
   "series-follow": "关注系列",
   "series-follow-failed": "无法更新你的关注",
   "series-followers": "{{n}} 人关注",

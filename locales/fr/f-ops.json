@@ -22,6 +22,8 @@
   "dead-none": "Rien ici.",
   "dead-rest": "Tout le reste",
   "dead-since": "Comptabilisé depuis {{date}}.",
+  "desk-route": "Route",
+  "desk-views": "Vues",
   "errors-count": "{{count}} événements",
   "errors-count_many": "{{count}} événements",
   "errors-count_one": "{{count}} événement",

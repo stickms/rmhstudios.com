@@ -15,6 +15,7 @@
   "empty-description": "Make the first one and send it to a friend.",
   "empty-mine-title": "You have not made a board yet",
   "empty-title": "No boards yet",
+  "failed": "That did not work. Try again.",
   "fewest-empty": "No one has solved this board yet.",
   "fewest-heading": "Fewest moves",
   "loading": "Loading the board",

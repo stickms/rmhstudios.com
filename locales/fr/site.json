@@ -1101,6 +1101,7 @@
   "space-listening_other": "{{count}} à l'écoute",
   "space-live-tag": "En direct",
   "space-message-placeholder": "Dites quelque chose…",
+  "space-missing": "Cet Espace n'existe pas",
   "space-no-transcript": "Aucun message n'a été enregistré.",
   "space-not-started": "Ce Space n'a pas encore commencé.",
   "space-now-live": "Vous êtes en direct",
@@ -1118,6 +1119,7 @@
   "space-status-ended": "Terminé",
   "space-status-live": "En direct",
   "space-status-scheduled": "Programmé",
+  "space-title-fallback": "Live Space",
   "space-unpin": "Désépingler",
   "space-voice-room-title": "Salon vocal dans {{community}}",
   "spaces-create-cta": "Démarrer",
@@ -1210,5 +1212,11 @@
   "ventures-sheet-rindex": "L'indice r",
   "ventures-sheet-simulations": "Simulations",
   "ventures-sheet-tour": "Visite",
+  "venue-game": "Jeu",
+  "venue-irl": "En présentiel",
+  "venue-space": "Espace",
+  "venue-tournament": "Tournoi",
+  "venue-url": "En ligne",
+  "venue-url-link": "Lien en ligne",
   "your-current-plan": "Votre forfait actuel"
 }

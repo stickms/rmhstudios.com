@@ -229,6 +229,7 @@
   "curriculum-years": "{{years}} years",
   "curriculum-yes": "Yes",
   "description": "Names a source reported that match no school yet. Map each to a school, or ignore it.",
+  "desk-newest": "Back to the first page",
   "empty": "Nothing to map",
   "empty-hint": "Every source name has a school or has been ignored.",
   "event-acceptance": "Acceptance",

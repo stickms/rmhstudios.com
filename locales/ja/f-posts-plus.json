@@ -119,6 +119,7 @@
   "series-empty": "まだパートはありません",
   "series-empty-owner": "自分の公開投稿を追加するか、新しい投稿を作成するときにこのシリーズを選択してください。",
   "series-empty-reader": "このシリーズにはまだ何も追加されていません。",
+  "series-first-hint": "最初のシリーズに名前を付けて、投稿作成画面の＋メニューから投稿を追加しましょう。",
   "series-follow": "シリーズをフォロー",
   "series-follow-failed": "フォローを更新できませんでした",
   "series-followers": "{{n}}人がフォロー中",

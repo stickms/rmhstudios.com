@@ -11,6 +11,8 @@
   "delete-description": "यह हर एडमिन के लिए \"Deleted by\" पंक्ति में बदल जाता है। सदस्य को नोट्स कभी नहीं दिखते।",
   "delete-title": "क्या यह नोट हटाएँ?",
   "deleted-line": "{{name}} द्वारा {{date}} को हटाया गया",
+  "desk-link-report": "रिपोर्ट करें (वैकल्पिक)",
+  "desk-link-strike": "स्ट्राइक (वैकल्पिक)",
   "earlier-versions": "पिछले संस्करण",
   "edit": "नोट संपादित करें",
   "edit-label": "नोट संपादित करें",

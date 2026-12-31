@@ -10,6 +10,8 @@
   "delete-description": "すべての管理者には「削除済み」の行に折りたたまれます。メンバーにはノートが表示されることはありません。",
   "delete-title": "このメモを削除しますか？",
   "deleted-line": "{{name}} により {{date}} に削除",
+  "desk-link-report": "通報（任意）",
+  "desk-link-strike": "ストライク（任意）",
   "earlier-versions": "以前のバージョン",
   "edit": "メモを編集",
   "edit-label": "メモを編集",

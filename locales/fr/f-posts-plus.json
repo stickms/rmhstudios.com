@@ -127,6 +127,7 @@
   "series-empty": "Pas encore de parties",
   "series-empty-owner": "Ajoutez l'une de vos publications publiques, ou choisissez cette série lorsque vous en composez une nouvelle.",
   "series-empty-reader": "Rien n'a encore été ajouté à cette série.",
+  "series-first-hint": "Nommez votre première série, puis ajoutez-y des posts depuis le menu + du composeur.",
   "series-follow": "Suivre la série",
   "series-follow-failed": "Impossible de mettre à jour votre abonnement",
   "series-followers": "{{n}} abonnés",

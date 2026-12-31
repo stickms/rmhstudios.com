@@ -1090,6 +1090,7 @@
   "space-listening_other": "{{count}} listening",
   "space-live-tag": "Live",
   "space-message-placeholder": "Say something…",
+  "space-missing": "This Space does not exist",
   "space-no-transcript": "No messages were recorded.",
   "space-not-started": "This Space has not started yet.",
   "space-now-live": "You are live",
@@ -1107,6 +1108,7 @@
   "space-status-ended": "Ended",
   "space-status-live": "Live",
   "space-status-scheduled": "Scheduled",
+  "space-title-fallback": "Live Space",
   "space-unpin": "Unpin",
   "space-voice-room-title": "Voice room in {{community}}",
   "spaces-create-cta": "Start",
@@ -1199,5 +1201,11 @@
   "ventures-sheet-rindex": "The r‑index",
   "ventures-sheet-simulations": "Simulations",
   "ventures-sheet-tour": "Tour",
+  "venue-game": "Game",
+  "venue-irl": "In person",
+  "venue-space": "Space",
+  "venue-tournament": "Tournament",
+  "venue-url": "Online",
+  "venue-url-link": "Online link",
   "your-current-plan": "Your current plan"
 }

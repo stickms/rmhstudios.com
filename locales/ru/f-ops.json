@@ -23,6 +23,8 @@
   "dead-none": "Здесь ничего нет.",
   "dead-rest": "Всё остальное",
   "dead-since": "Учёт с {{date}}.",
+  "desk-route": "Маршрут",
+  "desk-views": "Просмотры",
   "errors-count": "{{count}} событий",
   "errors-count_few": "{{count}} события",
   "errors-count_many": "{{count}} событий",

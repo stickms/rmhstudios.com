@@ -1200,6 +1200,7 @@
   "space-listening_zero": "{{count}} يستمعون",
   "space-live-tag": "مباشر",
   "space-message-placeholder": "قل شيئًا…",
+  "space-missing": "هذه المساحة غير موجودة",
   "space-no-transcript": "لم يتم تسجيل أي رسائل.",
   "space-not-started": "لم تبدأ هذه المساحة بعد.",
   "space-now-live": "أنت على الهواء",
@@ -1217,6 +1218,7 @@
   "space-status-ended": "انتهى",
   "space-status-live": "مباشر",
   "space-status-scheduled": "مجدول",
+  "space-title-fallback": "مساحة مباشرة",
   "space-unpin": "إلغاء التثبيت",
   "space-voice-room-title": "غرفة صوتية في {{community}}",
   "spaces-create-cta": "ابدأ",
@@ -1312,5 +1314,11 @@
   "ventures-sheet-rindex": "مؤشر r",
   "ventures-sheet-simulations": "المحاكاة",
   "ventures-sheet-tour": "جولة",
+  "venue-game": "لعبة",
+  "venue-irl": "حضوريًا",
+  "venue-space": "الفضاء",
+  "venue-tournament": "بطولة",
+  "venue-url": "متصل",
+  "venue-url-link": "رابط عبر الإنترنت",
   "your-current-plan": "خطتك الحالية"
 }

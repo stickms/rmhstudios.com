@@ -229,6 +229,7 @@
   "curriculum-years": "{{years}}年",
   "curriculum-yes": "はい",
   "description": "まだどの学校にも一致しない、出典が報告した名前です。それぞれを学校にマッピングするか、無視してください。",
+  "desk-newest": "最初のページに戻る",
   "empty": "マッピングするものはありません",
   "empty-hint": "すべての出典名は学校に割り当て済みか、無視されています。",
   "event-acceptance": "合格",

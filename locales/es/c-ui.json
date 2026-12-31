@@ -14,6 +14,7 @@
   "confirm-unavailable": "No se pudo abrir la confirmación. Comprueba tu conexión e inténtalo de nuevo.",
   "copied": "Copiado",
   "copy": "Copiar",
+  "copy-failed": "No se pudo copiar",
   "copy-link-manually": "Copia este enlace",
   "doc-body-label": "Contenido de la página",
   "doc-body-placeholder": "Escribe en Markdown…",

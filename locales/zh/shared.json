@@ -1,4 +1,5 @@
 {
+  "back-to-games": "返回游戏列表",
   "chat-placeholder": "聊天……",
   "connected": "已连接",
   "connecting": "连接中…",
@@ -11,6 +12,7 @@
   "game-crashed": "游戏崩溃了",
   "game-crashed-named": "{{gameName}} 崩溃了",
   "game-paused": "游戏已暂停",
+  "game-slow": "这花费的时间比预期的要长。",
   "loading": "加载中…",
   "no-messages-yet": "暂无消息",
   "not-connected": "未连接",

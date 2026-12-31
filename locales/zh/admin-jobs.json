@@ -19,6 +19,7 @@
   "count-failed": "失败",
   "count-ready": "准备好了",
   "count-total": "总计",
+  "desk-close": "关闭",
   "detail-created": "创建时间",
   "detail-data": "数据",
   "detail-dead-letter": "死信队列",

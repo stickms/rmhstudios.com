@@ -14,6 +14,7 @@
   "confirm-unavailable": "تعذّر فتح التأكيد. تحقق من اتصالك وحاول مرة أخرى.",
   "copied": "تم النسخ",
   "copy": "نسخ",
+  "copy-failed": "تعذّر النسخ",
   "copy-link-manually": "انسخ هذا الرابط",
   "doc-body-label": "محتوى الصفحة",
   "doc-body-placeholder": "اكتب بصيغة Markdown…",

@@ -1,4 +1,5 @@
 {
+  "back-to-games": "खेलों पर वापस",
   "chat-placeholder": "चैट...",
   "connected": "जुड़ा हुआ",
   "connecting": "कनेक्ट हो रहा है…",
@@ -11,6 +12,7 @@
   "game-crashed": "गेम क्रैश हो गया",
   "game-crashed-named": "{{gameName}} क्रैश हो गया",
   "game-paused": "गेम रुका हुआ है",
+  "game-slow": "इसमें जितना समय लगना चाहिए उससे ज़्यादा समय लग रहा है।",
   "loading": "लोड हो रहा है…",
   "no-messages-yet": "अभी तक कोई संदेश नहीं",
   "not-connected": "कनेक्ट नहीं है",

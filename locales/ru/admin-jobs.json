@@ -28,6 +28,7 @@
   "count-failed": "Неудачно",
   "count-ready": "Готов",
   "count-total": "Итого",
+  "desk-close": "Закрыть",
   "detail-created": "Создано",
   "detail-data": "Данные",
   "detail-dead-letter": "Очередь недоставленных сообщений",

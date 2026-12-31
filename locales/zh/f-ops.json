@@ -20,6 +20,8 @@
   "dead-none": "这里什么都没有。",
   "dead-rest": "其他所有",
   "dead-since": "自 {{date}} 起统计。",
+  "desk-route": "路由",
+  "desk-views": "浏览量",
   "errors-count": "{{count}} 个事件",
   "errors-count_other": "{{count}} 个事件",
   "errors-empty": "尚未记录任何客户端错误。",

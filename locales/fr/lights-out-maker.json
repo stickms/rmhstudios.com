@@ -17,6 +17,7 @@
   "empty-description": "Créez le premier et envoyez-le à un ami.",
   "empty-mine-title": "Vous n'avez pas encore créé de tableau",
   "empty-title": "Aucun tableau pour l'instant",
+  "failed": "Cela n'a pas fonctionné. Réessayez.",
   "fewest-empty": "Personne n'a encore résolu ce tableau.",
   "fewest-heading": "Minimum de coups",
   "loading": "Chargement du tableau",

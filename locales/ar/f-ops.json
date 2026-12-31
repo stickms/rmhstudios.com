@@ -25,6 +25,8 @@
   "dead-none": "لا شيء هنا.",
   "dead-rest": "كل ما عدا ذلك",
   "dead-since": "العدّ منذ {{date}}.",
+  "desk-route": "المسار",
+  "desk-views": "المشاهدات",
   "errors-count": "{{count}} حدث",
   "errors-count_few": "{{count}} أحداث",
   "errors-count_many": "{{count}} حدثًا",

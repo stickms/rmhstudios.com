@@ -1068,6 +1068,7 @@
   "space-listening_other": "{{count}} सुन रहे हैं",
   "space-live-tag": "लाइव",
   "space-message-placeholder": "कुछ कहें…",
+  "space-missing": "यह स्पेस मौजूद नहीं है",
   "space-no-transcript": "कोई संदेश रिकॉर्ड नहीं किया गया।",
   "space-not-started": "यह Space अभी शुरू नहीं हुआ है।",
   "space-now-live": "आप लाइव हैं",
@@ -1085,6 +1086,7 @@
   "space-status-ended": "समाप्त",
   "space-status-live": "लाइव",
   "space-status-scheduled": "निर्धारित",
+  "space-title-fallback": "लाइव स्पेस",
   "space-unpin": "अनपिन करें",
   "space-voice-room-title": "{{community}} में वॉइस रूम",
   "spaces-create-cta": "शुरू करें",
@@ -1176,5 +1178,11 @@
   "ventures-sheet-rindex": "r‑इंडेक्स",
   "ventures-sheet-simulations": "सिमुलेशन",
   "ventures-sheet-tour": "टूर",
+  "venue-game": "गेम",
+  "venue-irl": "व्यक्तिगत रूप से",
+  "venue-space": "अंतरिक्ष",
+  "venue-tournament": "टूर्नामेंट",
+  "venue-url": "ऑनलाइन",
+  "venue-url-link": "ऑनलाइन लिंक",
   "your-current-plan": "आपकी वर्तमान योजना"
 }

@@ -229,6 +229,7 @@
   "curriculum-years": "{{years}} ans",
   "curriculum-yes": "Oui",
   "description": "Noms de sources signalés qui ne correspondent encore à aucune école. Associez chacun à une école ou ignorez-le.",
+  "desk-newest": "Retour à la première page",
   "empty": "Rien à associer",
   "empty-hint": "Chaque nom de source est associé à une école ou a été ignoré.",
   "event-acceptance": "Acceptation",

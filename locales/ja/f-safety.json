@@ -4,6 +4,7 @@
   "admin-tab-view-as": "メンバーとして表示",
   "admin-title": "セーフティツール",
   "back-to-admin": "管理者に戻る",
+  "desk-col-note": "ノート",
   "field-macro-message": "著者へのメッセージ",
   "macro-delete": "この保存済み返信を削除",
   "macro-message-placeholder": "投稿者への任意のメッセージ。保存済み返信では {{user}} と {{reason}} を使用できます。",

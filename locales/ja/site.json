@@ -1035,6 +1035,7 @@
   "space-listening_other": "{{count}}人が聴いています",
   "space-live-tag": "ライブ",
   "space-message-placeholder": "何か言ってみて…",
+  "space-missing": "このスペースは存在しません",
   "space-no-transcript": "メッセージは記録されませんでした。",
   "space-not-started": "このSpaceはまだ開始されていません。",
   "space-now-live": "ライブ配信中です",
@@ -1052,6 +1053,7 @@
   "space-status-ended": "終了",
   "space-status-live": "ライブ",
   "space-status-scheduled": "予約済み",
+  "space-title-fallback": "ライブスペース",
   "space-unpin": "ピン留めを解除",
   "space-voice-room-title": "{{community}}のボイスルーム",
   "spaces-create-cta": "スタート",
@@ -1142,5 +1144,11 @@
   "ventures-sheet-rindex": "r‑インデックス",
   "ventures-sheet-simulations": "シミュレーション",
   "ventures-sheet-tour": "ツアー",
+  "venue-game": "ゲーム",
+  "venue-irl": "対面",
+  "venue-space": "宇宙",
+  "venue-tournament": "トーナメント",
+  "venue-url": "オンライン",
+  "venue-url-link": "オンラインリンク",
   "your-current-plan": "現在のプラン"
 }

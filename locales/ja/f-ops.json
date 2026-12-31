@@ -20,6 +20,8 @@
   "dead-none": "ここには何もありません。",
   "dead-rest": "その他すべて",
   "dead-since": "{{date}} からカウント中。",
+  "desk-route": "ルート",
+  "desk-views": "表示回数",
   "errors-count": "{{count}} 件のイベント",
   "errors-count_other": "{{count}} 件のイベント",
   "errors-empty": "クライアントエラーはまだ記録されていません。",

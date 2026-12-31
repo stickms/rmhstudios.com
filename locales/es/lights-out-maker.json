@@ -17,6 +17,7 @@
   "empty-description": "Crea el primero y envíalo a un amigo.",
   "empty-mine-title": "Todavía no has creado ningún tablero",
   "empty-title": "Aún no hay tableros",
+  "failed": "Eso no funcionó. Inténtalo de nuevo.",
   "fewest-empty": "Nadie ha resuelto este tablero todavía.",
   "fewest-heading": "Menos movimientos",
   "loading": "Cargando el tablero",

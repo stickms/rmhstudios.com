@@ -21,6 +21,8 @@
   "dead-none": "यहाँ कुछ नहीं।",
   "dead-rest": "बाकी सब कुछ",
   "dead-since": "{{date}} से गिना जा रहा है।",
+  "desk-route": "रूट",
+  "desk-views": "व्यूज़",
   "errors-count": "{{count}} इवेंट",
   "errors-count_one": "{{count}} घटना",
   "errors-count_other": "{{count}} इवेंट",

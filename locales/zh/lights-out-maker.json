@@ -15,6 +15,7 @@
   "empty-description": "制作第一个棋盘并发送给朋友。",
   "empty-mine-title": "你还没有制作过棋盘",
   "empty-title": "还没有棋盘",
+  "failed": "操作未成功。请重试。",
   "fewest-empty": "还没有人解开过这个棋盘。",
   "fewest-heading": "最少步数",
   "loading": "正在加载棋盘",
