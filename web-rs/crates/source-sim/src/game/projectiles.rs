@@ -92,6 +92,16 @@ pub fn factories() -> impl Iterator<Item = (&'static str, Factory)> {
     list.into_iter()
 }
 
+/// A projectile's `launcher`, as (owner, slot), while the weapon exists.
+pub fn launcher_weapon(w: &World, id: i32) -> Option<(i32, usize)> {
+    let l = w
+        .class::<Rocket>(id)
+        .map(|r| &r.launcher)
+        .or_else(|| w.class::<Pipebomb>(id).map(|p| &p.launcher))?;
+    w.tf_player(l.owner)?.weapons.get(l.slot)?.as_ref()?;
+    Some((l.owner, l.slot))
+}
+
 /// `GameWorld::spawnProjectile`, from a weapon.
 pub fn spawn(w: &mut World, rules: &mut GameRules, classname: &str, launch: &Launch) -> Option<i32> {
     if !w.options.is_server {

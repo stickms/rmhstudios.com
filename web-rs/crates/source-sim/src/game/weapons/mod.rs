@@ -97,12 +97,26 @@ fn stock_kind(classname: &str) -> Kind {
     }
 }
 
+/// The kind of an unlock script with a class of its own, `None` for one that is not written.
+pub fn own_kind(_script: &str) -> Option<Kind> {
+    None
+}
+
+/// Lowers the scope of a Sniper Rifle that is zoomed.
+pub fn zoom_out(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
+    if let Some(mut cx) = Cx::new(w, rules, id, slot)
+        && cx.kind() == Kind::Sniper
+    {
+        sniper::zoom_out(&mut cx);
+    }
+}
+
 /// `registerStockWeapons`: a stock script's class, or an unlock script's base's. Unlocks with a class of their
 /// own are not written.
 pub fn kind_of(classname: &str) -> Kind {
     match data::UNLOCK_WEAPON_SCRIPTS.get(classname) {
         None => stock_kind(classname),
-        Some(script) if script.own_class => Kind::Stub,
+        Some(script) if script.own_class => own_kind(classname).unwrap_or(Kind::Stub),
         Some(script) => script.base.as_deref().map_or(Kind::Stub, stock_kind),
     }
 }

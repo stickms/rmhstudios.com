@@ -310,6 +310,8 @@ fn clip_to_box(e: &EntityCore, start: Vec3, end: Vec3, mins: Vec3, maxs: Vec3, o
 pub struct World {
     pub options: WorldOptions,
     pub map: Map,
+    /// The item schema beyond the stock table (`setItemCatalog`), installed by the host.
+    pub catalog: std::sync::Arc<crate::game::items::schema::Catalog>,
     slots: Vec<Option<Slot>>,
     pub events: Vec<SimEvent>,
     pub lagcomp: LagCompensation,
@@ -375,6 +377,7 @@ impl World {
         let start = options.start_tick.max(0);
         let mut world = Self {
             options,
+            catalog: Default::default(),
             map,
             slots: Vec::new(),
             events: Vec::new(),

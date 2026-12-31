@@ -26,6 +26,11 @@ pub struct Attribute {
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct AttributeSet {
     pub all: Vec<Attribute>,
+    /// The item it came from (worn items: the demo shield, the Razorback), '' when unknown.
+    #[serde(default)]
+    pub item_class: String,
+    #[serde(default)]
+    pub defindex: i32,
 }
 
 impl AttributeSet {

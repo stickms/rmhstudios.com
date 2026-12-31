@@ -22,6 +22,7 @@ pub use think::{run_command, server_think, take_health};
 use super::conditions::{Conditions, tf_cond};
 use super::entity::*;
 use super::items::attributes::{AttributeSet, hook_int};
+pub use super::items::effects::UnlockState;
 use super::movement::{self as class_speeds, MoveState};
 use super::rules::{GameRules, LIFE_ALIVE, LIFE_DEAD, RulesPlayer};
 use super::v::js;
@@ -132,6 +133,9 @@ pub struct Player {
     pub active_slot: i32,
     pub last_slot: i32,
     pub worn_attributes: Vec<AttributeSet>,
+    /// The loadout chosen for each class.
+    pub loadouts: std::collections::BTreeMap<i32, crate::game::items::schema::Loadout>,
+    pub unlock: UnlockState,
     pub items: String,
     pub cond: Conditions,
     pub stats: PlayerStats,
@@ -179,8 +183,6 @@ pub struct Player {
     pub latency: f64,
     /// Charge-turn memory (`unlock.chargeYaw`).
     pub(super) charge_yaw: f64,
-    pub(super) was_in_water: bool,
-    pub water_exit_time: f64,
     /// The damage-fed crit multiplier.
     pub crit: CritTracker,
     pub spy: SpyState,
@@ -208,6 +210,8 @@ impl Player {
             active_slot: -1,
             last_slot: -1,
             worn_attributes: Vec::new(),
+            loadouts: Default::default(),
+            unlock: UnlockState::default(),
             items: String::new(),
             cond: Conditions::default(),
             stats: PlayerStats::default(),
@@ -250,10 +254,8 @@ impl Player {
             lerp_ticks: 0.0,
             latency: 0.0,
             charge_yaw: 0.0,
-            was_in_water: false,
             crit: Default::default(),
             spy: Default::default(),
-            water_exit_time: 0.0,
         }
     }
 
@@ -480,7 +482,7 @@ impl Player {
             "meter3" => n(self.meters[3]),
             "blastJump" => n(f64::from(self.blast_jump_state)),
             "capArea" => n(f64::from(self.cap_area)),
-            "unlockState" => n(0.0),
+            "unlockState" => n(f64::from(self.unlock.pack())),
             "loadoutPending" => b(false),
             "inSpawnRoom" => b(self.own_respawn_room_count > 0),
             _ => base_net_field(core, name),
@@ -547,7 +549,10 @@ pub fn should_collide(team: i32, group: i32, mask: u32) -> bool {
 /// Can't attack: humiliated losers, taunting, phased.
 pub fn cannot_attack(w: &World, rules: &GameRules, id: i32) -> bool {
     let (Some(p), Some(e)) = (w.tf_player(id), w.entity(id)) else { return true };
-    p.cond.has(tf_cond::TAUNTING) || p.cond.has(tf_cond::PHASE) || rules.is_humiliated(e.team)
+    p.cond.has(tf_cond::TAUNTING)
+        || p.cond.has(tf_cond::PHASE)
+        || p.unlock.feign_death_ready
+        || rules.is_humiliated(e.team)
 }
 
 /// SDK: Weapon_Switch.

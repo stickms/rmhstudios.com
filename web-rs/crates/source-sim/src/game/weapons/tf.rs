@@ -476,7 +476,12 @@ impl Weapon {
     pub fn sound_name(&self, category: &str) -> Option<&'static str> {
         let sounds = match super::super::data::STOCK_WEAPONS.get(&self.stats.defindex) {
             Some(item) if !item.sounds.is_empty() => Some(&item.sounds),
-            _ => weapon_script(&self.stats.classname).map(|s| &s.sounds),
+            // An unlock plays its base's sounds, one with a class of its own its own.
+            _ => match super::super::data::UNLOCK_WEAPON_SCRIPTS.get(&self.stats.classname) {
+                Some(u) if u.own_class => Some(&u.own_sounds),
+                Some(u) => u.base.as_deref().and_then(|b| super::super::data::WEAPON_SCRIPTS.get(b)).map(|s| &s.sounds),
+                None => weapon_script(&self.stats.classname).map(|s| &s.sounds),
+            },
         };
         sounds?.get(category).map(String::as_str).filter(|n| !n.is_empty())
     }

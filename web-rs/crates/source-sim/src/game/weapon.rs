@@ -136,6 +136,8 @@ pub struct TfState {
     pub started_firing_at: f64,
     pub started_wind_up_at: f64,
     pub crit_shot: bool,
+    /// add_onhit_addammo: metal a hit gave, paid after the shot.
+    pub ammo_to_add: f64,
     /// The category of the sound last asked for.
     #[serde(with = "crate::game::checkpoint::category")]
     pub sound_cur: Category,
@@ -219,6 +221,7 @@ impl Default for TfState {
             started_firing_at: -1.0,
             started_wind_up_at: -1.0,
             crit_shot: false,
+            ammo_to_add: 0.0,
             sound_cur: "",
             charged_damage: 0.0,
             unzoom_time: -1.0,
@@ -451,6 +454,11 @@ impl Weapon {
 }
 
 const AMMO_NAMES: [&str; 6] = ["primary", "secondary", "metal", "grenades1", "grenades2", "grenades3"];
+
+/// The TF_AMMO_* of a script's ammo name.
+pub fn ammo_index(name: Option<&str>) -> usize {
+    name.and_then(|a| AMMO_NAMES.iter().position(|n| *n == a)).map_or(TF_AMMO_DUMMY, |i| i + 1)
+}
 
 /// Reserve ammo caps by TF_AMMO_* for a class.
 pub fn class_max_ammo(class_index: i32) -> [i32; TF_AMMO_COUNT] {

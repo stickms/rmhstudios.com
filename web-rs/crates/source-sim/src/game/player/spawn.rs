@@ -2,13 +2,10 @@
 
 use super::*;
 use crate::events::SimEvent;
+use crate::game::items::{effects, schema};
 use crate::game::movement::OBS_MODE_ROAMING;
 use crate::game::spawn::{drop_to_ground, select_spawn_point};
 use crate::game::weapons;
-
-/// The loadout buckets in the order they are equipped, with the public form's slot codes.
-const LOADOUT: [(&str, char); 6] =
-    [("primary", 'P'), ("secondary", 'S'), ("melee", 'M'), ("pda", 'D'), ("pda2", 'E'), ("building", 'B')];
 
 fn refill_weapons(w: &mut World, rules: &mut GameRules, id: i32) {
     for slot in 0..WEAPON_SLOTS {
@@ -16,28 +13,26 @@ fn refill_weapons(w: &mut World, rules: &mut GameRules, id: i32) {
     }
 }
 
-/// GiveDefaultItems, for the stock loadout.
+/// CTFPlayer::GiveDefaultItems: the class's loadout, its stock item where none was chosen.
 fn give_default_items(w: &mut World, id: i32) {
+    let catalog = w.catalog.clone();
     let Some(p) = w.tf_player_mut(id) else { return };
     for x in p.weapons.iter_mut() {
         *x = None;
     }
-    let class = p.player_class;
-    let data = crate::game::data::CLASS_DATA.get(&class);
-    let mut items = Vec::new();
-    for (key, code) in LOADOUT {
-        let Some(&def) = data.and_then(|c| c.default_loadout.get(key)) else { continue };
-        items.push(format!("{code}{def}"));
-        let Some(stats) = weapon::stock_weapon_stats(def, class) else { continue };
+    let plan = schema::plan_loadout(&catalog, p.player_class, p.loadouts.get(&p.player_class));
+    for (stats, attributes) in plan.weapons {
         let slot = usize::try_from(stats.slot).ok().filter(|&s| s < WEAPON_SLOTS && p.weapons[s].is_none());
         if let Some(slot) = slot {
             let mut x = Weapon::new(stats);
+            x.provide_on_active = attributes.apply("provide_on_active", 0.0) == 1.0;
+            x.attributes = attributes;
             x.refill();
             p.weapons[slot] = Some(x);
         }
     }
-    p.worn_attributes.clear();
-    p.items = items.join("/");
+    p.worn_attributes = plan.worn;
+    p.items = plan.items;
     p.active_slot = -1;
     p.last_slot = -1;
 }
@@ -142,13 +137,8 @@ fn init_class(w: &mut World, id: i32) {
 }
 
 fn reset_meters(w: &mut World, id: i32, spawn: bool) {
-    let Some(p) = w.tf_player_mut(id) else { return };
-    p.meters[0] = 100.0;
-    p.meters[2] = 100.0;
-    p.meters[3] = 100.0;
-    if spawn {
-        p.meters[1] = 0.0;
-        p.mv.scout_hype = 0.0;
+    if let Some(p) = w.tf_player_mut(id) {
+        effects::reset_unlock_meters(p, spawn);
     }
 }
 
