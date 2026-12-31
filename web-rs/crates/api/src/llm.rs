@@ -250,7 +250,7 @@ pub async fn image(prompt: &str) -> Result<Option<String>, Fail> {
 /// largest picture that is kept.
 pub async fn download(url: &str) -> Result<Bytes, Fail> {
     let too_long = || Fail::broke("the picture is too large");
-    if fake("RMH_FAKE_XAI").is_some_and(|base| url.starts_with(&base)) {
+    if fake("RMH_FAKE_XAI").is_some() && url.starts_with("http://127.0.0.1:") {
         let request = Request::get(url).body(Full::new(Bytes::new())).map_err(Fail::broke)?;
         let response = outbound::send(request, PATIENCE).await?;
         if !response.status().is_success() {

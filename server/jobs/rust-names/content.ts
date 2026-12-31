@@ -14,4 +14,5 @@ export const NAMES: readonly string[] = [
   "bulk.run",
   "bulk.reclaim",
   "moderation.sweep-reclaim",
+  "moderation.sweep",
 ];

@@ -129,7 +129,7 @@ export function jobsDatabase(group: string) {
       return found;
     }
 
-    describe.skipIf(!url)(`${group} jobs in Rust, beside Node`, () => {
+    describe.skipIf(!url || jobs.length === 0)(`${group} jobs in Rust, beside Node`, () => {
       it.each(jobs.map((job) => [job.name, job.env ?? {}, job.data] as const))(
         "%s %o leaves what Node leaves",
         async (name, env, data) => {
