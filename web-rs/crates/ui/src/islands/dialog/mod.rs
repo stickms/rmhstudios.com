@@ -53,6 +53,9 @@ pub const LIST_MD: &str = concat!(
 );
 pub const SM_LG: &str =
     content!("gap-5 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-lg sm:max-w-lg");
+/// One picture at full size.
+pub const PICTURE: &str =
+    content!("gap-5 overflow-y-auto rounded-site p-5 text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-4xl");
 /// The share sheet: no padding of its own, and it scrolls when the code is open on a short phone.
 pub const SHARE: &str =
     content!("overflow-y-auto rounded-site text-site-text sm:w-full sm:gap-6 sm:p-6 max-w-sm p-0 gap-0");

@@ -2,7 +2,8 @@ import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { z } from 'zod';
 import { httpUrl, singleLineText } from '@/lib/url-schema';
-import { createEvent, listEvents, EventError, type EventScope } from '@/lib/events.server';
+import { createEvent, listEvents, listMemberCommunityEvents, EventError, type EventScope } from '@/lib/events.server';
+import { listUpdatesByEvent } from '@/lib/events/updates.server';
 import { checkRateLimit } from '@/lib/rate-limit.server';
 import { eventRecurrenceSchema } from '@/lib/calendar/schema';
 
@@ -56,7 +57,8 @@ function mapEventError(err: EventError): [string, number] {
 }
 
 /**
- * GET  /api/events?scope=upcoming|community|mine[&communityId=] — list events.
+ * GET  /api/events?scope=upcoming|community|mine|communities[&communityId=][&updates=1] — list events. `communities`:
+ *      what is coming up in the reader's communities. `updates=1` answers each event's updates too.
  * POST /api/events — create an event (community events require mod/owner role).
  */
 export const route = apiRoute('/api/events', {
@@ -65,15 +67,21 @@ export const route = apiRoute('/api/events', {
     const scopeParam = url.searchParams.get('scope') ?? 'upcoming';
     const scope: EventScope =
       scopeParam === 'community' || scopeParam === 'mine' ? scopeParam : 'upcoming';
-    if (scope === 'mine' && !session) {
+    const own = scopeParam === 'communities';
+    if ((scope === 'mine' || own) && !session) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    const events = await listEvents({
-      scope,
-      communityId: url.searchParams.get('communityId'),
-      userId: session?.user.id ?? null,
+    const viewerId = session?.user.id ?? null;
+    const events =
+      own && viewerId
+        ? await listMemberCommunityEvents(viewerId)
+        : await listEvents({ scope, communityId: url.searchParams.get('communityId'), userId: viewerId });
+    if (url.searchParams.get('updates') !== '1') return Response.json({ events });
+    const isAdmin = !!(session?.user as { isAdmin?: boolean } | undefined)?.isAdmin;
+    return Response.json({
+      events,
+      updates: await listUpdatesByEvent(events.map((e) => e.id), viewerId, isAdmin),
     });
-    return Response.json({ events });
   }),
 
   POST: defineHandler(

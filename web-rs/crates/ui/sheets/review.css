@@ -1,0 +1,109 @@
+/* /study/review. One card, the page's whole width and height, and the four answers under the thumb. It is the third of
+   the study looks (study.css): the same leaf of the reader's colour, here the thing itself. What is left of the batch
+   lies under it. References (SR1; ideas only, SR2), seen as their Awwwards preview pictures, not used live:
+   PRO ART FILMS (pro-art-films), words many times the size of what stands round them; Cardenden Boy (cardenden-boy),
+   one thing set huge over a stack of leaves; Cedar (cedar-creative), one flat field holding one mark.
+   Nothing moves between two cards. What moves at all is the count's bar, by `transform`. */
+.rv-page{container-type:inline-size;--rv-deep:oklch(from var(--set-hue) .34 min(calc(c*1.2),.11) h);--rv-ink:color-mix(in oklab,var(--set-hue) 40%,var(--site-text));--rv-dock:110px;padding-bottom:var(--rv-dock)}
+.rv-page [hidden]{display:none!important}
+.rv-page :is(a,button,select):focus-visible{outline:3px solid var(--rv-ink);outline-offset:3px}
+.rv-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;margin-bottom:.5rem}
+.rv-head h1{margin:0;order:2;font-family:var(--site-font-display);font-weight:620;font-size:1.15rem;color:var(--site-text-muted)}
+.rv-home{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:var(--site-text);text-decoration:none}
+.rv-home:hover{text-decoration:underline}
+
+.rv-table{display:flex;flex-direction:column;gap:.75rem;min-width:0;min-height:calc(100dvh - var(--rv-dock) - 9rem)}
+.rv-progress{display:flex;align-items:center;gap:1rem;min-height:44px}
+.rv-count{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:1.15rem;font-variant-numeric:tabular-nums;color:var(--site-text)}
+.rv-bar{flex:1;height:6px;border-radius:99px;background:var(--site-border);overflow:hidden}
+.rv-bar span{display:block;height:100%;background:var(--rv-ink);transform-origin:0 50%;transform:scaleX(0);transition:transform .25s var(--ease-orbit,ease)}
+[dir=rtl] .rv-bar span{transform-origin:100% 50%}
+.rv-notices p{margin:0;padding:.5rem .75rem;border-inline-start:4px solid var(--rv-ink);background:var(--site-surface);color:var(--site-text);overflow-wrap:anywhere}
+.rv-notices p+p{margin-top:.4rem}
+.rv-notices:not(:has(p:not([hidden]))){display:none}
+
+/* The card, with the edges of the ones under it. */
+.rv-card{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;min-width:0;min-height:16rem;box-sizing:border-box;padding:3.25rem clamp(1rem,5cqi,4rem) 2rem;position:relative;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--site-surface);box-shadow:var(--lq-plate),0 8px 0 -3px color-mix(in oklab,var(--rv-deep) 55%,var(--site-bg)),0 15px 0 -7px color-mix(in oklab,var(--rv-deep) 30%,var(--site-bg));color:var(--site-text);text-align:center;margin-bottom:15px}
+.rv-deck{position:absolute;top:0;inset-inline:0;margin:0;padding:.9rem 1.25rem;font-size:14px;color:var(--site-text-muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rv-front,.rv-back{display:flex;flex-direction:column;align-items:center;gap:1rem;width:100%;min-width:0}
+.rv-back{display:none;padding-top:1.5rem;border-top:3px solid var(--rv-ink)}
+.rv-table[data-revealed] .rv-back{display:flex}
+.rv-back:empty{display:none!important}
+.rv-words{margin:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;font-family:var(--site-font-display);font-weight:620;line-height:1.12;letter-spacing:-.015em}
+.rv-words[data-size="1"]{font-size:clamp(3.25rem,13cqi,9rem);line-height:1}
+.rv-words[data-size="2"]{font-size:clamp(2.1rem,7cqi,4.75rem)}
+.rv-words[data-size="3"]{font-size:clamp(1.45rem,3.4cqi,2.4rem);line-height:1.3}
+.rv-words[data-size="4"]{font-size:1.15rem;line-height:1.55;font-weight:500;letter-spacing:0;font-family:inherit;max-width:68ch;text-align:start}
+.rv-answer{font-weight:500}
+.rv-words strong{font-weight:800;text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.15em}
+.rv-gap{color:var(--rv-ink);border-bottom:.08em solid var(--rv-ink)}
+.rv-picture{display:block;max-width:100%;padding:0;border:1px solid var(--site-border);border-radius:var(--site-radius);background:var(--site-bg-subtle);cursor:zoom-in;overflow:hidden}
+.rv-picture img{display:block;max-width:100%;max-height:38vh;width:auto;object-fit:contain}
+.rv-occlusion{position:relative;display:inline-block;max-width:100%;overflow:hidden;border:1px solid var(--site-border);border-radius:var(--site-radius);background:var(--site-bg-subtle)}
+.rv-occlusion img{display:block;max-width:100%;max-height:45vh;width:auto}
+.rv-occlusion [data-mask]{position:absolute;pointer-events:none;background:var(--site-text-muted)}
+.rv-occlusion [data-mask=target]{background:var(--site-text);border:2px solid var(--site-bg)}
+.rv-table[data-revealed] .rv-occlusion [data-mask=target]{display:none}
+.rv-sound{display:flex;flex-direction:column;align-items:center;gap:.4rem}
+.rv-play,.rv-tool{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:0 1rem;border:1px solid var(--site-border);border-radius:var(--site-radius);background:transparent;color:var(--site-text);font:inherit;cursor:pointer}
+.rv-play[aria-pressed=true] .rv-off,.rv-play:not([aria-pressed=true]) .rv-on{display:none}
+.rv-transcript{display:none;margin:0;max-width:60ch;font-size:14px;color:var(--site-text-muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.rv-back .rv-transcript,.rv-table[data-revealed] .rv-transcript{display:block}
+
+/* Where no card is: a blank one that says why. */
+.rv-blank{display:none;padding-top:2rem}
+.rv-blank h2{margin:0;font-family:var(--site-font-display);font-weight:620;line-height:1.05;letter-spacing:-.02em;font-size:clamp(2.2rem,7cqi,5rem);max-width:18ch;overflow-wrap:anywhere}
+.rv-blank p,.rv-blank ul{margin:0;padding:0;list-style:none}
+.rv-blank ul{width:min(100%,30rem)}
+.rv-blank li{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--site-border);text-align:start;overflow-wrap:anywhere}
+.rv-blank li span{min-width:0}
+.rv-blank [data-slot=button]{min-height:48px;cursor:pointer}
+.rv-total{font-family:var(--site-font-display);font-weight:620;font-size:clamp(7rem,30cqi,16rem);line-height:.85;letter-spacing:-.04em;color:var(--rv-ink)}
+.rv-quiet{margin:0;font-size:14px;color:var(--site-text-muted)}
+.rv-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
+.rv-table[data-mode=blank] .rv-blank{display:flex}
+.rv-table[data-mode=blank]>:is(.rv-card:not(.rv-blank),.rv-keys,.rv-tools){display:none}
+.rv-table[data-mode=blank] .rv-bar{visibility:hidden}
+.rv-wait{min-height:28rem}
+
+/* The answers, where the thumb is. They stay above the globe while a long card is read. */
+.rv-keys{position:sticky;bottom:calc(var(--rv-dock) - 14px);z-index:3}
+.rv-show,.rv-grade{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;width:100%;min-width:0;min-height:72px;border-radius:var(--site-radius-lg,var(--site-radius));font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.rv-show{border:0;background:var(--rv-deep);color:oklch(from var(--set-hue) .97 min(c,.025) h);font-family:var(--site-font-display);font-weight:620;font-size:1.5rem}
+.rv-grades{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+.rv-table[data-revealed] .rv-show{display:none}
+.rv-table[data-revealed] .rv-grades{display:grid}
+.rv-grade{border:2px solid var(--rv-ink);background:var(--site-bg);color:var(--site-text);padding:.25rem}
+.rv-grade b{font-family:var(--site-font-display);font-weight:620;font-size:clamp(1rem,4.4cqi,1.5rem);overflow-wrap:anywhere;text-align:center;line-height:1.1}
+.rv-grade[data-grade="2"]{background:var(--rv-ink);color:var(--site-bg)}
+.rv-grade:hover{box-shadow:inset 0 0 0 2px var(--rv-ink)}
+.rv-grade:active,.rv-show:active{transform:translateY(2px)}
+.rv-page kbd{display:none;font:600 12px/1 var(--site-font-mono,monospace);padding:.2rem .4rem;border:1px solid currentColor;border-radius:4px;opacity:.75}
+@media (hover:hover) and (pointer:fine){.rv-page kbd{display:inline-block}}
+
+.rv-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;padding-top:.5rem}
+.rv-listen,.rv-listening,.rv-switch{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.rv-switch{min-height:44px;margin-inline-end:.5rem}
+.rv-tools select{min-height:44px;padding:0 .5rem;border:1px solid var(--site-text-muted);border-radius:var(--site-radius);background:var(--site-bg);color:var(--site-text);font:inherit;font-size:16px}
+.rv-tools .rv-tool{border-color:transparent;text-decoration:underline;text-underline-offset:.2em;padding:0 .6rem}
+.rv-tools .rv-row{margin-inline-start:auto}
+
+@media (min-width:1024px){
+.rv-page{--rv-dock:40px}
+.rv-keys{bottom:16px}
+.rv-show,.rv-grade{min-height:88px}
+}
+@container (max-width:30rem){
+.rv-tools{gap:.25rem .5rem}
+.rv-tools .rv-tool,.rv-switch{font-size:14px}
+.rv-tools .rv-tool{padding:0 .25rem}
+.rv-switch{margin:0}
+}
+/* A phone on its side: the card takes the height there is. */
+@media (max-height:32rem){
+.rv-table{min-height:0}
+.rv-card{min-height:12rem}
+.rv-keys{position:static}
+}
+html[data-jelly-motion=still] .rv-bar span{transition:none}
+html[data-jelly-motion=still] .rv-page :is(.rv-grade,.rv-show):active{transform:none}

@@ -1,11 +1,12 @@
 //! /library (`app/routes/_site/library/index.tsx`), drawn as a card catalogue: a bank of drawer fronts, the card on
 //! top (what a member was reading, at size), and the shelves as open drawers of catalogue cards. Searching, the drawers
-//! and a member's collections work in `browser/library.rs`. React draws what needs its own machinery: My reading, a
-//! member's playlists, adding a book (the file is read by pdf.js) and everything an admin manages.
+//! and a member's collections and playlists work in `browser/library.rs`. React draws what needs its own machinery: My
+//! reading, adding a book (the file is read by pdf.js) and everything an admin manages.
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
+use super::library_reading::{self, Goal};
 use super::{Answers, Drawn, Head, drawn};
 use crate::address::Address;
 use crate::dates::{Day, Moment};
@@ -26,6 +27,10 @@ struct Uploader {
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Book {
+    /// None for a book not yet moved to storage: it cannot be managed.
+    id: Option<String>,
+    hidden: bool,
+    reported: bool,
     slug: String,
     title: String,
     description: String,
@@ -81,6 +86,7 @@ struct Playlist {
     name: String,
     item_count: u32,
     role: String,
+    kind: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -92,13 +98,6 @@ struct Continued {
     hue: u16,
     percent: f64,
     updated_at: i64,
-}
-
-#[derive(Deserialize)]
-struct Goal {
-    unit: String,
-    target: u32,
-    done: u32,
 }
 
 #[derive(Deserialize)]
@@ -122,16 +121,16 @@ pub fn asks(_: &Address) -> Vec<String> {
     vec!["/api/library/front".to_owned()]
 }
 
-/// The drawer `?view=` names, retired names included. None is React's (My reading, and a member's own playlists).
-fn view_of(asked: Option<&str>, member: bool) -> Option<&'static str> {
-    Some(match asked {
+/// The drawer `?view=` names, retired names included.
+fn view_of(asked: Option<&str>) -> &'static str {
+    match asked {
         Some("books" | "collections") => "books",
         Some("albums") => "albums",
         Some("reads") => "reads",
-        Some("playlists" | "music") if !member => "playlists",
-        Some("playlists" | "music" | "reading") => return None,
+        Some("playlists" | "music") => "playlists",
+        Some("reading") => "reading",
         _ => "all",
-    })
+    }
 }
 
 /// The collections' drawer alone, asked for after one changes.
@@ -141,15 +140,41 @@ pub fn collections_part(_: &Address, answers: &Answers) -> Option<Drawn> {
     drawn(collections(use_t("library"), &front, Some(&user)))
 }
 
+/// The shelves of books alone, asked for after an admin changes one, or after an upload.
+pub fn books_part(_: &Address, answers: &Answers) -> Option<Drawn> {
+    let user = use_user()?;
+    let front: Front = answers.found(0)?;
+    let (curated, community) = shelves_of(&front);
+    drawn(books(use_t("library"), &curated, &community, true, user.is_admin))
+}
+
+/// What stands on the two shelves of books: those no collection holds.
+fn shelves_of(front: &Front) -> (Vec<&Book>, Vec<&Book>) {
+    let collected: std::collections::HashSet<&str> =
+        front.collections.iter().flat_map(|c| c.books.iter().map(|book| book.slug.as_str())).collect();
+    front.books.iter().filter(|book| !collected.contains(book.slug.as_str())).partition(|book| book.curated)
+}
+
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let user = use_user();
-    // An admin reorders, edits and hides; adding a book reads the file with pdf.js.
-    if user.as_ref().is_some_and(|user| user.is_admin) || address.query("add").is_some() {
-        return None;
-    }
-    let view = view_of(address.query("view"), user.is_some())?;
+    let view = view_of(address.query("view"));
+    // The build's entry, answered after everything the page asked for.
+    let analyze = answers
+        .0
+        .len()
+        .checked_sub(1)
+        .and_then(|last| answers.found::<serde_json::Value>(last))
+        .and_then(|data| data["src"].as_str().map(str::to_owned));
     let front: Front = if early() { Front::default() } else { answers.found(0)? };
-    let drawn = drawn(page(view, &front, user.as_ref()))?;
+    // My reading, with its tab's answer after the shelves. A signed-out reader is shown the way in.
+    let reading = (view == "reading" && !early()).then(|| {
+        let (goal, year) = match &front.reading {
+            Some(reading) => (reading.goal.as_ref(), reading.year),
+            None => (None, 0),
+        };
+        library_reading::section(address, answers, 1, user.is_some(), goal, year).into_any()
+    });
+    let drawn = drawn(page(view, &front, user.as_ref(), analyze, reading))?;
     let (page, ..) = super::find("/library", None)?;
     Some(drawn.with_head(Head {
         title: page.title.to_owned(),
@@ -159,7 +184,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     }))
 }
 
-const INPUT: &str =
+pub(super) const INPUT: &str =
     "h-10 w-full rounded-site border border-site-border bg-site-surface px-3 text-base sm:text-sm text-site-text";
 
 /// What the search looks through, lowercased on the server so the browser only compares.
@@ -216,7 +241,7 @@ fn page_count(t: T, book: &Book) -> String {
 }
 
 /// One catalogue card. The rod hole at its foot is the mark's six petals.
-fn card(t: T, book: &Book, attributed: bool) -> impl IntoView + use<> {
+fn card(t: T, book: &Book, attributed: bool, admin: bool) -> impl IntoView + use<> {
     let by = attributed.then(|| who(book.uploaded_by.as_ref())).flatten();
     let date =
         attributed.then(|| book.created_at.as_deref().and_then(Moment::read)).flatten().map(|at| at.day(Day::Medium));
@@ -224,8 +249,26 @@ fn card(t: T, book: &Book, attributed: bool) -> impl IntoView + use<> {
         (Some(by), Some(date)) => Some([by.as_str(), " · ", &date].concat()),
         (by, date) => by.or(date),
     };
+    let id = admin.then(|| book.id.clone()).flatten();
+    let words = use_t("c-library");
+    let marks = admin.then(|| {
+        let mark = |on: bool, text: &'static str| on.then(|| view! { <span class="lbc-flag">{text}</span> });
+        view! {
+            {mark(book.hidden, words.s("hidden-mark", "Hidden"))}
+            {mark(book.reported, words.s("reported", "Reported"))}
+        }
+    });
     view! {
-        <li class="lbc-card" data-find=found_by([book.title.as_str(), &book.description])>
+        <li
+            class="lbc-card"
+            data-find=found_by([book.title.as_str(), &book.description])
+            data-id=id.clone()
+            draggable=id.is_some().then_some("true")
+            data-hidden=(admin && book.hidden).then_some("")
+            data-curated=(admin && book.curated).then_some("")
+            data-title=admin.then(|| book.title.clone())
+            data-about=admin.then(|| book.description.clone())
+        >
             <a href=book_href(&book.slug) aria-label=t.with("open-book", "Open {{title}}", &[("title", &book.title)])>
                 <span class="lbc-tab">{book.format.to_uppercase()}</span>
                 {cover(book.cover_url.as_deref(), &book.title, book.hue, false)}
@@ -234,8 +277,51 @@ fn card(t: T, book: &Book, attributed: bool) -> impl IntoView + use<> {
                     .then(|| view! { <span class="lbc-about">{book.description.clone()}</span> })}
                 <span class="lbc-facts">{page_count(t, book)}</span>
                 {by.map(|by| view! { <span class="lbc-facts">{by}</span> })}
+                {marks}
             </a>
+            {admin.then(|| manage_book(t, book))}
         </li>
+    }
+}
+
+/// An admin's controls for one book (`LibraryEditControls.tsx`), under its card; `browser/library_admin.rs` works
+/// them, and opens them on a right press.
+fn manage_book(t: T, book: &Book) -> impl IntoView + use<> {
+    let words = use_t("c-library");
+    let button = |act: &'static str, variant: Variant, glyph: Icon, text: &'static str| {
+        view! { <button type="button" data-do=act data-slot="button" data-variant=variant.name() class=variant.class(Size::Sm)>{icon(glyph, "size-4")} {text}</button> }
+    };
+    let inside = if book.id.is_none() {
+        view! {
+            <button type="button" disabled="" data-slot="button" data-variant="ghost" class=Variant::Ghost.class(Size::Sm)>{words.s("edit-migrate-first", "Migrate to manage")}</button>
+        }
+        .into_any()
+    } else {
+        let curate = if book.curated {
+            words.s("edit-uncurate", "Move to community")
+        } else {
+            words.s("edit-curate", "Mark curated")
+        };
+        let hide = if book.hidden { words.s("edit-show", "Show") } else { words.s("edit-hide", "Hide") };
+        view! {
+            {button("book-edit", Variant::Default, Icon::Pencil, words.s("edit-metadata", "Edit metadata"))}
+            {button("book-up", Variant::Default, Icon::ArrowUp, words.s("edit-move-up", "Move up"))}
+            {button("book-down", Variant::Default, Icon::ArrowDown, words.s("edit-move-down", "Move down"))}
+            {button("book-curate", Variant::Default, Icon::Star, curate)}
+            {button("book-hide", Variant::Default, if book.hidden { Icon::Eye } else { Icon::EyeOff }, hide)}
+            {button("book-delete", Variant::Danger, Icon::Trash2, words.s("edit-delete", "Delete"))}
+        }
+        .into_any()
+    };
+    view! {
+        <details class="lbc-admin">
+            <summary data-slot="button" data-variant="ghost" class=Variant::Ghost.class(Size::Sm)>
+                {icon(Icon::Pencil, "size-4")}
+                {t.s("manage", "Manage")}
+                <span class="sr-only">{book.title.clone()}</span>
+            </summary>
+            <div role="group" aria-label=t.s("manage", "Manage")>{inside}</div>
+        </details>
     }
 }
 
@@ -268,14 +354,17 @@ fn none(text: &'static str, hint: Option<&'static str>, clear: Option<&'static s
     }
 }
 
-fn page(view: &'static str, front: &Front, user: Option<&User>) -> impl IntoView + use<> {
+fn page(
+    view: &'static str,
+    front: &Front,
+    user: Option<&User>,
+    analyze: Option<String>,
+    reading: Option<AnyView>,
+) -> impl IntoView + use<> {
     let t = use_t("library");
     let member = user.is_some();
-    let collected: std::collections::HashSet<&str> =
-        front.collections.iter().flat_map(|c| c.books.iter().map(|book| book.slug.as_str())).collect();
-    let shelf: Vec<&Book> = front.books.iter().filter(|book| !collected.contains(book.slug.as_str())).collect();
-    let curated: Vec<&Book> = shelf.iter().copied().filter(|book| book.curated).collect();
-    let community: Vec<&Book> = shelf.iter().copied().filter(|book| !book.curated).collect();
+    let admin = user.is_some_and(|user| user.is_admin);
+    let (curated, community) = shelves_of(front);
     let search = t.s("search-label", "Search the library");
     let title = t.s("library-heading", "Library");
     let counted = |count: usize| (!early()).then_some(count);
@@ -288,7 +377,7 @@ fn page(view: &'static str, front: &Front, user: Option<&User>) -> impl IntoView
         ("reading", t.s("cat-reading", "My reading"), None, Icon::Highlighter),
     ];
     view! {
-        <div data-slot="site-main-column" class="lbc-page w-full min-w-0 pb-dock" data-library="" data-view=view>
+        <div data-slot="site-main-column" class="lbc-page w-full min-w-0 pb-dock" data-library="" data-view=view data-admin=admin.then_some("") data-member=member.then_some("") data-analyze=analyze>
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             <div class="lbc-case">
                 <header class="lbc-head">
@@ -310,7 +399,7 @@ fn page(view: &'static str, front: &Front, user: Option<&User>) -> impl IntoView
                         />
                     </div>
                     {member.then(|| view! {
-                        <a href="/library?view=books&add=1" data-slot="button" data-variant="default" class=Variant::Default.class(Size::Sm)>
+                        <a href="/library?view=books&add=1" data-upload="" data-slot="button" data-variant="default" class=Variant::Default.class(Size::Sm)>
                             {icon(Icon::Plus, "size-4")}
                             <span>{t.s("upload-button", "Add a book")}</span>
                         </a>
@@ -324,8 +413,8 @@ fn page(view: &'static str, front: &Front, user: Option<&User>) -> impl IntoView
                                 "all" => "/library".to_owned(),
                                 _ => ["/library?view=", id].concat(),
                             };
-                            // These two are React's for a member, so they are followed rather than shown.
-                            let here = id != "reading" && !(member && id == "playlists");
+                            // My reading is not on the page until it is asked for, so it is followed rather than shown.
+                            let here = id != "reading";
                             view! {
                                 <a href=href data-drawer=here.then_some(id) aria-current=(view == id).then_some("page")>
                                     {icon(glyph, "")}
@@ -340,9 +429,10 @@ fn page(view: &'static str, front: &Front, user: Option<&User>) -> impl IntoView
             </div>
             {early().then(|| view! { <Waiting count=2 class="mt-2" height="24rem" /> })}
             {front.reading.as_ref().map(|reading| challenge(reading).into_any())}
-            {books(t, &curated, &community).into_any()}
+            {reading}
+            {books(t, &curated, &community, member, admin).into_any()}
             {collections(t, front, user).into_any()}
-            {albums(t, &front.albums).into_any()}
+            {albums(t, &front.albums, admin).into_any()}
             {(!early()).then(|| playlists(front.playlists.as_deref()))}
             {reads(t, &front.posts).into_any()}
             {(!early()).then(|| ad("index-footer", "mt-(--site-section-gap)"))}
@@ -496,10 +586,11 @@ fn challenge(reading: &Reading) -> impl IntoView + use<> {
     }
 }
 
-fn books(t: T, curated: &[&Book], community: &[&Book]) -> impl IntoView + use<> {
+fn books(t: T, curated: &[&Book], community: &[&Book], member: bool, admin: bool) -> impl IntoView + use<> {
+    let words = use_t("c-library");
     let shelf = |title: &'static str, books: &[&Book], attributed: bool| {
         (!books.is_empty()).then(|| {
-            let cards = books.iter().map(|book| card(t, book, attributed)).collect_view();
+            let cards = books.iter().map(|book| card(t, book, attributed, admin)).collect_view();
             drawer(
                 "books",
                 title.to_owned(),
@@ -513,14 +604,39 @@ fn books(t: T, curated: &[&Book], community: &[&Book]) -> impl IntoView + use<> 
             "books",
             t.s("cat-books", "Books").to_owned(),
             None,
-            view! { <p class="t-heading">{t.s("no-books-title", "No books here yet")}</p> },
+            view! {
+                <div class="lbc-first">
+                    <p class="t-heading">{t.s("no-books-title", "No books here yet")}</p>
+                    {member.then(|| view! {
+                        <a href="/library?view=books&add=1" data-upload="" data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default)>
+                            {icon(Icon::Plus, "size-4")}
+                            {t.s("upload-button", "Add a book")}
+                        </a>
+                    })}
+                </div>
+            },
         )
     });
     view! {
         {shelf(t.s("section-curated", "Curated"), curated, false)}
         {shelf(t.s("section-community", "Community uploads"), community, true)}
         {empty}
-        <div data-shelf="books" data-no-books="">
+        <div
+            data-shelf="books"
+            data-no-books=""
+            data-edit=admin.then(|| words.s("edit-metadata", "Edit metadata"))
+            data-label-title=admin.then(|| words.s("label-title", "Title"))
+            data-label-about=admin.then(|| words.s("label-description", "Description"))
+            data-curated-label=admin.then(|| words.s("edit-curated-label", "Curated (show in the top section)"))
+            data-cancel=admin.then(|| words.s("cancel", "Cancel"))
+            data-save=admin.then(|| words.s("save", "Save"))
+            data-saving=admin.then(|| words.s("saving", "Saving…"))
+            data-required=admin.then(|| words.s("error-title-required", "A title is required."))
+            data-failed=admin.then(|| words.s("edit-failed", "Update failed."))
+            data-delete-failed=admin.then(|| words.s("edit-delete-failed", "Delete failed."))
+            data-delete=admin.then(|| words.s("edit-delete-confirm", "Delete this book permanently?"))
+            data-delete-label=admin.then(|| words.s("edit-delete", "Delete"))
+        >
             {none(
                 t.s("no-results", "No books match that search."),
                 Some(t.s("no-results-hint", "Try a different title, author, or subject.")),
@@ -570,7 +686,7 @@ fn collections(t: T, front: &Front, user: Option<&User>) -> impl IntoView + use<
             .iter()
             .filter(|book| {
                 let handle = book.uploaded_by.as_ref().and_then(|by| by.handle.as_deref());
-                handle.is_some() && handle == user.handle.as_deref()
+                user.is_admin || (handle.is_some() && handle == user.handle.as_deref())
             })
             .collect();
         let search = t.s("field-search-books", "Search your books");
@@ -695,8 +811,9 @@ fn boxed(t: T, c: &Collection) -> impl IntoView + use<> {
     }
 }
 
-fn albums(t: T, albums: &[Album]) -> impl IntoView + use<> {
-    if albums.is_empty() {
+fn albums(t: T, albums: &[Album], admin: bool) -> impl IntoView + use<> {
+    // An admin always has the drawer: it is the way to the first album.
+    if albums.is_empty() && !admin {
         return ().into_any();
     }
     let cards = albums
@@ -731,13 +848,35 @@ fn albums(t: T, albums: &[Album]) -> impl IntoView + use<> {
             }
         })
         .collect_view();
-    drawer(
-        "albums",
-        t.s("section-albums", "Albums").to_owned(),
-        None,
-        view! { <ul class="lbc-albums">{cards}</ul> {none(t.s("no-albums-match", "No albums match that search."), None, None)} },
-    )
-    .into_any()
+    let make = |variant: Variant, label: Option<&'static str>, text: &'static str| {
+        view! {
+            <a href="/admin/albums" data-slot="button" data-variant=variant.name() class=variant.class(Size::Sm) aria-label=label>
+                {icon(Icon::Plus, "size-4")}
+                {text}
+            </a>
+        }
+    };
+    let within = if albums.is_empty() {
+        view! {
+            <div class="lbc-first">
+                <p class="t-heading">{t.s("no-albums-admin", "No albums yet.")}</p>
+                {make(Variant::Primary, None, t.s("create-first-album", "Create your first album"))}
+            </div>
+        }
+        .into_any()
+    } else {
+        view! {
+            {admin.then(|| view! {
+                <div class="lbc-manage">
+                    {make(Variant::Default, Some(t.s("manage-albums", "Create or manage albums")), t.s("new-album", "New album"))}
+                </div>
+            })}
+            <ul class="lbc-albums">{cards}</ul>
+            {none(t.s("no-albums-match", "No albums match that search."), None, None)}
+        }
+        .into_any()
+    };
+    drawer("albums", t.s("section-albums", "Albums").to_owned(), None, within).into_any()
 }
 
 fn playlists(mine: Option<&[Playlist]>) -> impl IntoView + use<> {
@@ -765,12 +904,18 @@ fn playlists(mine: Option<&[Playlist]>) -> impl IntoView + use<> {
             let shared = (playlist.role == "collaborator")
                 .then(|| [" · ", feed.s("playlist-shared-badge", "Shared with you")].concat());
             view! {
-                <li data-find=found_by([playlist.name.as_str()])>
-                    // Renaming, deleting, its videos and collaborators are React's.
-                    <a href="/library?view=playlists" data-playlist=playlist.id.clone()>
-                        <span class="lbc-name">{playlist.name.clone()}</span>
-                        <span class="lbc-facts">{items.replace("{{n}}", &n)} {shared}</span>
-                    </a>
+                <li data-find=found_by([playlist.name.as_str(), &playlist.kind])>
+                    <details data-playlist=playlist.id.clone() data-role=playlist.role.clone()>
+                        <summary>
+                            <span class="lbc-name">{playlist.name.clone()}</span>
+                            <span class="lbc-facts">
+                                <span data-count="">{items.replace("{{n}}", &n)}</span>
+                                {" · "}
+                                {playlist.kind.clone()}
+                                {shared}
+                            </span>
+                        </summary>
+                    </details>
                 </li>
             }
         })
@@ -792,7 +937,23 @@ fn playlists(mine: Option<&[Playlist]>) -> impl IntoView + use<> {
                 <p class="t-heading">{feed.s("playlists-empty-title", "No playlists yet")}</p>
                 <p class="t-body">{feed.s("playlists-empty-desc-rmhtube-v2", "Save videos from an RMH Tube room to start a playlist.")}</p>
             })}
-            <ul class="lbc-reels">{rows}</ul>
+            <ul
+                class="lbc-reels"
+                data-reels=""
+                data-load-failed=feed.s("playlist-load-failed", "Could not open the playlist. Try again.")
+                data-loading=feed.s("loading", "Loading…")
+                data-rename=feed.s("playlist-rename-prompt", "Rename playlist")
+                data-rename-failed=feed.s("playlist-rename-failed", "Could not rename.")
+                data-delete=feed.s("playlist-delete-title", "Delete this playlist?")
+                data-delete-desc=feed.s("playlist-delete-desc", "This cannot be undone.")
+                data-delete-label=feed.s("playlist-delete", "Delete")
+                data-delete-failed=feed.s("playlist-delete-failed", "Could not delete.")
+                data-item-failed=feed.s("playlist-item-remove-failed", "Could not remove item.")
+                data-add-failed=feed.s("playlist-collab-add-failed", "Could not add collaborator.")
+                data-collab-failed=feed.s("playlist-collab-remove-failed", "Could not remove collaborator.")
+            >
+                {rows}
+            </ul>
             {none(
                 feed.s("playlists-search-empty-title", "No matching playlists"),
                 Some(feed.s("playlists-search-empty-desc-name", "Try a different playlist name.")),
@@ -837,11 +998,10 @@ mod tests {
 
     #[test]
     fn which_drawer_and_whose() {
-        assert_eq!(view_of(None, true), Some("all"));
-        assert_eq!(view_of(Some("collections"), false), Some("books"));
-        assert_eq!(view_of(Some("music"), false), Some("playlists"));
-        assert_eq!(view_of(Some("playlists"), true), None);
-        assert_eq!(view_of(Some("reading"), false), None);
+        assert_eq!(view_of(None), "all");
+        assert_eq!(view_of(Some("collections")), "books");
+        assert_eq!(view_of(Some("music")), "playlists");
+        assert_eq!(view_of(Some("reading")), "reading");
     }
 
     #[test]

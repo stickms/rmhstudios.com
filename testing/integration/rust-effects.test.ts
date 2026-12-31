@@ -1,0 +1,316 @@
+/**
+ * What an endpoint in Rust does beside its answer (web-rs/crates/api: coins.rs, notify.rs) leaves the same rows as the
+ * TypeScript: each case is run by the functions of `lib/` and by `examples/effects.rs`, on one database, for members of
+ * its own. The calls of one step run at the same moment.
+ *
+ * Needs DATABASE_URL, a Redis and BETTER_AUTH_*, and the built runner:
+ *   cargo build -p site-api --example effects   (in web-rs)
+ *   RUST_EFFECTS=1 pnpm exec vitest run --config vitest.integration.config.ts testing/integration/rust-effects.test.ts
+ */
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import pg from "pg";
+import { afterAll, describe, expect, it } from "vitest";
+import { insert } from "./rust-api/insert";
+
+type Call = Record<string, any>;
+interface Case {
+  name: string;
+  /** Rows before it, by table. `@a`, `@b`, `@c` in any string are its members. */
+  seed?: Record<string, Record<string, unknown>[]>;
+  steps: Call[][];
+}
+
+const RUNNER = join(import.meta.dirname, "../../web-rs/target/debug/examples/effects");
+const run = `${Date.now().toString(36)}`;
+const MEMBERS = ["a", "b", "c"];
+
+const notice = (notice: Call): Call => ({ do: "notify", notice: { userId: "@a", actorId: "@b", type: "LIKE", ...notice } });
+const like = (more: Call = {}) => notice({ entityType: "rmhark", entityId: "p1", preview: "Hello “you” 👋", link: "/p/1", dedupeUnread: true, ...more });
+const coins = (user: string, amount: number) => ({ user_profile: [{ id: `prof-${user}`, userId: user, coins: amount, updatedAt: new Date(0).toISOString() }] });
+const now = () => new Date().toISOString();
+
+const cases: Case[] = [
+  {
+    name: "an award, its repeat, and two at once with one key",
+    steps: [
+      [{ do: "award", user: "@a", amount: 25, key: "@a:k1", note: "A quest", entityType: "quest", entityId: "q1" }],
+      [{ do: "award", user: "@a", amount: 25, key: "@a:k1" }],
+      [
+        { do: "award", user: "@b", amount: 7, key: "@b:k2" },
+        { do: "award", user: "@b", amount: 7, key: "@b:k2" },
+      ],
+      [{ do: "award", user: "@a", amount: 0 }],
+      [{ do: "award", user: "@a", amount: -5 }],
+      [{ do: "credit", user: "@a", amount: 3, type: "ADMIN", note: "x".repeat(300) }],
+    ],
+  },
+  {
+    name: "a debit never goes below zero, two at once",
+    seed: coins("@a", 100),
+    steps: [
+      [
+        { do: "debit", user: "@a", amount: 70 },
+        { do: "debit", user: "@a", amount: 70 },
+      ],
+      [{ do: "debit", user: "@a", amount: 31 }],
+      [{ do: "debit", user: "@a", amount: 30, key: "@a:d1", note: "A hat" }],
+      [{ do: "debit", user: "@a", amount: 30, key: "@a:d1" }],
+      [{ do: "debit", user: "@b", amount: 11 }],
+    ],
+  },
+  {
+    name: "two debits at once with one key pay once",
+    seed: coins("@a", 100),
+    steps: [
+      [
+        { do: "debit", user: "@a", amount: 10, key: "@a:same" },
+        { do: "debit", user: "@a", amount: 10, key: "@a:same" },
+      ],
+    ],
+  },
+  {
+    name: "a transfer with a fee, and too little",
+    seed: coins("@a", 50),
+    steps: [
+      [{ do: "transfer", user: "@a", to: "@b", amount: 40, fee: 4, type: "MARKET", key: "@a:t1" }],
+      [{ do: "transfer", user: "@a", to: "@b", amount: 40 }],
+      [{ do: "transfer", user: "@a", to: "@a", amount: 1 }],
+      [{ do: "transfer", user: "@a", to: "@b", amount: 5, fee: 5 }],
+    ],
+  },
+  {
+    name: "a top-up only below its line",
+    seed: coins("@a", 3),
+    steps: [
+      [
+        { do: "topUp", user: "@a", amount: 20, below: 10 },
+        { do: "topUp", user: "@a", amount: 20, below: 10 },
+      ],
+      [{ do: "topUp", user: "@b", amount: 20, below: 5 }],
+    ],
+  },
+  {
+    name: "after a password reset nothing goes to another member",
+    seed: {
+      ...coins("@a", 100),
+      admin_audit_log: [{ id: "audit-@a", adminId: "@a", action: "account.recovery.completed", targetType: "user", targetId: "@a", createdAt: now() }],
+    },
+    steps: [
+      [{ do: "transfer", user: "@a", to: "@b", amount: 10 }],
+      [{ do: "debit", user: "@a", amount: 10, type: "GIFT" }],
+      [{ do: "debit", user: "@a", amount: 10, toMember: true }],
+      [{ do: "debit", user: "@a", amount: 10 }],
+    ],
+  },
+  {
+    name: "the daily cap on stakes, two at once",
+    seed: {
+      ...coins("@a", 1000),
+      user_play_limits: [{ userId: "@a", dailyCoinCap: 100, updatedAt: now() }],
+    },
+    steps: [
+      [{ do: "debit", user: "@a", amount: 60, type: "WAGER" }],
+      [{ do: "debit", user: "@a", amount: 41, type: "WAGER" }],
+      [{ do: "debit", user: "@a", amount: 40, type: "WAGER" }],
+    ],
+  },
+  {
+    name: "a member who excluded themself",
+    seed: { ...coins("@a", 1000), user_play_limits: [{ userId: "@a", selfExcludedUntil: "2099-01-01T00:00:00.000Z", updatedAt: now() }] },
+    steps: [[{ do: "debit", user: "@a", amount: 1, type: "WAGER" }], [{ do: "debit", user: "@a", amount: 1 }]],
+  },
+  {
+    name: "the monthly budget holds two spends at once, and says when eight tenths are gone",
+    seed: { ...coins("@a", 1000), user_play_limits: [{ userId: "@a", monthlySpendCap: 100, updatedAt: now() }] },
+    steps: [
+      [{ do: "debit", user: "@a", amount: 50 }],
+      [
+        { do: "debit", user: "@a", amount: 35 },
+        { do: "debit", user: "@a", amount: 35 },
+      ],
+      [{ do: "debit", user: "@a", amount: 16 }],
+      [{ do: "debit", user: "@a", amount: 15 }],
+      [{ do: "debit", user: "@a", amount: 500, type: "ADMIN" }],
+    ],
+  },
+  {
+    name: "a like, the same like again, and undone",
+    steps: [
+      [like()],
+      [like({ preview: "Changed" })],
+      [{ do: "remove", user: "@a", actor: "@b", type: "LIKE", entityType: "rmhark", entityId: "p1" }],
+      [like()],
+      [like({ actorId: "@c" })],
+      [notice({ actorId: "@a" })],
+    ],
+  },
+  {
+    name: "one row for a thread whoever writes, and a preview that is too long",
+    steps: [
+      [like({ type: "MENTION", dedupeAnyActor: true })],
+      [like({ type: "MENTION", dedupeAnyActor: true, actorId: "@c", link: "/p/2", preview: "Later" })],
+      [notice({ type: "COMMENT", preview: "é".repeat(400) })],
+      [like({ type: "MENTION", dedupeAnyActor: true, preview: "é".repeat(400) })],
+    ],
+  },
+  {
+    name: "what was turned off, and what cannot be",
+    seed: { notification_preference: [{ userId: "@a", likes: false, system: false, matrix: { economy: { inapp: false } } }] },
+    steps: [
+      [like()],
+      [notice({ type: "FOLLOW" })],
+      [notice({ type: "SYSTEM", entityType: "tip", entityId: "1", category: "economy" })],
+      [notice({ type: "SYSTEM", entityType: "moderation", entityId: "1", actorId: null, key: "coins-added", params: { amount: 1500, reason: "a {{reason}}" } })],
+      [notice({ type: "SYSTEM", entityType: "other", entityId: "1", preview: "Muted" })],
+    ],
+  },
+  {
+    name: "a block in either direction",
+    seed: { user_block: [{ id: "block-@a", blockerId: "@b", blockedId: "@a" }] },
+    steps: [
+      [like()],
+      [notice({ type: "SYSTEM", entityType: "security", entityId: "1" })],
+      [{ do: "dispatch", notice: { userId: "@a", actorId: "@b", type: "SYSTEM", category: "economy", preview: "no" } }],
+    ],
+  },
+  {
+    name: "a conversation that is muted or for mentions only",
+    seed: {
+      conversation_pref: [
+        { userId: "@a", scopeKey: "post:muted", muteUntil: "2099-01-01T00:00:00.000Z", updatedAt: now() },
+        { userId: "@a", scopeKey: "post:mentions", mentionsOnly: true, updatedAt: now() },
+        { userId: "@a", scopeKey: "post:over", muteUntil: "2001-01-01T00:00:00.000Z", updatedAt: now() },
+      ],
+    },
+    steps: [
+      [notice({ type: "COMMENT", conversationKey: "post:muted" })],
+      [notice({ type: "COMMENT", conversationKey: "post:mentions", entityType: "rmhark", entityId: "1" })],
+      [notice({ type: "COMMENT", conversationKey: "post:mentions", addressed: true, entityType: "rmhark", entityId: "2" })],
+      [notice({ type: "MENTION", conversationKey: "post:mentions" })],
+      [notice({ type: "COMMENT", conversationKey: "post:over", entityType: "rmhark", entityId: "3" })],
+      [{ do: "dispatch", notice: { userId: "@a", type: "COMMENT", category: "replies", conversationKey: "post:muted" } }],
+    ],
+  },
+  {
+    name: "quiet hours hold the push, and the gateway heeds the grid",
+    seed: { notification_preference: [{ userId: "@a", quietStart: 0, quietEnd: 1439, tz: "europe/BERLIN", matrix: { follows: { push: false }, events: { inapp: false } } }] },
+    steps: [
+      [like({ preview: "Held" })],
+      [notice({ type: "FOLLOW", entityType: "user", entityId: "u" })],
+      [notice({ type: "REPOST", preview: null })],
+      [{ do: "dispatch", notice: { userId: "@a", type: "SYSTEM", category: "events", entityType: "event", entityId: "e1", key: "event-starts-soon", params: { title: "Game night" }, link: "/events/1", groupKey: "event:e1" } }],
+      [{ do: "dispatch", notice: { userId: "@a", type: "SYSTEM", category: "system", preview: "Now", skipPush: false }, critical: true }],
+      [{ do: "dispatch", notice: { userId: "@a", type: "SYSTEM", category: "follows" } }],
+    ],
+  },
+];
+
+const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, options: "-c timezone=UTC" });
+afterAll(() => db.end());
+
+/** The case with its own members, for one side. */
+function named<T>(value: T, side: string, index: number): T {
+  return JSON.parse(
+    JSON.stringify(value).replace(/@([abc])/g, (_m, who) => `eff-${run}-${index}-${side}-${who}`),
+  );
+}
+
+async function seed(one: Case, side: string, index: number) {
+  for (const who of MEMBERS) {
+    const id = named(`@${who}`, side, index);
+    await insert(db, "user", [{ id, email: `${id}@example.test`, name: who, updatedAt: now(), createdAt: now(), emailVerified: false }]);
+  }
+  for (const [table, rows] of Object.entries(one.seed ?? {})) await insert(db, table, named(rows, side, index));
+}
+
+const SNAPSHOT: Record<string, string> = {
+  profiles: `select "userId", coins::text, xp, "updatedAt" > "createdAt" - interval '1 minute' as touched from user_profile where "userId" like $1`,
+  ledger: `select "senderId", "recipientId", amount::text, type::text, note, "entityType", "entityId", "idempotencyKey", length(id) as id from coin_transaction where coalesce("senderId", "recipientId") like $1`,
+  notifications: `select "userId", "actorId", type::text, "entityType", "entityId", preview, "previewKey", "previewParams", link, read, "groupKey", length(id) as id from notification where "userId" like $1`,
+  held: `select "userId", category, channel, payload - 'nid' as payload, "dedupeKey", "flushedAt" from held_notification where "userId" like $1`,
+  limits: `select "userId", "spendNoticeMonth" from user_play_limits where "userId" like $1`,
+};
+
+async function snapshot(side: string, index: number) {
+  const out: Record<string, string[]> = {};
+  const mine = `eff-${run}-${index}-${side}-%`;
+  for (const [name, sql] of Object.entries(SNAPSHOT)) {
+    const { rows } = await db.query(sql, [mine]);
+    out[name] = rows.map((row) => JSON.stringify(row).replaceAll(`-${index}-${side}-`, "-")).sort();
+  }
+  return out;
+}
+
+async function node(one: Case, index: number): Promise<unknown[]> {
+  const ledger = await import("@/lib/economy/ledger.server");
+  const { awardCoins } = await import("@/lib/coins.server");
+  const notifications = await import("@/lib/notifications.server");
+  const { dispatch } = await import("@/lib/notify/dispatch.server");
+  const { notice: noticed } = await import("@/lib/notifications/notice-keys");
+
+  const moved = async (work: Promise<{ applied: boolean; replayed: boolean }>) => {
+    try {
+      const { applied, replayed } = await work;
+      return { applied, replayed };
+    } catch (error) {
+      return { error: (error as { code?: string }).code ?? String(error) };
+    }
+  };
+  const call = async (c: Call) => {
+    const opts = {
+      type: c.type,
+      note: c.note,
+      entityType: c.entityType,
+      entityId: c.entityId,
+      idempotencyKey: c.key,
+      toMember: c.toMember,
+    };
+    switch (c.do) {
+      case "award":
+        return awardCoins(c.user, c.amount, opts);
+      case "credit":
+        return moved(ledger.creditCoins(c.user, c.amount, opts));
+      case "debit":
+        return moved(ledger.debitCoins(c.user, c.amount, opts));
+      case "transfer":
+        return moved(ledger.transferCoins(c.user, c.to, c.amount, { ...opts, fee: c.fee }));
+      case "topUp":
+        return moved(ledger.creditCoins(c.user, c.amount, { ...opts, onlyIfBalanceBelow: c.below }));
+      case "remove":
+        await notifications.removeNotification({ userId: c.user, actorId: c.actor, type: c.type, entityType: c.entityType, entityId: c.entityId });
+        return null;
+      default: {
+        const { key, params, ...given } = c.notice;
+        const input = { ...given, preview: key ? noticed(key, params) : given.preview };
+        if (c.do === "notify") return notifications.deliverNotification(input);
+        await dispatch({ ...input, scopeKey: given.conversationKey, isMention: given.addressed, urgency: c.critical ? "critical" : "normal" });
+        return null;
+      }
+    }
+  };
+  const results = [];
+  for (const step of named(one.steps, "n", index)) results.push(await Promise.all(step.map(call)));
+  // What Node does without waiting for it.
+  await new Promise((done) => setTimeout(done, 200));
+  return results;
+}
+
+async function rust(one: Case, index: number): Promise<unknown[]> {
+  const { NOTICE_TEMPLATES } = await import("@/lib/notifications/notice-keys");
+  const input = JSON.stringify({ notices: NOTICE_TEMPLATES, steps: named(one.steps, "r", index) });
+  return JSON.parse(execFileSync(RUNNER, { input, encoding: "utf8" }).trim().split("\n").at(-1)!);
+}
+
+/** What the steps of one call each at once may answer in either order. */
+const unordered = (results: unknown[]) => results.map((step) => (step as unknown[]).map((r) => JSON.stringify(r)).sort());
+
+describe.skipIf(!process.env.RUST_EFFECTS)("coins and notifications in Rust", () => {
+  it.each(cases.map((one, index) => [one.name, one, index] as const))("%s", async (_name, one, index) => {
+    await seed(one, "n", index);
+    await seed(one, "r", index);
+    const said = { node: await node(one, index), rust: await rust(one, index) };
+    expect(unordered(said.rust)).toEqual(unordered(said.node));
+    expect(await snapshot("r", index)).toEqual(await snapshot("n", index));
+  });
+});

@@ -2,6 +2,9 @@
  * The lists and drawings the Rust pages take from the React app's own modules, so that each has one source. `bridge.ts`
  * puts them in `web-rs.json`; a page names the one it is drawn from (`Page::data`).
  */
+import { deviceStoreText } from '@/components/settings/device-data-labels';
+import { DEVICE_STORES } from '@/lib/device-data/registry';
+import { topFourChoices } from '@/lib/profile/top-four';
 import { noticeText } from '@/components/feed/notice-previews';
 import { reportKindLabel } from '@/components/feed/report-kind-label';
 import { NOTICE_TEMPLATES, noticeParamNames } from '@/lib/notifications/notice-keys';
@@ -11,11 +14,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { CREDIT_KINDS, licencePage } from '@/components/credits/credit-types';
 import { CREDIT_RECORDS, CREDIT_ROWS } from '@/components/credits/credits.gen';
 import { SERVICES, VENTURES } from '@/components/hubs/identities';
+import archive from '@/components/site-history/archive-versions.json';
+import { historyEntries, REPO_URL } from '@/components/site-history/entries';
 import { Scene } from '@/components/hubs/scenes';
 import { Thing } from '@/components/hubs/things';
 import { Wordmark, WordmarkSprite } from '@/components/hubs/Wordmark';
 import { SecurityBody } from '@/components/security/SecurityPage';
 import { BADGE_ART_IDS, BadgeArt } from '@/components/shop/art/BadgeArt';
+import { PET_ART_IDS, PetArt } from '@/components/shop/art/PetArt';
 import { ItemPicture } from '@/components/shop/ItemPicture';
 import { isTradable, MAX_PRICE, minPriceFor } from '@/lib/market/tradable';
 import { ThemeMiniShell } from '@/components/themes/ThemeMiniShell';
@@ -23,8 +29,15 @@ import { RARITY_COLORS, RARITY_ORDER, SHOP_ITEMS } from '@/lib/shop/catalog';
 import { OFFICIAL_ID_PREFIX, OFFICIAL_SITE_THEMES } from '@/lib/themes/official';
 import { getPremiumTheme } from '@/lib/shop/themes';
 import { deriveAppliedTheme } from '@/lib/themes/tokens';
+import { roadmap } from '@/components/roadmap/roadmap-data';
+import { eraKindFor } from '@/components/roadmap/roadmap-model';
+import { PASSPHRASE_WORDS } from '@/lib/toolbox/password-words';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@/lib/security-report-schema';
-import { DEVELOPER_DOCS_URL } from '@/lib/docs-site';
+import { DEVELOPER_DOCS_URL, docsUrl } from '@/lib/docs-site';
+import { endpointsByGroup } from '@/lib/api/registry';
+import { DEFAULT_SCOPES, scopesByGroup, WILDCARD_SCOPES } from '@/lib/api/scopes';
+import { docsPathForGroup, exampleBody, hasRequestBody } from '@/lib/developer/explorer';
+import { WEBHOOK_EVENTS } from '@/lib/webhooks/events';
 import { DEFAULT_FONTS, MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
 import { games, apps } from '@/lib/catalog';
 import { IMAGE_VARIANTS } from '@/lib/images/variants.gen';
@@ -33,8 +46,55 @@ import { categorize, EMOJI_CATEGORIES } from '@/lib/emoji/catalog';
 import shortcodes from '@/lib/emoji/shortcodes.json';
 import { SITE_DESTINATIONS } from '@/lib/search/catalog';
 import { SITE_STYLES } from '@/stores/themeStore';
+import { RANKED_GAMES } from '@/lib/ranked/elo';
+import { HANDICAP_HOOKS } from '@/lib/ranked/handicap';
+import { WAGER_ELIGIBLE_GAMES } from '@/lib/wager/eligible-games';
+import { MAX_WAGER_STAKE, MIN_WAGER_STAKE } from '@/lib/wager/constants';
 
 const draw = renderToStaticMarkup;
+
+/** /developer and /developer/webhooks: what a key can be granted and what an endpoint can subscribe to. */
+function developer() {
+  return {
+    docs: DEVELOPER_DOCS_URL,
+    groups: scopesByGroup().map((g) => ({
+      group: g.group,
+      scopes: g.scopes.map((s) => ({ id: s.id, explicit: s.explicit ?? false })),
+    })),
+    all: WILDCARD_SCOPES,
+    defaults: DEFAULT_SCOPES,
+    events: WEBHOOK_EVENTS.map(({ name, group }) => ({ name, group: group ?? '' })),
+  };
+}
+
+/** /developer/explorer: every endpoint of the registry, as its list and its form show it. */
+function explorer() {
+  return {
+    groups: endpointsByGroup().map(({ group, endpoints }) => {
+      const page = docsPathForGroup(group);
+      return {
+        group,
+        docs: page ? docsUrl(page) : null,
+        endpoints: endpoints.map((e) => ({
+          op: e.operationId,
+          method: e.method,
+          path: e.path,
+          summary: e.summary,
+          description: e.description,
+          scope: e.scope,
+          params: (e.params ?? []).map((p) => ({
+            name: p.name,
+            in: p.in,
+            type: p.type,
+            required: p.required ?? false,
+            description: p.description,
+          })),
+          body: hasRequestBody(e) ? exampleBody(e) : null,
+        })),
+      };
+    }),
+  };
+}
 
 /** /credits: the rows by kind, each with its licence's page, and every count as each language writes it. */
 function credits() {
@@ -121,6 +181,23 @@ function badges() {
       ];
     }),
   );
+}
+
+/**
+ * A profile: the badges of its posts, the equipped pet's picture, and what a Top four pick can name (the games and
+ * apps as `resolveTopFour` reads them, by `kind:id`).
+ */
+function profile() {
+  return {
+    badges: badges(),
+    pets: Object.fromEntries(PET_ART_IDS.map((id) => [id, draw(createElement(PetArt, { id, size: 28 }))])),
+    picks: Object.fromEntries(
+      topFourChoices().map(({ kind, id, title, href, imagePath }) => [
+        `${kind}:${id}`,
+        { title, href, image: imagePath },
+      ]),
+    ),
+  };
 }
 
 /**
@@ -229,16 +306,67 @@ function store() {
   };
 }
 
+/**
+ * /site-history: the entries of `components/site-history/entries.ts`, each title and line as its key and English, and
+ * where an old version's recording plays (the CDN's player, never this origin).
+ */
+function history() {
+  const origin = (process.env.VITE_CDN_BASE_URL || 'https://cdn.rmhstudios.com').replace(/\/+$/, '');
+  const recorded = new Map(archive.versions.map((v) => [v.id, v]));
+  const heard = ((key: string, options: { defaultValue: string }) => [
+    key,
+    options.defaultValue,
+  ]) as unknown as Parameters<typeof historyEntries>[0];
+  return {
+    repo: REPO_URL,
+    entries: historyEntries(heard).map((entry) => {
+      const old = recorded.get(entry.id);
+      const src = old
+        ? `${origin}/site-archive/play.html?v=${encodeURIComponent(old.id)}&path=${encodeURIComponent(old.path)}`
+        : undefined;
+      return { ...entry, ...(old ? { archive: { src, commit: old.commit } } : {}) };
+    }),
+  };
+}
+
+/** /settings/device: every store the site keeps in a browser, with its words as `[key, English]`. */
+function deviceData() {
+  const t = ((key: string, options: { defaultValue: string }) => [key, options.defaultValue]) as unknown as Parameters<
+    typeof deviceStoreText
+  >[0];
+  const words = deviceStoreText(t);
+  return DEVICE_STORES.map((store) => ({ ...store, ...words[store.id] }));
+}
+
+/** /settings/profile: the shop's drawings, what a Top Four is picked from, and the months as each language names them. */
+function profileSettings() {
+  const months = Object.fromEntries(
+    LOCALES.map((locale) => {
+      const format = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
+      return [locale, Array.from({ length: 12 }, (_, i) => format.format(new Date(Date.UTC(2024, i, 1))))];
+    }),
+  );
+  return { ...store(), months, topFour: topFourChoices().map((c) => [c.kind, c.id, c.title]) };
+}
+
 /** `sheets`: where the build put each font's stylesheet ('' for one the site's own sheet carries). */
 export function pageData(sheets: Record<string, string>) {
   return {
     shell: { ...shell(), sheets },
     emoji: emoji(),
+    // What the passphrase maker draws from, asked for by the browser.
+    'password-words': PASSPHRASE_WORDS,
     'post-badges': badges(),
+    profile: profile(),
+    'device-data': deviceData(),
     // The home feed's rows: the badges, and the smaller copies of the releases' art.
     feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),
+    // /roadmap's line map.
+    roadmap: roadmap.map((era) => ({ ...era, committed: eraKindFor(era.year) === 'committed' })),
+    history: history(),
     store: store(),
+    'profile-settings': profileSettings(),
     inbox: inbox(),
     security: { body: draw(createElement(SecurityBody)) },
     // What the lists of the report form offer, fetched by the browser.
@@ -246,7 +374,16 @@ export function pageData(sheets: Record<string, string>) {
       category: SECURITY_CATEGORIES.map(({ value, label }) => [value, label]),
       severity: SECURITY_SEVERITIES.map(({ value, label }) => [value, label]),
     },
-    developer: { docs: DEVELOPER_DOCS_URL },
+    developer: developer(),
+    explorer: explorer(),
+    // /compete and /wager: the games a challenge, a match or a bracket may be in, and the stake's limits.
+    arena: {
+      ranked: RANKED_GAMES,
+      handicap: Object.keys(HANDICAP_HOOKS),
+      wager: WAGER_ELIGIBLE_GAMES.map(({ id, title, authoritative }) => ({ id, title, authoritative })),
+      minStake: MIN_WAGER_STAKE,
+      maxStake: MAX_WAGER_STAKE,
+    },
     services: {
       sprite: draw(createElement(WordmarkSprite, { chips: SERVICES.map((s) => s.chip) })),
       entries: wordmarks(SERVICES).map((entry) => ({

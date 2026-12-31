@@ -98,5 +98,12 @@
   "tr-signed-out": "Sign in to help translate",
   "tr-suggest": "Suggest",
   "tr-title": "Community translations",
-  "tr-update": "Update"
+  "tr-update": "Update",
+  "desk-clue": "Clue",
+  "desk-live": "Live",
+  "desk-on": "On",
+  "desk-off": "Off",
+  "desk-fools-on": "Switch on",
+  "desk-fools-off": "Switch off",
+  "hunt-unread": "Could not load the hunt. Reload to try again."
 }

@@ -120,6 +120,7 @@ export class NebulaHost {
     if (frame) this.ro.observe(frame);
     this.io = new IntersectionObserver(([entry]) => {
       this.seen = Boolean(entry?.isIntersecting);
+      this.host.toggleAttribute('data-xn-past', !this.seen);
       // Scrolls are not posted while the stage is out of sight (below); back in sight, the engine hears where the page
       // is before it draws.
       if (this.seen) this.send({ type: 'scroll', scrollY: window.scrollY });

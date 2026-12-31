@@ -22,10 +22,12 @@ export const LIGHT_V = `${BALL}
 attribute vec4 a; // way along (or a corner), side, limb, kind
 attribute vec4 b; // strand: phase, freq, amp, wild. twig: from, turn, long, curl. spark: phase, speed
 attribute float f;  // how fat
+// A bough (6 its thread, 7 its glow, 8 its light): b is where it leaves its limb, where it ends (x y) and which it is.
+uniform vec3 uW;  // how far the boughs have grown; the one a hand is on, how much
 uniform vec4 uK[${LIMBS}]; // end x y, fork, lean
 uniform vec4 uG[${LIMBS}]; // grown, heat, age of its strike, presence
 uniform vec3 uC[${LIMBS}];
-uniform vec4 uN[${MOST}]; // the names: middle, half width, half height
+uniform vec4 uN[${2 * MOST}]; // the names, and the lines of small ones: middle, half width, half height
 uniform vec4 uQ;  // thread in px, weave, twigs, whether twigs keep off what is under them
 varying vec4 v; varying vec4 vc; varying float vs;
 const float TF = ${TRUNK.toFixed(2)};
@@ -69,11 +71,19 @@ vec2 strand(vec4 K, float i, float t, out float q){
 // A name wins over lightning: what runs behind one is dimmed.
 float clear(vec2 p){
   float near = 1.;
-  for (int j = 0; j < ${MOST}; j++) {
+  for (int j = 0; j < ${2 * MOST}; j++) {
     vec2 d = max(abs(p - uN[j].xy) - uN[j].zw, 0.) * vec2(1., uB.w / uB.z);
-    near = min(near, dot(d, d) * 260.);
+    near = min(near, dot(d, d) * (j < ${MOST} ? 260. : 2600.));
   }
   return mix(.09, 1., near);
+}
+vec2 bough(vec4 K, float t){
+  vec2 p, T; float q; limb(K, b.x, p, T, q);
+  vec2 d = b.yz - p, A = vec2(p.x + d.x*.1, b.z + .042), B = vec2(b.y - d.x*.16, b.z + .042);
+  float w = 1. - t, held = smoothstep(0., .12, t) * (1. - smoothstep(.8, 1., t));
+  vec2 r = w*w*w*p + 3.*w*w*t*A + 3.*w*t*t*B + t*t*t*b.yz;
+  float o = .5*sin(t*9. + b.w*2.1 + uO.w*1.1) + .3*sin(t*23. + b.w*5.3 - uO.w*1.7) + .9*(noise(t*13. + b.w*17. + floor(uO.w*5. + b.w)*3.1) - .5);
+  return hold(r + vec2(-d.y, d.x) / (length(d) + 1e-4) * o * held * .013);
 }
 void main(){
   int id = int(a.z + .5);
@@ -122,6 +132,19 @@ void main(){
     v = vec4(a.y * e2, w, e2, bright); vs = .3;
     p = p * R + n * a.y * e2;
     vc = vec4(colour, 0.);
+  } else if (kind > 5.5 && kind < 7.5) { // a bough
+    float mine = uW.z * (1. - step(.5, abs(b.w - uW.y))), heat = max(mine, G.y * .55);
+    float t = a.x * uW.x;
+    p = bough(K, t);
+    vec2 e = (bough(K, t + .02) - p) * R;
+    n = normalize(vec2(-e.y, e.x) + 1e-6);
+    float run = struck * step(a.x, front - .8);
+    float w = kind > 6.5 ? 0. : max(fat * f * mix(.85, .4, a.x) * (.7 + .6*heat + run), .55*px);
+    float e2 = kind > 6.5 ? min(R.x*.03, 15.*s1) * (1. + .6*heat) : w + fat * (2.4 + 2.*heat);
+    bright *= (kind > 6.5 ? .16 + .3*heat + .3*run : .55 + .6*heat + run) * smoothstep(.0, .3, uW.x) * mix(clear(p), 1., smoothstep(.95, 1., a.x));
+    v = vec4(a.y * e2, w, e2, bright); vs = kind > 6.5 ? 0. : .25 + .5*heat + run;
+    p = p * R + n * a.y * e2;
+    vc = vec4(colour, 0.);
   } else { // a light: 3 the knot of a place, 4 the tip of a twig, 5 a spark on its way out
     float size;
     vec2 T, c = a.xy;
@@ -138,13 +161,18 @@ void main(){
       p = hold(reach(p + off(T, an) * b.z * uQ.y, b.x));
       size = fat * (3.4 + 2.*G.y) * f;
       bright *= uQ.z * smoothstep(b.x, 1., G.x) * (.55 + .35*sin(uO.w*2.3 + b.z*90. + i) + .5*G.y);
+    } else if (kind > 7.5) {
+      float mine = uW.z * (1. - step(.5, abs(b.w - uW.y))), heat = max(mine, G.y * .5);
+      p = bough(K, uW.x);
+      size = fat * (4.4 + 1.2*heat + 1.2*struck) * f;
+      bright *= smoothstep(.5, 1., uW.x) * (.8 + .4*heat);
     } else {
       float t = fract(b.x + uO.w * b.y * (1. + G.y)) * G.x;
       p = strand(K, i, t, q);
       size = fat * 4.6 * f * (1. + .5*G.y);
       bright *= smoothstep(0., .12, t) * (1. - smoothstep(.88, 1., t)) * (.75 + .5*G.y);
     }
-    if (kind > 3.5) bright *= clear(p);
+    if (kind > 3.5 && kind < 7.5) bright *= clear(p);
     v = vec4(c, size / s1, bright);
     p = p * R + c * size;
     vc = vec4(colour, kind);

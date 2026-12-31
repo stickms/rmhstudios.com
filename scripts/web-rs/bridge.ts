@@ -5,80 +5,59 @@
  *
  * Usage, after `vite build`: pnpm exec tsx scripts/web-rs/bridge.ts [<.output dir>]
  */
-import { createHash } from "node:crypto";
-import { registerHooks } from "node:module";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import * as React from "react";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { TitleArt, CAPSULE_SIZES } from "@/components/steam/TitleArt";
-import { keyArt } from "./key-art";
-import { listCuratedBuilds, type CuratedBuild } from "@/lib/builds/curated";
-import { capabilitiesFor } from "@/lib/game-capabilities";
-import type { TFunction } from "i18next";
-import { categoryLabel, toolCopy } from "@/components/toolbox/tool-copy";
-import { TOOL_CATEGORIES, TOOLS } from "@/lib/toolbox/catalog";
-import {
-  ACCESS_OPTIONS,
-  matchesAccess,
-  PLAY_OPTIONS,
-} from "@/lib/games/access-filter";
-import { breadcrumbSchema } from "@/lib/schema";
-import { catalogItemListSchema } from "@/lib/seo-catalog";
-import { DEFAULT_FONTS, FONT_CATALOGUE } from "@/lib/appearance/fonts";
-import {
-  buildCspPolicy,
-  FRAME_ANCESTORS,
-  REPORTING_ENDPOINTS,
-} from "@/lib/csp/policy.server";
-import {
-  cookieScript,
-  CSS_COOKIE,
-  cssVersionOf,
-} from "@/lib/critical-css/transform";
-import { LOCALES } from "@/lib/i18n/config";
-import { OAUTH_APPS } from "@/lib/auth/oauth-clients";
-import { STATIC_ROUTES, catalogRoutes } from "@/lib/sitemap";
-import { localizedPageOf } from "@/lib/i18n/localized-paths";
-import {
-  cardVersionFor,
-  OG_CARD_VERSION,
-  STATIC_CARD_INDEX,
-} from "@/lib/og/static-card-index";
-import {
-  buildPrepaintConfig,
-  PREPAINT_BODY_SCRIPT,
-  serializePrepaintConfig,
-} from "@/lib/prepaint/config";
-import { PREPAINT_CODE } from "@/lib/prepaint/generated";
-import { PROTOCOL_VERSION } from "@/lib/shared/realtime/protocol";
-import { jsonLdScript, organizationSchema, websiteSchema } from "@/lib/schema";
-import { ASSIST_CAPABLE } from "@/lib/game/assist";
-import { ACHIEVEMENTS } from "@/lib/achievements/catalog";
-import { SHARED_SAVE_GAMES } from "@/lib/game-saves/registry";
-import { COIN_FLOWS, supplyShape } from "@/lib/economy/flows";
-import { isTrackableTitle } from "@/lib/games/route-match";
-import { BUSINESS_IDS } from "@/lib/businesses";
-import { apps as catalogApps, games as catalogGames } from "@/lib/catalog";
-import { catalogIconPath } from "@/lib/catalog/icons";
-import { iconVariantUrl } from "@/lib/images/icon-variants.gen";
-import { variantUrl } from "@/lib/images/variants.gen";
-import { SITE_SHORTCUTS } from "@/lib/shortcuts/registry";
-import { SHOP_ITEMS } from "@/lib/shop/catalog";
-import { METRIC_ALARMS } from "@/lib/ops/alarm-rules";
-import { REPORT_ENTITY_TYPES } from "@/lib/moderation/report-constants";
-import { cardName, SET_SIZE } from "@/lib/cards/cards";
-import { OFFICIAL_SITE_THEMES, officialThemeView } from "@/lib/themes/official";
-import { DEFAULT_THEME_TOKENS } from "@/lib/themes/tokens";
-import { resolveEquippedCosmetics } from "@/lib/shop/equipped";
-import {
-  STATIC_DOCUMENT_SPECULATION_RULES,
-  STATIC_DOCUMENT_VIEW_TRANSITION_CSS,
-} from "@/lib/static-document";
-import { ERROR_CODES, type ErrorCodeDef } from "@/lib/errors/codes";
-import namespaces from "@/web-rs/crates/ui/namespaces.json";
+import { createHash } from 'node:crypto';
+import { registerHooks } from 'node:module';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import * as React from 'react';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
+import { keyArt } from './key-art';
+import { writePlay } from './play';
+import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
+import { capabilitiesFor } from '@/lib/game-capabilities';
+import type { TFunction } from 'i18next';
+import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
+import { TOOL_CATEGORIES, TOOLS } from '@/lib/toolbox/catalog';
+import { ACCESS_OPTIONS, matchesAccess, PLAY_OPTIONS } from '@/lib/games/access-filter';
+import { breadcrumbSchema } from '@/lib/schema';
+import { catalogItemListSchema } from '@/lib/seo-catalog';
+import { DEFAULT_FONTS, FONT_CATALOGUE } from '@/lib/appearance/fonts';
+import { buildCspPolicy, FRAME_ANCESTORS, REPORTING_ENDPOINTS } from '@/lib/csp/policy.server';
+import { cookieScript, CSS_COOKIE, cssVersionOf } from '@/lib/critical-css/transform';
+import { LOCALES } from '@/lib/i18n/config';
+import { OAUTH_APPS } from '@/lib/auth/oauth-clients';
+import { STATIC_ROUTES, catalogRoutes } from '@/lib/sitemap';
+import { localizedPageOf } from '@/lib/i18n/localized-paths';
+import { cardVersionFor, OG_CARD_VERSION, STATIC_CARD_INDEX } from '@/lib/og/static-card-index';
+import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } from '@/lib/prepaint/config';
+import { PREPAINT_CODE } from '@/lib/prepaint/generated';
+import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
+import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { ASSIST_CAPABLE } from '@/lib/game/assist';
+import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { NOTICE_TEMPLATES } from '@/lib/notifications/notice-keys';
+import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
+import { COIN_FLOWS, supplyShape } from '@/lib/economy/flows';
+import { isTrackableTitle } from '@/lib/games/route-match';
+import { BUSINESS_IDS } from '@/lib/businesses';
+import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
+import { catalogIconPath } from '@/lib/catalog/icons';
+import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
+import { variantUrl } from '@/lib/images/variants.gen';
+import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
+import { SHOP_ITEMS } from '@/lib/shop/catalog';
+import { METRIC_ALARMS } from '@/lib/ops/alarm-rules';
+import { REPORT_ENTITY_TYPES } from '@/lib/moderation/report-constants';
+import { cardName, SET_SIZE } from '@/lib/cards/cards';
+import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
+import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
+import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
+import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
+import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
+import namespaces from '@/web-rs/crates/ui/namespaces.json';
 
 // tsx compiles a component's JSX to `React.createElement`, which Vite's build would import for it.
 Object.assign(globalThis, { React });
@@ -86,72 +65,51 @@ Object.assign(globalThis, { React });
 // The components data.ts draws import their stylesheets, which the Vite build already has.
 registerHooks({
   load: (url, context, next) =>
-    url.endsWith(".css")
-      ? { format: "module", source: "", shortCircuit: true }
-      : next(url, context),
+    url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context),
 });
 
-const output = resolve(process.argv[2] ?? ".output");
-const assets = readdirSync(join(output, "public/assets"));
+const output = resolve(process.argv[2] ?? '.output');
+const assets = readdirSync(join(output, 'public/assets'));
 
 /** The URL of the one built file called `<name>-<hash>.<extension>`, among those that begin with `start`. */
-function asset(name: string, extension: string, start = ""): string {
+function asset(name: string, extension: string, start = ''): string {
   const pattern = new RegExp(`^${name}-[\\w-]{8}\\.${extension}$`);
   const found = assets.filter(
-    (file) =>
-      pattern.test(file) &&
-      readFileSync(join(output, "public/assets", file), "utf8").startsWith(
-        start,
-      ),
+    (file) => pattern.test(file) && readFileSync(join(output, 'public/assets', file), 'utf8').startsWith(start),
   );
   if (found.length !== 1)
-    throw new Error(
-      `expected one built ${name}.${extension}, found: ${found.join(", ") || "none"}`,
-    );
+    throw new Error(`expected one built ${name}.${extension}, found: ${found.join(', ') || 'none'}`);
   return `/assets/${found[0]}`;
 }
 
 const HEAD_SHEETS: Record<string, string[]> = {
-  "/_site/services/": ["hub-chips", "hubs", "services"],
-  "/_site/ventures": ["hub-chips", "hubs", "ventures"],
+  '/_site/services/': ['hub-chips', 'hubs', 'services'],
+  '/_site/ventures': ['hub-chips', 'hubs', 'ventures'],
 };
 
 /** Each site route's stylesheets, in the order React links them: the site's, then each layout's, then its own. */
 async function stylesheets(): Promise<Record<string, string[]>> {
-  const server = join(output, "server");
-  const file = readdirSync(server).find((name) =>
-    name.startsWith("_tanstack-start-manifest_v-"),
-  );
+  const server = join(output, 'server');
+  const file = readdirSync(server).find((name) => name.startsWith('_tanstack-start-manifest_v-'));
   if (!file) throw new Error(`no route manifest in ${server}`);
-  const module = (await import(
-    pathToFileURL(join(server, file)).href
-  )) as Record<string, unknown>;
-  const read = Object.values(module).find(
-    (value) => typeof value === "function",
-  ) as () => {
+  const module = (await import(pathToFileURL(join(server, file)).href)) as Record<string, unknown>;
+  const read = Object.values(module).find((value) => typeof value === 'function') as () => {
     routes: Record<string, { css?: string[]; children?: string[] }>;
   };
   const { routes } = read();
   const out: Record<string, string[]> = {};
   const visit = (id: string, above: string[]) => {
     const css = [...above, ...(routes[id]?.css ?? [])];
-    if (id.startsWith("/_site/")) out[id] = [...new Set(css)];
+    if (id.startsWith('/_site/')) out[id] = [...new Set(css)];
     // The games library is its own frame, on the app tier's sheet (lib/native-material-routes.ts), with the sheet its
     // `/games` route links in `head()`.
-    if (id === "/games/_library/")
-      out[id] = [
-        ...new Set([
-          asset("app-tier", "css"),
-          asset("steam", "css"),
-          ...css.slice(1),
-        ]),
-      ];
+    if (id === '/games/_library/')
+      out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
-  visit("__root__", [asset("site-tier", "css")]);
+  visit('__root__', [asset('site-tier', 'css')]);
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
-  for (const [id, names] of Object.entries(HEAD_SHEETS))
-    out[id]?.splice(1, 0, ...names.map((n) => asset(n, "css")));
+  for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
   return out;
 }
 
@@ -159,19 +117,14 @@ async function stylesheets(): Promise<Record<string, string[]>> {
 function catalogs() {
   const out: Record<string, Record<string, Record<string, string>>> = {};
   for (const locale of LOCALES) {
-    if (locale === "en") continue;
+    if (locale === 'en') continue;
     out[locale] = {};
     for (const namespace of namespaces) {
-      const file = join("locales", locale, `${namespace}.json`);
+      const file = join('locales', locale, `${namespace}.json`);
       if (!existsSync(file)) continue;
-      const strings = JSON.parse(readFileSync(file, "utf8")) as Record<
-        string,
-        unknown
-      >;
+      const strings = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
       out[locale][namespace] = Object.fromEntries(
-        Object.entries(strings).filter(
-          (entry): entry is [string, string] => typeof entry[1] === "string",
-        ),
+        Object.entries(strings).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
       );
     }
   }
@@ -181,28 +134,20 @@ function catalogs() {
 /** How each language writes a day, month by month, with `{d}` and `{y}` for the numbers (`Day` in `src/dates.rs`). */
 const days = () => {
   const forms: Intl.DateTimeFormatOptions[] = [
-    { month: "short", day: "numeric" },
-    { dateStyle: "medium" },
-    { dateStyle: "long" },
-    { year: "numeric", month: "long" },
+    { month: 'short', day: 'numeric' },
+    { dateStyle: 'medium' },
+    { dateStyle: 'long' },
+    { year: 'numeric', month: 'long' },
   ];
-  const write = (
-    locale: string,
-    form: Intl.DateTimeFormatOptions,
-    month: number,
-  ) =>
-    new Intl.DateTimeFormat(locale, { ...form, timeZone: "UTC" })
+  const write = (locale: string, form: Intl.DateTimeFormatOptions, month: number) =>
+    new Intl.DateTimeFormat(locale, { ...form, timeZone: 'UTC' })
       .formatToParts(Date.UTC(2026, month, 22))
-      .map(({ type, value }) =>
-        type === "day" ? "{d}" : type === "year" ? "{y}" : value,
-      )
-      .join("");
+      .map(({ type, value }) => (type === 'day' ? '{d}' : type === 'year' ? '{y}' : value))
+      .join('');
   return Object.fromEntries(
-    LOCALES.filter((locale) => locale !== "en").map((locale) => [
+    LOCALES.filter((locale) => locale !== 'en').map((locale) => [
       locale,
-      forms.map((form) =>
-        Array.from({ length: 12 }, (_, month) => write(locale, form, month)),
-      ),
+      forms.map((form) => Array.from({ length: 12 }, (_, month) => write(locale, form, month))),
     ]),
   );
 };
@@ -213,73 +158,53 @@ const days = () => {
  */
 async function games() {
   const titles = listCuratedBuilds();
-  const art = (
-    build: CuratedBuild,
-    props: { width: number; height: number; sizes?: string; icon?: boolean },
-  ) => renderToStaticMarkup(createElement(TitleArt, { build, ...props }));
-  const met = <T extends string>(
-    id: string,
-    options: readonly T[],
-    filter: (option: T) => [T[], T[]],
-  ) =>
+  const art = (build: CuratedBuild, props: { width: number; height: number; sizes?: string; icon?: boolean }) =>
+    renderToStaticMarkup(createElement(TitleArt, { build, ...props }));
+  const met = <T extends string>(id: string, options: readonly T[], filter: (option: T) => [T[], T[]]) =>
     options.filter((option) => {
       const [play, access] = filter(option);
-      return matchesAccess(capabilitiesFor(id), { play, access } as Parameters<
-        typeof matchesAccess
-      >[1]);
+      return matchesAccess(capabilitiesFor(id), { play, access } as Parameters<typeof matchesAccess>[1]);
     });
-  const arts = await Promise.all(
-    titles.map((build) => keyArt(build.bannerUrl, build.hue)),
-  );
+  const arts = await Promise.all(titles.map((build) => keyArt(build.bannerUrl, build.hue)));
   return {
     items: [...titles]
       .sort((a, b) => a.title.localeCompare(b.title))
       .map((build) => ({
         id: build.id,
         title: build.title,
-        game: build.kind === "game",
+        game: build.kind === 'game',
         // Its page has an address per language.
         localized: localizedPageOf(`/games/${build.id}`) !== null,
         at: titles.indexOf(build),
         // What the search looks through (`filterRail`): the title and each tag, on a line of its own.
-        words: [build.title, ...build.tags].join("\n").toLowerCase(),
+        words: [build.title, ...build.tags].join('\n').toLowerCase(),
         play: met(build.id, PLAY_OPTIONS, (option) => [[option], []]),
         access: met(build.id, ACCESS_OPTIONS, (option) => [[], [option]]),
         capsule: art(build, { width: 240, height: 360, sizes: CAPSULE_SIZES }),
         // What the marquee says under the name, and where its Play leads.
         href: build.href,
         about: build.description,
-        status: build.status ?? "",
+        status: build.status ?? '',
         genre: build.tags.slice(0, 2),
         // The stage behind the marquee: its key art and the hue it is lit in.
         ...arts[titles.indexOf(build)],
       })),
     jsonLd: [
-      catalogItemListSchema("game"),
-      catalogItemListSchema("app"),
-      breadcrumbSchema([{ name: "Games", path: "/games" }]),
+      catalogItemListSchema('game'),
+      catalogItemListSchema('app'),
+      breadcrumbSchema([{ name: 'Games', path: '/games' }]),
     ],
   };
 }
 
 /** Every title by its id: its name, hue and cards' names, and its place among the names. Equal names have one place. */
 function titles() {
-  const names = [
-    ...new Set(listCuratedBuilds().map((build) => build.title)),
-  ].sort((a, b) => a.localeCompare(b));
-  const place = (title: string) =>
-    names.findIndex((name) => name.localeCompare(title) === 0);
+  const names = [...new Set(listCuratedBuilds().map((build) => build.title))].sort((a, b) => a.localeCompare(b));
+  const place = (title: string) => names.findIndex((name) => name.localeCompare(title) === 0);
   return Object.fromEntries(
     listCuratedBuilds().map(({ id, title, hue }) => [
       id,
-      {
-        title,
-        hue,
-        place: place(title),
-        cards: Array.from({ length: SET_SIZE }, (_, card) =>
-          cardName(id, card),
-        ),
-      },
+      { title, hue, place: place(title), cards: Array.from({ length: SET_SIZE }, (_, card) => cardName(id, card)) },
     ]),
   );
 }
@@ -289,15 +214,16 @@ function titles() {
  * what `toolCopy` asks a translator for, and its icon drawn by the component React uses.
  */
 function tools() {
-  const t = ((key: string, options: { defaultValue: string }) => [
-    key,
-    options.defaultValue,
-  ]) as unknown as TFunction;
+  const t = ((key: string, options: { defaultValue: string }) => [key, options.defaultValue]) as unknown as TFunction;
   return {
-    categories: TOOL_CATEGORIES.map((category) => ({
-      id: category,
-      label: categoryLabel(t, category),
-    })),
+    // The libraries some tools load when they are first needed (components/toolbox/widgets/register.ts).
+    widgets: Object.fromEntries(
+      ['codeformat', 'sql', 'ffmpeg', 'metadata', 'ocr', 'pdf'].flatMap((name) => {
+        const src = widget(`components/toolbox/widgets/${name}.ts`);
+        return src ? [[name, src]] : [];
+      }),
+    ),
+    categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
       return {
@@ -305,10 +231,8 @@ function tools() {
         category: tool.category,
         name,
         description,
-        keywords: tool.keywords.join(" "),
-        icon: renderToStaticMarkup(
-          createElement(icon, { className: "size-5", "aria-hidden": true }),
-        ),
+        keywords: tool.keywords.join(' '),
+        icon: renderToStaticMarkup(createElement(icon, { className: 'size-5', 'aria-hidden': true })),
       };
     }),
   };
@@ -316,47 +240,32 @@ function tools() {
 
 const sheets = (mono: boolean) =>
   Object.fromEntries(
-    FONT_CATALOGUE.filter((font) => (font.kind === "mono") === mono).map(
-      (font) => [
-        font.id,
-        // A page's own sheet may share a font's name (`charter`); only the font's is a list of faces.
-        font.id === DEFAULT_FONTS[mono ? "mono" : "main"]
-          ? ""
-          : asset(font.id, "css", "@font-face"),
-      ],
-    ),
+    FONT_CATALOGUE.filter((font) => (font.kind === 'mono') === mono).map((font) => [
+      font.id,
+      // A page's own sheet may share a font's name (`charter`); only the font's is a list of faces.
+      font.id === DEFAULT_FONTS[mono ? 'mono' : 'main'] ? '' : asset(font.id, 'css', '@font-face'),
+    ]),
   );
 
 /** Each typeface's sheet and Latin file, as built. `font-assets.gen.ts` imports them as Vite does, so it is read. */
 function faces() {
-  const source = readFileSync("lib/appearance/font-assets.gen.ts", "utf8");
-  const paths = source.matchAll(
-    /^ {2}'([\w-]+)': \{ sheet: '[^']+', latin: '[^']*\/([^'/]+)\.woff2' \}/gm,
-  );
+  const source = readFileSync('lib/appearance/font-assets.gen.ts', 'utf8');
+  const paths = source.matchAll(/^ {2}'([\w-]+)': \{ sheet: '[^']+', latin: '[^']*\/([^'/]+)\.woff2' \}/gm);
   const sheet = { ...sheets(false), ...sheets(true) };
-  const all = Object.fromEntries(
-    [...paths].map(([, id, latin]) => [
-      id,
-      { sheet: sheet[id!]!, latin: asset(latin!, "woff2") },
-    ]),
-  );
-  if (Object.keys(all).length !== FONT_CATALOGUE.length)
-    throw new Error("font-assets.gen.ts does not list every face");
+  const all = Object.fromEntries([...paths].map(([, id, latin]) => [id, { sheet: sheet[id!]!, latin: asset(latin!, 'woff2') }]));
+  if (Object.keys(all).length !== FONT_CATALOGUE.length) throw new Error('font-assets.gen.ts does not list every face');
   return all;
 }
 
-const siteSheet = asset("site-tier", "css");
+const siteSheet = asset('site-tier', 'css');
 const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
-const cssCookie = {
-  value: `${CSS_COOKIE}=${cssVersion}`,
-  script: cookieScript(cssVersion),
-};
+const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
 
 /** The address of a widget of the island build (vite.islands.config.ts), or null on a build without its islands. */
 function widget(source: string): string | null {
-  const manifest = resolve("dist-islands/.vite/widgets-manifest.json");
+  const manifest = resolve('dist-islands/.vite/widgets-manifest.json');
   if (!existsSync(manifest)) return null;
-  const built = JSON.parse(readFileSync(manifest, "utf8")) as Record<
+  const built = JSON.parse(readFileSync(manifest, 'utf8')) as Record<
     string,
     { file: string; imports?: string[]; isEntry?: boolean }
   >;
@@ -377,12 +286,8 @@ function widget(source: string): string | null {
 
 /** `ADSENSE_CLIENT_ID !== '' && slotIdFor('article-end') !== ''` (lib/ads/adsense.ts, which only Vite can load). */
 function sellsArticleEnd(): boolean {
-  const slots = (process.env.VITE_ADSENSE_SLOTS ?? "")
-    .split(",")
-    .map((entry) => entry.split("="));
-  const isSold = slots.some(
-    ([place, ...id]) => place!.trim() === "article-end" && id.join("=").trim(),
-  );
+  const slots = (process.env.VITE_ADSENSE_SLOTS ?? '').split(',').map((entry) => entry.split('='));
+  const isSold = slots.some(([place, ...id]) => place!.trim() === 'article-end' && id.join('=').trim());
   return Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()) && isSold;
 }
 
@@ -390,9 +295,7 @@ function sellsArticleEnd(): boolean {
 function catalogue() {
   type Entry = (typeof catalogGames)[number] & { hidden?: boolean };
   const listed = (entries: readonly Entry[]) =>
-    entries.filter(
-      (entry) => !entry.unlisted && !entry.hidden && !entry.service,
-    );
+    entries.filter((entry) => !entry.unlisted && !entry.hidden && !entry.service);
   const leaf = ({ id, title, href, imagePath }: Entry) => ({
     key: id,
     title,
@@ -400,35 +303,21 @@ function catalogue() {
     image: imagePath ? (variantUrl(imagePath, 160) ?? imagePath) : null,
   });
   // The first of two that share an id, as `find` has it.
-  const byId = (entries: readonly Entry[]) =>
-    [...entries].reverse().map((entry) => [entry.id, entry] as const);
+  const byId = (entries: readonly Entry[]) => [...entries].reverse().map((entry) => [entry.id, entry] as const);
   const all = new Map([...byId(catalogApps), ...byId(catalogGames)]);
   const gameIds = new Set(catalogGames.map((game) => game.id));
   return {
     games: Object.fromEntries(
-      byId(catalogGames).map(([id, { title, href, imagePath }]) => [
-        id,
-        { title, href, image: imagePath ?? null },
-      ]),
+      byId(catalogGames).map(([id, { title, href, imagePath }]) => [id, { title, href, image: imagePath ?? null }]),
     ),
     // What is new on the site (`releasesFromNotes` in lib/home-updates.server.ts).
     releases: Object.fromEntries(
       [...all].flatMap(([id, entry]) => {
-        if (entry.hidden || entry.unlisted || !entry.href.startsWith("/"))
-          return [];
+        if (entry.hidden || entry.unlisted || !entry.href.startsWith('/')) return [];
         const icon = catalogIconPath(entry);
         const { title, description, href } = entry;
         return [
-          [
-            id,
-            {
-              isGame: gameIds.has(id),
-              title,
-              line: description,
-              href,
-              icon: icon ? iconVariantUrl(icon, 160) : null,
-            },
-          ],
+          [id, { isGame: gameIds.has(id), title, line: description, href, icon: icon ? iconVariantUrl(icon, 160) : null }],
         ];
       }),
     ),
@@ -438,13 +327,7 @@ function catalogue() {
     officialBuilds: [
       ...catalogGames.filter((game) => !game.unlisted).slice(0, 2),
       ...catalogApps.filter((app) => !app.hidden && !app.unlisted).slice(0, 2),
-    ].map(({ id, title, imagePath, href, status }) => ({
-      id,
-      title,
-      thumbnailUrl: imagePath || null,
-      href,
-      status,
-    })),
+    ].map(({ id, title, imagePath, href, status }) => ({ id, title, thumbnailUrl: imagePath || null, href, status })),
   };
 }
 
@@ -462,67 +345,35 @@ function diacritics(): [number, number][] {
 
 /** The time zones `Intl` knows by three letters, which Postgres would take for abbreviations: each as its place. */
 function zones(): Record<string, string> {
-  const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
-  const names = letters.flatMap((a) =>
-    letters.flatMap((b) => letters.map((c) => a + b + c)),
-  );
+  const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  const names = letters.flatMap((a) => letters.flatMap((b) => letters.map((c) => a + b + c)));
   const place = (timeZone: string) => {
     try {
-      return new Intl.DateTimeFormat("en", { timeZone }).resolvedOptions()
-        .timeZone;
+      return new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone;
     } catch {
       return null;
     }
   };
-  return Object.fromEntries(
-    names
-      .map((name) => [name, place(name)] as const)
-      .filter((entry) => entry[1]),
-  ) as Record<string, string>;
+  return Object.fromEntries(names.map((name) => [name, place(name)] as const).filter((entry) => entry[1])) as Record<
+    string,
+    string
+  >;
 }
 
-const hash = (script: string) =>
-  createHash("sha256").update(script).digest("base64");
+const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 /** The cards of the site's games and apps in the feed, as `buildStaticAnnouncementItems` (lib/feed/timeline.ts) makes them. */
 function announcements() {
-  const card =
-    (type: string) =>
-    (entry: (typeof catalogGames)[number] | (typeof catalogApps)[number]) => {
-      const icon = catalogIconPath(entry);
-      const {
-        id,
-        title,
-        description,
-        href,
-        imagePath,
-        bannerPath,
-        tags,
-        gradient,
-        iconName,
-      } = entry;
-      const [createdAt, iconPath] = [
-        "2025-01-01T00:00:00.000Z",
-        icon ? iconVariantUrl(icon, 160) : undefined,
-      ];
-      const what = {
-        title,
-        description,
-        href,
-        imagePath,
-        bannerPath,
-        iconPath,
-        tags,
-        gradient,
-        iconName,
-      };
-      return { id: `build:${id}`, type, createdAt, ...what };
-    };
+  const card = (type: string) => (entry: (typeof catalogGames)[number] | (typeof catalogApps)[number]) => {
+    const icon = catalogIconPath(entry);
+    const { id, title, description, href, imagePath, bannerPath, tags, gradient, iconName } = entry;
+    const [createdAt, iconPath] = ['2025-01-01T00:00:00.000Z', icon ? iconVariantUrl(icon, 160) : undefined];
+    const what = { title, description, href, imagePath, bannerPath, iconPath, tags, gradient, iconName };
+    return { id: `build:${id}`, type, createdAt, ...what };
+  };
   return {
-    games: catalogGames.map(card("game_announcement")),
-    apps: catalogApps
-      .filter((app) => !app.hidden)
-      .map(card("app_announcement")),
+    games: catalogGames.map(card('game_announcement')),
+    apps: catalogApps.filter((app) => !app.hidden).map(card('app_announcement')),
   };
 }
 
@@ -530,84 +381,61 @@ const bridge = {
   siteSheet,
   // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
   cssCookie,
-  latinFont: asset(`${DEFAULT_FONTS.main}-latin-400-normal`, "woff2"),
-  boldFont: asset(`${DEFAULT_FONTS.main}-latin-700-normal`, "woff2"),
+  latinFont: asset(`${DEFAULT_FONTS.main}-latin-400-normal`, 'woff2'),
+  boldFont: asset(`${DEFAULT_FONTS.main}-latin-700-normal`, 'woff2'),
   css: await stylesheets(),
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
-  scriptedSheets: [
-    asset("Altimeter", "css"),
-    asset("dialog", "css"),
-    asset("spine", "css"),
-  ],
-  memberSheets: [asset("AccountMenu", "css")],
+  scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
+  memberSheets: [asset('AccountMenu', 'css')],
   prepaint: {
-    config: serializePrepaintConfig(
-      buildPrepaintConfig({ fonts: { t: sheets(false), m: sheets(true) } }),
-    ),
+    config: serializePrepaintConfig(buildPrepaintConfig({ fonts: { t: sheets(false), m: sheets(true) } })),
     head: PREPAINT_CODE,
     body: PREPAINT_BODY_SCRIPT,
   },
   jsonLd: jsonLdScript([organizationSchema(), websiteSchema()]).children,
   speculationRules: STATIC_DOCUMENT_SPECULATION_RULES,
   viewTransitionCss: STATIC_DOCUMENT_VIEW_TRANSITION_CSS,
-  cards: Object.fromEntries(
-    STATIC_CARD_INDEX.map(([path, file]) => [
-      path,
-      { file, version: cardVersionFor(file) },
-    ]),
-  ),
+  cards: Object.fromEntries(STATIC_CARD_INDEX.map(([path, file]) => [path, { file, version: cardVersionFor(file) }])),
   cardVersion: OG_CARD_VERSION,
   csp: {
     enforced: FRAME_ANCESTORS,
     // These pages run the same inline scripts, the same bytes on every request, so each is named by its hash. With no
     // nonce the whole document is the same on every request too, and is drawn once.
-    reportOnly: buildCspPolicy({
-      hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)],
-    }),
+    reportOnly: buildCspPolicy({ hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)] }),
     reportingEndpoints: REPORTING_ENDPOINTS,
   },
   // The cookie notice says more where the build serves ads (`ADSENSE_CLIENT_ID` in lib/ads/adsense.ts).
   ads: Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()),
-  idle: widget("features/mjify/idle/widget.ts"),
-  planet: widget("lib/planet/widget.ts"),
-  ad: process.env.VITE_ADSENSE_CLIENT_ID?.trim()
-    ? widget("lib/ads/widget.entry.ts")
-    : null,
+  idle: widget('features/mjify/idle/widget.ts'),
+  planet: widget('lib/planet/widget.ts'),
+  ad: process.env.VITE_ADSENSE_CLIENT_ID?.trim() ? widget('lib/ads/widget.entry.ts') : null,
   // Voice calls on a member's page (lib/shared/realtime/client.ts); none on a build without a hub.
-  hub: process.env.VITE_SOCKET_URL
-    ? { url: process.env.VITE_SOCKET_URL, protocol: PROTOCOL_VERSION }
-    : null,
+  hub: process.env.VITE_SOCKET_URL ? { url: process.env.VITE_SOCKET_URL, protocol: PROTOCOL_VERSION } : null,
   // A refused request's sentence, by its code: the browser asks for the one it needs (crates/server/src/refusal.rs).
   refusals: Object.fromEntries(
-    Object.entries<ErrorCodeDef>(ERROR_CODES).map(
-      ([code, { i18n, text, withDate }]) => [code, { i18n, text, withDate }],
-    ),
+    Object.entries<ErrorCodeDef>(ERROR_CODES).map(([code, { i18n, text, withDate }]) => [
+      code,
+      { i18n, text, withDate },
+    ]),
   ),
   // What the API's endpoints in Rust need of the build (`Build` in crates/api/src/lib.rs).
   api: {
     faces: faces(),
-    cosmetics: Object.fromEntries(
-      SHOP_ITEMS.map((item) => [item.id, resolveEquippedCosmetics([item.id])]),
-    ),
+    cosmetics: Object.fromEntries(SHOP_ITEMS.map((item) => [item.id, resolveEquippedCosmetics([item.id])])),
     announcements: announcements(),
-    postCard: cardVersionFor("post"),
+    postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
     alarms: METRIC_ALARMS,
     reportKinds: REPORT_ENTITY_TYPES,
     shop: SHOP_ITEMS,
     themes: {
-      official: Object.fromEntries(
-        Object.keys(OFFICIAL_SITE_THEMES).map((id) => [
-          id,
-          officialThemeView(id),
-        ]),
-      ),
+      official: Object.fromEntries(Object.keys(OFFICIAL_SITE_THEMES).map((id) => [id, officialThemeView(id)])),
       fallback: DEFAULT_THEME_TOKENS,
     },
     titles: titles(),
     shortcuts: SITE_SHORTCUTS.map((shortcut) => shortcut.id),
     assistedGames: [...ASSIST_CAPABLE].sort(),
-    storyCard: cardVersionFor("story"),
+    storyCard: cardVersionFor('story'),
     articleAds: sellsArticleEnd(),
     businesses: BUSINESS_IDS,
     savedGames: SHARED_SAVE_GAMES,
@@ -615,18 +443,14 @@ const bridge = {
     knownRoutes: [
       ...new Set(
         [...STATIC_ROUTES, ...catalogRoutes()].map((entry) =>
-          entry.loc === "/"
-            ? "/"
-            : `/${entry.loc.split("/").filter(Boolean)[0]}`,
+          entry.loc === '/' ? '/' : `/${entry.loc.split('/').filter(Boolean)[0]}`,
         ),
       ),
     ],
     locales: LOCALES,
-    oauthApps: Object.fromEntries(
-      OAUTH_APPS.map((app) => [app.clientId, app.name]),
-    ),
+    oauthApps: Object.fromEntries(OAUTH_APPS.map((app) => [app.clientId, app.name])),
     achievements: ACHIEVEMENTS,
-    cdn: (process.env.VITE_CDN_BASE_URL ?? "").replace(/\/+$/, ""),
+    cdn: (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, ''),
     ...catalogue(),
     zones: zones(),
     diacritics: diacritics(),
@@ -634,31 +458,29 @@ const bridge = {
     coinFlows: COIN_FLOWS,
     supplyShape: supplyShape(),
     censusCatalogue: [
-      ...catalogGames.map((g) => ({
-        id: g.id,
-        title: g.title,
-        kind: "game",
-        href: g.href,
-      })),
-      ...catalogApps.map((a) => ({
-        id: a.id,
-        title: a.title,
-        kind: "app",
-        href: a.href,
-      })),
+      ...catalogGames.map((g) => ({ id: g.id, title: g.title, kind: 'game', href: g.href })),
+      ...catalogApps.map((a) => ({ id: a.id, title: a.title, kind: 'app', href: a.href })),
     ].map((e) => ({ ...e, tracked: isTrackableTitle(e.id) })),
+    notices: NOTICE_TEMPLATES,
   },
   catalogs: catalogs(),
   days: days(),
   games: await games(),
   tools: tools(),
   data: {
-    ...(await import("./data")).pageData({ ...sheets(false), ...sheets(true) }),
+    ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
-    "explore-nebula": { src: widget("components/explore/nebula/widget.ts") },
+    'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
+    // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.
+    'vibe-feed': { src: widget('components/rmhvibe/feed-widget.ts') },
+    // Anchoring, passage links, Listen and the reading clock on a news article written for the site.
+    'news-reading': { src: widget('components/reading/rust-widget.ts') },
+    // The reader of a picked book, for /library's upload dialog.
+    'library-analyze': { src: widget('components/library/analyze.widget.ts') },
   },
 };
 
-const file = join(output, "server/web-rs.json");
+const file = join(output, 'server/web-rs.json');
 writeFileSync(file, JSON.stringify(bridge));
 console.log(`[web-rs] wrote ${file}: ${Object.keys(bridge.css).length} routes`);
+await writePlay(join(output, 'server'));
