@@ -19,3 +19,9 @@
 .ds-calc:focus {
   outline: none;
 }
+/* A window that was just opened holds the keyboard. Its lit frame says which it is, as in React's, which focuses
+   nothing. */
+.ds-os .ds-os-win:focus,
+.ds-os .ds-os-win:focus-visible {
+  outline: none;
+}

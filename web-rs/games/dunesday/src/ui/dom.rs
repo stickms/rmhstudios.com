@@ -151,11 +151,37 @@ thread_local! {
     static STIRRED: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
 }
 
+#[cfg(target_arch = "wasm32")]
+thread_local! {
+    static CAPS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether Caps Lock was on at the last key. No in a test.
+pub fn caps_lock() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return CAPS.get();
+    #[cfg(not(target_arch = "wasm32"))]
+    false
+}
+
 /// Notes each movement, key and wheel, for the screensaver.
 pub fn watch_hands() {
     #[cfg(target_arch = "wasm32")]
     {
         use wasm_bindgen::JsCast;
+        for kind in ["keydown", "keyup"] {
+            let heard = wasm_bindgen::prelude::Closure::<dyn FnMut(web_sys::Event)>::new(|event: web_sys::Event| {
+                let state = js_sys::Reflect::get(&event, &"getModifierState".into()).ok();
+                if let Some(state) = state.and_then(|f| f.dyn_into::<js_sys::Function>().ok()) {
+                    CAPS.set(state.call1(&event, &"CapsLock".into()).is_ok_and(|on| on.is_truthy()));
+                }
+            });
+            let _ = kit::browser::window().add_event_listener_with_callback_and_bool(
+                kind,
+                heard.into_js_value().unchecked_ref(),
+                true,
+            );
+        }
         for kind in ["pointermove", "pointerdown", "keydown", "wheel"] {
             let heard = wasm_bindgen::prelude::Closure::<dyn FnMut()>::new(|| STIRRED.set(js_sys::Date::now()));
             let _ =

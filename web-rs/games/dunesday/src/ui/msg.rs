@@ -111,6 +111,8 @@ pub enum Msg {
 
     // The session.
     LogOn,
+    /// A key was typed into the password box, which is never read: the Caps Lock warning may change.
+    Caps,
     Welcomed(u32),
     SwitchUser,
     Choose(bool),

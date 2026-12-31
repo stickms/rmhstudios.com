@@ -119,6 +119,10 @@ impl Dunesday {
         }
     }
 
+    fn asks_password(&self) -> bool {
+        self.phase == Phase::Login && self.login.step == Step::Password
+    }
+
     fn leave_menus(&mut self) {
         (self.popup, self.start, self.month) = (None, None, None);
     }
@@ -444,7 +448,7 @@ impl Dunesday {
                 }
             }
             // A wait that was overtaken.
-            Msg::Welcomed(_) | Msg::BootDone(_) => {}
+            Msg::Welcomed(_) | Msg::BootDone(_) | Msg::Caps => {}
         }
     }
 
@@ -526,9 +530,7 @@ impl Game for Dunesday {
     fn cover() -> Html {
         html! {
             div class="ds ds-os ds-glass--sky" data-night="false" style="font-size:100%" {
-                main class="ds-logon" data-key="logon" {
-                    div class="ds-logon-bg" aria-hidden="true" { div class="ds-logon-glow" {} }
-                }
+                main class="ds-logon" data-key="logon" { (view::logon_ground()) }
             }
         }
     }
@@ -599,12 +601,15 @@ impl Game for Dunesday {
             let mut then = Vec::new();
             game.enter(&mut then);
             then.into_iter().for_each(|msg| game.update(msg, cx));
+        } else {
+            cx.focus("#ds-logon-pw");
         }
         game
     }
 
     fn update(&mut self, msg: Msg, cx: &mut Cx<Msg>) {
         self.desk.now = cx.clock;
+        let asked_password = self.asks_password();
         if !matches!(msg, Msg::Tick | Msg::Sized(..) | Msg::Dismiss(_) | Msg::Sync(_) | Msg::Timer(..)) {
             self.active_at = cx.clock;
         }
@@ -615,6 +620,10 @@ impl Game for Dunesday {
             let mut then = Vec::new();
             self.handle(msg, cx, &mut then);
             queue.extend(then);
+        }
+        // The password box has the keyboard each time it comes, as React's has.
+        if !asked_password && self.asks_password() {
+            cx.focus("#ds-logon-pw");
         }
         self.keep(cx);
     }

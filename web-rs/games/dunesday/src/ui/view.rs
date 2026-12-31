@@ -36,6 +36,19 @@ pub fn spinner(label: &str, size: u32) -> Html {
     }
 }
 
+/// The ribbons of light behind the logon screen (`Login.tsx`).
+pub const RIBBONS: &str = r##"<svg viewBox="0 0 1440 900" preserveAspectRatio="none"><defs><linearGradient id="ds-logon-sw" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset="0.5" stop-color="#bfe8ff" stop-opacity="0.55"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient></defs><path class="ds-logon-sw1" d="M-100 640 C 300 460 720 760 1100 520 S 1500 420 1600 460" stroke="url(#ds-logon-sw)" stroke-width="60" fill="none"></path><path class="ds-logon-sw2" d="M-100 700 C 340 560 760 800 1150 580 S 1500 500 1600 520" stroke="url(#ds-logon-sw)" stroke-width="14" fill="none"></path><path class="ds-logon-sw3" d="M-100 560 C 260 460 640 640 1040 470 S 1480 360 1600 380" stroke="url(#ds-logon-sw)" stroke-width="5" fill="none"></path></svg>"##;
+
+/// Behind the logon screen; the cover draws it too.
+pub fn logon_ground() -> Html {
+    html! {
+        div class="ds-logon-bg" aria-hidden="true" {
+            (Html::from_already_escaped(RIBBONS.to_owned()))
+            div class="ds-logon-glow" {}
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Step {
     Password,
@@ -67,7 +80,7 @@ impl Login {
         let corner = |menu: Menu, x: f64| kit::act(&Msg::Context(menu, Pos([x, desk.height - 70.0])));
         html! {
             main class="ds-logon" data-key="logon" aria-labelledby="ds-logon-title" {
-                div class="ds-logon-bg" aria-hidden="true" { div class="ds-logon-glow" {} }
+                (logon_ground())
                 h1 id="ds-logon-title" class="ds-sr-only" { (t.s("logon-title", "Dunesday 7 — log on")) }
                 div class="ds-logon-center" {
                     @match self.step {
@@ -108,10 +121,14 @@ impl Login {
                                 label for="ds-logon-pw" class="ds-sr-only" { (t.s("logon-password", "Password")) }
                                 // Never read: any password, or none, lets you in.
                                 input id="ds-logon-pw" type="password" class="ds-logon-input" autocomplete="off"
-                                    placeholder=(t.s("logon-password", "Password")) aria-describedby="ds-logon-hint";
+                                    placeholder=(t.s("logon-password", "Password")) aria-describedby="ds-logon-hint"
+                                    data-input=(kit::act(&Msg::Caps));
                                 button type="submit" class="ds-logon-go" aria-label=(t.s("logon-submit", "Log on")) {
                                     (glyph("M5 12h14M12 5l7 7-7 7", 20))
                                 }
+                            }
+                            div aria-live="polite" class="ds-logon-caps" {
+                                @if super::dom::caps_lock() { (t.s("logon-caps", "Caps Lock is on.")) }
                             }
                             p id="ds-logon-hint" class="ds-logon-hint" {
                                 (t.s("logon-hint", "Any password works — or none. Nothing you type here is sent or saved."))
@@ -120,12 +137,13 @@ impl Login {
                                 (glyph("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", 16))
                                 (t.s("logon-switch", "Switch User"))
                             }
+                            a class="ds-logon-leave" href="/games" { (kit::words::use_t("shared").s("back-to-games", "Back to games")) }
                         },
                     }
                 }
                 button type="button" class="ds-logon-corner ds-logon-ease" aria-haspopup="menu"
                     aria-label=(t.s("logon-ease", "Ease of Access")) data-do=(corner(Menu::Ease, 16.0)) {
-                    (glyph("M12 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM18 8l-6 1-6-1M12 9v5l-3 7M12 14l3 7", 22))
+                    (glyph(ACCESS, 22))
                 }
                 p class="ds-logon-brand" aria-hidden="true" { "Dunesday" span { "7" } " " small { "Ultimate" } }
                 div class="ds-logon-corner ds-logon-power" {
@@ -140,6 +158,7 @@ impl Login {
     }
 }
 
+const ACCESS: &str = "M15 4a1 1 0 1 0 2 0 1 1 0 1 0-2 0M18 19l1-7-6 1M5 8l3-3 5.5 3-2.36 3.6M4.24 14.5a5 5 0 0 0 6.88 6M13.76 17.5a5 5 0 0 0-6.88-6";
 const POWER: &str = "M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0";
 
 pub fn closing(desk: &Desk, kind: End) -> Html {

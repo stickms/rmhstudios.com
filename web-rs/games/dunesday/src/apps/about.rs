@@ -22,6 +22,8 @@ impl App for About {
     type Msg = Msg;
 
     fn open(ctx: &mut Ctx<Msg>) -> Self {
+        // As React's button has `autoFocus`.
+        ctx.focus(".ds-os-win--active .ds-dialog-foot .ds-btn7");
         Self { used: vfs::byte_size(&ctx.desk.os.vfs).div_ceil(1024) }
     }
 
