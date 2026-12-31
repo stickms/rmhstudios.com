@@ -2429,6 +2429,7 @@ name = "source-render"
 version = "0.1.0"
 dependencies = [
  "gl",
+ "kit",
  "libm",
  "serde",
  "serde_json",
