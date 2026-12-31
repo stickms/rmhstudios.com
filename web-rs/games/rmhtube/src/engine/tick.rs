@@ -144,14 +144,29 @@ impl Default for Ticker {
 #[serde(untagged, rename_all_fields = "camelCase")]
 pub enum Data {
     Nothing {},
-    Stall { stalled: bool },
+    Stall {
+        stalled: bool,
+    },
     At {
         #[serde(skip_serializing_if = "Option::is_none")]
         time: Option<f64>,
     },
-    Meta { item_id: String, duration: Option<f64>, live: bool },
-    Speed { speed: f64 },
-    Report { playing: bool, current_time: f64, playback_rate: f64, timestamp: f64, stalled: bool, live: bool },
+    Meta {
+        item_id: String,
+        duration: Option<f64>,
+        live: bool,
+    },
+    Speed {
+        speed: f64,
+    },
+    Report {
+        playing: bool,
+        current_time: f64,
+        playback_rate: f64,
+        timestamp: f64,
+        stalled: bool,
+        live: bool,
+    },
 }
 
 fn stall(stalled: bool) -> Do {
@@ -515,10 +530,8 @@ impl Ticker {
         let sample = i.read.sample;
         let stalled = observation.is_some_and(|o| o.stalled);
         if self.reported_stall {
-            let recovered = i
-                .read
-                .buffer_ahead
-                .map_or(!sample.buffering && !stalled, |ahead| ahead >= sync::MIN_BUFFER_AHEAD_S);
+            let recovered =
+                i.read.buffer_ahead.map_or(!sample.buffering && !stalled, |ahead| ahead >= sync::MIN_BUFFER_AHEAD_S);
             if recovered {
                 self.stall_ticks = 0;
                 self.release(out);

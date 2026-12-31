@@ -45,7 +45,7 @@ pub struct Game {
     /// The hub the game plays on, when it is not the site's.
     #[serde(default)]
     hub: Option<Value>,
-    /// Scripts of the page's own, loaded before the game's.
+    /// Scripts that a page under `under` (a room's) loads before the game's.
     #[serde(default)]
     scripts: Vec<String>,
     css: String,
@@ -220,7 +220,8 @@ impl Games {
                 write!(html, r#"<script type="application/json" id="play-words">{}</script>"#, block(&words.into()));
         }
         // Module scripts run in the order they stand: the game finds what they set up.
-        for script in &game.scripts {
+        let room = game.under.as_deref() == Some(head);
+        for script in game.scripts.iter().filter(|_| room) {
             let _ = write!(html, r#"<script type="module" src="{script}"></script>"#);
         }
         let _ = write!(

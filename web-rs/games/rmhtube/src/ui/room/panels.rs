@@ -3,7 +3,6 @@
 use kit::{Answer, Cx, Html, html, json, use_t};
 use serde::{Deserialize, Serialize};
 
-
 use super::super::icons::icon;
 use super::super::parts::{button_class, dialog};
 use super::super::{Msg as App, Stage};
@@ -375,7 +374,14 @@ fn switch(label: &str, description: Option<&str>, on_: bool, which: Toggle) -> H
 
 const SELECT: &str = "shrink-0 rounded-app-sm border border-app-border bg-app-bg px-2 py-1.5 text-sm text-app-text outline-none focus:ring-1 focus:ring-app-accent";
 
-fn select(id: &str, label: &str, description: Option<&str>, value: &str, options: &[(&str, &str)], then: String) -> Html {
+fn select(
+    id: &str,
+    label: &str,
+    description: Option<&str>,
+    value: &str,
+    options: &[(&str, &str)],
+    then: String,
+) -> Html {
     html! {
         div class="flex items-center justify-between gap-3" {
             div class="min-w-0" {
@@ -410,161 +416,179 @@ fn settings(ui: &RoomUi, app_: &Stage, room: &Room, form: &RoomForm) -> Html {
     tracks.extend(names.iter().map(|n| (*n, *n)));
     let input = "shrink-0 rounded-app-sm border border-app-border bg-app-bg px-2 py-1.5 text-sm text-app-text outline-none focus:ring-1 focus:ring-app-accent";
     let count = reactions(&form.emoji).len();
-    dialog("app-glass max-h-[85dvh] max-w-md gap-0 p-6 text-app-text", "tube-settings-title", html! {
-        div class="mb-4" { h2 id="tube-settings-title" class="text-lg font-semibold text-app-text" { (title) } }
-        section {
-            (section(t.s("your-settings", "Yours"), Some(t.s("your-settings-note", "Saved on this device only"))))
-            div class="space-y-4 mb-6" {
-                (select("tube-theme", t.s("appearance", "Appearance"), None, &own.theme, &[
-                    ("dark", t.s("theme-dark", "Dark")), ("light", t.s("theme-light", "Light")), ("high-contrast", t.s("theme-high-contrast", "High contrast")),
-                ], on(Act::Theme("$value".into()))))
-                (select("tube-density", t.s("density", "Density"), None, &own.layout_density, &[
-                    ("compact", t.s("density-compact", "Compact")), ("comfortable", t.s("density-comfortable", "Comfortable")), ("spacious", t.s("density-spacious", "Spacious")),
-                ], on(Act::Density("$value".into()))))
-                (switch(t.s("theater-mode", "Theater mode"), Some(t.s("theater-mode-desc", "Bigger video, chat in a drawer (T)")), own.theater_mode, Toggle::Theater))
-                (switch(t.s("enable-captions", "Enable captions"), Some(t.s("captions-desc", "Show subtitles when the video has them (C)")), own.captions_enabled, Toggle::Captions))
-                (select("tube-subtitles", subs.s("picker-label", "Subtitles"),
-                    Some(if names.is_empty() { subs.s("picker-none", "This video has no subtitle files") } else { subs.s("picker-desc", "Added to this video by the person who queued it") }),
-                    current, &tracks, on(Act::SubtitleTrack("$value".into()))))
-                (select("tube-subtitle-size", subs.s("size-label", "Subtitle size"), None, &ui.subtitle_size, &[
-                    ("small", subs.s("size-small", "Small")), ("medium", subs.s("size-medium", "Medium")), ("large", subs.s("size-large", "Large")),
-                ], on(Act::SubtitleSize("$value".into()))))
-                (switch(t.s("show-timestamps", "Message times"), None, own.show_timestamps, Toggle::Times))
-                (switch(t.s("show-system-messages", "Room notices"), Some(t.s("show-system-messages-desc", "Joins, leaves and now-playing lines in chat")), own.show_system_messages, Toggle::Notices))
-            }
-        }
-        @if room.is_host() {
+    dialog(
+        "app-glass max-h-[85dvh] max-w-md gap-0 p-6 text-app-text",
+        "tube-settings-title",
+        html! {
+            div class="mb-4" { h2 id="tube-settings-title" class="text-lg font-semibold text-app-text" { (title) } }
             section {
-                (section(t.s("room-settings", "Room Settings"), Some(t.s("room-settings-note", "Applies to everyone here"))))
+                (section(t.s("your-settings", "Yours"), Some(t.s("your-settings-note", "Saved on this device only"))))
                 div class="space-y-4 mb-6" {
-                    (switch(t.s("public-room", "Public Room"), Some(t.s("public-room-desc", "Visible in room browser")), form.public, Toggle::Public))
-                    div class="flex items-center justify-between gap-3" {
-                        label for="tube-max" class="text-sm font-medium text-app-text" { (t.s("max-members", "Member limit")) }
-                        input id="tube-max" type="number" min="2" max=(MAX_MEMBERS) value=(form.max_text) data-input=(act(Msg::Field(Field::MaxMembers, "$value".into()))) class={ "w-20 " (input) };
-                    }
-                    div class="flex items-center justify-between gap-3" {
-                        div class="min-w-0" {
-                            label for="tube-password" class="text-sm font-medium text-app-text" { (t.s("room-password", "Password")) }
-                            p class="text-xs text-app-text-dim" { (t.s("room-password-desc", "Leave empty for no password")) }
-                        }
-                        input id="tube-password" type="text" maxlength="64" value=(form.password) data-input=(act(Msg::Field(Field::Password, "$value".into())))
-                            placeholder=(t.s("room-password-placeholder", "No password")) class={ "w-32 placeholder:text-app-text-dim " (input) };
-                    }
-                }
-                (section(t.s("participation", "Participation"), None))
-                div class="space-y-4 mb-6" {
-                    (switch(t.s("members-can-add-videos", "Members Can Add Videos"), None, form.allow_queue, Toggle::Queue))
-                    (switch(t.s("members-can-vote-skip", "Members Can Vote Skip"), None, form.allow_skip, Toggle::Skip))
-                }
-                (section(t.s("playback", "Playback"), None))
-                div class="space-y-4 mb-6" {
-                    (switch(t.s("auto-play", "Auto-Play"), None, form.auto_play, Toggle::AutoPlay))
-                    (switch(t.s("wait-for-slow-peers", "Wait for buffering viewers"), Some(t.s("wait-for-slow-peers-desc", "Pause the room for a moment when someone is still loading, instead of leaving them behind")), form.wait, Toggle::Wait))
-                }
-                (section(t.s("queue", "Queue"), None))
-                div class="space-y-4 mb-6" {
-                    (switch(t.s("allow-queue-voting", "Allow Queue Voting"), None, form.voting, Toggle::Voting))
-                    @if form.voting { div data-key="sort" { (switch(t.s("auto-sort-by-votes", "Auto-Sort by Votes"), None, form.sort, Toggle::Sort)) } }
-                    (switch(t.s("loop-queue", "Loop Queue"), None, form.looping, Toggle::Loop))
-                }
-                (section(t.s("reactions", "Reactions"), None))
-                div class="space-y-4 mb-6" {
-                    (switch(t.s("custom-reactions", "Custom Reactions"), None, form.custom, Toggle::Custom))
-                    @if form.custom {
-                        div data-key="custom" class="pl-1" {
-                            label class="block text-xs font-medium text-app-text-muted mb-1" for="rmhtube-custom-reactions" { (t.s("custom-reactions-input", "Between 4 and 12 emoji, separated by spaces")) }
-                            input id="rmhtube-custom-reactions" type="text" value=(form.emoji) data-input=(act(Msg::Field(Field::Reactions, "$value".into()))) aria-invalid=(form.invalid().to_string())
-                                class="w-full rounded-app-sm border border-app-border bg-app-bg px-3 py-2 text-sm text-app-text placeholder:text-app-text-dim outline-none focus:ring-1 focus:ring-app-accent";
-                            p class={ "mt-1 text-xs " (if form.invalid() { "text-app-danger" } else { "text-app-text-dim" }) } { (t.count("custom-reactions-count", "{{count}} selected", "{{count}} selected", count as i64)) }
-                        }
-                    }
-                }
-                button type="button" data-do=(on(Act::SaveRoom)) disabled[form.invalid()]
-                    class="w-full py-2.5 rounded-app-sm font-semibold text-app-accent-fg transition-colors disabled:opacity-50 bg-app-accent hover:bg-app-accent-hover" {
-                    (if form.saved != 0 { t.s("room-settings-saved", "Saved") } else { t.s("save-room-settings", "Save room settings") })
+                    (select("tube-theme", t.s("appearance", "Appearance"), None, &own.theme, &[
+                        ("dark", t.s("theme-dark", "Dark")), ("light", t.s("theme-light", "Light")), ("high-contrast", t.s("theme-high-contrast", "High contrast")),
+                    ], on(Act::Theme("$value".into()))))
+                    (select("tube-density", t.s("density", "Density"), None, &own.layout_density, &[
+                        ("compact", t.s("density-compact", "Compact")), ("comfortable", t.s("density-comfortable", "Comfortable")), ("spacious", t.s("density-spacious", "Spacious")),
+                    ], on(Act::Density("$value".into()))))
+                    (switch(t.s("theater-mode", "Theater mode"), Some(t.s("theater-mode-desc", "Bigger video, chat in a drawer (T)")), own.theater_mode, Toggle::Theater))
+                    (switch(t.s("enable-captions", "Enable captions"), Some(t.s("captions-desc", "Show subtitles when the video has them (C)")), own.captions_enabled, Toggle::Captions))
+                    (select("tube-subtitles", subs.s("picker-label", "Subtitles"),
+                        Some(if names.is_empty() { subs.s("picker-none", "This video has no subtitle files") } else { subs.s("picker-desc", "Added to this video by the person who queued it") }),
+                        current, &tracks, on(Act::SubtitleTrack("$value".into()))))
+                    (select("tube-subtitle-size", subs.s("size-label", "Subtitle size"), None, &ui.subtitle_size, &[
+                        ("small", subs.s("size-small", "Small")), ("medium", subs.s("size-medium", "Medium")), ("large", subs.s("size-large", "Large")),
+                    ], on(Act::SubtitleSize("$value".into()))))
+                    (switch(t.s("show-timestamps", "Message times"), None, own.show_timestamps, Toggle::Times))
+                    (switch(t.s("show-system-messages", "Room notices"), Some(t.s("show-system-messages-desc", "Joins, leaves and now-playing lines in chat")), own.show_system_messages, Toggle::Notices))
                 }
             }
-        } @else {
-            p class="mt-6 text-xs text-app-text-dim" { (t.s("room-settings-host-only", "Room settings — the queue, reactions and who can do what — are set by the host.")) }
-        }
-    })
+            @if room.is_host() {
+                section {
+                    (section(t.s("room-settings", "Room Settings"), Some(t.s("room-settings-note", "Applies to everyone here"))))
+                    div class="space-y-4 mb-6" {
+                        (switch(t.s("public-room", "Public Room"), Some(t.s("public-room-desc", "Visible in room browser")), form.public, Toggle::Public))
+                        div class="flex items-center justify-between gap-3" {
+                            label for="tube-max" class="text-sm font-medium text-app-text" { (t.s("max-members", "Member limit")) }
+                            input id="tube-max" type="number" min="2" max=(MAX_MEMBERS) value=(form.max_text) data-input=(act(Msg::Field(Field::MaxMembers, "$value".into()))) class={ "w-20 " (input) };
+                        }
+                        div class="flex items-center justify-between gap-3" {
+                            div class="min-w-0" {
+                                label for="tube-password" class="text-sm font-medium text-app-text" { (t.s("room-password", "Password")) }
+                                p class="text-xs text-app-text-dim" { (t.s("room-password-desc", "Leave empty for no password")) }
+                            }
+                            input id="tube-password" type="text" maxlength="64" value=(form.password) data-input=(act(Msg::Field(Field::Password, "$value".into())))
+                                placeholder=(t.s("room-password-placeholder", "No password")) class={ "w-32 placeholder:text-app-text-dim " (input) };
+                        }
+                    }
+                    (section(t.s("participation", "Participation"), None))
+                    div class="space-y-4 mb-6" {
+                        (switch(t.s("members-can-add-videos", "Members Can Add Videos"), None, form.allow_queue, Toggle::Queue))
+                        (switch(t.s("members-can-vote-skip", "Members Can Vote Skip"), None, form.allow_skip, Toggle::Skip))
+                    }
+                    (section(t.s("playback", "Playback"), None))
+                    div class="space-y-4 mb-6" {
+                        (switch(t.s("auto-play", "Auto-Play"), None, form.auto_play, Toggle::AutoPlay))
+                        (switch(t.s("wait-for-slow-peers", "Wait for buffering viewers"), Some(t.s("wait-for-slow-peers-desc", "Pause the room for a moment when someone is still loading, instead of leaving them behind")), form.wait, Toggle::Wait))
+                    }
+                    (section(t.s("queue", "Queue"), None))
+                    div class="space-y-4 mb-6" {
+                        (switch(t.s("allow-queue-voting", "Allow Queue Voting"), None, form.voting, Toggle::Voting))
+                        @if form.voting { div data-key="sort" { (switch(t.s("auto-sort-by-votes", "Auto-Sort by Votes"), None, form.sort, Toggle::Sort)) } }
+                        (switch(t.s("loop-queue", "Loop Queue"), None, form.looping, Toggle::Loop))
+                    }
+                    (section(t.s("reactions", "Reactions"), None))
+                    div class="space-y-4 mb-6" {
+                        (switch(t.s("custom-reactions", "Custom Reactions"), None, form.custom, Toggle::Custom))
+                        @if form.custom {
+                            div data-key="custom" class="pl-1" {
+                                label class="block text-xs font-medium text-app-text-muted mb-1" for="rmhtube-custom-reactions" { (t.s("custom-reactions-input", "Between 4 and 12 emoji, separated by spaces")) }
+                                input id="rmhtube-custom-reactions" type="text" value=(form.emoji) data-input=(act(Msg::Field(Field::Reactions, "$value".into()))) aria-invalid=(form.invalid().to_string())
+                                    class="w-full rounded-app-sm border border-app-border bg-app-bg px-3 py-2 text-sm text-app-text placeholder:text-app-text-dim outline-none focus:ring-1 focus:ring-app-accent";
+                                p class={ "mt-1 text-xs " (if form.invalid() { "text-app-danger" } else { "text-app-text-dim" }) } { (t.count("custom-reactions-count", "{{count}} selected", "{{count}} selected", count as i64)) }
+                            }
+                        }
+                    }
+                    button type="button" data-do=(on(Act::SaveRoom)) disabled[form.invalid()]
+                        class="w-full py-2.5 rounded-app-sm font-semibold text-app-accent-fg transition-colors disabled:opacity-50 bg-app-accent hover:bg-app-accent-hover" {
+                        (if form.saved != 0 { t.s("room-settings-saved", "Saved") } else { t.s("save-room-settings", "Save room settings") })
+                    }
+                }
+            } @else {
+                p class="mt-6 text-xs text-app-text-dim" { (t.s("room-settings-host-only", "Room settings — the queue, reactions and who can do what — are set by the host.")) }
+            }
+        },
+    )
 }
 
 fn ban_list(app_: &Stage, room: &Room) -> Html {
     let t = use_t("c-rmhtube");
     let title = t.s("banned-users", "Banned Users");
-    modal("max-w-sm", title, html! {
-        (heading(title))
-        @if room.banned_users.is_empty() {
-            p class="text-sm text-center py-6 text-app-text-dim" { (t.s("no-banned-users", "No banned users")) }
-        } @else {
-            div class="space-y-2 max-h-72 overflow-y-auto" {
-                @for ban in &room.banned_users {
-                    div data-key=(ban.user_id) class="flex items-center justify-between p-3 rounded-app-sm bg-app-bg border border-app-border" {
-                        div class="min-w-0 flex-1" {
-                            p class="text-sm font-medium truncate text-app-text" { (ban.user_name) }
-                            p class="text-xs text-app-text-dim" {
-                                (t.with("banned-at", "Banned {{time}}", &[("time", &super::super::dates::since(ban.banned_at, app_.clock))]))
-                                @if let Some(reason) = ban.reason.as_deref().filter(|r| !r.is_empty()) { " · " (reason) }
+    modal(
+        "max-w-sm",
+        title,
+        html! {
+            (heading(title))
+            @if room.banned_users.is_empty() {
+                p class="text-sm text-center py-6 text-app-text-dim" { (t.s("no-banned-users", "No banned users")) }
+            } @else {
+                div class="space-y-2 max-h-72 overflow-y-auto" {
+                    @for ban in &room.banned_users {
+                        div data-key=(ban.user_id) class="flex items-center justify-between p-3 rounded-app-sm bg-app-bg border border-app-border" {
+                            div class="min-w-0 flex-1" {
+                                p class="text-sm font-medium truncate text-app-text" { (ban.user_name) }
+                                p class="text-xs text-app-text-dim" {
+                                    (t.with("banned-at", "Banned {{time}}", &[("time", &super::super::dates::since(ban.banned_at, app_.clock))]))
+                                    @if let Some(reason) = ban.reason.as_deref().filter(|r| !r.is_empty()) { " · " (reason) }
+                                }
                             }
-                        }
-                        button type="button" data-do=(act(Msg::Members(members::Act::Unban(ban.user_id.clone())))) title=(t.s("unban-user-title", "Unban user"))
-                            class="shrink-0 ml-2 flex items-center gap-1 rounded-app-sm px-2 py-1 text-xs transition-colors bg-app-surface-hover text-app-text-muted hover:text-app-success hover:bg-app-success-dim" {
-                            (icon("undo-2", "h-3 w-3")) (t.s("unban", "Unban"))
+                            button type="button" data-do=(act(Msg::Members(members::Act::Unban(ban.user_id.clone())))) title=(t.s("unban-user-title", "Unban user"))
+                                class="shrink-0 ml-2 flex items-center gap-1 rounded-app-sm px-2 py-1 text-xs transition-colors bg-app-surface-hover text-app-text-muted hover:text-app-success hover:bg-app-success-dim" {
+                                (icon("undo-2", "h-3 w-3")) (t.s("unban", "Unban"))
+                            }
                         }
                     }
                 }
             }
-        }
-    })
+        },
+    )
 }
 
 fn invite(ui: &RoomUi, expiry: &str, uses: u32, copied: bool) -> Html {
     let t = use_t("c-rmhtube");
     let title = t.s("invite-to-room", "Invite to Room");
-    let chip = |on_: bool| if on_ { "border-app-accent bg-app-accent-dim text-app-accent" } else { "border-app-border text-app-text-muted hover:border-app-border-bright" };
+    let chip = |on_: bool| {
+        if on_ {
+            "border-app-accent bg-app-accent-dim text-app-accent"
+        } else {
+            "border-app-border text-app-text-muted hover:border-app-border-bright"
+        }
+    };
     let link = format!("{}/rmhtube/{}", ui.origin, ui.code);
     let label = "block text-xs font-medium mb-1.5 text-app-text-dim";
-    modal("max-w-sm", title, html! {
-        div class="flex items-center justify-between mb-4" {
-            div class="flex items-center gap-2" { (icon("link-2", "h-5 w-5 text-app-accent")) h3 class="text-lg font-semibold text-app-text" { (title) } }
-            (super::queue::close_button())
-        }
-        div class="mb-5" {
-            label class=(label) { (t.s("room-link", "Room Link")) }
-            div class="flex items-center gap-2" {
-                input aria-label=(t.s("field-room-link", "Room link")) type="text" readonly value=(link)
-                    class="flex-1 min-w-0 px-3 py-2 rounded-app-sm text-xs font-mono border border-app-border bg-app-bg text-app-text-muted outline-none";
-                button type="button" data-do=(on(Act::CopyLink)) title=(t.s("copy-link", "Copy link")) aria-label=(t.s("copy-link", "Copy link"))
-                    class="shrink-0 rounded-app-sm px-3 py-2 transition-colors bg-app-surface-hover text-app-text-muted hover:text-app-text" {
-                    @if copied { (icon("check", "h-4 w-4 text-app-success")) } @else { (icon("copy", "h-4 w-4")) }
-                }
+    modal(
+        "max-w-sm",
+        title,
+        html! {
+            div class="flex items-center justify-between mb-4" {
+                div class="flex items-center gap-2" { (icon("link-2", "h-5 w-5 text-app-accent")) h3 class="text-lg font-semibold text-app-text" { (title) } }
+                (super::queue::close_button())
             }
-        }
-        div class="space-y-4" {
-            div {
-                label class=(label) { (t.s("expires-after", "Expires After")) }
-                div class="flex flex-wrap gap-1.5" {
-                    @for (value, key, english) in [("1h", "expiry-1h", "1 hour"), ("6h", "expiry-6h", "6 hours"), ("24h", "expiry-24h", "24 hours"), ("7d", "expiry-7d", "7 days"), ("never", "expiry-never", "Never")] {
-                        button type="button" data-do=(on(Act::Expiry(value.to_owned()))) aria-pressed=((expiry == value).to_string())
-                            class={ "text-xs px-2.5 py-1 rounded-app-sm transition-colors border " (chip(expiry == value)) } { (t.of(key, english)) }
+            div class="mb-5" {
+                label class=(label) { (t.s("room-link", "Room Link")) }
+                div class="flex items-center gap-2" {
+                    input aria-label=(t.s("field-room-link", "Room link")) type="text" readonly value=(link)
+                        class="flex-1 min-w-0 px-3 py-2 rounded-app-sm text-xs font-mono border border-app-border bg-app-bg text-app-text-muted outline-none";
+                    button type="button" data-do=(on(Act::CopyLink)) title=(t.s("copy-link", "Copy link")) aria-label=(t.s("copy-link", "Copy link"))
+                        class="shrink-0 rounded-app-sm px-3 py-2 transition-colors bg-app-surface-hover text-app-text-muted hover:text-app-text" {
+                        @if copied { (icon("check", "h-4 w-4 text-app-success")) } @else { (icon("copy", "h-4 w-4")) }
                     }
                 }
             }
-            div {
-                label class=(label) { (t.s("max-uses", "Max Uses")) }
-                div class="flex flex-wrap gap-1.5" {
-                    @for (value, key, english) in [(0, "uses-no-limit", "No limit"), (1, "uses-1", "1 use"), (5, "uses-5", "5 uses"), (10, "uses-10", "10 uses"), (25, "uses-25", "25 uses")] {
-                        button type="button" data-do=(on(Act::Uses(value))) aria-pressed=((uses == value).to_string())
-                            class={ "text-xs px-2.5 py-1 rounded-app-sm transition-colors border " (chip(uses == value)) } { (t.of(key, english)) }
+            div class="space-y-4" {
+                div {
+                    label class=(label) { (t.s("expires-after", "Expires After")) }
+                    div class="flex flex-wrap gap-1.5" {
+                        @for (value, key, english) in [("1h", "expiry-1h", "1 hour"), ("6h", "expiry-6h", "6 hours"), ("24h", "expiry-24h", "24 hours"), ("7d", "expiry-7d", "7 days"), ("never", "expiry-never", "Never")] {
+                            button type="button" data-do=(on(Act::Expiry(value.to_owned()))) aria-pressed=((expiry == value).to_string())
+                                class={ "text-xs px-2.5 py-1 rounded-app-sm transition-colors border " (chip(expiry == value)) } { (t.of(key, english)) }
+                        }
+                    }
+                }
+                div {
+                    label class=(label) { (t.s("max-uses", "Max Uses")) }
+                    div class="flex flex-wrap gap-1.5" {
+                        @for (value, key, english) in [(0, "uses-no-limit", "No limit"), (1, "uses-1", "1 use"), (5, "uses-5", "5 uses"), (10, "uses-10", "10 uses"), (25, "uses-25", "25 uses")] {
+                            button type="button" data-do=(on(Act::Uses(value))) aria-pressed=((uses == value).to_string())
+                                class={ "text-xs px-2.5 py-1 rounded-app-sm transition-colors border " (chip(uses == value)) } { (t.of(key, english)) }
+                        }
                     }
                 }
             }
-        }
-        button type="button" data-do=(on(Act::CreateInvite)) class="w-full mt-5 py-2.5 rounded-app-sm font-semibold text-app-accent-fg transition-colors bg-app-accent hover:bg-app-accent-hover" {
-            (t.s("create-invite-link", "Create Invite Link"))
-        }
-    })
+            button type="button" data-do=(on(Act::CreateInvite)) class="w-full mt-5 py-2.5 rounded-app-sm font-semibold text-app-accent-fg transition-colors bg-app-accent hover:bg-app-accent-hover" {
+                (t.s("create-invite-link", "Create Invite Link"))
+            }
+        },
+    )
 }
 
 fn report(reason: &str, details: &str, sending: bool) -> Html {
@@ -580,52 +604,65 @@ fn report(reason: &str, details: &str, sending: bool) -> Html {
         ("ILLEGAL", "reason-illegal", "Illegal content"),
         ("OTHER", "reason-other", "Something else"),
     ];
-    dialog("sm:max-w-md", "report-title", html! {
-        div class="flex flex-col gap-1.5" {
-            h2 id="report-title" class="text-lg font-semibold" { (t.s("dialog-title", "Report content")) }
-            p class="text-sm text-site-text-muted" { (t.s("dialog-description", "Tell us what's wrong. Reports are anonymous to the person you're reporting.")) }
-        }
-        fieldset class="space-y-1.5" {
-            @for (value, key, english) in reasons {
-                label class={ "flex cursor-pointer items-center gap-3 rounded-site-sm border px-3 py-2 text-sm transition-colors " (if reason == value { "border-site-accent bg-site-bg-subtle text-site-text" } else { "border-site-border text-site-text-muted hover:bg-site-surface-hover" }) } {
-                    input type="radio" name="report-reason" value=(value) checked[reason == value] data-change=(on(Act::Reason(value.to_owned()))) class="size-4 accent-site-accent";
-                    (t.of(key, english))
+    dialog(
+        "sm:max-w-md",
+        "report-title",
+        html! {
+            div class="flex flex-col gap-1.5" {
+                h2 id="report-title" class="text-lg font-semibold" { (t.s("dialog-title", "Report content")) }
+                p class="text-sm text-site-text-muted" { (t.s("dialog-description", "Tell us what's wrong. Reports are anonymous to the person you're reporting.")) }
+            }
+            fieldset class="space-y-1.5" {
+                @for (value, key, english) in reasons {
+                    label class={ "flex cursor-pointer items-center gap-3 rounded-site-sm border px-3 py-2 text-sm transition-colors " (if reason == value { "border-site-accent bg-site-bg-subtle text-site-text" } else { "border-site-border text-site-text-muted hover:bg-site-surface-hover" }) } {
+                        input type="radio" name="report-reason" value=(value) checked[reason == value] data-change=(on(Act::Reason(value.to_owned()))) class="size-4 accent-site-accent";
+                        (t.of(key, english))
+                    }
                 }
             }
-        }
-        textarea aria-label=(t.s("field-report-details", "Report details")) maxlength=(REPORT_DETAILS_MAX) rows="3" data-value=(details)
-            data-input=(act(Msg::Field(Field::ReportDetails, "$value".into()))) placeholder=(t.s("details-placeholder", "Add any details (optional)"))
-            class="surface-field min-h-0 w-full resize-none rounded-site-sm px-3 py-2 text-sm text-site-text" {}
-        div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" {
-            button type="button" data-do=(act(Msg::Close)) disabled[sending] class=(button_class("ghost", "")) { (t.s("cancel", "Cancel")) }
-            button type="button" data-do=(on(Act::SendReport)) disabled[reason.is_empty() || sending] class=(button_class("default", "")) {
-                (if sending { t.s("submitting", "Submitting…") } else { t.s("submit-report", "Submit report") })
+            textarea aria-label=(t.s("field-report-details", "Report details")) maxlength=(REPORT_DETAILS_MAX) rows="3" data-value=(details)
+                data-input=(act(Msg::Field(Field::ReportDetails, "$value".into()))) placeholder=(t.s("details-placeholder", "Add any details (optional)"))
+                class="surface-field min-h-0 w-full resize-none rounded-site-sm px-3 py-2 text-sm text-site-text" {}
+            div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" {
+                button type="button" data-do=(act(Msg::Close)) disabled[sending] class=(button_class("ghost", "")) { (t.s("cancel", "Cancel")) }
+                button type="button" data-do=(on(Act::SendReport)) disabled[reason.is_empty() || sending] class=(button_class("default", "")) {
+                    (if sending { t.s("submitting", "Submitting…") } else { t.s("submit-report", "Submit report") })
+                }
             }
-        }
-    })
+        },
+    )
 }
 
 fn shortcuts() -> Html {
     let t = use_t("c-rmhtube");
     let groups = [
-        (t.s("shortcuts-group-playback", "Playback"), [
-            ("Space", t.s("shortcut-play-pause", "Play / Pause")),
-            ("←", t.s("shortcut-seek-back", "Seek back 10s")),
-            ("→", t.s("shortcut-seek-forward", "Seek forward 10s")),
-            ("N", t.s("shortcut-skip-next", "Skip to next")),
-        ]),
-        (t.s("shortcuts-group-audio-video", "Audio & Video"), [
-            ("↑", t.s("shortcut-volume-up", "Volume up")),
-            ("↓", t.s("shortcut-volume-down", "Volume down")),
-            ("M", t.s("shortcut-toggle-mute", "Toggle mute")),
-            ("C", t.s("shortcut-toggle-captions", "Toggle captions")),
-        ]),
-        (t.s("shortcuts-group-display", "Display"), [
-            ("F", t.s("shortcut-toggle-fullscreen", "Toggle fullscreen")),
-            ("T", t.s("shortcut-toggle-theater", "Toggle theater mode")),
-            ("P", t.s("shortcut-toggle-pip", "Toggle picture-in-picture")),
-            ("?", t.s("shortcut-show-help", "Show this help")),
-        ]),
+        (
+            t.s("shortcuts-group-playback", "Playback"),
+            [
+                ("Space", t.s("shortcut-play-pause", "Play / Pause")),
+                ("←", t.s("shortcut-seek-back", "Seek back 10s")),
+                ("→", t.s("shortcut-seek-forward", "Seek forward 10s")),
+                ("N", t.s("shortcut-skip-next", "Skip to next")),
+            ],
+        ),
+        (
+            t.s("shortcuts-group-audio-video", "Audio & Video"),
+            [
+                ("↑", t.s("shortcut-volume-up", "Volume up")),
+                ("↓", t.s("shortcut-volume-down", "Volume down")),
+                ("M", t.s("shortcut-toggle-mute", "Toggle mute")),
+                ("C", t.s("shortcut-toggle-captions", "Toggle captions")),
+            ],
+        ),
+        (
+            t.s("shortcuts-group-display", "Display"),
+            [
+                ("F", t.s("shortcut-toggle-fullscreen", "Toggle fullscreen")),
+                ("T", t.s("shortcut-toggle-theater", "Toggle theater mode")),
+                ("P", t.s("shortcut-toggle-pip", "Toggle picture-in-picture")),
+                ("?", t.s("shortcut-show-help", "Show this help")),
+            ],
+        ),
     ];
     let title = t.s("keyboard-shortcuts-title", "Keyboard Shortcuts");
     html! {
@@ -713,4 +750,3 @@ pub fn sheet(ui: &RoomUi, app_: &Stage, room: &Room) -> Html {
         Some(Sheet::Report { reason, details, sending, .. }) => report(reason, details, *sending),
     }
 }
-

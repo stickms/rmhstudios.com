@@ -53,7 +53,7 @@ interface PageFile {
   /** A hub of the page's own origin: the variable its React client reads (`VITE_RMHTUBE_SOCKET_URL`). */
   hub?: string;
   /**
-   * A script of the page's own, beside the game's WebAssembly: what only a library can do (the players of others).
+   * A script for the pages `under` names, beside the game's WebAssembly: what only a library can do (the players of others).
    * Bundled here, where the site's packages are.
    */
   shim?: string;
@@ -194,7 +194,7 @@ async function page(id: string, files: Map<string, Buffer>) {
       if (!file) throw new Error(`${id}: its sheet has no face called ${name}`);
       return FILES + file;
     }),
-    scripts: own.shim ? [await shimOf(id, own.shim, files)] : [],
+    scripts: own.shim && own.under !== undefined ? [await shimOf(id, own.shim, files)] : [],
     css,
     cover: existsSync(cover) ? readFileSync(cover, 'utf8') : '',
   };

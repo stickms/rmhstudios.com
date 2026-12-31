@@ -757,7 +757,10 @@ pub fn view(ui: &RoomUi, app_: &Stage, room: &Room) -> Html {
     let chat = &ui.chat;
     let reply = chat.reply_to.as_ref().and_then(|id| room.chat.iter().find(|m| m.id == *id));
     let members: Vec<_> = chat.mention.as_ref().map_or_else(Vec::new, |filter| {
-        room.members.iter().filter(|m| m.user_id != room.my_user_id && m.user_name.to_lowercase().contains(filter)).collect()
+        room.members
+            .iter()
+            .filter(|m| m.user_id != room.my_user_id && m.user_name.to_lowercase().contains(filter))
+            .collect()
     });
     let placeholder = reply.map_or_else(
         || t.s("type-a-message", "Type a message...").into(),

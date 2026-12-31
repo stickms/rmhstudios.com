@@ -54,9 +54,7 @@ pub fn icon(name: &str, class: &str) -> Html {
         "refresh-cw" => {
             r#"<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path>"#
         }
-        "ban" => {
-            r#"<circle cx="12" cy="12" r="10"></circle><path d="M4.929 4.929 19.07 19.071"></path>"#
-        }
+        "ban" => r#"<circle cx="12" cy="12" r="10"></circle><path d="M4.929 4.929 19.07 19.071"></path>"#,
         "link-2" => {
             r#"<path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" x2="16" y1="12" y2="12"></line>"#
         }
@@ -96,9 +94,7 @@ pub fn icon(name: &str, class: &str) -> Html {
         "subtitles" => {
             r#"<rect width="18" height="14" x="3" y="5" rx="2" ry="2"></rect><path d="M7 15h4m4 0h2M7 11h2m4 0h4"></path>"#
         }
-        "gauge" => {
-            r#"<path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path>"#
-        }
+        "gauge" => r#"<path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path>"#,
         "picture-in-picture-2" => {
             r#"<path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"></path><rect width="10" height="7" x="12" y="13" rx="2"></rect>"#
         }
@@ -114,21 +110,15 @@ pub fn icon(name: &str, class: &str) -> Html {
         "radio" => {
             r#"<path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle>"#
         }
-        "plus" => {
-            r#"<path d="M5 12h14"></path><path d="M12 5v14"></path>"#
-        }
+        "plus" => r#"<path d="M5 12h14"></path><path d="M12 5v14"></path>"#,
         "shuffle" => {
             r#"<path d="m18 14 4 4-4 4"></path><path d="m18 2 4 4-4 4"></path><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"></path><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"></path><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"></path>"#
         }
         "repeat" => {
             r#"<path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path>"#
         }
-        "chevron-down" => {
-            r#"<path d="m6 9 6 6 6-6"></path>"#
-        }
-        "chevron-up" => {
-            r#"<path d="m18 15-6-6-6 6"></path>"#
-        }
+        "chevron-down" => r#"<path d="m6 9 6 6 6-6"></path>"#,
+        "chevron-up" => r#"<path d="m18 15-6-6-6 6"></path>"#,
         "list-plus" => {
             r#"<path d="M16 5H3"></path><path d="M11 12H3"></path><path d="M16 19H3"></path><path d="M18 9v6"></path><path d="M21 12h-6"></path>"#
         }
@@ -144,9 +134,7 @@ pub fn icon(name: &str, class: &str) -> Html {
         "send" => {
             r#"<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"></path><path d="M20.7 3.3 9.34 14.66"></path>"#
         }
-        "reply" => {
-            r#"<path d="M20 18v-2a4 4 0 0 0-4-4H4"></path><path d="m9 17-5-5 5-5"></path>"#
-        }
+        "reply" => r#"<path d="M20 18v-2a4 4 0 0 0-4-4H4"></path><path d="m9 17-5-5 5-5"></path>"#,
         "pin" => {
             r#"<path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path>"#
         }
@@ -159,9 +147,7 @@ pub fn icon(name: &str, class: &str) -> Html {
         "image" => {
             r#"<rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>"#
         }
-        "arrow-down" => {
-            r#"<path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path>"#
-        }
+        "arrow-down" => r#"<path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path>"#,
         "smile" => {
             r#"<path d="M15 10V9"></path><path d="M16.472 15a6 6 0 0 1-8.943 0"></path><path d="M9 10V9"></path><circle cx="12" cy="12" r="10"></circle>"#
         }
@@ -192,21 +178,13 @@ pub fn icon(name: &str, class: &str) -> Html {
         "link" => {
             r#"<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"></path><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"></path><path d="m9 15 6-6"></path>"#
         }
-        "check" => {
-            r#"<path d="M20 6 9 17l-5-5"></path>"#
-        }
-        "chevron-right" => {
-            r#"<path d="m9 18 6-6-6-6"></path>"#
-        }
-        "chevron-left" => {
-            r#"<path d="m15 18-6-6 6-6"></path>"#
-        }
+        "check" => r#"<path d="M20 6 9 17l-5-5"></path>"#,
+        "chevron-right" => r#"<path d="m9 18 6-6-6-6"></path>"#,
+        "chevron-left" => r#"<path d="m15 18-6-6 6-6"></path>"#,
         "sparkles" => {
             r#"<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle>"#
         }
-        "search" => {
-            r#"<path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle>"#
-        }
+        "search" => r#"<path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle>"#,
         "timer" => {
             r#"<line x1="10" x2="14" y1="2" y2="2"></line><line x1="12" x2="15" y1="14" y2="11"></line><circle cx="12" cy="14" r="8"></circle>"#
         }

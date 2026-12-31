@@ -1,12 +1,12 @@
 //! The watch room, `/rmhtube/<code>` (`components/rmhtube/RmhTubeRoomPage.tsx` and what it uses): its state and what
 //! happens to it. The screens are in the files beside this one.
 
-mod chat;
+pub mod chat;
 mod controls;
-mod members;
+pub mod members;
 mod panels;
 mod party_slot;
-mod queue;
+pub mod queue;
 mod view;
 
 use std::collections::BTreeMap;
@@ -292,8 +292,10 @@ pub fn kind(url: &str) -> &'static str {
         "hls"
     } else if ends(".mpd") {
         "dash"
-    } else if matches!(site, "youtube.com" | "m.youtube.com" | "music.youtube.com" | "youtube-nocookie.com" | "youtu.be")
-    {
+    } else if matches!(
+        site,
+        "youtube.com" | "m.youtube.com" | "music.youtube.com" | "youtube-nocookie.com" | "youtu.be"
+    ) {
         "youtube"
     } else if matches!(site, "vimeo.com" | "player.vimeo.com") {
         "vimeo"
@@ -865,8 +867,8 @@ impl RoomUi {
             "rmhtube:room:closed" => {
                 // Only a moderator closes a room from outside; an unnamed reason is one too.
                 if !data.contains("\"reason\":") || data.contains("\"moderator\"") {
-                    let text = use_t("tube-room-reports")
-                        .s("room-closed-moderator", "This room was closed by a moderator");
+                    let text =
+                        use_t("tube-room-reports").s("room-closed-moderator", "This room was closed by a moderator");
                     app_.toast(cx, "warning", text.into());
                 }
                 self.away_home(app_, cx);
@@ -1180,10 +1182,8 @@ impl RoomUi {
             Msg::SyncPanel => self.sync_panel = !self.sync_panel,
             Msg::Resync => {
                 self.sync_panel = false;
-                let (leader, live) = self
-                    .room
-                    .as_ref()
-                    .map_or((false, false), |r| (r.is_leader(), r.video_state.mode == Mode::Live));
+                let (leader, live) =
+                    self.room.as_ref().map_or((false, false), |r| (r.is_leader(), r.video_state.mode == Mode::Live));
                 let mut out = Vec::new();
                 self.ticker.resync(leader, live, &mut out);
                 self.carry(out, cx);

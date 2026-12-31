@@ -62,7 +62,8 @@ pub fn player(ui: &RoomUi, app_: &Stage, room: &Room) -> Html {
     }
 }
 
-const PLAIN: &str = "shrink-0 rounded-app-sm p-2 transition-colors text-app-text-muted hover:text-app-text hover:bg-app-surface-hover";
+const PLAIN: &str =
+    "shrink-0 rounded-app-sm p-2 transition-colors text-app-text-muted hover:text-app-text hover:bg-app-surface-hover";
 const LIT: &str = "text-app-accent bg-app-accent-dim";
 const UNLIT: &str = "text-app-text-muted hover:text-app-text hover:bg-app-surface-hover";
 
@@ -320,8 +321,7 @@ pub fn vote_skip(room: &Room) -> Html {
 /// The floating emoji and the bar that sends them.
 pub fn reactions(ui: &RoomUi, room: &Room) -> Html {
     let custom = room.settings.custom_reactions.as_ref().filter(|c| !c.is_empty());
-    let available: Vec<&str> =
-        custom.map_or_else(|| REACTIONS.to_vec(), |c| c.iter().map(String::as_str).collect());
+    let available: Vec<&str> = custom.map_or_else(|| REACTIONS.to_vec(), |c| c.iter().map(String::as_str).collect());
     html! {
         div class="absolute inset-0 pointer-events-none overflow-hidden" {
             @for (id, emoji, x) in &ui.floating {
@@ -336,4 +336,3 @@ pub fn reactions(ui: &RoomUi, room: &Room) -> Html {
         }
     }
 }
-

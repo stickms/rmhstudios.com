@@ -81,7 +81,13 @@ pub fn update(ui: &mut RoomUi, cx: &mut Cx<App>, what: Act) {
 fn sorted(room: &Room) -> Vec<&Member> {
     let mut members: Vec<&Member> = room.members.iter().collect();
     members.sort_by_key(|m| {
-        let rank = if m.is_host { 0 } else if m.is_leader { 1 } else { 2 };
+        let rank = if m.is_host {
+            0
+        } else if m.is_leader {
+            1
+        } else {
+            2
+        };
         (rank, !m.is_connected, m.user_name.to_lowercase())
     });
     members

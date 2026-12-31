@@ -65,24 +65,19 @@ build, named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor h
 path is in neither, React answers. That is every other full-screen game and app, `/admin`, `/study`, `/search`, the
 blog, and the rest of `app/routes/_site/`. They have not moved yet.
 
-Of RMHTube (`web-rs/games/rmhtube`) the landing, `/rmhtube`, and a scheduled party's page, `/rmhtube/party/<code>`, are
-Rust's, for a member only (Node sends anyone else to sign in, and back to the party after). The party page is left to
-React only as every game is: Rust turned off, or the game not built. Its head is named in the crate's `page.json`
-(`folders`), and it dials no hub, as React's does. The watch party inside a room (predictions, bingo, watch later, timed
-comments, commentary tracks) is `ui/party.rs`, which the Rust room holds; bingo's card and lines, the notes' key and
-when Join opens are held to the TypeScript by traces. Three things differ from React: a toast for "Party scheduled" or
-"Party cancelled" is shown by the page arrived at, a tab strip's marker does not glide, and "RMH Tube" in the bar is a
-link to the landing and not a step back in history. A change to any of these pages is made in both.
+Of RMHTube (`web-rs/games/rmhtube`) the landing, `/rmhtube`, and a party's page, `/rmhtube/party/<id>`, are
+Rust's, for a member (Node sends anyone else to sign in). The watch room, `/rmhtube/<code>`, is **React's**: the
+crate's `page.json` names no `under`. The room is written in Rust too (`src/ui/room`, `shim/room.ts`, the watch-party
+games with it) and was tried with two members in Chromium and Firefox on Node's hub. It stays React's for what is left:
 
-The watch room (`/rmhtube/<code>`): see `page.json` (`under`) for whether it is Rust's.
+| Left                                                                                        | What it takes                              |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| The pop-out window with video and chat (Document Picture-in-Picture); Rust opens video only | A second root for the kit to draw and hear |
+| Vimeo and Twitch never seen playing (they play on neither side on the test machine)         | A machine that can play them               |
+| The Rust hub (`rmh-tube`) never tried with the room                                         | A run of the same two-member check         |
 
-RMHType (`web-rs/games/rmhtype`) is Rust's on every address under `/rmhtype`, for a member. React keeps a visitor and
-anyone whose session is gone (Node sends them to sign in; `member` in the crate's `page.json`), a lesson id the course
-does not have (its 404), and everything when Rust is off or the game was not built. The race hub and the APIs are Node's
-on both. Not carried over to Rust's pages: the chat's emoji picker, `:shortcode:` completion and embedded pictures (a
-link stays text); the header's arrow goes to its address and not back through the history; a connection that keeps
-failing says it is reconnecting and offers no button. A change to a screen or to how a run is counted is made in both,
-then `pnpm games:tables rmhtype` and `pnpm games:traces rmhtype`.
+`"under": "Watch Room"` in `page.json` turns it on. The reducer, the sync maths, the drift planner and the link rules
+are held to the TypeScript by traces (`pnpm games:traces rmhtube`). A change to any of these pages is made in both.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.

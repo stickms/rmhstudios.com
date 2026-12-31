@@ -573,8 +573,7 @@ fn add_subtitles(ui: &mut RoomUi, app_: &mut Stage, cx: &mut Cx<App>) {
         }
     };
     if app_.status != super::super::Status::Connected {
-        let text = use_t("rmhtube-subtitles")
-            .s("send-failed", "Couldn't send the subtitles. Check your connection.");
+        let text = use_t("rmhtube-subtitles").s("send-failed", "Couldn't send the subtitles. Check your connection.");
         app_.toast(cx, "error", text.into());
         return;
     }
@@ -592,8 +591,10 @@ fn add_subtitles(ui: &mut RoomUi, app_: &mut Stage, cx: &mut Cx<App>) {
     ui.sheet = None;
 }
 
-const SMALL: &str = "p-1 rounded-app-sm transition-colors text-app-text-dim hover:text-app-text-muted hover:bg-app-surface-hover";
-const ROW_BUTTON: &str = "shrink-0 rounded-app-sm p-1 transition-colors text-app-text-dim hover:text-app-accent hover:bg-app-accent-dim";
+const SMALL: &str =
+    "p-1 rounded-app-sm transition-colors text-app-text-dim hover:text-app-text-muted hover:bg-app-surface-hover";
+const ROW_BUTTON: &str =
+    "shrink-0 rounded-app-sm p-1 transition-colors text-app-text-dim hover:text-app-accent hover:bg-app-accent-dim";
 
 fn item(room: &Room, item: &Item) -> Html {
     let t = use_t("c-rmhtube");
@@ -671,12 +672,23 @@ fn notice(ui: &RoomUi) -> Html {
             (0, true) => t.s("result-none-full", "Nothing added: the queue is full.").to_owned(),
             (0, false) => t.s("result-none-playable", "Nothing could be added from that playlist.").to_owned(),
             (added, true) => t
-                .with("result-partial-full", "Added {{added}} of {{total}}: the queue is full.", &[("added", &added), ("total", &r.total)])
+                .with(
+                    "result-partial-full",
+                    "Added {{added}} of {{total}}: the queue is full.",
+                    &[("added", &added), ("total", &r.total)],
+                )
                 .into_owned(),
-            (added, false) => t.count("result-added", "Added {{count}} video.", "Added {{count}} videos.", added).into_owned(),
+            (added, false) => {
+                t.count("result-added", "Added {{count}} video.", "Added {{count}} videos.", added).into_owned()
+            }
         };
         if r.skipped > 0 {
-            let skipped = t.count("result-skipped", "{{count}} could not be played here.", "{{count}} could not be played here.", r.skipped);
+            let skipped = t.count(
+                "result-skipped",
+                "{{count}} could not be played here.",
+                "{{count}} could not be played here.",
+                r.skipped,
+            );
             text.push(' ');
             text.push_str(&skipped);
         }
@@ -696,7 +708,8 @@ pub fn view(ui: &RoomUi, _app: &Stage, room: &Room) -> Html {
     let can_add = host || room.settings.allow_member_queue;
     let seconds: f64 = room.queue.iter().filter_map(|i| i.duration).sum();
     let looping = room.settings.loop_queue;
-    let loop_title = if looping { t.s("loop-queue-on", "Loop queue: ON") } else { t.s("loop-queue-off", "Loop queue: OFF") };
+    let loop_title =
+        if looping { t.s("loop-queue-on", "Loop queue: ON") } else { t.s("loop-queue-off", "Loop queue: OFF") };
     html! {
         div class="flex flex-col h-full" {
             div class="flex items-center justify-between px-3 py-2 border-b border-app-border" {
@@ -842,114 +855,123 @@ pub fn add_dialog(add: &Add) -> Html {
     let raw = parsed.is_none() && !url.is_empty() && media::maybe_raw(url);
     let start_wrong = !add.start.trim().is_empty() && media::timestamp(&add.start).is_none();
     let live = parsed.as_ref().is_some_and(|p| p.live_hint == "live");
-    let tab = |on_: bool| if on_ { "bg-app-surface-active text-app-text" } else { "text-app-text-muted hover:text-app-text" };
+    let tab =
+        |on_: bool| if on_ { "bg-app-surface-active text-app-text" } else { "text-app-text-muted hover:text-app-text" };
     let title = t.s("add-video", "Add Video");
-    modal("max-w-md", title, html! {
-        (heading(title))
-        div role="tablist" class="mb-4 flex gap-1 rounded-app-sm bg-app-bg p-1" {
-            button type="button" role="tab" aria-selected=((!add.playlist).to_string()) data-do=(on(Act::AddTab(false)))
-                class={ "min-h-9 flex-1 rounded-app-sm px-3 text-sm font-medium transition-colors pointer-coarse:min-h-11 " (tab(!add.playlist)) } { (lists.s("tab-link", "From a link")) }
-            button type="button" role="tab" aria-selected=(add.playlist.to_string()) data-do=(on(Act::AddTab(true)))
-                class={ "min-h-9 flex-1 rounded-app-sm px-3 text-sm font-medium transition-colors pointer-coarse:min-h-11 " (tab(add.playlist)) } { (lists.s("tab-playlist", "From a playlist")) }
-        }
-        @if add.playlist {
-            div data-key="picker" { (picker(&add.lists)) }
-        } @else {
-            form data-key="link" data-submit=(on(Act::Submit)) class="space-y-4" novalidate {
-                @if let Some(batch) = &add.batch {
-                    div data-key="batch" {
-                        p class="mb-2 flex items-center gap-1.5 text-sm font-medium text-app-text-muted" {
-                            (icon("list-plus", "h-4 w-4"))
-                            (t.count("batch-count", "{{count}} link found", "{{count}} links found", batch.len() as i64))
+    modal(
+        "max-w-md",
+        title,
+        html! {
+            (heading(title))
+            div role="tablist" class="mb-4 flex gap-1 rounded-app-sm bg-app-bg p-1" {
+                button type="button" role="tab" aria-selected=((!add.playlist).to_string()) data-do=(on(Act::AddTab(false)))
+                    class={ "min-h-9 flex-1 rounded-app-sm px-3 text-sm font-medium transition-colors pointer-coarse:min-h-11 " (tab(!add.playlist)) } { (lists.s("tab-link", "From a link")) }
+                button type="button" role="tab" aria-selected=(add.playlist.to_string()) data-do=(on(Act::AddTab(true)))
+                    class={ "min-h-9 flex-1 rounded-app-sm px-3 text-sm font-medium transition-colors pointer-coarse:min-h-11 " (tab(add.playlist)) } { (lists.s("tab-playlist", "From a playlist")) }
+            }
+            @if add.playlist {
+                div data-key="picker" { (picker(&add.lists)) }
+            } @else {
+                form data-key="link" data-submit=(on(Act::Submit)) class="space-y-4" novalidate {
+                    @if let Some(batch) = &add.batch {
+                        div data-key="batch" {
+                            p class="mb-2 flex items-center gap-1.5 text-sm font-medium text-app-text-muted" {
+                                (icon("list-plus", "h-4 w-4"))
+                                (t.count("batch-count", "{{count}} link found", "{{count}} links found", batch.len() as i64))
+                            }
+                            ul class="max-h-48 space-y-1 overflow-y-auto rounded-app-sm border border-app-border bg-app-bg p-2 text-xs" {
+                                @for link in batch { li class="truncate text-app-text-muted" title=(link) { (link) } }
+                            }
+                            button type="button" data-do=(on(Act::ClearBatch)) class="mt-2 text-xs text-app-text-dim underline hover:text-app-text" { (t.s("batch-cancel", "Add one link instead")) }
                         }
-                        ul class="max-h-48 space-y-1 overflow-y-auto rounded-app-sm border border-app-border bg-app-bg p-2 text-xs" {
-                            @for link in batch { li class="truncate text-app-text-muted" title=(link) { (link) } }
-                        }
-                        button type="button" data-do=(on(Act::ClearBatch)) class="mt-2 text-xs text-app-text-dim underline hover:text-app-text" { (t.s("batch-cancel", "Add one link instead")) }
-                    }
-                } @else {
-                    div data-key="url" {
-                        label for="media-url" class="block text-sm font-medium mb-1 text-app-text-muted" { (t.s("video-url-label", "Video URL")) }
-                        div class="relative" {
-                            (icon("link-2", "absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-app-text-dim"))
-                            input id="media-url" type="url" value=(add.url) data-input=(act(Msg::Field(Field::AddUrl, "$value".into()))) data-paste
-                                placeholder=(t.s("url-placeholder", "https://youtube.com/watch?v=..."))
-                                class="w-full pl-10 pr-4 py-2.5 rounded-app-sm border border-app-border bg-app-bg text-app-text placeholder:text-app-text-dim outline-none focus:ring-1 focus:ring-app-accent";
-                        }
-                        @if let Some(media) = &parsed {
-                            div class="mt-2 flex items-center gap-2" {
-                                @if let Some(thumb) = &media.thumbnail_url {
-                                    img src=(thumb) alt="" width="64" height="36" class="h-9 w-16 shrink-0 rounded-app-sm object-cover";
-                                }
-                                p class="flex items-center gap-1.5 text-xs text-app-success" {
-                                    (t.with("detected-media-type", "Detected: {{type}}", &[("type", &media.media_type)]))
-                                    @if live {
-                                        span class="inline-flex items-center gap-1 font-semibold uppercase tracking-wide text-app-danger" { (icon("radio", "h-3 w-3")) (t.s("live", "Live")) }
+                    } @else {
+                        div data-key="url" {
+                            label for="media-url" class="block text-sm font-medium mb-1 text-app-text-muted" { (t.s("video-url-label", "Video URL")) }
+                            div class="relative" {
+                                (icon("link-2", "absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-app-text-dim"))
+                                input id="media-url" type="url" value=(add.url) data-input=(act(Msg::Field(Field::AddUrl, "$value".into()))) data-paste
+                                    placeholder=(t.s("url-placeholder", "https://youtube.com/watch?v=..."))
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-app-sm border border-app-border bg-app-bg text-app-text placeholder:text-app-text-dim outline-none focus:ring-1 focus:ring-app-accent";
+                            }
+                            @if let Some(media) = &parsed {
+                                div class="mt-2 flex items-center gap-2" {
+                                    @if let Some(thumb) = &media.thumbnail_url {
+                                        img src=(thumb) alt="" width="64" height="36" class="h-9 w-16 shrink-0 rounded-app-sm object-cover";
+                                    }
+                                    p class="flex items-center gap-1.5 text-xs text-app-success" {
+                                        (t.with("detected-media-type", "Detected: {{type}}", &[("type", &media.media_type)]))
+                                        @if live {
+                                            span class="inline-flex items-center gap-1 font-semibold uppercase tracking-wide text-app-danger" { (icon("radio", "h-3 w-3")) (t.s("live", "Live")) }
+                                        }
                                     }
                                 }
                             }
+                            @if raw { p class="mt-2 text-xs text-app-text-muted" { (t.s("raw-link-check", "Direct link — we'll check it's a playable video when you add it.")) } }
+                            @if !add.error.is_empty() { p class="mt-1 text-xs text-app-danger" role="alert" { (add.error) } }
                         }
-                        @if raw { p class="mt-2 text-xs text-app-text-muted" { (t.s("raw-link-check", "Direct link — we'll check it's a playable video when you add it.")) } }
-                        @if !add.error.is_empty() { p class="mt-1 text-xs text-app-danger" role="alert" { (add.error) } }
-                    }
-                    div data-key="name" {
-                        label for="media-title" class="block text-sm font-medium mb-1 text-app-text-muted" {
-                            (t.s("title-label", "Title")) " " span class="text-app-text-dim" { (t.s("optional", "(optional)")) }
-                        }
-                        input id="media-title" type="text" value=(add.title) data-input=(act(Msg::Field(Field::AddTitle, "$value".into()))) maxlength="256"
-                            placeholder=(t.s("title-placeholder", "Custom title...")) class=(INPUT);
-                    }
-                    @if !live {
-                        div data-key="start" {
-                            label for="media-start" class="block text-sm font-medium mb-1 text-app-text-muted" {
-                                (t.s("start-at-label", "Start at")) " " span class="text-app-text-dim" { (t.s("optional", "(optional)")) }
+                        div data-key="name" {
+                            label for="media-title" class="block text-sm font-medium mb-1 text-app-text-muted" {
+                                (t.s("title-label", "Title")) " " span class="text-app-text-dim" { (t.s("optional", "(optional)")) }
                             }
-                            input id="media-start" type="text" inputmode="numeric" value=(add.start) data-input=(act(Msg::Field(Field::AddStart, "$value".into())))
-                                maxlength="12" placeholder="0:00" aria-invalid=[start_wrong.then_some("true")]
-                                class="w-32 px-4 py-2.5 rounded-app-sm border border-app-border bg-app-bg text-app-text tabular-nums placeholder:text-app-text-dim outline-none focus:ring-1 focus:ring-app-accent";
+                            input id="media-title" type="text" value=(add.title) data-input=(act(Msg::Field(Field::AddTitle, "$value".into()))) maxlength="256"
+                                placeholder=(t.s("title-placeholder", "Custom title...")) class=(INPUT);
+                        }
+                        @if !live {
+                            div data-key="start" {
+                                label for="media-start" class="block text-sm font-medium mb-1 text-app-text-muted" {
+                                    (t.s("start-at-label", "Start at")) " " span class="text-app-text-dim" { (t.s("optional", "(optional)")) }
+                                }
+                                input id="media-start" type="text" inputmode="numeric" value=(add.start) data-input=(act(Msg::Field(Field::AddStart, "$value".into())))
+                                    maxlength="12" placeholder="0:00" aria-invalid=[start_wrong.then_some("true")]
+                                    class="w-32 px-4 py-2.5 rounded-app-sm border border-app-border bg-app-bg text-app-text tabular-nums placeholder:text-app-text-dim outline-none focus:ring-1 focus:ring-app-accent";
+                            }
                         }
                     }
-                }
-                button data-key="submit" type="submit" disabled[add.batch.is_none() && url.is_empty()] class=(WIDE) {
-                    @if let Some(batch) = &add.batch {
-                        (t.count("add-batch-to-queue", "Add {{count}} to Queue", "Add {{count}} to Queue", batch.len() as i64))
-                    } @else {
-                        (t.s("add-to-queue", "Add to Queue"))
+                    button data-key="submit" type="submit" disabled[add.batch.is_none() && url.is_empty()] class=(WIDE) {
+                        @if let Some(batch) = &add.batch {
+                            (t.count("add-batch-to-queue", "Add {{count}} to Queue", "Add {{count}} to Queue", batch.len() as i64))
+                        } @else {
+                            (t.s("add-to-queue", "Add to Queue"))
+                        }
                     }
                 }
             }
-        }
-    })
+        },
+    )
 }
 
 pub fn save_dialog(save: &Save, queue: &[Item]) -> Html {
     let t = use_t("rmhtube-playlists");
     let title = t.s("save-title", "Save queue as playlist");
-    modal("max-w-md", title, html! {
-        (heading(title))
-        @if let Some((name, added)) = &save.saved {
-            div class="space-y-4" {
-                p class="text-sm text-app-text" { (t.count("save-done", "\"{{name}}\" has {{count}} video.", "\"{{name}}\" has {{count}} videos.", *added).replace("{{name}}", name)) }
-                div class="flex items-center justify-between gap-3" {
-                    a href="/library?view=playlists" target="_blank" rel="noopener noreferrer" class="text-sm underline text-app-accent hover:text-app-accent-hover" { (t.s("save-open", "Open your playlists")) }
-                    button type="button" data-do=(act(Msg::Close)) class="rounded-app-sm bg-app-accent px-4 py-2 text-sm font-semibold text-app-accent-fg transition-colors hover:bg-app-accent-hover" { (t.s("save-done-button", "Done")) }
+    modal(
+        "max-w-md",
+        title,
+        html! {
+            (heading(title))
+            @if let Some((name, added)) = &save.saved {
+                div class="space-y-4" {
+                    p class="text-sm text-app-text" { (t.count("save-done", "\"{{name}}\" has {{count}} video.", "\"{{name}}\" has {{count}} videos.", *added).replace("{{name}}", name)) }
+                    div class="flex items-center justify-between gap-3" {
+                        a href="/library?view=playlists" target="_blank" rel="noopener noreferrer" class="text-sm underline text-app-accent hover:text-app-accent-hover" { (t.s("save-open", "Open your playlists")) }
+                        button type="button" data-do=(act(Msg::Close)) class="rounded-app-sm bg-app-accent px-4 py-2 text-sm font-semibold text-app-accent-fg transition-colors hover:bg-app-accent-hover" { (t.s("save-done-button", "Done")) }
+                    }
+                }
+            } @else {
+                form data-submit=(on(Act::Save)) class="space-y-4" {
+                    p class="text-sm text-app-text-muted" { (t.count("save-count", "{{count}} video in the queue will be saved, in order.", "{{count}} videos in the queue will be saved, in order.", rows(queue).len() as i64)) }
+                    div {
+                        label for="save-queue-name" class="mb-1 block text-sm font-medium text-app-text-muted" { (t.s("save-name-label", "Playlist name")) }
+                        input id="save-queue-name" type="text" value=(save.name) data-input=(act(Msg::Field(Field::SaveName, "$value".into()))) maxlength="100"
+                            aria-invalid=[(!save.error.is_empty()).then_some("true")] class=(INPUT);
+                        @if !save.error.is_empty() { p role="alert" class="mt-1 text-xs text-app-danger" { (save.error) } }
+                    }
+                    button type="submit" disabled[save.busy || queue.is_empty()] class=(WIDE) {
+                        (if save.busy { t.s("save-saving", "Saving…") } else { t.s("save-submit", "Save playlist") })
+                    }
                 }
             }
-        } @else {
-            form data-submit=(on(Act::Save)) class="space-y-4" {
-                p class="text-sm text-app-text-muted" { (t.count("save-count", "{{count}} video in the queue will be saved, in order.", "{{count}} videos in the queue will be saved, in order.", rows(queue).len() as i64)) }
-                div {
-                    label for="save-queue-name" class="mb-1 block text-sm font-medium text-app-text-muted" { (t.s("save-name-label", "Playlist name")) }
-                    input id="save-queue-name" type="text" value=(save.name) data-input=(act(Msg::Field(Field::SaveName, "$value".into()))) maxlength="100"
-                        aria-invalid=[(!save.error.is_empty()).then_some("true")] class=(INPUT);
-                    @if !save.error.is_empty() { p role="alert" class="mt-1 text-xs text-app-danger" { (save.error) } }
-                }
-                button type="submit" disabled[save.busy || queue.is_empty()] class=(WIDE) {
-                    (if save.busy { t.s("save-saving", "Saving…") } else { t.s("save-submit", "Save playlist") })
-                }
-            }
-        }
-    })
+        },
+    )
 }
 
 pub fn subtitles_dialog(upload: &Upload, room: &Room) -> Html {
@@ -966,89 +988,97 @@ pub fn subtitles_dialog(upload: &Upload, room: &Room) -> Html {
         _ => t.s("problem-no-cues", "No subtitles found. Use a .vtt or .srt file."),
     });
     let ready = upload.parsed.as_ref().filter(|p| p.problem.is_none());
-    modal("max-w-md", title, html! {
-        (heading(title))
-        p dir="auto" class="mb-4 truncate text-sm text-app-text-muted" { (item.title) }
-        @if !tracks.is_empty() {
-            ul class="mb-4 divide-y divide-app-border border-y border-app-border" {
-                @for track in tracks {
-                    li data-key=(track.id) class="flex items-center justify-between gap-3 py-2" {
-                        span class="min-w-0 truncate text-sm" {
-                            bdi { (track.label) }
-                            span class="text-app-text-dim" { " · " (t.count("cue-count", "{{count}} cue", "{{count}} cues", track.cue_count as i64)) }
-                        }
-                        button type="button" data-do=(on(Act::RemoveSubtitles(track.id.clone())))
-                            class="shrink-0 rounded-app-sm px-2 py-1 text-sm text-app-text-muted transition-colors hover:text-app-danger" { (t.s("remove", "Remove")) }
-                    }
-                }
-            }
-        }
-        @if tracks.len() >= MAX_SUBTITLES {
-            p class="text-sm text-app-text-muted" { (t.s("full", "This video has 3 subtitle files. Remove one to add another.")) }
-        } @else {
-            form data-submit=(on(Act::AddSubtitles)) class="space-y-4" {
-                div {
-                    label for="subtitle-file" class="mb-1 block text-sm font-medium text-app-text-muted" { (t.s("file-label", "Subtitle file (.vtt or .srt)")) }
-                    input id="subtitle-file" type="file" accept=".vtt,.srt,text/vtt" data-subtitles aria-invalid=[problem.map(|_| "true")] class="block w-full text-sm text-app-text";
-                    @if let Some(problem) = problem { p role="alert" class="mt-1 text-xs text-app-danger" { (problem) } }
-                    @if let Some(parsed) = ready {
-                        p class="mt-1 text-xs text-app-text-muted" {
-                            (t.count("parsed", "Found {{count}} cue.", "Found {{count}} cues.", parsed.cues.len() as i64))
-                            @if parsed.dropped > 0 { " " (t.count("parsed-skipped", "{{count}} entry was skipped.", "{{count}} entries were skipped.", parsed.dropped)) }
+    modal(
+        "max-w-md",
+        title,
+        html! {
+            (heading(title))
+            p dir="auto" class="mb-4 truncate text-sm text-app-text-muted" { (item.title) }
+            @if !tracks.is_empty() {
+                ul class="mb-4 divide-y divide-app-border border-y border-app-border" {
+                    @for track in tracks {
+                        li data-key=(track.id) class="flex items-center justify-between gap-3 py-2" {
+                            span class="min-w-0 truncate text-sm" {
+                                bdi { (track.label) }
+                                span class="text-app-text-dim" { " · " (t.count("cue-count", "{{count}} cue", "{{count}} cues", track.cue_count as i64)) }
+                            }
+                            button type="button" data-do=(on(Act::RemoveSubtitles(track.id.clone())))
+                                class="shrink-0 rounded-app-sm px-2 py-1 text-sm text-app-text-muted transition-colors hover:text-app-danger" { (t.s("remove", "Remove")) }
                         }
                     }
                 }
-                div {
-                    label for="subtitle-label" class="mb-1 block text-sm font-medium text-app-text-muted" { (t.s("label-label", "Label")) }
-                    input id="subtitle-label" type="text" dir="auto" value=(upload.label) data-input=(act(Msg::Field(Field::Label, "$value".into()))) maxlength="40"
-                        placeholder=(t.s("label-placeholder", "English")) aria-invalid=[(upload.wrong == Some("label")).then_some("true")] class=(INPUT);
-                    @if upload.wrong == Some("label") { p role="alert" class="mt-1 text-xs text-app-danger" { (t.s("label-error", "Give the subtitles a label of up to 40 characters.")) } }
-                }
-                div {
-                    label for="subtitle-lang" class="mb-1 block text-sm font-medium text-app-text-muted" { (t.s("lang-label", "Language tag (optional)")) }
-                    input id="subtitle-lang" type="text" dir="auto" value=(upload.lang) data-input=(act(Msg::Field(Field::Lang, "$value".into()))) maxlength="16"
-                        placeholder=(t.s("lang-placeholder", "en, es, pt-BR")) aria-invalid=[(upload.wrong == Some("lang")).then_some("true")] class=(INPUT);
-                    @if upload.wrong == Some("lang") { p role="alert" class="mt-1 text-xs text-app-danger" { (t.s("lang-error", "That is not a valid language tag.")) } }
-                }
-                button type="submit" disabled[ready.is_none()] class=(WIDE) { (t.s("add", "Add subtitles")) }
             }
-        }
-    })
+            @if tracks.len() >= MAX_SUBTITLES {
+                p class="text-sm text-app-text-muted" { (t.s("full", "This video has 3 subtitle files. Remove one to add another.")) }
+            } @else {
+                form data-submit=(on(Act::AddSubtitles)) class="space-y-4" {
+                    div {
+                        label for="subtitle-file" class="mb-1 block text-sm font-medium text-app-text-muted" { (t.s("file-label", "Subtitle file (.vtt or .srt)")) }
+                        input id="subtitle-file" type="file" accept=".vtt,.srt,text/vtt" data-subtitles aria-invalid=[problem.map(|_| "true")] class="block w-full text-sm text-app-text";
+                        @if let Some(problem) = problem { p role="alert" class="mt-1 text-xs text-app-danger" { (problem) } }
+                        @if let Some(parsed) = ready {
+                            p class="mt-1 text-xs text-app-text-muted" {
+                                (t.count("parsed", "Found {{count}} cue.", "Found {{count}} cues.", parsed.cues.len() as i64))
+                                @if parsed.dropped > 0 { " " (t.count("parsed-skipped", "{{count}} entry was skipped.", "{{count}} entries were skipped.", parsed.dropped)) }
+                            }
+                        }
+                    }
+                    div {
+                        label for="subtitle-label" class="mb-1 block text-sm font-medium text-app-text-muted" { (t.s("label-label", "Label")) }
+                        input id="subtitle-label" type="text" dir="auto" value=(upload.label) data-input=(act(Msg::Field(Field::Label, "$value".into()))) maxlength="40"
+                            placeholder=(t.s("label-placeholder", "English")) aria-invalid=[(upload.wrong == Some("label")).then_some("true")] class=(INPUT);
+                        @if upload.wrong == Some("label") { p role="alert" class="mt-1 text-xs text-app-danger" { (t.s("label-error", "Give the subtitles a label of up to 40 characters.")) } }
+                    }
+                    div {
+                        label for="subtitle-lang" class="mb-1 block text-sm font-medium text-app-text-muted" { (t.s("lang-label", "Language tag (optional)")) }
+                        input id="subtitle-lang" type="text" dir="auto" value=(upload.lang) data-input=(act(Msg::Field(Field::Lang, "$value".into()))) maxlength="16"
+                            placeholder=(t.s("lang-placeholder", "en, es, pt-BR")) aria-invalid=[(upload.wrong == Some("lang")).then_some("true")] class=(INPUT);
+                        @if upload.wrong == Some("lang") { p role="alert" class="mt-1 text-xs text-app-danger" { (t.s("lang-error", "That is not a valid language tag.")) } }
+                    }
+                    button type="submit" disabled[ready.is_none()] class=(WIDE) { (t.s("add", "Add subtitles")) }
+                }
+            }
+        },
+    )
 }
 
 pub fn add_to_dialog(to: &AddTo) -> Html {
     let t = use_t("feed");
     let title = t.s("add-to-playlist", "Add to playlist");
-    dialog("sm:max-w-lg", "add-to-title", html! {
-        h2 id="add-to-title" class="text-lg font-semibold" { (title) }
-        p class="truncate text-sm text-site-text-muted" { (to.title) @if !to.subtitle.is_empty() { " · " (to.subtitle) } }
-        form class="flex items-center gap-2" data-submit=(on(Act::CreateList)) {
-            input type="text" value=(to.name) data-input=(act(Msg::Field(Field::PlaylistName, "$value".into()))) maxlength="100"
-                placeholder=(t.s("playlist-new-placeholder", "New playlist name…")) aria-label=(t.s("playlist-new-label", "New playlist name"))
-                class="surface-field h-9 min-w-0 flex-1 rounded-site-sm px-3 text-sm text-site-text pointer-coarse:h-11";
-            button type="submit" disabled[to.name.trim().is_empty() || to.creating] class=(super::super::parts::button_class("default", "sm")) {
-                (icon("plus", "h-4 w-4")) (t.s("playlist-create", "Create"))
+    dialog(
+        "sm:max-w-lg",
+        "add-to-title",
+        html! {
+            h2 id="add-to-title" class="text-lg font-semibold" { (title) }
+            p class="truncate text-sm text-site-text-muted" { (to.title) @if !to.subtitle.is_empty() { " · " (to.subtitle) } }
+            form class="flex items-center gap-2" data-submit=(on(Act::CreateList)) {
+                input type="text" value=(to.name) data-input=(act(Msg::Field(Field::PlaylistName, "$value".into()))) maxlength="100"
+                    placeholder=(t.s("playlist-new-placeholder", "New playlist name…")) aria-label=(t.s("playlist-new-label", "New playlist name"))
+                    class="surface-field h-9 min-w-0 flex-1 rounded-site-sm px-3 text-sm text-site-text pointer-coarse:h-11";
+                button type="submit" disabled[to.name.trim().is_empty() || to.creating] class=(super::super::parts::button_class("default", "sm")) {
+                    (icon("plus", "h-4 w-4")) (t.s("playlist-create", "Create"))
+                }
             }
-        }
-        div class="max-h-[45dvh] overflow-y-auto" {
-            @match &to.lists {
-                Lists::Waiting => div class="flex justify-center py-8" { (icon("loader-circle", "h-5 w-5 app-spin")) },
-                Lists::Failed => p class="py-6 text-center text-sm text-site-text-muted" { (t.s("playlist-none-yet", "No playlists yet — create one above.")) },
-                Lists::Ready(lists) => {
-                    @if lists.is_empty() {
-                        p class="py-6 text-center text-sm text-site-text-muted" { (t.s("playlist-none-yet", "No playlists yet — create one above.")) }
-                    } @else {
-                        ul class="space-y-1" {
-                            @for p in lists {
-                                li data-key=(p.id) {
-                                    button type="button" data-do=(on(Act::AddTo(p.id.clone()))) disabled[to.busy.as_deref() == Some(&p.id)]
-                                        class="flex w-full items-center gap-3 rounded-site-sm px-3 py-2 text-left transition-colors hover:bg-site-bg-subtle" {
-                                        (icon("list-music", "h-4 w-4 shrink-0 text-site-text-muted"))
-                                        span class="min-w-0 flex-1" {
-                                            span class="block truncate text-sm text-site-text" { (p.name) }
-                                            span class="block text-xs text-site-text-muted" { (t.count("playlist-item-count", "{{n}} item", "{{n}} items", p.item_count as i64).replace("{{n}}", &number(p.item_count))) }
+            div class="max-h-[45dvh] overflow-y-auto" {
+                @match &to.lists {
+                    Lists::Waiting => div class="flex justify-center py-8" { (icon("loader-circle", "h-5 w-5 app-spin")) },
+                    Lists::Failed => p class="py-6 text-center text-sm text-site-text-muted" { (t.s("playlist-none-yet", "No playlists yet — create one above.")) },
+                    Lists::Ready(lists) => {
+                        @if lists.is_empty() {
+                            p class="py-6 text-center text-sm text-site-text-muted" { (t.s("playlist-none-yet", "No playlists yet — create one above.")) }
+                        } @else {
+                            ul class="space-y-1" {
+                                @for p in lists {
+                                    li data-key=(p.id) {
+                                        button type="button" data-do=(on(Act::AddTo(p.id.clone()))) disabled[to.busy.as_deref() == Some(&p.id)]
+                                            class="flex w-full items-center gap-3 rounded-site-sm px-3 py-2 text-left transition-colors hover:bg-site-bg-subtle" {
+                                            (icon("list-music", "h-4 w-4 shrink-0 text-site-text-muted"))
+                                            span class="min-w-0 flex-1" {
+                                                span class="block truncate text-sm text-site-text" { (p.name) }
+                                                span class="block text-xs text-site-text-muted" { (t.count("playlist-item-count", "{{n}} item", "{{n}} items", p.item_count as i64).replace("{{n}}", &number(p.item_count))) }
+                                            }
+                                            @if to.added.as_deref() == Some(&p.id) { (icon("check", "h-4 w-4 shrink-0 text-site-success")) }
                                         }
-                                        @if to.added.as_deref() == Some(&p.id) { (icon("check", "h-4 w-4 shrink-0 text-site-success")) }
                                     }
                                 }
                             }
@@ -1056,6 +1086,6 @@ pub fn add_to_dialog(to: &AddTo) -> Html {
                     }
                 }
             }
-        }
-    })
+        },
+    )
 }

@@ -8,11 +8,11 @@ mod icons;
 mod landing;
 mod panels;
 mod parts;
-pub mod room;
 pub mod party;
 mod party_icons;
 mod party_page;
 mod party_report;
+pub mod room;
 
 pub use dates::relative_start;
 use kit::{Answer, Cx, Game, Html, Key, Live, Start, json, use_t};

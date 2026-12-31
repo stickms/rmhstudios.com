@@ -7,7 +7,8 @@ use super::super::{Stage, Status};
 use super::{Msg, Panel, RoomUi, Sheet, Tab, act, chat, controls, members, panels, party_slot, queue};
 use crate::engine::types::Room;
 
-const ICON_BUTTON: &str = "rounded-app-sm p-2 transition-colors text-app-text-muted hover:text-app-text hover:bg-app-surface-hover";
+const ICON_BUTTON: &str =
+    "rounded-app-sm p-2 transition-colors text-app-text-muted hover:text-app-text hover:bg-app-surface-hover";
 
 /// `RmhTubeHeader` with a room's code.
 fn header(ui: &RoomUi, app_: &Stage, host: bool) -> Html {
@@ -29,21 +30,21 @@ fn header(ui: &RoomUi, app_: &Stage, host: bool) -> Html {
                     span class="hidden truncate xs:inline" { (leave) }
                     span class="sr-only xs:hidden" { (leave) }
                 }
-                button type="button" data-do=(act(Msg::CopyCode)) title=(shared.s("copy-invite-link", "Copy invite link"))
-                    class="flex items-center gap-1.5 rounded-app-sm border border-app-border px-2 py-1 font-mono text-sm tracking-widest text-app-text-muted transition-colors hover:bg-app-surface-hover hover:text-app-text" {
-                    (ui.code)
-                    (icon("copy", "h-3.5 w-3.5"))
-                }
             }
             h1 class="hidden truncate px-2 text-lg font-bold tracking-tight sm:block" style="font-family:var(--app-font-display)" { "RMH Tube" }
             div class="flex min-w-0 items-center justify-end gap-2" {
-                span class={ "shrink-0 " (tone) } title=(label) role="img" aria-label=(label) { (icon("circle", "h-3 w-3 fill-current")) }
                 // A member alone reaches this page; a room of one's own has nothing to report.
                 @if ui.room.is_some() && !host {
                     button type="button" data-do=(act(Msg::Open(Panel::Report))) class=(ICON_BUTTON) title=(report) aria-label=(report) {
                         (icon("flag", "h-5 w-5"))
                     }
                 }
+                button type="button" data-do=(act(Msg::CopyCode)) title=(shared.s("copy-room-code", "Copy room code"))
+                    class="flex items-center gap-1.5 rounded-app-sm bg-app-surface px-2 py-1 font-mono text-sm font-bold tracking-widest text-app-text transition-colors hover:bg-app-surface-hover" {
+                    span class="truncate" { (ui.code) }
+                    (icon("copy", "h-3 w-3 shrink-0 opacity-60"))
+                }
+                span class={ "shrink-0 " (tone) } title=(label) role="img" aria-label=(label) { (icon("circle", "h-3 w-3 fill-current")) }
             }
         }
     }
