@@ -6,6 +6,7 @@
 import type { Case, Domain } from "./cases";
 import { seedContent } from "./developer-content";
 import { achieve, mineCases, seedMine } from "./developer-me";
+import { searchCases } from "./developer-search";
 import { seedSocial, socialCases } from "./developer-social";
 import { putHooks, webhookCases } from "./developer-webhooks";
 import { forgetSpent, presented, read, seedKeys } from "./developer-read";
@@ -165,6 +166,7 @@ export const developer: Domain = {
     },
     ...mineCases(),
     ...socialCases(),
+    ...searchCases(),
     ...webhookCases(),
   ],
 };

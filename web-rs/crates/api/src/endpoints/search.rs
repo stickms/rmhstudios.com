@@ -81,7 +81,7 @@ async fn users(ctx: Ctx, query: Query) -> Result<Json<Found>, Fail> {
         return Ok(Json(Found::default()));
     }
     let me = ctx.member().map(|user| user.id.as_str());
-    match find_people(&ctx, js::head(q, 100), me).await {
+    match find_people(&ctx, js::head(q, 100), me, MOST_FOUND).await {
         Ok(users) => Ok(Json(Found { users })),
         Err(error) => {
             eprintln!("[api] user search: {error:?}");
@@ -91,7 +91,7 @@ async fn users(ctx: Ctx, query: Query) -> Result<Json<Found>, Fail> {
 }
 
 /// `searchPeople`: by the name the site shows for them, their own, their handle, their user name, and their bio last.
-async fn find_people(app: &App, raw: &str, except: Option<&str>) -> Result<Vec<Person>, Fail> {
+pub(crate) async fn find_people(app: &App, raw: &str, except: Option<&str>, most: usize) -> Result<Vec<Person>, Fail> {
     let marks = &app.build.diacritics;
     let terms = Terms::new(raw, marks);
     if terms.q.is_empty() {
@@ -153,7 +153,7 @@ async fn find_people(app: &App, raw: &str, except: Option<&str>) -> Result<Vec<P
         }
     }
     scored.sort_by(|(a, _), (b, _)| b.total_cmp(a));
-    let ids: Vec<String> = scored.into_iter().take(MOST_FOUND).map(|(_, id)| id).collect();
+    let ids: Vec<String> = scored.into_iter().take(most).map(|(_, id)| id).collect();
     // The replica may be a moment behind, so the database itself says who is still there. An account that is about to
     // be deleted is hidden at once.
     let sql = format!(

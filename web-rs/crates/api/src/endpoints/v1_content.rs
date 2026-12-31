@@ -70,7 +70,7 @@ struct Paged<T> {
 }
 
 #[derive(Serialize)]
-struct Author {
+pub(crate) struct Author {
     id: String,
     name: Option<String>,
     handle: Option<String>,
@@ -78,11 +78,11 @@ struct Author {
 }
 
 /// An author as `resolveUser` has them, of `"user" u left join user_profile up`.
-const AUTHOR: &str = r#"u.id as author_id, coalesce(up."displayName", u.name) as author_name, u.handle,
+pub(crate) const AUTHOR: &str = r#"u.id as author_id, coalesce(up."displayName", u.name) as author_name, u.handle,
     coalesce(up."customImage", u.image) as author_image, coalesce(up."hideCountsOnMine", false) as hides_counts"#;
 const AUTHORED: &str = r#""user" u left join user_profile up on up."userId" = u.id"#;
 
-fn author(row: &Row) -> Result<Author, Fail> {
+pub(crate) fn author(row: &Row) -> Result<Author, Fail> {
     Ok(Author {
         id: row.try_get("author_id")?,
         name: row.try_get("author_name")?,
@@ -92,7 +92,7 @@ fn author(row: &Row) -> Result<Author, Fail> {
 }
 
 #[derive(Serialize)]
-struct Metrics {
+pub(crate) struct Metrics {
     likes: Option<i32>,
     comments: Option<i32>,
     reposts: Option<i32>,
@@ -100,14 +100,14 @@ struct Metrics {
 }
 
 /// What `serializeOwnPost` and `serializePublicPost` share.
-const POST: &str = r#"p.id as post_id, p.content, coalesce(p."imageUrls", '{}') as urls,
+pub(crate) const POST: &str = r#"p.id as post_id, p.content, coalesce(p."imageUrls", '{}') as urls,
     coalesce(p."imageAlts", '{}') as alts, p."gifUrl", p."gifAlt", p."isSensitive", p."contentWarning",
     p."pinnedCommentId", p."createdAt" as created, p."likeCount", p."commentCount", p."repostCount", p."viewCount""#;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Post {
-    id: String,
+pub(crate) struct Post {
+    pub(crate) id: String,
     content: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     audience: Option<String>,
@@ -157,13 +157,13 @@ fn post(row: &Row, hidden: bool) -> Result<Post, Fail> {
 }
 
 /// `serializePublicPost`: of a row with `POST` and `AUTHOR`.
-fn public_post(row: &Row, viewer: &str) -> Result<Post, Fail> {
+pub(crate) fn public_post(row: &Row, viewer: &str) -> Result<Post, Fail> {
     let author = author(row)?;
     let hidden = row.try_get::<_, bool>("hides_counts")? && author.id != viewer;
     Ok(Post { author: Some(author), ..post(row, hidden)? })
 }
 
-fn public_from() -> String {
+pub(crate) fn public_from() -> String {
     format!(
         r#"select {POST}, {AUTHOR} from rmheet p join "user" u on u.id = p."userId"
         left join user_profile up on up."userId" = u.id where p."deletedAt" is null"#
