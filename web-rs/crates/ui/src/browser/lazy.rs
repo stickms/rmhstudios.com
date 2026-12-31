@@ -232,6 +232,13 @@ pub fn arena() -> Loaded<()> {
     Ok(())
 }
 
+/// /im/join, an invite, and /controller/:code.
+#[wasm_split(dh_rooms, fallible)]
+pub fn dh_rooms() -> Loaded<()> {
+    super::dh_rooms::attach();
+    Ok(())
+}
+
 /// The boards of /lights-out.
 #[wasm_split(lights_out, fallible)]
 pub fn lights_out() -> Loaded<()> {

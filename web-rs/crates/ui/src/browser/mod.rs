@@ -47,6 +47,7 @@ mod developer;
 mod developer_explorer;
 mod developer_webhooks;
 pub mod device_data;
+mod dh_rooms;
 pub mod dom;
 mod door;
 mod door_after;
@@ -445,6 +446,9 @@ fn parts() {
     }
     if has("[data-time]") {
         fetch(lazy::time());
+    }
+    if has("[data-dh-join], [data-dh-enter], [data-dh-copy], [data-dh-pad]") {
+        fetch(lazy::dh_rooms());
     }
     if has("[data-stage]") {
         fetch(lazy::door());

@@ -27,6 +27,7 @@ pub mod deck_sound;
 pub mod developer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;
+pub mod dh_codes;
 pub mod door;
 #[cfg(any(feature = "hydrate", test))]
 pub mod drawer;

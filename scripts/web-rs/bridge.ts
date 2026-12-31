@@ -105,6 +105,9 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
+  // Top-level pages the Rust server draws: the site's sheet for the invites, the app tier's for the controller.
+  out['/im/join'] = out['/im/join_/$code'] = [asset('site-tier', 'css')];
+  out['/controller/$code'] = [asset('app-tier', 'css')];
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
   for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
   return out;

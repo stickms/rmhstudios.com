@@ -32,6 +32,7 @@ mod deck;
 mod developer;
 mod developer_explorer;
 mod developer_webhooks;
+mod dh_rooms;
 mod door;
 mod drafts;
 mod exclusion;
@@ -2033,6 +2034,44 @@ pub static PAGES: &[Page] = &[
         // Nothing to ask, but it is drawn from its address, so no drawing of it may be kept for the next reader.
         asks: Some(|_| Vec::new()),
         draw: out::draw,
+        ..PAGE
+    },
+    // Joining a world, and the phone as a game's controller (`dh_rooms.rs`).
+    Page {
+        path: "/im/join",
+        route: "/im/join",
+        title: "Join a world | RMH Studios",
+        description: "Type the join code a friend gave you to get into their Industrial Messiah world.",
+        sheet: Some(include_str!("../../../../../components/shell/orbit-stand.css")),
+        bare: true,
+        script: true,
+        parts: &["dh_rooms"],
+        draw: dh_rooms::join,
+        ..PAGE
+    },
+    Page {
+        path: "/im/join/:code",
+        route: "/im/join_/$code",
+        title: "World invite | RMH Studios",
+        description: "An invite to a world in Industrial Messiah.",
+        sheet: Some(include_str!("../../../../../components/shell/orbit-stand.css")),
+        bare: true,
+        script: true,
+        parts: &["dh_rooms"],
+        asks: Some(dh_rooms::invite_asks),
+        draw: dh_rooms::invite,
+        ..PAGE
+    },
+    Page {
+        path: "/controller/:code",
+        route: "/controller/$code",
+        title: "Phone Controller | RMH Studios",
+        description: "Use your phone as a game controller.",
+        bare: true,
+        script: true,
+        hub: true,
+        parts: &["dh_rooms"],
+        draw: dh_rooms::pad,
         ..PAGE
     },
     // The stage door: signing in and what is round it (`door.rs`). The top-level routes take the site's sheets.
