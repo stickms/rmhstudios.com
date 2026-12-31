@@ -71,6 +71,7 @@ export const WIDGET_ISLANDS: Record<string, string> = {
   'tool-ocr': 'components/toolbox/widgets/ocr.ts',
   'tool-pdf': 'components/toolbox/widgets/pdf.ts',
   bookReader: 'components/library/rust-reader.ts',
+  researchCite: 'components/rmh-research/rust-cite.ts',
 };
 
 /** The widget build writes into the same directory, beside the feature islands, with a manifest of its own. */

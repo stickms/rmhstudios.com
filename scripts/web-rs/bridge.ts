@@ -581,6 +581,8 @@ const bridge = {
     'vibe-feed': { src: widget('components/rmhvibe/feed-widget.ts') },
     // Anchoring, passage links, Listen and the reading clock on a news article written for the site.
     'news-reading': { src: widget('components/reading/rust-widget.ts') },
+    // The citation formats of RMH Research, for its search and paper pages.
+    'rr-cite': { src: widget('components/rmh-research/rust-cite.ts') },
     // The reader of a picked book, for /library's upload dialog.
     'library-analyze': { src: widget('components/library/analyze.widget.ts') },
     // The book reader's programs of others (pdf.js, epub-ts) and the faces a book may be set in.
