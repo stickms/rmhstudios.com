@@ -16,6 +16,7 @@ use http_body_util::BodyExt;
 use sha1::{Digest, Sha1};
 
 use crate::App;
+use crate::app_token;
 use crate::cache::Lru;
 use crate::client_ip::{client_ip, header, limited};
 use crate::entitle::{self, Feature};
@@ -158,6 +159,8 @@ pub struct Ctx {
     pub params: Params,
     pub headers: Arc<HeaderMap>,
     pub known: Option<Known>,
+    /// Who the app's token is of, on an endpoint that takes one (`tokens`) and when there is no session.
+    pub token_user: Option<String>,
 }
 
 impl std::ops::Deref for Ctx {
@@ -175,6 +178,11 @@ impl Ctx {
 
     pub fn member(&self) -> Option<&User> {
         self.known.as_ref().map(|known| &known.user)
+    }
+
+    /// `userId`: the session's member, or whoever the app's token is of.
+    pub fn user_id(&self) -> Option<&str> {
+        self.member().map(|user| user.id.as_str()).or(self.token_user.as_deref())
     }
 
     pub fn is_admin(&self) -> bool {
@@ -218,6 +226,7 @@ pub struct Endpoint {
     cached: Option<Cached>,
     etag: Option<bool>,
     micro: bool,
+    token_scope: Option<&'static str>,
     prepare: Prepare,
 }
 
@@ -255,6 +264,7 @@ where
         cached: None,
         etag: None,
         micro: true,
+        token_scope: None,
         prepare,
     }
 }
@@ -315,6 +325,12 @@ impl Endpoint {
         Endpoint { micro: false, ..self }
     }
 
+    /// `alternateAuth`: an app's access token with this scope says who it is, when no session does. Only for an
+    /// endpoint that is anybody's.
+    pub fn tokens(self, scope: &'static str) -> Self {
+        Endpoint { token_scope: Some(scope), ..self }
+    }
+
     /// What is wrong with how it is declared. A server with such an endpoint does not start its API.
     pub fn mistake(&self) -> Option<String> {
         let wrong = |why: &str| Some(format!("{} {}: {why}", self.method, self.path));
@@ -328,6 +344,9 @@ impl Endpoint {
             if self.feature.is_some() {
                 return wrong("what a plan opens is never public");
             }
+        }
+        if self.token_scope.is_some() && self.who != Who::Anybody {
+            return wrong("a token is asked only where anybody may call");
         }
         if self.feature.is_some() && self.who == Who::Unasked {
             return wrong("a plan is somebody's, and nobody is asked who they are");
@@ -476,6 +495,19 @@ where
         return Ok(Reply::code(403, "ACCOUNT_SUSPENDED", "Your account is suspended"));
     }
 
+    // An app's token, where no session says who it is. A failure to look one up leaves the caller nobody.
+    let token_user = match endpoint.token_scope {
+        Some(scope) if user.is_none() => app_token::of(&app, &headers, scope).await.unwrap_or(None),
+        _ => None,
+    };
+    if let Some(member) = &token_user
+        && !endpoint.banned_too
+        && !is_read(&method)
+        && app_token::is_banned(&app, member).await?
+    {
+        return Ok(Reply::code(403, "ACCOUNT_SUSPENDED", "Your account is suspended"));
+    }
+
     // 1b. What their plan has.
     if let Some(feature) = endpoint.feature {
         let Some(user) = user else { return Ok(Reply::error(401, "Unauthorized")) };
@@ -488,8 +520,9 @@ where
     if let Some(limit) = &endpoint.limit
         && !(endpoint.unlimited_admin && is_admin)
     {
-        let who = match user.filter(|_| limit.by_member) {
-            Some(user) => format!("u:{}", user.id),
+        let scope = user.map(|user| &user.id).or(token_user.as_ref()).filter(|_| limit.by_member);
+        let who = match scope {
+            Some(id) => format!("u:{id}"),
             None => limited(&client_ip(&headers, app.trusted_hops)),
         };
         if let Some(refused) = app.limiter.check(limit, &who).await {
@@ -501,7 +534,7 @@ where
     if endpoint.most_body.is_some_and(|most| declared_length(&headers) > most as f64) {
         return Ok(too_large());
     }
-    let member = user.map(|user| user.id.clone());
+    let member = user.map(|user| user.id.clone()).or_else(|| token_user.clone());
     let keyed = member.as_ref().filter(|_| endpoint.idempotent);
     let text = if endpoint.has_body || keyed.is_some() {
         let most = endpoint.most_body.unwrap_or(MOST_BODY);
@@ -523,7 +556,7 @@ where
         Json::Null
     };
     let search = Query(js::search_params(&query));
-    let ctx = Ctx { app: app.clone(), params, headers: headers.clone(), known };
+    let ctx = Ctx { app: app.clone(), params, headers: headers.clone(), known, token_user };
     let work = match (endpoint.prepare)(ctx, Given { body: &json, query: &search }) {
         Ok(work) => work,
         Err(Invalid::Body) => return Ok(Reply::error(400, "Invalid input")),

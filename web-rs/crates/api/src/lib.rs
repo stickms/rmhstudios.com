@@ -2,6 +2,7 @@
 //!
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
+pub mod app_token;
 pub mod cache;
 pub mod catalog;
 pub mod chats;
