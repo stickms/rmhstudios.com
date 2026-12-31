@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import Redis from "ioredis";
 import type { Case, Domain, World } from "./cases";
 import { insert } from "./insert";
+import { seedContent } from "./developer-content";
 
 /** Forgets what keys have spent, so that both servers answer from the same count. */
 export async function forgetSpent() {
@@ -129,11 +130,108 @@ export const developer: Domain = {
   name: "developer",
   async seed(world) {
     await seedKeys(world);
-    return {};
+    return seedContent(world);
   },
   cases: [
     read("/api/v1/games"),
     read("/api/v1/me", "/api/v1/me?limit=1"),
     read("/api/v1/me/notifications/unread-count"),
+    read(
+      "/api/v1/feed",
+      "/api/v1/feed?limit=2",
+      "/api/v1/feed?limit=0&cursor=",
+      "/api/v1/feed?limit=900",
+      "/api/v1/feed?cursor=2001-01-01T00:00:00.000Z",
+      "/api/v1/feed?cursor=nonsense",
+    ),
+    read(
+      "/api/v1/posts",
+      "/api/v1/posts?limit=2",
+      "/api/v1/posts?limit=x&cursor=2030-01-01T00:00:00.000Z",
+    ),
+    read(
+      "/api/v1/me/bookmarks",
+      "/api/v1/me/bookmarks?limit=2",
+      "/api/v1/me/bookmarks?since=2026-01-01T00:00:00Z",
+      "/api/v1/me/bookmarks?since=nonsense",
+      `/api/v1/me/bookmarks?since=${"x".repeat(41)}`,
+    ),
+    read(
+      "/api/v1/me/followers",
+      "/api/v1/me/followers?limit=1",
+      "/api/v1/me/followers?cursor=2026-02-01T00:00:00.000Z_zzz",
+      "/api/v1/me/followers?cursor=2026-02-01T00:00:00.000Z",
+      "/api/v1/me/followers?cursor=junk",
+    ),
+    read("/api/v1/me/following", "/api/v1/me/following?limit=1"),
+    ...["", "/followers", "/following", "/posts"].map((end): Case => ({
+      ...read(`/api/v1/users/$handle${end}`),
+      paths: (world) =>
+        [
+          world.ids.member,
+          world.ids.other,
+          ...[
+            "friend",
+            "private",
+            "mutuals",
+            "blocker",
+            "banned",
+            "leaving",
+          ].map((n) => `${world.ids.member}-${n}`),
+        ]
+          .map((id) => `/api/v1/users/h_${id.toLowerCase()}${end}`)
+          .concat([
+            `/api/v1/users/nobody${end}`,
+            `/api/v1/users/@h_${world.ids.other.toLowerCase()}${end}?limit=1`,
+          ]),
+    })),
+    read(
+      "/api/v1/news",
+      "/api/v1/news?limit=1",
+      "/api/v1/news?category=rust-dev",
+      "/api/v1/news?cursor=2026-01-02T00:00:00.000Z",
+    ),
+    {
+      ...read("/api/v1/news/$slug"),
+      paths: [
+        "/api/v1/news/rust-dev-one",
+        "/api/v1/news/rust-dev-draft",
+        "/api/v1/news/none",
+      ],
+    },
+    read(
+      "/api/v1/blog",
+      "/api/v1/blog?limit=1",
+      "/api/v1/blog?cursor=2026-01-02T00:00:00.000Z",
+    ),
+    {
+      ...read("/api/v1/blog/$slug"),
+      paths: [
+        "/api/v1/blog/rust-dev-one",
+        "/api/v1/blog/rust-dev-draft",
+        "/api/v1/blog/rust-dev-later",
+        "/api/v1/blog/rust-dev-room",
+        "/api/v1/blog/none",
+      ],
+    },
+    {
+      ...read(
+        "/api/v1/builds",
+        "/api/v1/builds?limit=1",
+        "/api/v1/builds?category=rust-dev",
+        "/api/v1/builds?cursor=2026-01-03T00:00:00.000Z",
+      ),
+      anyOrder: ["tags"],
+    },
+    {
+      ...read("/api/v1/builds/$slug"),
+      paths: [
+        "/api/v1/builds/rust-dev-paid",
+        "/api/v1/builds/rust-dev-free",
+        "/api/v1/builds/rust-dev-hidden",
+        "/api/v1/builds/none",
+      ],
+      anyOrder: ["tags"],
+    },
   ],
 };

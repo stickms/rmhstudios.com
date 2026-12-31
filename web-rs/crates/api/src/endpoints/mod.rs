@@ -28,6 +28,7 @@ mod shop;
 mod themes;
 mod timeline;
 mod v1;
+mod v1_content;
 mod viewer;
 mod waiting;
 
@@ -60,6 +61,7 @@ pub fn all() -> Vec<Endpoint> {
         themes::endpoints(),
         timeline::endpoints(),
         v1::endpoints(),
+        v1_content::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
     ]
