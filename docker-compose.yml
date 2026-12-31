@@ -636,7 +636,8 @@ services:
   rust-jobs:
     <<: *common
     container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-rust-jobs
-    mem_limit: 128m
+    # Room for the bot worker's pictures when JOBS_RUST names those queues.
+    mem_limit: 768m
     mem_reservation: 16m
     cpus: 0.5
     cpu_shares: 256
@@ -649,6 +650,8 @@ services:
       # As the `jobs` worker has it, for exchange.archive.
       - EXCHANGE_ARCHIVE_DIR=/var/lib/rmx/archive
     volumes:
+      # A list here replaces the common one: files without S3 are under /app/db.
+      - ${STORAGE_PATH:-./db}:/app/db
       - exchange-archive:/var/lib/rmx/archive:ro
     command: ['/app/web-rs/rmh-jobs']
 
