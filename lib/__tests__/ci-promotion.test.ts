@@ -1413,7 +1413,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const integration = read('scripts/ci/integration-against-image.sh');
     expect(integration).toContain('pnpm test:integration');
     expect(integration).toContain('--shard="$INTEGRATION_SHARD"');
-    expect(integration).toContain('Rust API comparison runs on integration shard 1');
+    expect(integration).toContain('Each integration shard compares its own quarter');
   });
 
   it('runs the required check without a checkout or repository code, as the only job here that posts statuses', () => {

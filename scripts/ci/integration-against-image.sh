@@ -197,12 +197,8 @@ fi
 pnpm test:integration "${integration_args[@]}" 2>&1 | tee "$log_dir/integration-against-image.log"
 
 # Every endpoint takes the better part of an hour here. Each run compares a twelfth, and the next run the next one;
-# RUST_API_PART=1/1 compares them all. Only shard 1 runs this comparison, so skip Redis and the second container on other shards.
-if [ -n "${INTEGRATION_SHARD:-}" ] && [ "${INTEGRATION_SHARD%%/*}" != 1 ]; then
-  echo "Rust API comparison runs on integration shard 1; skipping duplicate comparison on shard ${INTEGRATION_SHARD}"
-  exit 0
-fi
-
+# RUST_API_PART=1/1 compares them all. Each integration shard compares its own quarter of that twelfth, so the shards
+# finish together and none carries the whole comparison.
 # What Rust answers of the API is compared with Node's (testing/integration/rust-api.test.ts, docs/rust-api.md). The two
 # share a Redis in production, and only there can the test empty what they keep, so this run has one, and an app of its
 # own beside it: the suite above was written for an app without. Node listens 10,000 above the app's port.
@@ -223,7 +219,12 @@ if ! wait_for "the API in Rust" rust_answers; then
   echo "::error title=The API in Rust answers nothing::Node answers /api/news/stories in the image. Look for [rmh-web] and [api] in the log below: they say why Rust left the API to it." >&2
   exit 1
 fi
-export RUST_API_PART="${RUST_API_PART:-$((${GITHUB_RUN_NUMBER:-0} % 12 + 1))/12}"
+if [ -z "${RUST_API_PART:-}" ]; then
+  shard_at="${INTEGRATION_SHARD:-}"; shard_of="${shard_at##*/}"; shard_at="${shard_at%%/*}"
+  shard_at="${shard_at:-1}"; shard_of="${shard_of:-1}"
+  RUST_API_PART="$(( (${GITHUB_RUN_NUMBER:-0} % 12) * shard_of + shard_at ))/$(( 12 * shard_of ))"
+fi
+export RUST_API_PART
 echo "comparing part ${RUST_API_PART} of the endpoints in Rust with Node's"
 if ! pnpm test:integration testing/integration/rust-api.test.ts 2>&1 | tee "$log_dir/rust-api-against-image.log"; then
   echo "::error title=Rust and Node answer differently::Part ${RUST_API_PART} of testing/integration/rust-api.test.ts. Each failure above names the endpoint, the reader and both answers. WEB_RS_API_OFF gives one endpoint back to Node." >&2
