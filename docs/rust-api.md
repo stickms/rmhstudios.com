@@ -66,7 +66,8 @@ until somebody writes it, in a commit of its own.
 The checks and their order are in `endpoint::answer` and nowhere else. An endpoint cannot skip one, so do not write any
 of them by hand. What a handler checks **itself** is yours to carry over, line by line: whose row it is, who may see it,
 who is blocked, what a community allows, `withRateLimit` or `checkRateLimit` inside the handler
-(`ctx.limiter.check(&limit, who)`), `isAdmin` (`ctx.is_admin()`).
+(`ctx.limiter.check(&limit, who)`; `withRateLimit` of `lib/rate-limit.ts` counts in the process alone, which is
+`check_here`), `isAdmin` (`ctx.is_admin()`).
 
 ### What it says
 
@@ -114,6 +115,7 @@ The body is compared byte for byte.
   `skip: 1` then drops the first row, whichever it is. A list column that is null is `[]`: `coalesce("imageUrls", '{}')`.
 - Several writes that belong together: `let tx = ctx.db.begin().await?; … tx.commit().await?`. Without `commit` it is
   rolled back. Take the locks Node takes, in its order.
+- An `upsert` of only the fields that were said is `db::Upsert`.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
 
 ### The cache

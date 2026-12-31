@@ -34,8 +34,10 @@ mod shop;
 mod themes;
 mod timeline;
 mod versecraft;
+mod vibe;
 mod viewer;
 mod waiting;
+mod wrapped;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
@@ -72,8 +74,10 @@ pub fn all() -> Vec<Endpoint> {
         themes::endpoints(),
         timeline::endpoints(),
         versecraft::endpoints(),
+        vibe::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
+        wrapped::endpoints(),
     ]
     .into_iter()
     .flatten()
