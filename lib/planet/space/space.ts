@@ -9,9 +9,9 @@
  * No easing here is a `linear()` with points: Safari runs those on the page's thread, at 60 frames of a screen's 120.
  */
 import { motionStill } from '@/lib/appearance/prefs';
-import { drawing } from './drawing';
+import { drawing, middleOf } from './drawing';
 import { inksOf, type Inks } from '../inks';
-import { middleOf, setOf, type Set as Look } from './sets';
+import { setOf, type Set as Look } from './sets';
 
 const root = document.documentElement;
 /**
@@ -296,7 +296,15 @@ export function startSpace(): void {
     const { move } = leaving[0]!;
     const go = () => rest + LAST * 0.7 - Number(move.currentTime ?? 0);
     const late = new Promise((done) => setTimeout(done, 300));
-    wait.push(Promise.any([move.ready, late]).then(() => new Promise((done) => setTimeout(done, go()))));
+    // And seen there: a busy browser's timer comes before the frame that shows it. A few frames at the most.
+    const seen = (left: number): Promise<void> =>
+      go() > 0 && left ? new Promise((done) => requestAnimationFrame(() => done(seen(left - 1)))) : Promise.resolve();
+    wait.push(
+      Promise.any([move.ready, late])
+        .then(() => new Promise((done) => setTimeout(done, go())))
+        // A tab that was left has no frames.
+        .then(() => Promise.any([seen(8), new Promise((done) => setTimeout(done, 200))])),
+    );
   });
 
   // The page is about to be taken out. Its space stays as it is seen: in its own colours, and where scrolling had it.

@@ -8,6 +8,7 @@
 //   … --browser firefox                             # one browser; both by default
 //   … --page /news                                  # one page
 //   … --member                                     # signed in
+//   … --part 1/3                                   # a third of the pages, to run three at once
 //   CHROMIUM_PATH=… FIREFOX_PATH=…                  # a specific browser
 //
 // The pages come from web-rs/crates/ui/src/pages/mod.rs, so a page is covered as soon as it is in PAGES. One with a part
@@ -32,7 +33,12 @@ import playwright from 'playwright';
 import { darken } from './darken.mjs';
 
 const { values: args } = parseArgs({
-  options: { browser: { type: 'string' }, page: { type: 'string' }, member: { type: 'boolean' } },
+  options: {
+    browser: { type: 'string' },
+    page: { type: 'string' },
+    part: { type: 'string' },
+    member: { type: 'boolean' },
+  },
 });
 const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
 const EXECUTABLE = { chromium: process.env.CHROMIUM_PATH, firefox: process.env.FIREFOX_PATH };
@@ -76,13 +82,16 @@ const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
 )[1];
 /** A tab that is a page of its own to look at. */
 const TABS = ['/messages?tab=notifications'];
-const paths = args.page ? [args.page] : [...all, ...TABS];
+/** `--part 2/3`: every third page, from the second. Several can run at once. */
+const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
+const paths = args.page ? [args.page] : [...all, ...TABS].filter((_, i) => i % parts === part - 1);
 /** A page that needs a query to be one. */
 const QUERY = {
   '/out': '?url=https%3A%2F%2Fexample.com%2F',
 };
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {
+  '/blog/:slug': '/library',
   '/tag/:tag': '/',
   '/u/:userid/post/:postid': '/',
   '/c/:slug': '/communities',
@@ -258,7 +267,9 @@ async function check(browser, path, view) {
     const palette = page.locator('[role="dialog"] input').first();
     // A wide window's globe is always out: it is there once the planet has taken it over.
     const always = !scripted && view.width > 1000 && !seen.ownFrame;
-    const press = () => (always ? null : wide ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
+    // A page whose foot is a field takes the globe off a phone: its palette answers the key instead.
+    const keys = wide || (!always && !(await globe.isVisible()));
+    const press = () => (always ? null : keys ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
     const isOpen = async () =>
       always
         ? await page.evaluate(() => {
@@ -271,7 +282,7 @@ async function check(browser, path, view) {
               document.querySelector('.globe-nav__still svg')?.checkVisibility(),
             );
           })
-        : wide
+        : keys
           ? palette.isVisible()
           : (await globe.getAttribute('aria-expanded')) === 'true';
     const becomes = async (state) => {
@@ -378,12 +389,13 @@ const STORIES = {
       await page.goto(`${BASE}/predictions`);
       await page.waitForFunction(() => document.documentElement.classList.contains('style-graphite')).catch(() => {});
       await story('after it came', true);
+      // A page's script is let in before the page is left: Firefox reports one that is cut off as an error.
+      await page.waitForLoadState('networkidle').catch(() => {});
       // From the first paint on the next page, so there is nothing left to darken.
       await page.goto(`${BASE}/library`, { waitUntil: 'commit' });
       await page.waitForSelector('h1');
       await story('on the next page', true);
-      // Its script is let in before it is left: Firefox reports one that is cut off as an error.
-      await page.waitForTimeout(1500);
+      await page.waitForLoadState('networkidle').catch(() => {});
       // Day by hand is Day, and as we drew it.
       await page.evaluate(() => localStorage.setItem('rmh-appearance-night', String(-Date.now() - 6e4)));
       await page.goto(`${BASE}/library`);
