@@ -51,6 +51,7 @@ import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS 
 import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
 import { ENDPOINTS } from '@/lib/api/registry';
 import { buildOpenApiDocument } from '@/lib/api/openapi';
+import { COMPUTE_PACKS, MAX_PACKS_PER_MONTH } from '@/lib/datacenter/compute';
 import { ALL_SCOPES, DEFAULT_SCOPES, SCOPES } from '@/lib/api/scopes';
 import { WEBHOOK_EVENT_NAMES } from '@/lib/webhooks/events';
 import { DEFAULT_STATUS, ERROR_TYPES } from '@/lib/api/errors';
@@ -467,6 +468,8 @@ const bridge = {
     zones: zones(),
     diacritics: diacritics(),
     developer: developer(),
+    computePacks: COMPUTE_PACKS,
+    mostComputePacks: MAX_PACKS_PER_MONTH,
   },
   catalogs: catalogs(),
   days: days(),
