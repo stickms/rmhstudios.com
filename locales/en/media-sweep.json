@@ -37,5 +37,8 @@
   "schedule-description": "The uploads sweep runs nightly and the clip sweep weekly, once the media-sweep flag is on.",
   "schedule-title": "Scheduled sweeps",
   "state-loading": "Loading the sweep state",
-  "summary-loading": "Counting files"
+  "summary-loading": "Counting files",
+  "line-clips-2": "{{listed}} clips looked at, {{referenced}} in use, {{young}} under a week old, {{noTime}} with no time",
+  "preview-made": "Preview made.",
+  "run-finished": "The sweep finished."
 }

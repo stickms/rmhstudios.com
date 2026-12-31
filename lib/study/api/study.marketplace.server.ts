@@ -9,7 +9,7 @@ import { marketplaceQuery } from '@/lib/study/deck-ratings-schema';
  * (the default), `rated` or `copied` (s12-08).
  */
 export const route = apiRoute('/api/study/marketplace', {
-  GET: defineHandler({ auth: 'optional', query: marketplaceQuery }, async ({ session, query }) => {
+  GET: defineHandler({ auth: 'optional', rateLimit: 'read', query: marketplaceQuery }, async ({ session, query }) => {
     return Response.json(await listMarketplaceDecks(session?.user?.id ?? null, query.q ?? null, query.sort));
   }),
 });

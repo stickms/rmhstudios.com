@@ -12,6 +12,7 @@ mod bridge;
 mod client;
 mod document;
 mod late;
+mod pictures;
 mod play;
 mod proxy;
 mod refusal;
@@ -109,13 +110,14 @@ impl Site {
             return self.game(request, game, &visitor).await;
         }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
-        if page.full_pictures && visitor.data_saver || page.visitors_only && visitor.session {
+        if page.visitors_only && visitor.session {
             return None;
         }
         // A page that loads no script is the same either way.
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());
-        self.page(request, Asked { page, address, language, named, has_css }, &visitor).await
+        let saving = visitor.data_saver;
+        self.page(request, Asked { page, address, language, named, has_css, saving }, &visitor).await
     }
 
     /// A full-screen game's page: a document of its own for each reader.
@@ -166,8 +168,12 @@ impl Site {
         let asks = [asks(page.asks), asks(page.member_asks.filter(|_| visitor.session))].concat();
         let viewer =
             async { if visitor.session { self.app.viewer(request.headers()).await.map(Some) } else { Some(None) } };
-        let (viewer, answers) = tokio::join!(viewer, self.asks.answers(&asks, request.headers(), false));
-        let asked = Asked { page, address, language, named, has_css: true };
+        let then = page.then.map(|then| {
+            let address = &address;
+            move |answers: &_| then(address, answers)
+        });
+        let (viewer, answers) = tokio::join!(viewer, self.asks.answers_then(&asks, then, request.headers(), false));
+        let asked = Asked { page, address, language, named, has_css: true, saving: visitor.data_saver };
         let drawn = answers.zip(viewer).and_then(|(answers, viewer)| self.documents.part(&asked, &answers, viewer));
         let Some((status, html)) = drawn else { return text(StatusCode::BAD_GATEWAY, "Not drawn") };
         let mut response = Response::new(Either::Left(Full::new(html)));
@@ -200,7 +206,14 @@ impl Site {
             // A page Cloudflare keeps is drawn whole: nobody but the first reader in half a minute waits for it.
             if asked.page.early && !asks.is_empty() && cache.starts_with("private") {
                 let (site, headers) = (self.clone(), request.headers().clone());
-                let mut answers = tokio::spawn(async move { site.asks.answers(&asks, &headers, shared).await });
+                let (then, address) = (asked.page.then, asked.address.clone());
+                let mut answers = tokio::spawn(async move {
+                    let then = then.map(|then| {
+                        let address = &address;
+                        move |answers: &_| then(address, answers)
+                    });
+                    site.asks.answers_then(&asks, then, &headers, shared).await
+                });
                 let viewer = viewer.await?;
                 match tokio::time::timeout(PATIENCE, &mut answers).await {
                     Ok(answers) => whole(&mut response, self.documents.draw(&asked, &answers.ok()??, viewer)?),
@@ -218,7 +231,12 @@ impl Site {
                     },
                 }
             } else {
-                let (viewer, answers) = tokio::join!(viewer, self.asks.answers(&asks, request.headers(), shared));
+                let then = asked.page.then.map(|then| {
+                    let address = &asked.address;
+                    move |answers: &_| then(address, answers)
+                });
+                let answers = self.asks.answers_then(&asks, then, request.headers(), shared);
+                let (viewer, answers) = tokio::join!(viewer, answers);
                 whole(&mut response, self.documents.draw(&asked, &answers?, viewer?)?);
             }
         } else {

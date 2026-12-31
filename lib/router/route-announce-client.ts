@@ -14,6 +14,9 @@ import {
   type InputKind,
 } from '@/lib/router/route-announce';
 
+// In this chunk to save the entry the name of another: both start once the page is up.
+export { followToRustPages } from './rust-pages';
+
 export const ROUTE_ANNOUNCER_ID = 'route-announcer';
 /** The second live region: announcements alternate between the two, so each is a fresh insertion (see `announce`). */
 export const ROUTE_ANNOUNCER_ALT_ID = 'route-announcer-alt';

@@ -173,6 +173,18 @@ export async function listUpdates(
   return list.map((r) => toDTO(r, r.authorId ? (authors.get(r.authorId) ?? null) : null, viewerId, isAdmin, now));
 }
 
+/** The updates of each event in a list that has any, keyed by event id. */
+export async function listUpdatesByEvent(
+  eventIds: readonly string[],
+  viewerId: string | null,
+  isAdmin: boolean,
+): Promise<Record<string, EventUpdateDTO[]>> {
+  const found: [string, EventUpdateDTO[]][] = await Promise.all(
+    eventIds.map(async (id) => [id, (await listUpdates(id, viewerId, isAdmin)) ?? []]),
+  );
+  return Object.fromEntries(found.filter(([, updates]) => updates.length > 0));
+}
+
 /** Post an update. The limit check and the insert run under `event-update:<id>`; the fan-out is queued after the commit. */
 export async function postUpdate(
   eventId: string,

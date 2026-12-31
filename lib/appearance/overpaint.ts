@@ -64,8 +64,9 @@ function night(): void {
 }
 
 let turns = 0;
-/** What stands behind every page; one with no ground of its own has the theme's. */
-const GROUND = 'var(--ground,var(--site-bg))';
+/** What stands behind every page (`--bar` on one whose first screen has another colour); one with no ground of its own has
+ *  the theme's. */
+const GROUND = 'var(--bar,var(--ground,var(--site-bg)))';
 const CLEAR = /^transparent$|[,/] ?0\)$/;
 
 function look(): void {
