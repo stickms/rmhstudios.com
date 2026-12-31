@@ -170,6 +170,7 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   // (app/routes/elections.tsx, components/elections/pages/assets.ts).
   const elections = [
     asset('app-tier', 'css'),
+    ...(routes['__root__']?.css ?? []),
     asset('elections', 'css', '@font-face'),
     asset('elections', 'css', '.el-root'),
     asset('chrome', 'css', '.el-root'),
@@ -760,6 +761,8 @@ const bridge = {
     asset(name, 'woff2'),
   ),
   routeFonts,
+  // The returns edition's headline face, preloaded on `/elections*` (`app/routes/elections.tsx`).
+  electionsFonts: ['libre-franklin-latin-wght-normal'].map((name) => asset(name, 'woff2')),
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
   scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
   memberSheets: [asset('AccountMenu', 'css')],

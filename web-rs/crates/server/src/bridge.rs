@@ -19,6 +19,9 @@ pub struct Bridge {
     /// Adaptive Intelligence's own faces, preloaded on its pages.
     #[serde(default)]
     pub adaptive_fonts: Vec<String>,
+    /// RMH Elections' own faces, preloaded on its pages.
+    #[serde(default)]
+    pub elections_fonts: Vec<String>,
     pub css_cookie: CssCookie,
     /// The text of each stylesheet a first visit gets in the page.
     #[serde(skip)]
@@ -265,6 +268,7 @@ pub fn for_tests() -> &'static Bridge {
         latin_font: "/assets/font.woff2".into(),
         bold_font: "/assets/bold.woff2".into(),
         adaptive_fonts: Vec::new(),
+        elections_fonts: Vec::new(),
         css_cookie: CssCookie { value: "rmh-css=v1".into(), script: "cookie()".into() },
         sheets: HashMap::default(),
         inlined: HashMap::from([("/assets/site.css".into(), "a{}".into())]),

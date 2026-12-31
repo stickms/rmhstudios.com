@@ -154,7 +154,7 @@ fn tabs(pending: usize) -> impl IntoView + use<> {
     .map(|(to, label)| {
         let here = to == "/arcade";
         view! {
-            <a href=to data-tab-current=here.then_some("true") aria-current=here.then_some("page")>
+            <a href=to data-status=here.then_some("active") data-tab-current=here.then_some("true") aria-current=here.then_some("page")>
                 {label}
                 {(to == "/games/market" && pending > 0).then(|| badge(pending))}
             </a>

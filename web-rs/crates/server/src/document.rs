@@ -573,6 +573,15 @@ fn head(
         let _ =
             write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
     }
+    if page.path.starts_with("/elections") {
+        meta(out, "name", "theme-color", "#ebebe6");
+        for font in &bridge.elections_fonts {
+            let _ = write!(
+                out,
+                r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#
+            );
+        }
+    }
     out.push_str(concat!(
         r#"<link rel="manifest" href="/manifest.webmanifest">"#,
         r#"<link rel="search" type="application/opensearchdescription+xml" title="RMH Studios" href="/opensearch.xml">"#,
