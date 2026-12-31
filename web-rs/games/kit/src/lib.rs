@@ -5,6 +5,7 @@
 //! message does besides changing the state (a sound, a request, a wait) it leaves in [`Cx`]. In the browser
 //! `browser::run` carries those out and brings the page to the new markup ([`diff`]).
 
+pub mod asset;
 #[cfg(target_arch = "wasm32")]
 pub mod browser;
 pub mod cx;
@@ -20,7 +21,9 @@ pub mod tape;
 pub mod trace;
 pub mod words;
 
-pub use cx::{Answer, Cx, Effect, Hands, Key, Live, Pointer, Pointing, Start, Touch};
+pub use cx::{
+    Answer, Cx, Edit, Effect, Finger, Hands, Key, Live, Piece, Pointer, Pointing, Send, Sock, Start, Touch, Turned,
+};
 pub use maud::{Html, html};
 pub use words::{T, date, number, use_t};
 
@@ -62,13 +65,16 @@ pub trait Game: Sized + 'static {
     fn touch(&self, _touch: &Touch) -> Option<Self::Msg> {
         None
     }
-    /// The mouse or a finger on `data-pointer`. A message for [`crate::Pointing::Wheel`] also keeps the page from
-    /// scrolling.
+    /// The mouse or a finger on `data-pointer`. A message for [`Pointing::Wheel`] also keeps the page from scrolling.
     fn pointer(&self, _pointer: &Pointer) -> Option<Self::Msg> {
         None
     }
     /// The canvas is another size than before, or new: for a game whose view depends on it.
     fn resized(&self, _width: f64, _height: f64) -> Option<Self::Msg> {
+        None
+    }
+    /// The window has another width. [`Start::width`] has the first.
+    fn window(&self, _width: f64) -> Option<Self::Msg> {
         None
     }
     /// Work that is not saved yet: the browser then asks before the page is left.
@@ -88,6 +94,20 @@ pub trait Game: Sized + 'static {
     /// says; what is drawn there is no part of the view, and a canvas needs words beside it for who cannot see it.
     #[cfg(target_arch = "wasm32")]
     fn draw(&mut self, _on: &browser::Canvas) {}
+    /// How many pixels the canvas has for one of CSS, at most. Past 2 a phone draws pixels nobody sees; a game that is
+    /// too much for a device says less.
+    fn sharpness(&self) -> f64 {
+        2.0
+    }
+    /// After the page shows the view: for what only the browser can measure.
+    #[cfg(target_arch = "wasm32")]
+    fn shown(&mut self, _root: &browser::web_sys::Element) {}
+    /// The beat of [`Cx::metronome`]. The view is not drawn after it, so a game that beats also [`Game::moving`]s.
+    fn beat(&mut self, _cx: &mut Cx<Self::Msg>) {}
+    /// The reader went back or forward between the game's own pages ([`Cx::push`]).
+    fn address(&self, _path: &str, _query: &str) -> Option<Self::Msg> {
+        None
+    }
     /// The reader looks away: another tab, another app, a locked phone.
     fn away(&self) -> Option<Self::Msg> {
         None

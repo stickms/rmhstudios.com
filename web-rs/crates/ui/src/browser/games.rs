@@ -551,11 +551,17 @@ impl Marquee {
         text(canopy, ".mq-facts span", &get("data-facts"));
         text(canopy, ".mq-about", &get("data-about"));
         text(&self.root, ".mq-slim-name", &name);
-        let game = poster.has_attribute("data-game");
+        let (said, word) = if poster.has_attribute("data-get") {
+            ("data-get", "data-get-word")
+        } else if poster.has_attribute("data-game") {
+            ("data-play", "data-play-word")
+        } else {
+            ("data-open", "data-open-word")
+        };
         let own = |attr| canopy.get_attribute(attr).unwrap_or_default();
-        let said = own(if game { "data-play" } else { "data-open" }).replace("%s", &name);
+        let said = own(said).replace("%s", &name);
         for link in all::<Element>(&self.root, ".mq-go") {
-            link.set_text_content(Some(&own(if game { "data-play-word" } else { "data-open-word" })));
+            link.set_text_content(Some(&own(word)));
             set_attr(&link, "aria-label", Some(&said));
             set_attr(&link, "href", Some(&get("data-href")));
         }

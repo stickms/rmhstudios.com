@@ -28,6 +28,20 @@ pub fn admin() -> Loaded<()> {
     Ok(())
 }
 
+/// The viewer of /library/albums/:albumId.
+#[wasm_split(album, fallible)]
+pub fn album() -> Loaded<()> {
+    super::album::attach();
+    Ok(())
+}
+
+/// The book reader of /library/:slug.
+#[wasm_split(reader, fallible)]
+pub fn reader() -> Loaded<()> {
+    super::reader::attach();
+    Ok(())
+}
+
 /// The home feed's composer.
 #[wasm_split(compose, fallible)]
 pub fn composer_row() -> Loaded<()> {
@@ -69,6 +83,13 @@ pub fn security() -> Loaded<()> {
     Ok(())
 }
 
+/// The drawer, clock, rewards and party of /arcade.
+#[wasm_split(arcade, fallible)]
+pub fn arcade() -> Loaded<()> {
+    super::arcade::attach();
+    Ok(())
+}
+
 /// The reading tools of a Log.
 #[wasm_split(blog, fallible)]
 pub fn blog() -> Loaded<()> {
@@ -87,6 +108,13 @@ pub fn cards() -> Loaded<()> {
 #[wasm_split(ledger, fallible)]
 pub fn ledger() -> Loaded<()> {
     super::ledger::attach();
+    Ok(())
+}
+
+/// RMH Elections' own frame and its live count.
+#[wasm_split(elections, fallible)]
+pub fn elections() -> Loaded<()> {
+    super::elections::attach();
     Ok(())
 }
 
@@ -320,6 +348,13 @@ pub fn casino_watch() -> Loaded<()> {
 #[wasm_split(time, fallible)]
 pub fn time() -> Loaded<()> {
     super::time::attach();
+    Ok(())
+}
+
+/// A deck's page and its editor.
+#[wasm_split(deck, fallible)]
+pub fn deck() -> Loaded<()> {
+    super::deck::attach();
     Ok(())
 }
 
@@ -1045,5 +1080,12 @@ pub fn library_upload() -> Loaded<()> {
 #[wasm_split(library_reading, fallible)]
 pub fn library_reading() -> Loaded<()> {
     super::library_reading::attach();
+    Ok(())
+}
+
+/// The stage door: signing in and what is round it.
+#[wasm_split(door, fallible)]
+pub fn door() -> Loaded<()> {
+    super::door::attach();
     Ok(())
 }

@@ -401,7 +401,7 @@ fn a_playtest_starts_loops_and_leaves_the_playhead() {
     let player = Settings::default();
     let mut music = Music::default();
     let (mut session, fx) =
-        playtest::start_editor_playtest(&mut state, false, &player, &music, 0.0, false, "").unwrap();
+        playtest::start_editor_playtest(&mut state, false, &player, &music, 0.0, false, &Default::default()).unwrap();
     assert!(state.playtesting && !fx.is_empty());
     assert_eq!(session.map_id(), "editor:s");
     assert_eq!(playtest::assert_submittable(session.map_id()), Err(playtest::PlaytestForbidden));

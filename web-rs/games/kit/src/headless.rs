@@ -3,7 +3,9 @@
 
 use std::path::Path;
 
-use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Pointer, Start, Then};
+use crate::cx::{
+    Answer, Cx, Edit, Effect, Hands, Hear, Hub, Job, Key, Line, Live, Piece, Pointer, Sock, Start, Then, Told, Wire,
+};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
 use crate::tape::{Command, Music, Samples};
@@ -32,8 +34,27 @@ pub struct Stage<G: Game> {
     pub sounds: Vec<Sound>,
     pub stored: std::collections::BTreeMap<String, String>,
     pub gone: Option<String>,
-    /// The query of the last link that was copied.
-    pub copied: Option<String>,
+    /// What was put on the clipboard.
+    pub copied: Vec<String>,
+    /// The plain socket's address, while one is open or dialled, and what went out on it.
+    pub socket: Option<String>,
+    pub written: Vec<String>,
+    hear_sock: Option<Hear<G::Msg, Sock>>,
+    /// Answers still coming, by slot: the path, what was sent and who hears.
+    #[allow(clippy::type_complexity)]
+    pub streams: std::collections::BTreeMap<u8, (String, String, Hear<G::Msg, Piece>)>,
+    /// The loaded track's samples, for [`Cx::samples`].
+    pub track: Option<Samples>,
+    /// Recorded sounds asked for, and how loud.
+    pub samples: Vec<(String, f64)>,
+    /// The music and how loud, as last asked for.
+    pub tracks: Option<(Vec<String>, f64)>,
+    /// What the game would have run in the browser by code of its own.
+    pub jobs: Vec<Job<G::Msg>>,
+    /// The time between beats, while the game has a metronome.
+    pub metronome: Option<f64>,
+    /// The address the game last wrote or went to.
+    pub address: Option<String>,
     /// The hub's path, while the game is on it.
     pub joined: Option<String>,
     /// Events that went out, with their data as JSON.
@@ -42,11 +63,12 @@ pub struct Stage<G: Game> {
     pub hands: Hands,
     /// Where the recorded sound is, for every message and frame from now on.
     pub music: Music,
-    /// The loaded track's samples, for [`Cx::samples`].
-    pub samples: Option<Samples>,
     /// What was asked of the recorded sound, oldest first.
     pub tape: Vec<Command>,
     hear: Option<Hear<G::Msg>>,
+    /// What the game told its device, with the data as JSON.
+    pub commands: Vec<(String, String)>,
+    device: Option<Hear<G::Msg>>,
     waits: Vec<(f64, G::Msg)>,
 }
 
@@ -62,14 +84,25 @@ impl<G: Game> Stage<G> {
             sounds: Vec::new(),
             stored: start.kept,
             gone: None,
-            copied: None,
+            copied: Vec::new(),
+            socket: None,
+            written: Vec::new(),
+            hear_sock: None,
+            streams: Default::default(),
+            track: None,
+            samples: Vec::new(),
+            tracks: None,
+            jobs: Vec::new(),
+            metronome: None,
+            address: None,
             joined: None,
             emitted: Vec::new(),
             hands: Hands::default(),
             music: Music::default(),
-            samples: None,
             tape: Vec::new(),
             hear: None,
+            commands: Vec::new(),
+            device: None,
             waits: Vec::new(),
         };
         stage.after(cx);
@@ -86,10 +119,20 @@ impl<G: Game> Stage<G> {
                 Effect::Sound(sounds) => self.sounds.extend(sounds),
                 Effect::Go(url) => self.gone = Some(url),
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
-                Effect::Emit(name, data) => self.emitted.push((name, data)),
+                Effect::Emit(name, data) | Effect::Call(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
-                Effect::Focus(_) | Effect::Vibrate(_) | Effect::Media(..) | Effect::Address(_) => {}
-                Effect::Copy(query) => self.copied = Some(query),
+                Effect::Attach(hear, _) => self.device = Some(hear),
+                Effect::Command(name, data) => self.commands.push((name, data)),
+                Effect::Told(told) => self.told(told),
+                Effect::Socket(url, hear, _) => (self.socket, self.hear_sock) = (Some(url), Some(hear)),
+                Effect::Write(text) => self.written.push(text),
+                Effect::Shut => (self.socket, self.hear_sock) = (None, None),
+                Effect::Once { method, path, body, headers: _, then } => {
+                    self.asked.push(Asked { method, path, body, then: Some(then) });
+                }
+                Effect::Run(job) => self.jobs.push(job),
+                Effect::Metronome(timer) => self.metronome = timer.map(|(ms, _)| ms),
+                Effect::Focus(_) | Effect::Vibrate(_) => {}
                 Effect::Tape(command) => self.tape.push(command),
                 Effect::Submit { method, path, form: _, then } => {
                     self.asked.push(Asked { method, path, body: None, then: Some(then) });
@@ -102,18 +145,56 @@ impl<G: Game> Stage<G> {
         }
     }
 
+    fn told(&mut self, told: Told<G::Msg>) {
+        match told {
+            Told::Copy(text, then) => {
+                self.copied.push(text);
+                self.waits.push((self.now, then(true)));
+            }
+            Told::Address(url) => self.address = Some(url),
+            Told::Session(key, Some(value)) => drop(self.stored.insert(["session:", &key].concat(), value)),
+            Told::Session(key, None) => drop(self.stored.remove(&["session:", &key].concat())),
+            // The text itself stands for what a browser would make of it.
+            Told::Gzip(text, then) => self.waits.push((self.now, then(Some(text)))),
+            Told::Sample(url, volume) => self.samples.push((url, volume)),
+            Told::Tracks(urls, volume) => self.tracks = Some((urls, volume)),
+            Told::Stream(slot, path, body, hear) => drop(self.streams.insert(slot, (path, body, hear))),
+            Told::Stop(slot) => drop(self.streams.remove(&slot)),
+            Told::Edit(holds, edit, then) => {
+                let now = match edit {
+                    Edit::Insert(text) => holds + &text,
+                    Edit::Backspace => {
+                        let mut now = holds;
+                        now.pop();
+                        now
+                    }
+                    Edit::Clear => String::new(),
+                    Edit::End(text) => text,
+                };
+                self.waits.push((self.now, then(now)));
+            }
+            Told::ToEnd | Told::Reveal | Told::Media(..) => {}
+        }
+    }
+
     fn cx(&self) -> Cx<G::Msg> {
         let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
         cx.hands = self.hands.clone();
         cx.music = self.music.clone();
-        let samples = self.samples.clone();
-        cx.samples = Some(Box::new(move || samples.clone()));
+        let track = self.track.clone();
+        cx.samples = Some(Box::new(move || track.clone()));
         cx
     }
 
     /// Something comes from the hub.
     pub fn hear(&mut self, what: Live) {
         let Some(hear) = &self.hear else { panic!("the game is on no hub") };
+        self.send(hear(what));
+    }
+
+    /// Something comes from the game's device.
+    pub fn device(&mut self, what: Live) {
+        let Some(hear) = &self.device else { panic!("the game has no device") };
         self.send(hear(what));
     }
 
@@ -142,6 +223,17 @@ impl<G: Game> Stage<G> {
         if self.game.moving() {
             let mut cx = self.cx();
             self.game.frame(&mut cx);
+            self.after(cx);
+        }
+    }
+
+    /// So many beats of the metronome, time passing between them. Nothing happens without one.
+    pub fn beat(&mut self, times: usize) {
+        for _ in 0..times {
+            let Some(ms) = self.metronome else { return };
+            self.wait(ms);
+            let mut cx = self.cx();
+            self.game.beat(&mut cx);
             self.after(cx);
         }
     }
@@ -195,20 +287,42 @@ impl<G: Game> Stage<G> {
     }
 
     pub fn key(&mut self, key: &str) {
-        let dialog = self.html.contains("aria-modal=\"true\"");
-        self.chord(Key { key: key.into(), dialog, ..Key::default() });
+        self.key_at(key, "");
     }
 
-    /// A key with what is held, or with where the keyboard is.
-    pub fn chord(&mut self, key: Key) {
-        if let Some(msg) = self.game.key(&key) {
+    /// A key while the keyboard stands on what has `data-at`.
+    pub fn key_at(&mut self, key: &str, at: &str) {
+        let dialog = self.html.contains("aria-modal=\"true\"");
+        self.chord(Key { key: key.into(), code: key.into(), dialog, at: at.into(), ..Key::default() });
+    }
+
+    /// The pointer does something on a `data-pointer`.
+    pub fn pointer(&mut self, pointer: &Pointer) {
+        if let Some(msg) = self.game.pointer(pointer) {
             self.send(msg);
         }
     }
 
-    /// The pointer does something on a `data-pointer`.
-    pub fn pointer(&mut self, pointer: Pointer) {
-        if let Some(msg) = self.game.pointer(&pointer) {
+    /// Something comes over the plain socket.
+    pub fn sock(&mut self, what: Sock) {
+        let Some(hear) = &self.hear_sock else { panic!("the game has no socket") };
+        self.send(hear(what));
+    }
+
+    /// A piece of the answer in `slot` arrives. False if nothing is coming there.
+    pub fn piece(&mut self, slot: u8, piece: Piece) -> bool {
+        let Some((_, _, hear)) = self.streams.get(&slot) else { return false };
+        let msg = hear(piece.clone());
+        if !matches!(piece, Piece::Text(_)) {
+            self.streams.remove(&slot);
+        }
+        self.send(msg);
+        true
+    }
+
+    /// A key with what is held.
+    pub fn chord(&mut self, key: Key) {
+        if let Some(msg) = self.game.key(&key) {
             self.send(msg);
         }
     }
@@ -220,6 +334,15 @@ pub(crate) fn open(_: &Hub, _: &str, _: Box<dyn Fn(Live)>) -> Box<dyn Line> {
     impl Line for Nobody {
         fn emit(&self, _: &str, _: &str) {}
         fn leave(&self) {}
+    }
+    Box::new(Nobody)
+}
+
+/// Nothing is dialled in a test: [`Stage::sock`] is what it says.
+pub(crate) fn dial(_: &str, _: Box<dyn Fn(Sock)>) -> Box<dyn Wire> {
+    struct Nobody;
+    impl Wire for Nobody {
+        fn write(&self, _: &str) {}
     }
     Box::new(Nobody)
 }

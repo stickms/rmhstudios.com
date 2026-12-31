@@ -1,0 +1,32 @@
+/* The React page's own sheet: one source while both are drawn. */
+@import "../../../features/vega/ui/vega.css";
+
+/* A tap on the board or a control is not held back for a second one, and a held one selects nothing. */
+.vega-root button,
+.vega-root a,
+.vega-root canvas {
+  touch-action: manipulation;
+  user-select: none;
+}
+.vega-root canvas[data-canvas] {
+  touch-action: none;
+}
+a.vg-btn,
+a.vg-icon-btn {
+  text-decoration: none;
+}
+/* What Tailwind's `underline` is on the React page's one link that wears it. */
+.vega-root .underline {
+  text-decoration-line: underline;
+}
+.vega-root table {
+  border-color: inherit;
+}
+/* What the glyphs are painted on when there is no board: the manual, opened from the case files. */
+.vg-brush {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

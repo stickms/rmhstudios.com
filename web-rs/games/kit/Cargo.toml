@@ -11,7 +11,8 @@ serde.workspace = true
 
 # To build the tables and to test. In the browser it is `json`.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-serde_json.workspace = true
+# Tables are read to the bit: a price of 1.9e24 is not 1.8999999999999998e24.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 live = { path = "../../crates/live" }
@@ -42,7 +43,6 @@ features = [
     "BiquadFilterType",
     "Blob",
     "CanvasRenderingContext2d",
-    "Clipboard",
     "DomRect",
     "BlobPropertyBag",
     "CssStyleDeclaration",
@@ -54,22 +54,20 @@ features = [
     "Event",
     "EventTarget",
     "FocusOptions",
-    "File",
-    "FileList",
     "GainNode",
-    "History",
     "Headers",
+    "History",
+    "HtmlAudioElement",
     "HtmlCanvasElement",
     "HtmlElement",
     "HtmlInputElement",
-    "HtmlMediaElement",
-    "HtmlOptionElement",
-    "MouseEvent",
-    "WheelEvent",
     "HtmlTextAreaElement",
+    "HtmlOptionElement",
     "HtmlSelectElement",
+    "HtmlMediaElement",
     "KeyboardEvent",
     "Location",
+    "MouseEvent",
     "Navigator",
     "Node",
     "NodeList",
@@ -82,8 +80,22 @@ features = [
     "RequestInit",
     "Response",
     "Storage",
+    "Url",
     "VisibilityState",
     "Window",
+    "WheelEvent",
+    "WebSocket",
+    "ReadableStreamDefaultReader",
+    "ReadableStream",
+    "MessageEvent",
+    "IntersectionObserverInit",
+    "IntersectionObserverEntry",
+    "IntersectionObserver",
+    "HtmlDocument",
+    "FileList",
+    "File",
+    "AbortController",
+    "Worker",
 ]
 
 [lints]

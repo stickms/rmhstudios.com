@@ -161,9 +161,15 @@ Consequences:
     returning user their seat because `userToLobby` is restored. Sequence numbers continue `RESTORED_SEQ_GAP` above the
     stored value. Corrupt or wrong-version entries are logged and deleted. Tests:
     `rmhbox/__tests__/durable-lobbies.test.ts`.
+  - **In Rust (`web-rs/crates/rmhbox-server`, binary `rmh-box`, OFF by default).** `RMHBOX_RS=1` makes the `rmhbox`
+    service run it in the Node server's place: same port, path, events, database rows and stored-lobby JSON. A change to
+    this hub or a minigame handler goes into both; the traces (`traces/<game>.ts`) and `tests/platform.rs` hold them
+    together, and `smoke.ts` plays the Node client against the binary. It has no socket.io connection-state recovery (a
+    returning client gets its snapshot, as after any reconnect) and no Redis adapter.
 - **`rmhtube/`** — watch-together hub, port 7003, path `/rmhtube-ws/`. Hard auth. Leader-authoritative sync (2s
   heartbeat), media queue, chat. **Restores rooms from DB on boot** (rmhbox restores lobbies only with durable lobbies
-  on; see above).
+  on; see above). It has a second in Rust, off unless `RMHTUBE_COMMAND` is set: a change here goes there too
+  ([`docs/rmhtube-rust.md`](../docs/rmhtube-rust.md)).
 - **`ladder-worker/`** — RMHLadder job-discovery pipeline consumer. No port. The schedule is a **pg-boss cron** (queue
   `ladder.pipeline`, `exclusive`, UTC, `LADDER_CRON_SCHEDULE`, default every 12h): the worker registers the queue +
   schedule through `lib/jobs/scheduled-consumer.server.ts` and consumes it, the `jobs` worker's timekeeper fires it (D4:

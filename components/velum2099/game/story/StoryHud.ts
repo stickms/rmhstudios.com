@@ -14,7 +14,7 @@ import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
    ═══════════════════════════════════════════ */
 
 const STYLE_ID = 'velum-story-style';
-const CSS = `
+export const CSS = `
 @keyframes vs-card-in { from { opacity:0; transform:translateX(-14px);} to { opacity:1; transform:none;} }
 @keyframes vs-flicker { 0%,100%{opacity:1;} 92%{opacity:1;} 94%{opacity:0.55;} 96%{opacity:1;} 97%{opacity:0.7;} }
 @keyframes vs-modal-in { from { opacity:0;} to { opacity:1; } }

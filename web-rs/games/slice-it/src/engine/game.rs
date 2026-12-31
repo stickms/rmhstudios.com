@@ -163,7 +163,7 @@ pub struct GameEngine {
     /// The vibration's strength, None when off (`settings::haptics`).
     pub haptics: Option<f64>,
     /// What goes before a sample's path: the CDN's origin, or nothing.
-    pub asset_base: String,
+    pub assets: kit::asset::Assets,
     /// Popups, newest last, at most twenty. The canvas may take from it.
     pub feedback: Vec<Feedback>,
     /// `Math.random()`'s state, for Shuffle alone.
@@ -232,7 +232,7 @@ impl GameEngine {
     pub fn new() -> Self {
         Self {
             haptics: Some(0.7),
-            asset_base: String::new(),
+            assets: kit::asset::Assets::default(),
             feedback: Vec::new(),
             dice: 0,
             map: None,
@@ -363,7 +363,7 @@ impl GameEngine {
     }
 
     fn sample_url(&self, id: &str) -> String {
-        [self.asset_base.as_str(), &hit_sound_path(id)].concat()
+        self.assets.of(&hit_sound_path(id))
     }
 
     fn next_hit_sample(&mut self, setting: &str) -> Option<String> {

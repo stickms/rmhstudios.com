@@ -14,9 +14,11 @@ mod admin_publish;
 mod admin_queues;
 pub mod ago;
 mod ahead;
+mod album;
 mod altimeter;
 pub mod api;
 mod appearance;
+mod arcade;
 mod arena;
 mod arrange;
 pub mod avatar;
@@ -26,11 +28,12 @@ mod build_issues;
 mod builds;
 pub mod call;
 mod canvas;
+mod cards;
 mod casino;
 mod communities;
 mod community;
-mod community_pages;
 mod community_mod;
+mod community_pages;
 mod community_tabs;
 mod community_tabs_events;
 pub mod compose;
@@ -38,6 +41,7 @@ mod connections;
 pub mod cookie;
 mod create;
 mod credits;
+mod deck;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
@@ -46,7 +50,13 @@ mod developer_explorer;
 mod developer_webhooks;
 pub mod device_data;
 pub mod dom;
+mod door;
+mod door_after;
+mod door_crop;
+mod door_passkey;
+mod door_setup;
 mod drawer;
+mod elections;
 mod emoji;
 pub mod emoji_table;
 mod explore;
@@ -70,7 +80,6 @@ pub mod inbox;
 mod jams;
 mod keys_editor;
 pub mod lazy;
-mod cards;
 mod ledger;
 mod library;
 mod library_admin;
@@ -113,6 +122,7 @@ mod profile_settings;
 mod profile_show;
 mod profile_showcase;
 mod profile_voice;
+mod reader;
 mod reading;
 mod referral;
 mod report;
@@ -244,8 +254,11 @@ pub fn attach() {
     if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them.
-    when_idle(|| fetch(lazy::overlays()));
+    // For when nothing else is going on; a page is whole without them. React opens none of them on /arcade, which is
+    // no page of the site shell.
+    if !dom::body().is_some_and(|b| b.query_selector("[data-arcade]").is_ok_and(|found| found.is_some())) {
+        when_idle(|| fetch(lazy::overlays()));
+    }
 }
 
 /// The right-hand column fills itself where the window is wide enough to show it.
@@ -268,6 +281,12 @@ fn margin_column() {
 fn parts() {
     let page = document();
     let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
+    if has("[data-album-viewer]") {
+        fetch(lazy::album());
+    }
+    if has("[data-reader]") {
+        fetch(lazy::reader());
+    }
     if has("[data-desk]") {
         fetch(lazy::admin());
     }
@@ -288,6 +307,9 @@ fn parts() {
     }
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
+    }
+    if has(".el-root[data-el]") {
+        fetch(lazy::elections());
     }
     if has("[data-gift]") {
         fetch(lazy::gifting());
@@ -312,6 +334,9 @@ fn parts() {
     }
     if has(".gs") {
         fetch(lazy::games_store());
+    }
+    if has("[data-arcade]") {
+        fetch(lazy::arcade());
     }
     if has("[data-community-page]") {
         fetch(lazy::community());
@@ -449,11 +474,17 @@ fn parts() {
     if has("[data-time]") {
         fetch(lazy::time());
     }
+    if has("[data-stage]") {
+        fetch(lazy::door());
+    }
     if has("[data-study]") {
         fetch(lazy::study());
     }
     if has("[data-practice]") {
         fetch(lazy::practice());
+    }
+    if has("[data-deck-page], [data-deck-editor]") {
+        fetch(lazy::deck());
     }
     if has("[data-review]") {
         fetch(lazy::review());

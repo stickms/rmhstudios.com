@@ -956,7 +956,7 @@ function star(
   ctx.closePath();
 }
 
-const COLOR_HEX: Record<BulletColorName, string> = {
+export const COLOR_HEX: Record<BulletColorName, string> = {
   red: '#ff3a5e',
   orange: '#ff8a30',
   yellow: '#ffe14d',

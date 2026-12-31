@@ -15,7 +15,8 @@ export const route = apiRoute('/api/temple-of-joy/save', {
     async ({ request, session }) => {
       let body: { saveData?: object };
       try {
-        body = await request.json();
+        body = (await request.json()) as typeof body;
+        if (body === null) throw new SyntaxError();
       } catch {
         return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
       }

@@ -457,7 +457,7 @@ function computeVigilTerms(state: GameState): {
 }
 
 /** The Legacy rungs that touch the vigil, flattened for the lookup above. */
-const LEGACY_VIGIL: Record<
+export const LEGACY_VIGIL: Record<
   string,
   {
     efficiency: number;

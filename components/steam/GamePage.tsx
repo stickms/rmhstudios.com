@@ -10,6 +10,7 @@ import { formatLastPlayed, formatPlaytime } from '@/lib/games/format-playtime';
 import { isOffSite } from '@/lib/games/library';
 import type { GuideSummary, RatingAgg, ReviewView } from '@/lib/games/reviews';
 import type { TrickView } from '@/lib/trick-week/trick-week';
+import { DownloadButton } from './DownloadButton';
 import { GameHero, PlayLabel } from './GameHero';
 import { SteamAchievements } from './SteamAchievements';
 import { CollectionMenu } from './CollectionMenu';
@@ -64,15 +65,20 @@ export type GamePageData = {
  * a bar with the green Play button and your numbers (play time, last played,
  * achievements), the hub's links, then two columns — achievements, reviews and guides
  * on the left; friends, community and the blurb on the right. Apps have no reviews or
- * guides. Off-site titles show only the hero and Play (they cannot accrue playtime).
+ * guides. Off-site titles show only the hero and Play (they cannot accrue playtime), and a game to download has a button
+ * for each system in Play's place.
  */
 export function GamePage({ data }: { data: GamePageData }) {
   const { t } = useTranslation('games-hub');
   const { extras } = data;
   const isGame = data.kind === 'game';
-  const offSite = isOffSite(data.playHref);
   // An unlisted title has a library page but none in the Store.
-  const inStore = !!getCuratedBuild(data.gameId);
+  const build = getCuratedBuild(data.gameId);
+  const inStore = !!build;
+  const downloads = build?.downloads;
+  const offSite = isOffSite(data.playHref);
+  // What is not played on this site has no play time, no achievements and nobody seen playing it.
+  const away = offSite || !!downloads;
   const done = extras.achievements.filter((a) => a.unlocked).length;
   const total = extras.achievements.length;
   const last = formatLastPlayed(extras.activity?.lastPlayedAt ?? null);
@@ -101,19 +107,23 @@ export function GamePage({ data }: { data: GamePageData }) {
       />
 
       <div className="stm-actionbar">
-        <a
-          className="stm-btn stm-btn-play"
-          href={data.playHref}
-          {...(offSite ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        >
-          <Play aria-hidden />
-          <PlayLabel kind={data.kind} />
-        </a>
+        {downloads ? (
+          <DownloadButton gameId={data.gameId} systems={downloads} />
+        ) : (
+          <a
+            className="stm-btn stm-btn-play"
+            href={data.playHref}
+            {...(offSite ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          >
+            <Play aria-hidden />
+            <PlayLabel kind={data.kind} />
+          </a>
+        )}
         <CollectionMenu gameId={data.gameId} />
         {data.updates ? (
           <FollowGameButton gameId={data.gameId} signedIn={data.signedIn} initial={data.updates.follow} />
         ) : null}
-        {offSite ? null : (
+        {away ? null : (
           <dl className="stm-stats">
             {data.signedIn ? (
               <>
@@ -157,7 +167,7 @@ export function GamePage({ data }: { data: GamePageData }) {
       <nav className="stm-hubnav" aria-label={t('steam-hub-nav', { defaultValue: 'On this page' })}>
         {total > 0 ? <a href="#achievements">{t('steam-achievements', { defaultValue: 'Achievements' })}</a> : null}
         {extras.cards ? <a href="#cards">{t('steam-trading-cards', { defaultValue: 'Trading Cards' })}</a> : null}
-        {offSite ? null : <a href="#friends">{t('steam-friends-short', { defaultValue: 'Friends' })}</a>}
+        {away ? null : <a href="#friends">{t('steam-friends-short', { defaultValue: 'Friends' })}</a>}
         {data.updates ? <a href="#updates"><UpdatesLabel /></a> : null}
         {isGame ? <a href="#reviews">{t('reviews', { defaultValue: 'Reviews' })}</a> : null}
         {isGame ? <a href="#guides">{t('guides', { defaultValue: 'Player guides' })}</a> : null}
@@ -174,7 +184,7 @@ export function GamePage({ data }: { data: GamePageData }) {
 
       <div className="stm-hub-cols">
         <div className="stm-hub-main">
-          {offSite ? null : <SteamAchievements items={extras.achievements} signedIn={data.signedIn} />}
+          {away ? null : <SteamAchievements items={extras.achievements} signedIn={data.signedIn} />}
           {extras.cards ? (
             <SteamCards gameId={data.gameId} title={data.title} hue={data.hue} cards={extras.cards} />
           ) : null}
@@ -231,8 +241,8 @@ export function GamePage({ data }: { data: GamePageData }) {
           </section>
           {isGame ? <PlayingThisGame gameId={data.gameId} caps={capabilitiesFor(data.gameId)} /> : null}
           <AlsoPlayedCard titles={data.alsoPlayed} to="/games/$gameId" />
-          {offSite ? null : <SteamFriends friends={extras.friends} signedIn={data.signedIn} kind={data.kind} />}
-          <SteamCommunity communities={extras.communities} topPlayers={offSite ? [] : extras.topPlayers} />
+          {away ? null : <SteamFriends friends={extras.friends} signedIn={data.signedIn} kind={data.kind} />}
+          <SteamCommunity communities={extras.communities} topPlayers={away ? [] : extras.topPlayers} />
         </aside>
       </div>
     </article>

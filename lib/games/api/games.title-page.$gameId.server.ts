@@ -18,6 +18,11 @@ export const route = apiRoute('/api/games/title-page/$gameId', {
     if (!games.some((g) => g.id === gameId) && !apps.some((a) => a.id === gameId && !a.hidden)) {
       return Response.json({ error: 'NOT_FOUND' }, { status: 404 });
     }
+    // A downloaded game has its download buttons on React's page (components/steam/DownloadButton.tsx), not yet on
+    // Rust's: the failed answer leaves the page to React.
+    if (getCuratedBuild(gameId)?.downloads) {
+      return Response.json({ error: 'NOT_FOUND' }, { status: 404 });
+    }
     const data = await loadTitlePage(gameId, userId);
     // The reviews card's "Newest", which React asks /api/games/$id/reviews for.
     if (data.kind === 'game' && new URL(request.url).searchParams.get('reviews') === 'recent') {

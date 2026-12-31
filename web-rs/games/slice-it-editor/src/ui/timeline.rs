@@ -161,6 +161,7 @@ impl Timeline {
             Pointing::Move | Pointing::Wheel => true,
             Pointing::Up => self.drag.is_some(),
             Pointing::Leave => self.hover.is_some(),
+            Pointing::Cancel => false,
         }
     }
 
@@ -178,11 +179,12 @@ impl Timeline {
             }
             Pointing::Up => self.up(state, &view, pointer.shift),
             Pointing::Leave => self.hover = None,
+            Pointing::Cancel => {}
             Pointing::Wheel => {
                 if pointer.ctrl {
-                    state.set_zoom(state.zoom * if pointer.wheel > 0.0 { 0.9 } else { 1.1 });
+                    state.set_zoom(state.zoom * if pointer.dy > 0.0 { 0.9 } else { 1.1 });
                 } else {
-                    state.set_playhead(state.playhead - pointer.wheel / (BASE_PIXELS_PER_SECOND * state.zoom));
+                    state.set_playhead(state.playhead - pointer.dy / (BASE_PIXELS_PER_SECOND * state.zoom));
                 }
             }
         }
@@ -323,7 +325,7 @@ impl Timeline {
         };
         html! {
             div class="editor-timeline relative min-h-0 w-full flex-1 overflow-hidden" {
-                canvas dir="ltr" data-canvas="" data-pointer="timeline" data-keys="timeline" tabindex="0" role="application"
+                canvas dir="ltr" data-canvas="" data-pointer="timeline" data-at="timeline" tabindex="0" role="application"
                     aria-label=(label) class="h-full w-full touch-none outline-none focus-visible:outline-2" {}
                 ul role="listbox" aria-label=(t.s("editor-note-list-label", "Notes in view"))
                     aria-multiselectable="true" class="sr-only" {

@@ -83,14 +83,14 @@ impl PlaytestSession {
         music: &Music,
         now: f64,
         preloaded: bool,
-        asset_base: &str,
+        assets: &kit::asset::Assets,
     ) -> (Self, Vec<Effect>) {
         let mut settings = player.clone();
         settings.modifiers = DEFAULT_MODIFIERS;
         let mut session = Self {
             engine: {
                 let mut engine = GameEngine::new();
-                engine.asset_base = asset_base.to_owned();
+                engine.assets = assets.clone();
                 engine
             },
             settings,
@@ -254,7 +254,7 @@ pub fn start_editor_playtest(
     music: &Music,
     now: f64,
     preloaded: bool,
-    asset_base: &str,
+    assets: &kit::asset::Assets,
 ) -> Option<(PlaytestSession, Vec<Effect>)> {
     if state.playtesting {
         return None;
@@ -263,7 +263,7 @@ pub fn start_editor_playtest(
     let range = if looped { selection_range(state) } else { None };
     let from = range.map_or(state.playhead, |r| r.start);
     let notes = &state.charts[state.active].notes;
-    let started = PlaytestSession::start(song, notes, from, range, player, music, now, preloaded, asset_base);
+    let started = PlaytestSession::start(song, notes, from, range, player, music, now, preloaded, assets);
     state.set_playtesting(true);
     Some(started)
 }

@@ -330,7 +330,7 @@ impl State {
     fn drop_invite(&mut self, cx: &mut Cx<Root>) {
         self.invite = None;
         if let Some(query) = self.address.take() {
-            cx.address(&query);
+            cx.address(&["?", &query].concat());
         }
     }
 
@@ -646,9 +646,12 @@ pub fn update(state: &mut State, shared: &mut Shared, msg: Msg, cx: &mut Cx<Root
         Msg::OpenSettings => shared.ask(Intent::Settings),
         Msg::Copy(watch) => {
             let Some(lobby) = &state.lobby else { return };
-            cx.copy_link(&["lobby=", &lobby.code, if watch { "&watch=1" } else { "" }].concat());
+            let to = [shared.path.as_str(), "?lobby=", &lobby.code, if watch { "&watch=1" } else { "" }].concat();
             state.copied = true;
             state.copy_turn += 1;
+            // One that did not take it is no longer said to have.
+            let turn = state.copy_turn;
+            cx.copy(&Start::address_of(&to), move |done| Root::Versus(Msg::Uncopy(if done { 0 } else { turn })));
             cx.later(2000.0, Root::Versus(Msg::Uncopy(state.copy_turn)));
             let said = if watch {
                 kit::use_t("r-slice-it").s("mp-watch-link-copied", "Spectator link copied to clipboard!")

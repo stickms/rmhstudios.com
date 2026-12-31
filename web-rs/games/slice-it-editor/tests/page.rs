@@ -194,17 +194,25 @@ fn a_named_version_is_saved_and_a_stored_one_restored_and_taken_back() {
 fn the_pointer_places_drags_and_erases() {
     let mut stage = open();
     stage.send(Msg::Tool(slice_it_editor::editor::types::EditorTool::Place));
-    let at =
-        |what, x, y| Pointer { on: "timeline".into(), what, x, y, width: 800.0, height: 500.0, ..Pointer::default() };
+    let at = |what, x, y| Pointer {
+        on: "timeline".into(),
+        what,
+        x,
+        y,
+        width: 800.0,
+        height: 500.0,
+        primary: true,
+        ..Pointer::default()
+    };
     // The playhead is at 0.78 of the height; 260 pixels a second.
-    stage.pointer(at(Pointing::Down, 266.0, 390.0 - 260.0));
-    stage.pointer(at(Pointing::Up, 266.0, 390.0 - 260.0));
+    stage.pointer(&at(Pointing::Down, 266.0, 390.0 - 260.0));
+    stage.pointer(&at(Pointing::Up, 266.0, 390.0 - 260.0));
     let notes = stage.game.state.charts.normal.notes.len();
     assert_eq!(notes, 3);
-    stage.pointer(Pointer { button: 2, ..at(Pointing::Down, 266.0, 390.0 - 260.0) });
-    stage.pointer(at(Pointing::Up, 266.0, 390.0 - 260.0));
+    stage.pointer(&Pointer { button: 2, ..at(Pointing::Down, 266.0, 390.0 - 260.0) });
+    stage.pointer(&at(Pointing::Up, 266.0, 390.0 - 260.0));
     assert_eq!(stage.game.state.charts.normal.notes.len(), 2);
-    stage.pointer(Pointer { wheel: -260.0, ..at(Pointing::Wheel, 200.0, 100.0) });
+    stage.pointer(&Pointer { dy: -260.0, ..at(Pointing::Wheel, 200.0, 100.0) });
     assert_eq!(stage.game.state.playhead, 1.0);
 }
 

@@ -1,11 +1,12 @@
 {
-  "assets": "music",
-  "feature": "slice-it",
-  "path": "/slice-it/edit/*",
-  "title": "Chart editor — Slice It!",
-  "noindex": true,
   "ground": "#0b1241",
   "ink": "#f0f1f6",
   "fonts": ["Archivo-wdth-wght", "IBMPlexMono-Medium"],
-  "most": 260
+  "most": 260,
+  "app": { "path": "/slice-it/edit", "back": "/slice-it", "namespaces": ["r-slice-it", "c-game", "chart-history", "chart-misses", "slice-reports", "c-moderation", "my-reports", "c-ui", "chart-overview", "slice-it-clipboard"] },
+  "listed": "slice-it",
+  "layout": true,
+  "pages": [
+    { "path": "/slice-it/edit/$songId", "noindex": "Chart editor — Slice It!" }
+  ]
 }

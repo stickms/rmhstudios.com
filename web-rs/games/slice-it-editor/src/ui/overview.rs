@@ -51,7 +51,7 @@ pub fn minimap(state: &EditorState, view_height: f64) -> Html {
     html! {
         div data-key="minimap" role="slider" tabindex="0" aria-label=(t.s("minimap-label", "Song overview"))
             aria-valuemin="0" aria-valuemax=(duration.round()) aria-valuenow=(second) aria-valuetext=(value)
-            data-pointer="minimap" data-keys="minimap" dir="ltr"
+            data-pointer="minimap" data-at="minimap" dir="ltr"
             class="relative hidden h-10 w-full shrink-0 cursor-pointer touch-none overflow-hidden rounded-site border border-[var(--slice-border)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--slice-text)] lg:block" {
             svg class="block h-full w-full bg-[var(--slice-shadow-dark)]" viewBox=(format!("0 0 {duration} 40"))
                 preserveAspectRatio="none" aria-hidden="true" {
@@ -149,7 +149,7 @@ pub fn heat_row(misses: Option<&Misses>) -> Html {
                         Some(rate) => t.with("heat-bucket", "{{from}} to {{to}}: {{percent}}% missed",
                             &[("from", &from), ("to", &to), ("percent", &ratio_percent(rate))]),
                     };
-                    button type="button" data-heat=(step) data-keys=(format!("heat:{i}")) aria-label=(label)
+                    button type="button" data-heat=(step) data-at=(format!("heat:{i}")) aria-label=(label)
                         tabindex=(if i == stop { "0" } else { "-1" }) data-do=(act(&Msg::Seek(bucket.from)))
                         class={ "min-w-0 flex-1 rounded-sm " (TINT[step]) } {
                         span class="pointer-events-none absolute start-0 top-full z-10 whitespace-nowrap bg-slice-bg text-[11px] text-slice-text" {

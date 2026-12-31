@@ -7,7 +7,14 @@ import { z } from 'zod';
 /** `?tz=` on the deck list: the member's IANA zone, for the day a paced deck's counts use (UTC when unknown). */
 export const listDecksQuery = z.object({ tz: z.string().min(1).max(64).optional() });
 import { CARD_KINDS, validateCard } from '@/lib/study/card-types';
-import { CARD_SIDE_MAX, CLOZE_TEXT_MAX, MAX_DECK_CARDS, MAX_IMPORT_CARDS } from '@/lib/study/limits';
+import {
+  CARD_SIDE_MAX,
+  CLOZE_TEXT_MAX,
+  MAX_DECK_CARDS,
+  MAX_IMPORT_CARDS,
+  MAX_IMPORT_FILE_BYTES,
+} from '@/lib/study/limits';
+import { SEPARATORS } from '@/lib/study/import';
 import { addPictureIssue, cardPicturesShape } from '@/lib/study/card-images-schema';
 import { addSoundIssue, cardSoundsShape } from '@/lib/study/card-sound-schema';
 import { occlusionShape } from '@/lib/study/occlusion-schema';
@@ -116,4 +123,12 @@ export const importCardsBody = z.object({
 /** PUT the card order: every card id of the deck, in the new order. */
 export const reorderCardsBody = z.object({
   cardIds: z.array(z.string().min(1).max(64)).max(MAX_DECK_CARDS),
+});
+
+/** What `parseCards` is given; the text is held to the size of the largest file the panel takes. */
+export const importPreviewBody = z.object({
+  text: z.string().max(MAX_IMPORT_FILE_BYTES),
+  separator: z.enum(SEPARATORS as [(typeof SEPARATORS)[number], ...(typeof SEPARATORS)[number][]]).optional(),
+  hasHeader: z.boolean().optional(),
+  swap: z.boolean().optional(),
 });

@@ -78,6 +78,10 @@ pub fn asks(address: &Address) -> Vec<String> {
     asks
 }
 
+/// Why the server refuses (`RestoreRefusal`).
+const REASONS: [&str; 7] =
+    ["not-found", "not-owner", "not-deleted", "moderated", "expired", "parent-missing", "parent-deleted"];
+
 fn refused(t: T, reason: &str) -> &'static str {
     match reason {
         "not-found" => {
@@ -194,9 +198,12 @@ fn bin(address: &Address, answers: &Answers) -> impl IntoView + use<> {
                 let query = [("kind", kind), ("cursor", Some(cursor.as_str()))];
                 more(href("/api/rs/desk-trash", &query), t.s("trash-load-more", "Load more"))
             });
+            // What a press says when it is refused, by the answer's `reason`.
+            let reasons: serde_json::Map<String, Value> =
+                REASONS.iter().map(|reason| ((*reason).to_owned(), refused(t, reason).into())).collect();
             view! {
                 {note}
-                <ul class="desk-list">{page.items.into_iter().map(|row| item(t, row)).collect_view()}</ul>
+                <ul class="desk-list" data-reasons=Value::Object(reasons).to_string()>{page.items.into_iter().map(|row| item(t, row)).collect_view()}</ul>
                 {next}
             }
             .into_any()

@@ -162,9 +162,26 @@ impl Composer {
         read(&self.0.post.borrow())
     }
 
-    /// The `POST /api/rmharks` body (`Post::body`), with the row's own fields.
+    /// The community whose page the form stands on.
+    fn area(&self) -> Option<Element> {
+        self.0.root.closest("[data-community-compose]").ok().flatten()
+    }
+
+    /// Whether what is written here is for a community's members.
+    pub fn in_community(&self) -> bool {
+        self.area().is_some() || self.0.fixed.borrow().contains_key("communityId")
+    }
+
+    /// The `POST /api/rmharks` body (`Post::body`), with the row's own fields. Every way to send it takes it from here, and
+    /// so says which community it is for: without that a post kept for later was published to everyone.
     pub fn body(&self, quick: bool) -> Value {
         let mut body = self.read(|post| post.body(quick));
+        if let Some(area) = self.area() {
+            body["communityId"] = area.get_attribute("data-community-compose").into();
+            if let Some(flair) = area.get_attribute("data-flair") {
+                body["flairId"] = flair.into();
+            }
+        }
         if let Value::Object(body) = &mut body {
             body.extend(self.0.fixed.borrow().clone());
         }

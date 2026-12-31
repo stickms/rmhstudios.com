@@ -186,7 +186,7 @@ pub fn update(viewer: &mut Viewer, shared: &Shared, msg: Msg, cx: &mut Cx<Root>)
             map.id.clone_from(&log.track);
             map.audio_url.clone_from(&song.audio_url);
             viewer.settings = settings_for(shared, log);
-            viewer.engine.asset_base = shared.asset("");
+            viewer.engine.assets = shared.assets();
             viewer.engine.haptics = None;
             viewer.loading = true;
             cx.tape(Command::Volume(viewer.settings.music_gain()));

@@ -39,6 +39,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/games/:gameId/assist-run` | `POST` | `lib/game/api/games.$gameId.assist-run.server.ts` |
 | `/api/games/:gameId/follow` | `DELETE` `GET` `PUT` | `lib/arcade/api/games.$gameId.follow.server.ts` |
 | `/api/games/:gameId/updates` | `GET` | `lib/arcade/api/games.$gameId.updates.server.ts` |
+| `/api/games/:id/download` | `GET` | `lib/games/api/games.$id.download.server.ts` |
 | `/api/games/:id/guides` | `GET` | `lib/games/api/games.$id.guides.server.ts` |
 | `/api/games/:id/leaderboard` | `GET` | `lib/game/api/games.$id.leaderboard.server.ts` |
 | `/api/games/:id/personal-bests` | `DELETE` `GET` | `lib/game/api/games.$id.personal-bests.server.ts` |

@@ -5,7 +5,8 @@
 import { notFound } from '@tanstack/react-router';
 import type { z } from 'zod';
 import { games, apps } from '@/lib/catalog';
-import { hueFromString } from '@/lib/builds/curated';
+import { getCuratedBuild, hueFromString } from '@/lib/builds/curated';
+import { SYSTEM_NAMES } from '@/lib/games/downloads';
 import { getLibraryExtras } from '@/lib/games/detail.server';
 import { getAlsoPlayed } from '@/lib/games/store.server';
 import type { AlsoPlayed } from '@/lib/games/store-types';
@@ -163,6 +164,7 @@ export function titlePageHead(gameId: string, loaderData: HubPayload | undefined
                   path: `/games/${params.gameId}`,
                   image: loaderData.image ?? undefined,
                   genres: loaderData.tags,
+                  systems: getCuratedBuild(params.gameId)?.downloads?.map((system) => SYSTEM_NAMES[system]),
                   // Omitted below the threshold: a zero-count aggregateRating is
                   // invalid structured data and invalidates the whole block.
                   rating:

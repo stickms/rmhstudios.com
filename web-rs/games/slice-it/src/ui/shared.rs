@@ -76,7 +76,9 @@ pub struct Shared {
     pub has_hub: bool,
     /// What is set; one that changes it calls `settings.save(cx)`.
     pub settings: Settings,
-    assets: String,
+    assets: kit::asset::Assets,
+    /// The page's own path, for a link to it.
+    pub path: String,
     intents: Vec<Intent>,
 }
 
@@ -86,14 +88,19 @@ impl Shared {
             user: start.user.clone(),
             has_hub: start.has_hub(),
             settings: Settings::read(start, cx),
-            assets: start.asset(""),
+            assets: start.assets(),
+            path: start.path().to_owned(),
             intents: Vec::new(),
         }
     }
 
     /// The address of a file of `public/`: `path` begins with `/`.
     pub fn asset(&self, path: &str) -> String {
-        [&self.assets, path].concat()
+        self.assets.of(path)
+    }
+
+    pub fn assets(&self) -> kit::asset::Assets {
+        self.assets.clone()
     }
 
     pub fn ask(&mut self, intent: Intent) {

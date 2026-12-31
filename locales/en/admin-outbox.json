@@ -16,6 +16,7 @@
   "count-delivered": "Delivered 24 h",
   "count-due": "Pending",
   "count-scheduled": "Scheduled",
+  "desk-newest": "Back to the first page",
   "detail-attempts": "Attempts",
   "detail-created": "Created",
   "detail-dead": "Gave up",
@@ -55,6 +56,5 @@
   "topics-empty": "The outbox is empty.",
   "topics-error": "The request failed. Refresh to try again.",
   "topics-error-title": "Topics could not be loaded",
-  "topics-loading": "Loading topics",
-  "desk-newest": "Back to the first page"
+  "topics-loading": "Loading topics"
 }

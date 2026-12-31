@@ -1,0 +1,109 @@
+/* The React pages' own sheets, and Tailwind's classes as this page's Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../app/app-theme-tokens.css';
+@import '../../../app/fonts/app-wash.css';
+@import '../../../components/rmhstudy/rmhstudy.css';
+@source './src/ui';
+
+/* What the site's sheets give the app tier and these pages read. */
+@theme {
+  --breakpoint-xs: 480px;
+}
+:root {
+  --site-font-body: 'PP Neue Montreal', system-ui, sans-serif;
+  --site-font-display: var(--site-font-body);
+  --site-font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --site-transition-speed: 160ms;
+  --ease-morph: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.app-viewport {
+  height: 100vh;
+  height: calc(100dvh - var(--kb-inset, 0px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.app-page {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--safe-bottom) + clamp(2rem, 7vw, 3rem));
+}
+@media (min-width: 768px) {
+  .app-page {
+    padding-bottom: var(--safe-bottom);
+  }
+}
+.surface-card,
+.surface-panel {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+}
+.surface-field {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-bright);
+}
+:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+.study-bar {
+  transform-origin: left;
+  transition:
+    transform 1s,
+    background-color 1s;
+}
+[dir='rtl'] .study-bar {
+  transform-origin: right;
+}
+/* Shown under a pointer and to the keyboard; always to a finger, which has neither. */
+@media (hover: hover) {
+  .study-row .study-reveal,
+  .group .study-reveal {
+    opacity: 0;
+  }
+  .study-row:hover .study-reveal,
+  .group:hover .study-reveal,
+  .study-reveal:focus-visible,
+  .study-reveal:focus-within {
+    opacity: 1;
+  }
+}
+/* A small mark with a finger's target around it. */
+.study-hit {
+  position: relative;
+}
+@media (pointer: coarse) {
+  .study-hit::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    translate: -50% -50%;
+  }
+}
+.study-topic {
+  grid-template-columns: 1fr 5rem 7rem auto;
+}
+@media (max-width: 479px) {
+  .study-topic {
+    grid-template-columns: 1fr 5rem auto;
+  }
+  .study-topic > input[type='range'] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+html[data-jelly-motion='still'] :is(.study-bar, .app-spin, .app-toast-enter) {
+  animation: none;
+  transition: none;
+}

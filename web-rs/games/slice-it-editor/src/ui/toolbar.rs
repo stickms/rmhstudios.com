@@ -70,7 +70,7 @@ pub fn tabs(game: &Editor) -> Html {
             html! {
                 button type="button" role="tab" id=(format!("slice-tab-{}", d.word()))
                     aria-selected=(if on { "true" } else { "false" }) tabindex=(if on { "0" } else { "-1" })
-                    data-tab-active=(if on { "true" } else { "false" }) data-keys=(format!("tab:{}", d.word()))
+                    data-tab-active=(if on { "true" } else { "false" }) data-at=(format!("tab:{}", d.word()))
                     data-do=(act(&Msg::Tab(d))) class={ (TAB) (ink) } {
                     @if on {
                         span aria-hidden="true" data-tab-capsule="" class="absolute inset-0" {
@@ -198,7 +198,7 @@ fn edit_menu(game: &Editor) -> Html {
                         @if g > 0 { div role="separator" class="my-1 h-px bg-site-border" {} }
                         @for (op, label, picture, hint, keys) in group {
                             button type="button" role="menuitem" tabindex="-1" aria-keyshortcuts=(keys)
-                                data-keys=(format!("menu:{}", { n += 1; n - 1 })) data-do=(act(&Msg::Run(op)))
+                                data-at=(format!("menu:{}", { n += 1; n - 1 })) data-do=(act(&Msg::Run(op)))
                                 disabled[!game.can_run(op)]
                                 class="flex min-h-9 w-full items-center gap-3 px-3 py-2 text-start text-sm hover:bg-[var(--slice-surface-hover)] focus-visible:bg-[var(--slice-surface-hover)] disabled:opacity-40 pointer-coarse:min-h-11" {
                                 (icon(picture, "h-4 w-4 shrink-0"))

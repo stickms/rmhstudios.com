@@ -86,7 +86,7 @@ fn a_song_with_no_chart_is_analysed_posted_back_and_played() {
     stage.music.duration = 8.0;
     // A click every half second.
     let clicks = (0..8 * 22050).map(|i| if i % 11025 < 100 { 0.8 } else { 0.0 }).collect();
-    stage.samples = Some(Samples { rate: 22050.0, channels: vec![clicks] });
+    stage.track = Some(Samples { rate: 22050.0, channels: vec![clicks] });
     stage.loaded();
     stage.wait(50.0);
     let sent = stage.asked.iter().find(|asked| asked.path == "/api/slice-it/songs/s1/patch-analysis");

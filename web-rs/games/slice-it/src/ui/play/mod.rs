@@ -153,7 +153,7 @@ impl State {
         let mut engine = GameEngine::new();
         engine.haptics =
             haptics(start.read("rmh:haptics:enabled").as_deref(), start.read("rmh:haptics:intensity").as_deref());
-        engine.asset_base = shared.asset("");
+        engine.assets = shared.assets();
         engine.seed_dice((cx.random() * f64::from(i32::MAX)) as i32);
         Self {
             engine,

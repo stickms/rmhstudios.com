@@ -273,7 +273,7 @@ pub struct Editor {
     /// The track the player holds.
     loaded_url: Option<String>,
     /// What goes before a path of `public/`: the hit sounds may be on a CDN.
-    assets: String,
+    assets: kit::asset::Assets,
     dragging_overview: bool,
     #[cfg(target_arch = "wasm32")]
     theme: Option<timeline::Theme>,
@@ -971,8 +971,8 @@ impl Editor {
                     self.state.apply(Some(command), false);
                 }
             }
-            Act::MenuFocus(at) => cx.focus(format!("#slice-edit-menu [data-keys=\"menu:{at}\"]")),
-            Act::HeatFocus(at) => cx.focus(format!("[data-keys=\"heat:{at}\"]")),
+            Act::MenuFocus(at) => cx.focus(format!("#slice-edit-menu [data-at=\"menu:{at}\"]")),
+            Act::HeatFocus(at) => cx.focus(format!("[data-at=\"heat:{at}\"]")),
             Act::Overview(to) => self.state.set_playhead(to),
         }
     }
@@ -1515,7 +1515,7 @@ impl Game for Editor {
             session: None,
             judgement: String::new(),
             loaded_url: None,
-            assets: start.asset(""),
+            assets: start.assets(),
             dragging_overview: false,
             #[cfg(target_arch = "wasm32")]
             theme: None,
@@ -1668,16 +1668,24 @@ impl Game for Editor {
     }
 
     fn pointer(&self, pointer: &Pointer) -> Option<Msg> {
+        if !pointer.primary {
+            return None;
+        }
+        let mut pointer = pointer.clone();
+        // One the browser took away is lifted.
+        if pointer.what == Pointing::Cancel {
+            pointer.what = Pointing::Up;
+        }
         let heard = match pointer.on.as_str() {
-            "timeline" => self.timeline.hears(pointer),
+            "timeline" => self.timeline.hears(&pointer),
             "minimap" => match pointer.what {
                 Pointing::Down => pointer.button == 0,
                 Pointing::Move | Pointing::Up => self.dragging_overview,
-                Pointing::Leave | Pointing::Wheel => false,
+                Pointing::Cancel | Pointing::Leave | Pointing::Wheel => false,
             },
             _ => false,
         };
-        heard.then(|| Msg::Pointer(pointer.clone()))
+        heard.then_some(Msg::Pointer(pointer))
     }
 
     fn resized(&self, width: f64, height: f64) -> Option<Msg> {

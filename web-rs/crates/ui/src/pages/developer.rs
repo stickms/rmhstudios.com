@@ -31,9 +31,16 @@ struct Group {
     scopes: Vec<Scope>,
 }
 
+#[derive(Deserialize)]
+struct Example {
+    path: String,
+    answer: String,
+}
+
 /// What the build says (`scripts/web-rs/data.ts`).
 #[derive(Deserialize)]
 struct Facts {
+    example: Example,
     docs: String,
     groups: Vec<Group>,
     defaults: Vec<String>,
@@ -841,6 +848,22 @@ fn signed_out(t: T, facts: &Facts) -> impl IntoView {
                     {use_t("common").s("sign-in", "Sign in")}
                 </a>
             </div>
+            <figure class="sw-call">
+                <figcaption>{t.s("developer-try-request", "A request")}</figcaption>
+                <pre dir="ltr">
+                    <code>
+                        {format!(
+                            "curl https://rmhstudios.com{} \\\n  -H \"Authorization: Bearer $RMH_KEY\"",
+                            facts.example.path,
+                        )}
+                    </code>
+                </pre>
+                <figcaption>{t.s("developer-try-answer", "Its answer")}</figcaption>
+                <pre dir="ltr" tabindex="0">
+                    <code>{facts.example.answer.clone()}</code>
+                </pre>
+            </figure>
+            <h3 class="sw-out__can">{t.s("developer-can", "What a key can reach")}</h3>
             <ul class="sw-out__jacks">{jacks}</ul>
         </section>
     }

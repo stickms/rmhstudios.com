@@ -44,18 +44,24 @@ impl T {
         self.own(key).unwrap_or(english)
     }
 
-    /// `{{name}}` in the text is replaced by the value given for `name`.
+    /// `{{name}}` in the text is replaced by the value given for `name`. A `count` among them picks the plural, as
+    /// i18next's does.
     pub fn with(self, key: &str, english: &'static str, vars: &[(&str, &dyn Display)]) -> Cow<'static, str> {
+        let count = vars.iter().find(|(name, _)| *name == "count").and_then(|(_, n)| n.to_string().parse().ok());
+        if let Some(own) = count.and_then(|n| self.counted(key, n)) {
+            return fill(own, vars);
+        }
         fill(self.s(key, english), vars)
+    }
+
+    fn counted(self, key: &str, count: i64) -> Option<&'static str> {
+        self.0?;
+        self.own(&[key, "_", &plural(count)].concat()).or_else(|| self.own(&[key, "_other"].concat()))
     }
 
     /// A counted phrase: the form the language's plural rules pick for `count`, which fills `{{count}}`.
     pub fn count(self, key: &str, one: &'static str, other: &'static str, count: i64) -> Cow<'static, str> {
-        let own = self.0.and_then(|_| {
-            self.own(&[key, "_", &plural(count)].concat())
-                .or_else(|| self.own(&[key, "_other"].concat()))
-                .or_else(|| self.own(key))
-        });
+        let own = self.counted(key, count).or_else(|| self.own(key));
         fill(own.unwrap_or(if count == 1 { one } else { other }), &[("count", &count)])
     }
 }

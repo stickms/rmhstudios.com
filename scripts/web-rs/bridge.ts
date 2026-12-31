@@ -32,6 +32,7 @@ import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
 import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
 import { TOOL_CATEGORIES, TOOLS } from '@/lib/toolbox/catalog';
+import { downloadPath } from '@/lib/games/downloads';
 import { ACCESS_OPTIONS, matchesAccess, PLAY_OPTIONS } from '@/lib/games/access-filter';
 import { breadcrumbSchema } from '@/lib/schema';
 import { catalogItemListSchema } from '@/lib/seo-catalog';
@@ -90,11 +91,13 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
   const visit = (id: string, above: string[]) => {
     const css = [...above, ...(routes[id]?.css ?? [])];
-    if (id.startsWith('/_site/')) out[id] = [...new Set(css)];
+    if (id.startsWith('/_site/') || id.startsWith('/adaptive-intelligence')) out[id] = [...new Set(css)];
     // The games library is its own frame, on the app tier's sheet (lib/native-material-routes.ts), with the sheet its
     // `/games` route links in `head()`.
     if (id === '/games/_library/')
       out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The Arcade tab wears the same frame, outside `/games`.
+    if (id === '/arcade') out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
@@ -102,8 +105,29 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   // (app/routes/slice-it.tsx) gives them its faces, tokens and material.
   for (const id of ['/slice-it/artist/$key', '/slice-it/player/$handle'])
     out[id] = [asset('site-tier', 'css'), asset('slice-it', 'css')];
+  // Adaptive Intelligence's layout links its faces and its two sheets in `head()`.
+  const ai = [
+    asset('adaptive-intelligence', 'css', '@font-face'),
+    asset('venture-fx', 'css'),
+    asset('rmhtech', 'css'),
+  ];
+  for (const [id, sheets] of Object.entries(out))
+    if (id.startsWith('/adaptive-intelligence')) sheets.splice(1, 0, ...ai);
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
   for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
+  // RMH Elections is a site of its own, on the app tier's sheet, with the sheets its routes link in `head()`
+  // (app/routes/elections.tsx, components/elections/pages/assets.ts).
+  const elections = [
+    asset('app-tier', 'css'),
+    asset('elections', 'css', '@font-face'),
+    asset('elections', 'css', '.el-root'),
+    asset('chrome', 'css', '.el-root'),
+    asset('status', 'css', '[data-page=status]'),
+    asset('base', 'css', '.pg'),
+  ];
+  for (const page of ['methodology']) {
+    out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
+  }
   return out;
 }
 
@@ -176,7 +200,9 @@ async function games() {
         access: met(build.id, ACCESS_OPTIONS, (option) => [[], [option]]),
         capsule: art(build, { width: 240, height: 360, sizes: CAPSULE_SIZES }),
         // What the marquee says under the name, and where its Play leads.
-        href: build.href,
+        href: build.downloads ? downloadPath(build.id) : build.href,
+        // Its button downloads it.
+        get: !!build.downloads,
         about: build.description,
         status: build.status ?? '',
         genre: build.tags.slice(0, 2),
@@ -357,6 +383,13 @@ function tools() {
   };
 }
 
+function optionalFontSheet(id: string): string {
+  try {
+    return asset(id, 'css', '@font-face');
+  } catch {
+    return '';
+  }
+}
 const sheets = (mono: boolean) =>
   Object.fromEntries(
     FONT_CATALOGUE.filter((font) => (font.kind === 'mono') === mono).map((font) => [
@@ -405,6 +438,10 @@ const bridge = {
   latinFont: asset(`${DEFAULT_FONTS.main}-latin-400-normal`, 'woff2'),
   boldFont: asset(`${DEFAULT_FONTS.main}-latin-700-normal`, 'woff2'),
   css: await stylesheets(),
+  // The faces Adaptive Intelligence's pages paint first (`font-display: optional`: preloaded or not at all).
+  adaptiveFonts: ['inter-latin-wght-normal', 'dm-mono-latin-400-normal', 'dm-mono-latin-500-normal'].map((name) =>
+    asset(name, 'woff2'),
+  ),
   // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
   scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
   memberSheets: [asset('AccountMenu', 'css')],
@@ -456,6 +493,19 @@ const bridge = {
     'news-reading': { src: widget('components/reading/rust-widget.ts') },
     // The reader of a picked book, for /library's upload dialog.
     'library-analyze': { src: widget('components/library/analyze.widget.ts') },
+    // The book reader's programs of others (pdf.js, epub-ts) and the faces a book may be set in.
+    'book-reader': {
+      src: widget('components/library/rust-reader.ts'),
+      tools: widget('components/reading/rust-widget.ts'),
+      faces: FONT_CATALOGUE.filter((font) => font.kind !== 'mono').map(({ id, label, family, kind }) => ({
+        id,
+        label,
+        family,
+        kind,
+        // The default face is also inside the site's sheet: a build that emits no file of its own goes on without.
+        sheet: id === DEFAULT_FONTS.main ? optionalFontSheet(id) : asset(id, 'css', '@font-face'),
+      })),
+    },
   },
 };
 

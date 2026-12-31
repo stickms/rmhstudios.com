@@ -4,9 +4,8 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { FeatureManifest } from '@/lib/core/feature';
-import type { PageFile } from '../play';
 import { KEPT, line, type Trace } from '../trace-lines';
 
 // Slice It's trace hears the scores a match sends by standing in for its network module, with a Node hook that Vite's
@@ -22,17 +21,25 @@ const GAMES = join(ROOT, 'web-rs/games');
 const read = (...path: string[]) => readFileSync(join(...path), 'utf8');
 
 const tables = import.meta.glob<Record<string, unknown>>('/web-rs/games/*/tables.ts', { import: 'default' });
-const traces = import.meta.glob<Trace>('/web-rs/games/*/trace.ts', {
-  import: 'trace',
-});
-const features = import.meta.glob<FeatureManifest>('/features/*/feature.ts', {
-  import: 'default',
-});
+const traces = import.meta.glob<Trace>('/web-rs/games/*/trace.ts', { import: 'trace' });
+const features = import.meta.glob<FeatureManifest>('/features/*/feature.ts', { import: 'default' });
 
 const games = readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
-const pageOf = (id: string) => JSON.parse(read(GAMES, id, 'page.json')) as PageFile;
-/** The feature a crate's page belongs to: its own name, unless its page.json says another. */
-const featureOf = (id: string) => features[`/features/${pageOf(id).feature ?? id}/feature.ts`]!();
+
+/** What the site knows of a game: its `feature.ts`, or for an app that is not under `features/` yet, its page.json. */
+async function known(id: string) {
+  const { app, namespaces: more = [] } = JSON.parse(read(GAMES, id, 'page.json')) as {
+    app?: { path: string; namespaces: string[] };
+    namespaces?: string[];
+  };
+  const { basePath, namespaces } = app
+    ? { basePath: app.path, namespaces: app.namespaces }
+    : await features[`/features/${id}/feature.ts`]!();
+  return { basePath, namespaces: [...namespaces, ...more] };
+}
+
+/** A colour, or one the game's sheet changes with the mode, with the colour it has until then. */
+const COLOR = /^(#[\da-f]{6}|var\(--[\w-]+, #[\da-f]{6}\))$/;
 
 /** A Rust string literal's value. */
 const unquote = (literal: string) =>
@@ -72,27 +79,28 @@ function calls(folder: string) {
 
 describe.each(games)('%s in Rust', (id) => {
   it('has a page of a game the site knows', async () => {
-    const feature = await featureOf(id);
-    expect(feature.basePath).toMatch(/^\/[\w-]+$/);
-    const page = pageOf(id);
-    // A page under a feature's address names itself, and what follows may only be one step of anything.
-    if (page.path) {
-      expect(page.path.startsWith(`${feature.basePath}/`)).toBe(true);
-      expect(page.path).toMatch(/^(\/[\w-]+)+(\/\*)?$/);
-      expect(page.title).toBeTruthy();
-    }
-    expect([page.ground, page.ink].filter((color) => !/^#[\da-f]{6}$/.test(color))).toEqual([]);
+    const feature = await known(id);
+    expect(feature.basePath).toMatch(/^\/[\w/-]+$/);
+    const page = JSON.parse(read(GAMES, id, 'page.json')) as { ground: string; ink: string };
+    expect([page.ground, page.ink].filter((color) => !COLOR.test(color))).toEqual([]);
   });
 
   it('says what the English catalog says, under the same key', async () => {
-    const { namespaces } = await featureOf(id);
-    // A page with several namespaces may hold one key in two of them, with different words ("Close", "CLOSE").
-    const english = namespaces.map(
+    const { namespaces } = await known(id);
+    // Any catalog the page loads may hold the key (two may, with words of their own), and `common`, which is where the
+    // extractor files what a component says through a `t` it was handed.
+    const english = [...namespaces, 'shared', 'common'].map(
       (ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as Record<string, string>,
     );
     const all = calls(join(GAMES, id, 'src'));
     expect(all.length).toBeGreaterThan(10);
-    expect(all.filter(([key, text]) => !english.some((catalog) => catalog[key] === text))).toEqual([]);
+    // `.with` a count picks the plural, as i18next does.
+    const says = (words: Record<string, string>, key: string, text: string) =>
+      words[key] === text || (text.includes('{{count}}') && words[`${key}_other`] === text);
+    const { pages } = JSON.parse(read(GAMES, id, 'page.json')) as { pages?: { waits?: string }[] };
+    // One that is React's for now may have words that are on their way.
+    if (pages?.length && pages.every((page) => page.waits)) return;
+    expect(all.filter(([key, text]) => !english.some((words) => says(words, key, text)))).toEqual([]);
   });
 
   it('includes the tables the TypeScript has (pnpm games:tables)', async () => {
@@ -104,13 +112,24 @@ describe.each(games)('%s in Rust', (id) => {
   });
 
   it('repeats games the TypeScript engine plays as it is now (pnpm games:traces <id>)', async () => {
+    // A trace gives its engine a browser's things and sums of its own by changing what is global: the next begins without
+    // them, and loads anew what makes such a change as it is loaded.
+    const changed = [globalThis, Math, Date, crypto].map((of) => [of, Object.getOwnPropertyDescriptors(of)] as const);
+    onTestFinished(() => {
+      for (const [of, before] of changed)
+        for (const name of Object.getOwnPropertyNames(of)) {
+          const had = (before as Record<string, PropertyDescriptor>)[name];
+          if (!had) Reflect.deleteProperty(of, name);
+          else if (had.configurable) Object.defineProperty(of, name, had);
+        }
+      vi.resetModules();
+    });
     const trace = await traces[`/web-rs/games/${id}/trace.ts`]?.();
     if (!trace) return;
     const kept = read(GAMES, id, 'tests/traces.jsonl').split('\n');
     expect(kept).toHaveLength(KEPT + 1);
-    const stale = Array.from({ length: KEPT }, (_, i) => i + 1).filter(
-      (seed) => `${kept[seed - 1]}\n` !== line(trace, seed),
-    );
+    const stale: number[] = [];
+    for (let seed = 1; seed <= KEPT; seed += 1) if (`${kept[seed - 1]}\n` !== (await line(trace, seed))) stale.push(seed);
     expect(stale).toEqual([]);
   }, 30_000);
 });

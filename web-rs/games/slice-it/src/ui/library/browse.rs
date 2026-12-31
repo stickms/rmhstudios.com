@@ -84,7 +84,7 @@ fn filtered(state: &mut State, cx: &mut Cx<Root>) {
     if filters.view == LibraryView::Table {
         pair(&mut query, "view", "table");
     }
-    cx.address(&query);
+    cx.address(&["?", &query].concat());
     state.polling = false;
     state.poll_turn += 1;
     load(state, cx, false);
