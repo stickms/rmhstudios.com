@@ -107,42 +107,6 @@ async function stories(world: World) {
   return { story: story(1), empty: story(41), after: `2026-02-10|${story(3)}` };
 }
 
-/** The member follows one story by each of the two lists, and nobody else any. */
-async function followed({ db, ids, seeded }: World) {
-  const members = Object.values(ids);
-  await db.query(`delete from news_story_follow where "userId" = any($1)`, [
-    members,
-  ]);
-  await db.query(
-    `delete from reading_subscription where "userId" = any($1) and kind = 'news_story'`,
-    [members],
-  );
-  await db.query(
-    `insert into news_story_follow ("storyId", "userId") select id, $2 from news_story where slug = $1`,
-    [seeded.story, ids.member],
-  );
-  await db.query(
-    `insert into reading_subscription (id, "userId", kind, target) values ($1, $2, 'news_story', $3) on conflict do nothing`,
-    [`${ids.member}-rs`, ids.member, seeded.empty],
-  );
-}
-
-const followRows = ({ ids }: World) => [
-  {
-    text: `select "storyId", "userId" from news_story_follow where "userId" = any($1) order by 1, 2`,
-    values: [Object.values(ids)],
-  },
-  {
-    text: `select "userId", target from reading_subscription where "userId" = any($1) and kind = 'news_story' order by 1, 2`,
-    values: [Object.values(ids)],
-  },
-];
-
-const storyPaths = ({ seeded }: World) =>
-  [seeded.story!, seeded.empty!, "nothing"].map(
-    (slug) => `/api/news/stories/${slug}/follow`,
-  );
-
 export const news: Domain = {
   name: "news",
   async seed(world) {
@@ -253,23 +217,6 @@ export const news: Domain = {
             "/api/news/discussion?slug=",
             `/api/news/discussion?slug=${"x".repeat(201)}`,
           ),
-    },
-    {
-      endpoint: "GET /api/news/stories/$slug/follow",
-      before: followed,
-      paths: (world) => storyPaths(world),
-    },
-    {
-      endpoint: "PUT /api/news/stories/$slug/follow",
-      before: followed,
-      rows: followRows,
-      paths: (world) => storyPaths(world),
-    },
-    {
-      endpoint: "DELETE /api/news/stories/$slug/follow",
-      before: followed,
-      rows: followRows,
-      paths: (world) => storyPaths(world),
     },
   ],
 };

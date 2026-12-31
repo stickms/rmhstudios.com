@@ -2,21 +2,22 @@
 //! and lists of what that takes in: posts without a description, conversations they do not hear of.
 
 use http::{Method, header};
-use serde::Serialize;
-use tokio_postgres::Row;
+use serde::{Deserialize, Serialize};
 
-use crate::cache::display_key;
+use super::preferences::profile_row;
+use crate::cache::{Keep, display_key};
 use crate::cursor::Cursor;
-use crate::db::{Sql, Tx};
+use crate::db::Sql;
+use crate::db::Tx;
 use crate::endpoint::{Cached, Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::id::cuid;
 use crate::js::{self, At, Cut};
-use crate::limit::{READ, WRITE};
+use crate::limit::{Limit, READ, WRITE};
 use crate::reply::{Json, Reply};
-use crate::upsert::{Column, Upsert, Val};
-use crate::valid::{No, boolean, integer, object, one_of};
+use crate::valid::{No, boolean, integer, object, one_of, trimmed};
 use crate::{people, posts, visible};
+use tokio_postgres::Row;
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
@@ -29,23 +30,30 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/settings/auto-delete", auto_delete).limit(READ),
         endpoint(Method::GET, "/api/settings/missing-alt-text", missing_alt_text).limit(READ),
         endpoint(Method::GET, "/api/settings/muted-conversations", muted_conversations).limit(READ),
+        endpoint(Method::GET, "/api/feed/signal", signals),
+        endpoint(Method::POST, "/api/feed/signal", record_signal).limit(Limit::new("feed-signal", 60.0, 60_000)),
+        endpoint(Method::DELETE, "/api/feed/signal", remove_signal),
         endpoint(Method::PUT, "/api/settings/auto-delete", set_auto_delete).limit(WRITE),
-        endpoint(Method::POST, "/api/settings/game-assists", set_game_assists).limit(WRITE),
+        endpoint(Method::GET, "/api/settings/blocked", blocked).limit(READ),
         endpoint(Method::GET, "/api/settings/leaderboard-privacy", leaderboard_privacy).limit(READ),
         endpoint(Method::PUT, "/api/settings/leaderboard-privacy", set_leaderboard_privacy).limit(WRITE),
+        endpoint(Method::GET, "/api/settings/playtime-privacy", playtime).limit(READ),
+        endpoint(Method::PUT, "/api/settings/playtime-privacy", set_playtime).limit(WRITE),
+        endpoint(Method::POST, "/api/settings/playtime-privacy", dismiss_playtime_notice).limit(WRITE),
         endpoint(Method::GET, "/api/settings/read-receipts", read_receipts).limit(READ),
         endpoint(Method::PUT, "/api/settings/read-receipts", set_read_receipts).limit(WRITE),
-        endpoint(Method::GET, "/api/settings/playtime-privacy", playtime_privacy).limit(READ),
-        endpoint(Method::PUT, "/api/settings/playtime-privacy", set_playtime_privacy).limit(WRITE),
-        endpoint(Method::POST, "/api/settings/playtime-privacy", dismiss_playtime_notice).limit(WRITE),
-        endpoint(Method::GET, "/api/settings/play-limits", play_limits).limit(READ),
-        endpoint(Method::POST, "/api/settings/play-limits", set_play_limits).limit(WRITE),
         endpoint(Method::GET, "/api/settings/play-limits/surfaces", risk_surfaces)
             .for_whom(Who::Anybody)
             .limit(READ)
             .cached(Cached::private(60)),
-        endpoint(Method::GET, "/api/settings/blocked", blocked).limit(READ),
         endpoint(Method::GET, "/api/settings/security/activity", security_activity).limit(READ),
+        endpoint(Method::GET, "/api/settings/security/activity/export", security_export).limit(Limit::new(
+            "security-activity-export",
+            10.0,
+            60_000,
+        )),
+        endpoint(Method::GET, "/api/settings/play-limits", play_limits).limit(READ),
+        endpoint(Method::POST, "/api/settings/play-limits", set_play_limits).limit(WRITE),
     ]
 }
 
@@ -421,146 +429,190 @@ async fn muted_conversations(ctx: Ctx, Conversation(cursor): Conversation) -> Re
     own(&MutedConversations { items: items.collect::<Result<_, Fail>>()?, next_cursor })
 }
 
-/* ── Writes, and what is read beside them ────────────────────────────────── */
-
-/// The member's own row of a table that has one for each.
-fn own_key(ctx: &Ctx) -> Result<[Column; 1], Fail> {
-    Ok([("userId", Val::text(&ctx.me()?.id))])
+/// Whom and what they want less of in their feed, or more, as Node keeps it.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Signals {
+    less_authors: Vec<String>,
+    muted_tags: Vec<String>,
+    followed_tags: Vec<String>,
 }
 
-/// Writes columns of the member's profile, which is made if there is none.
-async fn set_profile(ctx: &Ctx, set: &[Column], returning: &'static str) -> Result<Row, Fail> {
-    Upsert {
-        table: "user_profile",
-        key: &own_key(ctx)?,
-        create_only: &[("id", Val::text(&cuid()))],
-        set,
-        updated_at: true,
-        returning,
-    }
-    .run(&ctx.db, "userProfile.set")
-    .await
+async fn signals(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let load = async || {
+        let mut signals = Signals::default();
+        for row in &ctx
+            .db
+            .all("feedSignal.own", r#"select kind, "targetId" from feed_signal where "userId" = $1"#, &[me])
+            .await?
+        {
+            match row.try_get(0)? {
+                "less_author" => signals.less_authors.push(row.try_get(1)?),
+                "mute_tag" => signals.muted_tags.push(row.try_get(1)?),
+                "follow_tag" => signals.followed_tags.push(row.try_get(1)?),
+                _ => {}
+            }
+        }
+        Ok(signals)
+    };
+    Reply::json(&*ctx.cache.get(&format!("feed-signals:{me}"), Keep::ms(60_000).here(), load).await?)
 }
 
+/// `3`, `6`, `12` or `24` months, or `null` to switch it off.
 struct NewAutoDelete(Option<i32>);
 
 impl Input for NewAutoDelete {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let fields = object(given.body)?;
-        fields.get("months").ok_or(No)?;
-        let months = fields.nullable("months", |value| {
-            let value = value.as_f64().ok_or(No)?;
-            [3, 6, 12, 24].into_iter().find(|months| f64::from(*months) == value).ok_or(No)
+        let months = object(given.body)?.must("months", |value| {
+            if value.is_null() {
+                return Ok(None);
+            }
+            let months = value.as_f64().filter(|months| [3.0, 6.0, 12.0, 24.0].contains(months)).ok_or(No)?;
+            Ok(Some(months as i32))
         })?;
-        Ok(NewAutoDelete(months.flatten()))
+        Ok(NewAutoDelete(months))
     }
 }
 
-async fn set_auto_delete(ctx: Ctx, NewAutoDelete(months): NewAutoDelete) -> Result<Json<AutoDelete>, Fail> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AutoDeleteSetting {
+    months: Option<i32>,
+    last_run_at: Option<At>,
+}
+
+async fn set_auto_delete(ctx: Ctx, NewAutoDelete(months): NewAutoDelete) -> Result<Json<AutoDeleteSetting>, Fail> {
     let me = &ctx.me()?.id;
     match months {
         None => {
-            ctx.db.all("postAutoDelete.off", r#"delete from post_auto_delete where "userId" = $1"#, &[me]).await?;
+            let sql = r#"delete from post_auto_delete where "userId" = $1 returning "userId""#;
+            ctx.db.all("postAutoDelete.off", sql, &[me]).await?;
         }
-        // A changed window applies at the next run.
+        // A changed window is applied at the next run, not twenty hours after it.
         Some(months) => {
             let sql = r#"insert into post_auto_delete ("userId", months, "updatedAt") values ($1, $2, $3)
-                on conflict ("userId") do update set months = $2, "lastRunAt" = null, "updatedAt" = $3"#;
-            ctx.db.all("postAutoDelete.set", sql, &[me, &months, &At::now()]).await?;
+                on conflict ("userId") do update set months = $2, "lastRunAt" = null, "updatedAt" = $3
+                returning "userId""#;
+            ctx.db.one("postAutoDelete.set", sql, &[me, &months, &At::now()]).await?;
         }
     }
     let sql = r#"select months, "lastRunAt" from post_auto_delete where "userId" = $1"#;
-    let (months, last_run_at) = match ctx.db.one("postAutoDelete.own", sql, &[me]).await? {
-        Some(row) => (Some(row.try_get(0)?), row.try_get(1)?),
-        None => (None, None),
-    };
-    Ok(Json(AutoDelete { months, last_run_at, eligible: None }))
+    Ok(Json(match ctx.db.one("postAutoDelete.own", sql, &[me]).await? {
+        Some(row) => AutoDeleteSetting { months: Some(row.try_get(0)?), last_run_at: row.try_get(1)? },
+        None => AutoDeleteSetting { months: None, last_run_at: None },
+    }))
 }
 
-/// `assistPatchSchema`: what is left out stays.
-struct NewAssists {
-    hold_to_press: Option<bool>,
-    speed_floor: Option<f64>,
-    calm_visuals: Option<bool>,
-    color_safe: Option<bool>,
-    no_timed_input: Option<bool>,
+/// A page of whom the member blocked or muted.
+struct Listed {
+    muted: bool,
+    filter: String,
+    after: Option<String>,
 }
 
-impl Input for NewAssists {
-    const BODY: bool = true;
+impl Input for Listed {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let fields = object(given.body)?;
-        Ok(NewAssists {
-            hold_to_press: fields.maybe("holdToPress", boolean)?,
-            speed_floor: fields
-                .maybe("speedFloor", |value| value.as_f64().filter(|speed| (0.5..=1.0).contains(speed)).ok_or(No))?,
-            calm_visuals: fields.maybe("calmVisuals", boolean)?,
-            color_safe: fields.maybe("colorSafe", boolean)?,
-            no_timed_input: fields.maybe("noTimedInput", boolean)?,
-        })
+        let query = given.query;
+        let tab = query.one_of("tab", &["blocked", "muted"])?;
+        let filter = query.trimmed("q", 0..=64)?.unwrap_or_default();
+        // A leading `@` is a handle's.
+        let filter = filter.strip_prefix('@').unwrap_or(filter).to_owned();
+        let after = query.text("after", 1..=200)?.map(str::to_owned);
+        Ok(Listed { muted: tab == Some("muted"), filter, after })
     }
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct SetAssists {
-    assists: AssistsNow,
-    honoured_by: Vec<String>,
+struct ListedPage {
+    tab: &'static str,
+    items: Vec<ListedPerson>,
+    next_cursor: Option<String>,
+    counts: Counted,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct AssistsNow {
-    hold_to_press: bool,
-    speed_floor: f64,
-    calm_visuals: bool,
-    color_safe: bool,
-    no_timed_input: bool,
+struct ListedPerson {
+    user_id: String,
+    deleted: bool,
+    name: Option<String>,
+    handle: Option<String>,
+    image: Option<String>,
+    since: At,
+    expires_at: Option<At>,
 }
 
-async fn set_game_assists(ctx: Ctx, new: NewAssists) -> Result<Json<SetAssists>, Fail> {
-    let sql = r#"select "holdToPress", "speedFloorPerMille", "calmVisuals", "colorSafe", "noTimedInput"
-        from game_assist_preference where "userId" = $1"#;
-    let mut now = match ctx.db.one("gameAssistPreference.own", sql, &[&ctx.me()?.id]).await? {
-        Some(row) => AssistsNow {
-            hold_to_press: row.try_get(0)?,
-            speed_floor: (f64::from(row.try_get::<_, i32>(1)?) / 1000.0).clamp(0.5, 1.0),
-            calm_visuals: row.try_get(2)?,
-            color_safe: row.try_get(3)?,
-            no_timed_input: row.try_get(4)?,
-        },
-        None => AssistsNow {
-            hold_to_press: false,
-            speed_floor: 1.0,
-            calm_visuals: false,
-            color_safe: false,
-            no_timed_input: false,
-        },
+#[derive(Serialize)]
+struct Counted {
+    blocked: i64,
+    muted: i64,
+}
+
+const PEOPLE_PAGE: usize = 50;
+
+async fn blocked(ctx: Ctx, asked: Listed) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let after = Cursor::of(asked.after.as_deref())?;
+    let (table, owner, other, ends) = if asked.muted {
+        ("user_mute", r#""muterId""#, r#""mutedId""#, r#"t."expiresAt""#)
+    } else {
+        ("user_block", r#""blockerId""#, r#""blockedId""#, r#"null::timestamp"#)
     };
-    now.hold_to_press = new.hold_to_press.unwrap_or(now.hold_to_press);
-    now.speed_floor = new.speed_floor.unwrap_or(now.speed_floor);
-    now.calm_visuals = new.calm_visuals.unwrap_or(now.calm_visuals);
-    now.color_safe = new.color_safe.unwrap_or(now.color_safe);
-    now.no_timed_input = new.no_timed_input.unwrap_or(now.no_timed_input);
-    Upsert {
-        table: "game_assist_preference",
-        key: &own_key(&ctx)?,
-        create_only: &[],
-        set: &[
-            ("holdToPress", Val::Bool(now.hold_to_press)),
-            // `Math.round`, of a number that is above nothing.
-            ("speedFloorPerMille", Val::Int(Some((now.speed_floor * 1000.0 + 0.5).floor() as i32))),
-            ("calmVisuals", Val::Bool(now.calm_visuals)),
-            ("colorSafe", Val::Bool(now.color_safe)),
-            ("noTimedInput", Val::Bool(now.no_timed_input)),
-        ],
-        updated_at: true,
-        returning: r#""userId""#,
+    let mut sql = Sql::new(&format!(
+        r#"select t.id, t."createdAt", {ends}, u.id, u.name, u.handle, coalesce(up."displayName", u.name),
+            coalesce(up."customImage", u.image)
+        from {table} t join "user" u on u.id = t.{other} left join user_profile up on up."userId" = u.id
+        where t.{owner} = "#
+    ));
+    let user = sql.arg(me.clone());
+    sql.push(&user);
+    if let Some(after) = &after {
+        after.before(&mut sql, "t");
     }
-    .run(&ctx.db, "gameAssistPreference.upsert")
-    .await?;
-    Ok(Json(SetAssists { assists: now, honoured_by: ctx.build.assisted_games.clone() }))
+    let now = At::now();
+    if asked.muted {
+        let now = sql.arg(now);
+        sql.push(&format!(r#" and (t."expiresAt" is null or t."expiresAt" > {now})"#));
+    }
+    if !asked.filter.is_empty() {
+        // `startsWith`, without case. Node gives `like` the text as it came, so `%` and `_` stand for others here too.
+        let starts = sql.arg(format!("{}%", asked.filter));
+        sql.push(&format!(
+            r#" and (u.name ilike {starts} or u.handle ilike {starts} or up."displayName" ilike {starts})"#
+        ));
+    }
+    let most = sql.arg(PEOPLE_PAGE as i64 + 1);
+    sql.push(&format!(r#" order by t."createdAt" desc, t.id desc limit {most}"#));
+    let rows = sql.all(&ctx.db, "userBlock.listed").await?;
+    let shown = &rows[..rows.len().min(PEOPLE_PAGE)];
+    let next_cursor = match shown.last().filter(|_| rows.len() > PEOPLE_PAGE) {
+        Some(last) => Some(Cursor::write(last.try_get(1)?, last.try_get(0)?)),
+        None => None,
+    };
+    let person = |row: &tokio_postgres::Row| {
+        let user_id: String = row.try_get(3)?;
+        let (raw, handle): (Option<String>, Option<String>) = (row.try_get(4)?, row.try_get(5)?);
+        // A deleted account shows nothing of itself. The id stays, which undoing needs.
+        let deleted = user_id == "deleted-user" || (raw.as_deref() == Some("Deleted user") && handle.is_none());
+        let (since, expires_at) = (row.try_get(1)?, row.try_get(2)?);
+        Ok::<_, Fail>(if deleted {
+            ListedPerson { user_id, deleted, name: None, handle: None, image: None, since, expires_at }
+        } else {
+            let (name, image) = (row.try_get(6)?, row.try_get(7)?);
+            ListedPerson { user_id, deleted, name, handle, image, since, expires_at }
+        })
+    };
+    let items = shown.iter().map(person).collect::<Result<Vec<_>, _>>()?;
+    let sql = r#"select (select count(*) from user_block where "blockerId" = $1),
+        (select count(*) from user_mute where "muterId" = $1 and ("expiresAt" is null or "expiresAt" > $2))"#;
+    let row = ctx.db.one("userBlock.counts", sql, &[me, &now]).await?;
+    let row = row.ok_or_else(|| Fail::broke("no counts"))?;
+    let counts = Counted { blocked: row.try_get(0)?, muted: row.try_get(1)? };
+    let tab = if asked.muted { "muted" } else { "blocked" };
+    own(&ListedPage { tab, items, next_cursor, counts })
 }
 
 #[derive(Serialize)]
@@ -574,6 +626,7 @@ async fn leaderboard_privacy(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     own(&Hidden { hidden: row.map_or(Ok(false), |row| row.try_get(0))? })
 }
 
+/// `{ hidden }` and nothing else.
 struct NewHidden(bool);
 
 impl Input for NewHidden {
@@ -584,46 +637,12 @@ impl Input for NewHidden {
 }
 
 async fn set_leaderboard_privacy(ctx: Ctx, NewHidden(hidden): NewHidden) -> Result<Json<Hidden>, Fail> {
-    let set = [("hideFromLeaderboards", Val::Bool(hidden))];
-    let row = set_profile(&ctx, &set, r#""hideFromLeaderboards""#).await?;
+    let mut row = profile_row(&ctx.me()?.id);
+    row.set("hideFromLeaderboards", hidden);
+    let returning = r#""hideFromLeaderboards""#;
+    let row = row.run(&ctx.db, "userProfile.setLeaderboardPrivacy", "user_profile", r#""userId""#, returning).await?;
     ctx.cache.drop_key("leaderboard:hidden-users").await;
     Ok(Json(Hidden { hidden: row.try_get(0)? }))
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Receipts {
-    read_receipts: bool,
-    typing_indicators: bool,
-}
-
-async fn read_receipts(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
-    let sql = r#"select "readReceipts", "typingIndicators" from user_profile where "userId" = $1"#;
-    own(&match ctx.db.one("userProfile.receipts", sql, &[&ctx.me()?.id]).await? {
-        Some(row) => Receipts { read_receipts: row.try_get(0)?, typing_indicators: row.try_get(1)? },
-        None => Receipts { read_receipts: true, typing_indicators: true },
-    })
-}
-
-struct NewReceipts(Vec<Column>);
-
-impl Input for NewReceipts {
-    const BODY: bool = true;
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let fields = object(given.body)?;
-        let mut set = Vec::new();
-        for name in ["readReceipts", "typingIndicators"] {
-            if let Some(on) = fields.maybe(name, boolean)? {
-                set.push((name, Val::Bool(on)));
-            }
-        }
-        if set.is_empty() { Err(Invalid::Body) } else { Ok(NewReceipts(set)) }
-    }
-}
-
-async fn set_read_receipts(ctx: Ctx, NewReceipts(set): NewReceipts) -> Result<Json<Receipts>, Fail> {
-    let row = set_profile(&ctx, &set, r#""readReceipts", "typingIndicators""#).await?;
-    Ok(Json(Receipts { read_receipts: row.try_get(0)?, typing_indicators: row.try_get(1)? }))
 }
 
 #[derive(Serialize)]
@@ -635,21 +654,19 @@ struct Playtime {
 
 const PLAYTIME: [&str; 3] = ["public", "followers", "private"];
 
-async fn playtime_now(ctx: &Ctx) -> Result<Playtime, Fail> {
-    let sql = r#"select "playtimePrivacy", "playtimeNoticeDismissedAt" from "user" where id = $1"#;
-    let row = ctx.db.one("user.playtimeSettings", sql, &[&ctx.me()?.id]).await?;
-    let (stored, dismissed): (Option<String>, Option<At>) = match &row {
+async fn playtime_of(ctx: &Ctx) -> Result<Playtime, Fail> {
+    let sql = r#"select "playtimePrivacy"::text, "playtimeNoticeDismissedAt" from "user" where id = $1"#;
+    let row = ctx.db.one("user.playtimePrivacy", sql, &[&ctx.me()?.id]).await?;
+    let (privacy, dismissed): (Option<String>, Option<At>) = match &row {
         Some(row) => (row.try_get(0)?, row.try_get(1)?),
         None => (None, None),
     };
-    Ok(Playtime {
-        playtime_privacy: PLAYTIME.into_iter().find(|known| stored.as_deref() == Some(known)).unwrap_or("public"),
-        notice_dismissed: dismissed.is_some(),
-    })
+    let playtime_privacy = PLAYTIME.into_iter().find(|known| privacy.as_deref() == Some(*known)).unwrap_or("public");
+    Ok(Playtime { playtime_privacy, notice_dismissed: dismissed.is_some() })
 }
 
-async fn playtime_privacy(ctx: Ctx, (): ()) -> Result<Json<Playtime>, Fail> {
-    Ok(Json(playtime_now(&ctx).await?))
+async fn playtime(ctx: Ctx, (): ()) -> Result<Json<Playtime>, Fail> {
+    Ok(Json(playtime_of(&ctx).await?))
 }
 
 struct NewPlaytime(&'static str);
@@ -661,11 +678,11 @@ impl Input for NewPlaytime {
     }
 }
 
-async fn set_playtime_privacy(ctx: Ctx, NewPlaytime(who): NewPlaytime) -> Result<Json<Playtime>, Fail> {
+async fn set_playtime(ctx: Ctx, NewPlaytime(privacy): NewPlaytime) -> Result<Json<Playtime>, Fail> {
     let sql = r#"update "user" set "playtimePrivacy" = $2, "updatedAt" = $3 where id = $1 returning id"#;
-    let row = ctx.db.one("user.setPlaytimePrivacy", sql, &[&ctx.me()?.id, &who, &At::now()]).await?;
+    let row = ctx.db.one("user.setPlaytimePrivacy", sql, &[&ctx.me()?.id, &privacy, &At::now()]).await?;
     row.ok_or_else(|| Fail::broke("the member is gone"))?;
-    Ok(Json(playtime_now(&ctx).await?))
+    Ok(Json(playtime_of(&ctx).await?))
 }
 
 struct Dismiss;
@@ -682,7 +699,306 @@ async fn dismiss_playtime_notice(ctx: Ctx, Dismiss: Dismiss) -> Result<Json<Play
     let sql = r#"update "user" set "playtimeNoticeDismissedAt" = $2, "updatedAt" = $2 where id = $1 returning id"#;
     let row = ctx.db.one("user.dismissPlaytimeNotice", sql, &[&ctx.me()?.id, &At::now()]).await?;
     row.ok_or_else(|| Fail::broke("the member is gone"))?;
-    Ok(Json(playtime_now(&ctx).await?))
+    Ok(Json(playtime_of(&ctx).await?))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Receipts {
+    read_receipts: bool,
+    typing_indicators: bool,
+}
+
+async fn read_receipts(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let sql = r#"select "readReceipts", "typingIndicators" from user_profile where "userId" = $1"#;
+    let row = ctx.db.one("userProfile.receipts", sql, &[&ctx.me()?.id]).await?;
+    own(&match row {
+        Some(row) => Receipts { read_receipts: row.try_get(0)?, typing_indicators: row.try_get(1)? },
+        None => Receipts { read_receipts: true, typing_indicators: true },
+    })
+}
+
+struct NewReceipts(Option<bool>, Option<bool>);
+
+impl Input for NewReceipts {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let new = NewReceipts(fields.maybe("readReceipts", boolean)?, fields.maybe("typingIndicators", boolean)?);
+        if new.0.is_none() && new.1.is_none() { Err(Invalid::Body) } else { Ok(new) }
+    }
+}
+
+async fn set_read_receipts(ctx: Ctx, NewReceipts(read, typing): NewReceipts) -> Result<Json<Receipts>, Fail> {
+    let mut row = profile_row(&ctx.me()?.id);
+    if let Some(read) = read {
+        row.set("readReceipts", read);
+    }
+    if let Some(typing) = typing {
+        row.set("typingIndicators", typing);
+    }
+    let returning = r#""readReceipts", "typingIndicators""#;
+    let row = row.run(&ctx.db, "userProfile.setReceipts", "user_profile", r#""userId""#, returning).await?;
+    Ok(Json(Receipts { read_receipts: row.try_get(0)?, typing_indicators: row.try_get(1)? }))
+}
+
+/// Whether the member shut themselves out of everything with stakes. A cool-off hides nothing.
+async fn risk_surfaces(ctx: Ctx, (): ()) -> Result<Json<Hidden>, Fail> {
+    let Some(me) = ctx.member() else { return Ok(Json(Hidden { hidden: false })) };
+    let sql = r#"select "selfExcludedUntil" from user_play_limits where "userId" = $1"#;
+    let until: Option<At> = match ctx.db.one("userPlayLimits.excluded", sql, &[&me.id]).await? {
+        Some(row) => row.try_get(0)?,
+        None => None,
+    };
+    Ok(Json(Hidden { hidden: until.is_some_and(|until| until > At::now()) }))
+}
+
+/// What a member can have happen to their account (`SECURITY_EVENT_KINDS`), by what they filter for.
+const SIGN_INS: [&str; 6] = [
+    "sign_in",
+    "sign_in_new_device",
+    "sign_out",
+    "session_revoked",
+    "other_sessions_revoked",
+    "account_secured_by_admin",
+];
+const METHODS: [&str; 11] = [
+    "method_connected",
+    "method_removed",
+    "account_merged",
+    "passkey_added",
+    "passkey_removed",
+    "password_changed",
+    "password_reset_requested",
+    "password_reset_completed",
+    "two_factor_enabled",
+    "two_factor_disabled",
+    "backup_codes_regenerated",
+];
+const ACCOUNT: [&str; 4] = ["email_changed", "handle_changed", "deletion_scheduled", "deletion_cancelled"];
+
+fn event_kinds(filter: Option<&str>) -> Vec<&'static str> {
+    match filter {
+        Some("sign-ins") => SIGN_INS.to_vec(),
+        Some("methods") => METHODS.to_vec(),
+        Some("account") => ACCOUNT.to_vec(),
+        _ => SIGN_INS.iter().chain(&METHODS).chain(&ACCOUNT).copied().collect(),
+    }
+}
+
+struct Events {
+    before: Option<i64>,
+    filter: Option<&'static str>,
+}
+
+impl Input for Events {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let digits = |text: &str| (1..=18).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_digit());
+        let before = match given.query.last("cursor") {
+            Some(cursor) => Some(cursor.parse().ok().filter(|_| digits(cursor)).ok_or(Invalid::Query)?),
+            None => None,
+        };
+        let filter = given.query.one_of("filter", &["all", "sign-ins", "methods", "account"])?;
+        Ok(Events { before, filter })
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EventPage {
+    items: Vec<SecurityEvent>,
+    next_cursor: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SecurityEvent {
+    id: String,
+    kind: String,
+    device: Option<String>,
+    created_at: At,
+    this_device: bool,
+    same_network: Option<bool>,
+    detail: Option<Detail>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Detail {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    provider_id: Option<Cut>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    provider_ids: Option<Vec<Cut>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    old_handle: Option<Cut>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    new_handle: Option<Cut>,
+}
+
+const MOST_DETAIL: usize = 80;
+
+fn said(value: Option<&js::Json>) -> Option<&str> {
+    value.and_then(js::Json::as_str).filter(|text| !text.is_empty())
+}
+
+/// `sanitizeDetail`: the four things a detail may say, each cut short.
+fn detail(stored: &js::Json) -> Result<Option<Detail>, Fail> {
+    let cut = |text: Option<&str>| text.map(|text| Cut::at(text, MOST_DETAIL)).transpose();
+    let ids = stored.get("providerIds").and_then(js::Json::as_array).unwrap_or_default();
+    let ids = ids.iter().filter_map(|id| said(Some(id))).take(10).map(|id| Cut::at(id, MOST_DETAIL));
+    let ids = ids.collect::<Result<Vec<_>, _>>()?;
+    let detail = Detail {
+        provider_id: cut(said(stored.get("providerId")))?,
+        provider_ids: Some(ids).filter(|ids| !ids.is_empty()),
+        old_handle: cut(said(stored.get("oldHandle")))?,
+        new_handle: cut(said(stored.get("newHandle")))?,
+    };
+    let empty = detail.provider_id.is_none()
+        && detail.provider_ids.is_none()
+        && detail.old_handle.is_none()
+        && detail.new_handle.is_none();
+    Ok((!empty).then_some(detail))
+}
+
+const EVENTS_PAGE: usize = 30;
+
+async fn security_activity(ctx: Ctx, asked: Events) -> Result<Json<EventPage>, Fail> {
+    let me = &ctx.me()?.id;
+    let session = ctx.known.as_ref().map(|known| known.session.id.clone()).filter(|id| !id.is_empty());
+    let mut sql = Sql::new(
+        r#"select id, kind, device, "createdAt", "sessionId", "ipHash", detail from security_event where "userId" = "#,
+    );
+    let (user, kinds) = (sql.arg(me.clone()), sql.arg(event_kinds(asked.filter)));
+    sql.push(&format!("{user} and kind = any({kinds})"));
+    if let Some(before) = asked.before {
+        let before = sql.arg(before);
+        sql.push(&format!(" and id < {before}"));
+    }
+    let most = sql.arg(EVENTS_PAGE as i64 + 1);
+    sql.push(&format!(" order by id desc limit {most}"));
+    let rows = sql.all(&ctx.db, "securityEvent.page").await?;
+    let network: Option<String> = match &session {
+        Some(session) => {
+            let sql = r#"select "ipHash" from "session" where id = $1 and "userId" = $2"#;
+            let row = ctx.db.one("session.ipHash", sql, &[session, me]).await?;
+            row.map_or(Ok::<_, Fail>(None), |row| Ok(row.try_get(0)?))?
+        }
+        None => None,
+    };
+    let page = &rows[..rows.len().min(EVENTS_PAGE)];
+    let next_cursor = match page.last().filter(|_| rows.len() > EVENTS_PAGE) {
+        Some(last) => Some(last.try_get::<_, i64>(0)?.to_string()),
+        None => None,
+    };
+    let event = |row: &tokio_postgres::Row| {
+        let of: Option<String> = row.try_get(4)?;
+        let ip: Option<String> = row.try_get(5)?;
+        let same_network = match (&network, &ip) {
+            (Some(now), Some(then)) if !now.is_empty() && !then.is_empty() => Some(now == then),
+            _ => None,
+        };
+        Ok::<_, Fail>(SecurityEvent {
+            id: row.try_get::<_, i64>(0)?.to_string(),
+            kind: row.try_get(1)?,
+            device: row.try_get(2)?,
+            created_at: row.try_get(3)?,
+            this_device: session.is_some() && of == session,
+            same_network,
+            detail: detail(&row.try_get::<_, Option<js::Json>>(6)?.unwrap_or_default())?,
+        })
+    };
+    Ok(Json(EventPage { items: page.iter().map(event).collect::<Result<_, _>>()?, next_cursor }))
+}
+
+/// `csvCell`: a spreadsheet runs a cell that begins like a formula, and this keeps it text.
+fn csv_cell(value: &str) -> String {
+    let mut cell = value.to_owned();
+    if cell.starts_with(['=', '+', '-', '@', '\t', '\r']) {
+        cell.insert(0, '\'');
+    }
+    if cell.contains(['"', ',', '\r', '\n']) { format!("\"{}\"", cell.replace('"', "\"\"")) } else { cell }
+}
+
+/// `describeDetail`.
+fn described(stored: &js::Json) -> String {
+    let cut = |text: &str| js::head(text, MOST_DETAIL).to_owned();
+    let ids = stored.get("providerIds").and_then(js::Json::as_array).unwrap_or_default();
+    let ids: Vec<String> = ids.iter().filter_map(|id| said(Some(id))).take(10).map(cut).collect();
+    let one = |key: &str, label: &str| said(stored.get(key)).map(|text| format!("{label}={}", cut(text)));
+    let parts = [
+        one("providerId", "provider"),
+        (!ids.is_empty()).then(|| format!("providers={}", ids.join("|"))),
+        one("oldHandle", "old_handle"),
+        one("newHandle", "new_handle"),
+    ];
+    parts.into_iter().flatten().collect::<Vec<_>>().join("; ")
+}
+
+async fn security_export(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let sql = r#"select "createdAt", kind, device, detail from security_event where "userId" = $1
+        order by id desc limit 20000"#;
+    let rows = ctx.db.all("securityEvent.export", sql, &[&ctx.me()?.id]).await?;
+    let mut csv = "time,event,device,detail\r\n".to_owned();
+    for row in &rows {
+        let at: At = row.try_get(0)?;
+        let (kind, device): (String, Option<String>) = (row.try_get(1)?, row.try_get(2)?);
+        let detail = row.try_get::<_, Option<js::Json>>(3)?.unwrap_or_default();
+        let cells = [at.to_string(), kind, device.unwrap_or_default(), described(&detail)];
+        csv.push_str(&cells.map(|cell| csv_cell(&cell)).join(","));
+        csv.push_str("\r\n");
+    }
+    let mut reply = Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: csv.into() };
+    reply = reply
+        .header(header::CONTENT_TYPE, "text/csv; charset=utf-8")
+        .header(header::CONTENT_DISPOSITION, "attachment; filename=\"security-activity.csv\"")
+        .header(header::CACHE_CONTROL, "private, no-store");
+    Ok(reply)
+}
+
+/// Whom or which tag a signal is about.
+struct Signal {
+    kind: &'static str,
+    target: String,
+}
+
+impl Input for Signal {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let kind = fields.must("kind", one_of(&["less_author", "mute_tag", "follow_tag"]))?;
+        let target = fields.must("targetId", trimmed(1..=64))?;
+        // A tag is kept as `normalizeTag` writes it.
+        let target = match kind {
+            "less_author" => target.to_owned(),
+            _ => {
+                let tag = js::trim(target);
+                js::head(&tag.strip_prefix('#').unwrap_or(tag).to_lowercase(), 64).to_owned()
+            }
+        };
+        Ok(Signal { kind, target })
+    }
+}
+
+#[derive(Serialize)]
+struct Recorded {
+    ok: bool,
+}
+
+async fn record_signal(ctx: Ctx, signal: Signal) -> Result<Json<Recorded>, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = r#"insert into feed_signal ("userId", kind, "targetId") values ($1, $2, $3)
+        on conflict ("userId", kind, "targetId") do nothing returning kind"#;
+    ctx.db.all("feedSignal.record", sql, &[me, &signal.kind, &signal.target]).await?;
+    ctx.cache.drop_key(&format!("feed-signals:{me}")).await;
+    Ok(Json(Recorded { ok: true }))
+}
+
+async fn remove_signal(ctx: Ctx, signal: Signal) -> Result<Json<Recorded>, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = r#"delete from feed_signal where "userId" = $1 and kind = $2 and "targetId" = $3 returning kind"#;
+    ctx.db.all("feedSignal.remove", sql, &[me, &signal.kind, &signal.target]).await?;
+    ctx.cache.drop_key(&format!("feed-signals:{me}")).await;
+    Ok(Json(Recorded { ok: true }))
 }
 
 /* ── Play limits (`lib/economy/play-limits.ts`, `spend-budget.ts`) ───────── */
@@ -733,6 +1049,7 @@ struct Limits {
 
 const LIMITS: &str = r#"select "dailyCoinCap", "pendingCap", "pendingCapAt", "selfExcludedUntil", "coolOffUntil"
     from user_play_limits where "userId" = $1"#;
+
 const BUDGET: &str = r#"select "monthlySpendCap", "pendingSpendCap", "pendingSpendCapAt"
     from user_play_limits where "userId" = $1"#;
 
@@ -942,276 +1259,6 @@ async fn set_play_limits(ctx: Ctx, change: LimitChange) -> Result<Json<PlayLimit
     tx.commit().await?;
     let staked = staked_today(&ctx, me, now).await?;
     Ok(Json(play_view(&next, staked, spend_budget(&ctx, me, now).await?, now)))
-}
-
-#[derive(Serialize)]
-struct Surfaces {
-    hidden: bool,
-}
-
-async fn risk_surfaces(ctx: Ctx, (): ()) -> Result<Json<Surfaces>, Fail> {
-    let mut hidden = false;
-    if let Some(member) = ctx.member() {
-        let sql = r#"select "selfExcludedUntil" from user_play_limits where "userId" = $1"#;
-        let row = ctx.db.one("userPlayLimits.excluded", sql, &[&member.id]).await?;
-        let until: Option<At> = row.map_or(Ok(None), |row| row.try_get(0))?;
-        hidden = until.is_some_and(|until| until > At::now());
-    }
-    Ok(Json(Surfaces { hidden }))
-}
-
-/* ── Blocked and muted (`lib/moderation/blocked-muted.server.ts`) ────────── */
-
-struct Listed {
-    muted: bool,
-    q: Option<String>,
-    after: Option<String>,
-}
-
-impl Input for Listed {
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let query = given.query;
-        Ok(Listed {
-            muted: query.one_of("tab", &["blocked", "muted"])? == Some("muted"),
-            q: query.trimmed("q", 0..=64)?.map(str::to_owned),
-            after: query.text("after", 1..=200)?.map(str::to_owned),
-        })
-    }
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct BlockedPage {
-    tab: &'static str,
-    items: Vec<BlockedRow>,
-    next_cursor: Option<String>,
-    counts: Counts,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct BlockedRow {
-    user_id: String,
-    deleted: bool,
-    name: Option<String>,
-    handle: Option<String>,
-    image: Option<String>,
-    since: At,
-    expires_at: Option<At>,
-}
-
-#[derive(Serialize)]
-struct Counts {
-    blocked: i64,
-    muted: i64,
-}
-
-async fn blocked(ctx: Ctx, asked: Listed) -> Result<Reply, Fail> {
-    const PAGE: usize = 50;
-    let me = &ctx.me()?.id;
-    let cursor = Cursor::of(asked.after.as_deref())?;
-    let (table, owner, other, expires) = if asked.muted {
-        ("user_mute", "muterId", "mutedId", r#"b."expiresAt""#)
-    } else {
-        ("user_block", "blockerId", "blockedId", "null::timestamp")
-    };
-    let mut sql = Sql::new(&format!(
-        r#"select b.id, b."createdAt", {expires}, u.id, u.name, coalesce(up."displayName", u.name),
-            coalesce(up."customImage", u.image), u.handle
-        from {table} b join "user" u on u.id = b."{other}" left join user_profile up on up."userId" = u.id"#
-    ));
-    let user = sql.arg(me.clone());
-    sql.push(&format!(r#" where b."{owner}" = {user}"#));
-    if let Some(cursor) = &cursor {
-        cursor.before(&mut sql, "b");
-    }
-    let text = asked.q.as_deref().map(|q| q.strip_prefix('@').unwrap_or(q)).filter(|q| !q.is_empty());
-    if let Some(text) = text {
-        // Node does not escape what is typed, so `%` and `_` stand for anything.
-        let starts = sql.arg(format!("{text}%"));
-        sql.push(&format!(
-            r#" and (u.name ilike {starts} or u.handle ilike {starts} or up."displayName" ilike {starts})"#
-        ));
-    }
-    if asked.muted {
-        let now = sql.arg(At::now());
-        sql.push(&format!(r#" and (b."expiresAt" is null or b."expiresAt" > {now})"#));
-    }
-    sql.push(&format!(r#" order by b."createdAt" desc, b.id desc limit {}"#, PAGE + 1));
-    let found = sql.all(&ctx.db, "userBlock.list").await?;
-    let mut items = Vec::new();
-    let mut last = None;
-    for row in found.iter().take(PAGE) {
-        let (since, id, handle): (At, String, Option<String>) = (row.try_get(1)?, row.try_get(3)?, row.try_get(7)?);
-        last = Some((since, row.try_get::<_, String>(0)?));
-        let account: Option<&str> = row.try_get(4)?;
-        // A deleted account shows nothing of itself.
-        let deleted = id == "deleted-user" || (account == Some("Deleted user") && handle.is_none());
-        let (name, handle, image) =
-            if deleted { (None, None, None) } else { (row.try_get(5)?, handle, row.try_get(6)?) };
-        items.push(BlockedRow { user_id: id, deleted, name, handle, image, since, expires_at: row.try_get(2)? });
-    }
-    let sql = r#"select (select count(*) from user_block where "blockerId" = $1),
-        (select count(*) from user_mute where "muterId" = $1 and ("expiresAt" is null or "expiresAt" > $2))"#;
-    let row = ctx.db.one("userBlock.counts", sql, &[me, &At::now()]).await?;
-    let counts = match row {
-        Some(row) => Counts { blocked: row.try_get(0)?, muted: row.try_get(1)? },
-        None => Counts { blocked: 0, muted: 0 },
-    };
-    own(&BlockedPage {
-        tab: if asked.muted { "muted" } else { "blocked" },
-        items,
-        next_cursor: last.filter(|_| found.len() > PAGE).map(|(at, id)| Cursor::write(at, &id)),
-        counts,
-    })
-}
-
-/* ── The security log (`lib/auth/security-log.ts`) ───────────────────────── */
-
-const SIGN_INS: [&str; 6] = [
-    "sign_in",
-    "sign_in_new_device",
-    "sign_out",
-    "session_revoked",
-    "other_sessions_revoked",
-    "account_secured_by_admin",
-];
-const METHODS: [&str; 11] = [
-    "method_connected",
-    "method_removed",
-    "account_merged",
-    "passkey_added",
-    "passkey_removed",
-    "password_changed",
-    "password_reset_requested",
-    "password_reset_completed",
-    "two_factor_enabled",
-    "two_factor_disabled",
-    "backup_codes_regenerated",
-];
-const ACCOUNT: [&str; 4] = ["email_changed", "handle_changed", "deletion_scheduled", "deletion_cancelled"];
-
-struct Activity {
-    cursor: Option<i64>,
-    filter: Option<&'static str>,
-}
-
-impl Input for Activity {
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let cursor = match given.query.text("cursor", 1..=18)? {
-            Some(cursor) if cursor.bytes().all(|b| b.is_ascii_digit()) => cursor.parse().ok(),
-            Some(_) => return Err(Invalid::Query),
-            None => None,
-        };
-        let filter = given.query.one_of("filter", &["all", "sign-ins", "methods", "account"])?;
-        Ok(Activity { cursor, filter })
-    }
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ActivityPage {
-    items: Vec<Event>,
-    next_cursor: Option<String>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Event {
-    id: String,
-    kind: String,
-    device: Option<String>,
-    created_at: At,
-    this_device: bool,
-    same_network: Option<bool>,
-    detail: Option<Detail>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Detail {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    provider_id: Option<Cut>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    provider_ids: Option<Vec<Cut>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    old_handle: Option<Cut>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    new_handle: Option<Cut>,
-}
-
-/// `sanitizeDetail`: the fields that may be there, short.
-fn detail(stored: &js::Json) -> Result<Option<Detail>, Fail> {
-    let clip = |value: Option<&js::Json>| -> Result<Option<Cut>, Fail> {
-        let text = value.and_then(js::Json::as_str).filter(|text| !text.is_empty());
-        Ok(text.map(|text| Cut::at(text, 80)).transpose()?)
-    };
-    let mut ids = Vec::new();
-    for id in stored.get("providerIds").and_then(js::Json::as_array).unwrap_or_default() {
-        ids.extend(clip(Some(id))?);
-    }
-    ids.truncate(10);
-    let detail = Detail {
-        provider_id: clip(stored.get("providerId"))?,
-        provider_ids: Some(ids).filter(|ids| !ids.is_empty()),
-        old_handle: clip(stored.get("oldHandle"))?,
-        new_handle: clip(stored.get("newHandle"))?,
-    };
-    let any = detail.provider_id.is_some()
-        || detail.provider_ids.is_some()
-        || detail.old_handle.is_some()
-        || detail.new_handle.is_some();
-    Ok(any.then_some(detail))
-}
-
-async fn security_activity(ctx: Ctx, asked: Activity) -> Result<Json<ActivityPage>, Fail> {
-    const PAGE: usize = 30;
-    let me = &ctx.me()?.id;
-    let kinds: Vec<&str> = match asked.filter {
-        Some("sign-ins") => SIGN_INS.to_vec(),
-        Some("methods") => METHODS.to_vec(),
-        Some("account") => ACCOUNT.to_vec(),
-        _ => SIGN_INS.iter().chain(&METHODS).chain(&ACCOUNT).copied().collect(),
-    };
-    let mut sql =
-        Sql::new(r#"select id, kind, device, "createdAt", "sessionId", "ipHash", detail from security_event"#);
-    let user = sql.arg(me.clone());
-    let kinds = sql.arg(kinds.into_iter().map(str::to_owned).collect::<Vec<_>>());
-    sql.push(&format!(r#" where "userId" = {user} and kind = any({kinds})"#));
-    if let Some(cursor) = asked.cursor {
-        let cursor = sql.arg(cursor);
-        sql.push(&format!(" and id < {cursor}"));
-    }
-    sql.push(&format!(" order by id desc limit {}", PAGE + 1));
-    let rows = sql.all(&ctx.db, "securityEvent.page").await?;
-    let session = ctx.known.as_ref().map(|known| known.session.id.as_str());
-    let network: Option<String> = match session {
-        Some(session) => {
-            let sql = r#"select "ipHash" from session where id = $1 and "userId" = $2 limit 1"#;
-            let row = ctx.db.one("session.ipHash", sql, &[&session, me]).await?;
-            row.map_or(Ok(None), |row| row.try_get(0))?
-        }
-        None => None,
-    };
-    let mut items = Vec::new();
-    let mut last = None;
-    for row in rows.iter().take(PAGE) {
-        let id: i64 = row.try_get(0)?;
-        last = Some(id);
-        let (from, hash): (Option<&str>, Option<&str>) = (row.try_get(4)?, row.try_get(5)?);
-        let here = network.as_deref().filter(|hash| !hash.is_empty());
-        items.push(Event {
-            id: id.to_string(),
-            kind: row.try_get(1)?,
-            device: row.try_get(2)?,
-            created_at: row.try_get(3)?,
-            this_device: session.is_some_and(|session| from == Some(session)),
-            same_network: here.zip(hash.filter(|hash| !hash.is_empty())).map(|(here, there)| here == there),
-            detail: detail(&row.try_get::<_, Option<js::Json>>(6)?.unwrap_or_default())?,
-        });
-    }
-    let next_cursor = last.filter(|_| rows.len() > PAGE).map(|id| id.to_string());
-    Ok(Json(ActivityPage { items, next_cursor }))
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 //! What a member is told of (`lib/notifications.server.ts`).
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use http::Method;
 use serde::Serialize;
@@ -8,19 +9,19 @@ use serde::Serialize;
 use crate::db::Sql;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
-use crate::js::{self, At, Json as Any};
+use crate::js::{At, Json as Any};
 use crate::limit::WRITE;
 use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
-use crate::valid::{No, array, boolean, object, one_of, text};
+use crate::valid::{array, boolean, object, one_of, text};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/notifications", notifications),
-        endpoint(Method::PATCH, "/api/notifications/$id", set_one_read).limit(WRITE),
+        endpoint(Method::PATCH, "/api/notifications/$id", set_one).limit(WRITE),
         endpoint(Method::DELETE, "/api/notifications/$id", dismiss_one).limit(WRITE),
-        endpoint(Method::POST, "/api/notifications/dismiss", dismiss_many).limit(WRITE),
-        endpoint(Method::POST, "/api/notifications/read", mark_read).empty_body(),
+        endpoint(Method::POST, "/api/notifications/dismiss", dismiss_some).limit(WRITE),
+        endpoint(Method::POST, "/api/notifications/read", read).empty_body(),
     ]
 }
 
@@ -30,6 +31,16 @@ const MENTIONS: [&str; 3] = ["MENTION", "REPLY", "COMMENT"];
 const FOLLOWS: [&str; 1] = ["FOLLOW"];
 const LIKES: [&str; 2] = ["LIKE", "REPOST"];
 const SYSTEM: [&str; 1] = ["SYSTEM"];
+
+fn kinds_of(filter: Option<&str>) -> Option<&'static [&'static str]> {
+    match filter {
+        Some("mentions") => Some(&MENTIONS),
+        Some("follows") => Some(&FOLLOWS),
+        Some("likes") => Some(&LIKES),
+        Some("system") => Some(&SYSTEM),
+        _ => None,
+    }
+}
 
 struct Asked {
     cursor: Option<String>,
@@ -57,13 +68,7 @@ impl Input for Asked {
         Ok(Asked {
             cursor: query.text("cursor", 1..=64)?.map(str::to_owned),
             limit: query.integer("limit", 1..=50)?.unwrap_or(20),
-            kinds: match filter {
-                Some("mentions") => Some(&MENTIONS),
-                Some("follows") => Some(&FOLLOWS),
-                Some("likes") => Some(&LIKES),
-                Some("system") => Some(&SYSTEM),
-                _ => None,
-            },
+            kinds: kinds_of(filter),
             unread: unread.then_some(ids),
         })
     }
@@ -146,21 +151,31 @@ async fn notifications(ctx: Ctx, asked: Asked) -> Result<Json<Page>, Fail> {
     Ok(Json(Page { items, next_cursor }))
 }
 
-/* ── Marking and dismissing (`lib/notifications/inbox.server.ts`) ────────── */
-
-/// Drops the kept number of a member's unread notifications: the next read counts them anew. Node nudges it by what
-/// changed instead, and does without it where there is none.
-pub(super) async fn forget_unread(ctx: &Ctx, member: &str) {
-    if let Some(redis) = &ctx.redis {
-        redis.delete(&format!("notif:unread:{member}")).await;
+/// The unread badge counts in Redis while somebody looks. It moves by what changed, and a count that is not there is
+/// left to the next who reads it (`adjustNotifUnread`).
+pub(super) async fn adjust_unread(ctx: &Ctx, member: &str, delta: i64) {
+    let Some(redis) = &ctx.redis else { return };
+    if delta == 0 {
+        return;
+    }
+    let key = format!("notif:unread:{member}");
+    let counted = redis.get(&key).await.and_then(|raw| Any::parse(&raw));
+    if counted.and_then(|count| count.as_f64()).is_none() {
+        return;
+    }
+    let ttl = Duration::from_secs(60);
+    if let Some(next) = redis.add(&key, delta, ttl).await
+        && next < 0
+    {
+        redis.add(&key, -next, ttl).await;
     }
 }
 
-/// Marks the member's own of `ids`: how many are theirs, and how many changed.
-async fn set_read(ctx: &Ctx, ids: &[String], read: bool) -> Result<(i64, i64), Fail> {
+/// Marks the member's own, and says how many of the ids are theirs and how many changed (`setRead`).
+async fn set_read(ctx: &Ctx, ids: Vec<String>, read: bool) -> Result<(i64, i64), Fail> {
     let me = &ctx.me()?.id;
-    let sql = r#"update notification set read = $3 where "userId" = $1 and id = any($2) and read = $4 returning id"#;
-    let changed = ctx.db.all("notification.setRead", sql, &[me, &ids, &read, &!read]).await?.len() as i64;
+    let sql = r#"update notification set read = $3 where "userId" = $1 and id = any($2) and read <> $3 returning id"#;
+    let changed = ctx.db.all("notification.setRead", sql, &[me, &ids, &read]).await?.len() as i64;
     let found = if changed == ids.len() as i64 {
         changed
     } else {
@@ -169,22 +184,22 @@ async fn set_read(ctx: &Ctx, ids: &[String], read: bool) -> Result<(i64, i64), F
         row.map_or(Ok(0), |row| row.try_get(0))?
     };
     if changed > 0 {
-        forget_unread(ctx, me).await;
+        adjust_unread(ctx, me, if read { -changed } else { changed }).await;
     }
     Ok((found, changed))
 }
 
-/// Deletes the member's own of `ids`: how many there were.
-async fn dismiss(ctx: &Ctx, ids: &[String]) -> Result<i64, Fail> {
+/// How many of the member's own went (`dismiss`). The unread go first, so the badge moves by exactly their number.
+async fn dismiss(ctx: &Ctx, ids: Vec<String>) -> Result<i64, Fail> {
     let me = &ctx.me()?.id;
     let sql = r#"delete from notification where "userId" = $1 and id = any($2) and not read returning id"#;
-    let unread = ctx.db.all("notification.dismissUnread", sql, &[me, &ids]).await?.len();
+    let unread = ctx.db.all("notification.dismissUnread", sql, &[me, &ids]).await?.len() as i64;
     let sql = r#"delete from notification where "userId" = $1 and id = any($2) returning id"#;
-    let rest = ctx.db.all("notification.dismiss", sql, &[me, &ids]).await?.len();
+    let rest = ctx.db.all("notification.dismiss", sql, &[me, &ids]).await?.len() as i64;
     if unread > 0 {
-        forget_unread(ctx, me).await;
+        adjust_unread(ctx, me, -unread).await;
     }
-    Ok((unread + rest) as i64)
+    Ok(unread + rest)
 }
 
 fn not_found() -> Fail {
@@ -206,8 +221,8 @@ struct Changed {
     changed: i64,
 }
 
-async fn set_one_read(ctx: Ctx, SetRead(read): SetRead) -> Result<Json<Changed>, Fail> {
-    let (found, changed) = set_read(&ctx, &[ctx.param("id").to_owned()], read).await?;
+async fn set_one(ctx: Ctx, SetRead(read): SetRead) -> Result<Json<Changed>, Fail> {
+    let (found, changed) = set_read(&ctx, vec![ctx.param("id").to_owned()], read).await?;
     if found == 0 {
         return Err(not_found());
     }
@@ -215,15 +230,15 @@ async fn set_one_read(ctx: Ctx, SetRead(read): SetRead) -> Result<Json<Changed>,
 }
 
 #[derive(Serialize)]
-struct Success {
+struct Done {
     success: bool,
 }
 
-async fn dismiss_one(ctx: Ctx, (): ()) -> Result<Json<Success>, Fail> {
-    if dismiss(&ctx, &[ctx.param("id").to_owned()]).await? == 0 {
+async fn dismiss_one(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
+    if dismiss(&ctx, vec![ctx.param("id").to_owned()]).await? == 0 {
         return Err(not_found());
     }
-    Ok(Json(Success { success: true }))
+    Ok(Json(Done { success: true }))
 }
 
 struct Ids(Vec<String>);
@@ -242,41 +257,34 @@ struct Dismissed {
     dismissed: i64,
 }
 
-async fn dismiss_many(ctx: Ctx, Ids(ids): Ids) -> Result<Json<Dismissed>, Fail> {
-    let dismissed = dismiss(&ctx, &ids).await?;
+async fn dismiss_some(ctx: Ctx, Ids(ids): Ids) -> Result<Json<Dismissed>, Fail> {
+    let dismissed = dismiss(&ctx, ids).await?;
     if dismissed == 0 {
         return Err(not_found());
     }
     Ok(Json(Dismissed { success: true, dismissed }))
 }
 
-struct Mark {
+struct Read {
     all: bool,
     ids: Vec<String>,
     kinds: Option<&'static [&'static str]>,
     read: bool,
 }
 
-impl Input for Mark {
+impl Input for Read {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
         let fields = object(given.body)?;
-        let ids = fields.maybe(
-            "ids",
-            array(0..=200, |id| id.as_str().filter(|id| js::len(id) <= 64).map(str::to_owned).ok_or(No)),
-        )?;
-        let kinds: Option<&'static [&'static str]> = match fields.maybe("filter", one_of(&FILTERS))? {
-            Some("mentions") => Some(&MENTIONS),
-            Some("follows") => Some(&FOLLOWS),
-            Some("likes") => Some(&LIKES),
-            Some("system") => Some(&SYSTEM),
-            _ => None,
-        };
-        Ok(Mark {
-            all: fields.maybe("all", boolean)?.unwrap_or(false),
-            ids: ids.unwrap_or_default(),
-            kinds,
-            read: fields.maybe("read", boolean)?.unwrap_or(true),
+        let all = fields.maybe("all", boolean)?;
+        let ids = fields.maybe("ids", array(0..=200, text(0..=64)))?;
+        let filter = fields.maybe("filter", one_of(&FILTERS))?;
+        let read = fields.maybe("read", boolean)?;
+        Ok(Read {
+            all: all == Some(true),
+            ids: ids.unwrap_or_default().into_iter().map(str::to_owned).collect(),
+            kinds: kinds_of(filter),
+            read: read.unwrap_or(true),
         })
     }
 }
@@ -287,26 +295,26 @@ struct Updated {
     updated: i64,
 }
 
-async fn mark_read(ctx: Ctx, mark: Mark) -> Result<Json<Updated>, Fail> {
-    let updated = if mark.all {
+async fn read(ctx: Ctx, asked: Read) -> Result<Json<Updated>, Fail> {
+    let updated = if asked.all {
         let me = &ctx.me()?.id;
-        let mut sql = Sql::new("update notification set read = true where not read and \"userId\" = ");
+        let mut sql = Sql::new(r#"update notification set read = true where not read and "userId" = "#);
         let user = sql.arg(me.clone());
         sql.push(&user);
-        if let Some(kinds) = mark.kinds {
+        if let Some(kinds) = asked.kinds {
             let kinds = sql.arg(kinds);
             sql.push(&format!(r#" and type = any({kinds}::text[]::"NotificationType"[])"#));
         }
         sql.push(" returning id");
-        let updated = sql.all(&ctx.db, "notification.markAllRead").await?.len() as i64;
-        if updated > 0 {
-            forget_unread(&ctx, me).await;
+        let changed = sql.all(&ctx.db, "notification.readAll").await?.len() as i64;
+        if changed > 0 {
+            adjust_unread(&ctx, me, -changed).await;
         }
-        updated
-    } else if !mark.ids.is_empty() {
-        set_read(&ctx, &mark.ids, mark.read).await?.1
-    } else {
+        changed
+    } else if asked.ids.is_empty() {
         0
+    } else {
+        set_read(&ctx, asked.ids, asked.read).await?.1
     };
     Ok(Json(Updated { success: true, updated }))
 }

@@ -1,11 +1,9 @@
 import type { Domain, World } from './cases';
-import { ago, people, put } from './rows';
+import { ago, put } from './rows';
 
-const id = ({ ids }: World, name: string) => `${ids.member}-pa-${name}`;
+const id = ({ ids }: World, name: string) => `${ids.member}-rv-${name}`;
 
-const POSTS = ['mine', 'theirs', 'private', 'blocked', 'gone', 'closed', 'doomed'];
-const REPLIES = ['on-mine', 'below', 'hidden', 'removed', 'on-theirs', 'on-private'];
-const like = (world: World) => `${world.ids.member}-pa-`;
+const like = (world: World) => `${world.ids.member}-rv-`;
 
 const paths = (world: World, tail: string) =>
   [
@@ -105,19 +103,11 @@ const replyRows = (world: World) => {
   ];
 };
 
-export const postActions: Domain = {
-  name: 'post_actions',
+export const removal: Domain = {
+  name: 'removal',
   async seed(world) {
     const { db, ids } = world;
     const at = (name: string) => id(world, name);
-    await people(db, [
-      {
-        id: at('fan'),
-        name: 'Fan "É"',
-        handle: `${at('fan').toLowerCase()}h`,
-        isVerified: true,
-      },
-    ]);
     const post = (name: string, userId: string, more: Record<string, unknown> = {}) => ({
       id: at(name),
       userId,
@@ -136,9 +126,7 @@ export const postActions: Domain = {
       }),
       post('theirs', ids.other),
       post('private', ids.other, { audience: 'PRIVATE' }),
-      post('blocked', ids.banned),
       post('gone', ids.other, { deletedAt: new Date(0) }),
-      post('closed', ids.other, { communityId: `${ids.member}-closed` }),
       post('doomed', ids.member, { communityId: `${ids.member}-open` }),
     ]);
     const reply = (name: string, on: string, userId: string, parent: string | null = null) => ({
@@ -158,33 +146,6 @@ export const postActions: Domain = {
       reply('on-theirs', 'theirs', ids.member),
       reply('on-private', 'private', ids.other),
     ]);
-    for (const [table, extra] of [
-      ['rmheet_like', 'l'],
-      ['rmheet_repost', 'r'],
-    ] as const)
-      await put(db, table, [
-        {
-          id: at(`${extra}1`),
-          rmheetId: at('mine'),
-          userId: ids.other,
-          createdAt: ago(1, 'day'),
-        },
-        {
-          id: at(`${extra}2`),
-          rmheetId: at('mine'),
-          userId: at('fan'),
-          createdAt: ago(1, 'hour'),
-        },
-      ]);
-    await put(db, 'saved_item', [
-      {
-        id: at('s'),
-        userId: ids.other,
-        entityType: 'rmhark',
-        entityId: at('mine'),
-      },
-    ]);
-    await put(db, 'post_unlock', [{ id: at('u'), userId: ids.other, rmheetId: at('mine'), pricePaid: 5 }]);
     await put(db, 'hashtag', [
       {
         id: at('tag'),
@@ -198,54 +159,16 @@ export const postActions: Domain = {
     return {};
   },
   cases: [
-    ...['like', 'repost'].map((what) => ({
-      endpoint: `GET /api/rmharks/$id/${what}`,
-      paths: (world: World) => [...POSTS, 'nothing'].map((post) => `/api/rmharks/${id(world, post)}/${what}`),
-    })),
-    ...['like', 'repost'].map((what) => ({
-      endpoint: `GET /api/rmharks/$id/comment/$commentId/${what}`,
-      before: restore,
-      paths: (world: World) => paths(world, `/${what}`),
-    })),
-    ...['like', 'repost', 'view'].map((what) => ({
-      endpoint: `POST /api/rmharks/$id/comment/$commentId/${what}`,
-      before: restore,
-      paths: (world: World) => paths(world, `/${what}`),
-      rows: replyRows,
-    })),
     {
-      endpoint: 'POST /api/rmharks/$id/comment/$commentId/hide',
+      endpoint: 'POST /api/rmharks/$id/comment/$commentId/view',
       before: restore,
-      paths: (world) => paths(world, '/hide'),
-      bodies: [{ hidden: true }, { hidden: false }, { hidden: 'true' }, {}],
+      paths: (world: World) => paths(world, '/view'),
       rows: replyRows,
     },
     {
       endpoint: 'DELETE /api/rmharks/$id/comment/$commentId',
       before: restore,
       paths: (world) => paths(world, ''),
-      rows: replyRows,
-    },
-    {
-      endpoint: 'PUT /api/rmharks/$id/pin-reply',
-      before: restore,
-      paths: (world) =>
-        ['mine', 'theirs', 'gone', 'nothing'].map((post) => `/api/rmharks/${id(world, post)}/pin-reply`),
-      bodies: (world) => [
-        ...[...REPLIES, 'nothing'].map((reply) => ({
-          commentId: id(world, reply),
-        })),
-        { commentId: '' },
-        { commentId: 'x'.repeat(65) },
-        {},
-      ],
-      rows: replyRows,
-    },
-    {
-      endpoint: 'DELETE /api/rmharks/$id/pin-reply',
-      before: restore,
-      paths: (world) =>
-        ['mine', 'theirs', 'gone', 'nothing'].map((post) => `/api/rmharks/${id(world, post)}/pin-reply`),
       rows: replyRows,
     },
     {
@@ -278,11 +201,6 @@ export const postActions: Domain = {
           values: [id(world, 'doomed')],
         },
       ],
-    },
-    {
-      endpoint: 'GET /api/rmharks/$id/insights',
-      paths: (world) =>
-        ['mine', 'theirs', 'doomed', 'nothing'].map((post) => `/api/rmharks/${id(world, post)}/insights`),
     },
   ],
 };

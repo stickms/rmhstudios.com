@@ -4,7 +4,7 @@
 use std::ops::RangeInclusive;
 
 use crate::endpoint::{Invalid, Query};
-use crate::js::{self, At, Json};
+use crate::js::{self, Json};
 
 /// The schema says no.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,52 +93,6 @@ fn whole(value: f64, range: &RangeInclusive<i64>) -> Result<i64, No> {
     Some(value as i64).filter(|value| is_safe && range.contains(value)).ok_or(No)
 }
 
-/// `z.string().datetime()`: a date there is, `T`, a time with seconds, and `Z`, or an offset where `offset` is said.
-pub fn datetime(text: &str, offset: bool) -> Option<At> {
-    let shaped = |part: &[u8], shape: &str| {
-        part.len() == shape.len()
-            && part.iter().zip(shape.bytes()).all(|(c, s)| if s == b'0' { c.is_ascii_digit() } else { *c == s })
-    };
-    let bytes = text.as_bytes();
-    if !bytes.get(..19).is_some_and(|start| shaped(start, "0000-00-00T00:00:00")) {
-        return None;
-    }
-    let mut rest = &text[19..];
-    let mut fraction = "";
-    if let Some(after) = rest.strip_prefix('.') {
-        let end = after.find(|c: char| !c.is_ascii_digit()).unwrap_or(after.len());
-        if end == 0 {
-            return None;
-        }
-        (fraction, rest) = after.split_at(end);
-    }
-    let zone = rest.as_bytes();
-    let hours = |from: usize| text_number(&rest[from..from + 2]);
-    let is_offset = || {
-        offset
-            && zone.len() == 6
-            && matches!(zone[0], b'+' | b'-')
-            && shaped(&zone[1..], "00:00")
-            && hours(1) <= 23
-            && hours(4) <= 59
-    };
-    if rest != "Z" && !is_offset() {
-        return None;
-    }
-    let (hour, minute, second) = (text_number(&text[11..13]), text_number(&text[14..16]), text_number(&text[17..19]));
-    let day = At::parse(&text[..10])?;
-    // `At::parse` takes the 31st of a short month for the next one's 1st, which Zod does not.
-    if day.to_string()[..10] != text[..10] || hour > 23 || minute > 59 || second > 59 {
-        return None;
-    }
-    let fraction: String = fraction.chars().take(3).collect();
-    At::parse(&format!("{}.{fraction:0<3}{rest}", &text[..19]))
-}
-
-fn text_number(digits: &str) -> u32 {
-    digits.parse().unwrap_or(u32::MAX)
-}
-
 /// A `query` schema's fields. Each is optional: `None` when it is not in the address.
 impl Query {
     /// `z.string().min(…).max(…).optional()`.
@@ -172,26 +126,6 @@ mod tests {
 
     fn json(text: &str) -> Json {
         Json::parse(text.as_bytes()).unwrap()
-    }
-
-    #[test]
-    fn a_time_is_written_as_zod_wants_it() {
-        for good in ["2026-01-31T00:00:00Z", "2028-02-29T23:59:59.123456Z"] {
-            assert!(datetime(good, false).is_some(), "{good}");
-        }
-        assert_eq!(datetime("2026-01-01T01:00:00+01:00", true), datetime("2026-01-01T00:00:00Z", false));
-        for bad in [
-            "2026-02-29T00:00:00Z",
-            "2026-04-31T00:00:00Z",
-            "2026-01-01T00:00Z",
-            "2026-01-01T24:00:00Z",
-            "2026-01-01T00:00:00",
-            "2026-01-01t00:00:00Z",
-            "2026-01-01T00:00:00.Z",
-            "2026-01-01T00:00:00+01:00",
-        ] {
-            assert!(datetime(bad, false).is_none(), "{bad}");
-        }
     }
 
     #[test]

@@ -89,37 +89,6 @@ export const postExtras: Domain = {
         },
       ]);
     }
-    // Quotes of `open`: more than a page, two at one moment, some that not everybody may read, and quotes of one.
-    const moment = ago(1, 'day');
-    await put(db, 'rmheet', [
-      ...Array.from({ length: 24 }, (_, i) =>
-        post(`q${i}`, i % 2 ? ids.admin : ids.other, {
-          originalId: at('open'),
-          createdAt: i < 2 ? moment : ago(2 + i, 'hour'),
-          audience: i === 3 ? 'PRIVATE' : i === 4 ? 'FOLLOWERS' : 'PUBLIC',
-          deletedAt: i === 5 ? new Date(0) : null,
-        }),
-      ),
-      post('q-blocked', ids.banned, {
-        originalId: at('open'),
-        createdAt: ago(30, 'minute'),
-      }),
-      ...Array.from({ length: 5 }, (_, i) =>
-        post(`qq${i}`, ids.admin, {
-          originalId: at('q0'),
-          createdAt: ago(10 + i, 'minute'),
-        }),
-      ),
-    ]);
-    await put(db, 'community', [
-      {
-        id: at('strict'),
-        slug: at('strict').toLowerCase(),
-        name: 'Strict',
-        createdById: ids.other,
-        requireImageAlt: true,
-      },
-    ]);
     const two = ['/a.png', '/b.png'];
     await put(db, 'rmheet', [
       post('alt-two', ids.member, { imageUrls: two }),
@@ -141,23 +110,6 @@ export const postExtras: Domain = {
     return {};
   },
   cases: [
-    {
-      endpoint: 'GET /api/rmharks/$id/quotes',
-      paths: (world) => {
-        const cursor = Buffer.from(
-          JSON.stringify({
-            t: new Date(Date.now() - 6 * 3_600_000).toISOString(),
-            i: 'x',
-          }),
-        ).toString('base64url');
-        return [
-          ...paths('quotes')(world),
-          `/api/rmharks/${id(world, 'open')}/quotes?cursor=${cursor}`,
-          `/api/rmharks/${id(world, 'open')}/quotes?cursor=`,
-          `/api/rmharks/${id(world, 'open')}/quotes?cursor=${'x'.repeat(201)}`,
-        ];
-      },
-    },
     { endpoint: 'GET /api/rmharks/$id/embed', paths: paths('embed') },
     { endpoint: 'GET /api/rmharks/$id/vibe', paths: paths('vibe') },
     { endpoint: 'GET /api/rmharks/$id/trade', paths: paths('trade') },

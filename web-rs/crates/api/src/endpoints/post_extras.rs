@@ -1,26 +1,21 @@
-//! What hangs on a post: its quotes, its code snippet, its vibe, its trade card and the descriptions of its pictures
-//! (`lib/feed/quotes.server.ts`, `lib/code-embed/embed.server.ts`, `lib/rmhvibe/vibe-embed.server.ts`,
-//! `lib/exchange/trade-share.server.ts`, `lib/feed/alt-text-edit.server.ts`).
-
-use std::collections::HashMap;
+//! What hangs on a post: its code snippet, its vibe, its trade card and the descriptions of its pictures
+//! (`lib/code-embed/embed.server.ts`, `lib/rmhvibe/vibe-embed.server.ts`, `lib/exchange/trade-share.server.ts`,
+//! `lib/feed/alt-text-edit.server.ts`).
 
 use http::{Method, header};
 use serde::Serialize;
 
-use crate::cursor::Cursor;
 use crate::db::Sql;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, Json as Any};
 use crate::limit::{READ, WRITE};
-use crate::posts::{self, Card};
 use crate::reply::{Json, Reply};
 use crate::valid::{No, array, object, text};
 use crate::visible;
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
-        endpoint(Method::GET, "/api/rmharks/$id/quotes", quotes).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/rmharks/$id/embed", embed).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/rmharks/$id/vibe", vibe).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/rmharks/$id/trade", trade).for_whom(Who::Anybody),
@@ -35,106 +30,6 @@ fn unkept<T: Serialize>(value: &T) -> Result<Reply, Fail> {
 
 fn not_found() -> Fail {
     Reply::error(404, "Not found").into()
-}
-
-/* ── Quotes ─────────────────────────────────────────────────────────────── */
-
-const PAGE: usize = 20;
-/// Quotes of a quote shown below it.
-const NESTED: usize = 3;
-
-struct Asked {
-    cursor: Option<String>,
-}
-
-impl Input for Asked {
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        Ok(Asked { cursor: given.query.text("cursor", 0..=200)?.map(str::to_owned) })
-    }
-}
-
-#[derive(Serialize)]
-struct Branch {
-    item: Card,
-    quotes: Vec<Card>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Quotes {
-    items: Vec<Branch>,
-    next_cursor: Option<String>,
-}
-
-async fn quotes(ctx: Ctx, asked: Asked) -> Result<Reply, Fail> {
-    let viewer = ctx.member().map(|user| user.id.as_str());
-    let id = ctx.param("id").to_owned();
-    // `canViewPost`, which asks of no block, as in Node.
-    let mut sql = Sql::new(r#"select 1 from rmheet p where p.id = "#);
-    let arg = sql.arg(id.clone());
-    sql.push(&format!(r#"{arg} and p."deletedAt" is null"#));
-    visible::audience(&mut sql, "p", viewer);
-    visible::community(&mut sql, "p", viewer);
-    if sql.one(&ctx.db, "rmheet.quotable").await?.is_none() {
-        return Err(Reply::code(404, "POST_NOT_FOUND", "Post not found").into());
-    }
-    let cursor = Cursor::of(asked.cursor.as_deref())?;
-    let hidden = visible::hidden(&ctx, viewer).await;
-    let shown = |sql: &mut Sql| {
-        sql.push(r#" and p."deletedAt" is null"#);
-        visible::audience(sql, "p", viewer);
-        visible::community(sql, "p", viewer);
-        visible::not_by(sql, "p", hidden.clone());
-    };
-    let mut page = posts::rows(&ctx, "rmheet.quotes", viewer, async |sql| {
-        let id = sql.arg(id.clone());
-        sql.push(&format!(r#" and p."originalId" = {id}"#));
-        shown(sql);
-        if let Some(cursor) = &cursor {
-            cursor.before(sql, "p");
-        }
-        sql.push(&format!(r#" order by p."createdAt" desc, p.id desc limit {}"#, PAGE + 1));
-        Ok(())
-    })
-    .await?;
-    let has_more = page.len() > PAGE;
-    page.truncate(PAGE);
-    let next_cursor = page.last().filter(|_| has_more).map(|last| Cursor::write(last.created_at, &last.id));
-    let mut below = Vec::new();
-    if !page.is_empty() {
-        let ids: Vec<String> = page.iter().map(|post| post.id.clone()).collect();
-        below = posts::rows(&ctx, "rmheet.quotesOfQuotes", viewer, async |sql| {
-            let ids = sql.arg(ids);
-            sql.push(&format!(r#" and p."originalId" = any({ids})"#));
-            shown(sql);
-            sql.push(&format!(r#" order by p."createdAt" desc, p.id desc limit {}"#, PAGE * NESTED));
-            Ok(())
-        })
-        .await?;
-    }
-    let parents: Vec<Option<String>> = below.iter().map(|post| post.original_id.clone()).collect();
-    let count = page.len();
-    page.append(&mut below);
-    let mut cards = posts::cards(&ctx, &page, viewer).await?;
-    let nested = cards.split_off(count);
-    let mut by_parent: HashMap<String, Vec<Card>> = HashMap::new();
-    for (parent, mut card) in parents.into_iter().zip(nested) {
-        let Some(parent) = parent else { continue };
-        let list = by_parent.entry(parent).or_default();
-        if list.len() < NESTED {
-            card.original = None;
-            list.push(card);
-        }
-    }
-    let items = cards
-        .into_iter()
-        .map(|mut item| {
-            item.original = None;
-            let quotes = by_parent.remove(&item.id).unwrap_or_default();
-            Branch { item, quotes }
-        })
-        .collect();
-    unkept(&Quotes { items, next_cursor })
 }
 
 /* ── What runs on a post ────────────────────────────────────────────────── */

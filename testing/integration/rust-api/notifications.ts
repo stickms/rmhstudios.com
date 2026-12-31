@@ -12,79 +12,87 @@ const KINDS = [
   "SYSTEM",
 ];
 
-/** Two unread and one read of the member, and one of somebody else. */
-const inbox: Case["before"] = async ({ db, ids }) => {
-  await db.query(`delete from notification where id like 'nw-%'`);
-  for (const [id, userId, type, read] of [
-    ["nw-1", ids.member, "LIKE", false],
-    ["nw-2", ids.member, "FOLLOW", false],
-    ["nw-3", ids.member, "SYSTEM", true],
-    ["nw-4", ids.other, "LIKE", false],
-  ])
-    await db.query(
-      `insert into notification (id, "userId", type, read, "createdAt") values ($1, $2, $3::text::"NotificationType", $4, '2001-01-01')`,
-      [id, userId, type, read],
-    );
-};
-const marked: Case["rows"] = () => [
+/** Rows of the member and of another that a write may change: put back before each request. */
+async function restore(world: World) {
+  const { db, ids } = world;
+  const at = (name: string | number) => `${ids.member}-w-${name}`;
+  await db.query(`delete from notification where id like $1`, [`${ids.member}-w-%`]);
+  // "All" marks whatever else there is, which the second server must find as the first did.
+  await db.query(`update notification set read = true where not read and "userId" = any($1)`, [
+    [ids.member, ids.other, ids.banned, ids.admin],
+  ]);
+  await put(
+    db,
+    "notification",
+    [0, 1, 2, 3, 4, 5, 6].map((n) => ({
+      id: at(n),
+      userId: n === 6 ? ids.other : ids.member,
+      actorId: ids.admin,
+      type: KINDS[n % 7],
+      read: n % 2 === 1,
+      createdAt: new Date(Date.UTC(2026, 0, 1, n)),
+    })),
+  );
+}
+
+const WRITTEN = (world: World) => [
   {
-    text: `select id, "userId", read from notification where id like 'nw-%' order by id`,
+    text: `select id, "userId", read, type::text from notification where id like $1 order by id`,
+    values: [`${world.ids.member}-w-%`],
   },
 ];
-const one = ["nw-1", "nw-3", "nw-4", "none"].map(
-  (id) => `/api/notifications/${id}`,
-);
 
-const writes: Case[] = [
-  {
-    endpoint: "PATCH /api/notifications/$id",
-    paths: one,
-    bodies: [{ read: true }, { read: false }, { read: "true" }, {}],
-    before: inbox,
-    rows: marked,
-  },
-  {
-    endpoint: "DELETE /api/notifications/$id",
-    paths: one,
-    before: inbox,
-    rows: marked,
-  },
-  {
-    endpoint: "POST /api/notifications/dismiss",
-    paths: ["/api/notifications/dismiss"],
-    bodies: [
-      { ids: ["nw-1", "nw-3", "nw-4"] },
-      { ids: ["nw-4"] },
-      { ids: ["nw-1", "nw-1"] },
+function writes(): Case[] {
+  const at = ({ ids }: World, name: number) => `${ids.member}-w-${name}`;
+  const change = (endpoint: string, paths: Case["paths"], bodies?: Case["bodies"]): Case => ({
+    endpoint,
+    paths,
+    bodies,
+    before: restore,
+    rows: WRITTEN,
+  });
+  const each = (world: World) =>
+    [0, 1, 6, 99].map((n) => `/api/notifications/${at(world, n)}`);
+  return [
+    change("PATCH /api/notifications/$id", each, [
+      { read: true },
+      { read: false },
+      { read: "yes" },
+      {},
+      "nonsense",
+    ]),
+    change("DELETE /api/notifications/$id", each),
+    change("POST /api/notifications/dismiss", ["/api/notifications/dismiss"], (world) => [
+      { ids: [at(world, 0), at(world, 1), at(world, 6)] },
+      { ids: [at(world, 0), at(world, 0)] },
+      { ids: [at(world, 6)] },
+      { ids: ["none"] },
       { ids: [] },
       { ids: [""] },
-      { ids: Array.from({ length: 101 }, () => "a") },
-      {},
-    ],
-    before: inbox,
-    rows: marked,
-  },
-  {
-    endpoint: "POST /api/notifications/read",
-    paths: ["/api/notifications/read"],
-    bodies: [
-      "",
-      {},
-      { ids: ["nw-1", "nw-3", "nw-4"] },
-      { ids: ["nw-3"], read: false },
-      { ids: ["nw-1", "nw-1"] },
-      { ids: [] },
-      { all: false, ids: ["nw-2"] },
       { ids: ["x".repeat(65)] },
+      { ids: Array.from({ length: 101 }, () => "a") },
+      { ids: "a" },
+      {},
+    ]),
+    change("POST /api/notifications/read", ["/api/notifications/read"], (world) => [
+      { all: true },
+      { all: true, filter: "likes" },
+      { all: true, filter: "mentions", ids: [at(world, 0)] },
+      { all: false, ids: [at(world, 0), at(world, 2), at(world, 6)] },
+      { ids: [at(world, 1), at(world, 0)], read: false },
+      { ids: [at(world, 0), at(world, 0)] },
+      { ids: [] },
       { ids: Array.from({ length: 201 }, () => "a") },
-      { filter: "x" },
-      // Marks the seeded ones too, so last and by few.
-      { all: true, filter: "follows" },
-    ],
-    before: inbox,
-    rows: marked,
-  },
-];
+      { filter: "nothing" },
+      { read: "no" },
+      {},
+      "",
+      "nonsense",
+      "null",
+      "[]",
+    ]),
+  ];
+}
 
 export const notifications: Domain = {
   name: "notifications",
@@ -172,7 +180,6 @@ export const notifications: Domain = {
         ];
       },
     },
-
-    ...writes,
+    ...writes(),
   ],
 };

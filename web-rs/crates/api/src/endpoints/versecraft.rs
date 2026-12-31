@@ -1,35 +1,33 @@
-//! VerseCraft: a member's save and progress, and the gallery of story seeds (`lib/versecraft`).
-//!
-//! Node's still: what asks a model (chapter, outline, world) and publishing a seed, whose title the automatic
-//! moderation then screens.
+//! Versecraft's saves and its gallery of stories to continue (`lib/versecraft/api/*.server.ts`). Publishing a story
+//! asks a model to screen it, which stays Node's.
 
 use std::sync::Arc;
 
 use http::{Method, header};
 use serde::Serialize;
 
-use crate::db::Arg;
+use crate::db::{Sql, Upsert};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
-use crate::id;
-use crate::js::{self, At, Json as Any};
+use crate::id::cuid;
+use crate::js::{self, At};
 use crate::limit::{Limit, READ, WRITE};
-use crate::people;
+use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
-use crate::valid::{self, No, object};
+use crate::valid::{No, integer, object, text};
 use crate::visible;
-
-const PROGRESS: Limit = Limit::new("versecraft-progress", 20.0, 60_000);
-const SAVES: Limit = Limit::new("versecraft-save", 20.0, 60_000);
-const MOST_SAVE: usize = 500_000;
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
-        endpoint(Method::GET, "/api/versecraft/progress", progress).limit(PROGRESS),
+        endpoint(Method::GET, "/api/versecraft/progress", progress).limit(Limit::new(
+            "versecraft-progress",
+            20.0,
+            60_000,
+        )),
         endpoint(Method::GET, "/api/versecraft/save", load),
-        endpoint(Method::POST, "/api/versecraft/save", save).limit(SAVES),
+        endpoint(Method::POST, "/api/versecraft/save", save).limit(Limit::new("versecraft-save", 20.0, 60_000)),
         endpoint(Method::GET, "/api/versecraft/seeds", seeds).for_whom(Who::Anybody).limit(READ),
-        endpoint(Method::DELETE, "/api/versecraft/seeds/$id", remove).limit(WRITE),
+        endpoint(Method::DELETE, "/api/versecraft/seeds/$id", remove_seed).limit(WRITE),
         endpoint(Method::POST, "/api/versecraft/seeds/fork", fork).for_whom(Who::Anybody).limit(WRITE),
         endpoint(Method::POST, "/api/versecraft/seeds/rate", rate).limit(WRITE),
     ]
@@ -38,94 +36,89 @@ pub fn endpoints() -> Vec<Endpoint> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Progress {
-    completed_chapters: Any,
-    unlocked_endings: Any,
-    completed_routes: Any,
+    completed_chapters: js::Json,
+    unlocked_endings: js::Json,
+    completed_routes: js::Json,
     total_poems_written: i32,
     total_playtime: i32,
 }
 
-async fn kept_progress(ctx: &Ctx) -> Result<Option<Progress>, Fail> {
+async fn progress_of(ctx: &Ctx) -> Result<Option<Progress>, Fail> {
     let sql = r#"select "completedChapters", "unlockedEndings", "completedRoutes", "totalPoemsWritten",
         "totalPlaytime" from versecraft_progress where "userId" = $1"#;
-    let row = ctx.db.one("versecraftProgress.ofMember", sql, &[&ctx.me()?.id]).await?;
-    row.map(|row| {
-        Ok(Progress {
-            completed_chapters: row.try_get(0)?,
-            unlocked_endings: row.try_get(1)?,
-            completed_routes: row.try_get(2)?,
-            total_poems_written: row.try_get(3)?,
-            total_playtime: row.try_get(4)?,
-        })
-    })
-    .transpose()
+    let Some(row) = ctx.db.one("versecraftProgress.own", sql, &[&ctx.me()?.id]).await? else { return Ok(None) };
+    Ok(Some(Progress {
+        completed_chapters: row.try_get(0)?,
+        unlocked_endings: row.try_get(1)?,
+        completed_routes: row.try_get(2)?,
+        total_poems_written: row.try_get(3)?,
+        total_playtime: row.try_get(4)?,
+    }))
 }
 
 #[derive(Serialize)]
-struct ProgressOnly {
+struct Own {
     progress: Option<Progress>,
 }
 
-async fn progress(ctx: Ctx, (): ()) -> Result<Json<ProgressOnly>, Fail> {
-    Ok(Json(ProgressOnly { progress: kept_progress(&ctx).await? }))
+async fn progress(ctx: Ctx, (): ()) -> Result<Json<Own>, Fail> {
+    Ok(Json(Own { progress: progress_of(&ctx).await? }))
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Loaded {
-    save_data: Option<Any>,
+struct Save {
+    save_data: js::Json,
     progress: Option<Progress>,
 }
 
-async fn load(ctx: Ctx, (): ()) -> Result<Json<Loaded>, Fail> {
-    let save = async {
-        let sql = r#"select "saveData" from versecraft_save where "userId" = $1"#;
-        let row = ctx.db.one("versecraftSave.ofMember", sql, &[&ctx.me()?.id]).await?;
-        Ok::<Option<Any>, Fail>(row.map(|row| row.try_get(0)).transpose()?)
-    };
-    let (save_data, progress) = tokio::try_join!(save, kept_progress(&ctx))?;
-    Ok(Json(Loaded { save_data, progress }))
+async fn load(ctx: Ctx, (): ()) -> Result<Json<Save>, Fail> {
+    let sql = r#"select "saveData" from versecraft_save where "userId" = $1"#;
+    let row = ctx.db.one("versecraftSave.own", sql, &[&ctx.me()?.id]).await?;
+    let save_data = row.map_or(Ok(js::Json::Null), |row| row.try_get(0))?;
+    Ok(Json(Save { save_data, progress: progress_of(&ctx).await? }))
 }
 
-/// What of the progress was sent. The numbers are as they came: the database is what refuses a fraction.
-struct Sent {
-    completed_chapters: Option<Any>,
-    unlocked_endings: Option<Any>,
-    completed_routes: Option<Any>,
-    total_poems_written: Option<f64>,
-    total_playtime: Option<f64>,
+struct New {
+    save: js::Json,
+    /// The lists that were said, by their columns.
+    lists: Vec<(&'static str, js::Json)>,
+    numbers: Vec<(&'static str, f64)>,
+    has_progress: bool,
 }
 
-struct Save {
-    data: Any,
-    progress: Option<Sent>,
+/// What Node says when the body is wrong.
+fn bad(error: &str) -> Invalid {
+    Invalid::Saying(Box::new(Reply::error(400, error)))
 }
 
-fn sent(value: &Any) -> Result<Sent, No> {
-    let fields = object(value)?;
-    let texts = |value: &Any| {
-        valid::array(0..=usize::MAX, |item| item.as_str().ok_or(No))(value)?;
-        Ok(value.clone())
-    };
-    let number = |value: &Any| value.as_f64().ok_or(No);
-    Ok(Sent {
-        completed_chapters: fields.maybe("completedChapters", texts)?,
-        unlocked_endings: fields.maybe("unlockedEndings", texts)?,
-        completed_routes: fields.maybe("completedRoutes", texts)?,
-        total_poems_written: fields.maybe("totalPoemsWritten", number)?,
-        total_playtime: fields.maybe("totalPlaytime", number)?,
-    })
-}
-
-impl Input for Save {
+impl Input for New {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let said = |error| Invalid::Saying(Box::new(Reply::error(400, error)));
-        let fields = object(given.body).map_err(|_| said("Invalid JSON body"))?;
-        let data = fields.get("saveData").filter(|data| data.as_object().is_some() || data.as_array().is_some());
-        let data = data.ok_or_else(|| said("Missing or invalid saveData"))?.clone();
-        let progress = fields.maybe("progress", sent).map_err(|_| said("Invalid JSON body"))?;
-        Ok(Save { data, progress })
+        let not_json = || bad("Invalid JSON body");
+        let fields = object(given.body).map_err(|No| not_json())?;
+        // `saveData` comes first in the schema, so its issue names the refusal.
+        let save = fields.get("saveData").filter(|save| save.as_object().is_some() || save.as_array().is_some());
+        let save = save.ok_or_else(|| bad("Missing or invalid saveData"))?.clone();
+        let mut new = New { save, lists: Vec::new(), numbers: Vec::new(), has_progress: false };
+        if let Some(progress) = fields.get("progress") {
+            let progress = object(progress).map_err(|No| not_json())?;
+            new.has_progress = true;
+            for name in ["completedChapters", "unlockedEndings", "completedRoutes"] {
+                if let Some(list) = progress.get(name) {
+                    list.as_array()
+                        .filter(|items| items.iter().all(|item| item.as_str().is_some()))
+                        .ok_or_else(not_json)?;
+                    new.lists.push((name, list.clone()));
+                }
+            }
+            for name in ["totalPoemsWritten", "totalPlaytime"] {
+                if let Some(number) = progress.get(name) {
+                    new.numbers.push((name, number.as_f64().ok_or_else(not_json)?));
+                }
+            }
+        }
+        Ok(new)
     }
 }
 
@@ -136,66 +129,46 @@ struct Saved {
     updated_at: At,
 }
 
-async fn save(ctx: Ctx, Save { data, progress }: Save) -> Result<Json<Saved>, Fail> {
-    let text = js::stringify(&data)?;
-    if js::len(&String::from_utf8_lossy(&text)) > MOST_SAVE {
-        return Err(Reply::error(413, "Payload too large").into());
+async fn save(ctx: Ctx, new: New) -> Result<Reply, Fail> {
+    let written = js::stringify(&new.save)?;
+    if js::len(&String::from_utf8_lossy(&written)) > 500_000 {
+        return Ok(Reply::error(413, "Payload too large"));
     }
     let me = &ctx.me()?.id;
-    let sql = r#"insert into versecraft_save (id, "userId", "saveData", "updatedAt") values ($1, $2, $3, $4)
-        on conflict ("userId") do update set "saveData" = excluded."saveData", "updatedAt" = excluded."updatedAt"
-        returning "updatedAt""#;
-    let row = ctx.db.one("versecraftSave.upsert", sql, &[&id::cuid(), me, &data, &At::now()]).await?;
-    let updated_at = row.ok_or_else(|| Fail::broke("nothing was saved"))?.try_get(0)?;
-    if let Some(progress) = progress {
-        keep(&ctx, me, progress).await?;
+    let mut row = Upsert::new();
+    row.new_only("id", cuid()).new_only("userId", me.clone()).set("saveData", new.save).set("updatedAt", At::now());
+    let returning = r#""updatedAt""#;
+    let row = row.run(&ctx.db, "versecraftSave.save", "versecraft_save", r#""userId""#, returning).await?;
+    let updated_at = row.try_get(0)?;
+    if new.has_progress {
+        let mut row = Upsert::new();
+        row.new_only("id", cuid()).new_only("userId", me.clone()).set("updatedAt", At::now());
+        for (column, list) in new.lists {
+            row.set(column, list);
+        }
+        for (column, number) in new.numbers {
+            // A column of whole numbers refuses any other, in Node with a 500 too.
+            if number.fract() != 0.0 || number.abs() > f64::from(i32::MAX) {
+                return Err(Fail::broke("not a whole number"));
+            }
+            row.set(column, number as i32);
+        }
+        row.run(&ctx.db, "versecraftProgress.save", "versecraft_progress", r#""userId""#, r#""userId""#).await?;
     }
-    Ok(Json(Saved { success: true, updated_at }))
+    Reply::json(&Saved { success: true, updated_at })
 }
 
-/// After the save and apart from it, as in Node: what fails here leaves the save kept.
-async fn keep(ctx: &Ctx, me: &str, sent: Sent) -> Result<(), Fail> {
-    let whole = |value: Option<f64>| {
-        value
-            .map(|value| {
-                let fits = value.fract() == 0.0 && value >= f64::from(i32::MIN) && value <= f64::from(i32::MAX);
-                if fits { Ok(value as i32) } else { Err(Fail::broke("a count that is no integer")) }
-            })
-            .transpose()
-    };
-    let (poems, playtime) = (whole(sent.total_poems_written)?, whole(sent.total_playtime)?);
-    let lists = [&sent.completed_chapters, &sent.unlocked_endings, &sent.completed_routes];
-    let nothing = lists.iter().all(|list| list.is_none()) && poems.is_none() && playtime.is_none();
-    let then = if nothing {
-        "do nothing"
-    } else {
-        r#"do update set "completedChapters" = coalesce($3, p."completedChapters"),
-            "unlockedEndings" = coalesce($4, p."unlockedEndings"),
-            "completedRoutes" = coalesce($5, p."completedRoutes"),
-            "totalPoemsWritten" = coalesce($6, p."totalPoemsWritten"),
-            "totalPlaytime" = coalesce($7, p."totalPlaytime"), "updatedAt" = $8"#
-    };
-    let sql = format!(
-        r#"insert into versecraft_progress as p (id, "userId", "completedChapters", "unlockedEndings",
-            "completedRoutes", "totalPoemsWritten", "totalPlaytime", "updatedAt")
-        values ($1, $2, coalesce($3, '[]'::jsonb), coalesce($4, '[]'::jsonb), coalesce($5, '[]'::jsonb),
-            coalesce($6, 0), coalesce($7, 0), $8)
-        on conflict ("userId") {then}"#
-    );
-    let [chapters, endings, routes] = lists;
-    let args: &[&dyn Arg] = &[&id::cuid(), &me, chapters, endings, routes, &poems, &playtime, &At::now()];
-    ctx.db.all("versecraftProgress.upsert", &sql, args).await?;
-    Ok(())
-}
+struct Order(bool);
 
-struct Sort {
-    newest: bool,
-}
-
-impl Input for Sort {
+impl Input for Order {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        Ok(Sort { newest: given.query.one_of("sort", &["top", "new"])? == Some("new") })
+        Ok(Order(given.query.one_of("sort", &["top", "new"])? == Some("new")))
     }
+}
+
+#[derive(Serialize)]
+struct Gallery {
+    listings: Vec<Listing>,
 }
 
 #[derive(Serialize)]
@@ -212,121 +185,118 @@ struct Listing {
     mine: bool,
 }
 
-#[derive(Serialize)]
-struct Listings {
-    listings: Vec<Listing>,
-}
-
-/// An average of stars, to a tenth.
+/// To one place, as `Math.round(x * 10) / 10` rounds.
 fn average(sum: i32, count: i32) -> f64 {
-    (f64::from(sum) / f64::from(count) * 10.0 + 0.5).floor() / 10.0
+    match count {
+        0 => 0.0,
+        count => (f64::from(sum) / f64::from(count) * 10.0 + 0.5).floor() / 10.0,
+    }
 }
 
-async fn seeds(ctx: Ctx, sort: Sort) -> Result<Reply, Fail> {
-    let viewer = ctx.member().map(|user| user.id.as_str());
+async fn seeds(ctx: Ctx, Order(newest): Order) -> Result<Reply, Fail> {
+    let viewer = ctx.member().map(|member| member.id.as_str());
     let hidden = visible::hidden(&ctx, viewer).await;
-    let order = if sort.newest { r#"l."createdAt" desc"# } else { r#"l."ratingSum" desc, l."createdAt" desc"# };
-    let sql = format!(
-        r#"select l.id, l.seed, l.title, l."authorId", l."ratingSum", l."ratingCount", l.forks, r.stars
-        from versecraft_seed_listing l join "user" u on u.id = l."authorId"
-        left join versecraft_seed_rating r on r."listingId" = l.id and r."userId" = $1
-        where l."moderatedAt" is null and l."authorId" <> all($2) and (u."bannedUntil" is null or u."bannedUntil" <= $3)
-        order by {order}, l.id asc limit 40"#
-    );
-    let rows = ctx.db.all("versecraftSeedListing.gallery", &sql, &[&viewer, &hidden, &At::now()]).await?;
-    let authors = rows.iter().map(|row| Ok(row.try_get(3)?)).collect::<Result<Vec<String>, Fail>>()?;
-    let people = people::fresh(&ctx, &authors).await?;
+    let mut sql = Sql::new(r#"select l.id, l.seed, l.title, l."authorId", l."ratingSum", l."ratingCount", l.forks, "#);
+    match viewer {
+        Some(viewer) => {
+            let viewer = sql.arg(viewer.to_owned());
+            sql.push(&format!(
+                r#"(select r.stars from versecraft_seed_rating r where r."listingId" = l.id and r."userId" = {viewer})"#
+            ));
+        }
+        None => drop(sql.push("null::int")),
+    }
+    let now = sql.arg(At::now());
+    sql.push(&format!(
+        r#" from versecraft_seed_listing l join "user" u on u.id = l."authorId"
+        where l."moderatedAt" is null and (u."bannedUntil" is null or u."bannedUntil" <= {now})"#
+    ));
+    if !hidden.is_empty() {
+        let hidden = sql.arg(hidden);
+        sql.push(&format!(r#" and not l."authorId" = any({hidden})"#));
+    }
+    let order = if newest { r#"l."createdAt" desc"# } else { r#"l."ratingSum" desc, l."createdAt" desc"# };
+    sql.push(&format!(" order by {order}, l.id limit 40"));
+    let rows = sql.all(&ctx.db, "versecraftSeedListing.gallery").await?;
+    let authors: Vec<String> = rows.iter().map(|row| row.try_get(3)).collect::<Result<_, _>>()?;
+    let people: std::collections::HashMap<String, Arc<Person>> = people::fresh(&ctx, &authors).await?;
     let listing = |(row, author): (&tokio_postgres::Row, &String)| {
-        let (sum, count): (i32, i32) = (row.try_get(4)?, row.try_get(5)?);
-        Ok(Listing {
+        let count: i32 = row.try_get(5)?;
+        Ok::<_, Fail>(Listing {
             id: row.try_get(0)?,
             seed: row.try_get(1)?,
             title: row.try_get(2)?,
-            author: people.get(author).map(Arc::as_ref).and_then(|person| person.name.clone()),
-            average: if count != 0 { average(sum, count) } else { 0.0 },
+            author: people.get(author).and_then(|person| person.name.clone()),
+            average: average(row.try_get(4)?, count),
             rating_count: count,
             forks: row.try_get(6)?,
             my_stars: row.try_get::<_, Option<i32>>(7)?.unwrap_or(0),
             mine: viewer == Some(author.as_str()),
         })
     };
-    let listings = rows.iter().zip(&authors).map(listing).collect::<Result<_, Fail>>()?;
-    Ok(Reply::json(&Listings { listings })?.header(header::CACHE_CONTROL, "private, no-store"))
+    let listings = rows.iter().zip(&authors).map(listing).collect::<Result<_, _>>()?;
+    Ok(Reply::json(&Gallery { listings })?.header(header::CACHE_CONTROL, "private, no-store"))
 }
 
 #[derive(Serialize)]
-struct Success {
+struct Removed {
     success: bool,
 }
 
-const NOT_THERE: &str = "That doesn't exist (or was removed)";
-
-async fn remove(ctx: Ctx, (): ()) -> Result<Json<Success>, Fail> {
-    let (listing, me) = (ctx.param("id"), &ctx.me()?.id);
-    let missing = || Fail::from(Reply::code(404, "NOT_FOUND", NOT_THERE));
+async fn remove_seed(ctx: Ctx, (): ()) -> Result<Json<Removed>, Fail> {
+    let (me, id) = (&ctx.me()?.id, ctx.param("id"));
+    let missing = || Fail::from(Reply::code(404, "NOT_FOUND", "That doesn't exist (or was removed)"));
     let tx = ctx.db.begin().await?;
-    let lock = format!("versecraft-seed:{listing}");
-    tx.all("advisoryLock", "select pg_advisory_xact_lock(hashtext($1))", &[&lock]).await?;
+    let lock = "select pg_advisory_xact_lock(hashtext($1))::text";
+    tx.all("versecraftSeedListing.lock", lock, &[&format!("versecraft-seed:{id}")]).await?;
     let sql = r#"select "authorId", "moderatedAt" from versecraft_seed_listing where id = $1"#;
-    let row = tx.one("versecraftSeedListing.owner", sql, &[&listing]).await?.ok_or_else(missing)?;
-    if row.try_get::<_, &str>(0)? != me {
-        return Err(missing());
-    }
+    let row = tx.one("versecraftSeedListing.owner", sql, &[&id]).await?;
+    let row = row.filter(|row| row.try_get::<_, &str>(0).is_ok_and(|author| author == me)).ok_or_else(missing)?;
     if row.try_get::<_, Option<At>>(1)?.is_some() {
         let text = "A moderator removed this, so it cannot be changed or deleted";
         return Err(Reply::code(409, "GAME_CONTENT_REMOVED_BY_MODERATOR", text).into());
     }
-    let sql = r#"delete from versecraft_seed_rating where "listingId" = $1"#;
-    tx.all("versecraftSeedRating.ofListing", sql, &[&listing]).await?;
+    let sql = r#"delete from versecraft_seed_rating where "listingId" = $1 returning "listingId""#;
+    tx.all("versecraftSeedRating.ofListing", sql, &[&id]).await?;
     let sql = r#"delete from versecraft_seed_listing where id = $1 and "authorId" = $2 and "moderatedAt" is null
         returning id"#;
-    let gone = tx.one("versecraftSeedListing.delete", sql, &[&listing, me]).await?.is_some();
+    let done = tx.one("versecraftSeedListing.delete", sql, &[&id, me]).await?;
     tx.commit().await?;
-    if gone { Ok(Json(Success { success: true })) } else { Err(missing()) }
+    done.ok_or_else(missing)?;
+    Ok(Json(Removed { success: true }))
 }
 
 /// `z.string().min(1).max(40)`.
-fn listing_id(body: &Any) -> Result<String, No> {
-    Ok(object(body)?.must("listingId", valid::text(1..=40))?.to_owned())
-}
+struct ListingId(String);
 
-struct Fork(String);
-
-impl Input for Fork {
+impl Input for ListingId {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        Ok(Fork(listing_id(given.body)?))
+        Ok(ListingId(object(given.body)?.must("listingId", text(1..=40))?.to_owned()))
     }
 }
 
 #[derive(Serialize)]
-struct Seed {
+struct Forked {
     seed: String,
 }
 
-fn not_found() -> Fail {
-    Reply::error(404, "not-found").into()
-}
-
-async fn fork(ctx: Ctx, Fork(listing): Fork) -> Result<Json<Seed>, Fail> {
+async fn fork(ctx: Ctx, ListingId(id): ListingId) -> Result<Json<Forked>, Fail> {
     let sql = r#"update versecraft_seed_listing set forks = forks + 1 where id = $1 and "moderatedAt" is null
         returning seed"#;
-    // Node takes every failure of this for a story that is not there.
-    let row = ctx.db.one("versecraftSeedListing.fork", sql, &[&listing]).await.ok().flatten();
-    let seed = row.ok_or_else(not_found)?.try_get(0)?;
-    Ok(Json(Seed { seed }))
+    let row = ctx.db.one("versecraftSeedListing.fork", sql, &[&id]).await?;
+    let row = row.ok_or_else(|| Fail::from(Reply::error(404, "not-found")))?;
+    Ok(Json(Forked { seed: row.try_get(0)? }))
 }
 
-struct Stars {
-    listing: String,
-    stars: i32,
-}
+struct Stars(String, i32);
 
 impl Input for Stars {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let stars = object(given.body)?.must("stars", valid::integer(1..=5))? as i32;
-        Ok(Stars { listing: listing_id(given.body)?, stars })
+        let fields = object(given.body)?;
+        let listing = fields.must("listingId", text(1..=40))?.to_owned();
+        Ok(Stars(listing, fields.must("stars", integer(1..=5))? as i32))
     }
 }
 
@@ -337,33 +307,37 @@ struct Rated {
     rating_count: i32,
 }
 
-async fn rate(ctx: Ctx, Stars { listing, stars }: Stars) -> Result<Json<Rated>, Fail> {
+async fn rate(ctx: Ctx, Stars(listing, stars): Stars) -> Result<Json<Rated>, Fail> {
     let me = &ctx.me()?.id;
+    let missing = || Fail::from(Reply::error(404, "not-found"));
     let sql = r#"select "authorId", "moderatedAt" from versecraft_seed_listing where id = $1"#;
-    let row = ctx.db.one("versecraftSeedListing.owner", sql, &[&listing]).await?.ok_or_else(not_found)?;
+    let row = ctx.db.one("versecraftSeedListing.rateable", sql, &[&listing]).await?.ok_or_else(missing)?;
     if row.try_get::<_, Option<At>>(1)?.is_some() {
-        return Err(not_found());
+        return Err(missing());
     }
-    let author: String = row.try_get(0)?;
-    if author == *me {
+    let author: &str = row.try_get(0)?;
+    if author == me {
         return Err(Reply::error(403, "own-seed").into());
     }
-    if visible::blocked(&ctx, Some(me)).await?.contains(&author) {
-        return Err(not_found());
+    // Blocked either way, a member cannot move the other's average.
+    if visible::blocked(&ctx, Some(me)).await?.iter().any(|blocked| blocked == author) {
+        return Err(missing());
     }
     let tx = ctx.db.begin().await?;
     let sql = r#"select stars from versecraft_seed_rating where "listingId" = $1 and "userId" = $2"#;
-    let before = tx.one("versecraftSeedRating.mine", sql, &[&listing, me]).await?;
-    let before: Option<i32> = before.map(|row| row.try_get(0)).transpose()?;
-    let sql = r#"insert into versecraft_seed_rating ("listingId", "userId", stars, "createdAt") values ($1, $2, $3, $4)
-        on conflict ("listingId", "userId") do update set stars = excluded.stars"#;
-    tx.all("versecraftSeedRating.upsert", sql, &[&listing, me, &stars, &At::now()]).await?;
-    let (more, one) = (stars - before.unwrap_or(0), i32::from(before.is_none()));
-    let sql = r#"update versecraft_seed_listing set "ratingSum" = "ratingSum" + $2, "ratingCount" = "ratingCount" + $3
-        where id = $1 returning "ratingSum", "ratingCount""#;
-    let row = tx.one("versecraftSeedListing.rate", sql, &[&listing, &more, &one]).await?;
-    let row = row.ok_or_else(|| Fail::broke("the story went away"))?;
-    let (sum, count): (i32, i32) = (row.try_get(0)?, row.try_get(1)?);
+    let before: Option<i32> = match tx.one("versecraftSeedRating.mine", sql, &[&listing, me]).await? {
+        Some(row) => Some(row.try_get(0)?),
+        None => None,
+    };
+    let sql = r#"insert into versecraft_seed_rating ("listingId", "userId", stars) values ($1, $2, $3)
+        on conflict ("listingId", "userId") do update set stars = $3 returning stars"#;
+    tx.one("versecraftSeedRating.save", sql, &[&listing, me, &stars]).await?;
+    let sql = r#"update versecraft_seed_listing set "ratingSum" = "ratingSum" + $2,
+        "ratingCount" = "ratingCount" + $3 where id = $1 returning "ratingSum", "ratingCount""#;
+    let added = (stars - before.unwrap_or(0), i32::from(before.is_none()));
+    let row = tx.one("versecraftSeedListing.rated", sql, &[&listing, &added.0, &added.1]).await?;
+    let row = row.ok_or_else(missing)?;
     tx.commit().await?;
-    Ok(Json(Rated { average: average(sum, count), rating_count: count }))
+    let count: i32 = row.try_get(1)?;
+    Ok(Json(Rated { average: average(row.try_get(0)?, count), rating_count: count }))
 }

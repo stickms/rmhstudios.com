@@ -1,15 +1,203 @@
-import type { Case, Domain } from "./cases";
+import type { Case, Domain, World } from "./cases";
 import { put } from "./put";
 
+/** Writes are asked by these three, whose rows are put back: one has a row, one other, one none. */
+const WRITERS = ["member", "other", "banned", "nobody"] as const;
+
+async function reset({ db, ids }: World) {
+  const all = [ids.member, ids.other, ids.banned];
+  for (const table of ["notification_preference", "game_assist_preference"])
+    await db.query(`delete from ${table} where "userId" = any($1)`, [all]);
+  await db.query(
+    `insert into notification_preference ("userId", likes, mentions, "emailProduct", "quietStart", tz, matrix)
+     values ($1, false, false, true, 30, 'Europe/Lisbon', '{"social":{"push":false},"events":{"inapp":false}}')`,
+    [ids.member],
+  );
+  await db.query(
+    `insert into game_assist_preference ("userId", "holdToPress", "speedFloorPerMille", "updatedAt")
+     values ($1, true, 725, '2020-01-01')`,
+    [ids.member],
+  );
+  await db.query(`delete from conversation_pref where "userId" = any($1) and "scopeKey" = any($2)`, [all, scopes(ids.member)]);
+  await db.query(
+    `insert into conversation_pref ("userId", "scopeKey", "muteUntil", "mentionsOnly", "updatedAt")
+     values ($1, 'group:one', '2099-01-01', false, '2020-01-01'), ($1, 'post:two', '2020-01-01', true, '2020-01-01')`,
+    [ids.member],
+  );
+  // Five pinned, the limit, and one that is gone.
+  await db.query(
+    `insert into conversation_pref ("userId", "scopeKey", pinned, "updatedAt")
+     select $1, key, true, '2020-01-01' from unnest($2::text[]) as key`,
+    [ids.member, [0, 1, 2, 3, 4].map((n) => `dm:${ids.member}-pc-${n}`).concat("dm:gone")],
+  );
+  await db.query(
+    `update user_profile set "presenceVisibility" = 'mutuals', "presenceDetail" = true, "mutedWords" = '{old}',
+     "mutedWordExpiries" = '{}', "updatedAt" = '2020-01-01' where "userId" = any($1)`,
+    [all],
+  );
+}
+
+const scopes = (member: string) => [
+  "group:one",
+  "post:two",
+  "space:new",
+  "dm:gone",
+  "dm:not-mine",
+  ...[0, 1, 2, 3, 4, 5, 6].map((n) => `dm:${member}-pc-${n}`),
+];
+
+const CONVERSATIONS: Case["rows"] = ({ ids }) => [
+  {
+    text: `select "userId", "scopeKey", "muteUntil", "mentionsOnly", pinned from conversation_pref
+      where "userId" = any($1) and "scopeKey" = any($2) order by "userId", "scopeKey"`,
+    values: [[ids.member, ids.other, ids.banned], scopes(ids.member)],
+  },
+];
+
+const of =
+  (table: string, columns: string, order = `"userId"`): Case["rows"] =>
+  ({ ids }) => [
+    {
+      text: `select ${columns} from ${table} where "userId" = any($1) order by ${order}`,
+      values: [[ids.member, ids.other, ids.banned]],
+    },
+  ];
+
+const NOTIFICATION = of(
+  "notification_preference",
+  `"userId", likes, comments, follows, mentions, reposts, system, matrix, "quietStart", "quietEnd", tz,
+   "emailSecurity", "emailAnnouncements", "emailProduct", "emailDigest"`,
+);
+
+function write(endpoint: string, rows: Case["rows"], bodies: unknown[]): Case {
+  const path = endpoint.split(" ")[1];
+  return { endpoint, paths: [path], bodies, rows, before: reset, readers: [...WRITERS] };
+}
+
+function writes(): Case[] {
+  const junk = ["", "nonsense", "null", "[]"];
+  const conversation = (body: Record<string, unknown>) => ({ scopeKey: "group:one", ...body });
+  return [
+    write("PUT /api/preferences/email", NOTIFICATION, [
+      {},
+      { security: false },
+      { announcements: false, product: true, digest: true },
+      { digest: 1 },
+      { product: true, other: true },
+      ...junk,
+    ]),
+    write("PUT /api/preferences/notifications", NOTIFICATION, [
+      {},
+      { matrix: {} },
+      { matrix: { social: { inapp: false }, replies: { push: false, more: 1 }, messages: {} } },
+      { matrix: { follows: { inapp: false }, system: { inapp: true, email: false } } },
+      { matrix: { nothing: {} } },
+      { matrix: { social: { inapp: "no" } } },
+      { matrix: [] },
+      { quietStart: null, quietEnd: 1439, tz: null },
+      { quietStart: 1440 },
+      { quietEnd: -1 },
+      { quietStart: 1.5 },
+      { tz: "x".repeat(40) },
+      { tz: "x".repeat(41) },
+      ...junk,
+    ]),
+    { endpoint: "GET /api/notifications/preferences", paths: ["/api/notifications/preferences"] },
+    write("PUT /api/notifications/preferences", NOTIFICATION, [
+      {},
+      { likes: true },
+      { likes: false, comments: false, follows: false, mentions: false, reposts: false, system: false },
+      { system: "no" },
+      { more: true },
+      ...junk,
+    ]),
+    { endpoint: "GET /api/preferences/presence", paths: ["/api/preferences/presence"] },
+    write("PUT /api/preferences/presence", of("user_profile", `"userId", "presenceVisibility", "presenceDetail"`), [
+      {},
+      { presenceVisibility: "nobody" },
+      { presenceVisibility: "followers", presenceDetail: false },
+      { presenceVisibility: "everyone" },
+      { presenceDetail: 0 },
+      ...junk,
+    ]),
+    { endpoint: "GET /api/preferences/muted-words", paths: ["/api/preferences/muted-words"] },
+    {
+      endpoint: "PUT /api/preferences/muted-words",
+      paths: ["/api/preferences/muted-words"],
+      rows: of("user_profile", `"userId", "mutedWords", "mutedWordExpiries" <> '{}' as ends`),
+      before: reset,
+      readers: [...WRITERS],
+      bodies: () => {
+        // Past the year from now an end is cut to it, which moves with the clock: none is here.
+        const soon = Date.now() + 86_400_000;
+        return [
+          { words: [] },
+          { words: ["  Spoiler ", "spoiler", "", "  ", "É".repeat(60), "2024", "10", "İ ΟΔΟΣ"] },
+          { words: ["a", "b"], expiries: { " A ": 1, b: soon + 0.5, c: soon, a: soon } },
+          { words: ["2024", "x", "7"], expiries: { x: soon, 7: soon, "2024": soon } },
+          { words: Array.from({ length: 150 }, (_, n) => `w${n}`) },
+          { words: Array.from({ length: 401 }, () => "a") },
+          { words: [1] },
+          { words: ["a"], expiries: { a: "soon" } },
+          { words: ["a"], expiries: [] },
+          {},
+          ...junk,
+        ];
+      },
+    },
+    {
+      endpoint: "PUT /api/preferences/conversation",
+      paths: ["/api/preferences/conversation"],
+      rows: CONVERSATIONS,
+      before: reset,
+      readers: [...WRITERS],
+      bodies: ({ ids }) => {
+        const dm = (n: number) => `dm:${ids.member}-pc-${n}`;
+        return [
+          conversation({}),
+          conversation({ muteUntil: null }),
+          conversation({ muteUntil: "2099-05-01T10:00:00.123Z", mentionsOnly: true }),
+          conversation({ muteUntil: "2099-05-01T10:00:00+01:00" }),
+          conversation({ muteUntil: "tomorrow" }),
+          conversation({ mentionsOnly: true }),
+          { scopeKey: "space:new", mentionsOnly: false },
+          conversation({ pinned: true }),
+          conversation({ pinned: false }),
+          // A sixth, one of the five again, one that waits in Requests, and one that is nobody's.
+          { scopeKey: dm(5), pinned: true },
+          { scopeKey: dm(0), pinned: true },
+          { scopeKey: dm(0), pinned: true, muteUntil: null, mentionsOnly: true },
+          { scopeKey: dm(6), pinned: true },
+          { scopeKey: dm(1), pinned: false },
+          { scopeKey: "dm:not-mine", pinned: true },
+          { scopeKey: "dm:not-mine", pinned: false },
+          { scopeKey: "dm:not-mine", pinned: false, mentionsOnly: true },
+          { scopeKey: "bad", pinned: true },
+          {},
+          ...junk,
+        ];
+      },
+    },
+    write("POST /api/settings/game-assists", of("game_assist_preference", `"userId", "holdToPress", "speedFloorPerMille", "calmVisuals", "colorSafe", "noTimedInput"`), [
+      {},
+      { holdToPress: false, speedFloor: 0.5 },
+      { speedFloor: 0.6665, calmVisuals: true, colorSafe: true, noTimedInput: true },
+      { speedFloor: 0.4 },
+      { speedFloor: "1" },
+      ...junk,
+    ]),
+  ];
+}
+
 /** Puts the member's and the other's preferences back. The admin has no row, so the first save makes one. */
-const reset =
+const newRow =
   (table: string): Case["before"] =>
   async ({ db, ids }) => {
     await db.query(`delete from ${table} where "userId" = any($1)`, [
       [ids.admin, ids.banned],
     ]);
   };
-const rows =
+const tableRows =
   (table: string, columns: string): Case["rows"] =>
   ({ ids }) => [
     {
@@ -18,7 +206,7 @@ const rows =
     },
   ];
 
-const write = (
+const rowWrite = (
   endpoint: string,
   table: string,
   columns: string,
@@ -27,8 +215,8 @@ const write = (
   endpoint,
   paths: [endpoint.split(" ")[1]!],
   bodies,
-  before: reset(table),
-  rows: rows(table, columns),
+  before: newRow(table),
+  rows: tableRows(table, columns),
 });
 
 const keys = (overrides: unknown, singleKeys: unknown = "on") => ({
@@ -36,8 +224,9 @@ const keys = (overrides: unknown, singleKeys: unknown = "on") => ({
   overrides,
 });
 
-const writes: Case[] = [
-  write(
+/** The keys, the looks and the layout. */
+const looks: Case[] = [
+  rowWrite(
     "PUT /api/preferences/keyboard",
     "keyboard_preference",
     '"singleKeys", overrides, "updatedAt"',
@@ -59,58 +248,11 @@ const writes: Case[] = [
       {},
     ],
   ),
-  write(
-    "PUT /api/preferences/email",
-    "notification_preference",
-    '"emailSecurity", "emailAnnouncements", "emailProduct", "emailDigest"',
-    [
-      {},
-      { digest: true },
-      { security: false, product: true },
-      { x: 1 },
-      { digest: 1 },
-    ],
-  ),
-  write(
-    "PUT /api/preferences/notifications",
-    "notification_preference",
-    'matrix, "quietStart", "quietEnd", tz, likes, reposts, comments, mentions, follows, system',
-    [
-      {},
-      { matrix: {} },
-      {
-        matrix: { social: { inapp: false, more: 1 }, messages: { push: true } },
-      },
-      { quietStart: 0, quietEnd: 1439, tz: "Europe/Lisbon" },
-      { quietStart: null, quietEnd: null, tz: null },
-      { quietStart: 1440 },
-      { tz: "x".repeat(41) },
-      { matrix: { other: {} } },
-      { matrix: { social: null } },
-      { matrix: null },
-    ],
-  ),
-  {
-    endpoint: "GET /api/notifications/preferences",
-    paths: ["/api/notifications/preferences"],
-  },
-  write(
-    "PUT /api/notifications/preferences",
-    "notification_preference",
-    "likes, comments, follows, mentions, reposts, system, matrix",
-    [
-      {},
-      { likes: false },
-      { likes: true, system: false, more: 1 },
-      { likes: null },
-      [],
-    ],
-  ),
   {
     endpoint: "GET /api/preferences/appearance",
     paths: ["/api/preferences/appearance"],
   },
-  write(
+  rowWrite(
     "PUT /api/preferences/appearance",
     "appearance_preference",
     'style, accent, "customAccent", "fontScale", density, "readableFont", "colorVision", "jellyMotion", "fontMain", "fontReading", "fontMono", "updatedAt"',
@@ -142,7 +284,7 @@ const writes: Case[] = [
     endpoint: "GET /api/preferences/layout",
     paths: ["/api/preferences/layout"],
   },
-  write(
+  rowWrite(
     "PUT /api/preferences/layout",
     "layout_preference",
     'sidebar, "homeStack", "toolPins", "updatedAt"',
@@ -175,122 +317,6 @@ const writes: Case[] = [
       { toolPins: ["A"] },
     ],
   ),
-  {
-    endpoint: "GET /api/preferences/muted-words",
-    paths: ["/api/preferences/muted-words"],
-  },
-  {
-    ...write(
-      "PUT /api/preferences/muted-words",
-      "user_profile",
-      '"mutedWords", (select array_agg(key order by key) from jsonb_object_keys("mutedWordExpiries") key)',
-      () => {
-        const soon = Date.now() + 86_400_000;
-        return [
-          { words: [] },
-          {
-            words: [
-              "  Ünï ",
-              "ünï",
-              "",
-              "b",
-              "10",
-              "2",
-              "constructor",
-              "x".repeat(60),
-            ],
-          },
-          { words: ["a", "b", "2"], expiries: { " A ": soon, b: 1, 2: soon } },
-          { words: [`${"x".repeat(49)}\u{1f600}`] },
-          { words: Array.from({ length: 120 }, (_, n) => `w${n}`) },
-          { words: Array.from({ length: 401 }, () => "a") },
-          { words: ["a"], expiries: { a: "soon" } },
-          { words: ["a"], expiries: [] },
-          {},
-        ];
-      },
-    ),
-    // Rows of this table are other domains' too.
-    before: undefined,
-  },
-  {
-    endpoint: "GET /api/preferences/presence",
-    paths: ["/api/preferences/presence"],
-  },
-  {
-    ...write(
-      "PUT /api/preferences/presence",
-      "user_profile",
-      '"presenceVisibility", "presenceDetail"',
-      [
-        {},
-        { presenceVisibility: "nobody" },
-        { presenceDetail: false },
-        { presenceVisibility: "all" },
-      ],
-    ),
-    before: undefined,
-  },
-  {
-    endpoint: "PUT /api/preferences/conversation",
-    paths: ["/api/preferences/conversation"],
-    bodies: ({ ids }) => [
-      { scopeKey: "post:abc" },
-      {
-        scopeKey: "post:abc",
-        muteUntil: "2001-02-03T04:05:06.789Z",
-        mentionsOnly: true,
-      },
-      { scopeKey: "post:abc", muteUntil: null },
-      { scopeKey: "post:abc", pinned: false },
-      { scopeKey: "post:abc", pinned: true },
-      { scopeKey: `dm:${ids.member}-chat`, pinned: true },
-      { scopeKey: `dm:${ids.member}-chat`, pinned: true, mentionsOnly: true },
-      { scopeKey: `dm:${ids.member}-chat`, pinned: false },
-      { scopeKey: `dm:${ids.member}-full`, pinned: true },
-      { scopeKey: "post:abc", muteUntil: "2001-02-03T04:05Z" },
-      { scopeKey: "post:abc", muteUntil: "2001-02-30T04:05:06Z" },
-      { scopeKey: "other:abc" },
-      { scopeKey: `post:${"x".repeat(61)}` },
-      {},
-    ],
-    async before({ db, ids }) {
-      await db.query('delete from conversation_pref where "scopeKey" like $1', [
-        "post:abc",
-      ]);
-      await db.query('delete from conversation_pref where "scopeKey" like $1', [
-        `dm:${ids.member}-%`,
-      ]);
-      // Five pins on chats they are in, and two chats more: the sixth is refused.
-      for (const name of ["chat", "full", "p0", "p1", "p2", "p3", "p4"]) {
-        const chat = `${ids.member}-${name}`;
-        await db.query(
-          `insert into chat (id, kind) values ($1, 'dm') on conflict do nothing`,
-          [chat],
-        );
-        await db.query(
-          `insert into chat_member (id, "chatId", "userId", slot) values ($1, $1, $2, 0) on conflict do nothing`,
-          [chat, ids.member],
-        );
-        if (name.startsWith("p"))
-          await db.query(
-            `insert into conversation_pref ("userId", "scopeKey", pinned, "updatedAt") values ($1, $2, true, now())`,
-            [ids.member, `dm:${chat}`],
-          );
-      }
-      // Without the last pin there is room for one.
-      await db.query(
-        'delete from conversation_pref where "userId" = $1 and "scopeKey" = $2',
-        [ids.member, `dm:${ids.member}-p4`],
-      );
-    },
-    rows: ({ ids }) => [
-      {
-        text: `select "userId", "scopeKey", "muteUntil", "mentionsOnly", pinned from conversation_pref where "userId" = any($1) and ("scopeKey" = 'post:abc' or "scopeKey" like 'dm:%') order by 1, 2`,
-        values: [Object.values(ids)],
-      },
-    ],
-  },
 ];
 
 export const preferences: Domain = {
@@ -361,6 +387,21 @@ export const preferences: Domain = {
         updatedAt,
       },
     ]);
+    // Direct conversations to pin: seven the member is in, one of which waits in Requests.
+    for (let n = 0; n < 7; n++) {
+      const chat = `${member}-pc-${n}`;
+      await put(world, "chat", [{ id: chat, kind: "dm", dmKey: `${member}:pc${n}`, lastMessageAt: updatedAt }]);
+      await put(world, "chat_member", [{ id: `${chat}-1`, chatId: chat, userId: member, slot: 1 }]);
+    }
+    await put(world, "message_request", [
+      {
+        id: `${member}-pr`,
+        chatId: `${member}-pc-6`,
+        senderId: other,
+        recipientId: member,
+        status: "pending",
+      },
+    ]);
     return {};
   },
   cases: [
@@ -380,7 +421,7 @@ export const preferences: Domain = {
       endpoint: "GET /api/settings/game-assists",
       paths: ["/api/settings/game-assists"],
     },
-
-    ...writes,
+    ...writes(),
+    ...looks,
   ],
 };

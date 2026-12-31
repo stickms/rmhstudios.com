@@ -196,7 +196,6 @@ export const discovery: Domain = {
         "",
       ].map((query) => `/api/discovery/watch?${query}`),
     },
-    { endpoint: "GET /api/discovery/today", paths: ["/api/discovery/today"] },
     {
       endpoint: "POST /api/discovery/alerts",
       ...alertWrite,
@@ -224,22 +223,6 @@ export const discovery: Domain = {
         `/api/discovery/alerts?id=${ids.member}-feed`,
         "/api/discovery/alerts?id=",
         "/api/discovery/alerts",
-      ],
-    },
-    {
-      endpoint: "PUT /api/discovery/memories",
-      paths: ["/api/discovery/memories"],
-      bodies: [{ enabled: true }, { enabled: false }, { enabled: 1 }, {}],
-      before: async ({ db, ids }) => {
-        await db.query(`delete from memories_opt_in where "userId" = $1`, [
-          ids.other,
-        ]);
-      },
-      rows: ({ ids }) => [
-        {
-          text: `select "userId", "lastDay" from memories_opt_in where "userId" = any($1) order by 1`,
-          values: [Object.values(ids)],
-        },
       ],
     },
     {

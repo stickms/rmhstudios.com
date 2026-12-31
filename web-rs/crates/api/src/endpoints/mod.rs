@@ -12,8 +12,10 @@ mod creator;
 mod delight;
 mod discovery;
 mod emoji;
+mod engagement;
 mod explore;
 mod feed_controls;
+mod feed_tools;
 mod follows;
 mod groups;
 mod history;
@@ -34,8 +36,8 @@ mod profile;
 mod push;
 mod qotd;
 mod referrals;
-mod release_notes;
 mod reminders;
+mod removal;
 mod rmhcharacters;
 mod saves;
 mod scheduled;
@@ -56,9 +58,9 @@ mod wishlist;
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
     [
-        build_talk::endpoints(),
         activity::endpoints(),
         blog::endpoints(),
+        build_talk::endpoints(),
         builds::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
@@ -66,8 +68,10 @@ pub fn all() -> Vec<Endpoint> {
         delight::endpoints(),
         discovery::endpoints(),
         emoji::endpoints(),
+        engagement::endpoints(),
         explore::endpoints(),
         feed_controls::endpoints(),
+        feed_tools::endpoints(),
         follows::endpoints(),
         groups::endpoints(),
         history::endpoints(),
@@ -88,8 +92,8 @@ pub fn all() -> Vec<Endpoint> {
         push::endpoints(),
         qotd::endpoints(),
         referrals::endpoints(),
-        release_notes::endpoints(),
         reminders::endpoints(),
+        removal::endpoints(),
         rmhcharacters::endpoints(),
         saves::endpoints(),
         scheduled::endpoints(),
@@ -101,8 +105,8 @@ pub fn all() -> Vec<Endpoint> {
         studio::endpoints(),
         themes::endpoints(),
         timeline::endpoints(),
-        versecraft::endpoints(),
         today::endpoints(),
+        versecraft::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
         wishlist::endpoints(),

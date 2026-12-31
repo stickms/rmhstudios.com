@@ -115,41 +115,6 @@ export const emoji: Domain = {
   },
   cases: [
     {
-      endpoint: 'GET /api/emoji-packs',
-      paths: (world) => [
-        '/api/emoji-packs',
-        '/api/emoji-packs?q=pack',
-        '/api/emoji-packs?q=100%25',
-        '/api/emoji-packs?q=%20',
-        '/api/emoji-packs?q=nothing-at-all',
-        `/api/emoji-packs?cursor=${at(world, 'theirs')}`,
-        `/api/emoji-packs?cursor=${at(world, 'private')}`,
-        '/api/emoji-packs?cursor=none',
-        `/api/emoji-packs?q=${'x'.repeat(61)}`,
-        `/api/emoji-packs?cursor=${'x'.repeat(65)}`,
-      ],
-    },
-    {
-      endpoint: 'GET /api/emoji-packs/installed',
-      paths: ['/api/emoji-packs/installed'],
-    },
-    { endpoint: 'GET /api/emoji-packs/$slug', paths: (world) => each(world) },
-    {
-      endpoint: 'POST /api/emoji-packs',
-      ...write,
-      paths: ['/api/emoji-packs'],
-      bodies: [
-        { name: 'Made one' },
-        { name: '  Made Ünïcode ½ ', description: '', kind: 'sticker' },
-        { name: 'Made two', visibility: 'private', description: ' d ' },
-        { name: '' },
-        { name: 'x'.repeat(61) },
-        { name: 'Made', kind: 'gif' },
-        { name: 'Made', description: null },
-        {},
-      ],
-    },
-    {
       endpoint: 'POST /api/emoji-packs/$slug/items',
       ...write,
       paths: (world) => each(world, '/items'),
@@ -164,22 +129,6 @@ export const emoji: Domain = {
         { name: 'new', mediaId: at(world, 'free'), alt: ' ' },
         {},
       ],
-    },
-    {
-      endpoint: 'DELETE /api/emoji-packs/$slug/items',
-      ...write,
-      paths: (world) => each(world, '/items'),
-      bodies: (world) => [{ itemId: at(world, 'one') }, { itemId: at(world, 'fire') }, { itemId: 'none' }, {}],
-    },
-    {
-      endpoint: 'POST /api/emoji-packs/$slug/subscribe',
-      ...write,
-      paths: (world) => each(world, '/subscribe'),
-    },
-    {
-      endpoint: 'DELETE /api/emoji-packs/$slug/subscribe',
-      ...write,
-      paths: (world) => each(world, '/subscribe'),
     },
   ],
 };

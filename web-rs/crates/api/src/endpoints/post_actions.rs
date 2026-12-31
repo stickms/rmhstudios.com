@@ -1,581 +1,521 @@
-//! What is done to a post and its replies that pays nothing and tells nobody: who liked or reposted, the likes, reposts,
-//! views, hiding and removing of replies, the pinned reply, removing a post and what its author reads of its numbers
-//! (`lib/feed/api/rmharks.$id.*.server.ts`, `conversation-controls.server.ts`, `hidden-replies.server.ts`).
-//!
-//! A like, a repost, a reply and a bookmark of a post are Node's: they send Web Push or queue experience and quests.
+//! What a member does with a post that is there: silences its thread, pins it to their profile or pins a reply under
+//! it, ends or lengthens its poll, reads what quotes it (`lib/feed/conversation-controls.server.ts`,
+//! `profile-pins.server.ts`, `poll-lifecycle.server.ts`, `quotes.server.ts`).
 
-use http::Method;
+use http::{Method, header};
 use serde::Serialize;
+use tokio_postgres::Row;
 
-use crate::App;
-use crate::db::{Arg, Sql, Tx};
+use crate::cursor::Cursor;
+use crate::db::{Sql, Tx, Upsert};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
-use crate::id;
-use crate::js::{self, At, DAY};
-use crate::limit::{Limit, WRITE};
-use crate::people::{self, Person};
-use crate::posts;
+use crate::js::{At, DAY};
+use crate::limit::{READ, WRITE};
+use crate::posts::{self, Card};
 use crate::reply::{Json, Reply};
-use crate::valid::{boolean, object, text};
+use crate::valid::{No, object, one_of, text};
 use crate::visible;
-
-const COMMENT_LIKE: Limit = Limit::new("comment-like", 30.0, 60_000);
-const COMMENT_REPOST: Limit = Limit::new("comment-repost", 20.0, 60_000);
-const COMMENT_VIEW: Limit = Limit::new("comment-view", 120.0, 60_000);
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
-        endpoint(Method::GET, "/api/rmharks/$id/like", likers).for_whom(Who::Anybody),
-        endpoint(Method::GET, "/api/rmharks/$id/repost", reposters).for_whom(Who::Anybody),
-        endpoint(Method::GET, "/api/rmharks/$id/comment/$commentId/like", comment_likers).for_whom(Who::Anybody),
-        endpoint(Method::POST, "/api/rmharks/$id/comment/$commentId/like", like_comment).limit(COMMENT_LIKE),
-        endpoint(Method::GET, "/api/rmharks/$id/comment/$commentId/repost", comment_reposters).for_whom(Who::Anybody),
-        endpoint(Method::POST, "/api/rmharks/$id/comment/$commentId/repost", repost_comment).limit(COMMENT_REPOST),
-        endpoint(Method::POST, "/api/rmharks/$id/comment/$commentId/view", view_comment)
-            .for_whom(Who::Anybody)
-            .limit(COMMENT_VIEW),
-        endpoint(Method::POST, "/api/rmharks/$id/comment/$commentId/hide", hide_comment).limit(WRITE),
-        endpoint(Method::DELETE, "/api/rmharks/$id/comment/$commentId", delete_comment),
+        endpoint(Method::GET, "/api/rmharks/$id/mute", mute).limit(READ),
+        endpoint(Method::PUT, "/api/rmharks/$id/mute", set_mute).limit(WRITE),
+        endpoint(Method::DELETE, "/api/rmharks/$id/mute", clear_mute).limit(WRITE),
+        endpoint(Method::GET, "/api/rmharks/$id/pin", pin_state).limit(READ),
+        endpoint(Method::POST, "/api/rmharks/$id/pin", toggle_pin).limit(WRITE),
+        endpoint(Method::POST, "/api/rmharks/$id/pin/move", move_pin).limit(WRITE),
         endpoint(Method::PUT, "/api/rmharks/$id/pin-reply", pin_reply).limit(WRITE),
         endpoint(Method::DELETE, "/api/rmharks/$id/pin-reply", unpin_reply).limit(WRITE),
-        endpoint(Method::DELETE, "/api/rmharks/$id", delete_post),
-        endpoint(Method::GET, "/api/rmharks/$id/insights", insights),
+        endpoint(Method::POST, "/api/rmharks/$id/poll/end", end_poll).limit(WRITE),
+        endpoint(Method::POST, "/api/rmharks/$id/poll/extend", extend_poll).limit(WRITE),
+        endpoint(Method::GET, "/api/rmharks/$id/quotes", quotes).for_whom(Who::Anybody).limit(READ),
     ]
 }
 
-fn not_found() -> Fail {
-    Reply::error(404, "Not found").into()
+fn own<T: Serialize>(value: &T) -> Result<Reply, Fail> {
+    Ok(Reply::json(value)?.header(header::CACHE_CONTROL, "private, no-store"))
 }
 
-/// `canReadPostThread`: the post is there and not removed, its audience and community let the viewer in, and neither of
-/// the two has blocked the other.
-async fn may_read(app: &App, viewer: Option<&str>, post: &str) -> Result<bool, Fail> {
-    let mut sql = Sql::new("select 1 from rmheet p where p.id = ");
-    let post = sql.arg(post.to_owned());
-    sql.push(&post);
-    visible::posts(app, &mut sql, "p", viewer, false).await?;
-    Ok(sql.one(&app.db, "rmheet.mayRead").await?.is_some())
+fn post_not_found() -> Fail {
+    Reply::code(404, "POST_NOT_FOUND", "Post not found").into()
 }
 
-/// `canReadCommentThread`: the same of the post that a reply is under, whatever post the address names.
-async fn may_read_under(app: &App, viewer: Option<&str>, comment: &str) -> Result<bool, Fail> {
-    let mut sql = Sql::new(r#"select 1 from rmheet_comment c join rmheet p on p.id = c."rmheetId" where c.id = "#);
-    let comment = sql.arg(comment.to_owned());
-    sql.push(&comment);
-    visible::posts(app, &mut sql, "p", viewer, false).await?;
-    Ok(sql.one(&app.db, "rmheetComment.mayRead").await?.is_some())
-}
-
-/* ── Who liked and reposted ─────────────────────────────────────────────── */
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Member {
-    #[serde(flatten)]
-    person: Person,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    liked_at: Option<At>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reposted_at: Option<At>,
-}
-
-/// The last fifty rows of `table` for what `column` names, with their members.
-async fn who(ctx: &Ctx, table: &str, column: &str, of: &str, liked: bool) -> Result<Json<Vec<Member>>, Fail> {
-    let sql = format!(
-        r#"select {}, l."createdAt" from {table} l join {} on u.id = l."userId"
-            where l."{column}" = $1 order by l."createdAt" desc, l.id limit 50"#,
-        people::COLUMNS,
-        people::FROM
-    );
-    let rows = ctx.db.all("rmheet.who", &sql, &[&of]).await?;
-    let all = rows.iter().map(|row| {
-        let at: At = row.try_get(people::WIDTH)?;
-        Ok(Member {
-            person: Person::read(ctx, row, 0)?,
-            liked_at: liked.then_some(at),
-            reposted_at: (!liked).then_some(at),
-        })
-    });
-    Ok(Json(all.collect::<Result<_, Fail>>()?))
-}
-
-async fn of_post(ctx: Ctx, table: &str, liked: bool) -> Result<Json<Vec<Member>>, Fail> {
-    let (viewer, id) = (ctx.member().map(|user| user.id.as_str()), ctx.param("id"));
-    if !may_read(&ctx, viewer, id).await? {
-        return Err(not_found());
-    }
-    who(&ctx, table, "rmheetId", id, liked).await
-}
-
-async fn of_comment(ctx: Ctx, table: &str, liked: bool) -> Result<Json<Vec<Member>>, Fail> {
-    let (viewer, id) = (ctx.member().map(|user| user.id.as_str()), ctx.param("commentId"));
-    if !may_read_under(&ctx, viewer, id).await? {
-        return Err(not_found());
-    }
-    who(&ctx, table, "commentId", id, liked).await
-}
-
-async fn likers(ctx: Ctx, (): ()) -> Result<Json<Vec<Member>>, Fail> {
-    of_post(ctx, "rmheet_like", true).await
-}
-
-async fn reposters(ctx: Ctx, (): ()) -> Result<Json<Vec<Member>>, Fail> {
-    of_post(ctx, "rmheet_repost", false).await
-}
-
-async fn comment_likers(ctx: Ctx, (): ()) -> Result<Json<Vec<Member>>, Fail> {
-    of_comment(ctx, "rmheet_comment_like", true).await
-}
-
-async fn comment_reposters(ctx: Ctx, (): ()) -> Result<Json<Vec<Member>>, Fail> {
-    of_comment(ctx, "rmheet_comment_repost", false).await
-}
-
-/* ── A reply's likes, reposts and views ─────────────────────────────────── */
-
-#[derive(Serialize)]
-struct Liked {
-    success: bool,
-    liked: bool,
-}
-
-#[derive(Serialize)]
-struct Reposted {
-    success: bool,
-    reposted: bool,
-}
-
-#[derive(Serialize)]
-struct Done {
-    success: bool,
-}
-
-/// The row of `table` that this member has for this reply.
-async fn own_row(ctx: &Ctx, table: &str, comment: &str, me: &str) -> Result<Option<String>, Fail> {
-    let sql = format!(r#"select id from {table} where "commentId" = $1 and "userId" = $2"#);
-    let args: [&dyn Arg; 2] = [&comment, &me];
-    ctx.db.one("rmheetComment.own", &sql, &args).await?.map(|row| Ok(row.try_get(0)?)).transpose()
-}
-
-/// Deleting a row that is gone already fails in Node, and so here.
-async fn remove(tx: &Tx, table: &str, row: &str) -> Result<(), Fail> {
-    let sql = format!("delete from {table} where id = $1 returning id");
-    let gone = tx.all("rmheetComment.undo", &sql, &[&row]).await?;
-    if gone.is_empty() { Err(Fail::broke("the row to delete is gone")) } else { Ok(()) }
-}
-
-async fn like_comment(ctx: Ctx, (): ()) -> Result<Json<Liked>, Fail> {
-    let me = ctx.me()?.id.clone();
-    let comment = ctx.param("commentId").to_owned();
-    if let Some(row) = own_row(&ctx, "rmheet_comment_like", &comment, &me).await? {
-        // Taking one's own like back is always allowed.
-        let tx = ctx.db.begin().await?;
-        remove(&tx, "rmheet_comment_like", &row).await?;
-        let less = r#"update rmheet_comment set "likeCount" = "likeCount" - 1, "updatedAt" = $2
-            where id = $1 and "likeCount" > 0"#;
-        let args: [&dyn Arg; 2] = [&comment, &At::now()];
-        tx.all("rmheetComment.unlike", less, &args).await?;
-        tx.commit().await?;
-        return Ok(Json(Liked { success: true, liked: false }));
-    }
-    if !may_read_under(&ctx, Some(&me), &comment).await? {
-        return Err(not_found());
-    }
-    let tx = ctx.db.begin().await?;
-    let sql = r#"insert into rmheet_comment_like (id, "commentId", "userId") values ($1, $2, $3)"#;
-    let row = id::cuid();
-    let args: [&dyn Arg; 3] = [&row, &comment, &me];
-    tx.all("rmheetCommentLike.create", sql, &args).await?;
-    let more =
-        r#"update rmheet_comment set "likeCount" = "likeCount" + 1, "updatedAt" = $2 where id = $1 returning id"#;
-    let args: [&dyn Arg; 2] = [&comment, &At::now()];
-    tx.all("rmheetComment.like", more, &args).await?;
-    tx.commit().await?;
-    Ok(Json(Liked { success: true, liked: true }))
-}
-
-async fn repost_comment(ctx: Ctx, (): ()) -> Result<Json<Reposted>, Fail> {
-    let me = ctx.me()?.id.clone();
-    let comment = ctx.param("commentId").to_owned();
-    if let Some(row) = own_row(&ctx, "rmheet_comment_repost", &comment, &me).await? {
-        let sql = "delete from rmheet_comment_repost where id = $1 returning id";
-        if ctx.db.all("rmheetCommentRepost.delete", sql, &[&row]).await?.is_empty() {
-            return Err(Fail::broke("the row to delete is gone"));
-        }
-        return Ok(Json(Reposted { success: true, reposted: false }));
-    }
-    if !may_read_under(&ctx, Some(&me), &comment).await? {
-        return Err(not_found());
-    }
-    let sql = r#"insert into rmheet_comment_repost (id, "commentId", "userId") values ($1, $2, $3)"#;
-    let row = id::cuid();
-    let args: [&dyn Arg; 3] = [&row, &comment, &me];
-    ctx.db.all("rmheetCommentRepost.create", sql, &args).await?;
-    Ok(Json(Reposted { success: true, reposted: true }))
-}
-
-/// `hashIp`: keyed by `IP_HASH_SECRET`, else by a key derived from `BETTER_AUTH_SECRET`, as Node's, so that one address
-/// is one view whichever server counted it.
-fn hash_ip(ip: &str) -> Result<String, Fail> {
-    use hmac::{Hmac, KeyInit, Mac};
-    use sha2::{Digest, Sha256};
-
-    let mac = |key: &[u8], text: &[u8]| -> Result<Vec<u8>, Fail> {
-        let mut mac = Hmac::<Sha256>::new_from_slice(key).map_err(Fail::broke)?;
-        mac.update(text);
-        Ok(mac.finalize().into_bytes().to_vec())
-    };
-    let set = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
-    let digest = match set("IP_HASH_SECRET").or_else(|| set("BETTER_AUTH_SECRET")) {
-        Some(source) => mac(&mac(source.as_bytes(), b"rmh-ip-hash-v1")?, ip.as_bytes())?,
-        None => Sha256::digest(ip.as_bytes()).to_vec(),
-    };
-    Ok(digest.iter().map(|byte| format!("{byte:02x}")).collect())
-}
-
-async fn view_comment(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
-    let viewer = ctx.member().map(|user| user.id.as_str());
-    let comment = ctx.param("commentId");
-    let ip = hash_ip(&ctx.ip())?;
-    if !may_read_under(&ctx, viewer, comment).await? {
-        return Err(not_found());
-    }
-    // A reply that has gone meanwhile finds no row to select, where Node swallows the broken key.
-    let sql = r#"insert into rmheet_comment_view (id, "commentId", "userId", "ipHash")
-        select $1, c.id, $3, $4 from rmheet_comment c where c.id = $2 on conflict do nothing"#;
-    let row = id::cuid();
-    let (viewer, hash) = (viewer.map(str::to_owned), js::head(&ip, 16).to_owned());
-    let args: [&dyn Arg; 4] = [&row, &comment, &viewer, &hash];
-    ctx.db.all("rmheetCommentView.create", sql, &args).await?;
-    Ok(Json(Done { success: true }))
-}
-
-/* ── Hiding, removing and pinning a reply ───────────────────────────────── */
-
-struct Hidden {
-    hidden: bool,
-}
-
-impl Input for Hidden {
-    const BODY: bool = true;
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        Ok(Hidden { hidden: object(given.body)?.must("hidden", boolean)? })
-    }
-}
-
-#[derive(Serialize)]
-struct NowHidden {
-    hidden: bool,
-}
-
-/// `clearPinnedReplyIf`.
-async fn unpin_if(app: &App, post: &str, comment: &str) -> Result<(), Fail> {
-    let sql =
-        r#"update rmheet set "pinnedCommentId" = null, "updatedAt" = $3 where id = $1 and "pinnedCommentId" = $2"#;
-    let args: [&dyn Arg; 3] = [&post, &comment, &At::now()];
-    app.db.all("rmheet.unpinReply", sql, &args).await?;
-    Ok(())
-}
-
-/// Only the author of the post that the reply is under.
-async fn hide_comment(ctx: Ctx, asked: Hidden) -> Result<Json<NowHidden>, Fail> {
+/// The thread's first post, if the member may read the one they named (`visibleConversationRoot`).
+async fn visible_root(ctx: &Ctx) -> Result<Option<String>, Fail> {
     let me = &ctx.me()?.id;
-    let (post, comment) = (ctx.param("id"), ctx.param("commentId"));
-    let sql = r#"select c."rmheetId", p."userId" from rmheet_comment c join rmheet p on p.id = c."rmheetId"
-        where c.id = $1"#;
-    let row = ctx.db.one("rmheetComment.ofPost", sql, &[&comment]).await?;
-    let found = row.map(|row| Ok::<_, Fail>((row.try_get::<_, String>(0)?, row.try_get::<_, String>(1)?)));
-    let Some((_, author)) = found.transpose()?.filter(|(under, _)| under == post) else {
-        return Err(Reply::error(404, "Reply not found").into());
+    let mut sql = Sql::new(r#"select coalesce(p."threadRootId", p.id) from rmheet p where p.id = "#);
+    let id = sql.arg(ctx.param("id").to_owned());
+    sql.push(&id);
+    visible::posts(ctx, &mut sql, "p", Some(me), false).await?;
+    Ok(sql.one(&ctx.db, "rmheet.conversationRoot").await?.map(|row| row.try_get(0)).transpose()?)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MuteState {
+    mode: &'static str,
+    mute_until: Option<At>,
+    indefinite: bool,
+}
+
+/// `Date.UTC(3000, 0, 1)`: a mute until then or later has no end.
+const NO_END: At = At(32_503_680_000_000);
+/// `9999-12-31T00:00:00.000Z`.
+const FOREVER: At = At(253_402_214_400_000);
+
+fn mute_state(until: Option<At>, mentions_only: bool) -> MuteState {
+    let until = until.filter(|until| *until > At::now());
+    let mode = match until {
+        Some(_) => "none",
+        None if mentions_only => "mentions",
+        None => "all",
     };
-    if author != *me {
-        return Err(Reply::error(403, "Only the post author can hide replies").into());
-    }
-    let sql = r#"update rmheet_comment set "hiddenAt" = $2, "updatedAt" = $3 where id = $1 returning id"#;
-    let now = At::now();
-    let args: [&dyn Arg; 3] = [&comment, &asked.hidden.then_some(now), &now];
-    if ctx.db.all("rmheetComment.hide", sql, &args).await?.is_empty() {
-        return Err(Fail::broke("the reply is gone"));
-    }
-    if asked.hidden {
-        unpin_if(&ctx, post, comment).await?;
-    }
-    Ok(Json(NowHidden { hidden: asked.hidden }))
+    let indefinite = until.is_some_and(|until| until >= NO_END);
+    MuteState { mode, mute_until: until.filter(|_| !indefinite), indefinite }
 }
 
-/// `logAdminAction`: what an admin did to another's words. It never fails the request.
-async fn audit(app: &App, admin: &str, action: &str, kind: &str, target: &str, detail: &str) {
-    let sql = r#"insert into admin_audit_log (id, "adminId", action, "targetType", "targetId", detail)
-        values ($1, $2, $3, $4, $5, $6)"#;
-    let (row, detail) = (id::cuid(), js::head(detail, 500).to_owned());
-    let args: [&dyn Arg; 6] = [&row, &admin, &action, &kind, &target, &detail];
-    if let Err(error) = app.db.all("adminAuditLog.create", sql, &args).await {
-        eprintln!("[audit] failed to log action: {error:?}");
-    }
-}
-
-/// Its author, or an admin, which is moderation and is written down.
-async fn delete_comment(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
-    let me = ctx.me()?.id.clone();
-    let comment = ctx.param("commentId");
-    let sql = r#"select "userId", "rmheetId" from rmheet_comment where id = $1"#;
-    let Some(row) = ctx.db.one("rmheetComment.byId", sql, &[&comment]).await? else { return Err(not_found()) };
-    let (author, post): (String, String) = (row.try_get(0)?, row.try_get(1)?);
-    let is_admin = ctx.is_admin();
-    if author != me && !is_admin {
-        return Err(Reply::error(403, "Forbidden").into());
-    }
-    let by_admin = is_admin && author != me;
-    let sql = if by_admin {
-        r#"update rmheet_comment set "deletedAt" = $2, "deletedByAdmin" = $3, "deletedBy" = 'moderator', "updatedAt" = $2
-            where id = $1 returning id"#
-    } else {
-        r#"update rmheet_comment set "deletedAt" = $2, "deletedByAdmin" = $3, "updatedAt" = $2 where id = $1
-            returning id"#
+async fn mute(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let Some(root) = visible_root(&ctx).await? else { return Err(post_not_found()) };
+    let sql = r#"select "muteUntil", "mentionsOnly" from conversation_pref where "userId" = $1 and "scopeKey" = $2"#;
+    let scope = format!("post:{root}");
+    let (until, only) = match ctx.db.one("conversationPref.ofThread", sql, &[&ctx.me()?.id, &scope]).await? {
+        // A key that is none has nothing kept under it.
+        Some(row) if crate::chats::is_scope_key(&scope) => (row.try_get(0)?, row.try_get(1)?),
+        _ => (None, false),
     };
-    let now = At::now();
-    let args: [&dyn Arg; 3] = [&comment, &now, &by_admin];
-    if ctx.db.all("rmheetComment.delete", sql, &args).await?.is_empty() {
-        return Err(Fail::broke("the reply is gone"));
-    }
-    unpin_if(&ctx, &post, comment).await?;
-    if by_admin {
-        let detail = format!("author:{author}");
-        audit(&ctx, &me, "rmhark.comment.delete", "RMHarkComment", comment, &detail).await;
-    }
-    Ok(Json(Done { success: true }))
+    own(&mute_state(until, only))
 }
 
-struct Pin {
-    comment: String,
-}
+struct Choice(&'static str);
 
-impl Input for Pin {
+impl Input for Choice {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        Ok(Pin { comment: object(given.body)?.must("commentId", text(1..=64))?.to_owned() })
+        Ok(Choice(object(given.body)?.must("choice", one_of(&["mentions", "24h", "7d", "forever"]))?))
+    }
+}
+
+async fn set_mute(ctx: Ctx, Choice(choice): Choice) -> Result<Json<MuteState>, Fail> {
+    let Some(root) = visible_root(&ctx).await? else { return Err(post_not_found()) };
+    let (until, only) = match choice {
+        "mentions" => (None, true),
+        "forever" => (Some(FOREVER), false),
+        "24h" => (Some(At::now().plus(DAY)), false),
+        _ => (Some(At::now().plus(7 * DAY)), false),
+    };
+    let mut row = Upsert::new();
+    row.new_only("userId", ctx.me()?.id.clone())
+        .new_only("scopeKey", format!("post:{root}"))
+        .set("muteUntil", until)
+        .set("mentionsOnly", only)
+        .set("updatedAt", At::now());
+    let key = r#""userId", "scopeKey""#;
+    let returning = r#""muteUntil", "mentionsOnly""#;
+    let row = row.run(&ctx.db, "conversationPref.muteThread", "conversation_pref", key, returning).await?;
+    Ok(Json(mute_state(row.try_get(0)?, row.try_get(1)?)))
+}
+
+/// Silence can be ended on a post that cannot be read any more.
+async fn clear_mute(ctx: Ctx, (): ()) -> Result<Json<MuteState>, Fail> {
+    let sql = r#"select coalesce("threadRootId", id) from rmheet where id = $1"#;
+    let Some(row) = ctx.db.one("rmheet.root", sql, &[&ctx.param("id")]).await? else { return Err(post_not_found()) };
+    let scope = format!("post:{}", row.try_get::<_, &str>(0)?);
+    let sql = r#"delete from conversation_pref where "userId" = $1 and "scopeKey" = $2 returning "userId""#;
+    ctx.db.all("conversationPref.unmuteThread", sql, &[&ctx.me()?.id, &scope]).await?;
+    Ok(Json(MuteState { mode: "all", mute_until: None, indefinite: false }))
+}
+
+/// `PIN_LIMIT`.
+const MOST_PINS: usize = 3;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PinState {
+    pinned: bool,
+    pinned_order: Option<usize>,
+    pinned_count: usize,
+    limit: usize,
+}
+
+#[derive(Serialize)]
+struct Pinned {
+    success: bool,
+    #[serde(flatten)]
+    state: PinState,
+}
+
+fn refused(status: u16, error: &str) -> Fail {
+    Reply::error(status, error).into()
+}
+
+/// The pins of a profile, oldest first.
+type Pins = Vec<(String, At)>;
+
+fn state(pins: &[(String, At)], post: &str) -> PinState {
+    let mut sorted: Vec<&(String, At)> = pins.iter().collect();
+    sorted.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+    let order = sorted.iter().position(|(id, _)| id == post).map(|at| at + 1);
+    PinState { pinned: order.is_some(), pinned_order: order, pinned_count: pins.len(), limit: MOST_PINS }
+}
+
+const OWN_POST: &str = r#"select "userId", "deletedAt", "communityId" from rmheet where id = $1"#;
+const LIVE_PINS: &str = r#"select id, "pinnedAt" from rmheet where "userId" = $1 and "pinnedAt" is not null
+    and "deletedAt" is null and ("expiresAt" is null or "expiresAt" > $2) order by "pinnedAt", id"#;
+
+/// Whether the post is in a community, if it is the member's own and there.
+fn own_post(row: Option<Row>, me: &str) -> Result<bool, Fail> {
+    let Some(row) = row else { return Err(refused(404, "Post not found")) };
+    if row.try_get::<_, Option<At>>(1)?.is_some() {
+        return Err(refused(404, "Post not found"));
+    }
+    if row.try_get::<_, &str>(0)? != me {
+        return Err(refused(403, "You can only pin your own posts"));
+    }
+    Ok(row.try_get::<_, Option<String>>(2)?.is_some())
+}
+
+fn pins(rows: &[Row]) -> Result<Pins, Fail> {
+    rows.iter().map(|row| Ok((row.try_get(0)?, row.try_get(1)?))).collect()
+}
+
+async fn pin_state(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let (me, post) = (&ctx.me()?.id, ctx.param("id"));
+    own_post(ctx.db.one("rmheet.ownPin", OWN_POST, &[&post]).await?, me)?;
+    let rows = ctx.db.all("rmheet.pins", LIVE_PINS, &[me, &At::now()]).await?;
+    own(&state(&pins(&rows)?, post))
+}
+
+/// The pins of the member, held still until the transaction ends, after the post was found to be theirs.
+async fn locked_pins(ctx: &Ctx, now: At) -> Result<(Tx, bool, Pins), Fail> {
+    let me = &ctx.me()?.id;
+    let tx = ctx.db.begin().await?;
+    let lock = "select pg_advisory_xact_lock(hashtext($1))::text";
+    tx.all("rmheet.lockPins", lock, &[&format!("profile-pins:{me}")]).await?;
+    let in_community = own_post(tx.one("rmheet.ownPin", OWN_POST, &[&ctx.param("id")]).await?, me)?;
+    let held = pins(&tx.all("rmheet.pins", LIVE_PINS, &[me, &now]).await?)?;
+    Ok((tx, in_community, held))
+}
+
+const SET_PIN: &str = r#"update rmheet set "pinnedAt" = $2, "updatedAt" = $3 where id = $1 returning id"#;
+
+async fn toggle_pin(ctx: Ctx, (): ()) -> Result<Json<Pinned>, Fail> {
+    let (post, now) = (ctx.param("id").to_owned(), At::now());
+    let (tx, in_community, mut held) = locked_pins(&ctx, now).await?;
+    if held.iter().any(|(id, _)| *id == post) {
+        tx.one("rmheet.unpin", SET_PIN, &[&post, &None::<At>, &now]).await?;
+        held.retain(|(id, _)| *id != post);
+    } else {
+        // A community's posts are pinned by its moderators, not on a member's profile.
+        if in_community {
+            return Err(refused(400, "Only your own top-level posts can be pinned to your profile"));
+        }
+        if held.len() >= MOST_PINS {
+            return Err(refused(409, "You can pin up to 3 posts. Unpin one first."));
+        }
+        // After every other, even if two are pinned within a millisecond.
+        let at = held.iter().map(|(_, at)| at.plus(1)).fold(now, Ord::max);
+        tx.one("rmheet.pin", SET_PIN, &[&post, &at, &now]).await?;
+        held.push((post.clone(), at));
+    }
+    tx.commit().await?;
+    Ok(Json(Pinned { success: true, state: state(&held, &post) }))
+}
+
+struct Direction(bool);
+
+impl Input for Direction {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Direction(object(given.body)?.must("direction", one_of(&["up", "down"]))? == "up"))
+    }
+}
+
+async fn move_pin(ctx: Ctx, Direction(up): Direction) -> Result<Json<Pinned>, Fail> {
+    let (post, now) = (ctx.param("id").to_owned(), At::now());
+    let (tx, _, mut held) = locked_pins(&ctx, now).await?;
+    held.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+    let Some(at) = held.iter().position(|(id, _)| *id == post) else {
+        return Err(refused(409, "This post is not pinned"));
+    };
+    let other = if up { at.checked_sub(1) } else { Some(at + 1).filter(|other| *other < held.len()) };
+    let Some(other) = other else { return Err(refused(409, "This post cannot move further")) };
+    // The two trade their moments.
+    let (mine, theirs) = (held[at].1, held[other].1);
+    (held[at].1, held[other].1) = (theirs, mine);
+    for place in [at, other] {
+        tx.one("rmheet.movePin", SET_PIN, &[&held[place].0, &held[place].1, &now]).await?;
+    }
+    tx.commit().await?;
+    Ok(Json(Pinned { success: true, state: state(&held, &post) }))
+}
+
+struct Comment(String);
+
+impl Input for Comment {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Comment(object(given.body)?.must("commentId", text(1..=64))?.to_owned()))
     }
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Pinned {
+struct PinnedReply {
     pinned_reply_id: Option<String>,
 }
 
-/// The post, which only its author pins and unpins on.
-async fn own_post(ctx: &Ctx, refusal: &str) -> Result<(), Fail> {
-    let me = &ctx.me()?.id;
+/// The post, if it is there and the member wrote it.
+async fn authored(ctx: &Ctx, verb: &str) -> Result<(), Fail> {
     let sql = r#"select "userId", "deletedAt" from rmheet where id = $1"#;
-    let row = ctx.db.one("rmheet.owner", sql, &[&ctx.param("id")]).await?;
-    let found = row.map(|row| Ok::<_, Fail>((row.try_get::<_, String>(0)?, row.try_get::<_, Option<At>>(1)?)));
-    let Some((author, None)) = found.transpose()? else { return Err(Reply::error(404, "Post not found").into()) };
-    if author != *me {
-        return Err(Reply::error(403, refusal).into());
+    let row = ctx.db.one("rmheet.author", sql, &[&ctx.param("id")]).await?;
+    let Some(row) = row else { return Err(refused(404, "Post not found")) };
+    if row.try_get::<_, Option<At>>(1)?.is_some() {
+        return Err(refused(404, "Post not found"));
+    }
+    if row.try_get::<_, &str>(0)? != ctx.me()?.id {
+        return Err(refused(403, &format!("Only the post author can {verb} a reply")));
     }
     Ok(())
 }
 
-async fn set_pinned(ctx: &Ctx, comment: Option<String>) -> Result<Json<Pinned>, Fail> {
-    let sql = r#"update rmheet set "pinnedCommentId" = $2, "updatedAt" = $3 where id = $1 returning id"#;
-    let (post, now) = (ctx.param("id"), At::now());
-    let args: [&dyn Arg; 3] = [&post, &comment, &now];
-    if ctx.db.all("rmheet.pinReply", sql, &args).await?.is_empty() {
-        return Err(Fail::broke("the post is gone"));
-    }
-    Ok(Json(Pinned { pinned_reply_id: comment }))
-}
+const SET_PINNED_REPLY: &str =
+    r#"update rmheet set "pinnedCommentId" = $2, "updatedAt" = $3 where id = $1 returning id"#;
 
-async fn pin_reply(ctx: Ctx, asked: Pin) -> Result<Json<Pinned>, Fail> {
-    own_post(&ctx, "Only the post author can pin a reply").await?;
-    let sql = r#"select "rmheetId", "parentId", "hiddenAt" is not null or "deletedAt" is not null
-        from rmheet_comment where id = $1"#;
-    let row = ctx.db.one("rmheetComment.toPin", sql, &[&asked.comment]).await?;
-    let found = row.map(|row| {
-        Ok::<_, Fail>((row.try_get::<_, String>(0)?, row.try_get::<_, Option<String>>(1)?, row.try_get::<_, bool>(2)?))
-    });
-    let Some((_, parent, gone)) = found.transpose()?.filter(|(post, ..)| post == ctx.param("id")) else {
-        return Err(Reply::error(404, "Reply not found").into());
+async fn pin_reply(ctx: Ctx, Comment(comment): Comment) -> Result<Json<PinnedReply>, Fail> {
+    authored(&ctx, "pin").await?;
+    let sql = r#"select "rmheetId", "parentId", "hiddenAt", "deletedAt" from rmheet_comment where id = $1"#;
+    let row = ctx.db.one("rmheetComment.pinnable", sql, &[&comment]).await?;
+    let Some(row) = row.filter(|row| row.try_get::<_, &str>(0).is_ok_and(|post| post == ctx.param("id"))) else {
+        return Err(refused(404, "Reply not found"));
     };
-    if gone {
-        return Err(Reply::error(409, "A hidden or deleted reply cannot be pinned").into());
+    let (parent, hidden): (Option<String>, Option<At>) = (row.try_get(1)?, row.try_get(2)?);
+    if hidden.is_some() || row.try_get::<_, Option<At>>(3)?.is_some() {
+        return Err(refused(409, "A hidden or deleted reply cannot be pinned"));
     }
     if parent.is_some_and(|parent| !parent.is_empty()) {
-        return Err(Reply::error(422, "Only a direct reply to the post can be pinned").into());
+        return Err(refused(422, "Only a direct reply to the post can be pinned"));
     }
-    set_pinned(&ctx, Some(asked.comment)).await
+    ctx.db.one("rmheet.pinReply", SET_PINNED_REPLY, &[&ctx.param("id"), &comment, &At::now()]).await?;
+    Ok(Json(PinnedReply { pinned_reply_id: Some(comment) }))
 }
 
-async fn unpin_reply(ctx: Ctx, (): ()) -> Result<Json<Pinned>, Fail> {
-    own_post(&ctx, "Only the post author can unpin a reply").await?;
-    set_pinned(&ctx, None).await
+async fn unpin_reply(ctx: Ctx, (): ()) -> Result<Json<PinnedReply>, Fail> {
+    authored(&ctx, "unpin").await?;
+    ctx.db.one("rmheet.unpinReply", SET_PINNED_REPLY, &[&ctx.param("id"), &None::<String>, &At::now()]).await?;
+    Ok(Json(PinnedReply { pinned_reply_id: None }))
 }
 
-/* ── Removing a post ────────────────────────────────────────────────────── */
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Removed<'a> {
-    id: &'a str,
-    deleted_at: At,
-    deleted_by_admin: bool,
-    content: &'a str,
+struct Times {
+    closes: Option<At>,
+    closed: Option<At>,
+    extended: Option<At>,
+    created: At,
 }
 
-/// What `feedEventBus` sends to whoever has the post open.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Event<'a> {
-    r#type: &'a str,
-    rmhark_id: &'a str,
-    payload: Removed<'a>,
-    timestamp: At,
-}
+/// A poll runs this many days at most, and is lengthened by one of these.
+const MOST_DAYS: i64 = 30;
+const EXTENSIONS: [i64; 3] = [1, 3, 7];
 
-/// Its author, or an admin. Only the first removal takes it out of the counts and the hashtags.
-async fn delete_post(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
-    let me = ctx.me()?.id.clone();
-    let post = ctx.param("id");
-    let sql = r#"select "userId", "deletedAt", "communityId" from rmheet where id = $1"#;
-    let Some(row) = ctx.db.one("rmheet.toDelete", sql, &[&post]).await? else { return Err(not_found()) };
-    let (author, was, community): (String, Option<At>, Option<String>) =
-        (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?);
-    let is_admin = ctx.is_admin();
-    if author != me && !is_admin {
-        return Err(Reply::error(403, "Forbidden").into());
+impl Times {
+    fn read(row: &Row) -> Result<Times, Fail> {
+        Ok(Times {
+            closes: row.try_get(0)?,
+            closed: row.try_get(1)?,
+            extended: row.try_get(2)?,
+            created: row.try_get(3)?,
+        })
     }
-    let by_admin = is_admin && author != me;
-    let now = At::now();
-    let tx = ctx.db.begin().await?;
-    let sql = if by_admin {
-        r#"update rmheet set "deletedAt" = $2, "deletedByAdmin" = $3, "pinnedAt" = null, "deletedBy" = 'moderator',
-            "updatedAt" = $2 where id = $1 returning id"#
-    } else {
-        r#"update rmheet set "deletedAt" = $2, "deletedByAdmin" = $3, "pinnedAt" = null, "updatedAt" = $2 where id = $1
-            returning id"#
-    };
-    let args: [&dyn Arg; 3] = [&post, &now, &by_admin];
-    if tx.all("rmheet.delete", sql, &args).await?.is_empty() {
-        return Err(Fail::broke("the post is gone"));
+
+    fn end(&self) -> Option<At> {
+        self.closed.or(self.closes)
     }
-    if was.is_none() {
-        let sql = r#"delete from post_hashtag where "rmheetId" = $1 returning "hashtagId""#;
-        let links = tx.all("postHashtag.unlink", sql, &[&post]).await?;
-        let tags = links.iter().map(|row| Ok(row.try_get(0)?)).collect::<Result<Vec<String>, Fail>>()?;
-        if !tags.is_empty() {
-            let sql = r#"update hashtag set "postCount" = "postCount" - 1, "updatedAt" = $2 where id = any($1)"#;
-            let args: [&dyn Arg; 2] = [&tags, &now];
-            tx.all("hashtag.uncount", sql, &args).await?;
-        }
-        let sql = r#"update "user" set "postCount" = "postCount" - 1, "updatedAt" = $2
-            where id = $1 and "postCount" > 0"#;
-        let args: [&dyn Arg; 2] = [&author, &now];
-        tx.all("user.uncountPost", sql, &args).await?;
-        if let Some(community) = &community {
-            let sql = r#"update community set "postCount" = "postCount" - 1 where id = $1 and "postCount" > 0"#;
-            tx.all("community.uncountPost", sql, &[community]).await?;
+
+    fn is_ended(&self, now: At) -> bool {
+        self.end().is_some_and(|end| end <= now)
+    }
+
+    fn extensions(&self, now: At) -> Vec<i64> {
+        let Some(closes) = self.closes.filter(|_| !self.is_ended(now)) else { return Vec::new() };
+        let latest = self.created.plus(MOST_DAYS * DAY);
+        EXTENSIONS.into_iter().filter(|days| closes.plus(days * DAY) <= latest).collect()
+    }
+
+    fn view(&self, now: At) -> PollView {
+        PollView {
+            closes_at: self.end(),
+            ended: self.is_ended(now),
+            extended: self.extended.is_some(),
+            extend_days: self.extensions(now),
         }
     }
-    tx.commit().await?;
-    if by_admin {
-        audit(&ctx, &me, "rmhark.delete", "RMHark", post, &format!("author:{author}")).await;
-    }
-    if let Some(redis) = &ctx.redis {
-        let content = if by_admin { posts::REMOVED } else { posts::DELETED };
-        let event = Event {
-            r#type: "rmhark.deleted",
-            rmhark_id: post,
-            payload: Removed { id: post, deleted_at: now, deleted_by_admin: by_admin, content },
-            timestamp: now,
-        };
-        redis.publish(&format!("rt:feed:post:{post}"), &js::stringify(&event)?).await;
-    }
-    Ok(Json(Done { success: true }))
 }
-
-/* ── A post's numbers, for its author ───────────────────────────────────── */
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Insights {
-    created_at: At,
-    views: i32,
-    likes: i32,
-    comments: i32,
-    reposts: i32,
-    bookmarks: i64,
-    engagement_rate: f64,
-    is_paid: bool,
-    unlock_price: Option<i32>,
-    unlocks: i64,
-    coins_earned: i64,
-    like_trend: Vec<Day>,
+struct PollView {
+    closes_at: Option<At>,
+    ended: bool,
+    extended: bool,
+    extend_days: Vec<i64>,
 }
 
-#[derive(Serialize)]
-struct Day {
-    date: String,
-    count: usize,
+fn poll_refused(status: u16, code: &str, error: &str) -> Fail {
+    Reply::code(status, code, error).into()
 }
 
-fn day(at: At) -> String {
-    let (year, month, day) = at.date();
-    format!("{year:04}-{month:02}-{day:02}")
+fn poll_closed() -> Fail {
+    poll_refused(409, "POLL_CLOSED", "This poll has ended")
 }
 
-async fn insights(ctx: Ctx, (): ()) -> Result<Json<Insights>, Fail> {
+/// The author's own poll, held still until the transaction ends (`lockAuthorsPoll`).
+async fn authors_poll(ctx: &Ctx) -> Result<(Tx, String, Times), Fail> {
     let me = &ctx.me()?.id;
-    let post = ctx.param("id");
-    let sql = r#"select "userId", "createdAt", "viewCount", "likeCount", "commentCount", "repostCount", "unlockPrice"
-        from rmheet where id = $1"#;
-    let Some(row) = ctx.db.one("rmheet.insights", sql, &[&post]).await? else { return Err(not_found()) };
-    if row.try_get::<_, String>(0)? != *me {
-        return Err(Reply::error(403, "Forbidden").into());
+    let missing = || poll_refused(404, "NOT_FOUND", "Poll not found");
+    let tx = ctx.db.begin().await?;
+    let sql = r#"select p."userId", p."deletedAt", l.id from rmheet p left join rmheet_poll l on l."rmheetId" = p.id
+        where p.id = $1"#;
+    let row = tx.one("rmheet.pollOwner", sql, &[&ctx.param("id")]).await?.ok_or_else(missing)?;
+    let poll: Option<String> = row.try_get(2)?;
+    let poll = poll.filter(|_| row.try_get::<_, Option<At>>(1).is_ok_and(|at| at.is_none())).ok_or_else(missing)?;
+    if row.try_get::<_, &str>(0)? != me {
+        return Err(poll_refused(403, "FORBIDDEN", "Only the author can change this poll"));
     }
-    let unlock_price: Option<i32> = row.try_get(6)?;
-    let paid = unlock_price.is_some_and(|price| price != 0);
+    let lock = "select pg_advisory_xact_lock(hashtext($1))::text";
+    tx.all("rmheetPoll.lock", lock, &[&format!("poll:{poll}")]).await?;
+    let sql = r#"select "closesAt", "closedAt", "extendedAt", "createdAt" from rmheet_poll where id = $1"#;
+    let times = Times::read(&tx.one("rmheetPoll.times", sql, &[&poll]).await?.ok_or_else(missing)?)?;
+    Ok((tx, poll, times))
+}
+
+async fn end_poll(ctx: Ctx, (): ()) -> Result<Json<PollView>, Fail> {
     let now = At::now();
-    let since = now.plus(-7 * DAY);
-    let saved = r#"select count(*) from saved_item where "entityType" = 'rmhark' and "entityId" = $1"#;
-    let unlocked = r#"select count(*), coalesce(sum("pricePaid"), 0)::bigint from post_unlock where "rmheetId" = $1"#;
-    let recent = r#"select "createdAt" from rmheet_like where "rmheetId" = $1 and "createdAt" >= $2"#;
-    let (one, two): ([&dyn Arg; 1], [&dyn Arg; 2]) = ([&post], [&post, &since]);
-    let (saved, unlocked, recent) = tokio::try_join!(
-        ctx.db.one("savedItem.ofPost", saved, &one),
-        async {
-            match paid {
-                true => ctx.db.one("postUnlock.total", unlocked, &one).await,
-                false => Ok(None),
-            }
-        },
-        ctx.db.all("rmheetLike.recent", recent, &two),
-    )?;
-    let days = recent.iter().map(|row| Ok(day(row.try_get(0)?))).collect::<Result<Vec<String>, Fail>>()?;
-    let like_trend = (0..7).rev().map(|back| {
-        let date = day(now.plus(-back * DAY));
-        let count = days.iter().filter(|day| **day == date).count();
-        Day { date, count }
-    });
-    let [views, likes, comments, reposts] = [2, 3, 4, 5].map(|at| row.try_get::<_, i32>(at));
-    let (views, likes, comments, reposts) = (views?, likes?, comments?, reposts?);
-    let engaged = f64::from(likes) + f64::from(comments) + f64::from(reposts);
-    let (unlocks, coins_earned) = match &unlocked {
-        Some(row) => (row.try_get(0)?, row.try_get(1)?),
-        None => (0, 0),
+    let (tx, poll, mut times) = authors_poll(&ctx).await?;
+    if times.is_ended(now) {
+        return Err(poll_closed());
+    }
+    let sql = r#"update rmheet_poll set "closedAt" = $2 where id = $1 returning id"#;
+    tx.one("rmheetPoll.end", sql, &[&poll, &now]).await?;
+    tx.commit().await?;
+    times.closed = Some(now);
+    Ok(Json(times.view(now)))
+}
+
+/// `{ days }` and nothing else.
+struct Days(i64);
+
+impl Input for Days {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let days = object(given.body)?
+            .only(&["days"])?
+            .must("days", |value| EXTENSIONS.into_iter().find(|days| value.as_f64() == Some(*days as f64)).ok_or(No))?;
+        Ok(Days(days))
+    }
+}
+
+async fn extend_poll(ctx: Ctx, Days(days): Days) -> Result<Json<PollView>, Fail> {
+    let now = At::now();
+    let (tx, poll, mut times) = authors_poll(&ctx).await?;
+    if times.is_ended(now) {
+        return Err(poll_closed());
+    }
+    let Some(closes) = times.closes else {
+        return Err(poll_refused(409, "NOT_TIMED", "This poll has no end to extend"));
     };
-    Ok(Json(Insights {
-        created_at: row.try_get(1)?,
-        views,
-        likes,
-        comments,
-        reposts,
-        bookmarks: saved.map(|row| row.try_get(0)).transpose()?.unwrap_or(0),
-        engagement_rate: if views > 0 { engaged / f64::from(views) } else { 0.0 },
-        is_paid: paid,
-        unlock_price,
-        unlocks,
-        coins_earned,
-        like_trend: like_trend.collect(),
-    }))
+    if !times.extensions(now).contains(&days) {
+        return Err(poll_refused(409, "TOO_LONG", "A poll can run for 30 days at most"));
+    }
+    let closes = closes.plus(days * DAY);
+    let sql = r#"update rmheet_poll set "closesAt" = $2, "extendedAt" = $3 where id = $1 returning id"#;
+    tx.one("rmheetPoll.extend", sql, &[&poll, &closes, &now]).await?;
+    tx.commit().await?;
+    (times.closes, times.extended) = (Some(closes), Some(now));
+    Ok(Json(times.view(now)))
+}
+
+struct Page(Option<String>);
+
+impl Input for Page {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Page(given.query.text("cursor", 0..=200)?.map(str::to_owned)))
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Quotes {
+    items: Vec<QuoteNode>,
+    next_cursor: Option<String>,
+}
+
+#[derive(Serialize)]
+struct QuoteNode {
+    item: Card,
+    quotes: Vec<Card>,
+}
+
+const QUOTES: usize = 20;
+/// Quotes of a quote that come with it.
+const NESTED: usize = 3;
+
+async fn quotes(ctx: Ctx, Page(cursor): Page) -> Result<Reply, Fail> {
+    let cursor = Cursor::of(cursor.as_deref())?;
+    let viewer = ctx.member().map(|member| member.id.as_str());
+    let mut sql = Sql::new(r#"select 1 from rmheet p where p."deletedAt" is null and p.id = "#);
+    let id = sql.arg(ctx.param("id").to_owned());
+    sql.push(&id);
+    // `canViewPost`: who has blocked whom does not come into it here.
+    visible::audience(&mut sql, "p", viewer);
+    visible::community(&mut sql, "p", viewer);
+    if sql.one(&ctx.db, "rmheet.quotedPost").await?.is_none() {
+        return Err(post_not_found());
+    }
+    let hidden = visible::hidden(&ctx, viewer).await;
+    let found = async |name, ids: Vec<String>, after: Option<Cursor>, most: usize| {
+        let hidden = hidden.clone();
+        posts::rows(&ctx, name, viewer, async |sql| {
+            let ids = sql.arg(ids);
+            sql.push(&format!(r#" and p."originalId" = any({ids}) and p."deletedAt" is null"#));
+            visible::audience(sql, "p", viewer);
+            visible::community(sql, "p", viewer);
+            visible::not_by(sql, "p", hidden);
+            if let Some(after) = &after {
+                after.before(sql, "p");
+            }
+            let most = sql.arg(most as i64);
+            sql.push(&format!(r#" order by p."createdAt" desc, p.id desc limit {most}"#));
+            Ok(())
+        })
+        .await
+    };
+    let mut page = found("rmheet.quotes", vec![ctx.param("id").to_owned()], cursor, QUOTES + 1).await?;
+    let has_more = page.len() > QUOTES;
+    page.truncate(QUOTES);
+    let nested = if page.is_empty() {
+        Vec::new()
+    } else {
+        let ids = page.iter().map(|post| post.id.clone()).collect();
+        found("rmheet.quotesOfQuotes", ids, None, QUOTES * NESTED).await?
+    };
+    let next_cursor = page.last().filter(|_| has_more).map(|last| Cursor::write(last.created_at, &last.id));
+    let shown = page.len();
+    let parents: Vec<Option<String>> = nested.iter().map(|post| post.original_id.clone()).collect();
+    let mut all = page;
+    all.extend(nested);
+    let mut cards = posts::cards(&ctx, &all, viewer).await?;
+    // The quoted post is the one the reader is already looking at.
+    for card in &mut cards {
+        card.original = None;
+    }
+    let below = cards.split_off(shown.min(cards.len()));
+    let mut items: Vec<QuoteNode> = cards.into_iter().map(|item| QuoteNode { item, quotes: Vec::new() }).collect();
+    for (card, parent) in below.into_iter().zip(parents) {
+        if let Some(node) = items.iter_mut().find(|node| Some(&node.item.id) == parent.as_ref())
+            && node.quotes.len() < NESTED
+        {
+            node.quotes.push(card);
+        }
+    }
+    own(&Quotes { items, next_cursor })
 }

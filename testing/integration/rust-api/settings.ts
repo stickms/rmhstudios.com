@@ -21,33 +21,193 @@ const start: Case["before"] = async ({ db, ids }) => {
   );
 };
 
-/** A save of one row of a table that has one for each member. The admin starts without. */
-const put_ = (
-  endpoint: string,
-  table: string,
-  columns: string,
-  bodies: unknown[],
-): Case => ({
-  endpoint,
-  paths: [endpoint.split(" ")[1]!],
-  bodies,
-  async before({ db, ids }) {
-    await db.query(`delete from ${table} where "userId" = $1`, [ids.admin]);
-  },
-  rows: ({ ids }) => [
-    {
-      text: `select "userId", ${columns} from ${table} where "userId" = any($1) order by 1`,
-      values: [Object.values(ids)],
-    },
-  ],
-});
+const all = (ids: Parameters<NonNullable<Case["before"]>>[0]["ids"]) => Object.values(ids);
 
-const noNotice: Case["before"] = async ({ db, ids }) => {
-  await db.query(
-    `update "user" set "playtimePrivacy" = 'public', "playtimeNoticeDismissedAt" = null, "updatedAt" = '2020-01-01' where id = any($1)`,
-    [[ids.member, ids.other]],
-  );
-};
+/** Events, blocks and mutes that the lists read, and the switches that are put back before each write. */
+async function extras(world: Parameters<NonNullable<Domain["seed"]>>[0]) {
+  const { db, ids } = world;
+  const { member, other, admin } = ids;
+  const kinds = ["sign_in", "password_changed", "email_changed", "sign_out", "unknown", "method_connected"];
+  const details = [
+    null,
+    { providerId: "google", other: 1 },
+    { providerIds: ["a", "", 5, "b".repeat(90)], oldHandle: "=old", newHandle: 'n"ew,\n' },
+    { providerId: "", providerIds: [] },
+    "text",
+    { oldHandle: "@x" },
+  ];
+  await db.query('delete from security_event where "userId" = any($1)', [[member, other]]);
+  for (let n = 0; n < 75; n++) {
+    await db.query(
+      `insert into security_event ("userId", kind, device, "createdAt", "sessionId", "ipHash", detail)
+       values ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        n % 9 ? member : other,
+        kinds[n % 6],
+        [null, "Chrome, Linux", "+1", 'a "b"'][n % 4],
+        ago(n % 20),
+        n % 3 ? null : "s-none",
+        ["a", "b", null][n % 3],
+        details[n % 6] === null ? null : JSON.stringify(details[n % 6]),
+      ],
+    );
+  }
+  const who = (n: number) => `${member}-blk-${n}`;
+  for (let n = 0; n < 60; n++) {
+    await put(world, "user", [
+      {
+        id: who(n),
+        name: n === 3 ? "Deleted user" : n === 4 ? "100% _sure\\" : `Blocked ${n}`,
+        handle: n === 3 ? null : `blk${member.slice(-6)}${n}`,
+        updatedAt: new Date(),
+      },
+    ]);
+    // Two of one moment, which their ids order.
+    await db.query(
+      `insert into user_block (id, "blockerId", "blockedId", "createdAt") values ($1, $2, $3, $4) on conflict do nothing`,
+      [`${member}-b-${n}`, member, who(n), new Date(Date.UTC(2026, 0, 1, n >> 1))],
+    );
+    await db.query(
+      `insert into user_mute (id, "muterId", "mutedId", "createdAt", "expiresAt") values ($1, $2, $3, $4, $5)
+       on conflict do nothing`,
+      [
+        `${member}-m-${n}`,
+        n % 10 ? member : admin,
+        who(n),
+        new Date(Date.UTC(2026, 0, 1, n >> 1)),
+        [null, new Date("2099-01-01"), new Date("2020-01-01")][n % 3],
+      ],
+    );
+  }
+}
+
+const OWN = (table: string, columns: string): Case["rows"] => ({ ids }) => [
+  { text: `select "userId", ${columns} from ${table} where "userId" = any($1) order by "userId"`, values: [all(ids)] },
+];
+const USERS: Case["rows"] = ({ ids }) => [
+  {
+    text: `select id, "playtimePrivacy"::text, "playtimeNoticeDismissedAt" from "user" where id = any($1) order by id`,
+    values: [all(ids)],
+  },
+];
+
+function writes(): Case[] {
+  const junk = ["", "nonsense", "null", "[]"];
+  const reset: Case["before"] = async ({ db, ids }) => {
+    await db.query('delete from post_auto_delete where "userId" = any($1)', [[ids.other, ids.banned]]);
+    await db.query(
+      `insert into post_auto_delete ("userId", months, "lastRunAt", "updatedAt") values ($1, 6, '2020-01-01', '2020-01-01')
+       on conflict ("userId") do update set months = 6, "lastRunAt" = '2020-01-01'`,
+      [ids.other],
+    );
+    await db.query(
+      `update "user" set "playtimePrivacy" = 'followers', "playtimeNoticeDismissedAt" = null where id = any($1)`,
+      [[ids.member, ids.other]],
+    );
+    await db.query(
+      `update user_profile set "hideFromLeaderboards" = false, "readReceipts" = true, "typingIndicators" = false,
+       "updatedAt" = '2020-01-01' where "userId" = any($1)`,
+      [all(ids)],
+    );
+  };
+  const write = (endpoint: string, rows: Case["rows"], bodies: unknown[]): Case => ({
+    endpoint,
+    paths: [endpoint.split(" ")[1]],
+    bodies: [...bodies, ...junk],
+    before: reset,
+    rows,
+  });
+  const read = (path: string): Case => ({ endpoint: `GET ${path}`, paths: [path] });
+  const blocked = (query: string) => `/api/settings/blocked?${query}`;
+  const at = (time: string, id: string) => Buffer.from(JSON.stringify({ t: time, i: id })).toString("base64url");
+  return [
+    write(
+      "PUT /api/settings/auto-delete",
+      OWN("post_auto_delete", `months, "lastRunAt"`),
+      [{ months: 3 }, { months: 24 }, { months: null }, { months: 4 }, { months: "3" }, {}],
+    ),
+    {
+      endpoint: "GET /api/settings/blocked",
+      paths: ({ ids }) => [
+        blocked(""),
+        blocked("tab=blocked"),
+        blocked("tab=muted"),
+        ...["blocked", "muted"].flatMap((tab) =>
+          [`${ids.member}-b-31`, `${ids.member}-m-31`].map((id) =>
+            blocked(`tab=${tab}&after=${at("2026-01-01T15:00:00.000Z", id)}`),
+          ),
+        ),
+        blocked("q=blocked%201"),
+        blocked("tab=muted&q=%20BLOCKED%202%20"),
+        blocked("q=%40blk"),
+        blocked("q=100%25%20_"),
+        blocked("q=_"),
+        blocked("q=%25"),
+        blocked("q=%5C"),
+        blocked("q=Deleted"),
+        blocked("q=nobody-at-all"),
+        blocked("q=%40"),
+        blocked(`q=${"x".repeat(65)}`),
+        blocked("tab=other"),
+        blocked("after="),
+        blocked(`after=${"x".repeat(201)}`),
+      ],
+      nodes: () => [blocked("after=not-a-cursor")],
+    },
+    read("/api/settings/leaderboard-privacy"),
+    write("PUT /api/settings/leaderboard-privacy", OWN("user_profile", `"hideFromLeaderboards"`), [
+      { hidden: true },
+      { hidden: false },
+      { hidden: true, more: 1 },
+      { hidden: 1 },
+      {},
+    ]),
+    read("/api/settings/playtime-privacy"),
+    write("PUT /api/settings/playtime-privacy", USERS, [
+      { playtimePrivacy: "private" },
+      { playtimePrivacy: "public", more: 1 },
+      { playtimePrivacy: "friends" },
+      {},
+    ]),
+    write("POST /api/settings/playtime-privacy", USERS, [{ dismissNotice: true }, { dismissNotice: false }, {}]),
+    read("/api/settings/read-receipts"),
+    write("PUT /api/settings/read-receipts", OWN("user_profile", `"readReceipts", "typingIndicators"`), [
+      { readReceipts: false },
+      { typingIndicators: true },
+      { readReceipts: false, typingIndicators: false },
+      { readReceipts: "no" },
+      {},
+    ]),
+    {
+      ...read("/api/settings/play-limits/surfaces"),
+      async before({ db, ids }) {
+        await db.query(
+          `insert into user_play_limits ("userId", "selfExcludedUntil", "updatedAt") values ($1, '2099-01-01', now()), ($2, '2020-01-01', now())
+           on conflict do nothing`,
+          [ids.member, ids.other],
+        );
+      },
+    },
+    {
+      endpoint: "GET /api/settings/security/activity",
+      paths: [
+        "",
+        "?filter=all",
+        "?filter=sign-ins",
+        "?filter=methods",
+        "?filter=account",
+        "?cursor=1",
+        "?cursor=999999999999999999",
+        "?filter=methods&cursor=40",
+        "?filter=other",
+        "?cursor=x",
+        "?cursor=",
+        `?cursor=${"1".repeat(19)}`,
+      ].map((query) => `/api/settings/security/activity${query}`),
+    },
+    read("/api/settings/security/activity/export"),
+  ];
+}
 
 /** The member has a loosening that came due, the other one that waits, the admin none at all. */
 const limits: Case["before"] = async ({ db, ids }) => {
@@ -71,6 +231,7 @@ const limitRows: Case["rows"] = ({ ids }) => [
 export const settings: Domain = {
   name: "settings",
   async seed(world) {
+    await extras(world);
     const { member, other, admin, banned } = world.ids;
     const at = (name: string) => `${member}-${name}`;
     const updatedAt = new Date();
@@ -231,63 +392,48 @@ export const settings: Domain = {
         ["other", "x"],
       ].map(([kind, targetId]) => ({ userId: member, kind, targetId })),
     );
-    await put(world, "user_block", [
-      { id: at("bl1"), blockerId: member, blockedId: other, createdAt: ago(3) },
-      { id: at("bl2"), blockerId: member, blockedId: admin, createdAt: ago(3) },
-      {
-        id: at("bl3"),
-        blockerId: member,
-        blockedId: banned,
-        createdAt: ago(1),
-      },
-    ]);
-    await put(world, "user_mute", [
-      { id: at("mu1"), muterId: member, mutedId: other, createdAt: ago(3) },
-      {
-        id: at("mu2"),
-        muterId: member,
-        mutedId: admin,
-        createdAt: ago(2),
-        expiresAt: ago(1),
-      },
-      {
-        id: at("mu3"),
-        muterId: member,
-        mutedId: banned,
-        createdAt: ago(1),
-        expiresAt: ago(-9),
-      },
-    ]);
-    await put(
-      world,
-      "security_event",
-      Array.from({ length: 40 }, (_, n) => ({
-        id: 900000000 + n,
-        userId: member,
-        kind: ["sign_in", "passkey_added", "handle_changed", "gone"][n % 4],
-        device: n % 3 ? "Chrome on macOS" : null,
-        ipHash: n % 5 ? "h" : null,
-        sessionId: n % 7 ? null : "x",
-        detail: JSON.stringify(
-          [
-            { providerId: "discord", token: "no" },
-            {
-              providerIds: ["a", 1, "", "é".repeat(90)],
-              oldHandle: "o",
-              newHandle: `${"x".repeat(79)}\u{1f600}`,
-            },
-            [1],
-            {},
-          ][n % 4],
-        ),
-        createdAt: ago(9, -n),
-      })),
-    );
     return {
       alt: `${ago(900, 30).toISOString()}|${at("alt-o59")}`,
     };
   },
   cases: [
+    {
+      endpoint: "GET /api/settings/play-limits",
+      paths: ["/api/settings/play-limits"],
+      before: limits,
+      rows: limitRows,
+    },
+    {
+      endpoint: "POST /api/settings/play-limits",
+      paths: ["/api/settings/play-limits"],
+      bodies: [
+        { dailyCoinCap: 50 },
+        { dailyCoinCap: 5000 },
+        { dailyCoinCap: null },
+        { monthlySpendCap: 100 },
+        { monthlySpendCap: 9000 },
+        { monthlySpendCap: null },
+        { cancelPendingSpendCap: true },
+        { excludeForDays: 1 },
+        { excludeForDays: 365, coolOffForDays: 30, dailyCoinCap: 1 },
+        { monthlySpendCap: 500, cancelPendingSpendCap: true },
+        { dailyCoinCap: 0 },
+        { monthlySpendCap: 99 },
+        { coolOffForDays: 31 },
+        { cancelPendingSpendCap: false },
+        {},
+      ],
+      before: limits,
+      rows: limitRows,
+      // Days from the moment of asking.
+      unstable: [
+        "selfExcludedUntil",
+        "coolOffUntil",
+        "pendingCapAt",
+        "pendingSpendCapAt",
+      ],
+    },
+    ...writes(),
     {
       endpoint: "GET /api/settings/auto-delete",
       paths: [
@@ -354,6 +500,12 @@ export const settings: Domain = {
         ].map((query) => `/api/settings/muted-conversations${query}`),
     },
     {
+      endpoint: "GET /api/feed/signal",
+      paths: ["/api/feed/signal"],
+      // Node asks for them in no order.
+      anyOrder: ["lessAuthors", "mutedTags", "followedTags"],
+    },
+    {
       endpoint: "GET /api/settings/content-warnings",
       paths: ["/api/settings/content-warnings"],
       before: start,
@@ -407,151 +559,6 @@ export const settings: Domain = {
           values: [Object.values(ids)],
         },
       ],
-    },
-
-    put_(
-      "PUT /api/settings/auto-delete",
-      "post_auto_delete",
-      'months, "lastRunAt", "updatedAt"',
-      [
-        { months: 3 },
-        { months: 24 },
-        { months: null },
-        { months: 4 },
-        { months: "3" },
-        {},
-      ],
-    ),
-    put_(
-      "POST /api/settings/game-assists",
-      "game_assist_preference",
-      '"holdToPress", "speedFloorPerMille", "calmVisuals", "colorSafe", "noTimedInput"',
-      [
-        {},
-        { speedFloor: 0.5005 },
-        { holdToPress: true, colorSafe: false },
-        { speedFloor: 0.4 },
-        { calmVisuals: 1 },
-      ],
-    ),
-    {
-      endpoint: "GET /api/settings/leaderboard-privacy",
-      paths: ["/api/settings/leaderboard-privacy"],
-    },
-    {
-      endpoint: "PUT /api/settings/leaderboard-privacy",
-      paths: ["/api/settings/leaderboard-privacy"],
-      bodies: [{ hidden: true }, { hidden: false }, { hidden: true, x: 1 }, {}],
-      before: start,
-      rows: profile('"hideFromLeaderboards"'),
-    },
-    {
-      endpoint: "GET /api/settings/read-receipts",
-      paths: ["/api/settings/read-receipts"],
-    },
-    {
-      endpoint: "PUT /api/settings/read-receipts",
-      paths: ["/api/settings/read-receipts"],
-      bodies: [
-        { readReceipts: false },
-        { typingIndicators: false, x: 1 },
-        { readReceipts: null },
-        {},
-      ],
-      before: start,
-      rows: profile('"readReceipts", "typingIndicators"'),
-    },
-    {
-      endpoint: "GET /api/settings/playtime-privacy",
-      paths: ["/api/settings/playtime-privacy"],
-    },
-    ...[
-      ["PUT", [{ playtimePrivacy: "private" }, { playtimePrivacy: "all" }, {}]],
-      ["POST", [{ dismissNotice: true }, { dismissNotice: false }, {}]],
-    ].map(([method, bodies]): Case => ({
-      endpoint: `${method as string} /api/settings/playtime-privacy`,
-      paths: ["/api/settings/playtime-privacy"],
-      bodies: bodies as unknown[],
-      before: noNotice,
-      rows: ({ ids }) => [
-        {
-          text: 'select id, "playtimePrivacy", "playtimeNoticeDismissedAt", "updatedAt" from "user" where id = any($1) order by id',
-          values: [Object.values(ids)],
-        },
-      ],
-    })),
-    {
-      endpoint: "GET /api/settings/play-limits",
-      paths: ["/api/settings/play-limits"],
-      before: limits,
-      rows: limitRows,
-    },
-    {
-      endpoint: "POST /api/settings/play-limits",
-      paths: ["/api/settings/play-limits"],
-      bodies: [
-        { dailyCoinCap: 50 },
-        { dailyCoinCap: 5000 },
-        { dailyCoinCap: null },
-        { monthlySpendCap: 100 },
-        { monthlySpendCap: 9000 },
-        { monthlySpendCap: null },
-        { cancelPendingSpendCap: true },
-        { excludeForDays: 1 },
-        { excludeForDays: 365, coolOffForDays: 30, dailyCoinCap: 1 },
-        { monthlySpendCap: 500, cancelPendingSpendCap: true },
-        { dailyCoinCap: 0 },
-        { monthlySpendCap: 99 },
-        { coolOffForDays: 31 },
-        { cancelPendingSpendCap: false },
-        {},
-      ],
-      before: limits,
-      rows: limitRows,
-      // Days from the moment of asking.
-      unstable: [
-        "selfExcludedUntil",
-        "coolOffUntil",
-        "pendingCapAt",
-        "pendingSpendCapAt",
-      ],
-    },
-    {
-      endpoint: "GET /api/settings/play-limits/surfaces",
-      paths: ["/api/settings/play-limits/surfaces"],
-    },
-    {
-      endpoint: "GET /api/settings/blocked",
-      paths: ({ ids }) =>
-        [
-          "",
-          "?tab=blocked",
-          "?tab=muted",
-          "?tab=x",
-          "?q=%40bl",
-          "?q=%25",
-          "?tab=muted&q=%20Bl%20",
-          `?q=${"x".repeat(65)}`,
-          "?after=",
-          "?after=x",
-          `?after=${Buffer.from(JSON.stringify({ t: "2020-01-01T00:00:00.000Z", i: ids.member })).toString("base64url")}`,
-          `?tab=muted&after=${Buffer.from(JSON.stringify({ t: ago(2).toISOString(), i: "x" })).toString("base64url")}`,
-        ].map((query) => `/api/settings/blocked${query}`),
-    },
-    {
-      endpoint: "GET /api/settings/security/activity",
-      paths: [
-        "",
-        "?filter=all",
-        "?filter=sign-ins",
-        "?filter=methods",
-        "?filter=account",
-        "?filter=x",
-        "?cursor=900000040",
-        "?cursor=0",
-        "?cursor=x",
-        `?cursor=${"9".repeat(19)}`,
-      ].map((query) => `/api/settings/security/activity${query}`),
     },
   ],
 };

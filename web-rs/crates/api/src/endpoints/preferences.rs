@@ -7,14 +7,17 @@ use tokio_postgres::Row;
 
 use super::viewer::{MONO_FACES, PLACES, TEXT_FACES};
 use crate::Shortcut;
+
+use crate::chats;
+use crate::db::Upsert;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
 use crate::id::cuid;
 use crate::js::{self, At};
 use crate::limit::{Limit, READ, WRITE};
 use crate::reply::{Json, Reply};
-use crate::upsert::{Column, Upsert, Val};
-use crate::valid::{Fields, No, array, boolean, datetime, integer, object, one_of, text};
+use crate::upsert::{self, Column, Val};
+use crate::valid::{Fields, No, array, boolean, integer, object, one_of, text};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
@@ -22,40 +25,22 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/preferences/email", email),
         endpoint(Method::GET, "/api/preferences/notifications", notifications),
         endpoint(Method::GET, "/api/settings/game-assists", game_assists).limit(READ),
-        endpoint(Method::PUT, "/api/preferences/keyboard", set_keyboard).limit(WRITE),
-        endpoint(Method::PUT, "/api/preferences/email", set_email).limit(Limit::new("email-prefs", 20.0, 60_000)),
-        endpoint(Method::PUT, "/api/preferences/notifications", set_notifications).limit(Limit::new(
-            "notif-prefs",
-            20.0,
-            60_000,
-        )),
+        endpoint(Method::PUT, "/api/preferences/email", set_email).limit(a_minute("email-prefs", 20.0)),
+        endpoint(Method::PUT, "/api/preferences/notifications", set_notifications).limit(a_minute("notif-prefs", 20.0)),
         endpoint(Method::GET, "/api/notifications/preferences", toggles),
         endpoint(Method::PUT, "/api/notifications/preferences", set_toggles),
-        endpoint(Method::GET, "/api/preferences/appearance", appearance),
-        endpoint(Method::PUT, "/api/preferences/appearance", set_appearance).limit(Limit::new(
-            "appearance-prefs",
-            30.0,
-            60_000,
-        )),
-        endpoint(Method::GET, "/api/preferences/layout", layout),
-        endpoint(Method::PUT, "/api/preferences/layout", set_layout).limit(Limit::new("layout", 30.0, 60_000)),
-        endpoint(Method::GET, "/api/preferences/muted-words", muted_words),
-        endpoint(Method::PUT, "/api/preferences/muted-words", set_muted_words).limit(Limit::new(
-            "muted-words",
-            30.0,
-            60_000,
-        )),
         endpoint(Method::GET, "/api/preferences/presence", presence),
-        endpoint(Method::PUT, "/api/preferences/presence", set_presence).limit(Limit::new(
-            "presence-prefs",
-            20.0,
-            60_000,
-        )),
-        endpoint(Method::PUT, "/api/preferences/conversation", set_conversation).limit(Limit::new(
-            "conversation-pref",
-            40.0,
-            60_000,
-        )),
+        endpoint(Method::PUT, "/api/preferences/presence", set_presence).limit(a_minute("presence-prefs", 20.0)),
+        endpoint(Method::GET, "/api/preferences/muted-words", muted_words),
+        endpoint(Method::PUT, "/api/preferences/muted-words", set_muted_words).limit(a_minute("muted-words", 30.0)),
+        endpoint(Method::PUT, "/api/preferences/conversation", set_conversation)
+            .limit(a_minute("conversation-pref", 40.0)),
+        endpoint(Method::POST, "/api/settings/game-assists", set_game_assists).limit(WRITE),
+        endpoint(Method::PUT, "/api/preferences/keyboard", set_keyboard).limit(WRITE),
+        endpoint(Method::GET, "/api/preferences/appearance", appearance),
+        endpoint(Method::PUT, "/api/preferences/appearance", set_appearance).limit(a_minute("appearance-prefs", 30.0)),
+        endpoint(Method::GET, "/api/preferences/layout", layout),
+        endpoint(Method::PUT, "/api/preferences/layout", set_layout).limit(a_minute("layout", 30.0)),
     ]
 }
 
@@ -206,10 +191,10 @@ struct Assists {
     no_timed_input: bool,
 }
 
-async fn game_assists(ctx: Ctx, (): ()) -> Result<Json<GameAssists>, Fail> {
+async fn assists_of(ctx: &Ctx) -> Result<Assists, Fail> {
     let sql = r#"select "holdToPress", "speedFloorPerMille", "calmVisuals", "colorSafe", "noTimedInput"
         from game_assist_preference where "userId" = $1"#;
-    let assists = match ctx.db.one("gameAssistPreference.own", sql, &[&ctx.me()?.id]).await? {
+    Ok(match ctx.db.one("gameAssistPreference.own", sql, &[&ctx.me()?.id]).await? {
         Some(row) => Assists {
             hold_to_press: row.try_get(0)?,
             speed_floor: (f64::from(row.try_get::<_, i32>(1)?) / 1000.0).clamp(0.5, 1.0),
@@ -224,11 +209,592 @@ async fn game_assists(ctx: Ctx, (): ()) -> Result<Json<GameAssists>, Fail> {
             color_safe: false,
             no_timed_input: false,
         },
-    };
-    Ok(Json(GameAssists { assists, honoured_by: ctx.build.assisted_games.clone() }))
+    })
 }
 
-/* ── Writes ──────────────────────────────────────────────────────────────── */
+async fn game_assists(ctx: Ctx, (): ()) -> Result<Json<GameAssists>, Fail> {
+    Ok(Json(GameAssists { assists: assists_of(&ctx).await?, honoured_by: ctx.build.assisted_games.clone() }))
+}
+
+struct NewAssists {
+    hold_to_press: Option<bool>,
+    speed_floor: Option<f64>,
+    calm_visuals: Option<bool>,
+    color_safe: Option<bool>,
+    no_timed_input: Option<bool>,
+}
+
+impl Input for NewAssists {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let speed = |value: &js::Json| value.as_f64().filter(|speed| (0.5..=1.0).contains(speed)).ok_or(No);
+        Ok(NewAssists {
+            hold_to_press: fields.maybe("holdToPress", boolean)?,
+            speed_floor: fields.maybe("speedFloor", speed)?,
+            calm_visuals: fields.maybe("calmVisuals", boolean)?,
+            color_safe: fields.maybe("colorSafe", boolean)?,
+            no_timed_input: fields.maybe("noTimedInput", boolean)?,
+        })
+    }
+}
+
+async fn set_game_assists(ctx: Ctx, new: NewAssists) -> Result<Json<GameAssists>, Fail> {
+    let old = assists_of(&ctx).await?;
+    let next = Assists {
+        hold_to_press: new.hold_to_press.unwrap_or(old.hold_to_press),
+        speed_floor: new.speed_floor.unwrap_or(old.speed_floor),
+        calm_visuals: new.calm_visuals.unwrap_or(old.calm_visuals),
+        color_safe: new.color_safe.unwrap_or(old.color_safe),
+        no_timed_input: new.no_timed_input.unwrap_or(old.no_timed_input),
+    };
+    let mut row = Upsert::new();
+    row.new_only("userId", ctx.me()?.id.clone())
+        .set("holdToPress", next.hold_to_press)
+        // `Math.round`.
+        .set("speedFloorPerMille", (next.speed_floor * 1000.0 + 0.5).floor() as i32)
+        .set("calmVisuals", next.calm_visuals)
+        .set("colorSafe", next.color_safe)
+        .set("noTimedInput", next.no_timed_input)
+        .set("updatedAt", At::now());
+    row.run(&ctx.db, "gameAssistPreference.save", "game_assist_preference", r#""userId""#, r#""userId""#).await?;
+    Ok(Json(GameAssists { assists: next, honoured_by: ctx.build.assisted_games.clone() }))
+}
+
+const fn a_minute(name: &'static str, most: f64) -> Limit {
+    Limit::new(name, most, 60_000)
+}
+
+/// Mutes and channels are kept for a minute by whoever sends a notification. A change drops them.
+async fn forget_notification_prefs(ctx: &Ctx, member: &str) {
+    ctx.cache.drop_key(&format!("notif-pref:{member}")).await;
+}
+
+/// `.strict()`, partial: any of the four.
+struct NewEmail([Option<bool>; 4]);
+
+const EMAIL: [(&str, &str); 4] = [
+    ("security", "emailSecurity"),
+    ("announcements", "emailAnnouncements"),
+    ("product", "emailProduct"),
+    ("digest", "emailDigest"),
+];
+
+impl Input for NewEmail {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?.only(&EMAIL.map(|(name, _)| name))?;
+        let mut new = [None; 4];
+        for (at, (name, _)) in EMAIL.iter().enumerate() {
+            new[at] = fields.maybe(name, boolean)?;
+        }
+        Ok(NewEmail(new))
+    }
+}
+
+async fn set_email(ctx: Ctx, NewEmail(new): NewEmail) -> Result<Json<Email>, Fail> {
+    let me = &ctx.me()?.id;
+    let mut row = Upsert::new();
+    row.new_only("userId", me.clone());
+    for ((_, column), value) in EMAIL.iter().zip(new) {
+        if let Some(value) = value {
+            row.set(column, value);
+        }
+    }
+    let returning = r#""emailSecurity", "emailAnnouncements", "emailProduct", "emailDigest""#;
+    let row = row
+        .run(&ctx.db, "notificationPreference.setEmail", "notification_preference", r#""userId""#, returning)
+        .await?;
+    forget_notification_prefs(&ctx, me).await;
+    Ok(Json(Email {
+        security: row.try_get(0)?,
+        announcements: row.try_get(1)?,
+        product: row.try_get(2)?,
+        digest: row.try_get(3)?,
+    }))
+}
+
+const CATEGORIES: [&str; 7] = ["social", "replies", "follows", "economy", "events", "system", "messages"];
+const WAYS: [&str; 3] = ["inapp", "push", "email"];
+/// The columns of the older switches, and the category of the grid each stands for (`CATEGORY_COLUMNS`).
+const COLUMNS: [(&str, &[&str]); 4] = [
+    ("social", &["likes", "reposts"]),
+    ("replies", &["comments", "mentions"]),
+    ("follows", &["follows"]),
+    ("system", &["system"]),
+];
+
+struct NewNotifications {
+    matrix: Option<js::Json>,
+    quiet_start: Option<Option<i32>>,
+    quiet_end: Option<Option<i32>>,
+    tz: Option<Option<String>>,
+}
+
+impl Input for NewNotifications {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        // `z.partialRecord`: any of the categories and no other, each with any of the ways.
+        let matrix = |value: &js::Json| {
+            let categories = value.as_object().ok_or(No)?;
+            let mut kept = Vec::new();
+            for (category, ways) in categories {
+                if !CATEGORIES.contains(&category.as_str()) {
+                    return Err(No);
+                }
+                let ways: Fields<'_> = object(ways)?;
+                let mut said = Vec::new();
+                for way in WAYS {
+                    if let Some(on) = ways.maybe(way, boolean)? {
+                        said.push((way.to_owned(), js::Json::Bool(on)));
+                    }
+                }
+                kept.push((category.clone(), js::Json::Object(said)));
+            }
+            Ok(js::Json::Object(kept))
+        };
+        let minute = |value: &js::Json| integer(0..=1439)(value).map(|minute| minute as i32);
+        Ok(NewNotifications {
+            matrix: fields.maybe("matrix", matrix)?,
+            quiet_start: fields.nullable("quietStart", minute)?,
+            quiet_end: fields.nullable("quietEnd", minute)?,
+            tz: fields.nullable("tz", |value| text(0..=40)(value).map(str::to_owned))?,
+        })
+    }
+}
+
+/// Whether a category reaches the inbox (`resolveChannels`): every one does unless it was switched off, but messages.
+fn in_app(matrix: &js::Json, category: &str) -> bool {
+    matrix
+        .get(category)
+        .and_then(|ways| ways.get("inapp"))
+        .and_then(js::Json::as_bool)
+        .unwrap_or(category != "messages")
+}
+
+async fn set_notifications(ctx: Ctx, new: NewNotifications) -> Result<Json<Notifications>, Fail> {
+    let me = &ctx.me()?.id;
+    let mut row = Upsert::new();
+    row.new_only("userId", me.clone());
+    if let Some(matrix) = new.matrix {
+        // The grid's in-app column is what the older switches say (`columnsFromMatrix`).
+        for (category, columns) in COLUMNS {
+            let on = in_app(&matrix, category);
+            for column in columns {
+                row.set(column, on);
+            }
+        }
+        row.set("matrix", matrix);
+    }
+    if let Some(start) = new.quiet_start {
+        row.set("quietStart", start);
+    }
+    if let Some(end) = new.quiet_end {
+        row.set("quietEnd", end);
+    }
+    if let Some(tz) = new.tz {
+        row.set("tz", tz);
+    }
+    let returning = r#"matrix, "quietStart", "quietEnd", tz, "emailDigest""#;
+    let table = "notification_preference";
+    let row = row.run(&ctx.db, "notificationPreference.setMatrix", table, r#""userId""#, returning).await?;
+    forget_notification_prefs(&ctx, me).await;
+    Ok(Json(Notifications {
+        matrix: row.try_get(0)?,
+        quiet_start: row.try_get(1)?,
+        quiet_end: row.try_get(2)?,
+        tz: row.try_get(3)?,
+        email_digest: row.try_get(4)?,
+    }))
+}
+
+/// The six switches, in the order both answers have them.
+const TOGGLES: [&str; 6] = ["likes", "comments", "follows", "mentions", "reposts", "system"];
+
+#[derive(Serialize)]
+struct Toggles {
+    likes: bool,
+    comments: bool,
+    follows: bool,
+    mentions: bool,
+    reposts: bool,
+    system: bool,
+}
+
+impl Toggles {
+    fn read(row: &tokio_postgres::Row) -> Result<Toggles, Fail> {
+        Ok(Toggles {
+            likes: row.try_get(0)?,
+            comments: row.try_get(1)?,
+            follows: row.try_get(2)?,
+            mentions: row.try_get(3)?,
+            reposts: row.try_get(4)?,
+            system: row.try_get(5)?,
+        })
+    }
+
+    fn is_on(&self, column: &str) -> bool {
+        match column {
+            "likes" => self.likes,
+            "comments" => self.comments,
+            "follows" => self.follows,
+            "mentions" => self.mentions,
+            "reposts" => self.reposts,
+            _ => self.system,
+        }
+    }
+}
+
+async fn toggles(ctx: Ctx, (): ()) -> Result<Json<Toggles>, Fail> {
+    let sql = r#"select likes, comments, follows, mentions, reposts, system from notification_preference
+        where "userId" = $1"#;
+    Ok(Json(match ctx.db.one("notificationPreference.toggles", sql, &[&ctx.me()?.id]).await? {
+        Some(row) => Toggles::read(&row)?,
+        None => Toggles { likes: true, comments: true, follows: true, mentions: true, reposts: true, system: true },
+    }))
+}
+
+struct NewToggles([Option<bool>; 6]);
+
+impl Input for NewToggles {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let mut new = [None; 6];
+        for (at, name) in TOGGLES.iter().enumerate() {
+            new[at] = fields.maybe(name, boolean)?;
+        }
+        Ok(NewToggles(new))
+    }
+}
+
+async fn set_toggles(ctx: Ctx, NewToggles(new): NewToggles) -> Result<Json<Toggles>, Fail> {
+    let me = &ctx.me()?.id;
+    let mut row = Upsert::new();
+    row.new_only("userId", me.clone());
+    for (column, value) in TOGGLES.iter().zip(new) {
+        if let Some(value) = value {
+            row.set(column, value);
+        }
+    }
+    let returning = "likes, comments, follows, mentions, reposts, system, matrix";
+    let table = "notification_preference";
+    let row = row.run(&ctx.db, "notificationPreference.setToggles", table, r#""userId""#, returning).await?;
+    let now = Toggles::read(&row)?;
+    // The grid follows, so the two never disagree (`matrixFromColumns`).
+    let mut matrix = fields(row.try_get(6)?);
+    for (category, columns) in COLUMNS {
+        let ways = matrix.iter().find(|(name, _)| name == category).map(|(_, ways)| ways.clone());
+        let mut ways = fields(ways.unwrap_or_default());
+        put(&mut ways, "inapp", js::Json::Bool(columns.iter().all(|column| now.is_on(column))));
+        put(&mut matrix, category, js::Json::Object(ways));
+    }
+    let sql = r#"update notification_preference set matrix = $2 where "userId" = $1 returning "userId""#;
+    ctx.db.one("notificationPreference.followToggles", sql, &[me, &js::Json::Object(matrix)]).await?;
+    forget_notification_prefs(&ctx, me).await;
+    Ok(Json(now))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Presence {
+    presence_visibility: String,
+    presence_detail: bool,
+}
+
+async fn presence(ctx: Ctx, (): ()) -> Result<Json<Presence>, Fail> {
+    let sql = r#"select "presenceVisibility", "presenceDetail" from user_profile where "userId" = $1"#;
+    Ok(Json(match ctx.db.one("userProfile.presence", sql, &[&ctx.me()?.id]).await? {
+        Some(row) => Presence { presence_visibility: row.try_get(0)?, presence_detail: row.try_get(1)? },
+        None => Presence { presence_visibility: "mutuals".to_owned(), presence_detail: true },
+    }))
+}
+
+struct NewPresence(Option<&'static str>, Option<bool>);
+
+impl Input for NewPresence {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        Ok(NewPresence(
+            fields.maybe("presenceVisibility", one_of(&["mutuals", "followers", "nobody"]))?,
+            fields.maybe("presenceDetail", boolean)?,
+        ))
+    }
+}
+
+/// A member's row in `user_profile`, made if it is not there.
+pub(super) fn profile_row(member: &str) -> Upsert {
+    let mut row = Upsert::new();
+    row.new_only("id", cuid()).new_only("userId", member.to_owned()).set("updatedAt", At::now());
+    row
+}
+
+async fn set_presence(ctx: Ctx, NewPresence(visibility, detail): NewPresence) -> Result<Json<Presence>, Fail> {
+    let mut row = profile_row(&ctx.me()?.id);
+    if let Some(visibility) = visibility {
+        row.set("presenceVisibility", visibility);
+    }
+    if let Some(detail) = detail {
+        row.set("presenceDetail", detail);
+    }
+    let returning = r#""presenceVisibility", "presenceDetail""#;
+    let row = row.run(&ctx.db, "userProfile.setPresence", "user_profile", r#""userId""#, returning).await?;
+    Ok(Json(Presence { presence_visibility: row.try_get(0)?, presence_detail: row.try_get(1)? }))
+}
+
+#[derive(Serialize)]
+struct MutedWords {
+    words: Vec<String>,
+    /// When a word stops muting, by the word.
+    expiries: js::Json,
+}
+
+/// How far ahead a word may end (`MAX_MUTE_MS`).
+const MOST_MUTE: i64 = 366 * js::DAY;
+
+/// `cleanExpiries`: the ends of the listed words, those still ahead and none too far, as JavaScript orders the keys.
+fn ends_of(words: &[String], end: impl Fn(&str) -> Option<f64>, now: f64) -> Result<js::Json, Fail> {
+    let ends = words.iter().filter_map(|word| {
+        let at = end(word).filter(|at| *at > now)?;
+        Some((word.clone(), js::Json::Number(at.min(now + MOST_MUTE as f64))))
+    });
+    let written = js::stringify(&js::Json::Object(ends.collect()))?;
+    js::Json::parse(&written).ok_or_else(|| Fail::broke("JSON that cannot be read back"))
+}
+
+async fn muted_words(ctx: Ctx, (): ()) -> Result<Json<MutedWords>, Fail> {
+    let sql = r#"select "mutedWords", "mutedWordExpiries" from user_profile where "userId" = $1"#;
+    let row = ctx.db.one("userProfile.ownMutedWords", sql, &[&ctx.me()?.id]).await?;
+    let (words, ends): (Vec<String>, js::Json) = match &row {
+        Some(row) => (row.try_get::<_, Option<_>>(0)?.unwrap_or_default(), row.try_get(1)?),
+        None => (Vec::new(), js::Json::Null),
+    };
+    let now = At::now().0 as f64;
+    let end = |word: &str| ends.get(word).and_then(js::Json::as_f64);
+    let words: Vec<String> = words.into_iter().filter(|word| end(word).is_none_or(|end| end > now)).collect();
+    let expiries = ends_of(&words, end, now)?;
+    Ok(Json(MutedWords { words, expiries }))
+}
+
+struct NewMutedWords {
+    words: Vec<String>,
+    ends: Vec<(String, f64)>,
+}
+
+/// A word as it is kept: trimmed, in lower case, and not too long.
+fn muted_word(raw: &str) -> String {
+    let lower = js::trim(raw).to_lowercase();
+    js::head(&lower, 50).to_owned()
+}
+
+impl Input for NewMutedWords {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let words = fields.must("words", array(0..=400, text(0..=usize::MAX)))?;
+        let ends = |value: &js::Json| {
+            let ends = value.as_object().ok_or(No)?.iter();
+            ends.map(|(word, at)| Ok((muted_word(word), at.as_f64().filter(|at| at.is_finite()).ok_or(No)?)))
+                .collect::<Result<Vec<_>, No>>()
+        };
+        let ends = fields.maybe("expiries", ends)?.unwrap_or_default();
+        let mut listed: Vec<String> = Vec::new();
+        for word in words.into_iter().map(muted_word) {
+            if !word.is_empty() && !listed.contains(&word) {
+                listed.push(word);
+            }
+            if listed.len() >= 100 {
+                break;
+            }
+        }
+        Ok(NewMutedWords { words: listed, ends })
+    }
+}
+
+async fn set_muted_words(ctx: Ctx, new: NewMutedWords) -> Result<Json<MutedWords>, Fail> {
+    let me = &ctx.me()?.id;
+    let now = At::now().0 as f64;
+    // The last of two spellings of a word wins.
+    let end = |word: &str| new.ends.iter().rev().find(|(known, _)| known == word).map(|(_, at)| *at);
+    let words: Vec<String> = new.words.iter().filter(|word| end(word).is_none_or(|end| end > now)).cloned().collect();
+    let expiries = ends_of(&words, end, now)?;
+    let mut row = profile_row(me);
+    row.set("mutedWords", words.clone()).set("mutedWordExpiries", expiries.clone());
+    row.run(&ctx.db, "userProfile.setMutedWords", "user_profile", r#""userId""#, r#""userId""#).await?;
+    // The feed keeps this list.
+    ctx.cache.drop_key(&format!("muted-words:{me}")).await;
+    Ok(Json(MutedWords { words, expiries }))
+}
+
+/// `scopeKey`: a kind of conversation and an id.
+fn scope_key(value: &str) -> Option<String> {
+    (js::len(value) <= 80 && chats::is_scope_key(value)).then(|| value.to_owned())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Conversation {
+    scope_key: String,
+    mute_until: Option<At>,
+    mentions_only: bool,
+    pinned: bool,
+    mode: &'static str,
+}
+
+const CONVERSATION: &str = r#""muteUntil", "mentionsOnly", pinned"#;
+
+impl Conversation {
+    fn of(scope_key: String, row: Option<&tokio_postgres::Row>) -> Result<Conversation, Fail> {
+        let (mute_until, mentions_only, pinned): (Option<At>, bool, bool) = match row {
+            Some(row) => (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?),
+            None => (None, false, false),
+        };
+        let mode = match mute_until {
+            Some(until) if until > At::now() => "none",
+            _ if mentions_only => "mentions",
+            _ => "all",
+        };
+        Ok(Conversation { scope_key, mute_until, mentions_only, pinned, mode })
+    }
+}
+
+struct NewConversation {
+    scope: String,
+    mute_until: Option<Option<At>>,
+    mentions_only: Option<bool>,
+    pinned: Option<bool>,
+}
+
+impl Input for NewConversation {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let moment = |value: &js::Json| {
+            value.as_str().filter(|text| super::saves::is_datetime(text)).and_then(At::parse).ok_or(No)
+        };
+        Ok(NewConversation {
+            scope: fields.must("scopeKey", |value| value.as_str().and_then(scope_key).ok_or(No))?,
+            mute_until: fields.nullable("muteUntil", moment)?,
+            mentions_only: fields.maybe("mentionsOnly", boolean)?,
+            pinned: fields.maybe("pinned", boolean)?,
+        })
+    }
+}
+
+/// `setConversationPref`: what was said, and nothing else.
+async fn save_conversation(ctx: &Ctx, scope: String, new: &NewConversation) -> Result<Conversation, Fail> {
+    let mut row = Upsert::new();
+    row.new_only("userId", ctx.me()?.id.clone()).new_only("scopeKey", scope.clone()).set("updatedAt", At::now());
+    if let Some(until) = new.mute_until {
+        row.set("muteUntil", until);
+    }
+    if let Some(only) = new.mentions_only {
+        row.set("mentionsOnly", only);
+    }
+    if let Some(pinned) = new.pinned {
+        row.set("pinned", pinned);
+    }
+    let key = r#""userId", "scopeKey""#;
+    let row = row.run(&ctx.db, "conversationPref.save", "conversation_pref", key, CONVERSATION).await?;
+    Conversation::of(scope, Some(&row))
+}
+
+/// How many conversations can be pinned (`CONVERSATION_PIN_LIMIT`).
+const MOST_PINS: usize = 5;
+
+#[derive(Serialize)]
+struct PinLimit {
+    error: String,
+    code: &'static str,
+    max: usize,
+}
+
+/// `setPinned`: pinning needs the member to be in the direct conversation and fewer than five pinned, counted under a
+/// lock. None when it was refused for not being theirs.
+async fn set_pinned(ctx: &Ctx, chat: &str, pinned: bool) -> Result<Result<Conversation, Reply>, Fail> {
+    let me = &ctx.me()?.id;
+    let scope = format!("dm:{chat}");
+    if !pinned {
+        let sql = r#"update conversation_pref set pinned = false, "updatedAt" = $3
+            where "userId" = $1 and "scopeKey" = $2 returning "userId""#;
+        ctx.db.all("conversationPref.unpin", sql, &[me, &scope, &At::now()]).await?;
+        let sql = r#"select "muteUntil", "mentionsOnly", pinned from conversation_pref
+            where "userId" = $1 and "scopeKey" = $2"#;
+        let row = ctx.db.one("conversationPref.own", sql, &[me, &scope]).await?;
+        return Ok(Ok(Conversation::of(scope, row.as_ref())?));
+    }
+    let tx = ctx.db.begin().await?;
+    let lock = "select pg_advisory_xact_lock(hashtext($1))::text";
+    tx.all("conversationPref.lockPins", lock, &[&format!("conversation-pins:{me}")]).await?;
+    let held = r#"select "scopeKey" from conversation_pref
+        where "userId" = $1 and pinned and "scopeKey" like 'dm:%' limit 50"#;
+    let mut ids = vec![chat.to_owned()];
+    for row in tx.all("conversationPref.pins", held, &[me]).await? {
+        let key: String = row.try_get(0)?;
+        ids.extend(key.strip_prefix("dm:").filter(|id| !id.is_empty()).map(str::to_owned));
+    }
+    let held = ids.split_off(1);
+    // Those of them the member is still in and may see, and not the one with themselves.
+    let mut wanted = held.clone();
+    wanted.push(chat.to_owned());
+    let mut sql = crate::db::Sql::new("select c.id from chat c where c.id = any(");
+    let (wanted, own) = (sql.arg(wanted), sql.arg(chats::own_key(me)));
+    sql.push(&format!(r#"{wanted}) and c."dmKey" <> {own} and "#));
+    chats::inbox(&mut sql, "c", me);
+    let live = tx.run("chat.pinnable", &sql).await?;
+    let live: Vec<String> = live.iter().map(|row| row.try_get(0)).collect::<Result<_, _>>()?;
+    if !live.iter().any(|id| id == chat) {
+        return Ok(Err(Reply::code(400, "INVALID_INPUT", "Check the form and try again")));
+    }
+    let (kept, stale): (Vec<String>, Vec<String>) = held.into_iter().partition(|id| live.contains(id));
+    if !stale.is_empty() {
+        let stale: Vec<String> = stale.iter().map(|id| format!("dm:{id}")).collect();
+        let sql = r#"update conversation_pref set pinned = false, "updatedAt" = $3
+            where "userId" = $1 and "scopeKey" = any($2) returning "userId""#;
+        tx.all("conversationPref.unpinStale", sql, &[me, &stale, &At::now()]).await?;
+    }
+    if !kept.iter().any(|id| id == chat) && kept.len() >= MOST_PINS {
+        // Node's transaction returns here and commits, the cleared pins with it.
+        tx.commit().await?;
+        let error = format!("You can pin up to {MOST_PINS} conversations. Unpin one first");
+        let body = PinLimit { error, code: "CONVERSATION_PIN_LIMIT", max: MOST_PINS };
+        return Ok(Err(Reply::json(&body)?.status(http::StatusCode::CONFLICT)));
+    }
+    let sql = r#"insert into conversation_pref ("userId", "scopeKey", pinned, "updatedAt") values ($1, $2, true, $3)
+        on conflict ("userId", "scopeKey") do update set pinned = true, "updatedAt" = $3
+        returning "muteUntil", "mentionsOnly", pinned"#;
+    let row = tx.one("conversationPref.pin", sql, &[me, &scope, &At::now()]).await?;
+    tx.commit().await?;
+    Ok(Ok(Conversation::of(scope, row.as_ref())?))
+}
+
+async fn set_conversation(ctx: Ctx, mut new: NewConversation) -> Result<Reply, Fail> {
+    let scope = new.scope.clone();
+    let Some(pinned) = new.pinned else { return Reply::json(&save_conversation(&ctx, scope, &new).await?) };
+    let chat = scope.strip_prefix("dm:").filter(|id| !id.is_empty());
+    let mut view = None;
+    match chat {
+        None if pinned => return Ok(Reply::code(400, "INVALID_INPUT", "Check the form and try again")),
+        None => {}
+        Some(chat) => match set_pinned(&ctx, chat, pinned).await? {
+            Ok(done) => view = Some(done),
+            Err(refused) => return Ok(refused),
+        },
+    }
+    // What else was said is saved beside the pin. A pin of what cannot be pinned is saved as it came.
+    let others = new.mute_until.is_some() || new.mentions_only.is_some();
+    match view {
+        Some(view) if !others => Reply::json(&view),
+        _ => {
+            if others {
+                new.pinned = None;
+            }
+            Reply::json(&save_conversation(&ctx, scope, &new).await?)
+        }
+    }
+}
 
 /// The member's own row of a table that has one for each.
 fn own_key(ctx: &Ctx) -> Result<[Column; 1], Fail> {
@@ -310,7 +876,7 @@ async fn set_keyboard(ctx: Ctx, new: NewKeyboard) -> Result<Json<Keyboard>, Fail
     }
     let strings = |keys: Vec<String>| js::Json::Array(keys.into_iter().map(js::Json::String).collect());
     let overrides = js::Json::Object(new.overrides.into_iter().map(|(id, keys)| (id, strings(keys))).collect());
-    let row = Upsert {
+    let row = upsert::Upsert {
         table: "keyboard_preference",
         key: &own_key(&ctx)?,
         create_only: &[],
@@ -325,218 +891,6 @@ async fn set_keyboard(ctx: Ctx, new: NewKeyboard) -> Result<Json<Keyboard>, Fail
         single_keys: ["on", "off", "alt"].into_iter().find(|known| *known == mode).unwrap_or("on"),
         overrides: shortcuts(&row.try_get(1)?, &ctx.build.shortcuts),
     }))
-}
-
-struct NewEmail(Vec<Column>);
-
-impl Input for NewEmail {
-    const BODY: bool = true;
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let fields = object(given.body)?.only(&["security", "announcements", "product", "digest"])?;
-        let mut set = Vec::new();
-        for (name, column) in [
-            ("security", "emailSecurity"),
-            ("announcements", "emailAnnouncements"),
-            ("product", "emailProduct"),
-            ("digest", "emailDigest"),
-        ] {
-            if let Some(value) = fields.maybe(name, boolean)? {
-                set.push((column, Val::Bool(value)));
-            }
-        }
-        Ok(NewEmail(set))
-    }
-}
-
-/// Drops what is kept of whether a member is to be told (`invalidateNotificationPrefs`).
-async fn forget_prefs(ctx: &Ctx) -> Result<(), Fail> {
-    ctx.cache.drop_key(&format!("notif-pref:{}", ctx.me()?.id)).await;
-    Ok(())
-}
-
-async fn set_email(ctx: Ctx, NewEmail(set): NewEmail) -> Result<Json<Email>, Fail> {
-    let row = Upsert {
-        table: "notification_preference",
-        key: &own_key(&ctx)?,
-        create_only: &[],
-        set: &set,
-        updated_at: false,
-        returning: r#""emailSecurity", "emailAnnouncements", "emailProduct", "emailDigest""#,
-    }
-    .run(&ctx.db, "notificationPreference.setEmail")
-    .await?;
-    forget_prefs(&ctx).await?;
-    Ok(Json(Email {
-        security: row.try_get(0)?,
-        announcements: row.try_get(1)?,
-        product: row.try_get(2)?,
-        digest: row.try_get(3)?,
-    }))
-}
-
-const CATEGORIES: [&str; 7] = ["social", "replies", "follows", "economy", "events", "system", "messages"];
-/// Which of the older switches each category stands for (`CATEGORY_COLUMNS`). All of them are on unless said.
-const COLUMNS_OF: [(&str, &[&str]); 4] = [
-    ("social", &["likes", "reposts"]),
-    ("replies", &["comments", "mentions"]),
-    ("follows", &["follows"]),
-    ("system", &["system"]),
-];
-
-struct NewMatrix(Vec<Column>);
-
-impl Input for NewMatrix {
-    const BODY: bool = true;
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let fields = object(given.body)?;
-        let mut set = Vec::new();
-        if let Some(matrix) = fields.get("matrix") {
-            let mut kept = Vec::new();
-            for (category, ways) in matrix.as_object().ok_or(No)? {
-                if !CATEGORIES.contains(&category.as_str()) {
-                    return Err(Invalid::Body);
-                }
-                let ways = object(ways)?;
-                let mut said = Vec::new();
-                for way in ["inapp", "push", "email"] {
-                    if let Some(on) = ways.maybe(way, boolean)? {
-                        said.push((way.to_owned(), js::Json::Bool(on)));
-                    }
-                }
-                kept.push((category.clone(), js::Json::Object(said)));
-            }
-            // Each older switch follows its category's place in the site (`columnsFromMatrix`).
-            for (category, columns) in COLUMNS_OF {
-                let inapp = kept
-                    .iter()
-                    .find(|(known, _)| known == category)
-                    .and_then(|(_, ways)| ways.get("inapp")?.as_bool())
-                    .unwrap_or(true);
-                set.extend(columns.iter().map(|column| (*column, Val::Bool(inapp))));
-            }
-            set.push(("matrix", Val::Json(js::Json::Object(kept))));
-        }
-        for name in ["quietStart", "quietEnd"] {
-            if let Some(value) = fields.nullable(name, integer(0..=1439))? {
-                set.push((name, Val::Int(value.map(|minute| minute as i32))));
-            }
-        }
-        if let Some(tz) = fields.nullable("tz", text(0..=40))? {
-            set.push(("tz", Val::Text(tz.map(str::to_owned))));
-        }
-        Ok(NewMatrix(set))
-    }
-}
-
-async fn set_notifications(ctx: Ctx, NewMatrix(set): NewMatrix) -> Result<Json<Notifications>, Fail> {
-    let row = Upsert {
-        table: "notification_preference",
-        key: &own_key(&ctx)?,
-        create_only: &[],
-        set: &set,
-        updated_at: false,
-        returning: r#"matrix, "quietStart", "quietEnd", tz, "emailDigest""#,
-    }
-    .run(&ctx.db, "notificationPreference.setMatrix")
-    .await?;
-    forget_prefs(&ctx).await?;
-    let matrix: js::Json = row.try_get(0)?;
-    Ok(Json(Notifications {
-        matrix: if matrix.is_null() { js::Json::Object(Vec::new()) } else { matrix },
-        quiet_start: row.try_get(1)?,
-        quiet_end: row.try_get(2)?,
-        tz: row.try_get(3)?,
-        email_digest: row.try_get(4)?,
-    }))
-}
-
-#[derive(Serialize)]
-struct Toggles {
-    likes: bool,
-    comments: bool,
-    follows: bool,
-    mentions: bool,
-    reposts: bool,
-    system: bool,
-}
-
-const SWITCHES: [&str; 6] = ["likes", "comments", "follows", "mentions", "reposts", "system"];
-
-impl Toggles {
-    fn read(row: &Row) -> Result<Toggles, Fail> {
-        Ok(Toggles {
-            likes: row.try_get(0)?,
-            comments: row.try_get(1)?,
-            follows: row.try_get(2)?,
-            mentions: row.try_get(3)?,
-            reposts: row.try_get(4)?,
-            system: row.try_get(5)?,
-        })
-    }
-
-    fn on(&self, column: &str) -> bool {
-        match column {
-            "likes" => self.likes,
-            "comments" => self.comments,
-            "follows" => self.follows,
-            "mentions" => self.mentions,
-            "reposts" => self.reposts,
-            _ => self.system,
-        }
-    }
-}
-
-async fn toggles(ctx: Ctx, (): ()) -> Result<Json<Toggles>, Fail> {
-    let sql = r#"select likes, comments, follows, mentions, reposts, system from notification_preference
-        where "userId" = $1"#;
-    let row = ctx.db.one("notificationPreference.toggles", sql, &[&ctx.me()?.id]).await?;
-    Ok(Json(match row {
-        Some(row) => Toggles::read(&row)?,
-        None => Toggles { likes: true, comments: true, follows: true, mentions: true, reposts: true, system: true },
-    }))
-}
-
-struct NewToggles(Vec<Column>);
-
-impl Input for NewToggles {
-    const BODY: bool = true;
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let fields = object(given.body)?;
-        let mut set = Vec::new();
-        for name in SWITCHES {
-            if let Some(on) = fields.maybe(name, boolean)? {
-                set.push((name, Val::Bool(on)));
-            }
-        }
-        Ok(NewToggles(set))
-    }
-}
-
-async fn set_toggles(ctx: Ctx, NewToggles(set): NewToggles) -> Result<Json<Toggles>, Fail> {
-    const RETURNING: &str = "likes, comments, follows, mentions, reposts, system, matrix";
-    let row = Upsert {
-        table: "notification_preference",
-        key: &own_key(&ctx)?,
-        create_only: &[],
-        set: &set,
-        updated_at: false,
-        returning: RETURNING,
-    }
-    .run(&ctx.db, "notificationPreference.setToggles")
-    .await?;
-    let new = Toggles::read(&row)?;
-    // Keeps the grid in step (`matrixFromColumns`).
-    let mut matrix = fields(row.try_get(6)?);
-    for (category, columns) in COLUMNS_OF {
-        let ways = matrix.iter().find(|(name, _)| name == category).map(|(_, ways)| ways.clone());
-        let mut ways = fields(ways.unwrap_or_default());
-        put(&mut ways, "inapp", js::Json::Bool(columns.iter().all(|column| new.on(column))));
-        put(&mut matrix, category, js::Json::Object(ways));
-    }
-    let sql = r#"update notification_preference set matrix = $2 where "userId" = $1"#;
-    ctx.db.all("notificationPreference.syncMatrix", sql, &[&ctx.me()?.id, &js::Json::Object(matrix)]).await?;
-    forget_prefs(&ctx).await?;
-    Ok(Json(new))
 }
 
 #[derive(Serialize)]
@@ -645,7 +999,7 @@ impl Input for NewAppearance {
 async fn set_appearance(ctx: Ctx, NewAppearance(mut set): NewAppearance) -> Result<Json<Appearance>, Fail> {
     // What older pages left in the retired colours goes with any save.
     set.extend([("accent", Val::Text(None)), ("customAccent", Val::Text(None))]);
-    let row = Upsert {
+    let row = upsert::Upsert {
         table: "appearance_preference",
         key: &own_key(&ctx)?,
         create_only: &[],
@@ -660,6 +1014,7 @@ async fn set_appearance(ctx: Ctx, NewAppearance(mut set): NewAppearance) -> Resu
 }
 
 const WIDGETS: [&str; 8] = ["arcade", "streak", "continue", "friends", "ladder", "livenow", "events", "wallet"];
+
 /// All of them but the wallet: the desktop's own column.
 const DEFAULT_STACK: usize = 7;
 
@@ -883,7 +1238,7 @@ async fn set_layout(ctx: Ctx, new: NewLayout) -> Result<Json<Layout>, Fail> {
     set.extend(new.home_stack.map(|value| ("homeStack", Val::Json(value))));
     let pins = new.tool_pins.map(|pins| strings(tool_pins(pins.iter().map(String::as_str), &ctx.build.tools)));
     set.extend(pins.map(|value| ("toolPins", Val::Json(value))));
-    let row = Upsert {
+    let row = upsert::Upsert {
         table: "layout_preference",
         key: &own_key(&ctx)?,
         create_only: &[],
@@ -895,341 +1250,6 @@ async fn set_layout(ctx: Ctx, new: NewLayout) -> Result<Json<Layout>, Fail> {
     .await?;
     ctx.cache.drop_key(&format!("layout:seed:{}", ctx.me()?.id)).await;
     Ok(Json(applied(Some(&row), &ctx.build.tools)?))
-}
-
-const MOST_WORDS: usize = 100;
-/// 366 days: no mute is set further ahead.
-const LONGEST_MUTE: f64 = 31_622_400_000.0;
-
-/// What a plain object of JavaScript answers for `expiries[word]`.
-fn deadline(expiries: &[(String, f64)], word: &str) -> Option<f64> {
-    // Every object has these from the start, and neither is a time that is still to come.
-    let inherited = word == "__proto__" || word == "constructor";
-    let own = expiries.iter().find(|(known, _)| known == word && word != "__proto__");
-    own.map(|(_, at)| *at).or_else(|| inherited.then_some(f64::NAN))
-}
-
-/// `activeMutedWords` and `cleanExpiries`.
-fn still_muted(words: Vec<String>, expiries: &[(String, f64)], now: f64) -> Result<(Vec<String>, js::Json), Fail> {
-    let words: Vec<String> =
-        words.into_iter().filter(|word| deadline(expiries, word).is_none_or(|at| at > now)).collect();
-    let mut kept: Vec<(String, js::Json)> = Vec::new();
-    for word in &words {
-        if let Some(at) = deadline(expiries, word).filter(|at| *at > now)
-            && !kept.iter().any(|(known, _)| known == word)
-        {
-            kept.push((word.clone(), js::Json::Number(at.min(now + LONGEST_MUTE))));
-        }
-    }
-    // An object holds the keys that are numbers first, which reading it back does.
-    let kept = js::Json::parse(&js::stringify(&js::Json::Object(kept))?).ok_or_else(|| Fail::broke("not JSON"))?;
-    Ok((words, kept))
-}
-
-#[derive(Serialize)]
-struct MutedWords {
-    words: Vec<String>,
-    expiries: js::Json,
-}
-
-fn times(stored: &js::Json) -> Vec<(String, f64)> {
-    let all = stored.as_object().unwrap_or_default();
-    all.iter().filter_map(|(word, at)| Some((word.clone(), at.as_f64().filter(|at| at.is_finite())?))).collect()
-}
-
-async fn muted_words(ctx: Ctx, (): ()) -> Result<Json<MutedWords>, Fail> {
-    let sql = r#"select coalesce("mutedWords", '{}'), "mutedWordExpiries" from user_profile where "userId" = $1"#;
-    let row = ctx.db.one("userProfile.mutedWords", sql, &[&ctx.me()?.id]).await?;
-    let (words, expiries): (Vec<String>, js::Json) = match &row {
-        Some(row) => (row.try_get(0)?, row.try_get(1)?),
-        None => (Vec::new(), js::Json::Null),
-    };
-    let (words, expiries) = still_muted(words, &times(&expiries), At::now().0 as f64)?;
-    Ok(Json(MutedWords { words, expiries }))
-}
-
-struct NewMutedWords {
-    words: Vec<String>,
-    expiries: Vec<(String, f64)>,
-    /// A word was cut through the middle of a character.
-    split: Vec<String>,
-}
-
-/// `text.trim().toLowerCase().slice(0, 50)`, and whether that cut a character in two, whose half the database takes for
-/// U+FFFD.
-fn muted_word(raw: &str) -> (String, bool) {
-    let lower = js::trim(raw).to_lowercase();
-    let kept = js::head(&lower, 50);
-    let split = js::len(kept) < 50 && kept.len() < lower.len();
-    (if split { format!("{kept}\u{fffd}") } else { kept.to_owned() }, split)
-}
-
-impl Input for NewMutedWords {
-    const BODY: bool = true;
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let fields = object(given.body)?;
-        let listed = fields.must("words", array(0..=MOST_WORDS * 4, |word| word.as_str().ok_or(No)))?;
-        let requested = fields.maybe("expiries", |value| {
-            let all = value.as_object().ok_or(No)?;
-            all.iter()
-                .map(|(word, at)| Ok((word.as_str(), at.as_f64().filter(|at| at.is_finite()).ok_or(No)?)))
-                .collect::<Result<Vec<_>, No>>()
-        })?;
-        let mut expiries: Vec<(String, f64)> = Vec::new();
-        for (word, at) in requested.unwrap_or_default().into_iter().filter(|(word, _)| *word != "__proto__") {
-            let (word, _) = muted_word(word);
-            match expiries.iter_mut().find(|(known, _)| *known == word) {
-                Some((_, known)) => *known = at,
-                None => expiries.push((word, at)),
-            }
-        }
-        let (mut words, mut split): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
-        for raw in listed {
-            let (word, cut) = muted_word(raw);
-            if word.is_empty() || words.contains(&word) {
-                continue;
-            }
-            if cut {
-                split.push(word.clone());
-            }
-            words.push(word);
-            if words.len() >= MOST_WORDS {
-                break;
-            }
-        }
-        Ok(NewMutedWords { words, expiries, split })
-    }
-}
-
-async fn set_muted_words(ctx: Ctx, new: NewMutedWords) -> Result<Json<MutedWords>, Fail> {
-    let (words, expiries) = still_muted(new.words, &new.expiries, At::now().0 as f64)?;
-    // Half a character as a key is no JSON to the database, and Node's write fails.
-    if new.split.iter().any(|word| expiries.get(word).is_some()) {
-        return Err(Fail::broke("half a character in a key of mutedWordExpiries"));
-    }
-    Upsert {
-        table: "user_profile",
-        key: &own_key(&ctx)?,
-        create_only: &[("id", Val::text(&cuid()))],
-        set: &[("mutedWords", Val::Texts(words.clone())), ("mutedWordExpiries", Val::Json(expiries.clone()))],
-        updated_at: true,
-        returning: "id",
-    }
-    .run(&ctx.db, "userProfile.setMutedWords")
-    .await?;
-    ctx.cache.drop_key(&format!("muted-words:{}", ctx.me()?.id)).await;
-    Ok(Json(MutedWords { words, expiries }))
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Presence {
-    presence_visibility: String,
-    presence_detail: bool,
-}
-
-async fn presence(ctx: Ctx, (): ()) -> Result<Json<Presence>, Fail> {
-    let sql = r#"select "presenceVisibility", "presenceDetail" from user_profile where "userId" = $1"#;
-    Ok(Json(match ctx.db.one("userProfile.presence", sql, &[&ctx.me()?.id]).await? {
-        Some(row) => Presence { presence_visibility: row.try_get(0)?, presence_detail: row.try_get(1)? },
-        None => Presence { presence_visibility: "mutuals".to_owned(), presence_detail: true },
-    }))
-}
-
-struct NewPresence(Vec<Column>);
-
-impl Input for NewPresence {
-    const BODY: bool = true;
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let fields = object(given.body)?;
-        let mut set = Vec::new();
-        if let Some(who) = fields.maybe("presenceVisibility", one_of(&["mutuals", "followers", "nobody"]))? {
-            set.push(("presenceVisibility", Val::text(who)));
-        }
-        if let Some(detail) = fields.maybe("presenceDetail", boolean)? {
-            set.push(("presenceDetail", Val::Bool(detail)));
-        }
-        Ok(NewPresence(set))
-    }
-}
-
-async fn set_presence(ctx: Ctx, NewPresence(set): NewPresence) -> Result<Json<Presence>, Fail> {
-    let row = Upsert {
-        table: "user_profile",
-        key: &own_key(&ctx)?,
-        create_only: &[("id", Val::text(&cuid()))],
-        set: &set,
-        updated_at: true,
-        returning: r#""presenceVisibility", "presenceDetail""#,
-    }
-    .run(&ctx.db, "userProfile.setPresence")
-    .await?;
-    Ok(Json(Presence { presence_visibility: row.try_get(0)?, presence_detail: row.try_get(1)? }))
-}
-
-struct NewConversation {
-    scope_key: String,
-    mute_until: Option<Option<At>>,
-    mentions_only: Option<bool>,
-    pinned: Option<bool>,
-}
-
-fn is_scope_key(key: &str) -> bool {
-    key.split_once(':').is_some_and(|(scope, id)| {
-        ["dm", "group", "space", "post", "game-thread"].contains(&scope)
-            && (1..=60).contains(&id.len())
-            && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-    })
-}
-
-impl Input for NewConversation {
-    const BODY: bool = true;
-    fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let fields = object(given.body)?;
-        Ok(NewConversation {
-            scope_key: fields
-                .must("scopeKey", |key| key.as_str().filter(|key| js::len(key) <= 80 && is_scope_key(key)).ok_or(No))?
-                .to_owned(),
-            mute_until: fields.nullable("muteUntil", |at| at.as_str().and_then(|at| datetime(at, false)).ok_or(No))?,
-            mentions_only: fields.maybe("mentionsOnly", boolean)?,
-            pinned: fields.maybe("pinned", boolean)?,
-        })
-    }
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Conversation {
-    scope_key: String,
-    mute_until: Option<At>,
-    mentions_only: bool,
-    pinned: bool,
-    mode: &'static str,
-}
-
-fn view(scope_key: &str, row: Option<&Row>) -> Result<Conversation, Fail> {
-    let (mute_until, mentions_only, pinned): (Option<At>, bool, bool) = match row {
-        Some(row) => (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?),
-        None => (None, false, false),
-    };
-    let mode = if mute_until.is_some_and(|until| until > At::now()) {
-        "none"
-    } else if mentions_only {
-        "mentions"
-    } else {
-        "all"
-    };
-    Ok(Conversation { scope_key: scope_key.to_owned(), mute_until, mentions_only, pinned, mode })
-}
-
-const PREF: &str = r#""muteUntil", "mentionsOnly", pinned"#;
-const PIN_LIMIT: usize = 5;
-/// A direct conversation of `$1` that their inbox may show and that is not their own notes (`pinnableChat`).
-const PINNABLE: &str = r#"c.kind = 'dm' and exists (select 1 from chat_member m where m."chatId" = c.id and m."userId" = $1)
-    and not exists (select 1 from message_request r where r."chatId" = c.id and r."recipientId" = $1
-        and r.status in ('pending', 'draft'))
-    and not (exists (select 1 from message_request r where r."chatId" = c.id and r."recipientId" = $1
-            and r.status = 'declined')
-        and not exists (select 1 from chat_message g where g."chatId" = c.id and g."senderId" = $1))
-    and c."dmKey" is distinct from $1 || ':' || $1"#;
-
-async fn save_conversation(ctx: &Ctx, new: &NewConversation, pinned: Option<bool>) -> Result<Conversation, Fail> {
-    let mut set = Vec::new();
-    set.extend(new.mute_until.map(|until| ("muteUntil", Val::Time(until))));
-    set.extend(new.mentions_only.map(|only| ("mentionsOnly", Val::Bool(only))));
-    set.extend(pinned.map(|pinned| ("pinned", Val::Bool(pinned))));
-    let row = Upsert {
-        table: "conversation_pref",
-        key: &[("userId", Val::text(&ctx.me()?.id)), ("scopeKey", Val::text(&new.scope_key))],
-        create_only: &[],
-        set: &set,
-        updated_at: true,
-        returning: PREF,
-    }
-    .run(&ctx.db, "conversationPref.upsert")
-    .await?;
-    view(&new.scope_key, Some(&row))
-}
-
-/// Pins or unpins one direct conversation (`setPinned`).
-async fn set_pinned(ctx: &Ctx, chat: &str, scope_key: &str, pinned: bool) -> Result<Conversation, Fail> {
-    let me = &ctx.me()?.id;
-    let own = format!(r#"select {PREF} from conversation_pref where "userId" = $1 and "scopeKey" = $2"#);
-    if !pinned {
-        let sql =
-            r#"update conversation_pref set pinned = false, "updatedAt" = $3 where "userId" = $1 and "scopeKey" = $2"#;
-        ctx.db.all("conversationPref.unpin", sql, &[me, &scope_key, &At::now()]).await?;
-        let row = ctx.db.one("conversationPref.own", &own, &[me, &scope_key]).await?;
-        return view(scope_key, row.as_ref());
-    }
-    let tx = ctx.db.begin().await?;
-    let lock = format!("conversation-pins:{me}");
-    tx.all("conversationPref.lock", "select pg_advisory_xact_lock(hashtext($1))", &[&lock]).await?;
-    let sql = format!("select c.id from chat c where c.id = $2 and {PINNABLE}");
-    if tx.one("chat.pinnable", &sql, &[me, &chat]).await?.is_none() {
-        tx.commit().await?;
-        return Err(Reply::code(400, "INVALID_INPUT", "Check the form and try again").into());
-    }
-    let sql = r#"select substr("scopeKey", 4) from conversation_pref
-        where "userId" = $1 and pinned and "scopeKey" like 'dm:%' limit 50"#;
-    let mut held: Vec<String> = Vec::new();
-    for row in &tx.all("conversationPref.pinned", sql, &[me]).await? {
-        held.extend(Some(row.try_get::<_, String>(0)?).filter(|id| !id.is_empty()));
-    }
-    let mut live: Vec<String> = Vec::new();
-    if !held.is_empty() {
-        let sql = format!("select c.id from chat c where c.id = any($2) and {PINNABLE}");
-        for row in &tx.all("chat.stillPinnable", &sql, &[me, &held]).await? {
-            live.push(row.try_get(0)?);
-        }
-    }
-    let stale: Vec<String> = held.iter().filter(|id| !live.contains(id)).map(|id| format!("dm:{id}")).collect();
-    if !stale.is_empty() {
-        let sql = r#"update conversation_pref set pinned = false, "updatedAt" = $3
-            where "userId" = $1 and "scopeKey" = any($2)"#;
-        tx.all("conversationPref.unpinStale", sql, &[me, &stale, &At::now()]).await?;
-    }
-    if !live.iter().any(|id| id == chat) && live.len() >= PIN_LIMIT {
-        tx.commit().await?;
-        // `refusalBody('CONVERSATION_PIN_LIMIT', { max })`, which carries the number beside the sentence.
-        #[derive(Serialize)]
-        struct Full {
-            error: &'static str,
-            code: &'static str,
-            max: usize,
-        }
-        let full = Full {
-            error: "You can pin up to 5 conversations. Unpin one first",
-            code: "CONVERSATION_PIN_LIMIT",
-            max: PIN_LIMIT,
-        };
-        return Err(Reply::json(&full)?.status(http::StatusCode::CONFLICT).into());
-    }
-    let sql = format!(
-        r#"insert into conversation_pref ("userId", "scopeKey", pinned, "updatedAt") values ($1, $2, true, $3)
-            on conflict ("userId", "scopeKey") do update set pinned = true, "updatedAt" = $3 returning {PREF}"#
-    );
-    let row = tx.one("conversationPref.pin", &sql, &[me, &scope_key, &At::now()]).await?;
-    tx.commit().await?;
-    view(scope_key, row.as_ref())
-}
-
-async fn set_conversation(ctx: Ctx, new: NewConversation) -> Result<Json<Conversation>, Fail> {
-    let Some(pinned) = new.pinned else { return Ok(Json(save_conversation(&ctx, &new, None).await?)) };
-    let chat = new.scope_key.strip_prefix("dm:").filter(|id| !id.is_empty());
-    if pinned && chat.is_none() {
-        return Err(Reply::code(400, "INVALID_INPUT", "Check the form and try again").into());
-    }
-    let written = match chat {
-        Some(chat) => Some(set_pinned(&ctx, chat, &new.scope_key, pinned).await?),
-        None => None,
-    };
-    let others = new.mute_until.is_some() || new.mentions_only.is_some();
-    Ok(Json(match written {
-        Some(written) if !others => written,
-        // What is not a direct conversation has no pin to write.
-        _ => save_conversation(&ctx, &new, new.pinned.filter(|_| !others)).await?,
-    }))
 }
 
 #[cfg(test)]
