@@ -142,7 +142,7 @@ pub fn hud_files<'a>(paths: impl IntoIterator<Item = &'a str>, language: &str) -
             is_one.then_some((of != ENGLISH, path))
         })
         .collect();
-    out.sort_unstable();
+    kit::js::sort_by(&mut out, Ord::cmp);
     out.into_iter().map(|(_, path)| path).collect()
 }
 

@@ -98,16 +98,16 @@ import voidBreaker from '@features/void-breaker/catalog';
 // ── Games not yet in a feature folder ─────────────────────────────────────
 import dailyPuzzles from './games/daily-puzzles';
 import halfLife2 from './games/half-life-2';
-import houseAlwaysWins from './games/house-always-wins';
+import houseAlwaysWins from '@features/house-always-wins/catalog';
 import industrialMessiah from './games/industrial-messiah';
-import kowloonKnockout from './games/kowloon-knockout';
-import neonDriftway from './games/neon-driftway';
+import kowloonKnockout from '@features/kowloon-knockout/catalog';
+import neonDriftway from '@features/neon-driftway/catalog';
 import portal from './games/portal';
 import csgo from './games/csgo';
 import rmhbox from './games/rmhbox';
 import rmhTf2 from './games/rmh-tf2';
 import templeOfJoy from './games/temple-of-joy';
-import velum2099 from './games/velum2099';
+import velum2099 from '@features/velum2099/catalog';
 import versecraft from './games/versecraft';
 
 // ── Apps not yet in a feature folder ──────────────────────────────────────

@@ -531,13 +531,11 @@ impl Core {
 
     // Projects.
 
-    /// Something is typed in a long file. What follows from it waits until the keys rest: it takes longer than there is
-    /// between two of them.
+    /// Something is typed in a file. What follows from it waits: until the letter is on the screen, and in a long file
+    /// until the keys rest, where it takes longer than there is between two of them.
     pub fn typed(&mut self, cx: &mut Cx<Msg>, length: usize) {
-        if length > LONG {
-            self.held = Some(self.edits);
-            cx.later(REST_MS, Msg::Rested(self.edits));
-        }
+        self.held = Some(self.edits);
+        cx.later(if length > LONG { REST_MS } else { 0.0 }, Msg::Rested(self.edits));
     }
     pub fn is_held(&self) -> bool {
         self.held.is_some()

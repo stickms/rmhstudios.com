@@ -1,0 +1,23 @@
+{
+  "ground": "#0a0a0b",
+  "ink": "#f5f5f5",
+  "fonts": ["neue-montreal-latin-400-normal"],
+  "listed": "rmh-strategies",
+  "layout": true,
+  "pages": [
+    {"path": "/strategies"},
+    {"path": "/strategies/incidents", "head": {"title": "Incidents | RMH Strategies | RMH Studios", "description": "Live incident reports and community notices for RMH Strategies."}},
+    {"path": "/strategies/sahur", "head": {"title": "Sahur | RMH Strategies | RMH Studios", "description": "Countdown to the next sahur window in RMH Strategies."}},
+    {"path": "/strategies/puzzles", "head": {"title": "Puzzles | RMH Strategies | RMH Studios", "description": "Daily and practice puzzles for RMH Strategies."}},
+    {"path": "/strategies/puzzles/archive", "head": {"title": "Puzzle Archive | RMH Strategies | RMH Studios", "description": "Replay past RMH Strategies puzzles."}},
+    {"path": "/strategies/puzzles/leaderboard", "head": {"title": "Puzzle Leaderboard | RMH Strategies | RMH Studios", "description": "Top solvers across RMH Strategies puzzles."}},
+    {"path": "/strategies/puzzles/$id", "noindex": "Strategies Puzzle"},
+    {"path": "/strategies/profile", "noindex": "Strategies Profile", "description": "Your profile in RMH Strategies, with your XP, rank and reputation."},
+    {"path": "/strategies/profile/reputation", "noindex": "Strategies Reputation", "description": "Your reputation in RMH Strategies, and the leaderboard of everyone's."},
+    {"path": "/strategies/profile/settings", "noindex": "Strategies Settings", "description": "Your time zone for Sahur Mode, your tier and your other RMH Strategies settings."},
+    {"path": "/strategies/profile/xp", "noindex": "Strategies XP Breakdown", "description": "Where your RMH Strategies XP came from, source by source."},
+    {"path": "/strategies/safehouse", "noindex": "Safehouse", "description": "Work in progress from RMH Strategies, shown to members by clearance level."},
+    {"path": "/strategies/safehouse/drops", "noindex": "Safehouse Drops", "description": "Features shown to RMH Strategies members before they are announced to anyone else."},
+    {"path": "/strategies/safehouse/recruit", "noindex": "Safehouse Recruiting", "description": "Invite people to RMH Strategies with a personal link, and earn XP when they join."}
+  ]
+}

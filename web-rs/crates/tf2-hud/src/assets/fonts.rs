@@ -197,7 +197,7 @@ impl Fonts {
     pub fn custom_names(&self) -> Vec<&str> {
         let ours = |name: &str| known(name).is_some_and(|face| face.stack.is_none());
         let mut out: Vec<_> = self.custom.iter().map(|(name, _)| name).filter(|name| !ours(name)).collect();
-        out.sort_unstable();
+        kit::js::sort_by(&mut out, Ord::cmp);
         out
     }
 

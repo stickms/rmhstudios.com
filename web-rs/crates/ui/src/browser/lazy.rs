@@ -18,13 +18,6 @@ use crate::islands::dialogs;
 pub(super) type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
 pub(super) type Loaded<T> = Result<T, SplitLoaderError>;
 
-/// Adaptive Intelligence's menu, form and figures.
-#[wasm_split(adaptive, fallible)]
-pub fn adaptive() -> Loaded<()> {
-    super::adaptive::attach();
-    Ok(())
-}
-
 /// The admin desk: what its buttons and forms send, its queues, tables and index.
 #[wasm_split(admin, fallible)]
 pub fn admin() -> Loaded<()> {
@@ -32,6 +25,20 @@ pub fn admin() -> Loaded<()> {
     super::admin_people::attach();
     super::admin_lookup::attach();
     super::admin_bots::attach();
+    Ok(())
+}
+
+/// The viewer of /library/albums/:albumId.
+#[wasm_split(album, fallible)]
+pub fn album() -> Loaded<()> {
+    super::album::attach();
+    Ok(())
+}
+
+/// The book reader of /library/:slug.
+#[wasm_split(reader, fallible)]
+pub fn reader() -> Loaded<()> {
+    super::reader::attach();
     Ok(())
 }
 
@@ -73,6 +80,13 @@ pub fn tournament() -> Loaded<()> {
 #[wasm_split(security, fallible)]
 pub fn security() -> Loaded<()> {
     super::security::attach();
+    Ok(())
+}
+
+/// The drawer, clock, rewards and party of /arcade.
+#[wasm_split(arcade, fallible)]
+pub fn arcade() -> Loaded<()> {
+    super::arcade::attach();
     Ok(())
 }
 

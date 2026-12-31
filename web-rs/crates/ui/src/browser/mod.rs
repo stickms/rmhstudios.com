@@ -1,7 +1,6 @@
 //! What islands share in the browser. Timers and window listeners are Leptos' own (`set_interval_with_handle`,
 //! `window_event_listener`).
 
-mod adaptive;
 mod admin;
 mod admin_blog;
 mod admin_bots;
@@ -15,9 +14,11 @@ mod admin_publish;
 mod admin_queues;
 pub mod ago;
 mod ahead;
+mod album;
 mod altimeter;
 pub mod api;
 mod appearance;
+mod arcade;
 mod arena;
 mod arrange;
 pub mod avatar;
@@ -46,7 +47,6 @@ mod developer;
 mod developer_explorer;
 mod developer_webhooks;
 pub mod device_data;
-mod deadlock;
 pub mod dom;
 mod door;
 mod door_after;
@@ -119,6 +119,7 @@ mod profile_settings;
 mod profile_show;
 mod profile_showcase;
 mod profile_voice;
+mod reader;
 mod reading;
 mod referral;
 mod report;
@@ -249,8 +250,11 @@ pub fn attach() {
     if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them. RMH Elections is a site of its own, without them.
-    if document().query_selector(".el-root[data-el]").ok().flatten().is_none() {
+    // For when nothing else is going on; a page is whole without them. RMH Elections is a site of its own, without
+    // them, and React opens none of them on /arcade, which is no page of the site shell.
+    if document().query_selector(".el-root[data-el]").ok().flatten().is_none()
+        && !dom::body().is_some_and(|b| b.query_selector("[data-arcade]").is_ok_and(|found| found.is_some()))
+    {
         when_idle(|| fetch(lazy::overlays()));
     }
 }
@@ -275,8 +279,11 @@ fn margin_column() {
 fn parts() {
     let page = document();
     let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
-    if has(".tmc-root") {
-        fetch(lazy::adaptive());
+    if has("[data-album-viewer]") {
+        fetch(lazy::album());
+    }
+    if has("[data-reader]") {
+        fetch(lazy::reader());
     }
     if has("[data-desk]") {
         fetch(lazy::admin());
@@ -295,9 +302,6 @@ fn parts() {
     }
     if has(post::CARD) {
         fetch(lazy::posts());
-    }
-    if has("[data-dl]") {
-        fetch(lazy::deadlock());
     }
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
@@ -319,6 +323,9 @@ fn parts() {
     }
     if has(".mq-page") {
         fetch(lazy::games());
+    }
+    if has("[data-arcade]") {
+        fetch(lazy::arcade());
     }
     if has("[data-community-page]") {
         fetch(lazy::community());

@@ -282,8 +282,10 @@ impl Web {
     /// One frame at up to twice the pixels, with the look baked in through a flat canvas.
     fn capture(&mut self, on: &Canvas, frame: &gl::Frame, filter: &str) -> Option<()> {
         let ratio = (on.scale * 2.0).min(PHOTO_EDGE / on.width.max(on.height).max(1.0)).max(1.0);
-        let large = on.at(ratio);
-        let (width, height) = (large.element.width(), large.element.height());
+        let (width, height) = ((on.width * ratio).round() as u32, (on.height * ratio).round() as u32);
+        on.element.set_width(width);
+        on.element.set_height(height);
+        let large = on.scaled(ratio);
         let (renderer, world) = (self.renderer.as_mut()?, self.world.as_mut()?);
         let drawn = renderer.draw(&large, &mut world.scene, frame);
         let out: HtmlCanvasElement = document().create_element("canvas").ok()?.dyn_into().ok()?;
@@ -293,7 +295,9 @@ impl Web {
         Reflect::set(&pen, &"filter".into(), &filter.into()).ok()?;
         pen.draw_image_with_html_canvas_element(&on.element, 0.0, 0.0).ok()?;
         // Back to the picture that is shown.
-        renderer.draw(&on.at(on.scale), &mut world.scene, frame);
+        on.element.set_width((on.width * on.scale).round() as u32);
+        on.element.set_height((on.height * on.scale).round() as u32);
+        renderer.draw(&on.scaled(on.scale), &mut world.scene, frame);
         if !drawn {
             return None;
         }

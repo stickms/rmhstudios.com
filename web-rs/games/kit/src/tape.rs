@@ -31,6 +31,15 @@ pub enum Command {
     },
 }
 
+/// The loaded track as `AudioBuffer` has it: for a game that analyses it. [`crate::Cx::samples`] gives it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Samples {
+    /// Samples a second.
+    pub rate: f64,
+    /// `getChannelData` of every channel.
+    pub channels: Vec<Vec<f32>>,
+}
+
 /// What became of a [`Command::Load`].
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum Track {

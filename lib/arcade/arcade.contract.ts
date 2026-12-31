@@ -4,6 +4,7 @@
  */
 import { endpoint } from '@/lib/contract/endpoint';
 import type { PlayStatus } from '@/lib/arcade/backlog';
+import type { ArcadePageData } from '@/lib/arcade/page.server';
 import type { DailyMutator } from '@/lib/arcade/seeded';
 import type { ArcadeState } from '@/lib/quests/arcade';
 
@@ -326,4 +327,12 @@ export const getSeedBoardApi = endpoint<{
 }>()({
   method: 'GET',
   path: '/api/arcade/runs',
+});
+
+/** What `/arcade` draws first (`getArcadePage`), for its Rust page. Signed out, nothing of anybody's is in it. */
+export const getArcadePageApi = endpoint<{
+  res: ArcadePageData;
+}>()({
+  method: 'GET',
+  path: '/api/arcade/page',
 });

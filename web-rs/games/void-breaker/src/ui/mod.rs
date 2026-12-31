@@ -1020,7 +1020,7 @@ impl Breaker {
     fn track(&mut self, volume: f64, cx: &mut Cx<Msg>) {
         self.music_now = volume;
         self.fade.0 += 1;
-        cx.track(MUSIC, volume);
+        cx.tracks(&[MUSIC.to_owned()], volume);
     }
 
     fn play_music(&mut self, cx: &mut Cx<Msg>) {
@@ -1056,7 +1056,7 @@ impl Breaker {
         let up = self.fade.1;
         let target = self.music_level();
         self.music_now = if up { (self.music_now + 0.02).min(target) } else { (self.music_now - 0.03).max(0.0) };
-        cx.track(MUSIC, self.music_now);
+        cx.tracks(&[MUSIC.to_owned()], self.music_now);
         if (up && self.music_now < target) || (!up && self.music_now > 0.0) {
             cx.later(if up { 50.0 } else { 40.0 }, Msg::Fade(id));
         }

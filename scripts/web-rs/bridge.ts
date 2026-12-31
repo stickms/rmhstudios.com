@@ -85,6 +85,8 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     // `/games` route links in `head()`.
     if (id === '/games/_library/')
       out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The Arcade tab wears the same frame, outside `/games`.
+    if (id === '/arcade') out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
@@ -249,6 +251,13 @@ function tools() {
   };
 }
 
+function optionalFontSheet(id: string): string {
+  try {
+    return asset(id, 'css', '@font-face');
+  } catch {
+    return '';
+  }
+}
 const sheets = (mono: boolean) =>
   Object.fromEntries(
     FONT_CATALOGUE.filter((font) => (font.kind === 'mono') === mono).map((font) => [
@@ -354,6 +363,19 @@ const bridge = {
     'news-reading': { src: widget('components/reading/rust-widget.ts') },
     // The reader of a picked book, for /library's upload dialog.
     'library-analyze': { src: widget('components/library/analyze.widget.ts') },
+    // The book reader's programs of others (pdf.js, epub-ts) and the faces a book may be set in.
+    'book-reader': {
+      src: widget('components/library/rust-reader.ts'),
+      tools: widget('components/reading/rust-widget.ts'),
+      faces: FONT_CATALOGUE.filter((font) => font.kind !== 'mono').map(({ id, label, family, kind }) => ({
+        id,
+        label,
+        family,
+        kind,
+        // The default face is also inside the site's sheet: a build that emits no file of its own goes on without.
+        sheet: id === DEFAULT_FONTS.main ? optionalFontSheet(id) : asset(id, 'css', '@font-face'),
+      })),
+    },
   },
 };
 

@@ -88,9 +88,20 @@ const doc = Object.assign(new Spot(), {
   exitPointerLock: () => undefined,
 });
 const win = new Spot();
-Object.assign(globalThis, { window: win, document: doc, HTMLElement: Spot, Node: Spot });
-Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => page.pads }, configurable: true });
-Object.defineProperty(globalThis, 'performance', { value: { now: () => now }, configurable: true });
+Object.assign(globalThis, {
+  window: win,
+  document: doc,
+  HTMLElement: Spot,
+  Node: Spot,
+});
+Object.defineProperty(globalThis, 'navigator', {
+  value: { getGamepads: () => page.pads },
+  configurable: true,
+});
+Object.defineProperty(globalThis, 'performance', {
+  value: { now: () => now },
+  configurable: true,
+});
 
 const pad = (d: Dice) => ({
   connected: d.chance(0.95),
@@ -131,7 +142,12 @@ function session(d: Dice, few: boolean): Case {
   const view = { x: 0, y: 0, z: 0 };
   const acts: unknown[] = [];
   const got: unknown[] = [];
-  const ons: Record<string, Spot> = { Field: field, Body: body, Game: inner, Elsewhere: away };
+  const ons: Record<string, Spot> = {
+    Field: field,
+    Body: body,
+    Game: inner,
+    Elsewhere: away,
+  };
   for (let i = few ? 12 : 60; i > 0; i--) {
     now += d.pick([1, 16, 100, 500]);
     let ours = false;
@@ -265,7 +281,11 @@ function quality(d: Dice): Case {
   }
   return {
     ask: {
-      device: { ...device, deviceMemory: device.deviceMemory ?? null, cores: device.cores ?? null },
+      device: {
+        ...device,
+        deviceMemory: device.deviceMemory ?? null,
+        cores: device.cores ?? null,
+      },
       text,
       frames,
     },
@@ -314,7 +334,21 @@ function sums(d: Dice): Case {
   const bound = rebind(settings.keybinds, action, code);
   const list = (binds: object) => Object.entries(binds);
   return {
-    ask: { game, text, a, b, from, to, radius, pointers: Object.values(pointers), dx, dy, fov, code, action },
+    ask: {
+      game,
+      text,
+      a,
+      b,
+      from,
+      to,
+      radius,
+      pointers: Object.values(pointers),
+      dx,
+      dy,
+      fov,
+      code,
+      action,
+    },
     got: {
       kept: written(game, settings),
       usual: written(game, defaultSettings(game)),

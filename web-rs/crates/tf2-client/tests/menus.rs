@@ -24,7 +24,7 @@ fn game(ask: &Value) -> Game {
 fn shown(value: Set) -> Value {
     match value {
         Set::On(on) => json!(on),
-        Set::Number(n) => json(&n),
+        Set::Number(n) => json(n),
         Set::Word(word) => json!(word),
     }
 }

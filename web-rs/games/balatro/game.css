@@ -1,0 +1,181 @@
+/* The React page's own sheets, and Tailwind's classes as this page's Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../app/app-theme-tokens.css';
+@import '../../../features/balatro/ui/balatro.css';
+@import '../../../features/balatro/ui/mp/mp.css';
+@import '../../../features/balatro/ui/mp/invite-friends.css';
+@source './src/ui';
+
+@theme {
+  --font-sans: 'PP Neue Montreal', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, monospace;
+}
+
+/* The app tier's dark ramp (components/shared/app-theme.css), its dim ink raised to 4.5:1. */
+:root {
+  color-scheme: dark;
+  --app-bg: #1a1b1e;
+  --app-surface: #27282c;
+  --app-surface-hover: #313238;
+  --app-border: #3a3b42;
+  --app-border-bright: #4a4b54;
+  --app-text: #e8e8ec;
+  --app-text-muted: #b4b5bd;
+  --app-text-dim: #9a9ba4;
+  --app-accent: #6ea8d9;
+  --app-gel-ink: var(--app-accent);
+  --app-on-ink: #06121c;
+  --app-danger: #e59b9b;
+  --app-scrim: rgb(0 0 0 / 0.72);
+  --app-radius: 24px;
+  --app-radius-sm: 12px;
+  --app-font-mono: var(--font-mono);
+  --app-duration-fast: 120ms;
+  --app-ease: ease;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+.app-page {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+/* The canvas is where the keyboard is while one plays. */
+.balatro-canvas:focus-visible {
+  outline: none;
+}
+
+[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
+}
+.app-spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+html[data-jelly-motion='still'] :is(.app-spin, .animate-spin) {
+  animation: none;
+}
+html[data-jelly-motion='still'] .balatro-frame * {
+  transition: none;
+}
+
+.surface-overlay {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-bright);
+  border-radius: var(--app-radius-sm);
+  color: var(--app-text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+/* Under the toolbar, at its outer edge: the toolbar stands in the top right corner of every language. */
+.balatro-tip {
+  display: inline-flex;
+}
+.balatro-tooltip {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 1rem));
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  pointer-events: none;
+  visibility: hidden;
+}
+.balatro-tip:hover > .balatro-tooltip {
+  visibility: visible;
+  transition: visibility 0s 0.2s;
+}
+.balatro-tip:has(:focus-visible) > .balatro-tooltip {
+  visibility: visible;
+}
+.balatro-toolbar[data-tips='off'] .balatro-tooltip {
+  visibility: hidden;
+}
+
+.balatro-dialog {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.balatro-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--app-scrim);
+}
+.balatro-dialog-box {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 24rem;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+.balatro-dialog-box h2 {
+  padding-inline-end: 2.75rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.balatro-dialog-box .balatro-action {
+  justify-content: center;
+}
+.balatro-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.balatro-dialog-close {
+  position: absolute;
+  top: 0.625rem;
+  inset-inline-end: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--app-radius-sm);
+  color: var(--app-text-muted);
+}
+
+.balatro-toasts {
+  position: absolute;
+  z-index: 30;
+  right: calc(1rem + var(--safe-right, 0px));
+  bottom: calc(1rem + var(--safe-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-width: calc(100% - 2rem);
+  pointer-events: none;
+}
+.balatro-toast {
+  max-width: 22rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  user-select: text;
+}
+.balatro-toast[data-kind='error'] {
+  border-color: var(--app-danger);
+}

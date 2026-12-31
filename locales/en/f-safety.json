@@ -4,6 +4,7 @@
   "admin-tab-view-as": "View as member",
   "admin-title": "Safety Tools",
   "back-to-admin": "Back to admin",
+  "desk-col-note": "Note",
   "field-macro-message": "Message to the author",
   "macro-delete": "Delete this saved response",
   "macro-message-placeholder": "Optional message to the author. Use {{user}} and {{reason}} in saved responses.",
@@ -69,6 +70,5 @@
   "viewas-mutes": "Muted accounts",
   "viewas-none": "None",
   "viewas-placeholder": "Handle or user id",
-  "viewas-words": "Muted words",
-  "desk-col-note": "Note"
+  "viewas-words": "Muted words"
 }

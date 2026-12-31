@@ -65,7 +65,7 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
   const peers = d.odds(0.6);
   const [lag, jitter, loss] = [d.ms(5, 90), d.ms(0, peers ? 45 : 12), d.pick([0, 0.02, 0.15])];
   const shoots = d.odds(0.6);
-  let coming: { at: number; what: 'snap' | 'rel'; data: Uint8Array }[] = [];
+  const coming: { at: number; what: 'snap' | 'rel'; data: Uint8Array }[] = [];
   const up: { at: number; data: Uint8Array }[] = [];
   const last = { rel: 0, snap: 0, up: 0 };
 
@@ -208,7 +208,7 @@ function one(d: Dice, seconds: number, wild: boolean): { ask: Json; got: Json } 
         const press = [0, 0, IN_JUMP, IN_DUCK, ...(shoots ? [IN_ATTACK, IN_ATTACK, IN_ATTACK2, IN_RELOAD] : [])];
         made = {
           yaw: Math.round(d.next() * 36000) / 100,
-          pitch: Math.round((d.next() * 60 - 30) * 100) / 100,
+          pitch: Math.round((d.next() * 60 - 30) * 100) / 100 + 0,
           forward: d.pick([450, 450, 0, -450]),
           side: d.pick([0, 0, 450, -450]),
           buttons: d.pick(press) | d.pick(press),

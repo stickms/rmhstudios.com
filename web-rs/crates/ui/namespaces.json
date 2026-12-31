@@ -1,4 +1,6 @@
 [
+  "c-library",
+  "find-in-book",
   "daily-stats",
   "fix-notices",
   "notice-language",
@@ -190,7 +192,6 @@
   "community-insights",
   "community-alt-text",
   "recurring-threads",
-  "read-alongs",
   "build-comments",
   "build-releases",
   "build-issues",
@@ -225,7 +226,6 @@
   "c-elections",
   "more-packs",
   "pack-reports",
-  "deadlock",
   "f-arcade",
   "game-updates",
   "c-admin",
@@ -236,5 +236,6 @@
   "key-restrictions",
   "webhook-activity",
   "highlights",
-  "c-library"
+  "c-library",
+  "deadlock"
 ]

@@ -8,7 +8,7 @@
  *   pnpm rs:compare <crate> <area> 5000 --why 17   # both answers to one, side by side
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -30,6 +30,8 @@ const { cases, KEPT = 40 } = (await import(pathToFileURL(join(home, 'compare', `
   KEPT?: number;
 };
 const work = mkdtempSync(join(tmpdir(), 'compare-'));
+// Thousands of cases are gigabytes.
+process.on('exit', () => rmSync(work, { recursive: true, force: true }));
 const file = count ? join(work, 'cases.jsonl') : join(home, 'tests/cases', `${area}.jsonl`);
 const lines: string[] = [];
 let wanted: Case | undefined;

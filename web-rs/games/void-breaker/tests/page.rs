@@ -99,11 +99,11 @@ fn a_run_is_saved_and_goes_on() {
     let mut stage = member_at_the_menu(&[]);
     begin(&mut stage, Msg::Play);
     assert!(stage.html.contains("vb-hp"));
-    assert!(stage.track.as_ref().is_some_and(|(_, volume)| *volume > 0.0), "music");
+    assert!(stage.tracks.as_ref().is_some_and(|(_, volume)| *volume > 0.0), "music");
     play(&mut stage, 60.0, 4_000.0);
     stage.key("Escape");
     assert!(stage.html.contains("aria-modal"));
-    assert_eq!(stage.track.as_ref().map(|t| t.1), Some(0.0));
+    assert_eq!(stage.tracks.as_ref().map(|t| t.1), Some(0.0));
     stage.key("Escape");
     assert!(!stage.html.contains("aria-modal"));
     stage.send(stage.game.away().unwrap());

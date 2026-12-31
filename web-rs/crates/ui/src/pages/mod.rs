@@ -1,10 +1,11 @@
 //! Every page the Rust server draws.
 
-mod adaptive;
 mod admin;
 mod ai_practices;
+mod album;
 mod analytics;
 mod announcement_related;
+mod arcade;
 mod arena;
 mod blog;
 mod build_issues;
@@ -59,6 +60,7 @@ mod jams;
 mod ledger;
 mod legal;
 mod library;
+mod library_book;
 mod library_playlist;
 mod library_reading;
 mod library_time;
@@ -163,114 +165,52 @@ pub struct Year(pub i32);
 
 pub static PAGES: &[Page] = &[
     Page {
-        path: "/deadlock/stack",
-        route: "/deadlock/stack",
-        title: "Members | RMH Deadlock",
-        description: "Everyone on the RMH Stack in Deadlock, with callsigns, ranks and records.",
-        bare: true,
+        path: "/library/:slug",
+        // The site's sheets and the library's: the reader is outside the frame.
+        route: "/_site/library/",
+        sheet: Some(concat!(
+            include_str!("../../../../../components/library/library/reader.css"),
+            include_str!("../../../../../components/reading/reading.css"),
+            include_str!("../../sheets/reader.css")
+        )),
+        title: "Book | RMH Studios Library",
+        description: "Read this book in the RMH Studios library.",
         script: true,
-        parts: &["deadlock"],
-        asks: Some(deadlock::roster::asks),
-        data: Some("deadlock"),
-        draw: deadlock::roster::draw,
+        parts: &["reader"],
+        bare: true,
+        data: Some("book-reader"),
+        asks: Some(library_book::asks),
+        draw: library_book::draw,
         ..PAGE
     },
     Page {
-        path: "/deadlock/heroes",
-        route: "/deadlock/heroes/",
-        title: "Hero stats | RMH Deadlock",
-        description: "Every Deadlock hero’s win rate, pick rate, KDA and souls, by rank and patch.",
-        bare: true,
+        path: "/library/albums/:albumId",
+        // The site's sheets and the library's: the viewer is outside the frame and brings its own.
+        route: "/_site/library/",
+        sheet: Some(include_str!("../../sheets/album.css")),
+        title: "Album | RMH Studios",
+        description: "Browse this album in the RMH Studios library.",
         script: true,
-        parts: &["deadlock"],
-        asks: Some(deadlock::heroes::asks),
-        data: Some("deadlock"),
-        draw: deadlock::heroes::draw,
+        parts: &["album"],
+        bare: true,
+        asks: Some(album::asks),
+        draw: album::draw,
         ..PAGE
     },
     Page {
-        path: "/deadlock/heroes/:heroId",
-        route: "/deadlock/heroes/$heroId",
-        title: "Hero | RMH Deadlock",
-        description: "A hero in Deadlock: win rate, matchups, items, ability order and builds.",
-        bare: true,
+        path: "/arcade",
+        route: "/arcade",
+        title: "Arcade | RMH Studios",
+        description: "Daily challenges, your streak and the ranked summary across every RMH Studios game.",
+        asks: Some(arcade::asks),
+        data: Some("arcade"),
+        // Its menu and its clock work for every reader.
         script: true,
-        parts: &["deadlock"],
-        asks: Some(deadlock::hero::asks),
-        data: Some("deadlock"),
-        draw: deadlock::hero::draw,
+        parts: &["arcade"],
+        bare: true,
+        draw: arcade::draw,
         ..PAGE
     },
-    Page {
-        path: "/deadlock/items",
-        route: "/deadlock/items",
-        title: "Item stats | RMH Deadlock",
-        description: "Every Deadlock item’s win rate, pick rate and buy time, for every hero or one.",
-        bare: true,
-        script: true,
-        parts: &["deadlock"],
-        asks: Some(deadlock::items::asks),
-        data: Some("deadlock"),
-        draw: deadlock::items::draw,
-        ..PAGE
-    },
-    Page {
-        path: "/deadlock/builds",
-        route: "/deadlock/builds",
-        title: "Builds | RMH Deadlock",
-        description: "The most played Deadlock community builds for every hero, phase by phase.",
-        bare: true,
-        script: true,
-        parts: &["deadlock"],
-        asks: Some(deadlock::builds::asks),
-        data: Some("deadlock"),
-        draw: deadlock::builds::draw,
-        ..PAGE
-    },
-    Page {
-        path: "/deadlock/leaderboard",
-        route: "/deadlock/leaderboard",
-        title: "Leaderboard | RMH Deadlock",
-        description: "Deadlock’s ranked leaderboards by region and hero, and how players spread across the ranks.",
-        bare: true,
-        script: true,
-        parts: &["deadlock"],
-        asks: Some(deadlock::leaderboard::asks),
-        data: Some("deadlock"),
-        draw: deadlock::leaderboard::draw,
-        ..PAGE
-    },
-    Page {
-        path: "/deadlock/patches",
-        route: "/deadlock/patches",
-        title: "Patch notes | RMH Deadlock",
-        description: "Deadlock’s latest patch notes, from Valve’s announcements, with every hero change.",
-        bare: true,
-        script: true,
-        parts: &["deadlock"],
-        asks: Some(deadlock::patches::asks),
-        data: Some("deadlock"),
-        draw: deadlock::patches::draw,
-        ..PAGE
-    },
-    Page {
-        path: "/deadlock/match/:matchId",
-        route: "/deadlock/match/$matchId",
-        title: "Match scoreboard | RMH Deadlock",
-        description: "A Deadlock match scoreboard: both teams, every player’s line and final build.",
-        bare: true,
-        script: true,
-        parts: &["deadlock"],
-        asks: Some(deadlock::board::asks),
-        data: Some("deadlock"),
-        draw: deadlock::board::draw,
-        ..PAGE
-    },
-    adaptive::CAREERS,
-    adaptive::CONTACT,
-    adaptive::CREDITS,
-    adaptive::ETHICS,
-    adaptive::OPEN_PROBLEMS,
     Page {
         path: "/builds/:slug",
         route: "/_site/builds/$slug",

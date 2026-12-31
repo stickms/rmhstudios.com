@@ -191,6 +191,7 @@ features = [
     "XmlHttpRequestEventTarget",
     "XmlHttpRequest",
     "ProgressEvent",
+    "WheelEvent",
     "VisibilityState",
     "VisualViewport",
     "WebGlBuffer",

@@ -23,6 +23,11 @@ pub struct Canvas {
 }
 
 impl Canvas {
+    /// The same canvas at another sharpness, for a picture that is taken of it. The game sets its pixels.
+    pub fn scaled(&self, scale: f64) -> Self {
+        Self { element: self.element.clone(), scale, fresh: true, tape: None, ..*self }
+    }
+
     /// Any canvas of the page, with as many pixels as its place needs: `most` for one of CSS. None while it has no
     /// place. A page's own is found by the kit; this is for one that has several.
     pub fn of(element: HtmlCanvasElement, most: f64) -> Option<Self> {
@@ -41,15 +46,6 @@ impl Canvas {
     /// is none.
     pub fn spectrum(&self, into: &mut [u8]) -> bool {
         self.tape.as_ref().is_some_and(|tape| tape.spectrum(into))
-    }
-
-    /// The same canvas with `scale` pixels for one of CSS, for one picture finer (or coarser) than the screen's: a
-    /// photo. The next picture the kit asks for has its own size again.
-    pub fn at(&self, scale: f64) -> Canvas {
-        let element = self.element.clone();
-        element.set_width((self.width * scale).round() as u32);
-        element.set_height((self.height * scale).round() as u32);
-        Canvas { element, width: self.width, height: self.height, scale, fresh: true, tape: None }
     }
 
     /// To draw flat pictures: empty, and measured in CSS pixels.

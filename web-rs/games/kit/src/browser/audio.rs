@@ -4,7 +4,7 @@ use std::cell::RefCell;
 
 use web_sys::{
     AudioBuffer, AudioContext, AudioContextState, AudioNode, AudioParam, AudioScheduledSourceNode, BiquadFilterType,
-    HtmlAudioElement, OscillatorType,
+    OscillatorType,
 };
 
 use crate::sound::{Filter, Sound, Step, To, Wave};
@@ -13,7 +13,6 @@ use crate::sound::{Filter, Sound, Step, To, Wave};
 pub struct Audio {
     context: RefCell<Option<AudioContext>>,
     noise: RefCell<Option<AudioBuffer>>,
-    music: RefCell<Option<HtmlAudioElement>>,
 }
 
 fn move_along(param: &AudioParam, steps: &[Step], from: f64) {
@@ -28,32 +27,6 @@ fn move_along(param: &AudioParam, steps: &[Step], from: f64) {
 }
 
 impl Audio {
-    pub fn track(&self, url: &str, volume: f64) {
-        if self.music.borrow().is_none() {
-            if volume <= 0.0 {
-                return;
-            }
-            self.music.replace(HtmlAudioElement::new().ok());
-        }
-        let music = self.music.borrow();
-        let Some(music) = music.as_ref() else { return };
-        if music.get_attribute("src").as_deref() != Some(url) {
-            music.set_loop(true);
-            music.set_src(url);
-        }
-        music.set_volume(volume.clamp(0.0, 1.0));
-        if volume <= 0.0 {
-            let _ = music.pause();
-        } else if music.paused() {
-            // Refused before the first press: the next call asks again.
-            if let Ok(playing) = music.play() {
-                wasm_bindgen_futures::spawn_local(async move {
-                    let _ = wasm_bindgen_futures::JsFuture::from(playing).await;
-                });
-            }
-        }
-    }
-
     /// The context, if anything has asked for sound yet.
     pub fn made(&self) -> Option<AudioContext> {
         self.context.borrow().clone()
@@ -70,6 +43,16 @@ impl Audio {
             let _ = context.resume();
         }
         Some(context)
+    }
+
+    /// Wakes a context that is there. iOS lets sound begin only from inside a tap or a key press, and a game that asks
+    /// for it after a download is too late.
+    pub fn wake(&self) {
+        if let Some(context) = self.made()
+            && context.state() != AudioContextState::Running
+        {
+            let _ = context.resume();
+        }
     }
 
     pub fn play(&self, sounds: &[Sound]) {
