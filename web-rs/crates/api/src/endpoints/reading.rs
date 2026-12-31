@@ -336,9 +336,7 @@ async fn titles(ctx: &Ctx, rows: &[(Highlight, String, String)]) -> Result<HashM
         Ok(())
     };
     let (logs, news, books) = tokio::try_join!(
-        async {
-            if blog.is_empty() { Ok(Vec::new()) } else { ctx.db.all("blogPost.titles", logs, &log_args).await }
-        },
+        async { if blog.is_empty() { Ok(Vec::new()) } else { ctx.db.all("blogPost.titles", logs, &log_args).await } },
         async {
             let sql = "select slug, title from news_article where slug = any($1)";
             if news.is_empty() { Ok(Vec::new()) } else { ctx.db.all("newsArticle.titles", sql, &[&news]).await }
@@ -864,15 +862,12 @@ async fn time_of(ctx: &Ctx, me: &str, doc: Option<(&str, &str)>) -> Result<TimeP
     let prefs = r#"select "trackTime", "weeklyMinutesTarget" from reading_prefs where "userId" = $1"#;
     let total = r#"select coalesce(sum(seconds), 0)::bigint from reading_time_day
         where "userId" = $1 and "docKind" = $2::text::"ReadingDocKind" and "docKey" = $3"#;
-    let (row, total) = tokio::try_join!(
-        async { ctx.db.one("readingPrefs.time", prefs, &[&me]).await },
-        async {
-            match doc {
-                Some((kind, key)) => ctx.db.one("readingTimeDay.ofDocument", total, &[&me, &kind, &key]).await,
-                None => Ok(None),
-            }
-        },
-    )?;
+    let (row, total) = tokio::try_join!(async { ctx.db.one("readingPrefs.time", prefs, &[&me]).await }, async {
+        match doc {
+            Some((kind, key)) => ctx.db.one("readingTimeDay.ofDocument", total, &[&me, &kind, &key]).await,
+            None => Ok(None),
+        }
+    },)?;
     Ok(TimePrefs {
         track_time: row.as_ref().map(|row| row.try_get(0)).transpose()?.unwrap_or(false),
         weekly_minutes_target: row.as_ref().map(|row| row.try_get(1)).transpose()?.flatten(),
@@ -1054,10 +1049,8 @@ impl Input for Channels {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
         let fields = valid::object(given.body)?;
-        let channels = Channels {
-            in_app: fields.maybe("inApp", valid::boolean)?,
-            email: fields.maybe("email", valid::boolean)?,
-        };
+        let channels =
+            Channels { in_app: fields.maybe("inApp", valid::boolean)?, email: fields.maybe("email", valid::boolean)? };
         if channels.in_app.is_none() && channels.email.is_none() {
             return Err(Invalid::Body);
         }

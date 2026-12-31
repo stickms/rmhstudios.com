@@ -216,9 +216,8 @@ fn mark(value: &Value) -> Result<Mark, valid::No> {
     if kind != "note" && body.is_some() {
         return Err(valid::No);
     }
-    let deleted_at = fields.must("deletedAt", |value| {
-        if value.is_null() { Ok(None) } else { epoch(value).map(Some) }
-    })?;
+    let deleted_at =
+        fields.must("deletedAt", |value| if value.is_null() { Ok(None) } else { epoch(value).map(Some) })?;
     Ok(Mark {
         id: id.to_owned(),
         kind,
@@ -265,7 +264,8 @@ fn stored_wins(sent: &Mark, stored: &Mark) -> bool {
     }
     let content = |m: &Mark| {
         let text = |t: &Option<String>| t.clone().unwrap_or_default();
-        let key = format!("{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}", m.kind, m.page, text(&m.location), text(&m.label), text(&m.body));
+        let key =
+            format!("{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}", m.kind, m.page, text(&m.location), text(&m.label), text(&m.body));
         key.encode_utf16().collect::<Vec<_>>()
     };
     // Equal in all: `winner(sent, stored)` is `sent`.
@@ -282,7 +282,17 @@ async fn write_mark(tx: &Tx, me: &str, slug: &str, kind: &str, mark: &Mark, crea
                     label, body, "deletedAt", "updatedAt", "createdAt")
                 values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)"#;
             let args: [&dyn Arg; 12] = [
-                &row, &me, &slug, &mark.id, &kind, &page, &mark.location, &mark.label, &mark.body, &deleted, &updated,
+                &row,
+                &me,
+                &slug,
+                &mark.id,
+                &kind,
+                &page,
+                &mark.location,
+                &mark.label,
+                &mark.body,
+                &deleted,
+                &updated,
                 &created,
             ];
             tx.all("libraryReaderMark.create", sql, &args).await?;
@@ -291,9 +301,8 @@ async fn write_mark(tx: &Tx, me: &str, slug: &str, kind: &str, mark: &Mark, crea
             let sql = r#"update library_reader_mark set kind = $4, page = $5, location = $6, label = $7, body = $8,
                     "deletedAt" = $9, "updatedAt" = $10
                 where "userId" = $1 and "docSlug" = $2 and "clientId" = $3"#;
-            let args: [&dyn Arg; 10] = [
-                &me, &slug, &mark.id, &kind, &page, &mark.location, &mark.label, &mark.body, &deleted, &updated,
-            ];
+            let args: [&dyn Arg; 10] =
+                [&me, &slug, &mark.id, &kind, &page, &mark.location, &mark.label, &mark.body, &deleted, &updated];
             tx.all("libraryReaderMark.update", sql, &args).await?;
         }
     }
