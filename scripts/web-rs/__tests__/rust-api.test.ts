@@ -159,6 +159,8 @@ describe("the API in Rust", () => {
           expect(JSON.parse(`"${text}"`), `${file}: ${name}`).toBe(
             codes[name!]!.text,
           );
+        // A flashcard's sound says 415 of it (lib/study/card-sound.server.ts), a voice note the code's own 400.
+        if (name === "AUDIO_FORMAT_UNSUPPORTED" && status === "415") continue;
         expect(Number(status), `${file}: ${name}`).toBe(codes[name!]!.http);
       }
   });
@@ -352,9 +354,9 @@ describe("the API in Rust", () => {
       for (const [, table] of code.matchAll(
         /\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=\s)/g,
       ))
-        // Neither is a keyword: a list of words that a search leaves out reads "from as", an error says "from at most", and a statement put together
+        // Neither is a keyword: a list of words that a search leaves out reads "from as", an error says "from at most" or "from creator activity", and a statement put together
         // from two texts reads "update set".
-        if (!tables.has(table!) && !["as", "at", "set", "this"].includes(table!))
+        if (!tables.has(table!) && !["as", "at", "creator", "set", "this"].includes(table!))
           expect(code, `${file}: ${table} is no table`).toMatch(
             new RegExp(`\\b${table} as \\(|lateral|"${table}" as`),
           );
