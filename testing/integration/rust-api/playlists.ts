@@ -1,8 +1,7 @@
 import type { Case, Domain, World } from "./cases";
 import { ago, put } from "./put";
 
-const at = (world: World, name: string) =>
-  `${world.ids.member}-pl-${name}`;
+const at = (world: World, name: string) => `${world.ids.member}-pl-${name}`;
 const handle = (world: World, name: string) =>
   `${name}_${world.ids.member.replace(/[^a-z0-9]/gi, "").slice(-8)}`.toLowerCase();
 
@@ -121,15 +120,19 @@ export const playlists: Domain = {
   },
   cases: [
     { endpoint: "GET /api/playlists", paths: ["/api/playlists"] },
-    write("POST /api/playlists", ["/api/playlists"], [
-      { name: "  New é " },
-      { name: "   " },
-      { name: "a", kind: "video" },
-      { name: "a", kind: "music" },
-      { name: "x".repeat(101) },
-      { name: "" },
-      {},
-    ]),
+    write(
+      "POST /api/playlists",
+      ["/api/playlists"],
+      [
+        { name: "  New é " },
+        { name: "   " },
+        { name: "a", kind: "video" },
+        { name: "a", kind: "music" },
+        { name: "x".repeat(101) },
+        { name: "" },
+        {},
+      ],
+    ),
     { endpoint: "GET /api/playlists/$id", paths: paths("") },
     write("PATCH /api/playlists/$id", paths(""), [
       { name: " Renamed " },

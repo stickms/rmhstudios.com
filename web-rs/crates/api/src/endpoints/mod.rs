@@ -14,6 +14,7 @@ mod follows;
 mod groups;
 mod history;
 mod home;
+mod inbox;
 mod library;
 mod market;
 mod messages;
@@ -49,6 +50,7 @@ pub fn all() -> Vec<Endpoint> {
         groups::endpoints(),
         history::endpoints(),
         home::endpoints(),
+        inbox::endpoints(),
         library::endpoints(),
         market::endpoints(),
         messages::endpoints(),

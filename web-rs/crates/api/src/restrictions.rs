@@ -48,7 +48,7 @@ pub async fn check(ctx: &Ctx, member: &str, feature: &str) -> Result<(), Fail> {
         .map(|row| row.expires_at.unwrap_or(f64::INFINITY))
         .max_by(f64::total_cmp);
     let Some(longest) = longest else { return Ok(()) };
-    let until = longest.is_finite().then(|| At(longest as i64));
+    let until = longest.is_finite().then_some(At(longest as i64));
     let error = match until {
         Some(until) => {
             format!("This is restricted on your account until {until}. See Settings, Account status")

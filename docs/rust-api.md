@@ -170,6 +170,7 @@ plan for a statement after five runs. Give such rows different moments, or say `
 | `visible.rs`, `cursor.rs`      | Who may read a post, whom a viewer has hidden. Where a page of a list ends                   |
 | `fuzzy.rs`                     | Finding a thing by roughly its name, with the scores of `lib/search/score.ts`                |
 | `chats.rs`                     | Who may read a conversation, and what is said of it in a list                                |
+| `restrictions.rs`              | A member's timeouts: what every write that one can gate asks first                           |
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
 Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail, streams,

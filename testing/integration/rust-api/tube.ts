@@ -1,5 +1,5 @@
 import type { Domain, World } from "./cases";
-import { ago, put } from "./put";
+import { put } from "./put";
 
 const VIDEO = "https://video.rust.test/watch?v=1";
 const OTHER_VIDEO = "https://video.rust.test/watch?v=2";
@@ -55,7 +55,10 @@ async function seedRows(world: World) {
     mediaUrl: VIDEO,
     userId: member,
     title: `Track ${name}`,
-    lines: JSON.stringify([{ t: 1.5, text: "one" }, { t: 2, text: "é" }]),
+    lines: JSON.stringify([
+      { t: 1.5, text: "one" },
+      { t: 2, text: "é" },
+    ]),
     createdAt: new Date("2026-01-01T00:00:00Z"),
     ...more,
   });
@@ -292,7 +295,10 @@ export const tube: Domain = {
         (q) => `/api/rmhtube/heat?${q}`,
       ),
     },
-    { endpoint: "GET /api/rmhtube/watch-later", paths: ["/api/rmhtube/watch-later"] },
+    {
+      endpoint: "GET /api/rmhtube/watch-later",
+      paths: ["/api/rmhtube/watch-later"],
+    },
     {
       endpoint: "POST /api/rmhtube/watch-later",
       paths: ["/api/rmhtube/watch-later"],
@@ -396,11 +402,9 @@ export const tube: Domain = {
     ...(["PUT", "DELETE"] as const).map((method) => ({
       endpoint: `${method} /api/rmhtube/parties/$roomId/rsvp`,
       paths: (world: World) =>
-        [
-          ...[1, 3, 4, 5, 6, 8].map((n) => code(world, n)),
-          "ZZZZZZ",
-          "abc",
-        ].map((id) => `/api/rmhtube/parties/${id}/rsvp`),
+        [...[1, 3, 4, 5, 6, 8].map((n) => code(world, n)), "ZZZZZZ", "abc"].map(
+          (id) => `/api/rmhtube/parties/${id}/rsvp`,
+        ),
       before: restore,
       rows: (world: World) => [
         {

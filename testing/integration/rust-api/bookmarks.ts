@@ -1,8 +1,7 @@
 import type { Domain, World } from "./cases";
 import { ago, put } from "./put";
 
-const at = (world: World, name: string) =>
-  `${world.ids.member}-bm-${name}`;
+const at = (world: World, name: string) => `${world.ids.member}-bm-${name}`;
 
 async function seedRows(world: World) {
   const { member, other } = world.ids;
@@ -195,12 +194,7 @@ export const bookmarks: Domain = {
     {
       endpoint: "POST /api/saves/folders",
       paths: ["/api/saves/folders"],
-      bodies: [
-        { name: "  New " },
-        { name: " " },
-        { name: "x".repeat(41) },
-        {},
-      ],
+      bodies: [{ name: "  New " }, { name: " " }, { name: "x".repeat(41) }, {}],
       before: restore,
       rows,
     },
