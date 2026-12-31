@@ -1,7 +1,8 @@
 //! The pages, drawn and pressed without a browser.
 
 use kit::headless::Stage;
-use kit::{Live, Start, User, act};
+use kit::cx::User;
+use kit::{Live, Start, act};
 use rmhstudy::ui::{App, Msg, history, landing, planner, room};
 use serde_json::json;
 
@@ -124,7 +125,8 @@ fn a_room_is_drawn_from_what_the_hub_says_and_its_names_are_only_text() {
     assert_eq!(sent(&stage, "rmhstudy:room:ban").unwrap(), r#"{"roomCode":"AB12CD","targetUserId":"u2"}"#);
     stage.press(&Msg::Room(room::Msg::React("c1".into(), "👍".into())));
     assert!(sent(&stage, "rmhstudy:chat:react").is_some());
-    stage.press(&Msg::Room(room::Msg::Leave));
+    stage.press(&Msg::Back);
+    assert_eq!(sent(&stage, "rmhstudy:room:leave").unwrap(), r#"{"roomCode":"AB12CD"}"#);
     assert!(stage.html.contains("Create Study Room"));
 }
 

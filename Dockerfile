@@ -611,6 +611,7 @@ RUN cargo chef prepare --recipe-path recipe.json
 COPY components/explore/explore-index.css components/explore/explore-modal.css /src/components/explore/
 COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
 COPY components/reading/reading.css /src/components/reading/
+COPY components/library/library/reader.css /src/components/library/library/
 COPY lib/planet/space/views.json /src/lib/planet/space/
 
 FROM rust-chef AS rust-deps
