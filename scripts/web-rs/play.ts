@@ -80,8 +80,8 @@ interface PageFile {
     react?: boolean;
     /** Whether this address alone is for members, when it differs from the game's. */
     members?: boolean;
-    /** The public page of an RMH Music result, headed by its link. */
-    share?: boolean;
+    /** The public page of an RMH Music result, headed by its link. `vibe`: a vibe page, by its slug. */
+    share?: boolean | 'vibe';
     /** It is on the site's hub, though the game has its own. */
     siteHub?: boolean;
     /** Why it is React's for now. `WEB_RS_WAITING=1` draws it, to work on it. */
@@ -349,7 +349,12 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
         members: page.members,
         site_hub: page.siteHub,
         title: matchCatalogRoute(page.path),
-        ...(page.share ? shared(root) : { head: headOf(page) }),
+        ...(page.share === 'vibe'
+          ? // The answer renders the whole head (api/vibe.view.$slug.head.server.ts); React's for a page that is gone.
+            { head: headOf({ path: page.path, noindex: 'Vibe' }), share: { ask: '/api/vibe/view/$token/head', live: '' } }
+          : page.share
+            ? shared(root)
+            : { head: headOf(page) }),
       })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.

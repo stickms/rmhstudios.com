@@ -29,6 +29,8 @@ struct Answer {
     state: String,
     lines: Option<Lines>,
     name: Option<String>,
+    /// The whole head, from an answer that renders its own (a vibe's): `live` is then empty.
+    head: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -55,10 +57,15 @@ impl Share {
         }
         let asked = self.ask.replace("$token", token);
         let answer = tokio::time::timeout(TIMEOUT, app.get(&asked, reader)).await.ok()??;
+        // A page that is its own answer, and is not there: Node draws it, with its 404.
+        if self.live.is_empty() && answer.status == 404 {
+            return None;
+        }
         // React's loader has no result either when it is refused, and heads the page as gone.
         let found = (answer.status == 200).then(|| serde_json::from_slice::<Answer>(&answer.body).ok()).flatten();
         Some(match found {
-            Some(Answer { state, lines: Some(lines), name }) if state == "live" => {
+            Some(Answer { state, head: Some(head), .. }) if state == "live" && self.live.is_empty() => head.into(),
+            Some(Answer { state, lines: Some(lines), name, .. }) if state == "live" => {
                 fill(&self.live, token, &lines, name.as_deref()).into()
             }
             _ => gone.into(),
