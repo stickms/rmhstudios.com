@@ -23,10 +23,9 @@ const READS: Limit = Limit::new("medschools-me-read", READ.most, 60_000).by_memb
 const WRITES: Limit = Limit::new("mutation:medschools/lists", WRITE.most, 60_000).by_member();
 
 pub fn endpoints() -> Vec<Endpoint> {
-    let at = |method, path, run| endpoint(method, path, run).limit(WRITES);
     vec![
         endpoint(Method::GET, "/api/medschools/me/lists", lists).limit(READS),
-        at(Method::POST, "/api/medschools/me/lists", create),
+        endpoint(Method::POST, "/api/medschools/me/lists", create).limit(WRITES),
         endpoint(Method::PATCH, "/api/medschools/me/lists/$id", rename).limit(WRITES),
         endpoint(Method::DELETE, "/api/medschools/me/lists/$id", remove).limit(WRITES),
         endpoint(Method::PUT, "/api/medschools/me/list-order", order_lists).limit(WRITES),
