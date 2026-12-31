@@ -129,12 +129,16 @@ const PARTLY = [
   ['every page', '`WEB_RS_MEMBERS=0` and `WEB_RS=0`, the switches back', 'goes with React'],
   ['a game', 'A member Node does not name in time (`Site::game`)', 'nobody'],
   [
+    'an address with nothing',
+    'Node still answers it, and Rust replaces its 404 page: when React goes, Rust must tell an unknown address itself',
+    'port-admin-b',
+  ],
+  [
     '/blog/:slug',
     'A signed-in reader, `?p=`, a draft or a 404, a Log with glossary links, marked passages or public notes, an `article-end` ad build',
     'port-admin-b',
   ],
   ['/admin/*', 'Anyone not an admin is sent away by React', 'port-admin-b'],
-  ['/admin/blog/:slug/edit', 'A slug that does not exist', 'port-admin-b'],
   ['/spaces/:id', 'A site admin (moderating a room)', 'nobody'],
   ['/compete', 'A member who shut themselves out of money games, at `?tab=wagers`', 'nobody'],
   ['/wager/:id', 'The same member', 'nobody'],

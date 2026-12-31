@@ -102,6 +102,15 @@ impl Documents {
         standalone(self.bridge, locale, html, StatusCode::OK, "private, no-cache")
     }
 
+    /// The page of an address that has nothing, in the site's frame (404).
+    pub fn missing(&self, path: &str, language: &'static str, viewer: Option<ViewerPage>) -> Option<Document> {
+        let (page, address) = (&site_ui::pages::NOWHERE, Address::at(path));
+        let asked = Asked { page, address, language, named: None, has_css: true, saving: false };
+        let mut document = self.draw(&asked, &Answers::default(), viewer)?;
+        document.headers.remove(header::ETAG);
+        Some(document)
+    }
+
     /// In place of a page when the app does not answer.
     pub fn down(&self, language: &str) -> Document {
         let locale = self.bridge.locale(language);
@@ -867,5 +876,14 @@ mod tests {
         let html = String::from_utf8_lossy(&document.html);
         assert!(html.contains("Try again") && html.contains("noindex"));
         assert!(document.headers.get(header::ETAG).is_none());
+    }
+
+    #[test]
+    fn an_address_with_nothing_has_the_sites_own_page() {
+        let document = Documents::new(for_tests(), None).missing("/no-such-thing", "en", None).unwrap();
+        assert_eq!(document.status, StatusCode::NOT_FOUND);
+        let html = String::from_utf8_lossy(&document.html);
+        assert!(html.contains("Nothing is at this address") && html.contains("noindex"));
+        assert!(!html.contains(r#"rel="canonical""#));
     }
 }

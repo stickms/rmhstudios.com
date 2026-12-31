@@ -3602,6 +3602,40 @@ impl Page {
     }
 }
 
+/// In place of the app's own "not found", for a browser that asked for a page (`Site::answer`). Not in [`PAGES`]: it
+/// has no address of its own.
+pub static NOWHERE: Page = Page {
+    path: "/not-found",
+    // Any page in the site's frame: its sheets are the frame's.
+    route: "/_site/privacy",
+    title: "Page not found | RMH Studios",
+    description: "Nothing is at this address. It may have moved or been removed.",
+    draw: nowhere,
+    ..PAGE
+};
+
+fn nowhere(address: &Address, _: &Answers) -> Option<Drawn> {
+    let t = use_t("c-ui");
+    let head = Head {
+        title: NOWHERE.title.to_owned(),
+        description: NOWHERE.description.to_owned(),
+        path: address.path.to_string(),
+        noindex: true,
+        no_canonical: true,
+        ..Head::default()
+    };
+    Some(
+        drawn(crate::ui::astray::astray(
+            crate::ui::astray::Kind::Missing,
+            t.s("astray-missing-title", "Nothing is at this address"),
+            t.s("astray-missing-body", "It may have moved or been removed."),
+            None,
+        ))?
+        .with_head(head)
+        .with_status(404),
+    )
+}
+
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
     let t = use_t("c-ui");
     let said = t.s("page-error-description", "We could not load this page. Try again, or head back home.");
