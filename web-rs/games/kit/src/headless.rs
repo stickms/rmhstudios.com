@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Start, Then};
+use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Kept, Key, Line, Live, Query, Start, Store, Then};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
 use crate::{Game, act};
@@ -37,6 +37,11 @@ pub struct Stage<G: Game> {
     pub emitted: Vec<(String, String)>,
     /// What the player holds, for every message and frame from now on.
     pub hands: Hands,
+    /// The device's databases, by (database, store, key). Put a save here before the game's first read is answered.
+    pub kept: std::collections::BTreeMap<(&'static str, &'static str, String), Kept>,
+    /// The device keeps nothing: reads and writes of a database fail.
+    pub no_database: bool,
+    queries: Vec<(Store, Query<G::Msg>)>,
     hear: Option<Hear<G::Msg>>,
     waits: Vec<(f64, G::Msg)>,
 }
@@ -56,6 +61,9 @@ impl<G: Game> Stage<G> {
             joined: None,
             emitted: Vec::new(),
             hands: Hands::default(),
+            kept: Default::default(),
+            no_database: false,
+            queries: Vec::new(),
             hear: None,
             waits: Vec::new(),
         };
@@ -76,6 +84,7 @@ impl<G: Game> Stage<G> {
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
+                Effect::Db(at, query) => self.queries.push((at, query)),
             }
         }
         self.html = self.game.view().into_string();
@@ -102,8 +111,34 @@ impl<G: Game> Stage<G> {
         self.after(cx);
     }
 
-    /// Lets time pass: what waited for it comes in order.
+    /// Carries out the database's queries in the order they were asked, and what they lead to.
+    pub fn database(&mut self) {
+        while !self.queries.is_empty() {
+            let (Store { database, store }, query) = self.queries.remove(0);
+            let msg = match query {
+                Query::Read { keys, then } => {
+                    let read = |key| self.kept.get(&(database, store, key)).cloned();
+                    let found = (!self.no_database).then(|| keys.into_iter().map(read).collect());
+                    Some(then(found))
+                }
+                Query::Write { entries, then } => {
+                    if !self.no_database {
+                        for (key, value) in entries {
+                            self.kept.insert((database, store, key), value);
+                        }
+                    }
+                    then.map(|then| then(!self.no_database))
+                }
+            };
+            if let Some(msg) = msg {
+                self.send(msg);
+            }
+        }
+    }
+
+    /// Lets time pass: what waited for it comes in order, the database's answers first.
     pub fn wait(&mut self, ms: f64) {
+        self.database();
         let until = self.now + ms;
         while let Some(i) = (0..self.waits.len())
             .filter(|&i| self.waits[i].0 <= until)
@@ -112,6 +147,7 @@ impl<G: Game> Stage<G> {
             let (at, msg) = self.waits.remove(i);
             self.now = self.now.max(at);
             self.send(msg);
+            self.database();
         }
         self.now = until;
     }

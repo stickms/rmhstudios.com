@@ -128,6 +128,34 @@ impl Answer {
 
 pub type Then<M> = Box<dyn FnOnce(Answer) -> M>;
 
+/// A value in the device's database (IndexedDB), as script would have put it there.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Kept {
+    /// A `Uint8Array`.
+    Bytes(Vec<u8>),
+    /// Anything that JSON can say, as an object and not as its text.
+    Json(String),
+}
+
+/// What is wanted of one store of one database. Each is one transaction.
+pub enum Query<M> {
+    /// The values under `keys`, in their order. None when the device keeps nothing or cannot say.
+    Read { keys: Vec<String>, then: Box<dyn FnOnce(Option<Vec<Option<Kept>>>) -> M> },
+    /// All of `entries` or none of them. False when they were not written.
+    Write { entries: Vec<(String, Kept)>, then: Option<Box<dyn FnOnce(bool) -> M>> },
+}
+
+/// A database, at version 1, and the one store in it: made when the database is first opened.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Store {
+    pub database: &'static str,
+    pub store: &'static str,
+}
+
+/// Carries a query out. A function's address, so that only a game that keeps a database has the code for it.
+#[cfg(target_arch = "wasm32")]
+pub(crate) type Run<M> = fn(Store, Query<M>, Box<dyn FnOnce(M)>);
+
 pub enum Effect<M> {
     /// A message after so many milliseconds.
     Later(f64, M),
@@ -147,6 +175,7 @@ pub enum Effect<M> {
     Join(String, Hear<M>, Open),
     Emit(String, String),
     Leave,
+    Db(Store, Query<M>, #[cfg(target_arch = "wasm32")] Run<M>),
 }
 
 pub struct Cx<M> {
@@ -242,6 +271,34 @@ impl<M> Cx<M> {
 
     pub fn leave(&mut self) {
         self.effects.push(Effect::Leave);
+    }
+
+    /// Reads from this device's database. What `localStorage` cannot hold goes here.
+    pub fn db_read(&mut self, at: Store, keys: &[&str], then: impl FnOnce(Option<Vec<Option<Kept>>>) -> M + 'static)
+    where
+        M: 'static,
+    {
+        let keys = keys.iter().map(|key| (*key).to_owned()).collect();
+        self.db(at, Query::Read { keys, then: Box::new(then) });
+    }
+
+    /// Writes to this device's database, in one transaction, and does not wait to hear.
+    pub fn db_write(&mut self, at: Store, entries: Vec<(&str, Kept)>)
+    where
+        M: 'static,
+    {
+        let entries = entries.into_iter().map(|(key, value)| (key.to_owned(), value)).collect();
+        self.db(at, Query::Write { entries, then: None });
+    }
+
+    fn db(&mut self, at: Store, query: Query<M>)
+    where
+        M: 'static,
+    {
+        #[cfg(target_arch = "wasm32")]
+        self.effects.push(Effect::Db(at, query, crate::browser::db::run::<M>));
+        #[cfg(not(target_arch = "wasm32"))]
+        self.effects.push(Effect::Db(at, query));
     }
 
     pub fn vibrate(&mut self, ms: u32) {

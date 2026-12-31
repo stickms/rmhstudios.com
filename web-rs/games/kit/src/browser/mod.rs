@@ -2,6 +2,7 @@
 
 mod audio;
 mod canvas;
+pub(crate) mod db;
 mod dom;
 pub(crate) mod hub;
 mod net;
@@ -157,6 +158,10 @@ impl<G: Game> Stage<G> {
                 }
                 Effect::Leave => self.leave(),
                 Effect::Vibrate(ms) => drop(window().navigator().vibrate_with_duration(ms)),
+                Effect::Db(at, query, run) => {
+                    let stage = self.clone();
+                    run(at, query, Box::new(move |msg| stage.send(msg)));
+                }
             }
         }
     }
