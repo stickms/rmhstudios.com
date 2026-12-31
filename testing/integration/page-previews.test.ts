@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { EXCLUDED_ROUTES } from '@/lib/sitemap';
 import { ROOT_META } from '@/lib/root-head';
 import { BASE_URL } from './lib/client';
+import { MEDSCHOOL_FIXTURE_SLUG } from './lib/medschools-fixture';
 
 interface Preview {
   path: string;
@@ -54,8 +55,11 @@ const locs = (xml: string) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) 
 async function sitemapPaths(): Promise<string[]> {
   const chunks = locs(await (await get('/sitemap.xml')).text()).filter((p) => p.endsWith('.xml'));
   const pages = await each(chunks, async (chunk) => locs(await (await get(chunk)).text()));
-  // A translation of a page carries the page's own preview (checked in components/i18n/localized-head.test.ts).
-  return pages.flat().filter((p) => !/^\/(zh|ar|hi|es|fr|pt|ru|ja)(\/|$)/.test(p));
+  // The temporary school is covered by medschools-public.test.ts. Its row is removed by that file's afterAll, so a
+  // parallel sitemap crawl can observe its cached URL after the fixture has gone.
+  return pages
+    .flat()
+    .filter((p) => p !== `/med/${MEDSCHOOL_FIXTURE_SLUG}` && !/^\/(zh|ar|hi|es|fr|pt|ru|ja)(\/|$)/.test(p));
 }
 
 const decode = (s: string) =>

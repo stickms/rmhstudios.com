@@ -103,7 +103,11 @@ pub fn frame<V: IntoView + 'static>(live: &Live, current: &'static str, body: V)
     let counted = Some(&live.board);
     let now_iso = Moment::from_ms(live.now).iso();
     let [called, races, calendar_line] = calc::menu_lines(counted, &now_iso, &words);
-    let (lamp, lit) = calc::lamp(board, &live.cycle.date, &live.phase, live.now, &words);
+    let (lamp, lit) = if live.phase == "upcoming" && !live.board.has_data() {
+        (words.lamp_open.replace("{{days}}", "--"), false)
+    } else {
+        calc::lamp(board, &live.cycle.date, &live.phase, live.now, &words)
+    };
     let config = json!({
         "param": live.cycle.param(),
         "date": live.cycle.date,
@@ -192,7 +196,7 @@ pub fn frame<V: IntoView + 'static>(live: &Live, current: &'static str, body: V)
                     </nav>
                     <div class="el-cb__tools">
                         <label class="el-sr" for="el-cycle">{t.s("bar.cycle", "Election")}</label>
-                        <select id="el-cycle" class="el-cb__select" autocomplete="off">{cycles}</select>
+                        <select id="el-cycle" class="el-cb__select">{cycles}</select>
                         <button type="button" class="el-cb__room">
                             {icon(Icon::MonitorPlay, "size-3.5")}
                             <span>{t.s("bar.briefing", "Briefing Room")}</span>

@@ -102,12 +102,25 @@ class Reader {
 
   element(element: HTMLElement): string {
     const panel = this.tabsAreLinks && element.getAttribute('role') === 'tabpanel';
+    let iconSize: string | undefined;
+    if (element.rawTagName.toLowerCase() === 'svg' && element.classList.contains('lucide')) {
+      if (element.classList.contains('size-3.5')) iconSize = '14';
+      else if (element.classList.contains('size-5')) iconSize = '20';
+    }
     const attributes = Object.entries(element.attributes)
       .map(([name, value]) => [name.toLowerCase(), value] as const)
       .filter(([name, value]) => !IGNORED_ATTRIBUTES.has(name) && !(name === 'class' && !value))
       .filter(([name, value]) => !this.unused(name, value))
       .filter(([name]) => !(panel && (name === 'role' || name === 'aria-labelledby')))
-      .map(([name, value]) => ` ${name}="${this.spelled(name, value)}"`)
+      .map(([name, rawValue]) => {
+        const value =
+          iconSize && (name === 'width' || name === 'height')
+            ? iconSize
+            : name === 'class' && iconSize
+              ? rawValue.replace(/\s+size-(?:3\.5|5)(?=\s|$)/g, '')
+              : rawValue;
+        return ` ${name}="${this.spelled(name, value)}"`;
+      })
       .sort();
     return `<${element.rawTagName.toLowerCase()}${attributes.join('')}>`;
   }
@@ -143,10 +156,21 @@ class Reader {
     for (const node of element.childNodes) {
       if (node.nodeType === NodeType.TEXT_NODE) text += node.text;
       if (node.nodeType !== NodeType.ELEMENT_NODE || isUnseen(node as HTMLElement)) continue;
-      // An island is what is inside it.
-      if (/^leptos-(?:island|children)$/i.test((node as HTMLElement).rawTagName)) {
+      const child = node as HTMLElement;
+      // Rust keeps these live slots/wrappers for its browser script; React renders their text/icons directly.
+      if (child.hasAttribute('data-el-sources')) {
+        if (child.rawText.trim()) text += child.rawText;
+        continue;
+      }
+      if (child.hasAttribute('data-el-icon')) {
         flush();
-        lines.push(...this.outline(node as HTMLElement, depth).slice(1));
+        lines.push(...child.children.flatMap((icon) => this.outline(icon, depth + 1)));
+        continue;
+      }
+      // An island is what is inside it.
+      if (/^leptos-(?:island|children)$/i.test(child.rawTagName)) {
+        flush();
+        lines.push(...this.outline(child, depth).slice(1));
         continue;
       }
       flush();
