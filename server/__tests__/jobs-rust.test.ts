@@ -18,7 +18,7 @@ describe("jobs moved to Rust", () => {
     expect(movedToRust(undefined).size).toBe(0);
     expect(movedToRust("").size).toBe(0);
     expect([
-      ...movedToRust(" security-log.prune , ,outbox.drain,security-log"),
+      ...movedToRust(" security-log.prune , ,no.such-queue,security-log"),
     ]).toEqual(["security-log.prune"]);
   });
 

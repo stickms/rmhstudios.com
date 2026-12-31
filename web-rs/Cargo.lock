@@ -2415,6 +2415,7 @@ dependencies = [
 name = "site-jobs"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "serde_json",
  "site-api",
  "tokio",
