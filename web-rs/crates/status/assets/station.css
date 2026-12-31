@@ -1,0 +1,84 @@
+
+/* ═══ Station sheet ════════════════════════════════════════════════════════ */
+.st__crumb { margin-block-end: 0; }
+.st__crumb a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+.svc__flag { margin-inline-start: 0.5ch; font-weight: 600; white-space: nowrap; }
+.st__big small { font-size: 1.353rem; font-weight: 600; letter-spacing: 0; margin-inline-start: 0.35rem; color: var(--muted); }
+.st__cap { color: var(--muted); font-size: 0.882rem; }
+.st__dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2rem; align-content: start; }
+.st__dl dt { font-size: 0.824rem; color: var(--muted); }
+.st__dl dd small { font-size: 0.941rem; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.blk__body { min-inline-size: 0; }
+.blk__body > * + * { margin-block-start: 1rem; }
+.blk h3, .dist__title { font-size: 0.882rem; font-weight: 600; color: var(--muted); margin-block-start: 1.25rem; }
+.kvl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1.5rem; }
+.kvl dt { font-size: 0.824rem; color: var(--muted); }
+.kvl dd { font-size: 0.941rem; font-variant-numeric: proportional-nums lining-nums; overflow-wrap: anywhere; }
+.plot { display: block; overflow: visible; inline-size: 100%; block-size: auto; max-inline-size: none; }
+.plot--narrow { display: none; }
+.plot text { font: 400 12px var(--sans); fill: var(--muted); font-variant-numeric: proportional-nums; }
+.plot text.pl-blabel { fill: var(--ink); font-weight: 600; }
+.pl-grid { stroke: var(--rule); stroke-width: 1; }
+.pl-budget { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 0 5; stroke-width: 2.5; fill: none; }
+.pl-avg { fill: none; stroke: var(--ok); stroke-linecap: round; stroke-width: 4; stroke-linejoin: round; }
+.pl-p95 { fill: none; stroke: var(--ok); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0 6; }
+.pl-fail { stroke: var(--warn); stroke-width: 5; stroke-linecap: round; }
+.plotkey { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.824rem; color: var(--muted); margin-block-start: 0.3rem; }
+.plotkey svg { inline-size: 26px; block-size: 8px; vertical-align: middle; margin-inline-end: 0.35rem; }
+.plotwrap { max-inline-size: none; }
+.pl-area { fill: none; }
+.pl-minor { stroke: var(--rule); stroke-width: 0.5; }
+.histo { display: grid; gap: 4px; margin-block-start: 0.9rem; }
+.histo li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); align-items: center; }
+.histo__label { order: -1; font-size: 0.824rem; color: var(--muted); white-space: nowrap; }
+.dist__legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; font-size: 0.824rem; color: var(--muted); margin-block-start: 0.4rem; }
+.cats li { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 3rem; gap: 0.75rem; align-items: center; font-size: 0.882rem; }
+.cats__n { text-align: end; }
+.checks .sym { --sz: 1.1rem; }
+.checks__info { color: var(--muted); overflow-wrap: anywhere; }
+details.every { margin-block-start: 1rem; }
+details.every summary { display: inline-flex; align-items: center; min-block-size: 2.75rem; cursor: pointer; font-weight: 600; font-size: 0.941rem; }
+
+.st__run { margin-block-start: 1rem; }
+.st__fig { display: grid; gap: 2.5rem 4rem; margin-block-start: clamp(3rem, 6vw, 5rem); }
+.st__big { font-size: clamp(5rem, 2rem + 14vw, 15rem); line-height: 0.86; font-weight: 600; letter-spacing: -0.055em; font-variant-numeric: proportional-nums lining-nums; }
+.st__dl dd { font-size: 2.2rem; line-height: 1.1; font-weight: 600; font-variant-numeric: proportional-nums lining-nums; letter-spacing: -0.03em; }
+.blk { margin-block-start: clamp(5rem, 11vw, 9rem); content-visibility: auto; contain-intrinsic-size: auto 24rem; }
+.blk__n { display: none; }
+.blk h2 { font-size: var(--h2); line-height: 0.98; font-weight: 600; letter-spacing: -0.038em; margin-block-end: 1.5rem; text-wrap: balance; }
+/* A bar is a row of marks, cut from a plain one. */
+.histo__bar { display: block; block-size: 14px; inline-size: var(--v); min-inline-size: 2px; background: var(--ok); --m: radial-gradient(circle at 50% 50%, #000 46%, transparent 49%) 0 50% / 14px 14px repeat-x; -webkit-mask: var(--m); mask: var(--m); }
+.phases, .dist, .cats__bar { display: flex; margin-block-start: 0.6rem; }
+.phases, .dist { block-size: 18px; --m: radial-gradient(circle at 50% 50%, #000 46%, transparent 49%) 0 50% / 18px 18px repeat-x; -webkit-mask: var(--m); mask: var(--m); }
+.phase, .dist__seg { display: block; block-size: 100%; background: var(--ok); }
+.cats__bar { block-size: 10px; margin: 0; -webkit-mask: var(--marks); mask: var(--marks); }
+.phase[data-k='dns'], .phase__key[data-k='dns'] { background: var(--unk); }
+.phase[data-k='connect'], .phase__key[data-k='connect'] { background: var(--maint); }
+.phase[data-k='tls'], .phase__key[data-k='tls'] { background: var(--ink); }
+.phase[data-k='transfer'], .phase__key[data-k='transfer'] { background: var(--muted); }
+.dist__seg[data-k='3xx'], .dist__key[data-k='3xx'] { background: var(--maint); }
+.dist__seg[data-k='4xx'], .dist__key[data-k='4xx'] { background: var(--warn); }
+.dist__seg[data-k='5xx'], .dist__seg[data-k='none'], .dist__key[data-k='5xx'], .dist__key[data-k='none'] { background: var(--down); }
+.checks li { display: grid; grid-template-columns: 2rem 6.2rem 5rem minmax(0, 1fr); gap: 0 0.75rem; align-items: center; padding-block: 0.5rem; background: var(--specks); font-size: 0.941rem; }
+
+@media (min-width: 900px) {
+  .st__fig { grid-template-columns: auto minmax(0, 1fr); align-items: end; }
+  .st__dl { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: end; }
+  .blk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 11fr); column-gap: clamp(2rem, 5vw, 6rem); align-items: start; }
+  .blk > header { position: sticky; inset-block-start: 2.5rem; }
+  .blk h2 { font-size: clamp(2.2rem, 0.9rem + 2.4vw, 3.6rem); }
+  .blk--2 .blk__body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3rem; }
+  .blk--2 .blk__body > * { margin-block-start: 0; }
+}
+@media (max-width: 559px) {
+  .dt.stack thead { display: none; }
+  .dt.stack tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; padding-block: 0.7rem; }
+  .dt.stack td, .dt.stack th { border: 0; padding: 0.15rem 0; text-align: start; white-space: normal; }
+  .dt.stack td::before { content: attr(data-l); display: block; font-size: 0.824rem; color: var(--muted); }
+  .plot--wide { display: none; }
+  .plot--narrow { display: block; }
+  .checks li { grid-template-columns: 1.5rem 5.6rem 4.4rem minmax(0, 1fr); gap: 0 0.35rem; font-size: 0.82rem; }
+  .cats li { grid-template-columns: 6rem minmax(0, 1fr) 2.5rem; }
+  .st__dl dd { font-size: 1.824rem; }
+  .kvl { grid-template-columns: minmax(0, 1fr); }
+}

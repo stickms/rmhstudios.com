@@ -1,7 +1,6 @@
 {
   "ground": "#050508",
   "ink": "#e4e4e7",
-  "pages": [
-    {"path": "/void-breaker", "waits": "written, and not yet checked in a browser with the renderer"}
-  ]
+  "most": 255,
+  "why most": "It has both of the React page's renderers, the flat one and the 3D one (with gl, the 3D renderer), where the React page loads 398 KB (docs/rust-games.md)."
 }

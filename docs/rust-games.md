@@ -82,6 +82,7 @@ frame in a large scene belongs on a canvas.
 | What a message does  | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                              |
 | Playing with others  | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself        |
 | Drawing              | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again    |
+| A database           | `cx.db_read`, `db_write`, `db_write_then`: IndexedDB, one store at version 1. A test has `Stage::kept`                            |
 | Held keys, pointer   | `cx.hands` in a game with a canvas                                                                                                |
 | Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                         |
 | Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`       |
@@ -109,7 +110,7 @@ frame in a large scene belongs on a canvas.
 | Tests                | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                                 |
 
 An app of several addresses that keeps one connection (`/rmhstudy`) is one crate whose links change the address itself
-(`web-rs/games/rmhstudy/src/ui/glue.rs`); it lists the addresses in `under`. Left to React there: nothing by address;
+(`web-rs/games/rmhstudy/src/ui/glue.rs`); it lists the addresses in `pages`. Left to React there: nothing by address;
 the chat's searchable emoji picker and `:names:` are not in the Rust page, which has a short row of emoji.
 
 It does by itself: Recents, playtime and card drops, crash reports, the screen that stays lit, moves to and from the
@@ -204,6 +205,11 @@ pnpm check:consistency
 `rust-games.mjs` asks the same of every game (drawn by Rust, starts, named controls, nothing wider than the window,
 Arabic, moves to the site and back, a script that is late or broken) and then runs the game's `e2e.mjs`. What of the kit
 no game uses yet is checked by `games-kit.mjs`.
+
+/balatro's multiplayer is driven as the React page's is ([balatro-mp.md](balatro-mp.md), "Test builds"):
+`BALATRO_MP_TEST=1 bash scripts/web-rs/machine.sh game balatro` turns on the crate's `mp-test` feature, which gives the
+page `window.__balatroMp`, `__rmhBalatroOpenMp` and `__rmhBalatroTest`. `games.mjs` refuses it in a strict or full
+build.
 
 **Finished** means: whole engine, every screen, old saves open, sound, keyboard, touch, words, scores and achievements,
 the traces' number, both browsers, the size, and what was not proven.

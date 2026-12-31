@@ -100,7 +100,8 @@ fn connect(room: &Room) {
         })
     });
     let held = room.clone();
-    let socket = Socket::open(&origin, "/socket/", protocol, auth, move |_, heard| match heard {
+    // `hub=live`, as the React room and the room's voice say (`server/socket-server/live-hub.ts`).
+    let socket = Socket::open(&origin, "/socket/?hub=live", protocol, auth, move |_, heard| match heard {
         // Every connect, reconnects included: the hub forgot this socket's room.
         Heard::Connected { .. } => {
             held.held.borrow_mut().connected = true;

@@ -35,7 +35,7 @@ async fn state(ctx: Ctx, Board(id): Board) -> Result<Reply, Fail> {
     let row = ctx.db.one("canvasEvent.state", sql, &[&id]).await?;
     let Some(row) = row else { return Err(Reply::error(404, "Canvas not found").into()) };
     let state: Vec<u8> = row.try_get(0)?;
-    let mut reply = Reply { status: StatusCode::OK, headers: Default::default(), body: state.into() };
+    let mut reply = Reply { status: StatusCode::OK, headers: Default::default(), body: state.into(), stream: None };
     reply.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/octet-stream"));
     Ok(reply.header(header::CACHE_CONTROL, "no-store"))
 }
@@ -47,8 +47,9 @@ struct Page {
 
 impl Input for Page {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let Board(id) = Board::read(Given { body: given.body, query: given.query })?;
-        let after = given.query.integer("after", 0..=i64::MAX)?.unwrap_or(0);
+        let after = given.query.integer("after", 0..=i64::MAX);
+        let Board(id) = Board::read(given)?;
+        let after = after?.unwrap_or(0);
         Ok(Page { id, after })
     }
 }

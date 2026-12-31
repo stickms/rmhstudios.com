@@ -244,17 +244,45 @@ fn days_word(days: i64) -> String {
         .into_owned()
 }
 
+/// The parcel nobody has wrapped: the days still unknown, the three seats a draw needs, and the way in.
+fn first_parcel(title: &'static str, about: &'static str, next: impl IntoView + 'static) -> impl IntoView {
+    let seat = use_t("f-gifting").s("seat-open", "Open seat");
+    view! {
+        <li class="exc-first">
+            <div class="exc-parcel exc-parcel--first">
+                <span class="exc-count" aria-hidden="true"><b>"?"</b></span>
+                <div class="exc-say">
+                    <p class="exc-title-open">{title}</p>
+                    <p>{about}</p>
+                    <ul class="exc-seats" aria-hidden="true">{(0..MIN_MEMBERS).map(|_| view! { <li>{seat}</li> }).collect_view()}</ul>
+                    {next}
+                </div>
+            </div>
+        </li>
+    }
+}
+
+fn open_parcels(n: usize) -> impl IntoView {
+    (0..n).map(|_| view! { <li class="exc-ghost" aria-hidden="true">{icon(Icon::Gift, "")}</li> }).collect_view()
+}
+
 fn rows(list: &List) -> AnyView {
     let t = use_t("f-gifting");
     if list.exchanges.is_empty() {
+        let next = view! {
+            <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href="#exc-make">
+                {t.s("create-title", "Start an exchange")}
+            </a>
+        };
         return view! {
-            <div class="exc-none">
-                <p>{t.s("list-empty", "No exchanges yet")}</p>
-                <p>{t.s("list-empty-desc", "Start one above, or open a link a friend sent you.")}</p>
-            </div>
+            <ul class="exc-list exc-list--open">
+                {first_parcel(t.s("list-empty", "No exchanges yet"), t.s("list-empty-desc-2", "Start one, or open a link a friend sent you."), next)}
+                {open_parcels(2)}
+            </ul>
         }
         .into_any();
     }
+    let spare = 3usize.saturating_sub(list.exchanges.len());
     let items = list
         .exchanges
         .iter()
@@ -292,7 +320,7 @@ fn rows(list: &List) -> AnyView {
             }
         })
         .collect_view();
-    view! { <ul class="exc-list">{items}</ul> }.into_any()
+    view! { <ul class="exc-list exc-list--open">{items}{open_parcels(spare)}</ul> }.into_any()
 }
 
 const FIELD: &str = "gft-field";
@@ -302,7 +330,7 @@ fn create_form() -> impl IntoView {
     let name = t.s("create-name", "Name, e.g. Winter Secret Santa");
     let theme = t.s("create-theme", "Theme, e.g. songs for a rainy day");
     view! {
-        <form class="exc-make" data-create="" novalidate="">
+        <form id="exc-make" class="exc-make" data-create="" novalidate="">
             <h2>{t.s("create-title", "Start an exchange")}</h2>
             <fieldset class="exc-kind" aria-label=t.s("create-kind", "Exchange type")>
                 <label>
@@ -347,7 +375,21 @@ pub fn list(address: &Address, answers: &Answers) -> Option<Drawn> {
     let title = t.s("exchange-title", "Exchanges");
     let about = t.s("exchange-desc", "Secret gifts and mixtape swaps with friends.");
     let body = if use_user().is_none() {
-        signed_out(t.s("exchange-signin", "Sign in to join or start an exchange."), "/exchange").into_any()
+        let back = localized("/login?callbackURL=%2Fexchange");
+        let next = view! {
+            <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href=back>
+                {use_t("common").s("sign-in", "Sign in")}
+            </a>
+        };
+        view! {
+            <div class="exc exc--shut">
+                <ul class="exc-list exc-list--open">
+                    {first_parcel(t.s("list-empty", "No exchanges yet"), t.s("exchange-signin", "Sign in to join or start an exchange."), next)}
+                    {open_parcels(2)}
+                </ul>
+            </div>
+        }
+        .into_any()
     } else {
         let found: List = answers.found(0)?;
         view! {

@@ -10,6 +10,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 site-ui = { path = "../ui", default-features = false, features = ["hydrate"] }
+site-med = { path = "../med", default-features = false, features = ["hydrate"] }
 wasm-bindgen = "0.2"
 
 [lints]

@@ -39,3 +39,5 @@ section.hn-board h2{margin:0 0 .5rem;font-family:var(--site-font-display);font-w
 .hn-none{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;margin:0 var(--site-page-gutter)}
 .hn-none p{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.5rem,5cqi,3rem);line-height:1.15;text-wrap:balance}
 @media (max-width:639.98px){.hn-head,.hn-stage,.hn-none{margin-inline:0}.hn-head{margin-top:.25rem}}
+/* A button that cannot be pressed yet is still read: the panel's own ink, and a dashed edge. */
+:is(.hn-page) [data-slot='button']:disabled{opacity:1;background:transparent;border:1px dashed currentColor;color:inherit;cursor:default}

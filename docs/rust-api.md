@@ -208,9 +208,146 @@ plan for a statement after five runs. Give such rows different moments, or say `
 | `restrictions.rs`              | A member's timeouts: what every write that one can gate asks first                           |
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
-Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail,
-streams, jobs for the queue, notifications, the developer API's wrapper. Whoever needs one first writes it as strict as
-Node's, in a commit of its own, and tells the others.
+Not there yet: jobs for the queue, the developer API's wrapper. Whoever needs one first writes it as strict as Node's,
+in a commit of its own, and tells the others.
+
+### A stream
+
+`stream::open(&ctx, lifetime, |events| async move { … })` is a `Reply` that goes on: Server-Sent Events, or words as a
+model says them. Write an ordinary loop. When the reader leaves, the lifetime ends, their session runs out or the server
+stops, the loop is dropped at whatever it awaits, with all that it listened to: there is no teardown to write. So do not
+do work in it that must be finished; `stream::open_to_the_end` is for that, and there sending says whether anybody still
+reads.
+
+- `events.event(name, data)`, `.json(name, &value)`, `.data(&value)`, `.comment("ping")`, `.raw(text)`. A reader who
+  falls 512 pieces behind is cut off.
+- `ctx.bus.publish(namespace, key, &value).await` and `.subscribe(namespace, key).await` are `createBus`: the channel
+  `rt:{namespace}:{key}`, heard by Node too. **A write that Node's endpoint announces, Rust announces**, or its open
+  pages do not move. Subscribe before reading what the stream starts from, and before asking who may hear it.
+- The reply has the usual headers of a stream; `.header(…)` puts others in their place.
+- Its path ends in `/stream`, or it gets its own place in the check for cases: the comparison of the others cannot wait
+  for it to end. `testing/integration/rust-api-streams.test.ts` opens both and publishes to both.
+- Rate limits are the endpoint's own `checkRateLimit`, so `ctx.limiter.check` inside it (`endpoints/streams.rs`).
+
+### A file
+
+**Who may read, replace or delete a file is the endpoint's to check**, as Node's handler does: the store asks nothing. A
+name from outside is a key only after `storage::keys::is_safe_filename`; `keys::owns_feed_image` says whether a member's
+address is theirs.
+
+- **Taking one.** The endpoint's input is `multipart::Form`; give it `.most_body(n)` with Node's `maxBodyBytes`.
+  `form.file("avatar")`, `form.files("images")`, `form.text("alt")`. `Form(None)` is a body that is no form, where
+  `formData()` throws: say what Node says then. `sniff::image_type`, `image_ext`, `is_audio_file`, `audio_container` say
+  what a file is; never its name or `content_type`.
+- **A picture**: `media::prepare(&ctx, data, media::POST, tier)`, your check of `prepared.bytes()` where Node has
+  `reserve`, then `prepared.store(&ctx, owner, entity)`. `media::record` makes the `Media` row (only for a caller that
+  attaches it later), `media::attach` ties rows to a post inside your transaction. `picture::optimize` alone resizes,
+  and `video::compress` runs ffmpeg.
+- **The store**: `ctx.storage.put(key, bytes, type)`, `.get`, `.open(key, range)`, `.size`, `.delete`, `.list`,
+  `.put_verified`. It is R2 where `S3_*` is set, else the folder, under Node's keys (`storage::keys`).
+- **Sending one**: `ctx.storage.open(key, range)` gives the body and its length; `stream::file(head, body)` is the
+  reply.
+- The purge of a CDN after a delete is `storage::purge`.
+
+### A URL somebody gave
+
+`safe_fetch::fetch(url, Options { … }).await` is `safeFetch`, and the only way: https unless `allow_http`, only public
+addresses, the connection to the address that was checked, every redirect checked again, `timeout` over the whole hop.
+`.bytes(most)` is `readBytesCapped` (None when longer, never cut). `safe_fetch::check_public_https` is
+`assertPublicHttpsUrl`. A place the site names itself is asked with `outbound::send`. Tests fake what is asked; nothing
+is sent to a real service.
+
+## How an endpoint pays, notifies and counts
+
+The same rows and the same words as the TypeScript, so an endpoint that does one of these need not stay Node's for it.
+Do not write a second one: what is missing belongs in these files.
+
+| TypeScript                                             | Rust (`site_api`, `crates/api/src/`)                       |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| `awardCoins`                                           | `coins::award`                                             |
+| `creditCoins`, `debitCoins`, `transferCoins` with `tx` | `coins::credit`, `debit`, `transfer`                       |
+| the same without `tx`, `onlyIfBalanceBelow`            | `coins::credit_now`, `debit_now`, `transfer_now`, `top_up` |
+| `createNotification`, `removeNotification`, `dispatch` | `notify::create`, `remove`, `dispatch`                     |
+| `adjustNotifUnread`, `invalidateNotificationPrefs`     | `notify::adjust_unread`, `forget_preferences`              |
+| `sendEmail`, `sendEmailBatch`, `sendOnce`              | `mail::send`, `send_batch`, `send_once`                    |
+| `emitWebhookEvent`, `deliverToEndpoint`                | `webhooks::emit`, `deliver_to`                             |
+| `feedEventBus.publish`, the other buses                | `ctx.bus.publish("feed", &format!("user:{id}"), &event)`   |
+
+### Coins
+
+```rust
+let tx = ctx.db.begin().await?;
+match coins::debit(&tx, &me.id, price, Move::new(Kind::Purchase).note("A hat").about("shop", &item)).await {
+    Ok(paid) if !paid.replayed => { /* the rest of the purchase, in `tx` */ }
+    Ok(_) => {}
+    Err(coins::Error::Insufficient { .. }) => return Err(Reply::error(400, "Not enough coins").into()),
+    Err(error) => return Err(error.into()),
+}
+tx.commit().await?;
+```
+
+The guards are inside: the recovery hold, the member's stake limits and monthly budget, and the refusals Node throws for
+them. A balance never goes below zero, and a key pays once. **After an error the transaction cannot be committed.** A
+key that another request took while yours ran is such an error inside your own transaction, as in Node;
+`is_unique_violation` tells it.
+
+### Counting what a member did
+
+XP, quests, achievements, streaks and scores. Like notifications they are called **after `commit`** and never fail what
+set them off.
+
+| TypeScript                                              | Rust                                                                   |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `awardXp`, `claimSocialXp`                              | `progress::award_xp`, `claim_social_xp`                                |
+| `progressQuests`, `recordGamePlay`, `recordStudyReview` | `progress::progress_quests`, `record_game_play`, `record_study_review` |
+| `claimQuest`, `claimArcadeChallenge`                    | `progress::claim_quest`, `claim_challenge`                             |
+| `grantAchievement`, `progressAchievement`               | `progress::grant_achievement`, `progress_achievement`                  |
+| `checkIn`, `buyFreeze`, `reportGameResult`              | `progress::check_in`, `buy_freeze`, `report_game_result`               |
+| `submitGameScore`                                       | `scores::submit`                                                       |
+
+```rust
+// A like, after its row is committed.
+if progress::claim_social_xp(&ctx, &me.id, Some(("like", &post_id))).await {
+    progress::award_xp(&ctx.app, &me.id, 5).await;
+}
+progress::progress_quests(&ctx, &me.id, "like_given", 1).await;
+
+// A game's result: the endpoint checks the session and the body, `submit` does the rest.
+let run = Submission { game: "nightrail", user: &me.id, score, progress, duration_ms, ..Submission::default() };
+match scores::submit(&ctx.app, &run).await {
+    Ok(done) => { /* done.ranked, done.moment */ }
+    Err(scores::Error::Rejected(no)) => return Err(Reply::error(no.status, &no.error).into()),
+    Err(scores::Error::Fail(fail)) => return Err(fail),
+}
+```
+
+### Notifications
+
+Call them **after `commit`**: they never fail what they tell of, and take the `App`.
+
+```rust
+notify::create(&ctx.app, &Notice {
+    actor: Some(&me.id),
+    entity: Some(("rmhark", &post_id)),
+    preview: Preview::Text(&text),
+    link: Some(&link),
+    dedupe_unread: true,
+    ..Notice::new(&author, Type::Like)
+})
+.await;
+// A notice of the site's own, said in the reader's language: `notice('gift-coins', { amount })`.
+let preview = Preview::key("gift-coins", vec![("amount", amount.into())]);
+```
+
+Blocks, muted conversations, the settings grid, quiet hours, deduplication and the unread counter are inside, and so is
+web push (`push.rs`). Where TypeScript writes `db.notification.create` itself inside a transaction, write that insert
+yourself in yours.
+
+`testing/integration/rust-effects.test.ts` compares all of this with the TypeScript, case by case; add yours there.
+
+Already there for what is asked of others: `unfurl` (a page's metadata, its icon, `canonicalize_url`, `read_capped` for
+a body cut at a number of bytes, and the unfurler), `steam` (every form of an id, the Web API, custom names) and
+`discord` (an Activity's token within its budget, who is in an instance, the code exchange).
 
 ### The crates
 
@@ -226,8 +363,10 @@ Chosen for how long they take to build, what they hold in memory, and whether so
 - **`ryu-js`** writes a number as JavaScript does. **`getrandom`** is the system's randomness.
 - **`libm`** is the logarithm JavaScript has, to the last bit: the system's differs now and then, which reorders a
   ranking.
-- No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS: the database and Redis
-  are on the container's own network, and an address that asks for TLS turns the API off.
+- **`hyper-rustls`** with **`ring`** for requests to other sites (`outbound.rs`), with the public roots built in. `ring`
+  also signs and seals web push.
+- No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS to the database or Redis:
+  they are on the container's own network, and an address that asks for TLS turns the API off.
 
 ## What it brings
 

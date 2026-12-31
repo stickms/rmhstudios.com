@@ -189,7 +189,7 @@ fn clicked(page: &Element, event: &Event) {
             let path = ["/api/wager/", &id, "/", verb].concat();
             match verb {
                 "accept" => {
-                    let done = said(wager.s("accepted", "Challenge accepted — play now!"));
+                    let done = said(wager.s("accepted-2", "Challenge accepted. Play now."));
                     request(page, &held, "POST", path, None, done, failed);
                 }
                 "cancel" => {
@@ -201,9 +201,9 @@ fn clicked(page: &Element, event: &Event) {
                     let done = |answer: &Value| {
                         let t = use_t("c-wager");
                         match answer["status"].as_str() {
-                            Some("settled") => toast::success(t.s("settled", "Result confirmed — pot paid out!")),
-                            Some("disputed") => toast::info(t.s("disputed", "Reports disagree — sent to an admin")),
-                            _ => toast::success(t.s("reported", "Result reported — waiting on your opponent")),
+                            Some("settled") => toast::success(t.s("settled-2", "Result confirmed. Pot paid out.")),
+                            Some("disputed") => toast::info(t.s("disputed-2", "Reports disagree. Sent to an admin")),
+                            _ => toast::success(t.s("reported-2", "Result reported. Waiting on your opponent")),
                         };
                     };
                     request(page, &held, "POST", path, Some(json!({ "winnerId": winner })), done, failed);
@@ -381,7 +381,7 @@ fn submit_run(page: &Element, form: &Element) {
                 let why = answer["verdict"]["message"].as_str().map(str::to_owned);
                 toast::error(why.unwrap_or_else(|| t.s("speedrun-submit-rejected", "Run rejected").to_owned()))
             }
-            _ => toast::success(t.s("speedrun-submit-queued", "Run submitted — it is in review")),
+            _ => toast::success(t.s("speedrun-submit-queued-2", "Run submitted. It is in review")),
         };
     };
     let failed = use_t("c-tournaments").s("speedrun-submit-failed", "Could not submit that run");

@@ -9,16 +9,19 @@ Anonymized US MD and DO admissions-cycle data: counts and reported events, never
 `server/medschools-worker/`, code in `scrape/`) collects it from CycleTrack, Admit.org and Student Doctor Network; the
 public pages (phase 3) read it.
 
+`/med` is drawn by Rust (`web-rs/crates/med`, [the Rust web server](../../docs/web-rs.md#med-schools)); the React pages
+here answer with `WEB_RS=0` and say the same, so change both.
+
 ## Find and verify a change
 
-| Change | Implementation | Focused check |
-| --- | --- | --- |
-| School slug validation | `engine/school-slug.ts` defines the identifier used by routes, request schemas and curated imports. `api/read-schemas.ts` also bounds the comma-separated list. | `pnpm test features/medschools/api/read-schemas.test.ts` |
-| Index and live page filters | `ui/useSchoolListFilters.ts` applies state and “My schools” changes to the URL and device. Storage compatibility is in `engine/saved-filters.ts`. | `pnpm test features/medschools/ui/pages.test.tsx` |
-| Interview flows (Sankey, floor, person rows) | `engine/flows.ts`, `getSchoolFlows` in `api/read.server.ts`, `scrape/person-events.ts`, `ui/FlowsSection.tsx`. See "Interview flows". | `pnpm test features/medschools/engine/flows.test.ts features/medschools/api/flows-privacy.server.test.ts` |
+| Change                                                           | Implementation                                                                                                                                                                                                | Focused check                                                                                                                                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| School slug validation                                           | `engine/school-slug.ts` defines the identifier used by routes, request schemas and curated imports. `api/read-schemas.ts` also bounds the comma-separated list.                                               | `pnpm test features/medschools/api/read-schemas.test.ts`                                                                                                     |
+| Index and live page filters                                      | `ui/useSchoolListFilters.ts` applies state and “My schools” changes to the URL and device. Storage compatibility is in `engine/saved-filters.ts`.                                                             | `pnpm test features/medschools/ui/pages.test.tsx`                                                                                                            |
+| Interview flows (Sankey, floor, person rows)                     | `engine/flows.ts`, `getSchoolFlows` in `api/read.server.ts`, `scrape/person-events.ts`, `ui/FlowsSection.tsx`. See "Interview flows".                                                                         | `pnpm test features/medschools/engine/flows.test.ts features/medschools/api/flows-privacy.server.test.ts`                                                    |
 | People like you (nearest members, profile capture, admin viewer) | `engine/similarity.ts`, `api/cohort.server.ts`, `scrape/adapters/admit/profile-fields.ts`, `scrape/person-profiles.ts`, `api/person-profiles-admin.server.ts`, `ui/FlowsSection.tsx`. See "Cohort timelines". | `pnpm test features/medschools/engine/similarity.test.ts features/medschools/api/cohort.server.test.ts features/medschools/api/flows-privacy.server.test.ts` |
-| Favorite times (Interviews overview) | `engine/release-times.ts` (the model), `getReleaseTimes` in `api/read.server.ts`, `ui/release-times.ts` (the reader's clock), `ui/ReleaseTimesSection.tsx`. See "Favorite times". | `pnpm test features/medschools/engine/release-times.test.ts features/medschools/ui/release-times.test.ts` |
-| School list row field | `MedSchoolListItemDto` in `medschools.contract.ts`, `listSchools` in `api/read.server.ts`, then `ui/IndexPage.tsx`. The index and Today rail tests build rows with `ui/school-list-item.fixture.ts`. | `pnpm test features/medschools/api/read.server.test.ts -t listSchools`, then `pnpm typecheck` for callers |
+| Favorite times (Interviews overview)                             | `engine/release-times.ts` (the model), `getReleaseTimes` in `api/read.server.ts`, `ui/release-times.ts` (the reader's clock), `ui/ReleaseTimesSection.tsx`. See "Favorite times".                             | `pnpm test features/medschools/engine/release-times.test.ts features/medschools/ui/release-times.test.ts`                                                    |
+| School list row field                                            | `MedSchoolListItemDto` in `medschools.contract.ts`, `listSchools` in `api/read.server.ts`, then `ui/IndexPage.tsx`. The index and Today rail tests build rows with `ui/school-list-item.fixture.ts`.          | `pnpm test features/medschools/api/read.server.test.ts -t listSchools`, then `pnpm typecheck` for callers                                                    |
 
 ## What is public (phase 3)
 
@@ -30,14 +33,14 @@ Signed-out readable, in the full-screen app frame of the redesign (see "Design")
 | `/med/live`  | Live feed of recent reported events, refreshed by the live signal (SSE), "show older" paging          |
 | `/med/$slug` | One school: Activity, History, Forecast, Interviews, Secondaries, Facts tabs (`?tab=`, `?program=` …) |
 
-Thirteen anonymous `GET` endpoints (`api/medschools.*.server.ts`, registered `apiRoute` modules, `auth: 'optional'`, read
-rate limit, public cache): `schools`, `schools/$slug`, `schools/$slug/activity`, `schools/$slug/history`,
-`schools/$slug/arrivals`, `schools/$slug/release-times`, `schools/$slug/flows`, `schools/$slug/forecast` (phase 5), `schools/$slug/secondaries`, `schools/$slug/facts` (phase
-C), `live`, `live/summary`, `today`. One more is a route file, not a registered module, because it is a stream:
-`GET /api/medschools/live/stream` (the live signal, see "The live signal" below). Contracts live in
-`medschools.contract.ts`; loaders in `api/read.server.ts`; query factories in `medschools.queries.ts` (no
-`createServerFn`). Route loaders seed React Query with `contractQuery`, so the charts exist in the server HTML with
-scripting off.
+Thirteen anonymous `GET` endpoints (`api/medschools.*.server.ts`, registered `apiRoute` modules, `auth: 'optional'`,
+read rate limit, public cache): `schools`, `schools/$slug`, `schools/$slug/activity`, `schools/$slug/history`,
+`schools/$slug/arrivals`, `schools/$slug/release-times`, `schools/$slug/flows`, `schools/$slug/forecast` (phase 5),
+`schools/$slug/secondaries`, `schools/$slug/facts` (phase C), `live`, `live/summary`, `today`. One more is a route file,
+not a registered module, because it is a stream: `GET /api/medschools/live/stream` (the live signal, see "The live
+signal" below). Contracts live in `medschools.contract.ts`; loaders in `api/read.server.ts`; query factories in
+`medschools.queries.ts` (no `createServerFn`). Route loaders seed React Query with `contractQuery`, so the charts exist
+in the server HTML with scripting off.
 
 **The public endpoints stay user-independent (phase 4).** Nothing under `/api/medschools/schools*` or `live` reads a
 session, a preference or a list; a signed-in member's preferences are applied in the route loader, which prefetches the
@@ -46,17 +49,17 @@ same public queries with explicit parameters, so the public cache keys and bodie
 but not an aggregate of tracker rows: see "AI Q&A (phase 6)".
 
 **Placement (owner O1):** listed in the Services hub (`SERVICES` in `components/hubs/identities.ts`, rendered by
-`app/routes/_site/services/index.tsx`) and site search
-(`lib/search/catalog.ts`), **not** in the games/apps catalog. There is no `catalog.ts`, no card art, no image manifest
-row; the manifest has `catalog` unset and `listed: false`; `ui/ui-rules.test.ts` pins this. `/med` and `/med/live` are
-`STATIC_ROUTES` in `lib/sitemap.ts`; school pages are the `medschools` sitemap chunk.
+`app/routes/_site/services/index.tsx`) and site search (`lib/search/catalog.ts`), **not** in the games/apps catalog.
+There is no `catalog.ts`, no card art, no image manifest row; the manifest has `catalog` unset and `listed: false`;
+`ui/ui-rules.test.ts` pins this. `/med` and `/med/live` are `STATIC_ROUTES` in `lib/sitemap.ts`; school pages are the
+`medschools` sitemap chunk.
 
 ## Design: a full-screen app (roadmap item 11, phase A)
 
-Owner-approved 2026-11-23 and moved up 2026-11-24 (roadmap item 11; the archived Steel plan's §18 D13 is answered by it). The pages left the
-`_site` Steel shell for the `--app-*` app tier, so the site tier's look (rows on rules, no radius, no shadow) does not
-apply to this feature; the admin page does not move with it (`components/admin/medschools/`, still a site-tier page). Plan:
-`docs/superpowers/plans/2026-11-24-rmh-medschool-redesign.md`.
+Owner-approved 2026-11-23 and moved up 2026-11-24 (roadmap item 11; the archived Steel plan's §18 D13 is answered by
+it). The pages left the `_site` Steel shell for the `--app-*` app tier, so the site tier's look (rows on rules, no
+radius, no shadow) does not apply to this feature; the admin page does not move with it (`components/admin/medschools/`,
+still a site-tier page). Plan: `docs/superpowers/plans/2026-11-24-rmh-medschool-redesign.md`.
 
 - **Routes.** `app/routes/med.tsx` is a top-level layout (`MedApp` around an `<Outlet/>`, its own `errorComponent` and
   `notFoundComponent`, no auth gate); the pages are `app/routes/med/*` with unchanged URLs. `features/medschools` is in
@@ -77,12 +80,13 @@ apply to this feature; the admin page does not move with it (`components/admin/m
   (`/med/stats`, phase D). On those pages the button is the ink fill and the item is `aria-current`. Signed out it is a
   link to `/login?callbackURL=<this page>`. The index's old link row (`Places`) is gone; the school page's member links
   moved into the same menu. **The rail** is in the server HTML at every width (frame, the open-live icon link
-  `SquareArrowOutUpRight`, the search with its Filter button and panel, and `RailSkeleton`'s eight static rows) and CSS shows the column
-  from 1280px (340 to 400px wide, `clamp(340px, 24vw, 400px)`; the frame is at most 1560px, gutter 32px from 1440px,
-  owner 2026-12-04), so nothing shifts when it fills; it starts level with the top bar. Its list (`rail/RailFeed.tsx`) is a
-  lazy chunk loaded and queried only at 1280px and up (`useMediaQuery`), replaces the skeleton with the M9 fade and
-  keeps its rows, dimmed, on a refetch. The Steel shell's overlays (command palette, "/" shortcut, what's-new) are not
-  here, as in the other apps; the margin takeover entry is gone and `ActivityRail` is mounted by `MedApp`.
+  `SquareArrowOutUpRight`, the search with its Filter button and panel, and `RailSkeleton`'s eight static rows) and CSS
+  shows the column from 1280px (340 to 400px wide, `clamp(340px, 24vw, 400px)`; the frame is at most 1560px, gutter 32px
+  from 1440px, owner 2026-12-04), so nothing shifts when it fills; it starts level with the top bar. Its list
+  (`rail/RailFeed.tsx`) is a lazy chunk loaded and queried only at 1280px and up (`useMediaQuery`), replaces the
+  skeleton with the M9 fade and keeps its rows, dimmed, on a refetch. The Steel shell's overlays (command palette, "/"
+  shortcut, what's-new) are not here, as in the other apps; the margin takeover entry is gone and `ActivityRail` is
+  mounted by `MedApp`.
 - **Phone menu (owner 2026-11-27).** Under 600px the bar is a round menu button at the start edge and the title; the
   home / back link and the actions are not drawn there; the button opens `NavDrawer` (`ui/shell/NavDrawer.tsx`, a Radix
   dialog from the start edge, portalled into `.medapp-theme` so the `--app-*` tokens apply) holding the home / back
@@ -131,11 +135,12 @@ apply to this feature; the admin page does not move with it (`components/admin/m
   uses these, `MedEmpty` and `MedSignedOut`, never the site's `Button`, `Select`, `SearchField`, `Switch`, `Textarea`,
   `PageLayout` or `SignedOutPrompt` (the rules test fails on the import).
 - **Status (`ui/status/`).** `status.ts` maps the public `MedEventType` and the tracker milestones onto eight keys:
-  acceptance green, rejection red, hold dark purple, secondary light grey, waitlist yellow, matriculation rose, interview
-  light blue, withdrawn neutral. `StatusIcon` is the round swatch and stroke icon in the status ink (`aria-hidden`
-  beside its words), `StatusText` the words in the same hue; colour is never the only cue, the label always prints. The
-  public feed's `SECONDARY` is "secondary **received**" (the school sent one), so it reads "Secondary"; only the private
-  `SECONDARY_SUBMITTED` milestone reads "Secondary submitted", in the same grey (light grey since 2026-12-04: orange read too close to rejection red for a minor step). `status.test.tsx` reads
+  acceptance green, rejection red, hold dark purple, secondary light grey, waitlist yellow, matriculation rose,
+  interview light blue, withdrawn neutral. `StatusIcon` is the round swatch and stroke icon in the status ink
+  (`aria-hidden` beside its words), `StatusText` the words in the same hue; colour is never the only cue, the label
+  always prints. The public feed's `SECONDARY` is "secondary **received**" (the school sent one), so it reads
+  "Secondary"; only the private `SECONDARY_SUBMITTED` milestone reads "Secondary submitted", in the same grey (light
+  grey since 2026-12-04: orange read too close to rejection red for a minor step). `status.test.tsx` reads
   `medschools.css` and holds text at 4.5:1 and icon ink at 3:1 on the paper, the ground and (ink) its own swatch, light
   and dark; none of the mockup's values needed darkening.
 - **Matriculating.** `MATRICULATED` is a private tracker milestone, added after `ACCEPTANCE` by the additive migration
@@ -172,12 +177,12 @@ few borders, no wall of identical cards, no pill soup, no panels in panels.
   is the paper fill and weight 600, never colour alone; one line that scrolls sideways when it does not fit. Filters
   with many values are `MedMultiSelect` (a field-shaped trigger that says "All events", "3 types", "MD, MD-PhD" and a
   panel of native checkboxes, in the HTML while closed): `ProgramMultiSelect` and `EventTypeMultiSelect`.
-- **Dropdowns (owner 2026-12-05):** every list that drops from a control is the multi-select's panel: paper, a 1px
-  rule, the 14px radius, 6px padding, rows 40px (44px on touch) with the 10px radius and the tonal hover, the chosen row
-  in weight 600. The shared `AnchoredMenu` portals to `<body>`, so each one in this feature carries `.medapp-menu`
-  (`--pop` for the source popover); `MedSelect`'s list portals into the app root and is drawn under `.medapp-theme`
-  ("Dropdowns" in `sources-menus-zoom.css`). No selector in the sheet starts at the shared `.app-theme`: the sheet stays
-  loaded after a client navigation to another app. `ui-rules.test.ts` holds both.
+- **Dropdowns (owner 2026-12-05):** every list that drops from a control is the multi-select's panel: paper, a 1px rule,
+  the 14px radius, 6px padding, rows 40px (44px on touch) with the 10px radius and the tonal hover, the chosen row in
+  weight 600. The shared `AnchoredMenu` portals to `<body>`, so each one in this feature carries `.medapp-menu` (`--pop`
+  for the source popover); `MedSelect`'s list portals into the app root and is drawn under `.medapp-theme` ("Dropdowns"
+  in `sources-menus-zoom.css`). No selector in the sheet starts at the shared `.app-theme`: the sheet stays loaded after
+  a client navigation to another app. `ui-rules.test.ts` holds both.
 - **Surfaces:** one level of panel. Inside a panel, groups are rules and space (`.medapp-subrule`, `.medapp-group`,
   `.medapp-rows`); a list or prose may sit on the wash with no panel. Empty, failed and signed-out states are `MedEmpty`
   / `MedSignedOut`: centred, a 16px line, a 14px line, one action.
@@ -227,15 +232,15 @@ few borders, no wall of identical cards, no pill soup, no panels in panels.
   under them. Its filters (event types, programs, "My schools" signed in) are behind one Filter button to the right of
   the search (`rail/RailFilters.tsx`, owner 2026-12-04): a round icon button that turns into the ink fill with the count
   while a filter narrows the feed ("Filters, 2 on"), opening a non-modal dialog under the search row (absolute, in the
-  HTML while closed) of checkboxes (at least one type and one program stay on) and the "My schools" select, with
-  "Show everything" and Done. Focus moves to its first box; Escape, Done and a press outside close it (focus back on
-  the button for the first two); a press or Escape inside the select's portalled list belongs to the list.
+  HTML while closed) of checkboxes (at least one type and one program stay on) and the "My schools" select, with "Show
+  everything" and Done. Focus moves to its first box; Escape, Done and a press outside close it (focus back on the
+  button for the first two); a press or Escape inside the select's portalled list belongs to the list.
 - **Live rows (`LiveRow`, owner 2026-11-24):** one component for the live page and the rail (`compact`), so they cannot
   drift: the school's crest (initials without one) with the decision as a 20px status badge on its top-right corner
   (ringed in the paper, `aria-hidden`: the status is written out), the name, the status in its colour, and the time at
-  the row's end on its centre line, with an "MD-PhD" / "DO-PhD" tag (K9's shape, pale yellow `--app-med-phd-tag-*`) under the time
-  for a PHD event (owner 2026-12-04). The live page adds one muted line, program · city, state · source; the rail has
-  none. On a phone the live page's time and tag move under the words, side by side.
+  the row's end on its centre line, with an "MD-PhD" / "DO-PhD" tag (K9's shape, pale yellow `--app-med-phd-tag-*`)
+  under the time for a PHD event (owner 2026-12-04). The live page adds one muted line, program · city, state · source;
+  the rail has none. On a phone the live page's time and tag move under the words, side by side.
 - **The live signal (SSE, owner 2026-11-24):** the pages refresh when new reports land instead of waiting for a poll.
   Signal only, never data: (1) **publish** — after the worker COMMITS new Admit or SDN events (`commitAdmitEvents`'s
   `newestCreated`, read by `run-admit-live`, `run-admit-history` and, after its transaction, `run-admit-forums`; the SDN
@@ -325,13 +330,13 @@ the facts query for it.
   writes `published*`; only the job does.
 - **What the anonymity claim is:** the public pages and the `med_cycle_event` / `med_cycle_count` tables alone link to
   no one (random UUID ids, a hash recomputed from the server secret, `ingestedAt = occurredAt`). Someone with access to
-  the database can still match shared figures against the private tracker tables in the same database. The one
-  exception is the server-only `med_admit_person_event` table (see "Interview flows"): it holds a keyed pseudonym per
-  Admit member, so someone with the database and `MEDSCHOOLS_PERSON_SECRET` can read one pseudonym's schools and
-  dates, and a rare school combination could identify a person to someone who already knows it. With the profile
-  capture on (`med_admit_person_profile`, see "Cohort timelines") it also holds that member's stats and other profile
-  fields, which an admin can read one at a time. Public pages never read either table except through the flows and
-  cohort aggregates. Do not write it stronger than that.
+  the database can still match shared figures against the private tracker tables in the same database. The one exception
+  is the server-only `med_admit_person_event` table (see "Interview flows"): it holds a keyed pseudonym per Admit
+  member, so someone with the database and `MEDSCHOOLS_PERSON_SECRET` can read one pseudonym's schools and dates, and a
+  rare school combination could identify a person to someone who already knows it. With the profile capture on
+  (`med_admit_person_profile`, see "Cohort timelines") it also holds that member's stats and other profile fields, which
+  an admin can read one at a time. Public pages never read either table except through the flows and cohort aggregates.
+  Do not write it stronger than that.
 - **Never sum sources (spec §10):** the primary series per school x program x cycle x event type is the first present
   source in `PRIMARY_ORDER` (CycleTrack, Admit, SDN, RMH, MDApplicants), after the floor. Others are comparison series.
   Every chart says "Reported events" and names its sources; reported events are never called applicants.
@@ -374,21 +379,21 @@ the facts query for it.
 ## Charts (`engine/chart-geometry.ts`, `ui/charts/`)
 
 React SVG, server-rendered (the charts are in the HTML with scripting off). **Owner O7 (2026-11-23)** supersedes O2's
-ink-only style for these pages; the archived Steel plan's §18 D13 carries the note. That plan left chart styling for the rest of the site undecided
-(D10); Steel was retired on 2026-12-06, so a chart elsewhere is design work that starts from
+ink-only style for these pages; the archived Steel plan's §18 D13 carries the note. That plan left chart styling for the
+rest of the site undecided (D10); Steel was retired on 2026-12-06, so a chart elsewhere is design work that starts from
 `docs/design-sources.md`.
 
 - **Colour (O7.1; status colours, owner 2026-11-24).** A category draws in its STATUS colour: `CATEGORY_COLOR` in
   `ui/charts/chartColors.ts` is `var(--app-med-<stem>-text)` (the stem from `ui/status/status.ts`), the token the row's
   status words use, and its bar body is `var(--app-med-<stem>-fill)` (`fillOf`), so a category's line, bar and legend
-  swatch match its row icon everywhere (acceptance green, rejection red, hold dark purple, secondary light grey, waitlist
-  yellow, interview light blue, matriculation rose, withdrawn neutral). Sources (per-type charts: CycleTrack 1, Admit 2,
-  SDN 3, RMH 4, MDApplicants 5) and History cycles (newest first 1..5) are a different concept and keep the slots
-  `--app-med-chart-1`..`-5`. `charts.test.tsx` holds both from `medschools.css`: every slot and every category colour at
-  least 3:1 on paper and ground in both modes, and every category with a fill. A component never writes a hex. Dash and
-  weight stay as the secondary cue. Text is always `--app-text` / `--app-text-muted`. The dataviz validator's contrast
-  check passes; its chroma, dark-lightness and CVD checks do not for these status hues (see "Phase B2 as built" in the
-  redesign plan).
+  swatch match its row icon everywhere (acceptance green, rejection red, hold dark purple, secondary light grey,
+  waitlist yellow, interview light blue, matriculation rose, withdrawn neutral). Sources (per-type charts: CycleTrack 1,
+  Admit 2, SDN 3, RMH 4, MDApplicants 5) and History cycles (newest first 1..5) are a different concept and keep the
+  slots `--app-med-chart-1`..`-5`. `charts.test.tsx` holds both from `medschools.css`: every slot and every category
+  colour at least 3:1 on paper and ground in both modes, and every category with a fill. A component never writes a hex.
+  Dash and weight stay as the secondary cue. Text is always `--app-text` / `--app-text-muted`. The dataviz validator's
+  contrast check passes; its chroma, dark-lightness and CVD checks do not for these status hues (see "Phase B2 as built"
+  in the redesign plan).
 - **Card and legend (O7.2).** `ChartFrame` is a paper panel (`.medapp-chart`: `--app-surface`, 1px `--app-border`);
   caption, legend, plot, native `<details>` table. A legend (`ChartLegend`: a line swatch per series) is present for two
   or more series; the Activity category legend IS the toggle row (`CategoryToggles` passed as `legend`: aria-pressed
@@ -576,9 +581,9 @@ applications, 155 with an interview date), so we still hold fewer than Admit's p
   cycle" is `of`, not just the events we hold; with another source's figures it stays that source's own count (Admit's
   total is never put on them). Under the card, `ui/InterviewTimeline.tsx` draws when earlier cycles wrapped up: the
   History overlay (`CycleOverlay` with `share`) with each finished cycle as the share (0 to 100%) of ITS OWN total
-  reached by each date (`engine/wrap-up.ts`: cycles under `WRAP_UP_MIN_TOTAL` reports and the cycle in progress are
-  left out; one source, never summed), and a line naming the typical date half and 90% were out. Nothing is drawn with
-  no qualifying earlier cycle.
+  reached by each date (`engine/wrap-up.ts`: cycles under `WRAP_UP_MIN_TOTAL` reports and the cycle in progress are left
+  out; one source, never summed), and a line naming the typical date half and 90% were out. Nothing is drawn with no
+  qualifying earlier cycle.
 - **Admit's `*_pct` are fractions.** `SchoolStatsDto.applicationToInterviewPct` / `interviewToAcceptancePct` are stored
   and sent as published (0.26 is 26%); the page formats them with `Intl` `style: 'percent'`, the Q&A facts say the
   percent (`pctOf` in `engine/qa/facts.ts`).
@@ -786,18 +791,18 @@ nothing). Plan: `docs/superpowers/plans/2026-11-23-rmh-medschool-phase6-ai-qa.md
 Spec `docs/superpowers/specs/2026-11-30-med-interview-flows-design.md`, plan
 `docs/superpowers/plans/2026-11-30-med-interview-flows.md`. "Members who interviewed here also reported an interview at
 ..." on the Interviews overview (`ui/FlowsSection.tsx`, a Sankey in `ui/charts/FlowSankey.tsx`, the same numbers in a
-table, the school's outcome mix (accepted, waitlisted, rejected among members who interviewed there, latest decision
-per member, each at the floor) and a week-by-week count), Admit.org only (never summed with another source).
+table, the school's outcome mix (accepted, waitlisted, rejected among members who interviewed there, latest decision per
+member, each at the floor) and a week-by-week count), Admit.org only (never summed with another source).
 
 - **Pseudonym.** `admitPersonKey(personSecret, userId)` (`scrape/adapters/admit/member-key.ts`) is
   `hash(ADMIT:person:<id>)` under `personSecretOf(env)` (`scrape/person-secret.ts`): `MEDSCHOOLS_PERSON_SECRET` when set
   (16+ characters), else DERIVED from `MEDSCHOOLS_DEDUPE_SECRET` by a keyed hash of a fixed label (owner 2026-12-01: set
   nothing; the derived value is a different value from every other key and is never stored; a dedupe secret too short
-  means no person rows). `HistoryEvent.personKey` carries it out of the adapter like `keyFor`:
-  the id is never stored, logged or returned. `med_cycle_event`, `dedupeHash` and first-report-wins are untouched.
-- **Table.** `MedAdmitPersonEvent` (`med_admit_person_event`, migration `20270107090000_medschools_person_events`):
-  one row per (`personHash`, school, cycle year, event type) for interviews and decisions (acceptance, waitlist,
-  rejection, withdrawal; never a secondary or a hold), earliest day wins, no relation to any event or member table.
+  means no person rows). `HistoryEvent.personKey` carries it out of the adapter like `keyFor`: the id is never stored,
+  logged or returned. `med_cycle_event`, `dedupeHash` and first-report-wins are untouched.
+- **Table.** `MedAdmitPersonEvent` (`med_admit_person_event`, migration `20270107090000_medschools_person_events`): one
+  row per (`personHash`, school, cycle year, event type) for interviews and decisions (acceptance, waitlist, rejection,
+  withdrawal; never a secondary or a hold), earliest day wins, no relation to any event or member table.
   `commitAdmitEvents` writes it for every candidate with a `personKey` (`scrape/person-events.ts`), so the live feed's
   new-member history, `admit-history` and `admit-school-results` all feed it. The history job prunes rows older than the
   current and two prior cycle years.
@@ -807,9 +812,10 @@ per member, each at the floor) and a week-by-week count), Admit.org only (never 
   secret, or the dedupe secret it is derived from, orphans the stored pseudonyms: clear `med_admit_person_event`,
   `med_admit_person_profile` and `med_admit_member.personAt` / `personProfileAt` together.
 - **Floor and rounding.** `engine/flows.ts`: `FLOW_K_FLOOR` is the site's one `K_FLOOR` (3, owner 2026-11-30, it was 4
-  at first) distinct people for a base, an edge, a week or an outcome. The API shows base and member counts exact up to 20, then rounded down to a multiple
-  of 5 (`shownCount`), and percentages are whole numbers of the true base. A pair of 3 of 4 members still says a lot
-  about a small group; raise `K_FLOOR` (every public read follows it) if that is too thin.
+  at first) distinct people for a base, an edge, a week or an outcome. The API shows base and member counts exact up to
+  20, then rounded down to a multiple of 5 (`shownCount`), and percentages are whole numbers of the true base. A pair of
+  3 of 4 members still says a lot about a small group; raise `K_FLOOR` (every public read follows it) if that is too
+  thin.
 - **Endpoint.** `GET /api/medschools/schools/$slug/flows?cycle=` (`getSchoolFlows` in `api/read.server.ts`): anonymous,
   public cache, aggregates only (no person key, row or per-person order); `base: null` under the floor. The site's
   current cycle when `cycle` is absent.
@@ -820,15 +826,15 @@ per member, each at the floor) and a week-by-week count), Admit.org only (never 
 ## Cohort timelines (owner 2026-12-01)
 
 Spec `docs/superpowers/specs/2026-12-01-med-cohort-timelines-design.md`, plan
-`docs/superpowers/plans/2026-12-01-med-cohort-timelines.md`. The Interviews overview's flows section is "People like you":
-the Admit members nearest the signed-in viewer who interviewed at this school, as aggregates. Individual captured
+`docs/superpowers/plans/2026-12-01-med-cohort-timelines.md`. The Interviews overview's flows section is "People like
+you": the Admit members nearest the signed-in viewer who interviewed at this school, as aggregates. Individual captured
 profiles are admin-only. Members never see a profile, a card, a rank or a score.
 
-- **The group.** `engine/similarity.ts` (pure): `score(viewer, candidate)` from interview-school overlap (Jaccard), program,
-  interview timing on shared schools (days of cycle, capped at 30) and GPA and MCAT closeness where both sides have
-  them; `nearest()` returns the best `COHORT_K = 30` with a positive score, or `null` under `COHORT_MIN = 5`. Always a
-  fixed-size group, never "everyone matching a filter", so typing a tracker cannot narrow it to one person. Ties break on
-  a keyed hash; no order or score is ever returned.
+- **The group.** `engine/similarity.ts` (pure): `score(viewer, candidate)` from interview-school overlap (Jaccard),
+  program, interview timing on shared schools (days of cycle, capped at 30) and GPA and MCAT closeness where both sides
+  have them; `nearest()` returns the best `COHORT_K = 30` with a positive score, or `null` under `COHORT_MIN = 5`.
+  Always a fixed-size group, never "everyone matching a filter", so typing a tracker cannot narrow it to one person.
+  Ties break on a keyed hash; no order or score is ever returned.
 - **The endpoint.** `GET /api/medschools/me/cohort?school=&cycle=` (`api/cohort.server.ts`, `getCohort`): signed in,
   write-tier rate limit, no `cache`. The viewer is the caller (tracker: program, applied schools, interview milestone
   days of cycle; `statsForBuilder`: GPA, MCAT); candidates are the members with an interview at the page school. It
@@ -837,54 +843,56 @@ profiles are admin-only. Members never see a profile, a card, a rank or a score.
   the ONE module where the tracker, the private stats and the person tables meet.
 - **Capture.** `adapters/admit/profile-fields.ts`: `MEDSCHOOLS_ADMIT_PROFILE_FIELDS` (comma list of plain scalar field
   names, empty by default) is added to the profile query after `md_phd`; names containing `user`, `name`, `avatar`,
-  `image`, `url`, `link`, `email`, `phone`, `address`, `handle`, `admit_score`, `token` or `password`, or ending `_id`, are
-  refused. A field Admit does not have would turn every profile lookup into a GraphQL error, so the list stays empty
+  `image`, `url`, `link`, `email`, `phone`, `address`, `handle`, `admit_score`, `token` or `password`, or ending `_id`,
+  are refused. A field Admit does not have would turn every profile lookup into a GraphQL error, so the list stays empty
   until the owner has reviewed the schema job. `stripIdentifiers` removes the same keys at any depth, drops string
   values that look like a URL, email or `@handle`, and fails closed (null) on a non-object, a value over 2000
-  characters, depth over 4 or more than 16 KB. `statsOf` range-checks GPA (0 to 4) and MCAT (472 to 528).
-  Capture is ON unless `MEDSCHOOLS_PERSON_PROFILE_ENABLED=false`; it needs a person secret (derived by default) and a field
-  list. A circuit breaker in the client (`extrasDisabled`) retries a refused extended query once with the base query and
-  drops the extras after three such refusals in a row, so a bad field can never stop the history and live jobs; the jobs
-  log a warning when it trips. The live
-  feed's new-member lookup and `admit-history` write `MedAdmitPersonProfile` (`personHash` key, `program`, `cycleYear`,
-  `gpa`, `mcat`, `profile` JSON, `fetchedAt`; migration `20270108090000_medschools_person_profile`, no relation to any
-  table). `MedAdmitMember.personProfileAt` stamps a member so `admit-history` refetches each already-ingested member once
-  when capture is first turned on. Never stored, anywhere: raw ids, names, usernames, avatars or images, links, emails,
-  handles, `admit_score`. Sensitive categories (race, gender, disability, citizenship, religion, income), if the profile
-  has them, are only stored if listed in the fields; they never feed matching.
-- **Schema job and automatic field list (owner 2026-12-01: nothing to set).** `scrape/run-admit-profile-schema.ts` sends ONE
-  introspection request (`INTROSPECT_PROFILE`) through the polite host, parsed by `adapters/admit/introspect.ts`, and
-  stores every field of the profile type on a `med_source_run` row (job `admit-profile-schema`, `stats.fields`: name, type,
-  `keep` (a plain scalar or enum with a non-identifying name), `auto` (`keep` and not a sensitive category, by whole word:
-  race, ethnicity, gender, disability, citizenship, religion, income, first-gen, fee assistance, URM ...) and a reason). The
-  worker runs it by itself at start while capture is on, there is a person key, no explicit field list and no OK run yet
-  (`admitProfileSchemaOwed`; a failed run is retried at the next start), and each live and history tick reads the newest OK
-  run's `auto` fields (`loadAutoProfileFields`, re-checked against the identifier rules) when `MEDSCHOOLS_ADMIT_PROFILE_FIELDS`
-  is empty. Sensitive fields are captured only if listed by hand. If Admit has introspection off the run fails and capture
-  stays off (nothing breaks); the owner then lists fields by hand. `MEDSCHOOLS_ADMIT_PROFILE_SCHEMA=1` forces a re-run at
-  the next start. A member is stamped `personProfileAt` only once their profile is stored or Admit hides it; a refused
-  extended query leaves them unstamped, and when the breaker trips `markProfilesBroken` stops every job asking settled
-  members for profiles for a day (or until the worker restarts), so a broken list never burns the daily lookup quota.
+  characters, depth over 4 or more than 16 KB. `statsOf` range-checks GPA (0 to 4) and MCAT (472 to 528). Capture is ON
+  unless `MEDSCHOOLS_PERSON_PROFILE_ENABLED=false`; it needs a person secret (derived by default) and a field list. A
+  circuit breaker in the client (`extrasDisabled`) retries a refused extended query once with the base query and drops
+  the extras after three such refusals in a row, so a bad field can never stop the history and live jobs; the jobs log a
+  warning when it trips. The live feed's new-member lookup and `admit-history` write `MedAdmitPersonProfile`
+  (`personHash` key, `program`, `cycleYear`, `gpa`, `mcat`, `profile` JSON, `fetchedAt`; migration
+  `20270108090000_medschools_person_profile`, no relation to any table). `MedAdmitMember.personProfileAt` stamps a
+  member so `admit-history` refetches each already-ingested member once when capture is first turned on. Never stored,
+  anywhere: raw ids, names, usernames, avatars or images, links, emails, handles, `admit_score`. Sensitive categories
+  (race, gender, disability, citizenship, religion, income), if the profile has them, are only stored if listed in the
+  fields; they never feed matching.
+- **Schema job and automatic field list (owner 2026-12-01: nothing to set).** `scrape/run-admit-profile-schema.ts` sends
+  ONE introspection request (`INTROSPECT_PROFILE`) through the polite host, parsed by `adapters/admit/introspect.ts`,
+  and stores every field of the profile type on a `med_source_run` row (job `admit-profile-schema`, `stats.fields`:
+  name, type, `keep` (a plain scalar or enum with a non-identifying name), `auto` (`keep` and not a sensitive category,
+  by whole word: race, ethnicity, gender, disability, citizenship, religion, income, first-gen, fee assistance, URM ...)
+  and a reason). The worker runs it by itself at start while capture is on, there is a person key, no explicit field
+  list and no OK run yet (`admitProfileSchemaOwed`; a failed run is retried at the next start), and each live and
+  history tick reads the newest OK run's `auto` fields (`loadAutoProfileFields`, re-checked against the identifier
+  rules) when `MEDSCHOOLS_ADMIT_PROFILE_FIELDS` is empty. Sensitive fields are captured only if listed by hand. If Admit
+  has introspection off the run fails and capture stays off (nothing breaks); the owner then lists fields by hand.
+  `MEDSCHOOLS_ADMIT_PROFILE_SCHEMA=1` forces a re-run at the next start. A member is stamped `personProfileAt` only once
+  their profile is stored or Admit hides it; a refused extended query leaves them unstamped, and when the breaker trips
+  `markProfilesBroken` stops every job asking settled members for profiles for a day (or until the worker restarts), so
+  a broken list never burns the daily lookup quota.
 - **Admin viewer.** `GET /api/admin/medschools/person-profiles` (50 a page: hash prefix, program, cycle, interview and
   decision counts; no profile, no stats, no full hash) and `.../$hash` (the stored profile, GPA, MCAT and the person's
   events), both `auth: 'admin'`, never cached, addressed by the first 16 hex characters of the pseudonym (an ambiguous
   prefix is a 409). Each detail read writes one `logAdminAction` (`medschools.person-profile.view`, target the prefix).
   No export. The panel is the "Profiles" tab of `/admin/medschools` (`PersonProfilesPanel.tsx`; it never re-reads a
   detail in the background, because each read is logged).
-- **UI and phones.** `ui/FlowsSection.tsx` (public flows always; `me/cohort` too when signed in, shown when it is `you`),
-  `ui/FlowList.tsx` (ranked rows: school, share, a bar, members and the median gap in words), `ui/OtherSchoolsCard.tsx`
-  (the long list as a labelled, focusable region that scrolls inside itself: `min(24rem, 60dvh)`, `overscroll-behavior:
-  contain`, a sticky header) and `ui/charts/FlowSankey.tsx` (drawn at about its shown size so text stays 12px or more).
-  Under 600px the Sankey is not drawn and the rows are the figure; from 900px the Sankey and the card sit side by side.
-  The Sankey stays left to right in Arabic like the other charts (start-anchored SVG text would otherwise run back over
-  its bands). `pnpm exec tsx scripts/medschools/shot-flows.tsx [outDir]` (set `CHROMIUM_PATH` when the repo's Playwright
-  has no browser) renders the section with the real stylesheets and checks 390 and 1280 wide, Day, Night and RTL: no
-  sideways scroll, rows at least 44px, text at least 12px as drawn, the Sankey absent on a phone, labels clear of
-  their bands, the card scrolls. It found the RTL overlap.
-- **What remains true.** Members see aggregates over 30 or more, every cell floored at 3 and rounded above 20. The stored
-  profile is far more identifying than that (stats, timeline, free text): it is pseudonymous, not anonymous, readable
-  only by admins one at a time and logged. A rare school combination in a small group, and many accounts running many
-  probes, are the residual member-facing risks. Do not write the claim stronger than that.
+- **UI and phones.** `ui/FlowsSection.tsx` (public flows always; `me/cohort` too when signed in, shown when it is
+  `you`), `ui/FlowList.tsx` (ranked rows: school, share, a bar, members and the median gap in words),
+  `ui/OtherSchoolsCard.tsx` (the long list as a labelled, focusable region that scrolls inside itself:
+  `min(24rem, 60dvh)`, `overscroll-behavior: contain`, a sticky header) and `ui/charts/FlowSankey.tsx` (drawn at about
+  its shown size so text stays 12px or more). Under 600px the Sankey is not drawn and the rows are the figure; from
+  900px the Sankey and the card sit side by side. The Sankey stays left to right in Arabic like the other charts
+  (start-anchored SVG text would otherwise run back over its bands).
+  `pnpm exec tsx scripts/medschools/shot-flows.tsx [outDir]` (set `CHROMIUM_PATH` when the repo's Playwright has no
+  browser) renders the section with the real stylesheets and checks 390 and 1280 wide, Day, Night and RTL: no sideways
+  scroll, rows at least 44px, text at least 12px as drawn, the Sankey absent on a phone, labels clear of their bands,
+  the card scrolls. It found the RTL overlap.
+- **What remains true.** Members see aggregates over 30 or more, every cell floored at 3 and rounded above 20. The
+  stored profile is far more identifying than that (stats, timeline, free text): it is pseudonymous, not anonymous,
+  readable only by admins one at a time and logged. A rare school combination in a small group, and many accounts
+  running many probes, are the residual member-facing risks. Do not write the claim stronger than that.
 - **Pins.** `api/flows-privacy.server.test.ts` (who may name the person tables, that only the admin module reads the
   profile body, that the cohort loader selects only `personHash`, `program`, `gpa`, `mcat` from a profile),
   `engine/schema.test.ts` (the table's columns), `api/person-profiles-admin.server.test.ts` (admin-only routes, no full
@@ -1335,10 +1343,10 @@ while open, so "Add to list" is its one ink primary. Endpoints `POST me/lists/im
   (idle, answered). It hosts the fake DeepSeek of `testing/integration/lib/fake-deepseek.ts` itself, so the app must be
   started with `DEEPSEEK_API_KEY=integration-fake DEEPSEEK_BASE_URL=http://127.0.0.1:7798/v1` and
   `RATE_LIMIT_MULTIPLIER=50`, and `DATABASE_URL` must name the scratch database (it clears and plants the member's
-  `ai_usage` rows). It asserts no sideways scroll and 44 px controls, and reports (without failing) content that
-  draws a shadow, gradient, filter or backdrop filter. Without the flag only the signed-out and idle pages run. It found that the
-  grounding validator dropped every sentence naming "Admit.org" (a domain-shaped source name); a domain is now allowed
-  when it is in our own fact text.
+  `ai_usage` rows). It asserts no sideways scroll and 44 px controls, and reports (without failing) content that draws a
+  shadow, gradient, filter or backdrop filter. Without the flag only the signed-out and idle pages run. It found that
+  the grounding validator dropped every sentence naming "Admit.org" (a domain-shaped source name); a domain is now
+  allowed when it is in our own fact text.
 - i18n: namespace `medschools`; new keys carry a prefix (`index-`, `live-`, `school-`, `chart-`, `event-`, `program-`,
   `source-`); the hub row's two strings are `nav-rmh-medschools` and `services-medschools-desc` in `feed`.
 
@@ -1379,38 +1387,37 @@ while open, so "Add to list" is its one ink primary. Endpoints `POST me/lists/im
   "Search" below), `state` and `types`.
 - **Search (owner 2026-12-04).** The index, the live page (`?q=`, a box first in its toolbar, 250 ms debounce) and the
   rail share one matcher, `engine/school-search.ts` (pure, client-safe): every word typed must match a word or the start
-  of one in any name the school goes by (registry, alias keys, the curated `SEARCH_TERMS`: Pritzker, Geffen, WashU,
-  UTSW ...), its city, state code or name or degree; or its initials ("UCLA", "HMS", "TUSM" with the school suffixes);
-  or "U" plus a name word ("UPenn"); or a word with one typo from five letters, two from eight. Generic words
-  ("university", "school", "of") are skipped; one or two letters match only a whole word, a code or initials.
-  `searchSchools` keeps only the best tier reached (exact, prefix, loose), so a typo widens only when nothing matches as
-  typed. The live reader resolves `q` to school ids with it (`schoolIdsMatching`). The list import keeps the stricter
-  `schoolMatches` (`engine/school-names.ts`), which must name one school. Tests: `engine/school-search.test.ts` runs the
-  real registry.
+  of one in any name the school goes by (registry, alias keys, the curated `SEARCH_TERMS`: Pritzker, Geffen, WashU, UTSW
+  ...), its city, state code or name or degree; or its initials ("UCLA", "HMS", "TUSM" with the school suffixes); or "U"
+  plus a name word ("UPenn"); or a word with one typo from five letters, two from eight. Generic words ("university",
+  "school", "of") are skipped; one or two letters match only a whole word, a code or initials. `searchSchools` keeps
+  only the best tier reached (exact, prefix, loose), so a typo widens only when nothing matches as typed. The live
+  reader resolves `q` to school ids with it (`schoolIdsMatching`). The list import keeps the stricter `schoolMatches`
+  (`engine/school-names.ts`), which must name one school. Tests: `engine/school-search.test.ts` runs the real registry.
 - **When results arrive.** `GET /schools/$slug/arrivals`: weekday and Eastern-hour counts and per-cycle first and median
   report days, aggregated in SQL from ADMIT and SDN events with an exact time (SDN midnights are day-only and excluded).
-  Aggregates only; a cycle needs 3 events; the arrays are empty (and the section hidden) under 10 events.
-  `occurredAt` is a `timestamp` without zone that holds UTC, so a zone conversion is
+  Aggregates only; a cycle needs 3 events; the arrays are empty (and the section hidden) under 10 events. `occurredAt`
+  is a `timestamp` without zone that holds UTC, so a zone conversion is
   `("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE <zone>`; a single `AT TIME ZONE <zone>` reads the UTC value as that
   zone's wall clock (until 2026-12-04 the hour chart and the typical dates were 8 to 10 hours late because of it).
 - **Favorite times (owner 2026-12-04).** The Interviews overview's "Favorite times" (`ui/ReleaseTimesSection.tsx`, under
   the interview card and timeline): for each result type (interview invite first, then secondary, acceptance, waitlist,
   rejection, hold; never withdrawn, the applicant's own act), the time of day reports usually arrive, as one time
   ("Around 2:05 PM") or a range ("2:00 – 2:40 PM", "most around 2:20 PM"), with its share of reports and the number of
-  days it was seen on; "No favorite time" when the reports are spread through the day; a type with too few is left
-  out, and the section is hidden when every type is. `GET /schools/$slug/release-times?program=` (`getReleaseTimes`):
-  ADMIT and SDN events with an exact time, the current cycle and the two before (`RELEASE_CYCLES`), grouped by day and
-  minute on the school's clock (`releaseZoneOf`: the state's main zone; only daylight saving matters, since the page
-  converts), then `estimateReleaseTimes` (`engine/release-times.ts`, pure). **The model, for noisy self-reports:** each
-  report weighs `1/sqrt(reports that day)` (one wave day cannot outvote a habit); a wrapped Gaussian KDE on the
-  1440-minute circle (bandwidth `60 * n_eff^(-1/5)` clamped to 10-30 min); its 50% highest-density region marks the
-  bulk (longer than 6 hours: `spread`); each region stretch is grown while the density is at least a quarter of its own
-  peak (so an hour-long release is not read as its middle half), and the window is the shortest interval holding 80% of
-  the reports inside (the shorth). A window needs 3 reports (`K_FLOOR`) on 2 days and 10% of the type's reports; at most
-  3 per type; 10 timed reports on 2 days before anything is estimated (`thin`). The response is windows and counts only
-  (minutes of the day in `zone`), never one report's time; the same minute-level times are public one by one on the
-  live feed anyway. **Local time:** the server and the hydrating render print the school's clock with its zone named;
-  after hydration every time is converted on today's date (so daylight saving is today's) to the reader's own zone
+  days it was seen on; "No favorite time" when the reports are spread through the day; a type with too few is left out,
+  and the section is hidden when every type is. `GET /schools/$slug/release-times?program=` (`getReleaseTimes`): ADMIT
+  and SDN events with an exact time, the current cycle and the two before (`RELEASE_CYCLES`), grouped by day and minute
+  on the school's clock (`releaseZoneOf`: the state's main zone; only daylight saving matters, since the page converts),
+  then `estimateReleaseTimes` (`engine/release-times.ts`, pure). **The model, for noisy self-reports:** each report
+  weighs `1/sqrt(reports that day)` (one wave day cannot outvote a habit); a wrapped Gaussian KDE on the 1440-minute
+  circle (bandwidth `60 * n_eff^(-1/5)` clamped to 10-30 min); its 50% highest-density region marks the bulk (longer
+  than 6 hours: `spread`); each region stretch is grown while the density is at least a quarter of its own peak (so an
+  hour-long release is not read as its middle half), and the window is the shortest interval holding 80% of the reports
+  inside (the shorth). A window needs 3 reports (`K_FLOOR`) on 2 days and 10% of the type's reports; at most 3 per type;
+  10 timed reports on 2 days before anything is estimated (`thin`). The response is windows and counts only (minutes of
+  the day in `zone`), never one report's time; the same minute-level times are public one by one on the live feed
+  anyway. **Local time:** the server and the hydrating render print the school's clock with its zone named; after
+  hydration every time is converted on today's date (so daylight saving is today's) to the reader's own zone
   (`ui/release-times.ts`: `instantOfMinute`, `formatRange` without dates across midnight, times to the nearest 5
   minutes).
 - **Interviews** has `?itab=overview|questions|format`; Overview compares reported invites with Admit's yearly interview

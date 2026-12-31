@@ -11,12 +11,19 @@ import { localizedPaths } from '@/lib/i18n/localized-paths';
 import { URL_LOCALES } from '@/lib/i18n/url-locale';
 import { ICONS_FILE, renderIcons } from '@/scripts/web-rs/icons.mjs';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
+import { LEGACY_REDIRECTS as DEEPLINK_REDIRECTS } from '@/lib/deeplink/site';
+import { LEGACY_REDIRECTS } from '@/lib/route/legacy-redirects';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const UI = join(ROOT, 'web-rs/crates/ui/src');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
 
-const sources = readdirSync(UI, { recursive: true, encoding: 'utf8' })
+// The med pages are a crate of their own (web-rs/crates/med); their files are named from the UI crate's folder.
+const MED = '../../med/src';
+const sources = [UI, join(UI, MED)]
+  .flatMap((dir) =>
+    readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((file) => (dir === UI ? file : join(MED, file))),
+  )
   .filter((file) => file.endsWith('.rs'))
   // Unit tests make up words of their own, and comments give examples.
   .map((file) => ({
@@ -134,7 +141,7 @@ describe('the Rust pages', () => {
     );
     expect(files).toContain('components/explore/nebula/nebula.css');
     const [image, ci] = [read('Dockerfile'), read('.github/workflows/ci-checks.yml')];
-    const copies = image.split('\n').filter((line) => /^COPY (app|components|lib)\//.test(line));
+    const copies = image.split('\n').filter((line) => /^COPY (app|components|lib|data)\//.test(line));
     expect(files.filter((path) => !copies.some((line) => line.split(' ').includes(path)))).toEqual([]);
     expect(files.filter((path) => !ci.includes(`\n            /${path}\n`))).toEqual([]);
     // The two stages that compile the pages take them on from the stage that copied them.
@@ -143,5 +150,20 @@ describe('the Rust pages', () => {
       const body = image.split(new RegExp(`^FROM \\S+ AS ${stage}$`, 'm'))[1]!.split(/^FROM /m)[0]!;
       expect(folders.filter((folder) => !body.includes(`COPY --from=rust-planner /src/${folder} `))).toEqual([]);
     }
+  });
+
+  it('send old addresses where React sends them', () => {
+    const rust = read('web-rs/crates/ui/src/pages/moved.rs');
+    const table = (name: string) =>
+      Object.fromEntries(
+        [
+          ...rust
+            .split(`const ${name}:`)[1]!
+            .split('];')[0]!
+            .matchAll(/\("([^"]+)", "([^"]+)"\)/g),
+        ].map((m) => [m[1], m[2]]),
+      );
+    expect(table('MOVED')).toEqual(LEGACY_REDIRECTS);
+    expect(table('DEEPLINK')).toEqual(DEEPLINK_REDIRECTS);
   });
 });

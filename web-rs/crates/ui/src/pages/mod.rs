@@ -30,6 +30,7 @@ mod create_personas;
 mod create_submit;
 mod credits;
 mod daily_connections;
+mod deadlock;
 mod deck;
 mod developer;
 mod developer_explorer;
@@ -74,6 +75,7 @@ mod meet;
 mod messages;
 mod mjify;
 mod moment;
+mod moved;
 mod museum;
 mod news;
 mod news_article;
@@ -302,12 +304,10 @@ pub static PAGES: &[Page] = &[
         route: "/_site/blog/$slug",
         kept: Kept::Shortly,
         script: true,
-        parts: &["blog"],
+        parts: &["blog", "story"],
         asks: Some(blog::asks),
-        data: Some("feed"),
+        data: Some("blog-page"),
         sheet: Some(include_str!("../../sheets/blog.css")),
-        // A member's page has highlights, notes, follows and the composer.
-        visitors_only: true,
         draw: blog::page,
         ..PAGE
     },
@@ -2048,6 +2048,20 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/elections/calendar",
+        route: "/elections/calendar",
+        title: "Poll Closings & Calendar | RMH Elections",
+        description: "When the last polls close in every state, Eastern time, and every primary, runoff and special election of the year.",
+        script: true,
+        parts: &["elections"],
+        bare: true,
+        asks: Some(elections::asks),
+        then: Some(elections::calendar_then),
+        data: Some("elections"),
+        draw: elections::calendar,
+        ..PAGE
+    },
+    Page {
         path: "/elections/methodology",
         route: "/elections/methodology",
         title: "Methodology | RMH Elections",
@@ -2056,7 +2070,20 @@ pub static PAGES: &[Page] = &[
         parts: &["elections"],
         bare: true,
         asks: Some(elections::asks),
+        data: Some("elections"),
         draw: elections::methodology,
+        ..PAGE
+    },
+    // The microsite's not-found page; after the pages it has, and None for those React draws.
+    Page {
+        path: "/elections/:section",
+        route: "/elections/404",
+        title: "Not found | RMH Elections",
+        description: "",
+        script: true,
+        parts: &["elections"],
+        bare: true,
+        draw: elections::not_found,
         ..PAGE
     },
     Page {
@@ -3610,14 +3637,6 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             Some((307, ["/builds/", &path["/user-builds/".len()..]].concat()))
         }
         "/psychology" => to(307, "/rmh-research/psychology"),
-        // RMH Research (app/routes/rmh-research/{credits,archive}.tsx). An archive address with a search term is
-        // React's, which carries the term over as its router writes it.
-        "/rmh-research/credits" => to(301, "/rmh-research/sources#credits"),
-        "/rmh-research/archive"
-            if !query.unwrap_or_default().split('&').any(|part| part == "q" || part.starts_with("q=")) =>
-        {
-            to(301, "/rmh-research/search")
-        }
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {
             let tab = tab().filter(|tab| SERVICE_TABS.contains(&tab.as_str()))?;
@@ -3647,7 +3666,7 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             };
             Some((307, to_path))
         }
-        _ => None,
+        path => moved::moved(path, query),
     }
 }
 
@@ -3741,6 +3760,21 @@ impl Page {
         missing.markup(address, &Answers::default(), reader, false, false)
     }
 
+    /// The whole page when it cannot be drawn: the site's frame, a word and "Try again". Its head says nothing of the
+    /// page it stands for, so an admin address tells nobody anything.
+    pub fn broken(&self, address: &Address, reader: Reader) -> Option<Body> {
+        let missing = Page { draw: failed, bare: self.bare, ..PAGE };
+        let head = Head {
+            title: "Something went wrong | RMH Studios".to_owned(),
+            description: "We could not load this page. Try again, or head back home.".to_owned(),
+            path: address.path.to_string(),
+            noindex: true,
+            ..Head::default()
+        };
+        let body = missing.markup(address, &Answers::default(), reader, !self.bare, false)?;
+        Some(Body { head: Some(head), status: 503, ..body })
+    }
+
     /// One of [`PARTS`]: what is drawn and nothing around it.
     pub fn part(&self, address: &Address, answers: &Answers, reader: Reader) -> Option<Body> {
         self.markup(address, answers, reader, false, false)
@@ -3811,6 +3845,40 @@ pub(super) fn not_there(address: &Address) -> Option<Drawn> {
     let said = t.s("astray-missing-body", "It may have moved or been removed.");
     let view = drawn(crate::ui::astray::astray(crate::ui::astray::Kind::Missing, title, said, None))?;
     Some(view.with_head(head).with_status(404))
+}
+
+/// In place of the app's own "not found", for a browser that asked for a page (`Site::answer`). Not in [`PAGES`]: it
+/// has no address of its own.
+pub static NOWHERE: Page = Page {
+    path: "/not-found",
+    // Any page in the site's frame: its sheets are the frame's.
+    route: "/_site/privacy",
+    title: "Page not found | RMH Studios",
+    description: "Nothing is at this address. It may have moved or been removed.",
+    draw: nowhere,
+    ..PAGE
+};
+
+fn nowhere(address: &Address, _: &Answers) -> Option<Drawn> {
+    let t = use_t("c-ui");
+    let head = Head {
+        title: NOWHERE.title.to_owned(),
+        description: NOWHERE.description.to_owned(),
+        path: address.path.to_string(),
+        noindex: true,
+        no_canonical: true,
+        ..Head::default()
+    };
+    Some(
+        drawn(crate::ui::astray::astray(
+            crate::ui::astray::Kind::Missing,
+            t.s("astray-missing-title", "Nothing is at this address"),
+            t.s("astray-missing-body", "It may have moved or been removed."),
+            None,
+        ))?
+        .with_head(head)
+        .with_status(404),
+    )
 }
 
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
@@ -3940,7 +4008,8 @@ mod tests {
         let credits = Some((301, "/rmh-research/sources#credits".to_owned()));
         assert_eq!(to("/rmh-research/credits", None), credits);
         assert_eq!(to("/rmh-research/archive", Some("x=1")), Some((301, "/rmh-research/search".to_owned())));
-        assert_eq!(to("/rmh-research/archive", Some("q=sleep")), None);
+        let asked = Some((301, "/rmh-research/search?q=sleep".to_owned()));
+        assert_eq!(to("/rmh-research/archive", Some("q=sleep")), asked);
     }
 
     #[test]

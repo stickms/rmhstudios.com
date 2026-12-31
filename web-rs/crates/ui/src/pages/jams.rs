@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::arena::{head, viewer};
+use super::arena::{head, onward, sign_in, vacant, viewer};
 use super::jam_admin::{self, Editable, Group};
 use super::jam_team::{self, Member};
 use super::{Answers, Drawn, Head, Said, drawn};
@@ -54,11 +54,15 @@ pub(super) fn asks(_: &Address) -> Vec<String> {
 }
 
 pub(super) fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
-    let admin = viewer().user.is_some_and(|u| u.is_admin);
+    let user = viewer().user;
+    let signed_in = user.is_some();
+    let admin = user.is_some_and(|u| u.is_admin);
     let found: List = answers.found(0)?;
     let t = use_t("f-competitive");
     let title = use_t("site").s("jams-title", "Game jams");
     let none = found.jams.is_empty();
+    // One jam: the stages under it, with the one it is at marked.
+    let at = (found.jams.len() == 1).then(|| found.jams[0].phase.clone());
     let cards = found
         .jams
         .into_iter()
@@ -85,11 +89,44 @@ pub(super) fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
             {head(title.to_owned())}
             <div class="ar-live">
                 {admin.then(jam_admin::create)}
-                {none.then(|| view! { <p class="ar-empty" data-slot="empty-state">{t.s("jam-none", "No game jams yet. Check back soon.")}</p> })}
+                {none.then(|| vacant(
+                    t.s("jam-vacant", "The jam clock is not running"),
+                    t.s("jam-none-2", "No game jams yet. A jam has a secret theme, a deadline to ship a build, then ratings from the community."),
+                    if signed_in {
+                        onward("/create", t.s("jam-vacant-create", "Make a build in Create")).into_any()
+                    } else {
+                        sign_in("/jams").into_any()
+                    },
+                    clock(),
+                ))}
                 <ul class="ar-jams">{cards}</ul>
+                {at.map(|phase| stages(Some(&phase)))}
             </div>
         </div>
     })
+}
+
+fn stages(current: Option<&str>) -> impl IntoView + use<> {
+    let steps = ["upcoming", "open", "rating", "done"]
+        .into_iter()
+        .map(|phase| {
+            let at = current == Some(phase);
+            view! {
+                <li aria-current=at.then_some("step")><span>{at.then(|| view! { <span aria-hidden="true">"● "</span> })}{phase_name(phase)}</span></li>
+            }
+        })
+        .collect_view();
+    view! { <ol class="ar-stages">{steps}</ol> }
+}
+
+/// A jam's clock before it is wound: the time to go, and the stages it will count down.
+fn clock() -> impl IntoView {
+    view! {
+        <div class="ar-clock">
+            <p class="ar-zero" dir="ltr" aria-hidden="true">"00:00:00"</p>
+            {stages(None)}
+        </div>
+    }
 }
 
 #[derive(Deserialize)]

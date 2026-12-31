@@ -1,6 +1,7 @@
 //! RMH Elections' microsite (`site/Layout.tsx`, `site/context.tsx`): the menu, the election switcher, the Briefing Room
-//! button, the count kept live in the bar, menu, footer and tab title, the alerts a reader asked for, and the string of
-//! /elections/methodology.
+//! button, the count kept live in the bar, menu, footer and tab title, the alerts a reader asked for, the string of
+//! /elections/methodology and the chart of /elections/calendar. What a page shows of the count beyond the chrome is
+//! asked for again from the server when it changes (`data-el-fresh`), so it is drawn in one place.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -11,11 +12,15 @@ use leptos::prelude::*;
 use serde::Deserialize;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{AudioContext, Element, Event, EventSource, HtmlElement, HtmlSelectElement, KeyboardEvent, MessageEvent};
+use wasm_bindgen_futures::JsFuture;
+use web_sys::{
+    AudioContext, Element, Event, EventSource, HtmlElement, HtmlSelectElement, HtmlTemplateElement, KeyboardEvent,
+    MessageEvent,
+};
 
 use super::dom::{all, find, set_attr};
 use super::{field, listen, motion, stay, storage, visible};
-use crate::calc::elections::{self as calc, AlertPrefs, Board, Words};
+use crate::calc::elections::{self as calc, AlertPrefs, Board, Words, night};
 use crate::dates::Moment;
 
 const PAPER: &str = "#ebebe6";
@@ -33,6 +38,7 @@ struct Config {
     now: f64,
     board: Board,
     words: Words,
+    print: String,
 }
 
 struct Page {
@@ -42,6 +48,8 @@ struct Page {
     words: Words,
     phase: RefCell<String>,
     board: RefCell<Board>,
+    /// The mark of what the page's live regions were drawn from.
+    print: RefCell<String>,
     /// The app's clock less this device's.
     skew: Cell<f64>,
     fetched: Cell<f64>,
@@ -54,14 +62,18 @@ struct Page {
 
 pub fn attach() {
     let Some(root) = document().query_selector(".el-root[data-el]").ok().flatten() else { return };
-    let Some(config) = root.get_attribute("data-el").and_then(|c| serde_json::from_str::<Config>(&c).ok()) else {
-        return;
-    };
     theme_color();
     menu(&root);
     switches(&root);
     bar_height(&root);
     string(&root);
+    presses(&root);
+    chart(&root);
+    arrange(&root, js_sys::Date::now());
+    // The not-found page has no count.
+    let Some(config) = root.get_attribute("data-el").and_then(|c| serde_json::from_str::<Config>(&c).ok()) else {
+        return;
+    };
 
     let page = Rc::new(Page {
         param: config.param,
@@ -76,6 +88,7 @@ pub fn attach() {
         title: document().title(),
         audio: RefCell::new(None),
         board: RefCell::new(config.board),
+        print: RefCell::new(config.print),
         root,
     });
     // The clock moves the days and the next closing; the count is asked for again when it is due.
@@ -125,7 +138,46 @@ impl Page {
                 page.title.clone()
             });
             page.show();
+            let print = calc::print(&response.snapshot);
+            if *page.print.borrow() != print && page.redraw().await {
+                *page.print.borrow_mut() = print;
+            }
         });
+    }
+
+    /// Asks for this page again and takes its live regions. False leaves them for the next count to try.
+    async fn redraw(&self) -> bool {
+        if all::<Element>(&self.root, "[data-el-fresh]").is_empty() {
+            return true;
+        }
+        let Some(html) = text(&window().location().href().unwrap_or_default()).await else { return false };
+        let Some(holder) =
+            document().create_element("template").ok().and_then(|t| t.dyn_into::<HtmlTemplateElement>().ok())
+        else {
+            return false;
+        };
+        holder.set_inner_html(&html);
+        for region in all::<Element>(&self.root, "[data-el-fresh]") {
+            let Some(name) = region.get_attribute("data-el-fresh") else { continue };
+            let selector = format!("[data-el-fresh={name}]");
+            let Ok(Some(new)) = holder.content().query_selector(&selector) else { continue };
+            if new.inner_html() == region.inner_html() {
+                continue;
+            }
+            // What has the focus is found again by what it is, after the swap.
+            let held = document()
+                .active_element()
+                .filter(|at| region.contains(Some(at)))
+                .and_then(|at| at.get_attribute("data-el-state"));
+            region.set_inner_html(&new.inner_html());
+            if let Some(held) = held
+                && let Some(again) = find::<HtmlElement>(&region, &format!("[data-el-state={held}]"))
+            {
+                let _ = again.focus();
+            }
+        }
+        arrange(&self.root, js_sys::Date::now() + self.skew.get());
+        true
     }
 
     fn show(&self) {
@@ -148,6 +200,7 @@ impl Page {
         if let Some(sources) = find::<Element>(&self.root, "[data-el-sources]") {
             put(&sources, &calc::sources(Some(&board), &self.words));
         }
+        tick(&self.root, now as f64);
         for item in all::<Element>(&self.root, "[data-el-download]") {
             set_attr(&item, "hidden", (!board.has_data()).then_some(""));
         }
@@ -200,6 +253,229 @@ impl Page {
             }
             let _ = note.start_with_when(at);
             let _ = note.stop_with_when(at + 0.25);
+        }
+    }
+}
+
+/// A document's text, as this reader is sent it.
+async fn text(url: &str) -> Option<String> {
+    let answer = JsFuture::from(window().fetch_with_str(url)).await.ok()?;
+    let answer: web_sys::Response = answer.unchecked_into();
+    if !answer.ok() {
+        return None;
+    }
+    JsFuture::from(answer.text().ok()?).await.ok()?.as_string()
+}
+
+/// The buttons that lead elsewhere: a state to its place on the map, a day to its election.
+fn presses(root: &Element) {
+    listen(root, "click", false, |event| {
+        let Some(at) = event.target().and_then(|at| at.dyn_into::<Element>().ok()) else { return };
+        if let Ok(Some(state)) = at.closest("[data-el-state]")
+            && let Some(postal) = state.get_attribute("data-el-state")
+        {
+            open_state(&postal);
+        } else if let Ok(Some(day)) = at.closest("[data-el-cycle]")
+            && let Some(cycle) = day.get_attribute("data-el-cycle")
+            && !day.has_attribute("disabled")
+            && let Some(url) = with_query("cycle", &cycle, &["race", "p"])
+        {
+            let _ = window().location().replace(&url);
+        }
+    });
+}
+
+/// The map page, open at the state.
+fn open_state(postal: &str) {
+    let Ok(here) = window().location().search() else { return };
+    let Ok(now) = web_sys::UrlSearchParams::new_with_str(&here) else { return };
+    let cycle = now.get("cycle");
+    stay::go(&crate::address::href("/elections/map", &[("cycle", cycle.as_deref()), ("state", Some(postal))]));
+}
+
+/// The closing chart's lines: hover and focus name the state below, and the arrows move between them.
+fn chart(root: &Element) {
+    let line = |event: &Event| {
+        event.target().and_then(|at| at.dyn_into::<Element>().ok()?.closest(".cl-line[data-el-state]").ok()?)
+    };
+    let point = |line: &Element, on: bool| {
+        set_attr(line, "data-hot", on.then_some("true"));
+        let Ok(Some(figure)) = line.closest("figure") else { return };
+        let Some(caption) = find::<Element>(&figure, "figcaption") else { return };
+        let words = if on { line.get_attribute("data-cap") } else { caption.get_attribute("data-hint") };
+        put(&caption, &words.unwrap_or_default());
+    };
+    for (name, on) in [("mouseover", true), ("mouseout", false), ("focusin", true), ("focusout", false)] {
+        listen(root, name, false, move |event| {
+            if let Some(line) = line(&event) {
+                point(&line, on);
+                if on {
+                    rove(&line);
+                }
+            }
+        });
+    }
+    listen(root, "keydown", false, move |event| {
+        let Some(at) = line(&event) else { return };
+        let Ok(Some(figure)) = at.closest("figure") else { return };
+        let lines = all::<Element>(&figure, ".cl-line[data-el-state]");
+        let Some(here) = lines.iter().position(|l| *l == at) else { return };
+        let to = match event.unchecked_ref::<KeyboardEvent>().key().as_str() {
+            "ArrowDown" => here + 1,
+            "ArrowUp" => here.saturating_sub(1),
+            "Home" => 0,
+            "End" => lines.len() - 1,
+            "Enter" | " " => {
+                event.prevent_default();
+                if let Some(postal) = at.get_attribute("data-el-state") {
+                    open_state(&postal);
+                }
+                return;
+            }
+            _ => return,
+        };
+        event.prevent_default();
+        if let Some(next) = lines.get(to.min(lines.len() - 1)) {
+            // An SVG group takes focus, though web-sys has no `focus` for it under this name.
+            if let Some(focus) = field(next, "focus").dyn_ref::<js_sys::Function>() {
+                let _ = focus.call0(next);
+            }
+        }
+    });
+}
+
+/// The one line of the chart Tab stops at.
+fn rove(line: &Element) {
+    let Ok(Some(figure)) = line.closest("figure") else { return };
+    for other in all::<Element>(&figure, ".cl-line[data-el-state]") {
+        set_attr(&other, "tabindex", Some(if other == *line { "0" } else { "-1" }));
+    }
+}
+
+/// What the server could not know: the room the chart has, and the reader's own clock.
+fn arrange(root: &Element, now: f64) {
+    if find::<Element>(root, ".cl-marey__scroll").is_some() {
+        lay_out(root);
+        let measured = root.clone();
+        let again = Closure::<dyn FnMut()>::new(move || lay_out(&measured));
+        if let Ok(observer) = web_sys::ResizeObserver::new(again.into_js_value().unchecked_ref()) {
+            for scroll in all::<Element>(root, ".cl-marey__scroll") {
+                observer.observe(&scroll);
+            }
+        }
+    }
+    if let Some(table) = find::<Element>(root, "[data-el-yours]") {
+        let template = table.get_attribute("data-el-yours").unwrap_or_default();
+        let options = js_sys::Object::new();
+        let _ = js_sys::Reflect::set(&options, &"hour".into(), &"numeric".into());
+        let _ = js_sys::Reflect::set(&options, &"minute".into(), &"2-digit".into());
+        for row in all::<Element>(&table, "[data-el-closes]") {
+            let Some(at) = row.get_attribute("data-el-closes").and_then(|iso| Moment::read(&iso)) else { continue };
+            let Some(cell) = find::<Element>(&row, ".el-closing__t > span") else { continue };
+            if find::<Element>(&cell, "[data-el-own]").is_some() {
+                continue;
+            }
+            // `toLocaleTimeString([], options)`: the browser's own language and time zone.
+            let date = js_sys::Date::new(&JsValue::from_f64(at.ms() as f64));
+            let time = field(&date, "toLocaleTimeString")
+                .dyn_ref::<js_sys::Function>()
+                .and_then(|write| write.call2(&date, &js_sys::Array::new(), &options).ok()?.as_string());
+            let (Some(time), Ok(small)) = (time, document().create_element("small")) else { continue };
+            small.set_class_name("el-eyebrow");
+            set_attr(&small, "style", Some("display:block"));
+            set_attr(&small, "data-el-own", Some(""));
+            small.set_text_content(Some(&template.replace("{{time}}", &time)));
+            let _ = cell.append_child(&small);
+        }
+    }
+    tick(root, now);
+}
+
+/// The chart drawn across the width it has, 720 at least.
+fn lay_out(root: &Element) {
+    for scroll in all::<Element>(root, ".cl-marey__scroll") {
+        let Some(svg) = find::<Element>(&scroll, "svg") else { continue };
+        let width = f64::from(scroll.client_width()).floor().max(night::LEAST);
+        let x = |f: f64| night::LEFT + f * (width - night::LEFT - night::RIGHT);
+        let height = svg.get_attribute("height").unwrap_or_default();
+        set_attr(&svg, "width", Some(&width.to_string()));
+        set_attr(&svg, "viewBox", Some(&format!("0 0 {width} {height}")));
+        for part in all::<Element>(&svg, "[data-f]") {
+            let Some(f) = part.get_attribute("data-f").and_then(|f| f.parse::<f64>().ok()) else { continue };
+            let after = match part.class_list().contains("cl-letter") {
+                true => 8.0,
+                false if part.parent_element().is_some_and(|p| p.class_list().contains("cl-now")) => {
+                    if part.tag_name() == "text" { 5.0 } else { 0.0 }
+                }
+                false => 0.0,
+            };
+            let at = (x(f) + after).to_string();
+            let names: &[&str] = match part.tag_name().as_str() {
+                "line" => &["x1", "x2"],
+                "circle" => &["cx"],
+                _ => &["x"],
+            };
+            for name in names {
+                set_attr(&part, name, Some(&at));
+            }
+        }
+        for hit in all::<Element>(&svg, ".cl-hit") {
+            set_attr(&hit, "width", Some(&width.to_string()));
+        }
+        for rule in all::<Element>(&svg, ".cl-rule") {
+            set_attr(&rule, "x2", Some(&(width - night::RIGHT + 12.0).to_string()));
+        }
+        if let Some(train) = find::<Element>(&svg, ".cl-train") {
+            let mut path = String::new();
+            for (i, dot) in all::<Element>(&svg, ".cl-dot").iter().enumerate() {
+                let number = |name: &str| dot.get_attribute(name).and_then(|n| n.parse::<f64>().ok()).unwrap_or(0.0);
+                let mark = if i == 0 { 'M' } else { 'L' };
+                path.push_str(&format!("{mark}{:.1} {:.1} ", number("cx"), number("cy")));
+            }
+            set_attr(&train, "d", Some(path.trim_end()));
+        }
+    }
+}
+
+/// What the clock moves: the chart's line for now, and which hours have passed.
+fn tick(root: &Element, now: f64) {
+    let minute = (now / 60_000.0).floor() * 60_000.0;
+    if let Some(line) = find::<Element>(root, ".cl-now") {
+        let number = |name: &str| line.get_attribute(name).and_then(|n| n.parse::<f64>().ok()).unwrap_or(0.0);
+        let (lo, hi) = (number("data-lo"), number("data-hi"));
+        let shown = minute >= lo && minute <= hi;
+        set_attr(&line, "display", (!shown).then_some("none"));
+        if shown {
+            let f = (minute - lo) / (hi - lo);
+            for part in all::<Element>(&line, "[data-f]") {
+                set_attr(&part, "data-f", Some(&f.to_string()));
+            }
+            if let Some(text) = find::<Element>(&line, "text") {
+                let words = line.get_attribute("data-words").unwrap_or_default();
+                put(&text, &words.replace("{{time}}", &night::et_clock(minute as i64)));
+            }
+            if let Ok(Some(scroll)) = line.closest(".cl-marey__scroll")
+                && let Some(svg) = find::<Element>(&scroll, "svg")
+            {
+                let width = svg.get_attribute("width").and_then(|w| w.parse::<f64>().ok()).unwrap_or(night::SENT);
+                let x = night::LEFT + f * (width - night::LEFT - night::RIGHT);
+                if let Some(rule) = find::<Element>(&line, "line") {
+                    set_attr(&rule, "x1", Some(&x.to_string()));
+                    set_attr(&rule, "x2", Some(&x.to_string()));
+                }
+                if let Some(text) = find::<Element>(&line, "text") {
+                    set_attr(&text, "x", Some(&(x + 5.0).to_string()));
+                }
+            }
+        }
+    }
+    for row in all::<Element>(root, "[data-el-closes]") {
+        let Some(at) = row.get_attribute("data-el-closes").and_then(|iso| Moment::read(&iso)) else { continue };
+        let past = at.ms() as f64 <= now;
+        set_attr(&row, "data-past", Some(if past { "true" } else { "false" }));
+        if let Some(word) = find::<Element>(&row, "[data-el-past]") {
+            let closed = word.get_attribute("data-el-past").unwrap_or_default();
+            put(&word, if past { &closed } else { "ET" });
         }
     }
 }

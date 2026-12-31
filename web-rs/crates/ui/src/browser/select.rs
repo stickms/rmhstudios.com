@@ -13,6 +13,16 @@ use super::listen;
 use crate::calc::placement::{Align, Input, Rect, Side, place};
 use crate::icons::{Icon, markup};
 
+/// The value of an entry that is a group's heading (`<optgroup>`), not a choice.
+pub const HEADING: &str = "\u{1}group";
+/// A trigger of the app tier (`data-select-tier="app"`) has its list inside the app's shell, where `--app-*` lives.
+const APP_PANEL: &str =
+    "rounded-app-sm border border-app-border bg-app-surface text-app-text shadow-[var(--app-shadow)]";
+const APP_ROW: &str = "rounded-none text-sm text-app-text [--evert-tint:var(--app-surface-hover)] [--evert-rest-opacity:1] data-[state=checked]:text-app-accent";
+const SITE_PANEL: &str = "surface-overlay text-site-text";
+const SITE_ROW: &str =
+    "rounded-none text-sm text-site-text data-[highlighted]:bg-site-bg-subtle data-[state=checked]:font-semibold";
+
 /// How long typed letters keep adding to one search.
 const TYPEAHEAD_MS: f64 = 1000.0;
 /// As long as the list fades out.
@@ -89,13 +99,25 @@ fn open(trigger: &HtmlElement, options: &Rc<Vec<(String, String)>>, last: bool) 
         n.set(n.get() + 1);
         format!("select-list-{}", n.get())
     });
+    let app = trigger.get_attribute("data-select-tier").as_deref() == Some("app");
+    let (panel_class, row_class) = if app { (APP_PANEL, APP_ROW) } else { (SITE_PANEL, SITE_ROW) };
     let chosen = trigger.get_attribute("data-value");
-    let selected = options.iter().position(|(value, _)| Some(value) == chosen.as_ref());
+    let choices: Vec<(String, String)> = options.iter().filter(|(value, _)| value != HEADING).cloned().collect();
+    let selected = choices.iter().position(|(value, _)| Some(value) == chosen.as_ref());
     let mut rows = String::new();
-    for (i, (_, label)) in options.iter().enumerate() {
+    let mut i = 0;
+    for (value, label) in options.iter() {
+        if value == HEADING {
+            rows.push_str(&format!(
+                r#"<div aria-hidden="true" class="px-3 pb-1 pt-2 text-xs font-semibold {}">{}</div>"#,
+                if app { "text-app-text-dim" } else { "text-site-text-muted" },
+                dom::esc(label),
+            ));
+            continue;
+        }
         let is = selected == Some(i);
         rows.push_str(&format!(
-            r#"<div role="option" id="{id}-{i}" aria-selected="{is}" tabindex="-1" data-slot="select-item" data-state="{}" class="relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center gap-2.5 py-2 ps-4 pe-9 outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 rounded-none text-sm text-site-text data-[highlighted]:bg-site-bg-subtle data-[state=checked]:font-semibold"><span>{}</span>{}</div>"#,
+            r#"<div role="option" id="{id}-{i}" aria-selected="{is}" tabindex="-1" data-slot="select-item" data-state="{}" class="relative flex w-full min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center gap-2.5 py-2 ps-4 pe-9 outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 {row_class}"><span>{}</span>{}</div>"#,
             if is { "checked" } else { "unchecked" },
             dom::esc(label),
             if is {
@@ -104,11 +126,16 @@ fn open(trigger: &HtmlElement, options: &Rc<Vec<(String, String)>>, last: bool) 
                 String::new()
             },
         ));
+        i += 1;
     }
+    let options = Rc::new(choices);
     let html = format!(
-        r#"<div id="{id}" role="listbox" data-slot="select-content" data-motion="pop" data-state="open" style="position:fixed;top:0;left:0;pointer-events:auto" class="z-topbar flex max-h-[min(22rem,var(--popper-available-height))] min-w-[var(--popper-anchor-width)] flex-col overflow-hidden py-1.5 surface-overlay text-site-text"><div class="min-h-0 overflow-y-auto overscroll-contain p-0.5">{rows}</div></div>"#
+        r#"<div id="{id}" role="listbox" data-slot="select-content" data-motion="pop" data-state="open" style="position:fixed;top:0;left:0;pointer-events:auto" class="z-topbar flex max-h-[min(22rem,var(--popper-available-height))] min-w-[var(--popper-anchor-width)] flex-col overflow-hidden py-1.5 {panel_class}"><div class="min-h-0 overflow-y-auto overscroll-contain p-0.5">{rows}</div></div>"#
     );
     let Some(panel) = dom::append(&html).map(JsCast::unchecked_into::<HtmlElement>) else { return };
+    if app && let Ok(Some(shell)) = trigger.closest(".app-theme") {
+        let _ = shell.append_child(&panel);
+    }
     let _ = trigger.set_attribute("aria-expanded", "true");
     let _ = trigger.set_attribute("data-state", "open");
     let _ = trigger.set_attribute("aria-controls", &id);

@@ -1,7 +1,5 @@
 {
   "ground": "#0a0713",
   "ink": "#f0abfc",
-  "pages": [
-    {"path": "/nightrail", "waits": "written, and not yet checked in a browser with the renderer"}
-  ]
+  "most": 215
 }
