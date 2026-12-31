@@ -8,4 +8,5 @@ mod tables;
 
 fn main() {
     build::<tables::Options>("options");
+    build::<tables::Feed>("feed");
 }

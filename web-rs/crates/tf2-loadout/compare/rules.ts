@@ -125,7 +125,7 @@ export function* cases(count: number): Generator<Case> {
     const item = idx.item(d.pick(catalog.items).id)!;
     const held = d.pick([null, 'primary', 'secondary', 'melee'] as const);
     const keeps = d.pick([undefined, 'none', 'primary', 'secondary', 'melee'] as const);
-    const known = cosmeticSlotKeys(slots, d.upTo(9)).filter((k) => !slots[k] || idx.item(slots[k]!.item));
+    const known = cosmeticSlotKeys(slots, d.upTo(9));
     const message = d.pick(['a RED team hat and the gibus', 'Spooky dog of-doom!', 'x_ray gun', 'the best class', 'élite wrench 12 scatter', 'ghastly ghastly PYRO pyro']);
     const wishes = Array.from({ length: d.upTo(15) }, () => ({
       ...(d.odds(0.9) ? { item: d.odds(0.1) ? 5 : d.pick(catalog.items).id } : {}),

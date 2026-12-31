@@ -193,8 +193,8 @@ function gameui(d: Dice): Case {
   const text = () => maybe(block('Scheme', [block('Colors', colors), block('BaseSettings', settings), block('Fonts', some(d, ['ClientTitleFont', 'MenuLarge', 'Default'], 0.8).map(font))]));
   const files = Object.fromEntries(some(d, ['resource/clientscheme.res', 'resource/sourcescheme.res'], 0.8).map((path) => [path, text()]));
   if (d.chance(0.6)) files[CHAPTER_BACKGROUNDS_FILE] = chapters;
-  const images = Object.fromEntries(some(d, ['console/background01', 'console/background01_widescreen', 'console/background02', 'console/background03_widescreen', 'console/background_x', 'other/background04', 'console/startup'], 0.7).map((path, i) => [path, `i${i}.webp`]));
-  const fonts = Object.fromEntries(some(d, ['resource/halflife2.ttf', 'resource/din-light.OTF', 'x/Verdana.ttf', 'resource/none.ttf'], 0.8).map((path, i) => [path, `f${i}.woff2`]));
+  const images = Object.fromEntries(some(d, ['console/background01', 'console/background01_widescreen', 'console/background02', 'console/background03_widescreen', 'console/background_x', 'console/startup', 'other/background04'], 0.7).map((path, i) => [path, `i${i}.webp`]));
+  const fonts = Object.fromEntries(some(d, ['resource/din-light.OTF', 'resource/halflife2.ttf', 'resource/none.ttf', 'x/Verdana.ttf'], 0.8).map((path, i) => [path, `f${i}.woff2`]));
   const empty = emptyMenuChannel('hl2');
   const channel = { ...empty, files, index: { ...empty.index, images, fonts }, tokens: new Map([['gameui_quit', 'Quit it']]) };
   const words = d.pick(['#GameUI_Quit', '#nope', 'Plain', '']);

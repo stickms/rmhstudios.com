@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::js::{compare, round};
+use crate::js::compare;
 use crate::project::{Body, File, Meta, Overlay, Sha1, paths};
 
 pub const DATABASE: &str = "rmh-tf2-hud";
@@ -240,8 +240,8 @@ pub fn too_much(overlay: &Overlay) -> Option<String> {
         let Some(file) = file else { continue };
         let (size, most) = (file.bytes().len(), paths::most_bytes(path));
         if size > most {
-            let most = round(most as f64 / MB as f64);
-            return Some(format!("{path} is larger than {most} MB, the limit for that file type."));
+            let most = paths::most_size(path);
+            return Some(format!("{path} is larger than {most}, the limit for that file type."));
         }
         total += size;
         count += 1;

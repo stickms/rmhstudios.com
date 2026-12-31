@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{bring, device, editor};
+use common::{bring, device, edit, editor};
 use kit::headless::Stage;
 use serde_json::{Value, json};
 use tf2_hud::scene::{Shows, shows};
@@ -23,12 +23,11 @@ fn on(page: &str) -> Stage<Editor> {
 
 /// A few things a Scout has with him, of which the bat has no model.
 fn catalog() -> Value {
-    let item = |id: u32, slot: &str| {
-        json!({ "id": id, "name": format!("Item {id}"), "slot": slot, "classes": ["scout"], "q": "unique", "icon": null })
-    };
+    let item = |id: u32, slot: &str| json!({ "id": id, "n": format!("Item {id}"), "t": "", "q": "unique", "s": slot, "c": 1 });
     let mut items = vec![item(13, "primary"), item(23, "secondary"), item(0, "melee")];
     items.extend((100..120).map(|id| item(id, "head")));
-    json!({ "generatedAt": "", "items": items, "paints": [], "effects": [], "qualities": [], "kits": [] })
+    let source = json!({ "commit": "", "updatedAt": "", "generatedAt": "" });
+    json!({ "source": source, "items": items, "paints": [], "effects": [], "conflicts": {} })
 }
 
 fn came(stage: &mut Stage<Editor>, ids: Value) {
@@ -50,8 +49,10 @@ fn canvases(html: &str) -> Vec<&str> {
 fn a_class_stands_in_its_panel() {
     let mut stage = on("classselect");
     let scene = stage.game.core.scene().unwrap().clone();
-    let is_player = |panel: &&tf2_hud::scene::Panel| panel.shown && shows(&panel.control) == Some(Shows::Player);
-    let panel = scene.nodes.iter().find(is_player).expect("the page has a panel for a class").clone();
+    // The room behind him is a model too, and nobody stands in for it.
+    let named = |name: &str| scene.nodes.iter().find(|panel| panel.shown && panel.name == name).unwrap().clone();
+    let panel = named("TFPlayerModel");
+    assert_eq!(shows(&named("MenuBG").control), Some(Shows::Player));
     assert!(canvases(&stage.html).is_empty());
     came(&mut stage, all_ids());
     assert_eq!(canvases(&stage.html), [panel.id.as_str()]);
@@ -68,9 +69,20 @@ fn a_class_stands_in_its_panel() {
     assert!(canvases(&stage.html).is_empty());
 }
 
+/// The page an item is looked at on, with more of them than a browser can show.
+fn many(stage: &mut Stage<Editor>) {
+    let one = |at: usize| {
+        let side = if at == 0 { 20 } else { 60 };
+        format!("\"Many{at}\" {{ \"ControlName\" \"CItemModelPanel\" \"wide\" \"{side}\" \"tall\" \"{side}\" \"visible\" \"1\" }}\n")
+    };
+    let more: String = (0..6).map(one).collect();
+    edit(stage, "resource/ui/econ/inspectionpanel.res", "\"ItemName\"", &(more + "\"ItemName\""));
+}
+
 #[test]
 fn a_few_items_are_models_and_the_rest_pictures() {
-    let mut stage = on("loadout");
+    let mut stage = on("inspect");
+    many(&mut stage);
     came(&mut stage, all_ids());
     let had = canvases(&stage.html).into_iter().map(str::to_owned).collect::<Vec<_>>();
     assert_eq!(had.len(), 4, "{had:?}");
@@ -99,7 +111,8 @@ fn a_player_behind_the_hud_is_one_of_the_few() {
     assert_eq!(canvases(&stage.html), ["behind"]);
     let (behind, hud) = (stage.html.find("stage-behind"), stage.html.find("data-canvas"));
     assert!(behind < hud, "he is under the HUD");
-    tool(&mut stage, toolbar::Msg::Page("loadout".into()));
+    tool(&mut stage, toolbar::Msg::Page("inspect".into()));
+    many(&mut stage);
     let all = canvases(&stage.html);
     assert_eq!((all.len(), all[0]), (4, "behind"));
 }

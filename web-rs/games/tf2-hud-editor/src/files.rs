@@ -381,7 +381,13 @@ impl Files {
             Msg::Submit => self.submit(core, cx),
             Msg::Moved(from, to) => _ = core.rename(cx, &from, &to),
             Msg::Copied(from, to) => match core.text(&from) {
-                Some(text) => _ = core.create(cx, &to, &text),
+                Some(text) if core.create(cx, &to, &text).is_some() => {}
+                Some(_) => {
+                    let there = clean(&to).unwrap_or_default();
+                    core.open(cx, &there);
+                    let why = t().with("file-exists", "There is already a file at {{path}}.", &[("path", &there)]);
+                    core.say(cx, Tone::Error, why);
+                }
                 None => {
                     let why = t().s("cannot-duplicate", "Only text files can be duplicated here.");
                     core.say(cx, Tone::Error, why);

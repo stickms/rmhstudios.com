@@ -281,8 +281,8 @@ impl<'m> Plan<'_, 'm> {
             return Some(false);
         }
         match name.as_str() {
-            "background" => Some(!self.menu.in_game && self.menu.background.is_some()),
-            "tfcharacterimage" => Some(!self.menu.in_game && self.menu.character.is_some()),
+            "background" => Some(!self.menu.in_game && self.menu.background.is_some_and(|it| !it.is_empty())),
+            "tfcharacterimage" => Some(!self.menu.in_game && self.menu.character.is_some_and(|it| !it.is_empty())),
             _ => None,
         }
     }

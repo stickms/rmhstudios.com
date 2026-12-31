@@ -116,9 +116,14 @@ impl Project {
         self.commit(label, next, key, now);
     }
 
-    /// A new file with this text in it. Gives its path as the project writes it, or None for one that cannot be.
+    /// A new file with this text in it. Gives its path as the project writes it, or None for one that cannot be or
+    /// has a file on it, which is not emptied.
     pub fn create(&mut self, base: Option<&Index>, path: &str, text: &str, now: f64) -> Option<String> {
         let path = paths::clean(path)?;
+        let there = self.overlay.get(&path).map_or_else(|| base.is_some_and(|base| base.has(&path)), |file| file.is_some());
+        if there {
+            return None;
+        }
         let mut next = self.overlay.clone();
         next.write(base, &path, File::read(&path, text.as_bytes()));
         self.commit(&["New ", &path].concat(), next, None, now);

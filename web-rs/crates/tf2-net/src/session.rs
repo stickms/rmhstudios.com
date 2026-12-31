@@ -343,11 +343,11 @@ impl Session {
 
     /// Somebody the hub vouches for asks to join.
     pub fn admit(&mut self, ask: &JoinRequest, now: f64, out: &mut Vec<Out>) -> Result<i32, Refusal> {
-        if self.closed || ask.user_id == self.settings.host_user_id {
-            return Err(if self.kicked.contains(&ask.user_id) && !self.closed { Refusal::Kicked } else { Refusal::Refused });
-        }
-        if self.kicked.contains(&ask.user_id) {
+        if !self.closed && self.kicked.contains(&ask.user_id) {
             return Err(Refusal::Kicked);
+        }
+        if self.closed || ask.user_id == self.settings.host_user_id {
+            return Err(Refusal::Refused);
         }
         if let Some(player) = self.seats.iter().find(|s| s.user_id == ask.user_id).map(|s| s.player_id) {
             // The same account again: back after a drop, or in a second tab, which takes the seat over.
@@ -618,7 +618,10 @@ impl Session {
                 let Some(id) = self.seat(player).and_then(|s| s.link) else { continue };
                 self.on(id, now, out, |link, said| {
                     if packet.reliable {
-                        link.send_reliable(&message, said);
+                        // The stream cannot go on with a hole in it.
+                        if !link.send_reliable(&message, said) {
+                            link.close(LinkEnd::Congested, said);
+                        }
                     } else {
                         link.send_sequenced(TAG_SNAPSHOT, &message, now, said);
                     }
@@ -680,9 +683,8 @@ impl Session {
     }
 
     pub fn wake(&mut self, now: f64, out: &mut Vec<Out>) {
-        let (due, later) = self.leaving.drain(..).partition(|(at, _)| *at <= now);
+        let (due, later): (Vec<_>, Vec<_>) = self.leaving.drain(..).partition(|(at, _)| *at <= now);
         self.leaving = later;
-        let due: Vec<(f64, LinkId)> = due;
         for (_, id) in due {
             self.close_link(id, now, out);
         }

@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use kit::{Cx, Html, html};
 use tf2_hud::layout::Rect;
-use tf2_hud::scene::{Scene, Shows, class_hint, shows};
+use tf2_hud::scene::{Op, Panel, Scene, Shows, class_hint, shows};
 use tf2_hud::state::Class;
 use tf2_loadout::catalog::TfClass;
 use tf2_loadout::models::{AnimIndex, anims_url};
@@ -57,6 +57,17 @@ use tf2_stage::supported;
 #[cfg(not(target_arch = "wasm32"))]
 fn supported() -> bool {
     true
+}
+
+/// Whether the panel's file says which model it shows, and that is no player: a door of the team menu, a room behind a
+/// screen. The React version stands a class in those too.
+fn has_own(panel: &Panel) -> bool {
+    panel.ops.iter().any(|op| match op {
+        Op::Dynamic(op) => op.model.as_ref().is_some_and(|of| {
+            !of.model.is_empty() && !of.model.starts_with("models/player/")
+        }),
+        _ => false,
+    })
 }
 
 impl Models {
@@ -123,7 +134,7 @@ impl Models {
                 break;
             }
             let stage = match shows(&panel.control) {
-                Some(Shows::Player) => {
+                Some(Shows::Player) if !has_own(panel) => {
                     players = true;
                     player(TfClass::named(class_hint(&panel.name).unwrap_or(seen.class).word()))
                 }

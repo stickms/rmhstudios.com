@@ -56,6 +56,14 @@ pub fn most_bytes(path: &str) -> usize {
     }
 }
 
+/// That in words. A material has less than half a megabyte, which would round to none.
+pub fn most_size(path: &str) -> String {
+    match most_bytes(path) {
+        bytes if bytes < MB => format!("{} KB", bytes / 1024),
+        bytes => format!("{} MB", bytes / MB),
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {

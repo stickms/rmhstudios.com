@@ -30,9 +30,15 @@ const games = readdirSync(GAMES)
     const { ground, app, pages } = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
     const manifest = () => readFileSync(new URL(`../../features/${id}/feature.ts`, import.meta.url), 'utf8');
     const path = app?.path ?? /basePath: '([^']+)'/.exec(manifest())[1];
-    // Its other addresses, but for those that name something.
-    const more = (pages ?? []).filter((page) => !page.waits).map((page) => page.path).filter((other) => other !== path && !other.includes('$'));
-    return { id, path, more, ground, back: app?.back ?? '/games' };
+    // Its other addresses, but for those that name something. One that waits is React's until then, or is drawn all the
+    // same to work on it (`WEB_RS_WAITING=1`, scripts/web-rs/play.ts).
+    const waits = (page) => page.waits && process.env.WEB_RS_WAITING !== '1';
+    const more = (pages ?? []).filter((page) => !waits(page)).map((page) => page.path).filter((other) => other !== path && !other.includes('$'));
+    return { id, path, more, ground, back: app?.back ?? '/games', waits: (pages ?? []).some((page) => page.path === path && waits(page)) };
+  })
+  .filter((game) => {
+    if (game.waits) console.log(`     ${game.id} waits: WEB_RS_WAITING=1 opens it`);
+    return !game.waits;
   });
 const SIZES = [
   { width: 1280, height: 800 },

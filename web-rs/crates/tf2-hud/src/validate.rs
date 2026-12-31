@@ -75,6 +75,12 @@ fn names(key: &str) -> Option<Code> {
     }
 }
 
+/// Animation scripts are a language of their own ([`Script`](crate::anim::Script)). The list of them is KeyValues.
+fn is_animation(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or_default().to_ascii_lowercase();
+    name.starts_with("hudanimations") && name.ends_with(".txt") && name != "hudanimations_manifest.txt"
+}
+
 /// `Number.toFixed(1)`: of a half the larger.
 fn tenths(n: f64) -> String {
     format!("{:.1}", round(n * 10.0) / 10.0)
@@ -120,7 +126,7 @@ fn look(path: &str, project: Project, out: &mut Vec<Issue>) {
     }
 
     let ext = ext(path);
-    if ext != "res" && ext != "txt" {
+    if ext != "res" && ext != "txt" || is_animation(path) {
         return;
     }
     let Some(text) = (project.read)(path) else { return };

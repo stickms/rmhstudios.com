@@ -180,6 +180,7 @@ each). Look with `twiggy` or at the name section when a game is over 150 KB.
 | --------------- | ------------------------------- | ---------------------------- |
 | `/signal-forge` | 240 KB                          | 136 KB                       |
 | `/cursed-logic` | 228 KB                          | 103 KB                       |
+| `/tf2`          | 461 KB                          | 174 KB                       |
 
 Compressed with Brotli; React's is all the JavaScript the page loads in its first five seconds, at quality 9.
 

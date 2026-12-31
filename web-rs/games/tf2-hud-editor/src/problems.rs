@@ -50,6 +50,13 @@ fn word(code: Code) -> &'static str {
     }
 }
 
+/// Files that are to be looked through and are not here. A material has little to go wrong, and there are thousands.
+fn unread(core: &Core) -> Vec<std::rc::Rc<str>> {
+    let is_here = |path: &str| core.project.overlay.get(path).is_some() || core.base.bytes(path).is_some();
+    let is_wanted = |path: &str| is_text(path) && ext(path) != "vmt" && !is_here(path);
+    core.paths().into_iter().filter(|path| is_wanted(path)).collect()
+}
+
 fn row(at: usize, issue: &Issue) -> Html {
     let t = t();
     let (shape, tone, kind) = match issue.severity {
@@ -86,15 +93,7 @@ impl Problems {
             Msg::AllFiles(all) => {
                 (core.all_files, self.more) = (all, 0);
                 if all {
-                    // Only a file that is here can be looked through. A material has little to go wrong, and there are
-                    // thousands. An animation script is another language, in which `validate` finds a slip in every event.
-                    let is_wanted = |path: &str| {
-                        is_text(path)
-                            && ext(path) != "vmt"
-                            && !path.contains("hudanimations")
-                            && core.text(path).is_none()
-                    };
-                    let missing: Vec<_> = core.paths().into_iter().filter(|path| is_wanted(path)).collect();
+                    let missing = unread(core);
                     core.want_many(cx, missing.iter().map(|path| &**path));
                 }
             }
@@ -119,6 +118,7 @@ impl Problems {
         let all = issues.iter().enumerate().filter(|(_, issue)| self.notes || issue.severity != Severity::Info);
         let there = if self.notes { issues.len() } else { errors + warnings };
         let shown = (self.more + 1) * PART;
+        let unread = if core.all_files && !core.has_many_to_come() { self::unread(core).len() } else { 0 };
         let check = t.s("check-all", "Check every file");
         let notes = t.s("show-info", "Show texture notes");
         html! {
@@ -131,8 +131,14 @@ impl Problems {
                     label class="flex items-center gap-2 pointer-coarse:min-h-11" { (tick(notes, self.notes, &on(Msg::Notes(!self.notes)))) (notes) }
                 }
                 div class="min-h-0 flex-1 overflow-y-auto" {
+                    @if unread > 0 {
+                        p role="status" class="border-b border-app-border px-3 py-2 text-xs text-app-warning" {
+                            (t.count("files-unread", "{{count}} file could not be loaded and was not checked.", "{{count}} files could not be loaded and were not checked.", unread as i64))
+                        }
+                    }
                     @if there == 0 && core.all_files && core.has_many_to_come() {
                         (empty_note(t.s("loading", "Loading…")))
+                    } @else if there == 0 && unread > 0 {
                     } @else if there == 0 {
                         (empty_note(if core.all_files { t.s("all-clear-all", "No problems found in any file.") } else { t.s("all-clear", "No problems in your changed files.") }))
                     } @else {

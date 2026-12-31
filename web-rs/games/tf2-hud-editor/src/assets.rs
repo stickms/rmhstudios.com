@@ -50,12 +50,11 @@ pub enum Up {
     Away,
 }
 
-fn too_big(name: &str, most: usize) -> std::borrow::Cow<'static, str> {
-    let mb = kit::js::round(most as f64 / 1_048_576.0);
+fn too_big(name: &str, path: &str) -> std::borrow::Cow<'static, str> {
     t().with(
-        "too-big-for-type",
-        "{{name}} is larger than {{mb}} MB, the limit for that file type",
-        &[("name", &name), ("mb", &mb)],
+        "too-big-for-file",
+        "{{name}} is larger than {{size}}, the limit for that file type",
+        &[("name", &name), ("size", &most_size(path))],
     )
 }
 
@@ -108,11 +107,16 @@ impl Upload {
             let most = most_bytes(&path);
             // One that is larger than any may be was not read.
             let Some(bytes) = bytes.filter(|_| size <= most as f64) else {
-                core.say(cx, Tone::Error, too_big(&name, most));
+                core.say(cx, Tone::Error, too_big(&name, &path));
                 continue;
             };
             if is_text(&path) {
-                core.create(cx, &path, &decode(&bytes));
+                let text = decode(&bytes);
+                // One that is there is replaced.
+                if core.create(cx, &path, &text).is_none() {
+                    core.write(cx, &path, &text, None);
+                    core.open(cx, &path);
+                }
             } else {
                 write(core, cx, &path, &bytes);
             }
@@ -426,7 +430,7 @@ impl Assets {
                 let Some(path) = self.replace.take() else { return };
                 match bytes.filter(|_| size <= most_bytes(&path) as f64) {
                     Some(bytes) => write(core, cx, &path, &bytes),
-                    None => core.say(cx, Tone::Error, too_big(file_name(&path), most_bytes(&path))),
+                    None => core.say(cx, Tone::Error, too_big(file_name(&path), &path)),
                 }
             }
             "picture" => {

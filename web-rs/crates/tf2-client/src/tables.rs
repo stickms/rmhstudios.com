@@ -121,3 +121,22 @@ pub struct Options {
     /// The game's files these come from.
     pub files: List<Text>,
 }
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Icon {
+    pub id: i32,
+    pub icon: Text,
+}
+
+/// What the feed of kills and the chat have for what the simulation says.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Feed {
+    /// By an item's number, for unlocks with a picture of their own.
+    pub items: List<Icon>,
+    /// By how a player died, where that says more than the weapon.
+    pub kills: List<Icon>,
+    /// The token of each voice command, by its words in English.
+    pub voices: Map<Text>,
+}

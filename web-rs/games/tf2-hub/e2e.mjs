@@ -74,7 +74,7 @@ export default {
     await started(page);
     const text = '"Resource/UI/HudPlayerClass.res" { "HudPlayerClass" { "xpos" "12" } }';
     const zip = zipSync({ 'My HUD/resource/ui/hudplayerclass.res': strToU8(text), 'My HUD/readme.txt': strToU8('hello') });
-    await page.route('**/tf2/hud-editor/editor?draft=*', (route) => route.fulfill({ body: 'the editor', contentType: 'text/html' }));
+    await page.route('**/tf2/hud-editor/editor?draft=*', (route) => route.fulfill({ body: '<!doctype html><style>@view-transition{navigation:auto}</style>the editor', contentType: 'text/html' }));
     await page.locator('#zip').setInputFiles({ name: 'Glass.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) });
     await page.waitForURL('**/tf2/hud-editor/editor?draft=*');
     const [draft] = await drafts(page);
