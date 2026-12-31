@@ -34,6 +34,7 @@ import {
   HUD_ROOT_FOLDERS,
   extOf,
   maxBytesFor,
+  maxSizeText,
   sanitizePath,
 } from './project/paths';
 import { slugify } from './zip/export';
@@ -204,7 +205,7 @@ async function checkManifest(userId: string, manifest: ManifestEntry[]): Promise
     fileCount++;
     if (size > maxBytesFor(e.path)) {
       throw new HudError(
-        `${e.path} is larger than ${Math.round(maxBytesFor(e.path) / 1024 / 1024)} MB, the limit for that file type`,
+        `${e.path} is larger than ${maxSizeText(e.path)}, the limit for that file type`,
         413,
       );
     }

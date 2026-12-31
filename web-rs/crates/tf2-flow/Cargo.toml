@@ -1,0 +1,19 @@
+# TF2's own screens on the way into a match and behind its main menu, from the files of a HUD (docs/tf2-game.md). No page
+# and no renderer.
+[package]
+name = "tf2-flow"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+tf2-hud = { path = "../tf2-hud" }
+tf2-loadout = { path = "../tf2-loadout" }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
