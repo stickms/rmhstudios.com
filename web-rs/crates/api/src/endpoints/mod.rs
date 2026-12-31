@@ -28,6 +28,9 @@ mod post;
 mod predictions;
 mod preferences;
 mod profile;
+mod rmhladder;
+mod rmhladder_offers;
+mod rmhladder_reads;
 mod saves;
 mod search;
 mod selling;
@@ -71,6 +74,9 @@ pub fn all() -> Vec<Endpoint> {
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
+        rmhladder::endpoints(),
+        rmhladder_offers::endpoints(),
+        rmhladder_reads::endpoints(),
         saves::endpoints(),
         search::endpoints(),
         selling::endpoints(),

@@ -152,6 +152,8 @@ function settled(text: string, unstable: string[] = []): string {
       new RegExp(`"${name}":("(?:[^"\\\\]|\\\\.)*"|[^,}\\]]+)`, "g"),
       `"${name}":"…"`,
     );
+  // A calendar file says when it was written, to the second.
+  text = text.replace(/DTSTAMP:\d{8}T\d{6}Z/g, "DTSTAMP:<now>");
   return text.replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, (time) =>
     isNew(Date.parse(time)) ? "<now>" : time,
   );

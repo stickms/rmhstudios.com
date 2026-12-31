@@ -91,9 +91,13 @@ impl Sql {
         format!("${}", self.args.len())
     }
 
+    /// What it was given, for a transaction to run it with.
+    pub fn args(&self) -> Vec<&dyn Arg> {
+        self.args.iter().map(|arg| &**arg as &dyn Arg).collect()
+    }
+
     pub async fn all(&self, db: &Db, name: &'static str) -> Result<Vec<Row>, Fail> {
-        let args: Vec<&dyn Arg> = self.args.iter().map(|arg| &**arg as &dyn Arg).collect();
-        db.all(name, &self.text, &args).await
+        db.all(name, &self.text, &self.args()).await
     }
 
     pub async fn one(&self, db: &Db, name: &'static str) -> Result<Option<Row>, Fail> {

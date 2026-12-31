@@ -11,6 +11,7 @@ import { MEMBER_FEATURES } from "@/lib/entitlements/features";
 import { ERROR_CODES } from "@/lib/errors/codes";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
+import { CURRENCY_CODES, currencyDigits } from "@/lib/rmhladder/offers";
 import { STATE_NAMES } from "@/lib/elections/states";
 import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
 import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
@@ -157,6 +158,20 @@ describe("the API in Rust", () => {
     );
     expect(list("endpoints/elections.rs", "STATES").sort()).toEqual(
       Object.keys(STATE_NAMES).sort(),
+    );
+  });
+
+  it("counts an offer's money in the same currencies", () => {
+    const codes = list("endpoints/rmhladder_offers.rs", "CURRENCIES");
+    expect(codes).toEqual([...CURRENCY_CODES]);
+    const places = (digits: number) =>
+      codes.filter((code) => currencyDigits(code!) === digits);
+    expect(list("endpoints/rmhladder_reads.rs", "WHOLE")).toEqual(places(0));
+    expect(list("endpoints/rmhladder_reads.rs", "THOUSANDTHS")).toEqual(
+      places(3),
+    );
+    expect(places(2).length).toBe(
+      codes.length - places(0).length - places(3).length,
     );
   });
 

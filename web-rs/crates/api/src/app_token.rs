@@ -54,7 +54,9 @@ mod tests {
             bearer(&headers)
         };
         assert_eq!(of("bEaReR abcdefghij.~+/=-_").as_deref(), Some("abcdefghij.~+/=-_"));
-        for wrong in ["Bearer short", "Basic abcdefghijklmnopqrst", "Bearer  abcdefghijklmnopqrst", "Bearer abcdefghijklm nop"] {
+        for wrong in
+            ["Bearer short", "Basic abcdefghijklmnopqrst", "Bearer  abcdefghijklmnopqrst", "Bearer abcdefghijklm nop"]
+        {
             assert_eq!(of(wrong), None, "{wrong}");
         }
     }

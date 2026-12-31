@@ -123,7 +123,8 @@ const WORLD: &str = r#"w.id, w.game, w."ownerId", w.name, w.listed, w.code, w."p
     w."maxPlayers", w.epoch, w."hostId", w."hostKey", w."beatAt", w."leaseUntil", w."passTo", w."passUntil",
     w."playerIds", w.version, w.build, w."playedSeconds", w."lastPlayedAt", w."createdAt", coalesce(p."displayName", u.name),
     u.handle"#;
-const FROM: &str = r#"hosted_world w join "user" u on u.id = w."ownerId" left join user_profile p on p."userId" = u.id"#;
+const FROM: &str =
+    r#"hosted_world w join "user" u on u.id = w."ownerId" left join user_profile p on p."userId" = u.id"#;
 
 #[derive(Clone)]
 struct World {
@@ -227,7 +228,11 @@ fn show(row: &World, viewer: Option<&str>, member: bool, now: At) -> Shown {
     Shown {
         id: row.id.clone(),
         name: row.name.clone(),
-        owner: Person { id: row.owner.clone(), name: name_of(row.owner_name.clone()), handle: row.owner_handle.clone() },
+        owner: Person {
+            id: row.owner.clone(),
+            name: name_of(row.owner_name.clone()),
+            handle: row.owner_handle.clone(),
+        },
         visibility: if row.listed { "public" } else { "unlisted" },
         locked: row.password_hash.is_some(),
         running,
@@ -362,7 +367,8 @@ struct Worlds {
 /// Own worlds, then those one has been in, the last visited first.
 async fn mine(ctx: Ctx, Game(game): Game) -> Result<reply::Json<Worlds>, Fail> {
     let me = signed_in(&ctx)?;
-    let own = format!(r#"select {WORLD} from {FROM} where w.game = $1 and w."ownerId" = $2 order by w."createdAt" desc"#);
+    let own =
+        format!(r#"select {WORLD} from {FROM} where w.game = $1 and w."ownerId" = $2 order by w."createdAt" desc"#);
     let member = format!(
         r#"select {WORLD} from hosted_world_member m join {FROM} on w.id = m."worldId"
         where m."userId" = $2 and not m.banned and w.game = $1 and w."ownerId" <> $2
@@ -576,8 +582,9 @@ async fn create(ctx: Ctx, new: New) -> Result<reply::Json<One>, Fail> {
         None => None,
     };
     let id = crate::id::cuid();
-    let sql = r#"insert into hosted_world (id, game, "ownerId", name, listed, code, "passwordHash", "maxPlayers", "updatedAt")
-        values ($1, $2, $3, $4, $5, $6, $7, $8, $9)"#;
+    let sql = r#"insert into hosted_world
+        (id, game, "ownerId", name, listed, code, "passwordHash", "maxPlayers", "updatedAt", "createdAt")
+        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)"#;
     let args: [&dyn crate::db::Arg; 9] =
         [&id, &new.game, &me, &new.name, &new.listed, &code, &password, &new.most, &At::now()];
     ctx.db.all("hostedWorld.create", sql, &args).await?;
@@ -613,6 +620,8 @@ async fn change(ctx: Ctx, change: Change) -> Result<reply::Json<One>, Fail> {
     let me = signed_in(&ctx)?;
     let id = ctx.param("id").to_owned();
     own(&ctx, &me, &id).await?;
+    // With nothing to change, Node writes nothing at all, and the time of the last change stays.
+    let nothing = change.name.is_none() && change.listed.is_none() && change.password.is_none() && !change.new_code;
     let mut sql = Sql::new(r#"update hosted_world set "updatedAt" = "#);
     let now = sql.arg(At::now());
     sql.push(&now);
@@ -640,7 +649,7 @@ async fn change(ctx: Ctx, change: Change) -> Result<reply::Json<One>, Fail> {
     let of = sql.arg(id.clone());
     sql.push(&format!(" where id = {of} returning id"));
     // Gone between the two: Node's `update` then throws.
-    if sql.one(&ctx.db, "hostedWorld.change").await?.is_none() {
+    if !nothing && sql.one(&ctx.db, "hostedWorld.change").await?.is_none() {
         return Err(Fail::broke("the world is gone"));
     }
     let row = own(&ctx, &me, &id).await?;
@@ -890,8 +899,8 @@ async fn admit(ctx: &Ctx, user: &str, door: Door<'_>) -> Result<World, Fail> {
             return Err(refuse("wrong_password"));
         }
     }
-    let sql = r#"insert into hosted_world_member ("worldId", "userId", "passwordVersion", "lastSeenAt")
-        values ($1, $2, $3, $4) on conflict ("worldId", "userId")
+    let sql = r#"insert into hosted_world_member ("worldId", "userId", "passwordVersion", "lastSeenAt", "joinedAt")
+        values ($1, $2, $3, $4, $4) on conflict ("worldId", "userId")
         do update set "passwordVersion" = excluded."passwordVersion", "lastSeenAt" = excluded."lastSeenAt""#;
     let args: [&dyn crate::db::Arg; 4] = [&row.id, &user, &row.password_version, &At::now()];
     ctx.db.all("hostedWorldMember.admit", sql, &args).await?;
@@ -1067,10 +1076,24 @@ fn crossing_for(world: &str, epoch: i32, user: &str, role: &str, now: At) -> Res
 #[serde(tag = "role", rename_all = "lowercase")]
 enum Joined {
     #[serde(rename_all = "camelCase")]
-    Wait { world: Shown, retry_ms: i64 },
-    Guest { world: Shown, epoch: i32, ticket: String, crossing: Option<Crossing> },
+    Wait {
+        world: Shown,
+        retry_ms: i64,
+    },
+    Guest {
+        world: Shown,
+        epoch: i32,
+        ticket: String,
+        crossing: Option<Crossing>,
+    },
     #[serde(rename_all = "camelCase")]
-    Host { world: Shown, epoch: i32, host_key: String, has_save: bool, crossing: Option<Crossing> },
+    Host {
+        world: Shown,
+        epoch: i32,
+        host_key: String,
+        has_save: bool,
+        crossing: Option<Crossing>,
+    },
 }
 
 /// The only way into a world, or to hosting it.
