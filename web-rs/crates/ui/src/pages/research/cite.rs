@@ -25,6 +25,11 @@ const STYLES: [(&str, &str); 5] =
     [("apa", "APA"), ("mla", "MLA"), ("chicago", "Chicago"), ("harvard", "Harvard"), ("vancouver", "Vancouver")];
 const FORMATS: [(&str, &str); 3] = [("bibtex", "BibTeX"), ("ris", "RIS"), ("csl-json", "CSL-JSON")];
 
+/// Whether the build has the widget.
+pub fn available() -> bool {
+    use_context::<Widget>().is_some_and(|w| !w.0.is_empty())
+}
+
 fn panel(one: bool, works: Vec<Value>) -> AnyView {
     let Some(Widget(src)) = use_context::<Widget>().filter(|w| !w.0.is_empty()) else { return ().into_any() };
     let t = words();

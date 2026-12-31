@@ -212,6 +212,8 @@ pub fn fig(n: i64) -> String {
 pub struct PaperRow {
     pub id: String,
     pub landing: Option<String>,
+    /// Where the title leads when the paper has no address of its own.
+    pub to: Option<String>,
     pub title: String,
     pub authors: Vec<String>,
     pub more_authors: bool,
@@ -226,7 +228,7 @@ pub struct PaperRow {
 
 pub fn paper_row(row: PaperRow) -> impl IntoView {
     let t = words();
-    let to = paper_href(&row.id, row.landing.as_deref());
+    let to = paper_href(&row.id, row.landing.as_deref()).or(row.to);
     let read = row.readable.then(|| reader_href(&row.id)).flatten();
     let title = if row.title.trim().is_empty() { t.s("rr-untitled", "Untitled").to_owned() } else { row.title };
     let names: Vec<String> = row.authors.into_iter().filter(|a| !a.is_empty()).collect();

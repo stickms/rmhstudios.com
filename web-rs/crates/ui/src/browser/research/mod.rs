@@ -15,6 +15,7 @@ use crate::calc::research::sheet::{Corner, Entry, Kept, LATELY_KEY, valid, with}
 
 mod ask;
 mod library;
+mod people;
 mod search;
 
 pub(super) use super::dom::esc;
@@ -23,6 +24,7 @@ pub fn attach() {
     let Some(page) = document().query_selector(".rr").ok().flatten() else { return };
     // Drawn once for the document, and again after a page move: a page is its own instance.
     ask::attach(&page);
+    people::attach(&page);
     library::attach(&page);
     search::attach(&page);
     widgets(&page);

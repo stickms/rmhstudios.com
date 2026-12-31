@@ -7,6 +7,7 @@
 import { CITE_STYLES, citationParts, exportCitations, formatCitation, type CiteFormat, type CiteStyle } from '@/lib/rmh-research/cite';
 import { summaryToCiteRecord, toCiteRecord, type CiteRecord } from '@/lib/rmh-research/cite-record';
 import { readString, writeString } from '@/lib/core/persist';
+import { markAbstract } from '@/lib/rmh-research/passages/abstract';
 
 const STYLE_KEY = 'rr-cite-style';
 
@@ -121,6 +122,48 @@ document.addEventListener('change', (event) => {
   writeString(STYLE_KEY, input.value);
   say(panel, '');
   draw(panel);
+});
+
+/** A member's marks on the abstract (AbstractMarks.tsx): a line under a sentence and a word after it, on request. */
+document.addEventListener('change', (event) => {
+  const box = (event.target as Element | null)?.closest?.<HTMLInputElement>('[data-rr-mark-toggle]');
+  const holder = box?.closest<HTMLElement>('[data-rr-marks]');
+  const prose = holder?.parentElement?.querySelector<HTMLElement>('[data-rr-abstract]');
+  if (!box || !holder || !prose) return;
+  let any = false;
+  for (const p of prose.querySelectorAll('p')) {
+    const text = (p.dataset.text ??= p.textContent ?? '');
+    if (!box.checked) {
+      p.textContent = text;
+      continue;
+    }
+    p.replaceChildren(
+      ...markAbstract(text).map((sentence) => {
+        const span = document.createElement('span');
+        if (!sentence.cue) {
+          span.textContent = sentence.text;
+          return span;
+        }
+        any = true;
+        span.className = 'pp-wk-mark';
+        span.dataset.cue = sentence.cue;
+        const words = document.createElement('span');
+        words.className = 'pp-wk-mark-s';
+        words.textContent = sentence.text;
+        const cue = document.createElement('span');
+        cue.className = 'pp-wk-mark-cue';
+        cue.dir = 'auto';
+        cue.textContent = holder.dataset[sentence.cue] ?? '';
+        span.append(words, ' ', cue);
+        return span;
+      }),
+    );
+  }
+  const note = holder.querySelector<HTMLElement>('[data-rr-mark-note]');
+  if (note) {
+    note.hidden = !box.checked;
+    note.textContent = (any ? holder.dataset.method : holder.dataset.none) ?? '';
+  }
 });
 
 const start = () => document.querySelectorAll<HTMLElement>('[data-rr-cite]').forEach(ready);

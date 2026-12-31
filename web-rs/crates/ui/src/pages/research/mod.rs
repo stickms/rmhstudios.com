@@ -14,16 +14,26 @@ use crate::i18n::{T, use_t};
 use crate::viewer::use_user;
 
 pub mod cite;
+pub mod fields;
 pub mod home;
 pub mod kit;
+pub mod leak;
 pub mod library;
 pub mod library_notices;
+pub mod method;
+pub mod optimization;
 pub mod place;
 pub mod psychology;
 mod psychology_data;
 pub mod read;
+pub mod register;
+pub mod reports;
+pub mod researcher;
+pub mod rindex_panel;
 pub mod search;
 pub mod sources;
+pub mod topics;
+pub mod works;
 
 pub mod types;
 
