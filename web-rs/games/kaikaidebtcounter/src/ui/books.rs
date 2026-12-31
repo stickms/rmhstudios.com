@@ -54,7 +54,15 @@ pub fn dial(id: &str, inputs: &Inputs, as_of: f64, volatility: f64, paused: bool
     // The first paint takes no stress-test: that is what React draws too.
     let initial = credit::score(inputs, as_of, 1.0);
     let band = credit::band(initial);
-    let data = kit::json::write(&[inputs.basis, inputs.member_count, inputs.oldest_ms, inputs.categories, volatility, f64::from(u8::from(paused))]).unwrap_or_default();
+    let data = kit::json::write(&[
+        inputs.basis,
+        inputs.member_count,
+        inputs.oldest_ms,
+        inputs.categories,
+        volatility,
+        f64::from(u8::from(paused)),
+    ])
+    .unwrap_or_default();
     html! {
         div data-key=(id) id=(id) data-dial=(data) data-band=(band) class="kd-band flex flex-col items-center" {
             svg viewBox="0 0 200 124" class=(if large { "w-full max-w-[16rem]" } else { "w-full max-w-[13rem]" }) role="img" {
@@ -94,7 +102,8 @@ pub fn dial(id: &str, inputs: &Inputs, as_of: f64, volatility: f64, paused: bool
 pub fn tape(inputs: &Inputs, at: f64, span: f64, volatility: f64) -> (String, String) {
     let x = linear(at - span, at, 44.0, 710.0);
     let y = linear(MIN, MAX, 160.0, 12.0);
-    let points: Vec<(f64, f64)> = credit::sample(inputs, at, span, volatility).iter().map(|s| (x(s.0), y(s.1))).collect();
+    let points: Vec<(f64, f64)> =
+        credit::sample(inputs, at, span, volatility).iter().map(|s| (x(s.0), y(s.1))).collect();
     let line = line_path(&points);
     let area = closed(&line, 710.0, 44.0, y(MIN));
     (line, area)
@@ -115,14 +124,28 @@ fn factor_value(factor: &credit::Factor) -> String {
     let t = use_t("c-kaikai-debt");
     match factor.id {
         "payment" => t.s("credit.value.payment", "never, not once").to_owned(),
-        "utilization" => t.with("credit.value.utilization", "{{percent}} of a $500 limit", &[("percent", &format_share(factor.value))]).into_owned(),
+        "utilization" => t
+            .with(
+                "credit.value.utilization",
+                "{{percent}} of a $500 limit",
+                &[("percent", &format_share(factor.value))],
+            )
+            .into_owned(),
         "age" => {
             let years = fixed(factor.value, 1);
             let english = if years == "1.0" { "{{years}} year on file" } else { "{{years}} years on file" };
             t.with("credit.value.age", english, &[("years", &years)]).into_owned()
         }
-        "mix" => t.with("credit.value.mix", "{{count}} of 8 kinds of debt", &[("count", &(factor.value.round() as i64))]).into_owned(),
-        _ => t.with("credit.value.inquiries", "{{count}} opened in his name", &[("count", &(factor.value.round() as i64))]).into_owned(),
+        "mix" => t
+            .with("credit.value.mix", "{{count}} of 8 kinds of debt", &[("count", &(factor.value.round() as i64))])
+            .into_owned(),
+        _ => t
+            .with(
+                "credit.value.inquiries",
+                "{{count}} opened in his name",
+                &[("count", &(factor.value.round() as i64))],
+            )
+            .into_owned(),
     }
 }
 
@@ -145,7 +168,16 @@ fn score_panel(app: &App, inputs: &Inputs, as_of: f64) -> Html {
     let band = credit::band(score);
     let (line, area) = tape(inputs, as_of, credit::WINDOWS[1], 1.0);
     let y = linear(MIN, MAX, 160.0, 12.0);
-    let data = kit::json::write(&[inputs.basis, inputs.member_count, inputs.oldest_ms, inputs.categories, app.volatility, f64::from(u8::from(app.paused)), span]).unwrap_or_default();
+    let data = kit::json::write(&[
+        inputs.basis,
+        inputs.member_count,
+        inputs.oldest_ms,
+        inputs.categories,
+        app.volatility,
+        f64::from(u8::from(app.paused)),
+        span,
+    ])
+    .unwrap_or_default();
     let whole = |v: f64| (v.round() as i64).to_string();
     let at_x = |at: f64| 44.0 + 666.0 * (1.0 - (summary - at) / span);
     html! {
@@ -326,7 +358,11 @@ fn tiles(app: &App, books: &Stats) -> Html {
 fn source_split(app: &App, books: &Stats) -> Html {
     let t = use_t("c-kaikai-debt");
     let of = |name: &str| {
-        books.sources.iter().find(|s| s.source == name).map_or((0.0, 0.0), |s| (value_now(s.basis_cents, app.now), s.count))
+        books
+            .sources
+            .iter()
+            .find(|s| s.source == name)
+            .map_or((0.0, 0.0), |s| (value_now(s.basis_cents, app.now), s.count))
     };
     let (member, ledger) = (of("member"), of("ledger"));
     let share = member.0 / (member.0 + ledger.0).max(1.0);
@@ -477,8 +513,8 @@ pub fn panel(app: &App, snap: &Snapshot) -> Html {
     let books = app.books();
     let or = |a: f64, b: f64| if a == 0.0 { b } else { a };
     let inputs = Inputs {
-        basis: or(books.totals.basis_cents, snap.basis_cents),
-        member_count: or(books.totals.member_entry_count, snap.member_entry_count),
+        basis: or(books.totals.basis_cents, app.boot.0),
+        member_count: or(books.totals.member_entry_count, app.boot.1),
         oldest_ms: books.span.oldest_ms,
         categories: books.categories.iter().filter(|c| c.count > 0.0).count() as f64,
     };

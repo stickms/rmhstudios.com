@@ -50,6 +50,8 @@ fn paint(canvas: &Element) -> Option<Paint> {
     })
 }
 
+type Again = Rc<RefCell<Option<Closure<dyn FnMut()>>>>;
+
 /// Begins the loop on the canvas, once. It ends when the canvas is gone.
 pub fn follow(root: &Element, scene: &Rc<RefCell<Scene>>) {
     let Ok(Some(found)) = root.query_selector("#kd-canvas:not([data-looped])") else { return };
@@ -57,7 +59,7 @@ pub fn follow(root: &Element, scene: &Rc<RefCell<Scene>>) {
     let _ = canvas.set_attribute("data-looped", "");
     let scene = scene.clone();
     scene.borrow_mut().dirty = true;
-    let again: Rc<RefCell<Option<Closure<dyn FnMut()>>>> = Rc::default();
+    let again: Again = Rc::default();
     let held = again.clone();
     let size = Cell::new((0, 0));
     let last = Cell::new(0.0);
@@ -166,7 +168,8 @@ fn terrain(ctx: &Ctx, scene: &mut Scene, paint: &Paint, least: f64, dt: f64) {
     let months = grid.months.len().max(1);
     let (step_x, step_z) = (FIELD / months as f64, FIELD / 8.0);
     let (half_x, half_z) = (step_x * 0.36, step_z * 0.36);
-    let place = |i: usize| (-FIELD / 2.0 + ((i / 8) as f64 + 0.5) * step_x, -FIELD / 2.0 + ((i % 8) as f64 + 0.5) * step_z);
+    let place =
+        |i: usize| (-FIELD / 2.0 + ((i / 8) as f64 + 0.5) * step_x, -FIELD / 2.0 + ((i % 8) as f64 + 0.5) * step_z);
     let mut spots: Vec<(Spot, f64)> = (0..grid.cells.len())
         .map(|i| {
             let (x, z) = place(i);
@@ -401,7 +404,11 @@ fn globe(ctx: &Ctx, scene: &mut Scene, paint: &Paint, least: f64, dt: f64, at: f
                 drawing = false;
                 continue;
             }
-            if drawing { ctx.line_to(p.0, p.1) } else { ctx.move_to(p.0, p.1) }
+            if drawing {
+                ctx.line_to(p.0, p.1)
+            } else {
+                ctx.move_to(p.0, p.1)
+            }
             drawing = true;
         }
         ctx.stroke();
@@ -441,7 +448,18 @@ fn globe(ctx: &Ctx, scene: &mut Scene, paint: &Paint, least: f64, dt: f64, at: f
         ctx.stroke();
         let hovered = scene.hover == Some(pin.at);
         ctx.set_fill_style_str(&paint.palette[category]);
-        dot(ctx, pin.x, pin.y, if hovered { 5.5 } else if front { 3.0 } else { 2.0 });
+        dot(
+            ctx,
+            pin.x,
+            pin.y,
+            if hovered {
+                5.5
+            } else if front {
+                3.0
+            } else {
+                2.0
+            },
+        );
         if hovered {
             ctx.set_global_alpha(1.0);
             ctx.set_stroke_style_str(&paint.surface);

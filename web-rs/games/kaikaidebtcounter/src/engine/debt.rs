@@ -147,7 +147,7 @@ pub fn format_compact(cents: f64) -> String {
     }
     let tenths = (scaled * 10.0).round() as u64;
     let mut out = ["$", if dollars < 0.0 { "-" } else { "" }, &grouped(tenths / 10)].concat();
-    if tenths % 10 > 0 {
+    if !tenths.is_multiple_of(10) {
         out.push('.');
         out.push_str(&(tenths % 10).to_string());
     }

@@ -156,12 +156,21 @@ fn accrual_chart(app: &App, books: &Stats) -> Html {
         _ => String::new(),
     };
     let active = hovered(app, "accrual").and_then(|i| model.points.get(i));
-    let controls = parts::toggle(app.log_scale, None, &Msg::LogScale, html! { (t.s("stats.control.log", "Log scale")) });
-    let footer = parts::tabs("kd-horizon", t.s("stats.horizon.label", "How far ahead to project"), true, "", app.horizon, &[
-        ("month", t.s("stats.horizon.month", "Next 30 days")),
-        ("year", t.s("stats.horizon.year", "Next year")),
-        ("decade", t.s("stats.horizon.decade", "Next decade")),
-    ], Msg::Horizon);
+    let controls =
+        parts::toggle(app.log_scale, None, &Msg::LogScale, html! { (t.s("stats.control.log", "Log scale")) });
+    let footer = parts::tabs(
+        "kd-horizon",
+        t.s("stats.horizon.label", "How far ahead to project"),
+        true,
+        "",
+        app.horizon,
+        &[
+            ("month", t.s("stats.horizon.month", "Next 30 days")),
+            ("year", t.s("stats.horizon.year", "Next year")),
+            ("decade", t.s("stats.horizon.decade", "Next decade")),
+        ],
+        Msg::Horizon,
+    );
     let body = if model.split == 0 {
         html! { p class="py-10 text-center text-sm text-site-text-muted" { (t.s("stats.empty", "Nothing on the books yet — add a line and it appears here.")) } }
     } else {
@@ -277,9 +286,14 @@ fn bars(app: &App, books: &Stats) -> Html {
     let x = linear(0.0, rows.first().map_or(1.0, |r| r.1).max(1.0), 96.0, 660.0);
     let filtering = app.filter.iter().any(|on| *on);
     let hover = hovered(app, "bars");
-    let controls = parts::toggle(app.by_count, None, &Msg::ByCount, html! {
-        (if app.by_count { t.s("stats.control.byCount", "By line count") } else { t.s("stats.control.byValue", "By value") })
-    });
+    let controls = parts::toggle(
+        app.by_count,
+        None,
+        &Msg::ByCount,
+        html! {
+            (if app.by_count { t.s("stats.control.byCount", "By line count") } else { t.s("stats.control.byValue", "By value") })
+        },
+    );
     let body = html! {
         (frame("bars", (720, 300), "", title, t.s("stats.categories.desc", "A ranked bar chart of the debt by category."), html! {
             (grid_lines(96.0, 660.0, 274.0, &[]))
@@ -357,7 +371,8 @@ fn histogram(app: &App, books: &Stats) -> Html {
         vec![max * 0.25, max * 0.5, max * 0.75, max]
     };
     let hover = hovered(app, "hist");
-    let controls = parts::toggle(app.log_counts, None, &Msg::LogCounts, html! { (t.s("stats.control.logCount", "Log counts")) });
+    let controls =
+        parts::toggle(app.log_counts, None, &Msg::LogCounts, html! { (t.s("stats.control.logCount", "Log counts")) });
     let body = html! {
         (frame("hist", (720, 260), "", title, t.s("stats.distribution.desc", "A histogram of individual debt amounts in log-spaced buckets."), html! {
             (grid_lines(52.0, 708.0, 216.0, &marks.iter().filter(|v| **v <= max).map(|v| y(*v)).collect::<Vec<_>>()))

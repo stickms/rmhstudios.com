@@ -18,3 +18,7 @@ One line each: what is missing or not proven.
 - /rmh-internal-affairs: headers read off the Node code, not compared with a running Node; the report-only nonce is new on each answer and on no script, as there.
 - /rmh-internal-affairs/constructor (and other names of `Object`): React answers 200 with rubbish (`PAGES[params.page]`); Rust answers 404.
 - `scripts/web-rs/__tests__/web-rs.test.ts` and typecheck not run for the new Dockerfile, CI and `bridge.ts` lines.
+- /kaikaidebtcounter: not opened in a browser (no server): looks against React, both themes, 390px, Arabic, the three canvas views and their dragging, the stream of new lines, the streamed answer, sounds and the fast digits are unproven; it has no `e2e.mjs`.
+- /kaikaidebtcounter: the Rust page draws the counter and log after asking `/api/kaikai-debt` (React has them in the first document); the views in space use a native select and range inputs, and toasts are the page's own, not sonner.
+- /kaikaidebtcounter: the log's ask-ahead of 1200 px is a tall marker on the kit's `data-seen` (600 px), not pressed; in other languages "covers N years" takes the plain form, not the plural rule's.
+- /kaikaidebtcounter (React, kept as it is): the log retries only once after it has caught up, and may read "nothing new" before its state update runs; a line the stream tells of before the POST answers is counted twice; `api()` gives up on an appraisal after 15 s though the line may still be added; the panel's score dial differs from the hero's until the stats have come.

@@ -20,9 +20,9 @@ use std::rc::Rc;
 use kit::{Answer, Cx, Game, Html, Piece, Pointer, Pointing, Start, html, use_t};
 use serde::{Deserialize, Serialize};
 
+use crate::engine::credit;
 use crate::engine::debt::{Entry, MAX_CLAIM_CHARS, MAX_QUESTION_CHARS};
 use crate::engine::stats::{self, Stats};
-use crate::engine::credit;
 
 const MUTED: &str = "rmh-kaikai-debt-muted";
 const MAX_FRESH: usize = 24;
@@ -174,6 +174,8 @@ pub struct App {
     ticks: u32,
     pub snap: Option<Snapshot>,
     pub failed: bool,
+    /// The basis and the members' lines as the page began with them: what the panel falls back to.
+    pub boot: (f64, f64),
     pub live: Vec<Entry>,
     pub fresh: Vec<String>,
     /// The rows that were there first; one outside it fades in.
@@ -348,6 +350,7 @@ impl Game for App {
             ticks: 0,
             snap: None,
             failed: false,
+            boot: (0.0, 0.0),
             live: Vec::new(),
             fresh: Vec::new(),
             baseline: Vec::new(),
@@ -387,7 +390,7 @@ impl Game for App {
             Msg::Tick => {
                 self.scene.borrow_mut().load(&self.books(), self.now);
                 self.ticks += 1;
-                if self.ticks % 15 == 0 {
+                if self.ticks.is_multiple_of(15) {
                     self.log_now = cx.clock;
                 }
                 cx.later(TICK_MS, Msg::Tick);
@@ -402,6 +405,7 @@ impl Game for App {
                     self.log.cursor = snap.next_cursor.take();
                     self.seen = self.log.entries.iter().map(|e| e.id.clone()).collect();
                     self.summary_at = snap.as_of_ms;
+                    self.boot = (snap.basis_cents, snap.member_entry_count);
                     self.log_now = cx.clock;
                     self.snap = Some(snap);
                     self.rows_seen();
@@ -477,7 +481,8 @@ impl Game for App {
                     return;
                 }
                 self.submitting = false;
-                let added = answer.clone().found::<Added>().and_then(|a| Some((a.entry?, a.basis_cents, a.contributor_count)));
+                let added =
+                    answer.clone().found::<Added>().and_then(|a| Some((a.entry?, a.basis_cents, a.contributor_count)));
                 let Some((entry, basis, contributors)) = added else {
                     self.play(cx, sound::rejected());
                     let said = kit::json::read::<Said>(&answer.text).and_then(|s| s.error);
@@ -627,7 +632,8 @@ impl Game for App {
                 y: p.y - p.height / 2.0,
             }));
         }
-        Some(Msg::Chart(p.clone()))
+        // A wheel stays the page's: a message for it would hold the scroll.
+        (p.what != Pointing::Wheel).then(|| Msg::Chart(p.clone()))
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -703,4 +709,3 @@ impl Game for App {
         }
     }
 }
-

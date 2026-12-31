@@ -40,7 +40,7 @@ pub fn submit(loading: bool, off: bool, label: Option<&str>, inner: Html) -> Htm
     html! {
         button type="submit" data-slot="button" data-variant="default" data-size="sm" data-loading[loading]
             class=(button_class(Look::Default, false)) disabled[off || loading] aria-busy=[loading.then_some("true")]
-            aria-label=[label] title=[label] {
+            aria-label=[label] {
             span data-slot="button-content" class="inline-grid min-w-0 items-center justify-items-center gap-[inherit]" {
                 span class={ "col-start-1 row-start-1 inline-flex items-center justify-center gap-[inherit]" (if loading { " opacity-0" } else { "" }) } { (inner) }
                 span class={ "col-start-1 row-start-1 inline-flex items-center justify-center gap-[inherit]" (if loading { "" } else { " invisible" }) } aria-hidden="true" {
@@ -52,7 +52,15 @@ pub fn submit(loading: bool, off: bool, label: Option<&str>, inner: Html) -> Htm
 }
 
 /// `<Tabs>` as the site draws it: words on a rule.
-pub fn tabs(id: &str, label: &str, size_sm: bool, class: &str, at: usize, items: &[(&str, &str)], msg: impl Fn(u8) -> Msg) -> Html {
+pub fn tabs(
+    id: &str,
+    label: &str,
+    size_sm: bool,
+    class: &str,
+    at: usize,
+    items: &[(&str, &str)],
+    msg: impl Fn(u8) -> Msg,
+) -> Html {
     html! {
         div data-key=(id) role="tablist" aria-label=(label) data-slot="liquid-tabs" data-tab-size=(if size_sm { "sm" } else { "default" })
             data-tab-fit="content" data-tab-appearance="rule" data-fade-start="false" data-fade-end="false"
@@ -72,7 +80,16 @@ pub fn tabs(id: &str, label: &str, size_sm: bool, class: &str, at: usize, items:
 }
 
 /// `<Slider>`: React's drawing, under a range input nobody sees, which the finger and the keys work.
-pub fn slider(label: &str, id: Option<&str>, value: f64, min: f64, max: f64, step: f64, class: &str, msg: &Msg) -> Html {
+pub fn slider(
+    label: &str,
+    id: Option<&str>,
+    value: f64,
+    min: f64,
+    max: f64,
+    step: f64,
+    class: &str,
+    msg: &Msg,
+) -> Html {
     let percent = ((value.clamp(min, max) - min) / (max - min)) * 100.0;
     let offset = 8.0 - percent / 50.0 * 8.0;
     html! {
@@ -90,8 +107,16 @@ pub fn slider(label: &str, id: Option<&str>, value: f64, min: f64, max: f64, ste
 }
 
 pub fn series(index: usize) -> &'static str {
-    ["kd-series-0", "kd-series-1", "kd-series-2", "kd-series-3", "kd-series-4", "kd-series-5", "kd-series-6", "kd-series-7"]
-        [index % 8]
+    [
+        "kd-series-0",
+        "kd-series-1",
+        "kd-series-2",
+        "kd-series-3",
+        "kd-series-4",
+        "kd-series-5",
+        "kd-series-6",
+        "kd-series-7",
+    ][index % 8]
 }
 
 pub fn swatch(index: usize) -> Html {

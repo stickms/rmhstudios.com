@@ -117,7 +117,7 @@ pub fn add_form(app: &App, snap: &Snapshot) -> Html {
                 class="flex min-h-28 w-full rounded-site border border-site-border bg-site-surface px-3 py-2.5 text-base sm:text-sm leading-relaxed text-site-text transition-[border-color] duration-(--m1) ease-[ease] placeholder:text-site-text-muted aria-invalid:border-site-danger disabled:cursor-not-allowed disabled:opacity-50"
                 placeholder=(t.s("add.placeholder", "He said he’d Venmo me for the pizza in March. He did not."))
                 aria-label=(t.s("add.label", "What does Kaikai owe you?"))
-                data-input=(act(&Msg::Claim("$value".into()))) data-value=(app.claim) { (app.claim) }
+                data-input=(act(&Msg::Claim("$value".into()))) data-value=(app.claim) {}
             div class="flex items-center justify-between gap-3" {
                 span class="text-xs text-site-text-muted" aria-hidden="true" { (used) "/" (MAX_CLAIM_CHARS) }
                 (parts::submit(app.submitting, app.claim.trim().is_empty() || disabled, None, html! {
@@ -211,7 +211,11 @@ fn desk(glyph: &'static str, role: &str, name: Html, body: &str) -> Html {
 pub fn subtotal(cents: f64, count: f64) -> Html {
     let t = use_t("c-kaikai-debt");
     let count = count as i64;
-    let english = if count == 1 { "{{amount}} itemised across {{count}} line" } else { "{{amount}} itemised across {{count}} lines" };
+    let english = if count == 1 {
+        "{{amount}} itemised across {{count}} line"
+    } else {
+        "{{amount}} itemised across {{count}} lines"
+    };
     html! {
         span class="text-sm text-site-text-muted tabular-nums" {
             (t.with("log.subtotal", english, &[("amount", &format_debt(cents)), ("count", &count)]))
@@ -300,8 +304,10 @@ pub fn log(app: &App) -> Html {
         };
     }
     let state = &app.log;
-    let retry = |label: &str| html! {
-        button type="button" data-slot="button" data-variant="default" data-size="sm" class=(button_class(Look::Default, false)) data-do=(act(&Msg::More)) { (label) }
+    let retry = |label: &str| {
+        html! {
+            button type="button" data-slot="button" data-variant="default" data-size="sm" class=(button_class(Look::Default, false)) data-do=(act(&Msg::More)) { (label) }
+        }
     };
     html! {
         div class="flex flex-col gap-3" {

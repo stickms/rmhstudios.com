@@ -15,7 +15,12 @@ const ROT_PER_PX: f64 = 0.42;
 #[derive(Serialize, Deserialize)]
 pub enum Act {
     /// Down, move, up or leave, at so many pixels from the middle of the canvas.
-    Pointer { what: u8, id: i32, x: f64, y: f64 },
+    Pointer {
+        what: u8,
+        id: i32,
+        x: f64,
+        y: f64,
+    },
     Spin,
     ByCount,
     Frame,
@@ -174,8 +179,10 @@ impl Scene {
                             let limit = space::PITCH_LIMIT;
                             self.yaw += dx * ROT_PER_PX;
                             self.pitch = (self.pitch - dy * ROT_PER_PX).clamp(-limit, limit);
-                            self.velocity =
-                                ((dx * ROT_PER_PX / dt).clamp(-720.0, 720.0), (-dy * ROT_PER_PX / dt).clamp(-720.0, 720.0));
+                            self.velocity = (
+                                (dx * ROT_PER_PX / dt).clamp(-720.0, 720.0),
+                                (-dy * ROT_PER_PX / dt).clamp(-720.0, 720.0),
+                            );
                         }
                     }
                 }
@@ -225,14 +232,18 @@ impl Scene {
     fn cell_reading(&self, cell: &Cell, y: f64) -> Html {
         let t = use_t("c-kaikai-debt");
         let category = category_index(&cell.category);
-        readout(0.5, y, html! {
-            p class="mb-1 flex items-center gap-1.5 font-medium text-site-text" {
-                (swatch(category)) (words::category(t, category)) " · " (format_month(cell.start_ms))
-            }
-            (money_row(t.s("stats.readout.worthNow", "Worth now"), value_now(cell.basis_cents, self.now)))
-            (row(None, t.s("stats.readout.faceValue", "Face value"), &format_compact(cell.principal_cents)))
-            (row(None, t.s("stats.readout.lines", "Lines"), &number(cell.count)))
-        })
+        readout(
+            0.5,
+            y,
+            html! {
+                p class="mb-1 flex items-center gap-1.5 font-medium text-site-text" {
+                    (swatch(category)) (words::category(t, category)) " · " (format_month(cell.start_ms))
+                }
+                (money_row(t.s("stats.readout.worthNow", "Worth now"), value_now(cell.basis_cents, self.now)))
+                (row(None, t.s("stats.readout.faceValue", "Face value"), &format_compact(cell.principal_cents)))
+                (row(None, t.s("stats.readout.lines", "Lines"), &number(cell.count)))
+            },
+        )
     }
 
     fn reading(&self, at: usize) -> Html {
@@ -244,28 +255,42 @@ impl Scene {
         let (Some(datum), Some(spot)) = (self.data.get(at), self.spots.iter().find(|s| s.at == at)) else {
             return html! {};
         };
-        readout(0.5, 0.08, html! {
-            p class="mb-1 flex items-center gap-1.5 font-medium text-site-text" {
-                (swatch(datum.category)) (words::category(t, datum.category)) " · " (format_month(datum.start_ms))
-            }
-            (row(None, t.s("stats.readout.worthNow", "Worth now"), &format_debt(datum.accrued)))
-            (row(None, t.s("stats.readout.faceValue", "Face value"), &format_compact(datum.principal)))
-            (row(None, t.s("stats.readout.lines", "Lines"), &number(datum.count)))
-            (row(None, t.s("stats.hyper.wDepth", "Depth in W"), &fixed(spot.w, 2)))
-        })
+        readout(
+            0.5,
+            0.08,
+            html! {
+                p class="mb-1 flex items-center gap-1.5 font-medium text-site-text" {
+                    (swatch(datum.category)) (words::category(t, datum.category)) " · " (format_month(datum.start_ms))
+                }
+                (row(None, t.s("stats.readout.worthNow", "Worth now"), &format_debt(datum.accrued)))
+                (row(None, t.s("stats.readout.faceValue", "Face value"), &format_compact(datum.principal)))
+                (row(None, t.s("stats.readout.lines", "Lines"), &number(datum.count)))
+                (row(None, t.s("stats.hyper.wDepth", "Depth in W"), &fixed(spot.w, 2)))
+            },
+        )
     }
 
     fn by_value(&self) -> Html {
         let t = use_t("c-kaikai-debt");
-        parts::toggle(self.by_count, None, &Msg::Space(Act::ByCount), html! {
-            (if self.by_count { t.s("stats.control.byCount", "By line count") } else { t.s("stats.control.byValue", "By value") })
-        })
+        parts::toggle(
+            self.by_count,
+            None,
+            &Msg::Space(Act::ByCount),
+            html! {
+                (if self.by_count { t.s("stats.control.byCount", "By line count") } else { t.s("stats.control.byValue", "By value") })
+            },
+        )
     }
 
     fn auto(&self) -> Html {
         let t = use_t("c-kaikai-debt");
         let spin = t.s("stats.control.spin", "Auto-rotate");
-        parts::toggle(self.spinning, Some(spin), &Msg::Space(Act::Spin), html! { (icon(icons::ROTATE_CW, "size-3.5")) (spin) })
+        parts::toggle(
+            self.spinning,
+            Some(spin),
+            &Msg::Space(Act::Spin),
+            html! { (icon(icons::ROTATE_CW, "size-3.5")) (spin) },
+        )
     }
 
     pub fn view(&self) -> Html {
@@ -373,4 +398,3 @@ impl Scene {
             Some(controls), body, Some(footer))
     }
 }
-

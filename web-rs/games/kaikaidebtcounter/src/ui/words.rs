@@ -7,10 +7,12 @@ use crate::engine::debt::{self, ANNUAL_INTEREST_RATE, format_debt, project_cents
 /// `slice(0, max)`, which counts as `maxlength` does.
 pub fn cut(text: &str, max: usize) -> String {
     let mut used = 0;
-    text.chars().take_while(|c| {
-        used += c.len_utf16();
-        used <= max
-    }).collect()
+    text.chars()
+        .take_while(|c| {
+            used += c.len_utf16();
+            used <= max
+        })
+        .collect()
 }
 
 /// A key in the shape of `crypto.randomUUID()`, for `Idempotency-Key`.
@@ -40,7 +42,12 @@ pub fn counter(basis: f64, seen: f64, at_ms: f64) -> (String, String) {
     let rate = format_debt(rate);
     if seen <= 0.0 {
         return (
-            t.with("counter.clean", "He owes nothing yet. Interest compounds at {{percent}}% a year on whatever gets logged.", &[("percent", &percent)]).into_owned(),
+            t.with(
+                "counter.clean",
+                "He owes nothing yet. Interest compounds at {{percent}}% a year on whatever gets logged.",
+                &[("percent", &percent)],
+            )
+            .into_owned(),
             t.s("counter.screenReaderClean", "Kaikai owes nothing yet. Nothing is accruing.").to_owned(),
         );
     }

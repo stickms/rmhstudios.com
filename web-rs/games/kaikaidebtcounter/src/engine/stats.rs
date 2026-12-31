@@ -3,7 +3,7 @@
 use serde::Deserialize;
 
 use super::debt::{
-    ANNUAL_INTEREST_RATE, CATEGORIES, Entry, EPOCH_MS, Person, SECONDS_PER_YEAR, accrual_factor, civil, days_from,
+    ANNUAL_INTEREST_RATE, CATEGORIES, EPOCH_MS, Entry, Person, SECONDS_PER_YEAR, accrual_factor, civil, days_from,
     format_compact,
 };
 
@@ -129,8 +129,20 @@ pub struct Stats {
 }
 
 pub const EDGES: [f64; 14] = [
-    1.0, 100.0, 250.0, 500.0, 1_000.0, 2_500.0, 5_000.0, 10_000.0, 25_000.0, 50_000.0, 100_000.0, 500_000.0,
-    1_000_000.0, 10_000_000.0,
+    1.0,
+    100.0,
+    250.0,
+    500.0,
+    1_000.0,
+    2_500.0,
+    5_000.0,
+    10_000.0,
+    25_000.0,
+    50_000.0,
+    100_000.0,
+    500_000.0,
+    1_000_000.0,
+    10_000_000.0,
 ];
 
 /// What the charts draw before, or without, an answer.
@@ -173,7 +185,7 @@ pub fn time_to_reach(basis: f64, target: f64) -> Option<f64> {
         return None;
     }
     let seconds = (target / basis).ln() / ANNUAL_INTEREST_RATE * SECONDS_PER_YEAR;
-    (seconds > 0.0).then(|| EPOCH_MS + seconds * 1000.0)
+    (seconds > 0.0).then_some(EPOCH_MS + seconds * 1000.0)
 }
 
 pub fn linear(d0: f64, d1: f64, r0: f64, r1: f64) -> impl Fn(f64) -> f64 {

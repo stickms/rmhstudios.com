@@ -122,9 +122,9 @@ pub fn hyper_data(grid: &Grid, at_ms: f64) -> Vec<Datum> {
         0 => (0.0, (grid.months.len().max(1) - 1) as f64),
         1 => (0.0, 7.0),
         _ if out.is_empty() => (0.0, 0.0),
-        _ => out.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), d| {
-            (lo.min(d.measures[m]), hi.max(d.measures[m]))
-        }),
+        _ => out
+            .iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), d| (lo.min(d.measures[m]), hi.max(d.measures[m]))),
     });
     for datum in &mut out {
         for (m, (min, max)) in extent.iter().enumerate() {
@@ -184,7 +184,7 @@ pub fn ripple_front(age: f64) -> f64 {
 /// The place on the near face that is drawn at `x`, `y` (in radii).
 pub fn unproject(x: f64, y: f64) -> Option<[f64; 3]> {
     let r2 = x * x + y * y;
-    if !(r2 <= 1.0) {
+    if r2.is_nan() || r2 > 1.0 {
         return None;
     }
     let mut z = (1.0 - r2).sqrt();
