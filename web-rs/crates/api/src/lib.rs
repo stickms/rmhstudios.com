@@ -66,6 +66,8 @@ pub struct Build {
     /// The `#rmh-prepaint` block of a reader who has chosen nothing.
     #[serde(skip)]
     pub prepaint: String,
+    /// What Med Schools takes from its own files and lists.
+    pub med: endpoints::med::Catalogue,
     /// How each item of the shop looks on who wears it, by its id.
     pub cosmetics: HashMap<String, js::Json>,
     /// The feed's cards of the games and the apps, in the order of the catalog.

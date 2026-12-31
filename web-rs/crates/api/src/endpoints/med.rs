@@ -1,12 +1,42 @@
 //! What the Med Schools files share: the rules of `features/medschools/engine` that both the private reads and the
 //! saved lists check, and the lock of a member's writes.
 
+use std::collections::HashMap;
+
 use unicode_normalization::UnicodeNormalization;
 
 use crate::db::Tx;
 use crate::fail::Fail;
 use crate::js::{self, At};
 use crate::valid::No;
+
+/// The catalogues and data files of the school pages, as the build has them (`med` in `scripts/web-rs/bridge.ts`).
+#[derive(Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Catalogue {
+    /// The kinds of the report facts, then of the curriculum facts, each in the page's order.
+    pub fact_kinds: Vec<String>,
+    pub curriculum_kinds: Vec<String>,
+    /// The kinds of a class profile's figures.
+    pub profile_kinds: Vec<String>,
+    /// The name of each report, by its id.
+    pub msar_reports: HashMap<String, String>,
+    pub msar_page_url: String,
+    /// The themes of a secondary prompt, in the order they are shown.
+    pub theme_ids: Vec<String>,
+    /// A school's own pages, by its slug.
+    pub links: HashMap<String, Links>,
+    /// The clock a school of each state keeps.
+    pub state_zones: HashMap<String, String>,
+}
+
+#[derive(Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Links {
+    pub website_url: Option<String>,
+    pub admissions_url: Option<String>,
+    pub mdphd_url: Option<String>,
+}
 
 pub const LIST_NAME: usize = 60;
 pub const NOTE: usize = 500;

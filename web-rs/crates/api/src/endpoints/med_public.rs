@@ -19,9 +19,9 @@ use crate::js::{self, At, Json};
 use crate::limit::READ;
 use crate::reply::Reply;
 
-const MINUTE: Cached = Cached::public(30).shared(60).stale(120);
+pub(super) const MINUTE: Cached = Cached::public(30).shared(60).stale(120);
 const LIVE: Cached = Cached::public(15).shared(15).stale(30);
-const SLOW: Cached = Cached::public(60).shared(300).stale(600);
+pub(super) const SLOW: Cached = Cached::public(60).shared(300).stale(600);
 const DAILY: Cached = Cached::public(300).shared(600).stale(1800);
 
 pub fn endpoints() -> Vec<Endpoint> {
@@ -48,23 +48,23 @@ const PAIRS: [(&str, &str); 4] = [("MD", "REG"), ("MD", "PHD"), ("DO", "REG"), (
 const K: i32 = 3;
 
 /// `floorWhere`, for the count rows that are `c` in a statement whose parameter `today` is the day as text.
-fn floor(today: &str) -> String {
+pub(super) fn floor(today: &str) -> String {
     format!(
         r#"(c.source <> 'RMH' or (c.source = 'RMH' and c."publishedContributors" >= {K} and c.date < {today}::text::date))"#
     )
 }
 
-fn day(at: At) -> String {
+pub(super) fn day(at: At) -> String {
     let (year, month, day) = at.date();
     format!("{year:04}-{month:02}-{day:02}")
 }
 
 /// The number of a `YYYY-MM-DD` among the days.
-fn index(date: &str) -> Result<i64, Fail> {
+pub(super) fn index(date: &str) -> Result<i64, Fail> {
     At::parse(date).map(|at| at.0.div_euclid(js::DAY)).ok_or_else(|| Fail::broke("no date"))
 }
 
-fn add_days(date: &str, days: i64) -> Result<String, Fail> {
+pub(super) fn add_days(date: &str, days: i64) -> Result<String, Fail> {
     Ok(day(At((index(date)? + days) * js::DAY)))
 }
 
@@ -87,7 +87,7 @@ fn to_minute(at: At) -> At {
     At(at.0 - at.0.rem_euclid(60_000))
 }
 
-fn programs_of(program: Option<&str>) -> Vec<String> {
+pub(super) fn programs_of(program: Option<&str>) -> Vec<String> {
     match program {
         Some("REG") => vec!["REG".to_owned()],
         Some("PHD") => vec!["PHD".to_owned()],
@@ -234,27 +234,29 @@ fn waves(days: &[Day], day_zero: &str) -> Result<Vec<Wave>, Fail> {
 
 // Schools and cycles.
 
-struct Found {
-    id: String,
+pub(super) struct Found {
+    pub id: String,
+    pub state: String,
+    pub city: String,
 }
 
-async fn find_school(ctx: &Ctx) -> Result<Option<Found>, Fail> {
+pub(super) async fn find_school(ctx: &Ctx) -> Result<Option<Found>, Fail> {
     let slug = ctx.param("slug");
     if !med::is_slug(slug) {
         return Ok(None);
     }
-    let sql = "select id from med_school where slug = $1 and active limit 1";
+    let sql = "select id, state, city from med_school where slug = $1 and active limit 1";
     let row = ctx.db.one("medSchool.open", sql, &[&slug]).await?;
-    row.map(|row| Ok(Found { id: row.try_get(0)? })).transpose()
+    row.map(|row| Ok(Found { id: row.try_get(0)?, state: row.try_get(1)?, city: row.try_get(2)? })).transpose()
 }
 
-fn not_found() -> Result<Reply, Fail> {
+pub(super) fn not_found() -> Result<Reply, Fail> {
     Ok(Reply::error(404, "Not found"))
 }
 
 /// The one cycle the site shows: the newest with a floored interview anywhere, at most the one that began on the 1st
 /// of June, unless one was asked for.
-async fn site_cycle(ctx: &Ctx, now: At, asked: Option<i64>) -> Result<i64, Fail> {
+pub(super) async fn site_cycle(ctx: &Ctx, now: At, asked: Option<i64>) -> Result<i64, Fail> {
     let sql = format!(
         r#"select c."cycleYear" from med_cycle_count c
         where c."eventType" = 'INTERVIEW' and {} order by c."cycleYear" desc limit 1"#,
@@ -275,7 +277,7 @@ async fn day_zero(ctx: &Ctx, cycle: i32) -> Result<(String, bool), Fail> {
     })
 }
 
-fn cycle_arg(cycle: i64) -> Result<i32, Fail> {
+pub(super) fn cycle_arg(cycle: i64) -> Result<i32, Fail> {
     i32::try_from(cycle).map_err(Fail::broke)
 }
 

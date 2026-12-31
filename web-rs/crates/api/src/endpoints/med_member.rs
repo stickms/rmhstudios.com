@@ -17,7 +17,7 @@ use crate::limit::{Limit, READ, WRITE};
 use crate::reply::Reply;
 use crate::valid::{Fields, No, array, integer, object, one_of, text};
 
-const READS: Limit = Limit::new("medschools-me-read", READ.most, 60_000).by_member();
+pub(super) const READS: Limit = Limit::new("medschools-me-read", READ.most, 60_000).by_member();
 const LIST_WRITES: Limit = Limit::new("mutation:medschools/lists", WRITE.most, 60_000).by_member();
 const STATS_WRITES: Limit = Limit::new("mutation:medschools/stats", WRITE.most, 60_000).by_member();
 const QA_WRITES: Limit = Limit::new("mutation:medschools/qa-limit", WRITE.most, 60_000).by_member();
@@ -783,37 +783,37 @@ impl Input for Cycle {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct School {
-    slug: String,
-    name: String,
-    short_name: String,
-    degree: String,
-    state: String,
-    active: bool,
+pub(super) struct School {
+    pub(super) slug: String,
+    pub(super) name: String,
+    pub(super) short_name: String,
+    pub(super) degree: String,
+    pub(super) state: String,
+    pub(super) active: bool,
 }
 
 #[derive(Serialize)]
-struct Milestone {
-    r#type: String,
-    date: String,
+pub(super) struct Milestone {
+    pub(super) r#type: String,
+    pub(super) date: String,
 }
 
 #[derive(Serialize)]
-struct Application {
-    id: String,
-    school: School,
-    program: String,
-    notes: Option<String>,
-    milestones: Vec<Milestone>,
+pub(super) struct Application {
+    pub(super) id: String,
+    pub(super) school: School,
+    pub(super) program: String,
+    pub(super) notes: Option<String>,
+    pub(super) milestones: Vec<Milestone>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct TrackerCycle {
-    cycle_year: i32,
-    home_state: Option<String>,
-    share_anonymously: bool,
-    applications: Vec<Application>,
+pub(super) struct TrackerCycle {
+    pub(super) cycle_year: i32,
+    pub(super) home_state: Option<String>,
+    pub(super) share_anonymously: bool,
+    pub(super) applications: Vec<Application>,
 }
 
 #[derive(Serialize)]
@@ -869,7 +869,8 @@ async fn applications(ctx: &Ctx, cycle: &str) -> Result<Vec<Application>, Fail> 
     Ok(apps)
 }
 
-async fn tracker(ctx: Ctx, Cycle(asked): Cycle) -> Result<Reply, Fail> {
+/// `getTracker`: the years the member has, newest first, and the one asked for, or the newest.
+pub(super) async fn read_tracker(ctx: &Ctx, asked: Option<i64>) -> Result<(Vec<i32>, Option<TrackerCycle>), Fail> {
     let member = &ctx.me()?.id;
     let sql = r#"select "cycleYear", id, "homeState", "shareAnonymously" from med_tracker_cycle
         where "userId" = $1 order by "cycleYear" desc"#;
@@ -884,10 +885,15 @@ async fn tracker(ctx: Ctx, Cycle(asked): Cycle) -> Result<Reply, Fail> {
                 cycle_year: row.try_get(0)?,
                 home_state: row.try_get(2)?,
                 share_anonymously: row.try_get(3)?,
-                applications: applications(&ctx, &id).await?,
+                applications: applications(ctx, &id).await?,
             })
         }
         None => None,
     };
+    Ok((cycles, cycle))
+}
+
+async fn tracker(ctx: Ctx, Cycle(asked): Cycle) -> Result<Reply, Fail> {
+    let (cycles, cycle) = read_tracker(&ctx, asked).await?;
     Reply::json(&Tracker { sharing_available: sharing_available(), cycles, cycle })
 }

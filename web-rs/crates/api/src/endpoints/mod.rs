@@ -18,10 +18,15 @@ mod history;
 mod home;
 mod library;
 mod market;
-mod med;
+pub(crate) mod med;
+mod med_detail;
+mod med_flows;
+mod med_insight;
 mod med_lists;
 mod med_member;
 mod med_public;
+mod med_release;
+mod med_secondaries;
 mod messages;
 mod news;
 mod notifications;
@@ -63,6 +68,10 @@ pub fn all() -> Vec<Endpoint> {
         market::endpoints(),
         med_lists::endpoints(),
         med_member::endpoints(),
+        med_detail::endpoints(),
+        med_flows::endpoints(),
+        med_insight::endpoints(),
+        med_secondaries::endpoints(),
         med_public::endpoints(),
         messages::endpoints(),
         news::endpoints(),
