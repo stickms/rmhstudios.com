@@ -246,5 +246,10 @@
   "updated-at": "Updated {{time}}",
   "window-boot": "since boot",
   "window-recent_one": "last {{count}} min",
-  "window-recent_other": "last {{count}} min"
+  "window-recent_other": "last {{count}} min",
+  "desk-tone-danger": "High",
+  "desk-tone-warn": "Watch",
+  "desk-profile-running": "Profiling for {{count}} s…",
+  "desk-profile-result": "Top functions by self time (worker pid {{pid}}, {{count}} s)",
+  "desk-profile-meta": "{{samples}} samples; the worker was idle {{idle}}% of the time."
 }

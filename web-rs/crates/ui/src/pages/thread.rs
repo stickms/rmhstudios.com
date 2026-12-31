@@ -13,7 +13,6 @@ use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::link::localized;
 use crate::ui::{Badges, Post, PostCard};
-use crate::viewer::use_user;
 
 #[derive(Deserialize)]
 struct Thread {
@@ -31,9 +30,8 @@ pub fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
     let now = Moment::from_ms(
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
     );
-    let reader = use_user().map(|user| user.id);
     // A thread with a post left out would not be the thread: one that only React draws leaves the page to it.
-    if !thread.items.iter().all(|post| post.can_draw(reader.as_deref(), now)) {
+    if !thread.items.iter().all(|post| post.can_draw()) {
         return None;
     }
     let head = head(thread.items.first()?);

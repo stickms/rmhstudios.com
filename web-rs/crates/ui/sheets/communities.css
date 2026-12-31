@@ -425,29 +425,6 @@ html[data-jelly-motion='still'] .cm-face::after {
 .cp-tabs > nav {
   min-width: max-content;
 }
-.cp-top {
-  display: grid;
-  gap: var(--lq-gap);
-  padding: 0;
-  list-style-position: inside;
-}
-.cp-top li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-radius: var(--lq-cling);
-  background: var(--site-surface);
-}
-.cp-top li:first-child {
-  border-start-start-radius: var(--lq-bead);
-  border-start-end-radius: var(--lq-bead);
-}
-.cp-top li:last-child {
-  border-end-start-radius: var(--lq-bead);
-  border-end-end-radius: var(--lq-bead);
-}
 .cp-band .patch-q {
   animation: cm-turn 0.45s var(--ease-orbit) backwards;
 }
@@ -458,4 +435,26 @@ html[data-jelly-motion='still'] .cp-band .patch-q {
   .cp-head {
     border: 1px solid CanvasText;
   }
+}
+
+/* A member's: the flair chosen (for a post, or as the filter), the ticks of its dialogs, and their wider column. */
+.cp-flair[aria-pressed='true'],
+.cp-flair[aria-current] {
+  box-shadow: 0 0 0 2px var(--site-text);
+}
+.cp-check {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  accent-color: var(--site-accent);
+}
+.cp-news > [data-act='announce'] {
+  float: inline-end;
+  min-height: 2.75rem;
+}
+.cp-act [data-act='more'] {
+  min-width: 2.75rem;
+}
+[data-community-compose] {
+  margin-top: 0.75rem;
 }

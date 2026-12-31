@@ -63,6 +63,8 @@
 @source not "../patches";
 @source not "../vendor";
 @source not "../rmhcode";
+/* Each game in Rust has a sheet of its own (docs/rust-games.md). */
+@source not "../web-rs/games";
 @source not "../bazel";
 @source not "../lint-baseline";
 

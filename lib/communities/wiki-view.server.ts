@@ -9,7 +9,11 @@ import { resolveWikiCommunity } from '@/lib/communities/page-access.server';
 import { getCommunityPage, listCommunityPages } from '@/lib/communities/pages.server';
 import type { WikiIndexData, WikiPageData } from '@/lib/communities/wiki-view.contract';
 
-export async function getWikiIndex(slug: string, viewerId: string | null, isAdmin: boolean): Promise<WikiIndexData | null> {
+export async function getWikiIndex(
+  slug: string,
+  viewerId: string | null,
+  isAdmin: boolean,
+): Promise<WikiIndexData | null> {
   const resolved = await resolveWikiCommunity({ slug }, viewerId, isAdmin);
   if (!resolved) return null;
   const { community, access } = resolved;

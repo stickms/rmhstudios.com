@@ -677,7 +677,7 @@ fn cheat_sheet() {
 /// Kept as a draft, or published `at` a time.
 pub(super) fn save_draft(composer: &Composer, at: Option<String>) {
     composer.set_submitting(true);
-    let mut body = composer.read(|p| p.body(false));
+    let mut body = composer.body(false);
     if body.get("content").is_none() {
         body["content"] = "".into();
     }

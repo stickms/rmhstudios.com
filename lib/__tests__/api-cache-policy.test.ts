@@ -115,6 +115,8 @@ const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
   '/api/discord/race': 'raw handler; race lobby state, polled for freshness',
   '/api/gift-sub': 'raw handler; constant price table, cacheable once adopted onto defineHandler (body edit, WS4)',
   '/api/versecraft/world': 'raw handler; GET also writes',
+  '/api/blog/$slug/page':
+    'only the Rust web server asks it, to draw the page; a Log that is taken down must not be stale',
   '/api/feed/post-head/$id':
     'the words of a post in its page head; an edit, a deletion or a move to a smaller audience must not be stale',
   '/api/moments/$id': 'a shared moment its owner can delete; the page must not show it after',

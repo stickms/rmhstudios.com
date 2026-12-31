@@ -55,9 +55,7 @@ export async function loadBuildPage(
 
   const isOwner = viewerId !== null && (viewerId === record.userId || isAdmin);
   const [like, unlock, comments, issues, awards, watch] = await Promise.all([
-    viewerId
-      ? db.buildLike.findUnique({ where: { buildId_userId: { buildId: record.id, userId: viewerId } } })
-      : null,
+    viewerId ? db.buildLike.findUnique({ where: { buildId_userId: { buildId: record.id, userId: viewerId } } }) : null,
     viewerId && !isOwner && (record.price ?? 0) > 0
       ? db.buildUnlock.findUnique({
           where: { userId_buildId: { userId: viewerId, buildId: record.id } },
