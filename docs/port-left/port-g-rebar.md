@@ -22,3 +22,4 @@
 - Live hub Discord sign-in: with no proxy header every address counts as `unknown` in the 30-a-minute budget (the peer is the Node hub).
 - Live hub Kowloon: a host who joins their own room by its code gets no lobby update for the room that this ends (Node sends one for it).
 - Live hub: no connection-state recovery (Node replays missed events to a socket that comes back).
+- Hub: Discord Activity sign-in is written but never compared with Node (needs discord.com): accepted only with `LIVE_HUB_DISCORD=1`, and `vibe-room` stays off until it is.

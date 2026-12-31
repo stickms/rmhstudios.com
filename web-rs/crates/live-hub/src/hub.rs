@@ -248,10 +248,12 @@ impl Hub {
             None => (None, true),
         };
         let signed = token.filter(|_| member.is_some()).map(str::to_owned);
-        // A Discord Activity's token is tried only when there is no usable session.
+        // A Discord Activity's token is tried only when there is no usable session. Not until `LIVE_HUB_DISCORD=1`:
+        // this sign-in has not been compared with Node's, which needs discord.com.
         let mut discord = None;
         if member.is_none()
             && known
+            && std::env::var("LIVE_HUB_DISCORD").is_ok_and(|on| on == "1")
             && let Some(token) = auth.get("discordToken").and_then(Value::as_str).filter(|t| !t.is_empty())
         {
             let headers = &socket.req_parts().headers;

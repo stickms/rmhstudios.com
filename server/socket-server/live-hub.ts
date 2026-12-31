@@ -102,7 +102,7 @@ export function runLiveHub(
  * The handlers of games and rooms that the Rust hub serves (web-rs/crates/live-hub/src/games/). A handler is named here
  * once its recorded script hears the same from both hubs (web-rs/crates/live-hub/e2e/).
  */
-export const AGREED_HANDLERS: readonly string[] = ["rmhstudy", "rmhtype", "controller", "studio-jam", "lights-out", "velum", "neon-driftway", "kowloon-knockout", "vibe-room"];
+export const AGREED_HANDLERS: readonly string[] = ["rmhstudy", "rmhtype", "controller", "studio-jam", "lights-out", "velum", "neon-driftway", "kowloon-knockout"];
 
 const names = (value: string | undefined): string[] =>
   (value ?? "")
