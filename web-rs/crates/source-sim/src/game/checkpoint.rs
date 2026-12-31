@@ -200,6 +200,8 @@ classes! {
     63 => crate::game::projectiles_energy::EnergyRing,
     64 => crate::game::projectiles_energy::EnergyBall,
     65 => crate::game::projectiles_fireball::Fireball,
+    66 => crate::game::projectiles_orb::Orb,
+    67 => crate::game::weapons::engineer::LaserDot,
     // 100 to 119: the map's effects and props.
     100 => crate::game::entities::AmbientGeneric,
     101 => crate::game::entities::PointEffect,

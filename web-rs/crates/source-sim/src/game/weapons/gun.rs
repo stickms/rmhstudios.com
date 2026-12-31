@@ -194,7 +194,8 @@ pub(super) fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
     // The charged shot spends the whole charge.
     if cx.kind() == Kind::ParticleCannon && cx.x().tf.charged_shot {
         cx.x().clip = 0.0;
-    } else {
+    } else if cx.kind() != Kind::MechanicalArm {
+        // The Short Circuit has paid its metal already.
         cx.consume_ammo(ammo);
     }
     // What a hit gave back (add_onhit_addammo) is paid with the shot.

@@ -2,6 +2,7 @@
  * A made-up match in the TypeScript `GameWorld`, tick by tick: what `players.ts` (stock loadouts) and
  * `unlocks.ts` record. `DEBUG=seed,tick` prints a tick.
  */
+import { handleBuildCommand } from "../../../../lib/tf2-game/sim/buildings";
 import { BspEntity } from "../../../../lib/tf2-game/formats/keyvalues";
 import {
   boxBrush,
@@ -54,6 +55,8 @@ export interface Arsenal {
   choose(cls: number, r: () => number): Record<string, { item: number }>;
   classes: number[];
   ticks: number;
+  /** Engineers order buildings, and the buildings are compared too. */
+  builds?: boolean;
 }
 
 export function run(seed: number, arsenal?: Arsenal) {
@@ -227,6 +230,20 @@ export function run(seed: number, arsenal?: Arsenal) {
         }
       }
     }
+    if (arsenal?.builds) {
+      while (r() < 0.04) {
+        const a = int(0, count - 1);
+        const p = players[a]!;
+        if (r() < 0.6) {
+          const type = pick([2, 2, 2, 0, 1]);
+          pokes.push([15, a, type, 0]);
+          if (p.alive) handleBuildCommand(p, { action: "build", objectType: type, objectMode: 0 });
+        } else {
+          pokes.push([16, a]);
+          p.ammo[3] = 200;
+        }
+      }
+    }
     while (r() < 0.12) {
       const a = int(0, count - 1);
       const b = int(0, count - 1);
@@ -390,6 +407,15 @@ export function run(seed: number, arsenal?: Arsenal) {
         state.push([`item${e.id}`, hashNumbers([+p.respawning, +p.disabled, e.effects, e.nextThink])]);
       }
     }
+    if (arsenal?.builds) {
+      for (const e of (world as unknown as { entities: (import("../../../../lib/tf2-game/sim/entity").Entity | undefined)[] }).entities) {
+        if (!e || e.removed || !e.isBaseObject()) continue;
+        const rec: Record<string, unknown> = {};
+        e.writeNet(rec as never);
+        for (const f of e.netSchema()!.fields) state.push([`${e.classname}${e.id}.${f.name}`, num(rec[f.name])]);
+        state.push([`${e.id}.health`, e.health], [`${e.id}.x`, e.origin.x], [`${e.id}.y`, e.origin.y], [`${e.id}.think`, e.nextThink]);
+      }
+    }
     state.push(["rules", world.rules.state]);
     for (const [k, e] of world.drainEvents().entries()) {
       const ev = e as unknown as Record<string, unknown>;
@@ -406,6 +432,6 @@ export function run(seed: number, arsenal?: Arsenal) {
     ticks.push([pokes, cmds]);
     hashes.push(hashNumbers(state.map((s) => s[1])));
   }
-  return { seed: seed * 131, friendlyFire: seed % 4 === 0, instant: seed % 2 === 0, boxes, spawns, volumes, joins, loadouts, ticks, hashes };
+  return { seed: seed * 131, friendlyFire: seed % 4 === 0, instant: seed % 2 === 0, boxes, spawns, volumes, joins, loadouts, builds: !!arsenal?.builds, ticks, hashes };
 }
 

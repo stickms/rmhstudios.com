@@ -347,6 +347,10 @@ impl Cx<'_> {
     }
 
     pub fn reload(&mut self) -> bool {
+        // The Wrangler has nothing to load.
+        if self.kind() == Kind::Wrangler {
+            return false;
+        }
         // The bow waits for the refire.
         if self.kind() == Kind::Bow {
             return false;
@@ -562,6 +566,10 @@ fn airborne_cond_think(cx: &mut Cx) {
 }
 
 pub fn item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
+    generic_item_post_frame(cx, cmd);
+}
+
+pub(super) fn generic_item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
     if cx.kind().is_melee() {
         melee::self_mark(cx);
     }
@@ -813,6 +821,8 @@ fn primary_attack(cx: &mut Cx, cmd: &UserCmd) {
     match cx.kind() {
         Kind::Stub | Kind::InvisWatch | Kind::DisguiseKit => {}
         Kind::Bow => super::bow::primary(cx),
+        Kind::Wrangler => super::engineer::wrangler_primary(cx),
+        Kind::MechanicalArm => super::engineer::arm_primary(cx, cmd),
         Kind::Cannon => super::cannon::primary(cx, cmd),
         Kind::Raygun | Kind::ParticleCannon | Kind::Manmelter => super::energy::primary(cx, cmd),
         Kind::Lunchbox | Kind::Buff | Kind::Parachute | Kind::Jar | Kind::Flare => super::unlock::primary(cx, cmd),

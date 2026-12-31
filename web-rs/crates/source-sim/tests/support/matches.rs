@@ -4,6 +4,7 @@ use super::support::*;
 use serde_json::Value as Json;
 use source_formats::keyvalues::BspEntity;
 use source_sim::Vec3;
+use source_sim::game::buildings::{self, SentryRocket};
 use source_sim::game::conditions::PERMANENT_CONDITION;
 use source_sim::game::damage::{RadiusDamageInfo, radius_damage};
 use source_sim::game::damage_info::DamageInfo;
@@ -13,6 +14,7 @@ use source_sim::game::projectiles::{Pipebomb, Rocket, Syringe};
 use source_sim::game::projectiles_arrow::Arrow;
 use source_sim::game::projectiles_energy::{EnergyBall, EnergyRing};
 use source_sim::game::projectiles_fireball::Fireball;
+use source_sim::game::projectiles_orb::Orb;
 use source_sim::game::projectiles_unlock::{Flare, GasManager, Jar};
 use source_sim::game::rules::RulesOptions;
 use source_sim::game::testworld::{BoxWorld, box_brush};
@@ -59,7 +61,7 @@ fn net(v: &NetValue) -> f64 {
     }
 }
 
-fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
+fn state_of(w: &mut World, ids: &[i32], builds: bool) -> Vec<(String, f64)> {
     let mut state = Vec::new();
     let players = schema::by_id(NET_PLAYER).unwrap();
     let weapons = schema::by_id(NET_WEAPON).unwrap();
@@ -120,6 +122,10 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
             &x.state
         } else if let Some(x) = w.class::<Arrow>(id) {
             &x.state
+        } else if let Some(x) = w.class::<Orb>(id) {
+            &x.state
+        } else if let Some(x) = w.class::<SentryRocket>(id) {
+            &x.state
         } else if let Some(x) = w.class::<Fireball>(id) {
             &x.state
         } else if let Some(x) = w.class::<EnergyRing>(id) {
@@ -168,6 +174,21 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
                 e.next_think,
             ]);
             state.push((format!("item{id}"), f64::from(h)));
+        }
+    }
+    if builds {
+        for id in w.ids() {
+            let Some(e) = w.entity(id).filter(|_| w.is_base_object(id)) else { continue };
+            let fields = w.with_volume(id, |c| {
+                let s = schema::by_id(c.net_schema(e).unwrap()).unwrap();
+                s.fields.iter().map(|f| (f.name, net(&c.net_field_in(w, None, e, f.name)))).collect::<Vec<_>>()
+            });
+            for (name, v) in fields.unwrap() {
+                state.push((format!("{}{id}.{name}", e.classname), v));
+            }
+            for (n, v) in [("health", e.health), ("x", e.origin.x), ("y", e.origin.y), ("think", e.next_think)] {
+                state.push((format!("{id}.{n}"), v));
+            }
         }
     }
     state.push(("rules".into(), f64::from(w.rules().unwrap().state)));
@@ -259,6 +280,13 @@ fn poke(w: &mut World, ids: &[i32], p: &[f64]) {
         }
         7 => w.entity_mut(id(1)).unwrap().velocity = Vec3::new(n(2), n(3), n(4)),
         8 => w.tf_player_mut(id(1)).unwrap().buddha = n(2) != 0.0,
+        15 => {
+            let a = id(1);
+            if w.is_alive(a) {
+                w.with_rules(|w, rules| buildings::handle_build_command(w, rules, a, true, n(2) as i32, n(3) as i32));
+            }
+        }
+        16 => w.tf_player_mut(id(1)).unwrap().ammo[3] = 200,
         10 => w.entity_mut(id(1)).unwrap().origin = Vec3::new(n(2), n(3), n(4)),
         11 => w.tf_player_mut(id(1)).unwrap().meters[n(2) as usize] = n(3),
         12 => w.entity_mut(id(1)).unwrap().health = n(2),
@@ -412,7 +440,7 @@ pub fn replay(name: &str) -> std::collections::BTreeMap<String, usize> {
                     println!("EVENT {:?}", WireEvent::from(e));
                 }
             }
-            let state = state_of(&mut w, &ids);
+            let state = state_of(&mut w, &ids, sc["builds"].as_bool().unwrap_or(false));
             if debug == [run + 1, t] {
                 println!("{}", serde_json::to_string(&state).unwrap());
             }

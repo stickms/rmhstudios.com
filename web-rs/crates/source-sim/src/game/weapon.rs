@@ -157,6 +157,9 @@ pub struct TfState {
     /// The Dragon's Fury's pressure, 0 to 100, and how fast it comes back.
     pub pressure: f64,
     pub recharge_scale: f64,
+    /// The Wrangler: when its dot comes, and whether it is out.
+    pub dot_time: f64,
+    pub deployed: bool,
     /// The lunch box last thrown.
     pub thrown_kit: i32,
     /// The category of the sound last asked for.
@@ -256,6 +259,8 @@ impl Default for TfState {
             donks: Vec::new(),
             pressure: 100.0,
             recharge_scale: 1.0,
+            dot_time: 0.0,
+            deployed: false,
             thrown_kit: NO_ENTITY,
             sound_cur: "",
             charged_damage: 0.0,
@@ -423,6 +428,8 @@ impl Weapon {
             (Kind::ParticleCannon, "aux1") => return Some(NetValue::Num(flag(s.charged_shot))),
             (Kind::Manmelter, "aux1") => return Some(NetValue::Num(s.last_extinguish_time)),
             (Kind::Cannon, "aux0") => return Some(NetValue::Num(s.detonate_time)),
+            (Kind::Wrangler, "aux0") => return Some(NetValue::Num(s.dot_time)),
+            (Kind::Wrangler, "aux1") => return Some(NetValue::Num(flag(s.deployed))),
             (Kind::Jar, "aux0") => return Some(NetValue::Num(s.toss_time)),
             (Kind::Flare, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
             (Kind::Lunchbox, "aux0") => return Some(NetValue::Num(s.taunt_attack_time)),
