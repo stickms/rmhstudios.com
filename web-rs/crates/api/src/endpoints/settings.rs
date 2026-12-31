@@ -947,7 +947,8 @@ async fn security_export(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         csv.push_str(&cells.map(|cell| csv_cell(&cell)).join(","));
         csv.push_str("\r\n");
     }
-    let mut reply = Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: csv.into() };
+    let mut reply =
+        Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: csv.into(), stream: None };
     reply = reply
         .header(header::CONTENT_TYPE, "text/csv; charset=utf-8")
         .header(header::CONTENT_DISPOSITION, "attachment; filename=\"security-activity.csv\"")

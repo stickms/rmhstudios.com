@@ -204,9 +204,54 @@ plan for a statement after five runs. Give such rows different moments, or say `
 | `restrictions.rs`              | A member's timeouts: what every write that one can gate asks first                           |
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
-Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail, streams,
+Not there yet: mail,
 jobs for the queue, notifications, the developer API's wrapper. Whoever needs one first writes it as strict as Node's, in
 a commit of its own, and tells the others.
+
+### A stream
+
+`stream::open(&ctx, lifetime, |events| async move { … })` is a `Reply` that goes on: Server-Sent Events, or words as a
+model says them. Write an ordinary loop. When the reader leaves, the lifetime ends, their session runs out or the server
+stops, the loop is dropped at whatever it awaits, with all that it listened to: there is no teardown to write. So do not
+do work in it that must be finished; `stream::open_to_the_end` is for that, and there sending says whether anybody
+still reads.
+
+- `events.event(name, data)`, `.json(name, &value)`, `.data(&value)`, `.comment("ping")`, `.raw(text)`. A reader who
+  falls 512 pieces behind is cut off.
+- `ctx.bus.publish(namespace, key, &value).await` and `.subscribe(namespace, key).await` are `createBus`: the channel
+  `rt:{namespace}:{key}`, heard by Node too. **A write that Node's endpoint announces, Rust announces**, or its open
+  pages do not move. Subscribe before reading what the stream starts from, and before asking who may hear it.
+- The reply has the usual headers of a stream; `.header(…)` puts others in their place.
+- Its path ends in `/stream`, or it gets its own place in the check for cases: the comparison of the others cannot wait
+  for it to end. `testing/integration/rust-api-streams.test.ts` opens both and publishes to both.
+- Rate limits are the endpoint's own `checkRateLimit`, so `ctx.limiter.check` inside it (`endpoints/streams.rs`).
+
+### A file
+
+**Who may read, replace or delete a file is the endpoint's to check**, as Node's handler does: the store asks nothing.
+A name from outside is a key only after `storage::keys::is_safe_filename`; `keys::owns_feed_image` says whether a
+member's address is theirs.
+
+- **Taking one.** The endpoint's input is `multipart::Form`; give it `.most_body(n)` with Node's `maxBodyBytes`.
+  `form.file("avatar")`, `form.files("images")`, `form.text("alt")`. `Form(None)` is a body that is no form, where
+  `formData()` throws: say what Node says then. `sniff::image_type`, `image_ext`, `is_audio_file`, `audio_container` say
+  what a file is; never its name or `content_type`.
+- **A picture**: `media::prepare(&ctx, data, media::POST, tier)`, your check of `prepared.bytes()` where Node has
+  `reserve`, then `prepared.store(&ctx, owner, entity)`. `media::record` makes the `Media` row (only for a caller that
+  attaches it later), `media::attach` ties rows to a post inside your transaction. `picture::optimize` alone resizes,
+  and `video::compress` runs ffmpeg.
+- **The store**: `ctx.storage.put(key, bytes, type)`, `.get`, `.open(key, range)`, `.size`, `.delete`, `.list`,
+  `.put_verified`. It is R2 where `S3_*` is set, else the folder, under Node's keys (`storage::keys`).
+- **Sending one**: `ctx.storage.open(key, range)` gives the body and its length; `stream::file(head, body)` is the reply.
+- The purge of a CDN after a delete is `storage::purge`.
+
+### A URL somebody gave
+
+`safe_fetch::fetch(url, Options { … }).await` is `safeFetch`, and the only way: https unless `allow_http`, only public
+addresses, the connection to the address that was checked, every redirect checked again, `timeout` over the whole hop.
+`.bytes(most)` is `readBytesCapped` (None when longer, never cut). `safe_fetch::check_public_https` is
+`assertPublicHttpsUrl`. A place the site names itself is asked with `outbound::send`. Tests fake what is asked; nothing
+is sent to a real service.
 
 ### The crates
 

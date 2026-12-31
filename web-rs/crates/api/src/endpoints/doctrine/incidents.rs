@@ -151,7 +151,7 @@ fn of<T>(all: &mut Vec<T>, id: &str, key: impl Fn(&T) -> Option<&str>) -> Vec<T>
 }
 
 fn json_body(body: &str) -> Reply {
-    Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: body.to_owned().into() }
+    Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: body.to_owned().into(), stream: None }
         .header(header::CONTENT_TYPE, "application/json")
 }
 

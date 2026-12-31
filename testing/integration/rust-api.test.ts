@@ -38,8 +38,11 @@ const ENDPOINTS = sources.flatMap((name) => {
   const named = new Map(
     [...text.matchAll(/\b(?:let|const) (\w+)(?:: &str)? = "(\/api\/[^"]+)";/g)].map(([, id, path]) => [id!, path!]),
   );
-  return [...text.matchAll(/\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g)].map(
-    ([, method, path, id]) => `${method} ${path ?? named.get(id!) ?? id}`,
+  return (
+    [...text.matchAll(/\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g)]
+      .map(([, method, path, id]) => `${method} ${path ?? named.get(id!) ?? id}`)
+      // A stream never ends, so rust-api-streams.test.ts compares those.
+      .filter((endpoint) => !endpoint.endsWith('/stream'))
   );
 });
 /** Written and not proven: Node answers them (`UNPROVEN` in endpoints/mod.rs). */
