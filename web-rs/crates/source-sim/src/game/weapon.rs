@@ -172,6 +172,14 @@ pub struct TfState {
     pub secondary_anim_time: f64,
     pub reset_burst_effect: f64,
     pub flame_manager: Option<i32>,
+    // The builder and the PDAs.
+    pub object_type: i32,
+    pub object_mode: i32,
+    pub build_state: i32,
+    pub object_being_built: i32,
+    pub next_deny_sound: f64,
+    pub last_buttons: u32,
+    pub sapper_mode: bool,
 }
 
 impl Default for TfState {
@@ -239,12 +247,31 @@ impl Default for TfState {
             secondary_anim_time: 0.0,
             reset_burst_effect: 0.0,
             flame_manager: None,
+            object_type: -1,
+            object_mode: 0,
+            build_state: 0,
+            object_being_built: NO_ENTITY,
+            next_deny_sound: 0.0,
+            last_buttons: 0,
+            sapper_mode: false,
         }
     }
 }
 
 impl Weapon {
     pub fn new(stats: WeaponStats) -> Self {
+        let mut x = Self::base(stats);
+        if x.kind == Kind::Builder {
+            x.tf.sapper_mode =
+                x.stats.classname == "tf_weapon_sapper" || weapons::builder::is_sapper_item(x.stats.defindex);
+            if x.tf.sapper_mode {
+                x.tf.object_type = super::buildings::OBJ_ATTACHMENT_SAPPER;
+            }
+        }
+        x
+    }
+
+    fn base(stats: WeaponStats) -> Self {
         Self {
             clip: stats.max_clip,
             kind: weapons::kind_of(&stats.classname),
@@ -296,7 +323,19 @@ impl Weapon {
     /// The NET_WEAPON record.
     pub fn net_field(&self, owner: i32, name: &str, player: &Player) -> NetValue {
         let n = NetValue::Num;
-        if self.kind != Kind::Stub
+        if self.kind == Kind::Builder {
+            let aux = match name {
+                "aux0" => Some(self.tf.object_type),
+                "aux1" => Some(self.tf.object_mode),
+                "aux2" => Some(self.tf.build_state),
+                "aux3" => Some(self.tf.object_being_built),
+                _ => None,
+            };
+            if let Some(v) = aux {
+                return n(f64::from(v));
+            }
+        }
+        if !self.kind.is_base()
             && let Some(v) = self.tf_net_field(name, player)
         {
             return v;
@@ -435,11 +474,21 @@ pub fn stock_weapon_stats(defindex: i32, class_index: i32) -> Option<WeaponStats
         .as_deref()
         .and_then(|a| AMMO_NAMES.iter().position(|n| *n == a))
         .map_or(TF_AMMO_DUMMY, |i| i + 1);
+    // The tools take the slots and ids of their classes.
+    let (slot, weapon_id) = match weapons::kind_of(&script.script_name) {
+        Kind::PdaBuild => (SLOT_PDA, 46),
+        Kind::PdaDestroy => (SLOT_PDA2, 47),
+        Kind::Builder if weapons::builder::is_sapper_item(defindex) => {
+            (super::buildings::object_info(super::buildings::OBJ_ATTACHMENT_SAPPER).selection_slot, 49)
+        }
+        Kind::Builder => (SLOT_BUILDING, 49),
+        _ => (script.bucket, script.weapon_id),
+    };
     Some(WeaponStats {
         classname: script.script_name.clone(),
         defindex,
-        slot: script.bucket,
-        weapon_id: script.weapon_id,
+        slot,
+        weapon_id,
         ammo_type,
         max_clip: script.clip_size,
         ammo_per_shot: mode.ammo_per_shot,
@@ -534,8 +583,15 @@ pub fn item_post_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usiz
     let ammo = w.tf_player(id).map_or(ammo, |p| p.ammo);
     let x = weapon!(w, id, slot);
     if buttons & IN_ATTACK2 != 0 && x.next_secondary_attack <= t {
-        x.next_secondary_attack = t + 0.5;
-        x.in_attack2 = true;
+        if x.kind.is_tool() {
+            if let Some(mut cx) = weapons::Cx::new(w, rules, id, slot) {
+                weapons::builder::pda_secondary(&mut cx);
+                cx.x().in_attack2 = true;
+            }
+        } else {
+            x.next_secondary_attack = t + 0.5;
+            x.in_attack2 = true;
+        }
     } else if buttons & IN_ATTACK != 0 && x.next_primary_attack <= t && !cannot_attack {
         if x.uses_clip() && x.clip < x.stats.ammo_per_shot && x.stats.ammo_type != TF_AMMO_DUMMY {
             if x.reserve_ammo(&ammo) > 0.0 {
@@ -552,7 +608,13 @@ pub fn item_post_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usiz
                 if x.stats.reloads_singly {
                     x.abort_reload();
                 }
-                primary_attack(w, rules, id, slot, cmd);
+                if weapon!(w, id, slot).kind.is_tool() {
+                    if let Some(mut cx) = weapons::Cx::new(w, rules, id, slot) {
+                        weapons::builder::pda_primary(&mut cx);
+                    }
+                } else {
+                    primary_attack(w, rules, id, slot, cmd);
+                }
                 weapon!(w, id, slot).in_attack = true;
             }
         }

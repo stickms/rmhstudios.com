@@ -302,7 +302,7 @@ fn record_damager(p: &mut Player, id: i32, time: f64) {
     p.damagers.truncate(4);
 }
 
-fn recent_damager(w: &World, id: i32, index: usize, max_elapsed: f64) -> Option<i32> {
+pub(crate) fn recent_damager(w: &World, id: i32, index: usize, max_elapsed: f64) -> Option<i32> {
     let &(other, time) = w.tf_player(id)?.damagers.get(index)?;
     if w.curtime - time > max_elapsed {
         return None;

@@ -2,6 +2,7 @@
 //! methods take a [`Cx`] that names it and borrow it only briefly. The TypeScript's class hierarchy is [`Kind`]
 //! and the `match`es on it. A classname with no kind here is the TypeScript's unregistered `StubWeapon`.
 
+pub mod builder;
 pub mod flamethrower;
 pub mod gun;
 pub mod medigun;
@@ -38,9 +39,23 @@ pub enum Kind {
     Fists,
     Knife,
     Wrench,
+    PdaBuild,
+    PdaDestroy,
+    /// The blueprint, or the Spy's sapper.
+    Builder,
 }
 
 impl Kind {
+    /// The PDAs and the builder, which are BaseWeapons.
+    pub fn is_tool(self) -> bool {
+        matches!(self, Kind::PdaBuild | Kind::PdaDestroy | Kind::Builder)
+    }
+
+    /// Whether the base's frame and hooks are all it has: no TF weapon state.
+    pub fn is_base(self) -> bool {
+        self == Kind::Stub || self.is_tool()
+    }
+
     pub fn is_melee(self) -> bool {
         matches!(self, Kind::Melee | Kind::Bottle | Kind::Fists | Kind::Knife | Kind::Wrench)
     }
@@ -75,6 +90,9 @@ fn stock_kind(classname: &str) -> Kind {
         "tf_weapon_fists" => Kind::Fists,
         "tf_weapon_knife" => Kind::Knife,
         "tf_weapon_wrench" => Kind::Wrench,
+        "tf_weapon_pda_engineer_build" => Kind::PdaBuild,
+        "tf_weapon_pda_engineer_destroy" => Kind::PdaDestroy,
+        "tf_weapon_builder" | "tf_weapon_sapper" => Kind::Builder,
         _ => Kind::Stub,
     }
 }
@@ -148,17 +166,24 @@ fn rewound(cx: &mut Cx, cmd: &UserCmd, f: fn(&mut Cx)) {
 /// `Weapon::itemPostFrame`, for the active weapon.
 pub fn item_post_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usize, cmd: &UserCmd) {
     let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
-    if cx.kind() == Kind::Stub {
-        super::weapon::item_post_frame(w, rules, id, slot, cmd);
-    } else {
-        tf::item_post_frame(&mut cx, cmd);
+    match cx.kind() {
+        Kind::Builder => builder::item_post_frame(&mut cx, cmd),
+        k if k.is_base() => {
+            if k == Kind::PdaBuild {
+                cx.x().tf.last_buttons = cmd.buttons;
+            }
+            super::weapon::item_post_frame(w, rules, id, slot, cmd);
+        }
+        _ => tf::item_post_frame(&mut cx, cmd),
     }
 }
 
 /// `Weapon::itemHolsterFrame`, for every other weapon.
-pub fn item_holster_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
+pub fn item_holster_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: usize, cmd: &UserCmd) {
     let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
-    if cx.kind() != Kind::Stub {
+    if cx.kind() == Kind::PdaBuild {
+        builder::pda_holster_frame(&mut cx, cmd);
+    } else if !cx.kind().is_base() {
         tf::item_holster_frame(&mut cx);
     }
 }
@@ -167,7 +192,9 @@ pub fn item_holster_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: u
 pub fn deploy(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     super::weapon::deploy(w, id, slot);
     let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
-    if cx.kind() != Kind::Stub {
+    if cx.kind() == Kind::Builder {
+        builder::deployed(&mut cx);
+    } else if !cx.kind().is_base() {
         tf::deployed(&mut cx);
     }
 }
@@ -177,6 +204,7 @@ pub fn can_holster(w: &World, id: i32, slot: usize) -> bool {
     let Some(p) = w.tf_player(id) else { return true };
     let Some(x) = &p.weapons[slot] else { return true };
     match x.kind {
+        Kind::Builder => super::buildings::carried_object_of(w, id).is_none(),
         Kind::Minigun => x.tf.weapon_state <= minigun::AC_STATE_IDLE,
         Kind::Sniper => !(p.cond.has(super::conditions::tf_cond::ZOOMED) && x.next_primary_attack > w.curtime),
         _ => true,
@@ -205,6 +233,7 @@ pub fn holster(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
         Kind::Medigun => medigun::holster(&mut cx),
         Kind::Flamethrower => flamethrower::holster(&mut cx),
         Kind::Knife => cx.x().tf.ready_to_backstab = false,
+        Kind::Builder => builder::holster(&mut cx),
         k if k.is_melee() => melee::holster(&mut cx),
         _ => {}
     }
@@ -217,7 +246,7 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     let alive = cx.w.is_alive(id);
     let x = cx.x();
     x.refill();
-    if x.kind == Kind::Stub {
+    if x.kind.is_base() {
         return;
     }
     x.tf.next_attack = 0.0;
@@ -246,6 +275,7 @@ pub fn on_owner_death(w: &mut World, rules: &mut GameRules, id: i32, slot: usize
     cx.x().on_owner_death();
     match cx.kind() {
         Kind::Sticky => gun::sticky_fizzle(&mut cx),
+        Kind::Builder => builder::owner_died(&mut cx),
         Kind::Minigun => minigun::owner_died(&mut cx),
         Kind::Sniper => sniper::owner_died(&mut cx),
         Kind::Medigun => medigun::owner_died(&mut cx),

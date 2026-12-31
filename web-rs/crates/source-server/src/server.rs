@@ -2,7 +2,7 @@
 //! plain `ws://`; put it behind a proxy that ends TLS. Operator lines come over a channel (the binary reads them
 //! from standard input): nobody can administer it over the network.
 
-use crate::door::{ConnId, Door, MESSAGE_MAX_BYTES, Out};
+use crate::door::{Bars, ConnId, Door, MESSAGE_MAX_BYTES, Out};
 use crate::host::{MatchHost, Tf2MatchHost};
 use crate::level::Level;
 use crate::runner::MatchRunner;
@@ -42,8 +42,8 @@ struct Conn {
     closing: bool,
 }
 
-/// A saved match: the door's seats, and the host's checkpoint.
-pub type Save = (Vec<(String, i32, String)>, Vec<u8>);
+/// A saved match: the door's seats and bars, and the host's checkpoint.
+pub type Save = (Vec<(String, i32, String)>, Bars, Vec<u8>);
 
 /// Loads a map for `map <name>`: the level and its mode.
 pub type LoadLevel = Box<dyn Fn(&str) -> Result<(Level, String), String>>;
@@ -98,12 +98,12 @@ impl Server {
         })
     }
 
-    /// The match and its seats as bytes; [`Server::read_save`] reads them back.
+    /// The match, its seats and who is kept out as bytes (the password in clear: keep the file private); [`Server::read_save`] reads them back.
     pub fn save(&self) -> Result<Vec<u8>, CheckpointError> {
-        Ok(postcard::to_stdvec(&(self.door.seats(), self.host.checkpoint()?))?)
+        Ok(postcard::to_stdvec(&(self.door.seats(), self.door.bars(), self.host.checkpoint()?))?)
     }
 
-    /// (seats, the host's checkpoint) of a saved match.
+    /// (seats, bars, the host's checkpoint) of a saved match.
     pub fn read_save(bytes: &[u8]) -> Result<Save, CheckpointError> {
         Ok(postcard::from_bytes(bytes)?)
     }

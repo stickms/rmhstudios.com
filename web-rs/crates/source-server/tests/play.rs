@@ -397,11 +397,21 @@ fn a_checkpoint_restores_the_match_and_its_seats() {
 
     let mut door = Door::new(DoorOptions { secret: secret(), code: ROOM.into(), name: "Test".into(), max_players: 8 });
     door.restore_seats(&[("ana".into(), 1, "Ana".into())], 0.0);
-    door.set_locked(true);
+    let mut before =
+        Door::new(DoorOptions { secret: secret(), code: ROOM.into(), name: "Test".into(), max_players: 8 });
+    before.restore_bars(Bars { kicked: vec!["bo".into()], locked: true, password: "word".into() });
+    door.restore_bars(before.bars());
     let mut data = vec![TAG_CONTROL];
     data.extend(json!({ "t": "join", "ticket": ticket("ana", ROOM) }).to_string().into_bytes());
     door.message(1, &data, &mut restored, 1.0, 0);
     assert_eq!(door.player_of("ana"), Some(1));
     assert!(door.joined(1));
+    // The kicked stay out, and the lock holds.
+    for (conn, user) in [(2, "bo"), (3, "cy")] {
+        let mut data = vec![TAG_CONTROL];
+        data.extend(json!({ "t": "join", "ticket": ticket(user, ROOM), "password": "word" }).to_string().into_bytes());
+        door.message(conn, &data, &mut restored, 1.0, 0);
+        assert!(!door.joined(conn));
+    }
     assert!(Tf2MatchHost::restore(&[1, 2, 3], level(), |_| Box::new(StandStillBrain)).is_err());
 }

@@ -1145,14 +1145,35 @@ impl Class for FuncNoBuild {
     }
 
     fn accept_input(&mut self, world: &mut World, rules: &mut GameRules, id: i32, input: Input) -> bool {
-        // Destroying what stands inside ("DestroyBuildings") comes with the buildings.
-        match input.name {
-            "setactive" => self.base.disabled = false,
-            "setinactive" => self.base.disabled = true,
-            "toggleactive" => self.base.disabled = !self.base.disabled,
+        let active = match input.name {
+            "setactive" => true,
+            "setinactive" => false,
+            "toggleactive" => self.base.disabled,
             _ => return self.trigger_input(world, rules, id, input),
+        };
+        self.base.disabled = !active;
+        if active && kv_bool(world, id, "DestroyBuildings", false) {
+            destroy_buildings_inside(world, rules, id);
         }
         true
+    }
+}
+
+/// The team's buildings (every team's, for a neutral brush) standing in a no-build brush blow up.
+fn destroy_buildings_inside(world: &mut World, rules: &mut GameRules, id: i32) {
+    let deny = world.entity(id).map_or(0, |e| e.team);
+    let doomed: Vec<i32> = world
+        .ids()
+        .into_iter()
+        .filter(|&i| {
+            let Some(e) = world.entity(i).filter(|_| world.is_base_object(i)) else { return false };
+            (deny == 0 || deny == e.team)
+                && (world.point_in_brush_entity(id, e.origin)
+                    || world.point_in_brush_entity(id, e.world_space_center()))
+        })
+        .collect();
+    for i in doomed {
+        crate::game::buildings::detonate(world, rules, i);
     }
 }
 
