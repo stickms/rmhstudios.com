@@ -306,8 +306,11 @@ pub struct World {
     pub(super) touches: super::touch::Touches,
     /// What the control points, areas, rounds and timers share.
     pub objectives: super::objectives::Objectives,
-    /// The rules' state, as their last event said.
+    /// The rules' state and winner, as their last events said.
     round_state: i32,
+    round_winner: i32,
+    /// The buildings, in the order they were made.
+    pub buildings: Vec<i32>,
     initial_model_solid: Vec<bool>,
 }
 
@@ -329,6 +332,7 @@ impl World {
         all.insert("tf_ammo_pack".into(), || Box::<super::pickups::DroppedAmmoPack>::default());
         all.extend(super::objectives::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(super::projectiles::factories().map(|(n, f)| (n.to_string(), f)));
+        all.extend(super::buildings::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(factories.iter().map(|&(name, f)| (name.to_lowercase(), f)));
         let start = options.start_tick.max(0);
         let mut world = Self {
@@ -355,6 +359,8 @@ impl World {
             touches: Default::default(),
             objectives: super::objectives::Objectives::new(),
             round_state: 0,
+            round_winner: 0,
+            buildings: Vec::new(),
             initial_model_solid,
         };
         world.lagcomp.enabled = options.lag_compensation;
@@ -420,15 +426,33 @@ impl World {
         &self.bbox
     }
 
+    pub fn handle_of(&self, id: i32) -> Option<Handle> {
+        self.slot(id).map(|s| s.core.handle())
+    }
+
+    /// The rules' state and winning team, for what runs without the rules.
+    pub(super) fn round_outcome(&self) -> (i32, i32) {
+        (self.round_state, self.round_winner)
+    }
+
     pub fn start_touch(&mut self, rules: &mut GameRules, id: i32, other: i32) {
+        if self.is_base_object(id) {
+            return super::buildings::start_touch(self, id, other);
+        }
         self.call(id, |c, w| c.start_touch(w, rules, id, other));
     }
 
     pub fn touch(&mut self, rules: &mut GameRules, id: i32, other: i32) {
+        if self.is_base_object(id) {
+            return super::buildings::touch(self, id, other);
+        }
         self.call(id, |c, w| c.touch(w, rules, id, other));
     }
 
     pub fn end_touch(&mut self, rules: Option<&mut GameRules>, id: i32, other: i32) {
+        if self.is_base_object(id) {
+            return super::buildings::end_touch(self, id, other);
+        }
         self.call(id, |c, w| c.end_touch(w, rules, id, other));
     }
 
@@ -491,7 +515,9 @@ impl World {
             self.with_rules(|w, rules| player::commit_suicide(w, rules, id, false));
         }
         for other in self.ids() {
-            if self.entity(other).is_some_and(|e| e.owner == id) && self.is_projectile(other) {
+            if self.building(other).is_some_and(|b| b.o.builder == id) {
+                self.with_rules(|w, rules| super::buildings::detonate(w, rules, other));
+            } else if self.entity(other).is_some_and(|e| e.owner == id) && self.is_projectile(other) {
                 self.remove(other);
             }
         }
@@ -504,6 +530,7 @@ impl World {
             || self.class::<super::projectiles::Rocket>(id).is_some()
             || self.class::<super::projectiles::Syringe>(id).is_some()
             || self.class::<super::projectiles::Pipebomb>(id).is_some()
+            || self.class::<super::buildings::SentryRocket>(id).is_some()
     }
 
     /// Queues a command for the player's next tick.
@@ -719,6 +746,9 @@ impl World {
     }
 
     fn spawn_call(&mut self, rules: &mut GameRules, id: i32) {
+        if self.is_base_object(id) {
+            return super::buildings::spawn(self, rules, id);
+        }
         self.call(id, |c, w| c.spawn(w, rules, id));
     }
 
@@ -787,7 +817,11 @@ impl World {
         if rules.is_some() {
             self.rules = rules;
         }
-        self.call(id, |c, w| c.on_remove(w, id));
+        if self.is_base_object(id) {
+            super::buildings::on_remove(self, id);
+        } else {
+            self.call(id, |c, w| c.on_remove(w, id));
+        }
         if model > 0
             && let Some(b) = self.map.brushes()
         {
@@ -947,6 +981,9 @@ impl World {
     ) -> bool {
         let name = input.to_lowercase();
         let input = Input { name: &name, value, activator, caller };
+        if self.is_base_object(id) {
+            return self.base_accept_input(rules, id, input);
+        }
         match self.call(id, |c, w| c.accept_input(w, rules, id, input)) {
             Some(handled) => handled,
             // The entity is inside one of its own methods.
@@ -1035,6 +1072,9 @@ impl World {
         }
         if self.tf_player(id).is_some() {
             return player::on_take_damage(self, rules, id, info);
+        }
+        if self.is_base_object(id) {
+            return super::buildings::on_take_damage(self, rules, id, info);
         }
         self.call(id, |c, w| c.on_take_damage(w, rules, id, info)).unwrap_or(0.0)
     }
@@ -1136,7 +1176,11 @@ impl World {
                     if let Some(e) = w.entity_mut(id) {
                         e.next_think = -1.0;
                     }
-                    w.call(id, |c, w| c.think(w, rules, id));
+                    if w.is_base_object(id) {
+                        super::buildings::think(w, rules, id);
+                    } else {
+                        w.call(id, |c, w| c.think(w, rules, id));
+                    }
                 }
                 let Some(e) = w.entity(id) else { continue };
                 if e.parent != NO_ENTITY {
@@ -1282,6 +1326,8 @@ impl World {
         should_collide_groups(filter.group, e.collision_group)
             && slot.class.as_ref().is_none_or(|c| c.should_collide(filter.group, mask))
             && (!is_player || player::should_collide(e.team, filter.group, mask))
+            && (!slot.class.as_ref().is_some_and(|c| c.is_base_object())
+                || super::buildings::should_collide(e, filter.group, mask))
     }
 
     // ── Brush entities ───────────────────────────────────────────────────
@@ -1341,6 +1387,7 @@ impl World {
         bytes.extend(part);
         bytes.extend(postcard::to_stdvec(&(&self.lagcomp, &self.last_spawn, &self.queue, &self.random))?);
         bytes.extend(postcard::to_stdvec(&(&self.serials, &self.free_slots, self.next_id, &self.bbox))?);
+        bytes.extend(postcard::to_stdvec(&(self.round_winner, &self.buildings))?);
         bytes.extend(postcard::to_stdvec(&(
             self.first_round,
             &self.touches,
@@ -1363,6 +1410,7 @@ impl World {
         let ((entities, mut rules, mode, brushes), rest) = postcard::take_from_bytes::<Rules>(rest)?;
         let ((lagcomp, last_spawn, queue, random), rest) = postcard::take_from_bytes(rest)?;
         let ((serials, free_slots, next_id, bbox), rest) = postcard::take_from_bytes(rest)?;
+        let ((round_winner, buildings), rest) = postcard::take_from_bytes(rest)?;
         let (first_round, touches, objectives, round_state, initial_model_solid) = postcard::from_bytes(rest)?;
         let mut slots = Vec::with_capacity(entities.len());
         for entity in entities {
@@ -1386,6 +1434,7 @@ impl World {
         (self.serials, self.free_slots, self.next_id, self.bbox) = (serials, free_slots, next_id, bbox);
         (self.first_round, self.touches, self.objectives) = (first_round, touches, objectives);
         (self.round_state, self.initial_model_solid) = (round_state, initial_model_solid);
+        (self.round_winner, self.buildings) = (round_winner, buildings);
         self.events.clear();
         Ok(())
     }
@@ -1603,6 +1652,9 @@ impl RulesWorld for World {
             | RoundEvent::SetupFinished { state }
             | RoundEvent::Overtime { state } => state,
         };
+        if let RoundEvent::Win { team, .. } = event {
+            self.round_winner = team;
+        }
         let round = |kind, state| events::RoundEvent { kind, state, ..Default::default() };
         self.events.push(SimEvent::Round(match event {
             RoundEvent::State { state } => round("state", state),

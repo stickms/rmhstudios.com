@@ -39,7 +39,13 @@ pub(crate) fn compute_max_speed(w: &World, rules: &GameRules, id: i32, follow: b
         aiming: c(tf_cond::AIMING),
         speed_boost: c(tf_cond::SPEED_BOOST),
         team_win,
-        weapon_speed_mod: Some(x.map_or(1.0, |x| x.stats.speed_mod)),
+        weapon_speed_mod: Some(x.map_or(1.0, |x| {
+            // Carrying a building slows the Engineer.
+            let carrying = x.kind == weapons::Kind::Builder
+                && !x.tf.sapper_mode
+                && crate::game::buildings::carried_object_of(w, id).is_some();
+            if carrying { crate::game::data::building::CARRY_SPEED_MULT } else { x.stats.speed_mod }
+        })),
         shield_charging: c(tf_cond::SHIELD_CHARGE),
         move_speed_mult: Some(p.hook_player("mult_player_movespeed", 1.0)),
         active_weapon_speed_mult: Some(x.map_or(1.0, |x| p.hook_weapon(x, false, "mult_player_movespeed_active", 1.0))),
@@ -304,7 +310,7 @@ pub fn run_command(w: &mut World, rules: &mut GameRules, id: i32, cmd: &UserCmd)
     let active = w.tf_player(id).and_then(|p| usize::try_from(p.active_slot).ok());
     for slot in 0..WEAPON_SLOTS {
         if Some(slot) != active {
-            weapons::item_holster_frame(w, rules, id, slot);
+            weapons::item_holster_frame(w, rules, id, slot, &cmd);
         }
     }
     let team = w.entity(id).map_or(0, |e| e.team);

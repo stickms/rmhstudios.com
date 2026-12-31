@@ -11,6 +11,7 @@
 use crate::level::Level;
 use source_sim::Vec3;
 use source_sim::constants::*;
+use source_sim::game::buildings;
 use source_sim::game::checkpoint::CheckpointError;
 use source_sim::game::player;
 use source_sim::game::rules::{RulesOptions, RulesWorld};
@@ -563,9 +564,29 @@ impl Tf2MatchHost {
         });
     }
 
-    /// `server/player-commands.ts`. `build` and `destroy` come with the buildings, `dropitem` with the flags.
+    /// `server/player-commands.ts`. `dropitem` comes with the flags.
     fn extra_command(&mut self, entity: i32, cmd: &ExtraCommand) {
         match cmd.command.as_str() {
+            "build" | "destroy" => {
+                let build = cmd.command == "build";
+                let whole =
+                    |v: f64, below: i32| (v.fract() == 0.0 && v >= 0.0 && v < f64::from(below)).then_some(v as i32);
+                let kind = match cmd.args.first() {
+                    Some(&Arg::Num(n)) => whole(n, buildings::OBJ_LAST),
+                    _ => None,
+                };
+                let mode = match cmd.args.get(1) {
+                    None => Some(0),
+                    Some(&Arg::Num(n)) => whole(n, 2),
+                    _ => None,
+                };
+                if let (Some(kind), Some(mode)) = (kind, mode)
+                    && self.world.is_alive(entity)
+                {
+                    self.world
+                        .with_rules(|w, rules| buildings::handle_build_command(w, rules, entity, build, kind, mode));
+                }
+            }
             "disguise" => {
                 let (Some(Arg::Num(class)), Some(Arg::Num(team))) = (cmd.args.first(), cmd.args.get(1)) else {
                     return;

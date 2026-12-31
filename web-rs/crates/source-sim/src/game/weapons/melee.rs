@@ -1,6 +1,6 @@
 //! `sim/weapons/melee.ts` (CTFWeaponBaseMelee): swing, then smack after the script's delay with a
 //! lag-compensated line trace falling back to an 18³ hull. The bottle breaks, the fists punch with either hand,
-//! the knife backstabs. The wrench on a friendly building belongs to the buildings, which are not written.
+//! the knife backstabs, and the wrench on a friendly building.
 
 use super::super::conditions::tf_cond;
 use super::super::damage_info::*;
@@ -175,7 +175,46 @@ fn smack(cx: &mut Cx, cmd: &UserCmd) {
     }
 }
 
+const WRENCH_BUILDING_RANGE: f64 = 70.0;
+
+/// CTFWrench::Smack: friendly buildings first, 70 units, players ignored.
+fn wrench_smack(cx: &mut Cx) -> bool {
+    let id = cx.id;
+    let Some(angles) = cx.player().map(|p| p.eye_angles) else { return false };
+    let forward = angle_vectors(angles).0;
+    let start = crate::game::player::eye_position(cx.w, id);
+    let end = Vec3::new(
+        start.x + forward.x * WRENCH_BUILDING_RANGE,
+        start.y + forward.y * WRENCH_BUILDING_RANGE,
+        start.z + forward.z * WRENCH_BUILDING_RANGE,
+    );
+    let f = EntityFilter { ignore_players: true, ..Default::default() };
+    let mut tr = TraceResult::default();
+    {
+        let w = &*cx.w;
+        let filter = |o: i32, mask: u32| w.should_hit(&f, o, mask);
+        w.trace_line(start, end, MASK_SOLID, Some(&filter), &mut tr);
+        if tr.fraction >= 1.0 {
+            let half = Vec3::new(18.0, 18.0, 18.0);
+            w.trace_hull(start, end, Vec3::new(-18.0, -18.0, -18.0), half, MASK_SOLID, Some(&filter), &mut tr);
+        }
+    }
+    let team = cx.team();
+    let friendly =
+        tr.fraction < 1.0 && cx.w.is_base_object(tr.entity) && cx.w.entity(tr.entity).is_some_and(|e| e.team == team);
+    if !friendly {
+        return false;
+    }
+    let useful = crate::game::buildings::on_wrench_hit(cx.w, cx.rules, tr.entity, id, cx.slot, None);
+    cx.weapon_sound(if useful { "special1" } else { "special2" });
+    cx.x().tf.connected = true;
+    true
+}
+
 fn smack_now(cx: &mut Cx) {
+    if cx.kind() == Kind::Wrench && wrench_smack(cx) {
+        return;
+    }
     let Some(tr) = swing_trace(cx) else { return };
     let ent = if cx.w.entity(tr.entity).is_some() { tr.entity } else { WORLD_ENTITY };
     let sound = if cx.w.is_player(ent) { "melee_hit" } else { "melee_hit_world" };
