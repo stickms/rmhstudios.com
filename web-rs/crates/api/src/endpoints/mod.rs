@@ -12,6 +12,7 @@ mod admin_delight;
 mod admin_feedback;
 mod admin_flags;
 mod admin_insights;
+mod admin_members;
 mod admin_notes;
 mod admin_outbox;
 mod admin_records;
@@ -67,6 +68,7 @@ pub fn all() -> Vec<Endpoint> {
         admin_feedback::endpoints(),
         admin_flags::endpoints(),
         admin_insights::endpoints(),
+        admin_members::endpoints(),
         admin_notes::endpoints(),
         admin_outbox::endpoints(),
         admin_records::endpoints(),
