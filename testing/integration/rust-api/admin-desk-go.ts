@@ -666,6 +666,157 @@ lookup.push(
   },
 );
 
+// ── Content moderation ──
+
+async function content(world: World) {
+  const { db, ids } = world;
+  await forget(world);
+  const c = (n: number) => cuid(world, 100 + n);
+  const slug = `rgm-${short(world)}`;
+  await db.query(`delete from notification where "userId" in ($1, $2)`, [ids.member, ids.other]);
+  await db.query(`delete from user_strike where "userId" = $1`, [ids.other]);
+  await db.query(`delete from feature_restriction where "userId" = $1`, [ids.other]);
+  await db.query(`delete from post_hashtag where "rmheetId" = any($1)`, [[c(1), c(2), c(3)]]);
+  await db.query(`delete from rmheet_edit where "rmheetId" = any($1)`, [[c(1), c(2), c(3)]]);
+  await db.query(`delete from rmheet where id = any($1)`, [[c(1), c(2), c(3)]]);
+  await db.query(`delete from community where id = $1`, [c(5)]);
+  await db.query(`delete from group_call where id = any($1)`, [[c(6), c(7)]]);
+  await db.query(`delete from vibe_page where id = any($1)`, [[c(8), c(9)]]);
+  await db.query(`delete from ai_persona where id = $1`, [c(10)]);
+  await db.query(`delete from hashtag where tag like 'rgm%'`);
+  await db.query(`update "user" set "postCount" = 5, "bannedUntil" = null, "banReason" = null where id = $1`, [ids.other]);
+  await insert(db, "community", [
+    { id: c(5), slug, name: "Mod é", isPrivate: false, createdById: ids.other, createdAt: day(1), postCount: 3 },
+  ]);
+  const post = (n: number, more: Record<string, unknown> = {}) => ({
+    id: c(n),
+    userId: ids.other,
+    content: `post ${n} #rgmOne #rgm2 ${"long ".repeat(20)}`,
+    createdAt: day(2),
+    updatedAt: day(2),
+    ...more,
+  });
+  await insert(db, "rmheet", [
+    post(1, { communityId: c(5), pinnedCommentId: null, unlockPrice: 3 }),
+    post(2, { communityId: c(5) }),
+    post(3, { deletedAt: day(3), deletedByAdmin: true }),
+  ]);
+  await insert(db, "hashtag", [{ id: c(20), tag: "rgmone", postCount: 4, createdAt: day(1), updatedAt: day(1) }]);
+  await insert(db, "post_hashtag", [
+    { id: c(21), hashtagId: c(20), rmheetId: c(1), createdAt: day(2) },
+    { id: c(22), hashtagId: c(20), rmheetId: c(2), createdAt: day(2) },
+  ]);
+  await insert(db, "rmheet_comment", [
+    { id: c(4), rmheetId: c(2), userId: ids.other, content: "reply", createdAt: day(2), updatedAt: day(2) },
+  ]);
+  await db.query(`update rmheet set "pinnedCommentId" = $1 where id = $2`, [c(4), c(2)]);
+  await insert(db, "group_call", [
+    { id: c(6), hostId: ids.other, origin: "ADHOC", status: "ACTIVE", title: "Room", createdAt: day(1) },
+    { id: c(7), hostId: ids.other, origin: "ADHOC", status: "ACTIVE", createdAt: day(1) },
+  ]);
+  const vibe = (n: number, status: string) => ({
+    id: c(n),
+    slug: `${slug}-${n}`,
+    prompt: "a   neon city",
+    html: "",
+    conversationHistory: [],
+    title: "",
+    status,
+    ownerId: ids.other,
+    createdAt: day(1),
+    updatedAt: day(1),
+  });
+  await insert(db, "vibe_page", [vibe(8, "ready"), vibe(9, "removed")]);
+  await insert(db, "ai_persona", [
+    { id: c(10), ownerId: ids.other, name: "P", systemPrompt: "s", createdAt: day(1), updatedAt: day(1) },
+  ]);
+}
+
+const contentRows = (w: World) => {
+  const like = `${cuid(w, 100).slice(0, 21)}%`;
+  const q = (text: string, value: unknown = like) => ({ text, values: [value] });
+  return [
+    q(`select id, content, "deletedAt" is null as live, "deletedByAdmin", "deletedBy", "pinnedCommentId" is null as unpinned,
+      "editedAt" is null as unedited from rmheet where id like $1 order by id`),
+    q(`select "rmheetId", content from rmheet_edit where "rmheetId" like $1 order by 1`),
+    q(`select content, "deletedAt" is null as live, "deletedByAdmin", "deletedBy" from rmheet_comment where id like $1`),
+    { text: `select tag, "postCount" from hashtag where tag like 'rgm%' order by tag` },
+    q(`select "rmheetId", h.tag from post_hashtag l join hashtag h on h.id = l."hashtagId" where "rmheetId" like $1 order by 1, 2`),
+    q(`select "postCount", "bannedUntil" is null as free from "user" where id = $1`, w.ids.other),
+    q(`select name, description, "postCount" from community where id like $1`),
+    q(`select id, title from group_call where id like $1 order by id`),
+    q(`select id, title, description, status from vibe_page where id like $1 order by id`),
+    q(`select name, tagline from ai_persona where id like $1`),
+    q(`select reason, "entityType", "entityId", "expiresAt" is null as forever from user_strike where "userId" = $1`, w.ids.other),
+    q(`select feature, reason, "expiresAt" is null as forever from feature_restriction where "userId" = $1`, w.ids.other),
+    q(`select type::text, preview, "previewKey", link from notification where "userId" = $1 and "entityType" in ('moderation', 'strike')
+      order by preview`, w.ids.other),
+    {
+      text: `select action, "targetType", "targetId", detail from admin_audit_log
+        where "adminId" = $1 and (action like 'content.%' or action like 'user.%') order by action, "targetId", detail`,
+      values: [w.ids.admin],
+    },
+  ];
+};
+
+lookup.push({
+  endpoint: "POST /api/admin/moderation/content",
+  paths: ["/api/admin/moderation/content"],
+  bodies: (w) => {
+    const c = (n: number) => cuid(w, 100 + n);
+    const on = (entityType: string, n: number, action: string, more: Record<string, unknown> = {}) => ({
+      entityType,
+      entityId: c(n),
+      action,
+      reason: " because é ",
+      ...more,
+    });
+    return [
+      on("rmhark", 1, "remove", { strike: { expiresDays: 3 }, restrict: { feature: "post", durationDays: null } }),
+      on("rmhark", 3, "remove"),
+      on("rmhark", 3, "restore", { strike: {} }),
+      on("rmhark", 1, "restore"),
+      on("rmhark", 1, "edit", { fields: { content: "  new words  ", other: "x" } }),
+      on("rmhark", 1, "edit", { fields: { content: " " } }),
+      on("rmhark", 1, "edit"),
+      on("comment", 4, "remove"),
+      on("comment", 4, "restore"),
+      on("comment", 4, "edit", { fields: { content: "c2" }, strike: {} }),
+      on("community", 5, "remove"),
+      on("community", 5, "restore"),
+      on("community", 5, "edit", { fields: { name: "N2", description: "" } }),
+      on("community", 5, "edit", { fields: { name: "x".repeat(61) } }),
+      on("space", 6, "remove", { restrict: { feature: "space", durationDays: 2 } }),
+      on("space", 7, "remove"),
+      on("space", 6, "edit", { fields: { title: "T2" } }),
+      on("vibe", 8, "remove"),
+      on("vibe", 9, "remove"),
+      on("vibe", 9, "restore"),
+      on("vibe", 8, "edit", { fields: { title: "V", description: "d" } }),
+      on("persona", 10, "remove"),
+      on("persona", 10, "edit", { fields: { tagline: "t" } }),
+      on("persona", 11, "remove"),
+      on("dm", 1, "remove"),
+      on("rmhark", 1, "drop"),
+      on("rmhark", 1, "remove", { reason: "  " }),
+      on("rmhark", 1, "remove", { reason: "x".repeat(501) }),
+      on("rmhark", 1, "remove", { fields: { a: 1 } }),
+      on("rmhark", 1, "remove", { fields: [] }),
+      on("rmhark", 1, "remove", { strike: null }),
+      on("rmhark", 1, "remove", { strike: { expiresDays: 1.5 } }),
+      on("rmhark", 1, "remove", { restrict: { feature: "post" } }),
+      on("rmhark", 1, "remove", { restrict: { feature: "post", durationDays: 0 } }),
+      { entityType: "rmhark", entityId: "", action: "remove", reason: "r" },
+      {},
+      [],
+    ];
+  },
+  before: content,
+  rows: contentRows,
+  // New rows have ids of their own on each side.
+  unstable: ["restrictionId"],
+});
+
 export const adminDeskGo: Domain = {
   name: "admin-desk-go",
   seed: async ({ db }) => {
