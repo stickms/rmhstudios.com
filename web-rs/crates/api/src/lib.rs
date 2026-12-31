@@ -119,6 +119,11 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+    /// Every way a coin enters or leaves the economy, and how many of each shape.
+    pub coin_flows: js::Json,
+    pub supply_shape: js::Json,
+    /// The games and apps a census counts: id, title, kind, href and whether playtime is tracked.
+    pub census_catalogue: Vec<js::Json>,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]
