@@ -684,6 +684,8 @@
   "rr-am-method": "由“we found”和“was associated with”等英语提示短语标记。句子为作者原文，未作改动。",
   "rr-am-none": "摘要中没有句子使用发现短语。",
   "rr-am-uncertain": "未知",
+  "rr-and": "和",
+  "rr-and-list": "{{list}}和{{last}}",
   "rr-cite-copy-failed": "浏览器不允许复制。请改为选择文本。",
   "rr-cite-files": "下载以供参考文献管理器使用",
   "rr-cite-saved": "已保存 {{name}}。",

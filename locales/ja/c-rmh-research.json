@@ -684,6 +684,8 @@
   "rr-am-method": "「we found」「was associated with」などの英語の手がかりフレーズで示されます。文は著者のもので、変更されていません。",
   "rr-am-none": "抄録に発見のフレーズを使った文はありません。",
   "rr-am-uncertain": "不明",
+  "rr-and": "および",
+  "rr-and-list": "{{list}}、{{last}}",
   "rr-cite-copy-failed": "ブラウザがコピーを許可しませんでした。代わりにテキストを選択してください。",
   "rr-cite-files": "参考文献管理ソフト用にダウンロード",
   "rr-cite-saved": "{{name}}を保存しました。",

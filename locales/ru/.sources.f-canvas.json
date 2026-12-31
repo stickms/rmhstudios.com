@@ -29,6 +29,8 @@
   "desk-no-events": "No canvas events yet.",
   "earlier": "Earlier canvases",
   "none": "No canvas event yet",
+  "none-about": "When one opens, everyone paints this grid together, one pixel at a time.",
+  "none-calendar": "See what is on this week",
   "note-bridged": "Rated helpful by people who often disagree with each other.",
   "note-draft": "Propose a context note",
   "note-error": "Something went wrong",

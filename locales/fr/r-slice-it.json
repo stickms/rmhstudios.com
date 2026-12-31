@@ -487,6 +487,8 @@
   "player-lamp-fc_many": "{{count}} full combo",
   "player-lamp-fc_one": "{{count}} full combo",
   "player-lamp-fc_other": "{{count}} full combo",
+  "player-lamp-name-cleared": "Terminé",
+  "player-lamp-name-failed": "Échec",
   "player-lamp-perfect_many": "{{count}} parfaits",
   "player-lamp-perfect_one": "{{count}} parfait",
   "player-lamp-perfect_other": "{{count}} parfaits",

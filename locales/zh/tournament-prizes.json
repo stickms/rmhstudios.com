@@ -1,5 +1,6 @@
 {
   "cancelled-refunded": "已取消 — 报名费已退还",
+  "cancelled-refunded-2": "已取消。报名费已退还",
   "pool": "奖池：{{n}} 金币",
   "pool-rake": "奖池：{{n}} 金币，抽成 {{pct}}%",
   "prize-none": "—",

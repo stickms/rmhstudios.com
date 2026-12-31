@@ -1,6 +1,7 @@
 {
   "accept": "Aceptar",
   "accepted": "Desafío aceptado — ¡juega ahora!",
+  "accepted-2": "Desafío aceptado. Juega ahora.",
   "action-failed": "Algo salió mal",
   "authoritative": "Resultado verificado por el servidor",
   "authoritative-hint": "✓ los juegos informan un ganador verificado por el servidor. Los demás se resuelven cuando ambos jugadores están de acuerdo (o decide un administrador).",
@@ -19,6 +20,7 @@
   "create-failed": "No se pudo crear el desafío",
   "detail-title": "Partida de apuestas",
   "disputed": "Los informes no coinciden — enviado a un administrador",
+  "disputed-2": "Los informes no coinciden. Enviado a un administrador",
   "empty-mine": "Aún no has jugado ningún partido de apuestas.",
   "empty-open": "No hay desafíos abiertos en este momento. ¡Publica uno y apuesta algunas monedas!",
   "game": "Juego",
@@ -30,7 +32,9 @@
   "play": "Jugar",
   "pot": "Bote de {{pot}} monedas",
   "reported": "Resultado informado — esperando a tu oponente",
+  "reported-2": "Resultado informado. Esperando a tu oponente",
   "settled": "Resultado confirmado — ¡bote pagado!",
+  "settled-2": "Resultado confirmado. Bote pagado.",
   "someone": "Alguien",
   "stake": "Apuesta (monedas)",
   "stake-each": "{{stake}} cada uno",
@@ -41,6 +45,8 @@
   "tab-mine": "Mis partidas",
   "tab-open": "Desafíos abiertos",
   "title": "Partidas de apuestas",
+  "vacant-mine": "Aún no hay partidas",
+  "vacant-open": "El bote está vacío",
   "vs": "vs",
   "who-won": "¿Quién ganó?"
 }

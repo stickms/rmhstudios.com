@@ -453,6 +453,8 @@
   "player-games-played": "运行",
   "player-lamp-cleared_other": "{{count}} 已通关",
   "player-lamp-fc_other": "{{count}} 次全连",
+  "player-lamp-name-cleared": "已清除",
+  "player-lamp-name-failed": "失败",
   "player-lamp-perfect_other": "{{count}} 完美",
   "player-lamps": "通关灯",
   "player-no-runs": "还没有记录任何游玩。",

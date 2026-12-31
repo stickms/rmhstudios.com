@@ -700,6 +700,8 @@
   "rr-am-method": "Marked by English cue phrases such as “we found” and “was associated with”. The sentences are the authors’, unchanged.",
   "rr-am-none": "No sentence in the abstract uses a finding phrase.",
   "rr-am-uncertain": "not known",
+  "rr-and": "and",
+  "rr-and-list": "{{list}} and {{last}}",
   "rr-cite-copy-failed": "The browser would not let it be copied. Select the text instead.",
   "rr-cite-files": "Download for a reference manager",
   "rr-cite-saved": "Saved {{name}}.",

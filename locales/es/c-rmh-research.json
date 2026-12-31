@@ -700,6 +700,8 @@
   "rr-am-method": "Marcadas por frases indicadoras en inglés como “we found” y “was associated with”. Las oraciones son de los autores, sin cambios.",
   "rr-am-none": "Ninguna oración del resumen usa una frase de hallazgo.",
   "rr-am-uncertain": "desconocido",
+  "rr-and": "y",
+  "rr-and-list": "{{list}} y {{last}}",
   "rr-cite-copy-failed": "El navegador no permitió copiarlo. Selecciona el texto en su lugar.",
   "rr-cite-files": "Descargar para un gestor de referencias",
   "rr-cite-saved": "Guardado {{name}}.",

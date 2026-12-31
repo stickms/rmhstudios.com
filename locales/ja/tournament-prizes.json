@@ -1,5 +1,6 @@
 {
   "cancelled-refunded": "キャンセル済み — 参加費は返金されました",
+  "cancelled-refunded-2": "キャンセルされました。参加費は返金されました",
   "pool": "賞金プール: {{n}} コイン",
   "pool-rake": "賞金プール: {{n}} コイン、レーキ {{pct}}%",
   "prize-none": "—",

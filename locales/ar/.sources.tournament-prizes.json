@@ -1,5 +1,6 @@
 {
   "cancelled-refunded": "Cancelled — entry fees were refunded",
+  "cancelled-refunded-2": "Cancelled. Entry fees were refunded",
   "pool": "Prize pool: {{n}} coins",
   "pool-rake": "Prize pool: {{n}} coins, rake {{pct}}%",
   "prize-none": "—",

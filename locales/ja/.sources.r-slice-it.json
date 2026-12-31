@@ -347,6 +347,8 @@
   "player-games-played": "Runs",
   "player-lamp-cleared_other": "{{count}} cleared",
   "player-lamp-fc_other": "{{count}} full combo",
+  "player-lamp-name-cleared": "Cleared",
+  "player-lamp-name-failed": "Failed",
   "player-lamp-perfect_other": "{{count}} perfect",
   "player-lamps": "Clear lamps",
   "player-no-runs": "No runs recorded yet.",

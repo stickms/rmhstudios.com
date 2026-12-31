@@ -1,5 +1,6 @@
 {
   "cancelled-refunded": "Cancelado — las cuotas de inscripción fueron reembolsadas",
+  "cancelled-refunded-2": "Cancelado. Se reembolsaron las cuotas de inscripción",
   "pool": "Bote de premios: {{n}} monedas",
   "pool-rake": "Bote de premios: {{n}} monedas, comisión {{pct}}%",
   "prize-none": "—",

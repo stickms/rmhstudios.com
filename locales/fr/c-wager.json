@@ -1,6 +1,7 @@
 {
   "accept": "Accepter",
   "accepted": "Défi accepté — jouez maintenant !",
+  "accepted-2": "Défi accepté. Jouez maintenant.",
   "action-failed": "Une erreur s'est produite",
   "authoritative": "Résultat vérifié par le serveur",
   "authoritative-hint": "✓ les parties signalent un gagnant vérifié par le serveur. Les autres se règlent lorsque les deux joueurs sont d'accord (ou qu'un admin tranche).",
@@ -19,6 +20,7 @@
   "create-failed": "Impossible de créer le défi",
   "detail-title": "Match de mise",
   "disputed": "Les rapports divergent — envoyé à un admin",
+  "disputed-2": "Les rapports divergent. Envoyé à un administrateur",
   "empty-mine": "Vous n'avez encore joué aucun match avec mise.",
   "empty-open": "Aucun défi ouvert pour le moment. Publiez-en un et misez des pièces !",
   "game": "Jeu",
@@ -30,7 +32,9 @@
   "play": "Jouer",
   "pot": "Cagnotte de {{pot}} pièces",
   "reported": "Résultat signalé — en attente de votre adversaire",
+  "reported-2": "Résultat signalé. En attente de votre adversaire",
   "settled": "Résultat confirmé — cagnotte versée !",
+  "settled-2": "Résultat confirmé. Cagnotte versée.",
   "someone": "Quelqu'un",
   "stake": "Mise (pièces)",
   "stake-each": "{{stake}} chacun",
@@ -41,6 +45,8 @@
   "tab-mine": "Mes matchs",
   "tab-open": "Défis ouverts",
   "title": "Matchs avec mise",
+  "vacant-mine": "Aucune partie pour l'instant",
+  "vacant-open": "La cagnotte est vide",
   "vs": "contre",
   "who-won": "Qui a gagné ?"
 }

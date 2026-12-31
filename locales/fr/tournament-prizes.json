@@ -1,5 +1,6 @@
 {
   "cancelled-refunded": "Annulé — les frais d'inscription ont été remboursés",
+  "cancelled-refunded-2": "Annulé. Les frais d'inscription ont été remboursés",
   "pool": "Cagnotte : {{n}} pièces",
   "pool-rake": "Cagnotte : {{n}} pièces, commission {{pct}}%",
   "prize-none": "—",

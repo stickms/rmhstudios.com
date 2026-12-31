@@ -700,6 +700,8 @@
   "rr-am-method": "Repérées par des expressions anglaises comme « we found » et « was associated with ». Les phrases sont celles des auteurs, inchangées.",
   "rr-am-none": "Aucune phrase du résumé n'utilise de phrase de résultat.",
   "rr-am-uncertain": "inconnu",
+  "rr-and": "et",
+  "rr-and-list": "{{list}} et {{last}}",
   "rr-cite-copy-failed": "Le navigateur n'a pas permis de le copier. Sélectionnez plutôt le texte.",
   "rr-cite-files": "Télécharger pour un gestionnaire de références",
   "rr-cite-saved": "{{name}} enregistré.",

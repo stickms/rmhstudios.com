@@ -1,6 +1,7 @@
 {
   "accept": "Aceitar",
   "accepted": "Desafio aceito — jogue agora!",
+  "accepted-2": "Desafio aceito. Jogue agora.",
   "action-failed": "Algo deu errado",
   "authoritative": "Resultado verificado pelo servidor",
   "authoritative-hint": "✓ os jogos informam um vencedor verificado pelo servidor. Os demais são resolvidos quando ambos os jogadores concordam (ou um admin decide).",
@@ -19,6 +20,7 @@
   "create-failed": "Não foi possível criar o desafio",
   "detail-title": "Partida de Aposta",
   "disputed": "Os relatos divergem — enviado a um admin",
+  "disputed-2": "Os relatos divergem. Enviado a um administrador",
   "empty-mine": "Você ainda não jogou nenhuma partida de aposta.",
   "empty-open": "Nenhum desafio aberto no momento. Publique um e aposte algumas moedas!",
   "game": "Jogo",
@@ -30,7 +32,9 @@
   "play": "Jogar",
   "pot": "Pote de {{pot}} moedas",
   "reported": "Resultado informado — aguardando seu oponente",
+  "reported-2": "Resultado reportado. Aguardando seu oponente",
   "settled": "Resultado confirmado — pote pago!",
+  "settled-2": "Resultado confirmado. Pote pago.",
   "someone": "Alguém",
   "stake": "Aposta (moedas)",
   "stake-each": "{{stake}} cada",
@@ -41,6 +45,8 @@
   "tab-mine": "Minhas partidas",
   "tab-open": "Desafios abertos",
   "title": "Partidas de aposta",
+  "vacant-mine": "Nenhuma partida ainda",
+  "vacant-open": "O pote está vazio",
   "vs": "vs",
   "who-won": "Quem venceu?"
 }

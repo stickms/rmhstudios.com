@@ -504,6 +504,8 @@
   "player-lamp-fc_many": "{{count}} полных комбо",
   "player-lamp-fc_one": "{{count}} полное комбо",
   "player-lamp-fc_other": "{{count}} полных комбо",
+  "player-lamp-name-cleared": "Разгадано",
+  "player-lamp-name-failed": "Неудачно",
   "player-lamp-perfect_few": "{{count}} идеально",
   "player-lamp-perfect_many": "{{count}} идеально",
   "player-lamp-perfect_one": "{{count}} идеально",

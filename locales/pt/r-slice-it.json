@@ -487,6 +487,8 @@
   "player-lamp-fc_many": "{{count}} full combo",
   "player-lamp-fc_one": "{{count}} full combo",
   "player-lamp-fc_other": "{{count}} full combo",
+  "player-lamp-name-cleared": "Resolvido",
+  "player-lamp-name-failed": "Com falha",
   "player-lamp-perfect_many": "{{count}} perfeitos",
   "player-lamp-perfect_one": "{{count}} perfeito",
   "player-lamp-perfect_other": "{{count}} perfeitos",

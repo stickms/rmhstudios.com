@@ -1,6 +1,7 @@
 {
   "accept": "接受",
   "accepted": "已接受挑战——立即开始！",
+  "accepted-2": "已接受挑战。立即开始游戏。",
   "action-failed": "出了点问题",
   "authoritative": "服务器验证的结果",
   "authoritative-hint": "✓ 游戏会报告经服务器验证的获胜者。其他情况需双方玩家同意（或由管理员裁定）后结算。",
@@ -19,6 +20,7 @@
   "create-failed": "无法创建挑战",
   "detail-title": "投注对战",
   "disputed": "报告不一致——已发送给管理员",
+  "disputed-2": "报告存在分歧。已发送给管理员",
   "empty-mine": "你还没有进行过任何赌注比赛。",
   "empty-open": "目前没有公开挑战。发布一个并押上一些金币吧！",
   "game": "游戏",
@@ -30,7 +32,9 @@
   "play": "玩",
   "pot": "{{pot}} 金币奖池",
   "reported": "结果已报告——等待对方玩家",
+  "reported-2": "结果已报告。正在等待对手",
   "settled": "结果已确认——奖池已支付！",
+  "settled-2": "结果已确认。奖池已发放。",
   "someone": "有人",
   "stake": "赌注（金币）",
   "stake-each": "各 {{stake}}",
@@ -41,6 +45,8 @@
   "tab-mine": "我的比赛",
   "tab-open": "公开挑战",
   "title": "赌注比赛",
+  "vacant-mine": "暂无对局",
+  "vacant-open": "奖池为空",
   "vs": "vs",
   "who-won": "谁赢了？"
 }

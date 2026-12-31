@@ -453,6 +453,8 @@
   "player-games-played": "実行",
   "player-lamp-cleared_other": "{{count}} クリア",
   "player-lamp-fc_other": "{{count}} 回のフルコンボ",
+  "player-lamp-name-cleared": "クリア",
+  "player-lamp-name-failed": "失敗",
   "player-lamp-perfect_other": "{{count}} パーフェクト",
   "player-lamps": "クリアランプ",
   "player-no-runs": "まだ記録されたランはありません。",

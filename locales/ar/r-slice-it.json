@@ -538,6 +538,8 @@
   "player-lamp-fc_other": "{{count}} كومبو كامل",
   "player-lamp-fc_two": "{{count}} كومبو كامل",
   "player-lamp-fc_zero": "{{count}} كومبو كامل",
+  "player-lamp-name-cleared": "تم مسحه",
+  "player-lamp-name-failed": "فاشلة",
   "player-lamp-perfect_few": "{{count}} مثالي",
   "player-lamp-perfect_many": "{{count}} مثالي",
   "player-lamp-perfect_one": "{{count}} مثالي",

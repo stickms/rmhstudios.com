@@ -724,6 +724,8 @@
   "rr-am-method": "مُعلَّمة بعبارات إنجليزية مثل “we found” و“was associated with”. الجمل للمؤلفين، دون تغيير.",
   "rr-am-none": "لا توجد جملة في الملخص تستخدم عبارة نتيجة.",
   "rr-am-uncertain": "غير معروف",
+  "rr-and": "و",
+  "rr-and-list": "{{list}} و{{last}}",
   "rr-cite-copy-failed": "لم يسمح المتصفح بنسخه. حدّد النص بدلًا من ذلك.",
   "rr-cite-files": "تنزيل لمدير المراجع",
   "rr-cite-saved": "تم حفظ {{name}}.",

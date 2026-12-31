@@ -470,6 +470,8 @@
   "player-lamp-cleared_other": "{{count}} पूरे किए",
   "player-lamp-fc_one": "{{count}} फुल कॉम्बो",
   "player-lamp-fc_other": "{{count}} फुल कॉम्बो",
+  "player-lamp-name-cleared": "हल हो गया",
+  "player-lamp-name-failed": "विफल",
   "player-lamp-perfect_one": "{{count}} परफ़ेक्ट",
   "player-lamp-perfect_other": "{{count}} परफ़ेक्ट",
   "player-lamps": "क्लियर लैंप",
