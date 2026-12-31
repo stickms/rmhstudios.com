@@ -81,6 +81,8 @@ const MEMBER = [
   ['/predictions', '/follows'],
   ['/study', '/study/stats'],
   ['/study/stats', '/study'],
+  ['/study', '/study/review'],
+  ['/study/review', '/study'],
   ['/follows', '/rings'],
   ['/rings', '/series'],
   ['/series', '/saves'],

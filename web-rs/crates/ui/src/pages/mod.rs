@@ -78,6 +78,7 @@ mod pile_on;
 mod post;
 mod post_history;
 mod post_widgets;
+mod practice;
 mod predictions;
 mod predictions_casino;
 mod predictions_more;
@@ -89,6 +90,7 @@ mod progress;
 mod qotd;
 mod quotes;
 mod requests;
+mod review;
 mod rings;
 mod roadmap;
 mod saves;
@@ -1377,6 +1379,31 @@ pub static PAGES: &[Page] = &[
         parts: &["study"],
         member_asks: Some(study::stats_asks),
         draw: study::stats,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/study/:deckId/practice",
+        route: "/_site/study/$deckId_/practice",
+        sheet: Some(include_str!("../../sheets/practice.css")),
+        title: "Practice test | RMH Studios",
+        description: "A practice test made from one of your flashcard decks.",
+        script: true,
+        parts: &["practice"],
+        asks: Some(practice::asks),
+        draw: practice::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/study/review",
+        route: "/_site/study/review",
+        sheet: Some(include_str!("../../sheets/review.css")),
+        title: "Review all",
+        description: "Every flashcard due today, from all of your decks, in one session.",
+        script: true,
+        parts: &["review"],
+        member_asks: Some(review::member_asks),
+        draw: review::draw,
         early: true,
         ..PAGE
     },

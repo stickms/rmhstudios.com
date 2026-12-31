@@ -82,6 +82,7 @@ pub mod motion;
 mod notices;
 mod office;
 mod out;
+mod outbox;
 mod overlays;
 mod packs;
 mod palette;
@@ -97,6 +98,7 @@ mod post_menu;
 mod post_page;
 mod post_polls;
 mod post_unlock;
+mod practice;
 mod predictions;
 mod privacy;
 mod profile;
@@ -112,6 +114,7 @@ mod reading;
 mod referral;
 mod report;
 mod requests_desk;
+mod review;
 mod rings;
 mod roadmap;
 mod rum;
@@ -424,6 +427,12 @@ fn parts() {
     if has("[data-study]") {
         fetch(lazy::study());
     }
+    if has("[data-practice]") {
+        fetch(lazy::practice());
+    }
+    if has("[data-review]") {
+        fetch(lazy::review());
+    }
     if has("[data-rings], [data-ring]") {
         fetch(lazy::rings());
     }
@@ -603,4 +612,24 @@ pub fn listen(target: &EventTarget, name: &str, capture: bool, heard: impl FnMut
 /// A property of an object web-sys has no type for, `undefined` when there is none.
 pub fn field(object: &JsValue, name: &str) -> JsValue {
     js_sys::Reflect::get(object, &name.into()).unwrap_or(JsValue::UNDEFINED)
+}
+
+/// The page that is being left is not kept for Back: what it shows is no longer so.
+pub fn leave_behind() {
+    if let Some(body) = dom::body() {
+        let _ = body.set_attribute("data-no-keep", "");
+    }
+}
+
+/// This address again, in place of this entry: nothing stale is left behind it.
+pub fn replaced() {
+    leave_behind();
+    let href = window().location().href().unwrap_or_default();
+    let go = field(&window(), "__rmhGo").dyn_into::<js_sys::Function>().ok();
+    let options = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&options, &"replace".into(), &true.into());
+    let moved = go.is_some_and(|go| go.call2(&JsValue::NULL, &href.as_str().into(), &options).is_ok());
+    if !moved {
+        let _ = window().location().replace(&href);
+    }
 }

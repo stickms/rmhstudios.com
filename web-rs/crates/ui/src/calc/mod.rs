@@ -57,6 +57,7 @@ pub mod passage;
 pub mod patch;
 pub mod placement;
 pub mod poll;
+pub mod practice;
 pub mod privacy;
 pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
@@ -64,6 +65,7 @@ pub mod readability;
 pub mod reading;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
+pub mod review;
 pub mod risk;
 pub mod roadmap;
 pub mod search;

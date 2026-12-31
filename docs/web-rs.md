@@ -67,8 +67,8 @@ links, Listen and the reading clock are worked out by the same modules as on Rea
 ### What React still draws
 
 `PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
-path is in neither, React answers. That is every other full-screen game and app, `/search`, and the rest of
-`app/routes/_site/`. They have not moved yet.
+path is in neither, React answers. That is every other full-screen game and app, a study deck's page and editor,
+`/search`, and the rest of `app/routes/_site/`. They have not moved yet.
 
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.

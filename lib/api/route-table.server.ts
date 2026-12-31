@@ -1256,6 +1256,7 @@ import { route as r_lib_study_api_study_decks_id_pace } from '@/lib/study/api/st
 import { route as r_lib_study_api_study_decks_id_rating } from '@/lib/study/api/study.decks.$id.rating.server';
 import { route as r_lib_study_api_study_decks_id_review } from '@/lib/study/api/study.decks.$id.review.server';
 import { route as r_lib_study_api_study_decks_id_suggestions } from '@/lib/study/api/study.decks.$id.suggestions.server';
+import { route as r_lib_study_api_study_decks_id_test } from '@/lib/study/api/study.decks.$id.test.server';
 import { route as r_lib_study_api_study_decks_id_tests } from '@/lib/study/api/study.decks.$id.tests.server';
 import { route as r_lib_study_api_study_decks_id_updates } from '@/lib/study/api/study.decks.$id.updates.server';
 import { route as r_lib_study_api_study_folders } from '@/lib/study/api/study.folders.server';
@@ -2702,6 +2703,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_study_api_study_decks_id_rating, // /api/study/decks/$id/rating
   r_lib_study_api_study_decks_id_review, // /api/study/decks/$id/review
   r_lib_study_api_study_decks_id_suggestions, // /api/study/decks/$id/suggestions
+  r_lib_study_api_study_decks_id_test, // /api/study/decks/$id/test
   r_lib_study_api_study_decks_id_tests, // /api/study/decks/$id/tests
   r_lib_study_api_study_decks_id_updates, // /api/study/decks/$id/updates
   r_lib_study_api_study_folders, // /api/study/folders
