@@ -389,7 +389,7 @@ fn play(stage: Element) {
             }
             "copy" => post::copy(&address()),
             "post" => {
-                let text = attempt.stage.get_attribute("data-share").unwrap_or_default();
+                let text = attempt.stage.get_attribute("data-share-text").unwrap_or_default();
                 let encoded = |s: &str| String::from(js_sys::encode_uri_component(s));
                 stay::go(
                     &["/share?title=&text=", &encoded(&text), "&url=", &encoded(&address()), "&pending="].concat(),

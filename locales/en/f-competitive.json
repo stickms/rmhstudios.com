@@ -97,6 +97,7 @@
   "pk-failed": "Could not save picks",
   "pk-finalist": "Finalist",
   "pk-none": "— none —",
+  "pk-none-2": "None",
   "pk-pickers": "{{n}} picking",
   "pk-save": "Save picks",
   "pk-saved": "Picks saved",
@@ -104,10 +105,14 @@
   "pk-title": "Pick’em",
   "swiss-buchholz": "Buchholz",
   "swiss-buchholz-hint": "Sum of your opponents’ points — the first tiebreak",
+  "swiss-buchholz-hint-2": "Sum of your opponents’ points, the first tiebreak",
   "swiss-format": "Swiss (everyone plays every round)",
   "swiss-had-bye": "had a bye",
   "swiss-player": "Player",
   "swiss-points": "Pts",
   "swiss-short": "Swiss",
-  "swiss-standings": "Standings"
+  "swiss-standings": "Standings",
+  "jam-vacant": "The jam clock is not running",
+  "jam-none-2": "No game jams yet. A jam has a secret theme, a deadline to ship a build, then ratings from the community.",
+  "jam-vacant-create": "Make a build in Create"
 }

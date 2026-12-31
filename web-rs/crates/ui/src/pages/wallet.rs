@@ -314,7 +314,7 @@ fn goals(data: Goals) -> AnyView {
             let eta = match p.status.as_str() {
                 "reached" => t.s("goals-reached", "You have enough for this right now.").to_owned(),
                 "stalled" => t
-                    .s("goals-stalled", "Not enough recent savings to estimate — earn a little more and check back.")
+                    .s("goals-stalled-2", "Not enough recent savings to estimate. Earn a little more and check back.")
                     .to_owned(),
                 _ => {
                     let days = p.days_left.unwrap_or_default() as usize;
@@ -390,7 +390,7 @@ fn goals(data: Goals) -> AnyView {
         }
     });
     view! {
-        <p class="lg-lead">{t.s("goals-intro", "Pick something you want and watch your balance close in on it. Goals never lock your coins — they just show how far away you are.")}</p>
+        <p class="lg-lead">{t.s("goals-intro-2", "Pick something you want and watch your balance close in on it. Goals never lock your coins. They only show how far away you are.")}</p>
         {(count == 0).then(|| view! { <EmptyState title=t.s("goals-empty-title", "No goals yet") description=t.s("goals-empty-desc", "Set a goal for a store item, a market item, or any amount.")/> })}
         <ul class="mint-goals">{rows}</ul>
         {form}
@@ -640,7 +640,7 @@ fn pot(g: Pot, admin: bool, now: i64) -> impl IntoView + use<> {
         }).collect_view();
         view! {
             <form class="lg-form lg-row" data-send=[&base, "/pledge"].concat() data-method="POST" data-idem data-codes=codes
-                data-ok=t.s("cg-pledge-ok", "Pledged. Thank you!") data-flag="funded" data-flag-ok=t.s("cg-pledge-funded", "Pledged — and that fully funds the goal!")
+                data-ok=t.s("cg-pledge-ok", "Pledged. Thank you!") data-flag="funded" data-flag-ok=t.s("cg-pledge-funded-2", "Pledged, and that fully funds the goal.")
                 data-fail=t.s("cg-err-generic", "Couldn't pledge right now")>
                 <input class=FIELD name="coins" type="number" inputmode="numeric" min="1" max=remaining step="1" data-int required=true
                     placeholder=t.s("cg-amount", "Coins") aria-label=t.with("cg-amount-aria", "Coins to pledge to {{title}}", &[("title", &g.title)]).into_owned()/>
@@ -668,7 +668,7 @@ fn pot(g: Pot, admin: bool, now: i64) -> impl IntoView + use<> {
     });
     let note = match g.status.as_str() {
         "FUNDED" => {
-            Some(t.s("cg-funded-note", "Funded! The team is building it — you will be notified when it ships."))
+            Some(t.s("cg-funded-note-2", "Funded. The team is building it. You will be notified when it ships."))
         }
         "REFUNDING" | "REFUNDED" => {
             Some(t.s("cg-missed-note", "This goal did not go ahead. Every pledge is returned in full."))
@@ -697,9 +697,9 @@ fn who(party: Option<&Party>) -> String {
         Some(p) => match (&p.handle, &p.name) {
             (Some(handle), _) => ["@", handle].concat(),
             (None, Some(name)) => name.clone(),
-            _ => "—".to_owned(),
+            _ => "–".to_owned(),
         },
-        None => "—".to_owned(),
+        None => "–".to_owned(),
     }
 }
 
@@ -727,7 +727,7 @@ fn gifts(data: Gifts) -> AnyView {
                     <li class="mint-gift mint-wrapped">
                         <p dir="auto">{t.with("gifts-wrapped", "A wrapped gift from {{name}}", &[("name", &from)]).into_owned()}</p>
                         <button type="button" data-slot="button" class=button(Variant::Primary) data-send=["/api/gifts/scheduled/", &r.id, "/unwrap"].concat() data-method="POST"
-                            data-ok=t.s("gifts-added", "It is in your inventory — equip it from the shop.") data-fail=t.s("gifts-unwrap-err", "Couldn't open that gift")>
+                            data-ok=t.s("gifts-added-2", "It is in your inventory. Equip it from the shop.") data-fail=t.s("gifts-unwrap-err", "Couldn't open that gift")>
                             {t.s("gifts-unwrap", "Unwrap")}
                         </button>
                     </li>
@@ -751,7 +751,7 @@ fn gifts(data: Gifts) -> AnyView {
             let day = Moment::read(&s.deliver_at).map_or_else(String::new, |d| d.day(Day::Medium));
             let cancel = (s.status == "SCHEDULED").then(|| view! {
                 <button type="button" data-slot="button" class=button(Variant::Default) data-send=["/api/gifts/scheduled/", &s.id].concat() data-method="DELETE"
-                    data-ok=t.s("gifts-cancelled", "Gift cancelled — coins refunded") data-fail=t.s("gifts-cancel-err", "Couldn't cancel that gift") data-reread>
+                    data-ok=t.s("gifts-cancelled-2", "Gift cancelled. Coins refunded") data-fail=t.s("gifts-cancel-err", "Couldn't cancel that gift") data-reread>
                     {t.s("gifts-cancel", "Cancel")}
                 </button>
             });

@@ -8,7 +8,7 @@ use super::{Answers, Drawn, Head, drawn};
 use crate::address::Address;
 use crate::i18n::use_t;
 use crate::layout::Waiting;
-use crate::ui::button::DEFAULT;
+use crate::ui::button::PRIMARY;
 use crate::viewer::use_user;
 
 pub(super) fn draw(_: &Address, _: &Answers) -> Option<Drawn> {
@@ -20,7 +20,7 @@ pub(super) fn draw(_: &Address, _: &Answers) -> Option<Drawn> {
         view! {
             <div class="hn-none">
                 <p>{t.s("hunt-signed-out", "Sign in to join the hunt")}</p>
-                <a data-slot="button" data-variant="default" class=format!("{DEFAULT} h-11 px-5")
+                <a data-slot="button" data-variant="primary" class=format!("{PRIMARY} h-11 px-5")
                     href="/login?callbackURL=%2Fhunt">
                     {use_t("common").s("sign-in", "Sign in")}
                 </a>

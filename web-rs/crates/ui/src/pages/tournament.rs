@@ -285,7 +285,7 @@ fn head_of(t: &Tournament) -> Head {
     let players = if t.max_players == 1 { "player" } else { "players" };
     let coins = if t.prize_pool_coins == 1 { "coin" } else { "coins" };
     Head {
-        title: format!("{} — {game} tournament | RMH Studios", t.name),
+        title: format!("{}, {game} tournament | RMH Studios", t.name),
         description: format!(
             "A {game} tournament on RMH Studios: {} of {} {players}, {} {coins} in the prize pool.",
             t.player_count, t.max_players, t.prize_pool_coins
@@ -393,7 +393,7 @@ fn body(t: &Tournament, answers: &Answers) -> AnyView {
         {cancelled
             .then(|| {
                 let said = use_t("tournament-prizes")
-                    .s("cancelled-refunded", "Cancelled — entry fees were refunded");
+                    .s("cancelled-refunded-2", "Cancelled. Entry fees were refunded");
                 view! { <p class="tn-note">{said}</p> }
             })}
         {entrants(&sheet)}
@@ -1662,7 +1662,7 @@ fn swiss(s: &Sheet<'_>) -> Option<impl IntoView + use<>> {
                         <th scope="col">{words.s("swiss-player", "Player")}</th>
                         <th scope="col" class="tn-num">{words.s("swiss-points", "Pts")}</th>
                         <th scope="col" class="tn-num"
-                            title=words.s("swiss-buchholz-hint", "Sum of your opponents’ points — the first tiebreak")>
+                            title=words.s("swiss-buchholz-hint-2", "Sum of your opponents’ points, the first tiebreak")>
                             {words.s("swiss-buchholz", "Buchholz")}
                         </th>
                     </tr>
@@ -1709,7 +1709,7 @@ fn picks(s: &Sheet<'_>, p: &Pickem) -> impl IntoView + use<> {
                     <label class="tn-field">
                         <span class="t-label">{label(role, second)} " · " {points}</span>
                         <select class="tn-input" data-role=role>
-                            <option value="">{words.s("pk-none", "— none —")}</option>
+                            <option value="">{words.s("pk-none-2", "None")}</option>
                             {options}
                         </select>
                     </label>
@@ -1857,7 +1857,7 @@ fn entrants(s: &Sheet<'_>) -> impl IntoView + use<> {
                     Some(n) => prizes
                         .count("prize-won", "{{n}} coin", "{{n}} coins", usize::try_from(n).unwrap_or(0))
                         .replace("{{n}}", &n.to_string()),
-                    None => prizes.s("prize-none", "—").to_owned(),
+                    None => "–".to_owned(),
                 };
                 view! { <span class="tn-prize">{said}</span> }
             });
