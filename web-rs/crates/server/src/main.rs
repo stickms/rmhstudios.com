@@ -284,6 +284,8 @@ impl Site {
 
 /// The headers a page is sent with that its document does not know.
 fn finish(response: &mut Response<Body>, request: &Request<Incoming>, cache: &'static str, started: Instant) {
+    // What is not there yet may be published: nobody keeps that word.
+    let cache = if response.status() == StatusCode::NOT_FOUND { "private, no-cache" } else { cache };
     let headers = response.headers_mut();
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
     let timing = format!("rust, total;dur={:.3}", started.elapsed().as_secs_f64() * 1000.0);
