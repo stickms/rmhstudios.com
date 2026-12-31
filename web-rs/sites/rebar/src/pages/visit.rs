@@ -837,7 +837,7 @@ fn head(t: T, l: &Live) -> impl IntoView + use<> {
             })
             .collect::<Vec<_>>()
     };
-    let ticker = [0, 1].map(|_| view! { <span>{ticks()}</span> }).to_vec();
+    let ticker = (0..2).map(|_| view! { <span>{ticks()}</span> }).collect_view();
     let lede_clip = polygon_css(Poly { seed: 16, roughness: 0.18, ..Default::default() });
     let ribbon =
         ribbon_path(Ribbon { seed: 14, x1: 4.0, y1: 30.0, x2: 396.0, y2: 30.0, w: 52.0, amp: Some(4.0), t: 0.0 });
