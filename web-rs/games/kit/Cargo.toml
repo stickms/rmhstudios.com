@@ -23,7 +23,6 @@ wasm-bindgen-futures = "0.4"
 [target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
 version = "0.3"
 features = [
-    "AbortController",
     "AbortSignal",
     "AnalyserNode",
     "FormData",
@@ -60,7 +59,6 @@ features = [
     "History",
     "HtmlAudioElement",
     "HtmlCanvasElement",
-    "HtmlDocument",
     "HtmlElement",
     "HtmlInputElement",
     "HtmlTextAreaElement",
@@ -79,14 +77,24 @@ features = [
     "PointerEvent",
     "PromiseRejectionEvent",
     "Range",
-    "ReadableStream",
-    "ReadableStreamDefaultReader",
     "RequestInit",
     "Response",
     "Storage",
     "Url",
     "VisibilityState",
     "Window",
+    "WheelEvent",
+    "WebSocket",
+    "ReadableStreamDefaultReader",
+    "ReadableStream",
+    "MessageEvent",
+    "IntersectionObserverInit",
+    "IntersectionObserverEntry",
+    "IntersectionObserver",
+    "HtmlDocument",
+    "FileList",
+    "File",
+    "AbortController",
     "Worker",
 ]
 

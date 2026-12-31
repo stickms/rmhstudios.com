@@ -103,6 +103,7 @@ const QUERY = {
 const SENDS_ON = ['/login', '/account/connect'];
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {
+  '/library/albums/:albumId': '/library?view=albums',
   '/blog/:slug': '/library',
   '/tag/:tag': '/',
   '/u/:userid/post/:postid': '/',

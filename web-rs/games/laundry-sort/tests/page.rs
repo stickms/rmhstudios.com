@@ -218,7 +218,7 @@ fn the_keyboard_plays_too() {
     let mut stage = Stage::<Laundry>::new(member());
     begin(&mut stage);
     let key = |stage: &mut Stage<Laundry>, code: &str| {
-        let key = kit::Key { key: " ".into(), code: code.into(), repeat: false, dialog: false };
+        let key = kit::Key { key: " ".into(), code: code.into(), ..kit::Key::default() };
         let msg = kit::Game::key(&stage.game, &key).expect("a key that does something");
         stage.send(msg);
     };

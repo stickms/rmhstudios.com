@@ -1,5 +1,5 @@
-//! The part of Socket.IO's protocol (version 5, over Engine.IO 4) the site speaks, as text: the default namespace, no
-//! binary.
+//! The part of Socket.IO's protocol (version 5, over Engine.IO 4) the site speaks, as text: the default namespace, events
+//! with at most one binary value.
 
 /// One frame from the server.
 #[derive(Debug, PartialEq)]
@@ -51,6 +51,11 @@ pub fn read(frame: &str) -> Packet<'_> {
         }
         _ => Packet::Other,
     }
+}
+
+/// The connection's id out of `40{"sid":".."}`, or nothing.
+pub fn id(frame: &str) -> &str {
+    frame.split_once("\"sid\":\"").and_then(|(_, rest)| rest.split_once('"')).map_or("", |(id, _)| id)
 }
 
 /// An event's name and its first value, as JSON: `["name",{..},..]`. Names have nothing escaped in them.
@@ -110,6 +115,16 @@ pub fn question(id: u32, name: &str, data: &str) -> String {
     ["42", &id.to_string(), "[\"", name, "\",", data, "]"].concat()
 }
 
+/// The header of an event whose one value is the binary frame that follows.
+pub fn binary_event(name: &str) -> String {
+    ["451-[\"", name, "\",{\"_placeholder\":true,\"num\":0}]"].concat()
+}
+
+/// The name in such a header from the server.
+pub fn binary_name(frame: &str) -> Option<&str> {
+    parts(frame.strip_prefix("451-")?).map(|(name, _)| name)
+}
+
 /// The socket's address for a hub at `origin` mounted at `path` (`/socket/`).
 pub fn address(origin: &str, path: &str) -> String {
     let origin = origin.trim_end_matches('/');
@@ -145,11 +160,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn binary_headers_name_their_event() {
+        assert_eq!(binary_name(&binary_event("balatro:p2p:relay")), Some("balatro:p2p:relay"));
+        assert_eq!(binary_name("42[\"a\"]"), None);
+    }
+
+    #[test]
     fn frames_are_read() {
         let open = r#"0{"sid":"a","upgrades":[],"pingInterval":25000,"pingTimeout":20000,"maxPayload":1000000}"#;
         assert_eq!(read(open), Packet::Open { ping: 45000 });
         assert_eq!(read("2"), Packet::Ping);
         assert_eq!(read(r#"40{"sid":"b"}"#), Packet::Connected);
+        assert_eq!([id(r#"40{"sid":"b"}"#), id("40")], ["b", ""]);
         assert_eq!(read("41"), Packet::Disconnect);
         assert_eq!(read(r#"42["call:ringing",{}]"#), Packet::Event(r#"["call:ringing",{}]"#));
         assert_eq!(read(r#"4212["a"]"#), Packet::Event(r#"["a"]"#));

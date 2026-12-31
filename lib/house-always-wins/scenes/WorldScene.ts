@@ -13,7 +13,7 @@ import { Input } from '../input';
 import { Player } from '../entities/Player';
 import { Particles } from '../sprites/effects';
 import { ROOMS } from '../world/rooms';
-import { getNpcDialogue, dealerHintLine } from '../dialogues';
+import { getNpcDialogue, dealerHintLine, dealerDebtLine, houseShortLine } from '../dialogues';
 import { SfxManager } from '../sfx';
 import { drawBackdrop, drawTiles } from '../sprites/world';
 import {
@@ -933,21 +933,7 @@ export class WorldScene implements Scene {
         this.activeDialogue = dealerHintLine(store.getQuestState());
         this.dialogueLine = 0;
       } else if (arg === 'debt') {
-        this.activeDialogue = {
-          id: 'dealer_debt',
-          lines: [
-            {
-              speaker: 'The Dealer',
-              text: "Does it matter? It's never the number. It's that there's always a number.",
-              choices: [
-                {
-                  text: '(Step away.)',
-                  action: 'close',
-                },
-              ],
-            },
-          ],
-        };
+        this.activeDialogue = dealerDebtLine();
         this.dialogueLine = 0;
       } else {
         this.endDialogueChain();
@@ -975,25 +961,7 @@ export class WorldScene implements Scene {
       id = 'settled';
     } else if (kind === 'short') {
       this.engine.toast("You don't have the chips. The House smiles.", COLORS.neonRed);
-      this.activeDialogue = {
-        id: 'house_short',
-        lines: [
-          {
-            speaker: 'THE HOUSE',
-            text: 'Short. As always. Cut the deck, then — or crawl back to the floor and scrape together more chips.',
-            choices: [
-              {
-                text: 'Cut the deck. All in.',
-                action: 'house:gamble',
-              },
-              {
-                text: 'Crawl back for more chips.',
-                action: 'close',
-              },
-            ],
-          },
-        ],
-      };
+      this.activeDialogue = houseShortLine();
       this.dialogueLine = 0;
       store.setFlag('ending', false);
       return;
@@ -1232,7 +1200,7 @@ function sign(px: number, py: number, ax: number, ay: number, bx: number, by: nu
   return (px - bx) * (ay - by) - (ax - bx) * (py - by);
 }
 
-const SIGN_TEXT: Record<string, string> = {
+export const SIGN_TEXT: Record<string, string> = {
   lobbySign: 'MIRAGE ROYALE — Members Only. Management is not responsible for souls left at the tables.',
   pokerSign: 'POKER HALL. House rules: the house always wins. Plaque below worn smooth by a thousand hands.',
   slotSign: "SLOT VAULT. 'Loosest machines on the strip!' Someone has scratched out 'loosest' and written 'hungriest'.",

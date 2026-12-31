@@ -39,7 +39,7 @@ impl Metronome {
 }
 
 fn worker(ms: f64) -> Option<Worker> {
-    let script = ["setInterval(()=>postMessage(0),", &ms.to_string(), ")"].concat();
+    let script = ["setInterval(()=>postMessage(0),", &(ms as i32).to_string(), ")"].concat();
     let parts = js_sys::Array::of1(&script.into());
     let url = Url::create_object_url_with_blob(&Blob::new_with_str_sequence(&parts).ok()?).ok()?;
     let worker = Worker::new(&url).ok();

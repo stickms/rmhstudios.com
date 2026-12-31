@@ -494,9 +494,8 @@ mod tests {
         for spectator in [false, true] {
             let mut pressable = false;
             let (drawn, history) = crate::games::replayed::replay::<State>(trace, spectator, |state, _, _| {
-                pressable |= state
-                    .key(&kit::Key { key: "A".into(), code: "KeyA".into(), repeat: false, dialog: false })
-                    .is_some();
+                pressable |=
+                    state.key(&kit::Key { key: "A".into(), code: "KeyA".into(), ..kit::Key::default() }).is_some();
             });
             assert_eq!(pressable, !spectator);
             for part in ["Read the sentence", "hk-sentence", "hk-result", "Finished in"] {

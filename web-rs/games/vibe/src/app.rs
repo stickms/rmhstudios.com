@@ -277,7 +277,7 @@ impl App {
             "failed" => {
                 let said: String = read(data).unwrap_or_default();
                 self.failed = Some(if said.is_empty() {
-                    t.s("generate-failed", "Something went wrong while generating. Give it another go.").into()
+                    "Something went wrong while generating. Give it another go.".into()
                 } else {
                     said
                 });

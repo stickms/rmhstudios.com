@@ -773,7 +773,7 @@ fn keycap(s: &Scientific, id: &'static str, block: bool) -> Html {
             aria-label=[key_name(def.id.0)] tabindex=(if id == active { "0" } else { "-1" })
             style={ "grid-area:" (id) ";--key-row:" (row) ";--key-row-n:" (narrow) }
             data-do=(act(&up(Msg::Press(layered.unwrap_or(id).to_owned()))))
-            data-pointer=(act(&up(Msg::At(block, id.to_owned(), "$value".into())))) {
+            data-track=(act(&up(Msg::At(block, id.to_owned(), "$value".into())))) {
             (legend(def))
         }
     }
@@ -784,7 +784,7 @@ fn keypad(s: &Scientific) -> Html {
     let pad = keys::PAD;
     let asked = "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Ctrl+Home Ctrl+End Backspace *";
     html! {
-        div class="rmhcalc-keys" dir="ltr" data-keep-focus="" data-measure=(act(&up(Msg::Keys("$value".into())))) {
+        div class="rmhcalc-keys" dir="ltr" data-keep-focus="" data-size=(act(&up(Msg::Keys("$value".into())))) {
             div role="toolbar" aria-label=(t.s("keys-functions", "Functions")) class="rmhcalc-keys__fn"
                 data-second=[s.second.then_some("")] data-keys=(asked) data-onkey=(act(&up(Msg::Toolbar(true, "$value".into()))))
                 style={ "--areas-wide:" (keys::areas(pad.fn_wide)) ";--areas-narrow:" (keys::areas(pad.fn_narrow)) } {
@@ -911,7 +911,7 @@ fn readout(app: &App) -> Html {
                 placeholder=(t.s("expr-placeholder", "Enter an expression…")) aria-label=(t.s("expr-label", "Expression"))
                 data-value=(s.expression) data-input=(act(&up(Msg::Typed("$value".into()))))
                 data-keys="Enter Escape" data-onkey=(act(&up(Msg::FieldKey("$value".into()))))
-                data-pointer=(act(&up(Msg::FieldPointer("$value".into())))) { (s.expression) }
+                data-track=(act(&up(Msg::FieldPointer("$value".into())))) { (s.expression) }
             div class="rmhcalc-readout__echo" aria-hidden="true" { (echo(&s.expression, true, false, "")) }
             div class="rmhcalc-readout__rule" aria-hidden="true" {}
             div class="rmhcalc-readout__out" data-state=(state) {

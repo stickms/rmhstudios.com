@@ -175,7 +175,7 @@ const LiveBlendShader = {
 };
 
 /* ── Cyberpunk palettes ── */
-const PALETTES = [
+export const PALETTES = [
   {
     // Classic Cyber — pink/cyan
     neons: [0xff0080, 0x00ffff, 0xaa00ff, 0xffff00, 0x00ff66, 0xff6600, 0x0066ff],
@@ -267,7 +267,7 @@ const PALETTES = [
 ];
 
 // Palette tone classification: dark vs light
-const PALETTE_TONE = ['dark', 'dark', 'dark', 'light', 'dark', 'light', 'light', 'dark'];
+export const PALETTE_TONE = ['dark', 'dark', 'dark', 'light', 'dark', 'light', 'light', 'dark'];
 const DARK_PALETTES = PALETTE_TONE.map((t, i) => (t === 'dark' ? i : -1)).filter((i) => i >= 0);
 const LIGHT_PALETTES = PALETTE_TONE.map((t, i) => (t === 'light' ? i : -1)).filter((i) => i >= 0);
 const ALL_PALETTES = PALETTES.map((_, i) => i);

@@ -90,7 +90,7 @@ impl Puzzle for Spectrum {
                 let last = self.order.len() - 1;
                 let up = if to == 0 { false } else { up || to == last };
                 if let Some(selector) = if up { UP.get(to) } else { DOWN.get(to) } {
-                    on.cx.focus(selector);
+                    on.cx.focus(*selector);
                 }
             }
             Msg::LockIn => {

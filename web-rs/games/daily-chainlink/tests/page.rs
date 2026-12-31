@@ -51,7 +51,7 @@ fn a_visitor_finishes_and_it_is_kept_on_the_device() {
     assert!(stage.html.contains("All Puzzles") && stage.html.contains("to save your score"));
     assert!(!stage.asked.iter().any(|a| a.method == "POST"), "a visitor sends nothing");
     stage.send(daily::shell::Msg::Copy);
-    assert!(stage.copied.last().unwrap().contains("https://rmhstudios.com/daily/chainlink"));
+    assert!(stage.copied.last().map(String::as_str).unwrap().contains("https://rmhstudios.com/daily/chainlink"));
 }
 
 #[test]

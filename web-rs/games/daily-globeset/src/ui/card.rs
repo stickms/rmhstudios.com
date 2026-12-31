@@ -70,7 +70,7 @@ pub fn card(card: Card, looks: &Looks) -> Html {
     let focus = looks.place.map(|(at, _)| act(&Msg::Pointer { at, what: "$value".to_owned() }));
     let out_of_order = looks.place.is_some_and(|(_, reachable)| !reachable);
     html! {
-        button type="button" data-do=(act(&Msg::Toggle(card))) disabled[looks.disabled] data-pointer=[focus]
+        button type="button" data-do=(act(&Msg::Toggle(card))) disabled[looks.disabled] data-track=[focus]
             tabindex=[out_of_order.then_some("-1")] aria-pressed=(if looks.selected { "true" } else { "false" })
             aria-label=(label)
             class={ "gs-card group relative aspect-[10/7] w-full rounded-site border-2 outline-none transition-[border-color,box-shadow,transform] duration-site focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg disabled:cursor-default "

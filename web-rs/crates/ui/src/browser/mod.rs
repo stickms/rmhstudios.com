@@ -14,6 +14,7 @@ mod admin_publish;
 mod admin_queues;
 pub mod ago;
 mod ahead;
+mod album;
 mod altimeter;
 pub mod api;
 mod appearance;
@@ -53,6 +54,7 @@ mod door_crop;
 mod door_passkey;
 mod door_setup;
 mod drawer;
+mod elections;
 mod emoji;
 pub mod emoji_table;
 mod explore;
@@ -117,6 +119,7 @@ mod profile_settings;
 mod profile_show;
 mod profile_showcase;
 mod profile_voice;
+mod reader;
 mod reading;
 mod referral;
 mod report;
@@ -274,6 +277,12 @@ fn margin_column() {
 fn parts() {
     let page = document();
     let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
+    if has("[data-album-viewer]") {
+        fetch(lazy::album());
+    }
+    if has("[data-reader]") {
+        fetch(lazy::reader());
+    }
     if has("[data-desk]") {
         fetch(lazy::admin());
     }
@@ -294,6 +303,9 @@ fn parts() {
     }
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
+    }
+    if has(".el-root[data-el]") {
+        fetch(lazy::elections());
     }
     if has("[data-gift]") {
         fetch(lazy::gifting());

@@ -1,10 +1,11 @@
-//! What a page of forms needs beyond a press: a field written into at its caret, a pointer on one element, an element's
-//! size, a list that stays at its end, and an answer that comes in pieces.
+//! What a page of forms needs beyond a press: a field written into at its caret, a pointer followed on one element, an
+//! element's size, a list that stays at its end, and an answer that comes in pieces.
 //!
 //! | Attribute | What it does |
 //! | --- | --- |
-//! | `data-pointer` | `"$value"` is `kind,x,y,pointer,buttons` for `move`, `down`, `leave`, `focus`, `blur` |
-//! | `data-measure` | `"$value"` is `width,height,window,font,still` when the element is drawn and when it changes; `font` of its `[data-font]` |
+//! | `data-value` | on a `textarea` or `select`: what it holds. Typing changes a field, its markup does not |
+//! | `data-track` | `"$value"` is `kind,x,y,pointer,buttons` for `move`, `down`, `leave`, `focus`, `blur` |
+//! | `data-size` | `"$value"` is `width,height,window,font,still` when the element is drawn and when it changes; `font` of its `[data-font]` |
 //! | `data-stick` | stays scrolled to its end, if it was there |
 //! | `data-caret` | on a field: `"$value"` is where its caret is (UTF-16 units), after a press or a key |
 //! | `data-keep-focus` | a press here leaves the keyboard where it is |
@@ -22,12 +23,11 @@ use web_sys::{
 use super::Stage;
 use super::dom::{after, document, on, window};
 use crate::Game;
-use crate::cx::{Answer, Edit, Hear, Piece};
+use crate::cx::{Answer, Edit, Hear, Piece, Send};
 
 /// What the kit keeps for these.
 #[derive(Default)]
 pub(super) struct Kept {
-    streams: RefCell<Vec<(u8, AbortController)>>,
     sizes: RefCell<Vec<(Element, String)>>,
 }
 
@@ -54,7 +54,7 @@ fn selector(found: &str) -> Option<Element> {
 }
 
 /// Writes into a field as the reader would. The answer is what it then holds.
-pub(super) fn edit(into: &str, edit: &Edit, focus: bool) -> Option<String> {
+pub(crate) fn edit(into: &str, edit: &Edit, focus: bool) -> Option<String> {
     let found = selector(into)?;
     let field: HtmlTextAreaElement = found.dyn_into().ok()?;
     let value: Vec<u16> = field.value().encode_utf16().collect();
@@ -95,29 +95,32 @@ pub(super) fn edit(into: &str, edit: &Edit, focus: bool) -> Option<String> {
     Some(now)
 }
 
-impl Kept {
-    pub(super) fn stop(&self, slot: u8) {
-        self.streams.borrow_mut().retain(|(of, abort)| {
+thread_local! {
+    static STREAMS: RefCell<Vec<(u8, AbortController)>> = const { RefCell::new(Vec::new()) };
+}
+
+pub(crate) fn stop(slot: u8) {
+    STREAMS.with_borrow_mut(|streams| {
+        streams.retain(|(of, abort)| {
             if *of == slot {
                 abort.abort();
             }
             *of != slot
         });
-    }
+    });
 }
 
 /// Sends `body` and hands on what comes back, piece by piece. A second one in the same slot takes the first's place.
-pub(super) fn stream<G: Game>(stage: &Rc<Stage<G>>, slot: u8, path: String, body: String, hear: Hear<G::Msg, Piece>) {
-    stage.field.stop(slot);
+pub(crate) fn stream<M: 'static>(send: Send<M>, slot: u8, path: String, body: String, hear: Hear<M, Piece>) {
+    stop(slot);
     let Ok(abort) = AbortController::new() else { return };
-    stage.field.streams.borrow_mut().push((slot, abort.clone()));
-    let stage = stage.clone();
+    STREAMS.with_borrow_mut(|streams| streams.push((slot, abort.clone())));
     spawn_local(async move {
         let signal = abort.signal();
         // One that was stopped says nothing more.
         let tell = |piece| {
             if !signal.aborted() {
-                stage.send(hear(piece));
+                send(hear(piece));
             }
         };
         if read(&path, &body, &signal, &tell).await.is_err() {
@@ -163,9 +166,9 @@ async fn read(path: &str, body: &str, signal: &web_sys::AbortSignal, tell: &impl
     Ok(())
 }
 
-/// Sends the sizes of `[data-measure]` elements that are new or have changed.
+/// Sends the sizes of `[data-size]` elements that are new or have changed.
 pub(super) fn measure<G: Game>(stage: &Rc<Stage<G>>) {
-    let found = all(&stage.root, "[data-measure]");
+    let found = all(&stage.root, "[data-size]");
     stage.field.sizes.borrow_mut().retain(|(el, _)| el.is_connected());
     if found.is_empty() {
         return;
@@ -174,7 +177,8 @@ pub(super) fn measure<G: Game>(stage: &Rc<Stage<G>>) {
     after(0.0, move || {
         let html = document().document_element();
         let still = html.is_some_and(|el| el.get_attribute("data-jelly-motion").as_deref() == Some("still"));
-        let across = window().inner_width().ok().and_then(|w| w.as_f64()).unwrap_or_default();
+        // Whole numbers: writing an `f64` brings 20 KB with it.
+        let across = window().inner_width().ok().and_then(|w| w.as_f64()).unwrap_or_default() as i32;
         for el in found {
             // The size of the words is that of what asks for it, when a part of the element does.
             let words = el.query_selector("[data-font]").ok().flatten();
@@ -196,7 +200,7 @@ pub(super) fn measure<G: Game>(stage: &Rc<Stage<G>>) {
                     }
                 }
             };
-            if !known && let Some(msg) = said(&el, "data-measure", &size) {
+            if !known && let Some(msg) = said(&el, "data-size", &size) {
                 stage.send(msg);
             }
         }
@@ -216,7 +220,7 @@ pub(super) fn listen<G: Game>(stage: &Rc<Stage<G>>) {
     for kind in ["pointermove", "pointerdown", "pointerout", "focusin", "focusout"] {
         let stage = stage.clone();
         on(&stage.root.clone(), kind, move |event| {
-            let Some(el) = closest(&event, "[data-pointer]") else { return };
+            let Some(el) = closest(&event, "[data-track]") else { return };
             let what = match kind {
                 "pointermove" => "move",
                 "pointerdown" => "down",
@@ -237,7 +241,13 @@ pub(super) fn listen<G: Game>(stage: &Rc<Stage<G>>) {
                     let at = el.get_bounding_client_rect();
                     let x = f64::from(finger.client_x()) - at.left();
                     let y = f64::from(finger.client_y()) - at.top();
-                    format!("{what},{},{},{},{}", x.round(), y.round(), finger.pointer_type(), finger.buttons())
+                    format!(
+                        "{what},{},{},{},{}",
+                        x.round() as i32,
+                        y.round() as i32,
+                        finger.pointer_type(),
+                        finger.buttons()
+                    )
                 }
                 // Focus by the keyboard says so.
                 None => {
@@ -245,7 +255,7 @@ pub(super) fn listen<G: Game>(stage: &Rc<Stage<G>>) {
                     format!("{what},0,0,{},0", if seen { "key" } else { "mouse" })
                 }
             };
-            if let Some(msg) = said(&el, "data-pointer", &value) {
+            if let Some(msg) = said(&el, "data-track", &value) {
                 stage.send(msg);
             }
         });

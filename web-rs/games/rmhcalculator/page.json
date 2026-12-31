@@ -2,13 +2,9 @@
   "ground": "var(--site-bg, #efeeea)",
   "ink": "var(--site-text, #0f1012)",
   "fonts": ["geist-mono-latin-wght-normal"],
-  "app": {
-    "path": "/rmhcalculator",
-    "namespaces": ["c-rmhcalculator", "calc-graphs", "f-tools", "common", "c-ui", "errors"]
-  },
-  "head": {
-    "title": "RMH Calculator",
-    "description": "A scientific and graphing calculator. A reasoning model computes every answer and plots every curve, with its working shown as it goes."
-  },
-  "members": true
+  "members": true,
+  "app": {"path": "/rmhcalculator", "back": "/games", "namespaces": ["c-rmhcalculator", "calc-graphs", "f-tools", "common", "c-ui", "errors"]},
+  "pages": [
+    {"path": "/rmhcalculator", "head": {"title": "RMH Calculator", "description": "A scientific and graphing calculator. A reasoning model computes every answer and plots every curve, with its working shown as it goes."}}
+  ]
 }

@@ -1,29 +1,10 @@
 {
   "ground": "var(--site-bg, #efeeea)",
   "ink": "var(--site-text, #0f1012)",
-  "app": {
-    "path": "/daily/outcast",
-    "namespaces": [
-      "c-daily-puzzles",
-      "daily-stats",
-      "daily-following",
-      "puzzle-reports",
-      "fix-notices",
-      "errors",
-      "c-ui"
-    ],
-    "kind": "game",
-    "back": "/daily"
-  },
+  "app": {"path": "/daily/outcast", "back": "/daily", "namespaces": ["c-daily-puzzles", "daily-stats", "daily-following", "puzzle-reports", "fix-notices", "errors", "c-ui"]},
   "listed": "daily-puzzles",
   "layout": true,
   "pages": [
-    {
-      "path": "/daily/outcast",
-      "head": {
-        "title": "Outcast | Daily Puzzles | RMH Studios",
-        "description": "Pick the odd one out in today's daily Outcast puzzle."
-      }
-    }
+    {"path": "/daily/outcast", "head": {"title": "Outcast | Daily Puzzles | RMH Studios", "description": "Pick the odd one out in today's daily Outcast puzzle."}}
   ]
 }

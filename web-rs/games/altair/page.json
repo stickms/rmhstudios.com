@@ -1,0 +1,13 @@
+{
+  "ground": "#04080f",
+  "ink": "#e6fbff",
+  "most": 340,
+  "fonts": ["Michroma-Regular", "Jost-Variable"],
+  "namespaces": ["errors"],
+  "layout": true,
+  "pages": [
+    { "path": "/altair" },
+    { "path": "/altair/multiplayer", "noindex": "Altair Multiplayer", "members": true },
+    { "path": "/altair/multiplayer/$id", "noindex": "Altair Lobby", "members": true }
+  ]
+}

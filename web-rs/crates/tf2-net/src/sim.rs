@@ -1,9 +1,10 @@
-//! The local player as `source-sim` has it so far, for [`crate::predict`]: movement, conditions, ammunition and the stock
-//! weapons. What a snapshot says is somebody else's word, so every number is made to fit before the simulation sees it.
+//! The local player as `source-sim` has it so far, for [`crate::predict`]: movement, conditions, ammunition and the
+//! stock weapons. What a snapshot says is somebody else's word, so every number is made to fit before the simulation
+//! sees it.
 //!
 //! Still the TypeScript's alone, and so not here: the attributes of worn items and the weapons beyond stock, what
-//! unlocked weapons keep on the player, and what a predicting world says (the simulation drops the sounds and effects of
-//! a world that is not a server's). [`Predicted`] has the place for each.
+//! unlocked weapons keep on the player, and what a predicting world says (the simulation drops the sounds and effects
+//! of a world that is not a server's). [`Predicted`] has the place for each.
 
 use source_sim::Vec3;
 use source_sim::constants::{
@@ -93,7 +94,7 @@ impl SimPlayer {
         }
         for (i, name) in ["ammo1", "ammo2", "ammo3", "ammo4", "ammo5", "ammo6"].iter().enumerate() {
             if let Some(ammo) = p.ammo.get_mut(i + 1) {
-                *ammo = r.int(name);
+                *ammo = r.int(name).clamp(-1, 1 << 20);
             }
         }
         p.meters = ["meter0", "meter1", "meter2", "meter3"].map(|name| r.num(name));

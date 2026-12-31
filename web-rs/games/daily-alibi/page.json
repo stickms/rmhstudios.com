@@ -1,29 +1,10 @@
 {
   "ground": "var(--site-bg, #efeeea)",
   "ink": "var(--site-text, #0f1012)",
-  "app": {
-    "path": "/daily/alibi",
-    "namespaces": [
-      "c-daily-puzzles",
-      "daily-stats",
-      "daily-following",
-      "puzzle-reports",
-      "fix-notices",
-      "errors",
-      "c-ui"
-    ],
-    "kind": "game",
-    "back": "/daily"
-  },
+  "app": {"path": "/daily/alibi", "back": "/daily", "namespaces": ["c-daily-puzzles", "daily-stats", "daily-following", "puzzle-reports", "fix-notices", "errors", "c-ui"]},
   "listed": "daily-puzzles",
   "layout": true,
   "pages": [
-    {
-      "path": "/daily/alibi",
-      "head": {
-        "title": "Alibi | Daily Puzzles | RMH Studios",
-        "description": "Question the suspects and spot the lie in today's daily alibi puzzle."
-      }
-    }
+    {"path": "/daily/alibi", "head": {"title": "Alibi | Daily Puzzles | RMH Studios", "description": "Question the suspects and spot the lie in today's daily alibi puzzle."}}
   ]
 }

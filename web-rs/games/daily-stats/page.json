@@ -1,18 +1,10 @@
 {
   "ground": "var(--site-bg, #efeeea)",
   "ink": "var(--site-text, #0f1012)",
-  "app": {
-    "path": "/daily/stats",
-    "namespaces": ["daily-stats", "c-daily-puzzles"],
-    "kind": "game",
-    "back": "/daily"
-  },
+  "app": {"path": "/daily/stats", "back": "/daily", "namespaces": ["daily-stats", "c-daily-puzzles"]},
   "listed": "daily-puzzles",
   "layout": true,
   "pages": [
-    {
-      "path": "/daily/stats",
-      "noindex": "Daily puzzle statistics"
-    }
+    {"path": "/daily/stats", "noindex": "Daily puzzle statistics"}
   ]
 }

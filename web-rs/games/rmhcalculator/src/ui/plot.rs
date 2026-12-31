@@ -342,8 +342,8 @@ impl Plot {
                     div class="rmhcalc-plot__area" role="application" aria-roledescription=(c.s("graph-role", "graph"))
                         aria-label=(t.with("graph-aria", "Graph of {{fns}}", &[("fns", &names)]))
                         aria-describedby="rmhcalc-plot-keys" tabindex="0"
-                        data-measure=(act(&up(Msg::Size("$value".into()))))
-                        data-pointer=(act(&up(Msg::Pointer("$value".into()))))
+                        data-size=(act(&up(Msg::Size("$value".into()))))
+                        data-track=(act(&up(Msg::Pointer("$value".into()))))
                         data-keys="ArrowLeft ArrowRight ArrowUp ArrowDown PageUp PageDown Home End"
                         data-onkey=(act(&up(Msg::Key("$value".into())))) {
                         svg class="rmhcalc-plot__svg" viewBox={ "0 0 " (n0(self.width)) " " (n0(self.height)) } width=(n0(self.width))

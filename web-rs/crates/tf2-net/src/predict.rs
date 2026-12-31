@@ -1,7 +1,7 @@
-//! Prediction of the local player (CPrediction): each command runs here the moment it is made, through the code that the
-//! server runs. When a snapshot comes, the player is set to what the server says, and the commands the server has not
-//! run yet run again. Where that ends somewhere else than before, the difference fades from the picture in a tenth of a
-//! second, or, when it is more than a step, is jumped.
+//! Prediction of the local player (CPrediction): each command runs here the moment it is made, through the code that
+//! the server runs. When a snapshot comes, the player is set to what the server says, and the commands the server has
+//! not run yet run again. Where that ends somewhere else than before, the difference fades from the picture in a tenth
+//! of a second, or, when it is more than a step, is jumped.
 //!
 //! The server runs a player's commands one a tick, so the one that is K after the last it has run is taken to run K
 //! ticks after the snapshot. Weapons read their time from that.

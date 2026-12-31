@@ -652,6 +652,7 @@ import { route as r_lib_game_api_leaderboards_gameId } from '@/lib/game/api/lead
 import { route as r_lib_api_routes_leaderboards_players } from '@/lib/api/routes/leaderboards.players.server';
 import { route as r_lib_library_api_library_slug } from '@/lib/library/api/library.$slug.server';
 import { route as r_lib_library_api_library_slug_marks } from '@/lib/library/api/library.$slug.marks.server';
+import { route as r_lib_library_api_library_albums_slug } from '@/lib/library/api/library.albums.$slug.server';
 import { route as r_lib_library_api_library_collection_id } from '@/lib/library/api/library.collection.$id.server';
 import { route as r_lib_library_api_library_collection_id_cover } from '@/lib/library/api/library.collection.$id.cover.server';
 import { route as r_lib_library_api_library_collection_id_items } from '@/lib/library/api/library.collection.$id.items.server';
@@ -2091,6 +2092,7 @@ const API_ROUTES_L: readonly ApiRoute[] = [
   r_lib_api_routes_leaderboards_players, // /api/leaderboards/players
   r_lib_library_api_library_slug, // /api/library/$slug
   r_lib_library_api_library_slug_marks, // /api/library/$slug/marks
+  r_lib_library_api_library_albums_slug, // /api/library/albums/$slug
   r_lib_library_api_library_collection_id, // /api/library/collection/$id
   r_lib_library_api_library_collection_id_cover, // /api/library/collection/$id/cover
   r_lib_library_api_library_collection_id_items, // /api/library/collection/$id/items

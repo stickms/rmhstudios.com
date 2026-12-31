@@ -41,7 +41,7 @@ fn a_visitor_solves_the_day() {
     assert_eq!(history[1]["extra"], 1, "what is not known stays");
     assert!(stage.html.contains("Perfect!") && stage.html.contains("Sign in to save a replay"));
     stage.send(Msg::Copy);
-    assert!(stage.copied.last().unwrap().contains("Perfect! 💡"));
+    assert!(stage.copied.last().map(String::as_str).unwrap().contains("Perfect! 💡"));
 }
 
 #[test]

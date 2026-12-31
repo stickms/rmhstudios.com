@@ -28,6 +28,9 @@ web-rs/games/gl/            the 3D renderer, and its proof beside three.js
   feature's `feature.ts` and the catalog into `.output/server/play/`.
 - **Its own WebAssembly.** `scripts/web-rs/games.mjs` builds one file for each game, which only its page names. No other
   page gets a byte more. Over 200 KB compressed the build fails.
+- **A page under a feature** (the chart editor, `/slice-it/edit/*`) is a crate of its own. Its `page.json` names the
+  `feature`, the `path` (a last step of `*` is any one step), the `title` and `noindex`; its `e2e.mjs` says what
+  `rust-games.mjs` cannot guess: `where`, `back`, `refused`.
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
   So a change to a rule goes into both until the React version is deleted; the traces fail when only one has it.
 
@@ -36,17 +39,17 @@ web-rs/games/gl/            the 3D renderer, and its proof beside three.js
 `page.json` says what no `feature.ts` does. `scripts/web-rs/play.ts` describes each field; the ones for a page that is
 not one game at one address:
 
-| Field                 | What it says                                                                                                                                                                                  |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app`                 | `path`, `namespaces` and `back` (where its way out leads) of an app with no `feature.ts`; `kind: "game"` if the catalog has it as a game. `namespaces` beside it adds catalogs to a feature's |
-| `pages`               | The addresses one crate draws, `$x` standing for any one part. The game reads its own with `Start::path()`; one not listed is React's                                                         |
-| Head of a page        | `head`: what its React route gives `buildMeta`. `noindex`: the title of one kept out of the index. `crumbs`: the pages above it                                                               |
-| `layout`              | The pages stand inside a layout route: their heads add to the listed one                                                                                                                      |
-| `members`, `unless`   | A visitor gets React's page, which sends them to sign in; `unless` names a share link that opens it. A page may differ from its game                                                          |
-| `react`, `reactQuery` | An address a `$` one would take, and a `name=value` in the address, that stay React's                                                                                                         |
-| `waits`               | Why an address is React's for now, though it is written. `WEB_RS_WAITING=1` draws it, on a machine of one's own                                                                               |
-| `hub`, `siteHub`      | The variable with the address of a hub of the game's own, and a page that is on the site's all the same                                                                                       |
-| `chunk`, `shim`       | Its own JavaScript, for libraries that stay in it: loaded when first asked for, or run before the game                                                                                        |
+| Field                 | What it says                                                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`                 | `path`, `namespaces` and `back` (where its way out leads) of an app with no `feature.ts`. `namespaces` beside it adds catalogs to a feature's |
+| `pages`               | The addresses one crate draws, `$x` standing for any one part. The game reads its own with `Start::path()`; one not listed is React's         |
+| Head of a page        | `head`: what its React route gives `buildMeta`. `noindex`: the title of one kept out of the index. `crumbs`: the pages above it               |
+| `layout`              | The pages stand inside a layout route: their heads add to the listed one                                                                      |
+| `members`, `unless`   | A visitor gets React's page, which sends them to sign in; `unless` names a share link that opens it. A page may differ from its game          |
+| `react`, `reactQuery` | An address a `$` one would take, and a `name=value` in the address, that stay React's                                                         |
+| `waits`               | Why an address is React's for now, though it is written. `WEB_RS_WAITING=1` draws it, on a machine of one's own                               |
+| `hub`, `siteHub`      | The variable with the address of a hub of the game's own, and a page that is on the site's all the same                                       |
+| `chunk`, `shim`       | Its own JavaScript, for libraries that stay in it: loaded when first asked for, or run before the game                                        |
 
 What several crates share, and is no game's, is a crate in `web-rs/crates/`: `tf2-hud` and `tf2-loadout` have the logic
 of the TF2 tools with no page in it, `tf2-stage` their 3D, `tf2-ui` the controls of their pages: buttons, menus,
@@ -69,48 +72,55 @@ frame in a large scene belongs on a canvas.
 
 ## The kit
 
-| For                  | Use                                                                                                                                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A game               | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                                                                             |
-| A press              | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                                                                                |
-| A field              | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                                                                             |
-| Same element?        | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                                                                            |
-| A dialog             | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                                                                            |
-| What a message does  | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                                                                                  |
-| Playing with others  | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself                                                            |
-| Drawing              | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again                                                        |
-| A page of forms      | `cx.stream` (an answer in pieces), `cx.edit` (into a `textarea` at its caret), and `data-pointer`, `data-measure`, `data-caret`, `data-stick`, `data-keep-focus` (`browser/field.rs`) |
-| Held keys, pointer   | `cx.hands` in a game with a canvas                                                                                                                                                    |
-| Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                                                                             |
-| Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`                                                           |
-| Asking the hub       | `cx.call(name, &data)`: the answer comes as a `Live::Event` of the same name                                                                                                          |
-| Some keys here       | `data-keys="Enter Alt+ArrowUp"` with `data-onkey` on or around a field; `"$value"` is the key. `*` is any that types                                                                  |
-| A typing test        | `data-typing` on a field: every key is `Game::key`'s. `data-nopaste`: nothing is pasted or copied                                                                                     |
-| What a field holds   | `value` on an `input`, `selected` on an `option`, `data-value` on a `textarea`                                                                                                        |
-| Once it is shown     | `Game::shown(root)`: for what only the browser can measure                                                                                                                            |
-| A tab strip          | `role="tablist"` and `role="tab"`: the arrows, Home and End go round it. Only the tab that is on has `tabindex="0"`                                                                   |
-| A picture that fails | `data-fallback` on an `img`: the address shown instead                                                                                                                                |
-| Shaders              | `kit::data::shaders("src/…")` in `build.rs`, `kit::shader!("x.glsl")`: without comments and spaces                                                                                    |
-| A file of `public/`  | `start.asset("/music/x.mp3")`: its address, on the CDN where the build has one                                                                                                        |
-| Several addresses    | `start.path()`, `query`; `cx.push(url, title)` goes to another, `Game::address` hears the way back, `cx.address(url)` rewrites it                                                     |
-| A link to one's own  | `a href="…" data-do=…`: the game answers a plain press, the browser one that asks for a new tab                                                                                       |
-| The page around it   | `cx.copy(text, then)`, `cx.session`, `cx.gzip`, `cx.to_end(selector)`, `cx.reveal(selector)`                                                                                          |
-| Recorded sound       | `cx.sample(url, volume)`, `cx.tracks(&urls, volume)`; `cx.tape` where the time has to be exact                                                                                        |
-| What others wait on  | `cx.metronome(Some(50.0))` and `Game::beat`: a hidden tab does not slow it down                                                                                                       |
-| What the kit lacks   | `cx.run(\|send\| …)`: the game's own browser code; `cx.attach` and `cx.command` for a part that stays (a microphone)                                                                  |
-| Sharp or fast        | `Game::sharpness()`: how many of the screen's pixels the canvas has                                                                                                                   |
-| Sounds               | `kit::sound`: oscillators and noise, said as data                                                                                                                                     |
-| Words                | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                                                                         |
-| Tables               | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                                                                                      |
-| JSON                 | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                                                                             |
-| Sums                 | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                                                                                     |
-| Tests                | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                                                                                     |
+| For                  | Use                                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| A game               | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                         |
+| A press              | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                            |
+| A field              | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                         |
+| Same element?        | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                        |
+| A dialog             | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                        |
+| What a message does  | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                              |
+| Playing with others  | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself        |
+| Drawing              | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again    |
+| Held keys, pointer   | `cx.hands` in a game with a canvas                                                                                                |
+| Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                         |
+| Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`       |
+| Asking the hub       | `cx.call(name, &data)`: the answer comes as a `Live::Event` of the same name                                                      |
+| Some keys here       | `data-keys="Enter Alt+ArrowUp"` with `data-onkey` on or around a field; `"$value"` is the key. `*` is any that types              |
+| A typing test        | `data-typing` on a field: every key is `Game::key`'s. `data-nopaste`: nothing is pasted or copied                                 |
+| What a field holds   | `value` on an `input`, `selected` on an `option`, `data-value` on a `textarea`                                                    |
+| Once it is shown     | `Game::shown(root)`: for what only the browser can measure                                                                        |
+| A tab strip          | `role="tablist"` and `role="tab"`: the arrows, Home and End go round it. Only the tab that is on has `tabindex="0"`               |
+| A picture that fails | `data-fallback` on an `img`: the address shown instead                                                                            |
+| Shaders              | `kit::data::shaders("src/…")` in `build.rs`, `kit::shader!("x.glsl")`: without comments and spaces                                |
+| A file of `public/`  | `start.asset("/music/x.mp3")`: its address, on the CDN where the build has one                                                    |
+| Several addresses    | `start.path()`, `query`; `cx.push(url, title)` goes to another, `Game::address` hears the way back, `cx.address(url)` rewrites it |
+| A link to one's own  | `a href="…" data-do=…`: the game answers a plain press, the browser one that asks for a new tab                                   |
+| The page around it   | `cx.copy(text, then)`, `cx.session`, `cx.gzip`, `cx.to_end(selector)`, `cx.reveal(selector)`                                      |
+| Recorded sound       | `cx.sample(url, volume)`, `cx.tracks(&urls, volume)`; `cx.tape` where the time has to be exact                                    |
+| What others wait on  | `cx.metronome(Some(50.0))` and `Game::beat`: a hidden tab does not slow it down                                                   |
+| What the kit lacks   | `cx.run(\|send\| …)`: the game's own browser code; `cx.attach` and `cx.command` for a part that stays (a microphone)              |
+| A page of forms      | `cx.stream` (an answer in pieces), `cx.edit` (into a `textarea` at its caret), and `data-track`, `data-size`, `data-caret`, `data-stick`, `data-keep-focus` (`browser/field.rs`)|
+| Sharp or fast        | `Game::sharpness()`: how many of the screen's pixels the canvas has                                                               |
+| Sounds               | `kit::sound`: oscillators and noise, said as data                                                                                 |
+| Words                | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                     |
+| Tables               | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                                  |
+| JSON                 | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                         |
+| Sums                 | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                                 |
+| Tests                | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                                 |
+
+An app of several addresses that keeps one connection (`/rmhstudy`) is one crate whose links change the address itself
+(`web-rs/games/rmhstudy/src/ui/glue.rs`); it lists the addresses in `under`. Left to React there: nothing by address;
+the chat's searchable emoji picker and `:names:` are not in the Rust page, which has a short row of emoji.
 
 It does by itself: Recents, playtime and card drops, crash reports, the screen that stays lit, moves to and from the
 site.
 
 It does not have yet, and the first game that needs one adds it: performance reports (RUM), WebRTC, files a player
 gives, recorded sound, a controller, hubs of another origin (RMHbox, RMHTube).
+
+A track of music is played by House Always Wins with an `audio` element of its own (`src/ui/dom.rs`): `page.json` names
+the files under `media`, and the page's head says where each one is, the CDN where the site has one.
 
 A thing two games need goes into the kit in a commit of its own.
 
@@ -282,7 +292,7 @@ sign-in page. Sizes: S under 8,000 lines, M to 15,000, L to 30,000, XL over.
 
 | Order | Page                                         | Lines   | Load     | Size | What is particular                                                             |
 | ----- | -------------------------------------------- | ------- | -------- | ---- | ------------------------------------------------------------------------------ |
-| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | The first with a canvas; already an island                                     |
+| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | Moved: 117 KB, the first with a canvas                                         |
 | 3     | `/gabriels-horn`                             | 9,100   | 520 KB   | M    | The first on the hub                                                           |
 | 4     | `/house-always-wins`                         | 8,600   | 503 KB   | M    | 2D canvas                                                                      |
 | 5     | `/synapse-storm`                             | 10,700  | 535 KB   | M    | Hub                                                                            |

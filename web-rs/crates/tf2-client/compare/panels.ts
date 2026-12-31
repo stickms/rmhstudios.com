@@ -39,7 +39,12 @@ const WORDS: Record<string, string> = {
   voice_menu_medic: 'MEDIC!',
   tf_pve_wavecount: 'Wave %wave% %s1',
 };
-const KEYS: Record<string, string> = { attack: 'MOUSE1', jump: 'SPACE', changeclass: ',', lastinv: 'q' };
+const KEYS: Record<string, string> = {
+  attack: 'MOUSE1',
+  jump: 'SPACE',
+  changeclass: ',',
+  lastinv: 'q',
+};
 
 /** What the painter would say of a text. */
 const width = (text: string, f: { px: number; outline: boolean }): number => {
@@ -75,7 +80,10 @@ function mvm(d: Dice): HudMvm {
     credits: d.pick([0, 400, 1234]),
     worldCredits: d.pick([0, 55]),
     startsIn: null,
-    bosses: Array.from({ length: d.upTo(3) }, () => ({ icon: 'tank', health: d.next() })),
+    bosses: Array.from({ length: d.upTo(3) }, () => ({
+      icon: 'tank',
+      health: d.next(),
+    })),
     ...(d.chance(0.6)
       ? {
           bombBearing: d.upTo(360) - 180,
@@ -143,7 +151,12 @@ export function more(d: Dice, state: HudState): HudState {
   for (const h of state.hurts ?? []) h.angle = d.upTo(360) - 180 + 0.4;
   if (d.chance(0.2)) state.metalDeltas = [{ id: 900, at: now - d.next() * 2, amount: d.pick([-25, 40]) }];
   if (local) {
-    if (d.chance(0.3)) state.weaponSelection = { selected: d.upTo(4), demo: d.chance(0.2), weapons: local.slots };
+    if (d.chance(0.3))
+      state.weaponSelection = {
+        selected: d.upTo(4),
+        demo: d.chance(0.2),
+        weapons: local.slots,
+      };
     if (d.chance(0.4)) local.conditions.invis = d.next();
     local.meters.resistType = d.upTo(3);
     if (d.chance(0.1)) local.meters.items.push({ kind: 'rocketpack', label: '#x', value: 0.7 });
@@ -170,7 +183,12 @@ function* steps(d: Dice, all: HudState[]) {
           { token: 'Cancel', text: 'Cancel' },
         ],
       ]),
-      pda: d.chance(0.3) ? { kind: d.pick(['build', 'destroy', 'disguise']), team: d.pick([2, 3]) } : null,
+      pda: d.chance(0.3)
+        ? {
+            kind: d.pick(['build', 'destroy', 'disguise']),
+            team: d.pick([2, 3]),
+          }
+        : null,
       view: {
         crosshair: d.pick([
           null,
@@ -251,7 +269,14 @@ function hud(d: Dice, few: boolean): Case {
       keys,
       pda,
     });
-    const list = ui.scores ? [] : inGameFiles(state, test, { buildings: true, spectator: true, moments, pda });
+    const list = ui.scores
+      ? []
+      : inGameFiles(state, test, {
+          buildings: true,
+          spectator: true,
+          moments,
+          pda,
+        });
     const vars = liveVars(state, test);
     const { scene } = stage.build({
       files: list,
@@ -271,7 +296,16 @@ function hud(d: Dice, few: boolean): Case {
     });
   }
   return {
-    ask: { files, minmode: source.minmode, screen: size, still, keys: keys && KEYS, reserve, words: WORDS, steps: ask },
+    ask: {
+      files,
+      minmode: source.minmode,
+      screen: size,
+      still,
+      keys: keys && KEYS,
+      reserve,
+      words: WORDS,
+      steps: ask,
+    },
     got,
   };
 }
