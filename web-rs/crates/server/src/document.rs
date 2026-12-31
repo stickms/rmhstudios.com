@@ -9,7 +9,7 @@ use std::sync::{Arc, RwLock};
 use base64::Engine;
 use base64::prelude::BASE64_URL_SAFE_NO_PAD;
 use bytes::Bytes;
-use http::{HeaderMap, HeaderValue, StatusCode, header};
+use http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use site_ui::ground;
@@ -72,6 +72,21 @@ impl Documents {
         given: impl Fn(&str) -> Option<String>,
     ) -> Option<String> {
         crate::refusal::sentence(&self.bridge.refusals, self.bridge.locale(language), code, said, given)
+    }
+
+    /// The headers every answer of the site carries (`server/nitro/security-headers.ts`).
+    pub fn security(&self) -> Vec<(HeaderName, HeaderValue)> {
+        [
+            ("x-content-type-options", "nosniff"),
+            ("referrer-policy", "strict-origin-when-cross-origin"),
+            ("x-permitted-cross-domain-policies", "none"),
+            ("content-security-policy", &self.bridge.csp.enforced),
+            ("content-security-policy-report-only", &self.bridge.csp.report_only),
+            ("reporting-endpoints", &self.bridge.csp.reporting_endpoints),
+        ]
+        .into_iter()
+        .filter_map(|(name, value)| Some((HeaderName::from_static(name), HeaderValue::from_str(value).ok()?)))
+        .collect()
     }
 
     pub fn new(bridge: &'static Bridge, client: Option<Entry>) -> Self {

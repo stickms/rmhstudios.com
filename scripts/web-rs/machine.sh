@@ -8,14 +8,22 @@
 #   bash scripts/web-rs/machine.sh game <id>       # after an edit to a game in web-rs/games/ (docs/rust-games.md)
 #   bash scripts/web-rs/machine.sh games-check     # clippy and tests of the games alone
 #   bash scripts/web-rs/machine.sh check           # fmt, clippy for the server and the browser, tests
+#   bash scripts/web-rs/machine.sh api [part of an endpoint's name]   # the API: builds, serves, compares it with Node's
+#   bash scripts/web-rs/machine.sh sql <method> <path> [cookie] [body]  # the SQL that Node's endpoint runs
 #   bash scripts/web-rs/machine.sh e2e chromium|firefox <file under testing/e2e> [its options]
 #
 # `. ~/.rmh/env` gives a shell the same Node, Rust, database and secrets.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-HOME_DIR="$HOME/.rmh"
+# Two working trees on one machine: MACHINE=1 gives the second its own ports, database, Redis and Node app.
+N=${MACHINE:-0}
+HOME_DIR="$HOME/.rmh$( [ "$N" = 0 ] || echo "$N" )"
 LOGS="$HOME_DIR/logs"
-PORT=7431
+PORT=$((7431 + N))
+# The API alone.
+API_PORT=$((7441 + N))
+REDIS_PORT=$((6390 + N))
+DATABASE=rmh$( [ "$N" = 0 ] || echo "$N" )
 mkdir -p "$LOGS"
 cd "$ROOT"
 
@@ -52,7 +60,7 @@ environment() {
   cat > "$HOME_DIR/env" << ENV
 export PATH="$HOME_DIR/bin:$HOME_DIR/node/node_modules/.bin:$HOME/.cargo/bin:\$PATH"
 export NODE_OPTIONS= TZ=UTC pnpm_config_verify_deps_before_run=false
-export DATABASE_URL=postgres://rmh:rmh@127.0.0.1:5432/rmh REDIS_URL=redis://127.0.0.1:6390
+export DATABASE_URL=postgres://rmh:rmh@127.0.0.1:5432/$DATABASE REDIS_URL=redis://127.0.0.1:$REDIS_PORT
 export BETTER_AUTH_SECRET=0123456789abcdef0123456789abcdef BETTER_AUTH_URL=http://127.0.0.1:$PORT
 export BASE_URL=http://127.0.0.1:$PORT LIBGL_ALWAYS_SOFTWARE=1
 export REACT_URL=http://127.0.0.1:1$PORT
@@ -74,9 +82,10 @@ services() {
   pg_isready -q || service postgresql start || pg_ctlcluster 16 main start
   for _ in $(seq 40); do pg_isready -q && break || sleep 0.5; done
   if ! psql -q "$DATABASE_URL" -c 'select 1' > /dev/null 2>&1; then
-    su postgres -c "psql -qc \"create role rmh login superuser password 'rmh'\" -c 'create database rmh owner rmh'"
+    su postgres -c "psql -qc \"create role rmh login superuser password 'rmh'\"" 2> /dev/null || true
+    su postgres -c "psql -qc 'create database $DATABASE owner rmh'"
   fi
-  redis-cli -p 6390 ping > /dev/null 2>&1 || redis-server --port 6390 --save '' --daemonize yes > /dev/null
+  redis-cli -p "$REDIS_PORT" ping > /dev/null 2>&1 || redis-server --port "$REDIS_PORT" --save '' --daemonize yes > /dev/null
 }
 
 database() {
@@ -136,6 +145,14 @@ rust_server() { (cd web-rs && quick cargo build --locked -p site-server); }
 rust_client() {
   quick env CARGO_TARGET_DIR="$ROOT/web-rs/target/quick-browser" node scripts/web-rs/client.mjs --quick "$HOME_DIR/client"
 }
+rust_api() { (cd web-rs && cargo build --locked -p site-api --example serve); }
+serve_api() {
+  stop "api-$API_PORT"
+  APP_PORT=1$PORT PORT=$API_PORT WEB_RS_BUILD=.output/server/web-rs.json \
+    setsid nohup "${CARGO_TARGET_DIR:-web-rs/target}/debug/examples/serve" > "$LOGS/api-$API_PORT.log" 2>&1 < /dev/null &
+  echo $! > "$HOME_DIR/api-$API_PORT.pid"
+  ready "http://127.0.0.1:$API_PORT/api/viewer" "api-$API_PORT"
+}
 # Both at once. Two builds in one folder would wait for each other.
 rust_both() {
   step server rust_server &
@@ -165,6 +182,24 @@ clippy_games() {
 # shellcheck disable=SC2046
 game_tests() { (cd web-rs && CARGO_TARGET_DIR="$ROOT/web-rs/target/games" cargo test --locked $(every_game)); }
 rust_tests() { (cd web-rs && cargo test --locked); }
+
+# What Postgres is asked while Node answers one request. Statements it has kept in a cache do not show, so Redis and
+# the workers' memory are emptied first.
+sql_of() {
+  local log
+  log=$(ls /var/log/postgresql/postgresql-*-main.log | tail -1)
+  redis-cli -p "$REDIS_PORT" flushall > /dev/null
+  step serve-app serve_app > /dev/null
+  psql -q "$DATABASE_URL" -c "alter system set log_statement = 'all'" -c 'select pg_reload_conf()' > /dev/null
+  sleep 1
+  local from
+  from=$(wc -c < "$log")
+  curl -s -X "$1" -H "x-forwarded-for: 198.18.255.1" ${3:+-H "cookie: $3"} ${4:+-H 'content-type: application/json' -d "$4"} \
+    -w '\n%{http_code}\n' "http://127.0.0.1:1$PORT$2"
+  sleep 0.5
+  psql -q "$DATABASE_URL" -c 'alter system reset log_statement' -c 'select pg_reload_conf()' > /dev/null
+  tail -c +"$((from + 1))" "$log" | grep -v 'log_statement\|pg_reload_conf\|configuration file\|pgboss' | cut -d: -f4-
+}
 
 [ -f "$HOME_DIR/env" ] || environment
 . "$HOME_DIR/env"
@@ -221,6 +256,17 @@ case "${1:-}" in
     step rust-tests rust_tests
     step clippy-games clippy_games
     step game-tests game_tests
+    ;;
+  api)
+    services
+    curl -sf -o /dev/null "http://127.0.0.1:1$PORT/api/ready" || step serve-app serve_app
+    step api rust_api
+    serve_api
+    WEB_RS=1 INTEGRATION_BASE_URL="http://127.0.0.1:$API_PORT" RUST_API_NODE="http://127.0.0.1:1$PORT" RUST_API="${2:-}" \
+      pnpm exec vitest run --config vitest.integration.config.ts testing/integration/rust-api.test.ts
+    ;;
+  sql)
+    sql_of "${2:?a method}" "${3:?a path}" "${4:-}" "${5:-}"
     ;;
   e2e)
     browser=${2:?chromium or firefox} file=${3:?a file under testing/e2e}

@@ -57,11 +57,12 @@ async fn start() -> Running {
     tokio::spawn(stand_in(app, on_second_part));
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
-    let app = Arc::new(Upstream::new(authority));
+    let app = Arc::new(Upstream::new(authority, None));
     let site = Site {
         documents: Documents::new(bridge::for_tests(), None),
         client: None,
         members: false,
+        shares: Shares::open(None, None),
         asks: Asks::new(app.clone()),
         app,
     };
@@ -140,11 +141,12 @@ async fn an_app_that_is_not_up_is_a_503() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     // Port 9 (discard) has no listener.
-    let app = Arc::new(Upstream::new("127.0.0.1:9".parse().unwrap()));
+    let app = Arc::new(Upstream::new("127.0.0.1:9".parse().unwrap(), None));
     let site = Site {
         documents: Documents::new(bridge::for_tests(), None),
         client: None,
         members: false,
+        shares: Shares::open(None, None),
         asks: Asks::new(app.clone()),
         app,
     };

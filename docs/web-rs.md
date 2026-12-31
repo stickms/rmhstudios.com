@@ -6,6 +6,7 @@ server, and the pages drawn with [Leptos](https://leptos.dev). How to move a pag
 | Crate                    | What it is                                                                                             |
 | ------------------------ | ------------------------------------------------------------------------------------------------------ |
 | `web-rs/crates/ui`       | The pages: shell, navigation, words, icons, and the islands in them. Leptos.                           |
+| `web-rs/crates/api`      | The endpoints that have moved from Node, and what they stand on ([moving one](rust-api.md)).           |
 | `web-rs/crates/server`   | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw.                  |
 | `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                            |
 | `web-rs/sites/*`         | The brand sites' pages and their scripts ([below](#the-brand-sites)).                                  |
@@ -21,7 +22,8 @@ loopback only. If `rmh-web` dies it is started again, like a worker.
 3. `/api/rs/…`, what they ask for once they are open, is Rust's too: a part of a page (`PARTS`, in the same file as
    `PAGES`) or [the words of a refusal](#what-a-refused-request-says).
 4. An address that has moved is sent on (`redirect`, same file).
-5. Anything else goes to Node, unchanged: other pages, the API, other assets.
+5. A request to an [endpoint that has moved](rust-api.md) is Rust's, before any of these.
+6. Anything else goes to Node, unchanged: other pages, the rest of the API, other assets.
 
 A page that has moved still has its React version, for two uses: `WEB_RS_MEMBERS=0` and `WEB_RS=0` fall back to it, and
 it answers [what the Rust page leaves to it](#what-react-still-draws). The parity test below fails when the two differ.
@@ -32,13 +34,13 @@ A Rust page has no nonce. Its inline scripts are the same for everybody, and the
 (`asks`), in each language: it is drawn once, kept in memory, and sent with an `ETag`. It is drawn again when the year
 changes. If drawing a page panics, React answers instead.
 
-A page for one reader is drawn on each request and never kept. `rmh-web` first asks Node who they are and what they
-chose (`GET /api/viewer`), and leaves the page to React if the answer takes longer than 800 ms. That is every signed-in
+A page for one reader is drawn on each request and never kept. `rmh-web` first finds out who they are and what they
+chose (`GET /api/viewer`, in the process), and leaves the page to React if the answer takes longer than 800 ms. That is every signed-in
 reader, and one who chose fonts on this device. `WEB_RS_MEMBERS=0` gives signed-in readers React's pages again, without
 a new build.
 
 A page that shows data names what it needs (`asks`): `GET`s of the site's own API, sent at once with the reader's
-cookies. It is drawn from the answers. If one does not come in 6 seconds, or is not what the page expects, React draws
+cookies, to Node or, for an endpoint Rust has, without HTTP. It is drawn from the answers. If one does not come in 6 seconds, or is not what the page expects, React draws
 the page. `member_asks` are asked only for a reader with a session (the favourites on `/games`). For a page that is the
 same for every signed-out reader (`kept`), the answers are kept for 30 seconds, and used for two minutes more while new
 ones are fetched. A React loader and the endpoint for its Rust page call the same function
@@ -132,6 +134,21 @@ those scripts share.
 
 A change to such a page is made in Rust and in its React component. `/rmh-cars/ride`, `/rmh-cars/drive` and
 `/rmh-fashion/studio` are applications and are still React's.
+
+## Feeds, sitemaps and `.well-known`
+
+`web-rs/crates/shares` answers `/.well-known/assetlinks.json` and `apple-app-site-association`, every `rss.xml`,
+`/sitemap.xml` and `/sitemaps/*.xml`, byte for byte as the TypeScript route handlers do. It leaves to Node every address
+with nothing behind it (a private community, a build that is not public, an account being deleted), so Node says the 404,
+and every failure. Feeds and sitemaps read through the API's database connections, so they are Node's where the API is.
+`WEB_RS_SHARES=0` turns all of it off, and `WEB_RS_SHARES_OFF=well-known,rss,sitemap` a part.
+
+The TypeScript stays the source: change a predicate in `lib/feed/`, `lib/sitemap.server.ts`, `lib/builds/rss.server.ts`
+or a feed's route and change `feeds.rs` or `sitemap.rs` with it, then run `web-rs/crates/shares/compare/run.sh`. The
+`pages` section and the games with an updates page come from the build (`scripts/web-rs/shares.ts`).
+
+Share cards (`lib/og`), `robots.txt`, the service worker and the manifest are Node's: the last three are files in
+`public/`, and the cards are React components drawn by Takumi.
 
 ## What runs in the browser
 
