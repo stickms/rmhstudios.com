@@ -1,0 +1,521 @@
+/* A community's mod tools: the workbench under its quilt. Each tool is a head, then what it works on as bars of the
+   page's surface, stitched by the liquid gap. The one large thing is the number still waiting. */
+.md {
+  scroll-margin-top: 4rem;
+  /* Wider than the reading column, for the numbers and the hours. */
+  margin-inline: max(-8rem, min(0px, (40rem - 100cqi) / 2));
+}
+:is(.md, .md-form) [hidden],
+.md-form[hidden] {
+  display: none !important;
+}
+.md-tabs {
+  overflow-x: auto;
+  margin-block-end: 0.75rem;
+}
+.md-tabs nav {
+  min-width: max-content;
+}
+.md-tool,
+.md-block,
+.md-form,
+[data-live],
+[data-rules],
+[data-onboarding] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.md p,
+.md-form p,
+.md dl,
+.md dd,
+.md h2,
+.md h3,
+.md figure {
+  margin: 0;
+}
+.md-head,
+.md-inline,
+.md-acts,
+.md-facts,
+.md-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.md-head {
+  justify-content: space-between;
+}
+.md-head > p:not(.md-count) {
+  flex: 1 1 16rem;
+}
+.md-inline > .md-label {
+  flex: 1 1 12rem;
+}
+.md-inline > .md-field {
+  flex: 1 1 10rem;
+  width: auto;
+}
+.md-acts {
+  justify-content: flex-end;
+}
+.md-facts {
+  column-gap: 0.75rem;
+  font-size: 0.8125rem;
+}
+.md-count {
+  font: 620 clamp(3rem, 14cqi, 6rem) / 0.95 var(--site-font-display);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.md-title {
+  font: 620 1.75rem / 1.1 var(--site-font-display);
+}
+.md-segs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lq-gap);
+}
+.md-seg,
+.md-link:not(p > a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.md-seg {
+  padding-inline: 1rem;
+  border-radius: var(--lq-cling);
+  background: var(--site-surface);
+  color: var(--site-text);
+}
+.md-seg[aria-current] {
+  background: var(--site-text);
+  color: var(--site-bg);
+  font-weight: 700;
+}
+.md-link {
+  text-decoration: underline;
+}
+.md-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rows:empty {
+  display: none;
+}
+.md-rows > li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--lq-cling);
+  background: var(--site-surface);
+  overflow-wrap: anywhere;
+}
+.md-rows > li:first-child {
+  border-start-start-radius: var(--lq-bead);
+  border-start-end-radius: var(--lq-bead);
+}
+.md-rows > li:last-child {
+  border-end-start-radius: var(--lq-bead);
+  border-end-end-radius: var(--lq-bead);
+}
+.md-rows > li.md-row--acts {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.md-row--acts > div:first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.md-rows > li.md-row--rule {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+}
+.md-row--rule > div {
+  flex: 1;
+  min-width: 0;
+}
+.md-person > div:nth-child(2) {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.md-face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--site-bg);
+  object-fit: cover;
+  font-weight: 700;
+}
+.md-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.md-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.md-notes:empty {
+  display: none;
+}
+.md-notes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.md-note {
+  align-self: stretch;
+  padding-block: 0.4rem;
+  border-block-end: 1px solid var(--site-border);
+}
+.md-macro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.md-code {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--lq-cling);
+  background: var(--site-bg);
+  font-size: 0.75rem;
+  text-align: start;
+}
+
+/* Forms: a plate of the page's surface, its fields on the ground's colour. */
+.md-form:not(.md-form--dialog) {
+  padding: 1rem 1.25rem;
+  border-radius: var(--lq-bead);
+  background: var(--site-surface);
+}
+.md-form--line {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.md-form--line > .md-label {
+  flex: 1 1 10rem;
+}
+.md-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+.md-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--lq-cling);
+  background: var(--site-bg);
+  color: var(--site-text);
+  font: inherit;
+  font-size: 1rem;
+}
+textarea.md-field {
+  resize: vertical;
+}
+.md-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+.md-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.md-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+}
+.md-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+}
+.md-switch > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.md-switch__title {
+  font-weight: 700;
+}
+.md-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.md-colour {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+}
+.md-follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+/* On and off by a mark as well as by the ring. */
+.md-follow[aria-pressed='true']::before {
+  content: '✓';
+  color: var(--site-text);
+}
+.md-follow[aria-pressed='true'] > span {
+  outline: 2px solid var(--site-text);
+}
+.md-question {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: var(--lq-bead);
+  background: var(--site-surface);
+}
+.md-question [data-options],
+.md-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.md-choice {
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--site-border);
+}
+.md-rows > li.md-edit {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.md-edit > div:not(.md-edit__acts) {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.md-edit__grip {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  min-height: 2.75rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  color: var(--site-text-muted);
+}
+.md-rows > li.md-edit[data-dragged] {
+  outline: 2px solid var(--site-text);
+  outline-offset: -2px;
+}
+.md-edit__n {
+  min-width: 1.25rem;
+  padding-block-start: 0.75rem;
+}
+.md-edit__acts {
+  display: flex;
+  margin-inline-start: auto;
+}
+.md-book {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.md-form--dialog .md-rows > li {
+  background: var(--site-bg);
+}
+.md-notes-list {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.md-rows > li.md-still {
+  height: 3rem;
+  opacity: 0.6;
+}
+.md-failed {
+  color: var(--site-danger);
+}
+
+/* Numbers. */
+.md-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--lq-gap);
+}
+.md-figures > div {
+  padding: 0.75rem 1rem;
+  border-radius: var(--lq-cling);
+  background: var(--site-surface);
+}
+.md-figure {
+  font: 620 2.5rem / 1.1 var(--site-font-display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.md-tool .md-block {
+  padding: 1rem 1.25rem;
+  border-radius: var(--lq-bead);
+  background: var(--site-surface);
+}
+.md-tool .md-block .md-rows > li,
+.md-tool .md-block .md-form {
+  padding-inline: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.md-line {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.md-line polyline {
+  fill: none;
+  stroke: var(--site-text);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.md-line circle {
+  fill: transparent;
+}
+.md-line circle:hover,
+.md-line circle:focus-visible {
+  fill: var(--site-text);
+}
+.md-scale {
+  display: flex;
+  justify-content: space-between;
+}
+.md-reading {
+  min-height: 1.3em;
+}
+.md-weeks {
+  min-width: 0;
+}
+.md-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 7rem;
+  border-block-end: 1px solid var(--site-border);
+}
+.md-bars span {
+  flex: 1;
+  min-width: 0;
+  background: var(--site-text);
+}
+.md-scroll {
+  max-width: 100%;
+  overflow: auto;
+}
+[data-chart-table] {
+  max-height: 18rem;
+}
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.md-table th,
+.md-table td {
+  padding: 0.4rem 0;
+  border-block-end: 1px solid var(--site-border);
+  font-weight: 400;
+  text-align: start;
+}
+.md-table td,
+.md-table th + th {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.md-hours {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 0.6875rem;
+  text-align: center;
+}
+.md-hours th {
+  font-weight: 400;
+}
+.md-hours td[data-level] {
+  padding: 0.25rem 0;
+  background: color-mix(in srgb, var(--site-text) 4%, var(--site-bg));
+}
+.md-hours td[data-level='1'] {
+  background: color-mix(in srgb, var(--site-text) 8%, var(--site-bg));
+}
+.md-hours td[data-level='2'] {
+  background: color-mix(in srgb, var(--site-text) 16%, var(--site-bg));
+}
+.md-hours td[data-level='3'] {
+  background: color-mix(in srgb, var(--site-text) 24%, var(--site-bg));
+}
+.md-hours td[data-level='4'] {
+  background: color-mix(in srgb, var(--site-text) 32%, var(--site-bg));
+}
+@media (forced-colors: active) {
+  .md-rows > li,
+  .md-seg,
+  .md-question,
+  .md-form:not(.md-form--dialog) {
+    border: 1px solid CanvasText;
+  }
+  .md-bars span {
+    background: CanvasText;
+  }
+}
