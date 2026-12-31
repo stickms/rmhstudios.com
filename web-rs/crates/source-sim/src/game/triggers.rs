@@ -961,6 +961,11 @@ impl Class for RespawnRoomVisualizer {
         }
         self.solid_to_enemies = kv_bool(world, id, "solid_to_enemies", true);
         self.update_contents(world, id);
+        if kv_bool(world, id, "StartDisabled", false)
+            && let Some(e) = world.entity_mut(id)
+        {
+            e.effects |= EF_NODRAW;
+        }
     }
 
     fn activate(&mut self, world: &mut World, rules: &mut GameRules, id: i32) {
@@ -991,6 +996,15 @@ impl Class for RespawnRoomVisualizer {
                 self.update_contents(world, id);
             }
             "setteam" | "setteamnum" => self.change_team(world, id, atoi(input.value) as i32),
+            "enable" | "turnon" | "disable" | "turnoff" | "toggle" => {
+                if let Some(e) = world.entity_mut(id) {
+                    match input.name {
+                        "enable" | "turnon" => e.effects &= !EF_NODRAW,
+                        "toggle" => e.effects ^= EF_NODRAW,
+                        _ => e.effects |= EF_NODRAW,
+                    }
+                }
+            }
             _ => return world.base_accept_input(rules, id, input),
         }
         true
@@ -1127,7 +1141,14 @@ impl Class for FuncNoBuild {
     }
 
     fn accept_input(&mut self, world: &mut World, rules: &mut GameRules, id: i32, input: Input) -> bool {
-        self.trigger_input(world, rules, id, input)
+        // Destroying what stands inside ("DestroyBuildings") comes with the buildings.
+        match input.name {
+            "setactive" => self.base.disabled = false,
+            "setinactive" => self.base.disabled = true,
+            "toggleactive" => self.base.disabled = !self.base.disabled,
+            _ => return self.trigger_input(world, rules, id, input),
+        }
+        true
     }
 }
 
