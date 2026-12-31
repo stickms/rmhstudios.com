@@ -11,6 +11,7 @@ server, and the pages drawn with [Leptos](https://leptos.dev). How to move a pag
 | `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                            |
 | `web-rs/sites/*`         | The brand sites' pages and their scripts ([below](#the-brand-sites)).                                  |
 | `web-rs/crates/crossing` | `rmh-crossing`, a service of its own: the UDP way between players ([hosted worlds](hosted-worlds.md)). |
+| `web-rs/crates/live-hub` | `rmh-live`: calls, group calls and live rooms over Socket.IO, off until `LIVE_HUB_RS=1` ([server](../server/CLAUDE.md)). |
 
 ## How a request is answered
 

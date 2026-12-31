@@ -102,7 +102,8 @@ pub fn attach() {
     if stay::framed() || !peer::supported() || with(|c| c.socket.is_some()) {
         return;
     }
-    let socket = hub("/socket/", heard);
+    // `hub=live`: the site's calls may be served by the Rust live hub (`server/socket-server/live-hub.ts`).
+    let socket = hub("/socket/?hub=live", heard);
     with(|c| c.socket = socket);
     // A call button in a framed page asks this one (`lib/call/held.ts`).
     listen(&window(), "message", false, |event| {

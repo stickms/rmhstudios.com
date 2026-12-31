@@ -97,7 +97,8 @@ pub fn address(origin: &str, path: &str) -> String {
         Some(rest) => ["ws", rest].concat(),
         None => origin.to_owned(),
     };
-    [&origin, path, "?EIO=4&transport=websocket"].concat()
+    let join = if path.contains('?') { "&" } else { "?" };
+    [&origin, path, join, "EIO=4&transport=websocket"].concat()
 }
 
 /// socket.io's wait before try `tried` (from 0) to reconnect, with the site's numbers (`lib/shared/realtime/client.ts`):
@@ -155,6 +156,7 @@ mod tests {
         assert_eq!(event("call:accept", r#"{"callId":"c"}"#), r#"42["call:accept",{"callId":"c"}]"#);
         assert_eq!(address("https://a.example/", "/socket/"), "wss://a.example/socket/?EIO=4&transport=websocket");
         assert_eq!(address("http://h:1", "/socket/"), "ws://h:1/socket/?EIO=4&transport=websocket");
+        assert_eq!(address("http://h:1", "/socket/?hub=live"), "ws://h:1/socket/?hub=live&EIO=4&transport=websocket");
     }
 
     #[test]

@@ -23,19 +23,25 @@
  *   on reconnect, so an intent expressed during a blip survives it.
  */
 
-import { io, type Socket, type ManagerOptions, type SocketOptions } from 'socket.io-client';
-import { ensureTrailingSlash } from '@/lib/url';
-import type { RealtimeStatus } from './types';
+import {
+  io,
+  type Socket,
+  type ManagerOptions,
+  type SocketOptions,
+} from "socket.io-client";
+import { ensureTrailingSlash } from "@/lib/url";
+import type { RealtimeStatus } from "./types";
 import {
   PROTOCOL_AUTH_KEY,
   PROTOCOL_OUTDATED_EVENT,
   PROTOCOL_OUTDATED_REASON,
   PROTOCOL_VERSION,
   type ProtocolOutdated,
-} from './protocol';
+} from "./protocol";
 
 /** Credentials handed to the server on every (re)connection attempt. */
-export type AuthResolver = () => Promise<Record<string, unknown>> | Record<string, unknown>;
+export type AuthResolver = () =>
+  Promise<Record<string, unknown>> | Record<string, unknown>;
 
 export interface RealtimeClientOptions {
   /** Used in log lines. */
@@ -44,6 +50,8 @@ export interface RealtimeClientOptions {
   url: string | undefined;
   /** socket.io mount path, e.g. `/socket/`. */
   path: string;
+  /** Sent with every request of the connection. A proxy or hub may route by it (`LIVE_HUB_QUERY`). */
+  query?: Record<string, string>;
   /**
    * Resolve auth for an attempt. Throwing (or returning nothing usable) puts
    * the client in `error` — the caller decides what counts as usable.
@@ -122,6 +130,12 @@ export interface RealtimeClient {
 }
 
 /**
+ * What the sockets of calls, group calls and live rooms ask for, so that the Rust live hub can have them
+ * (`server/socket-server/live-hub.ts`). The Node hub serves them as ever while that is off.
+ */
+export const LIVE_HUB_QUERY: Record<string, string> = { hub: "live" };
+
+/**
  * Tuned for recovery speed. socket.io's defaults (1s → 10s) were chosen for
  * servers under load; these are chosen for a person staring at a stalled game.
  * The randomization factor keeps a mass reconnect after a server restart from
@@ -138,11 +152,14 @@ const RECONNECT_OPTIONS: Partial<ManagerOptions & SocketOptions> = {
 
 const DEFAULT_OUTBOX_LIMIT = 32;
 
-export function createRealtimeClient(options: RealtimeClientOptions): RealtimeClient {
+export function createRealtimeClient(
+  options: RealtimeClientOptions,
+): RealtimeClient {
   const {
     name,
     url,
     path,
+    query,
     auth,
     onStatus,
     onConnect,
@@ -157,7 +174,7 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
     throw new Error(`[${name}] Realtime URL is not configured`);
   }
 
-  let status: RealtimeStatus = 'idle';
+  let status: RealtimeStatus = "idle";
   let attempt = 0;
   /** Distinguishes a cold start from a recovery. */
   let hasConnected = false;
@@ -180,11 +197,12 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
     });
   };
 
-  setStatus('connecting');
+  setStatus("connecting");
 
   const socket = io(ensureTrailingSlash(url), {
     ...RECONNECT_OPTIONS,
     path,
+    ...(query ? { query } : {}),
     auth: (cb) => {
       // Resolved per attempt so a reconnect after a token refresh carries the
       // new token rather than the one that just expired.
@@ -229,21 +247,24 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
   const markOutdated = (info: Partial<ProtocolOutdated> | undefined) => {
     if (protocolOutdated || destroyed) return;
     protocolOutdated = {
-      expected: info?.expected ?? '',
-      received: info?.received ?? '',
+      expected: info?.expected ?? "",
+      received: info?.received ?? "",
     };
     socket.io.reconnection(false);
-    setStatus('error', PROTOCOL_OUTDATED_REASON);
+    setStatus("error", PROTOCOL_OUTDATED_REASON);
     onProtocolOutdated?.(protocolOutdated);
   };
 
-  socket.on(PROTOCOL_OUTDATED_EVENT, (info: Partial<ProtocolOutdated> | undefined) => {
-    markOutdated(info);
-  });
+  socket.on(
+    PROTOCOL_OUTDATED_EVENT,
+    (info: Partial<ProtocolOutdated> | undefined) => {
+      markOutdated(info);
+    },
+  );
 
   // ─── Lifecycle ──────────────────────────────────────────────────────────
 
-  socket.on('connect', () => {
+  socket.on("connect", () => {
     const isReconnect = hasConnected;
     hasConnected = true;
     attempt = 0;
@@ -256,7 +277,7 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
     // retry after signing in again) must turn them back on, or the next blip
     // would strand the client with no retry at all.
     socket.io.reconnection(true);
-    setStatus('connected');
+    setStatus("connected");
 
     onConnect?.(socket, {
       isReconnect,
@@ -270,26 +291,29 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
     }
   });
 
-  socket.on('disconnect', (reason) => {
+  socket.on("disconnect", (reason) => {
     if (destroyed) return;
     // `io client disconnect` is our own `destroy()`/`disconnect()`; `io server
     // disconnect` is the server telling us not to come back (kicked, banned,
     // duplicate session). Neither is retried by socket.io, so neither is
     // "reconnecting".
-    if (reason === 'io client disconnect' || reason === 'io server disconnect') {
-      setStatus('disconnected', reason);
+    if (
+      reason === "io client disconnect" ||
+      reason === "io server disconnect"
+    ) {
+      setStatus("disconnected", reason);
     } else {
-      setStatus('reconnecting', reason);
+      setStatus("reconnecting", reason);
     }
   });
 
-  socket.io.on('reconnect_attempt', (n) => {
+  socket.io.on("reconnect_attempt", (n) => {
     attempt = n;
-    if (status !== 'connected') setStatus('reconnecting', `attempt ${n}`);
+    if (status !== "connected") setStatus("reconnecting", `attempt ${n}`);
   });
 
-  socket.on('connect_error', (error) => {
-    const message = error?.message ?? '';
+  socket.on("connect_error", (error) => {
+    const message = error?.message ?? "";
     // A protocol mismatch is checked FIRST, and by exact reason rather than by
     // the fuzzy regex below: "protocol-outdated" would otherwise have to miss
     // /auth|token|unauthor/ by luck, and the two need very different prompts —
@@ -309,20 +333,28 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
     // — surface it and let the app re-authenticate.
     if (/auth|token|unauthor/i.test(message)) {
       socket.io.reconnection(false);
-      setStatus('error', message);
+      setStatus("error", message);
       return;
     }
-    setStatus(hasConnected ? 'reconnecting' : 'connecting', message);
+    setStatus(hasConnected ? "reconnecting" : "connecting", message);
     // A handshake the server's middleware refused (e.g. SERVICE_UNAVAILABLE:
     // the hub could not reach Discord or its database) leaves the socket
     // inactive — socket.io does not retry those, so without this the client
     // showed "Reconnecting…" until a focus or visibility change.
     if (!socket.active && !rejectionRetry) {
-      const delay = Math.min(15_000, 1_000 * 2 ** Math.min(rejectionCount, 4)) * (0.75 + Math.random() * 0.5);
+      const delay =
+        Math.min(15_000, 1_000 * 2 ** Math.min(rejectionCount, 4)) *
+        (0.75 + Math.random() * 0.5);
       rejectionCount++;
       rejectionRetry = setTimeout(() => {
         rejectionRetry = null;
-        if (!destroyed && !socket.connected && !protocolOutdated && status !== 'error') socket.connect();
+        if (
+          !destroyed &&
+          !socket.connected &&
+          !protocolOutdated &&
+          status !== "error"
+        )
+          socket.connect();
       }, delay);
     }
   });
@@ -360,11 +392,11 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
    * still woken: `disconnected` shows no banner, so it has no Retry to wait on.
    */
   const wake = () => {
-    if (status === 'error') return;
+    if (status === "error") return;
     reconnectNow();
   };
   const onVisible = () => {
-    if (document.visibilityState === 'visible') wake();
+    if (document.visibilityState === "visible") wake();
   };
   const onOnline = () => wake();
   const onFocus = () => wake();
@@ -374,11 +406,11 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
     if (event.persisted) wake();
   };
 
-  if (typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('pageshow', onPageShow);
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("pageshow", onPageShow);
   }
 
   // ─── Public surface ─────────────────────────────────────────────────────
@@ -411,11 +443,11 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
       destroyed = true;
       if (rejectionRetry) clearTimeout(rejectionRetry);
       outbox.length = 0;
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', onVisible);
-        window.removeEventListener('online', onOnline);
-        window.removeEventListener('focus', onFocus);
-        window.removeEventListener('pageshow', onPageShow);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisible);
+        window.removeEventListener("online", onOnline);
+        window.removeEventListener("focus", onFocus);
+        window.removeEventListener("pageshow", onPageShow);
       }
       socket.removeAllListeners();
       socket.io.removeAllListeners();

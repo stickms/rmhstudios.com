@@ -15,7 +15,7 @@
 import { create } from 'zustand';
 import type { Socket } from 'socket.io-client';
 import { readSession } from '@/lib/session/live-session';
-import { createRealtimeClient, type RealtimeClient } from '@/lib/shared/realtime/client';
+import { LIVE_HUB_QUERY, createRealtimeClient, type RealtimeClient } from '@/lib/shared/realtime/client';
 import {
   CALL_C2S,
   CALL_S2C,
@@ -113,6 +113,7 @@ export function initCalls(): void {
     name: 'calls',
     url: import.meta.env.VITE_SOCKET_URL,
     path: '/socket/',
+    query: LIVE_HUB_QUERY,
     auth: async () => {
       // `token`, not a user id: the hub authenticates the Better Auth session
       // token against the `session` table and derives the user from it. A
