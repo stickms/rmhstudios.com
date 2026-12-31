@@ -28,7 +28,9 @@ const browser = await playwright[kind].launch({
 
 const member = process.argv.includes('--member');
 const VISITOR = [
+  ['/emoji-packs', '/rmhbox-packs'],
   ['/games', '/library'],
+  ['/compete', '/jams'],
   ['/library', '/news'],
   ['/news', '/communities'],
   ['/communities', '/services'],
@@ -46,6 +48,8 @@ const VISITOR = [
   ['/explore', '/games'],
   ['/study', '/study/browse'],
   ['/study/browse', '/games'],
+  ['/canvas', '/hunt'],
+  ['/lights-out/boards', '/marathon'],
   ['/es/games', '/es/library'],
   ['/ar/library', '/ar/games'],
   ['/library', '/rings'],
@@ -53,11 +57,18 @@ const VISITOR = [
   ['/calendar', '/qotd'],
   ['/qotd', '/photo-of-the-day'],
   ['/photo-of-the-day', '/calendar'],
+  // A build's page is drawn from what the server says of it.
+  ['/builds/csgo', '/library'],
 ];
 const MEMBER = [
+  ['/advent', '/exchange'],
+  ['/exchange', '/emoji-packs'],
   ['/', '/messages'],
   ['/messages', '/settings'],
   ['/settings', '/store'],
+  ['/settings', '/settings/profile'],
+  ['/settings', '/settings/security'],
+  ['/settings', '/settings/privacy'],
   ['/store', '/library'],
   ['/library', '/create'],
   ['/create', '/history'],
@@ -71,12 +82,15 @@ const MEMBER = [
   ['/rings', '/series'],
   ['/series', '/saves'],
   ['/saves', '/feeds'],
-  ['/feeds', '/feeds?tab=lists'],
   ['/feeds', '/connections/mine'],
   ['/connections/mine', '/connections/new'],
   ['/calendar', '/when'],
   ['/when', '/office-hours'],
   ['/office-hours', '/calendar'],
+  ['/marathon', '/lights-out/new'],
+  ['/wallet', '/progress'],
+  ['/progress', '/progress/compare'],
+  ['/hunt', '/canvas'],
 ];
 const PAGES = member ? MEMBER : VISITOR;
 

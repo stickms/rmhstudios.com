@@ -234,11 +234,12 @@ fn button(act: &'static str, variant: Variant, glyph: Icon, words: &str) -> AnyV
 }
 
 /// The form of a feed: new, or one being changed (`components/discovery/FeedForm.tsx`).
-fn form(initial: Option<&Feed>, submit: &str) -> impl IntoView + use<> {
+/// With `open` it is the page's own blank recipe, filled where it stands.
+fn form(initial: Option<&Feed>, submit: &str, open: bool) -> impl IntoView + use<> {
     let t = use_t("f-discovery");
     let field = |name: &'static str, label: String, value: String, max: Option<u32>| {
         view! {
-            <label>
+            <label class=["f-", name].concat()>
                 <span>{label}</span>
                 <input name=name data-slot="input" maxlength=max.map(|m| m.to_string()) value=value />
             </label>
@@ -248,7 +249,12 @@ fn form(initial: Option<&Feed>, submit: &str) -> impl IntoView + use<> {
         |key: &'static str, english: &'static str, max: u32| t.s(key, english).replace("{{max}}", &max.to_string());
     let joined = |all: Option<&Vec<String>>| all.map(|a| a.join(", ")).unwrap_or_default();
     view! {
-        <form class="feed-form" data-feed-form=initial.map(|f| f.id.clone()).unwrap_or_default() hidden>
+        <form
+            class="feed-form"
+            class:recipe-form=open
+            data-feed-form=initial.map(|f| f.id.clone()).unwrap_or_default()
+            hidden=!open
+        >
             {field(
                 "name",
                 t.s("form-name", "Feed name").to_owned(),
@@ -284,15 +290,20 @@ fn form(initial: Option<&Feed>, submit: &str) -> impl IntoView + use<> {
                 <span>{t.s("form-public", "Let others find and subscribe to this feed")}</span>
             </label>
             <div class="feed-send">
-                <button
-                    type="button"
-                    data-slot="button"
-                    data-variant="ghost"
-                    class=Variant::Ghost.class(Size::Sm)
-                    data-act="cancel"
-                >
-                    {t.s("cancel", "Cancel")}
-                </button>
+                {(!open)
+                    .then(|| {
+                        view! {
+                            <button
+                                type="button"
+                                data-slot="button"
+                                data-variant="ghost"
+                                class=Variant::Ghost.class(Size::Sm)
+                                data-act="cancel"
+                            >
+                                {t.s("cancel", "Cancel")}
+                            </button>
+                        }
+                    })}
                 <button type="submit" data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Sm)>
                     {submit.to_owned()}
                 </button>
@@ -315,27 +326,34 @@ fn section(title: &str, items: &[Feed]) -> Option<impl IntoView + use<>> {
 
 fn feeds_tab(found: Feeds) -> AnyView {
     let t = use_t("f-discovery");
-    let none = found.mine.is_empty() && found.subscribed.is_empty() && found.popular.is_empty();
+    // Nothing of their own yet: the blank recipe is the page, and others' feeds follow it.
+    let blank = found.mine.is_empty() && found.subscribed.is_empty();
+    let few = found.mine.len() + found.subscribed.len() + found.popular.len() < 3;
+    let new = (!blank).then(|| {
+        view! {
+            <div class="tab-acts">{button("new-feed", Variant::Primary, Icon::Plus, t.s("feeds-new", "New feed"))}</div>
+        }
+    });
+    let ask = blank.then(|| {
+        view! {
+            <p class="blank-ask">
+                {t
+                    .s(
+                        "feeds-empty-body",
+                        "A feed gathers posts by people, tags and words you choose. Make the first one.",
+                    )}
+            </p>
+        }
+    });
     view! {
-        <div class="tab-acts">{button("new-feed", Variant::Primary, Icon::Plus, t.s("feeds-new", "New feed"))}</div>
-        {form(None, t.s("feeds-create", "Create feed"))}
-        {none
-            .then(|| {
-                view! {
-                    <EmptyState
-                        title=t.s("feeds-empty", "No feeds yet")
-                        description=t
-                            .s(
-                                "feeds-empty-body",
-                                "A feed gathers posts by people, tags and words you choose. Make the first one.",
-                            )
-                            .to_owned()
-                    />
-                }
-            })}
-        {section(t.s("feeds-mine", "Your feeds"), &found.mine)}
-        {section(t.s("feeds-subscribed", "Subscribed"), &found.subscribed)}
-        {section(t.s("feeds-popular", "Popular feeds"), &found.popular)}
+        {new}
+        {ask}
+        {form(None, t.s("feeds-create", "Create feed"), blank)}
+        <div class="mix-rows" class:few=few>
+            {section(t.s("feeds-mine", "Your feeds"), &found.mine)}
+            {section(t.s("feeds-subscribed", "Subscribed"), &found.subscribed)}
+            {section(t.s("feeds-popular", "Popular feeds"), &found.popular)}
+        </div>
     }
     .into_any()
 }
@@ -356,44 +374,40 @@ fn lists_tab(found: Lists) -> AnyView {
     let name = t.s("name-placeholder", "List name");
     let new = use_t("f-discovery").s("lists-new", "New list");
     let none = found.lists.is_empty();
+    let mixes = found
+        .lists
+        .iter()
+        .map(|list| {
+            let (members, seen) = list_words(list);
+            view! {
+                <li class="mix" style=format!("--own:{}", hue(&list.id))>
+                    <a href=localized(&["/lists/", &segment(&list.id)].concat())>
+                        <b class="mix-n" aria-hidden="true">{list.member_count.to_string()}</b>
+                        <b class="mix-name" dir="auto">{list.name.clone()}</b>
+                        <span class="t-meta">
+                            {members} " · " {seen} {list.pinned.then(|| view! { " · " {t.s("pinned", "Pinned")} })}
+                        </span>
+                    </a>
+                </li>
+            }
+        })
+        .collect_view();
     view! {
-        <div class="tab-acts">{button("new-list", Variant::Primary, Icon::Plus, new)}</div>
-        <form class="one-field" data-list-new hidden>
+        {(!none).then(|| view! { <div class="tab-acts">{button("new-list", Variant::Primary, Icon::Plus, new)}</div> })}
+        <form class="one-field" class:blank=none data-list-new hidden=!none>
+            {none
+                .then(|| {
+                    view! {
+                        <b class="mix-n" aria-hidden="true">"0"</b>
+                        <p class="blank-ask">{t.s("empty-desc", "Group accounts and read them as their own feed.")}</p>
+                    }
+                })}
             <input data-slot="input" maxlength="50" placeholder=name aria-label=name />
             <button type="submit" data-slot="button" data-variant="default" class=Variant::Default.class(Size::Default)>
                 {t.s("create", "Create")}
             </button>
         </form>
-        {none
-            .then(|| {
-                view! {
-                    <EmptyState
-                        title=t.s("empty-title", "No lists yet")
-                        description=t.s("empty-desc", "Group accounts and read them as their own feed.").to_owned()
-                    />
-                }
-            })}
-        <ul class="mixes">
-            {found
-                .lists
-                .iter()
-                .map(|list| {
-                    let (members, seen) = list_words(list);
-                    view! {
-                        <li class="mix" style=format!("--own:{}", hue(&list.id))>
-                            <a href=localized(&["/lists/", &segment(&list.id)].concat())>
-                                <b class="mix-n" aria-hidden="true">{list.member_count.to_string()}</b>
-                                <b class="mix-name" dir="auto">{list.name.clone()}</b>
-                                <span class="t-meta">
-                                    {members} " · " {seen}
-                                    {list.pinned.then(|| view! { " · " {t.s("pinned", "Pinned")} })}
-                                </span>
-                            </a>
-                        </li>
-                    }
-                })
-                .collect_view()}
-        </ul>
+        <ul class="mixes" class:few={found.lists.len() < 3}>{mixes}</ul>
     }
     .into_any()
 }
@@ -473,11 +487,13 @@ fn searches_tab(found: Searches) -> AnyView {
                 })
                 .collect_view()}
         </ul>
-        <div data-none hidden=!none>
-            <EmptyState
-                title=t.s("saved-empty-title", "No saved searches")
-                description=t.s("saved-empty-desc", "Search on Explore and choose Save to keep a search here.").to_owned()
-            />
+        <div class="blank" data-none hidden=!none>
+            <span aria-hidden="true">{icon(Icon::Search, "")}</span>
+            <p class="blank-ask">{t.s("saved-empty-title", "No saved searches")}</p>
+            <p>{t.s("saved-empty-desc", "Search on Explore and choose Save to keep a search here.")}</p>
+            <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href=localized("/explore")>
+                {use_t("c-saves").s("empty-explore", "Explore")}
+            </a>
         </div>
     }
     .into_any()
@@ -498,7 +514,12 @@ fn alerts_tab(found: Alerts) -> AnyView {
     view! {
         <h2>{t.s("alerts-title", "Keyword alerts")}</h2>
         <p class="feeds-help">{help}</p>
-        <form class="one-field" data-alert-new data-full=(found.alerts.len() >= 10).to_string()>
+        <form
+            class="one-field"
+            class:blank={found.alerts.is_empty()}
+            data-alert-new
+            data-full=(found.alerts.len() >= 10).to_string()
+        >
             <input
                 data-slot="input"
                 maxlength="80"
@@ -543,8 +564,13 @@ pub fn index(address: &Address, answers: &Answers) -> Option<Drawn> {
         view! { <Waiting count=6 class="mixes" height="11rem" /> }.into_any()
     } else if signed_out {
         view! {
-            <div class="feeds-out">
-                <p>{t.s("feeds-signin", "Sign in to build and follow feeds")}</p>
+            <div class="blank">
+                <p class="recipe" aria-hidden="true">
+                    <span class="bit">"#"</span>
+                    <span class="bit">"@"</span>
+                    <span class="bit bit-word">"abc"</span>
+                </p>
+                <p class="blank-ask">{t.s("feeds-signin", "Sign in to build and follow feeds")}</p>
                 <a
                     data-slot="button"
                     data-variant="primary"
@@ -631,11 +657,10 @@ fn now() -> Moment {
 /// Posts as cards; one that only React draws is a way to its own page.
 fn cards(items: &[Post]) -> Vec<AnyView> {
     let now = now();
-    let reader = use_user().map(|user| user.id);
     items
         .iter()
         .map(|post| {
-            let card = match (post.can_draw(reader.as_deref(), now), &post.user) {
+            let card = match (post.can_draw(), &post.user) {
                 (true, _) => view! { <PostCard post=post now=now /> }.into_any(),
                 (false, user) => {
                     let who =
@@ -751,7 +776,8 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let posts = if feed.kind == "search" {
         ().into_any()
     } else if items.is_empty() {
-        view! { <EmptyState title=t.s("feed-empty", "No matching posts yet") /> }.into_any()
+        view! { <div class="blank"><p class="blank-ask">{t.s("feed-empty", "No matching posts yet")}</p></div> }
+            .into_any()
     } else {
         view! { <ul class="posts">{cards(&items)}</ul> }.into_any()
     };
@@ -776,7 +802,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
                 {recipe(&feed)}
                 <div class="feed-acts">{acts}</div>
             </header>
-            {(owner && feed.kind == "feed").then(|| form(Some(&feed), t.s("feed-save", "Save")))}
+            {(owner && feed.kind == "feed").then(|| form(Some(&feed), t.s("feed-save", "Save"), false))}
             {posts}
             {more}
         </div>
@@ -852,10 +878,10 @@ pub fn list(address: &Address, answers: &Answers) -> Option<Drawn> {
     let width = poster(&list.name);
     let posts = if timeline.items.is_empty() {
         view! {
-            <EmptyState
-                title=t.s("feed-empty-title", "No posts yet")
-                description=t.s("feed-empty-desc", "Posts from this list show up here.").to_owned()
-            />
+            <div class="blank">
+                <p class="blank-ask">{t.s("feed-empty-title", "No posts yet")}</p>
+                <p>{t.s("feed-empty-desc", "Posts from this list show up here.")}</p>
+            </div>
         }
         .into_any()
     } else {

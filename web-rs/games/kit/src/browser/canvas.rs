@@ -1,0 +1,76 @@
+//! The one canvas a game draws on: as many pixels as the screen has for it, up to two for one of CSS.
+
+use std::cell::RefCell;
+
+use js_sys::Object;
+use wasm_bindgen::{JsCast, JsValue};
+use web_sys::{CanvasRenderingContext2d, Element, HtmlCanvasElement};
+
+use super::dom::window;
+
+/// Past this a phone draws pixels nobody sees.
+const MOST_SCALE: f64 = 2.0;
+
+pub struct Canvas {
+    pub element: HtmlCanvasElement,
+    /// In CSS pixels.
+    pub width: f64,
+    pub height: f64,
+    /// Pixels drawn for one of CSS.
+    pub scale: f64,
+    /// It is another canvas than before, or another size: what was on it, or made for it, is gone.
+    pub fresh: bool,
+}
+
+impl Canvas {
+    /// To draw flat pictures: empty, and measured in CSS pixels.
+    pub fn flat(&self) -> Option<CanvasRenderingContext2d> {
+        let context: CanvasRenderingContext2d = self.element.get_context("2d").ok()??.dyn_into().ok()?;
+        context.set_transform(self.scale, 0.0, 0.0, self.scale, 0.0, 0.0).ok()?;
+        context.clear_rect(0.0, 0.0, self.width, self.height);
+        Some(context)
+    }
+
+    /// WebGL 2, with the context's own options (`antialias`, `alpha`). It is a `WebGl2RenderingContext` for whoever has
+    /// that in their web-sys. None where there is none.
+    pub fn gl(&self, options: &[(&str, bool)]) -> Option<Object> {
+        let wanted = Object::new();
+        for (name, on) in options {
+            js_sys::Reflect::set(&wanted, &JsValue::from_str(name), &JsValue::from_bool(*on)).ok()?;
+        }
+        self.element.get_context_with_context_options("webgl2", &wanted).ok()?
+    }
+}
+
+#[derive(Default)]
+pub struct Place(RefCell<Option<HtmlCanvasElement>>);
+
+impl Place {
+    fn element(&self, root: &Element) -> Option<(HtmlCanvasElement, bool)> {
+        if let Some(had) = self.0.borrow().as_ref().filter(|had| had.is_connected()) {
+            return Some((had.clone(), false));
+        }
+        let found: HtmlCanvasElement = root.query_selector("canvas[data-canvas]").ok()??.dyn_into().ok()?;
+        self.0.replace(Some(found.clone()));
+        Some((found, true))
+    }
+
+    pub fn find(&self, root: &Element) -> Option<Canvas> {
+        let (element, new) = self.element(root)?;
+        let (width, height) = (f64::from(element.client_width()), f64::from(element.client_height()));
+        let scale = window().device_pixel_ratio().clamp(1.0, MOST_SCALE);
+        let pixels = ((width * scale).round() as u32, (height * scale).round() as u32);
+        let fresh = new || pixels != (element.width(), element.height());
+        if fresh {
+            element.set_width(pixels.0);
+            element.set_height(pixels.1);
+        }
+        (pixels.0 > 0 && pixels.1 > 0).then_some(Canvas { element, width, height, scale, fresh })
+    }
+
+    /// Where it is in the window.
+    pub fn corner(&self, root: &Element) -> Option<(f64, f64)> {
+        let at = self.element(root)?.0.get_bounding_client_rect();
+        Some((at.left(), at.top()))
+    }
+}

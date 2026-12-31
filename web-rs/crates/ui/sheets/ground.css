@@ -24,8 +24,8 @@
   /* Sheets on it, with a breath of the same colour. */
   --on-surface:color-mix(in oklab,var(--site-surface) 91%,var(--set));
   /* Over the plain ground the script in the head gives the root: it shows beside the page (the scrollbar's gutter) and past
-     its ends, and iOS tints its bars from it. */
-  background-color:var(--ground)!important;
+     its ends, and iOS tints its bars from it. A page whose first screen is another colour says so in `--bar`. */
+  background-color:var(--bar,var(--ground))!important;
 }
 /* A theme's own text can be softer and its ground greyer than Day's and Night's (Latte, Fjord), so the drawing keeps closer
    to the ground there and the inks closer to the text. */
@@ -53,6 +53,9 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='home']{--set-turn:8}
 [data-set='blog']{--set-glow:var(--site-glow-1);--set-turn:-28}
 [data-set='admin']{--set-turn:22;--set-c:.05}
+[data-set='compete']{--set-glow:var(--site-glow-1);--set-turn:24}
+[data-set='wager']{--set-glow:var(--site-glow-2);--set-turn:21}
+[data-set='jams']{--set-glow:var(--site-glow-3);--set-turn:28}
 [data-set='games']{--set-glow:var(--site-glow-2);--set-turn:-30}
 [data-set='news']{--set-glow:var(--site-glow-4);--set-turn:-5}
 [data-set='explore']{--set-glow:var(--site-glow-4);--set-turn:15}
@@ -60,11 +63,18 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='communities']{--set-glow:var(--site-glow-2);--set-turn:-12}
 [data-set='store']{--set-turn:-16}
 [data-set='predictions']{--set-glow:var(--site-glow-4);--set-turn:-25}
+[data-set='tournament']{--set-glow:var(--site-glow-2);--set-turn:-20}
 [data-set='create']{--set-glow:var(--site-glow-1);--set-turn:-14}
 [data-set='inbox']{--set-glow:var(--site-glow-3);--set-turn:-10}
 [data-set='tools']{--set-glow:var(--site-glow-1);--set-turn:10}
+[data-set='lights-out']{--set-glow:var(--site-glow-1);--set-turn:-28}
+[data-set='canvas']{--set-glow:var(--site-glow-2);--set-turn:14}
+[data-set='marathon']{--set-glow:var(--site-glow-4);--set-turn:-15}
+[data-set='hunt']{--set-glow:var(--site-glow-3);--set-turn:-20}
 [data-set='services']{--set-glow:var(--site-glow-3);--set-turn:17}
 [data-set='ventures']{--set-glow:var(--site-glow-3);--set-turn:-30}
+[data-set='wallet']{--set-glow:var(--site-glow-1);--set-turn:-4}
+[data-set='progress']{--set-glow:var(--site-glow-3);--set-turn:13}
 [data-set='developer']{--set-glow:var(--site-glow-4);--set-turn:22}
 [data-set='post']{--set-glow:var(--site-glow-3);--set-turn:5}
 [data-set='profile']{--set-glow:var(--site-glow-4);--set-turn:28}
@@ -98,6 +108,11 @@ html[data-user-theme] :is(li,.np-folds>a):nth-child(4n){--theme-dye:var(--site-g
 [data-set='saves']{--set-glow:var(--site-glow-3);--set-turn:-18}
 [data-set='feeds']{--set-glow:var(--site-glow-4);--set-turn:-28}
 [data-set='connections']{--set-glow:var(--site-glow-2);--set-turn:22}
+[data-set='spaces']{--set-glow:var(--site-glow-2);--set-turn:-28;--set-c:.14}
+[data-set='advent']{--set-glow:var(--site-glow-2);--set-turn:14}
+[data-set='exchange']{--set-glow:var(--site-glow-2);--set-turn:-18}
+[data-set='packs']{--set-glow:var(--site-glow-3);--set-turn:24}
+[data-set='trade']{--set-glow:var(--site-glow-4);--set-turn:-28}
 
 html[data-set] body{
   position:relative;
@@ -111,7 +126,7 @@ html[data-set] body{
   --site-danger:var(--on-danger);
   --site-success:var(--on-success);
   --site-warning:var(--on-warning);
-  background-color:var(--ground);
+  background-color:var(--bar,var(--ground));
 }
 /* What a page is made of is cut from the globe's glass: the space shows through, light runs along the top edge and the
    page's colour gathers at the foot. No blur, which is paid on every frame the space moves. What floats over a page, or

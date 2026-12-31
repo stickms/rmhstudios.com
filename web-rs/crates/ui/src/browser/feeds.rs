@@ -152,8 +152,10 @@ fn feed_form(page: &Element, form: Element) {
     listen(&form, "input", false, move |_| busy(&send, body(&held).is_none()));
     let id = form.get_attribute("data-feed-form").unwrap_or_default();
     let (page, held) = (page.clone(), form.clone());
+    let kept = form.clone();
     listen(&form, "keydown", false, move |event| {
-        if event.unchecked_ref::<KeyboardEvent>().key() == "Escape" {
+        // The blank recipe that is the page stays.
+        if event.unchecked_ref::<KeyboardEvent>().key() == "Escape" && !kept.class_list().contains("recipe-form") {
             reveal(&page, "[data-feed-form]", false);
         }
     });
