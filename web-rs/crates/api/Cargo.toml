@@ -11,7 +11,7 @@ base64 = "0.23"
 bytes = "1"
 deadpool-postgres = { version = "0.15", default-features = false, features = ["rt_tokio_1"] }
 getrandom = "0.4"
-futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 hmac = "0.13"
 http = "1"
 http-body = "1"

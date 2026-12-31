@@ -1,6 +1,7 @@
 //! `GET /api/viewer`: who the reader is and what they chose, as the head and the frame of a page need it
 //! (`lib/api/routes/viewer.server.ts`, `lib/session/viewer.server.ts`). Asked for every page drawn for one reader.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use http::Method;
@@ -108,9 +109,9 @@ async fn viewer(ctx: Ctx, (): ()) -> Result<Json<Page>, Fail> {
     let (mut appearance, mut layout, mut risk_hidden) = (None, None, false);
     if let Some(me) = ctx.member() {
         (appearance, layout, risk_hidden) = tokio::join!(
-            in_time(saved_appearance(&ctx, &me.id)),
-            in_time(saved_layout(&ctx, &me.id)),
-            in_time(is_self_excluded(&ctx, &me.id)),
+            in_time(saved_appearance(ctx.app.clone(), me.id.clone())),
+            in_time(saved_layout(ctx.app.clone(), me.id.clone())),
+            in_time(is_self_excluded(ctx.app.clone(), me.id.clone())),
         );
     }
     let appearance = appearance.filter(|_| !sync_off);
@@ -136,14 +137,14 @@ async fn viewer(ctx: Ctx, (): ()) -> Result<Json<Page>, Fail> {
 }
 
 /// What came in time, or what there is when nothing was ever saved.
-async fn in_time<T: Default>(work: impl Future<Output = Result<T, Fail>>) -> T {
-    match tokio::time::timeout(PATIENCE, work).await {
-        Ok(Ok(value)) => value,
-        Ok(Err(error)) => {
+async fn in_time<T: Default + Send + 'static>(work: impl Future<Output = Result<T, Fail>> + Send + 'static) -> T {
+    match crate::in_time(PATIENCE, work).await {
+        Some(Ok(value)) => value,
+        Some(Err(error)) => {
             eprintln!("[api] viewer: {error:?}");
             T::default()
         }
-        Err(_) => T::default(),
+        None => T::default(),
     }
 }
 
@@ -162,7 +163,7 @@ struct Appearance {
     font_mono: Option<String>,
 }
 
-async fn saved_appearance(app: &App, id: &str) -> Result<Option<std::sync::Arc<Appearance>>, Fail> {
+async fn saved_appearance(app: Arc<App>, id: String) -> Result<Option<Arc<Appearance>>, Fail> {
     let load = async || {
         let sql = r#"select style, "fontScale", density, "readableFont", "colorVision", "jellyMotion", "fontMain",
             "fontReading", "fontMono" from appearance_preference where "userId" = $1"#;
@@ -182,7 +183,7 @@ async fn saved_appearance(app: &App, id: &str) -> Result<Option<std::sync::Arc<A
     app.cache.maybe(&format!("appearance:seed:{id}"), Keep::ms(300_000), load).await
 }
 
-async fn is_self_excluded(app: &App, id: &str) -> Result<bool, Fail> {
+async fn is_self_excluded(app: Arc<App>, id: String) -> Result<bool, Fail> {
     let sql = r#"select "selfExcludedUntil" from user_play_limits where "userId" = $1"#;
     let Some(row) = app.db.one("userPlayLimits.ofMember", sql, &[&id]).await? else { return Ok(false) };
     Ok(row.try_get::<_, Option<At>>(0)?.is_some_and(|until| until > At::now()))
@@ -331,7 +332,7 @@ struct LayoutRow {
     tool_pins: Any,
 }
 
-async fn saved_layout(app: &App, id: &str) -> Result<Option<Layout>, Fail> {
+async fn saved_layout(app: Arc<App>, id: String) -> Result<Option<Layout>, Fail> {
     let load = async || {
         let sql = r#"select sidebar, "toolPins" from layout_preference where "userId" = $1"#;
         let Some(row) = app.db.one("layoutPreference.ofMember", sql, &[&id]).await? else { return Ok(None) };

@@ -354,6 +354,34 @@ export const posts: Domain = {
       await post("reason", "Zebra", { contentWarning: " why " }),
     );
 
+    // What is equal comes by its id, and these are made in the opposite order of their ids.
+    const together = new Date(Date.now() - 5_400_000);
+    for (const n of [3, 1, 2]) {
+      kinds.push(
+        await post(`tie-${n}`, "Quagga beside zebra", {
+          userId: admin,
+          createdAt: together,
+          likeCount: 20 + n,
+        }),
+      );
+      await db.query(
+        `insert into hashtag (id, tag, "postCount", "updatedAt") values ($1, $2, 1000000, now()) on conflict do nothing`,
+        [at(`tie-${n}`), `tie_${n}_${member.toLowerCase()}`],
+      );
+      await db.query(
+        `insert into community (id, slug, name, "memberCount", "createdById") values ($1, $1, $2, 1000000, $3) on conflict do nothing`,
+        [at(`tie-${n}`), `Tie ${4 - n}`, other],
+      );
+      await db.query(
+        `insert into "user" (id, name, email, "followerCount", "updatedAt") values ($1, $2, $1 || '@example.test', 1000000, now()) on conflict do nothing`,
+        [at(`tie-${n}`), `Tie ${n}`],
+      );
+      await db.query(
+        `insert into library_document (id, slug, title, description, "pdfKey", official, "createdAt") values ($1, $1, $2, '', $1, true, '2099-01-01') on conflict do nothing`,
+        [at(`tie-${n}`), `Tie ${n}`],
+      );
+    }
+
     // A poll of each kind: open, over, that can be extended, ranked and counted, a quiz.
     const result = {
       winnerOptionId: null,
@@ -609,6 +637,7 @@ export const posts: Domain = {
           "in-closed",
           "by-banned",
           "ended",
+          "tie-1",
           "none",
         ].map((name) => `/api/rmharks/${id(world, name)}/similar`),
     } satisfies Case,

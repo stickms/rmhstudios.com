@@ -183,10 +183,11 @@ struct Summary {
 impl Summary {
     /// `parseStoredSummary`. None for text that is no summary, and for `''`, which says there was nothing to sum up.
     fn read(stored: &str) -> Result<Option<Summary>, Fail> {
-        let Some(stored) = js::Json::parse(stored.as_bytes()) else {
-            // Half a character, `\ud83d`, is JSON that only JavaScript reads.
-            return if stored.contains("\\ud") { Err(Fail::Node) } else { Ok(None) };
-        };
+        // Half a character, `\ud83d`, goes out of Node as it came.
+        if stored.contains("\\ud") {
+            return Err(Fail::Node);
+        }
+        let Some(stored) = js::Json::parse(stored.as_bytes()) else { return Ok(None) };
         let (tldr, points) = (stored.get("tldr"), stored.get("points"));
         let (Some(tldr), Some(points)) = (tldr.and_then(js::Json::as_str), points.and_then(js::Json::as_array)) else {
             return Ok(None);

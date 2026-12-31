@@ -54,8 +54,38 @@ pub enum Json {
 }
 
 impl Json {
+    /// `JSON.parse`. Half of a character of two units, `"\ud83d"`, is U+FFFD, which is what Node writes for it into the
+    /// database, and a number that is too large is infinity. None for what is no JSON, and for more than 128 lists and
+    /// objects in one another, which JavaScript would read: a text of `[` alone must not end the process.
     pub fn parse(text: &[u8]) -> Option<Json> {
-        serde_json::from_slice(text).ok()
+        let mut reader = Reader { text: std::str::from_utf8(text).ok()?, at: 0 };
+        let value = reader.value(DEEPEST)?;
+        reader.space();
+        (reader.at == text.len()).then_some(value)
+    }
+
+    /// The fields of an object as JavaScript keeps them: keys that are array indexes first and in order, and the last of
+    /// two equal keys at the first one's place.
+    fn object(all: Vec<(String, Json)>) -> Json {
+        let mut fields: Vec<(String, Json)> = Vec::with_capacity(all.len());
+        let mut places = std::collections::HashMap::with_capacity(all.len());
+        for (key, value) in all {
+            match places.get(&key) {
+                Some(&at) => {
+                    let field: &mut (String, Json) = &mut fields[at];
+                    field.1 = value;
+                }
+                None => {
+                    places.insert(key.clone(), fields.len());
+                    fields.push((key, value));
+                }
+            }
+        }
+        if fields.iter().any(|(key, _)| array_index(key).is_some()) {
+            // Stable, so the other keys keep their order behind the indexes.
+            fields.sort_by_key(|(key, _)| array_index(key).map_or(u64::MAX, u64::from));
+        }
+        Json::Object(fields)
     }
 
     /// A field of an object. None as well for one that is not there.
@@ -88,6 +118,166 @@ impl Json {
 
     pub fn is_null(&self) -> bool {
         matches!(self, Json::Null)
+    }
+}
+
+/// Lists and objects in one another, as many as `serde_json` reads.
+const DEEPEST: usize = 128;
+
+struct Reader<'a> {
+    text: &'a str,
+    at: usize,
+}
+
+impl Reader<'_> {
+    fn peek(&self) -> Option<u8> {
+        self.text.as_bytes().get(self.at).copied()
+    }
+
+    fn space(&mut self) {
+        while matches!(self.peek(), Some(b' ' | b'\t' | b'\n' | b'\r')) {
+            self.at += 1;
+        }
+    }
+
+    /// Whether `c` comes next, past any space. It is then behind us.
+    fn next_is(&mut self, c: u8) -> bool {
+        self.space();
+        let is = self.peek() == Some(c);
+        self.at += usize::from(is);
+        is
+    }
+
+    fn word(&mut self, word: &str, value: Json) -> Option<Json> {
+        self.text[self.at..].starts_with(word).then(|| {
+            self.at += word.len();
+            value
+        })
+    }
+
+    fn value(&mut self, deeper: usize) -> Option<Json> {
+        self.space();
+        match self.peek()? {
+            b'n' => self.word("null", Json::Null),
+            b't' => self.word("true", Json::Bool(true)),
+            b'f' => self.word("false", Json::Bool(false)),
+            b'"' => self.string().map(Json::String),
+            b'[' => {
+                let deeper = deeper.checked_sub(1)?;
+                self.at += 1;
+                let mut items = Vec::new();
+                if self.next_is(b']') {
+                    return Some(Json::Array(items));
+                }
+                loop {
+                    items.push(self.value(deeper)?);
+                    if self.next_is(b']') {
+                        return Some(Json::Array(items));
+                    }
+                    self.next_is(b',').then_some(())?;
+                }
+            }
+            b'{' => {
+                let deeper = deeper.checked_sub(1)?;
+                self.at += 1;
+                let mut fields = Vec::new();
+                if self.next_is(b'}') {
+                    return Some(Json::Object(fields));
+                }
+                loop {
+                    self.space();
+                    let key = self.string()?;
+                    self.next_is(b':').then_some(())?;
+                    fields.push((key, self.value(deeper)?));
+                    if self.next_is(b'}') {
+                        return Some(Json::object(fields));
+                    }
+                    self.next_is(b',').then_some(())?;
+                }
+            }
+            _ => self.number(),
+        }
+    }
+
+    fn digits(&mut self) -> Option<()> {
+        let from = self.at;
+        while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+            self.at += 1;
+        }
+        (self.at > from).then_some(())
+    }
+
+    fn number(&mut self) -> Option<Json> {
+        let from = self.at;
+        self.at += usize::from(self.peek() == Some(b'-'));
+        if self.peek() == Some(b'0') {
+            self.at += 1
+        } else {
+            self.digits()?
+        }
+        if self.peek() == Some(b'.') {
+            self.at += 1;
+            self.digits()?;
+        }
+        if matches!(self.peek(), Some(b'e' | b'E')) {
+            self.at += 1;
+            self.at += usize::from(matches!(self.peek(), Some(b'+' | b'-')));
+            self.digits()?;
+        }
+        self.text[from..self.at].parse().ok().map(Json::Number)
+    }
+
+    fn string(&mut self) -> Option<String> {
+        (self.peek()? == b'"').then_some(())?;
+        self.at += 1;
+        let mut out = String::new();
+        loop {
+            let rest = &self.text[self.at..];
+            let end = rest.find(|c: char| c == '"' || c == '\\' || c < ' ')?;
+            out.push_str(&rest[..end]);
+            self.at += end + 1;
+            match rest.as_bytes()[end] {
+                b'"' => return Some(out),
+                b'\\' => {
+                    let c = self.peek()?;
+                    self.at += 1;
+                    out.push(match c {
+                        b'"' | b'\\' | b'/' => char::from(c),
+                        b'b' => '\u{8}',
+                        b'f' => '\u{c}',
+                        b'n' => '\n',
+                        b'r' => '\r',
+                        b't' => '\t',
+                        b'u' => self.unit()?,
+                        _ => return None,
+                    });
+                }
+                _ => return None,
+            }
+        }
+    }
+
+    fn hex(&mut self) -> Option<u32> {
+        let digits = self.text.as_bytes().get(self.at..self.at + 4)?;
+        let unit = digits.iter().try_fold(0, |unit, c| Some(unit * 16 + char::from(*c).to_digit(16)?))?;
+        self.at += 4;
+        Some(unit)
+    }
+
+    /// What `\u` is followed by: a character, or the first half of one with the second behind it.
+    fn unit(&mut self) -> Option<char> {
+        let first = self.hex()?;
+        if (0xd800..0xdc00).contains(&first) && self.text.as_bytes()[self.at..].starts_with(b"\\u") {
+            let at = self.at;
+            self.at += 2;
+            let second = self.hex()?;
+            if (0xdc00..0xe000).contains(&second) {
+                return char::from_u32(0x10000 + ((first - 0xd800) << 10) + (second - 0xdc00));
+            }
+            // Of its own, and read next.
+            self.at = at;
+        }
+        Some(char::from_u32(first).unwrap_or(char::REPLACEMENT_CHARACTER))
     }
 }
 
@@ -159,25 +349,11 @@ impl<'de> Deserialize<'de> for Json {
                 Ok(Json::Array(items))
             }
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Json, A::Error> {
-                let mut fields: Vec<(String, Json)> = Vec::new();
-                let mut places = std::collections::HashMap::new();
-                while let Some((key, value)) = map.next_entry::<String, Json>()? {
-                    match places.get(&key) {
-                        Some(&at) => {
-                            let field: &mut (String, Json) = &mut fields[at];
-                            field.1 = value;
-                        }
-                        None => {
-                            places.insert(key.clone(), fields.len());
-                            fields.push((key, value));
-                        }
-                    }
+                let mut fields = Vec::new();
+                while let Some(field) = map.next_entry()? {
+                    fields.push(field);
                 }
-                if fields.iter().any(|(key, _)| array_index(key).is_some()) {
-                    // Stable, so the other keys keep their order behind the indexes.
-                    fields.sort_by_key(|(key, _)| array_index(key).map_or(u64::MAX, u64::from));
-                }
-                Ok(Json::Object(fields))
+                Ok(Json::object(fields))
             }
         }
         from.deserialize_any(Any)
@@ -649,6 +825,60 @@ mod tests {
         let mut ids = ["b1", "B1", "a_", "a-", "a1", "ab", "aB", "Ab", "a", "_a"];
         ids.sort_by(|a, b| compare_ids(a, b));
         assert_eq!(ids, ["_a", "a", "a_", "a-", "a1", "ab", "aB", "Ab", "b1", "B1"]);
+    }
+
+    #[test]
+    fn a_body_is_read_as_javascript_reads_it() {
+        let text = |json: &str| Json::parse(json.as_bytes()).and_then(|value| value.as_str().map(str::to_owned));
+        for (json, is) in [
+            (r#""\ud83d""#, "\u{fffd}"),
+            (r#""\ud83dx""#, "\u{fffd}x"),
+            (r#""\ude00\ud83d""#, "\u{fffd}\u{fffd}"),
+            (r#""\ud83d\ud83d\ude00""#, "\u{fffd}😀"),
+            (r#""\ud83d\u0041""#, "\u{fffd}A"),
+            (r#" "\u00e9\n\/\"" "#, "é\n/\""),
+        ] {
+            assert_eq!(text(json).as_deref(), Some(is), "{json}");
+        }
+        let number = |json: &str| Json::parse(json.as_bytes()).and_then(|value| value.as_f64());
+        assert_eq!((number("1e999"), number("-1e999")), (Some(f64::INFINITY), Some(f64::NEG_INFINITY)));
+        assert_eq!((number("-0.5e+1"), number("0")), (Some(-5.0), Some(0.0)));
+        for wrong in [
+            "",
+            "01",
+            "1.",
+            ".5",
+            "+1",
+            "1e",
+            "-",
+            "NaN",
+            "nul",
+            "[1,]",
+            "[,]",
+            "{\"a\"}",
+            "{\"a\":1,}",
+            "{a:1}",
+            "'a'",
+            "\"a",
+            "\"\\x\"",
+            "\"\\u12\"",
+            "\"\\ud83d\\u1\"",
+            "\"a\nb\"",
+            "1 2",
+            "[1",
+            "{\"a\":1",
+            "\u{a0}1",
+            "truex",
+        ] {
+            assert_eq!(Json::parse(wrong.as_bytes()), None, "{wrong}");
+        }
+        let deep = |n: usize| ["[".repeat(n), "]".repeat(n)].concat();
+        assert!(Json::parse(deep(128).as_bytes()).is_some() && Json::parse(deep(129).as_bytes()).is_none());
+        assert!(Json::parse("[".repeat(1_000_000).as_bytes()).is_none());
+        // Whatever both read, they read alike.
+        for json in [r#"{"b":1,"2":[null,true],"1":{},"b":"x"}"#, " [ 1 , { \"a\" : [ ] } ] ", "\"\u{7f}é😀\""] {
+            assert_eq!(Json::parse(json.as_bytes()), serde_json::from_str(json).ok(), "{json}");
+        }
     }
 
     #[test]

@@ -96,7 +96,7 @@ async function forget(all = false) {
     "cache:invalidate",
     JSON.stringify({ type: "prefix", prefix: "", origin: "test" }),
   );
-  await new Promise((done) => setTimeout(done, 30));
+  await new Promise((done) => setTimeout(done, 12));
 }
 const cookies = {} as Record<ReaderName, string>;
 const world = { ids: {}, seeded: {} } as World;
@@ -223,7 +223,8 @@ async function same(one: Case, ask: Ask, note = "") {
   const results = [];
   for (const base of [NODE_URL, BASE_URL]) {
     await one.before?.(world);
-    if (one.fresh) await forget(true);
+    // Each makes its own answer: one that came out of the other's memory says nothing of this one's query.
+    if (isRead(one)) await forget(true);
     // A member's own limit counts across both.
     if (ask.cookie && redis)
       for (const key of await redis.keys("rl:*:u:*")) await redis.del(key);
@@ -582,6 +583,22 @@ describe.skipIf(!has)("the API in Rust", () => {
         expect(seen(rust, one)).toEqual(seen(node, one));
         if (Object.keys(first).length)
           expect(rust.status).toBe(one.softLimit ? 200 : 429);
+        // The number itself: what comes last within it is let through and the next is not, by either.
+        const keys = Object.keys(first);
+        const most = Number(node.headers["x-ratelimit-limit"]);
+        if (keys.length === 1 && most)
+          for (const base of [NODE_URL, BASE_URL]) {
+            await one.before?.(world);
+            await redis!.set(keys[0]!, most - 1, "PX", 30_000);
+            const [last, over] = [
+              await send(base, ask, address),
+              await send(base, ask, address),
+            ];
+            expect([last.status === 429, over.status], base).toEqual([
+              false,
+              429,
+            ]);
+          }
         await clear();
       });
     },

@@ -16,7 +16,7 @@ endpoint until the last has moved: it is what Rust is compared with, and the way
   no HTTP, by the same code with the same checks, the rate limit included.
 - `paths.txt` holds the paths of **all** endpoints, Node's too, so `/api/things/new` is never taken for
   `/api/things/$id`. `pnpm api:routes` writes it. A path spelled in a way Node would tidy first (another case, `//`, `..`,
-  a slash at the end) goes to Node.
+  a slash or a space at the end, `%41` for a letter) goes to Node.
 - A write runs to its end even if the reader leaves. A panic is a 500 for that request alone.
 
 **Turning it off.** `WEB_RS_API=0` in the environment gives the whole API back to Node. `WEB_RS_API_OFF` gives back single
@@ -44,21 +44,22 @@ Leave Node's module where it is. A later change to either is a change to both.
 
 ### The options
 
-| `defineHandler`, `implement`            | Rust                                                                   |
-| --------------------------------------- | ---------------------------------------------------------------------- |
-| `auth: 'required'` or none              | nothing: members only is what an endpoint is                           |
-| `auth: 'admin'`, `'optional'`, `'none'` | `.for_whom(Who::Admin)`, `Who::Anybody`, `Who::Unasked`                |
-| `rateLimit: 'read'`                     | `.limit(READ)`                                                         |
-| `{ limit, windowMs, prefix, message }`  | `.limit(Limit::new(prefix, limit, window_ms).saying(message))`         |
-| `{ policy: 'write', scope: 'user' }`    | `.limit(WRITE.by_member())`. With no `policy` and no `prefix`: `write` |
-| `rateLimitExemptAdmin`, `allowBanned`   | `.admins_unlimited()`, `.banned_too()`                                 |
-| `feature: 'bulk-content'`               | `.feature(entitle::BULK_CONTENT)`                                      |
-| `body`, `query`                         | the endpoint's second argument, a type with `Input`                    |
-| `maxBodyBytes`, `allowEmptyBody`        | `.most_body(n)`, `.empty_body()`                                       |
-| `verboseValidationErrors`, `invalid`    | `Invalid::Saying(reply)` out of `Input::read`                          |
-| `idempotent`                            | `.idempotent()`                                                        |
-| `cache: CACHE_POLICY.liveList`, `etag`  | `.cached(LIVE_LIST)`, `.etag(true)`                                    |
-| `microCache: false`                     | `.not_micro()`. **Easy to miss**: without it a change shows late       |
+| `defineHandler`, `implement`            | Rust                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| `auth: 'required'` or none              | nothing: members only is what an endpoint is                            |
+| `auth: 'admin'`, `'optional'`, `'none'` | `.for_whom(Who::Admin)`, `Who::Anybody`, `Who::Unasked`                 |
+| `rateLimit: 'read'`                     | `.limit(READ)`                                                          |
+| `{ limit, windowMs, prefix, message }`  | `.limit(Limit::new(prefix, limit, window_ms).saying(message))`          |
+| `applyMultiplier: false`                | `.exact()` on the limit. **Without it the limit is four times as wide** |
+| `{ policy: 'write', scope: 'user' }`    | `.limit(WRITE.by_member())`. With no `policy` and no `prefix`: `write`  |
+| `rateLimitExemptAdmin`, `allowBanned`   | `.admins_unlimited()`, `.banned_too()`                                  |
+| `feature: 'bulk-content'`               | `.feature(entitle::BULK_CONTENT)`                                       |
+| `body`, `query`                         | the endpoint's second argument, a type with `Input`                     |
+| `maxBodyBytes`, `allowEmptyBody`        | `.most_body(n)`, `.empty_body()`                                        |
+| `verboseValidationErrors`, `invalid`    | `Invalid::Saying(reply)` out of `Input::read`                           |
+| `idempotent`                            | `.idempotent()`                                                         |
+| `cache: CACHE_POLICY.liveList`, `etag`  | `.cached(LIVE_LIST)`, `.etag(true)`                                     |
+| `microCache: false`                     | `.not_micro()`. **Easy to miss**: without it a change shows late        |
 
 `trustedOrigins`, `alternateAuth` and `withDeveloperApi` have no counterpart yet. An endpoint with one of them stays
 until somebody writes it, in a commit of its own.
@@ -100,6 +101,10 @@ The body is compared byte for byte.
   `scripts/web-rs/bridge.ts` and of `Build` in `crates/api/src/lib.rs`. Do not copy a catalogue into Rust. A short list
   that is copied gets a line in `scripts/web-rs/__tests__/rust-api.test.ts`.
 
+A body is read by `js::Json::parse`, as `JSON.parse` does: half an emoji becomes U+FFFD, which is what Node's driver
+writes, and a number that is too large is infinity, so check a number's range. More than 128 lists in one another are
+refused.
+
 ### The database
 
 - `ctx.db.one("thing.byId", sql, &[&id])` and `.all(…)`. The name is for the metrics. `ctx.read` where Node says
@@ -114,6 +119,10 @@ The body is compared byte for byte.
   `skip: 1` then drops the first row, whichever it is. A list column that is null is `[]`: `coalesce("imageUrls", '{}')`.
 - Several writes that belong together: `let tx = ctx.db.begin().await?; … tx.commit().await?`. Without `commit` it is
   rolled back. Take the locks Node takes, in its order.
+- **Every read with a `limit` ends its order with the primary key**, ascending, as Node's does. The comparison empties the
+  cache between the servers, so it sees a missing one if the seed has rows that are otherwise equal.
+- **Never a time limit on a query itself.** A query dropped halfway still runs. `crate::in_time(patience, work)` gives the
+  work a task of its own, which ends by itself and leaves its answer in the cache.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
 
 ### The cache

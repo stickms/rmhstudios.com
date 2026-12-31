@@ -185,6 +185,16 @@ pub struct Api {
     security: Vec<(HeaderName, HeaderValue)>,
 }
 
+/// What `work` finds within `patience`, or None. `work` goes on to its end by itself, so what it finds is in the cache for
+/// the next who asks and its connection is whole. **Never put a time limit on a query itself**: a query that is dropped
+/// halfway is still running on its connection.
+pub async fn in_time<T: Send + 'static>(
+    patience: std::time::Duration,
+    work: impl Future<Output = T> + Send + 'static,
+) -> Option<T> {
+    tokio::time::timeout(patience, tokio::spawn(work)).await.ok()?.ok()
+}
+
 fn set(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|value| !value.is_empty())
 }

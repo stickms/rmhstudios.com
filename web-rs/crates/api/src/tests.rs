@@ -176,3 +176,15 @@ fn an_origin_is_written_as_a_browser_writes_it() {
     assert_eq!(of("https://Rmh.Example:443/path"), "https://rmh.example");
     assert_eq!(of("http://127.0.0.1:7431"), "http://127.0.0.1:7431");
 }
+
+async fn panics(_: Ctx, _: ()) -> Result<Json<()>, Fail> {
+    panic!("on purpose")
+}
+
+#[tokio::test]
+async fn a_panic_is_a_failure_so_that_a_claimed_key_is_given_back() {
+    let app = app();
+    let endpoint = endpoint(Method::GET, "/api/viewer", panics).for_whom(Who::Unasked);
+    let reply = ask(&app, &endpoint, &[], "").await;
+    assert_eq!(said(&reply), (500, r#"{"error":"Internal Server Error"}"#));
+}

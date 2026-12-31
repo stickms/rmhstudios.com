@@ -7,7 +7,7 @@
 //! otherwise ask the database about the type first, on a connection a pooler may not give it twice.
 
 use std::str::FromStr;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, RecyclingMethod, Runtime, Timeouts};
@@ -250,8 +250,9 @@ impl Db {
         [status.size, status.available, status.waiting, status.max_size]
     }
 
-    async fn connection(&self) -> Result<Object, Fail> {
-        self.pool.get().await.map_err(|error| match error {
+    async fn connection(&self) -> Result<Held, Fail> {
+        let connection = self.pool.get().await.map(|connection| Held { connection: Some(connection), busy: false });
+        connection.map_err(|error| match error {
             deadpool_postgres::PoolError::Backend(error) => error.into(),
             error => Fail::broke(format_args!("no database connection: {error}")),
         })
@@ -259,8 +260,11 @@ impl Db {
 
     /// Every row. `name` is what the statement is called in the metrics, such as `session.byToken`.
     pub async fn all(&self, name: &'static str, sql: &str, args: Args<'_>) -> Result<Vec<Row>, Fail> {
-        let connection = self.connection().await?;
-        run(&connection, self.prepare, name, sql, args).await
+        let mut connection = self.connection().await?;
+        connection.busy = true;
+        let rows = run(&connection, self.prepare, name, sql, args).await;
+        connection.busy = false;
+        rows
     }
 
     /// The one row, or none. More than one is a mistake in the statement.
@@ -270,14 +274,18 @@ impl Db {
 
     /// A transaction. It is rolled back unless it is committed, also when the request is given up.
     pub async fn begin(&self) -> Result<Tx, Fail> {
-        let connection = self.connection().await?;
-        connection.batch_execute("begin").await?;
-        Ok(Tx {
-            connection: Some(connection),
+        // Before `begin` is sent: should this be given up while it is on its way, the connection must not go back.
+        let tx = Tx {
+            connection: Some(self.connection().await?),
             prepare: self.prepare,
             until: Instant::now() + TRANSACTION,
             failed: AtomicBool::new(false),
-        })
+            running: AtomicUsize::new(0),
+        };
+        if let Some(connection) = &tx.connection {
+            connection.batch_execute("begin").await?;
+        }
+        Ok(tx)
     }
 }
 
@@ -288,18 +296,62 @@ fn only(name: &str, mut rows: Vec<Row>) -> Result<Option<Row>, Fail> {
     Ok(rows.pop())
 }
 
-pub struct Tx {
+/// A connection out of the pool. It goes back only when nothing is running on it: whoever got it next would wait for a
+/// query that nobody reads.
+struct Held {
     connection: Option<Object>,
+    busy: bool,
+}
+
+impl std::ops::Deref for Held {
+    type Target = Object;
+    fn deref(&self) -> &Object {
+        self.connection.as_ref().expect("it is there until it is dropped")
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        if self.busy
+            && let Some(connection) = self.connection.take()
+        {
+            close(connection, true);
+        }
+    }
+}
+
+/// Takes a connection out of the pool for good, and stops what is `running` on it.
+fn close(connection: Object, running: bool) {
+    if running && let Ok(runtime) = tokio::runtime::Handle::try_current() {
+        let cancel = connection.cancel_token();
+        // It may have ended by itself meanwhile.
+        runtime.spawn(async move { drop(cancel.cancel_query(NoTls).await) });
+    }
+    drop(Object::take(connection));
+}
+
+pub struct Tx {
+    connection: Option<Held>,
     prepare: bool,
     until: Instant,
     /// A statement failed: nothing of it will be kept.
     failed: AtomicBool,
+    /// Statements that are under way.
+    running: AtomicUsize,
 }
 
 impl Tx {
     pub async fn all(&self, name: &'static str, sql: &str, args: Args<'_>) -> Result<Vec<Row>, Fail> {
         let Some(connection) = &self.connection else { return Err(Fail::broke("the transaction is over")) };
-        let rows = tokio::time::timeout_at(self.until.into(), run_once(connection, self.prepare, name, sql, args))
+        // Counted down only by a statement that ended: one that was given up is still running when the transaction is
+        // dropped, and is stopped there.
+        self.running.fetch_add(1, Ordering::Relaxed);
+        let work = async {
+            let rows = run_once(connection, self.prepare, name, sql, args).await;
+            self.running.fetch_sub(1, Ordering::Relaxed);
+            rows
+        };
+        let rows = tokio::time::timeout_at(self.until.into(), work)
             .await
             .map_err(|_| Fail::broke(format_args!("the transaction took over {TRANSACTION:?}, in {name}")))
             .and_then(|rows| rows.map_err(Fail::from));
@@ -329,8 +381,8 @@ impl Tx {
 impl Drop for Tx {
     fn drop(&mut self) {
         // Not committed: the connection is closed and not given back, and Postgres rolls back.
-        if let Some(connection) = self.connection.take() {
-            drop(Object::take(connection));
+        if let Some(connection) = self.connection.take().and_then(|mut held| held.connection.take()) {
+            close(connection, self.running.load(Ordering::Relaxed) > 0);
         }
     }
 }
@@ -406,5 +458,64 @@ mod tests {
     fn a_pooler_is_known_by_its_port() {
         let of = |url: &str| is_pooler(&tokio_postgres::Config::from_str(url).unwrap());
         assert!(of("postgres://h:6432/d") && !of("postgres://h:5432/d") && !of("postgres://h/d"));
+    }
+    /// With a database at `DATABASE_URL`, as `machine.sh check` has one. CI has none here.
+    fn one_connection() -> Option<Db> {
+        let url = std::env::var("DATABASE_URL").ok().filter(|url| !url.is_empty())?;
+        let mut db = Db::open(&url, "").unwrap();
+        db.pool.resize(1);
+        db.prepare = true;
+        Some(db)
+    }
+
+    async fn sleepers(db: &Db, mark: &str) -> i64 {
+        let sql = "select count(*) from pg_stat_activity where state = 'active' and pid <> pg_backend_pid()
+            and position($1 in query) > 0";
+        db.one("test.sleepers", sql, &[&mark]).await.unwrap().unwrap().try_get(0).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_query_that_was_given_up_keeps_nobody_waiting() {
+        let Some(db) = one_connection() else { return };
+        let brief = Duration::from_millis(200);
+        let given_up = db.all("test.sleep", "select pg_sleep(20) /* given up */", &[]);
+        assert!(tokio::time::timeout(brief, given_up).await.is_err());
+        // The next one gets another connection, at once.
+        let next = tokio::time::timeout(Duration::from_secs(2), db.one("test.one", "select 1", &[]));
+        assert!(next.await.unwrap().unwrap().is_some());
+
+        let tx = db.begin().await.unwrap();
+        let given_up = tx.all("test.sleep", "select pg_sleep(20) /* in a transaction */", &[]);
+        assert!(tokio::time::timeout(brief, given_up).await.is_err());
+        drop(tx);
+        tokio::time::sleep(brief).await;
+        // And the server was told to stop both.
+        for mark in ["given up */", "in a transaction */"] {
+            assert_eq!(sleepers(&db, mark).await, 0, "{mark}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_transaction_that_was_never_begun_leaves_nothing_open() {
+        let Some(db) = one_connection() else { return };
+        // Given up at every point of its way in.
+        for steps in 0..6 {
+            let mut begin = Box::pin(db.begin());
+            for _ in 0..steps {
+                if futures_util::FutureExt::now_or_never(&mut begin).is_some() {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+            drop(begin);
+            // `now()` stands still within a transaction.
+            let mut moments = [At(0); 2];
+            for moment in &mut moments {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+                let row = db.one("test.now", "select now()", &[]).await.unwrap().unwrap();
+                *moment = row.get(0);
+            }
+            assert_ne!(moments[0], moments[1], "after {steps} steps");
+        }
     }
 }

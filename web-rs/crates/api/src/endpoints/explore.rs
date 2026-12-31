@@ -115,17 +115,17 @@ async fn explore(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
 }
 
 async fn base(app: &App) -> Result<Base, Fail> {
-    let tags = r#"select tag, "postCount" from hashtag order by "postCount" desc limit 12"#;
+    let tags = r#"select tag, "postCount" from hashtag order by "postCount" desc, id limit 12"#;
     let communities = r#"select id, slug, name, description, icon, color, "memberCount" from community
-        where not "isPrivate" and "delistedAt" is null order by "memberCount" desc limit 6"#;
+        where not "isPrivate" and "delistedAt" is null order by "memberCount" desc, id limit 6"#;
     let books = r#"select id, slug, title, description from library_document where not hidden
-        order by official desc, "createdAt" desc limit 8"#;
+        order by official desc, "createdAt" desc, id limit 8"#;
     // The site's own accounts and those that were deleted are no people to follow.
     let pool = format!(
         r#"select u."followerCount", {} from {} where not u."isBot"
             and u.id not in ('deleted-user', 'rmh-qotd', 'rmh-news')
             and (u."banReason" is null or u."banReason" <> 'account_deleted')
-        order by u."followerCount" desc limit 50"#,
+        order by u."followerCount" desc, u.id limit 50"#,
         people::COLUMNS,
         people::FROM
     );
@@ -171,7 +171,7 @@ async fn hot(app: &App) -> Result<Hot, Fail> {
         } else {
             sql.push(" order by");
         }
-        sql.push(r#" p."createdAt" desc limit 100"#);
+        sql.push(r#" p."createdAt" desc, p.id limit 100"#);
         sql.all(&app.db, "rmheet.hot").await?.iter().map(|row| Ok(row.try_get(0)?)).collect::<Result<Vec<_>, Fail>>()
     };
     let ids = find(true).await?;
@@ -365,7 +365,7 @@ async fn similar(ctx: Ctx, (): ()) -> Result<Json<Items>, Fail> {
         visible::not_by(sql, "p", hidden);
         let any: Vec<String> =
             words.iter().take(8).map(|word| format!("p.content ilike {}", sql.arg(format!("%{word}%")))).collect();
-        sql.push(&format!(r#" and ({}) order by p."createdAt" desc limit 200"#, any.join(" or ")));
+        sql.push(&format!(r#" and ({}) order by p."createdAt" desc, p.id limit 200"#, any.join(" or ")));
         Ok(())
     })
     .await?;
