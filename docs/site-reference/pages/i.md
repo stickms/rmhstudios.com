@@ -14,5 +14,5 @@ Games, apps and standalone pages that intentionally render without the site shel
 
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
-| `/im/join` | — | public | `app/routes/im.join.tsx` |
-| `/im/join/:code` | — | public | `app/routes/im.join_.$code.tsx` |
+| `/im/join` | redirects to `/join` | public | `app/routes/im.join.tsx` |
+| `/im/join/:code` | redirects to `/join/$code` | public | `app/routes/im.join_.$code.tsx` |

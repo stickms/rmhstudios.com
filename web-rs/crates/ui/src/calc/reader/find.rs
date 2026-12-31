@@ -20,7 +20,8 @@ pub struct Range {
 
 /// `[ \t]*\r?\n[ \t]*(?=\p{L})`: how many characters after a hyphen end its line.
 fn line_break(rest: &[char]) -> Option<usize> {
-    let blank = |from: usize| from + rest[from.min(rest.len())..].iter().take_while(|c| matches!(c, ' ' | '\t')).count();
+    let blank =
+        |from: usize| from + rest[from.min(rest.len())..].iter().take_while(|c| matches!(c, ' ' | '\t')).count();
     let mut at = blank(0);
     if rest.get(at) == Some(&'\r') {
         at += 1;
@@ -98,7 +99,8 @@ pub fn find(hay: &Normalised, query: &[char], whole_words: bool) -> Vec<Range> {
             continue;
         }
         let stop = at + query.len();
-        let bounded = !(check_start && at > 0 && word(hay.text.get(at - 1))) && !(check_end && word(hay.text.get(stop)));
+        let bounded =
+            !(check_start && at > 0 && word(hay.text.get(at - 1))) && !(check_end && word(hay.text.get(stop)));
         if bounded {
             found.push(Range { start: hay.starts[at], end: hay.ends[stop - 1] });
         }

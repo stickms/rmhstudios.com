@@ -3,8 +3,7 @@
   "ink": "#e8e8ec",
   "fonts": ["neue-montreal-latin-400-normal"],
   "most": 500,
-  "signedIn": true,
-  "title": "Balatro | RMH Studios",
-  "robots": "noindex, nofollow",
+  "members": true,
+  "noindex": "Balatro",
   "namespaces": ["c-ui"]
 }

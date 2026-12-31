@@ -275,9 +275,7 @@ pub fn merge(local: &[Record], remote: &[Record], now: i64) -> Vec<Record> {
         by_id.insert(&mine.id, kept);
     }
     let mut merged: Vec<Record> = by_id.into_values().filter(|r| !expired(r, now)).collect();
-    merged.sort_by(|a, b| {
-        a.page.cmp(&b.page).then(a.created_at.cmp(&b.created_at)).then_with(|| units(&a.id, &b.id))
-    });
+    merged.sort_by(|a, b| a.page.cmp(&b.page).then(a.created_at.cmp(&b.created_at)).then_with(|| units(&a.id, &b.id)));
     merged
 }
 

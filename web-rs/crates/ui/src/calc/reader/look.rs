@@ -77,9 +77,8 @@ pub fn normalize(raw: &Value, epub: bool) -> Look {
     let one = |key: &str, ok: &dyn Fn(&str) -> bool, or: &String| {
         raw[key].as_str().filter(|v| ok(v)).map_or_else(|| or.clone(), str::to_owned)
     };
-    let hex = |key: &str, or: &String| {
-        raw[key].as_str().filter(|v| is_hex(v)).map_or_else(|| or.clone(), str::to_lowercase)
-    };
+    let hex =
+        |key: &str, or: &String| raw[key].as_str().filter(|v| is_hex(v)).map_or_else(|| or.clone(), str::to_lowercase);
     let number = |key: &str| raw[key].as_f64().or_else(|| raw[key].as_str()?.trim().parse().ok());
     let size = number("size")
         .filter(|s| s.is_finite() && *s > 0.0)
@@ -298,8 +297,9 @@ pub const BACKDROP: (usize, usize) = (48, 30);
 
 fn blur_line(from: &[f64], to: &mut [f64], start: usize, step: usize, count: usize, radius: isize) {
     for i in 0..count {
-        let sum: f64 =
-            (-radius..=radius).map(|d| from[start + (i as isize + d).clamp(0, count as isize - 1) as usize * step]).sum();
+        let sum: f64 = (-radius..=radius)
+            .map(|d| from[start + (i as isize + d).clamp(0, count as isize - 1) as usize * step])
+            .sum();
         to[start + i * step] = sum / (radius * 2 + 1) as f64;
     }
 }

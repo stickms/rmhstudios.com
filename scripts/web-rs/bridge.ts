@@ -21,6 +21,7 @@ import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
 import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
 import { TOOL_CATEGORIES, TOOLS } from '@/lib/toolbox/catalog';
+import { downloadPath } from '@/lib/games/downloads';
 import { ACCESS_OPTIONS, matchesAccess, PLAY_OPTIONS } from '@/lib/games/access-filter';
 import { breadcrumbSchema } from '@/lib/schema';
 import { catalogItemListSchema } from '@/lib/seo-catalog';
@@ -161,7 +162,9 @@ async function games() {
         access: met(build.id, ACCESS_OPTIONS, (option) => [[], [option]]),
         capsule: art(build, { width: 240, height: 360, sizes: CAPSULE_SIZES }),
         // What the marquee says under the name, and where its Play leads.
-        href: build.href,
+        href: build.downloads ? downloadPath(build.id) : build.href,
+        // Its button downloads it.
+        get: !!build.downloads,
         about: build.description,
         status: build.status ?? '',
         genre: build.tags.slice(0, 2),
@@ -183,6 +186,13 @@ async function games() {
 function tools() {
   const t = ((key: string, options: { defaultValue: string }) => [key, options.defaultValue]) as unknown as TFunction;
   return {
+    // The libraries some tools load when they are first needed (components/toolbox/widgets/register.ts).
+    widgets: Object.fromEntries(
+      ['codeformat', 'sql', 'ffmpeg', 'metadata', 'ocr', 'pdf'].flatMap((name) => {
+        const src = widget(`components/toolbox/widgets/${name}.ts`);
+        return src ? [[name, src]] : [];
+      }),
+    ),
     categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
@@ -309,6 +319,8 @@ const bridge = {
         sheet: id === DEFAULT_FONTS.main ? optionalFontSheet(id) : asset(id, 'css', '@font-face'),
       })),
     },
+    // The reader of a picked book, for /library's upload dialog.
+    'library-analyze': { src: widget('components/library/analyze.widget.ts') },
   },
 };
 

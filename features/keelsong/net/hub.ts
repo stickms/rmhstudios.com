@@ -7,7 +7,7 @@ import type { Driver, DriverSink } from './driver';
 import { C2S, S2C, type JoinReply, type JoinRequest } from './protocol';
 
 export class JoinError extends Error {
-  constructor(readonly why: 'full' | 'missing' | 'busy' | 'bad' | 'offline') {
+  constructor(readonly why: 'full' | 'missing' | 'busy' | 'bad' | 'offline' | 'outdated') {
     super(why);
   }
 }
@@ -57,7 +57,7 @@ export function joinCrew(req: JoinRequest, sink: DriverSink): Promise<Driver> {
       },
       onProtocolOutdated: () => {
         sink.link('outdated');
-        fail('offline');
+        fail('outdated');
       },
       onStatus: (status) => {
         if (!settled) return;
@@ -67,7 +67,8 @@ export function joinCrew(req: JoinRequest, sink: DriverSink): Promise<Driver> {
         // A reconnect is a new socket id, so the seat is taken again under the same code.
         socket.emit(C2S.JOIN, { ...req, code: driver.code || req.code }, (r: JoinReply) => {
           if (!r.ok) {
-            if (settled) sink.link('lost');
+            // The hub began anew and the crew's world is not in it: nothing to wait for.
+            if (settled) sink.link(r.why === 'missing' ? 'gone' : 'lost');
             return fail(r.why);
           }
           driver.id = r.id;

@@ -26,6 +26,8 @@ use crate::ui::button::{Size, Variant};
 pub fn attach() {
     let Some(body) = document().query_selector("[data-study]").ok().flatten() else { return };
     let Some(page) = body.closest(".st-page").ok().flatten() else { return };
+    // Answers an earlier review could not send.
+    super::outbox::flush_left_over();
     match body.get_attribute("data-study").as_deref() {
         Some("decks") => decks(page, body),
         Some("browse") => browse(body),
@@ -51,15 +53,20 @@ fn zone() -> String {
     super::field(&format.resolved_options(), "timeZone").as_string().unwrap_or_else(|| "UTC".to_owned())
 }
 
-/// One request whose refusal is read: the server's `error`, or none when there was no answer.
-async fn ask(method: &str, path: &str, body: Option<Value>) -> Result<Value, Option<String>> {
+/// One request whose refusal is read: the body it came with, `null` when there was no answer.
+async fn ask(method: &str, path: &str, body: Option<Value>) -> Result<Value, Value> {
     let body = body.map(|b| JsValue::from_str(&b.to_string()));
     let headers: &[(&str, &str)] = if body.is_some() { &[("content-type", "application/json")] } else { &[] };
     match api::raw(method, path, body, headers, Some(60_000)).await {
         Ok(answer) if answer.ok() => Ok(answer.body),
-        Ok(answer) => Err(answer.body.get("error").and_then(Value::as_str).map(str::to_owned)),
-        Err(_) => Err(None),
+        Ok(answer) => Err(answer.body),
+        Err(_) => Err(Value::Null),
     }
+}
+
+/// The server's own words for a refusal, else `body`'s line `otherwise`.
+fn reason(refusal: &Value, body: &Element, otherwise: &str) -> String {
+    refusal["error"].as_str().map_or_else(|| attr(body, otherwise), str::to_owned)
 }
 
 /// The part at `path`, parsed.
@@ -90,7 +97,7 @@ fn close_menu() {
 }
 
 /// A menu by `trigger`; `chose` hears the `data-act` of the row taken.
-fn open_menu(trigger: &Element, label: &str, rows: &str, chose: impl Fn(String) + 'static) {
+pub(super) fn open_menu(trigger: &Element, label: &str, rows: &str, chose: impl Fn(String) + 'static) {
     let was = trigger.get_attribute("aria-expanded").as_deref() == Some("true");
     close_menu();
     if was {
@@ -225,10 +232,10 @@ fn create(form: Element) {
                     super::stay::go(&["/study/", id].concat());
                 }
             }
-            Err(error) => {
+            Err(refusal) => {
                 busy(&send, false);
                 if let Some(said) = said {
-                    said.set_text_content(Some(&error.unwrap_or_else(|| attr(&form, "data-failed"))));
+                    said.set_text_content(Some(&reason(&refusal, &form, "data-failed")));
                 }
             }
         }
@@ -256,10 +263,10 @@ async fn asked_name(body: &Element, title: &str, confirm: &str, now: String) -> 
 }
 
 /// The line for a folder the server would not make or rename.
-fn refused(body: &Element, error: Option<String>, otherwise: &str) {
-    let key = match error.as_deref() {
-        Some("Too many folders") => "data-too-many",
-        Some("Name taken") => "data-taken",
+fn refused(body: &Element, refusal: &Value, otherwise: &str) {
+    let key = match refusal["code"].as_str() {
+        Some("STUDY_FOLDER_LIMIT") => "data-too-many",
+        Some("STUDY_NAME_TAKEN") => "data-taken",
         _ => otherwise,
     };
     toast::error(attr(body, key));
@@ -270,7 +277,7 @@ fn change(piles: Rc<Piles>, method: &'static str, path: String, body: Option<Val
     spawn_local(async move {
         match ask(method, &path, body).await {
             Ok(_) => redraw(&piles).await,
-            Err(error) => refused(&piles.body, error, otherwise),
+            Err(refusal) => refused(&piles.body, &refusal, otherwise),
         }
     });
 }
@@ -331,9 +338,9 @@ fn press(piles: &Rc<Piles>, button: Element) {
             spawn_local(async move {
                 match ask("POST", &path, Some(json!({ "accept": accept }))).await {
                     Ok(_) => redraw(&piles).await,
-                    Err(error) => {
+                    Err(refusal) => {
                         busy(&line, false);
-                        toast::error(error.unwrap_or_else(|| attr(&piles.body, "data-answer-failed")));
+                        toast::error(reason(&refusal, &piles.body, "data-answer-failed"));
                     }
                 }
             });
@@ -356,9 +363,9 @@ fn toggle(piles: &Rc<Piles>, button: Element) {
     let path = folder_path(&folder);
     let piles = piles.clone();
     spawn_local(async move {
-        if let Err(error) = ask("PATCH", &path, Some(json!({ "collapsed": !open }))).await {
+        if let Err(refusal) = ask("PATCH", &path, Some(json!({ "collapsed": !open }))).await {
             show(!open);
-            refused(&piles.body, error, "data-failed");
+            refused(&piles.body, &refusal, "data-failed");
         }
     });
 }
@@ -441,7 +448,7 @@ fn move_menu(piles: &Rc<Piles>, button: Element) {
                 };
                 match ask("POST", "/api/study/folders", Some(json!({ "name": name }))).await {
                     Ok(made) => move_to(&piles, &deck, made["folder"]["id"].clone()).await,
-                    Err(error) => refused(&piles.body, error, "data-move-failed"),
+                    Err(refusal) => refused(&piles.body, &refusal, "data-move-failed"),
                 }
             }),
             "-" if !now.is_empty() => spawn_local(async move { move_to(&piles, &deck, Value::Null).await }),
@@ -760,9 +767,9 @@ fn clone(body: &Element, button: Element) {
                 }
                 toast::success(attr(&body, "data-added"));
             }
-            Err(error) => {
+            Err(refusal) => {
                 busy(&button, false);
-                toast::error(error.unwrap_or_else(|| attr(&body, "data-failed")));
+                toast::error(reason(&refusal, &body, "data-failed"));
             }
         }
     });

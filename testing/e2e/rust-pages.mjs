@@ -99,6 +99,8 @@ const paths = args.page ? [args.page] : [...all, ...TABS].filter((_, i) => i % p
 const QUERY = {
   '/out': '?url=https%3A%2F%2Fexample.com%2F',
 };
+/** A member opening these is sent on at once, as React sends them: there is nothing of theirs to look at. */
+const SENDS_ON = ['/login', '/account/connect'];
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {
   '/library/albums/:albumId': '/library?view=albums',
@@ -200,6 +202,7 @@ async function open(browser, view, answered = true) {
 
 /** What is wrong with a page, or null when there is nothing here to open. */
 async function check(browser, path, view) {
+  if (args.member && SENDS_ON.includes(path)) return null;
   const { context, page, wrong } = await open(browser, view);
   try {
     const parent = PARENT[path] ?? (path.replace(/\/:.*$/, '') || '/');
@@ -258,7 +261,14 @@ async function check(browser, path, view) {
                 .map(([name, tone, ratio]) => `${name} on ground${tone} is ${ratio.toFixed(2)}:1${where}`),
             );
       const faint = pale('');
-      const ground = [document.body, document.documentElement].map((el) => luma(getComputedStyle(el).backgroundColor));
+      // The page's own ground: the body has the sky's colour while Explore's first screen is in sight (`--bar`).
+      const behind = document.createElement('i');
+      behind.style.backgroundColor = 'var(--ground)';
+      document.body.append(behind);
+      const ground = [behind, document.body, document.documentElement].map((el) =>
+        luma(getComputedStyle(el).backgroundColor),
+      );
+      behind.remove();
       const html = document.documentElement;
       const night = html.classList.contains('style-graphite');
       const [mine, worn] = [html.getAttribute('style'), html.getAttribute('data-user-theme')];
@@ -338,7 +348,10 @@ async function check(browser, path, view) {
       await press()?.catch(() => {});
       on = await becomes(true);
     }
-    if (!on) wrong.push(`${wide ? 'Ctrl+K opened no palette' : 'the globe did not open'}: is the page script running?`);
+    // /share opens the composer over the page: the script runs, and the globe and the palette are rightly shut out.
+    const covered = !on && (await page.locator('dialog[open], [role=dialog]:visible').count()) > 0;
+    if (!on && !covered)
+      wrong.push(`${wide ? 'Ctrl+K opened no palette' : 'the globe did not open'}: is the page script running?`);
     else if (!always) {
       await page.keyboard.press('Escape');
       if (!(await becomes(false))) wrong.push('Escape did not close it');

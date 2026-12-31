@@ -171,7 +171,7 @@ fn editor(title: &str, body: &str, summary: bool, save: &'static str) -> impl In
                 name="body"
                 dir="auto"
                 rows="18"
-                maxlength="40000"
+                maxlength="100000"
                 aria-label=t.s("doc-body-label", "Page content")
                 placeholder=t.s("doc-body-placeholder", "Write in Markdown…")
             >

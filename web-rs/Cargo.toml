@@ -1,11 +1,23 @@
 # The site in Rust (docs/web-rs.md). `ui` is the pages (Leptos), `server` the web server in front of the Node app, and
 # `client` the part of `ui` that runs in the browser. `crossing` is a service of its own (docs/hosted-worlds.md). `client` is built for wasm32 on its own (`pnpm web-rs:client`):
 # in one build with the server, Cargo would turn on both halves of `ui` at once. `games/` has a crate for each game, and
-# `games/kit` what they share (docs/rust-games.md); nothing else depends on them.
+# `games/kit` what they share (docs/rust-games.md); nothing else depends on them. `crates/source-*` are the Source-engine
+# games' engine (docs/rust-source.md).
 [workspace]
 resolver = "3"
-members = ["crates/live", "crates/ui", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof"]
-default-members = ["crates/live", "crates/ui", "crates/server", "crates/crossing"]
+members = ["crates/live", "crates/rmhbox-rules", "crates/rmhbox-server", "crates/source-bots", "crates/source-formats", "crates/source-sim", "crates/source-render", "crates/source-client", "crates/tf2-client", "crates/tf2-flow", "crates/tf2-hud", "crates/tf2-loadout", "crates/tf2-net", "crates/tf2-stage", "crates/tf2-ui", "crates/ui", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof", "games/gl/proof"]
+default-members = [
+    "crates/live",
+    "crates/ui",
+    "crates/server",
+    "crates/crossing",
+    "crates/rmhbox-rules",
+    "crates/rmhbox-server",
+    "crates/source-formats",
+    "crates/source-sim",
+    "crates/source-render",
+    "crates/source-client",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -33,6 +45,10 @@ debug = "line-tables-only"
 
 # A game's tests walk every page the game draws, thousands of times.
 [profile.dev.package.kit]
+opt-level = 2
+
+# And this one's play minutes of cloth: 29 s in place of 126.
+[profile.dev.package.laundry-sort]
 opt-level = 2
 
 [profile.release]

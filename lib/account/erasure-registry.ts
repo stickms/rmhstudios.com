@@ -298,6 +298,11 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
     decision: 'keep',
     reason: "Rule 4: the coin ledger, payouts, purchases and stakes stay for accounting and the other party's record.",
   },
+  CloudSave: {
+    decision: 'erase',
+    reason:
+      'Worlds the member keeps on the account, with their versions (cascade); the stored files go after the transaction.',
+  },
   Community: {
     decision: 'keep',
     reason:

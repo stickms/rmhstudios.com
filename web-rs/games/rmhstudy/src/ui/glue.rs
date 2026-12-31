@@ -8,7 +8,7 @@ use super::Msg;
 /// Listens for as long as the page lasts, and says where it is.
 #[cfg(target_arch = "wasm32")]
 pub fn begin(cx: &mut Cx<Msg>) {
-    cx.outside(browser::begin);
+    cx.run(browser::begin);
 }
 #[cfg(not(target_arch = "wasm32"))]
 pub fn begin(_: &mut Cx<Msg>) {}
@@ -16,7 +16,7 @@ pub fn begin(_: &mut Cx<Msg>) {}
 /// Shows `path` in the address bar, as a new entry or in place of this one.
 pub fn address(cx: &mut Cx<Msg>, path: String, replace: bool) {
     #[cfg(target_arch = "wasm32")]
-    cx.outside(move |_| browser::address(&path, replace));
+    cx.run(move |_| browser::address(&path, replace));
     #[cfg(not(target_arch = "wasm32"))]
     let _ = (cx, path, replace);
 }
@@ -24,14 +24,14 @@ pub fn address(cx: &mut Cx<Msg>, path: String, replace: bool) {
 /// Back to where the reader was, or to `href` if they came from nowhere here.
 pub fn back(cx: &mut Cx<Msg>, href: &'static str) {
     #[cfg(target_arch = "wasm32")]
-    cx.outside(move |_| browser::back(href));
+    cx.run(move |_| browser::back(href));
     #[cfg(not(target_arch = "wasm32"))]
     cx.go(href);
 }
 
 pub fn title(cx: &mut Cx<Msg>, title: &'static str) {
     #[cfg(target_arch = "wasm32")]
-    cx.outside(move |_| kit::browser::document().set_title(&[title, " | RMH Studios"].concat()));
+    cx.run(move |_| kit::browser::document().set_title(&[title, " | RMH Studios"].concat()));
     #[cfg(not(target_arch = "wasm32"))]
     let _ = (cx, title);
 }
@@ -39,7 +39,7 @@ pub fn title(cx: &mut Cx<Msg>, title: &'static str) {
 /// Copies an invite to `path` of this site.
 pub fn copy_link(cx: &mut Cx<Msg>, path: String) {
     #[cfg(target_arch = "wasm32")]
-    cx.outside(move |_| {
+    cx.run(move |_| {
         let window = kit::browser::window();
         let origin = window.location().origin().unwrap_or_default();
         let _ = window.navigator().clipboard().write_text(&[origin, path].concat());
@@ -51,7 +51,7 @@ pub fn copy_link(cx: &mut Cx<Msg>, path: String) {
 /// Keeps a chat that is read at its end there when a line is added: asked before the line is on the page.
 pub fn follow_chat(cx: &mut Cx<Msg>) {
     #[cfg(target_arch = "wasm32")]
-    cx.outside(|_| browser::follow_chat());
+    cx.run(|_| browser::follow_chat());
     #[cfg(not(target_arch = "wasm32"))]
     let _ = cx;
 }
@@ -59,7 +59,7 @@ pub fn follow_chat(cx: &mut Cx<Msg>) {
 /// The one notification of the running timer: its words and where a press on it goes, or none.
 pub fn activity(cx: &mut Cx<Msg>, shown: Option<(String, String, String)>) {
     #[cfg(target_arch = "wasm32")]
-    cx.outside(move |_| wasm_bindgen_futures::spawn_local(browser::activity(shown)));
+    cx.run(move |_| wasm_bindgen_futures::spawn_local(browser::activity(shown)));
     #[cfg(not(target_arch = "wasm32"))]
     let _ = (cx, shown);
 }
@@ -75,7 +75,7 @@ pub fn visible() -> bool {
 mod browser {
     use std::cell::Cell;
 
-    use kit::Say;
+    use kit::Send;
     use kit::browser::{document, window};
     use wasm_bindgen::prelude::Closure;
     use wasm_bindgen::{JsCast, JsValue};
@@ -100,7 +100,7 @@ mod browser {
         }
     }
 
-    pub fn begin(say: Say<Msg>) {
+    pub fn begin(say: Send<Msg>) {
         let popped = say.clone();
         on(&window(), "popstate", move |_| {
             DEPTH.set(DEPTH.get().saturating_sub(1));

@@ -6,6 +6,8 @@
  * scripts/web-rs/bridge.ts. Values cross as JSON.
  */
 import { createReader, type Reader } from '@/lib/audio/read-aloud';
+import { api as call } from '@/lib/contract/client';
+import { recordReadingTimeApi } from '@/lib/reading/time.contract';
 import { deviceTimeZone } from '@/lib/core/zoned-time';
 import { buildGlossaryMatcher, findGlossaryMatches } from '@/lib/reading/glossary';
 import type { GlossaryTermView } from '@/lib/reading/schema';
@@ -409,15 +411,10 @@ function clock(key: string, recorded: () => void, kind: 'news' | 'library' = 'ne
       const out = drain(state, Date.now());
       state = out.state;
       if (out.seconds < 1) return;
-      void fetch('/api/reading/time', {
-        method: 'POST',
-        credentials: 'include',
+      void call(recordReadingTimeApi, {
+        body: { kind, key, seconds: out.seconds, ...(tz ? { tz } : {}) },
         keepalive: true,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind, key, seconds: out.seconds, ...(tz ? { tz } : {}) }),
-      })
-        .then((res) => (res.ok ? recorded() : undefined))
-        .catch(() => {});
+      }).then(recorded, () => undefined);
     }
   };
   const activity = () => {
