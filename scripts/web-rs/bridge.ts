@@ -19,6 +19,20 @@ import { writePlay } from './play';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
+import sites from '@/data/medschools/program-sites.json';
+import mdphdPrograms from '@/data/medschools/mdphd-programs.json';
+import schoolPages from '@/data/medschools/school-pages.json';
+import { programLinksOf } from '@/features/medschools/api/program-links.server';
+import { releaseZoneOf } from '@/features/medschools/engine/release-times';
+import {
+  CURRICULUM_KIND_IDS,
+  FACT_KIND_IDS,
+  MSAR_PAGE_URL,
+  MSAR_REPORTS,
+  PROFILE_KIND_IDS,
+} from '@/features/medschools/engine/school-facts';
+import { THEME_IDS } from '@/features/medschools/engine/secondaries/theme-ids';
+import { HOME_STATE_CODES } from '@/features/medschools/engine/tracker';
 import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
 import { TOOL_CATEGORIES, TOOLS } from '@/lib/toolbox/catalog';
 import { ACCESS_OPTIONS, matchesAccess, PLAY_OPTIONS } from '@/lib/games/access-filter';
@@ -270,13 +284,6 @@ function widget(source: string): string | null {
   return `/islands/${entry.file}`;
 }
 
-/** `ADSENSE_CLIENT_ID !== '' && slotIdFor('article-end') !== ''` (lib/ads/adsense.ts, which only Vite can load). */
-function sellsArticleEnd(): boolean {
-  const slots = (process.env.VITE_ADSENSE_SLOTS ?? '').split(',').map((entry) => entry.split('='));
-  const isSold = slots.some(([place, ...id]) => place!.trim() === 'article-end' && id.join('=').trim());
-  return Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()) && isSold;
-}
-
 /** What the endpoints say of the site's games and apps. An id that both have is the game's. */
 function catalogue() {
   type Entry = (typeof catalogGames)[number] & { hidden?: boolean };
@@ -363,6 +370,26 @@ function announcements() {
   };
 }
 
+/** What the Med Schools endpoints take from the feature's catalogues and data files. */
+function medSchools() {
+  const slugs = new Set([
+    ...Object.keys(sites.sites),
+    ...Object.keys(sites.mdphd),
+    ...schoolPages.schools.map((school) => school.slug),
+    ...mdphdPrograms.schools.map((school) => school.slug),
+  ]);
+  return {
+    factKinds: FACT_KIND_IDS,
+    curriculumKinds: CURRICULUM_KIND_IDS,
+    profileKinds: PROFILE_KIND_IDS,
+    msarReports: MSAR_REPORTS,
+    msarPageUrl: MSAR_PAGE_URL,
+    themeIds: THEME_IDS,
+    links: Object.fromEntries([...slugs].map((slug) => [slug, programLinksOf(slug)])),
+    stateZones: Object.fromEntries(HOME_STATE_CODES.map((state) => [state, releaseZoneOf(state)])),
+  };
+}
+
 const bridge = {
   siteSheet,
   // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
@@ -420,7 +447,6 @@ const bridge = {
     shortcuts: SITE_SHORTCUTS.map((shortcut) => shortcut.id),
     assistedGames: [...ASSIST_CAPABLE].sort(),
     storyCard: cardVersionFor('story'),
-    articleAds: sellsArticleEnd(),
     businesses: BUSINESS_IDS,
     savedGames: SHARED_SAVE_GAMES,
     achievements: ACHIEVEMENTS,
@@ -428,6 +454,7 @@ const bridge = {
     ...catalogue(),
     zones: zones(),
     diacritics: diacritics(),
+    med: medSchools(),
   },
   catalogs: catalogs(),
   days: days(),

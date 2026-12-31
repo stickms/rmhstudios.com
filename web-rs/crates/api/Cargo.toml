@@ -13,6 +13,7 @@ deadpool-postgres = { version = "0.15", default-features = false, features = ["r
 getrandom = "0.4"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 hmac = "0.13"
+libm = "0.2"
 http = "1"
 http-body = "1"
 http-body-util = "0.1"

@@ -11,6 +11,8 @@ import { MEMBER_FEATURES } from "@/lib/entitlements/features";
 import { ERROR_CODES } from "@/lib/errors/codes";
 import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
 import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
+import { FIELDS } from "@/lib/rmh-research/scholar/fields";
+import { SOURCE_IDS } from "@/lib/rmh-research/scholar/sources";
 import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
 import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
 import { COMMENT_PAGE_SIZE } from "@/lib/predictions/comment-cursor";
@@ -20,6 +22,12 @@ import {
   DAILY_FEATURED_COUNT,
 } from "@/lib/shop/daily-shop";
 import { LOADOUT_MAX_PRESETS } from "@/lib/shop/loadouts";
+import { MAX_RECIPES } from "@/lib/developer/recipes";
+import { CALC_GRAPH_LIMIT } from "@/lib/rmhcalculator/graphs-schema";
+import { MAX_FOLDERS_PER_MEMBER } from "@/lib/study/folders";
+import { MAX_TEST_POINTS, TEST_KINDS } from "@/lib/study/practice-test";
+import { LEECH_RESET } from "@/lib/study/queue";
+import { MAX_NOTEBOOKS, MAX_PLANS } from "@/lib/tools/schemas";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const API = join(ROOT, "web-rs/crates/api/src");
@@ -147,6 +155,37 @@ describe("the API in Rust", () => {
     );
   });
 
+  it("knows the same fields and indexes of research", () => {
+    expect(list("endpoints/research.rs", "FIELDS")).toEqual(
+      [...FIELDS].sort((a, b) => a.id - b.id).map((field) => field.name),
+    );
+    expect(FIELDS.map((field) => field.id).sort()).toEqual(
+      Array.from({ length: FIELDS.length }, (_, n) => n + 11),
+    );
+    expect(list("endpoints/research.rs", "SOURCE_IDS")).toEqual([
+      ...SOURCE_IDS,
+    ]);
+  });
+
+  it("keeps the study and tool limits of the site", () => {
+    const study = rust("endpoints/study.rs");
+    expect(list("endpoints/study.rs", "KINDS")).toEqual([...TEST_KINDS]);
+    expect(study).toContain(`const MOST_POINTS: i64 = ${MAX_TEST_POINTS};`);
+    expect(study).toContain(`const LEECH_RESET: i32 = ${LEECH_RESET};`);
+    expect(study).toContain(
+      `const MOST_FOLDERS: usize = ${MAX_FOLDERS_PER_MEMBER};`,
+    );
+    const calc = rust("endpoints/calc.rs");
+    expect(calc).toContain(`const MOST_NOTEBOOKS: i64 = ${MAX_NOTEBOOKS};`);
+    expect(calc).toContain(`const MOST_GRAPHS: i64 = ${CALC_GRAPH_LIMIT};`);
+    expect(rust("endpoints/planner.rs")).toContain(
+      `const MOST_PLANS: i64 = ${MAX_PLANS};`,
+    );
+    expect(rust("endpoints/recipes.rs")).toContain(
+      `const MOST: i64 = ${MAX_RECIPES};`,
+    );
+  });
+
   it("asks the database for no table or cache key by a name that is not there", () => {
     const tables = new Set(
       readdirSync(join(ROOT, "lib/db/schema"))
@@ -160,10 +199,13 @@ describe("the API in Rust", () => {
     for (const { file, code } of sources.filter((source) =>
       source.file.startsWith("endpoints/"),
     ))
+      // A name with a bracket right behind it is a function, such as `unnest(`, and no table.
       for (const [, table] of code.matchAll(
-        /\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=[\s(])/g,
+        /\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=\s)/g,
       ))
-        if (!tables.has(table!))
+        // Neither is a keyword: a list of words that a search leaves out reads "from as", and a statement put together
+        // from two texts reads "update set".
+        if (!tables.has(table!) && !["as", "set"].includes(table!))
           expect(code, `${file}: ${table} is no table`).toMatch(
             new RegExp(`\\b${table} as \\(|lateral|"${table}" as`),
           );

@@ -28,6 +28,7 @@ pub mod reply;
 pub mod session;
 pub mod valid;
 pub mod visible;
+pub mod zone;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -68,6 +69,8 @@ pub struct Build {
     /// The `#rmh-prepaint` block of a reader who has chosen nothing.
     #[serde(skip)]
     pub prepaint: String,
+    /// What Med Schools takes from its own files and lists.
+    pub med: endpoints::med::Catalogue,
     /// How each item of the shop looks on who wears it, by its id.
     pub cosmetics: HashMap<String, js::Json>,
     /// The feed's cards of the games and the apps, in the order of the catalog.
@@ -82,8 +85,6 @@ pub struct Build {
     pub assisted_games: Vec<String>,
     /// The version of the pictures that stories are shared with.
     pub story_card: String,
-    /// The build sells the space below an article.
-    pub article_ads: bool,
     /// The businesses a Log can be from, the site's own first.
     pub businesses: Vec<String>,
     /// Every game, by its id.

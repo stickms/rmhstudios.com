@@ -140,7 +140,7 @@ fn chapter(entry: &js::Json) -> Option<Chapter> {
 }
 
 /// `String(value)`.
-fn string(value: &js::Json) -> String {
+pub(super) fn string(value: &js::Json) -> String {
     match value {
         js::Json::Null => "null".to_owned(),
         js::Json::String(text) => text.clone(),
@@ -156,7 +156,7 @@ fn string(value: &js::Json) -> String {
 }
 
 /// `Number(value)`.
-fn number(value: &js::Json) -> f64 {
+pub(super) fn number(value: &js::Json) -> f64 {
     match value {
         js::Json::Number(value) => *value,
         js::Json::Null => 0.0,
@@ -176,7 +176,7 @@ struct Log {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Collection {
+pub(super) struct Collection {
     id: String,
     slug: String,
     title: String,
@@ -237,7 +237,7 @@ pub(super) struct Unfinished {
 }
 
 #[derive(Serialize)]
-struct Goal {
+pub(super) struct Goal {
     year: i32,
     unit: String,
     target: i32,
@@ -291,7 +291,7 @@ async fn logs(app: &App) -> Result<Vec<Log>, Fail> {
     app.db.all("blogPost.list", sql, &[&At::now()]).await?.iter().map(log).collect()
 }
 
-async fn collections(ctx: &Ctx, viewer: Option<&str>) -> Result<Vec<Collection>, Fail> {
+pub(super) async fn collections(ctx: &Ctx, viewer: Option<&str>) -> Result<Vec<Collection>, Fail> {
     let sql = r#"select c.id, c.slug, c.title, c.description, c.official, coalesce(c."coverKey", '') <> '',
             c."ownerUserId", u.id is not null, u.handle, u.name,
             array(select i."bookSlug" from library_collection_item i where i."collectionId" = c.id order by i.position)
@@ -388,7 +388,7 @@ async fn playlists(app: &App, viewer: &str) -> Result<Vec<Playlist>, Fail> {
     app.db.all("playlist.own", sql, &[&viewer]).await?.iter().map(playlist).collect()
 }
 
-async fn goal(app: &App, viewer: &str, year: i64) -> Result<Option<Goal>, Fail> {
+pub(super) async fn goal(app: &App, viewer: &str, year: i64) -> Result<Option<Goal>, Fail> {
     let sql = r#"select g.year, g.unit::text, g.target, count(e.id), coalesce(sum(e.pages), 0)
         from reading_goal g left join reading_shelf_entry e on e."userId" = g."userId" and e.shelf = 'read'
             and e."finishedAt" >= $3 and e."finishedAt" < $4
@@ -746,15 +746,15 @@ struct Subscriptions {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Subscription {
-    id: String,
-    kind: String,
-    target: String,
+pub(super) struct Subscription {
+    pub(super) id: String,
+    pub(super) kind: String,
+    pub(super) target: String,
     /// Of a story of the news, while there is one.
-    title: Option<String>,
-    in_app: bool,
-    email: bool,
-    created_at: At,
+    pub(super) title: Option<String>,
+    pub(super) in_app: bool,
+    pub(super) email: bool,
+    pub(super) created_at: At,
 }
 
 /// What they want to hear of when there is more to read.

@@ -62,8 +62,13 @@ async function stories(world: World) {
         { slug: "no-points", summary: '{"tldr":"a","points":[]}' },
         { slug: "no-summary", summary: "{" },
         { slug: "é b", summary: '{"tldr":" ","points":["a"]}' },
-        { slug: "editorial", origin: "EDITORIAL" },
+        {
+          slug: "editorial",
+          origin: "EDITORIAL",
+          content: "**Written** here, of a zebrule.",
+        },
         { slug: "staging", status: "STAGING" },
+        { slug: "draft", status: "STAGING", origin: "EDITORIAL" },
       ].map((row) => ({ id: at(row.slug), ...article, ...row })),
       // Two of one day, two of one title, and days that come before others in no order.
       ...Array.from({ length: 80 }, (_, n) => ({
@@ -90,6 +95,19 @@ async function stories(world: World) {
       summary: n % 2 ? 'What "it" is' : "",
       createdById: admin,
       updatedAt,
+    })),
+  );
+  await put(
+    world,
+    "glossary_term",
+    [
+      { id: at("zebrule"), term: "Zebrule", linkUrl: "/x", aliases: ["mule"] },
+      { id: at("zebrule-2"), term: "zebra ½", aliases: null },
+    ].map((row) => ({
+      termKey: row.id.slice(-80),
+      definition: "Half a zebra",
+      updatedAt,
+      ...row,
     })),
   );
   // Most stories have two articles; the last have none, or none that is published.
@@ -162,6 +180,7 @@ export const news: Domain = {
           "%C3%A9%20b",
           "editorial",
           "staging",
+          "draft",
           "s1",
           "s4",
           "nothing",
