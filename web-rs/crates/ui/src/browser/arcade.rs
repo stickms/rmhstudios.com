@@ -36,6 +36,14 @@ pub fn attach() {
     let Ok(Some(root)) = document().query_selector("[data-arcade]") else { return };
     drawer(&root);
     clock(&root);
+    // The command palette, as on React's page: the frame that opens it elsewhere is the site's.
+    listen(&window(), "keydown", false, |event| {
+        let key = event.unchecked_ref::<KeyboardEvent>();
+        if (key.ctrl_key() || key.meta_key()) && !key.alt_key() && key.key().eq_ignore_ascii_case("k") {
+            event.prevent_default();
+            super::palette();
+        }
+    });
     if let Some(member) = root.get_attribute("data-member") {
         session::keep(member);
         tab_badge::attach();
