@@ -21,8 +21,8 @@ use site_ui::viewer::Viewer;
 
 use crate::{Body, text};
 
-/// As long as the React root waits for the session (`app/routes/__root.tsx`). Then React draws the page.
-const VIEWER_TIMEOUT: Duration = Duration::from_millis(800);
+/// As long as a page's answers are waited for. Then the reader gets the page that says so (`Documents::broken`).
+const VIEWER_TIMEOUT: Duration = Duration::from_secs(6);
 
 /// On the answer that stands in for an app that did not give one.
 #[derive(Clone, Copy)]

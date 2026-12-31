@@ -69,6 +69,7 @@ mod lights_out;
 mod marathon;
 mod meet;
 mod messages;
+mod moved;
 mod moment;
 mod museum;
 mod news;
@@ -3568,7 +3569,7 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             };
             Some((307, to_path))
         }
-        _ => None,
+        path => moved::moved(path, query),
     }
 }
 
@@ -3660,6 +3661,21 @@ impl Page {
     pub fn failed(&self, address: &Address, reader: Reader) -> Option<Body> {
         let missing = Page { draw: failed, bare: true, ..PAGE };
         missing.markup(address, &Answers::default(), reader, false, false)
+    }
+
+    /// The whole page when it cannot be drawn: the site's frame, a word and "Try again". Its head says nothing of the
+    /// page it stands for, so an admin address tells nobody anything.
+    pub fn broken(&self, address: &Address, reader: Reader) -> Option<Body> {
+        let missing = Page { draw: failed, bare: self.bare, ..PAGE };
+        let head = Head {
+            title: "Something went wrong | RMH Studios".to_owned(),
+            description: "We could not load this page. Try again, or head back home.".to_owned(),
+            path: address.path.to_string(),
+            noindex: true,
+            ..Head::default()
+        };
+        let body = missing.markup(address, &Answers::default(), reader, !self.bare, false)?;
+        Some(Body { head: Some(head), status: 503, ..body })
     }
 
     /// One of [`PARTS`]: what is drawn and nothing around it.
