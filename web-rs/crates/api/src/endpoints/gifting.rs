@@ -24,7 +24,6 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/profile/$id/kudos", kudos).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/advent", advent).limit(READ),
         endpoint(Method::POST, "/api/advent", open_door).limit(Limit::new("advent-claim", 10.0, 60_000)),
-        endpoint(Method::POST, "/api/profile/$id/kudos", give_kudos).limit(Limit::new("kudos-give", 10.0, 3_600_000)),
     ]
 }
 
@@ -349,6 +348,7 @@ struct Sent {
 }
 
 /// `giveKudos`.
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn give_kudos(ctx: Ctx, Reason(reason): Reason) -> Result<Reply, Fail> {
     let (me, to) = (ctx.me()?.id.clone(), ctx.param("id").to_owned());
     if me == to {

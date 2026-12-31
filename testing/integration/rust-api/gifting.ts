@@ -200,14 +200,6 @@ export const gifting: Domain = {
     { endpoint: "GET /api/advent", paths: ["/api/advent"] },
 
     {
-      endpoint: "POST /api/profile/$id/kudos",
-      paths: (world) =>
-        [id(world, "thanked"), id(world, "blocks"), world.ids.member, "nothing"].map((to) => `/api/profile/${to}/kudos`),
-      bodies: [{ reason: "  Thank you é  " }, { reason: "👍".repeat(60) }, { reason: "  x  " }, { reason: "x".repeat(201) }, {}],
-      before: unthank,
-      rows: thanks,
-    },
-    {
       // Outside December 1 to 24 the calendar is shut, for one and for two at once.
       endpoint: "POST /api/advent",
       paths: ["/api/advent"],

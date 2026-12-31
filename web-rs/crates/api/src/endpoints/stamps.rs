@@ -25,6 +25,7 @@ const WALL: Limit = Limit::new("stamp-wall", 60.0, 60_000);
 /// The stamps on one wall.
 const MOST_ON_WALL: i64 = 50;
 const PAGE: usize = 40;
+#[allow(dead_code)]
 const CREATE: Limit = Limit::new("stamp-create", 6.0, 60_000).saying("Too many uploads. Try again in a minute.");
 /// `STAMP_MAX_UPLOAD_BYTES`, and what is stored at most.
 const MOST_UPLOAD: usize = 96 * 1024;
@@ -35,7 +36,6 @@ pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/stamps", browse).for_whom(Who::Anybody).limit(READ),
         // A longer body than any stamp's gets the handler's own word for it, up to this.
-        endpoint(Method::POST, "/api/stamps", create).limit(CREATE).most_body(8 * 1024 * 1024),
         endpoint(Method::DELETE, "/api/stamps/$id", delete).limit(WRITE),
         endpoint(Method::GET, "/api/stamps/image/$filename", image).for_whom(Who::Unasked).limit(READ).etag(false),
         endpoint(Method::GET, "/api/stamps/mine", mine).limit(READ),
@@ -217,6 +217,7 @@ fn too_large(text: &str) -> Reply {
     Reply::error(413, text)
 }
 
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn create(ctx: Ctx, form: Form) -> Result<Reply, Fail> {
     let me = &ctx.me()?.id;
     let declared = ctx.header("content-length").map_or(0.0, |length| js::number(&length));

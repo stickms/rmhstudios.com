@@ -160,31 +160,5 @@ export const creator: Domain = {
     },
     { endpoint: "GET /api/creator/redeem", paths: ["/api/creator/redeem"] },
 
-    {
-      endpoint: "POST /api/creators/$id/join",
-      paths: (world) => [`/api/creators/${world.ids.member}/join`, "/api/creators/nothing/join"],
-      bodies: (world) => [
-        { tierId: tierOf(world), expectedPrice: 100 },
-        { tierId: tierOf(world), expectedPrice: 99 },
-        { tierId: "nothing", expectedPrice: 100 },
-        { tierId: tierOf(world) },
-        {},
-        "",
-      ],
-      before: join,
-      rows: joinRows,
-      // Thirty days from the moment of the join.
-      unstable: ["expiresAt"],
-    },
-    {
-      endpoint: "POST /api/creators/$id/join",
-      paths: (world) => [`/api/creators/${world.ids.member}/join`],
-      bodies: (world) => [{ tierId: tierOf(world), expectedPrice: 100 }],
-      atOnce: true,
-      readers: ["other"],
-      before: join,
-      rows: joinRows,
-      unstable: ["expiresAt"],
-    },
   ],
 };

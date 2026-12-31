@@ -13,7 +13,6 @@ use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, endpoint};
 use crate::fail::Fail;
 use crate::id;
 use crate::js::{self, At, DAY, Json as Any};
-use crate::limit::Limit;
 use crate::notify::{self, Notice, Preview, Type};
 use crate::reply::{Json, Reply};
 use crate::valid;
@@ -22,9 +21,6 @@ pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/creator/studio-overview", studio),
         endpoint(Method::GET, "/api/creator/redeem", redemptions),
-        endpoint(Method::POST, "/api/creators/$id/join", join)
-            .limit(Limit::new("creator-join", 15.0, 60_000))
-            .empty_body(),
     ]
 }
 
@@ -324,6 +320,7 @@ struct Joined {
 }
 
 /// `joinTier`. The price is read again under a lock: the supporter pays what they were shown or nothing.
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn join(ctx: Ctx, Join { tier, expected }: Join) -> Result<Reply, Fail> {
     let (me, creator) = (ctx.me()?.id.clone(), ctx.param("id").to_owned());
     let gone = || Reply::error(404, "That tier is not available");

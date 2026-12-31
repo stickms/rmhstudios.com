@@ -12,7 +12,7 @@ use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::id;
 use crate::js::{self, At, MAX_SAFE_INTEGER};
-use crate::limit::{Limit, READ, WRITE};
+use crate::limit::{Limit, READ};
 use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
@@ -28,7 +28,6 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/requests", list).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::POST, "/api/requests", create).limit(FILE).idempotent(),
         endpoint(Method::GET, "/api/requests/$id", one).for_whom(Who::Anybody).limit(READ),
-        endpoint(Method::PATCH, "/api/requests/$id", answer).for_whom(Who::Admin).limit(WRITE),
         endpoint(Method::POST, "/api/requests/$id/vote", vote).limit(VOTE),
     ]
 }
@@ -341,6 +340,7 @@ async fn move_votes(tx: &Tx, from: &str, to: &str) -> Result<(), Fail> {
     Ok(())
 }
 
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn answer(ctx: Ctx, given: Answered) -> Result<Reply, Fail> {
     let me = &ctx.me()?.id;
     let request = ctx.param("id");

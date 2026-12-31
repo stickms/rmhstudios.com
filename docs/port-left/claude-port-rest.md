@@ -10,3 +10,6 @@
 - Communities endpoints that send notifications, pay or take coins, need files, streams or time zones are still Node's.
 - `GET /api/birthday/next?handle=%25` matches any member, in Node and so in Rust.
 - Pages: nothing was looked at in Arabic, and most controls were not pressed.
+- api-coins-rest, back with Node after the comparison: `POST /api/awards` and `POST /api/creators/$id/join` (coins differ from Node: find out which is right), `POST /api/profile/$id/kudos`, `DELETE /api/office-hours/bookings/$id` and `PATCH /api/requests/$id` (Rust notifies where Node does not), `POST /api/stamps` (another refusal sentence).
+- Still differing and not looked into: `GET /api/rmharks` kept answer (feed batch), `GET /api/games/library`, field order or ids in jams, lists and guides reads.
+- Not ported: follow toggle and its undo (queue jobs), profile links, creator redeem, events RSVP and updates, everything needing time zones.

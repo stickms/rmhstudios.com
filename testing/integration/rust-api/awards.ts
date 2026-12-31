@@ -123,35 +123,5 @@ export const awards: Domain = {
       ],
       before: reset,
     },
-    {
-      endpoint: 'POST /api/awards',
-      paths: ['/api/awards'],
-      bodies: (world) => {
-        const good = { awardId: 'bronze', entityType: 'rmhark', entityId: id(world, 'mine') };
-        return [
-          good,
-          { ...good, anonymous: true },
-          { ...good, awardId: 'gold' },
-          { ...good, awardId: 'tin' },
-          { ...good, entityId: 'nothing' },
-          { ...good, entityId: id(world, 'theirs') },
-          { ...good, entityType: 'guide' },
-          { ...good, entityType: 'x' },
-          { ...good, anonymous: 'yes' },
-          {},
-        ];
-      },
-      before: purse,
-      rows: spent,
-    },
-    {
-      endpoint: 'POST /api/awards',
-      paths: ['/api/awards'],
-      bodies: (world) => [{ awardId: 'bronze', entityType: 'rmhark', entityId: id(world, 'mine') }],
-      atOnce: true,
-      readers: ['other'],
-      before: purse,
-      rows: spent,
-    },
   ],
 };

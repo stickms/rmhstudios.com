@@ -16,7 +16,6 @@ use crate::valid::{self, object};
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/awards", awards).for_whom(Who::Unasked),
-        endpoint(Method::POST, "/api/awards", give).limit(Limit::new("awards", 20.0, 60_000)),
         endpoint(Method::POST, "/api/awards/$id/hide", hide)
             .limit(Limit::new("mutation:awards/:id.hide", 30.0, 60_000).by_member()),
     ]
@@ -127,6 +126,7 @@ struct Receipt {
 }
 
 /// `giveAward`.
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn give(ctx: Ctx, gift: Gift) -> Result<Json<Receipt>, Fail> {
     let me = ctx.me()?.id.clone();
     let refused = |status, error| Fail::from(Reply::error(status, error));

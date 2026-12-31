@@ -120,7 +120,7 @@ async fn delete(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let sql = r#"delete from community_recurring_thread where id = $1 and "communityId" = $2 returning title"#;
     let Some(row) = tx.one("communityRecurringThread.delete", sql, &[&id, &community.id]).await? else {
         // The threads' own code, not one of the site's.
-        let body = serde_json::json!({ "error": "Not found", "code": "not_found" });
+        let body = Missing { error: "Not found", code: "not_found" };
         return Err(Reply::json(&body)?.status(http::StatusCode::NOT_FOUND).into());
     };
     let title: String = row.try_get(0)?;
@@ -128,4 +128,10 @@ async fn delete(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     guard::log(&tx, &community.id, &me, "recurring_deleted", "recurring", &id, Some(detail)).await?;
     tx.commit().await?;
     Reply::json(&Done { success: true })
+}
+
+#[derive(serde::Serialize)]
+struct Missing {
+    error: &'static str,
+    code: &'static str,
 }

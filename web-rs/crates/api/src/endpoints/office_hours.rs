@@ -13,7 +13,7 @@ use crate::cache::Keep;
 use crate::endpoint::{Cached, Ctx, Endpoint, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::At;
-use crate::limit::{READ, WRITE};
+use crate::limit::READ;
 use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::reply::Reply;
@@ -27,7 +27,6 @@ pub fn endpoints() -> Vec<Endpoint> {
             .cached(Cached::public(60).shared(60).stale(300))
             .not_micro(),
         endpoint(Method::GET, "/api/office-hours/bookings/$id/ics", ics).limit(READ),
-        endpoint(Method::DELETE, "/api/office-hours/bookings/$id", cancel).limit(WRITE),
     ]
 }
 
@@ -269,6 +268,7 @@ async fn ics(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
 }
 
 /// `cancelBooking`: the host or the guest, and the other is told.
+#[allow(dead_code)] // Node answers this one for now (docs/port-left).
 async fn cancel(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let me = &ctx.me()?.id;
     let booking = ctx.param("id");

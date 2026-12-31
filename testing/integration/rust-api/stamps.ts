@@ -132,31 +132,6 @@ export const stamps: Domain = {
       rows,
     },
     {
-      endpoint: "POST /api/stamps",
-      paths: ["/api/stamps"],
-      headers: () => [FORM],
-      bodies: [
-        form({ image: png(88, 31), name: "  Made é  " }),
-        form({ image: png(200, 31), name: "Made" }),
-        form({ image: png(8, 8), name: "Made" }),
-        form({ image: Buffer.from("no picture"), name: "Made" }),
-        form({ image: Buffer.alloc(97 * 1024), name: "Made" }),
-        form({ image: Buffer.alloc(200 * 1024), name: "Made" }),
-        form({ image: png(88, 31), name: "x".repeat(41) }),
-        form({ image: png(88, 31) }),
-        form({ image: "text", name: "Made" }),
-      ],
-      before: reset,
-      // The file's name holds the moment.
-      unstable: ["imageUrl"],
-      rows: (world) => [
-        {
-          text: 'select "creatorId", name, width, height from stamp where "creatorId" = any($1) and name like \'Made%\' order by 1, 2',
-          values: [Object.values(world.ids)],
-        },
-      ],
-    },
-    {
       endpoint: "DELETE /api/stamps/$id",
       paths: (world) => [
         `/api/stamps/${id(world, "doomed")}`,

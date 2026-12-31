@@ -101,7 +101,7 @@ async fn updates(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let event = ctx.param("id").to_owned();
     if !may_view(&ctx, &event, viewer.as_deref()).await? {
         // Node says "Not found" here, not the code's own sentence.
-        let body = serde_json::json!({ "error": "Not found", "code": "NOT_FOUND" });
+        let body = Missing { error: "Not found", code: "NOT_FOUND" };
         return Err(Reply::json(&body)?.status(http::StatusCode::NOT_FOUND).into());
     }
     let sql = r#"select id, "occurrenceAt", body, "createdAt", "authorId" from event_update
@@ -551,4 +551,10 @@ async fn respond_cohost(ctx: Ctx, Answer(accept): Answer) -> Result<Reply, Fail>
         accept: bool,
     }
     Reply::json(&Answered { success: true, accept })
+}
+
+#[derive(serde::Serialize)]
+struct Missing {
+    error: &'static str,
+    code: &'static str,
 }
