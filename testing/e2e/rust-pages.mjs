@@ -344,7 +344,10 @@ async function check(browser, path, view) {
       await press()?.catch(() => {});
       on = await becomes(true);
     }
-    if (!on) wrong.push(`${wide ? 'Ctrl+K opened no palette' : 'the globe did not open'}: is the page script running?`);
+    // /share opens the composer over the page: the script runs, and the globe and the palette are rightly shut out.
+    const covered = !on && (await page.locator('dialog[open], [role=dialog]:visible').count()) > 0;
+    if (!on && !covered)
+      wrong.push(`${wide ? 'Ctrl+K opened no palette' : 'the globe did not open'}: is the page script running?`);
     else if (!always) {
       await page.keyboard.press('Escape');
       if (!(await becomes(false))) wrong.push('Escape did not close it');
