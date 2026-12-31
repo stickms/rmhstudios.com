@@ -14,6 +14,7 @@ pub mod compress;
 pub mod cursor;
 pub mod days;
 pub mod db;
+pub mod discord;
 pub mod endpoint;
 pub mod endpoints;
 pub mod entitle;
@@ -43,9 +44,11 @@ pub mod restrictions;
 pub mod safe_fetch;
 pub mod session;
 pub mod sniff;
+pub mod steam;
 pub mod storage;
 pub mod stream;
 pub mod time_cursor;
+pub mod unfurl;
 pub mod upsert;
 pub mod valid;
 pub mod video;
@@ -430,12 +433,17 @@ impl Api {
             let kept = if headers.contains_key(header::ETAG) { "private, no-cache" } else { "private, no-store" };
             headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(kept));
         }
+        // A file that sandboxes itself carries its whole policy, and Node adds `nosniff` alone (`carriesFramePolicy`).
+        let framed = headers
+            .get(header::CONTENT_SECURITY_POLICY)
+            .and_then(|policy| policy.to_str().ok())
+            .is_some_and(|policy| policy.split(';').any(|part| part.split_whitespace().next() == Some("sandbox")));
         for (name, value) in &self.security {
-            if !headers.contains_key(name) {
+            if !headers.contains_key(name) && (!framed || name == header::X_CONTENT_TYPE_OPTIONS) {
                 headers.insert(name, value.clone());
             }
         }
-        if https && !headers.contains_key(header::STRICT_TRANSPORT_SECURITY) {
+        if https && !framed && !headers.contains_key(header::STRICT_TRANSPORT_SECURITY) {
             let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
             headers.insert(header::STRICT_TRANSPORT_SECURITY, year);
         }

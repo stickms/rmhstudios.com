@@ -163,9 +163,6 @@ async fn checked(world: &World, url: &str, options: &Options<'_>) -> Result<(Url
     if !url.username().is_empty() || url.password().is_some() {
         return Err(ssrf("Invalid URL"));
     }
-    if url.port().is_some_and(|port| BAD_PORTS.contains(&port)) {
-        return Err(Refused::Failed("bad port".to_owned()));
-    }
     let address = match url.host() {
         Some(Host::Ipv4(ip)) if private_v4(ip) => return Err(ssrf("Disallowed IP address")),
         Some(Host::Ipv4(ip)) => IpAddr::V4(ip),
@@ -180,6 +177,10 @@ async fn checked(world: &World, url: &str, options: &Options<'_>) -> Result<(Url
             first
         }
     };
+    // `fetch` refuses these after the guard, so an inner address is refused as one first.
+    if url.port().is_some_and(|port| BAD_PORTS.contains(&port)) {
+        return Err(Refused::Failed("bad port".to_owned()));
+    }
     Ok((url, address))
 }
 

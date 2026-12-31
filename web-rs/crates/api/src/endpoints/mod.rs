@@ -39,6 +39,7 @@ mod admin_records;
 mod admin_rideshare;
 mod admin_stories;
 mod admin_sweeps;
+mod admin_uploads;
 mod admin_webhooks;
 mod altair;
 mod arcade;
@@ -91,6 +92,7 @@ mod med_member;
 mod med_public;
 mod med_release;
 mod med_secondaries;
+mod media_files;
 mod member_safety;
 mod messages;
 mod mutes;
@@ -98,6 +100,7 @@ mod neon_driftway;
 mod news;
 mod nightrail;
 mod notifications;
+mod outside;
 mod personas;
 mod planner;
 mod playlists;
@@ -143,6 +146,7 @@ mod timeline;
 mod today;
 mod tournaments;
 mod tube;
+mod uploads;
 mod vega;
 mod versecraft;
 mod vibe;
@@ -201,6 +205,7 @@ pub fn all() -> Vec<Endpoint> {
         activity::endpoints(),
         blog::endpoints(),
         build_talk::endpoints(),
+        admin_uploads::endpoints(),
         builds::endpoints(),
         calls::endpoints(),
         communities::endpoints(),
@@ -245,6 +250,7 @@ pub fn all() -> Vec<Endpoint> {
         med_secondaries::endpoints(),
         med_public::endpoints(),
         member_safety::endpoints(),
+        media_files::endpoints(),
         messages::endpoints(),
         neon_driftway::endpoints(),
         mutes::endpoints(),
@@ -253,6 +259,7 @@ pub fn all() -> Vec<Endpoint> {
         notifications::endpoints(),
         playlists::endpoints(),
         personas::endpoints(),
+        outside::endpoints(),
         post::endpoints(),
         post_actions::endpoints(),
         post_extras::endpoints(),
@@ -293,6 +300,7 @@ pub fn all() -> Vec<Endpoint> {
         today::endpoints(),
         versecraft::endpoints(),
         vibe::endpoints(),
+        uploads::endpoints(),
         viewer::endpoints(),
         void_breaker::endpoints(),
         waiting::endpoints(),
