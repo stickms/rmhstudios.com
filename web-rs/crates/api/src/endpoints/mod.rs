@@ -6,19 +6,35 @@ mod account;
 mod achievements;
 mod activity;
 mod admin;
+mod admin_actions;
+mod admin_albums;
 mod admin_appeals;
+mod admin_bots;
 mod admin_canvas;
+mod admin_census;
+mod admin_coins;
 mod admin_communities;
 mod admin_content;
 mod admin_delight;
+mod admin_desk;
+mod admin_desk_ops;
 mod admin_feedback;
 mod admin_flags;
 mod admin_insights;
+mod admin_jobs;
+mod admin_library;
+mod admin_lookup;
+mod admin_medschools;
+mod admin_members;
+mod admin_misc;
 mod admin_notes;
 mod admin_outbox;
+mod admin_reads;
 mod admin_records;
 mod admin_rideshare;
 mod admin_stories;
+mod admin_sweeps;
+mod admin_webhooks;
 mod altair;
 mod arcade;
 mod battlepass;
@@ -70,6 +86,7 @@ mod med_member;
 mod med_public;
 mod med_release;
 mod med_secondaries;
+mod member_safety;
 mod messages;
 mod mutes;
 mod neon_driftway;
@@ -94,6 +111,7 @@ mod recipes;
 mod referrals;
 mod reminders;
 mod removal;
+mod removals;
 mod research;
 mod review;
 mod rmhcharacters;
@@ -130,7 +148,15 @@ mod wheel;
 
 /// Written, and not compared with Node yet: **Node goes on answering them**. A line goes when its cases pass
 /// (testing/integration/rust-api). Nothing that is written is live before that.
-const UNPROVEN: &[&str] = &[];
+const UNPROVEN: &[&str] = &[
+    "POST /api/admin/emoji-packs/$id",
+    "POST /api/admin/appeals/$id",
+    "PATCH /api/admin/api-keys/$id",
+    "POST /api/admin/communities/$slug/delist",
+    "PUT /api/admin/communities/$slug/owner",
+    "PATCH /api/admin/feedback/$id",
+    "POST /api/admin/daily-puzzles/review",
+];
 mod wishlist;
 mod wrapped;
 
@@ -140,19 +166,35 @@ pub fn all() -> Vec<Endpoint> {
         books::endpoints(),
         account::endpoints(),
         admin::endpoints(),
+        admin_actions::endpoints(),
+        admin_albums::endpoints(),
         admin_appeals::endpoints(),
+        admin_bots::endpoints(),
+        admin_census::endpoints(),
         admin_canvas::endpoints(),
+        admin_coins::endpoints(),
         admin_communities::endpoints(),
         admin_content::endpoints(),
         admin_delight::endpoints(),
+        admin_medschools::endpoints(),
+        admin_library::endpoints(),
+        admin_lookup::endpoints(),
+        admin_desk_ops::endpoints(),
         admin_feedback::endpoints(),
         admin_flags::endpoints(),
         admin_insights::endpoints(),
+        admin_jobs::endpoints(),
+        admin_desk::endpoints(),
+        admin_misc::endpoints(),
+        admin_members::endpoints(),
         admin_notes::endpoints(),
         admin_outbox::endpoints(),
+        admin_reads::endpoints(),
         admin_records::endpoints(),
         admin_rideshare::endpoints(),
         admin_stories::endpoints(),
+        admin_sweeps::endpoints(),
+        admin_webhooks::endpoints(),
         bookmarks::endpoints(),
         activity::endpoints(),
         blog::endpoints(),
@@ -200,6 +242,7 @@ pub fn all() -> Vec<Endpoint> {
         med_insight::endpoints(),
         med_secondaries::endpoints(),
         med_public::endpoints(),
+        member_safety::endpoints(),
         messages::endpoints(),
         neon_driftway::endpoints(),
         mutes::endpoints(),
@@ -225,6 +268,7 @@ pub fn all() -> Vec<Endpoint> {
         reminders::endpoints(),
         removal::endpoints(),
         rmhcharacters::endpoints(),
+        removals::endpoints(),
         saves::endpoints(),
         scheduled::endpoints(),
         search::endpoints(),

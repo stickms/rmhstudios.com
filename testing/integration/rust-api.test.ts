@@ -8,7 +8,7 @@
  * forged, old or of a session that has ended, requests another site had a browser send, bodies that are no JSON or too
  * long, and more requests than its limit allows.
  *
- * `RUST_API=<part of an endpoint's name>` runs only those, and `RUST_API_PART=2/4` every fourth from the second: with a
+ * `RUST_API=<part of an endpoint's name>[,<another>]` runs only those, and `RUST_API_PART=2/4` every fourth from the second: with a
  * database, a Redis and servers for each part, four of them are done in a quarter of the time.
  */
 import { createHmac } from 'node:crypto';
@@ -56,7 +56,7 @@ const part = /^(\d+)\/(\d+)$/.exec(process.env.RUST_API_PART ?? '');
 const cases = domains
   .flatMap((domain) => domain.cases)
   .filter((one) => !UNPROVEN.includes(one.endpoint))
-  .filter((one) => !only || one.endpoint.includes(only))
+  .filter((one) => !only || only.split(',').some((name) => one.endpoint.includes(name)))
   .filter((_, at) => !part || at % Number(part[2]) === Number(part[1]) - 1);
 
 const READERS: ReaderName[] = ['nobody', 'member', 'other', 'admin', 'banned'];

@@ -56,6 +56,8 @@ import { ASSIST_CAPABLE } from '@/lib/game/assist';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
 import { NOTICE_TEMPLATES } from '@/lib/notifications/notice-keys';
 import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
+import { COIN_FLOWS, supplyShape } from '@/lib/economy/flows';
+import { isTrackableTitle } from '@/lib/games/route-match';
 import { BUSINESS_IDS } from '@/lib/businesses';
 import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
 import { GAME_SCORE_RULES } from '@/lib/game/registry';
@@ -66,6 +68,8 @@ import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
 import { BUILTIN_QOTD_PROMPTS } from '@/lib/posts-plus/qotd-builtin';
 import { QUESTS } from '@/lib/quests/catalog';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
+import { METRIC_ALARMS } from '@/lib/ops/alarm-rules';
+import { REPORT_ENTITY_TYPES } from '@/lib/moderation/report-constants';
 import { cardName, SET_SIZE } from '@/lib/cards/cards';
 import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
 import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
@@ -490,6 +494,8 @@ const bridge = {
     announcements: announcements(),
     postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
+    alarms: METRIC_ALARMS,
+    reportKinds: REPORT_ENTITY_TYPES,
     shop: SHOP_ITEMS,
     themes: {
       official: Object.fromEntries(Object.keys(OFFICIAL_SITE_THEMES).map((id) => [id, officialThemeView(id)])),
@@ -523,6 +529,13 @@ const bridge = {
     zones: zones(),
     diacritics: diacritics(),
     med: medSchools(),
+    // What the desk's economy page and census name (lib/economy/flows.ts, `catalogue` in lib/admin/census.server.ts).
+    coinFlows: COIN_FLOWS,
+    supplyShape: supplyShape(),
+    censusCatalogue: [
+      ...catalogGames.map((g) => ({ id: g.id, title: g.title, kind: 'game', href: g.href })),
+      ...catalogApps.map((a) => ({ id: a.id, title: a.title, kind: 'app', href: a.href })),
+    ].map((e) => ({ ...e, tracked: isTrackableTitle(e.id) })),
     notices: NOTICE_TEMPLATES,
   },
   catalogs: catalogs(),

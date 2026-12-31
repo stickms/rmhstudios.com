@@ -148,6 +148,10 @@ pub struct Build {
     pub cdn: String,
     /// The stylesheet and the Latin file of each typeface, by its id.
     pub faces: HashMap<String, Face>,
+    /// The metric alarm rules of `lib/ops/alarm-rules.ts`.
+    pub alarms: Vec<js::Json>,
+    /// `REPORT_ENTITY_TYPES`: the kinds of thing a report can be of.
+    pub report_kinds: Vec<String>,
     /// Everything the shop sells.
     pub shop: catalog::Shop,
     pub themes: catalog::Themes,
@@ -157,6 +161,11 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+    /// Every way a coin enters or leaves the economy, and how many of each shape.
+    pub coin_flows: js::Json,
+    pub supply_shape: js::Json,
+    /// The games and apps a census counts: id, title, kind, href and whether playtime is tracked.
+    pub census_catalogue: Vec<js::Json>,
     /// The English of the site's own notices, by their keys (`NOTICE_TEMPLATES`).
     pub notices: HashMap<String, String>,
 }

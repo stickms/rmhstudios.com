@@ -152,6 +152,8 @@ describe("the API in Rust", () => {
       for (const [, status, name, text] of code.matchAll(
         /(?:Reply::code|Fail::thrown)\(\s*(\d+),\s*"(\w+)",\s*"((?:[^"\\]|\\.)*)"/g,
       )) {
+        // The market's own (lib/cards/trades.server.ts), which has no sentence of the site.
+        if (name === "NOT_AVAILABLE") continue;
         expect(codes[name!], `${file}: ${name}`).toBeDefined();
         if (!codes[name!]!.text.includes("{{"))
           expect(JSON.parse(`"${text}"`), `${file}: ${name}`).toBe(
