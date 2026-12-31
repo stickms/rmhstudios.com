@@ -8,7 +8,7 @@ use serde::Serialize;
 use tokio_postgres::Row;
 
 use crate::db::Sql;
-use crate::endpoint::{Ctx, Endpoint, Query, Who, endpoint};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, DAY};
 use crate::limit::READ;
@@ -197,8 +197,7 @@ fn replace_credentials(text: &str) -> String {
             let after = &rest[named..];
             let value = after.trim_start_matches(js::is_space);
             let spaces = after.len() - value.len();
-            let length =
-                value.bytes().take_while(|b| b.is_ascii_alphanumeric() || b"._~+/=-".contains(b)).count();
+            let length = value.bytes().take_while(|b| b.is_ascii_alphanumeric() || b"._~+/=-".contains(b)).count();
             if spaces > 0 && length >= 6 {
                 out.push_str(&rest[..named]);
                 out.push(' ');
@@ -266,9 +265,8 @@ fn error_text(text: &str, url: &str) -> String {
     usable.sort_by_key(|piece| std::cmp::Reverse(js::len(piece)));
     let mut out = text.to_owned();
     for piece in &usable {
-        out = replace_piece(&out, piece, |found| {
-            if starts(found, "http").is_some() { "\u{0}U\u{0}" } else { REDACTED }
-        });
+        out =
+            replace_piece(&out, piece, |found| if starts(found, "http").is_some() { "\u{0}U\u{0}" } else { REDACTED });
     }
     let own = redact_url(url).unwrap_or_else(|| REDACTED.to_owned());
     out = out.replace("\u{0}U\u{0}", &own);
@@ -358,33 +356,45 @@ struct Page {
     next_cursor: Option<String>,
 }
 
-async fn list(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
-    let bad = || Ok(Reply::error(400, "Invalid query"));
-    let filter = query.last("filter");
-    if filter.is_some_and(|filter| !["failing", "auto_disabled", "admin_disabled", "all"].contains(&filter)) {
-        return bad();
+struct Filters {
+    filter: Option<String>,
+    owner: Option<String>,
+    host: Option<String>,
+    cursor: Option<(At, String)>,
+}
+
+impl Input for Filters {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let query = given.query;
+        let filter = query.one_of("filter", &["failing", "auto_disabled", "admin_disabled", "all"])?;
+        let owner = query.trimmed("owner", 0..=40)?;
+        if owner.is_some_and(|owner| {
+            let bare = owner.strip_prefix('@').unwrap_or(owner);
+            !bare.bytes().all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
+        }) {
+            return Err(Invalid::Query);
+        }
+        let host = query.trimmed("host", 0..=253)?;
+        if host.is_some_and(|host| host.chars().any(|c| js::is_space(c) || "/?#@:".contains(c))) {
+            return Err(Invalid::Query);
+        }
+        let cursor = match query.last("cursor") {
+            None => None,
+            Some(cursor) => Some(cursor_of(cursor).ok_or(Invalid::Query)?),
+        };
+        Ok(Filters {
+            filter: filter.map(str::to_owned),
+            owner: owner.map(str::to_owned),
+            host: host.map(str::to_owned),
+            cursor,
+        })
     }
-    let owner = query.last("owner").map(js::trim);
-    if owner.is_some_and(|owner| {
-        let bare = owner.strip_prefix('@').unwrap_or(owner);
-        js::len(owner) > 40 || !bare.bytes().all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
-    }) {
-        return bad();
-    }
-    let host = query.last("host").map(js::trim);
-    if host.is_some_and(|host| js::len(host) > 253 || host.chars().any(|c| js::is_space(c) || "/?#@:".contains(c))) {
-        return bad();
-    }
-    let cursor = match query.last("cursor") {
-        None => None,
-        Some(cursor) => match cursor_of(cursor) {
-            Some(cursor) => Some(cursor),
-            None => return bad(),
-        },
-    };
+}
+
+async fn list(ctx: Ctx, Filters { filter, owner, host, cursor }: Filters) -> Result<Reply, Fail> {
     let mut sql = Sql::new(SELECT);
     sql.push(" where true");
-    match filter {
+    match filter.as_deref() {
         Some("failing") => {
             sql.push(r#" and w."failureCount" > 0"#);
         }
@@ -399,11 +409,13 @@ async fn list(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
         }
         _ => {}
     }
-    if let Some(handle) = owner.map(|owner| owner.strip_prefix('@').unwrap_or(owner)).filter(|h| !h.is_empty()) {
+    if let Some(handle) =
+        owner.as_deref().map(|owner| owner.strip_prefix('@').unwrap_or(owner)).filter(|h| !h.is_empty())
+    {
         let handle = sql.arg(handle.to_owned());
         sql.push(&format!(" and u.handle ilike {handle}"));
     }
-    if let Some(host) = host.map(str::to_lowercase).filter(|host| !host.is_empty()) {
+    if let Some(host) = host.as_deref().map(str::to_lowercase).filter(|host| !host.is_empty()) {
         if host.contains('\\') {
             sql.push(" and false");
         } else {

@@ -5,9 +5,9 @@ use http::Method;
 use serde::Serialize;
 
 use crate::db::Sql;
-use crate::endpoint::{Ctx, Endpoint, Query, Who, endpoint};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
-use crate::js::{self, At};
+use crate::js::At;
 use crate::limit::READ;
 use crate::reply::Reply;
 
@@ -47,11 +47,15 @@ struct Sweeps {
     sweeps: Vec<Sweep>,
 }
 
-async fn list(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
-    let subject = query.last("subject").map(js::trim);
-    if subject.is_some_and(|subject| !(1..=40).contains(&js::len(subject))) {
-        return Ok(Reply::error(400, "Invalid query"));
+struct Of(Option<String>);
+
+impl Input for Of {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Of(given.query.trimmed("subject", 1..=40)?.map(str::to_owned)))
     }
+}
+
+async fn list(ctx: Ctx, Of(subject): Of) -> Result<Reply, Fail> {
     let mut sql = Sql::new(
         r#"select w.id, w."subjectId", coalesce(s.name, s.handle, s.username, ''), w."adminId",
             coalesce(a.name, a.handle, a.username, ''), w."windowFrom", w."windowTo", w."includePosts",
@@ -61,7 +65,7 @@ async fn list(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
             where w.status <> 'PREVIEW'"#,
     );
     if let Some(subject) = subject {
-        let subject = sql.arg(subject.to_owned());
+        let subject = sql.arg(subject);
         sql.push(&format!(r#" and w."subjectId" = {subject}"#));
     }
     sql.push(r#" order by w."createdAt" desc, w.id limit 50"#);

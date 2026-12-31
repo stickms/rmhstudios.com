@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use http::Method;
 use serde::Serialize;
 
-use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Query, Who, endpoint};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{At, DAY};
 use crate::limit::{READ, WRITE};
@@ -25,7 +25,11 @@ pub fn endpoints() -> Vec<Endpoint> {
 const WINDOW: i64 = 14 * DAY;
 
 /// `removedItemTitles`: by `type:id`. With an author, only their own things are named.
-async fn titles(ctx: &Ctx, targets: &[(String, String)], author: Option<&str>) -> Result<HashMap<String, String>, Fail> {
+async fn titles(
+    ctx: &Ctx,
+    targets: &[(String, String)],
+    author: Option<&str>,
+) -> Result<HashMap<String, String>, Fail> {
     const TABLES: [(&str, &str, &str, &str); 9] = [
         ("study-deck", "flashcard_deck", "title", "userId"),
         ("persona", "ai_persona", "name", "ownerId"),
@@ -39,8 +43,7 @@ async fn titles(ctx: &Ctx, targets: &[(String, String)], author: Option<&str>) -
     ];
     let mut out = HashMap::new();
     for (kind, table, column, owner) in TABLES {
-        let ids: Vec<&str> =
-            targets.iter().filter(|(known, _)| known == kind).map(|(_, id)| id.as_str()).collect();
+        let ids: Vec<&str> = targets.iter().filter(|(known, _)| known == kind).map(|(_, id)| id.as_str()).collect();
         if ids.is_empty() {
             continue;
         }
@@ -207,11 +210,15 @@ struct Reviews {
     counts: Counts,
 }
 
-async fn reviews(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
-    let status = query.last("status");
-    if status.is_some_and(|status| status != "pending" && status != "decided") {
-        return Ok(Reply::error(400, "Invalid query"));
+struct Tab(Option<&'static str>);
+
+impl Input for Tab {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Tab(given.query.one_of("status", &["pending", "decided"])?))
     }
+}
+
+async fn reviews(ctx: Ctx, Tab(status): Tab) -> Result<Reply, Fail> {
     let (decided, order) = match status {
         Some("decided") => ("is not null", r#"r."reviewDecidedAt" desc"#),
         _ => ("is null", r#"r."reviewRequestedAt""#),
