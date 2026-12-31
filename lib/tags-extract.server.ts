@@ -19,6 +19,16 @@ type Tx = Db.Tx;
 const TAG_RE = /#([\p{L}\p{N}_]{1,64})/gu;
 const MAX_TAGS_PER_POST = 10;
 
+/** The characters a tag can have, 64 of them at most. A letter of two units is never cut in half. */
+export function tagCharacters(raw: string): string {
+  return raw
+    .replace(/^#+/, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}_]/gu, '')
+    .slice(0, 64)
+    .replace(/[\uD800-\uDBFF]$/, '');
+}
+
 /**
  * Fold one raw tag string into exactly the form stored in the hashtag table, or
  * `''` when nothing usable is left.
@@ -30,11 +40,7 @@ const MAX_TAGS_PER_POST = 10;
  * normalizer the two paths drift and the tag feed splits in half.
  */
 export function normalizeTag(raw: string): string {
-  const tag = raw
-    .replace(/^#+/, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}_]/gu, '')
-    .slice(0, 64);
+  const tag = tagCharacters(raw);
   // Pure-number tags are dropped by `extractHashtags` too — not topical.
   return /^\d+$/.test(tag) ? '' : tag;
 }

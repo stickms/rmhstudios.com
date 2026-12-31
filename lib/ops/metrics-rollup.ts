@@ -133,8 +133,8 @@ export function rollup(
     const nextHist: Record<string, HistogramData> = {};
     const nextCount: Record<string, number> = {};
 
-    // Routes → http.latency / http.5xx_pct per group (web only: hubs serve sockets).
-    if (s.service === 'web') {
+    // Routes → http.latency / http.5xx_pct per group (Node's and Rust's: hubs serve sockets).
+    if (s.service === 'web' || s.service === 'web-rs') {
       for (const r of s.routes ?? []) {
         const group = routeGroup(r.route);
         if (!group) continue;
