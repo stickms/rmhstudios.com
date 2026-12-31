@@ -308,6 +308,11 @@ impl Player {
         value
     }
 
+    /// `hook_weapon` for a weapon that is only remembered: its attributes, then what is worn.
+    pub fn hook_attributes(&self, weapon: &AttributeSet, class: &str, value: f64) -> f64 {
+        self.worn_attributes.iter().fold(weapon.apply(class, value), |v, a| a.apply(class, v))
+    }
+
     pub fn do_animation_event(&mut self, event: i32) {
         self.anim_event = event;
         self.anim_event_seq = (self.anim_event_seq + 1) & 255;

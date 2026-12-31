@@ -154,6 +154,9 @@ pub struct TfState {
     /// The Loose Cannon's lit fuse, and whom its balls pushed (victim, until when).
     pub detonate_time: f64,
     pub donks: Vec<(i32, f64)>,
+    /// The Dragon's Fury's pressure, 0 to 100, and how fast it comes back.
+    pub pressure: f64,
+    pub recharge_scale: f64,
     /// The lunch box last thrown.
     pub thrown_kit: i32,
     /// The category of the sound last asked for.
@@ -251,6 +254,8 @@ impl Default for TfState {
             last_extinguish_time: 0.0,
             detonate_time: 0.0,
             donks: Vec::new(),
+            pressure: 100.0,
+            recharge_scale: 1.0,
             thrown_kit: NO_ENTITY,
             sound_cur: "",
             charged_damage: 0.0,
@@ -403,7 +408,7 @@ impl Weapon {
                 Kind::Sniper => Some(NetValue::Num(s.zoomed_at)),
                 Kind::Medigun => Some(NetValue::Num(s.release_started_at)),
                 Kind::InvisWatch => Some(NetValue::Num(s.prev_health)),
-                Kind::Flamethrower => Some(NetValue::Num(s.next_attack_anim)),
+                Kind::Flamethrower | Kind::DragonsFury => Some(NetValue::Num(s.next_attack_anim)),
                 Kind::DisguiseKit => Some(NetValue::Num(f64::from(spy.desired_disguise_target))),
                 _ => None,
             };
@@ -430,7 +435,14 @@ impl Weapon {
         if name == "aux5" && self.kind == Kind::DisguiseKit {
             return Some(NetValue::Num(pair(spy.last_disguise_team, spy.last_disguise_class)));
         }
-        if self.kind == Kind::Flamethrower {
+        if self.kind == Kind::DragonsFury {
+            match name {
+                "aux1" => return Some(NetValue::Num(s.pressure)),
+                "aux2" => return Some(NetValue::Num(s.recharge_scale)),
+                _ => {}
+            }
+        }
+        if matches!(self.kind, Kind::Flamethrower | Kind::DragonsFury) {
             match name {
                 "aux5" => return Some(NetValue::Num(flag(s.crit_fire) + 2.0 * flag(s.fired_both))),
                 "aux6" => return Some(NetValue::Num(s.secondary_anim_time)),
@@ -439,7 +451,9 @@ impl Weapon {
             }
         }
         let aux: [f64; 4] = match self.kind {
-            Kind::Flamethrower => [f64::from(s.weapon_state), s.start_firing_time, s.min_burst_time, s.ammo_remainder],
+            Kind::Flamethrower | Kind::DragonsFury => {
+                [f64::from(s.weapon_state), s.start_firing_time, s.min_burst_time, s.ammo_remainder]
+            }
             Kind::InvisWatch => [
                 spy.invis_change_complete_time,
                 spy.stealth_no_attack_expire,

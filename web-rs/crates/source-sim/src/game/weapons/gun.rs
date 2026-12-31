@@ -365,8 +365,9 @@ fn fire_arrow(cx: &mut Cx, name: &str) -> Option<i32> {
 /// CTFWeaponBaseGun::FireEnergyBall: from (23.5, −8, −3), traced back to the eye.
 fn fire_energy(cx: &mut Cx, ring: bool) -> Option<i32> {
     let charged = cx.kind() == Kind::ParticleCannon && cx.x().tf.charged_shot;
-    if charged {
-        cx.weapon_sound("special2");
+    // The Cow Mangler has no crit sound of its own.
+    if cx.kind() == Kind::ParticleCannon {
+        cx.weapon_sound(if charged { "special2" } else { "single_shot" });
     } else {
         shoot_sound(cx);
     }
@@ -509,7 +510,7 @@ pub(super) fn fire_pipe(cx: &mut Cx) -> Option<i32> {
     launch(cx, classname, back.end_pos, angles, velocity, extra)
 }
 
-fn muzzle_flash(cx: &mut Cx) {
+pub(super) fn muzzle_flash(cx: &mut Cx) {
     let Some(system) = cx.script().and_then(|s| s.muzzle_flash_particle.clone()).filter(|s| !s.is_empty()) else {
         return;
     };

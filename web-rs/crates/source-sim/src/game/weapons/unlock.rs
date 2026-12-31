@@ -23,6 +23,7 @@ const CLEAVER_RECHARGE_TIME: f64 = 5.1;
 const JAR_TOSS_DELAY: f64 = 0.1;
 const EMPTY_SWITCH_DELAY: f64 = 0.3;
 const BUFF_HORN_DELAY: f64 = 0.22;
+const VM_SECONDARYATTACK: i32 = 4;
 const BUFF_HORN_SEQUENCE: f64 = 80.0 / 30.0;
 
 mod lunchbox {
@@ -43,6 +44,7 @@ pub fn own_kind(script: &str) -> Option<Kind> {
         "tf_weapon_jar" | "tf_weapon_jar_milk" | "tf_weapon_cleaver" | "tf_weapon_jar_gas" => Kind::Jar,
         "tf_weapon_flaregun" => Kind::Flare,
         "tf_weapon_cannon" => Kind::Cannon,
+        "tf_weapon_rocketlauncher_fireball" => Kind::DragonsFury,
         "tf_weapon_raygun" | "tf_weapon_drg_pomson" => Kind::Raygun,
         "tf_weapon_particle_cannon" => Kind::ParticleCannon,
         "tf_weapon_flaregun_revenge" => Kind::Manmelter,
@@ -423,7 +425,7 @@ fn sound_horn(cx: &mut Cx) {
         return;
     }
     cx.animate(PLAYERANIMEVENT_ATTACK_SECONDARY);
-    cx.send_anim(act::VM_SWINGHARD);
+    cx.send_anim(VM_SECONDARYATTACK);
     let x = cx.x();
     x.tf.horn_time = t + BUFF_HORN_DELAY;
     x.tf.raise_time = t + BUFF_HORN_SEQUENCE;

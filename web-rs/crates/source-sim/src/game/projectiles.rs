@@ -11,6 +11,7 @@ use super::items::effects;
 use super::physics::{MOVECOLLIDE_FLY_CUSTOM, ProjectileState};
 use super::projectiles_arrow::Arrow;
 use super::projectiles_energy::{EnergyBall, EnergyRing};
+use super::projectiles_fireball::Fireball;
 use super::projectiles_unlock::{Flare, GasManager, Jar};
 use super::rules::GameRules;
 use super::v::{js, remap_clamped, vector_angles};
@@ -81,6 +82,8 @@ pub struct Launcher {
     pub owner: i32,
     pub slot: usize,
     pub classname: String,
+    /// The weapon's own attributes: it may have left the slot.
+    pub attributes: super::items::attributes::AttributeSet,
 }
 
 impl Launcher {
@@ -91,12 +94,13 @@ impl Launcher {
     /// CALL_ATTRIB_HOOK on the launching weapon, while it exists.
     pub(super) fn hook(&self, w: &World, class: &str, value: f64) -> f64 {
         let Some(p) = w.tf_player(self.owner) else { return value };
-        p.weapons[self.slot].as_ref().map_or(value, |x| p.hook_weapon(x, true, class, value))
+        p.hook_attributes(&self.attributes, class, value)
     }
 }
 
 pub fn factories() -> impl Iterator<Item = (&'static str, Factory)> {
-    let list: [(&str, Factory); 17] = [
+    let list: [(&str, Factory); 18] = [
+        ("tf_projectile_balloffire", || Box::<Fireball>::default()),
         ("tf_projectile_cannonball", || Box::new(Pipebomb::cannonball())),
         ("tf_projectile_energy_ring", || Box::<EnergyRing>::default()),
         ("tf_projectile_energy_ball", || Box::<EnergyBall>::default()),
@@ -137,7 +141,8 @@ pub fn launcher_weapon(w: &World, id: i32) -> Option<(i32, usize)> {
         .or_else(|| w.class::<Flare>(id).map(|p| &p.launcher))
         .or_else(|| w.class::<Arrow>(id).map(|p| &p.launcher))
         .or_else(|| w.class::<EnergyRing>(id).map(|p| &p.launcher))
-        .or_else(|| w.class::<EnergyBall>(id).map(|p| &p.launcher))?;
+        .or_else(|| w.class::<EnergyBall>(id).map(|p| &p.launcher))
+        .or_else(|| w.class::<Fireball>(id).map(|p| &p.launcher))?;
     w.tf_player(l.owner)?.weapons.get(l.slot)?.as_ref()?;
     Some((l.owner, l.slot))
 }
@@ -157,7 +162,12 @@ pub fn spawn(w: &mut World, rules: &mut GameRules, classname: &str, launch: &Lau
         kill_icon: x.stats.kill_icon.clone(),
         ..Default::default()
     };
-    let launcher = Launcher { owner: launch.owner, slot: launch.slot, classname: x.stats.classname.clone() };
+    let launcher = Launcher {
+        owner: launch.owner,
+        slot: launch.slot,
+        classname: x.stats.classname.clone(),
+        attributes: x.attributes.clone(),
+    };
     let arrow = super::projectiles_arrow::ArrowExtra { damage_type: x.stats.damage_type, ..launch.arrow };
     let class: Box<dyn Class> = match classname {
         "tf_projectile_rocket" => {
@@ -166,6 +176,7 @@ pub fn spawn(w: &mut World, rules: &mut GameRules, classname: &str, launch: &Lau
         "tf_projectile_flare" => Box::new(Flare { state, launcher, ..Default::default() }),
         "tf_projectile_arrow" => Box::new(Arrow::new(state, launcher, arrow)),
         "tf_projectile_energy_ring" => Box::new(EnergyRing::new(state, launcher)),
+        "tf_projectile_balloffire" => Box::new(Fireball::new(state, launcher)),
         "tf_projectile_energy_ball" => Box::new(EnergyBall::new(state, launcher, launch.charged, launch.afterburn)),
         "tf_projectile_healing_bolt" => {
             Box::new(Arrow::new(ProjectileState { collide_with_teammates: true, ..state }, launcher, arrow))
@@ -1074,7 +1085,8 @@ fn take_over(w: &mut World, id: i32, by: i32, state: &mut ProjectileState, launc
     if let Ok(slot) = usize::try_from(p.active_slot)
         && let Some(x) = &p.weapons[slot]
     {
-        *launcher = Launcher { owner: by, slot, classname: x.stats.classname.clone() };
+        *launcher =
+            Launcher { owner: by, slot, classname: x.stats.classname.clone(), attributes: x.attributes.clone() };
     }
     if p.cond.crit_boosted() {
         state.crit_type = 2;

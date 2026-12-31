@@ -573,12 +573,16 @@ pub fn item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
         match cx.kind() {
             Kind::Bow => super::bow::item_post_frame(cx, cmd),
             Kind::Cannon => super::cannon::item_post_frame(cx, cmd),
+            Kind::DragonsFury => super::dragons_fury::item_post_frame(cx, cmd),
             _ => tf_item_post_frame(cx, cmd),
         }
     }
     super::energy::after_frame(cx, cmd);
     cx.check_effect_bar();
     spy_think(cx);
+    if cx.kind() == Kind::DragonsFury {
+        super::dragons_fury::update_pressure(cx);
+    }
 }
 
 /// The watch and the kit think whether they are out or not.

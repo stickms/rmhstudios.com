@@ -5,6 +5,7 @@
 pub mod bow;
 pub mod builder;
 pub mod cannon;
+pub mod dragons_fury;
 pub mod energy;
 pub mod flamethrower;
 pub mod gun;
@@ -62,6 +63,7 @@ pub enum Kind {
     Manmelter,
     /// The Loose Cannon.
     Cannon,
+    DragonsFury,
 }
 
 impl Kind {
@@ -219,6 +221,9 @@ pub fn item_holster_frame(w: &mut World, rules: &mut GameRules, id: i32, slot: u
     } else if !cx.kind().is_base() {
         unlock::item_holster_frame(&mut cx);
     }
+    if cx.kind() == Kind::DragonsFury {
+        dragons_fury::update_pressure(&mut cx);
+    }
 }
 
 /// `Weapon::deploy`.
@@ -256,7 +261,7 @@ pub fn can_holster(w: &World, id: i32, slot: usize) -> bool {
 pub fn loop_sound<'a>(x: &'a Weapon, ammo: &[i32]) -> &'a str {
     match x.kind {
         Kind::Minigun => x.sound_name(minigun::loop_category(x.tf.weapon_state, x.tf.crit_shot)).unwrap_or(""),
-        Kind::Flamethrower => {
+        Kind::Flamethrower | Kind::DragonsFury => {
             let loaded = ammo.get(x.stats.ammo_type).is_some_and(|&a| a > 0);
             x.sound_name(flamethrower::loop_category(x.tf.weapon_state, x.tf.crit_fire, loaded)).unwrap_or("")
         }
@@ -276,7 +281,7 @@ pub fn holster(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
         Kind::Minigun => minigun::holster(&mut cx),
         Kind::Sniper => sniper::holster(&mut cx),
         Kind::Medigun => medigun::holster(&mut cx),
-        Kind::Flamethrower => flamethrower::holster(&mut cx),
+        Kind::Flamethrower | Kind::DragonsFury => flamethrower::holster(&mut cx),
         Kind::Knife => cx.x().tf.ready_to_backstab = false,
         Kind::Builder => builder::holster(&mut cx),
         k if k.is_melee() => melee::holster(&mut cx),
@@ -310,6 +315,7 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
         Kind::Medigun => medigun::refilled(&mut cx, alive),
         Kind::InvisWatch => spy::watch_refilled(&mut cx),
         Kind::Flamethrower => flamethrower::refilled(&mut cx),
+        Kind::DragonsFury => dragons_fury::refilled(&mut cx),
         Kind::Lunchbox | Kind::Buff | Kind::Parachute | Kind::Jar | Kind::Flare => unlock::refilled(&mut cx),
         _ => {}
     }
@@ -329,7 +335,7 @@ pub fn on_owner_death(w: &mut World, rules: &mut GameRules, id: i32, slot: usize
         Kind::Minigun => minigun::owner_died(&mut cx),
         Kind::Sniper => sniper::owner_died(&mut cx),
         Kind::Medigun => medigun::owner_died(&mut cx),
-        Kind::Flamethrower => flamethrower::owner_died(&mut cx),
+        Kind::Flamethrower | Kind::DragonsFury => flamethrower::owner_died(&mut cx),
         Kind::InvisWatch => spy::watch_owner_died(&mut cx),
         Kind::DisguiseKit => spy::kit_owner_died(&mut cx),
         _ => {}

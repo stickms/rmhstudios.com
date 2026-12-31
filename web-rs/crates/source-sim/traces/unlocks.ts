@@ -26,6 +26,7 @@ const AREAS: Record<string, number[]> = {
   bows: [56, 305, 997, 40, 58, 128],
   energy: [441, 442, 588, 595, 215, 40, 39, 351],
   cannon: [996, 405, 327],
+  fury: [1178, 39, 351, 38],
 };
 AREAS.mixed = Object.values(AREAS).flat();
 

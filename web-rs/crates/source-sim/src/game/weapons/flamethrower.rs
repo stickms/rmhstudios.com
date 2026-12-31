@@ -667,7 +667,7 @@ fn flames(cx: &mut Cx) {
     });
 }
 
-fn secondary(cx: &mut Cx, cmd: &UserCmd) {
+pub(super) fn secondary(cx: &mut Cx, cmd: &UserCmd) {
     let t = cx.now();
     let x = cx.x();
     if x.next_secondary_attack > t {
