@@ -10,4 +10,6 @@ fn main() {
     build::<tables::Play>("play");
     build::<tables::Pages>("pages");
     build::<List<tables::Language>>("languages");
+    build::<tables::Words>("words");
+    build::<List<u32>>("shaped");
 }

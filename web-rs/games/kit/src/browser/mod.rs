@@ -11,7 +11,7 @@ mod tape;
 mod wake;
 
 pub use canvas::Canvas;
-pub use dom::{document, kept, now, window};
+pub use dom::{document, kept, now, on, window};
 pub use wasm_bindgen;
 pub use web_sys;
 
@@ -27,7 +27,7 @@ use web_sys::{
 
 use crate::cx::{Cx, Effect, Finger, Hands, Hub, Key, Line, Start, Touch, Turned, User};
 use crate::{Game, diff, words};
-use dom::{Real, after, on};
+use dom::{Real, after};
 
 /// What the server says about this page and its reader (`crates/server/src/play.rs`).
 #[derive(Default, Deserialize)]

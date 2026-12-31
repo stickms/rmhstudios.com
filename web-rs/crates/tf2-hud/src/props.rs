@@ -20,6 +20,9 @@ pub struct Props {
     under: Option<Box<Props>>,
 }
 
+/// More keys than any panel has. Each is looked for among all before it, and a file may be anybody's.
+const MOST: usize = 2000;
+
 fn number(value: Option<&str>, otherwise: f64) -> f64 {
     value.and_then(parse_float).unwrap_or(otherwise)
 }
@@ -29,12 +32,17 @@ fn truth(value: Option<&str>, otherwise: bool) -> bool {
 
 impl Props {
     pub fn of(node: Node, reading: Reading) -> Self {
+        Self::of_all(node.children(), reading)
+    }
+
+    /// Of entries that stand in several files, as `#base` puts them together.
+    pub fn of_all<'a>(entries: impl Iterator<Item = Node<'a>>, reading: Reading) -> Self {
         let mut own = Named::default();
-        for child in node.live(reading.env) {
+        for child in entries.filter(|child| reading.env.allows(child.cond())) {
             let Some(value) = child.value() else { continue };
             let key = child.key().to_lowercase();
             // Of two the engine reads the first.
-            if !own.has(&key) {
+            if own.len() < MOST && !own.has(&key) {
                 own.0.push((key, value.to_owned()));
             }
         }

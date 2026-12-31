@@ -1,0 +1,164 @@
+/* What every TF2 page in Rust is drawn with: the React pages' own sheet, Tailwind for the classes the Rust names, and
+   what the site's sheet gives them that this document has no other way to have. */
+@import '../../../app/app-theme-tokens.css';
+@import '../../../components/tf2-hud/tf2-hud.css';
+@source './src';
+
+@theme {
+  --breakpoint-xs: 30rem;
+}
+
+:root {
+  --site-font-body: 'TF2 Secondary', system-ui, sans-serif;
+  --site-font-display: 'TF2 Build', Impact, sans-serif;
+  --site-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease-morph: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.app-theme {
+  min-height: 100dvh;
+}
+[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
+}
+.tf2hud-theme :is(a, button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--app-accent-text);
+  outline-offset: 2px;
+}
+.tf2hud-theme [data-menu] > button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* What was waited for fades in. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+.arrive {
+  animation: arrive 0.16s ease backwards;
+}
+
+/* The line under the chosen tab moves to the next one (page/web.rs measures it). */
+.tf2hud-tabs[style] > .tf2hud-tab.tf2hud-tab[aria-selected='true'] {
+  box-shadow: none;
+}
+.tf2hud-tabs[style]::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: var(--tab-x);
+  width: var(--tab-w);
+  height: 2px;
+  background: var(--app-accent);
+  transition:
+    left 0.2s var(--ease-morph),
+    width 0.2s var(--ease-morph);
+}
+html[data-jelly-motion='still'] .arrive {
+  animation: none;
+}
+html[data-jelly-motion='still'] .tf2hud-tabs[style]::after {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-jelly-motion]) .tf2hud-tabs[style]::after {
+    transition: none;
+  }
+}
+
+/* A picture that is not there: the words behind it show. */
+img[data-gone] {
+  display: none;
+}
+img:not([data-gone]) + [data-instead] {
+  display: none;
+}
+
+/* The code pane: a clear text field over the same lines in colour (tf2-hud-editor, code.rs). */
+.tf2-code {
+  --gutter: calc(var(--digits) * 1ch + 2.25rem);
+  font-size: 12.5px;
+  line-height: 20px;
+  tab-size: 4;
+}
+.tf2-code-page {
+  width: max(100%, calc(var(--widest) * 1ch + var(--gutter) + 2ch));
+  min-height: 100%;
+}
+.tf2-code-line {
+  position: absolute;
+  inset-inline: 0;
+  height: 20px;
+  white-space: pre;
+}
+.tf2-code-here {
+  background: var(--app-accent-dim);
+}
+.tf2-code-number {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: calc(var(--gutter) - 0.75rem);
+  height: 20px;
+  margin-right: 0.75rem;
+  padding-right: 0.5rem;
+  vertical-align: top;
+  color: var(--app-text-dim);
+  background: var(--app-bg);
+  border-right: 1px solid var(--app-border);
+}
+.tf2-code [data-code-field] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0 0 0 var(--gutter);
+  font: inherit;
+  line-height: 20px;
+  tab-size: 4;
+  white-space: pre;
+  color: transparent;
+  caret-color: var(--app-text);
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+}
+.tf2-code [data-code-field]::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--app-accent) 38%, transparent);
+}
+.tf2-code:has([data-code-field]:focus-visible) {
+  outline: 2px solid var(--app-accent-text);
+  outline-offset: -2px;
+}
+.tf2-code-mark {
+  position: absolute;
+  left: calc(var(--gutter) + var(--at) * 1ch);
+  width: calc(var(--wide) * 1ch);
+  height: 20px;
+}
+.tf2-code-pair {
+  outline: 1px solid var(--app-border-bright);
+}
+.tf2-code-found {
+  background: color-mix(in srgb, var(--app-warning) 25%, transparent);
+}
+.tf2-code-now {
+  outline: 1px solid var(--app-warning);
+}
+.tf2-code-error {
+  border-bottom: 2px solid var(--app-danger);
+}
+.tf2-code-warning {
+  border-bottom: 2px dotted var(--app-warning);
+}
+.tf2-code-offers {
+  left: calc(var(--gutter) + var(--at) * 1ch);
+}

@@ -122,3 +122,14 @@ pub struct Language {
     pub id: Text,
     pub label: Text,
 }
+
+/// What a panel file is written with.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Words {
+    /// Classes, for `ControlName`.
+    pub controls: List<Text>,
+    pub properties: List<Text>,
+    /// For `textAlignment`.
+    pub alignments: List<Text>,
+}

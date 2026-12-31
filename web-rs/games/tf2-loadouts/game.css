@@ -1,0 +1,3 @@
+/* The TF2 pages' one sheet (web-rs/crates/tf2-ui), and the classes this crate names. */
+@import '../../crates/tf2-ui/tf2.css';
+@source './src';

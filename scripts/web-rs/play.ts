@@ -19,8 +19,8 @@ import { LOCALES } from '@/lib/i18n/config';
 import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
-import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
-import { noindexHead } from '@/lib/seo';
+import { breadcrumbSchema, jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { buildCanonical, buildMeta, noindexHead } from '@/lib/seo';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
 import { sharedDefine } from '../../vite.shared';
 
@@ -34,19 +34,37 @@ interface PageFile {
   /** The page's colours until its sheet draws, and the loading frame's. */
   ground: string;
   ink: string;
-  /** The faces the first screen is set in, by file name: asked for with the page. */
+  /** The faces the first screen is set in, by file name: asked for with the page. One of `public/` by its address. */
   fonts?: string[];
   /** The folder of `public/` its sounds or pictures are in, which a CDN may serve (`lib/storage/asset.ts`). */
   assets?: string;
   /** For an app that is not under `features/` yet: what its `feature.ts` would say. */
-  app?: { path: string; namespaces: string[] };
+  app?: { path: string; namespaces: string[]; /** Where its way out leads, if not to /games (rust-games.mjs). */ back?: string };
   /** Only members are drawn it; anybody else gets React's, which sends them to sign in. */
   members?: boolean;
   /**
    * The addresses drawn, for one with several (`$x` stands for a segment); all others are React's. `noindex` is the
-   * title of a page kept out of the index, as its React route says it; without it the page has the catalog's head.
+   * title of a page kept out of the index, as its React route says it, and `head` what the route gives `buildMeta`;
+   * without either the page has the catalog's head. `crumbs` are the pages above it.
    */
-  pages?: { path: string; noindex?: string; fonts?: boolean }[];
+  pages?: {
+    path: string;
+    noindex?: string;
+    description?: string;
+    head?: { title: string; description: string };
+    crumbs?: { name: string; path: string }[];
+  }[];
+}
+
+/** The head of one address, where it is not the catalog's. */
+function pageHead({ path, noindex, description, head, crumbs }: NonNullable<PageFile['pages']>[number]): HeadInput | null {
+  if (noindex) return noindexHead(noindex, description);
+  if (!head) return null;
+  return {
+    meta: buildMeta({ ...head, path }),
+    links: [buildCanonical(path)],
+    scripts: crumbs ? [jsonLdScript([breadcrumbSchema(crumbs)])] : [],
+  };
 }
 
 /** What goes before a path of `public/<dir>/`: nothing without a CDN, as `asset()` has it. */
@@ -101,7 +119,7 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
     legalComments: 'none',
     assetNames: '[name]-[hash]',
     publicPath: FILES,
-    external: ['/images/*'],
+    external: ['/images/*', '/tf2-hud/*'],
     loader: { '.woff2': 'file', '.webp': 'file', '.svg': 'file', '.png': 'file' },
     plugins: [
       {
@@ -157,9 +175,10 @@ async function page(id: string, files: Map<string, Buffer>) {
     path: feature.basePath,
     head: renderHead([root, listed]) + assets,
     members: own.members ?? false,
-    pages: (own.pages ?? []).map(({ path, noindex }) => ({
-      path,
-      head: renderHead([root, noindex ? noindexHead(noindex) : listed]) + assets,
+    pages: (own.pages ?? []).map((page) => ({
+      path: page.path,
+      head: renderHead([root, pageHead(page) ?? listed]) + assets,
+      title: matchCatalogRoute(page.path),
     })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
@@ -168,6 +187,7 @@ async function page(id: string, files: Map<string, Buffer>) {
     ground: own.ground,
     ink: own.ink,
     preload: (own.fonts ?? []).map((name) => {
+      if (name.startsWith('/')) return name;
       const file = [...files.keys()].find((built) => built.startsWith(`${name}-`));
       if (!file) throw new Error(`${id}: its sheet has no face called ${name}`);
       return FILES + file;

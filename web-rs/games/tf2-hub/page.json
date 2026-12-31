@@ -1,0 +1,44 @@
+{
+  "ground": "#231f1c",
+  "ink": "#ebe3cb",
+  "fonts": ["/tf2-hud/fonts/tf2build.ttf", "/tf2-hud/fonts/tf2secondary.ttf"],
+  "app": { "path": "/tf2", "back": "/apps", "namespaces": ["c-tf2-hud", "workshop-reports"] },
+  "pages": [
+    {
+      "path": "/tf2",
+      "head": {
+        "title": "Team Fortress 2: the game, HUD editor and loadouts | RMH Studios",
+        "description": "Play Team Fortress 2 in your browser, edit a HUD with a live preview, or preview a loadout in 3D."
+      }
+    },
+    {
+      "path": "/tf2/workshop",
+      "head": {
+        "title": "TF2 Workshop | RMH Studios",
+        "description": "Community-made TF2 HUDs and loadouts. Preview, like, and copy them."
+      },
+      "crumbs": [
+        { "name": "Apps", "path": "/apps" },
+        { "name": "Team Fortress 2", "path": "/tf2" },
+        { "name": "Workshop", "path": "/tf2/workshop" }
+      ]
+    },
+    {
+      "path": "/tf2/hud-editor",
+      "head": {
+        "title": "TF2 HUD Editor | RMH Studios",
+        "description": "Edit a custom TF2 HUD with a live preview, then download it ready to install."
+      }
+    },
+    {
+      "path": "/tf2/hud-editor/mine",
+      "noindex": "My TF2 HUDs",
+      "description": "The Team Fortress 2 HUDs saved to your account, and the drafts on this device."
+    },
+    {
+      "path": "/tf2/loadout/mine",
+      "noindex": "My TF2 loadouts",
+      "description": "The Team Fortress 2 loadouts you saved, ready to open again in 3D."
+    }
+  ]
+}

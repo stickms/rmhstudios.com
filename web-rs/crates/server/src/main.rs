@@ -122,7 +122,7 @@ impl Site {
     async fn game(
         &self,
         request: &Request<Incoming>,
-        found: (&play::Game, &str),
+        found: play::Found<'_>,
         visitor: &Visitor<'_>,
     ) -> Option<Response<Body>> {
         let started = Instant::now();

@@ -296,6 +296,10 @@ impl<'a> Node<'a> {
     pub fn has_open(self) -> bool {
         self.entry().open.is_some()
     }
+    /// From its opening brace to its closing one, both included.
+    pub fn braces(self) -> Option<(usize, usize)> {
+        Some((self.entry().open?.start, self.entry().close?.end))
+    }
     pub fn parent(self) -> Option<Node<'a>> {
         self.entry().parent.map(|at| Node { doc: self.doc, at })
     }

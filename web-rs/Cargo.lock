@@ -1923,6 +1923,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "tf2-hub"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "tf2-hud",
+ "tf2-loadout",
+ "tf2-ui",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "tf2-hud"
 version = "0.1.0"
 dependencies = [
@@ -1930,6 +1946,64 @@ dependencies = [
  "kit",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "tf2-hud-editor"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "tf2-hud",
+ "tf2-loadout",
+ "tf2-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "tf2-loadout"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "tf2-loadouts"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "tf2-loadout",
+ "tf2-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "tf2-ui"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "tf2-hud",
+ "tf2-loadout",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

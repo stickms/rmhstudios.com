@@ -27,9 +27,12 @@ const GAMES = new URL('../../web-rs/games/', import.meta.url);
 const games = readdirSync(GAMES)
   .filter((id) => existsSync(new URL(`${id}/page.json`, GAMES)) && (!args.game || args.game === id))
   .map((id) => {
-    const manifest = readFileSync(new URL(`../../features/${id}/feature.ts`, import.meta.url), 'utf8');
-    const { ground } = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
-    return { id, path: /basePath: '([^']+)'/.exec(manifest)[1], ground };
+    const { ground, app, pages } = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
+    const manifest = () => readFileSync(new URL(`../../features/${id}/feature.ts`, import.meta.url), 'utf8');
+    const path = app?.path ?? /basePath: '([^']+)'/.exec(manifest())[1];
+    // Its other addresses, but for those that name something.
+    const more = (pages ?? []).map((page) => page.path).filter((other) => other !== path && !other.includes('$'));
+    return { id, path, more, ground, back: app?.back ?? '/games' };
   });
 const SIZES = [
   { width: 1280, height: 800 },
@@ -105,15 +108,15 @@ async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } 
 const started = (page) => page.waitForSelector('#play[data-started]', { state: 'attached', timeout: 8000 });
 const rgb = (hex) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
-async function page(browser, game, size, who, cookies) {
+async function page(browser, game, size, who, cookies, path = game.path) {
   const { context, page, wrong } = await open(browser, { size, cookies });
   try {
-    const answer = await page.goto(BASE + game.path);
+    const answer = await page.goto(BASE + path);
     if (!answer.headers()['server-timing']?.startsWith('rust')) wrong.push('React answered');
     await started(page);
     await page.waitForLoadState('networkidle');
     wrong.push(
-      ...(await page.evaluate((ground) => {
+      ...(await page.evaluate(([ground, back]) => {
         const out = [];
         if (document.getElementById('play-wait')) out.push('the loading frame is still there');
         if (document.querySelector('link[rel=stylesheet],[data-rmh-css],[data-rmh-site],[data-rmh-planet]'))
@@ -126,17 +129,17 @@ async function page(browser, game, size, who, cookies) {
           const says = control.getAttribute('aria-label') || control.textContent.trim() || control.title;
           if (!says && !control.labels?.length) out.push(`no name: ${control.outerHTML.slice(0, 120)}`);
         }
-        if (!document.querySelector('#play a[href="/games"]')) out.push('no way back to /games');
+        if (back && !document.querySelector(`#play a[href="${back}"]`)) out.push(`no way back to ${back}`);
         for (const img of document.images) if (img.complete && !img.naturalWidth) out.push(`broken: ${img.src}`);
         return out;
-      }, rgb(game.ground))),
+      }, [rgb(game.ground), path === game.path && game.back])),
     );
   } catch (error) {
     wrong.push(String(error).split('\n')[0]);
   } finally {
     await context.close();
   }
-  say(`${game.id}, ${who}, ${size.width}`, wrong);
+  say(`${game.id}${path === game.path ? '' : ` ${path}`}, ${who}, ${size.width}`, wrong);
 }
 
 async function arabic(browser, game) {
@@ -178,8 +181,9 @@ async function moves(browser, game) {
     if (await page.$('#play')) wrong.push('back shows the game');
     await page.goForward();
     await started(page);
-    await page.click('#play a[href="/games"]');
-    await page.waitForURL('**/games');
+    await page.click(`#play a[href="${game.back}"]`);
+    // /apps is a part of the library now, and sends there.
+    await page.waitForURL(({ pathname }) => pathname === game.back || pathname === '/games');
     await page.waitForSelector('main h1');
     await page.waitForTimeout(400);
     const dark = await page.evaluate((ground) => window.__frames.find((f) => f.ground === ground), rgb(game.ground));
@@ -226,6 +230,11 @@ for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
       ]),
       arabic(browser, game),
     ]);
+    for (const path of game.more)
+      await Promise.all(SIZES.flatMap((size) => [
+        page(browser, game, size, 'a visitor', [], path),
+        page(browser, game, size, 'a member', member, path),
+      ]));
     await Promise.all([moves(browser, game), failures(browser, game)]);
     const own = new URL(`${game.id}/e2e.mjs`, GAMES);
     if (existsSync(own)) {

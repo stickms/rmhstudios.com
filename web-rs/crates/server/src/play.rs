@@ -50,7 +50,13 @@ pub struct Game {
 struct SubPage {
     path: String,
     head: String,
+    /// What the recents keep of it, if it is a title of its own.
+    #[serde(default)]
+    title: Value,
 }
+
+/// A game drawn at an address: the game, and the address's head and title.
+pub type Found<'a> = (&'a Game, &'a str, &'a Value);
 
 fn fits(pattern: &str, path: &str) -> bool {
     let (mut pattern, mut path) = (pattern.split('/'), path.split('/'));
@@ -102,14 +108,15 @@ impl Games {
         Ok(Self { folder, games, words: RwLock::default() })
     }
 
-    /// The game drawn at `path`, and the head of that address.
-    pub fn find(&self, path: &str) -> Option<(&Game, &str)> {
+    /// The game drawn at `path`, and what of it is that address's own.
+    pub fn find(&self, path: &str) -> Option<Found<'_>> {
         self.games.iter().find_map(|game| {
             if game.pages.is_empty() {
-                return (game.path == path).then_some((game, game.head.as_str()));
+                return (game.path == path).then_some((game, game.head.as_str(), &game.title));
             }
             // The first that fits: a fixed address goes before a `$` one.
-            game.pages.iter().find(|page| fits(&page.path, path)).map(|page| (game, page.head.as_str()))
+            let page = game.pages.iter().find(|page| fits(&page.path, path))?;
+            Some((game, page.head.as_str(), &page.title))
         })
     }
 
@@ -143,7 +150,7 @@ impl Games {
     pub fn draw(
         &self,
         bridge: &'static Bridge,
-        (game, head): (&Game, &str),
+        (game, head, title): Found<'_>,
         path: &str,
         language: &'static str,
         user: Option<&User>,
@@ -168,7 +175,8 @@ impl Games {
         for font in &game.preload {
             let _ = write!(
                 html,
-                r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#
+                r#"<link rel="preload" as="font" type="font/{}" href="{font}" crossorigin="anonymous">"#,
+                font.rsplit('.').next().unwrap_or("woff2"),
             );
         }
         let _ = write!(
@@ -197,7 +205,7 @@ impl Games {
             Escaped(&shared("try-again", "Try Again")),
             Escaped(&shared("back-to-games", "Back to games")),
         );
-        let name = game.title["title"].as_str().unwrap_or(&game.id);
+        let name = title["title"].as_str().unwrap_or(&game.id);
         let _ = write!(
             html,
             concat!(
@@ -220,7 +228,7 @@ impl Games {
                 r#"<script type="application/json" id="play-seed">{seed}</script>"#,
                 r#"<script type="module" src="{base}{js}"></script></body></html>"#,
             ),
-            seed = block(&json!({ "user": user, "title": game.title, "hub": bridge.hub, "assets": game.assets })),
+            seed = block(&json!({ "user": user, "title": title, "hub": bridge.hub, "assets": game.assets })),
             base = BASE,
             js = js,
         );

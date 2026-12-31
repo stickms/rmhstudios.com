@@ -2,8 +2,9 @@
 
 use std::cmp::Ordering;
 
-fn is_space(c: char) -> bool {
-    c.is_whitespace() || c == '\u{feff}'
+/// `\s`.
+pub fn is_space(c: char) -> bool {
+    c.is_whitespace() && c != '\u{85}' || c == '\u{feff}'
 }
 
 /// `String.trim`.
@@ -106,10 +107,16 @@ pub fn same(a: &str, b: &str) -> bool {
 pub fn compare(a: &str, b: &str, numeric: bool) -> Ordering {
     #[cfg(target_arch = "wasm32")]
     {
-        let options = js_sys::Object::new();
-        let _ = js_sys::Reflect::set(&options, &"numeric".into(), &numeric.into());
-        let languages = js_sys::Array::of1(&"en".into());
-        js_sys::JsString::from(a).locale_compare(b, &languages, &options).cmp(&0)
+        // To make one takes far longer than to ask it, and a list asks thousands of times.
+        fn made(numeric: bool) -> js_sys::Function {
+            let options = js_sys::Object::new();
+            let _ = js_sys::Reflect::set(&options, &"numeric".into(), &numeric.into());
+            js_sys::Intl::Collator::new(&js_sys::Array::of1(&"en".into()), &options).compare()
+        }
+        thread_local!(static ORDERS: [js_sys::Function; 2] = [made(false), made(true)]);
+        let [a, b] = [a, b].map(js_sys::JsString::from);
+        let said = ORDERS.with(|orders| orders[usize::from(numeric)].call2(&a, &a, &b));
+        said.ok().and_then(|said| said.as_f64()).unwrap_or_default().total_cmp(&0.0)
     }
     #[cfg(not(target_arch = "wasm32"))]
     {

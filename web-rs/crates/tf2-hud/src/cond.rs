@@ -33,7 +33,7 @@ fn tokens(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut rest = text;
     while let Some(c) = rest.chars().next() {
-        let name = rest[1.min(rest.len())..].find(|c: char| !c.is_ascii_alphanumeric() && c != '_');
+        let name = rest.get(1..).unwrap_or_default().find(|c: char| !c.is_ascii_alphanumeric() && c != '_');
         let len = match c {
             '$' if name != Some(0) && rest.len() > 1 => name.map_or(rest.len(), |end| end + 1),
             '&' if rest.starts_with("&&") => 2,
@@ -108,9 +108,18 @@ mod tests {
     #[test]
     fn conditions() {
         let said = |cond: &str| PC.allows(Some(cond));
-        for yes in
-            ["$WIN32", "$win32", "!$X360", "$X360 || $WIN32", "$WIN32 && !$OSX", "!($X360||$OSX)", "", "?", "!!$WIN32"]
-        {
+        for yes in [
+            "$WIN32",
+            "$win32",
+            "!$X360",
+            "$X360 || $WIN32",
+            "$WIN32 && !$OSX",
+            "!($X360||$OSX)",
+            "",
+            "?",
+            "é",
+            "!!$WIN32",
+        ] {
             assert!(said(yes), "{yes}");
         }
         for no in ["$X360", "!$WIN32", "$WIN32 && $OSX", "!($WIN32)"] {

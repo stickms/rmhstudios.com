@@ -1,0 +1,29 @@
+# The TF2 loadout previewer: the builder, and the page of a loadout that was shared.
+[package]
+name = "tf2-loadouts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kit = { path = "../kit" }
+tf2-loadout = { path = "../../crates/tf2-loadout" }
+tf2-ui = { path = "../../crates/tf2-ui" }
+maud.workspace = true
+serde.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Clipboard", "Document", "Element", "HtmlCanvasElement", "Location", "Navigator", "Response", "Window"] }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
