@@ -22,6 +22,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/events/$id/waitlist", waitlist).limit(READ),
         endpoint(Method::DELETE, "/api/events/$id/waitlist", remove_waiting).limit(WRITE),
         endpoint(Method::GET, "/api/events/$id/cohosts", cohosts).limit(READ),
+        endpoint(Method::DELETE, "/api/events/$id/cohosts", remove_cohost).limit(WRITE),
     ]
 }
 
@@ -266,16 +267,44 @@ struct Cohosts {
     max: u32,
 }
 
+fn unknown_event() -> Fail {
+    Reply::code(404, "not-found", "Not found").into()
+}
+
+/// The host and the community of a member's event that is no draft (`readEvent`).
+async fn member_event(ctx: &Ctx, event: &str) -> Result<(Option<String>, Option<String>), Fail> {
+    let sql = r#"select "hostId", "communityId" from event
+        where id = $1 and kind = 'event' and owner in ('COMMUNITY', 'USER') and visibility <> 'DRAFT'"#;
+    let Some(row) = ctx.db.one("event.member", sql, &[&event]).await? else { return Err(unknown_event()) };
+    Ok((row.try_get(0)?, row.try_get(1)?))
+}
+
+/// The host removes anybody, a co-host or an invited member themself. Nobody is told.
+async fn remove_cohost(ctx: Ctx, Whom(user): Whom) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    let event = ctx.param("id").to_owned();
+    let (host, community) = member_event(&ctx, &event).await?;
+    if host.as_deref() != Some(&me) && me != user {
+        return Err(match role(&ctx, &event, host.as_deref(), community.as_deref(), &me).await? {
+            Some("cohost") => Reply::code(403, "not-host", "Only the host can do that").into(),
+            _ => unknown_event(),
+        });
+    }
+    let tx = ctx.db.begin().await?;
+    let lock = format!("event-cohost:{event}");
+    tx.all("eventCohost.lock", "select pg_advisory_xact_lock(hashtext($1))", &[&lock]).await?;
+    let sql = r#"delete from event_cohost where "eventId" = $1 and "userId" = $2"#;
+    tx.all("eventCohost.remove", sql, &[&event, &user]).await?;
+    tx.commit().await?;
+    Reply::json(&Done { success: true })
+}
+
 async fn cohosts(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let me = ctx.me()?.id.clone();
     let event = ctx.param("id").to_owned();
-    let unknown = || Fail::from(Reply::code(404, "not-found", "Not found"));
-    let sql = r#"select "hostId", "communityId" from event
-        where id = $1 and kind = 'event' and owner in ('COMMUNITY', 'USER') and visibility <> 'DRAFT'"#;
-    let Some(row) = ctx.db.one("event.member", sql, &[&event]).await? else { return Err(unknown()) };
-    let (host, community): (Option<String>, Option<String>) = (row.try_get(0)?, row.try_get(1)?);
+    let (host, community) = member_event(&ctx, &event).await?;
     let Some(role) = role(&ctx, &event, host.as_deref(), community.as_deref(), &me).await? else {
-        return Err(unknown());
+        return Err(unknown_event());
     };
     let sql = format!(
         r#"select h.status, h."invitedAt", {} from event_cohost h join {} on u.id = h."userId"

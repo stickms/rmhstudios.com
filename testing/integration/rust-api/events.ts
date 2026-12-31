@@ -17,6 +17,9 @@ const EVENTS = [
 async function reset(world: World) {
   const { db, ids } = world;
   const events = EVENTS.map((name) => id(world, name));
+  await db.query(`delete from event_cohost where "eventId" = any($1)`, [
+    events,
+  ]);
   await db.query(`delete from rsvp where "eventId" = any($1)`, [events]);
   await db.query(`delete from event_update where "eventId" = any($1)`, [
     events,
@@ -53,11 +56,24 @@ async function reset(world: World) {
       })),
     ),
   );
+  await insert(
+    db,
+    "event_cohost",
+    (["open", "shut", "asked"] as const).map((name) => ({
+      eventId: id(world, name),
+      userId: ids.other,
+      status: name === "asked" ? "invited" : "accepted",
+    })),
+  );
 }
 
 const rows = (world: World) => {
   const events = EVENTS.map((name) => id(world, name));
   return [
+    {
+      text: `select "eventId", "userId", status from event_cohost where "eventId" = any($1) order by 1, 2`,
+      values: [events],
+    },
     {
       text: `select "eventId", "userId", status from rsvp where "eventId" = any($1) order by 1, 2`,
       values: [events],
@@ -97,15 +113,6 @@ export const events: Domain = {
         updatedAt: "2026-01-01",
       })),
     );
-    await insert(
-      db,
-      "event_cohost",
-      (["open", "shut", "asked"] as const).map((name) => ({
-        eventId: id(world, name),
-        userId: ids.other,
-        status: name === "asked" ? "invited" : "accepted",
-      })),
-    );
     await reset(world);
     return {};
   },
@@ -136,5 +143,18 @@ export const events: Domain = {
       rows,
     },
     { endpoint: "GET /api/events/$id/cohosts", paths: paths("cohosts") },
+    {
+      endpoint: "DELETE /api/events/$id/cohosts",
+      paths: (world) => [
+        ...["open", "asked", "draft", "shut", "none"].map(
+          (name) =>
+            `/api/events/${id(world, name)}/cohosts?userId=${world.ids.other}`,
+        ),
+        `/api/events/${id(world, "open")}/cohosts?userId=nobody`,
+        `/api/events/${id(world, "open")}/cohosts`,
+      ],
+      before: reset,
+      rows,
+    },
   ],
 };
