@@ -103,8 +103,17 @@ export const scoringSchema = z.strictObject({
   maxProgress: z.number().positive().optional(),
 });
 
+/** The systems a game to download comes for, in the order they are offered. */
+export const SYSTEMS = ['windows', 'mac', 'linux'] as const;
+export type System = (typeof SYSTEMS)[number];
+
 export const gameEntrySchema = z.strictObject({
   ...catalogEntryShape,
+  /**
+   * The systems it is made for, on a game that is downloaded and not played in the browser. Its `href` is then its page
+   * in the library, `/games/<id>`, and where the file comes from is in `lib/games/downloads.server.ts`.
+   */
+  downloads: z.array(z.enum(SYSTEMS)).min(1).optional(),
   /** Present on games that accept a score submission; absent otherwise. */
   scoring: scoringSchema.optional(),
 });

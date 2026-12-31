@@ -1,0 +1,25 @@
+# What the TF2 game's page knows and draws by itself: settings, input, menus, and a player's own HUD in a match
+# (docs/tf2-game.md). No page and no renderer.
+[package]
+name = "tf2-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kit = { path = "../../games/kit" }
+serde.workspace = true
+source-formats = { path = "../source-formats" }
+source-sim = { path = "../source-sim" }
+tf2-hud = { path = "../tf2-hud" }
+
+[build-dependencies]
+kit = { path = "../../games/kit" }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

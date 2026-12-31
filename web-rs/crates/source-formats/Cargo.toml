@@ -1,0 +1,16 @@
+# Readers of Valve formats, the data they give, and the math every Source crate uses (docs/rust-source.md)
+[package]
+name = "source-formats"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+libm = "0.2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+
+[lints]
+workspace = true

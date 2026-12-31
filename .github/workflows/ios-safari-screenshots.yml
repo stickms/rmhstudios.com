@@ -85,6 +85,9 @@ jobs:
             brew list binaryen > /dev/null 2>&1 || brew install binaryen
             cd web-rs
             rustup toolchain install
+            # The runner's rustup is Homebrew's, which makes no such folder.
+            mkdir -p ~/.cargo/bin
+            export PATH="$HOME/.cargo/bin:$PATH"
             local v name
             v=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
             name="wasm-bindgen-$v-aarch64-apple-darwin"
@@ -96,11 +99,13 @@ jobs:
             export RUSTC_BOOTSTRAP=1 RUSTFLAGS='--cfg erase_components' CARGO_PROFILE_DEV_DEBUG=0
             CARGO_TARGET_DIR="$PWD/target/quick" cargo build --locked -p site-server
             cd ..
-            CARGO_TARGET_DIR="$PWD/web-rs/target/quick-browser" node scripts/web-rs/client.mjs --quick "$RUNNER_TEMP/client"
+            # Nothing here ships, which is what the quick build is refused in CI for.
+            env -u CI CARGO_TARGET_DIR="$PWD/web-rs/target/quick-browser" node scripts/web-rs/client.mjs --quick "$RUNNER_TEMP/client"
           }
           (rust) > "$RUNNER_TEMP/rust.log" 2>&1 &
           rust_pid=$!
-          pnpm run build:frontend
+          # To a file: its long list to a pipe that another program holds too ended it half way (EAGAIN).
+          pnpm run build:frontend > "$RUNNER_TEMP/build.log" 2>&1 || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
           wait $rust_pid || { tail -60 "$RUNNER_TEMP/rust.log"; exit 1; }
           tail -5 "$RUNNER_TEMP/rust.log"
 

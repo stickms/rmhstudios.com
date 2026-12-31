@@ -112,7 +112,7 @@
   letter-spacing: -0.01em;
 }
 .great__under a::before {
-  inset: calc((var(--band) - 100%) / -2) -0.5em;
+  inset: calc((var(--band) - 100%) / -2) -0.7em;
 }
 .great__roots a::before {
   inset: calc((var(--band) - 100%) / -2) -0.7em;

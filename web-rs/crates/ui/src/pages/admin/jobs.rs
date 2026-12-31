@@ -231,6 +231,7 @@ fn queues(of: Queues) -> AnyView {
             <input type="search" data-sift="" placeholder=t.s("filter-placeholder", "Filter queues by name") aria-label=find />
             {above}
             <ul class="dk-rows">{rows}</ul>
+            <p class="dk-empty dk-nomatch">{t.s("queues-no-match", "No queue matches this name.")}</p>
         </div>
     }
     .into_any()
@@ -334,7 +335,7 @@ fn opened(address: &Address, queue: &str, answer: Option<Said<One>>) -> AnyView 
                     let act = Act::post(said(action), to.clone())
                         .body(json!({ "action": action, "ids": job.id }))
                         .ask(said(action), about(action))
-                        .done(t.s("desk-job-done", "Done"));
+                        .done(toast(action));
                     if action == "delete" { act.danger().then(format!("go:{close}")).view() } else { act.view() }
                 })
                 .collect_view();

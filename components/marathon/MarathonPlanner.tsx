@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { ArrowDown, ArrowUp, Link2, Plus, Save, Trash2 } from 'lucide-react';
@@ -31,6 +31,7 @@ export default function MarathonPlanner() {
   const [draft, setDraft] = useState<Draft>(blank);
   const [newTitle, setNewTitle] = useState('');
   const [newMin, setNewMin] = useState(120);
+  const minutesRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -54,6 +55,11 @@ export default function MarathonPlanner() {
   };
   const add = () => {
     if (!newTitle.trim() || newMin < 1) return;
+    // The most a saved list takes (`marathonItemSchema`); the browser says so beside the field.
+    if (newMin > 2000) {
+      minutesRef.current?.reportValidity();
+      return;
+    }
     patch({ items: [...draft.items, { title: newTitle.trim(), minutes: Math.round(newMin) }] });
     setNewTitle('');
   };
@@ -224,6 +230,7 @@ export default function MarathonPlanner() {
               onKeyDown={(e) => e.key === 'Enter' && add()}
             />
             <Input
+              ref={minutesRef}
               type="number"
               min={1}
               max={2000}

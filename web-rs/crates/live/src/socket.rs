@@ -79,6 +79,9 @@ pub type Auth = Box<dyn Fn() -> Pin<Box<dyn Future<Output = String>>>>;
 #[derive(Default)]
 struct State {
     ws: Option<WebSocket>,
+    /// How many answers were asked for, and those that have not come: number and event.
+    questions: u32,
+    asked: Vec<(u32, String)>,
     listeners: Vec<Listener>,
     /// Gives the connection up if the hub stays quiet.
     watchdog: Option<Timer>,
@@ -152,6 +155,15 @@ impl Socket {
         }
     }
 
+    /// An event the hub answers: the answer is heard as an event of the same name. It is lost with the connection.
+    pub fn ask(&self, name: &str, data: &str) -> bool {
+        let state = &mut *self.0.state.borrow_mut();
+        let Some(ws) = state.ws.as_ref().filter(|_| state.joined) else { return false };
+        state.questions += 1;
+        state.asked.push((state.questions, name.to_owned()));
+        ws.send_with_str(&protocol::question(state.questions, name, data)).is_ok()
+    }
+
     fn wake(&self) {
         {
             let mut state = self.0.state.borrow_mut();
@@ -212,6 +224,7 @@ impl Socket {
     /// The connection is gone: say so, and dial again after `wait`, or after the usual growing one.
     fn lose(&self, wait: Option<u32>) {
         let joined = self.0.state.borrow().joined;
+        self.0.state.borrow_mut().asked.clear();
         self.close();
         let wait = {
             let mut state = self.0.state.borrow_mut();
@@ -263,6 +276,10 @@ impl Socket {
             Packet::Refused(reason) => {
                 if protocol::auth_refusal(reason) {
                     self.quit();
+                    // An event sent before a refusal does not arrive, so the refusal is heard as the event.
+                    if reason.contains("protocol-outdated") {
+                        (self.0.heard)(self, Heard::Event("protocol:outdated", reason));
+                    }
                 } else {
                     let times = self.0.state.borrow().refused;
                     self.0.state.borrow_mut().refused += 1;
@@ -283,8 +300,17 @@ impl Socket {
                 // This tab is older than the hub: the same answer forever.
                 if name == "protocol:outdated" {
                     self.quit();
-                } else {
-                    (self.0.heard)(self, Heard::Event(name, data));
+                }
+                (self.0.heard)(self, Heard::Event(name, data));
+            }
+            Packet::Answer(id, json) => {
+                let name = {
+                    let asked = &mut self.0.state.borrow_mut().asked;
+                    asked.iter().position(|had| had.0 == id).map(|at| asked.swap_remove(at).1)
+                };
+                let data = json.strip_prefix('[').and_then(protocol::first);
+                if let (Some(name), Some(data)) = (name, data) {
+                    (self.0.heard)(self, Heard::Event(&name, data));
                 }
             }
             Packet::Other => {}

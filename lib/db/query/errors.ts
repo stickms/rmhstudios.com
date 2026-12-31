@@ -13,7 +13,13 @@ export type DbErrorCode =
   | 'P2028'
   | 'P2034';
 
+const BRAND = Symbol.for('rmh.db.DbError');
+/** `instanceof` goes by a mark, since the build holds two copies of this module (lib/db/json.ts). */
 export class DbError extends Error {
+  readonly [BRAND] = true;
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return typeof value === 'object' && value !== null && BRAND in value;
+  }
   readonly code: string;
   readonly meta: Record<string, unknown> | undefined;
   constructor(message: string, info: { code: string; meta?: Record<string, unknown>; cause?: unknown }) {

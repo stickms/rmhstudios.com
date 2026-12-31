@@ -133,7 +133,7 @@ pub(super) fn clock(iso: &str) -> String {
 pub(super) fn stamp(iso: &str, form: &str) -> String {
     let said = match form {
         "time" => clock(iso),
-        "day" => {
+        "day" | "next-day" => {
             let day = Moment::read(iso).map_or(0, |m| m.ms().div_euclid(time::DAY));
             [weekday_name(time::weekday(day)), comma(), &short(day)].concat()
         }
@@ -186,8 +186,7 @@ fn day(key: i64, list: &str, attrs: &str) -> String {
     } else {
         ["<ul>", list, "</ul>"].concat()
     };
-    let date = short(key);
-    let month = date.replace(&time::date_of(key).to_string(), "");
+    let month = crate::calc::study::month(&time::key_of(key));
     [
         r#"<li class="cal-day" data-day=""#,
         &time::key_of(key),
@@ -198,7 +197,7 @@ fn day(key: i64, list: &str, attrs: &str) -> String {
         r#"</b><span class="cal-wd">"#,
         &esc(weekday_name(time::weekday(key))),
         r#"</span><span class="cal-mon">"#,
-        &esc(month.trim_matches([' ', ',', '.'])),
+        &esc(&month),
         "</span></h2>",
         &body,
         "</li>",
@@ -212,15 +211,18 @@ fn week(grid: &Grid) -> String {
     if let Some(next) = &grid.next {
         let start = time::day_of(&next.starts_at).unwrap_or(0);
         let key = next.all_day_key.as_deref().and_then(time::day_of).unwrap_or(start);
-        let when = if next.all_day { String::new() } else { [" · ", &stamp(&next.starts_at, "time")].concat() };
+        // A timed one is said where the reader is, its day with it; an all-day one is its date whatever the zone.
+        let when = if next.all_day {
+            ["<bdi>", &esc(&[weekday_name(time::weekday(key)), comma(), &short(key)].concat()), "</bdi>"].concat()
+        } else {
+            [stamp(&next.starts_at, "next-day"), stamp(&next.starts_at, "time")].join(" · ")
+        };
         out += &[
             r#"<section class="cal-next"><p>"#,
             &esc(t.s("schedule-next", "Next up")),
             r#"</p><h2>"#,
             &linked(next),
-            r#"</h2><p class="cal-next-when"><bdi>"#,
-            &esc(&[weekday_name(time::weekday(key)), comma(), &short(key)].concat()),
-            "</bdi>",
+            r#"</h2><p class="cal-next-when">"#,
             &when,
             "</p></section>",
         ]

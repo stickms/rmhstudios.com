@@ -2,10 +2,15 @@
 //! `window_event_listener`).
 
 mod admin;
+mod admin_blog;
 mod admin_bots;
+mod admin_email;
 mod admin_lookup;
+mod admin_more;
+mod admin_ops;
 mod admin_people;
 mod admin_profiler;
+mod admin_publish;
 mod admin_queues;
 pub mod ago;
 mod ahead;
@@ -32,6 +37,7 @@ mod connections;
 pub mod cookie;
 mod create;
 mod credits;
+mod deck;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
@@ -40,6 +46,11 @@ mod developer_explorer;
 mod developer_webhooks;
 pub mod device_data;
 pub mod dom;
+mod door;
+mod door_after;
+mod door_crop;
+mod door_passkey;
+mod door_setup;
 mod drawer;
 mod emoji;
 pub mod emoji_table;
@@ -60,6 +71,7 @@ mod history;
 mod home;
 mod hunt;
 pub mod inbox;
+mod jams;
 mod keys_editor;
 pub mod lazy;
 mod ledger;
@@ -76,6 +88,7 @@ pub mod motion;
 mod notices;
 mod office;
 mod out;
+mod outbox;
 mod overlays;
 mod packs;
 mod palette;
@@ -91,6 +104,7 @@ mod post_menu;
 mod post_page;
 mod post_polls;
 mod post_unlock;
+mod practice;
 mod predictions;
 mod privacy;
 mod profile;
@@ -106,6 +120,7 @@ mod reading;
 mod referral;
 mod report;
 mod requests_desk;
+mod review;
 mod rings;
 mod roadmap;
 mod rum;
@@ -189,9 +204,8 @@ pub fn attach() {
         tab_badge::attach();
         when_idle(|| {
             fetch(async {
-                if let Ok(pulled) = lazy::appearance().await {
-                    pulled.await;
-                }
+                lazy::appearance().await?.await;
+                Ok(())
             });
         });
         // Anything on the page may ask for the composer, and links to it open it here.
@@ -261,6 +275,15 @@ fn parts() {
     }
     if has("[data-rf-tools]") {
         fetch(lazy::story());
+    }
+    if has("[data-release-draft], [data-grants], [data-uploader]") {
+        fetch(lazy::admin_publish());
+    }
+    if has("[data-blog-editor]") {
+        fetch(lazy::admin_blog());
+    }
+    if has("[data-mail-desk]") {
+        fetch(lazy::admin_email());
     }
     if has(post::CARD) {
         fetch(lazy::posts());
@@ -335,6 +358,16 @@ fn parts() {
         Some("tool_words") => fetch(lazy::tool_words()),
         Some("tool_data") => fetch(lazy::tool_data()),
         Some("tool_colour") => fetch(lazy::tool_colour()),
+        Some("tool_format") => fetch(lazy::tool_format()),
+        Some("tool_secrets") => fetch(lazy::tool_secrets()),
+        Some("tool_clock") => fetch(lazy::tool_clock()),
+        Some("tool_inspect") => fetch(lazy::tool_inspect()),
+        Some("tool_pictures") => fetch(lazy::tool_pictures()),
+        Some("tool_bingo") => fetch(lazy::tool_bingo()),
+        Some("tool_metadata") => fetch(lazy::tool_metadata()),
+        Some("tool_ocr") => fetch(lazy::tool_ocr()),
+        Some("tool_downloader") => fetch(lazy::tool_downloader()),
+        Some("tool_pdf") => fetch(lazy::tool_pdf()),
         _ => {}
     }
     if has("[data-community-mod]") {
@@ -406,8 +439,20 @@ fn parts() {
     if has("[data-time]") {
         fetch(lazy::time());
     }
+    if has("[data-stage]") {
+        fetch(lazy::door());
+    }
     if has("[data-study]") {
         fetch(lazy::study());
+    }
+    if has("[data-practice]") {
+        fetch(lazy::practice());
+    }
+    if has("[data-deck-page], [data-deck-editor]") {
+        fetch(lazy::deck());
+    }
+    if has("[data-review]") {
+        fetch(lazy::review());
     }
     if has("[data-rings], [data-ring]") {
         fetch(lazy::rings());
@@ -487,6 +532,9 @@ fn parts() {
     if has(".sh-page") {
         fetch(lazy::site_history());
     }
+    if has("[data-desk] [data-more]") {
+        fetch(lazy::admin_more());
+    }
     if has(".hp-page") {
         fetch(lazy::help());
     }
@@ -495,6 +543,9 @@ fn parts() {
     }
     if has(".tr-page") {
         fetch(lazy::translate());
+    }
+    if has("[data-desk] [data-dk-more]") {
+        fetch(lazy::admin_ops());
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());
@@ -527,7 +578,12 @@ fn localized(path: &str) -> String {
 }
 
 /// Fetches a part and starts it. One that cannot be fetched leaves the page as the server drew it.
-fn fetch(part: impl Future + 'static) {
+fn fetch(part: impl Future<Output = lazy::Loaded<()>> + 'static) {
+    begin(Box::pin(part));
+}
+
+/// Not generic, for a page has a hundred parts: each had this in the main file for itself, 28 KB together.
+fn begin(part: lazy::Answer<lazy::Loaded<()>>) {
     leptos::task::spawn_local(async move {
         let _ = part.await;
     });
@@ -582,4 +638,24 @@ pub fn listen(target: &EventTarget, name: &str, capture: bool, heard: impl FnMut
 /// A property of an object web-sys has no type for, `undefined` when there is none.
 pub fn field(object: &JsValue, name: &str) -> JsValue {
     js_sys::Reflect::get(object, &name.into()).unwrap_or(JsValue::UNDEFINED)
+}
+
+/// The page that is being left is not kept for Back: what it shows is no longer so.
+pub fn leave_behind() {
+    if let Some(body) = dom::body() {
+        let _ = body.set_attribute("data-no-keep", "");
+    }
+}
+
+/// This address again, in place of this entry: nothing stale is left behind it.
+pub fn replaced() {
+    leave_behind();
+    let href = window().location().href().unwrap_or_default();
+    let go = field(&window(), "__rmhGo").dyn_into::<js_sys::Function>().ok();
+    let options = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&options, &"replace".into(), &true.into());
+    let moved = go.is_some_and(|go| go.call2(&JsValue::NULL, &href.as_str().into(), &options).is_ok());
+    if !moved {
+        let _ = window().location().replace(&href);
+    }
 }

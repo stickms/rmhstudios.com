@@ -78,11 +78,13 @@
   max-inline-size: 640px;
   margin-inline: auto;
 }
-/* The in-shell 404 (components/errors/NotFound.tsx) has no PageLayout; it takes the same column. */
+/* The in-shell 404 and error pages (components/errors/Astray.tsx) take the width their design is made for. */
 .site-main .error-page {
-  max-inline-size: 640px;
+  max-inline-size: 1100px;
   margin-inline: auto;
   padding-inline: 0;
+  /* The page's ground is behind it. One of its own ended on a hard line at the margin. */
+  background: none;
 }
 
 /* ── The brand: the studio's mark in an ink disc, then the name ───────────────────────────────────────────────── */
@@ -218,7 +220,8 @@
     --brand-block: 64px;
     position: sticky;
     inset-block-start: 16px;
-    z-index: 1;
+    /* Over the globe wherever that stands: its glass is a button, and would take the presses meant for the names. */
+    z-index: 2;
     margin-block-start: 16px;
     block-size: calc(100dvh - 32px);
     pointer-events: none;

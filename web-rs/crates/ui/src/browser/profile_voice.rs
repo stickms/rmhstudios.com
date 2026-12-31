@@ -181,8 +181,10 @@ fn start(holder: Element) {
             }
         });
         let (held, kept) = (holder.clone(), parts.clone());
-        let mime = recorder.mime_type();
+        // Some browsers name the container only once it has recorded.
+        let said = recorder.clone();
         let stopped = Closure::<dyn FnMut()>::new(move || {
+            let mime = Some(said.mime_type()).filter(|m| !m.is_empty()).unwrap_or_else(|| "audio/webm".to_owned());
             let ms = (js_sys::Date::now() - started).min(MOST_MS);
             let list = js_sys::Array::new();
             for blob in kept.borrow().iter() {

@@ -36,6 +36,8 @@ pub fn of(path: &str) -> Option<Ground> {
         ("store", _) => "store",
         ("study", "/study/browse") => "study-browse",
         ("study", "/study/stats") => "study-stats",
+        ("study", "/study/review") => "study-review",
+        ("study", "/study/:deckId/practice") => "study-practice",
         ("study", _) => "study",
         ("rings", _) => "rings",
         ("spaces", _) => "spaces",
@@ -88,6 +90,7 @@ pub fn of(path: &str) -> Option<Ground> {
         ("exchange", _) => "exchange",
         ("emoji-packs" | "rmhbox-packs", _) => "packs",
         ("rmexchange", _) => "trade",
+        ("login" | "reset-password" | "oauth" | "account", _) => "door",
         _ => return None,
     };
     Some(Ground { set, view: *VIEWS.get(set)? })
