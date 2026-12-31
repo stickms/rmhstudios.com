@@ -292,6 +292,12 @@ jobs:
     if: inputs.checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # One type for every element, as in the image (web-rs/Cargo.toml), and no line numbers: with a type for each, the pages'
+      # tests took more memory than the 16 GB there are.
+      RUSTFLAGS: --cfg erase_components
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -307,6 +313,7 @@ jobs:
             /components/explore/explore-index.css
             /components/explore/explore-modal.css
             /components/explore/nebula/nebula.css
+            /components/reading/reading.css
       # The dependencies' build only: the workspace's own crates change with every pull request.
       - name: Restore the Rust build
         id: cargo
@@ -332,6 +339,14 @@ jobs:
       - name: Tests
         working-directory: web-rs
         run: cargo test --locked
+      # Each game is a crate of its own that nothing else depends on (docs/rust-games.md).
+      - name: Games
+        working-directory: web-rs
+        run: |
+          games=$(for game in games/*/; do echo "-p $(basename "$game")"; done; echo "-p kit-proof -p live")
+          cargo clippy --all-targets --locked $games -- -D warnings
+          cargo clippy --target wasm32-unknown-unknown --locked $games -- -D warnings
+          cargo test --locked $games
       - name: Save the Rust build
         if: success() && github.ref == 'refs/heads/main' && steps.cargo.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

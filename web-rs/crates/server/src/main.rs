@@ -12,6 +12,8 @@ mod bridge;
 mod client;
 mod document;
 mod late;
+mod pictures;
+mod play;
 mod proxy;
 mod refusal;
 mod visitor;
@@ -41,6 +43,7 @@ use bridge::Bridge;
 use client::Client;
 use document::{Asked, Document, Documents};
 use late::Late;
+use play::Games;
 use proxy::Upstream;
 use visitor::Visitor;
 
@@ -103,14 +106,33 @@ impl Site {
             response.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to).ok()?);
             return Some(response);
         }
+        if let Some(game) = self.documents.games.find(request.uri().path()) {
+            return self.game(request, game, &visitor).await;
+        }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
-        if page.full_pictures && visitor.data_saver || page.visitors_only && visitor.session {
+        if page.visitors_only && visitor.session {
             return None;
         }
         // A page that loads no script is the same either way.
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());
-        self.page(request, Asked { page, address, language, named, has_css }, &visitor).await
+        let saving = visitor.data_saver;
+        self.page(request, Asked { page, address, language, named, has_css, saving }, &visitor).await
+    }
+
+    /// A full-screen game's page: a document of its own for each reader.
+    async fn game(
+        &self,
+        request: &Request<Incoming>,
+        game: &play::Game,
+        visitor: &Visitor<'_>,
+    ) -> Option<Response<Body>> {
+        let started = Instant::now();
+        let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
+        let mut response = Response::new(Either::Left(Full::default()));
+        whole(&mut response, self.documents.game(game, visitor.language(), viewer.as_ref()));
+        finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);
+        Some(response)
     }
 
     /// What a refused request says, or nothing when it has no sentence of the site's.
@@ -144,7 +166,7 @@ impl Site {
             move |answers: &_| then(address, answers)
         });
         let (viewer, answers) = tokio::join!(viewer, self.asks.answers_then(&asks, then, request.headers(), false));
-        let asked = Asked { page, address, language, named, has_css: true };
+        let asked = Asked { page, address, language, named, has_css: true, saving: visitor.data_saver };
         let drawn = answers.zip(viewer).and_then(|(answers, viewer)| self.documents.part(&asked, &answers, viewer));
         let Some((status, html)) = drawn else { return text(StatusCode::BAD_GATEWAY, "Not drawn") };
         let mut response = Response::new(Either::Left(Full::new(html)));
@@ -219,17 +241,22 @@ impl Site {
                 *response.body_mut() = Either::Left(Full::new(document.html.clone()));
             }
         }
-        let headers = response.headers_mut();
-        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
-        let timing = format!("rust, total;dur={:.3}", started.elapsed().as_secs_f64() * 1000.0);
-        if let Ok(timing) = HeaderValue::from_str(&timing) {
-            headers.insert("server-timing", timing);
-        }
-        if is_https(request) {
-            let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
-            headers.insert(header::STRICT_TRANSPORT_SECURITY, year);
-        }
+        finish(&mut response, request, cache, started);
         Some(response)
+    }
+}
+
+/// The headers a page is sent with that its document does not know.
+fn finish(response: &mut Response<Body>, request: &Request<Incoming>, cache: &'static str, started: Instant) {
+    let headers = response.headers_mut();
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
+    let timing = format!("rust, total;dur={:.3}", started.elapsed().as_secs_f64() * 1000.0);
+    if let Ok(timing) = HeaderValue::from_str(&timing) {
+        headers.insert("server-timing", timing);
+    }
+    if is_https(request) {
+        let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
+        headers.insert(header::STRICT_TRANSPORT_SECURITY, year);
     }
 }
 
@@ -312,10 +339,14 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let app = port("APP_PORT").transpose()?.ok_or("APP_PORT is not set")?;
     let build = std::env::var_os("WEB_RS_BUILD").map_or_else(|| ".output/server/web-rs.json".into(), PathBuf::from);
     let client = std::env::var_os("WEB_RS_CLIENT").map_or_else(|| "web-rs/client".into(), PathBuf::from);
-    let client = Client::load(&client)?;
+    let mut client = Client::load(&client)?;
+    // Beside the bridge's file, since the games' pages are the Vite build's too.
+    let play = build.parent().unwrap_or(&build).join("play");
+    client.add(Games::files(&play));
+    let games = Games::load(play, &client.games)?;
     let app = Arc::new(Upstream::new(format!("127.0.0.1:{app}").parse()?));
     let site = Site {
-        documents: Documents::new(Bridge::load(&build)?, Some(client.entry.clone())),
+        documents: Documents::new(Bridge::load(&build)?, Some(client.entry.clone())).with_games(games),
         client: Some(client),
         members: !std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "0"),
         asks: Asks::new(app.clone()),

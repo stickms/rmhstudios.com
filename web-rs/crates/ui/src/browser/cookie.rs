@@ -16,10 +16,18 @@ pub fn answered() -> bool {
 
 pub fn attach() {
     let Some(notice) = document().query_selector("[data-floating=\"cookie\"]").ok().flatten() else { return };
+    // Hidden and not removed: /settings/privacy can ask for it again.
     if answered() {
-        notice.remove();
-        return;
+        let _ = notice.set_attribute("hidden", "");
     }
+    let asked = notice.clone();
+    let again = dom::on(&window(), "rmh:cookie-consent-reset", move |_| {
+        let _ = asked.remove_attribute("hidden");
+        if let Some(root) = document().document_element() {
+            let _ = root.class_list().remove_1("cookie-consented");
+        }
+    });
+    std::mem::forget(again);
     let pressed = notice.clone();
     let listener = dom::on(&notice, "click", move |event| {
         let choice = match dom::act(&event).as_deref() {
@@ -28,7 +36,7 @@ pub fn attach() {
             _ => return,
         };
         storage::write(KEY, choice);
-        pressed.remove();
+        let _ = pressed.set_attribute("hidden", "");
         // Nothing is told when storage kept nothing.
         if answered() {
             let init = CustomEventInit::new();

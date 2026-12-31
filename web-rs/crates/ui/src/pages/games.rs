@@ -144,10 +144,6 @@ impl Query {
 type Signed = (User, Member);
 
 pub fn games(address: &Address, answers: &Answers) -> Option<Drawn> {
-    // `?sub=` is an old link that React sends on.
-    if address.query("sub").is_some() {
-        return None;
-    }
     let signed: Option<Signed> = match use_user() {
         Some(user) => Some((user, answers.found::<Library>(0)?.member?)),
         None => None,

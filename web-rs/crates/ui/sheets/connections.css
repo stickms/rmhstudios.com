@@ -74,3 +74,14 @@ a.cn-own:hover { border-radius: var(--lq-bead, 28px); }
 html[data-jelly-motion='still'] .cn-band { animation: none; }
 html[data-jelly-motion='still'] :is(.cn-tiles button, .cn-own) { transition: none; }
 @media (forced-colors: active) { .cn-band, .cn-edit, .cn-own { border: 1px solid CanvasText; } .cn-tiles button[aria-pressed='true'] { outline: 3px solid Highlight; } .cn-dots i.on { background: CanvasText; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.cn-h[style][dir], .site-main h1.cn-h[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 6rem); } }
+/* No grid yet, or a visitor: a blank board at full size, the way to begin on it. */
+.cn-blank { position: relative; display: grid; place-items: center; min-height: min(38rem, 68svh); margin-block: 16px; }
+.cn-blank > span { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 8px; }
+.cn-blank > span i { border: 3px dashed var(--dye); border-radius: 12px; }
+.cn-blank > div { position: relative; display: grid; justify-items: center; gap: 8px; max-width: min(90%, 28rem); padding: 24px 32px; text-align: center; border-radius: var(--lq-bead, 28px); background: var(--on-surface, var(--site-surface)); border: 2px solid var(--site-text); }
+.cn-blank p { margin: 0; }
+.cn-blank .cn-out { justify-items: center; padding: 0; }
+.cn-ask { font: 620 1.75rem / 1.25 var(--site-font-display); }
+.cn-mine.few { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 28rem)); }

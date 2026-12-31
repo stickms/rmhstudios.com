@@ -141,9 +141,16 @@ describe('the sidebar never scrolls: its places are on the globe, however many (
     expect(largest).toContain('data-place="/library"');
   });
 
+  it('keeps the names over the globe, whose glass is a button, wherever a page or the dusk raises that', () => {
+    const inner = Number(/\n  \.site-sidebar__inner \{[^}]*z-index: (\d+);/.exec(shell)![1]);
+    const raised = [...css.matchAll(/\.globe-nav \{[^}]*?z-index: (\d+);/g)].map(([, z]) => Number(z));
+    expect(raised.length).toBeGreaterThan(0);
+    for (const z of raised) expect(z).toBeLessThan(inner);
+  });
+
   it('stands them on the globe the light is drawn in, in the stylesheet', () => {
     const row = /\n\.site-sidebar__list > li \{([^}]*)\}/.exec(shell)![1]!;
-    const ball = /\n  \.globe-nav__ball,\n  \.site-sidebar \.globe-nav__still \{([^}]*)\}/.exec(css)![1]!;
+    const ball = /\n  \.globe-nav__ball,\n  \.globe-nav \.globe-nav__dock,\n  \.site-sidebar \.globe-nav__still \{([^}]*)\}/.exec(css)![1]!;
     for (const name of ['--globe-r', '--globe-ry', '--globe-x', '--globe-y']) {
       expect(css, name).toContain(`${name}:`);
       expect(row, name).toContain(`var(${name})`);
@@ -169,7 +176,7 @@ describe('the sidebar never scrolls: its places are on the globe, however many (
     }
     // The globe is under the names and takes no pointer.
     for (const rule of ['grid-column: 1', 'grid-row: 1', 'z-index: 0', 'pointer-events: none']) expect(desktop).toContain(rule);
-    expect(inner).toContain('z-index: 1');
+    expect(inner).toContain('z-index: 2');
     expect(shell).toMatch(/\.site-sidebar \{\s*grid-column: 1;\s*grid-row: 1;/);
     expect(shell).toMatch(/\.site-main \{\s*grid-column: 2;\s*grid-row: 1;/);
     expect(shell).toMatch(/\.site-margin \{\s*grid-column: 3;\s*grid-row: 1;/);

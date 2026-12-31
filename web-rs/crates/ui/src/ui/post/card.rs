@@ -17,6 +17,7 @@ use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::link::{link_state, localized};
 use crate::ui::{RelativeTime, Size, Variant};
+use crate::viewer::use_user;
 
 const AUTHOR: &str = "hit-slop flex min-w-0 items-center gap-1.5 hover:underline";
 
@@ -360,8 +361,9 @@ fn warned(post: &Post, key: &str, inner: AnyView) -> AnyView {
     .into_any()
 }
 
-/// `PollDisplay`, without a vote: the options of an open one are disabled for a reader who is not signed in.
-fn poll(poll: &Poll, now: Moment) -> AnyView {
+/// `PollDisplay`: the options of an open one are a member's to press (`browser/post_extras.rs`), and disabled for a
+/// reader who is not signed in.
+pub(crate) fn poll(poll: &Poll, now: Moment) -> AnyView {
     if poll.ranked {
         return polls::ranked(poll, now);
     }
@@ -373,15 +375,19 @@ fn poll(poll: &Poll, now: Moment) -> AnyView {
     let closes = poll.closes_at.as_deref().and_then(Moment::read);
     let closed = poll.ended || closes.is_some_and(|at| at.ms() <= now.ms());
     let results = closed || !poll.my_votes.is_empty();
+    let member = !closed && use_user().is_some();
     let top = poll.options.iter().map(|o| o.vote_count).max().unwrap_or(0);
     let options = poll.options.iter().map(|option| {
         if !results {
             return view! {
                 <button
-                    disabled=true
+                    type="button"
+                    disabled=!member
+                    data-vote-option=member.then(|| option.id.clone())
+                    data-n=member.then(|| option.vote_count.to_string())
                     class="w-full text-left px-3 py-2 rounded-site-sm border border-site-border text-sm text-site-text hover:border-site-accent hover:bg-site-accent/5 transition-colors disabled:opacity-50"
                 >
-                    {emoji(&option.text)}
+                    <span data-text>{emoji(&option.text)}</span>
                 </button>
             }
             .into_any();
@@ -393,7 +399,11 @@ fn poll(poll: &Poll, now: Moment) -> AnyView {
         let bar = if mine { "bg-site-accent/20" } else { "bg-site-surface-hover" };
         view! {
             <button
-                disabled=true
+                type="button"
+                disabled=!member
+                data-vote-option=member.then(|| option.id.clone())
+                data-n=member.then(|| option.vote_count.to_string())
+                data-mine=(member && mine).then_some("")
                 class="w-full text-left relative overflow-hidden rounded-site-sm border border-site-border transition-colors hover:border-site-accent/50 disabled:opacity-70"
             >
                 <div
@@ -404,7 +414,7 @@ fn poll(poll: &Poll, now: Moment) -> AnyView {
                 <div class="relative flex items-center justify-between px-3 py-2">
                     <span class="flex items-center gap-2 text-sm text-site-text">
                         {mine.then(|| icon(Icon::Check, "w-3.5 h-3.5 text-site-accent shrink-0"))}
-                        {emoji(&option.text)}
+                        <span data-text>{emoji(&option.text)}</span>
                         {winner.then(|| view! { <span class="t-label">{life.s("winner", "Winner")}</span> })}
                     </span>
                     <span class=[
@@ -430,19 +440,25 @@ fn poll(poll: &Poll, now: Moment) -> AnyView {
     });
     let extended = (poll.extended && !closed).then(|| [" · ", life.s("extended", "Extended")].concat());
     view! {
-        <div class="relative mt-3 py-3">
+        <div
+            class="relative mt-3 py-3"
+            data-poll=member.then_some(if poll.multi_select { "multi" } else { "one" })
+            data-total=member.then(|| poll.total_votes.to_string())
+        >
             <p class="text-sm font-semibold text-site-text mb-2">{emoji(&poll.question)}</p>
             {closed.then(|| view! { <p class="t-label mb-2">{life.s("final-results", "Final results")}</p> })}
-            {(poll.multi_select && !results)
+            {(poll.multi_select && (member || !results))
                 .then(|| {
                     view! {
-                        <p class="text-xs text-site-text-muted mb-2">
+                        <p class="text-xs text-site-text-muted mb-2" data-select-note hidden=results>
                             {t.s("select-all-that-apply", "Select all that apply")}
                         </p>
                     }
                 })}
             <div class="space-y-2">{options.collect_view()}</div>
-            <p class="text-xs text-site-text-muted mt-2">{votes.into_owned()} {many} {when} {extended}</p>
+            <p class="text-xs text-site-text-muted mt-2">
+                <span data-votes>{votes.into_owned()}</span> " " {many} {when} {extended}
+            </p>
         </div>
     }
     .into_any()
@@ -711,6 +727,9 @@ fn body(post: &Post, actual: &str, now: Moment, focal: bool) -> AnyView {
         {thread}
         {post.poll.as_ref().map(|p| poll(p, now))}
         {post.is_take.then(kinds::take)}
+        {post.has_embed.then(kinds::embed)}
+        {post.has_vibe.then(kinds::vibe)}
+        {post.has_trade.then(kinds::trade)}
         {post.has_note.then(kinds::notes)}
         {(focal && !post.has_note).then(notes_chip)}
         {(post.series_id.is_some() || post.expires_at.is_some())

@@ -61,6 +61,12 @@ and `rmhcharacters` were written here. A feature whose disconnect handler was gu
 `skipDisconnectOnShutdown` on its `FeatureSocketServer`, and the hub passes `shuttingDown` to
 `handleFeatureDisconnects`. The A1 ledger line in `docs/plans/2026-11-09-ground-up-redesign-audit.md` tracks the rest.
 
+## In Rust
+
+`signal-forge` and `cursed-logic` are drawn by Rust (`web-rs/games/<id>`), and their React version answers when it is
+turned off. A change to their rules, words or tables goes into both: `pnpm games:tables`, then `pnpm games:traces <id>`.
+[How it works, and how to move another](../docs/rust-games.md)
+
 ## Islands (redesign audit B1)
 
 A feature with `features/<id>/island.tsx` is an **island**: built by `vite.islands.config.ts` (`pnpm build:islands`, run

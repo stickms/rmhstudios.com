@@ -2,6 +2,7 @@
 import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
 import type { EventDTO } from '@/lib/events.server';
+import type { EventUpdateDTO } from '@/lib/events/updates';
 import type { communityEventsQuery } from './events-schema';
 
 /**
@@ -10,7 +11,7 @@ import type { communityEventsQuery } from './events-schema';
  */
 export const communityEventsApi = endpoint<{
   query: z.infer<typeof communityEventsQuery>;
-  res: { events: EventDTO[] };
+  res: { events: EventDTO[]; updates?: Record<string, EventUpdateDTO[]> };
 }>()({
   method: 'GET',
   path: '/api/communities/$slug/events',

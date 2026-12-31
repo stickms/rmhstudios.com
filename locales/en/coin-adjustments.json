@@ -40,5 +40,8 @@
   "reverse-title": "Reverse this adjustment?",
   "reversed": "Reversed",
   "reversed-toast": "Adjustment reversed.",
-  "title": "Coins for {{name}}"
+  "title": "Coins for {{name}}",
+  "desk-adjust": "Adjust coins",
+  "desk-apply-coins": "Apply",
+  "desk-coins": "Coins"
 }
