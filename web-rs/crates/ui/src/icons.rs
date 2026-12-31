@@ -23,6 +23,7 @@ pub enum Icon {
     BellOff,
     BellPlus,
     BellRing,
+    BookMarked,
     BookOpen,
     Bookmark,
     BookmarkCheck,
@@ -178,6 +179,7 @@ pub enum Icon {
     Rss,
     Save,
     Scale,
+    ScanLine,
     ScrollText,
     Search,
     Send,
@@ -324,6 +326,10 @@ impl Icon {
             Icon::BellRing => (
                 r#"lucide lucide-bell-ring"#,
                 r#"<path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M22 8c0-2.3-.8-4.3-2-6"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path><path d="M4 2C2.8 3.7 2 5.7 2 8"></path>"#,
+            ),
+            Icon::BookMarked => (
+                r#"lucide lucide-book-bookmark lucide-book-marked"#,
+                r#"<path d="M10 2v7.751a.25.25 0 0 0 .407.195l2.28-1.834a.5.5 0 0 1 .627 0l2.28 1.834A.25.25 0 0 0 16 9.751V2"></path><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"></path>"#,
             ),
             Icon::BookOpen => (
                 r#"lucide lucide-book-open"#,
@@ -944,6 +950,10 @@ impl Icon {
             Icon::Scale => (
                 r#"lucide lucide-scale"#,
                 r#"<path d="M12 3v18"></path><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"></path><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M7 21h10"></path>"#,
+            ),
+            Icon::ScanLine => (
+                r#"lucide lucide-scan-line"#,
+                r#"<path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path>"#,
             ),
             Icon::ScrollText => (
                 r#"lucide lucide-scroll-text"#,

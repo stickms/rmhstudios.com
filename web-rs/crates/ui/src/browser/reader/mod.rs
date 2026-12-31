@@ -1,11 +1,9 @@
 //! /library/:slug: the book reader (`BookReader.tsx` and `EpubReader.tsx`). The server draws the frame and the cover;
 //! this opens the file, stands the 3D book on the stage and works the bar, the scrubber, the panels and the keys.
 //!
-//! Where what is not here yet attaches:
-//! - highlights, margin notes and Listen: the text view (`text.rs`) says `rmh:reader-text` on the reader each time a
-//!   part's text is on screen, with `{slug, unit, body}`; its bar has `[data-reader-tools]`.
-//! - shelves, reading time, the reading ruler: the bar's `[data-reader-extra]`, filled where the bar is built.
-//! - offline copies: `main[data-book]` has the book, and `open` fetches `url` as any file.
+//! The shelf menu, auto-finish, reading time, the ruler and what the text view adds (highlights, notes, glossary,
+//! Listen, passage links) are in `tools.rs`, on the parts a news article uses (`browser/story/`). Offline, the device's
+//! own copy of the place and the notes (`store.rs`) is what there is, as in React.
 
 mod bar;
 mod book;
@@ -20,6 +18,7 @@ mod pdf;
 mod snapshot;
 mod store;
 mod text;
+mod tools;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -37,7 +36,7 @@ use self::epub::{Epub, EpubSource, Face};
 use self::gl::Ink;
 use self::pdf::{Pdf, PdfPages};
 use self::store::Store;
-use crate::browser::{dom, listen, member, storage};
+use crate::browser::{dom, listen, storage};
 use crate::calc::html::esc;
 use crate::calc::reader::look::{self, Look};
 use crate::i18n::{Locale, use_t};
@@ -125,6 +124,9 @@ pub struct Reader {
     /// Raised by every change of an EPUB's look, so an older setting that lands late is dropped.
     setting: Cell<u32>,
     settle: Cell<Option<TimeoutHandle>>,
+    /// Signed in, as the server drew the page.
+    member: bool,
+    tools: tools::State,
 }
 
 pub fn attach() {
@@ -201,7 +203,8 @@ async fn start(root: HtmlElement) {
     let Ok(Some(stage)) = root.query_selector(".lib-reader__stage") else { return };
     let libs = root.get_attribute("data-libs").unwrap_or_default();
     let epub = info.format == "epub";
-    let store = Store::open(&info.slug, member().is_some()).await;
+    let member = root.has_attribute("data-member");
+    let store = Store::open(&info.slug, member).await;
     let chapters = if epub {
         Vec::new()
     } else {
@@ -233,6 +236,8 @@ async fn start(root: HtmlElement) {
         lib: RefCell::new(JsValue::NULL),
         setting: Cell::new(0),
         settle: Cell::new(None),
+        member,
+        tools: Default::default(),
     });
     reader.dress();
     reader.wire();
@@ -259,6 +264,7 @@ async fn start(root: HtmlElement) {
     if let Some((page, loc)) = continued {
         reader.say_continued(page, loc.as_deref());
     }
+    reader.arrive_at_passage();
 }
 
 impl Reader {
@@ -404,6 +410,7 @@ impl Reader {
         let _ = self.root.remove_attribute("aria-busy");
         self.build_bar();
         self.build_scrub();
+        self.start_tools();
         let weak = Rc::downgrade(self);
         self.store.on_change(move || {
             if let Some(reader) = weak.upgrade() {
@@ -507,6 +514,7 @@ impl Reader {
         }
         self.update_bar();
         self.surround();
+        self.turned();
     }
 
     fn say_continued(&self, page: i64, loc: Option<&str>) {

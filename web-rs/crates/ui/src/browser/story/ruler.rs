@@ -15,6 +15,14 @@ use crate::ui::history::{switch_class, thumb_class};
 
 const KEY: &str = "rmh-reading-ruler";
 
+pub fn stored() -> bool {
+    storage::read(KEY).as_deref() == Some("1")
+}
+
+pub fn store(on: bool) {
+    storage::write(KEY, if on { "1" } else { "0" });
+}
+
 struct Ruler {
     element: Element,
     top: Cell<f64>,
@@ -45,7 +53,7 @@ impl Ruler {
 
 thread_local!(static ON: RefCell<Option<(Rc<Ruler>, Vec<Listener>)>> = const { RefCell::new(None) });
 
-fn off() {
+pub fn off() {
     if let Some((ruler, _)) = ON.with(|on| on.borrow_mut().take()) {
         ruler.element.remove();
     }
@@ -56,17 +64,24 @@ fn line_height(article: &Element) -> f64 {
     read("line-height").or_else(|| read("font-size").map(|size| size * 1.5)).unwrap_or(28.0)
 }
 
-fn start(article: &Element) {
+/// Over the window, or `within` a positioned box of the page, which it then fills.
+pub fn start(article: &Element, within: Option<&Element>) {
     off();
     let line = line_height(article);
     let moves = if motion::motion_still() { "none" } else { "smooth" };
     let html = [
-        r#"<div aria-hidden="true" data-rf-skip="" class="rf-ruler" data-motion=""#,
+        r#"<div aria-hidden="true" data-rf-skip="" class="rf-ruler"#,
+        if within.is_some() { " rf-ruler--contained" } else { "" },
+        r#"" data-motion=""#,
         moves,
         r#""><div class="rf-ruler__dim rf-ruler__dim--top"></div><div class="rf-ruler__band"></div><div class="rf-ruler__dim rf-ruler__dim--bottom"></div></div>"#,
     ]
     .concat();
-    let Some(element) = dom::append(&html) else { return };
+    let element = match within {
+        Some(within) => dom::build(&html).filter(|element| within.append_child(element).is_ok()),
+        None => dom::append(&html),
+    };
+    let Some(element) = element else { return };
     let ruler = Rc::new(Ruler { element, top: Cell::new(0.0), line, keyed: Cell::new(false) });
     set_style(&ruler.element, "--rf-ruler-h", Some(&[dom::number(ruler.band()), "px".to_owned()].concat()));
     ruler.set((ruler.height() * 0.4).round());
@@ -132,7 +147,7 @@ fn start(article: &Element) {
     ON.with(|on| *on.borrow_mut() = Some((ruler, listeners)));
 }
 
-fn show(button: &Element, on: bool) {
+pub fn show(button: &Element, on: bool) {
     let state = if on { "checked" } else { "unchecked" };
     set_attr(button, "aria-checked", Some(if on { "true" } else { "false" }));
     set_attr(button, "data-state", Some(state));
@@ -149,10 +164,10 @@ pub fn attach(story: &Story) {
     let apply = {
         let button = button.clone();
         move || {
-            let on = storage::read(KEY).as_deref() == Some("1");
+            let on = stored();
             show(&button, on);
             if on {
-                start(&article);
+                start(&article, None);
             } else {
                 off();
             }
@@ -162,7 +177,7 @@ pub fn attach(story: &Story) {
     let pressed = apply.clone();
     hear(&button.clone(), "click", false, move |_| {
         let on = button.get_attribute("aria-checked").as_deref() != Some("true");
-        storage::write(KEY, if on { "1" } else { "0" });
+        store(on);
         pressed();
     });
     // Switched in another tab.

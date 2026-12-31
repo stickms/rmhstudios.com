@@ -1,5 +1,6 @@
 //! Highlights and notes (`useHighlightKit.tsx`, `HighlightsSection.tsx`, `HighlightEditor.tsx`), the reading clock and
-//! its line. Everything about where words are is the widget's; this asks the API and draws.
+//! its line. Everything about where words are is the widget's; this asks the API and draws. An article has one text; a
+//! book has one for each page or chapter (its `unit`), shown in the reader's text view a part at a time.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -67,6 +68,7 @@ struct Bundle {
     mine: Vec<Highlight>,
     public_notes: Vec<Public>,
     popular: Vec<Value>,
+    glossary: Vec<Value>,
 }
 
 #[derive(Deserialize, Clone, Copy)]
@@ -106,11 +108,15 @@ struct Saved {
 
 pub struct Kit {
     tools: Tools,
+    /// "news" or "library".
+    kind: &'static str,
     slug: String,
     title: String,
-    article: Element,
+    /// The part on screen; '' for an article.
+    unit: RefCell<String>,
+    article: RefCell<Element>,
     /// Under the article: the reading time, then the list.
-    under: Element,
+    under: RefCell<Element>,
     bundle: RefCell<Option<Bundle>>,
     painted: RefCell<Painted>,
     chosen: Cell<Option<Chosen>>,
@@ -121,15 +127,16 @@ pub struct Kit {
     clock: RefCell<Option<js_sys::Function>>,
 }
 
-pub fn attach(story: &Story, tools: &Tools) {
-    let Some(under) = find::<Element>(&story.holder, "[data-reading-tools]") else { return };
+fn new(tools: &Tools, kind: &'static str, slug: String, title: String, article: Element, under: Element) -> Rc<Kit> {
     under.set_inner_html(r#"<div data-time=""></div><div data-list=""></div>"#);
-    let kit = Rc::new(Kit {
+    Rc::new(Kit {
         tools: tools.clone(),
-        slug: story.slug.clone(),
-        title: story.title.clone(),
-        article: story.article.clone(),
-        under,
+        kind,
+        slug,
+        title,
+        unit: RefCell::default(),
+        article: RefCell::new(article),
+        under: RefCell::new(under),
         bundle: RefCell::default(),
         painted: RefCell::default(),
         chosen: Cell::new(None),
@@ -138,28 +145,81 @@ pub fn attach(story: &Story, tools: &Tools) {
         all: Cell::new(false),
         seconds: Cell::new(None),
         clock: RefCell::default(),
-    });
-    let this = kit.clone();
+    })
+}
+
+pub fn attach(story: &Story, tools: &Tools) {
+    let Some(under) = find::<Element>(&story.holder, "[data-reading-tools]") else { return };
+    let kit = new(tools, "news", story.slug.clone(), story.title.clone(), story.article.clone(), under);
     // Once the page is read: none of this is on the first paint.
-    when_idle(move || load(this.clone()));
-}
-
-fn load(kit: Rc<Kit>) {
-    spawn_local(async move {
-        let path = href("/api/reading/doc", &[("kind", Some("news")), ("key", Some(&kit.slug))]);
-        // A failed read leaves the article as it is, as React's does.
-        let Ok(bundle) = api::get::<Bundle>(&path).await else { return };
-        let signed_in = bundle.signed_in;
-        *kit.bundle.borrow_mut() = Some(bundle);
-        wire(&kit);
-        repaint(&kit);
-        if signed_in {
-            reading_time(kit.clone(), true);
-        }
+    when_idle(move || {
+        let this = kit.clone();
+        load(kit.clone(), move || {
+            wire_page(&this);
+            wire_view(&this);
+            repaint(&this);
+            if this.bundle.borrow().as_ref().is_some_and(|b| b.signed_in) {
+                reading_time(this.clone(), true);
+            }
+        });
     });
 }
 
-fn wire(kit: &Rc<Kit>) {
+/// A book's, for as long as the reader is open. It has no text until [`view`] gives it one; [`load`] asks for what
+/// the account holds of the book, and `loaded` then fills the part on screen.
+pub fn library(tools: &Tools, slug: &str, title: &str, loaded: impl FnOnce() + 'static) -> Rc<Kit> {
+    let nowhere = || document().create_element("div").expect("a div");
+    let kit = new(tools, "library", slug.to_owned(), title.to_owned(), nowhere(), nowhere());
+    wire_page(&kit);
+    load(kit.clone(), loaded);
+    kit
+}
+
+/// A text view has opened: `body` holds its words and `under` the list.
+pub fn view(kit: &Rc<Kit>, body: &Element, under: &Element) {
+    under.set_inner_html(r#"<div data-list=""></div>"#);
+    *kit.article.borrow_mut() = body.clone();
+    *kit.under.borrow_mut() = under.clone();
+    wire_view(kit);
+}
+
+/// The words of part `unit` are on screen: they are indexed, their marks painted and the list drawn.
+pub fn show(kit: &Kit, unit: &str) {
+    *kit.unit.borrow_mut() = unit.to_owned();
+    let body = kit.article.borrow().clone();
+    kit.tools.call("open", &[body.into(), unit.into()]);
+    repaint(kit);
+}
+
+/// No words are on screen (loading, a scanned page, the view closed).
+pub fn hide(kit: &Kit) {
+    kit.chosen.set(None);
+    kit.no_bar();
+    kit.tools.call("clear", &[]);
+    if let Some(list) = find::<Element>(&kit.under.borrow(), "[data-list]") {
+        list.set_inner_html("");
+    }
+}
+
+impl Kit {
+    /// The glossary's terms as JSON, for the widget to link in the part's text.
+    pub fn glossary(&self) -> String {
+        let bundle = self.bundle.borrow();
+        bundle.as_ref().map_or_else(|| "[]".to_owned(), |b| serde_json::to_string(&b.glossary).unwrap_or_default())
+    }
+}
+
+fn load(kit: Rc<Kit>, then: impl FnOnce() + 'static) {
+    spawn_local(async move {
+        let path = href("/api/reading/doc", &[("kind", Some(kit.kind)), ("key", Some(&kit.slug))]);
+        // A failed read leaves the text as it is, as React's does.
+        let Ok(bundle) = api::get::<Bundle>(&path).await else { return };
+        *kit.bundle.borrow_mut() = Some(bundle);
+        then();
+    });
+}
+
+fn wire_page(kit: &Rc<Kit>) {
     let this = kit.clone();
     hear(&document(), "selectionchange", false, move |_| {
         if let Some(wait) = this.pending.take() {
@@ -170,19 +230,15 @@ fn wire(kit: &Rc<Kit>) {
         this.pending.set(wait.ok());
     });
     let this = kit.clone();
-    hear(&kit.article, "click", false, move |event| pressed_text(&this, event.unchecked_ref()));
-    let this = kit.clone();
-    hear(&kit.under, "click", false, move |event| {
-        let Some(act) = dom::act(&event) else { return };
-        section_press(&this, &act);
-    });
-    let this = kit.clone();
     hear(&window(), "pagehide", false, move |_| {
         this.no_bar();
         if let Some(stop) = this.clock.borrow_mut().take() {
             let _ = stop.call0(&JsValue::NULL);
         }
     });
+    if kit.kind != "news" {
+        return;
+    }
     let this = kit.clone();
     hear(&window(), "pageshow", false, move |event| {
         // Back to the page as it was left: its marks and its clock went with the leaving.
@@ -192,6 +248,17 @@ fn wire(kit: &Rc<Kit>) {
                 reading_time(this.clone(), true);
             }
         }
+    });
+}
+
+fn wire_view(kit: &Rc<Kit>) {
+    let this = kit.clone();
+    let article = kit.article.borrow().clone();
+    hear(&article, "click", false, move |event| pressed_text(&this, event.unchecked_ref()));
+    let this = kit.clone();
+    hear(&kit.under.borrow(), "click", false, move |event| {
+        let Some(act) = dom::act(&event) else { return };
+        section_press(&this, &act);
     });
 }
 
@@ -221,7 +288,7 @@ fn reading_time(kit: Rc<Kit>, start: bool) {
 }
 
 fn time_line(kit: &Kit) {
-    let (Some(host), Some(seconds)) = (find::<Element>(&kit.under, "[data-time]"), kit.seconds.get()) else { return };
+    let (Some(host), Some(seconds)) = (find::<Element>(&kit.under.borrow(), "[data-time]"), kit.seconds.get()) else { return };
     // `minutesOf`: whole minutes, at least one once anything was read.
     let minutes = if seconds <= 0.0 { 0 } else { (seconds / 60.0).round().max(1.0) as usize };
     let words = use_t("reading-time").count(
@@ -306,13 +373,14 @@ fn quoted(highlight: &Highlight) -> String {
 }
 
 fn draw(kit: &Kit) {
-    let Some(host) = find::<Element>(&kit.under, "[data-list]") else { return };
+    let Some(host) = find::<Element>(&kit.under.borrow(), "[data-list]") else { return };
     let bundle = kit.bundle.borrow();
     let Some(bundle) = bundle.as_ref() else { return };
     let painted = kit.painted.borrow();
     let t = use_t("f-reading");
     let mine = |id: &str| bundle.mine.iter().find(|h| h.id == id);
-    let notes: Vec<&Public> = bundle.public_notes.iter().filter(|n| n.at.unit.is_empty()).collect();
+    let unit = kit.unit.borrow();
+    let notes: Vec<&Public> = bundle.public_notes.iter().filter(|n| n.at.unit == *unit).collect();
     let idle = kit.chosen.get().is_none();
 
     let mut html = [
@@ -492,7 +560,7 @@ fn selected(kit: &Rc<Kit>) {
     let chosen: Option<Chosen> = kit.tools.read("selection", &[]);
     kit.chosen.set(chosen);
     kit.no_bar();
-    if let Some(host) = find::<Element>(&kit.under, "[data-list]") {
+    if let Some(host) = find::<Element>(&kit.under.borrow(), "[data-list]") {
         offer(&host, chosen.is_none());
     }
     let Some(chosen) = chosen else { return };
@@ -542,7 +610,8 @@ fn section_press(kit: &Rc<Kit>, act: &str) {
         "note" => {
             let place = {
                 let bundle = kit.bundle.borrow();
-                let notes = bundle.as_ref().map(|b| b.public_notes.iter().filter(|n| n.at.unit.is_empty()));
+                let unit = kit.unit.borrow();
+                let notes = bundle.as_ref().map(|b| b.public_notes.iter().filter(|n| n.at.unit == *unit));
                 let note = notes.and_then(|mut n| n.nth(id.parse().unwrap_or(0)));
                 let anchor = note.and_then(|n| serde_json::to_string(&[&n.at]).ok());
                 anchor.and_then(|a| kit.tools.read::<Vec<Option<Place>>>("resolve", &[a.into()]))
@@ -620,7 +689,7 @@ fn begin(kit: &Rc<Kit>, with_note: bool) {
         toast::error(t.s("selection-too-long", "That selection is too long to highlight. Select a shorter passage."));
         return;
     }
-    anchor["kind"] = "news".into();
+    anchor["kind"] = kit.kind.into();
     anchor["key"] = kit.slug.as_str().into();
     let unselect = || {
         if let Some(selection) = window().get_selection().ok().flatten() {

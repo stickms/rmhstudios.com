@@ -8,9 +8,9 @@ use super::{Answers, Drawn, Head, drawn};
 use crate::address::{Address, segment};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
+use crate::viewer::use_user;
 
-/// Off until highlights, margin notes, Listen, the shelf menu, reading time, the reading ruler and offline copies are
-/// in the reader: React's page has them, and this one must not take them from anybody.
+/// Off until a browser run has seen the reader work: React's page draws the address until then.
 const SHIPS: bool = false;
 
 /// The book, as whoever may open it gets it: a hidden or missing one is a 404, which React answers.
@@ -19,8 +19,7 @@ pub fn asks(address: &Address) -> Vec<String> {
 }
 
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
-    // A passage link (`?p=`) marks its words, which this reader does not yet.
-    if !SHIPS || address.query("p").is_some() {
+    if !SHIPS {
         return None;
     }
     let said: Value = answers.found(0)?;
@@ -28,6 +27,8 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let book = said.get("book")?.clone();
     // A build without its islands has none of the programs the reader hosts.
     let libs = data["src"].as_str()?.to_owned();
+    // The widget of highlights, Listen and the reading clock (`components/reading/rust-widget.ts`).
+    let tools = data["tools"].as_str()?.to_owned();
     let text = |key: &str| book[key].as_str().unwrap_or_default().to_owned();
     let (title, description) = (text("title"), text("description"));
     let path = ["/library/", &segment(address.param("slug"))].concat();
@@ -39,7 +40,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
         json_ld: vec![schema(&title, &description, &path)],
         ..Head::default()
     };
-    Some(drawn(view_of(book, title, data["faces"].clone(), libs))?.with_head(head))
+    Some(drawn(view_of(book, title, data["faces"].clone(), [libs, tools]))?.with_head(head))
 }
 
 /// `bookSchema` (`lib/schema.ts`).
@@ -58,7 +59,9 @@ fn schema(name: &str, description: &str, path: &str) -> Value {
     node
 }
 
-fn view_of(book: Value, title: String, faces: Value, libs: String) -> impl IntoView {
+fn view_of(book: Value, title: String, faces: Value, [libs, tools]: [String; 2]) -> impl IntoView {
+    // The reader has no frame of the site to name the member on.
+    let member = use_user().map(|user| user.id);
     let t = use_t("c-library");
     let back = t.s("back-to-library", "Back to library");
     let details = t.s("show-book-details", "Show book details");
@@ -75,6 +78,8 @@ fn view_of(book: Value, title: String, faces: Value, libs: String) -> impl IntoV
             data-book=book.to_string()
             data-faces=faces.to_string()
             data-libs=libs
+            data-tools=tools
+            data-member=member
         >
             <header class="lib-reader__bar">
                 <a href="/library" class="lib-reader__btn" aria-label=back>
