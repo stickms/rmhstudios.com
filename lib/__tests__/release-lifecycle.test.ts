@@ -319,24 +319,28 @@ describe('release change classification', () => {
       frontend: false,
       candidate: false,
       deps: false,
+      rust: false,
     });
     expect(classifyFiles(['deploy.sh'])).toEqual({
       checks: true,
       frontend: false,
       candidate: true,
       deps: false,
+      rust: false,
     });
     expect(classifyFiles(['go-services/cmd/status/main.go'])).toEqual({
       checks: true,
       frontend: false,
       candidate: true,
       deps: false,
+      rust: false,
     });
     expect(classifyFiles(['docs/architecture.md'])).toEqual({
       checks: false,
       frontend: false,
       candidate: false,
       deps: false,
+      rust: false,
     });
     // A document a gate reads as data is tested like a test file: checks run, nothing is built.
     expect(classifyFiles(['docs/design-sources.md'])).toEqual({
@@ -344,7 +348,17 @@ describe('release change classification', () => {
       frontend: false,
       candidate: false,
       deps: false,
+      rust: false,
     });
+  });
+  it('runs Rust checks for Rust and workflow changes, not proven non-Rust changes', () => {
+    expect(classifyFiles(['web-rs/crates/ui/src/lib.rs']).rust).toBe(true);
+    expect(classifyFiles(['scripts/web-rs/machine.sh']).rust).toBe(true);
+    expect(classifyFiles(['.github/workflows/ci-checks.yml']).rust).toBe(true);
+    expect(classifyFiles(['components/explore/explore-index.css']).rust).toBe(true);
+    expect(classifyFiles(['components/feed/PageLayout.tsx']).rust).toBe(false);
+    expect(classifyFiles(['server/socket-server/config.ts']).rust).toBe(true);
+    expect(classifyFiles(['unknown.config']).rust).toBe(true);
   });
   it('runs the dependency audit only when an install input changed, and when the diff is unknown', () => {
     for (const files of [

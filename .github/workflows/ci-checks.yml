@@ -1,7 +1,7 @@
 # The single definition of the check jobs shared by web-ci (PR / merge queue /
 # nightly) and deploy (push to main). Callers choose which half runs:
-#   checks:   typecheck + lint + ratchets + docs freshness, unit shards, the Rust workspace's tests, production audit,
-#             casino restart test
+#   checks:   typecheck + lint + ratchets + docs freshness, unit shards, production audit, casino restart test,
+#             and optionally the Rust workspace's tests (`rust` defaults to true)
 #   frontend: build + integration suite against a throwaway Postgres
 # and two options for the integration job's build (web-ci sets both):
 #   bundle-checks: build with sourcemaps and run the bundle budget + entry-composition
@@ -23,6 +23,11 @@ on:
       frontend:
         type: boolean
         required: true
+      # The full Rust workspace is required for Rust and unknown changes. Pull requests with proven non-Rust changes
+      # can rely on the candidate production build for compile/runtime validation and skip this separate job.
+      rust:
+        type: boolean
+        default: true
       # Production dependency audit. Dependency risk only changes with the install inputs, so web-ci passes
       # false on a PR that touches none (classify-change.mjs `deps`); it always runs on main and nightly.
       audit:
@@ -289,7 +294,7 @@ jobs:
   # The Rust web server and its pages (web-rs/, docs/web-rs.md): format, clippy, tests. Split into three parallel shards
   # (`site`, `games-1`, `games-2`) so server/UI crates and the 40+ game crates run concurrently with lld linking.
   web-rs:
-    if: inputs.checks
+    if: inputs.checks && inputs.rust
     name: web-rs (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -521,12 +526,13 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           CHECKS: ${{ inputs.checks }}
+          RUST: ${{ inputs.checks && inputs.rust }}
           AUDIT: ${{ inputs.checks && inputs.audit }}
           FRONTEND: ${{ inputs.frontend }}
         run: |
           node --input-type=module <<'NODE'
           const needs = JSON.parse(process.env.RESULTS);
-          const want = { typecheck: 'CHECKS', lint: 'CHECKS', test: 'CHECKS', 'web-rs': 'CHECKS', audit: 'AUDIT', 'casino-restart': 'CHECKS', integration: 'FRONTEND' };
+          const want = { typecheck: 'CHECKS', lint: 'CHECKS', test: 'CHECKS', 'web-rs': 'RUST', audit: 'AUDIT', 'casino-restart': 'CHECKS', integration: 'FRONTEND' };
           for (const [name, flag] of Object.entries(want)) {
             const expected = process.env[flag] === 'true' ? 'success' : 'skipped';
             if (needs[name].result !== expected) throw new Error(name + ': ' + needs[name].result + ' (expected ' + expected + ')');

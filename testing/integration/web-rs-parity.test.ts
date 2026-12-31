@@ -186,7 +186,7 @@ const early = (headers: Headers) =>
 
 /** The page's frame and all in it: the site's, or a page's own (the games library). */
 const shell = (document: HTMLElement, reader: Reader) =>
-  reader.outline(document.querySelector('.site-shell, .steam')!).join('\n');
+  reader.outline(document.querySelector('.site-shell, .steam, .el-root')!).join('\n');
 
 // `WEB_RS=0` is the same switch the server has (server/web-cluster.mjs): this run has no Rust server to compare.
 describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
