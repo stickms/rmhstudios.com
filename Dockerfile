@@ -312,18 +312,19 @@ COPY --link public ./public/
 # server/nitro (referenced by vite.config.ts) and server/rmhbox (reachable via
 # lib/rmhbox) are intentionally kept. The Rust sources are rust-builder's; what stays
 # of web-rs/ is crates/ui/namespaces.json and games/ (each game's page.json, sheet and cover, and
-# the sources a sheet with Tailwind is made from), which web-rs:bridge reads.
+# the sources a sheet with Tailwind is made from), which web-rs:bridge reads. Keep source-shell too.
+# Four game sheets import its shell.css, which scans its own src/ for Tailwind classes.
 COPY --link --exclude=public --exclude=go-services \
      --exclude=server/socket-server --exclude=server/rmhtube \
      --exclude=server/recap \
      --exclude=server/bot-worker --exclude=server/doctrine-worker \
      --exclude=server/status --exclude=server/vibe-worker \
      --exclude=server/shared \
-     --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/live --exclude=web-rs/crates/tf2-hud --exclude=web-rs/crates/tf2-loadout --exclude=web-rs/crates/tf2-stage --exclude='web-rs/crates/source-*' \
+     --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/live --exclude=web-rs/crates/tf2-hud --exclude=web-rs/crates/tf2-loadout --exclude=web-rs/crates/tf2-stage \
+     --exclude=web-rs/crates/source-bots --exclude=web-rs/crates/source-client --exclude=web-rs/crates/source-cs --exclude=web-rs/crates/source-formats \
+     --exclude=web-rs/crates/source-play --exclude=web-rs/crates/source-render --exclude=web-rs/crates/source-server --exclude=web-rs/crates/source-sim --exclude=web-rs/crates/source-sp \
      --exclude=web-rs/crates/api --exclude=web-rs/crates/live-hub --exclude=web-rs/crates/cards --exclude=web-rs/crates/jobs --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
      --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
-# Four game sheets import shell.css, which scans its own src/ for Tailwind classes.
-COPY --link web-rs/crates/source-shell ./web-rs/crates/source-shell
 
 # Responsive image variants + their regenerated manifest, from the cached stage
 # above. Unlike the vibe packages (next note), these DO have to land before

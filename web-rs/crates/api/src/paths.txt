@@ -633,6 +633,12 @@
 /api/handles/change
 /api/handles/history
 /api/handles/impersonation
+/api/harbours/$id
+/api/harbours/$id/answer
+/api/harbours/$id/friends
+/api/harbours/$id/landed
+/api/harbours/$id/part
+/api/harbours/$id/voyages
 /api/health
 /api/history
 /api/history/$id
