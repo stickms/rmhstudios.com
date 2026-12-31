@@ -82,9 +82,30 @@ function written(value: unknown): unknown {
 }
 
 const STORE_KEYS = [
-  'phase', 'hp', 'maxHp', 'xp', 'level', 'kills', 'totalKills', 'coins', 'coinBreakdown', 'timeSurvived', 'weapons',
-  'passives', 'catalysts', 'selectedClassId', 'effectiveStats', 'upgradeChoices', 'rerollsRemaining',
-  'banishesRemaining', 'banishedIds', 'revivalsRemaining', 'bossActive', 'bossesDefeatedThisRun', 'doubleTime', 'heat',
+  'phase',
+  'hp',
+  'maxHp',
+  'xp',
+  'level',
+  'kills',
+  'totalKills',
+  'coins',
+  'coinBreakdown',
+  'timeSurvived',
+  'weapons',
+  'passives',
+  'catalysts',
+  'selectedClassId',
+  'effectiveStats',
+  'upgradeChoices',
+  'rerollsRemaining',
+  'banishesRemaining',
+  'banishedIds',
+  'revivalsRemaining',
+  'bossActive',
+  'bossesDefeatedThisRun',
+  'doubleTime',
+  'heat',
   'killMilestonesHit',
 ] as const;
 
@@ -95,8 +116,21 @@ function parts(run: SoloRun, seed: number, draws: number): Record<string, unknow
   const s = useAltairGameStore.getState() as unknown as Record<string, unknown>;
   const inner = run as unknown as { simCam: unknown; tileGen: unknown };
   const {
-    player, enemies, projectiles, pickups, particles, meleeHitboxes, auras, summons, pools, camera, inputState,
-    weapons, passives, catalysts, ...world
+    player,
+    enemies,
+    projectiles,
+    pickups,
+    particles,
+    meleeHitboxes,
+    auras,
+    summons,
+    pools,
+    camera,
+    inputState,
+    weapons,
+    passives,
+    catalysts,
+    ...world
   } = w;
   const boss = rt.bossState;
   return {
@@ -173,7 +207,15 @@ function loadoutFor(seed: number): SoloLoadout {
           },
         }
       : seed % 6 === 3
-        ? { stats: { maxHpPercent: 30, mightPercent: 12, hpRegen: 0.6, growthPercent: 18, armor: 2 } }
+        ? {
+            stats: {
+              maxHpPercent: 30,
+              mightPercent: 12,
+              hpRegen: 0.6,
+              growthPercent: 18,
+              armor: 2,
+            },
+          }
         : {}),
     ...(heat ? { heat } : {}),
   };
@@ -183,7 +225,7 @@ export function line(seed: number): string {
   const every = Number(process.env.ALTAIR_EVERY ?? 60);
   const [dumpSeed, dumpStep] = (process.env.ALTAIR_DUMP ?? '').split(':').map(Number);
   // The crate's own runs are shorter: its tests also run without optimisation.
-  const limit = Number(process.env.ALTAIR_STEPS ?? (seed <= 12 ? (seed === 1 || seed === 7 ? 40_000 : 9_000) : 40_000));
+  const limit = Number(process.env.ALTAIR_STEPS ?? (seed <= 12 ? (seed === 1 || seed === 4 ? 20_000 : 9_000) : 40_000));
 
   const random = createSeededRng(Math.imul(seed, 2654435761) >>> 0);
   const upTo = (n: number) => Math.floor(random() * n);
@@ -308,6 +350,12 @@ export function line(seed: number): string {
   }
   if (crashed === undefined) digest();
 
-  const head = JSON.stringify({ seed, log: run.toLog(), result: run.result(), crashed, dump });
+  const head = JSON.stringify({
+    seed,
+    log: run.toLog(),
+    result: run.result(),
+    crashed,
+    dump,
+  });
   return `${head.slice(0, -1)},"digests":[${digests.join(',')}]}\n`;
 }

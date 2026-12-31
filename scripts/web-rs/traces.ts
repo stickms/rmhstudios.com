@@ -52,7 +52,9 @@ if (from) {
     await Promise.all(
       files.map((file, i) => {
         const args = [...process.execArgv, process.argv[1]!, id, count, String(i + 1)];
-        const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'inherit'] });
+        const child = spawn(process.execPath, args, {
+          stdio: ['ignore', 'pipe', 'inherit'],
+        });
         const out = createWriteStream(file);
         child.stdout.pipe(out);
         const ended = new Promise<void>((done, failed) =>

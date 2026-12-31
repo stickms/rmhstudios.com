@@ -6,6 +6,7 @@ use std::path::Path;
 
 use altair::engine::solo_log::{SoloEnd, check_solo_log};
 use altair::engine::solo_run::{SoloRun, SoloSetup};
+use altair::engine::store::GamePhase;
 use altair::engine::tile_generator::DestructibleProp;
 use altair::engine::types::{EnemyEntity, Rec};
 use altair::engine::{data, types};
@@ -260,13 +261,14 @@ fn replay(line: &str, tally: &mut Tally) {
                 }
             }
             let mut fields = Vec::new();
-            if let Some(dump) = played.get("dump") {
-                if state.len() == theirs.len() && dump_is_here(&played, run.tick) {
-                    for (name, part) in &state {
-                        differences(name, part, &dump[*name], &mut fields);
-                    }
-                    fields.truncate(60);
+            if let Some(dump) = played.get("dump")
+                && state.len() == theirs.len()
+                && dump_is_here(&played, run.tick)
+            {
+                for (name, part) in &state {
+                    differences(name, part, &dump[*name], &mut fields);
                 }
+                fields.truncate(60);
             }
             assert!(
                 wrong.is_empty() && theirs.len() == state.len(),
@@ -346,4 +348,44 @@ fn every_run_is_the_typescript_engines() {
          ({picks} picks, {bosses} bosses beaten, {evolved} weapons evolved, {victories} victories, {deaths} deaths, {crashed} cut short where the TypeScript engine threw)"
     );
     assert!(runs > 0);
+}
+
+/// What a browser does: live input sampled by the step. The log it writes must replay to the same state.
+#[test]
+fn a_live_run_replays_from_its_own_log() {
+    let class_id = data::CLASSES.0[0].id;
+    let loadout = altair::engine::solo_log::SoloLoadout::default();
+    let setup = SoloSetup { seed: 7, class_id, double_time: true, loadout };
+    let mut live = SoloRun::new(setup.clone(), 1280.0, 720.0);
+    let mut input = types::InputState::default();
+    for step in 0..3000u32 {
+        if step % 40 == 0 {
+            let turn = step / 40;
+            input.keys = if turn % 3 == 0 { vec!["arrowup".into(), "d".into()] } else { Vec::new() };
+            // A stick a hair from the middle, which is -0 before it is rounded.
+            input.dx = if turn % 3 == 1 { 0.7 } else { 0.0 };
+            input.dy = if turn % 3 == 1 { -0.001 } else { 0.0 };
+        }
+        if live.store.phase != GamePhase::Upgrading {
+            live.step(Some(&input));
+        } else {
+            live.pick(0);
+        }
+    }
+    let sent = kit::json::write(&live.to_log(None)).unwrap_or_default();
+    let (log, events) = check_solo_log(&sent).unwrap_or_else(|reason| panic!("{reason}: {sent}"));
+    let mut again = SoloRun::new(setup, log.vw, log.vh);
+    let mut events = events.into_iter().peekable();
+    loop {
+        while let Some(event) = events.next_if(|e| e.tick <= again.tick) {
+            assert!(again.apply(event), "refused at step {}", again.tick);
+        }
+        if again.tick >= log.steps as u32 || !again.step(None) {
+            break;
+        }
+    }
+    assert!(log.steps > 0.0 && again.tick == live.tick);
+    for ((name, a), (_, b)) in parts(&live).iter().zip(parts(&again).iter()) {
+        assert_eq!(hash(a), hash(b), "{name} differs");
+    }
 }
