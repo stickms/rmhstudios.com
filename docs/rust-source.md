@@ -103,10 +103,10 @@ server plays ctf, cp, attack/defend, pl, KOTH and arena maps. What is not writte
 ## Checkpoints
 
 `World::checkpoint` and `restore` (`game::checkpoint`) write a match down between ticks, and `Tf2MatchHost` adds the
-seats and bots. The bytes are postcard, this crate's own: only a Rust host restores them. The players, modes, movers
-and world recordings are each restored into a new world every 97 ticks and stay equal to the TypeScript. A new entity
-class gets a number in the list at the end of `game/checkpoint.rs` (100 to 119 are the map's effects and props, 128 and up another game's), and a change to any state written moves
-`VERSION`.
+seats and bots. The bytes are postcard, this crate's own: only a Rust host restores them. The players, modes, movers and
+world recordings are each restored into a new world every 97 ticks and stay equal to the TypeScript. A new entity class
+gets a number in the list at the end of `game/checkpoint.rs` (100 to 119 are the map's effects and props, 128 and up
+another game's), and a change to any state written moves `VERSION`.
 
 ## The dedicated server
 
@@ -115,12 +115,13 @@ class gets a number in the list at the end of `game/checkpoint.rs` (100 to 119 a
 over plain `ws://` on 127.0.0.1:27015; put a proxy in front that ends TLS. The messages are
 `net/p2p/wire.ts`'s tag and body, one to a WebSocket message (a snapshot without the sequence header).
 
-No TypeScript client speaks to it yet: the site's matches are peer to peer, and the Rust client is `tf2-c`'s. So
-nothing issues tickets either. Who joins is decided by `source_server::door`, which is never looser than the
-TypeScript: only a ticket signed with the secret, for this room and not run out (the account's id and name come from
-it, never from the client); 12 humans at most; the hub's rate limits; commands checked against `net::lobby`; no
-loadout and no console command. Only the operator, on the server's standard input, can lock it, set a password,
-kick, change the map or `save <file>` (which `--restore <file>` starts from). `rmh-tf2-server ticket --room … --user … --name …` signs a ticket by hand.
+No TypeScript client speaks to it yet: the site's matches are peer to peer, and the Rust client is `tf2-c`'s. So nothing
+issues tickets either. Who joins is decided by `source_server::door`, which is never looser than the TypeScript: only a
+ticket signed with the secret, for this room and not run out (the account's id and name come from it, never from the
+client); 12 humans at most; the hub's rate limits; commands checked against `net::lobby`; no loadout and no console
+command. Only the operator, on the server's standard input, can lock it, set a password, kick, change the map or
+`save <file>` (which `--restore <file>` starts from). `rmh-tf2-server ticket --room … --user … --name …` signs a ticket
+by hand.
 
 `traces/players.ts` compares only what is written: it registers only the weapons written and the Engineer's tools (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`. A building, a train or a watcher is never taken out of reach while its own method runs: a building as a player is, the train's state in `World::trains` as the objectives' is.
 
@@ -129,9 +130,9 @@ own state and virtual methods). The class is taken out of its slot while one of 
 the same entity then gets the base behaviour; where the TypeScript relies on the override, keep that in mind. The round
 rules are taken out of the world while entities run, and handed to them.
 
-An objective's state is in `World::objectives`, not in its class, because points, areas, the master and the
-timers call into one another during their own thinks. A volume that removes itself ends its touches first:
-`World::remove` cannot reach a class that is running.
+An objective's state is in `World::objectives`, not in its class, because points, areas, the master and the timers call
+into one another during their own thinks. A volume that removes itself ends its touches first: `World::remove` cannot
+reach a class that is running.
 
 Players are the other exception: a player's class is never taken out. `game::player` and `game::damage` are functions of
 (world, rules, id) that borrow the player only briefly, so damage, death and spawning can reach any player, the one
@@ -162,6 +163,6 @@ its gets one there, and a changed one moves `VERSION` in `source-sim`'s `game/ch
 (friendly fire) are not in a world's checkpoint; `CsMatchHost` puts them back.
 
 `tests/host_traces.rs` reads every packet of 6 matches on a map with brush doors, zones, triggers and props as the
-TypeScript's clients do (`traces/run.sh host`); `tests/match_traces.rs` compares the bytes of snapshots and goes on from a
-checkpoint every 97 ticks. What is not written or not proven is in
+TypeScript's clients do (`traces/run.sh host`); `tests/match_traces.rs` compares the bytes of snapshots and goes on from
+a checkpoint every 97 ticks. What is not written or not proven is in
 [the list](port-left/claude-port-g-gl.md#csgo-rules).

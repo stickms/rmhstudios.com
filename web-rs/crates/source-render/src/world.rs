@@ -26,12 +26,13 @@ use gl::texture::Format;
 use gl::{
     Attribute, Blend, Camera, Clear, Frame, Geometry, Id, Material, Node, Scene, Shader, Side, Texture, Uniforms, View,
 };
-use source_formats::bsp::{BspFile, BspWorldLight, decompress_vis, find_leaf};
+use source_formats::bsp::{BspFile, BspWorldLight, decompress_vis, find_leaf, vis_test};
 use source_formats::displacement::build_displacements;
 use source_formats::fs::AssetSource;
 use source_formats::keyvalues::BspEntity;
 use source_formats::math::{QAngle, Vec3, js};
 use source_formats::model::Model;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -160,6 +161,8 @@ pub struct WorldRenderer {
     last_cluster: i32,
     pvs_row: Option<Vec<u8>>,
     camera_leaf: usize,
+    /// Where a model's lights were last looked for from, and which clusters that sees; none sees all.
+    lit_row: RefCell<Option<(Vec3, Option<Vec<u8>>)>>,
 }
 
 impl World for WorldRenderer {
@@ -170,8 +173,21 @@ impl World for WorldRenderer {
         self.sun
     }
     fn world_lights(&self) -> (&[BspWorldLight], f64) {
-        let lights = if self.hdr { &self.bsp.world_lights_hdr } else { &self.bsp.world_lights };
-        (lights, self.light_scale)
+        if self.hdr && !self.bsp.world_lights_hdr.is_empty() {
+            (&self.bsp.world_lights_hdr, self.light_scale)
+        } else {
+            (&self.bsp.world_lights, 1.0)
+        }
+    }
+    fn cluster_visible(&self, from: Vec3, cluster: i32) -> bool {
+        // Asked for every light of the map from one place after another.
+        let mut row = self.lit_row.borrow_mut();
+        if row.as_ref().is_none_or(|had| had.0 != from) {
+            let own = self.bsp.leafs.cluster.get(find_leaf(&self.bsp, from, 0)).map_or(-1, |&c| i32::from(c));
+            let vis = self.bsp.visibility.as_ref().filter(|_| own >= 0);
+            *row = Some((from, vis.map(|vis| decompress_vis(vis, own, 0))));
+        }
+        row.as_ref().and_then(|had| had.1.as_deref()).is_none_or(|row| vis_test(row, cluster))
     }
 }
 
@@ -361,6 +377,7 @@ impl WorldRenderer {
             last_cluster: -2,
             pvs_row: None,
             camera_leaf: usize::MAX,
+            lit_row: RefCell::default(),
         };
         out.water_fog = out.find_water_fog();
         out.build_world(scene, assets, &atlas, sky_area, opts);

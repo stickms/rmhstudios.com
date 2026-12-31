@@ -79,6 +79,12 @@ fn the_rooms_of_this_game_are_listed() {
     assert!(can_press(&stage, &Msg::Join("ABC234".into())) && !can_press(&stage, &Msg::Join("FGH678".into())));
     stage.press(&Msg::Join("ABC234".into()));
     assert!(matches!(&stage.game.session, Some(Session::Join { code, .. }) if code == "ABC234"));
+    // The hub is asked for the room, and heard for it.
+    assert!(stage.emitted.iter().any(|(name, data)| name == "tf2:p2p:join" && data.contains("ABC234")));
+    let kicked = json!({ "code": "ABC234", "reason": "kicked" });
+    stage.hear(Live::Event("tf2:p2p:closed".into(), kicked.to_string()));
+    stage.frame();
+    assert!(stage.html.contains("tf2g-play-layer") && !stage.html.contains("pano-load-bar"));
 }
 
 fn look(money: f64) -> Look {
@@ -90,7 +96,7 @@ fn look(money: f64) -> Look {
 
 #[test]
 fn the_wheel_has_what_a_side_may_buy_and_dims_what_is_too_dear() {
-    let look = look(3500.0);
+    let mut look = look(3500.0);
     let groups = slices(&look, CS_TEAM_CT, None);
     assert_eq!(groups.len(), 6);
     let rifles = groups.iter().find(|slice| slice.name == "Rifles").unwrap().group;
@@ -99,6 +105,8 @@ fn the_wheel_has_what_a_side_may_buy_and_dims_what_is_too_dear() {
     assert!(one("ak47").is_none());
     assert!(!one("m4a1").unwrap().off);
     assert!(one("awp").unwrap().off);
+    look.state.local = Some(Default::default());
     let html = hud::view(&Open { buy: true, ..Open::default() }, &look).into_string();
-    assert!(html.contains(&kit::act(&Msg::Hud(Act::Pick(1))).replace('"', "&quot;")) && html.contains("$3,500"));
+    let html = html.replace("&quot;", "\"");
+    assert!(html.contains(&kit::act(&Msg::Hud(Act::Pick(1)))) && html.contains("$3,500"), "{html}");
 }

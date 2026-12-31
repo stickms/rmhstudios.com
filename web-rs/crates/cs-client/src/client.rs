@@ -5,6 +5,7 @@
 use crate::game::{CsGame, Rules, crew};
 use crate::hud::{CsHud, num};
 use crate::net::{Happened, Net};
+use crate::online::{self, BEATS, GAME, Online, Role, Wire};
 use crate::predict::CsPredicted;
 use crate::seam;
 use serde_json::Value;
@@ -42,9 +43,12 @@ use tf2_client::Game;
 use tf2_client::hud::State;
 use tf2_client::input::{Input, Weapons};
 use tf2_client::settings::{Settings, zoom_scale};
-use tf2_net::control::{Command, PlayerInfo};
-use tf2_net::listen::{Failure, Hosting, Listen, Out, Setup};
+use tf2_net::control::{Command, Joined, PlayerInfo};
+use tf2_net::host::{self, Host};
+use tf2_net::join::{self, Ended, Joining};
+use tf2_net::listen::{Failure, Hosting, LOCAL_PLAYER, Listen, Match, Out, Setup};
 use tf2_net::load::{CAMERA_HALF, ClientError, Phase, Progress, Stage as Part, Trouble, camera_trace};
+use tf2_net::signal::{self, Hosted};
 
 /// A match that this page runs.
 #[derive(Clone, Debug, PartialEq)]
@@ -85,6 +89,8 @@ const EF_NODRAW: u32 = 0x20;
 const HUD_HZ: f64 = 20.0;
 /// All seats of a listen server: bots fill as many as the room has, the console may add others.
 const SEATS: usize = 24;
+/// By [`Room::difficulty`], as the hub has them.
+const DIFFICULTIES: [&str; 4] = ["easy", "normal", "hard", "expert"];
 const UI_INDEX: &str = "ui/index.json";
 
 /// The files besides the map's.
@@ -108,6 +114,16 @@ struct World {
 
 pub struct CsClient {
     session: Session,
+    wire: Rc<RefCell<Wire>>,
+    /// The room, for a host or a member.
+    online: Option<Online>,
+    /// The match that runs here: offline, or as a host.
+    room: Option<Room>,
+    /// What the host before wrote down, for this page to go on with.
+    restore: Option<Vec<u8>>,
+    /// The match of somebody else's that was joined.
+    joined: Option<Joined>,
+    connected: bool,
     look: Rc<RefCell<Look>>,
     runtime: Runtime,
     files: Box<dyn Fetch>,
@@ -160,6 +176,14 @@ fn random() -> f64 {
     0.5
 }
 
+/// What the wall clock is ahead of the page's.
+fn wall_ms() -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    return js_sys::Date::now() - kit::browser::now();
+    #[cfg(not(target_arch = "wasm32"))]
+    return 0.0;
+}
+
 fn field(value: &NetValue) -> Field {
     match value {
         NetValue::Num(n) => Field::Number(*n),
@@ -181,11 +205,11 @@ fn is_clear(map: &MapCollision, from: Vec3, to: Vec3) -> bool {
 
 impl CsClient {
     #[cfg(target_arch = "wasm32")]
-    pub fn new(session: Session, settings: Settings, look: Rc<RefCell<Look>>) -> Self {
+    pub fn new(session: Session, settings: Settings, look: Rc<RefCell<Look>>, wire: Rc<RefCell<Wire>>) -> Self {
         let device = source_play::browser::device();
         let runtime = Runtime::new(Game::Csgo, settings, &device);
         let net = Box::new(source_play::browser::Net::new(Game::Csgo));
-        let mut client = Self::over(session, look, runtime, net, source_play::browser::sound(Game::Csgo));
+        let mut client = Self::over(session, look, wire, runtime, net, source_play::browser::sound(Game::Csgo));
         if !device.webgl2 {
             client.fail(ClientError { code: Trouble::WebGl, detail: "no WebGL 2".to_owned(), retryable: false });
         }
@@ -193,16 +217,17 @@ impl CsClient {
     }
     /// Without a browser there are no files, and the game says that its map is missing.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn new(session: Session, settings: Settings, look: Rc<RefCell<Look>>) -> Self {
+    pub fn new(session: Session, settings: Settings, look: Rc<RefCell<Look>>, wire: Rc<RefCell<Wire>>) -> Self {
         let device = tf2_client::quality::Device { webgl2: true, pixel_ratio: 1.0, ..Default::default() };
         let runtime = Runtime::new(Game::Csgo, settings, &device);
-        Self::over(session, look, runtime, Box::new(files::Memory::default()), None)
+        Self::over(session, look, wire, runtime, Box::new(files::Memory::default()), None)
     }
 
     /// With the files, the hands and the sound of a test.
     pub fn over(
         session: Session,
         look: Rc<RefCell<Look>>,
+        wire: Rc<RefCell<Wire>>,
         runtime: Runtime,
         files: Box<dyn Fetch>,
         mut sound: Option<Box<dyn Sound>>,
@@ -229,6 +254,12 @@ impl CsClient {
         });
         Self {
             session,
+            wire,
+            online: None,
+            room: None,
+            restore: None,
+            joined: None,
+            connected: false,
             look,
             runtime,
             files,
@@ -270,6 +301,9 @@ impl CsClient {
     pub fn net(&self) -> &Net {
         &self.net
     }
+    pub fn online(&mut self) -> Option<&mut Online> {
+        self.online.as_mut()
+    }
 
     fn fail(&mut self, error: ClientError) {
         if self.phase == Phase::Error {
@@ -277,6 +311,7 @@ impl CsClient {
         }
         self.phase = Phase::Error;
         self.error = Some(error);
+        self.go_offline();
         self.listen.stop();
         self.files.cancel();
         if let Some(sound) = &mut self.sound {
@@ -335,6 +370,14 @@ impl CsClient {
         }
     }
 
+    fn load_map(&mut self, name: &str) {
+        let Some(map) = files::find_map(Game::Csgo, name) else {
+            return self.failed(Trouble::MapMissing, format!("unknown map {name}"), false);
+        };
+        map.title.clone_into(&mut self.progress.title);
+        self.package = Some(PackageLoad::start(Game::Csgo, map.name, &mut self.progress, self.files.as_mut()));
+    }
+
     fn has_map(&mut self, package: Package) {
         match package.manifest.nav.clone() {
             Some(nav) => {
@@ -360,7 +403,7 @@ impl CsClient {
         if self.listen.game().is_some() || !self.wanted.nav_is_here {
             return;
         }
-        let Session::Offline(room) = &self.session else { return };
+        let Some(room) = &self.room else { return };
         self.progress.begin(Part::World, 1.0);
         seam::preload(world.stage.as_mut(), &self.runtime.plan);
         let package = &world.package;
@@ -369,20 +412,31 @@ impl CsClient {
             entities: package.bsp.entities.clone(),
             pvs: PvsCuller::new(Rc::new((*package.bsp).clone())).map(|pvs| Box::new(pvs) as Box<dyn Pvs>),
         };
+        let online = self.online.is_some();
         let rules = Rules {
             map: room.map.clone(),
             mode: room.mode.clone(),
             name: room.name.clone(),
-            max_players: SEATS.max(room.players),
-            bots: room.bots,
+            max_players: if online { room.players } else { SEATS.max(room.players) },
+            bots: if online { room.bots.min(room.players.saturating_sub(1)) } else { room.bots },
             difficulty: room.difficulty,
             seed: self.seed,
             owner: self.listen.local_player(),
         };
         let crew = crew(self.wanted.nav_bytes.take().as_deref(), package.bsp.clone());
-        let game = CsGame::new(&rules, level, items, crew);
+        let game = match self.restore.take() {
+            Some(written) => CsGame::restore(&written, level, items, crew, rules.owner),
+            None => Ok(CsGame::new(&rules, level, items, crew)),
+        };
+        let game = game.map(|mut game| {
+            if online {
+                // Each snapshot in one datagram.
+                game.host.host.snapshot_max_bytes = tf2_net::wire::PEER_SNAPSHOT_MAX;
+            }
+            game
+        });
         let mut out = Vec::new();
-        self.listen.loaded(Ok(game), now, &mut out);
+        self.listen.loaded(game, now, &mut out);
         self.progress.finish(Part::World);
         self.carry(out, now);
     }
@@ -392,7 +446,10 @@ impl CsClient {
             match one {
                 Out::Joined(_) => {
                     self.progress.finish(Part::Connect);
+                    self.connected = true;
                     self.runtime.tell(ClientEvent::Connection(Connection::Connected));
+                    // One that took a match over has its room already.
+                    self.as_host(now, |host, out| host.start(out));
                 }
                 Out::Snapshot(bytes) => self.net.snapshot(&bytes, now),
                 Out::Events(bytes) => self.net.reliable(&bytes, now),
@@ -400,16 +457,210 @@ impl CsClient {
                     let code = if why == Failure::Map { Trouble::MapFailed } else { Trouble::Room };
                     self.failed(code, detail, true);
                 }
-                // Those of a room.
-                Out::Load(_)
-                | Out::WriteDown
-                | Out::Summary(_)
-                | Out::Peers { .. }
-                | Out::Upkeep
-                | Out::Checkpoint { .. } => {}
+                Out::Load(_) => {}
+                Out::WriteDown => self.write_down(now),
+                Out::Summary(summary) => self.as_host(now, |host, out| host.on_summary(summary, now, out)),
+                Out::Peers { tick, packets } => {
+                    self.as_host(now, |host, out| host.deliver(tick, &packets, now, out));
+                }
+                Out::Upkeep => self.as_host(now, |host, out| host.upkeep(now, out)),
+                Out::Checkpoint { data, .. } => self.as_host(now, |host, out| host.on_checkpoint(&data, now, out)),
             }
         }
         self.start_prediction();
+    }
+
+    // ── A room ───────────────────────────────────────────────────────────
+
+    /// Something for the room, when this page hosts one, and what comes of it.
+    fn as_host(&mut self, now: f64, what: impl FnOnce(&mut Host, &mut Vec<host::Out>)) {
+        let mut out = Vec::new();
+        if let Some(host) = self.online.as_mut().and_then(Online::host) {
+            what(host, &mut out);
+        }
+        self.carry_host(out, now);
+    }
+
+    fn carry_host(&mut self, out: Vec<host::Out>, now: f64) {
+        for one in out {
+            let Some(online) = &mut self.online else { return };
+            match one {
+                host::Out::Net(net) => online.carry(net),
+                host::Out::Match(ask) => {
+                    let mut out = Vec::new();
+                    self.listen.peer(ask, &mut out);
+                    self.carry(out, now);
+                }
+                host::Out::Checkpoint => {
+                    let mut out = Vec::new();
+                    self.listen.write_down(&mut out);
+                    self.carry(out, now);
+                }
+                host::Out::Hosted(hosted) => {
+                    online.account = Some(hosted.host_user_id);
+                    self.runtime.tell(ClientEvent::Room(hosted.code));
+                }
+                host::Out::Refused(why) if why == "auth-required" => {
+                    self.failed(Trouble::AuthRequired, signal::event::HOST, false);
+                }
+                // There is no chat to show, and nothing that hands a room over by hand.
+                host::Out::Refused(_) | host::Out::Chat(_) | host::Out::Seats | host::Out::Transferred(_) => {}
+            }
+        }
+    }
+
+    fn write_down(&mut self, now: f64) {
+        let local = self.listen.local_player();
+        let seats = self.online.as_mut().map(|online| online.seats(local)).unwrap_or_default();
+        let written = self.listen.game().and_then(|game| {
+            let tick = Match::tick_count(game);
+            Some((online::pack(&seats, &game.host.checkpoint().ok()?), tick))
+        });
+        let mut out = Vec::new();
+        self.listen.written_down(written, &mut out);
+        self.carry(out, now);
+    }
+
+    fn carry_member(&mut self, out: Vec<join::Out>, now: f64) {
+        for one in out {
+            let Some(online) = &mut self.online else { return };
+            match one {
+                join::Out::Net(net) => online.carry(net),
+                join::Out::Admitted(room) => self.runtime.tell(ClientEvent::Room(room.code)),
+                join::Out::Joined(joined) => self.has_joined(joined),
+                join::Out::Snapshot(bytes) => self.net.snapshot(&bytes, now),
+                join::Out::Events(bytes) => self.net.reliable(&bytes, now),
+                join::Out::Reconnecting => self.is_away(),
+                join::Out::Migrating(_) => {
+                    // The match moves: what was known of the old host's goes.
+                    self.net.restart();
+                    self.joined = None;
+                    self.is_away();
+                }
+                join::Out::Promoted { hosted, checkpoint, .. } => {
+                    self.become_host(hosted, checkpoint, now);
+                    return;
+                }
+                join::Out::Ended(why) => self.has_ended(why),
+                join::Out::Connected(_) | join::Out::Chat(_) | join::Out::Peers(_) | join::Out::Clock(_) => {}
+            }
+        }
+        self.start_prediction();
+    }
+
+    fn is_away(&mut self) {
+        self.connected = false;
+        self.runtime.tell(ClientEvent::Connection(Connection::Reconnecting));
+    }
+
+    fn has_joined(&mut self, joined: Joined) {
+        self.progress.finish(Part::Connect);
+        self.connected = true;
+        self.runtime.tell(ClientEvent::Connection(Connection::Connected));
+        let same = self.joined.as_ref().is_some_and(|had| had.code == joined.code && had.player_id == joined.player_id);
+        if !same {
+            self.net.restart();
+        }
+        let map = joined.map.clone();
+        self.joined = Some(joined);
+        if self.package.is_none() {
+            self.load_map(&map);
+        }
+    }
+
+    fn has_ended(&mut self, why: Ended) {
+        let (code, detail, again) = match why {
+            Ended::HostLeft => (Trouble::HostLeft, "the host left", false),
+            Ended::Kicked => (Trouble::Kicked, "kicked by the host", false),
+            Ended::AuthRequired => (Trouble::AuthRequired, signal::event::JOIN, false),
+            Ended::ConnectionLost | Ended::RelayFull => (Trouble::PeerConnect, why.word(), true),
+            Ended::WrongGame => (Trouble::WrongGame, why.word(), false),
+            _ => (Trouble::Room, why.word(), why != Ended::Refused),
+        };
+        self.failed(code, detail, again);
+    }
+
+    /// The hub made this page the host: the match goes on here from what the host before wrote down, on our seat, and
+    /// the others are let in on theirs. Without that it cannot go on.
+    fn become_host(&mut self, hosted: Hosted, written: Option<Vec<u8>>, now: f64) {
+        let written = written.as_deref().and_then(online::unpack).map(|(seats, game)| (seats, game.to_vec()));
+        let (Some((seats, game)), Some(joined)) = (written, self.joined.take()) else {
+            if let Some(online) = &mut self.online {
+                online.emit(signal::close(false));
+            }
+            return self.failed(Trouble::HostLeft, "the host left (nothing to continue from)", false);
+        };
+        let room = Room {
+            map: joined.map,
+            mode: joined.mode,
+            name: joined.name,
+            players: joined.max_players.max(0) as usize,
+            bots: 0,
+            difficulty: 1,
+            player: hosted.host_name.clone(),
+        };
+        self.net.restart();
+        self.listen = Listen::default();
+        self.restore = Some(game);
+        self.runtime.tell(ClientEvent::Room(hosted.code.clone()));
+        let account = hosted.host_user_id.clone();
+        self.open(room, Some(joined.player_id), now);
+        if let Some(online) = &mut self.online {
+            online.account = Some(account);
+        }
+        self.as_host(now, |host, out| {
+            host.start_promoted(hosted, now, out);
+            host.seats_restored(seats, now, out);
+        });
+    }
+
+    /// A match of this page's that others may come into. `seat` is the one it had as a member, when it takes over.
+    fn open(&mut self, room: Room, seat: Option<i32>, now: f64) {
+        let players = room.players.min(tf2_net::words::PEER_MAX_PLAYERS) as i32;
+        let announced = signal::Room {
+            game: Some(GAME),
+            map: room.map.clone(),
+            mode: Some(room.mode.clone()),
+            max_players: players,
+            bot_count: room.bots as i32,
+            bot_difficulty: DIFFICULTIES[room.difficulty.clamp(0, 3) as usize].to_owned(),
+            name: room.name.clone(),
+            ..signal::Room::default()
+        };
+        let options = host::Options { local_player: seat.unwrap_or(LOCAL_PLAYER), servers: None, wall_ms: wall_ms() };
+        let host = Host::new(announced, options);
+        self.online = Some(Online::new(Role::Host(Box::new(host)), self.wire.clone()));
+        let hosting = Hosting { peers: Some(BEATS), restored: seat.is_some(), local_player: seat };
+        self.run(room, players, hosting, now);
+    }
+
+    /// The listen server, which asks for the match.
+    fn run(&mut self, room: Room, players: i32, hosting: Hosting, now: f64) {
+        let setup = Setup {
+            match_id: "LOCAL".to_owned(),
+            map: room.map.clone(),
+            mode: room.mode.clone(),
+            name: room.name.clone(),
+            max_players: players,
+        };
+        let me = PlayerInfo { name: room.player.clone(), ..PlayerInfo::default() };
+        self.room = Some(room);
+        self.listen.start(setup, hosting, me, now, &mut Vec::new());
+    }
+
+    /// The hub and the other players, once for each frame.
+    fn talk(&mut self, now: f64) {
+        let Some(online) = &mut self.online else { return };
+        match online.listen(now) {
+            online::Out::Host(out) => self.carry_host(out, now),
+            online::Out::Member(out) => self.carry_member(out, now),
+        }
+    }
+
+    fn go_offline(&mut self) {
+        if let Some(mut online) = self.online.take() {
+            online.stop(self.at);
+        }
     }
 
     fn start_prediction(&mut self) {
@@ -524,6 +775,11 @@ impl CsClient {
         let weapons = (!slots.is_empty()).then_some(weapons);
         let made = self.runtime.input().command(&mut self.net.view_angles, settings, weapons);
         if let Some(packet) = self.net.command(tick, made) {
+            if let Some(member) = self.online.as_mut().and_then(Online::member) {
+                let mut out = Vec::new();
+                member.send_input(&packet, now, &mut out);
+                return self.carry_member(out, now);
+            }
             let mut out = Vec::new();
             self.listen.input(&packet, &mut out);
             self.carry(out, now);
@@ -779,7 +1035,7 @@ impl CsClient {
         let Some(items) = &self.items else { return };
         let map = self.world.as_ref().map_or("", |world| world.package.name.as_str());
         let fps = self.runtime.meter.fps;
-        let (state, hud) = self.net.hud(items, map, true, fps, self.shown.angles.y);
+        let (state, hud) = self.net.hud(items, map, self.connected, fps, self.shown.angles.y);
         let mut look = self.look.borrow_mut();
         look.state.clone_from(&state);
         look.hud = hud;
@@ -801,8 +1057,21 @@ impl CsClient {
         }
     }
 
+    /// None where nobody knows it. A host is where the match is.
+    fn ping(&self) -> Option<f64> {
+        match self.online.as_ref().map(|online| &online.role) {
+            Some(Role::Member(member)) => member.ping_ms(),
+            _ => Some(0.0),
+        }
+    }
+
     /// Something for the match, and what comes back.
     fn ask(&mut self, command: Command, now: f64) {
+        if let Some(member) = self.online.as_mut().and_then(Online::member) {
+            let mut out = Vec::new();
+            member.command(command, now, &mut out);
+            return self.carry_member(out, now);
+        }
         let mut out = Vec::new();
         self.listen.command(command, &mut out);
         self.carry(out, now);
@@ -814,13 +1083,6 @@ impl Client for CsClient {
         if std::mem::replace(&mut self.started, true) || self.phase == Phase::Error {
             return;
         }
-        let Session::Offline(room) = self.session.clone() else {
-            return self.failed(Trouble::Room, "rooms are not here yet", false);
-        };
-        let Some(map) = files::find_map(Game::Csgo, &room.map) else {
-            return self.failed(Trouble::MapMissing, format!("unknown map {}", room.map), false);
-        };
-        map.title.clone_into(&mut self.progress.title);
         self.progress.begin(Part::Sounds, 1.0);
         self.progress.begin(Part::Connect, 1.0);
         self.runtime.tell(ClientEvent::Connection(Connection::Connecting));
@@ -828,16 +1090,26 @@ impl Client for CsClient {
             self.files.fetch(&file);
         }
         self.files.fetch(UI_INDEX);
-        self.package = Some(PackageLoad::start(Game::Csgo, map.name, &mut self.progress, self.files.as_mut()));
-        let setup = Setup {
-            match_id: "LOCAL".to_owned(),
-            map: room.map.clone(),
-            mode: room.mode.clone(),
-            name: room.name.clone(),
-            max_players: SEATS.max(room.players) as i32,
-        };
-        let me = PlayerInfo { name: room.player, ..PlayerInfo::default() };
-        self.listen.start(setup, Hosting::default(), me, 0.0, &mut Vec::new());
+        self.wire.borrow_mut().heard.clear();
+        match self.session.clone() {
+            Session::Offline(room) => {
+                self.load_map(&room.map);
+                let seats = SEATS.max(room.players) as i32;
+                self.run(room, seats, Hosting::default(), self.at);
+            }
+            Session::Host(room) => {
+                self.load_map(&room.map);
+                self.open(room, None, self.at);
+            }
+            Session::Join { code, .. } => {
+                let options = join::Options { game: Some(GAME), can_host: true, ..join::Options::default() };
+                let mut member = Joining::new(&code, options);
+                let mut out = Vec::new();
+                member.start(self.at, &mut out);
+                self.online = Some(Online::new(Role::Member(Box::new(member)), self.wire.clone()));
+                self.carry_member(out, self.at);
+            }
+        }
     }
 
     fn frame(&mut self, now: f64) {
@@ -858,6 +1130,7 @@ impl Client for CsClient {
                 return;
             }
         }
+        self.talk(now);
         self.begin(now);
         if let Some(game) = self.listen.game() {
             let scale = game.host.timescale();
@@ -953,9 +1226,10 @@ impl Client for CsClient {
         self.runtime.seat.borrow_mut().settings = settings;
     }
     fn stats(&self) -> Stats {
-        Stats { entities: self.entities.len(), ping_ms: Some(0.0), ..self.runtime.stats() }
+        Stats { entities: self.entities.len(), ping_ms: self.ping(), ..self.runtime.stats() }
     }
     fn stop(&mut self) {
+        self.go_offline();
         self.listen.stop();
         self.files.cancel();
         if let Some(sound) = &mut self.sound {

@@ -332,6 +332,8 @@ pub struct Tf2MatchHost {
     pub world: World,
     game: Game,
     pub options: MatchOptions,
+    /// The longest snapshot in bytes. A room between browsers sends shorter ones (`tf2_net::wire::PEER_SNAPSHOT_MAX`).
+    pub snapshot_max_bytes: usize,
     pvs: Option<Box<dyn Pvs>>,
     /// By the id the player was added with, ascending.
     pub(crate) humans: BTreeMap<i32, HumanClient>,
@@ -434,6 +436,7 @@ impl Tf2MatchHost {
             world,
             game,
             options,
+            snapshot_max_bytes: SNAPSHOT_MAX_BYTES,
             pvs,
             humans: BTreeMap::new(),
             bots: Vec::new(),
@@ -1025,7 +1028,7 @@ impl Tf2MatchHost {
                     tick: tick as f64,
                     ack_cmd: f64::from(c.last_run),
                     viewer: SnapshotViewer { entity_id: c.entity, eye: Some(eye) },
-                    max_bytes: SNAPSHOT_MAX_BYTES,
+                    max_bytes: self.snapshot_max_bytes,
                 },
             );
             defs = encoded.new_strings;

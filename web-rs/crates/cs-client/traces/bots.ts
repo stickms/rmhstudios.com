@@ -14,7 +14,7 @@ import { asMapCollision, csBrushes, csEntities, csNavBsp, setupCs } from "../../
 import { hashNumbers, writeFixture } from "../../source-cs/traces/record";
 
 setupCs();
-const RUNS = Number(process.env.RUNS ?? 6);
+const RUNS = Number(process.env.RUNS ?? 8);
 const TICKS = Number(process.env.TICKS ?? 6000);
 const debug = (process.env.DEBUG ?? "").split(",").map(Number);
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;

@@ -216,13 +216,14 @@ Signal Forge began at 209 KB and is 136. In order of what they gave: tables comp
 `kit::json`; no `serde_json::Value`; no `{}` of an `f64` (20 KB: `js::short`); no standard sort for a few items (5 KB
 each). Look with `twiggy` or at the name section when a game is over 150 KB.
 
-| Page            | React, JavaScript for a visitor | Rust, WebAssembly and script |
-| --------------- | ------------------------------- | ---------------------------- |
-| `/signal-forge` | 240 KB                          | 136 KB                       |
-| `/cursed-logic` | 228 KB                          | 103 KB                       |
-| `/tf2`          | 461 KB                          | 174 KB                       |
-| `/keelsong`     | 345 KB                          | 204 KB                       |
-| `/laundry-sort` | 772 KB                          | 189 KB                       |
+| Page                      | React, JavaScript for a visitor | Rust, WebAssembly and script |
+| ------------------------- | ------------------------------- | ---------------------------- |
+| `/signal-forge`           | 240 KB                          | 136 KB                       |
+| `/cursed-logic`           | 228 KB                          | 103 KB                       |
+| `/tf2`                    | 461 KB                          | 174 KB                       |
+| `/keelsong`               | 345 KB                          | 204 KB                       |
+| `/laundry-sort`           | 772 KB                          | 189 KB                       |
+| `/half-life-2`, `/portal` | not measured                    | 1,123 KB                     |
 
 Compressed with Brotli; React's is all the JavaScript the page loads in its first five seconds, at quality 9.
 

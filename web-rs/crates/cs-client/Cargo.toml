@@ -8,7 +8,6 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-libm = "0.2"
 source-bots = { path = "../source-bots" }
 source-client = { path = "../source-client" }
 source-cs = { path = "../source-cs" }
@@ -31,5 +30,22 @@ workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
 gl = { path = "../../games/gl" }
 kit = { path = "../../games/kit" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+    "RtcConfiguration",
+    "RtcDataChannel",
+    "RtcDataChannelInit",
+    "RtcDataChannelType",
+    "RtcIceCandidateInit",
+    "RtcPeerConnection",
+    "RtcPeerConnectionState",
+    "RtcSdpType",
+    "RtcSessionDescriptionInit",
+    "Window",
+]

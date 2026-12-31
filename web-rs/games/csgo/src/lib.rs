@@ -8,6 +8,7 @@ pub mod tables;
 pub mod wheel;
 
 use cs_client::client::{CsClient, Look, Room, Session};
+use cs_client::online::{GAME, Heard, Wire};
 use kit::cx::Touch;
 use kit::{Cx, Game, Html, Key, Live, Start, html};
 use menu::{How, LEVELS, MAP, Menu, Mode, Panel};
@@ -30,6 +31,8 @@ pub static ART: tables::Art = {
 /// Five on each side: bots fill the places offline.
 const OFFLINE_BOTS: usize = 9;
 const ROOM_PLAYERS: usize = 10;
+/// How often a room looks after itself while the page is in the background.
+const BEAT_MS: f64 = 100.0;
 /// The most that a room's name has.
 const ROOM_NAME: usize = 40;
 
@@ -46,13 +49,14 @@ pub enum Msg {
     How(How),
     Level(String),
     Go,
-    Quit,
     Join(String),
     Refresh,
     Code(String),
     /// Joins by the code that was typed.
     Enter,
     Hud(Act),
+    #[serde(skip)]
+    Beat,
     #[serde(skip)]
     Hub(Live),
     #[serde(skip)]
@@ -76,6 +80,10 @@ pub struct Csgo {
     pub session: Option<Session>,
     hub: Hub,
     has_hub: bool,
+    /// Between the hub and a room.
+    pub wire: Rc<RefCell<Wire>>,
+    /// The page's clock at the last frame.
+    framed: f64,
 }
 
 kit::page!(Csgo);
@@ -85,10 +93,14 @@ impl Csgo {
         self.open = Open::default();
         *self.look.borrow_mut() = Look::default();
         self.session = Some(session.clone());
-        let look = self.look.clone();
+        if !matches!(session, Session::Offline(_)) {
+            self.open_hub(cx);
+            cx.later(BEAT_MS, Msg::Beat);
+        }
+        let (look, wire) = (self.look.clone(), self.wire.clone());
         let title = t().s("csgo_title", "Counter-Strike: Global Offensive");
         let make = move |settings: &Settings| -> Box<dyn Client> {
-            Box::new(CsClient::new(session.clone(), settings.clone(), look.clone()))
+            Box::new(CsClient::new(session.clone(), settings.clone(), look.clone(), wire.clone()))
         };
         self.shell.play(title, Box::new(make), cx);
     }
@@ -132,6 +144,26 @@ impl Csgo {
         }
     }
 
+    fn open_hub(&mut self, cx: &mut Cx<Msg>) {
+        if !self.has_hub {
+            self.has_hub = true;
+            cx.join("/socket/", Msg::Hub);
+        }
+    }
+
+    fn in_room(&self) -> bool {
+        self.shell.playing() && !matches!(self.session, None | Some(Session::Offline(_)))
+    }
+
+    /// What the room has for the hub.
+    fn send(&mut self, cx: &mut Cx<Msg>) {
+        for emit in std::mem::take(&mut self.wire.borrow_mut().asks) {
+            if let Ok(data) = serde_json::from_str::<serde_json::Value>(&emit.data) {
+                cx.emit(emit.event, &data);
+            }
+        }
+    }
+
     fn ask_rooms(&mut self, cx: &mut Cx<Msg>) {
         #[derive(Serialize)]
         struct Ask {
@@ -139,11 +171,17 @@ impl Csgo {
             game: &'static str,
         }
         if self.hub.is_connected() {
-            cx.emit("tf2:rooms:list", &Ask { offset: 0, game: "csgo" });
+            cx.emit("tf2:rooms:list", &Ask { offset: 0, game: GAME });
         }
     }
 
     fn on_hub(&mut self, what: Live, cx: &mut Cx<Msg>) {
+        let said = match &what {
+            Live::Connected { .. } => Heard::Up,
+            Live::Lost => Heard::Lost,
+            Live::Event(name, data) => Heard::Event(name.clone(), data.clone()),
+        };
+        self.wire.borrow_mut().hear(said, self.in_room());
         match what {
             Live::Connected { .. } => {
                 self.hub.connected(self.member);
@@ -249,6 +287,8 @@ impl Game for Csgo {
             session: None,
             hub: Hub::default(),
             has_hub: false,
+            wire: Rc::default(),
+            framed: 0.0,
         };
         if let Some(code) = start.query("lobby").filter(|_| page.member) {
             page.join(code, cx);
@@ -275,10 +315,8 @@ impl Game for Csgo {
                 if how == How::Browse && self.menu.how != how {
                     if self.has_hub {
                         self.ask_rooms(cx);
-                    } else {
-                        self.has_hub = true;
-                        cx.join("/socket/", Msg::Hub);
                     }
+                    self.open_hub(cx);
                 }
                 self.menu.how = how;
             }
@@ -286,7 +324,6 @@ impl Game for Csgo {
                 self.menu.level = LEVELS.iter().position(|level| *level == word).unwrap_or(self.menu.level);
             }
             Msg::Go => self.go(cx),
-            Msg::Quit => cx.go("/games"),
             Msg::Join(code) => self.join(&code, cx),
             Msg::Refresh => self.ask_rooms(cx),
             Msg::Code(text) => self.menu.rooms.code = text.to_uppercase(),
@@ -296,8 +333,17 @@ impl Game for Csgo {
             }
             Msg::Hud(what) => self.on_hud(what, cx),
             Msg::Hub(what) => self.on_hub(what, cx),
+            Msg::Beat if self.in_room() => {
+                // A page in the background has no frames, and the others play on.
+                if cx.now - self.framed > 2.0 * BEAT_MS {
+                    self.shell.frame(cx);
+                }
+                cx.later(BEAT_MS, Msg::Beat);
+            }
+            Msg::Beat => {}
             Msg::Index(index) => self.menu.index = index.map(|index| *index),
         }
+        self.send(cx);
     }
 
     fn view(&self) -> Html {
@@ -332,7 +378,9 @@ impl Game for Csgo {
         self.shell.playing()
     }
     fn frame(&mut self, cx: &mut Cx<Msg>) {
+        self.framed = cx.now;
         self.shell.frame(cx);
+        self.send(cx);
         // The wheel shuts by itself when the time is up, out of the zone, or dead; and stays shut.
         if self.open.buy && !self.buys() {
             self.open = Open { scores: self.open.scores, ..Open::default() };

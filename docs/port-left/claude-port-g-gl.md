@@ -59,14 +59,14 @@ recorder is `web-rs/crates/source-sim/traces/run.sh effects`.
 
 ## Half-Life 2 and Portal pages
 
-`web-rs/games/{half-life-2,portal}` on `web-rs/crates/source-shell`, against `components/sp-game` and the shared parts of
-`components/tf2-game`.
+`web-rs/games/{half-life-2,portal}` on `web-rs/crates/source-shell`, against `components/sp-game` and the shared parts
+of `components/tf2-game`.
 
 Unproven:
 
-- No level has run in the page: this machine has no map or menu files. In Chromium the menus were seen with an empty menu
-  index, and starting a map up to the client's own error. The HUD, the pause menu, the touch controls and the prompt to
-  click were pressed only in `cargo test`, with a game that does nothing (`source_shell::still`).
+- No level has run in the page: this machine has no map or menu files. In Chromium the menus were seen with an empty
+  menu index, and starting a map up to the client's own error. The HUD, the pause menu, the touch controls and the
+  prompt to click were pressed only in `cargo test`, with a game that does nothing (`source_shell::still`).
 - The pointer lock, Escape while it is locked, full screen, the Ctrl+W guard and rebinding a key in the browser.
 - The game's own words for the options and keys (`web/real.rs`, `files`): only the site's own were seen.
 - Firefox, Arabic, and `rust-games.mjs` were not run.
@@ -74,8 +74,9 @@ Unproven:
 
 Not written:
 
-- The developer's console: no panel in Rust to put in. So no "Console" in the pause menu, no backquote key, no net graph,
-  `?console=1` or binds to commands, though the options still offer to turn it on. `ClientEvent::Print` goes nowhere.
+- The developer's console: no panel in Rust to put in. So no "Console" in the pause menu, no backquote key, no net
+  graph, `?console=1` or binds to commands, though the options still offer to turn it on. `ClientEvent::Print` goes
+  nowhere.
 - TF2's parts of the touch controls and of the options (class buttons, chat, voice, name, the advanced list).
 - The hint text and centre messages of a level (`hud.center`): React does not draw them for these games either.
 - iOS Safari's own pinch (`gesturestart`) is held back by `touch-action` alone.
@@ -88,27 +89,38 @@ Different from React:
 For others to change:
 
 - `scripts/web-rs/__tests__/games.test.ts` wants more than ten words in a game's own `src` and does not read
-  `source-shell`: it fails for both games (4 and 9 words). The 129 words of `source-shell` were compared with the English
-  catalog by hand and are equal. The same test fails for the three `tf2-*` games, which have no `features/<id>/`.
+  `source-shell`: it fails for both games (4 and 9 words). The 129 words of `source-shell` were compared with the
+  English catalog by hand and are equal. The same test fails for the three `tf2-*` games, which have no
+  `features/<id>/`.
 - `cargo clippy -D warnings` stops at nine places in `crates/tf2-client`, none of them from this work.
 - The catalog's cards are still in `lib/catalog/games/`; the two manifests name none.
 
 ## Play runtime
 
 `web-rs/crates/source-play` and `web-rs/crates/sp-client`, against `lib/tf2-game/client/{loop,view,game-client}.ts`,
-`lib/tf2-game/assets` and `lib/sp-game/client`. `crates/sp-client/tests/common` makes up a room (a BSP with light, a box,
-a gun, a door, two portals, a way to a second map). `cargo test -p sp-client` plays it. It was looked at once in
+`lib/tf2-game/assets` and `lib/sp-game/client`. `crates/sp-client/tests/common` makes up a room (a BSP with light, a
+box, a gun, a door, two portals, a way to a second map). `cargo test -p sp-client` plays it. It was looked at once in
 Chromium on the pages of Portal and Half-Life 2.
 
-Unproven, for want of a published map. A real one has to show:
+All nine published levels were loaded once in Chromium with the site's files by `crates/sp-client/proof/look.mjs`, which
+photographs a few places in each: no error, and nothing plainly broken in the pictures. They were not laid beside
+React's.
 
-- The loading of a large package: progress by bytes, the time to make the world, memory, and a file that is missing.
+Measured once, a quick build and no graphics card: a tick takes 0.20 ms in `testchmb_a_00`, 0.18 in
+`d1_trainstation_01`, 0.63 in `d1_trainstation_02`; the script of a frame 2 to 10 ms; loading from the disk 2 to 8
+seconds. React's were not measured. The module's memory is 250 to 264 MB in Half-Life 2 and 26 MB in Portal's first
+level.
+
+Unproven:
+
+- A level played through. On a real map no level change, save, death or `Continue` was tried, only on the made-up one.
+- Why Half-Life 2 needs so much memory, and the frame rate and size of the real build.
 - 3D skybox, water, displacements, static props, fog and brush entities that begin hidden, through portals too.
 - Real models with skeletons, the portal gun's animations, ragdolls, and entities seen through a portal. Entities are
   placed once a frame for the player's eye, not again for each portal.
 - Scenes, captions, soundscapes and how things sound. In the browser one made-up tone was fetched and started.
 - Suit, fades, shakes, zoom, camera entities, the credits, an autosave and a death in play.
-- The frame rate: only a software renderer has drawn it. A portal's view costs the whole picture once more.
+- A portal's view costs the whole picture once more.
 - `Continue` from a save that the React page wrote.
 - The prediction's collision of a package (`Package::collision`) and the view after a death (`view::ViewController`):
   neither has a match client yet.
@@ -116,13 +128,11 @@ Unproven, for want of a published map. A real one has to show:
 
 Not written, or not joined yet:
 
-- Of the quality plan only pixels, smoothing, portal depth and frame rate count. `max_texture_size`, `anisotropy`,
-  `particles` and `prop_distance` (`PropDistanceCuller`) do nothing: `MapView` and `EntityView` have no say in them.
-- The sun is not kept from static props by walls: `MapView::new` takes no `sun_visible`.
+- `source_render::Detail` is set from the quality plan. Seen on this machine alone, which counts as a laptop.
 - `source_play` has no client for a match (TF2, CS:GO), only the pieces for one.
 - Entities off screen are animated in full: `FrameInfo::visible` is not given.
-- `Input`'s keyboard lock in full screen (`navigator.keyboard.lock`), and pages that share their keys with other controls
-  (`keyScope`; the state is in `Keyboard::shares`).
+- `Input`'s keyboard lock in full screen (`navigator.keyboard.lock`), and pages that share their keys with other
+  controls (`keyScope`; the state is in `Keyboard::shares`).
 - For the console: its panel, net graph and screenshot. `SpClient` has `position`, `entity_names`, `set_max_fps` and
   `draw_viewmodel` for it, and says prints and cvars as events.
 
@@ -130,6 +140,10 @@ Faults of the TypeScript that are kept:
 
 - What is seen through a portal is darker than the room: the oval writes linear light to the canvas without encoding it.
 - A new volume for a playing `ambient_generic` does nothing.
+- No static prop has any sun, in any of the games: `sunVisible` is asked before `this.world` is set.
+- No lamp's light on a model is held back by a wall (`lineOfSight` is never given), and in one player's games the sun is
+  not either.
+- In Half-Life 2's opening the G-Man stands with his back to the player, and captions come twice.
 - `noportal` of the manifest is not read; Portal refuses portals by the names of materials.
 
 Differs on purpose:
@@ -141,4 +155,68 @@ sync workflow's and the serving endpoint's, not the page's.
 
 Changed in crates of others: `gl::Camera::begins` (a view that begins at a plane of the world); in `source-render` the
 model and particle shaders' uniforms `uMap`, `uColor`, `uCutoff`, `uGlow` and `uSheen` were renamed, because `gl` sets
-those names itself and every model was plain white; `source_sp::world::snapshot` is public.
+those names itself, so models would have had neither their picture nor their colour; `source_sp::world::snapshot` is
+public; `WorldRenderer` says which lamps a place can see (`cluster_visible`) and falls back to the LDR lamps, and
+`MapView::with` takes options.
+
+## CS:GO page
+
+`web-rs/games/csgo` and `web-rs/crates/cs-client`, against `components/csgo-game`, `lib/csgo-game/{client,bots}` and
+what of `lib/tf2-game/client/tf2-client.ts` CS:GO runs through. The bots are held to the TypeScript bit by bit on 8
+matches of 6,000 ticks (`cs-client/traces/run.sh bots`). The offline match was played once in Chromium on the real Dust
+II: loading, buying, walking, shooting, reloading and the knife.
+
+Unproven:
+
+- Rooms (host, join by code, `?lobby=CODE`, kick, a match that goes on when its host leaves) ran only in `cargo test`,
+  two pages with a hub and a browser made up between them. No real hub, no `RTCPeerConnection` (`cs-client/src/rtc.rs`)
+  and no second player have been tried.
+- On the real map: a death, corpses and the next round, grenades, smoke, fire, the bomb, the scope, a deathmatch. The
+  sounds were not heard.
+- The bots' recordings have one plant, no defusal and no explosion.
+- Frame rate on a graphics card (7 a second in software at 640 by 400), memory, Firefox, Safari, touch in play and
+  controllers.
+- The size: only the quick build was made, 2,369 KB with the rooms. `most` is 2400, a guess until the real build.
+- `rust-games.mjs` in Chromium, before the rooms: the match passes; six other checks fail here on `menu/index.json`
+  alone, a 404 without the game's files.
+
+Not written:
+
+- The hub's relay for a player who has no path to the host, direct or by TURN: `crates/live` has no binary events. Such
+  a player gets an error after a while, where React's plays on.
+- Between the editions: a member in one cannot take over from a host in the other, since neither reads the other's
+  checkpoint. The match ends with "the host left", as without a checkpoint.
+- The notices about the connection, the list of players with their pings, and the console, with which a host kicks,
+  locks or hands a room over. The kick itself is there (`tf2_net::host::Host::kick`), and only a host has it.
+- Chat, and a change of map (the game has one).
+- The figures that stand in for a player whose model is not published.
+- The words of the menu's panels from the game's own files.
+
+Different from React:
+
+- The match runs on the page's own thread, not in a worker. A host's page in the background goes on by a timer of 100
+  ms, which browsers slow down to one a second: the others will feel it.
+- Models are white for the first moments, until their pictures are there.
+- A death is played to its end before the body goes limp, where React's lets go after 0.2 seconds, and a headshot pushes
+  the whole body and not the head: `Corpse` has neither.
+- The prediction uses `run_player`, which also clears the push of what one stands on.
+- "Quit" is a link to `/games`. The buy wheel's slices light up a little otherwise as pointer and keyboard take turns.
+- Far props are not left out (`prop_distance`), as on the other pages.
+
+Faults of the TypeScript that are kept:
+
+- The scope hardly zooms: `profile.ts` gives `zoomRate` in degrees a second, and `FovState` takes it for seconds.
+- A body is gone at once when its player comes back, not faded: `CsPlayerModel.ensure` throws the bodies away with the
+  old model, after `fadeSoon` was asked for.
+
+For others to change:
+
+- The catalog's card is still in `lib/catalog/games/csgo.ts`, and `page.json` still says `unfinished`.
+- `cargo clippy -D warnings` stops in `crates/tf2-client`; with `--no-deps` both of these crates pass.
+
+## Before CS:GO may drop `unfinished`
+
+- The host has no way to kick: React has it in the developer's console, which has no panel in Rust.
+- The hub's relay: `crates/live` has no binary events, so a player with no direct or TURN path gets an error.
+- Seen once: two browsers on one machine in one room on Dust II, over the real hub and WebRTC. The member said
+  "Connection lost, reconnecting" for some seconds first; the machine was at its limit, so the cause is not known.
