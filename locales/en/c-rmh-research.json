@@ -696,6 +696,8 @@
   "rr-cite-files": "Download for a reference manager",
   "rr-cite-saved": "Saved {{name}}.",
   "rr-cite-style": "Citation style",
+  "rr-and": "and",
+  "rr-and-list": "{{list}} and {{last}}",
   "rr-cite-title": "Cite",
   "rr-close": "Close",
   "rr-cn-again": "Find connections again",
