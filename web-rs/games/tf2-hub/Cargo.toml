@@ -1,0 +1,29 @@
+# The menu of the TF2 pages, the workshop, and the lists of a reader's own HUDs and loadouts.
+[package]
+name = "tf2-hub"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kit = { path = "../kit" }
+tf2-hud = { path = "../../crates/tf2-hud" }
+tf2-loadout = { path = "../../crates/tf2-loadout" }
+tf2-ui = { path = "../../crates/tf2-ui" }
+maud.workspace = true
+serde.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Crypto", "File", "Window"] }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

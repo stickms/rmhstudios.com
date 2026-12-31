@@ -22,15 +22,11 @@ export function contentBytes(c: FileContent): Uint8Array {
   return c.kind === 'binary' ? c.bytes : encodeUtf8(c.text);
 }
 
-/** Decode raw bytes as a text file, preserving a BOM and CRLF exactly. */
-export const textFromBytes = (bytes: Uint8Array): FileContent => {
-  const text = decodeUtf8(bytes);
-  return {
-    kind: 'text',
-    text,
-    sha1: sha1Hex(bytes),
-  };
-};
+/**
+ * Decode raw bytes as a text file, preserving a BOM and CRLF exactly. Bytes that are not UTF-8 become U+FFFD, and the
+ * hash is that of the text as it is now: an account refuses a file that does not match its hash.
+ */
+export const textFromBytes = (bytes: Uint8Array): FileContent => textContent(decodeUtf8(bytes));
 
 export function statusOf(overlay: Overlay, base: BaseIndex | undefined, path: string): FileStatus {
   if (!overlay.has(path)) return 'unchanged';

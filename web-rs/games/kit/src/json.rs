@@ -25,7 +25,7 @@ pub fn write(value: &(impl Serialize + ?Sized)) -> Option<String> {
 }
 
 /// A value as it is written, to be read later or not at all.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Raw(pub String);
 
 const RAW: &str = "$kit::json::Raw";
@@ -492,7 +492,7 @@ impl<'w> ser::Serializer for &'w mut Writer {
         #[cfg(target_arch = "wasm32")]
         self.0.push_str(&String::from(js_sys::Number::from(value).to_string_with_radix(10).unwrap_or_default()));
         #[cfg(not(target_arch = "wasm32"))]
-        self.0.push_str(&value.to_string());
+        self.0.push_str(&(value + 0.0).to_string()); // script writes -0 as 0
         Ok(())
     }
     fn serialize_f32(self, value: f32) -> Done<()> {

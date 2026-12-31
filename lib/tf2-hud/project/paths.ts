@@ -54,6 +54,12 @@ export function maxBytesFor(path: string): number {
   return 1 * MB;
 }
 
+/** That limit in words. A `.vmt` has less than half a megabyte, which would round to none. */
+export function maxSizeText(path: string): string {
+  const bytes = maxBytesFor(path);
+  return bytes < MB ? `${bytes / 1024} KB` : `${bytes / MB} MB`;
+}
+
 /** Formats that are already compressed; recompressing them only costs CPU. */
 export const INCOMPRESSIBLE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'mp3', 'ogg']);
 
