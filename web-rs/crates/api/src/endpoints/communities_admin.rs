@@ -958,9 +958,11 @@ async fn set_sisters(ctx: Ctx, Slugs(slugs): Slugs) -> Result<Json<Sisters>, Fai
     let tx = ctx.db.begin().await?;
     let sql = r#"delete from community_sister where "communityId" = $1"#;
     tx.all("communitySister.deleteMany", sql, &[&community.id]).await?;
-    let sql = r#"insert into community_sister ("communityId", "relatedCommunityId", position)
-        select $1, r.id, (r.n - 1)::int from unnest($2::text[]) with ordinality as r(id, n)"#;
-    tx.all("communitySister.createMany", sql, &[&community.id, &related]).await?;
+    for (position, id) in related.iter().enumerate() {
+        let sql = r#"insert into community_sister ("communityId", "relatedCommunityId", position)
+            values ($1, $2, $3)"#;
+        tx.all("communitySister.create", sql, &[&community.id, id, &(position as i32)]).await?;
+    }
     let logged = guard::Logged {
         community: &community.id,
         actor: me,
@@ -1417,6 +1419,17 @@ async fn pins_locked(ctx: &Ctx, community: &str) -> Result<Tx, Fail> {
     Ok(tx)
 }
 
+/// Why a pin is not taken (`PinError`). Its codes are the pins' own, not the site's.
+#[derive(Serialize)]
+struct NoPin {
+    error: &'static str,
+    code: &'static str,
+}
+
+fn no_pin(status: StatusCode, code: &'static str, error: &'static str) -> Result<Reply, Fail> {
+    Ok(Reply::json(&NoPin { error, code })?.status(status))
+}
+
 /// The pins whose posts are live, in the moderators' order, with each its place.
 async fn live_pins(tx: &Tx, community: &str) -> Result<Vec<(String, i32)>, Fail> {
     let sql = r#"select c."postId", c.position from community_pinned_post c join rmheet p on p.id = c."postId"
@@ -1441,7 +1454,7 @@ async fn pin(ctx: Ctx, Pinned(post): Pinned) -> Result<Reply, Fail> {
     let sql = r#"select "userId" from rmheet where id = $1 and "communityId" = $2 and "threadRootId" is null
         and "deletedAt" is null and audience = 'PUBLIC'"#;
     let Some(row) = tx.one("rmhark.pinnable", sql, &[&post, &community.id]).await? else {
-        return Ok(Reply::code(404, "not_found", "Not found"));
+        return no_pin(StatusCode::NOT_FOUND, "not_found", "Not found");
     };
     let author: String = row.try_get(0)?;
     let mut order: Vec<String> = live_pins(&tx, &community.id).await?.into_iter().map(|(id, _)| id).collect();
@@ -1449,7 +1462,7 @@ async fn pin(ctx: Ctx, Pinned(post): Pinned) -> Result<Reply, Fail> {
         return Reply::json(&Pins { order });
     }
     if order.len() >= MOST_PINS {
-        return Ok(Reply::code(409, "pin_limit", "A community can pin three posts. Unpin one first."));
+        return no_pin(StatusCode::CONFLICT, "pin_limit", "A community can pin three posts. Unpin one first.");
     }
     let sql = r#"insert into community_pinned_post ("communityId", "postId", position, "pinnedById")
         values ($1, $2, $3, $4)"#;
@@ -1537,7 +1550,7 @@ async fn reorder_pins(ctx: Ctx, Order(wanted): Order) -> Result<Reply, Fail> {
     let each_once = wanted.iter().enumerate().all(|(at, id)| !wanted[..at].contains(id));
     if wanted.len() != current.len() || !each_once || !wanted.iter().all(|id| current.contains(id)) {
         let why = "The pinned posts changed. Reload and try again.";
-        return Ok(Reply::code(409, "order_mismatch", why));
+        return no_pin(StatusCode::CONFLICT, "order_mismatch", why);
     }
     if wanted == current {
         return Reply::json(&Pins { order: current });

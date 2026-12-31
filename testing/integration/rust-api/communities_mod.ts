@@ -11,6 +11,7 @@ const read = (what: string, queries: string[] = [""]) => ({
 const rows = (world: World) =>
   [
     `select id, "authorId" from community_announcement where "communityId" = any($1) order by 1`,
+    `select position, title, description from community_rule where "communityId" = any($1) order by 1, 2`,
     `select "createdById", title, body from mod_macro where "communityId" = any($1) order by 2, 3`,
     `select "subjectId", "authorId", body, "banId", "modItemId", "editedAt" is not null as edited, "deletedById" from community_member_note where "communityId" = any($1) order by 3, 2`,
     `select "actorId", action, "targetUserId", "targetType", "targetId" from community_mod_action where "communityId" = any($1) and "createdAt" > now() - interval '1 hour' order by 2, 5`,
@@ -140,5 +141,46 @@ export const communitiesMod: Domain = {
         both(world, `/notes/${world.ids.other}/${at(world, name)}`),
       ),
     ),
+    write(
+      "POST /api/communities/$slug/announcements",
+      (world) => both(world, "/announcements"),
+      () => [{ body: " new 👍 " }, { body: " " }, {}, ""],
+    ),
+    write(
+      "PUT /api/communities/$slug/rules",
+      (world) => both(world, "/rules"),
+      (world) => [
+        {
+          rules: [
+            { id: at(world, "rule2"), title: " Second ", description: "  " },
+            { title: "New", description: null },
+          ],
+          requireAgreement: true,
+        },
+        { rules: [], requireAgreement: false },
+        { rules: [{ id: "nothing", title: "x" }], requireAgreement: true },
+        {
+          rules: [
+            { id: at(world, "rule1"), title: "a" },
+            { id: at(world, "rule1"), title: "b" },
+          ],
+          requireAgreement: true,
+        },
+        { rules: [{ title: "" }], requireAgreement: true },
+        { rules: [] },
+      ],
+    ),
+    read("modlog/export"),
+    {
+      endpoint: "GET /api/communities/$slug/invite-preview",
+      paths: (world) => [
+        ...["live", "spent", "over", "revoked", "none"].flatMap((code) =>
+          both(world, `/invite-preview?code=${at(world, code)}`),
+        ),
+        ...["", "?code=", "?code=short", `?code=${"x".repeat(65)}`].flatMap(
+          (query) => both(world, `/invite-preview${query}`),
+        ),
+      ],
+    },
   ],
 };
