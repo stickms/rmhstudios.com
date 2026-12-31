@@ -100,7 +100,8 @@ jobs:
           }
           (rust) > "$RUNNER_TEMP/rust.log" 2>&1 &
           rust_pid=$!
-          pnpm run build:frontend
+          # To a file: its long list to a pipe that another program holds too ended it half way (EAGAIN).
+          pnpm run build:frontend > "$RUNNER_TEMP/build.log" 2>&1 || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
           wait $rust_pid || { tail -60 "$RUNNER_TEMP/rust.log"; exit 1; }
           tail -5 "$RUNNER_TEMP/rust.log"
 
