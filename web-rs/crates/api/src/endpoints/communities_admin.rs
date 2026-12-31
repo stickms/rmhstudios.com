@@ -15,6 +15,7 @@ use crate::fail::Fail;
 use crate::id::{cuid, random};
 use crate::js::{self, At, Json as Value};
 use crate::limit::{Limit, READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::reply::{Json, Reply};
 use crate::restrictions;
 use crate::valid;
@@ -26,6 +27,9 @@ pub fn endpoints() -> Vec<Endpoint> {
     let create_limit =
         Limit::new("community-create", 5.0, 60 * 60 * 1000).saying("Too many communities created. Try later.");
     vec![
+        endpoint(Method::POST, "/api/communities/$slug/pins", pin).limit(WRITE),
+        endpoint(Method::PUT, "/api/communities/$slug/pins", reorder_pins).limit(WRITE),
+        endpoint(Method::DELETE, "/api/communities/$slug/pins/$postId", unpin).limit(WRITE),
         endpoint(Method::GET, "/api/communities/$slug/extras", extras).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::POST, "/api/communities", create).limit(create_limit).empty_body(),
         endpoint(Method::GET, "/api/communities/$slug/automod", automod_rules).limit(READ),
@@ -1373,6 +1377,185 @@ async fn extras(ctx: Ctx, (): ()) -> Result<Json<Extras>, Fail> {
         delisted_reason: (moderates && delisted).then(|| reason.unwrap_or_default()),
         member,
     }))
+}
+
+// ---- pinned posts -------------------------------------------------------
+
+/// `PIN_LIMIT`.
+const MOST_PINS: usize = 3;
+
+struct Pinned(String);
+
+impl Input for Pinned {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = body_of(&given)?;
+        Ok(Pinned(zod::text(body.get("postId"), 1, 64)?.to_owned()))
+    }
+}
+
+struct Order(Vec<String>);
+
+impl Input for Order {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = body_of(&given)?;
+        let id = |value| zod::text(Some(value), 1, 64).map(str::to_owned);
+        Ok(Order(zod::array(body.get("postIds"), 1, MOST_PINS, id)?))
+    }
+}
+
+#[derive(Serialize)]
+struct Pins {
+    order: Vec<String>,
+}
+
+async fn pins_locked(ctx: &Ctx, community: &str) -> Result<Tx, Fail> {
+    let tx = ctx.db.begin().await?;
+    let key = format!("community-pins:{community}");
+    tx.all("advisory.lock", "select pg_advisory_xact_lock(hashtext($1))", &[&key]).await?;
+    Ok(tx)
+}
+
+/// The pins whose posts are live, in the moderators' order, with each its place.
+async fn live_pins(tx: &Tx, community: &str) -> Result<Vec<(String, i32)>, Fail> {
+    let sql = r#"select c."postId", c.position from community_pinned_post c join rmheet p on p.id = c."postId"
+        where c."communityId" = $1 and p."deletedAt" is null order by c.position, c."postId""#;
+    let rows = tx.all("communityPinnedPost.live", sql, &[&community]).await?;
+    rows.iter().map(|row| Ok((row.try_get(0)?, row.try_get(1)?))).collect()
+}
+
+async fn place(tx: &Tx, community: &str, post: &str, position: usize) -> Result<(), Fail> {
+    let sql = r#"update community_pinned_post set position = $3 where "communityId" = $1 and "postId" = $2
+        returning 1"#;
+    if tx.all("communityPinnedPost.place", sql, &[&community, &post, &(position as i32)]).await?.is_empty() {
+        return Err(Fail::broke("the pin is gone"));
+    }
+    Ok(())
+}
+
+async fn pin(ctx: Ctx, Pinned(post): Pinned) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::moderator(&ctx, ctx.param("slug"), me).await?;
+    let tx = pins_locked(&ctx, &community.id).await?;
+    let sql = r#"select "userId" from rmheet where id = $1 and "communityId" = $2 and "threadRootId" is null
+        and "deletedAt" is null and audience = 'PUBLIC'"#;
+    let Some(row) = tx.one("rmhark.pinnable", sql, &[&post, &community.id]).await? else {
+        return Ok(Reply::code(404, "not_found", "Not found"));
+    };
+    let author: String = row.try_get(0)?;
+    let mut order: Vec<String> = live_pins(&tx, &community.id).await?.into_iter().map(|(id, _)| id).collect();
+    if order.contains(&post) {
+        return Reply::json(&Pins { order });
+    }
+    if order.len() >= MOST_PINS {
+        return Ok(Reply::code(409, "pin_limit", "A community can pin three posts. Unpin one first."));
+    }
+    let sql = r#"insert into community_pinned_post ("communityId", "postId", position, "pinnedById")
+        values ($1, $2, $3, $4)"#;
+    let args: [&dyn Arg; 4] = [&community.id, &post, &(order.len() as i32), me];
+    tx.all("communityPinnedPost.create", sql, &args).await?;
+    let logged = guard::Logged {
+        community: &community.id,
+        actor: me,
+        action: "post_pinned",
+        target_user: Some(&author),
+        target_type: Some("post"),
+        target_id: Some(&post),
+        ..Default::default()
+    };
+    guard::log(&tx, logged).await?;
+    tx.commit().await?;
+    order.push(post.clone());
+    if author != *me {
+        // Once for each post: an unpin and a re-pin do not tell the author again.
+        let sql = r#"select 1 from notification where "userId" = $1 and type = 'SYSTEM'
+            and "entityType" = 'community-pin' and "entityId" = $2 limit 1"#;
+        match ctx.db.one("notification.pinTold", sql, &[&author, &post]).await {
+            Ok(Some(_)) => {}
+            Ok(None) => {
+                let link = format!("/c/{}", community.slug);
+                let notice = Notice {
+                    entity: Some(("community-pin", &post)),
+                    preview: Preview::key("community-pin", vec![("community", community.name.as_str().into())]),
+                    link: Some(&link),
+                    ..Notice::new(&author, Type::System)
+                };
+                notify::create(&ctx.app, &notice).await;
+            }
+            Err(error) => eprintln!("[api] community pins: author notice: {error:?}"),
+        }
+    }
+    Reply::json(&Pins { order })
+}
+
+async fn unpin(ctx: Ctx, (): ()) -> Result<Json<Pins>, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::moderator(&ctx, ctx.param("slug"), me).await?;
+    let post = ctx.param("postId");
+    let tx = pins_locked(&ctx, &community.id).await?;
+    let sql = r#"select 1 from community_pinned_post where "communityId" = $1 and "postId" = $2"#;
+    if tx.one("communityPinnedPost.one", sql, &[&community.id, &post]).await?.is_none() {
+        let sql = r#"select "postId" from community_pinned_post where "communityId" = $1 order by position, "postId""#;
+        let rows = tx.all("communityPinnedPost.all", sql, &[&community.id]).await?;
+        let order = rows.iter().map(|row| Ok(row.try_get(0)?)).collect::<Result<_, Fail>>()?;
+        tx.commit().await?;
+        return Ok(Json(Pins { order }));
+    }
+    let sql = r#"select "userId" from rmheet where id = $1"#;
+    let row = tx.one("rmhark.author", sql, &[&post]).await?;
+    let author: Option<String> = row.map(|row| row.try_get(0)).transpose()?;
+    let sql = r#"delete from community_pinned_post where "communityId" = $1 and "postId" = $2"#;
+    tx.all("communityPinnedPost.delete", sql, &[&community.id, &post]).await?;
+    let logged = guard::Logged {
+        community: &community.id,
+        actor: me,
+        action: "post_unpinned",
+        target_user: author.as_deref(),
+        target_type: Some("post"),
+        target_id: Some(post),
+        ..Default::default()
+    };
+    guard::log(&tx, logged).await?;
+    // The later ones move up a place.
+    let mut order = Vec::new();
+    for (at, (id, position)) in live_pins(&tx, &community.id).await?.into_iter().enumerate() {
+        if usize::try_from(position).ok() != Some(at) {
+            place(&tx, &community.id, &id, at).await?;
+        }
+        order.push(id);
+    }
+    tx.commit().await?;
+    Ok(Json(Pins { order }))
+}
+
+async fn reorder_pins(ctx: Ctx, Order(wanted): Order) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::moderator(&ctx, ctx.param("slug"), me).await?;
+    let tx = pins_locked(&ctx, &community.id).await?;
+    let current: Vec<String> = live_pins(&tx, &community.id).await?.into_iter().map(|(id, _)| id).collect();
+    let each_once = wanted.iter().enumerate().all(|(at, id)| !wanted[..at].contains(id));
+    if wanted.len() != current.len() || !each_once || !wanted.iter().all(|id| current.contains(id)) {
+        let why = "The pinned posts changed. Reload and try again.";
+        return Ok(Reply::code(409, "order_mismatch", why));
+    }
+    if wanted == current {
+        return Reply::json(&Pins { order: current });
+    }
+    for (at, post) in wanted.iter().enumerate() {
+        place(&tx, &community.id, post, at).await?;
+    }
+    let logged = guard::Logged {
+        community: &community.id,
+        actor: me,
+        action: "pins_reordered",
+        target_type: Some("post"),
+        detail: Some(object(vec![("count", Value::Number(wanted.len() as f64))])),
+        ..Default::default()
+    };
+    guard::log(&tx, logged).await?;
+    tx.commit().await?;
+    Reply::json(&Pins { order: wanted })
 }
 
 #[cfg(test)]
