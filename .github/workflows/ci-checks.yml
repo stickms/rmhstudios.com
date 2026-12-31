@@ -323,6 +323,7 @@ jobs:
             /lib/internal-affairs/appeal.html
             /components/explore/explore-index.css
             /components/explore/explore-modal.css
+            /components/shell/orbit-stand.css
             /components/explore/nebula/nebula.css
             /data/medschools/crests.json
             /data/medschools/schools.json

@@ -632,14 +632,15 @@ describeRust('oauth provider', () => {
       client_id: CLIENT,
       refresh_token: first.refresh_token,
     };
-    for (const params of [
+    const refreshCases: Record<string, string>[] = [
       { grant_type: 'refresh_token' },
       { grant_type: 'refresh_token', client_id: CLIENT },
       { ...good, client_id: 'nobody' },
       { ...good, refresh_token: 'x'.repeat(32) },
       { ...good, scope: 'openid email' },
       { ...good, resource: 'https://api.example.test' },
-    ]) {
+    ];
+    for (const params of refreshCases) {
       await same('/oauth2/token', form(params), JSON.stringify(params));
     }
     // Signed out: the grant lives on with `offline_access`, without a session, and cannot then be narrowed below it.
@@ -693,7 +694,7 @@ describeRust('oauth provider', () => {
       { token: '', client_id: CLIENT, client_secret: 's' },
     ];
     for (const params of cases) await same('/oauth2/introspect', form(params), `introspect ${JSON.stringify(params)}`);
-    for (const params of [
+    const revokeCases: Record<string, string>[] = [
       {},
       { token: 'x' },
       { token: '', client_id: CLIENT },
@@ -711,7 +712,8 @@ describeRust('oauth provider', () => {
       },
       { token: 'a.b.c', client_id: CLIENT },
       { token: tokens.id_token, client_id: CLIENT },
-    ]) {
+    ];
+    for (const params of revokeCases) {
       await same('/oauth2/revoke', form(params), `revoke ${JSON.stringify(params)}`);
     }
     // Made by Node, revoked by each.

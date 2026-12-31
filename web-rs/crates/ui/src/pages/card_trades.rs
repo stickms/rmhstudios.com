@@ -127,7 +127,7 @@ fn row(t: T, trade: &Trade, uid: &str, actions: AnyView) -> AnyView {
 }
 
 /// A press that changes an offer. The page is read again whatever the app says, and when it says nothing.
-fn act(t: T, path: &'static str, id: &str, done: &'static str, label: &'static str, class: String) -> AnyView {
+fn act(path: &'static str, id: &str, done: &'static str, label: &'static str, class: String) -> AnyView {
     view! {
         <button
             type="button"
@@ -137,8 +137,8 @@ fn act(t: T, path: &'static str, id: &str, done: &'static str, label: &'static s
             data-body=json!({"tradeId": id}).to_string()
             data-wait="15000"
             data-ok=done
-            data-codes=common::trade_codes(t)
-            data-fail=common::trade_fail(t)
+            data-codes=common::trade_codes()
+            data-fail=common::trade_fail()
             data-reread=""
         >
             {label}
@@ -156,7 +156,6 @@ fn trades_body(data: &Trades) -> AnyView {
         .map(|(at, tr)| {
             let actions = view! {
                 {act(
-                    t,
                     "/api/games/trades/accept",
                     &tr.id,
                     t.s("steam-trade-accepted", "Trade complete."),
@@ -164,7 +163,6 @@ fn trades_body(data: &Trades) -> AnyView {
                     primary(),
                 )}
                 {act(
-                    t,
                     "/api/games/trades/decline",
                     &tr.id,
                     t.s("steam-trade-declined", "Offer declined."),
@@ -182,7 +180,6 @@ fn trades_body(data: &Trades) -> AnyView {
         .enumerate()
         .map(|(at, tr)| {
             let cancel = act(
-                t,
                 "/api/games/trades/cancel",
                 &tr.id,
                 t.s("steam-trade-canceled", "Offer withdrawn."),
@@ -360,7 +357,7 @@ pub fn composer(address: &Address, answers: &Answers) -> Option<Drawn> {
     let give = t.s("steam-trade-you-give", "You give");
     let get = t.s("steam-trade-you-get", "You get");
     let body = view! {
-        <div data-cards="" data-codes=common::trade_codes(t) data-fail=common::trade_fail(t)>
+        <div data-cards="" data-codes=common::trade_codes() data-fail=common::trade_fail()>
             <form
                 novalidate=""
                 data-offer=data.partner.user_id.clone()

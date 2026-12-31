@@ -9,12 +9,3 @@ export const route = apiRoute('/api/games/trades', {
     Response.json(await listTrades(userId), { headers: { 'Cache-Control': 'private, no-store' } }),
   ),
 });
-import { getTradesApi } from '@/lib/cards/market-pages.contract';
-
-/** GET /api/games/trades: the caller's own offers. */
-  GET: implement(getTradesApi, { rateLimit: 'read' }, async ({ userId }) =>
-    Response.json(await listTrades(userId), {
-      headers: { 'Cache-Control': 'private, no-store' },
-    }),
-  ),
-});

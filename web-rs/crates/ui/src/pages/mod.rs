@@ -3874,7 +3874,7 @@ pub static PAGES: &[Page] = &[
         parts: &["games", "titles"],
         title: "Game hub | RMH Studios",
         description: "Player reviews, guides and records for a game on RMH Studios.",
-        seo: Some("game"),
+        seo: Some("game-hub"),
         asks: Some(steam::title::asks),
         member_asks: Some(steam::title::member_asks),
         draw: steam::title::page,

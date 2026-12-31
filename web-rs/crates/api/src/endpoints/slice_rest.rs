@@ -25,11 +25,11 @@ fn missing() -> Reply {
 }
 
 async fn cover(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
-    let sql = r#"select "coverUrl", "isPublic", "uploadedBy"::text from song where id = $1"#;
+    let sql = r#"select "coverUrl", "isPublic", "uploadedBy"::text from "Song" where id = $1"#;
     let Some(song) = ctx.db.one("song.cover", sql, &[&ctx.param("id")]).await? else { return Ok(missing()) };
-    let (url, public, uploader): (Option<String>, bool, Option<String>) =
+    let (url, public, uploader): (Option<String>, bool, String) =
         (song.try_get(0)?, song.try_get(1)?, song.try_get(2)?);
-    let own = ctx.member().map(|user| user.id.as_str()) == uploader.as_deref();
+    let own = ctx.member().map(|user| user.id.as_str()) == Some(uploader.as_str());
     let Some(url) = url.filter(|url| !url.is_empty() && (public || own)) else { return Ok(missing()) };
     if !url.starts_with("slice-it/covers/") {
         return Err(Fail::Node);
@@ -70,7 +70,7 @@ struct TakenDown {
 async fn take_down(ctx: Ctx, claim: Claim) -> Result<Reply, Fail> {
     let me = &ctx.me()?.id;
     let now = At::now();
-    let sql = r#"update song set "isPublic" = false, "takenDownAt" = $2, "takedownReason" = $3, "updatedAt" = $2
+    let sql = r#"update "Song" set "isPublic" = false, "takenDownAt" = $2, "takedownReason" = $3, "updatedAt" = $2
         where id = $1 and "takenDownAt" is null returning "audioUrl""#;
     let Some(song) = ctx.db.one("song.takeDown", sql, &[&claim.song, &now, &claim.reason]).await? else {
         return Reply::json(&TakenDown { success: true, took_down: false });

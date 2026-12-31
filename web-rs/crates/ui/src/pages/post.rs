@@ -290,26 +290,6 @@ fn orbit() -> AnyView {
     .into_any()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_short_post_is_set_large() {
-        assert_eq!(size_of("Hello."), "xl");
-        assert_eq!(size_of(&"a ".repeat(60)), "l");
-        assert_eq!(size_of(&"a\n".repeat(6)), "m");
-        assert_eq!(size_of(&"a ".repeat(200)), "s");
-    }
-
-    #[test]
-    fn only_a_colour_reaches_the_style() {
-        assert_eq!(ink_of(Some("#f80"), None), Some("#f80"));
-        assert_eq!(ink_of(None, Some("linear-gradient(90deg,#aa0011,#000)")), Some("#aa0011"));
-        assert_eq!(ink_of(Some("red;position:fixed"), None), None);
-    }
-}
-
 fn composer(post: &Post) -> AnyView {
     let t = use_t("feed");
     let Some(me) = use_user() else {
@@ -856,4 +836,24 @@ pub fn author(_: &Address, answers: &Answers) -> Option<Drawn> {
         </section>
     };
     super::drawn(view)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_short_post_is_set_large() {
+        assert_eq!(size_of("Hello."), "xl");
+        assert_eq!(size_of(&"a ".repeat(60)), "l");
+        assert_eq!(size_of(&"a\n".repeat(6)), "m");
+        assert_eq!(size_of(&"a ".repeat(200)), "s");
+    }
+
+    #[test]
+    fn only_a_colour_reaches_the_style() {
+        assert_eq!(ink_of(Some("#f80"), None), Some("#f80"));
+        assert_eq!(ink_of(None, Some("linear-gradient(90deg,#aa0011,#000)")), Some("#aa0011"));
+        assert_eq!(ink_of(Some("red;position:fixed"), None), None);
+    }
 }

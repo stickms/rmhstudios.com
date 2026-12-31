@@ -436,7 +436,7 @@ try {
   for (const [kind, trace] of Object.entries(KINDS)) {
     const file = join(folder ?? join(import.meta.dirname, 'tests'), `traces-${kind}.jsonl`);
     const out = openSync(file, 'w');
-    for (let seed = 1; seed <= count; seed++) writeSync(out, line(trace, seed));
+    for (let seed = 1; seed <= count; seed++) writeSync(out, await line(trace, seed));
     closeSync(out);
     execFileSync(
       'cargo',

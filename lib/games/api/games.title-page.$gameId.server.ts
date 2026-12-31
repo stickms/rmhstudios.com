@@ -9,7 +9,8 @@ import { capabilitiesFor } from '@/lib/game-capabilities';
 import { flattenHead } from '@/lib/games/flat-head';
 import { getTitlePageApi } from '@/lib/games/title-page.contract';
 import { listReviews } from '@/lib/games/meta.server';
-import { loadTitlePage, titlePageHead } from '@/lib/games/title-page.server';
+import { titlePageHead } from '@/lib/games/title-head';
+import { loadTitlePage } from '@/lib/games/title-page.server';
 
 /** GET /api/games/title-page/$gameId — what `/games/$gameId`'s loader reads, for the same viewer. */
 export const route = apiRoute('/api/games/title-page/$gameId', {

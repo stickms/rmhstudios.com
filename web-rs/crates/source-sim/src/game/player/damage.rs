@@ -125,7 +125,7 @@ fn alive_damage_modifiers(
     let Some(health) = w.entity(id).map(|e| (e.health, e.max_health)) else { return 0.0 };
     // PlayDamageResistSound, by what the resistances above kept off.
     let resisted =
-        (base != raw_base && w.options.is_server).then(|| if raw_base > 0.0 { base / raw_base } else { 1.0 });
+        (base != raw_base && w.options.is_server).then_some(if raw_base > 0.0 { base / raw_base } else { 1.0 });
     // A spun-up Heavy below half health.
     if v.player_class == TF_CLASS_HEAVYWEAPONS && v.cond.has(tf_cond::AIMING) {
         let real = base + bonus;

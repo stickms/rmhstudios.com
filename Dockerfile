@@ -610,6 +610,7 @@ RUN cargo chef prepare --recipe-path recipe.json
 # The site's stylesheets the pages compile in and the views of the space, for both builds below. ci-checks.yml's `web-rs` job checks out the same
 # (scripts/web-rs/__tests__/web-rs.test.ts).
 COPY components/explore/explore-index.css components/explore/explore-modal.css /src/components/explore/
+COPY components/shell/orbit-stand.css /src/components/shell/
 COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
 COPY components/reading/reading.css /src/components/reading/
 COPY app/palettes/pdf.css /src/app/palettes/

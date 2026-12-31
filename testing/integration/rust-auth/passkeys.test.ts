@@ -109,7 +109,7 @@ interface Wrong {
 function authData(key: Key, flags: number, counter: number, rpId: string, attested: boolean, trailing = false) {
   const count = Buffer.alloc(4);
   count.writeUInt32BE(counter);
-  const parts = [sha256(rpId), Buffer.from([flags]), count];
+  const parts: Buffer[] = [sha256(rpId), Buffer.from([flags]), count];
   if (attested) {
     const length = Buffer.alloc(2);
     length.writeUInt16BE(key.id.length);

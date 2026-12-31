@@ -367,7 +367,7 @@ pub(super) fn figures(o: &Overview) -> Figures {
         loop_p99: worst(|s| s.event_loop.current.p99),
         elu: worst(|s| s.event_loop.elu_recent),
         cpu: (c.processes > 0).then_some(c.cpu.percent),
-        heap: (c.memory.heap_limit > 0.0).then(|| c.memory.heap_used / c.memory.heap_limit * 100.0),
+        heap: (c.memory.heap_limit > 0.0).then_some(c.memory.heap_used / c.memory.heap_limit * 100.0),
         cgroup_mem: c.cgroup.as_ref().and_then(|g| match (g.memory_current, g.memory_max) {
             (Some(now), Some(max)) if max > 0.0 => Some(now / max * 100.0),
             _ => None,

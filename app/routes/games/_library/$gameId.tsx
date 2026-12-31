@@ -2,7 +2,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { loadTitlePage, titlePageHead, type HubPayload } from '@/lib/games/title-page.server';
+import { titlePageHead } from '@/lib/games/title-head';
+import { loadTitlePage, type HubPayload } from '@/lib/games/title-page.server';
 import { GamePage } from '@/components/steam/GamePage';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
 

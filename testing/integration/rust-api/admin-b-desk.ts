@@ -137,7 +137,7 @@ const cases: Case[] = [
     paths: ['/api/admin/email/preview'],
     bodies: [
       ...audiences.map((audience) => ({ audience, category: 'announcements' })),
-      { audience: { mode: 'all' }, category: 'product', ...draft, design },
+      { audience: { mode: 'all' }, ...draft, category: 'product', design },
       {
         audience: { mode: 'all' },
         category: 'service',

@@ -95,7 +95,7 @@ async fn again(root: &Element) {
 
 /// What to say for a hub refusal (`hub-errors.ts`).
 fn refusal(code: Option<&str>) -> &'static str {
-    let t = use_t("games-hub");
+    let t = use_t("common");
     match code {
         Some("BAD_INPUT") => t.s("steam-hub-err-input", "Check the title and text, then try again."),
         Some("RATE_LIMITED") => t.s("steam-hub-err-rate", "You are posting too fast. Try again later."),

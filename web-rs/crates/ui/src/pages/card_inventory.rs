@@ -92,8 +92,8 @@ fn gems_panel(t: T, data: &Inventory) -> AnyView {
                 data-post="/api/games/gems/buy"
                 data-int-field="units"
                 data-coins=data.coins
-                data-codes=common::gems_codes(t)
-                data-fail=common::gems_fail(t)
+                data-codes=common::gems_codes()
+                data-fail=common::gems_fail()
             >
                 <h3>{t.s("steam-gems-buy", "Buy gems")}</h3>
                 <p class="mq-note">{note}</p>
@@ -108,8 +108,8 @@ fn gems_panel(t: T, data: &Inventory) -> AnyView {
             <form
                 novalidate=""
                 data-post="/api/games/gems/pack"
-                data-codes=common::gems_codes(t)
-                data-fail=common::gems_fail(t)
+                data-codes=common::gems_codes()
+                data-fail=common::gems_fail()
                 data-pack=t.s("steam-gems-opened", "Booster pack: {{cards}}")
                 data-foil=t.s("steam-market-foil", "foil")
             >

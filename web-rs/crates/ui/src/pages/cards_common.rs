@@ -30,7 +30,8 @@ pub fn counted(t: T, key: &str, one: &'static str, other: &'static str, n: i64) 
 }
 
 /// The words for each refusal the market's API gives.
-pub fn market_codes(t: T) -> String {
+pub fn market_codes() -> String {
+    let t = use_t("common");
     let gone = t.s("steam-market-err-gone", "That listing is no longer available.");
     json!({
         "INSUFFICIENT_COINS": t.s("steam-market-err-coins", "You do not have enough coins."),
@@ -49,11 +50,13 @@ pub fn market_codes(t: T) -> String {
     .to_string()
 }
 
-pub fn market_fail(t: T) -> &'static str {
+pub fn market_fail() -> &'static str {
+    let t = use_t("common");
     t.s("steam-market-err", "Something went wrong. Try again.")
 }
 
-pub fn gems_codes(t: T) -> String {
+pub fn gems_codes() -> String {
+    let t = use_t("common");
     let bad = t.s("steam-gems-err-bad", "That is not possible.");
     json!({
         "INSUFFICIENT_GEMS": t.s("steam-gems-err-gems", "You need 100 gems for a booster pack."),
@@ -65,11 +68,13 @@ pub fn gems_codes(t: T) -> String {
     .to_string()
 }
 
-pub fn gems_fail(t: T) -> &'static str {
+pub fn gems_fail() -> &'static str {
+    let t = use_t("common");
     t.s("steam-gems-err", "Something went wrong. Try again.")
 }
 
-pub fn trade_codes(t: T) -> String {
+pub fn trade_codes() -> String {
+    let t = use_t("common");
     let gone = t.s("steam-trade-err-gone", "That offer is no longer available.");
     json!({
         "MISSING_CARDS": t.s("steam-trade-err-missing", "One of you no longer holds those cards."),
@@ -84,7 +89,8 @@ pub fn trade_codes(t: T) -> String {
     .to_string()
 }
 
-pub fn trade_fail(t: T) -> &'static str {
+pub fn trade_fail() -> &'static str {
+    let t = use_t("common");
     t.s("steam-trade-err", "Something went wrong. Try again.")
 }
 
@@ -124,8 +130,8 @@ pub fn sell(game: &str, index: i64, foil: bool) -> AnyView {
                 data-body=body
                 data-price="priceCoins"
                 data-wait="15000"
-                data-codes=market_codes(t)
-                data-fail=market_fail(t)
+                data-codes=market_codes()
+                data-fail=market_fail()
                 data-ok=t.s("steam-market-listed", "Listed on the Community Market.")
                 data-range=range
                 data-receive=receive_forms(t)
@@ -176,8 +182,8 @@ pub fn unpack(game: &str, index: i64, foil: bool) -> AnyView {
                     data-post="/api/games/gems/unpack"
                     data-body=body
                     data-wait="15000"
-                    data-codes=gems_codes(t)
-                    data-fail=gems_fail(t)
+                    data-codes=gems_codes()
+                    data-fail=gems_fail()
                     data-fold-after=""
                     data-ok=counted(t, "steam-gems-unpacked", "Turned into {{n}} gem.", "Turned into {{n}} gems.", gems)
                 >

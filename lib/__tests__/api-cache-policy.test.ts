@@ -117,8 +117,6 @@ const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
   '/api/discord/race': 'raw handler; race lobby state, polled for freshness',
   '/api/gift-sub': 'raw handler; constant price table, cacheable once adopted onto defineHandler (body edit, WS4)',
   '/api/versecraft/world': 'raw handler; GET also writes',
-  '/api/blog/$slug/page':
-    'only the Rust web server asks it, to draw the page; a Log that is taken down must not be stale',
   '/api/feed/post-head/$id':
     'the words of a post in its page head; an edit, a deletion or a move to a smaller audience must not be stale',
   '/api/library/$slug': 'an uploaded book its owner or an admin can delete or hide; the page must not show it after',
@@ -130,6 +128,12 @@ const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
   '/api/ai/takeaways':
     "returns 200 [] when the AI call fails; an HTTP cache would pin that failure (the handler's own memo deliberately never does)",
   '/api/rmhladder/interview-reports': 'user-submitted reports behind a visibility flag; removal must not be stale',
+  '/api/rmh-pmc/posts': 'a retracted newsroom post must leave the list at once',
+  '/api/rmh-pmc/posts/$slug': 'a retracted newsroom post must immediately return 404',
+  '/api/vibe/view/$slug/head': 'removal must also take down the title, description and screenshot',
+  '/api/vibe/view/$slug/versions': 'a removed page must have no visible history',
+  '/api/vibe/view/$slug/versions/$versionId': 'a removed page must have no readable versions',
+  '/api/slice-it/hub': 'the hub cache is invalidated when charts change visibility, which an HTTP cache would miss',
   '/api/slice-it/replay': 'replays have a visibility flag; a flip to private must not be stale',
   '/api/handles/history': 'impersonation signal that changes at a rename; low traffic',
   '/api/deadlock/stack':

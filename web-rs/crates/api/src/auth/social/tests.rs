@@ -133,6 +133,8 @@ fn app() -> Arc<App> {
         read: db.clone(),
         db,
         redis: None,
+        bus: crate::bus::Bus::new(None),
+        storage: crate::storage::Storage::from_env(),
         cache: crate::cache::Cache::new(None),
         limiter: crate::limit::Limiter::new(None, Some("1")),
         build: Build::default(),

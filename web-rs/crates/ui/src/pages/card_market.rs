@@ -266,9 +266,9 @@ fn market_body(data: &Market) -> AnyView {
 }
 
 /// The part a press answers in.
-fn live(part: String, t: T, body: AnyView) -> AnyView {
+fn live(part: String, body: AnyView) -> AnyView {
     view! {
-        <div data-cards="" data-part=part data-codes=common::market_codes(t) data-fail=common::market_fail(t)>
+        <div data-cards="" data-part=part data-codes=common::market_codes() data-fail=common::market_fail()>
             {body}
         </div>
     }
@@ -289,7 +289,7 @@ fn head(title: &str, description: String, path: String) -> Head {
 pub fn market(_: &Address, answers: &Answers) -> Option<Drawn> {
     let data: Market = answers.found(0)?;
     let t = use_t("games-hub");
-    let body = live("/api/rs/card-market".to_owned(), t, market_body(&data));
+    let body = live("/api/rs/card-market".to_owned(), market_body(&data));
     let title = t.s("steam-market", "Community Market");
     let view = common::community("/games/market", Some(title), steam::pending(answers, 1), body);
     let head = head(
@@ -524,7 +524,6 @@ fn card_body(data: &Card) -> AnyView {
 pub fn card(address: &Address, answers: &Answers) -> Option<Drawn> {
     // A card that is not there is React's, which says so.
     let data: Card = answers.found(0)?;
-    let t = use_t("games-hub");
     let part = [
         "/api/rs/card-one?game=",
         &segment(&data.game_id),
@@ -536,7 +535,7 @@ pub fn card(address: &Address, answers: &Answers) -> Option<Drawn> {
     let path = address.path.to_string();
     let title = format!("{} · {}", cards::card_name(&data.game_id, data.card_index), data.title);
     let description = format!("The Community Market for {title}: price history, listings and buy orders.");
-    let view = common::community(&path, None, steam::pending(answers, 1), live(part, t, card_body(&data)));
+    let view = common::community(&path, None, steam::pending(answers, 1), live(part, card_body(&data)));
     Some(Drawn { view, head: Some(head(&title, description, path)), status: 200 })
 }
 

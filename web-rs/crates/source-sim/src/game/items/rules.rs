@@ -197,12 +197,13 @@ pub fn mini_crits(
     let ap = attacker.and_then(|a| w.tf_player(a));
     let wid_ = hit.as_ref().map(|h| h.weapon_id(w));
     let burning = vp.is_some_and(|v| v.cond.has(tf_cond::BURNING));
-    if info.custom_kill == TF_DMG_CUSTOM_PLASMA_CHARGED || info.custom_kill == TF_DMG_CUSTOM_CLEAVER_CRIT {
-        info.crit_type = CRIT_MINI;
-    } else if info.damage_type & DMG_IGNITE != 0
+    let burning_flare = info.damage_type & DMG_IGNITE != 0
         && burning
         && info.custom_kill == TF_DMG_CUSTOM_BURNING_FLARE
-        && wid_ == Some(wid::FLAREGUN)
+        && wid_ == Some(wid::FLAREGUN);
+    if info.custom_kill == TF_DMG_CUSTOM_PLASMA_CHARGED
+        || info.custom_kill == TF_DMG_CUSTOM_CLEAVER_CRIT
+        || burning_flare
     {
         info.crit_type = CRIT_MINI;
     } else if ap.is_some() && wid_ == Some(wid::CANNON) && info.damage_type & DMG_BLAST != 0 && vp.is_some() {

@@ -780,7 +780,7 @@ async fn preview_sweep(ctx: Ctx, asked: Asked) -> Result<Reply, Fail> {
         }
     }
     // Posts before replies of the same moment, as the stable sort leaves them.
-    sample.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    sample.sort_by_key(|row| std::cmp::Reverse(row.created_at));
     sample.truncate(SAMPLE);
 
     let sql = r#"select count(*), count(*) filter (where "appealStatus"::text <> 'OVERTURNED'

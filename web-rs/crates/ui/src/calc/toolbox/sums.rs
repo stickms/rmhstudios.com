@@ -214,7 +214,7 @@ pub fn parse_quantity(text: &str) -> Option<f64> {
         let top = digits(top).then(|| number(top))??;
         return match whole {
             Some(whole) => Some(digits(whole).then(|| number(whole))?? + top / bottom),
-            None => (bottom != 0.0).then(|| top / bottom),
+            None => (bottom != 0.0).then_some(top / bottom),
         };
     }
     let last = s.chars().next_back()?;

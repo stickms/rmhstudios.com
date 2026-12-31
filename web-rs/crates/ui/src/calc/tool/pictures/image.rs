@@ -136,8 +136,8 @@ pub fn gif_duration(b: &[u8]) -> Option<f64> {
                 centis += u64::from(if pending < 2 { 10 } else { pending });
                 pending = 0;
             }
-            _ => return (frames > 0).then(|| centis as f64 / 100.0),
+            _ => return (frames > 0).then_some(centis as f64 / 100.0),
         }
     }
-    (frames > 1).then(|| centis as f64 / 100.0)
+    (frames > 1).then_some(centis as f64 / 100.0)
 }

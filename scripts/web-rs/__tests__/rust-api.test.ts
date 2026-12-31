@@ -265,7 +265,7 @@ describe('the API in Rust', () => {
     );
     for (const { file, code } of sources.filter((source) => source.file.startsWith('endpoints/')))
       // A name with a bracket right behind it is a function, such as `unnest(`, and no table.
-      for (const [, table] of code.matchAll(/\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=\s)/g))
+      for (const [, table] of code.matchAll(/\b(?:from|join|(?<!do |for )update|insert into) "?([A-Za-z_]\w*)"?(?=\s)/g))
         // Neither is a keyword: a list of words that a search leaves out reads "from as", an error says "from at most" or "from creator activity", and a statement put together
         // from two texts reads "update set". `embedding` is a table that pgvector's migration makes, outside the schema.
         if (!tables.has(table!) && !['a', 'as', 'at', 'creator', 'embedding', 'set', 'this'].includes(table!))

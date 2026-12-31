@@ -1012,7 +1012,7 @@ async fn suggested(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
             }
         }
         let mut groups: Vec<Group> = groups.into_iter().map(|(_, group)| group).collect();
-        groups.sort_by(|a, b| b.count.cmp(&a.count));
+        groups.sort_by_key(|row| std::cmp::Reverse(row.count));
         all = Some(groups);
     }
     private(&SuggestionView { view: Suggestions { open: jam.before(now), limit: 3, mine, all } })
