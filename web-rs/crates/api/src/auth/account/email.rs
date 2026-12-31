@@ -536,6 +536,13 @@ async fn verify_email(cx: &mut Cx) -> Result<Reply, Stop> {
     if current_email.to_lowercase() != email {
         return invalid_link();
     }
+    // A link to move the address does not outlive a reset of the password made after it was written.
+    let written = claims.get("iat").and_then(Json::as_f64).unwrap_or_default();
+    let sql = r#"select 1 from security_event
+        where "userId" = $1 and kind = 'password_reset_completed' and "createdAt" >= $2 limit 1"#;
+    if cx.db.one("auth.link.reset", sql, &[&bound.id, &At((written as i64).saturating_mul(1000))]).await?.is_some() {
+        return invalid_link();
+    }
     let signed = session::current(cx, false).await?;
     if signed.as_ref().is_some_and(|signed| signed.user.id != bound.id) {
         return link_refused(callback, "INVALID_USER", "Invalid user");

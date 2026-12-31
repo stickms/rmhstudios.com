@@ -306,32 +306,43 @@ fn transports(response: &Json) -> Option<String> {
 async fn insert(cx: &Cx, user_id: &str, name: Option<String>, made: Registered, transports: String) -> Option<Passkey> {
     let id = session::random_id(32);
     let counter = i32::try_from(made.counter).ok()?;
-    let sql = format!(
-        r#"insert into passkey (id, name, "userId", "credentialID", "publicKey", counter, "deviceType", transports,
-            "backedUp", "createdAt", aaguid)
-        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning {COLUMNS}"#
-    );
-    let row = cx
-        .db
-        .one(
-            "auth.passkey.create",
-            &sql,
-            &[
-                &id,
-                &name,
-                &user_id.to_owned(),
-                &made.id,
-                &made.public_key,
-                &counter,
-                &made.device_type.to_owned(),
-                &transports,
-                &made.backed_up,
-                &At::now(),
-                &made.aaguid,
-            ],
-        )
-        .await;
-    match row {
+    // One row for a credential: of two who register the same at once, the second waits and finds it.
+    let row = async {
+        let tx = cx.db.begin().await?;
+        let sql = "select pg_advisory_xact_lock(hashtextextended($1, 0))";
+        tx.all("auth.passkey.lock", sql, &[&made.id]).await?;
+        let sql = r#"select 1 from passkey where "credentialID" = $1 limit 1"#;
+        if tx.one("auth.passkey.taken", sql, &[&made.id]).await?.is_some() {
+            return Ok(None);
+        }
+        let sql = format!(
+            r#"insert into passkey (id, name, "userId", "credentialID", "publicKey", counter, "deviceType", transports,
+                "backedUp", "createdAt", aaguid)
+            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning {COLUMNS}"#
+        );
+        let row = tx
+            .one(
+                "auth.passkey.create",
+                &sql,
+                &[
+                    &id,
+                    &name,
+                    &user_id.to_owned(),
+                    &made.id,
+                    &made.public_key,
+                    &counter,
+                    &made.device_type.to_owned(),
+                    &transports,
+                    &made.backed_up,
+                    &At::now(),
+                    &made.aaguid,
+                ],
+            )
+            .await?;
+        tx.commit().await?;
+        Ok::<_, crate::fail::Fail>(row)
+    };
+    match row.await {
         Ok(row) => read(&row?).ok(),
         Err(fail) => {
             eprintln!("[passkey] failed to verify registration: {fail:?}");
