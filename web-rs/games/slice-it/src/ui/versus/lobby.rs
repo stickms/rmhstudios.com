@@ -261,7 +261,7 @@ fn room(state: &State, shared: &Shared, lobby: &ev::LobbySnapshot) -> Html {
                 div class="px-5 sm:px-6 space-y-5" {
                     section class="space-y-2" {
                         h3 class=(HEADING) {
-                            (t.with("players-count", "Players ({{count}}/{{max}})", &[("count", &players as &dyn Display), ("max", &MAX_LOBBY_PLAYERS)]))
+                            (t.count("players-count", "Players ({{count}}/{{max}})", "Players ({{count}}/{{max}})", players as i64).replace("{{max}}", &MAX_LOBBY_PLAYERS.to_string()))
                         }
                         ul class="max-h-56 overflow-y-auto space-y-2 pe-1" {
                             @for player in &lobby.players {

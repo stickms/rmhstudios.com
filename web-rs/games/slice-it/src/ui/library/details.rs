@@ -672,7 +672,7 @@ pub fn edit_dialog(state: &State, edit: &Edit) -> Html {
         }
     };
     let title = t.s("edit-track", "Edit Track");
-    p::dialog("edit", "max-w-md", title, super::Msg::Close, use_t("common").s("close", "Close"), body)
+    p::dialog("edit", "max-w-md", title, super::Msg::Close, use_t("c-ui").s("close", "Close"), body)
 }
 
 pub fn phone(state: &State, shared: &Shared) -> Html {

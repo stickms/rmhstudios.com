@@ -288,5 +288,5 @@ fn form(state: &State) -> Html {
 
 pub fn dialog(state: &State) -> Html {
     let title = use_t("c-game").s("upload-track-title", "UPLOAD TRACK");
-    p::dialog("upload", "max-w-lg", title, super::Msg::Close, use_t("common").s("close", "Close"), form(state))
+    p::dialog("upload", "max-w-lg", title, super::Msg::Close, use_t("c-ui").s("close", "Close"), form(state))
 }

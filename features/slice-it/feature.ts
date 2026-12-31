@@ -56,7 +56,7 @@ export default defineFeature({
     'app/routes/slice-it/index.tsx',
     'app/routes/slice-it/player.$handle.tsx',
   ],
-  namespaces: ['r-slice-it', 'chart-history', 'chart-misses', 'slice-reports'],
+  namespaces: ['r-slice-it', 'c-game', 'chart-history', 'chart-misses', 'slice-reports', 'c-moderation', 'my-reports', 'c-ui'],
   catalog: 'features/slice-it/catalog.ts',
   listed: true,
 });

@@ -58,6 +58,9 @@ frame in a large scene belongs on a canvas.
 | Drawing             | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again |
 | Held keys, pointer  | `cx.hands` in a game with a canvas                                                                                             |
 | Sounds              | `kit::sound`: oscillators and noise, said as data                                                                              |
+| Recorded sound      | `cx.tape(Command::…)`, `cx.music`, `cx.pressed`: `AudioManager`'s clock. `cx.samples()` for what reads the sound               |
+| Time-critical input | `key_up`, `touch` on `data-touch` (many fingers), `cx.hands.pads`                                                              |
+| Forms with files    | `cx.submit(method, path, "#form", then)`                                                                                       |
 | Words               | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                  |
 | Tables              | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                               |
 | JSON                | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                      |
@@ -67,8 +70,7 @@ frame in a large scene belongs on a canvas.
 It does by itself: Recents, playtime and card drops, crash reports, the screen that stays lit, moves to and from the
 site.
 
-It does not have yet, and the first game that needs one adds it: performance reports (RUM), WebRTC, files a player
-gives, recorded sound, a controller, hubs of another origin (RMHbox, RMHTube), a renderer for 3D
+It does not have yet, and the first game that needs one adds it: performance reports (RUM), WebRTC, hubs of another origin (RMHbox, RMHTube), a renderer for 3D
 ([below](#three-dimensions)).
 
 A thing two games need goes into the kit in a commit of its own.

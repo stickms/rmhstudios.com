@@ -194,15 +194,23 @@ fn taps_are_averaged_as_react_averages_them() {
 #[test]
 fn anything_can_be_pressed_in_any_order() {
     let mut seen = BTreeSet::new();
-    for seed in 0..6 {
+    for seed in 0..16 {
         let mut dice = seed + 3;
         let mut stage = Stage::<SliceIt>::new(Start::with(member(), &[]));
         let list =
             stage.asked.iter().find(|asked| asked.path.starts_with("/api/slice-it/songs?")).unwrap().path.clone();
         let songs = json!([{ "id": "s1", "title": "One", "artist": "A", "audioUrl": "/a.ogg" }]);
-        stage.answer(&list, 200, json!({ "songs": songs, "total": 1 }));
+        stage.answer(&list, 200, json!({ "songs": songs.clone(), "total": 1 }));
         for _ in 0..400 {
-            let presses = stage.presses();
+            let mut presses = stage.presses();
+            // A song that is loading has nothing to press, as in React: what it waits for is then refused.
+            if presses.is_empty() {
+                while let Some(path) = stage.asked.first().map(|asked| asked.path.clone()) {
+                    stage.answer(&path, 500, Value::Null);
+                }
+                stage.wait(1_000.0);
+                presses = stage.presses();
+            }
             assert!(!presses.is_empty(), "a page with no way on: {}", stage.html);
             let press = presses[(mulberry32(&mut dice) * presses.len() as f64) as usize].clone();
             // A message that waits for a field's text is only sent by the field.
@@ -222,7 +230,12 @@ fn anything_can_be_pressed_in_any_order() {
                 }
             }
             if let Some(path) = stage.asked.first().map(|asked| asked.path.clone()) {
-                stage.answer(&path, 500, Value::Null);
+                // The list is answered each time, or the first search would take the song away for good.
+                if path.starts_with("/api/slice-it/songs?") {
+                    stage.answer(&path, 200, json!({ "songs": songs, "total": 1 }));
+                } else {
+                    stage.answer(&path, 500, Value::Null);
+                }
             }
         }
     }

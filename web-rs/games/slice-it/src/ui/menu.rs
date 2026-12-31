@@ -30,6 +30,8 @@ enum Sheet {
 
 #[derive(Serialize, Deserialize)]
 pub enum Msg {
+    /// Out of the game, to the site.
+    Leave,
     Go(Solo),
     Versus,
     Settings,
@@ -82,6 +84,7 @@ impl State {
 
 pub fn update(state: &mut State, shared: &mut Shared, msg: Msg, cx: &mut Cx<Root>) {
     match msg {
+        Msg::Leave => cx.go("/games"),
         Msg::Go(to) => {
             if !(to == Solo::Library && state.solo == Solo::Library) {
                 state.go(shared, to);
@@ -188,7 +191,10 @@ fn logo(shared: &Shared, title: &str, class: &str) -> Html {
 }
 
 /// Settings and Leave, at the wordmark's side.
-fn acts() -> Html {
+///
+/// The page holds two of them and CSS shows one. Only the sleeve's is written as a link: a link that is not shown,
+/// standing first, is the one a finder of links would take.
+fn acts(sleeve: bool) -> Html {
     let t = use_t("c-game");
     let (settings, quit) = (t.s("settings", "Settings"), t.s("quit", "QUIT"));
     html! {
@@ -196,7 +202,13 @@ fn acts() -> Html {
             button type="button" class="slice-bar__icon" data-do=(own(Msg::Settings)) aria-label=(settings) title=(settings) {
                 (Html::from_already_escaped_const(SETTINGS_ICON))
             }
-            a href="/games" class="slice-bar__icon" aria-label=(quit) title=(quit) { (Html::from_already_escaped_const(LEAVE_ICON)) }
+            @if sleeve {
+                a href="/games" class="slice-bar__icon" aria-label=(quit) title=(quit) { (Html::from_already_escaped_const(LEAVE_ICON)) }
+            } @else {
+                button type="button" class="slice-bar__icon" data-do=(own(Msg::Leave)) aria-label=(quit) title=(quit) {
+                    (Html::from_already_escaped_const(LEAVE_ICON))
+                }
+            }
         }
     }
 }
@@ -216,6 +228,7 @@ fn sign_in(shared: &Shared) -> Html {
                     class="relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap h-9 px-4 pointer-coarse:h-11 slice-btn-primary w-full" {
                     (t.s("log-in", "Log In"))
                 }
+                a href="/games" class="slice-label block underline pointer-coarse:min-h-11 pointer-coarse:content-center" { (use_t("shared").s("back-to-games", "Back to games")) }
             }
         }
     }
@@ -246,7 +259,7 @@ fn sleeve(game: &SliceIt) -> Html {
             div class="slice-sleeve__top si-wide" {
                 div class="slice-sleeve__head" {
                     (logo(shared, "slice-sleeve__title", "slice-sleeve__logo"))
-                    (acts())
+                    (acts(true))
                 }
                 (nav(menu.solo, "slice-nav slice-nav--box"))
             }
@@ -281,7 +294,7 @@ fn stage(game: &SliceIt) -> Html {
         header data-key="bar" class="slice-bar si-narrow" {
             (logo(shared, "slice-bar__title", "slice-bar__logo"))
             (nav(menu.solo, "slice-nav si-tablet"))
-            (acts())
+            (acts(false))
         }
         (nav(menu.solo, "slice-nav si-phone"))
         div data-key="stage" class="slice-menu__stage flex-1 min-h-0 flex relative" {

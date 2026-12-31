@@ -60,8 +60,8 @@ and `rmhcharacters` were written here. A feature whose disconnect handler was gu
 
 ## In Rust
 
-`signal-forge` and `cursed-logic` are drawn by Rust (`web-rs/games/<id>`), and their React version answers when it is
-turned off. A change to their rules, words or tables goes into both: `pnpm games:tables`, then `pnpm games:traces <id>`.
+`signal-forge`, `cursed-logic` and `slice-it` are drawn by Rust (`web-rs/games/<id>`), and their React version answers
+when it is turned off. Of Slice It only `/slice-it` is: its chart editor, artist and player pages are React's. A change to their rules, words or tables goes into both: `pnpm games:tables`, then `pnpm games:traces <id>`.
 [How it works, and how to move another](../docs/rust-games.md)
 
 ## Islands (redesign audit B1)

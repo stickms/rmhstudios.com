@@ -376,5 +376,5 @@ pub fn dialog(state: &State) -> Html {
     } else {
         t.s("packs-title", "Packs")
     };
-    p::dialog("packs", "max-w-lg", title, super::Msg::Close, use_t("common").s("close", "Close"), panel(state))
+    p::dialog("packs", "max-w-lg", title, super::Msg::Close, use_t("c-ui").s("close", "Close"), panel(state))
 }

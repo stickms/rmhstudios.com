@@ -4,9 +4,17 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { FeatureManifest } from '@/lib/core/feature';
 import { KEPT, line, type Trace } from '../trace-lines';
+
+// Slice It's trace hears the scores a match sends by standing in for its network module, with a Node hook that Vite's
+// loader does not run. The same stand-in for this one.
+vi.mock('@features/slice-it/engine/net/client', () => {
+  const heard = (kind: string) => (report: unknown) =>
+    (globalThis as unknown as { __sliceFx: unknown[] }).__sliceFx.push([kind, report]);
+  return { reportScore: heard('score'), reportFinish: heard('finish') };
+});
 
 const ROOT = join(import.meta.dirname, '../../..');
 const GAMES = join(ROOT, 'web-rs/games');
@@ -55,13 +63,11 @@ describe.each(games)('%s in Rust', (id) => {
 
   it('says what the English catalog says, under the same key', async () => {
     const { namespaces } = await features[`/features/${id}/feature.ts`]!();
-    const english = Object.assign(
-      {},
-      ...namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),
-    ) as Record<string, string>;
+    // A page with several namespaces may hold one key in two of them, with different words ("Close", "CLOSE").
+    const english = namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as Record<string, string>);
     const all = calls(join(GAMES, id, 'src'));
     expect(all.length).toBeGreaterThan(10);
-    expect(all.filter(([key, text]) => english[key] !== text)).toEqual([]);
+    expect(all.filter(([key, text]) => !english.some((catalog) => catalog[key] === text))).toEqual([]);
   });
 
   it('includes the tables the TypeScript has (pnpm games:tables)', async () => {

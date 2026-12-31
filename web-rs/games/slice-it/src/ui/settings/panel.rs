@@ -421,7 +421,7 @@ fn bind_button(listening: bool, id: &str, class: &str, said: &str, slot: Slot) -
 
 fn keybind(state: &State, t: T, label: &str, value: &str, lane: u8) -> Html {
     let listening = state.listening == Some(Slot::Lane(lane));
-    let said = if listening { t.s("press-key-btn", "PRESS KEY/BTN...").to_owned() } else { format_bind(value) };
+    let said = if listening { t.s("press-key-btn", "press key / btn...").to_owned() } else { format_bind(value) };
     html! {
         div class="flex justify-between items-center bg-slice-bg p-3 rounded-xl border border-slice-border" {
             span class="text-xs text-slice-text-muted uppercase font-bold" { (label) }

@@ -372,7 +372,7 @@ fn grid(state: &State, shared: &Shared, now: f64) -> Html {
                         @if state.loading {
                             (p::spinner("w-4 h-4"))
                         } @else {
-                            (t.with("load-more", "Load more ({{count}} total)", &[("count", &number(state.total))]))
+                            (t.count("load-more", "Load more ({{count}} total)", "Load more ({{count}} total)", state.total as i64))
                         }
                     }
                 }
@@ -455,7 +455,7 @@ fn table(state: &State, shared: &Shared) -> Html {
                     button type="button" data-slot="button" data-variant="default" data-size="default"
                         class=(btn("border-site-border bg-site-surface text-site-text hover:bg-site-bg-subtle h-9 px-4 pointer-coarse:h-11 rounded-xl"))
                         data-do=(on(Msg::More)) {
-                        (use_t("c-game").with("load-more", "Load more ({{count}} total)", &[("count", &number(state.total))]))
+                        (use_t("c-game").count("load-more", "Load more ({{count}} total)", "Load more ({{count}} total)", state.total as i64))
                     }
                 }
             }
@@ -526,7 +526,7 @@ pub fn random_dialog(state: &State, shared: &Shared) -> Html {
             }
         }
     };
-    let close = use_t("common").s("close", "Close");
+    let close = use_t("c-ui").s("close", "Close");
     p::dialog("random", "max-w-sm", ts.s("random-title", "Surprise Me"), Msg::Close, close, body)
 }
 

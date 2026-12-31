@@ -135,5 +135,5 @@ pub fn dialog(state: &State) -> Html {
         }
     };
     let title = t.s("dialog-title", "Report content");
-    p::dialog("report", "max-w-md", title, super::Msg::Close, use_t("common").s("close", "Close"), body)
+    p::dialog("report", "max-w-md", title, super::Msg::Close, use_t("c-ui").s("close", "Close"), body)
 }
