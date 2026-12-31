@@ -21,7 +21,7 @@ use time::OffsetDateTime;
 
 use crate::bridge::Bridge;
 use crate::client::{BASE, Entry};
-use crate::play::{Game, Games};
+use crate::play::{Found, Games};
 use crate::proxy::{Fonts, ViewerPage};
 use crate::visitor::Visitor;
 
@@ -83,8 +83,15 @@ impl Documents {
     }
 
     /// The page of a game, for one reader.
-    pub fn game(&self, game: &Game, language: &'static str, viewer: Option<&Viewer>) -> Document {
-        self.games.draw(self.bridge, game, language, viewer.and_then(|viewer| viewer.user.as_ref()))
+    pub fn game(
+        &self,
+        found: &Found<'_>,
+        head: &str,
+        path: &str,
+        language: &'static str,
+        viewer: Option<&Viewer>,
+    ) -> Document {
+        self.games.draw(self.bridge, found, head, path, language, viewer.and_then(|viewer| viewer.user.as_ref()))
     }
 
     /// The page the service worker keeps for when there is no network.

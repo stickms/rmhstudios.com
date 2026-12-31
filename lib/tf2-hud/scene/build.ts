@@ -16,6 +16,7 @@ import type { KvDoc, KvNode } from '../kv/types';
 import { layoutRect, pinOf, screenScale, translate, type Rect, type Screen } from '../layout/geometry';
 import { ALPHA_KEY } from '../anim/style';
 import { placeholderFor } from '../placeholders';
+import { ownValue } from '../util/own-value';
 import type { CondEnv } from '../scheme/cond';
 import { borderOf, pickFont, resolveColor, type Rgba, type Scheme } from '../scheme/scheme';
 import { MODEL_PANEL, modelSpecOf } from './model-spec';
@@ -356,7 +357,9 @@ function fitFonts(ctx: SceneContext, label: KvNode): FitFont[] | undefined {
   if (!list) return undefined;
   const entries = activeEntries(list, ctx.env);
   const names = [
-    ...entries.filter((e) => e.children).map((e) => activeEntries(e, ctx.env).find((c) => c.key.text.toLowerCase() === 'font')?.value?.text),
+    ...entries
+      .filter((e) => e.children)
+      .map((e) => activeEntries(e, ctx.env).find((c) => c.key.text.toLowerCase() === 'font')?.value?.text),
     ...entries.filter((e) => !e.children).map((e) => e.value?.text),
   ];
   return names.length ? names.map((n) => fontOf(ctx, n)) : undefined;
@@ -405,7 +408,10 @@ function opsFor(
 ): DrawOp[] {
   const ops: DrawOp[] = [];
   const scale = screenScale(ctx.screen);
-  const border = borderOf(ctx.scheme, props.get('border_default') ?? props.get('border') ?? (kind === 'button' ? 'ButtonBorder' : undefined));
+  const border = borderOf(
+    ctx.scheme,
+    props.get('border_default') ?? props.get('border') ?? (kind === 'button' ? 'ButtonBorder' : undefined),
+  );
   // The panel's border says how its background is filled (`Panel::SetBorder`), over the panel's own key.
   const bgType = border ? border.backgroundType : props.num('paintbackgroundtype', 0);
   const radius = bgType === 2 ? cornerRadius(scale) : 0;
@@ -413,7 +419,8 @@ function opsFor(
   // Background
   const bg =
     kind === 'button'
-      ? (colorProp(ctx, props, 'defaultbgcolor_override', 'bgcolor_override') ?? resolveColor(ctx.scheme, 'Button.BgColor'))
+      ? (colorProp(ctx, props, 'defaultbgcolor_override', 'bgcolor_override') ??
+        resolveColor(ctx.scheme, 'Button.BgColor'))
       : colorProp(ctx, props, 'bgcolor_override');
   if (bg && bg.a > 0 && props.bool('paintbackground', true)) {
     ops.push({
@@ -448,7 +455,9 @@ function opsFor(
         src: border.image.srcCorner,
         draw: [Math.trunc(border.image.drawCorner[0] * scale), Math.trunc(border.image.drawCorner[1] * scale)],
       },
-      ...(border.image.color ? { tint: resolveColor(ctx.scheme, border.image.color) ?? { r: 0, g: 0, b: 0, a: 0 } } : {}),
+      ...(border.image.color
+        ? { tint: resolveColor(ctx.scheme, border.image.color) ?? { r: 0, g: 0, b: 0, a: 0 } }
+        : {}),
     });
   } else if (border) {
     const colors = (layers: typeof border.left) =>
@@ -524,7 +533,8 @@ function opsFor(
       const turn = props.num('rotation', 0);
       const rotate = turn === 1 || turn === 2 || turn === 3 ? turn : undefined;
       // CTFArrowPanel's picture is the code's: a compass, grey until a flag gives it a team.
-      const compass = control.toLowerCase() === 'ctfarrowpanel' ? '../hud/objectives_flagpanel_compass_grey' : undefined;
+      const compass =
+        control.toLowerCase() === 'ctfarrowpanel' ? '../hud/objectives_flagpanel_compass_grey' : undefined;
       const angle = props.num(ANGLE_KEY, 0);
       addImage(classImage ?? teamImage ?? props.get('image') ?? props.get('icon') ?? compass, {
         tint: colorProp(ctx, props, 'drawcolor'),
@@ -597,7 +607,15 @@ function opsFor(
       const gap = 4 * scale;
       // The box is the first of the label's two images: both move with its alignment.
       const words = props.get('labeltext') ?? props.get('text');
-      const label = words ? textOp(ctx, props, rect, substitute(ctx, words), colorProp(ctx, props, 'fgcolor_override', 'fgcolor') ?? WHITE) : undefined;
+      const label = words
+        ? textOp(
+            ctx,
+            props,
+            rect,
+            substitute(ctx, words),
+            colorProp(ctx, props, 'fgcolor_override', 'fgcolor') ?? WHITE,
+          )
+        : undefined;
       const room = rect.w - box - gap - (label ? lineWidthOf(label.text, label) : 0);
       const shift = !label || label.align === 'left' ? 0 : Math.max(0, label.align === 'right' ? room : room / 2);
       const by = rect.y + (rect.h - box) / 2;
@@ -617,17 +635,26 @@ function opsFor(
         },
         dashed: false,
       });
-      if (label) ops.push({ ...label, align: 'left', rect: { ...rect, x: rect.x + shift + box + gap, w: rect.w - shift - box - gap } });
+      if (label)
+        ops.push({
+          ...label,
+          align: 'left',
+          rect: { ...rect, x: rect.x + shift + box + gap, w: rect.w - shift - box - gap },
+        });
       break;
     }
     case 'input': {
       const words = props.get(TEXT_KEY);
       if (words !== undefined) {
         // What the game has put in the box: one line, centred down it, 3 pixels in (TextEntry's DRAW_OFFSET_X).
-        const color = colorProp(ctx, props, 'fgcolor_override', 'fgcolor') ?? resolveColor(ctx.scheme, 'TextEntry.TextColor') ?? WHITE;
+        const color =
+          colorProp(ctx, props, 'fgcolor_override', 'fgcolor') ??
+          resolveColor(ctx.scheme, 'TextEntry.TextColor') ??
+          WHITE;
         const arrow = control.toLowerCase() === 'combobox' ? Math.round(rect.h * 0.8) : 0;
         const line = { valign: 'middle', insetX: 3, insetY: 0 } as const;
-        if (words) ops.push({ ...textOp(ctx, props, { ...rect, w: rect.w - arrow }, words, color), ...line, align: 'left' });
+        if (words)
+          ops.push({ ...textOp(ctx, props, { ...rect, w: rect.w - arrow }, words, color), ...line, align: 'left' });
         if (arrow) {
           // ComboBoxButton's Marlett arrow.
           const at = { ...rect, x: rect.x + rect.w - arrow, w: arrow };
@@ -685,7 +712,7 @@ const LAYOUT_FILE_OVERRIDES: Record<string, string> = {
 /** The panel file (base name, no extension) a `hudlayout.res` block positions. */
 export function layoutFileFor(blockName: string): string {
   const k = blockName.toLowerCase();
-  return LAYOUT_FILE_OVERRIDES[k] ?? k.replace(/^c(?=hud)/, '');
+  return ownValue(LAYOUT_FILE_OVERRIDES, k) ?? k.replace(/^c(?=hud)/, '');
 }
 
 function intersect(a: Rect, b: Rect): Rect {
@@ -728,7 +755,10 @@ const EMBEDDED_BY_NAME: Readonly<Record<string, string>> = {
 
 /** The panel file a panel loads into itself at run time, if any. */
 export function embeddedFileFor(control: string | undefined, name: string): string | undefined {
-  return (control ? EMBEDDED_BY_CONTROL[control.toLowerCase()] : undefined) ?? EMBEDDED_BY_NAME[name.toLowerCase()];
+  return (
+    (control ? ownValue(EMBEDDED_BY_CONTROL, control.toLowerCase()) : undefined) ??
+    ownValue(EMBEDDED_BY_NAME, name.toLowerCase())
+  );
 }
 
 /**
@@ -780,9 +810,13 @@ const DISGUISE_STATUS_FILE = 'resource/ui/disguisestatuspanel.res';
  * `HudPlayerStatus`, so their `zpos` counts only between themselves: `DisguiseStatus`, an element made after it, is
  * over both.
  */
-export function paintOrder(files: readonly string[], groups: readonly PaintGroup[]): (a: PaintGroup, b: PaintGroup) => number {
+export function paintOrder(
+  files: readonly string[],
+  groups: readonly PaintGroup[],
+): (a: PaintGroup, b: PaintGroup) => number {
   const player = groups.filter((g) => files[g.order] === PLAYER_CLASS_FILE || files[g.order] === PLAYER_HEALTH_FILE);
-  const zOf = (g: PaintGroup) => (g.z >= 0 && files[g.order] === DISGUISE_STATUS_FILE ? Math.max(g.z, ...player.map((p) => p.z + 0.5)) : g.z);
+  const zOf = (g: PaintGroup) =>
+    g.z >= 0 && files[g.order] === DISGUISE_STATUS_FILE ? Math.max(g.z, ...player.map((p) => p.z + 0.5)) : g.z;
   return (a, b) => zOf(a) - zOf(b) || a.order - b.order;
 }
 
@@ -890,7 +924,8 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
       }
     }
     // What the game sets on the frame itself (a side panel slid into place).
-    const onFrame = frameProps && ctx.overridesFor?.(file, [top.key.text, (frameEntry ?? layoutBlock ?? first).key.text]);
+    const onFrame =
+      frameProps && ctx.overridesFor?.(file, [top.key.text, (frameEntry ?? layoutBlock ?? first).key.text]);
     if (frameProps && onFrame) frameProps = mergeProps(frameProps, propsFromMap(onFrame));
     const hasFrame = frameProps !== undefined;
     const frameLocal = frameProps
@@ -941,8 +976,9 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
     /** What the game sets on a panel at run time, with its own keys under it. */
     const withRuntime = (own: Props, host: Host, keyPath: readonly string[]): Props => {
       const injected = ctx.overridesFor?.(host.file, keyPath);
-      const set = host.embed?.panels?.[keyPath[keyPath.length - 1]?.toLowerCase() ?? ''];
-      const sub = host.subImage && keyPath[keyPath.length - 1]?.toLowerCase() === 'subimage' ? host.subImage : undefined;
+      const set = ownValue(host.embed?.panels ?? {}, keyPath[keyPath.length - 1]?.toLowerCase() ?? '');
+      const sub =
+        host.subImage && keyPath[keyPath.length - 1]?.toLowerCase() === 'subimage' ? host.subImage : undefined;
       let props = sub ? mergeProps(own, propsFromMap(sub)) : own;
       if (injected !== undefined) props = mergeProps(props, propsFromMap(injected));
       if (set) props = mergeProps(props, propsFromMap(set));
@@ -1140,9 +1176,7 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
                 h: Math.trunc(embed.at.h * scale),
               }
             : inner;
-          const vars = embed.vars
-            ? new Map([...(host.vars ?? ctx.vars), ...Object.entries(embed.vars)])
-            : host.vars;
+          const vars = embed.vars ? new Map([...(host.vars ?? ctx.vars), ...Object.entries(embed.vars)]) : host.vars;
           depth++;
           kids.push(
             ...place(

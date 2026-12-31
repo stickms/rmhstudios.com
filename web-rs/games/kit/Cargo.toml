@@ -11,7 +11,8 @@ serde.workspace = true
 
 # To build the tables and to test. In the browser it is `json`.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-serde_json.workspace = true
+# Tables are read to the bit: a price of 1.9e24 is not 1.8999999999999998e24.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 live = { path = "../../crates/live" }
@@ -23,6 +24,11 @@ wasm-bindgen-futures = "0.4"
 version = "0.3"
 features = [
     "AbortSignal",
+    "AnalyserNode",
+    "FormData",
+    "Gamepad",
+    "GamepadButton",
+    "HtmlFormElement",
     "AddEventListenerOptions",
     "AudioBuffer",
     "AudioBufferSourceNode",
@@ -50,13 +56,18 @@ features = [
     "FocusOptions",
     "GainNode",
     "Headers",
+    "History",
+    "HtmlAudioElement",
     "HtmlCanvasElement",
     "HtmlElement",
     "HtmlInputElement",
     "HtmlTextAreaElement",
+    "HtmlOptionElement",
     "HtmlSelectElement",
+    "HtmlMediaElement",
     "KeyboardEvent",
     "Location",
+    "MouseEvent",
     "Navigator",
     "Node",
     "NodeList",
@@ -69,8 +80,10 @@ features = [
     "RequestInit",
     "Response",
     "Storage",
+    "Url",
     "VisibilityState",
     "Window",
+    "Worker",
 ]
 
 [lints]
