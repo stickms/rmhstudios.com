@@ -61,6 +61,7 @@ mod lights_out;
 mod marathon;
 mod meet;
 mod messages;
+mod moved;
 mod moment;
 mod museum;
 mod news;
@@ -2990,7 +2991,7 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             };
             Some((307, to_path))
         }
-        _ => None,
+        path => moved::moved(path, query),
     }
 }
 

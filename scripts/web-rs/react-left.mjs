@@ -117,9 +117,9 @@ const by = (path) => {
 /** Rust's pages and games that still hand some requests to React: address, what, who. */
 const PARTLY = [
   [
-    'old addresses (`lib/route/legacy-redirects.ts` and the routes that only redirect)',
-    'React forwards them; Rust forwards only a few (`pages::redirect`)',
-    'port-admin-b',
+    '/:language/… of an address with no page in that language',
+    'React drops the language; Rust leaves it to React',
+    'nobody',
   ],
   [
     'every page',
@@ -145,7 +145,10 @@ const PARTLY = [
   ['/c/:slug, /thread/:rootId, /u/:userid/post/:postid', 'What is no post at all (`Post::can_draw`)', 'nobody'],
 ];
 
-const left = routes.filter((path) => !drawn(path));
+/** The router's addresses that only send a reader on, which `pages::redirect` and `pages/moved.rs` do. */
+const MOVED =
+  /^\/(search|reading|psychology|profile\/\$id|sohumbum2\/\$date|games\/groups\/\$slug|user-builds\/(submit|\$slug)|services\/(fashion|rebar-rutabaga)|rmh-pmc\/(operators|intelligence|newsroom)|rmh-capital\/(governance|strategy)|rmh-research\/(credits|archive)|deeplink\/\$page)$/;
+const left = routes.filter((path) => !drawn(path) && !MOVED.test(path));
 const groups = new Map();
 for (const path of left) {
   const writer = by(path);

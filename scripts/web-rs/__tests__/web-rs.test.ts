@@ -11,6 +11,8 @@ import { localizedPaths } from '@/lib/i18n/localized-paths';
 import { URL_LOCALES } from '@/lib/i18n/url-locale';
 import { ICONS_FILE, renderIcons } from '@/scripts/web-rs/icons.mjs';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
+import { LEGACY_REDIRECTS as DEEPLINK_REDIRECTS } from '@/lib/deeplink/site';
+import { LEGACY_REDIRECTS } from '@/lib/route/legacy-redirects';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const UI = join(ROOT, 'web-rs/crates/ui/src');
@@ -142,5 +144,20 @@ describe('the Rust pages', () => {
       const body = image.split(new RegExp(`^FROM \\S+ AS ${stage}$`, 'm'))[1]!.split(/^FROM /m)[0]!;
       expect(folders.filter((folder) => !body.includes(`COPY --from=rust-planner /src/${folder} `))).toEqual([]);
     }
+  });
+
+  it('send old addresses where React sends them', () => {
+    const rust = read('web-rs/crates/ui/src/pages/moved.rs');
+    const table = (name: string) =>
+      Object.fromEntries(
+        [
+          ...rust
+            .split(`const ${name}:`)[1]!
+            .split('];')[0]!
+            .matchAll(/\("([^"]+)", "([^"]+)"\)/g),
+        ].map((m) => [m[1], m[2]]),
+      );
+    expect(table('MOVED')).toEqual(LEGACY_REDIRECTS);
+    expect(table('DEEPLINK')).toEqual(DEEPLINK_REDIRECTS);
   });
 });
