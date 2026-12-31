@@ -26,8 +26,9 @@ See the [API inventory](../api.md) for how to read the tables.
 
 | Route | Methods | Source |
 | ----- | ------- | ------ |
-| `/api/library/:slug` | `DELETE` `POST` | `lib/library/api/library.$slug.server.ts` |
+| `/api/library/:slug` | `DELETE` `GET` `POST` | `lib/library/api/library.$slug.server.ts` |
 | `/api/library/:slug/marks` | `DELETE` `GET` `PUT` | `lib/library/api/library.$slug.marks.server.ts` |
+| `/api/library/albums/:slug` | `GET` | `lib/library/api/library.albums.$slug.server.ts` |
 | `/api/library/collection/:id` | `DELETE` `PATCH` | `lib/library/api/library.collection.$id.server.ts` |
 | `/api/library/collection/:id/cover` | `POST` | `lib/library/api/library.collection.$id.cover.server.ts` |
 | `/api/library/collection/:id/items` | `DELETE` `PATCH` `POST` | `lib/library/api/library.collection.$id.items.server.ts` |

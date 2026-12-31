@@ -1,0 +1,106 @@
+/* What the Rust reader adds to the reader's own sheet (components/library/library/reader.css): the native controls that
+   stand for React's, and the find panel. */
+
+.lib-reader [hidden] {
+  display: none !important;
+}
+
+.rd-range {
+  inline-size: 100%;
+  min-block-size: 24px;
+  accent-color: var(--site-accent);
+  background: transparent;
+}
+
+.rd-input {
+  min-block-size: 36px;
+  min-inline-size: 0;
+  flex: 1;
+  padding-inline: 10px;
+  border: 1px solid var(--site-edge, var(--site-border));
+  border-radius: var(--site-radius);
+  background: var(--site-bg);
+  color: var(--site-text);
+  font: inherit;
+}
+
+.rd-select {
+  flex: none;
+  inline-size: 9rem;
+}
+
+.rd-color {
+  inline-size: 100%;
+  block-size: 44px;
+  padding: 2px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-bg);
+  cursor: pointer;
+}
+
+.rd-find {
+  position: absolute;
+  inset-block: 62px 0;
+  inset-inline-end: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: 360px;
+  padding: 16px;
+  border-inline-start: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-text);
+}
+
+@media (max-width: 1023px) {
+  .rd-find {
+    inset-block: auto 0;
+    inset-inline: 0;
+    inline-size: auto;
+    block-size: min(85dvh, 100% - 62px);
+    padding-block-end: max(16px, env(safe-area-inset-bottom));
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--site-border);
+    box-shadow: var(--lib-overlay-shadow);
+  }
+}
+
+.rd-results {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rd-hit {
+  display: block;
+  inline-size: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--site-radius);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rd-hit:hover,
+.rd-hit[aria-current='true'] {
+  background: var(--site-bg-subtle);
+}
+
+@media (pointer: coarse) {
+  .rd-hit {
+    padding-block: 10px;
+  }
+
+  .rd-range {
+    min-block-size: 44px;
+  }
+
+  .rd-input {
+    min-block-size: 44px;
+  }
+}

@@ -19,6 +19,7 @@ import { LOCALES } from '@/lib/i18n/config';
 import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
+import { noindexHead } from '@/lib/seo';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
 
@@ -41,6 +42,11 @@ interface PageFile {
   robots?: string;
   /** Catalogs the page reads besides the feature's own. */
   namespaces?: string[];
+  /**
+   * The addresses under the game's own that it answers too, each with its title, kept out of the index as their React
+   * routes are (`noindexHead`). `*` is any one step.
+   */
+  under?: Record<string, string>;
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -116,7 +122,7 @@ function headOf(id: string, feature: FeatureManifest, own: PageFile): HeadInput 
   return { meta: [{ title: own.title }, ...(own.robots ? [{ name: 'robots', content: own.robots }] : [])] };
 }
 
-async function page(id: string, files: Map<string, Buffer>) {
+async function pages(id: string, files: Map<string, Buffer>) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
   const { default: feature } = (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as {
     default: FeatureManifest;
@@ -128,7 +134,7 @@ async function page(id: string, files: Map<string, Buffer>) {
   };
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
-  return {
+  const main = {
     id,
     path: feature.basePath,
     head: renderHead([root, headOf(id, feature, own)]),
@@ -147,6 +153,12 @@ async function page(id: string, files: Map<string, Buffer>) {
     css,
     cover: existsSync(cover) ? readFileSync(cover, 'utf8') : '',
   };
+  const under = Object.entries(own.under ?? {}).map(([step, title]) => ({
+    ...main,
+    at: `${feature.basePath}/${step}`,
+    head: renderHead([root, noindexHead(title)]),
+  }));
+  return [main, ...under];
 }
 
 /** Writes `play/` beside `web-rs.json`. */
@@ -156,7 +168,7 @@ export async function writePlay(server: string): Promise<number> {
   mkdirSync(join(out, 'files'), { recursive: true });
   const files = new Map<string, Buffer>();
   const games = [];
-  for (const id of playGames()) games.push(await page(id, files));
+  for (const id of playGames()) games.push(...(await pages(id, files)));
   for (const [name, bytes] of files) writeFileSync(join(out, 'files', name), bytes);
   for (const locale of LOCALES) {
     if (locale === 'en') continue;

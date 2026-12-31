@@ -47,7 +47,7 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url));
  * Island entries that are not a feature's: a widget hydrated inside an ordinary page, not an app with a page of its own.
  * `reading` is an article's reading features (components/reading/island.tsx), served by lib/islands/reading-island.server.ts.
  * `idle` is the idle takeover, `planet` the navigation (docs/design/navigation.md) and `ads` the advertisements and `vibe` a
- * post's running vibe, for pages drawn by Rust, named to them by scripts/web-rs/bridge.ts, as is `storyTools`, the reading tools of a news article.
+ * post's running vibe, `bookReader` the programs the book reader hosts, for pages drawn by Rust, named to them by scripts/web-rs/bridge.ts, as is `storyTools`, the reading tools of a news article.
  *
  * Built by a SECOND run of this config (`ISLAND_BUILD=widgets`, started by `buildWidgetsAfterFeatures` below), not together with the feature
  * islands. In one build the bundler hoists whatever the entries share into common chunks, and a new entry that shares
@@ -62,6 +62,7 @@ export const WIDGET_ISLANDS: Record<string, string> = {
   nebula: 'components/explore/nebula/widget.ts',
   vibe: 'components/rmhvibe/feed-widget.ts',
   storyTools: 'components/reading/rust-widget.ts',
+  bookReader: 'components/library/rust-reader.ts',
 };
 
 /** The widget build writes into the same directory, beside the feature islands, with a manifest of its own. */
