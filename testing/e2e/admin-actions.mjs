@@ -7,6 +7,9 @@
  * Each file of `admin-actions/` is an area: it seeds its own rows, presses, checks, and everything it seeded is removed
  * again. Run `admin-desk.mjs` once first (it makes the admin and member accounts). `DATABASE_URL` is the site's own
  * database. Exits 1 when anything differs.
+ *
+ * `alarms` needs an app that was started (`machine.sh app`) with the address and secret of the watchdog it plays:
+ * ONCALL_URL=http://127.0.0.1:7499 ONCALL_SIGNING_SECRET=e2e-oncall-secret-e2e-oncall-secret-0000
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import pg from 'pg';

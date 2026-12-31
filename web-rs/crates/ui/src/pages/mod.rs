@@ -2062,6 +2062,242 @@ pub static PAGES: &[Page] = &[
         ..admin::ADMIN
     },
     Page {
+        path: "/admin/canvas",
+        route: "/_site/admin/canvas",
+        title: "Canvas and context notes | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::ops::canvas_asks),
+        draw: admin::ops::canvas,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/deepseek",
+        route: "/_site/admin/deepseek",
+        title: "DeepSeek Balance | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::ops::deepseek_asks),
+        draw: admin::ops::deepseek,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/emoji-packs",
+        route: "/_site/admin/emoji-packs",
+        title: "Emoji Pack Review | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::play::emoji_asks),
+        draw: admin::play::emoji,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/medschools",
+        route: "/_site/admin/medschools",
+        title: "Med Schools | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::medschools::member_asks),
+        draw: admin::medschools::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/outbox",
+        route: "/_site/admin/outbox",
+        title: "Outbox | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::ops::outbox_asks),
+        draw: admin::ops::outbox,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/predictions",
+        route: "/_site/admin/predictions",
+        title: "Prediction Markets | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::play::prediction_asks),
+        draw: admin::play::predictions,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/slice-it",
+        route: "/_site/admin/slice-it",
+        title: "Slice It ranked pool | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::play::slice_asks),
+        draw: admin::play::slice,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/slice-it-content",
+        route: "/_site/admin/slice-it-content",
+        title: "Slice It content & storage | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::play::content_asks),
+        draw: admin::play::content,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/studio-challenges",
+        route: "/_site/admin/studio-challenges",
+        title: "Studio sample flip | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::ops::studio_asks),
+        draw: admin::ops::studio,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/user-builds",
+        route: "/_site/admin/user-builds",
+        title: "All User Builds | RMH Studios",
+        member_asks: Some(admin::builds::asks),
+        draw: admin::builds::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/redemptions",
+        route: "/_site/admin/redemptions",
+        title: "Redemption Queue | RMH Studios",
+        member_asks: Some(admin::queues::redemptions_asks),
+        draw: admin::queues::redemptions,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/speedruns",
+        route: "/_site/admin/speedruns",
+        title: "Speedrun review | RMH Studios",
+        member_asks: Some(admin::queues::speedruns_asks),
+        draw: admin::queues::speedruns,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/rideshare",
+        route: "/_site/admin/rideshare",
+        title: "Rideshare Applications | RMH Studios",
+        member_asks: Some(admin::queues::rideshare_asks),
+        draw: admin::queues::rideshare,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/daily-puzzles",
+        route: "/_site/admin/daily-puzzles",
+        title: "Daily puzzles | RMH Studios",
+        member_asks: Some(admin::puzzles::member_asks),
+        draw: admin::puzzles::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/sweeps",
+        route: "/_site/admin/sweeps",
+        title: "Spam sweeps | RMH Studios",
+        member_asks: Some(admin::guard::sweeps_asks),
+        draw: admin::guard::sweeps,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/webhooks",
+        route: "/_site/admin/webhooks",
+        title: "Webhooks | RMH Studios",
+        member_asks: Some(admin::guard::webhooks_asks),
+        draw: admin::guard::webhooks,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/albums",
+        route: "/_site/admin/albums/",
+        title: "Library Albums | Admin",
+        member_asks: Some(admin::pub_albums::member_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_albums::list,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/albums/:id",
+        route: "/_site/admin/albums/$id",
+        title: "Manage Album | Admin",
+        member_asks: Some(admin::pub_albums::member_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_albums::one,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/library",
+        route: "/_site/admin/library",
+        title: "Library | Admin | RMH Studios",
+        member_asks: Some(admin::pub_library::member_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_library::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/blog",
+        route: "/_site/admin/blog/",
+        title: "Manage Blog Posts | Admin | RMH Studios",
+        member_asks: Some(admin::pub_blog::list_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_blog::list,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/blog/new",
+        route: "/_site/admin/blog/new",
+        title: "Create Blog Post | Admin | RMH Studios",
+        member_asks: Some(admin::pub_blog::new_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_blog::new,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/blog/:slug/edit",
+        route: "/_site/admin/blog/$slug/edit",
+        title: "Edit Blog Post | Admin | RMH Studios",
+        member_asks: Some(admin::pub_blog::edit_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_blog::edit,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/email",
+        route: "/_site/admin/email",
+        title: "Email | RMH Studios",
+        member_asks: Some(admin::pub_email::member_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_email::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/patch-notes",
+        route: "/_site/admin/patch-notes",
+        title: "Patch Notes | Admin | RMH Studios",
+        member_asks: Some(admin::pub_notes::patch_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_notes::patch,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/release-notes",
+        route: "/_site/admin/release-notes",
+        title: "Release notes | Admin | RMH Studios",
+        member_asks: Some(admin::pub_notes::release_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_notes::release,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/reading",
+        route: "/_site/admin/reading",
+        title: "Reading tools | Admin | RMH Studios",
+        member_asks: Some(admin::pub_reading::member_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_reading::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/qotd",
+        route: "/_site/admin/qotd",
+        title: "Question of the Day | Admin | RMH Studios",
+        member_asks: Some(admin::pub_notes::qotd_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_notes::qotd,
+        ..admin::ADMIN
+    },
+    Page {
         path: "/admin/api-keys",
         route: "/_site/admin/api-keys",
         title: "API keys | Admin | RMH Studios",
