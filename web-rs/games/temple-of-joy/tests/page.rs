@@ -198,7 +198,9 @@ fn the_keyboard_walks_the_menu_and_the_rooms() {
     stage.key_at("ArrowUp", "menu-quit");
     assert!(stage.html.contains("data-aim=\"enter\""));
     stage.send(Msg::Aim(Some(Way::Quit)));
-    stage.press(&Msg::Quit);
+    // Quit is a link; Space presses it all the same.
+    assert!(stage.html.contains("<a href=\"/games\" class=\"toj-menu-btn toj-menu-btn-quit\""));
+    stage.key_at(" ", "menu-quit");
     assert_eq!(stage.gone.as_deref(), Some("/games"));
     let mut stage = visitor();
     stage.key_at("ArrowRight", "tab");

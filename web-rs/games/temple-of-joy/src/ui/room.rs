@@ -286,7 +286,7 @@ pub fn tabs(state: &State, t: &T, bar: bool, more: bool) -> Html {
             @if !hidden.is_empty() {
                 button type="button" class="toj-tab" data-key="more" data-more="true" data-at="tab" aria-haspopup="dialog"
                     aria-expanded=(if more { "true" } else { "false" }) data-do=(act(&Msg::Rooms(true))) {
-                    span class="toj-tab-glyph" { (glyph("⋯")) }
+                    span class="toj-tab-glyph" { "⋯" }
                     span class="toj-tab-label" { (t.s("tab-more", "More")) }
                     @if more_alert { span class="toj-tab-dot" aria-hidden="true" {} }
                 }

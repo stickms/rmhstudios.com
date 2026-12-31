@@ -1,41 +1,42 @@
-//! Puts the picture on the game's canvas, in the temple's own colours as they stand on it (Dawn's before they do).
+//! Puts the picture on the game's canvas, in Dawn's colours whatever the theme: the React lane reads its tokens before
+//! its card stands (`BowlOverlay.tsx`), so it is painted by `FALLBACK_PALETTE` in Vespers too.
 
+use kit::browser::Canvas;
 use kit::browser::web_sys::CanvasRenderingContext2d;
-use kit::browser::{Canvas, window};
 
 use super::alley::Lane;
 use super::picture::{Paint, Shape};
 
-/// The tokens, in `Paint`'s order, with Dawn's values.
-const TOKENS: [(&str, &str); 6] = [
-    ("--toj-ground-deep", "#f2eee3"),
-    ("--toj-gold-wash", "#f6efd9"),
-    ("--toj-rule-strong", "#d6cbb2"),
-    ("--toj-surface", "#ffffff"),
-    ("--toj-gold", "#b8912a"),
-    ("--toj-gold-bright", "#e0bb54"),
-];
+/// In `Paint`'s order: ground, gold wash, rule, surface, gold, bright gold, shade.
+const COLORS: [&str; 7] = ["#f2eee3", "#f6efd9", "#d6cbb2", "#ffffff", "#b8912a", "#e0bb54", "#000000"];
 
 impl Lane {
     pub fn draw(&mut self, on: &Canvas) {
         self.view = (on.width.max(1.0), on.height.max(1.0));
         let Some(g) = on.flat() else { return };
-        let style = window().get_computed_style(&on.element).ok().flatten();
-        let colors = TOKENS.map(|(name, dawn)| {
-            let read = style.as_ref().and_then(|style| style.get_property_value(name).ok()).unwrap_or_default();
-            if read.trim().is_empty() { dawn.to_owned() } else { read.trim().to_owned() }
-        });
         g.set_line_cap("round");
         g.set_line_join("round");
         for shape in self.picture(on.width, on.height) {
-            paint(&g, &colors, &shape);
+            paint(&g, &shape);
         }
         g.set_global_alpha(1.0);
+        let _ = g.set_global_composite_operation("source-over");
     }
 }
 
-fn paint(g: &CanvasRenderingContext2d, colors: &[String; 6], shape: &Shape) {
-    let color = |paint: Paint| colors.get(paint as usize).map_or("#000000", String::as_str);
+fn paint(g: &CanvasRenderingContext2d, shape: &Shape) {
+    let color = |paint: Paint| match paint {
+        Paint::Warm => "#c7b285",
+        Paint::Stone => "#a09680",
+        _ => COLORS.get(paint as usize).copied().unwrap_or("#000000"),
+    };
+    let how = match shape {
+        Shape::Fill { paint, .. } | Shape::Stroke { paint, .. } | Shape::Disc { paint, .. } => match paint {
+            Paint::Warm | Paint::Stone => "multiply",
+            _ => "source-over",
+        },
+    };
+    let _ = g.set_global_composite_operation(how);
     let path = |points: &[(f64, f64)]| {
         g.begin_path();
         for (i, (x, y)) in points.iter().enumerate() {

@@ -1,5 +1,5 @@
 //! The nave and the lane as flat shapes, far to near: a perspective projection of our own, and the painter's order.
-//! The same scene `BowlLane.tsx` builds in three.js, lit by a shade over each face. One difference: its camera looks
+//! The same scene `BowlLane.tsx` builds in three.js, its gold lamps a colour multiplied over each face. One difference: its camera looks
 //! down +z and so shows +x on the left, against its own slider, aim line and rack. Here the bowler's right is right.
 
 use std::f64::consts::{PI, TAU};
@@ -17,7 +17,8 @@ const NEAR: f64 = 0.1;
 const FOV: f64 = 30.0;
 
 /// A colour of the temple: `--toj-ground-deep`, `--toj-gold-wash`, `--toj-rule-strong`, `--toj-surface`, `--toj-gold`,
-/// `--toj-gold-bright`, and black for shade.
+/// `--toj-gold-bright`, black for shade, and the light that three.js's lamps leave on a floor and on stone, which is
+/// multiplied over what is there.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Paint {
     Ground,
@@ -27,6 +28,8 @@ pub enum Paint {
     Gold,
     Bright,
     Shade,
+    Warm,
+    Stone,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -106,6 +109,15 @@ impl Eye {
         if seen.2 >= NEAR {
             let (at, scale) = self.put(seen);
             self.out.push(Shape::Disc { at, radius: radius * scale, paint, alpha });
+        }
+    }
+
+    /// A face under the lamps: `light` is `Warm` or `Stone`, as strong as `how`.
+    fn lit(&mut self, corners: &[V], paint: Paint, light: Paint, how: f64) {
+        let points = self.outline(corners);
+        if points.len() > 2 {
+            self.out.push(Shape::Fill { points: points.clone(), paint, alpha: 1.0 });
+            self.out.push(Shape::Fill { points, paint: light, alpha: how });
         }
     }
 
@@ -222,10 +234,10 @@ fn nave(eye: &mut Eye) {
     let far = LANE_LENGTH * 0.4 + LANE_LENGTH * 1.2;
     let near = LANE_LENGTH * 0.4 - LANE_LENGTH * 1.2;
     let end = LANE_LENGTH + DECK_DEPTH + 0.72;
-    eye.fill(&flat(-13.0, 13.0, COLUMN_HEIGHT + 1.6, near, far), Paint::Gutter, 0.12);
-    eye.fill(&flat(-13.0, 13.0, -0.42, near, far), Paint::Ground, 0.06);
+    eye.lit(&flat(-13.0, 13.0, COLUMN_HEIGHT + 1.6, near, far), Paint::Gutter, Paint::Stone, 1.0);
+    eye.lit(&flat(-13.0, 13.0, -0.42, near, far), Paint::Ground, Paint::Warm, 1.0);
     // The apse: its wall, the rose window and two lancets.
-    eye.fill(&wall(-8.0, 8.0, -0.8, 5.6, end), Paint::Gutter, 0.05);
+    eye.lit(&wall(-8.0, 8.0, -0.8, 5.6, end), Paint::Gutter, Paint::Stone, 1.0);
     let glass = end - 0.08;
     let rose = V(0.0, 3.6, glass);
     eye.fill(&circle(rose, X, Y, 1.15, 28), Paint::Bright, 0.0);
@@ -259,6 +271,7 @@ fn nave(eye: &mut Eye) {
                     .collect();
                 let width = 0.2 * eye.put(eye.see(arch[6])).1;
                 eye.line(&arch, Paint::Pin, 1.0, width.min(40.0));
+                eye.line(&arch, Paint::Stone, 1.0, width.min(40.0));
             }
             column(eye, foot, side);
         }
@@ -281,7 +294,7 @@ fn column(eye: &mut Eye, foot: V, side: f64) {
     // Turned to the eye, so its edges are its silhouette.
     let to = V(eye.at.0 - foot.0, 0.0, eye.at.2 - foot.2).unit_or(Z);
     let across = Y.cross(to);
-    for (part, shade) in [(-1.0, 0.04), (0.0, 0.18)] {
+    for (part, how) in [(-1.0, 0.85), (0.0, 1.0)] {
         let mut corners = Vec::with_capacity(16);
         for (r, y) in profile {
             corners.push(foot + Y * y + across * (r * part));
@@ -289,11 +302,12 @@ fn column(eye: &mut Eye, foot: V, side: f64) {
         for (r, y) in profile.iter().rev() {
             corners.push(foot + Y * *y + across * (r * (part + 1.0)));
         }
-        eye.fill(&corners, Paint::Pin, shade);
+        eye.lit(&corners, Paint::Pin, Paint::Stone, how);
     }
     let candle = foot + V(side * -0.34, 1.15, 0.0);
     let width = (0.1 * eye.put(eye.see(candle)).1).min(30.0);
     eye.line(&[candle - Y * 0.17, candle + Y * 0.17], Paint::Pin, 1.0, width);
+    eye.line(&[candle - Y * 0.17, candle + Y * 0.17], Paint::Stone, 0.8, width);
     eye.disc(candle + Y * 0.25, 0.075, Paint::Bright, 1.0);
 }
 
@@ -303,7 +317,7 @@ fn lane(eye: &mut Eye) {
     let edge = half + GUTTER_WIDTH;
     let top = GUTTER_DROP + 0.09;
     for side in [-1.0, 1.0] {
-        eye.fill(&flat(side * half, side * edge, -GUTTER_DROP, near, far), Paint::Gutter, 0.14);
+        eye.lit(&flat(side * half, side * edge, -GUTTER_DROP, near, far), Paint::Gutter, Paint::Stone, 0.8);
         // The kerb: its inner face and its top.
         let face = [
             V(side * edge, -GUTTER_DROP, near),
@@ -311,10 +325,25 @@ fn lane(eye: &mut Eye) {
             V(side * edge, top, far),
             V(side * edge, -GUTTER_DROP, far),
         ];
-        eye.fill(&face, Paint::Board, 0.2);
-        eye.fill(&flat(side * edge, side * (edge + 0.08), top, near, far), Paint::Board, 0.05);
+        eye.lit(&face, Paint::Board, Paint::Stone, 0.8);
+        eye.lit(&flat(side * edge, side * (edge + 0.08), top, near, far), Paint::Board, Paint::Warm, 0.6);
     }
     eye.fill(&flat(-half, half, 0.0, near, far), Paint::Board, 0.0);
+    // The lamp behind the pit shines along the middle of the boards, and less toward their edges.
+    let strip = half / 5.0;
+    for (from, how) in [(2.0, 0.35), (3.0, 0.65), (4.0, 1.0)] {
+        for side in [-1.0, 1.0] {
+            let x = [side * strip * from, side * strip * (from + 1.0)];
+            let points = eye.outline(&flat(x[0], x[1], 0.001, near, far));
+            if points.len() > 2 {
+                eye.out.push(Shape::Fill { points, paint: Paint::Warm, alpha: how });
+            }
+        }
+    }
+    let middle = eye.outline(&flat(-strip * 2.0, strip * 2.0, 0.001, near, far));
+    if middle.len() > 2 {
+        eye.out.push(Shape::Fill { points: middle, paint: Paint::Bright, alpha: 0.18 });
+    }
     // The boards' edges, so the lane is told from the nave in every theme.
     for x in [-half, half] {
         eye.line(&[V(x, 0.0, 0.0), V(x, 0.0, far)], Paint::Gutter, 1.0, 1.0);

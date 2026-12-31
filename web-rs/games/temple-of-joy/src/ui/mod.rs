@@ -802,6 +802,8 @@ impl Game for Temple {
                     _ => None,
                 };
                 match name {
+                    // Quit is a link, which Space does not press by itself.
+                    " " if at == Some(Way::Quit) => Some(Msg::Quit),
                     "ArrowDown" | "ArrowRight" => Some(Msg::Point(if at.is_none() { Way::Enter } else { Way::Quit })),
                     "ArrowUp" | "ArrowLeft" | "Home" => Some(Msg::Point(Way::Enter)),
                     "End" | "Escape" => Some(Msg::Point(Way::Quit)),

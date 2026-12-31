@@ -4,6 +4,8 @@
 @import '../../../app/fonts/choice/neue-montreal.css';
 @import '../../../components/temple-of-joy/temple-of-joy.css';
 @source './src';
+/* Where the two saves fit side by side (`SaveConflictDialog.tsx`). */
+@custom-variant cards (@media (min-width: 26rem) and (min-height: 30rem));
 
 /* What the temple's sheet and its two shared dialogs read of the site's (app/globals/tokens-themes.css): the light
    edition, as a game's page has it on the React side. */
@@ -57,4 +59,36 @@ body:has(.toj[data-theme='vespers']) {
 .toj button {
   touch-action: manipulation;
   user-select: none;
+}
+
+/* The corners of a full-screen page on the React side (app/globals/base-interaction.css): squircles, which the temple's
+   sheet rounds off again where it means a circle. */
+@layer base {
+  @supports (corner-shape: squircle) {
+    *,
+    ::before,
+    ::after {
+      corner-shape: squircle;
+    }
+    ::before,
+    ::after {
+      corner-shape: inherit;
+    }
+    :is(input, select, [role='tab'], [role='tablist'], [role='switch']) {
+      corner-shape: round;
+    }
+  }
+}
+@utility rounded-full {
+  corner-shape: round;
+}
+
+/* Behind the lane's card the React page lays the temple's own deep ground, dark in Vespers. */
+.toj .toj-bowl-scrim {
+  background: color-mix(in oklab, var(--toj-ground-deep) 88%, transparent);
+}
+
+/* The lane's title and the names of its sliders take the body's ink, which is Dawn's: dark on dark in Vespers. */
+.toj .toj-bowl-card {
+  color: var(--toj-ink);
 }

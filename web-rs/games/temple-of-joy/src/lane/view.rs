@@ -109,7 +109,7 @@ impl Lane {
         let rack: [&[usize]; 4] = [&[6, 7, 8, 9], &[3, 4, 5], &[1, 2], &[0]];
         html! {
             div class="glass-scrim fixed inset-0 z-50 toj-bowl-scrim" data-slot="dialog-overlay" {}
-            div class="surface-overlay fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-var(--site-page-gutter)-var(--site-page-gutter))] w-[calc(100dvw-var(--site-page-gutter)-var(--site-page-gutter))] max-w-[46rem] -translate-x-1/2 -translate-y-1/2 flex flex-col gap-0 overflow-visible rounded-none border-0 bg-transparent p-0 text-site-text shadow-none"
+            div class="surface-overlay fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-var(--site-page-gutter)-var(--site-page-gutter))] w-[calc(100dvw-var(--site-page-gutter)-var(--site-page-gutter))] max-w-[46rem] -translate-x-1/2 -translate-y-1/2 flex flex-col gap-0 overflow-visible rounded-none border-0 bg-transparent p-0 text-site-text shadow-none sm:w-full sm:gap-6 sm:p-6"
                 data-slot="dialog-content" data-liquid-material="off" data-dialog-shell="bare" data-key="toj-bowl"
                 role="dialog" aria-modal="true" aria-labelledby="toj-bowl-title" aria-describedby="toj-bowl-status" {
                 div class="toj-bowl-card" {

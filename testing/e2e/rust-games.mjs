@@ -63,7 +63,7 @@ async function signIn(who) {
 
 /** What says something about this machine and not about a game. Firefox also calls it an error that a page it hides
  *  makes no transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). */
-const OUTSIDE = /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850/;
+const OUTSIDE = /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850|Realtime URL is not configured/;
 
 async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } = {}) {
   const context = await browser.newContext({ viewport: size, serviceWorkers: 'block' });
@@ -90,7 +90,9 @@ async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } 
   context.setDefaultTimeout(8000);
   const page = await context.newPage();
   const wrong = [];
-  page.on('pageerror', (error) => wrong.push(`script: ${error}`));
+  page.on('pageerror', (error) => {
+    if (!OUTSIDE.test(String(error))) wrong.push(`script: ${error}`);
+  });
   page.on('console', (message) => {
     const at = message.location().url;
     if (message.type() === 'error' && !OUTSIDE.test(at + message.text())) wrong.push(`console: ${message.text()} ${at}`);

@@ -194,8 +194,9 @@ impl Menu {
                                             }
                                             (Html::from_already_escaped_const(ARROW))
                                         }
-                                        button type="button" class="toj-menu-btn toj-menu-btn-quit" data-at="menu-quit"
-                                            data-over=(over(Some(Way::Quit))) data-do=(act(&Msg::Quit)) {
+                                        // A link, so that the way out is one without the script too.
+                                        a href="/games" class="toj-menu-btn toj-menu-btn-quit" data-at="menu-quit"
+                                            data-over=(over(Some(Way::Quit))) {
                                             span { (t.s("quit", "Quit")) }
                                             (Html::from_already_escaped_const(LOG_OUT))
                                         }

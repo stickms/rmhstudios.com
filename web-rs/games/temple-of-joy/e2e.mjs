@@ -85,9 +85,11 @@ export default {
   async 'a drag is no offering'({ page, started, base, game, wrong }) {
     await enter(page, base + game.path);
     await started(page);
+    const before = (await save(page)).totalTouches;
+    // Reading the settings scrolled the temple.
+    await page.locator('.toj').evaluate((temple) => (temple.scrollTop = 0));
     const stage = await page.locator('.toj-globes').boundingBox();
     const [x, y] = [stage.x + stage.width / 2, stage.y + stage.height / 2];
-    const before = (await save(page)).totalTouches;
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.waitForTimeout(100);
