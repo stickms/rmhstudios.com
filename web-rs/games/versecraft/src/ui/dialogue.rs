@@ -172,11 +172,8 @@ pub fn generated(game: &Versecraft, t: &T) -> Html {
     let mine = node.speaker.as_deref() == Some(MC_SPEAKER);
     let color = if mine { PLAYER_COLOR } else { speaker.map_or("#c4a35a", |c| c.color.as_str()) };
     let speech = mine || speaker.is_some();
-    let name = if mine {
-        Some(personalize::for_settings("{mc}", &state.settings))
-    } else {
-        speaker.map(|c| c.name.clone())
-    };
+    let name =
+        if mine { Some(personalize::for_settings("{mc}", &state.settings)) } else { speaker.map(|c| c.name.clone()) };
     let count = scene.characters_present.len();
     let steps: &[&str] = if store.waiting {
         &["Following the thread of the scene…", "Letting it breathe…", "Almost ready…"]

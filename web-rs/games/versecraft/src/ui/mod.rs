@@ -256,7 +256,13 @@ impl Versecraft {
         }
         let same = at == self.line.at && text == self.line.text;
         let len = text.chars().count();
-        let shown = if speed <= 0.0 { len } else if same { self.line.shown } else { 0 };
+        let shown = if speed <= 0.0 {
+            len
+        } else if same {
+            self.line.shown
+        } else {
+            0
+        };
         let number = self.line.number + 1;
         self.line = Line { at, text, shown, len, choices, number, speed };
         if shown < len {
@@ -286,7 +292,13 @@ impl Versecraft {
             _ => {
                 let Some(held) = &mut self.drag else { return };
                 let dy = y - std::mem::replace(&mut held.y, y);
-                let step = if dy < 0.0 && y < top { -1 } else if dy > 0.0 && y > bottom { 1 } else { return };
+                let step = if dy < 0.0 && y < top {
+                    -1
+                } else if dy > 0.0 && y > bottom {
+                    1
+                } else {
+                    return;
+                };
                 let ids = &self.store.state.arranged_line_ids;
                 let Some(from) = ids.iter().position(|had| *had == held.id) else { return };
                 let from = from as i64;

@@ -9,6 +9,7 @@ export default defineFeature({
   basePath: '/versecraft',
   delivery: 'shell',
   routes: ['app/routes/versecraft.tsx', 'app/routes/versecraft/index.tsx'],
-  namespaces: ['c-versecraft'],
+  // What the seed gallery's share and report dialogs say is in the site's shared ones.
+  namespaces: ['c-versecraft', 'f-async-games', 'workshop-reports', 'c-moderation', 'my-reports', 'c-ui'],
   listed: true,
 });
