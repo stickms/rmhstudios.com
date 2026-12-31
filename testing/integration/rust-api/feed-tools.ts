@@ -20,7 +20,12 @@ async function seed(world: World) {
     ]);
     await db.query(
       `insert into repost_mute (id, "userId", "targetId", "createdAt") values ($1, $2, $3, $4) on conflict do nothing`,
-      [at(ids, `m${n}`), ids.member, at(ids, `u${n}`), new Date(Date.UTC(2026, 0, 1, n >> 1))],
+      [
+        at(ids, `m${n}`),
+        ids.member,
+        at(ids, `u${n}`),
+        new Date(Date.UTC(2026, 0, 1, n >> 1)),
+      ],
     );
   }
   await put(world, "user", [{ id: at(ids, "free"), name: "Free", updatedAt }]);
@@ -31,7 +36,12 @@ async function seed(world: World) {
   await put(
     world,
     "hashtag",
-    Array.from({ length: 20 }, (_, n) => ({ id: at(ids, `h${n}`), tag: `zzft${n}`, postCount: n >> 1, updatedAt })),
+    Array.from({ length: 20 }, (_, n) => ({
+      id: at(ids, `h${n}`),
+      tag: `zzft${n}`,
+      postCount: n >> 1,
+      updatedAt,
+    })),
   );
 }
 
@@ -49,7 +59,10 @@ async function reset({ db, ids }: World) {
     `insert into notification (id, "userId", type, read) values ($1, $2, 'SYSTEM', false)`,
     [at(ids, "n"), ids.member],
   );
-  await db.query(`delete from custom_feed where "ownerId" = any($1) and kind = 'search'`, [all]);
+  await db.query(
+    `delete from custom_feed where "ownerId" = any($1) and kind = 'search'`,
+    [all],
+  );
   await db.query(
     `insert into custom_feed (id, "ownerId", kind, name, query, types, notify, "createdAt", "updatedAt") values
      ($1, $2, 'search', 'a', 'a', '{post}', false, '2026-01-01', '2020-01-01'),
@@ -62,12 +75,18 @@ async function reset({ db, ids }: World) {
      select $1 || n, $2, 'search', 'x', 'x', '2020-01-01' from generate_series(1, 25) as n`,
     [at(ids, "full-"), ids.banned],
   );
-  await db.query(`delete from feed_signal where "userId" = any($1) and "targetId" like 'ft%'`, [all]);
+  await db.query(
+    `delete from feed_signal where "userId" = any($1) and "targetId" like 'ft%'`,
+    [all],
+  );
   await db.query(
     `insert into feed_signal ("userId", kind, "targetId") values ($1, 'mute_tag', 'ftag'), ($1, 'less_author', 'ftsomebody')`,
     [ids.member],
   );
-  await db.query(`delete from repost_mute where "userId" = $1 and "targetId" = $2`, [ids.member, at(ids, "free")]);
+  await db.query(
+    `delete from repost_mute where "userId" = $1 and "targetId" = $2`,
+    [ids.member, at(ids, "free")],
+  );
   await db.query(
     `insert into repost_mute (id, "userId", "targetId", "createdAt") values ($1, $2, $3, '2026-01-01') on conflict do nothing`,
     [at(ids, "m0"), ids.member, at(ids, "u0")],
@@ -80,7 +99,10 @@ const rows: Case["rows"] = ({ ids }) => [
       where "userId" = any($1) order by "userId", kind, "targetId"`,
     values: [mine(ids)],
   },
-  { text: "select read from notification where id = $1", values: [at(ids, "n")] },
+  {
+    text: "select read from notification where id = $1",
+    values: [at(ids, "n")],
+  },
   {
     text: `select "ownerId", name, query, types, notify, tags, keywords from custom_feed
       where "ownerId" = any($1) and kind = 'search' order by "ownerId", query, notify`,
@@ -98,7 +120,11 @@ const rows: Case["rows"] = ({ ids }) => [
 
 const junk = ["", "nonsense", "null", "[]", {}];
 
-function write(endpoint: string, paths: Case["paths"], bodies?: Case["bodies"]): Case {
+function write(
+  endpoint: string,
+  paths: Case["paths"],
+  bodies?: Case["bodies"],
+): Case {
   return { endpoint, paths, bodies, rows, before: reset };
 }
 
@@ -118,7 +144,12 @@ export const feedTools: Domain = {
     return {};
   },
   cases: [
-    { endpoint: "GET /api/reminders", paths: ["/api/reminders"], before: reset, unstable: ["id"] },
+    {
+      endpoint: "GET /api/reminders",
+      paths: ["/api/reminders"],
+      before: reset,
+      unstable: ["id"],
+    },
     {
       ...write("POST /api/reminders", ["/api/reminders"], ({ ids }) => [
         reminder(),
@@ -142,39 +173,54 @@ export const feedTools: Domain = {
       unstable: ["id"],
     },
     write("DELETE /api/reminders/$id", ({ ids }) =>
-      [at(ids, "r1"), at(ids, "r3"), "none"].map((id) => `/api/reminders/${id}`),
+      [at(ids, "r1"), at(ids, "r3"), "none"].map(
+        (id) => `/api/reminders/${id}`,
+      ),
     ),
     {
-      ...write("POST /api/search/saved", ["/api/search/saved"], [
-        { query: " fish " },
-        { query: "x".repeat(200), types: ["post", "user"], alerts: true },
-        { query: "" },
-        { query: "x".repeat(201) },
-        { query: "a", types: Array.from({ length: 13 }, () => "x") },
-        { query: "a", types: ["x".repeat(25)] },
-        { query: "a", alerts: "yes" },
-        ...junk,
-      ]),
+      ...write(
+        "POST /api/search/saved",
+        ["/api/search/saved"],
+        [
+          { query: " fish " },
+          { query: "x".repeat(200), types: ["post", "user"], alerts: true },
+          { query: "" },
+          { query: "x".repeat(201) },
+          { query: "a", types: Array.from({ length: 13 }, () => "x") },
+          { query: "a", types: ["x".repeat(25)] },
+          { query: "a", alerts: "yes" },
+          ...junk,
+        ],
+      ),
       unstable: ["id"],
     },
     write(
       "PATCH /api/search/saved/$id",
-      ({ ids }) => [at(ids, "s1"), at(ids, "s2"), "none"].map((id) => `/api/search/saved/${id}`),
+      ({ ids }) =>
+        [at(ids, "s1"), at(ids, "s2"), "none"].map(
+          (id) => `/api/search/saved/${id}`,
+        ),
       [{ alerts: true }, { alerts: false }, { alerts: 1 }, ...junk],
     ),
     write("DELETE /api/search/saved/$id", ({ ids }) =>
-      [at(ids, "s1"), at(ids, "s2"), "none"].map((id) => `/api/search/saved/${id}`),
+      [at(ids, "s1"), at(ids, "s2"), "none"].map(
+        (id) => `/api/search/saved/${id}`,
+      ),
     ),
     ...["POST", "DELETE"].map((method) =>
-      write(`${method} /api/feed/signal`, ["/api/feed/signal"], [
-        { kind: "mute_tag", targetId: " #FTag " },
-        { kind: "follow_tag", targetId: "ftNew" },
-        { kind: "less_author", targetId: " ftsomebody " },
-        { kind: "less_author", targetId: "" },
-        { kind: "other", targetId: "ft" },
-        { kind: "mute_tag", targetId: "f".repeat(65) },
-        ...junk,
-      ]),
+      write(
+        `${method} /api/feed/signal`,
+        ["/api/feed/signal"],
+        [
+          { kind: "mute_tag", targetId: " #FTag " },
+          { kind: "follow_tag", targetId: "ftNew" },
+          { kind: "less_author", targetId: " ftsomebody " },
+          { kind: "less_author", targetId: "" },
+          { kind: "other", targetId: "ft" },
+          { kind: "mute_tag", targetId: "f".repeat(65) },
+          ...junk,
+        ],
+      ),
     ),
     {
       endpoint: "GET /api/feed/repost-mutes",
@@ -201,24 +247,34 @@ export const feedTools: Domain = {
         ];
       },
     },
-    write("POST /api/feed/repost-mutes", ["/api/feed/repost-mutes"], ({ ids }) => [
-      { targetUserId: at(ids, "free"), off: true },
-      { targetUserId: at(ids, "u0"), off: true },
-      { targetUserId: at(ids, "u0"), off: false },
-      { targetUserId: at(ids, "u59"), off: true },
-      { targetUserId: ids.member, off: true },
-      { targetUserId: "deleted-user", off: true },
-      { targetUserId: "none", off: true },
-      { targetUserId: "none", off: false },
-      { targetUserId: "", off: true },
-      { targetUserId: "a" },
-      ...junk,
-    ]),
+    write(
+      "POST /api/feed/repost-mutes",
+      ["/api/feed/repost-mutes"],
+      ({ ids }) => [
+        { targetUserId: at(ids, "free"), off: true },
+        { targetUserId: at(ids, "u0"), off: true },
+        { targetUserId: at(ids, "u0"), off: false },
+        { targetUserId: at(ids, "u59"), off: true },
+        { targetUserId: ids.member, off: true },
+        { targetUserId: "deleted-user", off: true },
+        { targetUserId: "none", off: true },
+        { targetUserId: "none", off: false },
+        { targetUserId: "", off: true },
+        { targetUserId: "a" },
+        ...junk,
+      ],
+    ),
     {
       endpoint: "GET /api/feed/hashtag-search",
-      paths: ["", "?q=zzft", "?q=%20ZZFT1%20", "?q=zzft%25", "?q=zzft_", "?q=nothing-here", "?q="].map(
-        (query) => `/api/feed/hashtag-search${query}`,
-      ),
+      paths: [
+        "",
+        "?q=zzft",
+        "?q=%20ZZFT1%20",
+        "?q=zzft%25",
+        "?q=zzft_",
+        "?q=nothing-here",
+        "?q=",
+      ].map((query) => `/api/feed/hashtag-search${query}`),
     },
   ],
 };

@@ -4,13 +4,29 @@ import { ago, put } from "./put";
 
 const at = (ids: Ids, name: string) => `${ids.member}-pa-${name}`;
 
-const MINE = ["a", "b", "c", "d", "gone", "closed", "poll", "over", "untimed", "old", "expired"];
+const MINE = [
+  "a",
+  "b",
+  "c",
+  "d",
+  "gone",
+  "closed",
+  "poll",
+  "over",
+  "untimed",
+  "old",
+  "expired",
+];
 
 async function seed(world: World) {
   const { db, ids } = world;
   const { member, other, admin } = ids;
   const updatedAt = new Date();
-  const post = (name: string, userId: string, more: Record<string, unknown> = {}) => ({
+  const post = (
+    name: string,
+    userId: string,
+    more: Record<string, unknown> = {},
+  ) => ({
     id: at(ids, name),
     userId,
     content: `Post ${name}`,
@@ -19,7 +35,13 @@ async function seed(world: World) {
     ...more,
   });
   await put(world, "community", [
-    { id: at(ids, "shut"), slug: at(ids, "shut").toLowerCase(), name: "Shut", isPrivate: true, createdById: other },
+    {
+      id: at(ids, "shut"),
+      slug: at(ids, "shut").toLowerCase(),
+      name: "Shut",
+      isPrivate: true,
+      createdById: other,
+    },
   ]);
   await put(world, "rmheet", [
     ...MINE.map((name) =>
@@ -45,14 +67,33 @@ async function seed(world: World) {
     ),
     // Five quote one of those.
     ...Array.from({ length: 5 }, (_, n) =>
-      post(`qq${n}`, n % 2 ? admin : other, { originalId: at(ids, "q0"), createdAt: ago(1, n) }),
+      post(`qq${n}`, n % 2 ? admin : other, {
+        originalId: at(ids, "q0"),
+        createdAt: ago(1, n),
+      }),
     ),
   ]);
   await put(world, "rmheet_poll", [
-    { id: at(ids, "p-open"), rmheetId: at(ids, "poll"), question: "?", closesAt: new Date(Date.now() + 86_400_000) },
-    { id: at(ids, "p-over"), rmheetId: at(ids, "over"), question: "?", closesAt: ago(1) },
+    {
+      id: at(ids, "p-open"),
+      rmheetId: at(ids, "poll"),
+      question: "?",
+      closesAt: new Date(Date.now() + 86_400_000),
+    },
+    {
+      id: at(ids, "p-over"),
+      rmheetId: at(ids, "over"),
+      question: "?",
+      closesAt: ago(1),
+    },
     { id: at(ids, "p-untimed"), rmheetId: at(ids, "untimed"), question: "?" },
-    { id: at(ids, "p-old"), rmheetId: at(ids, "old"), question: "?", closesAt: new Date(Date.now() + 86_400_000), createdAt: ago(28) },
+    {
+      id: at(ids, "p-old"),
+      rmheetId: at(ids, "old"),
+      question: "?",
+      closesAt: new Date(Date.now() + 86_400_000),
+      createdAt: ago(28),
+    },
   ]);
   const comment = (name: string, more: Record<string, unknown> = {}) => ({
     id: at(ids, name),
@@ -75,16 +116,26 @@ async function seed(world: World) {
 const reset =
   (pins: string[]): Case["before"] =>
   async ({ db, ids }) => {
-    const all = [...MINE, "theirs", "reply", "secret", "hidden-away"].map((name) => at(ids, name));
+    const all = [...MINE, "theirs", "reply", "secret", "hidden-away"].map(
+      (name) => at(ids, name),
+    );
     await db.query(
       `update rmheet set "pinnedAt" = null, "pinnedCommentId" = null, "updatedAt" = '2020-01-01' where id = any($1)`,
       [all],
     );
     // Another domain may have pinned some of the member's, which a swap here would move.
-    await db.query(`update rmheet set "pinnedAt" = null where "userId" = $1`, [ids.member]);
-    await db.query(`update rmheet set "pinnedCommentId" = $2 where id = $1`, [at(ids, "b"), at(ids, "c5")]);
+    await db.query(`update rmheet set "pinnedAt" = null where "userId" = $1`, [
+      ids.member,
+    ]);
+    await db.query(`update rmheet set "pinnedCommentId" = $2 where id = $1`, [
+      at(ids, "b"),
+      at(ids, "c5"),
+    ]);
     for (const [n, name] of pins.entries()) {
-      await db.query(`update rmheet set "pinnedAt" = $2 where id = $1`, [at(ids, name), new Date(Date.UTC(2026, 0, 1, n))]);
+      await db.query(`update rmheet set "pinnedAt" = $2 where id = $1`, [
+        at(ids, name),
+        new Date(Date.UTC(2026, 0, 1, n)),
+      ]);
     }
     await db.query(
       `update rmheet_poll set "closedAt" = null, "extendedAt" = null,
@@ -98,13 +149,26 @@ const reset =
         at(ids, "p-over"),
       ],
     );
-    await db.query(`update rmheet_poll set "createdAt" = '2029-12-30' where id = $1`, [at(ids, "p-open")]);
-    await db.query(`update rmheet_poll set "createdAt" = '2029-12-03' where id = $1`, [at(ids, "p-old")]);
-    await db.query(`delete from conversation_pref where "scopeKey" like $1`, [`post:${ids.member}-pa-%`]);
+    await db.query(
+      `update rmheet_poll set "createdAt" = '2029-12-30' where id = $1`,
+      [at(ids, "p-open")],
+    );
+    await db.query(
+      `update rmheet_poll set "createdAt" = '2029-12-03' where id = $1`,
+      [at(ids, "p-old")],
+    );
+    await db.query(`delete from conversation_pref where "scopeKey" like $1`, [
+      `post:${ids.member}-pa-%`,
+    ]);
     await db.query(
       `insert into conversation_pref ("userId", "scopeKey", "muteUntil", "mentionsOnly", "updatedAt")
        values ($1, $2, '9999-12-31', false, now()), ($1, $3, '2020-01-01', true, now()), ($1, $4, '2099-01-01', false, now())`,
-      [ids.member, `post:${at(ids, "a")}`, `post:${at(ids, "b")}`, `post:${at(ids, "secret")}`],
+      [
+        ids.member,
+        `post:${at(ids, "a")}`,
+        `post:${at(ids, "b")}`,
+        `post:${at(ids, "secret")}`,
+      ],
     );
   };
 
@@ -128,11 +192,28 @@ const PINS = ["a", "b"];
 const each =
   (names: string[], tail: string) =>
   ({ ids }: World) =>
-    [...names.map((name) => at(ids, name)), "none"].map((id) => `/api/rmharks/${id}/${tail}`);
-const POSTS = ["a", "b", "c", "closed", "gone", "theirs", "reply", "secret", "hidden-away"];
+    [...names.map((name) => at(ids, name)), "none"].map(
+      (id) => `/api/rmharks/${id}/${tail}`,
+    );
+const POSTS = [
+  "a",
+  "b",
+  "c",
+  "closed",
+  "gone",
+  "theirs",
+  "reply",
+  "secret",
+  "hidden-away",
+];
 const junk = ["", "nonsense", "null", "[]", {}];
 
-function write(endpoint: string, paths: Case["paths"], bodies?: Case["bodies"], pins = PINS): Case {
+function write(
+  endpoint: string,
+  paths: Case["paths"],
+  bodies?: Case["bodies"],
+  pins = PINS,
+): Case {
   return { endpoint, paths, bodies, rows, before: reset(pins) };
 }
 
@@ -143,16 +224,27 @@ export const postActions: Domain = {
     return {};
   },
   cases: [
-    { endpoint: "GET /api/rmharks/$id/mute", paths: each(POSTS, "mute"), before: reset(PINS) },
-    write("PUT /api/rmharks/$id/mute", each(["a", "reply", "secret", "gone"], "mute"), [
-      { choice: "mentions" },
-      { choice: "forever" },
-      { choice: "1y" },
-      ...junk,
-    ]),
+    {
+      endpoint: "GET /api/rmharks/$id/mute",
+      paths: each(POSTS, "mute"),
+      before: reset(PINS),
+    },
+    write(
+      "PUT /api/rmharks/$id/mute",
+      each(["a", "reply", "secret", "gone"], "mute"),
+      [
+        { choice: "mentions" },
+        { choice: "forever" },
+        { choice: "1y" },
+        ...junk,
+      ],
+    ),
     // For a day or a week: the end moves with the clock, so it is compared to the hour.
     {
-      ...write("PUT /api/rmharks/$id/mute", each(["a"], "mute"), [{ choice: "24h" }, { choice: "7d" }]),
+      ...write("PUT /api/rmharks/$id/mute", each(["a"], "mute"), [
+        { choice: "24h" },
+        { choice: "7d" },
+      ]),
       unstable: ["muteUntil"],
       rows: ({ ids }) => [
         {
@@ -162,36 +254,79 @@ export const postActions: Domain = {
         },
       ],
     },
-    write("DELETE /api/rmharks/$id/mute", each(["a", "reply", "secret", "gone"], "mute")),
-    { endpoint: "GET /api/rmharks/$id/pin", paths: each(POSTS, "pin"), before: reset(PINS) },
+    write(
+      "DELETE /api/rmharks/$id/mute",
+      each(["a", "reply", "secret", "gone"], "mute"),
+    ),
+    {
+      endpoint: "GET /api/rmharks/$id/pin",
+      paths: each(POSTS, "pin"),
+      before: reset(PINS),
+    },
     write("POST /api/rmharks/$id/pin", each(POSTS, "pin")),
     // Three are pinned, the most there may be. One that has expired is none of them.
-    write("POST /api/rmharks/$id/pin", each(["a", "d"], "pin"), undefined, ["c", "a", "b", "expired"]),
+    write("POST /api/rmharks/$id/pin", each(["a", "d"], "pin"), undefined, [
+      "c",
+      "a",
+      "b",
+      "expired",
+    ]),
     write(
       "POST /api/rmharks/$id/pin/move",
       each(["a", "b", "c", "d", "gone", "theirs"], "pin/move"),
-      [{ direction: "up" }, { direction: "down" }, { direction: "left" }, ...junk],
+      [
+        { direction: "up" },
+        { direction: "down" },
+        { direction: "left" },
+        ...junk,
+      ],
       ["a", "b", "c"],
     ),
-    write("PUT /api/rmharks/$id/pin-reply", each(["a", "b", "gone", "theirs"], "pin-reply"), ({ ids }) => [
-      ...["c1", "c2", "c3", "c4", "c5"].map((name) => ({ commentId: at(ids, name) })),
-      { commentId: "none" },
-      { commentId: "" },
-      ...junk,
-    ]),
-    write("DELETE /api/rmharks/$id/pin-reply", each(["a", "b", "gone", "theirs"], "pin-reply")),
-    write("POST /api/rmharks/$id/poll/end", each(["poll", "over", "untimed", "old", "a", "gone", "theirs"], "poll/end")),
+    write(
+      "PUT /api/rmharks/$id/pin-reply",
+      each(["a", "b", "gone", "theirs"], "pin-reply"),
+      ({ ids }) => [
+        ...["c1", "c2", "c3", "c4", "c5"].map((name) => ({
+          commentId: at(ids, name),
+        })),
+        { commentId: "none" },
+        { commentId: "" },
+        ...junk,
+      ],
+    ),
+    write(
+      "DELETE /api/rmharks/$id/pin-reply",
+      each(["a", "b", "gone", "theirs"], "pin-reply"),
+    ),
+    write(
+      "POST /api/rmharks/$id/poll/end",
+      each(
+        ["poll", "over", "untimed", "old", "a", "gone", "theirs"],
+        "poll/end",
+      ),
+    ),
     write(
       "POST /api/rmharks/$id/poll/extend",
       each(["poll", "over", "untimed", "old", "a", "theirs"], "poll/extend"),
-      [{ days: 1 }, { days: 3 }, { days: 7 }, { days: 2 }, { days: "1" }, { days: 1, more: 1 }, ...junk],
+      [
+        { days: 1 },
+        { days: 3 },
+        { days: 7 },
+        { days: 2 },
+        { days: "1" },
+        { days: 1, more: 1 },
+        ...junk,
+      ],
     ),
     {
       endpoint: "GET /api/rmharks/$id/quotes",
       paths: ({ ids }) => {
-        const of = (name: string, query = "") => `/api/rmharks/${at(ids, name)}/quotes${query}`;
+        const of = (name: string, query = "") =>
+          `/api/rmharks/${at(ids, name)}/quotes${query}`;
         const cursor = (name: string) =>
-          Buffer.from(JSON.stringify({ t: "2026-01-01T00:00:00.000Z", i: name })).toString("base64url");
+          Buffer.from(
+            JSON.stringify({ t: "2026-01-01T00:00:00.000Z", i: name }),
+          ).toString("base64url");
         return [
           of("quoted"),
           of("quoted", `?cursor=${cursor("x")}`),

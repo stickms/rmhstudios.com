@@ -10,8 +10,14 @@ const STORIES = ["followed", "subscribed", "other"];
 async function reset({ db, ids }: World) {
   const comments = COMMENTS.map((name) => at(ids, name));
   const everyone = Object.values(ids);
-  await db.query(`delete from rmheet_comment_like where "commentId" = any($1)`, [comments]);
-  await db.query(`delete from rmheet_comment_repost where "commentId" = any($1)`, [comments]);
+  await db.query(
+    `delete from rmheet_comment_like where "commentId" = any($1)`,
+    [comments],
+  );
+  await db.query(
+    `delete from rmheet_comment_repost where "commentId" = any($1)`,
+    [comments],
+  );
   for (const [n, comment] of ["c-mine", "c-secret"].entries()) {
     await db.query(
       `insert into rmheet_comment_like (id, "commentId", "userId", "createdAt") values ($1, $2, $3, '2026-01-01')`,
@@ -27,14 +33,22 @@ async function reset({ db, ids }: World) {
      "updatedAt" = '2020-01-01' where id = any($1)`,
     [comments, [at(ids, "c-mine"), at(ids, "c-secret")]],
   );
-  await db.query(`update rmheet set "pinnedCommentId" = $2, "updatedAt" = '2020-01-01' where id = $1`, [
-    at(ids, "mine"),
-    at(ids, "c-mine"),
-  ]);
+  await db.query(
+    `update rmheet set "pinnedCommentId" = $2, "updatedAt" = '2020-01-01' where id = $1`,
+    [at(ids, "mine"), at(ids, "c-mine")],
+  );
   const stories = STORIES.map((name) => at(ids, name));
-  await db.query(`delete from news_story_follow where "userId" = any($1)`, [everyone]);
-  await db.query(`delete from reading_subscription where "userId" = any($1) and target = any($2)`, [everyone, stories]);
-  await db.query(`insert into news_story_follow ("storyId", "userId") values ($1, $2)`, [stories[0], ids.member]);
+  await db.query(`delete from news_story_follow where "userId" = any($1)`, [
+    everyone,
+  ]);
+  await db.query(
+    `delete from reading_subscription where "userId" = any($1) and target = any($2)`,
+    [everyone, stories],
+  );
+  await db.query(
+    `insert into news_story_follow ("storyId", "userId") values ($1, $2)`,
+    [stories[0], ids.member],
+  );
   await db.query(
     `insert into reading_subscription (id, "userId", kind, target) values ($1, $2, 'news_story', $3)`,
     [at(ids, "sub"), ids.member, stories[1]],
@@ -61,7 +75,10 @@ const rows: Case["rows"] = ({ ids }) => {
       text: `select id, "likeCount", "hiddenAt", "updatedAt" from rmheet_comment where id = any($1) order by id`,
       values: [comments],
     },
-    { text: `select "pinnedCommentId", "updatedAt" from rmheet where id = $1`, values: [at(ids, "mine")] },
+    {
+      text: `select "pinnedCommentId", "updatedAt" from rmheet where id = $1`,
+      values: [at(ids, "mine")],
+    },
     {
       text: `select "storyId", "userId" from news_story_follow where "userId" = any($1) order by 1, 2`,
       values: [Object.values(ids)],
@@ -73,24 +90,35 @@ const rows: Case["rows"] = ({ ids }) => {
   ];
 };
 
-function write(endpoint: string, paths: Case["paths"], bodies?: Case["bodies"]): Case {
+function write(
+  endpoint: string,
+  paths: Case["paths"],
+  bodies?: Case["bodies"],
+): Case {
   return { endpoint, paths, bodies, rows, before: reset };
 }
 
 const posts =
   (tail: string, names = POSTS) =>
   ({ ids }: World) =>
-    [...names.map((name) => at(ids, name)), "none"].map((id) => `/api/rmharks/${id}/${tail}`);
+    [...names.map((name) => at(ids, name)), "none"].map(
+      (id) => `/api/rmharks/${id}/${tail}`,
+    );
 /** A reply asked under its own post and under another's, which changes nothing. */
 const replies =
   (tail: string) =>
   ({ ids }: World) => [
-    ...COMMENTS.map((name) => `/api/rmharks/${at(ids, "mine")}/comment/${at(ids, name)}/${tail}`),
+    ...COMMENTS.map(
+      (name) =>
+        `/api/rmharks/${at(ids, "mine")}/comment/${at(ids, name)}/${tail}`,
+    ),
     `/api/rmharks/${at(ids, "theirs")}/comment/${at(ids, "c-secret")}/${tail}`,
     `/api/rmharks/${at(ids, "mine")}/comment/none/${tail}`,
   ];
 const stories = ({ ids }: World) =>
-  [...STORIES.map((name) => at(ids, name)), "none"].map((slug) => `/api/news/stories/${slug}/follow`);
+  [...STORIES.map((name) => at(ids, name)), "none"].map(
+    (slug) => `/api/news/stories/${slug}/follow`,
+  );
 
 export const engagement: Domain = {
   name: "engagement",
@@ -98,7 +126,11 @@ export const engagement: Domain = {
     const { db, ids } = world;
     const { member, other, admin } = ids;
     const updatedAt = new Date();
-    const post = (name: string, userId: string, more: Record<string, unknown> = {}) => ({
+    const post = (
+      name: string,
+      userId: string,
+      more: Record<string, unknown> = {},
+    ) => ({
       id: at(ids, name),
       userId,
       content: name,
@@ -107,7 +139,12 @@ export const engagement: Domain = {
       ...more,
     });
     await put(world, "rmheet", [
-      post("mine", member, { viewCount: 7, likeCount: 2, commentCount: 3, repostCount: 1 }),
+      post("mine", member, {
+        viewCount: 7,
+        likeCount: 2,
+        commentCount: 3,
+        repostCount: 1,
+      }),
       post("theirs", other),
       post("secret", other, { audience: "PRIVATE" }),
       post("gone", member, { deletedAt: updatedAt }),
@@ -118,18 +155,42 @@ export const engagement: Domain = {
       await put(world, "user", [{ id, name: `Liker ${n}`, updatedAt }]);
       for (const table of ["rmheet_like", "rmheet_repost"]) {
         await put(world, table, [
-          { id: `${table}-${id}`, rmheetId: at(ids, "mine"), userId: id, createdAt: ago(n >> 1) },
+          {
+            id: `${table}-${id}`,
+            rmheetId: at(ids, "mine"),
+            userId: id,
+            createdAt: ago(n >> 1),
+          },
         ]);
       }
     }
     await put(world, "post_unlock", [
-      { id: at(ids, "un1"), rmheetId: at(ids, "paid"), userId: other, pricePaid: 5 },
-      { id: at(ids, "un2"), rmheetId: at(ids, "paid"), userId: admin, pricePaid: 3 },
+      {
+        id: at(ids, "un1"),
+        rmheetId: at(ids, "paid"),
+        userId: other,
+        pricePaid: 5,
+      },
+      {
+        id: at(ids, "un2"),
+        rmheetId: at(ids, "paid"),
+        userId: admin,
+        pricePaid: 3,
+      },
     ]);
     await put(world, "saved_item", [
-      { id: at(ids, "sv"), userId: other, entityType: "rmhark", entityId: at(ids, "mine") },
+      {
+        id: at(ids, "sv"),
+        userId: other,
+        entityType: "rmhark",
+        entityId: at(ids, "mine"),
+      },
     ]);
-    const comment = (name: string, on: string, more: Record<string, unknown> = {}) => ({
+    const comment = (
+      name: string,
+      on: string,
+      more: Record<string, unknown> = {},
+    ) => ({
       id: at(ids, name),
       rmheetId: at(ids, on),
       userId: other,
@@ -147,7 +208,12 @@ export const engagement: Domain = {
     await put(
       world,
       "news_story",
-      STORIES.map((name) => ({ id: at(ids, name), slug: at(ids, name), title: name, updatedAt })),
+      STORIES.map((name) => ({
+        id: at(ids, name),
+        slug: at(ids, name),
+        title: name,
+        updatedAt,
+      })),
     );
     await put(
       world,
@@ -177,8 +243,16 @@ export const engagement: Domain = {
     { endpoint: "GET /api/rmharks/$id/like", paths: posts("like") },
     { endpoint: "GET /api/rmharks/$id/repost", paths: posts("repost") },
     { endpoint: "GET /api/rmharks/$id/insights", paths: posts("insights") },
-    { endpoint: "GET /api/rmharks/$id/comment/$commentId/like", paths: replies("like"), before: reset },
-    { endpoint: "GET /api/rmharks/$id/comment/$commentId/repost", paths: replies("repost"), before: reset },
+    {
+      endpoint: "GET /api/rmharks/$id/comment/$commentId/like",
+      paths: replies("like"),
+      before: reset,
+    },
+    {
+      endpoint: "GET /api/rmharks/$id/comment/$commentId/repost",
+      paths: replies("repost"),
+      before: reset,
+    },
     write("POST /api/rmharks/$id/comment/$commentId/like", replies("like")),
     write("POST /api/rmharks/$id/comment/$commentId/repost", replies("repost")),
     write("POST /api/rmharks/$id/comment/$commentId/hide", replies("hide"), [
@@ -189,7 +263,11 @@ export const engagement: Domain = {
       "nonsense",
     ]),
     { endpoint: "GET /api/release-notes", paths: ["/api/release-notes"] },
-    { endpoint: "GET /api/news/stories/$slug/follow", paths: stories, before: reset },
+    {
+      endpoint: "GET /api/news/stories/$slug/follow",
+      paths: stories,
+      before: reset,
+    },
     write("PUT /api/news/stories/$slug/follow", stories),
     write("DELETE /api/news/stories/$slug/follow", stories),
   ],

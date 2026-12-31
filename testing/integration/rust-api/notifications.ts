@@ -16,11 +16,14 @@ const KINDS = [
 async function restore(world: World) {
   const { db, ids } = world;
   const at = (name: string | number) => `${ids.member}-w-${name}`;
-  await db.query(`delete from notification where id like $1`, [`${ids.member}-w-%`]);
-  // "All" marks whatever else there is, which the second server must find as the first did.
-  await db.query(`update notification set read = true where not read and "userId" = any($1)`, [
-    [ids.member, ids.other, ids.banned, ids.admin],
+  await db.query(`delete from notification where id like $1`, [
+    `${ids.member}-w-%`,
   ]);
+  // "All" marks whatever else there is, which the second server must find as the first did.
+  await db.query(
+    `update notification set read = true where not read and "userId" = any($1)`,
+    [[ids.member, ids.other, ids.banned, ids.admin]],
+  );
   await put(
     db,
     "notification",
@@ -44,7 +47,11 @@ const WRITTEN = (world: World) => [
 
 function writes(): Case[] {
   const at = ({ ids }: World, name: number) => `${ids.member}-w-${name}`;
-  const change = (endpoint: string, paths: Case["paths"], bodies?: Case["bodies"]): Case => ({
+  const change = (
+    endpoint: string,
+    paths: Case["paths"],
+    bodies?: Case["bodies"],
+  ): Case => ({
     endpoint,
     paths,
     bodies,
@@ -62,35 +69,43 @@ function writes(): Case[] {
       "nonsense",
     ]),
     change("DELETE /api/notifications/$id", each),
-    change("POST /api/notifications/dismiss", ["/api/notifications/dismiss"], (world) => [
-      { ids: [at(world, 0), at(world, 1), at(world, 6)] },
-      { ids: [at(world, 0), at(world, 0)] },
-      { ids: [at(world, 6)] },
-      { ids: ["none"] },
-      { ids: [] },
-      { ids: [""] },
-      { ids: ["x".repeat(65)] },
-      { ids: Array.from({ length: 101 }, () => "a") },
-      { ids: "a" },
-      {},
-    ]),
-    change("POST /api/notifications/read", ["/api/notifications/read"], (world) => [
-      { all: true },
-      { all: true, filter: "likes" },
-      { all: true, filter: "mentions", ids: [at(world, 0)] },
-      { all: false, ids: [at(world, 0), at(world, 2), at(world, 6)] },
-      { ids: [at(world, 1), at(world, 0)], read: false },
-      { ids: [at(world, 0), at(world, 0)] },
-      { ids: [] },
-      { ids: Array.from({ length: 201 }, () => "a") },
-      { filter: "nothing" },
-      { read: "no" },
-      {},
-      "",
-      "nonsense",
-      "null",
-      "[]",
-    ]),
+    change(
+      "POST /api/notifications/dismiss",
+      ["/api/notifications/dismiss"],
+      (world) => [
+        { ids: [at(world, 0), at(world, 1), at(world, 6)] },
+        { ids: [at(world, 0), at(world, 0)] },
+        { ids: [at(world, 6)] },
+        { ids: ["none"] },
+        { ids: [] },
+        { ids: [""] },
+        { ids: ["x".repeat(65)] },
+        { ids: Array.from({ length: 101 }, () => "a") },
+        { ids: "a" },
+        {},
+      ],
+    ),
+    change(
+      "POST /api/notifications/read",
+      ["/api/notifications/read"],
+      (world) => [
+        { all: true },
+        { all: true, filter: "likes" },
+        { all: true, filter: "mentions", ids: [at(world, 0)] },
+        { all: false, ids: [at(world, 0), at(world, 2), at(world, 6)] },
+        { ids: [at(world, 1), at(world, 0)], read: false },
+        { ids: [at(world, 0), at(world, 0)] },
+        { ids: [] },
+        { ids: Array.from({ length: 201 }, () => "a") },
+        { filter: "nothing" },
+        { read: "no" },
+        {},
+        "",
+        "nonsense",
+        "null",
+        "[]",
+      ],
+    ),
   ];
 }
 

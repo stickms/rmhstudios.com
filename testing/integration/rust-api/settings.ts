@@ -21,22 +21,36 @@ const start: Case["before"] = async ({ db, ids }) => {
   );
 };
 
-const all = (ids: Parameters<NonNullable<Case["before"]>>[0]["ids"]) => Object.values(ids);
+const all = (ids: Parameters<NonNullable<Case["before"]>>[0]["ids"]) =>
+  Object.values(ids);
 
 /** Events, blocks and mutes that the lists read, and the switches that are put back before each write. */
 async function extras(world: Parameters<NonNullable<Domain["seed"]>>[0]) {
   const { db, ids } = world;
   const { member, other, admin } = ids;
-  const kinds = ["sign_in", "password_changed", "email_changed", "sign_out", "unknown", "method_connected"];
+  const kinds = [
+    "sign_in",
+    "password_changed",
+    "email_changed",
+    "sign_out",
+    "unknown",
+    "method_connected",
+  ];
   const details = [
     null,
     { providerId: "google", other: 1 },
-    { providerIds: ["a", "", 5, "b".repeat(90)], oldHandle: "=old", newHandle: 'n"ew,\n' },
+    {
+      providerIds: ["a", "", 5, "b".repeat(90)],
+      oldHandle: "=old",
+      newHandle: 'n"ew,\n',
+    },
     { providerId: "", providerIds: [] },
     "text",
     { oldHandle: "@x" },
   ];
-  await db.query('delete from security_event where "userId" = any($1)', [[member, other]]);
+  await db.query('delete from security_event where "userId" = any($1)', [
+    [member, other],
+  ]);
   for (let n = 0; n < 75; n++) {
     await db.query(
       `insert into security_event ("userId", kind, device, "createdAt", "sessionId", "ipHash", detail)
@@ -57,7 +71,8 @@ async function extras(world: Parameters<NonNullable<Domain["seed"]>>[0]) {
     await put(world, "user", [
       {
         id: who(n),
-        name: n === 3 ? "Deleted user" : n === 4 ? "100% _sure\\" : `Blocked ${n}`,
+        name:
+          n === 3 ? "Deleted user" : n === 4 ? "100% _sure\\" : `Blocked ${n}`,
         handle: n === 3 ? null : `blk${member.slice(-6)}${n}`,
         updatedAt: new Date(),
       },
@@ -65,7 +80,12 @@ async function extras(world: Parameters<NonNullable<Domain["seed"]>>[0]) {
     // Two of one moment, which their ids order.
     await db.query(
       `insert into user_block (id, "blockerId", "blockedId", "createdAt") values ($1, $2, $3, $4) on conflict do nothing`,
-      [`${member}-b-${n}`, member, who(n), new Date(Date.UTC(2026, 0, 1, n >> 1))],
+      [
+        `${member}-b-${n}`,
+        member,
+        who(n),
+        new Date(Date.UTC(2026, 0, 1, n >> 1)),
+      ],
     );
     await db.query(
       `insert into user_mute (id, "muterId", "mutedId", "createdAt", "expiresAt") values ($1, $2, $3, $4, $5)
@@ -81,9 +101,14 @@ async function extras(world: Parameters<NonNullable<Domain["seed"]>>[0]) {
   }
 }
 
-const OWN = (table: string, columns: string): Case["rows"] => ({ ids }) => [
-  { text: `select "userId", ${columns} from ${table} where "userId" = any($1) order by "userId"`, values: [all(ids)] },
-];
+const OWN =
+  (table: string, columns: string): Case["rows"] =>
+  ({ ids }) => [
+    {
+      text: `select "userId", ${columns} from ${table} where "userId" = any($1) order by "userId"`,
+      values: [all(ids)],
+    },
+  ];
 const USERS: Case["rows"] = ({ ids }) => [
   {
     text: `select id, "playtimePrivacy"::text, "playtimeNoticeDismissedAt" from "user" where id = any($1) order by id`,
@@ -94,7 +119,9 @@ const USERS: Case["rows"] = ({ ids }) => [
 function writes(): Case[] {
   const junk = ["", "nonsense", "null", "[]"];
   const reset: Case["before"] = async ({ db, ids }) => {
-    await db.query('delete from post_auto_delete where "userId" = any($1)', [[ids.other, ids.banned]]);
+    await db.query('delete from post_auto_delete where "userId" = any($1)', [
+      [ids.other, ids.banned],
+    ]);
     await db.query(
       `insert into post_auto_delete ("userId", months, "lastRunAt", "updatedAt") values ($1, 6, '2020-01-01', '2020-01-01')
        on conflict ("userId") do update set months = 6, "lastRunAt" = '2020-01-01'`,
@@ -110,21 +137,36 @@ function writes(): Case[] {
       [all(ids)],
     );
   };
-  const write = (endpoint: string, rows: Case["rows"], bodies: unknown[]): Case => ({
+  const write = (
+    endpoint: string,
+    rows: Case["rows"],
+    bodies: unknown[],
+  ): Case => ({
     endpoint,
     paths: [endpoint.split(" ")[1]],
     bodies: [...bodies, ...junk],
     before: reset,
     rows,
   });
-  const read = (path: string): Case => ({ endpoint: `GET ${path}`, paths: [path] });
+  const read = (path: string): Case => ({
+    endpoint: `GET ${path}`,
+    paths: [path],
+  });
   const blocked = (query: string) => `/api/settings/blocked?${query}`;
-  const at = (time: string, id: string) => Buffer.from(JSON.stringify({ t: time, i: id })).toString("base64url");
+  const at = (time: string, id: string) =>
+    Buffer.from(JSON.stringify({ t: time, i: id })).toString("base64url");
   return [
     write(
       "PUT /api/settings/auto-delete",
       OWN("post_auto_delete", `months, "lastRunAt"`),
-      [{ months: 3 }, { months: 24 }, { months: null }, { months: 4 }, { months: "3" }, {}],
+      [
+        { months: 3 },
+        { months: 24 },
+        { months: null },
+        { months: 4 },
+        { months: "3" },
+        {},
+      ],
     ),
     {
       endpoint: "GET /api/settings/blocked",
@@ -155,13 +197,17 @@ function writes(): Case[] {
       nodes: () => [blocked("after=not-a-cursor")],
     },
     read("/api/settings/leaderboard-privacy"),
-    write("PUT /api/settings/leaderboard-privacy", OWN("user_profile", `"hideFromLeaderboards"`), [
-      { hidden: true },
-      { hidden: false },
-      { hidden: true, more: 1 },
-      { hidden: 1 },
-      {},
-    ]),
+    write(
+      "PUT /api/settings/leaderboard-privacy",
+      OWN("user_profile", `"hideFromLeaderboards"`),
+      [
+        { hidden: true },
+        { hidden: false },
+        { hidden: true, more: 1 },
+        { hidden: 1 },
+        {},
+      ],
+    ),
     read("/api/settings/playtime-privacy"),
     write("PUT /api/settings/playtime-privacy", USERS, [
       { playtimePrivacy: "private" },
@@ -169,15 +215,23 @@ function writes(): Case[] {
       { playtimePrivacy: "friends" },
       {},
     ]),
-    write("POST /api/settings/playtime-privacy", USERS, [{ dismissNotice: true }, { dismissNotice: false }, {}]),
-    read("/api/settings/read-receipts"),
-    write("PUT /api/settings/read-receipts", OWN("user_profile", `"readReceipts", "typingIndicators"`), [
-      { readReceipts: false },
-      { typingIndicators: true },
-      { readReceipts: false, typingIndicators: false },
-      { readReceipts: "no" },
+    write("POST /api/settings/playtime-privacy", USERS, [
+      { dismissNotice: true },
+      { dismissNotice: false },
       {},
     ]),
+    read("/api/settings/read-receipts"),
+    write(
+      "PUT /api/settings/read-receipts",
+      OWN("user_profile", `"readReceipts", "typingIndicators"`),
+      [
+        { readReceipts: false },
+        { typingIndicators: true },
+        { readReceipts: false, typingIndicators: false },
+        { readReceipts: "no" },
+        {},
+      ],
+    ),
     {
       ...read("/api/settings/play-limits/surfaces"),
       async before({ db, ids }) {
