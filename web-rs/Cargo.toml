@@ -3,8 +3,8 @@
 # in one build with the server, Cargo would turn on both halves of `ui` at once.
 [workspace]
 resolver = "3"
-members = ["crates/ui", "crates/api", "crates/server", "crates/client", "crates/crossing"]
-default-members = ["crates/ui", "crates/api", "crates/server", "crates/crossing"]
+members = ["crates/ui", "crates/api", "crates/live-hub", "crates/server", "crates/client", "crates/crossing"]
+default-members = ["crates/ui", "crates/api", "crates/live-hub", "crates/live-hub", "crates/server", "crates/crossing"]
 
 [workspace.package]
 version = "0.1.0"

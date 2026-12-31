@@ -44,6 +44,8 @@ export interface RealtimeClientOptions {
   url: string | undefined;
   /** socket.io mount path, e.g. `/socket/`. */
   path: string;
+  /** Sent with every request of the connection. A proxy or hub may route by it (`LIVE_HUB_QUERY`). */
+  query?: Record<string, string>;
   /**
    * Resolve auth for an attempt. Throwing (or returning nothing usable) puts
    * the client in `error` — the caller decides what counts as usable.
@@ -122,6 +124,12 @@ export interface RealtimeClient {
 }
 
 /**
+ * What the sockets of calls, group calls and live rooms ask for, so that the Rust live hub can have them
+ * (`server/socket-server/live-hub.ts`). The Node hub serves them as ever while that is off.
+ */
+export const LIVE_HUB_QUERY: Record<string, string> = { hub: 'live' };
+
+/**
  * Tuned for recovery speed. socket.io's defaults (1s → 10s) were chosen for
  * servers under load; these are chosen for a person staring at a stalled game.
  * The randomization factor keeps a mass reconnect after a server restart from
@@ -143,6 +151,7 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
     name,
     url,
     path,
+    query,
     auth,
     onStatus,
     onConnect,
@@ -185,6 +194,7 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
   const socket = io(ensureTrailingSlash(url), {
     ...RECONNECT_OPTIONS,
     path,
+    ...(query ? { query } : {}),
     auth: (cb) => {
       // Resolved per attempt so a reconnect after a token refresh carries the
       // new token rather than the one that just expired.

@@ -48,7 +48,18 @@ import { registerTf2GameHandlers, handleTf2GameDisconnect } from './handlers/tf2
 import { registerTf2P2pHandlers, handleTf2P2pDisconnect } from './handlers/tf2-p2p';
 import { registerFeatureHandlers, handleFeatureDisconnects } from './features';
 import { registerSpacesHandlers, handleSpacesDisconnect } from './handlers/spaces';
-import { registerPartyHandlers, handlePartyDisconnect } from './handlers/party';
+import {
+  registerPartyHandlers,
+  handlePartyDisconnect,
+  isPartyMember,
+  onPartyMemberRemoved,
+} from './handlers/party';
+import {
+  liveHubEnabled,
+  forwardToLiveHub,
+  handlePartyMemberRequest,
+  tellPartyRemoved,
+} from './live-hub';
 import { registerMatchmakingHandlers, handleMatchmakingDisconnect } from './handlers/matchmaking';
 import { registerCallHandlers, handleCallDisconnect } from './handlers/call';
 import {
@@ -163,6 +174,7 @@ function requestHandler(_req: IncomingMessage, res: ServerResponse): void {
   // Process metrics for the admin performance page (compose-network only; see
   // lib/perf/hub.ts).
   if (handleInternalMetrics(_req, res)) return;
+  if (liveHubEnabled() && handlePartyMemberRequest(_req, res, isPartyMember)) return;
   if (_req.url === '/health' && _req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: 'ok', uptime: process.uptime() }));
@@ -221,6 +233,10 @@ const io = new Server(httpServer, {
     skipMiddlewares: false,
   },
 });
+
+// LIVE_HUB_RS=1: sockets that ask for `?hub=live` are the Rust live hub's (./live-hub.ts). Off by default.
+const closeForwarded = liveHubEnabled() ? forwardToLiveHub(httpServer, config.SOCKET_PATH, logger) : null;
+if (liveHubEnabled()) onPartyMemberRemoved((_io, partyId, userId) => tellPartyRemoved(partyId, userId, logger));
 
 // Opt-in Redis backplane (REDIS_URL); in-memory adapter otherwise. Awaited before listen().
 const adapterReady = attachRedisAdapter(io, logger);
@@ -373,6 +389,7 @@ function shutdown(signal: string): void {
     CASINO_SHUTDOWN_REFUNDS.map(([game, run]) => refundCasino(game, run)),
   ).then(() => closeCasinoTableStore());
 
+  closeForwarded?.();
   io.close(() => {
     logger.info({ event: 'sockets_closed' });
   });
@@ -417,9 +434,12 @@ void adapterReady.then(() => restoreCasinoTables(io)).then(() => httpServer.list
 // it runs after `listen` and never fails the boot, because every other feature
 // on this hub must not wait on (or die with) a database that is briefly away.
 // Whatever it misses is swept on the next start.
-reconcileOrphanedGroupCalls(bootedAt).catch((err: unknown) => {
-  logger.warn({ event: 'group_call_orphan_reconciliation_failed', error: String(err) });
-});
+// With the Rust live hub on, the open rooms are its own: it sweeps at its start, and this process would close them.
+if (!liveHubEnabled()) {
+  reconcileOrphanedGroupCalls(bootedAt).catch((err: unknown) => {
+    logger.warn({ event: 'group_call_orphan_reconciliation_failed', error: String(err) });
+  });
+}
 
 // Community removals happen in the web tier, which cannot reach this process;
 // this is how a removed member leaves the community's voice room.
