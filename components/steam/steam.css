@@ -813,6 +813,78 @@ html[dir='rtl'] .stm-shelf-head::after {
   fill: currentColor;
 }
 
+/* A game to download: the green button, and at its end the drop-down with the systems it is made for. */
+.stm-get {
+  display: inline-flex;
+  gap: 1px;
+  max-width: 100%;
+}
+.stm-get svg {
+  fill: none;
+}
+.stm-get-go {
+  padding: 0 24px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.stm-get-menu {
+  display: flex;
+}
+/* As wide before the browser has named its system as after. */
+.stm-get-menu > summary {
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-width: 124px;
+  padding: 0 14px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background: var(--stm-green-end);
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.stm-get-menu > summary:hover,
+.stm-get-menu[open] > summary {
+  background: var(--stm-green-hover-end);
+}
+.stm-get-menu > summary svg {
+  transition: rotate var(--stm-dur) var(--stm-ease);
+}
+.stm-get-menu[open] > summary svg {
+  rotate: 180deg;
+}
+.stm-get-menu > .stm-collmenu-panel {
+  inset-inline: auto 0;
+  box-sizing: border-box;
+  width: 200px;
+  margin: 0;
+  list-style: none;
+}
+.stm-get-menu .stm-collmenu-row {
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--stm-radius);
+  font-size: 15px;
+}
+.stm-get-menu .stm-collmenu-row:hover {
+  background: var(--stm-blue-ink);
+  color: var(--stm-bright);
+}
+.stm-get-menu .stm-collmenu-row[aria-current] {
+  color: var(--stm-bright);
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .stm-get {
+    width: 100%;
+  }
+  .stm-get-go {
+    flex: 1;
+    padding: 0 12px;
+  }
+}
+
 /* ─── Phones: the list is the page, a title replaces it ───────────────────── */
 
 @media (max-width: 767px) {

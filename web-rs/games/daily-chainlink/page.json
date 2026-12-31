@@ -1,19 +1,29 @@
 {
-  "ground": "var(--site-bg)",
-  "ink": "var(--site-text)",
-  "path": "/daily/chainlink",
-  "feature": "daily-puzzles",
-  "namespaces": [
-    "c-daily-puzzles",
-    "daily-stats",
-    "daily-following",
-    "puzzle-reports",
-    "fix-notices",
-    "errors",
-    "c-ui"
-  ],
-  "head": {
-    "title": "Chainlink | Daily Puzzles | RMH Studios",
-    "description": "Link the words together in today's daily Chainlink puzzle."
-  }
+  "ground": "var(--site-bg, #efeeea)",
+  "ink": "var(--site-text, #0f1012)",
+  "app": {
+    "path": "/daily/chainlink",
+    "namespaces": [
+      "c-daily-puzzles",
+      "daily-stats",
+      "daily-following",
+      "puzzle-reports",
+      "fix-notices",
+      "errors",
+      "c-ui"
+    ],
+    "kind": "game",
+    "back": "/daily"
+  },
+  "listed": "daily-puzzles",
+  "layout": true,
+  "pages": [
+    {
+      "path": "/daily/chainlink",
+      "head": {
+        "title": "Chainlink | Daily Puzzles | RMH Studios",
+        "description": "Link the words together in today's daily Chainlink puzzle."
+      }
+    }
+  ]
 }

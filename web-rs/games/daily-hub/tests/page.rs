@@ -38,7 +38,7 @@ fn a_visitor_sees_what_the_device_has_done() {
         "🧩 RMH Daily Puzzles #290 — 2/7\n\n🔦✅ 🔍✅ 🌈⬜ 🎭⬜ 🔗⬜ 🤥⬜ 🔮⬜\n🔥 1 · 🏆 150 pts\n\nhttps://rmhstudios.com/daily"
     );
     stage.press(&Msg::Share);
-    assert_eq!(stage.copied.as_deref(), Some(stage.game.share_text().as_str()));
+    assert_eq!(stage.copied.last().map(String::as_str), Some(stage.game.share_text().as_str()));
     stage.press(&Msg::Filter(Filter::Done));
     assert!(!stage.html.contains("href=\"/daily/spectrum\""));
     stage.key("2");
@@ -69,7 +69,7 @@ fn a_member_gets_the_servers_runs_and_numbers() {
 
 #[test]
 fn the_mutator_tab() {
-    let mut stage = Stage::<Hub>::new(Start::with(None, &[]).asked("tab=mutator"));
+    let mut stage = Stage::<Hub>::new(Start::with(None, &[]).at("?tab=mutator"));
     let body = json!({ "mutator": { "day": "2027-01-15", "gameId": "dream-rift", "seed": 1, "modifier": { "id": "x", "label": "Hard" } }, "board": [{ "rank": 1, "score": 12000, "isMe": false, "user": { "name": "Ada", "handle": "ada" } }], "mine": null });
     assert!(stage.answer("/api/arcade/daily", 200, body));
     for part in ["Dream Rift", "Hard", "12,000", "href=\"/login\""] {

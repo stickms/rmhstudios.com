@@ -11,7 +11,8 @@ serde.workspace = true
 
 # To build the tables and to test. In the browser it is `json`.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-serde_json.workspace = true
+# Tables are read to the bit: a price of 1.9e24 is not 1.8999999999999998e24.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 live = { path = "../../crates/live" }
@@ -24,6 +25,11 @@ version = "0.3"
 features = [
     "AbortController",
     "AbortSignal",
+    "AnalyserNode",
+    "FormData",
+    "Gamepad",
+    "GamepadButton",
+    "HtmlFormElement",
     "AddEventListenerOptions",
     "AudioBuffer",
     "AudioBufferSourceNode",
@@ -40,7 +46,6 @@ features = [
     "CanvasRenderingContext2d",
     "DomRect",
     "BlobPropertyBag",
-    "Clipboard",
     "CssStyleDeclaration",
     "CustomEvent",
     "Document",
@@ -52,14 +57,19 @@ features = [
     "FocusOptions",
     "GainNode",
     "Headers",
+    "History",
+    "HtmlAudioElement",
     "HtmlCanvasElement",
     "HtmlDocument",
     "HtmlElement",
     "HtmlInputElement",
     "HtmlTextAreaElement",
+    "HtmlOptionElement",
     "HtmlSelectElement",
+    "HtmlMediaElement",
     "KeyboardEvent",
     "Location",
+    "MouseEvent",
     "Navigator",
     "Node",
     "NodeList",
@@ -73,11 +83,11 @@ features = [
     "ReadableStreamDefaultReader",
     "RequestInit",
     "Response",
-    "ScrollIntoViewOptions",
-    "ScrollLogicalPosition",
     "Storage",
+    "Url",
     "VisibilityState",
     "Window",
+    "Worker",
 ]
 
 [lints]

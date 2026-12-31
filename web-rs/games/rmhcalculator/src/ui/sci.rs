@@ -784,7 +784,7 @@ fn keypad(s: &Scientific) -> Html {
     let pad = keys::PAD;
     let asked = "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Ctrl+Home Ctrl+End Backspace *";
     html! {
-        div class="rmhcalc-keys" dir="ltr" data-keep-focus="" data-size=(act(&up(Msg::Keys("$value".into())))) {
+        div class="rmhcalc-keys" dir="ltr" data-keep-focus="" data-measure=(act(&up(Msg::Keys("$value".into())))) {
             div role="toolbar" aria-label=(t.s("keys-functions", "Functions")) class="rmhcalc-keys__fn"
                 data-second=[s.second.then_some("")] data-keys=(asked) data-onkey=(act(&up(Msg::Toolbar(true, "$value".into()))))
                 style={ "--areas-wide:" (keys::areas(pad.fn_wide)) ";--areas-narrow:" (keys::areas(pad.fn_narrow)) } {

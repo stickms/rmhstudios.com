@@ -2,7 +2,10 @@
 
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
-use web_sys::{AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, Node, Window};
+use web_sys::{
+    AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, HtmlOptionElement,
+    HtmlSelectElement, HtmlTextAreaElement, Node, Window,
+};
 
 use crate::diff::Page;
 
@@ -72,20 +75,27 @@ impl Page for Real {
         let on: &Element = on.unchecked_ref();
         let _ = on.set_attribute(name, value);
         // A field shows what it holds, which its attribute only began.
-        if name == "data-value" {
-            if let Some(field) = on.dyn_ref::<web_sys::HtmlTextAreaElement>() {
-                if field.value() != value {
-                    field.set_value(value);
-                }
-            } else if let Some(field) = on.dyn_ref::<web_sys::HtmlSelectElement>() {
-                field.set_value(value);
-            }
-        }
         if let Some(field) = on.dyn_ref::<HtmlInputElement>() {
             match name {
                 "value" if field.value() != value => field.set_value(value),
                 "checked" => field.set_checked(true),
                 _ => {}
+            }
+        }
+        // What the reader picked is the list's own; a new pick from the game has to be set on it.
+        if name == "selected"
+            && let Some(option) = on.dyn_ref::<HtmlOptionElement>()
+        {
+            option.set_selected(true);
+        }
+        // What a text area or a list holds is no attribute of it: `data-value` says it.
+        if name == "data-value" {
+            if let Some(field) = on.dyn_ref::<HtmlTextAreaElement>() {
+                if field.value() != value {
+                    field.set_value(value);
+                }
+            } else if let Some(field) = on.dyn_ref::<HtmlSelectElement>() {
+                field.set_value(value);
             }
         }
     }

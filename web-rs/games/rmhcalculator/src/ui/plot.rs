@@ -342,7 +342,7 @@ impl Plot {
                     div class="rmhcalc-plot__area" role="application" aria-roledescription=(c.s("graph-role", "graph"))
                         aria-label=(t.with("graph-aria", "Graph of {{fns}}", &[("fns", &names)]))
                         aria-describedby="rmhcalc-plot-keys" tabindex="0"
-                        data-size=(act(&up(Msg::Size("$value".into()))))
+                        data-measure=(act(&up(Msg::Size("$value".into()))))
                         data-pointer=(act(&up(Msg::Pointer("$value".into()))))
                         data-keys="ArrowLeft ArrowRight ArrowUp ArrowDown PageUp PageDown Home End"
                         data-onkey=(act(&up(Msg::Key("$value".into())))) {

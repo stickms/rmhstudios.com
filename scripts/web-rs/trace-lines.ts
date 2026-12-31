@@ -3,7 +3,7 @@
 export type Trace = (seed: number) => Generator<[act: unknown, state: unknown] | [start: unknown]>;
 
 /** As serde_json writes a value: keys in order, nothing that is undefined. */
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   const entries = Object.entries(value).filter(([, v]) => v !== undefined);
@@ -12,7 +12,7 @@ function canonical(value: unknown): string {
 }
 
 /** FNV-1a over UTF-8. */
-function hash(text: string): number {
+export function hash(text: string): number {
   let h = 0x811c9dc5;
   for (const byte of Buffer.from(text)) h = Math.imul(h ^ byte, 0x01000193);
   return h >>> 0;

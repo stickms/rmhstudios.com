@@ -16,6 +16,7 @@ mod pictures;
 mod play;
 mod proxy;
 mod refusal;
+mod share;
 mod standalone;
 mod visitor;
 
@@ -119,10 +120,8 @@ impl Site {
             response.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to).ok()?);
             return Some(response);
         }
-        let game = self.documents.games.find(request.uri().path(), request.uri().query());
-        let game = game.filter(|game| visitor.session || !game.members);
-        if let Some(game) = game {
-            return self.game(request, game, &visitor).await;
+        if let Some(found) = self.documents.games.find(request.uri().path(), request.uri().query()) {
+            return self.game(request, found, &visitor).await;
         }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
         if page.visitors_only && visitor.session {
@@ -139,17 +138,23 @@ impl Site {
     async fn game(
         &self,
         request: &Request<Incoming>,
-        game: &play::Game,
+        found: play::Found<'_>,
         visitor: &Visitor<'_>,
     ) -> Option<Response<Body>> {
         let started = Instant::now();
         let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
-        // A session that is no longer good is a visitor's.
-        if game.members && viewer.as_ref().is_none_or(|viewer| viewer.user.is_none()) {
+        // A page for members: Node says where anybody else goes.
+        if found.members && viewer.as_ref().is_none_or(|viewer| viewer.user.is_none()) {
             return None;
         }
+        // A shared link's head is made of what the link shows now. With no answer, Node draws the page.
+        let path = request.uri().path();
+        let head = match found.share {
+            Some(share) => share.head(path, found.head, &self.app, request.headers()).await?,
+            None => found.head.into(),
+        };
         let mut response = Response::new(Either::Left(Full::default()));
-        whole(&mut response, self.documents.game(game, visitor.language(), viewer.as_ref()));
+        whole(&mut response, self.documents.game(&found, &head, path, visitor.language(), viewer.as_ref()));
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);
         Some(response)
     }

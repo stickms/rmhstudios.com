@@ -1,12 +1,10 @@
-//! What a page of forms needs beyond a press: a field written into at its caret, keys and a pointer on one element, an
-//! element's size, a list that stays at its end, and an answer that comes in pieces.
+//! What a page of forms needs beyond a press: a field written into at its caret, a pointer on one element, an element's
+//! size, a list that stays at its end, and an answer that comes in pieces.
 //!
 //! | Attribute | What it does |
 //! | --- | --- |
-//! | `data-value` | on a `textarea` or `select`: what it holds. Typing changes a field, its markup does not |
-//! | `data-keys="Enter *"` with `data-onkey` | those keys, pressed inside, are the game's (`*`: any that types) |
 //! | `data-pointer` | `"$value"` is `kind,x,y,pointer,buttons` for `move`, `down`, `leave`, `focus`, `blur` |
-//! | `data-size` | `"$value"` is `width,height,window,font,still` when the element is drawn and when it changes; `font` of its `[data-font]` |
+//! | `data-measure` | `"$value"` is `width,height,window,font,still` when the element is drawn and when it changes; `font` of its `[data-font]` |
 //! | `data-stick` | stays scrolled to its end, if it was there |
 //! | `data-caret` | on a field: `"$value"` is where its caret is (UTF-16 units), after a press or a key |
 //! | `data-keep-focus` | a press here leaves the keyboard where it is |
@@ -17,8 +15,8 @@ use std::rc::Rc;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{
-    AbortController, Element, Event, Headers, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
-    ReadableStreamDefaultReader, RequestInit, Response, ScrollIntoViewOptions, ScrollLogicalPosition,
+    AbortController, Element, Event, Headers, HtmlTextAreaElement, PointerEvent, ReadableStreamDefaultReader,
+    RequestInit, Response,
 };
 
 use super::Stage;
@@ -97,18 +95,6 @@ pub(super) fn edit(into: &str, edit: &Edit, focus: bool) -> Option<String> {
     Some(now)
 }
 
-/// Brings an element into view, by the shortest way.
-pub(super) fn reveal(found: &str) {
-    let found = found.to_owned();
-    after(0.0, move || {
-        if let Some(el) = selector(&found) {
-            let how = ScrollIntoViewOptions::new();
-            how.set_block(ScrollLogicalPosition::Nearest);
-            el.scroll_into_view_with_scroll_into_view_options(&how);
-        }
-    });
-}
-
 impl Kept {
     pub(super) fn stop(&self, slot: u8) {
         self.streams.borrow_mut().retain(|(of, abort)| {
@@ -177,9 +163,9 @@ async fn read(path: &str, body: &str, signal: &web_sys::AbortSignal, tell: &impl
     Ok(())
 }
 
-/// Sends the sizes of `[data-size]` elements that are new or have changed.
+/// Sends the sizes of `[data-measure]` elements that are new or have changed.
 pub(super) fn measure<G: Game>(stage: &Rc<Stage<G>>) {
-    let found = all(&stage.root, "[data-size]");
+    let found = all(&stage.root, "[data-measure]");
     stage.field.sizes.borrow_mut().retain(|(el, _)| el.is_connected());
     if found.is_empty() {
         return;
@@ -210,7 +196,7 @@ pub(super) fn measure<G: Game>(stage: &Rc<Stage<G>>) {
                     }
                 }
             };
-            if !known && let Some(msg) = said(&el, "data-size", &size) {
+            if !known && let Some(msg) = said(&el, "data-measure", &size) {
                 stage.send(msg);
             }
         }
@@ -224,30 +210,6 @@ fn said<M: serde::de::DeserializeOwned>(el: &Element, attribute: &str, value: &s
 
 fn closest(event: &Event, selector: &str) -> Option<Element> {
     event.target()?.dyn_into::<Element>().ok()?.closest(selector).ok()?
-}
-
-/// A key that `[data-keys]` around the pressed place asks for. True when it was one.
-pub(super) fn key<G: Game>(stage: &Rc<Stage<G>>, event: &KeyboardEvent) -> bool {
-    if event.default_prevented() || event.meta_key() || event.alt_key() || event.is_composing() {
-        return false;
-    }
-    let Some(el) = closest(event, "[data-keys]") else { return false };
-    let mut key = event.key();
-    if key == "Enter" && event.shift_key() {
-        return false;
-    }
-    if event.ctrl_key() {
-        key = ["Ctrl+", &key].concat();
-    }
-    let asked = el.get_attribute("data-keys").unwrap_or_default();
-    let types = key.chars().count() == 1 && key != " ";
-    if !asked.split(' ').any(|one| one == key || one == "*" && types) {
-        return false;
-    }
-    let Some(msg) = said(&el, "data-onkey", &key) else { return false };
-    event.prevent_default();
-    stage.send(msg);
-    true
 }
 
 pub(super) fn listen<G: Game>(stage: &Rc<Stage<G>>) {

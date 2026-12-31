@@ -31,9 +31,6 @@
    ========================================================================== */
 @import 'tailwindcss';
 @import './globals.css';
-/* Each game in Rust has a sheet of its own (docs/rust-games.md). Said here and not in globals.css, which a game's sheet
-   may import with its own `@source './src'`. */
-@source not "../web-rs/games";
 @import './styles/steel-rules.css';
 
 /* Build output (redesign B1): the island build writes dist-islands/ before this sheet builds.

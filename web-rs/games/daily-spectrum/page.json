@@ -1,19 +1,29 @@
 {
-  "ground": "var(--site-bg)",
-  "ink": "var(--site-text)",
-  "path": "/daily/spectrum",
-  "feature": "daily-puzzles",
-  "namespaces": [
-    "c-daily-puzzles",
-    "daily-stats",
-    "daily-following",
-    "puzzle-reports",
-    "fix-notices",
-    "errors",
-    "c-ui"
-  ],
-  "head": {
-    "title": "Spectrum | Daily Puzzles | RMH Studios",
-    "description": "Place the clue on the spectrum in today's daily Spectrum puzzle."
-  }
+  "ground": "var(--site-bg, #efeeea)",
+  "ink": "var(--site-text, #0f1012)",
+  "app": {
+    "path": "/daily/spectrum",
+    "namespaces": [
+      "c-daily-puzzles",
+      "daily-stats",
+      "daily-following",
+      "puzzle-reports",
+      "fix-notices",
+      "errors",
+      "c-ui"
+    ],
+    "kind": "game",
+    "back": "/daily"
+  },
+  "listed": "daily-puzzles",
+  "layout": true,
+  "pages": [
+    {
+      "path": "/daily/spectrum",
+      "head": {
+        "title": "Spectrum | Daily Puzzles | RMH Studios",
+        "description": "Place the clue on the spectrum in today's daily Spectrum puzzle."
+      }
+    }
+  ]
 }

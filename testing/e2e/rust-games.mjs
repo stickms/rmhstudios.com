@@ -29,11 +29,26 @@ const games = readdirSync(GAMES)
   .map((id) => {
     const own = JSON.parse(readFileSync(new URL(`${id}/page.json`, GAMES), 'utf8'));
     const manifest = () => readFileSync(new URL(`../../features/${id}/feature.ts`, import.meta.url), 'utf8');
-    const path = own.path ?? /basePath: '([^']+)'/.exec(manifest())[1];
-    // The way back: the page above for one under another, else the library. A ground the theme gives has no colour
-    // to hold the frames to.
-    const home = path.lastIndexOf('/') > 0 ? path.slice(0, path.lastIndexOf('/')) : '/games';
-    return { id, path, home, members: own.members ?? false, ground: own.ground.startsWith('var(') ? null : own.ground };
+    const path = own.app?.path ?? /basePath: '([^']+)'/.exec(manifest())[1];
+    // Its other addresses, but for those that name something. One that waits is React's until then, or is drawn all the
+    // same to work on it (`WEB_RS_WAITING=1`, scripts/web-rs/play.ts).
+    const waits = (page) => page.waits && process.env.WEB_RS_WAITING !== '1';
+    const pages = own.pages ?? [];
+    const more = pages.filter((page) => !waits(page) && !page.react && page.path !== path && !page.path.includes('$'));
+    return {
+      id,
+      path,
+      more: more.map((page) => page.path),
+      // A ground the reader's theme gives is no one colour.
+      ground: own.ground.startsWith('#') ? own.ground : null,
+      back: own.app?.back ?? '/games',
+      members: own.members ?? false,
+      waits: pages.some((page) => page.path === path && waits(page)),
+    };
+  })
+  .filter((game) => {
+    if (game.waits) console.log(`     ${game.id} waits: WEB_RS_WAITING=1 opens it`);
+    return !game.waits;
   });
 const SIZES = [
   { width: 1280, height: 800 },
@@ -70,10 +85,11 @@ async function signIn(who) {
   throw new Error('could not sign in; the site has to allow sign-up with an email address');
 }
 
-/** What says something about this machine and not about a game. Firefox also calls it an error that a page it hides
- *  makes no transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). */
+/** What says something about this machine and not about a game: the files of Team Fortress 2 itself, its items' pictures
+ *  and models among them, are there only after a sync. Firefox also calls it an error that a page it hides makes no
+ *  transition, and that what a page still loaded was thrown away with it (NS_BINDING_ABORTED). */
 const OUTSIDE =
-  /\/api\/rum|\/socket\.io\/|status-ws|\/api\/status|ERR_NAME_NOT_RESOLVED|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850/;
+  /\/api\/rum|\/api\/tf2-hud\/base\/manifest\.json|\/socket\.io\/|status-ws|\/rmh(box|tube)-ws\/|\/api\/status|ERR_NAME_NOT_RESOLVED|\/vendor\/demucs\/|\/api\/client-error|\/images\/_variants\/|Skipped ViewTransition|JSHandle@object|Navigated away from page|status=2152398850|\/api\/tf2-loadout\/(icons|models)\//;
 
 async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } = {}) {
   const context = await browser.newContext({ viewport: size, serviceWorkers: 'block' });
@@ -116,16 +132,18 @@ async function open(browser, { size = SIZES[0], cookies = [], language = 'en' } 
 const started = (page) => page.waitForSelector('#play[data-started]', { state: 'attached', timeout: 8000 });
 const rgb = (hex) => hex && `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
-async function page(browser, game, size, who, cookies) {
+async function page(browser, game, size, who, cookies, path = game.path) {
   const { context, page, wrong } = await open(browser, { size, cookies });
   try {
-    const answer = await page.goto(BASE + game.path);
+    const answer = await page.goto(BASE + path);
     if (!answer.headers()['server-timing']?.startsWith('rust')) wrong.push('React answered');
     await started(page);
     await page.waitForLoadState('networkidle');
+    // A game with a scene builds it first; what is missing is said below.
+    await page.waitForSelector(wayOut(game.back), { state: 'attached', timeout: 8000 }).catch(() => {});
     wrong.push(
       ...(await page.evaluate(
-        ([ground, home]) => {
+        ([ground, back, way]) => {
           const out = [];
           if (document.getElementById('play-wait')) out.push('the loading frame is still there');
           if (document.querySelector('link[rel=stylesheet],[data-rmh-css],[data-rmh-site],[data-rmh-planet]'))
@@ -135,15 +153,18 @@ async function page(browser, game, size, who, cookies) {
           const over = document.documentElement.scrollWidth - innerWidth;
           if (over > 0) out.push(`${over}px wider than the window`);
           for (const control of document.querySelectorAll('button,a[href],input,select')) {
+            // A file field that a button presses is nobody's to find.
+            if (control.closest('[aria-hidden=true],[hidden]')) continue;
             const says = control.getAttribute('aria-label') || control.textContent.trim() || control.title;
             if (!says && !control.labels?.length) out.push(`no name: ${control.outerHTML.slice(0, 120)}`);
           }
-          if (!document.querySelector(`#play a[href="${home}"], #play a[href^="${home}?"]`))
-            out.push(`no way back to ${home}`);
-          for (const img of document.images) if (img.complete && !img.naturalWidth) out.push(`broken: ${img.src}`);
+          if (back && !document.querySelector(way)) out.push(`no way back to ${back}`);
+          // One with `data-gone` has given its place to something else.
+          for (const img of document.images)
+            if (img.complete && !img.naturalWidth && !('gone' in img.dataset)) out.push(`broken: ${img.src}`);
           return out;
         },
-        [rgb(game.ground), game.home],
+        [rgb(game.ground), path === game.path && game.back, wayOut(game.back)],
       )),
     );
   } catch (error) {
@@ -151,11 +172,11 @@ async function page(browser, game, size, who, cookies) {
   } finally {
     await context.close();
   }
-  say(`${game.id}, ${who}, ${size.width}`, wrong);
+  say(`${game.id}${path === game.path ? '' : ` ${path}`}, ${who}, ${size.width}`, wrong);
 }
 
 async function arabic(browser, game, cookies) {
-  const { context, page, wrong } = await open(browser, { cookies, language: 'ar', size: SIZES[1] });
+  const { context, page, wrong } = await open(browser, { language: 'ar', size: SIZES[1], cookies });
   await page.goto(BASE + game.path);
   await started(page).catch(() => wrong.push('it does not start'));
   const [dir, over] = await page.evaluate(() => [
@@ -167,6 +188,22 @@ async function arabic(browser, game, cookies) {
   await context.close();
   say(`${game.id}, in Arabic`, wrong);
 }
+
+/** Node sends a visitor of a page for members to sign in. */
+async function turnedAway(browser, game) {
+  const { context, page, wrong } = await open(browser);
+  await page.goto(BASE + game.path).catch((error) => wrong.push(String(error).split('\n')[0]));
+  const { pathname } = new URL(page.url());
+  await context.close();
+  // The page it leads to is the site's, with its own concerns.
+  say(
+    `${game.id}, a visitor is asked to sign in`,
+    pathname === '/login' ? [] : [`a visitor is at ${pathname}`, ...wrong],
+  );
+}
+
+/** The way out: a link, or the button of a game whose engine only a new document gives back. */
+const wayOut = (back) => `#play a[href="${back}"], #play a[href^="${back}?"], #play [data-leave]`;
 
 /** From the library to the game, back by the browser, and there again by the game's own link. */
 async function moves(browser, game, cookies) {
@@ -196,18 +233,16 @@ async function moves(browser, game, cookies) {
     if (await page.$('#play')) wrong.push('back shows the game');
     await page.goForward();
     await started(page);
-    // A page under another game's page leads back there, which the checks of that one cover.
-    if (game.home !== '/games') {
-      await context.close();
-      say(`${game.id}, to it and back`, wrong);
-      return;
-    }
-    await page.locator('#play a[href="/games"], #play a[href^="/games?"]').first().click();
-    await page.waitForURL(/\/games(\?.*)?$/);
-    await page.waitForSelector('main h1');
+    if (!game.back) return void (await context.close(), say(`${game.id}, to it and back`, wrong));
+    await page.locator(wayOut(game.back)).first().click();
+    // /apps is a part of the library now, and sends there.
+    await page.waitForURL(({ pathname }) => pathname === game.back || pathname === '/games');
+    // The page above may be drawn by Rust too, with no landmark of the site's (/daily).
+    if (!(await page.$('#play'))) await page.waitForSelector('main h1');
     await page.waitForTimeout(400);
     const dark = await page.evaluate((ground) => window.__frames.find((f) => f.ground === ground), rgb(game.ground));
-    if (dark) wrong.push("on the way out, a frame of the site had the game's ground");
+    // The page above one of the TF2 pages is a game's as well, on the same ground.
+    if (dark && !(await page.$('#play'))) wrong.push("on the way out, a frame of the site had the game's ground");
   } catch (error) {
     wrong.push(String(error).split('\n')[0]);
   }
@@ -249,15 +284,17 @@ for (const name of args.browser ? [args.browser] : ['chromium', 'firefox']) {
   console.log(`\n${name} ${browser.version()}`);
   const member = await signIn('games');
   for (const game of games) {
-    await Promise.all([
-      ...SIZES.flatMap((size) => [
-        // A visitor to a page for members is React's, which sends them to sign in.
-        ...(game.members ? [] : [page(browser, game, size, 'a visitor', [])]),
-        page(browser, game, size, 'a member', member),
-      ]),
-      arabic(browser, game, game.members ? member : []),
-    ]);
     const as = game.members ? member : [];
+    const both = (size, path) => [
+      ...(game.members ? [] : [page(browser, game, size, 'a visitor', [], path)]),
+      page(browser, game, size, 'a member', member, path),
+    ];
+    await Promise.all([
+      ...SIZES.flatMap((size) => both(size)),
+      ...(game.members ? [turnedAway(browser, game)] : []),
+      arabic(browser, game, as),
+    ]);
+    for (const path of game.more) await Promise.all(SIZES.flatMap((size) => both(size, path)));
     await Promise.all([moves(browser, game, as), failures(browser, game, as)]);
     const own = new URL(`${game.id}/e2e.mjs`, GAMES);
     if (existsSync(own)) {

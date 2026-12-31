@@ -106,7 +106,7 @@ fn the_solver_finishes_and_a_members_run_goes_up() {
 
 #[test]
 fn two_race_on_the_hub() {
-    let mut stage: Stage<Globeset> = Stage::new(Start::with(None, &[]).with_hub());
+    let mut stage: Stage<Globeset> = Stage::new(Start::with(None, &[]).hubbed());
     stage.press(&Msg::Tab(true));
     assert_eq!(stage.joined.as_deref(), Some("/socket/"));
     stage.hear(Live::Connected { again: false });

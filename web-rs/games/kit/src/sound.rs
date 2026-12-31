@@ -26,6 +26,12 @@ pub enum Filter {
     Low,
     High,
     Band,
+    /// A low-pass or band-pass whose frequency slides from the one given beside it to `to`, with its sharpness `q`.
+    Sweep {
+        low: bool,
+        to: f64,
+        q: f64,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]

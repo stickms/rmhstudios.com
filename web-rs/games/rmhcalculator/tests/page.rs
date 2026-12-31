@@ -72,7 +72,7 @@ fn an_answer_is_heard_piece_by_piece() {
     stage.press(&Msg::Sci(sci::Msg::Steps));
     stage.press(&Msg::Sci(sci::Msg::Copy));
     stage.wait(0.0);
-    assert_eq!(stage.copied.as_deref(), Some("0.15"));
+    assert_eq!(stage.copied.last().map(String::as_str), Some("0.15"));
     assert!(stage.html.contains("Copied to clipboard"));
     stage.wait(5_000.0);
     assert!(!stage.html.contains("Copied to clipboard"));
@@ -156,12 +156,15 @@ fn a_graph_is_plotted_saved_opened_and_deleted() {
 
 #[test]
 fn a_bad_domain_sends_nothing_and_a_link_waits_for_plot() {
-    let mut stage: Stage<App> = Stage::new(start(&[]).at("tab=graph&f=x%5E2&min=-5&max=5"));
+    let mut stage: Stage<App> = Stage::new(start(&[]).at("?tab=graph&f=x%5E2&min=-5&max=5"));
     assert_eq!(stage.game.mode, Mode::Graphing);
     assert!(stage.streams.is_empty() && stage.html.contains("shared with you"));
     stage.press(&Msg::Graph(graph::Msg::Copy));
     stage.wait(0.0);
-    assert_eq!(stage.copied.as_deref(), Some("https://rmhstudios.com/rmhcalculator?tab=graph&f=x%5E2&min=-5&max=5"));
+    assert_eq!(
+        stage.copied.last().map(String::as_str),
+        Some("https://rmhstudios.com/rmhcalculator?tab=graph&f=x%5E2&min=-5&max=5")
+    );
     stage.send(Msg::Graph(graph::Msg::XMax("-9".into())));
     stage.press(&Msg::Graph(graph::Msg::Plot));
     assert!(stage.streams.is_empty() && stage.html.contains("Enter a valid domain"));
@@ -169,7 +172,7 @@ fn a_bad_domain_sends_nothing_and_a_link_waits_for_plot() {
     stage.press(&Msg::Graph(graph::Msg::Plot));
     assert!(stage.streams[&GRAPH].1.ends_with(r#""domain":{"min":-5,"max":5}}"#));
 
-    let bad: Stage<App> = Stage::new(start(&[]).at("tab=graph&f=x&min=1"));
+    let bad: Stage<App> = Stage::new(start(&[]).at("?tab=graph&f=x&min=1"));
     assert!(bad.html.contains("could not be read"));
 }
 
