@@ -1,0 +1,7 @@
+- rideshare: POST /api/rideshare/rides, /rides/$id and /rides/$id/messages stay Node's: they send notifications, which the crate cannot yet.
+- rideshare: GET directions, geocode and reverse stay Node's: they call OSRM and Nominatim.
+- rideshare (as Node): a location heartbeat that races the trip's end can leave the point stored after Node cleared it; sync shows it to nobody outside that trip.
+- rideshare (as Node): two saves of a place at once can pass the limit of 12, as the count is not locked.
+- rideshare (as Node): rating tells a member who is no party whether a ride is completed (409 before 403), and fails with 500 when the driver has no driver row.
+- rideshare: NEVER COMPARED with Node. The Rust endpoints and testing/integration/rust-api/rideshare.ts only build (clippy clean); run `machine.sh api rideshare` before shipping, or set WEB_RS_API_OFF for them.
+- rideshare: at once requests (rating, location, saved places) are unproven, and scripts/web-rs/__tests__/rust-api.test.ts has not been run since its new test.

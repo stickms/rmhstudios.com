@@ -22,6 +22,7 @@ mod post;
 mod predictions;
 mod preferences;
 mod profile;
+mod rideshare;
 mod saved_replies;
 mod saves;
 mod search;
@@ -59,6 +60,7 @@ pub fn all() -> Vec<Endpoint> {
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
+        rideshare::endpoints(),
         saved_replies::endpoints(),
         saves::endpoints(),
         search::endpoints(),
