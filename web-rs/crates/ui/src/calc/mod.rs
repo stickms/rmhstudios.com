@@ -91,4 +91,6 @@ pub mod vitals;
 pub fn js_space(c: char) -> bool {
     (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
 }
+pub mod jam;
+pub mod speedrun;
 pub mod trade;

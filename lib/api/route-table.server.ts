@@ -1191,6 +1191,7 @@ import { route as r_lib_spaces_api_spaces_id_end } from '@/lib/spaces/api/spaces
 import { route as r_lib_spaces_api_spaces_id_start } from '@/lib/spaces/api/spaces.$id.start.server';
 import { route as r_lib_speedrun_api_speedrun_categories } from '@/lib/speedrun/api/speedrun.categories.server';
 import { route as r_lib_speedrun_api_speedrun_leaderboard } from '@/lib/speedrun/api/speedrun.leaderboard.server';
+import { route as r_lib_speedrun_api_speedrun_page } from '@/lib/speedrun/api/speedrun.page.server';
 import { route as r_lib_speedrun_api_speedrun_queue } from '@/lib/speedrun/api/speedrun.queue.server';
 import { route as r_lib_speedrun_api_speedrun_replays } from '@/lib/speedrun/api/speedrun.replays.server';
 import { route as r_lib_speedrun_api_speedrun_runs } from '@/lib/speedrun/api/speedrun.runs.server';
@@ -2636,6 +2637,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_spaces_api_spaces_id_start, // /api/spaces/$id/start
   r_lib_speedrun_api_speedrun_categories, // /api/speedrun/categories
   r_lib_speedrun_api_speedrun_leaderboard, // /api/speedrun/leaderboard
+  r_lib_speedrun_api_speedrun_page, // /api/speedrun/page
   r_lib_speedrun_api_speedrun_queue, // /api/speedrun/queue
   r_lib_speedrun_api_speedrun_replays, // /api/speedrun/replays
   r_lib_speedrun_api_speedrun_runs, // /api/speedrun/runs

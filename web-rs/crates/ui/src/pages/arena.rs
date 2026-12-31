@@ -1,11 +1,11 @@
 //! /compete and /wager/:id (`app/routes/_site/compete.tsx`, `components/{compete,wager}/`,
-//! `components/feed/{Ranked,Leaderboard}Column.tsx`): the arena. The speedrun boards are still React's, and so is a
-//! match for a member who shut themselves out of money games, who is shown until when.
+//! `components/feed/{Ranked,Leaderboard}Column.tsx`): the arena; the speedrun boards are `speedruns.rs`. A match for
+//! a member who shut themselves out of money games is React's, which shows until when.
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Answers, Drawn, Said, drawn};
+use super::{Answers, Drawn, Said, drawn, speedruns};
 use crate::address::{Address, segment};
 use crate::avatar::UserAvatar;
 use crate::calc::html::apart;
@@ -148,6 +148,7 @@ pub(super) fn asks(address: &Address) -> Vec<String> {
         "tournaments" if status(address) != "YOURS" => vec![["/api/tournaments?status=", status(address)].concat()],
         "wagers" => vec![["/api/wager?filter=", wager_view(address)].concat()],
         "leaderboard" => vec![["/api/leaderboards/players?scope=", scope(address)].concat()],
+        "speedruns" => speedruns::asks(address),
         "ranked" => vec![
             "/api/ranked".to_owned(),
             ["/api/ranked/", &segment(&ladder(address)), "/leaderboard?scope=season"].concat(),
@@ -171,15 +172,12 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let viewer = viewer();
     let signed_in = viewer.user.is_some();
     let tab = tab_of(address, viewer.risk_hidden);
-    // The speedrun boards are React's, and so is a friends' board a visitor typed the address of.
-    if tab == "speedruns" {
-        return None;
-    }
     // What `asks` asked was for the tab of the address: a member shut out of wagers is shown the ladders from React.
     if viewer.risk_hidden && address.query("tab") == Some("wagers") {
         return None;
     }
     let body = match tab {
+        "speedruns" => speedruns::section(answers, &viewer)?,
         "tournaments" => tournaments(address, answers, signed_in)?,
         "wagers" => wagers(address, answers, viewer.user.as_ref().map(|u| u.id.as_str()))?,
         "leaderboard" => players(address, answers, signed_in)?,
