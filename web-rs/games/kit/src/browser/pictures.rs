@@ -140,14 +140,8 @@ pub fn listen(root: &Element, send: impl Fn(String) + 'static) {
         }
         let Some((element, template)) = under(&event, "data-hover") else { return };
         let at = element.get_bounding_client_rect();
-        let numbers = [
-            f64::from(finger.client_x()),
-            f64::from(finger.client_y()),
-            at.left(),
-            at.top(),
-            at.right(),
-            at.bottom(),
-        ];
+        let numbers =
+            [f64::from(finger.client_x()), f64::from(finger.client_y()), at.left(), at.top(), at.right(), at.bottom()];
         let Some(numbers) = json::write(&numbers[..]) else { return };
         tell(template.replace("\"$hover\"", &numbers));
     });

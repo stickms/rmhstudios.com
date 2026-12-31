@@ -15,7 +15,7 @@ export default defineFeature({
     'lib/dunesday/api/dunesday.sync.$feedId.server.ts',
     'lib/dunesday/api/dunesday.sync.server.ts',
   ],
-  namespaces: ['c-dunesday'],
+  namespaces: ['c-dunesday', 'f-tools'],
   catalog: 'features/dunesday/catalog.ts',
   listed: true,
 });

@@ -46,8 +46,41 @@ mod js {
     pub fn by_id(id: &str) -> Option<JsValue> {
         call(&document(), "getElementById", &[id.into()]).filter(|v| !v.is_null())
     }
-    pub fn found(selector: &str) -> Option<JsValue> {
-        call(&document(), "querySelector", &[selector.into()]).filter(|v| !v.is_null())
+}
+
+/// Two things no attribute of the kit's says: a field with `data-caret` says `change` as the keys move its caret,
+/// which `data-change` then hears, and one with `data-pick` picks all of its text as the keyboard comes to it.
+pub fn watch_fields() {
+    #[cfg(target_arch = "wasm32")]
+    {
+        use wasm_bindgen::JsValue;
+        use wasm_bindgen::closure::Closure;
+        thread_local!(static WATCHING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+        if WATCHING.replace(true) {
+            return;
+        }
+        let marked = |event: &JsValue, mark: &str| {
+            let target = get(event, "target")?;
+            let carries = call(&target, "hasAttribute", &[mark.into()])?.as_bool()?;
+            carries.then_some(target)
+        };
+        let moved = Closure::<dyn FnMut(JsValue)>::new(move |event: JsValue| {
+            let Some(target) = marked(&event, "data-caret") else { return };
+            let options = js_sys::Object::new();
+            let _ = js_sys::Reflect::set(&options, &"bubbles".into(), &true.into());
+            let Some(class) = get(&window(), "Event") else { return };
+            let args = js_sys::Array::of2(&"change".into(), &options);
+            if let Ok(change) = js_sys::Reflect::construct(wasm_bindgen::JsCast::unchecked_ref::<js_sys::Function>(&class), &args) {
+                call(&target, "dispatchEvent", &[change]);
+            }
+        });
+        call(&window(), "addEventListener", &["keyup".into(), moved.into_js_value()]);
+        let came = Closure::<dyn FnMut(JsValue)>::new(move |event: JsValue| {
+            if let Some(target) = marked(&event, "data-pick") {
+                call(&target, "select", &[]);
+            }
+        });
+        call(&window(), "addEventListener", &["focusin".into(), came.into_js_value()]);
     }
 }
 
@@ -58,6 +91,17 @@ pub fn rect(id: &str) -> Option<[f64; 3]> {
         let r = call(&by_id(id)?, "getBoundingClientRect", &[])?;
         return Some([number(&r, "left")?, number(&r, "top")?, number(&r, "bottom")?]);
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = id;
+        None
+    }
+}
+
+/// How wide the element with this id is inside.
+pub fn width(id: &str) -> Option<f64> {
+    #[cfg(target_arch = "wasm32")]
+    return number(&by_id(id)?, "clientWidth");
     #[cfg(not(target_arch = "wasm32"))]
     {
         let _ = id;
@@ -106,7 +150,7 @@ pub fn paste_into(id: &str) {
             let _ = js_sys::Reflect::set(&options, &"bubbles".into(), &true.into());
             let Some(event) = get(&window(), "Event") else { return };
             let args = js_sys::Array::of2(&"input".into(), &options);
-            if let Ok(event) = js_sys::Reflect::construct(wasm_bindgen::JsCast::unchecked_ref(&event), &args) {
+            if let Ok(event) = js_sys::Reflect::construct(wasm_bindgen::JsCast::unchecked_ref::<js_sys::Function>(&event), &args) {
                 call(&field, "dispatchEvent", &[event]);
             }
         });
@@ -124,31 +168,37 @@ pub fn open_tab(url: &str) {
     let _ = url;
 }
 
-/// What a frame of this site shows. None while it shows nothing of ours, or cannot be read.
-pub struct Frame {
-    pub path: String,
-    pub title: String,
-    pub complete: bool,
+/// What a frame holds that it did not at the last look: the React component's `onLoad`.
+pub enum Frame {
+    /// Nothing new, or not loaded yet.
+    Waiting,
+    /// A page of this site has loaded.
+    Loaded { path: String, title: String },
+    /// Something that may not be read: another origin, after a redirect.
+    Elsewhere,
 }
 
-pub fn frame(id: &str) -> Option<Frame> {
+pub fn frame(id: &str) -> Frame {
     #[cfg(target_arch = "wasm32")]
     {
+        let Some(inside) = by_id(id).and_then(|f| get(&f, "contentWindow")) else { return Frame::Waiting };
         // Reading across origins throws, which `get` takes for nothing there.
-        let inside = get(&by_id(id)?, "contentWindow")?;
-        let at = get(&inside, "location")?;
-        if text(&at, "href")? == "about:blank" {
-            return None;
-        }
-        let path = [text(&at, "pathname")?, text(&at, "search")?, text(&at, "hash")?].concat();
-        let page = get(&inside, "document")?;
+        let Some(at) = get(&inside, "location") else { return Frame::Elsewhere };
+        let Some(href) = text(&at, "href") else { return Frame::Elsewhere };
+        let Some(page) = get(&inside, "document") else { return Frame::Elsewhere };
         let complete = text(&page, "readyState").is_some_and(|s| s == "complete");
-        return Some(Frame { path, title: text(&page, "title").unwrap_or_default(), complete });
+        if href == "about:blank" || !complete || get(&page, "__dsSeen").is_some() {
+            return Frame::Waiting;
+        }
+        let _ = js_sys::Reflect::set(&page, &"__dsSeen".into(), &true.into());
+        let part = |name| text(&at, name).unwrap_or_default();
+        let path = [part("pathname"), part("search"), part("hash")].concat();
+        return Frame::Loaded { path, title: text(&page, "title").unwrap_or_default() };
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
         let _ = id;
-        None
+        Frame::Waiting
     }
 }
 
@@ -192,7 +242,7 @@ pub fn url(input: &str, base: Option<&str>) -> Option<Url> {
         if let Some(base) = base {
             args.push(&base.into());
         }
-        let u = js_sys::Reflect::construct(class.unchecked_ref(), &args).ok()?;
+        let u = js_sys::Reflect::construct(class.unchecked_ref::<js_sys::Function>(), &args).ok()?;
         let of = |name| text(&u, name).unwrap_or_default();
         return Some(Url {
             protocol: of("protocol"),

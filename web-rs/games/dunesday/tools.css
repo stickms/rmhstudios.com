@@ -1,0 +1,21 @@
+/* What group 4's apps need besides the React page's sheets (docs/rust-dunesday.md). */
+
+/* The prompt stays at its end without a script: turned upside down, a box holds its scroll at the last line. */
+.ds-cmd .ds-cmd-scroll {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.ds-cmd .ds-cmd-page {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 100%;
+}
+.ds-cmd .ds-cmd-rest {
+  flex: 1;
+}
+
+/* A calculator and a list take the keyboard without a ring of their own, as the page's document listener did. */
+.ds-calc:focus {
+  outline: none;
+}

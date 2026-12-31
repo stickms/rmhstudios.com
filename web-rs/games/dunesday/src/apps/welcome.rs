@@ -37,22 +37,57 @@ impl App for Welcome {
         let t = at.t;
         let book = &at.desk.book;
         let tasks = [
-            (AppId::Planner, "planner", t.s("wc-plan", "Plan your marathon"),
-                t.s("wc-plan-text", "Pick a start date and a daily pace, or tell it when you must finish.")),
-            (AppId::Explorer, "folder-videos", t.s("wc-list", "Browse the watch list"),
-                t.s("wc-list-text", "Every film and show, by phase. Drag one to the Recycle Bin to skip it.")),
-            (AppId::Calendar, "calendar", t.s("wc-cal", "See your calendar"),
-                t.s("wc-cal-text", "Day by day until Dunesday, and an .ics file for your own calendar.")),
-            (AppId::Player, "player", t.s("wc-tonight", "Watch tonight"),
-                t.s("wc-tonight-text", "Tonight’s lineup in Media Player — tick titles off as you go.")),
-            (AppId::Messenger, "messenger", t.s("wc-ask", "Ask Messenger"),
-                t.s("wc-ask-text", "A spoiler-safe AI buddy that knows your plan and the movies.")),
-            (AppId::Sync, "sync", t.s("wc-sync", "Sync, calendar feed and Discord"),
-                t.s("wc-sync-text", "Keep devices in step, subscribe from Google or Apple Calendar, post to a channel.")),
-            (AppId::Personalize, "personalize", t.s("wc-personalize", "Personalize Dunesday 7"),
-                t.s("wc-personalize-text", "Wallpapers, glass colour, text size, contrast and motion.")),
-            (AppId::Solitaire, "solitaire", t.s("wc-games", "Take a break"),
-                t.s("wc-games-text", "Solitaire, Spider Solitaire and Minesweeper live in the Start menu.")),
+            (
+                AppId::Planner,
+                "planner",
+                t.s("wc-plan", "Plan your marathon"),
+                t.s("wc-plan-text", "Pick a start date and a daily pace, or tell it when you must finish."),
+            ),
+            (
+                AppId::Explorer,
+                "folder-videos",
+                t.s("wc-list", "Browse the watch list"),
+                t.s("wc-list-text", "Every film and show, by phase. Drag one to the Recycle Bin to skip it."),
+            ),
+            (
+                AppId::Calendar,
+                "calendar",
+                t.s("wc-cal", "See your calendar"),
+                t.s("wc-cal-text", "Day by day until Dunesday, and an .ics file for your own calendar."),
+            ),
+            (
+                AppId::Player,
+                "player",
+                t.s("wc-tonight", "Watch tonight"),
+                t.s("wc-tonight-text", "Tonight’s lineup in Media Player — tick titles off as you go."),
+            ),
+            (
+                AppId::Messenger,
+                "messenger",
+                t.s("wc-ask", "Ask Messenger"),
+                t.s("wc-ask-text", "A spoiler-safe AI buddy that knows your plan and the movies."),
+            ),
+            (
+                AppId::Sync,
+                "sync",
+                t.s("wc-sync", "Sync, calendar feed and Discord"),
+                t.s(
+                    "wc-sync-text",
+                    "Keep devices in step, subscribe from Google or Apple Calendar, post to a channel.",
+                ),
+            ),
+            (
+                AppId::Personalize,
+                "personalize",
+                t.s("wc-personalize", "Personalize Dunesday 7"),
+                t.s("wc-personalize-text", "Wallpapers, glass colour, text size, contrast and motion."),
+            ),
+            (
+                AppId::Solitaire,
+                "solitaire",
+                t.s("wc-games", "Take a break"),
+                t.s("wc-games-text", "Solitaire, Spider Solitaire and Minesweeper live in the Start menu."),
+            ),
         ];
         let name = at.desk.name();
         let pct = book.pct as u32;

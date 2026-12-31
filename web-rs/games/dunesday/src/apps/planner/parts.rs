@@ -23,7 +23,15 @@ pub fn fmt_day(day: &str, format: Format) -> String {
     dom::date_text(date::parse(day) as f64 * 86_400_000.0, &all)
 }
 
-pub fn group(id: &str, title: &str, icon: Option<Html>, extra: Option<Html>, class: &str, style: Option<&str>, body: Html) -> Html {
+pub fn group(
+    id: &str,
+    title: &str,
+    icon: Option<Html>,
+    extra: Option<Html>,
+    class: &str,
+    style: Option<&str>,
+    body: Html,
+) -> Html {
     html! {
         section class="ds-group7" aria-labelledby=(id) {
             div class="ds-group7-head" {
@@ -91,9 +99,9 @@ pub fn label(t: T, titles: &[Entry], entry: &PlanEntry) -> String {
         };
     }
     match entry.part {
-        Some([a, b]) => {
-            t.with("entry-part", "{{title}} · Part {{a}} of {{b}}", &[("title", &title), ("a", &a), ("b", &b)]).into_owned()
-        }
+        Some([a, b]) => t
+            .with("entry-part", "{{title}} · Part {{a}} of {{b}}", &[("title", &title), ("a", &a), ("b", &b)])
+            .into_owned(),
         None => title.to_owned(),
     }
 }

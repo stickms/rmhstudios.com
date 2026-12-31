@@ -57,9 +57,10 @@ No shared state: its own storage keys and `ctx.sfx`. Cards are dragged with `dat
 
 `os/apps/{PaintApp 3670, PhotosApp 1900, paint.css 744}`.
 
-Shared: `os.vfs` (opening, saving, the 3 MB quota), window titles and `closing`. The kit draws one `canvas data-canvas`
-for a page, and two Paint windows need more; a file from the reader's device is not in this branch's kit either
-(other port branches have forms with files). Both are kit work, in a commit of its own.
+Written: `apps/paint.rs` (with `paint/raster.rs`, which draws the picture itself, one pixel for one of CSS) and
+`apps/photos.rs`, pressed in `tests/pictures.rs`; no browser has run them. For them the kit has `Game::PICTURES`:
+`canvas data-pixels` (any number, filled from `Game::pixels` or `App::pixels`), `data-sized`, `data-wheel`,
+`data-pinch`, `data-hover`, and `Cx::picture` to read one. `data-drag-other` drags with the other button too.
 
 ### 4. Files, web and tools (about 6,000 lines)
 

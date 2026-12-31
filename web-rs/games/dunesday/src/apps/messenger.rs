@@ -167,7 +167,7 @@ impl App for Messenger {
 
     fn open(ctx: &mut Ctx<Msg>) -> Self {
         let mut app = Self::default();
-        ctx.focus(".ds-buddy-compose textarea");
+        ctx.focus(".ds-os-win--active .ds-buddy-compose textarea");
         if let Some(question) = ctx.param("ask") {
             app.ask(&question, ctx);
         }
@@ -302,8 +302,8 @@ impl Messenger {
         (self.pending, self.error) = (true, None);
         let json = vec![("content-type", "application/json".to_owned())];
         ctx.send_once("POST", "/api/dunesday/ask", Some(body), json, |a| Msg::Answered(a.status, a.text));
-        ctx.focus(".ds-buddy-end");
-        ctx.focus(".ds-buddy-compose textarea");
+        ctx.focus(".ds-os-win--active .ds-buddy-end");
+        ctx.focus(".ds-os-win--active .ds-buddy-compose textarea");
     }
 
     fn answered(&mut self, status: u16, text: &str, ctx: &mut Ctx<Msg>) {
@@ -328,8 +328,8 @@ impl Messenger {
         }
         // Only the window in front may move the keyboard.
         if ctx.desk.os.active == Some(ctx.win) {
-            ctx.focus(".ds-buddy-end");
-            ctx.focus(".ds-buddy-compose textarea");
+            ctx.focus(".ds-os-win--active .ds-buddy-end");
+            ctx.focus(".ds-os-win--active .ds-buddy-compose textarea");
         }
     }
 }

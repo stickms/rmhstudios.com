@@ -398,9 +398,8 @@ impl Photos {
     }
 
     fn valid(&self, desk: &Desk) -> bool {
-        self.node(desk).is_some_and(|n| {
-            n.kind == Kind::File && n.content.as_deref().is_some_and(|c| c.starts_with("data:image/"))
-        })
+        self.node(desk)
+            .is_some_and(|n| n.kind == Kind::File && n.content.as_deref().is_some_and(|c| c.starts_with("data:image/")))
     }
 
     /// The pictures of the same folder, in its order.

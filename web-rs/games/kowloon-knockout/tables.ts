@@ -18,8 +18,15 @@ const short = <T>(value: T): T =>
 
 export default {
   tables: {
-    fighters: ALL_FIGHTERS.map((id) => ({ id, stats: CLASS_STATS[id], ...CLASS_DISPLAY[id] })),
-    punches: Object.values(PUNCH_DEFS).map((def) => ({ ...def, commit: PUNCH_COMMIT_FRAMES[def.type] })),
+    fighters: ALL_FIGHTERS.map((id) => ({
+      id,
+      stats: CLASS_STATS[id],
+      ...CLASS_DISPLAY[id],
+    })),
+    punches: Object.values(PUNCH_DEFS).map((def) => ({
+      ...def,
+      commit: PUNCH_COMMIT_FRAMES[def.type],
+    })),
     // In the order they are listed: the game sorts them longest first.
     combos: COMBO_DEFS,
     // `tf2`: the class body R2 must hold. `sources`: else one of these `[game, mdl]`.
@@ -42,7 +49,10 @@ export default {
         key,
         ...CLIPS[key],
         duration,
-        frames: frames.map((frame) => ({ t: frame.t, pose: mergePose(base, frame.pose) })),
+        frames: frames.map((frame) => ({
+          t: frame.t,
+          pose: mergePose(base, frame.pose),
+        })),
       };
     }),
     glyphs: GLYPHS,

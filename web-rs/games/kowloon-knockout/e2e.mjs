@@ -12,12 +12,19 @@ async function colours(page) {
     const flat = new OffscreenCanvas(64, 40).getContext('2d');
     flat.drawImage(image, 0, 0, 64, 40);
     const { data } = flat.getImageData(0, 0, 64, 40);
-    return new Set(Array.from({ length: 64 * 40 }, (_, i) => `${data[i * 4] >> 3},${data[i * 4 + 1] >> 3},${data[i * 4 + 2] >> 3}`)).size;
+    return new Set(
+      Array.from({ length: 64 * 40 }, (_, i) => `${data[i * 4] >> 3},${data[i * 4 + 1] >> 3},${data[i * 4 + 2] >> 3}`),
+    ).size;
   }, picture);
 }
 
 export default {
-  async 'the menu, the choosing screen and a match are drawn, and nameplates stand over the fighters'({ page, base, game, wrong }) {
+  async 'the menu, the choosing screen and a match are drawn, and nameplates stand over the fighters'({
+    page,
+    base,
+    game,
+    wrong,
+  }) {
     await page.goto(base + game.path);
     await button(page, 'FIGHT').waitFor();
     await page.locator('canvas[data-ready=true]').waitFor();

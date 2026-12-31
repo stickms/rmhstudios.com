@@ -134,8 +134,23 @@ pub fn ext(name: &str) -> String {
     }
 }
 
+/// A small letter of Latin without its accent.
+fn plain(c: char) -> char {
+    match c {
+        'à'..='å' => 'a',
+        'ç' => 'c',
+        'è'..='ë' => 'e',
+        'ì'..='ï' => 'i',
+        'ñ' => 'n',
+        'ò'..='ö' => 'o',
+        'ù'..='ü' => 'u',
+        'ý' | 'ÿ' => 'y',
+        _ => c,
+    }
+}
+
 /// `localeCompare` with `numeric` and no heed of case, for the names a tree here has.
-fn by_name(a: &str, b: &str) -> Ordering {
+pub fn by_name(a: &str, b: &str) -> Ordering {
     let (mut a, mut b) = (a.chars().peekable(), b.chars().peekable());
     let number = |from: &mut std::iter::Peekable<std::str::Chars>| {
         let mut n = 0_u64;
@@ -145,8 +160,18 @@ fn by_name(a: &str, b: &str) -> Ordering {
         }
         n
     };
-    // Punctuation and spaces come before digits, and digits before letters.
-    let rank = |c: char| (if c.is_alphabetic() { 2 } else { u8::from(c.is_numeric()) }, c.to_lowercase().next());
+    // As the browser's collation has them: space and punctuation in its own order, then digits, then letters, whose
+    // accents count for nothing.
+    const MARKS: &str = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
+    let rank = |c: char| {
+        if c.is_alphabetic() {
+            (2, u32::from(plain(c.to_lowercase().next().unwrap_or(c))))
+        } else if c.is_numeric() {
+            (1, u32::from(c))
+        } else {
+            (0, MARKS.find(c).map_or(u32::from(c) + 64, |i| i as u32))
+        }
+    };
     loop {
         match (a.peek().copied(), b.peek().copied()) {
             (None, None) => return Ordering::Equal,

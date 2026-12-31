@@ -194,17 +194,17 @@ fn menu(game: &Driftway) -> Html {
                         button type="button" data-do=(act(&Msg::ToLevels)) class={ (BUTTON) " w-full bg-linear-to-r from-cyan-500 to-red-500 py-3 text-lg text-black" } {
                             (svg(&ICONS.play, "w-5 h-5")) (t.s("play", "Play"))
                         }
-                        button type="button" data-do=(act(&Msg::Livery(livery_editor::Msg::Open))) class={ (BUTTON) " w-full border border-zinc-600 bg-zinc-900 text-white hover:bg-zinc-800" } {
+                        button type="button" data-do=(act(&Msg::Livery(livery_editor::Msg::Open))) class={ (BUTTON) " w-full border border-site-border bg-site-surface text-site-text hover:bg-site-bg-subtle" } {
                             (svg(&ICONS.palette, "w-4 h-4")) (use_t("f-action").s("ndw-livery-open", "Livery"))
                         }
                         (assist_menu(game))
                         @if game.has_hub {
-                            button type="button" data-do=(act(&Msg::MultiplayerMenu)) class={ (BUTTON) " w-full bg-linear-to-r from-purple-500 to-cyan-500 py-3 text-white" } {
+                            button type="button" data-do=(act(&Msg::MultiplayerMenu)) class={ (BUTTON) " w-full border border-site-border bg-linear-to-r from-purple-500 to-cyan-500 py-3 text-white" } {
                                 (svg(&ICONS.users, "w-5 h-5")) (t.s("multiplayer", "Multiplayer"))
                             }
                         }
                     }
-                    a href="/games" class={ (BUTTON) " w-full bg-zinc-800 py-3 text-white hover:bg-zinc-700" } {
+                    a href="/games" class={ (BUTTON) " w-full border border-site-border bg-zinc-800 py-3 text-white hover:bg-zinc-700" } {
                         (svg(&ICONS.log_out, "w-5 h-5")) (t.s("quit", "Quit"))
                     }
                 }

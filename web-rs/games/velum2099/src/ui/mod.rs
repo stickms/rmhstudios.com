@@ -527,7 +527,7 @@ impl Velum {
         }
     }
 
-    fn say(&mut self, text: impl Into<String>, look: &'static str) {
+    fn print(&mut self, text: impl Into<String>, look: &'static str) {
         self.console.push((text.into(), look));
     }
 
@@ -538,9 +538,9 @@ impl Velum {
         if raw.is_empty() {
             return;
         }
-        self.say(format!("> {raw}"), "");
+        self.print(format!("> {raw}"), "");
         let Some(rest) = raw.strip_prefix('/') else {
-            self.say("  错误: 未知输入 — 命令以 / 开头，输入 /help 查看帮助", "red");
+            self.print("  错误: 未知输入 — 命令以 / 开头，输入 /help 查看帮助", "red");
             return;
         };
         let mut words = rest.split_whitespace();
@@ -566,7 +566,7 @@ impl Velum {
         match command.as_str() {
             "help" => {
                 for line in view::HELP {
-                    self.say(*line, "dim");
+                    self.print(*line, "dim");
                 }
                 return;
             }
@@ -574,7 +574,7 @@ impl Velum {
                 self.settings = Settings::default();
                 cx.store_json(settings::KEY, &self.settings);
                 self.console.clear();
-                self.say("  ✓ 所有设置已恢复默认值", "cyan");
+                self.print("  ✓ 所有设置已恢复默认值", "cyan");
                 return;
             }
             "clear" => return self.console.clear(),
@@ -588,7 +588,7 @@ impl Velum {
             }
             "export" => {
                 let json = kit::json::write(&self.settings).unwrap_or_default();
-                self.say(format!("  {json}"), "dim");
+                self.print(format!("  {json}"), "dim");
                 return;
             }
             "cam" => {
@@ -618,7 +618,7 @@ impl Velum {
                     pairs.extend(a.map(|a| (key, a)));
                 }
                 None => {
-                    self.say(format!("  错误: 未知命令 /{command} — 输入 /help 查看帮助"), "red");
+                    self.print(format!("  错误: 未知命令 /{command} — 输入 /help 查看帮助"), "red");
                     return;
                 }
             },
@@ -626,7 +626,7 @@ impl Velum {
         let changed = !pairs.is_empty();
         for (key, value) in pairs {
             if let Err(error) = self.settings.set(key, value) {
-                self.say(format!("  ✗ {error}"), "red");
+                self.print(format!("  ✗ {error}"), "red");
                 return;
             }
         }
@@ -636,7 +636,7 @@ impl Velum {
         }
         let said: Vec<String> = shown.iter().map(|k| format!("{k} = {}", self.settings.show(k))).collect();
         let lead = if changed { "✓" } else { "当前:" };
-        self.say(format!("  {lead} {}", said.join("  ")), "cyan");
+        self.print(format!("  {lead} {}", said.join("  ")), "cyan");
         if changed {
             cx.store_json(settings::KEY, &self.settings);
         }

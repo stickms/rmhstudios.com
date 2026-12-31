@@ -129,9 +129,10 @@ impl App for Sync {
                 let t = ctx.desk.words();
                 let said = match what {
                     _ if !done => t.s("copy-failed", "Couldn’t copy — your browser blocked the clipboard."),
-                    Copy::Device => {
-                        t.s("device-copied", "Link copied. Open it on your other device — keep it private, it can edit your plan.")
-                    }
+                    Copy::Device => t.s(
+                        "device-copied",
+                        "Link copied. Open it on your other device — keep it private, it can edit your plan.",
+                    ),
                     Copy::Calendar => t.s("cal-copied", "Calendar URL copied."),
                     Copy::Rss => t.s("rss-copied", "RSS URL copied."),
                 };
@@ -156,7 +157,7 @@ impl App for Sync {
                 let mut body = Object::default();
                 body.set("webhookUrl", &(!url.is_empty()).then_some(url));
                 self.busy = true;
-                post(ctx, "POST", &slot, body, |status, text| Msg::Tested(status, text));
+                post(ctx, "POST", &slot, body, Msg::Tested);
             }
             Msg::Saved(feed, removed, status, text) => {
                 self.busy = false;
@@ -171,11 +172,14 @@ impl App for Sync {
                     (self.name, self.daily, self.progress) = (None, None, None);
                 }
                 self.url.clear();
-                parts::toast(ctx, if removed {
-                    t.s("discord-removed", "Discord webhook removed.")
-                } else {
-                    t.s("discord-saved", "Discord settings saved.")
-                });
+                parts::toast(
+                    ctx,
+                    if removed {
+                        t.s("discord-removed", "Discord webhook removed.")
+                    } else {
+                        t.s("discord-saved", "Discord settings saved.")
+                    },
+                );
             }
             Msg::Tested(status, text) => {
                 self.busy = false;

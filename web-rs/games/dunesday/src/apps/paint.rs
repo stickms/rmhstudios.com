@@ -503,7 +503,8 @@ impl Paint {
     fn retitle(&self, ctx: &mut Ctx<Msg>) {
         let name = self.shown_name(ctx.desk);
         let star = if self.dirty { "*" } else { "" };
-        let title = ctx.desk.words().with("paint-title", "{{star}}{{name}} - Paint", &[("star", &star), ("name", &name)]);
+        let title =
+            ctx.desk.words().with("paint-title", "{{star}}{{name}} - Paint", &[("star", &star), ("name", &name)]);
         let title = title.into_owned();
         ctx.title(title);
     }
@@ -643,9 +644,8 @@ impl Paint {
             }
         }
         let lower = name.to_lowercase();
-        let clash = ctx.desk.os.vfs.values().find(|n| {
-            n.parent.as_deref() == Some(PICTURES) && n.name.to_lowercase() == lower
-        });
+        let clash =
+            ctx.desk.os.vfs.values().find(|n| n.parent.as_deref() == Some(PICTURES) && n.name.to_lowercase() == lower);
         if let Some(clash) = clash {
             self.dialog = Some(if clash.kind == Kind::File {
                 Dialog::Overwrite { name: clash.name.clone(), id: clash.id.clone() }
@@ -895,10 +895,11 @@ impl Paint {
             Dialog::Unsaved(_) => asking(
                 app_title(t, AppId::Paint),
                 "question",
-                &t.with("paint-save-changes", "Do you want to save changes to {{name}}?", &[(
-                    "name",
-                    &self.shown_name(at.desk),
-                )]),
+                &t.with(
+                    "paint-save-changes",
+                    "Do you want to save changes to {{name}}?",
+                    &[("name", &self.shown_name(at.desk))],
+                ),
                 html! {
                     (button(Msg::SaveFirst, t.s("paint-save", "Save"), false))
                     (button(Msg::DontSave, t.s("paint-dont-save", "Don’t Save"), false))

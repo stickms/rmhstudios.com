@@ -1,5 +1,9 @@
 /* The React page's own sheets: one source while both are drawn. An app's sheet is added with its module. */
 @import '../../../components/dunesday/dunesday.css';
+@import '../../../components/dunesday/os/apps/cards.css';
+@import '../../../components/dunesday/os/apps/minesweeper.css';
+@import '../../../components/dunesday/os/apps/utilities.css';
+@import './tools.css';
 @import '../../../components/dunesday/os/apps/paint.css';
 @import './src/apps/planner.css';
 

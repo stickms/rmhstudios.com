@@ -125,7 +125,13 @@ fn title(at: &At<Msg>, id: &str) -> Html {
         "extra" => t.s("group-extra", "Your extras").to_owned(),
         _ => t.with("group-phase", "MCU Phase {{n}}", &[("n", &x.phase)]).into_owned(),
     };
-    let glyph = if watched { "film-watched" } else if x.kind == "series" { "series" } else { "film" };
+    let glyph = if watched {
+        "film-watched"
+    } else if x.kind == "series" {
+        "series"
+    } else {
+        "film"
+    };
     let released = if x.released.starts_with("9999") {
         "—".to_owned()
     } else {

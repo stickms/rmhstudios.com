@@ -64,7 +64,7 @@ impl App for Calendar {
             Msg::View(month) => self.month = month,
             Msg::ViewArrow(at, key) => {
                 self.month = parts::step(at, 2, &key) == 1;
-                ctx.focus("[data-seg=\"view\"] [aria-checked=\"true\"]");
+                ctx.focus(".ds-os-win--active [data-seg=\"view\"] [aria-checked=\"true\"]");
             }
             Msg::ShowAll => self.all = !self.all,
             Msg::Export => export(ctx),
@@ -81,7 +81,9 @@ impl App for Calendar {
                 let t = ctx.desk.words();
                 let said = match (done, link) {
                     (false, _) => t.s("copy-failed", "Couldn’t copy — your browser blocked the clipboard."),
-                    (true, true) => t.s("link-copied", "Share link copied. Friends get your list and pace, not your progress."),
+                    (true, true) => {
+                        t.s("link-copied", "Share link copied. Friends get your list and pace, not your progress.")
+                    }
                     (true, false) => t.s("text-copied", "Plan copied as text."),
                 };
                 parts::toast(ctx, said);
@@ -338,8 +340,7 @@ fn months(at: &At<Msg>, titles: &[Entry]) -> Html {
     }
     // 2026-10-04 is a Sunday.
     let sunday = date::parse("2026-10-04");
-    let narrow: Vec<String> =
-        (0..7).map(|i| fmt_day(&date::format(sunday + i), &[("weekday", "narrow")])).collect();
+    let narrow: Vec<String> = (0..7).map(|i| fmt_day(&date::format(sunday + i), &[("weekday", "narrow")])).collect();
     html! {
         div class="ds-months" data-key="months" {
             @for (start, length) in all {

@@ -88,3 +88,12 @@ html[data-jelly-motion='still'] .ndw-confetti {
 html[data-jelly-motion='still'] .ndw-moment {
   animation: none;
 }
+
+/* Firefox leaves the thumb grey whatever `accent-color` says. */
+.ndw-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--site-bg);
+  border-radius: 50%;
+  background: var(--site-accent);
+}

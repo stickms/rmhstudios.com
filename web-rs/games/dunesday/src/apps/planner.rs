@@ -78,13 +78,13 @@ impl App for Planner {
             Msg::ModeArrow(at, key) => {
                 let to = parts::step(at, controls::MODES.len(), &key);
                 state.settings.mode = controls::MODES[to].to_owned();
-                ctx.focus("[data-seg=\"mode\"] [aria-checked=\"true\"]");
+                ctx.focus(".ds-os-win--active [data-seg=\"mode\"] [aria-checked=\"true\"]");
             }
             Msg::Rhythm(i) => rhythm(state, i),
             Msg::RhythmArrow(at, key) => {
                 let custom = !controls::RHYTHMS.iter().any(|r| r.1 == state.settings.weekday_weights);
                 rhythm(state, parts::step(at, if custom { 5 } else { 4 }, &key));
-                ctx.focus("[data-seg=\"rhythm\"] [aria-checked=\"true\"]");
+                ctx.focus(".ds-os-win--active [data-seg=\"rhythm\"] [aria-checked=\"true\"]");
             }
             Msg::Start(day) if date::is_day(&day) => state.settings.start_date = day,
             Msg::Deadline(day) if date::is_day(&day) => state.settings.deadline = day,

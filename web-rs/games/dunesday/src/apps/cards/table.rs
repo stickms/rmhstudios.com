@@ -252,7 +252,7 @@ fn pile_name(t: T, spiders: bool, p: usize) -> String {
 
 fn clock(seconds: f64) -> String {
     let s = seconds.max(0.0) as u64;
-    [&(s / 60).to_string(), ":", if s % 60 < 10 { "0" } else { "" }, &(s % 60).to_string()].concat()
+    [(s / 60).to_string().as_str(), ":", if s % 60 < 10 { "0" } else { "" }, &(s % 60).to_string()].concat()
 }
 
 fn px(n: f64) -> String {

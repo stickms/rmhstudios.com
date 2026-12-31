@@ -127,6 +127,27 @@ fn sixteen(n: f64) -> (bool, Vec<u8>, i32) {
     (n < 0.0, digits, power)
 }
 
+/// `String(x)` of a number that script writes without a power: Rust's shortest digits, but where two of that length
+/// are as near, the even one.
+fn written(x: f64) -> String {
+    let short = x.to_string();
+    let count = short.trim_start_matches(['-', '0', '.']).replace('.', "").trim_end_matches('0').len().max(1);
+    let near = format!("{x:.*e}", count - 1);
+    let Some((mantissa, power)) = near.split_once('e').filter(|_| near.parse() == Ok(x)) else { return short };
+    let power: i32 = power.parse().unwrap_or(0);
+    let sign = if x < 0.0 { "-" } else { "" };
+    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+    let digits = digits.trim_end_matches('0');
+    let whole = (power + 1).max(0) as usize;
+    if power < 0 {
+        format!("{sign}0.{}{digits}", "0".repeat((-power - 1) as usize))
+    } else if digits.len() <= whole {
+        format!("{sign}{digits}{}", "0".repeat(whole - digits.len()))
+    } else {
+        format!("{sign}{}.{}", &digits[..whole], &digits[whole..])
+    }
+}
+
 /// 16 significant digits at most, like the real display.
 pub fn fmt(n: f64) -> String {
     if n == 0.0 {
@@ -141,12 +162,13 @@ pub fn fmt(n: f64) -> String {
     let sign = if below { "-" } else { "" };
     if !(1e-15..1e16).contains(&abs) {
         let tail = digits[1..].trim_end_matches('0');
-        let plus = if power < 0 { "" } else { "+" };
+        // `CalculatorApp.tsx` puts a `+` before the one `toExponential` wrote, and the two are kept the same.
+        let plus = if power < 0 { "" } else { "++" };
         return format!("{sign}{}.{tail}e{plus}{power}", &digits[..1]);
     }
     let rounded: f64 = format!("{sign}{}.{}e{power}", &digits[..1], &digits[1..]).parse().unwrap_or(n);
     if rounded.abs() >= 1e-6 {
-        return rounded.to_string();
+        return written(rounded);
     }
     let places = (16.0 + (-abs.log10()).ceil()).min(20.0) as usize;
     let fixed = format!("{n:.places$}");

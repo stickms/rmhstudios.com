@@ -155,8 +155,10 @@ export default {
         clip: { x: 300, y: 620, width: 100, height: 40 },
       });
       return page.evaluate(async (data) => {
+        // Not fetched from a `data:` address: the page's policy has something to say of that.
+        const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
         const image = await createImageBitmap(
-          await (await fetch(`data:image/png;base64,${data}`)).blob(),
+          new Blob([bytes], { type: "image/png" }),
         );
         const pen = new OffscreenCanvas(100, 40).getContext("2d");
         pen.drawImage(image, 0, 0);
