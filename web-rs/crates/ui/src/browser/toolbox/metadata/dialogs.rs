@@ -364,6 +364,11 @@ pub fn open(app: &Shared, which: &str, group: Id) {
         })
     };
     draw();
+    // A pattern as first written has its caret at the start: a field's button should add to its end.
+    if let Some(input) = find::<HtmlInputElement>(&place, "[data-d='md-pattern']") {
+        let end = input.value().encode_utf16().count() as u32;
+        let _ = input.set_selection_range(end, end);
+    }
     for event in ["input", "change"] {
         let (st, draw) = (st.clone(), draw.clone());
         sheet.on(event, move |_, event| {
