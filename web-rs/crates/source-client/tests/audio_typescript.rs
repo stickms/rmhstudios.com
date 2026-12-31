@@ -94,7 +94,10 @@ fn the_text_files() {
     let wanted: Vec<&str> = list(&f["soundscapes"]).iter().map(|s| text(&s[0])).collect();
     assert_eq!(names, wanted);
     got.sort_by(|a, b| a.0.cmp(&b.0));
-    assert_eq!(got, parse_soundscapes_json(&f["soundscapesJson"].to_string()).expect("json"));
+    // `serde_json` keeps a file's order or sorts it, as the other crates in the build ask.
+    let mut from_json = parse_soundscapes_json(&f["soundscapesJson"].to_string()).expect("json");
+    from_json.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(got, from_json);
     for file in list(&f["captionsTxt"]) {
         let bytes: Vec<u8> = list(&file["bytes"]).iter().map(|b| num(b) as u8).collect();
         let got = parse_captions_txt(&bytes);
