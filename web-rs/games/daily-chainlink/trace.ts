@@ -4,10 +4,10 @@ import {
   computeChainlinkScore,
   generateChainlinkPuzzle,
   isValidAssociation,
-} from '@/lib/daily-puzzles/chainlink';
-import { getPuzzleNumber } from '@/lib/daily-puzzles/seed';
-import { generateChainlinkShare } from '@/lib/daily-puzzles/share';
-import { dateOf, days } from '../daily/days';
+} from "@/lib/daily-puzzles/chainlink";
+import { getPuzzleNumber } from "@/lib/daily-puzzles/seed";
+import { generateChainlinkShare } from "@/lib/daily-puzzles/share";
+import { dateOf, days } from "../daily/days";
 
 const KEYS = Object.keys(ASSOCIATION_MAP);
 
@@ -16,7 +16,8 @@ function walk(from: string, length: number, n: number): string[] {
   const out: string[] = [];
   let at = from.toLowerCase();
   for (let i = 0; i < length; i++) {
-    const next = ASSOCIATION_MAP[at]?.[(n + i * 7) % (ASSOCIATION_MAP[at]!.length || 1)];
+    const next =
+      ASSOCIATION_MAP[at]?.[(n + i * 7) % (ASSOCIATION_MAP[at]!.length || 1)];
     at = (n + i) % 9 === 0 || !next ? KEYS[(n * 31 + i) % KEYS.length]! : next;
     out.push((n + i) % 5 === 0 ? ` ${at.toUpperCase()} ` : at);
   }
@@ -25,7 +26,11 @@ function walk(from: string, length: number, n: number): string[] {
 
 function play(date: string, chain: string[]) {
   const puzzle = generateChainlinkPuzzle(dateOf(date));
-  const full = [puzzle.startWord, ...chain.map((w) => w.trim()), puzzle.endWord];
+  const full = [
+    puzzle.startWord,
+    ...chain.map((w) => w.trim()),
+    puzzle.endWord,
+  ];
   const links = full.slice(1).map((w, i) => isValidAssociation(full[i]!, w));
   const length = chain.length + 2;
   const score = computeChainlinkScore(length);
@@ -40,11 +45,20 @@ function play(date: string, chain: string[]) {
   return { puzzle, links, score, share };
 }
 
-export function* trace(seed: number): Generator<[act: unknown, state: unknown] | [start: unknown]> {
+export function* trace(
+  seed: number,
+): Generator<[act: unknown, state: unknown] | [start: unknown]> {
   const all = days(seed, 30);
-  yield [play(all[0]!, ['light'])];
+  yield [play(all[0]!, ["light"])];
   for (const [i, date] of all.entries()) {
-    const act = { date, chain: walk(generateChainlinkPuzzle(dateOf(date)).startWord, 1 + ((seed + i) % 6), seed * 13 + i) };
+    const act = {
+      date,
+      chain: walk(
+        generateChainlinkPuzzle(dateOf(date)).startWord,
+        1 + ((seed + i) % 6),
+        seed * 13 + i,
+      ),
+    };
     yield [act, play(act.date, act.chain)];
   }
 }

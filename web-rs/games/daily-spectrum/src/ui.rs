@@ -187,15 +187,15 @@ impl Spectrum {
                             }
                             @if !self.locked {
                                 div class="flex shrink-0 items-center gap-1" {
-                                    @for (up, icon, key, english) in [
-                                        (true, Icon::ArrowUp, "move-up", "Move {{name}} up"),
-                                        (false, Icon::ArrowDown, "move-down", "Move {{name}} down"),
+                                    @for (up, icon, label) in [
+                                        (true, Icon::ArrowUp, t.with("move-up", "Move {{name}} up", &[("name", name)])),
+                                        (false, Icon::ArrowDown, t.with("move-down", "Move {{name}} down", &[("name", name)])),
                                     ] {
                                         button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm"
                                             id=((if up { UP } else { DOWN }).get(index).map_or("", |s| &s[1..]))
                                             data-do=(shell::own(&Msg::Move(index, up)))
                                             disabled[if up { index == 0 } else { index + 1 == count }]
-                                            aria-label=(t.with(key, english, &[("name", name)]))
+                                            aria-label=(label)
                                             class={ (shell::BUTTON) " " (shell::GHOST) " " (shell::ICON) } {
                                             (icon.draw("size-4 shrink-0"))
                                         }

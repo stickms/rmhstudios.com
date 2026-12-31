@@ -3,7 +3,15 @@
   "ink": "var(--site-text)",
   "path": "/daily/alibi",
   "feature": "daily-puzzles",
-  "namespaces": ["c-daily-puzzles", "daily-stats", "daily-following", "puzzle-reports", "fix-notices", "errors", "c-ui"],
+  "namespaces": [
+    "c-daily-puzzles",
+    "daily-stats",
+    "daily-following",
+    "puzzle-reports",
+    "fix-notices",
+    "errors",
+    "c-ui"
+  ],
   "head": {
     "title": "Alibi | Daily Puzzles | RMH Studios",
     "description": "Question the suspects and spot the lie in today's daily alibi puzzle."

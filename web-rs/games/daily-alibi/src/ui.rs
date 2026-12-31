@@ -269,7 +269,7 @@ impl Alibi {
         let guesses = self.case.guesses.len();
         let description = if solved {
             let suffix = if guesses == 1 { "" } else { "es" };
-            html! { (t.with("found-liar", "You found the liar in {{count}} guess{{suffix}}.", &[("count", &guesses), ("suffix", &suffix)])) }
+            html! { (t.count("found-liar", "You found the liar in {{count}} guess{{suffix}}.", "You found the liar in {{count}} guess{{suffix}}.", guesses as i64).replace("{{suffix}}", suffix)) }
         } else {
             html! {
                 (t.s("guilty-was", "The guilty suspect was")) " "
