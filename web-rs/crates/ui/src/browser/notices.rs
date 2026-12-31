@@ -311,6 +311,8 @@ fn carry_on(page: &Page, days: &Element) {
             let _ = sections.append_child(&section);
         }
     }
+    let order: Vec<String> = [&here, days].iter().filter_map(|d| d.get_attribute("data-order")).collect();
+    set_attr(&here, "data-order", Some(&order.join(",")));
     set_attr(&here, "data-next", days.get_attribute("data-next").as_deref());
     if let (Some(old), Some(new)) = (find::<Element>(&here, ".tape-more"), find::<Element>(days, ".tape-more")) {
         let _ = old.replace_with_with_node_1(&new);
@@ -464,14 +466,17 @@ fn dismiss(page: &Rc<Page>, row: Element) {
             return;
         }
         spawn_local(async move {
-            let body = json!({ "ids": waiting });
-            if api::send::<Value>("POST", "/api/notifications/dismiss", &body).await.is_ok() {
-                row.remove();
-                inbox::pulse();
-            } else {
-                set_attr(&row, "hidden", None);
-                toast::error(page.word("data-dismiss-failed"));
+            for chunk in waiting.chunks(BATCH) {
+                let body = json!({ "ids": chunk });
+                if api::send::<Value>("POST", "/api/notifications/dismiss", &body).await.is_err() {
+                    set_attr(&row, "hidden", None);
+                    toast::error(page.word("data-dismiss-failed"));
+                    return;
+                }
+                forget(&page, chunk);
             }
+            row.remove();
+            inbox::pulse();
         });
     });
     let _ = window().set_timeout_with_callback_and_timeout_and_arguments_0(commit.unchecked_ref(), UNDO_MS);
@@ -490,6 +495,19 @@ fn dismiss(page: &Rc<Page>, row: Element) {
         .show();
 }
 
+/// Takes deleted notices out of the order they came in. The next page is asked for after a notice that is still there:
+/// after a deleted one the server finds nothing.
+fn forget(page: &Page, ids: &[String]) {
+    let Some(days) = find::<Element>(&page.body, ".tape-days") else { return };
+    let gone = |id: &str| ids.iter().any(|other| other == id);
+    let order = days.get_attribute("data-order").unwrap_or_default();
+    let kept: Vec<&str> = order.split(',').filter(|id| !id.is_empty() && !gone(id)).collect();
+    set_attr(&days, "data-order", Some(&kept.join(",")));
+    if days.get_attribute("data-next").is_some_and(|next| gone(&next)) {
+        set_attr(&days, "data-next", kept.last().copied());
+    }
+}
+
 /// Removes one dismissal from those waiting. False when it was not among them.
 fn take(page: &Page, ids: &[String]) -> bool {
     let mut tape = page.state.borrow_mut();
@@ -500,9 +518,12 @@ fn take(page: &Page, ids: &[String]) -> bool {
 /// The page is going: what waited to be taken back is told now.
 fn flush(page: &Page) {
     for ids in std::mem::take(&mut page.state.borrow_mut().dismissing) {
-        let body = Object::new();
-        let _ = Reflect::set(&body, &"ids".into(), &ids.iter().map(|i| JsValue::from(i.as_str())).collect::<Array>());
-        api::beacon("/api/notifications/dismiss", &body);
+        for chunk in ids.chunks(BATCH) {
+            let body = Object::new();
+            let named: Array = chunk.iter().map(|id| JsValue::from(id.as_str())).collect();
+            let _ = Reflect::set(&body, &"ids".into(), &named);
+            api::beacon("/api/notifications/dismiss", &body);
+        }
     }
 }
 
