@@ -40,6 +40,8 @@ pub mod cookie;
 mod create;
 mod credits;
 mod deck;
+mod deck_masks;
+mod deck_sound;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
@@ -88,6 +90,7 @@ mod marathon;
 mod margin;
 pub mod menu;
 mod messages;
+mod moderate_button;
 pub mod motion;
 mod notices;
 mod office;
@@ -150,6 +153,7 @@ pub mod socket;
 mod spaces;
 mod spotlight;
 pub mod stay;
+mod steam;
 pub mod storage;
 mod store;
 mod story;
@@ -336,6 +340,9 @@ fn parts() {
     }
     if has("[data-slot=home-feed]") {
         fetch(lazy::home());
+    }
+    if has("[data-steam]") {
+        fetch(lazy::steam());
     }
     if has(".mq-page") {
         fetch(lazy::games());

@@ -17,7 +17,7 @@ import { logAdminAction } from '@/lib/admin-audit.server';
  * catalog is immutable.
  */
 export const route = apiRoute('/api/library/$slug', {
-  GET: implement(getBookApi, { auth: 'optional', rateLimit: 'read' }, async ({ params }) => {
+  GET: implement(getBookApi, { auth: 'none', rateLimit: 'read' }, async ({ params }) => {
     const book = await getBook(params.slug);
     return book ? { book } : Response.json({ error: 'Not found.' }, { status: 404 });
   }),

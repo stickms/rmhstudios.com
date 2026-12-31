@@ -551,6 +551,7 @@ import { route as r_lib_games_api_games_hub_moderate } from '@/lib/games/api/gam
 import { route as r_lib_games_api_games_hub_post } from '@/lib/games/api/games.hub.post.server';
 import { route as r_lib_cards_api_games_hub_thread } from '@/lib/cards/api/games.hub.thread.server';
 import { route as r_lib_games_api_games_library } from '@/lib/games/api/games.library.server';
+import { route as r_lib_cards_api_games_market } from '@/lib/cards/api/games.market.server';
 import { route as r_lib_games_api_games_market_buy } from '@/lib/games/api/games.market.buy.server';
 import { route as r_lib_games_api_games_market_cancel } from '@/lib/games/api/games.market.cancel.server';
 import { route as r_lib_cards_api_games_market_list } from '@/lib/cards/api/games.market.list.server';
@@ -563,6 +564,7 @@ import { route as r_features_synapse_storm_api_games_synapse_storm_matches } fro
 import { route as r_features_synapse_storm_api_games_synapse_storm_rivals } from '@/features/synapse-storm/api/games.synapse-storm.rivals.server';
 import { route as r_features_synapse_storm_api_games_synapse_storm_save } from '@/features/synapse-storm/api/games.synapse-storm.save.server';
 import { route as r_lib_game_api_games_synapse_storm_score } from '@/lib/game/api/games.synapse-storm.score.server';
+import { route as r_lib_cards_api_games_trades } from '@/lib/cards/api/games.trades.server';
 import { route as r_lib_cards_api_games_trades_accept } from '@/lib/cards/api/games.trades.accept.server';
 import { route as r_lib_cards_api_games_trades_cancel } from '@/lib/cards/api/games.trades.cancel.server';
 import { route as r_lib_cards_api_games_trades_decline } from '@/lib/cards/api/games.trades.decline.server';
@@ -1972,6 +1974,7 @@ const API_ROUTES_G: readonly ApiRoute[] = [
   r_lib_games_api_games_hub_post, // /api/games/hub/post
   r_lib_cards_api_games_hub_thread, // /api/games/hub/thread
   r_lib_games_api_games_library, // /api/games/library
+  r_lib_cards_api_games_market, // /api/games/market
   r_lib_games_api_games_market_buy, // /api/games/market/buy
   r_lib_games_api_games_market_cancel, // /api/games/market/cancel
   r_lib_cards_api_games_market_list, // /api/games/market/list
@@ -1984,6 +1987,7 @@ const API_ROUTES_G: readonly ApiRoute[] = [
   r_features_synapse_storm_api_games_synapse_storm_rivals, // /api/games/synapse-storm/rivals
   r_features_synapse_storm_api_games_synapse_storm_save, // /api/games/synapse-storm/save
   r_lib_game_api_games_synapse_storm_score, // /api/games/synapse-storm/score
+  r_lib_cards_api_games_trades, // /api/games/trades
   r_lib_cards_api_games_trades_accept, // /api/games/trades/accept
   r_lib_cards_api_games_trades_cancel, // /api/games/trades/cancel
   r_lib_cards_api_games_trades_decline, // /api/games/trades/decline

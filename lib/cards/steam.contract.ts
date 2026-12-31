@@ -6,6 +6,8 @@
  */
 import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
+import type { MarketData } from '@/lib/cards/market-types';
+import type { TradeData } from '@/lib/cards/trade-types';
 import type {
   craftBadgeBody,
   createHubThreadBody,
@@ -19,6 +21,16 @@ import type {
 
 type Body<S extends z.ZodType> = z.infer<S>;
 type Loose = Record<string, unknown>;
+
+export const listTradesApi = endpoint<{ res: TradeData }>()({
+  method: 'GET',
+  path: '/api/games/trades',
+});
+
+export const cardMarketApi = endpoint<{ res: MarketData }>()({
+  method: 'GET',
+  path: '/api/games/market',
+});
 
 export const proposeTradeApi = endpoint<{
   body: Body<typeof proposeTradeBody>;

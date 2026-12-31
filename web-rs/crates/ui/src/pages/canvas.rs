@@ -126,6 +126,29 @@ fn tools(event: &Event, signed_in: bool) -> String {
     out + "</section>"
 }
 
+/// No event: the grid with nothing on it, the sixteen colours, and where the next one is announced.
+fn blank() -> String {
+    let t = use_t("f-canvas");
+    let swatches: String =
+        PALETTE.iter().map(|hex| [r#"<i class="cv-swatch" style="--c:"#, hex, r#""></i>"#].concat()).collect();
+    [
+        r#"<section class="cv-blank"><div class="cv-say"><h2>"#,
+        &esc(t.s("none", "No canvas event yet")),
+        "</h2><p>",
+        &esc(t.s("none-about", "When one opens, everyone paints this grid together, one pixel at a time.")),
+        r#"</p><a data-slot="button" data-variant="primary" class=""#,
+        Variant::Primary.class(Size::Default),
+        r#"" href=""#,
+        &crate::link::localized("/calendar"),
+        "\">",
+        &esc(t.s("none-calendar", "See what is on this week")),
+        r#"</a></div></section><div class="cv-palette" aria-hidden="true">"#,
+        &swatches,
+        "</div>",
+    ]
+    .concat()
+}
+
 pub(super) fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let data: Data = answers.found(0)?;
     let t = use_t("f-canvas");
@@ -138,7 +161,7 @@ pub(super) fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let mut out = String::new();
     match event {
         None => {
-            out += &[r#"<p class="cv-none">"#, &esc(t.s("none", "No canvas event yet")), "</p>"].concat();
+            out += &blank();
         }
         Some(event) => {
             let live = event.phase == "live";

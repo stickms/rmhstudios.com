@@ -75,7 +75,7 @@ pub fn visible() -> bool {
 mod browser {
     use std::cell::Cell;
 
-    use kit::Send as Say;
+    use kit::Send;
     use kit::browser::{document, window};
     use wasm_bindgen::prelude::Closure;
     use wasm_bindgen::{JsCast, JsValue};
@@ -100,7 +100,7 @@ mod browser {
         }
     }
 
-    pub fn begin(say: Say<Msg>) {
+    pub fn begin(say: Send<Msg>) {
         let popped = say.clone();
         on(&window(), "popstate", move |_| {
             DEPTH.set(DEPTH.get().saturating_sub(1));

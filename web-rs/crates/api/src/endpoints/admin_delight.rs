@@ -476,7 +476,7 @@ async fn export(ctx: Ctx, Exported(locale): Exported) -> Result<Reply, Fail> {
         }
     }
     let body = serde_json::to_string_pretty(&all).map_err(Fail::broke)?;
-    let mut reply = Reply { status: StatusCode::OK, headers: Default::default(), body: body.into() };
+    let mut reply = Reply { status: StatusCode::OK, headers: Default::default(), body: body.into(), stream: None };
     reply = reply.header(header::CONTENT_TYPE, "application/json");
     Ok(reply.header(header::CONTENT_DISPOSITION, r#"attachment; filename="community-translations.json""#))
 }

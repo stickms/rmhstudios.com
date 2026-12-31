@@ -6,6 +6,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::Answers;
+use super::arena::{onward, open_places, sign_in, vacant};
 use crate::address::{Address, segment};
 use crate::avatar::UserAvatar;
 use crate::calc::speedrun::{compare_versions, rank, run_time};
@@ -113,11 +114,11 @@ fn tier_hint(tier: &str) -> &'static str {
     let t = use_t("c-tournaments");
     match tier {
         "deterministic" => {
-            t.s("speedrun-tier-deterministic", "Re-simulated from the run’s own inputs — the result cannot be forged.")
+            t.s("speedrun-tier-deterministic-2", "Re-simulated from the run’s own inputs. The result cannot be forged.")
         }
         "consistency" => t.s(
-            "speedrun-tier-consistency",
-            "Checked for consistency and re-scored, but this game’s log cannot be proved — a human reviews it.",
+            "speedrun-tier-consistency-2",
+            "Checked for consistency and re-scored, but this game’s log cannot be proved. A human reviews it.",
         ),
         _ => t.s("speedrun-tier-manual", "This game has no automatic verifier, so runs are reviewed by hand."),
     }
@@ -134,7 +135,7 @@ fn tier_note(tier: &str) -> &'static str {
             "speedrun-board-consistency",
             "Runs on this board are re-scored from their own log and checked for impossible claims, then reviewed before they rank.",
         ),
-        _ => t.s("speedrun-board-manual", "This game cannot be verified automatically yet — every run is reviewed by hand."),
+        _ => t.s("speedrun-board-manual-2", "This game cannot be verified automatically yet, so every run is reviewed by hand."),
     }
 }
 
@@ -176,6 +177,16 @@ fn row(place: usize, run: &Run, by_score: bool, tier: &str, viewer: Option<&str>
     }
 }
 
+/// The record not set yet, and the places under it.
+fn record() -> impl IntoView {
+    view! {
+        <div class="ar-record" aria-hidden="true">
+            <p class="ar-zero" dir="ltr">"0:00.000"</p>
+            <ol class="ar-ladder">{open_places(1)}</ol>
+        </div>
+    }
+}
+
 fn board(data: &Data, shown: &Board, tier: &str, viewer: Option<&str>) -> AnyView {
     let t = use_t("c-tournaments");
     let by_score = shown.metric == "score";
@@ -199,12 +210,19 @@ fn board(data: &Data, shown: &Board, tier: &str, viewer: Option<&str>) -> AnyVie
         })
         .collect();
     if buckets.iter().all(|(_, runs)| runs.is_empty()) {
-        return view! {
-            <div class="ar-empty" data-slot="empty-state">
-                <p><strong>{t.s("speedrun-board-empty-title", "No verified runs yet")}</strong></p>
-                <p class="ar-note">{t.s("speedrun-board-empty-body", "Record a replay in the game, then submit it here. First one on the board sets the record.")}</p>
-            </div>
-        }
+        return vacant(
+            t.s("speedrun-board-empty-title", "No verified runs yet"),
+            t.s(
+                "speedrun-board-empty-body",
+                "Record a replay in the game, then submit it here. First one on the board sets the record.",
+            ),
+            if viewer.is_some() {
+                onward("/games", t.s("speedrun-play", "Play a game")).into_any()
+            } else {
+                sign_in("/compete?tab=speedruns").into_any()
+            },
+            record(),
+        )
         .into_any();
     }
     buckets
@@ -217,7 +235,7 @@ fn board(data: &Data, shown: &Board, tier: &str, viewer: Option<&str>) -> AnyVie
                         {t.s("speedrun-version-heading", "Game version")}" "
                         <span class="ar-badge">{version.to_owned()}</span>
                     </h3>
-                    <ol>{rows}</ol>
+                    <ol>{rows}{open_places(runs.len() + 1)}</ol>
                 </section>
             }
         })
@@ -305,23 +323,27 @@ pub(super) fn section(answers: &Answers, viewer: &Viewer) -> Option<AnyView> {
     let data: Data = answers.found(0)?;
     let t = use_t("c-tournaments");
     let intro = view! {
-        <p class="ar-note ar-intro">{t.s("speedrun-description", "Every run points at a replay, and the replay is re-simulated from its own inputs — so a record is proved, not vouched for.")}</p>
+        <p class="ar-note ar-intro">{t.s("speedrun-description-2", "Every run points at a replay, and the replay is re-simulated from its own inputs, so a record is proved and not vouched for.")}</p>
     };
     let (Some(game), Some(slug)) = (data.game.clone(), data.slug.clone()) else {
         let admin = viewer.user.as_ref().is_some_and(|u| u.is_admin);
         return Some(
             view! {
                 {intro}
-                <div class="ar-empty" data-slot="empty-state">
-                    <p><strong>{t.s("speedrun-no-boards-title", "No boards are open yet")}</strong></p>
-                    <p class="ar-note">{t.s("speedrun-no-boards-body", "A speedrun board is a category on one game version. An admin opens the first ones.")}</p>
-                    {admin.then(|| view! {
-                        <button type="button" data-slot="button" data-variant="primary" data-size="default"
-                            class=Variant::Primary.class(Size::Default) data-act="seed-boards">
-                            <span data-slot="button-label" class="contents">{t.s("speedrun-seed-action", "Open the starter boards")}</span>
-                        </button>
-                    })}
-                </div>
+                {vacant(
+                    t.s("speedrun-no-boards-title", "No boards are open yet"),
+                    t.s("speedrun-no-boards-body", "A speedrun board is a category on one game version. An admin opens the first ones."),
+                    view! {
+                        {admin.then(|| view! {
+                            <button type="button" data-slot="button" data-variant="primary" data-size="default"
+                                class=Variant::Primary.class(Size::Default) data-act="seed-boards">
+                                <span data-slot="button-label" class="contents">{t.s("speedrun-seed-action", "Open the starter boards")}</span>
+                            </button>
+                        })}
+                        {(!admin).then(|| onward("/games", t.s("speedrun-play", "Play a game")))}
+                    },
+                    record(),
+                )}
             }
             .into_any(),
         );

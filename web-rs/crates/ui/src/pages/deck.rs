@@ -11,6 +11,7 @@ use super::{Answers, Drawn, Head, Said, drawn};
 use crate::address::{Address, segment};
 use crate::calc::deck::{self, Note};
 use crate::calc::deck_form::{self, button};
+use crate::calc::deck_sound::{self, Sound};
 use crate::calc::html::{apart, esc, isolated};
 use crate::calc::review::{self, Batch};
 use crate::calc::store::coins as figure;
@@ -18,6 +19,7 @@ use crate::dates::{Day, Moment};
 use crate::i18n::{Locale, use_t};
 use crate::icons::{Icon, markup};
 use crate::link::localized;
+use crate::ui::astray::{Kind, astray};
 use crate::ui::button::{DEFAULT, PRIMARY, Size, Variant};
 use crate::ui::history::{switch_class, thumb_class};
 use crate::viewer::Viewer;
@@ -115,16 +117,6 @@ struct Card {
     suggest_target: Option<Value>,
     #[serde(default)]
     highlight_source: Option<Source>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Sound {
-    url: String,
-    #[serde(default)]
-    duration_ms: f64,
-    #[serde(default)]
-    transcript: String,
 }
 
 #[derive(Deserialize)]
@@ -1027,32 +1019,13 @@ fn picture(note: &Note, back: bool) -> String {
 
 fn sound(sound: Option<&Sound>, card: &str, back: bool) -> String {
     let Some(sound) = sound else { return String::new() };
-    let t = use_t("card-sound");
-    let (play, stop, side) = if back {
-        (t.s("play-back", "Play the back’s sound"), t.s("stop-back", "Stop the back’s sound"), "back")
-    } else {
-        (t.s("play-front", "Play the front’s sound"), t.s("stop-front", "Stop the front’s sound"), "front")
-    };
-    let described = esc(&["said-", side, "-", card].concat());
-    let seconds = (sound.duration_ms / 1000.0).round().max(0.0) as u64;
+    let side = if back { "back" } else { "front" };
+    let described = ["said-", side, "-", card].concat();
     [
-        r#"<div class="dk-sound"><button type="button" class="rv-play" data-act="sound" data-url=""#,
-        &esc(&sound.url),
-        r#"" aria-label=""#,
-        &esc(play),
-        r#"" data-play=""#,
-        &esc(play),
-        r#"" data-stop=""#,
-        &esc(stop),
-        r#"" aria-describedby=""#,
-        &described,
-        r#"">"#,
-        &markup(Icon::Play, "h-4 w-4 rv-off"),
-        &markup(Icon::Square, "h-4 w-4 rv-on"),
-        r#"<span dir="ltr">"#,
-        &format!("{}:{:02}", seconds / 60, seconds % 60),
-        r#"</span></button><p class="dk-meta" dir="auto" id=""#,
-        &described,
+        r#"<div class="dk-sound">"#,
+        &deck_sound::player(sound, &described, back),
+        r#"<p class="dk-meta" dir="auto" id=""#,
+        &esc(&described),
         r#"">"#,
         &esc(&sound.transcript),
         "</p></div>",
@@ -1123,7 +1096,10 @@ fn carried(card: &Card) -> String {
         .suggest_target
         .as_ref()
         .map_or_else(String::new, |target| [r#" data-suggest=""#, &esc(&target.to_string()), r#"""#].concat());
-    [r#" data-id=""#, &esc(&card.note.id), r#"" data-json=""#, &esc(&note), r#"""#, &suggest].concat()
+    // The sounds come only to the deck's owner; the edit form reads them here.
+    let sounds = serde_json::to_string(&(&card.front_sound, &card.back_sound)).unwrap_or_default();
+    let ids = [r#" data-id=""#, &esc(&card.note.id), r#"" data-json=""#, &esc(&note), r#"""#].concat();
+    [&ids, r#" data-sounds=""#, &esc(&sounds), r#"""#, &suggest].concat()
 }
 
 /// A row of the deck page's list.
@@ -1287,7 +1263,9 @@ fn whole(address: &Address, answers: &Answers, detail: &Detail) -> String {
         &esc(&deck.title),
         r#"" data-about=""#,
         &esc(deck.description.as_deref().unwrap_or_default()),
-        r#"">"#,
+        r#"""#,
+        if deck.is_owner { " data-owner" } else { "" },
+        ">",
     ]
     .concat();
     // Invited to edit a private deck: its title, who asks, and the answer. Nothing else of it is here.
@@ -1308,7 +1286,9 @@ fn whole(address: &Address, answers: &Answers, detail: &Detail) -> String {
             uid: "add",
             note: None,
             submit: t.s("add", "Add"),
-            editor: &localized(&["/study/", &segment(&deck.id), "/edit"].concat()),
+            kind: "",
+            front_sound: None,
+            back_sound: None,
             sounds: deck.is_owner,
         });
         [
@@ -1926,7 +1906,10 @@ fn editor(address: &Address, answers: &Answers, detail: &Detail) -> String {
         uid: "add",
         note: None,
         submit: types.s("add-card-submit", "Add card"),
-        editor: &localized(&["/study/", &segment(&deck.id), "/edit"].concat()),
+        // The add form opens on picture occlusion when asked (`?tool=occlusion`).
+        kind: if address.query("tool") == Some("occlusion") { "occlusion" } else { "" },
+        front_sound: None,
+        back_sound: None,
         sounds: deck.is_owner,
     });
     let list = if detail.cards.is_empty() {
@@ -1962,7 +1945,9 @@ fn editor(address: &Address, answers: &Answers, detail: &Detail) -> String {
         &esc(&deck.title),
         r#"" data-about=""#,
         &esc(deck.description.as_deref().unwrap_or_default()),
-        r#"" data-rows=""#,
+        r#"""#,
+        if deck.is_owner { " data-owner" } else { "" },
+        r#" data-rows=""#,
         &detail.row_count.to_string(),
         r#"" data-fronts=""#,
         &esc(&serde_json::to_string(&fronts).unwrap_or_default()),
@@ -1989,15 +1974,21 @@ fn editor(address: &Address, answers: &Answers, detail: &Detail) -> String {
     out + "</div>"
 }
 
+/// What a signed-out visitor, someone else and a missing deck all read, so the editor is not disclosed.
+fn no_editor() -> Drawn {
+    let said = use_t("c-ui").s("astray-missing-body", "It may have moved or been removed.");
+    let title = use_t("c-ui").s("astray-missing-title", "Nothing is at this address");
+    let head = Head { title: "Edit deck | RMHStudy".to_owned(), noindex: true, no_canonical: true, ..Head::default() };
+    Drawn { view: astray(Kind::Missing, title, said, None), head: Some(head), status: 404 }
+}
+
 pub(super) fn draw_editor(address: &Address, answers: &Answers) -> Option<Drawn> {
-    // A signed-out visitor, someone else's deck and a missing one are React's to refuse, as it does.
-    member()?;
-    let detail: Detail = answers.found(0)?;
-    detail.deck.role.as_ref()?;
-    // The mask editor and the sound recorder are React's: a deck that has such a card, or a reader after one.
-    let theirs = |c: &Card| c.note.kind == "occlusion" || c.front_sound.is_some() || c.back_sound.is_some();
-    if address.query("tool").is_some() || detail.cards.iter().any(theirs) {
-        return None;
+    let detail = match answers.said::<Detail>(0)? {
+        Said::Found(detail) => detail,
+        Said::Missing => return Some(no_editor()),
+    };
+    if member().is_none() || detail.deck.role.is_none() {
+        return Some(no_editor());
     }
     Some(drawn(frame("dk-editor", editor(address, answers, &detail)))?.with_head(Head {
         title: "Edit deck | RMHStudy".to_owned(),

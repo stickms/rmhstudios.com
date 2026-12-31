@@ -381,14 +381,14 @@ fn list(store: &Store, g: &Gallery, t: &T) -> Html {
         html! {
             button type="button" role="tab" aria-selected=(if on { "true" } else { "false" }) data-at="gallery-tab"
                 data-do=(gallery_press(Ask::Sort(newest)))
-                class={ "flex min-h-9 items-center px-4 py-2.5 pointer-coarse:min-h-11 text-sm font-medium border-b-2 "
-                    (if on { "border-site-text text-site-text" } else { "border-transparent text-site-text-muted" }) } {
+                class={ "vc-tab flex flex-1 items-center justify-center min-h-10 px-4 py-2.5 pointer-coarse:min-h-11 text-sm font-medium whitespace-nowrap rounded-site-sm border text-site-text "
+                    (if on { "vc-tab--on border-site-border" } else { "border-transparent" }) } {
                 (words)
             }
         }
     };
     html! {
-        div class="flex gap-1 border-b border-site-border" role="tablist" aria-label=(t.s("gallery-sort", "Sort seeds")) {
+        div class="vc-tabs flex gap-1 p-1 rounded-site border border-site-border" role="tablist" aria-label=(t.s("gallery-sort", "Sort seeds")) {
             (tab(false, t.s("gallery-sort-top", "Top rated")))
             (tab(true, t.s("gallery-sort-new", "Newest")))
         }

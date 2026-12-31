@@ -34,7 +34,9 @@ use crate::mp::session::{content_hash, parse_blocked, random_id};
 use crate::mp::types::{OptionalPack, name_of};
 use crate::mp::value::Value;
 use crate::net::events::{C2S, parse_relay, parse_s2c};
-use crate::p2p::{P2pTestHooks, real_scheduler, webrtc_connector};
+#[cfg(not(feature = "mp-test"))]
+use crate::p2p::P2pTestHooks;
+use crate::p2p::{real_scheduler, webrtc_connector};
 
 fn warn(line: &str) {
     js::warn(line);
@@ -571,17 +573,21 @@ impl Wiring {
             return None;
         };
         let log: Rc<dyn Fn(&str, bool)> = Rc::new(|line, error| {
-            // Routine lines stay quiet.
-            if error {
+            // Routine lines stay quiet; a test build keeps them.
+            if error || cfg!(feature = "mp-test") {
                 warn(line);
             }
         });
+        #[cfg(feature = "mp-test")]
+        let (p2p, hash) = super::mp_test::overrides(hash);
+        #[cfg(not(feature = "mp-test"))]
+        let p2p = P2pTestHooks::default();
         let hub = HubClient::open();
         let fs = Rc::new(EngineFs(self.host.fs.clone()));
         let deps = RuntimeDeps {
             bridge: Rc::new(self.mailbox.clone()),
             hub: hub.clone(),
-            connector: webrtc_connector(P2pTestHooks::default()),
+            connector: webrtc_connector(p2p),
             sched: self.scheduler.clone(),
             fs: Some(fs),
             kv: LocalStorage::open().map(|kv| Rc::new(kv) as Rc<dyn KeyValue>),
@@ -589,7 +595,7 @@ impl Wiring {
                 .is_object()
                 .then(|| Rc::new(Snapshots(Rc::default())) as Rc<dyn SnapshotStore>),
             content_hash: hash,
-            test_build: false,
+            test_build: cfg!(feature = "mp-test"),
             random_id: Rc::new(|| random_id(random_bytes())),
             random_seed: Rc::new(crypto_seed_string),
             random_int: Rc::new(|| i64::from(crypto_seed())),
@@ -599,7 +605,10 @@ impl Wiring {
         };
         let language = js::path(&["navigator", "language"]).as_string();
         let runtime = MpRuntime::new(deps, RuntimeOptions { intent, invite, language });
-        let detach = attach(&runtime);
+        #[allow(unused_mut)]
+        let mut detach = attach(&runtime);
+        #[cfg(feature = "mp-test")]
+        detach.push(super::mp_test::install(&self.mailbox, &EngineFs(self.host.fs.clone()), &runtime));
         Some(Session { runtime, hub, detach })
     }
 }

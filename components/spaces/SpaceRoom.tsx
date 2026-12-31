@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { useSession } from '@/components/Providers';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { authClient } from '@/lib/auth-client';
-import { createRealtimeClient, type RealtimeClient } from '@/lib/shared/realtime/client';
+import { LIVE_HUB_QUERY, createRealtimeClient, type RealtimeClient } from '@/lib/shared/realtime/client';
 import { SPACE_C2S, SPACE_S2C } from '@/lib/spaces/events';
 import { api } from '@/lib/contract/client';
 import { startSpaceApi } from '@/lib/spaces/spaces.contract';
@@ -165,6 +165,7 @@ export function SpaceRoom({ initialSpace }: { initialSpace: SpaceView }) {
       name: 'Spaces',
       url: base,
       path: '/socket/',
+      query: LIVE_HUB_QUERY,
       auth: async () => {
         const session = await authClient.getSession();
         return { token: session?.data?.session?.token };
