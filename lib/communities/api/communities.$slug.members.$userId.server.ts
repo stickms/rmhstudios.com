@@ -1,7 +1,7 @@
 import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { DEFAULT_MAX_BODY_BYTES } from '@/lib/api/handler.server';
+import { DEFAULT_JSON_LIMIT } from '@/lib/request-limits';
 import * as C from '@/lib/communities/communities.contract';
 import { db } from '@/lib/db.server';
 import { getCommunityBySlug, getRole, canModerate } from '@/lib/communities/access.server';
@@ -20,7 +20,7 @@ import { z } from 'zod';
 const patchSchema = z.object({ role: z.enum(['MEMBER', 'MOD']) });
 
 export const route = apiRoute('/api/communities/$slug/members/$userId', {
-  PATCH: implement(C.setCommunityMemberRoleApi, { maxBodyBytes: DEFAULT_MAX_BODY_BYTES }, async ({ request, params, session }) => {
+  PATCH: implement(C.setCommunityMemberRoleApi, { maxBodyBytes: DEFAULT_JSON_LIMIT }, async ({ request, params, session }) => {
     const community = await getCommunityBySlug(params.slug);
     if (!community) return Response.json({ error: 'Not found' }, { status: 404 });
 
