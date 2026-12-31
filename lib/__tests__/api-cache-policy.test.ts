@@ -110,6 +110,8 @@ const PUBLIC_DESPITE_SCAN: Record<string, string> = {
  * decision, not a to-do.
  */
 const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
+  '/api/sign-in-config':
+    'which ways to sign in this server has: read by the Rust server for its own page, never by a browser',
   '/api/spaces': 'raw handler (no defineHandler options to declare on); live room list',
   '/api/discord/embed': 'raw handler; Discord Activity lobby state, polled for freshness',
   '/api/discord/race': 'raw handler; race lobby state, polled for freshness',
