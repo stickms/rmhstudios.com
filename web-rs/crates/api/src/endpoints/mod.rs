@@ -84,6 +84,7 @@ mod review;
 mod rmhcharacters;
 mod rmhtype;
 mod saves;
+mod schedule;
 mod scheduled;
 mod search;
 mod series;
@@ -113,39 +114,7 @@ mod wheel;
 
 /// Written, and not compared with Node yet: **Node goes on answering them**. A line goes when its cases pass
 /// (testing/integration/rust-api). Nothing that is written is live before that.
-const UNPROVEN: &[&str] = &[
-    "GET /api/deadlock/community-builds",
-    "GET /api/deadlock/member-builds/$slug",
-    "GET /api/deadlock/my-builds",
-    "GET /api/study/decks",
-    "GET /api/study/decks/$id",
-    "PATCH /api/study/decks/$id",
-    "POST /api/study/decks/$id/clone",
-    "GET /api/study/decks/$id/editors",
-    "DELETE /api/study/decks/$id/editors/$userId",
-    "POST /api/study/decks/$id/leave",
-    "PUT /api/study/decks/$id/order",
-    "GET /api/study/decks/$id/pace",
-    "PATCH /api/study/decks/$id/pace",
-    "DELETE /api/study/decks/$id/rating",
-    "GET /api/study/decks/$id/rating",
-    "PUT /api/study/decks/$id/rating",
-    "GET /api/study/decks/$id/review",
-    "GET /api/study/marketplace",
-    "GET /api/study/reminders",
-    "PUT /api/study/reminders",
-    "GET /api/study/review",
-    "GET /api/study/stats",
-    "GET /api/toolbox/bingo-sets",
-    "POST /api/toolbox/bingo-sets",
-    "DELETE /api/toolbox/bingo-sets/$id",
-    "GET /api/toolbox/bingo-sets/$id",
-    "PATCH /api/toolbox/bingo-sets/$id",
-    "PUT /api/toolbox/bingo-sets/$id",
-    "DELETE /api/toolbox/bingo-sets/$id/people",
-    "GET /api/toolbox/bingo-sets/$id/people",
-    "GET /api/toolbox/bingo-sets/public",
-];
+const UNPROVEN: &[&str] = &[];
 mod wishlist;
 mod wrapped;
 
@@ -256,6 +225,7 @@ pub fn all() -> Vec<Endpoint> {
         review::endpoints(),
         studying::endpoints(),
         bingo::endpoints(),
+        schedule::endpoints(),
         calc::endpoints(),
         wheel::endpoints(),
         wrapped::endpoints(),

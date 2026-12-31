@@ -662,14 +662,20 @@ async fn marketplace(ctx: Ctx, asked: Browse) -> Result<Json<Market>, Fail> {
             where d."isPublic" and d."moderatedAt" is null and d."cardCount" > 0"#,
     );
     if let Some(q) = &asked.q {
-        let mut pattern = String::from("%");
-        for c in q.chars() {
-            if matches!(c, '\\' | '%' | '_') {
-                pattern.push('\\');
+        // "Best rated" escapes the wildcards of the search; the other orders let them stand, as Node's two queries do.
+        let pattern = match asked.sort {
+            Some("rated") => {
+                let mut escaped = String::new();
+                for c in q.chars() {
+                    if matches!(c, '\\' | '%' | '_') {
+                        escaped.push('\\');
+                    }
+                    escaped.push(c);
+                }
+                format!("%{escaped}%")
             }
-            pattern.push(c);
-        }
-        pattern.push('%');
+            _ => format!("%{q}%"),
+        };
         let pattern = sql.arg(pattern);
         sql.push(&format!(" and (d.title ilike {pattern} or d.description ilike {pattern})"));
     }
@@ -934,12 +940,12 @@ fn deletions(text: &str) -> Option<Vec<(i32, Vec<String>)>> {
     Some(found)
 }
 
-/// An authored card of the source.
-struct Source {
-    id: String,
-    kind: String,
-    front: String,
-    back: String,
+/// An authored card: what a copy takes and what its hash is of.
+pub struct Source {
+    pub id: String,
+    pub kind: String,
+    pub front: String,
+    pub back: String,
 }
 
 /// A generated card: its kind, sides and index (`siblingsFor`).
@@ -961,7 +967,7 @@ fn siblings(card: &Source, masks: Option<&review::Occlusion>) -> Vec<(&'static s
 }
 
 /// `cardHash`: of the JSON of the kind, the sides, the pictures when there are any, and the masks of an occlusion card.
-fn hash(card: &Source, pictures: &[Option<String>; 4], masks: Option<&review::Occlusion>) -> Result<String, Fail> {
+pub fn hash(card: &Source, pictures: &[Option<String>; 4], masks: Option<&review::Occlusion>) -> Result<String, Fail> {
     let text = |value: &str| js::stringify(value);
     let mut parts = vec![text(&card.kind)?, text(&card.front)?, text(&card.back)?];
     if pictures[0].as_deref().is_some_and(|url| !url.is_empty())

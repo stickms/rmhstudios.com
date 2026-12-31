@@ -110,9 +110,54 @@ const members = [...ACCOUNTS, 5, 0, 99_999_999_999, "x"].map(
   (id) => `/api/deadlock/members/${id}`,
 );
 
+/** Two at one moment, one saved, one of the stack's members with a Steam sign-in. */
+async function read(world: World) {
+  await reset(world);
+  const { db, ids } = world;
+  await db.query(`delete from account where id = $1`, [`${ids.member}-steam`]);
+  await db.query(
+    `insert into account (id, "userId", "providerId", "accountId", "createdAt", "updatedAt")
+      values ($1, $2, 'steam', '76561197960266728', now(), now())`,
+    [`${ids.member}-steam`, ids.member],
+  );
+  await db.query(
+    `update deadlock_build set phases = $2, "abilityOrder" = '{1,2,9007199254740}', "itemIds" = '{1,2,3,4,5,6,7,8,9,10}',
+      "heroId" = 7, "saveCount" = 3 where id = $1`,
+    [
+      `${ids.member}-origin`,
+      JSON.stringify([{ name: "Early \"q\" 🎲", items: [{ id: 1 }] }]),
+    ],
+  );
+}
+
+const reading = (endpoint: string, paths: Case["paths"]): Case => ({
+  endpoint,
+  paths,
+  before: read,
+});
+
 export const deadlock: Domain = {
   name: "deadlock",
   cases: [
+    reading("GET /api/deadlock/my-builds", ["/api/deadlock/my-builds"]),
+    reading("GET /api/deadlock/member-builds/$slug", builds("")),
+    reading("GET /api/deadlock/community-builds", (world) => [
+      "/api/deadlock/community-builds",
+      ...[
+        "sort=new",
+        "sort=top",
+        "sort=old",
+        "hero=7",
+        "hero=0",
+        "hero=%201%20",
+        `author=${world.ids.other}`,
+        "author=%20",
+        "start=1",
+        "start=2401",
+        "q=",
+        "q=%20%20",
+      ].map((query) => `/api/deadlock/community-builds?${query}`),
+    ]),
     write(
       "POST /api/deadlock/member-builds/$slug/save",
       builds("/save"),
