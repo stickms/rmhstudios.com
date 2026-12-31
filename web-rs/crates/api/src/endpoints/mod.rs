@@ -8,6 +8,7 @@ mod creations;
 mod creator;
 mod discovery;
 mod explore;
+mod feed_tools;
 mod follows;
 mod groups;
 mod history;
@@ -22,6 +23,7 @@ mod post_actions;
 mod predictions;
 mod preferences;
 mod profile;
+mod reminders;
 mod saves;
 mod search;
 mod settings;
@@ -40,6 +42,7 @@ pub fn all() -> Vec<Endpoint> {
         creator::endpoints(),
         discovery::endpoints(),
         explore::endpoints(),
+        feed_tools::endpoints(),
         follows::endpoints(),
         groups::endpoints(),
         history::endpoints(),
@@ -54,6 +57,7 @@ pub fn all() -> Vec<Endpoint> {
         predictions::endpoints(),
         preferences::endpoints(),
         profile::endpoints(),
+        reminders::endpoints(),
         saves::endpoints(),
         search::endpoints(),
         settings::endpoints(),

@@ -153,7 +153,7 @@ async fn notifications(ctx: Ctx, asked: Asked) -> Result<Json<Page>, Fail> {
 
 /// The unread badge counts in Redis while somebody looks. It moves by what changed, and a count that is not there is
 /// left to the next who reads it (`adjustNotifUnread`).
-async fn adjust_unread(ctx: &Ctx, member: &str, delta: i64) {
+pub(super) async fn adjust_unread(ctx: &Ctx, member: &str, delta: i64) {
     let Some(redis) = &ctx.redis else { return };
     if delta == 0 {
         return;

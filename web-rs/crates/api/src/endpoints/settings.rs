@@ -14,7 +14,7 @@ use crate::id::cuid;
 use crate::js::{self, At, Cut};
 use crate::limit::{Limit, READ, WRITE};
 use crate::reply::{Json, Reply};
-use crate::valid::{No, boolean, object, one_of};
+use crate::valid::{No, boolean, object, one_of, trimmed};
 use crate::{people, posts, visible};
 
 pub fn endpoints() -> Vec<Endpoint> {
@@ -29,6 +29,8 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/settings/missing-alt-text", missing_alt_text).limit(READ),
         endpoint(Method::GET, "/api/settings/muted-conversations", muted_conversations).limit(READ),
         endpoint(Method::GET, "/api/feed/signal", signals),
+        endpoint(Method::POST, "/api/feed/signal", record_signal).limit(Limit::new("feed-signal", 60.0, 60_000)),
+        endpoint(Method::DELETE, "/api/feed/signal", remove_signal),
         endpoint(Method::PUT, "/api/settings/auto-delete", set_auto_delete).limit(WRITE),
         endpoint(Method::GET, "/api/settings/blocked", blocked).limit(READ),
         endpoint(Method::GET, "/api/settings/leaderboard-privacy", leaderboard_privacy).limit(READ),
@@ -947,4 +949,50 @@ async fn security_export(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         .header(header::CONTENT_DISPOSITION, "attachment; filename=\"security-activity.csv\"")
         .header(header::CACHE_CONTROL, "private, no-store");
     Ok(reply)
+}
+
+/// Whom or which tag a signal is about.
+struct Signal {
+    kind: &'static str,
+    target: String,
+}
+
+impl Input for Signal {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let kind = fields.must("kind", one_of(&["less_author", "mute_tag", "follow_tag"]))?;
+        let target = fields.must("targetId", trimmed(1..=64))?;
+        // A tag is kept as `normalizeTag` writes it.
+        let target = match kind {
+            "less_author" => target.to_owned(),
+            _ => {
+                let tag = js::trim(target);
+                js::head(&tag.strip_prefix('#').unwrap_or(tag).to_lowercase(), 64).to_owned()
+            }
+        };
+        Ok(Signal { kind, target })
+    }
+}
+
+#[derive(Serialize)]
+struct Recorded {
+    ok: bool,
+}
+
+async fn record_signal(ctx: Ctx, signal: Signal) -> Result<Json<Recorded>, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = r#"insert into feed_signal ("userId", kind, "targetId") values ($1, $2, $3)
+        on conflict ("userId", kind, "targetId") do nothing returning kind"#;
+    ctx.db.all("feedSignal.record", sql, &[me, &signal.kind, &signal.target]).await?;
+    ctx.cache.drop_key(&format!("feed-signals:{me}")).await;
+    Ok(Json(Recorded { ok: true }))
+}
+
+async fn remove_signal(ctx: Ctx, signal: Signal) -> Result<Json<Recorded>, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = r#"delete from feed_signal where "userId" = $1 and kind = $2 and "targetId" = $3 returning kind"#;
+    ctx.db.all("feedSignal.remove", sql, &[me, &signal.kind, &signal.target]).await?;
+    ctx.cache.drop_key(&format!("feed-signals:{me}")).await;
+    Ok(Json(Recorded { ok: true }))
 }

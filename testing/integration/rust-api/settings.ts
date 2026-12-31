@@ -444,7 +444,12 @@ export const settings: Domain = {
           `?cursor=${"x".repeat(81)}`,
         ].map((query) => `/api/settings/muted-conversations${query}`),
     },
-    { endpoint: "GET /api/feed/signal", paths: ["/api/feed/signal"] },
+    {
+      endpoint: "GET /api/feed/signal",
+      paths: ["/api/feed/signal"],
+      // Node asks for them in no order.
+      anyOrder: ["lessAuthors", "mutedTags", "followedTags"],
+    },
     {
       endpoint: "GET /api/settings/content-warnings",
       paths: ["/api/settings/content-warnings"],

@@ -5,23 +5,113 @@ use serde::{Deserialize, Serialize};
 
 use crate::App;
 use crate::cache::Keep;
-use crate::db::Sql;
-use crate::endpoint::{Ctx, Endpoint, Query, Who, endpoint};
+use crate::client_ip::limited;
+use crate::db::{Arg, Sql};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Query, Who, endpoint};
 use crate::fail::Fail;
 use crate::fuzzy::{self, Terms};
+use crate::id::cuid;
 use crate::js::{self, At};
 use crate::limit::Limit;
 use crate::people::{self, Person};
-use crate::reply::Json;
+use crate::reply::{Json, Reply};
+use crate::valid::{array, boolean, object, text, trimmed};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/search/saved", saved),
+        endpoint(Method::POST, "/api/search/saved", save),
+        endpoint(Method::PATCH, "/api/search/saved/$id", alter).limit(OF_ONE),
+        endpoint(Method::DELETE, "/api/search/saved/$id", forget).limit(OF_ONE),
         endpoint(Method::GET, "/api/users/search", users).for_whom(Who::Anybody),
     ]
 }
 
 const MOST_SAVED: i64 = 25;
+const OF_ONE: Limit = Limit::new("mutation:search/saved.:id", 30.0, 60_000).by_member();
+/// Counted inside the handler, by the address.
+const SAVING: Limit = Limit::new("saved-search", 30.0, 60_000);
+
+struct NewSearch {
+    query: String,
+    types: Vec<String>,
+    alerts: bool,
+}
+
+impl Input for NewSearch {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let types = fields.maybe("types", array(0..=12, text(0..=24)))?;
+        Ok(NewSearch {
+            query: fields.must("query", trimmed(1..=200))?.to_owned(),
+            types: types.unwrap_or_default().into_iter().map(str::to_owned).collect(),
+            alerts: fields.maybe("alerts", boolean)?.unwrap_or(false),
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct Kept {
+    saved: Search,
+}
+
+async fn save(ctx: Ctx, new: NewSearch) -> Result<Reply, Fail> {
+    if let Some(refused) = ctx.limiter.check_here(&SAVING, &limited(&ctx.ip())) {
+        return Ok(refused);
+    }
+    let me = &ctx.me()?.id;
+    let sql = r#"select count(*) from custom_feed where "ownerId" = $1 and kind = 'search'"#;
+    let count: i64 = ctx.db.one("customFeed.countSearches", sql, &[me]).await?.map_or(Ok(0), |row| row.try_get(0))?;
+    if count >= MOST_SAVED {
+        return Ok(Reply::error(400, "LIMIT"));
+    }
+    let (id, now) = (cuid(), At::now());
+    let name = js::head(&new.query, 60).to_owned();
+    let none: Vec<String> = Vec::new();
+    let sql = r#"insert into custom_feed (id, "ownerId", kind, name, query, types, notify, tags, keywords, "updatedAt")
+        values ($1, $2, 'search', $3, $4, $5, $6, $7, $7, $8) returning "createdAt""#;
+    let args: [&dyn Arg; 8] = [&id, me, &name, &new.query, &new.types, &new.alerts, &none, &now];
+    let row = ctx.db.one("customFeed.saveSearch", sql, &args).await?;
+    let created_at = row.ok_or_else(|| Fail::broke("nothing was written"))?.try_get(0)?;
+    ctx.cache.drop_key(&format!("saved-search:list:{me}")).await;
+    Reply::json(&Kept { saved: Search { id, query: new.query, types: new.types, alerts: new.alerts, created_at } })
+}
+
+struct Alerts(Option<bool>);
+
+impl Input for Alerts {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Alerts(object(given.body)?.maybe("alerts", boolean)?))
+    }
+}
+
+#[derive(Serialize)]
+struct Done {
+    ok: bool,
+}
+
+async fn alter(ctx: Ctx, Alerts(alerts): Alerts) -> Result<Reply, Fail> {
+    let Some(alerts) = alerts else { return Ok(Reply::error(400, "Invalid input")) };
+    let me = &ctx.me()?.id;
+    let sql = r#"update custom_feed set notify = $3, "updatedAt" = $4
+        where id = $1 and "ownerId" = $2 and kind = 'search' returning id"#;
+    let args: [&dyn Arg; 4] = [&ctx.param("id"), me, &alerts, &At::now()];
+    if ctx.db.one("customFeed.alerts", sql, &args).await?.is_none() {
+        return Ok(Reply::error(404, "NOT_FOUND"));
+    }
+    ctx.cache.drop_key(&format!("saved-search:list:{me}")).await;
+    Reply::json(&Done { ok: true })
+}
+
+async fn forget(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = r#"delete from custom_feed where id = $1 and "ownerId" = $2 and kind = 'search' returning id"#;
+    ctx.db.all("customFeed.forgetSearch", sql, &[&ctx.param("id"), me]).await?;
+    ctx.cache.drop_key(&format!("saved-search:list:{me}")).await;
+    Ok(Json(Done { ok: true }))
+}
 
 #[derive(Serialize)]
 struct Saved {
