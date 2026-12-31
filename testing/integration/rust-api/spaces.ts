@@ -125,5 +125,46 @@ export const spaces: Domain = {
       before: reset,
       rows,
     },
+    {
+      endpoint: "POST /api/spaces",
+      paths: ["/api/spaces"],
+      bodies: (world) => [
+        { title: "  Made é  " },
+        {
+          title: "Made",
+          scheduledAt: "2099-01-02T03:04:05Z",
+          recordChat: false,
+          pinned: { kind: "url", ref: "https://a.example", more: 1 },
+        },
+        { title: "Made", communityId: id(world, "closed") },
+        { title: "Made", communityId: "nothing" },
+        { title: " " },
+        { title: "x".repeat(121) },
+        { title: 1 },
+        { title: "Made", communityId: "" },
+        { title: "Made", scheduledAt: "2099-01-02" },
+        { title: "Made", recordChat: "yes" },
+        { title: "Made", pinned: null },
+        { title: "Made", pinned: { kind: "file", ref: "x" } },
+        { title: "Made", pinned: { kind: "post" } },
+        {},
+        "",
+        "{",
+        "null",
+      ],
+      before: async (world) => {
+        await reset(world);
+        await world.db.query(
+          `delete from group_call where "hostId" = any($1) and title like 'Made%'`,
+          [Object.values(world.ids)],
+        );
+      },
+      rows: (world) => [
+        {
+          text: `select "hostId", title, origin::text, status::text, "scheduledAt", "recordChat", pinned from group_call where "hostId" = any($1) and title like 'Made%' order by 1, 2`,
+          values: [Object.values(world.ids)],
+        },
+      ],
+    },
   ],
 };

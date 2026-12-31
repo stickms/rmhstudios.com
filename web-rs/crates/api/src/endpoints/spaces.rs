@@ -1,21 +1,25 @@
-//! Live spaces (`lib/spaces.server.ts`): the titled rooms of `group_call`. Making one is Node's, which says what is wrong
-//! with a body in its schema's own words.
+//! Live spaces (`lib/spaces.server.ts`): the titled rooms of `group_call`. A body that will not do
+//! is answered in the schema's own words.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use http::{Method, header};
+use http::{Method, StatusCode, header};
 use serde::Serialize;
 
 use crate::App;
-use crate::endpoint::{Ctx, Endpoint, Who, endpoint};
+use crate::db::Arg;
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, Json as Any};
 use crate::limit::Limit;
 use crate::people::{self, Person};
 use crate::reply::Reply;
+use crate::zod::{self, Issue};
+use crate::{id, restrictions};
 
+const CREATE: Limit = Limit::new("space-create", 10.0, 60_000);
 const START: Limit = Limit::new("space-start", 20.0, 60_000);
 const END: Limit = Limit::new("space-end", 20.0, 60_000);
 /// How long a member is said to be somewhere without saying so again (`ACTIVITY_TTL_MS`).
@@ -24,6 +28,7 @@ const ACTIVITY: Duration = Duration::from_secs(120);
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/spaces", listed).for_whom(Who::Unasked),
+        endpoint(Method::POST, "/api/spaces", create).limit(CREATE).empty_body(),
         endpoint(Method::GET, "/api/spaces/live", live).for_whom(Who::Unasked),
         endpoint(Method::GET, "/api/spaces/$id", one).for_whom(Who::Anybody),
         endpoint(Method::POST, "/api/spaces/$id/start", start).limit(START),
@@ -314,4 +319,96 @@ async fn end(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         redis.delete(&format!("presence:activity:{me}")).await;
     }
     Reply::json(&One { space })
+}
+
+/// `createSpaceBody`.
+struct NewSpace {
+    title: String,
+    community: Option<String>,
+    scheduled_at: Option<At>,
+    record_chat: Option<bool>,
+    pinned: Option<(&'static str, String)>,
+}
+
+impl NewSpace {
+    fn parse(body: &Any) -> Result<NewSpace, Issue> {
+        let body = zod::object(Some(body))?;
+        let title = zod::trimmed(body.get("title"), 1, 120)?.to_owned();
+        let community = body.get("communityId").map(|value| zod::text(Some(value), 1, 64)).transpose()?;
+        let scheduled_at = body.get("scheduledAt").map(|value| zod::datetime(Some(value))).transpose()?;
+        let record_chat = match body.get("recordChat") {
+            None => None,
+            Some(value) => Some(value.as_bool().ok_or_else(|| wrong_boolean(value))?),
+        };
+        let pinned = match body.get("pinned") {
+            None => None,
+            Some(value) => {
+                let value = zod::object(Some(value))?;
+                let kind = zod::one_of(value.get("kind"), &["post", "url", "tube_room"])?;
+                Some((kind, zod::text(value.get("ref"), 1, 500)?.to_owned()))
+            }
+        };
+        Ok(NewSpace { title, community: community.map(str::to_owned), scheduled_at, record_chat, pinned })
+    }
+}
+
+/// Zod's words for what is no boolean.
+fn wrong_boolean(value: &Any) -> Issue {
+    let received = match () {
+        () if value.is_null() => "null",
+        () if value.as_array().is_some() => "array",
+        () if value.as_object().is_some() => "object",
+        () if value.as_str().is_some() => "string",
+        () if value.as_f64() == Some(f64::INFINITY) => "Infinity",
+        () if value.as_f64() == Some(f64::NEG_INFINITY) => "-Infinity",
+        () => "number",
+    };
+    Issue(format!("Invalid input: expected boolean, received {received}"))
+}
+
+impl Input for NewSpace {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(NewSpace::parse(given.body)?)
+    }
+}
+
+async fn create(ctx: Ctx, new: NewSpace) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    restrictions::refusal(&ctx, me, "space").await?;
+    if let Some(community) = &new.community {
+        let sql = r#"select c."isPrivate", exists (select 1 from community_member m
+                where m."communityId" = c.id and m."userId" = $2 and m.role::text in ('MOD', 'ADMIN'))
+            from community c where c.id = $1"#;
+        let Some(row) = ctx.db.one("community.forSpace", sql, &[community, me]).await? else {
+            return Ok(Reply::error(404, "Community not found"));
+        };
+        if row.try_get(0)? {
+            return Ok(Reply::error(403, "Spaces cannot be hosted in a private community"));
+        }
+        if !row.try_get::<_, bool>(1)? {
+            return Ok(Reply::error(403, "Only community mods can host a Space in this community"));
+        }
+    }
+    let made = id::uuid_v7();
+    let origin = if new.community.is_some() { "COMMUNITY" } else { "PROFILE" };
+    let pin = new.pinned.map(|(kind, r#ref)| {
+        let pairs = [("kind", kind.to_owned()), ("ref", r#ref)];
+        Any::Object(pairs.map(|(name, value)| (name.to_owned(), Any::String(value))).into())
+    });
+    let sql = r#"insert into group_call
+            (id, "hostId", origin, "communityId", title, status, "scheduledAt", pinned, "recordChat")
+        values ($1, $2, $3::text::"GroupCallOrigin", $4, $5, 'SCHEDULED', $6, $7, $8)"#;
+    let record = new.record_chat.unwrap_or(true);
+    let args: [&dyn Arg; 8] = [&made, me, &origin, &new.community, &new.title, &new.scheduled_at, &pin, &record];
+    ctx.db.all("groupCall.create", sql, &args).await?;
+    let sql = format!("{SELECT} from {FROM} where g.id = $1");
+    let rows = ctx.db.all("groupCall.made", &sql, &[&made]).await?;
+    let space = shaped(&ctx, &rows).await?.pop().ok_or_else(|| Fail::broke("no space was written"))?;
+
+    #[derive(Serialize)]
+    struct Made {
+        space: Space,
+    }
+    Ok(Reply::json(&Made { space })?.status(StatusCode::CREATED))
 }
