@@ -47,6 +47,7 @@ mod privacy;
 mod profile;
 mod quotes;
 mod requests;
+mod rmhstudy;
 mod sections;
 mod security;
 mod settings;
@@ -1372,6 +1373,37 @@ pub static PAGES: &[Page] = &[
         early: true,
         ..PAGE
     },
+    // RMH Study. A room (`/rmhstudy/:roomId`) is React's.
+    Page {
+        path: "/rmhstudy",
+        route: "/rmhstudy",
+        title: "RMH Study | RMH Studios",
+        description: "Study together with synced Pomodoro timers, focus tracking and flashcards.",
+        bare: true,
+        parts: &["study"],
+        draw: rmhstudy::landing,
+        ..PAGE
+    },
+    Page {
+        path: "/rmhstudy/history",
+        route: "/rmhstudy",
+        title: "Focus History | RMH Studios",
+        description: "Your focus time, weekly goal, streaks and study sessions.",
+        bare: true,
+        parts: &["study"],
+        draw: rmhstudy::history,
+        ..PAGE
+    },
+    Page {
+        path: "/rmhstudy/planner",
+        route: "/rmhstudy",
+        title: "Study Planner | RMH Studios",
+        description: "Turn an exam date and topics into a day-by-day study plan.",
+        bare: true,
+        parts: &["study"],
+        draw: rmhstudy::planner,
+        ..PAGE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
@@ -1740,8 +1772,11 @@ mod tests {
     fn every_page_draws_its_own_title_once() {
         let html = |page: &Page| {
             let address = Address::matched(page.path, page.path, None).unwrap();
-            let reader = Reader { locale: Locale::ENGLISH, address: None, year: 2027, viewer: Viewer::default() };
-            page.body(&address, &Answers::default(), reader).unwrap().html
+            let reader = |viewer| Reader { locale: Locale::ENGLISH, address: None, year: 2027, viewer };
+            // A page only members get from here is drawn for one.
+            let member = || Viewer { user: Some(Default::default()), ..Viewer::default() };
+            let body = |viewer| page.body(&address, &Answers::default(), reader(viewer));
+            body(Viewer::default()).or_else(|| body(member())).unwrap().html
         };
         // A tool's page is drawn from its entry in the catalogue the server is given at start.
         let tools: Vec<_> = PAGES

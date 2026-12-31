@@ -90,6 +90,15 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
+  // RMH Study is its own frame, on the app tier's sheet, with the faces and sheet its layout route links in `head()`.
+  out['/rmhstudy'] = [
+    ...new Set([
+      asset('app-tier', 'css'),
+      asset('app-wash', 'css'),
+      asset('rmhstudy', 'css'),
+      ...(routes['/rmhstudy']?.css ?? []),
+    ]),
+  ];
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
   for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
   return out;

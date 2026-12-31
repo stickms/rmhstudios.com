@@ -530,3 +530,10 @@ pub fn post_menu(trigger: Option<web_sys::Element>) -> Loaded<()> {
     }
     Ok(())
 }
+
+/// RMH Study's landing, focus history and exam planner.
+#[wasm_split(study, fallible)]
+pub fn study() -> Loaded<()> {
+    super::study::attach();
+    Ok(())
+}
