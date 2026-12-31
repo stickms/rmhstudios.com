@@ -15,7 +15,7 @@ use crate::ui::button::ButtonLink;
 use crate::ui::{Post, Size, Variant};
 
 pub use entries::{Density, Entry, build_entries};
-pub use release::{Images, blur_image};
+pub use release::{Images, blur_image, first_picture};
 
 /// The reader, when signed in, with the two settings that change a row.
 pub struct Reader {

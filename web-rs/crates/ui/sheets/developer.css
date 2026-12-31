@@ -1,0 +1,218 @@
+/* /developer, its webhooks and its explorer: a telephone switchboard. A key or an endpoint is a line with its jack and
+   lamp, a recipe is a cord from what happens to what is done, an endpoint of the API is a jack on the rail, and the
+   answer to a request hangs from it on a cord. With nothing plugged in, the jacks are there, empty, at their size.
+   References (docs/design-sources.md SR1; ideas only, SR2; nothing copied), the ones the tool drawer and the desk took
+   from, read again for this board:
+   - teenage engineering, store (https://teenage.engineering/store): one object in a flat recessed cell, its name under
+     it. Taken: a jack as a plain flat ring with its name, nothing decorating it.
+   - awwwards.com/sites/callshop-radio: a page ruled into cells by one strict grid, each cell's name standing on it.
+     Taken: the lines as a hard grid. Not its type, marks or colours.
+   - FORUM Cases (https://forumcases.com/): a dark field with an exact cut shape for each part. Taken: the dark board,
+     and a dashed cut where nothing sits yet. Not its pictures.
+   Motion: a cord drops once to an answer, by transform. Nothing runs at rest.
+   Colour: the ground's own, which is the theme's: no hue is written here.
+   Contrast: ink on the board is L 0.96 and quiet ink L 0.84 over L 0.24, in every theme; states have words and a lamp
+   of their own shape. */
+.sw-page{--board:oklch(from var(--set-hue) .24 min(calc(c*1.2),.04) h);--lit:oklch(from var(--set-hue) .83 min(calc(c*1.2),.15) h);display:flex;flex-direction:column;gap:1rem;width:100%;min-width:0;padding:.5rem clamp(0rem,1.5vw,1.5rem) 3rem;container-type:inline-size}
+.sw-page [hidden],.sw-form [hidden]{display:none!important}
+.sw-page ul{list-style:none;margin:0;padding:0}
+.sw-page h2,.sw-page h3,.sw-page p,.sw-page fieldset,.sw-form h2,.sw-form p,.sw-form fieldset{margin:0}
+.sw-page fieldset,.sw-form fieldset{border:0;padding:0;min-width:0}
+
+/* The name of the page. */
+.sw-head{display:flex;flex-direction:column;gap:.5rem}
+.sw-head h1{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(2.75rem,11cqw,7.5rem);line-height:.95;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}
+.sw-lead{max-width:62ch;color:var(--site-text-muted)}
+.sw-back{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;align-self:flex-start;font-weight:600;text-decoration:none}
+.sw-back svg{width:1.1rem;height:1.1rem}
+.sw-nav{display:flex;flex-wrap:wrap;column-gap:1.25rem;row-gap:.25rem}
+.sw-ai{display:flex;align-items:flex-start;gap:.75rem;padding:1.25rem 0;min-width:0}
+.sw-ai__title{display:block;font-weight:650}
+
+/* The board, and the lighter panels beside it. Kit controls and the focus ring on the board take its inks. */
+.sw-board{--site-text:oklch(from var(--set-hue) .96 min(calc(c*1.2),.012) h);--site-text-muted:oklch(from var(--set-hue) .84 min(calc(c*1.2),.02) h);--site-bg:var(--board);--site-surface:oklch(from var(--set-hue) .31 min(calc(c*1.2),.04) h);--site-bg-subtle:oklch(from var(--site-text) l c h/.1);--site-border:oklch(from var(--site-text) l c h/.22);--site-edge:oklch(from var(--site-text) l c h/.6);--site-accent:var(--lit);--site-accent-fg:var(--board);--site-danger:oklch(.8 .12 25);--site-success:oklch(.84 .12 155);--site-warning:oklch(.85 .12 85);color:var(--site-text);background:var(--board);border-radius:var(--site-radius-card);padding:clamp(.75rem,3cqw,2rem);min-width:0}
+.sw-panel{background:var(--on-surface,var(--site-surface));border-radius:var(--site-radius-card);padding:clamp(.75rem,3cqw,1.5rem);display:flex;flex-direction:column;gap:.75rem;min-width:0}
+.sw-panel h2,.sw-board h2,.sw-board h3,.sw-test h3{display:flex;align-items:center;gap:.5rem;font-size:1.1rem;font-weight:650;color:inherit}
+.sw-note{font-size:.8125rem;line-height:1.45;color:var(--site-text-muted)}
+.sw-label{font-size:.8125rem;font-weight:650;color:var(--site-text-muted)}
+.sw-mono{font-family:var(--site-font-mono,ui-monospace,monospace)}
+.sw-break{overflow-wrap:anywhere}
+.sw-bad{color:var(--site-danger)}
+.sw-underline,.sw-docs a,.sw-suspended a,.sw-line__more a,.sw-work__head a{text-decoration:underline}
+.sw-row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem}
+.sw-row--end{justify-content:flex-end}
+.sw-row--between{justify-content:space-between}
+.sw-row--tight{flex-wrap:nowrap;gap:.5rem}
+.sw-two{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
+.sw-under{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+@container (min-width:900px){.sw-under{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}}
+
+/* Fields. */
+.sw-input{width:100%;min-width:0;min-height:44px;padding:.5rem .75rem;font:inherit;font-size:1rem;background:var(--site-surface);color:var(--site-text);border:1px solid var(--site-border);border-radius:var(--site-radius)}
+.sw-input::placeholder{color:var(--site-text-muted)}
+.sw-input[aria-invalid=true]{border-color:var(--site-danger)}
+textarea.sw-input{resize:vertical;line-height:1.5}
+.sw-input--short{width:auto;max-width:100%}
+.sw-field{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.sw-field>label,.sw-key>label,.sw-scopes legend,.sw-events legend{font-size:.8125rem;font-weight:650}
+.sw-errors{font-size:.875rem;color:var(--site-danger)}
+.sw-check{display:flex;align-items:center;gap:.6rem;min-height:44px;min-width:0}
+.sw-check code,.sw-check span{font-size:.8125rem;overflow-wrap:anywhere}
+.sw-groups{display:grid;gap:.75rem 1rem;grid-template-columns:repeat(auto-fill,minmax(11.5rem,1fr))}
+.sw-group__name{font-size:.8125rem;font-weight:650;color:var(--site-text-muted)}
+
+/* A jack and its lamp. The lamp's shape says the state: full lit, ring off, square refused. */
+.sw-jack{position:relative;display:inline-grid;place-items:center;width:3rem;height:3rem;flex:none;border-radius:50%;corner-shape:round;border:3px solid var(--site-edge,var(--site-border))}
+.sw-jack::before{content:'';width:1.1rem;height:1.1rem;border-radius:50%;corner-shape:round;background:color-mix(in oklab,var(--site-text) 22%,transparent)}
+.sw-jack i{position:absolute;inset-inline-end:-.2rem;top:-.2rem;width:.85rem;height:.85rem;border-radius:50%;corner-shape:round;background:var(--site-success)}
+.sw-jack--free{border-style:dashed}
+.sw-jack--free i{display:none}
+[data-state=test]>.sw-jack i{background:var(--site-accent)}
+[data-state=expired]>.sw-jack i,[data-state=off]>.sw-jack i{background:transparent;border:3px solid var(--site-text-muted)}
+[data-state=suspended]>.sw-jack i{background:var(--site-danger);border-radius:0}
+
+/* How many, very large, and what they are. */
+.sw-title2{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5rem 1.25rem;margin-bottom:.75rem}
+.sw-title2>.sw-row{margin-inline-start:auto}
+.sw-count{font-family:var(--site-font-display);font-weight:620;font-size:clamp(4.5rem,13cqw,8.5rem);line-height:.8;letter-spacing:-.06em;color:var(--site-accent);font-variant-numeric:tabular-nums}
+
+/* The lines. */
+.sw-lines{border-top:1px solid var(--site-border)}
+.sw-line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem 1rem;padding:.9rem .25rem;border-bottom:1px solid var(--site-border)}
+.sw-line__who{display:flex;flex-direction:column;gap:.2rem;min-width:0;align-items:stretch}
+.sw-line__name{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;font-size:1.15rem;font-weight:650;overflow-wrap:anywhere}
+.sw-line__meta{font-size:.8125rem;color:var(--site-text-muted);overflow-wrap:anywhere}
+.sw-line__facts{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
+.sw-line__acts{display:flex;gap:.25rem;align-items:center}
+.sw-line__more{grid-column:1/-1;display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.sw-line__more:empty{display:none}
+@container (max-width:520px){.sw-line{grid-template-columns:auto minmax(0,1fr)}.sw-line>.sw-line__acts{grid-column:1/-1;justify-content:flex-end}}
+.sw-open{background:none;border:0;padding:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.sw-open>span{display:block}
+.sw-open>.sw-line__facts{display:flex}
+.sw-open .sw-line__name{font-family:var(--site-font-mono,ui-monospace,monospace);font-size:1.05rem;text-align:start}
+.sw-tag{display:inline-flex;align-items:center;gap:.25rem;padding:.05rem .4rem;font-size:.75rem;font-weight:500;border:1px solid var(--site-border);border-radius:var(--site-radius-sm);color:var(--site-text-muted)}
+.sw-tags{display:flex;flex-wrap:wrap;gap:.25rem}
+.sw-refused,.sw-warn{display:flex;align-items:flex-start;gap:.4rem;font-size:.8125rem}
+.sw-refused{color:var(--site-danger)}
+.sw-suspended{display:block;border-top:1px solid var(--site-border);padding-top:.5rem;font-size:.8125rem;overflow-wrap:anywhere}
+.sw-limits{display:flex;flex-direction:column;gap:.75rem;border-top:1px solid var(--site-border);padding-top:.75rem}
+
+/* Usage of one line. */
+.sw-usage{display:flex;flex-direction:column;gap:.5rem;background:var(--site-bg-subtle);border-radius:var(--site-radius);padding:.75rem}
+.sw-usage__head{display:flex;align-items:center;gap:.5rem;font-size:.8125rem}
+.sw-usage__head .sw-warn{margin-inline-start:auto;color:var(--site-warning);align-items:center}
+.sw-bars{display:flex;align-items:flex-end;gap:1px;height:3rem;direction:ltr}
+.sw-bars i{flex:1;background:var(--site-accent)}
+.sw-usage dl{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));margin:0}
+.sw-usage dt{font-size:.75rem;color:var(--site-text-muted)}
+.sw-usage dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+
+/* The board of /developer: lines, and the bench that patches a new one. */
+.sw-split{display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr)}
+@container (min-width:960px){.sw-split{grid-template-columns:minmax(0,3fr) minmax(18rem,2fr);align-items:start}}
+.sw-bench{display:flex;flex-direction:column;gap:1.25rem;min-width:0;background:var(--site-bg-subtle);border-radius:var(--site-radius);padding:1rem}
+.sw-new,.sw-test,.sw-recipe-new{display:flex;flex-direction:column;gap:.75rem;min-width:0}
+.sw-test{border-top:1px solid var(--site-border);padding-top:1rem}
+.sw-test .sw-input{flex:1 1 10rem;width:auto}
+.sw-docs{display:flex;align-items:center;gap:.5rem;margin-top:1rem;font-size:.8125rem;color:var(--site-text-muted)}
+.sw-reveal{border:2px solid var(--site-accent);border-radius:var(--site-radius);padding:.75rem;margin-bottom:1rem;display:flex;flex-direction:column;gap:.5rem}
+.sw-reveal__head,.sw-reveal__key{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.sw-reveal__head p{font-weight:650;color:var(--site-accent)}
+.sw-reveal__key code{flex:1;min-width:0;overflow-wrap:anywhere;background:var(--site-surface);border-radius:var(--site-radius-sm);padding:.6rem .75rem;font-size:.875rem;user-select:all}
+.sw-locked{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.75rem;padding-block:3rem}
+.sw-locked p{max-width:44ch;color:var(--site-text-muted)}
+
+/* Nothing plugged in. */
+.sw-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.75rem;padding:2rem 1rem;border:2px dashed var(--site-border);border-radius:var(--site-radius)}
+.sw-empty p{max-width:44ch;color:var(--site-text-muted)}
+.sw-empty--big{padding-block:clamp(2.5rem,8cqw,5rem)}
+.sw-empty__jacks{display:flex;gap:clamp(1rem,6cqw,3rem)}
+.sw-empty__jacks .sw-jack{width:4.5rem;height:4.5rem}
+
+/* A cord between two jacks. */
+.sw-cord{display:flex;align-items:center;min-width:0;width:100%}
+.sw-cord__run{flex:1 1 1rem;min-width:1rem;height:4px;background:var(--site-accent)}
+.sw-cord--loose{max-width:18rem}
+.sw-cord--loose .sw-cord__run{height:0;background:none;border-top:3px dashed var(--site-border)}
+.sw-plug{flex:0 1 auto;min-width:0;border:3px solid var(--site-accent);border-radius:999px;corner-shape:round;padding:.3rem .8rem;font-size:.8125rem;overflow-wrap:anywhere}
+.sw-recipe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;padding:.75rem 0;border-top:1px solid var(--site-border)}
+.sw-recipe__name p:first-child{font-weight:650;overflow-wrap:anywhere}
+.sw-recipe>.sw-cord{grid-column:1/-1}
+.sw-recipe[data-off] .sw-cord__run{height:0;background:none;border-top:3px dashed var(--site-text-muted)}
+.sw-recipe[data-off] .sw-plug{border-color:var(--site-text-muted)}
+@media (max-width:479.98px){.sw-recipe>.sw-cord{flex-direction:column;align-items:flex-start}.sw-recipe .sw-cord__run{flex:none;width:4px;min-width:0;height:1rem;margin-inline-start:1.5rem}.sw-recipe[data-off] .sw-cord__run{width:0;border-top:0;border-inline-start:3px dashed var(--site-text-muted)}}
+
+.sw-badge{display:flex;align-items:center;gap:.5rem;padding:.6rem 0;border-top:1px solid var(--site-border)}
+.sw-badge>div{flex:1;min-width:0}
+.sw-badge code{display:block;font-size:.75rem;overflow-wrap:anywhere}
+
+/* Signed out: the board with nothing in it, and the way in. */
+.sw-out{display:flex;flex-direction:column;gap:2rem;padding-block:clamp(2rem,6cqw,4rem)}
+.sw-out__way{display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center}
+.sw-out__way h2{font-size:clamp(1.4rem,3.5cqw,2.25rem);text-wrap:balance}
+.sw-out__jacks{display:grid;gap:1.25rem .5rem;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr))}
+.sw-out__jacks li{display:flex;flex-direction:column;align-items:center;gap:.4rem;text-align:center;font-size:.75rem;color:var(--site-text-muted);overflow-wrap:anywhere}
+
+/* Health, and a delivery log. */
+.sw-health{display:inline-flex;align-items:center;gap:.35rem;font-size:.8125rem;font-weight:650;color:var(--site-text)}
+.sw-health i{width:.7rem;height:.7rem;border-radius:50%;corner-shape:round;background:var(--site-success)}
+.sw-health[data-state=degraded] i{background:var(--site-warning);border-radius:0;rotate:45deg}
+.sw-health[data-state=failing] i{background:var(--site-danger);border-radius:0}
+.sw-health[data-state=idle] i{background:transparent;border:2px solid var(--site-text-muted)}
+.sw-detail{display:flex;flex-direction:column;gap:1rem;margin-top:.75rem}
+.sw-endpoint{display:flex;flex-direction:column;gap:.35rem}
+.sw-page .sw-endpoint h2{display:block;font-family:var(--site-font-mono,ui-monospace,monospace);font-size:clamp(1.25rem,3cqw,2rem);overflow-wrap:anywhere}
+.sw-off{display:flex;flex-direction:column;gap:.5rem;border-block:1px solid var(--site-border);padding-block:.75rem}
+.sw-enabled{display:flex;align-items:center;gap:.5rem;margin-inline-start:auto}
+.sw-deliveries{display:flex;flex-direction:column;gap:.75rem;border-top:1px solid var(--site-border);padding-top:1rem}
+.sw-tabs{display:flex;flex-wrap:wrap;gap:.25rem;border-bottom:1px solid var(--site-border)}
+.sw-tab{background:none;border:0;border-bottom:3px solid transparent;color:var(--site-text-muted);font:inherit;font-size:.875rem;font-weight:550;min-height:44px;min-width:44px;padding:.5rem 1rem;cursor:pointer}
+.sw-tab[aria-selected=true]{color:var(--site-text);border-bottom-color:var(--site-text)}
+.sw-log>li{border-bottom:1px solid var(--site-border)}
+.sw-delivery summary{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .75rem;min-height:44px;padding:.4rem 0;cursor:pointer;list-style:none}
+.sw-delivery summary::-webkit-details-marker{display:none}
+.sw-delivery[open] summary>svg{rotate:90deg}
+.sw-at{margin-inline-start:auto}
+.sw-delivery__body{display:flex;flex-direction:column;gap:.75rem;padding-block-end:.75rem;padding-inline-start:1.75rem}
+.sw-page pre{margin:0;max-height:28rem;overflow:auto;padding:.75rem;font-size:.8125rem;border:1px solid var(--site-border);border-radius:var(--site-radius);background:var(--site-bg-subtle);color:var(--site-text);text-align:left}
+.sw-more{display:flex;justify-content:center;padding-block:.75rem;border:0!important}
+
+/* The dialogs, which stand outside the page. */
+.sw-form{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.sw-form__head{display:flex;flex-direction:column;gap:.5rem;padding-inline-end:2.75rem}
+
+/* The explorer: the rail of jacks, and the bench. */
+.sw-explorer{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);align-items:start}
+.sw-eps{display:flex;flex-direction:column;gap:.75rem;padding:.75rem}
+.sw-eps__scroll{max-height:22rem;overflow-y:auto;padding:4px}
+.sw-eps h3{font-size:.8125rem;color:var(--site-text-muted);padding-block:.75rem .25rem}
+.sw-eps a{position:relative;display:flex;flex-direction:column;gap:.15rem;min-height:44px;padding:.5rem .5rem .5rem 0;padding-inline:2rem .5rem;border-bottom:1px solid var(--site-border);text-decoration:none;color:var(--site-text)}
+.sw-eps a::before{content:'';position:absolute;inset-inline-start:.4rem;top:.75rem;width:.6rem;height:.6rem;border-radius:50%;corner-shape:round;border:3px solid var(--site-edge)}
+.sw-eps a:hover,.sw-eps a[aria-current]{background:var(--site-bg-subtle)}
+.sw-eps a[aria-current]{font-weight:650}
+.sw-eps a[aria-current]::before{background:var(--site-accent);border-color:var(--site-accent)}
+.sw-ep__path{font-size:.75rem;overflow-wrap:anywhere;text-align:left}
+.sw-ep__sum{font-size:.875rem}
+.sw-bench-col{display:flex;flex-direction:column;gap:1rem;min-width:0}
+@container (min-width:900px){.sw-explorer{grid-template-columns:minmax(17rem,22rem) minmax(0,1fr)}.sw-eps__scroll{max-height:calc(100dvh - 14rem)}}
+.sw-key{display:flex;flex-direction:column;gap:.5rem;background:var(--on-surface,var(--site-surface));border-radius:var(--site-radius-card);padding:1rem}
+.sw-work{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.sw-work>*{background:var(--on-surface,var(--site-surface));border-radius:var(--site-radius-card);padding:clamp(.75rem,3cqw,1.5rem);display:flex;flex-direction:column;gap:.75rem;min-width:0}
+.sw-page .sw-work__head h2{font-family:var(--site-font-mono,ui-monospace,monospace);font-size:clamp(1.25rem,3.5cqw,2.25rem);font-weight:650;overflow-wrap:anywhere;text-align:left}
+.sw-method{color:var(--on-accent,var(--site-accent))}
+.sw-work__summary{font-weight:600}
+.sw-work h2{font-size:1.1rem}
+.sw-answer{position:relative;margin-top:1.5rem}
+.sw-drop{position:absolute;inset-inline-start:2rem;bottom:100%;width:4px;height:2.5rem;background:var(--site-border);transform-origin:top}
+[data-answered] .sw-drop{background:var(--site-success);animation:sw-drop .35s ease-out}
+[data-answered=bad] .sw-drop{background:var(--site-danger)}
+@keyframes sw-drop{from{transform:scaleY(0)}}
+html[data-jelly-motion=still] [data-answered] .sw-drop{animation:none}
+.sw-status{font-weight:650;text-align:left}
+.sw-status:empty{display:none}
+.sw-status[data-bad]{color:var(--site-danger)}
+.sw-response{display:flex;flex-direction:column;gap:.75rem}
+.sw-response dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem 1rem;margin:0;font-size:.8125rem;direction:ltr}
+.sw-response dd{margin:0;overflow-wrap:anywhere}
+.sw-response pre{white-space:pre-wrap;word-break:break-all}

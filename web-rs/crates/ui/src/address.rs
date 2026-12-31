@@ -12,6 +12,10 @@ pub struct Address {
 }
 
 impl Address {
+    pub fn has_query(&self) -> bool {
+        !self.query.is_empty()
+    }
+
     /// `path` as `pattern` reads it. None if it is another page's. A trailing slash is another address.
     pub fn matched(pattern: &'static str, path: &str, query: Option<&str>) -> Option<Address> {
         let mut params = Vec::new();

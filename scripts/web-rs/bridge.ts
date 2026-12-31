@@ -183,6 +183,13 @@ async function games() {
 function tools() {
   const t = ((key: string, options: { defaultValue: string }) => [key, options.defaultValue]) as unknown as TFunction;
   return {
+    // The libraries some tools load when they are first needed (components/toolbox/widgets/register.ts).
+    widgets: Object.fromEntries(
+      ['codeformat', 'sql', 'ffmpeg', 'metadata', 'ocr', 'pdf'].flatMap((name) => {
+        const src = widget(`components/toolbox/widgets/${name}.ts`);
+        return src ? [[name, src]] : [];
+      }),
+    ),
     categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
@@ -285,6 +292,12 @@ const bridge = {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
+    // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.
+    'vibe-feed': { src: widget('components/rmhvibe/feed-widget.ts') },
+    // Anchoring, passage links, Listen and the reading clock on a news article written for the site.
+    'news-reading': { src: widget('components/reading/rust-widget.ts') },
+    // The reader of a picked book, for /library's upload dialog.
+    'library-analyze': { src: widget('components/library/analyze.widget.ts') },
   },
 };
 

@@ -10,7 +10,7 @@
  * Needs the wasm32-unknown-unknown target, `wasm-bindgen` at the version web-rs/Cargo.lock has, and `wasm-opt`
  * (binaryen). Without wasm-opt the file is a fifth larger, so only a local build goes on.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   mkdirSync,
@@ -128,16 +128,24 @@ try {
   // Code that several parts share goes in the main file when it is small: a file of its own for each combination of
   // parts was 700 files. What the splitter makes of a cost jumps: the same parts gave 174 KB at one and 187 KB at the
   // next. So each of these is tried, and the smallest main file is kept, a file more counting as 1 KB.
+  // The chance is one part's to be loaded, so it falls as there are more: at 0.03, for eighty of them, a hundred and ten
+  // had put 30 KB more in the main file.
   const costs = [
-    [16384, 0.03],
-    [12288, 0.05],
-    [8192, 0.03],
-    [4096, 0.05],
+    [16384, 0.01],
+    [8192, 0.02],
+    [8192, 0.01],
+    [4096, 0.01],
   ];
   const tried = (QUICK ? costs.slice(0, 1) : costs).map(([request, chance]) => {
     const folder = join(work, `cut-${request}`);
     const cost = ['--cost-model', 'binary', '--request-cost', `${request}`, '--load-probability', `${chance}`];
-    run('wasm-split-cli', [...cost, '--out-name', 'site', built, folder]);
+    // It only warns of a part that nothing asks for, and puts all of it in the main file.
+    const said = spawnSync('wasm-split-cli', [...cost, '--out-name', 'site', built, folder], { encoding: 'utf8' });
+    if (said.error) throw said.error;
+    const words = said.stdout + said.stderr;
+    if (said.status !== 0) throw new Error(`wasm-split-cli failed: ${words}`);
+    const unasked = /No corresponding imports for split export\(s\) (.*)/.exec(words)?.[1];
+    if (unasked) throw new Error(`nothing calls this part of browser/lazy.rs, so every page would load it: ${unasked}`);
     const size = statSync(join(folder, 'site.wasm')).size + 1024 * readdirSync(folder).length;
     return { folder, size };
   });
@@ -222,7 +230,8 @@ try {
   }
   if (files.size !== cut.length) throw new Error('wasm-split-cli no longer writes its loaders as it did');
   const parts = readdirSync(out).filter((file) => file.endsWith('.wasm') && file !== wasmName);
-  if (!QUICK && total > MOST_KB) throw new Error(`the browser's part is ${total.toFixed(0)} KB compressed, over ${MOST_KB} KB`);
+  if (!QUICK && total > MOST_KB)
+    throw new Error(`the browser's part is ${total.toFixed(0)} KB compressed, over ${MOST_KB} KB`);
   writeFileSync(join(out, 'entry.json'), JSON.stringify({ js, wasm: wasmName, parts, needs }));
 } finally {
   rmSync(work, { recursive: true, force: true });
