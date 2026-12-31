@@ -1,5 +1,6 @@
 //! Office hours (`lib/calendar/office-hours.server.ts`): a member's own settings and bookings, whether somebody offers
-//! them, and a booking as a calendar file. What counts slots in a time zone, books or cancels stays Node's.
+//! them, and a booking as a calendar file. What counts slots in a time zone or books one stays
+//! Node's.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -12,7 +13,8 @@ use crate::cache::Keep;
 use crate::endpoint::{Cached, Ctx, Endpoint, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::At;
-use crate::limit::READ;
+use crate::limit::{READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::reply::Reply;
 
@@ -25,6 +27,7 @@ pub fn endpoints() -> Vec<Endpoint> {
             .cached(Cached::public(60).shared(60).stale(300))
             .not_micro(),
         endpoint(Method::GET, "/api/office-hours/bookings/$id/ics", ics).limit(READ),
+        endpoint(Method::DELETE, "/api/office-hours/bookings/$id", cancel).limit(WRITE),
     ]
 }
 
@@ -277,4 +280,44 @@ mod tests {
         assert_eq!(fold(&long), format!("{}\r\n é", "a".repeat(74)));
         assert_eq!(fold("a\rb\tc"), "ab\tc");
     }
+}
+
+/// `cancelBooking`: the host or the guest, and the other is told.
+async fn cancel(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let booking = ctx.param("id");
+    let sql = r#"select e."hostId", e."startsAt",
+            (select r."userId" from rsvp r where r."eventId" = e.id and r."occurrenceAt" = 'epoch' limit 1)
+        from event e where e.id = $1 and e.kind = 'office-hours' and e."canceledAt" is null"#;
+    let row = ctx.db.one("officeHours.booking", sql, &[&booking]).await?;
+    let found = match &row {
+        Some(row) => {
+            let (host, guest): (Option<String>, Option<String>) = (row.try_get(0)?, row.try_get(2)?);
+            let starts: At = row.try_get(1)?;
+            host.zip(guest).filter(|(host, guest)| host == me || guest == me).map(|of| (of, starts))
+        }
+        None => None,
+    };
+    let Some(((host, guest), starts)) = found else { return Ok(Reply::error(404, "Not found")) };
+    let sql = r#"update event set "canceledAt" = $2, "slotKey" = null, "updatedAt" = $2
+        where id = $1 and "canceledAt" is null"#;
+    ctx.db.all("officeHours.cancel", sql, &[&booking, &At::now()]).await?;
+    let other = if host == *me { &guest } else { &host };
+    let people = people::fresh(&ctx, std::slice::from_ref(me)).await?;
+    let name = people.get(me).and_then(|person| person.name.clone()).unwrap_or_else(|| "Someone".to_owned());
+    let link = format!("/office-hours/{host}");
+    let notice = Notice {
+        actor: Some(me),
+        entity: Some(("office-hours", booking)),
+        preview: Preview::key("office-hours-cancelled", vec![("name", name.into()), ("startsAt", starts.into())]),
+        link: Some(&link),
+        ..Notice::new(other, Type::System)
+    };
+    notify::create(&ctx.app, &notice).await;
+
+    #[derive(Serialize)]
+    struct Done {
+        ok: bool,
+    }
+    Reply::json(&Done { ok: true })
 }

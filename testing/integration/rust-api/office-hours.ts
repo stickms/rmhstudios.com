@@ -76,5 +76,33 @@ export const officeHours: Domain = {
           (name) => `/api/office-hours/bookings/${id(world, name)}/ics`,
         ),
     },
+    {
+      endpoint: "DELETE /api/office-hours/bookings/$id",
+      paths: (world) =>
+        [...BOOKINGS, "none"].map(
+          (name) => `/api/office-hours/bookings/${id(world, name)}`,
+        ),
+      before: async (world) => {
+        const all = BOOKINGS.map((name) => id(world, name));
+        await world.db.query(
+          `update event set "canceledAt" = null where id = any($1) and id <> $2`,
+          [all, id(world, "canceled")],
+        );
+        await world.db.query(
+          `delete from notification where "entityType" = 'office-hours' and "entityId" = any($1)`,
+          [all],
+        );
+      },
+      rows: (world) => [
+        {
+          text: `select id, "canceledAt" is null as live, "slotKey" from event where id = any($1) order by id`,
+          values: [BOOKINGS.map((name) => id(world, name))],
+        },
+        {
+          text: `select "userId", "actorId", preview, link from notification where "entityType" = 'office-hours' and "entityId" = any($1) order by 1, 3`,
+          values: [BOOKINGS.map((name) => id(world, name))],
+        },
+      ],
+    },
   ],
 };
