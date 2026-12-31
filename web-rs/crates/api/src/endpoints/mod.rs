@@ -26,6 +26,7 @@ mod profile;
 mod reminders;
 mod saves;
 mod search;
+mod series;
 mod settings;
 mod shop;
 mod themes;
@@ -60,6 +61,7 @@ pub fn all() -> Vec<Endpoint> {
         reminders::endpoints(),
         saves::endpoints(),
         search::endpoints(),
+        series::endpoints(),
         settings::endpoints(),
         shop::endpoints(),
         themes::endpoints(),
