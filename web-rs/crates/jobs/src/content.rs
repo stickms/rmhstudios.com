@@ -1,12 +1,12 @@
 //! Posts, messages, feeds, moderation runs and the texts a model writes.
 //!
-//! Here: posts.expire, posts.auto-delete, discovery.post-created, discovery.daily, discovery.today,
-//! doctrine.sahur-activation, doctrine.reputation-decay, communities.contributors, profile-links.reverify.
+//! Here: posts.expire, posts.auto-delete, links.dead-link-rescue, blog.publish-due, discovery.post-created,
+//! discovery.daily, discovery.today, doctrine.sahur-activation, doctrine.reputation-decay, communities.contributors,
+//! profile-links.reverify, bulk.reclaim, moderation.sweep-reclaim.
 //!
-//! Node's, for what `site-api` cannot do yet: messages.send-scheduled and posts.publish-scheduled (no send or publish
-//! pipeline), blog.publish-due (the queued Logs are TypeScript source), daily-puzzles.prewarm and
-//! doctrine.daily-puzzles (their puzzle banks are TypeScript), links.dead-link-rescue, news.ingest, news.feed-pick,
-//! deadlock.sync, bulk.run, bulk.reclaim, moderation.sweep, moderation.sweep-reclaim.
+//! Node's: messages.send-scheduled and posts.publish-scheduled (no send or publish pipeline in Rust),
+//! daily-puzzles.prewarm and doctrine.daily-puzzles (their puzzle banks are TypeScript), news.ingest,
+//! news.feed-pick, deadlock.sync, bulk.run, moderation.sweep.
 //!
 //! The group's queues:
 //! messages.send-scheduled, posts.publish-scheduled, posts.expire, posts.auto-delete, links.dead-link-rescue,
