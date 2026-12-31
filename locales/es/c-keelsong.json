@@ -17,6 +17,7 @@
   "down": "Perdido en la arena",
   "drank": "Rocío recolectado. Agua restaurada",
   "err-full": "Esa tripulación está llena. Inicia otra o únete a cualquier tripulación abierta",
+  "err-gone": "El mundo de ese equipo se ha cerrado. Inicia otro o únete a cualquier equipo abierto",
   "err-missing": "Ninguna tripulación tiene ese código. Compruébalo e inténtalo de nuevo",
   "err-offline": "El servidor de la tripulación no respondió. Inténtalo de nuevo o juega solo",
   "g-bloom": "Floración de sal",

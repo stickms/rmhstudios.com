@@ -52,6 +52,8 @@
   "density-spacious": "खुला-खुला",
   "detected-media-type": "पहचाना गया: {{type}}",
   "disable-captions": "कैप्शन अक्षम करें",
+  "emoji-none": "कोई इमोजी नहीं मिला",
+  "emoji-search": "इमोजी खोजें",
   "enable-captions": "कैप्शन सक्षम करें",
   "error-enter-url": "कृपया एक URL दर्ज करें",
   "error-start-time": "प्रारंभ समय 1:30, 90 या 1m30s जैसा दिखना चाहिए।",

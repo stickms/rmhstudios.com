@@ -49,6 +49,8 @@
   "density-spacious": "宽松",
   "detected-media-type": "检测到：{{type}}",
   "disable-captions": "关闭字幕",
+  "emoji-none": "未找到表情",
+  "emoji-search": "搜索表情符号",
   "enable-captions": "启用字幕",
   "error-enter-url": "请输入一个URL",
   "error-start-time": "开始时间格式应类似 1:30、90 或 1m30s。",

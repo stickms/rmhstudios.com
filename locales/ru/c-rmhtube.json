@@ -58,6 +58,8 @@
   "density-spacious": "Просторно",
   "detected-media-type": "Обнаружено: {{type}}",
   "disable-captions": "Отключить субтитры",
+  "emoji-none": "Эмодзи не найдены",
+  "emoji-search": "Поиск эмодзи",
   "enable-captions": "Включить субтитры",
   "error-enter-url": "Пожалуйста, введите URL",
   "error-start-time": "Время начала должно выглядеть как 1:30, 90 или 1m30s.",

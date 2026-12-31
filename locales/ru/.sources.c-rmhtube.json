@@ -58,6 +58,8 @@
   "density-spacious": "Spacious",
   "detected-media-type": "Detected: {{type}}",
   "disable-captions": "Disable captions",
+  "emoji-none": "No emoji found",
+  "emoji-search": "Search emoji",
   "enable-captions": "Enable captions",
   "error-enter-url": "Please enter a URL",
   "error-start-time": "Start time should look like 1:30, 90 or 1m30s.",

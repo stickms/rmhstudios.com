@@ -55,6 +55,8 @@
   "density-spacious": "Spacieux",
   "detected-media-type": "Détecté : {{type}}",
   "disable-captions": "Désactiver les sous-titres",
+  "emoji-none": "Aucun emoji trouvé",
+  "emoji-search": "Rechercher un emoji",
   "enable-captions": "Activer les sous-titres",
   "error-enter-url": "Veuillez saisir une URL",
   "error-start-time": "L'heure de début doit ressembler à 1:30, 90 ou 1m30s.",

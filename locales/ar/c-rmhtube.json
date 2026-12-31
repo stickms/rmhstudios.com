@@ -64,6 +64,8 @@
   "density-spacious": "فسيح",
   "detected-media-type": "تم الكشف عن: {{type}}",
   "disable-captions": "تعطيل التسميات التوضيحية",
+  "emoji-none": "لم يتم العثور على رموز تعبيرية",
+  "emoji-search": "البحث عن رموز تعبيرية",
   "enable-captions": "تمكين التسميات التوضيحية",
   "error-enter-url": "يرجى إدخال رابط URL",
   "error-start-time": "يجب أن يبدو وقت البدء مثل 1:30 أو 90 أو 1m30s.",

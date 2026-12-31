@@ -55,6 +55,8 @@
   "density-spacious": "Amplia",
   "detected-media-type": "Detectado: {{type}}",
   "disable-captions": "Desactivar subtítulos",
+  "emoji-none": "No se encontraron emoji",
+  "emoji-search": "Buscar emoji",
   "enable-captions": "Activar subtítulos",
   "error-enter-url": "Por favor, introduce una URL",
   "error-start-time": "La hora de inicio debe verse como 1:30, 90 o 1m30s.",

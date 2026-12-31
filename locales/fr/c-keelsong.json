@@ -17,6 +17,7 @@
   "down": "Perdu dans le sable",
   "drank": "Rosée recueillie. Eau restaurée",
   "err-full": "Cet équipage est complet. Démarrez-en un autre ou rejoignez un équipage ouvert",
+  "err-gone": "Le monde de cet équipage a fermé. Créez-en un autre ou rejoignez n'importe quel équipage ouvert",
   "err-missing": "Aucun équipage ne porte ce code. Vérifiez-le et réessayez",
   "err-offline": "Le serveur d'équipage n'a pas répondu. Réessayez ou jouez seul",
   "g-bloom": "Floraison de sel",

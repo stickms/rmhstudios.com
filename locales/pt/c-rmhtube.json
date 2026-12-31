@@ -55,6 +55,8 @@
   "density-spacious": "Espaçoso",
   "detected-media-type": "Detectado: {{type}}",
   "disable-captions": "Desativar legendas",
+  "emoji-none": "Nenhum emoji encontrado",
+  "emoji-search": "Pesquisar emoji",
   "enable-captions": "Ativar legendas",
   "error-enter-url": "Insira uma URL",
   "error-start-time": "O horário de início deve ser algo como 1:30, 90 ou 1m30s.",

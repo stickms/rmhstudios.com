@@ -17,6 +17,7 @@
   "down": "Perdido na areia",
   "drank": "Orvalho coletado. Água restaurada",
   "err-full": "Essa equipe está cheia. Inicie outra ou entre em qualquer equipe aberta",
+  "err-gone": "O mundo dessa equipe foi fechado. Comece outra ou entre em qualquer equipe aberta",
   "err-missing": "Nenhuma equipe tem esse código. Verifique e tente novamente",
   "err-offline": "O servidor da equipe não respondeu. Tente novamente ou jogue sozinho",
   "g-bloom": "Florescência de sal",

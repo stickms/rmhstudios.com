@@ -13,6 +13,7 @@
   "down": "Lost to the sand",
   "drank": "Dew collected. Water restored",
   "err-full": "That crew is full. Start another or join any open crew",
+  "err-gone": "That crew's world has closed. Start another or join any open crew",
   "err-missing": "No crew has that code. Check it and try again",
   "err-offline": "The crew server did not answer. Try again, or play alone",
   "g-bloom": "Salt bloom",
