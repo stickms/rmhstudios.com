@@ -44,7 +44,7 @@ pub struct Documents {
     sites: HashMap<String, Script>,
 }
 
-type Key = (&'static str, &'static str, Option<&'static str>, bool);
+type Key = (Arc<str>, &'static str, Option<&'static str>, bool);
 
 /// A page as asked for: where, in which language, and the language its address names.
 pub struct Asked {
@@ -149,7 +149,8 @@ impl Documents {
     /// A page drawn from nothing but its own words, for everyone: drawn once per language and year.
     pub fn kept(&self, asked: &Asked) -> Option<Arc<Document>> {
         let year = OffsetDateTime::now_utc().year();
-        let key = (asked.page.path, asked.language, asked.named, asked.has_css);
+        // By the address, not by the page: `/menu/:course` is one page and nine documents. One that is not there is not kept.
+        let key = (asked.address.path.clone(), asked.language, asked.named, asked.has_css);
         if let Some(document) = self.drawn.read().unwrap_or_else(|e| e.into_inner()).get(&key)
             && document.year == year
         {
@@ -607,6 +608,16 @@ mod tests {
     fn html(path: &str, language: &'static str) -> String {
         let document = Documents::new(for_tests(), None).kept(&asked(path, language)).unwrap();
         String::from_utf8(document.html.to_vec()).unwrap()
+    }
+
+    #[test]
+    fn what_is_kept_is_kept_for_its_own_address() {
+        let documents = Documents::new(for_tests(), None);
+        for course in ["gravel", "birch-caviar"] {
+            let path = format!("/rebar-rutabaga/menu/{course}");
+            let document = documents.kept(&asked(&path, "en")).unwrap();
+            assert!(String::from_utf8(document.html.to_vec()).unwrap().contains(&format!(r#"rmhstudios.com{path}""#)));
+        }
     }
 
     #[test]
