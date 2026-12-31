@@ -15,3 +15,8 @@
   `scripts/web-rs/__tests__/rust-api.test.ts`.
 - The image proxy leaves a picture Rust cannot read (SVG, AVIF, TIFF) to Node, which counts and fetches it again.
 - The check of an Activity's token and instance (`discord.rs`) has no caller in Rust yet.
+- api-outside, Node's still: research search, find, topic, work/neighbours, work/followups, library/connections, pdf,
+  pdf/prepare, r-index (job queue); elections that need the results snapshot or their own sources (the board, ask,
+  calendar, events and their stream, history, a league's page and picks, public, races.csv, summary, measures, news,
+  offices, streams, swing); Deadlock assets and patches (every request asks outside).
+- api-outside: no answer that needs a real outside service is compared with Node.

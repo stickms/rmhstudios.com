@@ -3,6 +3,7 @@
 //!
 //! **A route that spends for a member asks `assert_budget` first**, and bills the call to them (`Call::user`).
 
+pub mod framed;
 pub mod text;
 
 use std::time::Duration;
@@ -61,6 +62,8 @@ pub struct Call<'a> {
     pub timeout: Duration,
     /// Tries after the first that failed.
     pub retries: u32,
+    /// Asks for a JSON object (`response_format`).
+    pub json: bool,
 }
 
 impl<'a> Call<'a> {
@@ -75,6 +78,7 @@ impl<'a> Call<'a> {
             prompt: None,
             timeout: Duration::from_secs(20),
             retries: 1,
+            json: false,
         }
     }
 
@@ -91,6 +95,9 @@ impl<'a> Call<'a> {
             "temperature": self.temperature,
             "stream": stream,
         });
+        if self.json {
+            body["response_format"] = json!({ "type": "json_object" });
+        }
         if stream {
             body["stream_options"] = json!({ "include_usage": true });
         }

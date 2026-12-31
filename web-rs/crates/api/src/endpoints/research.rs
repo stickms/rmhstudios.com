@@ -1,6 +1,6 @@
 //! RMH Research: what the site itself keeps. A member's saved papers, highlights and watches, and what everybody may
 //! read of the site's own counts: the register, a stored r-index and the state of the indexes
-//! (`lib/rmh-research/api`). Whatever asks another site, and the two file downloads, stay with Node.
+//! (`lib/rmh-research/api`). The two file downloads are `research_files.rs`, what asks another site `research_outside.rs`.
 
 use base64::Engine;
 use base64::alphabet::URL_SAFE;
@@ -49,11 +49,11 @@ fn mine<T: Serialize>(body: &T) -> Result<Reply, Fail> {
 }
 
 /// `libraryRefusal`.
-fn private(reply: Reply) -> Reply {
+pub(crate) fn private(reply: Reply) -> Reply {
     reply.header(header::CACHE_CONTROL, "private, no-store").header(header::VARY, "Cookie")
 }
 
-fn not_found() -> Reply {
+pub(crate) fn not_found() -> Reply {
     private(Reply::code(404, "NOT_FOUND", "That doesn't exist (or was removed)"))
 }
 
@@ -61,7 +61,7 @@ fn not_found() -> Reply {
 
 const STATUSES: [&str; 3] = ["to_read", "reading", "done"];
 const SORTS: [&str; 4] = ["added", "updated", "year", "title"];
-const HIGHLIGHT_TAGS: [&str; 5] = ["none", "finding", "limitation", "method", "question"];
+pub(crate) const HIGHLIGHT_TAGS: [&str; 5] = ["none", "finding", "limitation", "method", "question"];
 
 fn digits_after<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
     let head = text.get(..prefix.len())?;
@@ -71,7 +71,7 @@ fn digits_after<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
 }
 
 /// A saved paper's own address (`W…` or `pmid:…`), in its stored spelling.
-fn saved_id(text: &str) -> Option<String> {
+pub(crate) fn saved_id(text: &str) -> Option<String> {
     let text = js::trim(text);
     if digits_after(text, "w").is_some_and(|d| (2..=12).contains(&d.len())) {
         return Some(text.to_ascii_uppercase());
@@ -80,7 +80,7 @@ fn saved_id(text: &str) -> Option<String> {
 }
 
 /// One tag as stored: Unicode-normalised, trimmed, inner runs of space closed to one.
-fn tag(raw: &str) -> Option<String> {
+pub(crate) fn tag(raw: &str) -> Option<String> {
     if js::points(raw) > 200 {
         return None;
     }
@@ -196,14 +196,14 @@ fn encode_cursor(sort: &str, row: &SavedRow) -> Result<String, Fail> {
 
 const BASE64_PLAIN: GeneralPurpose = base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
-const SAVED: &str = r#"select s.id, s."workId", s.title, s.authors, s.year, s.venue, s.doi, s."fieldId",
+pub(crate) const SAVED: &str = r#"select s.id, s."workId", s.title, s.authors, s.year, s.venue, s.doi, s."fieldId",
     coalesce(s.tags, '{}'), s.note, s.status::text, s."lastPage",
     (select count(*) from research_highlight h where h."savedWorkId" = s.id), s."createdAt", s."updatedAt",
     s.citation from research_saved_work s"#;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct SavedWork {
+pub(crate) struct SavedWork {
     work_id: String,
     title: String,
     authors: String,
@@ -218,12 +218,12 @@ struct SavedWork {
     highlights: i64,
     created_at: At,
     updated_at: At,
-    citation: Json,
+    pub(crate) citation: Json,
 }
 
-struct SavedRow {
+pub(crate) struct SavedRow {
     id: String,
-    work: SavedWork,
+    pub(crate) work: SavedWork,
 }
 
 /// `isCiteRecord`, where an array is an object too.
@@ -272,7 +272,7 @@ fn citation(stored: Json, work: &SavedWork) -> Json {
     ])
 }
 
-fn saved_row(row: &Row) -> Result<SavedRow, Fail> {
+pub(crate) fn saved_row(row: &Row) -> Result<SavedRow, Fail> {
     let mut work = SavedWork {
         work_id: row.try_get(1)?,
         title: row.try_get(2)?,
@@ -295,7 +295,7 @@ fn saved_row(row: &Row) -> Result<SavedRow, Fail> {
     Ok(SavedRow { id: row.try_get(0)?, work })
 }
 
-async fn saved(ctx: &Ctx, work_id: &str) -> Result<Option<SavedWork>, Fail> {
+pub(crate) async fn saved(ctx: &Ctx, work_id: &str) -> Result<Option<SavedWork>, Fail> {
     let sql = format!(r#"{SAVED} where s."userId" = $1 and s."workId" = $2"#);
     let row = ctx.db.one("researchSavedWork.one", &sql, &[&ctx.me()?.id, &work_id]).await?;
     row.map(|row| Ok(saved_row(&row)?.work)).transpose()
@@ -544,13 +544,13 @@ impl Input for Paper {
     }
 }
 
-const HIGHLIGHT: &str = r#"select h.id, s."workId", h.page, h."startOffset", h."endPage", h."endOffset", h.exact,
+pub(crate) const HIGHLIGHT: &str = r#"select h.id, s."workId", h.page, h."startOffset", h."endPage", h."endOffset", h.exact,
     h.prefix, h.suffix, h.section, h.origin, h.tag, h.note, h."createdAt", h."updatedAt"
     from research_highlight h join research_saved_work s on s.id = h."savedWorkId""#;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Highlight {
+pub(crate) struct Highlight {
     id: String,
     work_id: String,
     page: i32,
@@ -568,7 +568,7 @@ struct Highlight {
     updated_at: At,
 }
 
-fn highlight(row: &Row) -> Result<Highlight, Fail> {
+pub(crate) fn highlight(row: &Row) -> Result<Highlight, Fail> {
     let (origin, tag): (&str, &str) = (row.try_get(10)?, row.try_get(11)?);
     Ok(Highlight {
         id: row.try_get(0)?,
@@ -676,11 +676,11 @@ async fn remove_highlight(ctx: Ctx, HighlightId(id): HighlightId) -> Result<Repl
 // ── watches ──────────────────────────────────────────────────────────────
 
 const WATCH_LIMIT: i64 = 10;
-const WATCH: &str = r#"select id, picks, names, email, "lastRunAt", "createdAt" from research_watch"#;
+pub(crate) const WATCH: &str = r#"select id, picks, names, email, "lastRunAt", "createdAt" from research_watch"#;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Watch {
+pub(crate) struct Watch {
     id: String,
     picks: String,
     names: Json,
@@ -726,7 +726,7 @@ fn watch_names(stored: Json, picks: &str) -> Json {
     Json::Array(parts.into_iter().map(name).collect())
 }
 
-fn watch(row: &Row) -> Result<Watch, Fail> {
+pub(crate) fn watch(row: &Row) -> Result<Watch, Fail> {
     let picks: String = row.try_get(1)?;
     Ok(Watch {
         id: row.try_get(0)?,

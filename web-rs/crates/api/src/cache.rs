@@ -289,6 +289,34 @@ impl Cache {
         T: Serialize + DeserializeOwned + Send + Sync + 'static,
         F: Future<Output = Result<HashMap<String, T>, Fail>>,
     {
+        self.many_of(keys, keep, true, load).await
+    }
+
+    /// `cachedMany` with `absentIsUnknown`: a key the load says nothing of is not remembered as absent.
+    pub async fn many_known<T, F>(
+        self: &Arc<Self>,
+        keys: &[String],
+        keep: Keep,
+        load: impl FnOnce(Vec<String>) -> F,
+    ) -> Result<HashMap<String, Arc<T>>, Fail>
+    where
+        T: Serialize + DeserializeOwned + Send + Sync + 'static,
+        F: Future<Output = Result<HashMap<String, T>, Fail>>,
+    {
+        self.many_of(keys, keep, false, load).await
+    }
+
+    async fn many_of<T, F>(
+        self: &Arc<Self>,
+        keys: &[String],
+        keep: Keep,
+        remember_absent: bool,
+        load: impl FnOnce(Vec<String>) -> F,
+    ) -> Result<HashMap<String, Arc<T>>, Fail>
+    where
+        T: Serialize + DeserializeOwned + Send + Sync + 'static,
+        F: Future<Output = Result<HashMap<String, T>, Fail>>,
+    {
         let mut found = HashMap::new();
         let mut take = |key: &str, value: &Maybe<Arc<T>>| {
             if let Maybe::Is(value) = value {
@@ -334,6 +362,9 @@ impl Cache {
         let mut loaded = load(missing.iter().map(|key| (*key).to_owned()).collect()).await?;
         let mut sharing = Vec::new();
         for (key, flight) in missing.iter().zip(&flights) {
+            if !remember_absent && !loaded.contains_key(*key) {
+                continue;
+            }
             let value = loaded.remove(*key).map_or(Maybe::Absent(Absent { yes: true }), |v| Maybe::Is(Arc::new(v)));
             take(key, &value);
             let ttl = if matches!(value, Maybe::Absent(_)) { ABSENT.min(keep.ttl) } else { keep.ttl };
@@ -519,6 +550,10 @@ impl Cache {
     /// and what was written too late is taken away again.
     async fn share(&self, key: &str, flight: &Flight, json: Vec<u8>, ttl: Duration) {
         let Some(redis) = &self.redis else { return };
+        // A time of nothing is `shouldCache` saying no.
+        if ttl.is_zero() {
+            return;
+        }
         redis.set(key, &json, ttl).await;
         if flight.stale.load(Ordering::Acquire) {
             redis.delete(key).await;

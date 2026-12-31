@@ -42,6 +42,7 @@ mod admin_stories;
 mod admin_sweeps;
 mod admin_uploads;
 mod admin_webhooks;
+mod advisor;
 mod altair;
 mod arcade;
 mod battlepass;
@@ -62,11 +63,13 @@ mod creator;
 mod cursed_logic;
 mod daily_puzzles;
 mod deadlock;
+mod deadlock_live;
 mod decks;
 mod delight;
 mod discovery;
 mod doctrine;
 mod dream_rift;
+mod elections;
 mod emoji;
 mod engagement;
 mod explore;
@@ -75,9 +78,11 @@ mod feed_tools;
 mod follows;
 mod gabriels_horn;
 mod games;
+mod gif;
 mod groups;
 mod history;
 mod home;
+mod homes;
 mod hunt;
 mod inbox;
 mod jams;
@@ -103,6 +108,7 @@ mod messages;
 mod mutes;
 mod neon_driftway;
 mod news;
+mod news_wire;
 mod nightrail;
 mod notifications;
 mod outside;
@@ -128,6 +134,9 @@ mod removal;
 mod removals;
 mod replays;
 mod research;
+mod research_files;
+mod research_outside;
+mod research_paper;
 mod review;
 mod rmhbox;
 mod rmhcharacters;
@@ -170,7 +179,7 @@ mod wheel;
 
 /// Written, and not compared with Node yet: **Node goes on answering them**. A line goes when its cases pass
 /// (testing/integration/rust-api). Nothing that is written is live before that.
-const UNPROVEN: &[&str] = &[];
+const UNPROVEN: &[&str] = &["GET /api/deadlock/assets", "GET /api/deadlock/patches"];
 mod wishlist;
 mod wrapped;
 
@@ -179,6 +188,7 @@ pub fn all() -> Vec<Endpoint> {
     [
         books::endpoints(),
         account::endpoints(),
+        advisor::endpoints(),
         admin::endpoints(),
         admin_actions::endpoints(),
         admin_albums::endpoints(),
@@ -231,6 +241,7 @@ pub fn all() -> Vec<Endpoint> {
         creations::endpoints(),
         creator::endpoints(),
         deadlock::endpoints(),
+        deadlock_live::endpoints(),
         delight::endpoints(),
         discovery::endpoints(),
         doctrine::endpoints(),
@@ -242,6 +253,7 @@ pub fn all() -> Vec<Endpoint> {
         cursed_logic::endpoints(),
         daily_puzzles::endpoints(),
         dream_rift::endpoints(),
+        elections::endpoints(),
         emoji::endpoints(),
         engagement::endpoints(),
         explore::endpoints(),
@@ -250,9 +262,11 @@ pub fn all() -> Vec<Endpoint> {
         follows::endpoints(),
         gabriels_horn::endpoints(),
         games::endpoints(),
+        gif::endpoints(),
         groups::endpoints(),
         history::endpoints(),
         home::endpoints(),
+        homes::endpoints(),
         inbox::endpoints(),
         laundry_sort::endpoints(),
         leaderboards::endpoints(),
@@ -275,6 +289,7 @@ pub fn all() -> Vec<Endpoint> {
         neon_driftway::endpoints(),
         mutes::endpoints(),
         news::endpoints(),
+        news_wire::endpoints(),
         nightrail::endpoints(),
         notifications::endpoints(),
         playlists::endpoints(),
@@ -290,6 +305,9 @@ pub fn all() -> Vec<Endpoint> {
         reading::endpoints(),
         reading_marking::endpoints(),
         research::endpoints(),
+        research_files::endpoints(),
+        research_outside::endpoints(),
+        research_paper::endpoints(),
         ranked::endpoints(),
         rmhtype::endpoints(),
         push::endpoints(),

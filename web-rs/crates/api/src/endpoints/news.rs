@@ -178,7 +178,7 @@ struct Part {
 
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Discussion {
+pub(super) struct Discussion {
     post_id: Option<String>,
     post_href: Option<String>,
     comment_count: i32,
@@ -189,14 +189,14 @@ struct Discussion {
 }
 
 #[derive(Serialize)]
-struct Summary {
+pub(super) struct Summary {
     tldr: Cut,
     points: Vec<Cut>,
 }
 
 impl Summary {
     /// `parseStoredSummary`. None for text that is no summary, and for `''`, which says there was nothing to sum up.
-    fn read(stored: &str) -> Result<Option<Summary>, Fail> {
+    pub(super) fn read(stored: &str) -> Result<Option<Summary>, Fail> {
         // Half a character, `\ud83d`, goes out of Node as it came.
         if stored.contains("\\ud") {
             return Err(Fail::Node);
@@ -263,7 +263,7 @@ async fn article(ctx: Ctx, (): ()) -> Result<Json<Article>, Fail> {
 }
 
 /// What is said about an article is said under a post. `post` is that post, if somebody has said something.
-async fn discussion(ctx: &Ctx, post: Option<String>) -> Result<Discussion, Fail> {
+pub(super) async fn discussion(ctx: &Ctx, post: Option<String>) -> Result<Discussion, Fail> {
     let Some(post) = post.filter(|post| !post.is_empty()) else { return Ok(Discussion::default()) };
     let sql = r#"select u.handle, p."commentCount", p."repostCount", p."likeCount",
             exists (select 1 from rmheet_repost r where r."rmheetId" = p.id and r."userId" = $2)

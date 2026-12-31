@@ -14,6 +14,7 @@ pub mod compress;
 pub mod cursor;
 pub mod days;
 pub mod db;
+pub mod deadlock_data;
 pub mod discord;
 pub mod endpoint;
 pub mod endpoints;
@@ -41,6 +42,13 @@ pub mod push;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
+mod research_cite;
+mod research_crossref;
+mod research_facts;
+mod research_net;
+mod research_oa;
+mod research_sources;
+mod research_work;
 pub mod restrictions;
 pub mod safe_fetch;
 pub mod scores;
@@ -101,6 +109,9 @@ pub struct Build {
     /// The `#rmh-prepaint` block of a reader who has chosen nothing.
     #[serde(skip)]
     pub prepaint: String,
+    /// What the Deadlock tracker takes from its art and its languages.
+    #[serde(default)]
+    pub deadlock: deadlock_data::Catalogue,
     /// What Med Schools takes from its own files and lists.
     pub med: endpoints::med::Catalogue,
     /// How each item of the shop looks on who wears it, by its id.

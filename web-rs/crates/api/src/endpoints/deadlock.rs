@@ -1,19 +1,23 @@
-//! What the Deadlock tracker does with nothing but the database (`features/deadlock/engine/builds.server.ts`,
-//! `admin.server.ts`): reading members' builds, saving and deleting one, and the admin's care of the stack. Whatever asks
-//! the community API for heroes, items or players stays Node's, so does every write of a build's content, which is
-//! checked against the item list, and a search by words, which also finds items by their names.
+//! What the Deadlock tracker does with its tables (`features/deadlock/engine/builds.server.ts`, `admin.server.ts`):
+//! reading, writing and saving members' builds, and the admin's care of the stack. What asks the community API for a
+//! hero, a player or a match is in `deadlock_live.rs`.
 
 use http::{Method, header};
 use serde::Serialize;
 
 use crate::db::{Arg, Sql};
+use crate::deadlock_data::assets::assets;
+use crate::deadlock_data::builds::{self, Draft, Import};
+use crate::deadlock_data::meta::{self, HeroBuild};
+use crate::deadlock_data::screen::screen;
+use crate::deadlock_data::{Client, is_missing};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, Json as Any};
-use crate::limit::{READ, WRITE};
+use crate::limit::{Limit, READ, WRITE};
 use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
-use crate::valid::{No, array, integer, object, trimmed};
+use crate::valid::{No, array, integer, object, one_of, text, trimmed};
 use crate::visible;
 
 const TAG: &str = "deadlock";
@@ -30,6 +34,17 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/deadlock/community-builds", community).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::POST, "/api/deadlock/member-builds/$slug/save", toggle_save).limit(WRITE),
         endpoint(Method::DELETE, "/api/deadlock/member-builds/$slug", delete_build).limit(WRITE),
+        endpoint(Method::POST, "/api/deadlock/my-builds", create_build).limit(WRITE),
+        endpoint(Method::PATCH, "/api/deadlock/member-builds/$slug", update_build).limit(WRITE),
+        endpoint(Method::POST, "/api/deadlock/member-builds/$slug/fork", fork_build).limit(WRITE),
+        endpoint(Method::POST, "/api/deadlock/my-builds/import", import_build).limit(Limit::new(
+            "deadlock-build-import",
+            20.0,
+            60_000,
+        )),
+        endpoint(Method::GET, "/api/deadlock/my-builds/game", game_builds)
+            .limit(Limit::new("deadlock-game-builds", 20.0, 60_000))
+            .not_micro(),
         endpoint(Method::PUT, "/api/deadlock/stack/order", order).for_whom(Who::Admin).limit(WRITE),
         endpoint(Method::PATCH, "/api/deadlock/members/$accountId", change_member).for_whom(Who::Admin).limit(WRITE),
         endpoint(Method::DELETE, "/api/deadlock/members/$accountId", remove_member).for_whom(Who::Admin).limit(WRITE),
@@ -51,26 +66,42 @@ struct Build {
     owner: String,
     fork_of: Option<String>,
     removed: bool,
+    private: bool,
 }
 
-/// `readableRow`: a private build of somebody else reads as a missing one, and so does a removed one.
-async fn readable(ctx: &Ctx, me: &str) -> Result<Build, Fail> {
-    let missing = || Fail::from(Reply::code(404, "DEADLOCK_BUILD_NOT_FOUND", NOT_FOUND));
-    let slug = ctx.param("slug");
+fn missing() -> Fail {
+    Reply::code(404, "DEADLOCK_BUILD_NOT_FOUND", NOT_FOUND).into()
+}
+
+/// The row of a slug, whatever its state.
+async fn find(ctx: &Ctx, slug: &str) -> Result<Option<Build>, Fail> {
     let shaped = (6..=16).contains(&slug.len()) && slug.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit());
     if !shaped {
-        return Err(missing());
+        return Ok(None);
     }
     let sql = r#"select id, "ownerId", "forkOfId", "moderatedAt" is not null, visibility::text
         from deadlock_build where slug = $1"#;
-    let row = ctx.db.one("deadlockBuild.bySlug", sql, &[&slug.to_owned()]).await?.ok_or_else(missing)?;
-    let build =
-        Build { id: row.try_get(0)?, owner: row.try_get(1)?, fork_of: row.try_get(2)?, removed: row.try_get(3)? };
-    let visibility: &str = row.try_get(4)?;
-    if build.owner != me && (visibility == "PRIVATE" || build.removed) {
+    let Some(row) = ctx.db.one("deadlockBuild.bySlug", sql, &[&slug.to_owned()]).await? else { return Ok(None) };
+    Ok(Some(Build {
+        id: row.try_get(0)?,
+        owner: row.try_get(1)?,
+        fork_of: row.try_get(2)?,
+        removed: row.try_get(3)?,
+        private: row.try_get::<_, &str>(4)? == "PRIVATE",
+    }))
+}
+
+/// `readableRow`: a private build of somebody else reads as a missing one, and so does a removed one.
+async fn readable_at(ctx: &Ctx, slug: &str, me: &str) -> Result<Build, Fail> {
+    let build = find(ctx, slug).await?.ok_or_else(missing)?;
+    if build.owner != me && (build.private || build.removed) {
         return Err(missing());
     }
     Ok(build)
+}
+
+async fn readable(ctx: &Ctx, me: &str) -> Result<Build, Fail> {
+    readable_at(ctx, ctx.param("slug"), me).await
 }
 
 const NOT_FOUND: &str = "No build matches that. An in-game build may be private or deleted.";
@@ -424,8 +455,14 @@ struct MemberBuild {
 
 async fn member_build(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let me = ctx.member().map(|user| user.id.clone());
+    let found = readable(&ctx, me.as_deref().unwrap_or_default()).await?;
+    let build = view(&ctx, &found, me).await?;
+    Ok(Reply::json(&build)?.header(header::CACHE_CONTROL, "private, no-store"))
+}
+
+/// `toMember`.
+async fn view(ctx: &Ctx, found: &Build, me: Option<String>) -> Result<MemberBuild, Fail> {
     let viewer = me.clone().unwrap_or_default();
-    let found = readable(&ctx, &viewer).await?;
     let sql = format!(
         r#"select b.id, b.slug, b."heroId", b.name, b.description, b.phases, coalesce(b."abilityOrder", '{{}}'),
             b.visibility::text, b.source, b."gameBuildId", b."gameVersion", b."saveCount", b."forkCount",
@@ -477,13 +514,13 @@ async fn member_build(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         created_at: seconds(row.try_get(13)?),
         updated_at: seconds(row.try_get(14)?),
     };
-    Ok(Reply::json(&build)?.header(header::CACHE_CONTROL, "private, no-store"))
+    Ok(build)
 }
 
 struct Listing {
     hero: Option<i64>,
     newest: bool,
-    words: bool,
+    words: Option<String>,
     author: Option<String>,
     start: i64,
 }
@@ -494,7 +531,7 @@ impl Input for Listing {
         Ok(Listing {
             hero: query.integer("hero", 1..=100_000)?,
             newest: query.one_of("sort", &["top", "new"])? == Some("new"),
-            words: query.trimmed("q", 0..=60)?.is_some_and(|q| !q.is_empty()),
+            words: query.trimmed("q", 0..=60)?.filter(|q| !q.is_empty()).map(str::to_owned),
             author: query.trimmed("author", 1..=40)?.map(str::to_owned),
             start: query.integer("start", 0..=2_400)?.unwrap_or(0),
         })
@@ -508,9 +545,6 @@ struct Listed {
 }
 
 async fn community(ctx: Ctx, asked: Listing) -> Result<Reply, Fail> {
-    if asked.words {
-        return Err(Fail::Node);
-    }
     let me = ctx.member().map(|user| user.id.clone());
     let hidden = visible::hidden(&ctx.app, me.as_deref()).await;
     let mut sql = Sql::new(&builds_from());
@@ -525,10 +559,425 @@ async fn community(ctx: Ctx, asked: Listing) -> Result<Reply, Fail> {
         let hero = sql.arg(hero as i32);
         sql.push(&format!(r#" and b."heroId" = {hero}"#));
     }
+    if let Some(words) = asked.words {
+        let needle = words.to_lowercase();
+        let assets = assets(&ctx.app).await;
+        let items: Vec<i64> = assets
+            .items
+            .values()
+            .filter(|i| i.name.to_lowercase().contains(&needle))
+            .take(40)
+            .map(|i| i.id as i64)
+            .collect();
+        let like = sql.arg(format!("%{words}%"));
+        sql.push(&format!(" and (b.name ilike {like} or b.description ilike {like}"));
+        if !items.is_empty() {
+            let items = sql.arg(items);
+            sql.push(&format!(r#" or b."itemIds" && {items}"#));
+        }
+        sql.push(")");
+    }
     let order = if asked.newest { "" } else { r#"b."saveCount" desc, "# };
     sql.push(&format!(r#" order by {order}b."updatedAt" desc, b.id desc limit 25 offset {}"#, asked.start));
     let rows = sql.all(&ctx.db, "deadlockBuild.community").await?;
     let builds = summaries(&ctx, &rows[..rows.len().min(24)])?;
     let next = (rows.len() > 24).then_some(asked.start + 24);
     Ok(Reply::json(&Listed { builds, next })?.header(header::CACHE_CONTROL, "private, max-age=30"))
+}
+
+// ── Writing members' builds ──
+
+const MOST_BUILDS: i64 = 200;
+const MOST_ID: i64 = 0xffff_ffff;
+
+/// A refusal of the build store (`buildRefusal`).
+fn refused(status: u16, code: &str, text: &str) -> Fail {
+    Reply::code(status, code, text).into()
+}
+
+fn removed() -> Fail {
+    let text = "A moderator removed this, so it cannot be changed or deleted";
+    refused(403, "GAME_CONTENT_REMOVED_BY_MODERATOR", text)
+}
+
+fn limit_reached() -> Fail {
+    let mut reply = Reply::empty(409).header(header::CONTENT_TYPE, "application/json");
+    let text = "You have 200 builds, the most one member can keep. Delete one to make another.";
+    reply.body = format!(r#"{{"error":"{text}","code":"DEADLOCK_BUILD_LIMIT","max":200}}"#).into();
+    reply.into()
+}
+
+/// `normalizeBuild` with the game's items, where the item list can be had.
+async fn checked(ctx: &Ctx, raw: &Any) -> Result<Draft, Fail> {
+    let assets = assets(&ctx.app).await;
+    let known = |id: i64| assets.items.contains_key(&(id as u64));
+    let known: Option<&dyn Fn(i64) -> bool> = if assets.items.is_empty() { None } else { Some(&known) };
+    builds::normalize(raw, known).map_err(|problem| match problem {
+        "hero" => refused(400, "DEADLOCK_BUILD_NO_HERO", "Pick a hero for the build."),
+        "name" => refused(400, "DEADLOCK_BUILD_NO_NAME", "Give the build a name."),
+        _ => refused(400, "DEADLOCK_BUILD_NO_ITEMS", "Add at least one item to the build."),
+    })
+}
+
+/// A field that must be there and may be null.
+fn note(most: usize) -> impl Fn(&Any) -> Result<(), No> {
+    move |value| if value.is_null() { Ok(()) } else { text(0..=most)(value).map(drop) }
+}
+
+/// `buildDraftSchema`. The limits are loose: `normalizeBuild` does the cleanup.
+fn draft_shape(value: &Any) -> Result<Any, No> {
+    let draft = object(value)?;
+    draft.must("heroId", integer(1..=MOST_ID))?;
+    draft.must("name", text(0..=160))?;
+    draft.must("description", text(0..=4000))?;
+    draft.must(
+        "phases",
+        array(0..=16, |phase: &Any| {
+            let phase = object(phase)?;
+            phase.must("name", text(0..=80))?;
+            phase.must("note", note(800))?;
+            phase.must(
+                "items",
+                array(0..=48, |item: &Any| {
+                    let item = object(item)?;
+                    item.must("itemId", integer(1..=MOST_ID))?;
+                    item.must("note", note(320))
+                }),
+            )
+        }),
+    )?;
+    draft.must("abilityOrder", array(0..=64, integer(1..=MOST_ID)))?;
+    Ok(value.clone())
+}
+
+const VISIBILITIES: &[&str] = &["PRIVATE", "UNLISTED", "PUBLIC"];
+
+struct NewBuild {
+    draft: Any,
+    visibility: &'static str,
+    source: &'static str,
+}
+
+impl Input for NewBuild {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = object(given.body)?;
+        Ok(NewBuild {
+            draft: body.must("draft", draft_shape)?,
+            visibility: body.maybe("visibility", one_of(VISIBILITIES))?.unwrap_or("PRIVATE"),
+            source: body.maybe("source", one_of(&["site", "advisor"]))?.unwrap_or("site"),
+        })
+    }
+}
+
+struct Made {
+    visibility: &'static str,
+    source: String,
+    game_build_id: Option<i64>,
+    game_version: Option<i64>,
+    fork_of: Option<String>,
+}
+
+impl Made {
+    fn private(source: &str) -> Made {
+        Made {
+            visibility: "PRIVATE",
+            source: source.to_owned(),
+            game_build_id: None,
+            game_version: None,
+            fork_of: None,
+        }
+    }
+}
+
+async fn free_slug(ctx: &Ctx) -> Result<String, Fail> {
+    const LETTERS: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    for _ in 0..5 {
+        let mut bytes = [0u8; 10];
+        getrandom::fill(&mut bytes).map_err(Fail::broke)?;
+        let slug: String = bytes.iter().map(|b| char::from(LETTERS[usize::from(*b) % LETTERS.len()])).collect();
+        let sql = "select 1 from deadlock_build where slug = $1";
+        if ctx.db.one("deadlockBuild.slug", sql, &[&slug]).await?.is_none() {
+            return Ok(slug);
+        }
+    }
+    Err(Fail::broke("could not find a free build slug"))
+}
+
+/// `createBuild`.
+async fn insert_build(ctx: &Ctx, raw: &Any, made: Made) -> Result<MemberBuild, Fail> {
+    let me = ctx.me()?.id.clone();
+    let draft = checked(ctx, raw).await?;
+    let sql = r#"select count(*) from deadlock_build where "ownerId" = $1"#;
+    let owned = ctx.db.one("deadlockBuild.count", sql, &[&me]).await?;
+    let owned: i64 = owned.ok_or_else(|| Fail::broke("no count"))?.try_get(0)?;
+    if owned >= MOST_BUILDS {
+        return Err(limit_reached());
+    }
+    let slug = free_slug(ctx).await?;
+    let id = crate::id::cuid();
+    let phases = Any::parse(&js::stringify(&draft.phases)?).ok_or_else(|| Fail::broke("phases"))?;
+    let now = At::now();
+    let tx = ctx.db.begin().await?;
+    if let Some(original) = &made.fork_of {
+        let sql = r#"update deadlock_build set "forkCount" = "forkCount" + 1, "updatedAt" = $1 where id = $2
+            returning 1"#;
+        if tx.all("deadlockBuild.forked", sql, &[&now, original]).await?.is_empty() {
+            return Err(Fail::broke("the original went"));
+        }
+    }
+    let sql = r#"insert into deadlock_build (id, "ownerId", slug, "heroId", name, description, phases, "abilityOrder",
+            "itemIds", visibility, source, "gameBuildId", "gameVersion", "forkOfId", "updatedAt")
+        values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10::text::deadlock_build_visibility, $11, $12, $13, $14,
+            $15)"#;
+    let (items, visibility) = (draft.item_ids(), made.visibility.to_owned());
+    let args: [&dyn Arg; 15] = [
+        &id,
+        &me,
+        &slug,
+        &draft.hero_id,
+        &draft.name,
+        &draft.description,
+        &phases,
+        &draft.ability_order,
+        &items,
+        &visibility,
+        &made.source,
+        &made.game_build_id,
+        &made.game_version,
+        &made.fork_of,
+        &now,
+    ];
+    tx.all("deadlockBuild.create", sql, &args).await?;
+    tx.commit().await?;
+    if made.visibility != "PRIVATE" {
+        screen(&ctx.app, "deadlock-build", id, me.clone(), draft.member_text());
+    }
+    let found = find(ctx, &slug).await?.ok_or_else(|| Fail::broke("the build went"))?;
+    view(ctx, &found, Some(me)).await
+}
+
+async fn create_build(ctx: Ctx, new: NewBuild) -> Result<Reply, Fail> {
+    let made = Made { visibility: new.visibility, ..Made::private(new.source) };
+    Reply::json(&insert_build(&ctx, &new.draft, made).await?)
+}
+
+struct Change {
+    draft: Option<Any>,
+    visibility: Option<&'static str>,
+}
+
+impl Input for Change {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = object(given.body)?;
+        let change = Change {
+            draft: body.maybe("draft", draft_shape)?,
+            visibility: body.maybe("visibility", one_of(VISIBILITIES))?,
+        };
+        if change.draft.is_none() && change.visibility.is_none() {
+            return Err(Invalid::Body);
+        }
+        Ok(change)
+    }
+}
+
+struct Written {
+    hero: i32,
+    name: String,
+    description: String,
+    phases: Any,
+    abilities: Vec<i64>,
+    visibility: String,
+    source: String,
+    game_build_id: Option<i32>,
+    game_version: Option<i32>,
+}
+
+async fn written(ctx: &Ctx, id: &str) -> Result<Written, Fail> {
+    let sql = r#"select "heroId", name, description, phases, coalesce("abilityOrder", '{}'), visibility::text, source,
+        "gameBuildId", "gameVersion" from deadlock_build where id = $1"#;
+    let row = ctx.db.one("deadlockBuild.written", sql, &[&id.to_owned()]).await?;
+    let row = row.ok_or_else(|| Fail::broke("the build went"))?;
+    let phases: Any = row.try_get(3)?;
+    Ok(Written {
+        hero: row.try_get(0)?,
+        name: row.try_get(1)?,
+        description: row.try_get(2)?,
+        phases: if phases.as_array().is_some() { phases } else { Any::Array(Vec::new()) },
+        abilities: row.try_get(4)?,
+        visibility: row.try_get(5)?,
+        source: row.try_get(6)?,
+        game_build_id: row.try_get(7)?,
+        game_version: row.try_get(8)?,
+    })
+}
+
+async fn update_build(ctx: Ctx, change: Change) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    let build = readable(&ctx, &me).await?;
+    if build.owner != me {
+        return Err(refused(403, "FORBIDDEN", "You don't have access to this"));
+    }
+    let draft = match &change.draft {
+        Some(raw) => Some(checked(&ctx, raw).await?),
+        None => None,
+    };
+    let before = written(&ctx, &build.id).await?;
+    // A removed build stays private and keeps its name and text; its owner may still change its items.
+    if build.removed {
+        let published = change.visibility.is_some_and(|v| v != "PRIVATE");
+        let rewritten = draft.as_ref().is_some_and(|d| {
+            d.name != before.name
+                || d.description != before.description
+                || d.member_text() != builds::stored_text(&before.name, &before.description, &before.phases)
+        });
+        if published || rewritten {
+            return Err(removed());
+        }
+    }
+    let mut sql = Sql::new(r#"update deadlock_build set "updatedAt" = "#);
+    let now = sql.arg(At::now());
+    sql.push(&now);
+    if let Some(d) = &draft {
+        let phases = Any::parse(&js::stringify(&d.phases)?).ok_or_else(|| Fail::broke("phases"))?;
+        let marks = [
+            (r#""heroId""#, sql.arg(d.hero_id)),
+            ("name", sql.arg(d.name.clone())),
+            ("description", sql.arg(d.description.clone())),
+            (r#""abilityOrder""#, sql.arg(d.ability_order.clone())),
+            (r#""itemIds""#, sql.arg(d.item_ids())),
+        ];
+        for (column, mark) in marks {
+            sql.push(&format!(", {column} = {mark}"));
+        }
+        let phases = sql.arg(phases);
+        sql.push(&format!(", phases = {phases}::jsonb"));
+    }
+    if let Some(visibility) = change.visibility {
+        let at = sql.arg(visibility.to_owned());
+        sql.push(&format!(", visibility = {at}::text::deadlock_build_visibility"));
+    }
+    let id = sql.arg(build.id.clone());
+    sql.push(&format!(" where id = {id} returning 1"));
+    if sql.all(&ctx.db, "deadlockBuild.update").await?.is_empty() {
+        return Err(Fail::broke("the build went"));
+    }
+    let after = written(&ctx, &build.id).await?;
+    if after.visibility != "PRIVATE" && (draft.is_some() || build.private) {
+        let words = match &draft {
+            Some(d) => d.member_text(),
+            None => builds::stored_text(&after.name, &after.description, &after.phases),
+        };
+        screen(&ctx.app, "deadlock-build", build.id.clone(), me.clone(), words);
+    }
+    let found = find(&ctx, ctx.param("slug")).await?.ok_or_else(|| Fail::broke("the build went"))?;
+    Reply::json(&view(&ctx, &found, Some(me)).await?)
+}
+
+/// A private copy of a build the member can read, counted on the original. Nobody copies a removed build.
+async fn fork(ctx: &Ctx, slug: &str) -> Result<MemberBuild, Fail> {
+    let me = ctx.me()?.id.clone();
+    let build = readable_at(ctx, slug, &me).await?;
+    if build.removed {
+        return Err(removed());
+    }
+    let src = written(ctx, &build.id).await?;
+    let raw = crate::deadlock_data::object([
+        ("heroId", Any::Number(f64::from(src.hero))),
+        ("name", Any::String(src.name)),
+        ("description", Any::String(src.description)),
+        ("phases", src.phases),
+        ("abilityOrder", Any::Array(src.abilities.iter().map(|a| Any::Number(*a as f64)).collect())),
+    ]);
+    let made = Made {
+        game_build_id: src.game_build_id.map(i64::from),
+        game_version: src.game_version.map(i64::from),
+        fork_of: (build.owner != me).then(|| build.id.clone()),
+        ..Made::private(&src.source)
+    };
+    insert_build(ctx, &raw, made).await
+}
+
+async fn fork_build(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    Reply::json(&fork(&ctx, ctx.param("slug")).await?)
+}
+
+struct Pasted(String);
+
+impl Input for Pasted {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Pasted(object(given.body)?.must("input", trimmed(1..=24_000))?.to_owned()))
+    }
+}
+
+/// An in-game build's latest version, or None.
+async fn game_build(ctx: &Ctx, id: i64) -> Result<std::sync::Arc<Option<Any>>, Fail> {
+    let keep = crate::cache::Keep::ms(10 * 60_000);
+    let load = async || {
+        let path = format!("/v1/builds?build_id={id}&only_latest=true&limit=1");
+        let found = Client::from_env().get_json(&path, 15_000).await?;
+        Ok(crate::deadlock_data::rows(Some(&found)).next().cloned())
+    };
+    let ttl = |v: &Option<Any>| if v.is_some() { keep.ttl } else { std::time::Duration::ZERO };
+    ctx.cache.through(&format!("deadlock:game-build:v1:{id}"), keep, ttl, load).await
+}
+
+/// A share code, an in-game build id or a link to a build here, as a private build of the member's.
+async fn import_build(ctx: Ctx, Pasted(input): Pasted) -> Result<Reply, Fail> {
+    let not_there = || refused(404, "DEADLOCK_BUILD_NOT_FOUND", NOT_FOUND);
+    let Some(input) = builds::parse_import(&input) else {
+        let text = "Paste an in-game build id, a share code or a link to a build here.";
+        return Err(refused(400, "DEADLOCK_BUILD_IMPORT_UNREADABLE", text));
+    };
+    let build = match input {
+        Import::Site(slug) => fork(&ctx, &slug).await?,
+        Import::Code(code) => {
+            let raw = builds::decode_share_code(&code).ok_or_else(not_there)?;
+            insert_build(&ctx, &raw, Made::private("code")).await?
+        }
+        Import::Game(id) => {
+            let entry = game_build(&ctx, id).await.map_err(|error| match is_missing(&error) {
+                true => not_there(),
+                false => {
+                    let text = "The Deadlock stats service is not answering. Try again in a few minutes.";
+                    refused(503, "DEADLOCK_UPSTREAM_UNAVAILABLE", text)
+                }
+            })?;
+            let game = entry.as_ref().as_ref().and_then(builds::from_game).ok_or_else(not_there)?;
+            let made =
+                Made { game_build_id: Some(game.build_id), game_version: Some(game.version), ..Made::private("game") };
+            let raw = Any::parse(&js::stringify(&game.draft)?).ok_or_else(|| Fail::broke("the draft"))?;
+            insert_build(&ctx, &raw, made).await?
+        }
+    };
+    Reply::json(&build)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct InGame {
+    account_id: Option<i64>,
+    builds: Vec<HeroBuild>,
+}
+
+/// The builds the member published in the game, through a linked Steam sign-in.
+async fn game_builds(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    let account_id = linked(&ctx, &me).await?;
+    let builds = match account_id {
+        Some(account) => {
+            let load = async || {
+                let path = format!("/v1/builds?author_id={account}&only_latest=true&limit=50");
+                let found = Client::from_env().get_json(&path, 15_000).await?;
+                Ok(crate::deadlock_data::rows(Some(&found)).filter_map(meta::to_build).collect::<Vec<_>>())
+            };
+            let keep = crate::cache::Keep::ms(10 * 60_000);
+            let key = format!("deadlock:author-builds:v1:{account}");
+            (*ctx.cache.get(&key, keep, load).await?).clone()
+        }
+        None => Vec::new(),
+    };
+    Ok(Reply::json(&InGame { account_id, builds })?.header(header::CACHE_CONTROL, "private, no-store"))
 }

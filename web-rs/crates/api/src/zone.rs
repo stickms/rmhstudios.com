@@ -51,7 +51,7 @@ impl Zone {
     }
 
     /// The offset from UTC at each instant, to the whole minute as `zoneOffsetMs` has it.
-    async fn offsets(&self, app: &App, at: &[i64]) -> Result<Vec<i64>, Fail> {
+    pub async fn offsets(&self, app: &App, at: &[i64]) -> Result<Vec<i64>, Fail> {
         match self {
             Zone::Fixed(offset) => Ok(vec![*offset; at.len()]),
             Zone::Named(name) => {

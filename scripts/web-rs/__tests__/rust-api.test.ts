@@ -18,6 +18,7 @@ import { FILTER_KINDS, SECURITY_EVENT_KINDS } from '@/lib/auth/security-log';
 import { NOTIFY_CATEGORIES } from '@/lib/notify/categories';
 import { SIDEBAR_ARRANGEABLE_IDS, WIDGET_KINDS } from '@/lib/home-widgets';
 import { RATE_LIMIT_POLICIES } from '@/lib/rate-limit';
+import { LOCALES } from '@/lib/i18n/config';
 import { FIELDS } from '@/lib/rmh-research/scholar/fields';
 import { SOURCE_IDS } from '@/lib/rmh-research/scholar/sources';
 import { HIDDEN_ID_CAP } from '@/lib/game/leaderboard-privacy';
@@ -171,6 +172,7 @@ describe('the API in Rust', () => {
     );
     expect(FIELDS.map((field) => field.id).sort()).toEqual(Array.from({ length: FIELDS.length }, (_, n) => n + 11));
     expect(list('endpoints/research.rs', 'SOURCE_IDS')).toEqual([...SOURCE_IDS]);
+    expect(list('endpoints/research_paper.rs', 'LOCALES')).toEqual([...LOCALES]);
   });
 
   it('keeps the study and tool limits of the site', () => {

@@ -19,6 +19,8 @@ import { keyArt } from './key-art';
 import { writePlay } from './play';
 import { playLists } from './play-lists';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
+import { HERO_ART, ITEM_ART, RANK_ART_TIERS } from '@/features/deadlock/engine/art';
+import { sharedDefine } from '../../vite.shared';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
 import sites from '@/data/medschools/program-sites.json';
@@ -439,6 +441,29 @@ function zones(): Record<string, string> {
 
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
+/** The tracker's own art (features/deadlock/engine/art.ts), and the languages its advisor is asked to write in. */
+function deadlockCatalogue() {
+  const cdn = (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, '');
+  const versions = JSON.parse(sharedDefine().__STATIC_ASSET_VERSIONS__ ?? '{}') as Record<string, string>;
+  const version = versions.sprites ? `/static/${versions.sprites}` : '';
+  const english = new Intl.DisplayNames(['en'], { type: 'language' });
+  const letters = [...'abcdefghijklmnopqrstuvwxyz'];
+  return {
+    artBase: `${cdn ? cdn + version : ''}/sprites/deadlock`,
+    heroes: HERO_ART,
+    ranks: RANK_ART_TIERS,
+    items: [...ITEM_ART],
+    languages: Object.fromEntries(
+      letters.flatMap((a) =>
+        letters.flatMap((b) => {
+          const name = english.of(a + b);
+          return name && name !== a + b ? [[a + b, name]] : [];
+        }),
+      ),
+    ),
+  };
+}
+
 /** The catalog and the copy of the section cards, for the share cards (`Data` in web-rs/crates/cards). */
 function shareCards() {
   const files = new Set(STATIC_CARD_INDEX.map(([, file]) => file));
@@ -591,6 +616,7 @@ const bridge = {
     achievements: ACHIEVEMENTS,
     arcade: arcadeLists(),
     cdn: (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, ''),
+    deadlock: deadlockCatalogue(),
     ...catalogue(),
     zones: zones(),
     diacritics: diacritics(),

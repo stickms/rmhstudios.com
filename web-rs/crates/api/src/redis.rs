@@ -175,6 +175,11 @@ return n
         self.state.ask(redis::cmd("EVAL").arg(INCR).arg(1).arg(key).arg(by).arg(ttl.as_millis() as u64)).await
     }
 
+    /// Any command on the side that is not forgotten. None when Redis does not say.
+    pub async fn state_ask<T: FromRedisValue>(&self, command: &Cmd) -> Option<T> {
+        self.state.ask(command).await
+    }
+
     /// Whether Redis took the message.
     pub async fn sent(&self, channel: &str, message: &[u8]) -> bool {
         self.cache.ask::<i64>(redis::cmd("PUBLISH").arg(channel).arg(message)).await.is_some()
