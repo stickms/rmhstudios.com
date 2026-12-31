@@ -19,7 +19,7 @@ pub mod sound;
 pub mod trace;
 pub mod words;
 
-pub use cx::{Answer, Cx, Effect, Hands, Kept, Key, Live, Query, Start, Store};
+pub use cx::{Answer, Cx, Effect, Hands, Kept, Key, Live, Pointer, PointerKind, Query, Start, Store};
 pub use maud::{Html, html};
 pub use words::{T, number, use_t};
 
@@ -46,6 +46,10 @@ pub trait Game: Sized + 'static {
 
     /// A key pressed outside a text field.
     fn key(&self, _key: &Key) -> Option<Self::Msg> {
+        None
+    }
+    /// A press, drag or wheel on the `canvas data-canvas`. A press goes on being heard wherever it is dragged to.
+    fn pointer(&self, _pointer: &Pointer) -> Option<Self::Msg> {
         None
     }
     /// Whether something moves by itself: [`Game::frame`] is then called before each frame.

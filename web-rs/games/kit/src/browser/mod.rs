@@ -22,10 +22,11 @@ use serde::Deserialize;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, PointerEvent,
+    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent, MouseEvent,
+    PointerEvent, WheelEvent,
 };
 
-use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Start, User};
+use crate::cx::{Cx, Effect, Hands, Hub, Key, Line, Pointer, PointerKind, Start, User};
 use crate::{Game, diff, words};
 use dom::{Real, after, on};
 
@@ -265,6 +266,49 @@ impl<G: Game> Stage<G> {
         crate::json::read(&self.root.query_selector("[data-up]").ok()??.get_attribute("data-up")?)
     }
 
+    /// Tells the game of what is done on its canvas.
+    fn follow_canvas(self: &Rc<Self>) {
+        for (name, kind) in [
+            ("pointerdown", PointerKind::Down),
+            ("pointermove", PointerKind::Move),
+            ("pointerup", PointerKind::Up),
+            ("pointercancel", PointerKind::Cancel),
+            ("wheel", PointerKind::Wheel),
+        ] {
+            let stage = self.clone();
+            on(&window(), name, move |event| {
+                let target = event.target().and_then(|target| target.dyn_into::<Element>().ok());
+                let over = target.is_some_and(|el| el.matches("canvas[data-canvas]").unwrap_or(false));
+                if !over && matches!(kind, PointerKind::Down | PointerKind::Wheel) {
+                    return;
+                }
+                let Some(canvas) = stage.canvas.find(&stage.root) else { return };
+                let at = canvas.element.get_bounding_client_rect();
+                let mouse: &MouseEvent = event.unchecked_ref();
+                let pointer = Pointer {
+                    kind,
+                    id: event.dyn_ref().map_or(0, PointerEvent::pointer_id),
+                    x: f64::from(mouse.client_x()) - at.left(),
+                    y: f64::from(mouse.client_y()) - at.top(),
+                    width: canvas.width,
+                    height: canvas.height,
+                    button: mouse.button(),
+                    buttons: mouse.buttons(),
+                    delta: event.dyn_ref().map_or(0.0, WheelEvent::delta_y),
+                    on: over,
+                };
+                let msg = stage.game.borrow().pointer(&pointer);
+                if let Some(msg) = msg {
+                    // A wheel the game takes does not scroll the page.
+                    if kind == PointerKind::Wheel {
+                        event.prevent_default();
+                    }
+                    stage.send(msg);
+                }
+            });
+        }
+    }
+
     /// Keeps what the hands hold, for a game with a canvas.
     fn mind_hands(self: &Rc<Self>) {
         let stage = self.clone();
@@ -318,6 +362,7 @@ impl<G: Game> Stage<G> {
         // First, so that a message knows the press it comes from.
         if G::CANVAS {
             self.mind_hands();
+            self.follow_canvas();
         }
         for (kind, attribute) in [("click", "data-do"), ("pointerdown", "data-down"), ("pointerover", "data-over")] {
             let stage = self.clone();

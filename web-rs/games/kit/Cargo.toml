@@ -64,6 +64,8 @@ features = [
     "IdbTransaction",
     "IdbTransactionMode",
     "KeyboardEvent",
+    "MouseEvent",
+    "WheelEvent",
     "Location",
     "Navigator",
     "Node",

@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Kept, Key, Line, Live, Query, Start, Store, Then};
+use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Kept, Key, Line, Live, Pointer, Query, Start, Store, Then};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
 use crate::{Game, act};
@@ -191,6 +191,13 @@ impl<G: Game> Stage<G> {
         match crate::json::read(msg) {
             Some(msg) => self.send(msg),
             None => panic!("a press sends what is no message: {msg}"),
+        }
+    }
+
+    /// Something done on the canvas.
+    pub fn point(&mut self, pointer: Pointer) {
+        if let Some(msg) = self.game.pointer(&pointer) {
+            self.send(msg);
         }
     }
 

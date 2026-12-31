@@ -319,6 +319,35 @@ impl<M> Cx<M> {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PointerKind {
+    Down,
+    Move,
+    Up,
+    /// The browser took the finger away.
+    Cancel,
+    Wheel,
+}
+
+/// A finger, a pen or the mouse on the canvas, as it happens: for a canvas that is clicked, dragged and zoomed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pointer {
+    pub kind: PointerKind,
+    pub id: i32,
+    /// From the canvas's corner, in CSS pixels, and the canvas's size.
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    /// `PointerEvent.button` and `.buttons`.
+    pub button: i16,
+    pub buttons: u16,
+    /// Of a wheel, `deltaY`.
+    pub delta: f64,
+    /// It is on the canvas and not on what stands over it. A press and a wheel are always.
+    pub on: bool,
+}
+
 /// A key that went down, with no Ctrl, Alt or Meta held.
 pub struct Key {
     /// `KeyboardEvent.key`.
