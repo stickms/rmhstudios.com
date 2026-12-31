@@ -323,6 +323,13 @@ pub fn time() -> Loaded<()> {
     Ok(())
 }
 
+/// A deck's page and its editor.
+#[wasm_split(deck, fallible)]
+pub fn deck() -> Loaded<()> {
+    super::deck::attach();
+    Ok(())
+}
+
 /// The piles, the ranking and the year of /study.
 #[wasm_split(study, fallible)]
 pub fn study() -> Loaded<()> {
@@ -1031,5 +1038,12 @@ pub fn library_upload() -> Loaded<()> {
 #[wasm_split(library_reading, fallible)]
 pub fn library_reading() -> Loaded<()> {
     super::library_reading::attach();
+    Ok(())
+}
+
+/// The stage door: signing in and what is round it.
+#[wasm_split(door, fallible)]
+pub fn door() -> Loaded<()> {
+    super::door::attach();
     Ok(())
 }

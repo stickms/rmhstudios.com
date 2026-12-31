@@ -49,9 +49,12 @@ struct Title {
     access: Vec<String>,
     /// Its art, as React draws it on a shelf.
     capsule: String,
-    /// Where it is played.
+    /// Where it is played, or where its newest version is downloaded from.
     #[serde(default)]
     href: String,
+    /// It is downloaded and not played here.
+    #[serde(default)]
+    get: bool,
     #[serde(default)]
     about: String,
     #[serde(default)]
@@ -253,9 +256,11 @@ fn lamp() -> impl IntoView {
 fn stage(t: T, title: &'static Title) -> impl IntoView + use<> {
     let play = t.with("marquee-play-title", "Play {{title}}", &[("title", &"%s")]);
     let open = t.with("marquee-open-title", "Open {{title}}", &[("title", &"%s")]);
-    let (word, said) = match title.game {
-        true => (t.s("marquee-play", "Play"), &play),
-        false => (t.s("marquee-open", "Open"), &open),
+    let get = t.with("marquee-get-title", "Download {{title}}", &[("title", &"%s")]);
+    let (word, said) = match (title.get, title.game) {
+        (true, _) => (t.s("marquee-get", "Download"), &get),
+        (_, true) => (t.s("marquee-play", "Play"), &play),
+        _ => (t.s("marquee-open", "Open"), &open),
     };
     let said = said.replace("%s", &title.title);
     let go = move || {
@@ -272,8 +277,10 @@ fn stage(t: T, title: &'static Title) -> impl IntoView + use<> {
             aria-label=t.s("marquee-label", "On the marquee")
             data-play=play
             data-open=open
+            data-get=get
             data-play-word=t.s("marquee-play", "Play")
             data-open-word=t.s("marquee-open", "Open")
+            data-get-word=t.s("marquee-get", "Download")
         >
             <div class="mq-arts" aria-hidden="true" inner_html=["<span class=\"mq-art mq-on\">", &art, "</span>"].concat()></div>
             {lamp()}
@@ -537,6 +544,7 @@ fn poster(t: T, index: usize, title: &Title, shown: bool, favorite: bool, lit: b
     let name = esc(&title.title);
     let flags = [
         if title.game { " data-game" } else { "" },
+        if title.get { " data-get" } else { "" },
         if shown { "" } else { " hidden" },
         if lit { " data-on" } else { "" },
     ]
@@ -603,6 +611,7 @@ mod tests {
             access: own(access),
             capsule: empty(),
             href: empty(),
+            get: false,
             about: empty(),
             status: empty(),
             genre: Vec::new(),

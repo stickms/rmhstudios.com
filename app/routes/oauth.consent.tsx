@@ -58,7 +58,7 @@ function ConsentPage() {
   const gets = [
     t('oauth-gets-profile', { defaultValue: 'Your name, handle and picture' }),
     ...(scopes.has('worlds')
-      ? [t('oauth-gets-worlds', { defaultValue: 'Your worlds: make them, join them and host them' })]
+      ? [t('oauth-gets-worlds-and-saves', { defaultValue: 'Your worlds and their saves: make them, join them and host them' })]
       : []),
   ];
 

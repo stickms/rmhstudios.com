@@ -43,9 +43,10 @@ function historyFor(messages: Message[]) {
     }
     out.push(m);
   }
-  return out.map((m) => ({
+  // As much as `assistantAskSchema` takes.
+  return out.slice(-20).map((m) => ({
     role: m.role,
-    content: m.content,
+    content: m.content.slice(0, 2000),
   }));
 }
 
@@ -286,7 +287,14 @@ export function ConciergePanel({ className }: { className?: string }) {
             className="mb-3"
           >
             {SUGGESTIONS.map((s) => (
-              <Button variant="default" size="xs" className="rounded-full" key={s.key} disabled={loading} onClick={() => void ask( t(s.key, { defaultValue: s.text, }), ) }>
+              <Button
+                variant="default"
+                size="xs"
+                className="rounded-full"
+                key={s.key}
+                disabled={loading}
+                onClick={() => void ask(t(s.key, { defaultValue: s.text }))}
+              >
                 {t(s.key, {
                   defaultValue: s.text,
                 })}

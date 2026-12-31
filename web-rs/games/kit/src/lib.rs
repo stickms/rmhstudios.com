@@ -5,6 +5,7 @@
 //! message does besides changing the state (a sound, a request, a wait) it leaves in [`Cx`]. In the browser
 //! `browser::run` carries those out and brings the page to the new markup ([`diff`]).
 
+pub mod asset;
 #[cfg(target_arch = "wasm32")]
 pub mod browser;
 pub mod cx;
@@ -15,11 +16,12 @@ pub mod headless;
 pub mod js;
 pub mod json;
 pub mod sound;
+pub mod tape;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod trace;
 pub mod words;
 
-pub use cx::{Answer, Cx, Effect, Hands, Key, Live, Start};
+pub use cx::{Answer, Cx, Effect, Finger, Hands, Key, Live, Send, Start, Touch, Turned};
 pub use maud::{Html, html};
 pub use words::{T, number, use_t};
 
@@ -48,17 +50,42 @@ pub trait Game: Sized + 'static {
     fn key(&self, _key: &Key) -> Option<Self::Msg> {
         None
     }
+    /// A key let go, outside a text field: for what is held. Its `repeat` and `dialog` mean what they do in `key`.
+    fn key_up(&self, _key: &Key) -> Option<Self::Msg> {
+        None
+    }
+    /// A finger on `data-touch`, down or up. Unlike `data-down`, any number at once. The message's `cx.pressed` says
+    /// when.
+    fn touch(&self, _touch: &Touch) -> Option<Self::Msg> {
+        None
+    }
     /// Whether something moves by itself: [`Game::frame`] is then called before each frame.
     fn moving(&self) -> bool {
         false
     }
     fn frame(&mut self, _cx: &mut Cx<Self::Msg>) {}
+    /// A track asked for with `Command::Load` is ready, or has failed: `cx.music.track` says which.
+    fn loaded(&mut self, _cx: &mut Cx<Self::Msg>) {}
     /// Whether the view has a `canvas data-canvas`, which [`Game::draw`] draws on.
     const CANVAS: bool = false;
     /// Draws on the canvas: after each frame while something moves, and after each message. It is as large as its CSS
     /// says; what is drawn there is no part of the view, and a canvas needs words beside it for who cannot see it.
     #[cfg(target_arch = "wasm32")]
     fn draw(&mut self, _on: &browser::Canvas) {}
+    /// How many pixels the canvas has for one of CSS, at most. Past 2 a phone draws pixels nobody sees; a game that is
+    /// too much for a device says less.
+    fn sharpness(&self) -> f64 {
+        2.0
+    }
+    /// After the page shows the view: for what only the browser can measure.
+    #[cfg(target_arch = "wasm32")]
+    fn shown(&mut self, _root: &browser::web_sys::Element) {}
+    /// The beat of [`Cx::metronome`]. The view is not drawn after it, so a game that beats also [`Game::moving`]s.
+    fn beat(&mut self, _cx: &mut Cx<Self::Msg>) {}
+    /// The reader went back or forward between the game's own pages ([`Cx::push`]).
+    fn address(&self, _path: &str, _query: &str) -> Option<Self::Msg> {
+        None
+    }
     /// The reader looks away: another tab, another app, a locked phone.
     fn away(&self) -> Option<Self::Msg> {
         None
