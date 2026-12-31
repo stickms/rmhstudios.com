@@ -20,6 +20,10 @@ async function reset(world: World) {
   await db.query(`delete from event_cohost where "eventId" = any($1)`, [
     events,
   ]);
+  await db.query(
+    `delete from notification where "entityType" = 'event_cohost' and "entityId" = any($1)`,
+    [events],
+  );
   await db.query(`delete from rsvp where "eventId" = any($1)`, [events]);
   await db.query(`delete from event_update where "eventId" = any($1)`, [
     events,
@@ -84,6 +88,12 @@ const rows = (world: World) => {
     },
   ];
 };
+
+const told = (world: World) => ({
+  text: `select "userId", "actorId", preview, link from notification
+    where "entityType" = 'event_cohost' and "entityId" = any($1) order by 1, 2, 3`,
+  values: [EVENTS.map((name) => id(world, name))],
+});
 
 const paths = (suffix: string) => (world: World) =>
   [...EVENTS, "none"].map((name) => `/api/events/${id(world, name)}/${suffix}`);
@@ -155,6 +165,35 @@ export const events: Domain = {
       ],
       before: reset,
       rows,
+    },
+    {
+      endpoint: "POST /api/events/$id/cohosts",
+      paths: (world) =>
+        ["open", "asked", "draft", "private", "shut", "none"].map(
+          (name) => `/api/events/${id(world, name)}/cohosts`,
+        ),
+      bodies: (world) => [
+        { userId: world.ids.admin },
+        { userId: world.ids.other },
+        { userId: world.ids.member },
+        { userId: world.ids.banned },
+        { userId: "nothing" },
+        {},
+      ],
+      before: reset,
+      atOnce: true,
+      rows: (world) => [...rows(world), told(world)],
+    },
+    {
+      endpoint: "POST /api/events/$id/cohosts/respond",
+      paths: (world) =>
+        ["open", "asked", "draft", "shut", "none"].map(
+          (name) => `/api/events/${id(world, name)}/cohosts/respond`,
+        ),
+      bodies: [{ accept: true }, { accept: false }, { accept: 1 }, {}],
+      before: reset,
+      atOnce: true,
+      rows: (world) => [...rows(world), told(world)],
     },
   ],
 };

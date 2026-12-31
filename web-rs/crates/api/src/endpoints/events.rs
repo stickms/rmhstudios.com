@@ -1,17 +1,19 @@
 //! Parts of an event: its updates (`lib/events/updates.server.ts`), its waitlist (`waitlist.server.ts`) and its
 //! co-hosts (`cohosts.server.ts`). Who may see an event is `canViewEvent`, who may run it `canManageEvent`. Whatever
-//! tells somebody, queues or counts the dates of a repeating event is Node's.
+//! queues or counts the dates of a repeating event is Node's.
 
 use std::collections::HashMap;
 
 use http::Method;
 use serde::Serialize;
 
-use crate::App;
+use crate::{App, valid};
+use crate::db::Tx;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
-use crate::js::At;
+use crate::js::{self, At};
 use crate::limit::{READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::reply::Reply;
 
@@ -23,6 +25,8 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::DELETE, "/api/events/$id/waitlist", remove_waiting).limit(WRITE),
         endpoint(Method::GET, "/api/events/$id/cohosts", cohosts).limit(READ),
         endpoint(Method::DELETE, "/api/events/$id/cohosts", remove_cohost).limit(WRITE),
+        endpoint(Method::POST, "/api/events/$id/cohosts", invite_cohost).limit(WRITE),
+        endpoint(Method::POST, "/api/events/$id/cohosts/respond", respond_cohost).limit(WRITE),
     ]
 }
 
@@ -325,4 +329,224 @@ async fn cohosts(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         })
     };
     Reply::json(&Cohosts { cohosts: rows.iter().map(cohost).collect::<Result<_, Fail>>()?, max: 5 })
+}
+
+/// `REFUSALS` of `lib/events/cohosts.ts`.
+fn refuse_cohost(code: &'static str) -> Result<Reply, Fail> {
+    let (status, text) = match code {
+        "not-host" => (403, "Only the host can do that"),
+        "self" => (400, "You already host this event"),
+        "full" => (409, "An event can have at most 5 co-hosts"),
+        "blocked" => (403, "That member can't be invited"),
+        "banned" => (403, "That member can't be invited right now"),
+        "not-member" => (400, "That member has to join the community first"),
+        "canceled" => (409, "This event was canceled"),
+        "user-not-found" => (404, "Member not found"),
+        "no-invite" => (404, "There is no invitation to answer"),
+        "already-accepted" => (409, "You are already a co-host. Step down instead."),
+        _ => (404, "Not found"),
+    };
+    Ok(Reply::code(status, code, text))
+}
+
+struct Facts {
+    title: String,
+    host: Option<String>,
+    community: Option<String>,
+    canceled: bool,
+}
+
+/// `readEvent`.
+async fn facts(ctx: &Ctx, event: &str) -> Result<Option<Facts>, Fail> {
+    let sql = r#"select title, "hostId", "communityId", "canceledAt" is not null from event
+        where id = $1 and kind = 'event' and owner in ('COMMUNITY', 'USER') and visibility <> 'DRAFT'"#;
+    let Some(row) = ctx.db.one("event.cohostFacts", sql, &[&event]).await? else { return Ok(None) };
+    Ok(Some(Facts {
+        title: row.try_get(0)?,
+        host: row.try_get(1)?,
+        community: row.try_get(2)?,
+        canceled: row.try_get(3)?,
+    }))
+}
+
+/// `ineligibility`.
+async fn ineligible(tx: &Tx, event: &Facts, user: &str) -> Result<Option<&'static str>, Fail> {
+    let sql = r#"select "bannedUntil" from "user" where id = $1"#;
+    let Some(row) = tx.one("user.bannedUntil", sql, &[&user]).await? else { return Ok(Some("user-not-found")) };
+    if row.try_get::<_, Option<At>>(0)?.is_some_and(|until| until > At::now()) {
+        return Ok(Some("banned"));
+    }
+    if let Some(host) = &event.host {
+        let sql = r#"select 1 from user_block where ("blockerId" = $1 and "blockedId" = $2)
+            or ("blockerId" = $2 and "blockedId" = $1) limit 1"#;
+        if tx.one("userBlock.between", sql, &[host, &user]).await?.is_some() {
+            return Ok(Some("blocked"));
+        }
+    }
+    if let Some(community) = &event.community {
+        let sql = r#"select 1 from community_member where "communityId" = $1 and "userId" = $2"#;
+        if tx.one("communityMember.there", sql, &[community, &user]).await?.is_none() {
+            return Ok(Some("not-member"));
+        }
+    }
+    Ok(None)
+}
+
+async fn lock_cohosts(tx: &Tx, event: &str) -> Result<(), Fail> {
+    let lock = format!("event-cohost:{event}");
+    tx.all("eventCohost.lock", "select pg_advisory_xact_lock(hashtext($1))::text", &[&lock]).await?;
+    Ok(())
+}
+
+/// The notice to `to` of what `by` did. It fails nothing.
+async fn tell(ctx: &Ctx, key: &'static str, event: &str, title: &str, to: &str, by: &str) {
+    let people = match people::fresh(ctx, &[by.to_owned()]).await {
+        Ok(people) => people,
+        Err(fail) => return eprintln!("[event-cohosts] notification failed: {fail:?}"),
+    };
+    let person = people.get(by);
+    let name = person.and_then(|person| person.name.as_deref()).map(js::trim).filter(|name| !name.is_empty());
+    let handle = person.and_then(|person| person.handle.as_deref()).filter(|handle| !handle.is_empty());
+    let name = match (name, handle) {
+        (Some(name), _) => name.to_owned(),
+        (None, Some(handle)) => format!("@{handle}"),
+        (None, None) => "A member".to_owned(),
+    };
+    let notice = Notice {
+        actor: Some(by),
+        entity: Some(("event_cohost", event)),
+        preview: Preview::key(key, vec![("name", name.into()), ("title", title.to_owned().into())]),
+        link: Some("/communities?tab=events"),
+        ..Notice::new(to, Type::System)
+    };
+    notify::create(&ctx.app, &notice).await;
+}
+
+struct Invitee(String);
+
+impl Input for Invitee {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Invitee(valid::object(given.body)?.must("userId", valid::text(1..=64))?.to_owned()))
+    }
+}
+
+async fn invite_cohost(ctx: Ctx, Invitee(user): Invitee) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    let event = ctx.param("id").to_owned();
+    let Some(found) = facts(&ctx, &event).await? else { return refuse_cohost("not-found") };
+    if found.host.as_deref() != Some(&me) {
+        // An invited member is somebody to the event too; a co-host who was sent away is not.
+        let sql = r#"select status from event_cohost where "eventId" = $1 and "userId" = $2"#;
+        let row = ctx.db.one("eventCohost.status", sql, &[&event, &me]).await?;
+        let known = match row.map(|row| row.try_get::<_, String>(0)).transpose()?.as_deref() {
+            Some("invited") => true,
+            Some("accepted") => role(&ctx, &event, None, found.community.as_deref(), &me).await?.is_some(),
+            _ => false,
+        };
+        return refuse_cohost(if known { "not-host" } else { "not-found" });
+    }
+    if found.canceled {
+        return refuse_cohost("canceled");
+    }
+    if found.host.as_deref() == Some(&user) {
+        return refuse_cohost("self");
+    }
+    let sql = format!(
+        r#"select h.status, h."invitedAt", {} from event_cohost h join {} on u.id = h."userId"
+            where h."eventId" = $1 and h."userId" = $2"#,
+        people::COLUMNS,
+        people::FROM
+    );
+    let tx = ctx.db.begin().await?;
+    lock_cohosts(&tx, &event).await?;
+    let existing = tx.one("eventCohost.one", &sql, &[&event, &user]).await?;
+    let created = existing.is_none();
+    let row = match existing {
+        Some(row) => row,
+        None => {
+            if let Some(code) = ineligible(&tx, &found, &user).await? {
+                return refuse_cohost(code);
+            }
+            let count = r#"select count(*) from event_cohost where "eventId" = $1"#;
+            let row = tx.one("eventCohost.count", count, &[&event]).await?;
+            if row.map(|row| row.try_get::<_, i64>(0)).transpose()?.unwrap_or(0) >= 5 {
+                return refuse_cohost("full");
+            }
+            let insert = r#"insert into event_cohost ("eventId", "userId", status) values ($1, $2, 'invited')"#;
+            tx.all("eventCohost.create", insert, &[&event, &user]).await?;
+            let row = tx.one("eventCohost.one", &sql, &[&event, &user]).await?;
+            row.ok_or_else(|| Fail::broke("no co-host was written"))?
+        }
+    };
+    let person = Person::read(&ctx, &row, 2)?;
+    let cohost = Cohost {
+        id: person.id,
+        name: person.name,
+        handle: person.handle,
+        image: person.image,
+        status: if row.try_get::<_, String>(0)? == "accepted" { "accepted" } else { "invited" },
+        invited_at: row.try_get(1)?,
+    };
+    tx.commit().await?;
+    if created {
+        tell(&ctx, "event-cohost-invited", &event, &found.title, &user, &me).await;
+    }
+
+    #[derive(Serialize)]
+    struct Invited {
+        cohost: Cohost,
+    }
+    Reply::json(&Invited { cohost })
+}
+
+struct Answer(bool);
+
+impl Input for Answer {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Answer(valid::object(given.body)?.must("accept", valid::boolean)?))
+    }
+}
+
+async fn respond_cohost(ctx: Ctx, Answer(accept): Answer) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    let event = ctx.param("id").to_owned();
+    let Some(found) = facts(&ctx, &event).await? else { return refuse_cohost("not-found") };
+    let tx = ctx.db.begin().await?;
+    lock_cohosts(&tx, &event).await?;
+    let sql = r#"select status from event_cohost where "eventId" = $1 and "userId" = $2"#;
+    let Some(row) = tx.one("eventCohost.status", sql, &[&event, &me]).await? else {
+        return refuse_cohost("no-invite");
+    };
+    let accepted = row.try_get::<_, String>(0)? == "accepted";
+    if accepted && !accept {
+        return refuse_cohost("already-accepted");
+    }
+    let mut told = false;
+    if !accept {
+        let sql = r#"delete from event_cohost where "eventId" = $1 and "userId" = $2 and status = 'invited'"#;
+        tx.all("eventCohost.decline", sql, &[&event, &me]).await?;
+    } else if !accepted {
+        if found.canceled {
+            return refuse_cohost("canceled");
+        }
+        if let Some(code) = ineligible(&tx, &found, &me).await? {
+            return refuse_cohost(code);
+        }
+        let sql = r#"update event_cohost set status = 'accepted', "respondedAt" = $3
+            where "eventId" = $1 and "userId" = $2 and status = 'invited' returning 1"#;
+        told = tx.all("eventCohost.accept", sql, &[&event, &me, &At::now()]).await?.len() == 1;
+    }
+    tx.commit().await?;
+    if let (true, Some(host)) = (told, &found.host) {
+        tell(&ctx, "event-cohost-accepted", &event, &found.title, host, &me).await;
+    }
+
+    #[derive(Serialize)]
+    struct Answered {
+        success: bool,
+        accept: bool,
+    }
+    Reply::json(&Answered { success: true, accept })
 }
