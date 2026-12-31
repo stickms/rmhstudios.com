@@ -225,7 +225,8 @@ async fn games(ctx: &Ctx, me: &str, most: i64) -> Result<Vec<Card>, Fail> {
     known
         .map(|known| {
             let (game, row) = known?;
-            let (state, progress) = place(&row.try_get(1)?);
+            // A save that is no good, such as one of hundreds of lists in one another, loses its place and no more.
+            let (state, progress) = place(&row.try_get(1).unwrap_or(js::Json::Null));
             let href = format!("{}?resume=1", game.href);
             card("game", Cut::whole(&game.title)?, href, state, progress, row.try_get(2)?)
         })

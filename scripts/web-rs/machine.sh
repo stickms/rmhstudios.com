@@ -75,7 +75,9 @@ packages() {
   local own
   own="$(dirname "$(readlink -f "$(command -v playwright || echo /opt/node22/lib/node_modules/playwright/cli.js)")")"
   [ -e node_modules/playwright ] || ln -s "$own" node_modules/playwright
-  [ -d "$HOME_DIR/browsers" ] || PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node "$own/cli.js" install firefox
+  # The Firefox of the Playwright that the checks import, which may be a newer one than the machine's. It is there
+  # already after the first time.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD= PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node node_modules/playwright/cli.js install firefox
 }
 
 services() {

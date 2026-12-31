@@ -55,13 +55,22 @@ fn walk(node: &Node, parts: &[&str]) -> Option<&'static str> {
         .or(node.rest)
 }
 
+/// Whether a character is written as `%41` that needs no such thing. Node's router writes it plainly first, and it may then
+/// be a fixed part, or dots.
+fn is_overspelled(part: &str) -> bool {
+    part.split('%').skip(1).any(|code| {
+        let byte = code.get(..2).and_then(|code| u8::from_str_radix(code, 16).ok());
+        byte.is_some_and(|byte| byte.is_ascii_alphanumeric() || b"-._~".contains(&byte))
+    })
+}
+
 /// The endpoint `path` names, and its params. None also for a path spelled in any way that Node would tidy first: it
 /// knows how.
 pub fn find(path: &str) -> Option<(&'static str, Params)> {
     let parts: Vec<&str> = parts(path).collect();
     let plain = |part: &&str| {
         let is_dots = |text: &str| matches!(text, "." | "..");
-        !part.is_empty() && !part.contains('\\') && !is_dots(&part.to_ascii_lowercase().replace("%2e", "."))
+        !part.is_empty() && !part.contains('\\') && !is_dots(part.trim_end_matches("%20")) && !is_overspelled(part)
     };
     // Node loses the spaces an address ends with.
     if !path.starts_with("/api/") || path.ends_with("%20") || !parts.iter().all(plain) {
@@ -122,6 +131,10 @@ mod tests {
             "/api/rmharks/%20%20",
             "/api/rmharks/a\\b",
             "/api/rmharks/a%20",
+            "/api/rmharks/..%20/viewer",
+            "/api/rmharks/%62ulk",
+            "/api/%72mharks/a",
+            "/api/rmharks/a%7Eb",
             "/api/nothing-of-the-kind",
             "/api/auth/get-session",
             "/viewer",

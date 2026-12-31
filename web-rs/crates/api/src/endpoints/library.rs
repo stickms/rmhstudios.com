@@ -10,7 +10,6 @@ use serde::Serialize;
 use tokio_postgres::Row;
 
 use crate::App;
-use crate::cache::Keep;
 use crate::db::Arg;
 use crate::endpoint::{Ctx, Endpoint, Who, endpoint};
 use crate::fail::Fail;
@@ -534,13 +533,13 @@ enum Detail {
 /// The member's own shelves of games and what their friends play. Nothing for somebody who is not signed in.
 async fn games(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let member = match ctx.member() {
-        Some(user) => Some(shelves(&ctx, &user.id).await?),
+        Some(user) => Some(shelves(&ctx.app, &user.id).await?),
         None => None,
     };
     Ok(Reply::json(&GamesFront { member })?.header(header::CACHE_CONTROL, "private, no-store"))
 }
 
-async fn shelves(app: &App, me: &str) -> Result<Shelves, Fail> {
+async fn shelves(app: &Arc<App>, me: &str) -> Result<Shelves, Fail> {
     let args: [&dyn Arg; 1] = [&me];
     let recent = r#"select "gameId" from game_playtime where "userId" = $1
         order by "lastPlayedAt" desc, "gameId" limit 10"#;
@@ -560,13 +559,14 @@ async fn shelves(app: &App, me: &str) -> Result<Shelves, Fail> {
     };
     // The page does not wait for them: without them it asks again.
     let friends = async {
-        match tokio::time::timeout(Duration::from_millis(150), friends(app, me)).await {
-            Ok(Ok(friends)) => Ok(Some(friends)),
-            Ok(Err(error)) => {
+        let (app, me) = (app.clone(), me.to_owned());
+        match crate::in_time(Duration::from_millis(150), async move { friends(&app, &me).await }).await {
+            Some(Ok(friends)) => Ok(Some(friends)),
+            Some(Err(error)) => {
                 eprintln!("[api] friends in games: {error:?}");
                 Ok(None)
             }
-            Err(_) => Ok(None),
+            None => Ok(None),
         }
     };
     let (recent, collections, playtime, friends, trades) = tokio::try_join!(
@@ -592,32 +592,6 @@ async fn shelves(app: &App, me: &str) -> Result<Shelves, Fail> {
         friends,
         pending_trades: trades.map_or(Ok(0), |row| row.try_get(0))?,
     })
-}
-
-/// `leaderboardHiddenUserIds`: who is on no board, by choice or because their account is closed.
-async fn off_the_boards(app: &App) -> Result<Arc<Vec<String>>, Fail> {
-    let load = async || {
-        let chosen = r#"select "userId" from user_profile where "hideFromLeaderboards" order by id limit 5000"#;
-        let closed = r#"select id from "user" where "bannedUntil" > $1 or "deletionScheduledAt" is not null
-            order by id limit 5000"#;
-        let now = At::now();
-        let args: [&dyn Arg; 1] = [&now];
-        let (chosen, closed) = tokio::try_join!(
-            app.db.all("userProfile.offBoards", chosen, &[]),
-            app.db.all("user.offBoards", closed, &args),
-        )?;
-        let mut seen = HashSet::new();
-        let mut ids = Vec::new();
-        for row in chosen.iter().chain(&closed) {
-            let id: String = row.try_get(0)?;
-            if seen.insert(id.clone()) {
-                ids.push(id);
-            }
-        }
-        ids.truncate(5000);
-        Ok(ids)
-    };
-    app.cache.get("leaderboard:hidden-users", Keep::ms(60_000).here(), load).await
 }
 
 /// Somebody they follow, and whether what they play may be seen.
@@ -659,7 +633,7 @@ async fn friends(app: &App, me: &str) -> Result<Friends, Fail> {
     }
     let ids: Vec<String> = people.keys().cloned().collect();
     // Who is on no board shows nothing that would be on one.
-    let hidden = off_the_boards(app).await?;
+    let hidden = crate::visible::hidden_from_boards(app).await?;
     let on_boards: Vec<String> = ids.iter().filter(|id| !hidden.contains(id)).cloned().collect();
     let (since, played_since) = (now.plus(-14 * DAY), now.plus(-7 * DAY));
     let achievements = r#"select "userId", "achievementId", "unlockedAt" from user_achievement

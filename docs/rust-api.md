@@ -13,18 +13,33 @@ differently is a bug. When you cannot make one exactly as strict, leave it with 
 endpoint until the last has moved: it is what Rust is compared with, and the way back.
 
 - A page Rust draws asks through the same door. `asks`, `member_asks` and `/api/viewer` are answered in the process, with
-  no HTTP, by the same code with the same checks, the rate limit included.
+  no HTTP, by the same code with the same checks. Only the rate limit does not count them, as it does not count what
+  Node's pages read.
 - `paths.txt` holds the paths of **all** endpoints, Node's too, so `/api/things/new` is never taken for
   `/api/things/$id`. `pnpm api:routes` writes it. A path spelled in a way Node would tidy first (another case, `//`, `..`,
-  a slash at the end) goes to Node.
+  a slash or a space at the end, `%41` for a letter) goes to Node.
+- **A wanted difference:** a letter outside ASCII that a client puts into an address as it is, not as `%C3%A9`, is read as
+  UTF-8. Node reads each of its bytes as a letter of its own. No browser sends one.
 - A write runs to its end even if the reader leaves. A panic is a 500 for that request alone.
 
 **Turning it off.** `WEB_RS_API=0` in the environment gives the whole API back to Node. `WEB_RS_API_OFF` gives back single
-endpoints, with commas between them: `/api/viewer,POST /api/things/$id`. Neither needs a new build. A name that nothing
-has is reported when the server starts.
+endpoints, with commas between them: `/api/viewer,POST /api/things/$id`. Neither needs a new build. `0`, `false`, `off`
+and `no` are the same, in any case. A name in the list that nothing has leaves **all** of it to Node: whoever turns one
+off in a hurry and misspells it is safe, and the log says why.
 
 Rust also leaves all of it to Node, and says so at start, when it could not be as strict: a database or Redis that asks
-for TLS, an address it cannot read, `BETTER_AUTH_SECRETS`, or no secret.
+for TLS (`PGSSLMODE` too), an address it cannot read or that Node might read otherwise (a host behind the question mark, a
+second `@`), `BETTER_AUTH_SECRETS`, or no secret. Until both databases have answered a first question, Node answers
+everything. `deploy/smoke-test.sh` asks for `/api/news/stories` and fails a release whose Rust does not answer it, unless
+a switch says so.
+
+**While the old and the new server run at once**, as in every deploy, nothing has to agree but what is outside of both:
+the tables, the sessions, and in Redis the counts of the rate limits, the caches and `cache:invalidate`. Rust writes all
+of these as Node does. So a request may go to either, and a rollback leaves nothing behind.
+
+A connection pooler is known by its port, 6432 or 5433. One on another port needs `DATABASE_PREPARE=0`, for Node and for
+Rust: two processes may otherwise take each other's prepared statements. Should the database say that a statement is lost
+or there twice, Rust prepares none from then on.
 
 ## Move one
 
@@ -44,21 +59,22 @@ Leave Node's module where it is. A later change to either is a change to both.
 
 ### The options
 
-| `defineHandler`, `implement`            | Rust                                                                   |
-| --------------------------------------- | ---------------------------------------------------------------------- |
-| `auth: 'required'` or none              | nothing: members only is what an endpoint is                           |
-| `auth: 'admin'`, `'optional'`, `'none'` | `.for_whom(Who::Admin)`, `Who::Anybody`, `Who::Unasked`                |
-| `rateLimit: 'read'`                     | `.limit(READ)`                                                         |
-| `{ limit, windowMs, prefix, message }`  | `.limit(Limit::new(prefix, limit, window_ms).saying(message))`         |
-| `{ policy: 'write', scope: 'user' }`    | `.limit(WRITE.by_member())`. With no `policy` and no `prefix`: `write` |
-| `rateLimitExemptAdmin`, `allowBanned`   | `.admins_unlimited()`, `.banned_too()`                                 |
-| `feature: 'bulk-content'`               | `.feature(entitle::BULK_CONTENT)`                                      |
-| `body`, `query`                         | the endpoint's second argument, a type with `Input`                    |
-| `maxBodyBytes`, `allowEmptyBody`        | `.most_body(n)`, `.empty_body()`                                       |
-| `verboseValidationErrors`, `invalid`    | `Invalid::Saying(reply)` out of `Input::read`                          |
-| `idempotent`                            | `.idempotent()`                                                        |
-| `cache: CACHE_POLICY.liveList`, `etag`  | `.cached(LIVE_LIST)`, `.etag(true)`                                    |
-| `microCache: false`                     | `.not_micro()`. **Easy to miss**: without it a change shows late       |
+| `defineHandler`, `implement`            | Rust                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| `auth: 'required'` or none              | nothing: members only is what an endpoint is                            |
+| `auth: 'admin'`, `'optional'`, `'none'` | `.for_whom(Who::Admin)`, `Who::Anybody`, `Who::Unasked`                 |
+| `rateLimit: 'read'`                     | `.limit(READ)`                                                          |
+| `{ limit, windowMs, prefix, message }`  | `.limit(Limit::new(prefix, limit, window_ms).saying(message))`          |
+| `applyMultiplier: false`                | `.exact()` on the limit. **Without it the limit is four times as wide** |
+| `{ policy: 'write', scope: 'user' }`    | `.limit(WRITE.by_member())`. With no `policy` and no `prefix`: `write`  |
+| `rateLimitExemptAdmin`, `allowBanned`   | `.admins_unlimited()`, `.banned_too()`                                  |
+| `feature: 'bulk-content'`               | `.feature(entitle::BULK_CONTENT)`                                       |
+| `body`, `query`                         | the endpoint's second argument, a type with `Input`                     |
+| `maxBodyBytes`, `allowEmptyBody`        | `.most_body(n)`, `.empty_body()`                                        |
+| `verboseValidationErrors`, `invalid`    | `Invalid::Saying(reply)` out of `Input::read`                           |
+| `idempotent`                            | `.idempotent()`                                                         |
+| `cache: CACHE_POLICY.liveList`, `etag`  | `.cached(LIVE_LIST)`, `.etag(true)`                                     |
+| `microCache: false`                     | `.not_micro()`. **Easy to miss**: without it a change shows late        |
 
 `trustedOrigins`, `alternateAuth` and `withDeveloperApi` have no counterpart yet. An endpoint with one of them stays
 until somebody writes it, in a commit of its own.
@@ -100,6 +116,10 @@ The body is compared byte for byte.
   `scripts/web-rs/bridge.ts` and of `Build` in `crates/api/src/lib.rs`. Do not copy a catalogue into Rust. A short list
   that is copied gets a line in `scripts/web-rs/__tests__/rust-api.test.ts`.
 
+A body is read by `js::Json::parse`, as `JSON.parse` does: half an emoji becomes U+FFFD, which is what Node's driver
+writes, and a number that is too large is infinity, so check a number's range. More than 128 lists in one another are
+refused.
+
 ### The database
 
 - `ctx.db.one("thing.byId", sql, &[&id])` and `.all(…)`. The name is for the metrics. `ctx.read` where Node says
@@ -114,6 +134,11 @@ The body is compared byte for byte.
   `skip: 1` then drops the first row, whichever it is. A list column that is null is `[]`: `coalesce("imageUrls", '{}')`.
 - Several writes that belong together: `let tx = ctx.db.begin().await?; … tx.commit().await?`. Without `commit` it is
   rolled back. Take the locks Node takes, in its order.
+- **Every read with a `limit` ends its order with the primary key**, ascending, as Node's does. The comparison empties the
+  cache between the servers, so it sees a missing one if the seed has rows that are otherwise equal.
+- **Never a time limit on a query itself.** A query dropped halfway still runs. `crate::in_time(patience, work)` gives the
+  work a task of its own, which ends by itself and leaves its answer in the cache.
+- A column `with time zone` (the exchange's, `signal_forge_player."updatedAt"`) is given a `db::Moment(at)`, and every other an `At`.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
 
 ### The cache
@@ -226,6 +251,16 @@ Pages that Rust draws, with these endpoints in Node (`WEB_RS_API=0`) and in Rust
 A page is as slow as the slowest thing it asks, so it gains when the last of its asks has moved. Signed out, `/` hardly
 changes (2.4 ms), since its answers are kept.
 
+Still asked of Node by those pages: `/api/search`, `/api/analytics/audience`, `/api/settings/blocked`,
+`/api/feed/repost-mutes`, `/api/replays/mine`, a group invitation's page, and four whose `GET` writes:
+
+- `/api/predictions` settles markets that are due every few minutes, which pays coins out.
+- `/api/scheduled` and `/api/scheduled/capsules` publish what is due. `Fail::Node` when something is, as in
+  `endpoints/timeline.rs`, is the way.
+- `/api/qotd/today` makes the day's post for its first reader.
+
+`/api/calendar-feed` needs a database of time zones that the crate does not have.
+
 **Memory.** The Rust server holds 72 MB at start, 93 MB after the endpoints above and 114 MB after the pages. The Node
 worker went from 366 to 892 MB under the same requests. It stays while it has endpoints to answer.
 
@@ -242,6 +277,8 @@ handful, no pull request, nothing personal sent anywhere. Beside them:
   by the machine that owns it. Ask before you write a second one.
 - A second working tree on the same machine: `MACHINE=1` before every `machine.sh` command gives it ports, a database, a
   Redis and a Node app of its own. Its environment is `~/.rmh1/env`.
+- A server built by `machine.sh up` goes with the client it built, and a release server with `pnpm web-rs:client`: mixed,
+  a signed-in page's script stops as it starts.
 - One heavy build at a time. `cargo check -p site-api` answers in seconds and is enough until you compare.
 
 `node scripts/web-rs/api-left.mjs` says what is left of each batch:

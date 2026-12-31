@@ -299,7 +299,10 @@ impl Cache {
         let mut seen = HashSet::new();
         for key in keys.iter().filter(|key| seen.insert(key.as_str())) {
             match self.found::<Maybe<Arc<T>>>(key) {
-                Some(value) => take(key, &value),
+                Some(value) => {
+                    metrics::cache("l1_hit", key);
+                    take(key, &value);
+                }
                 None => missing.push(key),
             }
         }
@@ -313,25 +316,33 @@ impl Cache {
                     continue;
                 };
                 let (value, bytes): (Maybe<Arc<T>>, usize) = value;
+                metrics::cache("l2_hit", key);
                 take(key, &value);
-                self.put_if_current(key, &flight, Arc::new(value), ttl_of(keep), bytes);
+                if flight.first {
+                    self.put_if_current(key, &flight, Arc::new(value), ttl_of(keep), bytes);
+                }
             }
             missing = still;
         }
         if missing.is_empty() {
             return Ok(found);
         }
+        for key in &missing {
+            metrics::cache("miss", key);
+        }
         let flights: Vec<_> = missing.iter().map(|key| self.begin(key, keep.tags)).collect();
         let mut loaded = load(missing.iter().map(|key| (*key).to_owned()).collect()).await?;
-        for (key, flight) in missing.iter().zip(flights) {
+        let mut sharing = Vec::new();
+        for (key, flight) in missing.iter().zip(&flights) {
             let value = loaded.remove(*key).map_or(Maybe::Absent(Absent { yes: true }), |v| Maybe::Is(Arc::new(v)));
             take(key, &value);
             let ttl = if matches!(value, Maybe::Absent(_)) { ABSENT.min(keep.ttl) } else { keep.ttl };
             let json = js::stringify(&value)?;
-            if self.put_if_current(key, &flight, Arc::new(value), |_| ttl, json.len()) && keep.shared {
-                self.share(key, json, ttl);
+            if flight.first && self.put_if_current(key, flight, Arc::new(value), |_| ttl, json.len()) && keep.shared {
+                sharing.push(self.share(key, flight, json, ttl));
             }
         }
+        futures_util::future::join_all(sharing).await;
         Ok(found)
     }
 
@@ -383,6 +394,7 @@ impl Cache {
         if js::At::now().0 as f64 >= found.fresh_until
             && let Some(load) = load
         {
+            metrics::cache("stale", key);
             let (flight, first) = self.flight(&format!("{key}\0again"), keep.tags);
             if first {
                 let (cache, key) = (self.clone(), key.to_owned());
@@ -391,12 +403,10 @@ impl Cache {
                     if let Ok(value) = load().await {
                         let value = Aging { v: Arc::new(value), fresh_until: js::At::now().0 as f64 + fresh };
                         if let Ok(json) = js::stringify(&value)
-                            && !flight.stale.load(Ordering::Acquire)
+                            && cache.put_if_current(&key, &flight, Arc::new(value), |_| whole.ttl, json.len())
+                            && whole.shared
                         {
-                            cache.store(&key).set(&key, Arc::new(value), whole.ttl, json.len());
-                            if whole.shared {
-                                cache.share(&key, json, whole.ttl);
-                            }
+                            cache.share(&key, &flight, json, whole.ttl).await;
                         }
                     }
                     cache.land(&again, &flight);
@@ -439,7 +449,7 @@ impl Cache {
             let ttl = ttl(&value);
             let json = js::stringify(&*value)?;
             if self.put_if_current(key, &flight, value.clone(), |_| ttl, json.len()) && keep.shared {
-                self.share(key, json, ttl);
+                self.share(key, &flight, json, ttl).await;
             }
             Ok(value as Value)
         });
@@ -462,8 +472,8 @@ impl Cache {
     /// Only to hear whether `key` is dropped meanwhile.
     fn begin(&self, key: &str, tags: &'static [&'static str]) -> Watch<'_> {
         let name = format!("{key}\0many");
-        let (flight, _) = self.flight(&name, tags);
-        Watch { cache: self, name, flight }
+        let (flight, first) = self.flight(&name, tags);
+        Watch { cache: self, name, flight, first }
     }
 
     fn land(&self, key: &str, flight: &Arc<Flight>) {
@@ -481,7 +491,9 @@ impl Cache {
         ttl: impl Fn(&T) -> Duration,
         bytes: usize,
     ) -> bool {
-        // Under the store's lock, so that a drop comes wholly before (and marks the flight) or wholly after.
+        // Under both locks, so that a drop of the key or of a tag comes wholly before (and marks the flight) or wholly
+        // after (and finds the key). Always the tags first, then the store.
+        let mut tags = (!flight.tags.is_empty()).then(|| lock(&self.tags));
         let mut store = self.store(key);
         if flight.stale.load(Ordering::Acquire) {
             return false;
@@ -489,24 +501,27 @@ impl Cache {
         if self.keeps() {
             let ttl = ttl(&value);
             store.set(key, value, ttl, bytes);
-            drop(store);
-            let mut tags = lock(&self.tags);
-            for tag in flight.tags {
-                let keys = tags.0.entry((*tag).into()).or_default();
-                keys.insert(key.into());
-                if keys.len() > 2048 {
-                    let kept = lock(&self.main);
-                    keys.retain(|key| kept.kept.contains_key(key));
+            if let Some(tags) = &mut tags {
+                for tag in flight.tags {
+                    let keys = tags.0.entry((*tag).into()).or_default();
+                    keys.insert(key.into());
+                    if keys.len() > 2048 {
+                        let here = key.starts_with(FEED_PAGES);
+                        keys.retain(|key| key.starts_with(FEED_PAGES) != here || store.kept.contains_key(key));
+                    }
                 }
             }
         }
         true
     }
 
-    fn share(self: &Arc<Self>, key: &str, json: Vec<u8>, ttl: Duration) {
-        if let Some(redis) = self.redis.clone() {
-            let key = key.to_owned();
-            tokio::spawn(async move { redis.set(&key, &json, ttl).await });
+    /// Gives a value to the other processes. Before its flight lands: whoever drops the key meanwhile marks the flight,
+    /// and what was written too late is taken away again.
+    async fn share(&self, key: &str, flight: &Flight, json: Vec<u8>, ttl: Duration) {
+        let Some(redis) = &self.redis else { return };
+        redis.set(key, &json, ttl).await;
+        if flight.stale.load(Ordering::Acquire) {
+            redis.delete(key).await;
         }
     }
 
@@ -592,6 +607,9 @@ struct Watch<'a> {
     cache: &'a Cache,
     name: String,
     flight: Arc<Flight>,
+    /// Whoever came later may have read before a drop that the first one's flight was told of and theirs was not, so
+    /// only the first keeps what it finds.
+    first: bool,
 }
 
 impl std::ops::Deref for Watch<'_> {
@@ -603,7 +621,9 @@ impl std::ops::Deref for Watch<'_> {
 
 impl Drop for Watch<'_> {
     fn drop(&mut self) {
-        self.cache.land(&self.name, &self.flight);
+        if self.first {
+            self.cache.land(&self.name, &self.flight);
+        }
     }
 }
 
@@ -682,5 +702,30 @@ mod tests {
         assert_eq!(*cache.get("u", tagged, async || Ok(5)).await.unwrap(), 5);
         cache.hear(br#"{"type":"tag","tag":"t"}"#);
         assert_eq!(*cache.get("u", tagged, async || Ok(6)).await.unwrap(), 6);
+    }
+    #[tokio::test]
+    async fn of_two_loads_of_several_keys_only_the_first_is_kept_and_not_past_a_drop() {
+        let redis = Arc::new(Redis::open("redis://127.0.0.1:1", None).unwrap());
+        let cache = Cache::new(Some(redis));
+        let keys = ["a".to_owned()];
+        let keep = Keep::ms(60_000).here();
+        let load = |value: i32, ms: u64| {
+            let (cache, keys) = (cache.clone(), keys.clone());
+            async move {
+                let load = async |keys: Vec<String>| {
+                    tokio::time::sleep(Duration::from_millis(ms)).await;
+                    Ok(keys.into_iter().map(|key| (key, value)).collect())
+                };
+                *cache.many::<i32, _>(&keys, keep, load).await.unwrap()["a"]
+            }
+        };
+        let drop = async {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            cache.hear(br#"{"type":"key","key":"a","origin":"node"}"#);
+        };
+        // The second begins with the first and ends before it. The drop comes between their ends.
+        assert_eq!(tokio::join!(load(1, 40), load(2, 10), drop), (1, 2, ()));
+        assert_eq!(load(3, 0).await, 3);
+        assert_eq!(load(4, 0).await, 3);
     }
 }

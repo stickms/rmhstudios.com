@@ -20,6 +20,8 @@ pub struct Limit {
     /// Counted for a member and not for their address, when there is a member.
     pub by_member: bool,
     pub message: &'static str,
+    /// `most` is the number itself, whatever `RATE_LIMIT_MULTIPLIER` says.
+    pub exact: bool,
 }
 
 impl Limit {
@@ -30,12 +32,18 @@ impl Limit {
     /// A budget of its own (`{ limit, windowMs, prefix }`).
     pub const fn new(name: &'static str, most: f64, window_ms: u64) -> Limit {
         let window = Duration::from_millis(window_ms);
-        Limit { most, window, name, by_member: false, message: "Too many requests" }
+        Limit { most, window, name, by_member: false, message: "Too many requests", exact: false }
     }
 
     /// `scope: 'user'`.
     pub const fn by_member(self) -> Limit {
         Limit { by_member: true, ..self }
+    }
+
+    /// `applyMultiplier: false`: for what somebody could guess or run up a bill with. **Never leave it out** where Node
+    /// has it: the limit would be four times as wide.
+    pub const fn exact(self) -> Limit {
+        Limit { exact: true, ..self }
     }
 
     pub const fn saying(self, message: &'static str) -> Limit {
@@ -68,7 +76,8 @@ impl Limiter {
 
     /// Counts one request of `who`. The refusal, if it is one too many.
     pub async fn check(&self, limit: &Limit, who: &str) -> Option<Reply> {
-        let most = (limit.most * self.generosity).ceil() as i64;
+        let generosity = if limit.exact { 1.0 } else { self.generosity };
+        let most = (limit.most * generosity).ceil() as i64;
         let window = limit.window.as_millis() as i64;
         let key = format!("{}:{who}", limit.name);
         let (count, left) = self.count(&key, limit.window).await;
@@ -128,6 +137,19 @@ mod tests {
             (&b"60"[..], &b"2"[..])
         );
         assert!(limiter.check(&limit, "b").await.is_none());
+    }
+
+    #[tokio::test]
+    async fn an_exact_limit_is_not_multiplied() {
+        let limiter = Limiter::new(None, None);
+        for (name, exact, allowed) in [("wide", false, 12), ("exact", true, 3)] {
+            let limit = Limit { exact, ..Limit::new(name, 3.0, 60_000) };
+            assert!(Limit::new(name, 3.0, 60_000).exact().exact);
+            for n in 0..allowed {
+                assert!(limiter.check(&limit, "a").await.is_none(), "{name}: {n}");
+            }
+            assert!(limiter.check(&limit, "a").await.is_some(), "{name}");
+        }
     }
 
     #[test]
