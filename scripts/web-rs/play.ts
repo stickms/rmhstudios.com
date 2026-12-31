@@ -51,9 +51,9 @@ interface PageFile {
   /**
    * The addresses drawn, for one with several (`$x` stands for a segment); all others are React's. `noindex` is the
    * title of a page kept out of the index, as its React route says it; without it the page has the catalog's head.
-   * `react` leaves an address to React that a `$` one after it would take.
+   * `react` leaves an address to React that a `$` one after it would take. `members` says it for one address alone.
    */
-  pages?: { path: string; noindex?: string; fonts?: boolean; react?: boolean }[];
+  pages?: { path: string; noindex?: string; fonts?: boolean; react?: boolean; members?: boolean }[];
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -162,6 +162,9 @@ export async function chunk(id: string, entry: string, assets: string, files: Ma
     chunkNames: `${id}-part-[hash]`,
     logLevel: 'error',
     legalComments: 'none',
+    // Zod compiles by `new Function` unless told not to, which the page's policy refuses (app/client.tsx says the same).
+    // On every file: one that has Zod may be run before the first file's own code.
+    banner: { js: 'globalThis.__zod_globalConfig={jitless:true};' },
     define: {
       'process.env.NODE_ENV': '"production"',
       'import.meta.env.DEV': 'false',
@@ -233,9 +236,10 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
     path: feature.basePath,
     head: renderHead([root, listed]) + assets,
     members: own.members ?? false,
-    pages: (own.pages ?? []).map(({ path, noindex, react }) => ({
+    pages: (own.pages ?? []).map(({ path, noindex, react, members }) => ({
       path,
       react,
+      members,
       head: renderHead([root, noindex ? noindexHead(noindex) : listed]) + assets,
     })),
     title: matchCatalogRoute(feature.basePath),

@@ -122,17 +122,20 @@ impl Site {
     async fn game(
         &self,
         request: &Request<Incoming>,
-        found: (&play::Game, &str),
+        found: play::Found<'_>,
         visitor: &Visitor<'_>,
     ) -> Option<Response<Body>> {
         let started = Instant::now();
         let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
         // A page for members: Node says where anybody else goes.
-        if found.0.members() && viewer.as_ref().is_none_or(|viewer| viewer.user.is_none()) {
+        if found.members && viewer.as_ref().is_none_or(|viewer| viewer.user.is_none()) {
             return None;
         }
         let mut response = Response::new(Either::Left(Full::default()));
-        whole(&mut response, self.documents.game(found, request.uri().path(), visitor.language(), viewer.as_ref()));
+        whole(
+            &mut response,
+            self.documents.game((found.game, found.head), request.uri().path(), visitor.language(), viewer.as_ref()),
+        );
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);
         Some(response)
     }

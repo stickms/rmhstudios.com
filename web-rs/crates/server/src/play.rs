@@ -50,6 +50,9 @@ struct SubPage {
     /// React's after all: an address a later `$` one would take (`songs/import` before `songs/$songId`).
     #[serde(default)]
     react: bool,
+    /// Whether this address alone is for members, when it differs from the game's.
+    #[serde(default)]
+    members: Option<bool>,
 }
 
 /// The first that fits: a fixed address goes before a `$` one.
@@ -86,10 +89,12 @@ pub struct Games {
     words: RwLock<HashMap<(String, &'static str), Words>>,
 }
 
-impl Game {
-    pub fn members(&self) -> bool {
-        self.members
-    }
+/// The game drawn at an address, with what is that address's own.
+pub struct Found<'a> {
+    pub game: &'a Game,
+    pub head: &'a str,
+    /// Only a member is drawn it.
+    pub members: bool,
 }
 
 impl Games {
@@ -107,13 +112,14 @@ impl Games {
         Ok(Self { folder, games, words: RwLock::default() })
     }
 
-    /// The game drawn at `path`, and the head of that address.
-    pub fn find(&self, path: &str) -> Option<(&Game, &str)> {
+    /// The game drawn at `path`.
+    pub fn find(&self, path: &str) -> Option<Found<'_>> {
         self.games.iter().find_map(|game| {
             if game.pages.is_empty() {
-                return (game.path == path).then_some((game, game.head.as_str()));
+                return (game.path == path).then_some(Found { game, head: &game.head, members: game.members });
             }
-            address(&game.pages, path).map(|page| (game, page.head.as_str()))
+            let page = address(&game.pages, path)?;
+            Some(Found { game, head: &page.head, members: page.members.unwrap_or(game.members) })
         })
     }
 
@@ -264,8 +270,9 @@ mod tests {
     fn a_game_has_a_document_of_its_own() {
         let games = games("document");
         assert!(games.find("/react").is_none(), "nothing was built of it");
-        let game = games.find("/a-game").unwrap();
-        let page = html(games.draw(for_tests(), game, "/a-game", "en", None));
+        let found = games.find("/a-game").unwrap();
+        assert!(!found.members);
+        let page = html(games.draw(for_tests(), (found.game, found.head), "/a-game", "en", None));
         for part in [
             r#"<html lang="en" dir="ltr"><head><title>A game</title>"#,
             r#"<div id="play"><i></i></div>"#,
@@ -285,17 +292,41 @@ mod tests {
     fn a_readers_name_and_words_stay_in_their_blocks() {
         let games = games("words");
         let user = User { id: "u1".into(), name: Some("</script><b>".into()), ..User::default() };
-        let page = html(games.draw(for_tests(), games.find("/a-game").unwrap(), "/a-game", "es", Some(&user)));
+        let found = games.find("/a-game").unwrap();
+        let page = html(games.draw(for_tests(), (found.game, found.head), "/a-game", "es", Some(&user)));
         assert!(page.contains(r#""name":"\u003c/script>\u003cb>""#) && page.contains("Cargando&lt;/script&gt;"));
         assert!(page.contains(r#"id="play-words">{"shared":{"loading":"Cargando\u003c/script>"}}"#));
     }
 
     #[test]
     fn an_address_left_to_react_is_not_taken_by_a_later_pattern() {
-        let page = |path: &str, react| SubPage { path: path.into(), head: String::new(), react };
+        let page = |path: &str, react| SubPage { path: path.into(), head: String::new(), react, members: None };
         let pages = [page("/a/import", true), page("/a/$id", false)];
         assert!(address(&pages, "/a/import").is_none());
         assert!(address(&pages, "/a/x1").is_some_and(|p| p.path == "/a/$id"));
+    }
+
+    #[test]
+    fn a_page_may_say_for_itself_whether_it_is_for_members() {
+        let page = |path: &str, members| SubPage { path: path.into(), head: String::new(), react: false, members };
+        let game = Game {
+            id: "a".into(),
+            path: "/a".into(),
+            head: String::new(),
+            title: Value::Null,
+            namespaces: Vec::new(),
+            ground: String::new(),
+            ink: String::new(),
+            preload: Vec::new(),
+            css: String::new(),
+            cover: String::new(),
+            members: true,
+            pages: vec![page("/a", None), page("/a/r/$token", Some(false))],
+            script: Script::default(),
+        };
+        let games = Games { games: vec![game], ..Games::default() };
+        assert!(games.find("/a").is_some_and(|found| found.members));
+        assert!(games.find("/a/r/x").is_some_and(|found| !found.members));
     }
 
     #[test]
