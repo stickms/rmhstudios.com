@@ -198,9 +198,8 @@ pub fn attach() {
         tab_badge::attach();
         when_idle(|| {
             fetch(async {
-                if let Ok(pulled) = lazy::appearance().await {
-                    pulled.await;
-                }
+                lazy::appearance().await?.await;
+                Ok(())
             });
         });
         // Anything on the page may ask for the composer, and links to it open it here.
@@ -353,6 +352,16 @@ fn parts() {
         Some("tool_words") => fetch(lazy::tool_words()),
         Some("tool_data") => fetch(lazy::tool_data()),
         Some("tool_colour") => fetch(lazy::tool_colour()),
+        Some("tool_format") => fetch(lazy::tool_format()),
+        Some("tool_secrets") => fetch(lazy::tool_secrets()),
+        Some("tool_clock") => fetch(lazy::tool_clock()),
+        Some("tool_inspect") => fetch(lazy::tool_inspect()),
+        Some("tool_pictures") => fetch(lazy::tool_pictures()),
+        Some("tool_bingo") => fetch(lazy::tool_bingo()),
+        Some("tool_metadata") => fetch(lazy::tool_metadata()),
+        Some("tool_ocr") => fetch(lazy::tool_ocr()),
+        Some("tool_downloader") => fetch(lazy::tool_downloader()),
+        Some("tool_pdf") => fetch(lazy::tool_pdf()),
         _ => {}
     }
     if has("[data-community-mod]") {
@@ -557,7 +566,12 @@ fn localized(path: &str) -> String {
 }
 
 /// Fetches a part and starts it. One that cannot be fetched leaves the page as the server drew it.
-fn fetch(part: impl Future + 'static) {
+fn fetch(part: impl Future<Output = lazy::Loaded<()>> + 'static) {
+    begin(Box::pin(part));
+}
+
+/// Not generic, for a page has a hundred parts: each had this in the main file for itself, 28 KB together.
+fn begin(part: lazy::Answer<lazy::Loaded<()>>) {
     leptos::task::spawn_local(async move {
         let _ = part.await;
     });
