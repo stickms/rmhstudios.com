@@ -922,6 +922,8 @@ impl Class for Mover {
         self
     }
 
+    // `clone_into` as the value of an arm: only whether a key was one of the kind's matters.
+    #[allow(clippy::unit_arg)]
     fn key_value(&mut self, core: &mut EntityCore, key: &str, value: &str) -> bool {
         match key {
             "speed" => self.speed = atof(value),
