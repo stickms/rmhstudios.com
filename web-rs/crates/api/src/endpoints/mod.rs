@@ -14,6 +14,7 @@ mod communities_members;
 mod communities_mod;
 mod community_goals;
 mod community_guard;
+mod communities_admin;
 mod community_pages;
 mod context_notes;
 mod creations;
@@ -70,6 +71,7 @@ pub fn all() -> Vec<Endpoint> {
         circle::endpoints(),
         canvas::endpoints(),
         communities::endpoints(),
+        communities_admin::endpoints(),
         communities_join::endpoints(),
         communities_members::endpoints(),
         communities_mod::endpoints(),

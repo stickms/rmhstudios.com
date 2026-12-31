@@ -136,15 +136,32 @@ pub struct Logged<'a> {
     pub target_type: Option<&'static str>,
     pub target_id: Option<&'a str>,
     pub detail: Option<Json>,
+    /// The rule a sanction cites, its title as it was then, and the moderator's reason.
+    pub rule_id: Option<&'a str>,
+    pub rule_title: Option<&'a str>,
+    pub reason: Option<&'a str>,
 }
 
 pub async fn log(tx: &Tx, row: Logged<'_>) -> Result<(), Fail> {
     let sql = r#"insert into community_mod_action
-        ("communityId", "actorId", action, "targetUserId", "targetType", "targetId", detail)
-        values ($1, $2, $3, $4, $5, $6, $7)"#;
+        ("communityId", "actorId", action, "targetUserId", "targetType", "targetId", detail, "ruleId", "ruleTitle",
+            reason)
+        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"#;
     let target = row.target_id.filter(|id| !id.is_empty()).map(|id| js::head(id, 64));
-    let args: [&dyn crate::db::Arg; 7] =
-        [&row.community, &row.actor, &row.action, &row.target_user, &row.target_type, &target, &row.detail];
+    let title = row.rule_title.filter(|title| !title.is_empty()).map(|title| js::head(title, 60));
+    let reason = row.reason.filter(|reason| !reason.is_empty()).map(|reason| js::head(reason, 300));
+    let args: [&dyn crate::db::Arg; 10] = [
+        &row.community,
+        &row.actor,
+        &row.action,
+        &row.target_user,
+        &row.target_type,
+        &target,
+        &row.detail,
+        &row.rule_id,
+        &title,
+        &reason,
+    ];
     tx.all("communityModAction.create", sql, &args).await?;
     Ok(())
 }
