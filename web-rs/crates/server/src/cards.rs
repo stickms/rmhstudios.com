@@ -10,6 +10,7 @@ use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::TokioExecutor;
 use site_api::endpoint::Endpoint;
+use site_api::safe_fetch::{Options, fetch};
 use site_cards::{Boxed, Env, Host};
 
 use crate::bridge::Bridge;
@@ -18,6 +19,8 @@ type Body = Empty<bytes::Bytes>;
 
 const PAGE_PATIENCE: Duration = Duration::from_secs(8);
 const PICTURE_PATIENCE: Duration = Duration::from_secs(4);
+/// `REMOTE_TIMEOUT_MS`.
+const REMOTE_PATIENCE: Duration = Duration::from_millis(3500);
 const MOST_PAGE: usize = 2 << 20;
 const MOST_PICTURE: usize = 12 << 20;
 
@@ -78,9 +81,23 @@ impl Host for Own {
         })
     }
 
-    fn remote<'a>(&'a self, _url: &'a str, _most: usize) -> Boxed<'a, Option<Vec<u8>>> {
-        // Waits for the guarded fetch of `claude/port-a-files` (`lib/ssrf-guard.server.ts`).
-        Box::pin(async { None })
+    fn remote<'a>(&'a self, url: &'a str, most: usize) -> Boxed<'a, Option<Vec<u8>>> {
+        Box::pin(async move {
+            let options = Options { timeout: REMOTE_PATIENCE, ..Options::default() };
+            let mut got = fetch(url, options).await.ok()?;
+            if !got.status.is_success() {
+                return None;
+            }
+            // Cut off the moment it passes the cap, whatever its `Content-Length` said.
+            let mut body = Vec::new();
+            while let Some(chunk) = got.chunk().await.ok()? {
+                if body.len() + chunk.len() > most {
+                    return None;
+                }
+                body.extend_from_slice(&chunk);
+            }
+            Some(body)
+        })
     }
 }
 

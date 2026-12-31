@@ -18,7 +18,11 @@ security headers and JSON-LD need neither. These stand in the way of dropping th
 
 ## Not done or not proven
 
-- Pictures from another host (OAuth avatars, CDN addresses, emoji) need the guarded fetch of `claude/port-a-files`
-  (`Host::remote` in `web-rs/crates/server/src/cards.rs`). Until then a card shows the initial, and no emoji.
-- A picture cropped to a box is cropped at its middle. Node crops by saliency (`sharp`'s `attention`).
 - A remote picture and a rendered card are kept in this process only; Node's emoji are also kept in Redis.
+- Remote pictures and emoji are wired to `safe_fetch` but not proven: the build machine's outbound TLS is intercepted.
+- No route has a case in `testing/integration/rust-api/`; compared by eye with Node for a few kinds only.
+- `/api/og/research/$kind/$id` (`lib/rmh-research/api/`) is Node's: it reads OpenAlex and the measured r-index.
+- `/api/og/{med-school,deadlock-match,deadlock-player}` leave a missing thing to Node, since `Host::own` does not say why.
+- The calendar files and `/api/embed/oembed` are also counted by the communities, messages and admin batches. Where one
+  of those writes the same route, its copy answers.
+

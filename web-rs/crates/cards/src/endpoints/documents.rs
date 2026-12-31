@@ -36,7 +36,7 @@ pub fn endpoints(env: &Arc<Env>) -> Vec<Endpoint> {
 
 fn file(event: &Event, name: &str, cache: &str) -> Reply {
     let body = calendar(event, At::now()).into();
-    Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body }
+    Reply { body, ..Reply::empty(http::StatusCode::OK.as_u16()) }
         .header(header::CONTENT_TYPE, "text/calendar; charset=utf-8")
         .header(header::CONTENT_DISPOSITION, &format!("attachment; filename=\"{name}\""))
         .header(header::CACHE_CONTROL, cache)
@@ -304,7 +304,7 @@ async fn embed(env: &Env, ctx: &Ctx, post: &str, query: &Query, xml: bool) -> Re
         let lines: Vec<String> =
             fields.iter().map(|(name, value)| format!("  <{name}>{}</{name}>", xml_escape(value))).collect();
         let body = format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<oembed>\n{}\n</oembed>\n", lines.join("\n"));
-        Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body: body.into() }
+        Reply { body: body.into(), ..Reply::empty(http::StatusCode::OK.as_u16()) }
             .header(header::CONTENT_TYPE, "text/xml; charset=utf-8")
     } else {
         Reply::json(&payload)?

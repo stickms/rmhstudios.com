@@ -56,8 +56,11 @@ async fn main() -> Result<(), Error> {
             async move {
                 let mut request = match api.find(request.method(), request.uri().path()) {
                     Some(found) => match api.answer(found, request).await {
-                        Ok(response) => {
-                            return Ok::<_, Infallible>(response.map(|body| Either::Left(Full::new(body))));
+                        Ok(mut response) => {
+                            return Ok::<_, Infallible>(match site_api::stream::take(&mut response) {
+                                Some(events) => response.map(|_| Either::Right(events.map_err(Error::from).boxed())),
+                                None => response.map(|body| Either::Left(Full::new(body))),
+                            });
                         }
                         Err(nodes) => nodes.map(|()| Either::Right(Full::default())),
                     },
@@ -74,7 +77,8 @@ async fn main() -> Result<(), Error> {
                     request.headers_mut().insert(http::header::ORIGIN, site);
                 }
                 Ok(match client.request(request).await {
-                    Ok(response) => response.map(|body| Either::Right(body.boxed())),
+                    // A body of either kind, so that both boxes are one.
+                    Ok(response) => response.map(|body| Either::Right(body.map_err(Error::from).boxed())),
                     Err(error) => {
                         let mut response = Response::new(Either::Left(Full::new(error.to_string().into())));
                         *response.status_mut() = http::StatusCode::BAD_GATEWAY;

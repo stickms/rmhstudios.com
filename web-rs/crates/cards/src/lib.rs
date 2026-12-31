@@ -169,21 +169,21 @@ impl Env {
 
 /// A card as it is answered.
 pub fn png(body: Bytes, cache: &str) -> Reply {
-    Reply { status: http::StatusCode::OK, headers: http::HeaderMap::new(), body }
+    Reply { body, ..Reply::empty(http::StatusCode::OK.as_u16()) }
         .header(header::CONTENT_TYPE, "image/png")
         .header(header::CACHE_CONTROL, cache)
 }
 
 /// `Response(null, { status: 302 })`.
 pub fn redirect(location: &str, cache: &str) -> Reply {
-    Reply { status: http::StatusCode::FOUND, headers: http::HeaderMap::new(), body: Bytes::new() }
+    Reply { body: Bytes::new(), ..Reply::empty(http::StatusCode::FOUND.as_u16()) }
         .header(header::LOCATION, location)
         .header(header::CACHE_CONTROL, cache)
 }
 
 /// `new Response('Not found', { status: 404 })`.
 pub fn not_found() -> Reply {
-    Reply { status: http::StatusCode::NOT_FOUND, headers: http::HeaderMap::new(), body: "Not found".into() }
+    Reply { body: "Not found".into(), ..Reply::empty(http::StatusCode::NOT_FOUND.as_u16()) }
         .header(header::CONTENT_TYPE, "text/plain;charset=UTF-8")
 }
 
