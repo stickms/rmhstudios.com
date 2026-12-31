@@ -4,6 +4,7 @@
 //! builder's validation, which is not here), so only a host does.
 
 use super::attributes::{Attribute, AttributeSet};
+use super::public::{PublicItem, decode_items};
 use crate::constants::*;
 use crate::game::data::{self, CLASS_DATA, STOCK_ITEMS, STOCK_WEAPONS};
 use crate::game::v::js;
@@ -35,8 +36,8 @@ pub struct CatalogItem {
 
 pub type Catalog = BTreeMap<i32, CatalogItem>;
 
-/// Slot key to defindex: what a player chose for a class.
-pub type Loadout = BTreeMap<String, i32>;
+/// By slot key what a player chose for a class.
+pub type Loadout = BTreeMap<String, PublicItem>;
 
 /// Unlock scripts whose own class is written ([`crate::game::weapons::kind_of`]).
 fn own_class_written(script: &str) -> bool {
@@ -287,12 +288,11 @@ pub fn weapon_for_item(catalog: &Catalog, defindex: i32, class: i32) -> Option<(
 
 /// The attributes of what is worn in a weapon's place, from the public form of a loadout (`EquipPlan::items`).
 pub fn worn_attributes(catalog: &Catalog, items: &str, class: i32) -> Vec<AttributeSet> {
-    let worn = |item: &str| {
-        let item = item.strip_suffix('w')?.get(1..)?.parse().ok()?;
-        let play = resolve_item(catalog, item, class)?;
+    let worn = |(_, item): (char, PublicItem)| {
+        let play = resolve_item(catalog, item.item, class).filter(|_| item.worn)?;
         (play.kind == PlayKind::Wearable).then_some(play.attributes)
     };
-    items.split('/').filter_map(worn).collect()
+    decode_items(items).filter_map(worn).collect()
 }
 
 /// What a class is given.
@@ -312,7 +312,8 @@ pub fn plan_loadout(catalog: &Catalog, class: i32, chosen: Option<&Loadout>) -> 
     for (key, code) in GAME_WEAPON_KEYS {
         let picked = chosen.and_then(|c| c.get(key)).copied();
         let stock = stock_item_for(class, key);
-        let Some(mut entry) = picked.or(stock) else { continue };
+        let Some(mut shown) = picked.or(stock.map(PublicItem::from)) else { continue };
+        let entry = shown.item;
         let mut play = resolve_item(catalog, entry, class);
         if play.is_none()
             && let Some(stock) = stock.filter(|&s| s != entry)
@@ -320,33 +321,33 @@ pub fn plan_loadout(catalog: &Catalog, class: i32, chosen: Option<&Loadout>) -> 
             play = resolve_item(catalog, stock, class);
         }
         let Some(play) = play else { continue };
-        let mut worn = false;
+        shown.worn = false;
         match play.kind {
             PlayKind::Weapon => plan.weapons.extend(weapon_for_item(catalog, entry, class)),
             PlayKind::Wearable => {
-                worn = true;
+                shown.worn = true;
                 plan.worn.push(play.attributes);
             }
             PlayKind::Fallback => {
                 if let Some(stock) = play.stock {
                     plan.weapons.extend(weapon_for_item(catalog, stock, class));
-                    entry = stock;
+                    shown = stock.into();
                 }
             }
             PlayKind::Cosmetic => {}
         }
-        items.push(format!("{code}{entry}{}", if worn { "w" } else { "" }));
+        items.push(shown.encode(code));
     }
     if let Some(action) = chosen.and_then(|c| c.get("action"))
-        && catalog_item(catalog, *action).is_some()
+        && catalog_item(catalog, action.item).is_some()
     {
-        items.push(format!("A{action}"));
+        items.push(action.encode('A'));
     }
     for key in ["cosmetic1", "cosmetic2", "cosmetic3"] {
         if let Some(e) = chosen.and_then(|c| c.get(key))
-            && catalog_item(catalog, *e).is_some()
+            && catalog_item(catalog, e.item).is_some()
         {
-            items.push(format!("C{e}"));
+            items.push(e.encode('C'));
         }
     }
     plan.items = items.join("/");

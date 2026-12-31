@@ -8,6 +8,7 @@ mod data;
 mod events;
 mod frame;
 pub mod game;
+pub mod loadout;
 pub mod map;
 mod net;
 pub mod predict;

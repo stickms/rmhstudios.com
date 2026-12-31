@@ -317,8 +317,11 @@ pub fn turn_barrel(weapon: &mut ModelInstance, angle: f64) {
     }
 }
 
+/// The rim and the sweep stay below the lit colour.
+const SHEEN_STRENGTH: f32 = 0.9;
+
 /// The killstreak sheen's colour on an instance, or none.
 pub fn set_sheen(inst: &mut ModelInstance, color: Option<[f32; 3]>, time: f64) {
-    inst.look.sheen = color.map_or([0.0; 4], |c| [c[0], c[1], c[2], 1.0]);
+    inst.look.sheen = color.map_or([0.0; 4], |c| [c[0], c[1], c[2], SHEEN_STRENGTH]);
     inst.look.sheen_time = time as f32;
 }

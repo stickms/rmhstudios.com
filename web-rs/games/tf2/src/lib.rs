@@ -48,6 +48,8 @@ pub enum Msg {
     Team(String),
     Pick(loadout::Pick),
     #[serde(skip)]
+    Models(String),
+    #[serde(skip)]
     Items(Option<Box<loadout::Items>>),
 }
 
@@ -157,6 +159,7 @@ impl Game for Tf2 {
             Msg::Take(class) => self.take_class(class, cx),
             Msg::Team(team) => self.command(source_play::HudCommand::Team(team)),
             Msg::Pick(pick) => self.pick(pick, cx),
+            Msg::Models(names) => loadout::Items::ask_catalog(names, cx),
             Msg::Items(items) => self.items = items.map(|items| *items).unwrap_or_default(),
             Msg::Go => self.enter(Session::Offline, cx),
             Msg::Rooms(ask) => self.on_rooms(ask, cx),

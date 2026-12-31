@@ -1,5 +1,6 @@
 //! The match as the listen server of `tf2-net` runs it: TF2's host with TFBot (`client/listen-worker.ts`).
 
+use crate::loadout::{self, Goods};
 use source_bots::brain::{BotDifficulty, BotManager, TfBotBrain};
 use source_bots::nav::generate::NavGenOptions;
 use source_formats::bsp::BspFile;
@@ -11,6 +12,7 @@ use source_sim::game::world::World;
 use source_sim::types::UserCmd;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use tf2_loadout::catalog::TfClass;
 use tf2_net::control::{Command, PlayerInfo, PlayerSummary, Round, Summary};
 use tf2_net::listen::Match;
 use tf2_net::session::{Packet, To};
@@ -44,21 +46,40 @@ impl BotDriver for Bots {
 
 pub struct Tf2Game {
     pub host: Tf2MatchHost,
+    goods: Option<Arc<Goods>>,
 }
 
 impl Tf2Game {
-    pub fn new(options: MatchOptions, level: Level, difficulty: i32, bsp: Arc<BspFile>) -> Self {
+    pub fn new(
+        options: MatchOptions,
+        level: Level,
+        difficulty: i32,
+        bsp: Arc<BspFile>,
+        goods: Option<Arc<Goods>>,
+    ) -> Self {
         let mut host = Tf2MatchHost::new(options, level);
         host.bot_difficulty = difficulty;
         drive(&mut host, bsp);
-        Self { host }
+        Self::with(host, goods)
     }
 
     /// Goes on with the match of a host who left.
-    pub fn restore(checkpoint: &[u8], level: Level, bsp: Arc<BspFile>) -> Result<Self, String> {
+    pub fn restore(
+        checkpoint: &[u8],
+        level: Level,
+        bsp: Arc<BspFile>,
+        goods: Option<Arc<Goods>>,
+    ) -> Result<Self, String> {
         let mut host = Tf2MatchHost::restore(checkpoint, level, stand_still).map_err(|e| format!("{e:?}"))?;
         drive(&mut host, bsp);
-        Ok(Self { host })
+        Ok(Self::with(host, goods))
+    }
+
+    fn with(mut host: Tf2MatchHost, goods: Option<Arc<Goods>>) -> Self {
+        if let Some(goods) = &goods {
+            host.world.catalog = goods.items.clone();
+        }
+        Self { host, goods }
     }
 }
 
@@ -85,8 +106,10 @@ impl Match for Tf2Game {
             Command::Chat { text, team_only } => MatchCommand::Chat { text: text.clone(), team_only: *team_only },
             Command::Voice { menu, item } => MatchCommand::Voice { menu: i64::from(*menu), item: i64::from(*item) },
             Command::Extra(extra) => MatchCommand::Extra(extra.clone()),
-            // Stock loadouts only.
-            Command::Loadout { .. } => return,
+            Command::Loadout { class, slots } => {
+                let (Some(entity), Some(class)) = (self.host.entity_of(id), TfClass::named(class)) else { return };
+                return loadout::apply(&mut self.host.world, self.goods.as_deref(), entity, class, slots);
+            }
         };
         self.host.on_command(id, command);
     }

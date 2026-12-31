@@ -247,6 +247,7 @@ impl Tf2Client {
         self.rooms.joined = Some(joined);
         if !same {
             self.net.restart();
+            self.send_loadouts(now);
             self.choose_class(now);
         }
     }

@@ -4788,6 +4788,7 @@ dependencies = [
  "source-shell",
  "source-sim",
  "tf2-client",
+ "tf2-loadout",
  "tf2-net",
  "tf2-play",
  "tf2-ui",
@@ -4903,6 +4904,8 @@ dependencies = [
  "gl",
  "js-sys",
  "kit",
+ "serde",
+ "serde_json",
  "source-bots",
  "source-client",
  "source-formats",
@@ -4911,6 +4914,7 @@ dependencies = [
  "source-server",
  "source-sim",
  "tf2-client",
+ "tf2-loadout",
  "tf2-net",
 ]
 

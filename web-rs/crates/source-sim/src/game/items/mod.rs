@@ -3,5 +3,6 @@
 
 pub mod attributes;
 pub mod effects;
+pub mod public;
 pub mod rules;
 pub mod schema;
