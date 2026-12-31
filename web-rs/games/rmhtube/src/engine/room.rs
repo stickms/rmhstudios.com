@@ -329,12 +329,18 @@ fn erase(room: &mut Room, user: &str, name: &str) {
         m.user_name = name.into();
         m.avatar_url = None;
     }
-    let theirs: Vec<String> = room.chat.iter().filter(|m| m.user_id == user).map(|m| m.id.clone()).collect();
+    // Who wrote what is quoted, as the chat stood before the names changed: the first message of that id.
+    let mut authors = std::collections::BTreeMap::new();
+    for m in &room.chat {
+        authors.entry(m.id.clone()).or_insert_with(|| m.user_id.clone());
+    }
     for m in &mut room.chat {
         if m.user_id == user {
             m.user_name = name.into();
         }
-        if m.reply_to_user_name.is_some() && m.reply_to_id.as_ref().is_some_and(|id| theirs.contains(id)) {
+        if m.reply_to_user_name.is_some()
+            && m.reply_to_id.as_ref().and_then(|id| authors.get(id)).is_some_and(|who| who == user)
+        {
             m.reply_to_user_name = Some(name.into());
         }
     }
