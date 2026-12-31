@@ -2,10 +2,11 @@
 
 use kit::{Html, T, html};
 
-use super::parts::{BOOK_OPEN, generating, icon};
+use super::parts::{BOOK_OPEN, icon};
 use super::{Local, Msg, field, press};
 use crate::engine::store::Store;
 use crate::engine::types::{Screen, Settings};
+use crate::ui::generating;
 
 pub const EXAMPLES: [&str; 4] = [
     "a burnt-out comp-sci senior who secretly writes poetry at 3am",
@@ -64,7 +65,6 @@ pub fn view(store: &Store, local: &Local, t: &T) -> Html {
     if store.state.gen_loading {
         return generating(
             "Composing your world…",
-            "The story is being written just for you — this can take a few seconds.",
             &[
                 "Summoning a cast of characters…",
                 "Giving each of them a secret, a fear, a dream…",
@@ -74,7 +74,8 @@ pub fn view(store: &Store, local: &Local, t: &T) -> Html {
                 "Writing the opening scene…",
                 "Almost there…",
             ],
-            local.step,
+            "The story is being written just for you — this can take a few seconds.",
+            true,
         );
     }
     let form = &local.form;

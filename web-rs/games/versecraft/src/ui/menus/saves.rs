@@ -2,16 +2,16 @@
 
 use kit::{Html, T, html};
 
-use super::parts::backdrop;
 use super::{Local, Msg, press, web};
 use crate::engine::persistence::{format_playtime, slot};
 use crate::engine::store::Store;
+use crate::ui::dusk;
 
 pub fn view(store: &Store, local: &Local, t: &T, save: bool) -> Html {
     let still = store.state.settings.reduced_motion == Some(true);
     html! {
         div class="vc-screen" data-key=(if save { "save" } else { "load" }) data-reduced-motion=[still.then_some("true")] {
-            (backdrop(false, t))
+            (dusk(t, false))
             div class="vc-slots" {
                 div class="vc-panel vc-slots__card" {
                     div class="vc-slots__head" {

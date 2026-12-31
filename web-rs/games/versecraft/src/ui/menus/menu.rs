@@ -2,11 +2,12 @@
 
 use kit::{Html, T, html};
 
-use super::parts::{backdrop, generating, share_seed};
+use super::parts::share_seed;
 use super::{Local, Msg, gallery, press};
 use crate::engine::sprites::sprite_url;
 use crate::engine::store::Store;
 use crate::engine::types::Screen;
+use crate::ui::{dusk, generating};
 
 fn book_quill() -> Html {
     html! {
@@ -38,13 +39,13 @@ pub fn view(store: &Store, local: &Local, t: &T) -> Html {
     if state.is_syncing {
         return generating(
             t.s("loading-your-story", "Loading your story…"),
-            t.s("restoring-your-cast", "Restoring your cast and where you left off."),
             &[
                 t.s("step-finding-save", "Finding your save…"),
                 t.s("step-waking-cast", "Waking the cast…"),
                 t.s("step-returning-scene", "Returning to the scene…"),
             ],
-            local.step,
+            t.s("restoring-your-cast", "Restoring your cast and where you left off."),
+            true,
         );
     }
     let tagline = match local.tagline {
@@ -56,7 +57,7 @@ pub fn view(store: &Store, local: &Local, t: &T) -> Html {
     let still = state.settings.reduced_motion == Some(true);
     html! {
         div class="vc-screen" data-key="menu" data-reduced-motion=[still.then_some("true")] {
-            (backdrop(true, t))
+            (dusk(t, true))
             div class="vc-menu__inner" {
                 header class="vc-hero" {
                     h1 class="vc-title" {

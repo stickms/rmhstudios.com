@@ -34,10 +34,6 @@ pub struct Local {
     /// The account is being asked whether it has a save.
     checking: bool,
     tagline: u8,
-    /// The line of the wait on show.
-    step: usize,
-    /// Counts the waits, so that one's ticks do not move the next.
-    waits: u32,
     form: setup::Form,
     cleared: bool,
     slot_message: Option<String>,
@@ -67,7 +63,6 @@ pub enum Msg {
     Quit,
     Continue,
     Tagline(u32),
-    Step(u32),
     SaveFound(u32, bool),
     Copy(String),
     CopyCheck(u32, u8),
@@ -182,13 +177,6 @@ pub fn entered<M: 'static>(local: &mut Local, store: &Store, cx: &mut Cx<M>, wra
     Vec::new()
 }
 
-/// Starts the lines of a wait going.
-fn wait<M: 'static>(local: &mut Local, cx: &mut Cx<M>, wrap: fn(Msg) -> M) {
-    local.step = 0;
-    local.waits = local.waits.wrapping_add(1);
-    cx.later(1600.0, wrap(Msg::Step(local.waits)));
-}
-
 fn say<M: 'static>(local: &mut Local, text: &str, bad: bool, cx: &mut Cx<M>, wrap: fn(Msg) -> M) {
     local.toast = Some(Toast { text: text.to_owned(), bad });
     local.toasts = local.toasts.wrapping_add(1);
@@ -238,7 +226,6 @@ pub fn update<M: 'static>(local: &mut Local, msg: Msg, store: &Store, cx: &mut C
         Msg::Quit => cx.go("/games"),
         Msg::Continue => {
             if !state.is_syncing {
-                wait(local, cx, wrap);
                 return vec![Act::Continue { local: slot_text(local, 0) }];
             }
         }
@@ -246,12 +233,6 @@ pub fn update<M: 'static>(local: &mut Local, msg: Msg, store: &Store, cx: &mut C
             if visit == local.visit && state.screen == Screen::Menu && state.settings.reduced_motion != Some(true) {
                 local.tagline = (local.tagline + 1) % 4;
                 cx.later(4200.0, wrap(Msg::Tagline(visit)));
-            }
-        }
-        Msg::Step(waits) => {
-            if waits == local.waits && (state.is_syncing || state.gen_loading) && local.step < 6 {
-                local.step += 1;
-                cx.later(1600.0, wrap(Msg::Step(waits)));
             }
         }
         Msg::SaveFound(visit, found) => {
@@ -295,17 +276,10 @@ pub fn update<M: 'static>(local: &mut Local, msg: Msg, store: &Store, cx: &mut C
         Msg::Intense => local.form.intense = !local.form.intense,
         Msg::Seed(seed) => local.form.seed = seed,
         Msg::Begin | Msg::Surprise | Msg::LoadSeed if state.gen_loading => {}
-        Msg::Begin => {
-            wait(local, cx, wrap);
-            return start(local, None, false);
-        }
-        Msg::Surprise => {
-            wait(local, cx, wrap);
-            return start(local, None, true);
-        }
+        Msg::Begin => return start(local, None, false),
+        Msg::Surprise => return start(local, None, true),
         Msg::LoadSeed => {
             if !local.form.seed.trim().is_empty() {
-                wait(local, cx, wrap);
                 let seed = local.form.seed.clone();
                 return start(local, Some(seed), false);
             }
@@ -454,6 +428,14 @@ fn by_hand(local: &Local, t: &T) -> Html {
             button type="button" class=(parts::BUTTON) data-do=(press(Msg::CopyAgain)) { (ui.s("copy", "Copy")) }
         },
     )
+}
+
+/// `ShareSeed`, for a screen that is not one of these: with the dialog it falls back to.
+pub fn share_seed(local: &Local, seed: &str, compact: bool, t: &T) -> Html {
+    html! {
+        (parts::share_seed(local, seed, compact))
+        (by_hand(local, t))
+    }
 }
 
 /// The screen `store.state.screen` names, of those that are theirs.

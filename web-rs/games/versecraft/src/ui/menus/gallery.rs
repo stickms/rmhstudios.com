@@ -172,7 +172,6 @@ pub fn update<M: 'static>(local: &mut Local, ask: Ask, store: &Store, cx: &mut C
             }
             cx.tell("POST", FORK, Some(&Body { listing_id: &id }));
             g.open = false;
-            super::wait(local, cx, wrap);
             return vec![Act::Start { seed: Some(seed), prompt: None, name: None }];
         }
         Ask::TakeDown(id) => {
