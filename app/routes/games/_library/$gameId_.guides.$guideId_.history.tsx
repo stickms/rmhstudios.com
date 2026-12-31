@@ -5,14 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { SteamPane } from '@/components/steam/SteamPane';
 import { GuideHistory } from '@/components/games/GuideHistory';
 import { requireSessionServerFn } from '@/lib/auth/server-fn-guards.server';
-import { games } from '@/lib/catalog';
-import { getGuideForHistory } from '@/lib/games/guide-history.server';
+import { getGuideHistoryPage } from '@/lib/games/guide-history.server';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
+import type { GuideHistoryPayload } from '@/lib/games/game-page.contract';
 
-export interface GuideHistoryPayload {
-  gameId: string;
-  guide: { id: string; title: string; body: string; canRestore: boolean };
-}
+export type { GuideHistoryPayload };
 
 // The `_` after `$guideId` keeps this page out from under the guide route, whose loader is the public reader's.
 // A guide's earlier text is for its author (and admins): everyone else, signed out included, gets the 404 a missing
@@ -21,14 +18,10 @@ const fetchGuideHistory = createServerFn({ method: 'GET' })
   .validator(stringParams('gameId', 'guideId'))
   .handler(async ({ data }): Promise<GuideHistoryPayload> => {
     const session = await requireSessionServerFn();
-    if (!games.some((g) => g.id === data.gameId)) throw notFound();
     const isAdmin = Boolean((session.user as { isAdmin?: boolean }).isAdmin);
-    const guide = await getGuideForHistory({ userId: session.user.id, isAdmin }, data.gameId, data.guideId);
-    if (!guide) throw notFound();
-    return {
-      gameId: guide.gameId,
-      guide: { id: guide.id, title: guide.title, body: guide.body, canRestore: guide.canRestore },
-    };
+    const page = await getGuideHistoryPage({ userId: session.user.id, isAdmin }, data.gameId, data.guideId);
+    if (!page) throw notFound();
+    return page;
   });
 
 export const Route = createFileRoute('/games/_library/$gameId_/guides/$guideId_/history')({

@@ -3,33 +3,25 @@ import { useTranslation } from 'react-i18next';
 import { createServerFn } from '@tanstack/react-start';
 import { stringParams } from '@/lib/route/server-fn-input';
 import { SteamPane } from '@/components/steam/SteamPane';
-import { GuideView, type GuideData } from '@/components/games/GuideView';
+import { GuideView } from '@/components/games/GuideView';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { games } from '@/lib/catalog';
-import { getGuide } from '@/lib/games/meta.server';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { articleSchema, breadcrumbSchema, jsonLdScript } from '@/lib/schema';
 import { GAMES_INDEX_PATH } from '@/lib/seo-catalog';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
+import { getGuidePage } from '@/lib/games/guide-page.server';
+import type { GuidePayload } from '@/lib/games/game-page.contract';
 
-export interface GuidePayload {
-  gameId: string;
-  guide: GuideData | null; // null = "new" draft editor
-}
+export type { GuidePayload };
 
 const fetchGuide = createServerFn({ method: 'GET' })
   .validator(stringParams('gameId', 'guideId'))
   .handler(async ({ data }): Promise<GuidePayload> => {
-    const game = games.find((g) => g.id === data.gameId);
-    if (!game) throw notFound();
     const session = await getRequestSession();
-    if (data.guideId === 'new') {
-      if (!session) throw notFound();
-      return { gameId: data.gameId, guide: null };
-    }
-    const guide = await getGuide(data.guideId, session?.user.id ?? null);
-    if (!guide || guide.gameId !== data.gameId) throw notFound();
-    return { gameId: data.gameId, guide };
+    const page = await getGuidePage(data.gameId, data.guideId, session?.user.id ?? null);
+    if (!page) throw notFound();
+    return page;
   });
 
 export const Route = createFileRoute('/games/_library/$gameId_/guides/$guideId')({

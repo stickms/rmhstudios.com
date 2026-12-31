@@ -170,7 +170,7 @@ function inOrder(text: string, lists: string[] = []): string {
           : [inside, Object.fromEntries(Object.entries(inside).toSorted())];
         text = text.replaceAll(`"${name}":${JSON.stringify(before)}`, () => `"${name}":${JSON.stringify(after)}`);
       }
-      visit(inside, wanted);
+      visit(inside);
     }
   };
   // The answer is itself the list.

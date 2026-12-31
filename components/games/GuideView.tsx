@@ -14,22 +14,9 @@ import { RemovedByModerator, ReportItemButton } from '@/components/steam/ReportI
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/contract/client';
 import { createGuideApi, deleteGuideApi, publishGuideApi, updateGuideApi } from '@/lib/games/guides.contract';
+import type { GuideData } from '@/lib/games/game-page.contract';
 
-export interface GuideData {
-  id: string;
-  gameId: string;
-  title: string;
-  body: string;
-  published: boolean;
-  isAuthor: boolean;
-  /** A moderator removed this guide; only its author is sent it (s14-08). */
-  removed?: boolean;
-  author: {
-    name: string | null;
-    handle: string | null;
-    image: string | null;
-  };
-}
+export type { GuideData };
 
 /**
  * GuideView (§6) — a player guide reader with library-style typography, plus

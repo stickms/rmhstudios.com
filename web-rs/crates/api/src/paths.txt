@@ -541,7 +541,10 @@
 /api/games/$gameId/updates
 /api/games/$id/download
 /api/games/$id/guides
+/api/games/$id/guides/$guideId
+/api/games/$id/guides/$guideId/history
 /api/games/$id/leaderboard
+/api/games/$id/page
 /api/games/$id/personal-bests
 /api/games/$id/review
 /api/games/$id/reviews
@@ -557,6 +560,8 @@
 /api/games/gems/pack
 /api/games/gems/unpack
 /api/games/how-to-play
+/api/games/hub/$gameId
+/api/games/hub/$gameId/t/$threadId
 /api/games/hub/delete
 /api/games/hub/moderate
 /api/games/hub/post

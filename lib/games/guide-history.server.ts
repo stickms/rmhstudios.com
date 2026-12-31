@@ -12,6 +12,8 @@
 import { db } from '@/lib/db.server';
 import { GameMetaError, updateGuide } from '@/lib/games/meta.server';
 import { GAME_CONTENT_REMOVED } from '@/lib/games/moderation';
+import { games } from '@/lib/catalog';
+import type { GuideHistoryPayload } from '@/lib/games/game-page.contract';
 import type { GuideRevisionRow } from '@/lib/games/guide-history.contract';
 
 export interface HistoryViewer {
@@ -27,6 +29,7 @@ export const GUIDE_HISTORY_READ_PATHS = [
   'lib/games/api/guides.$id.revisions.server.ts',
   'lib/games/api/guides.$id.revisions.$revisionId.server.ts',
   'app/routes/games/_library/$gameId_.guides.$guideId_.history.tsx',
+  'lib/games/api/games.$id.guides.$guideId.history.server.ts',
 ] as const;
 
 async function readableGuide(viewer: HistoryViewer, guideId: string) {
@@ -101,6 +104,24 @@ export async function getGuideForHistory(viewer: HistoryViewer, gameId: string, 
     title: guide.title,
     body: current.body,
     canRestore: guide.authorId === viewer.userId,
+  };
+}
+
+/**
+ * The history page, for its React loader and GET /api/games/$id/guides/$guideId/history. Null for a title that is not
+ * a game, a missing guide, another game's guide, and anyone but the author or an admin, signed out included.
+ */
+export async function getGuideHistoryPage(
+  viewer: HistoryViewer,
+  gameId: string,
+  guideId: string,
+): Promise<GuideHistoryPayload | null> {
+  if (!games.some((g) => g.id === gameId)) return null;
+  const guide = await getGuideForHistory(viewer, gameId, guideId);
+  if (!guide) return null;
+  return {
+    gameId: guide.gameId,
+    guide: { id: guide.id, title: guide.title, body: guide.body, canRestore: guide.canRestore },
   };
 }
 

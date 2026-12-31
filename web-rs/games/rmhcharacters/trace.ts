@@ -461,7 +461,7 @@ function advice(d: Dice, c: Character) {
     data.armor,
     data.gear,
     data.classes,
-    data.classes.flatMap((k) => k.subclasses ?? []),
+    data.classes.flatMap((k): { name: string }[] => k.subclasses ?? []),
     data.backgrounds,
     c.system === 'dnd5e' ? DND5E_DATA.species : pf.ancestries,
     pf.versatileHeritages,

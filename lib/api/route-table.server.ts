@@ -530,7 +530,10 @@ import { route as r_lib_arcade_api_games_gameId_follow } from '@/lib/arcade/api/
 import { route as r_lib_arcade_api_games_gameId_updates } from '@/lib/arcade/api/games.$gameId.updates.server';
 import { route as r_lib_games_api_games_id_download } from '@/lib/games/api/games.$id.download.server';
 import { route as r_lib_games_api_games_id_guides } from '@/lib/games/api/games.$id.guides.server';
+import { route as r_lib_games_api_games_id_guides_guideId } from '@/lib/games/api/games.$id.guides.$guideId.server';
+import { route as r_lib_games_api_games_id_guides_guideId_history } from '@/lib/games/api/games.$id.guides.$guideId.history.server';
 import { route as r_lib_game_api_games_id_leaderboard } from '@/lib/game/api/games.$id.leaderboard.server';
+import { route as r_lib_games_api_games_id_page } from '@/lib/games/api/games.$id.page.server';
 import { route as r_lib_game_api_games_id_personal_bests } from '@/lib/game/api/games.$id.personal-bests.server';
 import { route as r_lib_games_api_games_id_review } from '@/lib/games/api/games.$id.review.server';
 import { route as r_lib_games_api_games_id_reviews } from '@/lib/games/api/games.$id.reviews.server';
@@ -546,6 +549,8 @@ import { route as r_lib_games_api_games_gems_buy } from '@/lib/games/api/games.g
 import { route as r_lib_games_api_games_gems_pack } from '@/lib/games/api/games.gems.pack.server';
 import { route as r_lib_cards_api_games_gems_unpack } from '@/lib/cards/api/games.gems.unpack.server';
 import { route as r_lib_developer_api_games_how_to_play } from '@/lib/developer/api/games.how-to-play.server';
+import { route as r_lib_games_api_games_hub_gameId } from '@/lib/games/api/games.hub.$gameId.server';
+import { route as r_lib_games_api_games_hub_gameId_t_threadId } from '@/lib/games/api/games.hub.$gameId.t.$threadId.server';
 import { route as r_lib_games_api_games_hub_delete } from '@/lib/games/api/games.hub.delete.server';
 import { route as r_lib_games_api_games_hub_moderate } from '@/lib/games/api/games.hub.moderate.server';
 import { route as r_lib_games_api_games_hub_post } from '@/lib/games/api/games.hub.post.server';
@@ -1953,7 +1958,10 @@ const API_ROUTES_G: readonly ApiRoute[] = [
   r_lib_arcade_api_games_gameId_updates, // /api/games/$gameId/updates
   r_lib_games_api_games_id_download, // /api/games/$id/download
   r_lib_games_api_games_id_guides, // /api/games/$id/guides
+  r_lib_games_api_games_id_guides_guideId, // /api/games/$id/guides/$guideId
+  r_lib_games_api_games_id_guides_guideId_history, // /api/games/$id/guides/$guideId/history
   r_lib_game_api_games_id_leaderboard, // /api/games/$id/leaderboard
+  r_lib_games_api_games_id_page, // /api/games/$id/page
   r_lib_game_api_games_id_personal_bests, // /api/games/$id/personal-bests
   r_lib_games_api_games_id_review, // /api/games/$id/review
   r_lib_games_api_games_id_reviews, // /api/games/$id/reviews
@@ -1969,6 +1977,8 @@ const API_ROUTES_G: readonly ApiRoute[] = [
   r_lib_games_api_games_gems_pack, // /api/games/gems/pack
   r_lib_cards_api_games_gems_unpack, // /api/games/gems/unpack
   r_lib_developer_api_games_how_to_play, // /api/games/how-to-play
+  r_lib_games_api_games_hub_gameId, // /api/games/hub/$gameId
+  r_lib_games_api_games_hub_gameId_t_threadId, // /api/games/hub/$gameId/t/$threadId
   r_lib_games_api_games_hub_delete, // /api/games/hub/delete
   r_lib_games_api_games_hub_moderate, // /api/games/hub/moderate
   r_lib_games_api_games_hub_post, // /api/games/hub/post
