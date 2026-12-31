@@ -98,3 +98,22 @@ fn two_runs_are_judged_as_the_typescript_judges_them() {
         assert!(near(v.rates.1, rate) && near(v.cvs.1, cv));
     }
 }
+
+#[test]
+fn the_microcircuit_costs_what_the_page_says() {
+    use super::compute::*;
+    let e = estimate(&Input {
+        neurons: 77_169.0,
+        synapses_per_neuron: 3_900.0,
+        rate_hz: 3.0,
+        dt_ms: 0.1,
+        flop_per_update: 10.0,
+        flop_per_event: 10.0,
+        bytes_per_synapse: 8.0,
+        bytes_per_neuron: 64.0,
+        bytes_per_spike: 8.0,
+        ranks: 64.0,
+    });
+    let said = [si(e.flop, "FLOP/s"), si(e.memory_bytes, "B"), si(e.synapses, ""), si(e.comm_bytes, "B/s")];
+    assert_eq!(said, ["16.7 GFLOP/s", "2.41 GB", "301 M", "119 MB/s"]);
+}

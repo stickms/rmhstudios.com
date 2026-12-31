@@ -8,9 +8,9 @@ use web_sys::{Element, HtmlInputElement};
 
 use super::super::dom::{all, find, set_attr};
 use super::super::listen;
-use super::words;
 use crate::calc::html::esc;
 use crate::calc::rmhtech::ledger::{HASHES, chain};
+use crate::i18n::use_t;
 
 const CELLS: [&str; 4] = [".lg-c-run", ".lg-c-model", ".lg-c-params", ".lg-c-outputs"];
 
@@ -24,7 +24,8 @@ struct Register {
 
 pub(super) fn attach(page: &Element) {
     let rows = all::<Element>(page, ".lg-row");
-    let text = |row: &Element, cell: &str| find::<Element>(row, cell).and_then(|c| c.text_content()).unwrap_or_default();
+    let text =
+        |row: &Element, cell: &str| find::<Element>(row, cell).and_then(|c| c.text_content()).unwrap_or_default();
     let first: Vec<[String; 5]> = rows
         .iter()
         .map(|row| {
@@ -72,7 +73,7 @@ impl Register {
     }
 
     fn edit(&self, on: bool) {
-        let t = words();
+        let t = use_t("c-rmhtech");
         if let Some(button) = find::<Element>(&self.page, ".lg-buttons button") {
             set_attr(&button, "aria-pressed", Some(if on { "true" } else { "false" }));
             let label = if on { t.s("ledger.edit.off", "Stop editing") } else { t.s("ledger.edit.on", "Edit a value") };
@@ -113,7 +114,7 @@ impl Register {
     }
 
     fn draw(&self) {
-        let t = words();
+        let t = use_t("c-rmhtech");
         let now = self.now.borrow();
         let hashes = chain(&now);
         let short = |h: &str| h.get(..16).unwrap_or(h).to_owned();
@@ -127,12 +128,19 @@ impl Register {
             let changed = values != published;
             any_changed |= changed;
             let altered = altered.get(i).copied().unwrap_or_default();
-            let state = if changed { "edited" } else if altered { "altered" } else { "ok" };
+            let state = if changed {
+                "edited"
+            } else if altered {
+                "altered"
+            } else {
+                "ok"
+            };
             set_attr(row, "data-state", Some(state));
             let Some(cell) = find::<Element>(row, "td.lg-c-hash") else { continue };
             let html = if altered {
                 let was = HASHES.get(i).map(|h| short(h)).unwrap_or_default();
-                let flag = if changed { t.s("ledger.st.edited", "edited") } else { t.s("ledger.st.altered", "altered") };
+                let flag =
+                    if changed { t.s("ledger.st.edited", "edited") } else { t.s("ledger.st.altered", "altered") };
                 [
                     "<s class=\"lg-old\">",
                     &was,
@@ -179,12 +187,8 @@ impl Register {
                 .into_owned(),
         };
         let mark = if first.is_none() { "✓" } else { "✕" };
-        status.set_inner_html(&[
-            "<span class=\"lg-status-mark\" aria-hidden=\"true\">",
-            mark,
-            "</span>",
-            &esc(&said),
-        ]
-        .concat());
+        status.set_inner_html(
+            &["<span class=\"lg-status-mark\" aria-hidden=\"true\">", mark, "</span>", &esc(&said)].concat(),
+        );
     }
 }

@@ -8,9 +8,10 @@ use web_sys::{Element, HtmlElement, HtmlInputElement};
 
 use super::super::dom::{all, find, number, set_attr};
 use super::super::listen;
-use super::{observer, words};
+use super::observer;
 use crate::calc::rmhtech::neuro::*;
 use crate::calc::rmhtech::plot::{Plot, tenth};
+use crate::i18n::use_t;
 
 pub(super) fn attach(page: &Element) {
     spy(page);
@@ -110,7 +111,7 @@ fn mc(figures: &[Element], current: f64) {
     lines(volts, &[plot.path(&run.t, &run.dendrite), plot.path(&run.t, &run.soma)]);
     count(volts, run.spikes.len());
     if let Some(said) = find::<Element>(rheobase, "p.ai-fig-note") {
-        let t = words();
+        let t = use_t("c-rmhtech");
         let text = if current < two_compartment_rheobase() {
             t.s("chars.mc.below", "The chosen current is below it: the soma never reaches threshold.")
         } else {

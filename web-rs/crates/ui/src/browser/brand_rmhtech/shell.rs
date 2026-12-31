@@ -12,7 +12,8 @@ use web_sys::{Element, KeyboardEvent, PointerEvent};
 use super::super::dom::{self, all, find, set_attr, set_style};
 use super::super::listen;
 use super::super::motion::motion_still;
-use super::{observer, words};
+use super::observer;
+use crate::i18n::use_t;
 
 struct Menu {
     header: Element,
@@ -32,11 +33,9 @@ pub(super) fn attach(root: &Element) {
 }
 
 fn menu(root: &Element) {
-    let (Some(header), Some(button), Some(menu)) = (
-        find::<Element>(root, ".ai-bar"),
-        find::<Element>(root, ".ai-bar-btn"),
-        find::<Element>(root, "#ai-index"),
-    ) else {
+    let (Some(header), Some(button), Some(menu)) =
+        (find::<Element>(root, ".ai-bar"), find::<Element>(root, ".ai-bar-btn"), find::<Element>(root, "#ai-index"))
+    else {
         return;
     };
     let behind = all::<Element>(root, "main, footer");
@@ -90,7 +89,7 @@ impl Menu {
         }
         let turn = self.turn.get().wrapping_add(1);
         self.turn.set(turn);
-        let t = words();
+        let t = use_t("c-rmhtech");
         set_attr(&self.header, "data-open", open.then_some("true"));
         set_attr(&self.button, "aria-expanded", Some(if open { "true" } else { "false" }));
         let label = if open { t.s("nav.close-menu", "Close menu") } else { t.s("nav.open-menu", "Open menu") };
@@ -105,7 +104,8 @@ impl Menu {
             set_attr(&self.menu, "hidden", None);
             set_attr(&self.menu, "inert", None);
             set_attr(&self.menu, "data-state", Some("open"));
-            let target = find::<Element>(&self.menu, "[aria-current=page]").or_else(|| self.focusables().into_iter().next());
+            let target =
+                find::<Element>(&self.menu, "[aria-current=page]").or_else(|| self.focusables().into_iter().next());
             if let Some(target) = target {
                 // Focusing never moves the page under the sheet.
                 let options = web_sys::FocusOptions::new();

@@ -11,7 +11,7 @@ use web_sys::{Element, HtmlInputElement};
 use super::super::dom::{all, find, px, set_attr};
 use super::super::listen;
 use super::super::motion::{Play, animate, media, motion_still};
-use super::words;
+use crate::i18n::use_t;
 
 /// Each model, its FLOP per step per cell and its detail per cell (`components/rmhtech/rack.ts`), in catalogue order.
 const CHANNELS: [(&str, u32, u32); 5] =
@@ -33,7 +33,7 @@ fn channel(item: &Element) -> (usize, u32, u32) {
 
 fn choose(page: &Element, order: &str, said: &Rc<Cell<u32>>) {
     let Some(rack) = find::<Element>(page, ".ai-rack") else { return };
-    let t = words();
+    let t = use_t("c-rmhtech");
     let note = match order {
         "cheap" => t.s("models.sort.say.cheap", "Rack ordered by cost per step, cheapest first."),
         "detail" => t.s("models.sort.say.detail", "Rack ordered by detail per cell, most detailed first."),

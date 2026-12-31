@@ -10,16 +10,18 @@ use web_sys::{Element, HtmlInputElement};
 
 use super::super::dom::{all, find, number, parsed, set_attr};
 use super::super::listen;
-use super::words;
 use crate::calc::html::esc;
 use crate::calc::rmhtech::agreement::*;
 use crate::calc::rmhtech::neuro::{Brunel, Raster, brunel_raster};
+use crate::i18n::use_t;
+
+type Run = Option<Rc<Vec<(f64, usize)>>>;
 
 #[derive(Default)]
 struct Bench {
     page: Option<Element>,
     reference: Option<Rc<Raster>>,
-    runs: [Option<Rc<Vec<(f64, usize)>>>; 3],
+    runs: [Run; 3],
     kind: usize,
     jitter: f64,
 }
@@ -146,7 +148,7 @@ fn draw(bench: &Bench) {
         paths(second, "", "");
     }
 
-    let t = words();
+    let t = use_t("c-rmhtech");
     let notes = verdicts.as_ref().map(|v| {
         [
             (v.bit, t.s("method.bench.v.bit.n", "Every spike identical to the last digit").to_owned()),

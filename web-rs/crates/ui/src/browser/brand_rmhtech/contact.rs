@@ -6,8 +6,8 @@ use web_sys::{Element, HtmlInputElement, HtmlTextAreaElement};
 
 use super::super::dom::{all, find, set_attr};
 use super::super::listen;
-use super::words;
 use crate::calc::html::esc;
+use crate::i18n::use_t;
 
 const ACCESS_EMAIL: &str = "info@rmhstudios.com";
 
@@ -42,7 +42,8 @@ fn subject(page: &Element) -> String {
 }
 
 fn send(page: &Element) {
-    let mut lines: Vec<String> = values(page).iter().map(|(label, value)| [label.as_str(), ": ", value].concat()).collect();
+    let mut lines: Vec<String> =
+        values(page).iter().map(|(label, value)| [label.as_str(), ": ", value].concat()).collect();
     lines.push(String::new());
     let body = lines.join("\r\n");
     let encoded = |text: &str| String::from(js_sys::encode_uri_component(text));
@@ -52,7 +53,7 @@ fn send(page: &Element) {
 }
 
 fn opened(page: &Element) {
-    let t = words();
+    let t = use_t("c-rmhtech");
     let Some(form) = find::<Element>(page, ".ct-form") else { return };
     if find::<Element>(&form, ".ct-done").is_some() {
         return;
@@ -96,7 +97,7 @@ fn preview(page: &Element) {
         })
         .collect();
     let html = if lines.is_empty() {
-        let empty = words().s("contact.env.empty", "The message appears here as you write.");
+        let empty = use_t("c-rmhtech").s("contact.env.empty", "The message appears here as you write.");
         ["<p class=\"ct-win-line ct-win-empty\">", &esc(empty), "</p>"].concat()
     } else {
         lines.concat()
