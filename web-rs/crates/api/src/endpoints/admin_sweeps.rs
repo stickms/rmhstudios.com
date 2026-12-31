@@ -1,5 +1,5 @@
-//! The sweeps an admin has run (`lib/admin/sweeps.server.ts`). Starting, undoing and previewing one stay Node's: a run
-//! is a job on the queue.
+//! The sweeps an admin has run (`lib/admin/sweeps.server.ts`). The preview is in `admin_b_moderation.rs`. Starting and
+//! undoing one stay Node's: a run is a job on the queue.
 
 use http::Method;
 use serde::Serialize;

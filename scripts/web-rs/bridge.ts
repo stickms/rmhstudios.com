@@ -65,7 +65,9 @@ import { SEASON_EPOCH, SEASON_MS } from '@/lib/seasons/clock';
 import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
 import { COIN_FLOWS, supplyShape } from '@/lib/economy/flows';
 import { isTrackableTitle } from '@/lib/games/route-match';
-import { BUSINESS_IDS } from '@/lib/businesses';
+import { BUSINESS_IDS, BUSINESSES } from '@/lib/businesses';
+import { EMAIL_REWRITE, SAFETY_FRAME, systemFor } from '@/lib/ai/prompts';
+import { BRAND } from '@/lib/email/brand';
 import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
 import { catalogIconPath } from '@/lib/catalog/icons';
 import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
@@ -576,6 +578,19 @@ const bridge = {
     assistedGames: [...ASSIST_CAPABLE].sort(),
     storyCard: cardVersionFor('story'),
     businesses: BUSINESS_IDS,
+    mail: {
+      site: SITE_URL,
+      brand: BRAND,
+      rewrite: systemFor(EMAIL_REWRITE),
+      rewriteId: EMAIL_REWRITE.id,
+      rewriteVersion: EMAIL_REWRITE.version,
+      rewriteMost: EMAIL_REWRITE.maxChars,
+      safety: SAFETY_FRAME,
+    },
+    publishing: {
+      games: catalogGames.map((g) => [g.id, g.title]),
+      businesses: BUSINESSES.map((b) => [b.id, b.name]),
+    },
     savedGames: SHARED_SAVE_GAMES,
     play: playLists(),
     scoreRules: GAME_SCORE_RULES,

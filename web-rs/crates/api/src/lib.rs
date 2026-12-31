@@ -123,6 +123,10 @@ pub struct Build {
     pub assisted_games: Vec<String>,
     /// The version of the pictures that stories are shared with.
     pub story_card: String,
+    /// What the desk's mail and release notes are made with.
+    pub mail: endpoints::admin_b_mail::Said,
+    /// The games and businesses a post can be published under, as `/api/admin/publishing` lists them.
+    pub publishing: js::Json,
     /// The businesses a Log can be from, the site's own first.
     pub businesses: Vec<String>,
     /// Every game, by its id.

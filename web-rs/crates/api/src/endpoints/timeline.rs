@@ -143,6 +143,27 @@ async fn timeline(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
     Reply::json(&page)
 }
 
+/// Whether `for_you` can say what Node's `getTimeline` says today.
+pub(super) fn for_you_is_ours() -> bool {
+    !election_is_near(At::now())
+}
+
+/// A member's first page of the For-You feed, for the desk that looks at it (`lib/safety/view-as.server.ts`).
+pub(super) async fn for_you(app: &Arc<App>, viewer: &str, limit: usize) -> Result<Json, Fail> {
+    let ask = Ask {
+        viewer: Some(viewer.to_owned()),
+        following: false,
+        filter: "all".to_owned(),
+        cursor: None,
+        limit,
+        search: None,
+    };
+    let mut page = page(app, Arc::new(ask)).await?;
+    let now = At::now();
+    page.items.retain(|item| item.post().and_then(|card| card.expires_at).is_none_or(|end| end > now));
+    Json::parse(&js::stringify(&page)?).ok_or_else(|| Fail::broke("a page that is no JSON"))
+}
+
 /// Whether the feed may hold the election's card: from 45 days before a general election (2 to 8 November) to the third
 /// day after. A few days more on both sides cost only that Node answers.
 fn election_is_near(now: At) -> bool {

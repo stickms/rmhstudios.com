@@ -9,6 +9,13 @@ mod admin;
 mod admin_actions;
 mod admin_albums;
 mod admin_appeals;
+mod admin_b_accounts;
+mod admin_b_desk;
+mod admin_b_files;
+pub(crate) mod admin_b_mail;
+mod admin_b_moderation;
+mod admin_b_ops;
+mod admin_b_sweep;
 mod admin_ban;
 mod admin_bots;
 mod admin_canvas;
@@ -157,7 +164,34 @@ mod wheel;
 
 /// Written, and not compared with Node yet: **Node goes on answering them**. A line goes when its cases pass
 /// (testing/integration/rust-api). Nothing that is written is live before that.
-const UNPROVEN: &[&str] = &[];
+const UNPROVEN: &[&str] = &[
+    // admin_b_mail.rs and admin_b_desk.rs: written, not compared.
+    "POST /api/admin/email/preview",
+    "POST /api/admin/email/render",
+    "POST /api/admin/email/test",
+    "POST /api/admin/email/ai/rewrite",
+    "POST /api/admin/release-notes/draft",
+    "POST /api/admin/studio-challenges",
+    "GET /api/admin/publishing",
+    "GET /api/admin/view-as",
+    "POST /api/admin/vibe/backfill-thumbs",
+    "GET /api/admin/reports/groups",
+    "GET /api/admin/security-reports",
+    "POST /api/admin/security-reports",
+    "POST /api/admin/sweeps",
+    "PATCH /api/admin/users",
+    "POST /api/admin/users/$id/secure",
+    "DELETE /api/admin/albums/$id",
+    "DELETE /api/admin/albums/$id/slides/$slideId",
+    "DELETE /api/admin/library/$id",
+    "POST /api/admin/media-sweep/run",
+    // Its cases reach only an unconfigured watchdog.
+    "GET /api/admin/oncall",
+    "POST /api/admin/oncall/alarm",
+    "GET /api/admin/library/storage-health",
+    "GET /api/admin/reading/stories/$id/suggest",
+    "POST /api/admin/media-sweep/preview",
+];
 mod wishlist;
 mod wrapped;
 
@@ -170,6 +204,13 @@ pub fn all() -> Vec<Endpoint> {
         admin_actions::endpoints(),
         admin_albums::endpoints(),
         admin_appeals::endpoints(),
+        admin_b_desk::endpoints(),
+        admin_b_mail::endpoints(),
+        admin_b_files::endpoints(),
+        admin_b_ops::endpoints(),
+        admin_b_sweep::endpoints(),
+        admin_b_accounts::endpoints(),
+        admin_b_moderation::endpoints(),
         admin_ban::endpoints(),
         admin_bots::endpoints(),
         admin_census::endpoints(),

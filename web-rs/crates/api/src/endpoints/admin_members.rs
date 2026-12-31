@@ -1,7 +1,6 @@
 //! What the admin desk reads of accounts: the list (`lib/admin/api/admin.users.server.ts`), a member's strikes and
 //! timeouts, their coins (`lib/economy/adjustments.server.ts`) and what "secure this account" would take away
-//! (`lib/admin/secure-account.server.ts`). Every change to an account stays Node's: each tells the member, moves coins
-//! or ends sessions.
+//! (`lib/admin/secure-account.server.ts`). The changes are elsewhere or stay Node's.
 
 use std::collections::HashMap;
 
