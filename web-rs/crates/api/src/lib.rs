@@ -43,6 +43,7 @@ pub mod stream;
 pub mod valid;
 pub mod video;
 pub mod visible;
+pub mod webhooks;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};

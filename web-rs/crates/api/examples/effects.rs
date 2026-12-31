@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use site_api::coins::{self, Kind, Move};
 use site_api::notify::{self, Category, Notice, Param, Preview, Type};
 use site_api::{Api, App, Build, Security};
-use site_api::{mail, push};
+use site_api::{mail, push, webhooks};
 
 type Headers = std::collections::BTreeMap<String, String>;
 
@@ -148,6 +148,15 @@ async fn call(app: Arc<App>, call: Value) -> Value {
             } else {
                 json!(mail::send(&built[0]).await)
             }
+        }
+        "emit" => {
+            webhooks::emit(&app, user, text(&call, "event").unwrap_or_default(), &call["data"]).await;
+            Value::Null
+        }
+        "deliverTo" => {
+            let of = |name| text(&call, name).unwrap_or_default();
+            let sent = webhooks::deliver_to(&app, of("endpoint"), of("event"), &call["data"], None).await;
+            json!(sent.expect("asked").is_some())
         }
         "remove" => {
             let types =

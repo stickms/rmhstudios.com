@@ -258,7 +258,8 @@ Do not write a second one: what is missing belongs in these files.
 | `createNotification`, `removeNotification`, `dispatch` | `notify::create`, `remove`, `dispatch`                     |
 | `adjustNotifUnread`, `invalidateNotificationPrefs`     | `notify::adjust_unread`, `forget_preferences`              |
 | `sendEmail`, `sendEmailBatch`, `sendOnce`              | `mail::send`, `send_batch`, `send_once`                    |
-| `feedEventBus.publish`, the other buses                | `ctx.bus.publish("feed", &format!("user:{id}"), &event)` |
+| `emitWebhookEvent`, `deliverToEndpoint`                | `webhooks::emit`, `deliver_to`                             |
+| `feedEventBus.publish`, the other buses                | `ctx.bus.publish("feed", &format!("user:{id}"), &event)`   |
 
 ### Coins
 

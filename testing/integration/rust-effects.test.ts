@@ -13,7 +13,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import pg from "pg";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { insert } from "./rust-api/insert";
 
 type Call = Record<string, any>;
@@ -23,6 +23,13 @@ interface Case {
   seed?: Record<string, Record<string, unknown>[]>;
   steps: Call[][];
 }
+
+// The guard would refuse the receiver on this machine; what it guards is `safe_fetch`'s own test's.
+vi.mock("@/lib/ssrf-guard.server", () => ({
+  SsrfError: class extends Error {},
+  safeFetch: (url: string, init: RequestInit) =>
+    fetch(url, { method: init.method, headers: init.headers, body: init.body }),
+}));
 
 const RUNNER = join(
   import.meta.dirname,
@@ -944,5 +951,167 @@ describe.skipIf(!process.env.RUST_EFFECTS)("mail in Rust", () => {
         )
       ).rows;
     expect(await log(members[1]!)).toEqual(await log(members[0]!));
+  });
+});
+
+describe.skipIf(!process.env.RUST_EFFECTS)("outgoing webhooks in Rust", () => {
+  it("sends the same, signed, and records it the same", async () => {
+    let got: { path: string; headers: Record<string, any>; body: string }[] =
+      [];
+    const server = createServer((request, response) => {
+      let body = "";
+      request.on("data", (chunk) => (body += chunk));
+      request.on("end", () => {
+        got.push({ path: request.url!, headers: request.headers, body });
+        response.writeHead(request.url!.startsWith("/fail") ? 500 : 204).end();
+      });
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const fake = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+
+    const sides = ["n", "r"] as const;
+    for (const side of sides) {
+      const user = `eff-${run}-hook-${side}`;
+      await insert(db, "user", [
+        {
+          id: user,
+          email: `${user}@example.test`,
+          name: "h",
+          updatedAt: now(),
+          createdAt: now(),
+          emailVerified: false,
+        },
+      ]);
+      const endpoint = (name: string, more: Call = {}) => ({
+        id: `${user}-${name}`,
+        userId: user,
+        url: `${fake}/${name}`,
+        secret: "whsec_current",
+        events: ["post.created"],
+        updatedAt: now(),
+        ...more,
+      });
+      await insert(db, "webhook_endpoint", [
+        endpoint("ok", {
+          failureCount: 3,
+          previousSecret: "whsec_before",
+          previousSecretExpiresAt: "2099-01-01T00:00:00.000Z",
+        }),
+        endpoint("fail-19", { events: ["*"], failureCount: 19 }),
+        endpoint("other", {
+          events: ["follow.created"],
+          previousSecret: "whsec_old",
+          previousSecretExpiresAt: "2001-01-01T00:00:00.000Z",
+        }),
+        endpoint("off", { enabled: false }),
+        endpoint("banned", { adminDisabledAt: now() }),
+      ]);
+    }
+    const steps = (user: string): Call[] => [
+      {
+        do: "emit",
+        user,
+        event: "post.created",
+        data: { id: "p1", text: "é “x”", n: 1.5, list: [null, true] },
+      },
+      {
+        do: "deliverTo",
+        endpoint: `${user}-other`,
+        event: "ping",
+        data: { event: "ping", created: "2026-01-01T00:00:00.000Z", data: {} },
+      },
+      { do: "deliverTo", endpoint: `${user}-banned`, event: "ping", data: {} },
+    ];
+
+    const { emitWebhookEvent, deliverToEndpoint } =
+      await import("@/lib/webhooks/emit.server");
+    const [emitted, pinged, refused] = steps(`eff-${run}-hook-n`);
+    await emitWebhookEvent(emitted!.user, emitted!.event, emitted!.data);
+    await new Promise((done) => setTimeout(done, 300));
+    await deliverToEndpoint(pinged!.endpoint, pinged!.event, {
+      event: "ping",
+      created: "2026-01-01T00:00:00.000Z",
+      data: {},
+    });
+    expect(await deliverToEndpoint(refused!.endpoint, "ping", {})).toBeNull();
+    const fromNode = got;
+    got = [];
+
+    // The console's ping hands over a whole payload in Node; in Rust only its data, the rest being made here.
+    const ours = steps(`eff-${run}-hook-r`);
+    ours[1] = { ...ours[1], data: {} };
+    const said = await new Promise<string>((done, fail) => {
+      const running = execFile(
+        RUNNER,
+        { env: { ...process.env, WEB_RS_WEBHOOK_FAKE: "1" } },
+        (error, stdout) => (error ? fail(error) : done(stdout)),
+      );
+      running.stdin!.end(
+        JSON.stringify({ notices: {}, steps: ours.map((c) => [c]) }),
+      );
+    });
+    server.close();
+    expect(
+      (JSON.parse(said.trim().split("\n").at(-1)!) as unknown[][])[2],
+    ).toEqual([false]);
+
+    const { verifyWebhookSignature } = await import("@/lib/webhooks/signature");
+    const read = (requests: typeof got) =>
+      requests
+        .map(({ path, headers, body }) => {
+          expect(
+            verifyWebhookSignature(
+              "whsec_current",
+              headers["x-rmh-signature"],
+              body,
+            ),
+          ).toBe(true);
+          expect(
+            verifyWebhookSignature(
+              "whsec_before",
+              headers["x-rmh-signature"],
+              body,
+            ),
+          ).toBe(path === "/ok");
+          expect(
+            verifyWebhookSignature(
+              "whsec_old",
+              headers["x-rmh-signature"],
+              body,
+            ),
+          ).toBe(false);
+          const sent = JSON.parse(body);
+          expect(headers["x-rmh-delivery"]).toBe(sent.id);
+          return {
+            path,
+            keys: Object.keys(sent),
+            event: sent.event,
+            data: sent.data,
+            headers: [
+              headers["content-type"],
+              headers["user-agent"],
+              headers["x-rmh-event"],
+            ],
+          };
+        })
+        .sort((a, b) => a.path.localeCompare(b.path));
+    expect(read(got)).toEqual(read(fromNode));
+    expect(got).toHaveLength(3);
+
+    const rows = async (side: string) => {
+      const user = `eff-${run}-hook-${side}`;
+      const { rows } = await db.query(
+        `select replace("endpointId", $1, '') as endpoint, d.event, d.payload - 'created' as payload, status::text, attempts, "responseStatus", error,
+           "deliveredAt" is not null as arrived, "nextAttemptAt" - now() between interval '-10 seconds' and interval '2 minutes' as soon
+         from webhook_delivery d where "endpointId" like $1 || '%' order by 1, 2`,
+        [user],
+      );
+      const endpoints = await db.query(
+        `select replace(id, $1, '') as id, "failureCount", enabled, "lastDeliveryAt" is not null as sent from webhook_endpoint where "userId" = $1 order by 1`,
+        [user],
+      );
+      return { deliveries: rows, endpoints: endpoints.rows };
+    };
+    expect(await rows("r")).toEqual(await rows("n"));
   });
 });
