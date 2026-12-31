@@ -1879,6 +1879,51 @@ dependencies = [
 ]
 
 [[package]]
+name = "source-client"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "libm",
+ "serde_json",
+ "source-formats",
+ "source-render",
+ "source-sim",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "source-formats"
+version = "0.1.0"
+dependencies = [
+ "libm",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "source-render"
+version = "0.1.0"
+dependencies = [
+ "gl",
+ "libm",
+ "serde",
+ "serde_json",
+ "source-formats",
+ "source-sim",
+]
+
+[[package]]
+name = "source-sim"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "source-formats",
+]
+
+[[package]]
 name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
