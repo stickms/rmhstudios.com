@@ -88,7 +88,8 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   };
   visit('__root__', [asset('site-tier', 'css')]);
   // /med (web-rs/crates/med) is a top-level route that links its own sheet in `head()`, on the site's.
-  out['/med'] = [asset('site-tier', 'css'), asset('medschools', 'css')];
+  // Its menus are `AnchoredMenu`s, whose sheet React loads with their chunk.
+  out['/med'] = [asset('site-tier', 'css'), asset('medschools', 'css'), asset('anchored-menu', 'css')];
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
   for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
   return out;
