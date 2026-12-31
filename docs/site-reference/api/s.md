@@ -301,6 +301,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/study/decks/:id/rating`          | `DELETE` `GET` `PUT`          | `lib/study/api/study.decks.$id.rating.server.ts`          |
 | `/api/study/decks/:id/review`          | `GET`                         | `lib/study/api/study.decks.$id.review.server.ts`          |
 | `/api/study/decks/:id/suggestions`     | `GET` `POST`                  | `lib/study/api/study.decks.$id.suggestions.server.ts`     |
+| `/api/study/decks/:id/test`            | `GET`                         | `lib/study/api/study.decks.$id.test.server.ts`            |
 | `/api/study/decks/:id/tests`           | `GET` `POST`                  | `lib/study/api/study.decks.$id.tests.server.ts`           |
 | `/api/study/decks/:id/updates`         | `GET` `POST`                  | `lib/study/api/study.decks.$id.updates.server.ts`         |
 | `/api/study/folders`                   | `GET` `POST`                  | `lib/study/api/study.folders.server.ts`                   |
@@ -313,7 +314,6 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/study/suggestions/:id`           | `DELETE`                      | `lib/study/api/study.suggestions.$id.server.ts`           |
 | `/api/study/suggestions/:id/decision`  | `POST`                        | `lib/study/api/study.suggestions.$id.decision.server.ts`  |
 | `/api/study/tutor`                     | `POST`                        | `lib/study/api/study.tutor.server.ts`                     |
-| `/api/study/decks/:id/test`            | `GET`                         | `lib/study/api/study.decks.$id.test.server.ts`            |
 
 ## `/api/study-buddy`
 
