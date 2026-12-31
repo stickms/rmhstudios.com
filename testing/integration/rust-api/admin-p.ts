@@ -108,6 +108,29 @@ export const adminP: Domain = {
       sweep("undone", { status: "UNDONE", undoneAt: day(6), createdAt: day(6) }),
     ]);
 
+    await insert(db, "content_report", [
+      {
+        id: id(world, "report1"),
+        reporterId: other,
+        reason: "SPAM",
+        entityType: "user",
+        entityId: member,
+        targetUserId: member,
+        details: 'say "é"',
+        createdAt: day(2),
+      },
+      { id: id(world, "report2"), reporterId: member, reason: "HATE", entityType: "rmhark", entityId: "x", createdAt: day(2) },
+      { id: id(world, "report3"), reporterId: member, reason: "HATE", entityType: "rmhark", entityId: "y", status: "DISMISSED", withdrawnAt: day(3), createdAt: day(3) },
+    ]);
+    await insert(db, "prediction", [
+      { id: id(world, "market1"), title: "é?", creatorId: member, status: "OPEN", b: 100, qYes: 37.5, qNo: 2, volume: 3, createdAt: day(2), updatedAt: day(2) },
+      { id: id(world, "market2"), title: "two", creatorId: other, status: "PENDING", b: 100, qYes: 0, qNo: 9000, volume: 0, createdAt: day(3), updatedAt: day(3), closesAt: day(9) },
+    ]);
+    await insert(db, "qotd_prompt", [
+      { id: id(world, "q-today"), text: "Today é", dayKey: new Date().toISOString().slice(0, 10), createdById: admin },
+      { id: id(world, "q-next"), text: "Later", dayKey: "2099-01-01", createdById: admin },
+      { id: id(world, "q-queued"), text: "Queued", createdById: admin, createdAt: day(1) },
+    ]);
     await insert(db, "user_strike", [
       { id: id(world, "strike1"), userId: member, adminId: admin, reason: "one é", createdAt: day(2) },
       { id: id(world, "strike2"), userId: member, adminId: admin, reason: "two", createdAt: day(3), expiresAt: day(4) },
@@ -162,6 +185,15 @@ export const adminP: Domain = {
     return {};
   },
   cases: [
+    {
+      endpoint: "GET /api/admin/reports",
+      paths: (world) =>
+        ["", "?status=DISMISSED&limit=1", "?status=x&limit=2", `?cursor=${id(world, "report2")}&limit=2`, "?cursor=nothing"].map(
+          (q) => `/api/admin/reports${q}`,
+        ),
+    },
+    { endpoint: "GET /api/admin/qotd", paths: ["/api/admin/qotd"] },
+    { endpoint: "GET /api/admin/predictions", paths: ["/api/admin/predictions"] },
     {
       endpoint: "GET /api/admin/webhooks",
       paths: (world) =>
