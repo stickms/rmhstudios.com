@@ -28,6 +28,8 @@ mod create_personas;
 mod create_submit;
 mod credits;
 mod developer;
+mod developer_explorer;
+mod developer_webhooks;
 mod drafts;
 mod explore;
 mod explore_map;
@@ -51,6 +53,8 @@ mod ledger;
 mod legal;
 mod library;
 mod library_playlist;
+mod library_reading;
+mod library_time;
 mod lights_out;
 mod marathon;
 mod meet;
@@ -73,6 +77,7 @@ mod post;
 mod post_history;
 mod post_widgets;
 mod predictions;
+mod predictions_casino;
 mod predictions_more;
 mod privacy;
 mod profile;
@@ -1243,6 +1248,8 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["communities"],
         asks: Some(library::asks),
+        member_asks: Some(library_reading::member_asks),
+        data: Some("library-analyze"),
         draw: library::draw,
         early: true,
         ..PAGE
@@ -1525,8 +1532,35 @@ pub static PAGES: &[Page] = &[
         title: "Developer API | RMH Studios",
         description: "Build on RMH Studios: scoped API keys, a documented REST API, webhooks and usage quotas.",
         data: Some("developer"),
+        member_asks: Some(developer::member_asks),
+        sheet: Some(include_str!("../../sheets/developer.css")),
         script: true,
         draw: developer::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/developer/explorer",
+        route: "/_site/developer/explorer",
+        title: "API Explorer | RMH Studios Developer",
+        description: "Browse every endpoint of the RMH Studios API, send a request with your key and copy the curl, JavaScript or Python for it.",
+        // Nothing to ask, but it is drawn from its address (`?op=`), so no drawing of it may be kept.
+        asks: Some(|_| Vec::new()),
+        data: Some("explorer"),
+        sheet: Some(include_str!("../../sheets/developer.css")),
+        script: true,
+        draw: developer_explorer::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/developer/webhooks",
+        route: "/_site/developer/webhooks",
+        title: "Webhooks | RMH Studios",
+        description: "Send signed events from RMH Studios to your own server, inspect each delivery and rotate the secret.",
+        member_asks: Some(developer_webhooks::member_asks),
+        data: Some("developer"),
+        sheet: Some(include_str!("../../sheets/developer.css")),
+        script: true,
+        draw: developer_webhooks::draw,
         ..PAGE
     },
     Page {
@@ -1660,7 +1694,7 @@ pub static PAGES: &[Page] = &[
         route: "/_site/predictions",
         title: "Predictions | RMH Studios",
         description: "Prediction markets, plus Plinko, Blackjack, Hold’em, Baccarat and Roulette, played with RMH Coins.",
-        sheet: Some(include_str!("../../sheets/predictions.css")),
+        sheet: Some(concat!(include_str!("../../sheets/predictions.css"), include_str!("../../sheets/casino.css"))),
         script: true,
         parts: &["predictions"],
         asks: Some(predictions::page_asks),
@@ -2621,6 +2655,27 @@ pub static PAGES: &[Page] = &[
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/developer-keys", asks: Some(developer::keys_asks), draw: developer::keys_part, ..PAGE },
+    Page {
+        path: "/api/rs/developer-recipes",
+        asks: Some(developer::recipes_asks),
+        draw: developer::recipes_part,
+        ..PAGE
+    },
+    Page { path: "/api/rs/explorer", data: Some("explorer"), draw: developer_explorer::part, ..PAGE },
+    Page {
+        path: "/api/rs/webhooks",
+        asks: Some(developer_webhooks::member_asks),
+        draw: developer_webhooks::list_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/webhook",
+        asks: Some(developer_webhooks::detail_asks),
+        data: Some("developer"),
+        draw: developer_webhooks::detail_part,
+        ..PAGE
+    },
     Page { path: "/api/rs/roadmap-board", asks: Some(roadmap::part_asks), draw: roadmap::part, ..PAGE },
     Page { path: "/api/rs/pile-on", member_asks: Some(pile_on::member_asks), draw: pile_on::part, ..PAGE },
     Page { path: "/api/rs/translate", member_asks: Some(translate::member_asks), draw: translate::part, ..PAGE },
@@ -2737,6 +2792,14 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/study-decks", asks: Some(study::asks), draw: study::part, ..PAGE },
     Page { path: "/api/rs/study-market", asks: Some(study::market_asks), draw: study::market, ..PAGE },
     Page { path: "/api/rs/study-stats", member_asks: Some(study::stats_asks), draw: study::stats_part, ..PAGE },
+    Page {
+        path: "/api/rs/library-reading",
+        asks: Some(library_reading::part_asks),
+        draw: library_reading::part,
+        ..PAGE
+    },
+    Page { path: "/api/rs/library-time", asks: Some(library_time::asks), draw: library_time::part, ..PAGE },
+    Page { path: "/api/rs/library-books", asks: Some(library::asks), draw: library::books_part, ..PAGE },
     Page {
         path: "/api/rs/library-playlist/:id",
         asks: Some(library_playlist::asks),

@@ -26,6 +26,7 @@ mod build_issues;
 mod builds;
 pub mod call;
 mod canvas;
+mod casino;
 mod communities;
 mod community;
 mod community_mod;
@@ -39,6 +40,9 @@ mod credits;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
+mod developer;
+mod developer_explorer;
+mod developer_webhooks;
 pub mod device_data;
 pub mod dom;
 mod drawer;
@@ -65,6 +69,9 @@ mod keys_editor;
 pub mod lazy;
 mod ledger;
 mod library;
+mod library_admin;
+mod library_reading;
+mod library_upload;
 mod lights_out;
 mod marathon;
 mod margin;
@@ -302,8 +309,26 @@ fn parts() {
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
     }
+    if has("[data-reading]") {
+        fetch(lazy::library_reading());
+    }
+    if has("[data-library][data-admin]") {
+        fetch(lazy::library_admin());
+    }
+    // `?add` opens the dialog on arrival.
+    let added =
+        window().location().search().is_ok_and(|q| q.split(['?', '&']).any(|p| p.split('=').next() == Some("add")));
+    if added && has("[data-library]") {
+        fetch(lazy::library_upload());
+    }
     if has("[data-explore], [data-tag-page]") {
         fetch(lazy::explore());
+    }
+    match page.query_selector("[data-dev]").ok().flatten().and_then(|at| at.get_attribute("data-dev")).as_deref() {
+        Some("keys") => fetch(lazy::developer_keys()),
+        Some("webhooks") => fetch(lazy::developer_webhooks()),
+        Some("explorer") => fetch(lazy::developer_explorer()),
+        _ => {}
     }
     if has("[data-toolbox]") {
         fetch(lazy::tools());
@@ -370,6 +395,21 @@ fn parts() {
     }
     if has(".dep-page") {
         fetch(lazy::predictions());
+    }
+    match page
+        .query_selector("[data-casino]")
+        .ok()
+        .flatten()
+        .and_then(|game| game.get_attribute("data-casino"))
+        .as_deref()
+    {
+        Some("plinko") => fetch(lazy::casino_plinko()),
+        Some("blackjack") => fetch(lazy::casino_blackjack()),
+        Some("holdem") => fetch(lazy::casino_holdem()),
+        Some("baccarat") => fetch(lazy::casino_baccarat()),
+        Some("roulette") => fetch(lazy::casino_roulette()),
+        Some("watch") => fetch(lazy::casino_watch()),
+        _ => {}
     }
     if has("[data-pass]") {
         fetch(lazy::profile());

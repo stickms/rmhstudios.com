@@ -212,5 +212,12 @@
   "f-arcade",
   "game-updates",
   "c-admin",
-  "log-drafts"
+  "log-drafts",
+  "dev-explorer",
+  "dev-webhooks",
+  "game-webhooks",
+  "key-restrictions",
+  "webhook-activity",
+  "highlights",
+  "c-library"
 ]

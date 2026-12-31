@@ -62,6 +62,7 @@ export const WIDGET_ISLANDS: Record<string, string> = {
   nebula: 'components/explore/nebula/widget.ts',
   vibe: 'components/rmhvibe/feed-widget.ts',
   storyTools: 'components/reading/rust-widget.ts',
+  bookAnalysis: 'components/library/analyze.widget.ts',
 };
 
 /** The widget build writes into the same directory, beside the feature islands, with a manifest of its own. */
