@@ -6,7 +6,7 @@
  * scripts/web-rs/bridge.ts. Values cross as JSON.
  */
 import { createReader, type Reader } from '@/lib/audio/read-aloud';
-import { api } from '@/lib/contract/client';
+import { api as call } from '@/lib/contract/client';
 import { recordReadingTimeApi } from '@/lib/reading/time.contract';
 import { deviceTimeZone } from '@/lib/core/zoned-time';
 import {
@@ -360,7 +360,7 @@ function clock(key: string, recorded: () => void): () => void {
       const out = drain(state, Date.now());
       state = out.state;
       if (out.seconds < 1) return;
-      void api(recordReadingTimeApi, {
+      void call(recordReadingTimeApi, {
         body: { kind: 'news', key, seconds: out.seconds, ...(tz ? { tz } : {}) },
         keepalive: true,
       }).then(recorded, () => undefined);

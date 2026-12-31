@@ -548,7 +548,7 @@ fn lock_dialog(page: &Held, run: usize) {
                         Ok(_) => {
                             toast::success(done);
                             shut(close);
-                            super::stay::go(&leptos::prelude::window().location().href().unwrap_or_default());
+                            super::replaced();
                         }
                         Err(said) => {
                             toast::error(said.unwrap_or(failed));
@@ -613,8 +613,11 @@ pub fn attach(body: Element) {
                 let mut p = page.borrow_mut();
                 p.state.group = attr(&control, "data-value") == "group";
                 p.state.chosen = None;
-                if let Some(tools) = find::<Element>(&p.root, "[data-tools]") {
-                    set_attr(&tools, "hidden", p.state.group.then_some(""));
+                // Painting's tools and what they do are for one's own answers.
+                for held in ["[data-tools]", "[data-help]"] {
+                    if let Some(part) = find::<Element>(&p.root, held) {
+                        set_attr(&part, "hidden", p.state.group.then_some(""));
+                    }
                 }
                 p.redraw(true);
             }
@@ -647,7 +650,11 @@ pub fn attach(body: Element) {
                     }
                     let path = ["/api/when/", &String::from(js_sys::encode_uri_component(&id))].concat();
                     match ask("DELETE", &path, None).await {
-                        Ok(_) => super::go("/when"),
+                        Ok(_) => {
+                            // Back must not show the poll that is gone.
+                            super::leave_behind();
+                            super::go("/when");
+                        }
                         Err(_) => {
                             toast::error(failed);
                         }

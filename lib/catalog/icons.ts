@@ -17,6 +17,7 @@ export const CATALOG_ICON_IDS: ReadonlySet<string> = new Set([
   'half-life-2',
   'hearthworks',
   'house-always-wins',
+  'industrial-messiah',
   'keelsong',
   'kowloon-knockout',
   'laundry-sort',

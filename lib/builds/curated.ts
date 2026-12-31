@@ -10,6 +10,7 @@
  */
 
 import { games, apps } from '@/lib/catalog';
+import type { System } from '@/lib/catalog/types';
 
 export type CuratedKind = 'game' | 'app';
 
@@ -30,6 +31,8 @@ export type CuratedBuild = {
   iconUrl?: string | null;
   /** Where the build actually lives (the playable/usable page). */
   href: string;
+  /** The systems it is downloaded for, when it is not played in the browser (`lib/games/downloads.ts`). */
+  downloads?: readonly System[];
   tags: string[];
   kind: CuratedKind;
   status?: string;
@@ -63,6 +66,7 @@ export function listCuratedBuilds(): CuratedBuild[] {
       logoUrl: g.logoPath ?? null,
       iconUrl: g.iconPath ?? null,
       href: g.href,
+      downloads: g.downloads,
       tags: g.tags,
       kind: 'game' as const,
       status: g.status,

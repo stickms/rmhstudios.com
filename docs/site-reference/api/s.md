@@ -114,6 +114,12 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/shop/purchase` | `POST` | `app/routes/api/shop/purchase.ts` |
 | `/api/shop/search` | `GET` | `lib/shop/api/shop.search.server.ts` |
 
+## `/api/sign-in-config`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/sign-in-config` | `GET` | `lib/auth/api/sign-in-config.server.ts` |
+
 ## `/api/signal-forge`
 
 | Route | Methods | Source |
@@ -301,11 +307,13 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/study/decks/:id/rating` | `DELETE` `GET` `PUT` | `lib/study/api/study.decks.$id.rating.server.ts` |
 | `/api/study/decks/:id/review` | `GET` | `lib/study/api/study.decks.$id.review.server.ts` |
 | `/api/study/decks/:id/suggestions` | `GET` `POST` | `lib/study/api/study.decks.$id.suggestions.server.ts` |
+| `/api/study/decks/:id/test` | `GET` | `lib/study/api/study.decks.$id.test.server.ts` |
 | `/api/study/decks/:id/tests` | `GET` `POST` | `lib/study/api/study.decks.$id.tests.server.ts` |
 | `/api/study/decks/:id/updates` | `GET` `POST` | `lib/study/api/study.decks.$id.updates.server.ts` |
 | `/api/study/folders` | `GET` `POST` | `lib/study/api/study.folders.server.ts` |
 | `/api/study/folders/:id` | `DELETE` `PATCH` | `lib/study/api/study.folders.$id.server.ts` |
 | `/api/study/highlight-cards` | `POST` | `lib/study/api/study.highlight-cards.server.ts` |
+| `/api/study/import-preview` | `POST` | `lib/study/api/study.import-preview.server.ts` |
 | `/api/study/marketplace` | `GET` | `lib/study/api/study.marketplace.server.ts` |
 | `/api/study/reminders` | `GET` `PUT` | `lib/study/api/study.reminders.server.ts` |
 | `/api/study/review` | `GET` | `lib/study/api/study.review.server.ts` |

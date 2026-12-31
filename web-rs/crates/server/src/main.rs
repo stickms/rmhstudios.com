@@ -16,6 +16,8 @@ mod pictures;
 mod play;
 mod proxy;
 mod refusal;
+mod share;
+mod standalone;
 mod visitor;
 
 use std::convert::Infallible;
@@ -70,9 +72,17 @@ struct Site {
 
 impl Site {
     async fn answer(self: &Arc<Self>, request: Request<Incoming>) -> Response<Body> {
-        match self.own(&request).await {
-            Some(own) => own,
-            None => self.app.send(request).await,
+        if let Some(own) = self.own(&request).await {
+            return own;
+        }
+        // Who asked for a page, and would be shown it, is kept before the request goes.
+        let reader = wants_page(&request).then(|| (Visitor::of(request.headers()).language(), is_https(&request)));
+        let response = self.app.send(request).await;
+        match reader {
+            Some((language, https)) if response.extensions().get::<proxy::NotUp>().is_some() => {
+                whole_of(self.documents.down(language), https)
+            }
+            _ => response,
         }
     }
 
@@ -92,6 +102,10 @@ impl Site {
             return Some(self.client.as_ref().and_then(|c| c.answer(name, request.headers())).unwrap_or_else(missing));
         }
         let visitor = Visitor::of(request.headers());
+        // The same for everybody, and it asks the app for nothing (`standalone.rs`).
+        if request.uri().path() == "/offline" {
+            return Some(whole_of(self.documents.offline(visitor.language()), is_https(request)));
+        }
         if let Some(address) = Address::matched(site_ui::REFUSAL, request.uri().path(), request.uri().query()) {
             return Some(self.refusal(&address, &visitor));
         }
@@ -106,8 +120,8 @@ impl Site {
             response.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to).ok()?);
             return Some(response);
         }
-        if let Some(game) = self.documents.games.find(request.uri().path()) {
-            return self.game(request, game, &visitor).await;
+        if let Some(found) = self.documents.games.find(request.uri().path(), request.uri().query()) {
+            return self.game(request, found, &visitor).await;
         }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
         if page.visitors_only && visitor.session {
@@ -124,13 +138,23 @@ impl Site {
     async fn game(
         &self,
         request: &Request<Incoming>,
-        game: &play::Game,
+        found: play::Found<'_>,
         visitor: &Visitor<'_>,
     ) -> Option<Response<Body>> {
         let started = Instant::now();
         let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
+        // A page for members: Node says where anybody else goes.
+        if found.members && viewer.as_ref().is_none_or(|viewer| viewer.user.is_none()) {
+            return None;
+        }
+        // A shared link's head is made of what the link shows now. With no answer, Node draws the page.
+        let path = request.uri().path();
+        let head = match found.share {
+            Some(share) => share.head(path, found.head, &self.app, request.headers()).await?,
+            None => found.head.into(),
+        };
         let mut response = Response::new(Either::Left(Full::default()));
-        whole(&mut response, self.documents.game(game, visitor.language(), viewer.as_ref()));
+        whole(&mut response, self.documents.game(&found, &head, path, visitor.language(), viewer.as_ref()));
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);
         Some(response)
     }
@@ -264,6 +288,22 @@ fn whole(response: &mut Response<Body>, document: Document) {
     *response.status_mut() = document.status;
     *response.headers_mut() = document.headers;
     *response.body_mut() = Either::Left(Full::new(document.html));
+}
+
+/// A browser going somewhere, which is shown what it is sent. A script or a client of the API reads the plain words.
+fn wants_page<B>(request: &Request<B>) -> bool {
+    let accept = request.headers().get(header::ACCEPT).and_then(|v| v.to_str().ok());
+    matches!(*request.method(), Method::GET | Method::HEAD) && accept.is_some_and(|v| v.contains("text/html"))
+}
+
+fn whole_of(document: Document, https: bool) -> Response<Body> {
+    let mut response = Response::new(Either::Left(Full::default()));
+    whole(&mut response, document);
+    if https {
+        let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
+        response.headers_mut().insert(header::STRICT_TRANSPORT_SECURITY, year);
+    }
+    response
 }
 
 fn is_https<B>(request: &Request<B>) -> bool {

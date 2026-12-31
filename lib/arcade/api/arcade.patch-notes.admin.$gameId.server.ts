@@ -14,10 +14,12 @@ export const route = apiRoute('/api/arcade/patch-notes/admin/$gameId', {
     adminListPatchNotesApi,
     { auth: 'admin', rateLimit: 'read', query: updatesQuery },
     async ({ params, query }) => {
-      if (!games.some((g) => g.id === params.gameId)) {
+      // `_first`: the catalogue's first game, which the page drawn by Rust opens on before one is picked.
+      const gameId = params.gameId === '_first' ? (games[0]?.id ?? '') : params.gameId;
+      if (!games.some((g) => g.id === gameId)) {
         return Response.json({ error: 'Not found' }, { status: 404 });
       }
-      return listPatchNotes(params.gameId, query.cursor);
+      return listPatchNotes(gameId, query.cursor);
     },
   ),
 });

@@ -19,6 +19,7 @@ use crate::islands::toast;
 pub fn attach() {
     let Ok(Some(desk)) = document().query_selector("[data-desk]") else { return };
     local_times(&desk);
+    say_kept();
     in_view(&desk);
     super::admin_queues::attach(&desk);
     super::admin_profiler::attach(&desk);
@@ -46,6 +47,16 @@ pub fn attach() {
             Duration::from_secs(seconds.max(5)),
         );
     }
+}
+
+const SAID: &str = "rmh:desk-said";
+
+/// What an act on the page before this one had to say.
+fn say_kept() {
+    let Ok(Some(store)) = window().session_storage() else { return };
+    let Ok(Some(said)) = store.get_item(SAID) else { return };
+    let _ = store.remove_item(SAID);
+    toast::success(said);
 }
 
 /// The index, which scrolls by itself, opens with this page in sight, and so does what a link pointed at.
@@ -135,7 +146,16 @@ fn repeat(button: &Element) {
 
 /// A question's answer: whether to go on.
 async fn agreed(desk: &Element, asked: &Element) -> bool {
-    let Some(question) = asked.get_attribute("data-ask") else { return true };
+    let Some(mut question) = asked.get_attribute("data-ask") else { return true };
+    // A bulk question says how many rows are picked.
+    if question.contains("{{count}}") {
+        let n = picked(asked).len();
+        question = asked
+            .get_attribute("data-ask-one")
+            .filter(|_| n == 1)
+            .unwrap_or(question)
+            .replace("{{count}}", &n.to_string());
+    }
     let about = asked.get_attribute("data-about").filter(|s| !s.is_empty());
     let yes = asked.get_attribute("data-yes").unwrap_or_else(|| word(desk, "yes"));
     let danger = asked.has_attribute("data-danger");
@@ -166,15 +186,15 @@ async fn agreed(desk: &Element, asked: &Element) -> bool {
     }
 }
 
-async fn request(method: &str, path: &str, body: Option<&str>) -> Result<Value, Option<String>> {
+async fn request(method: &str, path: &str, body: Option<&str>) -> Result<Value, Value> {
     let body = body.map(JsValue::from_str);
     let headers: &[(&str, &str)] = if body.is_some() { &[("content-type", "application/json")] } else { &[] };
     // A sweep or a send can take a while.
     match api::raw(method, path, body, headers, Some(60_000)).await {
         // Some endpoints answer 200 and say in the body that it did not work.
         Ok(answer) if answer.ok() && answer.body["ok"] != false => Ok(answer.body),
-        Ok(answer) => Err(answer.body["error"].as_str().map(str::to_owned)),
-        Err(_) => Err(None),
+        Ok(answer) => Err(answer.body),
+        Err(_) => Err(Value::Null),
     }
 }
 
@@ -186,7 +206,9 @@ fn picked(button: &Element) -> Vec<String> {
 }
 
 fn press(desk: Element, button: Element) {
-    if button.has_attribute("data-busy") {
+    if button.has_attribute("data-busy")
+        || (button.has_attribute("data-one") && find::<Element>(&desk, "[data-busy]").is_some())
+    {
         return;
     }
     let attr = |name: &str| button.get_attribute(name);
@@ -212,6 +234,16 @@ fn press(desk: Element, button: Element) {
         if !agreed(&desk, &button).await {
             return;
         }
+        // A note asked for on the way goes with what is sent.
+        if let Some(field) = button.get_attribute("data-note") {
+            let Some(note) = noted(&button).await else { return };
+            if !note.is_empty() {
+                let mut with =
+                    body.and_then(|b| serde_json::from_str::<Map<String, Value>>(&b).ok()).unwrap_or_default();
+                with.insert(field, note.into());
+                body = Some(Value::Object(with).to_string());
+            }
+        }
         let _ = button.set_attribute("data-busy", "");
         let outcome = if each {
             let mut failed = 0;
@@ -219,14 +251,16 @@ fn press(desk: Element, button: Element) {
             for id in &rows {
                 let path = to.replace("{id}", &segment(id));
                 let body = body.as_deref().map(|b| b.replace("{id}", id));
-                if let Err(message) = request(&method, &path, body.as_deref()).await {
+                if let Err(refused) = request(&method, &path, body.as_deref()).await {
                     failed += 1;
-                    said = message.or(said);
+                    said = refused["error"].as_str().map(str::to_owned).or(said);
                 }
             }
             match failed {
                 0 => Ok(Value::Null),
-                n => Err(Some(said.unwrap_or_else(|| word(&desk, "some-failed").replace("{{count}}", &n.to_string())))),
+                n => Err(serde_json::json!({
+                    "error": said.unwrap_or_else(|| word(&desk, "some-failed").replace("{{count}}", &n.to_string()))
+                })),
             }
         } else {
             let body = match ids {
@@ -241,46 +275,130 @@ fn press(desk: Element, button: Element) {
             request(&method, &to, body.as_deref()).await
         };
         let _ = button.remove_attribute("data-busy");
-        // A queue worked in part shows what is left.
-        finish(desk, &button, outcome, each).await;
+        // A queue worked in part shows what is left; `data-again` draws a refusal's news too (another admin got there).
+        let again = each || near(&button, "[data-again]").is_some();
+        finish(desk, &button, outcome, again).await;
     });
 }
 
 /// Says how it went, and does what the button or form asked for next.
-async fn finish(desk: Element, asked: &Element, outcome: Result<Value, Option<String>>, partly: bool) {
+fn filled(path: &str, answer: &Value) -> String {
+    let mut out = String::new();
+    let mut rest = path;
+    while let Some((before, after)) = rest.split_once('{') {
+        let Some((name, after)) = after.split_once('}') else { break };
+        out.push_str(before);
+        match answer.pointer(&["/", &name.replace('.', "/")].concat()).and_then(Value::as_str) {
+            Some(value) => out.push_str(&segment(value)),
+            None => out.extend(["{", name, "}"]),
+        }
+        rest = after;
+    }
+    out + rest
+}
+
+async fn finish(desk: Element, asked: &Element, outcome: Result<Value, Value>, partly: bool) {
     match outcome {
         Ok(answer) => {
+            // A reply that also told its reader says so.
+            let told = asked.get_attribute("data-said-notified").filter(|_| answer["notified"] == true);
+            let one = answer["count"].as_u64() == Some(1);
             let mut said = answer["message"]
                 .as_str()
                 .map(str::to_owned)
-                .unwrap_or_else(|| asked.get_attribute("data-said").unwrap_or_else(|| word(&desk, "done")));
-            for key in ["affected", "requested"] {
-                if let Some(n) = answer[key].as_u64() {
-                    said = said.replace(&["{{", key, "}}"].concat(), &n.to_string());
+                .or(told)
+                .or_else(|| asked.get_attribute("data-said-one").filter(|_| one))
+                .or_else(|| asked.get_attribute("data-said"))
+                .unwrap_or_else(|| word(&desk, "done"));
+            // `{{name}}` in what it says is that field of the answer.
+            if let Some(fields) = answer.as_object() {
+                for (name, value) in fields {
+                    // A thing the answer made is named by its own field, `{{album.title}}`.
+                    if let Some(inner) = value.as_object() {
+                        for (key, value) in inner {
+                            let value = value.as_str().map_or_else(|| value.to_string(), str::to_owned);
+                            said = said.replace(&["{{", name, ".", key, "}}"].concat(), &value);
+                        }
+                    }
+                    let value = value.as_str().map_or_else(|| value.to_string(), str::to_owned);
+                    said = said.replace(&["{{", name, "}}"].concat(), &value);
                 }
             }
-            toast::success(said);
+            // Going elsewhere would take the message with this page: the next one says it.
+            let leaving = asked.get_attribute("data-then").is_some_and(|then| then.starts_with("go:"));
+            match asked.get_attribute("data-into").and_then(|s| find::<Element>(&desk, &s)) {
+                Some(into) => into.set_text_content(Some(&said)),
+                // An act that says nothing (`Act::done("")`) has its answer on the page.
+                None if said.is_empty() => {}
+                None => match window().session_storage() {
+                    Ok(Some(store)) if leaving => drop(store.set_item(SAID, &said)),
+                    _ => drop(toast::success(said)),
+                },
+            }
             if let Some(out) = asked.get_attribute("data-out").and_then(|s| find::<Element>(&desk, &s)) {
                 show(&out, &answer);
             }
             match asked.get_attribute("data-then").as_deref() {
                 Some("none") => {}
+                // A small form that opened where it was pressed is emptied and shut, so it is not sent twice.
+                Some("close") => {
+                    if let Some(form) = asked.dyn_ref::<web_sys::HtmlFormElement>() {
+                        form.reset();
+                    }
+                    if let Some(more) = near(asked, "details") {
+                        let _ = more.remove_attribute("open");
+                    }
+                }
                 Some("remove") => {
                     if let Some(row) = near(asked, "li,tr") {
                         row.remove();
                     }
                 }
-                Some(then) if then.starts_with("go:") => stay::go(&then[3..]),
+                // `{album.id}` in the address is that field of the answer.
+                Some(then) if then.starts_with("go:") => stay::go(&filled(&then[3..], &answer)),
                 _ => draw_again(desk),
             }
         }
-        Err(message) => {
-            toast::error(message.unwrap_or_else(|| word(&desk, "failed")));
-            if partly {
+        Err(refused) => {
+            toast::error(refusal(&desk, asked, &refused));
+            // A control that saves itself goes back to what is saved.
+            if let Some(form) = asked.dyn_ref::<web_sys::HtmlFormElement>().filter(|_| asked.has_attribute("data-auto"))
+            {
+                form.reset();
+            }
+            // `data-stale`: a refusal here means the queue may have moved on.
+            if partly || asked.has_attribute("data-again") || near(asked, "[data-stale]").is_some() {
                 draw_again(desk);
             }
         }
     }
+}
+
+/// What is said of a refusal: the line the markup has for its code (`data-codes`, `*` for any other), else the
+/// server's own words, else the button's (`data-failed`) or the desk's.
+fn refusal(desk: &Element, asked: &Element, refused: &Value) -> String {
+    let error = refused["error"].as_str();
+    let code = refused["code"].as_str().or(error);
+    let codes = asked.get_attribute("data-codes").and_then(|s| serde_json::from_str::<Value>(&s).ok());
+    if let (Some(codes), Some(code)) = (codes, code)
+        && let Some(line) = codes[code].as_str().or_else(|| codes["*"].as_str())
+    {
+        return line.replace("{{code}}", code);
+    }
+    error.map(str::to_owned).or_else(|| asked.get_attribute("data-failed")).unwrap_or_else(|| word(desk, "failed"))
+}
+
+/// An optional note, asked in the site's own dialog. None when they thought better of it.
+async fn noted(asked: &Element) -> Option<String> {
+    let max: usize = asked.get_attribute("data-note-max").and_then(|m| m.parse().ok()).unwrap_or(1000);
+    let long = asked.get_attribute("data-note-long").unwrap_or_default();
+    let prompt = Prompt {
+        title: asked.get_attribute("data-note-ask").unwrap_or_default(),
+        validate: Some(Box::new(move |typed| (typed.encode_utf16().count() > max).then(|| long.clone()))),
+        ..Prompt::default()
+    };
+    let typed = lazy::prompt(prompt).await.ok()?.await?;
+    Some(typed.trim().to_owned())
 }
 
 /// An answer in the server's lines (`Act::out`).
@@ -350,8 +468,22 @@ pub(super) fn draw_again(desk: Element) {
         // What an act answered stays on the page it is drawn into.
         let kept = all::<Element>(&old, "[data-keep][data-filled]");
         let sorted = sorted(&old);
+        let held = held(&old);
+        // What the reader opened or ticked stays so.
+        let open: Vec<bool> = all::<Element>(&old, "details").iter().map(|d| d.has_attribute("open")).collect();
+        let every = find::<HtmlInputElement>(&old, "[data-dk-every]").map(|c| c.checked());
         old.set_inner_html(&new.inner_html());
         sort_again(&old, &sorted);
+        for (details, open) in all::<Element>(&old, "details").iter().zip(open) {
+            // By place, except where a key says which is which: a queue's rows leave and the rest move up.
+            if near(details, "[data-hold]").is_none() {
+                set_attr(details, "open", open.then_some(""));
+            }
+        }
+        hold_again(&old, &held);
+        if let (Some(every), Some(tick)) = (every, find::<HtmlInputElement>(&old, "[data-dk-every]")) {
+            tick.set_checked(every);
+        }
         for had in kept {
             if let Some(fresh) = find::<Element>(&old, &["#", &had.id()].concat())
                 && let Some(parent) = fresh.parent_node()
@@ -365,6 +497,38 @@ pub(super) fn draw_again(desk: Element) {
         local_times(&desk);
         super::ago::tell();
     });
+}
+
+/// What the reader had open, or had typed and not sent (`data-hold="key"`): a new drawing keeps it.
+fn held(within: &Element) -> Vec<(String, Option<String>)> {
+    all::<Element>(within, "[data-hold]")
+        .iter()
+        .filter_map(|at| {
+            let key = at.get_attribute("data-hold")?;
+            match at.dyn_ref::<HtmlTextAreaElement>() {
+                Some(area) => {
+                    let typed = area.value();
+                    (typed != area.default_value().unwrap_or_default()).then_some((key, Some(typed)))
+                }
+                None => at.has_attribute("open").then_some((key, None)),
+            }
+        })
+        .collect()
+}
+
+fn hold_again(within: &Element, held: &[(String, Option<String>)]) {
+    for at in all::<Element>(within, "[data-hold]") {
+        let key = at.get_attribute("data-hold").unwrap_or_default();
+        let Some((_, typed)) = held.iter().find(|had| had.0 == key) else { continue };
+        match (typed, at.dyn_ref::<HtmlTextAreaElement>()) {
+            (Some(typed), Some(area)) => area.set_value(typed),
+            _ => set_attr(&at, "open", Some("")),
+        }
+    }
+}
+
+pub(super) fn local_times_in(within: &Element) {
+    local_times(within);
 }
 
 /// Which heads are sorted by, and whether upwards: drawing again keeps a table as it was put.
@@ -501,6 +665,10 @@ fn gather(form: &Element) -> Result<Map<String, Value>, ()> {
     let mut body = Map::new();
     for field in all::<Element>(form, "[name]") {
         let name = field.get_attribute("name").unwrap_or_default();
+        // A list the form is not showing for its choice (`data-segment`) says nothing.
+        if near(&field, "[data-segment]").is_some_and(|part| part.client_width() == 0) {
+            continue;
+        }
         let value = if let Some(input) = field.dyn_ref::<HtmlInputElement>() {
             match input.type_().as_str() {
                 "checkbox" if field.has_attribute("data-list") => {
@@ -621,12 +789,18 @@ fn input(_desk: &Element, event: &Event) {
 fn change(desk: &Element, event: &Event) {
     let Some(field) = target(event).and_then(|t| t.dyn_into::<HtmlInputElement>().ok()) else { return };
     let Some(queue) = near(&field, "[data-bulk]") else { return };
+    // `data-bulk-max`: no more than that many are picked at once.
+    let max = queue.get_attribute("data-bulk-max").and_then(|m| m.parse::<usize>().ok()).unwrap_or(usize::MAX);
+    let ticks = all::<HtmlInputElement>(&queue, "input[data-pick]");
     if field.has_attribute("data-pick-all") {
-        for tick in all::<HtmlInputElement>(&queue, "input[data-pick]") {
-            tick.set_checked(field.checked());
+        for (at, tick) in ticks.iter().enumerate() {
+            tick.set_checked(field.checked() && at < max);
         }
     }
     let n = all::<Element>(&queue, "input[data-pick]:checked").len();
+    for tick in ticks {
+        tick.set_disabled(!tick.checked() && n >= max);
+    }
     if let Some(said) = find::<Element>(&queue, "[data-picked]") {
         let text = if n == 0 { String::new() } else { word(desk, "picked").replace("{{count}}", &n.to_string()) };
         said.set_text_content(Some(&text));

@@ -15,6 +15,7 @@
  *      metric-compatible fallback, and any other installed family by name.
  */
 
+import { ownValue } from '../util/own-value';
 import { readFontCell, type FontCell } from './ttf-names';
 
 /** Faces bundled with the editor, by lower-case internal name → display label. */
@@ -97,15 +98,15 @@ const key = (name: string) => name.trim().toLowerCase();
 export function fontFamilyFor(name: string): string {
   const k = key(name);
   const registered = custom.get(k);
-  if (registered) return `"${registered}", ${SYSTEM_STACKS[k] ?? 'sans-serif'}`;
-  const bundled = BUNDLED_FACES[k];
+  if (registered) return `"${registered}", ${ownValue(SYSTEM_STACKS, k) ?? 'sans-serif'}`;
+  const bundled = ownValue(BUNDLED_FACES, k);
   if (bundled) return `"${bundled.name}", ${BUNDLED_FALLBACK}`;
-  return SYSTEM_STACKS[k] ?? `"${name.replace(/"/g, '')}", Verdana, sans-serif`;
+  return ownValue(SYSTEM_STACKS, k) ?? `"${name.replace(/"/g, '')}", Verdana, sans-serif`;
 }
 
 export function isBuiltInFont(name: string): boolean {
   const k = key(name);
-  return k in SYSTEM_STACKS || k in BUNDLED_FACES;
+  return Object.hasOwn(SYSTEM_STACKS, k) || Object.hasOwn(BUNDLED_FACES, k);
 }
 
 let bundledLoad: Promise<void> | undefined;
@@ -131,7 +132,7 @@ export function cssWeight(weight: number): number {
 
 function cellOf(name: string): FontCell {
   const k = key(name);
-  return (custom.has(k) ? customCells.get(k) : undefined) ?? CELLS[k] ?? DEFAULT_CELL;
+  return (custom.has(k) ? customCells.get(k) : undefined) ?? ownValue(CELLS, k) ?? DEFAULT_CELL;
 }
 
 /** The em size of a font whose scheme `tall` is `px`: the engine's `tall` is the height of the whole cell. */
@@ -160,8 +161,8 @@ export type FontStatus = 'custom' | 'bundled' | 'system' | 'missing';
 export function fontStatus(name: string, installed: (family: string) => boolean): FontStatus {
   const k = key(name);
   if (custom.has(k)) return 'custom';
-  if (k in BUNDLED_FACES) return 'bundled';
-  if (k in SYSTEM_STACKS) return installed(name) ? 'system' : 'missing';
+  if (Object.hasOwn(BUNDLED_FACES, k)) return 'bundled';
+  if (Object.hasOwn(SYSTEM_STACKS, k)) return installed(name) ? 'system' : 'missing';
   return installed(name) ? 'system' : 'missing';
 }
 
@@ -204,7 +205,7 @@ export interface FontGroups {
 export function fontGroups(): FontGroups {
   return {
     bundled: Object.values(BUNDLED_FACES).map((f) => f.name),
-    custom: [...custom.keys()].filter((k) => !(k in BUNDLED_FACES)).sort(),
+    custom: [...custom.keys()].filter((k) => !Object.hasOwn(BUNDLED_FACES, k)).sort(),
     system: [
       'Verdana',
       'Arial',

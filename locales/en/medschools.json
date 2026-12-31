@@ -1166,5 +1166,6 @@
   "wave-note-item_one": "{{date}} ({{n}} invite)",
   "wave-note-item_other": "{{date}} ({{n}} invites)",
   "wave-probe_one": "Wave: {{n}} invite",
-  "wave-probe_other": "Wave: {{n}} invites"
+  "wave-probe_other": "Wave: {{n}} invites",
+  "desk-newest": "Back to the first page"
 }

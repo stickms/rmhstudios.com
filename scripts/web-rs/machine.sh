@@ -147,7 +147,7 @@ clippy_server() { (cd web-rs && cargo clippy --all-targets --locked -- -D warnin
 clippy_client() { (cd web-rs && cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings); }
 # Each game is a crate that nothing else depends on (docs/rust-games.md). In a folder of their own: `machine.sh game`
 # may be building one.
-every_game() { for game in "$ROOT"/web-rs/games/*/; do printf -- "-p %s " "$(basename "$game")"; done; echo "-p kit-proof -p live"; }
+every_game() { for game in "$ROOT"/web-rs/games/*/; do printf -- "-p %s " "$(basename "$game")"; done; echo "-p kit-proof -p gl-proof -p live"; }
 clippy_games() {
   local -x CARGO_TARGET_DIR="$ROOT/web-rs/target/games"
   # shellcheck disable=SC2046
@@ -156,8 +156,8 @@ clippy_games() {
 }
 # shellcheck disable=SC2046
 game_tests() { (cd web-rs && CARGO_TARGET_DIR="$ROOT/web-rs/target/games" cargo test --locked $(every_game)); }
-# Four test builds with their line numbers, beside the running servers, are more than 16 GB.
-rust_tests() { (cd web-rs && CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked -j 3); }
+# As CI does it: with a type for each element, the pages' tests alone are more than 16 GB.
+rust_tests() { (cd web-rs && RUSTFLAGS='--cfg erase_components' CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --locked -j 2); }
 
 [ -f "$HOME_DIR/env" ] || environment
 . "$HOME_DIR/env"
@@ -217,6 +217,7 @@ case "${1:-}" in
   e2e)
     browser=${2:?chromium or firefox} file=${3:?a file under testing/e2e}
     shift 3
+    export PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers"
     if [ "$browser" = firefox ]; then
       xvfb-run -a -s '-screen 0 1800x1100x24' node "testing/e2e/$file" --browser firefox "$@"
     else

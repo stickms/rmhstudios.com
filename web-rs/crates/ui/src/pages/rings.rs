@@ -13,7 +13,8 @@ use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early, poster};
 use crate::link::localized;
-use crate::ui::{EmptyState, Size, Variant};
+use crate::ui::astray::{Kind, astray};
+use crate::ui::{Size, Variant};
 use crate::viewer::use_user;
 
 /// Faces that sit on the circle of a ring's own page; the rest are in the list under it.
@@ -278,21 +279,8 @@ pub fn ring(address: &Address, answers: &Answers) -> Option<Drawn> {
                 noindex: true,
                 ..Head::default()
             };
-            let view = view! {
-                <div data-slot="site-main-column" class="rings-page">
-                    {back}
-                    <EmptyState title=t.s("ring-missing", "That ring doesn’t exist")>
-                        <a
-                            data-slot="button"
-                            data-variant="default"
-                            class=Variant::Default.class(Size::Sm)
-                            href=localized("/rings")
-                        >
-                            {t.s("rings-browse", "Browse rings")}
-                        </a>
-                    </EmptyState>
-                </div>
-            };
+            let said = use_t("c-ui").s("astray-missing-body", "It may have moved or been removed.");
+            let view = astray(Kind::Missing, t.s("ring-missing", "That ring doesn’t exist"), said, None);
             return Some(drawn(view)?.with_head(head).with_status(404));
         }
     };
