@@ -6,6 +6,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CLOUDFLARE_RANGES } from "@/lib/api/cloudflare-ranges";
+import { HUD_LIMITS } from "@/lib/tf2-hud/api-types";
+import {
+  ALLOWED_HUD_EXTENSIONS,
+  FONT_EXTENSIONS,
+  HUD_ROOT_FOLDERS,
+  TEXT_EXTENSIONS,
+} from "@/lib/tf2-hud/project/paths";
+import { TF_CLASSES } from "@/lib/tf2-loadout/catalog-types";
 import { MONO_FONT_IDS, TEXT_FONT_IDS } from "@/lib/appearance/fonts";
 import { MEMBER_FEATURES } from "@/lib/entitlements/features";
 import { ERROR_CODES } from "@/lib/errors/codes";
@@ -253,6 +261,43 @@ describe("the API in Rust", () => {
           expect(code, `${file}: ${table} is no table`).toMatch(
             new RegExp(`\\b${table} as \\(|lateral|"${table}" as`),
           );
+  });
+
+  it("holds a HUD, a loadout and a webhook to the same lists", () => {
+    const huds = "endpoints/tf2_hud.rs";
+    expect(list(huds, "ROOT_FOLDERS")).toEqual([...HUD_ROOT_FOLDERS]);
+    expect(
+      [
+        ...list(huds, "TEXT_EXTENSIONS"),
+        ...list(huds, "IMAGE_EXTENSIONS"),
+        ...list(huds, "FONT_EXTENSIONS"),
+        ...list(huds, "SOUND_EXTENSIONS"),
+      ].sort(),
+    ).toEqual([...ALLOWED_HUD_EXTENSIONS].sort());
+    expect(list(huds, "TEXT_EXTENSIONS")).toEqual([...TEXT_EXTENSIONS]);
+    expect(list(huds, "FONT_EXTENSIONS")).toEqual([...FONT_EXTENSIONS]);
+    for (const [name, limit] of [
+      ["MAX_FILES: usize", HUD_LIMITS.maxFiles],
+      ["MAX_BLOB_BYTES: i64", "8 * MB"],
+      ["MAX_TOTAL_BYTES: i64", "40 * MB"],
+      ["MAX_HUDS: i64", HUD_LIMITS.maxHudsPerUser],
+      ["MAX_TAGS: usize", HUD_LIMITS.maxTags],
+      ["MAX_VERSIONS: i32", HUD_LIMITS.maxVersionsKept],
+    ])
+      expect(rust(huds)).toContain(`const ${name} = ${limit};`);
+    expect([HUD_LIMITS.maxBlobBytes, HUD_LIMITS.maxTotalBytes]).toEqual([
+      8 * 1024 * 1024,
+      40 * 1024 * 1024,
+    ]);
+    expect(list("endpoints/tf2_loadout.rs", "CLASSES")).toEqual([
+      ...TF_CLASSES,
+    ]);
+    const hosts = /const ALLOWED_HOSTS = new Set\(\[([^\]]*)\]\)/.exec(
+      read("lib/discord/webhook.server.ts"),
+    )![1]!;
+    expect(list("endpoints/dunesday.rs", "HOSTS")).toEqual(
+      [...hosts.matchAll(/'([^']*)'/g)].map((match) => match[1]),
+    );
   });
 });
 

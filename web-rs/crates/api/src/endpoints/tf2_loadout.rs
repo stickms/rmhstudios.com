@@ -15,8 +15,7 @@ use crate::limit::{Limit, READ, WRITE};
 use crate::reply::{Json, Reply};
 use crate::visible;
 
-const CLASSES: &[&str] =
-    &["scout", "soldier", "pyro", "demoman", "heavy", "engineer", "medic", "sniper", "spy"];
+const CLASSES: [&str; 9] = ["scout", "soldier", "pyro", "demoman", "heavy", "engineer", "medic", "sniper", "spy"];
 
 pub fn endpoints() -> Vec<Endpoint> {
     let writes = |name| Limit { name, ..WRITE }.by_member();
@@ -51,7 +50,7 @@ impl Input for ListQuery {
         Ok(ListQuery {
             q: query.trimmed("q", 0..=80)?.map(str::to_owned),
             sort: query.one_of("sort", &["new", "top"])?.unwrap_or("top"),
-            class: query.one_of("tfClass", CLASSES)?,
+            class: query.one_of("tfClass", &CLASSES)?,
             cursor: query.text("cursor", 0..=40)?.map(str::to_owned),
             mine: query.one_of("mine", &["true", "false"])? == Some("true"),
             limit: query.integer("limit", 1..=48)?.unwrap_or(24),
@@ -315,4 +314,3 @@ async fn like(ctx: Ctx, (): ()) -> Result<Json<Liked>, Fail> {
     tx.commit().await?;
     Ok(Json(Liked { liked: !had, like_count: if had { count.max(0) } else { count } }))
 }
-

@@ -144,9 +144,8 @@ fn custom_title(value: &Any) -> Option<Any> {
 /// `hydrateState`: a stored plan on top of the one nobody has changed. A field that is not what it should be is the
 /// default's.
 fn hydrate(raw: &Any, unchanged: &Any) -> Result<Any, Fail> {
-    let of = |value: &Any, name: &str| {
-        value.get(name).cloned().ok_or_else(|| Fail::broke("the build has no Dunesday plan"))
-    };
+    let of =
+        |value: &Any, name: &str| value.get(name).cloned().ok_or_else(|| Fail::broke("the build has no Dunesday plan"));
     let base = of(unchanged, "settings")?;
     let today = text(&At::now().to_string()[..10]);
     let settings = raw.get("settings");
@@ -196,10 +195,7 @@ fn hydrate(raw: &Any, unchanged: &Any) -> Result<Any, Fail> {
         ),
         ("order", chosen(raw.get("order"), &["story", "custom"], text("release"))),
         ("dunePlacement", chosen(raw.get("dunePlacement"), &["start", "mixed"], text("end"))),
-        (
-            "customOrder",
-            Any::Array(custom.iter().filter(|id| id.as_str().is_some()).take(200).cloned().collect()),
-        ),
+        ("customOrder", Any::Array(custom.iter().filter(|id| id.as_str().is_some()).take(200).cloned().collect())),
         ("included", keyed(included)?),
         ("watched", record(raw.get("watched"), is_day)?),
         ("episodesWatched", record(raw.get("episodesWatched"), count)?),
@@ -289,9 +285,8 @@ impl Input for Settings {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
         let fields = valid::object(given.body)?;
         let webhook = fields.nullable("webhookUrl", valid::text(0..=500))?;
-        let name = fields.must("name", |value| {
-            if value.is_null() { Ok(None) } else { valid::text(0..=40)(value).map(Some) }
-        })?;
+        let name = fields
+            .must("name", |value| if value.is_null() { Ok(None) } else { valid::text(0..=40)(value).map(Some) })?;
         Ok(Settings {
             webhook: webhook.map(|url| url.filter(|url| !url.is_empty()).map(str::to_owned)),
             daily: fields.must("daily", valid::boolean)?,
