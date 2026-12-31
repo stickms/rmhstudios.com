@@ -42,6 +42,7 @@ pub fn own_kind(script: &str) -> Option<Kind> {
         "tf_weapon_parachute_primary" | "tf_weapon_parachute_secondary" => Kind::Parachute,
         "tf_weapon_jar" | "tf_weapon_jar_milk" | "tf_weapon_cleaver" | "tf_weapon_jar_gas" => Kind::Jar,
         "tf_weapon_flaregun" => Kind::Flare,
+        "tf_weapon_cannon" => Kind::Cannon,
         "tf_weapon_raygun" | "tf_weapon_drg_pomson" => Kind::Raygun,
         "tf_weapon_particle_cannon" => Kind::ParticleCannon,
         "tf_weapon_flaregun_revenge" => Kind::Manmelter,

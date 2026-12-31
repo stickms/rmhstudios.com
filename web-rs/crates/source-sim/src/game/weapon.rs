@@ -151,6 +151,9 @@ pub struct TfState {
     pub charged_shot: bool,
     /// When the Manmelter last put somebody out.
     pub last_extinguish_time: f64,
+    /// The Loose Cannon's lit fuse, and whom its balls pushed (victim, until when).
+    pub detonate_time: f64,
+    pub donks: Vec<(i32, f64)>,
     /// The lunch box last thrown.
     pub thrown_kit: i32,
     /// The category of the sound last asked for.
@@ -246,6 +249,8 @@ impl Default for TfState {
             arrow_alight: false,
             charged_shot: false,
             last_extinguish_time: 0.0,
+            detonate_time: 0.0,
+            donks: Vec::new(),
             thrown_kit: NO_ENTITY,
             sound_cur: "",
             charged_damage: 0.0,
@@ -412,6 +417,7 @@ impl Weapon {
             (Kind::ParticleCannon | Kind::Manmelter, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
             (Kind::ParticleCannon, "aux1") => return Some(NetValue::Num(flag(s.charged_shot))),
             (Kind::Manmelter, "aux1") => return Some(NetValue::Num(s.last_extinguish_time)),
+            (Kind::Cannon, "aux0") => return Some(NetValue::Num(s.detonate_time)),
             (Kind::Jar, "aux0") => return Some(NetValue::Num(s.toss_time)),
             (Kind::Flare, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
             (Kind::Lunchbox, "aux0") => return Some(NetValue::Num(s.taunt_attack_time)),

@@ -470,7 +470,7 @@ fn pipe_speed(cx: &mut Cx) -> f64 {
 }
 
 /// From the shoot position + (16, 8, −6) hull-traced back to the eye, along the aim + 200 up + ±10 random.
-fn fire_pipe(cx: &mut Cx) -> Option<i32> {
+pub(super) fn fire_pipe(cx: &mut Cx) -> Option<i32> {
     shoot_sound(cx);
     if !cx.w.options.is_server {
         return None;
@@ -496,8 +496,16 @@ fn fire_pipe(cx: &mut Cx) -> Option<i32> {
     let base_radius = cx.script().map_or(0.0, |s| s.damage_radius);
     let radius = cx.hook("mult_explosion_radius", base_radius);
     let remote = matches!(projectile_type(cx), "projectile_pipe_remote" | "projectile_pipe_remote_practice");
-    let classname = if remote { "tf_projectile_pipe_remote" } else { "tf_projectile_pipe" };
-    let extra = Launch { radius, spin_x: grenade_launcher::SPIN_X, spin_y, ..Launch::default() };
+    let ball = cx.kind() == Kind::Cannon;
+    let classname = if ball {
+        "tf_projectile_cannonball"
+    } else if remote {
+        "tf_projectile_pipe_remote"
+    } else {
+        "tf_projectile_pipe"
+    };
+    let fuse = (ball && cx.x().tf.detonate_time > 0.0).then(|| super::cannon::fuse_left(cx));
+    let extra = Launch { radius, spin_x: grenade_launcher::SPIN_X, spin_y, fuse, ..Launch::default() };
     launch(cx, classname, back.end_pos, angles, velocity, extra)
 }
 

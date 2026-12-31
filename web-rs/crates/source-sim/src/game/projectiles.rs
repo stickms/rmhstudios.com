@@ -1,11 +1,13 @@
 //! `sim/projectiles/{common,rocket,syringe,pipebomb}.ts`. The rest (arrows, flares, jars, energy shots, the
 //! cannonball, fireballs) belong to unlocks and are not written.
 
+use super::conditions::tf_cond;
 use super::damage::{RadiusDamageInfo, radius_damage};
 use super::damage_info::*;
 use super::damage_push::damage_force;
 use super::data::{WeaponScript, grenade_launcher, radius_damage as radii, rocket, stickybomb, syringe, tf_dmg_custom};
 use super::entity::*;
+use super::items::effects;
 use super::physics::{MOVECOLLIDE_FLY_CUSTOM, ProjectileState};
 use super::projectiles_arrow::Arrow;
 use super::projectiles_energy::{EnergyBall, EnergyRing};
@@ -27,6 +29,8 @@ pub const KIND_ROCKET: i32 = 1;
 pub const KIND_PIPE: i32 = 2;
 pub const KIND_STICKY: i32 = 3;
 pub const KIND_SYRINGE: i32 = 4;
+pub const KIND_CANNONBALL: i32 = 9;
+const CANNONBALL_MODEL: &str = "models/weapons/w_models/w_cannonball.mdl";
 
 const ROCKET_MODEL: &str = "models/weapons/w_models/w_rocket.mdl";
 const PIPE_MODEL: &str = "models/weapons/w_models/w_grenade_grenadelauncher.mdl";
@@ -67,6 +71,8 @@ pub struct Launch {
     /// The Cow Mangler's charged ball, and its afterburn.
     pub charged: bool,
     pub afterburn: f64,
+    /// The Loose Cannon's ball keeps what is left of the charge.
+    pub fuse: Option<f64>,
 }
 
 /// The launcher a projectile remembers: where it was, and its script.
@@ -90,7 +96,8 @@ impl Launcher {
 }
 
 pub fn factories() -> impl Iterator<Item = (&'static str, Factory)> {
-    let list: [(&str, Factory); 16] = [
+    let list: [(&str, Factory); 17] = [
+        ("tf_projectile_cannonball", || Box::new(Pipebomb::cannonball())),
         ("tf_projectile_energy_ring", || Box::<EnergyRing>::default()),
         ("tf_projectile_energy_ball", || Box::<EnergyBall>::default()),
         ("tf_projectile_arrow", || Box::<Arrow>::default()),
@@ -170,7 +177,12 @@ pub fn spawn(w: &mut World, rules: &mut GameRules, classname: &str, launch: &Lau
             Box::new(Syringe { state: ProjectileState { kind: KIND_SYRINGE, collide_with_teammates: true, ..state } })
         }
         _ => {
-            let mut pipe = Pipebomb::new(classname == "tf_projectile_pipe_remote");
+            let mut pipe = if classname == "tf_projectile_cannonball" {
+                Pipebomb::cannonball()
+            } else {
+                Pipebomb::new(classname == "tf_projectile_pipe_remote")
+            };
+            pipe.fuse = launch.fuse.unwrap_or(-1.0);
             pipe.state = ProjectileState { kind: pipe.state.kind, ..state };
             pipe.launcher = launcher;
             if launch.radius > 0.0 {
@@ -499,6 +511,11 @@ pub struct Pipebomb {
     next_detonate_check: f64,
     last_origin: Vec3,
     exploded: bool,
+    /// The Loose Cannon's ball: it pushes whom it meets until it has touched the world.
+    cannonball: bool,
+    penetrated: Vec<i32>,
+    /// What was left of the cannon's charge (−1: the pipe's own fuse).
+    fuse: f64,
 }
 
 impl Pipebomb {
@@ -519,7 +536,17 @@ impl Pipebomb {
             next_detonate_check: 0.0,
             last_origin: Vec3::ZERO,
             exploded: false,
+            cannonball: false,
+            penetrated: Vec::new(),
+            fuse: -1.0,
         }
+    }
+
+    fn cannonball() -> Self {
+        let mut ball = Self::new(false);
+        ball.cannonball = true;
+        ball.state.kind = KIND_CANNONBALL;
+        ball
     }
 
     /// The launcher takes it off its list.
@@ -634,6 +661,10 @@ impl Pipebomb {
         if self.touched || self.exploded {
             return;
         }
+        if self.cannonball {
+            self.cannon_touch(world, rules, id, other);
+            return;
+        }
         let (Some(e), Some(o)) = (world.entity(id), world.entity(other)) else { return };
         if other == e.owner || o.team == 0 || o.team == e.team || o.take_damage == 0 {
             return;
@@ -641,6 +672,65 @@ impl Pipebomb {
         self.state.enemy = other;
         self.state.damage = self.full_damage;
         self.explode(world, rules, id, None, Some(other));
+    }
+
+    /// TF_GL_MODE_CANNONBALL: hurt, stun and push each enemy once, and mark it for the double donk.
+    fn cannon_touch(&mut self, world: &mut World, rules: &mut GameRules, id: i32, other: i32) {
+        let Some((owner, team, origin)) = world.entity(id).map(|e| (e.owner, e.team, e.origin)) else { return };
+        let Some(o) = world.entity(other) else { return };
+        if other == owner || o.team == 0 || o.team == team || o.take_damage == DAMAGE_NO {
+            return;
+        }
+        let (at, center) = (o.origin, o.world_space_center());
+        let Some((from, from_center)) = world.entity(owner).map(|a| (a.origin, a.world_space_center())) else {
+            return;
+        };
+        let player = world.tf_player(other).is_some();
+        if !(player || world.is_base_object(other)) || self.penetrated.contains(&other) {
+            return;
+        }
+        let d = at - from;
+        let info = DamageInfo {
+            attacker: owner,
+            inflictor: id,
+            weapon_id: self.state.weapon_id,
+            weapon_def_index: self.state.launcher_def_index,
+            kill_icon: self.state.kill_icon.clone(),
+            damage: remap_clamped(d.x * d.x + d.y * d.y + d.z * d.z, 512.0 * 512.0, 1024.0 * 1024.0, 50.0, 25.0),
+            damage_type: DMG_BLAST,
+            custom_kill: tf_dmg_custom::TF_DMG_CUSTOM_CANNONBALL_PUSH as i32,
+            position: origin,
+            ..Default::default()
+        };
+        world.apply_damage(rules, other, &info);
+        if player && world.is_alive(other) {
+            if world.tf_player(other).is_some_and(|p| !p.cond.has(tf_cond::KNOCKED_INTO_AIR)) {
+                let by = world.tf_player(owner).is_some().then_some(owner);
+                effects::stun_player(world, other, 0.5, 1.0, effects::TF_STUN_MOVEMENT, by);
+            }
+            let push = center - from_center;
+            let len = source_formats::math::js::hypot(&[push.x, push.y, push.z]);
+            let len = if len == 0.0 { 1.0 } else { len };
+            let push = Vec3::new(push.x / len * 400.0, push.y / len * 400.0, push.z / len * 400.0 + 350.0);
+            if let Some(p) = world.tf_player_mut(other) {
+                p.mv.flags &= !FL_ONGROUND;
+                p.mv.ground_entity = NO_ENTITY;
+            }
+            if let Some(e) = world.entity_mut(other) {
+                e.ground_entity = NO_ENTITY;
+                e.flags &= !FL_ONGROUND;
+                e.velocity = e.velocity + push;
+            }
+        }
+        self.penetrated.push(other);
+        world.emit_sound(SoundEvent { name: "Weapon_LooseCannon.BallImpact".into(), entity: id, ..Default::default() });
+        let t = world.curtime;
+        if let Some(p) = world.tf_player_mut(self.launcher.owner)
+            && let Some(x) = &mut p.weapons[self.launcher.slot]
+            && x.kind == Kind::Cannon
+        {
+            super::weapons::cannon::add_donk(x, other, t);
+        }
     }
 
     /// The pipe's box swept over its last move against living enemy players.
@@ -731,7 +821,14 @@ impl Class for Pipebomb {
     fn init(&mut self, core: &mut EntityCore) {
         ProjectileState::init(core);
         let h = grenade_launcher::HALF_EXTENT;
-        core.model = if self.sticky { STICKY_MODEL } else { PIPE_MODEL }.into();
+        core.model = if self.sticky {
+            STICKY_MODEL
+        } else if self.cannonball {
+            CANNONBALL_MODEL
+        } else {
+            PIPE_MODEL
+        }
+        .into();
         core.move_type = MOVETYPE_FLYGRAVITY;
         core.move_collide = MOVECOLLIDE_FLY_CUSTOM;
         core.collision_group = collision_group::TF_GRENADES;
@@ -756,10 +853,18 @@ impl Class for Pipebomb {
             self.detonate_time = t + grenade_launcher::FUSE;
         }
         self.next_detonate_check = t + GRENADE_THINK_INTERVAL;
+        if self.fuse >= 0.0 {
+            self.detonate_time = t + self.fuse;
+            self.next_detonate_check = self.detonate_time;
+        }
         if let Some(e) = world.entity_mut(id) {
             team_skin(e);
             self.last_origin = e.origin;
             e.next_think = t;
+        }
+        // Held to the end of the charge: it goes off in the shooter's face.
+        if self.fuse == 0.0 {
+            self.detonate(world, rules, id);
         }
     }
     /// The touch against enemy players (pipes), the 0.2 s DetonateThink, and the spin.

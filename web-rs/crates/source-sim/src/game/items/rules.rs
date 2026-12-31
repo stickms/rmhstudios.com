@@ -206,6 +206,15 @@ pub fn mini_crits(
     {
         info.crit_type = CRIT_MINI;
     } else if ap.is_some() && wid_ == Some(wid::CANNON) && info.damage_type & DMG_BLAST != 0 && vp.is_some() {
+        // The double donk.
+        if let (Some(h), Some(v)) = (&hit, victim)
+            && w.tf_player(h.owner)
+                .and_then(|p| p.weapons[h.slot].as_ref())
+                .is_some_and(|x| crate::game::weapons::cannon::is_double_donk(x, v, w.curtime))
+        {
+            info.crit_type = CRIT_MINI;
+            damage = js::max(damage, info.max_damage);
+        }
     } else if let Some(a) = ap.filter(|a| a.player_class == TF_CLASS_SCOUT && a.mv.flags & FL_ONGROUND == 0) {
         let _ = a;
         if let Some(h) = &hit

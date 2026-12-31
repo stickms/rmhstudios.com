@@ -4,6 +4,7 @@
 
 pub mod bow;
 pub mod builder;
+pub mod cannon;
 pub mod energy;
 pub mod flamethrower;
 pub mod gun;
@@ -59,6 +60,8 @@ pub enum Kind {
     /// The Cow Mangler.
     ParticleCannon,
     Manmelter,
+    /// The Loose Cannon.
+    Cannon,
 }
 
 impl Kind {
@@ -268,6 +271,7 @@ pub fn holster(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     match cx.kind() {
         Kind::Sticky => gun::sticky_holster(&mut cx),
         Kind::Bow => bow::holster(&mut cx),
+        Kind::Cannon => cx.x().tf.detonate_time = 0.0,
         k if k.is_energy() => energy::holster(&mut cx),
         Kind::Minigun => minigun::holster(&mut cx),
         Kind::Sniper => sniper::holster(&mut cx),
@@ -297,6 +301,7 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     x.tf.effect_bar_regen_time = 0.0;
     match x.kind {
         Kind::Bow => bow::refilled(&mut cx),
+        Kind::Cannon => cannon::refilled(&mut cx),
         Kind::Raygun | Kind::ParticleCannon | Kind::Manmelter => energy::refilled(&mut cx),
         Kind::Bottle if !alive => x.tf.broken = false,
         Kind::Sticky => gun::sticky_fizzle(&mut cx),

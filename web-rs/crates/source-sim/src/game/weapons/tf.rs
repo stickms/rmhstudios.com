@@ -572,6 +572,7 @@ pub fn item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
     } else {
         match cx.kind() {
             Kind::Bow => super::bow::item_post_frame(cx, cmd),
+            Kind::Cannon => super::cannon::item_post_frame(cx, cmd),
             _ => tf_item_post_frame(cx, cmd),
         }
     }
@@ -808,6 +809,7 @@ fn primary_attack(cx: &mut Cx, cmd: &UserCmd) {
     match cx.kind() {
         Kind::Stub | Kind::InvisWatch | Kind::DisguiseKit => {}
         Kind::Bow => super::bow::primary(cx),
+        Kind::Cannon => super::cannon::primary(cx, cmd),
         Kind::Raygun | Kind::ParticleCannon | Kind::Manmelter => super::energy::primary(cx, cmd),
         Kind::Lunchbox | Kind::Buff | Kind::Parachute | Kind::Jar | Kind::Flare => super::unlock::primary(cx, cmd),
         Kind::Sticky => gun::sticky_primary(cx, cmd),
