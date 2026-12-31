@@ -98,6 +98,12 @@ pub struct Build {
     pub official_builds: js::Json,
     /// The games whose saves the site keeps, in the order it lists them.
     pub saved_games: Vec<String>,
+    /// The first segments of the site's pages, as route views are counted by.
+    pub known_routes: Vec<String>,
+    /// The languages the site is served in.
+    pub locales: Vec<String>,
+    /// The apps that can be signed in to with an account, their names by their ids.
+    pub oauth_apps: HashMap<String, String>,
     /// What can be achieved, in the order of the catalog.
     pub achievements: Vec<Achievement>,
     /// Where pictures are served from, or nothing where the site does it itself.

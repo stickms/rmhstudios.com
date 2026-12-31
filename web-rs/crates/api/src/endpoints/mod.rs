@@ -2,9 +2,12 @@
 
 use crate::endpoint::Endpoint;
 
+mod account;
 mod admin;
 mod admin_communities;
 mod admin_content;
+mod admin_delight;
+mod admin_insights;
 mod admin_notes;
 mod admin_records;
 mod bookmarks;
@@ -44,9 +47,12 @@ mod waiting;
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
     [
+        account::endpoints(),
         admin::endpoints(),
         admin_communities::endpoints(),
         admin_content::endpoints(),
+        admin_delight::endpoints(),
+        admin_insights::endpoints(),
         admin_notes::endpoints(),
         admin_records::endpoints(),
         bookmarks::endpoints(),
