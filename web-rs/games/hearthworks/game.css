@@ -1,6 +1,6 @@
 /* The React page's own sheets: one source while both are drawn. */
-@import "../../../features/hearthworks/ui/hearthworks.css";
-@import "../../../features/hearthworks/ui/hearthworks-menu.css";
+@import '../../../features/hearthworks/ui/hearthworks.css';
+@import '../../../features/hearthworks/ui/hearthworks-menu.css';
 
 /* `.app-screen` of the site (app/globals/comfort-suite.css): centres while the menu fits, scrolls when it does not. */
 .app-screen {
@@ -14,8 +14,8 @@
   align-items: safe center;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right))
-    calc(1rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
+  padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1rem + var(--safe-bottom))
+    calc(1rem + var(--safe-left));
 }
 
 .hw-scene {

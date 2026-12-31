@@ -242,4 +242,4 @@ for (let i = 0; i < cases; i++) {
 }
 
 writeFileSync(file, lines.join('\n') + '\n');
-console.log(`${lines.length} cases`);
+process.stdout.write(`${lines.length} cases\n`);

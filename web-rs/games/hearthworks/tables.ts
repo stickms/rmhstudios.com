@@ -5,7 +5,43 @@
  */
 import { createElement, type FunctionComponent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import * as lucide from 'lucide-react';
+import {
+  ChevronRight,
+  CookingPot,
+  Cog,
+  Coins,
+  Cloud,
+  Crosshair,
+  Droplet,
+  Droplets,
+  Factory,
+  Flame,
+  Footprints,
+  Hammer,
+  Hand,
+  Handshake,
+  Heart,
+  House,
+  Landmark,
+  LogOut,
+  Map as MapIcon,
+  Menu,
+  MousePointer2,
+  RotateCcw,
+  Route,
+  Shirt,
+  Smile,
+  Sprout,
+  Store,
+  Trash2,
+  Trees,
+  Users,
+  UsersRound,
+  Waves,
+  Wheat,
+  Wind,
+  Zap,
+} from 'lucide-react';
 import { MenuBackdrop, MenuFront, MenuStage } from '@/features/hearthworks/ui/MenuArt';
 import { PROCEDURAL_MODELS } from '@/features/hearthworks/engine/art/models';
 import { PALETTE } from '@/features/hearthworks/engine/art/palette';
@@ -32,15 +68,46 @@ const pairs = (of: Partial<Record<string, number>>) => Object.entries(of);
 const draw = (of: FunctionComponent) => renderToStaticMarkup(createElement(of));
 
 /** An icon by the name the Rust has for it: what is inside its `svg`, and its classes. */
-const ICONS = [
-  'ChevronRight', 'CookingPot', 'Cog', 'Coins', 'Cloud', 'Crosshair', 'Droplet', 'Droplets', 'Factory', 'Flame',
-  'Footprints', 'Hammer', 'Hand', 'Handshake', 'Heart', 'House', 'Landmark', 'LogOut', 'Map', 'Menu',
-  'MousePointer2', 'RotateCcw', 'Route', 'Shirt', 'Smile', 'Sprout', 'Store', 'Trash2', 'Trees', 'Users',
-  'UsersRound', 'Waves', 'Wheat', 'Wind', 'Zap',
-] as const; // prettier-ignore
+const ICONS = {
+  ChevronRight,
+  CookingPot,
+  Cog,
+  Coins,
+  Cloud,
+  Crosshair,
+  Droplet,
+  Droplets,
+  Factory,
+  Flame,
+  Footprints,
+  Hammer,
+  Hand,
+  Handshake,
+  Heart,
+  House,
+  Landmark,
+  LogOut,
+  Map: MapIcon,
+  Menu,
+  MousePointer2,
+  RotateCcw,
+  Route,
+  Shirt,
+  Smile,
+  Sprout,
+  Store,
+  Trash2,
+  Trees,
+  Users,
+  UsersRound,
+  Waves,
+  Wheat,
+  Wind,
+  Zap,
+};
 const icons = Object.fromEntries(
-  ICONS.map((name) => {
-    const svg = renderToStaticMarkup(createElement(lucide[name]));
+  Object.entries(ICONS).map(([name, icon]) => {
+    const svg = renderToStaticMarkup(createElement(icon));
     const [, classes, inner] = /class="([^"]*)"[^>]*>(.*)<\/svg>$/.exec(svg)!;
     return [name, [classes, inner]];
   }),
