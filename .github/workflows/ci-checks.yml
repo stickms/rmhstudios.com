@@ -310,6 +310,9 @@ jobs:
             # Tests hold the live hub's rate limits and protocol version to Node's (crates/live-hub).
             /lib/shared/realtime/protocol.ts
             /server/socket-server/config.ts
+            # Tests hold the passwords' words and the error pages' words to the site's.
+            /lib/toolbox/password-words.ts
+            /locales/en/c-ui.json
             # What the pages compile in: the site's stylesheets and the views of the space. The Dockerfile's rust stages copy
             # the same.
             /lib/planet/space/views.json

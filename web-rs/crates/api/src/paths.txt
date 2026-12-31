@@ -273,6 +273,10 @@
 /api/chats/forward
 /api/circle
 /api/client-error
+/api/cloud-saves
+/api/cloud-saves/$id
+/api/cloud-saves/$id/data
+/api/cloud-saves/$id/versions
 /api/coins
 /api/coins/bet
 /api/coins/claim
@@ -534,6 +538,7 @@
 /api/games/$gameId/assist-run
 /api/games/$gameId/follow
 /api/games/$gameId/updates
+/api/games/$id/download
 /api/games/$id/guides
 /api/games/$id/leaderboard
 /api/games/$id/personal-bests
@@ -822,6 +827,7 @@
 /api/og/sohumtracker
 /api/og/story/$slug
 /api/og/wiki
+/api/og/world/$code
 /api/onboarding
 /api/onboarding/first-week
 /api/personas

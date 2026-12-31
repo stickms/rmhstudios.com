@@ -220,6 +220,7 @@ export const relations = defineRelations(tables, (r) => ({
     hostedWorlds: r.many.hostedWorld({ from: r.user.id, to: r.hostedWorld.ownerId }),
     hostedWorldMembers: r.many.hostedWorldMember({ from: r.user.id, to: r.hostedWorldMember.userId }),
     hostedWorldSaves: r.many.hostedWorldSave({ from: r.user.id, to: r.hostedWorldSave.byId }),
+    cloudSaves: r.many.cloudSave({ from: r.user.id, to: r.cloudSave.userId }),
     pushSubscriptions: r.many.pushSubscription({ from: r.user.id, to: r.pushSubscription.userId }),
     discordWatchAlerts: r.many.discordWatchAlert({ from: r.user.id, to: r.discordWatchAlert.userId }),
     referralsMade: r.many.referral({ from: r.user.id, to: r.referral.referrerId }),
@@ -550,6 +551,13 @@ export const relations = defineRelations(tables, (r) => ({
   hostedWorldMember: {
     world: r.one.hostedWorld({ from: r.hostedWorldMember.worldId, to: r.hostedWorld.id, optional: false }),
     user: r.one.user({ from: r.hostedWorldMember.userId, to: r.user.id, optional: false }),
+  },
+  cloudSave: {
+    user: r.one.user({ from: r.cloudSave.userId, to: r.user.id, optional: false }),
+    versions: r.many.cloudSaveVersion({ from: r.cloudSave.id, to: r.cloudSaveVersion.saveId }),
+  },
+  cloudSaveVersion: {
+    save: r.one.cloudSave({ from: r.cloudSaveVersion.saveId, to: r.cloudSave.id, optional: false }),
   },
   hostedWorldSave: {
     world: r.one.hostedWorld({ from: r.hostedWorldSave.worldId, to: r.hostedWorld.id, optional: false }),

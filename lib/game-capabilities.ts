@@ -103,7 +103,8 @@ export interface GameCapabilities {
   };
   /** Typical single sitting, in minutes: [floor, ceiling]. */
   sessionMinutes: readonly [number, number];
-  engine: '2d-canvas' | 'webgl' | 'dom';
+  /** `native`: downloaded, not played in the browser (`downloads` in the catalog). */
+  engine: '2d-canvas' | 'webgl' | 'dom' | 'native';
   /**
    * Needs more than a low-end device to hold a playable frame rate.
    * `lib/low-end.ts` is a binary capability signal, so this is binary too.
@@ -390,6 +391,20 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     save: 'none',
     accessibility: ['no-timed-input'],
     partyCapable: true,
+  },
+  // Its source is in a repository of its own (rmhstudios/industrial-messiah), so the tests here cannot read it.
+  'industrial-messiah': {
+    genre: ['simulation', 'strategy', 'action'],
+    players: ['single', 'online-coop'],
+    maxPlayers: 8,
+    // Keys and mouse together, or a controller alone.
+    input: { supported: ['keyboard', 'mouse', 'gamepad'], required: [] },
+    sessionMinutes: [30, 180],
+    engine: 'native',
+    demanding: true,
+    save: 'local-only',
+    accessibility: [],
+    descriptors: ['violence'],
   },
   keelsong: {
     genre: ['action', 'simulation'],

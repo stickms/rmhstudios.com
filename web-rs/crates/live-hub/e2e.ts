@@ -660,6 +660,7 @@ async function scenario(): Promise<void> {
   });
   send(bob, "space:chat", { spaceId: "space-profile", body: "   " });
   send(carol, "space:chat", { spaceId: "space-profile", body: "not joined" });
+  await sleep(200);
   send(ivan, "space:chat", { spaceId: "space-profile", body: "timed out" });
   await step("chat", 600);
   send(bob, "space:react", { spaceId: "space-profile", emoji: "123456789abc" });
@@ -668,6 +669,7 @@ async function scenario(): Promise<void> {
     spaceId: "space-profile",
     pinned: { kind: "url", ref: "x" },
   });
+  await sleep(100);
   send(a, "space:pin", {
     spaceId: "space-profile",
     pinned: { kind: "script", ref: "x" },

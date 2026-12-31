@@ -39,6 +39,9 @@ Rules:
   (`FULLSCREEN_TIER_DIRS` in `eslint-local-rules/design-scope.js`).
 - **Boundary rules.** Shared code (`components/ui`, `hooks`, `stores`, `lib/shared`, `lib/utils`) must not import
   `@features/*` (`.oxlintrc.boundaries.json`, written by `scripts/gen-oxlintrc.mjs`).
+- **A game to download** (Industrial Messiah) is made in a repository of its own and has only a card here, in
+  `lib/catalog/games/`, with `downloads` naming its systems. `lib/games/downloads.server.ts` names the repository it is
+  released from. Its buttons lead to `/api/games/<id>/download`, which answers with the newest file itself.
 - **i18n catalogs stay in `locales/<lng>/<ns>.json`** (the loader reads them there); the manifest only names the
   namespaces.
 - Moving a feature: `git mv` (history follows), rewrite specifiers repo-wide, move the matching `@source not` lines in
