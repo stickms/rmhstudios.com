@@ -57,7 +57,8 @@ describe.each(games)('%s in Rust', (id) => {
     const { namespaces } = await features[`/features/${id}/feature.ts`]!();
     const english = Object.assign(
       {},
-      ...namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),
+      // Every game's page carries `shared` (play.ts), for the dialogs and the loading frame all of them have.
+      ...['shared', ...namespaces].map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),
     ) as Record<string, string>;
     const all = calls(join(GAMES, id, 'src'));
     expect(all.length).toBeGreaterThan(10);

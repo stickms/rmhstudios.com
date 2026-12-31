@@ -57,7 +57,8 @@ fn card(t: &T, save: &Val) -> Card {
     let summary = save::summarize(save);
     Card {
         saved_at: summary.saved_at,
-        headline: t.with("save-summary-joy", "{{joy}} joy, all time", &[("joy", &summary.joy)]).into_owned(),
+        // `of` and not `with`: no catalog has this key, as React's summary is built where `i18n:extract` does not look.
+        headline: t.of("save-summary-joy", "{{joy}} joy, all time").replace("{{joy}}", &summary.joy),
         lines: [
             (t.s("time-in-temple", "Time in the temple"), summary.time),
             (t.s("sources-owned", "Sources owned"), summary.sources),

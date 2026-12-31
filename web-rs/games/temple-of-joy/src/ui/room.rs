@@ -208,7 +208,9 @@ fn rites(state: &State, t: &T, tail: &Tail) -> Html {
             }
             @if count > 0 {
                 (Button::new("plain", doing(Action::StrikeAll)).draw(html! {
-                    (glyph("👤")) (t.with("strike-all", "Strike all {{count}}", &[("count", &count)]))
+                    (glyph("👤"))
+                    (t.count("strike-all", "Strike all {{count}}", "Strike all {{count}}", count as i64)
+                        .replace("{{count}}", &count.to_string()))
                 }))
             }
             @if state.can_ascend() {
