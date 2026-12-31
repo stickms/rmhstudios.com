@@ -40,6 +40,8 @@ const WAITS: Duration = Duration::from_secs(15);
 pub struct Catalog {
     /// `lib/api/registry.ts`, for test keys.
     pub endpoints: Vec<Documented>,
+    /// `buildOpenApiDocument()`, as `GET /api/v1/openapi.json` writes it.
+    pub openapi: String,
     pub explicit_scopes: Vec<String>,
     pub minute_limits: HashMap<String, f64>,
     pub error_types: HashMap<String, String>,
@@ -1013,6 +1015,21 @@ pub(crate) mod address {
             format!("{a}.{b}.{c}.x")
         })
     }
+}
+
+/// `GET /api/v1/openapi.json`: no key is asked and nothing counted.
+pub fn openapi() -> Endpoint {
+    let read = async |ctx: Ctx, (): ()| {
+        let body = Bytes::from(ctx.app.build.developer.openapi.clone());
+        let mut reply = Reply { status: StatusCode::OK, headers: HeaderMap::new(), body }
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::CACHE_CONTROL, "public, max-age=3600");
+        for (name, value) in CORS {
+            reply = with(reply, name, value);
+        }
+        Ok::<_, Fail>(reply)
+    };
+    endpoint(Method::GET, "/api/v1/openapi.json", read).reads_itself()
 }
 
 /// The `OPTIONS` of every path of `/api/v1` that one of these answers (`apiOptions`): what a browser asks before it

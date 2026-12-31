@@ -37,6 +37,10 @@ export const developer: Domain = {
   },
   cases: [
     read("/api/v1/games"),
+    {
+      endpoint: "GET /api/v1/openapi.json",
+      paths: ["/api/v1/openapi.json", "/api/v1/openapi.json?x=1"],
+    },
     read("/api/v1/me", "/api/v1/me?limit=1"),
     read("/api/v1/me/notifications/unread-count"),
     read(
