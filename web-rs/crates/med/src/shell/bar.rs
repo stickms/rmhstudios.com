@@ -189,13 +189,54 @@ fn Drawer() -> impl IntoView {
             let _ = button.focus();
         }
     };
+    // As a modal dialog does: the focus starts on the close button and stays inside, and the page holds still.
+    let close = NodeRef::<leptos::html::Button>::new();
     Effect::new(move || {
-        if open.get()
-            && let Some(dialog) = dialog.get()
-        {
-            let _ = dialog.focus();
+        if let Some(close) = close.get() {
+            let _ = close.focus();
         }
     });
+    #[cfg(feature = "hydrate")]
+    {
+        let hold = |on: bool| {
+            if let Some(body) = leptos::prelude::document().body() {
+                let style = web_sys::HtmlElement::style(&body);
+                let _ = if on {
+                    style.set_property("overflow", "hidden")
+                } else {
+                    style.remove_property("overflow").map(|_| ())
+                };
+            }
+        };
+        Effect::new(move |held: Option<bool>| {
+            let on = open.get();
+            if on || held == Some(true) {
+                hold(on);
+            }
+            on
+        });
+    }
+    let keys = move |e: leptos::ev::KeyboardEvent| {
+        if e.key() == "Escape" {
+            shut();
+        }
+        #[cfg(feature = "hydrate")]
+        if e.key() == "Tab"
+            && let Some(dialog) = dialog.get_untracked()
+            && let Ok(all) = dialog.query_selector_all("a[href], button:not([tabindex=\"-1\"])")
+        {
+            use wasm_bindgen::JsCast;
+            let at = |i: u32| all.item(i).and_then(|n| n.dyn_into::<web_sys::HtmlElement>().ok());
+            let (Some(first), Some(last)) = (at(0), at(all.length().saturating_sub(1))) else { return };
+            let active = leptos::prelude::document().active_element();
+            let is = |end: &web_sys::HtmlElement| active.as_ref() == Some(AsRef::<web_sys::Element>::as_ref(end));
+            let to = if e.shift_key() { is(&first).then_some(last) } else { is(&last).then_some(first) };
+            if let Some(to) = to {
+                e.prevent_default();
+                let _ = to.focus();
+            }
+        }
+    };
     let link = move |to: String, what: Icon, label: &'static str, current: bool| {
         view! {
             <a
@@ -231,15 +272,12 @@ fn Drawer() -> impl IntoView {
                 aria-modal="true"
                 aria-label=t.s("shell-app-name", "RMH Med Schools")
                 tabindex="-1"
-                on:keydown=move |e: leptos::ev::KeyboardEvent| {
-                    if e.key() == "Escape" {
-                        shut();
-                    }
-                }
+                on:keydown=keys
             >
                 <div class="medapp-drawer__head">
                     <p class="medapp-drawer__title">{t.s("shell-app-name", "RMH Med Schools")}</p>
                     <button
+                        node_ref=close
                         type="button"
                         class="medapp-round"
                         aria-label=t.s("shell-menu-close", "Close menu")
