@@ -383,6 +383,39 @@ describe.skipIf(!has)("the API in Rust", () => {
                 );
       });
 
+      it.runIf(one.together)(
+        "does once what is asked twice at the same moment",
+        async () => {
+          for (const path of pathsOf(one)) {
+            const ask = {
+              method: methodOf(one),
+              path,
+              cookie: cookies.member,
+              body: bodiesOf(one)[0],
+            };
+            const told = [];
+            for (const base of [NODE_URL, BASE_URL]) {
+              await one.before?.(world);
+              if (redis)
+                for (const key of await redis.keys("rl:*:u:*"))
+                  await redis.del(key);
+              const both = await Promise.all([
+                send(base, ask),
+                send(base, ask),
+              ]);
+              expect(
+                both.map((sent) => sent.isRust),
+                path,
+              ).toEqual([base === BASE_URL, base === BASE_URL]);
+              // Which of the two comes first is chance.
+              const said = both.map((sent) => JSON.stringify(seen(sent, one)));
+              told.push({ said: said.toSorted(), rows: await rowsOf(one) });
+            }
+            expect(told[1], `${ask.method} ${path} twice`).toEqual(told[0]);
+          }
+        },
+      );
+
       it("knows a reader only by a session that is whole and theirs", async () => {
         const [path, body] = [pathsOf(one)[0]!, bodiesOf(one)[0]];
         const [good, others] = [cookies.member, cookies.other];
