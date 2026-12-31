@@ -48,22 +48,31 @@ pub fn page(app: &App, code: &str) -> Html {
                 @if spectator { (spectator_banner(app)) }
                 @match lobby.state {
                     LobbyState::Waiting => (lobby::waiting_room(app)),
-                    LobbyState::Voting => (voting(app)),
-                    LobbyState::GameSettings => (settings_phase(app)),
-                    LobbyState::Instructions => (instructions(app)),
-                    LobbyState::Preloading => (preload(app)),
-                    LobbyState::Countdown => (countdown(app)),
-                    LobbyState::Playing => (playing(app)),
-                    LobbyState::RoundResults => (round_results(app)),
                     LobbyState::SessionResults => (session_results(app)),
-                    LobbyState::Disbanded => {},
+                    _ => (phase(app)),
                 }
             }
         }
     }
 }
 
-fn spectator_banner(app: &App) -> Html {
+/// A game's phase, the same on the lobby's page and inside Discord.
+pub(crate) fn phase(app: &App) -> Html {
+    html! {
+        @match app.lobby().map(|l| l.state) {
+            Some(LobbyState::Voting) => (voting(app)),
+            Some(LobbyState::GameSettings) => (settings_phase(app)),
+            Some(LobbyState::Instructions) => (instructions(app)),
+            Some(LobbyState::Preloading) => (preload(app)),
+            Some(LobbyState::Countdown) => (countdown(app)),
+            Some(LobbyState::Playing) => (playing(app)),
+            Some(LobbyState::RoundResults) => (round_results(app)),
+            _ => {},
+        }
+    }
+}
+
+pub(crate) fn spectator_banner(app: &App) -> Html {
     let t = &app.t;
     let Some(lobby) = app.lobby() else { return html!() };
     let mode = lobby.current_game.as_ref().and_then(|g| g.spectator_mode);

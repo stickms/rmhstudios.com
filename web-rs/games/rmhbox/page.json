@@ -12,6 +12,7 @@
       "rmhbox-stats",
       "rmhbox-presets",
       "f-party",
+      "r-discord",
       "c-ui",
       "feed",
       "sequence-sam",
@@ -22,8 +23,31 @@
   },
   "hub": "VITE_RMHBOX_SOCKET_URL",
   "layout": true,
+  "reactQuery": "react=1",
   "pages": [
     { "path": "/rmhbox" },
+    {
+      "path": "/discord",
+      "discord": true,
+      "members": false,
+      "alone": true,
+      "plain": {
+        "title": "Pick a game — RMH Studios",
+        "description": "Pick the same game as your friends and play it together in Discord."
+      },
+      "waits": "Not yet tried inside Discord"
+    },
+    {
+      "path": "/discord/rmhbox",
+      "discord": true,
+      "members": false,
+      "alone": true,
+      "plain": {
+        "title": "RMH Box — RMH Studios",
+        "description": "RMH Box party games as a Discord Activity, for two to eight people in a voice channel."
+      },
+      "waits": "Not yet tried inside Discord"
+    },
     {
       "path": "/rmhbox/minigames",
       "head": {

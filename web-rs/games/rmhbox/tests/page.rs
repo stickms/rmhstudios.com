@@ -401,3 +401,73 @@ fn presses_in_any_order_break_nothing() {
     }
     assert!(seen.len() >= 5, "{seen:?}");
 }
+
+// Inside Discord.
+
+fn discord_session(channel: Option<&str>, me: &str) -> kit::discord::Event {
+    let user = kit::discord::User { id: me.into(), username: "ada".into(), ..Default::default() };
+    let first = kit::discord::User { id: "d1".into(), username: "grace".into(), ..Default::default() };
+    kit::discord::Event::Ready(Box::new(kit::discord::Session {
+        user: user.clone(),
+        access_token: "SECRET".into(),
+        channel_id: channel.map(Into::into),
+        instance_id: "i".into(),
+        participants: vec![first, user],
+        ..Default::default()
+    }))
+}
+
+fn inside(path: &str) -> Stage<App> {
+    Stage::new(Start::with(None, &[]).hubbed().at(path))
+}
+
+fn told(stage: &Stage<App>, name: &str) -> Vec<String> {
+    stage.commands.iter().filter(|(n, _)| n == name).map(|(_, data)| data.clone()).collect()
+}
+
+#[test]
+fn the_activity_joins_its_voice_channels_lobby_and_says_where_it_is() {
+    let mut stage = inside("/discord/rmhbox?frame_id=f&instance_id=i&platform=desktop");
+    assert!(told(&stage, "discord:start").len() == 1 && stage.joined.is_none());
+    assert!(stage.html.contains("Connecting to Discord..."));
+    stage.send(Msg::Discord(discord_session(Some("42"), "d2")));
+    assert_eq!(stage.joined.as_deref(), Some("/rmhbox-ws/"));
+    stage.hear(Live::Connected { again: false });
+    assert_eq!(sent(&stage, c2s::LOBBY_AUTO_JOIN), Some(Value::Null));
+    assert!(stage.html.contains("Party games for Discord"));
+    assert!(told(&stage, "discord:setActivity").last().unwrap().contains("Picking a lobby"));
+    say(&mut stage, s2c::LOBBY_STATE_SNAPSHOT, snapshot("WAITING", "u1", 1));
+    let presence = told(&stage, "discord:setActivity").pop().unwrap();
+    assert!(presence.contains(r#""partySize":[2,8]"#) && presence.contains("Room ABC234"), "{presence}");
+    assert!(!stage.html.contains("SECRET"));
+    // A small window: its own screen, and the others are told.
+    stage.send(Msg::Discord(kit::discord::Event::Layout(1)));
+    assert!(sent(&stage, c2s::PLAYER_AWAY).is_some() && stage.html.contains("Lobby ABC234"));
+    say(&mut stage, s2c::LOBBY_STATE_SNAPSHOT, snapshot("SESSION_RESULTS", "u1", 2));
+    assert!(stage.html.contains("Back to Lobby Browser"));
+    stage.send(Msg::BackToLobby);
+    assert!(sent(&stage, c2s::LOBBY_LEAVE).is_some() && stage.html.contains("Party games for Discord"));
+}
+
+#[test]
+fn the_activitys_root_asks_for_a_launch_then_offers_the_games() {
+    let mut stage = inside("/discord?frame_id=f&instance_id=i&platform=desktop");
+    stage.send(Msg::Discord(discord_session(Some("42"), "d2")));
+    assert_eq!(stage.asked[0].path, "/api/discord/vibe-launch?channelId=42");
+    assert!(!stage.html.contains("What are we playing?"));
+    stage.send(Msg::Launched(None));
+    let page = stage.html.clone();
+    assert!(page.contains("What are we playing?") && page.contains("2 people in this Activity"));
+    assert!(page.contains("grace started this Activity"));
+    stage.send(Msg::Gateway("slice-it".into()));
+    assert_eq!(stage.gone.as_deref(), Some("/discord?frame_id=f&instance_id=i&platform=desktop&game=slice-it&react=1"));
+    stage.send(Msg::Gateway("lights-out".into()));
+    assert_eq!(stage.gone.as_deref(), Some("/discord/lights-out?frame_id=f&instance_id=i&platform=desktop"));
+    assert!(stage.joined.is_none());
+    stage.send(Msg::Gateway("rmhbox".into()));
+    assert_eq!(stage.joined.as_deref(), Some("/rmhbox-ws/"));
+
+    let mut failed = inside("/discord");
+    failed.send(Msg::Discord(kit::discord::Event::Failed("Token exchange failed".into())));
+    assert!(failed.html.contains("Connection Failed") && failed.html.contains("Token exchange failed"));
+}

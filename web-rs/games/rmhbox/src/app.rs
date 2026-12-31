@@ -7,6 +7,7 @@ use rmhbox_rules::types::{LobbyState, LobbyView, PublicLobby, VoteCandidate};
 use rmhbox_rules::{c2s, s2c};
 use serde::{Deserialize, Serialize};
 
+use crate::activity::{self, Activity};
 use crate::game::{Heard, Out, Seen};
 use crate::games::{Active, GameMsg};
 use crate::pad::{Pad, PadMsg};
@@ -28,12 +29,18 @@ pub enum Route {
     History(String),
     Player(String),
     Controller(String),
+    /// The Discord Activity's root, its picker.
+    Gateway,
+    /// RMH Box inside Discord.
+    Activity,
 }
 
 impl Route {
     pub fn of(path: &str) -> Self {
         let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
         match parts.as_slice() {
+            ["discord"] => Route::Gateway,
+            ["discord", "rmhbox"] => Route::Activity,
             ["controller", code] => Route::Controller((*code).to_owned()),
             ["rmhbox", "minigames"] => Route::Minigames,
             ["rmhbox", "minigames", id, "history"] => Route::History((*id).to_owned()),
@@ -70,6 +77,12 @@ pub enum Msg {
     Game(GameMsg),
     #[serde(skip)]
     Hub(Live),
+    #[serde(skip)]
+    Discord(kit::discord::Event),
+    /// A game picked at the Activity's root.
+    Gateway(String),
+    /// The vibe the bot launched into this channel, if it did.
+    Launched(Option<String>),
     /// A link of the app's own.
     Go(String),
     /// Back or forward.
@@ -189,6 +202,8 @@ pub struct App {
     pub pad: Pad,
 
     pub active: Option<Active>,
+    /// Inside Discord.
+    pub activity: Option<Activity>,
 }
 
 impl App {
@@ -245,7 +260,7 @@ impl App {
     fn sync_game(&mut self, cx: &mut Cx<Msg>) {
         let playing = self.lobby().filter(|l| l.state == LobbyState::Playing);
         let id = playing.and_then(|l| l.current_game.as_ref()).map(|g| g.minigame_id.clone());
-        let Some(id) = id.filter(|_| matches!(self.route, Route::Lobby(_) | Route::Landing)) else {
+        let Some(id) = id.filter(|_| matches!(self.route, Route::Lobby(_) | Route::Landing | Route::Activity)) else {
             if self.lobby().is_none_or(|l| l.state != LobbyState::Playing) {
                 self.active = None;
                 self.store.score = None;
@@ -295,6 +310,10 @@ impl App {
     }
 
     pub fn goto(&mut self, path: &str, cx: &mut Cx<Msg>) {
+        // Inside Discord the app is one page: its other addresses are not the Activity's.
+        if self.activity.is_some() {
+            return;
+        }
         cx.push(path, "");
         let (path, query) = path.split_once('?').unwrap_or((path, ""));
         self.pages.query = query.to_owned();
@@ -345,6 +364,7 @@ impl App {
                     Route::Lobby(code) if !again || self.lobby().is_none() => {
                         self.emit(cx, c2s::LOBBY_JOIN, &wire::InLobby { lobby_id: &code });
                     }
+                    Route::Activity => activity::connected(self, cx),
                     _ => {}
                 }
                 // A ready sent while the line was down was lost.
@@ -401,6 +421,9 @@ impl App {
                 self.left = None;
                 if !made.lobby_id.is_empty() && matches!(self.route, Route::Landing) {
                     self.goto(&format!("/rmhbox/{}", made.lobby_id), cx);
+                }
+                if !made.lobby_id.is_empty() && self.activity.is_some() {
+                    self.emit(cx, c2s::LOBBY_JOIN, &wire::InLobby { lobby_id: &made.lobby_id });
                 }
             }
             s2c::LOBBY_STATE_SNAPSHOT => {
@@ -529,7 +552,11 @@ impl App {
         match msg {
             Msg::Game(msg) => self.with_game(cx, |game, seen, out| game.update(msg, seen, out)),
             Msg::Hub(live) => self.hub(live, cx),
+            Msg::Discord(event) => activity::heard(self, event, cx),
+            Msg::Gateway(game) => activity::pick(self, &game, cx),
+            Msg::Launched(slug) => activity::launched(self, slug, cx),
             Msg::Go(path) => self.goto(&path, cx),
+            Msg::Went(_) if self.activity.is_some() => {}
             Msg::Went(path) => {
                 self.pages.query.clear();
                 self.enter(Route::of(&path), cx);
@@ -564,6 +591,7 @@ impl App {
                 }
                 self.keep_prefs(cx);
             }
+            Msg::Retry if self.activity.is_some() => activity::join(self, cx),
             Msg::Retry => {
                 self.joined = false;
                 self.connect(cx);
@@ -578,7 +606,11 @@ impl App {
             Msg::Join => {
                 let code = self.join_code.trim().to_uppercase();
                 if code.chars().count() != 6 {
-                    let text = self.t_r().s("room-code-length", "Room code must be 6 characters");
+                    let text = if self.activity.is_some() {
+                        self.t.s("room-code-length-error", "Room code must be 6 characters")
+                    } else {
+                        self.t_r().s("room-code-length", "Room code must be 6 characters")
+                    };
                     self.toast("warning", text, cx);
                 } else {
                     self.left = None;
@@ -863,6 +895,7 @@ impl kit::Game for App {
             presets: Presets::default(),
             pad: Pad::default(),
             active: None,
+            activity: None,
         };
         for key in ["player", "match"] {
             if let Some(value) = start.query(key) {
@@ -874,6 +907,11 @@ impl kit::Game for App {
                 app.route = Route::Controller(code.clone());
                 app.pad.open(code, cx);
             }
+            route @ (Route::Gateway | Route::Activity) => {
+                app.route = route;
+                app.activity = Some(Activity::new(start.search()));
+                kit::discord::connect(cx, Msg::Discord);
+            }
             route => app.enter(route, cx),
         }
         app
@@ -883,6 +921,7 @@ impl kit::Game for App {
         self.clock = cx.clock;
         self.act(msg, cx);
         self.sync_game(cx);
+        activity::presence(self, cx);
     }
 
     fn view(&self) -> Html {

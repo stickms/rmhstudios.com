@@ -14,6 +14,8 @@
 @import '../../../components/rmhbox/rmhbox.css';
 @import '../../../app/fonts/app-wash.css';
 @source './src';
+/* The Discord screens of the kit's. */
+@source '../kit/src/discord.rs';
 
 /* A tap on a tile is not held back for a second one. */
 .rmhbox-theme button,

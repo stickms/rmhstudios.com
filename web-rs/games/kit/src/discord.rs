@@ -255,7 +255,7 @@ mod script {
     pub fn start(hear: Box<dyn Fn(String, String)>) -> bool {
         let Some((script, start)) = part("start") else { return false };
         // It is heard of for as long as the page stands.
-        let hear = Closure::<dyn Fn(String, String)>::new(move |name, data| hear(name, data));
+        let hear = Closure::<dyn Fn(String, String)>::new(hear);
         start.call1(&script, &hear.into_js_value()).is_ok()
     }
 
@@ -314,8 +314,8 @@ mod tests {
         let session = discord.session().unwrap();
         assert!(session.access_token == "SECRET" && session.is_launcher() && session.user.name() == "Nelly");
         assert!(!format!("{discord:?}").contains("SECRET"));
-        // (80351110224678912 >> 22) % 6
-        assert_eq!(session.user.avatar_url(128), "https://cdn.discordapp.com/embed/avatars/0.png");
+        // Number(80351110224678912n >> 22n) % 6, as JavaScript says it.
+        assert_eq!(session.user.avatar_url(128), "https://cdn.discordapp.com/embed/avatars/5.png");
         discord.hear(read("participants", r#"[{"id":"2"},{"id":"80351110224678912"}]"#).unwrap());
         discord.hear(read("layout", "1").unwrap());
         assert!(!discord.session().unwrap().is_launcher() && discord.layout == PIP);

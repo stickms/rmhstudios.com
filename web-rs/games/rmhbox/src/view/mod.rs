@@ -1,8 +1,8 @@
 //! The screens. The classes are the React components', so their sheet serves both.
 
-mod flow;
+pub(crate) mod flow;
 pub mod header;
-mod lobby;
+pub(crate) mod lobby;
 mod modals;
 
 use kit::{Html, html};
@@ -126,6 +126,9 @@ pub fn page(app: &App) -> Html {
     if let Route::Controller(_) = app.route {
         return app.pad.view();
     }
+    if let Some(screen) = crate::activity::before(app) {
+        return screen;
+    }
     html! {
         div class={ "app-theme app-wash rmhbox-theme " (if dark { "" } else { "app-light" }) }
             data-app-theme=(if dark { "dark" } else { "light" }) data-tier="app" {
@@ -133,6 +136,7 @@ pub fn page(app: &App) -> Html {
             @match &app.route {
                 Route::Landing => (lobby::landing(app)),
                 Route::Lobby(code) => (flow::page(app, code)),
+                Route::Activity | Route::Gateway => (crate::activity::screen(app)),
                 route => (app.pages.view(app, route)),
             }
             (modals::modals(app))
