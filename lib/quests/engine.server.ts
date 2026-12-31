@@ -10,7 +10,7 @@ import { db } from '@/lib/db.server';
 import { creditCoins } from '@/lib/economy/ledger.server';
 import { QUESTS, getQuest, periodKeyFor, type QuestType } from '@/lib/quests/catalog';
 import { awardXp } from '@/lib/xp/engine.server';
-import { grantAchievement, progressAchievement } from '@/lib/achievements/engine.server';
+import { progressAchievement } from '@/lib/achievements/engine.server';
 import { redisRateLimit } from '@/lib/redis.server';
 import { rateLimit } from '@/lib/rate-limit';
 
@@ -207,10 +207,9 @@ export async function claimQuest(userId: string, questId: string): Promise<{ xp:
   if (!claimed) return null;
   if (def.xp > 0) await awardXp(userId, def.xp);
 
-  // "Quest Master" achievement — count lifetime claimed quests.
+  // "Quest Master" achievement — count lifetime claimed quests. It unlocks when the count reaches its target.
   const claimedCount = await db.userQuest.count({ where: { userId, claimed: true } });
   await progressAchievement(userId, 'special.quest_master', { setProgress: claimedCount });
-  await grantAchievement(userId, 'special.quest_master').catch(() => {});
 
   return { xp: def.xp, coins: def.coins };
 }

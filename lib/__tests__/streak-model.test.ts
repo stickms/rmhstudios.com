@@ -84,10 +84,11 @@ const streak = {
   ),
 };
 
+const lock = vi.fn(async (..._query: unknown[]) => 0);
 vi.mock('@/lib/db.server', () => ({
   db: {
     streak,
-    $transaction: async (fn: (tx: unknown) => unknown) => fn({ streak }),
+    $transaction: async (fn: (tx: unknown) => unknown) => fn({ streak, $executeRaw: lock }),
   },
 }));
 vi.mock('@/lib/economy/ledger.server', () => ({
@@ -193,6 +194,14 @@ describe('streak freeze on the Streak model', () => {
   it('creates the daily row for a first purchase', async () => {
     await buyFreeze('new');
     expect(rows.get(k('new', 'daily'))).toMatchObject({ kind: 'daily', freezeTokens: 1 });
+  });
+
+  it('takes the member\'s lock before it reads the count, so two purchases cannot both pass the cap', async () => {
+    seed('u', { freezeTokens: 2 });
+    streak.findUnique.mockClear();
+    await buyFreeze('u');
+    expect(lock.mock.calls.at(-1)).toContain('streak-freeze:u');
+    expect(lock.mock.invocationCallOrder.at(-1)!).toBeLessThan(streak.findUnique.mock.invocationCallOrder[0]!);
   });
 
   it('refuses past the cap without charging', async () => {

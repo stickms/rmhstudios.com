@@ -199,6 +199,9 @@ export async function buyFreeze(
   userId: string
 ): Promise<{ freezeTokens: number; newBalance: number }> {
   return db.$transaction(async (tx) => {
+    // One purchase of a member at a time: two together would both read the count below the limit. Rust takes the same
+    // lock (web-rs/crates/api/src/progress.rs).
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`streak-freeze:${userId}`}))`;
     const streak = await tx.streak.findUnique({
       where: key(userId),
       select: { freezeTokens: true },

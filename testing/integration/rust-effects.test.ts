@@ -23,6 +23,8 @@ interface Case {
   /** Rows before it, by table. `@a`, `@b`, `@c` in any string are its members. */
   seed?: Record<string, Record<string, unknown>[]>;
   steps: Call[][];
+  /** What must hold of the rows, beside their being the same. */
+  then?: (rows: Record<string, string[]>) => void;
 }
 
 // The guard would refuse the receiver on this machine; what it guards is `safe_fetch`'s own test's.
@@ -759,6 +761,24 @@ const earnings: Case[] = [
     ],
   },
 ];
+earnings.push(
+  {
+    name: "a first quest claim does not give the quest master",
+    steps: [[{ do: "quests", user: "@a", kind: "checkin", by: 1 }], [{ do: "claimQuest", user: "@a", quest: "d.checkin" }]],
+    then: (rows) => {
+      expect(rows.achievements!.join()).toContain('"achievementId":"special.quest_master","progress":1,"unlocked":false');
+    },
+  },
+  {
+    name: "two freezes at once stop at three",
+    seed: { ...coins("@a", 1000), ...streakRow({ freezeTokens: 2 }) },
+    steps: [[{ do: "buyFreeze", user: "@a" }, { do: "buyFreeze", user: "@a" }]],
+    then: (rows) => {
+      expect(rows.streaks!.join()).toContain('"freezeTokens":3');
+      expect(rows.profiles!.join()).toContain('"coins":"850"');
+    },
+  },
+);
 cases.push(...earnings);
 
 const db = new pg.Pool({
@@ -1043,6 +1063,7 @@ describe.skipIf(!process.env.RUST_EFFECTS)(
         if (one.name.startsWith("scores"))
           expect(nodes.bests!.length).toBeGreaterThan(0);
         expect(await snapshot("r", index)).toEqual(nodes);
+        one.then?.(nodes);
       },
     );
   },

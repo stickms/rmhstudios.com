@@ -513,7 +513,6 @@ pub async fn claim_quest(app: &Arc<App>, user: &str, quest: &str) -> Result<Opti
         .await?;
     let count: i32 = count.map_or(Ok(0), |row| row.try_get(0))?;
     progress_achievement(app, user, "special.quest_master", Progress::To(count)).await;
-    grant_achievement(app, user, "special.quest_master").await;
     Ok(Some(Reward { xp: def.xp, coins: def.coins }))
 }
 
@@ -813,6 +812,9 @@ impl<E: Into<coins::Error>> From<E> for FreezeError {
 /// `buyFreeze`: the freezes now held and the balance.
 pub async fn buy_freeze(app: &App, user: &str) -> Result<(i32, i64), FreezeError> {
     let tx = app.db.begin().await?;
+    // One purchase of a member at a time, under Node's lock: two together would both read the count below the limit.
+    tx.all("streak.freezeLock", "select pg_advisory_xact_lock(hashtext($1))", &[&format!("streak-freeze:{user}")])
+        .await?;
     let held = tx
         .one("streak.freezes", r#"select "freezeTokens" from streak where "userId" = $1 and kind = 'daily'"#, &[&user])
         .await?;
