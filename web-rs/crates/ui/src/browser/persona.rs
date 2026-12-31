@@ -22,6 +22,8 @@ pub fn attach() {
         if let Ok(Some(button)) = at.closest("[data-pc-delete]") {
             let title = button.get_attribute("data-pc-delete").unwrap_or_default();
             delete(id.clone(), title);
+        } else if let Ok(Some(button)) = at.closest("[data-admin-moderate]") {
+            super::moderate_button::open(&button, "persona", "/personas");
         } else if at.closest("[data-pc-report]").ok().flatten().is_some() {
             super::fetch(lazy::report("persona", id.clone()));
         }

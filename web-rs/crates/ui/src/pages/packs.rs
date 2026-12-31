@@ -151,6 +151,42 @@ fn tile(pack: &Emoji, installed: bool) -> impl IntoView + use<> {
     }
 }
 
+/// A place on the wall that no pack holds yet.
+fn open_tile() -> impl IntoView {
+    view! {
+        <li class="pk-tile pk-tile--open" aria-hidden="true">
+            <span class="pk-cover"><b>":?:"</b></span>
+            <p class="pk-quiet">{use_t("feed").s("pack-open-slot", "Open place")}</p>
+        </li>
+    }
+}
+
+/// The first place of an empty wall, with the way to fill it.
+fn first_tile(signed_in: bool) -> impl IntoView {
+    let t = use_t("feed");
+    let (hint, to, label) = if signed_in {
+        (
+            t.s("no-packs-hint-2", "Be the first to publish one. Members can build packs above."),
+            "#pk-name".to_owned(),
+            t.s("pack-name-first", "Name the first pack"),
+        )
+    } else {
+        (
+            t.s("no-packs-hint-out", "Members build packs. Sign in to make the first one."),
+            localized("/login?callbackURL=%2Femoji-packs"),
+            use_t("common").s("sign-in", "Sign in"),
+        )
+    };
+    view! {
+        <li class="pk-tile pk-first">
+            <span class="pk-cover" aria-hidden="true"><b>":?:"</b></span>
+            <p class="pk-title">{t.s("no-packs-title", "No packs yet")}</p>
+            <p>{hint}</p>
+            <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href=to>{label}</a>
+        </li>
+    }
+}
+
 fn emoji_body(browse: &Browse, mine: &Mine) -> impl IntoView + use<> {
     let t = use_t("feed");
     let name = t.s("pack-name-placeholder", "New pack name");
@@ -160,11 +196,15 @@ fn emoji_body(browse: &Browse, mine: &Mine) -> impl IntoView + use<> {
         .map(|p| tile(p, p.subscribed.unwrap_or_else(|| mine.installed.iter().any(|i| i.id == p.id))))
         .collect_view();
     let own = mine.owned.iter().map(owned).collect_view();
-    view! {
+    let signed_in = use_user().is_some();
+    let none = browse.packs.is_empty();
+    // The wall is never less than two rows: the first place of an empty one is four places large.
+    let open = if none { 5 } else { 6usize.saturating_sub(browse.packs.len()) };
+    let yours = signed_in.then(|| view! {
         <section class="pk-yours">
             <h2>{t.s("your-packs", "Your packs")}</h2>
             <form class="pk-new" data-new="" novalidate="">
-                <input class=FIELD data-slot="input" name="name" maxlength="60" placeholder=name aria-label=name />
+                <input id="pk-name" class=FIELD data-slot="input" name="name" maxlength="60" placeholder=name aria-label=name />
                 <button type="submit" data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) disabled="">
                     {icon(Icon::Plus, "")}
                     {t.s("pack-create", "Create pack")}
@@ -172,23 +212,20 @@ fn emoji_body(browse: &Browse, mine: &Mine) -> impl IntoView + use<> {
             </form>
             <a class="pk-upsell" hidden="" href=localized("/store?tab=membership&feature=sticker-packs")>
                 {icon(Icon::Sparkles, "")}
-                <span>{t.s("pack-upsell", "Building packs is a membership feature \u{2014} see what else a membership unlocks.")}</span>
+                <span>{t.s("pack-upsell-2", "Building packs is a membership feature. See what else a membership unlocks.")}</span>
             </a>
             {(!mine.owned.is_empty()).then(|| view! { <ul class="pk-owned">{own}</ul> })}
         </section>
+    });
+    view! {
+        {yours}
         <section>
             <h2>{t.s("browse-packs", "Browse packs")}</h2>
-            {if browse.packs.is_empty() {
-                view! {
-                    <div class="pk-none">
-                        <p>{t.s("no-packs-title", "No packs yet")}</p>
-                        <p>{t.s("no-packs-hint", "Be the first to publish one \u{2014} members can build packs above.")}</p>
-                    </div>
-                }
-                .into_any()
-            } else {
-                view! { <ul class="pk-wall">{tiles}</ul> }.into_any()
-            }}
+            <ul class="pk-wall">
+                {none.then(|| first_tile(signed_in))}
+                {tiles}
+                {(0..open).map(|_| open_tile()).collect_view()}
+            </ul>
         </section>
     }
 }
@@ -199,7 +236,7 @@ pub fn emoji(address: &Address, answers: &Answers) -> Option<Drawn> {
     let mine: Mine = if use_user().is_some() { answers.found(1)? } else { Mine::default() };
     let view = frame(
         t.s("emoji-packs-title", "Emoji & sticker packs"),
-        t.s("emoji-packs-intro", "Install a pack and its emoji work everywhere \u{2014} posts, comments, messages and reactions. Installing is free for everyone; building a pack needs a membership."),
+        t.s("emoji-packs-intro-2", "Install a pack and its emoji work everywhere, in posts, comments, messages and reactions. Installing is free for everyone; building a pack needs a membership."),
         view! { <div class="pk-body" data-packs="emoji" data-part="/api/rs/packs-emoji">{emoji_body(&browse, &mine)}</div> },
     );
     Some(
@@ -371,7 +408,7 @@ fn desk() -> impl IntoView {
     let name = t.s("name-ph", "Pack name");
     let lines = more.s("lines-label", "Lines, one per line");
     view! {
-        <form class="pk-desk" data-desk="" novalidate="">
+        <form class="pk-desk" data-pk-desk="" novalidate="">
             <h2>{icon(Icon::Sparkles, "")} {t.s("new-pack", "Make a pack")}</h2>
             <input class=FIELD data-slot="input" name="name" dir="auto" maxlength="60" placeholder=name aria-label=name />
             <label>

@@ -25,6 +25,8 @@ pub mod count;
 pub mod deadlock;
 pub mod deck;
 pub mod deck_form;
+pub mod deck_masks;
+pub mod deck_sound;
 pub mod developer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;

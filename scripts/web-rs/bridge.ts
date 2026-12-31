@@ -14,11 +14,27 @@ import * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
+import { arcadeLists } from './arcade-lists';
 import { keyArt } from './key-art';
 import { writePlay } from './play';
+import { playLists } from './play-lists';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
+import sites from '@/data/medschools/program-sites.json';
+import mdphdPrograms from '@/data/medschools/mdphd-programs.json';
+import schoolPages from '@/data/medschools/school-pages.json';
+import { programLinksOf } from '@/features/medschools/api/program-links.server';
+import { releaseZoneOf } from '@/features/medschools/engine/release-times';
+import {
+  CURRICULUM_KIND_IDS,
+  FACT_KIND_IDS,
+  MSAR_PAGE_URL,
+  MSAR_REPORTS,
+  PROFILE_KIND_IDS,
+} from '@/features/medschools/engine/school-facts';
+import { THEME_IDS } from '@/features/medschools/engine/secondaries/theme-ids';
+import { HOME_STATE_CODES } from '@/features/medschools/engine/tracker';
 import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
 import { TOOL_CATEGORIES, TOOLS } from '@/lib/toolbox/catalog';
 import { downloadPath } from '@/lib/games/downloads';
@@ -29,12 +45,40 @@ import { DEFAULT_FONTS, FONT_CATALOGUE } from '@/lib/appearance/fonts';
 import { buildCspPolicy, FRAME_ANCESTORS, REPORTING_ENDPOINTS } from '@/lib/csp/policy.server';
 import { cookieScript, CSS_COOKIE, cssVersionOf } from '@/lib/critical-css/transform';
 import { LOCALES } from '@/lib/i18n/config';
+import { OAUTH_APPS } from '@/lib/auth/oauth-clients';
+import { STATIC_ROUTES, catalogRoutes } from '@/lib/sitemap';
 import { localizedPageOf } from '@/lib/i18n/localized-paths';
 import { cardVersionFor, OG_CARD_VERSION, STATIC_CARD_INDEX } from '@/lib/og/static-card-index';
 import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } from '@/lib/prepaint/config';
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { ASSIST_CAPABLE } from '@/lib/game/assist';
+import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { NOTICE_TEMPLATES } from '@/lib/notifications/notice-keys';
+import { QUESTS } from '@/lib/quests/catalog';
+import { POOL as ARCADE_POOL } from '@/lib/quests/arcade';
+import { GAME_SCORE_RULES } from '@/lib/game/registry';
+import { HONOURED_SETTINGS } from '@/lib/game/assist';
+import { ACHIEVEMENT_GROUP_BY_GAME_ID } from '@/lib/games/achievement-groups';
+import { SEASON_EPOCH, SEASON_MS } from '@/lib/seasons/clock';
+import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
+import { COIN_FLOWS, supplyShape } from '@/lib/economy/flows';
+import { isTrackableTitle } from '@/lib/games/route-match';
+import { BUSINESS_IDS } from '@/lib/businesses';
+import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
+import { catalogIconPath } from '@/lib/catalog/icons';
+import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
+import { variantUrl } from '@/lib/images/variants.gen';
+import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
+import { BUILTIN_QOTD_PROMPTS } from '@/lib/posts-plus/qotd-builtin';
+import { SHOP_ITEMS } from '@/lib/shop/catalog';
+import { METRIC_ALARMS } from '@/lib/ops/alarm-rules';
+import { REPORT_ENTITY_TYPES } from '@/lib/moderation/report-constants';
+import { cardName, SET_SIZE } from '@/lib/cards/cards';
+import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
+import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
+import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
 import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
@@ -87,15 +131,13 @@ async function stylesheets(): Promise<Record<string, string[]>> {
       out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     // The Arcade tab wears the same frame, outside `/games`.
     if (id === '/arcade') out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
+    // The daily hub is a full-screen page of the app tier (web-rs/crates/ui/src/pages/daily_connections.rs).
+    if (id === '/daily/') out[id] = [...new Set([asset('app-tier', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
   // Adaptive Intelligence's layout links its faces and its two sheets in `head()`.
-  const ai = [
-    asset('adaptive-intelligence', 'css', '@font-face'),
-    asset('venture-fx', 'css'),
-    asset('rmhtech', 'css'),
-  ];
+  const ai = [asset('adaptive-intelligence', 'css', '@font-face'), asset('venture-fx', 'css'), asset('rmhtech', 'css')];
   for (const [id, sheets] of Object.entries(out))
     if (id.startsWith('/adaptive-intelligence')) sheets.splice(1, 0, ...ai);
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
@@ -222,6 +264,23 @@ async function games() {
   };
 }
 
+/** Every title by its id: its name, hue and cards' names, and its place among the names. Equal names have one place. */
+function titles() {
+  const names = [...new Set(listCuratedBuilds().map((build) => build.title))].sort((a, b) => a.localeCompare(b));
+  const place = (title: string) => names.findIndex((name) => name.localeCompare(title) === 0);
+  return Object.fromEntries(
+    listCuratedBuilds().map(({ id, title, hue }) => [
+      id,
+      {
+        title,
+        hue,
+        place: place(title),
+        cards: Array.from({ length: SET_SIZE }, (_, card) => cardName(id, card)),
+      },
+    ]),
+  );
+}
+
 /**
  * The toolbox as the Rust index draws and filters it: each name and line as its translation key and English, which is
  * what `toolCopy` asks a translator for, and its icon drawn by the component React uses.
@@ -236,7 +295,10 @@ function tools() {
         return src ? [[name, src]] : [];
       }),
     ),
-    categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
+    categories: TOOL_CATEGORIES.map((category) => ({
+      id: category,
+      label: categoryLabel(t, category),
+    })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
       return {
@@ -267,9 +329,24 @@ const sheets = (mono: boolean) =>
     ]),
   );
 
+/** Each typeface's sheet and Latin file, as built. `font-assets.gen.ts` imports them as Vite does, so it is read. */
+function faces() {
+  const source = readFileSync('lib/appearance/font-assets.gen.ts', 'utf8');
+  const paths = source.matchAll(/^ {2}'([\w-]+)': \{ sheet: '[^']+', latin: '[^']*\/([^'/]+)\.woff2' \}/gm);
+  const sheet = { ...sheets(false), ...sheets(true) };
+  const all = Object.fromEntries(
+    [...paths].map(([, id, latin]) => [id, { sheet: sheet[id!]!, latin: asset(latin!, 'woff2') }]),
+  );
+  if (Object.keys(all).length !== FONT_CATALOGUE.length) throw new Error('font-assets.gen.ts does not list every face');
+  return all;
+}
+
 const siteSheet = asset('site-tier', 'css');
 const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
-const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
+const cssCookie = {
+  value: `${CSS_COOKIE}=${cssVersion}`,
+  script: cookieScript(cssVersion),
+};
 
 /** The address of a widget of the island build (vite.islands.config.ts), or null on a build without its islands. */
 function widget(source: string): string | null {
@@ -294,7 +371,136 @@ function widget(source: string): string | null {
   return `/islands/${entry.file}`;
 }
 
+/** What the endpoints say of the site's games and apps. An id that both have is the game's. */
+function catalogue() {
+  type Entry = (typeof catalogGames)[number] & { hidden?: boolean };
+  const listed = (entries: readonly Entry[]) =>
+    entries.filter((entry) => !entry.unlisted && !entry.hidden && !entry.service);
+  const leaf = ({ id, title, href, imagePath }: Entry) => ({
+    key: id,
+    title,
+    href,
+    image: imagePath ? (variantUrl(imagePath, 160) ?? imagePath) : null,
+  });
+  // The first of two that share an id, as `find` has it.
+  const byId = (entries: readonly Entry[]) => [...entries].reverse().map((entry) => [entry.id, entry] as const);
+  const all = new Map([...byId(catalogApps), ...byId(catalogGames)]);
+  const gameIds = new Set(catalogGames.map((game) => game.id));
+  return {
+    games: Object.fromEntries(
+      byId(catalogGames).map(([id, { title, href, imagePath }]) => [id, { title, href, image: imagePath ?? null }]),
+    ),
+    // What is new on the site (`releasesFromNotes` in lib/home-updates.server.ts).
+    releases: Object.fromEntries(
+      [...all].flatMap(([id, entry]) => {
+        if (entry.hidden || entry.unlisted || !entry.href.startsWith('/')) return [];
+        const icon = catalogIconPath(entry);
+        const { title, description, href } = entry;
+        return [
+          [
+            id,
+            {
+              isGame: gameIds.has(id),
+              title,
+              line: description,
+              href,
+              icon: icon ? iconVariantUrl(icon, 160) : null,
+            },
+          ],
+        ];
+      }),
+    ),
+    // Explore's map and its column (lib/explore-index.server.ts, `getOfficialBuilds` in lib/sidebar-data.ts).
+    mapGames: listed(catalogGames).map(leaf),
+    mapApps: listed(catalogApps).map(leaf),
+    officialBuilds: [
+      ...catalogGames.filter((game) => !game.unlisted).slice(0, 2),
+      ...catalogApps.filter((app) => !app.hidden && !app.unlisted).slice(0, 2),
+    ].map(({ id, title, imagePath, href, status }) => ({
+      id,
+      title,
+      thumbnailUrl: imagePath || null,
+      href,
+      status,
+    })),
+  };
+}
+
+/** `\p{Diacritic}` as this Node knows it, by the first and last character of each run. */
+function diacritics(): [number, number][] {
+  const runs: [number, number][] = [];
+  for (let c = 0; c <= 0x10ffff; c += 1) {
+    if (!/\p{Diacritic}/u.test(String.fromCodePoint(c))) continue;
+    const last = runs.at(-1);
+    if (last?.[1] === c - 1) last[1] = c;
+    else runs.push([c, c]);
+  }
+  return runs;
+}
+
+/** The time zones `Intl` knows by three letters, which Postgres would take for abbreviations: each as its place. */
+function zones(): Record<string, string> {
+  const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  const names = letters.flatMap((a) => letters.flatMap((b) => letters.map((c) => a + b + c)));
+  const place = (timeZone: string) => {
+    try {
+      return new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone;
+    } catch {
+      return null;
+    }
+  };
+  return Object.fromEntries(names.map((name) => [name, place(name)] as const).filter((entry) => entry[1])) as Record<
+    string,
+    string
+  >;
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
+
+/** The cards of the site's games and apps in the feed, as `buildStaticAnnouncementItems` (lib/feed/timeline.ts) makes them. */
+function announcements() {
+  const card = (type: string) => (entry: (typeof catalogGames)[number] | (typeof catalogApps)[number]) => {
+    const icon = catalogIconPath(entry);
+    const { id, title, description, href, imagePath, bannerPath, tags, gradient, iconName } = entry;
+    const [createdAt, iconPath] = ['2025-01-01T00:00:00.000Z', icon ? iconVariantUrl(icon, 160) : undefined];
+    const what = {
+      title,
+      description,
+      href,
+      imagePath,
+      bannerPath,
+      iconPath,
+      tags,
+      gradient,
+      iconName,
+    };
+    return { id: `build:${id}`, type, createdAt, ...what };
+  };
+  return {
+    games: catalogGames.map(card('game_announcement')),
+    apps: catalogApps.filter((app) => !app.hidden).map(card('app_announcement')),
+  };
+}
+
+/** What the Med Schools endpoints take from the feature's catalogues and data files. */
+function medSchools() {
+  const slugs = new Set([
+    ...Object.keys(sites.sites),
+    ...Object.keys(sites.mdphd),
+    ...schoolPages.schools.map((school) => school.slug),
+    ...mdphdPrograms.schools.map((school) => school.slug),
+  ]);
+  return {
+    factKinds: FACT_KIND_IDS,
+    curriculumKinds: CURRICULUM_KIND_IDS,
+    profileKinds: PROFILE_KIND_IDS,
+    msarReports: MSAR_REPORTS,
+    msarPageUrl: MSAR_PAGE_URL,
+    themeIds: THEME_IDS,
+    links: Object.fromEntries([...slugs].map((slug) => [slug, programLinksOf(slug)])),
+    stateZones: Object.fromEntries(HOME_STATE_CODES.map((state) => [state, releaseZoneOf(state)])),
+  };
+}
 
 const bridge = {
   siteSheet,
@@ -324,7 +530,9 @@ const bridge = {
     enforced: FRAME_ANCESTORS,
     // These pages run the same inline scripts, the same bytes on every request, so each is named by its hash. With no
     // nonce the whole document is the same on every request too, and is drawn once.
-    reportOnly: buildCspPolicy({ hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)] }),
+    reportOnly: buildCspPolicy({
+      hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)],
+    }),
     reportingEndpoints: REPORTING_ENDPOINTS,
   },
   // The cookie notice says more where the build serves ads (`ADSENSE_CLIENT_ID` in lib/ads/adsense.ts).
@@ -341,6 +549,68 @@ const bridge = {
       { i18n, text, withDate },
     ]),
   ),
+  // What the API's endpoints in Rust need of the build (`Build` in crates/api/src/lib.rs).
+  api: {
+    faces: faces(),
+    cosmetics: Object.fromEntries(SHOP_ITEMS.map((item) => [item.id, resolveEquippedCosmetics([item.id])])),
+    announcements: announcements(),
+    postCard: cardVersionFor('post'),
+    tools: TOOLS.map((tool) => tool.slug),
+    alarms: METRIC_ALARMS,
+    reportKinds: REPORT_ENTITY_TYPES,
+    shop: SHOP_ITEMS,
+    themes: {
+      official: Object.fromEntries(Object.keys(OFFICIAL_SITE_THEMES).map((id) => [id, officialThemeView(id)])),
+      fallback: DEFAULT_THEME_TOKENS,
+    },
+    titles: titles(),
+    shortcuts: SITE_SHORTCUTS.map((shortcut) => shortcut.id),
+    keymap: SITE_SHORTCUTS.map(({ id, keys, scope }) => ({ id, keys, scope })),
+    qotdPrompts: BUILTIN_QOTD_PROMPTS,
+    dailyQuests: QUESTS.filter((quest) => quest.period === 'daily').map((quest) => quest.id),
+    assistedGames: [...ASSIST_CAPABLE].sort(),
+    storyCard: cardVersionFor('story'),
+    businesses: BUSINESS_IDS,
+    savedGames: SHARED_SAVE_GAMES,
+    play: playLists(),
+    scoreRules: GAME_SCORE_RULES,
+    // What the desk's insights name: the site's pages by their first segment, and its languages.
+    knownRoutes: [
+      ...new Set(
+        [...STATIC_ROUTES, ...catalogRoutes()].map((entry) =>
+          entry.loc === '/' ? '/' : `/${entry.loc.split('/').filter(Boolean)[0]}`,
+        ),
+      ),
+    ],
+    locales: LOCALES,
+    oauthApps: Object.fromEntries(OAUTH_APPS.map((app) => [app.clientId, app.name])),
+    achievements: ACHIEVEMENTS,
+    arcade: arcadeLists(),
+    cdn: (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, ''),
+    ...catalogue(),
+    zones: zones(),
+    diacritics: diacritics(),
+    med: medSchools(),
+    // What the desk's economy page and census name (lib/economy/flows.ts, `catalogue` in lib/admin/census.server.ts).
+    coinFlows: COIN_FLOWS,
+    supplyShape: supplyShape(),
+    censusCatalogue: [
+      ...catalogGames.map((g) => ({ id: g.id, title: g.title, kind: 'game', href: g.href })),
+      ...catalogApps.map((a) => ({ id: a.id, title: a.title, kind: 'app', href: a.href })),
+    ].map((e) => ({ ...e, tracked: isTrackableTitle(e.id) })),
+    notices: NOTICE_TEMPLATES,
+    progress: {
+      quests: QUESTS,
+      arcade: ARCADE_POOL,
+      scoreRules: GAME_SCORE_RULES,
+      achievementGames: Object.fromEntries(
+        Object.entries(ACHIEVEMENT_GROUP_BY_GAME_ID).map(([gameId, group]) => [group, gameId]),
+      ),
+      assistHonoured: HONOURED_SETTINGS,
+      seasonEpoch: SEASON_EPOCH,
+      seasonMs: SEASON_MS,
+    },
+  },
   catalogs: catalogs(),
   days: days(),
   games: await games(),

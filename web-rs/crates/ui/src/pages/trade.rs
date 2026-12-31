@@ -1,10 +1,10 @@
 //! A shared RMexcHange trade (`app/routes/_site/rmexchange.trade.$id.tsx`, `components/feed/TradeShareCard.tsx`): the
-//! card a member posted, at its own address. A card the viewer may not read is React's, which says it is not there.
+//! card a member posted, at its own address. A card the viewer may not read is not there, as its endpoint says.
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Answers, Drawn, Head, Image, drawn};
+use super::{Answers, Drawn, Head, Image, Said, drawn};
 use crate::address::{Address, segment};
 use crate::avatar;
 use crate::calc::trade::{grouped, held, percent, spark};
@@ -69,7 +69,10 @@ fn at(ms: i64) -> impl IntoView + use<> {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
-    let found: Answer = answers.found(0)?;
+    let found: Answer = match answers.said(0)? {
+        Said::Found(found) => found,
+        Said::Missing => return super::not_there(address),
+    };
     let card = found.card;
     let t = use_t("rmexchange");
     let open = card.status == "open";

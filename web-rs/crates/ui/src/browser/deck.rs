@@ -16,9 +16,10 @@ use web_sys::{
 
 use super::dom::{self, all, find, set_attr};
 use super::post_menu::row;
-use super::{api, document, lazy, listen, page_locale, stay, study};
+use super::{api, deck_masks, deck_sound, document, lazy, listen, page_locale, stay, study};
 use crate::calc::deck::{self, Note, Picture};
 use crate::calc::deck_form::{self, button};
+use crate::calc::deck_sound::Sound;
 use crate::calc::html::esc;
 use crate::i18n::use_t;
 use crate::icons::Icon;
@@ -176,6 +177,7 @@ fn settle(page: &Rc<Page>) {
     filter(page);
     ends(page);
     show_tab(page, false);
+    deck_sound::reveal(&page.root);
     for time in all::<Element>(&page.root, "time[data-at]") {
         if let Some(said) = api::moment(&attr(&time, "data-at"), page_locale().code) {
             time.set_text_content(Some(&said));
@@ -302,6 +304,25 @@ fn wire(page: &Rc<Page>) {
             key(&held, &target, event.unchecked_ref());
         }
     });
+    for (name, commit) in
+        [("pointerdown", false), ("pointermove", false), ("pointerup", true), ("pointercancel", false)]
+    {
+        listen(&page.root, name, false, move |event| {
+            let Some(target) = target_of(&event) else { return };
+            let pointer: &PointerEvent = event.unchecked_ref();
+            match name {
+                "pointerdown" => deck_masks::down(&target, pointer),
+                "pointermove" => deck_masks::moved(&target, pointer),
+                _ => deck_masks::up(&target, pointer, commit),
+            }
+        });
+    }
+    listen(&page.root, "focusin", false, |event| {
+        if let Some(target) = target_of(&event) {
+            deck_masks::focused(&target);
+        }
+    });
+    listen(&window(), "pagehide", false, |_| deck_sound::cancel());
     if page.editor {
         wire_drag(page);
     }
@@ -324,6 +345,11 @@ fn press(page: &Rc<Page>, pressed: &Element) {
             }
         }
         "cancel" => cancel(pressed),
+        "add-mask" | "select-mask" | "mask-up" | "mask-down" | "mask-delete" => deck_masks::press(pressed),
+        "record" | "stop-record" | "pick-sound" | "drop-sound" => {
+            hush(page);
+            deck_sound::press(pressed);
+        }
         "zoom" => zoom(pressed),
         "sound" => sound(page, pressed),
         "move" => move_menu(page, pressed),
@@ -421,7 +447,10 @@ fn submit(page: &Rc<Page>, form: &Element) {
 }
 
 fn input(page: &Rc<Page>, target: &Element) {
-    if let Some(form) = closest(target, ".dk-form") {
+    if deck_masks::input(target) {
+    } else if target.has_attribute("data-transcript") {
+        deck_sound::typed(target);
+    } else if let Some(form) = closest(target, ".dk-form") {
         typed(&form, target);
     } else if target.has_attribute("data-paste") {
         preview_later(page);
@@ -444,7 +473,11 @@ fn input(page: &Rc<Page>, target: &Element) {
 }
 
 fn change(page: &Rc<Page>, target: &Element) {
-    if target.has_attribute("data-file") {
+    if target.has_attribute("data-sound-file") {
+        deck_sound::picked(target);
+    } else if target.has_attribute("data-mask-mode") {
+        deck_masks::input(target);
+    } else if target.has_attribute("data-file") {
         upload(target);
     } else if target.has_attribute("data-import-file") {
         read_file(page, target);
@@ -458,6 +491,11 @@ fn change(page: &Rc<Page>, target: &Element) {
 }
 
 fn key(page: &Rc<Page>, target: &Element, event: &KeyboardEvent) {
+    deck_masks::key(target, event);
+    // Enter in one of these fields does not add the card.
+    if event.key() == "Enter" && (target.has_attribute("data-label") || target.has_attribute("data-transcript")) {
+        event.prevent_default();
+    }
     let pressed = event.key();
     if attr(target, "name") == "front" && pressed == "Enter" {
         let form = closest(target, ".dk-form");
@@ -488,17 +526,29 @@ fn kind(pressed: &Element) {
     let Some(form) = closest(pressed, ".dk-form") else { return };
     let kind = attr(pressed, "data-kind");
     let cloze = kind == "cloze";
+    let occlusion = kind == "occlusion";
     set_attr(&form, "data-kind", Some(&kind));
     for button in all::<Element>(&form, "[data-act=kind]") {
         set_attr(&button, "aria-pressed", Some(if attr(&button, "data-kind") == kind { "true" } else { "false" }));
     }
     if let Some(name) = find::<Element>(&form, "[data-front-name]") {
-        let words = attr(&name, if cloze { "data-text" } else { "data-front" });
-        name.set_text_content(Some(&words));
+        let from = if cloze {
+            "data-text"
+        } else if occlusion {
+            "data-prompt"
+        } else {
+            "data-front"
+        };
+        name.set_text_content(Some(&attr(&name, from)));
+    }
+    if let Some(name) = find::<Element>(&form, "[data-back-name]") {
+        name.set_text_content(Some(&attr(&name, if occlusion { "data-note" } else { "data-back" })));
     }
     if let Some(front) = find::<Element>(&form, "[name=front]") {
         set_attr(&front, "rows", Some(if cloze { "4" } else { "1" }));
         set_attr(&front, "maxlength", Some(if cloze { "1000" } else { "500" }));
+        let hint = if occlusion { attr(&front, "data-prompt") } else { String::new() };
+        set_attr(&front, "placeholder", Some(&hint));
         typed(&form, &front);
     }
 }
@@ -532,7 +582,19 @@ fn complain(form: &Element, words: Option<&str>) {
 }
 
 fn checked(form: &Element) -> Result<(String, String), deck::CardError> {
-    deck::validate(&attr(form, "data-kind"), &field_value(form, "[name=front]"), &field_value(form, "[name=back]"))
+    let kind = attr(form, "data-kind");
+    let sides = deck::validate(&kind, &field_value(form, "[name=front]"), &field_value(form, "[name=back]"))?;
+    if kind == "occlusion" {
+        deck_masks::check(form)?;
+    }
+    Ok(sides)
+}
+
+/// The error under a form, said again after something other than a field changed it.
+pub(super) fn recheck(form: &Element) {
+    let cloze = attr(form, "data-kind") == "cloze";
+    let shown = form.has_attribute("data-submitted") || (cloze && !field_value(form, "[name=front]").trim().is_empty());
+    complain(form, checked(form).err().filter(|_| shown).map(deck_form::error_text).as_deref());
 }
 
 /// A cloze text is checked as it is typed; the others wait for the first try to save.
@@ -546,8 +608,7 @@ fn typed(form: &Element, target: &Element) {
     if target.has_attribute("data-alt") {
         set_attr(target, "aria-invalid", None);
     }
-    let shown = form.has_attribute("data-submitted") || (cloze && !field_value(form, "[name=front]").trim().is_empty());
-    complain(form, checked(form).err().filter(|_| shown).map(deck_form::error_text).as_deref());
+    recheck(form);
 }
 
 fn put_picture(holder: &Element, picture: Option<&Picture>) {
@@ -555,6 +616,10 @@ fn put_picture(holder: &Element, picture: Option<&Picture>) {
     let parent = holder.parent_element();
     holder.set_outer_html(&deck_form::picture_field(back, picture));
     let Some(parent) = parent else { return };
+    if !back && let Some(form) = closest(&parent, ".dk-form") {
+        deck_masks::refresh(&form);
+        recheck(&form);
+    }
     let selector = ["[data-picture=", if back { "back" } else { "front" }, "] [data-act=pick-picture]"].concat();
     if let Some(pick) = find::<Element>(&parent, &selector) {
         dom::focus(&pick);
@@ -563,11 +628,11 @@ fn put_picture(holder: &Element, picture: Option<&Picture>) {
 
 /// The pictures a form holds: none for a side its kind takes none on; an error for one without a description.
 fn pictures(form: &Element) -> Option<(Value, Value)> {
-    let cloze = attr(form, "data-kind") == "cloze";
+    let kind = attr(form, "data-kind");
     let mut found = [Value::Null, Value::Null];
     let mut good = true;
     for (at, side) in ["front", "back"].into_iter().enumerate() {
-        if cloze && side == "front" {
+        if (kind == "cloze" && side == "front") || (kind == "occlusion" && side == "back") {
             continue;
         }
         let Some(holder) = find::<Element>(form, &["[data-picture=", side, "]"].concat()) else { continue };
@@ -627,16 +692,36 @@ fn save_card(page: &Rc<Page>, form: &Element) {
     let checked = checked(form);
     complain(form, checked.clone().err().map(deck_form::error_text).as_deref());
     let held = pictures(form);
-    let (Ok((front, back)), Some((front_image, back_image))) = (checked, held) else {
-        if let Some(bad) = find::<Element>(form, "[aria-invalid=true], [name=front]") {
+    let heard = deck_sound::values(form);
+    let kind = attr(form, "data-kind");
+    let unlabelled = if kind == "occlusion" { deck_masks::mark(form) } else { None };
+    // The masks are drawn over the front picture: without one there is no card.
+    let unpictured = kind == "occlusion" && held.as_ref().is_some_and(|(front, _)| front.is_null());
+    let ((Ok((front, back)), Some((front_image, back_image))), Ok(heard), false) =
+        ((checked, held), heard.clone(), unpictured)
+    else {
+        let bad = unlabelled
+            .or_else(|| heard.err())
+            .or_else(|| find::<Element>(form, "[aria-invalid=true]"))
+            .or_else(|| find::<Element>(form, "[data-picture=front] [data-act=pick-picture]").filter(|_| unpictured))
+            .or_else(|| find::<Element>(form, "[name=front]"));
+        if let Some(bad) = bad {
             dom::focus(&bad);
         }
         return;
     };
-    let body = json!({
-        "kind": attr(form, "data-kind"), "front": front, "back": back,
+    let mut body = json!({
+        "kind": kind, "front": front, "back": back,
         "frontImage": front_image, "backImage": back_image,
     });
+    if kind == "occlusion" {
+        body["occlusion"] = deck_masks::value(form);
+    }
+    // Only the owner's form has sounds: an editor's says nothing of them, so they stay.
+    if let Some((front_sound, back_sound)) = heard {
+        body["frontSound"] = front_sound;
+        body["backSound"] = back_sound;
+    }
     let id = attr(form, "data-card");
     set_attr(form, "data-busy", Some(""));
     let save = find::<Element>(form, "[type=submit]");
@@ -672,6 +757,8 @@ fn save_card(page: &Rc<Page>, form: &Element) {
                 holder.set_outer_html(&deck_form::picture_field(attr(&holder, "data-picture") == "back", None));
             }
             set_attr(&form, "data-submitted", None);
+            deck_masks::reset(&form);
+            deck_sound::reset(&form);
             if let Some(front) = find::<Element>(&form, "[name=front]") {
                 typed(&form, &front);
                 dom::focus(&front);
@@ -696,16 +783,21 @@ fn edit(page: &Rc<Page>, pressed: &Element) {
         set_attr(child, "hidden", Some(""));
     }
     let uid = ["edit-", &note.id].concat();
+    let (front_sound, back_sound): (Option<Sound>, Option<Sound>) =
+        serde_json::from_str(&attr(&row, "data-sounds")).unwrap_or_default();
     let html = deck_form::form(&deck_form::Form {
         uid: &uid,
         note: Some(&note),
         submit: use_t("study-editor").s("save-card", "Save card"),
-        editor: &page.home(),
-        sounds: false,
+        kind: "",
+        front_sound: front_sound.as_ref(),
+        back_sound: back_sound.as_ref(),
+        sounds: page.holder().is_some_and(|h| h.has_attribute("data-owner")),
     });
     if row.insert_adjacent_html("beforeend", &html).is_err() {
         return;
     }
+    deck_sound::reveal(&row);
     if let Some(front) = find::<Element>(&row, "[name=front]") {
         dom::focus(&front);
     }
@@ -714,6 +806,7 @@ fn edit(page: &Rc<Page>, pressed: &Element) {
 fn cancel(pressed: &Element) {
     let Some(row) = closest(pressed, "li.dk-card") else { return };
     if let Some(form) = find::<Element>(&row, "form") {
+        deck_sound::leaving(&form);
         form.remove();
     }
     for child in (0..row.children().length()).filter_map(|i| row.children().item(i)) {
