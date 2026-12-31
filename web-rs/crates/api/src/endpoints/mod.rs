@@ -21,6 +21,7 @@ mod creator;
 mod discovery;
 mod events;
 mod explore;
+mod feeds;
 mod follows;
 mod friendly;
 mod gifting;
@@ -75,6 +76,7 @@ pub fn all() -> Vec<Endpoint> {
         discovery::endpoints(),
         events::endpoints(),
         explore::endpoints(),
+        feeds::endpoints(),
         follows::endpoints(),
         friendly::endpoints(),
         gifting::endpoints(),
