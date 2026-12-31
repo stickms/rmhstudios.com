@@ -51,6 +51,7 @@ mod admin_uploads;
 mod admin_webhooks;
 mod altair;
 mod arcade;
+mod awards;
 mod battlepass;
 mod bingo;
 mod blog;
@@ -60,10 +61,23 @@ mod build_talk;
 mod builds;
 mod calc;
 mod calls;
+mod canvas;
 mod cards;
+mod census;
+mod challenge;
+mod circle;
 mod cloud_saves;
 mod communities;
+mod communities_admin;
+mod communities_join;
+mod communities_members;
+mod communities_mod;
+mod communities_ownership;
+mod community_goals;
+mod community_guard;
+mod community_pages;
 mod connections;
+mod context_notes;
 mod creations;
 mod creator;
 mod cursed_logic;
@@ -76,22 +90,29 @@ mod doctrine;
 mod dream_rift;
 mod emoji;
 mod engagement;
+mod events;
 mod explore;
 mod feed_controls;
 mod feed_tools;
+mod feeds;
 mod follows;
+mod friendly;
 mod gabriels_horn;
 mod games;
+mod gifting;
 mod groups;
+mod guides;
 mod history;
 mod home;
 mod hunt;
 mod inbox;
+mod jam_entries;
 mod jams;
 mod laundry_sort;
 mod leaderboards;
 mod library;
 mod lights_out;
+mod lists;
 mod marathon_lists;
 mod market;
 pub(crate) mod med;
@@ -112,8 +133,10 @@ mod neon_driftway;
 mod news;
 mod nightrail;
 mod notifications;
+mod office_hours;
 mod outside;
 mod personas;
+mod photo;
 mod planner;
 mod playlists;
 mod post;
@@ -123,19 +146,24 @@ mod post_states;
 mod predictions;
 mod preferences;
 mod profile;
+mod profile_extras;
 mod push;
 mod qotd;
 mod ranked;
+mod read_alongs;
 mod reading;
 mod reading_marking;
 mod recipes;
+mod recurring;
 mod referrals;
 mod reminders;
 mod removal;
 mod removals;
 mod replays;
+mod requests;
 mod research;
 mod review;
+mod reviews;
 mod rmhbox;
 mod rmhcharacters;
 mod rmhmusic;
@@ -151,8 +179,12 @@ mod signal_forge;
 mod sitewide_announcement;
 mod slice_it;
 mod slice_rest;
+mod spaces;
 mod speedrun;
+mod stamps;
 mod streak;
+mod webrings;
+mod when;
 /// Today's featured items, for the wishlist job too.
 pub use shop::featured as daily_featured;
 mod streams;
@@ -261,18 +293,7 @@ const UNPROVEN: &[&str] = &[
     "DELETE /api/rmhmusic/share",
     "DELETE /api/rmhmusic/share/$id",
     "GET /api/jams/$slug",
-    "DELETE /api/jams/$slug",
     "POST /api/jams",
-    "POST /api/jams/$slug/entry",
-    "GET /api/jams/$slug/entries/$entryId/feedback",
-    "GET /api/jams/$slug/entries/$entryId/team",
-    "DELETE /api/jams/$slug/entries/$entryId/team",
-    "POST /api/jams/$slug/feedback/$id/helpful",
-    "DELETE /api/jams/$slug/feedback/$id/helpful",
-    "GET /api/jams/$slug/suggestions",
-    "POST /api/jams/$slug/suggestions",
-    "DELETE /api/jams/$slug/suggestions/$id",
-    "PUT /api/jams/$slug/theme-candidates",
     "GET /api/connections/grids",
     "POST /api/connections/grids",
     "GET /api/connections/grids/$id",
@@ -465,6 +486,37 @@ pub fn all() -> Vec<Endpoint> {
         wheel::endpoints(),
         wrapped::endpoints(),
         wishlist::endpoints(),
+        awards::endpoints(),
+        canvas::endpoints(),
+        census::endpoints(),
+        challenge::endpoints(),
+        circle::endpoints(),
+        communities_admin::endpoints(),
+        communities_join::endpoints(),
+        communities_members::endpoints(),
+        communities_mod::endpoints(),
+        communities_ownership::endpoints(),
+        community_goals::endpoints(),
+        community_pages::endpoints(),
+        context_notes::endpoints(),
+        events::endpoints(),
+        feeds::endpoints(),
+        friendly::endpoints(),
+        gifting::endpoints(),
+        guides::endpoints(),
+        jam_entries::endpoints(),
+        lists::endpoints(),
+        office_hours::endpoints(),
+        photo::endpoints(),
+        profile_extras::endpoints(),
+        read_alongs::endpoints(),
+        recurring::endpoints(),
+        requests::endpoints(),
+        reviews::endpoints(),
+        spaces::endpoints(),
+        stamps::endpoints(),
+        webrings::endpoints(),
+        when::endpoints(),
     ]
     .into_iter()
     .flatten()

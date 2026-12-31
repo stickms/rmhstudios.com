@@ -109,6 +109,11 @@ impl Sql {
     pub async fn one(&self, db: &Db, name: &'static str) -> Result<Option<Row>, Fail> {
         only(name, self.all(db, name).await?)
     }
+
+    /// The same inside a transaction.
+    pub async fn within(&self, tx: &Tx, name: &'static str) -> Result<Vec<Row>, Fail> {
+        tx.all(name, &self.text, &self.args()).await
+    }
 }
 
 /// A moment for a column `with time zone` (the exchange's, and `updatedAt` of Signal Forge's players). An `At` given to one would

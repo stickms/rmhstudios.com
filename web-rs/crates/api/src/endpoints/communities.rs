@@ -253,10 +253,10 @@ async fn community(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
 }
 
 /// Which community's pages, and which one of them.
-struct Pages {
-    community_id: Option<String>,
-    community_slug: Option<String>,
-    slug: Option<String>,
+pub(super) struct Pages {
+    pub(super) community_id: Option<String>,
+    pub(super) community_slug: Option<String>,
+    pub(super) slug: Option<String>,
 }
 
 impl Input for Pages {
@@ -280,16 +280,21 @@ impl Input for Pages {
 }
 
 /// Who the viewer is to one community's wiki, which they may read (`resolveWikiCommunity`, `pageAccess`).
-struct Access {
-    community: String,
-    role: Option<String>,
-    joined_at: Option<At>,
+pub(super) struct Access {
+    pub(super) community: String,
+    pub(super) role: Option<String>,
+    pub(super) joined_at: Option<At>,
     /// Why they can write to none of it, and until when.
-    refusal: Option<(&'static str, Option<At>)>,
+    pub(super) refusal: Option<(&'static str, Option<At>)>,
 }
 
 /// None for a community that is not there and for one the viewer may not read, which nobody is told apart.
-async fn access(app: &App, asked: &Pages, viewer: Option<&str>, is_admin: bool) -> Result<Option<Access>, Fail> {
+pub(super) async fn access(
+    app: &App,
+    asked: &Pages,
+    viewer: Option<&str>,
+    is_admin: bool,
+) -> Result<Option<Access>, Fail> {
     let (column, value) = match (&asked.community_id, &asked.community_slug) {
         (Some(id), _) => ("id", id),
         (None, Some(slug)) => ("slug", slug),
@@ -345,25 +350,25 @@ struct Summary {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Page {
-    id: String,
-    community_id: String,
-    slug: String,
-    title: String,
-    body: String,
-    edit_policy: String,
-    pinned: bool,
-    updated_at: At,
-    can_edit: bool,
-    refusal: Option<&'static str>,
-    refusal_ends_at: Option<At>,
+pub(super) struct Page {
+    pub(super) id: String,
+    pub(super) community_id: String,
+    pub(super) slug: String,
+    pub(super) title: String,
+    pub(super) body: String,
+    pub(super) edit_policy: String,
+    pub(super) pinned: bool,
+    pub(super) updated_at: At,
+    pub(super) can_edit: bool,
+    pub(super) refusal: Option<&'static str>,
+    pub(super) refusal_ends_at: Option<At>,
 }
 
 /// How long somebody must have been a member to be trusted with a page.
 const TRUSTED: i64 = 30 * DAY;
 
 /// Why a page of this policy is not this member's to edit (`refusalReason`). None when it is.
-fn policy_refusal(
+pub(super) fn policy_refusal(
     policy: &str,
     role: Option<&str>,
     joined: Option<At>,
