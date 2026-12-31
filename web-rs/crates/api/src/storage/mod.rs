@@ -30,6 +30,24 @@ const BODY_PATIENCE: Duration = Duration::from_secs(300);
 /// The largest object that is read whole into memory.
 const MOST_WHOLE: usize = 1 << 30;
 
+/// `purgeFromCdn`: has the CDN forget a file that was deleted, where one is set up. A failure is only said.
+pub async fn purge(key: &str) {
+    let set = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
+    let (Some(url), Some(token)) = (set("CDN_PURGE_URL"), set("CDN_PURGE_TOKEN")) else { return };
+    let body = serde_json::json!({ "key": key }).to_string();
+    let request = Request::post(url)
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .body(Full::new(body.into()));
+    let sent = match request {
+        Ok(request) => outbound::send(request, HEAD_PATIENCE).await.map(drop),
+        Err(error) => Err(Fail::broke(error)),
+    };
+    if let Err(error) = sent {
+        eprintln!("[cdn] purge failed for {key}: {error:?}");
+    }
+}
+
 struct S3 {
     /// `https://host[:port]`, without the bucket.
     origin: String,

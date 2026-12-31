@@ -30,6 +30,30 @@ pub fn close_all() {
     ENDING.cancel();
 }
 
+/// A file on its way from the store: `head` has the status and the headers, `Content-Length` among them. It is read
+/// only as fast as the reader takes it, and ends when they leave.
+pub fn file(head: Reply, body: crate::storage::ObjectBody) -> Reply {
+    use http_body_util::BodyExt;
+    match body {
+        crate::storage::ObjectBody::Whole(body) => Reply { body, ..head },
+        crate::storage::ObjectBody::Coming(mut body) => {
+            let (sender, receiver) = mpsc::channel(2);
+            tokio::spawn(async move {
+                // A store that goes quiet, or a reader who takes nothing for this long, ends it.
+                let patience = Duration::from_secs(120);
+                while let Ok(Some(Ok(frame))) = tokio::time::timeout(patience, body.frame()).await {
+                    let Ok(data) = frame.into_data() else { continue };
+                    if !matches!(tokio::time::timeout(patience, sender.send(data)).await, Ok(Ok(()))) {
+                        break;
+                    }
+                }
+            });
+            // Cut short, the length in the head says so: the reader sees a broken transfer and not a whole file.
+            Reply { stream: Some(Stream(Arc::new(Mutex::new(Some(Body(receiver)))))), ..head }
+        }
+    }
+}
+
 /// The writing end.
 #[derive(Clone)]
 pub struct Events {
