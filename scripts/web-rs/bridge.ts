@@ -5,6 +5,7 @@
  *
  * Usage, after `vite build`: pnpm exec tsx scripts/web-rs/bridge.ts [<.output dir>]
  */
+import { INSTRUMENTS } from '../../features/rmexchange/engine/instruments';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -69,13 +70,11 @@ import { COIN_FLOWS, supplyShape } from '@/lib/economy/flows';
 import { isTrackableTitle } from '@/lib/games/route-match';
 import { BUSINESS_IDS } from '@/lib/businesses';
 import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
-import { GAME_SCORE_RULES } from '@/lib/game/registry';
 import { catalogIconPath } from '@/lib/catalog/icons';
 import { iconVariantUrl } from '@/lib/images/icon-variants.gen';
 import { variantUrl } from '@/lib/images/variants.gen';
 import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
 import { BUILTIN_QOTD_PROMPTS } from '@/lib/posts-plus/qotd-builtin';
-import { QUESTS } from '@/lib/quests/catalog';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
 import { METRIC_ALARMS } from '@/lib/ops/alarm-rules';
 import { REPORT_ENTITY_TYPES } from '@/lib/moderation/report-constants';
@@ -83,8 +82,6 @@ import { cardName, SET_SIZE } from '@/lib/cards/cards';
 import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
 import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
 import { resolveEquippedCosmetics } from '@/lib/shop/equipped';
-import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
-import { ERROR_CODES, type ErrorCodeDef } from '@/lib/errors/codes';
 import { ENDPOINTS } from '@/lib/api/registry';
 import { buildOpenApiDocument } from '@/lib/api/openapi';
 import { COMPUTE_PACKS, MAX_PACKS_PER_MONTH } from '@/lib/datacenter/compute';
@@ -93,10 +90,7 @@ import { WEBHOOK_EVENT_NAMES } from '@/lib/webhooks/events';
 import { DEFAULT_STATUS, ERROR_TYPES } from '@/lib/api/errors';
 import { tierMinuteLimit } from '@/lib/api/tier-limits';
 import { listCatalogGames } from '@/lib/api/games-serializers.server';
-import { isTrackableTitle } from '@/lib/games/route-match';
-import { ACHIEVEMENT_GROUP_BY_GAME_ID } from '@/lib/games/achievement-groups';
 import { gameTitleOf } from '@/lib/webhooks/game-events';
-import namespaces from '@/web-rs/crates/ui/namespaces.json';
 
 // tsx compiles a component's JSX to `React.createElement`, which Vite's build would import for it.
 Object.assign(globalThis, { React });
@@ -634,6 +628,7 @@ const bridge = {
     announcements: announcements(),
     postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
+    exchangeInstruments: INSTRUMENTS.map(({ symbol, name, kind }) => ({ symbol, name, kind })),
     alarms: METRIC_ALARMS,
     reportKinds: REPORT_ENTITY_TYPES,
     shop: SHOP_ITEMS,

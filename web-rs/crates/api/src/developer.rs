@@ -152,7 +152,7 @@ struct Responder {
     rate: Vec<(&'static str, String)>,
 }
 
-const CORS: [(&str, &str); 5] = [
+pub(crate) const CORS: [(&str, &str); 5] = [
     ("access-control-allow-origin", "*"),
     ("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS"),
     ("access-control-allow-headers", "Authorization, Content-Type, X-API-Key, Idempotency-Key"),
@@ -293,7 +293,7 @@ where
     endpoint(method, path, move |ctx: Ctx, (): ()| guarded(ctx, options, run.clone())).reads_itself()
 }
 
-async fn guarded<F>(
+pub(crate) async fn guarded<F>(
     mut ctx: Ctx,
     options: Options,
     run: Arc<impl Fn(Dev) -> F + Send + Sync + 'static>,
@@ -618,7 +618,7 @@ fn compact_day(at: At) -> String {
 }
 
 /// `new URL(request.url).pathname` of a path that `paths::find` took.
-fn pathname(path: &str) -> String {
+pub(crate) fn pathname(path: &str) -> String {
     let mut out = String::with_capacity(path.len());
     for byte in path.bytes() {
         if byte <= 0x20 || byte >= 0x7f || b"\"#<>?`{}^".contains(&byte) {
