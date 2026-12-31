@@ -197,9 +197,27 @@ plan for a statement after five runs. Give such rows different moments, or say `
 | `chats.rs`                     | Who may read a conversation, and what is said of it in a list                                |
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
-Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail, streams,
+Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail,
 jobs for the queue, notifications, the developer API's wrapper. Whoever needs one first writes it as strict as Node's, in
 a commit of its own, and tells the others.
+
+### A stream
+
+`stream::open(&ctx, lifetime, |events| async move { … })` is a `Reply` that goes on: Server-Sent Events, or words as a
+model says them. Write an ordinary loop. When the reader leaves, the lifetime ends, their session runs out or the server
+stops, the loop is dropped at whatever it awaits, with all that it listened to: there is no teardown to write. So do not
+do work in it that must be finished; `stream::open_to_the_end` is for that, and there sending says whether anybody
+still reads.
+
+- `events.event(name, data)`, `.json(name, &value)`, `.data(&value)`, `.comment("ping")`, `.raw(text)`. A reader who
+  falls 512 pieces behind is cut off.
+- `ctx.bus.publish(namespace, key, &value).await` and `.subscribe(namespace, key).await` are `createBus`: the channel
+  `rt:{namespace}:{key}`, heard by Node too. **A write that Node's endpoint announces, Rust announces**, or its open
+  pages do not move. Subscribe before reading what the stream starts from, and before asking who may hear it.
+- The reply has the usual headers of a stream; `.header(…)` puts others in their place.
+- Its path ends in `/stream`, or it gets its own place in the check for cases: the comparison of the others cannot wait
+  for it to end. `testing/integration/rust-api-streams.test.ts` opens both and publishes to both.
+- Rate limits are the endpoint's own `checkRateLimit`, so `ctx.limiter.check` inside it (`endpoints/streams.rs`).
 
 ### The crates
 

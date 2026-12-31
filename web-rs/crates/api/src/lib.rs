@@ -2,6 +2,7 @@
 //!
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
+pub mod bus;
 pub mod cache;
 pub mod catalog;
 pub mod chats;
@@ -26,6 +27,7 @@ pub mod ranking;
 pub mod redis;
 pub mod reply;
 pub mod session;
+pub mod stream;
 pub mod valid;
 pub mod visible;
 
@@ -51,6 +53,8 @@ pub struct App {
     /// Reads that may be a moment behind: the replica, where there is one (`dbRead`).
     pub read: db::Db,
     pub redis: Option<Arc<redis::Redis>>,
+    /// The channels of the streams, shared with Node.
+    pub bus: Arc<bus::Bus>,
     pub cache: Arc<cache::Cache>,
     pub limiter: limit::Limiter,
     pub build: Build,
@@ -266,6 +270,7 @@ impl Api {
             micro: Micro::new(std::env::var("API_RESPONSE_CACHE_ENTRIES").ok().as_deref()),
             db,
             read,
+            bus: bus::Bus::new(redis.clone()),
             redis,
             build,
         };
@@ -292,6 +297,7 @@ impl Api {
             redis.start();
         }
         app.cache.start();
+        app.bus.start();
         tokio::spawn(app.db.clone().tidy());
         tokio::spawn(app.read.clone().tidy());
         let (db, read) = (app.db.clone(), app.read.clone());
@@ -346,6 +352,9 @@ impl Api {
         let mut response = Response::new(reply.body);
         *response.status_mut() = reply.status;
         *response.headers_mut() = reply.headers;
+        if let Some(stream) = reply.stream {
+            response.extensions_mut().insert(stream);
+        }
         let headers = response.headers_mut();
         if !headers.contains_key(header::CACHE_CONTROL) {
             let kept = if headers.contains_key(header::ETAG) { "private, no-cache" } else { "private, no-store" };

@@ -75,7 +75,10 @@ impl Site {
             && let Some(found) = api.find(request.method(), request.uri().path())
         {
             return match api.answer(found, request).await {
-                Ok(response) => response.map(|body| Either::Left(Full::new(body))),
+                Ok(mut response) => match site_api::stream::take(&mut response) {
+                    Some(events) => response.map(|_| Either::Right(Either::Right(Late::events(events)))),
+                    None => response.map(|body| Either::Left(Full::new(body))),
+                },
                 Err(nodes) => self.app.send(nodes.map(|()| Either::Left(Full::default()))).await,
             };
         }
@@ -332,6 +335,8 @@ async fn serve(listener: TcpListener, site: Arc<Site>, stop: impl Future<Output 
     }
     drop(listener);
     // A write whose reader has left goes on without a connection, and is waited for too.
+    // A stream would hold its connection for half an hour.
+    site_api::stream::close_all();
     let ended = async {
         connections.shutdown().await;
         site_api::settled().await;

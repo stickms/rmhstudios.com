@@ -15,6 +15,7 @@ fn app() -> Arc<App> {
     Arc::new(App {
         read: db.clone(),
         db,
+        bus: crate::bus::Bus::new(None),
         redis: None,
         cache: cache::Cache::new(None),
         limiter: limit::Limiter::new(None, Some("1")),

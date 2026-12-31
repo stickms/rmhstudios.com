@@ -573,6 +573,7 @@ where
                     status: status.unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
                     headers: HeaderMap::new(),
                     body: body.into(),
+                    stream: None,
                 };
                 return Ok(reply
                     .header(header::CONTENT_TYPE, "application/json")
@@ -632,7 +633,8 @@ where
         let tag = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(Sha1::digest(&reply.body));
         let tag = format!("W/\"{tag}\"");
         if header(&headers, "if-none-match").is_some_and(|known| matches(&known, &tag)) {
-            reply = Reply { status: StatusCode::NOT_MODIFIED, headers: HeaderMap::new(), body: Bytes::new() };
+            reply =
+                Reply { status: StatusCode::NOT_MODIFIED, headers: HeaderMap::new(), body: Bytes::new(), stream: None };
         }
         reply = reply.header(header::ETAG, &tag);
     }
@@ -751,6 +753,7 @@ impl Micro {
     fn may_keep(reply: &Reply) -> bool {
         reply.status == StatusCode::OK
             && reply.body.len() <= 64 * 1024
+            && reply.stream.is_none()
             && !reply.headers.contains_key(header::SET_COOKIE)
             && !reply.headers.contains_key(header::CONTENT_ENCODING)
     }
