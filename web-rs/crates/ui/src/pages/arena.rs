@@ -1369,10 +1369,10 @@ pub(super) fn wager_asks(address: &Address) -> Vec<String> {
 
 pub(super) fn wager_page(_: &Address, answers: &Answers) -> Option<Drawn> {
     let viewer = viewer();
-    if viewer.user.is_some() {
-        if let Some(until) = exclusion::until(answers, 1)? {
-            return excluded_match(until);
-        }
+    if viewer.user.is_some()
+        && let Some(until) = exclusion::until(answers, 1)?
+    {
+        return excluded_match(until);
     }
     let t = use_t("c-wager");
     let found: Said<One> = answers.said(0)?;
