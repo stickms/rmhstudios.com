@@ -913,6 +913,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   it('keeps the required check’s job id, and asks for writes only at job level', () => {
     expect(Object.keys(candidate.jobs)).toEqual([
       'seed',
+      'prebuild',
       'build',
       'build-local',
       'test',
@@ -1419,7 +1420,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       Object.entries(candidate.jobs)
         .filter(([, job]) => hasWrite(job.permissions, 'packages'))
         .map(([id]) => id),
-    ).toEqual(['build', 'tree-tags']);
+    ).toEqual(['prebuild', 'build', 'tree-tags']);
   });
 
   it('tags the tree only after the required check passed, in a job without a checkout or repository code', () => {
@@ -1574,6 +1575,7 @@ describe('no pull_request job that runs dependency code can write packages or st
     expect(writers.sort()).toEqual([
       'candidate-image.yml:build',
       'candidate-image.yml:candidate-image',
+      'candidate-image.yml:prebuild',
       'candidate-image.yml:tree-tags',
       'web-ci.yml:go-credit',
       'web-ci.yml:required-checks',
@@ -1617,7 +1619,11 @@ describe('no pull_request job that runs dependency code can write packages or st
         guarded.push(`${file}:${id}`);
       }
     }
-    expect(guarded.sort()).toEqual(['candidate-image.yml:build', 'senior-review.yml:senior-swe-review']);
+    expect(guarded.sort()).toEqual([
+      'candidate-image.yml:build',
+      'candidate-image.yml:prebuild',
+      'senior-review.yml:senior-swe-review',
+    ]);
   });
 
   // A freshly published release (a hijacked action tag, a malicious npm or Go patch) is not proposed the day it
