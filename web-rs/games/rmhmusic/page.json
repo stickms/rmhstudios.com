@@ -1,0 +1,42 @@
+{
+  "app": {
+    "path": "/rmhmusic",
+    "namespaces": [
+      "c-rmhmusic",
+      "c-ui",
+      "music-history",
+      "music-rhythms",
+      "c-moderation",
+      "my-reports",
+      "bass-clef",
+      "music-scales",
+      "music-chords"
+    ]
+  },
+  "members": true,
+  "chunk": "js/files.ts",
+  "most": 480,
+  "pages": [
+    { "path": "/rmhmusic" },
+    { "path": "/rmhmusic/lesson/$lessonId", "noindex": "RMHMusic Lesson" },
+    { "path": "/rmhmusic/today", "noindex": "RMHMusic Today" },
+    { "path": "/rmhmusic/insights", "noindex": "RMHMusic Insights" },
+    { "path": "/rmhmusic/history", "noindex": "RMHMusic Practice history" },
+    { "path": "/rmhmusic/credits", "noindex": "RMHMusic Sound credits" },
+    { "path": "/rmhmusic/practice", "noindex": "RMHMusic Practice" },
+    { "path": "/rmhmusic/tuner", "noindex": "RMHMusic Tuner" },
+    { "path": "/rmhmusic/songs", "noindex": "RMHMusic Songs" },
+    { "path": "/rmhmusic/songs/import", "noindex": "RMHMusic Import Sheet Music" },
+    { "path": "/rmhmusic/songs/transcribe", "noindex": "RMHMusic Transcribe" },
+    { "path": "/rmhmusic/songs/new", "noindex": "RMHMusic New Song" },
+    { "path": "/rmhmusic/songs/$songId", "noindex": "RMHMusic Song" },
+    { "path": "/rmhmusic/songs/$songId/edit", "noindex": "RMHMusic Edit Song" },
+    { "path": "/rmhmusic/sprint", "noindex": "RMHMusic Sight reading" },
+    { "path": "/rmhmusic/daily", "noindex": "RMHMusic Daily board" },
+    { "path": "/rmhmusic/friends", "noindex": "RMHMusic Friends and sharing" },
+    { "path": "/rmhmusic/r/$token", "members": false, "share": true }
+  ],
+  "ground": "var(--play-ground, #f6f0e1)",
+  "ink": "var(--play-ink, #1a2747)",
+  "fonts": ["IMFellEnglish-Regular", "neue-montreal-latin-400-normal"]
+}

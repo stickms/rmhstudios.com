@@ -90,9 +90,10 @@ export const useGlobeSetRaceStore = create<GlobeSetRaceStore>((set) => ({
       selfId,
     }),
   setLobby: (lobby) =>
-    set({
-      lobby,
-    }),
+    set(
+      // A rematch puts the room back to waiting: the last round's screens go with it.
+      lobby?.phase === 'waiting' ? { ...EMPTY_ROUND, lobby } : { lobby },
+    ),
   setBrowse: (browse) =>
     set({
       browse,

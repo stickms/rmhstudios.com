@@ -11,6 +11,8 @@ import { localizedPaths } from '@/lib/i18n/localized-paths';
 import { URL_LOCALES } from '@/lib/i18n/url-locale';
 import { ICONS_FILE, renderIcons } from '@/scripts/web-rs/icons.mjs';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
+import { LEGACY_REDIRECTS as DEEPLINK_REDIRECTS } from '@/lib/deeplink/site';
+import { LEGACY_REDIRECTS } from '@/lib/route/legacy-redirects';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const UI = join(ROOT, 'web-rs/crates/ui/src');
@@ -39,9 +41,10 @@ const STRING = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
 /** Every `t.s("key", "English")`, `.with(…)` and `.count("key", "one", "other", n)`, with the namespace of its `t`. */
 function calls({ file, code }: { file: string; code: string }) {
   const found: { at: string; namespaces: string[]; key: string; english: string }[] = [];
-  // `pages/tool_forms/` write with the `Form` of `pages/tool.rs`, whose `t` is the toolbox's.
+  // `pages/tool_forms/` write with the `Form` of `pages/tool.rs`, and the tools in the browser are handed the `t` of
+  // their page: the toolbox's, unless a file asks for another besides.
   const own = [...code.matchAll(/use_t\("([\w-]+)"\)/g)].map((m) => m[1]!);
-  const names = [...new Set(file.startsWith('pages/tool_forms/') ? ['toolbox', ...own] : own)];
+  const names = [...new Set(/^(pages\/tool_forms|browser\/toolbox)\//.test(file) ? ['toolbox', ...own] : own)];
   const pattern = new RegExp(String.raw`\.(s|with|count)\(\s*(${STRING}),\s*(${STRING})(?:,\s*(${STRING}))?`, 'g');
   for (const [, kind, key, first, second] of code.matchAll(pattern)) {
     const at = `${file} ${key}`;
@@ -136,7 +139,7 @@ describe('the Rust pages', () => {
     );
     expect(files).toContain('components/explore/nebula/nebula.css');
     const [image, ci] = [read('Dockerfile'), read('.github/workflows/ci-checks.yml')];
-    const copies = image.split('\n').filter((line) => /^COPY (components|lib|data)\//.test(line));
+    const copies = image.split('\n').filter((line) => /^COPY (app|components|lib|data)\//.test(line));
     expect(files.filter((path) => !copies.some((line) => line.split(' ').includes(path)))).toEqual([]);
     expect(files.filter((path) => !ci.includes(`\n            /${path}\n`))).toEqual([]);
     // The two stages that compile the pages take them on from the stage that copied them.
@@ -145,5 +148,20 @@ describe('the Rust pages', () => {
       const body = image.split(new RegExp(`^FROM \\S+ AS ${stage}$`, 'm'))[1]!.split(/^FROM /m)[0]!;
       expect(folders.filter((folder) => !body.includes(`COPY --from=rust-planner /src/${folder} `))).toEqual([]);
     }
+  });
+
+  it('send old addresses where React sends them', () => {
+    const rust = read('web-rs/crates/ui/src/pages/moved.rs');
+    const table = (name: string) =>
+      Object.fromEntries(
+        [
+          ...rust
+            .split(`const ${name}:`)[1]!
+            .split('];')[0]!
+            .matchAll(/\("([^"]+)", "([^"]+)"\)/g),
+        ].map((m) => [m[1], m[2]]),
+      );
+    expect(table('MOVED')).toEqual(LEGACY_REDIRECTS);
+    expect(table('DEEPLINK')).toEqual(DEEPLINK_REDIRECTS);
   });
 });

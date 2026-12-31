@@ -8,6 +8,7 @@
 //   … --browser firefox                             # one browser; both by default
 //   … --page /news                                  # one page
 //   … --member                                     # signed in
+//   … --part 1/3                                   # a third of the pages, to run three at once
 //   CHROMIUM_PATH=… FIREFOX_PATH=…                  # a specific browser
 //
 // The pages come from web-rs/crates/ui/src/pages/mod.rs, so a page is covered as soon as it is in PAGES. One with a part
@@ -32,12 +33,26 @@ import playwright from 'playwright';
 import { darken } from './darken.mjs';
 
 const { values: args } = parseArgs({
-  options: { browser: { type: 'string' }, page: { type: 'string' }, member: { type: 'boolean' } },
+  options: {
+    browser: { type: 'string' },
+    page: { type: 'string' },
+    part: { type: 'string' },
+    member: { type: 'boolean' },
+  },
 });
 const BASE = (process.env.BASE_URL ?? 'http://localhost:7005').replace(/\/$/, '');
-const EXECUTABLE = { chromium: process.env.CHROMIUM_PATH, firefox: process.env.FIREFOX_PATH };
+const EXECUTABLE = {
+  chromium: process.env.CHROMIUM_PATH,
+  firefox: process.env.FIREFOX_PATH,
+};
 const VIEWS = [
-  { name: '1280 Night', width: 1280, height: 800, style: 'graphite', dark: true },
+  {
+    name: '1280 Night',
+    width: 1280,
+    height: 800,
+    style: 'graphite',
+    dark: true,
+  },
   { name: '390 Day', width: 390, height: 844, style: 'daylight', dark: false },
 ];
 /** Bought themes as their owners have them on: a dark one, a light one and one on black. */
@@ -52,9 +67,10 @@ const LANES = 4;
 const [source] = readFileSync(new URL('../../web-rs/crates/ui/src/pages/mod.rs', import.meta.url), 'utf8').split(
   'pub static PARTS',
 );
-const all = [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)].map(
-  ([, page]) => /path: "([^"]+)"/.exec(page)[1],
-);
+// An admin's pages are drawn for an admin alone, which nobody here is: `admin-desk.mjs` opens them.
+const all = [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
+  .filter(([, page]) => !page.includes('..admin::ADMIN'))
+  .map(([, page]) => /path: "([^"]+)"/.exec(page)[1]);
 /** Pages still behind WEB_RS_UNFINISHED=1, or for a member not drawn yet: React may answer these. */
 const UNFINISHED = new Set(
   [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
@@ -76,17 +92,32 @@ const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
 )[1];
 /** A tab that is a page of its own to look at. */
 const TABS = ['/messages?tab=notifications'];
-const paths = args.page ? [args.page] : [...all, ...TABS];
+/** `--part 2/3`: every third page, from the second. Several can run at once. */
+const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
+const paths = args.page ? [args.page] : [...all, ...TABS].filter((_, i) => i % parts === part - 1);
 /** A page that needs a query to be one. */
 const QUERY = {
   '/out': '?url=https%3A%2F%2Fexample.com%2F',
 };
+/** A member opening these is sent on at once, as React sends them: there is nothing of theirs to look at. */
+const SENDS_ON = ['/login', '/account/connect'];
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {
+  '/library/albums/:albumId': '/library?view=albums',
+  '/blog/:slug': '/library',
   '/tag/:tag': '/',
   '/u/:userid/post/:postid': '/',
   '/c/:slug': '/communities',
+  '/jams/:slug': '/jams',
+  '/lights-out/b/:id': '/lights-out/boards',
+  '/wager/:id': '/compete?tab=wagers',
+  '/tournaments/:id': '/compete?tab=tournaments',
   '/store/:userid': '/store?tab=market',
+  '/lists/:id': '/feeds?tab=lists',
+  '/connections/u/:id': '/connections/mine',
+  '/spaces/:id': '/communities?tab=spaces',
+  '/builds/:slug': '/create/builds',
+  '/rmexchange/trade/:id': '/',
 };
 
 /**
@@ -98,17 +129,26 @@ const OUTSIDE =
 
 /** A member of this site's own database, made on the first run: one for each edition, since a theme is the account's. */
 async function signIn(who) {
-  const account = { name: `Rust ${who}`, email: `rust-${who}@example.test`, password: 'rust-pages-local-only' };
+  const account = {
+    name: `Rust ${who}`,
+    email: `rust-${who}@example.test`,
+    password: 'rust-pages-local-only',
+  };
   // Not `fetch`: Node's says what kind of request it is, and the site then asks for a browser's origin.
   const site = await playwright.request.newContext();
   try {
     for (const way of ['sign-up', 'sign-in']) {
-      const answer = await site.post(`${BASE}/api/auth/${way}/email`, { data: account });
+      const answer = await site.post(`${BASE}/api/auth/${way}/email`, {
+        data: account,
+      });
       const { cookies } = await site.storageState();
       if (!answer.ok() || !cookies.length) continue;
       // Whatever an earlier visit left on the account, this one is in its own edition.
       const style = who === 'daylight' ? 'default' : who;
-      await site.put(`${BASE}/api/preferences/appearance`, { data: { style }, headers: { origin: BASE } });
+      await site.put(`${BASE}/api/preferences/appearance`, {
+        data: { style },
+        headers: { origin: BASE },
+      });
       return cookies;
     }
   } finally {
@@ -128,10 +168,19 @@ async function open(browser, view, answered = true) {
   const cookies = { 'rmh-style': view.style, 'rmh-lang': 'en' };
   await context.addCookies([
     ...(sessions.get(view.style) ?? []),
-    ...Object.entries(cookies).map(([name, value]) => ({ name, value, url: BASE })),
+    ...Object.entries(cookies).map(([name, value]) => ({
+      name,
+      value,
+      url: BASE,
+    })),
   ]);
   // A returning visitor: the theme set, the language question, the welcome tour and the release notes seen, and the cookie notice answered.
-  const stored = { 'rmh-style': view.style, 'rmh-lang-picked-v1': '1', 'rmh-welcome-seen-v1': '1', [NOTES_SEEN]: '1' };
+  const stored = {
+    'rmh-style': view.style,
+    'rmh-lang-picked-v1': '1',
+    'rmh-welcome-seen-v1': '1',
+    [NOTES_SEEN]: '1',
+  };
   if (answered) stored['rmh-cookie-consent'] = 'essential';
   await context.addInitScript((entries) => {
     for (const [key, value] of entries) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
@@ -153,6 +202,7 @@ async function open(browser, view, answered = true) {
 
 /** What is wrong with a page, or null when there is nothing here to open. */
 async function check(browser, path, view) {
+  if (args.member && SENDS_ON.includes(path)) return null;
   const { context, page, wrong } = await open(browser, view);
   try {
     const parent = PARENT[path] ?? (path.replace(/\/:.*$/, '') || '/');
@@ -176,7 +226,7 @@ async function check(browser, path, view) {
       return UNFINISHED.has(path) ? null : [`${answer.status()}, not drawn by Rust`];
     if (answer.status() !== 200) wrong.push(`answered ${answer.status()}`);
     await page.waitForLoadState('load');
-    if (args.member && !(await page.locator('.site-shell[data-member]').count())) wrong.push('drawn for a visitor');
+    if (args.member && !(await page.locator('.site-shell[data-member], [data-arcade][data-member]').count())) wrong.push('drawn for a visitor');
 
     const seen = await page.evaluate(async (themes) => {
       await document.fonts.ready;
@@ -211,7 +261,14 @@ async function check(browser, path, view) {
                 .map(([name, tone, ratio]) => `${name} on ground${tone} is ${ratio.toFixed(2)}:1${where}`),
             );
       const faint = pale('');
-      const ground = [document.body, document.documentElement].map((el) => luma(getComputedStyle(el).backgroundColor));
+      // The page's own ground: the body has the sky's colour while Explore's first screen is in sight (`--bar`).
+      const behind = document.createElement('i');
+      behind.style.backgroundColor = 'var(--ground)';
+      document.body.append(behind);
+      const ground = [behind, document.body, document.documentElement].map((el) =>
+        luma(getComputedStyle(el).backgroundColor),
+      );
+      behind.remove();
       const html = document.documentElement;
       const night = html.classList.contains('style-graphite');
       const [mine, worn] = [html.getAttribute('style'), html.getAttribute('data-user-theme')];
@@ -253,12 +310,16 @@ async function check(browser, path, view) {
     const scripted = await page.locator('script[type="module"][src*="/rs/"]').count();
 
     // The script starts when the page is idle, so the first press can come before it.
-    const wide = scripted && (view.width > 1000 || seen.ownFrame);
+    // A chat takes the docked globe off a phone (`data-shell-globe="off"`): there the key is what answers.
+    const undocked = await page.locator('[data-shell-globe="off"]').count();
+    const wide = scripted && (view.width > 1000 || seen.ownFrame || undocked > 0);
     const globe = page.locator('[data-globe-button]').first();
     const palette = page.locator('[role="dialog"] input').first();
     // A wide window's globe is always out: it is there once the planet has taken it over.
     const always = !scripted && view.width > 1000 && !seen.ownFrame;
-    const press = () => (always ? null : wide ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
+    // A page whose foot is a field takes the globe off a phone: its palette answers the key instead.
+    const keys = wide || (!always && !(await globe.isVisible()));
+    const press = () => (always ? null : keys ? page.keyboard.press('Control+k') : globe.click({ timeout: 1500 }));
     const isOpen = async () =>
       always
         ? await page.evaluate(() => {
@@ -271,7 +332,7 @@ async function check(browser, path, view) {
               document.querySelector('.globe-nav__still svg')?.checkVisibility(),
             );
           })
-        : wide
+        : keys
           ? palette.isVisible()
           : (await globe.getAttribute('aria-expanded')) === 'true';
     const becomes = async (state) => {
@@ -287,7 +348,10 @@ async function check(browser, path, view) {
       await press()?.catch(() => {});
       on = await becomes(true);
     }
-    if (!on) wrong.push(`${wide ? 'Ctrl+K opened no palette' : 'the globe did not open'}: is the page script running?`);
+    // /share opens the composer over the page: the script runs, and the globe and the palette are rightly shut out.
+    const covered = !on && (await page.locator('dialog[open], [role=dialog]:visible').count()) > 0;
+    if (!on && !covered)
+      wrong.push(`${wide ? 'Ctrl+K opened no palette' : 'the globe did not open'}: is the page script running?`);
     else if (!always) {
       await page.keyboard.press('Escape');
       if (!(await becomes(false))) wrong.push('Escape did not close it');
@@ -378,12 +442,13 @@ const STORIES = {
       await page.goto(`${BASE}/predictions`);
       await page.waitForFunction(() => document.documentElement.classList.contains('style-graphite')).catch(() => {});
       await story('after it came', true);
+      // A page's script is let in before the page is left: Firefox reports one that is cut off as an error.
+      await page.waitForLoadState('networkidle').catch(() => {});
       // From the first paint on the next page, so there is nothing left to darken.
       await page.goto(`${BASE}/library`, { waitUntil: 'commit' });
       await page.waitForSelector('h1');
       await story('on the next page', true);
-      // Its script is let in before it is left: Firefox reports one that is cut off as an error.
-      await page.waitForTimeout(1500);
+      await page.waitForLoadState('networkidle').catch(() => {});
       // Day by hand is Day, and as we drew it.
       await page.evaluate(() => localStorage.setItem('rmh-appearance-night', String(-Date.now() - 6e4)));
       await page.goto(`${BASE}/library`);
@@ -409,7 +474,11 @@ const STORIES = {
       await page.goBack({ waitUntil: 'commit' });
       await page.waitForURL('**/services', { waitUntil: 'commit' });
       // The page that is left goes first, and the one before it comes then.
-      await page.waitForFunction((was) => document.title === was, title, { timeout: 3000 }).catch(() => {});
+      await page
+        .waitForFunction((was) => document.title === was, title, {
+          timeout: 3000,
+        })
+        .catch(() => {});
       if ((await page.title()) !== title) wrong.push(`the title is now ${await page.title()}`);
       return wrong;
     } finally {

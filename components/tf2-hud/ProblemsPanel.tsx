@@ -21,7 +21,7 @@ const TONE: Record<Severity, string> = {
 
 export default function ProblemsPanel() {
   const { t } = useTranslation('c-tf2-hud');
-  const { issues, counts, scopeAll, setScopeAll } = useValidationContext();
+  const { issues, counts, scopeAll, setScopeAll, loading, unread } = useValidationContext();
   const jump = useEditor((s) => s.jump);
   const askAssistant = useEditor((s) => s.askAssistant);
   const [showInfo, setShowInfo] = useState(false);
@@ -56,12 +56,25 @@ export default function ProblemsPanel() {
         </label>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {list.length === 0 ? (
+        {unread && !loading ? (
+          <p role="status" className="border-b border-app-border px-3 py-2 text-xs text-app-warning">
+            {t('files-unread', {
+              defaultValue_one: '{{count}} file could not be loaded and was not checked.',
+              defaultValue_other: '{{count}} files could not be loaded and were not checked.',
+              count: unread,
+            })}
+          </p>
+        ) : null}
+        {loading && list.length === 0 ? (
+          <EmptyNote>{t('loading', { defaultValue: 'Loading…' })}</EmptyNote>
+        ) : list.length === 0 ? (
+          !unread && (
           <EmptyNote>
             {scopeAll
               ? t('all-clear-all', { defaultValue: 'No problems found in any file.' })
               : t('all-clear', { defaultValue: 'No problems in your changed files.' })}
           </EmptyNote>
+          )
         ) : (
           <ul>
             {list.map((i) => {

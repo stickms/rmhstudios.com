@@ -46,19 +46,33 @@ const QUICK = args.includes('--quick');
 const STRICT = Boolean(process.env.CI || process.env.WEB_RS_STRICT);
 if (QUICK && STRICT) throw new Error('--quick is not for what ships');
 const PROFILE = QUICK ? 'browser-quick' : 'browser';
-const all = readdirSync(join(WORKSPACE, 'games')).filter((id) =>
-  existsSync(join(WORKSPACE, 'games', id, 'page.json')),
-);
+const all = readdirSync(join(WORKSPACE, 'games')).filter((id) => existsSync(join(WORKSPACE, 'games', id, 'page.json')));
 const wanted = args.filter((arg) => !arg.startsWith('--'));
 const unknown = wanted.filter((id) => !all.includes(id));
 if (unknown.length) throw new Error(`no such game: ${unknown.join(', ')}`);
-const ids = wanted.length ? wanted : all;
+/** Every address of it waits, so React has it (scripts/web-rs/play.ts): it is built only when it is named. */
+const waits = (id) => {
+  const { pages } = JSON.parse(readFileSync(join(WORKSPACE, 'games', id, 'page.json'), 'utf8'));
+  return Boolean(pages?.length) && pages.every((page) => page.waits);
+};
+const over = [];
+const ids = wanted.length ? wanted : all.filter((id) => !waits(id));
 
 /** A folder of its own: the site's part is built with other flags, and one build would undo the other's. */
 const built = join(process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target'), 'games');
 const env = { ...process.env, CARGO_TARGET_DIR: built };
-const run = (command, with_) => execFileSync(command, with_, { cwd: WORKSPACE, env, stdio: ['ignore', 'inherit', 'inherit'] });
-run('cargo', ['build', '--locked', '--lib', '--profile', PROFILE, '--target', TARGET, ...ids.flatMap((id) => ['-p', id])]);
+const run = (command, with_) =>
+  execFileSync(command, with_, { cwd: WORKSPACE, env, stdio: ['ignore', 'inherit', 'inherit'] });
+run('cargo', [
+  'build',
+  '--locked',
+  '--lib',
+  '--profile',
+  PROFILE,
+  '--target',
+  TARGET,
+  ...ids.flatMap((id) => ['-p', id]),
+]);
 
 mkdirSync(out, { recursive: true });
 const list = join(out, 'games.json');
@@ -98,14 +112,19 @@ try {
       .replace(/^\s*(?:\/\/.*|\/\*\*[\s\S]*?\*\/)\n/gm, '');
     const jsName = write('js', Buffer.from(`${glue}\n${START}`));
     for (const old of Object.values(entries[id] ?? {}))
-      if (![wasmName, jsName].includes(old)) for (const end of ['', '.br']) rmSync(join(out, old + end), { force: true });
+      if (![wasmName, jsName].includes(old))
+        for (const end of ['', '.br']) rmSync(join(out, old + end), { force: true });
     entries[id] = { js: jsName, wasm: wasmName };
     const { most = MOST_KB } = JSON.parse(readFileSync(join(WORKSPACE, 'games', id, 'page.json'), 'utf8'));
-    console.log(`[games] ${id}: ${(bytes.length / 1024).toFixed(0)} KB, ${total.toFixed(1)} KB compressed with its script`);
-    if (!QUICK && total > most) throw new Error(`${id} is ${total.toFixed(0)} KB compressed, over ${most} KB`);
+    console.log(
+      `[games] ${id}: ${(bytes.length / 1024).toFixed(0)} KB, ${total.toFixed(1)} KB compressed with its script`,
+    );
+    if (!QUICK && total > most) over.push(`${id} is ${total.toFixed(0)} KB compressed, over ${most} KB`);
   }
   for (const id of Object.keys(entries)) if (!all.includes(id)) delete entries[id];
   writeFileSync(list, JSON.stringify(entries));
+  // All of them at once: a build takes minutes.
+  if (over.length) throw new Error(over.join('\n'));
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

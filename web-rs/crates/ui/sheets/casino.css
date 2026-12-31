@@ -1,0 +1,187 @@
+
+/* The coin games (?tab=games): the departures board's dark face as a table, one large number on it in split flaps (the
+   pot, the winning number, the seconds to bet), and the counter beside it. References as above. */
+.cs{min-width:0;margin-bottom:1rem}
+.cs p,.cs h2,.cs h3{margin:0}
+.cs ul,.cs ol{list-style:none;margin:0;padding:0}
+.cs button:not(:disabled){cursor:pointer}
+.cs button:disabled{opacity:.55}
+.cs [data-slot=button]{min-height:44px}
+.cs{--cs-good:var(--site-success);--cs-bad:var(--site-danger);--cs-lit:var(--site-text);--cs-blue:var(--site-text)}
+.cs-felt,.cs-stage{--cs-good:oklch(.84 .17 152);--cs-bad:oklch(.8 .14 25);--cs-lit:var(--dep-lamp);--cs-blue:oklch(.82 .1 255);--cs-dim:var(--dep-dim);background:var(--dep-board);color:var(--dep-ink);border-radius:var(--site-radius-lg,var(--site-radius));min-width:0}
+.cs-felt :focus-visible,.cs-stage :focus-visible{outline:2px solid var(--dep-lamp);outline-offset:2px}
+.cs-dim{color:var(--cs-dim,var(--site-text-muted));font-size:13px}
+.cs-good{color:var(--cs-good)}.cs-bad{color:var(--cs-bad)}.cs-lit{color:var(--cs-lit)}.cs-blue{color:var(--cs-blue)}
+.cs-said{font-size:14px;text-align:center;overflow-wrap:anywhere}
+.cs-wait{display:grid;place-items:center;min-height:28rem;text-align:center}
+.cs-verdict{font-family:var(--site-font-display);font-size:clamp(1.6rem,6cqi,3rem);font-weight:700;text-align:center;line-height:1.15}
+.cs-badge{display:inline-block;padding:.05rem .45rem;border:1px solid currentColor;border-radius:999px;corner-shape:round;font-size:12px;font-weight:700}
+.cs-name{font-weight:650;overflow-wrap:anywhere}
+.cs-sum{display:inline-flex;align-items:center;gap:.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+.cs-sum::before{content:"";width:.7em;height:.7em;border-radius:50%;corner-shape:round;background:#f5a623;border:1px solid #d4920b}
+
+.cs-head{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;margin-bottom:.75rem}
+.cs-head h2{flex:1 1 8rem;min-width:0;font-family:var(--site-font-display);font-size:clamp(1.3rem,4cqi,2rem);font-weight:620;overflow-wrap:anywhere}
+.cs-invite{display:inline-flex;align-items:center;gap:.4rem}
+.cs-invite b{font-family:var(--site-font-mono,monospace);letter-spacing:.1em}
+.cs .cs-square{width:44px;flex:none;padding-inline:0}
+.cs-back{display:inline-block}[dir=rtl] .cs-back{scale:-1 1}
+.cs-link{display:inline-flex;align-items:center;gap:.35rem;font-size:13px}
+.cs-link::before{content:"";width:.7rem;height:.7rem;border-radius:50%;corner-shape:round;background:var(--site-success)}
+.cs-link--off::before{background:transparent;border:2px solid var(--site-danger)}
+
+.cs-play{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);align-items:start}
+@container (min-width:820px){.cs-play,.cs-plinko{grid-template-columns:minmax(0,1fr) 20rem}}
+.cs-felt{display:flex;flex-direction:column;align-items:stretch;gap:1rem;padding:1.25rem clamp(.6rem,3cqi,1.5rem)}
+.cs-side{display:flex;flex-direction:column;gap:.75rem;min-width:0;padding:1rem;border:1px solid var(--site-border);border-radius:var(--site-radius-lg,var(--site-radius));background:var(--site-surface)}
+.cs-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.cs-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.cs-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.cs-two>*,.cs-three>*,.cs-four>*{min-width:0;padding-inline:.35rem}
+.cs-wrap{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.35rem}
+.cs-line{display:flex;gap:.5rem;align-items:stretch}
+.cs-line input{flex:1;min-width:0}
+.cs .cs-grow{flex:1}
+.cs-field{display:flex;flex-direction:column;gap:.25rem;min-width:0}
+
+.cs-closes{display:flex;flex-direction:column;align-items:center;gap:.25rem;font-size:14px}
+.cs-big{font-size:3rem}
+.cs-huge{font-size:clamp(3.5rem,15cqi,8rem)}
+.cs-pot{display:flex;flex-direction:column;align-items:center;gap:.35rem}
+.cs-ball-red .dep-flap{background:var(--casino-red);color:var(--casino-ink)}
+.cs-ball-green .dep-flap{background:var(--casino-green);color:var(--casino-ink)}
+.cs-closes.cs-low{color:var(--cs-bad);font-weight:700;text-decoration:underline}
+.cs-clock{padding:.05rem .4rem;border:1px solid currentColor;border-radius:999px;corner-shape:round;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr}
+.cs-clock.cs-low{color:var(--cs-bad);border-width:3px;animation:cs-pulse 1s ease-in-out infinite}
+@keyframes cs-pulse{50%{opacity:.55}}
+
+/* Cards turn over once, when they are first laid. */
+.cs-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem;direction:ltr}
+.cs-card{width:2.75rem;height:3.9rem;flex:none;perspective:600px;font-size:1rem}
+.cs-card--sm{width:2.1rem;height:2.95rem;font-size:.82rem}
+.cs-card__in{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(180deg);animation:cs-flip .6s ease-out var(--d,0ms) backwards}
+@keyframes cs-flip{from{transform:rotateY(0)}}
+.cs-card__back,.cs-card__face{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;border-radius:var(--site-radius-sm,6px);corner-shape:round;border:1px solid var(--casino-card-edge);box-sizing:border-box;line-height:1.1}
+.cs-card__back{background:var(--casino-card-back) repeating-linear-gradient(45deg,transparent 0 4px,oklch(1 0 0/.16) 4px 6px)}
+.cs-card__in>span{position:absolute;inset:0;backface-visibility:hidden}
+.cs-card__face{transform:rotateY(180deg);background:var(--casino-card);color:var(--casino-card-ink)}
+.cs-card__face[data-red]{color:var(--casino-card-red)}
+.cs-card__face i{font-style:normal;font-size:1.15em}
+.cs-after{animation:cs-seen .25s var(--d,0ms) backwards}
+@keyframes cs-seen{from{opacity:0}}
+.cs-value{min-height:1.2em;font-variant-numeric:tabular-nums;font-size:13px}
+.cs-point{font-family:var(--site-font-display);font-size:2.5rem;font-weight:700;line-height:1}
+
+.cs-bank{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;min-height:6rem}
+.cs-duel{flex-direction:row;align-items:flex-start;gap:clamp(.5rem,4cqi,2.5rem)}
+.cs-side-hand{display:flex;flex:1;flex-direction:column;align-items:center;gap:.4rem;min-width:0}
+.cs-duel>.cs-dim{align-self:center}
+.cs-seats{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
+.cs-seat{display:flex;flex-direction:column;align-items:center;gap:.35rem;min-width:6.5rem;max-width:100%;padding:.6rem;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:var(--site-radius)}
+.cs-seat[data-me]{background:var(--dep-tile)}
+.cs-seat[data-turn]{border:3px solid var(--dep-lamp);padding:calc(.6rem - 2px)}
+.cs-seat[data-out] .cs-cards{opacity:.45}
+.cs-who{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.3rem;font-size:13px}
+.cs-seat[data-me] .cs-name{color:var(--cs-lit)}
+.cs-face{width:1.1rem;height:1.1rem;border-radius:50%;corner-shape:round;object-fit:cover}
+.cs-hand{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.2rem;border-radius:var(--site-radius-sm,6px)}
+.cs-hand[data-active]{outline:2px dashed var(--dep-lamp)}
+.cs-paid{animation:cs-pop .4s var(--ease-smooth)}
+@keyframes cs-pop{from{transform:translateY(.6rem);opacity:0}}
+.cs-results{text-align:center;font-size:14px}
+
+.cs-lobby,.cs-door{display:flex;flex-direction:column;gap:.75rem;width:100%;max-width:40rem;margin-inline:auto}
+.cs-lobby .cs-head{margin:0}
+.cs-code{font-family:var(--site-font-mono,monospace);text-transform:uppercase}
+.cs-create{display:flex;flex-direction:column;gap:.6rem}
+.cs-rows li{border-bottom:1px solid var(--site-border)}
+.cs-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;min-height:56px;padding:.6rem .25rem;text-align:start;background:none;border:0;color:inherit}
+.cs-row>*{display:flex;min-width:0}
+.cs-row>:first-child{flex-direction:column;gap:.15rem}
+.cs-row>:last-child{align-items:center;gap:.5rem;flex:none;font-size:13px}
+.cs-row em,.cs-rows em{font-style:normal;font-weight:700;color:var(--site-text)}
+button.cs-row:not(:disabled):hover .cs-name{text-decoration:underline}
+.cs-empty{padding:2rem 1rem;text-align:center}
+.cs-door h2{font-family:var(--site-font-display);font-size:clamp(1.6rem,6cqi,3rem);font-weight:620;line-height:1.15}
+.cs-door .dep-sheet a{display:inline-flex;min-height:44px;align-items:center}
+.cs-door .cs-label{margin-bottom:.5rem}
+.cs-label{font-weight:600;font-size:14px}
+
+.cs-ledger{font-size:13px}
+.cs-ledger>button{width:100%}
+.cs-ledger>div{overflow-x:auto}
+.cs-ledger table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.cs-ledger :is(th,td){padding:.3rem .2rem;text-align:end;border-bottom:1px solid var(--site-border)}
+.cs-ledger :is(th,td):first-child{text-align:start}
+.cs-ledger .cs-me td{font-weight:700;background:var(--site-bg-subtle)}
+
+/* Plinko: the board is the whole stage, its bins the things one presses. */
+.cs-plinko{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr);align-items:start}
+.cs-stage{position:relative;overflow:hidden;padding:1rem}
+.cs-field{position:relative;container-type:inline-size;width:100%;max-width:34rem;margin-inline:auto;aspect-ratio:390/380}
+.cs-field svg{display:block;width:100%;height:100%;overflow:visible}
+.cs-peg{fill:var(--dep-dim)}
+.cs-glow{fill:var(--dep-lamp);fill-opacity:.35;opacity:0}
+.cs-ball{position:absolute;left:0;top:0;width:4.1cqw;height:4.1cqw;border-radius:50%;corner-shape:round;background:var(--dep-lamp);box-shadow:0 0 0 2px var(--dep-ink)}
+.cs-bins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3rem;max-width:34rem;margin-inline:auto}
+.cs-bin{min-height:64px;border:1px solid color-mix(in srgb,var(--dep-ink) 35%,transparent);border-radius:var(--site-radius-sm,6px);background:var(--dep-tile);color:var(--dep-ink);font-family:var(--site-font-display);font-size:1.75rem;font-weight:700}
+.cs-bin[aria-pressed=true]{background:var(--dep-lamp);border-color:var(--dep-lamp);color:var(--dep-tile);text-decoration:underline;text-underline-offset:.2em}
+.cs-bin[data-landed]{outline:4px double var(--dep-ink);outline-offset:-7px}
+.cs .cs-bin:disabled{opacity:.85}
+.cs-result{position:absolute;inset-inline:1rem;top:38%;text-align:center;pointer-events:none}
+.cs-result[data-won]{padding:.9rem 1rem;border-radius:var(--site-radius);background:var(--dep-ink);color:var(--dep-tile);font-size:1.25rem;font-weight:700;animation:cs-pop .25s var(--ease-smooth)}
+.cs-confetti{position:absolute;left:50%;bottom:5rem;width:.5rem;height:.8rem;background:var(--dep-lamp);pointer-events:none}
+.cs-confetti:nth-of-type(3n){background:var(--casino-green-hover)}
+.cs-confetti:nth-of-type(3n+1){background:var(--dep-ink)}
+
+/* Baccarat's places to bet and everyone's chips. */
+.cs-spot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;min-height:56px;min-width:0;padding:.4rem;border:2px solid var(--site-edge);border-radius:var(--site-radius-sm,6px);background:var(--site-surface);color:var(--site-text)}
+.cs-spot span{font-size:12px;color:var(--site-text-muted)}
+.cs-spot[data-bet=player]{border-bottom:6px solid var(--casino-red)}
+.cs-spot[data-bet=banker]{border-bottom:6px double var(--casino-seat-1)}
+.cs-spot[data-bet=tie]{border-bottom:6px dashed var(--casino-green)}
+.cs-chips{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem}
+.cs-chip{width:3rem;height:3rem;border-radius:50%;corner-shape:round;border:3px dashed var(--site-edge);background:var(--site-surface);color:var(--site-text);font-weight:700;font-variant-numeric:tabular-nums}
+.cs-chip[aria-pressed=true]{border-style:solid;border-color:var(--site-accent);outline:2px solid var(--site-accent);text-decoration:underline}
+.cs-laid{display:flex;flex-direction:column;gap:.5rem;padding-top:.75rem;border-top:1px solid var(--site-border)}
+.cs-scroll{max-height:6rem;overflow-y:auto}
+.cs-history{display:flex;flex-direction:column;align-items:center;gap:.4rem}
+.cs-road{display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;corner-shape:round;font-size:11px;font-weight:700;color:var(--casino-ink)}
+.cs-road[data-r=P]{background:var(--casino-red)}
+.cs-road[data-r=B]{background:#2563b8;border-radius:4px}
+.cs-road[data-r=T]{background:var(--casino-green);border:2px solid var(--dep-ink)}
+.cs-road:last-child{outline:2px solid var(--dep-lamp);outline-offset:1px}
+
+/* Roulette. */
+.cs-red{background:var(--casino-red);color:var(--casino-ink)}
+.cs-black{background:var(--casino-felt);color:var(--casino-ink)}
+.cs-green{background:var(--casino-green);color:var(--casino-ink)}
+.cs-table-board{display:flex;flex-direction:column;gap:4px;width:100%;max-width:28rem;margin-inline:auto}
+.cs-table-board .cs-two,.cs-table-board .cs-three{gap:4px}
+.cs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding-inline-start:12px}
+.cs-cell{position:relative;display:grid}
+.cs-num,.cs-outside{position:relative;min-height:44px;border:1px solid color-mix(in srgb,var(--casino-ink) 30%,transparent);border-radius:var(--site-radius-sm,6px);font-weight:700}
+.cs-num{width:100%}
+.cs-black.cs-num,.cs-black.cs-outside{border-color:color-mix(in srgb,var(--casino-ink) 55%,transparent)}
+.cs .cs-num:disabled,.cs .cs-outside:disabled{opacity:1;cursor:default}
+.cs-felt .cs-outside:not(.cs-red,.cs-black),.cs-side .cs-outside:not(.cs-red,.cs-black){background:var(--dep-tile);color:var(--dep-ink)}
+.cs-win{outline:3px solid var(--dep-lamp);outline-offset:1px}
+.cs-laid-chip{position:absolute;top:-6px;inset-inline-end:-4px;z-index:3;min-width:1.3rem;padding:0 .25rem;border-radius:999px;corner-shape:round;background:var(--dep-lamp);color:var(--dep-tile);font-size:11px;line-height:1.3rem;text-align:center}
+.cs .cs-dot--r,.cs .cs-dot--b,.cs .cs-dot--c,.cs .cs-dot--s,.cs .cs-dot--l{position:absolute;z-index:2;display:block;width:24px;height:24px;padding:0;border:0;background:none}
+.cs :is(.cs-dot--r,.cs-dot--b,.cs-dot--c,.cs-dot--s,.cs-dot--l)::before{content:"";position:absolute;inset:8px;border-radius:50%;corner-shape:round;background:var(--dep-lamp);opacity:.45}
+.cs :is(.cs-dot--r,.cs-dot--b,.cs-dot--c,.cs-dot--s,.cs-dot--l):is(:hover,:focus-visible)::before{inset:4px;opacity:1}
+.cs-dot--r{top:50%;right:-14px;transform:translateY(-50%)}
+.cs-dot--b{bottom:-14px;left:50%;transform:translateX(-50%)}
+.cs-dot--c{bottom:-14px;right:-14px}
+.cs-dot--s{top:50%;left:-14px;transform:translateY(-50%)}
+.cs-dot--l{bottom:-14px;left:-14px}
+.cs [class*=cs-dot--] .cs-laid-chip{top:2px;inset-inline-end:2px}
+.cs-wheel{position:relative;container-type:inline-size;overflow:hidden;width:100%;max-width:26rem;height:76px;margin-inline:auto;border:2px solid var(--dep-lamp);border-radius:var(--site-radius)}
+.cs-wheel::before{content:"";position:absolute;z-index:2;top:0;left:calc(50% - 9px);border-inline:9px solid transparent;border-top:12px solid var(--dep-lamp)}
+.cs-strip{display:flex;width:max-content;height:100%;transform:translateX(calc(50cqw - var(--to)));animation:cs-spin 4s cubic-bezier(.15,.9,.3,1) backwards}
+@keyframes cs-spin{from{transform:translateX(calc(50cqw - 32px))}}
+.cs-strip span{position:relative;display:grid;place-items:center;width:64px;flex:none;font-size:1.25rem;font-weight:700}
+.cs-stop::after{content:"";position:absolute;inset:0;border:4px solid var(--dep-lamp);animation:cs-seen .3s 4s backwards}
+
+html[data-jelly-motion='still'] :is(.cs-card__in,.cs-after,.cs-clock,.cs-paid,.cs-strip,.cs-result),html[data-jelly-motion='still'] .cs-stop::after{animation:none}
+@media (forced-colors:active){.cs-felt,.cs-stage,.cs-card__face,.cs-card__back,.cs-num,.cs-outside,.cs-bin{background:Canvas;color:CanvasText;border:1px solid CanvasText}.cs-ball,.cs-glow,.cs-peg{background:CanvasText;fill:CanvasText}.cs-bin[aria-pressed=true]{outline:3px solid Highlight}}

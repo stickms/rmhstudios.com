@@ -48,23 +48,11 @@ pub struct Texture {
     /// `flipY`: the file's first row is the top. False for glTF, whose `uv` begins there.
     pub flip: bool,
     pub anisotropy: f32,
-    /// A file's picture with a longer side than this is made smaller before it is sent. 0: as it is. (`Url`, `Encoded`,
-    /// and not the sides of a cube.)
-    pub max_size: u32,
 }
 
 impl Texture {
     pub fn new(source: Source) -> Self {
-        Self {
-            source,
-            srgb: true,
-            wrap: Default::default(),
-            smooth: true,
-            mips: true,
-            flip: true,
-            anisotropy: 1.0,
-            max_size: 0,
-        }
+        Self { source, srgb: true, wrap: Default::default(), smooth: true, mips: true, flip: true, anisotropy: 1.0 }
     }
 
     /// `TextureLoader.load`, of a colour.

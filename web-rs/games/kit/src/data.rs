@@ -157,19 +157,6 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for Map<T> {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-/// For a game's `build.rs`: `data/<name>.json` as the Rust of a `T`, in `$OUT_DIR/<name>.rs`.
-pub fn build<T: serde::de::DeserializeOwned + fmt::Debug>(name: &str) {
-    let json = format!("data/{name}.json");
-    println!("cargo::rerun-if-changed={json}");
-    let text = std::fs::read_to_string(&json).unwrap_or_else(|error| panic!("{json}: {error}"));
-    let table: T =
-        serde_json::from_str(&text).unwrap_or_else(|error| panic!("{json} is not what the game expects: {error}"));
-    let out = std::path::Path::new(&std::env::var("OUT_DIR").unwrap_or_default()).join(format!("{name}.rs"));
-    // What `Debug` writes of these types is Rust.
-    std::fs::write(&out, format!("{table:?}")).unwrap_or_else(|error| panic!("{}: {error}", out.display()));
-}
-
 /// Copies a crate's shaders (`<folder>/*.glsl`) to where `shader!` reads them, without what only a reader of them needs.
 /// For `build.rs`.
 #[cfg(not(target_arch = "wasm32"))]
@@ -206,6 +193,19 @@ macro_rules! shader {
     ($file:literal) => {
         include_str!(concat!(env!("OUT_DIR"), "/", $file))
     };
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+/// For a game's `build.rs`: `data/<name>.json` as the Rust of a `T`, in `$OUT_DIR/<name>.rs`.
+pub fn build<T: serde::de::DeserializeOwned + fmt::Debug>(name: &str) {
+    let json = format!("data/{name}.json");
+    println!("cargo::rerun-if-changed={json}");
+    let text = std::fs::read_to_string(&json).unwrap_or_else(|error| panic!("{json}: {error}"));
+    let table: T =
+        serde_json::from_str(&text).unwrap_or_else(|error| panic!("{json} is not what the game expects: {error}"));
+    let out = std::path::Path::new(&std::env::var("OUT_DIR").unwrap_or_default()).join(format!("{name}.rs"));
+    // What `Debug` writes of these types is Rust.
+    std::fs::write(&out, format!("{table:?}")).unwrap_or_else(|error| panic!("{}: {error}", out.display()));
 }
 
 /// The table `build` made, for a `static`.

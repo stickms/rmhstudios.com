@@ -31,6 +31,26 @@
    ========================================================================== */
 @import 'tailwindcss';
 @import './globals.css';
+/* Each game in Rust has a sheet of its own (docs/rust-games.md). Said here and not in globals.css, which a game's sheet
+   may import with its own `@source './src'`. */
+@source not "../web-rs/games";
+/* Crates no site page is drawn by: the endpoints, the hubs, the Source games. */
+@source not "../web-rs/crates/api";
+@source not "../web-rs/crates/rmhbox-rules";
+@source not "../web-rs/crates/rmhbox-server";
+@source not "../web-rs/crates/source-bots";
+@source not "../web-rs/crates/source-client";
+@source not "../web-rs/crates/source-formats";
+@source not "../web-rs/crates/source-render";
+@source not "../web-rs/crates/source-sim";
+@source not "../web-rs/crates/tf2-client";
+@source not "../web-rs/crates/tf2-flow";
+@source not "../web-rs/crates/tf2-hud";
+@source not "../web-rs/crates/tf2-loadout";
+@source not "../web-rs/crates/tf2-net";
+@source not "../web-rs/crates/tf2-stage";
+@source not "../web-rs/crates/tf2-ui";
+@source not "../web-rs/crates/tube";
 @import './styles/steel-rules.css';
 
 /* Build output (redesign B1): the island build writes dist-islands/ before this sheet builds.

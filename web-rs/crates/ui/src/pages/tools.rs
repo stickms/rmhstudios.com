@@ -19,6 +19,9 @@ use crate::viewer::use_viewer;
 pub struct Catalogue {
     categories: Vec<Category>,
     pub(super) items: Vec<Tool>,
+    /// The addresses of the libraries some tools load (`components/toolbox/widgets/`), by name.
+    #[serde(default)]
+    pub(super) widgets: std::collections::HashMap<String, String>,
 }
 
 /// A translation key of the `toolbox` namespace, and its English.

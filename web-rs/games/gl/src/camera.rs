@@ -1,6 +1,6 @@
 //! The eye.
 
-use glam::{Mat3, Mat4, Quat, Vec2, Vec3, Vec4};
+use glam::{Mat3, Mat4, Quat, Vec2, Vec3};
 
 use crate::ray::Ray;
 
@@ -18,14 +18,11 @@ pub struct Camera {
     pub far: f32,
     /// `OrthographicCamera`: half of the height it sees.
     pub flat: Option<f32>,
-    /// A plane of the world (normal and distance: what is behind it is below 0) in place of the near one, whatever way
-    /// it stands: the view out of a portal or a mirror begins there. Every shader keeps to it, unlike `View::cut`.
-    pub begins: Option<Vec4>,
 }
 
 impl Camera {
     pub fn new(fov: f32, near: f32, far: f32) -> Self {
-        Self { at: Vec3::ZERO, rot: Quat::IDENTITY, fov, aspect: None, near, far, flat: None, begins: None }
+        Self { at: Vec3::ZERO, rot: Quat::IDENTITY, fov, aspect: None, near, far, flat: None }
     }
 
     /// Stands at `eye` and looks at `target`, its head up.
@@ -61,15 +58,10 @@ impl Camera {
     /// `aspect` where the camera has none of its own.
     pub fn projection(&self, aspect: f32) -> Mat4 {
         let aspect = self.aspect.unwrap_or(aspect);
-        let straight = match self.flat {
+        match self.flat {
             Some(half) => Mat4::orthographic_rh_gl(-half * aspect, half * aspect, -half, half, self.near, self.far),
             None => Mat4::perspective_rh_gl(self.fov.to_radians(), aspect, self.near, self.far),
-        };
-        self.begins.map_or(straight, |plane| {
-            // A plane goes over to the eye's space by the transpose of the way back from it.
-            let world = Mat4::from_rotation_translation(self.rot, self.at);
-            oblique(straight, world.transpose() * plane)
-        })
+        }
     }
 
     /// Where a point of the world is on the screen: -1 to 1 from left to right and from bottom to top, and its depth.
@@ -88,19 +80,6 @@ impl Camera {
     }
 }
 
-/// Lengyel's oblique near plane, as three.js's `Reflector` has it. The plane is in the eye's space.
-fn oblique(mut projection: Mat4, plane: Vec4) -> Mat4 {
-    let e = projection.to_cols_array();
-    let sign = |n: f32| if n == 0.0 { 0.0 } else { n.signum() };
-    let corner = Vec4::new((sign(plane.x) + e[8]) / e[0], (sign(plane.y) + e[9]) / e[5], -1.0, (1.0 + e[10]) / e[14]);
-    let near = plane * (2.0 / plane.dot(corner));
-    projection.x_axis.z = near.x;
-    projection.y_axis.z = near.y;
-    projection.z_axis.z = near.z + 1.0;
-    projection.w_axis.z = near.w;
-    projection
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,16 +94,5 @@ mod tests {
             assert!(away < 1e-3, "{away}");
         }
         assert!((Camera::new(60.0, 0.1, 9.0).look(Vec3::Z, Vec3::ZERO).forward() - Vec3::NEG_Z).length() < 1e-6);
-    }
-
-    #[test]
-    fn a_view_begins_at_the_plane_it_is_given() {
-        let mut camera = Camera::new(70.0, 0.1, 100.0).look(Vec3::new(1.0, 2.0, 9.0), Vec3::ZERO);
-        let straight = camera.project(Vec3::new(0.5, 1.0, -3.0), 1.5).unwrap();
-        // Everything with z below 2 is seen, what is nearer is not.
-        camera.begins = Some(Vec4::new(0.0, 0.0, -1.0, 2.0));
-        let seen = |z: f32| camera.project(Vec3::new(0.5, 1.0, z), 1.5).unwrap();
-        assert!((seen(2.0).z + 1.0).abs() < 1e-3 && seen(2.5).z < -1.0 && seen(-3.0).z > -1.0 && seen(-3.0).z < 1.0);
-        assert!((seen(-3.0).truncate() - straight.truncate()).length() < 1e-5);
     }
 }

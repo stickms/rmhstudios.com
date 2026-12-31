@@ -12,7 +12,7 @@ mod save;
 mod wardrobe;
 mod words;
 
-use kit::{Cx, Game, Html, Key, Pointer, PointerKind, Start, html};
+use kit::{Cx, Game, Html, Key, Pointer, Start, html};
 use serde::{Deserialize, Serialize};
 
 use crate::engine::ids::*;
@@ -356,7 +356,7 @@ impl Game for Town {
             div.hw data-jelly-zone="playfield" {
                 // Behind the menu the town takes no focus, and stands still.
                 div.hw-world inert[self.menu] {
-                    canvas.hw-scene data-canvas aria-hidden="true" {}
+                    canvas.hw-scene data-canvas data-pointer="town" aria-hidden="true" {}
                     @if self.no_picture {
                         p.hw-toast.hw-no-picture role="alert" {
                             (t().s("no-webgl", "This browser cannot draw the town: it has no WebGL 2."))
@@ -420,9 +420,7 @@ impl Game for Town {
     }
 
     fn pointer(&self, pointer: &Pointer) -> Option<Msg> {
-        // A move over the town is told too, for the tile under it.
-        (!self.menu && (pointer.kind != PointerKind::Move || pointer.on || self.hands_on.busy()))
-            .then_some(Msg::Pointer(*pointer))
+        (!self.menu).then(|| Msg::Pointer(pointer.clone()))
     }
 
     #[cfg(target_arch = "wasm32")]

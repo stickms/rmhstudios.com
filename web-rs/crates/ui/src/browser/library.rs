@@ -35,6 +35,17 @@ pub fn attach() {
     listen(&root, "click", false, move |event| click(&heard, &event));
     let heard = root.clone();
     listen(&root, "submit", false, move |event| submit(&heard, &event));
+    // `toggle` does not bubble, so it is heard on the way down.
+    let heard = root.clone();
+    listen(&root, "toggle", true, move |event| {
+        let Some(details) = event.target().and_then(|at| at.dyn_into::<Element>().ok()) else { return };
+        if details.has_attribute("data-playlist") && details.has_attribute("open") {
+            let empty = find::<Element>(&details, "[data-reel]").is_none();
+            if empty {
+                leptos::task::spawn_local(reel((*heard).clone(), details));
+            }
+        }
+    });
     // A browser may put the words back into the field on the way back here.
     search(&root);
 }
@@ -88,9 +99,18 @@ fn search(root: &Element) {
 
 fn click(root: &Rc<Element>, event: &Event) {
     let Some(target) = event.target().and_then(|at| at.dyn_into::<Element>().ok()) else { return };
+    // "Add a book" opens here; with a modifier it is a link like any other.
+    if let Ok(Some(_)) = target.closest("a[data-upload]") {
+        if plain(event) {
+            event.prevent_default();
+            leptos::task::spawn_local(async {
+                let _ = lazy::library_upload().await;
+            });
+        }
+        return;
+    }
     if let Ok(Some(front)) = target.closest("[data-drawer]") {
-        let click = event.unchecked_ref::<MouseEvent>();
-        if click.button() == 0 && !(click.ctrl_key() || click.meta_key() || click.shift_key() || click.alt_key()) {
+        if plain(event) {
             event.prevent_default();
             open(root, &front);
         }
@@ -99,6 +119,12 @@ fn click(root: &Rc<Element>, event: &Event) {
     let Ok(Some(button)) = target.closest("button[data-do]") else { return };
     let Ok(button) = button.dyn_into::<HtmlButtonElement>() else { return };
     let collection = button.closest("details[data-id]").ok().flatten();
+    if let Ok(Some(playlist)) = button.closest("details[data-playlist]") {
+        if let Some(act) = button.get_attribute("data-do") {
+            in_reel(root.clone(), playlist, button, act);
+        }
+        return;
+    }
     match button.get_attribute("data-do").as_deref() {
         Some("clear") => {
             if let Some(field) = find::<HtmlInputElement>(root, ".lbc-finder input") {
@@ -116,6 +142,12 @@ fn click(root: &Rc<Element>, event: &Event) {
         }
         None => {}
     }
+}
+
+/// A press that means to follow here.
+fn plain(event: &Event) -> bool {
+    let click = event.unchecked_ref::<MouseEvent>();
+    click.button() == 0 && !(click.ctrl_key() || click.meta_key() || click.shift_key() || click.alt_key())
 }
 
 /// Shows one drawer. The address follows, and nothing is loaded.
@@ -146,8 +178,26 @@ fn remove_goal(button: HtmlButtonElement) {
     });
 }
 
+/// The shelves of books drawn again, in the place of the ones there (an admin's change, an upload).
+pub(super) async fn redraw_books(root: &Element) {
+    let Ok(html) = api::part("/api/rs/library-books").await else { return };
+    let Some(new) = build(&["<div>", &html, "</div>"].concat()) else { return };
+    let old: Vec<Element> =
+        all::<Element>(root, ":scope > [data-shelf=books]:not(.lbc-goal):not(:has([data-collections]))");
+    let Some(first) = old.first() else { return };
+    while let Some(shelf) = new.first_element_child() {
+        if first.before_with_node_1(&shelf).is_err() {
+            return;
+        }
+    }
+    for shelf in old {
+        shelf.remove();
+    }
+    search(root);
+}
+
 /// The collections drawn again, with the same ones open.
-async fn redraw(root: &Element) {
+pub(super) async fn redraw(root: &Element) {
     let Some(old) = find::<Element>(root, "[data-collections]").and_then(|c| c.closest(".lbc-drawer").ok().flatten())
     else {
         return;
@@ -296,6 +346,10 @@ fn manage(root: Rc<Element>, collection: Element, button: HtmlButtonElement, act
 fn submit(root: &Rc<Element>, event: &Event) {
     let Some(form) = event.target().and_then(|at| at.dyn_into::<HtmlFormElement>().ok()) else { return };
     event.prevent_default();
+    if form.has_attribute("data-collab") {
+        add_collaborator(root.clone(), form);
+        return;
+    }
     let value = |name: &str| {
         let input = find::<HtmlInputElement>(&form, &["[name=", name, "]"].concat());
         input.map(|input| input.value().trim().to_owned()).unwrap_or_default()
@@ -318,16 +372,161 @@ fn submit(root: &Rc<Element>, event: &Event) {
     let root = root.clone();
     leptos::task::spawn_local(async move {
         match api::send::<IgnoredAny>("POST", path, &body).await {
-            // A new playlist is filled and renamed in React's list of them.
             Ok(_) if playlist => stay::go("/library?view=playlists"),
             Ok(_) => {
                 close_picker(&root);
                 redraw(&root).await;
             }
-            Err(_) if playlist => {
-                toast::error(form.get_attribute("data-failed").unwrap_or_default());
+            Err(error) if playlist => {
+                toast::error(error.message.unwrap_or_else(|| form.get_attribute("data-failed").unwrap_or_default()));
             }
             Err(_) => {}
+        }
+        if let Some(button) = button {
+            button.set_disabled(false);
+        }
+    });
+}
+
+/// What the list of playlists says about itself.
+fn said(root: &Element, name: &str) -> String {
+    find::<Element>(root, "[data-reels]").and_then(|list| list.get_attribute(name)).unwrap_or_default()
+}
+
+/// A playlist's insides, drawn by the server: the first time it is opened, and after a change.
+async fn reel(root: Element, details: Element) {
+    let (Some(id), role) = (details.get_attribute("data-playlist"), details.get_attribute("data-role")) else { return };
+    let held = find::<Element>(&details, "[data-reel]");
+    if held.is_none() {
+        let Some(waiting) = build("<p data-reel=\"\" class=\"t-body\" role=\"status\"></p>") else { return };
+        waiting.set_text_content(Some(&said(&root, "data-loading")));
+        let _ = details.append_child(&waiting);
+    }
+    let role = role.unwrap_or_default();
+    let path = ["/api/rs/library-playlist/", &id, "?role=", &role].concat();
+    let new = api::part(&path).await.ok().and_then(|html| build(&html));
+    let old = find::<Element>(&details, "[data-reel]");
+    match (new, old) {
+        (Some(new), Some(old)) => {
+            let count = new.get_attribute("data-items");
+            if let (Some(words), Some(at)) = (count, find::<Element>(&details, "[data-count]")) {
+                at.set_text_content(Some(&words));
+            }
+            let _ = old.replace_with_with_node_1(&new);
+        }
+        (None, old) => {
+            toast::error(said(&root, "data-load-failed"));
+            // Shut again, so that opening it asks again.
+            if held.is_none() {
+                if let Some(old) = old {
+                    old.remove();
+                }
+                set_attr(&details, "open", None);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn in_reel(root: Rc<Element>, details: Element, button: HtmlButtonElement, act: String) {
+    let Some(id) = details.get_attribute("data-playlist") else { return };
+    let path = ["/api/playlists/", &id].concat();
+    let row = button.closest("li[data-item], li[data-user]").ok().flatten();
+    leptos::task::spawn_local(async move {
+        match act.as_str() {
+            "playlist-rename" => {
+                let name = find::<Element>(&details, "summary .lbc-name");
+                let had = name.as_ref().and_then(|at| at.text_content()).unwrap_or_default();
+                let Ok(asked) = lazy::prompt(Prompt {
+                    title: said(&root, "data-rename"),
+                    initial_value: had.clone(),
+                    ..Prompt::default()
+                })
+                .await
+                else {
+                    return;
+                };
+                let Some(new) =
+                    asked.await.map(|new| new.trim().to_owned()).filter(|new| !new.is_empty() && *new != had)
+                else {
+                    return;
+                };
+                match api::send::<IgnoredAny>("PATCH", &path, &json!({ "name": new })).await {
+                    Ok(_) => {
+                        if let Some(at) = name {
+                            at.set_text_content(Some(&new));
+                        }
+                    }
+                    Err(_) => {
+                        toast::error(said(&root, "data-rename-failed"));
+                    }
+                }
+            }
+            "playlist-delete" => {
+                let question = Confirm {
+                    title: said(&root, "data-delete"),
+                    description: Some(said(&root, "data-delete-desc")),
+                    confirm_label: Some(said(&root, "data-delete-label")),
+                    danger: true,
+                    ..Confirm::default()
+                };
+                let Ok(asked) = lazy::confirm(question).await else { return };
+                if !asked.await {
+                    return;
+                }
+                match api::act::<IgnoredAny>("DELETE", &path).await {
+                    // The count on the drawer and the words for none are the server's.
+                    Ok(_) => stay::go("/library?view=playlists"),
+                    Err(_) => {
+                        toast::error(said(&root, "data-delete-failed"));
+                    }
+                }
+            }
+            "item-remove" | "collab-remove" => {
+                let item = act == "item-remove";
+                let (from, key, failed) = if item {
+                    ("/items/", "data-item", "data-item-failed")
+                } else {
+                    ("/collaborators/", "data-user", "data-collab-failed")
+                };
+                let Some(row) = row else { return };
+                let Some(which) = row.get_attribute(key) else { return };
+                button.set_disabled(true);
+                match api::act::<IgnoredAny>("DELETE", &[&path, from, &which].concat()).await {
+                    Ok(_) => {
+                        row.remove();
+                        // The row's count, and the words for none, are the server's.
+                        if item {
+                            reel((*root).clone(), details).await;
+                        }
+                    }
+                    Err(_) => {
+                        button.set_disabled(false);
+                        toast::error(said(&root, failed));
+                    }
+                }
+            }
+            _ => {}
+        }
+    });
+}
+
+fn add_collaborator(root: Rc<Element>, form: HtmlFormElement) {
+    let Ok(Some(details)) = form.closest("details[data-playlist]") else { return };
+    let Some(id) = details.get_attribute("data-playlist") else { return };
+    let handle = find::<HtmlInputElement>(&form, "[name=handle]").map(|at| at.value().trim().to_owned());
+    let Some(handle) = handle.filter(|handle| !handle.is_empty()) else { return };
+    let button = find::<HtmlButtonElement>(&form, "button[type=submit]");
+    if let Some(button) = &button {
+        button.set_disabled(true);
+    }
+    leptos::task::spawn_local(async move {
+        let path = ["/api/playlists/", &id, "/collaborators"].concat();
+        match api::send::<IgnoredAny>("POST", &path, &json!({ "handle": handle })).await {
+            Ok(_) => reel((*root).clone(), details).await,
+            Err(error) => {
+                toast::error(error.message.unwrap_or_else(|| said(&root, "data-add-failed")));
+            }
         }
         if let Some(button) = button {
             button.set_disabled(false);

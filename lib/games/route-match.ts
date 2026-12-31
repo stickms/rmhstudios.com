@@ -20,7 +20,7 @@ export type CatalogRoute = {
 // Longest hrefs first so e.g. /rmhtube/$room matches before a shorter prefix.
 const ENTRIES: CatalogRoute[] = [
   ...games
-    .filter((g) => !g.unlisted && g.href.startsWith('/'))
+    .filter((g) => !g.unlisted && !g.downloads && g.href.startsWith('/'))
     .map((g) => ({
       id: g.id,
       href: g.href,
@@ -50,7 +50,7 @@ export function matchCatalogRoute(pathname: string): CatalogRoute | null {
   return ENTRIES.find((e) => pathname === e.href || pathname.startsWith(e.href + '/')) ?? null;
 }
 
-/** Whether an id names a listed, on-site title — the only kind that accrues playtime. */
+/** Whether an id names a listed title played on this site — the only kind that accrues playtime. */
 export function isTrackableTitle(id: string): boolean {
   return ENTRIES.some((e) => e.id === id);
 }

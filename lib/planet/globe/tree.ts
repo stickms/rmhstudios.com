@@ -55,7 +55,7 @@ export function wide(word: string): number {
 }
 
 /** How far from the ball's middle the names reach, up and down. */
-export const HALF = 0.82;
+export const HALF = 0.81;
 /** The type a name is set in, before it is scaled: the largest it gets, so that it is never scaled up. */
 export const TYPE = { column: 0.108, crown: 0.176 };
 
@@ -75,10 +75,12 @@ export interface Stand {
   knot: Point;
 }
 
-/** Where the names of the column begin. */
-const START = 0.045;
-/** The middle of the light in the desktop's ball: in the part of it that is in the window. */
-const CORE: Point = [0.745, 0.03];
+/** The middle of the light in the desktop's ball: at the window's edge, where the trunk runs up and down. */
+const CORE: Point = [0.03, 0];
+/** How wide half the glass is so far up or down. */
+const glass = (y: number) => sqrt(1 - min(0.98, abs(y)) ** 2);
+/** Where a name of the column begins: they stand in a bow, as far from the trunk as the light throws there. */
+const bow = (y: number) => 0.06 + 0.28 * glass(y);
 
 /** A fisheye held at `hand`: the point under the hand stays, the ends stay, and between them all is drawn toward the ends. */
 function lens(y: number, hand: number): number {
@@ -106,14 +108,14 @@ export function column(rows: readonly Row[], here: number | null, held: number |
     const [from, to] = hand === null ? [a, b] : [lens(a, hand), lens(b, hand)];
     const y = (from + to) / 2;
     const row = { y: (a + b) / 2, high: b - a };
+    const x = bow(row.y);
     const word = rows[i]!.wide;
-    if (word === undefined) return { ...row, at: [START, y], size: min(0.034, b - a), knot: [START, y] };
+    if (word === undefined) return { ...row, at: [x, y], size: min(0.034, b - a), knot: [x, y] };
     const big = i === held ? 0.108 : i === here ? 0.1 : 0.082;
-    // A name never reaches the trunk: a long one is written smaller.
-    const size = min((to - from) * 0.86, big * (0.8 + 0.2 * sqrt(1 - y * y)), (i === held ? 0.53 : 0.49) / word);
-    // The place on screen is set bolder, and so wider.
-    const end = START + word * size * (i === here ? 1.06 : 1);
-    return { ...row, at: [START, y], size, knot: [min(end + 0.062, CORE[0] - 0.11), y + 0.004] };
+    // A name never leaves the glass: a long one is written smaller. The place on screen is set bolder, and so wider.
+    const room = ((i === held ? 1 : 0.94) * glass(abs(row.y) + 0.05) - x) / (i === here ? 1.06 : 1);
+    const size = min((to - from) * 0.86, big * (0.84 + 0.16 * sqrt(1 - y * y)), room / word);
+    return { ...row, at: [x, y], size, knot: [x - 0.057, y + 0.004] };
   });
 }
 
@@ -127,8 +129,7 @@ export function crown(words: readonly number[], here: number | null): Stand[] {
     const side = i % 2 ? 1 : -1;
     const y = -0.79 + step * (i + 0.45);
     // How far the glass is from the middle, as high as its light and its name reach.
-    const glass = sqrt(1 - min(0.98, abs(y) + 0.07) ** 2);
-    const x = 0.27 + 0.235 * glass;
+    const x = 0.27 + 0.235 * glass(abs(y) + 0.07);
     // The name is lower than its light, and has to be inside the glass at its feet.
     const [near, far] = [0.05, 0.95 * sqrt(1 - min(0.98, max(abs(y) + 0.07, y + 0.125)) ** 2)];
     const size = min(i === here ? 0.15 : 0.132, (far - near) / word);
@@ -156,9 +157,14 @@ export function seed(many: number): Point[] {
 
 /** What the stylesheet is given of it (globe-nav.css, site-shell.css). A crown's `--x` is from the start of its half of the ball. */
 export function standStyle(shape: 'column' | 'crown', stand: Stand, i: number): Record<`--${string}`, string> {
-  const style: Record<`--${string}`, string> = { '--y': stand.y.toFixed(4), '--h': stand.high.toFixed(4) };
-  if (shape === 'crown') style['--x'] = (stand.at[0] + (i % 2 ? 0 : 1)).toFixed(4);
-  return { ...style, '--s': (stand.size / TYPE[shape]).toFixed(4) };
+  const { y, high, at, size } = stand;
+  const x = at[0] + (shape === 'column' || i % 2 ? 0 : 1);
+  return {
+    '--y': y.toFixed(4),
+    '--h': high.toFixed(4),
+    '--x': x.toFixed(4),
+    '--s': (size / TYPE[shape]).toFixed(4),
+  };
 }
 
 // ── The limbs ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -166,13 +172,13 @@ export function standStyle(shape: 'column' | 'crown', stand: Stand, i: number): 
 export type Shape = 'column' | 'crown' | 'seed';
 /** How a limb leaves the trunk in each: no lower than `low`, at this share of its height, leaning so much. */
 const GROWTH: Record<Shape, { low: number; share: number; lean: number; wild: [number, number] }> = {
-  column: { low: 0.12, share: 0.6, lean: 0.1, wild: [0.5, 0.2] },
+  column: { low: 0.05, share: 0.78, lean: 0.02, wild: [0.5, 0.05] },
   crown: { low: 0.11, share: 0.7, lean: 0.12, wild: [0.5, 0.1] },
   seed: { low: 0.1, share: 0.42, lean: 0.12, wild: [0.4, 0.1] },
 };
 export const coreOf = (shape: Shape): Point => (shape === 'column' ? CORE : shape === 'crown' ? HEART : [0, 0]);
 
-function limbTo(core: Point, [x, y]: Point, i: number, low: number, share: number, lean: number): Limb {
+export function limbTo(core: Point, [x, y]: Point, i: number, low: number, share: number, lean: number): Limb {
   const dy = y - core[1];
   const way = dy < 0 ? -1 : 1;
   const fork = way * max(min(abs(dy), low), abs(dy) * (share + 0.05 * sin(i * 2.4)));
@@ -184,7 +190,7 @@ export const toneOf = (i: number, many: number): number => Math.min(3, Math.floo
 
 /** Where the wild ones strike, by angle: on the glass. */
 const WILDS: Record<Shape, readonly number[]> = {
-  column: [-1.04, -0.72, -0.34, 0.02, 0.41, 0.74, 1.05],
+  column: [-1.48, -0.62, -0.2, 0.12, 0.5, 0.9, 1.48],
   crown: [-1.77, -1.53, -1.21, 1.87, 1.62, 1.37, 1.06],
   seed: [-3.01, -0.13, 2.74, 0.4, -1.57, 2.27, 0.88],
 };
@@ -213,7 +219,7 @@ const hold = (x: number, y: number): Point => {
 };
 
 /** One point of a limb without its weave, the way it goes there, and how much of its length lies behind. */
-function along([ox, oy]: Point, [kx, ky, fork, lean]: Limb, t: number): { p: Point; way: Point; far: number } {
+export function along([ox, oy]: Point, [kx, ky, fork, lean]: Limb, t: number): { p: Point; way: Point; far: number } {
   const [fx, fy] = [ox + lean, oy + fork];
   if (t < TRUNK) {
     const u = t / TRUNK;

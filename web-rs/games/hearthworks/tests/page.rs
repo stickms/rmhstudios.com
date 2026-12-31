@@ -8,7 +8,7 @@ use hearthworks::play::store::Tool;
 use hearthworks::ui::{DB, Dock, KEY, META_KEY, Msg, Panel, Town, UNREAD_KEY};
 use kit::cx::User;
 use kit::headless::Stage;
-use kit::{Game, Kept, Pointer, PointerKind, Start};
+use kit::{Game, Kept, Pointer, Pointing, Start};
 
 fn key(name: &str) -> (&'static str, &'static str, String) {
     (DB.database, DB.store, name.to_owned())
@@ -232,9 +232,8 @@ fn the_dock_follows_the_tool() {
     assert!(stage.html.contains("data-mode=\"city\""));
 }
 
-fn pointer(kind: PointerKind, (x, y): (f64, f64)) -> Pointer {
-    let buttons = u16::from(matches!(kind, PointerKind::Down | PointerKind::Move));
-    Pointer { kind, id: 1, x, y, width: 1280.0, height: 800.0, button: 0, buttons, delta: 0.0, on: true }
+fn pointer(what: Pointing, (x, y): (f64, f64)) -> Pointer {
+    Pointer { on: "town".into(), what, id: 1, x, y, width: 1280.0, height: 800.0, ..Pointer::default() }
 }
 
 /// Where a tile is on the screen, now.
@@ -244,8 +243,8 @@ fn at(stage: &Stage<Town>, x: i64, z: i64) -> (f64, f64) {
 
 fn click(stage: &mut Stage<Town>, x: i64, z: i64) {
     let on = at(stage, x, z);
-    stage.point(pointer(PointerKind::Down, on));
-    stage.point(pointer(PointerKind::Up, on));
+    stage.pointer(&pointer(Pointing::Down, on));
+    stage.pointer(&pointer(Pointing::Up, on));
     play(stage, 100);
 }
 
@@ -283,12 +282,12 @@ fn a_road_is_dragged_and_escape_lets_it_go() {
     stage.press(&Msg::Tool(Tool::Road));
     let drag = |stage: &mut Stage<Town>, escape: bool| {
         let (from, to) = (at(stage, 16, 18), at(stage, 19, 18));
-        stage.point(pointer(PointerKind::Down, from));
-        stage.point(pointer(PointerKind::Move, to));
+        stage.pointer(&pointer(Pointing::Down, from));
+        stage.pointer(&pointer(Pointing::Move, to));
         if escape {
             stage.key("Escape");
         }
-        stage.point(pointer(PointerKind::Up, to));
+        stage.pointer(&pointer(Pointing::Up, to));
         play(stage, 100);
         stage.send(Msg::Away);
         stage.wait(0.0);
@@ -304,15 +303,15 @@ fn a_drag_pans_and_the_wheel_zooms() {
     stage.press(&Msg::Play);
     play(&mut stage, 100);
     let before = at(&stage, 16, 16);
-    stage.point(pointer(PointerKind::Down, (640.0, 400.0)));
-    stage.point(pointer(PointerKind::Move, (740.0, 400.0)));
-    stage.point(pointer(PointerKind::Up, (740.0, 400.0)));
+    stage.pointer(&pointer(Pointing::Down, (640.0, 400.0)));
+    stage.pointer(&pointer(Pointing::Move, (740.0, 400.0)));
+    stage.pointer(&pointer(Pointing::Up, (740.0, 400.0)));
     play(&mut stage, 100);
     let panned = at(&stage, 16, 16);
     assert!((panned.0 - before.0 - 100.0).abs() < 2.0 && (panned.1 - before.1).abs() < 2.0, "{before:?} {panned:?}");
     let span = |stage: &Stage<Town>| at(stage, 17, 16).0 - at(stage, 16, 16).0;
     let wide = span(&stage);
-    stage.point(Pointer { delta: -500.0, ..pointer(PointerKind::Wheel, (640.0, 400.0)) });
+    stage.pointer(&Pointer { dy: -500.0, ..pointer(Pointing::Wheel, (640.0, 400.0)) });
     play(&mut stage, 100);
     assert!(span(&stage) > wide * 1.5);
 }

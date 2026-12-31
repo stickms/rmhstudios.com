@@ -1,0 +1,96 @@
+/* /emoji-packs and /rmhbox-packs: two walls of packs. An emoji pack is its cover at size; a prompt pack is a ticket
+   with its share code as the largest thing on it.
+   References (SR1), ideas only (SR2), nothing copied:
+   - awwwards.com/sites/online-collection: a wall of large flat tiles, the object first and its words under it. Taken:
+     cover-first tiles. Not its layout or assets.
+   - awwwards.com/sites/archivio-garonzi: an archive read by big index marks. Taken: the code as the entry's mark. Not
+     its type or motion.
+   - awwwards.com/sites/spirited-gifts: a counter beside each line as it is typed. Taken: the live count beside the
+     text box. Not its styles. */
+
+.pk {
+  --pk-deep: color-mix(in oklab, oklch(from var(--set-hue) 0.3 min(calc(c*1.2),0.085) h) 92%, var(--site-bg));
+  --pk-on: #f8f4ea;
+  padding-inline: 12px;
+  container-type: inline-size;
+}
+.pk [hidden] { display: none !important; }
+.pk ul { list-style: none; margin: 0; padding: 0; }
+.pk h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1.125rem; font-weight: 650; }
+.pk h2 svg { width: 1.1rem; height: 1.1rem; }
+.pk h3 { margin: 0; font-size: 1.125rem; font-weight: 650; overflow-wrap: anywhere; }
+.pk section + section { margin-top: 28px; }
+.pk-head { container-type: inline-size; padding: 14px 0 16px; }
+.pk-head h1 { margin: 0; font-family: var(--site-font-display); font-weight: 620; font-size: min(7rem, calc(96cqw / var(--w, 9))); line-height: 0.95; letter-spacing: -0.035em; }
+.pk-head p { margin: 8px 0 0; max-width: 60ch; }
+.pk-quiet { margin: 0; font-size: 0.875rem; opacity: 0.84; }
+.pk-field { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--site-border); border-radius: var(--site-radius); background: var(--site-bg); color: var(--site-text); font: inherit; font-size: 1rem; }
+.pk textarea.pk-field { resize: vertical; }
+.pk :focus-visible, .pk-file:focus-within { outline: 2px solid var(--site-text); outline-offset: 2px; }
+.pk :is(.pk-own, .pk-tile, .pk-ticket, .pk-desk, .pk-new) :focus-visible { outline-color: var(--pk-on); }
+.pk :is(.pk-own, .pk-tile, .pk-ticket, .pk-desk, .pk-new) [data-slot='button']:not([data-variant='primary']) {
+  --site-text: var(--pk-on);
+  --site-surface: transparent;
+  --site-bg-subtle: color-mix(in oklab, var(--pk-on) 16%, transparent);
+  --site-border: color-mix(in oklab, var(--pk-on) 55%, transparent);
+}
+
+/* Emoji and sticker packs. */
+.pk-new { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px; border-radius: var(--site-radius); background: var(--pk-deep); color: var(--pk-on); }
+.pk-new .pk-field { flex: 1 1 14rem; width: auto; }
+.pk-upsell { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 10px; color: inherit; text-decoration: underline; }
+.pk-upsell svg { width: 1.1rem; height: 1.1rem; flex: none; }
+.pk-owned, .pk-wall, .pk-tickets { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
+.pk-owned { margin-top: 10px !important; }
+.pk-own { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--site-radius); background: var(--pk-deep); color: var(--pk-on); }
+.pk-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.pk-add .pk-field { flex: 1 1 8rem; width: auto; }
+.pk-file { position: relative; display: inline-flex; cursor: pointer; }
+.pk-file[data-off] { opacity: 0.5; pointer-events: none; }
+.pk-tile { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 10px 10px 12px; border-radius: var(--site-radius); background: var(--pk-deep); color: var(--pk-on); }
+.pk-cover { display: flex; align-items: center; justify-content: center; aspect-ratio: 5 / 3; overflow: hidden; border-radius: calc(var(--site-radius) / 1.5); background: var(--theme-dye, oklch(0.55 0.15 var(--h))); container-type: inline-size; }
+.pk-cover img { width: 100%; height: 100%; object-fit: contain; }
+.pk-cover b { max-width: 100%; overflow: hidden; font-family: var(--site-font-mono, monospace); font-size: 30cqw; font-weight: 700; color: #fff; text-shadow: 0 2px 6px rgb(0 0 0 / 0.55); }
+.pk-words { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pk-about { margin: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.9375rem; }
+.pk-tile > [data-slot='button'] { margin-top: auto; }
+
+/* Prompt packs: the desk beside the shelves of tickets. */
+.pk-box { display: grid; gap: 20px; }
+.pk-desk { display: flex; flex-direction: column; gap: 10px; align-self: start; margin: 0; padding: 18px 16px; border-radius: var(--site-radius); background: var(--pk-deep); color: var(--pk-on); }
+.pk-desk label { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; font-weight: 600; }
+.pk-desk h2 { margin: 0; }
+.pk-desk--shut a { display: inline-flex; min-height: 44px; align-items: center; color: inherit; font-size: 1.125rem; text-decoration: underline; }
+.pk-count { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.pk-count b { font-family: var(--site-font-display); font-size: 3.5rem; font-weight: 650; line-height: 1; }
+.pk-errors li { padding-block: 6px; border-top: 1px solid color-mix(in oklab, var(--pk-on) 30%, transparent); font-size: 0.875rem; overflow-wrap: anywhere; }
+.pk-bad { margin: 0; font-weight: 650; }
+.pk-bad::before { content: '\2717  '; }
+.pk-shelves { min-width: 0; }
+.pk-ticket { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: var(--site-radius); background: var(--pk-deep); color: var(--pk-on); container-type: inline-size; }
+.pk-stub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px; background: var(--theme-dye, oklch(0.48 0.15 var(--h))); border-bottom: 3px dashed var(--pk-deep); color: #fff; }
+.pk-stub code { font-family: var(--site-font-mono, monospace); font-size: clamp(2.25rem, 14cqw, 4rem); font-weight: 700; line-height: 1; letter-spacing: 0.04em; text-shadow: 0 2px 6px rgb(0 0 0 / 0.5); }
+.pk .pk-stub [data-slot='button'] { --site-text: #fff; --site-surface: rgb(0 0 0 / 0.55); --site-bg-subtle: rgb(0 0 0 / 0.75); --site-border: #fff; }
+.pk-ticket .pk-words { gap: 6px; padding: 12px 14px; flex: 1; }
+.pk-flags, .pk-acts { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; font-size: 0.8125rem; font-weight: 650; }
+.pk-flags:empty, .pk-acts:empty { display: none; }
+.pk-flags span { display: inline-flex; align-items: center; gap: 4px; }
+.pk-flags svg { width: 0.875rem; height: 0.875rem; }
+.pk-acts { margin-top: auto; padding-top: 4px; }
+.pk-shelf--featured .pk-tickets { grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); }
+.pk-shelf--featured .pk-stub code { font-size: clamp(3rem, 17cqw, 6rem); }
+@container (min-width: 860px) {
+  .pk-box { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); align-items: start; }
+}
+/* A button that cannot be pressed yet is still read: the panel's own ink, and a dashed edge. */
+:is(.pk) [data-slot='button']:disabled{opacity:1;background:transparent;border:1px dashed currentColor;color:inherit;cursor:default}
+/* Places no pack holds yet: the wall keeps its size. */
+.pk-tile--open{justify-content:space-between;background:color-mix(in oklab,var(--pk-deep) 70%,transparent);border:2px dashed color-mix(in oklab,var(--pk-on) 55%,transparent)}
+.pk-tile--open .pk-cover,.pk-first .pk-cover{background:transparent;border:2px dashed color-mix(in oklab,var(--pk-on) 40%,transparent)}
+.pk-first{align-items:flex-start;grid-column:1/-1}
+.pk-first .pk-cover{align-self:stretch;flex:1;min-height:9rem}
+.pk-first p{margin:0}
+.pk-title{font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.75rem,5cqi,3.25rem);line-height:1.05}
+.pk .pk-first>[data-slot='button']{margin-top:0;min-height:44px}
+@container (min-width:36rem){.pk-first{grid-column:span 2;grid-row:span 2}}
+@container (max-width:35.98rem){.pk-tile--open~.pk-tile--open~.pk-tile--open{display:none}}

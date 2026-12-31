@@ -9,6 +9,7 @@ the site's globe, grounds or sheets.
 ```
 web-rs/games/<id>/          one crate, one game
   page.json                 ground and ink colours, faces to ask for early, `most` (KB) if it may weigh over 200
+  js/                       libraries it keeps in JavaScript, built into a script of its own (`chunk` in page.json)
   game.css                  imports the React page's sheet; Tailwind if it begins with @import 'tailwindcss'
   cover.html                what stands there before the script runs (a test writes it)
   tables.ts  → data/*.json  → build.rs → `static`s
@@ -18,6 +19,7 @@ web-rs/games/<id>/          one crate, one game
   tests/traces.rs, page.rs
   e2e.mjs                   what only a browser can say
 web-rs/games/kit/           what all of them share
+web-rs/games/gl/            the 3D renderer, and its proof beside three.js
 ```
 
 - **Its own document.** `rmh-web` draws it (`web-rs/crates/server/src/play.rs`): the head Node's page has, the game's
@@ -26,8 +28,32 @@ web-rs/games/kit/           what all of them share
   feature's `feature.ts` and the catalog into `.output/server/play/`.
 - **Its own WebAssembly.** `scripts/web-rs/games.mjs` builds one file for each game, which only its page names. No other
   page gets a byte more. Over 200 KB compressed the build fails.
+- **A page under a feature** (the chart editor, `/slice-it/edit/*`) is a crate of its own. Its `page.json` names the
+  `feature`, the `path` (a last step of `*` is any one step), the `title` and `noindex`; its `e2e.mjs` says what
+  `rust-games.mjs` cannot guess: `where`, `back`, `refused`.
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
   So a change to a rule goes into both until the React version is deleted; the traces fail when only one has it.
+
+### More addresses than one, and apps
+
+`page.json` says what no `feature.ts` does. `scripts/web-rs/play.ts` describes each field; the ones for a page that is
+not one game at one address:
+
+| Field                 | What it says                                                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`                 | `path`, `namespaces` and `back` (where its way out leads) of an app with no `feature.ts`. `namespaces` beside it adds catalogs to a feature's |
+| `pages`               | The addresses one crate draws, `$x` standing for any one part. The game reads its own with `Start::path()`; one not listed is React's         |
+| Head of a page        | `head`: what its React route gives `buildMeta`. `noindex`: the title of one kept out of the index. `crumbs`: the pages above it               |
+| `layout`              | The pages stand inside a layout route: their heads add to the listed one                                                                      |
+| `members`, `unless`   | A visitor gets React's page, which sends them to sign in; `unless` names a share link that opens it. A page may differ from its game          |
+| `react`, `reactQuery` | An address a `$` one would take, and a `name=value` in the address, that stay React's                                                         |
+| `waits`               | Why an address is React's for now, though it is written. `WEB_RS_WAITING=1` draws it, on a machine of one's own                               |
+| `hub`, `siteHub`      | The variable with the address of a hub of the game's own, and a page that is on the site's all the same                                       |
+| `chunk`, `shim`       | Its own JavaScript, for libraries that stay in it: loaded when first asked for, or run before the game                                        |
+
+What several crates share, and is no game's, is a crate in `web-rs/crates/`: `tf2-hud` and `tf2-loadout` have the logic
+of the TF2 tools with no page in it, `tf2-stage` their 3D, `tf2-ui` the controls of their pages: buttons, menus,
+dialogs, tabs, notes. `tf2-ui/src/page.rs` lists the `data-` attributes that its part in the browser works by.
 
 ### Why a crate each
 
@@ -46,32 +72,55 @@ frame in a large scene belongs on a canvas.
 
 ## The kit
 
-| For                 | Use                                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| A game              | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                      |
-| A press             | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                         |
-| A field             | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                      |
-| Same element?       | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                     |
-| A dialog            | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                     |
-| What a message does | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                           |
-| Playing with others | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself     |
-| Drawing             | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again |
-| A database          | `cx.db_read`, `db_write`, `db_write_then`: IndexedDB, one store at version 1. A test has `Stage::kept`                         |
-| Presses on canvas   | `Game::pointer`: down, move, up and wheel, with the canvas's size. `Stage::point` in a test                                    |
-| Held keys, pointer  | `cx.hands` in a game with a canvas                                                                                             |
-| Sounds              | `kit::sound`: oscillators and noise, said as data                                                                              |
-| Words               | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                  |
-| Tables              | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                               |
-| JSON                | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                      |
-| Sums                | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                              |
-| Tests               | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                              |
+| For                  | Use                                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| A game               | `Game`: `new`, `update(msg)`, `view`, and if wanted `key`, `moving` + `frame`, `away`, `playing`, `cover`                         |
+| A press              | `data-do=(act(&Msg::Buy(3)))` on a `button`; `data-down`, `data-up`, `data-over` for a finger or mouse                            |
+| A field              | `data-input`, `data-change` with `"$value"` where the text goes; a checkbox sends the message it is given                         |
+| Same element?        | `data-key`: kept while the key stays (focus, scroll, animation), made anew when it changes                                        |
+| A dialog             | `role="dialog" aria-modal="true"`: the keyboard goes in, stays in, and goes back. `key.dialog` is then set                        |
+| What a message does  | `cx.later`, `get`, `send`, `store_json`, `forget`, `play`, `focus`, `vibrate`, `go`, `random`, `now`                              |
+| Playing with others  | `cx.join("/socket/", Msg::Heard)`, `emit`, `leave`; `Live::{Connected, Lost, Event}`. The member's token is sent by itself        |
+| Drawing              | `const CANVAS`, `canvas data-canvas`, `draw(&Canvas)`: `flat()` for 2D, `gl(..)` for WebGL 2; `fresh` when it must begin again    |
+| A database           | `cx.db_read`, `db_write`, `db_write_then`: IndexedDB, one store at version 1. A test has `Stage::kept`                            |
+| Held keys, pointer   | `cx.hands` in a game with a canvas                                                                                                |
+| Fingers              | `data-touch="stick"` on an element: `hands.finger("stick")` is where the finger is from its middle, in px                         |
+| Looking around       | `data-look` on an element: `hands.turned`, with the pointer locked for a mouse. It lets go when the view has no `data-look`       |
+| Asking the hub       | `cx.call(name, &data)`: the answer comes as a `Live::Event` of the same name                                                      |
+| Some keys here       | `data-keys="Enter Alt+ArrowUp"` with `data-onkey` on or around a field; `"$value"` is the key. `*` is any that types              |
+| A typing test        | `data-typing` on a field: every key is `Game::key`'s. `data-nopaste`: nothing is pasted or copied                                 |
+| What a field holds   | `value` on an `input`, `selected` on an `option`, `data-value` on a `textarea`                                                    |
+| Once it is shown     | `Game::shown(root)`: for what only the browser can measure                                                                        |
+| A tab strip          | `role="tablist"` and `role="tab"`: the arrows, Home and End go round it. Only the tab that is on has `tabindex="0"`               |
+| A picture that fails | `data-fallback` on an `img`: the address shown instead                                                                            |
+| Shaders              | `kit::data::shaders("src/…")` in `build.rs`, `kit::shader!("x.glsl")`: without comments and spaces                                |
+| A file of `public/`  | `start.asset("/music/x.mp3")`: its address, on the CDN where the build has one                                                    |
+| Several addresses    | `start.path()`, `query`; `cx.push(url, title)` goes to another, `Game::address` hears the way back, `cx.address(url)` rewrites it |
+| A link to one's own  | `a href="…" data-do=…`: the game answers a plain press, the browser one that asks for a new tab                                   |
+| The page around it   | `cx.copy(text, then)`, `cx.session`, `cx.gzip`, `cx.to_end(selector)`, `cx.reveal(selector)`                                      |
+| Recorded sound       | `cx.sample(url, volume)`, `cx.tracks(&urls, volume)`; `cx.tape` where the time has to be exact                                    |
+| What others wait on  | `cx.metronome(Some(50.0))` and `Game::beat`: a hidden tab does not slow it down                                                   |
+| What the kit lacks   | `cx.run(\|send\| …)`: the game's own browser code; `cx.attach` and `cx.command` for a part that stays (a microphone)              |
+| Sharp or fast        | `Game::sharpness()`: how many of the screen's pixels the canvas has                                                               |
+| Sounds               | `kit::sound`: oscillators and noise, said as data                                                                                 |
+| Words                | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                     |
+| Tables               | `Text`, `List`, `Map`, `Ref`, `names!`, `table!`                                                                                  |
+| JSON                 | `kit::json`. Not `serde_json`: it is 90 KB in the browser                                                                         |
+| Sums                 | `kit::js`: `round`, `mulberry32`, `short` for a number in a style                                                                 |
+| Tests                | `headless::Stage`: `press`, `key`, `wait`, `answer`, `hear`, `frame`, `hands`, `stored`, `sounds`                                 |
+
+An app of several addresses that keeps one connection (`/rmhstudy`) is one crate whose links change the address itself
+(`web-rs/games/rmhstudy/src/ui/glue.rs`); it lists the addresses in `under`. Left to React there: nothing by address;
+the chat's searchable emoji picker and `:names:` are not in the Rust page, which has a short row of emoji.
 
 It does by itself: Recents, playtime and card drops, crash reports, the screen that stays lit, moves to and from the
 site.
 
 It does not have yet, and the first game that needs one adds it: performance reports (RUM), WebRTC, files a player
-gives, recorded sound, a controller, hubs of another origin (RMHbox, RMHTube), a renderer for 3D
-([below](#three-dimensions)).
+gives, recorded sound, a controller, hubs of another origin (RMHbox, RMHTube).
+
+A track of music is played by House Always Wins with an `audio` element of its own (`src/ui/dom.rs`): `page.json` names
+the files under `media`, and the page's head says where each one is, the CDN where the site has one.
 
 A thing two games need goes into the kit in a commit of its own.
 
@@ -107,6 +156,18 @@ in ten a blind one, so that refusals are compared.
 pnpm games:traces <id>         # writes the 12 games the tests keep, and compares them
 pnpm games:traces <id> 4000    # plays that many now, on every core
 ```
+
+What is no game but a function (a parser, a layout, a rule) is asked questions instead: `compare/<area>.ts` in the crate
+makes them, with the TypeScript's answers, and `tests/<area>.rs` answers them again.
+
+```bash
+pnpm rs:compare tf2-hud scene          # writes the few cases the tests keep, and compares them
+pnpm rs:compare tf2-hud scene 6000     # asks that many
+pnpm rs:compare tf2-hud scene --why 7  # both answers to one
+```
+
+A trace whose engine uses sines imports `scripts/web-rs/sums.ts` first: V8's differ from Rust's in the last bit, and
+`Math.sin` and `cos` are then the same sums.
 
 A difference is shown as the act, the state before it and the fields that differ. Say in the commit how many games and
 acts were equal. A game of physics has no equal states: hold it to recorded runs within a stated distance.
@@ -158,13 +219,41 @@ each). Look with `twiggy` or at the name section when a game is over 150 KB.
 | --------------- | ------------------------------- | ---------------------------- |
 | `/signal-forge` | 240 KB                          | 136 KB                       |
 | `/cursed-logic` | 228 KB                          | 103 KB                       |
+| `/tf2`          | 461 KB                          | 174 KB                       |
+| `/keelsong`     | 345 KB                          | 204 KB                       |
+| `/laundry-sort` | 772 KB                          | 189 KB                       |
 
 Compressed with Brotli; React's is all the JavaScript the page loads in its first five seconds, at quality 9.
 
 ## Three dimensions
 
-**Recommendation: a small WebGL 2 renderer of our own, `web-rs/games/gl`, and Rapier used straight from Rust.** Not
-three.js behind Rust, not `three-d`, not `wgpu` yet.
+`web-rs/games/gl` is the renderer: WebGL 2, ours, with three.js's own formulas. The head of `src/lib.rs` has a scene in
+ten lines. Keelsong's `src/ui/scene/` is the example to read.
+
+| For                  | Use                                                                                                        |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| What is there        | `Scene`: `geometry`, `material`, `texture`, `add(parent, Node::…)`. An `Id` names each                     |
+| Many alike           | `Instances`: a place and a colour for each, in one draw                                                    |
+| Materials            | `Material::standard` and `basic`, with three.js's numbers; sheen, maps, emissive; a game's own `Shader`    |
+| Light                | `Light::{sun, lamp, spot}`, `Light::{Ambient, Sky}`, `Shadow` (soft), `Fog`, `Environment` for reflections |
+| Models               | `gltf::read`: meshes, skins, clips; `Mixer` plays and blends them                                          |
+| Dust, sparks         | `Particles`                                                                                                |
+| What the mouse is on | `Ray`                                                                                                      |
+| After the picture    | `Frame`: `tone`, `bloom`, and a game's own `Post`                                                          |
+| Slow machines        | `Quality` and `Governor`, which gives way step by step and comes back                                      |
+| Tests                | Everything but the drawing works in `cargo test`                                                           |
+
+`bash scripts/web-rs/machine.sh e2e <browser> games-gl.mjs` draws the same scenes with three.js and with `gl`, lays them
+over each other, and takes the graphics card away. Of 255 steps of colour the two differ by 0.1 or less on average, by
+1.1 with an environment map. A change to a shader runs it in both browsers.
+
+Not in it, as no file of ours needs them: meshes packed with Draco or meshopt, and KTX2 pictures. three.js's text in the
+scene is not there either; words are the page's.
+
+### Why our own
+
+**The choice: a small WebGL 2 renderer of our own, `web-rs/games/gl`, and Rapier used straight from Rust.** Not three.js
+behind Rust, not `three-d`, not `wgpu` yet.
 
 One scene was drawn five ways: 600 turning meshes (boxes and balls, each its own draw), 4,000 instanced boxes, a ground,
 physically based materials, one sun with a 2048 shadow map and soft edges, 1280 × 720. Each was built as small as its
@@ -190,12 +279,10 @@ What this does and does not say:
 - `wgpu` on WebGL 2 brings a shader compiler along. When WebGPU alone reaches the readers who play, it is worth another
   look: the scene code would move over, as only the renderer knows the API.
 
-What the renderer needs, by what the games use: instances and a sun with a shadow (all); a bloom pass (Keelsong,
-Nightrail, Neon Driftway, Void Breaker, Velum 2099); an environment map for reflections (Nightrail, Neon Driftway, TF2);
-glTF meshes with skins and blended clips (Hearthworks, Kowloon Knockout, TF2); a game's own shaders (all). The first
-four are some 1,500 lines by estimate, not by measurement; glTF with skins is about as much again and was **not** tried
-here. Start with Keelsong, which needs no skins. Physics: `rapier3d` is a Rust crate, and Portal and Temple of Joy
-already use its WebAssembly.
+What the games use of it: instances and a sun with a shadow (all); a bloom pass (Keelsong, Nightrail, Neon Driftway,
+Void Breaker, Velum 2099); an environment map for reflections (Nightrail, Neon Driftway, TF2); glTF meshes with skins
+and blended clips (Hearthworks, Kowloon Knockout, TF2); a game's own shaders (all). It is some 6,000 lines with its
+shaders and tests. Physics: `rapier3d` is a Rust crate, and Portal and Temple of Joy already use its WebAssembly.
 
 ## What is left
 
@@ -205,14 +292,12 @@ sign-in page. Sizes: S under 8,000 lines, M to 15,000, L to 30,000, XL over.
 
 | Order | Page                                         | Lines   | Load     | Size | What is particular                                                             |
 | ----- | -------------------------------------------- | ------- | -------- | ---- | ------------------------------------------------------------------------------ |
-| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | The first with a canvas; already an island                                     |
-| 2     | `/keelsong`                                  | 5,000   | 345 KB   | S    | Makes `games/gl`. Already an island                                            |
+| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | Moved: 117 KB, the first with a canvas                                         |
 | 3     | `/gabriels-horn`                             | 9,100   | 520 KB   | M    | The first on the hub                                                           |
 | 4     | `/house-always-wins`                         | 8,600   | 503 KB   | M    | 2D canvas                                                                      |
 | 5     | `/synapse-storm`                             | 10,700  | 535 KB   | M    | Hub                                                                            |
 | 6     | `/nightrail`, `/neon-driftway`               | 16,300  | 361, 681 | M+M  | Two road games that draw alike, with code of their own each. Hub in the second |
 | 7     | `/void-breaker`                              | 11,500  | 398 KB   | M    | 3D with bloom, 4 MB of pictures and sound                                      |
-| 8     | `/laundry-sort`                              | 9,100   | 772 KB   | M    | 3D, hub                                                                        |
 | 9     | `/rmexchange`                                | 6,800   | 558 KB   | S    | Coins: the server decides, as now                                              |
 | 10    | `/dream-rift`                                | 13,600  | 557 KB   | M    | Hub                                                                            |
 | 11    | `/deadlock`                                  | 13,800  | 467 KB   | M    | Data from outside, kept fresh                                                  |

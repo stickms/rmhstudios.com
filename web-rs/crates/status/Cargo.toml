@@ -1,0 +1,39 @@
+# The status page (docs/status-page.md): the Rust twin of go-services/internal/status and cmd/status. Off until a
+# deploy starts `rmh-status` in place of the Go binary; both read and write the same files in STATUS_DATA_DIR.
+[package]
+name = "site-status"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "rmh-status"
+path = "src/main.rs"
+
+[dependencies]
+site-svc = { path = "../svc" }
+bytes = "1"
+flate2 = "~1.1" # 1.2 brings a new compression backend of its own; the known one will do
+getrandom = "0.4"
+hmac = "0.13"
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["server", "http1"] }
+regex = "1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-postgres = "0.7"
+tokio-postgres-rustls = { version = "0.14", default-features = false, features = ["ring"] }
+x509-parser = "0.18"
+
+# The comparison with go-services reads floats back to the last digit.
+[dev-dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tokio-postgres = "0.7"
+
+[lints]
+workspace = true

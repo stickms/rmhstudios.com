@@ -1,0 +1,164 @@
+/* /advent and /exchange: the gifting room. A wall of 24 doors with today's standing several times the others, and
+   exchanges as parcels counted down to their draw.
+   References (SR1), ideas only (SR2), nothing copied:
+   - awwwards.com/sites/meraia-advent-calendar-2026: the whole run of numbered windows on one wall at once. Taken: every
+     door in view, its number the label. Not its building, art or motion.
+   - awwwards.com/sites/nebo-holiday-gift-ideas: one big object on a flat band with the controls beside it. Taken: the
+     single large subject per screen. Not its mascot, type or colours.
+   - awwwards.com/sites/online-collection: entries as large flat tiles on one ground. Taken: the big figure on each
+     entry. Not its layout or assets. */
+
+.gft {
+  --gft-deep: color-mix(in oklab, oklch(from var(--set-hue) 0.3 min(calc(c*1.2),0.085) h) 92%, var(--site-bg));
+  --gft-mid: color-mix(in oklab, oklch(from var(--set-hue) 0.44 min(calc(c*1.2),0.1) h) 90%, var(--site-bg));
+  --gft-on: #f8f4ea;
+  --gft-soft: color-mix(in oklab, var(--gft-on) 82%, var(--gft-deep));
+  padding-inline: 12px;
+  container-type: inline-size;
+}
+.gft [hidden] { display: none !important; }
+.gft ul, .gft ol { list-style: none; margin: 0; padding: 0; }
+.gft a { text-decoration: none; }
+.gft-head { container-type: inline-size; padding: 14px 0 12px; }
+.gft-head h1 { margin: 0; font-family: var(--site-font-display); font-weight: 620; font-size: min(7rem, calc(96cqw / var(--w, 7))); line-height: 0.95; letter-spacing: -0.035em; }
+.gft-head p { margin: 8px 0 0; max-width: 46ch; }
+.gft-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: inherit; font-weight: 600; }
+.gft-back svg { width: 1rem; height: 1rem; }
+.gft-quiet { opacity: 0.82; font-size: 0.875rem; margin: 0; }
+.gft-badge { display: inline-block; padding: 2px 10px; border: 2px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 650; }
+
+/* A kit control standing on the gift's colour takes that colour's ink. */
+.gft :is(.adv, .exc, .exc-one, .gft-shut) [data-slot='button']:not([data-variant='primary']) {
+  --site-text: var(--gft-on);
+  --site-surface: transparent;
+  --site-bg-subtle: color-mix(in oklab, var(--gft-on) 16%, transparent);
+  --site-border: color-mix(in oklab, var(--gft-on) 55%, transparent);
+}
+.gft-field { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--site-border); border-radius: var(--site-radius); background: var(--site-bg); color: var(--site-text); font: inherit; font-size: 1rem; }
+.gft :focus-visible { outline: 2px solid var(--site-text); outline-offset: 2px; }
+.gft :is(.adv, .exc-card, .exc-panel, .exc-make, .exc-parcel, .gft-shut) :focus-visible { outline-color: var(--gft-on); }
+
+.gft-shut { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 28px 20px 32px; border-radius: var(--site-radius); background: var(--gft-deep); color: var(--gft-on); }
+.gft-shut__mark svg { width: clamp(6rem, 24cqw, 14rem); height: auto; stroke-width: 1; }
+.gft-shut p { margin: 0; font-family: var(--site-font-display); font-size: clamp(1.5rem, 4.5cqw, 2.75rem); font-weight: 600; line-height: 1.1; }
+
+/* The advent wall. */
+.adv { padding: 16px 12px 20px; border-radius: var(--site-radius); background: var(--gft-deep); color: var(--gft-on); }
+.adv-about { margin: 0 0 14px; max-width: 60ch; }
+.adv-wall { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 8px; }
+.adv-wall li { display: flex; }
+.adv-big { grid-column: 1 / -1; grid-row: 1 / span 3; }
+.adv-door { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 0; aspect-ratio: 1; padding: 4px; border: 2px solid color-mix(in oklab, var(--gft-on) 30%, transparent); border-radius: var(--site-radius); background: var(--gft-mid); color: var(--gft-on); font: inherit; }
+.adv-big .adv-door { aspect-ratio: auto; min-height: 16rem; container-type: inline-size; }
+.adv-num { font-family: var(--site-font-display); font-weight: 650; font-size: 1.5rem; line-height: 1; }
+.adv-big .adv-num { font-size: clamp(7rem, 46cqw, 17rem); letter-spacing: -0.05em; line-height: 0.85; }
+.adv-mark { width: 1rem; height: 1rem; }
+.adv-big .adv-mark { width: 2rem; height: 2rem; }
+.adv-words { font-weight: 650; text-align: center; font-size: 1.05rem; }
+.adv-door:disabled { cursor: default; }
+.adv-door[data-state='past'] { background: transparent; border-style: dashed; }
+.adv-door[data-state='past'] .adv-num { font-weight: 450; }
+.adv-door[data-state='opened'] { background: var(--gft-on); border-color: var(--gft-on); color: var(--gft-deep); }
+.adv-door[data-state='today'] { background: var(--site-accent); border-color: var(--gft-on); color: var(--site-accent-fg); cursor: pointer; }
+.adv-door[data-state='today']:hover { transform: translateY(-3px); }
+.adv-door { transition: transform 180ms var(--ease-orbit); }
+.adv-tally { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-weight: 600; }
+.adv-tally svg { width: 1.1rem; height: 1.1rem; }
+@container (min-width: 700px) {
+  .adv-wall { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .adv-big { grid-column: 1 / span 3; grid-row: 1 / span 3; }
+  .adv-big .adv-door { min-height: 0; }
+}
+
+/* The list of exchanges: parcels, each counted down to its draw. */
+.exc { display: grid; gap: 16px; }
+.exc h2, .exc-panel h2, .exc-panel > label { margin: 0 0 10px; font-size: 1rem; font-weight: 650; display: block; }
+.exc-list { display: grid; gap: 10px; }
+.exc-parcel { position: relative; display: grid; grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); align-items: center; gap: 16px; padding: 18px 16px; border-radius: var(--site-radius); background: var(--gft-deep); color: var(--gft-on); overflow: hidden; transition: transform 180ms var(--ease-orbit); }
+/* The ribbon. */
+.exc-parcel::after { content: ''; position: absolute; inset-block: 0; inset-inline-end: 22px; width: 10px; background: color-mix(in oklab, var(--gft-on) 20%, transparent); }
+.exc-parcel:hover { transform: translateY(-3px); }
+.exc-count { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 0.75rem; line-height: 1.2; max-width: 9rem; }
+.exc-count b { font-family: var(--site-font-display); font-weight: 650; font-size: 4.5rem; line-height: 0.9; }
+.exc-count svg { width: 3rem; height: 3rem; }
+.exc-name { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-inline-end: 28px; font-family: var(--site-font-display); font-weight: 620; font-size: clamp(1.25rem, 3.2cqw, 2rem); line-height: 1.1; overflow-wrap: anywhere; }
+.exc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-family: var(--site-font, inherit); font-size: 0.8125rem; font-weight: 500; }
+.exc-meta svg { width: 1rem; height: 1rem; }
+.exc-make { display: flex; flex-direction: column; gap: 10px; align-self: start; padding: 18px 16px; border-radius: var(--site-radius); background: var(--gft-mid); color: var(--gft-on); }
+.exc-make label:not(fieldset label) { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; font-weight: 600; }
+.exc-kind { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; padding: 0; border: 0; }
+.exc-kind label { position: relative; }
+.exc-kind input { position: absolute; opacity: 0; }
+.exc-kind span { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 4px 8px; border: 2px solid currentColor; border-radius: var(--site-radius); text-align: center; font-size: 0.875rem; cursor: pointer; }
+.exc-kind svg { width: 1rem; height: 1rem; flex: none; }
+.exc-kind input:checked + span { background: var(--gft-on); color: var(--gft-deep); border-color: var(--gft-on); font-weight: 700; }
+.exc-kind input:focus-visible + span { outline: 2px solid var(--gft-on); outline-offset: 2px; }
+.exc-make:not([data-kind='MIXTAPE']) .exc-mixtape, .exc-make[data-kind='MIXTAPE'] .exc-gift { display: none !important; }
+@container (min-width: 820px) {
+  .exc { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+}
+
+.exc-none { padding: 24px 18px; border: 2px dashed currentColor; border-radius: var(--site-radius); }
+.exc-none p { margin: 0; }
+.exc-none p:first-child { font-family: var(--site-font-display); font-size: 1.75rem; font-weight: 620; }
+
+/* One exchange. */
+.exc-one { display: grid; gap: 14px; }
+.exc-card, .exc-panel { min-width: 0; padding: 18px 16px; border-radius: var(--site-radius); background: var(--gft-deep); color: var(--gft-on); }
+.exc-panel { background: var(--gft-mid); }
+.exc-card > * + * { margin-top: 14px; }
+.exc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.exc-title h2 { margin: 0; font-family: var(--site-font-display); font-size: clamp(1.5rem, 4cqw, 2.5rem); font-weight: 620; overflow-wrap: anywhere; }
+.exc-hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 0; font-size: 1.125rem; }
+.exc-hero b { font-family: var(--site-font-display); font-weight: 650; font-size: clamp(8rem, 26cqw, 16rem); line-height: 0.85; letter-spacing: -0.05em; }
+.exc-hero--word b { font-size: clamp(3rem, 12cqw, 8rem); }
+.exc-drawn { display: flex; flex-direction: column; margin: 0; font-size: 1.125rem; font-weight: 600; }
+.exc-drawn b { font-family: var(--site-font-display); font-weight: 650; font-size: clamp(2.75rem, 11cqw, 8rem); line-height: 1; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.exc-facts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; }
+.exc-acts, .exc-search, .exc-give, .exc-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.exc-acts:empty { display: none; }
+.exc-search .gft-field { flex: 1 1 12rem; width: auto; }
+.exc-give .gft-field { width: 9rem; }
+.exc-sent { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.exc-sent svg { width: 1.25rem; height: 1.25rem; }
+.exc-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.exc-picked, .exc-hits { display: grid; gap: 4px; margin: 0 0 10px !important; }
+.exc-picked li, .exc-hits li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; overflow-wrap: anywhere; }
+.exc-picked li { padding-inline-start: 10px; border-radius: var(--site-radius); background: var(--gft-deep); }
+.exc-hits { margin-top: 8px !important; }
+.gft-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: var(--site-radius); background: transparent; color: inherit; cursor: pointer; }
+.gft-icon:disabled { opacity: 0.4; cursor: default; }
+.exc-save { justify-content: space-between; margin-top: 10px; }
+.exc-tracks li { padding-block: 10px; border-top: 1px solid color-mix(in oklab, var(--gft-on) 30%, transparent); }
+.exc-track { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
+.exc-track a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: inherit; text-decoration: underline; }
+.exc-track svg { width: 0.875rem; height: 0.875rem; }
+.exc-tracks audio { width: 100%; height: 36px; }
+.exc-pairs li { padding-block: 4px; }
+.exc-members { display: flex; flex-wrap: wrap; gap: 6px; }
+.exc-members li > * { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 14px; border-radius: 999px; background: var(--gft-deep); color: var(--gft-on); }
+@container (min-width: 820px) {
+  .exc-one { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+}
+
+@media (prefers-reduced-motion: reduce) { .adv-door, .exc-parcel { transition: none; } }
+:root[data-motion='still'] :is(.adv-door, .exc-parcel) { transition: none; }
+/* A button that cannot be pressed yet is still read: the panel's own ink, and a dashed edge. */
+:is(.gft) [data-slot='button']:disabled{opacity:1;background:transparent;border:1px dashed currentColor;color:inherit;cursor:default}
+/* Nothing wrapped yet: a parcel with its seats open, and the shelf under it. */
+.exc-list--open{display:flex;flex-direction:column;min-height:clamp(30rem,64svh,48rem)}
+.exc-list--open>li:not(.exc-ghost){display:flex;flex-direction:column}
+.exc-list--open>li:not(.exc-ghost)>.exc-parcel{flex:1}
+.exc-list--open>.exc-first{flex:3}
+.gft .exc-parcel--first{grid-template-columns:minmax(0,1fr);align-content:center;justify-items:start}
+.exc-parcel--first:hover{transform:none}
+.exc-parcel--first .exc-count b{font-size:clamp(7rem,30cqw,15rem)}
+.exc-say{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding-inline-end:24px}
+.exc-say p{margin:0}
+.exc-title-open{font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.75rem,6cqw,3.5rem);line-height:1.05}
+.gft .exc-seats{display:flex;flex-wrap:wrap;gap:8px}
+.exc-seats li{display:grid;place-items:center;width:clamp(4.25rem,20cqw,5.5rem);aspect-ratio:1;border:2px dashed currentColor;border-radius:50%;corner-shape:round;font-size:.75rem;text-align:center}
+.exc-ghost{flex:1;display:flex;align-items:center;justify-content:center;min-height:6rem;border:2px dashed color-mix(in oklab,var(--site-text) 40%,transparent);border-radius:var(--site-radius)}
+.exc-ghost svg{width:3rem;height:3rem;stroke-width:1.25}
+.exc.exc--shut{grid-template-columns:minmax(0,1fr)}
+.gft .exc-parcel [data-slot='button']{min-height:44px}

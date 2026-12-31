@@ -8,9 +8,20 @@ export type InputJsonValue = string | number | boolean | InputJsonObject | Input
 export type InputJsonObject = { readonly [key in string]?: InputJsonValue | null };
 export interface InputJsonArray extends ReadonlyArray<InputJsonValue | null> {}
 
-/** A JSON column's two nulls, and the filter that means either. */
+const BRAND = Symbol.for('rmh.db.JsonSentinel');
+/**
+ * A JSON column's two nulls, and the filter that means either.
+ *
+ * The production build holds two copies of this module, one for Nitro's plugins and one for the app, and one client that
+ * either of them makes. `instanceof` therefore goes by a mark both copies know: without it the app's `Db.DbNull` was an
+ * object like any other to the client, and was stored as `{"name":"DbNull"}`.
+ */
 export class JsonSentinel {
+  readonly [BRAND] = true;
   constructor(readonly name: 'DbNull' | 'JsonNull' | 'AnyNull') {}
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return typeof value === 'object' && value !== null && BRAND in value;
+  }
 }
 export const DbNull = new JsonSentinel('DbNull');
 export const JsonNull = new JsonSentinel('JsonNull');

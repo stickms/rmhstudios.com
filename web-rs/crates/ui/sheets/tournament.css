@@ -1,0 +1,116 @@
+/* /tournaments/:id, the fight bill: the name across the window, the purse several times the size of anything else, and
+   the bracket drawn from edge to edge, each pair joined to the match it feeds.
+   References (SR1), ideas only:
+   - https://www.awwwards.com/sites/ufc-fight-pass : the card of a fight night, one purse and one name far over the rest.
+   - https://challonge.com/ : a bracket is columns of rounds, joined pairs, names over scores.
+   - https://liquipedia.net/ : the list of a round for a narrow screen, the tree for a wide one. */
+
+.tn-page{--tn-line:color-mix(in oklab,var(--site-text) 28%,transparent);padding-inline:clamp(.75rem,3vw,2rem)}
+.tn-body{display:flex;flex-direction:column;gap:2.75rem;min-width:0}
+.tn-page h2,.tn-page h3,.tn-page h4,.tn-page p,.tn-page dl,.tn-page dd,.tn-page ul,.tn-page ol{margin:0}
+.tn-page ul,.tn-page ol{padding:0;list-style:none}
+.tn-h2{font-family:var(--site-font-heading,var(--site-font-display));font-size:clamp(1.75rem,4vw,3rem);line-height:1;font-weight:700;letter-spacing:-.02em}
+.tn-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.tn-field{display:flex;flex-direction:column;gap:.375rem;max-width:24rem}
+.tn-input{min-height:2.75rem;width:100%;min-width:0;padding:0 .75rem;border:1px solid var(--site-border);border-radius:var(--site-radius,.5rem);background:var(--on-surface,var(--site-surface));color:var(--site-text);font-size:1rem}
+.tn-input:disabled{opacity:.55}
+.tn-danger{color:var(--site-danger)}
+.tn-num{text-align:end;font-variant-numeric:tabular-nums}
+.tn-name{min-width:0;overflow-wrap:anywhere}
+.tn-page .tn-row button,.tn-page .tn-acts button{min-height:2.75rem;height:auto;white-space:normal;max-width:100%}
+.tn-page button[aria-busy=true]{opacity:.6;cursor:progress}
+.tn-gone{display:flex;flex-direction:column;align-items:center;gap:.75rem;padding:4rem 0;color:var(--site-text-muted)}
+
+/* The bill */
+.tn-bill{display:flex;flex-direction:column;gap:1.25rem;min-width:0}
+.tn-bill__top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.tn-status{border:2px solid currentColor;border-radius:999px;padding:.15rem .9rem;font-weight:700;transform:rotate(-2deg)}
+.tn-status[data-status=LIVE]::before{content:'● '}
+.tn-status[data-status=COMPLETE]::before{content:'✓ '}
+.tn-page .tn-title{font-size:min(calc((100cqi - 2rem)/var(--w,9)),7rem);line-height:.98;overflow-wrap:anywhere}
+.tn-card{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:1.5rem 3rem;container-type:inline-size}
+.tn-purse{display:flex;flex-direction:column;min-width:0;flex:1 1 18rem;container-type:inline-size}
+.tn-purse dt{font-weight:600}
+.tn-purse dd{display:flex;align-items:center;gap:.15em;font-family:var(--site-font-heading,var(--site-font-display));font-weight:700;line-height:.82;letter-spacing:-.04em;font-variant-numeric:tabular-nums;font-size:min(calc(130cqi/(var(--digits,3) + 1)),15rem)}
+.tn-purse__coin{width:.4em;height:.4em;flex:none}
+.tn-facts{display:grid;grid-template-columns:repeat(2,minmax(8rem,auto));gap:.9rem 2.5rem}
+.tn-facts dt{font-size:.8rem;color:var(--site-text-muted)}
+.tn-facts dd{font-size:1.25rem;font-weight:600;overflow-wrap:anywhere}
+.tn-champion{display:flex;align-items:center;gap:1rem;border-block:3px solid currentColor;padding:1rem 0}
+.tn-champion span{display:flex;flex-direction:column;min-width:0}
+.tn-champion strong{font-size:clamp(2rem,6vw,4.5rem);line-height:1;overflow-wrap:anywhere}
+.tn-acts{display:flex;flex-wrap:wrap;gap:.6rem}
+.tn-acts:empty{display:none}
+
+/* The host's desk */
+.tn-desk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr));gap:1.5rem 2.5rem;align-items:start}
+.tn-panel{display:flex;flex-direction:column;gap:.75rem;border-top:3px solid currentColor;padding-top:.75rem;min-width:0}
+.tn-done{display:flex;gap:.35rem;align-items:center}
+
+.tn-table{width:100%;border-collapse:collapse;text-align:start}
+.tn-table th{font-size:.8rem;text-align:start;padding:.4rem .5rem;border-bottom:1px solid var(--tn-line)}
+.tn-table th.tn-num,.tn-table td.tn-num{text-align:end}
+.tn-table td{padding:.35rem .5rem;border-bottom:1px solid var(--tn-line)}
+.tn-moves{white-space:nowrap;text-align:end}
+.tn-moves button{min-width:2.75rem;min-height:2.75rem}
+
+/* The bracket */
+.tn-bracket{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.tn-next{border-inline-start:6px solid currentColor;padding-inline-start:.75rem;font-size:1.15rem}
+.tn-view{display:inline-flex;align-self:start;gap:.25rem;padding:.25rem;border:1px solid var(--tn-line);border-radius:999px}
+.tn-view button{min-height:2.75rem;min-width:6rem;border-radius:999px;border:0;background:none;color:inherit;font-weight:600;cursor:pointer}
+.tn-view button[aria-selected=true]{background:var(--site-text);color:var(--site-bg)}
+.tn-page[data-view=rounds] .tn-trees,.tn-page[data-view=bracket] .tn-rounds{display:none}
+@media (max-width:639.98px){.tn-page:not([data-view]) .tn-trees{display:none}.tn-page:not([data-view]) .tn-view button[data-view=rounds]{background:var(--site-text);color:var(--site-bg)}}
+@media (min-width:640px){.tn-page:not([data-view]) .tn-rounds{display:none}.tn-page:not([data-view]) .tn-view button[data-view=bracket]{background:var(--site-text);color:var(--site-bg)}}
+
+.tn-sec{display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.tn-tree{display:flex;gap:2.5rem;overflow-x:auto;padding:.25rem .25rem 1rem;max-width:100%}
+.tn-col{display:flex;flex-direction:column;gap:.75rem;flex:1 0 15rem;max-width:26rem}
+.tn-col>ol{display:flex;flex-direction:column;justify-content:space-around;flex:1}
+.tn-col>ol>li{flex:1;display:flex;align-items:center;position:relative;padding-block:.5rem}
+.tn-match{flex:1;min-width:0;display:flex;flex-direction:column;gap:.35rem;padding:.6rem;border:1px solid var(--tn-line);border-radius:var(--site-radius,.5rem);background:var(--on-surface,var(--site-surface))}
+.tn-match[data-state=LIVE],.tn-match[data-state=READY]{border-width:2px;border-color:var(--site-text)}
+/* Each pair of single elimination meets at the line into the match it feeds. */
+.tn-tree[data-joined=all] .tn-col:not(:last-child) li::after,.tn-tree[data-joined=W] .tn-col:not(:last-child) li::after{content:'';position:absolute;inset-inline-end:-1.25rem;width:1.25rem;height:50%;border-inline-end:2px solid var(--tn-line)}
+.tn-tree[data-joined=all] .tn-col:not(:last-child) li:nth-child(odd)::after,.tn-tree[data-joined=W] .tn-col:not(:last-child) li:nth-child(odd)::after{top:50%;border-top:2px solid var(--tn-line)}
+.tn-tree[data-joined=all] .tn-col:not(:last-child) li:nth-child(even)::after,.tn-tree[data-joined=W] .tn-col:not(:last-child) li:nth-child(even)::after{bottom:50%;border-bottom:2px solid var(--tn-line)}
+.tn-tree[data-joined=all] .tn-col:not(:first-child) li::before,.tn-tree[data-joined=W] .tn-col:not(:first-child) li::before{content:'';position:absolute;top:50%;inset-inline-start:-1.25rem;width:1.25rem;border-top:2px solid var(--tn-line)}
+
+.tn-side{display:flex;align-items:center;gap:.5rem;font-size:1.05rem;min-height:1.75rem}
+.tn-side[data-won]{font-weight:700}
+.tn-side[data-won] .tn-name{text-decoration:underline;text-underline-offset:.2em}
+.tn-side[data-empty] .tn-name{font-style:italic;color:var(--site-text-muted)}
+.tn-seed{font-variant-numeric:tabular-nums;color:var(--site-text-muted);min-width:1.25rem}
+.tn-report button{flex:1 1 6rem}
+.tn-when{display:flex;flex-direction:column;gap:.4rem;border-top:1px solid var(--tn-line);padding-top:.4rem}
+.tn-when:empty,.tn-idle:empty{display:none}
+.tn-compose{display:flex;flex-direction:column;gap:.4rem}
+.tn-compose[hidden]{display:none}
+.tn-compose:not([hidden])~.tn-idle{display:none}
+.tn-compose [hidden]{display:none}
+.tn-composing .tn-idle{display:none}
+
+.tn-group{display:flex;flex-direction:column;margin-bottom:1.25rem}
+.tn-rounds>h3{margin-bottom:.5rem}
+.tn-line{display:flex;flex-direction:column;gap:.4rem;padding:.75rem 0;border-bottom:1px solid var(--tn-line)}
+.tn-disputes{border:2px solid var(--site-danger);border-radius:var(--site-radius,.5rem);padding:.75rem 1rem;background:var(--on-surface,var(--site-surface))}
+.tn-disputes li{display:flex;flex-direction:column;gap:.35rem;padding:.6rem 0;border-top:1px solid var(--tn-line)}
+
+.tn-note{border-block:1px solid var(--tn-line);padding:1rem 0}
+.tn-swiss,.tn-picks,.tn-entrants{display:flex;flex-direction:column;gap:.75rem;min-width:0}
+.tn-swiss{overflow-x:auto}
+.tn-picks__card{display:flex;flex-direction:column;gap:.75rem;align-items:start}
+.tn-picks__slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:.75rem;width:100%}
+.tn-ranked{counter-reset:r;max-width:28rem}
+.tn-ranked li{counter-increment:r;display:flex;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--tn-line)}
+.tn-ranked li::before{content:counter(r) '.'}
+.tn-ranked strong{margin-inline-start:auto}
+.tn-entrants ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(24rem,100%),1fr));column-gap:2.5rem}
+.tn-entrants li{display:flex;align-items:center;gap:.6rem;min-height:3.25rem;padding:.35rem 0;border-bottom:1px solid var(--tn-line);flex-wrap:wrap}
+.tn-entrants li[data-won]{font-weight:700}
+.tn-rank{display:inline-flex;justify-content:center;min-width:1.75rem;color:var(--site-text-muted);font-variant-numeric:tabular-nums}
+.tn-row__end{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-inline-start:auto}
+.tn-check{display:flex;gap:.5rem;align-items:center}
+.tn-mark{display:inline-flex;gap:.25rem;align-items:center}
+.tn-check button{min-height:2.75rem}

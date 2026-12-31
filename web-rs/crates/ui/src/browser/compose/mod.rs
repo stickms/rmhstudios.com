@@ -63,6 +63,8 @@ struct Inner {
     root: Element,
     field: HtmlTextAreaElement,
     post: RefCell<Post>,
+    /// What the row sends with every post, whatever the reader does to it (`data-fields`).
+    fixed: RefCell<serde_json::Map<String, Value>>,
     submitting: Cell<bool>,
     uploading: Cell<u32>,
     /// Bumped by every reset, so a picture that arrives late does not join the next post.
@@ -91,6 +93,7 @@ impl Composer {
             root,
             field,
             post: RefCell::new(post),
+            fixed: RefCell::default(),
             submitting: Cell::new(false),
             uploading: Cell::new(0),
             epoch: Cell::new(0),
@@ -157,6 +160,32 @@ impl Composer {
 
     pub fn read<T>(&self, read: impl FnOnce(&Post) -> T) -> T {
         read(&self.0.post.borrow())
+    }
+
+    /// The community whose page the form stands on.
+    fn area(&self) -> Option<Element> {
+        self.0.root.closest("[data-community-compose]").ok().flatten()
+    }
+
+    /// Whether what is written here is for a community's members.
+    pub fn in_community(&self) -> bool {
+        self.area().is_some() || self.0.fixed.borrow().contains_key("communityId")
+    }
+
+    /// The `POST /api/rmharks` body (`Post::body`), with the row's own fields. Every way to send it takes it from here, and
+    /// so says which community it is for: without that a post kept for later was published to everyone.
+    pub fn body(&self, quick: bool) -> Value {
+        let mut body = self.read(|post| post.body(quick));
+        if let Some(area) = self.area() {
+            body["communityId"] = area.get_attribute("data-community-compose").into();
+            if let Some(flair) = area.get_attribute("data-flair") {
+                body["flairId"] = flair.into();
+            }
+        }
+        if let Value::Object(body) = &mut body {
+            body.extend(self.0.fixed.borrow().clone());
+        }
+        body
     }
 
     /// The one way the post changes: what shows and what is kept follow.
@@ -466,12 +495,18 @@ pub fn set_html(element: &Element, html: &str) {
 
 /// Tells the page a post was published (`rmh:posted`, the post as `detail`), for whatever draws the list.
 fn posted(item: &Value) {
+    posted_on(&document(), "rmh:posted", item);
+}
+
+/// An event that bubbles from `at` with the post as its `detail`.
+fn posted_on(at: &web_sys::EventTarget, name: &str, item: &Value) {
     let init = CustomEventInit::new();
+    init.set_bubbles(true);
     if let Ok(detail) = js_sys::JSON::parse(&item.to_string()) {
         init.set_detail(&detail);
     }
-    if let Ok(event) = CustomEvent::new_with_event_init_dict("rmh:posted", &init) {
-        let _ = document().dispatch_event(&event);
+    if let Ok(event) = CustomEvent::new_with_event_init_dict(name, &init) {
+        let _ = at.dispatch_event(&event);
     }
 }
 

@@ -2,7 +2,8 @@
 //! the control's own `data-` attributes say; the list is then drawn again by the server, so that its markup is written
 //! once.
 //!
-//! - `button[data-do="METHOD path"]`, with `data-body`, asked about first when it has `data-ask`.
+//! - `button[data-do="METHOD path"]`, with `data-body`, asked about first when it has `data-ask`. A `data-reasons` around
+//!   it holds the words for each `reason` a refusal may give.
 //! - `[role=switch][data-save]`, `select[data-save]` and `input[data-save]`, whose value goes into `data-field`.
 //! - `form[data-send="METHOD path"]`, whose named fields are the body.
 //! - `[data-look]`, a field of `form[data-part-form]`: the list is drawn again for what it says.
@@ -13,7 +14,7 @@ use std::cell::Cell;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use serde_json::{Map, Value, json};
-use wasm_bindgen::JsCast;
+use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Element, Event, HtmlButtonElement, HtmlElement, HtmlFormElement, HtmlInputElement, HtmlSelectElement};
 
 use super::api::{self, ApiError};
@@ -357,7 +358,7 @@ fn press(root: Element, button: Element) {
         }
         let at = button.get_attribute("data-do").unwrap_or_default();
         let body = button.has_attribute("data-body").then(|| Value::Object(base(&button)));
-        match call(&at, body.as_ref()).await {
+        match pressed(&button, &at, body.as_ref()).await {
             Ok(_) => {
                 let done = button.get_attribute("data-done");
                 match (done, button.get_attribute("data-undo")) {
@@ -381,6 +382,23 @@ fn press(root: Element, button: Element) {
             }
         }
     });
+}
+
+/// `call`, with a refusal in the words the page has for its `reason` where it has any (`data-reasons`).
+async fn pressed(button: &Element, at: &str, body: Option<&Value>) -> Result<Value, ApiError> {
+    let reasons = button.closest("[data-reasons]").ok().flatten().and_then(|e| e.get_attribute("data-reasons"));
+    let Some(reasons) = reasons.and_then(|text| serde_json::from_str::<Value>(&text).ok()) else {
+        return call(at, body).await;
+    };
+    let (method, path) = at.split_once(' ').unwrap_or(("POST", at));
+    let sent = body.map(|body| JsValue::from(body.to_string()));
+    let answer = api::raw(method, path, sent, &[("content-type", "application/json")], Some(15_000)).await?;
+    if answer.ok() {
+        return Ok(answer.body);
+    }
+    let known = answer.body["reason"].as_str().and_then(|reason| reasons[reason].as_str());
+    let message = known.or_else(|| answer.body["error"].as_str()).map(str::to_owned);
+    Err(ApiError { status: answer.status, message })
 }
 
 /// A toast with a way back.
@@ -482,6 +500,11 @@ fn save(root: Element, control: Element, value: Value) {
         (Some(false), _, Some(off)) => json!(off),
         _ => value.clone(),
     };
+    // A switch whose state is the opposite of what is kept.
+    let sent = match value.as_bool() {
+        Some(on) if control.has_attribute("data-not") => json!(!on),
+        _ => sent,
+    };
     say(&control, "", false);
     show(&control, &value);
     // One of a set, sent as the set.
@@ -509,6 +532,12 @@ fn save(root: Element, control: Element, value: Value) {
             }
             Err(error) => {
                 show(&control, &was);
+                // What hangs on the control's value hears that it is back.
+                let init = web_sys::EventInit::new();
+                init.set_bubbles(true);
+                if let Ok(event) = Event::new_with_event_init_dict("rmh:put-back", &init) {
+                    let _ = control.dispatch_event(&event);
+                }
                 let text = told(&root, "data-failed").replace("%s", &why(&root, &control, &error));
                 say(&control, &text, true);
                 toast::error(text);

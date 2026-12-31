@@ -1,10 +1,12 @@
-//! /predictions, the Markets tab (`components/predictions/`, `RMHCoinsPage.tsx`): the departures board. Its Games and
-//! Forecasting tabs, and the notice to a self-excluded member, are still React's.
+//! /predictions (`components/predictions/`, `RMHCoinsPage.tsx`): the departures board; in `predictions_more.rs` its
+//! Forecasting tab and the notice to a self-excluded member; in `predictions_casino.rs` the coin games.
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Answers, Drawn, drawn};
+use super::predictions_casino as casino;
+use super::predictions_more::{excluded, forecasting};
+use super::{Answers, Drawn, drawn, exclusion};
 use crate::address::Address;
 use crate::calc::flaps::flaps;
 use crate::calc::html::{apart, esc, isolated};
@@ -73,8 +75,31 @@ pub(super) fn asks(address: &Address) -> Vec<String> {
     vec![["/api/predictions?filter=", filter(address)].concat()]
 }
 
-pub(super) fn member_asks(_: &Address) -> Vec<String> {
-    vec!["/api/coins".to_owned()]
+fn seasons(address: &Address) -> bool {
+    address.query("tab") == Some("forecasting")
+}
+
+fn playing(address: &Address) -> bool {
+    address.query("tab") == Some("games")
+}
+
+pub(super) fn page_asks(address: &Address) -> Vec<String> {
+    if playing(address) {
+        return casino::asks(address);
+    }
+    if seasons(address) {
+        // The open markets are what an admin makes a season of.
+        return vec!["/api/forecasting/seasons".to_owned(), "/api/predictions?filter=open".to_owned()];
+    }
+    asks(address)
+}
+
+pub(super) fn member_asks(address: &Address) -> Vec<String> {
+    let mut asks = vec!["/api/coins".to_owned(), "/api/settings/play-limits".to_owned()];
+    if seasons(address) {
+        asks.push("/api/forecasting/calibration".to_owned());
+    }
+    asks
 }
 
 fn viewer() -> Viewer {
@@ -456,17 +481,28 @@ fn templates() -> String {
 
 pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let viewer = viewer();
-    if viewer.risk_hidden || matches!(address.query("tab"), Some("games" | "forecasting")) {
-        return None;
-    }
     let signed_in = viewer.user.is_some();
-    let coins = if signed_in && !early() { Some(answers.found::<Balance>(1)?.coins) } else { None };
+    let admin = viewer.user.as_ref().is_some_and(|user| user.is_admin);
+    let title = use_t("site").s("predictions-title", "Predictions");
+    let tab = if playing(address) { 1 } else { usize::from(seasons(address)) * 2 };
+    // The member's answers come after the page's own: the balance, the limits, the calibration.
+    let asked = page_asks(address).len();
+    // The limits say it, not the menus' flag alone, which is off when it could not be read.
+    if viewer.risk_hidden || (signed_in && !early() && exclusion::until(answers, asked + 1)?.is_some()) {
+        let limits = if early() { None } else { Some(answers.found(asked + 1)?) };
+        return excluded(title, limits);
+    }
+    let coins = if signed_in && !early() { Some(answers.found::<Balance>(asked)?.coins) } else { None };
     let current = filter(address);
-    let body = if early() { None } else { Some(list(address, answers)?) };
+    let body = match tab {
+        _ if early() => None,
+        0 => Some(list(address, answers)?),
+        1 => Some(casino::games(address, answers, signed_in)),
+        _ => Some(forecasting(answers, signed_in.then_some(asked + 2), admin)?),
+    };
 
     let t = use_t("c-predictions");
     let c = use_t("c-rmhcoins");
-    let title = use_t("site").s("predictions-title", "Predictions");
     let sections = [
         (c.s("tab-markets", "Markets"), "/predictions"),
         (c.s("tab-games", "Games"), "/predictions?tab=games"),
@@ -474,7 +510,7 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     ]
     .into_iter()
     .enumerate()
-    .map(|(n, (label, to))| Tab { label: label.to_owned(), to: to.to_owned(), current: n == 0 })
+    .map(|(n, (label, to))| Tab { label: label.to_owned(), to: to.to_owned(), current: n == tab })
     .collect::<Vec<_>>();
     let filters = [
         ("open", t.s("filter-open", "Open"), "/predictions"),
@@ -495,17 +531,38 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
                 {balance(signed_in, coins)}
             </header>
             <PageTabs label=c.s("tabs-aria", "Predictions sections") tabs=sections />
-            <div class="dep-board" data-filter=current data-signed=signed_in.then_some("")>
-                <div class="dep-tools">
-                    <PageTabs label=t.s("filter-aria-label", "Filter markets") tabs=filters />
-                    <div class="contents" inner_html=create></div>
-                </div>
-                {match body {
-                    Some(rows) => view! { <ol class="dep-list" inner_html=rows></ol> }.into_any(),
-                    None => view! { <Waiting count=4 class="dep-list" height="19rem" /> }.into_any(),
-                }}
-                <div hidden inner_html=templates()></div>
-            </div>
+            {if tab == 0 {
+                view! {
+                    <div class="dep-board" data-filter=current data-signed=signed_in.then_some("")>
+                        <div class="dep-tools">
+                            <PageTabs label=t.s("filter-aria-label", "Filter markets") tabs=filters />
+                            <div class="contents" inner_html=create></div>
+                        </div>
+                        {match body {
+                            Some(rows) => view! { <ol class="dep-list" inner_html=rows></ol> }.into_any(),
+                            None => view! { <Waiting count=4 class="dep-list" height="19rem" /> }.into_any(),
+                        }}
+                        <div hidden inner_html=templates()></div>
+                    </div>
+                }
+                .into_any()
+            } else if tab == 1 {
+                view! {
+                    <div class="dep-board">
+                        {casino::strip(address)}
+                        {match body {
+                            Some(game) => view! { <div class="contents" inner_html=game></div> }.into_any(),
+                            None => view! { <Waiting height="28rem" /> }.into_any(),
+                        }}
+                    </div>
+                }
+                .into_any()
+            } else {
+                match body {
+                    Some(sheets) => view! { <div class="dep-board dep-sheets" inner_html=sheets></div> }.into_any(),
+                    None => view! { <div class="dep-board dep-sheets"><Waiting count=2 height="14rem" /></div> }.into_any(),
+                }
+            }}
         </div>
     })
 }

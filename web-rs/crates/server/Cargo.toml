@@ -10,6 +10,7 @@ name = "rmh-web"
 path = "src/main.rs"
 
 [dependencies]
+site-api = { path = "../api" }
 site-ui = { path = "../ui" }
 site-med = { path = "../med" }
 base64 = "0.23"

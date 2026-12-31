@@ -131,6 +131,41 @@ export function dealerHintLine(s: QuestState): DialogueData {
   };
 }
 
+export function dealerDebtLine(): DialogueData {
+  return {
+    id: 'dealer_debt',
+    lines: [
+      {
+        speaker: 'The Dealer',
+        text: "Does it matter? It's never the number. It's that there's always a number.",
+        choices: [CLOSE],
+      },
+    ],
+  };
+}
+
+export function houseShortLine(): DialogueData {
+  return {
+    id: 'house_short',
+    lines: [
+      {
+        speaker: 'THE HOUSE',
+        text: 'Short. As always. Cut the deck, then — or crawl back to the floor and scrape together more chips.',
+        choices: [
+          {
+            text: 'Cut the deck. All in.',
+            action: 'house:gamble',
+          },
+          {
+            text: 'Crawl back for more chips.',
+            action: 'close',
+          },
+        ],
+      },
+    ],
+  };
+}
+
 function janitor(s: QuestState): DialogueData {
   if (!s.flags['key:key1']) {
     return {
