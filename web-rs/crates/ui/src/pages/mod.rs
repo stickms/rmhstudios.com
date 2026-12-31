@@ -53,6 +53,8 @@ mod ledger;
 mod legal;
 mod library;
 mod library_playlist;
+mod library_reading;
+mod library_time;
 mod lights_out;
 mod marathon;
 mod meet;
@@ -1246,6 +1248,8 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["communities"],
         asks: Some(library::asks),
+        member_asks: Some(library_reading::member_asks),
+        data: Some("library-analyze"),
         draw: library::draw,
         early: true,
         ..PAGE
@@ -2552,6 +2556,14 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/study-decks", asks: Some(study::asks), draw: study::part, ..PAGE },
     Page { path: "/api/rs/study-market", asks: Some(study::market_asks), draw: study::market, ..PAGE },
     Page { path: "/api/rs/study-stats", member_asks: Some(study::stats_asks), draw: study::stats_part, ..PAGE },
+    Page {
+        path: "/api/rs/library-reading",
+        asks: Some(library_reading::part_asks),
+        draw: library_reading::part,
+        ..PAGE
+    },
+    Page { path: "/api/rs/library-time", asks: Some(library_time::asks), draw: library_time::part, ..PAGE },
+    Page { path: "/api/rs/library-books", asks: Some(library::asks), draw: library::books_part, ..PAGE },
     Page {
         path: "/api/rs/library-playlist/:id",
         asks: Some(library_playlist::asks),

@@ -30,6 +30,7 @@ pub mod earnings;
 pub mod embed;
 #[cfg(any(feature = "hydrate", test))]
 pub mod feed_nav;
+pub mod filename;
 pub mod flaps;
 pub mod gif;
 #[cfg(any(feature = "hydrate", test))]
@@ -60,6 +61,7 @@ pub mod privacy;
 pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
 pub mod readability;
+pub mod reading;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
 pub mod risk;

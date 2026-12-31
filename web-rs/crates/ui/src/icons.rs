@@ -24,6 +24,7 @@ pub enum Icon {
     BellOff,
     BellPlus,
     BellRing,
+    BookMarked,
     BookOpen,
     Bookmark,
     BookmarkPlus,
@@ -205,6 +206,7 @@ pub enum Icon {
     StickyNote,
     Store,
     Tablet,
+    Target,
     Terminal,
     ThumbsDown,
     ThumbsUp,
@@ -326,6 +328,10 @@ impl Icon {
             Icon::BellRing => (
                 r#"lucide lucide-bell-ring"#,
                 r#"<path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M22 8c0-2.3-.8-4.3-2-6"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path><path d="M4 2C2.8 3.7 2 5.7 2 8"></path>"#,
+            ),
+            Icon::BookMarked => (
+                r#"lucide lucide-book-bookmark lucide-book-marked"#,
+                r#"<path d="M10 2v7.751a.25.25 0 0 0 .407.195l2.28-1.834a.5.5 0 0 1 .627 0l2.28 1.834A.25.25 0 0 0 16 9.751V2"></path><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"></path>"#,
             ),
             Icon::BookOpen => (
                 r#"lucide lucide-book-open"#,
@@ -1050,6 +1056,10 @@ impl Icon {
             Icon::Tablet => (
                 r#"lucide lucide-tablet"#,
                 r#"<rect width="16" height="20" x="4" y="2" rx="2" ry="2"></rect><line x1="12" x2="12.01" y1="18" y2="18"></line>"#,
+            ),
+            Icon::Target => (
+                r#"lucide lucide-target"#,
+                r#"<circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle>"#,
             ),
             Icon::Terminal => (
                 r#"lucide lucide-terminal"#,

@@ -892,3 +892,24 @@ pub fn security_desk() -> Loaded<()> {
     super::security_desk::attach();
     Ok(())
 }
+
+/// An admin's controls over the books of /library.
+#[wasm_split(library_admin, fallible)]
+pub fn library_admin() -> Loaded<()> {
+    super::library_admin::attach();
+    Ok(())
+}
+
+/// The dialog that adds books to /library.
+#[wasm_split(library_upload, fallible)]
+pub fn library_upload() -> Loaded<()> {
+    super::library_upload::open();
+    Ok(())
+}
+
+/// My reading, /library's sixth drawer.
+#[wasm_split(library_reading, fallible)]
+pub fn library_reading() -> Loaded<()> {
+    super::library_reading::attach();
+    Ok(())
+}

@@ -64,6 +64,9 @@ mod keys_editor;
 pub mod lazy;
 mod ledger;
 mod library;
+mod library_admin;
+mod library_reading;
+mod library_upload;
 mod lights_out;
 mod marathon;
 mod margin;
@@ -291,6 +294,18 @@ fn parts() {
     }
     if has("[data-communities], [data-library]") {
         fetch(lazy::communities());
+    }
+    if has("[data-reading]") {
+        fetch(lazy::library_reading());
+    }
+    if has("[data-library][data-admin]") {
+        fetch(lazy::library_admin());
+    }
+    // `?add` opens the dialog on arrival.
+    let added =
+        window().location().search().is_ok_and(|q| q.split(['?', '&']).any(|p| p.split('=').next() == Some("add")));
+    if added && has("[data-library]") {
+        fetch(lazy::library_upload());
     }
     if has("[data-explore], [data-tag-page]") {
         fetch(lazy::explore());
