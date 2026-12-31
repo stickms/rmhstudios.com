@@ -80,7 +80,8 @@ impl Field {
         let length = len(&self.typed);
         let elapsed = date - self.run_start;
         self.marks.push((elapsed, length as f64));
-        let mut change = Change { position: length as f64, errors: errors(&self.typed, &self.passage) as f64, done: None };
+        let mut change =
+            Change { position: length as f64, errors: errors(&self.typed, &self.passage) as f64, done: None };
         if length >= self.passage.len() {
             self.finished = true;
             let time_ms = (date - self.start.unwrap_or(date)).max(1.0);

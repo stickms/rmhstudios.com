@@ -70,6 +70,14 @@ else to sign in). The watch room (`/rmhtube/<code>`) and the party pages (`/rmht
 crate's `page.json` names no `under`. The room's engine (sync, drift planner, link rules, reducer) is in the crate, the
 first two held to the TypeScript by traces. A change to the landing is made in both.
 
+RMHType (`web-rs/games/rmhtype`) is Rust's on every address under `/rmhtype`, for a member. React keeps a visitor and
+anyone whose session is gone (Node sends them to sign in; `member` in the crate's `page.json`), a lesson id the course
+does not have (its 404), and everything when Rust is off or the game was not built. The race hub and the APIs are Node's
+on both. Not carried over to Rust's pages: the chat's emoji picker, `:shortcode:` completion and embedded pictures (a
+link stays text); the header's arrow goes to its address and not back through the history; a connection that keeps
+failing says it is reconnecting and offers no button. A change to a screen or to how a run is counted is made in both,
+then `pnpm games:tables rmhtype` and `pnpm games:traces rmhtype`.
+
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 

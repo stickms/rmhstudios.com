@@ -320,13 +320,25 @@ pub fn update(app: &mut App, m: RaceMsg, cx: &mut Cx<Msg>) {
         }
         RaceMsg::TogglePublic => {
             let public = app.s.room.as_ref().map(|room| !room.is_public);
-            settings(app, cx, net::NewSettings { difficulty: None, passage_length: None, rounds: None, is_public: public });
+            settings(
+                app,
+                cx,
+                net::NewSettings { difficulty: None, passage_length: None, rounds: None, is_public: public },
+            );
         }
         RaceMsg::RoomDifficulty(d) => {
-            settings(app, cx, net::NewSettings { difficulty: Some(&d), passage_length: None, rounds: None, is_public: None });
+            settings(
+                app,
+                cx,
+                net::NewSettings { difficulty: Some(&d), passage_length: None, rounds: None, is_public: None },
+            );
         }
         RaceMsg::RoomLength(l) => {
-            settings(app, cx, net::NewSettings { difficulty: None, passage_length: Some(&l), rounds: None, is_public: None });
+            settings(
+                app,
+                cx,
+                net::NewSettings { difficulty: None, passage_length: Some(&l), rounds: None, is_public: None },
+            );
         }
         RaceMsg::RoomRounds(n) => {
             let rounds = n.parse().ok();
@@ -413,12 +425,16 @@ pub fn escape(app: &App) -> Option<Msg> {
 }
 
 fn entry(href: &str, mark: &str, title: &str, said: Option<&str>, status: Option<&str>) -> Html {
-    link(href, "rounded-app surface-card p-6 text-left transition-colors hover:border-app-accent hover:bg-app-surface-hover", html! {
-        (icon(mark, "h-8 w-8 mb-4 text-app-accent"))
-        h3 class="text-xl font-semibold mb-2" { (title) }
-        @if let Some(said) = said { p class="text-sm text-app-text-muted" { (said) } }
-        @if let Some(status) = status { p role="status" class="mt-3 text-sm font-medium" { (status) } }
-    })
+    link(
+        href,
+        "rounded-app surface-card p-6 text-left transition-colors hover:border-app-accent hover:bg-app-surface-hover",
+        html! {
+            (icon(mark, "h-8 w-8 mb-4 text-app-accent"))
+            h3 class="text-xl font-semibold mb-2" { (title) }
+            @if let Some(said) = said { p class="text-sm text-app-text-muted" { (said) } }
+            @if let Some(status) = status { p role="status" class="mt-3 text-sm font-medium" { (status) } }
+        },
+    )
 }
 
 fn board(entries: Option<&Vec<net::Leader>>) -> Html {
@@ -708,10 +724,11 @@ pub fn room(app: &App) -> Html {
     let ready = room.players.iter().any(|p| p.user_id == *me && p.is_ready);
     let typing = room.status == "TYPING";
     let round_of = || {
-        t.with("round-of", "Round {{current}} of {{total}}", &[
-            ("current", &engine::num(room.current_round)),
-            ("total", &engine::num(room.total_rounds)),
-        ])
+        t.with(
+            "round-of",
+            "Round {{current}} of {{total}}",
+            &[("current", &engine::num(room.current_round)), ("total", &engine::num(room.total_rounds))],
+        )
     };
     html! {
         div class=(if typing { "app-viewport rmhtype-typing-view" } else { "app-page" }) {
@@ -847,8 +864,10 @@ fn waiting(_s: &Shared, room: &net::Room, code: &str, host: bool, all_ready: boo
     let small = "flex items-center gap-1.5 text-sm px-3 py-1.5 pointer-coarse:min-h-11 rounded-app-sm transition-colors bg-app-bg text-app-text-muted hover:text-app-text";
     let remove = "rounded-app-sm p-1 pointer-coarse:size-11 text-app-text-dim hover:text-app-danger transition-colors";
     let heading = |text: &str| html! { div class="text-xs uppercase tracking-wide mb-1" { (text) } };
-    let fact = |name: &str, value: &str, class: &str| html! {
-        div { div class="text-xs uppercase tracking-wide" { (name) } div class={ "font-medium text-app-text " (class) } { (value) } }
+    let fact = |name: &str, value: &str, class: &str| {
+        html! {
+            div { div class="text-xs uppercase tracking-wide" { (name) } div class={ "font-medium text-app-text " (class) } { (value) } }
+        }
     };
     html! {
         div class="rounded-app app-glass p-6" {
@@ -967,10 +986,11 @@ fn chat(app: &App, room: &net::Room) -> Html {
                             placeholder=(t.s("chat-placeholder", "Type a message...")) class="w-full px-3 py-2 rounded-site-sm text-sm outline-none"
                             style="border:1px solid var(--rmhtype-border);background-color:var(--rmhtype-bg);color:var(--rmhtype-text)";
                     }
-                    button type="submit" disabled[app.race.chat.trim().is_empty()]
-                        class="shrink-0 rounded-site-sm px-3 py-2 text-sm font-medium disabled:opacity-50"
-                        style="background-color:var(--rmhtype-accent);color:var(--rmhtype-accent-fg, var(--app-accent-fg))" {
-                        (shared.s("send", "Send"))
+                    // React's button has no name; this one borrows the word.
+                    button type="submit" disabled[app.race.chat.trim().is_empty()] aria-label=(use_t("c-game").s("send", "Send"))
+                        class="shrink-0 rounded-site-sm px-3 py-2 pointer-coarse:min-h-11 transition-colors disabled:opacity-50 text-white"
+                        style="background-color:var(--rmhtype-accent)" {
+                        (icon("Send", "h-4 w-4"))
                     }
                 }
             }

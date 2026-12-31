@@ -548,7 +548,11 @@ fn chosen(dialog: &Dialog) -> (Option<&Best>, Option<&Member>) {
 fn save_failed(app: &mut App, status: u16, cx: &mut Cx<Msg>) {
     let t = use_t("type-texts");
     if status == 409 {
-        let said = t.with("cap-reached", "You can keep up to {{max}} texts. Delete one to add another.", &[("max", &text::MAX_TEXTS)]);
+        let said = t.with(
+            "cap-reached",
+            "You can keep up to {{max}} texts. Delete one to add another.",
+            &[("max", &text::MAX_TEXTS)],
+        );
         app.s.toast(cx, Kind::Error, said);
     } else {
         app.s.toast(cx, Kind::Error, t.s("save-failed", "Could not save the text. Try again."));
@@ -1024,70 +1028,76 @@ fn dialog_view(dialog: &Dialog) -> Html {
     let loading = dialog.mutuals.is_none() || dialog.runs.is_none();
     let runs = dialog.runs.as_deref().unwrap_or_default();
     let people = dialog.mutuals.as_deref().unwrap_or_default();
-    let select = "h-9 w-full rounded-app-sm border border-app-border bg-app-bg px-2 text-sm text-app-text pointer-coarse:h-11";
-    parts::dialog(&msg(LibraryMsg::CloseDialog), "challenge-title", true, html! {
-        div class="flex flex-col gap-2 pr-11 text-left" {
-            h2 id="challenge-title" class="text-lg font-semibold" { (t.s("dialog-title", "Challenge someone")) }
-            p class="text-sm text-site-text-muted" { (t.s("dialog-hint", "Send your best run on a passage to a friend who follows you back. They race it once; you both hear who won.")) }
-        }
-        div class="space-y-4" {
-            @if dialog.failed {
-                p role="alert" class="text-sm text-app-danger" { (t.s("dialog-load-failed", "Could not load your friends and your bests.")) }
-            } @else if loading {
-                div role="status" aria-label=(t.s("dialog-loading", "Loading…")) class="space-y-4" {
-                    @if dialog.passage.is_none() {
-                        div class="space-y-1" { p class="text-sm font-medium" { (t.s("run-label", "Your best run")) } (skeleton("h-9 w-full pointer-coarse:h-11")) }
-                    }
-                    div class="space-y-1" { p class="text-sm font-medium" { (t.s("who-label", "Challenge")) } (skeleton("h-9 w-full pointer-coarse:h-11")) }
-                }
-            } @else {
-                @if dialog.passage.is_none() {
-                    div class="space-y-1" {
-                        label for="challenge-run" class="text-sm font-medium" { (t.s("run-label", "Your best run")) }
-                        select id="challenge-run" disabled[runs.is_empty()] data-change=(act(&msg(LibraryMsg::Which("$value".into())))) class=(select) {
-                            @for r in runs {
-                                option value=(r.passage_id) selected[run.is_some_and(|c| c.passage_id == r.passage_id)] {
-                                    (t.with("run-option", "{{title}}: {{wpm}} WPM", &[("title", &r.title), ("wpm", &engine::num(engine::round(r.wpm)))]))
-                                }
-                            }
+    let select =
+        "h-9 w-full rounded-app-sm border border-app-border bg-app-bg px-2 text-sm text-app-text pointer-coarse:h-11";
+    parts::dialog(
+        &msg(LibraryMsg::CloseDialog),
+        "challenge-title",
+        true,
+        html! {
+            div class="flex flex-col gap-2 pr-11 text-left" {
+                h2 id="challenge-title" class="text-lg font-semibold" { (t.s("dialog-title", "Challenge someone")) }
+                p class="text-sm text-site-text-muted" { (t.s("dialog-hint", "Send your best run on a passage to a friend who follows you back. They race it once; you both hear who won.")) }
+            }
+            div class="space-y-4" {
+                @if dialog.failed {
+                    p role="alert" class="text-sm text-app-danger" { (t.s("dialog-load-failed", "Could not load your friends and your bests.")) }
+                } @else if loading {
+                    div role="status" aria-label=(t.s("dialog-loading", "Loading…")) class="space-y-4" {
+                        @if dialog.passage.is_none() {
+                            div class="space-y-1" { p class="text-sm font-medium" { (t.s("run-label", "Your best run")) } (skeleton("h-9 w-full pointer-coarse:h-11")) }
                         }
+                        div class="space-y-1" { p class="text-sm font-medium" { (t.s("who-label", "Challenge")) } (skeleton("h-9 w-full pointer-coarse:h-11")) }
                     }
-                }
-                @match run {
-                    Some(run) => {
-                        @if dialog.passage.is_some() {
-                            p class="text-sm text-app-text-muted" { (t.with("run-summary", "Your best on this passage: {{wpm}} WPM", &[("wpm", &engine::num(engine::round(run.wpm)))])) }
-                        }
-                    }
-                    None => p role="status" class="text-sm text-app-text-muted" {
-                        (t.s("no-run", "Set a best run of at least 90% accuracy on a standard passage first. Saved texts and written-to-order passages cannot be sent."))
-                    },
-                }
-                @if people.is_empty() {
-                    p role="status" class="text-sm text-app-text-muted" { (t.s("no-mutuals", "You can challenge a member who follows you back. Follow someone, and ask them to follow you.")) }
                 } @else {
-                    div class="space-y-1" {
-                        label for="challenge-who" class="text-sm font-medium" { (t.s("who-label", "Challenge")) }
-                        select id="challenge-who" dir="auto" data-change=(act(&msg(LibraryMsg::Who("$value".into())))) class=(select) {
-                            @for p in people {
-                                option value=(p.id) selected[who.is_some_and(|w| w.id == p.id)] {
-                                    @match &p.handle { Some(handle) => { (p.name) " (@" (handle) ")" } None => (p.name) }
+                    @if dialog.passage.is_none() {
+                        div class="space-y-1" {
+                            label for="challenge-run" class="text-sm font-medium" { (t.s("run-label", "Your best run")) }
+                            select id="challenge-run" disabled[runs.is_empty()] data-change=(act(&msg(LibraryMsg::Which("$value".into())))) class=(select) {
+                                @for r in runs {
+                                    option value=(r.passage_id) selected[run.is_some_and(|c| c.passage_id == r.passage_id)] {
+                                        (t.with("run-option", "{{title}}: {{wpm}} WPM", &[("title", &r.title), ("wpm", &engine::num(engine::round(r.wpm)))]))
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                p class="text-xs text-app-text-muted" {
-                    (t.s("one-attempt", "They get one attempt. Leaving the race or reloading counts as did not finish.")) " "
-                    (link("/rmhtype/challenges", "underline", html! { (t.s("see-challenges", "Your challenges")) }))
+                    @match run {
+                        Some(run) => {
+                            @if dialog.passage.is_some() {
+                                p class="text-sm text-app-text-muted" { (t.with("run-summary", "Your best on this passage: {{wpm}} WPM", &[("wpm", &engine::num(engine::round(run.wpm)))])) }
+                            }
+                        }
+                        None => p role="status" class="text-sm text-app-text-muted" {
+                            (t.s("no-run", "Set a best run of at least 90% accuracy on a standard passage first. Saved texts and written-to-order passages cannot be sent."))
+                        },
+                    }
+                    @if people.is_empty() {
+                        p role="status" class="text-sm text-app-text-muted" { (t.s("no-mutuals", "You can challenge a member who follows you back. Follow someone, and ask them to follow you.")) }
+                    } @else {
+                        div class="space-y-1" {
+                            label for="challenge-who" class="text-sm font-medium" { (t.s("who-label", "Challenge")) }
+                            select id="challenge-who" dir="auto" data-change=(act(&msg(LibraryMsg::Who("$value".into())))) class=(select) {
+                                @for p in people {
+                                    option value=(p.id) selected[who.is_some_and(|w| w.id == p.id)] {
+                                        @match &p.handle { Some(handle) => { (p.name) " (@" (handle) ")" } None => (p.name) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    p class="text-xs text-app-text-muted" {
+                        (t.s("one-attempt", "They get one attempt. Leaving the race or reloading counts as did not finish.")) " "
+                        (link("/rmhtype/challenges", "underline", html! { (t.s("see-challenges", "Your challenges")) }))
+                    }
                 }
             }
-        }
-        div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4" {
-            (button(Look::Default, Size::Default, &msg(LibraryMsg::CloseDialog), false, html! { (t.s("cancel", "Cancel")) }))
-            (loading_button(Look::Primary, Size::Default, &msg(LibraryMsg::Send), dialog.sending, run.is_none() || who.is_none(), html! { (t.s("send", "Send challenge")) }))
-        }
-    })
+            div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4" {
+                (button(Look::Default, Size::Default, &msg(LibraryMsg::CloseDialog), false, html! { (t.s("cancel", "Cancel")) }))
+                (loading_button(Look::Primary, Size::Default, &msg(LibraryMsg::Send), dialog.sending, run.is_none() || who.is_none(), html! { (t.s("send", "Send challenge")) }))
+            }
+        },
+    )
 }
 
 /// The challenge dialog and the title prompt, over any page.
@@ -1101,7 +1111,7 @@ pub fn dialogs(app: &App) -> Html {
                     div class="flex flex-col gap-2 pr-11 text-left" { h2 id="prompt-title" class="text-lg font-semibold" { (t.s("save-title", "Save this text")) } }
                     div class="grid gap-2" {
                         label for="prompt-input" class="text-sm font-medium" { (t.s("field-title", "Title")) }
-                        input id="prompt-input" class=(parts::INPUT) value=(title) autocomplete="off" aria-invalid=[problem.as_ref().map(|_| "true")]
+                        input id="prompt-input" data-slot="input" class=(parts::INPUT) value=(title) autocomplete="off" aria-invalid=[problem.as_ref().map(|_| "true")]
                             data-input=(act(&msg(LibraryMsg::PromptTitle("$value".into()))));
                         @if let Some(problem) = problem { p role="alert" class="t-meta text-site-danger" { (problem) } }
                     }
@@ -1161,10 +1171,12 @@ fn rows_skeleton() -> Html {
 pub fn challenges(app: &App) -> Html {
     let t = use_t("type-challenges");
     let l = &app.library;
-    let section = |id: &str, title: &str, inner: Html| html! {
-        section class=(SECTION) aria-labelledby={ (id) "-heading" } dir="auto" {
-            h2 id={ (id) "-heading" } class="t-heading mb-3" { (title) }
-            (inner)
+    let section = |id: &str, title: &str, inner: Html| {
+        html! {
+            section class=(SECTION) aria-labelledby={ (id) "-heading" } dir="auto" {
+                h2 id={ (id) "-heading" } class="t-heading mb-3" { (title) }
+                (inner)
+            }
         }
     };
     let view = l.view.as_ref();
@@ -1280,13 +1292,17 @@ fn chart_labels(t: kit::T, chart: &'static str, day: &'static str) -> Labels {
 
 fn series_summary(t: kit::T) -> impl Fn(&str, String, String, String, String) -> String {
     move |label, first, last, min, max| {
-        t.with("chart-series-summary", "{{label}}: from {{first}} to {{last}}, lowest {{min}}, highest {{max}}.", &[
-            ("label", &label), ("first", &first), ("last", &last), ("min", &min), ("max", &max)])
+        t.with(
+            "chart-series-summary",
+            "{{label}}: from {{first}} to {{last}}, lowest {{min}}, highest {{max}}.",
+            &[("label", &label), ("first", &first), ("last", &last), ("min", &min), ("max", &max)],
+        )
         .into_owned()
     }
 }
 
-const CHART_INKS: &str = "--chart-ink:var(--app-text);--chart-ink-2:var(--app-text-muted);--chart-rule:var(--app-border)";
+const CHART_INKS: &str =
+    "--chart-ink:var(--app-text);--chart-ink-2:var(--app-text-muted);--chart-rule:var(--app-border)";
 
 fn selected(app: &App) -> Html {
     let t = use_t("type-texts");
@@ -1340,7 +1356,9 @@ fn text_form(form: &Form) -> Html {
         _ => t.s("title-empty", "Give the text a title.").into(),
     });
     let body_problem = text::body(&form.body).err().map(|p| match p {
-        text::Problem::TooLong => t.with("body-too-long", "Keep the text to {{max}} characters.", &[("max", &text::BODY_MAX)]).into_owned(),
+        text::Problem::TooLong => {
+            t.with("body-too-long", "Keep the text to {{max}} characters.", &[("max", &text::BODY_MAX)]).into_owned()
+        }
         text::Problem::Control => t.s("body-control", "The text has a character that cannot be typed.").into(),
         text::Problem::TooShort => t.s("body-too-short", "The text needs at least 20 characters.").into(),
         text::Problem::Empty => t.s("body-empty", "Paste or write the text to practise.").into(),
@@ -1353,14 +1371,14 @@ fn text_form(form: &Form) -> Html {
             h2 class="t-heading" { @if form.id.is_some() { (t.s("form-edit", "Edit text")) } @else { (t.s("form-new", "Add a text")) } }
             div class="flex flex-col gap-1" {
                 label for="rmhtype-text-title" class="text-sm font-medium text-app-text-muted" { (t.s("field-title", "Title")) }
-                input id="rmhtype-text-title" dir="auto" class=(parts::INPUT) value=(form.title) maxlength=(text::TITLE_MAX * 2)
+                input id="rmhtype-text-title" data-slot="input" dir="auto" class=(parts::INPUT) value=(form.title) maxlength=(text::TITLE_MAX * 2)
                     data-input=(act(&msg(LibraryMsg::Title("$value".into())))) aria-invalid=(if title_problem.is_some() { "true" } else { "false" })
                     aria-describedby=[title_problem.as_ref().map(|_| "rmhtype-text-title-error")];
                 @if let Some(problem) = &title_problem { p id="rmhtype-text-title-error" class="text-sm text-app-danger" { (problem) } }
             }
             div class="flex flex-col gap-1" {
                 label for="rmhtype-text-body" class="text-sm font-medium text-app-text-muted" { (t.s("field-body", "Text")) }
-                textarea id="rmhtype-text-body" dir="auto" rows="8" class=(parts::TEXTAREA) data-value=(form.body)
+                textarea id="rmhtype-text-body" data-slot="textarea" dir="auto" rows="8" class=(parts::TEXTAREA) data-value=(form.body)
                     data-input=(act(&msg(LibraryMsg::Body("$value".into())))) aria-invalid=(if body_problem.is_some() { "true" } else { "false" })
                     aria-describedby="rmhtype-text-body-hint" { (form.body) }
                 p id="rmhtype-text-body-hint" class="font-mono text-xs text-app-text-muted" {
@@ -1496,11 +1514,13 @@ fn summary(trend: &Trend, has_previous: bool) -> Html {
     let t = use_t("rmhtype-progress");
     let s = &trend.summary;
     let none = t.s("value-none", "None yet");
-    let stat = |name: &str, value: String, note: Option<String>| html! {
-        div {
-            dt class="text-sm text-app-text-muted" { (name) }
-            dd class="mt-0.5 font-mono text-xl font-semibold" { (value) }
-            @if let Some(note) = note { dd class="mt-0.5 text-xs text-app-text-muted" { (note) } }
+    let stat = |name: &str, value: String, note: Option<String>| {
+        html! {
+            div {
+                dt class="text-sm text-app-text-muted" { (name) }
+                dd class="mt-0.5 font-mono text-xl font-semibold" { (value) }
+                @if let Some(note) = note { dd class="mt-0.5 text-xs text-app-text-muted" { (note) } }
+            }
         }
     };
     html! {
@@ -1558,11 +1578,11 @@ fn bests(trend: &Trend) -> Html {
             table class="w-full text-sm" {
                 caption class="sr-only" { (t.s("bests-title", "Personal bests")) }
                 thead { tr class="border-b border-app-border text-start text-app-text-muted" {
-                    (head(t.s("col-length", "Length"), "py-2 pe-3 font-medium text-start"))
-                    (head(t.s("col-difficulty", "Difficulty"), "py-2 pe-3 font-medium text-start"))
+                    (head(t.s("col-length", "Length"), "py-2 pe-3 font-medium"))
+                    (head(t.s("col-difficulty", "Difficulty"), "py-2 pe-3 font-medium"))
                     (head(t.s("col-speed", "Speed"), "py-2 pe-3 text-end font-medium"))
                     (head(t.s("col-accuracy", "Accuracy"), "py-2 pe-3 text-end font-medium"))
-                    (head(t.s("col-date", "Date"), "py-2 font-medium text-start"))
+                    (head(t.s("col-date", "Date"), "py-2 font-medium"))
                 } }
                 tbody {
                     @for b in &trend.bests {
@@ -1592,10 +1612,10 @@ fn runs(app: &App) -> Html {
     let cell = |name: &str, class: &str| html! { th scope="col" class=(class) { (name) } };
     let head = html! {
         thead { tr class="border-b border-app-border text-start text-app-text-muted" {
-            (cell(t.s("col-date", "Date"), "py-2 pe-3 font-medium text-start"))
-            (cell(t.s("col-mode", "Mode"), "py-2 pe-3 font-medium text-start"))
-            (cell(t.s("col-length", "Length"), "py-2 pe-3 font-medium text-start"))
-            (cell(t.s("col-difficulty", "Difficulty"), "py-2 pe-3 font-medium text-start"))
+            (cell(t.s("col-date", "Date"), "py-2 pe-3 font-medium"))
+            (cell(t.s("col-mode", "Mode"), "py-2 pe-3 font-medium"))
+            (cell(t.s("col-length", "Length"), "py-2 pe-3 font-medium"))
+            (cell(t.s("col-difficulty", "Difficulty"), "py-2 pe-3 font-medium"))
             (cell(t.s("col-speed", "Speed"), "py-2 pe-3 text-end font-medium"))
             (cell(t.s("col-accuracy", "Accuracy"), "py-2 pe-3 text-end font-medium"))
             (cell(t.s("col-rank", "Place"), "py-2 text-end font-medium"))
@@ -1739,11 +1759,15 @@ fn keys_section(app: &App) -> Html {
     let l = &app.library;
     let layout = &*app.s.layout;
     let data = l.stats.as_ref().is_some_and(|s| s.summary.total_attempts > 0.0);
-    let figure = |name: &str, value: String| html! {
-        div { dt class="text-xs text-app-text-muted" { (name) } dd class="font-mono text-lg tabular-nums text-app-text" { (value) } }
+    let figure = |name: &str, value: String| {
+        html! {
+            div { dt class="text-xs text-app-text-muted" { (name) } dd class="font-mono text-lg tabular-nums text-app-text" { (value) } }
+        }
     };
     let view = match &l.stats {
-        None if l.stats_failed => html! { div { (failed(t.s("load-failed", "Could not load your key statistics."), t.s("retry", "Try again"), LibraryMsg::ReloadStats)) } },
+        None if l.stats_failed => {
+            html! { div { (failed(t.s("load-failed", "Could not load your key statistics."), t.s("retry", "Try again"), LibraryMsg::ReloadStats)) } }
+        }
         None => html! {
             div class="flex flex-col gap-4" role="status" aria-label=(t.s("loading", "Loading your key statistics")) {
                 div aria-hidden="true" class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4" {
@@ -1805,10 +1829,12 @@ fn keys_section(app: &App) -> Html {
             }
         },
     };
-    let toggle = |id: &str, on: bool, name: &str, m: LibraryMsg| html! {
-        div class="flex h-11 items-center gap-2" {
-            (parts::switch(on, false, &msg(m), id, ""))
-            span id=(id) class="text-sm font-medium" { (name) }
+    let toggle = |id: &str, on: bool, name: &str, m: LibraryMsg| {
+        html! {
+            div class="flex h-11 items-center gap-2" {
+                (parts::switch(on, false, &msg(m), id, ""))
+                span id=(id) class="text-sm font-medium" { (name) }
+            }
         }
     };
     let savable = text::body(&l.pasted).is_ok();
@@ -1829,7 +1855,7 @@ fn keys_section(app: &App) -> Html {
                         span data-slot="badge" data-variant="default" class="inline-flex shrink-0 items-center gap-1 rounded-site-sm border px-1.5 py-px text-caption font-medium whitespace-nowrap border-site-border text-site-text-muted" { (own.s("not-ranked", "Not ranked")) }
                     }
                     p class="text-sm text-app-text-muted" { (own.s("custom-note", "You choose the text, so you choose the difficulty — custom and practice runs are kept off global leaderboards. Your per-key stats still count.")) }
-                    textarea dir="auto" rows="4" class=(parts::TEXTAREA) data-value=(l.pasted) data-input=(act(&msg(LibraryMsg::Pasted("$value".into()))))
+                    textarea data-slot="textarea" dir="auto" rows="4" class=(parts::TEXTAREA) data-value=(l.pasted) data-input=(act(&msg(LibraryMsg::Pasted("$value".into()))))
                         placeholder=(own.s("custom-placeholder", "Paste any text to type…")) aria-label=(own.s("custom-label", "Custom test text")) { (l.pasted) }
                     div class="flex flex-wrap items-center gap-4" {
                         (toggle("rmhtype-punctuation", l.punctuation, own.s("punctuation", "Punctuation"), LibraryMsg::Punctuation))
@@ -1851,7 +1877,12 @@ pub fn progress(app: &App) -> Html {
     let challenges = use_t("type-challenges");
     let ghost = use_t("type-ghost");
     let l = &app.library;
-    let ranges = [t.s("range-30d", "30 days"), t.s("range-90d", "90 days"), t.s("range-1y", "1 year"), t.s("range-all", "All time")];
+    let ranges = [
+        t.s("range-30d", "30 days"),
+        t.s("range-90d", "90 days"),
+        t.s("range-1y", "1 year"),
+        t.s("range-all", "All time"),
+    ];
     let modes = [t.s("mode-all", "All runs"), t.s("mode-solo", "Solo"), t.s("mode-races", "Races")];
     let range_tabs: Vec<_> = RANGES.iter().zip(ranges).map(|(id, name)| (*id, name, None)).collect();
     let mode_tabs: Vec<_> = MODES.iter().zip(modes).map(|(id, name)| (*id, name, None)).collect();

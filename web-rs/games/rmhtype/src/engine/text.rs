@@ -109,4 +109,3 @@ pub fn solo_result(wpm: f64, accuracy: f64, time_ms: f64) -> String {
 pub fn daily_result(day: &str, wpm: f64, accuracy: f64) -> String {
     ["RMHType daily ", day, " · ", &num(round(wpm)), " wpm · ", &num(round(accuracy)), "%"].concat()
 }
-

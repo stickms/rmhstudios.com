@@ -206,9 +206,7 @@ pub fn drill(lesson: &Lesson, seed: f64) -> String {
     let dice = &mut Dice(seed as u32 as i32);
     let allowed: Vec<&str> = lesson.allowed_keys.iter().map(|k| &**k).collect();
     let words = usable_words(&allowed);
-    let focused = |word: &&String| {
-        word.chars().any(|c| lesson.focus_keys.iter().any(|k| k.chars().eq([c])))
-    };
+    let focused = |word: &&String| word.chars().any(|c| lesson.focus_keys.iter().any(|k| k.chars().eq([c])));
     let focus_words: Vec<String> = words.iter().filter(focused).cloned().collect();
     let have_words = words.len() >= 3;
     let groups = 14.min(lesson.focus_keys.len().div_ceil(2) + 4);

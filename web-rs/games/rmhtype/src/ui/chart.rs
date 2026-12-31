@@ -46,7 +46,16 @@ fn ticks(mut min: f64, mut max: f64) -> Vec<f64> {
     let raw = (max - min) / 4.0;
     let magnitude = 10f64.powf(raw.log10().floor());
     let norm = raw / magnitude;
-    let step = magnitude * if norm <= 1.0 { 1.0 } else if norm <= 2.0 { 2.0 } else if norm <= 5.0 { 5.0 } else { 10.0 };
+    let step = magnitude
+        * if norm <= 1.0 {
+            1.0
+        } else if norm <= 2.0 {
+            2.0
+        } else if norm <= 5.0 {
+            5.0
+        } else {
+            10.0
+        };
     let end = (max / step).ceil() * step + step / 2.0;
     let mut out = Vec::new();
     let mut value = (min / step).floor() * step;
@@ -72,9 +81,11 @@ pub fn line_chart(
         xs.sort_unstable();
     }
     let mut seen: Vec<&str> = Vec::new();
-    xs.retain(|x| !seen.contains(x) && {
-        seen.push(x);
-        true
+    xs.retain(|x| {
+        !seen.contains(x) && {
+            seen.push(x);
+            true
+        }
     });
     if xs.is_empty() {
         return html! {};
@@ -83,12 +94,14 @@ pub fn line_chart(
     let marks = ticks(all().fold(f64::INFINITY, f64::min), all().fold(f64::NEG_INFINITY, f64::max));
     let (low, high) = (marks[0], marks[marks.len() - 1]);
     let n = xs.len();
-    let px = |i: usize| LEFT + if n > 1 { i as f64 / (n - 1) as f64 * (W - LEFT - RIGHT) } else { (W - LEFT - RIGHT) / 2.0 };
+    let px =
+        |i: usize| LEFT + if n > 1 { i as f64 / (n - 1) as f64 * (W - LEFT - RIGHT) } else { (W - LEFT - RIGHT) / 2.0 };
     let span = if high == low { 1.0 } else { high - low };
     let py = |v: f64| TOP + (1.0 - (v - low) / span) * (H - TOP - BOTTOM);
     let value = |s: &Series, at: &str| s.points.iter().find(|p| p.0 == at).map(|p| p.1);
     let reading = |i: usize| {
-        let said: Vec<String> = series.iter().filter_map(|s| Some([s.label, " ", &y(value(s, xs[i])?)].concat())).collect();
+        let said: Vec<String> =
+            series.iter().filter_map(|s| Some([s.label, " ", &y(value(s, xs[i])?)].concat())).collect();
         [x(xs[i]), ": ".into(), said.join(", ")].concat()
     };
     let told: Vec<String> = series

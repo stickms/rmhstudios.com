@@ -225,7 +225,7 @@ pub fn build_samples(marks: &[(f64, f64)], time_ms: f64) -> Vec<f64> {
 
 /// `ghostPositionAt`.
 pub fn ghost_position(samples: &[f64], elapsed: f64) -> f64 {
-    if samples.is_empty() || !(elapsed > 0.0) {
+    if samples.is_empty() || elapsed.is_nan() || elapsed <= 0.0 {
         return 0.0;
     }
     let exact = elapsed / GHOST_STEP_MS;

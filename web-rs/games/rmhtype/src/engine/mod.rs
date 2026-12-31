@@ -15,7 +15,9 @@ pub static COURSES: List<(Text, List<Lesson>)> = kit::table!("courses");
 pub static WORDS: List<Text> = kit::table!("words");
 pub static ROWS: List<(Text, List<Text>)> = kit::table!("rows");
 pub static HEAT: List<(Text, List<Text>)> = kit::table!("heat");
-pub static PLACES: List<(Text, List<(Text, u8, u8, bool)>)> = kit::table!("places");
+/// A character, its row, its column and whether Shift is held.
+pub type Place = (Text, u8, u8, bool);
+pub static PLACES: List<(Text, List<Place>)> = kit::table!("places");
 pub static ORDER: Text = kit::table!("order");
 pub static PASSAGES: List<Text> = kit::table!("passages");
 pub static ICONS: List<(Text, Text)> = kit::table!("icons");
@@ -50,7 +52,7 @@ pub fn space(c: char) -> bool {
 /// `String(x)` of a number.
 pub fn num(x: f64) -> String {
     #[cfg(target_arch = "wasm32")]
-    return js_sys::Number::from(x).to_string(10).map(String::from).unwrap_or_default();
+    return js_sys::Number::from(x).to_string_with_radix(10).map(String::from).unwrap_or_default();
     #[cfg(not(target_arch = "wasm32"))]
     x.to_string()
 }

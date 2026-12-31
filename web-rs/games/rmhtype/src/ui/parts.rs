@@ -52,7 +52,7 @@ pub fn button_class(look: Look, size: Size) -> String {
 /// A `<Button>` that sends `msg`.
 pub fn button(look: Look, size: Size, msg: &Msg, off: bool, inner: Html) -> Html {
     html! {
-        button type="button" class=(button_class(look, size)) data-do=(act(msg)) disabled[off] { (inner) }
+        button type="button" data-slot="button" class=(button_class(look, size)) data-do=(act(msg)) disabled[off] { (inner) }
     }
 }
 
@@ -76,7 +76,7 @@ pub fn loading_button(look: Look, size: Size, msg: &Msg, loading: bool, off: boo
 pub fn switch(on: bool, off: bool, msg: &Msg, label: &str, hint: &str) -> Html {
     html! {
         span class="inline-flex shrink-0" {
-            button type="button" role="switch" aria-checked=(if on { "true" } else { "false" }) disabled[off]
+            button type="button" role="switch" data-slot="switch" aria-checked=(if on { "true" } else { "false" }) disabled[off]
                 aria-labelledby=(label) aria-describedby=(hint) data-do=(act(msg))
                 class={ "relative block h-5 w-11 shrink-0 rounded-full transition-[background-color] duration-(--m1) ease-[ease] after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] "
                     (if on { "bg-site-accent in-[.site-shell]:bg-site-text" } else { "bg-site-border" })
@@ -88,30 +88,44 @@ pub fn switch(on: bool, off: bool, msg: &Msg, label: &str, hint: &str) -> Html {
     }
 }
 
-/// `<Tabs>`: each tab is a stop of the keyboard.
-pub fn tabs(label: &str, small: bool, items: &[(&str, &str, Option<&str>)], value: &str, msg: impl Fn(&str) -> Msg) -> Html {
+/// `<Tabs>` as the app tier draws it: a thumb under the chosen one. Each tab is a stop of the keyboard.
+pub fn tabs(
+    label: &str,
+    small: bool,
+    items: &[(&str, &str, Option<&str>)],
+    value: &str,
+    msg: impl Fn(&str) -> Msg,
+) -> Html {
     let at = items.iter().position(|item| item.0 == value).unwrap_or(0);
-    html! {
+    let list = html! {
         div role="tablist" aria-label=(label) data-slot="liquid-tabs" data-tab-size=(if small { "sm" } else { "default" })
-            data-tab-fit="content" data-tab-appearance="rule" data-fade-start="false" data-fade-end="false"
-            class="relative w-full min-w-0" style={ "--tab-i:" (at) ";--tab-n:" (items.len()) } {
-            span aria-hidden="true" data-tab-indicator="" {
-                span data-tab-indicator-slice="start" {}
-                span data-tab-indicator-slice="mid" {}
-                span data-tab-indicator-slice="end" {}
-            }
+            data-tab-fit="equal" data-tab-appearance="thumb" data-fade-start="false" data-fade-end="false"
+            class=(if small { "relative w-full min-w-0" } else { "relative w-full min-w-0 p-1" })
+            style={ "--tab-i:" (at) ";--tab-n:" (items.len()) } {
             @for (id, name, mark) in items {
                 @let on = *id == value;
                 button type="button" role="tab" aria-selected=(if on { "true" } else { "false" })
                     data-tab-active=(if on { "true" } else { "false" }) data-do=(act(&msg(id)))
-                    class={ "min-h-9 items-center gap-1.5 py-2.5 text-sm font-medium transition-colors duration-(--m8) ease-(--m4-curve) pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-40 relative flex shrink-0 whitespace-nowrap after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-site-text after:content-[''] "
-                        (if on { "text-site-text after:opacity-100" } else { "text-site-text-muted hover:text-site-text after:opacity-0" }) } {
-                    @if let Some(mark) = mark { (icon(mark, "size-4 shrink-0")) }
+                    class={ "relative flex min-w-max shrink-0 items-center justify-center gap-1.5 rounded-[var(--tab-radius,var(--site-control-radius))] font-medium whitespace-nowrap transition-colors duration-site-fast disabled:cursor-not-allowed disabled:opacity-40 "
+                        (if small { "min-h-9 pointer-coarse:min-h-11 px-3.5 py-2 text-xs " } else { "min-h-10 pointer-coarse:min-h-11 px-4.5 py-2.5 text-sm " })
+                        (if on { "text-[color:var(--app-text,var(--site-text))]" }
+                         else { "text-[color:var(--app-text-muted,var(--site-text-muted))] hover:text-[color:var(--app-text,var(--site-text))]" }) } {
+                    @if on {
+                        span aria-hidden="true" data-tab-capsule="" class="absolute inset-0" {
+                            span data-tab-thumb="" class="absolute inset-0 rounded-[var(--tab-radius,var(--site-control-radius))]" {}
+                        }
+                    }
+                    @if let Some(mark) = mark { (icon(mark, "relative z-1 shrink-0 h-4 w-4")) }
                     span class="liquid-tabs__label relative z-1" { (name) }
                 }
             }
         }
+    };
+    // The larger ones stand on a sheet of their own.
+    if small {
+        return list;
     }
+    html! { div data-slot="liquid-tabs-sheet" class="surface-field w-full min-w-0 max-w-full rounded-[var(--site-control-radius)]" { (list) } }
 }
 
 pub fn skeleton(class: &str) -> Html {
@@ -133,7 +147,9 @@ pub const TEXTAREA: &str = "flex min-h-28 w-full rounded-site border border-site
 
 /// A link to a page of this app, followed in the page; a new tab still opens it.
 pub fn link(href: &str, class: &str, inner: Html) -> Html {
-    html! { a href=(href) class=(class) data-do=(act(&Msg::Go(href.into()))) { (inner) } }
+    // `<Button asChild>` marks its link as a button.
+    let button = class.starts_with(BUTTON).then_some("button");
+    html! { a href=(href) class=(class) data-slot=[button] data-do=(act(&Msg::Go(href.into()))) { (inner) } }
 }
 
 /// Where the arrow of the header leads.
@@ -147,7 +163,8 @@ pub enum Back<'a> {
 pub fn header(s: &Shared, label: &str, back: Back, room: Option<&str>, here_progress: bool) -> Html {
     let t = use_t("shared");
     let progress = use_t("rmhtype-progress");
-    let classes = "flex items-center gap-1.5 text-sm font-medium text-app-text-muted transition-colors hover:text-app-text";
+    let classes =
+        "flex items-center gap-1.5 text-sm font-medium text-app-text-muted transition-colors hover:text-app-text";
     let inner = html! {
         (icon("ArrowLeft", "h-4 w-4 shrink-0 rtl-flip"))
         span class="hidden truncate xs:inline" { (label) }
@@ -305,8 +322,14 @@ pub fn dialog(close: &Msg, title_id: &str, wide: bool, inner: Html) -> Html {
 /// `<CopyButton variant="default">`.
 pub fn copy_button(msg: &Msg, label: &str, done: bool) -> Html {
     let t = use_t("c-ui");
-    button(Look::Default, Size::Default, msg, false, html! {
-        (icon(if done { "Check" } else { "Copy" }, ""))
-        @if done { (t.s("copied", "Copied")) } @else { (label) }
-    })
+    button(
+        Look::Default,
+        Size::Default,
+        msg,
+        false,
+        html! {
+            (icon(if done { "Check" } else { "Copy" }, ""))
+            @if done { (t.s("copied", "Copied")) } @else { (label) }
+        },
+    )
 }

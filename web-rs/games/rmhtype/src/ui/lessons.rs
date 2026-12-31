@@ -415,7 +415,9 @@ pub fn update(app: &mut App, m: LessonsMsg, cx: &mut Cx<Msg>) {
                 app.lessons.starting = true;
                 app.lessons.start_failed = false;
                 let none: Option<&super::net::Empty> = None;
-                cx.send("POST", "/api/rmhtype/daily/start", none, move |a| msg(LessonsMsg::Started(visit, a.status, a.text)));
+                cx.send("POST", "/api/rmhtype/daily/start", none, move |a| {
+                    msg(LessonsMsg::Started(visit, a.status, a.text))
+                });
             }
         }
         LessonsMsg::Started(v, status, body) if v == visit => {
@@ -552,7 +554,7 @@ pub fn layout_picker(layout: &str, class: &str, app_tier: bool, m: impl Fn(&str)
         div class={ "flex items-center gap-2 " (class) } {
             label for="rmhtype-layout" class="text-sm text-app-text-muted" { (t.s("layout-label", "Keyboard layout")) }
             span class="relative block min-w-32" data-slot="select-control" {
-                select id="rmhtype-layout" data-change=(act(&m("$value")))
+                select id="rmhtype-layout" data-slot="select" data-change=(act(&m("$value")))
                     class={ "w-full cursor-pointer appearance-none h-9 pointer-coarse:h-11 px-3 py-1 pe-9 " (look) } {
                     @for id in engine::LAYOUTS {
                         option value=(id) selected[id == layout] { (name(id)) }
@@ -577,9 +579,8 @@ pub fn index(app: &App) -> Html {
     let mut units: Vec<u32> = course.iter().map(|lesson| lesson.unit).collect();
     units.dedup();
     let complete = units.iter().any(|unit| course.iter().filter(|x| x.unit == *unit).all(|x| starred(&x.id) >= 1));
-    let heading = |unit: u32| {
-        t.with("unit-heading", "Unit {{n}}: {{name}}", &[("n", &unit), ("name", &unit_title(unit))])
-    };
+    let heading =
+        |unit: u32| t.with("unit-heading", "Unit {{n}}: {{name}}", &[("n", &unit), ("name", &unit_title(unit))]);
     html! {
         div class="app-page" {
             (parts::header(&app.s, "RMH Type", Back::To("/rmhtype", None), None, false))
@@ -696,9 +697,9 @@ fn refocus(label: &str) -> Html {
 fn keyboard(layout: &str, next: Option<char>) -> Html {
     let t = use_t("rmhtype-lessons");
     const KEY: &str = "flex h-9 min-w-0 flex-1 items-center justify-center rounded-app-sm border border-app-border bg-app-bg font-mono text-sm text-app-text-muted data-[next]:border-app-accent data-[next]:bg-app-accent data-[next]:text-app-accent-fg";
-    let lit = next.filter(|c| *c != ' ').map(|c| {
-        lessons::base_key(layout, c).map_or_else(|| c.to_lowercase().collect::<String>(), String::from)
-    });
+    let lit = next
+        .filter(|c| *c != ' ')
+        .map(|c| lessons::base_key(layout, c).map_or_else(|| c.to_lowercase().collect::<String>(), String::from));
     let shift = next
         .filter(|c| lessons::needs_shift(layout, *c))
         .map(|c| if lessons::finger(layout, c).is_some_and(|f| f < 4) { "right" } else { "left" });
@@ -833,10 +834,12 @@ fn lesson_result(app: &App, lesson: Option<&'static Lesson>, result: &run::Resul
     const BUTTON: &str = "inline-flex items-center justify-center gap-2 rounded-app-sm px-4 py-2 text-sm font-semibold transition-colors pointer-coarse:min-h-11 ";
     let primary = [BUTTON, "bg-app-accent text-app-accent-fg hover:bg-app-accent-hover"].concat();
     let secondary = [BUTTON, "border border-app-border text-app-text hover:bg-app-surface-hover"].concat();
-    let stat = |value: String, name: &str, class: &str, value_class: &str| html! {
-        div class=(class) {
-            dd class={ "font-mono text-3xl font-semibold " (value_class) } { (value) }
-            dt class="text-xs text-app-text-muted" { (name) }
+    let stat = |value: String, name: &str, class: &str, value_class: &str| {
+        html! {
+            div class=(class) {
+                dd class={ "font-mono text-3xl font-semibold " (value_class) } { (value) }
+                dt class="text-xs text-app-text-muted" { (name) }
+            }
         }
     };
     html! {
@@ -915,7 +918,8 @@ fn lesson_result(app: &App, lesson: Option<&'static Lesson>, result: &run::Resul
 fn clock(ms: f64) -> String {
     let total = (ms / 1000.0).ceil().max(0.0) as i64;
     let seconds = total % 60;
-    [(total / 60).to_string(), ":".into(), if seconds < 10 { "0".into() } else { String::new() }, seconds.to_string()].concat()
+    [(total / 60).to_string(), ":".into(), if seconds < 10 { "0".into() } else { String::new() }, seconds.to_string()]
+        .concat()
 }
 
 fn typer_view(app: &App, timed: bool) -> Html {

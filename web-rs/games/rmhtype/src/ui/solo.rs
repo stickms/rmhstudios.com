@@ -202,13 +202,17 @@ fn start(app: &mut App, cx: &mut Cx<Msg>) {
     let solo = &app.solo;
     let topic = solo.topic.trim();
     let standard = solo.source == "standard";
-    app.s.emit(cx, "rmhtype:solo:start", &net::SoloStart {
-        challenge_id: None,
-        difficulty: Some(&app.s.settings.solo_difficulty),
-        passage_length: Some(&app.s.settings.solo_passage_length),
-        topic: Some(topic).filter(|topic| standard && !topic.is_empty()),
-        source: Some(&solo.source),
-    });
+    app.s.emit(
+        cx,
+        "rmhtype:solo:start",
+        &net::SoloStart {
+            challenge_id: None,
+            difficulty: Some(&app.s.settings.solo_difficulty),
+            passage_length: Some(&app.s.settings.solo_passage_length),
+            topic: Some(topic).filter(|topic| standard && !topic.is_empty()),
+            source: Some(&solo.source),
+        },
+    );
 }
 
 fn retry(app: &mut App, cx: &mut Cx<Msg>) {
@@ -369,13 +373,17 @@ pub fn update(app: &mut App, m: SoloMsg, cx: &mut Cx<Msg>) {
             app.solo.text_run = false;
             clear(&mut app.solo);
             app.solo.started = true;
-            app.s.emit(cx, "rmhtype:solo:start", &net::SoloStart {
-                challenge_id: Some(&id),
-                difficulty: None,
-                passage_length: None,
-                topic: None,
-                source: None,
-            });
+            app.s.emit(
+                cx,
+                "rmhtype:solo:start",
+                &net::SoloStart {
+                    challenge_id: Some(&id),
+                    difficulty: None,
+                    passage_length: None,
+                    topic: None,
+                    source: None,
+                },
+            );
         }
         SoloMsg::Typed(value) => typed(app, &value, cx),
         SoloMsg::Retry => retry(app, cx),
@@ -458,7 +466,8 @@ pub fn key(app: &App, key: &Key) -> Option<Msg> {
 }
 
 const WIDE: &str = "w-full py-3 rounded-app-sm font-semibold transition-colors";
-const PRIMARY: &str = "text-app-accent-fg disabled:opacity-50 disabled:cursor-not-allowed bg-app-accent hover:bg-app-accent-hover";
+const PRIMARY: &str =
+    "text-app-accent-fg disabled:opacity-50 disabled:cursor-not-allowed bg-app-accent hover:bg-app-accent-hover";
 const SECOND: &str = "bg-app-surface-hover text-app-text hover:bg-app-surface-active";
 const QUIET: &str = "mt-3 w-full flex items-center justify-center gap-2 py-2 pointer-coarse:min-h-11 rounded-app-sm text-sm font-medium transition-colors text-app-text-muted hover:text-app-text hover:bg-app-surface-hover";
 
@@ -481,45 +490,72 @@ pub fn view(app: &App) -> Html {
     let solo = &app.solo;
     let (text_id, challenge_id) = ids(app);
     let back = t.s("back", "Back");
-    let to_challenges = || link("/rmhtype/challenges", "mt-2 inline-block underline", html! { (challenges.s("to-challenges", "Go to your challenges")) });
+    let to_challenges = || {
+        link(
+            "/rmhtype/challenges",
+            "mt-2 inline-block underline",
+            html! { (challenges.s("to-challenges", "Go to your challenges")) },
+        )
+    };
     if let Some((message, code)) = solo.refusal.as_ref().filter(|_| challenge_id.is_some()) {
         let said = super::library::refusal(code, message);
-        return column(app, back, Back::To("/rmhtype/challenges", None), "", Some("alert"), html! {
-            p class="t-heading" { (said) }
-            (to_challenges())
-        });
+        return column(
+            app,
+            back,
+            Back::To("/rmhtype/challenges", None),
+            "",
+            Some("alert"),
+            html! {
+                p class="t-heading" { (said) }
+                (to_challenges())
+            },
+        );
     }
     if challenge_id.is_some() && !solo.started {
-        return column(app, back, Back::To("/rmhtype/challenges", None), "", Some("status"), html! {
-            @match &solo.offer {
-                Some(None) => {
-                    p class="t-heading" { (challenges.s("challenge-unavailable", "This challenge is not waiting for you.")) }
-                    (to_challenges())
+        return column(
+            app,
+            back,
+            Back::To("/rmhtype/challenges", None),
+            "",
+            Some("status"),
+            html! {
+                @match &solo.offer {
+                    Some(None) => {
+                        p class="t-heading" { (challenges.s("challenge-unavailable", "This challenge is not waiting for you.")) }
+                        (to_challenges())
+                    }
+                    None => p role="status" class="text-app-text-muted" { (challenges.s("challenge-loading", "Loading the challenge...")) },
+                    Some(Some(row)) => div dir="auto" {
+                        h2 class="t-heading" {
+                            bdi { (row.challenger.name) } " " (challenges.s("challenge-ready-title", "challenged you"))
+                        }
+                        p class="mt-2 text-app-text-muted" {
+                            (challenges.with("challenge-ready-body", "Beat {{wpm}} WPM on '{{title}}'. You get one attempt: leaving or reloading counts as did not finish.", &[
+                                ("wpm", &engine::num(engine::round(row.challenger_wpm))), ("title", &row.title)]))
+                        }
+                        button type="button" data-do=(act(&msg(SoloMsg::ChallengeStart))) disabled[!app.s.connected()]
+                            class={ (WIDE) " mt-6 " (PRIMARY) } { (challenges.s("challenge-start", "Start the race")) }
+                    },
                 }
-                None => p role="status" class="text-app-text-muted" { (challenges.s("challenge-loading", "Loading the challenge...")) },
-                Some(Some(row)) => div dir="auto" {
-                    h2 class="t-heading" {
-                        bdi { (row.challenger.name) } " " (challenges.s("challenge-ready-title", "challenged you"))
-                    }
-                    p class="mt-2 text-app-text-muted" {
-                        (challenges.with("challenge-ready-body", "Beat {{wpm}} WPM on '{{title}}'. You get one attempt: leaving or reloading counts as did not finish.", &[
-                            ("wpm", &engine::num(engine::round(row.challenger_wpm))), ("title", &row.title)]))
-                    }
-                    button type="button" data-do=(act(&msg(SoloMsg::ChallengeStart))) disabled[!app.s.connected()]
-                        class={ (WIDE) " mt-6 " (PRIMARY) } { (challenges.s("challenge-start", "Start the race")) }
-                },
-            }
-        });
+            },
+        );
     }
     if !solo.started && text_id.is_some() && challenge_id.is_none() {
-        return column(app, back, Back::To("/rmhtype/texts", None), "", Some("status"), html! {
-            @if solo.text_failed {
-                p class="text-app-danger" { (texts.s("text-not-found", "That text could not be found.")) }
-                (link("/rmhtype/texts", "mt-2 inline-block underline", html! { (texts.s("to-texts", "Go to your texts")) }))
-            } @else {
-                p role="status" class="text-app-text-muted" { (texts.s("text-loading", "Loading your text...")) }
-            }
-        });
+        return column(
+            app,
+            back,
+            Back::To("/rmhtype/texts", None),
+            "",
+            Some("status"),
+            html! {
+                @if solo.text_failed {
+                    p class="text-app-danger" { (texts.s("text-not-found", "That text could not be found.")) }
+                    (link("/rmhtype/texts", "mt-2 inline-block underline", html! { (texts.s("to-texts", "Go to your texts")) }))
+                } @else {
+                    p role="status" class="text-app-text-muted" { (texts.s("text-loading", "Loading your text...")) }
+                }
+            },
+        );
     }
     if !solo.started {
         return setup(app);
@@ -622,65 +658,72 @@ fn setup(app: &App) -> Html {
     let weak = use_t("weak-keys");
     let solo = &app.solo;
     let standard = solo.source == "standard";
-    column(app, "RMH Type", Back::To("/rmhtype", None), "", None, html! {
-        div class="rounded-app app-glass p-6" {
-            h2 class="text-xl font-semibold mb-6 flex items-center gap-2" {
-                (icon("User", "h-5 w-5 text-app-accent"))
-                (t.s("solo-practice", "Solo Practice"))
-            }
-            div class="space-y-4" {
-                div {
-                    label class="block text-sm font-medium mb-2 text-app-text-muted" { (t.s("difficulty", "Difficulty")) }
-                    (choices(&["easy", "medium", "hard"], &solo.difficulty, false, "", |d| msg(SoloMsg::Difficulty(d.into()))))
+    column(
+        app,
+        "RMH Type",
+        Back::To("/rmhtype", None),
+        "",
+        None,
+        html! {
+            div class="rounded-app app-glass p-6" {
+                h2 class="text-xl font-semibold mb-6 flex items-center gap-2" {
+                    (icon("User", "h-5 w-5 text-app-accent"))
+                    (t.s("solo-practice", "Solo Practice"))
                 }
-                div {
-                    label class="block text-sm font-medium mb-2 text-app-text-muted" { (t.s("passage-length", "Passage Length")) }
-                    (choices(&["short", "medium", "long"], &solo.length, false, "", |l| msg(SoloMsg::Length(l.into()))))
-                }
-                div {
-                    span class="mb-2 block text-sm font-medium text-app-text-muted" { (tools.s("type-source-label", "Passage source")) }
-                    (parts::tabs(tools.s("type-source-label", "Passage source"), true, &[
-                        ("standard", tools.s("type-source-standard", "Standard"), Some("Keyboard")),
-                        ("code", tools.s("type-source-code", "Code"), Some("Code2")),
-                        ("lore", tools.s("type-source-lore", "Site lore"), Some("BookOpen")),
-                    ], &solo.source, |id| msg(SoloMsg::Source(id.into()))))
-                    @if !standard {
-                        p class="mt-1.5 text-xs text-app-text-muted" {
-                            @if solo.source == "code" {
-                                (tools.s("type-source-code-hint", "Real code with line breaks. Press Enter at the end of a line; indentation fills in for you. Practice only."))
-                            } @else {
-                                (tools.s("type-source-lore-hint", "Sentences from recent RMH news. Practice only."))
+                div class="space-y-4" {
+                    div {
+                        label class="block text-sm font-medium mb-2 text-app-text-muted" { (t.s("difficulty", "Difficulty")) }
+                        (choices(&["easy", "medium", "hard"], &solo.difficulty, false, "", |d| msg(SoloMsg::Difficulty(d.into()))))
+                    }
+                    div {
+                        label class="block text-sm font-medium mb-2 text-app-text-muted" { (t.s("passage-length", "Passage Length")) }
+                        (choices(&["short", "medium", "long"], &solo.length, false, "", |l| msg(SoloMsg::Length(l.into()))))
+                    }
+                    div {
+                        span class="mb-2 block text-sm font-medium text-app-text-muted" { (tools.s("type-source-label", "Passage source")) }
+                        (parts::tabs(tools.s("type-source-label", "Passage source"), true, &[
+                            ("standard", tools.s("type-source-standard", "Standard"), Some("Keyboard")),
+                            ("code", tools.s("type-source-code", "Code"), Some("Code2")),
+                            ("lore", tools.s("type-source-lore", "Site lore"), Some("BookOpen")),
+                        ], &solo.source, |id| msg(SoloMsg::Source(id.into()))))
+                        @if !standard {
+                            p class="mt-1.5 text-xs text-app-text-muted" {
+                                @if solo.source == "code" {
+                                    (tools.s("type-source-code-hint", "Real code with line breaks. Press Enter at the end of a line; indentation fills in for you. Practice only."))
+                                } @else {
+                                    (tools.s("type-source-lore-hint", "Sentences from recent RMH news. Practice only."))
+                                }
                             }
                         }
                     }
-                }
-                (setting("ghost", ghost.s("switch-label", "Race my best"),
-                    ghost.s("switch-hint", "Show a second caret that types at the pace of your best run on the passage."),
-                    app.s.settings.race_ghost, SoloMsg::ToggleGhost))
-                (setting("keystats", weak.s("switch-label", "Record key statistics"),
-                    weak.s("switch-hint", "Counts per key: how often you pressed it, how often it was wrong, and how long it took. The order of what you typed is never stored."),
-                    app.s.settings.record_key_stats, SoloMsg::ToggleStats))
-                div hidden[!standard] {
-                    label for="rmhtype-topic" class="mb-2 flex items-center gap-1.5 text-sm font-medium text-app-text-muted" {
-                        (icon("Sparkles", "h-4 w-4 text-app-accent"))
-                        (t.s("topic-label", "Topic (optional)"))
-                    }
-                    input id="rmhtype-topic" type="text" value=(solo.topic) data-input=(act(&msg(SoloMsg::Topic("$value".into()))))
-                        maxlength="80" placeholder=(t.s("topic-placeholder", "e.g. deep sea creatures, the Apollo program"))
-                        class="w-full px-3 py-2 rounded-app-sm text-sm border border-app-border bg-app-bg text-app-text outline-none focus:ring-1 focus:ring-app-accent";
-                    p class="mt-1.5 text-xs text-app-text-muted" {
-                        @if solo.topic.trim().is_empty() {
-                            (t.s("topic-hint", "Leave empty to type a standard passage."))
-                        } @else {
-                            (t.s("topic-practice-hint", "Written for you — practice only, so it won't post to the leaderboard."))
+                    (setting("ghost", ghost.s("switch-label", "Race my best"),
+                        ghost.s("switch-hint", "Show a second caret that types at the pace of your best run on the passage."),
+                        app.s.settings.race_ghost, SoloMsg::ToggleGhost))
+                    (setting("keystats", weak.s("switch-label", "Record key statistics"),
+                        weak.s("switch-hint", "Counts per key: how often you pressed it, how often it was wrong, and how long it took. The order of what you typed is never stored."),
+                        app.s.settings.record_key_stats, SoloMsg::ToggleStats))
+                    div hidden[!standard] {
+                        label for="rmhtype-topic" class="mb-2 flex items-center gap-1.5 text-sm font-medium text-app-text-muted" {
+                            (icon("Sparkles", "h-4 w-4 text-app-accent"))
+                            (t.s("topic-label", "Topic (optional)"))
+                        }
+                        input id="rmhtype-topic" type="text" value=(solo.topic) data-input=(act(&msg(SoloMsg::Topic("$value".into()))))
+                            maxlength="80" placeholder=(t.s("topic-placeholder", "e.g. deep sea creatures, the Apollo program"))
+                            class="w-full px-3 py-2 rounded-app-sm text-sm border border-app-border bg-app-bg text-app-text outline-none focus:ring-1 focus:ring-app-accent";
+                        p class="mt-1.5 text-xs text-app-text-muted" {
+                            @if solo.topic.trim().is_empty() {
+                                (t.s("topic-hint", "Leave empty to type a standard passage."))
+                            } @else {
+                                (t.s("topic-practice-hint", "Written for you — practice only, so it won't post to the leaderboard."))
+                            }
                         }
                     }
+                    button type="button" data-do=(act(&msg(SoloMsg::Start))) disabled[!app.s.connected()]
+                        class={ (WIDE) " mt-4 " (PRIMARY) } { (t.s("start-typing", "Start Typing")) }
                 }
-                button type="button" data-do=(act(&msg(SoloMsg::Start))) disabled[!app.s.connected()]
-                    class={ (WIDE) " mt-4 " (PRIMARY) } { (t.s("start-typing", "Start Typing")) }
             }
-        }
-    })
+        },
+    )
 }
 
 fn ghost_line(ghost_time: f64, run_time: f64) -> Html {
@@ -725,10 +768,12 @@ fn results(app: &App, result: &net::SoloResult) -> Html {
     let practice = result.practice == Some(true);
     let note = |said: &str| html! { p class="text-sm text-app-text-muted mb-4" { (said) } };
     let off = !app.s.connected();
-    let figure = |value: String, name: &str, class: &str| html! {
-        div class="p-4 rounded-app-sm bg-app-bg" {
-            div class={ "text-3xl font-bold " (class) } { (value) }
-            div class="text-xs text-app-text-muted" { (name) }
+    let figure = |value: String, name: &str, class: &str| {
+        html! {
+            div class="p-4 rounded-app-sm bg-app-bg" {
+                div class={ "text-3xl font-bold " (class) } { (value) }
+                div class="text-xs text-app-text-muted" { (name) }
+            }
         }
     };
     let sendable = challenge_id.is_none()
@@ -738,66 +783,73 @@ fn results(app: &App, result: &net::SoloResult) -> Html {
         && !practice
         && result.accuracy >= run::MIN_GHOST_ACCURACY
         && engine::PASSAGES.iter().any(|id| **id == *solo.passage_id);
-    column(app, t.s("back", "Back"), Back::Do(msg(SoloMsg::Settings)), "", None, html! {
-        div class="rounded-app app-glass p-8 text-center" role="status" {
-            (icon("Trophy", "h-12 w-12 mx-auto mb-4 text-app-accent"))
-            h2 class="text-2xl font-bold mb-6" { (t.s("results", "Results")) }
-            @if result.timed_out { p class="text-sm text-app-text-muted mb-4" { (t.s("time-ran-out", "Time ran out!")) } }
-            @if challenge_id.is_some() {
-                (challenge_line(app))
-            } @else if solo.text_run {
-                (note(use_t("type-texts").s("result-note", "Your text, not on the boards")))
-            } @else if solo.custom_run {
-                (note(use_t("weak-keys").s("practice-result-note", "Practice, not on the boards.")))
-            } @else if practice && solo.source == "code" {
-                (note(tools.s("type-practice-code", "Code run - practice only, so it is not posted to the leaderboard.")))
-            } @else if practice && solo.source != "standard" {
-                (note(tools.s("type-practice-lore", "Site-lore run - practice only, so it is not posted to the leaderboard.")))
-            } @else if practice {
-                (note(t.s("practice-run", "Practice run on a written-to-order passage — not posted to the leaderboard.")))
-            } @else if let Some(reason) = &result.reason {
-                p role="status" class="text-sm text-app-danger mb-4" { (super::race::reason_text(reason)) }
-            } @else if result.score_posted == Some(false) {
-                p class="text-sm text-app-danger mb-4" { (t.s("score-not-posted", "Score not posted — 90% accuracy required for leaderboard")) }
-            }
-            @if let Some(ghost) = solo.raced.as_ref().filter(|_| challenge_id.is_none() && !result.timed_out && !practice) {
-                (ghost_line(ghost.time_ms, result.time_ms))
-            }
-            @if let Some(ghost) = solo.result_ghost.as_ref().filter(|_| solo.text_run) {
-                (ghost_line(ghost.time_ms, result.time_ms))
-            }
-            div class="grid grid-cols-3 gap-4 mb-6" {
-                (figure(engine::num(result.wpm), t.s("wpm", "WPM"), "text-app-accent"))
-                (figure([&engine::num(result.accuracy), "%"].concat(), t.s("accuracy", "Accuracy"), "text-app-accent"))
-                (figure([&engine::fixed1(result.time_ms / 1000.0), "s"].concat(), t.s("time", "Time"), ""))
-            }
-            @if challenge_id.is_some() {
-                button type="button" data-do=(act(&msg(SoloMsg::Retry))) class={ (WIDE) " " (SECOND) } {
-                    (challenges.s("back-to-challenges", "Back to challenges"))
+    column(
+        app,
+        t.s("back", "Back"),
+        Back::Do(msg(SoloMsg::Settings)),
+        "",
+        None,
+        html! {
+            div class="rounded-app app-glass p-8 text-center" role="status" {
+                (icon("Trophy", "h-12 w-12 mx-auto mb-4 text-app-accent"))
+                h2 class="text-2xl font-bold mb-6" { (t.s("results", "Results")) }
+                @if result.timed_out { p class="text-sm text-app-text-muted mb-4" { (t.s("time-ran-out", "Time ran out!")) } }
+                @if challenge_id.is_some() {
+                    (challenge_line(app))
+                } @else if solo.text_run {
+                    (note(use_t("type-texts").s("result-note", "Your text, not on the boards")))
+                } @else if solo.custom_run {
+                    (note(use_t("weak-keys").s("practice-result-note", "Practice, not on the boards.")))
+                } @else if practice && solo.source == "code" {
+                    (note(tools.s("type-practice-code", "Code run - practice only, so it is not posted to the leaderboard.")))
+                } @else if practice && solo.source != "standard" {
+                    (note(tools.s("type-practice-lore", "Site-lore run - practice only, so it is not posted to the leaderboard.")))
+                } @else if practice {
+                    (note(t.s("practice-run", "Practice run on a written-to-order passage — not posted to the leaderboard.")))
+                } @else if let Some(reason) = &result.reason {
+                    p role="status" class="text-sm text-app-danger mb-4" { (super::race::reason_text(reason)) }
+                } @else if result.score_posted == Some(false) {
+                    p class="text-sm text-app-danger mb-4" { (t.s("score-not-posted", "Score not posted — 90% accuracy required for leaderboard")) }
                 }
-            } @else {
-                div class="flex gap-3" {
-                    button type="button" data-do=(act(&msg(SoloMsg::Retry))) disabled[off]
-                        class={ "flex-1 flex items-center justify-center gap-2 py-3 rounded-app-sm font-semibold transition-colors " (PRIMARY) } {
-                        (icon("RotateCcw", "h-4 w-4"))
-                        (t.s("try-again", "Try Again"))
+                @if let Some(ghost) = solo.raced.as_ref().filter(|_| challenge_id.is_none() && !result.timed_out && !practice) {
+                    (ghost_line(ghost.time_ms, result.time_ms))
+                }
+                @if let Some(ghost) = solo.result_ghost.as_ref().filter(|_| solo.text_run) {
+                    (ghost_line(ghost.time_ms, result.time_ms))
+                }
+                div class="grid grid-cols-3 gap-4 mb-6" {
+                    (figure(engine::num(result.wpm), t.s("wpm", "WPM"), "text-app-accent"))
+                    (figure([&engine::num(result.accuracy), "%"].concat(), t.s("accuracy", "Accuracy"), "text-app-accent"))
+                    (figure([&engine::fixed1(result.time_ms / 1000.0), "s"].concat(), t.s("time", "Time"), ""))
+                }
+                @if challenge_id.is_some() {
+                    button type="button" data-do=(act(&msg(SoloMsg::Retry))) class={ (WIDE) " " (SECOND) } {
+                        (challenges.s("back-to-challenges", "Back to challenges"))
                     }
-                    button type="button" data-do=(act(&msg(SoloMsg::Settings))) class={ "flex-1 py-3 rounded-app-sm font-semibold transition-colors " (SECOND) } {
-                        (t.s("change-settings", "Change Settings"))
+                } @else {
+                    div class="flex gap-3" {
+                        button type="button" data-do=(act(&msg(SoloMsg::Retry))) disabled[off]
+                            class={ "flex-1 flex items-center justify-center gap-2 py-3 rounded-app-sm font-semibold transition-colors " (PRIMARY) } {
+                            (icon("RotateCcw", "h-4 w-4"))
+                            (t.s("try-again", "Try Again"))
+                        }
+                        button type="button" data-do=(act(&msg(SoloMsg::Settings))) class={ "flex-1 py-3 rounded-app-sm font-semibold transition-colors " (SECOND) } {
+                            (t.s("change-settings", "Change Settings"))
+                        }
                     }
                 }
-            }
-            @if sendable {
-                button type="button" data-do=(act(&Msg::Library(super::library::LibraryMsg::OpenDialog(Some(solo.passage_id.clone()))))) class=(QUIET) {
-                    (icon("Swords", "h-4 w-4"))
-                    (challenges.s("challenge-someone", "Challenge someone"))
+                @if sendable {
+                    button type="button" data-do=(act(&Msg::Library(super::library::LibraryMsg::OpenDialog(Some(solo.passage_id.clone()))))) class=(QUIET) {
+                        (icon("Swords", "h-4 w-4"))
+                        (challenges.s("challenge-someone", "Challenge someone"))
+                    }
                 }
+                button type="button" data-do=(act(&msg(SoloMsg::Copy))) class=(QUIET) {
+                    (icon("Copy", "h-4 w-4"))
+                    (t.s("copy-result", "Copy result"))
+                }
+                p class="mt-2 text-xs text-app-text-dim" { (t.s("kbd-hint-retry", "Press Enter to try again")) }
             }
-            button type="button" data-do=(act(&msg(SoloMsg::Copy))) class=(QUIET) {
-                (icon("Copy", "h-4 w-4"))
-                (t.s("copy-result", "Copy result"))
-            }
-            p class="mt-2 text-xs text-app-text-dim" { (t.s("kbd-hint-retry", "Press Enter to try again")) }
-        }
-    })
+        },
+    )
 }

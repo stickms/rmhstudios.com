@@ -41,6 +41,9 @@ struct Act {
     done: Option<Vec<String>>,
 }
 
+/// A character's key, its finger and the finger that holds Shift.
+type Keys = (Option<String>, Option<String>, Option<String>);
+
 /// What the page holds, as the trace says it. A step is every act again from the start, and the new one.
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -78,7 +81,7 @@ struct State {
     #[serde(skip_serializing_if = "Option::is_none")]
     drill: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    keys: Option<Vec<(Option<String>, Option<String>, Option<String>)>>,
+    keys: Option<Vec<Keys>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     stars: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]

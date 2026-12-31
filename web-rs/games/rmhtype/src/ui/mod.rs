@@ -210,7 +210,7 @@ impl Page {
     /// The document's title, as `noindexHead` has it.
     fn title(&self) -> &'static str {
         match self {
-            Self::Landing => "RMHType | RMH Studios",
+            Self::Landing => "RMH Type | RMH Studios",
             Self::Solo { .. } => "Typing Practice | RMH Studios",
             Self::Multiplayer => "Typing Multiplayer | RMH Studios",
             Self::Room(_) => "Typing Room | RMH Studios",
@@ -305,7 +305,8 @@ impl App {
         match heard {
             Heard::Connected => {
                 self.s.status = Status::Connected;
-                let code = self.s.room.as_ref().map(|room| room.room_code.clone()).or_else(|| self.s.pending_room.clone());
+                let code =
+                    self.s.room.as_ref().map(|room| room.room_code.clone()).or_else(|| self.s.pending_room.clone());
                 if let Some(code) = code {
                     cx.emit("rmhtype:room:join", &net::Code { room_code: &code });
                 }
@@ -451,19 +452,24 @@ fn confirm(s: &Shared) -> Html {
     let t = use_t("c-ui");
     let Some(ask) = &s.confirm else { return html! {} };
     let look = if ask.danger { parts::Look::Danger } else { parts::Look::Default };
-    parts::dialog(&Msg::ConfirmNo, "confirm-title", false, html! {
-        div class="flex flex-col gap-2 pr-11 text-left" {
-            h2 id="confirm-title" class="flex items-center gap-2 text-lg font-semibold" {
-                @if ask.danger { (parts::icon("AlertTriangle", "h-5 w-5 shrink-0 text-site-danger")) }
-                (ask.title)
+    parts::dialog(
+        &Msg::ConfirmNo,
+        "confirm-title",
+        false,
+        html! {
+            div class="flex flex-col gap-2 pr-11 text-left" {
+                h2 id="confirm-title" class="flex items-center gap-2 text-lg font-semibold" {
+                    @if ask.danger { (parts::icon("AlertTriangle", "h-5 w-5 shrink-0 text-site-danger")) }
+                    (ask.title)
+                }
+                @if !ask.description.is_empty() { p class="text-sm text-site-text-muted" { (ask.description) } }
             }
-            @if !ask.description.is_empty() { p class="text-sm text-site-text-muted" { (ask.description) } }
-        }
-        div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4" {
-            (parts::button(parts::Look::Default, parts::Size::Default, &Msg::ConfirmNo, false, html! { (t.s("cancel", "Cancel")) }))
-            (parts::button(look, parts::Size::Default, &Msg::ConfirmYes, false, html! { (ask.confirm) }))
-        }
-    })
+            div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4" {
+                (parts::button(parts::Look::Default, parts::Size::Default, &Msg::ConfirmNo, false, html! { (t.s("cancel", "Cancel")) }))
+                (parts::button(look, parts::Size::Default, &Msg::ConfirmYes, false, html! { (ask.confirm) }))
+            }
+        },
+    )
 }
 
 /// What only the browser can do: keep the typed place in sight, keep the chat at its end, and publish the height of a
