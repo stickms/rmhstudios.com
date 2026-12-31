@@ -4,6 +4,8 @@
 
 pub mod gun;
 pub mod melee;
+pub mod minigun;
+pub mod sniper;
 pub mod spy;
 pub mod tf;
 
@@ -21,6 +23,8 @@ pub enum Kind {
     Gun,
     Revolver,
     Sticky,
+    Minigun,
+    Sniper,
     /// Bat, shovel, fire axe, kukri, bonesaw.
     Melee,
     Bottle,
@@ -50,6 +54,8 @@ fn stock_kind(classname: &str) -> Kind {
         | "tf_weapon_rocketlauncher"
         | "tf_weapon_grenadelauncher" => Kind::Gun,
         "tf_weapon_revolver" => Kind::Revolver,
+        "tf_weapon_minigun" => Kind::Minigun,
+        "tf_weapon_sniperrifle" => Kind::Sniper,
         "tf_weapon_pipebomblauncher" => Kind::Sticky,
         "tf_weapon_bat" | "tf_weapon_shovel" | "tf_weapon_fireaxe" | "tf_weapon_club" | "tf_weapon_bonesaw" => {
             Kind::Melee
@@ -144,11 +150,32 @@ pub fn deploy(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     }
 }
 
+/// `Weapon::canHolster`: not mid-spin, nor mid-shot through the scope.
+pub fn can_holster(w: &World, id: i32, slot: usize) -> bool {
+    let Some(p) = w.tf_player(id) else { return true };
+    let Some(x) = &p.weapons[slot] else { return true };
+    match x.kind {
+        Kind::Minigun => x.tf.weapon_state <= minigun::AC_STATE_IDLE,
+        Kind::Sniper => !(p.cond.has(super::conditions::tf_cond::ZOOMED) && x.next_primary_attack > w.curtime),
+        _ => true,
+    }
+}
+
+/// `weaponLoopSound`: the looping sound the weapon's state wants on its owner.
+pub fn loop_sound(x: &Weapon) -> &str {
+    match x.kind {
+        Kind::Minigun => x.sound_name(minigun::loop_category(x.tf.weapon_state, x.tf.crit_shot)).unwrap_or(""),
+        _ => "",
+    }
+}
+
 /// `Weapon::holster`.
 pub fn holster(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
     match cx.kind() {
         Kind::Sticky => gun::sticky_holster(&mut cx),
+        Kind::Minigun => minigun::holster(&mut cx),
+        Kind::Sniper => sniper::holster(&mut cx),
         Kind::Knife => cx.x().tf.ready_to_backstab = false,
         k if k.is_melee() => melee::holster(&mut cx),
         _ => {}
@@ -173,6 +200,8 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     match x.kind {
         Kind::Bottle if !alive => x.tf.broken = false,
         Kind::Sticky => gun::sticky_fizzle(&mut cx),
+        Kind::Minigun => minigun::refilled(&mut cx),
+        Kind::Sniper => sniper::refilled(&mut cx),
         _ => {}
     }
     if cx.kind() == Kind::Sticky {
@@ -184,7 +213,10 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
 pub fn on_owner_death(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     let Some(mut cx) = Cx::new(w, rules, id, slot) else { return };
     cx.x().on_owner_death();
-    if cx.kind() == Kind::Sticky {
-        gun::sticky_fizzle(&mut cx);
+    match cx.kind() {
+        Kind::Sticky => gun::sticky_fizzle(&mut cx),
+        Kind::Minigun => minigun::owner_died(&mut cx),
+        Kind::Sniper => sniper::owner_died(&mut cx),
+        _ => {}
     }
 }

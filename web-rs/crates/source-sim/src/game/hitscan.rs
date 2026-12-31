@@ -38,8 +38,18 @@ pub struct FireBullets {
     /// A tracer every this many bullets; 0 none.
     pub tracer_freq: i32,
     pub cmd_tick: Option<i64>,
-    /// The Ambassador's: a head hit on a player within 1200 units is a headshot crit.
-    pub headshot: bool,
+    pub headshot: Headshot,
+}
+
+/// Which head hits on players are headshot crits.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Headshot {
+    #[default]
+    None,
+    /// The Ambassador's: within 1200 units, unless crit boosted.
+    Ambassador,
+    /// The rifle's, decided when it fired.
+    Any,
 }
 
 fn segment_hits_box(start: Vec3, d: Vec3, mins: Vec3, maxs: Vec3, max_t: f64) -> bool {
@@ -176,7 +186,9 @@ fn headshot_counts(w: &World, shot: &FireBullets, victim: i32, hit_group: i32) -
         return false;
     }
     let (dx, dy) = (o.origin.x - v.origin.x, o.origin.y - v.origin.y);
-    p.cond.crit_boosted() || dx * dx + dy * dy <= AMBASSADOR_CRIT_RANGE * AMBASSADOR_CRIT_RANGE
+    shot.headshot == Headshot::Any
+        || p.cond.crit_boosted()
+        || dx * dx + dy * dy <= AMBASSADOR_CRIT_RANGE * AMBASSADOR_CRIT_RANGE
 }
 
 /// FX_FireBullets: spread from the command's seed (a seed per bullet), damage gathered per victim and
@@ -282,7 +294,7 @@ fn trace_bullets(w: &mut World, shot: &FireBullets) -> Vec<(i32, DamageInfo)> {
             ));
             victims.len() - 1
         });
-        let headshot = shot.headshot && headshot_counts(w, shot, victim, tr.hit_group);
+        let headshot = shot.headshot != Headshot::None && headshot_counts(w, shot, victim, tr.hit_group);
         let info = &mut victims[at].1;
         info.damage += shot.damage;
         info.force.x += dir.x * shot.damage * 4.0;

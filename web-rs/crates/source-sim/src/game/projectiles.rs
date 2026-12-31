@@ -81,7 +81,8 @@ impl Launcher {
 }
 
 pub fn factories() -> impl Iterator<Item = (&'static str, Factory)> {
-    let list: [(&str, Factory); 4] = [
+    let list: [(&str, Factory); 5] = [
+        ("env_sniperdot", || Box::<super::weapons::sniper::SniperDot>::default()),
         ("tf_projectile_rocket", || Box::<Rocket>::default()),
         ("tf_projectile_syringe", || Box::<Syringe>::default()),
         ("tf_projectile_pipe", || Box::new(Pipebomb::new(false))),

@@ -7,7 +7,7 @@ use super::super::player::Player;
 use super::super::rules::{GR_STATE_TEAM_WIN, LIFE_ALIVE};
 use super::super::v::js;
 use super::super::weapon::*;
-use super::{Cx, Kind, gun, melee, spy, weapon_script};
+use super::{Cx, Kind, gun, melee, minigun, sniper, spy, weapon_script};
 use crate::constants::*;
 use crate::events::CHAN_WEAPON;
 use crate::events::SoundEvent;
@@ -109,14 +109,9 @@ impl Cx<'_> {
 
     /// WeaponSound: the script's sound for a category, predicted by the owner.
     pub fn weapon_sound(&mut self, category: &str) {
-        let x = self.x();
-        let item = super::super::data::STOCK_WEAPONS.get(&x.stats.defindex);
-        let sounds = match item {
-            Some(item) if !item.sounds.is_empty() => Some(&item.sounds),
-            _ => weapon_script(&x.stats.classname).map(|s| &s.sounds),
-        };
-        let Some(name) = sounds.and_then(|s| s.get(category)).filter(|n| !n.is_empty()) else { return };
-        self.sound(name, CHAN_WEAPON);
+        if let Some(name) = self.x().sound_name(category) {
+            self.sound(name, CHAN_WEAPON);
+        }
     }
 
     pub fn sound(&mut self, name: &str, channel: i32) {
@@ -127,11 +122,14 @@ impl Cx<'_> {
 
     /// Stops a sound this weapon started (the server's).
     pub fn stop_sound(&mut self, name: &str) {
+        self.stop_sound_on(name, CHAN_WEAPON);
+    }
+
+    pub fn stop_sound_on(&mut self, name: &str, channel: i32) {
         if !self.w.options.is_server {
             return;
         }
-        let sound =
-            SoundEvent { name: name.into(), entity: self.id, channel: CHAN_WEAPON, stop: true, ..Default::default() };
+        let sound = SoundEvent { name: name.into(), entity: self.id, channel, stop: true, ..Default::default() };
         self.w.events.push(crate::events::SimEvent::Sound(sound));
     }
 
@@ -236,6 +234,9 @@ impl Cx<'_> {
         if kind.is_melee() {
             return self.melee_crit(cmd);
         }
+        if kind == Kind::Sniper {
+            return self.crit_boosted();
+        }
         // The Ambassador never crits at random.
         if kind == Kind::Revolver && js::to_int32(self.hook("set_weapon_mode", 0.0)) == 1 {
             return self.crit_boosted();
@@ -330,6 +331,9 @@ impl Cx<'_> {
         // Never while a sticky charge is held.
         if self.kind() == Kind::Sticky && self.x().tf.charge_begin_time > 0.0 {
             return false;
+        }
+        if self.kind() == Kind::Sniper {
+            return true;
         }
         let x = self.x();
         if !x.uses_clip() {
@@ -463,6 +467,15 @@ impl Cx<'_> {
 }
 
 impl Weapon {
+    /// The item's sound for a category, else the script's.
+    pub fn sound_name(&self, category: &str) -> Option<&'static str> {
+        let sounds = match super::super::data::STOCK_WEAPONS.get(&self.stats.defindex) {
+            Some(item) if !item.sounds.is_empty() => Some(&item.sounds),
+            _ => weapon_script(&self.stats.classname).map(|s| &s.sounds),
+        };
+        sounds?.get(category).map(String::as_str).filter(|n| !n.is_empty())
+    }
+
     pub fn send_anim(&mut self, activity: i32) {
         self.tf.vm_activity = activity;
         self.tf.vm_activity_seq = (self.tf.vm_activity_seq + 1) & 255;
@@ -585,6 +598,14 @@ fn item_busy_frame(cx: &mut Cx, cmd: &UserCmd) {
 
 fn tf_item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
     let kind = cx.kind();
+    if kind == Kind::Sniper {
+        sniper::item_post_frame(cx, cmd);
+        return;
+    }
+    if kind == Kind::Minigun {
+        let t = cx.now();
+        cx.x().tf.next_empty_sound_time = t + 1.0;
+    }
     if kind == Kind::Knife {
         melee::backstab_vm_think(cx, cmd);
     }
@@ -611,6 +632,9 @@ fn tf_item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
     }
     if kind == Kind::Sticky {
         gun::sticky_release(cx, cmd);
+    }
+    if kind == Kind::Minigun {
+        minigun::update_sound(cx);
     }
 }
 
@@ -654,7 +678,11 @@ fn base_item_post_frame(cx: &mut Cx, cmd: &UserCmd, buttons: u32) {
 }
 
 /// HandleFireOnEmpty: TF2 never switches away, it reloads.
-fn fire_on_empty(cx: &mut Cx) {
+pub fn fire_on_empty(cx: &mut Cx) {
+    if cx.kind() == Kind::Minigun {
+        minigun::fire_on_empty(cx);
+        return;
+    }
     let t = cx.now();
     if cx.x().tf.fire_on_empty {
         let reserve = cx.reserve();
@@ -709,6 +737,7 @@ fn primary_attack(cx: &mut Cx, cmd: &UserCmd) {
         Kind::Fists => melee::punch(cx, cmd, TF_WEAPON_PRIMARY_MODE),
         k if k.is_melee() => melee::primary(cx, cmd),
         Kind::Revolver => gun::revolver_primary(cx, cmd),
+        Kind::Minigun => minigun::shared_attack(cx, cmd),
         _ => gun::primary(cx, cmd),
     }
 }
@@ -720,6 +749,7 @@ fn secondary_attack(cx: &mut Cx, cmd: &UserCmd) {
     let t = cx.now();
     match cx.kind() {
         Kind::Sticky => gun::sticky_class_skill(cx),
+        Kind::Minigun => minigun::shared_attack(cx, cmd),
         Kind::Fists => melee::punch(cx, cmd, TF_WEAPON_SECONDARY_MODE),
         k if k.is_melee() => melee::secondary(cx),
         _ => {
@@ -736,6 +766,10 @@ fn secondary_attack(cx: &mut Cx, cmd: &UserCmd) {
 }
 
 fn weapon_idle(cx: &mut Cx, cmd: &UserCmd) {
+    if cx.kind() == Kind::Minigun {
+        minigun::idle(cx, cmd);
+        return;
+    }
     if cx.kind() == Kind::Sticky {
         let held = {
             let x = cx.x();
@@ -749,6 +783,11 @@ fn weapon_idle(cx: &mut Cx, cmd: &UserCmd) {
             return;
         }
     }
+    base_weapon_idle(cx, cmd);
+}
+
+/// CTFWeaponBase::WeaponIdle.
+pub fn base_weapon_idle(cx: &mut Cx, _cmd: &UserCmd) {
     let t = cx.now();
     let x = cx.x();
     if x.time_weapon_idle > t {

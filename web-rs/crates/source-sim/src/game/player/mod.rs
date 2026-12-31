@@ -431,7 +431,12 @@ impl Player {
             "cond4" => n(f64::from(self.cond.bits[4])),
             "activeWeapon" => n(self.active_weapon().map_or(-1.0, |w| f64::from(w.stats.defindex))),
             "activeSlot" => n(f64::from(self.active_slot)),
-            "weaponLoop" => NetValue::Str("".into()),
+            "weaponLoop" => NetValue::Str(
+                self.active_weapon()
+                    .filter(|_| self.life_state == LIFE_ALIVE)
+                    .map_or("", super::weapons::loop_sound)
+                    .into(),
+            ),
             "animEvent" => n(f64::from(self.anim_event)),
             "animEventSeq" => n(f64::from(self.anim_event_seq)),
             "disguiseTeam" => n(f64::from(self.disguise_team)),
@@ -537,7 +542,7 @@ pub fn switch_to_slot(w: &mut World, rules: &mut GameRules, id: i32, slot: i32) 
     if let Ok(cur) = usize::try_from(p.active_slot)
         && p.weapons[cur].is_some()
     {
-        if p.cond.has(tf_cond::CANNOT_SWITCH_FROM_MELEE) {
+        if p.cond.has(tf_cond::CANNOT_SWITCH_FROM_MELEE) || !super::weapons::can_holster(w, id, cur) {
             return false;
         }
         super::weapons::holster(w, rules, id, cur);

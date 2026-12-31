@@ -13,6 +13,7 @@ use source_sim::game::player;
 use source_sim::game::projectiles::{Pipebomb, Rocket, Syringe};
 use source_sim::game::rules::RulesOptions;
 use source_sim::game::testworld::{BoxWorld, box_brush};
+use source_sim::game::weapons::sniper::SniperDot;
 use source_sim::game::world::{Map, World, WorldOptions};
 use source_sim::net::event_codec::{Value, WireEvent};
 use source_sim::net::schema::{self, NET_PLAYER, NET_WEAPON};
@@ -128,6 +129,11 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
         ] {
             state.push((format!("e{id}.{n}"), v));
         }
+    }
+    for id in w.ids() {
+        let (Some(e), Some(dot)) = (w.entity(id), w.class::<SniperDot>(id)) else { continue };
+        let n = [e.origin.x, e.origin.y, e.origin.z, e.angles.x, e.angles.y, e.angles.z, dot.charge_start_time];
+        state.push((format!("dot{id}"), f64::from(hash(&n))));
     }
     state.push(("rules".into(), f64::from(w.rules().unwrap().state)));
     for (k, e) in w.drain_events().iter().enumerate() {

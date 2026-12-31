@@ -8,13 +8,13 @@ use super::super::data::{
     PROJECTILE_TYPES, bullets, grenade_launcher, projectile_offsets, rocket, stickybomb, syringe,
 };
 use super::super::entity::collision_group;
-use super::super::hitscan::{FireBullets, fire_bullets};
+use super::super::hitscan::{FireBullets, Headshot, fire_bullets};
 use super::super::projectiles::{self, Launch};
 use super::super::v::{angle_vectors, js, remap_clamped, vector_angles};
 use super::super::weapon::TF_RELOAD_START;
 use super::super::world::{EntityFilter, World};
 use super::tf::*;
-use super::{Cx, Kind, spy};
+use super::{Cx, Kind, minigun, sniper, spy};
 use crate::Vec3;
 use crate::collision::CollisionWorld;
 use crate::constants::*;
@@ -181,6 +181,10 @@ fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
 }
 
 fn shoot_sound(cx: &mut Cx) {
+    // The minigun's firing is its loop.
+    if cx.kind() == Kind::Minigun {
+        return;
+    }
     let crit = cx.x().tf.current_attack_is_crit;
     cx.weapon_sound(if crit { "burst" } else { "single_shot" });
 }
@@ -199,7 +203,21 @@ fn fire_bullet(cx: &mut Cx, cmd: &UserCmd) {
     let t = cx.now();
     let crit = crit_type(cx);
     let mut spread = cx.x().stats.spread;
-    let mut headshot = false;
+    let mut headshot = Headshot::None;
+    let mut damage = cx.x().stats.damage;
+    let kind = cx.kind();
+    if kind == Kind::Minigun {
+        spread = minigun::spread(cx, spread);
+        damage = minigun::damage(cx, damage);
+    }
+    if kind == Kind::Sniper {
+        damage = sniper::damage(cx);
+        if sniper::can_headshot(cx) {
+            headshot = Headshot::Any;
+        }
+    }
+    let unzoomed = kind == Kind::Sniper && !cx.has_cond(tf_cond::ZOOMED);
+    let every = if kind == Kind::Minigun { 1 } else { bullets::TRACER_FREQUENCY as i32 };
     let revolver = cx.kind() == Kind::Revolver;
     let ambassador = revolver && js::to_int32(cx.hook("set_weapon_mode", 0.0)) == 1;
     if ambassador {
@@ -212,10 +230,13 @@ fn fire_bullet(cx: &mut Cx, cmd: &UserCmd) {
     if revolver {
         if x.tf.accurate_shot {
             damage_type |= DMG_USE_HITLOCATIONS;
-            headshot = true;
+            headshot = Headshot::Ambassador;
         } else {
             damage_type &= !DMG_USE_HITLOCATIONS;
         }
+    }
+    if unzoomed {
+        damage_type &= !DMG_USE_HITLOCATIONS;
     }
     let shot = FireBullets {
         attacker: id,
@@ -226,7 +247,7 @@ fn fire_bullet(cx: &mut Cx, cmd: &UserCmd) {
         angles,
         spread,
         bullets_per_shot: js::max(1.0, x.stats.bullets_per_shot),
-        damage: x.stats.damage,
+        damage,
         damage_type,
         custom_kill: 0,
         crit_type: crit,
@@ -234,7 +255,7 @@ fn fire_bullet(cx: &mut Cx, cmd: &UserCmd) {
         range: x.stats.range,
         last_fire_time: Some(x.last_fire_time),
         first_shot_spread_scale: 0.0,
-        tracer_freq: if tracers { bullets::TRACER_FREQUENCY as i32 } else { 0 },
+        tracer_freq: if tracers { every } else { 0 },
         cmd_tick: Some(i64::from(cmd.tick_count)),
         headshot,
     };

@@ -82,13 +82,13 @@ Written, and compared with the TypeScript on recorded inputs (`crates/source-sim
 | `game::{hitboxes,lagcomp}`                                                      | hitscan boxes, lag compensation                      |
 | `game::{player,damage,weapon,spawn}`                                              | players with stock loadouts, the damage pipeline, the weapon base, spawn points |
 | `game::hitscan`                                                                 | bullets in the world, inside lag compensation |
-| `game::{weapons,projectiles}`                                                   | the TF weapon base and crits, the hitscan guns, revolver, rocket, grenade, sticky and syringe launchers, the melee weapons and knife; rockets, pipes, stickies, syringes |
+| `game::{weapons,projectiles}`                                                   | the TF weapon base and crits, the hitscan guns, revolver, rocket, grenade, sticky and syringe launchers, the melee weapons and knife, the minigun, the Sniper Rifle; rockets, pipes, stickies, syringes |
 | `game::items::attributes`, `game::pickups`                                      | the attribute hooks; the dropped ammo pack as it falls |
 | `net::{bitbuf,usercmd_codec,event_codec,protocol,schema,snapshot,string_table}` | the wire, byte for byte                              |
 | `net::lobby`                                                                    | what a client may send (not `tf2:loadout`)           |
 | `events`, `net::clock`                                                          | every simulation event                               |
 
-Not yet written: the minigun, sniper rifle, flamethrower, Medi Gun, the Spy's watch and kit, the unlocks' own
+Not yet written: the flamethrower, Medi Gun, the Spy's watch and kit, the unlocks' own
 weapons (all of these are still the TypeScript's `StubWeapon`) and their projectile kinds; items (the schema,
 loadouts other than stock, and what items do beyond attribute hooks: stuns, including the one that ends a phase,
 bleeds, rage, on-hit and on-kill effects, item meters); buildings; doors, triggers (and the world's touch pass),

@@ -128,6 +128,21 @@ pub struct TfState {
     pub pipebomb_count: f64,
     pub last_deny_sound_time: f64,
     pub wants_to_shoot: bool,
+    // The minigun.
+    pub weapon_state: i32,
+    pub started_firing_at: f64,
+    pub started_wind_up_at: f64,
+    pub crit_shot: bool,
+    /// The category of the sound last asked for.
+    pub sound_cur: &'static str,
+    // The Sniper Rifle.
+    pub charged_damage: f64,
+    pub unzoom_time: f64,
+    pub rezoom_time: f64,
+    pub rezoom_after_shot: bool,
+    pub zoomed_at: f64,
+    /// Its laser dot's entity id.
+    pub dot: Option<i32>,
 }
 
 impl Default for TfState {
@@ -163,6 +178,17 @@ impl Default for TfState {
             pipebomb_count: 0.0,
             last_deny_sound_time: 0.0,
             wants_to_shoot: false,
+            weapon_state: 0,
+            started_firing_at: -1.0,
+            started_wind_up_at: -1.0,
+            crit_shot: false,
+            sound_cur: "",
+            charged_damage: 0.0,
+            unzoom_time: -1.0,
+            rezoom_time: -1.0,
+            rezoom_after_shot: false,
+            zoomed_at: 0.0,
+            dot: None,
         }
     }
 }
@@ -248,8 +274,18 @@ impl Weapon {
     fn tf_net_field(&self, name: &str, crit_mult: f64) -> Option<NetValue> {
         let s = &self.tf;
         let flag = |b: bool| f64::from(u8::from(b));
+        if name == "aux4" {
+            return (self.kind == Kind::Sniper).then_some(NetValue::Num(s.zoomed_at));
+        }
         let aux: [f64; 4] = match self.kind {
             Kind::Revolver => [s.last_accuracy_check, 0.0, 0.0, 0.0],
+            Kind::Minigun => [
+                f64::from(s.weapon_state),
+                s.started_firing_at,
+                s.started_wind_up_at,
+                flag(s.crit_shot) + 2.0 * flag(s.weapon_mode != 0),
+            ],
+            Kind::Sniper => [s.charged_damage, s.unzoom_time, s.rezoom_time, flag(s.rezoom_after_shot)],
             Kind::Sticky => [s.charge_begin_time, s.pipebomb_count, s.last_deny_sound_time, flag(s.wants_to_shoot)],
             k if k.is_melee() => {
                 let flags = flag(s.current_attack_is_crit)
@@ -479,7 +515,7 @@ fn primary_attack(w: &mut World, rules: &mut GameRules, id: i32, slot: usize, cm
         first_shot_spread_scale: 0.0,
         tracer_freq: 2,
         cmd_tick: Some(i64::from(cmd.tick_count)),
-        headshot: false,
+        headshot: Default::default(),
     });
     if let Some(shot) = shot {
         fire_bullets(w, rules, &shot);
