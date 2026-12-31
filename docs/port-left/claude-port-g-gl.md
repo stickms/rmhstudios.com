@@ -233,7 +233,8 @@ For others to change:
 ## TF2's client (`tf2-play/src/{client,frame,predict,data,net}.rs`)
 
 - Seen once in Chromium on the real Viaduct as a soldier with bots: the arms, walking, a rocket, sounds fetched, kills
-  told. Not looked at: the other nine maps, the sniper's scope, cloak, taunts from outside, watching others, buildings,
+  told. On 2Fort a heavy stood with the gun raised, and was not seen to shoot. Not
+  looked at: the other eight maps, the sniper's scope, cloak, taunts from outside, watching others, buildings,
   bodies, and whether any of it sounds right.
 - Setting the predicted player from the server's record is compared field by field for six classes on the test map; a
   whole predicted run is not compared with the TypeScript's.
