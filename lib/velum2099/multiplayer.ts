@@ -97,6 +97,7 @@ class VelumMultiplayerClient {
             name: 'Velum',
             url: import.meta.env.VITE_SOCKET_URL,
             path: '/socket/',
+            query: { hub: 'velum' },
             // Guests may cruise: the hub soft-authenticates and names an
             // anonymous socket itself, so no credential is sent.
             auth: () => ({}),

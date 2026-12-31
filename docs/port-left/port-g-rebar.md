@@ -10,3 +10,15 @@
 - Studio: the stage's GPU tier is by pointer kind alone (no GPU name read), and it stays blank until the script is in (React's "Preparing the fitting room…" line is left out).
 - Studio: under the Still motion setting the throw, the poke and the eased turn are off (React's `useReducedMotion` is always false).
 - Brand pages: a page with nothing to ask is kept by its path alone, so one that reads its query must say `asks` (Studio `?look=` and Appointments `?salon=` now do; `crates/server/src/document.rs` `kept`).
+- Live hub RMH Type: a written-to-order passage's `ai_usage` row is not priced (`costMicros` 0) and always says provider `deepseek`.
+- Live hub RMH Type: passages and code snippets are a copy (`web-rs/crates/live-hub/src/games/rmhtype.json`); a change to `passages.ts` or `sources.ts` must be written into it (the test checks passage ids only).
+- Live hub RMH Type: race progress is not sent as volatile; a kick goes to the seated socket (Node: the member's newest); a signed-out player's room is cleared on disconnect (Node keeps it for good).
+- Live hub RMH Study: a streak zone must be a Postgres zone name, so an offset such as `+05:00`, which Node takes, is not stored.
+- Live hub RMH Study and Type scripts do not cover: grace and reconnect, the quiz reveal and editors, a match room, lore, code and AI passages, a challenge race and its notices.
+- Hub games: `globeset` is ported and agrees, but is left off `AGREED_HANDLERS`: parties are made in Node, so `create_room_for_party`/`reap_if_empty` in `games/globeset.rs` need a call from there (or `party` moved) first.
+- Hub games: the Rust hub has no connection-state recovery (Node's adds an offset to what it sends), and its standings are not sent as volatile.
+- Live hub party and matchmaking: stay in Node. `createRoomForParty` of synapse-storm, hold'em, laundry-sort and gabriels-horn is in Node's memory, so moving them would end queuing for those games.
+- Live hub Discord sign-in and the vibe room's instance check: no script plays them (both ask discord.com); only the token shape, address and avatar have tests.
+- Live hub Discord sign-in: with no proxy header every address counts as `unknown` in the 30-a-minute budget (the peer is the Node hub).
+- Live hub Kowloon: a host who joins their own room by its code gets no lobby update for the room that this ends (Node sends one for it).
+- Live hub: no connection-state recovery (Node replays missed events to a socket that comes back).

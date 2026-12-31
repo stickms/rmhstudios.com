@@ -51,6 +51,7 @@ async function connectToRmhStudyInner(roomCode?: string, matchId?: string): Prom
     name: 'RmhStudy',
     url: import.meta.env.VITE_SOCKET_URL,
     path: '/socket/',
+    query: { hub: 'rmhstudy' },
     auth: async () => {
       const current = await authClient.getSession();
       return { token: current?.data?.session?.token };

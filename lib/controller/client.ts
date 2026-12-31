@@ -23,6 +23,7 @@ function open(
     name,
     url: import.meta.env.VITE_SOCKET_URL,
     path: '/socket/',
+    query: { hub: 'controller' },
     auth: async () => {
       const current = await authClient.getSession().catch(() => null);
       return { token: current?.data?.session?.token };

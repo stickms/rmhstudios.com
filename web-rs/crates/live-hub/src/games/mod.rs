@@ -9,8 +9,12 @@ pub mod lights_out;
 pub mod matchmaking;
 pub mod neon_driftway;
 pub mod party;
+mod quiz;
 pub mod rmhstudy;
 pub mod rmhtype;
+mod rmhtype_db;
+mod rmhtype_run;
+mod shared;
 pub mod studio_jam;
 pub mod velum;
 pub mod vibe_room;
@@ -21,6 +25,37 @@ use serde_json::Value;
 
 use crate::hub::{Hub, Who};
 use crate::limit::Rule;
+
+/// `sanitizeUserName`.
+pub(crate) fn user_name(raw: Option<&str>) -> String {
+    let kept: String = site_api::js::trim(raw.unwrap_or_default())
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | ' '))
+        .take(32)
+        .collect();
+    if kept.is_empty() { "Player".to_owned() } else { kept }
+}
+
+/// `sanitizeLobbyId`: nothing for what is no text.
+pub(crate) fn lobby_id(raw: Option<&Value>) -> String {
+    let Some(raw) = raw.and_then(Value::as_str) else { return String::new() };
+    let kept: String = raw.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(64).collect();
+    if kept.is_empty() { "default".to_owned() } else { kept }
+}
+
+/// A number below `most`, by chance.
+pub(crate) fn below(most: u32) -> u32 {
+    let mut bytes = [0; 4];
+    // Only a room's code or a deal: nothing is kept shut by it.
+    let _ = getrandom::fill(&mut bytes);
+    u32::from_le_bytes(bytes) % most
+}
+
+/// `generateRoomCode`.
+pub(crate) fn room_code() -> String {
+    const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    (0..6).map(|_| char::from(ALPHABET[below(32) as usize])).collect()
+}
 
 /// Each handler's memory, inside [`crate::hub::World`]: never locked over a wait.
 #[derive(Default)]

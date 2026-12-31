@@ -7,6 +7,7 @@
 mod auth;
 mod calls;
 mod config;
+mod discord;
 mod games;
 mod groups;
 mod hub;

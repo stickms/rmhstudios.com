@@ -58,6 +58,7 @@ async function connectToRmhTypeInner(roomCode?: string): Promise<Socket> {
     name: 'RmhType',
     url: import.meta.env.VITE_SOCKET_URL,
     path: '/socket/',
+    query: { hub: 'rmhtype' },
     auth: async () => {
       const current = await authClient.getSession();
       return { token: current?.data?.session?.token };

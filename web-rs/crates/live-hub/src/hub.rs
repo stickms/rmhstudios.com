@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use site_api::db::Db;
 use site_api::js::At;
 use socketioxide::SocketIo;
-use socketioxide::extract::{Event, SocketRef, TryData};
+use socketioxide::extract::{AckSender, Event, SocketRef, TryData};
 use socketioxide::handler::ConnectHandler;
 use socketioxide::socket::Sid;
 use tower_http::cors::CorsLayer;
@@ -21,6 +21,7 @@ use tower_http::cors::CorsLayer;
 use crate::auth::{self, CACHE_MS, Found, Member, Sessions};
 use crate::calls::Calls;
 use crate::config::Config;
+use crate::discord::{self, Discord, Identity};
 use crate::groups::Groups;
 use crate::limit::Limits;
 use crate::log;
@@ -81,6 +82,7 @@ impl World {
 pub struct Session {
     pub member: Option<Member>,
     token: Option<String>,
+    discord: Option<Arc<Identity>>,
     checked: Arc<AtomicI64>,
     checking: Arc<AtomicBool>,
 }
@@ -90,9 +92,22 @@ pub struct Session {
 pub struct Who {
     pub socket: SocketRef,
     pub member: Option<Member>,
+    /// Set for a Discord Activity's socket. With no member it is a guest.
+    pub discord: Option<Arc<Identity>>,
+    /// The event in hand came with no argument at all, which `null` is not.
+    pub bare: bool,
+    /// Its acknowledgement, to be answered once.
+    pub answer: Option<Arc<Mutex<Option<AckSender>>>>,
 }
 
 impl Who {
+    pub fn ack(&self, data: &Value) {
+        let sender = self.answer.as_ref().and_then(|a| a.lock().unwrap_or_else(PoisonError::into_inner).take());
+        if let Some(sender) = sender {
+            let _ = sender.send(data);
+        }
+    }
+
     pub fn sid(&self) -> Sid {
         self.socket.id
     }
@@ -120,6 +135,7 @@ pub struct Hub {
     pub store: Store,
     pub db: Db,
     pub sessions: Sessions,
+    pub discord: Discord,
     pub outside: Outside,
     world: Mutex<World>,
     /// Writes that are still on their way, waited for before the process ends.
@@ -137,6 +153,12 @@ pub fn now() -> u64 {
 }
 
 impl Hub {
+    /// Whether a request came with the site's internal secret. Never, when there is none.
+    fn is_node(&self, headers: &HeaderMap) -> bool {
+        let given = headers.get("x-internal-secret").and_then(|v| v.to_str().ok());
+        self.outside.secret().is_some_and(|secret| given.is_some_and(|given| same(given, secret)))
+    }
+
     pub fn world(&self) -> MutexGuard<'_, World> {
         self.world.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -178,7 +200,12 @@ impl Hub {
 
     /// At most once in the cache's time, a socket's event has its session read again, behind it.
     fn recheck(self: &Arc<Self>, socket: &SocketRef, session: &Session) {
-        let Some(token) = session.token.clone() else { return };
+        // A session is read again, or else the link a Discord token signed in through.
+        let token = session.token.clone();
+        let linked = session.discord.clone().filter(|d| d.user_id.is_some());
+        if token.is_none() && linked.is_none() {
+            return;
+        }
         if now() as i64 - session.checked.load(Ordering::Relaxed) < CACHE_MS
             || session.checking.swap(true, Ordering::Relaxed)
         {
@@ -186,7 +213,14 @@ impl Hub {
         }
         let (hub, session, socket) = (self.clone(), session.clone(), socket.clone());
         tokio::spawn(async move {
-            if matches!(hub.sessions.member(&token).await, Found::Gone) {
+            let gone = match (&token, &linked) {
+                (Some(token), _) => matches!(hub.sessions.member(token).await, Found::Gone),
+                (None, Some(d)) => {
+                    !hub.discord.still_linked(&d.discord_id, d.user_id.as_deref().unwrap_or_default()).await
+                }
+                (None, None) => false,
+            };
+            if gone {
                 let user = session.member.as_ref().map(|m| m.id.clone());
                 log::warn("session_revoked_disconnect", json!({ "userId": user, "socketId": socket.id.to_string() }));
                 socket.close_connection();
@@ -205,16 +239,36 @@ impl Hub {
             return Err("protocol-outdated");
         }
         let token = auth.get("token").and_then(Value::as_str).filter(|t| !t.is_empty());
-        let member = match token {
+        let (mut member, known) = match token {
             Some(token) => match self.sessions.member(token).await {
-                Found::Member(member) => Some(member),
-                Found::Gone | Found::Unknown => None,
+                Found::Member(member) => (Some(member), true),
+                Found::Gone => (None, true),
+                Found::Unknown => (None, false),
             },
-            None => None,
+            None => (None, true),
         };
+        let signed = token.filter(|_| member.is_some()).map(str::to_owned);
+        // A Discord Activity's token is tried only when there is no usable session.
+        let mut discord = None;
+        if member.is_none()
+            && known
+            && let Some(token) = auth.get("discordToken").and_then(Value::as_str).filter(|t| !t.is_empty())
+        {
+            let headers = &socket.req_parts().headers;
+            let address = discord::address(|name| headers.get(name)?.to_str().ok().map(str::to_owned));
+            if let Some(identity) = self.discord.sign_in(&address, token).await {
+                member = identity.user_id.clone().map(|id| Member {
+                    id,
+                    name: identity.name.clone(),
+                    image: Some(identity.avatar.clone()),
+                });
+                discord = Some(Arc::new(identity));
+            }
+        }
         socket.extensions.insert(Session {
-            token: member.as_ref().and(token).map(str::to_owned),
+            token: signed,
             member,
+            discord,
             checked: Arc::new(AtomicI64::new(now() as i64)),
             checking: Arc::default(),
         });
@@ -226,7 +280,13 @@ impl Hub {
             socket.close_connection();
             return;
         };
-        let who = Who { socket: socket.clone(), member: session.member.clone() };
+        let who = Who {
+            socket: socket.clone(),
+            member: session.member.clone(),
+            discord: session.discord.clone(),
+            bare: false,
+            answer: None,
+        };
         log::info("connection", json!({ "userId": who.user_id(), "socketId": socket.id.to_string() }));
         // A call reaches a person, not a tab.
         if !who.user_id().is_empty() {
@@ -234,10 +294,14 @@ impl Hub {
         }
 
         let (hub, heard) = (self.clone(), who.clone());
-        socket.on_fallback(async move |socket: SocketRef, Event(event): Event, TryData(data): TryData<Value>| {
-            hub.recheck(&socket, &session);
-            hub.event(heard, &event, data.unwrap_or(Value::Null)).await;
-        });
+        socket.on_fallback(
+            async move |socket: SocketRef, Event(event): Event, TryData(data): TryData<Value>, ack: AckSender| {
+                hub.recheck(&socket, &session);
+                let answer = Some(Arc::new(Mutex::new(Some(ack))));
+                let who = Who { bare: data.is_err(), answer, ..heard };
+                hub.event(who, &event, data.unwrap_or(Value::Null)).await;
+            },
+        );
         let hub = self.clone();
         socket.on_disconnect(async move |socket: SocketRef| {
             socket.leave_all();
@@ -273,10 +337,21 @@ async fn health(State(web): State<Web>) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "application/json")], body.to_string())
 }
 
+/// The Node hub, which holds the parties and the queues, asks for a room for one in a game served here.
+async fn party_room(State(web): State<Web>, headers: HeaderMap, body: axum::Json<Value>) -> impl IntoResponse {
+    if !web.0.is_node(&headers) {
+        return (StatusCode::FORBIDDEN, String::new());
+    }
+    let size = body["size"].as_u64().unwrap_or(0);
+    match crate::games::kowloon::party_room(&web.0, size) {
+        Some(code) => (StatusCode::OK, json!({ "roomId": code }).to_string()),
+        None => (StatusCode::SERVICE_UNAVAILABLE, String::new()),
+    }
+}
+
 /// The Node hub says that somebody is no longer in a party.
 async fn party_removed(State(web): State<Web>, headers: HeaderMap, body: axum::Json<Value>) -> StatusCode {
-    let given = headers.get("x-internal-secret").and_then(|v| v.to_str().ok());
-    if web.0.outside.secret().is_none_or(|secret| given.is_none_or(|given| !same(given, secret))) {
+    if !web.0.is_node(&headers) {
         return StatusCode::FORBIDDEN;
     }
     let (Some(party), Some(user)) = (body["partyId"].as_str(), body["userId"].as_str()) else {
@@ -318,6 +393,12 @@ pub async fn serve(
         io: io.clone(),
         store: Store(db.clone()),
         db: db.clone(),
+        discord: Discord::new(
+            &config.discord_app_id,
+            &config.discord_bot_token,
+            config.redis_url.as_deref(),
+            Store(db.clone()),
+        ),
         sessions: Sessions::new(Store(db)),
         outside: Outside::new(&config),
         world: Mutex::default(),
@@ -336,6 +417,7 @@ pub async fn serve(
     let app = axum::Router::new()
         .route("/health", get(health))
         .route("/internal/party-removed", post(party_removed))
+        .route("/internal/party-room", post(party_room))
         .with_state(Web(hub.clone()))
         .layer(layer)
         .layer(cors(&config.cors_origin));

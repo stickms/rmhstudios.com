@@ -96,6 +96,7 @@ export class NetworkClient {
                 name: 'KowloonKnockout',
                 url,
                 path: SOCKET_PATH,
+                query: { hub: 'kowloon-knockout' },
                 auth: () => ({}),
                 onConnect: (socket, { isReconnect }) => {
                     if (!isReconnect) { everConnected = true; resolve(); return; }

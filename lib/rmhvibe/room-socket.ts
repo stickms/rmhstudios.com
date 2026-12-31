@@ -41,6 +41,7 @@ export function connectVibeRoom(opts: {
     name: 'VibeRoom',
     url: import.meta.env.VITE_SOCKET_URL,
     path: '/socket/',
+    query: { hub: 'vibe-room' },
     auth: () => ({
       discordToken: opts.discordToken,
       channelId: opts.channelId,

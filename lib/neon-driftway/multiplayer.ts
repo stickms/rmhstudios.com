@@ -50,6 +50,7 @@ class NDWMultiplayerClient {
             name: 'NeonDriftway',
             url: import.meta.env.VITE_SOCKET_URL,
             path: '/socket/',
+            query: { hub: 'neon-driftway' },
             // Guests may race: the hub soft-authenticates and names an
             // anonymous socket itself, so no credential is sent.
             auth: () => ({}),

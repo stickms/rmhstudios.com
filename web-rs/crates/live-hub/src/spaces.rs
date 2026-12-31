@@ -161,7 +161,7 @@ impl Hub {
 
     /// Whether a moderator has timed them out of messages. A read that fails or is slow lets the line through, as in
     /// Node, and for a moment afterwards none is made: the web tier's writers hold the timeout all the same.
-    async fn restricted(&self, user_id: &str) -> bool {
+    pub(crate) async fn restricted(&self, user_id: &str) -> bool {
         let at = now();
         let in_force = |ends: &[Option<At>]| ends.iter().any(|end| end.is_none_or(|end| end.0 > At::now().0));
         {

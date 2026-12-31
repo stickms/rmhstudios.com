@@ -958,6 +958,7 @@ function RaceGame({ discord, onBack }: { discord: DiscordContext; onBack: () => 
             const socketUrl = ensureTrailingSlash(import.meta.env.VITE_SOCKET_URL || window.location.origin);
             const socket = ioClient(socketUrl, {
                 path: '/socket/',
+                query: { hub: 'lights-out' },
                 withCredentials: false,
                 reconnection: true,
                 reconnectionAttempts: 3,

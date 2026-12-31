@@ -11,6 +11,7 @@
 import type { Server, Socket } from 'socket.io';
 import { randomBytes } from 'node:crypto';
 import { generateRoomCode } from '../utils';
+import { liveHubPartyRoom } from '../live-hub';
 import { sanitizeFighterModelId } from '../../../lib/kowloon-knockout/render/fighter/models';
 import { aiModelForSeat } from '../../../lib/kowloon-knockout/render/fighter/aiPool';
 
@@ -539,6 +540,8 @@ registerPartyGame('kowloon-knockout', {
   // Four seats, and a fifth member would have nowhere to sit.
   maxPartySize: 4,
   createRoomForParty(members: PartyMember[]): Promise<RoomRef> {
+    const there = liveHubPartyRoom('kowloon-knockout', members.length);
+    if (there) return there.then((roomId) => ({ game: 'kowloon-knockout', roomId }));
     const code = generateUniqueCode();
     const room: KKRoom = {
       code,

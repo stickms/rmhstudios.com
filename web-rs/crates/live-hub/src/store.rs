@@ -24,6 +24,13 @@ pub struct SessionRow {
     pub image: Option<String>,
 }
 
+pub struct DiscordRow {
+    pub user_id: String,
+    pub name: Option<String>,
+    pub image: Option<String>,
+    pub banned_until: Option<At>,
+}
+
 /// What stands between a caller and somebody they would ring.
 pub struct CallFacts {
     pub between: crate::rules::Between,
@@ -118,6 +125,35 @@ impl Store {
                 })
             })
             .transpose()
+    }
+
+    /// The site account linked to a Discord user.
+    pub async fn discord_account(&self, discord_id: &str) -> Answer<Option<DiscordRow>> {
+        let rows = self
+            .0
+            .all(
+                "live.discord",
+                r#"select a."userId", u."name", u."image", u."bannedUntil" from "account" a
+                   join "user" u on u."id" = a."userId"
+                   where a."providerId" = 'discord' and a."accountId" = $1 limit 1"#,
+                &[&discord_id],
+            )
+            .await?;
+        first(rows)
+            .map(|r| {
+                Ok(DiscordRow {
+                    user_id: r.try_get(0)?,
+                    name: r.try_get(1)?,
+                    image: r.try_get(2)?,
+                    banned_until: r.try_get(3)?,
+                })
+            })
+            .transpose()
+    }
+
+    /// Whether a vibe of this slug is there to be picked.
+    pub async fn vibe_ready(&self, slug: &str) -> Answer<bool> {
+        self.exists("live.vibe", r#"select 1 from "vibe_page" where slug = $1 and status = 'ready'"#, &[&slug]).await
     }
 
     // ─── People ───

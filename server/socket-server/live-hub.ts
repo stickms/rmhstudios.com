@@ -102,9 +102,13 @@ export function runLiveHub(
  * The handlers of games and rooms that the Rust hub serves (web-rs/crates/live-hub/src/games/). A handler is named here
  * once its recorded script hears the same from both hubs (web-rs/crates/live-hub/e2e/).
  */
-export const AGREED_HANDLERS: readonly string[] = [];
+export const AGREED_HANDLERS: readonly string[] = ["rmhstudy", "rmhtype", "controller", "studio-jam", "lights-out", "velum", "neon-driftway", "kowloon-knockout", "vibe-room"];
 
-const names = (value: string | undefined): string[] => (value ?? "").split(",").map((name) => name.trim()).filter(Boolean);
+const names = (value: string | undefined): string[] =>
+  (value ?? "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
 
 /**
  * Whether `?hub=<name>` goes to the Rust hub: `live` (calls, group calls, live rooms) always, a handler when it has
@@ -113,7 +117,13 @@ const names = (value: string | undefined): string[] => (value ?? "").split(",").
 export function servedByLiveHub(name: string | null): boolean {
   if (name === "live") return true;
   if (!name || names(process.env.LIVE_HUB_OFF).includes(name)) return false;
-  return AGREED_HANDLERS.includes(name) || names(process.env.LIVE_HUB_ON).includes(name);
+  // Node asks for Kowloon's party rooms with the secret; without it parties and queues would lose the game.
+  if (name === "kowloon-knockout" && !process.env.INTERNAL_API_SECRET)
+    return false;
+  return (
+    AGREED_HANDLERS.includes(name) ||
+    names(process.env.LIVE_HUB_ON).includes(name)
+  );
 }
 
 /** Whether a request is one of the Socket.IO requests that asked for the live hub. */
@@ -263,4 +273,28 @@ export function tellPartyRemoved(
   }).catch((err: unknown) =>
     logger.warn({ event: "live_hub_party_notice_failed", error: String(err) }),
   );
+}
+
+/**
+ * A room for a party or a match in a game the Rust hub serves: parties and queues stay here, the game's rooms are
+ * there. Undefined when the game is served by this process.
+ */
+export function liveHubPartyRoom(
+  game: string,
+  size: number,
+): Promise<string> | undefined {
+  const secret = process.env.INTERNAL_API_SECRET;
+  if (!secret || !liveHubEnabled() || !servedByLiveHub(game)) return undefined;
+  return fetch(new URL("/internal/party-room", hubUrl()), {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-internal-secret": secret,
+    },
+    body: JSON.stringify({ game, size }),
+    signal: AbortSignal.timeout(3_000),
+  }).then(async (answer) => {
+    if (!answer.ok) throw new Error(`live_hub_party_room_${answer.status}`);
+    return ((await answer.json()) as { roomId: string }).roomId;
+  });
 }

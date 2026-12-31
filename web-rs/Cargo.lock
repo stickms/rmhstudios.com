@@ -1486,15 +1486,20 @@ name = "live-hub"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.23.1",
  "getrandom 0.4.4",
+ "hmac",
  "reqwest",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "site-api",
  "socketioxide",
  "tokio",
  "tokio-postgres",
  "tower-http",
+ "unicode-normalization",
+ "unicode-properties",
  "url",
 ]
 

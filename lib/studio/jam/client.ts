@@ -349,6 +349,7 @@ async function connect(): Promise<void> {
     name: 'StudioJam',
     url: import.meta.env.VITE_SOCKET_URL,
     path: '/socket/',
+    query: { hub: 'studio-jam' },
     auth: async () => ({ token: (await authClient.getSession())?.data?.session?.token }),
     bind,
   });

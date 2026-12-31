@@ -1,0 +1,46 @@
+import { compare, seedPeople, sleep, type Client } from "./harness";
+import { tidy } from "./tidy";
+
+await compare("studio-jam", seedPeople, async (connect) => {
+  const c: Record<string, Client> = {};
+  for (const n of ["alice", "bob", "carol", "dave", "erin"]) c[n] = await connect(n);
+  const guest = await connect(null);
+  const acks: unknown[] = [];
+  const ask = async (who: string, event: string, data?: unknown) => {
+    const reply = await c[who].ask<{ code?: string }>(`studio:jam:${event}`, data);
+    acks.push([who, event, reply]);
+    await sleep(100);
+    return reply;
+  };
+  const track = (id: string, extra = {}) => ({ track: { id, name: id }, clips: [{ id: `c-${id}`, trackId: id, at: 1 }], ...extra });
+  const project = { name: "p", bpm: 120, timeSignature: [4, 4], masterVolume: 1, tracks: [track("t1")], patterns: [], junk: 1 };
+  await ask("alice", "lock", { trackId: "t1" });
+  await ask("alice", "create", { project: { ...project, bpm: 9 } });
+  await ask("alice", "create", {});
+  const { code } = await ask("alice", "create", { project });
+  await ask("alice", "create", { project });
+  await ask("bob", "join", { code: "ab" });
+  await ask("bob", "join", { code: "ZZZZZZ" });
+  for (const n of ["bob", "carol", "dave", "erin"]) await ask(n, "join", { code: code!.toLowerCase() });
+  await ask("bob", "lock", { trackId: "t1" });
+  await ask("carol", "lock", { trackId: "t1" });
+  await ask("carol", "lock", { trackId: "no" });
+  await ask("carol", "track_set", track("t1"));
+  await ask("bob", "track_set", track("t1", { junk: 2 }));
+  await ask("bob", "track_set", { ...track("t1"), clips: [{ id: "c", trackId: "other" }] });
+  await ask("carol", "track_set", track("t2"));
+  await ask("carol", "track_remove", { trackId: "t1" });
+  await ask("carol", "track_remove", { trackId: "t2" });
+  await ask("bob", "unlock", { trackId: "t1" });
+  await ask("bob", "pattern_set", { pattern: { id: "pa", steps: [1] } });
+  await ask("bob", "meta", { bpm: 90 });
+  await ask("alice", "meta", { bpm: 90, extra: true });
+  await ask("alice", "meta", { name: null });
+  await c.carol.emit("studio:jam:leave");
+  await ask("erin", "join", { code });
+  c.alice.socket.emit("studio:jam:leave");
+  await sleep(200);
+  await ask("bob", "lock", { trackId: "t1" });
+  await guest.emit("studio:jam:create", { project });
+  return tidy({ ...c, guest }, acks);
+});

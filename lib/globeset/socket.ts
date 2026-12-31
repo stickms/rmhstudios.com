@@ -46,6 +46,7 @@ export async function connectToGlobeSetRace(): Promise<void> {
     name: 'GlobeSet',
     url: import.meta.env.VITE_SOCKET_URL,
     path: '/socket/',
+    query: { hub: 'globeset' },
     auth: async () => {
       // Anonymous is a supported state here, not an error — never throw.
       try {

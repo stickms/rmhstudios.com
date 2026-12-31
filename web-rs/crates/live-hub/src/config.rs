@@ -16,6 +16,10 @@ pub struct Config {
     pub node_url: Option<String>,
     /// What the site's own processes tell each other apart from strangers with. Without it, no party rooms.
     pub secret: Option<String>,
+    /// The Discord Activity's application, and its bot (who is in an instance).
+    pub discord_app_id: String,
+    pub discord_bot_token: String,
+    pub redis_url: Option<String>,
 }
 
 fn text(name: &str) -> Option<String> {
@@ -46,6 +50,9 @@ impl Config {
             web_url: web.trim_end_matches('/').to_owned(),
             node_url: text("SOCKET_INTERNAL_URL").map(|url| url.trim_end_matches('/').to_owned()),
             secret: text("INTERNAL_API_SECRET"),
+            discord_app_id: text("DISCORD_ACTIVITY_CLIENT_ID").unwrap_or_default(),
+            discord_bot_token: text("DISCORD_ACTIVITY_BOT_TOKEN").unwrap_or_default(),
+            redis_url: text("REDIS_URL").or_else(|| text("REDIS_CONNECTION_STRING")),
         }
     }
 }

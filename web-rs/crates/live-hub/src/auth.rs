@@ -1,6 +1,6 @@
 //! Who a handshake is (`server/shared/{session-auth,protocol}.ts` and the hub's soft auth): a connection is always
-//! allowed, and a Better Auth session token in `auth.token` makes it a member's. No other credential is taken: a
-//! Discord Activity's token leaves the socket a guest's here, and none of the pages that come to this hub sends one.
+//! allowed, and a Better Auth session token in `auth.token` makes it a member's. Without a usable one, a Discord
+//! Activity's token in `auth.discordToken` is tried (`discord.rs`).
 
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
