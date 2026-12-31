@@ -5,6 +5,7 @@
   "members": true,
   "app": {"path": "/rmhtype", "back": "/apps", "namespaces": ["c-rmhtype", "rmhtype-daily", "rmhtype-lessons", "rmhtype-progress", "type-challenges", "type-ghost", "type-layouts", "type-scoring", "type-texts", "weak-keys", "f-tools", "c-ui", "errors", "c-game"]},
   "layout": true,
+  "most": 220,
   "pages": [
     {"path": "/rmhtype"},
     {"path": "/rmhtype/solo", "noindex": "Typing Practice"},
