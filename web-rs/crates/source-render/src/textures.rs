@@ -12,11 +12,13 @@ pub struct TextureCache {
     entries: HashMap<String, (Id<Texture>, usize)>,
     /// With no address: the files made since the last [`TextureCache::take_wanted`].
     wanted: Vec<String>,
+    /// The longest side of a texture (0: any) and the anisotropy.
+    limits: (u32, f32),
 }
 
 impl TextureCache {
     pub fn new(base: impl Into<String>) -> Self {
-        TextureCache { base: base.into(), entries: HashMap::new(), wanted: Vec::new() }
+        TextureCache { base: base.into(), entries: HashMap::new(), wanted: Vec::new(), limits: (0, 8.0) }
     }
 
     pub fn len(&self) -> usize {
@@ -39,6 +41,23 @@ impl TextureCache {
         }
     }
 
+    /// Holds every texture of the cache, made and to come, to a largest side (0: any) and an anisotropy.
+    pub fn limit(&mut self, scene: &mut Scene, max_size: u32, anisotropy: f32) {
+        if self.limits == (max_size, anisotropy) {
+            return;
+        }
+        self.limits = (max_size, anisotropy);
+        for &(id, _) in self.entries.values() {
+            (scene[id].max_size, scene[id].anisotropy) = self.limits;
+        }
+    }
+
+    /// A texture that is its holder's own (a picture inside a model file), held to the same limits.
+    pub fn own(&self, scene: &mut Scene, mut texture: Texture) -> Id<Texture> {
+        (texture.max_size, texture.anisotropy) = self.limits;
+        scene.texture(texture)
+    }
+
     /// Takes a reference to a file's texture, making it on first use: from the bytes `assets` has, else by address.
     pub fn acquire(&mut self, scene: &mut Scene, assets: Option<&dyn AssetSource>, file: &str) -> Id<Texture> {
         if let Some((id, refs)) = self.entries.get_mut(file) {
@@ -54,9 +73,9 @@ impl TextureCache {
             None => Source::Url(format!("{}{file}", self.base)),
         };
         // Texture coordinates keep Source's orientation (v down), as glTF's do: no flip.
-        let mut texture = Texture::new(source).repeat().anisotropy(8.0);
+        let mut texture = Texture::new(source).repeat();
         texture.flip = false;
-        let id = scene.texture(texture);
+        let id = self.own(scene, texture);
         self.entries.insert(file.to_owned(), (id, 1));
         id
     }

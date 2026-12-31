@@ -7,6 +7,7 @@
 
 #![allow(clippy::neg_cmp_op_on_partial_ord)] // a NaN goes the way the TypeScript takes it
 
+use crate::Detail;
 use crate::camera::{SourceCamera, source_fov_to_vertical};
 use crate::coords::{SOURCE_UNIT, camera_rotation, src_to_gl, transform_matrix};
 use crate::entities::common::World;
@@ -639,6 +640,12 @@ impl WorldRenderer {
     /// The node of a brush model (`None` when it has no drawn faces).
     pub fn brush_model(&self, model: usize) -> Option<Id<Node>> {
         self.brushes.get(&model).map(|b| b.node)
+    }
+
+    /// Holds the map to a quality step: its textures and how far its props are drawn.
+    pub fn set_detail(&mut self, scene: &mut Scene, detail: &Detail) {
+        self.textures.limit(scene, detail.max_texture_size, detail.anisotropy);
+        self.props.max_distance = detail.prop_distance;
     }
 
     // --- files ----------------------------------------------------------------------

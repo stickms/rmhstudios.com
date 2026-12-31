@@ -144,6 +144,11 @@ impl GlEntities {
         self.eye = (camera.position(), turn.to_array().map(f64::from));
     }
 
+    /// See [`TextureCache::limit`].
+    pub fn limit_textures(&mut self, scene: &mut Scene, max_size: u32, anisotropy: f32) {
+        self.textures.limit(scene, max_size, anisotropy);
+    }
+
     /// With an empty asset address: the textures to hand to [`GlEntities::give_texture`].
     pub fn take_wanted_textures(&mut self) -> Vec<String> {
         self.textures.take_wanted()
@@ -181,7 +186,7 @@ impl GlEntities {
             // A picture inside the GLB.
             let mut own = Texture::new(Source::Encoded(data.clone(), kind.clone())).repeat();
             own.flip = false;
-            u.set("uSkin", scene.texture(own));
+            u.set("uSkin", self.textures.own(scene, own));
         }
         u.set("uHasMap", f32::from(u8::from(desc.has_map)));
         u.set("uBase", v3(desc.color));

@@ -30,6 +30,26 @@ use source_formats::fs::AssetSource;
 use source_sim::events::EffectEvent;
 use std::sync::Arc;
 
+/// What a quality step holds the picture to (`tf2_client::quality::Plan`). Give it to [`map_view::MapView`] and
+/// [`entity_view::EntityView`] before their first files are asked for, or at any time after: textures already sent are
+/// sent again.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Detail {
+    /// The longest side of a texture from a file; 0: as it is.
+    pub max_texture_size: u32,
+    pub anisotropy: f32,
+    /// Particle systems at once.
+    pub particles: usize,
+    /// Static props farther off (Source units) are not drawn; 0 leaves it to the map.
+    pub prop_distance: f64,
+}
+
+impl Default for Detail {
+    fn default() -> Self {
+        Detail { max_texture_size: 0, anisotropy: 8.0, particles: particles::MAX_LIVE_SYSTEMS, prop_distance: 0.0 }
+    }
+}
+
 /// What the client draws with. A test or a server's spectator needs no canvas to implement it.
 pub trait Renderer {
     /// Takes a new map; what the last one held is let go.

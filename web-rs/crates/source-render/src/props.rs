@@ -187,6 +187,8 @@ pub struct PropStats {
 
 #[derive(Default)]
 pub struct StaticProps {
+    /// Props farther from the camera (Source units) are hidden; 0 leaves it to the map.
+    pub max_distance: f64,
     groups: Vec<PropGroup>,
     pub stats: PropStats,
     row: Option<Vec<u8>>,
@@ -386,7 +388,7 @@ impl StaticProps {
             // A picture inside the GLB belongs to that file alone.
             let mut own = Texture::new(Source::Encoded(image.data.clone()?, image.mime_type.clone())).repeat();
             own.flip = false;
-            let id = scene.texture(own);
+            let id = textures.own(scene, own);
             self.cubes.push(id);
             Some(id)
         });
@@ -422,12 +424,17 @@ impl StaticProps {
     /// them already, and this saves the draw.
     pub fn cull_by_distance(&self, scene: &mut Scene, camera: [f64; 3]) {
         for g in &self.groups {
-            if g.sky3d || g.nodes.is_empty() || g.visible == 0 || g.max_fade <= 0.0 {
+            // The nearer of the map's fade and the quality's distance; 0 is none.
+            let far = match (g.max_fade, self.max_distance * SOURCE_UNIT) {
+                (fade, most) if fade > 0.0 && most > 0.0 => fade.min(most),
+                (fade, most) => fade.max(most),
+            };
+            if g.sky3d || g.nodes.is_empty() || g.visible == 0 {
                 continue;
             }
             let d = js::hypot(&[camera[0] - g.center[0], camera[1] - g.center[1], camera[2] - g.center[2]]) - g.radius;
             for &n in &g.nodes {
-                let show = d < g.max_fade;
+                let show = far <= 0.0 || d < far;
                 if scene.get(n).is_some_and(|node| node.visible != show) {
                     scene[n].visible = show;
                 }
