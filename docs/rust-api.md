@@ -12,34 +12,34 @@ differently is a bug. When you cannot make one exactly as strict, leave it with 
 (`crates/api/src/endpoints/mod.rs`), Rust answers. Everything else goes to Node, unchanged, and Node keeps every
 endpoint until the last has moved: it is what Rust is compared with, and the way back.
 
-- A page Rust draws asks through the same door. `asks`, `member_asks` and `/api/viewer` are answered in the process, with
-  no HTTP, by the same code with the same checks. Only the rate limit does not count them, as it does not count what
-  Node's pages read.
+- A page Rust draws asks through the same door. `asks`, `member_asks` and `/api/viewer` are answered in the process,
+  with no HTTP, by the same code with the same checks. Only the rate limit does not count them, as it does not count
+  what Node's pages read.
 - `paths.txt` holds the paths of **all** endpoints, Node's too, so `/api/things/new` is never taken for
-  `/api/things/$id`. `pnpm api:routes` writes it. A path spelled in a way Node would tidy first (another case, `//`, `..`,
-  a slash or a space at the end, `%41` for a letter) goes to Node.
-- **A wanted difference:** a letter outside ASCII that a client puts into an address as it is, not as `%C3%A9`, is read as
-  UTF-8. Node reads each of its bytes as a letter of its own. No browser sends one.
+  `/api/things/$id`. `pnpm api:routes` writes it. A path spelled in a way Node would tidy first (another case, `//`,
+  `..`, a slash or a space at the end, `%41` for a letter) goes to Node.
+- **A wanted difference:** a letter outside ASCII that a client puts into an address as it is, not as `%C3%A9`, is read
+  as UTF-8. Node reads each of its bytes as a letter of its own. No browser sends one.
 - A write runs to its end even if the reader leaves. A panic is a 500 for that request alone.
 
-**Turning it off.** `WEB_RS_API=0` in the environment gives the whole API back to Node. `WEB_RS_API_OFF` gives back single
-endpoints, with commas between them: `/api/viewer,POST /api/things/$id`. Neither needs a new build. `0`, `false`, `off`
-and `no` are the same, in any case. A name in the list that nothing has leaves **all** of it to Node: whoever turns one
-off in a hurry and misspells it is safe, and the log says why.
+**Turning it off.** `WEB_RS_API=0` in the environment gives the whole API back to Node. `WEB_RS_API_OFF` gives back
+single endpoints, with commas between them: `/api/viewer,POST /api/things/$id`. Neither needs a new build. `0`, `false`,
+`off` and `no` are the same, in any case. A name in the list that nothing has leaves **all** of it to Node: whoever
+turns one off in a hurry and misspells it is safe, and the log says why.
 
 Rust also leaves all of it to Node, and says so at start, when it could not be as strict: a database or Redis that asks
-for TLS (`PGSSLMODE` too), an address it cannot read or that Node might read otherwise (a host behind the question mark, a
-second `@`), `BETTER_AUTH_SECRETS`, or no secret. Until both databases have answered a first question, Node answers
-everything. `deploy/smoke-test.sh` asks for `/api/news/stories` and fails a release whose Rust does not answer it, unless
-a switch says so.
+for TLS (`PGSSLMODE` too), an address it cannot read or that Node might read otherwise (a host behind the question mark,
+a second `@`), `BETTER_AUTH_SECRETS`, or no secret. Until both databases have answered a first question, Node answers
+everything. `deploy/smoke-test.sh` asks for `/api/news/stories` and fails a release whose Rust does not answer it,
+unless a switch says so.
 
 **While the old and the new server run at once**, as in every deploy, nothing has to agree but what is outside of both:
 the tables, the sessions, and in Redis the counts of the rate limits, the caches and `cache:invalidate`. Rust writes all
 of these as Node does. So a request may go to either, and a rollback leaves nothing behind.
 
 A connection pooler is known by its port, 6432 or 5433. One on another port needs `DATABASE_PREPARE=0`, for Node and for
-Rust: two processes may otherwise take each other's prepared statements. Should the database say that a statement is lost
-or there twice, Rust prepares none from then on.
+Rust: two processes may otherwise take each other's prepared statements. Should the database say that a statement is
+lost or there twice, Rust prepares none from then on.
 
 ## Move one
 
@@ -92,8 +92,8 @@ who is blocked, what a community allows, `withRateLimit` or `checkRateLimit` ins
 - `return Err(Reply::error(404, "Not found").into())` is Node's `return Response.json({ error }, { status })`.
   `Fail::thrown(status, code, text)` is `throw new AppError(code)`. They differ under `Idempotency-Key`.
 - `?` on a query is Node's exception: a 500 that says nothing, and a line in the log. Where Node catches it and answers
-  something, so must you. A 500 that the handler answers itself is `Ok(Reply::error(500, …))` and not `?`: an answer
-  has `Vary: Cookie`, an exception has not.
+  something, so must you. A 500 that the handler answers itself is `Ok(Reply::error(500, …))` and not `?`: an answer has
+  `Vary: Cookie`, an exception has not.
 
 ### One case that stays Node's
 
@@ -112,8 +112,9 @@ The body is compared byte for byte.
 - A division, an average or a score is an `f64`, written as JavaScript writes it. `Math.round` rounds a half up:
   `(x + 0.5).floor()`.
 - `text.length` counts UTF-16 units: `js::len`, `js::head`. **Zod counts characters** in `.min`, `.max` and `.length`:
-  `js::points`, which `valid::text` and `trimmed` use. So a `.slice(0, 500)` behind a `.max(500)` does cut: `js::stored`. `\s` and `trim()` are `js::is_space`,
-  `js::trim`. `Number(text)` is `js::number`. `new Date(text)` is `At::parse`.
+  `js::points`, which `valid::text` and `trimmed` use. So a `.slice(0, 500)` behind a `.max(500)` does cut:
+  `js::stored`. `\s` and `trim()` are `js::is_space`, `js::trim`. `Number(text)` is `js::number`. `new Date(text)` is
+  `At::parse`.
 - `localeCompare` sorts as ICU does. Let the database sort: `order by title collate "en-x-icu"`.
 - What the code takes from a TypeScript catalogue (shop items, games, badges) comes with the build: a field of `api` in
   `scripts/web-rs/bridge.ts` and of `Build` in `crates/api/src/lib.rs`. Do not copy a catalogue into Rust. A short list
@@ -129,22 +130,25 @@ refused.
   `dbRead`. A statement that varies is a `db::Sql`: a value goes in through `arg`, **never into the text**.
 - Cast an enum: `status::text` in what you select, `$1::text::"Status"` in what you give.
 - The query builder does things that a table does not say. An insert needs its id (`id::cuid()`) and every column with
-  `$defaultFn`. An insert **and** an update set `updatedAt` where the schema has `$onUpdate`. `findMany` with
-  `include` is several queries; one with a join is fine if the rows and their order are the same.
+  `$defaultFn`. An insert **and** an update set `updatedAt` where the schema has `$onUpdate`. `findMany` with `include`
+  is several queries; one with a join is fine if the rows and their order are the same.
 - Its order is not only what `orderBy` says. A `findMany` with `take`, `skip` or `cursor` also sorts by the primary key,
   ascending, after `orderBy`. A relation inside `include` with `take` does so only when it has no `orderBy`, and
   `findFirst` never. A `cursor` is the place of its row, which need be neither the reader's nor in the list, and
-  `skip: 1` then drops the first row, whichever it is. A list column that is null is `[]`: `coalesce("imageUrls", '{}')`.
+  `skip: 1` then drops the first row, whichever it is. A list column that is null is `[]`:
+  `coalesce("imageUrls", '{}')`.
 - Several writes that belong together: `let tx = ctx.db.begin().await?; … tx.commit().await?`. Without `commit` it is
   rolled back. Take the locks Node takes, in its order.
-- **Every read with a `limit` ends its order with the primary key**, ascending, as Node's does. The comparison empties the
-  cache between the servers, so it sees a missing one if the seed has rows that are otherwise equal.
-- **Never a time limit on a query itself.** A query dropped halfway still runs. `crate::in_time(patience, work)` gives the
-  work a task of its own, which ends by itself and leaves its answer in the cache.
-- A column `with time zone` (the exchange's, `signal_forge_player."updatedAt"`) is given a `db::Moment(at)`, and every other an `At`.
+- **Every read with a `limit` ends its order with the primary key**, ascending, as Node's does. The comparison empties
+  the cache between the servers, so it sees a missing one if the seed has rows that are otherwise equal.
+- **Never a time limit on a query itself.** A query dropped halfway still runs. `crate::in_time(patience, work)` gives
+  the work a task of its own, which ends by itself and leaves its answer in the cache.
+- A column `with time zone` (the exchange's, `signal_forge_player."updatedAt"`) is given a `db::Moment(at)`, and every
+  other an `At`.
 - An `upsert` of only the fields that were said is `db::Upsert`.
-- A row that Node changes or deletes with `update` or `delete` must be there: `tx.must(…)` with `returning`. With `tx.all`
-  two presses at once both take one off a count. The comparison sends every write twice at once and looks at the rows.
+- A row that Node changes or deletes with `update` or `delete` must be there: `tx.must(…)` with `returning`. With
+  `tx.all` two presses at once both take one off a count. The comparison sends every write twice at once and looks at
+  the rows.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
 
 ### The cache
@@ -152,8 +156,8 @@ refused.
 `ctx.cache.get(key, Keep::ms(60_000), load)` is `cached()`, `.maybe` is `cachedNullable`, `.many` is `cachedMany`,
 `.aging` is `cachedSWR`. `Keep::ms(…).here()` is `l2: false`, `.tagged(&["x"])` is `tags`.
 
-**Both servers use one cache.** Use Node's key, and make the value's JSON what Node stores, all of it, or give yours a key
-of its own and drop both wherever Node drops the first. What a write drops in Node it drops here: `drop_key`,
+**Both servers use one cache.** Use Node's key, and make the value's JSON what Node stores, all of it, or give yours a
+key of its own and drop both wherever Node drops the first. What a write drops in Node it drops here: `drop_key`,
 `drop_prefix`, `drop_tag` reach both.
 
 A kept answer that says who may see what is checked again each time it is served, as `reconcileCachedPage` does for the
@@ -173,8 +177,8 @@ one), cookies that are forged, swapped, over or ended, requests from other sites
 `If-None-Match`, `HEAD`, a used-up limit counted across both servers, and values read out of the other server's cache.
 
 For an endpoint that brings a kept answer up to date, set `fresh`, and let `meanwhile` change the rows behind the
-servers' backs: delete, make private, block, unfollow. Both must then say the same of what they had kept.
-`headers` asks each path again with a header of its own, such as a token. One endpoint may have several cases.
+servers' backs: delete, make private, block, unfollow. Both must then say the same of what they had kept. `headers` asks
+each path again with a header of its own, such as a token. One endpoint may have several cases.
 `insert(db, table, rows)` (`insert.ts`) writes rows as JSON has them, enums and lists too.
 
 An `unstable` field is not compared. Name one only with the reason beside it. `anyOrder` names lists that Node reads in
@@ -347,8 +351,8 @@ a body cut at a number of bytes, and the unfurler), `steam` (every form of an id
 
 Chosen for how long they take to build, what they hold in memory, and whether somebody looks after them.
 
-- **`tokio-postgres`** with **`deadpool-postgres`**. The driver speaks the protocol on the runtime that is there already.
-  `sqlx` brings its own macros and three databases, `diesel` a query language and a thread for each query.
+- **`tokio-postgres`** with **`deadpool-postgres`**. The driver speaks the protocol on the runtime that is there
+  already. `sqlx` brings its own macros and three databases, `diesel` a query language and a thread for each query.
 - **`redis`**, without its default features. What happens on a lost connection is ours (`redis.rs`): fail at once, as
   Node's does.
 - **`hmac`**, **`sha2`**, **`sha1`**, **`base64`**: plain Rust, no OpenSSL to link for musl.
@@ -379,8 +383,8 @@ time in which half were answered.
 | `/api/messages`            | 417, 2.2 ms         | 1,283, 0.73 ms      | 699, 22 ms       | 5,971, 2.6 ms    |
 | `/api/notifications`       | 455, 2.1 ms         | 2,837, 0.32 ms      | 794, 19 ms       | 25,548, 0.58 ms  |
 
-A Node worker is one thread and Rust uses every core, so the columns for 16 at once also compare one core with four. What
-the database does takes as long as before: a long thread asks it some twenty questions one after another.
+A Node worker is one thread and Rust uses every core, so the columns for 16 at once also compare one core with four.
+What the database does takes as long as before: a long thread asks it some twenty questions one after another.
 
 Pages that Rust draws, with these endpoints in Node (`WEB_RS_API=0`) and in Rust:
 
@@ -415,14 +419,14 @@ handful, no pull request, nothing personal sent anywhere. Beside them:
 
 - Take a batch, `node scripts/web-rs/api-left.mjs <batch>`, and in it one domain at a time, reads before writes. A
   domain's reads and writes belong on one machine: they share the keys they drop.
-- A file for each domain. Batches meet only in `endpoints/mod.rs`, where git keeps both sides of a merge (delete the lines that
-  are then there twice), and in `Build`. After a merge that touches `Build`, run `pnpm web-rs:bridge`.
-- What two domains need (how a post is mapped, who may see it, a notification) is a file beside `endpoints/`, written once
-  by the machine that owns it. Ask before you write a second one.
+- A file for each domain. Batches meet only in `endpoints/mod.rs`, where git keeps both sides of a merge (delete the
+  lines that are then there twice), and in `Build`. After a merge that touches `Build`, run `pnpm web-rs:bridge`.
+- What two domains need (how a post is mapped, who may see it, a notification) is a file beside `endpoints/`, written
+  once by the machine that owns it. Ask before you write a second one.
 - A second working tree on the same machine: `MACHINE=1` before every `machine.sh` command gives it ports, a database, a
   Redis and a Node app of its own. Its environment is `~/.rmh1/env`.
-- A server built by `machine.sh up` goes with the client it built, and a release server with `pnpm web-rs:client`: mixed,
-  a signed-in page's script stops as it starts.
+- A server built by `machine.sh up` goes with the client it built, and a release server with `pnpm web-rs:client`:
+  mixed, a signed-in page's script stops as it starts.
 - One heavy build at a time. `cargo check -p site-api` answers in seconds and is enough until you compare.
 
 `node scripts/web-rs/api-left.mjs` says what is left of each batch:

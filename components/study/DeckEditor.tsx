@@ -43,7 +43,16 @@ const UNDO_MS = 8000;
  * The editor for one deck: cards, import and export, and (for the owner) suggestions and deck settings. An editor
  * (s11-10) sees the cards and the import: no settings, no suggestions, no sound recorder.
  */
-export function DeckEditor({ deckId, initial }: { deckId: string; initial: DeckDetail }) {
+export function DeckEditor({
+  deckId,
+  initial,
+  startOnMasks = false,
+}: {
+  deckId: string;
+  initial: DeckDetail;
+  /** Open the add form on picture occlusion. */
+  startOnMasks?: boolean;
+}) {
   const { t } = useTranslation('study-editor');
   const { t: ts } = useTranslation('flashcard-types');
   const base = useId();
@@ -293,6 +302,7 @@ export function DeckEditor({ deckId, initial }: { deckId: string; initial: DeckD
             <div className="flex flex-col gap-2 border-b border-site-border pb-4">
               <h2 className="t-heading">{ts('add-card', { defaultValue: 'Add a card' })}</h2>
               <CardForm
+                {...(startOnMasks ? { initial: { kind: 'occlusion' as const, front: '', back: '' } } : {})}
                 submitLabel={ts('add-card-submit', { defaultValue: 'Add card' })}
                 resetOnSave
                 allowSound={isOwner}

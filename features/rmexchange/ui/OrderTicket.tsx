@@ -12,9 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { PRICE_DECIMALS, checkPrice, checkQty, formatDec, fromUnits, toUnits } from '@features/rmexchange/engine/decimal';
-import { FEE_TIERS, estimateFee, formatRate, type Liquidity } from '@features/rmexchange/engine/fees';
-import { shortPreview } from '@features/rmexchange/engine/margin';
+import { PRICE_DECIMALS, formatDec, fromUnits } from '@features/rmexchange/engine/decimal';
+import { ticketMath } from '@features/rmexchange/engine/ticket';
 import { ExchangeError, type OrderKind, type TimeInForce } from '@features/rmexchange/engine/types';
 import { selectEquity, selectShortValue } from '@features/rmexchange/engine/live-account';
 import { useExchange, useExchangeStore, useMarket, useTicket, Num } from './context';
@@ -49,66 +48,50 @@ export function OrderTicket({ onSubmitted }: { onSubmitted?: () => void }) {
     setPrice('');
   }, [symbol, setPrice]);
 
-  const qd = market?.qtyDecimals ?? 0;
-  const tick = market?.tickSize ?? '0.01';
-  const qtyCheck = qty ? checkQty(qty, qd) : null;
-  const touch = side === 'buy' ? tk?.ask : tk?.bid;
-  // An empty limit price means the touch shown as its placeholder.
-  const limitPx = price || touch || '';
-  const priceCheck = type === 'limit' && limitPx ? checkPrice(limitPx, tick) : null;
-  const effPrice = type === 'limit' ? limitPx : (touch ?? '');
-  const pxUnits = toUnits(effPrice || '0', PRICE_DECIMALS) ?? 0;
-  const touchUnits = touch ? (toUnits(touch, PRICE_DECIMALS) ?? 0) : null;
-  const crosses =
-    type === 'market' || (touchUnits !== null && (side === 'buy' ? pxUnits >= touchUnits : pxUnits <= touchUnits));
-  const liquidity: Liquidity = crosses ? 'taker' : 'maker';
-  const fee =
-    market && qtyCheck?.ok && effPrice
-      ? estimateFee({ kind: market.kind, tier, liquidity, price: effPrice, qty, qtyDecimals: qd })
-      : null;
-  // Before a quantity is typed, the rate itself: per share for stocks, of notional for crypto.
-  const tierRates = FEE_TIERS[Math.max(0, Math.min(FEE_TIERS.length - 1, tier))];
-  const rate = market
-    ? market.kind === 'stock'
-      ? t('ticket.ratePerShare', { defaultValue: '{{rate}} / share', rate: formatRate('stock', tierRates.stock[liquidity]) })
-      : t('ticket.rateOfNotional', { defaultValue: '{{rate}} of notional', rate: formatRate('crypto', tierRates.crypto[liquidity]) })
-    : '–';
-  const heldUnits = toUnits(held, qd) ?? 0;
-  const qtyUnits = qtyCheck?.ok ? qtyCheck.units : 0;
-  // The short part fills no higher than the better of the limit and the bid; size the preview there.
-  const bidUnits = tk?.bid ? (toUnits(tk.bid, PRICE_DECIMALS) ?? 0) : 0;
-  const marginPx = type === 'limit' ? Math.max(pxUnits, bidUnits) : bidUnits;
-  const short =
-    side === 'sell' && qtyUnits > 0
-      ? shortPreview({
-          qtyUnits,
-          priceCents: marginPx,
-          heldUnits,
-          qtyDecimals: qd,
-          // At live prices: the snapshot's equity and shorts' value are as of the member's last trade.
-          account: account && { ...account, equity: liveEq ?? account.equity, shortValue: liveShorts ?? account.shortValue },
-        })
-      : null;
-  const opensShort = Boolean(short && short.shortUnits > 0);
-  const noMargin = opensShort && !short!.enough;
-  const covers = side === 'buy' && heldUnits < 0;
-  const valid =
-    Boolean(qtyCheck?.ok) && (type === 'market' || Boolean(priceCheck?.ok)) && !(postOnly && crosses) && !noMargin;
+  const {
+    qd,
+    tick,
+    qtyCheck,
+    touch,
+    limitPx,
+    priceCheck,
+    crosses,
+    liquidity,
+    fee,
+    rate: rateText,
+    heldUnits,
+    short,
+    opensShort,
+    noMargin,
+    covers,
+    valid,
+    request,
+  } = ticketMath(
+    { side, type, tif, postOnly, price, qty },
+    {
+      symbol,
+      market,
+      bid: tk?.bid,
+      ask: tk?.ask,
+      tier,
+      // At live prices: the snapshot's equity and shorts' value are as of the member's last trade.
+      account: account && { ...account, equity: liveEq ?? account.equity, shortValue: liveShorts ?? account.shortValue },
+      held,
+    },
+  );
+  const rate =
+    market && rateText
+      ? market.kind === 'stock'
+        ? t('ticket.ratePerShare', { defaultValue: '{{rate}} / share', rate: rateText })
+        : t('ticket.rateOfNotional', { defaultValue: '{{rate}} of notional', rate: rateText })
+      : '–';
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (!valid || busy || !market) return;
+    if (busy || !request) return;
     setBusy(true);
     try {
-      const o = await ex.source.placeOrder({
-        symbol,
-        side,
-        type,
-        qty,
-        ...(type === 'limit' ? { price: limitPx } : {}),
-        tif: type === 'market' ? 'ioc' : tif,
-        ...(type === 'limit' && postOnly ? { postOnly: true } : {}),
-      });
+      const o = await ex.source.placeOrder(request);
       toast.success(
         o.status === 'filled'
           ? t('ticket.filled', { defaultValue: 'Filled: {{side}} {{qty}} {{symbol}}', side: side === 'buy' ? t('ticket.buy', { defaultValue: 'Buy' }) : t('ticket.sell', { defaultValue: 'Sell' }), qty, symbol })

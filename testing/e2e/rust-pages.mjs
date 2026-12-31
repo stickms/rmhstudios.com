@@ -99,8 +99,11 @@ const paths = args.page ? [args.page] : [...all, ...TABS].filter((_, i) => i % p
 const QUERY = {
   '/out': '?url=https%3A%2F%2Fexample.com%2F',
 };
+/** A member opening these is sent on at once, as React sends them: there is nothing of theirs to look at. */
+const SENDS_ON = ['/login', '/account/connect'];
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {
+  '/library/albums/:albumId': '/library?view=albums',
   '/blog/:slug': '/library',
   '/tag/:tag': '/',
   '/u/:userid/post/:postid': '/',
@@ -199,6 +202,7 @@ async function open(browser, view, answered = true) {
 
 /** What is wrong with a page, or null when there is nothing here to open. */
 async function check(browser, path, view) {
+  if (args.member && SENDS_ON.includes(path)) return null;
   const { context, page, wrong } = await open(browser, view);
   try {
     const parent = PARENT[path] ?? (path.replace(/\/:.*$/, '') || '/');
@@ -222,7 +226,7 @@ async function check(browser, path, view) {
       return UNFINISHED.has(path) ? null : [`${answer.status()}, not drawn by Rust`];
     if (answer.status() !== 200) wrong.push(`answered ${answer.status()}`);
     await page.waitForLoadState('load');
-    if (args.member && !(await page.locator('.site-shell[data-member]').count())) wrong.push('drawn for a visitor');
+    if (args.member && !(await page.locator('.site-shell[data-member], [data-arcade][data-member]').count())) wrong.push('drawn for a visitor');
 
     const seen = await page.evaluate(async (themes) => {
       await document.fonts.ready;

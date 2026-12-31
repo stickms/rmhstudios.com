@@ -1,10 +1,10 @@
 /** What a case of testing/integration/rust-api.test.ts says about an endpoint that Rust answers (docs/rust-api.md). */
-import type pg from "pg";
+import type pg from 'pg';
 
-export type ReaderName = "nobody" | "member" | "other" | "admin" | "banned";
+export type ReaderName = 'nobody' | 'member' | 'other' | 'admin' | 'banned';
 
 /** Who is asking, for a case that needs their id. Every reader but `nobody` has a row in `user`. */
-export type Ids = Record<Exclude<ReaderName, "nobody">, string>;
+export type Ids = Record<Exclude<ReaderName, 'nobody'>, string>;
 
 export interface World {
   db: pg.Pool;

@@ -11,6 +11,9 @@ import { NOTICE_TEMPLATES, noticeParamNames } from '@/lib/notifications/notice-k
 import { MEMBER_FEATURES } from '@/lib/entitlements/features';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ProviderIcon } from '@/components/ui/brand-icons';
+import { OAUTH_APPS } from '@/lib/auth/oauth-clients';
+import { PROVIDER_NAMES, SIGN_IN_PROVIDERS } from '@/lib/auth/providers';
 import { CREDIT_KINDS, licencePage } from '@/components/credits/credit-types';
 import { CREDIT_RECORDS, CREDIT_ROWS } from '@/components/credits/credits.gen';
 import { SERVICES, VENTURES } from '@/components/hubs/identities';
@@ -29,6 +32,9 @@ import { RARITY_COLORS, RARITY_ORDER, SHOP_ITEMS } from '@/lib/shop/catalog';
 import { OFFICIAL_ID_PREFIX, OFFICIAL_SITE_THEMES } from '@/lib/themes/official';
 import { getPremiumTheme } from '@/lib/shop/themes';
 import { deriveAppliedTheme } from '@/lib/themes/tokens';
+import { WideArt } from '@/components/steam/WideCapsule';
+import { getCuratedBuild } from '@/lib/builds/curated';
+import { arcadeDayKey, challengesForDay } from '@/lib/quests/arcade';
 import { roadmap } from '@/components/roadmap/roadmap-data';
 import { eraKindFor } from '@/components/roadmap/roadmap-model';
 import { PASSPHRASE_WORDS } from '@/lib/toolbox/password-words';
@@ -54,9 +60,18 @@ import { MAX_WAGER_STAKE, MIN_WAGER_STAKE } from '@/lib/wager/constants';
 const draw = renderToStaticMarkup;
 
 /** /developer and /developer/webhooks: what a key can be granted and what an endpoint can subscribe to. */
+function exampleCall() {
+  const me = endpointsByGroup()
+    .flatMap((g) => g.endpoints)
+    .find((e) => e.path === '/api/v1/me')!;
+  return { path: me.path, answer: JSON.stringify(me.responseExample, null, 2) };
+}
+
 function developer() {
   return {
     docs: DEVELOPER_DOCS_URL,
+    // What a visitor is shown: one real request and its answer.
+    example: exampleCall(),
     groups: scopesByGroup().map((g) => ({
       group: g.group,
       scopes: g.scopes.map((s) => ({ id: s.id, explicit: s.explicit ?? false })),
@@ -307,6 +322,29 @@ function store() {
 }
 
 /**
+ * /arcade: each challenge game's title, address and wide art, as React draws it on a card and in the banner. The pool of
+ * games is read from the rotation itself: a year of days names every one.
+ */
+function arcade() {
+  const pool = new Set<string>();
+  for (let day = 0; day < 400; day++) {
+    for (const challenge of challengesForDay(arcadeDayKey(new Date(day * 86_400_000)))) pool.add(challenge.game);
+  }
+  const art = (build: Parameters<typeof WideArt>[0]['build'], sizes: string) =>
+    draw(createElement(WideArt, { build, sizes }));
+  return Object.fromEntries(
+    [...pool].flatMap((id) => {
+      const build = getCuratedBuild(id);
+      if (!build) return [];
+      const { title, href, kind } = build;
+      const card = art({ ...build, logoUrl: build.logoUrl ?? null }, '(max-width: 767px) 170vw, 500px');
+      const back = art({ ...build, logoUrl: null }, '(max-width: 767px) 200vw, 1000px');
+      return [[id, { title, href, app: kind === 'app', card, back }]];
+    }),
+  );
+}
+
+/**
  * /site-history: the entries of `components/site-history/entries.ts`, each title and line as its key and English, and
  * where an old version's recording plays (the CDN's player, never this origin).
  */
@@ -349,6 +387,16 @@ function profileSettings() {
   return { ...store(), months, topFour: topFourChoices().map((c) => [c.kind, c.id, c.title]) };
 }
 
+function signIn() {
+  return {
+    icons: Object.fromEntries(
+      SIGN_IN_PROVIDERS.map((id) => [id, draw(createElement(ProviderIcon, { id, className: 'h-5 w-5' }))]),
+    ),
+    names: PROVIDER_NAMES,
+    apps: OAUTH_APPS.map(({ clientId, name }) => ({ clientId, name })),
+  };
+}
+
 /** `sheets`: where the build put each font's stylesheet ('' for one the site's own sheet carries). */
 export function pageData(sheets: Record<string, string>) {
   return {
@@ -362,6 +410,7 @@ export function pageData(sheets: Record<string, string>) {
     // The home feed's rows: the badges, and the smaller copies of the releases' art.
     feed: { badges: badges(), images: IMAGE_VARIANTS },
     credits: credits(),
+    arcade: arcade(),
     // /roadmap's line map.
     roadmap: roadmap.map((era) => ({ ...era, committed: eraKindFor(era.year) === 'committed' })),
     history: history(),
@@ -369,6 +418,8 @@ export function pageData(sheets: Record<string, string>) {
     'profile-settings': profileSettings(),
     inbox: inbox(),
     security: { body: draw(createElement(SecurityBody)) },
+    // /login's provider marks and names, and the apps /oauth/consent may be asked by.
+    'sign-in': signIn(),
     // What the lists of the report form offer, fetched by the browser.
     'security-options': {
       category: SECURITY_CATEGORIES.map(({ value, label }) => [value, label]),

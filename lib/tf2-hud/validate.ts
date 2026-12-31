@@ -44,6 +44,8 @@ export interface ValidateInput {
 }
 
 const TEXTURE_EXTS = ['png', 'jpg', 'jpeg', 'vtf', 'vmt'] as const;
+/** Animation scripts are a language of their own (`anim/parse.ts`). The list of them is KeyValues. */
+const ANIMATIONS = /(^|\/)hudanimations(?!_manifest\.txt$)[^/]*\.txt$/i;
 const MAX_IMAGE = 8 * 1024 * 1024;
 const MAX_SOUND = 4 * 1024 * 1024;
 const MAX_FONT = 6 * 1024 * 1024;
@@ -94,6 +96,7 @@ export function validateFiles(input: ValidateInput): Issue[] {
     }
 
     if (extOf(path) !== 'res' && extOf(path) !== 'txt') continue;
+    if (ANIMATIONS.test(path)) continue;
     const text = input.readText(path);
     if (text === undefined) continue;
     const doc = parseKv(text);

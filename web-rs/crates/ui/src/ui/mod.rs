@@ -3,6 +3,8 @@
 
 #[cfg(feature = "ssr")]
 mod ad;
+#[cfg(feature = "ssr")]
+pub mod astray;
 pub mod button;
 pub mod composer_row;
 #[cfg(feature = "ssr")]

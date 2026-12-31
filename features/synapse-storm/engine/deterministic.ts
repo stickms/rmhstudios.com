@@ -17,6 +17,16 @@ import type {
   MetaPuzzleData,
 } from './types';
 import { SHAPE_COLOR_NAMES } from './types';
+import {
+  AFFIXES,
+  AFFIX_DISTRACTORS,
+  CATEGORY_SETS,
+  FLING_INSTRUCTIONS,
+  META_INSTRUCTIONS,
+  NOT_PALINDROMES,
+  PALINDROMES,
+  WORDS_BY_LENGTH,
+} from './words';
 
 // ─── Mulberry32 PRNG ───
 
@@ -125,135 +135,6 @@ export function computeSpawnsUpTo(
 const SHAPE_TYPES: ShapeInfo['shape'][] = ['circle', 'square', 'triangle', 'diamond', 'hexagon'];
 const SHAPE_COLORS = ['#ff5252', '#00e5ff', '#76ff03', '#ffab00', '#b388ff', '#ff6ec7'];
 
-const WORDS_BY_LENGTH: Record<number, string[]> = {
-  3: ['axe', 'ion', 'arc', 'zen', 'hex', 'cat', 'cup', 'pie', 'gem', 'key', 'log', 'map', 'ray', 'run', 'web'],
-  4: [
-    'flow',
-    'code',
-    'wave',
-    'glow',
-    'mint',
-    'bolt',
-    'core',
-    'edge',
-    'fuel',
-    'jolt',
-    'link',
-    'meld',
-    'node',
-    'path',
-    'rift',
-    'scan',
-    'void',
-    'zap',
-    'pear',
-    'dusk',
-  ],
-  5: [
-    'brain',
-    'storm',
-    'pulse',
-    'nerve',
-    'focus',
-    'react',
-    'spark',
-    'flash',
-    'swift',
-    'blaze',
-    'sharp',
-    'logic',
-    'think',
-    'solve',
-    'power',
-    'speed',
-    'chess',
-    'pixel',
-    'glyph',
-    'nexus',
-    'prime',
-    'crypt',
-    'omega',
-    'delta',
-    'sigma',
-    'alpha',
-    'laser',
-    'sonic',
-    'turbo',
-    'hyper',
-    'ultra',
-    'cyber',
-    'boost',
-    'flame',
-    'frost',
-    'lunar',
-    'solar',
-    'astro',
-    'quark',
-    'prism',
-    'surge',
-    'drift',
-    'pitch',
-    'sword',
-    'coral',
-    'vault',
-  ],
-  6: [
-    'signal',
-    'matrix',
-    'vertex',
-    'puzzle',
-    'thrive',
-    'syntax',
-    'buffer',
-    'cipher',
-    'portal',
-    'fusion',
-    'zenith',
-    'pulsar',
-    'echoes',
-    'tundra',
-    'cobalt',
-    'velvet',
-    'mosaic',
-    'static',
-    'legacy',
-    'anchor',
-    'helix',
-    'mantra',
-    'oxygen',
-    'quartz',
-  ],
-  7: [
-    'circuit',
-    'quantum',
-    'cascade',
-    'pyramid',
-    'triumph',
-    'vortex',
-    'spectrum',
-    'harmony',
-    'marquee',
-    'citadel',
-    'phantom',
-    'plasma',
-    'emerald',
-    'sapphire',
-    'crystal',
-    'horizon',
-  ],
-  8: [
-    'algorithm',
-    'velocity',
-    'momentum',
-    'paramount',
-    'asteroid',
-    'fracture',
-    'levitate',
-    'pavilion',
-    'resonance',
-    'terminal',
-  ],
-};
 const WORDS_POOL = Object.values(WORDS_BY_LENGTH).flat();
 const TYPING_WORDS_POOL = [...WORDS_BY_LENGTH[4]!, ...WORDS_BY_LENGTH[5]!, ...WORDS_BY_LENGTH[6]!];
 
@@ -281,7 +162,15 @@ function scrambleWordSeeded(word: string, rng: SeededRNG): string {
 
 function genMathDeterministic(rng: SeededRNG, difficulty: number): PuzzleDefinition {
   const types: (
-    'arithmetic' | 'algebra' | 'geometry' | 'compare' | 'nearest' | 'operator' | 'percent' | 'sequence' | 'digit_sum'
+    | 'arithmetic'
+    | 'algebra'
+    | 'geometry'
+    | 'compare'
+    | 'nearest'
+    | 'operator'
+    | 'percent'
+    | 'sequence'
+    | 'digit_sum'
   )[] = ['arithmetic', 'compare', 'nearest', 'operator', 'percent', 'sequence', 'digit_sum'];
   if (difficulty > 2) types.push('algebra');
   if (difficulty > 3) types.push('geometry');
@@ -695,28 +584,6 @@ function genLanguageDeterministic(rng: SeededRNG, difficulty: number): PuzzleDef
       instruction = 'Type backwards:';
       break;
     case 'category': {
-      const CATEGORY_SETS = [
-        {
-          odd: ['DOG', 'CAT', 'BIRD'],
-          in: ['APPLE', 'PEAR', 'PLUM'],
-        },
-        {
-          odd: ['APPLE', 'PEAR', 'GRAPE'],
-          in: ['LION', 'TIGER', 'BEAR'],
-        },
-        {
-          odd: ['RED', 'BLUE', 'GREEN'],
-          in: ['FROST', 'FLAME', 'STORM'],
-        },
-        {
-          odd: ['RUN', 'JUMP', 'SWIM'],
-          in: ['PIANO', 'GUITAR', 'DRUMS'],
-        },
-        {
-          odd: ['SUN', 'MOON', 'STAR'],
-          in: ['RIVER', 'OCEAN', 'LAKE'],
-        },
-      ];
       const set = rng.pick(CATEGORY_SETS);
       const useOdd = rng.next() > 0.5;
       const targetWord = useOdd ? rng.pick(set.in) : rng.pick(set.odd);
@@ -728,54 +595,11 @@ function genLanguageDeterministic(rng: SeededRNG, difficulty: number): PuzzleDef
       break;
     }
     case 'affix': {
-      const affixes = [
-        {
-          w: 'HYPER',
-          p: 'HYP',
-          s: 'ER',
-        },
-        {
-          w: 'SUPER',
-          p: 'SUP',
-          s: 'ER',
-        },
-        {
-          w: 'REACT',
-          p: 'RE',
-          s: 'ACT',
-        },
-        {
-          w: 'BRAIN',
-          p: 'BR',
-          s: 'AIN',
-        },
-        {
-          w: 'UNLOCK',
-          p: 'UN',
-          s: 'LOCK',
-        },
-        {
-          w: 'REPLAY',
-          p: 'RE',
-          s: 'PLAY',
-        },
-        {
-          w: 'DISARM',
-          p: 'DIS',
-          s: 'ARM',
-        },
-        {
-          w: 'PRETEND',
-          p: 'PRE',
-          s: 'TEND',
-        },
-      ];
-      const a = rng.pick(affixes);
-      const distractors = ['OR', 'IS', 'ED', 'LY', 'IN', 'ON', 'EN'];
+      const a = rng.pick(AFFIXES);
       prompt = `${a.p}__`;
       answer = a.s;
       instruction = 'Complete the word:';
-      options = rng.shuffle([a.s, ...distractors.filter((d) => d !== a.s).slice(0, 3)]);
+      options = rng.shuffle([a.s, ...AFFIX_DISTRACTORS.filter((d) => d !== a.s).slice(0, 3)]);
       break;
     }
     case 'consonants': {
@@ -807,10 +631,8 @@ function genLanguageDeterministic(rng: SeededRNG, difficulty: number): PuzzleDef
       break;
     }
     case 'palindrome': {
-      const palindromes = ['RADAR', 'CIVIC', 'LEVEL', 'ROTOR', 'KAYAK', 'REFER', 'MADAM', 'TENET'];
-      const notPals = ['BRAIN', 'STORM', 'PULSE', 'SPARK', 'PIANO', 'TIGER', 'OCEAN', 'MAGIC'];
       const isPal = rng.next() > 0.5;
-      const w = isPal ? rng.pick(palindromes) : rng.pick(notPals);
+      const w = isPal ? rng.pick(PALINDROMES) : rng.pick(NOT_PALINDROMES);
       prompt = `Is "${w}" a palindrome?`;
       answer = isPal ? 'Yes' : 'No';
       instruction = 'Pick Yes or No';
@@ -1180,21 +1002,11 @@ function genFlingDeterministic(rng: SeededRNG, difficulty: number): PuzzleDefini
         ? [...cardinalDirs, ...diagonalDirs]
         : [...cardinalDirs, ...diagonalDirs];
   const dir = rng.pick(dirs);
-  const instructions: Record<FlingDirection, string> = {
-    left: 'Fling this card LEFT! ←',
-    right: 'Fling this card RIGHT! →',
-    top: 'Swipe UP! ↑',
-    bottom: 'Yeet it DOWN! ↓',
-    'top-left': 'Toss to the top-left! ↖',
-    'top-right': 'Launch top-right! ↗',
-    'bottom-left': 'Sling bottom-left! ↙',
-    'bottom-right': 'Fling to the corner! ↘',
-  };
   const timeLimit = Math.max(3, 5 - difficulty * 0.2);
   return {
     id: '',
     category: 'fling',
-    instruction: instructions[dir],
+    instruction: FLING_INSTRUCTIONS[dir],
     difficulty,
     timeLimit,
     basePoints: 90 + difficulty * 12,
@@ -1313,16 +1125,6 @@ function genMetaDeterministic(rng: SeededRNG, difficulty: number): PuzzleDefinit
     'score',
   ];
   const variant = rng.pick(variants);
-  const instructions: Record<MetaPuzzleData['variant'], string> = {
-    gameTime: 'How many seconds have you been playing?',
-    lives: 'How many lives do you have left?',
-    intensity: "What's your intensity level? (1-10)",
-    combo: "What's your current combo?",
-    maxCombo: "What's your best combo this run?",
-    activeCount: 'How many puzzles are on screen right now? (including this card)',
-    realTimeHour: 'What hour is it? (12-hour, 1-12)',
-    score: 'What number is closest to your current score?',
-  };
   const data: MetaPuzzleData = {
     type: 'meta',
     variant,
@@ -1330,7 +1132,7 @@ function genMetaDeterministic(rng: SeededRNG, difficulty: number): PuzzleDefinit
   return {
     id: '',
     category: 'meta',
-    instruction: instructions[variant],
+    instruction: META_INSTRUCTIONS[variant],
     difficulty,
     timeLimit: Math.max(5, 10 - difficulty * 0.3),
     basePoints: 130 + difficulty * 25,

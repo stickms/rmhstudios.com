@@ -216,3 +216,7 @@ html[data-jelly-motion=still] [data-answered] .sw-drop{animation:none}
 .sw-response dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem 1rem;margin:0;font-size:.8125rem;direction:ltr}
 .sw-response dd{margin:0;overflow-wrap:anywhere}
 .sw-response pre{white-space:pre-wrap;word-break:break-all}
+.sw-call{margin:1.5rem 0;display:grid;gap:.5rem}
+.sw-call figcaption{font-size:.8125rem;font-weight:650;color:var(--site-text-muted)}
+.sw-call pre{margin:0;padding:1rem;overflow:auto;max-height:22rem;border-radius:var(--site-radius);background:var(--site-surface);font:500 clamp(.8rem,1.6cqw,1.05rem)/1.5 var(--site-font-mono,monospace);text-align:left}
+.sw-out__can{margin:0 0 .75rem}

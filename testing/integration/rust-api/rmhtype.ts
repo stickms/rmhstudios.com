@@ -126,10 +126,7 @@ const challengeRows = async (world: World) => {
 
 const dailyToday = async ({ db, ids }: World, startedSeconds: number) => {
   const everyone = Object.values(ids);
-  await db.query('delete from rmhtype_daily_entry where "userId" = any($1) and day = $2', [
-    everyone,
-    today(),
-  ]);
+  await db.query('delete from rmhtype_daily_entry where "userId" = any($1) and day = $2', [everyone, today()]);
   await insert(db, 'rmhtype_daily_entry', [
     {
       id: `${ids.member}-today`,
@@ -214,9 +211,7 @@ export const rmhtype: Domain = {
         updatedAt: ago(DAY),
       },
     ]);
-    await insert(db, 'rmhtype_profile', [
-      { id: at(world, 'profile'), userId: member, updatedAt: ago(DAY) },
-    ]);
+    await insert(db, 'rmhtype_profile', [{ id: at(world, 'profile'), userId: member, updatedAt: ago(DAY) }]);
     const days = [1, 2, 3, 40, 100, 120, 200, 400];
     await insert(
       db,
@@ -307,8 +302,7 @@ export const rmhtype: Domain = {
     },
     {
       endpoint: 'PATCH /api/rmhtype/texts/$textId',
-      paths: (world) =>
-        ['changed', 'theirs'].map((name) => `/api/rmhtype/texts/${at(world, name)}`),
+      paths: (world) => ['changed', 'theirs'].map((name) => `/api/rmhtype/texts/${at(world, name)}`),
       bodies: [
         { title: 'renamed' },
         { body: BODY },
@@ -329,8 +323,7 @@ export const rmhtype: Domain = {
     },
     {
       endpoint: 'POST /api/rmhtype/texts/$textId/runs',
-      paths: (world) =>
-        ['changed', 'theirs'].map((name) => `/api/rmhtype/texts/${at(world, name)}/runs`),
+      paths: (world) => ['changed', 'theirs'].map((name) => `/api/rmhtype/texts/${at(world, name)}/runs`),
       bodies: [
         { wpm: 30, accuracy: 95, timeMs: 20_000, typedLength: BODY.length },
         {
@@ -365,9 +358,7 @@ export const rmhtype: Domain = {
     },
     {
       endpoint: 'GET /api/rmhtype/keystats',
-      paths: ['', '?layout=qwerty', '?layout=dvorak', '?layout=x'].map(
-        (query) => `/api/rmhtype/keystats${query}`,
-      ),
+      paths: ['', '?layout=qwerty', '?layout=dvorak', '?layout=x'].map((query) => `/api/rmhtype/keystats${query}`),
     },
     {
       endpoint: 'POST /api/rmhtype/keystats',
@@ -450,10 +441,7 @@ export const rmhtype: Domain = {
         {},
       ],
       before: async ({ db, ids }) => {
-        await db.query(
-          `delete from rmhtype_lesson_progress where "lessonId" <> 'l01' or "userId" <> $1`,
-          [ids.member],
-        );
+        await db.query(`delete from rmhtype_lesson_progress where "lessonId" <> 'l01' or "userId" <> $1`, [ids.member]);
         await db.query(
           `update rmhtype_lesson_progress set "bestWpm" = 20, "bestAccuracy" = 98, stars = 3, attempts = 2`,
         );
@@ -475,10 +463,7 @@ export const rmhtype: Domain = {
         '?range=30d&mode=all',
         '?range=2d&mode=all&tz=UTC',
       ].map((query) => `/api/rmhtype/progress${query}`),
-      nodes: () =>
-        ['US%2FPacific', 'Nowhere'].map(
-          (tz) => `/api/rmhtype/progress?range=30d&mode=all&tz=${tz}`,
-        ),
+      nodes: () => ['US%2FPacific', 'Nowhere'].map((tz) => `/api/rmhtype/progress?range=30d&mode=all&tz=${tz}`),
     },
     {
       endpoint: 'GET /api/rmhtype/progress/runs',
@@ -540,14 +525,9 @@ export const rmhtype: Domain = {
     {
       endpoint: 'GET /api/rmhtype/ghosts/$passageId',
       paths: (world) =>
-        [
-          'easy-01',
-          'lore',
-          'none',
-          `text:${at(world, 'kept')}`,
-          `text:${at(world, 'theirs')}`,
-          'x'.repeat(81),
-        ].map((id) => `/api/rmhtype/ghosts/${id}`),
+        ['easy-01', 'lore', 'none', `text:${at(world, 'kept')}`, `text:${at(world, 'theirs')}`, 'x'.repeat(81)].map(
+          (id) => `/api/rmhtype/ghosts/${id}`,
+        ),
     },
     {
       endpoint: 'DELETE /api/rmhtype/ghosts',
@@ -580,9 +560,7 @@ export const rmhtype: Domain = {
     {
       endpoint: 'POST /api/rmhtype/challenges/$id/decline',
       paths: (world) =>
-        ['duela', 'duelb', 'duelc', 'none'].map(
-          (name) => `/api/rmhtype/challenges/${at(world, name)}/decline`,
-        ),
+        ['duela', 'duelb', 'duelc', 'none'].map((name) => `/api/rmhtype/challenges/${at(world, name)}/decline`),
       before: challengeRows,
       rows: (world) => [
         {

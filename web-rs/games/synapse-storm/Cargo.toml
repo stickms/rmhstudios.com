@@ -1,0 +1,30 @@
+[package]
+name = "synapse-storm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kit = { path = "../kit" }
+maud.workspace = true
+serde.workspace = true
+
+# For what only this game asks of the browser: its music, the keyboard's height, dates.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+
+[build-dependencies]
+kit = { path = "../kit" }
+serde.workspace = true
+
+[dev-dependencies]
+# Its traces hold times with fractions: they are read back to the last bit.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

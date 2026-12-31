@@ -12,9 +12,7 @@ const offers: Case['before'] = async (world) => {
   const mine = `${at(world, '')}%`;
   for (const table of ['listing', 'card_buy_order', 'card_trade'])
     await db.query(`delete from ${table} where id like $1`, [mine]);
-  await db.query(`delete from user_card where "gameId" = 'nightrail' and "userId" = any($1)`, [
-    readers(world),
-  ]);
+  await db.query(`delete from user_card where "gameId" = 'nightrail' and "userId" = any($1)`, [readers(world)]);
   await insert(db, 'user_card', [
     {
       userId: ids.member,

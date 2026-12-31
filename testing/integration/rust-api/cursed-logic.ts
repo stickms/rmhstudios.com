@@ -4,12 +4,7 @@ import { insert } from './insert';
 export const cursedLogic: Domain = {
   name: 'cursed-logic',
   async seed({ db, ids }) {
-    const metas = [
-      { sector: 3.5, victory: 1, pacts: 9, more: 1 },
-      { sector: '2', victory: 0.4 },
-      {},
-      { sector: -1 },
-    ];
+    const metas = [{ sector: 3.5, victory: 1, pacts: 9, more: 1 }, { sector: '2', victory: 0.4 }, {}, { sector: -1 }];
     await insert(
       db,
       'game_stat',

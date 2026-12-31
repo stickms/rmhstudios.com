@@ -11,9 +11,7 @@ import { POOL } from '@/lib/quests/arcade';
  * years past this build's. Only the scale is measured while the site runs.
  */
 const battlePass = () => {
-  const seasons = Array.from({ length: seasonNumberAt(Date.now()) + 26 }, (_, i) =>
-    buildSeason(i + 1, 1),
-  );
+  const seasons = Array.from({ length: seasonNumberAt(Date.now()) + 26 }, (_, i) => buildSeason(i + 1, 1));
   const { tiers } = seasons[0]!;
   return {
     minScale: MIN_XP_SCALE,

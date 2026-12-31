@@ -21,7 +21,7 @@ use time::OffsetDateTime;
 
 use crate::bridge::Bridge;
 use crate::client::{BASE, Entry};
-use crate::play::{Game, Games};
+use crate::play::{Found, Games};
 use crate::proxy::{Fonts, ViewerPage};
 use crate::visitor::Visitor;
 
@@ -83,8 +83,32 @@ impl Documents {
     }
 
     /// The page of a game, for one reader.
-    pub fn game(&self, game: &Game, language: &'static str, viewer: Option<&Viewer>) -> Document {
-        self.games.draw(self.bridge, game, language, viewer.and_then(|viewer| viewer.user.as_ref()))
+    pub fn game(
+        &self,
+        found: &Found<'_>,
+        head: &str,
+        path: &str,
+        language: &'static str,
+        viewer: Option<&Viewer>,
+    ) -> Document {
+        self.games.draw(self.bridge, found, head, path, language, viewer.and_then(|viewer| viewer.user.as_ref()))
+    }
+
+    /// The page the service worker keeps for when there is no network.
+    pub fn offline(&self, language: &str) -> Document {
+        let locale = self.bridge.locale(language);
+        let card = [SITE, &self.bridge.card("/offline")].concat();
+        let html = crate::standalone::offline(locale, &card);
+        standalone(self.bridge, locale, html, StatusCode::OK, "private, no-cache")
+    }
+
+    /// In place of a page when the app does not answer.
+    pub fn down(&self, language: &str) -> Document {
+        let locale = self.bridge.locale(language);
+        let html = crate::standalone::down(locale);
+        let mut document = standalone(self.bridge, locale, html, StatusCode::SERVICE_UNAVAILABLE, "no-store");
+        document.headers.insert(header::RETRY_AFTER, HeaderValue::from_static("5"));
+        document
     }
 
     /// The cookie of a browser that holds the current stylesheets.
@@ -340,6 +364,32 @@ pub fn headers(bridge: &Bridge, language: &str) -> HeaderMap {
     headers
 }
 
+/// The headers of a page that is whole in itself (`standalone.rs`): the site's own, and leave for its one script.
+fn standalone(bridge: &Bridge, locale: Locale, html: String, status: StatusCode, cache: &'static str) -> Document {
+    let with_script = |policy: &str| {
+        policy.replacen("script-src ", &["script-src ", &crate::standalone::script_hash(), " "].concat(), 1)
+    };
+    let mut headers = HeaderMap::new();
+    for (name, value) in [
+        ("content-type", "text/html; charset=utf-8".to_owned()),
+        ("content-language", locale.code.to_owned()),
+        ("cache-control", cache.to_owned()),
+        ("x-content-type-options", "nosniff".to_owned()),
+        ("referrer-policy", "strict-origin-when-cross-origin".to_owned()),
+        ("x-permitted-cross-domain-policies", "none".to_owned()),
+        ("content-security-policy", with_script(&bridge.csp.enforced)),
+        ("content-security-policy-report-only", with_script(&bridge.csp.report_only)),
+        ("reporting-endpoints", bridge.csp.reporting_endpoints.clone()),
+    ] {
+        match HeaderValue::from_str(&value) {
+            Ok(value) => drop(headers.insert(name, value)),
+            Err(_) => eprintln!("[rmh-web] not a header value for {name}: {value}"),
+        }
+    }
+    let year = OffsetDateTime::now_utc().year();
+    Document { html: html.into(), headers, status, year }
+}
+
 /// Whether the reader already has this document. Apache adds `-gzip` (or `-br`) to the tag of one it compressed.
 pub fn is_fresh(document: &Document, request: &HeaderMap) -> bool {
     let tag = document.headers.get(header::ETAG).and_then(|v| v.to_str().ok()).unwrap_or_default();
@@ -443,11 +493,28 @@ fn head(
             meta(out, kind, name, content);
         }
     }
+    // Adaptive Intelligence has a mark of its own, and two faces more (`app/routes/adaptive-intelligence.tsx`).
+    let adaptive = page.path.starts_with("/adaptive-intelligence");
+    out.push_str(if adaptive {
+        concat!(
+            r#"<link rel="icon" type="image/svg+xml" href="/brand/adaptive-intelligence-favicon.svg">"#,
+            r#"<link rel="icon" type="image/png" sizes="32x32" href="/brand/adaptive-intelligence-favicon-32.png">"#,
+            r#"<link rel="icon" type="image/png" sizes="16x16" href="/brand/adaptive-intelligence-favicon-16.png">"#,
+            r#"<link rel="apple-touch-icon" href="/brand/adaptive-intelligence-apple-touch.png">"#,
+        )
+    } else {
+        concat!(
+            r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
+            // Safari reads neither an SVG icon nor the manifest's: tabs, bookmarks and the Home Screen take these two.
+            r#"<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">"#,
+            r#"<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"#,
+        )
+    });
+    for font in bridge.adaptive_fonts.iter().filter(|_| adaptive) {
+        let _ =
+            write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
+    }
     out.push_str(concat!(
-        r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
-        // Safari reads neither an SVG icon nor the manifest's: tabs, bookmarks and the Home Screen take these two.
-        r#"<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">"#,
-        r#"<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"#,
         r#"<link rel="manifest" href="/manifest.webmanifest">"#,
         r#"<link rel="search" type="application/opensearchdescription+xml" title="RMH Studios" href="/opensearch.xml">"#,
     ));

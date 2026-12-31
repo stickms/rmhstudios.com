@@ -142,7 +142,8 @@ fn listening() -> String {
     .concat()
 }
 
-fn table(user: &str, batch: &Batch) -> Option<String> {
+/// `deck` is the address of the deck under review, when it is one deck's.
+pub(super) fn table(user: &str, batch: &Batch, deck: Option<&str>) -> Option<String> {
     let t = use_t("study-queue");
     let first = batch.cards.first();
     let count = ["1 / ", &batch.cards.len().to_string()].concat();
@@ -158,6 +159,7 @@ fn table(user: &str, batch: &Batch) -> Option<String> {
             r#"<div class="rv-table" data-review="" data-user=""#,
             &esc(user),
             r#"""#,
+            &deck.map_or_else(String::new, |d| [r#" data-home=""#, &esc(d), r#"""#].concat()),
             if first.is_none() { r#" data-mode="blank""# } else { "" },
             &words(),
             r#"><div class="rv-progress"><p class="rv-count" dir="ltr">"#,
@@ -227,7 +229,7 @@ pub(super) fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
             r#"<div class="rv-table"><div class="rv-card rv-wait" data-slot="skeleton"></div></div>"#.to_owned()
         }
         Some(user) => match answers.said::<Batch>(0)? {
-            super::Said::Found(batch) => table(&user, &batch)?,
+            super::Said::Found(batch) => table(&user, &batch, None)?,
             super::Said::Missing if folder(address).is_some() => missing(),
             super::Said::Missing => return None,
         },

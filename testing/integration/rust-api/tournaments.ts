@@ -148,15 +148,9 @@ const rows = (world: World) => {
 };
 
 const each = (suffix: string) => (world: World) =>
-  [...changed.map((name) => at(world, name)), 'nothing'].map(
-    (id) => `/api/tournaments/${id}${suffix}`,
-  );
+  [...changed.map((name) => at(world, name)), 'nothing'].map((id) => `/api/tournaments/${id}${suffix}`);
 
-const write = (
-  method: string,
-  suffix: string,
-  bodies: unknown[] | ((world: World) => unknown[]),
-) => ({
+const write = (method: string, suffix: string, bodies: unknown[] | ((world: World) => unknown[])) => ({
   endpoint: `${method} /api/tournaments/$id${suffix}`,
   paths: each(suffix),
   before: restore,
@@ -173,14 +167,9 @@ export const tournaments: Domain = {
   cases: [
     {
       endpoint: 'GET /api/tournaments',
-      paths: [
-        '',
-        'status=REGISTRATION',
-        'status=LIVE',
-        'status=COMPLETE',
-        'status=CANCELLED',
-        'status=x',
-      ].map((query) => `/api/tournaments?${query}`),
+      paths: ['', 'status=REGISTRATION', 'status=LIVE', 'status=COMPLETE', 'status=CANCELLED', 'status=x'].map(
+        (query) => `/api/tournaments?${query}`,
+      ),
     },
     {
       endpoint: 'GET /api/tournaments/mine',

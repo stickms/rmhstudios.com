@@ -208,6 +208,7 @@
 /api/arcade/claim
 /api/arcade/daily
 /api/arcade/daily/start
+/api/arcade/page
 /api/arcade/patch-notes
 /api/arcade/patch-notes/$id
 /api/arcade/patch-notes/admin/$gameId
@@ -273,6 +274,10 @@
 /api/chats/forward
 /api/circle
 /api/client-error
+/api/cloud-saves
+/api/cloud-saves/$id
+/api/cloud-saves/$id/data
+/api/cloud-saves/$id/versions
 /api/coins
 /api/coins/bet
 /api/coins/claim
@@ -534,6 +539,7 @@
 /api/games/$gameId/assist-run
 /api/games/$gameId/follow
 /api/games/$gameId/updates
+/api/games/$id/download
 /api/games/$id/guides
 /api/games/$id/leaderboard
 /api/games/$id/personal-bests
@@ -669,6 +675,7 @@
 /api/leaderboards/players
 /api/library/$slug
 /api/library/$slug/marks
+/api/library/albums/$slug
 /api/library/collection/$id
 /api/library/collection/$id/cover
 /api/library/collection/$id/items
@@ -822,6 +829,7 @@
 /api/og/sohumtracker
 /api/og/story/$slug
 /api/og/wiki
+/api/og/world/$code
 /api/onboarding
 /api/onboarding/first-week
 /api/personas
@@ -1184,6 +1192,7 @@
 /api/shop/loadouts/$id/apply
 /api/shop/purchase
 /api/shop/search
+/api/sign-in-config
 /api/signal-forge/abandon
 /api/signal-forge/leaderboard
 /api/signal-forge/load
@@ -1311,6 +1320,7 @@
 /api/study/folders
 /api/study/folders/$id
 /api/study/highlight-cards
+/api/study/import-preview
 /api/study/marketplace
 /api/study/reminders
 /api/study/review
