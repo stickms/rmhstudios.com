@@ -27,7 +27,7 @@ fn canonical(state: &impl Serialize) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|error| panic!("a state is no JSON: {error}"))
 }
 
-/// Its text as script writes it: small and large numbers have their exponent where script gives them one.
+/// Its text as `scripts/web-rs/trace-lines.ts` writes it: the keys in order, and an exponent from 1e-5 down.
 fn text(value: &Value, out: &mut String) {
     let list = |out: &mut String, open: char, close: char, parts: Vec<String>| {
         out.push(open);
@@ -43,13 +43,16 @@ fn text(value: &Value, out: &mut String) {
         Value::Array(all) => list(out, '[', ']', all.iter().map(whole).collect()),
         Value::Object(all) => {
             let entry = |(key, value): (&String, &Value)| format!("{}:{}", Value::from(key.as_str()), whole(value));
-            list(out, '{', '}', all.iter().map(entry).collect());
+            // `serde_json` keeps an object's own order when another crate of the build asks it to.
+            let mut all: Vec<_> = all.iter().collect();
+            all.sort_by_key(|(key, _)| *key);
+            list(out, '{', '}', all.into_iter().map(entry).collect());
         }
         Value::Number(number) if number.is_f64() => {
             let n = number.as_f64().unwrap_or_default();
             let said = match n.abs() {
                 0.0 => "0".to_owned(),
-                size if size < 1e-6 => format!("{n:e}"),
+                size if size < 1e-5 => format!("{n:e}"),
                 size if size >= 1e21 => format!("{n:e}").replace('e', "e+"),
                 _ => n.to_string(),
             };

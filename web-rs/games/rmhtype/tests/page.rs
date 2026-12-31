@@ -185,7 +185,7 @@ fn its_lessons_are_the_addresses_the_server_draws() {
         .as_array()
         .unwrap()
         .iter()
-        .filter_map(|p| p[0].as_str()?.strip_prefix("/rmhtype/lessons/"))
+        .filter_map(|p| p["path"].as_str()?.strip_prefix("/rmhtype/lessons/"))
         .collect();
     for (_, lessons) in rmhtype::engine::COURSES.iter() {
         for lesson in lessons.iter() {

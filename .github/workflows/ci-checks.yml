@@ -323,6 +323,8 @@ jobs:
             /lib/emoji/shortcodes.json
             /features/balatro/engine/game-pack.json
             /features/balatro/engine/engine.json
+            /features/balatro/engine/mp/bridge-schema.gen.ts
+            /features/balatro/engine/mp/__fixtures__/
             # And what tests hold the crates to.
             /locales/en/c-ui.json
             /lib/toolbox/password-words.ts
