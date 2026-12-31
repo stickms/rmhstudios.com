@@ -15,4 +15,5 @@ export const NAMES: readonly string[] = [
   "bulk.reclaim",
   "moderation.sweep-reclaim",
   "moderation.sweep",
+  "news.feed-pick",
 ];
