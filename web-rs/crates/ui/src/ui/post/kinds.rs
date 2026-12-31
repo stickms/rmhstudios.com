@@ -47,6 +47,57 @@ pub fn take() -> AnyView {
     .into_any()
 }
 
+/// `RunnableEmbed` before Run: nothing is fetched until it is pressed (`browser/post_extras.rs`).
+pub fn embed() -> AnyView {
+    let t = use_t("f-creative");
+    view! {
+        <div data-extra="embed" class="mt-3 rounded-site">
+            <div class="flex items-center justify-between gap-2 px-3 py-2">
+                <span class="text-xs font-medium text-site-text-muted">{t.s("run-label", "Code snippet")}</span>
+                <button
+                    type="button"
+                    data-slot="button"
+                    data-variant="ghost"
+                    data-size="sm"
+                    class=Variant::Ghost.class(Size::Sm)
+                    data-embed-run
+                    data-say-run=t.s("run-button", "Run")
+                    data-say-loading=t.s("run-loading", "Loading…")
+                    data-say-stop=t.s("run-stop", "Stop")
+                    data-say-failed=t.s("run-failed", "Could not load the snippet.")
+                    data-say-frame=t.s("run-frame", "Code snippet output")
+                >
+                    {icon(Icon::Play, "")}
+                    <span>{t.s("run-button", "Run")}</span>
+                </button>
+            </div>
+        </div>
+    }
+    .into_any()
+}
+
+/// `VibeEmbedPlaceholder`: the card's room until it nears the screen and its vibe is asked for.
+pub fn vibe() -> AnyView {
+    let t = use_t("c-rmhvibe");
+    view! {
+        <div
+            data-extra="vibe"
+            role="status"
+            aria-label=t.s("vibe-embed-loading", "Loading the vibe")
+            class="mt-3 flex flex-col gap-2"
+        >
+            <div aria-hidden="true" class="aspect-[16/10] w-full rounded-site border border-site-border bg-site-bg-subtle"></div>
+            <div aria-hidden="true" class="h-11"></div>
+        </div>
+    }
+    .into_any()
+}
+
+/// A trade card's place. A card this reader may not see leaves nothing.
+pub fn trade() -> AnyView {
+    view! { <div data-extra="trade"></div> }.into_any()
+}
+
 /// `PostPlusBadges`: the room for "Part k of N" and "Deletes in 3h".
 pub fn plus(series: bool, expires: Option<&str>) -> AnyView {
     view! {

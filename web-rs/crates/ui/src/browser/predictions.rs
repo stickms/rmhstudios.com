@@ -88,21 +88,29 @@ impl Board {
         find::<Element>(&self.root, ".dep-balance")?.get_attribute("data-coins")?.parse().ok()
     }
 
-    /// The balance as it now is: said, turned on its flaps, with the offer of more when it is low.
     fn balance(&self, coins: i64) {
-        let Some(shown) = find::<Element>(&self.root, ".dep-balance") else { return };
-        set_attr(&shown, "data-coins", Some(&coins.to_string()));
-        let c = use_t("c-rmhcoins");
-        let digits = coins.to_string();
-        if let Some(words) = find::<Element>(&shown, ".sr-only") {
-            words.set_text_content(Some(&[&digits, " ", c.s("rmh-coins", "RMH Coins")].concat()));
-        }
-        if let Some(tiles) = find::<Element>(&shown, ".dep-flaps") {
-            tiles.set_outer_html(&flaps(&digits));
-        }
-        if let Some(claim) = find::<Element>(&self.root, "[data-act=claim]") {
-            set_attr(&claim, "hidden", (coins >= 10).then_some(""));
-        }
+        balance(coins);
+    }
+}
+
+/// The balance as it now is: said, turned on its flaps, with the offer of more when it is low. The coin games hear it.
+pub(super) fn balance(coins: i64) {
+    let Some(root) = document().query_selector(".dep-page").ok().flatten() else { return };
+    let Some(shown) = find::<Element>(&root, ".dep-balance") else { return };
+    set_attr(&shown, "data-coins", Some(&coins.to_string()));
+    let c = use_t("c-rmhcoins");
+    let digits = coins.to_string();
+    if let Some(words) = find::<Element>(&shown, ".sr-only") {
+        words.set_text_content(Some(&[&digits, " ", c.s("rmh-coins", "RMH Coins")].concat()));
+    }
+    if let Some(tiles) = find::<Element>(&shown, ".dep-flaps") {
+        tiles.set_outer_html(&flaps(&digits));
+    }
+    if let Some(claim) = find::<Element>(&root, "[data-act=claim]") {
+        set_attr(&claim, "hidden", (coins >= 10).then_some(""));
+    }
+    if let Ok(event) = web_sys::Event::new("rmh:coins") {
+        let _ = document().dispatch_event(&event);
     }
 }
 
@@ -742,11 +750,66 @@ pub fn attach() {
             requote(&article);
         }
     });
+    listen(&board.root, "submit", false, |event| {
+        let Some(form) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
+        if form.has_attribute("data-season") {
+            event.prevent_default();
+            new_season(form);
+        }
+    });
     // A reader who comes back to the tab sees the board as it now is.
     listen(&document(), "visibilitychange", false, move |_| {
         if visible() && js_sys::Date::now() - board.read.get() > STALE && board.board().is_some() {
             let board = board.clone();
             spawn_local(async move { reread(&board).await });
+        }
+    });
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Season {
+    title: String,
+    starts_at: String,
+    ends_at: String,
+    market_ids: Vec<String>,
+}
+
+/// An admin's new season (`SeasonAdminForm.tsx`); the tab is drawn again with it.
+fn new_season(form: Element) {
+    let Some(submit) = find::<HtmlButtonElement>(&form, "[type=submit]") else { return };
+    let said = |name: &str| form.get_attribute(name).unwrap_or_default();
+    let (created, failed) = (said("data-created"), said("data-failed"));
+    let iso = |name: &str| {
+        let day = value_of(&form, &["[name=", name, "]"].concat());
+        let at = js_sys::Date::new(&JsValue::from_str(&day));
+        (!at.get_time().is_nan()).then(|| String::from(at.to_iso_string()))
+    };
+    let body = Season {
+        title: value_of(&form, "[name=title]"),
+        starts_at: iso("starts").unwrap_or_default(),
+        ends_at: iso("ends").unwrap_or_default(),
+        market_ids: all::<HtmlInputElement>(&form, "[name=market]")
+            .iter()
+            .filter(|market| market.checked())
+            .map(|market| market.value())
+            .collect(),
+    };
+    if body.title.is_empty() || body.starts_at.is_empty() || body.ends_at.is_empty() || body.market_ids.is_empty() {
+        toast::error(failed);
+        return;
+    }
+    submit.set_disabled(true);
+    spawn_local(async move {
+        match api::send::<Value>("POST", "/api/admin/forecasting/seasons", &body).await {
+            Ok(_) => {
+                toast::success(created);
+                super::stay::go("/predictions?tab=forecasting");
+            }
+            Err(_) => {
+                submit.set_disabled(false);
+                toast::error(failed);
+            }
         }
     });
 }

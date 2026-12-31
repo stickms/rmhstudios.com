@@ -54,10 +54,12 @@ export function randomAgent(run: RunState, r: Rng, o: SimOptions): Action {
   switch (run.phase) {
     case 'combat': {
       const c = run.combat!;
-      const playable = c.hand.map((h, i) => ({ h, i })).filter(({ h }) => {
-        const d = effectiveCard(h);
-        return !d.unplayable && d.cost <= c.energy;
-      });
+      const playable = c.hand
+        .map((h, i) => ({ h, i }))
+        .filter(({ h }) => {
+          const d = effectiveCard(h);
+          return !d.unplayable && d.cost <= c.energy;
+        });
       if (playable.length && next(r) < 0.85) {
         const { i } = choose(playable);
         const t = choose(living(c));
@@ -162,7 +164,12 @@ export function greedyAgent(run: RunState, r: Rng, o: SimOptions): Action {
       const s = run.shop!;
       const ri = s.relics.findIndex((x) => !x.sold && x.price <= run.gold);
       if (ri >= 0) return { t: 'buy-relic', i: ri };
-      if (!s.removed && run.gold >= s.removePrice && run.deck.some((c) => c.id === 'hammer_strike' || c.id === 'glitch' || c.id === 'rust' || c.id === 'slag')) return { t: 'buy-remove' };
+      if (
+        !s.removed &&
+        run.gold >= s.removePrice &&
+        run.deck.some((c) => c.id === 'hammer_strike' || c.id === 'glitch' || c.id === 'rust' || c.id === 'slag')
+      )
+        return { t: 'buy-remove' };
       const ci = s.cards.findIndex((x) => !x.sold && x.price <= run.gold && pickValue(x.id) > 1);
       if (ci >= 0) return { t: 'buy-card', i: ci };
       return { t: 'leave' };
@@ -204,7 +211,8 @@ export function simulateRun(o: SimOptions): SimResult {
     if (a.t === 'end') turns++;
     if (nextRun === run) {
       // An illegal choice: fall back to the safest exit for the phase.
-      const fallback: Action = run.phase === 'combat' ? { t: 'end' } : run.phase === 'pick' ? { t: 'pick', uid: null } : { t: 'leave' };
+      const fallback: Action =
+        run.phase === 'combat' ? { t: 'end' } : run.phase === 'pick' ? { t: 'pick', uid: null } : { t: 'leave' };
       const f = dispatch(run, fallback);
       if (f === run) break;
       run = f;
@@ -220,6 +228,8 @@ export function simulateRun(o: SimOptions): SimResult {
     turns,
     bursts: run.stats.bursts,
     perfects: run.stats.perfects,
-    ...(run.phase === 'defeat' && run.combat ? { diedTo: `${run.combat.kind}:${run.combat.enemies.map((e) => e.id).join('+')}` } : {}),
+    ...(run.phase === 'defeat' && run.combat
+      ? { diedTo: `${run.combat.kind}:${run.combat.enemies.map((e) => e.id).join('+')}` }
+      : {}),
   };
 }

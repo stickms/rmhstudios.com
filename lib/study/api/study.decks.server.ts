@@ -13,7 +13,7 @@ import { listDecks } from '@/lib/study.server';
  * POST /api/study/decks — create a deck (optionally AI-seeded).
  */
 export const route = apiRoute('/api/study/decks', {
-  GET: implement(listDecksApi, { auth: 'optional', query: listDecksQuery }, async ({ session, query }) => {
+  GET: implement(listDecksApi, { auth: 'optional', rateLimit: 'read', query: listDecksQuery }, async ({ session, query }) => {
     return await listDecks(session?.user.id ?? null, query.tz);
   }),
 
