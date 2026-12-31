@@ -2,6 +2,9 @@
 //! fdlibm's, which `libm` has. Its sine and cosine are fdlibm's too, but `libm`'s add their terms in another order
 //! and differ in the last bit one time in a hundred, so those two are written out here.
 
+// fdlibm's constants as it writes them.
+#![allow(clippy::excessive_precision, clippy::approx_constant)]
+
 pub use libm::{atan2, pow};
 
 const INV_PIO2: f64 = 6.366_197_723_675_813_824_33e-1;

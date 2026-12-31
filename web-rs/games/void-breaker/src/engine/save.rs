@@ -213,9 +213,7 @@ pub fn write_stored(game: &Game, now: f64) -> Option<String> {
         run: RunAt { wave: f64::from(game.wave), max_wave: f64::from(MAX_WAVE), map_id: f64::from(game.map.id) },
         player: SavedPlayer { hp: p.hp, max_hp: p.max_hp, x: p.x, y: p.y, shards: f64::from(p.shards) },
         abilities: Words(game.abilities.unlocked.iter().map(|id| id.word().to_owned()).collect()),
-        upgrades: Some(Named(
-            game.stacks.0.iter().map(|(id, n)| (id.word().to_owned(), f64::from(*n))).collect(),
-        )),
+        upgrades: Some(Named(game.stacks.0.iter().map(|(id, n)| (id.word().to_owned(), f64::from(*n))).collect())),
         score,
         stats: SavedStats {
             enemies_killed: game.enemies_killed,

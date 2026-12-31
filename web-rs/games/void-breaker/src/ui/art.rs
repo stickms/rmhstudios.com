@@ -27,12 +27,14 @@ struct Deep {
     arena: scene::Arena,
     renderer: gl::Renderer,
     governor: gl::Governor,
+    /// Whether a picture has been drawn, and the tries before the first.
+    drawn: bool,
+    blank: u32,
 }
 
 pub fn touch() -> bool {
     let window = kit::browser::window();
-    window.navigator().max_touch_points() > 0
-        || js_sys::Reflect::has(&window, &"ontouchstart".into()).unwrap_or(false)
+    window.navigator().max_touch_points() > 0 || js_sys::Reflect::has(&window, &"ontouchstart".into()).unwrap_or(false)
 }
 
 /// Whether this device is weak (`lib/low-end.ts`): then the effects begin reduced.
@@ -54,9 +56,8 @@ pub fn copy(text: &str) {
     let promise = kit::browser::window().navigator().clipboard().write_text(text);
     // Refused without a press, or forbidden: the link is still on the share page.
     let ignore = Closure::once_into_js(|_: wasm_bindgen::JsValue| {});
-    let _ = js_sys::Reflect::get(&promise, &"catch".into()).map(|catch| {
-        catch.unchecked_into::<js_sys::Function>().call1(&promise, &ignore)
-    });
+    let _ = js_sys::Reflect::get(&promise, &"catch".into())
+        .map(|catch| catch.unchecked_into::<js_sys::Function>().call1(&promise, &ignore));
 }
 
 /// The fingers on the touch controls, and no menu from a long press or a right click on the arena.
@@ -97,12 +98,7 @@ fn listen() {
 }
 
 /// The colour-safe marks: an outline pattern and a letter on every enemy, shard and heart (`assist-markers.ts`).
-fn marks(
-    pen: &CanvasRenderingContext2d,
-    game: &Game,
-    width: f64,
-    to: impl Fn(f64, f64) -> Option<(f64, f64)>,
-) {
+fn marks(pen: &CanvasRenderingContext2d, game: &Game, width: f64, to: impl Fn(f64, f64) -> Option<(f64, f64)>) {
     pen.set_font("bold 12px monospace");
     pen.set_text_align("center");
     pen.set_text_baseline("bottom");
@@ -175,7 +171,13 @@ pub fn draw(app: &mut Breaker, on: &Canvas) {
     if three {
         let deep = app.art.deep.get_or_insert_with(|| {
             let governor = gl::Governor::for_device();
-            Deep { arena: scene::Arena::new(), renderer: gl::Renderer::new(governor.quality()), governor }
+            Deep {
+                arena: scene::Arena::new(),
+                renderer: gl::Renderer::new(governor.quality()),
+                governor,
+                drawn: false,
+                blank: 0,
+            }
         });
         if app.screen == Screen::Playing {
             deep.governor.tick(now);
@@ -183,8 +185,13 @@ pub fn draw(app: &mut Breaker, on: &Canvas) {
         deep.renderer.quality = deep.governor.quality();
         deep.arena.sync(game, &app.camera, reduced);
         let frame = deep.arena.frame(game, &app.camera, reduced, deep.renderer.quality.post);
-        if !deep.renderer.draw(on, &mut deep.arena.scene, &frame) && deep.renderer.missing() {
-            // No WebGL 2: the flat renderer, as the React page falls back to it.
+        if deep.renderer.draw(on, &mut deep.arena.scene, &frame) {
+            deep.drawn = true;
+        } else {
+            deep.blank += 1;
+        }
+        if deep.renderer.missing() || (!deep.drawn && deep.blank > 180) {
+            // No WebGL 2, or no first picture in three seconds: the flat renderer, as the React page falls back to it.
             app.prefs.three = false;
             return;
         }

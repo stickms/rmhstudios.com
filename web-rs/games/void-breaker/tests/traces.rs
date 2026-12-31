@@ -335,15 +335,10 @@ fn snapshot(g: &Game) -> Value {
         q(ally.phase),
     ]);
     let popups = g.popups.iter().map(|p| list([json!(p.text), q(p.x), q(p.y), q(p.life), json!(p.color)]));
-    let waves = g
-        .shockwaves
-        .iter()
-        .map(|s| list([q(s.x), q(s.y), q(s.radius), q(s.life), json!(s.color), q(s.width)]));
+    let waves = g.shockwaves.iter().map(|s| list([q(s.x), q(s.y), q(s.radius), q(s.life), json!(s.color), q(s.width)]));
     let line = g.dialogue.active;
-    let sounds = g
-        .sfx
-        .iter()
-        .map(|e| list([json!(e.name), e.pitch.map_or(Value::Null, q), e.gain.map_or(Value::Null, q)]));
+    let sounds =
+        g.sfx.iter().map(|e| list([json!(e.name), e.pitch.map_or(Value::Null, q), e.gain.map_or(Value::Null, q)]));
     object([
         ("state", json!(g.state.word())),
         ("wave", i(g.wave)),
@@ -367,13 +362,7 @@ fn snapshot(g: &Game) -> Value {
         ("combo", list([n(g.combo_count), q(g.combo_timer), n(g.max_combo)])),
         (
             "counts",
-            list([
-                q(g.enemies_killed),
-                q(g.shards_collected),
-                q(g.detonations),
-                q(g.bosses_killed),
-                q(g.focus_used),
-            ]),
+            list([q(g.enemies_killed), q(g.shards_collected), q(g.detonations), q(g.bosses_killed), q(g.focus_used)]),
         ),
         ("flags", list([json!(g.victory), json!(g.controls_inverted), json!(g.upgrade_is_boss_reward)])),
         ("shake", list([q(g.shake_x), q(g.shake_y), q(g.trauma)])),

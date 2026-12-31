@@ -158,7 +158,10 @@ impl Game {
             state: Phase::Menu,
             player: Player::default(),
             enemies: (0..MAX_ENEMIES).map(|i| Enemy::empty(i as u32)).collect(),
-            projectiles: vec![Projectile { is_player: true, last_hit_id: -1, ..Projectile::default() }; MAX_PROJECTILES],
+            projectiles: vec![
+                Projectile { is_player: true, last_hit_id: -1, ..Projectile::default() };
+                MAX_PROJECTILES
+            ],
             shards: vec![Shard::default(); MAX_SHARDS_POOL],
             particles: vec![Particle::default(); MAX_PARTICLES],
             hearts: vec![Heart { max_lifetime: HEART_PICKUP_LIFETIME, ..Heart::default() }; MAX_HEART_PICKUPS],
@@ -688,7 +691,7 @@ impl Game {
         let mut empowered = false;
         if s.overcharge_every > 0.0 {
             self.shot_count += 1;
-            if self.shot_count % (s.overcharge_every as u64) == 0 {
+            if self.shot_count.is_multiple_of(s.overcharge_every as u64) {
                 empowered = true;
                 damage = round(damage * s.crit_mult.max(2.0));
             }
@@ -762,11 +765,8 @@ impl Game {
     }
 
     pub(super) fn next_wave(&mut self) {
-        self.wave = if self.boss_rush {
-            (self.wave / BOSS_WAVE_INTERVAL + 1) * BOSS_WAVE_INTERVAL
-        } else {
-            self.wave + 1
-        };
+        self.wave =
+            if self.boss_rush { (self.wave / BOSS_WAVE_INTERVAL + 1) * BOSS_WAVE_INTERVAL } else { self.wave + 1 };
         self.wave_killed_count = 0;
 
         let unlocked = self.abilities.check_unlocks(self.wave);
@@ -951,8 +951,7 @@ impl Game {
     }
 
     fn update_ally(&mut self, dt: f64) {
-        let damage =
-            if self.abilities.ally_synergy_active { ALLY_PROJ_DAMAGE * 2.0 } else { ALLY_PROJ_DAMAGE };
+        let damage = if self.abilities.ally_synergy_active { ALLY_PROJ_DAMAGE * 2.0 } else { ALLY_PROJ_DAMAGE };
         let cursor = &mut self.cursors.projectiles;
         let downed = self.ally.update(
             dt,

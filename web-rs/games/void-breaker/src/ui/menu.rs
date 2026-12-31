@@ -10,10 +10,28 @@ use crate::engine::meta::{Meta, combine, cost};
 /// What every button of the site's begins with (`components/ui/button.tsx`), and its plain variant's colours.
 const BUTTON: &str = "relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-site border text-sm font-medium transition-[background-color,border-color,color,opacity] duration-(--m1) ease-[ease] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 h-9 px-4 pointer-coarse:h-11 has-[>svg]:px-3";
 const PLAIN: &str = "bg-site-surface hover:bg-site-bg-subtle";
-const BACK: &str = "flex items-center gap-1.5 text-zinc-500 hover:text-[#d4af37] text-sm transition-colors pointer-coarse:min-h-11";
+const BACK: &str =
+    "flex items-center gap-1.5 text-zinc-500 hover:text-[#d4af37] text-sm transition-colors pointer-coarse:min-h-11";
 const PAGE: &str = "app-safe-pad absolute inset-0 z-40 pointer-events-auto overflow-y-auto bg-[#0d0d14]";
 const FADE: &str = "animation:vb-fade-in 0.25s ease-out both";
 const DONE: &str = "w-full bg-[#1a1a24] hover:bg-[#252530] text-[#d4af37] border-[#c9a227]/40";
+
+/// `BUTTON` with a look of its own, merged as `cn` merges them on the React page: a class of the look takes the place
+/// of the button's of the same kind.
+fn classes(look: &str) -> String {
+    let has = |any: &[&str]| look.split_whitespace().any(|word| any.contains(&word));
+    let size = has(&["text-xs", "text-base", "text-lg"]);
+    let weight = has(&["font-bold", "font-black", "font-semibold"]);
+    let sides = has(&["px-3", "px-8"]);
+    let display = has(&["flex"]);
+    let kept = BUTTON.split_whitespace().filter(|&word| {
+        !(size && word == "text-sm"
+            || weight && word == "font-medium"
+            || sides && word == "px-4"
+            || display && word == "inline-flex")
+    });
+    kept.chain(look.split_whitespace()).collect::<Vec<_>>().join(" ")
+}
 
 /// A drawing from the React page's own set (`data/icons.json`).
 fn icon(name: &str, class: &str) -> Html {
@@ -22,7 +40,7 @@ fn icon(name: &str, class: &str) -> Html {
 }
 
 fn button(msg: &Msg, look: &str, inside: Html) -> Html {
-    html! { button type="button" data-do=(act(msg)) class={ (BUTTON) " " (look) } { (inside) } }
+    html! { button type="button" data-do=(act(msg)) class=(classes(look)) { (inside) } }
 }
 
 fn back() -> Html {
@@ -73,8 +91,18 @@ impl Breaker {
             &[("game", &"Void Breaker")],
         );
         let sides = [
-            (false, t.s("save-conflict-cloud", "On your account"), t.s("save-conflict-cloud-note", "Follows you to every device."), summary(cloud)),
-            (true, t.s("save-conflict-local", "On this device"), t.s("save-conflict-local-note", "Played here, signed out or offline."), summary(local)),
+            (
+                false,
+                t.s("save-conflict-cloud", "On your account"),
+                t.s("save-conflict-cloud-note", "Follows you to every device."),
+                summary(cloud),
+            ),
+            (
+                true,
+                t.s("save-conflict-local", "On this device"),
+                t.s("save-conflict-local-note", "Played here, signed out or offline."),
+                summary(local),
+            ),
         ];
         html! {
             div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 pointer-events-auto" data-key="conflict" {
@@ -141,7 +169,7 @@ impl Breaker {
         let choice = |msg: Msg, on: bool, lit: &str, name: &str| {
             html! {
                 button type="button" data-do=(act(&msg)) aria-pressed=(if on { "true" } else { "false" })
-                    class={ (BUTTON) " flex-1 " (if on { lit } else { "bg-[#1a1a24] text-zinc-400 border-[#2a2a3a]" }) } { (name) }
+                    class=(classes(&["flex-1 ", if on { lit } else { "bg-[#1a1a24] text-zinc-400 border-[#2a2a3a]" }].concat())) { (name) }
             }
         };
         const CYAN: &str = "bg-[#00f5ff]/15 text-[#00f5ff] border-[#00f5ff]/50";
@@ -219,7 +247,7 @@ impl Breaker {
                                 }
                                 button type="button" data-do=(act(&Msg::Buy(n.id))) disabled[maxed || !affordable]
                                     aria-label={ (n.name) " " @if !maxed { "◈ " (short(cost(n.id, level))) } }
-                                    class={ (BUTTON) " shrink-0 text-xs font-mono px-3 " (if maxed { "bg-[#1a1a24] text-zinc-600 border-[#2a2a3a]" } else if affordable { "bg-[#d4af37]/15 text-[#d4af37] border-[#c9a227]/50 hover:bg-[#d4af37]/25" } else { "bg-[#1a1a24] text-zinc-600 border-[#2a2a3a]" }) } {
+                                    class=(classes(&["shrink-0 text-xs font-mono px-3 ", if maxed { "bg-[#1a1a24] text-zinc-600 border-[#2a2a3a]" } else if affordable { "bg-[#d4af37]/15 text-[#d4af37] border-[#c9a227]/50 hover:bg-[#d4af37]/25" } else { "bg-[#1a1a24] text-zinc-600 border-[#2a2a3a]" }].concat())) {
                                     @if maxed { (t.s("forge-max", "MAX")) } @else { "◈ " (short(cost(n.id, level))) }
                                 }
                             }
@@ -287,7 +315,7 @@ impl Breaker {
                                     button type="button" data-do=(act(&Msg::Weapon(w.id))) aria-pressed=(if selected { "true" } else { "false" })
                                         title={ (w.name) " — " @if unlocked { (w.title) } @else { "◈" (short(w.unlock_cost)) } }
                                         aria-label={ (w.name) @if !unlocked { " — ◈" (short(w.unlock_cost)) } }
-                                        class={ "vb-weapon relative flex-1 min-w-0 rounded-lg py-2 border flex flex-col items-center gap-0.5 transition " (if selected { "" } else { "opacity-60 hover:opacity-100" }) }
+                                        class={ "vb-weapon relative flex-1 rounded-lg py-2 border flex flex-col items-center gap-0.5 transition " (if selected { "" } else { "opacity-60 hover:opacity-100" }) }
                                         style={ "border-color:" (if selected { w.color.0 } else { "#2a2a3a" }) ";background:" @if selected { (w.color) "18" } @else { "transparent" } } {
                                         span class="text-lg leading-none" style={ "color:" (if unlocked { w.color.0 } else { "#555" }) } { (w.icon) }
                                         @if unlocked {
@@ -332,7 +360,7 @@ impl Breaker {
                                     }
                                 }
                                 button type="button" data-do=(act(&Msg::Continue)) style="box-shadow:0 0 15px rgba(0,245,255,0.1)"
-                                    class={ (BUTTON) " w-full mt-2 py-2 bg-[#00f5ff]/10 hover:bg-[#00f5ff]/20 text-[#00f5ff] font-bold border-[#00f5ff]/40 font-mono tracking-wider" } {
+                                    class=(classes("w-full mt-2 py-2 bg-[#00f5ff]/10 hover:bg-[#00f5ff]/20 text-[#00f5ff] font-bold border-[#00f5ff]/40 font-mono tracking-wider")) {
                                     "▶ " (t.with("continue-from-wave", "CONTINUE FROM WAVE {{wave}}", &[("wave", &short(save.wave))]))
                                 }
                             }
@@ -349,7 +377,7 @@ impl Breaker {
                                 html! { (t.s("sign-in-to-play", "Sign In to Play")) }))
                         } @else {
                             button type="button" data-do=(act(&Msg::Play)) style="box-shadow:0 0 20px rgba(0,245,255,0.15)"
-                                class={ (BUTTON) " vb-play w-full py-3 text-lg font-bold bg-[#0a0a18] hover:bg-[#14141f] text-[#00f5ff] border-[#00f5ff]/40" } {
+                                class=(classes("vb-play w-full py-3 text-lg font-bold bg-[#0a0a18] hover:bg-[#14141f] text-[#00f5ff] border-[#00f5ff]/40")) {
                                 (icon("play", "w-5 h-5 mr-2")) " "
                                 (if self.save.is_some() { t.s("new-game", "New Game") } else { t.s("play", "Play") })
                             }
@@ -366,8 +394,9 @@ impl Breaker {
                             (button(&Msg::Open(Panel::Lore), &["flex-1 ", PLAIN, " py-2 border-[#2a2a3a] text-zinc-500 hover:text-[#d4af37] hover:border-[#c9a227]/40"].concat(),
                                 html! { (icon("book-open", "w-4 h-4 mr-2")) " " (t.s("story", "Story")) }))
                         }
-                        (button(&Msg::Quit, &[quiet, " ", PLAIN].concat(),
-                            html! { (icon("log-out", "w-4 h-4 mr-2")) " " (t.s("quit", "Quit")) }))
+                        a href="/games" class=(classes(&[quiet, " ", PLAIN].concat())) {
+                            (icon("log-out", "w-4 h-4 mr-2")) " " (t.s("quit", "Quit"))
+                        }
                         (self.leaderboard(5, ""))
                         div class="text-[9px] text-zinc-600 font-mono space-y-0.5" {
                             p class="hidden sm:block" { (t.s("controls-desktop", "WASD move · Mouse aim · Shift dash · F focus · Space detonate · Esc pause")) }
@@ -425,7 +454,7 @@ impl Breaker {
         html! {
             div class="space-y-2" {
                 button type="button" data-do=(act(&Msg::PlayRush)) disabled[!self.rush_unlocked]
-                    class={ (BUTTON) " vb-rush w-full py-2 flex items-center justify-center gap-2 border-red-500/30 text-red-300 bg-site-surface hover:bg-red-500/10" } {
+                    class=(classes("vb-rush w-full py-2 flex items-center justify-center gap-2 border-red-500/30 text-red-300 bg-site-surface hover:bg-red-500/10")) {
                     (icon(if self.rush_unlocked { "skull" } else { "lock" }, "w-4 h-4"))
                     (t.s("vb-rush-start", "Boss Rush"))
                 }
@@ -448,7 +477,9 @@ impl Breaker {
         };
         let mut words = vec![headline.to_owned()];
         if let Some(previous) = moment.previous {
-            words.push(t.with("moment-previous", "Previous best {{value}}", &[("value", &number(previous))]).into_owned());
+            words.push(
+                t.with("moment-previous", "Previous best {{value}}", &[("value", &number(previous))]).into_owned(),
+            );
         }
         if let Some(rank) = moment.rank {
             words.push(t.with("moment-rank", "Rank #{{rank}}", &[("rank", &number(rank))]).into_owned());
@@ -627,7 +658,7 @@ impl Breaker {
                     div class="flex gap-2 flex-wrap" {
                         (button(if stats.boss_rush { &Msg::PlayRush } else { &Msg::Play }, &["vb-again flex-1 min-w-[100px] ", gold].concat(),
                             html! { (icon("rotate-ccw", "w-4 h-4 mr-1")) " " (t.s("again", "Again")) }))
-                        button type="button" data-do=(act(&Msg::Open(Panel::Settings))) aria-label=(t.s("settings", "Settings")) class={ (BUTTON) " " (dim) } {
+                        button type="button" data-do=(act(&Msg::Open(Panel::Settings))) aria-label=(t.s("settings", "Settings")) class=(classes(dim)) {
                             (icon("settings", "w-4 h-4"))
                         }
                         (button(&Msg::ToMenu, &["vb-to-menu flex-1 min-w-[100px] ", dim].concat(), html! { (t.s("menu", "Menu")) }))

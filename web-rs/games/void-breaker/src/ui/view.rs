@@ -101,8 +101,7 @@ impl Chase {
         let lookahead = 14.0;
         self.focus_x += (p.x + crate::engine::jsmath::cos(p.aim_angle) * lookahead - self.focus_x) * k;
         self.focus_z += (p.y + crate::engine::jsmath::sin(p.aim_angle) * lookahead - self.focus_z) * k;
-        let height =
-            CAM_HEIGHT + if boss { 40.0 } else { 0.0 } - self.punch * if reduced { 0.3 } else { 1.0 };
+        let height = CAM_HEIGHT + if boss { 40.0 } else { 0.0 } - self.punch * if reduced { 0.3 } else { 1.0 };
         self.height += (height - self.height) * k;
         let shake = if reduced { 0.25 } else { 0.5 };
         let (sx, sz) = (game.shake_x * shake, game.shake_y * shake);
@@ -144,12 +143,8 @@ impl Chase {
     /// Where a point of the floor is on the 1280 × 720. None behind the eye.
     pub fn to_canvas(&self, x: f64, y: f64) -> Option<(f64, f64)> {
         let seen = self.camera().project(vec3(x as f32, 0.0, y as f32), (CANVAS_WIDTH / CANVAS_HEIGHT) as f32)?;
-        (seen.z <= 1.0).then(|| {
-            (
-                (f64::from(seen.x) + 1.0) / 2.0 * CANVAS_WIDTH,
-                (1.0 - f64::from(seen.y)) / 2.0 * CANVAS_HEIGHT,
-            )
-        })
+        (seen.z <= 1.0)
+            .then(|| ((f64::from(seen.x) + 1.0) / 2.0 * CANVAS_WIDTH, (1.0 - f64::from(seen.y)) / 2.0 * CANVAS_HEIGHT))
     }
 }
 

@@ -55,10 +55,9 @@ pub fn of(name: &str, p: f64, gm: f64) -> Vec<Sound> {
             noise(false, 1800.0 * p, 1800.0 * p, 0.8, 0.05, 0.10 * gm),
             tone(Square, 420.0 * p, 240.0, 0.04, 0.05 * gm, 0.0),
         ],
-        "kill" => vec![
-            noise(true, 900.0, 120.0, 0.6, 0.18, 0.16 * gm),
-            tone(Triangle, 360.0 * p, 90.0, 0.18, 0.10 * gm, 0.0),
-        ],
+        "kill" => {
+            vec![noise(true, 900.0, 120.0, 0.6, 0.18, 0.16 * gm), tone(Triangle, 360.0 * p, 90.0, 0.18, 0.10 * gm, 0.0)]
+        }
         "eliteKill" => vec![noise(true, 1100.0, 110.0, 0.6, 0.28, 0.22), tone(Saw, 300.0, 70.0, 0.3, 0.14, 0.0)],
         "bossHit" => {
             vec![noise(false, 1400.0, 1400.0, 0.9, 0.07, 0.10), tone(Square, 200.0, 150.0, 0.06, 0.06, 0.0)]

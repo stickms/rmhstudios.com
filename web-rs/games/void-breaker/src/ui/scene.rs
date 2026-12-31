@@ -185,7 +185,7 @@ impl Arena {
 
         let (w, h, hw, hh) = (ARENA_W as f32, ARENA_H as f32, ARENA_HW as f32, ARENA_HH as f32);
         let ground = scene.geometry(lying(shape::plane(w, h, 1, 1)));
-        let floor = scene.material(Material::standard(hex(0x0a_0a_16)).rough(0.55).metal(0.5));
+        let floor = scene.material(Material::standard(hex(0x0a0a16)).rough(0.55).metal(0.5));
         scene.add(root, Node::mesh(ground, floor).at(hw, 0.0, hh));
 
         let mut points = Vec::new();
@@ -222,9 +222,8 @@ impl Arena {
 
         let player = scene.add(root, Node::group());
         let hull = scene.geometry(shape::ball(11.0, 0));
-        let body = scene.material(
-            Material::standard(hex(0xff_d2_4a)).glow(hex(0xff_aa_22) * 1.4).rough(0.3).metal(0.6).flat(),
-        );
+        let body = scene
+            .material(Material::standard(hex(0xff_d2_4a)).glow(hex(0xff_aa_22) * 1.4).rough(0.3).metal(0.6).flat());
         scene.add(player, Node::mesh(hull, body).at(0.0, 12.0, 0.0));
         let nose = scene.geometry(shape::cone(4.0, 16.0, 12));
         let nose_paint = scene.material(Material::standard(Vec3::ONE).glow(hex(0x88_dd_ff) * 1.6));
@@ -232,9 +231,8 @@ impl Arena {
 
         let group = scene.add(root, Node::group().hidden());
         let shell = scene.geometry(shape::dodecahedron(1.0, 0));
-        let paint = scene.material(
-            Material::standard(hex(0x33_10_16)).glow(hex(0xff_22_44) * 2.0).rough(0.3).metal(0.6).flat(),
-        );
+        let paint =
+            scene.material(Material::standard(hex(0x331016)).glow(hex(0xff_22_44) * 2.0).rough(0.3).metal(0.6).flat());
         let boss_core = scene.add(group, Node::mesh(shell, paint));
         let ring_paint = scene.material(Material::basic(hex(0xff_55_77)).clear(0.7));
         let rings = [0, 1].map(|i| {
@@ -272,11 +270,7 @@ impl Arena {
         let blade = shape::octahedron(1.0, 0).scaled(0.45, 0.45, 1.1);
         let orbitals = many(&mut scene, root, blade, Material::basic(hex(0xae_f6_ff)));
         let windows = scene.texture(window_picture());
-        let mut wall = Material::standard(hex(0x0d_0d_18))
-            .map(windows)
-            .glow(Vec3::splat(1.1))
-            .rough(0.7)
-            .metal(0.3);
+        let mut wall = Material::standard(hex(0x0d_0d_18)).map(windows).glow(Vec3::splat(1.1)).rough(0.7).metal(0.3);
         wall.emissive_map = Some(windows);
         wall.uv = Vec4::new(2.0, 2.0, 0.0, 0.0);
         let obstacles = many(&mut scene, root, shape::cuboid(1.0, 1.0, 1.0), wall);
@@ -348,18 +342,20 @@ impl Arena {
         let lamp = if calm { 0.0 } else { chase.flash * if reduced { 0.35 } else { 1.0 } };
         self.scene[self.flash].what = What::Light(Light::lamp(hex(0xff_8a_4a) * lamp as f32, 900.0));
         self.scene[self.flash].at = at(p.x, 70.0, p.y);
-        let shot = if calm {
-            0.0
-        } else {
-            chase.muzzle * if reduced { 0.4 } else { 1.0 } * (0.7 + p.recoil * 0.6)
-        };
+        let shot = if calm { 0.0 } else { chase.muzzle * if reduced { 0.4 } else { 1.0 } * (0.7 + p.recoil * 0.6) };
         self.scene[self.muzzle].what = What::Light(Light::lamp(hex(0x66_f5_ff) * shot as f32, 220.0));
         self.scene[self.muzzle].at = at(p.x + cos(p.aim_angle) * 16.0, 22.0, p.y + sin(p.aim_angle) * 16.0);
 
         let kick = p.recoil * 8.0 * if reduced { 0.5 } else { 1.0 };
         self.scene[self.player].at = at(p.x - cos(p.aim_angle) * kick, 0.0, p.y - sin(p.aim_angle) * kick);
         self.scene[self.player].rot = turn(0.0, -p.aim_angle as f32, 0.0);
-        let strength = if p.focus_active { 2.6 } else if p.dash_active { 3.2 } else { 1.4 };
+        let strength = if p.focus_active {
+            2.6
+        } else if p.dash_active {
+            3.2
+        } else {
+            1.4
+        };
         self.scene[self.body].emissive = hex(0xff_aa_22) * strength;
 
         self.scene[self.rift].rot = turn(0.0, secs * 0.6, 0.0);
@@ -382,9 +378,7 @@ impl Arena {
 
     fn sync_shadows(&mut self, game: &Game) {
         let p = game.player;
-        let disc = |x: f64, y: f64, size: f64| {
-            one(at(x, 1.5, y), Quat::IDENTITY, at(size, 1.0, size), Vec4::ONE)
-        };
+        let disc = |x: f64, y: f64, size: f64| one(at(x, 1.5, y), Quat::IDENTITY, at(size, 1.0, size), Vec4::ONE);
         let mut all = vec![disc(p.x, p.y, p.radius * 3.0)];
         for e in game.enemies.iter().filter(|e| e.active) {
             all.push(disc(e.x, e.y, e.radius * if e.is_boss { 3.6 } else { 3.0 }));
@@ -447,7 +441,8 @@ impl Arena {
                 continue;
             }
             let r = e.radius * 1.15;
-            let color = if flashing { Vec3::ONE } else { hex(rgb(if e.color.is_empty() { "#cc4466" } else { e.color })) };
+            let color =
+                if flashing { Vec3::ONE } else { hex(rgb(if e.color.is_empty() { "#cc4466" } else { e.color })) };
             let turned = turn((time * 0.8 + spin) as f32, (time * 1.1 + spin) as f32, 0.0);
             octa.push(one(at(e.x, r, e.y), turned, even(r * scale), color.extend(1.0)));
         }
@@ -472,7 +467,13 @@ impl Arena {
         self.scene[self.boss.group].at = at(b.x, float, b.y);
         let (scale, alpha, _) = phase(b, 0.2);
         let phased = b.special_active;
-        let strength = if phased { 0.4 } else if game.elapsed_ms < b.hit_flash_until { 4.0 } else { 2.0 };
+        let strength = if phased {
+            0.4
+        } else if game.elapsed_ms < b.hit_flash_until {
+            4.0
+        } else {
+            2.0
+        };
         let paint = &mut self.scene[self.boss.paint];
         paint.emissive = hex(0xff_22_44) * strength;
         paint.blend = if alpha < 0.999 { Blend::Alpha } else { Blend::None };
@@ -507,8 +508,20 @@ impl Arena {
             let angle = atan2(b.vy, b.vx);
             let heavy = b.radius >= 6.0;
             let arc = b.is_player && b.chains > 0.0;
-            let length = if b.pierce > 0.0 { 8.0 } else if arc { 6.0 } else { 4.5 };
-            let girth = if heavy { 1.9 } else if arc { 1.0 } else { 1.3 };
+            let length = if b.pierce > 0.0 {
+                8.0
+            } else if arc {
+                6.0
+            } else {
+                4.5
+            };
+            let girth = if heavy {
+                1.9
+            } else if arc {
+                1.0
+            } else {
+                1.3
+            };
             let color = if arc {
                 0xcc_77_ff
             } else if b.is_player {

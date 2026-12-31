@@ -21,9 +21,15 @@ pub struct Owner {
 
 pub enum Cloud {
     /// The account has not answered: the cores this device has are not shown, nor written over.
-    Loading { local: Option<Meta>, earned: f64 },
+    Loading {
+        local: Option<Meta>,
+        earned: f64,
+    },
     /// Two saves, neither containing the other: the player picks. Nothing is written until then.
-    Conflict { local: Meta, cloud: Meta },
+    Conflict {
+        local: Meta,
+        cloud: Meta,
+    },
     Ready,
 }
 

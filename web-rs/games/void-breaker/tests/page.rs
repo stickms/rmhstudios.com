@@ -12,7 +12,7 @@ use void_breaker::engine::data::WEAPONS;
 use void_breaker::engine::meta::Meta;
 use void_breaker::engine::save::{self, META_KEY, RUSH_KEY, SAVE_KEY};
 use void_breaker::engine::state::Phase;
-use void_breaker::ui::{Breaker, Msg, Panel, Screen};
+use void_breaker::ui::{Breaker, Msg, Panel, Screen, pads};
 
 const CLOUD: &str = "/api/game-saves/void-breaker";
 const ASSIST_RUN: &str = "/api/games/void-breaker/assist-run";
@@ -114,7 +114,8 @@ fn a_run_is_saved_and_goes_on() {
 
     let mut later = member_at_the_menu(&[(SAVE_KEY, &kept)]);
     begin(&mut later, Msg::Continue);
-    assert_eq!(later.game.game.wave, wave);
+    // As there: a loaded run begins with the wave after the one it was saved in.
+    assert_eq!(later.game.game.wave, wave + 1);
 
     let mut cleared = member_at_the_menu(&[(SAVE_KEY, &kept)]);
     cleared.press(&Msg::ClearSave);
@@ -158,12 +159,16 @@ fn boss_rush_is_locked_until_the_forty_waves_are_cleared() {
     stage.press(&Msg::PlayRush);
     stage.answer(ASSIST_RUN, 200, json!({}));
     die(&mut stage);
-    assert!(sent(&stage, RUSH_SCORE).is_some_and(|body| body["progress"].as_f64() == Some(0.0) && body["durationMs"].is_number()));
+    assert!(
+        sent(&stage, RUSH_SCORE)
+            .is_some_and(|body| body["progress"].as_f64() == Some(0.0) && body["durationMs"].is_number())
+    );
     assert!(sent(&stage, SCORE).is_none());
     assert_eq!(stage.game.earned, 0.0);
     // Quitting a rush keeps nothing to go on with.
     stage.press(&Msg::PlayRush);
     stage.answer(ASSIST_RUN, 200, json!({}));
+    play(&mut stage, 60.0, 4_000.0);
     stage.key("Escape");
     stage.press(&Msg::SaveQuit);
     assert!(!stage.stored.contains_key(SAVE_KEY));
@@ -214,7 +219,7 @@ fn anything_can_be_pressed_in_any_order() {
         for turn in 0..700 {
             let mut presses = stage.presses();
             // These leave the page.
-            presses.retain(|p| !p.contains("Renderer") && !p.contains("Quit\"") && !p.contains("Login"));
+            presses.retain(|p| !p.contains("Renderer") && !p.contains("Login"));
             if stage.game.screen == Screen::Playing {
                 play(&mut stage, 60.0, 300.0);
                 if turn % 7 == 0 {
@@ -238,4 +243,20 @@ fn anything_can_be_pressed_in_any_order() {
         }
     }
     assert_eq!(seen.len(), 7, "{seen:?}");
+}
+
+#[test]
+fn a_finger_on_a_pad_moves_the_player() {
+    let mut stage = member_at_the_menu(&[]);
+    begin(&mut stage, Msg::Play);
+    play(&mut stage, 60.0, 4_000.0);
+    let from = stage.game.game.player.x;
+    pads::down(1, "right");
+    play(&mut stage, 60.0, 500.0);
+    assert!(stage.game.game.player.x > from + 20.0);
+    pads::up(1);
+    play(&mut stage, 60.0, 500.0);
+    let rest = stage.game.game.player.x;
+    play(&mut stage, 60.0, 500.0);
+    assert!((stage.game.game.player.x - rest).abs() < 1.0, "a lifted finger holds nothing");
 }

@@ -524,11 +524,7 @@ impl Game {
         }
         self.hit_stop(90.0);
         self.shake(12.0);
-        let text = if peak > 1.5 {
-            ["VOID BURST! ", &fixed1(peak), "× SURGE"].concat()
-        } else {
-            "VOID BURST!".into()
-        };
+        let text = if peak > 1.5 { ["VOID BURST! ", &fixed1(peak), "× SURGE"].concat() } else { "VOID BURST!".into() };
         self.popup(text, p.x, p.y - 30.0, 1.2, "#ff6644");
     }
 

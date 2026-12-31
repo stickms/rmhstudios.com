@@ -78,7 +78,6 @@ pub enum Msg {
     SaveQuit,
     AssistContinue,
     Keep(bool),
-    Quit,
     Login,
     Share,
     CloseShare,
@@ -282,8 +281,25 @@ pub struct Breaker {
 /// The code of a key the game knows.
 fn known(code: &str, key: &str) -> Option<&'static str> {
     const CODES: [&str; 19] = [
-        "KeyW", "ArrowUp", "KeyS", "ArrowDown", "KeyA", "ArrowLeft", "KeyD", "ArrowRight", "Space", "ShiftLeft",
-        "ShiftRight", "KeyF", "Escape", "KeyQ", "KeyE", "KeyR", "KeyT", "Enter", "NumpadEnter",
+        "KeyW",
+        "ArrowUp",
+        "KeyS",
+        "ArrowDown",
+        "KeyA",
+        "ArrowLeft",
+        "KeyD",
+        "ArrowRight",
+        "Space",
+        "ShiftLeft",
+        "ShiftRight",
+        "KeyF",
+        "Escape",
+        "KeyQ",
+        "KeyE",
+        "KeyR",
+        "KeyT",
+        "Enter",
+        "NumpadEnter",
     ];
     if let Some(found) = CODES.iter().find(|c| **c == code) {
         return Some(found);
@@ -547,7 +563,6 @@ impl Page for Breaker {
             Msg::Pick(id) => self.pick(id, cx),
             Msg::AssistContinue => self.game.assist_continue(),
             Msg::Keep(local) => self.forge.choose(local, cx),
-            Msg::Quit => cx.go("/games"),
             Msg::Login => cx.go("/login"),
             Msg::Cloud(answer) => self.forge.answered(answer, cx),
             Msg::Board(answer) => {
@@ -584,7 +599,8 @@ impl Page for Breaker {
                 }
             }
             Msg::CloseShare => self.share = None,
-            Msg::CopyLink => {
+            Msg::CopyLink =>
+            {
                 #[cfg(target_arch = "wasm32")]
                 if let Some(Share::Made { url, .. }) = &self.share {
                     art::copy(url);
@@ -815,11 +831,8 @@ impl Breaker {
                     progress: f64,
                     duration_ms: f64,
                 }
-                let body = Rush {
-                    score: stats.score,
-                    progress: stats.bosses_killed,
-                    duration_ms: stats.time_survived_ms,
-                };
+                let body =
+                    Rush { score: stats.score, progress: stats.bosses_killed, duration_ms: stats.time_survived_ms };
                 cx.send("POST", RUSH_SCORE, Some(&body), Msg::RushScored);
             } else if self.handicap == 0.0 {
                 // A handicapped friendly run never reaches the leaderboard.
@@ -831,12 +844,8 @@ impl Breaker {
                     wave: i32,
                     time_ms: f64,
                 }
-                let body = Run {
-                    username: &self.name,
-                    score: stats.score,
-                    wave: stats.wave,
-                    time_ms: stats.time_survived_ms,
-                };
+                let body =
+                    Run { username: &self.name, score: stats.score, wave: stats.wave, time_ms: stats.time_survived_ms };
                 self.sent.submitted = true;
                 cx.send("POST", "/api/void-breaker/score", Some(&body), Msg::Scored);
             }
@@ -960,11 +969,8 @@ impl Breaker {
                 && y <= self.size.1
             {
                 let on = (x / self.size.0 * CANVAS_WIDTH, y / self.size.1 * CANVAS_HEIGHT);
-                self.aim = if self.prefs.three {
-                    self.camera.aim(on.0, on.1)
-                } else {
-                    view::flat_aim(on.0, on.1, &self.game)
-                };
+                self.aim =
+                    if self.prefs.three { self.camera.aim(on.0, on.1) } else { view::flat_aim(on.0, on.1, &self.game) };
             }
         }
         Input { mouse_x: self.aim.0, mouse_y: self.aim.1, ..input }
@@ -1041,11 +1047,7 @@ impl Breaker {
         }
         let up = self.fade.1;
         let target = self.music_level();
-        self.music_now = if up {
-            (self.music_now + 0.02).min(target)
-        } else {
-            (self.music_now - 0.03).max(0.0)
-        };
+        self.music_now = if up { (self.music_now + 0.02).min(target) } else { (self.music_now - 0.03).max(0.0) };
         cx.track(MUSIC, self.music_now);
         if (up && self.music_now < target) || (!up && self.music_now > 0.0) {
             cx.later(if up { 50.0 } else { 40.0 }, Msg::Fade(id));
@@ -1067,10 +1069,8 @@ impl Breaker {
         }
         let value = number(moment.score);
         let subtitle = self.moment_words(moment).join(" · ");
-        let body = Body {
-            kind: "arcade",
-            payload: Payload { title: "Void Breaker", value: &value, subtitle: &subtitle },
-        };
+        let body =
+            Body { kind: "arcade", payload: Payload { title: "Void Breaker", value: &value, subtitle: &subtitle } };
         cx.send("POST", "/api/moments", Some(&body), Msg::Shared);
         self.share = Some(Share::Making);
     }

@@ -1,7 +1,21 @@
-/* What the React island's sheet is made of (`features/void-breaker/island.css`), with Tailwind's classes as this game's
-   Rust names them. */
+/* The React island's design body (`app/globals.css`) and Tailwind's classes as this game's Rust names them. The body's
+   parts are named one by one: itself it tells the site's sheets to leave `web-rs/games` unread. */
 @import 'tailwindcss' source(none);
-@import '../../../app/globals.css';
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@import '../../../app/fonts/choice-rules.css';
+@import '../../../app/app-theme-tokens.css';
+@import '../../../app/styles/steel-surfaces.css';
+@import '../../../app/styles/setting-focus.css';
+@import '../../../app/styles/steel-type.css';
+@import '../../../app/styles/steel-chrome.css';
+@import '../../../app/styles/steel-overlay.css';
+@import '../../../app/globals/tokens-themes.css';
+@import '../../../app/globals/comfort-suite.css';
+@import '../../../app/globals/base-interaction.css';
+@import '../../../app/globals/page-motion.css';
+@import '../../../app/globals/components-reveal.css';
+@import '../../../app/globals/loader-print-access.css';
 @source './src';
 
 /* The page's frame: the island's `main`. */

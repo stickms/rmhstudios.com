@@ -143,7 +143,7 @@ fn cleaned(image: &HtmlImageElement) -> Option<HtmlCanvasElement> {
     let (element, pen) = canvas(w, h)?;
     pen.draw_image_with_html_image_element(image, 0.0, 0.0).ok()?;
     let mut data = pen.get_image_data(0.0, 0.0, f64::from(w), f64::from(h)).ok()?.data().0;
-    for pixel in data.chunks_exact_mut(4) {
+    for pixel in data.as_chunks_mut::<4>().0 {
         let max = pixel[0].max(pixel[1]).max(pixel[2]);
         let min = pixel[0].min(pixel[1]).min(pixel[2]);
         let alpha = u32::from(pixel[3]);
@@ -367,12 +367,7 @@ impl Flat {
         let pulse = 0.7 + (t * 1.8).sin() * 0.3;
         for (offset, alpha, width) in [(4.0, 0.08, 8.0), (2.0, 0.15, 4.0), (1.0, 0.25, 2.0), (0.0, 0.70, 1.5)] {
             stroke(pen, &faded(border, alpha * pulse), width);
-            pen.stroke_rect(
-                tl.0 - offset,
-                tl.1 - offset,
-                br.0 - tl.0 + offset * 2.0,
-                br.1 - tl.1 + offset * 2.0,
-            );
+            pen.stroke_rect(tl.0 - offset, tl.1 - offset, br.0 - tl.0 + offset * 2.0, br.1 - tl.1 + offset * 2.0);
         }
 
         self.rift(pen, to(ARENA_HW, ARENA_HH), scale);
@@ -522,11 +517,7 @@ impl Flat {
         for wave in &game.shockwaves {
             let at = to(wave.x, wave.y);
             let alpha = wave.life / wave.max_life;
-            stroke(
-                pen,
-                &faded(wave.color, alpha * 200.0 / 255.0),
-                (wave.width * scale * (0.4 + alpha * 0.6)).max(1.0),
-            );
+            stroke(pen, &faded(wave.color, alpha * 200.0 / 255.0), (wave.width * scale * (0.4 + alpha * 0.6)).max(1.0));
             glow(pen, wave.color, 14.0 * alpha);
             ring(pen, at.0, at.1, (wave.radius * scale).max(1.0));
             pen.set_shadow_blur(0.0);
@@ -539,7 +530,13 @@ impl Flat {
             let share = (p.hp / p.max_hp).clamp(0.0, 1.0);
             fill(pen, "rgba(20, 20, 30, 0.7)");
             pen.fill_rect(x, y, w, h);
-            let color = if share > 0.6 { "#00ff88" } else if share > 0.3 { "#ffaa00" } else { "#ff2244" };
+            let color = if share > 0.6 {
+                "#00ff88"
+            } else if share > 0.3 {
+                "#ffaa00"
+            } else {
+                "#ff2244"
+            };
             fill(pen, color);
             pen.fill_rect(x, y, w * share, h);
             stroke(pen, "rgba(255, 255, 255, 0.2)", 0.5);
@@ -577,11 +574,7 @@ impl Flat {
                 let from = r * 0.8;
                 let end = from + (4.0 + seed(i * 3.1 + k) * 7.0) * scale;
                 pen.set_global_alpha(0.85);
-                line(
-                    pen,
-                    (at.0 + a.cos() * from, at.1 + a.sin() * from),
-                    (at.0 + a.cos() * end, at.1 + a.sin() * end),
-                );
+                line(pen, (at.0 + a.cos() * from, at.1 + a.sin() * from), (at.0 + a.cos() * end, at.1 + a.sin() * end));
             }
         }
         pen.set_global_alpha(1.0);
@@ -591,12 +584,8 @@ impl Flat {
             let left = pop.life / pop.max_life;
             let age = 1.0 - left;
             let crit = pop.text.contains("CRIT");
-            let digits: String = pop
-                .text
-                .chars()
-                .skip_while(|c| !c.is_ascii_digit())
-                .take_while(char::is_ascii_digit)
-                .collect();
+            let digits: String =
+                pop.text.chars().skip_while(|c| !c.is_ascii_digit()).take_while(char::is_ascii_digit).collect();
             let size = digits.parse::<f64>().unwrap_or(0.0);
             let mut px = 13.0 + (size / 12.0).min(18.0);
             let mut grow = 1.0;
@@ -645,10 +634,24 @@ impl Flat {
         wash(pen, W / 2.0, H / 2.0, H * 0.45, H * 0.95, &[(0.0, &none), (1.0, &full)]);
     }
 
-    fn enemy(&mut self, pen: &Pen, game: &Game, e: &Enemy, to: &impl Fn(f64, f64) -> (f64, f64), scale: f64, reduced: bool) {
+    fn enemy(
+        &mut self,
+        pen: &Pen,
+        game: &Game,
+        e: &Enemy,
+        to: &impl Fn(f64, f64) -> (f64, f64),
+        scale: f64,
+        reduced: bool,
+    ) {
         let (x, y) = to(e.x, e.y);
         let r = e.radius * scale;
-        let base = if e.is_elite { MAGENTA } else if e.color.is_empty() { "#cc4466" } else { e.color };
+        let base = if e.is_elite {
+            MAGENTA
+        } else if e.color.is_empty() {
+            "#cc4466"
+        } else {
+            e.color
+        };
         let phased = e.is_boss && e.special_active;
         let boost = if reduced { 0.4 } else { 1.0 };
         let (mut size, mut alpha, mut t) = (1.0, 1.0, 1.0);
@@ -781,7 +784,16 @@ impl Flat {
         }
         let flashing = game.elapsed_ms < p.hit_flash_until;
         if !self.sprite(pen, &SPRITES.player, x, y, r, (0.0, 0.0), p.aim_angle, flashing) {
-            fill(pen, if p.dash_active { "#ffffff" } else if p.focus_active { "#44ddff" } else { GOLD });
+            fill(
+                pen,
+                if p.dash_active {
+                    "#ffffff"
+                } else if p.focus_active {
+                    "#44ddff"
+                } else {
+                    GOLD
+                },
+            );
             disc(pen, x, y, r);
         }
         let wing = (f64::from(p.shards) / f64::from(MAX_SHARDS)).min(1.0);
@@ -823,7 +835,12 @@ impl Flat {
                                 _ => rgba("255,0,204", 0.2 + roll * 0.15),
                             };
                             fill(pen, &lit);
-                            pen.fill_rect(x + f64::from(column) * 9.0 + 2.0, y + h + f64::from(row) * 11.0 + 3.0, 4.0, 5.0);
+                            pen.fill_rect(
+                                x + f64::from(column) * 9.0 + 2.0,
+                                y + h + f64::from(row) * 11.0 + 3.0,
+                                4.0,
+                                5.0,
+                            );
                         }
                     }
                 }
@@ -926,7 +943,13 @@ impl Flat {
             }
             let r = (b.radius * scale).max(2.0);
             let spark = b.is_player && b.chains > 0.0;
-            let color = if spark { "#cc66ff" } else if b.is_player { CYAN } else { MAGENTA };
+            let color = if spark {
+                "#cc66ff"
+            } else if b.is_player {
+                CYAN
+            } else {
+                MAGENTA
+            };
             let heavy = b.radius >= 6.0;
             let piercing = b.pierce > 0.0;
             let angle = b.vy.atan2(b.vx);
@@ -942,7 +965,13 @@ impl Flat {
                 pen.begin_path();
                 for k in 0..=4 {
                     let along = (f64::from(k) / 4.0 - 0.5) * len;
-                    let jag = if k == 0 || k == 4 { 0.0 } else if k % 2 == 0 { r * 0.9 } else { -r * 0.9 };
+                    let jag = if k == 0 || k == 4 {
+                        0.0
+                    } else if k % 2 == 0 {
+                        r * 0.9
+                    } else {
+                        -r * 0.9
+                    };
                     let (px, py) = (x + c * along - s * jag, y + s * along + c * jag);
                     if k == 0 {
                         pen.move_to(px, py);
@@ -1143,7 +1172,7 @@ impl Flat {
             let n = i as f64;
             let y = if up { base - b.h } else { base };
             fill(pen, &rgba("10,10,22", 0.55 + b.depth * 0.35));
-            if i % 3 == 0 {
+            if i.is_multiple_of(3) {
                 pen.fill_rect(x, y, b.w * 0.6, b.h);
                 pen.fill_rect(x + b.w * 0.25, y + if up { b.h * 0.35 } else { 0.0 }, b.w * 0.75, b.h * 0.65);
                 fill(pen, "rgba(20, 20, 40, 0.85)");
@@ -1177,7 +1206,7 @@ impl Flat {
                     );
                 }
             }
-            if i % 4 == 0 {
+            if i.is_multiple_of(4) {
                 const SIGNS: [&str; 3] = ["rgba(0,245,255,0.35)", "rgba(255,0,204,0.3)", "rgba(255,140,30,0.3)"];
                 fill(pen, SIGNS[i % 3]);
                 pen.fill_rect(x + 2.0, y + b.h * 0.15, (b.w - 4.0).min(22.0), 6.0);

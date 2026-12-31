@@ -9,7 +9,8 @@ use crate::engine::data::{self, ability};
 use crate::engine::state::Phase;
 use crate::engine::tables::{AbilityId, Rarity};
 
-const SLOT: &str = "relative w-10 h-10 rounded-lg flex flex-col items-center justify-center border text-[8px] font-mono font-bold";
+const SLOT: &str =
+    "relative w-10 h-10 rounded-lg flex flex-col items-center justify-center border text-[8px] font-mono font-bold";
 const SPENT: &str = "border-zinc-700/40 text-zinc-600 bg-black/40";
 const READY: &str = "border-[#00f5ff]/60 text-[#00f5ff] bg-black/60";
 
@@ -54,7 +55,13 @@ impl Breaker {
         };
         let ready = |id: AbilityId, left: f64| a.is_unlocked(id) && left <= 0.0;
         let look = |active: bool, on: &'static str, ready: bool| {
-            if active { on } else if ready { READY } else { SPENT }
+            if active {
+                on
+            } else if ready {
+                READY
+            } else {
+                SPENT
+            }
         };
         let score = number(crate::engine::jsmath::round(g.score));
         let pad_zeros = "0".repeat(7_usize.saturating_sub(score.chars().count()));

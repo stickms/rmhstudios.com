@@ -65,10 +65,15 @@ impl Dialogue {
         let length = active.line.text.encode_utf16().count() as f64;
         let shown = (active.progress * length).ceil() as usize;
         let mut units = 0;
-        active.line.text.chars().take_while(|c| {
-            units += c.len_utf16();
-            units <= shown
-        }).collect()
+        active
+            .line
+            .text
+            .chars()
+            .take_while(|c| {
+                units += c.len_utf16();
+                units <= shown
+            })
+            .collect()
     }
 
     pub fn dismiss(&mut self) {

@@ -13,8 +13,7 @@ impl Game {
     pub(super) fn spawn_wave(&mut self) {
         let cap_wave = self.wave.min(MAX_WAVE);
         let budget = round(f64::from(3 + cap_wave * 2) * self.modifiers.spawn_budget_mult) as i32;
-        let available: Vec<_> =
-            data::ENEMIES.iter().filter(|e| e.min_wave <= cap_wave && e.wave_cost > 0).collect();
+        let available: Vec<_> = data::ENEMIES.iter().filter(|e| e.min_wave <= cap_wave && e.wave_cost > 0).collect();
         if available.is_empty() {
             return;
         }
@@ -532,8 +531,7 @@ impl Game {
             2 => 0.75,
             _ => 1.0,
         };
-        let interval =
-            boss::attack_interval(BOSS_ATTACK_INTERVAL * by_phase, tier) * self.modifiers.boss_attack_mult;
+        let interval = boss::attack_interval(BOSS_ATTACK_INTERVAL * by_phase, tier) * self.modifiers.boss_attack_mult;
         e.boss_attack_timer -= dt;
         if e.boss_attack_timer <= 0.0 {
             e.boss_attack_timer = interval;
@@ -707,11 +705,8 @@ impl Game {
         let speed = boss::proj_speed(if e.is_boss { BOSS_PROJ_SPEED } else { 200.0 }, self.wave);
         let damage = boss::enemy_damage(1.0, self.wave);
         for i in 0..count {
-            let a = if count == 1 {
-                base
-            } else {
-                base - spread / 2.0 + (spread * f64::from(i)) / f64::from(count - 1)
-            };
+            let a =
+                if count == 1 { base } else { base - spread / 2.0 + (spread * f64::from(i)) / f64::from(count - 1) };
             if !self.enemy_bullet(e.x, e.y, cos(a) * speed, sin(a) * speed, damage, 4.0) {
                 break;
             }

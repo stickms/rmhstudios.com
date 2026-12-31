@@ -30,9 +30,7 @@ pub fn clear() {
 
 /// Whether a pad is held, or was tapped since [`used`].
 pub fn holds(pad: &str) -> bool {
-    PADS.with_borrow(|pads| {
-        pads.held.iter().any(|(_, had)| had == pad) || pads.tapped.iter().any(|had| had == pad)
-    })
+    PADS.with_borrow(|pads| pads.held.iter().any(|(_, had)| had == pad) || pads.tapped.iter().any(|had| had == pad))
 }
 
 /// A step has seen the taps.
