@@ -13,6 +13,7 @@
 //! A file is named from the game's asset folder, but for `loadout/<name>.glb`: that is `<name>.glb` of the loadout's
 //! model channel (`/api/tf2-loadout/models/`).
 
+use crate::Detail;
 use crate::entities::gl_draw::GlEntities;
 use crate::entities::loadout_models::LoadoutPart;
 use crate::entities::model_asset::{ModelAsset, ModelIndexEntry};
@@ -58,6 +59,12 @@ impl EntityView {
             outstanding: HashSet::new(),
             out: Vec::new(),
         }
+    }
+
+    /// Holds the entities and their effects to a quality step; the map has its own [`MapView::set_detail`].
+    pub fn set_detail(&mut self, map: &mut MapView, detail: &Detail) {
+        self.gl.limit_textures(&mut map.scene, detail.max_texture_size, detail.anisotropy);
+        self.renderer.effects.budget = detail.particles.max(1);
     }
 
     fn ask(&mut self, file: String) {

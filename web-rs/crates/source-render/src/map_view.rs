@@ -10,6 +10,7 @@
 //! view.draw(&mut renderer, canvas, time);
 //! ```
 
+use crate::Detail;
 use crate::camera::SourceCamera;
 use crate::entities::model_asset::ModelIndexEntry;
 use crate::manifest::MapManifest;
@@ -118,6 +119,11 @@ impl MapView {
     /// The eye: a Source point, view angles and horizontal field of view (at 4:3; zero keeps the last).
     pub fn set_camera(&mut self, eye: Vec3, angles: QAngle, fov: f64) {
         self.camera.set(eye, angles, fov);
+    }
+
+    /// Holds the map to a quality step.
+    pub fn set_detail(&mut self, detail: &Detail) {
+        self.world.set_detail(&mut self.scene, detail);
     }
 
     /// Where a brush entity (`*model`) is now.

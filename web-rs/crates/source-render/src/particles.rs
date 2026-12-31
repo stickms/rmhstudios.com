@@ -290,6 +290,8 @@ fn normal_rotation(n: Vec3) -> Quat {
 
 pub struct EffectSystem<P: ParticleSource> {
     pub particles: Option<P>,
+    /// Systems alive at once.
+    pub budget: usize,
     /// sv_gravity as the server replicates it: gibs fall by it.
     pub gravity: f64,
     live: Vec<Fx<P::Sim>>,
@@ -313,6 +315,7 @@ impl<P: ParticleSource> EffectSystem<P> {
     pub fn new(particles: Option<P>) -> Self {
         EffectSystem {
             particles,
+            budget: MAX_LIVE_SYSTEMS,
             gravity: GRAVITY,
             live: Vec::new(),
             pool: HashMap::new(),
@@ -396,7 +399,7 @@ impl<P: ParticleSource> EffectSystem<P> {
         if self.particles.is_none() {
             return;
         }
-        if self.live.len() >= MAX_LIVE_SYSTEMS && self.live.iter().all(|f| f.key.is_some()) {
+        if self.live.len() >= self.budget && self.live.iter().all(|f| f.key.is_some()) {
             return;
         }
         match self.take(system) {
@@ -426,7 +429,7 @@ impl<P: ParticleSource> EffectSystem<P> {
         viewmodel: bool,
         host: &dyn EffectHost,
     ) {
-        if self.live.len() >= MAX_LIVE_SYSTEMS {
+        if self.live.len() >= self.budget {
             // Retire the oldest one-shot.
             let Some(victim) = self.live.iter().position(|f| f.key.is_none()) else { return };
             self.retire(victim);
