@@ -76,26 +76,23 @@ async fn drop_boards(ctx: &Ctx, member: &str) {
     ctx.cache.drop_key(&format!("rmhmusic:friends:{member}")).await;
 }
 
-/// `issueStrike`: the third active strike bans for a week.
-async fn strike(ctx: Ctx, new: NewStrike) -> Result<Reply, Fail> {
-    let admin = ctx.me()?.id.clone();
-    let user = ctx.param("id");
-    let sql = r#"select "banReason" from "user" where id = $1"#;
-    let Some(target) = ctx.db.one("user.banReason", sql, &[&user]).await? else {
-        return Ok(Reply::error(404, "User not found"));
-    };
-    let ban_reason: Option<String> = target.try_get(0)?;
-    if ban_reason.as_deref() == Some("account_deleted") || user == "deleted-user" {
-        return Ok(Reply::error(409, "This account has been deleted"));
-    }
+/// `issueStrike` without its notice: the row, the audit, and the week's ban of a third active strike.
+pub(super) async fn issue_strike(
+    ctx: &Ctx,
+    admin: &str,
+    user: &str,
+    reason: &str,
+    days: Option<i64>,
+    entity_type: Option<&str>,
+    entity_id: Option<&str>,
+) -> Result<(String, i64, bool), Fail> {
     let strike = id::cuid();
-    let expires = new.days.map(|days| At::now().plus(days * DAY));
+    let expires = days.map(|days| At::now().plus(days * DAY));
     let sql = r#"insert into user_strike (id, "userId", "adminId", reason, "expiresAt", "entityType", "entityId")
         values ($1, $2, $3, $4, $5, $6, $7)"#;
-    let args: [&dyn crate::db::Arg; 7] =
-        [&strike, &user, &admin, &new.reason, &expires, &new.entity_type, &new.entity_id];
+    let args: [&dyn crate::db::Arg; 7] = [&strike, &user, &admin, &reason, &expires, &entity_type, &entity_id];
     ctx.db.all("userStrike.create", sql, &args).await?;
-    log_action(&ctx, &admin, "user.strike", "user", user, Some(&new.reason)).await;
+    log_action(ctx, admin, "user.strike", "user", user, Some(reason)).await;
     let now = At::now();
     let sql = r#"select count(*) from user_strike where "userId" = $1 and "appealStatus"::text <> 'OVERTURNED'
         and ("expiresAt" is null or "expiresAt" > $2)"#;
@@ -114,11 +111,29 @@ async fn strike(ctx: Ctx, new: NewStrike) -> Result<Reply, Fail> {
             if ctx.db.all("session.ofUser", sql, &[&user]).await.is_err() {
                 crate::metrics::error("autoban", "the sessions stayed", None);
             }
-            drop_boards(&ctx, user).await;
-            log_action(&ctx, &admin, "user.autoban", "user", user, Some("3 strikes")).await;
+            drop_boards(ctx, user).await;
+            log_action(ctx, admin, "user.autoban", "user", user, Some("3 strikes")).await;
             auto_banned = true;
         }
     }
+    Ok((strike, active, auto_banned))
+}
+
+/// `issueStrike`: the third active strike bans for a week.
+async fn strike(ctx: Ctx, new: NewStrike) -> Result<Reply, Fail> {
+    let admin = ctx.me()?.id.clone();
+    let user = ctx.param("id");
+    let sql = r#"select "banReason" from "user" where id = $1"#;
+    let Some(target) = ctx.db.one("user.banReason", sql, &[&user]).await? else {
+        return Ok(Reply::error(404, "User not found"));
+    };
+    let ban_reason: Option<String> = target.try_get(0)?;
+    if ban_reason.as_deref() == Some("account_deleted") || user == "deleted-user" {
+        return Ok(Reply::error(409, "This account has been deleted"));
+    }
+    let (strike, active, auto_banned) =
+        issue_strike(&ctx, &admin, user, &new.reason, new.days, new.entity_type.as_deref(), new.entity_id.as_deref())
+            .await?;
     let notice = Notice {
         entity: Some(("strike", &strike)),
         link: Some(ACCOUNT_STATUS),
@@ -225,6 +240,45 @@ struct Restricted {
     restriction: Restriction,
 }
 
+/// `restrictFeature`: the row, the audit and the notice, with no look at who it is.
+pub(super) async fn restrict_feature(
+    ctx: &Ctx,
+    admin: &str,
+    user: &str,
+    feature: &str,
+    reason: &str,
+    days: Option<i64>,
+) -> Result<(String, At, Option<At>), Fail> {
+    let row = id::cuid();
+    let expires = days.map(|days| At::now().plus(days * DAY));
+    let sql = r#"insert into feature_restriction (id, "userId", "adminId", feature, reason, "expiresAt")
+        values ($1, $2, $3, $4, $5, $6) returning "createdAt""#;
+    let args: [&dyn crate::db::Arg; 6] = [&row, &user, &admin, &feature, &reason, &expires];
+    let made = ctx.db.one("featureRestriction.create", sql, &args).await?;
+    let created_at: At = made.ok_or_else(|| Fail::broke("no row"))?.try_get(0)?;
+    ctx.cache.drop_key(&format!("feature-restrictions:{user}")).await;
+    let span = days.map_or_else(|| "permanent".to_owned(), |days| days.to_string());
+    let detail = format!("{} {span} — {}", feature, reason);
+    log_action(ctx, admin, "user.restrict", "user", user, Some(&detail)).await;
+    let label = label(feature).unwrap_or_default();
+    let ends = expires.map(|at| at.to_string());
+    let preview = match &ends {
+        Some(ends) => Preview::key(
+            "restriction-until",
+            vec![("label", label.into()), ("endsAt", ends.as_str().into()), ("reason", reason.into())],
+        ),
+        None => Preview::key("restriction-permanent", vec![("label", label.into()), ("reason", reason.into())]),
+    };
+    let notice = Notice {
+        entity: Some(("moderation", &row)),
+        link: Some(ACCOUNT_STATUS),
+        preview,
+        ..Notice::new(user, Type::System)
+    };
+    notify::create(&ctx.app, &notice).await;
+    Ok((row, created_at, expires))
+}
+
 async fn restrict(ctx: Ctx, new: Timeout) -> Result<Reply, Fail> {
     let admin = ctx.me()?.id.clone();
     let user = ctx.param("id");
@@ -242,35 +296,7 @@ async fn restrict(ctx: Ctx, new: Timeout) -> Result<Reply, Fail> {
     if target.try_get::<_, bool>(0)? {
         return Ok(Reply::error(400, "Cannot restrict an admin"));
     }
-    let row = id::cuid();
-    let expires = new.days.map(|days| At::now().plus(days * DAY));
-    let sql = r#"insert into feature_restriction (id, "userId", "adminId", feature, reason, "expiresAt")
-        values ($1, $2, $3, $4, $5, $6) returning "createdAt""#;
-    let args: [&dyn crate::db::Arg; 6] = [&row, &user, &admin, &new.feature, &new.reason, &expires];
-    let made = ctx.db.one("featureRestriction.create", sql, &args).await?;
-    let created_at: At = made.ok_or_else(|| Fail::broke("no row"))?.try_get(0)?;
-    ctx.cache.drop_key(&format!("feature-restrictions:{user}")).await;
-    let span = new.days.map_or_else(|| "permanent".to_owned(), |days| days.to_string());
-    let detail = format!("{} {span} — {}", new.feature, new.reason);
-    log_action(&ctx, &admin, "user.restrict", "user", user, Some(&detail)).await;
-    let label = label(new.feature).unwrap_or_default();
-    let ends = expires.map(|at| at.to_string());
-    let preview = match &ends {
-        Some(ends) => Preview::key(
-            "restriction-until",
-            vec![("label", label.into()), ("endsAt", ends.as_str().into()), ("reason", new.reason.as_str().into())],
-        ),
-        None => {
-            Preview::key("restriction-permanent", vec![("label", label.into()), ("reason", new.reason.as_str().into())])
-        }
-    };
-    let notice = Notice {
-        entity: Some(("moderation", &row)),
-        link: Some(ACCOUNT_STATUS),
-        preview,
-        ..Notice::new(user, Type::System)
-    };
-    notify::create(&ctx.app, &notice).await;
+    let (row, created_at, expires) = restrict_feature(&ctx, &admin, user, new.feature, &new.reason, new.days).await?;
     let active = expires.is_none_or(|until| until > At::now());
     Reply::json(&Restricted {
         success: true,

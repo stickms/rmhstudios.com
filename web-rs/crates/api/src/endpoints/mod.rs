@@ -25,6 +25,7 @@ mod admin_lookup;
 mod admin_medschools;
 mod admin_members;
 mod admin_misc;
+mod admin_moderation;
 mod admin_notes;
 mod admin_outbox;
 mod admin_payouts;
@@ -95,6 +96,7 @@ pub fn all() -> Vec<Endpoint> {
         admin_jobs::endpoints(),
         admin_desk::endpoints(),
         admin_misc::endpoints(),
+        admin_moderation::endpoints(),
         admin_members::endpoints(),
         admin_notes::endpoints(),
         admin_outbox::endpoints(),
