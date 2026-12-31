@@ -3,8 +3,8 @@ uniform float uHasMap;
 uniform vec3 uColor;
 uniform float uCutoff;
 uniform vec3 uAmbientCube[6];
-uniform vec3 uSunDir;
-uniform vec3 uSunColor;
+uniform vec3 uModelSunDir;
+uniform vec3 uModelSunColor;
 uniform vec3 uLocalDir[2];
 uniform vec3 uLocalColor[2];
 uniform vec4 uPhong;    // exponent, boost, base-alpha mask (0/1), enabled
@@ -16,8 +16,8 @@ uniform vec3 uGlow;
 uniform float uAlpha;
 uniform float uCloak;
 uniform vec3 uCloakColor;
-uniform vec4 uFogColor;
-uniform vec2 uFogRange;
+uniform vec4 uModelFogColor;
+uniform vec2 uModelFogRange;
 uniform vec4 uSheen;
 uniform float uSheenTime;
 #ifdef PAINT
@@ -90,9 +90,9 @@ void main() {
 #ifdef UNLIT
   vec3 c = albedo.rgb;
 #else
-  float ndl = dot(n, uSunDir);
+  float ndl = dot(n, uModelSunDir);
   vec3 diffuse = tf2AmbientCube(n, uAmbientCube[0], uAmbientCube[1], uAmbientCube[2], uAmbientCube[3], uAmbientCube[4], uAmbientCube[5])
-    + uSunColor * lightwarp(ndl * 0.5 + 0.5)
+    + uModelSunColor * lightwarp(ndl * 0.5 + 0.5)
     + uLocalColor[0] * lightwarp(dot(n, uLocalDir[0]) * 0.5 + 0.5)
     + uLocalColor[1] * lightwarp(dot(n, uLocalDir[1]) * 0.5 + 0.5);
   vec3 c = albedo.rgb * diffuse;
@@ -101,9 +101,9 @@ void main() {
     float f = (1.0 - ndv) * (1.0 - ndv);
     float fres = f < 0.5 ? mix(uFresnel.x, uFresnel.y, f * 2.0) : mix(uFresnel.y, uFresnel.z, f * 2.0 - 1.0);
     float mask = uPhong.z > 0.5 ? albedo.a : 0.6;
-    vec3 r = reflect(-uSunDir, n);
+    vec3 r = reflect(-uModelSunDir, n);
     float spec = pow(max(dot(r, v), 0.0), max(uPhong.x, 1.0)) * uPhong.y * fres * mask;
-    c += uSunColor * spec * step(0.0, ndl);
+    c += uModelSunColor * spec * step(0.0, ndl);
   }
   if (uRim.z > 0.5) {
     vec3 amb = tf2AmbientCube(v, uAmbientCube[0], uAmbientCube[1], uAmbientCube[2], uAmbientCube[3], uAmbientCube[4], uAmbientCube[5]);
@@ -134,9 +134,9 @@ void main() {
 #else
   float a = 1.0;
 #endif
-  if (uFogRange.y > uFogRange.x) {
-    float fo = clamp((vDepth - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, uFogColor.a);
-    c = mix(c, uFogColor.rgb, fo);
+  if (uModelFogRange.y > uModelFogRange.x) {
+    float fo = clamp((vDepth - uModelFogRange.x) / (uModelFogRange.y - uModelFogRange.x), 0.0, uModelFogColor.a);
+    c = mix(c, uModelFogColor.rgb, fo);
   }
   outColor = vec4(toneAndEncode(c), a);
 }

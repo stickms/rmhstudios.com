@@ -1053,10 +1053,7 @@ impl World {
         let name = input.to_lowercase();
         let input = Input { name: &name, value, activator, caller };
         // A player has no inputs of its own, and stays in its slot: SetHealth hurts it.
-        if self.tf_player(id).is_some()
-            || (self.game.is_some() && self.is_player(id))
-            || self.is_base_object(id)
-        {
+        if self.tf_player(id).is_some() || (self.game.is_some() && self.is_player(id)) || self.is_base_object(id) {
             return self.base_accept_input(rules, id, input);
         }
         match self.call(id, |c, w| c.accept_input(w, rules, id, input)) {

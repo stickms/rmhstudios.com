@@ -81,6 +81,15 @@ pub trait AudioBackend {
     fn set_volume(&mut self, group: VolumeGroup, volume: f64);
     /// The level of the effects group while someone speaks (1 when nobody does).
     fn duck(&mut self, gain: f64);
+    /// A backend that fetches nothing: the sound files it has not yet asked for, named from the game's asset folder.
+    /// Call it each frame.
+    fn wanted(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+    /// The bytes of a file it wanted, `None` when it could not be had; false for one that is not its own.
+    fn give(&mut self, _path: &str, _bytes: Option<&[u8]>) -> bool {
+        false
+    }
     /// Bytes of decoded audio held, and how many files.
     fn cache_use(&self) -> (usize, usize) {
         (0, 0)
