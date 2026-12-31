@@ -99,9 +99,15 @@ export async function readPageFacts(path: string, from: Request): Promise<PageFa
 
   // Imported here: the server entry loads the router, which loads the API this file is part of.
   const { default: server } = await import('@tanstack/react-start/server-entry');
-  const page = await server.fetch(
-    new Request(new URL(path, SITE_URL), { headers, signal: AbortSignal.timeout(RENDER_TIMEOUT_MS) }),
-  );
+  const signal = AbortSignal.timeout(RENDER_TIMEOUT_MS);
+  const ask = (at: string) => server.fetch(new Request(new URL(at, SITE_URL), { headers, signal }));
+  let page = await ask(path);
+  // A page that reads its query sends a reader without one to the same address with it left empty (`?post=`).
+  const to = page.status === 307 ? new URL(page.headers.get('location') ?? '', SITE_URL) : null;
+  if (to && to.pathname === path && to.search) {
+    await page.body?.cancel();
+    page = await ask(path + to.search);
+  }
   if (page.status !== 200 || !page.headers.get('content-type')?.includes('text/html')) {
     await page.body?.cancel();
     return null;

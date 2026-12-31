@@ -6,10 +6,12 @@
 /api/account/export
 /api/account/reports
 /api/account/reports/$id/withdraw
+/api/account/sign-in-providers
 /api/account/standing
 /api/account/strikes/$id/appeal
 /api/achievements/$userId
 /api/achievements/compare
+/api/achievements/mine
 /api/achievements/tracked
 /api/achievements/tracked/$achievementId
 /api/activity
@@ -126,6 +128,7 @@
 /api/admin/predictions
 /api/admin/predictions/$id/moderate
 /api/admin/predictions/$id/resolve
+/api/admin/publishing
 /api/admin/qotd
 /api/admin/qotd/$id
 /api/admin/reading/glossary
@@ -150,6 +153,7 @@
 /api/admin/review-counts
 /api/admin/rideshare/applications
 /api/admin/rideshare/rides
+/api/admin/security-reports
 /api/admin/studio-challenges
 /api/admin/studio-challenges/upload
 /api/admin/sweeps
@@ -222,15 +226,18 @@
 /api/birthday
 /api/birthday/next
 /api/blog/$slug/comments
+/api/blog/$slug/page
 /api/blog/$slug/related
 /api/blog/comments/$id
 /api/blog/media/$filename
+/api/builds/$id/issue-head
 /api/builds/$id/issues
 /api/builds/$id/issues/$issueId
 /api/builds/$id/issues/$issueId/close
 /api/builds/$id/issues/$issueId/hide
 /api/builds/$id/issues/$issueId/status
 /api/builds/$id/issues/$issueId/vote
+/api/builds/$id/page
 /api/builds/consent
 /api/builds/cover/$file
 /api/builds/review
@@ -300,6 +307,7 @@
 /api/communities/$slug/handover
 /api/communities/$slug/handover/respond
 /api/communities/$slug/insights
+/api/communities/$slug/invite-preview
 /api/communities/$slug/invites
 /api/communities/$slug/invites/$id
 /api/communities/$slug/join
@@ -333,6 +341,7 @@
 /api/communities/$slug/settings
 /api/communities/$slug/sisters
 /api/communities/$slug/starboard
+/api/communities/$slug/wiki
 /api/community-goals
 /api/community-goals/$id/admin
 /api/community-goals/$id/pledge
@@ -498,6 +507,7 @@
 /api/feed/repost-mutes
 /api/feed/signal
 /api/feed/stream
+/api/feed/thread/$rootId
 /api/feedback
 /api/feedback/mine
 /api/feeds
@@ -762,6 +772,7 @@
 /api/moderation/removals/$id/review
 /api/moderation/report
 /api/moments
+/api/moments/$id
 /api/museum
 /api/neon-driftway/leaderboard
 /api/neon-driftway/livery
@@ -820,6 +831,7 @@
 /api/photo-of-the-day
 /api/photo-of-the-day/$id
 /api/photo-of-the-day/vote
+/api/planet/tree
 /api/playlists
 /api/playlists/$id
 /api/playlists/$id/collaborators
@@ -970,6 +982,7 @@
 /api/rideshare/rides/$id/rate
 /api/rideshare/rides/$id/sync
 /api/rmexchange/share/preview
+/api/rmexchange/trade/$id
 /api/rmh-pmc/posts
 /api/rmh-pmc/posts/$slug
 /api/rmharks
@@ -1229,6 +1242,7 @@
 /api/spaces/live
 /api/speedrun/categories
 /api/speedrun/leaderboard
+/api/speedrun/page
 /api/speedrun/queue
 /api/speedrun/replays
 /api/speedrun/runs
@@ -1293,6 +1307,7 @@
 /api/study/decks/$id/rating
 /api/study/decks/$id/review
 /api/study/decks/$id/suggestions
+/api/study/decks/$id/test
 /api/study/decks/$id/tests
 /api/study/decks/$id/updates
 /api/study/folders

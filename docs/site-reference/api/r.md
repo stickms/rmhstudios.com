@@ -156,6 +156,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | Route | Methods | Source |
 | ----- | ------- | ------ |
 | `/api/rmexchange/share/preview` | `GET` | `lib/exchange/api/rmexchange.share.preview.server.ts` |
+| `/api/rmexchange/trade/:id` | `GET` | `lib/exchange/api/rmexchange.trade.$id.server.ts` |
 
 ## `/api/rmh-pmc`
 

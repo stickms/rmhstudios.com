@@ -44,6 +44,8 @@ describe('normalizeTag', () => {
 
   it('truncates to the 64-character column limit', () => {
     expect(normalizeTag('a'.repeat(200))).toHaveLength(64);
+    // Never half a letter: `𐐨` has two units, and the 64th would be the first of them.
+    expect(normalizeTag(`${'a'.repeat(63)}𐐨`)).toBe('a'.repeat(63));
   });
 
   it('agrees with extractHashtags — the property the split-feed bug turns on', () => {

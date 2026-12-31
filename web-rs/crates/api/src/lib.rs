@@ -2,10 +2,13 @@
 //!
 //! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
 
+pub mod bus;
 pub mod cache;
 pub mod catalog;
 pub mod chats;
 pub mod client_ip;
+pub mod coins;
+pub mod compress;
 pub mod cursor;
 pub mod db;
 pub mod endpoint;
@@ -18,25 +21,40 @@ pub mod id;
 pub mod idempotency;
 pub mod js;
 pub mod limit;
+pub mod mail;
+pub mod media;
 pub mod metrics;
+pub mod multipart;
+pub mod notify;
+pub mod outbound;
 pub mod paths;
 pub mod people;
+pub mod picture;
 pub mod posts;
+pub mod push;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
+pub mod safe_fetch;
 pub mod session;
+pub mod sniff;
+pub mod storage;
+pub mod stream;
 pub mod valid;
+pub mod video;
 pub mod visible;
+pub mod webhooks;
 
 use std::collections::HashMap;
-use std::sync::Arc;
-use std::time::Instant;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, LazyLock};
+use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use http::{HeaderMap, HeaderName, HeaderValue, Method, Request, Response, header};
 use http_body::Body;
 use http_body_util::Empty;
+use tokio_util::task::TaskTracker;
 
 use endpoint::{Asked, Endpoint, Micro};
 use paths::Params;
@@ -49,7 +67,11 @@ pub struct App {
     /// Reads that may be a moment behind: the replica, where there is one (`dbRead`).
     pub read: db::Db,
     pub redis: Option<Arc<redis::Redis>>,
+    /// The channels of the streams, shared with Node.
+    pub bus: Arc<bus::Bus>,
     pub cache: Arc<cache::Cache>,
+    /// Files (`storage::Storage`).
+    pub storage: storage::Storage,
     pub limiter: limit::Limiter,
     pub build: Build,
     keys: session::Keys,
@@ -110,6 +132,8 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+    /// The English of the site's own notices, by their keys (`NOTICE_TEMPLATES`).
+    pub notices: HashMap<String, String>,
 }
 
 #[derive(Clone, Default, serde::Deserialize)]
@@ -183,16 +207,41 @@ pub struct Api {
     app: Arc<App>,
     endpoints: HashMap<(&'static str, Method), Endpoint>,
     security: Vec<(HeaderName, HeaderValue)>,
+    /// The databases have answered once. Until then everything is Node's.
+    ready: Arc<AtomicBool>,
+}
+
+/// Work that a request began and that goes on without it.
+static WORK: LazyLock<TaskTracker> = LazyLock::new(TaskTracker::new);
+
+/// Work that goes on beside an answer, such as a send to another site. A stop waits for it.
+pub fn beside(work: impl Future<Output = ()> + Send + 'static) {
+    WORK.spawn(work);
+}
+
+/// Waits until no such work is left. For a stop, once no request can come any more.
+pub async fn settled() {
+    WORK.close();
+    WORK.wait().await;
+}
+
+/// Whether somebody wrote "no" in a switch, however they write it.
+pub fn is_off(switch: &str) -> bool {
+    std::env::var(switch).is_ok_and(|said| says_no(&said))
+}
+
+fn says_no(said: &str) -> bool {
+    matches!(said.trim().to_ascii_lowercase().as_str(), "0" | "false" | "off" | "no")
 }
 
 /// What `work` finds within `patience`, or None. `work` goes on to its end by itself, so what it finds is in the cache for
 /// the next who asks and its connection is whole. **Never put a time limit on a query itself**: a query that is dropped
 /// halfway is still running on its connection.
 pub async fn in_time<T: Send + 'static>(
-    patience: std::time::Duration,
+    patience: Duration,
     work: impl Future<Output = T> + Send + 'static,
 ) -> Option<T> {
-    tokio::time::timeout(patience, tokio::spawn(work)).await.ok()?.ok()
+    tokio::time::timeout(patience, WORK.spawn(work)).await.ok()?.ok()
 }
 
 fn set(name: &str) -> Option<String> {
@@ -203,12 +252,12 @@ impl Api {
     /// The API as the environment says, or why there is none, which leaves all of it to Node:
     ///
     /// `WEB_RS_API=0` turns it off. `WEB_RS_API_OFF` names endpoints that stay Node's, with or without a method and with
-    /// commas between them: `/api/viewer,POST /api/things/$id`.
+    /// commas between them: `/api/viewer,POST /api/things/$id`. A name in it that nothing has turns all of it off.
     ///
     /// Whatever it cannot do exactly as Node does also turns it off: a database or a Redis that asks for TLS, no Redis
     /// address it can read (the two would count a client's requests apart), or no secret to check sessions with.
     pub fn open(build: Build, security: &Security) -> Result<Api, String> {
-        if std::env::var("WEB_RS_API").is_ok_and(|on| on == "0") {
+        if is_off("WEB_RS_API") {
             return Err("turned off (WEB_RS_API=0)".to_owned());
         }
         let missing = |name: &str| format!("{name} is not set");
@@ -244,8 +293,10 @@ impl Api {
             micro: Micro::new(std::env::var("API_RESPONSE_CACHE_ENTRIES").ok().as_deref()),
             db,
             read,
+            bus: bus::Bus::new(redis.clone()),
             redis,
             build,
+            storage: storage::Storage::from_env(),
         };
         let endpoints = switched(endpoints::all(), &std::env::var("WEB_RS_API_OFF").unwrap_or_default())?;
         let mut headers = vec![
@@ -260,7 +311,7 @@ impl Api {
             .drain(..)
             .map(|(name, value)| Ok((name, HeaderValue::from_str(value).map_err(|e| e.to_string())?)))
             .collect::<Result<_, String>>()?;
-        Ok(Api { app: Arc::new(app), endpoints, security })
+        Ok(Api { app: Arc::new(app), endpoints, security, ready: Arc::default() })
     }
 
     /// What runs beside the requests. Call it once, on the runtime.
@@ -270,10 +321,17 @@ impl Api {
             redis.start();
         }
         app.cache.start();
+        app.bus.start();
         tokio::spawn(app.db.clone().tidy());
         tokio::spawn(app.read.clone().tidy());
-        let db = app.db.clone();
-        tokio::spawn(metrics::publish(app.redis.clone(), move || db.state()));
+        let (db, read) = (app.db.clone(), app.read.clone());
+        tokio::spawn(metrics::publish(app.redis.clone(), move || db.state(&read)));
+        tokio::spawn(prove(app.clone(), self.ready.clone()));
+    }
+
+    /// What the endpoints work with, for what runs beside them and for tests.
+    pub fn app(&self) -> &Arc<App> {
+        &self.app
     }
 
     pub fn len(&self) -> usize {
@@ -286,6 +344,9 @@ impl Api {
 
     /// Which of its endpoints a request is for. None when it is Node's.
     pub fn find(&self, method: &Method, path: &str) -> Option<Found> {
+        if !self.ready.load(Ordering::Relaxed) {
+            return None;
+        }
         let (template, params) = paths::find(path)?;
         let has = |method: &Method| self.endpoints.contains_key(&(template, method.clone()));
         // A `HEAD` is a `GET` without its body.
@@ -310,7 +371,7 @@ impl Api {
             .is_some_and(|proto| proto.split(',').next().is_some_and(|proto| proto.trim() == "https"));
         let query = parts.uri.query().unwrap_or_default();
         let Some(reply) =
-            self.run(found, parts.method.clone(), parts.uri.path(), query, parts.headers.clone(), body).await
+            self.run(found, parts.method.clone(), parts.uri.path(), query, parts.headers.clone(), body, false).await
         else {
             for name in [header::CONTENT_LENGTH, header::TRANSFER_ENCODING] {
                 parts.headers.remove(name);
@@ -320,6 +381,9 @@ impl Api {
         let mut response = Response::new(reply.body);
         *response.status_mut() = reply.status;
         *response.headers_mut() = reply.headers;
+        if let Some(stream) = reply.stream {
+            response.extensions_mut().insert(stream);
+        }
         let headers = response.headers_mut();
         if !headers.contains_key(header::CACHE_CONTROL) {
             let kept = if headers.contains_key(header::ETAG) { "private, no-cache" } else { "private, no-store" };
@@ -342,14 +406,16 @@ impl Api {
     }
 
     /// The answer to a `GET` that a page of ours is drawn from, without HTTP. Every check is made as for a request from
-    /// outside, the rate limit included. None when it is Node's to give.
+    /// outside but one: it does not count against the reader's rate limit, for the page asks and not they, and Node's
+    /// pages count nothing either. None when it is Node's to give.
     pub async fn inside(self: &Arc<Self>, address: &str, reader: &HeaderMap) -> Option<Reply> {
         let (path, query) = address.split_once('?').unwrap_or((address, ""));
         let found = self.find(&Method::GET, path)?;
-        self.run(found, Method::GET, path, query, reader.clone(), Empty::<Bytes>::new()).await
+        self.run(found, Method::GET, path, query, reader.clone(), Empty::<Bytes>::new(), true).await
     }
 
     /// Runs to its end even if the reader leaves: a write must not stop halfway.
+    #[expect(clippy::too_many_arguments, reason = "the parts of one request, given once")]
     async fn run<B>(
         self: &Arc<Self>,
         Found { template, method: of, params }: Found,
@@ -358,13 +424,21 @@ impl Api {
         query: &str,
         headers: HeaderMap,
         body: B,
+        inner: bool,
     ) -> Option<Reply>
     where
         B: Body<Data = Bytes> + Send + 'static,
     {
         let api = self.clone();
-        let asked =
-            Asked { method, path: path.to_owned(), query: query.to_owned(), params, headers: headers.into(), body };
+        let asked = Asked {
+            method,
+            path: path.to_owned(),
+            query: query.to_owned(),
+            params,
+            headers: headers.into(),
+            body,
+            inner,
+        };
         let name: &'static str = match of {
             Method::GET => "GET",
             Method::POST => "POST",
@@ -384,7 +458,7 @@ impl Api {
             }
             reply
         };
-        match tokio::spawn(work).await {
+        match WORK.spawn(work).await {
             Ok(reply) => reply,
             Err(_) => {
                 metrics::error(&format!("{name} {template}"), "it panicked", None);
@@ -410,15 +484,36 @@ fn switched(all: Vec<Endpoint>, off: &str) -> Result<HashMap<(&'static str, Meth
             return Err("an endpoint is there twice".to_owned());
         }
     }
+    let there: Vec<(&'static str, Method)> = endpoints.keys().cloned().collect();
     for name in off.split(',').map(str::trim).filter(|name| !name.is_empty()) {
-        let (method, path) = name.split_once(' ').map_or((None, name), |(method, path)| (Some(method), path.trim()));
-        let before = endpoints.len();
-        endpoints.retain(|(known, of), _| *known != path || method.is_some_and(|method| method != of.as_str()));
-        if endpoints.len() == before {
-            eprintln!("[api] WEB_RS_API_OFF names {name}, which Rust does not have");
+        let (method, path) =
+            name.split_once(char::is_whitespace).map_or((None, name), |(method, path)| (Some(method), path.trim()));
+        let is_named = |(known, of): &(&'static str, Method)| {
+            *known == path && method.is_none_or(|method| method.eq_ignore_ascii_case(of.as_str()))
+        };
+        if !there.iter().any(is_named) {
+            return Err(format!("WEB_RS_API_OFF names {name}, which Rust does not have"));
         }
+        endpoints.retain(|name, _| !is_named(name));
     }
     Ok(endpoints)
+}
+
+/// Asks both databases something, again and again until they answer. Before that Rust would refuse what Node, which may
+/// reach them where Rust cannot, answers.
+async fn prove(app: Arc<App>, ready: Arc<AtomicBool>) {
+    for tries in 0u32.. {
+        let ask = |db: db::Db| async move { db.one("db.ready", "select 1", &[]).await };
+        let (db, read) = tokio::join!(ask(app.db.clone()), ask(app.read.clone()));
+        match db.and(read) {
+            Ok(_) => break,
+            Err(fail) if tries % 30 == 0 => eprintln!("[api] Node's until the database answers: {fail:?}"),
+            Err(_) => {}
+        }
+        tokio::time::sleep(Duration::from_millis(u64::from(200 * (tries + 1)).min(2000))).await;
+    }
+    ready.store(true, Ordering::Relaxed);
+    println!("[api] the database answers, and Rust with it");
 }
 
 fn origins(urls: &[Option<String>]) -> Vec<String> {

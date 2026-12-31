@@ -15,10 +15,12 @@ import { route as r_lib_account_api_account_delete_preview } from '@/lib/account
 import { route as r_lib_account_api_account_export } from '@/lib/account/api/account.export.server';
 import { route as r_lib_moderation_api_account_reports } from '@/lib/moderation/api/account.reports.server';
 import { route as r_lib_moderation_api_account_reports_id_withdraw } from '@/lib/moderation/api/account.reports.$id.withdraw.server';
+import { route as r_lib_auth_api_account_sign_in_providers } from '@/lib/auth/api/account.sign-in-providers.server';
 import { route as r_lib_account_api_account_standing } from '@/lib/account/api/account.standing.server';
 import { route as r_lib_account_api_account_strikes_id_appeal } from '@/lib/account/api/account.strikes.$id.appeal.server';
 import { route as r_lib_achievements_api_achievements_userId } from '@/lib/achievements/api/achievements.$userId.server';
 import { route as r_lib_achievements_api_achievements_compare } from '@/lib/achievements/api/achievements.compare.server';
+import { route as r_lib_achievements_api_achievements_mine } from '@/lib/achievements/api/achievements.mine.server';
 import { route as r_lib_achievements_api_achievements_tracked } from '@/lib/achievements/api/achievements.tracked.server';
 import { route as r_lib_achievements_api_achievements_tracked_achievementId } from '@/lib/achievements/api/achievements.tracked.$achievementId.server';
 import { route as r_lib_activity_api_activity } from '@/lib/activity/api/activity.server';
@@ -135,6 +137,7 @@ import { route as r_lib_admin_api_admin_perf_profile } from '@/lib/admin/api/adm
 import { route as r_lib_predictions_api_admin_predictions } from '@/lib/predictions/api/admin.predictions.server';
 import { route as r_lib_predictions_api_admin_predictions_id_moderate } from '@/lib/predictions/api/admin.predictions.$id.moderate.server';
 import { route as r_lib_predictions_api_admin_predictions_id_resolve } from '@/lib/predictions/api/admin.predictions.$id.resolve.server';
+import { route as r_lib_admin_api_admin_publishing } from '@/lib/admin/api/admin.publishing.server';
 import { route as r_lib_admin_api_admin_qotd } from '@/lib/admin/api/admin.qotd.server';
 import { route as r_lib_admin_api_admin_qotd_id } from '@/lib/admin/api/admin.qotd.$id.server';
 import { route as r_lib_reading_api_admin_reading_glossary } from '@/lib/reading/api/admin.reading.glossary.server';
@@ -159,6 +162,7 @@ import { route as r_lib_moderation_api_admin_restrictions_id } from '@/lib/moder
 import { route as r_lib_admin_api_admin_review_counts } from '@/lib/admin/api/admin.review-counts.server';
 import { route as r_lib_rideshare_api_admin_rideshare_applications } from '@/lib/rideshare/api/admin.rideshare.applications.server';
 import { route as r_lib_rideshare_api_admin_rideshare_rides } from '@/lib/rideshare/api/admin.rideshare.rides.server';
+import { route as r_lib_admin_api_admin_security_reports } from '@/lib/admin/api/admin.security-reports.server';
 import { route as r_lib_creator_api_admin_studio_challenges } from '@/lib/creator/api/admin.studio-challenges.server';
 import { route as r_lib_creator_api_admin_studio_challenges_upload } from '@/lib/creator/api/admin.studio-challenges.upload.server';
 import { route as r_lib_admin_api_admin_sweeps } from '@/lib/admin/api/admin.sweeps.server';
@@ -226,15 +230,18 @@ import { route as r_lib_battlepass_api_battlepass_unlock } from '@/lib/battlepas
 import { route as r_lib_gifting_api_birthday } from '@/lib/gifting/api/birthday.server';
 import { route as r_lib_gifting_api_birthday_next } from '@/lib/gifting/api/birthday.next.server';
 import { route as r_lib_blog_api_blog_slug_comments } from '@/lib/blog/api/blog.$slug.comments.server';
+import { route as r_lib_blog_api_blog_slug_page } from '@/lib/blog/api/blog.$slug.page.server';
 import { route as r_lib_blog_api_blog_slug_related } from '@/lib/blog/api/blog.$slug.related.server';
 import { route as r_lib_blog_api_blog_comments_id } from '@/lib/blog/api/blog.comments.$id.server';
 import { route as r_lib_media_api_blog_media_filename } from '@/lib/media/api/blog.media.$filename.server';
+import { route as r_lib_builds_api_builds_id_issue_head } from '@/lib/builds/api/builds.$id.issue-head.server';
 import { route as r_lib_builds_api_builds_id_issues } from '@/lib/builds/api/builds.$id.issues.server';
 import { route as r_lib_builds_api_builds_id_issues_issueId } from '@/lib/builds/api/builds.$id.issues.$issueId.server';
 import { route as r_lib_builds_api_builds_id_issues_issueId_close } from '@/lib/builds/api/builds.$id.issues.$issueId.close.server';
 import { route as r_lib_builds_api_builds_id_issues_issueId_hide } from '@/lib/builds/api/builds.$id.issues.$issueId.hide.server';
 import { route as r_lib_builds_api_builds_id_issues_issueId_status } from '@/lib/builds/api/builds.$id.issues.$issueId.status.server';
 import { route as r_lib_builds_api_builds_id_issues_issueId_vote } from '@/lib/builds/api/builds.$id.issues.$issueId.vote.server';
+import { route as r_lib_builds_api_builds_id_page } from '@/lib/builds/api/builds.$id.page.server';
 import { route as r_lib_builds_api_builds_consent } from '@/lib/builds/api/builds.consent.server';
 import { route as r_lib_builds_api_builds_review } from '@/lib/builds/api/builds.review.server';
 import { route as r_lib_bulk_api_bulk } from '@/lib/bulk/api/bulk.server';
@@ -301,6 +308,7 @@ import { route as r_lib_communities_api_communities_slug_flairs_flairId } from '
 import { route as r_lib_communities_api_communities_slug_handover } from '@/lib/communities/api/communities.$slug.handover.server';
 import { route as r_lib_communities_api_communities_slug_handover_respond } from '@/lib/communities/api/communities.$slug.handover.respond.server';
 import { route as r_lib_communities_api_communities_slug_insights } from '@/lib/communities/api/communities.$slug.insights.server';
+import { route as r_lib_communities_api_communities_slug_invite_preview } from '@/lib/communities/api/communities.$slug.invite-preview.server';
 import { route as r_lib_communities_api_communities_slug_invites } from '@/lib/communities/api/communities.$slug.invites.server';
 import { route as r_lib_communities_api_communities_slug_invites_id } from '@/lib/communities/api/communities.$slug.invites.$id.server';
 import { route as r_lib_communities_api_communities_slug_join } from '@/lib/communities/api/communities.$slug.join.server';
@@ -334,6 +342,7 @@ import { route as r_lib_communities_api_communities_slug_rules } from '@/lib/com
 import { route as r_lib_communities_api_communities_slug_settings } from '@/lib/communities/api/communities.$slug.settings.server';
 import { route as r_lib_communities_api_communities_slug_sisters } from '@/lib/communities/api/communities.$slug.sisters.server';
 import { route as r_lib_communities_api_communities_slug_starboard } from '@/lib/communities/api/communities.$slug.starboard.server';
+import { route as r_lib_communities_api_communities_slug_wiki } from '@/lib/communities/api/communities.$slug.wiki.server';
 import { route as r_lib_economy_api_community_goals } from '@/lib/economy/api/community-goals.server';
 import { route as r_lib_economy_api_community_goals_id_admin } from '@/lib/economy/api/community-goals.$id.admin.server';
 import { route as r_lib_economy_api_community_goals_id_pledge } from '@/lib/economy/api/community-goals.$id.pledge.server';
@@ -487,6 +496,7 @@ import { route as r_lib_feed_api_feed_mention_search } from '@/lib/feed/api/feed
 import { route as r_lib_feed_api_feed_post_head_id } from '@/lib/feed/api/feed.post-head.$id.server';
 import { route as r_lib_feed_api_feed_repost_mutes } from '@/lib/feed/api/feed.repost-mutes.server';
 import { route as r_lib_feed_api_feed_signal } from '@/lib/feed/api/feed.signal.server';
+import { route as r_lib_feed_api_feed_thread_rootId } from '@/lib/feed/api/feed.thread.$rootId.server';
 import { route as r_lib_api_routes_feedback } from '@/lib/api/routes/feedback.server';
 import { route as r_lib_feedback_api_feedback_mine } from '@/lib/feedback/api/feedback.mine.server';
 import { route as r_lib_discovery_api_feeds } from '@/lib/discovery/api/feeds.server';
@@ -736,6 +746,7 @@ import { route as r_lib_moderation_api_moderation_removals } from '@/lib/moderat
 import { route as r_lib_moderation_api_moderation_removals_id_review } from '@/lib/moderation/api/moderation.removals.$id.review.server';
 import { route as r_lib_moderation_api_moderation_report } from '@/lib/moderation/api/moderation.report.server';
 import { route as r_lib_api_routes_moments } from '@/lib/api/routes/moments.server';
+import { route as r_lib_moments_api_moments_id } from '@/lib/moments/api/moments.$id.server';
 import { route as r_lib_delight_api_museum } from '@/lib/delight/api/museum.server';
 import { route as r_lib_neon_driftway_api_neon_driftway_leaderboard } from '@/lib/neon-driftway/api/neon-driftway.leaderboard.server';
 import { route as r_lib_neon_driftway_api_neon_driftway_livery } from '@/lib/neon-driftway/api/neon-driftway.livery.server';
@@ -793,6 +804,7 @@ import { route as r_lib_personas_api_personas_id_chat } from '@/lib/personas/api
 import { route as r_lib_api_routes_photo_of_the_day } from '@/lib/api/routes/photo-of-the-day.server';
 import { route as r_lib_delight_api_photo_of_the_day_id } from '@/lib/delight/api/photo-of-the-day.$id.server';
 import { route as r_lib_delight_api_photo_of_the_day_vote } from '@/lib/delight/api/photo-of-the-day.vote.server';
+import { route as r_lib_planet_api_planet_tree } from '@/lib/planet/api/planet.tree.server';
 import { route as r_lib_playlists_api_playlists } from '@/lib/playlists/api/playlists.server';
 import { route as r_lib_playlists_api_playlists_id } from '@/lib/playlists/api/playlists.$id.server';
 import { route as r_lib_playlists_api_playlists_id_collaborators } from '@/lib/playlists/api/playlists.$id.collaborators.server';
@@ -937,6 +949,7 @@ import { route as r_lib_rideshare_api_rideshare_rides_id_messages } from '@/lib/
 import { route as r_lib_rideshare_api_rideshare_rides_id_rate } from '@/lib/rideshare/api/rideshare.rides.$id.rate.server';
 import { route as r_lib_rideshare_api_rideshare_rides_id_sync } from '@/lib/rideshare/api/rideshare.rides.$id.sync.server';
 import { route as r_lib_exchange_api_rmexchange_share_preview } from '@/lib/exchange/api/rmexchange.share.preview.server';
+import { route as r_lib_exchange_api_rmexchange_trade_id } from '@/lib/exchange/api/rmexchange.trade.$id.server';
 import { route as r_lib_rmh_pmc_api_rmh_pmc_posts } from '@/lib/rmh-pmc/api/rmh-pmc.posts.server';
 import { route as r_lib_rmh_pmc_api_rmh_pmc_posts_slug } from '@/lib/rmh-pmc/api/rmh-pmc.posts.$slug.server';
 import { route as r_lib_feed_api_rmharks } from '@/lib/feed/api/rmharks.server';
@@ -1180,6 +1193,7 @@ import { route as r_lib_spaces_api_spaces_id_end } from '@/lib/spaces/api/spaces
 import { route as r_lib_spaces_api_spaces_id_start } from '@/lib/spaces/api/spaces.$id.start.server';
 import { route as r_lib_speedrun_api_speedrun_categories } from '@/lib/speedrun/api/speedrun.categories.server';
 import { route as r_lib_speedrun_api_speedrun_leaderboard } from '@/lib/speedrun/api/speedrun.leaderboard.server';
+import { route as r_lib_speedrun_api_speedrun_page } from '@/lib/speedrun/api/speedrun.page.server';
 import { route as r_lib_speedrun_api_speedrun_queue } from '@/lib/speedrun/api/speedrun.queue.server';
 import { route as r_lib_speedrun_api_speedrun_replays } from '@/lib/speedrun/api/speedrun.replays.server';
 import { route as r_lib_speedrun_api_speedrun_runs } from '@/lib/speedrun/api/speedrun.runs.server';
@@ -1244,6 +1258,7 @@ import { route as r_lib_study_api_study_decks_id_pace } from '@/lib/study/api/st
 import { route as r_lib_study_api_study_decks_id_rating } from '@/lib/study/api/study.decks.$id.rating.server';
 import { route as r_lib_study_api_study_decks_id_review } from '@/lib/study/api/study.decks.$id.review.server';
 import { route as r_lib_study_api_study_decks_id_suggestions } from '@/lib/study/api/study.decks.$id.suggestions.server';
+import { route as r_lib_study_api_study_decks_id_test } from '@/lib/study/api/study.decks.$id.test.server';
 import { route as r_lib_study_api_study_decks_id_tests } from '@/lib/study/api/study.decks.$id.tests.server';
 import { route as r_lib_study_api_study_decks_id_updates } from '@/lib/study/api/study.decks.$id.updates.server';
 import { route as r_lib_study_api_study_folders } from '@/lib/study/api/study.folders.server';
@@ -1395,10 +1410,12 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_account_api_account_export, // /api/account/export
   r_lib_moderation_api_account_reports, // /api/account/reports
   r_lib_moderation_api_account_reports_id_withdraw, // /api/account/reports/$id/withdraw
+  r_lib_auth_api_account_sign_in_providers, // /api/account/sign-in-providers
   r_lib_account_api_account_standing, // /api/account/standing
   r_lib_account_api_account_strikes_id_appeal, // /api/account/strikes/$id/appeal
   r_lib_achievements_api_achievements_userId, // /api/achievements/$userId
   r_lib_achievements_api_achievements_compare, // /api/achievements/compare
+  r_lib_achievements_api_achievements_mine, // /api/achievements/mine
   r_lib_achievements_api_achievements_tracked, // /api/achievements/tracked
   r_lib_achievements_api_achievements_tracked_achievementId, // /api/achievements/tracked/$achievementId
   r_lib_activity_api_activity, // /api/activity
@@ -1515,6 +1532,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_predictions_api_admin_predictions, // /api/admin/predictions
   r_lib_predictions_api_admin_predictions_id_moderate, // /api/admin/predictions/$id/moderate
   r_lib_predictions_api_admin_predictions_id_resolve, // /api/admin/predictions/$id/resolve
+  r_lib_admin_api_admin_publishing, // /api/admin/publishing
   r_lib_admin_api_admin_qotd, // /api/admin/qotd
   r_lib_admin_api_admin_qotd_id, // /api/admin/qotd/$id
   r_lib_reading_api_admin_reading_glossary, // /api/admin/reading/glossary
@@ -1539,6 +1557,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_admin_api_admin_review_counts, // /api/admin/review-counts
   r_lib_rideshare_api_admin_rideshare_applications, // /api/admin/rideshare/applications
   r_lib_rideshare_api_admin_rideshare_rides, // /api/admin/rideshare/rides
+  r_lib_admin_api_admin_security_reports, // /api/admin/security-reports
   r_lib_creator_api_admin_studio_challenges, // /api/admin/studio-challenges
   r_lib_creator_api_admin_studio_challenges_upload, // /api/admin/studio-challenges/upload
   r_lib_admin_api_admin_sweeps, // /api/admin/sweeps
@@ -1609,15 +1628,18 @@ const API_ROUTES_B: readonly ApiRoute[] = [
   r_lib_gifting_api_birthday, // /api/birthday
   r_lib_gifting_api_birthday_next, // /api/birthday/next
   r_lib_blog_api_blog_slug_comments, // /api/blog/$slug/comments
+  r_lib_blog_api_blog_slug_page, // /api/blog/$slug/page
   r_lib_blog_api_blog_slug_related, // /api/blog/$slug/related
   r_lib_blog_api_blog_comments_id, // /api/blog/comments/$id
   r_lib_media_api_blog_media_filename, // /api/blog/media/$filename
+  r_lib_builds_api_builds_id_issue_head, // /api/builds/$id/issue-head
   r_lib_builds_api_builds_id_issues, // /api/builds/$id/issues
   r_lib_builds_api_builds_id_issues_issueId, // /api/builds/$id/issues/$issueId
   r_lib_builds_api_builds_id_issues_issueId_close, // /api/builds/$id/issues/$issueId/close
   r_lib_builds_api_builds_id_issues_issueId_hide, // /api/builds/$id/issues/$issueId/hide
   r_lib_builds_api_builds_id_issues_issueId_status, // /api/builds/$id/issues/$issueId/status
   r_lib_builds_api_builds_id_issues_issueId_vote, // /api/builds/$id/issues/$issueId/vote
+  r_lib_builds_api_builds_id_page, // /api/builds/$id/page
   r_lib_builds_api_builds_consent, // /api/builds/consent
   r_lib_builds_api_builds_review, // /api/builds/review
   r_lib_bulk_api_bulk, // /api/bulk
@@ -1687,6 +1709,7 @@ const API_ROUTES_C: readonly ApiRoute[] = [
   r_lib_communities_api_communities_slug_handover, // /api/communities/$slug/handover
   r_lib_communities_api_communities_slug_handover_respond, // /api/communities/$slug/handover/respond
   r_lib_communities_api_communities_slug_insights, // /api/communities/$slug/insights
+  r_lib_communities_api_communities_slug_invite_preview, // /api/communities/$slug/invite-preview
   r_lib_communities_api_communities_slug_invites, // /api/communities/$slug/invites
   r_lib_communities_api_communities_slug_invites_id, // /api/communities/$slug/invites/$id
   r_lib_communities_api_communities_slug_join, // /api/communities/$slug/join
@@ -1720,6 +1743,7 @@ const API_ROUTES_C: readonly ApiRoute[] = [
   r_lib_communities_api_communities_slug_settings, // /api/communities/$slug/settings
   r_lib_communities_api_communities_slug_sisters, // /api/communities/$slug/sisters
   r_lib_communities_api_communities_slug_starboard, // /api/communities/$slug/starboard
+  r_lib_communities_api_communities_slug_wiki, // /api/communities/$slug/wiki
   r_lib_economy_api_community_goals, // /api/community-goals
   r_lib_economy_api_community_goals_id_admin, // /api/community-goals/$id/admin
   r_lib_economy_api_community_goals_id_pledge, // /api/community-goals/$id/pledge
@@ -1882,6 +1906,7 @@ const API_ROUTES_F: readonly ApiRoute[] = [
   r_lib_feed_api_feed_post_head_id, // /api/feed/post-head/$id
   r_lib_feed_api_feed_repost_mutes, // /api/feed/repost-mutes
   r_lib_feed_api_feed_signal, // /api/feed/signal
+  r_lib_feed_api_feed_thread_rootId, // /api/feed/thread/$rootId
   r_lib_api_routes_feedback, // /api/feedback
   r_lib_feedback_api_feedback_mine, // /api/feedback/mine
   r_lib_discovery_api_feeds, // /api/feeds
@@ -2152,6 +2177,7 @@ const API_ROUTES_M: readonly ApiRoute[] = [
   r_lib_moderation_api_moderation_removals_id_review, // /api/moderation/removals/$id/review
   r_lib_moderation_api_moderation_report, // /api/moderation/report
   r_lib_api_routes_moments, // /api/moments
+  r_lib_moments_api_moments_id, // /api/moments/$id
   r_lib_delight_api_museum, // /api/museum
 ];
 
@@ -2218,6 +2244,7 @@ const API_ROUTES_P: readonly ApiRoute[] = [
   r_lib_api_routes_photo_of_the_day, // /api/photo-of-the-day
   r_lib_delight_api_photo_of_the_day_id, // /api/photo-of-the-day/$id
   r_lib_delight_api_photo_of_the_day_vote, // /api/photo-of-the-day/vote
+  r_lib_planet_api_planet_tree, // /api/planet/tree
   r_lib_playlists_api_playlists, // /api/playlists
   r_lib_playlists_api_playlists_id, // /api/playlists/$id
   r_lib_playlists_api_playlists_id_collaborators, // /api/playlists/$id/collaborators
@@ -2368,6 +2395,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rideshare_api_rideshare_rides_id_rate, // /api/rideshare/rides/$id/rate
   r_lib_rideshare_api_rideshare_rides_id_sync, // /api/rideshare/rides/$id/sync
   r_lib_exchange_api_rmexchange_share_preview, // /api/rmexchange/share/preview
+  r_lib_exchange_api_rmexchange_trade_id, // /api/rmexchange/trade/$id
   r_lib_rmh_pmc_api_rmh_pmc_posts, // /api/rmh-pmc/posts
   r_lib_rmh_pmc_api_rmh_pmc_posts_slug, // /api/rmh-pmc/posts/$slug
   r_lib_feed_api_rmharks, // /api/rmharks
@@ -2614,6 +2642,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_spaces_api_spaces_id_start, // /api/spaces/$id/start
   r_lib_speedrun_api_speedrun_categories, // /api/speedrun/categories
   r_lib_speedrun_api_speedrun_leaderboard, // /api/speedrun/leaderboard
+  r_lib_speedrun_api_speedrun_page, // /api/speedrun/page
   r_lib_speedrun_api_speedrun_queue, // /api/speedrun/queue
   r_lib_speedrun_api_speedrun_replays, // /api/speedrun/replays
   r_lib_speedrun_api_speedrun_runs, // /api/speedrun/runs
@@ -2678,6 +2707,7 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_lib_study_api_study_decks_id_rating, // /api/study/decks/$id/rating
   r_lib_study_api_study_decks_id_review, // /api/study/decks/$id/review
   r_lib_study_api_study_decks_id_suggestions, // /api/study/decks/$id/suggestions
+  r_lib_study_api_study_decks_id_test, // /api/study/decks/$id/test
   r_lib_study_api_study_decks_id_tests, // /api/study/decks/$id/tests
   r_lib_study_api_study_decks_id_updates, // /api/study/decks/$id/updates
   r_lib_study_api_study_folders, // /api/study/folders

@@ -13,18 +13,33 @@ differently is a bug. When you cannot make one exactly as strict, leave it with 
 endpoint until the last has moved: it is what Rust is compared with, and the way back.
 
 - A page Rust draws asks through the same door. `asks`, `member_asks` and `/api/viewer` are answered in the process, with
-  no HTTP, by the same code with the same checks, the rate limit included.
+  no HTTP, by the same code with the same checks. Only the rate limit does not count them, as it does not count what
+  Node's pages read.
 - `paths.txt` holds the paths of **all** endpoints, Node's too, so `/api/things/new` is never taken for
   `/api/things/$id`. `pnpm api:routes` writes it. A path spelled in a way Node would tidy first (another case, `//`, `..`,
   a slash or a space at the end, `%41` for a letter) goes to Node.
+- **A wanted difference:** a letter outside ASCII that a client puts into an address as it is, not as `%C3%A9`, is read as
+  UTF-8. Node reads each of its bytes as a letter of its own. No browser sends one.
 - A write runs to its end even if the reader leaves. A panic is a 500 for that request alone.
 
 **Turning it off.** `WEB_RS_API=0` in the environment gives the whole API back to Node. `WEB_RS_API_OFF` gives back single
-endpoints, with commas between them: `/api/viewer,POST /api/things/$id`. Neither needs a new build. A name that nothing
-has is reported when the server starts.
+endpoints, with commas between them: `/api/viewer,POST /api/things/$id`. Neither needs a new build. `0`, `false`, `off`
+and `no` are the same, in any case. A name in the list that nothing has leaves **all** of it to Node: whoever turns one
+off in a hurry and misspells it is safe, and the log says why.
 
 Rust also leaves all of it to Node, and says so at start, when it could not be as strict: a database or Redis that asks
-for TLS, an address it cannot read, `BETTER_AUTH_SECRETS`, or no secret.
+for TLS (`PGSSLMODE` too), an address it cannot read or that Node might read otherwise (a host behind the question mark, a
+second `@`), `BETTER_AUTH_SECRETS`, or no secret. Until both databases have answered a first question, Node answers
+everything. `deploy/smoke-test.sh` asks for `/api/news/stories` and fails a release whose Rust does not answer it, unless
+a switch says so.
+
+**While the old and the new server run at once**, as in every deploy, nothing has to agree but what is outside of both:
+the tables, the sessions, and in Redis the counts of the rate limits, the caches and `cache:invalidate`. Rust writes all
+of these as Node does. So a request may go to either, and a rollback leaves nothing behind.
+
+A connection pooler is known by its port, 6432 or 5433. One on another port needs `DATABASE_PREPARE=0`, for Node and for
+Rust: two processes may otherwise take each other's prepared statements. Should the database say that a statement is lost
+or there twice, Rust prepares none from then on.
 
 ## Move one
 
@@ -123,6 +138,7 @@ refused.
   cache between the servers, so it sees a missing one if the seed has rows that are otherwise equal.
 - **Never a time limit on a query itself.** A query dropped halfway still runs. `crate::in_time(patience, work)` gives the
   work a task of its own, which ends by itself and leaves its answer in the cache.
+- A column `with time zone` (the exchange's, `signal_forge_player."updatedAt"`) is given a `db::Moment(at)`, and every other an `At`.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
 
 ### The cache
@@ -181,9 +197,110 @@ plan for a statement after five runs. Give such rows different moments, or say `
 | `chats.rs`                     | Who may read a conversation, and what is said of it in a list                                |
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
-Not there yet: requests to other sites (with the guard of `lib/ssrf-guard.server.ts`), files and pictures, mail, streams,
-jobs for the queue, notifications, the developer API's wrapper. Whoever needs one first writes it as strict as Node's, in
+Not there yet: jobs for the queue, the developer API's wrapper. Whoever needs one first writes it as strict as Node's, in
 a commit of its own, and tells the others.
+
+### A stream
+
+`stream::open(&ctx, lifetime, |events| async move { … })` is a `Reply` that goes on: Server-Sent Events, or words as a
+model says them. Write an ordinary loop. When the reader leaves, the lifetime ends, their session runs out or the server
+stops, the loop is dropped at whatever it awaits, with all that it listened to: there is no teardown to write. So do not
+do work in it that must be finished; `stream::open_to_the_end` is for that, and there sending says whether anybody
+still reads.
+
+- `events.event(name, data)`, `.json(name, &value)`, `.data(&value)`, `.comment("ping")`, `.raw(text)`. A reader who
+  falls 512 pieces behind is cut off.
+- `ctx.bus.publish(namespace, key, &value).await` and `.subscribe(namespace, key).await` are `createBus`: the channel
+  `rt:{namespace}:{key}`, heard by Node too. **A write that Node's endpoint announces, Rust announces**, or its open
+  pages do not move. Subscribe before reading what the stream starts from, and before asking who may hear it.
+- The reply has the usual headers of a stream; `.header(…)` puts others in their place.
+- Its path ends in `/stream`, or it gets its own place in the check for cases: the comparison of the others cannot wait
+  for it to end. `testing/integration/rust-api-streams.test.ts` opens both and publishes to both.
+- Rate limits are the endpoint's own `checkRateLimit`, so `ctx.limiter.check` inside it (`endpoints/streams.rs`).
+
+### A file
+
+**Who may read, replace or delete a file is the endpoint's to check**, as Node's handler does: the store asks nothing.
+A name from outside is a key only after `storage::keys::is_safe_filename`; `keys::owns_feed_image` says whether a
+member's address is theirs.
+
+- **Taking one.** The endpoint's input is `multipart::Form`; give it `.most_body(n)` with Node's `maxBodyBytes`.
+  `form.file("avatar")`, `form.files("images")`, `form.text("alt")`. `Form(None)` is a body that is no form, where
+  `formData()` throws: say what Node says then. `sniff::image_type`, `image_ext`, `is_audio_file`, `audio_container` say
+  what a file is; never its name or `content_type`.
+- **A picture**: `media::prepare(&ctx, data, media::POST, tier)`, your check of `prepared.bytes()` where Node has
+  `reserve`, then `prepared.store(&ctx, owner, entity)`. `media::record` makes the `Media` row (only for a caller that
+  attaches it later), `media::attach` ties rows to a post inside your transaction. `picture::optimize` alone resizes,
+  and `video::compress` runs ffmpeg.
+- **The store**: `ctx.storage.put(key, bytes, type)`, `.get`, `.open(key, range)`, `.size`, `.delete`, `.list`,
+  `.put_verified`. It is R2 where `S3_*` is set, else the folder, under Node's keys (`storage::keys`).
+- **Sending one**: `ctx.storage.open(key, range)` gives the body and its length; `stream::file(head, body)` is the reply.
+- The purge of a CDN after a delete is `storage::purge`.
+
+### A URL somebody gave
+
+`safe_fetch::fetch(url, Options { … }).await` is `safeFetch`, and the only way: https unless `allow_http`, only public
+addresses, the connection to the address that was checked, every redirect checked again, `timeout` over the whole hop.
+`.bytes(most)` is `readBytesCapped` (None when longer, never cut). `safe_fetch::check_public_https` is
+`assertPublicHttpsUrl`. A place the site names itself is asked with `outbound::send`. Tests fake what is asked; nothing
+is sent to a real service.
+
+## How an endpoint pays, notifies and counts
+
+The same rows and the same words as the TypeScript, so an endpoint that does one of these need not stay Node's for it.
+Do not write a second one: what is missing belongs in these files.
+
+| TypeScript                                             | Rust (`site_api`, `crates/api/src/`)                       |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| `awardCoins`                                           | `coins::award`                                             |
+| `creditCoins`, `debitCoins`, `transferCoins` with `tx` | `coins::credit`, `debit`, `transfer`                       |
+| the same without `tx`, `onlyIfBalanceBelow`            | `coins::credit_now`, `debit_now`, `transfer_now`, `top_up` |
+| `createNotification`, `removeNotification`, `dispatch` | `notify::create`, `remove`, `dispatch`                     |
+| `adjustNotifUnread`, `invalidateNotificationPrefs`     | `notify::adjust_unread`, `forget_preferences`              |
+| `sendEmail`, `sendEmailBatch`, `sendOnce`              | `mail::send`, `send_batch`, `send_once`                    |
+| `emitWebhookEvent`, `deliverToEndpoint`                | `webhooks::emit`, `deliver_to`                             |
+| `feedEventBus.publish`, the other buses                | `ctx.bus.publish("feed", &format!("user:{id}"), &event)`   |
+
+### Coins
+
+```rust
+let tx = ctx.db.begin().await?;
+match coins::debit(&tx, &me.id, price, Move::new(Kind::Purchase).note("A hat").about("shop", &item)).await {
+    Ok(paid) if !paid.replayed => { /* the rest of the purchase, in `tx` */ }
+    Ok(_) => {}
+    Err(coins::Error::Insufficient { .. }) => return Err(Reply::error(400, "Not enough coins").into()),
+    Err(error) => return Err(error.into()),
+}
+tx.commit().await?;
+```
+
+The guards are inside: the recovery hold, the member's stake limits and monthly budget, and the refusals Node throws for
+them. A balance never goes below zero, and a key pays once. **After an error the transaction cannot be committed.** A key
+that another request took while yours ran is such an error inside your own transaction, as in Node; `is_unique_violation`
+tells it.
+
+### Notifications
+
+Call them **after `commit`**: they never fail what they tell of, and take the `App`.
+
+```rust
+notify::create(&ctx.app, &Notice {
+    actor: Some(&me.id),
+    entity: Some(("rmhark", &post_id)),
+    preview: Preview::Text(&text),
+    link: Some(&link),
+    dedupe_unread: true,
+    ..Notice::new(&author, Type::Like)
+})
+.await;
+// A notice of the site's own, said in the reader's language: `notice('gift-coins', { amount })`.
+let preview = Preview::key("gift-coins", vec![("amount", amount.into())]);
+```
+
+Blocks, muted conversations, the settings grid, quiet hours, deduplication and the unread counter are inside, and so is web push (`push.rs`). Where
+TypeScript writes `db.notification.create` itself inside a transaction, write that insert yourself in yours.
+
+`testing/integration/rust-effects.test.ts` compares all of this with the TypeScript, case by case; add yours there.
 
 ### The crates
 
@@ -197,8 +314,10 @@ Chosen for how long they take to build, what they hold in memory, and whether so
 - **`unicode-normalization`** and **`url`** take a name apart and check an address as JavaScript does. The driver and
   Leptos bring both anyway.
 - **`ryu-js`** writes a number as JavaScript does. **`getrandom`** is the system's randomness.
-- No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS: the database and Redis are
-  on the container's own network, and an address that asks for TLS turns the API off.
+- **`hyper-rustls`** with **`ring`** for requests to other sites (`outbound.rs`), with the public roots built in. `ring`
+  also signs and seals web push.
+- No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS to the database or Redis:
+  they are on the container's own network, and an address that asks for TLS turns the API off.
 
 ## What it brings
 

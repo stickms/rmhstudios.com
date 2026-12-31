@@ -378,7 +378,7 @@ export const posts: Domain = {
       );
       await db.query(
         `insert into library_document (id, slug, title, description, "pdfKey", official, "createdAt") values ($1, $1, $2, '', $1, true, '2099-01-01') on conflict do nothing`,
-        [at(`tie-${n}`), `Tie ${n}`],
+        [at(`tie-${n}`), `Tie ${n} ${member}`],
       );
     }
 

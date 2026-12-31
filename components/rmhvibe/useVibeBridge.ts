@@ -8,42 +8,10 @@
  */
 
 import { useCallback, useEffect, useRef } from 'react';
-import {
-  BRIDGE_TAG,
-  isBridgeRequest,
-  parseBridgeMessage,
-  toErrorCode,
-  validRequestId,
-  type BridgeFrameEvent,
-  type BridgeHostEvent,
-  type BridgeOp,
-  type BridgeResponse,
-  type HostEventName,
-  type HostKind,
-} from '@/lib/rmhvibe/bridge';
+import { BRIDGE_TAG, type HostEventName } from '@/lib/rmhvibe/bridge';
+import { attachVibeBridge, reply, type VibeBridgeHost } from '@/lib/rmhvibe/bridge-host';
 
-export interface VibeBridgeHost {
-  kind: HostKind;
-  handle(op: BridgeOp, args: unknown): Promise<unknown>;
-  /** `frame` is the iframe that sent the event: key anything you keep to it. */
-  onEvent?(event: BridgeFrameEvent, frame: HTMLIFrameElement): void;
-}
-
-const MAX_REQUESTS_PER_SECOND = 50;
-/** `store.*` is a network round trip to the KV endpoint, so a frame gets far fewer of them. */
-const MAX_STORE_REQUESTS_PER_SECOND = 10;
-/** Requests a frame may have waiting on the host at once. */
-const MAX_IN_FLIGHT = 64;
-
-function reply(frame: HTMLIFrameElement, msg: BridgeResponse | BridgeHostEvent): boolean {
-  try {
-    frame.contentWindow?.postMessage(msg, '*');
-    return true;
-  } catch {
-    /* the frame went away, or the message cannot be structured-cloned */
-    return false;
-  }
-}
+export type { VibeBridgeHost };
 
 export function useVibeBridge(
   frame: HTMLIFrameElement | null,
@@ -58,107 +26,7 @@ export function useVibeBridge(
 
   useEffect(() => {
     if (!frame) return;
-    let windowStart = 0;
-    let count = 0;
-    const overLimit = () => {
-      const now = Date.now();
-      if (now - windowStart >= 1000) {
-        windowStart = now;
-        count = 0;
-      }
-      return ++count > MAX_REQUESTS_PER_SECOND;
-    };
-    let inFlight = 0;
-    let storeWindowStart = 0;
-    let storeCount = 0;
-    const storeOverLimit = () => {
-      const now = Date.now();
-      if (now - storeWindowStart >= 1000) {
-        storeWindowStart = now;
-        storeCount = 0;
-      }
-      return ++storeCount > MAX_STORE_REQUESTS_PER_SECOND;
-    };
-    const hello = () =>
-      reply(frame, {
-        [BRIDGE_TAG]: 1,
-        event: 'hello',
-        data: {
-          host: hostRef.current.kind,
-        },
-      });
-
-    const onMessage = (e: MessageEvent) => {
-      if (!frame.contentWindow || e.source !== frame.contentWindow) return;
-      const raw = e.data as {
-        id?: unknown;
-        [BRIDGE_TAG]?: unknown;
-      } | null;
-      const rawId = raw && typeof raw === 'object' && raw[BRIDGE_TAG] === 1 && validRequestId(raw.id) ? raw.id : null;
-      const fail = (id: number, error: string) =>
-        reply(frame, {
-          [BRIDGE_TAG]: 1,
-          id,
-          ok: false,
-          error,
-        });
-
-      if (overLimit()) {
-        if (rawId !== null) fail(rawId, 'rate');
-        return;
-      }
-      const msg = parseBridgeMessage(e.data);
-      if (!msg) {
-        if (rawId !== null) fail(rawId, 'invalid');
-        return;
-      }
-      if (!isBridgeRequest(msg)) {
-        try {
-          hostRef.current.onEvent?.(msg, frame);
-        } catch {
-          /* a host callback must not break the bridge */
-        }
-        return;
-      }
-      if (msg.op.startsWith('store.') && storeOverLimit()) {
-        fail(msg.id, 'rate');
-        return;
-      }
-      if (inFlight >= MAX_IN_FLIGHT) {
-        fail(msg.id, 'rate');
-        return;
-      }
-      inFlight++;
-      Promise.resolve()
-        .then(() => hostRef.current.handle(msg.op, msg.args))
-        .then(
-          (result) => {
-            // A result that cannot be cloned must answer now, not after the page's 10 s timeout.
-            if (
-              !reply(frame, {
-                [BRIDGE_TAG]: 1,
-                id: msg.id,
-                ok: true,
-                result,
-              })
-            )
-              fail(msg.id, 'failed');
-          },
-          (err: unknown) => fail(msg.id, toErrorCode(err)),
-        )
-        .finally(() => {
-          inFlight--;
-        });
-    };
-
-    window.addEventListener('message', onMessage);
-    frame.addEventListener('load', hello);
-    // The frame has usually loaded already when it is attached.
-    hello();
-    return () => {
-      window.removeEventListener('message', onMessage);
-      frame.removeEventListener('load', hello);
-    };
+    return attachVibeBridge(frame, () => hostRef.current);
   }, [frame]);
 
   const post = useCallback((event: HostEventName, data: unknown) => {

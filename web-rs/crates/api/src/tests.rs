@@ -15,6 +15,8 @@ fn app() -> Arc<App> {
     Arc::new(App {
         read: db.clone(),
         db,
+        bus: crate::bus::Bus::new(None),
+        storage: crate::storage::Storage::folder(std::env::temp_dir().join("rmh-api-tests")),
         redis: None,
         cache: cache::Cache::new(None),
         limiter: limit::Limiter::new(None, Some("1")),
@@ -47,9 +49,13 @@ async fn ask(app: &Arc<App>, endpoint: &Endpoint, headers: &[(&'static str, &str
     let (path, query) = ("/api/viewer".to_owned(), String::new());
     let body = Full::new(Bytes::from(body.to_owned()));
     let method = endpoint.method.clone();
-    answer(app.clone(), endpoint, Asked { method, path, query, params: Vec::new(), headers: headers.into(), body })
-        .await
-        .unwrap()
+    answer(
+        app.clone(),
+        endpoint,
+        Asked { method, path, query, params: Vec::new(), headers: headers.into(), body, inner: false },
+    )
+    .await
+    .unwrap()
 }
 
 fn said(reply: &Reply) -> (u16, &str) {
@@ -168,6 +174,32 @@ fn one_endpoint_can_be_turned_off() {
     assert_eq!(names(""), ["GET", "POST"]);
     assert_eq!(names("/api/viewer, POST /api/settings/alt-text"), ["GET"]);
     assert!(names("/api/settings/alt-text,").is_empty());
+    assert_eq!(names(" post  /api/settings/alt-text "), ["GET"]);
+    assert!(names("GET /api/settings/alt-text,/api/settings/alt-text").is_empty());
+    for wrong in ["/api/settings/alt-txt", "DELETE /api/settings/alt-text", "all"] {
+        assert!(switched(endpoints::all(), wrong).is_err(), "{wrong}");
+    }
+}
+
+#[test]
+fn a_switch_is_off_however_somebody_says_no() {
+    assert!(["0", " false ", "OFF", "No"].into_iter().all(says_no));
+    assert!(!["", "1", "true", "on", "yes"].into_iter().any(says_no));
+}
+
+#[tokio::test]
+async fn only_a_page_of_ours_asks_without_being_counted() {
+    let app = app();
+    let once = endpoint(Method::GET, "/api/viewer", async |_, ()| Ok(Json(1)));
+    let once = once.for_whom(Who::Unasked).limit(Limit::new("once", 1.0, 60_000));
+    let ask = async |inner| {
+        let (path, query) = ("/api/viewer".to_owned(), String::new());
+        let (params, headers, body) = (Vec::new(), HeaderMap::new().into(), Empty::<Bytes>::new());
+        let asked = Asked { method: Method::GET, path, query, params, headers, body, inner };
+        answer(app.clone(), &once, asked).await.unwrap().status.as_u16()
+    };
+    assert_eq!([ask(true).await, ask(true).await, ask(false).await, ask(false).await], [200, 200, 200, 429]);
+    assert_eq!(ask(true).await, 200);
 }
 
 #[test]

@@ -41,7 +41,9 @@ const ENDPOINTS = sources.flatMap((name) =>
       /\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*"([^"]+)"/g,
     ),
   ].map(([, method, path]) => `${method} ${path}`),
-);
+)
+  // A stream never ends, so rust-api-streams.test.ts compares those.
+  .filter((name) => !name.endsWith("/stream"));
 const only = process.env.RUST_API;
 const cases = domains
   .flatMap((domain) => domain.cases)
@@ -340,6 +342,8 @@ describe.skipIf(!has)("the API in Rust", () => {
         const { rows } = await db().query(
           `select extract(epoch from "expiresAt" - now()) / 86400 as days from session where id = 'rust-turn'`,
         );
+        // Rust leaves the row of an ended session to Node, which also takes back what was granted under it.
+        if (then === "gone" && base === BASE_URL) continue;
         const days = rows[0] && Math.round(Number(rows[0].days));
         expect(days, `${base}: ${left} left`).toBe(
           {

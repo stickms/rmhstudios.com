@@ -1,5 +1,11 @@
 import { COUNT, ellipses, FAMILY, MOST, PARTS, ribbon, width } from './fibres';
-import { viewOf, type Set } from './sets';
+import type { Set } from './sets';
+import views from './views.json';
+
+export const viewOf = (set: Set): number[] => views[set];
+
+/** Where the middle of a set's space stands on the page of 1600 by 1000, for the stylesheet. */
+export const middleOf = (set: Set) => ({ '--x': String(views[set][8]), '--y': String(views[set][9]) });
 
 /** How far from its middle a sheet is drawn, in the units of a page of 1600 by 1000 (`DISC` in fibres.rs). */
 const DISC = 700;

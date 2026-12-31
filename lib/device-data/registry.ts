@@ -342,6 +342,13 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
     names: ['rmh:study:listen'],
     personal: false,
   },
+  // The reviewer's answers that have not reached the server (web-rs `browser/outbox.rs`): card ids and grades.
+  {
+    id: 'study-outbox',
+    kind: 'localstorage-prefix',
+    names: ['rmh:study:outbox'],
+    personal: false,
+  },
 
   // Sprint 12
   // s12-03 friend-ghosts

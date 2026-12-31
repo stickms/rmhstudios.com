@@ -37,8 +37,10 @@ opt-level = 2
 
 [profile.release]
 opt-level = 3
-lto = "thin"
-codegen-units = 1
+# Every core compiles, and nothing is optimised across crates: with one unit and "thin" the image build took 45 minutes. A page
+# is drawn in the same time (docs/web-rs.md, "What was measured").
+lto = "off"
+codegen-units = 16
 panic = "unwind" # one page that panics must not take the server down
 strip = "symbols"
 

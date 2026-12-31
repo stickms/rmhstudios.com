@@ -135,6 +135,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/communities/:slug/handover` | `DELETE` `GET` `POST` | `lib/communities/api/communities.$slug.handover.server.ts` |
 | `/api/communities/:slug/handover/respond` | `POST` | `lib/communities/api/communities.$slug.handover.respond.server.ts` |
 | `/api/communities/:slug/insights` | `GET` | `lib/communities/api/communities.$slug.insights.server.ts` |
+| `/api/communities/:slug/invite-preview` | `GET` | `lib/communities/api/communities.$slug.invite-preview.server.ts` |
 | `/api/communities/:slug/invites` | `GET` `POST` | `lib/communities/api/communities.$slug.invites.server.ts` |
 | `/api/communities/:slug/invites/:id` | `DELETE` | `lib/communities/api/communities.$slug.invites.$id.server.ts` |
 | `/api/communities/:slug/join` | `POST` | `lib/communities/api/communities.$slug.join.server.ts` |
@@ -168,6 +169,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/communities/:slug/settings` | `PATCH` | `lib/communities/api/communities.$slug.settings.server.ts` |
 | `/api/communities/:slug/sisters` | `PUT` | `lib/communities/api/communities.$slug.sisters.server.ts` |
 | `/api/communities/:slug/starboard` | `GET` | `lib/communities/api/communities.$slug.starboard.server.ts` |
+| `/api/communities/:slug/wiki` | `GET` | `lib/communities/api/communities.$slug.wiki.server.ts` |
 
 ## `/api/community-goals`
 

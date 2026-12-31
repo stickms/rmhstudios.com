@@ -74,12 +74,8 @@ ENV
 
 packages() {
   pnpm install --frozen-lockfile
-  # The checks under testing/e2e import Playwright, which the machine has and the repository does not install.
-  local own
-  own="$(dirname "$(readlink -f "$(command -v playwright || echo /opt/node22/lib/node_modules/playwright/cli.js)")")"
-  [ -e node_modules/playwright ] || ln -s "$own" node_modules/playwright
-  # The Firefox of the Playwright that the checks import, which may be a newer one than the machine's. It is there
-  # already after the first time.
+  # The checks under testing/e2e import the repository's Playwright, which drives only the Firefox made for it. A browser
+  # that is there already is not fetched again.
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD= PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node node_modules/playwright/cli.js install firefox
 }
 
@@ -125,7 +121,7 @@ ready() {
 serve_app() {
   stop app
   PORT=1$PORT WEB_RS=0 NITRO_CLUSTER_WORKERS=1 NODE_ENV=production LOG_LEVEL=error \
-    setsid nohup node server/web-cluster.mjs > "$LOGS/app.log" 2>&1 < /dev/null &
+    setsid nohup node server/web-cluster.mjs > "$LOGS/app.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/app.pid"
   ready "http://127.0.0.1:1$PORT/api/ready" app
 }
@@ -134,7 +130,7 @@ serve_rust() {
   stop rust
   WEB_RS_MEMBERS=1 WEB_RS_UNFINISHED=1 PORT=$PORT APP_PORT=1$PORT WEB_RS_CLIENT="$HOME_DIR/client" \
     WEB_RS_BUILD=.output/server/web-rs.json \
-    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null &
+    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/rust.pid"
   ready "http://127.0.0.1:$PORT/privacy" rust
 }
@@ -178,7 +174,8 @@ clippy_games() {
 }
 # shellcheck disable=SC2046
 game_tests() { (cd web-rs && CARGO_TARGET_DIR="$ROOT/web-rs/target/games" cargo test --locked $(every_game)); }
-rust_tests() { (cd web-rs && cargo test --locked); }
+# As CI does it: with a type for each element, the pages' tests alone are more than 16 GB.
+rust_tests() { (cd web-rs && RUSTFLAGS='--cfg erase_components' CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --locked -j 2); }
 
 # What Postgres is asked while Node answers one request. Statements it has kept in a cache do not show, so Redis and
 # the workers' memory are emptied first.
@@ -267,6 +264,7 @@ case "${1:-}" in
   e2e)
     browser=${2:?chromium or firefox} file=${3:?a file under testing/e2e}
     shift 3
+    export PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers"
     if [ "$browser" = firefox ]; then
       xvfb-run -a -s '-screen 0 1800x1100x24' node "testing/e2e/$file" --browser firefox "$@"
     else
