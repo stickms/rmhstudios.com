@@ -53,6 +53,7 @@ or there twice, Rust prepares none from then on.
 3. **Name it** in `endpoints/mod.rs`, a line for each file.
 4. **Write its cases** in `testing/integration/rust-api/<domain>.ts`.
 5. `bash scripts/web-rs/machine.sh api things` builds, serves and compares. A test fails for an endpoint without cases.
+   What is written and has no cases yet is named in `UNPROVEN` in `endpoints/mod.rs`, and stays Node's.
 6. `machine.sh check`, `pnpm check:consistency` on the staged files, commit, push.
 
 Leave Node's module where it is. A later change to either is a change to both.
@@ -82,7 +83,8 @@ until somebody writes it, in a commit of its own.
 The checks and their order are in `endpoint::answer` and nowhere else. An endpoint cannot skip one, so do not write any
 of them by hand. What a handler checks **itself** is yours to carry over, line by line: whose row it is, who may see it,
 who is blocked, what a community allows, `withRateLimit` or `checkRateLimit` inside the handler
-(`ctx.limiter.check(&limit, who)`), `isAdmin` (`ctx.is_admin()`).
+(`ctx.limiter.check(&limit, who)`; `withRateLimit` of `lib/rate-limit.ts` counts in the process alone, which is
+`check_here`), `isAdmin` (`ctx.is_admin()`).
 
 ### What it says
 
@@ -109,7 +111,8 @@ The body is compared byte for byte.
 - Times are `js::At`, `BIGINT` is `js::Big`, a `jsonb` column is `js::Json`, `DECIMAL` is text (`::text` in the query).
 - A division, an average or a score is an `f64`, written as JavaScript writes it. `Math.round` rounds a half up:
   `(x + 0.5).floor()`.
-- `text.length` and `.max(80)` count UTF-16 units: `js::len`, `js::head`. `\s` and `trim()` are `js::is_space`,
+- `text.length` counts UTF-16 units: `js::len`, `js::head`. **Zod counts characters** in `.min`, `.max` and `.length`:
+  `js::points`, which `valid::text` and `trimmed` use. So a `.slice(0, 500)` behind a `.max(500)` does cut: `js::stored`. `\s` and `trim()` are `js::is_space`,
   `js::trim`. `Number(text)` is `js::number`. `new Date(text)` is `At::parse`.
 - `localeCompare` sorts as ICU does. Let the database sort: `order by title collate "en-x-icu"`.
 - What the code takes from a TypeScript catalogue (shop items, games, badges) comes with the build: a field of `api` in
@@ -139,6 +142,9 @@ refused.
 - **Never a time limit on a query itself.** A query dropped halfway still runs. `crate::in_time(patience, work)` gives the
   work a task of its own, which ends by itself and leaves its answer in the cache.
 - A column `with time zone` (the exchange's, `signal_forge_player."updatedAt"`) is given a `db::Moment(at)`, and every other an `At`.
+- An `upsert` of only the fields that were said is `db::Upsert`.
+- A row that Node changes or deletes with `update` or `delete` must be there: `tx.must(…)` with `returning`. With `tx.all`
+  two presses at once both take one off a count. The comparison sends every write twice at once and looks at the rows.
 - Independent reads go at once: `tokio::try_join!`. Never one query for each row.
 
 ### The cache
@@ -195,10 +201,10 @@ plan for a statement after five runs. Give such rows different moments, or say `
 | `visible.rs`, `cursor.rs`      | Who may read a post, whom a viewer has hidden. Where a page of a list ends                   |
 | `fuzzy.rs`                     | Finding a thing by roughly its name, with the scores of `lib/search/score.ts`                |
 | `chats.rs`                     | Who may read a conversation, and what is said of it in a list                                |
+| `restrictions.rs`              | A member's timeouts: what every write that one can gate asks first                           |
 | `metrics.rs`                   | What the admin performance page shows, as the process `web-rs`                               |
 
-Not there yet: mail,
-jobs for the queue, notifications, the developer API's wrapper. Whoever needs one first writes it as strict as Node's, in
+Not there yet: jobs for the queue, the developer API's wrapper. Whoever needs one first writes it as strict as Node's, in
 a commit of its own, and tells the others.
 
 ### A stream
@@ -250,6 +256,63 @@ Already there for what is asked of others: `unfurl` (a page's metadata, its icon
 a body cut at a number of bytes, and the unfurler), `steam` (every form of an id, the Web API, custom names) and
 `discord` (an Activity's token within its budget, who is in an instance, the code exchange).
 
+## How an endpoint pays, notifies and counts
+
+The same rows and the same words as the TypeScript, so an endpoint that does one of these need not stay Node's for it.
+Do not write a second one: what is missing belongs in these files.
+
+| TypeScript                                             | Rust (`site_api`, `crates/api/src/`)                       |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| `awardCoins`                                           | `coins::award`                                             |
+| `creditCoins`, `debitCoins`, `transferCoins` with `tx` | `coins::credit`, `debit`, `transfer`                       |
+| the same without `tx`, `onlyIfBalanceBelow`            | `coins::credit_now`, `debit_now`, `transfer_now`, `top_up` |
+| `createNotification`, `removeNotification`, `dispatch` | `notify::create`, `remove`, `dispatch`                     |
+| `adjustNotifUnread`, `invalidateNotificationPrefs`     | `notify::adjust_unread`, `forget_preferences`              |
+| `sendEmail`, `sendEmailBatch`, `sendOnce`              | `mail::send`, `send_batch`, `send_once`                    |
+| `emitWebhookEvent`, `deliverToEndpoint`                | `webhooks::emit`, `deliver_to`                             |
+| `feedEventBus.publish`, the other buses                | `ctx.bus.publish("feed", &format!("user:{id}"), &event)`   |
+
+### Coins
+
+```rust
+let tx = ctx.db.begin().await?;
+match coins::debit(&tx, &me.id, price, Move::new(Kind::Purchase).note("A hat").about("shop", &item)).await {
+    Ok(paid) if !paid.replayed => { /* the rest of the purchase, in `tx` */ }
+    Ok(_) => {}
+    Err(coins::Error::Insufficient { .. }) => return Err(Reply::error(400, "Not enough coins").into()),
+    Err(error) => return Err(error.into()),
+}
+tx.commit().await?;
+```
+
+The guards are inside: the recovery hold, the member's stake limits and monthly budget, and the refusals Node throws for
+them. A balance never goes below zero, and a key pays once. **After an error the transaction cannot be committed.** A key
+that another request took while yours ran is such an error inside your own transaction, as in Node; `is_unique_violation`
+tells it.
+
+### Notifications
+
+Call them **after `commit`**: they never fail what they tell of, and take the `App`.
+
+```rust
+notify::create(&ctx.app, &Notice {
+    actor: Some(&me.id),
+    entity: Some(("rmhark", &post_id)),
+    preview: Preview::Text(&text),
+    link: Some(&link),
+    dedupe_unread: true,
+    ..Notice::new(&author, Type::Like)
+})
+.await;
+// A notice of the site's own, said in the reader's language: `notice('gift-coins', { amount })`.
+let preview = Preview::key("gift-coins", vec![("amount", amount.into())]);
+```
+
+Blocks, muted conversations, the settings grid, quiet hours, deduplication and the unread counter are inside, and so is web push (`push.rs`). Where
+TypeScript writes `db.notification.create` itself inside a transaction, write that insert yourself in yours.
+
+`testing/integration/rust-effects.test.ts` compares all of this with the TypeScript, case by case; add yours there.
+
 ### The crates
 
 Chosen for how long they take to build, what they hold in memory, and whether somebody looks after them.
@@ -262,8 +325,11 @@ Chosen for how long they take to build, what they hold in memory, and whether so
 - **`unicode-normalization`** and **`url`** take a name apart and check an address as JavaScript does. The driver and
   Leptos bring both anyway.
 - **`ryu-js`** writes a number as JavaScript does. **`getrandom`** is the system's randomness.
-- No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS: the database and Redis are
-  on the container's own network, and an address that asks for TLS turns the API off.
+- **`libm`** is the logarithm JavaScript has, to the last bit: the system's differs now and then, which reorders a ranking.
+- **`hyper-rustls`** with **`ring`** for requests to other sites (`outbound.rs`), with the public roots built in. `ring`
+  also signs and seals web push.
+- No web framework: `hyper` is there, and `endpoint.rs` is what one would be used for. No TLS to the database or Redis:
+  they are on the container's own network, and an address that asks for TLS turns the API off.
 
 ## What it brings
 

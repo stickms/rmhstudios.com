@@ -74,9 +74,13 @@ ENV
 
 packages() {
   pnpm install --frozen-lockfile
-  # The checks under testing/e2e import the repository's Playwright, which drives only the Firefox made for it. A browser
-  # that is there already is not fetched again.
-  PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node node_modules/playwright/cli.js install firefox
+  # The checks under testing/e2e import Playwright, which the machine has and the repository does not install.
+  local own
+  own="$(dirname "$(readlink -f "$(command -v playwright || echo /opt/node22/lib/node_modules/playwright/cli.js)")")"
+  [ -e node_modules/playwright ] || ln -s "$own" node_modules/playwright
+  # The Firefox of the Playwright that the checks import, which may be a newer one than the machine's. It is there
+  # already after the first time.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD= PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers" node node_modules/playwright/cli.js install firefox
 }
 
 services() {
