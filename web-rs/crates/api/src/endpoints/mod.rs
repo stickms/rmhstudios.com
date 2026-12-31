@@ -12,7 +12,6 @@ mod communities_mod;
 mod community_guard;
 mod census;
 mod challenge;
-mod communities;
 mod community_goals;
 mod community_pages;
 mod context_notes;
@@ -62,7 +61,6 @@ pub fn all() -> Vec<Endpoint> {
         communities_mod::endpoints(),
         census::endpoints(),
         challenge::endpoints(),
-        communities::endpoints(),
         community_pages::endpoints(),
         context_notes::endpoints(),
         community_goals::endpoints(),
