@@ -91,7 +91,7 @@ pub fn encode(bytes: &[u8], width: u32, height: u32, fit: Fit, alpha: bool) -> O
     }
     let image = open(bytes)?;
     let image = match fit {
-        Fit::Cover => image.resize_to_fill(width, height, FilterType::Lanczos3),
+        Fit::Cover => cover(&image, width, height),
         Fit::Contain if image.width() <= width && image.height() <= height => image,
         Fit::Contain => image.resize(width, height, FilterType::Lanczos3),
     };
@@ -111,6 +111,86 @@ pub fn encode(bytes: &[u8], width: u32, height: u32, fit: Fit, alpha: bool) -> O
         data_uri("image/jpeg", &out)
     };
     Some(Picture { src, width: f64::from(width), height: f64::from(height) })
+}
+
+/// Scaled to cover the box, and cut where the eye would look first: sharp's `attention` (libvips's smartcrop), which
+/// scores edges, skin and strong colour in a small copy and centres the box on the best place.
+pub(crate) fn cover(image: &DynamicImage, width: u32, height: u32) -> DynamicImage {
+    let scale = (f64::from(width) / f64::from(image.width())).max(f64::from(height) / f64::from(image.height()));
+    let sized = |side: u32, least: u32| ((f64::from(side) * scale).round() as u32).max(least);
+    let whole = image.resize_exact(sized(image.width(), width), sized(image.height(), height), FilterType::Lanczos3);
+    if whole.width() == width && whole.height() == height {
+        return whole;
+    }
+    let (x, y) = attention(&whole);
+    let at = |point: f64, side: u32, of: u32| ((point - f64::from(side) / 2.0).max(0.0) as u32).min(of - side);
+    whole.crop_imm(at(x, width, whole.width()), at(y, height, whole.height()), width, height)
+}
+
+/// The point of most interest, in the picture's own pixels.
+fn attention(image: &DynamicImage) -> (f64, f64) {
+    const N: usize = 32;
+    let small = image.resize_exact(N as u32, N as u32, FilterType::Triangle).to_rgb8();
+    let linear = |c: u8| {
+        let c = f64::from(c) / 255.0;
+        if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+    };
+    let xyz: Vec<[f64; 3]> = small
+        .pixels()
+        .map(|p| {
+            let [r, g, b] = p.0.map(linear);
+            [
+                100.0 * (0.4124 * r + 0.3576 * g + 0.1805 * b),
+                100.0 * (0.2126 * r + 0.7152 * g + 0.0722 * b),
+                100.0 * (0.0193 * r + 0.1192 * g + 0.9505 * b),
+            ]
+        })
+        .collect();
+    let light = |x: usize, y: usize| xyz[y * N + x][1];
+    let mut score = vec![0.0f64; N * N];
+    for y in 0..N {
+        for x in 0..N {
+            let [cx, cy, cz] = xyz[y * N + x];
+            if cy <= 5.0 {
+                continue;
+            }
+            let around = light(x.saturating_sub(1), y)
+                + light((x + 1).min(N - 1), y)
+                + light(x, y.saturating_sub(1))
+                + light(x, (y + 1).min(N - 1));
+            let edge = (4.0 * cy - around).abs() * 5.0;
+            let long = (cx * cx + cy * cy + cz * cz).sqrt().max(1e-6);
+            let away = ((cx / long - 0.78).powi(2) + (cy / long - 0.57).powi(2) + (cz / long - 0.44).powi(2)).sqrt();
+            let skin = (100.0 - 100.0 * away).max(0.0);
+            // CIELAB's `a`, how far from grey towards red.
+            let f = |t: f64| if t > 0.008856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 };
+            let colour = 500.0 * (f(cx / 95.047) - f(cy / 100.0));
+            score[y * N + x] = edge + skin + colour;
+        }
+    }
+    // Blurred, so that one bright speck does not win over a face.
+    let weights: Vec<f64> = (-6i32..=6).map(|d| (-f64::from(d * d) / 18.0).exp()).collect();
+    let blur = |from: &[f64], across: bool| -> Vec<f64> {
+        (0..N * N)
+            .map(|i| {
+                let (x, y) = ((i % N) as i32, (i / N) as i32);
+                weights
+                    .iter()
+                    .enumerate()
+                    .map(|(k, weight)| {
+                        let d = k as i32 - 6;
+                        let (x, y) = if across { (x + d, y) } else { (x, y + d) };
+                        let clamp = |v: i32| v.clamp(0, N as i32 - 1) as usize;
+                        from[clamp(y) * N + clamp(x)] * weight
+                    })
+                    .sum()
+            })
+            .collect()
+    };
+    let blurred = blur(&blur(&score, true), false);
+    let best = (0..N * N).fold(0, |best, i| if blurred[i] > blurred[best] { i } else { best });
+    let back = |cell: usize, side: u32| (cell as f64 + 0.5) / N as f64 * f64::from(side);
+    (back(best % N, image.width()), back(best / N, image.height()))
 }
 
 /// `loadOgImage`.

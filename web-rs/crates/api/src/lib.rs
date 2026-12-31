@@ -269,10 +269,7 @@ impl Api {
             redis,
             build,
         };
-        let endpoints = switched(
-            endpoints::all().into_iter().chain(more).collect(),
-            &std::env::var("WEB_RS_API_OFF").unwrap_or_default(),
-        )?;
+        let endpoints = switched(joined(endpoints::all(), more), &std::env::var("WEB_RS_API_OFF").unwrap_or_default())?;
         let mut headers = vec![
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
             (header::REFERRER_POLICY, "strict-origin-when-cross-origin"),
@@ -431,6 +428,19 @@ impl Api {
             }
         }
     }
+}
+
+/// The API's own endpoints and those of another crate (`more`). One that both have is the API's own: two crates that
+/// came to the same address by two ways must not take the whole API down.
+fn joined(mut all: Vec<Endpoint>, more: Vec<Endpoint>) -> Vec<Endpoint> {
+    for endpoint in more {
+        if all.iter().any(|own| own.path == endpoint.path && own.method == endpoint.method) {
+            eprintln!("[api] {} {} is the API's own too, which answers it", endpoint.method, endpoint.path);
+        } else {
+            all.push(endpoint);
+        }
+    }
+    all
 }
 
 /// The endpoints without those that `off` names. An endpoint that is declared wrongly, or a name nothing has, is an

@@ -2619,11 +2619,13 @@ dependencies = [
  "image",
  "serde",
  "serde_json",
+ "sha1",
  "site-api",
  "site-ui",
  "takumi",
  "tokio",
  "tokio-postgres",
+ "url",
 ]
 
 [[package]]

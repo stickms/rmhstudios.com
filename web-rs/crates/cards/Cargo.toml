@@ -15,8 +15,10 @@ http = "1"
 takumi = { version = "=2.24.1", default-features = false, features = ["raster-backend", "from-html", "woff2", "svg-source", "font-face", "png", "jpeg"] }
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 site-ui = { path = "../ui" }
+url = "2"
 serde.workspace = true
 serde_json.workspace = true
+sha1 = "0.11"
 tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
 tokio-postgres = "0.7"
 
