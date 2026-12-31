@@ -252,7 +252,12 @@ fn drive(deps: &Deps, driver: &SetupHostDriver, act: &Value) -> Value {
         "start" => driver.start(),
         "input" => {
             let kind = if get::<String>(act, "kind") == "draft" { SetupInputKind::Draft } else { SetupInputKind::Vote };
-            driver.input(&get::<String>(act, "from"), kind, &get::<String>(act, "stepId"), &get::<String>(act, "value"));
+            driver.input(
+                &get::<String>(act, "from"),
+                kind,
+                &get::<String>(act, "stepId"),
+                &get::<String>(act, "value"),
+            );
         }
         "presence" => driver.presence(&get::<Vec<String>>(act, "connected")),
         "advance" => {
@@ -512,7 +517,8 @@ fn every_state_is_the_typescript_rules() {
 /// The bundles the Lua specs apply are what `resolve_ruleset` gives.
 #[test]
 fn every_ruleset_resolves_as_the_fixture_says() {
-    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../features/balatro/engine/mp/__fixtures__/rulesets-resolved.json");
+    let file =
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../../../features/balatro/engine/mp/__fixtures__/rulesets-resolved.json");
     let fixture = Value::parse(&std::fs::read_to_string(file).unwrap()).unwrap();
     let advanced: Vec<String> = advanced_layers().map(str::to_owned).collect();
     let mut cases: Vec<(String, LobbyOptions, bool)> = Vec::new();

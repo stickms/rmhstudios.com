@@ -16,8 +16,8 @@ use super::score::{compare_scores, max_score, parse_score, sum_scores};
 use super::teams::{assign_teams, other_team, team_card_targets};
 use crate::mp::rng::{Rng, hash_string, random_seed_string, rng_seed};
 use crate::mp::types::{
-    BlindSlot, GameEvent, Id, Pairing, PendingDeath, RefCheckpoint, RefInput, RefMsg, RefOutput, RefPlayer, RefPresence, RefStep,
-    StartedMatch, Team, TeamAB, TeamLives, TeamPending, TeamScores, VoteKind, Votes,
+    BlindSlot, GameEvent, Id, Pairing, PendingDeath, RefCheckpoint, RefInput, RefMsg, RefOutput, RefPlayer,
+    RefPresence, RefStep, StartedMatch, Team, TeamAB, TeamLives, TeamPending, TeamScores, VoteKind, Votes,
 };
 use crate::mp::value::Record;
 
@@ -815,9 +815,11 @@ impl<'a> Ctx<'a> {
 
     /// Every pending death has heard from every other alive player.
     fn pending_complete(&self, alive: &[Id]) -> bool {
-        self.s.cp.pending.iter().all(|d| {
-            alive.iter().all(|id| *id == d.player_id || self.result_of(id, &d.blind_key).is_some())
-        })
+        self.s
+            .cp
+            .pending
+            .iter()
+            .all(|d| alive.iter().all(|id| *id == d.player_id || self.result_of(id, &d.blind_key).is_some()))
     }
 
     fn finish_with_places(&mut self) {
@@ -966,11 +968,7 @@ impl<'a> Ctx<'a> {
             .iter()
             .filter_map(|id| {
                 let p = self.p(id)?;
-                Some(OtherSide {
-                    result: self.result_of(id, &tp.blind_key),
-                    lives: p.lives,
-                    left: p.forfeited == 1,
-                })
+                Some(OtherSide { result: self.result_of(id, &tp.blind_key), lives: p.lives, left: p.forfeited == 1 })
             })
             .collect();
         match decide_team_pending(&other) {

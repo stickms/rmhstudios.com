@@ -46,11 +46,8 @@ pub fn royale_targets(entries: &[Scored]) -> Record<Id> {
     for e in entries {
         // The last of a repeated id, as in a `Map`.
         let i = ranked.iter().rposition(|r| r.id == e.id).unwrap_or(0);
-        let neighbour = if losers.contains(&e.id) {
-            ranked.get(i + 1)
-        } else {
-            i.checked_sub(1).and_then(|i| ranked.get(i))
-        };
+        let neighbour =
+            if losers.contains(&e.id) { ranked.get(i + 1) } else { i.checked_sub(1).and_then(|i| ranked.get(i)) };
         out.insert(e.id.clone(), neighbour.map_or_else(String::new, |n| n.id.clone()));
     }
     out

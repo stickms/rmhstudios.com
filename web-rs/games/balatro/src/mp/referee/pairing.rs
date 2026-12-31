@@ -153,8 +153,8 @@ pub fn compute_pairing(input: &PairingInput, rng: &mut Rng) -> PairingResult {
         if odd {
             slots.push(None);
         }
-        found = search_matching(&slots, &used, last_bye.filter(|_| odd))
-            .or_else(|| search_matching(&slots, &used, None));
+        found =
+            search_matching(&slots, &used, last_bye.filter(|_| odd)).or_else(|| search_matching(&slots, &used, None));
         candidates.extend(found.iter());
     }
     if candidates.is_empty() {

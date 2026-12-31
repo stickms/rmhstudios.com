@@ -6,7 +6,9 @@ use std::rc::{Rc, Weak};
 
 use serde::Serialize;
 
-use super::draft::{DraftInput, DraftOpen, DraftState, DraftStep, draft_candidates, draft_step, draft_view, open_draft};
+use super::draft::{
+    DraftInput, DraftOpen, DraftState, DraftStep, draft_candidates, draft_step, draft_view, open_draft,
+};
 use super::votes::{
     TRAP_OPTIONS, VoteInput, VoteOpen, VoteState, VoteStep, open_vote, ruleset_vote_options, setup_plan,
     trap_vote_applies, vote_step, vote_view,

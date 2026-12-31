@@ -105,7 +105,7 @@ pub struct DraftOpen {
 
 pub fn open_draft(o: &DraftOpen) -> DraftState {
     let mut rng = Rng::from_seed(o.rng_state);
-    let max_stake = o.max_stake.unwrap_or(MAX_STAKE).floor().min(MAX_STAKE).max(1.0) as i64;
+    let max_stake = o.max_stake.unwrap_or(MAX_STAKE).floor().clamp(1.0, MAX_STAKE) as i64;
     let mut unique: Vec<&String> = Vec::new();
     for c in &o.candidates {
         if !unique.contains(&c) {
@@ -221,7 +221,7 @@ pub fn draft_step(state: &DraftState, input: &DraftInput) -> DraftStep {
         }
     }
     let view = draft_view(&s, at);
-    let wake_at = (s.phase == SetupPhase::Voting).then(|| s.turn_started_at + TURN_MS);
+    let wake_at = (s.phase == SetupPhase::Voting).then_some(s.turn_started_at + TURN_MS);
     let result = s.result.clone();
     DraftStep { state: s, view, wake_at, result }
 }

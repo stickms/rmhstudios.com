@@ -56,7 +56,7 @@ pub struct VoteStep {
 
 pub fn clamp_window(ms: Option<f64>) -> f64 {
     let v = ms.filter(|v| v.is_finite()).unwrap_or(DEFAULT_WINDOW_MS);
-    (v + 0.5).floor().min(MAX_WINDOW_MS).max(MIN_WINDOW_MS)
+    (v + 0.5).floor().clamp(MIN_WINDOW_MS, MAX_WINDOW_MS)
 }
 
 #[derive(Clone, Debug, Deserialize)]
