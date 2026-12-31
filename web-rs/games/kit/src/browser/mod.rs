@@ -54,6 +54,8 @@ struct Stage<G: Game> {
     frame: RefCell<Option<Closure<dyn FnMut()>>>,
     canvas: canvas::Place,
     hands: RefCell<Hands>,
+    /// The key now going round was held back from scrolling the page, and by nothing else.
+    held_back: Cell<bool>,
     hub: Option<Hub>,
     line: RefCell<Option<Box<dyn Line>>>,
 }
@@ -90,6 +92,7 @@ pub fn run<G: Game>() {
         frame: RefCell::default(),
         canvas: canvas::Place::default(),
         hands: RefCell::default(),
+        held_back: Cell::new(false),
         hub,
         line: RefCell::default(),
     });
@@ -274,6 +277,7 @@ impl<G: Game> Stage<G> {
             let code = key.code();
             // The page would scroll.
             if stage.game.borrow().playing() && (code.starts_with("Arrow") || code == "Space" && !on_control(&event)) {
+                stage.held_back.set(!event.default_prevented());
                 event.prevent_default();
             }
             let mut hands = stage.hands.borrow_mut();
@@ -365,7 +369,9 @@ impl<G: Game> Stage<G> {
     }
 
     fn pressed(self: &Rc<Self>, event: &KeyboardEvent) {
-        if event.default_prevented() || event.meta_key() || event.ctrl_key() || event.alt_key() {
+        // Held back above only so as not to scroll, it is still the game's to hear.
+        let handled = event.default_prevented() && !self.held_back.replace(false);
+        if handled || event.meta_key() || event.ctrl_key() || event.alt_key() {
             return;
         }
         let dialog = self.dialog.borrow().is_some();

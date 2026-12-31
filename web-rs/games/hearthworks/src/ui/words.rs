@@ -103,7 +103,7 @@ pub fn tax_effect(rate: i64) -> &'static str {
 }
 
 /// What a milestone opens: `zone:workshop`, `utility:pump`.
-pub fn unlock_name<'a>(unlock: &'a str) -> &'a str {
+pub fn unlock_name(unlock: &str) -> &str {
     match unlock.split_once(':') {
         Some(("zone", word)) => ZoneId::of(word).map_or(unlock, |zone| zone_name(zone)),
         Some(("utility", word)) => UtilityId::of(word).map_or(unlock, |kind| utility_name(kind)),
