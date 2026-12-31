@@ -9,6 +9,7 @@ use hearthworks::play::combat_input::Trigger;
 use hearthworks::play::runtime::{Runtime, camera_relative_move};
 use hearthworks::play::store::{Store, Tool, ViewKind};
 use hearthworks::play::{avatar, city_input, tools};
+use hearthworks::scene::mesh;
 use serde_json::Value;
 
 const NEAR: f64 = 1e-9;
@@ -74,6 +75,28 @@ fn as_the_typescript_has_it() {
         let at = format!("line {}", line + 1);
         match kind.as_str() {
             "town" => towns.push(serde_json::from_value(c["world"].clone()).unwrap()),
+            "mesh" => {
+                let world = &towns[i(&c["town"]) as usize];
+                let mesh = match c["which"].as_str().unwrap() {
+                    "terrain" => mesh::terrain(world),
+                    "roads" => mesh::roads(world),
+                    _ => mesh::zones(world),
+                };
+                // The TypeScript's are 32-bit, and written to five places.
+                let same = |got: &[[f64; 3]], wanted: &Value| {
+                    let wanted: Vec<f64> = wanted.as_array().unwrap().iter().map(f).collect();
+                    let got: Vec<f64> = got.concat();
+                    assert_eq!(got.len(), wanted.len(), "{at}");
+                    for (got, wanted) in got.iter().zip(wanted) {
+                        assert!((got - wanted).abs() < 2e-5, "{at}: {got} is not {wanted}");
+                    }
+                };
+                same(&mesh.positions, &c["positions"]);
+                same(&mesh.normals, &c["normals"]);
+                same(&mesh.colors, &c["colors"]);
+                let indices: Vec<i64> = c["indices"].as_array().unwrap().iter().map(i).collect();
+                assert_eq!(mesh.indices.iter().map(|&n| i64::from(n)).collect::<Vec<_>>(), indices, "{at}");
+            }
             "camera" => {
                 let progress = f(&c["progress"]);
                 let target: ViewKind = serde_json::from_value(c["target"].clone()).unwrap();
@@ -146,5 +169,5 @@ fn as_the_typescript_has_it() {
         }
     }
     let kinds: Vec<_> = seen.keys().map(String::as_str).collect();
-    assert_eq!(kinds, ["camera", "drag", "fire", "relative", "sums", "tool", "town", "walk"]);
+    assert_eq!(kinds, ["camera", "drag", "fire", "mesh", "relative", "sums", "tool", "town", "walk"]);
 }

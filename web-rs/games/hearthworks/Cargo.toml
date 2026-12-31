@@ -9,6 +9,7 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+gl = { path = "../gl" }
 kit = { path = "../kit" }
 maud.workspace = true
 # The sums the TypeScript engine's `Math.atan2` and `Math.sin` make (fdlibm), on every machine.

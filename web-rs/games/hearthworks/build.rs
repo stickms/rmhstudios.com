@@ -12,6 +12,9 @@ mod tables;
 fn main() {
     build::<Map<[Text; 2]>>("icons");
     build::<Map<Text>>("art");
+    build::<Map<Text>>("palette");
+    build::<Map<List<tables::Part>>>("models");
+    build::<List<tables::Look>>("looks");
     build::<List<tables::Building>>("buildings");
     build::<List<tables::Crop>>("crops");
     build::<List<tables::Item>>("items");

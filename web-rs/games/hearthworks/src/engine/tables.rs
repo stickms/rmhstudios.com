@@ -148,3 +148,38 @@ pub struct Skin {
     pub price: i64,
     pub source: Option<Text>,
 }
+
+/// One solid of a model: `box`, `cylinder`, `cone` or `sphere`, its full extents and its middle, in tiles.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Part {
+    pub shape: Text,
+    pub size: [f64; 3],
+    pub pos: [f64; 3],
+    pub color: Text,
+    #[serde(default)]
+    pub rot_y: f64,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Hat {
+    pub kind: Text,
+    pub color: Text,
+}
+
+/// The stand-in figure of a skin.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Look {
+    pub id: Text,
+    pub suit: Text,
+    pub trim: Text,
+    pub skin: Text,
+    #[serde(default)]
+    pub hat: Option<Hat>,
+    #[serde(default)]
+    pub prop: Option<Text>,
+    pub build: f64,
+    pub height: f64,
+}

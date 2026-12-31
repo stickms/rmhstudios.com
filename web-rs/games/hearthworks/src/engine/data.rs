@@ -1,6 +1,6 @@
 //! The tables themselves (`data/*.json`, written from the TypeScript by `pnpm games:tables`), by id.
 
-use kit::data::{List, Text};
+use kit::data::{List, Map, Text};
 use kit::table;
 
 use super::ids::*;
@@ -17,6 +17,11 @@ pub static UTILITIES: List<Utility> = table!("utilities");
 pub static EVENTS: List<CityEvent> = table!("events");
 pub static MILESTONES: List<Milestone> = table!("milestones");
 pub static SKINS: List<Skin> = table!("skins");
+/// The colours, by the names the models use (`art/palette.ts`).
+pub static PALETTE: Map<Text> = table!("palette");
+pub static MODELS: Map<List<Part>> = table!("models");
+/// In the order of the skins.
+pub static LOOKS: List<Look> = table!("looks");
 
 macro_rules! by_id {
     ($($id:ident => $table:ident: $def:ident),+) => {$(

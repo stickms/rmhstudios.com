@@ -3,18 +3,14 @@
  * written to `data/<name>.json`. A list keeps the order of the TypeScript's ids: the Rust enums count the same way.
  * The menu's drawings and the icons are what React draws, as markup.
  */
-import { createElement, type FunctionComponent } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import * as lucide from "lucide-react";
-import {
-  MenuBackdrop,
-  MenuFront,
-  MenuStage,
-} from "@/features/hearthworks/ui/MenuArt";
-import {
-  BUILDINGS,
-  BUILDING_IDS,
-} from "@/features/hearthworks/engine/content/buildings";
+import { createElement, type FunctionComponent } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as lucide from 'lucide-react';
+import { MenuBackdrop, MenuFront, MenuStage } from '@/features/hearthworks/ui/MenuArt';
+import { PROCEDURAL_MODELS } from '@/features/hearthworks/engine/art/models';
+import { PALETTE } from '@/features/hearthworks/engine/art/palette';
+import { SKIN_LOOKS } from '@/features/hearthworks/engine/skins/looks';
+import { BUILDINGS, BUILDING_IDS } from '@/features/hearthworks/engine/content/buildings';
 import {
   CITY_EVENTS,
   CITY_EVENT_IDS,
@@ -23,20 +19,14 @@ import {
   UTILITY_IDS,
   ZONES,
   ZONE_IDS,
-} from "@/features/hearthworks/engine/content/city";
-import { CROPS, CROP_IDS } from "@/features/hearthworks/engine/content/crops";
-import { ITEMS, ITEM_IDS } from "@/features/hearthworks/engine/content/items";
-import { RECIPES } from "@/features/hearthworks/engine/content/recipes";
-import {
-  OFFICERS,
-  OFFICER_KINDS,
-  WEAPONS,
-  WEAPON_IDS,
-} from "@/features/hearthworks/engine/content/weapons";
-import { SKINS, SKIN_IDS } from "@/features/hearthworks/engine/skins/catalog";
+} from '@/features/hearthworks/engine/content/city';
+import { CROPS, CROP_IDS } from '@/features/hearthworks/engine/content/crops';
+import { ITEMS, ITEM_IDS } from '@/features/hearthworks/engine/content/items';
+import { RECIPES } from '@/features/hearthworks/engine/content/recipes';
+import { OFFICERS, OFFICER_KINDS, WEAPONS, WEAPON_IDS } from '@/features/hearthworks/engine/content/weapons';
+import { SKINS, SKIN_IDS } from '@/features/hearthworks/engine/skins/catalog';
 
-const listed = <K extends string>(ids: readonly K[], of: Record<K, object>) =>
-  ids.map((id) => ({ id, ...of[id] }));
+const listed = <K extends string>(ids: readonly K[], of: Record<K, object>) => ids.map((id) => ({ id, ...of[id] }));
 const pairs = (of: Partial<Record<string, number>>) => Object.entries(of);
 
 const draw = (of: FunctionComponent) => renderToStaticMarkup(createElement(of));
@@ -58,6 +48,9 @@ const icons = Object.fromEntries(
 
 export default {
   icons,
+  palette: PALETTE,
+  models: Object.fromEntries(Object.entries(PROCEDURAL_MODELS).map(([id, spec]) => [id, spec.parts])),
+  looks: SKIN_IDS.map((id) => ({ id, ...SKIN_LOOKS[id] })),
   art: {
     backdrop: draw(MenuBackdrop),
     stage: draw(MenuStage),
