@@ -203,7 +203,7 @@ sign-in page. Sizes: S under 8,000 lines, M to 15,000, L to 30,000, XL over.
 
 | Order | Page                                         | Lines   | Load     | Size | What is particular                                                             |
 | ----- | -------------------------------------------- | ------- | -------- | ---- | ------------------------------------------------------------------------------ |
-| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | The first with a canvas; already an island                                     |
+| 1     | `/vega`                                      | 6,800   | 226 KB   | S    | Moved: 117 KB, the first with a canvas                                         |
 | 2     | `/keelsong`                                  | 5,000   | 345 KB   | S    | Makes `games/gl`. Already an island                                            |
 | 3     | `/gabriels-horn`                             | 9,100   | 520 KB   | M    | The first on the hub                                                           |
 | 4     | `/house-always-wins`                         | 8,600   | 503 KB   | M    | 2D canvas                                                                      |
