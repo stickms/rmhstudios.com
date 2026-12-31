@@ -2,7 +2,9 @@
 
 use crate::endpoint::Endpoint;
 
+mod bookmarks;
 mod builds;
+mod calls;
 mod communities;
 mod creations;
 mod creator;
@@ -35,7 +37,9 @@ mod waiting;
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
     [
+        bookmarks::endpoints(),
         builds::endpoints(),
+        calls::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
         creator::endpoints(),

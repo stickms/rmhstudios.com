@@ -20,32 +20,26 @@ use crate::restrictions;
 use crate::valid::{No, array, boolean, integer, object, trimmed};
 
 pub fn endpoints() -> Vec<Endpoint> {
-    const COMMENTS: &str = "/api/rmhtube/timed-comments";
-    const TRACKS: &str = "/api/rmhtube/commentary";
-    const LATER: &str = "/api/rmhtube/watch-later";
-    const STATS: &str = "/api/rmhtube/stats";
-    const SUBSCRIBE: &str = "/api/rmhtube/subscribe/$channelId";
-    const RSVP: &str = "/api/rmhtube/parties/$roomId/rsvp";
     vec![
-        endpoint(Method::GET, COMMENTS, comments).limit(READ),
-        endpoint(Method::POST, COMMENTS, comment).limit(WRITE),
-        endpoint(Method::DELETE, COMMENTS, uncomment).limit(WRITE),
-        endpoint(Method::GET, TRACKS, tracks).limit(READ),
-        endpoint(Method::POST, TRACKS, record).limit(WRITE),
+        endpoint(Method::GET, "/api/rmhtube/timed-comments", comments).limit(READ),
+        endpoint(Method::POST, "/api/rmhtube/timed-comments", comment).limit(WRITE),
+        endpoint(Method::DELETE, "/api/rmhtube/timed-comments", uncomment).limit(WRITE),
+        endpoint(Method::GET, "/api/rmhtube/commentary", tracks).limit(READ),
+        endpoint(Method::POST, "/api/rmhtube/commentary", record).limit(WRITE),
         endpoint(Method::GET, "/api/rmhtube/heat", heat).limit(READ),
-        endpoint(Method::GET, LATER, later).limit(READ),
-        endpoint(Method::POST, LATER, keep_later).limit(WRITE),
-        endpoint(Method::DELETE, LATER, forget_later).limit(WRITE),
-        endpoint(Method::GET, STATS, stats).limit(READ),
-        endpoint(Method::DELETE, STATS, clear_stats).limit(WRITE),
+        endpoint(Method::GET, "/api/rmhtube/watch-later", later).limit(READ),
+        endpoint(Method::POST, "/api/rmhtube/watch-later", keep_later).limit(WRITE),
+        endpoint(Method::DELETE, "/api/rmhtube/watch-later", forget_later).limit(WRITE),
+        endpoint(Method::GET, "/api/rmhtube/stats", stats).limit(READ),
+        endpoint(Method::DELETE, "/api/rmhtube/stats", clear_stats).limit(WRITE),
         endpoint(Method::PUT, "/api/rmhtube/stats/pause", pause).limit(WRITE),
-        endpoint(Method::PUT, SUBSCRIBE, subscribe).limit(WRITE),
-        endpoint(Method::DELETE, SUBSCRIBE, unsubscribe).limit(WRITE),
+        endpoint(Method::PUT, "/api/rmhtube/subscribe/$channelId", subscribe).limit(WRITE),
+        endpoint(Method::DELETE, "/api/rmhtube/subscribe/$channelId", unsubscribe).limit(WRITE),
         endpoint(Method::GET, "/api/rmhtube/subscriptions", subscriptions).limit(READ),
         endpoint(Method::GET, "/api/rmhtube/parties", parties).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/rmhtube/parties/$roomId", party).for_whom(Who::Anybody).limit(READ),
-        endpoint(Method::PUT, RSVP, going).limit(WRITE),
-        endpoint(Method::DELETE, RSVP, not_going).limit(WRITE),
+        endpoint(Method::PUT, "/api/rmhtube/parties/$roomId/rsvp", going).limit(WRITE),
+        endpoint(Method::DELETE, "/api/rmhtube/parties/$roomId/rsvp", not_going).limit(WRITE),
     ]
 }
 

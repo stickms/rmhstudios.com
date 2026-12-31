@@ -16,19 +16,20 @@ use crate::reply::{Json, Reply};
 use crate::valid::{Fields, No, array, integer, object, text, trimmed};
 
 pub fn endpoints() -> Vec<Endpoint> {
-    const ALL: &str = "/api/playlists";
-    const ONE: &str = "/api/playlists/$id";
-    const PEOPLE: &str = "/api/playlists/$id/collaborators";
     /// `{ policy: 'write', scope: 'user', prefix }`.
     const fn own(name: &'static str) -> Limit {
         Limit::new(name, 30.0, 60_000).by_member()
     }
     vec![
-        endpoint(Method::GET, ALL, list),
-        endpoint(Method::POST, ALL, create).limit(Limit::new("playlist-create", 20.0, 60_000)).empty_body(),
-        endpoint(Method::GET, ONE, one),
-        endpoint(Method::PATCH, ONE, rename).limit(Limit::new("playlist-rename", 30.0, 60_000)).empty_body(),
-        endpoint(Method::DELETE, ONE, delete).limit(own("mutation:playlists/:id/index")),
+        endpoint(Method::GET, "/api/playlists", list),
+        endpoint(Method::POST, "/api/playlists", create)
+            .limit(Limit::new("playlist-create", 20.0, 60_000))
+            .empty_body(),
+        endpoint(Method::GET, "/api/playlists/$id", one),
+        endpoint(Method::PATCH, "/api/playlists/$id", rename)
+            .limit(Limit::new("playlist-rename", 30.0, 60_000))
+            .empty_body(),
+        endpoint(Method::DELETE, "/api/playlists/$id", delete).limit(own("mutation:playlists/:id/index")),
         endpoint(Method::POST, "/api/playlists/$id/items", add)
             .limit(Limit::new("playlist-add", 60.0, 60_000))
             .empty_body(),
@@ -39,8 +40,12 @@ pub fn endpoints() -> Vec<Endpoint> {
         )),
         endpoint(Method::DELETE, "/api/playlists/$id/items/$itemId", remove)
             .limit(own("mutation:playlists/:id/items/:itemId")),
-        endpoint(Method::GET, PEOPLE, collaborators),
-        endpoint(Method::POST, PEOPLE, invite).limit(Limit::new("playlist-collab-add", 20.0, 60_000)),
+        endpoint(Method::GET, "/api/playlists/$id/collaborators", collaborators),
+        endpoint(Method::POST, "/api/playlists/$id/collaborators", invite).limit(Limit::new(
+            "playlist-collab-add",
+            20.0,
+            60_000,
+        )),
         endpoint(Method::DELETE, "/api/playlists/$id/collaborators/$userId", uninvite)
             .limit(own("mutation:playlists/:id/collaborators/:userId")),
     ]
