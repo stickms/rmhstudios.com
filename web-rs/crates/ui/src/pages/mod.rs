@@ -2,6 +2,7 @@
 
 mod admin;
 mod ai_practices;
+mod album;
 mod analytics;
 mod announcement_related;
 mod arena;
@@ -50,6 +51,7 @@ mod jams;
 mod ledger;
 mod legal;
 mod library;
+mod library_book;
 mod library_playlist;
 mod lights_out;
 mod marathon;
@@ -148,6 +150,39 @@ use crate::viewer::{Scripted, Viewer};
 pub struct Year(pub i32);
 
 pub static PAGES: &[Page] = &[
+    Page {
+        path: "/library/:slug",
+        // The site's sheets and the library's: the reader is outside the frame.
+        route: "/_site/library/",
+        sheet: Some(concat!(
+            include_str!("../../../../../components/library/library/reader.css"),
+            include_str!("../../../../../components/reading/reading.css"),
+            include_str!("../../sheets/reader.css")
+        )),
+        title: "Book | RMH Studios Library",
+        description: "Read this book in the RMH Studios library.",
+        script: true,
+        parts: &["reader"],
+        bare: true,
+        data: Some("book-reader"),
+        asks: Some(library_book::asks),
+        draw: library_book::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/library/albums/:albumId",
+        // The site's sheets and the library's: the viewer is outside the frame and brings its own.
+        route: "/_site/library/",
+        sheet: Some(include_str!("../../sheets/album.css")),
+        title: "Album | RMH Studios",
+        description: "Browse this album in the RMH Studios library.",
+        script: true,
+        parts: &["album"],
+        bare: true,
+        asks: Some(album::asks),
+        draw: album::draw,
+        ..PAGE
+    },
     Page {
         path: "/builds/:slug",
         route: "/_site/builds/$slug",

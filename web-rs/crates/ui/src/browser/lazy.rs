@@ -28,6 +28,20 @@ pub fn admin() -> Loaded<()> {
     Ok(())
 }
 
+/// The viewer of /library/albums/:albumId.
+#[wasm_split(album, fallible)]
+pub fn album() -> Loaded<()> {
+    super::album::attach();
+    Ok(())
+}
+
+/// The book reader of /library/:slug.
+#[wasm_split(reader, fallible)]
+pub fn reader() -> Loaded<()> {
+    super::reader::attach();
+    Ok(())
+}
+
 /// The home feed's composer.
 #[wasm_split(compose, fallible)]
 pub fn composer_row() -> Loaded<()> {

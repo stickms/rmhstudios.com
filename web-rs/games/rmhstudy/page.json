@@ -1,0 +1,7 @@
+{
+  "ground": "#fbfaf5",
+  "ink": "#1f2a24",
+  "fonts": ["newsreader-latin-wght-normal"],
+  "signedIn": true,
+  "under": { "history": "Focus History", "planner": "Study Planner", "*": "Study Room" }
+}
