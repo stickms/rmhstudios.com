@@ -1,5 +1,7 @@
 //! Calls to the site's own API.
 
+use std::pin::Pin;
+
 use std::fmt;
 
 use leptos::prelude::*;
@@ -46,10 +48,7 @@ pub fn beacon(path: &str, body: &js_sys::Object) {
 
 /// `GET`, asked once more if the first try got no answer or a server error.
 pub async fn get<T: DeserializeOwned>(path: &str) -> Result<T, ApiError> {
-    match call("GET", path, None, TIMEOUT_MS).await {
-        Err(error) if error.status == 0 || error.status >= 500 => call("GET", path, None, TIMEOUT_MS).await,
-        answer => answer,
-    }
+    read(&twice(path).await?)
 }
 
 /// `POST`, `PUT`, `PATCH` or `DELETE` with a JSON body, asked once.
@@ -172,10 +171,17 @@ pub async fn part(path: &str) -> Result<String, ApiError> {
         Some(code) => [path, if path.contains('?') { "&lang=" } else { "?lang=" }, code].concat(),
         None => path.to_owned(),
     };
-    match text("GET", &path, None, TIMEOUT_MS).await {
-        Err(error) if error.status == 0 || error.status >= 500 => text("GET", &path, None, TIMEOUT_MS).await,
-        answer => answer,
-    }
+    twice(&path).await
+}
+
+/// A `GET`, asked again when nobody answered.
+fn twice(path: &str) -> Asked<'_> {
+    Box::pin(async move {
+        match ask("GET", path, None, TIMEOUT_MS).await {
+            Err(error) if error.status == 0 || error.status >= 500 => ask("GET", path, None, TIMEOUT_MS).await,
+            answer => answer,
+        }
+    })
 }
 
 async fn call<T: DeserializeOwned>(
@@ -184,10 +190,20 @@ async fn call<T: DeserializeOwned>(
     body: Option<String>,
     timeout: u32,
 ) -> Result<T, ApiError> {
-    let text = text(method, path, body, timeout).await?;
+    read(&ask(method, path, body, timeout).await?)
+}
+
+fn read<T: DeserializeOwned>(text: &str) -> Result<T, ApiError> {
     // An endpoint with nothing to say answers 204, or an empty body.
-    let text = if text.is_empty() { "null" } else { &text };
+    let text = if text.is_empty() { "null" } else { text };
     serde_json::from_str(text).map_err(|e| ApiError { status: 200, message: Some(e.to_string()) })
+}
+
+/// Behind a pointer: every kind of answer has its own `get`, and each had all of `text` in it.
+type Asked<'a> = Pin<Box<dyn Future<Output = Result<String, ApiError>> + 'a>>;
+
+fn ask<'a>(method: &'a str, path: &'a str, body: Option<String>, timeout: u32) -> Asked<'a> {
+    Box::pin(text(method, path, body, timeout))
 }
 
 async fn text(method: &str, path: &str, body: Option<String>, timeout: u32) -> Result<String, ApiError> {
