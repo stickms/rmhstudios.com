@@ -40,6 +40,7 @@ pub enum Msg {
     Shell(source_shell::Msg),
     Class(String),
     Level(usize),
+    Map(String),
     Go,
     Rooms(rooms::Ask),
     /// The menu of classes and sides over the match, and what is taken there.
@@ -63,6 +64,7 @@ pub struct Tf2 {
     items: loadout::Items,
     choosing: bool,
     /// `?map=`, until the menu has a list of them.
+    /// The menu has one now: what is chosen there.
     map: String,
     name: String,
     rooms: rooms::Rooms,
@@ -152,6 +154,11 @@ impl Game for Tf2 {
             Msg::Level(level) => {
                 self.choice.level = level.min(LEVELS.len() - 1);
                 self.choice.keep(cx);
+            }
+            Msg::Map(name) => {
+                if menu::maps().any(|map| map.name == name) {
+                    self.map = name;
+                }
             }
             Msg::Choose(open) => self.choose(open),
             Msg::Take(class) => self.take_class(class, cx),

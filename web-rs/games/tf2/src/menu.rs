@@ -4,6 +4,7 @@
 use crate::{CLASSES, LEVELS, Msg, Tf2, t};
 use kit::{Cx, Html, Start, act, html};
 use serde::{Deserialize, Serialize};
+use source_play::files::GameMap;
 use std::collections::BTreeMap;
 
 const KEPT: &str = "tf2:menu";
@@ -58,6 +59,11 @@ pub fn class_name(word: &str) -> &'static str {
     t.s(key, name)
 }
 
+/// The maps the menu offers: the published ones but the HUD editor's `itemtest`.
+pub fn maps() -> impl Iterator<Item = &'static GameMap> {
+    source_play::files::maps(source_play::Game::Tf2).iter().filter(|map| map.name != "itemtest")
+}
+
 fn level_name(at: usize) -> &'static str {
     let t = t();
     match at {
@@ -91,6 +97,15 @@ impl Tf2 {
                     }
                 }
                 (self.loadout_view())
+                label class="flex items-center gap-2" {
+                    span class="w-28 text-lg font-bold" { (t.s("play_map", "Map")) }
+                    select class={ "min-h-11 min-w-0 flex-1 rounded border px-2 " (OFF) }
+                        data-change=(act(&Msg::Map("$value".into()))) {
+                        @for map in maps() {
+                            option value=(map.name) selected[self.map == map.name] { (map.title) }
+                        }
+                    }
+                }
                 h2 class="text-lg font-bold" { (t.s("rs_bots", "Bots")) }
                 div class="flex flex-wrap gap-2" {
                     @for at in 0..LEVELS.len() {
