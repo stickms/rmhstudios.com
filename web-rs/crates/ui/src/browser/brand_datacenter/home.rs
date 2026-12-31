@@ -92,14 +92,14 @@ fn pins(root: &Element) {
     clear();
     let later = clear.clone();
     let fonts = crate::browser::field(&document(), "fonts");
-    if !fonts.is_undefined() {
-        if let Ok(ready) = crate::browser::field(&fonts, "ready").dyn_into::<js_sys::Promise>() {
-            wasm_bindgen_futures::spawn_local(async move {
-                if wasm_bindgen_futures::JsFuture::from(ready).await.is_ok() {
-                    later();
-                }
-            });
-        }
+    if !fonts.is_undefined()
+        && let Ok(ready) = crate::browser::field(&fonts, "ready").dyn_into::<js_sys::Promise>()
+    {
+        wasm_bindgen_futures::spawn_local(async move {
+            if wasm_bindgen_futures::JsFuture::from(ready).await.is_ok() {
+                later();
+            }
+        });
     }
     listen(&window(), "resize", false, move |_| clear());
 }

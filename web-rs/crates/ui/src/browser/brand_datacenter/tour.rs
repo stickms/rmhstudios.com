@@ -61,10 +61,10 @@ pub fn attach(root: &Element) {
     let current = Rc::new(Cell::new(0));
     let (at, of, within) = (current, doors.clone(), page.clone());
     watch(&doors, "-45% 0px -45% 0px", 0.0, move |door, showing, _| {
-        if let Some(i) = number(&door, "data-i").filter(|_| showing) {
-            if at.replace(i) != i {
-                show(&within, &of, i);
-            }
+        if let Some(i) = number(&door, "data-i").filter(|_| showing)
+            && at.replace(i) != i
+        {
+            show(&within, &of, i);
         }
     });
     watch(&doors, "0px", 0.3, |door, showing, observer| {

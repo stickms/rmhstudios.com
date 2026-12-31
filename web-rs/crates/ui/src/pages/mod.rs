@@ -1819,9 +1819,15 @@ mod tests {
             .map(|slug| serde_json::json!({ "slug": slug, "category": "", "name": [slug, slug], "description": [slug, slug], "keywords": "", "icon": "" }))
             .collect();
         tools::provide(serde_json::from_value(serde_json::json!({ "categories": [], "items": tools })).unwrap());
-        for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none()) {
+        // A brand site's page for one of many is drawn from its address: its pattern names none of them.
+        let written = |page: &&Page| !(page.bare && page.path.contains("/:"));
+        for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none()).filter(written) {
             let html = html(page);
-            assert_eq!(html.matches("<h1").count(), 1, "{}", page.path);
+            // What a `<template>` holds is not in the document: another width's layout, for the script to put in.
+            let mut parts = html.split("<template");
+            let mut shown = parts.next().unwrap_or_default().to_owned();
+            shown.extend(parts.map(|part| part.split_once("</template>").map_or("", |(_, after)| after)));
+            assert_eq!(shown.matches("<h1").count(), 1, "{}", page.path);
             assert!(!html.contains("{{"), "{} has an unfilled placeholder", page.path);
         }
         assert!(html(&PAGES[3]).contains("© 2027"));
