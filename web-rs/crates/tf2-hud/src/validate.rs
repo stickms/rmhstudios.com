@@ -92,7 +92,7 @@ pub fn validate(paths: &[impl AsRef<str>], project: Project) -> Vec<Issue> {
     for path in paths {
         look(path.as_ref(), project, &mut out);
     }
-    out.sort_by(|a, b| {
+    kit::js::sort_by(&mut out, |a, b| {
         let paths = || compare(&a.path, &b.path, false);
         a.severity.cmp(&b.severity).then_with(paths).then(a.at.unwrap_or(0).cmp(&b.at.unwrap_or(0)))
     });

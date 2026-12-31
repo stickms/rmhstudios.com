@@ -12,8 +12,9 @@ use crate::App;
 use crate::db::{Arg, Sql};
 use crate::endpoint::{Cached, Ctx, Endpoint, Given, Input, Invalid, Query, Who, endpoint};
 use crate::fail::Fail;
+use crate::id;
 use crate::js::{self, At, DAY, Json as Any};
-use crate::limit::READ;
+use crate::limit::{Limit, READ};
 use crate::people::{self, Person};
 use crate::ranking::{self, MOST_RANKED, Rankable, Sort};
 use crate::reply::{Json, Reply};
@@ -28,7 +29,131 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/user-builds", builds).for_whom(Who::Unasked),
         endpoint(Method::GET, "/api/user-builds/$id", build).for_whom(Who::Unasked),
         endpoint(Method::GET, "/api/user-builds/$id/insights", insights).for_whom(Who::Anybody).limit(READ),
+        endpoint(Method::GET, "/api/user-builds/featured", featured).for_whom(Who::Anybody),
+        // Node's wrapper looks at nothing here, so the handler does, as Node's does.
+        endpoint(Method::POST, "/api/user-builds/$id/like", like).for_whom(Who::Unasked),
     ]
+}
+
+/// `rateLimit(ip, { prefix: 'build-like' })`.
+const LIKING: Limit = Limit::new("build-like", 100.0, 60_000);
+
+#[derive(Serialize)]
+struct Featured {
+    builds: Vec<Front>,
+}
+
+/// A card of the front page, which says less than the others and in another order.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Front {
+    id: String,
+    slug: String,
+    title: String,
+    description: String,
+    thumbnail_url: Option<String>,
+    thumbnail_alt: Option<String>,
+    repo_url: Option<String>,
+    demo_url: Option<String>,
+    featured: bool,
+    technologies: Any,
+    like_count: i32,
+    comment_count: i32,
+    view_count: i32,
+    published_at: Option<At>,
+    user: Arc<Person>,
+    category: Option<Category>,
+    tags: Vec<String>,
+    liked: bool,
+}
+
+async fn featured(ctx: Ctx, query: Query) -> Result<Json<Featured>, Fail> {
+    let limit = js::page_size(query.first("limit"), 6, 20);
+    let viewer = ctx.member().map(|user| user.id.as_str());
+    let found = cards(&ctx, viewer, |sql| {
+        let most = sql.arg(limit);
+        sql.push(&format!(
+            r#" and b.visibility = 'PUBLIC' and b.featured order by b."publishedAt" desc, b.id limit {most}"#
+        ));
+    })
+    .await?;
+    let builds = found.into_iter().map(|card| Front {
+        id: card.id,
+        slug: card.slug,
+        title: card.title,
+        description: card.description,
+        thumbnail_url: card.thumbnail_url,
+        thumbnail_alt: card.thumbnail_alt,
+        repo_url: card.repo_url,
+        demo_url: card.demo_url,
+        featured: card.featured,
+        technologies: card.technologies,
+        like_count: card.like_count,
+        comment_count: card.comment_count,
+        view_count: card.view_count,
+        published_at: card.published_at,
+        user: card.user,
+        category: card.category,
+        tags: card.tags,
+        liked: card.liked,
+    });
+    Ok(Json(Featured { builds: builds.collect() }))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Liked {
+    liked: bool,
+    like_count: i32,
+}
+
+/// Likes a build, or takes the like back. The session, the ban and the limit in Node's handler's order.
+async fn like(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let Some(known) = session::of(&ctx, &ctx.cookie(), false).await? else {
+        return Ok(Reply::error(401, "Unauthorized"));
+    };
+    let me = known.user;
+    if !me.is_admin && me.banned_until.is_some_and(|until| until > At::now()) {
+        return Ok(Reply::code(403, "ACCOUNT_SUSPENDED", "Your account is suspended"));
+    }
+    if let Some(refused) = ctx.limiter.check_here(&LIKING, &ctx.ip()) {
+        return Ok(refused);
+    }
+    let id = ctx.param("id");
+    let sql = "select visibility::text from user_build where id = $1";
+    let found = ctx.db.one("userBuild.visibility", sql, &[&id]).await?;
+    // A private build answers as a missing one.
+    if found.map(|row| row.try_get::<_, String>(0)).transpose()?.is_none_or(|visibility| visibility == "PRIVATE") {
+        return Ok(Reply::error(404, "Build not found"));
+    }
+    let sql = r#"select id from build_like where "buildId" = $1 and "userId" = $2"#;
+    let existing = ctx.db.one("buildLike.own", sql, &[&id, &me.id]).await?;
+    let existing = existing.map(|row| row.try_get::<_, String>(0)).transpose()?;
+    let now = At::now();
+    let tx = ctx.db.begin().await?;
+    let liked = existing.is_none();
+    match existing {
+        Some(like) => {
+            if tx
+                .all("buildLike.delete", "delete from build_like where id = $1 returning id", &[&like])
+                .await?
+                .is_empty()
+            {
+                return Err(Fail::broke("the like is gone"));
+            }
+        }
+        None => {
+            let sql = r#"insert into build_like (id, "buildId", "userId", "createdAt") values ($1, $2, $3, $4)"#;
+            tx.all("buildLike.create", sql, &[&id::cuid(), &id, &me.id, &now]).await?;
+        }
+    }
+    let sql = r#"update user_build set "likeCount" = "likeCount" + $2, "updatedAt" = $3 where id = $1
+        returning "likeCount""#;
+    let step: i32 = if liked { 1 } else { -1 };
+    let row = tx.one("userBuild.liked", sql, &[&id, &step, &now]).await?;
+    let like_count = row.ok_or_else(|| Fail::broke("the build is gone"))?.try_get(0)?;
+    tx.commit().await?;
+    Reply::json(&Liked { liked, like_count })
 }
 
 #[derive(Serialize)]

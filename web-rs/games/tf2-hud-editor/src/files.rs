@@ -209,7 +209,7 @@ fn rows(paths: &[Rc<str>], inside: &str, depth: usize, open: &dyn Fn(&str) -> bo
     }
     let mut folders: Vec<_> = folders.into_iter().collect();
     let place = |name: &str| FOLDERS.iter().position(|had| depth == 0 && *had == name).unwrap_or(FOLDERS.len());
-    folders.sort_by(|(a, _), (b, _)| place(a).cmp(&place(b)).then_with(|| compare(a, b, true)));
+    kit::js::sort_by(&mut folders, |(a, _), (b, _)| place(a).cmp(&place(b)).then_with(|| compare(a, b, true)));
     for (name, paths) in folders {
         let path = [inside, name, "/"].concat();
         let is_open = open(&path);
@@ -224,7 +224,7 @@ fn rows(paths: &[Rc<str>], inside: &str, depth: usize, open: &dyn Fn(&str) -> bo
             self::rows(&paths, &path, depth + 1, open, out);
         }
     }
-    files.sort_by(|a, b| compare(a, b, true));
+    kit::js::sort_by(&mut files, |a, b| compare(a, b, true));
     out.extend(files.into_iter().map(|path| Row {
         path: Rc::clone(path),
         depth,

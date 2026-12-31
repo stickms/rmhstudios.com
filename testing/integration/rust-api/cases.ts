@@ -1,10 +1,10 @@
 /** What a case of testing/integration/rust-api.test.ts says about an endpoint that Rust answers (docs/rust-api.md). */
-import type pg from "pg";
+import type pg from 'pg';
 
-export type ReaderName = "nobody" | "member" | "other" | "admin" | "banned";
+export type ReaderName = 'nobody' | 'member' | 'other' | 'admin' | 'banned';
 
 /** Who is asking, for a case that needs their id. Every reader but `nobody` has a row in `user`. */
-export type Ids = Record<Exclude<ReaderName, "nobody">, string>;
+export type Ids = Record<Exclude<ReaderName, 'nobody'>, string>;
 
 export interface World {
   db: pg.Pool;
@@ -33,13 +33,16 @@ export interface Case {
   fresh?: boolean;
   /** Addresses that Rust leaves to Node (`Fail::Node`). */
   nodes?: (world: World) => string[];
+  /** Who asks `nodes`: `other` unless said, whom an admin's endpoint refuses before it gets that far. */
+  nodesAs?: ReaderName;
   /** Changes what a kept answer was made of, without telling either server. Both must then say the same of it. */
   meanwhile?: (world: World) => Promise<void>;
   /** Only these readers, for an endpoint that is slow to ask or where others say nothing new. */
   readers?: ReaderName[];
   /** Fields of the answer that differ between two calls to one server, such as a clock. Say why beside it. */
   unstable?: string[];
-  /** Lists in the answer that Node reads in whatever order the table has them, which a write in between changes. */
+  /** Lists in the answer that Node reads in whatever order the table has them, which a write in between changes. `""` is
+   *  the answer itself. */
   anyOrder?: string[];
   /** Past its limit it finds nothing, with a 200, where every other endpoint refuses with a 429. */
   softLimit?: true;

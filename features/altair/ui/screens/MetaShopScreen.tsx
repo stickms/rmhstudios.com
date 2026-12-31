@@ -9,7 +9,8 @@ import { META_UPGRADES, MetaUpgradeDef } from '@features/altair/engine/data/meta
 import { useAltairToastStore } from '@features/altair/engine/stores/toast-store';
 import { Coins, Check } from 'lucide-react';
 
-const UPGRADE_CATEGORIES: Record<string, string> = {
+// Exported, as is the order below, for the page drawn by Rust (web-rs/games/altair/tables.ts).
+export const UPGRADE_CATEGORIES: Record<string, string> = {
   meta_max_hp: 'Offense',
   meta_hp_regen: 'Offense',
   meta_might: 'Offense',
@@ -32,7 +33,7 @@ const UPGRADE_CATEGORIES: Record<string, string> = {
   meta_arsenal: 'Special',
 };
 
-const CATEGORY_ORDER = ['Offense', 'Defense', 'Utility', 'Special'];
+export const CATEGORY_ORDER = ['Offense', 'Defense', 'Utility', 'Special'];
 
 interface MetaShopScreenProps {
   onBack: () => void;

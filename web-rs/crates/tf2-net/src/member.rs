@@ -1,5 +1,5 @@
-//! A member's end of the link to the host: what it sends, and what it takes from the host. The host is trusted to run the
-//! match, not to send what is well formed.
+//! A member's end of the link to the host: what it sends, and what it takes from the host. The host is trusted to run
+//! the match, not to send what is well formed.
 
 use source_sim::net::clock::ClockEstimate;
 use source_sim::net::usercmd_codec::INPUT_MAX_BYTES;

@@ -107,7 +107,7 @@ fn item(cvar: &str, body: &[&str]) -> Option<Item> {
         min: range.map(|(min, _)| min),
         max: range.map(|(_, max)| max),
         items: (kind == Kind::List)
-            .then(|| spec[1..].chunks_exact(2).map(|pair| (text(&pair[0]), text(&pair[1]))).collect()),
+            .then(|| spec[1..].as_chunks().0.iter().map(|[value, name]| (text(value), text(name))).collect()),
         usual: usual.map(text),
     })
 }

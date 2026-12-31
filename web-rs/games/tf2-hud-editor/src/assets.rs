@@ -304,7 +304,7 @@ fn list(core: &Core, sort: Sort) -> Vec<Line> {
     let mut paths: Vec<String> = core.paths().iter().map(|path| path.to_string()).collect();
     paths.extend(core.assets.keys().cloned());
     paths.retain(|path| Sort::of(path) == Some(sort));
-    paths.sort_unstable();
+    kit::js::sort_by(&mut paths, Ord::cmp);
     paths.dedup();
     let line = |path: String| Line {
         own: core.project.overlay.file(&path).is_some(),
