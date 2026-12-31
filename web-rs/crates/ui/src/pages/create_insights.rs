@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::office::{button, door, frame, signed_in};
+use super::office::{door, frame, signed_in};
 use super::{Answers, Drawn, Head, Said, drawn};
 use crate::address::{Address, segment};
 use crate::calc::store::coins;
@@ -12,7 +12,7 @@ use crate::dates::{Day, Moment};
 use crate::i18n::{Locale, use_t};
 use crate::layout::{Waiting, early};
 use crate::link::localized;
-use crate::ui::button::Variant;
+use crate::ui::astray::{Kind, astray};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -337,18 +337,9 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
             Said::Found(data) => floor(data, address),
             Said::Missing => {
                 status = 404;
-                view! {
-                    <section class="of-door">
-                        <h2>{t.s("not-found-title", "Build not found")}</h2>
-                        <p>{t.s("not-found-body", "There is no build here that you can see insights for.")}</p>
-                        {button(
-                            localized("/create/builds/manage"),
-                            Variant::Default,
-                            t.s("back-to-builds", "My builds"),
-                        )}
-                    </section>
-                }
-                .into_any()
+                let back = (localized("/create/builds/manage"), t.s("back-to-builds", "My builds").to_owned());
+                let said = t.s("not-found-body", "There is no build here that you can see insights for.");
+                astray(Kind::Missing, t.s("not-found-title", "Build not found"), said, Some(back))
             }
         }
     };

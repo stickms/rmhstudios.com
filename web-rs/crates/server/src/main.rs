@@ -15,9 +15,12 @@ mod bridge;
 mod client;
 mod document;
 mod late;
+mod pictures;
 mod play;
 mod proxy;
 mod refusal;
+mod share;
+mod standalone;
 mod visitor;
 
 use std::convert::Infallible;
@@ -83,9 +86,17 @@ impl Site {
                 Err(nodes) => self.app.send(nodes.map(|()| Either::Left(Full::default()))).await,
             };
         }
-        match self.own(&request).await {
-            Some(own) => own,
-            None => self.app.send(request.map(|body| Either::Right(Either::Left(body)))).await,
+        if let Some(own) = self.own(&request).await {
+            return own;
+        }
+        // Who asked for a page, and would be shown it, is kept before the request goes.
+        let reader = wants_page(&request).then(|| (Visitor::of(request.headers()).language(), is_https(&request)));
+        let response = self.app.send(request.map(|body| Either::Right(Either::Left(body)))).await;
+        match reader {
+            Some((language, https)) if response.extensions().get::<proxy::NotUp>().is_some() => {
+                whole_of(self.documents.down(language), https)
+            }
+            _ => response,
         }
     }
 
@@ -108,6 +119,10 @@ impl Site {
             return Some(self.shared(request, answer));
         }
         let visitor = Visitor::of(request.headers());
+        // The same for everybody, and it asks the app for nothing (`standalone.rs`).
+        if request.uri().path() == "/offline" {
+            return Some(whole_of(self.documents.offline(visitor.language()), is_https(request)));
+        }
         if let Some(address) = Address::matched(site_ui::REFUSAL, request.uri().path(), request.uri().query()) {
             return Some(self.refusal(&address, &visitor));
         }
@@ -122,18 +137,19 @@ impl Site {
             response.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to).ok()?);
             return Some(response);
         }
-        if let Some(game) = self.documents.games.find(request.uri().path()) {
-            return self.game(request, game, &visitor).await;
+        if let Some(found) = self.documents.games.find(request.uri().path(), request.uri().query()) {
+            return self.game(request, found, &visitor).await;
         }
         let (path, query) = (request.uri().path(), request.uri().query());
         let (page, address, named) = site_ui::find(path, query).or_else(|| brands::find(path, query))?;
-        if page.full_pictures && visitor.data_saver || page.visitors_only && visitor.session {
+        if page.visitors_only && visitor.session {
             return None;
         }
         // A page that loads no script is the same either way.
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());
-        self.page(request, Asked { page, address, language, named, has_css }, &visitor).await
+        let saving = visitor.data_saver;
+        self.page(request, Asked { page, address, language, named, has_css, saving }, &visitor).await
     }
 
     /// A feed, a sitemap or a `.well-known` file, with the headers Node sends every answer with.
@@ -157,13 +173,23 @@ impl Site {
     async fn game(
         &self,
         request: &Request<Incoming>,
-        game: &play::Game,
+        found: play::Found<'_>,
         visitor: &Visitor<'_>,
     ) -> Option<Response<Body>> {
         let started = Instant::now();
         let viewer = if visitor.session { Some(self.app.viewer(request.headers()).await?.viewer) } else { None };
+        // A page for members: Node says where anybody else goes.
+        if found.members && viewer.as_ref().is_none_or(|viewer| viewer.user.is_none()) {
+            return None;
+        }
+        // A shared link's head is made of what the link shows now. With no answer, Node draws the page.
+        let path = request.uri().path();
+        let head = match found.share {
+            Some(share) => share.head(path, found.head, &self.app, request.headers()).await?,
+            None => found.head.into(),
+        };
         let mut response = Response::new(Either::Left(Full::default()));
-        whole(&mut response, self.documents.game(game, visitor.language(), viewer.as_ref()));
+        whole(&mut response, self.documents.game(&found, &head, path, visitor.language(), viewer.as_ref()));
         finish(&mut response, request, if visitor.session { document::PERSONAL } else { "private, no-cache" }, started);
         Some(response)
     }
@@ -194,8 +220,12 @@ impl Site {
         let asks = [asks(page.asks), asks(page.member_asks.filter(|_| visitor.session))].concat();
         let viewer =
             async { if visitor.session { self.app.viewer(request.headers()).await.map(Some) } else { Some(None) } };
-        let (viewer, answers) = tokio::join!(viewer, self.asks.answers(&asks, request.headers(), false));
-        let asked = Asked { page, address, language, named, has_css: true };
+        let then = page.then.map(|then| {
+            let address = &address;
+            move |answers: &_| then(address, answers)
+        });
+        let (viewer, answers) = tokio::join!(viewer, self.asks.answers_then(&asks, then, request.headers(), false));
+        let asked = Asked { page, address, language, named, has_css: true, saving: visitor.data_saver };
         let drawn = answers.zip(viewer).and_then(|(answers, viewer)| self.documents.part(&asked, &answers, viewer));
         let Some((status, html)) = drawn else { return text(StatusCode::BAD_GATEWAY, "Not drawn") };
         let mut response = Response::new(Either::Left(Full::new(html)));
@@ -228,7 +258,14 @@ impl Site {
             // A page Cloudflare keeps is drawn whole: nobody but the first reader in half a minute waits for it.
             if asked.page.early && !asks.is_empty() && cache.starts_with("private") {
                 let (site, headers) = (self.clone(), request.headers().clone());
-                let mut answers = tokio::spawn(async move { site.asks.answers(&asks, &headers, shared).await });
+                let (then, address) = (asked.page.then, asked.address.clone());
+                let mut answers = tokio::spawn(async move {
+                    let then = then.map(|then| {
+                        let address = &address;
+                        move |answers: &_| then(address, answers)
+                    });
+                    site.asks.answers_then(&asks, then, &headers, shared).await
+                });
                 let viewer = viewer.await?;
                 match tokio::time::timeout(PATIENCE, &mut answers).await {
                     Ok(answers) => whole(&mut response, self.documents.draw(&asked, &answers.ok()??, viewer)?),
@@ -246,7 +283,12 @@ impl Site {
                     },
                 }
             } else {
-                let (viewer, answers) = tokio::join!(viewer, self.asks.answers(&asks, request.headers(), shared));
+                let then = asked.page.then.map(|then| {
+                    let address = &asked.address;
+                    move |answers: &_| then(address, answers)
+                });
+                let answers = self.asks.answers_then(&asks, then, request.headers(), shared);
+                let (viewer, answers) = tokio::join!(viewer, answers);
                 whole(&mut response, self.documents.draw(&asked, &answers?, viewer?)?);
             }
         } else {
@@ -281,6 +323,22 @@ fn whole(response: &mut Response<Body>, document: Document) {
     *response.status_mut() = document.status;
     *response.headers_mut() = document.headers;
     *response.body_mut() = Either::Left(Full::new(document.html));
+}
+
+/// A browser going somewhere, which is shown what it is sent. A script or a client of the API reads the plain words.
+fn wants_page<B>(request: &Request<B>) -> bool {
+    let accept = request.headers().get(header::ACCEPT).and_then(|v| v.to_str().ok());
+    matches!(*request.method(), Method::GET | Method::HEAD) && accept.is_some_and(|v| v.contains("text/html"))
+}
+
+fn whole_of(document: Document, https: bool) -> Response<Body> {
+    let mut response = Response::new(Either::Left(Full::default()));
+    whole(&mut response, document);
+    if https {
+        let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
+        response.headers_mut().insert(header::STRICT_TRANSPORT_SECURITY, year);
+    }
+    response
 }
 
 fn is_https<B>(request: &Request<B>) -> bool {

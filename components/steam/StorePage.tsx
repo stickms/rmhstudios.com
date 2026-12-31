@@ -264,7 +264,7 @@ export function StorePage({ data }: { data: StoreData }) {
       <Shelf
         id="stm-store-games"
         title={games}
-        note={t('steam-store-games-note', { defaultValue: 'Play them in your browser. Nothing to install.' })}
+        note={t('steam-store-games-free', { defaultValue: 'All free. Most run right in your browser.' })}
         all={<SeeAll kind="game" />}
         panel
       >

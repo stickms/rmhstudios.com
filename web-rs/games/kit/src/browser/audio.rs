@@ -27,18 +27,38 @@ fn move_along(param: &AudioParam, steps: &[Step], from: f64) {
 }
 
 impl Audio {
-    pub fn play(&self, sounds: &[Sound]) {
+    /// The context, if anything has asked for sound yet.
+    pub fn made(&self) -> Option<AudioContext> {
+        self.context.borrow().clone()
+    }
+
+    /// The context, made if it is not there, and woken: browsers hold it back until the reader has pressed something,
+    /// and iOS again after each time away.
+    pub fn context(&self) -> Option<AudioContext> {
         if self.context.borrow().is_none() {
             self.context.replace(AudioContext::new().ok());
         }
-        let context = self.context.borrow();
-        let Some(context) = context.as_ref() else { return };
-        // Browsers hold it back until the reader has pressed something, and iOS again after each time away.
+        let context = self.made()?;
         if context.state() != AudioContextState::Running {
             let _ = context.resume();
         }
+        Some(context)
+    }
+
+    /// Wakes a context that is there. iOS lets sound begin only from inside a tap or a key press, and a game that asks
+    /// for it after a download is too late.
+    pub fn wake(&self) {
+        if let Some(context) = self.made()
+            && context.state() != AudioContextState::Running
+        {
+            let _ = context.resume();
+        }
+    }
+
+    pub fn play(&self, sounds: &[Sound]) {
+        let Some(context) = self.context() else { return };
         for sound in sounds {
-            let _ = self.one(context, sound);
+            let _ = self.one(&context, sound);
         }
     }
 
@@ -54,8 +74,15 @@ impl Audio {
                 Filter::Low => BiquadFilterType::Lowpass,
                 Filter::High => BiquadFilterType::Highpass,
                 Filter::Band => BiquadFilterType::Bandpass,
+                Filter::Sweep { low: true, .. } => BiquadFilterType::Lowpass,
+                Filter::Sweep { low: false, .. } => BiquadFilterType::Bandpass,
             });
             filter.frequency().set_value(hz as f32);
+            if let Filter::Sweep { to, q, .. } = kind {
+                filter.q().set_value(q as f32);
+                filter.frequency().set_value_at_time(hz as f32, from)?;
+                filter.frequency().exponential_ramp_to_value_at_time(to as f32, from + sound.secs - 0.02)?;
+            }
             filter.connect_with_audio_node(&into)?;
             into = filter.into();
         }

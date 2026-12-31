@@ -2,8 +2,9 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { detectRoot, importZip, ImportError } from '../zip/import';
 import { buildInfoVdf, exportZip, slugify } from '../zip/export';
-import { sha1OfText } from '../util/sha1';
-import { textContent } from '../project/model';
+import { sha1Hex, sha1OfText } from '../util/sha1';
+import { contentBytes, textContent } from '../project/model';
+import { buildManifest } from '../cloud';
 import type { BaseIndex } from '../project/types';
 
 const base: BaseIndex = {
@@ -60,6 +61,20 @@ describe('zip import', () => {
     expect([...r.overlay.keys()]).toEqual(['resource/ui/ok.res']);
     // Both the `..` path and the absolute path are refused outright (jszip used to strip the leading slash).
     expect(r.warnings.join(' ')).toMatch(/2 file\(s\) with unsafe paths were skipped/);
+  });
+
+  it('names a text that is not UTF-8 by what it holds now, and still knows the base’s own', async () => {
+    const latin = new Uint8Array([0x22, 0xe9, 0x22]);
+    const data = await makeZip({ 'resource/ui/a.res': latin });
+    const { overlay } = await importZip(data, base);
+    const [entry] = buildManifest(overlay);
+    const held = contentBytes(overlay.get('resource/ui/a.res')!);
+    expect(new TextDecoder().decode(held)).toBe('"\ufffd"');
+    expect(entry).toMatchObject({ sha1: sha1Hex(held), size: held.length });
+
+    const same = new Map([['resource/ui/a.res', { size: 3, sha1: sha1Hex(latin) }]]);
+    const again = await importZip(data, { ...base, files: same });
+    expect([again.unchanged, again.overlay.size]).toEqual([1, 0]);
   });
 
   it('rejects zip bombs, huge entry counts, non-zips and non-HUD archives', async () => {

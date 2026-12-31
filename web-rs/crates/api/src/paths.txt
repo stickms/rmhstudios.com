@@ -6,10 +6,12 @@
 /api/account/export
 /api/account/reports
 /api/account/reports/$id/withdraw
+/api/account/sign-in-providers
 /api/account/standing
 /api/account/strikes/$id/appeal
 /api/achievements/$userId
 /api/achievements/compare
+/api/achievements/mine
 /api/achievements/tracked
 /api/achievements/tracked/$achievementId
 /api/activity
@@ -126,6 +128,7 @@
 /api/admin/predictions
 /api/admin/predictions/$id/moderate
 /api/admin/predictions/$id/resolve
+/api/admin/publishing
 /api/admin/qotd
 /api/admin/qotd/$id
 /api/admin/reading/glossary
@@ -150,6 +153,7 @@
 /api/admin/review-counts
 /api/admin/rideshare/applications
 /api/admin/rideshare/rides
+/api/admin/security-reports
 /api/admin/studio-challenges
 /api/admin/studio-challenges/upload
 /api/admin/sweeps
@@ -204,6 +208,7 @@
 /api/arcade/claim
 /api/arcade/daily
 /api/arcade/daily/start
+/api/arcade/page
 /api/arcade/patch-notes
 /api/arcade/patch-notes/$id
 /api/arcade/patch-notes/admin/$gameId
@@ -222,15 +227,18 @@
 /api/birthday
 /api/birthday/next
 /api/blog/$slug/comments
+/api/blog/$slug/page
 /api/blog/$slug/related
 /api/blog/comments/$id
 /api/blog/media/$filename
+/api/builds/$id/issue-head
 /api/builds/$id/issues
 /api/builds/$id/issues/$issueId
 /api/builds/$id/issues/$issueId/close
 /api/builds/$id/issues/$issueId/hide
 /api/builds/$id/issues/$issueId/status
 /api/builds/$id/issues/$issueId/vote
+/api/builds/$id/page
 /api/builds/consent
 /api/builds/cover/$file
 /api/builds/review
@@ -266,6 +274,10 @@
 /api/chats/forward
 /api/circle
 /api/client-error
+/api/cloud-saves
+/api/cloud-saves/$id
+/api/cloud-saves/$id/data
+/api/cloud-saves/$id/versions
 /api/coins
 /api/coins/bet
 /api/coins/claim
@@ -300,6 +312,7 @@
 /api/communities/$slug/handover
 /api/communities/$slug/handover/respond
 /api/communities/$slug/insights
+/api/communities/$slug/invite-preview
 /api/communities/$slug/invites
 /api/communities/$slug/invites/$id
 /api/communities/$slug/join
@@ -333,6 +346,7 @@
 /api/communities/$slug/settings
 /api/communities/$slug/sisters
 /api/communities/$slug/starboard
+/api/communities/$slug/wiki
 /api/community-goals
 /api/community-goals/$id/admin
 /api/community-goals/$id/pledge
@@ -498,6 +512,7 @@
 /api/feed/repost-mutes
 /api/feed/signal
 /api/feed/stream
+/api/feed/thread/$rootId
 /api/feedback
 /api/feedback/mine
 /api/feeds
@@ -524,6 +539,7 @@
 /api/games/$gameId/assist-run
 /api/games/$gameId/follow
 /api/games/$gameId/updates
+/api/games/$id/download
 /api/games/$id/guides
 /api/games/$id/leaderboard
 /api/games/$id/personal-bests
@@ -659,7 +675,7 @@
 /api/leaderboards/players
 /api/library/$slug
 /api/library/$slug/marks
-/api/library/albums/$albumId
+/api/library/albums/$slug
 /api/library/collection/$id
 /api/library/collection/$id/cover
 /api/library/collection/$id/items
@@ -763,6 +779,7 @@
 /api/moderation/removals/$id/review
 /api/moderation/report
 /api/moments
+/api/moments/$id
 /api/museum
 /api/neon-driftway/leaderboard
 /api/neon-driftway/livery
@@ -812,6 +829,7 @@
 /api/og/sohumtracker
 /api/og/story/$slug
 /api/og/wiki
+/api/og/world/$code
 /api/onboarding
 /api/onboarding/first-week
 /api/personas
@@ -821,6 +839,7 @@
 /api/photo-of-the-day
 /api/photo-of-the-day/$id
 /api/photo-of-the-day/vote
+/api/planet/tree
 /api/playlists
 /api/playlists/$id
 /api/playlists/$id/collaborators
@@ -971,6 +990,7 @@
 /api/rideshare/rides/$id/rate
 /api/rideshare/rides/$id/sync
 /api/rmexchange/share/preview
+/api/rmexchange/trade/$id
 /api/rmharks
 /api/rmharks/$id
 /api/rmharks/$id/alt-text
@@ -1172,6 +1192,7 @@
 /api/shop/loadouts/$id/apply
 /api/shop/purchase
 /api/shop/search
+/api/sign-in-config
 /api/signal-forge/abandon
 /api/signal-forge/leaderboard
 /api/signal-forge/load
@@ -1228,6 +1249,7 @@
 /api/spaces/live
 /api/speedrun/categories
 /api/speedrun/leaderboard
+/api/speedrun/page
 /api/speedrun/queue
 /api/speedrun/replays
 /api/speedrun/runs
@@ -1292,11 +1314,13 @@
 /api/study/decks/$id/rating
 /api/study/decks/$id/review
 /api/study/decks/$id/suggestions
+/api/study/decks/$id/test
 /api/study/decks/$id/tests
 /api/study/decks/$id/updates
 /api/study/folders
 /api/study/folders/$id
 /api/study/highlight-cards
+/api/study/import-preview
 /api/study/marketplace
 /api/study/reminders
 /api/study/review

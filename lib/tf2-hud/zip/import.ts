@@ -12,7 +12,7 @@ import { unzipSync } from 'fflate';
 import { ALLOWED_HUD_EXTENSIONS, HUD_ROOT_FOLDERS, extOf, isTextPath, sanitizePath } from '../project/paths';
 import { binaryContent, textFromBytes } from '../project/model';
 import { HUD_LIMITS } from '../api-types';
-import { decodeUtf8 } from '../util/sha1';
+import { decodeUtf8, sha1Hex } from '../util/sha1';
 import type { BaseIndex, FileContent, Overlay } from '../project/types';
 
 export interface ImportLimits {
@@ -101,7 +101,8 @@ export async function importZip(
   base: BaseIndex | undefined,
   limits: ImportLimits = DEFAULT_IMPORT_LIMITS,
 ): Promise<ImportResult> {
-  const bytesIn = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new Uint8Array(data as ArrayBufferLike);
+  const bytesIn =
+    data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new Uint8Array(data as ArrayBufferLike);
   // Read the central directory only; each entry is inflated on demand by `readLimited`.
   const declared = new Map<string, number>();
   try {
@@ -201,14 +202,14 @@ export async function importZip(
     }
     if (inHudFolder) sawHudFile = true;
 
-    const content = isTextPath(rel) ? textFromBytes(bytes) : binaryContent(bytes);
     if (overlay.has(rel)) warnings.push(`"${rel}" appears twice; the last copy was used`);
-    if (base?.files.get(rel)?.sha1 === content.sha1) {
+    // The bytes as they came: a base file that is not UTF-8 is still the base's.
+    if (base?.files.get(rel)?.sha1 === sha1Hex(bytes)) {
       unchanged++;
       overlay.delete(rel);
       continue;
     }
-    overlay.set(rel, content);
+    overlay.set(rel, isTextPath(rel) ? textFromBytes(bytes) : binaryContent(bytes));
   }
 
   if (!sawHudFile) {

@@ -110,13 +110,19 @@ const PUBLIC_DESPITE_SCAN: Record<string, string> = {
  * decision, not a to-do.
  */
 const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
+  '/api/sign-in-config':
+    'which ways to sign in this server has: read by the Rust server for its own page, never by a browser',
   '/api/spaces': 'raw handler (no defineHandler options to declare on); live room list',
   '/api/discord/embed': 'raw handler; Discord Activity lobby state, polled for freshness',
   '/api/discord/race': 'raw handler; race lobby state, polled for freshness',
   '/api/gift-sub': 'raw handler; constant price table, cacheable once adopted onto defineHandler (body edit, WS4)',
   '/api/versecraft/world': 'raw handler; GET also writes',
+  '/api/blog/$slug/page':
+    'only the Rust web server asks it, to draw the page; a Log that is taken down must not be stale',
   '/api/feed/post-head/$id':
     'the words of a post in its page head; an edit, a deletion or a move to a smaller audience must not be stale',
+  '/api/moments/$id': 'a shared moment its owner can delete; the page must not show it after',
+  '/api/account/sign-in-providers': 'follows the deploy configuration; asked only on the security page',
   '/api/awards': 'the giver must see the award immediately after paying coins for it',
   '/api/ai/takeaways':
     "returns 200 [] when the AI call fails; an HTTP cache would pin that failure (the handler's own memo deliberately never does)",

@@ -154,5 +154,15 @@ async fn an_app_that_is_not_up_is_a_503() {
     let running = Running { address, second_part: None, stop: None, server };
     let answer = running.ask(&format!("GET /api/health HTTP/1.1\r\n{END}")).await;
     assert!(answer.starts_with("HTTP/1.1 503") && answer.contains("retry-after: 5"));
+    assert!(answer.contains("content-type: text/plain"), "{answer}");
+    // A browser is shown a page, which nobody may keep, and which does not write the address out.
+    let asked = format!("GET /%3Cscript%3Esecret HTTP/1.1\r\naccept: text/html,*/*\r\n{END}");
+    let answer = running.ask(&asked).await;
+    assert!(answer.starts_with("HTTP/1.1 503") && answer.contains("retry-after: 5"), "{answer}");
+    assert!(answer.contains("cache-control: no-store") && answer.contains("noindex"), "{answer}");
+    assert!(answer.contains("status.rmhstudios.com") && !answer.contains("secret"), "{answer}");
+    // And the offline page is here without the app.
+    let answer = running.ask(&format!("GET /offline HTTP/1.1\r\n{END}")).await;
+    assert!(answer.starts_with("HTTP/1.1 200") && answer.contains("cache-control: private, no-cache"), "{answer}");
     running.server.abort();
 }

@@ -82,7 +82,7 @@ fn emit(name: &str, data: Value) -> bool {
 }
 
 /// The hub's address and protocol version, which the server wrote on a member's `<body>`.
-pub(super) fn hub(path: &str, heard: impl Fn(&Socket, Heard) + 'static) -> Option<Socket> {
+fn hub(path: &str, heard: impl Fn(&Socket, Heard) + 'static) -> Option<Socket> {
     let body = dom::body()?;
     let origin = body.get_attribute("data-hub")?;
     let protocol = body.get_attribute("data-hub-protocol")?;
@@ -376,4 +376,9 @@ async fn decline_and_restrict(target: String, mute: Option<&'static str>) -> boo
         }
     }
     false
+}
+
+/// Whether this browser can be in a call.
+pub fn peer_supported() -> bool {
+    peer::supported()
 }

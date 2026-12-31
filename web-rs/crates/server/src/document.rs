@@ -21,7 +21,7 @@ use time::OffsetDateTime;
 
 use crate::bridge::Bridge;
 use crate::client::{BASE, Entry};
-use crate::play::{Game, Games, Script};
+use crate::play::{Found, Games, Script};
 use crate::proxy::{Fonts, ViewerPage};
 use crate::visitor::Visitor;
 
@@ -54,6 +54,8 @@ pub struct Asked {
     pub named: Option<&'static str>,
     /// The browser holds the current stylesheets (`lib/critical-css/transform.ts`).
     pub has_css: bool,
+    /// The reader saves data: smaller pictures (`pictures.rs`).
+    pub saving: bool,
 }
 
 impl Documents {
@@ -102,8 +104,32 @@ impl Documents {
     }
 
     /// The page of a game, for one reader.
-    pub fn game(&self, game: &Game, language: &'static str, viewer: Option<&Viewer>) -> Document {
-        self.games.draw(self.bridge, game, language, viewer.and_then(|viewer| viewer.user.as_ref()))
+    pub fn game(
+        &self,
+        found: &Found<'_>,
+        head: &str,
+        path: &str,
+        language: &'static str,
+        viewer: Option<&Viewer>,
+    ) -> Document {
+        self.games.draw(self.bridge, found, head, path, language, viewer.and_then(|viewer| viewer.user.as_ref()))
+    }
+
+    /// The page the service worker keeps for when there is no network.
+    pub fn offline(&self, language: &str) -> Document {
+        let locale = self.bridge.locale(language);
+        let card = [SITE, &self.bridge.card("/offline")].concat();
+        let html = crate::standalone::offline(locale, &card);
+        standalone(self.bridge, locale, html, StatusCode::OK, "private, no-cache")
+    }
+
+    /// In place of a page when the app does not answer.
+    pub fn down(&self, language: &str) -> Document {
+        let locale = self.bridge.locale(language);
+        let html = crate::standalone::down(locale);
+        let mut document = standalone(self.bridge, locale, html, StatusCode::SERVICE_UNAVAILABLE, "no-store");
+        document.headers.insert(header::RETRY_AFTER, HeaderValue::from_static("5"));
+        document
     }
 
     /// The cookie of a browser that holds the current stylesheets.
@@ -157,12 +183,20 @@ impl Documents {
         let answers = with_data(self.bridge, asked.page, answers);
         let reader = Reader { locale, address: asked.named, year, viewer };
         let drawn = catch_unwind(AssertUnwindSafe(|| asked.page.part(&asked.address, &answers, reader)));
-        let Body { html, status, .. } = drawn.ok()??;
+        let Body { mut html, status, .. } = drawn.ok()??;
+        if asked.saving {
+            html = crate::pictures::smaller(&html);
+        }
         Some((StatusCode::from_u16(status).unwrap_or(StatusCode::OK), html.into()))
     }
 
     /// A page drawn from nothing but its own words, for everyone: drawn once per language and year.
     pub fn kept(&self, asked: &Asked) -> Option<Arc<Document>> {
+        // One pattern has many addresses, and the document names its own (its canonical, where to go after signing in).
+        // The first reader's must not be the next one's.
+        if asked.page.path.contains("/:") || asked.address.has_query() {
+            return Some(Arc::new(self.draw(asked, &Answers::default(), None)?));
+        }
         let year = OffsetDateTime::now_utc().year();
         // By the address, not by the page: `/menu/:course` is one page and nine documents. One that is not there is not kept.
         let key = (asked.address.path.clone(), asked.language, asked.named, asked.has_css);
@@ -171,7 +205,9 @@ impl Documents {
         {
             return Some(document.clone());
         }
-        let document = Arc::new(self.draw(asked, &Answers::default(), None)?);
+        // It is everybody's, whatever this reader saves.
+        let asked = Asked { saving: false, address: asked.address.clone(), ..*asked };
+        let document = Arc::new(self.draw(&asked, &Answers::default(), None)?);
         self.drawn.write().unwrap_or_else(|e| e.into_inner()).insert(key, document.clone());
         Some(document)
     }
@@ -227,10 +263,13 @@ fn draw(
     let member = viewer.user.is_some();
     let scripted = page.script || member;
     let reader = Reader { locale, address, year, viewer };
-    let Body { html: body, head: own_head, status } = match answers {
+    let Body { html: mut body, head: own_head, status } = match answers {
         Some(answers) => page.body(&asked.address, &with_data(bridge, page, answers), reader),
         None => page.early(&asked.address, reader),
     }?;
+    if asked.saving {
+        body = crate::pictures::smaller(&body);
+    }
     // An address that names no language has one head, in English, whatever language its reader gets.
     let said = own_head.unwrap_or_else(|| page.head(&asked.address, address.map_or(Locale::ENGLISH, |_| locale)));
     let client = client.filter(|_| scripted && brand.is_none());
@@ -270,8 +309,8 @@ fn draw(
         let _ = write!(html, "<script data-rmh-css-cookie>{}</script>", bridge.css_cookie.script);
     }
     html.push_str(r#"</head><body class="font-body antialiased""#);
-    // Calls reach a member on every page they have open.
-    if member
+    // Calls reach a member on every page they have open. A page that is live for everyone asks for it too.
+    if (member || page.hub)
         && brand.is_none()
         && let Some(hub) = &bridge.hub
     {
@@ -351,6 +390,32 @@ pub fn headers(bridge: &Bridge, language: &str) -> HeaderMap {
         set(&mut headers, name, value);
     }
     headers
+}
+
+/// The headers of a page that is whole in itself (`standalone.rs`): the site's own, and leave for its one script.
+fn standalone(bridge: &Bridge, locale: Locale, html: String, status: StatusCode, cache: &'static str) -> Document {
+    let with_script = |policy: &str| {
+        policy.replacen("script-src ", &["script-src ", &crate::standalone::script_hash(), " "].concat(), 1)
+    };
+    let mut headers = HeaderMap::new();
+    for (name, value) in [
+        ("content-type", "text/html; charset=utf-8".to_owned()),
+        ("content-language", locale.code.to_owned()),
+        ("cache-control", cache.to_owned()),
+        ("x-content-type-options", "nosniff".to_owned()),
+        ("referrer-policy", "strict-origin-when-cross-origin".to_owned()),
+        ("x-permitted-cross-domain-policies", "none".to_owned()),
+        ("content-security-policy", with_script(&bridge.csp.enforced)),
+        ("content-security-policy-report-only", with_script(&bridge.csp.report_only)),
+        ("reporting-endpoints", bridge.csp.reporting_endpoints.clone()),
+    ] {
+        match HeaderValue::from_str(&value) {
+            Ok(value) => drop(headers.insert(name, value)),
+            Err(_) => eprintln!("[rmh-web] not a header value for {name}: {value}"),
+        }
+    }
+    let year = OffsetDateTime::now_utc().year();
+    Document { html: html.into(), headers, status, year }
 }
 
 /// Whether the reader already has this document. Apache adds `-gzip` (or `-br`) to the tag of one it compressed.
@@ -456,11 +521,28 @@ fn head(
             meta(out, kind, name, content);
         }
     }
+    // Adaptive Intelligence has a mark of its own, and two faces more (`app/routes/adaptive-intelligence.tsx`).
+    let adaptive = page.path.starts_with("/adaptive-intelligence");
+    out.push_str(if adaptive {
+        concat!(
+            r#"<link rel="icon" type="image/svg+xml" href="/brand/adaptive-intelligence-favicon.svg">"#,
+            r#"<link rel="icon" type="image/png" sizes="32x32" href="/brand/adaptive-intelligence-favicon-32.png">"#,
+            r#"<link rel="icon" type="image/png" sizes="16x16" href="/brand/adaptive-intelligence-favicon-16.png">"#,
+            r#"<link rel="apple-touch-icon" href="/brand/adaptive-intelligence-apple-touch.png">"#,
+        )
+    } else {
+        concat!(
+            r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
+            // Safari reads neither an SVG icon nor the manifest's: tabs, bookmarks and the Home Screen take these two.
+            r#"<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">"#,
+            r#"<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"#,
+        )
+    });
+    for font in bridge.adaptive_fonts.iter().filter(|_| adaptive) {
+        let _ =
+            write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
+    }
     out.push_str(concat!(
-        r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
-        // Safari reads neither an SVG icon nor the manifest's: tabs, bookmarks and the Home Screen take these two.
-        r#"<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">"#,
-        r#"<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"#,
         r#"<link rel="manifest" href="/manifest.webmanifest">"#,
         r#"<link rel="search" type="application/opensearchdescription+xml" title="RMH Studios" href="/opensearch.xml">"#,
     ));
@@ -617,7 +699,7 @@ mod tests {
 
     fn asked(path: &str, language: &'static str) -> Asked {
         let (page, address, named) = find(path, None).unwrap();
-        Asked { page, address, language, named, has_css: true }
+        Asked { page, address, language, named, has_css: true, saving: false }
     }
 
     fn html(path: &str, language: &'static str) -> String {
@@ -747,6 +829,26 @@ mod tests {
         assert!(!shared("/privacy", &[("accept-language", "fr")]));
         assert!(!shared("/privacy", &[("save-data", "on")]) && !shared("/privacy", &[("cookie", "rmh-lang=en")]));
         assert!(!shared("/quotes", &[]));
+    }
+
+    #[test]
+    fn a_kept_document_never_has_the_address_of_an_earlier_reader() {
+        let documents = Documents::new(for_tests(), None);
+        let text = |path: &str, query: Option<&str>| {
+            let (page, address, named) = find(path, query).unwrap();
+            let asked = Asked { page, address, language: "en", named, has_css: true, saving: false };
+            String::from_utf8(documents.kept(&asked).unwrap().html.to_vec()).unwrap()
+        };
+        for path in ["/messages/", "/groups/"] {
+            assert!(text(&[path, "first-one"].concat(), None).contains("first-one"));
+            assert!(!text(&[path, "second"].concat(), None).contains("first-one"), "{path}");
+        }
+        let insights = |slug: &str| text(&["/create/builds/", slug, "/insights"].concat(), None);
+        assert!(insights("first-one").contains("first-one") && !insights("second").contains("first-one"));
+        let plain = text("/messages", None);
+        text("/messages", Some("tab=notifications"));
+        assert!(plain == text("/messages", None));
+        assert!(!text("/privacy", Some("ref=first-one")).is_empty() && !text("/privacy", None).contains("first-one"));
     }
 
     #[test]

@@ -11,7 +11,8 @@ export default defineFeature({
     'lib/trick-week/api/nightrail.tricks.server.ts',
     'lib/trick-week/api/nightrail.tricks.vote.server.ts',
   ],
-  namespaces: ['c-nightrail'],
+  // The rest are for the shared pieces its screens have: photo mode, assists, the week's trick and the share sheet.
+  namespaces: ['c-nightrail', 'c-game', 'game-assists', 'more-game-assists', 'f-async-games', 'site'],
   catalog: 'features/nightrail/catalog.ts',
   listed: true,
 });

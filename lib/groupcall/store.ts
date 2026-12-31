@@ -242,6 +242,12 @@ export const useGroupCallStore = create<GroupCallStore>((set) => ({
 
 const store = () => useGroupCallStore.getState();
 
+// As lib/call/store.ts does for a call between two.
+if (typeof document !== 'undefined')
+  useGroupCallStore.subscribe(({ phase }) =>
+    document.documentElement.toggleAttribute('data-in-room', phase === 'joining' || phase === 'active'),
+  );
+
 /* -------------------------------------------------------------------------- */
 /* Reconciliation                                                             */
 /* -------------------------------------------------------------------------- */

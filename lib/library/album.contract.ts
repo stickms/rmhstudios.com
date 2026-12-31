@@ -1,6 +1,6 @@
-/** Contract for `GET /api/library/albums/$albumId`: what the Rust album viewer is drawn from. Client-safe. */
-import { endpoint } from '@/lib/contract/endpoint';
+/** Contract for `GET /api/library/albums/$slug`: one album, as its viewer draws it. Client-safe. */
 import type { Album } from '@/lib/albums';
+import { endpoint } from '@/lib/contract/endpoint';
 
 export const libraryAlbumApi = endpoint<{
   res: {
@@ -10,5 +10,5 @@ export const libraryAlbumApi = endpoint<{
   };
 }>()({
   method: 'GET',
-  path: '/api/library/albums/$albumId',
+  path: '/api/library/albums/$slug',
 });

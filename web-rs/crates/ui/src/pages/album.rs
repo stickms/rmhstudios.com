@@ -1,6 +1,6 @@
-//! /library/albums/:id, the full-screen album viewer (`components/library/AlbumViewer.tsx`). The server draws the
-//! first slide, every thumbnail and every control; `browser/album.rs` shuffles, turns, zooms, shares and saves. Its
-//! stylesheet is the React route's own. Opening it here has no card flight (`album-flight.ts`).
+//! /library/albums/:albumId (`app/routes/library.albums.$albumId.tsx`): one photo or video of an album at a time, as
+//! large as the window, with every other one in a strip under it. The first paint is the whole viewer;
+//! `browser/album.rs` shuffles the order and works it.
 
 use leptos::prelude::*;
 use serde::Deserialize;
@@ -9,15 +9,20 @@ use super::{Answers, Drawn, Head, Image, drawn};
 use crate::address::{Address, segment};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
-use crate::ui::{Size, Variant};
 
-#[derive(Deserialize)]
-struct Said {
-    album: Album,
-    card: String,
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Slide {
+    r#type: String,
+    src: String,
+    full: String,
+    thumb: String,
+    alt: String,
+    download: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
+#[serde(default)]
 struct Album {
     id: String,
     title: String,
@@ -26,75 +31,30 @@ struct Album {
 }
 
 #[derive(Deserialize)]
-struct Slide {
-    #[serde(rename = "type")]
-    kind: String,
-    src: String,
-    full: Option<String>,
-    thumb: String,
-    alt: String,
-    download: String,
-}
-
-impl Slide {
-    fn video(&self) -> bool {
-        self.kind == "video"
-    }
+struct Said {
+    album: Album,
+    card: String,
 }
 
 pub fn asks(address: &Address) -> Vec<String> {
-    vec![["/api/library/albums/", &segment(address.param("id"))].concat()]
+    vec![["/api/library/albums/", &segment(address.param("albumId"))].concat()]
 }
 
-/// A round button of the toolbar, named by its label and by the tooltip over it.
-fn tool(act: &'static str, glyph: Icon, label: &'static str, disabled: bool, menu: bool) -> impl IntoView {
-    view! {
-        <span role="presentation" class="inline-flex">
-            <button
-                type="button"
-                data-slot="button"
-                data-variant="ghost"
-                data-size="icon-sm"
-                class=Variant::Ghost.class(Size::IconSm)
-                aria-label=label
-                data-act=act
-                disabled=disabled
-                aria-haspopup=menu.then_some("menu")
-                aria-expanded=menu.then_some("false")
-            >
-                {icon(glyph, "")}
-            </button>
-        </span>
-    }
-}
-
-/// The "full or optimized" chooser of Share and Download.
-fn chooser(of: &'static str) -> impl IntoView {
-    let t = use_t("library");
-    view! {
-        <div class="av__menu" data-motion="pop" data-state="open" data-menu=of role="menu" hidden>
-            <button type="button" role="menuitem" class="av__menu-item" data-act=[of, "-full"].concat()>
-                {t.s("album-quality-full", "Full resolution")}
-            </button>
-            <button type="button" role="menuitem" class="av__menu-item" data-act=[of, "-optimized"].concat()>
-                {t.s("album-quality-optimized", "Optimized (web)")}
-            </button>
-        </div>
-    }
-}
-
+/// An album that is not there, or is empty, is React's to answer as not found.
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
-    // A missing album is React's 404.
     let Said { album, card } = answers.found(0)?;
-    let first = album.slides.first()?;
-    let t = use_t("library");
-    let access = use_t("f-access");
-    let video = first.video();
-    let count = ["1 / ", &album.slides.len().to_string()].concat();
+    if album.slides.is_empty() {
+        return None;
+    }
+    let id = segment(address.param("albumId"));
     let head = Head {
         title: [&album.title, " | RMH Studios Albums"].concat(),
-        description: album.description.clone(),
-        path: address.path.to_string(),
+        description: if album.description.is_empty() {
+            "Browse this album in the RMH Studios library.".to_owned()
+        } else {
+            album.description.clone()
+        },
+        path: ["/library/albums/", &id].concat(),
         kind: "article",
         image: Some(Image {
             url: card,
@@ -103,132 +63,116 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
         }),
         ..Head::default()
     };
-    let media = if video {
+    Some(drawn(page(album))?.with_head(head))
+}
+
+fn button(act: &'static str, class: &'static str, label: &'static str, mark: Icon) -> impl IntoView + use<> {
+    view! {
+        <button type="button" class=class data-act=act aria-label=label title=label>
+            {icon(mark, "size-[18px]")}
+        </button>
+    }
+}
+
+/// The two copies of a photo a reader may take, under the button that opens them.
+fn choice(act: &'static str, label: &'static str, mark: Icon) -> impl IntoView + use<> {
+    let t = use_t("library");
+    let item = |quality: &'static str, words: &'static str| {
+        view! { <button type="button" role="menuitem" class="av__menu-item" data-act=act data-quality=quality>{words}</button> }
+    };
+    view! {
+        <div class="av__menu-wrap">
+            <button type="button" class="av__btn" data-act=act aria-label=label title=label aria-haspopup="menu" aria-expanded="false">
+                {icon(mark, "size-[18px]")}
+            </button>
+            <div class="av__menu" data-menu=act data-motion="pop" data-state="open" role="menu" hidden>
+                {item("full", t.s("album-quality-full", "Full resolution"))}
+                {item("optimized", t.s("album-quality-optimized", "Optimized (web)"))}
+            </div>
+        </div>
+    }
+}
+
+fn page(album: Album) -> impl IntoView {
+    let t = use_t("library");
+    let access = use_t("f-access");
+    let count = album.slides.len().to_string();
+    let first = &album.slides[0];
+    let video = first.r#type == "video";
+    let stage = if video {
         view! {
-            <video
-                class="av__video"
-                src=first.src.clone()
-                poster=first.thumb.clone()
-                controls
-                autoplay
-                loop
-                playsinline
-                preload="auto"
-            ></video>
+            <video class="av__video" src=first.src.clone() poster=first.thumb.clone() controls autoplay r#loop playsinline preload="auto"></video>
         }
         .into_any()
     } else {
         view! {
-            <img src=first.thumb.clone() alt="" aria-hidden="true" class="av__placeholder" draggable="false" />
-            <img src=first.src.clone() alt=first.alt.clone() class="av__img" draggable="false" />
+            <img class="av__placeholder" src=first.thumb.clone() alt="" aria-hidden="true" draggable="false" />
+            <img class="av__img" src=first.src.clone() alt=first.alt.clone() draggable="false" />
         }
         .into_any()
     };
-    let thumbs = album
+    let strip = album
         .slides
         .iter()
         .enumerate()
         .map(|(at, slide)| {
-            let active = at == 0;
-            let picture = view! { <img src=slide.thumb.clone() alt="" loading="lazy" draggable="false" /> };
-            let inside = if slide.video() {
-                view! { <span class="av__thumb-video">{picture}{icon(Icon::Play, "size-4 av__thumb-play")}</span> }
-                    .into_any()
-            } else {
-                picture.into_any()
-            };
+            let video = slide.r#type == "video";
             view! {
                 <button
                     type="button"
                     role="tab"
-                    aria-selected=if active { "true" } else { "false" }
-                    data-active=if active { "true" } else { "false" }
-                    class=if active { "av__thumb is-active" } else { "av__thumb" }
+                    class=if at == 0 { "av__thumb is-active" } else { "av__thumb" }
+                    aria-selected=if at == 0 { "true" } else { "false" }
                     aria-label=slide.alt.clone()
-                    data-type=slide.kind.clone()
+                    data-kind=if video { "video" } else { "image" }
                     data-src=slide.src.clone()
                     data-full=slide.full.clone()
                     data-thumb=slide.thumb.clone()
-                    data-download=slide.download.clone()
+                    data-name=slide.download.clone()
                 >
-                    {inside}
+                    <span class=video.then_some("av__thumb-video")>
+                        <img src=slide.thumb.clone() alt="" loading="lazy" draggable="false" />
+                        {video.then(|| icon(Icon::Play, "av__thumb-play size-4"))}
+                    </span>
                 </button>
             }
         })
         .collect_view();
-    let view = view! {
-        <div class="av outline-none" role="dialog" aria-label=album.title.clone() data-album=album.id.clone() data-title=album.title.clone()>
-            <h1 class="sr-only">{album.title.clone()}</h1>
+    let close = t.s("album-close", "Close");
+    let captions = access.s("cap-load", "Load captions (.vtt)");
+    view! {
+        <div class="av" role="dialog" aria-label=album.title.clone() data-album-viewer=album.id.clone()>
             <header class="av__bar av__bar--top">
                 <div class="av__title-group">
-                    <span role="presentation" class="inline-flex">
-                        <a
-                            href="/library"
-                            data-slot="button"
-                            data-variant="ghost"
-                            data-size="icon-sm"
-                            class=Variant::Ghost.class(Size::IconSm)
-                            aria-label=t.s("album-close", "Close")
-                            data-close
-                        >
-                            {icon(Icon::X, "")}
-                        </a>
-                    </span>
+                    <a href="/library" class="av__btn" data-act="close" aria-label=close title=close>{icon(Icon::X, "size-[18px]")}</a>
                     <div class="av__titles">
-                        <span class="av__title">{album.title.clone()}</span>
-                        <span class="av__counter">{count}</span>
+                        <h1 class="av__title">{album.title.clone()}</h1>
+                        <span class="av__counter" aria-live="polite">{["1 / ", &count].concat()}</span>
                     </div>
                 </div>
                 <div class="av__tools">
-                    <span class="contents" data-for="video" hidden=!video>
-                        <span role="presentation" class="inline-flex">
-                            <button
-                                type="button"
-                                data-slot="button"
-                                data-variant="ghost"
-                                data-size="icon-sm"
-                                class=Variant::Ghost.class(Size::IconSm)
-                                aria-label=access.s("cap-load", "Load captions (.vtt)")
-                                data-act="captions"
-                            >
-                                {icon(Icon::Captions, "")}
-                            </button>
-                        </span>
-                        <input type="file" accept=".vtt,text/vtt" hidden data-captions />
+                    <span data-for="video" hidden=!video>
+                        {button("captions", "av__btn", captions, Icon::Captions)}
+                        <input type="file" accept=".vtt,text/vtt" hidden />
                     </span>
-                    <span class="contents" data-for="image" hidden=video>
-                        {tool("zoom-out", Icon::ZoomOut, t.s("album-zoom-out", "Zoom out"), true, false)}
-                        {tool("zoom-in", Icon::ZoomIn, t.s("album-zoom-in", "Zoom in"), false, false)}
+                    <span data-for="image" hidden=video>
+                        <button type="button" class="av__btn" data-act="out" aria-label=t.s("album-zoom-out", "Zoom out") title=t.s("album-zoom-out", "Zoom out") disabled>
+                            {icon(Icon::ZoomOut, "size-[18px]")}
+                        </button>
+                        {button("in", "av__btn", t.s("album-zoom-in", "Zoom in"), Icon::ZoomIn)}
                     </span>
-                    {tool("shuffle", Icon::Shuffle, t.s("album-shuffle", "Shuffle"), false, false)}
-                    <div class="av__menu-wrap">
-                        {tool("share", Icon::Share2, t.s("album-share", "Share"), false, !video)} {chooser("share")}
-                    </div>
-                    <div class="av__menu-wrap">
-                        {tool("download", Icon::Download, t.s("album-download", "Download"), false, !video)}
-                        {chooser("download")}
-                    </div>
+                    {button("shuffle", "av__btn", t.s("album-shuffle", "Shuffle"), Icon::Shuffle)}
+                    {choice("share", t.s("album-share", "Share"), Icon::Share2)}
+                    {choice("download", t.s("album-download", "Download"), Icon::Download)}
                 </div>
             </header>
             <div class="av__stage" data-gesture="">
-                <div class="contents" data-media>{media}</div>
-                <button
-                    type="button"
-                    class="av__nav av__nav--prev"
-                    aria-label=t.s("album-prev", "Previous")
-                    data-act="prev"
-                >
-                    {icon(Icon::ChevronLeft, "size-5")}
-                </button>
-                <button type="button" class="av__nav av__nav--next" aria-label=t.s("album-next", "Next") data-act="next">
-                    {icon(Icon::ChevronRight, "size-5")}
-                </button>
+                <div class="av__shown">{stage}</div>
+                {button("prev", "av__nav av__nav--prev", t.s("album-prev", "Previous"), Icon::ChevronLeft)}
+                {button("next", "av__nav av__nav--next", t.s("album-next", "Next"), Icon::ChevronRight)}
                 <div class="av__toast" role="status" hidden></div>
             </div>
-            <div class="av__strip" role="tablist" aria-label=t.s("album-thumbnails", "Thumbnails")>
-                {thumbs}
-            </div>
+            <div class="av__strip" role="tablist" aria-label=t.s("album-thumbnails", "Thumbnails")>{strip}</div>
         </div>
-    };
-    Some(drawn(view)?.with_head(head))
+    }
 }

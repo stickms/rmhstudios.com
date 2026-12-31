@@ -1,0 +1,104 @@
+/* Site history: a core drilled out of the site. Each month is a stratum across the page, deeper in colour the later it
+   was laid down, its name set huge; the core beside them is the whole depth at once, a segment a month as tall as what
+   was laid down in it, with a mark for each thing, and it is the way to any of them.
+   References (docs/design-sources.md SR1; ideas only, SR2), found through the Awwwards MCP:
+   - PRO ART FILMS (pro-art-films): a long body of work on one timeline that stays in view and names where you are.
+     Taken: the core that stands beside the strata as their index.
+   - First December Films (first-december-films): chapters set very large on flat fields, one after another. Taken: the
+     month names at display size, one to a field.
+   - Cedar (cedar-creative): large flat frames with little between them. Taken: the entries as flat sheets on the
+     colour, no shadows.
+   Motion: the core's segments grow in once from the top. Nothing runs at rest. */
+.sh-page{container-type:inline-size;padding-inline:var(--site-gutter,1rem)}
+.sh-page [hidden]{display:none!important}
+.sh-page h1,.sh-page h2,.sh-page h3{font-family:var(--site-font-display);font-weight:620;margin:0;overflow-wrap:anywhere}
+.sh-page p,.sh-page ol{margin:0;padding:0}
+.sh-page ol{list-style:none}
+.sh-page a:focus-visible,.sh-page button:focus-visible{outline:2px solid var(--site-text);outline-offset:2px}
+.sh-page [data-slot=button]{min-height:44px;cursor:pointer}
+.sh-head{padding-block:1.5rem 2rem}
+.sh-head h1{font-size:clamp(3rem,13cqi,9rem);line-height:.92;letter-spacing:-.02em}
+.sh-lead{max-width:36ch;margin-block-start:1rem!important;font-size:clamp(1.15rem,2.6cqi,1.6rem);line-height:1.35}
+.sh-intro{display:grid;gap:.75rem 2rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));margin-block-start:1.25rem;font-size:14px;line-height:1.55}
+.sh-intro p{max-width:68ch}
+.sh-changes{background:var(--on-surface);border-radius:var(--site-radius-card);padding:clamp(1rem,3cqi,2rem);scroll-margin-top:1rem}
+.sh-changes h2{font-size:clamp(1.4rem,3cqi,2rem);margin-block-end:1rem}
+.sh-changes [data-older]{margin-block-start:1rem}
+.sh-notes{display:grid;gap:1.25rem 2rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
+.sh-note{border-block-start:2px solid var(--site-text);padding-block-start:.6rem;min-width:0}
+.sh-note__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.25rem .75rem;margin-block-end:.4rem}
+.sh-note h3{font-size:17px;line-height:1.3}
+.sh-note__body{display:grid;gap:.4rem;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.sh-li{display:flex;gap:.5rem}
+
+/* ── The kinds ── */
+.sh-chips{display:flex;flex-wrap:wrap;gap:.5rem;padding-block:1.5rem 1rem}
+.sh-chips button{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 1rem;border:2px solid var(--site-text);border-radius:var(--site-radius-pill);background:var(--on-surface);color:var(--site-text);font:inherit;font-weight:600;cursor:pointer}
+.sh-chips button[aria-pressed=true]{background:var(--site-text);color:var(--site-bg);text-decoration:underline;text-underline-offset:4px}
+.sh-chips__n{font-family:var(--site-font-mono);font-size:13px;font-weight:400}
+/* A kind is a shape as well as a place: a bar, a dot, a square, a rule. */
+.sh-mark{display:inline-block;flex:none;width:10px;height:10px;background:currentColor;font-style:normal}
+.sh-mark[data-kind=home]{width:22px}
+.sh-mark[data-kind=game]{border-radius:999px}
+.sh-mark[data-kind=platform]{width:14px;height:4px}
+
+/* ── The core ── */
+.sh-drill{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}
+.sh-core ol{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;padding-block:2px}
+.sh-core li{flex:none;background:color-mix(in oklab,var(--site-surface),var(--set-hue) calc(14% + var(--d)*24%))}
+.sh-core a{display:flex;flex-direction:column;gap:.35rem;height:100%;min-height:44px;min-width:7.5rem;padding:.5rem .7rem;box-sizing:border-box;color:var(--site-text);text-decoration:none}
+.sh-core a:hover .sh-core__name{text-decoration:underline;text-underline-offset:3px}
+.sh-core__name{font-size:13px;font-weight:650;line-height:1.2}
+.sh-core__ticks{display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
+.sh-core__ticks .sh-mark{height:7px;width:7px}
+.sh-core__ticks .sh-mark[data-kind=home]{width:17px}
+.sh-core__ticks .sh-mark[data-kind=platform]{width:10px;height:3px}
+.sh-core__n{margin-block-start:auto;font-family:var(--site-font-mono);font-size:12px}
+@container (min-width:860px){
+  .sh-drill{grid-template-columns:11rem minmax(0,1fr);gap:1.25rem;align-items:start}
+  .sh-core{position:sticky;inset-block-start:1rem}
+  .sh-core ol{flex-direction:column;height:calc(100svh - 2rem);overflow-x:hidden;overflow-y:auto;border-radius:var(--site-radius-pill) var(--site-radius-pill) var(--site-radius-card) var(--site-radius-card);padding:0}
+  .sh-core li{flex:var(--n) 0 auto;transform-origin:top;animation:sh-laid .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d)*.2s)}
+  .sh-core li:first-child a{padding-block-start:1.5rem}
+  .sh-core a{min-width:0;text-align:center;align-items:center}
+  .sh-core__ticks{justify-content:center}
+}
+@keyframes sh-laid{from{transform:scaleY(0)}}
+html[data-jelly-motion='still'] .sh-core li{animation:none}
+
+/* ── The strata ── */
+.sh-strata{min-width:0;display:grid;gap:0}
+.sh-m{background:color-mix(in oklab,var(--site-surface),var(--set-hue) calc(14% + var(--d)*24%));padding:clamp(1rem,3cqi,2rem) clamp(.75rem,2.5cqi,1.75rem) clamp(1.5rem,4cqi,3rem);scroll-margin-top:1rem;position:relative;margin-block-start:14px;color:var(--site-text)}
+/* The broken edge between one layer and the next. */
+.sh-m::before{content:"";position:absolute;inset-inline:0;inset-block-end:100%;height:14px;background:inherit;clip-path:polygon(0 100%,0 45%,7% 70%,15% 20%,24% 60%,33% 35%,41% 85%,52% 25%,61% 55%,70% 10%,79% 65%,88% 30%,95% 75%,100% 40%,100% 100%)}
+.sh-m h2{font-size:clamp(2.6rem,10cqi,7.5rem);line-height:1;letter-spacing:-.02em;margin-block-end:clamp(.75rem,2cqi,1.5rem)}
+.sh-gap{padding:1.5rem 1rem;margin-block-start:14px!important;border-block:2px dashed var(--site-text);background:var(--on-surface);font-weight:600;text-align:center}
+.sh-layer{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),1fr));align-items:start}
+.sh-e{background:var(--on-surface);border-radius:var(--site-radius-card);padding:clamp(1rem,2cqi,1.5rem);min-width:0;scroll-margin-top:1rem}
+.sh-e[data-framed]{grid-column:1/-1}
+@container (min-width:1100px){
+  .sh-e[data-kind=home]{grid-column:span 2}
+  .sh-e[data-kind=home][data-framed]{grid-column:1/-1}
+  .sh-e[data-kind=home] h3{font-size:1.9rem}
+}
+.sh-e__meta{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;color:var(--site-text)}
+.sh-e__meta a{display:inline-flex;align-items:center;min-height:44px;margin-block:-12px;color:inherit;text-decoration:underline}
+.sh-e h3{font-size:1.35rem;line-height:1.2;margin-block:.6rem .4rem}
+.sh-e>.t-post{max-width:68ch;overflow-wrap:anywhere}
+.sh-e figure{margin:.9rem 0 0}
+.sh-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.sh-seg{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--site-edge);border-radius:var(--site-radius-pill)}
+.sh-seg__one{min-height:44px;min-width:44px;padding:0 .8rem;border:0;border-radius:var(--site-radius-pill);background:transparent;color:var(--site-text);font:inherit;font-size:14px;cursor:pointer}
+.sh-seg__one[aria-pressed=true]{background:var(--site-text);color:var(--site-bg);font-weight:650}
+.sh-do{display:flex;flex-wrap:wrap;gap:.5rem}
+.sh-do [data-newtab]{min-width:44px}
+.sh-stage{margin-block:.75rem .5rem}
+.sh-shot{display:block;margin-inline:auto}
+.sh-shot[data-size=mobile]{max-width:260px}
+.sh-shot img{display:block;width:100%;height:auto;border:1px solid var(--site-border);border-radius:var(--site-radius);background:var(--site-bg-subtle)}
+.sh-shot[data-size=desktop] img{aspect-ratio:16/10}
+.sh-shot[data-size=mobile] img{aspect-ratio:390/844}
+.sh-stage iframe{display:block;margin-inline:auto;width:100%;height:70svh;min-height:420px;max-height:720px;border:1px solid var(--site-edge);border-radius:var(--site-radius);background:var(--site-bg-subtle)}
+.sh-stage iframe[data-size=mobile]{max-width:390px}
+.sh-none{font-size:14px;line-height:1.5}
+.sh-e figcaption:empty{display:none}

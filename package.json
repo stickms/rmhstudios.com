@@ -36,6 +36,7 @@
     "web-rs:sites": "node scripts/web-rs/sites.mjs",
     "games:tables": "pnpm exec tsx --tsconfig tsconfig.site.json scripts/web-rs/tables.ts",
     "games:traces": "pnpm exec tsx --tsconfig tsconfig.site.json scripts/web-rs/traces.ts",
+    "rs:compare": "tsx --tsconfig tsconfig.site.json scripts/web-rs/compare.ts",
     "web-rs:test": "cargo test --locked --manifest-path web-rs/Cargo.toml",
     "build:islands": "vite build -c vite.islands.config.ts",
     "build:site": "pnpm run gen:code && pnpm run build-vibe-packages && pnpm run images:variants && pnpm run build:islands && cross-env NODE_OPTIONS=--max-old-space-size=8192 vite build",

@@ -82,17 +82,33 @@ impl Client {
         Ok(Self { entry, games, sites, files })
     }
 
-    /// Serves these files too: what the games' sheets name.
+    /// Serves these files too: what the games' sheets name, and their libraries' scripts. A script's `.br` beside it
+    /// is its Brotli form, not a file of its own.
     pub fn add(&mut self, files: impl Iterator<Item = (String, Bytes)>) {
-        self.files.extend(files.map(|(name, plain)| {
+        let (small, files): (HashMap<_, _>, Vec<_>) = {
+            let mut small = HashMap::new();
+            let mut plain = Vec::new();
+            for (name, bytes) in files {
+                match name.strip_suffix(".br") {
+                    Some(of) => {
+                        small.insert(of.to_owned(), bytes);
+                    }
+                    None => plain.push((name, bytes)),
+                }
+            }
+            (small, plain)
+        };
+        self.files.extend(files.into_iter().map(|(name, plain)| {
             let kind = match name.rsplit('.').next() {
+                Some("js") => SCRIPT,
                 Some("woff2") => "font/woff2",
                 Some("webp") => "image/webp",
                 Some("png") => "image/png",
                 Some("svg") => "image/svg+xml",
                 _ => "application/octet-stream",
             };
-            (name, File { kind, plain, brotli: None })
+            let brotli = small.get(&name).cloned();
+            (name, File { kind, plain, brotli })
         }));
     }
 

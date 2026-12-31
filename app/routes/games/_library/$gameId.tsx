@@ -3,7 +3,8 @@ import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { games, apps } from '@/lib/catalog';
-import { hueFromString } from '@/lib/builds/curated';
+import { getCuratedBuild, hueFromString } from '@/lib/builds/curated';
+import { SYSTEM_NAMES } from '@/lib/games/downloads';
 import { getLibraryExtras } from '@/lib/games/detail.server';
 import { getAlsoPlayed } from '@/lib/games/store.server';
 import type { AlsoPlayed } from '@/lib/games/store-types';
@@ -173,6 +174,7 @@ export const Route = createFileRoute('/games/_library/$gameId')({
                     path: `/games/${params.gameId}`,
                     image: loaderData.image ?? undefined,
                     genres: loaderData.tags,
+                    systems: getCuratedBuild(params.gameId)?.downloads?.map((system) => SYSTEM_NAMES[system]),
                     // Omitted below the threshold: a zero-count aggregateRating is
                     // invalid structured data and invalidates the whole block.
                     rating:

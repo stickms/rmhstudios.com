@@ -135,6 +135,8 @@ export function browseRooms(): void {
 
 export function leaveRoom(): void {
   emit(C2S.LEAVE, {}, true);
+  // The hub says nothing to the one who left.
+  store().reset();
 }
 
 export function setReady(ready: boolean): void {

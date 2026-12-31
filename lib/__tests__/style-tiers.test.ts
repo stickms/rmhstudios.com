@@ -118,7 +118,8 @@ const appReach = reach(appRoots);
 // (dist-islands/) and the site sheet grows past its budget. They exist only after a build.
 // public/vibe-packages is the same case: the image builds the vibe import map's vendor bundles first, and Tailwind
 // read three.js and react-dom as class names (`hidden!`, `filter!` …), putting the image's site sheet over budget.
-const BUILD_OUTPUTS = ['dist-islands', 'public/vibe-packages'];
+// And web-rs/games, whose sheets are their own: excluded here and not in globals.css, which some of them import.
+const BUILD_OUTPUTS = ['dist-islands', 'public/vibe-packages', 'web-rs/games'];
 const tierExcluded = sourceNots('site-tier.css').filter((p) => !BUILD_OUTPUTS.includes(p));
 const under = (file: string, path: string) => {
   const r = relative(ROOT, file);

@@ -383,6 +383,12 @@ export function eventToKeyString(e: KeyboardEvent): string {
   return parts.join('+');
 }
 
+/** A binding with its letter in lower case, as `eventToKeyString` writes a press: `Ctrl+Z` is pressed as `Ctrl+z`. */
+const pressed = (binding: string) =>
+  binding.replace(/(^|\+)([A-Z])$/, (_, plus: string, letter: string) => plus + letter.toLowerCase());
+
+const binds = (keys: string[], keyString: string) => keys.some((k) => pressed(k) === pressed(keyString));
+
 /** Find which action matches a key string, considering typing keyboard state */
 export function findActionForKey(
   keyString: string,
@@ -390,7 +396,7 @@ export function findActionForKey(
   typingKeyboardEnabled: boolean,
 ): string | null {
   for (const [actionId, keys] of Object.entries(keybindMap)) {
-    if (!keys.includes(keyString)) continue;
+    if (!binds(keys, keyString)) continue;
 
     // If typing keyboard is on, only allow actions marked allowInTypingKeyboard
     if (typingKeyboardEnabled) {
@@ -407,7 +413,7 @@ export function findActionForKey(
 export function findConflicts(actionId: string, newKey: string, keybindMap: KeybindMap): string[] {
   const conflicts: string[] = [];
   for (const [id, keys] of Object.entries(keybindMap)) {
-    if (id !== actionId && keys.includes(newKey)) {
+    if (id !== actionId && binds(keys, newKey)) {
       conflicts.push(id);
     }
   }

@@ -28,7 +28,8 @@ export type LineResult =
 
 type Dim = 'length' | 'mass' | 'volume' | 'time' | 'temp';
 // factor = size of one unit in the dimension's base (m, g, l, s)
-const UNITS: Record<
+// Exported for the Rust page's tables (web-rs/games/rmhcalculator/tables.ts).
+export const UNITS: Record<
   string,
   {
     dim: Dim;
@@ -376,7 +377,8 @@ export function formatValue(v: Value): string {
   const digits = v.cur ? 2 : abs >= 1e15 || (abs > 0 && abs < 1e-6) ? 0 : 8;
   let s =
     digits === 0
-      ? v.n.toPrecision(8).replace(/\.?0+(e|$)/, '$1')
+      ? // The mantissa's zeros alone: an exponent's (`e-40`) is part of the number.
+        v.n.toPrecision(8).replace(/\.?0+(?=e)/, '')
       : v.n.toLocaleString('en-US', {
           minimumFractionDigits: v.cur ? 2 : 0,
           maximumFractionDigits: digits,

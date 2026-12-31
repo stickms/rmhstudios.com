@@ -15,6 +15,9 @@ pub struct Bridge {
     pub site_sheet: String,
     pub latin_font: String,
     pub bold_font: String,
+    /// Adaptive Intelligence's own faces, preloaded on its pages.
+    #[serde(default)]
+    pub adaptive_fonts: Vec<String>,
     pub css_cookie: CssCookie,
     /// The text of each stylesheet a first visit gets in the page.
     #[serde(skip)]
@@ -259,6 +262,7 @@ pub fn for_tests() -> &'static Bridge {
         site_sheet: "/assets/site.css".into(),
         latin_font: "/assets/font.woff2".into(),
         bold_font: "/assets/bold.woff2".into(),
+        adaptive_fonts: Vec::new(),
         css_cookie: CssCookie { value: "rmh-css=v1".into(), script: "cookie()".into() },
         sheets: HashMap::default(),
         brands: HashMap::default(),

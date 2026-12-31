@@ -120,7 +120,7 @@ ready() {
 serve_app() {
   stop app
   PORT=1$PORT WEB_RS=0 NITRO_CLUSTER_WORKERS=1 NODE_ENV=production LOG_LEVEL=error \
-    setsid nohup node server/web-cluster.mjs > "$LOGS/app.log" 2>&1 < /dev/null &
+    setsid nohup node server/web-cluster.mjs > "$LOGS/app.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/app.pid"
   ready "http://127.0.0.1:1$PORT/api/ready" app
 }
@@ -129,7 +129,7 @@ serve_rust() {
   stop rust
   WEB_RS_MEMBERS=1 WEB_RS_UNFINISHED=1 PORT=$PORT APP_PORT=1$PORT WEB_RS_CLIENT="$HOME_DIR/client" \
     WEB_RS_BUILD=.output/server/web-rs.json \
-    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null &
+    setsid nohup web-rs/target/quick/debug/rmh-web > "$LOGS/rust.log" 2>&1 < /dev/null 3>&- &
   echo $! > "$HOME_DIR/rust.pid"
   ready "http://127.0.0.1:$PORT/privacy" rust
 }
@@ -172,7 +172,7 @@ clippy_server() { (cd web-rs && cargo clippy --all-targets --locked -- -D warnin
 clippy_client() { (cd web-rs && cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings); }
 # Each game is a crate that nothing else depends on (docs/rust-games.md). In a folder of their own: `machine.sh game`
 # may be building one.
-every_game() { for game in "$ROOT"/web-rs/games/*/; do printf -- "-p %s " "$(basename "$game")"; done; echo "-p kit-proof -p live"; }
+every_game() { for game in "$ROOT"/web-rs/games/*/; do printf -- "-p %s " "$(basename "$game")"; done; echo "-p kit-proof -p gl-proof -p live"; }
 clippy_games() {
   local -x CARGO_TARGET_DIR="$ROOT/web-rs/target/games"
   # shellcheck disable=SC2046
@@ -181,7 +181,8 @@ clippy_games() {
 }
 # shellcheck disable=SC2046
 game_tests() { (cd web-rs && CARGO_TARGET_DIR="$ROOT/web-rs/target/games" cargo test --locked $(every_game)); }
-rust_tests() { (cd web-rs && cargo test --locked); }
+# As CI does it: with a type for each element, the pages' tests alone are more than 16 GB.
+rust_tests() { (cd web-rs && RUSTFLAGS='--cfg erase_components' CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --locked -j 2); }
 
 # What Postgres is asked while Node answers one request. Statements it has kept in a cache do not show, so Redis and
 # the workers' memory are emptied first.
@@ -271,6 +272,7 @@ case "${1:-}" in
   e2e)
     browser=${2:?chromium or firefox} file=${3:?a file under testing/e2e}
     shift 3
+    export PLAYWRIGHT_BROWSERS_PATH="$HOME_DIR/browsers"
     if [ "$browser" = firefox ]; then
       xvfb-run -a -s '-screen 0 1800x1100x24' node "testing/e2e/$file" --browser firefox "$@"
     else
