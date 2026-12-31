@@ -92,6 +92,16 @@ of its own (`browser/post_extras.rs`): a vote, a ranked ballot, a code snippet, 
 talks to the site through the TypeScript bridge (`components/rmhvibe/feed-widget.ts`, a widget of the island build), and
 a build without its islands shows the vibe's card with a Run that does nothing.
 
+### When something is wrong
+
+Not found, no access and a failure are one design: `ui/src/ui/astray.rs`, and `components/errors/Astray.tsx` for React,
+with one sheet (`sheets/astray.css`) and one list of nearest places (`crates/ui/places.json`). A place is chosen by the
+address's first part alone, and nothing of the address is written out.
+
+Two pages need nothing else to load, and `rmh-web` writes them whole (`crates/server/src/standalone.rs`): `/offline`,
+which the service worker keeps, and the page a browser gets with a 503 while Node is away. Apache sends the second in
+English (`crates/server/pages/down.html`) when the whole container is away.
+
 ### What a refused request says
 
 The site's API refuses in English beside a code (`lib/errors/codes.ts`), and React carries every sentence to the
