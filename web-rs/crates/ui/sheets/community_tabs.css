@@ -482,3 +482,9 @@ textarea.ct-input {
     background: Highlight;
   }
 }
+.ct-open{display:grid;gap:1rem;grid-template-columns:2fr 1fr 1fr;min-height:clamp(18rem,50vh,30rem)}
+.ct-open__first{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:1rem;padding:clamp(1.25rem,4cqw,2.5rem);border-radius:var(--site-radius-card);background:var(--site-surface);color:var(--site-text)}
+.ct-open__first p{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.5rem,4cqw,2.75rem);line-height:1.15;text-wrap:balance}
+.ct-open__mark{width:clamp(3rem,8cqw,6rem);height:clamp(3rem,8cqw,6rem);margin-bottom:auto}
+.ct-open__next{border:2px dashed color-mix(in oklab,var(--site-text) 30%,transparent);border-radius:var(--site-radius-card)}
+@media (max-width:639.98px){.ct-open{grid-template-columns:1fr}.ct-open__next{display:none}}
