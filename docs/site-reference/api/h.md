@@ -22,6 +22,17 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/handles/history` | `GET` | `lib/api/routes/handles.history.server.ts` |
 | `/api/handles/impersonation` | `GET` `POST` | `lib/api/routes/handles.impersonation.server.ts` |
 
+## `/api/harbours`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/harbours/:id` | `PUT` | `lib/harbours/api/harbours.$id.server.ts` |
+| `/api/harbours/:id/answer` | `POST` | `lib/harbours/api/harbours.$id.answer.server.ts` |
+| `/api/harbours/:id/friends` | `POST` | `lib/harbours/api/harbours.$id.friends.server.ts` |
+| `/api/harbours/:id/landed` | `POST` | `lib/harbours/api/harbours.$id.landed.server.ts` |
+| `/api/harbours/:id/part` | `POST` | `lib/harbours/api/harbours.$id.part.server.ts` |
+| `/api/harbours/:id/voyages` | `POST` | `lib/harbours/api/harbours.$id.voyages.server.ts` |
+
 ## `/api/health`
 
 | Route | Methods | Source |

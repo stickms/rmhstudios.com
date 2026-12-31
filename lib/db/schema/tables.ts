@@ -44,3 +44,4 @@ export * from './sync';
 export * from './toolbox';
 export * from './worlds';
 export * from './cloud-saves';
+export * from './harbours';

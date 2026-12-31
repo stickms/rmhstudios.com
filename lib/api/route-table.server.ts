@@ -605,6 +605,12 @@ import { route as r_lib_api_routes_handle_check } from '@/lib/api/routes/handle.
 import { route as r_lib_api_routes_handles_change } from '@/lib/api/routes/handles.change.server';
 import { route as r_lib_api_routes_handles_history } from '@/lib/api/routes/handles.history.server';
 import { route as r_lib_api_routes_handles_impersonation } from '@/lib/api/routes/handles.impersonation.server';
+import { route as r_lib_harbours_api_harbours_id } from '@/lib/harbours/api/harbours.$id.server';
+import { route as r_lib_harbours_api_harbours_id_answer } from '@/lib/harbours/api/harbours.$id.answer.server';
+import { route as r_lib_harbours_api_harbours_id_friends } from '@/lib/harbours/api/harbours.$id.friends.server';
+import { route as r_lib_harbours_api_harbours_id_landed } from '@/lib/harbours/api/harbours.$id.landed.server';
+import { route as r_lib_harbours_api_harbours_id_part } from '@/lib/harbours/api/harbours.$id.part.server';
+import { route as r_lib_harbours_api_harbours_id_voyages } from '@/lib/harbours/api/harbours.$id.voyages.server';
 import { route as r_lib_shop_api_history } from '@/lib/shop/api/history.server';
 import { route as r_lib_shop_api_history_id } from '@/lib/shop/api/history.$id.server';
 import { route as r_lib_history_api_history_beat } from '@/lib/history/api/history.beat.server';
@@ -2027,6 +2033,12 @@ const API_ROUTES_H: readonly ApiRoute[] = [
   r_lib_api_routes_handles_change, // /api/handles/change
   r_lib_api_routes_handles_history, // /api/handles/history
   r_lib_api_routes_handles_impersonation, // /api/handles/impersonation
+  r_lib_harbours_api_harbours_id, // /api/harbours/$id
+  r_lib_harbours_api_harbours_id_answer, // /api/harbours/$id/answer
+  r_lib_harbours_api_harbours_id_friends, // /api/harbours/$id/friends
+  r_lib_harbours_api_harbours_id_landed, // /api/harbours/$id/landed
+  r_lib_harbours_api_harbours_id_part, // /api/harbours/$id/part
+  r_lib_harbours_api_harbours_id_voyages, // /api/harbours/$id/voyages
   r_lib_shop_api_history, // /api/history
   r_lib_shop_api_history_id, // /api/history/$id
   r_lib_history_api_history_beat, // /api/history/beat

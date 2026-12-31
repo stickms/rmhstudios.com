@@ -136,6 +136,7 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `GemEntry` | erase | Gem balance and entries. |
 | `GlobeSetPlayer` | erase | Per-game player tables and the shared GameStat, erased so a chosen username does not stay on a board (sprint 05 leaderboard-privacy). |
 | `HandleChange` | erase | Rows past the 30-day reclaim window go with the account; newer ones stay so the released handle is still protected, and a daily job erases them once they pass it. "Previously known as" is never shown for a deleted profile. Scope: Rows older than the reclaim window at deletion; the rest by the daily job. |
+| `Harbour` | erase | Harbours of the member's worlds. Ships of friends turn round and bring their own goods home. |
 | `HeldNotification` | erase | Rule 1: notifications held for the member by quiet hours. |
 | `HistoryEntry` | erase | Rule 1: the member's own browsing history. |
 | `HomeFavorite` | erase | The member's saved homes, with their private notes. |
