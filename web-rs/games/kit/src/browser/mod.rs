@@ -3,6 +3,7 @@
 mod audio;
 mod canvas;
 mod dom;
+mod files;
 pub(crate) mod hub;
 mod net;
 mod report;
@@ -45,6 +46,7 @@ struct Stage<G: Game> {
     html: RefCell<String>,
     root: Element,
     audio: audio::Audio,
+    files: files::Files,
     wake: wake::Wake,
     running: Cell<bool>,
     /// The finger, or the mouse, whose lifting `data-up` waits for.
@@ -84,6 +86,7 @@ pub fn run<G: Game>() {
         html: RefCell::new(G::cover().into_string()),
         root,
         audio: audio::Audio::default(),
+        files: files::Files::default(),
         wake: wake::Wake::default(),
         running: Cell::new(false),
         held: Cell::new(None),
@@ -139,6 +142,8 @@ impl<G: Game> Stage<G> {
                 }
                 Effect::Store(key, value) => dom::keep(&key, value.as_deref()),
                 Effect::Sound(sounds) => self.audio.play(&sounds),
+                Effect::Sample(path, volume) => self.files.sample(path, volume),
+                Effect::Music(paths, volume, playing) => self.files.music(paths, volume, playing),
                 Effect::Go(url) => drop(window().location().assign(&url)),
                 // Once the page shows it.
                 Effect::Focus(selector) => after(0.0, move || {
@@ -404,7 +409,9 @@ impl<G: Game> Stage<G> {
         if on_control && matches!(key.as_str(), "Enter" | " ") {
             return;
         }
-        let key = Key { key, code: event.code(), repeat: event.repeat(), dialog };
+        let at = document().active_element().and_then(|el| el.closest("[data-at]").ok().flatten());
+        let at = at.and_then(|el| el.get_attribute("data-at")).unwrap_or_default();
+        let key = Key { key, code: event.code(), repeat: event.repeat(), dialog, at };
         let msg = self.game.borrow().key(&key);
         if let Some(msg) = msg {
             event.prevent_default();

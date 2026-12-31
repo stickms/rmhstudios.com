@@ -139,6 +139,10 @@ pub enum Effect<M> {
     },
     Store(String, Option<String>),
     Sound(Vec<Sound>),
+    /// A recorded sample, and how loud (0 to 1).
+    Sample(&'static str, f64),
+    /// Recorded tracks, one after the other: these, so loud, playing or not.
+    Music(&'static [&'static str], f64, bool),
     /// Leaves for a page of the site.
     Go(String),
     /// Puts the keyboard on the first element a selector finds.
@@ -214,6 +218,16 @@ impl<M> Cx<M> {
         self.effects.push(Effect::Sound(sounds));
     }
 
+    /// Plays a file of `public/`, by its path there.
+    pub fn sample(&mut self, path: &'static str, volume: f64) {
+        self.effects.push(Effect::Sample(path, volume));
+    }
+
+    /// What the background music is to do from now on. Say it again after a press: a browser holds it back until one.
+    pub fn music(&mut self, tracks: &'static [&'static str], volume: f64, playing: bool) {
+        self.effects.push(Effect::Music(tracks, volume, playing));
+    }
+
     pub fn go(&mut self, url: &str) {
         self.effects.push(Effect::Go(url.into()));
     }
@@ -258,4 +272,6 @@ pub struct Key {
     pub repeat: bool,
     /// A dialog is open.
     pub dialog: bool,
+    /// The `data-at` of what has the keyboard, or of what it stands in; empty for none.
+    pub at: String,
 }

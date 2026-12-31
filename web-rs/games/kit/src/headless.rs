@@ -29,6 +29,10 @@ pub struct Stage<G: Game> {
     /// Requests under way, oldest first.
     pub asked: Vec<Asked<G::Msg>>,
     pub sounds: Vec<Sound>,
+    /// Recorded samples asked for.
+    pub samples: Vec<&'static str>,
+    /// The music's volume and whether it is to play, as last said.
+    pub music: Option<(f64, bool)>,
     pub stored: std::collections::BTreeMap<String, String>,
     pub gone: Option<String>,
     /// The hub's path, while the game is on it.
@@ -51,6 +55,8 @@ impl<G: Game> Stage<G> {
             now: 0.0,
             asked: Vec::new(),
             sounds: Vec::new(),
+            samples: Vec::new(),
+            music: None,
             stored: start.kept,
             gone: None,
             joined: None,
@@ -71,6 +77,8 @@ impl<G: Game> Stage<G> {
                 Effect::Store(key, Some(value)) => drop(self.stored.insert(key, value)),
                 Effect::Store(key, None) => drop(self.stored.remove(&key)),
                 Effect::Sound(sounds) => self.sounds.extend(sounds),
+                Effect::Sample(path, _) => self.samples.push(path),
+                Effect::Music(_, volume, playing) => self.music = Some((volume, playing)),
                 Effect::Go(url) => self.gone = Some(url),
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) => self.emitted.push((name, data)),
@@ -159,8 +167,13 @@ impl<G: Game> Stage<G> {
     }
 
     pub fn key(&mut self, key: &str) {
+        self.key_at(key, "");
+    }
+
+    /// A key while the keyboard stands on what has `data-at`.
+    pub fn key_at(&mut self, key: &str, at: &str) {
         let dialog = self.html.contains("aria-modal=\"true\"");
-        let key = Key { key: key.into(), code: String::new(), repeat: false, dialog };
+        let key = Key { key: key.into(), code: String::new(), repeat: false, dialog, at: at.into() };
         if let Some(msg) = self.game.key(&key) {
             self.send(msg);
         }

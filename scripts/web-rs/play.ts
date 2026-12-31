@@ -21,6 +21,7 @@ import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
+import { sharedDefine } from '../../vite.shared';
 
 const ROOT = join(import.meta.dirname, '../..');
 const GAMES = join(ROOT, 'web-rs/games');
@@ -104,6 +105,15 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
   return out.trim().replaceAll('</style', '<\\/style');
 }
 
+/** Where a game's recorded sound is when it is not the site itself (`lib/storage/asset.ts`): the kit reads it. */
+function media(): string {
+  const define = sharedDefine();
+  const base = (JSON.parse(define.__CDN_BASE__!) as string).replace(/\/+$/, '');
+  if (!base) return '';
+  const version = (JSON.parse(define.__STATIC_ASSET_VERSIONS__!) as Record<string, string>).music;
+  return `<meta name="play-media" content="${base}${version ? `/static/${version}` : ''}">`;
+}
+
 async function page(id: string, files: Map<string, Buffer>) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
   const { default: feature } = (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as {
@@ -119,7 +129,7 @@ async function page(id: string, files: Map<string, Buffer>) {
   return {
     id,
     path: feature.basePath,
-    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]),
+    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]) + media(),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
