@@ -43,7 +43,17 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
         }
         let e = w.entity(id).unwrap();
         let class = e.classname.as_str();
-        if !["team_control_point", "team_round_timer", "tf_objective_resource"].contains(&class) {
+        const WRITTEN: [&str; 8] = [
+            "team_control_point",
+            "team_round_timer",
+            "tf_objective_resource",
+            "item_teamflag",
+            "team_train_watcher",
+            "func_tracktrain",
+            "trigger_capture_area",
+            "mapobj_cart_dispenser",
+        ];
+        if !WRITTEN.contains(&class) {
             if let Some(c) = w.class::<MathCounter>(id) {
                 state.push((format!("count{id}"), c.value));
             }
@@ -53,15 +63,12 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
             continue;
         }
         let rules = w.rules();
-        let (schema_id, values) = w
+        let values = w
             .with_volume(id, |c| {
-                let schema = schema::by_id(c.net_schema(e).unwrap()).unwrap();
-                let values: Vec<_> =
-                    schema.fields.iter().map(|f| (f.name, c.net_field_in(w, rules, e, f.name))).collect();
-                (schema.id, values)
+                let Some(schema) = c.net_schema(e).and_then(schema::by_id) else { return Vec::new() };
+                schema.fields.iter().map(|f| (f.name, c.net_field_in(w, rules, e, f.name))).collect::<Vec<_>>()
             })
             .unwrap();
-        let _ = schema_id;
         for (name, v) in values {
             let v = match v {
                 NetValue::Num(n) => n,
@@ -108,6 +115,7 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
             SimEvent::Damage(_) => ("damage", String::new()),
             SimEvent::Healed { .. } => ("healed", String::new()),
             SimEvent::Hud(_) => ("hud", String::new()),
+            SimEvent::Flag(_) => ("flag", String::new()),
             SimEvent::Spawn { .. } => ("spawn", String::new()),
             SimEvent::Team { .. } => ("team", String::new()),
             SimEvent::Teleport { .. } => ("teleport", String::new()),

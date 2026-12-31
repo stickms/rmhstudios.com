@@ -755,7 +755,7 @@ impl Tf2MatchHost {
         });
     }
 
-    /// `server/player-commands.ts`. `dropitem` comes with the flags.
+    /// `server/player-commands.ts`.
     fn extra_command(&mut self, entity: i32, cmd: &ExtraCommand) {
         match cmd.command.as_str() {
             "build" | "destroy" => {
@@ -776,6 +776,11 @@ impl Tf2MatchHost {
                 {
                     self.world
                         .with_rules(|w, rules| buildings::handle_build_command(w, rules, entity, build, kind, mode));
+                }
+            }
+            "dropitem" => {
+                if self.world.is_alive(entity) {
+                    source_sim::game::flags::drop_player_flag(&mut self.world, entity, true);
                 }
             }
             "disguise" => {

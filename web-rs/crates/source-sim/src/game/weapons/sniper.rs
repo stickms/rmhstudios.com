@@ -183,7 +183,7 @@ fn zoom_in(cx: &mut Cx) {
     create_dot(cx);
 }
 
-fn zoom_out(cx: &mut Cx) {
+pub(super) fn zoom_out(cx: &mut Cx) {
     if let Some(p) = cx.w.tf_player_mut(cx.id) {
         p.cond.remove(tf_cond::ZOOMED);
         p.cond.remove(tf_cond::AIMING);

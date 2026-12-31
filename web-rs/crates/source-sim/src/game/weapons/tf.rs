@@ -96,6 +96,10 @@ impl Cx<'_> {
 
     /// What there is to reload from; an energy weapon recharges from nothing.
     pub fn reserve(&mut self) -> f64 {
+        // An energy weapon recharges from nothing.
+        if self.kind().is_energy() {
+            return f64::from(1 << 20);
+        }
         let kind = self.x().stats.ammo_type;
         if kind != TF_AMMO_DUMMY { f64::from(self.ammo(kind)) } else { 0.0 }
     }
@@ -162,8 +166,8 @@ impl Cx<'_> {
 
     // ── The class skill ─────────────────────────────────────────────────────
 
-    /// DoClassSpecialSkill: +attack2 with any weapon: the watch for Spies, detonation for Demomen. The shield
-    /// and picking up buildings are not written.
+    /// DoClassSpecialSkill: +attack2 with any weapon: the watch for Spies, detonation or the shield charge for
+    /// Demomen. Picking up buildings is the builder's.
     pub fn class_skill(&mut self) {
         let t = self.now();
         let Some(p) = self.player() else { return };
@@ -179,6 +183,9 @@ impl Cx<'_> {
         }
         let skilled = |k: Kind| matches!(k, Kind::Sticky | Kind::InvisWatch);
         let Some(slot) = p.weapons.iter().position(|x| x.as_ref().is_some_and(|x| skilled(x.kind))) else {
+            if p.player_class == TF_CLASS_DEMOMAN {
+                crate::game::items::effects::try_shield_charge(self.w, self.rules, self.id);
+            }
             return;
         };
         let own = self.slot;
@@ -223,11 +230,17 @@ impl Cx<'_> {
         } else if !self.w.options.random_crits {
             // Only crit boosts.
             (self.kind() == Kind::Knife && self.x().tf.backstab_victim != 0)
-                || (self.kind() != Kind::Knife && self.crit_boosted())
+                || (self.kind() != Kind::Knife && (self.charge_crit() || self.crit_boosted()))
         } else {
             self.crit_helper(cmd)
         };
         self.x().tf.current_attack_is_crit = crit;
+    }
+
+    /// A full shield charge crits the swing after it.
+    fn charge_crit(&mut self) -> bool {
+        let melee = self.kind().is_melee();
+        melee && self.player().is_some_and(|p| p.unlock.next_melee_crit == crate::game::items::effects::MELEE_CRIT)
     }
 
     fn crit_helper(&mut self, cmd: &UserCmd) -> bool {
@@ -237,9 +250,10 @@ impl Cx<'_> {
             return self.x().tf.backstab_victim != 0;
         }
         if kind.is_melee() {
-            return self.melee_crit(cmd);
+            // A shield charge's full crit comes first.
+            return self.charge_crit() || self.melee_crit(cmd);
         }
-        if kind == Kind::Sniper {
+        if kind == Kind::Sniper || kind == Kind::Bow {
             return self.crit_boosted();
         }
         // The Ambassador never crits at random.
@@ -333,6 +347,10 @@ impl Cx<'_> {
     }
 
     pub fn reload(&mut self) -> bool {
+        // The bow waits for the refire.
+        if self.kind() == Kind::Bow {
+            return false;
+        }
         // Never while a sticky charge is held.
         if self.kind() == Kind::Sticky && self.x().tf.charge_begin_time > 0.0 {
             return false;
@@ -424,6 +442,10 @@ impl Cx<'_> {
         let slot = self.slot;
         let Some(p) = self.w.tf_player_mut(self.id) else { return };
         let Some(x) = &mut p.weapons[slot] else { return };
+        if x.kind.is_energy() {
+            x.clip = js::min(x.stats.max_clip, x.clip + super::energy::recharge_cost(x.kind));
+            return;
+        }
         let a = &mut p.ammo[x.stats.ammo_type];
         if *a > 0 && x.clip < x.stats.max_clip {
             x.clip += 1.0;
@@ -476,7 +498,12 @@ impl Weapon {
     pub fn sound_name(&self, category: &str) -> Option<&'static str> {
         let sounds = match super::super::data::STOCK_WEAPONS.get(&self.stats.defindex) {
             Some(item) if !item.sounds.is_empty() => Some(&item.sounds),
-            _ => weapon_script(&self.stats.classname).map(|s| &s.sounds),
+            // An unlock plays its base's sounds, one with a class of its own its own.
+            _ => match super::super::data::UNLOCK_WEAPON_SCRIPTS.get(&self.stats.classname) {
+                Some(u) if u.own_class => Some(&u.own_sounds),
+                Some(u) => u.base.as_deref().and_then(|b| super::super::data::WEAPON_SCRIPTS.get(b)).map(|s| &s.sounds),
+                None => weapon_script(&self.stats.classname).map(|s| &s.sounds),
+            },
         };
         sounds?.get(category).map(String::as_str).filter(|n| !n.is_empty())
     }
@@ -543,10 +570,19 @@ pub fn item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
     if cx.x().tf.next_attack > cx.now() {
         item_busy_frame(cx, cmd);
     } else {
-        tf_item_post_frame(cx, cmd);
+        match cx.kind() {
+            Kind::Bow => super::bow::item_post_frame(cx, cmd),
+            Kind::Cannon => super::cannon::item_post_frame(cx, cmd),
+            Kind::DragonsFury => super::dragons_fury::item_post_frame(cx, cmd),
+            _ => tf_item_post_frame(cx, cmd),
+        }
     }
+    super::energy::after_frame(cx, cmd);
     cx.check_effect_bar();
     spy_think(cx);
+    if cx.kind() == Kind::DragonsFury {
+        super::dragons_fury::update_pressure(cx);
+    }
 }
 
 /// The watch and the kit think whether they are out or not.
@@ -625,7 +661,7 @@ fn busy_frame(cx: &mut Cx, cmd: &UserCmd) {
     }
 }
 
-fn tf_item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
+pub(super) fn tf_item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
     let kind = cx.kind();
     if kind == Kind::Sniper {
         sniper::item_post_frame(cx, cmd);
@@ -686,7 +722,8 @@ fn base_item_post_frame(cx: &mut Cx, cmd: &UserCmd, buttons: u32) {
     }
     if buttons & IN_ATTACK != 0 && cx.x().next_primary_attack <= t {
         let reserve = cx.reserve();
-        let melee = cx.kind().is_melee();
+        // The script's melee weapon: a banner or a lunch box is one too.
+        let melee = cx.script().is_some_and(|s| s.melee_weapon);
         let x = cx.x();
         let empty = !melee
             && ((x.uses_clip() && x.clip <= 0.0)
@@ -759,6 +796,12 @@ fn reload_singly_post_frame(cx: &mut Cx) {
     if cx.x().time_weapon_idle > t {
         return;
     }
+    if cx.kind().is_energy() {
+        if cx.x().clip < cx.x().stats.max_clip {
+            cx.reload();
+        }
+        return;
+    }
     let reserve = cx.reserve();
     let x = cx.x();
     if (x.clip == 0.0 && reserve > 0.0) || x.reload_mode != TF_RELOAD_START {
@@ -769,6 +812,10 @@ fn reload_singly_post_frame(cx: &mut Cx) {
 fn primary_attack(cx: &mut Cx, cmd: &UserCmd) {
     match cx.kind() {
         Kind::Stub | Kind::InvisWatch | Kind::DisguiseKit => {}
+        Kind::Bow => super::bow::primary(cx),
+        Kind::Cannon => super::cannon::primary(cx, cmd),
+        Kind::Raygun | Kind::ParticleCannon | Kind::Manmelter => super::energy::primary(cx, cmd),
+        Kind::Lunchbox | Kind::Buff | Kind::Parachute | Kind::Jar | Kind::Flare => super::unlock::primary(cx, cmd),
         Kind::Sticky => gun::sticky_primary(cx, cmd),
         Kind::Knife => melee::knife_primary(cx, cmd),
         Kind::Fists => melee::punch(cx, cmd, TF_WEAPON_PRIMARY_MODE),
@@ -784,14 +831,22 @@ pub const TF_WEAPON_SECONDARY_MODE: i32 = 1;
 
 fn secondary_attack(cx: &mut Cx, cmd: &UserCmd) {
     let t = cx.now();
+    if super::unlock::secondary(cx, cmd) {
+        return;
+    }
     match cx.kind() {
         Kind::Sticky => gun::sticky_class_skill(cx),
         Kind::Minigun => minigun::shared_attack(cx, cmd),
         Kind::Fists => melee::punch(cx, cmd, TF_WEAPON_SECONDARY_MODE),
         k if k.is_melee() => melee::secondary(cx),
         _ => {
-            // The Soda Popper's hype is not written.
-            if cx.x().stats.weapon_id == TF_WEAPON_SODA_POPPER || cx.x().in_attack2 {
+            if cx.x().stats.weapon_id == TF_WEAPON_SODA_POPPER {
+                if let Some(p) = cx.w.tf_player_mut(cx.id) {
+                    crate::game::items::effects::activate_soda_popper_hype(p);
+                }
+                return;
+            }
+            if cx.x().in_attack2 {
                 return;
             }
             cx.class_skill();
@@ -803,6 +858,9 @@ fn secondary_attack(cx: &mut Cx, cmd: &UserCmd) {
 }
 
 fn weapon_idle(cx: &mut Cx, cmd: &UserCmd) {
+    if cx.kind() == Kind::Bow && super::bow::idle(cx, cmd) {
+        return;
+    }
     if cx.kind() == Kind::Minigun {
         minigun::idle(cx, cmd);
         return;

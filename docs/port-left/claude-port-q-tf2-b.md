@@ -1,0 +1,21 @@
+# Left to do: claude/port-q-tf2-b (the TF2 simulation and server)
+
+- Nothing of the item effects, item damage rules, loadouts, lunch boxes, banners, jars, the cleaver, gas or flares is recorded against the TypeScript or has a test of its own; they build and the earlier recordings still pass.
+- Unlock classes still the stub or stock fallback: bow, crossbow, Rescue Ranger (arrows), Cow Mangler, Bison, Pomson (energy), Manmelter, Loose Cannon (cannonball, double donk), Dragon's Fury (fireball), Wrangler, Short Circuit (orb).
+- The dropped Sandvich (tf_dropped_lunchbox_*) is not written; alt fire with a lunch box does nothing.
+- Airblast does not deflect jars, cleavers or flares.
+- The Dead Ringer's arming (feign-death-ready from the watch) is not in the Rust watch, so feign death is ported but never reached.
+- Revenge crits, on-attack mark (Crit-a-Cola), ending a charge by a swing and the charge's melee crit are written in items::effects but the Rust weapons do not call them yet.
+- Public items carry only defindex and worn: no style, paint, effect, kit or killstreak (a host sets `Player::loadouts` with defindexes only).
+- Non-stock loadouts: a host sets `Player::loadouts` and `World::catalog` (not in checkpoints); `tf2:loadout` from a client stays refused (checkGameLoadout needs the builder's validation), and no bot loadouts.
+- TypeScript fault: the Sydney Sleeper's jarate on hit and its mini-crit ask the rifle for `jarateTime`, which no rifle has, so neither happens; ported as it is.
+- TypeScript fault: nothing implements `onPlayerKill`, `meltInFire` or `backstabBlocked`, so those item reactions never run.
+- The Wrangler, Short Circuit and Rescue Ranger bolts (unlocks); the sentry keeps their state but nothing sets it.
+- Client prediction (`client/net/prediction.ts`): belongs with the Rust client (`tf2-c`); the server does not need it.
+- Map effects and props (sounds, sprites, particles, fog, prop_dynamic, prop_physics): the `hl2` batch has taken them; none were started here.
+- The TypeScript tests of `vitest.tf2.config.ts` were not brought over; the recordings stand in.
+- Recorded comparisons are thin for teleporting, upgrading and carrying a building, and no recorded payload run reaches a checkpoint.
+- The capture overtime check reads the rules' overtime as mirrored once a tick where the rules are not at hand.
+- No TypeScript or Rust client speaks to the dedicated server yet, and nothing issues tickets.
+- TypeScript fault: `setWinningTeam` ignores `switchTeams`, so `switch_teams` does nothing; ported as it is.
+- TypeScript fault: a building's `netSchema` writer of `solid` asks whether the record already has the field; the recorders fill the record first.

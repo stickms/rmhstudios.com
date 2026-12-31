@@ -907,3 +907,8 @@ impl Class for SentryRocket {
         self.state.net_field(core, name)
     }
 }
+
+/// The Wrangler's shield on a sentry (0: none).
+pub(crate) fn shield_level(w: &World, id: i32) -> i32 {
+    sr(w, id).map_or(0, |(_, s)| s.shield_level)
+}

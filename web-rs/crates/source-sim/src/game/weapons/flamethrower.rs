@@ -234,6 +234,9 @@ impl FlameManager {
         if record.is_some_and(|i| t - self.burnt[i].last_burn < self.burn_frequency) {
             return;
         }
+        if teammate && w.tf_player(target).is_some_and(|p| p.player_class == TF_CLASS_SNIPER) {
+            super::bow::light_teammate_arrow(w, target);
+        }
         if !teammate {
             let mut damage_type = self.damage_type;
             let pyro = w.tf_player(self.attacker).is_some_and(|a| a.player_class == TF_CLASS_PYRO);
@@ -664,7 +667,7 @@ fn flames(cx: &mut Cx) {
     });
 }
 
-fn secondary(cx: &mut Cx, cmd: &UserCmd) {
+pub(super) fn secondary(cx: &mut Cx, cmd: &UserCmd) {
     let t = cx.now();
     let x = cx.x();
     if x.next_secondary_attack > t {

@@ -1,7 +1,7 @@
 /** The made maps that `modes.ts` and the match host's recorder (source-server) play on. */
 type Kv = [string, string][];
 
-/** A map of one kind: KOTH, arena, five points, or two attack/defend stages. */
+/** A map of one kind: KOTH, arena, five points, two attack/defend stages, capture the flag, or payload. */
 export function build(kind: number, r: () => number) {
   const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
   const pick = <T>(a: readonly T[]): T => a[int(0, a.length - 1)]!;
@@ -17,6 +17,107 @@ export function build(kind: number, r: () => number) {
   const entities: Kv[] = [[["classname", "worldspawn"]]];
   const add = (cls: string, kv: Record<string, string>) =>
     entities.push([["classname", cls], ...Object.entries(kv)]);
+  if (kind >= 4) {
+    for (let i = 0; i < 16; i++) {
+      const team = i % 2 ? 3 : 2;
+      add("info_player_teamspawn", {
+        origin: `${(team === 2 ? -1 : 1) * (kind === 4 ? int(560, 700) : int(720, 860))} ${int(-200, 200)} ${int(1, 30)}`,
+        angles: `0 ${team === 2 ? 0 : 180} 0`,
+        TeamNum: `${team}`,
+      });
+    }
+    add("math_counter", { targetname: "count" });
+    if (kind === 4) {
+      for (const team of [2, 3]) {
+        const side = team === 2 ? -1 : 1;
+        add("item_teamflag", {
+          targetname: `flag${team}`,
+          origin: `${side * 800} 0 16`,
+          TeamNum: `${team}`,
+          ReturnTime: `${pick([5, 10, 60])}`,
+          OnPickUp: "count,Add,1,0,-1",
+          OnDrop: "count,Add,3,0,-1",
+          OnReturn: "count,Add,5,0,-1",
+          OnCapture: "count,Add,7,0,-1",
+        });
+        models.push([side * 800 - 60, -100 + side * 120, 0, side * 800 + 60, 100 + side * 120, 100]);
+        add("func_capturezone", { model: `*${models.length}`, TeamNum: `${team}`, OnCapture: "count,Add,11,0,-1" });
+      }
+    } else {
+      const nodes = 7;
+      const x = (i: number) => -600 + 200 * i;
+      for (let i = 0; i < nodes; i++)
+        add("path_track", {
+          targetname: `pt${i}`,
+          origin: `${x(i)} 0 8`,
+          ...(i + 1 < nodes ? { target: `pt${i + 1}` } : {}),
+          spawnflags: i === 4 ? pick(["0", "32"]) : "0",
+          OnPass: "count,Add,3,0,-1",
+        });
+      models.push([-48, -32, 0, 48, 32, 40]);
+      add("func_tracktrain", {
+        targetname: "cart",
+        model: `*${models.length}`,
+        target: "pt0",
+        startspeed: `${pick([60, 90])}`,
+        speed: "0",
+        height: "4",
+        wheels: "60",
+        velocitytype: "0",
+        orientationtype: "1",
+        spawnflags: "514",
+      });
+      models.push([-90, -90, -10, 90, 90, 90]);
+      add("trigger_capture_area", {
+        model: `*${models.length}`,
+        parentname: "cart",
+        area_cap_point: "cpcart",
+        area_time_to_cap: "10000",
+        team_numcap_3: "1",
+        team_cancap_2: "0",
+        team_cancap_3: "1",
+      });
+      add("mapobj_cart_dispenser", { parentname: "cart", TeamNum: "3", origin: `${x(0)} 0 40` });
+      const names = ["cpcart", "cp0", "cp1"];
+      names.forEach((n, i) =>
+        add("team_control_point", {
+          targetname: n,
+          origin: `${i === 0 ? -900 : x(i === 1 ? 3 : 6)} ${i === 0 ? 200 : 0} 0`,
+          point_default_owner: "2",
+          point_index: `${i === 0 ? 0 : i}`,
+          point_start_locked: "0",
+          ...(i === 0 ? { spawnflags: "1" } : {}),
+        }),
+      );
+      add("team_train_watcher", {
+        train: "cart",
+        start_node: "pt0",
+        goal_node: `pt${nodes - 1}`,
+        linked_pathtrack_1: "pt3",
+        linked_cp_1: "cp0",
+        linked_pathtrack_2: `pt${nodes - 1}`,
+        linked_cp_2: "cp1",
+        handle_train_movement: "1",
+        train_can_recede: "1",
+        hud_min_speed_level_1: "1",
+        hud_min_speed_level_2: "40",
+        hud_min_speed_level_3: "60",
+        speed_forward_modifier: "1",
+        train_recede_time: `${pick([0, 3])}`,
+      });
+      add("team_control_point_master", { targetname: "master", cpm_restrict_team_cap_win: "2" });
+      add("team_round_timer", {
+        targetname: "clock",
+        timer_length: `${pick([15, 40])}`,
+        setup_length: "0",
+        show_in_hud: "1",
+        start_paused: "0",
+        OnFinished: "win,RoundWin,,0,-1",
+      });
+    }
+    add("game_round_win", { targetname: "win", TeamNum: "2", force_map_reset: "1" });
+    return { boxes, models, entities, names: ["a"] };
+  }
   const count = kind === 0 || kind === 1 ? 1 : kind === 2 ? 5 : 4;
   const names = Array.from({ length: count }, (_, i) => `cp${i}`);
   const at = (i: number) =>

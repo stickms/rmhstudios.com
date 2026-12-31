@@ -94,13 +94,11 @@ Written, and compared with the TypeScript on recorded inputs (`crates/source-sim
 | `events`, `net::clock`                                                          | every simulation event                                                                                                                                                                                                                                                             |
 | `source_server::{host,level,runner}`                                            | the match host (every packet as the TypeScript reads it), map packages and BSPs, the fixed-step clock                                                                                                                                                                              |
 
-Every stock weapon but the Engineer's (his PDAs and builder, with the sapper, belong to the buildings) is
-written. Not yet written: the unlocks' own weapons (all of these are still the TypeScript's `StubWeapon`) and their
-projectile kinds; items (the schema, loadouts other than stock, and what items do beyond attribute hooks: stuns,
-including the one that ends a phase, bleeds, rage, on-hit and on-kill effects, item meters); buildings, with what a
-no-build volume destroys; CTF's flags and capture zones and the payload's train, path and watcher (a CTF or payload
-map therefore cannot be won here, and the server refuses one); prediction; the
-developer console and the bots (`tf2-c`'s). Matches on the site run on the TypeScript and nothing switches to Rust.
+Also written: `game::buildings` with the Engineer's PDAs, the builder and the sapper, `game::flags` (CTF),
+`game::train` (payload path, train, watcher and cart dispenser) and `game::items` (the item schema, loadouts beyond
+stock set by a host, stuns, bleeds, rage, charges, feign death, item damage rules) with some unlocks' weapons. The
+server plays ctf, cp, attack/defend, pl, KOTH and arena maps. What is not written is listed in
+[port-left](port-left/claude-port-q-tf2-b.md). Matches on the site run on the TypeScript and nothing switches to Rust.
 
 ## Checkpoints
 
@@ -113,8 +111,8 @@ class gets a number in the list at the end of `game/checkpoint.rs` (100 to 119 a
 ## The dedicated server
 
 `cargo run --release -p source-server -- --assets <asset tree> --map cp_dustbowl --room ABCDEF` (or
-`--bsp <file> --mode cp`), with `RMH_TF2_SECRET` set (32 bytes or more). It plays cp, attack/defend, KOTH and arena
-maps over plain `ws://` on 127.0.0.1:27015; put a proxy in front that ends TLS. The messages are
+`--bsp <file> --mode cp`), with `RMH_TF2_SECRET` set (32 bytes or more). It plays every mode's maps
+over plain `ws://` on 127.0.0.1:27015; put a proxy in front that ends TLS. The messages are
 `net/p2p/wire.ts`'s tag and body, one to a WebSocket message (a snapshot without the sequence header).
 
 No TypeScript client speaks to it yet: the site's matches are peer to peer, and the Rust client is `tf2-c`'s. So
@@ -124,7 +122,7 @@ it, never from the client); 12 humans at most; the hub's rate limits; commands c
 loadout and no console command. Only the operator, on the server's standard input, can lock it, set a password,
 kick, change the map or `save <file>` (which `--restore <file>` starts from). `rmh-tf2-server ticket --room … --user … --name …` signs a ticket by hand.
 
-`traces/players.ts` compares only what is written: it registers only the weapons written (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`.
+`traces/players.ts` compares only what is written: it registers only the weapons written and the Engineer's tools (`RUNS=60` records more games than the eight kept), and gives nobody `TF_COND_PHASE`. A building, a train or a watcher is never taken out of reach while its own method runs: a building as a player is, the train's state in `World::trains` as the objectives' is.
 
 How the world is built, for whoever writes the rest: an entity is an `EntityCore` (read by everyone) and a `Class` (its
 own state and virtual methods). The class is taken out of its slot while one of its methods runs, so a call back into

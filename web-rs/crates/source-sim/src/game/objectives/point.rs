@@ -69,6 +69,8 @@ pub struct Point {
     pub can_cap: [bool; 4],
     pub cap_time: [f64; 4],
     pub in_mini_round: bool,
+    /// Where it lies along the payload's track (0 to 1), −1 on none.
+    pub track_distance: f64,
     looping_sound: String,
     unlock_at: Option<f64>,
 }
@@ -81,6 +83,7 @@ impl Default for Point {
             default_owner: TEAM_UNASSIGNED,
             point_index: 0,
             warn_on_cap: 0.0,
+            track_distance: -1.0,
             warn_sound: String::new(),
             capture_start_sound: String::new(),
             capture_end_sound: String::new(),
@@ -560,8 +563,7 @@ impl Class for PointClass {
             "printName" => text(&p.print_name),
             "group" => n(p.group),
             "warnOnCap" => n(p.warn_on_cap),
-            // Set by the payload's watcher, which is not written.
-            "trackDistance" => n(-1.0),
+            "trackDistance" => n(p.track_distance),
             "icon" => text(look.map_or("", |l| &l.icon)),
             "overlay" => text(look.map_or("", |l| &l.overlay)),
             "mayCapRed" => may(TF_TEAM_RED),
@@ -826,6 +828,21 @@ pub(super) fn would_new_owner_win(world: &World, master: i32, point: i32, owner:
         .masters
         .get(&master)
         .is_some_and(|m| team_owns_all(world, &m.control_points, Some(point), owner) == owner)
+}
+
+/// CTFGameRules::PlayTrainCaptureAlert: whether taking the point would win.
+pub(crate) fn is_final_point(world: &World, point: i32) -> bool {
+    let o = &world.objectives;
+    let (Some(master), Some(p)) = (o.master(), o.points.get(&point)) else { return false };
+    let Some(m) = o.masters.get(&master) else { return false };
+    let wins = |of: &[i32]| (2..4).any(|t| p.can_cap[t as usize] && team_owns_all(world, of, Some(point), t) == t);
+    if m.rounds.is_empty() {
+        wins(&m.control_points)
+    } else if playable_rounds(world, master) == 1 {
+        m.current_round().and_then(|r| o.rounds.get(&r)).is_some_and(|r| wins(&r.control_points))
+    } else {
+        false
+    }
 }
 
 fn playable_rounds(world: &World, m: i32) -> usize {
