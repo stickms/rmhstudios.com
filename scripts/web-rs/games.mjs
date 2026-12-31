@@ -47,11 +47,15 @@ const START = `await __wbg_init().catch((error) => {
 const args = process.argv.slice(2);
 const outAt = args.indexOf('--out');
 const out = resolve(outAt < 0 ? join(WORKSPACE, 'client/games') : args.splice(outAt, 2)[1]);
+const shardAt = args.indexOf('--shard');
+const shardSpec = shardAt < 0 ? null : args.splice(shardAt, 2)[1];
 const QUICK = args.includes('--quick');
 const STRICT = Boolean(process.env.CI || process.env.WEB_RS_STRICT);
 if (QUICK && STRICT) throw new Error('--quick is not for what ships');
 const PROFILE = QUICK ? 'browser-quick' : 'browser';
-const all = readdirSync(join(WORKSPACE, 'games')).filter((id) => existsSync(join(WORKSPACE, 'games', id, 'page.json')));
+const all = readdirSync(join(WORKSPACE, 'games'))
+  .filter((id) => existsSync(join(WORKSPACE, 'games', id, 'page.json')))
+  .sort();
 const wanted = args.filter((arg) => !arg.startsWith('--'));
 const unknown = wanted.filter((id) => !all.includes(id));
 if (unknown.length) throw new Error(`no such game: ${unknown.join(', ')}`);
@@ -61,7 +65,14 @@ const waits = (id) => {
   return Boolean(pages?.length) && pages.every((page) => page.waits);
 };
 const over = [];
-const ids = wanted.length ? wanted : all.filter((id) => !waits(id));
+let ids = wanted.length ? wanted : all.filter((id) => !waits(id));
+if (shardSpec) {
+  const m = /^(\d+)\/(\d+)$/.exec(shardSpec);
+  if (!m) throw new Error(`bad --shard ${shardSpec} (expected k/n)`);
+  const [k, n] = [Number(m[1]), Number(m[2])];
+  if (k < 1 || k > n) throw new Error(`bad --shard ${shardSpec}`);
+  ids = ids.filter((_, i) => i % n === k - 1);
+}
 
 /** A folder of its own: the site's part is built with other flags, and one build would undo the other's. */
 const built = join(process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target'), 'games');

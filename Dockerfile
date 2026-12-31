@@ -596,7 +596,7 @@ RUN --mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/
 # `cache-rust` (docker-bake.hcl). The Alpine image builds against musl and links it in, so the binary needs nothing
 # from the runner.
 FROM rust:1.100.1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS rust-chef
-RUN apk add --no-cache build-base \
+RUN apk add --no-cache build-base lld \
     && cargo install cargo-chef --locked --version =0.1.79
 # The repository's own layout: a page's stylesheet may be one of the site's (`include_str!` out of web-rs/).
 WORKDIR /src/web-rs
@@ -621,7 +621,7 @@ COPY features/balatro/engine/game-pack.json features/balatro/engine/engine.json 
 FROM rust-chef AS rust-deps
 # One type for every element of every page, in place of a new one each (Leptos's own switch): the pages compile in a tenth of
 # the time, which was 39 minutes for two hundred of them and grew with each (web-rs/Cargo.toml, `profile.release`).
-ENV RUSTFLAGS="--cfg erase_components"
+ENV RUSTFLAGS="--cfg erase_components -Clink-arg=-fuse-ld=lld"
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
 RUN cargo chef cook --release --locked --recipe-path recipe.json
 
@@ -647,8 +647,10 @@ RUN CARGO_TARGET_DIR=target/games cargo chef cook --profile browser --target was
 FROM rust-client-deps AS rust-client
 WORKDIR /src
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
-COPY web-rs/crates ./web-rs/crates
-COPY web-rs/games ./web-rs/games
+# Only the crates site-client builds; the other workspace members keep their cargo-chef stubs so edits to API/server/games never invalidate this stage.
+COPY web-rs/crates/client ./web-rs/crates/client
+COPY web-rs/crates/ui ./web-rs/crates/ui
+COPY web-rs/crates/live ./web-rs/crates/live
 COPY --from=rust-planner /src/components ./components
 COPY --from=rust-planner /src/lib ./lib
 COPY --from=rust-planner /src/app ./app
@@ -658,23 +660,38 @@ RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web
     && chown -R 1001:1001 /layers/web-rs-client/app \
     && find /layers/web-rs-client -exec touch -h -d @0 {} +
 
-FROM rust-games-deps AS rust-games
+FROM rust-games-deps AS rust-games-src
 WORKDIR /src
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
-COPY web-rs/crates ./web-rs/crates
+# Exclude server/UI/API crates that no game depends on (they keep their cargo-chef stubs) so edits to them never invalidate game builds.
+COPY --exclude=api --exclude=ui --exclude=server --exclude=crossing \
+     --exclude=tube --exclude=client --exclude=rmhbox-server web-rs/crates ./web-rs/crates
 COPY web-rs/games ./web-rs/games
 COPY --from=rust-planner /src/lib ./lib
 COPY --from=rust-planner /src/features ./features
 COPY scripts/web-rs/games.mjs ./scripts/web-rs/
-RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --out /layers/web-rs-games/app/web-rs/client/games \
+
+FROM rust-games-src AS rust-games-1
+RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --shard 1/2 --out /out
+
+FROM rust-games-src AS rust-games-2
+RUN WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --shard 2/2 --out /out
+
+FROM rust-client-tools AS rust-games
+COPY --from=rust-games-1 /out /tmp/games-1
+COPY --from=rust-games-2 /out /tmp/games-2
+RUN mkdir -p /layers/web-rs-games/app/web-rs/client/games \
+    && cp -a /tmp/games-1/. /layers/web-rs-games/app/web-rs/client/games/ \
+    && cp -a /tmp/games-2/. /layers/web-rs-games/app/web-rs/client/games/ \
+    && node -e 'const fs = require("node:fs"); const a = JSON.parse(fs.readFileSync("/tmp/games-1/games.json", "utf8")); const b = JSON.parse(fs.readFileSync("/tmp/games-2/games.json", "utf8")); const merged = Object.fromEntries(Object.entries({ ...a, ...b }).sort(([x], [y]) => x.localeCompare(y))); fs.writeFileSync("/layers/web-rs-games/app/web-rs/client/games/games.json", JSON.stringify(merged));' \
+    && rm -rf /tmp/games-1 /tmp/games-2 \
     && chown -R 1001:1001 /layers/web-rs-games/app \
     && find /layers/web-rs-games -exec touch -h -d @0 {} +
 
 FROM rust-deps AS rust-builder
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
-# Cargo wants every member of the workspace; none of these is built here.
-COPY web-rs/games ./games
+# Games keep their cargo-chef stubs from rust-deps so game edits never invalidate the server binaries.
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
 COPY --from=rust-planner /src/app /src/app
