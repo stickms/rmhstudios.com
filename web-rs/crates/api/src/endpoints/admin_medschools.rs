@@ -331,11 +331,7 @@ async fn profile(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
         left join med_school s on s.id = e."schoolId" where e."personHash" = $1 order by e."occurredAt", e.id"#;
     let mut events = Vec::new();
     for row in &ctx.db.all("medAdmitPersonEvent.of", sql, &[&hash]).await? {
-        events.push(Event {
-            school_slug: row.try_get(0)?,
-            event_type: row.try_get(1)?,
-            occurred_at: row.try_get(2)?,
-        });
+        events.push(Event { school_slug: row.try_get(0)?, event_type: row.try_get(1)?, occurred_at: row.try_get(2)? });
     }
     let me = ctx.me()?.id.clone();
     audit(&ctx, &me, "medschools.person-profile.view", "med_person_profile", Some(prefix), None).await;
@@ -410,7 +406,9 @@ async fn limit_requests(ctx: Ctx, (): ()) -> Result<Json<LimitRequests>, Fail> {
         of_status(&ctx, "REVOKED", r#"r."revokedAt" desc, r.id"#, " limit 50"),
     )?;
     recent.extend(revoked);
-    recent.sort_by_key(|request| std::cmp::Reverse(request.revoked_at.or(request.decided_at).unwrap_or(request.created_at)));
+    recent.sort_by_key(|request| {
+        std::cmp::Reverse(request.revoked_at.or(request.decided_at).unwrap_or(request.created_at))
+    });
     recent.truncate(50);
     Ok(Json(LimitRequests { pending, active, recent }))
 }

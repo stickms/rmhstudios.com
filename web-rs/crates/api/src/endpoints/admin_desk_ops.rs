@@ -28,13 +28,21 @@ pub fn endpoints() -> Vec<Endpoint> {
 }
 
 /// `logAdminAction` for an action whose target or detail may be nothing. Best effort.
-pub(crate) async fn audit(ctx: &Ctx, admin: &str, action: &str, kind: &str, target: Option<&str>, detail: Option<&str>) {
+pub(crate) async fn audit(
+    ctx: &Ctx,
+    admin: &str,
+    action: &str,
+    kind: &str,
+    target: Option<&str>,
+    detail: Option<&str>,
+) {
     let sql = r#"insert into admin_audit_log (id, "adminId", action, "targetType", "targetId", detail)
         values ($1, $2, $3, $4, $5, $6)"#;
     let row = id::cuid();
     let action = js::head(action, 64);
     let detail = detail.map(|detail| js::head(detail, 500));
-    if let Err(fail) = ctx.db.all("adminAuditLog.create", sql, &[&row, &admin, &action, &kind, &target, &detail]).await {
+    if let Err(fail) = ctx.db.all("adminAuditLog.create", sql, &[&row, &admin, &action, &kind, &target, &detail]).await
+    {
         let why = match fail {
             Fail::Broke(broke) => broke.why.clone(),
             _ => "refused".to_owned(),
@@ -278,7 +286,9 @@ async fn sweep_runs(ctx: Ctx, (): ()) -> Result<Json<Sweeps>, Fail> {
         let detail: Option<String> = row.try_get(3)?;
         // A detail cut at 500 characters is still a run; its counts read as 0.
         let parsed = detail.and_then(|detail| Any::parse(detail.as_bytes())).unwrap_or_default();
-        let count = |name: &str| parsed.get(name).and_then(Any::as_f64).filter(|n| n.is_finite() && *n >= 0.0).map_or(0.0, f64::floor);
+        let count = |name: &str| {
+            parsed.get(name).and_then(Any::as_f64).filter(|n| n.is_finite() && *n >= 0.0).map_or(0.0, f64::floor)
+        };
         runs.push(Run {
             id: row.try_get(0)?,
             kind,
@@ -349,7 +359,10 @@ async fn effective<'a>(ctx: &Ctx, alarms: &'a [Any]) -> Result<Vec<Rule<'a>>, Fa
             key,
         })
     };
-    alarms.iter().map(|alarm| rule(alarm).ok_or_else(|| Fail::broke("an alarm rule of the build is not whole"))).collect()
+    alarms
+        .iter()
+        .map(|alarm| rule(alarm).ok_or_else(|| Fail::broke("an alarm rule of the build is not whole")))
+        .collect()
 }
 
 /// A minute of `ops_metric_minute`.
@@ -601,7 +614,11 @@ fn series(rules: &[Rule<'_>], rows: &[Minute], range: &str, now: i64) -> Any {
         });
         let title = match same.len() {
             1 => first.title,
-            _ => first.title.strip_suffix(" spiking").or_else(|| first.title.strip_suffix(" high")).unwrap_or(first.title),
+            _ => first
+                .title
+                .strip_suffix(" spiking")
+                .or_else(|| first.title.strip_suffix(" high"))
+                .unwrap_or(first.title),
         };
         let thresholds = same.iter().map(|rule| {
             Any::Object(vec![
