@@ -18,6 +18,7 @@ pub mod fuzzy;
 pub mod id;
 pub mod idempotency;
 pub mod js;
+pub mod ledger;
 pub mod limit;
 pub mod metrics;
 pub mod paths;
