@@ -20,12 +20,13 @@ impl<'a> Source<'a> {
     pub fn text(&self, path: &str) -> Option<String> {
         (self.read)(path).map(|text| text.into_owned())
     }
-    pub fn context(&self, screen: Screen) -> Context<'a> {
+    /// `read` is this one's own, or one over it: what it gives may be borrowed for less long than from here.
+    pub fn context<'b>(&'b self, read: Read<'b>, screen: Screen) -> Context<'b> {
         Context {
             env: self.env,
             minmode: self.minmode,
             strings: Some(self.strings),
-            ..Context::new(self.read, self.scheme, screen)
+            ..Context::new(read, self.scheme, screen)
         }
     }
     /// What a `#Token` says in the player's language. Anything else is itself; None for a token without words.

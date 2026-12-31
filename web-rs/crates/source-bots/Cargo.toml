@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 source-formats = { path = "../source-formats" }
 source-sim = { path = "../source-sim" }
+libm = "0.2"
 
 [dev-dependencies]
 # The recorded TypeScript numbers must be read back to the bit.

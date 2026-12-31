@@ -683,16 +683,16 @@ fn find(search: &Search) -> Html {
     let (what, with) = (t.s("find", "Find"), t.s("replace-with", "Replace with"));
     html! {
         search class="flex flex-wrap items-center gap-1.5 border-b border-app-border p-1.5" data-escape=(on(Msg::Done)) {
-            input id="code-find" value=(search.what) placeholder=(what) aria-label=(what) data-input=(r#"{"Code":{"What":"$value"}}"#) data-enter=(on(Msg::Next(true)))
-                class={ (FIELD) "h-8 w-40 flex-1" };
+            div class="min-w-32 flex-1" { input id="code-find" value=(search.what) placeholder=(what) aria-label=(what) data-input=(r#"{"Code":{"What":"$value"}}"#) data-enter=(on(Msg::Next(true)))
+                class={ (FIELD) "h-8 w-full" }; }
             span role="status" class="text-[11px] text-app-text-dim" { (place) "/" (search.found.len()) }
             (IconBtn { icon: Some(icons::ARROW_LEFT), label: t.s("find-previous", "Previous match"), off: nothing, press: on(Msg::Next(false)), class: "rotate-90", ..IconBtn::default() }.html())
             (IconBtn { icon: Some(icons::ARROW_RIGHT), label: t.s("find-next", "Next match"), off: nothing, press: on(Msg::Next(true)), class: "rotate-90", ..IconBtn::default() }.html())
             label class="flex items-center gap-1.5 text-xs text-app-text-muted" {
                 (tick(t.s("match-case", "Match case"), search.exact, &on(Msg::Exact(!search.exact)))) (t.s("match-case", "Match case"))
             }
-            input id="code-with" value=(search.with) placeholder=(with) aria-label=(with) data-input=(r#"{"Code":{"With":"$value"}}"#) data-enter=(on(Msg::Replace))
-                class={ (FIELD) "h-8 w-40 flex-1" };
+            div class="min-w-32 flex-1" { input id="code-with" value=(search.with) placeholder=(with) aria-label=(with) data-input=(r#"{"Code":{"With":"$value"}}"#) data-enter=(on(Msg::Replace))
+                class={ (FIELD) "h-8 w-full" }; }
             button type="button" disabled[nothing] data-do=(on(Msg::Replace)) class=(BUTTON) { (t.s("replace", "Replace")) }
             button type="button" disabled[nothing] data-do=(on(Msg::ReplaceAll)) class=(BUTTON) { (t.s("replace-every", "Replace all")) }
             (IconBtn { icon: Some(icons::X), label: t.s("close", "Close"), press: on(Msg::Done), ..IconBtn::default() }.html())

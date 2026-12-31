@@ -111,6 +111,11 @@ img:not([data-gone]) + [data-instead] {
   background: var(--app-bg);
   border-right: 1px solid var(--app-border);
 }
+/* A block of its own: tabs are counted from where the text begins, as in the field. */
+.tf2-code-text {
+  position: absolute;
+  left: var(--gutter);
+}
 .tf2-code [data-code-field] {
   position: absolute;
   inset: 0;

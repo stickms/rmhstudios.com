@@ -75,7 +75,9 @@ impl Editor {
                     }
                     (IconBtn { icon: Some(icons::SPARKLES), label: t.s("hud-ai-open", "Ask AI to change the HUD"), press: on(Msg::Over(Over::Assistant)), ..IconBtn::default() }.html())
                     (IconBtn { icon: Some(icons::COMMAND), label: t.s("command-palette", "Command palette"), press: on(Msg::Over(Over::Palette)), ..IconBtn::default() }.html())
-                    (Btn { kind: Kind::Ghost, icon: Some(icons::FOLDER_UP), text: t.s("import-zip", "Import zip"), picks: Some("zip"), class: "hidden lg:inline-flex", ..Btn::default() }.html())
+                    span class="hidden lg:contents" {
+                        (Btn { kind: Kind::Ghost, icon: Some(icons::FOLDER_UP), text: t.s("import-zip", "Import zip"), picks: Some("zip"), ..Btn::default() }.html())
+                    }
                     (button(GHOST, icons::GAMEPAD_2, t.s("test-in-game", "Test in game"), Msg::TryOut, ""))
                     (button(PLAIN, icons::DOWNLOAD, t.s("download", "Download"), Msg::Over(Over::Export), ""))
                     (button(FILLED, icons::SAVE, t.s("save-share", "Save & share"), Msg::Over(Over::Save), ""))

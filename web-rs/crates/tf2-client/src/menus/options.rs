@@ -2,6 +2,7 @@
 //! console, and goes through it ([`crate::cvars`]), so that the two never say different things. Its words are those of
 //! the game's own dialog, where that file is there.
 
+use kit::data::{List, Map, Text};
 use kit::table;
 use tf2_hud::cond::Env;
 use tf2_hud::js::{number, show, trim};
@@ -11,13 +12,13 @@ use tf2_hud::scene::{Read, read_cached};
 
 use super::advanced::{self, Item};
 use crate::settings::Settings;
-use crate::tables::Options;
+use crate::tables::{Entry, Options, TabName};
 pub use crate::tables::{Choice, Control, ControlKind, Format, InFile, Tab, Words};
 use crate::{Game, cvars};
 
 pub static OPTIONS: Options = table!("options");
 
-fn is_for(games: Option<kit::data::List<Game>>, game: Game) -> bool {
+fn is_for(games: Option<List<Game>>, game: Game) -> bool {
     games.is_none_or(|games| games.contains(&game))
 }
 
@@ -164,7 +165,7 @@ pub fn advanced_items(text: Option<&str>) -> Vec<Item> {
     let own = OPTIONS.advanced.iter().filter_map(|entry| {
         Some(Item {
             cvar: entry.cvar.0.to_owned(),
-            kind: advanced::Kind::read(&entry.r#type)?,
+            kind: advanced::Kind::read(&entry.kind)?,
             prompt: entry.prompt.0.to_owned(),
             tooltip: entry.tooltip.map(|tooltip| tooltip.0.to_owned()),
             min: entry.min,

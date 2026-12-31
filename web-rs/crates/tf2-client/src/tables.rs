@@ -102,7 +102,8 @@ pub struct Control {
 #[serde(deny_unknown_fields)]
 pub struct Entry {
     pub cvar: Text,
-    pub r#type: Text,
+    #[serde(rename = "type")]
+    pub kind: Text,
     pub prompt: Text,
     pub tooltip: Option<Text>,
     pub min: Option<f64>,

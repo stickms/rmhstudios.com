@@ -6,3 +6,4 @@
 //! what is reckoned from them is `f64`, as there.
 
 pub mod nav;
+pub mod path;

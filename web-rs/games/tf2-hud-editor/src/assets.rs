@@ -50,6 +50,15 @@ pub enum Up {
     Away,
 }
 
+fn too_big(name: &str, most: usize) -> std::borrow::Cow<'static, str> {
+    let mb = kit::js::round(most as f64 / 1_048_576.0);
+    t().with(
+        "too-big-for-type",
+        "{{name}} is larger than {{mb}} MB, the limit for that file type",
+        &[("name", &name), ("mb", &mb)],
+    )
+}
+
 /// Where a file of this name belongs in a HUD.
 fn place(name: &str) -> String {
     let name = name.split_whitespace().collect::<Vec<_>>().join("_").to_lowercase();
@@ -99,9 +108,7 @@ impl Upload {
             let most = most_bytes(&path);
             // One that is larger than any may be was not read.
             let Some(bytes) = bytes.filter(|_| size <= most as f64) else {
-                let mb = kit::js::round(most as f64 / 1_048_576.0);
-                let why = "{{name}} is larger than {{mb}} MB, the limit for that file type";
-                core.say(cx, Tone::Error, t.with("too-big-for-type", why, &[("name", &name), ("mb", &mb)]));
+                core.say(cx, Tone::Error, too_big(&name, most));
                 continue;
             };
             if is_text(&path) {
@@ -419,15 +426,7 @@ impl Assets {
                 let Some(path) = self.replace.take() else { return };
                 match bytes.filter(|_| size <= most_bytes(&path) as f64) {
                     Some(bytes) => write(core, cx, &path, &bytes),
-                    None => {
-                        let mb = kit::js::round(most_bytes(&path) as f64 / 1_048_576.0);
-                        let why = "{{name}} is larger than {{mb}} MB, the limit for that file type";
-                        core.say(
-                            cx,
-                            Tone::Error,
-                            t().with("too-big-for-type", why, &[("name", &file_name(&path)), ("mb", &mb)]),
-                        );
-                    }
+                    None => core.say(cx, Tone::Error, too_big(file_name(&path), most_bytes(&path))),
                 }
             }
             "picture" => {

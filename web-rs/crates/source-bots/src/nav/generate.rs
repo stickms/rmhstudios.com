@@ -611,7 +611,7 @@ impl NavGenerator {
             }
         }
         // Across at the height of a step and then down, standing if there is room, else crouched.
-        let mut across = |this: &mut Self, h: f64, height| this.sweep(map, vec3(x, y, h), place(next, h), height);
+        let across = |this: &mut Self, h: f64, height| this.sweep(map, vec3(x, y, h), place(next, h), height);
         let mut h = z + hull.step;
         let mut crouch = false;
         let mut f = across(self, h, hull.stand_height);
