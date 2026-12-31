@@ -57,7 +57,7 @@ const STRICT = Boolean(process.env.CI || process.env.WEB_RS_STRICT);
 if (QUICK && STRICT) throw new Error('--quick is not for what ships');
 const MP_TEST = process.env.BALATRO_MP_TEST === '1';
 if (MP_TEST && (STRICT || !QUICK)) throw new Error('BALATRO_MP_TEST is for --quick builds only, never what ships');
-const PROFILE = QUICK ? 'browser-quick' : 'browser';
+const PROFILE = QUICK ? 'browser-quick' : 'browser-games';
 const all = readdirSync(join(WORKSPACE, 'games'))
   .filter((id) => existsSync(join(WORKSPACE, 'games', id, 'page.json')))
   .sort();

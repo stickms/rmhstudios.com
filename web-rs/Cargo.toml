@@ -127,11 +127,17 @@ strip = "symbols"
 [profile.browser]
 inherits = "release"
 opt-level = "z"
-# Parallel ThinLTO across cores; wasm-opt -Oz runs right after and recovers the size difference.
-codegen-units = 16
-lto = "thin"
+# Fat LTO keeps site-client under its 240 KB compressed budget.
+codegen-units = 1
+lto = "fat"
 panic = "abort"
 strip = "none" # wasm-bindgen reads the custom sections, and wasm-opt drops them after
+
+# Games compile 40+ crates across parallel runners; ThinLTO + 16 CGUs compiles much faster while wasm-opt -Oz keeps sizes well under budget.
+[profile.browser-games]
+inherits = "browser"
+codegen-units = 16
+lto = "thin"
 
 # `pnpm web-rs:client --quick`: the same code for a look at it, not made small.
 [profile.browser-quick]
