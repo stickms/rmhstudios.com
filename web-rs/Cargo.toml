@@ -15,6 +15,7 @@ members = [
     "crates/source-sim",
     "crates/source-render",
     "crates/source-client",
+    "crates/source-console",
     "crates/tf2-client",
     "crates/tf2-flow",
     "crates/tf2-hud",

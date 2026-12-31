@@ -1,0 +1,18 @@
+# The developer console of the Source games (lib/tf2-game/console): cvars, commands, aliases, binds, cfgs and the
+# table of the server's commands. No page and no renderer.
+[package]
+name = "source-console"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+source-formats = { path = "../source-formats" }
+source-play = { path = "../source-play" }
+source-sim = { path = "../source-sim" }
+tf2-client = { path = "../tf2-client" }
+
+[lints]
+workspace = true

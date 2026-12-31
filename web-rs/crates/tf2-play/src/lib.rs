@@ -13,5 +13,6 @@ pub mod map;
 mod net;
 pub mod predict;
 pub mod rooms;
+pub mod server_console;
 
 pub use client::{Room, Tf2Client};

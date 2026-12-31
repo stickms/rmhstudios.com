@@ -12,12 +12,14 @@ sp = ["dep:serde_json", "dep:source-sp", "dep:sp-client"]
 
 [dependencies]
 kit = { path = "../../games/kit" }
+source-console = { path = "../source-console" }
 source-play = { path = "../source-play" }
 source-sp = { path = "../source-sp", optional = true }
 sp-client = { path = "../sp-client", optional = true }
 tf2-client = { path = "../tf2-client" }
 tf2-hud = { path = "../tf2-hud" }
 tf2-net = { path = "../tf2-net" }
+source-sim = { path = "../source-sim" }
 tf2-ui = { path = "../tf2-ui" }
 maud.workspace = true
 serde.workspace = true

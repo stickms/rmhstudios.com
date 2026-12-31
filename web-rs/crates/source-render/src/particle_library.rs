@@ -2,15 +2,19 @@
 //! the loadout's simulation. Files are named from the game's asset folder: `particles/index.json`,
 //! `particles/effects/<sha>.json`; a bundle's pictures are asked for by whoever draws them.
 
-use crate::particles::{CardBatch, CardInstance, ControlPoint, Loaded, ParticleSim, ParticleSource};
+use crate::particles::{CardBatch, CardPicture, ControlPoint, Loaded, ParticleSim, ParticleSource, UNUSUAL_PREFIX};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use tf2_loadout::math::{V3, quat, v3};
-use tf2_loadout::particles::draw::{Layer, STRIDE, layers};
+use tf2_loadout::particles::bundle::{Manifest, Texture, is_safe};
+use tf2_loadout::particles::draw::{Layer, layers};
 use tf2_loadout::particles::{Bundle, Eye, Nothing, Simulation};
 
 pub const INDEX: &str = "particles/index.json";
+/// Files of the loadout's particle channel (`/api/tf2-loadout/particles/`) are named so.
+pub const LOADOUT: &str = "unusual/";
+const MANIFEST: &str = "unusual/manifest.json";
 
 #[derive(serde::Deserialize)]
 struct Index {
@@ -21,6 +25,8 @@ struct Index {
 pub struct ParticleLibrary {
     /// `None` until it came; empty when it could not be had.
     index: Option<HashMap<String, String>>,
+    /// The unusual effects', the same way.
+    manifest: Option<Manifest>,
     /// By file; `None` for one that could not be had.
     bundles: HashMap<String, Option<Rc<Bundle>>>,
     asked: HashSet<String>,
@@ -46,6 +52,8 @@ impl ParticleLibrary {
         if file == INDEX {
             let index: Option<Index> = bytes.and_then(|b| serde_json::from_slice(b).ok());
             self.index = Some(index.map(|i| i.systems).unwrap_or_default());
+        } else if file == MANIFEST {
+            self.manifest = Some(bytes.and_then(|b| serde_json::from_slice(b).ok()).unwrap_or_default());
         } else {
             let bundle =
                 bytes.and_then(|b| std::str::from_utf8(b).ok()).and_then(kit::json::read::<Bundle>).map(Rc::new);
@@ -59,25 +67,36 @@ impl ParticleSource for ParticleLibrary {
     type Sim = Sim;
 
     fn create(&mut self, system: &str) -> Loaded<Sim> {
-        let Some(index) = &self.index else {
-            self.ask(INDEX);
-            return Loaded::Loading;
+        let (folder, path) = if let Some(effect) = system.strip_prefix(UNUSUAL_PREFIX) {
+            let Some(manifest) = &self.manifest else {
+                self.ask(MANIFEST);
+                return Loaded::Loading;
+            };
+            (LOADOUT, manifest.effects.get(effect).filter(|path| is_safe(path)))
+        } else {
+            let Some(index) = &self.index else {
+                self.ask(INDEX);
+                return Loaded::Loading;
+            };
+            ("particles/", index.get(system))
         };
-        let Some(path) = index.get(system) else { return Loaded::Missing };
-        let file = format!("particles/{path}");
+        let Some(path) = path else { return Loaded::Missing };
+        let file = [folder, path].concat();
         match self.bundles.get(&file) {
             None => {
                 self.ask(&file);
                 Loaded::Loading
             }
             Some(None) => Loaded::Missing,
-            Some(Some(bundle)) => Sim::new(bundle.clone()).map_or(Loaded::Missing, Loaded::Ready),
+            Some(Some(bundle)) => Sim::new(bundle.clone(), folder).map_or(Loaded::Missing, Loaded::Ready),
         }
     }
 }
 
 /// One running system.
 pub struct Sim {
+    /// Where its pictures are.
+    folder: &'static str,
     bundle: Rc<Bundle>,
     play: Simulation,
     layers: RefCell<Vec<Layer>>,
@@ -86,17 +105,20 @@ pub struct Sim {
 }
 
 impl Sim {
-    fn new(bundle: Rc<Bundle>) -> Option<Sim> {
+    fn new(bundle: Rc<Bundle>, folder: &'static str) -> Option<Sim> {
         let play = Simulation::new(&bundle).ok()?;
         let layers = RefCell::new(layers(&bundle, &play));
-        Some(Sim { bundle, play, layers, points: Vec::new() })
+        Some(Sim { folder, bundle, play, layers, points: Vec::new() })
     }
 
-    fn texture(&self, layer: &Layer) -> Option<String> {
-        let material = self.bundle.materials.get(layer.material.as_str())?;
-        let texture = material.textures.get(layer.look.base?)?;
-        let path = texture.frame(layer.moving.frame)?;
-        tf2_loadout::particles::bundle::is_safe(path).then(|| format!("particles/{path}"))
+    fn picture(&self, of: &Texture, path: &str, data: bool) -> Option<CardPicture> {
+        is_safe(path).then(|| CardPicture {
+            file: [self.folder, path].concat(),
+            data,
+            repeats: of.repeats(),
+            nearest: of.nearest(),
+            mips: of.mipmaps(),
+        })
     }
 }
 
@@ -128,31 +150,32 @@ impl ParticleSim for Sim {
         let eye = Eye { at: V3::from(eye_at), turn: quat(x, y, z, w) };
         for layer in self.layers.borrow_mut().iter_mut() {
             layer.update(&self.play, &eye);
-            if layer.cards.is_empty() {
+            // As in the TypeScript, what bends the picture behind it is not drawn.
+            if layer.cards.is_empty() || layer.look.refract {
                 continue;
             }
-            let over = layer.look.overbright as f32;
-            let tint = layer.look.color.array().map(|c| c as f32);
-            let instances = layer
-                .cards
-                .as_chunks::<STRIDE>()
-                .0
-                .iter()
-                .map(|c| CardInstance {
-                    middle: [c[0], c[1], c[2]],
-                    right: [c[3], c[4], c[5]],
-                    up: [c[6], c[7], c[8]],
-                    // sRGB to linear light.
-                    color: [
-                        c[9].max(0.0).powf(2.2) * tint[0] * over,
-                        c[10].max(0.0).powf(2.2) * tint[1] * over,
-                        c[11].max(0.0).powf(2.2) * tint[2] * over,
-                        c[12],
-                    ],
-                    uv: [c[13], c[14], c[15], c[16]],
-                })
-                .collect();
-            out.push(CardBatch { texture: self.texture(layer), additive: layer.look.additive, instances });
+            let Some(material) = self.bundle.materials.get(layer.material.as_str()) else { continue };
+            let look = &layer.look;
+            let picture = |name: Option<&str>, frame: f64, data: bool| {
+                let texture = material.textures.get(name?)?;
+                self.picture(texture, texture.frame(frame)?, data)
+            };
+            let base = look.base.and_then(|name| material.textures.get(name));
+            let frames = base.filter(|of| of.frames.len() > 1).into_iter();
+            out.push(CardBatch {
+                pictures: [
+                    picture(look.base, layer.moving.frame, look.green_alpha),
+                    picture(look.second, 0.0, false),
+                    picture(look.ramp, 0.0, false),
+                ],
+                ahead: frames
+                    .flat_map(|of| of.frames.iter().filter_map(|path| self.picture(of, path, look.green_alpha)))
+                    .collect(),
+                look: look.clone(),
+                scroll: layer.moving.scroll,
+                alpha: layer.moving.alpha,
+                cards: layer.cards.clone(),
+            });
         }
     }
 

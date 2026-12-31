@@ -4277,6 +4277,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "source-console"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "source-formats",
+ "source-play",
+ "source-sim",
+ "tf2-client",
+]
+
+[[package]]
 name = "source-cs"
 version = "0.1.0"
 dependencies = [
@@ -4311,6 +4322,7 @@ dependencies = [
  "source-render",
  "source-sim",
  "tf2-client",
+ "tf2-loadout",
  "tf2-net",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -4354,7 +4366,9 @@ dependencies = [
  "maud",
  "serde",
  "serde_json",
+ "source-console",
  "source-play",
+ "source-sim",
  "source-sp",
  "sp-client",
  "tf2-client",
@@ -4908,6 +4922,7 @@ dependencies = [
  "serde_json",
  "source-bots",
  "source-client",
+ "source-console",
  "source-formats",
  "source-play",
  "source-render",

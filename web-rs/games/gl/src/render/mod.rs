@@ -958,6 +958,9 @@ impl Card {
             Blend::Add => gl.blend_func_separate(Gl::SRC_ALPHA, Gl::ONE, Gl::ONE, Gl::ONE),
             Blend::Multiply => gl.blend_func_separate(Gl::DST_COLOR, Gl::ZERO, Gl::ZERO, Gl::ONE),
             Blend::Light => gl.blend_func_separate(Gl::SRC_ALPHA, Gl::ONE, Gl::ZERO, Gl::ONE),
+            Blend::Over => gl.blend_func_separate(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA, Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA),
+            Blend::Sum => gl.blend_func_separate(Gl::ONE, Gl::ONE, Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA),
+            Blend::Double => gl.blend_func_separate(Gl::DST_COLOR, Gl::SRC_COLOR, Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA),
         }
         toggle(Gl::DEPTH_TEST, of.tests_depth);
         gl.depth_mask(of.writes_depth.unwrap_or(of.blend == Blend::None));

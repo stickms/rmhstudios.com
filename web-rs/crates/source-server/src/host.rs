@@ -830,6 +830,7 @@ impl Tf2MatchHost {
             name: String,
             team: i32,
             class: i32,
+            loadouts: std::collections::BTreeMap<i32, source_sim::game::items::schema::Loadout>,
         }
         let seats: Vec<Seat> = self
             .humans
@@ -841,6 +842,7 @@ impl Tf2MatchHost {
                     name: self.player(c.entity).map(|p| p.name).unwrap_or_default(),
                     team: self.team(c.entity),
                     class: p.map_or(0, |p| if p.desired_class != 0 { p.desired_class } else { p.player_class }),
+                    loadouts: p.map(|p| p.loadouts.clone()).unwrap_or_default(),
                 }
             })
             .collect();
@@ -852,7 +854,8 @@ impl Tf2MatchHost {
         map.clone_into(&mut self.options.map);
         mode.clone_into(&mut self.options.mode);
         let (world, pvs) = game_world(self.game, level, &self.options, self.world.tick_count, Some(&self.world));
-        self.world = world;
+        let catalog = std::mem::replace(&mut self.world, world).catalog;
+        self.world.catalog = catalog;
         self.pvs = pvs;
         if let Some(driver) = &mut self.driver {
             driver.new_level(&mut self.world);
@@ -871,6 +874,11 @@ impl Tf2MatchHost {
                 (client.rtt, client.last_voice_at) = (rtt, voice);
             }
             self.humans.insert(s.id, client);
+            if let Some(p) = self.world.tf_player_mut(entity) {
+                for (class, loadout) in s.loadouts {
+                    p.set_class_loadout(class, Some(loadout));
+                }
+            }
             if let Some(game) = self.game
                 && let Some(choice) = team_choice(s.team)
             {

@@ -82,6 +82,11 @@ pub struct Shell {
     pub skin: (String, String),
     /// Where an invitation leads (`/csgo`), for a game with rooms.
     pub invites: Option<&'static str>,
+    /// The page hears what is asked for once (a key, a pad, a finger) through [`Shell::asked`].
+    pub listens: bool,
+    /// A menu of the page's takes the menu's key.
+    pub takes_menu: bool,
+    asked: Vec<Action>,
     hint: bool,
     turns: u32,
     run: Option<Run>,
@@ -162,6 +167,9 @@ impl Shell {
             files: None,
             skin: Default::default(),
             invites: None,
+            listens: false,
+            takes_menu: false,
+            asked: Vec::new(),
             turns: 0,
             run: None,
         }
@@ -218,15 +226,33 @@ impl Shell {
     pub fn client(&mut self) -> Option<&mut (dyn Client + 'static)> {
         self.run.as_mut().map(|run| run.client.as_mut())
     }
+    pub fn input(&self) -> Option<std::cell::RefMut<'_, tf2_client::input::Input>> {
+        self.run.as_ref().map(|run| run.client.input())
+    }
     /// What the running game shows, for a page's own HUD.
     pub fn hud(&self) -> Option<&tf2_client::hud::State> {
         self.run.as_ref().map(|run| run.client.hud())
+    }
+    /// What was asked for since the page last looked.
+    pub fn asked(&mut self) -> Vec<Action> {
+        std::mem::take(&mut self.asked)
+    }
+    pub fn is_paused(&self) -> bool {
+        self.run.as_ref().is_some_and(|run| run.pause.is_some())
+    }
+    fn heard(&mut self, action: Action, now: f64) {
+        if action == Action::Menu && !(self.takes_menu && !self.is_paused()) {
+            self.menu_key(now);
+        } else if self.listens {
+            self.asked.push(action);
+        }
     }
     pub fn sharpness(&self) -> f64 {
         self.run.as_ref().map_or(1.0, |run| run.client.sharpness())
     }
 
     pub fn leave(&mut self) {
+        (self.takes_menu, self.asked) = (false, Vec::new());
         if let Some(mut run) = self.run.take() {
             run.client.stop();
             web::guard(false);
@@ -385,8 +411,10 @@ impl Shell {
         if then != touch::Then::Nothing && self.settings.touch.haptics && self.device.haptics {
             cx.vibrate(8);
         }
-        if then == touch::Then::Menu {
-            self.menu_key(cx.now);
+        match then {
+            touch::Then::Menu => self.heard(Action::Menu, cx.now),
+            touch::Then::Asked(action) => self.heard(action, cx.now),
+            _ => {}
         }
     }
 
@@ -413,7 +441,7 @@ impl Shell {
         for event in run.client.events() {
             let Some(run) = &mut self.run else { return };
             match event {
-                ClientEvent::Asked(Action::Menu) => self.menu_key(cx.now),
+                ClientEvent::Asked(action) => self.heard(action, cx.now),
                 ClientEvent::Lock(on) => run.locked = on,
                 ClientEvent::Connection(now) => run.connection = now,
                 ClientEvent::Room(code) => run.room = Some(code),

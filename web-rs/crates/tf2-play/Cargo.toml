@@ -14,6 +14,7 @@ source-render = { path = "../source-render" }
 source-server = { path = "../source-server" }
 source-sim = { path = "../source-sim" }
 source-client = { path = "../source-client" }
+source-console = { path = "../source-console" }
 tf2-client = { path = "../tf2-client" }
 tf2-loadout = { path = "../tf2-loadout" }
 serde.workspace = true

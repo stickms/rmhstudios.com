@@ -235,9 +235,6 @@ impl Tf2Client {
         if !self.has_asked_for_map() {
             self.room.map.clone_from(&joined.map);
             self.load_map();
-        } else if joined.map != self.room.map {
-            // The TypeScript loads the next one here.
-            return self.fail(Trouble::MapMissing, &joined.map);
         }
         self.progress.finish(Part::Connect);
         self.connected = true;
