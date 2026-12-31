@@ -45,9 +45,7 @@ fn pool(wave: i32) -> Vec<EnemyType> {
     RULES
         .enemies
         .iter()
-        .filter(|def| {
-            def.boss != Some(true) && def.threat > 0.0 && introduced_at(def.is).is_some_and(|at| at <= wave)
-        })
+        .filter(|def| def.boss != Some(true) && def.threat > 0.0 && introduced_at(def.is).is_some_and(|at| at <= wave))
         .map(|def| def.is)
         .collect()
 }
@@ -112,7 +110,11 @@ pub fn compose(wave: i32, lanes: usize, seed: i64) -> Plan {
         // The boss walks in after its escort.
         let bosses = if wave > RULES.waves.goal + 5 { 2 } else { 1 };
         for i in 0..bosses {
-            spawns.push(Spawn { at: t + 1.0 + (i * 4) as f64, r#type: boss, lane: if lanes > 1 { i % lanes } else { 0 } });
+            spawns.push(Spawn {
+                at: t + 1.0 + (i * 4) as f64,
+                r#type: boss,
+                lane: if lanes > 1 { i % lanes } else { 0 },
+            });
         }
     }
 

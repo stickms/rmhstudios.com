@@ -110,7 +110,13 @@ impl Effects {
                 &Event::Kill { enemy, x, y, boss, bounty, .. } => {
                     let look = &LOOKS.specimens[enemy as usize].look;
                     let at = Point { x, y };
-                    let seeds = self.seeds(if boss { 16 } else if still { 4 } else { 8 });
+                    let seeds = self.seeds(if boss {
+                        16
+                    } else if still {
+                        4
+                    } else {
+                        8
+                    });
                     self.push(Kind::Drops { at, color: look.body.0, seeds, big: boss }, if boss { 0.36 } else { 0.28 });
                     if !self.assist.calm {
                         let seed = self.rand() * 1000.0;

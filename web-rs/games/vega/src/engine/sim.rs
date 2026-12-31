@@ -389,10 +389,17 @@ pub enum Refused {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Act {
-    Place { r#type: TowerType, cx: i32, cy: i32 },
+    Place {
+        r#type: TowerType,
+        cx: i32,
+        cy: i32,
+    },
     Upgrade(u32),
     Sell(u32),
-    Mode { id: u32, mode: TargetMode },
+    Mode {
+        id: u32,
+        mode: TargetMode,
+    },
     Start,
     Overtime,
     /// So many fixed steps.
@@ -1116,9 +1123,8 @@ impl Sim {
     }
 
     fn collect_dead(&mut self, grid: &Grid) {
-        let dead: Vec<usize> = (0..self.enemies.len())
-            .filter(|&i| !self.enemies[i].active && self.enemies[i].health <= 0.0)
-            .collect();
+        let dead: Vec<usize> =
+            (0..self.enemies.len()).filter(|&i| !self.enemies[i].active && self.enemies[i].health <= 0.0).collect();
         for i in dead {
             let e = &self.enemies[i];
             let (id, def, kind, x, y, wave) = (e.id, e.def(), e.r#type, e.x, e.y, e.wave);

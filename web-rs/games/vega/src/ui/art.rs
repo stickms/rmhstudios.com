@@ -94,7 +94,16 @@ pub struct Instrument {
 
 impl Default for Instrument {
     fn default() -> Self {
-        Self { aim: -PI / 2.0, tier: 0, t: 0.0, stunned: false, buffed: false, ghost: false, fired_age: 99.0, safe: false }
+        Self {
+            aim: -PI / 2.0,
+            tier: 0,
+            t: 0.0,
+            stunned: false,
+            buffed: false,
+            ghost: false,
+            fired_age: 99.0,
+            safe: false,
+        }
     }
 }
 
@@ -195,14 +204,17 @@ pub fn instrument(ctx: &Ctx, kind: TowerType, x: f64, y: f64, s: f64, o: &Instru
             }
             fill(ctx, &p.electric);
             ctx.begin_path();
-            path(ctx, &[
-                (s * 0.04, -h * 0.4),
-                (-s * 0.06, s * 0.02),
-                (s * 0.03, s * 0.02),
-                (-s * 0.04, h * 0.42),
-                (s * 0.08, -s * 0.04),
-                (-s * 0.01, -s * 0.04),
-            ]);
+            path(
+                ctx,
+                &[
+                    (s * 0.04, -h * 0.4),
+                    (-s * 0.06, s * 0.02),
+                    (s * 0.03, s * 0.02),
+                    (-s * 0.04, h * 0.42),
+                    (s * 0.08, -s * 0.04),
+                    (-s * 0.01, -s * 0.04),
+                ],
+            );
             ctx.close_path();
             ctx.fill();
             stroke(ctx, &p.ink);

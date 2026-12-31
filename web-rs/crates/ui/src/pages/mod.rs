@@ -2632,6 +2632,14 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             Some((307, ["/builds/", &path["/user-builds/".len()..]].concat()))
         }
         "/psychology" => to(307, "/rmh-research/psychology"),
+        // RMH Research (app/routes/rmh-research/{credits,archive}.tsx). An archive address with a search term is
+        // React's, which carries the term over as its router writes it.
+        "/rmh-research/credits" => to(301, "/rmh-research/sources#credits"),
+        "/rmh-research/archive"
+            if !query.unwrap_or_default().split('&').any(|part| part == "q" || part.starts_with("q=")) =>
+        {
+            to(301, "/rmh-research/search")
+        }
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {
             let tab = tab().filter(|tab| SERVICE_TABS.contains(&tab.as_str()))?;
@@ -2922,6 +2930,10 @@ mod tests {
         assert_eq!(to("/services", Some("tab=homes")), Some((307, "/services#homes".to_owned())));
         assert_eq!(to("/ventures", Some("tab=deeplink")), Some((307, "/ventures#deeplink".to_owned())));
         assert_eq!((to("/services", Some("tab=x")), to("/ventures", None)), (None, None));
+        let credits = Some((301, "/rmh-research/sources#credits".to_owned()));
+        assert_eq!(to("/rmh-research/credits", None), credits);
+        assert_eq!(to("/rmh-research/archive", Some("x=1")), Some((301, "/rmh-research/search".to_owned())));
+        assert_eq!(to("/rmh-research/archive", Some("q=sleep")), None);
     }
 
     #[test]

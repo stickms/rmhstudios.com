@@ -59,8 +59,8 @@ fn fit(on: &Canvas) -> Option<Ctx> {
     }
     let scale = f64::min(cw / WIDTH, ch / HEIGHT);
     let style = canvas.style();
-    let wanted = [(WIDTH * scale).floor(), (HEIGHT * scale).floor()]
-        .map(|v| [(v as i64).to_string().as_str(), "px"].concat());
+    let wanted =
+        [(WIDTH * scale).floor(), (HEIGHT * scale).floor()].map(|v| [(v as i64).to_string().as_str(), "px"].concat());
     if style.get_property_value("width").ok()? != wanted[0] || style.get_property_value("height").ok()? != wanted[1] {
         let _ = style.set_property("width", &wanted[0]);
         let _ = style.set_property("height", &wanted[1]);
@@ -533,7 +533,11 @@ fn paint_backdrop(ctx: &Ctx, grid: &Grid) {
             let straight = (back.x - fwd.x).abs() < 0.5 || (back.y - fwd.y).abs() < 0.5;
             let off = if straight { ecg((d % 240.0) / 240.0) * c * 0.3 } else { 0.0 };
             let (px, py) = (at.x + a.cos() * off, at.y + a.sin() * off);
-            if d == 0.0 { ctx.move_to(px, py) } else { ctx.line_to(px, py) }
+            if d == 0.0 {
+                ctx.move_to(px, py)
+            } else {
+                ctx.line_to(px, py)
+            }
             d += 3.0;
         }
         ctx.stroke();

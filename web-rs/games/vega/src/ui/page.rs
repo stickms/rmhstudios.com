@@ -28,12 +28,7 @@ impl Pointer {
 
     /// In the middle of a cell, for a test.
     pub fn over(cx: i32, cy: i32, mouse: bool) -> Self {
-        Self {
-            x: (f64::from(cx) + 0.5) * CELL / WIDTH,
-            y: (f64::from(cy) + 0.5) * CELL / HEIGHT,
-            mouse,
-            button: 0,
-        }
+        Self { x: (f64::from(cx) + 0.5) * CELL / WIDTH, y: (f64::from(cy) + 0.5) * CELL / HEIGHT, mouse, button: 0 }
     }
 }
 
@@ -55,10 +50,10 @@ pub fn focused_board() -> bool {
     FOCUSED.replace(false)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-pub use outside::*;
 #[cfg(target_arch = "wasm32")]
 pub use inside::*;
+#[cfg(not(target_arch = "wasm32"))]
+pub use outside::*;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod outside {
@@ -72,8 +67,11 @@ mod outside {
         false
     }
 
+    /// Nothing plays in a test.
     #[derive(Default)]
-    pub struct Music;
+    pub struct Music {
+        _silent: (),
+    }
 
     impl Music {
         pub fn start(&mut self, _muted: bool) {}
@@ -157,7 +155,9 @@ mod inside {
 
     /// Globe motion: Still (`motionStill`).
     pub fn still() -> bool {
-        document().document_element().is_some_and(|el| el.get_attribute("data-jelly-motion").as_deref() == Some("still"))
+        document()
+            .document_element()
+            .is_some_and(|el| el.get_attribute("data-jelly-motion").as_deref() == Some("still"))
     }
 
     /// Four tracks, one after another. Made at the first press, so that nothing is fetched before.
@@ -165,6 +165,15 @@ mod inside {
     pub struct Music {
         player: Option<HtmlAudioElement>,
         track: Rc<Cell<u8>>,
+    }
+
+    /// A browser may refuse to play (no press yet, no such codec): the game is silent then, and says nothing.
+    fn play(player: &HtmlAudioElement) {
+        if let Ok(playing) = player.play() {
+            wasm_bindgen_futures::spawn_local(async move {
+                let _ = wasm_bindgen_futures::JsFuture::from(playing).await;
+            });
+        }
     }
 
     fn file(track: u8) -> String {
@@ -183,7 +192,7 @@ mod inside {
                 let ended = Closure::<dyn FnMut()>::new(move || {
                     track.set((track.get() + 1) % TRACKS);
                     next.set_src(&file(track.get()));
-                    let _ = next.play();
+                    play(&next);
                 });
                 player.set_onended(Some(ended.into_js_value().unchecked_ref()));
                 self.player = Some(player);
@@ -191,7 +200,7 @@ mod inside {
             if let Some(player) = &self.player
                 && player.paused()
             {
-                let _ = player.play();
+                play(player);
             }
         }
 

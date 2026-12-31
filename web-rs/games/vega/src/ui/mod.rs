@@ -378,7 +378,7 @@ impl Game for Vega {
                     run.paused = false;
                 }
             }
-            Msg::Quit | Msg::Menu => self.to_menu(),
+            Msg::Quit | Msg::Menu => self.back_to_menu(),
             Msg::Abandon | Msg::CloseCase => {
                 if let Some(run) = &mut self.run {
                     run.paused = false;
@@ -540,7 +540,8 @@ impl Vega {
             profile: Profile,
         }
         let assist = answer.found::<Claim>().map_or(NO_ASSIST, |claim| rules::assist_flags(Some(&claim.profile)));
-        let step = if !begin.tutorial && (self.tutorial_done || begin.from.is_some()) { Step::Done } else { Step::Welcome };
+        let step =
+            if !begin.tutorial && (self.tutorial_done || begin.from.is_some()) { Step::Done } else { Step::Welcome };
         let (mut sim, elapsed) = match &begin.from {
             Some(save) => (Sim::restore(save), save.elapsed_ms),
             None => (Sim::new(begin.map, (cx.random() * 2_147_483_648.0) as i64), 0.0),
@@ -682,7 +683,10 @@ impl Vega {
             return;
         }
         // A finger with an instrument chosen: the first tap previews, a second on the same bench places.
-        if !pointer.mouse && run.build.is_some() && run.sim.tower_at(cell.0, cell.1).is_none() && run.pending_touch != Some(cell)
+        if !pointer.mouse
+            && run.build.is_some()
+            && run.sim.tower_at(cell.0, cell.1).is_none()
+            && run.pending_touch != Some(cell)
         {
             run.pending_touch = Some(cell);
             return;
@@ -940,7 +944,7 @@ impl Vega {
         }
     }
 
-    fn to_menu(&mut self) {
+    fn back_to_menu(&mut self) {
         self.run = None;
         self.ended = None;
         self.manual = false;

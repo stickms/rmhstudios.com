@@ -157,7 +157,8 @@ fn a_run_is_saved_resumed_lost_and_filed_as_the_typescript_files_it() {
     let save: Value = serde_json::from_str(&kept).unwrap();
     assert_eq!((save["v"].clone(), save["wave"].clone()), (json!(1), json!(1)));
     let keys: BTreeSet<&str> = save.as_object().unwrap().keys().map(String::as_str).collect();
-    let want = ["elapsedMs", "integrity", "map", "score", "seed", "serum", "stats", "towers", "v", "victoryShown", "wave"];
+    let want =
+        ["elapsedMs", "integrity", "map", "score", "seed", "serum", "stats", "towers", "v", "victoryShown", "wave"];
     assert_eq!(keys, BTreeSet::from(want));
     // The catalogue was written, and is read by the manual.
     assert!(stage.stored["rmh:vega:catalogued"].contains("ANXIETY"));
@@ -188,7 +189,11 @@ fn a_run_is_saved_resumed_lost_and_filed_as_the_typescript_files_it() {
         let whole = value.is_u64();
         assert!(whole || matches!(key.as_str(), "map" | "facts" | "typesBuilt"), "{key}: {value}");
     }
-    again.answer(SCORE, 200, json!({ "success": true, "isRecord": true, "bestScore": 1, "bestWave": 1, "unlocked": [], "ranked": true }));
+    again.answer(
+        SCORE,
+        200,
+        json!({ "success": true, "isRecord": true, "bestScore": 1, "bestWave": 1, "unlocked": [], "ranked": true }),
+    );
     assert!(again.html.contains("Report filed. A new personal best.") && again.html.contains("Achievements this run"));
     assert_eq!(again.asked.iter().filter(|a| a.path == BOARD).count(), 2, "the board is read again");
     begin(&mut again, Msg::Again, plain());
@@ -241,7 +246,9 @@ fn a_refused_report_and_a_lost_one_say_which() {
 fn the_tutorial_goes_step_by_step_and_is_remembered() {
     let mut stage = signed_in(&[]);
     begin(&mut stage, Msg::Tutorial, plain());
-    let at = |stage: &Stage<Vega>, step: &str| assert!(stage.html.contains(&format!("data-vega-tutorial=\"{step}\"")), "{step}");
+    let at = |stage: &Stage<Vega>, step: &str| {
+        assert!(stage.html.contains(&format!("data-vega-tutorial=\"{step}\"")), "{step}")
+    };
     at(&stage, "welcome");
     stage.press(&Msg::TutorialNext);
     at(&stage, "select");
@@ -273,7 +280,11 @@ fn anything_can_be_pressed_in_any_order() {
         for _ in 0..600 {
             let r = mulberry32(&mut dice);
             if r < 0.35 {
-                point(Some(Pointer::over((mulberry32(&mut dice) * 20.0) as i32, (mulberry32(&mut dice) * 13.0) as i32, round % 2 == 0)));
+                point(Some(Pointer::over(
+                    (mulberry32(&mut dice) * 20.0) as i32,
+                    (mulberry32(&mut dice) * 13.0) as i32,
+                    round % 2 == 0,
+                )));
                 if stage.html.contains("data-board") {
                     stage.send(Msg::Tap);
                 }
@@ -295,14 +306,23 @@ fn anything_can_be_pressed_in_any_order() {
             }
             stage.answer(CLAIM, 200, json!({ "profile": plain() }));
             stage.answer(SCORE, 200, json!({ "ranked": true, "isRecord": false }));
-            for (name, mark) in [("end", "vg-end-title"), ("victory", "vg-victory-title"), ("manual", "vg-manual-title"), ("pause", "vg-pause-title"), ("selected", "data-vega-selected"), ("dossier", "vg-card"), ("boss", "is-boss")] {
+            for (name, mark) in [
+                ("end", "vg-end-title"),
+                ("victory", "vg-victory-title"),
+                ("manual", "vg-manual-title"),
+                ("pause", "vg-pause-title"),
+                ("selected", "data-vega-selected"),
+                ("dossier", "vg-card"),
+                ("boss", "is-boss"),
+            ] {
                 if stage.html.contains(mark) {
                     seen.insert(name);
                 }
             }
         }
     }
-    let missing: Vec<_> = ["end", "manual", "pause", "selected", "dossier"].into_iter().filter(|n| !seen.contains(n)).collect();
+    let missing: Vec<_> =
+        ["end", "manual", "pause", "selected", "dossier"].into_iter().filter(|n| !seen.contains(n)).collect();
     assert!(missing.is_empty(), "never shown: {missing:?}");
 }
 

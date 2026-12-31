@@ -1,5 +1,5 @@
 /* The React page's own sheet: one source while both are drawn. */
-@import '../../../features/vega/ui/vega.css';
+@import "../../../features/vega/ui/vega.css";
 
 /* A tap on the board or a control is not held back for a second one, and a held one selects nothing. */
 .vega-root button,

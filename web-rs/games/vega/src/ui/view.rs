@@ -572,15 +572,18 @@ fn tutorial_card(t: T, step: Step) -> Html {
 
 fn log_line(t: T, line: &super::Line) -> Html {
     let enemy = line.enemy.map_or("", |e| names::enemy(t, e));
-    let wave: &[(&str, &dyn std::fmt::Display)] =
-        &[("wave", &line.wave), ("enemy", &enemy), ("amount", &line.amount)];
+    let wave: &[(&str, &dyn std::fmt::Display)] = &[("wave", &line.wave), ("enemy", &enemy), ("amount", &line.amount)];
     let (text, tone) = match line.note {
         Note::WaveStart => (t.with("log-wave-start", "Wave {{wave}} admitted.", wave), None),
         Note::WaveEarly => (t.with("log-wave-early", "Wave {{wave}} called early.", wave), Some("is-good")),
         Note::Boss => (t.with("log-boss", "Wave {{wave}}: {{enemy}} is loose.", wave), Some("is-bad")),
         Note::WaveClear => (t.with("log-wave-clear", "Wave {{wave}} held. +{{amount}} serum.", wave), Some("is-good")),
-        Note::Perfect => (t.with("log-wave-perfect", "Wave {{wave}} held clean. +{{amount}} serum.", wave), Some("is-good")),
-        Note::Leak => (t.with("log-leak", "{{enemy}} breached containment. -{{amount}} integrity.", wave), Some("is-bad")),
+        Note::Perfect => {
+            (t.with("log-wave-perfect", "Wave {{wave}} held clean. +{{amount}} serum.", wave), Some("is-good"))
+        }
+        Note::Leak => {
+            (t.with("log-leak", "{{enemy}} breached containment. -{{amount}} integrity.", wave), Some("is-bad"))
+        }
         Note::Catalogued => (t.with("log-catalogued", "New specimen catalogued: {{enemy}}.", wave), None),
         Note::Funds => (t.with("log-funds", "Not enough serum.", wave), Some("is-bad")),
         Note::Blocked => (t.with("log-blocked", "Instruments go on free benches only.", wave), Some("is-bad")),

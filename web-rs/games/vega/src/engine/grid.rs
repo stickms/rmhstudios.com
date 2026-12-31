@@ -99,7 +99,13 @@ fn find_path(kinds: &[CellKind], start: Cell, end: Cell) -> Option<Vec<Cell>> {
 }
 
 fn sign(x: f64) -> f64 {
-    if x > 0.0 { 1.0 } else if x < 0.0 { -1.0 } else { 0.0 }
+    if x > 0.0 {
+        1.0
+    } else if x < 0.0 {
+        -1.0
+    } else {
+        0.0
+    }
 }
 
 fn lane(cells: Vec<Cell>) -> Lane {
@@ -179,7 +185,9 @@ impl Grid {
 
     /// Every bench cell, in reading order.
     pub fn benches(&self) -> impl Iterator<Item = Cell> + '_ {
-        (0..ROWS).flat_map(|y| (0..COLS).map(move |x| (x, y))).filter(|&(x, y)| self.kind(x, y) == Some(CellKind::Bench))
+        (0..ROWS)
+            .flat_map(|y| (0..COLS).map(move |x| (x, y)))
+            .filter(|&(x, y)| self.kind(x, y) == Some(CellKind::Bench))
     }
 
     /// How many corridor samples (every 10 px of every lane) lie within `range` cells of a cell's centre.

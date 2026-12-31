@@ -3,12 +3,25 @@
  * `data/<name>.json`. The wave multipliers are written out so that both engines use the same numbers: `Math.pow` of the
  * two need not agree in the last bit.
  */
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { ArrowLeft, BookOpen, FastForward, Pause, Volume2, VolumeX, X } from 'lucide-react';
-import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
-import { P, P_SAFE, SPECIMEN_LOOK, SPECIMEN_LOOK_SAFE } from '@features/vega/engine/art';
-import { SPECIMEN_GLYPH } from '@features/vega/engine/assist-profile';
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  ArrowLeft,
+  BookOpen,
+  FastForward,
+  Pause,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import { ACHIEVEMENTS } from "@/lib/achievements/catalog";
+import {
+  P,
+  P_SAFE,
+  SPECIMEN_LOOK,
+  SPECIMEN_LOOK_SAFE,
+} from "@features/vega/engine/art";
+import { SPECIMEN_GLYPH } from "@features/vega/engine/assist-profile";
 import {
   BOSS_CYCLE,
   BOSS_EVERY,
@@ -23,10 +36,11 @@ import {
   TOWERS,
   WAVES,
   hpScale,
-} from '@features/vega/engine/data';
-import { MapPreview, MenuBackdrop } from '@features/vega/ui/Menu';
+} from "@features/vega/engine/data";
+import { MapPreview, MenuBackdrop } from "@features/vega/ui/Menu";
 
-const icon = (of: typeof X, size: number) => renderToStaticMarkup(createElement(of, { 'aria-hidden': true, size }));
+const icon = (of: typeof X, size: number) =>
+  renderToStaticMarkup(createElement(of, { "aria-hidden": true, size }));
 
 export default {
   rules: {
@@ -64,12 +78,16 @@ export default {
     close: icon(X, 18),
     closeSmall: icon(X, 16),
     backdrop: renderToStaticMarkup(createElement(MenuBackdrop)),
-    maps: MAP_ORDER.map((id) => renderToStaticMarkup(createElement(MapPreview, { id }))),
-    achievements: ACHIEVEMENTS.filter((a) => a.id.startsWith('game.vega.')).map((a) => ({
-      id: a.id,
-      name: a.name,
-      description: a.description,
-      coins: a.coinReward,
-    })),
+    maps: MAP_ORDER.map((id) =>
+      renderToStaticMarkup(createElement(MapPreview, { id })),
+    ),
+    achievements: ACHIEVEMENTS.filter((a) => a.id.startsWith("game.vega.")).map(
+      (a) => ({
+        id: a.id,
+        name: a.name,
+        description: a.description,
+        coins: a.coinReward,
+      }),
+    ),
   },
 };
