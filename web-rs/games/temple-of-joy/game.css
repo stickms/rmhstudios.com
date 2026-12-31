@@ -1,0 +1,60 @@
+/* The React page's own sheet, and Tailwind's classes as this game's Rust names them. */
+@import 'tailwindcss' source(none);
+/* The site's face, which the temple's sheet asks for by `--site-font-body`. */
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../components/temple-of-joy/temple-of-joy.css';
+@source './src';
+
+/* What the temple's sheet and its two shared dialogs read of the site's (app/globals/tokens-themes.css): the light
+   edition, as a game's page has it on the React side. */
+:root {
+  --site-bg: #efeeea;
+  --site-surface: #ffffff;
+  --site-border: #d9d6cf;
+  --site-text: #0f1012;
+  --site-page-gutter: clamp(0.75rem, 1.5vw, 1.25rem);
+  --site-font-body: 'PP Neue Montreal', 'PP Neue Montreal Fallback', system-ui, sans-serif;
+  --site-font-display: var(--site-font-body);
+  --site-letter-spacing: 0;
+}
+@theme inline {
+  --color-site-bg: var(--site-bg);
+  --color-site-text: var(--site-text);
+}
+body {
+  font-family: var(--site-font-body);
+}
+.glass-scrim {
+  background: color-mix(in srgb, var(--site-bg) 80%, transparent);
+}
+
+/* The strips outside `.toj` are the document's (`useDocumentTheme`). */
+html:has(.toj[data-theme='vespers']),
+body:has(.toj[data-theme='vespers']) {
+  background: #16130e !important;
+  color-scheme: dark;
+}
+
+/* `.app-screen` of the site (app/globals/comfort-suite.css): the title screen scrolls when the window is short. */
+@layer components {
+  .app-screen {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    justify-content: safe center;
+    align-items: center;
+    align-items: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1rem + var(--safe-bottom))
+      calc(1rem + var(--safe-left));
+  }
+}
+
+/* A tap is not held back for a second one, and a press that is held selects nothing. */
+.toj button {
+  touch-action: manipulation;
+  user-select: none;
+}

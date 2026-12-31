@@ -320,10 +320,10 @@ impl Temple {
         let Some((&first, rest)) = pattern.split_first() else { return };
         cx.vibrate(first);
         let mut at = first;
-        for pair in rest.chunks_exact(2) {
-            at += pair[0];
-            cx.later(f64::from(at), Msg::Buzz(pair[1]));
-            at += pair[1];
+        for &[off, on] in rest.as_chunks::<2>().0 {
+            at += off;
+            cx.later(f64::from(at), Msg::Buzz(on));
+            at += on;
         }
     }
 
@@ -555,8 +555,15 @@ impl Game for Temple {
         // What the player did, and not what came by itself.
         let pressed = !matches!(
             msg,
-            Msg::Cloud(_) | Msg::CloudLate | Msg::Torn | Msg::Written(_) | Msg::SavedNow(_) | Msg::Away | Msg::Buzz(_)
-                | Msg::Screen(_) | Msg::Panel(panels::Msg::Board(_) | panels::Msg::Mine(_) | panels::Msg::Ranked(_))
+            Msg::Cloud(_)
+                | Msg::CloudLate
+                | Msg::Torn
+                | Msg::Written(_)
+                | Msg::SavedNow(_)
+                | Msg::Away
+                | Msg::Buzz(_)
+                | Msg::Screen(_)
+                | Msg::Panel(panels::Msg::Board(_) | panels::Msg::Mine(_) | panels::Msg::Ranked(_))
         );
         if pressed && matches!(self.screen, Screen::Game) {
             self.heard = true;
@@ -809,8 +816,9 @@ impl Game for Temple {
                     return (name == "Escape").then_some(if self.tail.rooms { Msg::Rooms(false) } else { Msg::Close });
                 }
                 match key.at.as_str() {
-                    "tab" => matches!(name, "ArrowLeft" | "ArrowRight" | "Home" | "End")
-                        .then(|| Msg::TabKey(name.into())),
+                    "tab" => {
+                        matches!(name, "ArrowLeft" | "ArrowRight" | "Home" | "End").then(|| Msg::TabKey(name.into()))
+                    }
                     "globe" => matches!(name, "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown")
                         .then(|| Msg::Nudge(name.into())),
                     _ => None,

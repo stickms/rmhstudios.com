@@ -208,11 +208,9 @@ mod real {
             return;
         }
         let heard = Closure::<dyn FnMut(Event)>::new(|event: Event| {
-            let (Some(alpha), Some(beta), Some(gamma)) = (
-                get(&event, "alpha").as_f64(),
-                get(&event, "beta").as_f64(),
-                get(&event, "gamma").as_f64(),
-            ) else {
+            let (Some(alpha), Some(beta), Some(gamma)) =
+                (get(&event, "alpha").as_f64(), get(&event, "beta").as_f64(), get(&event, "gamma").as_f64())
+            else {
                 return;
             };
             let screen = get(&get(&get(&window(), "screen"), "orientation"), "angle")

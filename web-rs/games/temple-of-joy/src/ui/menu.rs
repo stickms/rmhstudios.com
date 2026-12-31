@@ -79,8 +79,9 @@ impl Menu {
         let p = ((now - self.since - COUNT_AFTER_MS) / COUNT_MS).clamp(0.0, 1.0);
         let counted = fmt(joy * (1.0 - (1.0 - p).powi(3)), format);
         let style = |x: f64, y: f64, width: String, delay: f64, dur: Option<f64>| {
-            let mut out = ["left:", &short(x), "%;top:", &short(y), "%;width:", &width, ";--tm-delay:", &short(delay), "s"]
-                .concat();
+            let mut out =
+                ["left:", &short(x), "%;top:", &short(y), "%;width:", &width, ";--tm-delay:", &short(delay), "s"]
+                    .concat();
             if let Some(dur) = dur {
                 out.push_str(&[";--tm-dur:", &short(dur), "s"].concat());
             }

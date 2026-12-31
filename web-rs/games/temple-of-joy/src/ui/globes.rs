@@ -196,7 +196,7 @@ impl Field {
 
     /// The rock an off-centre strike leaves: `r × F` with the force into the screen.
     pub fn strike(&mut self, globe: usize, sx: f64, sy: f64, calm: bool) {
-        if calm || !(sx * sx + sy * sy <= 1.0) {
+        if calm || (sx * sx + sy * sy).partial_cmp(&1.0).is_none_or(std::cmp::Ordering::is_gt) {
             return;
         }
         // Where on the sphere the point of the disc is (`unprojectSphere`).
@@ -406,9 +406,16 @@ impl Field {
         let y = place.cy * size + y2 * r * k;
         let scale = k * (0.55 + 1.1 * place.r) * field_scale;
         let style = [
-            "transform:translate3d(", &to_fixed(x, 2), "px, ", &to_fixed(y, 2), "px, 0) scale(", &to_fixed(scale, 3),
-            ");opacity:", &to_fixed(0.1 + 0.9 * ((z2 + 0.5) / 0.95).clamp(0.0, 1.0), 3),
-            ";z-index:", &short(200.0 + kit::js::round(z2 * 100.0) as f64),
+            "transform:translate3d(",
+            &to_fixed(x, 2),
+            "px, ",
+            &to_fixed(y, 2),
+            "px, 0) scale(",
+            &to_fixed(scale, 3),
+            ");opacity:",
+            &to_fixed(0.1 + 0.9 * ((z2 + 0.5) / 0.95).clamp(0.0, 1.0), 3),
+            ";z-index:",
+            &short(200.0 + kit::js::round(z2 * 100.0) as f64),
         ]
         .concat();
         let detailed = pin.globe == 0;
@@ -480,7 +487,16 @@ mod paint {
 
     impl Globe {
         /// A ring `u·cos θ + v·sin θ`, lifted by `lift` up the axis.
-        fn ring(&self, g: &CanvasRenderingContext2d, stroke: &str, width: f64, step: usize, u: [f64; 3], v: [f64; 3], lift: f64) {
+        fn ring(
+            &self,
+            g: &CanvasRenderingContext2d,
+            stroke: &str,
+            width: f64,
+            step: usize,
+            u: [f64; 3],
+            v: [f64; 3],
+            lift: f64,
+        ) {
             let [cyaw, syaw, cpit, spit] = self.turn;
             g.set_stroke_style_str(stroke);
             g.set_line_width(width);

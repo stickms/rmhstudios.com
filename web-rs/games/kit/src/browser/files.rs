@@ -88,23 +88,27 @@ impl Files {
 
     /// The tracks of the first call are the page's.
     pub fn music(&self, paths: &[&'static str], volume: f64, playing: bool) {
-        let track = self.music.borrow_mut().get_or_insert_with(|| {
-            let track = Rc::new(Track { all: paths.iter().filter_map(|path| element(path)).collect(), ..Track::default() });
-            for audio in &track.all {
-                // Weak: the listener must not keep its own element alive for ever.
-                let weak = Rc::downgrade(&track);
-                on(audio, "ended", move |_| {
-                    let Some(track) = weak.upgrade() else { return };
-                    track.now.set((track.now.get() + 1) % track.all.len().max(1));
-                    if let Some(next) = track.all.get(track.now.get()) {
-                        next.set_current_time(0.0);
-                    }
-                    track.follow();
-                });
-            }
-            track
-        })
-        .clone();
+        let track = self
+            .music
+            .borrow_mut()
+            .get_or_insert_with(|| {
+                let track =
+                    Rc::new(Track { all: paths.iter().filter_map(|path| element(path)).collect(), ..Track::default() });
+                for audio in &track.all {
+                    // Weak: the listener must not keep its own element alive for ever.
+                    let weak = Rc::downgrade(&track);
+                    on(audio, "ended", move |_| {
+                        let Some(track) = weak.upgrade() else { return };
+                        track.now.set((track.now.get() + 1) % track.all.len().max(1));
+                        if let Some(next) = track.all.get(track.now.get()) {
+                            next.set_current_time(0.0);
+                        }
+                        track.follow();
+                    });
+                }
+                track
+            })
+            .clone();
         track.volume.set(volume.clamp(0.0, 1.0));
         track.on.set(playing);
         track.follow();

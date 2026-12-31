@@ -72,15 +72,14 @@ fn ago(t: &T, at: f64, now: f64) -> String {
         return t.s("save-conflict-unknown", "unknown").into();
     }
     let seconds = kit::js::round((at - now) / 1000.0) as f64;
-    let units = [("year", 31_536_000.0), ("month", 2_592_000.0), ("day", 86_400.0), ("hour", 3_600.0), ("minute", 60.0)];
+    let units =
+        [("year", 31_536_000.0), ("month", 2_592_000.0), ("day", 86_400.0), ("hour", 3_600.0), ("minute", 60.0)];
     let (unit, count) = units
         .iter()
         .find(|(_, size)| seconds.abs() >= *size)
         .map_or(("second", seconds), |(unit, size)| (*unit, kit::js::round(seconds / size) as f64));
     web::relative(count, unit).unwrap_or_else(|| js_num(count))
 }
-
-const WIDE: &str = "[@media(min-width:26rem)_and_(min-height:30rem)]";
 
 /// Two saves that have both been played. It cannot be dismissed: every way out is a choice.
 pub fn conflict(local: &Val, cloud: &Val, now: f64) -> Html {
@@ -155,11 +154,11 @@ pub fn conflict(local: &Val, cloud: &Val, now: f64) -> Html {
                 }
                 div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6 sm:pb-6" {
                     // Cards where there is room for both, a table where comparing would mean scrolling.
-                    div class={ "hidden grid-cols-2 gap-3 " (WIDE) ":grid" } {
+                    div class="hidden grid-cols-2 gap-3 [@media(min-width:26rem)_and_(min-height:30rem)]:grid" {
                         (one(Side::Cloud, cloud_title, t.s("save-conflict-cloud-note", "Follows you to every device."), &cloud))
                         (one(Side::Local, local_title, t.s("save-conflict-local-note", "Played here, signed out or offline."), &local))
                     }
-                    div class={ "p-3 " (WIDE) ":hidden" } style=(subtle) {
+                    div class="p-3 [@media(min-width:26rem)_and_(min-height:30rem)]:hidden" style=(subtle) {
                         table class="w-full border-collapse" {
                             thead {
                                 tr {

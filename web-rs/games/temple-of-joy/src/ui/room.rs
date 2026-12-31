@@ -94,8 +94,7 @@ pub fn manna_left(state: &State) -> f64 {
 
 /// `<Glyph label>`: the picture with a name.
 fn named(label: &str, emoji: &str) -> Html {
-    let code: Vec<String> =
-        emoji.chars().filter(|&c| c != '\u{fe0f}').map(|c| format!("{:x}", u32::from(c))).collect();
+    let code: Vec<String> = emoji.chars().filter(|&c| c != '\u{fe0f}').map(|c| format!("{:x}", u32::from(c))).collect();
     let src = ["https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/", &code.join("-"), ".svg"].concat();
     html! {
         img src=(src) alt=(label) role="img" draggable="false" loading="lazy" decoding="async"

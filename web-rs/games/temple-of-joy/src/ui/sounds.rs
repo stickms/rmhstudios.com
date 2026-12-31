@@ -3,8 +3,7 @@
 
 use kit::sound::{Sound, To, Wave};
 
-pub const TRACKS: &[&str] =
-    &["/music/temple-of-joy/soundtrack/1.mp3", "/music/temple-of-joy/soundtrack/2.mp3"];
+pub const TRACKS: &[&str] = &["/music/temple-of-joy/soundtrack/1.mp3", "/music/temple-of-joy/soundtrack/2.mp3"];
 pub const CLICK: &str = "/music/temple-of-joy/sfx/click.mp3";
 pub const TROPHY: &str = "/music/temple-of-joy/sfx/achievement.mp3";
 
