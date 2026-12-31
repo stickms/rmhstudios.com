@@ -667,7 +667,7 @@ a.hp-author:hover {
 }
 .hp-price b {
   display: block;
-  font: 620 min(30cqi, 6rem) / 1.05 var(--site-font-display);
+  font: 620 min(23cqi, 6rem) / 1.05 var(--site-font-display);
   letter-spacing: -0.04em;
 }
 .hp-price span {

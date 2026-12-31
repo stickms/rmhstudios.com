@@ -67,6 +67,8 @@ pub fn frame(at: Frame<'_>, body: impl IntoView + 'static) -> AnyView {
     };
     view! {
         <div data-slot="site-main-column" class=["mq-page w-full min-w-0 pb-dock ", at.class].concat()>
+            // In the frame itself, so that every page of it has the palette with its first paint.
+            <style>{include_str!("../../../sheets/steam_dark.css")}</style>
             // The page takes the margin's track: its search and account sit in the stem.
             <span hidden="" data-shell-margin="off" data-shell-wide=""></span>
             <header class="mq-head">{heading} {rooms(at.path, at.pending)}</header>
