@@ -130,7 +130,7 @@ pub(super) fn magnets(root: &Element) {
                     let now = next_frame().await;
                     let seconds = ((now - last) / 1000.0).clamp(0.0, 0.032);
                     last = now;
-                    let going = magnets.iter().fold(false, |going, m| m.step(seconds) || going);
+                    let going = magnets.iter().filter(|m| m.step(seconds)).count() > 0;
                     if !going {
                         break;
                     }

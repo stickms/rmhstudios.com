@@ -142,7 +142,8 @@ fn script_words(t: T) -> String {
         out.extend([" data-", name, "=\"", &esc(&said.replace(if count == 1 { "1" } else { "2" }, "{{count}}")), "\""]);
     }
     out.push_str("></template>");
-    out
+    // Written as references, which the browser reads as braces: no placeholder stands in the page's own text.
+    out.replace('{', "&#123;")
 }
 
 #[component]

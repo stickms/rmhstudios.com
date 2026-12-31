@@ -5,10 +5,10 @@ pub mod access;
 #[cfg(any(feature = "hydrate", test))]
 pub mod altimeter;
 pub mod arrange;
-#[cfg(any(feature = "hydrate", test))]
-pub mod brand_pmc;
 pub mod brand_datacenter;
 pub mod brand_deeplink;
+#[cfg(any(feature = "hydrate", test))]
+pub mod brand_pmc;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
 pub mod capital;

@@ -183,10 +183,10 @@ pub fn attach(root: &Element) {
         if find::<Element>(&shown, ".ct-sent").is_none() {
             let block =
                 find::<HtmlTemplateElement>(&shown, ".ct-sent-t").and_then(|t| t.content().first_element_child());
-            if let (Some(block), Some(aside)) = (block, find::<Element>(&shown, ".ct-right")) {
-                if let Ok(copy) = block.clone_node_with_deep(true) {
-                    let _ = aside.append_child(&copy);
-                }
+            if let (Some(block), Some(aside)) = (block, find::<Element>(&shown, ".ct-right"))
+                && let Ok(copy) = block.clone_node_with_deep(true)
+            {
+                let _ = aside.append_child(&copy);
             }
         }
         let _ = window().location().set_href(&href);

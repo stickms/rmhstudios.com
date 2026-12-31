@@ -463,7 +463,7 @@ pub fn availability(down_seconds: f64, days: f64) -> f64 {
 }
 
 pub fn credit_for(availability: f64) -> f64 {
-    CREDIT_TIERS.iter().filter(|(below, _)| availability < *below).map(|(_, credit)| *credit).last().unwrap_or(0.0)
+    CREDIT_TIERS.iter().filter(|(below, _)| availability < *below).map(|(_, credit)| *credit).next_back().unwrap_or(0.0)
 }
 
 pub fn allowance(target: f64, days: f64) -> f64 {
