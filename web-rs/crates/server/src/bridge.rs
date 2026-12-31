@@ -282,7 +282,6 @@ pub fn for_tests() -> &'static Bridge {
         },
         ads: false,
         shares: None,
-        brands: Default::default(),
         api: None,
         hub: Some(Hub { url: "https://hub.test/".into(), protocol: "p1".into() }),
         idle: Some("/islands/idle.js".into()),
