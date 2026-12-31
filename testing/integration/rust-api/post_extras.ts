@@ -89,6 +89,15 @@ export const postExtras: Domain = {
         },
       ]);
     }
+    await put(db, 'community', [
+      {
+        id: at('strict'),
+        slug: at('strict').toLowerCase(),
+        name: 'Strict',
+        createdById: ids.other,
+        requireImageAlt: true,
+      },
+    ]);
     const two = ['/a.png', '/b.png'];
     await put(db, 'rmheet', [
       post('alt-two', ids.member, { imageUrls: two }),
