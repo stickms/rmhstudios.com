@@ -69,6 +69,8 @@ struct Field {
     state: State,
     /// Only `:code` suggests: a direct message has nobody to tag.
     codes_only: bool,
+    /// Only `@` suggests: a game discussion has neither `#` nor `:`.
+    at_only: bool,
     typed: Box<dyn Fn(String)>,
 }
 
@@ -124,7 +126,12 @@ pub fn grow(input: &HtmlTextAreaElement) {
 
 /// The field of a direct message: `:code` suggestions and closed codes, no `@` or `#`.
 pub fn attach_codes(input: &HtmlTextAreaElement, typed: Box<dyn Fn(String)>) -> Vec<Listener> {
-    wire(input, true, typed, Box::new(|_| {}))
+    wire(input, true, false, typed, Box::new(|_| {}))
+}
+
+/// A field that offers `@` members only (`MentionTextarea`'s `atOnly`).
+pub fn attach_at(input: &HtmlTextAreaElement, typed: Box<dyn Fn(String)>) -> Vec<Listener> {
+    wire(input, false, true, typed, Box::new(|_| {}))
 }
 
 /// Wires the field. `typed` hears every new value, `keys` every key the list did not take.
@@ -133,16 +140,17 @@ pub fn attach(
     typed: Box<dyn Fn(String)>,
     keys: Box<dyn Fn(KeyboardEvent)>,
 ) -> Vec<Listener> {
-    wire(input, false, typed, keys)
+    wire(input, false, false, typed, keys)
 }
 
 fn wire(
     input: &HtmlTextAreaElement,
     codes_only: bool,
+    at_only: bool,
     typed: Box<dyn Fn(String)>,
     keys: Box<dyn Fn(KeyboardEvent)>,
 ) -> Vec<Listener> {
-    let field = Rc::new(Field { input: input.clone(), state: State::default(), codes_only, typed });
+    let field = Rc::new(Field { input: input.clone(), state: State::default(), codes_only, at_only, typed });
     let this = field.clone();
     let input_heard = on(input, "input", move |_| this.input());
     let this = field.clone();
@@ -172,6 +180,7 @@ impl Field {
         let value = self.input.value();
         let at = caret(&self.input, &value);
         let converted = emoji_table::loaded()
+            .filter(|_| !self.at_only)
             .and_then(|table| shortcode::complete(&value, at, |name| table.emoji(name).map(str::to_owned)));
         if let Some((next, to)) = converted {
             (self.typed)(next.clone());
@@ -220,7 +229,7 @@ impl Field {
         let Some(trigger) = shortcode::trigger(&value, caret(&self.input, &value), false) else {
             return self.close();
         };
-        if self.codes_only && trigger.sign != Sign::Colon {
+        if (self.codes_only && trigger.sign != Sign::Colon) || (self.at_only && trigger.sign != Sign::At) {
             return self.close();
         }
         if self.state.trigger.borrow().as_ref() == Some(&trigger) {

@@ -31,43 +31,43 @@ pub const ACCESS: [&str; 6] = ["no-flashing", "no-timed-input", "assists", "rema
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Catalogue {
-    items: Vec<Title>,
+    pub(super) items: Vec<Title>,
     json_ld: Vec<Value>,
 }
 
 #[derive(Deserialize)]
-struct Title {
-    id: String,
-    title: String,
-    game: bool,
+pub(super) struct Title {
+    pub(super) id: String,
+    pub(super) title: String,
+    pub(super) game: bool,
     /// Its page has an address per language.
-    localized: bool,
+    pub(super) localized: bool,
     /// Its place in the catalog, the order Favorites lists it in.
-    at: usize,
-    words: String,
-    play: Vec<String>,
-    access: Vec<String>,
+    pub(super) at: usize,
+    pub(super) words: String,
+    pub(super) play: Vec<String>,
+    pub(super) access: Vec<String>,
     /// Its art, as React draws it on a shelf.
-    capsule: String,
+    pub(super) capsule: String,
     /// Where it is played, or where its newest version is downloaded from.
     #[serde(default)]
-    href: String,
+    pub(super) href: String,
     /// It is downloaded and not played here.
     #[serde(default)]
-    get: bool,
+    pub(super) get: bool,
     #[serde(default)]
-    about: String,
+    pub(super) about: String,
     #[serde(default)]
-    status: String,
+    pub(super) status: String,
     #[serde(default)]
-    genre: Vec<String>,
+    pub(super) genre: Vec<String>,
     /// The stem its key art's variants share, their widths, and the hue the stage is lit in.
     #[serde(default)]
-    art: String,
+    pub(super) art: String,
     #[serde(default)]
-    widths: String,
+    pub(super) widths: String,
     #[serde(default)]
-    hue: u32,
+    pub(super) hue: u32,
 }
 
 static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
@@ -77,7 +77,7 @@ pub fn provide(catalogue: Catalogue) {
     let _ = CATALOGUE.set(catalogue);
 }
 
-fn catalogue() -> &'static Catalogue {
+pub(super) fn catalogue() -> &'static Catalogue {
     CATALOGUE.get_or_init(Catalogue::default)
 }
 

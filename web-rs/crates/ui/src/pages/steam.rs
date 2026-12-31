@@ -20,22 +20,22 @@ use crate::viewer::{User, use_user};
 /// The member's offers, asked for on every page of the frame: how many wait for them is in its bar.
 pub const TRADES: &str = "/api/games/trades";
 
-const SITE: &str = "https://rmhstudios.com";
+pub(super) const SITE: &str = "https://rmhstudios.com";
 
-fn login(back: &str) -> String {
+pub(super) fn login(back: &str) -> String {
     href("/login", &[("callbackURL", Some(back))])
 }
 
 /// `count` of something, for a key written with `{{n}}`.
-fn counted(t: T, key: &str, one: &'static str, other: &'static str, n: i64) -> String {
+pub(super) fn counted(t: T, key: &str, one: &'static str, other: &'static str, n: i64) -> String {
     t.count(key, one, other, n.unsigned_abs() as usize).replace("{{n}}", &n.to_string())
 }
 
-fn profile(handle: Option<&str>, id: &str) -> String {
+pub(super) fn profile(handle: Option<&str>, id: &str) -> String {
     format!("/games/profile/{}", handle.unwrap_or(id))
 }
 
-fn avatar(image: Option<&str>, name: &str) -> AnyView {
+pub(super) fn avatar(image: Option<&str>, name: &str) -> AnyView {
     match image.filter(|i| !i.is_empty()) {
         Some(src) => {
             view! { <img class="stm-avatar" src=src.to_owned() alt="" width="32" height="32" loading="lazy" /> }
@@ -60,7 +60,7 @@ fn coin() -> impl IntoView {
 }
 
 /// How many offers wait for the reader. Nothing when it could not be asked.
-fn waiting(answers: &Answers, at: usize) -> usize {
+pub(super) fn waiting(answers: &Answers, at: usize) -> usize {
     answers.found::<Trades>(at).map_or(0, |trades| trades.incoming.len())
 }
 
@@ -71,7 +71,7 @@ fn badge(t: T, n: usize) -> Option<impl IntoView> {
 }
 
 /// The whole frame: `tab` is which of the bar's four the address belongs to.
-fn shell(path: &str, tab: &'static str, pending: usize, body: AnyView) -> AnyView {
+pub(super) fn shell(path: &str, tab: &'static str, pending: usize, body: AnyView) -> AnyView {
     let t = use_t("games-hub");
     let user = use_user();
     let items = [
@@ -178,7 +178,7 @@ fn store_nav(path: &str) -> impl IntoView + use<> {
     }
 }
 
-fn community_nav(path: &str, pending: usize) -> impl IntoView + use<> {
+pub(super) fn community_nav(path: &str, pending: usize) -> impl IntoView + use<> {
     let t = use_t("games-hub");
     let here = |to: &str| (to == path).then_some("page");
     view! {
@@ -195,12 +195,12 @@ fn community_nav(path: &str, pending: usize) -> impl IntoView + use<> {
 }
 
 /// The words for a refusal's code, read by the browser. The empty code is everything else.
-fn refusals(list: &[(&'static str, &'static str)]) -> impl IntoView + use<> {
+pub(super) fn refusals(list: &[(&'static str, &'static str)]) -> impl IntoView + use<> {
     let list = list.iter().map(|(code, text)| view! { <li data-code=*code>{*text}</li> }).collect_view();
     view! { <ul hidden="" data-refusals="">{list}</ul> }
 }
 
-fn hidden_head(title: &str, description: &str, path: &str) -> Head {
+pub(super) fn hidden_head(title: &str, description: &str, path: &str) -> Head {
     Head {
         title: format!("{title} | RMH Studios"),
         description: description.to_owned(),
@@ -610,8 +610,29 @@ fn card_name(game: &str, card: i64) -> &'static str {
 
 /// `CardArt.tsx`, as markup. `n` tells one drawing's gradients from another's.
 fn card_art(game: &str, title: &str, hue: i64, card: i64, foil: bool, n: usize) -> impl IntoView + use<> {
+    sized_card(game, title, hue, card, (true, foil), 56, n)
+}
+
+/// [`card_art`] at `width`, and a card the reader lacks (`owned` false) as its silhouette.
+pub(super) fn sized_card(
+    game: &str,
+    title: &str,
+    hue: i64,
+    card: i64,
+    (owned, foil): (bool, bool),
+    width: u32,
+    n: usize,
+) -> impl IntoView + use<> {
     let (name, title) = (card_name(game, card), title);
-    let (fill, stroke) = (format!("hsl({hue} 70% 62%)"), format!("hsl({} 80% 82%)", (hue + 40) % 360));
+    let (fill, stroke) = match owned {
+        true => (format!("hsl({hue} 70% 62%)"), format!("hsl({} 80% 82%)", (hue + 40) % 360)),
+        false => ("#3a3f47".to_owned(), "#4b515a".to_owned()),
+    };
+    let ground = match owned {
+        true => [format!("hsl({hue} 45% 26%)"), format!("hsl({hue} 38% 16%)")],
+        false => ["#24282f".to_owned(), "#1b1e23".to_owned()],
+    };
+    let foil = foil && owned;
     let paint = format!(r#"fill="{fill}" stroke="{stroke}" stroke-width="3""#);
     let motif = match card.rem_euclid(6) {
         0 => format!(r#"<circle cx="100" cy="120" r="46" {paint}/>"#),
@@ -630,17 +651,32 @@ fn card_art(game: &str, title: &str, hue: i64, card: i64, foil: bool, n: usize) 
     } else {
         title.to_owned()
     };
-    let label = esc(&format!("{name}, {title}{}", if foil { " (foil)" } else { "" }));
-    let (edge, width) = if foil { (format!("url(#c{n}f)"), 5) } else { (stroke.clone(), 2) };
+    let label = esc(&match owned {
+        true => format!("{name}, {title}{}", if foil { " (foil)" } else { "" }),
+        false => format!("{title}: missing card"),
+    });
+    let (edge, line) = match (foil, owned) {
+        (true, _) => (format!("url(#c{n}f)"), 5),
+        (false, true) => (stroke.clone(), 2),
+        (false, false) => ("#3a3f47".to_owned(), 2),
+    };
     let stops = ["#ff5f6d", "#ffc371", "#7be495", "#5fc8ff", "#b388ff"]
         .iter()
         .enumerate()
         .map(|(i, c)| format!(r#"<stop offset="{}" stop-color="{c}"/>"#, i as f32 / 4.0))
         .collect::<String>();
+    let face = match owned {
+        true => format!(
+            r##"{motif}<text x="100" y="222" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">{name}</text><text x="100" y="246" text-anchor="middle" font-size="12" fill="{stroke}">{short}</text>"##,
+            short = esc(&short),
+        ),
+        false => r##"<text x="100" y="140" text-anchor="middle" font-size="56" fill="#3a3f47">?</text>"##.to_owned(),
+    };
+    let [from, to] = ground;
     let art = format!(
-        r##"<svg viewBox="0 0 200 280" width="56" height="78.4" role="img" aria-label="{label}" class="stm-card-art"{foil} data-owned="true"><defs><linearGradient id="c{n}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl({hue} 45% 26%)"/><stop offset="1" stop-color="hsl({hue} 38% 16%)"/></linearGradient><linearGradient id="c{n}f" x1="0" y1="0" x2="1" y2="1">{stops}</linearGradient></defs><rect x="2" y="2" width="196" height="276" rx="6" fill="url(#c{n}b)"/><rect x="2" y="2" width="196" height="276" rx="6" fill="none" stroke="{edge}" stroke-width="{width}"/>{motif}<text x="100" y="222" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">{name}</text><text x="100" y="246" text-anchor="middle" font-size="12" fill="{stroke}">{short}</text></svg>"##,
+        r##"<svg viewBox="0 0 200 280" width="{width}" height="{height}" role="img" aria-label="{label}" class="stm-card-art"{foil} data-owned="{owned}"><defs><linearGradient id="c{n}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{from}"/><stop offset="1" stop-color="{to}"/></linearGradient><linearGradient id="c{n}f" x1="0" y1="0" x2="1" y2="1">{stops}</linearGradient></defs><rect x="2" y="2" width="196" height="276" rx="6" fill="url(#c{n}b)"/><rect x="2" y="2" width="196" height="276" rx="6" fill="none" stroke="{edge}" stroke-width="{line}"/>{face}</svg>"##,
+        height = f64::from(width) * 1.4,
         foil = if foil { r#" data-foil="true""# } else { "" },
-        short = esc(&short),
     );
     view! { <span class="contents" inner_html=art></span> }
 }
@@ -777,12 +813,12 @@ pub fn market(_: &Address, answers: &Answers) -> Option<Drawn> {
         view! { <ul class="stm-market-list">{rows}</ul> }.into_any()
     };
     let words = refusals(&[
-        ("INSUFFICIENT_COINS", t.s("steam-market-err-coins", "You do not have enough coins.")),
-        ("NOT_AVAILABLE", t.s("steam-market-err-gone", "That listing is no longer available.")),
-        ("NOT_FOUND", t.s("steam-market-err-gone", "That listing is no longer available.")),
-        ("SELF_BUY", t.s("steam-market-err-self", "You cannot buy your own listing.")),
-        ("NOT_OWNED", t.s("steam-market-err-owned", "You do not hold that card.")),
-        ("", t.s("steam-market-err", "Something went wrong. Try again.")),
+        ("INSUFFICIENT_COINS", use_t("common").s("steam-market-err-coins", "You do not have enough coins.")),
+        ("NOT_AVAILABLE", use_t("common").s("steam-market-err-gone", "That listing is no longer available.")),
+        ("NOT_FOUND", use_t("common").s("steam-market-err-gone", "That listing is no longer available.")),
+        ("SELF_BUY", use_t("common").s("steam-market-err-self", "You cannot buy your own listing.")),
+        ("NOT_OWNED", use_t("common").s("steam-market-err-owned", "You do not hold that card.")),
+        ("", use_t("common").s("steam-market-err", "Something went wrong. Try again.")),
     ]);
     let body = view! {
         <div class="stm-web" data-live="">
@@ -965,20 +1001,21 @@ pub fn trades(_: &Address, answers: &Answers) -> Option<Drawn> {
             row(tr, view! { <span class="stm-muted">{status}</span> }.into_any())
         })
         .collect::<Vec<_>>();
-    let gone = t.s("steam-trade-err-gone", "That offer is no longer available.");
+    let gone = use_t("common").s("steam-trade-err-gone", "That offer is no longer available.");
     let words = refusals(&[
-        ("MISSING_CARDS", t.s("steam-trade-err-missing", "One of you no longer holds those cards.")),
+        ("MISSING_CARDS", use_t("common").s("steam-trade-err-missing", "One of you no longer holds those cards.")),
         (
             "NOT_FRIENDS",
-            t.s("steam-trade-err-friends", "You can only trade with someone you follow or who follows you."),
+            use_t("common")
+                .s("steam-trade-err-friends", "You can only trade with someone you follow or who follows you."),
         ),
-        ("TOO_MANY_PENDING", t.s("steam-trade-err-pending", "You have too many pending offers.")),
-        ("EXPIRED", t.s("steam-trade-err-expired", "That offer has expired.")),
+        ("TOO_MANY_PENDING", use_t("common").s("steam-trade-err-pending", "You have too many pending offers.")),
+        ("EXPIRED", use_t("common").s("steam-trade-err-expired", "That offer has expired.")),
         ("NOT_AVAILABLE", gone),
         ("NOT_FOUND", gone),
         ("FORBIDDEN", gone),
-        ("BAD_OFFER", t.s("steam-trade-err-bad", "That offer is not valid.")),
-        ("", t.s("steam-trade-err", "Something went wrong. Try again.")),
+        ("BAD_OFFER", use_t("common").s("steam-trade-err-bad", "That offer is not valid.")),
+        ("", use_t("common").s("steam-trade-err", "Something went wrong. Try again.")),
     ]);
     let past =
         (!history.is_empty()).then(|| section("stm-tr-hist", t.s("steam-trades-history", "Recent"), None, "", history));

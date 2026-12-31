@@ -239,5 +239,11 @@
   "webhook-activity",
   "highlights",
   "c-library",
-  "deadlock"
+  "deadlock",
+  "guide-history",
+  "game-reports",
+  "thread-mentions",
+  "thread-replies",
+  "personal-bests",
+  "f-async-games"
 ]

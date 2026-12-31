@@ -2,6 +2,19 @@
  * The lists and drawings the Rust pages take from the React app's own modules, so that each has one source. `bridge.ts`
  * puts them in `web-rs.json`; a page names the one it is drawn from (`Page::data`).
  */
+import { AchievementIcon } from '@/components/steam/AchievementIcon';
+import { gameDescription } from '@/components/steam/game-descriptions';
+import { GameHero } from '@/components/steam/GameHero';
+import { TitleArt } from '@/components/steam/TitleArt';
+import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { AWARD_CATALOG } from '@/lib/awards/catalog';
+import { achievementsForTitle } from '@/lib/games/achievement-groups';
+import { capabilitiesFor } from '@/lib/game-capabilities';
+import { ASSIST_CAPABLE, OWN_ASSIST_IMPLEMENTATION } from '@/lib/game/assist';
+import { scoredGameIds } from '@/lib/game/registry';
+import { SYSTEM_NAMES } from '@/lib/games/downloads';
+import { breadcrumbSchema, videoGameSchema } from '@/lib/schema';
+import { ogCardPath } from '@/lib/seo';
 import { deviceStoreText } from '@/components/settings/device-data-labels';
 import { DEVICE_STORES } from '@/lib/device-data/registry';
 import { topFourChoices } from '@/lib/profile/top-four';
@@ -33,7 +46,8 @@ import { OFFICIAL_ID_PREFIX, OFFICIAL_SITE_THEMES } from '@/lib/themes/official'
 import { getPremiumTheme } from '@/lib/shop/themes';
 import { deriveAppliedTheme } from '@/lib/themes/tokens';
 import { WideArt } from '@/components/steam/WideCapsule';
-import { getCuratedBuild } from '@/lib/builds/curated';
+import { getCuratedBuild, hueFromString, listCuratedBuilds } from '@/lib/builds/curated';
+import type { TFunction } from 'i18next';
 import { arcadeDayKey, challengesForDay } from '@/lib/quests/arcade';
 import { roadmap } from '@/components/roadmap/roadmap-data';
 import { eraKindFor } from '@/components/roadmap/roadmap-model';
@@ -397,6 +411,110 @@ function signIn() {
   };
 }
 
+/**
+ * What a title's library page (`/games/$gameId`) says that no request changes: its hero, what it supports, its head,
+ * and the badges of its achievements, drawn by React's own components.
+ */
+function gamePage() {
+  const draw = (element: Parameters<typeof renderToStaticMarkup>[0], prefix?: string) =>
+    renderToStaticMarkup(element, { identifierPrefix: prefix });
+  const t = ((key: string, options: { defaultValue: string }) => [
+    key.replace('seo:', ''),
+    options.defaultValue,
+  ]) as unknown as TFunction;
+  const scored = scoredGameIds();
+  const entries = [
+    ...games.map((entry) => ({ entry, app: undefined })),
+    ...apps
+      .filter((a) => !a.hidden && !games.some((g) => g.id === a.id))
+      .map((a) => ({ entry: a, app: a })),
+  ]
+    // Slice It! has a page of its own at this address.
+    .filter(({ entry }) => entry.id !== 'slice-it');
+  const titles = Object.fromEntries(
+    entries.map(({ entry, app }) => {
+      const { id, title, description } = entry;
+      const build = getCuratedBuild(id);
+      const hue = hueFromString(id);
+      const path = `/games/${id}`;
+      const head = app
+        ? {
+            title: `${title} | RMH Studios`,
+            description,
+            path: app.href,
+            image: app.ogImagePath ?? ogCardPath('app', id),
+            alt: (app.ogImagePath && app.ogImageAlt) || `${title} on RMH Studios.`,
+            ld: [breadcrumbSchema([{ name: 'Apps', path: '/games' }, { name: title, path: app.href }])],
+          }
+        : {
+            title: `${title}: reviews, guides & leaderboard | RMH Studios`,
+            description,
+            path,
+            image: ogCardPath('game', id),
+            alt: `${title} on RMH Studios — rating, reviews and guides.`,
+            ld: [
+              videoGameSchema({
+                name: title,
+                description,
+                path,
+                image: entry.imagePath ?? undefined,
+                genres: entry.tags,
+                systems: build?.downloads?.map((system) => SYSTEM_NAMES[system]),
+              }),
+              breadcrumbSchema([{ name: 'Games', path: '/games' }, { name: title, path }]),
+            ],
+          };
+      return [
+        id,
+        {
+          head,
+          hero: draw(
+            createElement(GameHero, {
+              title,
+              image: entry.imagePath ?? null,
+              bannerUrl: entry.bannerPath ?? null,
+              logoUrl: entry.logoPath ?? null,
+              hue,
+            }),
+          ),
+          downloads: build?.downloads ?? null,
+          inStore: !!build,
+          scored: scored.includes(id),
+          about: gameDescription(t, id),
+          caps: capabilitiesFor(id) ?? null,
+          assistShared: ASSIST_CAPABLE.has(id),
+          assistOwn: OWN_ASSIST_IMPLEMENTATION.has(id),
+          achievements: achievementsForTitle(id, ACHIEVEMENTS).map((a) => a.id),
+        },
+      ];
+    }),
+  );
+  const shown = new Set(Object.values(titles).flatMap((title) => title.achievements));
+  const badges = ACHIEVEMENTS.filter((a) => shown.has(a.id)).map((a, n) => [
+    a.id,
+    [false, true].map((unlocked) =>
+      draw(
+        createElement(AchievementIcon, { id: a.id, tier: a.tier, unlocked, target: a.target, size: 56 }),
+        `ach${n}${unlocked ? 'u' : 'l'}-`,
+      ),
+    ),
+  ]);
+  const art = (width: number, icon: boolean) =>
+    Object.fromEntries(
+      listCuratedBuilds().map((build) => [
+        build.id,
+        draw(createElement(TitleArt, { build, width, height: width, icon, className: icon ? undefined : 'stm-art-sm' })),
+      ]),
+    );
+  return {
+    titles,
+    badges: Object.fromEntries(badges),
+    icons: art(22, true),
+    small: art(32, false),
+    awards: AWARD_CATALOG.map(({ id, name, emoji, priceCoins }) => ({ id, name, emoji, price: priceCoins })),
+  };
+}
+
 /** `sheets`: where the build put each font's stylesheet ('' for one the site's own sheet carries). */
 export function pageData(sheets: Record<string, string>) {
   return {
@@ -417,6 +535,7 @@ export function pageData(sheets: Record<string, string>) {
     store: store(),
     'profile-settings': profileSettings(),
     inbox: inbox(),
+    'game-page': gamePage(),
     security: { body: draw(createElement(SecurityBody)) },
     // /login's provider marks and names, and the apps /oauth/consent may be asked by.
     'sign-in': signIn(),

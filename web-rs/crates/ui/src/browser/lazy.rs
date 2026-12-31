@@ -554,6 +554,13 @@ pub fn steam() -> Loaded<()> {
     Ok(())
 }
 
+/// A title's library page: its list and what its buttons do.
+#[wasm_split(game_page, fallible)]
+pub fn game_page() -> Loaded<()> {
+    super::game_page::attach();
+    Ok(())
+}
+
 /// The toolbox's filter and pins.
 #[wasm_split(tools, fallible)]
 pub fn tools() -> Loaded<()> {
@@ -923,6 +930,8 @@ pub enum PostAsk {
     React(web_sys::Element, (i32, i32)),
     /// A site admin's dialog for a reply, or for a removed post: what, the words it says, and what follows.
     Moderate(super::post_menu::Subject, String, Box<dyn Fn(&str)>),
+    /// The report dialog for what is not a post: the entity and its id.
+    Report(&'static str, String),
 }
 
 #[wasm_split(post_menu, fallible)]
@@ -931,6 +940,7 @@ pub fn post_ask(ask: PostAsk) -> Loaded<()> {
         PostAsk::History(id) => super::post_menu::history(id),
         PostAsk::React(card, at) => super::post_menu::reactions(card, Some(at)),
         PostAsk::Moderate(subject, words, done) => super::post_menu::moderate(subject, &words, done),
+        PostAsk::Report(entity, id) => super::post_menu::report_text(entity, id),
     }
     Ok(())
 }
@@ -1080,5 +1090,19 @@ pub fn library_reading() -> Loaded<()> {
 #[wasm_split(door, fallible)]
 pub fn door() -> Loaded<()> {
     super::door::attach();
+    Ok(())
+}
+
+/// A player guide's editor and its history.
+#[wasm_split(game_guides, fallible)]
+pub fn game_guides() -> Loaded<()> {
+    super::game_guides::attach();
+    Ok(())
+}
+
+/// A title's Community Hub and its discussions.
+#[wasm_split(game_hub, fallible)]
+pub fn game_hub() -> Loaded<()> {
+    super::game_hub::attach();
     Ok(())
 }

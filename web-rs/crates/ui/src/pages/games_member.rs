@@ -128,6 +128,11 @@ pub fn pending_badge(n: u32) -> impl IntoView {
 }
 
 /// Said once: that others can see their playtime.
+/// Whether the notice that playtime is visible is still to be read.
+pub fn owes_notice(member: &Member) -> bool {
+    member.playtime.as_ref().is_some_and(|p| !p.notice_dismissed && p.playtime_privacy == "public")
+}
+
 pub fn notice(member: &Member) -> Option<AnyView> {
     let t = use_t("games-hub");
     let playtime = member.playtime.as_ref()?;

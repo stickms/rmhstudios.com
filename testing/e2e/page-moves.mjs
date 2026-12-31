@@ -65,6 +65,8 @@ const VISITOR = [
   ['/photo-of-the-day', '/calendar'],
   // A build's page is drawn from what the server says of it.
   ['/builds/csgo', '/library'],
+  // A title's library page has a frame of its own: the move to it loads the document.
+  ['/games', '/games/nightrail'],
 ];
 const MEMBER = [
   ['/advent', '/exchange'],
@@ -105,6 +107,8 @@ const MEMBER = [
   ['/wallet', '/progress'],
   ['/progress', '/progress/compare'],
   ['/hunt', '/canvas'],
+  ['/games/nightrail/guides/new', '/games/hub/nightrail'],
+  ['/games/hub/nightrail', '/games/trades'],
 ];
 const PAGES = member ? MEMBER : VISITOR;
 

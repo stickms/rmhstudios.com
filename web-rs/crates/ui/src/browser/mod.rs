@@ -65,6 +65,9 @@ mod feed_rows;
 mod feedback;
 mod feeds;
 mod follows;
+mod game_guides;
+mod game_hub;
+mod game_page;
 mod games;
 mod gifting;
 mod glide;
@@ -342,6 +345,15 @@ fn parts() {
     }
     if has("[data-steam]") {
         fetch(lazy::steam());
+    }
+    if has("[data-gp-page]") {
+        fetch(lazy::game_page());
+    }
+    if has("[data-guide], [data-guide-history]") {
+        fetch(lazy::game_guides());
+    }
+    if has("[data-hubt]") {
+        fetch(lazy::game_hub());
     }
     if has(".mq-page") {
         fetch(lazy::games());

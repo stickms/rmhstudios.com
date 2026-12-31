@@ -42,6 +42,9 @@ mod explore;
 mod explore_map;
 mod feeds;
 mod follows;
+pub mod game_guides;
+pub mod game_hub;
+mod game_page;
 pub mod games;
 mod games_member;
 mod gifting;
@@ -644,6 +647,53 @@ pub static PAGES: &[Page] = &[
         description: "",
         member_asks: Some(|_| vec![steam::TRADES.to_owned()]),
         draw: steam::trades,
+        ..PAGE
+    },
+    Page {
+        path: "/games/:game/guides/:guide",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam", "game_guides"],
+        title: "Guide | RMH Studios",
+        asks: Some(game_guides::guide_asks),
+        member_asks: Some(|_| vec![steam::TRADES.to_owned()]),
+        draw: game_guides::guide,
+        ..PAGE
+    },
+    Page {
+        path: "/games/:game/guides/:guide/history",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam", "game_guides"],
+        title: "Guide history | RMH Studios",
+        member_asks: Some(game_guides::history_asks),
+        draw: game_guides::history,
+        ..PAGE
+    },
+    Page {
+        path: "/games/hub/:game",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam", "game_hub"],
+        title: "Community Hub | RMH Studios",
+        asks: Some(game_hub::hub_asks),
+        member_asks: Some(|_| vec![steam::TRADES.to_owned()]),
+        draw: game_hub::hub,
+        ..PAGE
+    },
+    Page {
+        path: "/games/hub/:game/t/:thread",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam", "game_hub"],
+        title: "Discussion | RMH Studios",
+        asks: Some(game_hub::thread_asks),
+        member_asks: Some(game_hub::thread_member_asks),
+        draw: game_hub::thread,
         ..PAGE
     },
     Page {
@@ -3242,6 +3292,21 @@ pub static PAGES: &[Page] = &[
         asks: Some(packs::box_asks),
         sheet: Some(include_str!("../../sheets/packs.css")),
         draw: packs::boxes,
+        ..PAGE
+    },
+    // After every page whose address is `/games/` and a word: the first that matches is taken.
+    Page {
+        path: "/games/:game",
+        route: "/games/_library/",
+        bare: true,
+        script: true,
+        parts: &["steam", "game_page"],
+        title: "Game hub | RMH Studios",
+        description: "Player reviews, guides and records for a game on RMH Studios.",
+        asks: Some(game_page::asks),
+        member_asks: Some(game_page::member_asks),
+        data: Some("game-page"),
+        draw: game_page::game_page,
         ..PAGE
     },
 ];

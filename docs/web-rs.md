@@ -88,6 +88,9 @@ links, Listen and the reading clock are worked out by the same modules as on Rea
 path is in neither, React answers. That is every other full-screen game and app, `/search`, and the rest of
 `app/routes/_site/`. They have not moved yet.
 
+A title's library page, `/games/<id>` (`pages/game_page.rs`), is React's at a language's own address, for Slice It!
+(a page of its own), when an answer failed, and for a member whose score history could not be read.
+
 Of RMHTube (`web-rs/games/rmhtube`) the landing, `/rmhtube`, and a party's page, `/rmhtube/party/<id>`, are
 Rust's, for a member (Node sends anyone else to sign in). The watch room, `/rmhtube/<code>`, is **React's**: the
 crate's `page.json` does not list it. The room is written in Rust too (`src/ui/room`, `shim/room.ts`, the watch-party
