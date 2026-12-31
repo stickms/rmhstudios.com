@@ -390,13 +390,18 @@ impl Db {
 
     /// A transaction. It is rolled back unless it is committed, also when the request is given up.
     pub async fn begin(&self) -> Result<Tx, Fail> {
+        self.begin_within(TRANSACTION).await
+    }
+
+    /// The same, with a time of its own, where Node gives its transaction one.
+    pub async fn begin_within(&self, most: Duration) -> Result<Tx, Fail> {
         // Before `begin` is sent: should this be given up while it is on its way, the connection must not go back.
         let started = Instant::now();
         let connection = self.connection().await.inspect_err(|_| metrics::query("tx.begin", started.elapsed(), false));
         let tx = Tx {
             connection: Some(connection?),
             prepare: self.prepare.clone(),
-            until: Instant::now() + TRANSACTION,
+            until: Instant::now() + most,
             failed: AtomicBool::new(false),
             running: AtomicUsize::new(0),
         };
@@ -476,7 +481,7 @@ impl Tx {
         };
         let rows = tokio::time::timeout_at(self.until.into(), work)
             .await
-            .map_err(|_| Fail::broke(format_args!("the transaction took over {TRANSACTION:?}, in {name}")))
+            .map_err(|_| Fail::broke(format_args!("the transaction took too long, in {name}")))
             .and_then(|rows| rows.map_err(Fail::from));
         if rows.is_err() {
             self.failed.store(true, Ordering::Relaxed);

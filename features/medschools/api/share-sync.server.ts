@@ -1,5 +1,6 @@
 /**
  * The ONE writer for anonymous tracker sharing (phase 4, plan D1-D5, rulings Q2-Q4 and Q8).
+ * Its copy in Rust is `web-rs/crates/api/src/endpoints/med_tracker.rs`: a change to either is a change to both.
  *
  * Nothing else may write `MedTrackerCycle`, `MedTrackerApplication` or `MedTrackerMilestone` rows, or an RMH
  * `MedCycleEvent`: the database cascade (`Milestone -> Application -> Cycle -> user`) deletes milestones without any

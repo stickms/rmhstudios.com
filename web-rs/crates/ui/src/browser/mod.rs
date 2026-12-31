@@ -39,6 +39,7 @@ mod connections;
 pub mod cookie;
 mod create;
 mod credits;
+mod deadlock;
 mod deck;
 mod deck_masks;
 mod deck_sound;

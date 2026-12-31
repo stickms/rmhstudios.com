@@ -1,7 +1,7 @@
 //! A member's saved school lists (`features/medschools/api/lists.server.ts`). Every statement reaches a list only
 //! through a row that carries the member's id, so another's list is answered like a missing one. The caps are counted
-//! under the member's lock, in the same transaction as the write. Copying a list into the tracker stays Node's: the
-//! tracker has one writer.
+//! under the member's lock, in the same transaction as the write. Copying a list into the tracker is in
+//! `med_tracker.rs`.
 
 use std::collections::HashSet;
 

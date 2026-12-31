@@ -1,7 +1,6 @@
 //! What a member keeps in Med Schools for themselves: preferences, applicant stats, the request for more questions
 //! and the tracker as it is read (`features/medschools/api/{prefs,stats,qa-limit,tracker}.server.ts`). Every row is
-//! reached through the member's own id. The tracker's writes stay Node's: it has one writer, which keeps the shared
-//! events equal to it.
+//! reached through the member's own id. The tracker is written in `med_tracker.rs`.
 
 use http::Method;
 use serde::Serialize;
@@ -629,7 +628,7 @@ async fn skip_onboarding(ctx: Ctx, _: Skipped) -> Result<Reply, Fail> {
 const COOLDOWN_DAYS: i64 = 30;
 
 /// `resolveQaTier`: whoever cannot be found out about is the lower tier.
-async fn question_tier(ctx: &Ctx) -> Result<&'static str, Fail> {
+pub(super) async fn question_tier(ctx: &Ctx) -> Result<&'static str, Fail> {
     let user = ctx.me()?;
     if user.is_admin {
         return Ok("admin");
@@ -819,14 +818,14 @@ pub(super) struct TrackerCycle {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Tracker {
-    sharing_available: bool,
-    cycles: Vec<i32>,
-    cycle: Option<TrackerCycle>,
+pub(super) struct Tracker {
+    pub(super) sharing_available: bool,
+    pub(super) cycles: Vec<i32>,
+    pub(super) cycle: Option<TrackerCycle>,
 }
 
 /// `shareSecret() !== null`.
-fn sharing_available() -> bool {
+pub(super) fn sharing_available() -> bool {
     std::env::var("MEDSCHOOLS_DEDUPE_SECRET").is_ok_and(|secret| js::len(&secret) >= 16)
 }
 
@@ -857,9 +856,11 @@ async fn applications(ctx: &Ctx, cycle: &str) -> Result<Vec<Application>, Fail> 
         })
         .collect::<Result<Vec<_>, Fail>>()?;
     let ids: Vec<String> = apps.iter().map(|app| app.id.clone()).collect();
-    // The enum is in the order the tracker shows the types.
+    // By day, and on one day in the order the tracker shows the types (`MILESTONE_TYPES`), which is not the enum's.
     let sql = r#"select "applicationId", type::text, to_char(date, 'YYYY-MM-DD') from med_tracker_milestone
-        where "applicationId" = any($1) order by date, type"#;
+        where "applicationId" = any($1) order by date, array_position(array['SUBMITTED','COMPLETE','SECONDARY',
+        'SECONDARY_SUBMITTED','INTERVIEW','WAITLIST','REJECTION','ACCEPTANCE','MATRICULATED','WITHDRAWN','HOLD'],
+        type::text)"#;
     for row in ctx.db.all("medTrackerMilestone.ofApplications", sql, &[&ids]).await? {
         let app: String = row.try_get(0)?;
         let milestone = Milestone { r#type: row.try_get(1)?, date: row.try_get(2)? };

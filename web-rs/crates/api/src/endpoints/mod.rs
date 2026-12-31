@@ -84,14 +84,17 @@ mod lights_out;
 mod marathon_lists;
 mod market;
 pub(crate) mod med;
+mod med_ai;
 mod med_detail;
 mod med_flows;
+mod med_import;
 mod med_insight;
 mod med_lists;
 mod med_member;
 mod med_public;
 mod med_release;
 mod med_secondaries;
+mod med_tracker;
 mod media_files;
 mod member_safety;
 mod messages;
@@ -243,11 +246,14 @@ pub fn all() -> Vec<Endpoint> {
         marathon_lists::endpoints(),
         market::endpoints(),
         med_lists::endpoints(),
+        med_ai::endpoints(),
         med_member::endpoints(),
         med_detail::endpoints(),
         med_flows::endpoints(),
+        med_import::endpoints(),
         med_insight::endpoints(),
         med_secondaries::endpoints(),
+        med_tracker::endpoints(),
         med_public::endpoints(),
         member_safety::endpoints(),
         media_files::endpoints(),

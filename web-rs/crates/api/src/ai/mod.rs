@@ -61,6 +61,10 @@ pub struct Call<'a> {
     pub timeout: Duration,
     /// Tries after the first that failed.
     pub retries: u32,
+    /// Asks for a JSON object (`json` of `runTask`).
+    pub json: bool,
+    /// DeepSeek's reasoning (`thinking` of `runTask`): its own model, and no temperature.
+    pub thinking: bool,
 }
 
 impl<'a> Call<'a> {
@@ -75,22 +79,33 @@ impl<'a> Call<'a> {
             prompt: None,
             timeout: Duration::from_secs(20),
             retries: 1,
+            json: false,
+            thinking: false,
         }
     }
 
-    /// The body, as the SDK sends it: DeepSeek's fast model, thinking off.
+    /// The body, as the SDK sends it: DeepSeek's fast model and thinking off, unless it is said.
     fn body(&self, stream: bool) -> Value {
-        let model = std::env::var("DEEPSEEK_FLASH_MODEL").ok().map(|m| m.trim().to_owned()).filter(|m| !m.is_empty());
+        let name = if self.thinking { "DEEPSEEK_REASONING_MODEL" } else { "DEEPSEEK_FLASH_MODEL" };
+        let model = std::env::var(name).ok().map(|m| m.trim().to_owned()).filter(|m| !m.is_empty());
         let messages: Vec<Value> =
             self.messages.iter().map(|(role, content)| json!({ "role": role, "content": content })).collect();
         let mut body = json!({
             "model": model.as_deref().unwrap_or("deepseek-flash"),
-            "thinking": { "type": "disabled" },
+            "thinking": { "type": if self.thinking { "enabled" } else { "disabled" } },
             "messages": messages,
             "max_tokens": self.max_tokens,
             "temperature": self.temperature,
             "stream": stream,
         });
+        if self.thinking
+            && let Some(fields) = body.as_object_mut()
+        {
+            fields.remove("temperature");
+        }
+        if self.json {
+            body["response_format"] = json!({ "type": "json_object" });
+        }
         if stream {
             body["stream_options"] = json!({ "include_usage": true });
         }
@@ -310,10 +325,10 @@ pub async fn assert_budget(app: &App, member: &str) -> Result<(), Fail> {
     match spent.await {
         Ok((limit, spent)) if spent >= limit => {
             let mut reply = Reply::empty(402).header(header::CONTENT_TYPE, "application/json");
-            let body = json!({ "error": "You've used this month's AI allowance", "code": "AI_BUDGET_EXCEEDED" });
-            let mut body = body.to_string();
-            body.pop();
-            reply.body = format!("{body},\"limit\":{limit},\"spent\":{spent}}}").into();
+            reply.body = format!(
+                r#"{{"error":"You've used this month's AI allowance","code":"AI_BUDGET_EXCEEDED","detail":{{"limit":{limit},"spent":{spent}}}}}"#
+            )
+            .into();
             Err(Fail::Thrown(Box::new(reply)))
         }
         Ok(_) => Ok(()),
