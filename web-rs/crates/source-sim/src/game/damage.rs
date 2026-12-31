@@ -116,7 +116,13 @@ pub fn apply_on_damage_modify_rules(w: &World, info: &mut DamageInfo, victim_id:
         if marked || buffed {
             info.crit_type = CRIT_MINI;
         }
-        // Reflected projectiles and the Direct Hit's airborne mini-crit come with the projectiles.
+        // Reflected projectiles mini-crit; the Direct Hit's airborne one belongs to the unlocks.
+        if info.crit_type == CRIT_NONE
+            && w.tf_player(info.inflictor).is_none()
+            && super::projectiles::is_deflected(w, info.inflictor)
+        {
+            info.crit_type = CRIT_MINI;
+        }
     }
 
     if victim.is_some_and(|v| v.cond.invulnerable()) && !allow_damage {

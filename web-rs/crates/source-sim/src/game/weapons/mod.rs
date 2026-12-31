@@ -2,6 +2,7 @@
 //! methods take a [`Cx`] that names it and borrow it only briefly. The TypeScript's class hierarchy is [`Kind`]
 //! and the `match`es on it. A classname with no kind here is the TypeScript's unregistered `StubWeapon`.
 
+pub mod flamethrower;
 pub mod gun;
 pub mod medigun;
 pub mod melee;
@@ -28,6 +29,7 @@ pub enum Kind {
     Minigun,
     Sniper,
     Medigun,
+    Flamethrower,
     InvisWatch,
     DisguiseKit,
     /// Bat, shovel, fire axe, kukri, bonesaw.
@@ -62,6 +64,7 @@ fn stock_kind(classname: &str) -> Kind {
         "tf_weapon_minigun" => Kind::Minigun,
         "tf_weapon_sniperrifle" => Kind::Sniper,
         "tf_weapon_medigun" => Kind::Medigun,
+        "tf_weapon_flamethrower" => Kind::Flamethrower,
         "tf_weapon_invis" => Kind::InvisWatch,
         "tf_weapon_pda_spy" => Kind::DisguiseKit,
         "tf_weapon_pipebomblauncher" => Kind::Sticky,
@@ -181,9 +184,13 @@ pub fn can_holster(w: &World, id: i32, slot: usize) -> bool {
 }
 
 /// `weaponLoopSound`: the looping sound the weapon's state wants on its owner.
-pub fn loop_sound(x: &Weapon) -> &str {
+pub fn loop_sound<'a>(x: &'a Weapon, ammo: &[i32]) -> &'a str {
     match x.kind {
         Kind::Minigun => x.sound_name(minigun::loop_category(x.tf.weapon_state, x.tf.crit_shot)).unwrap_or(""),
+        Kind::Flamethrower => {
+            let loaded = ammo.get(x.stats.ammo_type).is_some_and(|&a| a > 0);
+            x.sound_name(flamethrower::loop_category(x.tf.weapon_state, x.tf.crit_fire, loaded)).unwrap_or("")
+        }
         _ => "",
     }
 }
@@ -196,6 +203,7 @@ pub fn holster(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
         Kind::Minigun => minigun::holster(&mut cx),
         Kind::Sniper => sniper::holster(&mut cx),
         Kind::Medigun => medigun::holster(&mut cx),
+        Kind::Flamethrower => flamethrower::holster(&mut cx),
         Kind::Knife => cx.x().tf.ready_to_backstab = false,
         k if k.is_melee() => melee::holster(&mut cx),
         _ => {}
@@ -224,6 +232,7 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
         Kind::Sniper => sniper::refilled(&mut cx),
         Kind::Medigun => medigun::refilled(&mut cx, alive),
         Kind::InvisWatch => spy::watch_refilled(&mut cx),
+        Kind::Flamethrower => flamethrower::refilled(&mut cx),
         _ => {}
     }
     if cx.kind() == Kind::Sticky {
@@ -240,6 +249,7 @@ pub fn on_owner_death(w: &mut World, rules: &mut GameRules, id: i32, slot: usize
         Kind::Minigun => minigun::owner_died(&mut cx),
         Kind::Sniper => sniper::owner_died(&mut cx),
         Kind::Medigun => medigun::owner_died(&mut cx),
+        Kind::Flamethrower => flamethrower::owner_died(&mut cx),
         Kind::InvisWatch => spy::watch_owner_died(&mut cx),
         Kind::DisguiseKit => spy::kit_owner_died(&mut cx),
         _ => {}

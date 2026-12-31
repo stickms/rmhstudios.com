@@ -7,7 +7,7 @@ use super::super::player::Player;
 use super::super::rules::{GR_STATE_TEAM_WIN, LIFE_ALIVE};
 use super::super::v::js;
 use super::super::weapon::*;
-use super::{Cx, Kind, gun, medigun, melee, minigun, sniper, spy, weapon_script};
+use super::{Cx, Kind, flamethrower, gun, medigun, melee, minigun, sniper, spy, weapon_script};
 use crate::constants::*;
 use crate::events::CHAN_WEAPON;
 use crate::events::SoundEvent;
@@ -629,6 +629,10 @@ fn tf_item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
     let kind = cx.kind();
     if kind == Kind::Sniper {
         sniper::item_post_frame(cx, cmd);
+        return;
+    }
+    if kind == Kind::Flamethrower {
+        flamethrower::item_post_frame(cx, cmd);
         return;
     }
     if kind == Kind::Medigun {

@@ -8,7 +8,7 @@ use super::data::{WeaponScript, grenade_launcher, radius_damage as radii, rocket
 use super::entity::*;
 use super::physics::{MOVECOLLIDE_FLY_CUSTOM, ProjectileState};
 use super::rules::GameRules;
-use super::v::{angle_vectors, js, remap_clamped, vector_angles};
+use super::v::{js, remap_clamped, vector_angles};
 use super::weapons::{Kind, weapon_script};
 use super::world::{EntityFilter, Factory, World};
 use crate::Vec3;
@@ -81,7 +81,8 @@ impl Launcher {
 }
 
 pub fn factories() -> impl Iterator<Item = (&'static str, Factory)> {
-    let list: [(&str, Factory); 5] = [
+    let list: [(&str, Factory); 6] = [
+        ("tf_flame_manager", || Box::<super::weapons::flamethrower::FlameManager>::default()),
         ("env_sniperdot", || Box::<super::weapons::sniper::SniperDot>::default()),
         ("tf_projectile_rocket", || Box::<Rocket>::default()),
         ("tf_projectile_syringe", || Box::<Syringe>::default()),
@@ -234,6 +235,8 @@ fn explode_projectile(
 pub struct Rocket {
     pub state: ProjectileState,
     pub launcher: Launcher,
+    /// The original launcher's script.
+    script: Option<&'static WeaponScript>,
     destroyable_time: f64,
     exploded: bool,
 }
@@ -260,6 +263,7 @@ impl Class for Rocket {
     fn spawn(&mut self, world: &mut World, rules: &mut GameRules, id: i32) {
         self.state.spawn(world, rules, id);
         self.destroyable_time = world.curtime + rocket::DESTROYABLE_AFTER;
+        self.script = self.launcher.script("tf_weapon_rocketlauncher");
         if let Some(e) = world.entity_mut(id) {
             e.angles = vector_angles(e.velocity);
             team_skin(e);
@@ -288,7 +292,7 @@ impl Class for Rocket {
         }
         self.exploded = true;
         self.state.enemy = if other == WORLD_ENTITY { NO_ENTITY } else { other };
-        let script = self.launcher.script("tf_weapon_rocketlauncher");
+        let script = self.script;
         let Some(owner) = world.entity(id).map(|e| e.owner) else { return };
         // A sentry's rocket credits its builder.
         let attacker = match world.entity(owner) {
@@ -880,15 +884,65 @@ pub fn detonate(w: &mut World, rules: &mut GameRules, id: i32, fizzle: bool) {
     });
 }
 
+/// IsDeflectable: a rocket or grenade that has not gone off.
+pub fn is_deflectable(w: &World, id: i32) -> bool {
+    w.class::<Rocket>(id).is_some_and(|r| !r.exploded) || w.class::<Pipebomb>(id).is_some_and(|p| !p.exploded)
+}
+
+/// Whether it has been airblasted (its hits then mini-crit).
+pub fn is_deflected(w: &World, id: i32) -> bool {
+    w.class::<Rocket>(id)
+        .map(|r| r.state.deflected)
+        .or_else(|| w.class::<Pipebomb>(id).map(|p| p.state.deflected))
+        .is_some_and(|d| d > 0)
+}
+
+/// Who airblasted it now owns it: the weapon out in their hands becomes its launcher.
+fn take_over(w: &mut World, id: i32, by: i32, state: &mut ProjectileState, launcher: &mut Launcher) {
+    let Some(team) = w.entity(by).map(|e| e.team) else { return };
+    let Some(p) = w.tf_player(by) else { return };
+    if let Ok(slot) = usize::try_from(p.active_slot)
+        && let Some(x) = &p.weapons[slot]
+    {
+        *launcher = Launcher { owner: by, slot, classname: x.stats.classname.clone() };
+    }
+    if p.cond.crit_boosted() {
+        state.crit_type = 2;
+    }
+    if let Some(e) = w.entity_mut(id) {
+        e.team = team;
+        e.owner = by;
+        team_skin(e);
+    }
+}
+
+/// `onDeflected`, after the velocity has been turned to `dir`.
+pub fn deflected(w: &mut World, rules: &mut GameRules, id: i32, by: i32, dir: Vec3) {
+    w.with_class::<Rocket, _>(id, |r, w| {
+        take_over(w, id, by, &mut r.state, &mut r.launcher);
+        r.state.deflected_by = by;
+        r.state.deflected += 1;
+    });
+    let Some(sticky) = w.class::<Pipebomb>(id).map(|p| p.sticky) else { return };
+    if sticky {
+        deflect_sticky(w, rules, id, by, dir);
+        return;
+    }
+    w.with_class::<Pipebomb, _>(id, |p, w| {
+        take_over(w, id, by, &mut p.state, &mut p.launcher);
+        p.state.deflected_by = by;
+        p.state.deflected += 1;
+    });
+}
+
 /// The airblast's shove on a sticky (CTFGrenadePipebombProjectile::Deflected).
-pub fn deflect_sticky(w: &mut World, rules: &mut GameRules, id: i32, by: i32, angles: Vec3) {
+fn deflect_sticky(w: &mut World, rules: &mut GameRules, id: i32, by: i32, dir: Vec3) {
     let size = Vec3::new(
         grenade_launcher::HALF_EXTENT * 2.0,
         grenade_launcher::HALF_EXTENT * 2.0,
         grenade_launcher::HALF_EXTENT * 2.0,
     );
     let force = js::min(1000.0, damage_force(size, 90.0, 12.0));
-    let (dir, _, _) = angle_vectors(angles);
     let info = DamageInfo {
         attacker: by,
         damage_type: DMG_SONIC,

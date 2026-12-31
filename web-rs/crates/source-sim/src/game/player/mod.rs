@@ -16,7 +16,7 @@ mod think;
 pub use damage::{commit_suicide, die, ignite, on_take_damage};
 pub use spawn::{regenerate, request_class, request_team, spawn_player};
 pub(crate) use think::{compute_max_speed, max_buffed_health};
-pub use think::{run_command, server_think};
+pub use think::{run_command, server_think, take_health};
 
 use super::conditions::{Conditions, tf_cond};
 use super::entity::*;
@@ -435,7 +435,7 @@ impl Player {
             "weaponLoop" => NetValue::Str(
                 self.active_weapon()
                     .filter(|_| self.life_state == LIFE_ALIVE)
-                    .map_or("", super::weapons::loop_sound)
+                    .map_or("", |x| super::weapons::loop_sound(x, &self.ammo))
                     .into(),
             ),
             "animEvent" => n(f64::from(self.anim_event)),

@@ -157,6 +157,17 @@ pub struct TfState {
     pub detached: [(i32, f64); 8],
     /// The watch's: the owner's health at its last think.
     pub prev_health: f64,
+    // The Flame Thrower.
+    pub start_firing_time: f64,
+    pub min_burst_time: f64,
+    pub next_attack_anim: f64,
+    pub ammo_remainder: f64,
+    pub crit_fire: bool,
+    pub fired_both: bool,
+    pub fired_secondary: bool,
+    pub secondary_anim_time: f64,
+    pub reset_burst_effect: f64,
+    pub flame_manager: Option<i32>,
 }
 
 impl Default for TfState {
@@ -214,6 +225,16 @@ impl Default for TfState {
             found_target: false,
             detached: [(NO_ENTITY, 0.0); 8],
             prev_health: 0.0,
+            start_firing_time: 0.0,
+            min_burst_time: 0.0,
+            next_attack_anim: 0.0,
+            ammo_remainder: 0.0,
+            crit_fire: false,
+            fired_both: false,
+            fired_secondary: false,
+            secondary_anim_time: 0.0,
+            reset_burst_effect: 0.0,
+            flame_manager: None,
         }
     }
 }
@@ -306,6 +327,7 @@ impl Weapon {
                 Kind::Sniper => Some(NetValue::Num(s.zoomed_at)),
                 Kind::Medigun => Some(NetValue::Num(s.release_started_at)),
                 Kind::InvisWatch => Some(NetValue::Num(s.prev_health)),
+                Kind::Flamethrower => Some(NetValue::Num(s.next_attack_anim)),
                 Kind::DisguiseKit => Some(NetValue::Num(f64::from(spy.desired_disguise_target))),
                 _ => None,
             };
@@ -313,7 +335,16 @@ impl Weapon {
         if name == "aux5" && self.kind == Kind::DisguiseKit {
             return Some(NetValue::Num(pair(spy.last_disguise_team, spy.last_disguise_class)));
         }
+        if self.kind == Kind::Flamethrower {
+            match name {
+                "aux5" => return Some(NetValue::Num(flag(s.crit_fire) + 2.0 * flag(s.fired_both))),
+                "aux6" => return Some(NetValue::Num(s.secondary_anim_time)),
+                "aux7" => return Some(NetValue::Num(s.reset_burst_effect)),
+                _ => {}
+            }
+        }
         let aux: [f64; 4] = match self.kind {
+            Kind::Flamethrower => [f64::from(s.weapon_state), s.start_firing_time, s.min_burst_time, s.ammo_remainder],
             Kind::InvisWatch => [
                 spy.invis_change_complete_time,
                 spy.stealth_no_attack_expire,

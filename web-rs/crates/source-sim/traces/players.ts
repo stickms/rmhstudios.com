@@ -50,7 +50,7 @@ const BUTTONS = [1, 2, 4, 8, 16, 512, 1024, 2048, 8192];
 for (const name of [
   "scattergun", "shotgun_primary", "shotgun_soldier", "shotgun_hwg", "shotgun_pyro", "pistol", "pistol_scout",
   "smg", "syringegun_medic", "rocketlauncher", "grenadelauncher", "revolver", "pipebomblauncher", "bat",
-  "shovel", "fireaxe", "club", "bonesaw", "bottle", "fists", "knife", "wrench", "minigun", "sniperrifle", "medigun", "invis", "pda_spy",
+  "shovel", "fireaxe", "club", "bonesaw", "bottle", "fists", "knife", "wrench", "minigun", "sniperrifle", "medigun", "invis", "pda_spy", "flamethrower",
 ])
   registerWeapon(`tf_weapon_${name}`, STOCK_WEAPON_FACTORIES[`tf_weapon_${name}`]!);
 
@@ -280,6 +280,11 @@ function run(seed: number) {
     for (const e of (world as unknown as { entities: (import("../../../../lib/tf2-game/sim/entity").Entity | undefined)[] }).entities) {
       if (e?.classname !== "env_sniperdot" || e.removed) continue;
       state.push([`dot${e.id}`, hashNumbers([e.origin.x, e.origin.y, e.origin.z, e.angles.x, e.angles.y, e.angles.z, (e as unknown as { chargeStartTime: number }).chargeStartTime])]);
+    }
+    for (const e of (world as unknown as { entities: (import("../../../../lib/tf2-game/sim/entity").Entity | undefined)[] }).entities) {
+      if (e?.classname !== "tf_flame_manager" || e.removed) continue;
+      const pts = (e as unknown as { points: { pos: { x: number; y: number; z: number }; vel: { x: number; y: number; z: number } }[] }).points;
+      state.push([`fm${e.id}`, hashNumbers([pts.length, ...pts.flatMap((q) => [q.pos.x, q.pos.y, q.pos.z, q.vel.x, q.vel.y, q.vel.z])])]);
     }
     state.push(["rules", world.rules.state]);
     for (const [k, e] of world.drainEvents().entries()) {

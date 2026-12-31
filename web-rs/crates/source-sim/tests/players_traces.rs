@@ -14,6 +14,7 @@ use source_sim::game::projectiles::{Pipebomb, Rocket, Syringe};
 use source_sim::game::rules::RulesOptions;
 use source_sim::game::testworld::{BoxWorld, box_brush};
 use source_sim::game::weapons;
+use source_sim::game::weapons::flamethrower::FlameManager;
 use source_sim::game::weapons::sniper::SniperDot;
 use source_sim::game::world::{Map, World, WorldOptions};
 use source_sim::net::event_codec::{Value, WireEvent};
@@ -132,6 +133,12 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
         let (Some(e), Some(dot)) = (w.entity(id), w.class::<SniperDot>(id)) else { continue };
         let n = [e.origin.x, e.origin.y, e.origin.z, e.angles.x, e.angles.y, e.angles.z, dot.charge_start_time];
         state.push((format!("dot{id}"), f64::from(hash(&n))));
+    }
+    for id in w.ids() {
+        let Some(m) = w.class::<FlameManager>(id) else { continue };
+        let mut n = vec![m.points.len() as f64];
+        n.extend(m.points.iter().flat_map(|q| [q.pos.x, q.pos.y, q.pos.z, q.vel.x, q.vel.y, q.vel.z]));
+        state.push((format!("fm{id}"), f64::from(hash(&n))));
     }
     state.push(("rules".into(), f64::from(w.rules().unwrap().state)));
     for (k, e) in w.drain_events().iter().enumerate() {
