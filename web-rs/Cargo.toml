@@ -30,6 +30,9 @@ members = [
     "games/gl/proof",
     "crates/tube",
     "crates/api",
+    "crates/svc",
+    "crates/status",
+    "crates/assets",
 ]
 default-members = [
     "crates/live",

@@ -1,0 +1,7 @@
+:root{color-scheme:light dark;--bg:#ECEEF4;--ink:#14141C;--mut:#4C4E60;--edge:#71748A;--ring:#1B2FB0}
+@media (prefers-color-scheme:dark){:root{--bg:#16161D;--ink:#F2F3F8;--mut:#A9ABC0;--edge:#77798F;--ring:#A9BBFF}}
+body{margin:0;font:14px/1.3 system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:transparent}
+.w{display:flex;align-items:center;gap:.7rem;box-sizing:border-box;min-height:44px;padding:.35rem .9rem;color:var(--ink);text-decoration:none;background:var(--bg);border:1px solid var(--edge);border-radius:22px}
+.w:focus-visible{outline:3px solid var(--ring);outline-offset:-3px}
+svg{flex:none}.t{display:flex;flex-direction:column;min-width:0}b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:219px){small{display:none}}
