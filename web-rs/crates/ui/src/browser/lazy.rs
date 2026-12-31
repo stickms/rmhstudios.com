@@ -1006,6 +1006,13 @@ pub fn security_desk() -> Loaded<()> {
     Ok(())
 }
 
+/// The presses of the Deadlock tracker's pages.
+#[wasm_split(deadlock, fallible)]
+pub fn deadlock() -> Loaded<()> {
+    super::deadlock::attach();
+    Ok(())
+}
+
 /// The admin pages whose work the desk's script cannot do.
 #[wasm_split(admin_ops, fallible)]
 pub fn admin_ops() -> Loaded<()> {

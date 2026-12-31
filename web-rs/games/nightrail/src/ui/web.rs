@@ -23,6 +23,8 @@ use crate::engine::game::{Mode, Phase};
 
 /// The frames a second a picture behind a menu is drawn at.
 const BACKDROP_FPS: f64 = 60.0;
+/// The menu stands this long before the first picture behind it is made.
+const FIRST_PICTURE_MS: f64 = 600.0;
 /// The largest a captured picture may be on a side.
 const PHOTO_EDGE: f64 = 4096.0;
 
@@ -40,6 +42,7 @@ pub(super) struct Web {
     world: Option<World>,
     governor: Option<Governor>,
     listening: bool,
+    began: f64,
     last: Option<f64>,
     screen: Option<Screen>,
     rumble: Option<Rumble>,
@@ -47,6 +50,10 @@ pub(super) struct Web {
     file: Option<JsValue>,
     address: Option<String>,
     missing: Cell<bool>,
+    /// When the page last called, whether a picture was made then, and how many calls to let by.
+    called: f64,
+    made: bool,
+    waits: u8,
     /// A picture has been drawn: nothing drawn after that means the graphics were taken away.
     drawn: bool,
     scale: f64,
@@ -60,6 +67,7 @@ impl Default for Web {
             world: None,
             governor: None,
             listening: false,
+            began: 0.0,
             last: None,
             screen: None,
             rumble: None,
@@ -67,6 +75,9 @@ impl Default for Web {
             file: None,
             address: None,
             missing: Cell::new(false),
+            called: 0.0,
+            made: false,
+            waits: 0,
             drawn: false,
             scale: 2.0,
             low: false,
@@ -286,7 +297,7 @@ impl Web {
         // Back to the picture that is shown.
         on.element.set_width((on.width * on.scale).round() as u32);
         on.element.set_height((on.height * on.scale).round() as u32);
-        renderer.draw(on, &mut world.scene, frame);
+        renderer.draw(&on.scaled(on.scale), &mut world.scene, frame);
         if !drawn {
             return None;
         }
@@ -316,6 +327,12 @@ pub(super) fn draw(game: &mut Nightrail, on: &Canvas) {
         game.web.listening = true;
         game.web.low = low_power();
         listen_to_hands(&game.pads);
+        game.web.began = now();
+    }
+    // Building the shaders holds the page for seconds where there is no graphics card: the menu is shown, and answers,
+    // before the first picture is made behind it.
+    if game.web.renderer.is_none() && game.screen != Screen::Playing && now() - game.web.began < FIRST_PICTURE_MS {
+        return;
     }
     let wants = std::mem::take(&mut game.wants);
     let (photograph, _) = game.web.carry(wants);
@@ -336,6 +353,17 @@ pub(super) fn draw(game: &mut Nightrail, on: &Canvas) {
     if reduced && !playing && !changed {
         return;
     }
+    // A device for which one picture of the cruise holds up the page lets frames by between two, so that the menu
+    // still answers.
+    let held = std::mem::take(&mut game.web.made) && time - game.web.called > 40.0;
+    game.web.called = time;
+    if held && !riding {
+        game.web.waits = 8;
+    }
+    if !riding && !changed && game.web.waits > 0 {
+        game.web.waits -= 1;
+        return;
+    }
     let since = game.web.last.map_or(0.0, |last| time - last);
     if !riding && !changed && since < 1000.0 / BACKDROP_FPS - 4.0 {
         return;
@@ -348,7 +376,9 @@ pub(super) fn draw(game: &mut Nightrail, on: &Canvas) {
     }
 
     let governor = game.web.governor.get_or_insert_with(Governor::for_device);
-    if riding {
+    if game.fixed {
+        *governor = Governor::new(Quality::HIGH);
+    } else if riding {
         governor.tick(time);
     } else {
         governor.rest();
@@ -384,6 +414,7 @@ pub(super) fn draw(game: &mut Nightrail, on: &Canvas) {
         }
         return;
     }
+    game.web.made = true;
     if renderer.draw(on, &mut world.scene, &frame) {
         game.web.drawn = true;
         game.pads.borrow_mut().lost = false;

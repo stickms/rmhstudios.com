@@ -2,6 +2,8 @@
 //! microsite's bar, menu and footer read, and who is told of an event.
 
 pub mod calendar;
+pub mod night;
+pub mod states;
 #[cfg(test)]
 mod tests;
 
@@ -24,6 +26,8 @@ pub struct Snapshot {
     #[serde(default)]
     pub live: bool,
     #[serde(default)]
+    pub source_updated_at: Option<String>,
+    #[serde(default)]
     pub races: Vec<Race>,
     #[serde(default)]
     pub chambers: HashMap<String, Chamber>,
@@ -38,6 +42,22 @@ pub struct Race {
     pub status: String,
     #[serde(default)]
     pub flipped: bool,
+    #[serde(default, rename = "pctReporting")]
+    pub pct_reporting: Option<f64>,
+    #[serde(default, rename = "totalVotes")]
+    pub total_votes: f64,
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub office: String,
+    #[serde(default)]
+    pub state: String,
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub rating: Option<String>,
+    #[serde(default, rename = "winnerParty")]
+    pub winner_party: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -105,6 +125,30 @@ impl Board {
     pub fn quick(&self) -> bool {
         self.live || self.phase == "election-day"
     }
+}
+
+/// A mark of what a page shows of the count: when it changes, the page's live regions are asked for again.
+pub fn print(s: &Snapshot) -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut take = |text: &str| {
+        for byte in text.bytes() {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+        }
+    };
+    take(s.source_updated_at.as_deref().unwrap_or_default());
+    for race in &s.races {
+        take(&race.id);
+        take(&race.status);
+        take(race.winner_party.as_deref().unwrap_or_default());
+        take(&format!("{}/{:?};", race.total_votes, race.pct_reporting));
+    }
+    let mut closings: Vec<_> = s.poll_closings.iter().collect();
+    closings.sort_by(|a, b| a.0.cmp(b.0));
+    for (state, closing) in closings {
+        take(state);
+        take(&closing.iso);
+    }
+    format!("{hash:x}")
 }
 
 /// One line for the tab's title while votes come in (`headline`).

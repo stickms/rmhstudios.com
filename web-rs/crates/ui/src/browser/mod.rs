@@ -254,10 +254,10 @@ pub fn attach() {
     if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them. Nothing opens over a way in: a dialog would take
-    // the focus from a password half typed, and a language picked there loads the page again without the link's token.
-    // React opens none of them on /arcade either, which is no page of the site shell.
-    if document().query_selector(".sd-stage, [data-arcade]").is_ok_and(|found| found.is_none()) {
+    // For when nothing else is going on; a page is whole without them. Nothing opens over a way in: a dialog takes
+    // the focus from a password half typed. React opens none on /arcade either, which is no page of the site shell,
+    // and RMH Elections is a site of its own, without them.
+    if document().query_selector(".el-root[data-el], .sd-stage, [data-arcade]").is_ok_and(|found| found.is_none()) {
         when_idle(|| fetch(lazy::overlays()));
     }
 }

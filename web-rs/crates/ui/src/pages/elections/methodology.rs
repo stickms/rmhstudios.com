@@ -173,7 +173,7 @@ pub fn body(live: &Live) -> impl IntoView + use<> {
                     <p class="mt-take__links">
                         <a class="mt-btn mt-btn--solid" href=csv download="">{t.s("foot.csv", "Download every race as CSV")}</a>
                         <a class="mt-btn" href=public>{t.s("foot.json", "JSON summary")}</a>
-                        {chrome::link(live, None, "methodology", "mt-back", t.s("site.method.back", "Back to the live board"))}
+                        {chrome::link(live.carried.as_deref(), None, "methodology", "mt-back", t.s("site.method.back", "Back to the live board"))}
                     </p>
                 </section>
             </div>

@@ -152,9 +152,29 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     asset('status', 'css', '[data-page=status]'),
     asset('base', 'css', '.pg'),
   ];
-  for (const page of ['methodology']) {
+  for (const page of ['calendar', 'methodology']) {
     out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
   }
+  // The not-found page links none of the pages' sheets.
+  out['/elections/404'] = elections.slice(0, -1);
+  // RMH Deadlock is its own frame on the site tier's sheet, with the two sheets its layout route links in `head()`
+  // (app/routes/deadlock.tsx): Valve's faces and the tracker's own look.
+  const deadlock = [
+    asset('site-tier', 'css'),
+    asset('deadlock', 'css', '@font-face'),
+    asset('deadlock', 'css', '.app-theme'),
+  ];
+  for (const page of [
+    'stack',
+    'heroes/',
+    'heroes/$heroId',
+    'items',
+    'builds',
+    'leaderboard',
+    'patches',
+    'match/$matchId',
+  ])
+    out[`/deadlock/${page}`] = deadlock;
   return out;
 }
 
@@ -597,6 +617,14 @@ const bridge = {
   tools: tools(),
   data: {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    // RMH Elections' headline face, fetched with its pages (`preloadFont` in app/routes/elections.tsx).
+    elections: { font: asset('libre-franklin-latin-wght-normal', 'woff2') },
+    // RMH Deadlock: numbers as each language writes them, and the version of its share cards.
+    deadlock: {
+      ...(await import('./deadlock')).deadlockData(),
+      // Valve's two faces, which every screen opens on: preloaded, as the React layout route preloads them.
+      fonts: ['valve-pulp-bold', 'valve-oracle-semibold'].map((name) => asset(name, 'woff2')),
+    },
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
     // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.

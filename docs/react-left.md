@@ -3,7 +3,7 @@
 Written by `node scripts/web-rs/react-left.mjs` (after `pnpm gen` and a fetch). Do not edit the tables; change the
 script, whose `PARTLY` list holds what a script cannot see. React goes when both are empty.
 
-607 addresses in the router, 327 of them drawn by Rust on this branch, 280 not.
+607 addresses in the router, 328 of them drawn by Rust on this branch, 279 not.
 
 ## Rust's, but not for every request
 
@@ -32,7 +32,6 @@ script, whose `PARTLY` list holds what a script cannot see. React goes when both
 | `/deeplink` | nobody | `/deeplink` `/deeplink/atlas` `/deeplink/atlas/$region` `/deeplink/bibliography` `/deeplink/capabilities` `/deeplink/capabilities/$id` `/deeplink/charter` `/deeplink/co-scientist` `/deeplink/ethics` `/deeplink/glossary` `/deeplink/instrument` `/deeplink/methods` `/deeplink/open-problems` `/deeplink/overview` |
 | `/discord` | nobody | `/discord` `/discord/lights-out` `/discord/rmhbox` |
 | `/homes` | nobody | `/homes` `/homes/compare` `/homes/listing/$id` `/homes/manage` `/homes/rent-split` `/homes/submit` |
-| `/join` | nobody | `/join` `/join/$code` |
 | `/med` | nobody | `/med` `/med/$slug` `/med/ask` `/med/lists` `/med/lists/build` `/med/live` `/med/practice` `/med/stats` `/med/tracker` |
 | `/rmexchange` | nobody | `/rmexchange/account` `/rmexchange/api` `/rmexchange/leaderboard` `/rmexchange/street` |
 | `/rmh-capital` | nobody | `/rmh-capital` `/rmh-capital/businesses` `/rmh-capital/businesses/$id` `/rmh-capital/careers` `/rmh-capital/careers/apply/$track` `/rmh-capital/contact` `/rmh-capital/deals` `/rmh-capital/deals/$id` `/rmh-capital/firm` `/rmh-capital/history` `/rmh-capital/insights` `/rmh-capital/insights/$slug` `/rmh-capital/platform` `/rmh-capital/team` |
@@ -59,7 +58,6 @@ script, whose `PARTLY` list holds what a script cannot see. React goes when both
 | `/design` | claimed: dunesday | `/design` |
 | `/dunesday` | port-g-casino | `/dunesday` |
 | `/elections` | claimed: research | `/elections` |
-| `/elections` | port-g-void | `/elections/$section` |
 | `/embed` | claimed: dunesday | `/embed/post/$id` `/embed/replay/$id` |
 | `/games` | port-g-slice-it | `/games/$gameId` `/games/$gameId/guides/$guideId` `/games/$gameId/guides/$guideId/history` `/games/hub/$gameId` `/games/hub/$gameId/t/$threadId` `/games/inventory` `/games/market/$gameId/$cardIndex` `/games/profile/$id` `/games/slice-it` `/games/store` `/games/store/$gameId` `/games/trades/new/$id` |
 | `/games` | shares | `/games/$gameId/updates/rss.xml` |
@@ -67,6 +65,7 @@ script, whose `PARTLY` list holds what a script cannot see. React goes when both
 | `/handle` | shares | `/handle` |
 | `/hearthworks` | port-g-med | `/hearthworks` |
 | `/im` | port-circles | `/im/join` `/im/join/$code` |
+| `/join` | port-study | `/join` `/join/$code` |
 | `/kaikaidebtcounter` | claimed: dunesday | `/kaikaidebtcounter` |
 | `/mjify` | port-g-characters | `/mjify` |
 | `/news` | shares | `/news/rss.xml` `/news/stories/$slug/rss.xml` |
@@ -78,11 +77,10 @@ script, whose `PARTLY` list holds what a script cannot see. React goes when both
 | `/replays` | claimed: dunesday | `/replays/$id` |
 | `/rmh-cars` | port-g-rebar | `/rmh-cars` `/rmh-cars/$page` `/rmh-cars/drive` `/rmh-cars/models` `/rmh-cars/models/$model` `/rmh-cars/ride` |
 | `/rmh-fashion` | port-g-rebar | `/rmh-fashion` `/rmh-fashion/appointments` `/rmh-fashion/atelier` `/rmh-fashion/collections` `/rmh-fashion/collections/$id` `/rmh-fashion/lookbook` `/rmh-fashion/maison` `/rmh-fashion/studio` |
-| `/rmh-research` | port-tools | `/rmh-research` |
-| `/rmh-research` | claimed: research | `/rmh-research/authors` `/rmh-research/authors/$authorId` `/rmh-research/authors/$authorId/works` `/rmh-research/fields` `/rmh-research/fields/$fieldId` `/rmh-research/library` `/rmh-research/paper/$paperId` `/rmh-research/paper/doi/$` `/rmh-research/psychology` `/rmh-research/r-index` `/rmh-research/read` `/rmh-research/read/$paperId` `/rmh-research/reports` `/rmh-research/reports/feature-leak` `/rmh-research/reports/optimization` `/rmh-research/search` `/rmh-research/sources` `/rmh-research/topics` |
+| `/rmh-research` | port-tools | `/rmh-research` `/rmh-research/authors` `/rmh-research/authors/$authorId` `/rmh-research/authors/$authorId/works` `/rmh-research/fields` `/rmh-research/fields/$fieldId` `/rmh-research/library` `/rmh-research/psychology` `/rmh-research/r-index` `/rmh-research/read` `/rmh-research/reports` `/rmh-research/reports/feature-leak` `/rmh-research/reports/optimization` `/rmh-research/search` `/rmh-research/sources` `/rmh-research/topics` |
+| `/rmh-research` | claimed: research | `/rmh-research/paper/$paperId` `/rmh-research/paper/doi/$` `/rmh-research/read/$paperId` |
 | `/rmhcode` | claimed: dunesday | `/rmhcode` `/rmhcode/auth` |
-| `/rmhstudy` | claimed: reader | `/rmhstudy/$roomId` |
-| `/rmhstudy` | port-g-rebar | `/rmhstudy/history` `/rmhstudy/planner` |
+| `/rmhstudy` | claimed: reader | `/rmhstudy/$roomId` `/rmhstudy/history` `/rmhstudy/planner` |
 | `/sitemap.xml` | shares | `/sitemap.xml` |
 | `/slice-it` | port-g-slice-it | `/slice-it/artist/$key` `/slice-it/player/$handle` |
 | `/sohumbum` | claimed: dunesday | `/sohumbum` |

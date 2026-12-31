@@ -22,6 +22,7 @@ pub mod community_mod;
 pub mod compose;
 pub mod connections;
 pub mod count;
+pub mod deadlock;
 pub mod deck;
 pub mod deck_form;
 pub mod deck_masks;

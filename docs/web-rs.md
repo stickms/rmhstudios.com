@@ -99,15 +99,18 @@ own "Nothing is at this address" page (`Documents::missing`) in its place.
 A page in `PAGES` leaves some requests to React on purpose. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 
-| Page                    | Left to React                                                                                                                               | Decided in        |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `/admin/*`              | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                               | `pages/mod.rs`    |
-| `/blog/:slug`           | A member, `?p=`, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit | `blog.rs`         |
-| `/spaces/:id`           | A site admin: moderating a room is there                                                                                                    | `pages/spaces.rs` |
-| `/compete`              | A member who shut themselves out of money games, at `?tab=wagers`                                                                           | `compete.rs`      |
-| `/wager/:id`            | A member who shut themselves out of money games                                                                                             | `wager.rs`        |
-| `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                                                            | `trade.rs`        |
-| `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)                                            | `news_article.rs` |
+| Page                      | Left to React                                                                                                                                                                                                                  | Decided in         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `/admin/*`                | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                                                                                                                  | `pages/mod.rs`     |
+| `/elections/*`            | The overview, map, races, ballot, forecast, leagues, newswire and watch; on a page Rust draws, any `?room=`: the Briefing Room opens over it                                                                                   | `pages/elections/` |
+| `/adaptive-intelligence*` | Every page but careers, contact, credits, ethics and open-problems: the overview, fly, lab, models, simulations, emulator, method, ledger, compute, neuromorphic and the 404                                                   | `pages/adaptive/`  |
+| `/deadlock` and under     | A player’s record, the stats page `/deadlock`, `/ask`, `/editor`, `/my-builds`, `/b/:slug`, which are not in `PAGES`; an admin on `/stack`; a list of game builds asked for no language by a reader whose language has its own | `pages/deadlock/`  |
+| `/blog/:slug`             | A member, `?p=`, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit                                                                                    | `blog.rs`          |
+| `/spaces/:id`             | A site admin: moderating a room is there                                                                                                                                                                                       | `pages/spaces.rs`  |
+| `/compete`                | A member who shut themselves out of money games, at `?tab=wagers`                                                                                                                                                              | `compete.rs`       |
+| `/wager/:id`              | A member who shut themselves out of money games                                                                                                                                                                                | `wager.rs`         |
+| `/rmexchange/trade/:id`   | A card the reader may not read, which React answers as not found                                                                                                                                                               | `trade.rs`         |
+| `/news/:slug`             | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                                                                               | `news_article.rs`  |
 
 `draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
 post): in a list such an item is left out or is a link to its own page, and a community with one is React's.
