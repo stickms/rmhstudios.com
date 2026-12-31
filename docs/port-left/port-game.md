@@ -5,7 +5,6 @@ One line each, for the end. What a single game left is in the list of the branch
 ## Off
 
 - `void-breaker`, `nightrail`: written, and not yet opened with the renderer. `waits` in their `page.json`.
-- `versecraft`: its story screens are being written (port-g-temple).
 - `/tf2/hud-editor/editor`: its Live mode runs the game, which is not in Rust (tf2-c). All else of it passes its checks in
   both browsers. It weighs 670 KB, a fifth of it the 3D items: a second module for those is the one large saving.
 - `kowloon-knockout`, `neon-driftway`, `velum2099`: crates without a `page.json` yet (port-g-casino).

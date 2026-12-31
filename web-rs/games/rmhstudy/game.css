@@ -1,5 +1,7 @@
 /* The React pages' own sheets, and Tailwind's classes as this page's Rust names them. */
 @import 'tailwindcss' source(none);
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
 @import '../../../app/app-theme-tokens.css';
 @import '../../../app/fonts/app-wash.css';
 @import '../../../components/rmhstudy/rmhstudy.css';
@@ -10,9 +12,9 @@
   --breakpoint-xs: 480px;
 }
 :root {
-  --site-font-body: system-ui, sans-serif;
+  --site-font-body: 'PP Neue Montreal', system-ui, sans-serif;
   --site-font-display: var(--site-font-body);
-  --site-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --site-font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --site-transition-speed: 160ms;
   --ease-morph: cubic-bezier(0.32, 0.72, 0, 1);
 }

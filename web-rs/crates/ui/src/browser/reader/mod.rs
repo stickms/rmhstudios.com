@@ -245,8 +245,7 @@ async fn start(root: HtmlElement) {
     let pulled = {
         let store = reader.store.clone();
         let (promise, done) = js::gate();
-        #[allow(clippy::type_complexity)]
-        let continued: Rc<RefCell<Option<(i64, Option<String>)>>> = Rc::default();
+        let continued: Rc<RefCell<store::Continued>> = Rc::default();
         let kept = continued.clone();
         spawn_local(async move {
             *kept.borrow_mut() = store.start().await;
