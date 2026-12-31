@@ -162,6 +162,19 @@ impl Redis {
         self.cache.ask::<i64>(redis::cmd("PUBLISH").arg(channel).arg(message)).await;
     }
 
+    /// `redisIncrBy`: adds on the side that is not forgotten, and sets the time on the first touch. None when Redis does
+    /// not say.
+    pub async fn incr_by(&self, key: &str, by: i64, ttl: Duration) -> Option<i64> {
+        const INCR: &str = "
+local n = redis.call('INCRBY', KEYS[1], ARGV[1])
+if n == tonumber(ARGV[1]) and tonumber(ARGV[2]) > 0 then
+  redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[2]))
+end
+return n
+";
+        self.state.ask(redis::cmd("EVAL").arg(INCR).arg(1).arg(key).arg(by).arg(ttl.as_millis() as u64)).await
+    }
+
     /// Whether Redis took the message.
     pub async fn sent(&self, channel: &str, message: &[u8]) -> bool {
         self.cache.ask::<i64>(redis::cmd("PUBLISH").arg(channel).arg(message)).await.is_some()

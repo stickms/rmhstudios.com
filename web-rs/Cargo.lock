@@ -2380,6 +2380,7 @@ dependencies = [
  "libm",
  "md-5",
  "redis",
+ "ring",
  "ryu-js",
  "serde",
  "serde_json",

@@ -9,6 +9,7 @@ pub mod cache;
 pub mod catalog;
 pub mod chats;
 pub mod client_ip;
+pub mod coins;
 pub mod compress;
 pub mod cursor;
 pub mod days;
@@ -23,15 +24,18 @@ pub mod id;
 pub mod idempotency;
 pub mod js;
 pub mod limit;
+pub mod mail;
 pub mod media;
 pub mod metrics;
 pub mod multipart;
+pub mod notify;
 pub mod outbound;
 pub mod paths;
 pub mod people;
 pub mod picture;
 pub mod play_lists;
 pub mod posts;
+pub mod push;
 pub mod ranking;
 pub mod redis;
 pub mod reply;
@@ -46,6 +50,7 @@ pub mod upsert;
 pub mod valid;
 pub mod video;
 pub mod visible;
+pub mod webhooks;
 pub mod zone;
 
 use std::collections::HashMap;
@@ -152,6 +157,8 @@ pub struct Build {
     pub zones: HashMap<String, String>,
     /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
     pub diacritics: Vec<(u32, u32)>,
+    /// The English of the site's own notices, by their keys (`NOTICE_TEMPLATES`).
+    pub notices: HashMap<String, String>,
 }
 
 #[derive(Clone, serde::Deserialize)]
@@ -238,6 +245,11 @@ pub struct Api {
 
 /// Work that a request began and that goes on without it.
 static WORK: LazyLock<TaskTracker> = LazyLock::new(TaskTracker::new);
+
+/// Work that goes on beside an answer, such as a send to another site. A stop waits for it.
+pub fn beside(work: impl Future<Output = ()> + Send + 'static) {
+    WORK.spawn(work);
+}
 
 /// Waits until no such work is left. For a stop, once no request can come any more.
 pub async fn settled() {
@@ -347,6 +359,11 @@ impl Api {
         let (db, read) = (app.db.clone(), app.read.clone());
         tokio::spawn(metrics::publish(app.redis.clone(), move || db.state(&read)));
         tokio::spawn(prove(app.clone(), self.ready.clone()));
+    }
+
+    /// What the endpoints work with, for what runs beside them and for tests.
+    pub fn app(&self) -> &Arc<App> {
+        &self.app
     }
 
     pub fn len(&self) -> usize {
