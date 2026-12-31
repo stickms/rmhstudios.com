@@ -4,12 +4,16 @@ use crate::endpoint::Endpoint;
 
 mod account;
 mod admin;
+mod admin_canvas;
 mod admin_communities;
 mod admin_content;
 mod admin_delight;
+mod admin_feedback;
 mod admin_insights;
 mod admin_notes;
+mod admin_outbox;
 mod admin_records;
+mod admin_stories;
 mod bookmarks;
 mod builds;
 mod calls;
@@ -49,12 +53,16 @@ pub fn all() -> Vec<Endpoint> {
     [
         account::endpoints(),
         admin::endpoints(),
+        admin_canvas::endpoints(),
         admin_communities::endpoints(),
         admin_content::endpoints(),
         admin_delight::endpoints(),
+        admin_feedback::endpoints(),
         admin_insights::endpoints(),
         admin_notes::endpoints(),
+        admin_outbox::endpoints(),
         admin_records::endpoints(),
+        admin_stories::endpoints(),
         bookmarks::endpoints(),
         builds::endpoints(),
         calls::endpoints(),

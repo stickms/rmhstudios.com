@@ -221,11 +221,19 @@ export const adminDelight: Domain = {
       before: hunts,
       rows: huntRows,
     },
-    writes(`POST ${DELIGHT}/museum`, [`${DELIGHT}/museum`], ERAS, eras, eraRows),
+    writes(
+      `POST ${DELIGHT}/museum`,
+      [`${DELIGHT}/museum`],
+      ERAS,
+      eras,
+      eraRows,
+    ),
     writes(
       `PUT ${DELIGHT}/museum/$id`,
       (world: World) =>
-        ["era", "nothing"].map((name) => `${DELIGHT}/museum/${id(world, name)}`),
+        ["era", "nothing"].map(
+          (name) => `${DELIGHT}/museum/${id(world, name)}`,
+        ),
       ERAS,
       eras,
       eraRows,
@@ -233,7 +241,9 @@ export const adminDelight: Domain = {
     {
       endpoint: `DELETE ${DELIGHT}/museum/$id`,
       paths: (world: World) =>
-        ["era", "nothing"].map((name) => `${DELIGHT}/museum/${id(world, name)}`),
+        ["era", "nothing"].map(
+          (name) => `${DELIGHT}/museum/${id(world, name)}`,
+        ),
       before: eras,
       rows: eraRows,
     },
@@ -256,8 +266,13 @@ export const adminDelight: Domain = {
     ),
     {
       endpoint: `GET ${DELIGHT}/translations/export`,
-      paths: ["", "?locale=zh", "?locale=fr", "?locale=", "?locale=123456789"]
-        .map((query) => `${DELIGHT}/translations/export${query}`),
+      paths: [
+        "",
+        "?locale=zh",
+        "?locale=fr",
+        "?locale=",
+        "?locale=123456789",
+      ].map((query) => `${DELIGHT}/translations/export${query}`),
       before: translations,
     },
   ],

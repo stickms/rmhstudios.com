@@ -62,7 +62,11 @@ async function experiments(world: World) {
   });
   await insert(db, "experiment", [
     experiment("draft"),
-    experiment("running", { status: "RUNNING", testPct: 100, startedAt: day(3) }),
+    experiment("running", {
+      status: "RUNNING",
+      testPct: 100,
+      startedAt: day(3),
+    }),
     experiment("12", { status: "RUNNING", testPct: 40, createdAt: day(3) }),
     experiment("stopped", { status: "STOPPED", startedAt: day(3) }),
     experiment("even", { status: "STOPPED", createdAt: day(1) }),

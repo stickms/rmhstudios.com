@@ -475,7 +475,8 @@ describe.skipIf(!has)("the API in Rust", () => {
           async () => {
             for (const path of one.nodes!(world))
               for (const method of ["GET", "HEAD"]) {
-                const ask = { method, path, cookie: cookies.other };
+                const cookie = cookies[one.nodesAs ?? "other"];
+                const ask = { method, path, cookie };
                 const [node, left] = [
                   await send(NODE_URL, ask),
                   await send(BASE_URL, ask),

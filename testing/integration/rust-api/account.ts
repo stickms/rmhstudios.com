@@ -94,10 +94,7 @@ export const account: Domain = {
       strike("tie2", { createdAt: day(1), expiresAt: "2099-01-01T00:00:00Z" }),
       strike("theirs", { userId: other, createdAt: ago(1) }),
     ]);
-    const restriction = (
-      name: string,
-      more: Record<string, unknown> = {},
-    ) => ({
+    const restriction = (name: string, more: Record<string, unknown> = {}) => ({
       id: id(world, `r-${name}`),
       userId: member,
       adminId: admin,
