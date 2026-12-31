@@ -1,6 +1,6 @@
 //! A member's own keys and webhooks, as the developer console has them (`lib/developer`): every statement names the
-//! member, so another's key is as missing as one that never was. Registering nothing that another site is called
-//! for: a test event and a redelivery stay Node's.
+//! member, so another's key is as missing as one that never was. A test event and a redelivery call another site and
+//! stay Node's.
 
 use std::collections::HashMap;
 
@@ -13,11 +13,13 @@ use crate::db::{Arg, Sql};
 use crate::developer::{address, hash_key};
 use crate::developer_input::whole;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Query, endpoint};
+use crate::endpoints::v1_webhooks::{events_of, new_secret, wrong_address};
 use crate::entitle::{self, Tier};
 use crate::fail::Fail;
 use crate::js::{self, At, DAY, Json};
 use crate::limit::{Limit, READ};
 use crate::reply::{Json as Said, Reply};
+use crate::valid;
 
 const KEYS: Limit = Limit::new("mutation:developer/keys/:id", 30.0, 60_000).by_member();
 const WEBHOOKS: Limit = Limit::new("mutation:developer/webhooks/:id", 30.0, 60_000).by_member();
@@ -32,6 +34,9 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::DELETE, "/api/developer/keys/$id", revoke_key).limit(KEYS),
         endpoint(Method::GET, "/api/developer/keys/$id/usage", usage),
         endpoint(Method::GET, "/api/developer/webhooks", webhooks).limit(READ),
+        endpoint(Method::POST, "/api/developer/webhooks", register)
+            .limit(Limit::new("mutation:developer/webhooks", 30.0, 60_000).by_member()),
+        endpoint(Method::PATCH, "/api/developer/webhooks/$id", edit).limit(WEBHOOKS),
         endpoint(Method::GET, "/api/developer/webhooks/$id", webhook).limit(READ),
         endpoint(Method::DELETE, "/api/developer/webhooks/$id", delete_webhook).limit(WEBHOOKS),
         endpoint(Method::POST, "/api/developer/webhooks/$id/rotate", rotate)
@@ -755,7 +760,7 @@ async fn rotate(ctx: Ctx, (): ()) -> Result<Said<Rotated>, Fail> {
     let args: [&dyn Arg; 2] = [&id, &member];
     let Some(row) = ctx.db.one("webhookEndpoint.secret", sql, &args).await? else { return Err(no_webhook()) };
     let current: String = row.try_get(0)?;
-    let new = format!("whsec_{}", secret::<24>()?);
+    let new = new_secret()?;
     let now = At::now();
     let sql = r#"update webhook_endpoint set secret = $4, "previousSecret" = $3, "previousSecretExpiresAt" = $5,
         "updatedAt" = $6 where id = $1 and "userId" = $2 and secret = $3 returning id"#;
@@ -766,4 +771,141 @@ async fn rotate(ctx: Ctx, (): ()) -> Result<Said<Rotated>, Fail> {
     }
     let endpoint = own_webhook(&ctx, &id).await?;
     Ok(Said(Rotated { endpoint, secret: new }))
+}
+
+/// `createWebhookBody` and `patchWebhookBody`: texts trimmed, then their lengths.
+struct Saved {
+    url: Option<String>,
+    events: Option<Vec<String>>,
+    /// The inner `None` for `null`.
+    description: Option<Option<String>>,
+    enabled: Option<bool>,
+}
+
+fn saved(body: &Json, creating: bool) -> Result<Saved, valid::No> {
+    let fields = valid::object(body)?;
+    let url = fields.maybe("url", |value| Ok(valid::trimmed(1..=2048)(value)?.to_owned()))?;
+    let events = fields.maybe("events", |value| {
+        let list = value.as_array().filter(|list| (1..=32).contains(&list.len())).ok_or(valid::No)?;
+        list.iter().map(|item| Ok(valid::text(0..=64)(item)?.to_owned())).collect::<Result<Vec<_>, valid::No>>()
+    })?;
+    let description = |value: &Json| Ok(valid::trimmed(0..=200)(value)?.to_owned());
+    let description = if creating {
+        fields.maybe("description", description)?.map(Some)
+    } else {
+        fields.nullable("description", description)?
+    };
+    let enabled = if creating { None } else { fields.maybe("enabled", valid::boolean)? };
+    if creating && (url.is_none() || events.is_none()) {
+        return Err(valid::No);
+    }
+    Ok(Saved { url, events, description, enabled })
+}
+
+struct Register(Saved);
+struct Edit(Saved);
+
+impl Input for Register {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Register(saved(given.body, true)?))
+    }
+}
+
+impl Input for Edit {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Edit(saved(given.body, false)?))
+    }
+}
+
+async fn register(ctx: Ctx, Register(new): Register) -> Result<Reply, Fail> {
+    let member = ctx.me()?.id.clone();
+    let url = new.url.unwrap_or_default();
+    if let Some(why) = wrong_address(&url) {
+        return Err(refused(400, why));
+    }
+    let events = events_of(&ctx.build.developer.webhook_events, &new.events.unwrap_or_default());
+    if events.is_empty() {
+        return Err(refused(400, "Pick at least one event."));
+    }
+    let sql = r#"select count(*) from webhook_endpoint where "userId" = $1"#;
+    let count = ctx.db.one("webhookEndpoint.count", sql, &[&member]).await?;
+    if count.map(|row| row.try_get::<_, i64>(0)).transpose()?.unwrap_or(0) >= MOST_WEBHOOKS {
+        return Err(refused(400, "You can register at most 10 webhook endpoints."));
+    }
+    let secret = new_secret()?;
+    let description = new.description.flatten().filter(|text| !text.is_empty());
+    let sql = r#"insert into webhook_endpoint (id, "userId", url, events, description, secret, "updatedAt")
+        values ($1, $2, $3, $4, $5, $6, $7)"#;
+    let (id, now) = (crate::id::cuid(), At::now());
+    let args: [&dyn Arg; 7] = [&id, &member, &url, &events, &description, &secret, &now];
+    ctx.db.all("webhookEndpoint.create", sql, &args).await?;
+    let endpoint = own_webhook(&ctx, &id).await?;
+    Ok(Reply::json(&Rotated { endpoint, secret })?.status(StatusCode::CREATED))
+}
+
+#[derive(Serialize)]
+struct Edited {
+    endpoint: Hook,
+}
+
+#[derive(Serialize)]
+struct Held {
+    error: &'static str,
+    code: &'static str,
+    reason: String,
+}
+
+async fn edit(ctx: Ctx, Edit(new): Edit) -> Result<Reply, Fail> {
+    let (id, member) = (ctx.param("id").to_owned(), ctx.me()?.id.clone());
+    let mut sql = Sql::new("update webhook_endpoint set");
+    let now = sql.arg(At::now());
+    sql.push(&format!(r#" "updatedAt" = {now}"#));
+    if let Some(url) = new.url {
+        if let Some(why) = wrong_address(&url) {
+            return Err(refused(400, why));
+        }
+        let url = sql.arg(url);
+        sql.push(&format!(", url = {url}"));
+    }
+    if let Some(events) = new.events {
+        let events = events_of(&ctx.build.developer.webhook_events, &events);
+        if events.is_empty() {
+            return Err(refused(400, "Pick at least one event."));
+        }
+        let events = sql.arg(events);
+        sql.push(&format!(", events = {events}"));
+    }
+    if let Some(description) = new.description {
+        let description = sql.arg(description.filter(|text| !text.is_empty()));
+        sql.push(&format!(", description = {description}"));
+    }
+    if let Some(enabled) = new.enabled {
+        let value = sql.arg(enabled);
+        sql.push(&format!(", enabled = {value}"));
+        if enabled {
+            sql.push(r#", "failureCount" = 0"#);
+        }
+    }
+    let (at, of) = (sql.arg(id.clone()), sql.arg(member.clone()));
+    sql.push(&format!(r#" where id = {at} and "userId" = {of}"#));
+    // What an admin switched off stays off: the condition is in the write.
+    if new.enabled == Some(true) {
+        sql.push(r#" and "adminDisabledAt" is null"#);
+    }
+    sql.push(" returning id");
+    if sql.all(&ctx.db, "webhookEndpoint.update").await?.is_empty() {
+        let sql = r#"select "adminDisabledReason" from webhook_endpoint
+            where id = $1 and "userId" = $2 and "adminDisabledAt" is not null"#;
+        let args: [&dyn Arg; 2] = [&id, &member];
+        let Some(row) = ctx.db.one("webhookEndpoint.held", sql, &args).await? else { return Err(no_webhook()) };
+        let held = Held {
+            error: "An admin turned this webhook off. It stays off until they lift it.",
+            code: "admin_disabled",
+            reason: row.try_get::<_, Option<String>>(0)?.unwrap_or_default(),
+        };
+        return Ok(Reply::json(&held)?.status(StatusCode::CONFLICT));
+    }
+    Reply::json(&Edited { endpoint: own_webhook(&ctx, &id).await? })
 }

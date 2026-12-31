@@ -102,6 +102,19 @@ pub fn norm(column: &str) -> String {
 }
 
 impl Bound {
+    /// `fuzzyColumn` of one folded column without `perToken`: the whole query alone.
+    pub fn recall_whole(&self, column: &str) -> String {
+        let (q, prefix) = (&self.q, &self.prefix);
+        let mut any = vec![format!("{column} like {prefix}"), format!("{column} % {q}"), format!("{q} <% {column}")];
+        any.extend(self.contains.iter().map(|contains| format!("{column} like {contains}")));
+        format!("({})", any.join(" or "))
+    }
+
+    /// The place of the whole query.
+    pub fn query(&self) -> &str {
+        &self.q
+    }
+
     /// `fuzzyAny(…, { perToken: true })` of columns that are folded already.
     pub fn recall(&self, columns: &[String]) -> String {
         let of = |column: &String| {

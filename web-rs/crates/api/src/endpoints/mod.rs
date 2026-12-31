@@ -33,10 +33,12 @@ mod v1;
 mod v1_body;
 mod v1_content;
 mod v1_me;
+mod v1_search;
 mod v1_social;
 mod v1_write_decks;
 mod v1_write_own;
 mod v1_write_play;
+mod v1_webhooks;
 mod viewer;
 mod waiting;
 
@@ -73,10 +75,12 @@ pub fn all() -> Vec<Endpoint> {
         v1::endpoints(),
         v1_content::endpoints(),
         v1_me::endpoints(),
+        v1_search::endpoints(),
         v1_social::endpoints(),
         v1_write_decks::endpoints(),
         v1_write_own::endpoints(),
         v1_write_play::endpoints(),
+        v1_webhooks::endpoints(),
         viewer::endpoints(),
         waiting::endpoints(),
     ]
