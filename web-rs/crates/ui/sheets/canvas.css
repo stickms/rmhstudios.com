@@ -16,7 +16,6 @@
 .cv-name{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem}
 .cv-name h2{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:1.35rem;overflow-wrap:anywhere}
 .cv-name p{margin:0;color:var(--site-text-muted);font-size:14px}
-.cv-none{margin:0;padding:3rem 1.5rem;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--cv-field);color:oklch(.965 .012 90);font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.5rem,5cqi,3rem)}
 
 .cv-stage{position:relative;direction:ltr}
 .cv-view{position:relative;height:clamp(18rem,68svh,60rem);overflow:hidden;touch-action:none;cursor:crosshair;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--cv-field)}
@@ -56,3 +55,11 @@
 .cv-past a{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;padding:0 1rem;border:1px solid var(--site-border);border-radius:var(--site-radius);background:var(--site-surface);text-decoration:none;color:var(--site-text)}
 .cv-past a[aria-current]{border-color:var(--site-text);font-weight:600}
 @media (max-width:639.98px){.cv-head,.cv-body{margin-inline:0}.cv-head{margin-top:.25rem}.cv-view{height:clamp(16rem,52svh,30rem)}}
+
+/* No event: the grid with nothing on it, and the colours waiting under it. */
+.cv-blank{display:flex;align-items:center;justify-content:center;min-height:clamp(22rem,62svh,56rem);padding:1rem;border-radius:var(--site-radius-lg,var(--site-radius));background:repeating-linear-gradient(0deg,#c9c9c9 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,#c9c9c9 0 1px,transparent 1px 32px),#fff}
+.cv-say{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;max-width:38rem;padding:1.5rem;border-radius:var(--site-radius);background:var(--cv-field);color:#f8f4ea}
+.cv-say h2{margin:0;font-family:var(--site-font-display);font-weight:620;font-size:clamp(1.75rem,6cqi,3.5rem);line-height:1.05}
+.cv-say p{margin:0}
+.cv-say a{min-height:44px}
+i.cv-swatch{display:block;cursor:default}

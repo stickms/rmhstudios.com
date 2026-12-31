@@ -468,7 +468,7 @@ pub(super) fn play(address: &Address, answers: &Answers) -> Option<Drawn> {
                     {shape_name.map(|name| view! { " \u{b7} " <bdi>{name}</bdi> })}
                 </p>
             </header>
-            <div class="lo-stage" data-play=id data-signed=signed_in.then_some("") data-share=share.into_owned()>
+            <div class="lo-stage" data-play=id data-signed=signed_in.then_some("") data-share-text=share.into_owned()>
                 <div class="lo-field-board" inner_html=lamps></div>
                 <div class="lo-side">
                     <p class="lo-count" aria-live="polite">

@@ -49,6 +49,8 @@ pub struct LobbyMember {
     /// This tab is hidden.
     hidden: Cell<bool>,
     rejoin_run_id: RefCell<Option<String>>,
+    /// The join was asked for before the hub socket was up: it goes out on the first connect.
+    unsent: Cell<bool>,
     pub role: PlayerRole,
 }
 
@@ -73,6 +75,7 @@ impl LobbyMember {
             leaving: Cell::new(false),
             hidden: Cell::new(false),
             rejoin_run_id: RefCell::new(opts.rejoin_run_id),
+            unsent: Cell::new(false),
             role: opts.role,
         });
         member.bind_hub();
@@ -160,7 +163,9 @@ impl LobbyMember {
         let status = self.hub.on_status(Rc::new(move |s, reconnect, _| {
             // Our hub socket came back: a relayed link needs the hub, so join again; a direct one does not.
             let Some(me) = weak.upgrade() else { return };
-            if s == HubStatus::Connected && reconnect && !me.stopped.get() && !me.leaving.get() {
+            if s == HubStatus::Connected && !me.stopped.get() && me.unsent.get() {
+                me.join();
+            } else if s == HubStatus::Connected && reconnect && !me.stopped.get() && !me.leaving.get() {
                 let link = me.link();
                 if link.is_none_or(|l| !l.link.is_open() || l.kind() == Some(ConnKind::Relay)) {
                     me.rejoin();
@@ -183,6 +188,12 @@ impl LobbyMember {
     }
 
     fn join(&self) {
+        // The hub drops an emit made before its socket is up, and an invite link joins as the page opens: by then
+        // the account has answered and the socket has not (`lobby-member.ts` sends it and loses it).
+        self.unsent.set(self.hub.status() == HubStatus::Connecting);
+        if self.unsent.get() {
+            return;
+        }
         self.hub.emit(C2S::Join(Join {
             code: self.code.clone(),
             content_hash: self.deps.content_hash.clone(),

@@ -1,6 +1,8 @@
 //! The card form (`CardForm`) as markup, drawn by the server for the add form and by the browser for an edit.
 
 use super::deck::{self, CardError, Note, Picture};
+use super::deck_masks;
+use super::deck_sound::{self, Sound};
 use super::html::esc;
 use super::review::ClozeError;
 use crate::i18n::use_t;
@@ -57,6 +59,21 @@ pub fn error_text(error: CardError) -> String {
             ),
             deck::CLOZE_MAX,
         ),
+        CardError::NoMasks => {
+            use_t("occlusion-cards").s("error-occlusion-no-masks", "Add at least one mask to the picture").into()
+        }
+        CardError::TooManyMasks => {
+            use_t("occlusion-cards").s("error-occlusion-too-many-masks", "A picture can have at most 20 masks").into()
+        }
+        CardError::MaskLabel => use_t("occlusion-cards")
+            .s("error-occlusion-bad-label", "Give every mask a label of up to 200 characters")
+            .into(),
+        CardError::MaskOutside => {
+            use_t("occlusion-cards").s("error-occlusion-out-of-bounds", "A mask is outside the picture").into()
+        }
+        CardError::MaskSmall => use_t("occlusion-cards")
+            .s("error-occlusion-too-small", "A mask is too small: make it at least 2 % of the picture each way")
+            .into(),
         CardError::Cloze(ClozeError::NoDeletions) => {
             t.s("error-cloze-no-deletions", "Add at least one deletion: select a word and press Add deletion").into()
         }
@@ -200,8 +217,10 @@ pub struct Form<'a> {
     /// The card being edited; none for the add form.
     pub note: Option<&'a Note>,
     pub submit: &'a str,
-    /// The deck's editor, where a picture-occlusion card and a sound are made.
-    pub editor: &'a str,
+    /// The kind an empty form opens on; a card's own kind goes over it.
+    pub kind: &'a str,
+    pub front_sound: Option<&'a Sound>,
+    pub back_sound: Option<&'a Sound>,
     /// The owner adds sounds.
     pub sounds: bool,
 }
@@ -210,12 +229,17 @@ pub fn form(form: &Form) -> String {
     let t = use_t("flashcard-types");
     let empty = Note::default();
     let note = form.note.unwrap_or(&empty);
-    let kind = if note.kind.is_empty() { "basic" } else { note.kind.as_str() };
+    let kind = match note.kind.as_str() {
+        "" if form.kind.is_empty() => "basic",
+        "" => form.kind,
+        kind => kind,
+    };
     let uid = esc(form.uid);
     let kinds: String = [
         ("basic", t.s("type-basic", "Basic")),
         ("reversible", t.s("type-reversible", "Reversible")),
         ("cloze", t.s("type-cloze", "Cloze")),
+        ("occlusion", use_t("occlusion-cards").s("type-occlusion", "Picture occlusion")),
     ]
     .iter()
     .map(|(id, label)| {
@@ -231,39 +255,37 @@ pub fn form(form: &Form) -> String {
         .concat()
     })
     .collect();
-    // Masks are drawn in the editor React has: the fourth kind is the way there.
-    let occlusion = if form.note.is_none() {
-        [
-            r#"<a href=""#,
-            &esc(&[form.editor, "?tool=occlusion"].concat()),
-            r#"">"#,
-            &esc(use_t("occlusion-cards").s("type-occlusion", "Picture occlusion")),
-            "</a>",
-        ]
-        .concat()
-    } else {
-        String::new()
-    };
-    let sound = if form.sounds && form.note.is_none() {
-        let t = use_t("card-sound");
-        [
-            r#"<a class="dk-link" href=""#,
-            &esc(&[form.editor, "?tool=sound"].concat()),
-            r#"">"#,
-            &markup(Icon::Mic, "h-4 w-4"),
-            " ",
-            &esc(t.s("record-front", "Record a sound for the front")),
-            "</a>",
-        ]
-        .concat()
-    } else {
-        String::new()
+    let o = use_t("occlusion-cards");
+    let (mode, masks) = deck_masks::read(note.occlusion.as_ref());
+    let editor = deck_masks::editor(&deck_masks::Editor {
+        uid: form.uid,
+        picture: note.front_image.as_ref().map(|p| (p.url.as_str(), p.alt.as_str())),
+        mode: &mode,
+        masks: &masks,
+        selected: None,
+        errors: false,
+    });
+    let sound = |back: bool| {
+        if form.sounds {
+            deck_sound::field(form.uid, back, if back { form.back_sound } else { form.front_sound })
+        } else {
+            String::new()
+        }
     };
     let hint =
         t.s("cloze-hint", "Select the words to hide and press Add deletion. Written out, a deletion is {{syntax}}.");
     let hint = hint.replace("{{syntax}}", "{{c1::answer::hint}}");
     let front_name = t.s("front", "Front");
     let text_name = t.s("cloze-text", "Text");
+    let prompt_hint = esc(o.s("prompt-placeholder", "Name the covered part"));
+    let prompt_name = o.s("prompt", "Prompt (optional)");
+    let back_name = t.s("back", "Back");
+    let note_name = o.s("note", "Note (optional)");
+    let shown_front = match kind {
+        "cloze" => text_name,
+        "occlusion" => prompt_name,
+        _ => front_name,
+    };
     [
         r#"<form class="dk-form" data-kind=""#,
         kind,
@@ -273,18 +295,23 @@ pub fn form(form: &Form) -> String {
         &esc(t.s("card-type", "Card type")),
         r#"">"#,
         &kinds,
-        &occlusion,
         r#"</div><div class="dk-sides"><div class="dk-side"><label class="dk-field" for=""#,
         &uid,
         r#"-front"><span data-front-name data-front=""#,
         &esc(front_name),
         r#"" data-text=""#,
         &esc(text_name),
+        r#"" data-prompt=""#,
+        &esc(prompt_name),
         r#"">"#,
-        &esc(if kind == "cloze" { text_name } else { front_name }),
+        &esc(shown_front),
         r#"</span></label><textarea id=""#,
         &uid,
-        r#"-front" name="front" dir="auto" rows=""#,
+        r#"-front" name="front" dir="auto" placeholder=""#,
+        if kind == "occlusion" { &prompt_hint } else { "" },
+        r#"" data-prompt=""#,
+        &prompt_hint,
+        r#"" rows=""#,
         if kind == "cloze" { "4" } else { "1" },
         r#"" maxlength=""#,
         if kind == "cloze" { "1000" } else { "500" },
@@ -300,17 +327,33 @@ pub fn form(form: &Form) -> String {
         &if kind == "cloze" { cloze_preview(&note.front) } else { String::new() },
         r#"</div><div class="dk-basic">"#,
         &picture_field(false, note.front_image.as_ref()),
-        r#"</div></div><div class="dk-side"><div class="dk-basic"><label class="dk-field" for=""#,
+        &sound(false),
+        r#"</div></div><div class="dk-occlusion" data-occlusion data-uid=""#,
         &uid,
-        r#"-back"><span>"#,
-        &esc(t.s("back", "Back")),
+        r#"" data-mode=""#,
+        &esc(&mode),
+        r#"" data-masks=""#,
+        &esc(&serde_json::to_string(&masks).unwrap_or_default()),
+        r#"">"#,
+        &editor,
+        r#"</div><div class="dk-side"><div class="dk-basic"><label class="dk-field" for=""#,
+        &uid,
+        r#"-back"><span data-back-name data-back=""#,
+        &esc(back_name),
+        r#"" data-note=""#,
+        &esc(note_name),
+        r#"">"#,
+        &esc(if kind == "occlusion" { note_name } else { back_name }),
         r#"</span></label><textarea id=""#,
         &uid,
         r#"-back" name="back" dir="auto" rows="1" maxlength="500">"#,
         "\n",
         &esc(&note.back),
-        "</textarea></div>",
+        r#"</textarea><p class="dk-meta dk-note-hint">"#,
+        &esc(o.s("note-hint", "Shown after the answer is revealed. One card is made for each mask.")),
+        "</p></div>",
         &picture_field(true, note.back_image.as_ref()),
+        &sound(true),
         r#"<p class="dk-meta dk-reversible">"#,
         &esc(t.s("reversible-hint", "A second card is added with the sides swapped, so you study it both ways.")),
         "</p></div></div>",
@@ -324,7 +367,6 @@ pub fn form(form: &Form) -> String {
         } else {
             String::new()
         },
-        &sound,
         "</div></form>",
     ]
     .concat()

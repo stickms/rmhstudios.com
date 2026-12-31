@@ -320,7 +320,7 @@ COPY --link --exclude=public --exclude=go-services \
      --exclude=server/status --exclude=server/vibe-worker \
      --exclude=server/shared \
      --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/live --exclude=web-rs/crates/tf2-hud --exclude=web-rs/crates/tf2-loadout --exclude=web-rs/crates/tf2-stage --exclude='web-rs/crates/source-*' \
-     --exclude=web-rs/crates/api --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
+     --exclude=web-rs/crates/api --exclude=web-rs/crates/live-hub --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
      --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
 
 # Responsive image variants + their regenerated manifest, from the cached stage
@@ -662,9 +662,9 @@ COPY web-rs/games ./games
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
 COPY --from=rust-planner /src/app /src/app
-RUN cargo build --release --locked -p site-server -p site-crossing -p rmhbox-server -p site-tube \
+RUN cargo build --release --locked -p site-server -p site-crossing -p rmhbox-server -p site-tube -p live-hub \
     && mkdir -p /layers/web-rs/app/web-rs \
-    && cp target/release/rmh-web target/release/rmh-crossing target/release/rmh-box target/release/rmh-tube /layers/web-rs/app/web-rs/ \
+    && cp target/release/rmh-web target/release/rmh-crossing target/release/rmh-box target/release/rmh-tube target/release/rmh-live /layers/web-rs/app/web-rs/ \
     && chown -R 1001:1001 /layers/web-rs/app \
     && find /layers/web-rs -exec touch -h -d @0 {} +
 
@@ -843,7 +843,7 @@ COPY --link --from=vibe-builder /layers/vibe/ /
 # ─── Custom server bundles (from env-agnostic stage) ────────────────────
 COPY --link --from=server-builder /layers/dist/ /
 
-# ─── The Rust web server, rmh-crossing, rmh-box and rmh-tube (the `crossing`, `rmhbox` and `rmhtube` services in docker-compose.yml) ───
+# ─── The Rust web server, rmh-crossing, rmh-box, rmh-tube and rmh-live (the `crossing`, `rmhbox`, `rmhtube` and `socket` services in docker-compose.yml) ───
 COPY --link --from=rust-builder /layers/web-rs/ /
 COPY --link --from=rust-client /layers/web-rs-client/ /
 

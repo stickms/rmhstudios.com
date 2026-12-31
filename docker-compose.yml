@@ -331,6 +331,9 @@ services:
       # Durable blackjack tables (third-pass audit OP3, features/casino/server/table-store.ts): empty = off.
       # Needs CASINO_DURABLE_TABLES=1 AND the redis-state service (profile-gated, below).
       - CASINO_DURABLE_TABLES=${CASINO_DURABLE_TABLES:-}
+      # LIVE_HUB_RS=1 gives calls, group calls and live rooms to web-rs/crates/live-hub, which this hub then starts
+      # beside itself (server/CLAUDE.md). Up to SERVER_DB_POOL_SIZE more database connections. Empty = off.
+      - LIVE_HUB_RS=${LIVE_HUB_RS:-}
       - REDIS_STATE_URL=${REDIS_STATE_URL:-}
       # Pool sizes: see the connection budget on the web service.
       - SERVER_DB_POOL_SIZE=${SERVER_DB_POOL_SIZE:-5}

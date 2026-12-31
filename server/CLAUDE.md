@@ -131,6 +131,23 @@ Consequences:
     feature that names a `slot` is registered where `index.ts` asks for that slot, the rest together. Balatro is an
     example (`features/balatro/server/{p2p,queue}.ts`, hub state in its `server/hub/`). The Dockerfile `server-builder`
     stage copies `features/` as well as `server/` and `lib/`.
+  - **Calls, group calls and live rooms in Rust (`web-rs/crates/live-hub`, binary `rmh-live`, OFF by default).**
+    `LIVE_HUB_RS=1` on `socket` is the whole switch: the Node hub starts `rmh-live` beside itself (port 7006, not
+    published) and hands it every request and WebSocket of `/socket/` whose query says `hub=live`, byte for byte
+    (`socket-server/live-hub.ts`). Only the three sockets of calls, group calls and live rooms say so (`LIVE_HUB_QUERY`;
+    `browser/call/mod.rs` in Rust pages), so games, party, matchmaking, studio jam, the phone controller and the Vibes
+    room stay with Node, and no client event needs routing of its own. The two hubs share Postgres and nothing else:
+    each holds its own live calls and who is busy, so a page loaded before the query existed is served by Node and reads
+    as offline to the others until it is reloaded (and may ring into a tab that does not listen). No Redis adapter is
+    involved. Parties stay in Node: `rmh-live` asks `GET /internal/party-member` and is told
+    `POST /internal/party-removed`, both with `INTERNAL_API_SECRET`; without the secret nobody enters a party's voice
+    room. Switched on, the Node hub leaves the sweep of orphaned group-call rows to `rmh-live` (it still sweeps
+    community membership for the rooms it serves), and there are up to 5 more database connections. A change to
+    `handlers/{call,group-call,spaces}.ts`, their rate limits or `lib/{call,groupcall,spaces}` rules goes into both:
+    `pnpm exec tsx web-rs/crates/live-hub/e2e.ts` plays one script through both hubs with `socket.io-client` and
+    compares what each client hears and the rows left behind (needs a migrated database it may empty, and
+    `cargo build -p live-hub`). `rmh-live` takes a session token alone (no `discordToken`), has no socket.io
+    connection-state recovery and no `/internal/metrics`. The way back is to unset the variable.
   - The rate-limit rule map in `config.ts` doubles as the catalog of valid inbound events — add new events there.
   - State: module-level in-memory `Map`s. Persistence (leaderboards, match results) via the database on completion.
 - **`rmhbox/`** — party-game lobby hub, port 7676, path `/rmhbox-ws/`. **Hard auth** (Better Auth session OR Discord

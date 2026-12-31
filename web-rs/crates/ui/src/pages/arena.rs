@@ -1,17 +1,20 @@
 //! /compete and /wager/:id (`app/routes/_site/compete.tsx`, `components/{compete,wager}/`,
-//! `components/feed/{Ranked,Leaderboard}Column.tsx`): the arena; the speedrun boards are `speedruns.rs`. A match for
-//! a member who shut themselves out of money games is React's, which shows until when.
+//! `components/feed/{Ranked,Leaderboard}Column.tsx`): the arena; the speedrun boards are `speedruns.rs`. A member who
+//! shut themselves out of money games is shown no wager: the ladders in place of that tab, and until when in place of
+//! a match (`components/settings/ExcludedNotice.tsx`).
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::{Answers, Drawn, Said, drawn, speedruns};
+use super::{Answers, Drawn, Said, drawn, exclusion, speedruns};
 use crate::address::{Address, segment};
 use crate::avatar::UserAvatar;
 use crate::calc::html::apart;
 use crate::dates::{Day, Moment};
 use crate::i18n::use_t;
+use crate::icons::{Icon, icon};
 use crate::layout::poster;
+use crate::link::localized;
 use crate::ui::button::{Size, Variant};
 use crate::ui::{PageTabs, Tab};
 use crate::viewer::Viewer;
@@ -99,6 +102,78 @@ fn empty(text: &'static str) -> impl IntoView {
     view! { <p class="ar-empty" data-slot="empty-state">{text}</p> }
 }
 
+/// A list with nothing in it: what will be here, the way in, and the list's own drawing at the size of the full page.
+pub(super) fn vacant(
+    title: &'static str,
+    note: &'static str,
+    next: impl IntoView + 'static,
+    drawing: impl IntoView + 'static,
+) -> impl IntoView {
+    view! {
+        <section class="ar-vacant">
+            <div class="ar-vacant-say">
+                <h2 class="ar-big">{title}</h2>
+                <p>{note}</p>
+                <div class="ar-acts">{next}</div>
+            </div>
+            {drawing}
+        </section>
+    }
+}
+
+/// The way to a page, as the one button of an empty one.
+pub(super) fn onward(to: &str, label: &'static str) -> impl IntoView + use<> {
+    view! {
+        <a data-slot="button" data-variant="primary" class=Variant::Primary.class(Size::Default) href=localized(to)>{label}</a>
+    }
+}
+
+pub(super) fn sign_in(back: &str) -> impl IntoView + use<> {
+    onward(&["/login?callbackURL=", &segment(back)].concat(), use_t("common").s("sign-in", "Sign in"))
+}
+
+pub(super) fn open_word() -> &'static str {
+    use_t("c-tournaments").s("place-open", "Place open")
+}
+
+/// The places of a ladder that nobody holds yet, from `from` to the fifth.
+pub(super) fn open_places(from: usize) -> impl IntoView {
+    (from..=5)
+        .map(|place| {
+            view! {
+                <li class="ar-rank ar-rank--open">
+                    <span class="ar-place">{place}</span>
+                    <span class="ar-seat" aria-hidden="true"></span>
+                    <span class="ar-who">{open_word()}</span>
+                    <span class="ar-score" aria-hidden="true">"–"</span>
+                </li>
+            }
+        })
+        .collect_view()
+}
+
+/// An empty knockout of eight: the first round, the semifinals, the final and the winner's place.
+fn bracket() -> impl IntoView {
+    let round = |matches: usize| {
+        let matches = (0..matches)
+            .map(|_| view! { <div class="ar-match"><span class="ar-slot">{open_word()}</span><span class="ar-slot">{open_word()}</span></div> })
+            .collect_view();
+        view! { <div class="ar-round">{matches}</div> }
+    };
+    view! {
+        <div class="ar-tree" aria-hidden="true">
+            {round(4)}{round(2)}{round(1)}
+            <div class="ar-round"><span class="ar-slot ar-slot--cup">{icon(Icon::Trophy, "")}</span></div>
+        </div>
+    }
+}
+
+/// What a visitor finds at an address that is a member's.
+fn way_in(back: &str) -> AnyView {
+    let to = ["/login?callbackURL=", &segment(back)].concat();
+    view! { <p class="ar-empty">{link_button(to, use_t("common").s("sign-in", "Sign in"))}</p> }.into_any()
+}
+
 /// The head of every arena page: the name as a poster.
 pub(super) fn head(title: String) -> impl IntoView {
     let style = poster(&title);
@@ -158,6 +233,29 @@ pub(super) fn asks(address: &Address) -> Vec<String> {
 }
 
 pub(super) fn member_asks(address: &Address) -> Vec<String> {
+    let mut asks = tab_member_asks(address);
+    // Last, so that the tab's own answers stay where they are.
+    asks.push(exclusion::ASK.to_owned());
+    asks
+}
+
+/// Where [`member_asks`] leaves the limits' answer.
+fn limits_at(address: &Address) -> usize {
+    asks(address).len() + tab_member_asks(address).len()
+}
+
+/// A member shut out of wagers who asks for them gets the ladders, which are asked for once that is known.
+pub(super) fn then(address: &Address, answers: &Answers) -> Vec<String> {
+    let shut = address.query("tab") == Some("wagers")
+        && matches!(exclusion::until(answers, limits_at(address)), Some(Some(_)));
+    if !shut {
+        return Vec::new();
+    }
+    let ladders = Address::matched("/compete", "/compete", None);
+    ladders.map(|at| [asks(&at), tab_member_asks(&at)].concat()).unwrap_or_default()
+}
+
+fn tab_member_asks(address: &Address) -> Vec<String> {
     match tab_of(address, false) {
         "ranked" => vec!["/api/ranked/standing".to_owned(), "/api/friendly".to_owned()],
         "tournaments" if status(address) == "YOURS" => {
@@ -171,11 +269,19 @@ pub(super) fn member_asks(address: &Address) -> Vec<String> {
 pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
     let viewer = viewer();
     let signed_in = viewer.user.is_some();
-    let tab = tab_of(address, viewer.risk_hidden);
-    // What `asks` asked was for the tab of the address: a member shut out of wagers is shown the ladders from React.
-    if viewer.risk_hidden && address.query("tab") == Some("wagers") {
-        return None;
-    }
+    // The limits say it, not the menus' flag alone, which is off when it could not be read.
+    let shut = viewer.risk_hidden || (signed_in && exclusion::until(answers, limits_at(address))?.is_some());
+    let tab = tab_of(address, shut);
+    // Theirs are the ladders' answers, after the limits (`then`).
+    let moved;
+    let answers = if shut && address.query("tab") == Some("wagers") {
+        let after = answers.0.get(limits_at(address) + 1..)?;
+        // A visitor's flag is never set, so these are a member's.
+        moved = Answers(after.to_vec());
+        &moved
+    } else {
+        answers
+    };
     let body = match tab {
         "speedruns" => speedruns::section(answers, &viewer)?,
         "tournaments" => tournaments(address, answers, signed_in)?,
@@ -192,7 +298,7 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         ("wagers", t.s("compete-tab-wagers", "Wagers"), "/compete?tab=wagers"),
         ("leaderboard", t.s("compete-tab-leaderboard", "Leaderboard"), "/compete?tab=leaderboard"),
     ];
-    if viewer.risk_hidden {
+    if shut {
         tabs.retain(|(id, ..)| *id != "wagers");
     }
     let tabs = tabs
@@ -433,11 +539,20 @@ fn ranked(address: &Address, answers: &Answers, signed_in: bool) -> Option<AnyVi
                             <h2 id="ar-ladder" class="ar-h">{title}</h2>
                             <form data-form="ladder">{select("ladder", title, &overview.games, &chosen)}</form>
                         </div>
-                        {if board.leaderboard.is_empty() {
-                            empty(t.s("no-ranked-players", "No ranked players yet.")).into_any()
-                        } else {
-                            view! { <ol class="ar-ladder">{rows}</ol> }.into_any()
-                        }}
+                        {board.leaderboard.is_empty().then(|| view! {
+                            <div class="ar-vacant-say">
+                                <p class="ar-big">{t.s("ladder-open", "First place is open")}</p>
+                                <p>{t.s("no-ranked-players", "No ranked players yet.")}</p>
+                                <div class="ar-acts">
+                                    {if signed_in {
+                                        onward("#ar-challenge", t.s("challenge-a-player", "Challenge a player")).into_any()
+                                    } else {
+                                        sign_in("/compete").into_any()
+                                    }}
+                                </div>
+                            </div>
+                        })}
+                        <ol class="ar-ladder">{rows}{open_places(board.leaderboard.len() + 1)}</ol>
                     </section>
                 </div>
                 <div class="ar-side">{mine}</div>
@@ -739,9 +854,9 @@ fn tournament_card(tourney: Tourney, yours: bool) -> impl IntoView {
 fn tournaments(address: &Address, answers: &Answers, signed_in: bool) -> Option<AnyView> {
     let t = use_t("c-tournaments");
     let current = status(address);
-    // The tab is a member's; a visitor's address for it is React's to sort out.
+    // The tab is a member's.
     if current == "YOURS" && !signed_in {
-        return None;
+        return Some(way_in("/compete?tab=tournaments&status=yours"));
     }
     let yours = current == "YOURS";
     let found: Tournaments = answers.found(0)?;
@@ -760,8 +875,25 @@ fn tournaments(address: &Address, answers: &Answers, signed_in: bool) -> Option<
         .collect::<Vec<_>>();
     let host = if signed_in { Some(host_template(lists(answers)?)) } else { None };
     let none = found.tournaments.is_empty();
+    let one = found.tournaments.len() == 1;
     let more = found.next_cursor.filter(|_| yours);
     let cards = found.tournaments.into_iter().map(|x| tournament_card(x, yours)).collect_view();
+    let next = move || {
+        if signed_in {
+            view! {
+                {act(Variant::Primary, "host", use_t("c-tournaments").s("host-tournaments-index", "Host"))}
+                {yours.then(|| link_button(base.to_owned(), use_t("c-tournaments").s("see-open", "See open brackets")))}
+            }
+            .into_any()
+        } else {
+            sign_in(base).into_any()
+        }
+    };
+    let heading = if yours {
+        t.s("vacant-yours", "Your bracket starts here")
+    } else {
+        t.s("vacant-title", "The bracket is open")
+    };
     let nothing = if yours {
         use_t("tournament-prizes").s("yours-empty", "You have not entered or hosted a tournament yet.")
     } else {
@@ -771,11 +903,12 @@ fn tournaments(address: &Address, answers: &Answers, signed_in: bool) -> Option<
         view! {
             <div class="ar-bar ar-intro">
                 <p class="ar-note">{t.s("description", "Join open brackets, follow live matches, or host your own competition.")}</p>
-                {signed_in.then(|| act(Variant::Primary, "host", t.s("host-tournaments-index", "Host")))}
+                {(signed_in && !none).then(|| act(Variant::Primary, "host", t.s("host-tournaments-index", "Host")))}
             </div>
             <PageTabs label=t.s("title", "Tournaments") tabs=tabs />
-            {none.then(|| empty(nothing))}
+            {none.then(|| vacant(heading, nothing, next(), bracket()))}
             <ul class="ar-grid">{cards}</ul>
+            {one.then(|| view! { <div class="ar-vacant">{bracket()}</div> })}
             {more.map(|cursor| view! {
                 <p class="ar-more" data-cursor=cursor>
                     {act(Variant::Default, "yours-more", use_t("tournament-prizes").s("yours-more", "Show more"))}
@@ -1052,7 +1185,7 @@ fn wagers(address: &Address, answers: &Answers, viewer: Option<&str>) -> Option<
     let t = use_t("c-wager");
     let current = wager_view(address);
     if current == "mine" && viewer.is_none() {
-        return None;
+        return Some(way_in("/compete?tab=wagers&view=mine"));
     }
     let found: Wagers = answers.found(0)?;
     let mut tabs = vec![("open", t.s("tab-open", "Open challenges"), "/compete?tab=wagers")];
@@ -1070,15 +1203,36 @@ fn wagers(address: &Address, answers: &Answers, viewer: Option<&str>) -> Option<
         t.s("empty-mine", "You haven't played any wager matches yet.")
     };
     let create = if viewer.is_some() { Some(wager_template(lists(answers)?)) } else { None };
+    let signed_in = viewer.is_some();
+    let heading =
+        if current == "open" { t.s("vacant-open", "The pot is empty") } else { t.s("vacant-mine", "No matches yet") };
+    let vacancy = none.then(|| {
+        let next = if signed_in {
+            act(Variant::Primary, "new-wager", t.s("new-challenge", "New challenge")).into_any()
+        } else {
+            sign_in("/compete?tab=wagers").into_any()
+        };
+        let table = view! {
+            <div class="ar-table" aria-hidden="true">
+                <div class="ar-versus">
+                    {side(None, false, true)}
+                    <span class="ar-vs">{t.s("vs", "vs")}</span>
+                    {side(None, false, true)}
+                </div>
+                <p class="ar-kitty">"? ●"</p>
+            </div>
+        };
+        vacant(heading, nothing, next, table)
+    });
     let rows = found.wagers.into_iter().map(|w| view! { <li>{duel(w, viewer, false)}</li> }).collect_view();
     Some(
         view! {
             <div class="ar-bar ar-intro">
                 <p class="ar-note">{t.s("compete-description", "Challenge anyone to a coin-staked head-to-head match on any skill game.")}</p>
-                {viewer.is_some().then(|| act(Variant::Primary, "new-wager", t.s("new-challenge", "New challenge")))}
+                {(signed_in && !none).then(|| act(Variant::Primary, "new-wager", t.s("new-challenge", "New challenge")))}
             </div>
             <PageTabs label=t.s("title", "Wager Matches") tabs=tabs />
-            {none.then(|| empty(nothing))}
+            {vacancy}
             <ul class="ar-grid">{rows}</ul>
             {create}
         }
@@ -1155,7 +1309,7 @@ fn players(address: &Address, answers: &Answers, signed_in: bool) -> Option<AnyV
     let t = use_t("feed");
     let current = scope(address);
     if current == "friends" && !signed_in {
-        return None;
+        return Some(way_in("/compete?tab=leaderboard&scope=friends"));
     }
     let board: Board = answers.found(0)?;
     let mut tabs = vec![("global", t.s("leaderboard-global", "Global"), "/compete?tab=leaderboard")];
@@ -1172,18 +1326,30 @@ fn players(address: &Address, answers: &Answers, signed_in: bool) -> Option<AnyV
         view! {
             <PageTabs label=t.s("leaderboard-scope-aria", "Leaderboard scope") tabs=tabs />
             <p class="ar-note">{t.s("leaderboard-subtitle", "Ranked by lifetime XP. Earn XP by posting, playing, studying, and more.")}</p>
-            {none.then(|| {
-                if current == "friends" {
-                    view! {
-                        {empty(t.s("leaderboard-empty-friends", "Follow some people to see how you stack up."))}
-                        <p>{link_button("/explore?q=&tab=top".to_owned(), t.s("leaderboard-find-people", "Find people"))}</p>
-                    }
-                    .into_any()
-                } else {
-                    empty(t.s("leaderboard-empty", "No ranked players yet.")).into_any()
-                }
+            {(none && current == "friends").then(|| view! {
+                <div class="ar-vacant-say">
+                    <p class="ar-big">{t.s("leaderboard-friends-open", "Your friends go here")}</p>
+                    <p>{t.s("leaderboard-empty-friends", "Follow some people to see how you stack up.")}</p>
+                    <div class="ar-acts">{onward("/explore?q=&tab=top", t.s("leaderboard-find-people", "Find people"))}</div>
+                </div>
             })}
-            <ol class="ar-ladder ar-ladder--all">{board.entries.iter().map(player).collect_view()}</ol>
+            {(none && current != "friends").then(|| view! {
+                <div class="ar-vacant-say">
+                    <p class="ar-big">{t.s("ladder-open", "First place is open")}</p>
+                    <p>{t.s("leaderboard-empty", "No ranked players yet.")}</p>
+                    <div class="ar-acts">
+                        {if signed_in {
+                            onward("/games", t.s("leaderboard-play", "Play a game")).into_any()
+                        } else {
+                            sign_in("/compete?tab=leaderboard").into_any()
+                        }}
+                    </div>
+                </div>
+            })}
+            <ol class="ar-ladder ar-ladder--all">
+                {board.entries.iter().map(player).collect_view()}
+                {open_places(board.entries.len() + 1)}
+            </ol>
             {near.map(|near| view! {
                 <section aria-labelledby="ar-near">
                     <h3 id="ar-near" class="ar-h">{t.s("leaderboard-near-you", "Around your rank")}</h3>
@@ -1203,9 +1369,10 @@ pub(super) fn wager_asks(address: &Address) -> Vec<String> {
 
 pub(super) fn wager_page(_: &Address, answers: &Answers) -> Option<Drawn> {
     let viewer = viewer();
-    // A member who shut themselves out sees React's notice, with the day it ends.
-    if viewer.risk_hidden {
-        return None;
+    if viewer.user.is_some() {
+        if let Some(until) = exclusion::until(answers, 1)? {
+            return excluded_match(until);
+        }
     }
     let t = use_t("c-wager");
     let found: Said<One> = answers.said(0)?;
@@ -1223,4 +1390,29 @@ pub(super) fn wager_page(_: &Address, answers: &Answers) -> Option<Drawn> {
         </div>
     })
     .map(|d| d.with_status(status))
+}
+
+pub(super) fn wager_member_asks(_: &Address) -> Vec<String> {
+    vec![exclusion::ASK.to_owned()]
+}
+
+/// `ExcludedWagerPage`: the frame, the way back to the arena, and the notice. The match is not drawn.
+fn excluded_match(until: Moment) -> Option<Drawn> {
+    let t = use_t("exclusion-hides");
+    let date = until.day(Day::Long);
+    let heading = t.with("excluded-title", "You excluded yourself from staking until {{date}}", &[("date", &date)]);
+    drawn(view! {
+        <div data-slot="site-main-column" class="ar-page w-full min-w-0 pb-dock">
+            <span hidden data-shell-margin="off" data-shell-wide=""></span>
+            <p><a class="ar-back" href="/compete">"← "{t.s("wager-back", "Back to compete")}</a></p>
+            {head(t.s("wager-title", "Wager Match").to_owned())}
+            <div class="ar-live ar-solo">
+                <div class="ar-empty" data-slot="empty-state">
+                    <p>{heading.into_owned()}</p>
+                    <p>{t.s("excluded-body", "Coin games are hidden from menus and search while it lasts. Nothing else on the site changed.")}</p>
+                    {link_button("/settings/privacy".to_owned(), t.s("excluded-settings", "Play limits"))}
+                </div>
+            </div>
+        </div>
+    })
 }

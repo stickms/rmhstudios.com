@@ -24,11 +24,26 @@ pub enum CardError {
     BackTooLong,
     ClozeTooLong,
     Cloze(ClozeError),
+    NoMasks,
+    TooManyMasks,
+    MaskLabel,
+    MaskOutside,
+    MaskSmall,
 }
 
 /// A card ready to be sent: its sides trimmed, or why it cannot be.
 pub fn validate(kind: &str, front: &str, back: &str) -> Result<(String, String), CardError> {
     let (front, back) = (front.trim(), back.trim());
+    // A prompt and a note, both optional; its masks are checked beside it (`deck_masks::check`).
+    if kind == "occlusion" {
+        if units(front) > SIDE_MAX {
+            return Err(CardError::FrontTooLong);
+        }
+        if units(back) > SIDE_MAX {
+            return Err(CardError::BackTooLong);
+        }
+        return Ok((front.to_owned(), back.to_owned()));
+    }
     if front.is_empty() {
         return Err(CardError::FrontRequired);
     }

@@ -3,13 +3,14 @@
 The site is moving from React to Rust, one section at a time (owner, 2026-12-28). `web-rs/` holds the result: a web
 server, and the pages drawn with [Leptos](https://leptos.dev). How to move a page: [the port](rust-port.md).
 
-| Crate                    | What it is                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `web-rs/crates/ui`       | The pages: shell, navigation, words, icons, and the islands in them. Leptos.                           |
-| `web-rs/crates/api`      | The endpoints that have moved from Node, and what they stand on ([moving one](rust-api.md)).           |
-| `web-rs/crates/server`   | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw.                  |
-| `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                            |
-| `web-rs/crates/crossing` | `rmh-crossing`, a service of its own: the UDP way between players ([hosted worlds](hosted-worlds.md)). |
+| Crate                    | What it is                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `web-rs/crates/ui`       | The pages: shell, navigation, words, icons, and the islands in them. Leptos.                                             |
+| `web-rs/crates/api`      | The endpoints that have moved from Node, and what they stand on ([moving one](rust-api.md)).                             |
+| `web-rs/crates/server`   | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw.                                    |
+| `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                                              |
+| `web-rs/crates/crossing` | `rmh-crossing`, a service of its own: the UDP way between players ([hosted worlds](hosted-worlds.md)).                   |
+| `web-rs/crates/live-hub` | `rmh-live`: calls, group calls and live rooms over Socket.IO, off until `LIVE_HUB_RS=1` ([server](../server/CLAUDE.md)). |
 
 ## How a request is answered
 
@@ -100,19 +101,14 @@ own "Nothing is at this address" page (`Documents::missing`) in its place.
 A page in `PAGES` leaves some requests to React on purpose. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 
-| Page                    | Left to React                                                                                                                                                              | Decided in         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `/admin/*`              | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                                                              | `pages/mod.rs`     |
-| `/spaces/:id`           | A site admin: moderating a room is there                                                                                                                                   | `pages/spaces.rs`  |
-| `/compete`              | A member who shut themselves out of money games, at `?tab=wagers`                                                                                                          | `compete.rs`       |
-| `/wager/:id`            | A member who shut themselves out of money games                                                                                                                            | `wager.rs`         |
-| `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                                                                                           | `trade.rs`         |
-| `/elections/*`          | Every page but `/elections/methodology`. On that page, any `?room=`: the Briefing Room opens over it                                                                       | `pages/elections/` |
-| `/library`              | An admin, `?add`, `?view=reading`                                                                                                                                          | `library.rs`       |
-| `/library/:slug`        | All of it until highlights, notes, listening and offline copies are in the Rust reader (`SHIPS`); after that `?p=` links                                                   | `library_book.rs`  |
-| `/library/albums/:id`   | An album that is not there or is empty, which React answers as not found                                                                                                   | `album.rs`         |
-| `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                           | `news_article.rs`  |
-| `/study/:deckId/edit`   | A reader who may not edit (React's 404), `?tool=` (the way to the mask editor and the sound recorder), and a deck that has a picture-occlusion card or a card with a sound | `deck.rs`          |
+| Page                    | Left to React                                                                                                 | Decided in        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `/admin/*`              | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES` | `pages/mod.rs`    |
+| `/spaces/:id`           | A site admin: moderating a room is there                                                                      | `pages/spaces.rs` |
+| `/compete`              | A member who shut themselves out of money games, at `?tab=wagers`                                             | `compete.rs`      |
+| `/wager/:id`            | A member who shut themselves out of money games                                                               | `wager.rs`        |
+| `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                              | `trade.rs`        |
+| `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)              | `news_article.rs` |
 
 `draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
 post): in a list such an item is left out or is a link to its own page, and a community with one is React's.
