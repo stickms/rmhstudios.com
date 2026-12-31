@@ -67,6 +67,6 @@
   "wait": "Next pixel in {{time}}",
   "zoom-in": "Zoom in",
   "zoom-out": "Zoom out",
-  "desk-no-events": "No canvas events yet.",
-  "replay-loading": "Loading the timelapse"
+  "replay-loading": "Loading the timelapse",
+  "desk-no-events": "No canvas events yet."
 }

@@ -18,6 +18,7 @@
  * (./globe/worker.ts). On a phone one element holds the light and the names, and the compositor moves that one: they cannot
  * part.
  */
+import { orFallback } from '@/lib/errors/settle';
 import { lerp as mix } from '@/lib/core/math';
 import { motionStill } from '@/lib/core/motion-still';
 import { VelocityTracker, classifyDockGesture, pullOpens, swipeStep, type DockGestureKind } from './gesture';
@@ -677,7 +678,7 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
     );
     return bringing;
   }
-  const near = () => void (desk.matches && !great && bring().catch(() => undefined));
+  const near = () => void (desk.matches && !great && orFallback(bring, null, { source: 'planet:great' }));
   function grow(): void {
     // It did not come: every place has a page too.
     bring().then(
@@ -1070,7 +1071,8 @@ export function mountPlanet(root: HTMLElement, from?: Hand): (over?: boolean) =>
   // A window that was drawn wider or narrower has the other globe.
   desk.addEventListener('change', watch, { signal: stop.signal });
   if (great) great.bind(stem);
-  else void bringing?.then((one) => stop.signal.aborted || one.bind(stem)).catch(() => undefined);
+  else if (bringing)
+    void orFallback(bringing, null, { source: 'planet:great' }).then((one) => stop.signal.aborted || one?.bind(stem));
   // The page came while the great globe was out: it goes home to this one.
   if (great?.out) great.arrive();
 

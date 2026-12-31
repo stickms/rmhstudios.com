@@ -82,7 +82,7 @@
 .dk-table :is(th,td)[data-num]{white-space:nowrap;text-align:end;font-variant-numeric:tabular-nums}
 /* A table scrolls in its box before a word in it is broken. */
 .dk-table td{max-width:32rem;overflow-wrap:break-word}
-.dk .dk-table code{overflow-wrap:normal;white-space:nowrap}
+.dk-table td:has(>code){max-width:none}.dk-rows:has(>li:not([hidden]))+.dk-nomatch{display:none}.dk .dk-table code{overflow-wrap:normal;white-space:nowrap}
 .dk-table .dk-who{white-space:nowrap}
 .dk-table .dk-who span{width:max-content;max-width:14rem}
 .dk-table tbody tr:hover{background:var(--site-bg-subtle)}
@@ -193,6 +193,8 @@ a.ad-title{display:inline-flex;align-items:center;min-height:44px}
 .dk-main .rq-flag input[type=number]{width:5.5rem}
 .rq-inline{display:grid;gap:.5rem;justify-items:start}
 .rq-macro{display:grid;gap:.5rem}
+.rq-macro:has(select[data-macro] option[value=""]:checked) [data-macro-delete],.rq-macro:has(textarea:placeholder-shown) details{display:none}
+details:not([open])>summary .rq-open,details[open]>summary .rq-shut{display:none}
 .rq-sanction{display:contents}
 .rq-sanction>summary{list-style:none;cursor:pointer}
 .rq-sanction[open]>form{flex:1 1 100%}
@@ -225,3 +227,12 @@ a.ad-title{display:inline-flex;align-items:center;min-height:44px}
 .dk-segments:has(select[name=segment] option[value=game]:not(:checked)) [data-segment=game]{display:none}
 .dk-segments:has(select[name=segment] option[value=locale]:not(:checked)) [data-segment=locale]{display:none}
 .dk-rows__what p{margin:0}
+.dk-kv>li>.dk-rows__what{flex-basis:8rem}
+.dk-record>.dk-head h2{font-size:1.75rem;overflow-wrap:anywhere;min-width:0}
+@container desk (max-width:640px){.dk-people thead{display:none}.dk-people :is(table,tbody){display:block}.dk-people tr{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding:.75rem;border-bottom:1px solid var(--site-border)}.dk-people .dk-table td{display:block;padding:0;border:0;max-width:100%}.dk-people .dk-table td:first-child,.dk-people .dk-table td:last-child{flex:1 0 100%;min-width:0}.dk-people td[data-label]::before{content:attr(data-label) " ";color:var(--site-text-muted)}.dk-people .dk-who{white-space:normal}}
+.dk .dk-rules code{white-space:normal;overflow-wrap:anywhere}
+.dk .dk-rules td{overflow-wrap:anywhere}
+.dk-rules td:nth-child(2){min-width:14rem}
+.dk-rules td:is(:first-child,:last-child){overflow-wrap:normal;white-space:nowrap;width:1%}
+@container desk (max-width:640px){.dk-rules thead{display:none}.dk-rules :is(table,tbody){display:block}.dk-rules tr{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;padding:.75rem;border-bottom:1px solid var(--site-border)}.dk-rules .dk-table td{display:block;padding:0;border:0;max-width:100%}.dk-rules .dk-table td:nth-child(2){flex:1 1 60%;min-width:0}.dk-rules .dk-table td:last-child{margin-inline-start:auto}}
+.dk-people,.dk-rules{min-width:0}

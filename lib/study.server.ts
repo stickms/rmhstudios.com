@@ -1,3 +1,4 @@
+import type { TestDeck } from '@/lib/study/tests.contract';
 import { refusalBody } from '@/lib/errors/codes';
 import { db } from '@/lib/db.server';
 import { documentTitles, hrefFor } from '@/lib/reading/highlights.server';
@@ -704,6 +705,17 @@ export async function getDeck(deckId: string, viewer: { id: string | null }): Pr
     dueCount,
     suspendedCount: suspendedBy.size,
     signedIn: !!viewer.id,
+  };
+}
+
+/** A deck as its practice test reads it: null when the viewer may not take one. */
+export async function getTestDeck(deckId: string, viewerId: string | null): Promise<TestDeck | null> {
+  const detail = await getDeck(deckId, { id: viewerId });
+  if (!detail || isInvitationOnly(detail)) return null;
+  return {
+    deck: { id: detail.deck.id, title: detail.deck.title },
+    cards: await getTestCards(deckId, viewerId),
+    signedIn: detail.signedIn,
   };
 }
 
