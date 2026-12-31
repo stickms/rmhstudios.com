@@ -19,6 +19,7 @@ mod context_notes;
 mod creations;
 mod creator;
 mod discovery;
+mod events;
 mod explore;
 mod follows;
 mod friendly;
@@ -68,6 +69,7 @@ pub fn all() -> Vec<Endpoint> {
         creations::endpoints(),
         creator::endpoints(),
         discovery::endpoints(),
+        events::endpoints(),
         explore::endpoints(),
         follows::endpoints(),
         friendly::endpoints(),
