@@ -2,5 +2,6 @@
   "ground": "#15130f",
   "ink": "#ede6d8",
   "fonts": ["neue-montreal-latin-400-normal", "neue-montreal-latin-500-normal"],
-  "most": 470
+  "most": 470,
+  "namespaces": ["errors"]
 }

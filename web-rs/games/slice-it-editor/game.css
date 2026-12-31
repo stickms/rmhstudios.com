@@ -1,0 +1,143 @@
+/* The React editor's own sheets, and Tailwind's classes as this crate's Rust names them. */
+@import 'tailwindcss' source(none);
+@import '../../../features/slice-it/ui/slice-it.css';
+@import '../../../features/slice-it/ui/slice-menu.css';
+@source './src/ui';
+
+/* What `app/globals` gives these classes on React's page. */
+@theme inline {
+  --font-sans: var(--site-font-body);
+  --font-mono: var(--site-font-mono);
+
+  --color-slice-bg: var(--slice-bg);
+  --color-slice-bg-alt: var(--slice-bg-alt);
+  --color-slice-text: var(--slice-text);
+  --color-slice-text-muted: var(--slice-text-muted);
+  --color-slice-shadow-dark: var(--slice-shadow-dark);
+  --color-slice-accent: var(--slice-accent);
+  --color-slice-primary: var(--slice-primary);
+
+  --color-site-bg: var(--site-bg);
+  --color-site-bg-subtle: var(--site-bg-subtle);
+  --color-site-surface: var(--site-surface);
+  --color-site-border: var(--site-border);
+  --color-site-text: var(--site-text);
+  --color-site-text-muted: var(--site-text-muted);
+  --color-site-accent: var(--site-accent);
+  --color-site-accent-fg: var(--site-accent-fg);
+  --color-site-danger: var(--site-danger);
+  --color-site-warning: var(--slice-warning);
+  --radius-site: var(--site-radius);
+
+  --default-transition-duration: 150ms;
+}
+
+@utility t-heading {
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility t-body {
+  font-size: 14px;
+  line-height: 1.45;
+}
+@utility t-label {
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--site-text-muted);
+}
+@utility t-meta {
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--site-text-muted);
+}
+
+/* The site's tokens, as the game's own surface has them: no theme of the site's reaches this page. */
+@layer base {
+  :root {
+    --site-bg: #0b1241;
+    --site-bg-subtle: #101a55;
+    --site-surface: #050921;
+    --site-border: rgba(240, 241, 246, 0.28);
+    --site-text: #f0f1f6;
+    --site-text-muted: #8f9ac9;
+    --site-accent: #2db3f0;
+    --site-accent-fg: #050921;
+    --site-danger: #f4509f;
+    --site-radius: 0px;
+    --site-control-radius: 0px;
+    --site-font-body: 'Archivo', system-ui, sans-serif;
+    --site-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    color-scheme: dark;
+  }
+  body {
+    font-family: var(--site-font-body);
+  }
+}
+
+.slice-theme :focus-visible {
+  outline: 2px solid var(--slice-primary);
+  outline-offset: 2px;
+}
+.slice-theme :is(button, a) {
+  touch-action: manipulation;
+  user-select: none;
+}
+
+/* The difficulty tabs (`app/globals/loader-print-access.css`), with the thumb on the chosen one. */
+[data-slot='liquid-tabs'] {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+[data-slot='liquid-tabs'] > * {
+  flex: 1 0 0%;
+}
+[data-tab-thumb] {
+  background: var(--tab-thumb-bg, var(--slice-primary));
+  border: 1px solid var(--tab-thumb-border, transparent);
+}
+[data-slot='liquid-tabs'] [data-tab-active='true'] {
+  color: var(--tab-thumb-ink, var(--slice-label));
+}
+
+/* A dialog's scrim (`app/styles/steel-surfaces.css`). */
+.glass-scrim {
+  background: color-mix(in srgb, var(--site-bg) 80%, transparent);
+}
+
+.editor-arrive {
+  animation: editor-fade 200ms ease-out;
+}
+@keyframes editor-fade {
+  from {
+    opacity: 0;
+  }
+}
+html[data-jelly-motion='still'] :is(.editor-arrive, .animate-spin) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor-arrive,
+  .animate-spin {
+    animation: none !important;
+  }
+}
+
+/* The heat row's readout of the bucket under the pointer or the keyboard. */
+[data-heat-row] > button > span {
+  display: none;
+}
+[data-heat-row] > button:is(:hover, :focus-visible) > span {
+  display: block;
+}
+
+select[data-slot='select'] option {
+  background: var(--site-surface);
+  color: var(--site-text);
+}

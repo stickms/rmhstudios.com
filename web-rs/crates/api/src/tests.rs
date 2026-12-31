@@ -47,9 +47,13 @@ async fn ask(app: &Arc<App>, endpoint: &Endpoint, headers: &[(&'static str, &str
     let (path, query) = ("/api/viewer".to_owned(), String::new());
     let body = Full::new(Bytes::from(body.to_owned()));
     let method = endpoint.method.clone();
-    answer(app.clone(), endpoint, Asked { method, path, query, params: Vec::new(), headers: headers.into(), body })
-        .await
-        .unwrap()
+    answer(
+        app.clone(),
+        endpoint,
+        Asked { method, path, query, params: Vec::new(), headers: headers.into(), body, inner: false },
+    )
+    .await
+    .unwrap()
 }
 
 fn said(reply: &Reply) -> (u16, &str) {
@@ -168,6 +172,32 @@ fn one_endpoint_can_be_turned_off() {
     assert_eq!(names(""), ["GET", "POST"]);
     assert_eq!(names("/api/viewer, POST /api/settings/alt-text"), ["GET"]);
     assert!(names("/api/settings/alt-text,").is_empty());
+    assert_eq!(names(" post  /api/settings/alt-text "), ["GET"]);
+    assert!(names("GET /api/settings/alt-text,/api/settings/alt-text").is_empty());
+    for wrong in ["/api/settings/alt-txt", "DELETE /api/settings/alt-text", "all"] {
+        assert!(switched(endpoints::all(), wrong).is_err(), "{wrong}");
+    }
+}
+
+#[test]
+fn a_switch_is_off_however_somebody_says_no() {
+    assert!(["0", " false ", "OFF", "No"].into_iter().all(says_no));
+    assert!(!["", "1", "true", "on", "yes"].into_iter().any(says_no));
+}
+
+#[tokio::test]
+async fn only_a_page_of_ours_asks_without_being_counted() {
+    let app = app();
+    let once = endpoint(Method::GET, "/api/viewer", async |_, ()| Ok(Json(1)));
+    let once = once.for_whom(Who::Unasked).limit(Limit::new("once", 1.0, 60_000));
+    let ask = async |inner| {
+        let (path, query) = ("/api/viewer".to_owned(), String::new());
+        let (params, headers, body) = (Vec::new(), HeaderMap::new().into(), Empty::<Bytes>::new());
+        let asked = Asked { method: Method::GET, path, query, params, headers, body, inner };
+        answer(app.clone(), &once, asked).await.unwrap().status.as_u16()
+    };
+    assert_eq!([ask(true).await, ask(true).await, ask(false).await, ask(false).await], [200, 200, 200, 429]);
+    assert_eq!(ask(true).await, 200);
 }
 
 #[test]
@@ -175,4 +205,16 @@ fn an_origin_is_written_as_a_browser_writes_it() {
     let of = |url: &str| origins(&[Some(url.to_owned())]).pop().unwrap();
     assert_eq!(of("https://Rmh.Example:443/path"), "https://rmh.example");
     assert_eq!(of("http://127.0.0.1:7431"), "http://127.0.0.1:7431");
+}
+
+async fn panics(_: Ctx, _: ()) -> Result<Json<()>, Fail> {
+    panic!("on purpose")
+}
+
+#[tokio::test]
+async fn a_panic_is_a_failure_so_that_a_claimed_key_is_given_back() {
+    let app = app();
+    let endpoint = endpoint(Method::GET, "/api/viewer", panics).for_whom(Who::Unasked);
+    let reply = ask(&app, &endpoint, &[], "").await;
+    assert_eq!(said(&reply), (500, r#"{"error":"Internal Server Error"}"#));
 }

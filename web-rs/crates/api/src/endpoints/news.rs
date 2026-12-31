@@ -4,15 +4,16 @@ use http::Method;
 use serde::{Deserialize, Serialize};
 use tokio_postgres::Row;
 
+use super::reading::{Term, glossary};
 use crate::cache::Keep;
 use crate::db::{Arg, Sql};
-use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, LIVE_LIST, Who, endpoint};
+use crate::endpoint::{Cached, Ctx, Endpoint, Given, Input, Invalid, LIVE_LIST, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, Cut};
-use crate::limit::READ;
+use crate::limit::{READ, WRITE};
 use crate::reply::{Json, Reply};
 
-const CATEGORIES: [&str; 12] = [
+pub(super) const CATEGORIES: [&str; 12] = [
     "World",
     "Politics",
     "Business",
@@ -30,10 +31,19 @@ const PAGE_SIZE: i64 = 30;
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
+        endpoint(Method::GET, "/api/release-notes", release_notes)
+            .for_whom(Who::Unasked)
+            .limit(READ)
+            .cached(Cached::public(60).shared(300).stale(600))
+            .not_micro(),
+        endpoint(Method::GET, "/api/news/stories/$slug/follow", story_followed).limit(READ),
+        endpoint(Method::PUT, "/api/news/stories/$slug/follow", follow_story).limit(WRITE),
+        endpoint(Method::DELETE, "/api/news/stories/$slug/follow", unfollow_story).limit(WRITE),
         endpoint(Method::GET, "/api/news/front", front).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
         endpoint(Method::GET, "/api/news/article/$slug", article).for_whom(Who::Anybody).limit(READ).not_micro(),
         endpoint(Method::GET, "/api/news/stories", stories).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
         endpoint(Method::GET, "/api/news/stories/$slug", story).for_whom(Who::Unasked).limit(READ).cached(LIVE_LIST),
+        endpoint(Method::GET, "/api/news/discussion", discussed).for_whom(Who::Anybody).limit(READ).not_micro(),
     ]
 }
 
@@ -135,10 +145,16 @@ async fn find(ctx: &Ctx, search: &Search) -> Result<Found, Fail> {
     Ok(Found { items, total })
 }
 
-/// What a wire article's page draws (`NewsArticlePage`).
+/// What an article's page draws (`NewsArticlePage`).
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Article {
+    origin: String,
+    /// The story and the words it explains. Empty for an article off the wire.
+    content: String,
+    glossary: Vec<Term>,
+    source_title: String,
+    date: String,
     title: String,
     description: String,
     category: String,
@@ -150,8 +166,6 @@ struct Article {
     story: Option<Part>,
     related: Vec<Headline>,
     discussion: Discussion,
-    /// The page has an ad to draw.
-    ads: bool,
 }
 
 /// The story an article is part of.
@@ -183,10 +197,11 @@ struct Summary {
 impl Summary {
     /// `parseStoredSummary`. None for text that is no summary, and for `''`, which says there was nothing to sum up.
     fn read(stored: &str) -> Result<Option<Summary>, Fail> {
-        let Some(stored) = js::Json::parse(stored.as_bytes()) else {
-            // Half a character, `\ud83d`, is JSON that only JavaScript reads.
-            return if stored.contains("\\ud") { Err(Fail::Node) } else { Ok(None) };
-        };
+        // Half a character, `\ud83d`, goes out of Node as it came.
+        if stored.contains("\\ud") {
+            return Err(Fail::Node);
+        }
+        let Some(stored) = js::Json::parse(stored.as_bytes()) else { return Ok(None) };
         let (tldr, points) = (stored.get("tldr"), stored.get("points"));
         let (Some(tldr), Some(points)) = (tldr.and_then(js::Json::as_str), points.and_then(js::Json::as_array)) else {
             return Ok(None);
@@ -202,28 +217,37 @@ impl Summary {
     }
 }
 
-/// A published article off the wire. An editorial one, and an admin's look at one that is not published, are React's to
-/// draw, and not found here.
+/// A published article. One that is not is an admin's to look at, and nobody else hears that it is there.
 async fn article(ctx: Ctx, (): ()) -> Result<Json<Article>, Fail> {
     let slug = ctx.param("slug");
-    let sql = r#"select title, description, category, image, "sourceUrl", "sourcePublisher", "publishedAt", summary, "postId"
-        from news_article where slug = $1 and status = 'PUBLISHED' and origin = 'WIRE'"#;
-    let row = ctx.db.one("newsArticle.page", sql, &[&slug]).await?;
+    let sql = r#"select title, description, category, image, "sourceUrl", "sourcePublisher", "publishedAt", summary, "postId",
+            origin::text, content, "sourceTitle", date
+        from news_article where slug = $1 and (status = 'PUBLISHED' or $2)"#;
+    let row = ctx.db.one("newsArticle.page", sql, &[&slug, &ctx.is_admin()]).await?;
     let row = row.ok_or_else(|| Reply::error(404, "Not found"))?;
     let (category, summary): (String, Option<String>) = (row.try_get(2)?, row.try_get(7)?);
     let part = r#"select s.slug, s.title, (select count(*) from news_story_article o where o."storyId" = s.id)
         from news_story_article l join news_story s on s.id = l."storyId" where l."articleSlug" = $1"#;
     let related = r#"select slug, title, description, category, image, "sourcePublisher", "publishedAt" from news_article
         where status = 'PUBLISHED' and category = $1 and slug <> $2 order by "publishedAt" desc, id desc limit 5"#;
+    let origin: String = row.try_get(9)?;
+    let is_written = origin != "WIRE";
+    let glossary = async { if is_written { glossary(&ctx).await } else { Ok(Vec::new()) } };
     let args: [&dyn Arg; 2] = [&category, &slug];
-    let (part, related, discussion) = tokio::try_join!(
+    let (part, related, discussion, glossary) = tokio::try_join!(
         ctx.db.one("newsStory.ofArticle", part, &args[1..]),
         ctx.read.all("newsArticle.related", related, &args),
         discussion(&ctx, row.try_get(8)?),
+        glossary,
     )?;
     let part =
         part.map(|row| Ok::<_, Fail>(Part { slug: row.try_get(0)?, title: row.try_get(1)?, count: row.try_get(2)? }));
     Ok(Json(Article {
+        origin,
+        content: if is_written { row.try_get(10)? } else { String::new() },
+        glossary,
+        source_title: row.try_get(11)?,
+        date: row.try_get(12)?,
         title: row.try_get(0)?,
         description: row.try_get(1)?,
         category,
@@ -235,7 +259,6 @@ async fn article(ctx: Ctx, (): ()) -> Result<Json<Article>, Fail> {
         story: part.transpose()?,
         related: related.iter().map(Headline::read).collect::<Result<_, _>>()?,
         discussion,
-        ads: ctx.build.article_ads,
     }))
 }
 
@@ -378,4 +401,119 @@ async fn story(ctx: Ctx, (): ()) -> Result<Json<StoryPage>, Fail> {
         articles: articles.collect::<Result<_, Fail>>()?,
         card: format!("/api/og/story/{}?v={}", js::encode_component(slug), ctx.build.story_card),
     }))
+}
+
+#[derive(Serialize)]
+struct Notes {
+    notes: Vec<Note>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Note {
+    id: String,
+    version: String,
+    title: String,
+    body: String,
+    published_at: Option<crate::js::At>,
+    created_at: crate::js::At,
+}
+
+async fn release_notes(ctx: Ctx, (): ()) -> Result<Json<Notes>, Fail> {
+    let sql = r#"select id, version, title, body, "publishedAt", "createdAt" from release_note
+        where "publishedAt" is not null order by "publishedAt" desc, id limit 50"#;
+    let rows = ctx.db.all("releaseNote.published", sql, &[]).await?;
+    let note = |row: &tokio_postgres::Row| {
+        Ok::<_, Fail>(Note {
+            id: row.try_get(0)?,
+            version: row.try_get(1)?,
+            title: row.try_get(2)?,
+            body: row.try_get(3)?,
+            published_at: row.try_get(4)?,
+            created_at: row.try_get(5)?,
+        })
+    };
+    Ok(Json(Notes { notes: rows.iter().map(note).collect::<Result<_, _>>()? }))
+}
+
+#[derive(Serialize)]
+struct StoryFollow {
+    following: bool,
+}
+
+/// By the story's own follow, or by the older subscription to it.
+async fn story_followed(ctx: Ctx, (): ()) -> Result<Json<StoryFollow>, Fail> {
+    let sql = r#"select exists (select 1 from news_story_follow f join news_story s on s.id = f."storyId"
+            where f."userId" = $1 and s.slug = $2)
+        or exists (select 1 from reading_subscription where "userId" = $1 and kind = 'news_story' and target = $2)"#;
+    let row = ctx.db.one("newsStoryFollow.has", sql, &[&ctx.me()?.id, &ctx.param("slug")]).await?;
+    Ok(Json(StoryFollow { following: row.map_or(Ok(false), |row| row.try_get(0))? }))
+}
+
+/// `NEWS_STORY_FOLLOW_LIMIT`.
+const MOST_STORIES: i64 = 200;
+
+#[derive(Serialize)]
+struct StoryLimit {
+    error: &'static str,
+    code: &'static str,
+    max: i64,
+}
+
+async fn follow_story(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let sql = "select id from news_story where slug = $1";
+    let Some(story) = ctx.db.one("newsStory.bySlug", sql, &[&ctx.param("slug")]).await? else {
+        return Ok(Reply::code(404, "NOT_FOUND", "That doesn't exist (or was removed)"));
+    };
+    let story: String = story.try_get(0)?;
+    let tx = ctx.db.begin().await?;
+    let lock = "select pg_advisory_xact_lock(hashtext($1))::text";
+    tx.all("newsStoryFollow.lock", lock, &[&format!("news-story-follows:{me}")]).await?;
+    let sql = r#"select 1 from news_story_follow where "storyId" = $1 and "userId" = $2"#;
+    if tx.one("newsStoryFollow.one", sql, &[&story, me]).await?.is_none() {
+        let sql = r#"select count(*) from news_story_follow where "userId" = $1"#;
+        let count = tx.one("newsStoryFollow.count", sql, &[me]).await?;
+        if count.map_or(Ok(0), |row| row.try_get::<_, i64>(0))? >= MOST_STORIES {
+            let body = StoryLimit {
+                error: "You can follow up to 200 stories. Unfollow one first",
+                code: "NEWS_STORY_FOLLOW_LIMIT",
+                max: MOST_STORIES,
+            };
+            return Ok(Reply::json(&body)?.status(http::StatusCode::CONFLICT));
+        }
+        let sql = r#"insert into news_story_follow ("storyId", "userId") values ($1, $2) returning "storyId""#;
+        tx.must("newsStoryFollow.create", sql, &[&story, me]).await?;
+    }
+    tx.commit().await?;
+    Reply::json(&StoryFollow { following: true })
+}
+
+/// The follow and the older subscription are one switch to the member, so both go.
+async fn unfollow_story(ctx: Ctx, (): ()) -> Result<Json<StoryFollow>, Fail> {
+    let (me, slug) = (&ctx.me()?.id, ctx.param("slug"));
+    let sql = r#"delete from news_story_follow f using news_story s
+        where s.id = f."storyId" and f."userId" = $1 and s.slug = $2 returning f."storyId""#;
+    ctx.db.all("newsStoryFollow.delete", sql, &[me, &slug]).await?;
+    let sql = r#"delete from reading_subscription where "userId" = $1 and kind = 'news_story' and target = $2
+        returning id"#;
+    ctx.db.all("readingSubscription.deleteStory", sql, &[me, &slug]).await?;
+    Ok(Json(StoryFollow { following: false }))
+}
+
+struct About(String);
+
+impl Input for About {
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(About(given.query.text("slug", 1..=200)?.ok_or(Invalid::Query)?.to_owned()))
+    }
+}
+
+/// An article's comments and reposts. Making the post they hang under is Node's.
+async fn discussed(ctx: Ctx, About(slug): About) -> Result<Reply, Fail> {
+    let sql = r#"select "postId" from news_article where slug = $1 and status::text = 'PUBLISHED'"#;
+    let Some(row) = ctx.db.one("newsArticle.postId", sql, &[&slug]).await? else {
+        return Ok(Reply::error(404, "Not found"));
+    };
+    Reply::json(&discussion(&ctx, row.try_get(0)?).await?)
 }

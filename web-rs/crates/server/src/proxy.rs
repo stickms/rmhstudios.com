@@ -87,7 +87,7 @@ impl Upstream {
     /// `GET path` for the reader who sent `reader`: from Rust in this process if it has the endpoint, else from Node.
     /// None if there was no whole answer.
     pub async fn get(&self, path: &str, reader: &HeaderMap) -> Option<Answer> {
-        // What the session and the rate limit read: the cookie, and the address Apache wrote down.
+        // What the session and the rate limit read: the cookie, and the address Apache or Cloudflare wrote down.
         let mut headers = HeaderMap::new();
         for name in
             ["cookie", "host", "user-agent", "x-forwarded-for", "x-forwarded-proto", "cf-connecting-ip", "x-real-ip"]

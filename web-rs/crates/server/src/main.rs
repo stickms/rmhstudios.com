@@ -136,6 +136,9 @@ impl Site {
         if page.visitors_only && visitor.session {
             return None;
         }
+        if visitor.plain && matches!(page.path, "/login" | "/reset-password" | "/oauth/consent" | "/account/connect") {
+            return None;
+        }
         // A page that loads no script is the same either way.
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());
@@ -342,7 +345,10 @@ async fn serve(listener: TcpListener, site: Arc<Site>, stop: impl Future<Output 
     let connections = GracefulShutdown::new();
     // An idle connection is Apache's to close. If this side closed it, Apache could be sending on it at that instant,
     // and the visitor would get an error page (server/nitro/keepalive.ts).
-    let server = hyper::server::conn::http1::Builder::new();
+    // So it waits longer than Node's 75 s. This also ends whoever sends a request's head a letter at a time. Never a
+    // timer without the time: hyper's own is 30 s, and would close idle connections before Apache does.
+    let mut server = hyper::server::conn::http1::Builder::new();
+    server.timer(hyper_util::rt::TokioTimer::new()).header_read_timeout(Duration::from_secs(80));
     tokio::pin!(stop);
     loop {
         let stream = tokio::select! {
@@ -368,7 +374,12 @@ async fn serve(listener: TcpListener, site: Arc<Site>, stop: impl Future<Output 
         tokio::spawn(async move { drop(connection.await) });
     }
     drop(listener);
-    if tokio::time::timeout(SHUTDOWN_GRACE, connections.shutdown()).await.is_err() {
+    // A write whose reader has left goes on without a connection, and is waited for too.
+    let ended = async {
+        connections.shutdown().await;
+        site_api::settled().await;
+    };
+    if tokio::time::timeout(SHUTDOWN_GRACE, ended).await.is_err() {
         eprintln!("[rmh-web] still answering after {} s, stopping anyway", SHUTDOWN_GRACE.as_secs());
     }
 }
@@ -409,7 +420,7 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let site = Site {
         documents: Documents::new(bridge, Some(client.entry.clone())).with_games(games),
         client: Some(client),
-        members: !std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "0"),
+        members: !site_api::is_off("WEB_RS_MEMBERS"),
         asks: Asks::new(app.clone()),
         app,
     };

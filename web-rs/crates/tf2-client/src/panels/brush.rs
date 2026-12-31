@@ -27,13 +27,16 @@ impl Layer {
     }
 }
 
+/// What it paints, for the place of its panel.
+pub type Paint<'a> = Box<dyn Fn(Rect, &Brush) -> Vec<Layer> + 'a>;
+
 /// Over a panel and all that is in it, and cut off at its edges.
 pub struct Drawing<'a> {
     /// All that it reads. It is drawn again when this is another.
     pub key: String,
     /// The panel in it, in small letters, that it goes under instead.
     pub under: Option<&'static str>,
-    pub layers: Box<dyn Fn(Rect, &Brush) -> Vec<Layer> + 'a>,
+    pub layers: Paint<'a>,
 }
 
 pub const TAN: Rgba = color(235, 226, 202);

@@ -13,7 +13,9 @@ use web_sys::{
 
 use super::audio::Audio;
 use super::dom::{now, window};
-use crate::tape::{Command, Music, Observation, OutputClock, OutputTimestamp, Track, Transport, normalisation};
+use crate::tape::{
+    Command, Music, Observation, OutputClock, OutputTimestamp, Samples, Track, Transport, normalisation,
+};
 
 #[derive(Default)]
 struct Inner {
@@ -278,6 +280,14 @@ impl Tape {
             heard_ms: inner.clock.perf_time_heard(time).unwrap_or(perf),
             latency_ms: (latency(&context) * 1000.0).round(),
         }
+    }
+
+    /// The loaded track's samples. None where a channel cannot be read.
+    pub fn samples(&self) -> Option<Samples> {
+        let buffer = self.inner.borrow().buffer.clone()?;
+        let channels: Option<Vec<Vec<f32>>> =
+            (0..buffer.number_of_channels()).map(|c| buffer.get_channel_data(c).ok()).collect();
+        Some(Samples { rate: f64::from(buffer.sample_rate()), channels: channels? })
     }
 
     /// The loudness of each frequency band of the track now, 0 to 255, into `into`. False where there is none.

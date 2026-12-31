@@ -14,9 +14,11 @@ mod admin_publish;
 mod admin_queues;
 pub mod ago;
 mod ahead;
+mod album;
 mod altimeter;
 pub mod api;
 mod appearance;
+mod arcade;
 mod arena;
 mod arrange;
 pub mod avatar;
@@ -52,6 +54,7 @@ mod door_crop;
 mod door_passkey;
 mod door_setup;
 mod drawer;
+mod elections;
 mod emoji;
 pub mod emoji_table;
 mod explore;
@@ -118,6 +121,7 @@ mod profile_settings;
 mod profile_show;
 mod profile_showcase;
 mod profile_voice;
+mod reader;
 mod reading;
 mod referral;
 mod report;
@@ -249,8 +253,25 @@ pub fn attach() {
     if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them.
-    when_idle(|| fetch(lazy::overlays()));
+    // For when nothing else is going on; a page is whole without them. Nothing opens over a way in: a dialog would take
+    // the focus from a password half typed, and a language picked there loads the page again without the link's token.
+    // React opens none of them on /arcade either, which is no page of the site shell.
+    if document().query_selector(".sd-stage, [data-arcade]").is_ok_and(|found| found.is_none()) {
+        when_idle(|| fetch(lazy::overlays()));
+    }
+}
+
+/// As `withoutCode` in `crates/client/pages.js`.
+fn door_lost() {
+    let page = document().unchecked_into::<web_sys::HtmlDocument>();
+    let told = || page.cookie().is_ok_and(|cookies| cookies.contains("rmh-react=1"));
+    let door = page.query_selector(".sd-stage").is_ok_and(|door| door.is_some());
+    if door && !told() {
+        let _ = page.set_cookie("rmh-react=1; path=/; max-age=120; samesite=lax");
+        if told() {
+            let _ = window().location().reload();
+        }
+    }
 }
 
 /// The right-hand column fills itself where the window is wide enough to show it.
@@ -273,6 +294,12 @@ fn margin_column() {
 fn parts() {
     let page = document();
     let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
+    if has("[data-album-viewer]") {
+        fetch(lazy::album());
+    }
+    if has("[data-reader]") {
+        fetch(lazy::reader());
+    }
     if has("[data-desk]") {
         fetch(lazy::admin());
     }
@@ -294,6 +321,9 @@ fn parts() {
     if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
         fetch(lazy::reading());
     }
+    if has(".el-root[data-el]") {
+        fetch(lazy::elections());
+    }
     if has("[data-gift]") {
         fetch(lazy::gifting());
     }
@@ -308,6 +338,9 @@ fn parts() {
     }
     if has(".mq-page") {
         fetch(lazy::games());
+    }
+    if has("[data-arcade]") {
+        fetch(lazy::arcade());
     }
     if has("[data-community-page]") {
         fetch(lazy::community());
@@ -446,7 +479,14 @@ fn parts() {
         fetch(lazy::time());
     }
     if has("[data-stage]") {
-        fetch(lazy::door());
+        fetch(async {
+            let part = lazy::door().await;
+            // Without this part the page is shut: loaded again, it asks for everything again, and React has it.
+            if part.is_err() {
+                door_lost();
+            }
+            part
+        });
     }
     if has("[data-study]") {
         fetch(lazy::study());

@@ -84,7 +84,7 @@ pub async fn list() -> Vec<Summary> {
     let Some(all) = ask(Store::Drafts, false, |store| store.get_all().ok()).await else { return Vec::new() };
     let Ok(all) = all.dyn_into::<Array>() else { return Vec::new() };
     let mut kept: Vec<Summary> = all.iter().filter_map(|draft| summary(&draft)).collect();
-    kept.sort_by(newest_first);
+    kit::js::sort_by(&mut kept, newest_first);
     kept
 }
 

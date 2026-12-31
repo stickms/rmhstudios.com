@@ -10,7 +10,6 @@ use serde::Serialize;
 use tokio_postgres::Row;
 
 use crate::App;
-use crate::cache::Keep;
 use crate::db::Arg;
 use crate::endpoint::{Ctx, Endpoint, Who, endpoint};
 use crate::fail::Fail;
@@ -141,7 +140,7 @@ fn chapter(entry: &js::Json) -> Option<Chapter> {
 }
 
 /// `String(value)`.
-fn string(value: &js::Json) -> String {
+pub(super) fn string(value: &js::Json) -> String {
     match value {
         js::Json::Null => "null".to_owned(),
         js::Json::String(text) => text.clone(),
@@ -157,7 +156,7 @@ fn string(value: &js::Json) -> String {
 }
 
 /// `Number(value)`.
-fn number(value: &js::Json) -> f64 {
+pub(super) fn number(value: &js::Json) -> f64 {
     match value {
         js::Json::Number(value) => *value,
         js::Json::Null => 0.0,
@@ -177,7 +176,7 @@ struct Log {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Collection {
+pub(super) struct Collection {
     id: String,
     slug: String,
     title: String,
@@ -238,7 +237,7 @@ pub(super) struct Unfinished {
 }
 
 #[derive(Serialize)]
-struct Goal {
+pub(super) struct Goal {
     year: i32,
     unit: String,
     target: i32,
@@ -250,7 +249,7 @@ struct Goal {
 async fn front(ctx: Ctx, (): ()) -> Result<Json<Front>, Fail> {
     let viewer = ctx.member().map(|user| user.id.as_str());
     let (books, posts, collections, albums, playlists, reading) = tokio::try_join!(
-        books(&ctx),
+        books(&ctx, ctx.is_admin()),
         logs(&ctx),
         collections(&ctx, viewer),
         albums(&ctx),
@@ -270,11 +269,16 @@ async fn front(ctx: Ctx, (): ()) -> Result<Json<Front>, Fail> {
     Ok(Json(Front { books, posts, collections, albums, playlists, reading }))
 }
 
-async fn books(app: &App) -> Result<Vec<Book>, Fail> {
+/// The shelf. An admin manages the hidden books too, and is given them with their chapters.
+async fn books(app: &App, all: bool) -> Result<Vec<Book>, Fail> {
     // By the shelf's own order, then by title.
-    let sql =
-        format!(r#"select {BOOK} from {BOOKS} order by d.position, d.title collate "en-x-icu", d."createdAt" desc"#);
-    app.db.all("libraryDocument.shelf", &sql, &[]).await?.iter().map(|row| Book::read(row, None)).collect()
+    let sql = format!(
+        r#"select {BOOK}, case when $1 then d.toc end, d.hidden
+        from library_document d left join "user" u on u.id = d."uploadedByUserId" where not d.hidden or $1
+        order by d.position, d.title collate "en-x-icu", d."createdAt" desc"#
+    );
+    let read = |row: &Row| Ok(Book { hidden: row.try_get(15)?, ..Book::read(row, row.try_get(14)?)? });
+    app.db.all("libraryDocument.shelf", &sql, &[&all]).await?.iter().map(read).collect()
 }
 
 async fn logs(app: &App) -> Result<Vec<Log>, Fail> {
@@ -292,7 +296,7 @@ async fn logs(app: &App) -> Result<Vec<Log>, Fail> {
     app.db.all("blogPost.list", sql, &[&At::now()]).await?.iter().map(log).collect()
 }
 
-async fn collections(ctx: &Ctx, viewer: Option<&str>) -> Result<Vec<Collection>, Fail> {
+pub(super) async fn collections(ctx: &Ctx, viewer: Option<&str>) -> Result<Vec<Collection>, Fail> {
     let sql = r#"select c.id, c.slug, c.title, c.description, c.official, coalesce(c."coverKey", '') <> '',
             c."ownerUserId", u.id is not null, u.handle, u.name,
             array(select i."bookSlug" from library_collection_item i where i."collectionId" = c.id order by i.position)
@@ -389,7 +393,7 @@ async fn playlists(app: &App, viewer: &str) -> Result<Vec<Playlist>, Fail> {
     app.db.all("playlist.own", sql, &[&viewer]).await?.iter().map(playlist).collect()
 }
 
-async fn goal(app: &App, viewer: &str, year: i64) -> Result<Option<Goal>, Fail> {
+pub(super) async fn goal(app: &App, viewer: &str, year: i64) -> Result<Option<Goal>, Fail> {
     let sql = r#"select g.year, g.unit::text, g.target, count(e.id), coalesce(sum(e.pages), 0)
         from reading_goal g left join reading_shelf_entry e on e."userId" = g."userId" and e.shelf = 'read'
             and e."finishedAt" >= $3 and e."finishedAt" < $4
@@ -534,13 +538,13 @@ enum Detail {
 /// The member's own shelves of games and what their friends play. Nothing for somebody who is not signed in.
 async fn games(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let member = match ctx.member() {
-        Some(user) => Some(shelves(&ctx, &user.id).await?),
+        Some(user) => Some(shelves(&ctx.app, &user.id).await?),
         None => None,
     };
     Ok(Reply::json(&GamesFront { member })?.header(header::CACHE_CONTROL, "private, no-store"))
 }
 
-async fn shelves(app: &App, me: &str) -> Result<Shelves, Fail> {
+async fn shelves(app: &Arc<App>, me: &str) -> Result<Shelves, Fail> {
     let args: [&dyn Arg; 1] = [&me];
     let recent = r#"select "gameId" from game_playtime where "userId" = $1
         order by "lastPlayedAt" desc, "gameId" limit 10"#;
@@ -560,13 +564,14 @@ async fn shelves(app: &App, me: &str) -> Result<Shelves, Fail> {
     };
     // The page does not wait for them: without them it asks again.
     let friends = async {
-        match tokio::time::timeout(Duration::from_millis(150), friends(app, me)).await {
-            Ok(Ok(friends)) => Ok(Some(friends)),
-            Ok(Err(error)) => {
+        let (app, me) = (app.clone(), me.to_owned());
+        match crate::in_time(Duration::from_millis(150), async move { friends(&app, &me).await }).await {
+            Some(Ok(friends)) => Ok(Some(friends)),
+            Some(Err(error)) => {
                 eprintln!("[api] friends in games: {error:?}");
                 Ok(None)
             }
-            Err(_) => Ok(None),
+            None => Ok(None),
         }
     };
     let (recent, collections, playtime, friends, trades) = tokio::try_join!(
@@ -592,32 +597,6 @@ async fn shelves(app: &App, me: &str) -> Result<Shelves, Fail> {
         friends,
         pending_trades: trades.map_or(Ok(0), |row| row.try_get(0))?,
     })
-}
-
-/// `leaderboardHiddenUserIds`: who is on no board, by choice or because their account is closed.
-async fn off_the_boards(app: &App) -> Result<Arc<Vec<String>>, Fail> {
-    let load = async || {
-        let chosen = r#"select "userId" from user_profile where "hideFromLeaderboards" order by id limit 5000"#;
-        let closed = r#"select id from "user" where "bannedUntil" > $1 or "deletionScheduledAt" is not null
-            order by id limit 5000"#;
-        let now = At::now();
-        let args: [&dyn Arg; 1] = [&now];
-        let (chosen, closed) = tokio::try_join!(
-            app.db.all("userProfile.offBoards", chosen, &[]),
-            app.db.all("user.offBoards", closed, &args),
-        )?;
-        let mut seen = HashSet::new();
-        let mut ids = Vec::new();
-        for row in chosen.iter().chain(&closed) {
-            let id: String = row.try_get(0)?;
-            if seen.insert(id.clone()) {
-                ids.push(id);
-            }
-        }
-        ids.truncate(5000);
-        Ok(ids)
-    };
-    app.cache.get("leaderboard:hidden-users", Keep::ms(60_000).here(), load).await
 }
 
 /// Somebody they follow, and whether what they play may be seen.
@@ -659,7 +638,7 @@ async fn friends(app: &App, me: &str) -> Result<Friends, Fail> {
     }
     let ids: Vec<String> = people.keys().cloned().collect();
     // Who is on no board shows nothing that would be on one.
-    let hidden = off_the_boards(app).await?;
+    let hidden = crate::visible::hidden_from_boards(app).await?;
     let on_boards: Vec<String> = ids.iter().filter(|id| !hidden.contains(id)).cloned().collect();
     let (since, played_since) = (now.plus(-14 * DAY), now.plus(-7 * DAY));
     let achievements = r#"select "userId", "achievementId", "unlockedAt" from user_achievement
@@ -772,15 +751,15 @@ struct Subscriptions {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Subscription {
-    id: String,
-    kind: String,
-    target: String,
+pub(super) struct Subscription {
+    pub(super) id: String,
+    pub(super) kind: String,
+    pub(super) target: String,
     /// Of a story of the news, while there is one.
-    title: Option<String>,
-    in_app: bool,
-    email: bool,
-    created_at: At,
+    pub(super) title: Option<String>,
+    pub(super) in_app: bool,
+    pub(super) email: bool,
+    pub(super) created_at: At,
 }
 
 /// What they want to hear of when there is more to read.

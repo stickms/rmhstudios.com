@@ -1,8 +1,9 @@
-//! Hosting a match between peers from this page. The listen server runs it with the host as its local player; this opens
-//! it to others: the room is announced at the hub, somebody the hub vouches for asks to join, gets a direct path to here
-//! (or the hub's relay, when there is none), and plays over a link that [`Session`] looks after.
+//! Hosting a match between peers from this page. The listen server runs it with the host as its local player; this
+//! opens it to others: the room is announced at the hub, somebody the hub vouches for asks to join, gets a direct path
+//! to here (or the hub's relay, when there is none), and plays over a link that [`Session`] looks after.
 //!
-//! The clock is the listen server's worker's ([`Host::upkeep`]), which keeps its pace while the page is in the background.
+//! The clock is the listen server's worker's ([`Host::upkeep`]), which keeps its pace while the page is in the
+//! background.
 //!
 //! The room can move. The best placed member is named to the hub as the successor and is sent every checkpoint of the
 //! match. When the host leaves, the match goes on there. A host can start that way too ([`Host::start_promoted`]): the
@@ -251,8 +252,8 @@ impl Host {
         }
     }
 
-    /// Hands the match to a member: it is sent a fresh checkpoint, and this host leaves. [`Out::Transferred`] says how it
-    /// went.
+    /// Hands the match to a member: it is sent a fresh checkpoint, and this host leaves. [`Out::Transferred`] says how
+    /// it went.
     pub fn transfer(&mut self, player: i32, now: f64, out: &mut Vec<Out>) {
         let Some(seat) = self.seats().into_iter().find(|s| s.player_id == player && s.can_take_over()) else {
             out.push(Out::Transferred(false));
@@ -535,9 +536,11 @@ impl Host {
         let Some(session) = &mut self.session else { return };
         let link = session.connect(&peer.id, path, now);
         peer.link = Some(link);
-        for channel in [Channel::Unreliable, Channel::Reliable] {
-            let early = self.peers.get_mut(at).and_then(|p| p.direct.as_mut()).map(|d| d.take_early(channel));
-            for data in early.unwrap_or_default() {
+        // Taken at once: what comes out of it may end this link, and its member is gone from the list then.
+        let mut early = |channel| peer.direct.as_mut().map(|d| d.take_early(channel)).unwrap_or_default();
+        let early = [Channel::Unreliable, Channel::Reliable].map(|channel| (channel, early(channel)));
+        for (channel, messages) in early {
+            for data in messages {
                 self.with_session(now, out, |session, said| session.received(link, channel, &data, now, said));
             }
         }

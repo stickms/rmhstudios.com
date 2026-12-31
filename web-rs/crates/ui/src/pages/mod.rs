@@ -2,8 +2,10 @@
 
 mod admin;
 mod ai_practices;
+mod album;
 mod analytics;
 mod announcement_related;
+mod arcade;
 mod arena;
 mod blog;
 mod build_issues;
@@ -33,6 +35,7 @@ mod developer_explorer;
 mod developer_webhooks;
 mod door;
 mod drafts;
+mod elections;
 mod explore;
 mod explore_map;
 mod feeds;
@@ -56,6 +59,7 @@ mod jams;
 mod ledger;
 mod legal;
 mod library;
+mod library_book;
 mod library_playlist;
 mod library_reading;
 mod library_time;
@@ -160,6 +164,53 @@ use crate::viewer::{Scripted, Viewer};
 pub struct Year(pub i32);
 
 pub static PAGES: &[Page] = &[
+    Page {
+        path: "/library/:slug",
+        // The site's sheets and the library's: the reader is outside the frame.
+        route: "/_site/library/",
+        sheet: Some(concat!(
+            include_str!("../../../../../components/library/library/reader.css"),
+            include_str!("../../../../../components/reading/reading.css"),
+            include_str!("../../sheets/reader.css")
+        )),
+        title: "Book | RMH Studios Library",
+        description: "Read this book in the RMH Studios library.",
+        script: true,
+        parts: &["reader"],
+        bare: true,
+        data: Some("book-reader"),
+        asks: Some(library_book::asks),
+        draw: library_book::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/library/albums/:albumId",
+        // The site's sheets and the library's: the viewer is outside the frame and brings its own.
+        route: "/_site/library/",
+        sheet: Some(include_str!("../../sheets/album.css")),
+        title: "Album | RMH Studios",
+        description: "Browse this album in the RMH Studios library.",
+        script: true,
+        parts: &["album"],
+        bare: true,
+        asks: Some(album::asks),
+        draw: album::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/arcade",
+        route: "/arcade",
+        title: "Arcade | RMH Studios",
+        description: "Daily challenges, your streak and the ranked summary across every RMH Studios game.",
+        asks: Some(arcade::asks),
+        data: Some("arcade"),
+        // Its menu and its clock work for every reader.
+        script: true,
+        parts: &["arcade"],
+        bare: true,
+        draw: arcade::draw,
+        ..PAGE
+    },
     Page {
         path: "/builds/:slug",
         route: "/_site/builds/$slug",
@@ -1853,6 +1904,18 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/elections/methodology",
+        route: "/elections/methodology",
+        title: "Methodology | RMH Elections",
+        description: "Where the numbers come from, how often they refresh, what a call means, how swing and the predictor grade are computed.",
+        script: true,
+        parts: &["elections"],
+        bare: true,
+        asks: Some(elections::asks),
+        draw: elections::methodology,
+        ..PAGE
+    },
+    Page {
         path: "/credits",
         route: "/_site/credits",
         title: "Credits | RMH Studios",
@@ -3367,6 +3430,14 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             Some((307, ["/builds/", &path["/user-builds/".len()..]].concat()))
         }
         "/psychology" => to(307, "/rmh-research/psychology"),
+        // RMH Research (app/routes/rmh-research/{credits,archive}.tsx). An archive address with a search term is
+        // React's, which carries the term over as its router writes it.
+        "/rmh-research/credits" => to(301, "/rmh-research/sources#credits"),
+        "/rmh-research/archive"
+            if !query.unwrap_or_default().split('&').any(|part| part == "q" || part.starts_with("q=")) =>
+        {
+            to(301, "/rmh-research/search")
+        }
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {
             let tab = tab().filter(|tab| SERVICE_TABS.contains(&tab.as_str()))?;
@@ -3654,6 +3725,10 @@ mod tests {
         assert_eq!(to("/services", Some("tab=homes")), Some((307, "/services#homes".to_owned())));
         assert_eq!(to("/ventures", Some("tab=deeplink")), Some((307, "/ventures#deeplink".to_owned())));
         assert_eq!((to("/services", Some("tab=x")), to("/ventures", None)), (None, None));
+        let credits = Some((301, "/rmh-research/sources#credits".to_owned()));
+        assert_eq!(to("/rmh-research/credits", None), credits);
+        assert_eq!(to("/rmh-research/archive", Some("x=1")), Some((301, "/rmh-research/search".to_owned())));
+        assert_eq!(to("/rmh-research/archive", Some("q=sleep")), None);
     }
 
     #[test]

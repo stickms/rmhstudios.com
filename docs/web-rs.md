@@ -34,16 +34,21 @@ A Rust page has no nonce. Its inline scripts are the same for everybody, and the
 changes. If drawing a page panics, React answers instead.
 
 A page for one reader is drawn on each request and never kept. `rmh-web` first finds out who they are and what they
-chose (`GET /api/viewer`, in the process), and leaves the page to React if the answer takes longer than 800 ms. That is every signed-in
-reader, and one who chose fonts on this device. `WEB_RS_MEMBERS=0` gives signed-in readers React's pages again, without
-a new build.
+chose (`GET /api/viewer`, in the process), and leaves the page to React if the answer takes longer than 800 ms. That is
+every signed-in reader, and one who chose fonts on this device. `WEB_RS_MEMBERS=0` gives signed-in readers React's pages
+again, without a new build.
+
+The ways in (`/login`, `/reset-password`, `/oauth/consent`, `/account/connect`) do nothing without the compiled code. A
+browser that has WebAssembly switched off, or lost a file on its way, sets the cookie `rmh-react` and loads the page
+again, and React answers it (`withoutCode` in `web-rs/crates/client/pages.js`, `Visitor::plain`). React cannot be
+removed before these four pages sign in with plain JavaScript.
 
 A page that shows data names what it needs (`asks`): `GET`s of the site's own API, sent at once with the reader's
-cookies, to Node or, for an endpoint Rust has, without HTTP. It is drawn from the answers. If one does not come in 6 seconds, or is not what the page expects, React draws
-the page. `member_asks` are asked only for a reader with a session (the favourites on `/games`). For a page that is the
-same for every signed-out reader (`kept`), the answers are kept for 30 seconds, and used for two minutes more while new
-ones are fetched. A React loader and the endpoint for its Rust page call the same function
-(`lib/news-wire/front.server.ts`).
+cookies, to Node or, for an endpoint Rust has, without HTTP. It is drawn from the answers. If one does not come in 6
+seconds, or is not what the page expects, React draws the page. `member_asks` are asked only for a reader with a session
+(the favourites on `/games`). For a page that is the same for every signed-out reader (`kept`), the answers are kept for
+30 seconds, and used for two minutes more while new ones are fetched. A React loader and the endpoint for its Rust page
+call the same function (`lib/news-wire/front.server.ts`).
 
 What a page shows from the repository itself, such as the list of works on `/credits`, is made at build time: the page's
 `data` names an entry of `scripts/web-rs/data.ts`, which the bridge below carries. The browser can ask for an entry too,
@@ -83,6 +88,19 @@ links, Listen and the reading clock are worked out by the same modules as on Rea
 path is in neither, React answers. That is every other full-screen game and app, `/search`, and the rest of
 `app/routes/_site/`. They have not moved yet.
 
+Of RMHTube (`web-rs/games/rmhtube`) the landing, `/rmhtube`, and a party's page, `/rmhtube/party/<id>`, are
+Rust's, for a member (Node sends anyone else to sign in). The watch room, `/rmhtube/<code>`, is **React's**: the
+crate's `page.json` does not list it. The room is written in Rust too (`src/ui/room`, `shim/room.ts`, the watch-party
+games with it) and was tried with two members in Chromium and Firefox on Node's hub. It stays React's for what is left:
+
+| Left                                                                                        | What it takes                              |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| The pop-out window with video and chat (Document Picture-in-Picture); Rust opens video only | A second root for the kit to draw and hear |
+| Vimeo and Twitch never seen playing (they play on neither side on the test machine)         | A machine that can play them               |
+
+An address `/rmhtube/$code` among the `pages` of `page.json` turns it on. The reducer, the sync maths, the drift planner and the link rules
+are held to the TypeScript by traces (`pnpm games:traces rmhtube`). A change to any of these pages is made in both.
+
 A page in `PAGES` leaves some requests to React. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 
@@ -95,6 +113,10 @@ A page in `PAGES` leaves some requests to React. The reply says which one drew i
 | `/compete`              | A member who shut themselves out of money games, at `?tab=wagers`                                                                                                          | `compete.rs`         |
 | `/wager/:id`            | A member who shut themselves out of money games                                                                                                                            | `wager.rs`           |
 | `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                                                                                           | `trade.rs`           |
+| `/elections/*`          | Every page but `/elections/methodology`. On that page, any `?room=`: the Briefing Room opens over it                                                                       | `pages/elections/`   |
+| `/library`              | An admin, `?add`, `?view=reading`                                                                                                                                          | `library.rs`         |
+| `/library/:slug`        | All of it until highlights, notes, listening and offline copies are in the Rust reader (`SHIPS`); after that `?p=` links                                                   | `library_book.rs`    |
+| `/library/albums/:id`   | An album that is not there or is empty, which React answers as not found                                                                                                   | `album.rs`           |
 | `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                           | `news_article.rs`    |
 | `/study/:deckId/edit`   | A reader who may not edit (React's 404), `?tool=` (the way to the mask editor and the sound recorder), and a deck that has a picture-occlusion card or a card with a sound | `deck.rs`            |
 

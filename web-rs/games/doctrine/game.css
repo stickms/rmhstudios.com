@@ -1,0 +1,174 @@
+/* RMH Strategies: Tailwind's classes as the pages in ./src name them, the site's faces, and the doctrine's colours as
+   `app/globals/base-interaction.css` and `page-motion.css` have them (tests/colors.rs holds them to those files). */
+@import 'tailwindcss' source(none);
+@import '../../../app/fonts/choice/neue-montreal.css';
+@import '../../../app/fonts/choice/dm-mono.css';
+@source './src';
+
+@theme {
+  --font-sans: 'PP Neue Montreal', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+}
+
+:root {
+  color-scheme: dark;
+  --doctrine-bg-primary: #0a0a0b;
+  --doctrine-bg-secondary: #141416;
+  --doctrine-bg-tertiary: #1c1c20;
+  --doctrine-text-primary: #f5f5f5;
+  --doctrine-text-muted: #8a8a94;
+  --doctrine-accent: #f97316;
+  --doctrine-accent-muted: rgba(249, 115, 22, 0.2);
+  --doctrine-error: #ef4444;
+  --doctrine-reaction-fire: #f97316;
+  --doctrine-reaction-based: #22c55e;
+  --doctrine-reaction-mid: #6b7280;
+  --doctrine-reaction-cringe: #a855f7;
+  --doctrine-reaction-trash: #ef4444;
+  --doctrine-reaction-tung: #a16207;
+}
+
+[data-theme='safehouse'] {
+  --doctrine-bg-primary: #030712;
+  --doctrine-bg-secondary: #0c1220;
+  --doctrine-bg-tertiary: #111827;
+  --doctrine-accent: #22d3ee;
+  --doctrine-accent-muted: rgba(34, 211, 238, 0.2);
+}
+
+[data-theme='sahur'] {
+  --doctrine-bg-primary: #1a0f00;
+  --doctrine-bg-secondary: #2d1a00;
+  --doctrine-bg-tertiary: #3d2400;
+  --doctrine-accent: #f59e0b;
+  --doctrine-accent-muted: rgba(245, 158, 11, 0.2);
+  --doctrine-text-primary: #fde68a;
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ctext y='20' font-size='20'%3E🪵%3C/text%3E%3C/svg%3E"),
+    auto;
+}
+[data-theme='sahur'] * {
+  cursor: inherit;
+}
+[data-theme='sahur']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(139, 92, 42, 0.04) 2px, rgba(139, 92, 42, 0.04) 4px);
+  pointer-events: none;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+.doctrine-layout {
+  background: var(--doctrine-bg-primary);
+  color: var(--doctrine-text-primary);
+  min-height: 100dvh;
+}
+.doctrine-sidebar {
+  background: var(--doctrine-bg-secondary);
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--doctrine-accent);
+  outline-offset: 2px;
+}
+select option {
+  background: var(--doctrine-bg-secondary);
+  color: var(--doctrine-text-primary);
+}
+
+/* What moves. */
+.dc-arrive {
+  animation: dc-fade 200ms ease-out;
+}
+.dc-rise {
+  animation: dc-rise 300ms ease-out;
+}
+.dc-shake {
+  animation: dc-shake 500ms infinite;
+}
+.dc-crisis {
+  animation: dc-crisis 2s ease-in-out infinite;
+}
+.dc-greeting {
+  animation: dc-fade 300ms ease-out;
+}
+.dc-pop {
+  animation: dc-pop 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.dc-beat {
+  animation: dc-beat 500ms infinite;
+}
+.dc-react:active {
+  transform: scale(0.9);
+}
+@keyframes dc-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dc-rise {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+}
+@keyframes dc-shake {
+  25% {
+    rotate: -5deg;
+  }
+  75% {
+    rotate: 5deg;
+  }
+}
+@keyframes dc-crisis {
+  50% {
+    border-color: color-mix(in srgb, var(--dc-edge) 38%, transparent);
+  }
+}
+@keyframes dc-pop {
+  from {
+    scale: 0.5;
+    rotate: -10deg;
+  }
+}
+@keyframes dc-beat {
+  50% {
+    scale: 1.05;
+  }
+}
+html[data-jelly-motion='still'] :is([class*='dc-'], .animate-pulse) {
+  animation: none;
+  transition: none;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is([class*='dc-'], .animate-pulse) {
+    animation: none;
+  }
+}
+
+/* A full-screen app's corners (`base-interaction.css`, `html.app-route`). */
+@supports (corner-shape: squircle) {
+  *,
+  ::before,
+  ::after {
+    corner-shape: squircle;
+  }
+  .rounded-full {
+    corner-shape: round;
+  }
+}

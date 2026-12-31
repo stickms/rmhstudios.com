@@ -83,6 +83,8 @@ pub struct Entry {
     pub image: Option<String>,
 }
 
+pub type HasImage<'a> = &'a dyn Fn(&str) -> Option<bool>;
+
 pub struct Menu<'a> {
     pub source: Source<'a>,
     pub screen: Screen,
@@ -96,7 +98,7 @@ pub struct Menu<'a> {
     /// Without the buttons: on a phone they are smaller than a finger, and the page has its own.
     pub compact: bool,
     /// Whether a texture is there. None is not known yet. A button whose picture is missing gets a plain colour.
-    pub has_image: Option<&'a dyn Fn(&str) -> Option<bool>>,
+    pub has_image: Option<HasImage<'a>>,
 }
 
 /// A button, for the page's own over the canvas.

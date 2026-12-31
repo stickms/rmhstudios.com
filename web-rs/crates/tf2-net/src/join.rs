@@ -3,9 +3,9 @@
 //!
 //! A link that drops, and was not ended by the host, is asked for again for thirty seconds: the host holds our seat.
 //!
-//! When the host leaves, the match goes on in another member's browser. It may be ours: the hub says `promoted`, and the
-//! match starts from the newest checkpoint the host had sent us. Otherwise the hub says who hosts now, and we wait to be
-//! let in there, on our old seat.
+//! When the host leaves, the match goes on in another member's browser. It may be ours: the hub says `promoted`, and
+//! the match starts from the newest checkpoint the host had sent us. Otherwise the hub says who hosts now, and we wait
+//! to be let in there, on our old seat.
 
 use serde_json::Value;
 use source_sim::net::clock::ClockEstimate;
@@ -247,8 +247,8 @@ impl Joining {
         }
     }
 
-    /// The connection to the hub is there again, and our place in the room went with the old one. A link of our own does
-    /// not need it.
+    /// The connection to the hub is there again, and our place in the room went with the old one. A link of our own
+    /// does not need it.
     pub fn hub_connected(&mut self, out: &mut Vec<Out>) {
         let direct = matches!(self.path, Some(Path::Direct | Path::Turn));
         if !self.ended && self.admitted.is_some() && !direct {

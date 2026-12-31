@@ -6,16 +6,23 @@ use tokio_postgres::Row;
 
 use super::library::continue_reading;
 use crate::db::{Arg, Sql};
-use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Query, endpoint};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Query, Who, endpoint};
 use crate::fail::Fail;
+use crate::id::cuid;
 use crate::js::{self, At, Cut};
-use crate::limit::READ;
-use crate::reply::Json;
+use crate::limit::{Limit, READ};
+use crate::reply::{Json, Reply};
+use crate::upsert::{Upsert, Val};
+use crate::valid::{No, boolean, integer, object, one_of, text};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/history", history),
         endpoint(Method::GET, "/api/history/resume", resume).limit(READ),
+        endpoint(Method::DELETE, "/api/history", clear),
+        endpoint(Method::PUT, "/api/history", set_paused).limit(Limit::new("history-settings", 20.0, 60_000)),
+        endpoint(Method::DELETE, "/api/history/$id", remove),
+        endpoint(Method::POST, "/api/history/beat", beat).for_whom(Who::Anybody),
     ]
 }
 
@@ -225,7 +232,8 @@ async fn games(ctx: &Ctx, me: &str, most: i64) -> Result<Vec<Card>, Fail> {
     known
         .map(|known| {
             let (game, row) = known?;
-            let (state, progress) = place(&row.try_get(1)?);
+            // A save that is no good, such as one of hundreds of lists in one another, loses its place and no more.
+            let (state, progress) = place(&row.try_get(1).unwrap_or(js::Json::Null));
             let href = format!("{}?resume=1", game.href);
             card("game", Cut::whole(&game.title)?, href, state, progress, row.try_get(2)?)
         })
@@ -325,6 +333,109 @@ async fn books(ctx: &Ctx, me: &str, most: i64) -> Result<Vec<Card>, Fail> {
             card("book", Cut::whole(&book.title)?, href, state, Some(book.percent / 100.0), At(book.updated_at))
         })
         .collect()
+}
+
+/* ── Writes (`lib/history/history.server.ts`) ────────────────────────────── */
+
+#[derive(Serialize)]
+struct Done {
+    ok: bool,
+}
+
+async fn clear(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
+    let sql = r#"delete from history_entry where "userId" = $1"#;
+    ctx.db.all("historyEntry.clear", sql, &[&ctx.me()?.id]).await?;
+    Ok(Json(Done { ok: true }))
+}
+
+async fn remove(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
+    let sql = r#"delete from history_entry where id = $1 and "userId" = $2"#;
+    ctx.db.all("historyEntry.remove", sql, &[&ctx.param("id"), &ctx.me()?.id]).await?;
+    Ok(Json(Done { ok: true }))
+}
+
+struct Paused(bool);
+
+impl Input for Paused {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        Ok(Paused(object(given.body)?.must("paused", boolean)?))
+    }
+}
+
+#[derive(Serialize)]
+struct NowPaused {
+    paused: bool,
+}
+
+async fn set_paused(ctx: Ctx, Paused(paused): Paused) -> Result<Json<NowPaused>, Fail> {
+    Upsert {
+        table: "user_profile",
+        key: &[("userId", Val::text(&ctx.me()?.id))],
+        create_only: &[("id", Val::text(&cuid()))],
+        set: &[("historyPaused", Val::Bool(paused))],
+        updated_at: true,
+        returning: "id",
+    }
+    .run(&ctx.db, "userProfile.setHistoryPaused")
+    .await?;
+    Ok(Json(NowPaused { paused }))
+}
+
+/// `historyBeatSchema`.
+struct Beat {
+    kind: &'static str,
+    entity: String,
+    position: Option<i32>,
+    duration: Option<i32>,
+}
+
+impl Input for Beat {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        const MOST_SECONDS: i64 = 60 * 60 * 48;
+        let fields = object(given.body)?;
+        let seconds = |name| fields.maybe(name, integer(0..=MOST_SECONDS)).map(|s| s.map(|s| s as i32));
+        let beat = Beat {
+            kind: fields.must("entityType", one_of(&["tube_video", "song", "game", "library_doc", "news"]))?,
+            entity: fields.must("entityId", text(1..=64))?.to_owned(),
+            position: seconds("position")?,
+            duration: seconds("duration")?,
+        };
+        if beat.position.zip(beat.duration).is_some_and(|(position, duration)| position > duration) {
+            return Err(No.into());
+        }
+        Ok(beat)
+    }
+}
+
+async fn beat(ctx: Ctx, beat: Beat) -> Result<Reply, Fail> {
+    let Some(member) = ctx.member() else {
+        return Ok(Reply::json(&Done { ok: false })?.status(http::StatusCode::UNAUTHORIZED));
+    };
+    let often = Limit::new("history-beat", 120.0, 60_000);
+    if ctx.limiter.check_here(&often, &ctx.ip()).is_some() {
+        return Ok(Reply::error(429, "Too many requests"));
+    }
+    let sql = r#"select "historyPaused" from user_profile where "userId" = $1"#;
+    let paused = ctx.db.one("userProfile.historyPaused", sql, &[&member.id]).await?;
+    if !paused.map_or(Ok(false), |row| row.try_get(0))? {
+        Upsert {
+            table: "history_entry",
+            key: &[
+                ("userId", Val::text(&member.id)),
+                ("entityType", Val::text(beat.kind)),
+                ("entityId", Val::text(&beat.entity)),
+            ],
+            create_only: &[("id", Val::text(&cuid()))],
+            set: &[("position", Val::Int(beat.position)), ("duration", Val::Int(beat.duration))],
+            updated_at: true,
+            returning: "id",
+        }
+        .run(&ctx.db, "historyEntry.beat")
+        .await?;
+    }
+    Reply::json(&Done { ok: true })
 }
 
 #[cfg(test)]

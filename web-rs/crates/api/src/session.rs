@@ -113,6 +113,30 @@ impl Keys {
             user: User,
             version: String,
         }
+        impl Copy {
+            /// Better Auth does not believe a copy whose member lacks these. It also takes a text that looks like a date
+            /// for one, and then says something else than the row does: the row is asked instead.
+            fn is_whole(&self) -> bool {
+                let Copy { session, user, .. } = self;
+                let texts = [
+                    Some(&session.id),
+                    Some(&session.user_id),
+                    Some(&session.token),
+                    session.ip_address.as_ref(),
+                    session.user_agent.as_ref(),
+                    user.name.as_ref(),
+                    user.email.as_ref(),
+                    user.image.as_ref(),
+                    user.stripe_customer_id.as_ref(),
+                    user.username.as_ref(),
+                    user.handle.as_ref(),
+                ];
+                user.name.is_some()
+                    && user.email.is_some()
+                    && user.email_verified.is_some()
+                    && !texts.into_iter().flatten().any(|text| looks_like_a_date(text))
+            }
+        }
         let cookie = cookies.whole(&self.data)?;
         let text = URL_SAFE_NO_PAD.decode(&cookie).or_else(|_| URL_SAFE.decode(&cookie)).ok()?;
         let text = std::str::from_utf8(&text).ok()?;
@@ -126,14 +150,23 @@ impl Keys {
         if !self.signed(&signed, &URL_SAFE_NO_PAD.decode(&envelope.signature).ok()?) {
             return None;
         }
-        let copy: Copy = serde_json::from_str(inner).ok()?;
+        let mut copy: Copy = serde_json::from_str(inner).ok()?;
+        copy.user.email = copy.user.email.map(|email| email.to_lowercase());
         let good = copy.version == "1"
+            && copy.is_whole()
             && copy.session.token == token
             && copy.session.user_id == copy.user.id
             && expires.parse::<i64>().ok()? >= now.0
             && copy.session.expires_at >= now;
         good.then_some((copy.session, copy.user))
     }
+}
+
+/// `2026-01-01T00:00:00` and whatever follows.
+fn looks_like_a_date(text: &str) -> bool {
+    let shape = b"0000-00-00T00:00:00";
+    text.len() >= shape.len()
+        && text.bytes().zip(shape).all(|(b, of)| if *of == b'0' { b.is_ascii_digit() } else { b == *of })
 }
 
 /// Whether a request carries anything that could name a session (`lib/session-cookie.ts`).
@@ -152,7 +185,12 @@ impl Cookies {
             if all.iter().any(|(known, _)| known == name) {
                 continue;
             }
-            let value = value.strip_prefix('"').map_or(value, |rest| rest.strip_suffix('"').unwrap_or(rest));
+            // `value.slice(1, -1)`, whatever the last one is.
+            let value = value.strip_prefix('"').map_or(value, |rest| {
+                let mut rest = rest.chars();
+                rest.next_back();
+                rest.as_str()
+            });
             let value = if value.contains('%') { decode_component(value) } else { None }.unwrap_or(value.to_owned());
             all.push((name.to_owned(), value));
         }
@@ -172,7 +210,10 @@ impl Cookies {
             .0
             .iter()
             .filter_map(|(known, value)| {
-                Some((known.strip_prefix(name)?.strip_prefix('.')?.parse().ok()?, value.as_str()))
+                let number = known.strip_prefix(name)?.strip_prefix('.')?;
+                // `01` and `+1` are no numbers of a part.
+                let at: usize = number.parse().ok().filter(|at: &usize| at.to_string() == number)?;
+                Some((at, value.as_str()))
             })
             .collect();
         parts.sort_unstable_by_key(|(at, _)| *at);
@@ -241,8 +282,8 @@ async fn look_up(app: &App, token: &str, stay: bool, now: At) -> Result<Option<(
     let sql = format!(r#"select {COLUMNS} from session s join "user" u on u.id = s."userId" where s.token = $1"#);
     let Some(row) = app.db.one("session.byToken", &sql, &[&token]).await? else { return Ok(None) };
     let (mut session, user) = read(&row)?;
+    // It is nobody's from now on. The row is left to Node, which also takes back what was granted under it.
     if session.expires_at < now {
-        app.db.all("session.delete", "delete from session where token = $1", &[&token]).await?;
         return Ok(None);
     }
     if stay && session.expires_at.0 - EXPIRES_IN + UPDATE_AGE <= now.0 {
@@ -307,6 +348,44 @@ pub mod tests {
         // On https only the cookie that https alone can set counts.
         let secure = Keys::new(SECRET, true);
         assert_eq!(secure.signed_cookie(&Cookies::read(&good), &secure.token), None);
+    }
+
+    #[test]
+    fn a_quoted_cookie_loses_its_ends_and_a_part_has_a_plain_number() {
+        let cookies = Cookies::read(r#"a="abc"; b="abcd; c="; d.0=x; d.1=y; d.01=z; d.+2=w"#);
+        assert_eq!(["a", "b", "c"].map(|name| cookies.get(name)), [Some("abc"), Some("abc"), Some("")]);
+        assert_eq!(cookies.whole("d").as_deref(), Some("xy"));
+    }
+
+    #[test]
+    fn a_copy_that_better_auth_would_not_believe_is_not_believed() {
+        let good = data("abc", NOW.0 + 1, "1");
+        let text = String::from_utf8(URL_SAFE_NO_PAD.decode(&good).unwrap()).unwrap();
+        let signed = |from: &str, to: &str| {
+            let (inner, _) = text
+                .replace(from, to)
+                .split_once("},\"expiresAt\"")
+                .map(|(a, b)| (a.to_owned(), b.to_owned()))
+                .unwrap();
+            let inner = inner.strip_prefix("{\"session\":").unwrap().to_owned();
+            let expires = NOW.0 + 1;
+            let signature = URL_SAFE_NO_PAD.encode(mac(&format!(r#"{inner},"expiresAt":{expires}}}"#)));
+            copied(
+                "abc",
+                &URL_SAFE_NO_PAD
+                    .encode(format!(r#"{{"session":{inner}}},"expiresAt":{expires},"signature":"{signature}"}}"#)),
+            )
+        };
+        assert_eq!(signed("a@b.c", "A@b.C").unwrap().1.email.as_deref(), Some("a@b.c"));
+        for (from, to) in [
+            (r#""name":"É""#, r#""name":null"#),
+            (r#""email":"a@b.c""#, r#""email":null"#),
+            (r#""emailVerified":true"#, r#""emailVerified":null"#),
+            (r#""name":"É""#, r#""name":"2026-01-01T00:00:00Z""#),
+            (r#""userAgent":"x""#, r#""userAgent":"2026-01-01T00:00:00.5+01:00""#),
+        ] {
+            assert!(signed(from, to).is_none(), "{to}");
+        }
     }
 
     fn copied(token: &str, data: &str) -> Option<(Session, User)> {

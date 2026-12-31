@@ -19,6 +19,9 @@ mod web;
 /// A zip's name, and what it has, or why it has nothing. None is a reason with no words of its own.
 pub type Zip = (String, Result<Import, Option<String>>);
 
+/// Files by their paths.
+pub type Files = Vec<(String, Vec<u8>)>;
+
 thread_local! {
     /// Bytes on their way, by a name both sides know.
     static BYTES: RefCell<BTreeMap<String, Vec<u8>>> = const { RefCell::new(BTreeMap::new()) };
@@ -27,7 +30,7 @@ thread_local! {
     pub static DRAFT: Cell<Option<Draft>> = const { Cell::new(None) };
     pub static ZIP: Cell<Option<Zip>> = const { Cell::new(None) };
     /// The author's own files of the game.
-    pub static ASSETS: Cell<Option<Vec<(String, Vec<u8>)>>> = const { Cell::new(None) };
+    pub static ASSETS: Cell<Option<Files>> = const { Cell::new(None) };
 }
 
 pub fn put(name: &str, bytes: Vec<u8>) {
