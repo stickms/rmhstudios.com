@@ -76,8 +76,7 @@ fn low_end() -> bool {
 pub(super) fn attach(root: &Element) {
     let Some(section) = find::<Element>(root, ".kn-memorial") else { return };
     let canvas = find::<HtmlCanvasElement>(&section, "canvas.kn-neurons");
-    let photo = find::<HtmlImageElement>(&section, ".kn-mem-photo");
-    let (Some(canvas), Some(photo)) = (canvas, photo) else {
+    let Some(canvas) = canvas else {
         developed(&section);
         return;
     };
@@ -104,8 +103,7 @@ pub(super) fn attach(root: &Element) {
         framed: Cell::new(false),
         done: Cell::new(false),
     });
-    let image = HtmlImageElement::new().ok();
-    let Some(image) = image else { return };
+    let Ok(image) = HtmlImageElement::new() else { return };
     image.set_src("/adaptive-intelligence/keynote/memorial-600.webp");
     let (at, held, told) = (portrait.clone(), image.clone(), section.clone());
     let ready = Closure::<dyn FnMut(JsValue)>::new(move |_| {
@@ -125,7 +123,6 @@ pub(super) fn attach(root: &Element) {
     let _ = image.decode().then2(&ready, &failed);
     ready.forget();
     failed.forget();
-    drop(photo);
 
     let (at, told) = (portrait.clone(), section.clone());
     if let Some(watch) = observer("0px", &[], move |entry, _| {
