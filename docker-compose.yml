@@ -646,7 +646,10 @@ services:
     env_file: ${ENV_FILE:-.env.production}
     environment:
       - WEB_RS_DATABASE_POOL_SIZE=2
-    volumes: []
+      # As the `jobs` worker has it, for exchange.archive.
+      - EXCHANGE_ARCHIVE_DIR=/var/lib/rmx/archive
+    volumes:
+      - exchange-archive:/var/lib/rmx/archive:ro
     command: ['/app/web-rs/rmh-jobs']
 
   # ─── Status Page (status.rmhstudios.com) ───────────────────────────────────
