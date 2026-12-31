@@ -324,12 +324,16 @@ jobs:
             /components/explore/explore-index.css
             /components/explore/explore-modal.css
             /components/explore/nebula/nebula.css
+            /data/medschools/crests.json
+            /data/medschools/schools.json
             /components/library/library/reader.css
             /components/reading/reading.css
             /app/palettes/pdf.css
             /lib/emoji/shortcodes.json
             /features/balatro/engine/game-pack.json
             /features/balatro/engine/engine.json
+            /features/balatro/engine/mp/bridge-schema.gen.ts
+            /features/balatro/engine/mp/__fixtures__/
             # And what tests hold the crates to.
             /locales/en/c-ui.json
             /lib/toolbox/password-words.ts

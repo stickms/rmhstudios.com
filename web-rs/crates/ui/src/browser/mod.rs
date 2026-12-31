@@ -140,6 +140,8 @@ mod security;
 mod security_desk;
 mod security_passkey;
 mod select;
+/// The list of a `Select`, for a page of another crate.
+pub use select::{HEADING as SELECT_HEADING, wire_with as select_list};
 mod series;
 pub mod session;
 mod settings;
@@ -255,10 +257,13 @@ pub fn attach() {
     if member().is_some() && dom::body().is_some_and(|b| b.has_attribute("data-hub")) {
         when_idle(|| fetch(lazy::calls()));
     }
-    // For when nothing else is going on; a page is whole without them. Nothing opens over a way in: a dialog would take
-    // the focus from a password half typed, and a language picked there loads the page again without the link's token.
-    // React opens none of them on /arcade either, which is no page of the site shell.
-    if document().query_selector(".sd-stage, [data-arcade]").is_ok_and(|found| found.is_none()) {
+    // For when nothing else is going on; a page is whole without them. Nothing opens over a way in: a dialog takes
+    // the focus from a password half typed. React opens none on /arcade either, which is no page of the site shell,
+    // and RMH Elections and Med Schools (web-rs/crates/med) are sites of their own, without them.
+    if document()
+        .query_selector(".el-root[data-el], .sd-stage, [data-arcade], #med-root")
+        .is_ok_and(|found| found.is_none())
+    {
         when_idle(|| fetch(lazy::overlays()));
     }
 }
@@ -629,7 +634,7 @@ fn localized(path: &str) -> String {
 }
 
 /// Fetches a part and starts it. One that cannot be fetched leaves the page as the server drew it.
-fn fetch(part: impl Future<Output = lazy::Loaded<()>> + 'static) {
+pub fn fetch(part: impl Future<Output = lazy::Loaded<()>> + 'static) {
     begin(Box::pin(part));
 }
 

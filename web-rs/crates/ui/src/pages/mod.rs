@@ -30,6 +30,7 @@ mod create_personas;
 mod create_submit;
 mod credits;
 mod daily_connections;
+mod deadlock;
 mod deck;
 mod developer;
 mod developer_explorer;
@@ -300,12 +301,10 @@ pub static PAGES: &[Page] = &[
         route: "/_site/blog/$slug",
         kept: Kept::Shortly,
         script: true,
-        parts: &["blog"],
+        parts: &["blog", "story"],
         asks: Some(blog::asks),
-        data: Some("feed"),
+        data: Some("blog-page"),
         sheet: Some(include_str!("../../sheets/blog.css")),
-        // A member's page has highlights, notes, follows and the composer.
-        visitors_only: true,
         draw: blog::page,
         ..PAGE
     },
@@ -1986,6 +1985,20 @@ pub static PAGES: &[Page] = &[
         ..PAGE
     },
     Page {
+        path: "/elections/calendar",
+        route: "/elections/calendar",
+        title: "Poll Closings & Calendar | RMH Elections",
+        description: "When the last polls close in every state, Eastern time, and every primary, runoff and special election of the year.",
+        script: true,
+        parts: &["elections"],
+        bare: true,
+        asks: Some(elections::asks),
+        then: Some(elections::calendar_then),
+        data: Some("elections"),
+        draw: elections::calendar,
+        ..PAGE
+    },
+    Page {
         path: "/elections/methodology",
         route: "/elections/methodology",
         title: "Methodology | RMH Elections",
@@ -1994,7 +2007,20 @@ pub static PAGES: &[Page] = &[
         parts: &["elections"],
         bare: true,
         asks: Some(elections::asks),
+        data: Some("elections"),
         draw: elections::methodology,
+        ..PAGE
+    },
+    // The microsite's not-found page; after the pages it has, and None for those React draws.
+    Page {
+        path: "/elections/:section",
+        route: "/elections/404",
+        title: "Not found | RMH Elections",
+        description: "",
+        script: true,
+        parts: &["elections"],
+        bare: true,
+        draw: elections::not_found,
         ..PAGE
     },
     Page {

@@ -11,6 +11,19 @@ server, and the pages drawn with [Leptos](https://leptos.dev). How to move a pag
 | `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                                              |
 | `web-rs/crates/crossing` | `rmh-crossing`, a service of its own: the UDP way between players ([hosted worlds](hosted-worlds.md)).                   |
 | `web-rs/crates/live-hub` | `rmh-live`: calls, group calls and live rooms over Socket.IO, off until `LIVE_HUB_RS=1` ([server](../server/CLAUDE.md)). |
+| `web-rs/crates/med`      | RMH Med Schools (`/med`), its pages for both sides ([below](#med-schools)).                                              |
+
+## Med Schools
+
+Every page under `/med` is drawn by Rust from `web-rs/crates/med`; `features/medschools/` has the React version, which
+has to say the same, so change both. The app is not hydrated island by island. The server draws one component tree from
+the API's answers and writes those answers into the page; the browser mounts the same tree over it, and from then on a
+filter or a tab is a signal and a request. A component therefore reads nothing of the window while it is drawn
+(`src/web.rs`). Each page's browser code is a part of its own, fetched by that page only, so a visitor gets none of the
+member's pages. A page is Rust's once its module says `READY`.
+
+The whole site is built with `--cfg erase_components` (`web-rs/.cargo/config.toml`, and `scripts/web-rs/client.mjs`):
+without it these parts are twice the size.
 
 ## How a request is answered
 
@@ -76,7 +89,9 @@ links, Listen and the reading clock are worked out by the same modules as on Rea
 
 `PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
 path is in neither, React answers. That is every other full-screen game and app, `/search`, and the rest of
-`app/routes/_site/`. They have not moved yet.
+`app/routes/_site/`. They have not moved yet. The Discord Activity (`/discord`, `/discord/rmhbox`,
+`/discord/lights-out`) needs Discord's embedded SDK (sign-in by its handshake, its URL mappings) and the games' Activity
+clients, none of which Rust has.
 
 Of RMHTube (`web-rs/games/rmhtube`) the landing, `/rmhtube`, and a party's page, `/rmhtube/party/<id>`, are Rust's, for
 a member (Node sends anyone else to sign in). The watch room, `/rmhtube/<code>`, is **React's**: the crate's `page.json`
@@ -99,15 +114,18 @@ own "Nothing is at this address" page (`Documents::missing`) in its place.
 A page in `PAGES` leaves some requests to React on purpose. The reply says which one drew it: only Rust's has
 `server-timing: rust`.
 
-| Page                    | Left to React                                                                                                                               | Decided in        |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `/admin/*`              | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                               | `pages/mod.rs`    |
-| `/blog/:slug`           | A member, `?p=`, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit | `blog.rs`         |
-| `/spaces/:id`           | A site admin: moderating a room is there                                                                                                    | `pages/spaces.rs` |
-| `/compete`              | A member who shut themselves out of money games, at `?tab=wagers`                                                                           | `compete.rs`      |
-| `/wager/:id`            | A member who shut themselves out of money games                                                                                             | `wager.rs`        |
-| `/rmexchange/trade/:id` | A card the reader may not read, which React answers as not found                                                                            | `trade.rs`        |
-| `/news/:slug`           | A story written for the site, in a build without its island widgets (they anchor its highlights)                                            | `news_article.rs` |
+| Page                      | Left to React                                                                                                                                                                                                                  | Decided in         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `/admin/*`                | Anyone who is not a site admin, whom React sends away (`Page::admin`); and the admin pages not yet in `PAGES`                                                                                                                  | `pages/mod.rs`     |
+| `/elections/*`            | The overview, map, races, ballot, forecast, leagues, newswire and watch; on a page Rust draws, any `?room=`: the Briefing Room opens over it                                                                                   | `pages/elections/` |
+| `/adaptive-intelligence*` | Every page but careers, contact, credits, ethics and open-problems: the overview, fly, lab, models, simulations, emulator, method, ledger, compute, neuromorphic and the 404                                                   | `pages/adaptive/`  |
+| `/deadlock` and under     | A player’s record, the stats page `/deadlock`, `/ask`, `/editor`, `/my-builds`, `/b/:slug`, which are not in `PAGES`; an admin on `/stack`; a list of game builds asked for no language by a reader whose language has its own | `pages/deadlock/`  |
+| `/blog/:slug`             | A member, `?p=`, a draft or a 404, a Log with glossary links, marked passages or public notes, any in a build with an `article-end` ad unit                                                                                    | `blog.rs`          |
+| `/spaces/:id`             | A site admin: moderating a room is there                                                                                                                                                                                       | `pages/spaces.rs`  |
+| `/compete`                | A member who shut themselves out of money games, at `?tab=wagers`                                                                                                                                                              | `compete.rs`       |
+| `/wager/:id`              | A member who shut themselves out of money games                                                                                                                                                                                | `wager.rs`         |
+| `/rmexchange/trade/:id`   | A card the reader may not read, which React answers as not found                                                                                                                                                               | `trade.rs`         |
+| `/news/:slug`             | A story written for the site, in a build without its island widgets (they anchor its highlights)                                                                                                                               | `news_article.rs`  |
 
 `draw` answers `None` to leave a request to React. Every post is drawn (`Post::can_draw` turns away only what is no
 post): in a list such an item is left out or is a link to its own page, and a community with one is React's.

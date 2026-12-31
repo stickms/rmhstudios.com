@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 
 /**
  * Hearthworks — the main menu's illustration, drawn live in SVG to match the banner art
@@ -524,5 +524,231 @@ export function SkyCloud({ w = 160 }: { w?: number }) {
     <svg className="hwm-sky-svg" viewBox="0 0 220 110" width={w} height={w / 2} focusable="false">
       <use href="#hwm-cloud" x={0} y={0} width={220} height={110} />
     </svg>
+  );
+}
+
+const LEAVES: Array<{
+  x: string;
+  t: number;
+  d: number;
+  dx: string;
+  s: number;
+  kind: 'mint' | 'teal';
+}> = [
+  {
+    x: '8vw',
+    t: 26,
+    d: -4,
+    dx: '16vw',
+    s: 20,
+    kind: 'mint',
+  },
+  {
+    x: '22vw',
+    t: 34,
+    d: -19,
+    dx: '-8vw',
+    s: 15,
+    kind: 'teal',
+  },
+  {
+    x: '47vw',
+    t: 30,
+    d: -11,
+    dx: '12vw',
+    s: 24,
+    kind: 'mint',
+  },
+  {
+    x: '63vw',
+    t: 38,
+    d: -27,
+    dx: '-14vw',
+    s: 17,
+    kind: 'teal',
+  },
+  {
+    x: '78vw',
+    t: 28,
+    d: -8,
+    dx: '10vw',
+    s: 21,
+    kind: 'mint',
+  },
+  {
+    x: '92vw',
+    t: 36,
+    d: -22,
+    dx: '-16vw',
+    s: 14,
+    kind: 'teal',
+  },
+];
+
+const FLOATING_COGS: Array<{
+  x: string;
+  y: string;
+  s: number;
+  t: number;
+  d: number;
+}> = [
+  {
+    x: '45%',
+    y: '58%',
+    s: 38,
+    t: 5.4,
+    d: -1,
+  },
+  {
+    x: '51%',
+    y: '67%',
+    s: 22,
+    t: 6.6,
+    d: -3,
+  },
+  {
+    x: '93%',
+    y: '44%',
+    s: 26,
+    t: 6,
+    d: -2,
+  },
+];
+
+// Drift inside the stage's own width, so a cloud never passes behind the menu's text.
+const SKY_CLOUDS: Array<{
+  y: string;
+  w: number;
+  t: number;
+  d: number;
+}> = [
+  {
+    y: '2%',
+    w: 120,
+    t: 120,
+    d: -30,
+  },
+  {
+    y: '36%',
+    w: 90,
+    t: 150,
+    d: -95,
+  },
+  {
+    y: '58%',
+    w: 130,
+    t: 180,
+    d: -150,
+  },
+];
+
+/** The sky behind the menu: the plate, the sun, far clouds, turning cogs and falling leaves. */
+export function MenuBackdrop() {
+  return (
+    <div className="hwm-scene" aria-hidden="true">
+      <MenuDefs />
+      <div className="hwm-plate" />
+      <div className="hwm-wash" />
+      <div className="hwm-sun" />
+      <div className="hwm-row hwm-row--back">
+        <CloudStrip row="back" />
+        <CloudStrip row="back" />
+        <CloudStrip row="back" />
+        <CloudStrip row="back" />
+      </div>
+      {FLOATING_COGS.map((c, i) => (
+        <svg
+          key={i}
+          className="hwm-fcog"
+          viewBox="-12 -12 24 24"
+          focusable="false"
+          style={
+            {
+              '--hwm-x': c.x,
+              '--hwm-y': c.y,
+              '--hwm-s': `${c.s}px`,
+              '--hwm-t': `${c.t}s`,
+              '--hwm-d': `${c.d}s`,
+            } as CSSProperties
+          }
+        >
+          <Cog x={0} y={0} r={10} />
+        </svg>
+      ))}
+      {LEAVES.map((l, i) => (
+        <div
+          key={i}
+          className="hwm-fall"
+          style={
+            {
+              '--hwm-x': l.x,
+              '--hwm-t': `${l.t}s`,
+              '--hwm-d': `${l.d}s`,
+              '--hwm-dx': l.dx,
+              '--hwm-s': `${l.s}px`,
+            } as CSSProperties
+          }
+        >
+          <div>
+            <Leaf kind={l.kind} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The islands beside the menu. */
+export function MenuStage() {
+  return (
+    <div className="hwm-stage" aria-hidden="true">
+      {SKY_CLOUDS.map((c, i) => (
+        <div
+          key={i}
+          className="hwm-sky-cloud"
+          style={
+            {
+              '--hwm-y': c.y,
+              '--hwm-t': `${c.t}s`,
+              '--hwm-d': `${c.d}s`,
+            } as CSSProperties
+          }
+        >
+          <SkyCloud w={c.w} />
+        </div>
+      ))}
+      <div className="hwm-isle hwm-isle--far">
+        <FarIsland />
+      </div>
+      <div className="hwm-isle hwm-isle--field">
+        <FieldIsland />
+      </div>
+      <div className="hwm-isle hwm-isle--market">
+        <MarketIsland />
+      </div>
+      <div className="hwm-isle hwm-isle--hero">
+        <HeroIsland />
+      </div>
+    </div>
+  );
+}
+
+/** The clouds that pass in front of everything. */
+export function MenuFront() {
+  return (
+    <div className="hwm-scene hwm-scene--front" aria-hidden="true">
+      <div className="hwm-row hwm-row--mid">
+        <CloudStrip row="mid" />
+        <CloudStrip row="mid" />
+        <CloudStrip row="mid" />
+        <CloudStrip row="mid" />
+      </div>
+      <div className="hwm-row hwm-row--front">
+        <CloudStrip row="front" />
+        <CloudStrip row="front" />
+        <CloudStrip row="front" />
+        <CloudStrip row="front" />
+      </div>
+    </div>
   );
 }

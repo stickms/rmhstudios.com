@@ -133,11 +133,6 @@ const PARTLY = [
     'Node still answers it, and Rust replaces its 404 page: when React goes, Rust must tell an unknown address itself',
     'port-admin-b',
   ],
-  [
-    '/blog/:slug',
-    'A signed-in reader, `?p=`, a draft or a 404, a Log with glossary links, marked passages or public notes, an `article-end` ad build',
-    'port-admin-b',
-  ],
   ['/admin/*', 'Anyone not an admin is sent away by React', 'port-admin-b'],
   ['/spaces/:id', 'A site admin (moderating a room)', 'nobody'],
   ['/compete', 'A member who shut themselves out of money games, at `?tab=wagers`', 'nobody'],

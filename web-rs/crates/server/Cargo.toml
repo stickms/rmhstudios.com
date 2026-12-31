@@ -12,6 +12,7 @@ path = "src/main.rs"
 [dependencies]
 site-api = { path = "../api" }
 site-ui = { path = "../ui" }
+site-med = { path = "../med" }
 base64 = "0.23"
 bytes = "1"
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }

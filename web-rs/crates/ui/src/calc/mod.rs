@@ -22,6 +22,7 @@ pub mod community_mod;
 pub mod compose;
 pub mod connections;
 pub mod count;
+pub mod deadlock;
 pub mod deck;
 pub mod deck_form;
 pub mod deck_masks;
@@ -61,8 +62,6 @@ pub mod notices;
 #[cfg(any(feature = "hydrate", test))]
 pub mod packs;
 pub mod palette;
-#[cfg(any(feature = "hydrate", test))]
-pub mod passage;
 pub mod patch;
 pub mod placement;
 pub mod poll;

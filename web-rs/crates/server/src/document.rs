@@ -241,6 +241,9 @@ fn find(html: &[u8], what: &[u8]) -> Option<usize> {
     html.windows(what.len()).position(|at| at == what)
 }
 
+/// A page nobody may store (`Head::unkept`).
+pub const UNKEPT: &str = "private, no-store";
+
 /// A signed-in reader's page (`AUTHENTICATED_CACHE_CONTROL` in `server/nitro/anon-html-cache.ts`).
 pub const PERSONAL: &str = "private, no-cache, max-age=0, must-revalidate";
 
@@ -342,7 +345,7 @@ fn draw(
     }
     let _ = write!(html, "><script>{}</script>", bridge.prepaint.body);
     // On every page, with or without the rest of the site's script. Before the page, which may still be on its way.
-    if let Some(planet) = &bridge.planet {
+    if let Some(planet) = bridge.planet.as_ref().filter(|_| page.route != site_med::pages::SHEETS) {
         let _ = write!(html, r#"<script type="module" async data-rmh-planet src="{planet}"></script>"#);
     }
     if let Some(ground) = ground {
@@ -379,6 +382,9 @@ fn draw(
     }
     let _ = write!(link, r#"<{font}>; rel=preload; as=font; type="font/woff2"; crossorigin"#);
     set("link", &link);
+    if said.unkept {
+        set("cache-control", UNKEPT);
+    }
     if address.is_none() {
         set("vary", "Accept-Language");
     }
@@ -540,23 +546,23 @@ fn head(
             meta(out, kind, name, content);
         }
     }
-    // Adaptive Intelligence has a mark of its own, and two faces more (`app/routes/adaptive-intelligence.tsx`).
+    out.push_str(concat!(
+        r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
+        // Safari reads neither an SVG icon nor the manifest's: tabs, bookmarks and the Home Screen take these two.
+        r#"<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">"#,
+        r#"<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"#,
+    ));
+    // Adaptive Intelligence has a mark of its own, which takes the site's place, and two faces more
+    // (`app/routes/adaptive-intelligence.tsx`).
     let adaptive = page.path.starts_with("/adaptive-intelligence");
-    out.push_str(if adaptive {
-        concat!(
+    if adaptive {
+        out.push_str(concat!(
             r#"<link rel="icon" type="image/svg+xml" href="/brand/adaptive-intelligence-favicon.svg">"#,
             r#"<link rel="icon" type="image/png" sizes="32x32" href="/brand/adaptive-intelligence-favicon-32.png">"#,
             r#"<link rel="icon" type="image/png" sizes="16x16" href="/brand/adaptive-intelligence-favicon-16.png">"#,
             r#"<link rel="apple-touch-icon" href="/brand/adaptive-intelligence-apple-touch.png">"#,
-        )
-    } else {
-        concat!(
-            r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
-            // Safari reads neither an SVG icon nor the manifest's: tabs, bookmarks and the Home Screen take these two.
-            r#"<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">"#,
-            r#"<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"#,
-        )
-    });
+        ));
+    }
     for font in bridge.adaptive_fonts.iter().filter(|_| adaptive) {
         let _ =
             write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
@@ -619,7 +625,7 @@ fn head(
         }
         alternate("x-default", &said.path);
     }
-    if let Some(planet) = &bridge.planet {
+    if let Some(planet) = bridge.planet.as_ref().filter(|_| page.route != site_med::pages::SHEETS) {
         let _ = write!(out, r#"<link rel="modulepreload" href="{planet}">"#);
     }
     let _ = write!(

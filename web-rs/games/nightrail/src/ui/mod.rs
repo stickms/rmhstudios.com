@@ -63,6 +63,8 @@ pub enum Msg {
     Restart,
     /// A tap on the scene.
     Resume,
+    /// Escape, which goes both ways.
+    Pause,
     Login,
     Reload,
     PhotoOpen,
@@ -194,6 +196,8 @@ pub struct Nightrail {
     pub photo: Option<Photo>,
     pub no_gl: bool,
     lost: bool,
+    /// `?picture=high`: the whole picture whatever the device keeps up with, to look at it and compare.
+    pub fixed: bool,
     /// The last frame's clock, and the time the rules have not been given yet.
     last: Option<f64>,
     pub pending: f64,
@@ -201,7 +205,6 @@ pub struct Nightrail {
     held_key: Option<(&'static str, Direction)>,
     pad_stick: Option<Direction>,
     keys: Vec<String>,
-    escape: bool,
     sfx: sfx::Last,
     #[cfg(target_arch = "wasm32")]
     web: web::Web,
@@ -329,7 +332,7 @@ impl Nightrail {
         self.share = None;
         self.photo = None;
         self.pads.borrow_mut().clear();
-        (self.flick, self.held_key, self.pad_stick, self.escape) = (None, None, None, false);
+        (self.flick, self.held_key, self.pad_stick) = (None, None, None);
         self.keys.clone_from(&cx.hands.keys);
         (self.last, self.pending) = (Some(cx.now), 0.0);
     }
@@ -435,13 +438,6 @@ impl Nightrail {
             self.flick = None;
             return;
         }
-        // Escape goes both ways, once for each press. With the photo panel up it closes that instead.
-        let escape = cx.hands.holds("Escape") && self.photo.is_none();
-        if escape && !self.escape && !self.run.pause() {
-            self.run.resume();
-        }
-        self.escape = escape;
-
         let keys = &cx.hands;
         let [left, right, drift, jump, boost] = touch;
         let input = Input {
@@ -451,7 +447,7 @@ impl Nightrail {
             jump: jump || gamepad.jump || keys.holds("Space"),
             boost: boost || gamepad.boost || keys.holds("KeyW"),
             trick: assist::trick_input(self.flick, self.held_key.map(|held| held.1).or(self.pad_stick), &self.flags),
-            pause: escape,
+            pause: keys.holds("Escape"),
             restart: keys.holds("KeyR"),
         };
         // The rules are given one step at a time, and the time not yet a step's worth is kept here. Given a whole frame
@@ -567,13 +563,13 @@ impl Game for Nightrail {
             photo: None,
             no_gl: false,
             lost: false,
+            fixed: start.query("picture") == Some("high"),
             last: None,
             pending: 0.0,
             flick: None,
             held_key: None,
             pad_stick: None,
             keys: Vec::new(),
-            escape: false,
             sfx: sfx::Last::default(),
             #[cfg(target_arch = "wasm32")]
             web: web::Web::default(),
@@ -622,6 +618,11 @@ impl Game for Nightrail {
                 if self.screen == Screen::Playing && self.photo.is_none() && self.run.resume() {
                     cx.play(vec![sfx::silence()]);
                     self.wants.sound = true;
+                }
+            }
+            Msg::Pause => {
+                if self.screen == Screen::Playing && self.photo.is_none() && !self.run.pause() {
+                    self.run.resume();
                 }
             }
             Msg::Away => {
@@ -811,6 +812,8 @@ impl Game for Nightrail {
             "KeyP" if !key.repeat => Some(if self.photo.is_some() { Msg::PhotoClose } else { Msg::PhotoOpen }),
             "Escape" if self.photo.is_some() => Some(Msg::PhotoClose),
             "Escape" if self.share.is_some() => Some(Msg::ShareClose),
+            // Heard as a key, and not looked for in a frame: a short press between two slow frames is not lost.
+            "Escape" if !key.repeat && self.screen == Screen::Playing => Some(Msg::Pause),
             _ => None,
         }
     }

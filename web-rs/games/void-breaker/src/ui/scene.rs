@@ -4,8 +4,8 @@
 use std::f32::consts::FRAC_PI_2;
 
 use gl::{
-    Blend, Camera, Clear, Fog, Frame, Geometry, Id, Instance, Instances, Light, Material, Node, Post, Quat, Scene,
-    Shader, Side, Texture, Tone, Vec3, Vec4, View, What, hex, place, shape, turn, vec3,
+    Blend, Camera, Clear, Fog, Frame, Geometry, Id, Instance, Instances, Light, Material, Node, Quat, Scene, Shader,
+    Side, Texture, Tone, Vec3, Vec4, View, What, hex, place, shape, turn, vec3,
 };
 
 use super::view::Chase;
@@ -22,6 +22,29 @@ pub fn rgb(css: &str) -> u32 {
 }
 
 const DEATH: f64 = DEATH_ANIM_TIME;
+
+/// The React page's passes after its bloom: `RGBShiftShader`, `VignetteShader` and `FilmPass`, in that order. They write
+/// the light as it is to the screen, with no tone mapping and no sRGB curve, which is why the arena is as dark and deep
+/// as it is; `gl` puts the curve on at the end, so it is taken off here.
+const AFTER: &str = r"
+uniform vec4 uFx; // shift, darkness, grain, time
+void main() {
+  vec2 off = vec2(uFx.x, 0.0);
+  vec3 c = texture(uPicture, vUv).rgb;
+  c.r = texture(uPicture, vUv + off).r;
+  c.b = texture(uPicture, vUv - off).b;
+  vec2 q = vUv - 0.5;
+  c = mix(c, vec3(1.0 - uFx.y), dot(q, q));
+  if (uFx.z > 0.0) {
+    float turned = mod(dot(fract(vUv + uFx.w), vec2(12.9898, 78.233)), 3.14159265);
+    float noise = fract(sin(turned) * 43758.5453);
+    c = mix(c, c + c * clamp(0.1 + noise, 0.0, 1.0), uFx.z);
+  }
+  c = clamp(c, 0.0, 1.0);
+  vec3 curved = pow((c + 0.055) / 1.055, vec3(2.4));
+  outColor = vec4(mix(curved, c / 12.92, vec3(lessThanEqual(c, vec3(0.04045)))), 1.0);
+}
+";
 
 /// How large and how solid an enemy is as it warps in or dissolves, and how white.
 fn phase(e: &Enemy, from: f64) -> (f64, f64, f64) {
@@ -79,6 +102,7 @@ pub struct Arena {
     waves: Many,
     bombs: Many,
     map: i32,
+    after: Id<Shader>,
     clear: Vec3,
     fog: Vec3,
 }
@@ -95,7 +119,9 @@ fn shadow_picture() -> Texture {
             data.extend([0, 0, 0, (alpha * 255.0) as u8]);
         }
     }
-    Texture::data(size, size, gl::texture::Format::Rgba8, data)
+    let mut texture = Texture::data(size, size, gl::texture::Format::Rgba8, data);
+    texture.mips = true;
+    texture
 }
 
 /// A wall of neon windows, some lit.
@@ -123,7 +149,8 @@ fn window_picture() -> Texture {
         }
     }
     let mut texture = Texture::data(size as u32, size as u32, gl::texture::Format::Rgba8, data).repeat();
-    texture.srgb = true;
+    // As a canvas texture of three.js is: in sRGB, with smaller copies, or the windows would sparkle far off.
+    (texture.srgb, texture.mips) = (true, true);
     texture
 }
 
@@ -281,7 +308,9 @@ impl Arena {
         let waves = many(&mut scene, root, lying(shape::ring(0.86, 1.0, 48)), glow(0xff_ff_ff));
         let bombs = many(&mut scene, root, lying(shape::circle(1.0, 32)), glow(0xff_8a_3a));
 
+        let after = scene.shader(Shader::whole("", AFTER));
         Self {
+            after,
             scene,
             root,
             floor,
@@ -623,8 +652,8 @@ impl Arena {
         self.set(self.waves, waves);
     }
 
-    /// The picture: the view and what is done to it after.
-    pub fn frame(&self, game: &Game, chase: &Chase, reduced: bool, post: bool) -> Frame {
+    /// The picture: the view and what is done to it after. `bloom` is off only on a machine that cannot keep up.
+    pub fn frame(&mut self, game: &Game, chase: &Chase, reduced: bool, bloom: bool) -> Frame {
         let calm = game.assist.calm;
         let boss = game.enemies.iter().any(|e| e.active && e.is_boss);
         let fx = if reduced { 0.35 } else { 1.0 };
@@ -633,26 +662,26 @@ impl Arena {
         let camera: Camera = chase.camera();
         let fog = Fog::Linear { color: self.fog, near: 600.0, far: 1600.0 };
         let view = View::new(self.root, camera).clear(Clear::Color(self.clear)).fog(fog);
-        let exposure = 1.1 + chase.boss_flash * if reduced { 0.6 } else { 1.8 };
-        let mut frame = Frame::of(view).tone(Tone::Aces, exposure as f32);
-        if post {
+        let mut frame = Frame::of(view).tone(Tone::None, 1.0);
+        if bloom {
             let strength = if boss { 1.15 } else { 0.9 }
                 + if game.player.focus_active { 0.55 } else { 0.0 }
                 + escal * 0.5 * fx
                 + chase.boss_flash * 0.8;
             frame = frame.bloom(strength as f32, 0.6, 0.2);
-            frame.post.vignette = ((1.05 + surge * 0.5 * fx) * 0.5) as f32;
-            if !calm && !reduced {
-                let mut fringe = 0.0012 + if boss { 0.0008 } else { 0.0 } + chase.ca * 0.005;
-                if game.elapsed_ms < game.player.hit_flash_until + 130.0 {
-                    fringe += 0.0035;
-                }
-                frame.post.fringe = (fringe + surge * 0.0015 * fx) as f32;
-                frame.post.grain = 0.22;
-            }
-        } else {
-            frame.post = Post::default();
         }
+        let (mut shift, mut grain) = (0.0, 0.0);
+        if !calm && !reduced {
+            shift = 0.0012 + if boss { 0.0008 } else { 0.0 } + chase.ca * 0.005 + surge * 0.0015 * fx;
+            if game.elapsed_ms < game.player.hit_flash_until + 130.0 {
+                shift += 0.0035;
+            }
+            grain = 0.22;
+        }
+        let darkness = 1.05 + surge * 0.5 * fx;
+        let time = (chase.time % 64.0) as f32;
+        self.scene.uniforms.set("uFx", Vec4::new(shift as f32, darkness as f32, grain, time));
+        frame.post.passes = vec![self.after];
         frame
     }
 
@@ -690,7 +719,7 @@ mod tests {
                 chase.follow(&game, 1.0 / 60.0, false);
                 arena.sync(&game, &chase, false);
                 let frame = arena.frame(&game, &chase, false, true);
-                assert!(frame.post.bloom.is_some() && frame.views.len() == 1);
+                assert!(frame.post.bloom.is_some() && frame.post.passes.len() == 1 && frame.views.len() == 1);
             }
         }
         assert!(game.wave > 5);

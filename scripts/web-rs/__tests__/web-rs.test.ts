@@ -18,7 +18,12 @@ const ROOT = join(import.meta.dirname, '../../..');
 const UI = join(ROOT, 'web-rs/crates/ui/src');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
 
-const sources = readdirSync(UI, { recursive: true, encoding: 'utf8' })
+// The med pages are a crate of their own (web-rs/crates/med); their files are named from the UI crate's folder.
+const MED = '../../med/src';
+const sources = [UI, join(UI, MED)]
+  .flatMap((dir) =>
+    readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((file) => (dir === UI ? file : join(MED, file))),
+  )
   .filter((file) => file.endsWith('.rs'))
   // Unit tests make up words of their own, and comments give examples.
   .map((file) => ({
@@ -136,7 +141,7 @@ describe('the Rust pages', () => {
     );
     expect(files).toContain('components/explore/nebula/nebula.css');
     const [image, ci] = [read('Dockerfile'), read('.github/workflows/ci-checks.yml')];
-    const copies = image.split('\n').filter((line) => /^COPY (app|components|lib)\//.test(line));
+    const copies = image.split('\n').filter((line) => /^COPY (app|components|lib|data)\//.test(line));
     expect(files.filter((path) => !copies.some((line) => line.split(' ').includes(path)))).toEqual([]);
     expect(files.filter((path) => !ci.includes(`\n            /${path}\n`))).toEqual([]);
     // The two stages that compile the pages take them on from the stage that copied them.

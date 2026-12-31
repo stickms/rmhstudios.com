@@ -108,7 +108,7 @@ struct Saved {
 
 pub struct Kit {
     tools: Tools,
-    /// "news" or "library".
+    /// "news", "blog" or "library".
     kind: &'static str,
     slug: String,
     title: String,
@@ -150,7 +150,7 @@ fn new(tools: &Tools, kind: &'static str, slug: String, title: String, article: 
 
 pub(super) fn attach(story: &Story, tools: &Tools) {
     let Some(under) = find::<Element>(&story.holder, "[data-reading-tools]") else { return };
-    let kit = new(tools, "news", story.slug.clone(), story.title.clone(), story.article.clone(), under);
+    let kit = new(tools, story.kind, story.slug.clone(), story.title.clone(), story.article.clone(), under);
     // Once the page is read: none of this is on the first paint.
     when_idle(move || {
         let this = kit.clone();
@@ -236,7 +236,7 @@ fn wire_page(kit: &Rc<Kit>) {
             let _ = stop.call0(&JsValue::NULL);
         }
     });
-    if kit.kind != "news" {
+    if kit.kind == "library" {
         return;
     }
     let this = kit.clone();
@@ -271,7 +271,7 @@ fn reading_time(kit: Rc<Kit>, start: bool) {
             track_time: bool,
             doc_seconds: Option<f64>,
         }
-        let path = href("/api/reading/time/prefs", &[("kind", Some("news")), ("key", Some(&kit.slug))]);
+        let path = href("/api/reading/time/prefs", &[("kind", Some(kit.kind)), ("key", Some(&kit.slug))]);
         let Ok(prefs) = api::get::<Prefs>(&path).await else { return };
         if !prefs.track_time {
             return;
@@ -281,7 +281,7 @@ fn reading_time(kit: Rc<Kit>, start: bool) {
         if start && kit.clock.borrow().is_none() {
             let this = kit.clone();
             let recorded = Closure::<dyn FnMut()>::new(move || reading_time(this.clone(), false)).into_js_value();
-            let stop = kit.tools.call("clock", &[kit.slug.as_str().into(), recorded]);
+            let stop = kit.tools.call("clock", &[kit.slug.as_str().into(), recorded, kit.kind.into()]);
             *kit.clock.borrow_mut() = stop.dyn_into().ok();
         }
     });

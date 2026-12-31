@@ -104,6 +104,8 @@ pub(super) fn moved(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             let tab = kept("tab").filter(|tab| ["highlights", "notebook", "shelves", "challenge"].contains(tab));
             Some((307, href("/library", &[("view", Some("reading")), ("tab", Some(tab.unwrap_or("highlights")))])))
         }
+        // Invites that Industrial Messiah 0.5.5 and 0.5.6 hand out, and where typing a code was.
+        "/im/join" => for_good("/join"),
         "/services/rebar-rutabaga" => for_good("/rebar-rutabaga"),
         "/rmh-pmc/operators" => for_good("/rmh-pmc/careers"),
         "/rmh-pmc/intelligence" => for_good("/rmh-pmc/capabilities/intelligence"),
@@ -122,6 +124,8 @@ pub(super) fn moved(path: &str, query: Option<&str>) -> Option<(u16, String)> {
                 Some((307, ["/sohumtracker/", date].concat()))
             } else if let Some(slug) = one("/games/groups/") {
                 Some((301, ["/c/", slug].concat()))
+            } else if let Some(code) = one("/im/join/") {
+                Some((301, ["/join/", code].concat()))
             } else {
                 let page = one("/deeplink/")?;
                 DEEPLINK.iter().find(|(from, _)| *from == page).map(|(_, to)| (301, (*to).to_owned()))
@@ -147,6 +151,8 @@ mod tests {
         assert_eq!(at("/reading", "tab=shelves"), Some((307, "/library?view=reading&tab=shelves".into())));
         assert_eq!(at("/profile/abc", ""), Some((307, "/u/abc".into())));
         assert_eq!(at("/deeplink/clinic", ""), Some((301, "/deeplink".into())));
+        assert_eq!(at("/im/join", "x=1"), Some((301, "/join".into())));
+        assert_eq!(at("/im/join/AB12-CD34", ""), Some((301, "/join/AB12-CD34".into())));
     }
 
     #[test]

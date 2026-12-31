@@ -138,6 +138,9 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
+  // /med (web-rs/crates/med) is a top-level route that links its own sheet in `head()`, on the site's.
+  // Its menus are `AnchoredMenu`s, whose sheet React loads with their chunk.
+  out['/med'] = [asset('site-tier', 'css'), asset('medschools', 'css'), asset('anchored-menu', 'css')];
   // Adaptive Intelligence's layout links its faces and its two sheets in `head()`.
   const ai = [asset('adaptive-intelligence', 'css', '@font-face'), asset('venture-fx', 'css'), asset('rmhtech', 'css')];
   for (const [id, sheets] of Object.entries(out))
@@ -154,9 +157,29 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     asset('status', 'css', '[data-page=status]'),
     asset('base', 'css', '.pg'),
   ];
-  for (const page of ['methodology']) {
+  for (const page of ['calendar', 'methodology']) {
     out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
   }
+  // The not-found page links none of the pages' sheets.
+  out['/elections/404'] = elections.slice(0, -1);
+  // RMH Deadlock is its own frame on the site tier's sheet, with the two sheets its layout route links in `head()`
+  // (app/routes/deadlock.tsx): Valve's faces and the tracker's own look.
+  const deadlock = [
+    asset('site-tier', 'css'),
+    asset('deadlock', 'css', '@font-face'),
+    asset('deadlock', 'css', '.app-theme'),
+  ];
+  for (const page of [
+    'stack',
+    'heroes/',
+    'heroes/$heroId',
+    'items',
+    'builds',
+    'leaderboard',
+    'patches',
+    'match/$matchId',
+  ])
+    out[`/deadlock/${page}`] = deadlock;
   return out;
 }
 
@@ -484,6 +507,8 @@ function medSchools() {
   };
 }
 
+const pages = (await import('./data')).pageData({ ...sheets(false), ...sheets(true) });
+
 const bridge = {
   siteSheet,
   // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
@@ -600,7 +625,17 @@ const bridge = {
   games: await games(),
   tools: tools(),
   data: {
-    ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    ...pages,
+    // A Log: what its related posts are drawn with, and the reading tools' widget.
+    'blog-page': { ...pages.feed, tools: widget('components/reading/rust-widget.ts') },
+    // RMH Elections' headline face, fetched with its pages (`preloadFont` in app/routes/elections.tsx).
+    elections: { font: asset('libre-franklin-latin-wght-normal', 'woff2') },
+    // RMH Deadlock: numbers as each language writes them, and the version of its share cards.
+    deadlock: {
+      ...(await import('./deadlock')).deadlockData(),
+      // Valve's two faces, which every screen opens on: preloaded, as the React layout route preloads them.
+      fonts: ['valve-pulp-bold', 'valve-oracle-semibold'].map((name) => asset(name, 'woff2')),
+    },
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
     // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.
