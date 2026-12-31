@@ -44,3 +44,16 @@
   touch-action: manipulation;
   user-select: none;
 }
+/* The site's touch rules (app/globals): a slider is 44 px to the finger, and a field's words do not make a phone
+   zoom. */
+@media (pointer: coarse) {
+  .altair-theme input[type="range"] {
+    min-height: 44px;
+  }
+}
+@media (max-width: 640px), (hover: none) and (pointer: coarse) {
+  .altair-theme input:not([type="range"]),
+  .altair-theme textarea {
+    font-size: 16px;
+  }
+}

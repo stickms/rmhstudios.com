@@ -96,7 +96,7 @@ pub fn sprite_icon(src: &str, frame: u32, size: u32, class: &str) -> Html {
     };
     let tall = if src.contains("/icons/") { format!("{size}px") } else { "auto".to_owned() };
     let style = format!(
-        "display:inline-block;width:{size}px;height:{size}px;image-rendering:pixelated;background:url({src}) -{}px -{}px / {wide} {tall} no-repeat",
+        "display:block;width:{size}px;height:{size}px;image-rendering:pixelated;background:url({src}) -{}px -{}px / {wide} {tall} no-repeat",
         col * size,
         row * size,
     );
