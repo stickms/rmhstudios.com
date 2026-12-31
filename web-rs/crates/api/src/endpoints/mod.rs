@@ -7,6 +7,7 @@ mod altair;
 mod arcade;
 mod battlepass;
 mod bingo;
+mod admin;
 mod bookmarks;
 mod books;
 mod builds;
@@ -125,6 +126,7 @@ const UNPROVEN: &[&str] = &[
 pub fn all() -> Vec<Endpoint> {
     [
         books::endpoints(),
+        admin::endpoints(),
         bookmarks::endpoints(),
         builds::endpoints(),
         calls::endpoints(),
