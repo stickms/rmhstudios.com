@@ -2435,6 +2435,7 @@ dependencies = [
  "serde_json",
  "source-formats",
  "source-sim",
+ "tf2-loadout",
 ]
 
 [[package]]

@@ -12,7 +12,8 @@ fn a_map_asks_for_its_textures_and_takes_them() {
     manifest.textures.insert("t".into(), MapTexture { file: file.clone(), w: 4, h: 4, alpha: false });
     for data in &bsp.tex_data {
         let name = source_render::geometry::normalize_material_name(&data.name);
-        let material = MapMaterial { shader: "lightmappedgeneric".into(), base: Some("t".into()), ..MapMaterial::default() };
+        let material =
+            MapMaterial { shader: "lightmappedgeneric".into(), base: Some("t".into()), ..MapMaterial::default() };
         manifest.materials.insert(name, material);
     }
     let mut view = MapView::new(Arc::new(bsp), Some(Arc::new(manifest)));

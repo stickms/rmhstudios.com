@@ -5,6 +5,7 @@
 pub mod camera;
 pub mod coords;
 pub mod entities;
+pub mod entity_view;
 pub mod geometry;
 pub mod lighting;
 pub mod lightmap;
@@ -14,6 +15,7 @@ pub mod materials;
 pub mod matrix;
 pub mod model_axes;
 pub mod panels;
+pub mod particle_library;
 pub mod particles;
 pub mod props;
 pub mod scene;
