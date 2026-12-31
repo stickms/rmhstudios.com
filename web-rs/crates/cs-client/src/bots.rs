@@ -21,6 +21,7 @@ use source_cs::weapons::grenades::smoke_blocks_line;
 use source_cs::world::{CsMode, bomb_targets, cs, in_bomb_target, is_enemy};
 use source_formats::bsp::BspFile;
 use source_formats::math::{angle_normalize, js, vec3, vector_angles};
+use source_server::host::BotDriver;
 use source_sim::Vec3;
 use source_sim::constants::*;
 use source_sim::game::rules::{GR_STATE_PREROUND, GR_STATE_RND_RUNNING};
@@ -28,6 +29,7 @@ use source_sim::game::weapon::{SLOT_PDA, SLOT_PDA2, SLOT_PRIMARY, SLOT_SECONDARY
 use source_sim::game::world::{Map, World};
 use source_sim::random::UniformRandomStream;
 use source_sim::types::{TraceResult, UserCmd};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// How much of the aim punch it pulls down against, by difficulty.
@@ -210,9 +212,11 @@ pub struct CsBot {
 
 impl CsBot {
     pub fn new(id: i32, difficulty: BotDifficulty) -> Self {
+        let mut follower = PathFollower::default();
+        follower.half_width = HALF_WIDTH;
         Self {
             skill: difficulty.skill(),
-            follower: PathFollower { half_width: HALF_WIDTH, ..PathFollower::default() },
+            follower,
             intent: MoveIntent::default(),
             rng: UniformRandomStream::new(0x5eed + id * 977),
             view: Vec3::ZERO,
@@ -746,4 +750,41 @@ impl CsBot {
 fn first_gun(p: &player::CsPlayer) -> Option<i32> {
     let slot = |s: i32| p.weapons[s as usize].as_ref();
     slot(SLOT_PRIMARY).or(slot(SLOT_SECONDARY)).map(|x| x.info.slot)
+}
+
+/// All bots of a match behind the host's seam.
+pub struct CsBots {
+    pub crew: Crew,
+    brains: BTreeMap<i32, CsBot>,
+}
+
+impl CsBots {
+    pub fn new(crew: Crew) -> Self {
+        Self { crew, brains: BTreeMap::new() }
+    }
+}
+
+impl BotDriver for CsBots {
+    fn added(&mut self, _: &mut World, entity: i32, difficulty: i32) {
+        let level = match difficulty {
+            0 => BotDifficulty::Easy,
+            2 => BotDifficulty::Hard,
+            3 => BotDifficulty::Expert,
+            _ => BotDifficulty::Normal,
+        };
+        self.brains.insert(entity, CsBot::new(entity, level));
+    }
+    fn left(&mut self, entity: i32) {
+        self.brains.remove(&entity);
+    }
+    /// There is one map, whose mesh stays.
+    fn new_level(&mut self, _: &mut World) {
+        if let Some(mesh) = self.crew.mesh() {
+            self.crew = Crew::with_mesh(mesh);
+        }
+    }
+    fn think(&mut self, w: &mut World, entity: i32) -> UserCmd {
+        let Self { crew, brains } = self;
+        brains.get_mut(&entity).map_or_else(UserCmd::default, |bot| bot.think(w, crew, entity))
+    }
 }

@@ -24,11 +24,11 @@
 //! - [`files`]: the addresses of a game's published files, its maps, and who fetches ([`files::Fetch`]);
 //! - [`package`]: a map's package, from the index to its collision;
 //! - [`stage`]: what draws a level and what plays its sound, as the client sees them;
-//! - [`clock`]: a frame's time and the ticks in it; [`view`]: the camera; [`core`]: input and the picture's quality.
+//! - [`clock`]: a frame's time and the ticks in it; [`view`]: the camera; [`runtime`]: input and the picture's quality.
 
 pub mod client;
 pub mod clock;
-pub mod core;
+pub mod runtime;
 pub mod files;
 pub mod package;
 pub mod stage;

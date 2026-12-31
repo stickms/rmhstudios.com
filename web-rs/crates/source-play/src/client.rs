@@ -1,5 +1,7 @@
 //! What a page sees of a running game (`GameClient` and `HudCommand` of the TypeScript).
 
+use std::cell::RefMut;
+
 use source_sim::net::lobby::Arg;
 use tf2_client::hud::State;
 use tf2_client::input::{Action, Input};
@@ -118,7 +120,7 @@ pub trait Client {
     fn command(&mut self, command: HudCommand);
 
     /// Where the page's own controls (touch, a menu that takes the keys) write.
-    fn input(&mut self) -> &mut Input;
+    fn input(&self) -> RefMut<'_, Input>;
     /// Takes the mouse, within a press; or gives it back.
     fn lock_pointer(&mut self, lock: bool);
     /// Volumes, keys, the field of view at once; the picture's quality from the next level on.

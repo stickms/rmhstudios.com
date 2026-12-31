@@ -381,6 +381,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "cs-client"
+version = "0.1.0"
+dependencies = [
+ "libm",
+ "serde",
+ "serde_json",
+ "source-bots",
+ "source-cs",
+ "source-formats",
+ "source-server",
+ "source-sim",
+ "tf2-client",
+ "tf2-net",
+]
+
+[[package]]
 name = "ctutils"
 version = "0.4.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2422,6 +2438,25 @@ dependencies = [
  "libm",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "source-play"
+version = "0.1.0"
+dependencies = [
+ "gl",
+ "js-sys",
+ "kit",
+ "serde_json",
+ "source-client",
+ "source-formats",
+ "source-render",
+ "source-sim",
+ "tf2-client",
+ "tf2-net",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
