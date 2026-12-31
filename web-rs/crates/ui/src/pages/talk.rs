@@ -148,7 +148,7 @@ pub fn asks(address: &Address) -> Vec<String> {
     if in_group(address) {
         let older = address.query("older").map_or_else(String::new, |c| ["&before=", &segment(c)].concat());
         return vec![
-            "/api/auth/get-session".into(),
+            "/api/viewer".into(),
             ["/api/group-chats/", &id, "?limit=50", &older].concat(),
             "/api/group-chats".into(),
             ["/api/chats/group/", &id, "/meta"].concat(),
@@ -156,7 +156,7 @@ pub fn asks(address: &Address) -> Vec<String> {
     }
     let older = address.query("older").map_or_else(String::new, |c| ["?cursor=", &segment(c)].concat());
     vec![
-        "/api/auth/get-session".into(),
+        "/api/viewer".into(),
         ["/api/messages/", &id, "/thread", &older].concat(),
         "/api/messages".into(),
         ["/api/chats/dm/", &id, "/meta"].concat(),

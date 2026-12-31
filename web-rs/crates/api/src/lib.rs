@@ -1,0 +1,443 @@
+//! The site's API in Rust (docs/rust-api.md): what an endpoint stands on, and the endpoints that have moved from Node.
+//!
+//! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
+
+pub mod cache;
+pub mod catalog;
+pub mod chats;
+pub mod client_ip;
+pub mod cursor;
+pub mod db;
+pub mod endpoint;
+pub mod endpoints;
+pub mod entitle;
+pub mod explore_map;
+pub mod fail;
+pub mod fuzzy;
+pub mod id;
+pub mod idempotency;
+pub mod js;
+pub mod limit;
+pub mod metrics;
+pub mod paths;
+pub mod people;
+pub mod posts;
+pub mod ranking;
+pub mod redis;
+pub mod reply;
+pub mod session;
+pub mod valid;
+pub mod visible;
+
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::Instant;
+
+use bytes::Bytes;
+use http::{HeaderMap, HeaderName, HeaderValue, Method, Request, Response, header};
+use http_body::Body;
+use http_body_util::Empty;
+
+use endpoint::{Asked, Endpoint, Micro};
+use paths::Params;
+use reply::Reply;
+
+/// What every endpoint works with.
+pub struct App {
+    /// Every write, and every read that must see what was just written.
+    pub db: db::Db,
+    /// Reads that may be a moment behind: the replica, where there is one (`dbRead`).
+    pub read: db::Db,
+    pub redis: Option<Arc<redis::Redis>>,
+    pub cache: Arc<cache::Cache>,
+    pub limiter: limit::Limiter,
+    pub build: Build,
+    keys: session::Keys,
+    /// The site's own origins, whose pages may write with a member's cookie.
+    origins: Vec<String>,
+    trusted_hops: usize,
+    micro: Micro,
+}
+
+/// What the Vite build knows and an endpoint needs (`scripts/web-rs/bridge.ts`).
+#[derive(Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Build {
+    /// The `#rmh-prepaint` block of a reader who has chosen nothing.
+    #[serde(skip)]
+    pub prepaint: String,
+    /// How each item of the shop looks on who wears it, by its id.
+    pub cosmetics: HashMap<String, js::Json>,
+    /// The feed's cards of the games and the apps, in the order of the catalog.
+    pub announcements: Announcements,
+    /// The version of the pictures that posts are shared with.
+    pub post_card: String,
+    /// The Toolbox's tools, by their slugs.
+    pub tools: Vec<String>,
+    /// The keyboard shortcuts of the site, by their ids.
+    pub shortcuts: Vec<String>,
+    /// The games that heed a member's assists, in order.
+    pub assisted_games: Vec<String>,
+    /// The version of the pictures that stories are shared with.
+    pub story_card: String,
+    /// The build sells the space below an article.
+    pub article_ads: bool,
+    /// The businesses a Log can be from, the site's own first.
+    pub businesses: Vec<String>,
+    /// Every game, by its id.
+    pub games: HashMap<String, Game>,
+    /// What the site may say of a game or an app that is new, by its id.
+    pub releases: HashMap<String, Release>,
+    /// The games and the apps on Explore's map.
+    pub map_games: Vec<Place>,
+    pub map_apps: Vec<Place>,
+    /// The first games and apps, as Explore's column lists them.
+    pub official_builds: js::Json,
+    /// The games whose saves the site keeps, in the order it lists them.
+    pub saved_games: Vec<String>,
+    /// What can be achieved, in the order of the catalog.
+    pub achievements: Vec<Achievement>,
+    /// Where pictures are served from, or nothing where the site does it itself.
+    pub cdn: String,
+    /// The stylesheet and the Latin file of each typeface, by its id.
+    pub faces: HashMap<String, Face>,
+    /// Everything the shop sells.
+    pub shop: catalog::Shop,
+    pub themes: catalog::Themes,
+    /// The games and apps, by their ids.
+    pub titles: HashMap<String, catalog::Title>,
+    /// The places that `Intl` knows by three letters.
+    pub zones: HashMap<String, String>,
+    /// `\p{Diacritic}`: the first and last character of each run, which a search does not look at.
+    pub diacritics: Vec<(u32, u32)>,
+}
+
+#[derive(Clone, Default, serde::Deserialize)]
+pub struct Announcements {
+    pub games: Vec<js::Json>,
+    pub apps: Vec<js::Json>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub struct Face {
+    pub sheet: String,
+    pub latin: String,
+}
+
+#[derive(Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Achievement {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub icon: String,
+    pub category: String,
+    pub tier: String,
+    pub coin_reward: f64,
+    pub target: f64,
+    #[serde(default)]
+    pub secret: bool,
+    pub group: Option<String>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub struct Game {
+    pub title: String,
+    pub href: String,
+    pub image: Option<String>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Release {
+    pub is_game: bool,
+    pub title: String,
+    pub line: String,
+    pub href: String,
+    pub icon: Option<String>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub struct Place {
+    pub key: String,
+    pub title: String,
+    pub href: String,
+    pub image: Option<String>,
+}
+
+/// The headers every answer carries (`server/nitro/security-headers.ts`).
+pub struct Security {
+    pub enforced: String,
+    pub report_only: String,
+    pub reporting_endpoints: String,
+}
+
+/// A request's endpoint.
+pub struct Found {
+    template: &'static str,
+    method: Method,
+    params: Params,
+}
+
+pub struct Api {
+    app: Arc<App>,
+    endpoints: HashMap<(&'static str, Method), Endpoint>,
+    security: Vec<(HeaderName, HeaderValue)>,
+}
+
+fn set(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|value| !value.is_empty())
+}
+
+impl Api {
+    /// The API as the environment says, or why there is none, which leaves all of it to Node:
+    ///
+    /// `WEB_RS_API=0` turns it off. `WEB_RS_API_OFF` names endpoints that stay Node's, with or without a method and with
+    /// commas between them: `/api/viewer,POST /api/things/$id`.
+    ///
+    /// Whatever it cannot do exactly as Node does also turns it off: a database or a Redis that asks for TLS, no Redis
+    /// address it can read (the two would count a client's requests apart), or no secret to check sessions with.
+    pub fn open(build: Build, security: &Security) -> Result<Api, String> {
+        if std::env::var("WEB_RS_API").is_ok_and(|on| on == "0") {
+            return Err("turned off (WEB_RS_API=0)".to_owned());
+        }
+        let missing = |name: &str| format!("{name} is not set");
+        let secret = set("BETTER_AUTH_SECRET").or_else(|| set("AUTH_SECRET"));
+        let secret = secret.ok_or_else(|| missing("BETTER_AUTH_SECRET"))?;
+        // Node then signs with the first of a list and takes them all.
+        if set("BETTER_AUTH_SECRETS").is_some() {
+            return Err("BETTER_AUTH_SECRETS is set, and Rust checks one secret".to_owned());
+        }
+        let site = set("BETTER_AUTH_URL").ok_or_else(|| missing("BETTER_AUTH_URL"))?;
+        let url = set("DATABASE_URL").ok_or_else(|| missing("DATABASE_URL"))?;
+        let db = db::Db::open(&url, "DATABASE_POOL_SIZE").map_err(|why| format!("DATABASE_URL {why}"))?;
+        let read = match set("DATABASE_REPLICA_URL") {
+            Some(url) => {
+                db::Db::open(&url, "DATABASE_REPLICA_POOL_SIZE").map_err(|why| format!("DATABASE_REPLICA_URL {why}"))?
+            }
+            None => db.clone(),
+        };
+        let redis = match set("REDIS_URL").or_else(|| set("REDIS_CONNECTION_STRING")) {
+            Some(url) => {
+                let redis = redis::Redis::open(&url, set("REDIS_STATE_URL").as_deref());
+                Some(Arc::new(redis.map_err(|why| format!("REDIS_URL {why}"))?))
+            }
+            None => None,
+        };
+        let hops = set("TRUST_PROXY_HOPS").as_deref().map_or(Some(1.0), js::parse_int).unwrap_or(1.0);
+        let app = App {
+            cache: cache::Cache::new(redis.clone()),
+            limiter: limit::Limiter::new(redis.clone(), std::env::var("RATE_LIMIT_MULTIPLIER").ok().as_deref()),
+            keys: session::Keys::new(&secret, site.starts_with("https")),
+            origins: origins(&[Some(site), set("SITE_URL")]),
+            trusted_hops: hops.max(1.0) as usize,
+            micro: Micro::new(std::env::var("API_RESPONSE_CACHE_ENTRIES").ok().as_deref()),
+            db,
+            read,
+            redis,
+            build,
+        };
+        let endpoints = switched(endpoints::all(), &std::env::var("WEB_RS_API_OFF").unwrap_or_default())?;
+        let mut headers = vec![
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            (header::REFERRER_POLICY, "strict-origin-when-cross-origin"),
+            (HeaderName::from_static("x-permitted-cross-domain-policies"), "none"),
+            (header::CONTENT_SECURITY_POLICY, &security.enforced),
+            (header::CONTENT_SECURITY_POLICY_REPORT_ONLY, &security.report_only),
+            (HeaderName::from_static("reporting-endpoints"), &security.reporting_endpoints),
+        ];
+        let security = headers
+            .drain(..)
+            .map(|(name, value)| Ok((name, HeaderValue::from_str(value).map_err(|e| e.to_string())?)))
+            .collect::<Result<_, String>>()?;
+        Ok(Api { app: Arc::new(app), endpoints, security })
+    }
+
+    /// What runs beside the requests. Call it once, on the runtime.
+    pub fn start(&self) {
+        let app = &self.app;
+        if let Some(redis) = &app.redis {
+            redis.start();
+        }
+        app.cache.start();
+        tokio::spawn(app.db.clone().tidy());
+        tokio::spawn(app.read.clone().tidy());
+        let db = app.db.clone();
+        tokio::spawn(metrics::publish(app.redis.clone(), move || db.state()));
+    }
+
+    pub fn len(&self) -> usize {
+        self.endpoints.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.endpoints.is_empty()
+    }
+
+    /// Which of its endpoints a request is for. None when it is Node's.
+    pub fn find(&self, method: &Method, path: &str) -> Option<Found> {
+        let (template, params) = paths::find(path)?;
+        let has = |method: &Method| self.endpoints.contains_key(&(template, method.clone()));
+        // A `HEAD` is a `GET` without its body.
+        let method = if *method == Method::HEAD && !has(method) { &Method::GET } else { method };
+        has(method).then(|| Found { template, method: method.clone(), params })
+    }
+
+    /// The answer to a request, whole and with every header it is sent with. The request itself when its endpoint left it
+    /// to Node, without its body: only a `GET` can be left.
+    pub async fn answer<B>(
+        self: &Arc<Self>,
+        found: Found,
+        request: Request<B>,
+    ) -> Result<Response<Bytes>, Box<Request<()>>>
+    where
+        B: Body<Data = Bytes> + Send + 'static,
+    {
+        let started = Instant::now();
+        let (mut parts, body) = request.into_parts();
+        let trace = trace(&parts.headers);
+        let https = client_ip::header(&parts.headers, "x-forwarded-proto")
+            .is_some_and(|proto| proto.split(',').next().is_some_and(|proto| proto.trim() == "https"));
+        let query = parts.uri.query().unwrap_or_default();
+        let Some(reply) =
+            self.run(found, parts.method.clone(), parts.uri.path(), query, parts.headers.clone(), body).await
+        else {
+            for name in [header::CONTENT_LENGTH, header::TRANSFER_ENCODING] {
+                parts.headers.remove(name);
+            }
+            return Err(Request::from_parts(parts, ()).into());
+        };
+        let mut response = Response::new(reply.body);
+        *response.status_mut() = reply.status;
+        *response.headers_mut() = reply.headers;
+        let headers = response.headers_mut();
+        if !headers.contains_key(header::CACHE_CONTROL) {
+            let kept = if headers.contains_key(header::ETAG) { "private, no-cache" } else { "private, no-store" };
+            headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(kept));
+        }
+        for (name, value) in &self.security {
+            if !headers.contains_key(name) {
+                headers.insert(name, value.clone());
+            }
+        }
+        if https && !headers.contains_key(header::STRICT_TRANSPORT_SECURITY) {
+            let year = HeaderValue::from_static("max-age=31536000; includeSubDomains");
+            headers.insert(header::STRICT_TRANSPORT_SECURITY, year);
+        }
+        let took = started.elapsed().as_secs_f64() * 1000.0;
+        if let Ok(timing) = HeaderValue::from_str(&format!("rust, trace;desc=\"{trace}\", total;dur={took:.1}")) {
+            headers.append("server-timing", timing);
+        }
+        Ok(response)
+    }
+
+    /// The answer to a `GET` that a page of ours is drawn from, without HTTP. Every check is made as for a request from
+    /// outside, the rate limit included. None when it is Node's to give.
+    pub async fn inside(self: &Arc<Self>, address: &str, reader: &HeaderMap) -> Option<Reply> {
+        let (path, query) = address.split_once('?').unwrap_or((address, ""));
+        let found = self.find(&Method::GET, path)?;
+        self.run(found, Method::GET, path, query, reader.clone(), Empty::<Bytes>::new()).await
+    }
+
+    /// Runs to its end even if the reader leaves: a write must not stop halfway.
+    async fn run<B>(
+        self: &Arc<Self>,
+        Found { template, method: of, params }: Found,
+        method: Method,
+        path: &str,
+        query: &str,
+        headers: HeaderMap,
+        body: B,
+    ) -> Option<Reply>
+    where
+        B: Body<Data = Bytes> + Send + 'static,
+    {
+        let api = self.clone();
+        let asked =
+            Asked { method, path: path.to_owned(), query: query.to_owned(), params, headers: headers.into(), body };
+        let name: &'static str = match of {
+            Method::GET => "GET",
+            Method::POST => "POST",
+            Method::PUT => "PUT",
+            Method::PATCH => "PATCH",
+            Method::DELETE => "DELETE",
+            _ => "OTHER",
+        };
+        let work = async move {
+            let started = Instant::now();
+            let Some(endpoint) = api.endpoints.get(&(template, of)) else {
+                return Some(Reply::error(500, "Internal Server Error"));
+            };
+            let (reply, queries) = metrics::counted(template, endpoint::answer(api.app.clone(), endpoint, asked)).await;
+            if let Some(reply) = &reply {
+                metrics::request(name, template, reply.status.as_u16(), started.elapsed(), queries);
+            }
+            reply
+        };
+        match tokio::spawn(work).await {
+            Ok(reply) => reply,
+            Err(_) => {
+                metrics::error(&format!("{name} {template}"), "it panicked", None);
+                Some(Reply::error(500, "Internal Server Error"))
+            }
+        }
+    }
+}
+
+/// The endpoints without those that `off` names. An endpoint that is declared wrongly, or a name nothing has, is an
+/// error: somebody who turns one off in a hurry must hear that they did not.
+fn switched(all: Vec<Endpoint>, off: &str) -> Result<HashMap<(&'static str, Method), Endpoint>, String> {
+    let mut endpoints = HashMap::new();
+    for endpoint in all {
+        if let Some(mistake) = endpoint.mistake() {
+            return Err(mistake);
+        }
+        let name = (endpoint.path, endpoint.method.clone());
+        if endpoints.insert(name, endpoint).is_some_and(|other| {
+            eprintln!("[api] {} {} is there twice", other.method, other.path);
+            true
+        }) {
+            return Err("an endpoint is there twice".to_owned());
+        }
+    }
+    for name in off.split(',').map(str::trim).filter(|name| !name.is_empty()) {
+        let (method, path) = name.split_once(' ').map_or((None, name), |(method, path)| (Some(method), path.trim()));
+        let before = endpoints.len();
+        endpoints.retain(|(known, of), _| *known != path || method.is_some_and(|method| method != of.as_str()));
+        if endpoints.len() == before {
+            eprintln!("[api] WEB_RS_API_OFF names {name}, which Rust does not have");
+        }
+    }
+    Ok(endpoints)
+}
+
+fn origins(urls: &[Option<String>]) -> Vec<String> {
+    let mut all = vec!["https://rmhstudios.com".to_owned(), "https://www.rmhstudios.com".to_owned()];
+    for url in urls.iter().flatten().filter_map(|url| url.parse::<http::Uri>().ok()) {
+        if let (Some(scheme), Some(host)) = (url.scheme_str(), url.host()) {
+            let usual = matches!((scheme, url.port_u16()), (_, None) | ("https", Some(443)) | ("http", Some(80)));
+            let port = url.port_u16().filter(|_| !usual).map(|port| format!(":{port}")).unwrap_or_default();
+            all.push(format!("{scheme}://{}{port}", host.to_ascii_lowercase()));
+        }
+    }
+    all
+}
+
+/// The trace a request belongs to: the one it names (`traceparent`), or a new one.
+fn trace(headers: &HeaderMap) -> String {
+    let hex = |text: &str, len: usize| {
+        text.len() == len && text.bytes().all(|b| b.is_ascii_hexdigit()) && text.bytes().any(|b| b != b'0')
+    };
+    let named = client_ip::header(headers, "traceparent").and_then(|parent| {
+        let parent = parent.trim().to_ascii_lowercase();
+        let parts: Vec<&str> = parent.split('-').collect();
+        match parts[..] {
+            ["00", trace, span, flags] if hex(trace, 32) && hex(span, 16) && flags.len() == 2 => Some(trace.to_owned()),
+            _ => None,
+        }
+    });
+    named.unwrap_or_else(id::hex::<16>)
+}
+
+#[cfg(test)]
+mod tests;
