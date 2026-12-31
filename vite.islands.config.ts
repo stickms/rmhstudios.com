@@ -62,6 +62,7 @@ export const WIDGET_ISLANDS: Record<string, string> = {
   nebula: 'components/explore/nebula/widget.ts',
   vibe: 'components/rmhvibe/feed-widget.ts',
   storyTools: 'components/reading/rust-widget.ts',
+  bookAnalysis: 'components/library/analyze.widget.ts',
   // The libraries of the tools Rust draws (components/toolbox/widgets/register.ts). Only those that exist are built.
   'tool-codeformat': 'components/toolbox/widgets/codeformat.ts',
   'tool-sql': 'components/toolbox/widgets/sql.ts',
@@ -131,12 +132,7 @@ export default defineConfig({
     },
   },
   define: sharedDefine(),
-  plugins: [
-    stubServerFiles(),
-    tailwindcss(),
-    react(),
-    ...(WIDGETS ? [] : [buildWidgetsAfterFeatures()]),
-  ],
+  plugins: [stubServerFiles(), tailwindcss(), react(), ...(WIDGETS ? [] : [buildWidgetsAfterFeatures()])],
   build: {
     outDir: ISLANDS_OUT_DIR,
     // The widget run adds to what the feature run wrote.

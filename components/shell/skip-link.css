@@ -17,7 +17,8 @@
   color: var(--site-bg);
   font-size: 14px;
   font-weight: 600;
-  transform: translateY(-200%);
+  /* Past the notch too: an installed page begins under it, and this link begins lower by as much. */
+  transform: translateY(calc(-200% - env(safe-area-inset-top, 0px)));
 }
 .site-skip:focus {
   transform: none;

@@ -16,18 +16,7 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 
 /** By the first part of the address, what is left of it. */
 const STILL_OLD: Record<string, string> = {
-  account: '/connect',
-  admin: [
-    '/albums/$ /albums /blog/$/edit /blog /blog/new',
-    '/canvas /daily-puzzles /deepseek /email',
-    '/emoji-packs /library /medschools /outbox',
-    '/patch-notes /predictions /qotd /reading /redemptions /release-notes',
-    '/rideshare /slice-it-content /slice-it /speedruns /studio-challenges',
-    '/sweeps /user-builds /webhooks',
-  ].join(' '),
-  developer: '/explorer /webhooks',
   mjify: '.',
-  study: '/$ /$/edit /$/practice /review',
 };
 
 /** An address without the names of its parts, as the router and Rust's list both have it. */

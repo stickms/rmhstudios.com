@@ -53,6 +53,7 @@ miniz_oxide = "0.8"
 version = "0.3"
 optional = true
 features = [
+    "AbortController",
     "AbortSignal",
     "AddEventListenerOptions",
     "AnalyserNode",
@@ -150,6 +151,7 @@ features = [
     "PopStateEvent",
     "Range",
     "RegistrationOptions",
+    "RequestCredentials",
     "RequestInit",
     "ResizeObserver",
     "Response",
@@ -176,6 +178,11 @@ features = [
     "TouchList",
     "TransitionEvent",
     "Url",
+    "HtmlProgressElement",
+    "XmlHttpRequestUpload",
+    "XmlHttpRequestEventTarget",
+    "XmlHttpRequest",
+    "ProgressEvent",
     "VisibilityState",
     "VisualViewport",
     "WebGlBuffer",

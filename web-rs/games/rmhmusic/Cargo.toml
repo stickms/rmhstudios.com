@@ -1,0 +1,73 @@
+[package]
+name = "rmhmusic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kit = { path = "../kit" }
+maud.workspace = true
+serde.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "EventTarget",
+    "Event",
+    "KeyboardEvent",
+    "Performance",
+    "Navigator",
+    "Location",
+    "AudioContext",
+    "AudioContextState",
+    "BaseAudioContext",
+    "AudioNode",
+    "AudioDestinationNode",
+    "AudioParam",
+    "AudioScheduledSourceNode",
+    "GainNode",
+    "BiquadFilterNode",
+    "BiquadFilterType",
+    "DynamicsCompressorNode",
+    "AnalyserNode",
+    "OscillatorNode",
+    "OscillatorType",
+    "AudioBuffer",
+    "AudioBufferSourceNode",
+    "MediaStreamAudioSourceNode",
+    "MediaDevices",
+    "MediaStream",
+    "MediaStreamTrack",
+    "MediaStreamConstraints",
+    "MidiAccess",
+    "MidiInput",
+    "MidiInputMap",
+    "MidiPort",
+    "MidiMessageEvent",
+    "MidiOptions",
+    "AbortController",
+    "AbortSignal",
+    "RequestInit",
+    "RequestCredentials",
+    "Response",
+] }
+
+[build-dependencies]
+kit = { path = "../kit" }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

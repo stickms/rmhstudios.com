@@ -29,7 +29,7 @@ const NEAR: Partial<Record<Set, readonly string[]>> = {
   library: ['reading', 'saves', 'lists'],
   communities: ['c', 'rings', 'spaces'],
   store: ['advent', 'emoji-packs', 'exchange', 'rmexchange', 'wallet'],
-  create: ['analytics', 'builds', 'canvas', 'create_', 'drafts', 'personas', 'user-builds'],
+  create: ['analytics', 'builds', 'canvas', 'create_', 'drafts', 'personas', 'share', 'user-builds'],
   inbox: ['calendar', 'groups', 'messages', 'when'],
   tools: ['mjify'],
   stones: ['translate'],
@@ -38,8 +38,8 @@ const NEAR: Partial<Record<Set, readonly string[]>> = {
   rope: ['safety'],
   quotes: ['psychology', 'qotd'],
   strata: ['site-history'],
-  out: ['share'],
-  settings: ['account', 'trash'],
+  settings: ['trash'],
+  door: ['account', 'login', 'oauth', 'reset-password'],
   paper: ['cookies', 'copyright', 'privacy', 'terms'],
 };
 const NAMED = Object.fromEntries(
@@ -55,7 +55,8 @@ export function setOf(path: string): Set | undefined {
   if (['u', 'tag', 'profile', 'post', 'inbox', 'home', 'paper'].includes(first)) return undefined;
   // The two study pages with a look of their own; a deck's pages have /study's.
   const second = partsOf(path)[2];
-  if (first === 'study' && (second === 'browse' || second === 'stats')) return `study-${second}`;
+  if (first === 'study' && (second === 'browse' || second === 'stats' || second === 'review')) return `study-${second}`;
+  if (first === 'study' && partsOf(path)[3] === 'practice') return 'study-practice';
   return names.includes(first) ? (first as Set) : NAMED[first];
 }
 

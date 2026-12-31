@@ -6,7 +6,7 @@
 import { api } from './api';
 import { HUD_LIMITS, type HudDetail, type ManifestEntry } from './api-types';
 import { binaryContent, contentBytes, textFromBytes } from './project/model';
-import { isTextPath, maxBytesFor } from './project/paths';
+import { isTextPath, maxBytesFor, maxSizeText } from './project/paths';
 import type { FileContent, HudMeta, Overlay } from './project/types';
 
 export interface Progress {
@@ -81,7 +81,7 @@ export function validateForCloud(overlay: Overlay): string | null {
     if (!c) continue;
     const size = contentBytes(c).length;
     if (size > maxBytesFor(path)) {
-      return `${path} is larger than ${Math.round(maxBytesFor(path) / 1024 / 1024)} MB, the limit for that file type.`;
+      return `${path} is larger than ${maxSizeText(path)}, the limit for that file type.`;
     }
     total += size;
     count++;

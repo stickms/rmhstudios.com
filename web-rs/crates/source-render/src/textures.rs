@@ -1,0 +1,71 @@
+//! Map and model textures by content-addressed file (`tex/<sha>.webp`), shared by every map and model that names them
+//! and counted (render/texture-cache.ts and model-textures.ts). The renderer fetches, decodes and uploads them.
+
+use gl::texture::Source;
+use gl::{Id, Scene, Texture};
+use source_formats::fs::AssetSource;
+use std::collections::HashMap;
+
+pub struct TextureCache {
+    /// The address of the game's asset folder, ending in a slash.
+    base: String,
+    entries: HashMap<String, (Id<Texture>, usize)>,
+}
+
+impl TextureCache {
+    pub fn new(base: impl Into<String>) -> Self {
+        TextureCache { base: base.into(), entries: HashMap::new() }
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// Takes a reference to a file's texture, making it on first use: from the bytes `assets` has, else by address.
+    pub fn acquire(&mut self, scene: &mut Scene, assets: Option<&dyn AssetSource>, file: &str) -> Id<Texture> {
+        if let Some((id, refs)) = self.entries.get_mut(file) {
+            *refs += 1;
+            return *id;
+        }
+        let source = match assets.and_then(|a| a.read(file)) {
+            Some(bytes) => Source::Encoded(bytes.to_vec(), "image/webp".into()),
+            None => Source::Url(format!("{}{file}", self.base)),
+        };
+        // Texture coordinates keep Source's orientation (v down), as glTF's do: no flip.
+        let mut texture = Texture::new(source).repeat().anisotropy(8.0);
+        texture.flip = false;
+        let id = scene.texture(texture);
+        self.entries.insert(file.to_owned(), (id, 1));
+        id
+    }
+
+    /// Drops a reference; the texture goes with the last one.
+    pub fn release(&mut self, scene: &mut Scene, file: &str) {
+        let Some((id, refs)) = self.entries.get_mut(file) else { return };
+        *refs -= 1;
+        if *refs == 0 {
+            scene.drop_texture(*id);
+            self.entries.remove(file);
+        }
+    }
+
+    pub fn dispose(&mut self, scene: &mut Scene) {
+        for (_, (id, _)) in self.entries.drain() {
+            scene.drop_texture(id);
+        }
+    }
+}
+
+/// The size a `width` × `height` picture is drawn at so that neither side exceeds `max`.
+pub fn fit_within(width: u32, height: u32, max: u32) -> (u32, u32) {
+    if width <= max && height <= max {
+        return (width, height);
+    }
+    let k = f64::from(max) / f64::from(width.max(height));
+    let side = |v: u32| (source_formats::math::js::round(f64::from(v) * k) as u32).max(1);
+    (side(width), side(height))
+}

@@ -27,7 +27,11 @@ mod create_manage;
 mod create_personas;
 mod create_submit;
 mod credits;
+mod deck;
 mod developer;
+mod developer_explorer;
+mod developer_webhooks;
+mod door;
 mod drafts;
 mod explore;
 mod explore_map;
@@ -46,11 +50,15 @@ mod hours;
 mod hubs;
 mod hunt;
 mod inbox;
+mod jam_admin;
+mod jam_team;
 mod jams;
 mod ledger;
 mod legal;
 mod library;
 mod library_playlist;
+mod library_reading;
+mod library_time;
 mod lights_out;
 mod marathon;
 mod meet;
@@ -72,7 +80,9 @@ mod pile_on;
 mod post;
 mod post_history;
 mod post_widgets;
+mod practice;
 mod predictions;
+mod predictions_casino;
 mod predictions_more;
 mod privacy;
 mod profile;
@@ -82,6 +92,7 @@ mod progress;
 mod qotd;
 mod quotes;
 mod requests;
+mod review;
 mod rings;
 mod roadmap;
 mod saves;
@@ -110,6 +121,7 @@ mod settings_trash;
 mod share;
 mod site_history;
 mod spaces;
+mod speedruns;
 mod store;
 mod store_daily;
 mod store_lists;
@@ -140,7 +152,6 @@ pub use crate::i18n::{is_localized, with_locale};
 use crate::layout::Early;
 use crate::link::AddressLocale;
 use crate::shell::SiteShell;
-use crate::ui::{ButtonLink, EmptyState};
 use crate::viewer::{Scripted, Viewer};
 
 /// The year a page says it is, handed in so that a page kept in memory is redrawn when it changes.
@@ -1550,6 +1561,8 @@ pub static PAGES: &[Page] = &[
         script: true,
         parts: &["communities"],
         asks: Some(library::asks),
+        member_asks: Some(library_reading::member_asks),
+        data: Some("library-analyze"),
         draw: library::draw,
         early: true,
         ..PAGE
@@ -1675,6 +1688,60 @@ pub static PAGES: &[Page] = &[
         member_asks: Some(study::stats_asks),
         draw: study::stats,
         early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/study/:deckId/practice",
+        route: "/_site/study/$deckId_/practice",
+        sheet: Some(include_str!("../../sheets/practice.css")),
+        title: "Practice test | RMH Studios",
+        description: "A practice test made from one of your flashcard decks.",
+        script: true,
+        parts: &["practice"],
+        asks: Some(practice::asks),
+        draw: practice::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/study/review",
+        route: "/_site/study/review",
+        sheet: Some(include_str!("../../sheets/review.css")),
+        title: "Review all",
+        description: "Every flashcard due today, from all of your decks, in one session.",
+        script: true,
+        parts: &["review"],
+        member_asks: Some(review::member_asks),
+        draw: review::draw,
+        early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/study/:deckId",
+        route: "/_site/study/$deckId",
+        sheet: Some(concat!(
+            include_str!("../../sheets/study.css"),
+            include_str!("../../sheets/review.css"),
+            include_str!("../../sheets/deck.css")
+        )),
+        title: "Deck | RMHStudy",
+        description: "A flashcard deck on RMHStudy that only its owner can open.",
+        script: true,
+        parts: &["deck"],
+        asks: Some(deck::asks),
+        member_asks: Some(deck::member_asks),
+        then: Some(deck::then),
+        draw: deck::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/study/:deckId/edit",
+        route: "/_site/study/$deckId_/edit",
+        sheet: Some(concat!(include_str!("../../sheets/study.css"), include_str!("../../sheets/deck.css"))),
+        title: "Edit deck | RMHStudy",
+        parts: &["deck"],
+        asks: Some(deck::asks),
+        then: Some(deck::then),
+        draw: deck::draw_editor,
         ..PAGE
     },
     Page {
@@ -1832,8 +1899,35 @@ pub static PAGES: &[Page] = &[
         title: "Developer API | RMH Studios",
         description: "Build on RMH Studios: scoped API keys, a documented REST API, webhooks and usage quotas.",
         data: Some("developer"),
+        member_asks: Some(developer::member_asks),
+        sheet: Some(include_str!("../../sheets/developer.css")),
         script: true,
         draw: developer::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/developer/explorer",
+        route: "/_site/developer/explorer",
+        title: "API Explorer | RMH Studios Developer",
+        description: "Browse every endpoint of the RMH Studios API, send a request with your key and copy the curl, JavaScript or Python for it.",
+        // Nothing to ask, but it is drawn from its address (`?op=`), so no drawing of it may be kept.
+        asks: Some(|_| Vec::new()),
+        data: Some("explorer"),
+        sheet: Some(include_str!("../../sheets/developer.css")),
+        script: true,
+        draw: developer_explorer::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/developer/webhooks",
+        route: "/_site/developer/webhooks",
+        title: "Webhooks | RMH Studios",
+        description: "Send signed events from RMH Studios to your own server, inspect each delivery and rotate the secret.",
+        member_asks: Some(developer_webhooks::member_asks),
+        data: Some("developer"),
+        sheet: Some(include_str!("../../sheets/developer.css")),
+        script: true,
+        draw: developer_webhooks::draw,
         ..PAGE
     },
     Page {
@@ -1845,6 +1939,60 @@ pub static PAGES: &[Page] = &[
         // Nothing to ask, but it is drawn from its address, so no drawing of it may be kept for the next reader.
         asks: Some(|_| Vec::new()),
         draw: out::draw,
+        ..PAGE
+    },
+    // The stage door: signing in and what is round it (`door.rs`). The top-level routes take the site's sheets.
+    Page {
+        path: "/login",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Login | RMH",
+        description: "Sign in to RMH Studios, or make an account to post, play and save your progress.",
+        asks: Some(door::login_asks),
+        data: Some("sign-in"),
+        draw: door::login,
+        ..PAGE
+    },
+    Page {
+        path: "/reset-password",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Reset password | RMH Studios",
+        description: "Choose a new password for your RMH Studios account with the link from your email.",
+        draw: door::reset,
+        ..PAGE
+    },
+    Page {
+        path: "/oauth/consent",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Sign in with RMH Studios | RMH Studios",
+        description: "A game or app asks to sign you in with your RMH Studios account. See what it gets, then allow it or not.",
+        data: Some("sign-in"),
+        // Its request is in the address: no drawing of it may be kept for the next reader.
+        asks: Some(|_| Vec::new()),
+        draw: door::consent,
+        ..PAGE
+    },
+    Page {
+        path: "/account/connect",
+        route: "/_site/account/connect",
+        sheet: Some(include_str!("../../sheets/door.css")),
+        script: true,
+        parts: &["door"],
+        title: "Connect accounts | RMH Studios",
+        description: "Join a new sign-in method to the RMH account you already have, after confirming that it is yours.",
+        member_asks: Some(door::connect_asks),
+        data: Some("sign-in"),
+        // Where it leads is in the address.
+        asks: Some(|_| Vec::new()),
+        draw: door::connect,
         ..PAGE
     },
     Page {
@@ -1967,7 +2115,7 @@ pub static PAGES: &[Page] = &[
         route: "/_site/predictions",
         title: "Predictions | RMH Studios",
         description: "Prediction markets, plus Plinko, Blackjack, Hold’em, Baccarat and Roulette, played with RMH Coins.",
-        sheet: Some(include_str!("../../sheets/predictions.css")),
+        sheet: Some(concat!(include_str!("../../sheets/predictions.css"), include_str!("../../sheets/casino.css"))),
         script: true,
         parts: &["predictions"],
         asks: Some(predictions::page_asks),
@@ -2369,6 +2517,242 @@ pub static PAGES: &[Page] = &[
         ..admin::ADMIN
     },
     Page {
+        path: "/admin/canvas",
+        route: "/_site/admin/canvas",
+        title: "Canvas and context notes | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::ops::canvas_asks),
+        draw: admin::ops::canvas,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/deepseek",
+        route: "/_site/admin/deepseek",
+        title: "DeepSeek Balance | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::ops::deepseek_asks),
+        draw: admin::ops::deepseek,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/emoji-packs",
+        route: "/_site/admin/emoji-packs",
+        title: "Emoji Pack Review | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::play::emoji_asks),
+        draw: admin::play::emoji,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/medschools",
+        route: "/_site/admin/medschools",
+        title: "Med Schools | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::medschools::member_asks),
+        draw: admin::medschools::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/outbox",
+        route: "/_site/admin/outbox",
+        title: "Outbox | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::ops::outbox_asks),
+        draw: admin::ops::outbox,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/predictions",
+        route: "/_site/admin/predictions",
+        title: "Prediction Markets | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::play::prediction_asks),
+        draw: admin::play::predictions,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/slice-it",
+        route: "/_site/admin/slice-it",
+        title: "Slice It ranked pool | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::play::slice_asks),
+        draw: admin::play::slice,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/slice-it-content",
+        route: "/_site/admin/slice-it-content",
+        title: "Slice It content & storage | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::play::content_asks),
+        draw: admin::play::content,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/studio-challenges",
+        route: "/_site/admin/studio-challenges",
+        title: "Studio sample flip | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::ops::studio_asks),
+        draw: admin::ops::studio,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/user-builds",
+        route: "/_site/admin/user-builds",
+        title: "All User Builds | RMH Studios",
+        member_asks: Some(admin::builds::asks),
+        draw: admin::builds::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/redemptions",
+        route: "/_site/admin/redemptions",
+        title: "Redemption Queue | RMH Studios",
+        member_asks: Some(admin::queues::redemptions_asks),
+        draw: admin::queues::redemptions,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/speedruns",
+        route: "/_site/admin/speedruns",
+        title: "Speedrun review | RMH Studios",
+        member_asks: Some(admin::queues::speedruns_asks),
+        draw: admin::queues::speedruns,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/rideshare",
+        route: "/_site/admin/rideshare",
+        title: "Rideshare Applications | RMH Studios",
+        member_asks: Some(admin::queues::rideshare_asks),
+        draw: admin::queues::rideshare,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/daily-puzzles",
+        route: "/_site/admin/daily-puzzles",
+        title: "Daily puzzles | RMH Studios",
+        member_asks: Some(admin::puzzles::member_asks),
+        draw: admin::puzzles::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/sweeps",
+        route: "/_site/admin/sweeps",
+        title: "Spam sweeps | RMH Studios",
+        member_asks: Some(admin::guard::sweeps_asks),
+        draw: admin::guard::sweeps,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/webhooks",
+        route: "/_site/admin/webhooks",
+        title: "Webhooks | RMH Studios",
+        member_asks: Some(admin::guard::webhooks_asks),
+        draw: admin::guard::webhooks,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/albums",
+        route: "/_site/admin/albums/",
+        title: "Library Albums | Admin",
+        member_asks: Some(admin::pub_albums::member_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_albums::list,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/albums/:id",
+        route: "/_site/admin/albums/$id",
+        title: "Manage Album | Admin",
+        member_asks: Some(admin::pub_albums::member_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_albums::one,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/library",
+        route: "/_site/admin/library",
+        title: "Library | Admin | RMH Studios",
+        member_asks: Some(admin::pub_library::member_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_library::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/blog",
+        route: "/_site/admin/blog/",
+        title: "Manage Blog Posts | Admin | RMH Studios",
+        member_asks: Some(admin::pub_blog::list_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_blog::list,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/blog/new",
+        route: "/_site/admin/blog/new",
+        title: "Create Blog Post | Admin | RMH Studios",
+        member_asks: Some(admin::pub_blog::new_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_blog::new,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/blog/:slug/edit",
+        route: "/_site/admin/blog/$slug/edit",
+        title: "Edit Blog Post | Admin | RMH Studios",
+        member_asks: Some(admin::pub_blog::edit_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_blog::edit,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/email",
+        route: "/_site/admin/email",
+        title: "Email | RMH Studios",
+        member_asks: Some(admin::pub_email::member_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_email::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/patch-notes",
+        route: "/_site/admin/patch-notes",
+        title: "Patch Notes | Admin | RMH Studios",
+        member_asks: Some(admin::pub_notes::patch_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_notes::patch,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/release-notes",
+        route: "/_site/admin/release-notes",
+        title: "Release notes | Admin | RMH Studios",
+        member_asks: Some(admin::pub_notes::release_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_notes::release,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/reading",
+        route: "/_site/admin/reading",
+        title: "Reading tools | Admin | RMH Studios",
+        member_asks: Some(admin::pub_reading::member_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_reading::draw,
+        ..admin::ADMIN
+    },
+    Page {
+        path: "/admin/qotd",
+        route: "/_site/admin/qotd",
+        title: "Question of the Day | Admin | RMH Studios",
+        member_asks: Some(admin::pub_notes::qotd_asks),
+        sheet: Some(concat!(include_str!("../../sheets/admin.css"), include_str!("../../sheets/admin_publish.css"))),
+        draw: admin::pub_notes::qotd,
+        ..admin::ADMIN
+    },
+    Page {
         path: "/admin/api-keys",
         route: "/_site/admin/api-keys",
         title: "API keys | Admin | RMH Studios",
@@ -2692,6 +3076,27 @@ pub static PAGES: &[Page] = &[
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
 /// its path with the page's language (`browser::part`). It has no head and no frame, and only one reader ever gets it.
 pub static PARTS: &[Page] = &[
+    Page { path: "/api/rs/developer-keys", asks: Some(developer::keys_asks), draw: developer::keys_part, ..PAGE },
+    Page {
+        path: "/api/rs/developer-recipes",
+        asks: Some(developer::recipes_asks),
+        draw: developer::recipes_part,
+        ..PAGE
+    },
+    Page { path: "/api/rs/explorer", data: Some("explorer"), draw: developer_explorer::part, ..PAGE },
+    Page {
+        path: "/api/rs/webhooks",
+        asks: Some(developer_webhooks::member_asks),
+        draw: developer_webhooks::list_part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/webhook",
+        asks: Some(developer_webhooks::detail_asks),
+        data: Some("developer"),
+        draw: developer_webhooks::detail_part,
+        ..PAGE
+    },
     Page { path: "/api/rs/roadmap-board", asks: Some(roadmap::part_asks), draw: roadmap::part, ..PAGE },
     Page { path: "/api/rs/pile-on", member_asks: Some(pile_on::member_asks), draw: pile_on::part, ..PAGE },
     Page { path: "/api/rs/translate", member_asks: Some(translate::member_asks), draw: translate::part, ..PAGE },
@@ -2809,11 +3214,20 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/study-market", asks: Some(study::market_asks), draw: study::market, ..PAGE },
     Page { path: "/api/rs/study-stats", member_asks: Some(study::stats_asks), draw: study::stats_part, ..PAGE },
     Page {
+        path: "/api/rs/library-reading",
+        asks: Some(library_reading::part_asks),
+        draw: library_reading::part,
+        ..PAGE
+    },
+    Page { path: "/api/rs/library-time", asks: Some(library_time::asks), draw: library_time::part, ..PAGE },
+    Page { path: "/api/rs/library-books", asks: Some(library::asks), draw: library::books_part, ..PAGE },
+    Page {
         path: "/api/rs/library-playlist/:id",
         asks: Some(library_playlist::asks),
         draw: library_playlist::part,
         ..PAGE
     },
+    Page { path: "/api/rs/study-deck", asks: Some(deck::asks), then: Some(deck::then), draw: deck::again, ..PAGE },
     Page { path: "/api/rs/qotd", asks: Some(home_mine::question_asks), draw: home_mine::question, ..PAGE },
     Page { path: "/api/rs/news-stories", asks: Some(news_stories::more_asks), draw: news_stories::more, ..PAGE },
     Page {
@@ -2996,7 +3410,9 @@ pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, 
 pub fn moves() -> String {
     let (mut pages, mut members, mut visitors) = (Vec::new(), Vec::new(), Vec::new());
     for page in PAGES.iter().filter(|page| !page.bare) {
-        if !page.script {
+        // /login is loaded as a document for a visitor: `document.referrer` then names the page they came from, which
+        // is where they go back to when the link named nowhere, and no page holds what was typed into it.
+        if !page.script || page.path == "/login" {
             members.push(page.path);
         } else if page.visitors_only {
             visitors.push(page.path);
@@ -3109,19 +3525,14 @@ impl Page {
 
 fn failed(address: &Address, _: &Answers) -> Option<Drawn> {
     let t = use_t("c-ui");
-    let again = address.whole();
-    drawn(view! {
-        <div data-slot="site-main-column" class="w-full min-w-0 pb-dock">
-            <EmptyState
-                title=t.s("page-error-title", "Something went wrong")
-                description=t
-                    .s("page-error-description", "We could not load this page. Try again, or head back home.")
-                    .to_owned()
-            >
-                <ButtonLink to=again>{t.s("page-error-retry", "Try again")}</ButtonLink>
-            </EmptyState>
-        </div>
-    })
+    let said = t.s("page-error-description", "We could not load this page. Try again, or head back home.");
+    let again = (address.whole(), t.s("page-error-retry", "Try again").to_owned());
+    drawn(crate::ui::astray::astray(
+        crate::ui::astray::Kind::Broke,
+        t.s("page-error-title", "Something went wrong"),
+        said,
+        Some(again),
+    ))
 }
 
 /// `html` without the marks Leptos leaves for the script that takes a page over (`<!>`), which only islands need. In

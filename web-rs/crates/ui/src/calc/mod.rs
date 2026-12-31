@@ -8,6 +8,7 @@ pub mod arrange;
 pub mod ballot;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
+pub mod casino;
 pub mod caught;
 pub mod chart;
 #[cfg(any(feature = "hydrate", test))]
@@ -19,8 +20,12 @@ pub mod community_mod;
 pub mod compose;
 pub mod connections;
 pub mod count;
+pub mod deck;
+pub mod deck_form;
+pub mod developer;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;
+pub mod door;
 #[cfg(any(feature = "hydrate", test))]
 pub mod drawer;
 pub mod earnings;
@@ -28,6 +33,7 @@ pub mod earnings;
 pub mod embed;
 #[cfg(any(feature = "hydrate", test))]
 pub mod feed_nav;
+pub mod filename;
 pub mod flaps;
 pub mod gif;
 #[cfg(any(feature = "hydrate", test))]
@@ -54,12 +60,15 @@ pub mod passage;
 pub mod patch;
 pub mod placement;
 pub mod poll;
+pub mod practice;
 pub mod privacy;
 pub mod qr;
 #[cfg(any(feature = "hydrate", test))]
 pub mod readability;
+pub mod reading;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
+pub mod review;
 pub mod risk;
 pub mod roadmap;
 pub mod search;
@@ -88,4 +97,6 @@ pub mod vitals;
 pub fn js_space(c: char) -> bool {
     (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
 }
+pub mod jam;
+pub mod speedrun;
 pub mod trade;

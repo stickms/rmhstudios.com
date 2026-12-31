@@ -1,6 +1,5 @@
 //! /jams and /jams/:slug (`components/competitive/{JamsList,JamDetail,JamTheme*,JamSuggestions}.tsx`), in the
-//! arena's layout. A site admin's forms, and the team and feedback panels of a member who is on (or invited to) a
-//! team in the jam, are still React's.
+//! arena's layout. The team and feedback panels are `jam_team.rs`, a site admin's forms `jam_admin.rs`.
 
 use std::collections::HashMap;
 
@@ -8,6 +7,8 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::arena::{head, viewer};
+use super::jam_admin::{self, Editable, Group};
+use super::jam_team::{self, Member};
 use super::{Answers, Drawn, Head, Said, drawn};
 use crate::address::{Address, segment};
 use crate::dates::{Day, Moment};
@@ -53,10 +54,7 @@ pub(super) fn asks(_: &Address) -> Vec<String> {
 }
 
 pub(super) fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
-    // A site admin's "New jam" form is React's.
-    if viewer().user.is_some_and(|u| u.is_admin) {
-        return None;
-    }
+    let admin = viewer().user.is_some_and(|u| u.is_admin);
     let found: List = answers.found(0)?;
     let t = use_t("f-competitive");
     let title = use_t("site").s("jams-title", "Game jams");
@@ -86,6 +84,7 @@ pub(super) fn page(_: &Address, answers: &Answers) -> Option<Drawn> {
             <span hidden data-shell-margin="off" data-shell-wide=""></span>
             {head(title.to_owned())}
             <div class="ar-live">
+                {admin.then(jam_admin::create)}
                 {none.then(|| view! { <p class="ar-empty" data-slot="empty-state">{t.s("jam-none", "No game jams yet. Check back soon.")}</p> })}
                 <ul class="ar-jams">{cards}</ul>
             </div>
@@ -113,6 +112,9 @@ struct Jam {
     entries: Vec<Entry>,
     my_entry_id: Option<String>,
     team_entry_id: Option<String>,
+    /// The viewer's own team, when they submitted an entry.
+    #[serde(default)]
+    my_team: Option<Vec<Member>>,
     #[serde(default)]
     my_ratings: HashMap<String, Scores>,
     #[serde(default)]
@@ -218,6 +220,22 @@ struct SuggestionsView {
     open: bool,
     limit: usize,
     mine: Vec<Suggestion>,
+    /// Every member's, for a site admin.
+    all: Option<Vec<Grouped>>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Grouped {
+    text: String,
+    count: i64,
+    suggesters: Vec<Suggester>,
+    on_shortlist: bool,
+}
+
+#[derive(Deserialize)]
+struct Suggester {
+    name: String,
 }
 
 #[derive(Deserialize)]
@@ -246,9 +264,7 @@ pub(super) fn one_member_asks(address: &Address) -> Vec<String> {
 
 pub(super) fn one(address: &Address, answers: &Answers) -> Option<Drawn> {
     let viewer = viewer();
-    if viewer.user.as_ref().is_some_and(|u| u.is_admin) {
-        return None;
-    }
+    let admin = viewer.user.as_ref().is_some_and(|u| u.is_admin);
     let signed_in = viewer.user.is_some();
     let t = use_t("f-competitive");
     let slug = address.param("slug").to_owned();
@@ -264,14 +280,6 @@ pub(super) fn one(address: &Address, answers: &Answers) -> Option<Drawn> {
             .map(|d| d.with_status(404));
         }
     };
-    // The team and feedback panels are React's: a member with a stake in a team gets all of the page from it.
-    let stake = jam.my_entry_id.is_some()
-        || jam.team_entry_id.is_some()
-        || jam.entries.iter().any(|e| e.viewer_team_state.is_some() || e.feedback_count.is_some());
-    if stake {
-        return None;
-    }
-
     let head_of = Head {
         title: [&jam.title, " | Game Jams"].concat(),
         description: if jam.description.is_empty() {
@@ -286,7 +294,9 @@ pub(super) fn one(address: &Address, answers: &Answers) -> Option<Drawn> {
     let upcoming = jam.phase == "upcoming";
     let vote = if jam.theme_voting { vote_section(answers, signed_in, upcoming) } else { None };
     let suggest = if jam.theme_voting && upcoming { suggest_section(answers, signed_in)? } else { None };
-    let submit = (jam.phase == "open" && signed_in).then(|| enter_section(&jam));
+    let submit = (jam.phase == "open" && signed_in && jam.team_entry_id.is_none()).then(|| enter_section(&jam));
+    let tools = (admin && jam.phase != "done").then(|| admin_tools(&jam, answers));
+    let me = viewer.user.as_ref().map(|u| u.id.clone());
     let entries = (!upcoming).then(|| entries_section(&jam, signed_in));
     let theme = jam.theme.clone().unwrap_or_else(|| t.s("jam-theme-hidden", "Revealed when the jam starts").to_owned());
     let until = use_t("f-competitive").s("jam-rating-until", "rating until {{when}}");
@@ -295,7 +305,7 @@ pub(super) fn one(address: &Address, answers: &Answers) -> Option<Drawn> {
         <div data-slot="site-main-column" class="ar-page w-full min-w-0 pb-dock">
             <span hidden data-shell-margin="off" data-shell-wide=""></span>
             {head(jam.title.clone())}
-            <div class="ar-live" data-slug=slug data-signed=signed_in.then_some("")>
+            <div class="ar-live" data-slug=slug data-signed=signed_in.then_some("") data-me=me>
                 <section class="ar-panel ar-theme">
                     <span class="ar-badge">{phase_name(&jam.phase)}</span>
                     <p class="ar-text" dir="auto">{jam.description.clone()}</p>
@@ -306,6 +316,7 @@ pub(super) fn one(address: &Address, answers: &Answers) -> Option<Drawn> {
                         {before.to_owned()}{when(&jam.rating_ends_at)}{after.to_owned()}
                     </p>
                 </section>
+                {tools}
                 <div class="ar-split ar-split--even">
                     {vote}
                     {suggest}
@@ -481,9 +492,60 @@ fn suggest_section(answers: &Answers, signed_in: bool) -> Option<Option<AnyView>
     ))
 }
 
+/// Edit, the shortlist and delete, each in what its phase still allows.
+fn admin_tools(jam: &Jam, answers: &Answers) -> impl IntoView + use<> {
+    let t = use_t("jam-editing");
+    let vote = jam.theme_voting.then(|| answers.found::<Vote>(1)).flatten().map(|v| v.view);
+    let upcoming = jam.phase == "upcoming";
+    let vote_open = vote.as_ref().is_some_and(|v| v.phase != "before");
+    let rules = crate::calc::jam::rules(&jam.phase, jam.theme_voting, vote_open);
+    let editable = Editable {
+        title: jam.title.clone(),
+        description: jam.description.clone(),
+        theme: jam.theme.clone(),
+        starts_at: jam.starts_at.clone(),
+        submit_ends_at: jam.submit_ends_at.clone(),
+        rating_ends_at: jam.rating_ends_at.clone(),
+        voting: jam.theme_voting,
+        vote_opens_at: vote.as_ref().and_then(|v| v.opens_at.clone()),
+    };
+    // The shortlist is offered when what it holds is known.
+    let shortlist = (upcoming && jam.theme_voting).then_some(vote).flatten().map(|vote| {
+        let all = answers.found::<Suggestions>(2).and_then(|s| s.view.all).unwrap_or_default();
+        let groups = all
+            .into_iter()
+            .map(|g| Group {
+                text: g.text,
+                count: g.count,
+                who: g.suggesters.into_iter().map(|s| s.name).collect::<Vec<_>>().join(", "),
+                listed: g.on_shortlist,
+            })
+            .collect();
+        (vote.candidates.into_iter().map(|c| c.text).collect::<Vec<_>>(), groups)
+    });
+    let act = |variant: Variant, act: &'static str, label: &'static str| {
+        view! {
+            <button type="button" data-slot="button" data-variant=variant.name() data-size=Size::Sm.name()
+                class=variant.class(Size::Sm) data-act=act>
+                <span data-slot="button-label" class="contents">{label}</span>
+            </button>
+        }
+    };
+    view! {
+        <p class="ar-acts">
+            {act(Variant::Default, "edit-jam", t.s("open-edit", "Edit jam"))}
+            {shortlist.is_some().then(|| act(Variant::Default, "edit-shortlist", t.s("open-shortlist", "Edit shortlist")))}
+            {upcoming.then(|| act(Variant::Danger, "delete-jam", use_t("jam-suggestions").s("delete-jam", "Delete jam")))}
+        </p>
+        {jam_admin::edit(editable, rules)}
+        {shortlist.map(|(candidates, groups)| jam_admin::shortlist(candidates, groups))}
+    }
+}
+
 fn enter_section(jam: &Jam) -> impl IntoView + use<> {
     let t = use_t("f-competitive");
     let label = t.s("field-jam-build", "Build to submit");
+    let send = if jam.my_entry_id.is_some() { t.s("jam-swap", "Swap entry") } else { t.s("jam-enter", "Enter") };
     let none = jam.my_builds.is_empty();
     let options =
         jam.my_builds.iter().map(|b| view! { <option value=b.id.clone()>{b.title.clone()}</option> }).collect_view();
@@ -507,7 +569,7 @@ fn enter_section(jam: &Jam) -> impl IntoView + use<> {
                         </select>
                         <button type="submit" data-slot="button" data-variant="primary" data-size="default"
                             class=Variant::Primary.class(Size::Default) disabled>
-                            <span data-slot="button-label" class="contents">{t.s("jam-enter", "Enter")}</span>
+                            <span data-slot="button-label" class="contents">{send}</span>
                         </button>
                     </form>
                 }
@@ -598,6 +660,11 @@ fn entries_section(jam: &Jam, signed_in: bool) -> impl IntoView + use<> {
                     .collect::<Vec<_>>()
                     .join(" · ")
             });
+            let team = signed_in
+                .then_some(e.viewer_team_state.as_deref())
+                .flatten()
+                .and_then(|state| jam_team::panel(&e.id, state, jam.phase == "open", jam.my_team.as_deref()));
+            let written = e.feedback_count.map(|count| jam_team::feedback_button(&e.id, count));
             let helpful = jam.my_feedback.get(&e.id).is_some_and(|m| m.helpful);
             view! {
                 <li class="ar-entry">
@@ -613,9 +680,11 @@ fn entries_section(jam: &Jam, signed_in: bool) -> impl IntoView + use<> {
                         {averages.map(|a| view! { <p class="ar-note">{a}</p> })}
                         {(e.rateable && signed_in)
                             .then(|| rate_form(e, jam.my_ratings.get(&e.id), jam.my_feedback.get(&e.id)))}
+                        {written}
                         {helpful.then(|| view! {
                             <p class="ar-note">{use_t("jam-feedback").s("team-found-helpful", "The team found this helpful")}</p>
                         })}
+                        {team}
                     </div>
                 </li>
             }

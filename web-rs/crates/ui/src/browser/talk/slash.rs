@@ -30,7 +30,7 @@ pub fn close(talk: &Held) {
 /// The list follows what is typed.
 pub fn typed(talk: &Held) {
     let Some(field) = talk.field() else { return };
-    let found = commands::suggest(&field.value());
+    let found = commands::suggest(&field.value(), talk.group());
     // A request is one line of text to a stranger.
     if found.is_empty() || talk.state.borrow().editing.is_some() || talk.within(".talk-composer .talk-notice").is_some()
     {
@@ -103,7 +103,7 @@ pub fn complete(talk: &Held, name: &str) {
 pub fn key(talk: &Held, event: &KeyboardEvent) -> bool {
     let Some(holder) = list(talk) else { return false };
     let Some(field) = talk.field() else { return false };
-    let found = commands::suggest(&field.value());
+    let found = commands::suggest(&field.value(), talk.group());
     if found.is_empty() {
         return false;
     }
@@ -134,7 +134,7 @@ fn clear(talk: &Held) {
 
 /// Runs `text` if it is a command; a command is never sent as a message.
 pub fn run(talk: &Held, text: &str) -> bool {
-    let Some((name, args)) = commands::resolve(text) else { return false };
+    let Some((name, args)) = commands::resolve(text, talk.group()) else { return false };
     close(talk);
     match name {
         "gif" => {
@@ -218,12 +218,12 @@ fn remind(talk: &Held, args: &str) {
         return;
     };
     let date = js_sys::Date::new(&JsValue::from_f64(at));
-    let id = talk.id();
+    let chat = talk.chat();
     let body = json!({
         "kind": "page",
-        "targetId": (["chat-dm-", &id, "-", &dom::number(now)].concat()),
+        "targetId": (["chat-", chat.kind(), "-", &chat.id, "-", &dom::number(now)].concat()),
         "label": label,
-        "url": (["/messages/", &id].concat()),
+        "url": ([if chat.group { "/groups/" } else { "/messages/" }, &chat.id].concat()),
         "remindAt": String::from(date.to_iso_string()),
     });
     let when = String::from(date.to_locale_string(page_locale().code, &JsValue::UNDEFINED));
