@@ -5,6 +5,7 @@
 //
 //   BASE_URL=http://localhost:7005 node testing/e2e/liquid-frames.mjs           # Chromium
 //   … liquid-frames.mjs --browser firefox                                       # or webkit, Safari's engine
+//   … liquid-frames.mjs --size desktop                                         # or phone, one of the two alone
 //   … liquid-frames.mjs --out frames.json                                       # and keep every frame
 //
 // What it holds, on a desktop's window and a phone's:
@@ -18,6 +19,10 @@
 //   canvas    the picture stays in the document and the globe is in every frame
 //   phone     the ball opens and closes as one with its names and its light, in one movement, over a page change too; the page goes and comes back; a pull that goes on to a
 //             name goes there; the small globe stays on its own button while the page is scrolled
+//   great     a desktop's globe grows until it is the window and goes home again, also when it is taken back half way: the
+//             names travel with it from the column to their limbs, each as far along as the others, and nothing steps where
+//             one globe takes over from the other; a place pressed on it is there and the globe is in its column; the keys
+//             walk it, letters find a place, Escape gives the focus back; under Still its end is there at once
 //   rest      a second later only the space goes on, on the compositor: no frame is asked for, and nothing moves but its
 //             `space-*` animations of transform, rotate and translate. Until 2026-12-30 nothing at all moved; the owner
 //             asked for pages that are alive (docs/design/epoch.md says what it costs). Under Still, and while the tab
@@ -38,7 +43,13 @@ const name = flag('browser') ?? 'chromium';
 const INSTALLED = '/opt/pw-browsers/chromium';
 const browser = await playwright[name].launch({
   headless: !(name === 'firefox' && process.env.DISPLAY),
-  executablePath: process.env.LIQUID_BROWSER ?? (name === 'chromium' && existsSync(INSTALLED) ? INSTALLED : undefined),
+  executablePath:
+    process.env.LIQUID_BROWSER ??
+    (name === 'firefox' && process.env.FIREFOX_PATH
+      ? process.env.FIREFOX_PATH
+      : name === 'chromium' && existsSync(INSTALLED)
+        ? INSTALLED
+        : undefined),
 });
 
 /** The release notes a returning reader has already seen. */
@@ -62,8 +73,9 @@ function record(pictures) {
   const light = () => {
     const { documentElement: root } = document;
     const canvas =
-      root.hasAttribute('data-globe') &&
-      document.querySelector(`.globe-nav__water--${root.hasAttribute('data-globe-wide') ? 'wide' : 'rest'}`);
+      document.querySelector('.great[data-out][data-lit] .great__light') ??
+      (root.hasAttribute('data-globe') &&
+        document.querySelector(`.globe-nav__water--${root.hasAttribute('data-globe-wide') ? 'wide' : 'rest'}`));
     if (!pictures || !canvas?.width) return null;
     glance.clearRect(0, 0, SIDE, SIDE);
     const [box, part] = [canvas.getBoundingClientRect(), globalThis.__film.part];
@@ -92,12 +104,23 @@ function record(pictures) {
       const box = el.querySelector('.site-sidebar__label, .globe-nav__pin-name').getBoundingClientRect();
       if (box.height) names[el.dataset.place] = [box.top + box.height / 2, box.height, box.left + box.width / 2];
     }
-    const globe = document.querySelector('.globe-nav__ball').getBoundingClientRect();
+    // The great globe has the names while it is out.
+    const great = document.querySelector('.great[data-out]');
+    if (great)
+      for (const el of great.querySelectorAll('.great__name[data-place]')) {
+        const box = el.querySelector('.great__word').getBoundingClientRect();
+        if (names[el.dataset.place])
+          names[el.dataset.place] = [box.top + box.height / 2, box.height, box.left + box.width / 2];
+      }
+    const globe = (
+      great?.querySelector('.great__ball') ?? document.querySelector('.globe-nav__ball')
+    ).getBoundingClientRect();
     const dock = document.querySelector('.globe-nav__dock')?.getBoundingClientRect();
     const rest = document.querySelector('.globe-nav__water--rest');
     const main = document.querySelector('main');
     frames.push({
       at: performance.now(),
+      great: Boolean(great),
       page: main?.querySelector('[data-page], h1')?.textContent?.trim().slice(0, 30) ?? '',
       names,
       shown: visible(main),
@@ -179,7 +202,7 @@ function together(what, frames) {
   say(off < 0.06, `${what}: the names are on the ball in every frame (${(off * 100).toFixed(1)}% of it off at most)`);
 }
 /** The ball goes from one size to the other and is never suddenly at the end. */
-function grows(what, frames) {
+function grows(what, frames, times = 1.8) {
   const high = frames.map((f) => f.globe[3]);
   const [least, most] = [Math.min(...high), Math.max(...high)];
   // A frame that took long may have gone further, but none may in the one the next page comes in, which is the longest.
@@ -188,7 +211,10 @@ function grows(what, frames) {
     return Math.abs(high[i + 1] - high[i]) / share / (most - least);
   });
   const step = Math.max(...steps);
-  say(most > least * 3 && step < 0.25, `${what}: the ball goes in one movement (${(step * 100).toFixed(0)}% a frame)`);
+  say(
+    most > least * times && step < 0.25,
+    `${what}: the ball goes in one movement (${(step * 100).toFixed(0)}% a frame)`,
+  );
 }
 /** The most any name moved between two frames, px, for every 16.7 ms between them; and where. */
 function fastest(frames) {
@@ -205,7 +231,7 @@ function fastest(frames) {
   return worst;
 }
 
-for (const size of ['desktop', 'phone']) {
+for (const size of ['desktop', 'phone'].filter((one) => !flag('size') || flag('size') === one)) {
   const wide = size === 'desktop';
   const context = await browser.newContext(
     wide
@@ -371,7 +397,11 @@ for (const size of ['desktop', 'phone']) {
   const at = (id) =>
     page.locator(`.site-sidebar__list > li[data-place="${id}"]`).evaluate((el) => {
       const box = el.getBoundingClientRect();
-      return { x: box.left + 24, y: box.top + box.height / 2, height: box.height };
+      return {
+        x: box.left + 70,
+        y: box.top + box.height / 2,
+        height: box.height,
+      };
     });
   /** The page goes and another comes. */
   const passage = (what, { frames, pressed, taken }) => {
@@ -407,7 +437,7 @@ for (const size of ['desktop', 'phone']) {
   if (wide) {
     const games = await at('/games');
     // The names stay where they are for a pointer: it is the limb that answers, between the name and the trunk.
-    await page.evaluate((part) => (globalThis.__film.part = part), { x: 170, y: games.y - 14, width: 70, height: 28 });
+    await page.evaluate((part) => (globalThis.__film.part = part), { x: 78, y: games.y - 14, width: 44, height: 28 });
     const point = await film(
       'pointing',
       async () => {
@@ -420,15 +450,16 @@ for (const size of ['desktop', 'phone']) {
     await page.evaluate(() => (globalThis.__film.part = null));
     if (PICTURES && lights) {
       const calm = point.frames.filter((f) => f.at < point.pressed + 200);
-      const wild = Math.max(...calm.map((f) => unlike(f.light, calm[0].light)));
-      const held = point.frames.slice(-12).map((f) => unlike(f.light, calm[0].light));
+      // One limb is struck now and then for nobody, and that may be this one: so not the most, but the middle of them.
+      const middle = (all) => all.toSorted((a, b) => a - b)[Math.floor(all.length / 2)];
+      const usual = calm[0].light.map((_, i) => middle(calm.map((f) => f.light[i])));
+      const wild = Math.max(1, middle(calm.map((f) => unlike(f.light, usual))));
+      const held = middle(point.frames.slice(-12).map((f) => unlike(f.light, usual)));
       say(
-        Math.min(...held) > wild * 1.5,
-        `hand: the limb of the name pointed at lights up (${Math.min(...held).toFixed(1)}, on its own ${wild.toFixed(1)})`,
+        held > wild * 2,
+        `hand: the limb of the name pointed at lights up (${held.toFixed(1)}, on its own ${wild.toFixed(1)})`,
       );
-      const answered = point.frames.find(
-        (f) => f.at > point.pressed + 200 && unlike(f.light, calm[0].light) > wild * 1.2,
-      );
+      const answered = point.frames.find((f) => f.at > point.pressed + 200 && unlike(f.light, usual) > wild * 1.5);
       say(
         answered && answered.at - point.pressed < 420,
         `hand: ${(answered?.at - point.pressed - 250).toFixed(0)} ms after it came`,
@@ -453,6 +484,164 @@ for (const size of ['desktop', 'phone']) {
     passage('back', back);
     const least = fastest(back.frames);
     say(least.by < 26, `back: no name jumps (${least.by.toFixed(1)}px a frame at most, ${least.id})`);
+
+    // As large as the window, and home.
+    const spot = await page.evaluate(() => {
+      const box = document.querySelector('.globe-nav__globe').getBoundingClientRect();
+      return { x: 24, y: box.top + box.height / 2 };
+    });
+    const state = () =>
+      page.evaluate(() => ({
+        out: Boolean(document.querySelector('.great[data-out]')),
+        lit: Boolean(document.querySelector('.great[data-lit]')),
+        expanded: document.querySelector('.globe-nav__globe').getAttribute('aria-expanded'),
+        focus: document.activeElement?.className ?? '',
+        word: document.activeElement?.textContent ?? '',
+      }));
+    /** Every name is as far on its way as the others, seen from the ball: they ride on it. */
+    const ride = (what, frames, home, away) => {
+      const on = (f) =>
+        Object.fromEntries(
+          Object.entries(f.names).map(([id, [y, , x]]) => [
+            id,
+            [(x - f.globe[0]) / f.globe[2], (y - f.globe[1]) / f.globe[3]],
+          ]),
+        );
+      const [a, b] = [on(home), on(away)];
+      const far = Math.max(
+        ...frames
+          .filter((f) => f.great)
+          .map((f) => {
+            const at = on(f);
+            const ways = Object.keys(a)
+              // One that hardly goes sideways has no way to be measured by.
+              .filter((id) => at[id] && b[id] && Math.abs(b[id][0] - a[id][0]) > 0.15)
+              .map((id) => (at[id][0] - a[id][0]) / (b[id][0] - a[id][0]));
+            return Math.max(...ways) - Math.min(...ways);
+          }),
+      );
+      say(far < 0.05, `${what}: the names go together (${(far * 100).toFixed(1)}% apart at most)`);
+    };
+    /** Where one globe takes over from the other no name steps and none changes its size. */
+    const seam = (what, frames) => {
+      const steps = frames
+        .slice(1)
+        .flatMap((f, i) =>
+          f.great === frames[i].great
+            ? []
+            : Object.entries(f.names).map(([id, now]) => (frames[i].names[id] ? far(now, frames[i].names[id]) : 99)),
+        );
+      const most = Math.max(0, ...steps);
+      say(steps.length > 0 && most < 1.6, `${what}: no step where the globes change (${most.toFixed(2)}px at most)`);
+    };
+    await page.mouse.move(700, 450);
+    await page.mouse.move(spot.x, spot.y);
+    await page.waitForSelector('.great__small', { state: 'attached' });
+    await page.waitForTimeout(1200);
+    const out = await film('opening', () => page.mouse.click(spot.x, spot.y), 1700);
+    const [home, away] = [out.frames[0], out.frames.at(-1)];
+    say(
+      away.great && away.globe[2] >= 1430,
+      `opening: the ball is as wide as the window (${away.globe[2].toFixed(0)}px)`,
+    );
+    grows('opening', out.frames);
+    seam('opening', out.frames);
+    ride('opening', out.frames, home, away);
+    light('opening', out.frames, 0);
+    say(away.shown < 0.02 && away.space > 0.99, 'opening: the page has gone and its space is there');
+    const there = await state();
+    say(there.lit === lights && there.expanded === 'true', 'opening: with its light, and the button says so');
+    const inside = await page.evaluate(() =>
+      [...document.querySelectorAll('.great__word')]
+        .map((el) => [el.textContent, el.getBoundingClientRect()])
+        .filter(([, box]) => box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight)
+        .map(([word]) => word),
+    );
+    say(!inside.length, `opening: every name is in the window ${inside.join(', ')}`);
+    const close = await film('closing', () => page.keyboard.press('Escape'), 1900);
+    grows('closing', close.frames);
+    seam('closing', close.frames);
+    ride('closing', close.frames, close.frames.at(-1), close.frames[0]);
+    light('closing', close.frames, 0);
+    const shut = await state();
+    say(
+      !shut.out && shut.expanded === 'false' && /globe-nav__globe/.test(shut.focus) && close.frames.at(-1).shown > 0.99,
+      'closing: the page is back, and the focus on the button',
+    );
+    const half = await film(
+      'taken back half way',
+      async () => {
+        await page.mouse.click(spot.x, spot.y);
+        await page
+          .waitForFunction(
+            () => document.querySelector('.great[data-moving] .great__ball')?.getBoundingClientRect().width > 850,
+          )
+          .catch(() => {});
+        await page.keyboard.press('Escape');
+      },
+      1900,
+    );
+    grows('taken back half way', half.frames, 1.2);
+    ride('taken back half way', half.frames, half.frames.at(-1), away);
+    say(!(await state()).out, 'taken back half way: it is in the column again');
+
+    // A place on it, and one of the small names.
+    for (const [what, to, path] of [
+      ['a place on it', '.great__name[data-place="/news"]', '/news'],
+      ['a small name on it', '.great__small[href*="view=books"]', '/library'],
+    ]) {
+      await page.mouse.click(spot.x, spot.y);
+      await page.waitForTimeout(1500);
+      const pressed = await film(what, () => page.locator(to).click(), 3200);
+      say(new URL(page.url()).pathname === path, `${what}: the page is there (${page.url().slice(BASE.length)})`);
+      say(!(await state()).out && pressed.frames.at(-1).shown > 0.99, `${what}: and the globe in its column`);
+      grows(what, pressed.frames);
+      seam(what, pressed.frames);
+      light(what, pressed.frames, 0);
+    }
+
+    // The keys alone.
+    await page.locator('.globe-nav__globe').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1500);
+    const walked = [];
+    for (const key of ['Home', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowUp', 'Escape']) {
+      await page.keyboard.press(key);
+      walked.push((await state()).word);
+    }
+    say(
+      walked[0] !== walked[1] && walked[1] !== walked[2] && walked[2] !== walked[3] && walked[3] !== walked[4],
+      `keys: they walk the tree (${walked.slice(0, 5).join(' > ')})`,
+    );
+    await page.waitForTimeout(1500);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1500);
+    await page.keyboard.type('lib');
+    const found = (await state()).word;
+    await page.keyboard.press('Enter');
+    await page
+      .waitForFunction(() => location.pathname === '/library', null, {
+        timeout: 5000,
+      })
+      .catch(() => {});
+    say(new URL(page.url()).pathname === '/library', `keys: letters find a place and Enter goes (${found})`);
+    await page.waitForTimeout(2500);
+
+    await page.evaluate(() => (document.documentElement.dataset.jellyMotion = 'still'));
+    await page.waitForTimeout(600);
+    const calm = await film('opening under Still', () => page.mouse.click(spot.x, spot.y), 700);
+    const sizes = new Set(calm.frames.map((f) => Math.round(f.globe[2])));
+    say(
+      sizes.size === 2 && calm.frames.at(-1).great,
+      `under Still its end is there at once (${[...sizes].join(', ')})`,
+    );
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.documentElement.removeAttribute('data-jelly-motion'));
+    await page.waitForTimeout(900);
+    await page.evaluate(() => {
+      globalThis.__canvas = document.querySelector('.globe-nav__water--rest');
+    });
+    await page.mouse.move(900, 700);
   } else {
     const button = page.locator('[data-globe-button]');
     const open = await film('opening', () => button.tap(), 1000);

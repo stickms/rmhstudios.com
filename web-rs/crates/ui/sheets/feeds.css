@@ -1,0 +1,93 @@
+/* Feeds and lists: a feed is a recipe. Each is a block of what it gathers, its tags, words and people set large enough
+   to be read across the room, with its name under them; a list leads with its count. A feed's own page leads with the
+   recipe, then pours out the posts.
+   References (docs/design-sources.md SR1; ideas only, SR2), each opened on Awwwards:
+   - Vértigo Marketing (https://vertigomkt.com): words at display size as the material of a block. Taken: the
+     ingredients are the picture.
+   - XNRGY Club (https://xnrgyclub.com): one huge line over a field of colour, the small facts aligned under it. Taken:
+     size carries the order of reading.
+   - Junsan Law Firm: Legal Archive (https://junsan.observerdesign.com): many records told apart by a tone each. Taken:
+     each feed keeps a colour of its own.
+   Motion: blocks settle once. Nothing runs at rest.
+   Contrast: words sit on the surface tinted a sixth with the block's colour. */
+.site-main .feeds-page { container-type: inline-size; max-inline-size: 76rem; padding-bottom: var(--pass-dock, 110px); }
+.feeds-page [hidden] { display: none !important; }
+.feeds-title { margin: 8px 0 4px; font: 620 clamp(2rem, calc(92cqi / var(--w, 6)), 7rem) / 1.02 var(--site-font-display); letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.feeds-help { max-inline-size: 65ch; margin: 4px 0 8px; color: var(--site-text-muted); overflow-wrap: anywhere; }
+.feeds-page h2 { margin: 28px 0 12px; font: 620 1.0625rem / 1.3 var(--site-font-display); }
+.feeds-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; }
+.feeds-out { padding-block: 32px; display: grid; gap: 12px; justify-items: start; }
+.tab-acts { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-block: 8px 12px; }
+.mixes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--lq-gap, 3px); margin: 0; padding: 0; list-style: none; }
+.mix { --dye: var(--theme-dye, oklch(0.6 0.17 var(--own, 40))); min-width: 0; animation: mix-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes mix-in { from { transform: translateY(10px); } }
+.mix > a { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 12rem; padding: 20px; border-radius: var(--lq-cling, 6px); border-inline-start: 10px solid var(--dye); background: color-mix(in oklab, var(--dye) 16%, var(--on-surface, var(--site-surface))); color: var(--site-text); text-decoration: none; transition: border-radius 350ms var(--lq-beading, cubic-bezier(0.34, 1.4, 0.64, 1)); }
+.mix > a:hover { border-radius: var(--lq-bead, 28px); }
+.recipe { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; font: 620 clamp(1.5rem, 3.4cqi, 2.4rem) / 1.15 var(--site-font-display); letter-spacing: -0.03em; }
+.bit { overflow-wrap: anywhere; min-width: 0; }
+.bit-word { font-weight: 450; font-style: italic; }
+.bit-people, .bit-query { font-size: 1.125rem; letter-spacing: 0; }
+.mix-n { font: 620 4.5rem / 0.9 var(--site-font-display); letter-spacing: -0.06em; }
+.mix-name { margin-top: auto; font: 650 1.0625rem / 1.3 var(--site-font-display); overflow-wrap: anywhere; }
+.feed-head { --dye: var(--theme-dye, oklch(0.6 0.17 var(--own, 40))); padding-block-end: 20px; }
+.feed-head .recipe { margin-block: 12px; font-size: clamp(2rem, 7cqi, 4.5rem); padding-inline-start: 16px; border-inline-start: 10px solid var(--dye); }
+.feed-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.feed-form { display: grid; gap: 10px; max-inline-size: 36rem; margin-block: 8px 20px; padding: 16px; border-radius: var(--lq-bead, 28px); background: var(--site-surface); box-shadow: var(--lq-plate); }
+.feed-form label { display: grid; gap: 4px; font-size: 0.875rem; font-weight: 600; }
+.feed-form input:not([type='checkbox']), .one-field input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 2px solid var(--site-edge); border-radius: var(--lq-cling, 6px); background: var(--site-surface); color: var(--site-text); font: inherit; font-weight: 400; }
+.feed-form .feed-public { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }
+.feed-send { display: flex; justify-content: flex-end; gap: 8px; }
+.one-field { display: flex; gap: 8px; max-inline-size: 36rem; margin-block: 0 12px; }
+.kept { display: grid; gap: var(--lq-gap, 3px); margin: 0; padding: 0; list-style: none; }
+.kept li { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 8px 8px 20px; border-radius: var(--lq-cling, 6px); background: var(--site-surface); box-shadow: var(--lq-plate); }
+.kept li > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 620 1.25rem / 1.3 var(--site-font-display); color: var(--site-text); }
+.kept a:hover { text-decoration: underline; }
+.kept button[aria-pressed='true'] { color: var(--site-accent); }
+.operators { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.posts { display: grid; gap: var(--lq-gap, 3px); margin: 0; padding: 0; list-style: none; max-inline-size: 44rem; }
+.post-away { display: block; padding: 20px; border-radius: var(--lq-bead, 28px); background: var(--site-surface); box-shadow: var(--lq-plate); }
+.feeds-more { display: flex; margin: 16px 0 0; }
+.faces { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 48px; margin-block: 8px; padding: 4px 12px 4px 4px; border: 0; border-radius: 999px; background: none; color: var(--site-text); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.faces:hover { background: var(--lq-pool, var(--site-bg-subtle)); }
+.faces-row { display: flex; }
+.faces-row > * + * { margin-inline-start: -10px; }
+.face { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; border: 2px solid var(--site-text); background: var(--on-surface, var(--site-surface)); font-size: 0.75rem; font-weight: 700; }
+.face img { width: 100%; height: 100%; object-fit: cover; }
+.lines { display: grid; gap: var(--lq-gap, 3px); margin: 0; padding: 0; list-style: none; max-inline-size: 44rem; }
+.lines a { display: grid; gap: 8px; padding: 16px 20px; border-radius: var(--lq-cling, 6px); background: var(--site-surface); box-shadow: var(--lq-plate); color: var(--site-text); text-decoration: none; transition: border-radius 350ms var(--lq-beading, cubic-bezier(0.34, 1.4, 0.64, 1)); }
+.lines a:hover { border-radius: var(--lq-bead, 28px); }
+.line-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.line-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.member-rows { margin: 0; padding: 0; list-style: none; }
+.member-rows a { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.member-rows a > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+@media (min-width: 1024px) { .site-main .feeds-page { --pass-dock: 40px; padding-top: 16px; } }
+html[data-jelly-motion='still'] .mix { animation: none; }
+html[data-jelly-motion='still'] :is(.mix > a, .lines a) { transition: none; }
+@media (forced-colors: active) { .mix > a, .kept li, .lines a { border: 1px solid CanvasText; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.feeds-title[style][dir], .site-main h1.feeds-title[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 7rem); } }
+/* Nothing yet, or next to nothing: the page keeps its size, and the way to begin is inside it. */
+.blank { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; min-height: min(32rem, 60svh); margin-block: 12px; padding: 24px; text-align: center; border: 3px dashed var(--site-edge); border-radius: var(--lq-bead, 28px); }
+.blank p { margin: 0; max-inline-size: 48ch; }
+.blank > span svg { width: 72px; height: 72px; }
+.blank-ask { margin: 8px 0; max-inline-size: 40ch; font: 620 clamp(1.35rem, 3cqi, 2rem) / 1.3 var(--site-font-display); }
+.one-field.blank { flex-direction: column; max-inline-size: none; }
+.one-field.blank input { max-inline-size: 28rem; text-align: center; font-size: 1.25rem; min-height: 56px; flex: none; }
+.blank .recipe { font-size: clamp(3rem, 14cqi, 8rem); justify-content: center; }
+.recipe-form { max-inline-size: none; grid-template-columns: repeat(3, minmax(0, 1fr)); background: none; box-shadow: none; padding: 0; gap: 8px; }
+.recipe-form > label { order: 2; grid-column: 1 / -1; }
+.recipe-form > :is(.f-tags, .f-people, .f-keywords) { order: 1; grid-column: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: min(20rem, 40svh); padding: 20px; border: 3px dashed var(--site-edge); border-radius: var(--lq-bead, 28px); background: var(--site-surface); font: 620 1.25rem / 1.3 var(--site-font-display); }
+.recipe-form > :is(.f-tags, .f-people, .f-keywords):focus-within { border-style: solid; border-color: var(--site-text); }
+.recipe-form > :is(.f-tags, .f-people, .f-keywords)::before { content: '#'; font-size: 5rem; line-height: 1; order: -1; }
+.recipe-form > .f-people::before { content: '@'; }
+.recipe-form > .f-keywords::before { content: 'abc'; font-style: italic; font-weight: 450; }
+.recipe-form > :is(.f-tags, .f-people, .f-keywords) input { min-height: 56px; font-size: 1.125rem; }
+.recipe-form > :is(.feed-public, .feed-send) { order: 3; grid-column: 1 / -1; }
+@media (max-width: 639px) { .recipe-form { grid-template-columns: minmax(0, 1fr); } .recipe-form > :is(.f-tags, .f-people, .f-keywords) { grid-column: 1 / -1; min-height: 9rem; flex-direction: column; } .recipe-form > :is(.f-tags, .f-people, .f-keywords)::before { font-size: 3rem; } }
+.mixes.few { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.mixes.few .mix > a, .mix-rows.few .mix > a { min-height: min(26rem, 52svh); }
+.mix-rows.few .mixes { grid-template-columns: minmax(0, 1fr); }
+.mixes.few .recipe, .mix-rows.few .recipe { font-size: clamp(2rem, 8cqi, 4.5rem); }
+.mixes.few .mix-n { font-size: clamp(8rem, 22cqi, 16rem); }

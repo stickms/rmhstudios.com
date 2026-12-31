@@ -125,6 +125,7 @@
   "series-empty-reader": "Nothing has been added to this series yet.",
   "series-follow": "Follow series",
   "series-follow-failed": "Could not update your follow",
+  "series-first-hint": "Name your first series, then add posts to it from the composer’s + menu.",
   "series-followers": "{{n}} following",
   "series-following": "Following",
   "series-hint": "This post becomes the next part of the series. Only public posts can be part of a series.",

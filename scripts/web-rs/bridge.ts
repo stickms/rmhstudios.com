@@ -15,6 +15,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
 import { keyArt } from './key-art';
+import { writePlay } from './play';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import type { TFunction } from 'i18next';
@@ -284,9 +285,14 @@ const bridge = {
     ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
     // The painter of Explore's sky (components/explore/nebula/widget.ts): only that page asks for it.
     'explore-nebula': { src: widget('components/explore/nebula/widget.ts') },
+    // The bridge a running vibe talks to (components/rmhvibe/feed-widget.ts): asked for at a card's first Run.
+    'vibe-feed': { src: widget('components/rmhvibe/feed-widget.ts') },
+    // Anchoring, passage links, Listen and the reading clock on a news article written for the site.
+    'news-reading': { src: widget('components/reading/rust-widget.ts') },
   },
 };
 
 const file = join(output, 'server/web-rs.json');
 writeFileSync(file, JSON.stringify(bridge));
 console.log(`[web-rs] wrote ${file}: ${Object.keys(bridge.css).length} routes`);
+await writePlay(join(output, 'server'));

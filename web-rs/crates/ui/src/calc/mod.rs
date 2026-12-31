@@ -5,6 +5,7 @@ pub mod access;
 #[cfg(any(feature = "hydrate", test))]
 pub mod altimeter;
 pub mod arrange;
+pub mod ballot;
 #[cfg(any(feature = "hydrate", test))]
 pub mod call;
 pub mod caught;
@@ -13,13 +14,18 @@ pub mod chart;
 pub mod chat_commands;
 pub mod chips;
 #[cfg(any(feature = "hydrate", test))]
+pub mod community_mod;
+#[cfg(any(feature = "hydrate", test))]
 pub mod compose;
+pub mod connections;
 pub mod count;
 #[cfg(any(feature = "hydrate", test))]
 pub mod device_data;
 #[cfg(any(feature = "hydrate", test))]
 pub mod drawer;
 pub mod earnings;
+#[cfg(any(feature = "hydrate", test))]
+pub mod embed;
 #[cfg(any(feature = "hydrate", test))]
 pub mod feed_nav;
 pub mod flaps;
@@ -43,26 +49,32 @@ pub mod notices;
 #[cfg(any(feature = "hydrate", test))]
 pub mod packs;
 pub mod palette;
+#[cfg(any(feature = "hydrate", test))]
+pub mod passage;
 pub mod patch;
 pub mod placement;
+pub mod poll;
+pub mod privacy;
 pub mod qr;
+#[cfg(any(feature = "hydrate", test))]
+pub mod readability;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
 pub mod risk;
+pub mod roadmap;
 pub mod search;
 #[cfg(any(feature = "hydrate", test))]
 pub mod shortcode;
-#[cfg(any(feature = "hydrate", test))]
-pub mod socketio;
 pub mod store;
+pub mod study;
 #[cfg(any(feature = "hydrate", test))]
 pub mod tab_title;
 pub mod theme;
 #[cfg(any(feature = "hydrate", test))]
 pub mod thread;
+pub mod time;
 pub mod toolbox;
 pub mod tools;
-pub mod trade;
 pub mod twemoji;
 #[cfg(any(feature = "hydrate", test))]
 pub mod upkeep;
@@ -77,3 +89,4 @@ pub fn js_space(c: char) -> bool {
 }
 pub mod jam;
 pub mod speedrun;
+pub mod trade;

@@ -19,6 +19,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/feed/repost-mutes` | `GET` `POST` | `lib/feed/api/feed.repost-mutes.server.ts` |
 | `/api/feed/signal` | `DELETE` `GET` `POST` | `lib/feed/api/feed.signal.server.ts` |
 | `/api/feed/stream` | `GET` | `app/routes/api/feed/stream.ts` |
+| `/api/feed/thread/:rootId` | `GET` | `lib/feed/api/feed.thread.$rootId.server.ts` |
 
 ## `/api/feedback`
 

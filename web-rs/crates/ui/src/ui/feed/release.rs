@@ -101,6 +101,18 @@ pub fn blur_image(src: &str, alt: String, alone: bool, first: bool) -> AnyView {
     .into_any()
 }
 
+/// `BlurImage` as the page's first picture: what it asks for at `width`, and its candidates (`blurImagePreload`).
+pub fn first_picture(images: &Images, src: &str, width: u32, quality: u32) -> (String, Option<String>) {
+    match images.0.get(src) {
+        Some(v) => {
+            let pick = v.widths.iter().find(|have| **have >= width).or(v.widths.last());
+            (pick.map_or_else(|| src.to_owned(), |w| v.url(src, *w, "webp")), Some(v.set(src, "webp")))
+        }
+        None if resizable(src) => (resized(src, width, quality), Some(set(&WIDTHS, |w| resized(src, w, quality)))),
+        None => (src.to_owned(), None),
+    }
+}
+
 /// `OptimizedImage` with no description, lazy.
 fn picture(src: &str, width: u32, sizes: Option<&'static str>) -> AnyView {
     let images = use_context::<Arc<Images>>();
