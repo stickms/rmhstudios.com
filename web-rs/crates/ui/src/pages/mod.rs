@@ -96,6 +96,7 @@ mod progress;
 mod qotd;
 mod quotes;
 mod requests;
+pub mod research;
 mod review;
 mod rings;
 mod roadmap;
@@ -3133,6 +3134,17 @@ pub static PAGES: &[Page] = &[
         sheet: Some(include_str!("../../sheets/packs.css")),
         draw: packs::boxes,
         ..PAGE
+    },
+    // RMH Research (`pages/research/`): sheets of paper in a room of their own, outside the site's frame.
+    Page {
+        path: "/rmh-research",
+        title: "RMH Research | A co-scientist for any field",
+        description: "Papers and researchers in every field, free to read and cite, with the r-index to measure how far a result travelled.",
+        sheet: Some(research::SHEET_HOME),
+        asks: Some(research::home::asks),
+        early: true,
+        draw: research::home::draw,
+        ..research::BASE
     },
 ];
 

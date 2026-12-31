@@ -1061,3 +1061,10 @@ pub fn door() -> Loaded<()> {
     super::door::attach();
     Ok(())
 }
+
+/// RMH Research's pages.
+#[wasm_split(research, fallible)]
+pub fn research() -> Loaded<()> {
+    super::research::attach();
+    Ok(())
+}

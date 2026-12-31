@@ -148,6 +148,15 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   for (const page of ['methodology']) {
     out[`/elections/${page}`] = [...elections, asset(page, 'css', `[data-page=${page}]`)];
   }
+  // RMH Research is a site of its own, on the app tier's sheet, with the sheets its layout route links in `head()`
+  // (app/routes/rmh-research.tsx).
+  out['/rmh-research'] = [
+    asset('app-tier', 'css'),
+    asset('rmh-research', 'css', '@font-face'),
+    asset('room', 'css'),
+    asset('silo', 'css'),
+    asset('paper', 'css'),
+  ];
   return out;
 }
 

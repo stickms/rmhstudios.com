@@ -71,6 +71,7 @@ pub mod readability;
 pub mod reading;
 #[cfg(any(feature = "hydrate", test))]
 pub mod report;
+pub mod research;
 pub mod review;
 pub mod risk;
 pub mod roadmap;

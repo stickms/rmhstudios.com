@@ -124,6 +124,7 @@ mod reading;
 mod referral;
 mod report;
 mod requests_desk;
+mod research;
 mod review;
 mod rings;
 mod roadmap;
@@ -589,6 +590,9 @@ fn parts() {
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());
+    }
+    if has(".rr[data-rr-page]") {
+        fetch(lazy::research());
     }
 }
 

@@ -21,7 +21,17 @@ impl Address {
         let mut params = Vec::new();
         let (mut parts, mut given) = (pattern.split('/'), path.split('/'));
         loop {
-            match (parts.next(), given.next()) {
+            let part = parts.next();
+            // `*name`, last: all that is left, its slashes kept (a DOI).
+            if let Some(name) = part.and_then(|part| part.strip_prefix('*')) {
+                let rest = given.map(|one| decode(one, false)).collect::<Option<Vec<_>>>()?.join("/");
+                if rest.trim_matches('/').is_empty() {
+                    return None;
+                }
+                params.push((name, rest));
+                break;
+            }
+            match (part, given.next()) {
                 (None, None) => break,
                 (Some(part), Some(given)) => match part.strip_prefix(':') {
                     Some(name) if !given.is_empty() => params.push((name, decode(given, false)?)),
@@ -135,5 +145,8 @@ mod tests {
         );
         assert_eq!(href("/news", &[("q", None)]), "/news");
         assert_eq!(segment("a b/c"), "a%20b%2Fc");
+        let doi = Address::matched("/x/doi/*doi", "/x/doi/10.1/a%20b/c", None).unwrap();
+        assert_eq!(doi.param("doi"), "10.1/a b/c");
+        assert_eq!(Address::matched("/x/doi/*doi", "/x/doi/", None), None);
     }
 }

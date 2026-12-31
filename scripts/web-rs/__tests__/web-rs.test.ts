@@ -39,6 +39,8 @@ function calls({ file, code }: { file: string; code: string }) {
   // `pages/tool_forms/` write with the `Form` of `pages/tool.rs`, and the tools in the browser are handed the `t` of
   // their page: the toolbox's, unless a file asks for another besides.
   const own = [...code.matchAll(/use_t\("([\w-]+)"\)/g)].map((m) => m[1]!);
+  // RMH Research's pages take theirs from `research::words()`.
+  if (/^(pages|browser)\/research\//.test(file)) own.push('c-rmh-research');
   const names = [...new Set(/^(pages\/tool_forms|browser\/toolbox)\//.test(file) ? ['toolbox', ...own] : own)];
   const pattern = new RegExp(String.raw`\.(s|with|count)\(\s*(${STRING}),\s*(${STRING})(?:,\s*(${STRING}))?`, 'g');
   for (const [, kind, key, first, second] of code.matchAll(pattern)) {

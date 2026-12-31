@@ -206,7 +206,12 @@ export function drawnByRust(path, patterns, languages) {
   const parts = plain.split('/');
   return patterns.some((pattern) => {
     const of = pattern.split('/');
-    return of.length === parts.length && of.every((part, i) => (part[0] === ':' ? parts[i] !== '' : part === parts[i]));
+    // `*name`, last, is all that is left.
+    const rest = of[of.length - 1]?.[0] === '*';
+    return (
+      (rest ? parts.length >= of.length : of.length === parts.length) &&
+      of.every((part, i) => (part[0] === ':' || part[0] === '*' ? !!parts[i] : part === parts[i]))
+    );
   });
 }
 
