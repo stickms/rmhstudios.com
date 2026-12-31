@@ -110,7 +110,7 @@ pub(crate) fn loaded(t: T, insights: Option<&Insights>) -> Markup {
         if days == 1 {
             t.s("insights-holds-one", "holds for about a day").to_owned()
         } else {
-            t.count("insights-holds", "holds for about {{count}} day", "holds for about {{count}} days", days.into())
+            t.count("insights-holds", "holds for about {{days}} day", "holds for about {{days}} days", days.into())
                 .replace("{{days}}", &days.to_string())
         }
     };
