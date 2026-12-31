@@ -10,6 +10,7 @@ mod lookbook;
 mod maison;
 mod momentum;
 mod plan;
+mod studio;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -31,6 +32,7 @@ pub fn start() {
     momentum::start();
     lookbook::start();
     appointments::start();
+    studio::start();
 }
 
 fn child(element: &Element, selector: &str) -> Option<Element> {

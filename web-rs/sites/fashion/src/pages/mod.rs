@@ -11,6 +11,7 @@ mod home;
 mod labels;
 mod lookbook;
 mod maison;
+mod studio;
 #[cfg(test)]
 mod tests;
 
@@ -19,6 +20,12 @@ use site_ui::pages::{Answers, Drawn, Head, Kept, PAGE, Page};
 
 const fn page(path: &'static str, route: &'static str, title: &'static str, description: &'static str) -> Page {
     Page { path, route, title, description, kept: Kept::Shortly, script: false, bare: true, ..PAGE }
+}
+
+/// A page that reads its query asks for nothing, so that it is drawn for each address: a page with nothing to ask is
+/// kept by its path alone.
+fn nothing(_: &Address) -> Vec<String> {
+    Vec::new()
 }
 
 pub static PAGES: &[Page] = &[
@@ -60,6 +67,16 @@ pub static PAGES: &[Page] = &[
         )
     },
     Page {
+        draw: |at, _| frame::draw(&at.path, "studio", studio::draw(at.query("look"))),
+        asks: Some(nothing),
+        ..page(
+            "/rmh-fashion/studio",
+            "brand:fashion/studio",
+            "Studio — RMH Fashion",
+            "The fitting room: a 3D figure you design, the whole wardrobe and every dye. Turn it, dress it, poke it.",
+        )
+    },
+    Page {
         draw: |at, _| frame::draw(&at.path, "lookbook", lookbook::draw(&at.path)),
         ..page(
             "/rmh-fashion/lookbook",
@@ -70,6 +87,7 @@ pub static PAGES: &[Page] = &[
     },
     Page {
         draw: |at, _| frame::draw(&at.path, "board", appointments::draw(at.query("salon"))),
+        asks: Some(nothing),
         ..page(
             "/rmh-fashion/appointments",
             "brand:fashion/appointments",

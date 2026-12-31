@@ -1,6 +1,8 @@
 //! The `fashion` brand site, drawn by Rust with the stylesheets and class names its React pages have.
 
-#[cfg(feature = "ssr")]
+#[cfg(any(feature = "ssr", all(feature = "browser", target_arch = "wasm32")))]
+// The script asks only for the wardrobe's rules and the looks.
+#[cfg_attr(not(feature = "ssr"), allow(dead_code))]
 mod data;
 #[cfg(feature = "ssr")]
 mod html;

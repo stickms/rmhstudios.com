@@ -108,6 +108,24 @@ pub struct Outfit {
     pub worn: Vec<(&'static str, &'static str)>,
 }
 
+/// `defaultOutfit()` (`lib/fashion/wardrobe.ts`).
+pub fn default_outfit() -> Outfit {
+    Outfit {
+        figure: DEFAULT_FIGURE,
+        tone: "slate",
+        worn: vec![("t-shirt", "bone"), ("jeans", "indigo"), ("trainers", "bone")],
+    }
+}
+
+/// `PRESETS`.
+pub const PRESETS: [(&str, &[&str]); 5] = [
+    ("everyday", &["t-shirt", "jeans", "trainers"]),
+    ("layered", &["long-sleeve-tee", "jumper", "jacket", "trousers", "boots", "beanie"]),
+    ("formal", &["shirt", "blazer", "trousers", "dress-shoes", "watch"]),
+    ("summer", &["tank-top", "shorts", "sandals", "sunglasses", "bucket-hat"]),
+    ("winter", &["long-sleeve-tee", "jumper", "parka", "jeans", "boots", "scarf", "beanie", "gloves"]),
+];
+
 impl Outfit {
     /// Put a garment on, taking off whatever held any place it needs; wearing what is worn takes it off.
     pub fn wear(mut self, id: &str) -> Self {
@@ -168,6 +186,11 @@ const fn l(
     worn: &'static [(&'static str, &'static str)],
 ) -> Look {
     Look { id, figure, tone, worn }
+}
+
+/// The look an id names.
+pub fn find_look(id: &str) -> Option<&'static Look> {
+    COLLECTIONS.iter().flat_map(|c| &c.looks).find(|l| l.id == id)
 }
 
 /// The outfit of a look. Every id asked for here is one of the table's.

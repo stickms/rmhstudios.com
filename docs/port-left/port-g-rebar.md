@@ -6,3 +6,7 @@
 - Cars and Fashion: not tried with real touch, Safari or a real GPU.
 - Shares, TypeScript faults (matched): users and posts sitemaps list accounts pending deletion; posts sitemap and tag and user feeds include site-banned members' posts.
 - Shares: not run end to end behind a full build, nor in the Docker image.
+- Studio: not compared by hand control by control; touch, keys on the sliders beyond End, the ripple, the context-lost notice, Firefox, 390px and Arabic are not looked at.
+- Studio: the stage's GPU tier is by pointer kind alone (no GPU name read), and it stays blank until the script is in (React's "Preparing the fitting room…" line is left out).
+- Studio: under the Still motion setting the throw, the poke and the eased turn are off (React's `useReducedMotion` is always false).
+- Brand pages: a page with nothing to ask is kept by its path alone, so one that reads its query must say `asks` (Studio `?look=` and Appointments `?salon=` now do; `crates/server/src/document.rs` `kept`).

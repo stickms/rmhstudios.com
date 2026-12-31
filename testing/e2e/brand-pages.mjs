@@ -26,7 +26,7 @@ const SITES = {
   },
   fashion: {
     root: '/rmh-fashion',
-    pages: ['', '/maison', '/collections', '/collections/:first', '/atelier', '/lookbook', '/appointments'],
+    pages: ['', '/maison', '/collections', '/collections/:first', '/atelier', '/studio', '/lookbook', '/appointments'],
     menu: ['.fx-toggle', '#rmhf-menu'],
     canvas: ['/atelier', '.vfx-mom-stage canvas'],
   },

@@ -4,6 +4,9 @@
    studio's own controls keep working: inside `.rmhf-studio` the site tokens they draw with are re-pointed at the house
    sheet palette, and at the night palette inside the stage. */
 
+/* The stage and the dye chips. Imported here too so that the Rust page, which links this sheet, has them. */
+@import '../fashion.css';
+
 .sv {
   --sv-display: var(--f-display);
   background: var(--p-bg);

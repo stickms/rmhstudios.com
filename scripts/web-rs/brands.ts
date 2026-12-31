@@ -85,6 +85,7 @@ export const BRAND_PAGES: Record<string, BrandPage> = Object.fromEntries([
   fashion('plan', 'plan'),
   fashion('album', 'album'),
   fashion('atelier', 'atelier'),
+  fashion('studio', 'studio'),
   fashion('lookbook', 'lookbook'),
   fashion('appointments', 'appointments'),
   rebar('index', 'index', [latin('bungee-shade'), latin('rubik-wet-paint'), latin('gloock')]),

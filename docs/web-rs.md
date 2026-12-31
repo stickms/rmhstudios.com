@@ -132,8 +132,8 @@ What moves or is chosen on them is a script of the site's own: the `browser` fea
 by `pnpm web-rs:sites` into `web-rs/client/sites/` and loaded by that site's pages and no other. `sites/brand` is what
 those scripts share.
 
-A change to such a page is made in Rust and in its React component. `/rmh-cars/ride`, `/rmh-cars/drive` and
-`/rmh-fashion/studio` are applications and are still React's.
+A change to such a page is made in Rust and in its React component. `/rmh-cars/ride` and `/rmh-cars/drive` are
+applications and are still React's.
 
 ## Feeds, sitemaps and `.well-known`
 
