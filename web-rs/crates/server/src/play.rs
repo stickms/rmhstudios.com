@@ -23,6 +23,10 @@ use crate::document::{Document, Escaped, headers};
 pub struct Game {
     id: String,
     path: String,
+    /// For another address of the same game (`under` in its `page.json`): the path, or with `/*` at its end any one
+    /// step below it. `path` stays the game's own.
+    #[serde(default)]
+    at: Option<String>,
     /// The head's tags, the same as on its React page.
     head: String,
     /// What the recents keep of it.
@@ -103,7 +107,16 @@ impl Games {
     }
 
     pub fn find(&self, path: &str) -> Option<&Game> {
-        self.games.iter().find(|game| game.path == path)
+        let there = |game: &&Game| match &game.at {
+            None => game.path == path,
+            Some(at) => at == path,
+        };
+        let below = |game: &&Game| {
+            let step = game.at.as_deref().and_then(|at| path.strip_prefix(at.strip_suffix('*')?));
+            step.is_some_and(|step| !step.is_empty() && !step.contains('/'))
+        };
+        // An address that is named goes before one that is any.
+        self.games.iter().find(there).or_else(|| self.games.iter().find(below))
     }
 
     /// The faces and pictures the sheets name, for `client.rs` to serve.
@@ -279,6 +292,23 @@ mod tests {
         assert_eq!(game.gate(None, Some(&User::default())), None);
         let open = games("open");
         assert_eq!(open.find("/a-game").unwrap().gate(None, None), None);
+    }
+
+    #[test]
+    fn a_game_answers_at_the_addresses_under_it() {
+        let game = |at: Option<&str>, head: &str| -> Game {
+            serde_json::from_value(json!({
+                "id": "a", "path": "/a", "at": at, "head": head, "title": null, "namespaces": [], "ground": "",
+                "ink": "", "preload": [], "css": "", "cover": "", "signedIn": true
+            }))
+            .unwrap()
+        };
+        let all = vec![game(None, "base"), game(Some("/a/*"), "any"), game(Some("/a/history"), "history")];
+        let games = Games { games: all, ..Games::default() };
+        let head = |path| games.find(path).map(|game| game.head.as_str());
+        assert_eq!([head("/a"), head("/a/history"), head("/a/AB12CD")], [Some("base"), Some("history"), Some("any")]);
+        assert_eq!([head("/a/"), head("/a/b/c"), head("/ab")], [None, None, None]);
+        assert_eq!(games.find("/a/x").unwrap().gate(None, None).unwrap(), "/login?callbackURL=%2Fa");
     }
 
     #[test]

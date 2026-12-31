@@ -104,6 +104,13 @@ impl Start {
         let kept = kept.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
         Self { user, kept, ..Self::default() }
     }
+
+    /// As on a build with a hub, for a test: [`crate::headless`] dials none.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn hubbed(mut self) -> Self {
+        self.hub = Some(Hub::default());
+        self
+    }
 }
 
 // What goes out and comes in is text, and is read into the type that wants it.

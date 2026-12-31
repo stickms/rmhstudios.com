@@ -160,6 +160,7 @@ features = [
     "TouchList",
     "TransitionEvent",
     "Url",
+    "WheelEvent",
     "VisibilityState",
     "VisualViewport",
     "WebGlBuffer",
