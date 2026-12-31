@@ -118,6 +118,9 @@ pub fn new_id() -> String {
     }
 }
 
+/// A place taken over from another device: its page, and where on it.
+pub type Continued = Option<(i64, Option<String>)>;
+
 fn now() -> i64 {
     js::now() as i64
 }
@@ -321,7 +324,7 @@ impl Store {
 
     /// Merges the account's copy in, waiting two seconds at most, and then keeps it up to date. Returns the place
     /// another device left, when it is where the book should open.
-    pub async fn start(self: &Rc<Self>) -> Option<(i64, Option<String>)> {
+    pub async fn start(self: &Rc<Self>) -> Continued {
         self.watch();
         if !self.sync.borrow().on() {
             return None;
@@ -336,7 +339,7 @@ impl Store {
             };
             set_timeout(late, Duration::from_millis(OPEN_WAIT_MS as u64));
         }
-        let continued: Rc<RefCell<Option<(i64, Option<String>)>>> = Rc::default();
+        let continued: Rc<RefCell<Continued>> = Rc::default();
         {
             let (store, continued) = (self.clone(), continued.clone());
             spawn_local(async move {
@@ -348,7 +351,7 @@ impl Store {
         continued.borrow_mut().take()
     }
 
-    async fn pull(self: &Rc<Self>, place_wanted: impl Fn() -> bool) -> Option<(i64, Option<String>)> {
+    async fn pull(self: &Rc<Self>, place_wanted: impl Fn() -> bool) -> Continued {
         let (status, text) = request("GET", &self.marks_path(), None, false).await.ok()?;
         let res: Marks = (status == 200).then(|| serde_json::from_str(&text).ok()).flatten()?;
         if self.sync.borrow().loaded || !self.sync.borrow().on() {

@@ -58,8 +58,15 @@ async function tailwind(file: string): Promise<string> {
   const { compile } = (await import(pathToFileURL(from.resolve('@tailwindcss/node')).href)) as {
     compile: (
       css: string,
-      options: { base: string; shouldRewriteUrls: boolean; onDependency: () => void },
-    ) => Promise<{ sources: unknown[]; build: (candidates: string[]) => string }>;
+      options: {
+        base: string;
+        shouldRewriteUrls: boolean;
+        onDependency: () => void;
+      },
+    ) => Promise<{
+      sources: unknown[];
+      build: (candidates: string[]) => string;
+    }>;
   };
   const { Scanner } = from('@tailwindcss/oxide') as {
     Scanner: new (options: { sources: unknown[] }) => { scan: () => string[] };
@@ -94,12 +101,20 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
     assetNames: '[name]-[hash]',
     publicPath: FILES,
     external: ['/images/*', '/textures/*'],
-    loader: { '.woff2': 'file', '.webp': 'file', '.svg': 'file', '.png': 'file' },
+    loader: {
+      '.woff2': 'file',
+      '.webp': 'file',
+      '.svg': 'file',
+      '.png': 'file',
+    },
     plugins: [
       {
         name: 'game',
         setup(to) {
-          to.onResolve({ filter: /^game$/ }, () => ({ path: own, namespace: 'game' }));
+          to.onResolve({ filter: /^game$/ }, () => ({
+            path: own,
+            namespace: 'game',
+          }));
           to.onLoad({ filter: /.*/, namespace: 'game' }, () => ({
             contents: css,
             loader: 'css',
@@ -119,7 +134,9 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
 
 function headOf(id: string, feature: FeatureManifest, own: PageFile): HeadInput {
   if (!own.title) return feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id);
-  return { meta: [{ title: own.title }, ...(own.robots ? [{ name: 'robots', content: own.robots }] : [])] };
+  return {
+    meta: [{ title: own.title }, ...(own.robots ? [{ name: 'robots', content: own.robots }] : [])],
+  };
 }
 
 async function pages(id: string, files: Map<string, Buffer>) {

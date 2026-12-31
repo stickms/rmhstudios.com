@@ -158,7 +158,7 @@ pub fn show(button: &Element, on: bool) {
     }
 }
 
-pub fn attach(story: &Story) {
+pub(super) fn attach(story: &Story) {
     let Some(button) = dom::find::<Element>(&story.holder, "[data-ruler]") else { return };
     let article = story.article.clone();
     let apply = {

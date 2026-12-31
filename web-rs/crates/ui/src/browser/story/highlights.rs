@@ -148,7 +148,7 @@ fn new(tools: &Tools, kind: &'static str, slug: String, title: String, article: 
     })
 }
 
-pub fn attach(story: &Story, tools: &Tools) {
+pub(super) fn attach(story: &Story, tools: &Tools) {
     let Some(under) = find::<Element>(&story.holder, "[data-reading-tools]") else { return };
     let kit = new(tools, "news", story.slug.clone(), story.title.clone(), story.article.clone(), under);
     // Once the page is read: none of this is on the first paint.

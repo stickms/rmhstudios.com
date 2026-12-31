@@ -114,7 +114,12 @@ fn body(draft: &Draft) -> Body {
         topics: draft
             .topics
             .iter()
-            .map(|t| KeptTopic { id: t.id.clone(), name: t.name.clone(), hours: number(&t.hours), confidence: t.confidence })
+            .map(|t| KeptTopic {
+                id: t.id.clone(),
+                name: t.name.clone(),
+                hours: number(&t.hours),
+                confidence: t.confidence,
+            })
             .collect(),
         hours_by_weekday: draft.hours.iter().map(|h| number(h)).collect(),
     }

@@ -150,9 +150,7 @@ pub fn update(app: &mut App, msg: Msg, cx: &mut Cx<Top>) {
     let t = use_t("rmhstudy-focus");
     let h = &mut app.history;
     let put = |minutes: Option<i64>, cx: &mut Cx<Top>| {
-        cx.send("PUT", "/api/rmhstudy/goal", Some(&Goal { minutes }), |answer| {
-            Top::History(Msg::Saved(answer.into()))
-        });
+        cx.send("PUT", "/api/rmhstudy/goal", Some(&Goal { minutes }), |answer| Top::History(Msg::Saved(answer.into())));
     };
     match msg {
         Msg::Week(text) => {
@@ -357,8 +355,17 @@ fn bars(data: &Data) -> Html {
     let sum: f64 = week.days.iter().map(|d| d.minutes).sum();
     let label = t.s("week-chart-label", "Focus minutes per day");
     let end = week.days.get(6).map_or(week.start.as_str(), |d| d.date.as_str());
-    let summary = t.with("week-summary", "{{label}}, {{start}} to {{end}}: {{total}} in total, up to {{max}} in one day.",
-        &[("label", &label), ("start", &fmt::medium_date(&week.start)), ("end", &fmt::medium_date(end)), ("total", &fmt::minutes(sum)), ("max", &fmt::minutes(max))]);
+    let summary = t.with(
+        "week-summary",
+        "{{label}}, {{start}} to {{end}}: {{total}} in total, up to {{max}} in one day.",
+        &[
+            ("label", &label),
+            ("start", &fmt::medium_date(&week.start)),
+            ("end", &fmt::medium_date(end)),
+            ("total", &fmt::minutes(sum)),
+            ("max", &fmt::minutes(max)),
+        ],
+    );
     html! {
         figure class="m-0" {
             figcaption class="sr-only" { (summary) }
@@ -398,11 +405,22 @@ fn heatmap(data: &Data) -> Html {
     let max = best.map_or(0.0, |d| d.minutes.max(0.0));
     let label = t.s("year-label", "Focus minutes per day, last 365 days");
     let summary = match best.filter(|d| d.minutes > 0.0) {
-        Some(best) => t.with("year-summary", "{{label}}: {{total}} in total. Busiest day {{date}} with {{max}}.",
-            &[("label", &label), ("total", &fmt::minutes(total)), ("date", &fmt::medium_date(&best.date)), ("max", &fmt::minutes(best.minutes))]),
+        Some(best) => t.with(
+            "year-summary",
+            "{{label}}: {{total}} in total. Busiest day {{date}} with {{max}}.",
+            &[
+                ("label", &label),
+                ("total", &fmt::minutes(total)),
+                ("date", &fmt::medium_date(&best.date)),
+                ("max", &fmt::minutes(best.minutes)),
+            ],
+        ),
         None => t.with("year-summary-empty", "{{label}}: no focus time.", &[("label", &label)]),
     };
-    let offset = year.first().and_then(|d| date::parse(&d.date)).map_or(0, |days| (date::weekday(days) - fmt::first_day_of_week() + 7) % 7);
+    let offset = year
+        .first()
+        .and_then(|d| date::parse(&d.date))
+        .map_or(0, |days| (date::weekday(days) - fmt::first_day_of_week() + 7) % 7);
     let mut cells: Vec<Option<&DayMinutes>> = vec![None; offset as usize];
     cells.extend(year.iter().map(Some));
     let columns: Vec<&[Option<&DayMinutes>]> = cells.chunks(7).collect();
@@ -589,4 +607,3 @@ pub fn view(app: &App) -> Html {
         (sessions(app))
     })
 }
-

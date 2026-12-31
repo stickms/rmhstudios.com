@@ -13,8 +13,12 @@ const GAMES = join(ROOT, 'web-rs/games');
 const read = (...path: string[]) => readFileSync(join(...path), 'utf8');
 
 const tables = import.meta.glob<Record<string, unknown>>('/web-rs/games/*/tables.ts', { import: 'default' });
-const traces = import.meta.glob<Trace>('/web-rs/games/*/trace.ts', { import: 'trace' });
-const features = import.meta.glob<FeatureManifest>('/features/*/feature.ts', { import: 'default' });
+const traces = import.meta.glob<Trace>('/web-rs/games/*/trace.ts', {
+  import: 'trace',
+});
+const features = import.meta.glob<FeatureManifest>('/features/*/feature.ts', {
+  import: 'default',
+});
 
 const games = readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
 
@@ -27,7 +31,10 @@ const STRING = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
 
 /** Every `t.s("key", "English")`, `.with(…)` and `.count("key", "one", "other", n)` of a crate. */
 function calls(folder: string) {
-  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.rs'));
+  const files = readdirSync(folder, {
+    recursive: true,
+    encoding: 'utf8',
+  }).filter((file) => file.endsWith('.rs'));
   const code = files
     .map((file) =>
       read(folder, file)
@@ -55,7 +62,10 @@ describe.each(games)('%s in Rust', (id) => {
   it('has a page of a game the site knows', async () => {
     const feature = await features[`/features/${id}/feature.ts`]!();
     expect(feature.basePath).toMatch(/^\/[\w-]+$/);
-    const page = JSON.parse(read(GAMES, id, 'page.json')) as { ground: string; ink: string };
+    const page = JSON.parse(read(GAMES, id, 'page.json')) as {
+      ground: string;
+      ink: string;
+    };
     expect([page.ground, page.ink].filter((color) => !/^#[\da-f]{6}$/.test(color))).toEqual([]);
   });
 
@@ -91,7 +101,9 @@ describe.each(games)('%s in Rust', (id) => {
 });
 
 it("the kit's own words are the site's", () => {
-  const english = { ...JSON.parse(read(ROOT, 'locales/en/games-hub.json')) } as Record<string, string>;
+  const english = {
+    ...JSON.parse(read(ROOT, 'locales/en/games-hub.json')),
+  } as Record<string, string>;
   expect(calls(join(GAMES, 'kit/src')).filter(([key, text]) => english[key] !== text)).toEqual([]);
   // What the server writes around a game (crates/server/src/play.rs).
   const shared = JSON.parse(read(ROOT, 'locales/en/shared.json')) as Record<string, string>;

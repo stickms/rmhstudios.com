@@ -60,7 +60,7 @@ impl View {
     }
 
     /// The stage's size, and `point` of the window as measured from its middle.
-    fn from_middle(&self, point: (f64, f64)) -> ((f64, f64), (f64, f64)) {
+    fn about_middle(&self, point: (f64, f64)) -> ((f64, f64), (f64, f64)) {
         let rect = self.stage.get_bounding_client_rect();
         let size = (rect.width(), rect.height());
         ((point.0 - rect.left() - size.0 / 2.0, point.1 - rect.top() - size.1 / 2.0), size)
@@ -89,7 +89,7 @@ impl View {
     }
 
     fn zoom(&mut self, next: f64, point: Option<(f64, f64)>) {
-        let (at, size) = self.from_middle(point.unwrap_or_default());
+        let (at, size) = self.about_middle(point.unwrap_or_default());
         let at = if point.is_some() { at } else { (0.0, 0.0) };
         (self.scale, self.offset) = zoomed(self.scale, self.offset, next, at, size);
         self.placed();
@@ -441,7 +441,7 @@ fn gestures(view: &Shared, stage: &Element) {
         let moved = (now.0 - drag.from.0, now.1 - drag.from.1);
         if drag.pan {
             let to = (drag.offset.0 + moved.0, drag.offset.1 + moved.1);
-            view.offset = held(to, view.scale, view.from_middle((0.0, 0.0)).1);
+            view.offset = held(to, view.scale, view.about_middle((0.0, 0.0)).1);
         } else {
             view.swiped = moved.0;
         }
