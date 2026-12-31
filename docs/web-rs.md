@@ -9,6 +9,19 @@ server, and the pages drawn with [Leptos](https://leptos.dev). How to move a pag
 | `web-rs/crates/server`   | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw.                  |
 | `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                            |
 | `web-rs/crates/crossing` | `rmh-crossing`, a service of its own: the UDP way between players ([hosted worlds](hosted-worlds.md)). |
+| `web-rs/crates/med`      | RMH Med Schools (`/med`), its pages for both sides ([below](#med-schools)).                            |
+
+## Med Schools
+
+Every page under `/med` is drawn by Rust from `web-rs/crates/med`; `features/medschools/` has the React version, which
+has to say the same, so change both. The app is not hydrated island by island. The server draws one component tree from
+the API's answers and writes those answers into the page; the browser mounts the same tree over it, and from then on a
+filter or a tab is a signal and a request. A component therefore reads nothing of the window while it is drawn
+(`src/web.rs`). Each page's browser code is a part of its own, fetched by that page only, so a visitor gets none of the
+member's pages. A page is Rust's once its module says `READY`.
+
+The whole site is built with `--cfg erase_components` (`web-rs/.cargo/config.toml`, and `scripts/web-rs/client.mjs`):
+without it these parts are twice the size.
 
 ## How a request is answered
 

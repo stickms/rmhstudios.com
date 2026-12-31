@@ -9,16 +9,19 @@ Anonymized US MD and DO admissions-cycle data: counts and reported events, never
 `server/medschools-worker/`, code in `scrape/`) collects it from CycleTrack, Admit.org and Student Doctor Network; the
 public pages (phase 3) read it.
 
+`/med` is drawn by Rust (`web-rs/crates/med`, [the Rust web server](../../docs/web-rs.md#med-schools)); the React pages
+here answer with `WEB_RS=0` and say the same, so change both.
+
 ## Find and verify a change
 
-| Change | Implementation | Focused check |
-| --- | --- | --- |
-| School slug validation | `engine/school-slug.ts` defines the identifier used by routes, request schemas and curated imports. `api/read-schemas.ts` also bounds the comma-separated list. | `pnpm test features/medschools/api/read-schemas.test.ts` |
-| Index and live page filters | `ui/useSchoolListFilters.ts` applies state and “My schools” changes to the URL and device. Storage compatibility is in `engine/saved-filters.ts`. | `pnpm test features/medschools/ui/pages.test.tsx` |
-| Interview flows (Sankey, floor, person rows) | `engine/flows.ts`, `getSchoolFlows` in `api/read.server.ts`, `scrape/person-events.ts`, `ui/FlowsSection.tsx`. See "Interview flows". | `pnpm test features/medschools/engine/flows.test.ts features/medschools/api/flows-privacy.server.test.ts` |
+| Change                                                           | Implementation                                                                                                                                                                                                | Focused check                                                                                                                                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| School slug validation                                           | `engine/school-slug.ts` defines the identifier used by routes, request schemas and curated imports. `api/read-schemas.ts` also bounds the comma-separated list.                                               | `pnpm test features/medschools/api/read-schemas.test.ts`                                                                                                     |
+| Index and live page filters                                      | `ui/useSchoolListFilters.ts` applies state and “My schools” changes to the URL and device. Storage compatibility is in `engine/saved-filters.ts`.                                                             | `pnpm test features/medschools/ui/pages.test.tsx`                                                                                                            |
+| Interview flows (Sankey, floor, person rows)                     | `engine/flows.ts`, `getSchoolFlows` in `api/read.server.ts`, `scrape/person-events.ts`, `ui/FlowsSection.tsx`. See "Interview flows".                                                                         | `pnpm test features/medschools/engine/flows.test.ts features/medschools/api/flows-privacy.server.test.ts`                                                    |
 | People like you (nearest members, profile capture, admin viewer) | `engine/similarity.ts`, `api/cohort.server.ts`, `scrape/adapters/admit/profile-fields.ts`, `scrape/person-profiles.ts`, `api/person-profiles-admin.server.ts`, `ui/FlowsSection.tsx`. See "Cohort timelines". | `pnpm test features/medschools/engine/similarity.test.ts features/medschools/api/cohort.server.test.ts features/medschools/api/flows-privacy.server.test.ts` |
-| Favorite times (Interviews overview) | `engine/release-times.ts` (the model), `getReleaseTimes` in `api/read.server.ts`, `ui/release-times.ts` (the reader's clock), `ui/ReleaseTimesSection.tsx`. See "Favorite times". | `pnpm test features/medschools/engine/release-times.test.ts features/medschools/ui/release-times.test.ts` |
-| School list row field | `MedSchoolListItemDto` in `medschools.contract.ts`, `listSchools` in `api/read.server.ts`, then `ui/IndexPage.tsx`. The index and Today rail tests build rows with `ui/school-list-item.fixture.ts`. | `pnpm test features/medschools/api/read.server.test.ts -t listSchools`, then `pnpm typecheck` for callers |
+| Favorite times (Interviews overview)                             | `engine/release-times.ts` (the model), `getReleaseTimes` in `api/read.server.ts`, `ui/release-times.ts` (the reader's clock), `ui/ReleaseTimesSection.tsx`. See "Favorite times".                             | `pnpm test features/medschools/engine/release-times.test.ts features/medschools/ui/release-times.test.ts`                                                    |
+| School list row field                                            | `MedSchoolListItemDto` in `medschools.contract.ts`, `listSchools` in `api/read.server.ts`, then `ui/IndexPage.tsx`. The index and Today rail tests build rows with `ui/school-list-item.fixture.ts`.          | `pnpm test features/medschools/api/read.server.test.ts -t listSchools`, then `pnpm typecheck` for callers                                                    |
 
 ## What is public (phase 3)
 
@@ -874,7 +877,7 @@ profiles are admin-only. Members never see a profile, a card, a rank or a score.
 - **UI and phones.** `ui/FlowsSection.tsx` (public flows always; `me/cohort` too when signed in, shown when it is `you`),
   `ui/FlowList.tsx` (ranked rows: school, share, a bar, members and the median gap in words), `ui/OtherSchoolsCard.tsx`
   (the long list as a labelled, focusable region that scrolls inside itself: `min(24rem, 60dvh)`, `overscroll-behavior:
-  contain`, a sticky header) and `ui/charts/FlowSankey.tsx` (drawn at about its shown size so text stays 12px or more).
+contain`, a sticky header) and `ui/charts/FlowSankey.tsx` (drawn at about its shown size so text stays 12px or more).
   Under 600px the Sankey is not drawn and the rows are the figure; from 900px the Sankey and the card sit side by side.
   The Sankey stays left to right in Arabic like the other charts (start-anchored SVG text would otherwise run back over
   its bands). `pnpm exec tsx scripts/medschools/shot-flows.tsx [outDir]` (set `CHROMIUM_PATH` when the repo's Playwright

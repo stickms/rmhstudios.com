@@ -120,7 +120,7 @@ function perPage(glue) {
 }
 
 // The splitter moves functions between files, and needs to know every place that names one.
-process.env.RUSTFLAGS = `${process.env.RUSTFLAGS ?? ''} -Clink-args=--emit-relocs`.trim();
+process.env.RUSTFLAGS = `${process.env.RUSTFLAGS ?? ''} --cfg erase_components -Clink-args=--emit-relocs`.trim();
 run('cargo', ['build', '--locked', '--profile', PROFILE, '--target', TARGET, '-p', 'site-client']);
 const work = mkdtempSync(join(tmpdir(), 'web-rs-client-'));
 try {

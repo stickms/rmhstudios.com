@@ -603,6 +603,7 @@ WORKDIR /src/web-rs
 
 FROM rust-chef AS rust-planner
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
+COPY web-rs/.cargo ./.cargo
 COPY web-rs/crates ./crates
 COPY web-rs/games ./games
 RUN cargo chef prepare --recipe-path recipe.json
@@ -627,13 +628,14 @@ RUN apk add --no-cache binaryen nodejs \
 RUN cargo install wasm_split_cli_support --locked --version =0.2.5 --features build-binary
 COPY --from=rust-planner /src/web-rs/recipe.json recipe.json
 # The flags are client.mjs's, so that what is cooked here is used there.
-RUN RUSTFLAGS=-Clink-args=--emit-relocs cargo chef cook --profile browser --target wasm32-unknown-unknown -p site-client --locked --recipe-path recipe.json
+RUN RUSTFLAGS="--cfg erase_components -Clink-args=--emit-relocs" cargo chef cook --profile browser --target wasm32-unknown-unknown -p site-client --locked --recipe-path recipe.json
 # And the games', in the folder and with the flags of games.mjs.
 RUN CARGO_TARGET_DIR=target/games cargo chef cook --profile browser --target wasm32-unknown-unknown -p kit --locked --recipe-path recipe.json
 
 FROM rust-client-deps AS rust-client
 WORKDIR /src
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
+COPY web-rs/.cargo ./web-rs/.cargo
 COPY web-rs/crates ./web-rs/crates
 COPY web-rs/games ./web-rs/games
 COPY --from=rust-planner /src/components ./components
@@ -647,6 +649,7 @@ RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web
 
 FROM rust-deps AS rust-builder
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
+COPY web-rs/.cargo ./.cargo
 COPY web-rs/crates ./crates
 # Cargo wants every member of the workspace; none of these is built here.
 COPY web-rs/games ./games
