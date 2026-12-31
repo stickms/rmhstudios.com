@@ -1,12 +1,20 @@
-//! The landing page's state and what happens to it. The room and the party pages are React's (docs/web-rs.md).
+//! The landing page's state and what happens to it, and the watch room beside it (`room`). The party pages are
+//! React's (docs/web-rs.md).
 
 mod api;
+pub mod bridge;
 mod dates;
 mod icons;
 mod landing;
 mod panels;
 mod parts;
+pub mod room;
+pub mod party;
+mod party_icons;
+mod party_page;
+mod party_report;
 
+pub use dates::relative_start;
 use kit::{Answer, Cx, Game, Html, Key, Live, Start, json, use_t};
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +62,8 @@ pub struct Schedule {
     video: String,
     saving: bool,
     error: Option<String>,
+    /// The party being changed: its code and the start it has, which is sent only if it is another.
+    edit: Option<(String, String)>,
 }
 
 impl Default for Schedule {
@@ -67,6 +77,7 @@ impl Default for Schedule {
             video: String::new(),
             saving: false,
             error: None,
+            edit: None,
         }
     }
 }
@@ -76,13 +87,18 @@ impl Schedule {
         self.max.parse().ok().filter(|m| (2..=50).contains(m))
     }
     fn can_save(&self) -> bool {
-        !self.name.trim().is_empty() && dates::utc(&self.when).is_some() && self.members().is_some() && !self.saving
+        !self.name.trim().is_empty()
+            && dates::utc(&self.when).is_some()
+            && (self.edit.is_some() || self.members().is_some())
+            && !self.saving
     }
 }
 
 pub enum Dialog {
     Schedule(Box<Schedule>),
     ConfirmClear,
+    ConfirmCancel,
+    Report(Box<party_report::Form>),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -126,10 +142,18 @@ pub enum Msg {
     SaveParty,
     #[serde(skip)]
     PartySaved(Answer),
+    PartyPage(party_page::Msg),
+    /// The watch party inside a room (`party.rs`).
+    Party(party::Msg),
     Close,
+    Room(Box<room::Msg>),
 }
 
 pub struct Stage {
+    /// The watch room, when the address is one's.
+    pub room: Option<Box<room::RoomUi>>,
+    /// The viewer's subtitle choice, as stored.
+    kept_subtitles: Option<String>,
     status: Status,
     own: Own,
     code: String,
@@ -153,7 +177,12 @@ pub struct Stage {
     leaving: bool,
     /// The room this device last went to from here ([`WENT`]).
     went: Option<String>,
+    /// The page is one party's, and not the landing.
+    party_page: Option<party_page::Page>,
 }
+
+/// What a page leaves for the landing to say: its toast would go with its document.
+const FLASH: &str = "rmhtube:flash";
 
 /// Remembered on the way into a room. React's landing is in the same app as its room and leaves a room that it is come
 /// back to from; here the way back is another document.
@@ -209,7 +238,7 @@ impl Stage {
         if self.toasts.len() >= 5 {
             self.toasts.remove(0);
         }
-        self.toasts.push(Toast { id: self.next, kind, message, exiting: false });
+        self.toasts.push(Toast { id: self.next, kind, message, exiting: false, action: None });
         cx.later(if kind == "error" { 6000.0 } else { 4000.0 }, Msg::Dismiss(self.next));
     }
 
@@ -319,7 +348,28 @@ impl Stage {
         if !form.can_save() {
             return;
         }
-        let (Some(starts_at), Some(max_members)) = (dates::utc(&form.when), form.members()) else { return };
+        let Some(starts_at) = dates::utc(&form.when) else { return };
+        if let Some((room, was)) = &form.edit {
+            #[derive(Serialize)]
+            #[serde(rename_all = "camelCase")]
+            struct Change<'a> {
+                name: &'a str,
+                description: &'a str,
+                #[serde(skip_serializing_if = "Option::is_none")]
+                starts_at: Option<&'a str>,
+            }
+            let change = Change {
+                name: form.name.trim(),
+                description: form.description.trim(),
+                starts_at: Some(starts_at.as_str()).filter(|at| *at != was),
+            };
+            let path = ["/api/rmhtube/parties/", &encode(room)].concat();
+            cx.send("PATCH", &path, Some(&change), Msg::PartySaved);
+            form.saving = true;
+            form.error = None;
+            return;
+        }
+        let Some(max_members) = form.members() else { return };
         form.saving = true;
         form.error = None;
         let filled = |s: &'_ str| Some(s.trim().to_owned()).filter(|s| !s.is_empty());
@@ -337,8 +387,16 @@ impl Stage {
 
     fn party_saved(&mut self, cx: &mut Cx<Msg>, answer: Answer) {
         let t = use_t("watch-parties");
+        if answer.ok()
+            && let Some(page) = &mut self.party_page
+        {
+            page.saved(&answer.text);
+            self.dialog = None;
+            self.toast(cx, "success", t.s("saved", "Party updated").into());
+            return;
+        }
         if let Some(saved) = answer.clone().found::<Saved>() {
-            self.toast(cx, "success", t.s("scheduled", "Party scheduled").into());
+            cx.store(FLASH, "scheduled");
             self.dialog = None;
             cx.go(&["/rmhtube/party/", &encode(&saved.party.room_id)].concat());
             return;
@@ -366,20 +424,13 @@ impl Stage {
         let text = use_t("rmhtube-stats").s("toast-error", "Could not update your statistics. Try again.");
         self.toast(cx, "error", text.into());
     }
-}
 
-impl Game for Stage {
-    const ID: &'static str = "rmhtube";
-    const NAME: &'static str = "RMH Tube";
-    type Msg = Msg;
-
-    fn new(start: &Start, cx: &mut Cx<Msg>) -> Self {
-        let status = if start.has_hub() { Status::Connecting } else { Status::Idle };
-        Self::connect(cx);
-        cx.get("/api/rmhtube/parties", Msg::Parties);
-        cx.get("/api/rmhtube/subscriptions", Msg::Hosts);
-        Self::load_stats(cx);
+    /// A page with nothing asked for yet.
+    fn empty(start: &Start, cx: &mut Cx<Msg>, status: Status) -> Self {
         Self {
+            room: None,
+            kept_subtitles: start.read(room::SUBTITLE_KEY),
+            party_page: None,
             status,
             own: Own::read(start.read(KEY).as_deref()),
             code: String::new(),
@@ -399,6 +450,45 @@ impl Game for Stage {
             leaving: false,
             went: start.read(WENT),
         }
+    }
+
+    /// What the page before this one left to be said.
+    fn flash(&mut self, start: &Start, cx: &mut Cx<Msg>) {
+        let text = match start.read(FLASH).as_deref() {
+            Some("scheduled") => use_t("watch-parties").s("scheduled", "Party scheduled"),
+            Some("cancelled") => use_t("watch-parties").s("cancelled", "Party cancelled"),
+            _ => return,
+        };
+        cx.forget(FLASH);
+        self.toast(cx, "success", text.into());
+    }
+}
+
+impl Game for Stage {
+    const ID: &'static str = "rmhtube";
+    const NAME: &'static str = "RMH Tube";
+    type Msg = Msg;
+
+    fn new(start: &Start, cx: &mut Cx<Msg>) -> Self {
+        let status = if start.has_hub() { Status::Connecting } else { Status::Idle };
+        if let Some(code) = room::code_of(start.path()) {
+            let mut stage = Self::empty(start, cx, status);
+            cx.join("/rmhtube-ws/", |live| Msg::Room(Box::new(room::Msg::Live(live))));
+            stage.room = Some(Box::new(room::RoomUi::new(code, &stage, cx)));
+            return stage;
+        }
+        let mut stage = Self::empty(start, cx, status);
+        stage.flash(start, cx);
+        if let Some(code) = party_page::code_of(start.path()) {
+            stage.party_page = Some(party_page::Page::new(code, cx));
+            cx.get("/api/rmhtube/subscriptions", Msg::Hosts);
+            return stage;
+        }
+        Self::connect(cx);
+        cx.get("/api/rmhtube/parties", Msg::Parties);
+        cx.get("/api/rmhtube/subscriptions", Msg::Hosts);
+        Self::load_stats(cx);
+        stage
     }
 
     fn update(&mut self, msg: Msg, cx: &mut Cx<Msg>) {
@@ -480,6 +570,7 @@ impl Game for Stage {
                         Loaded::Ready(parties) => parties.iter().find(|p| p.host.id == host).map(|p| p.host.clone()),
                         _ => None,
                     };
+                    let named = named.or_else(|| self.party_page.as_ref().and_then(|p| p.host(&host).cloned()));
                     if let Loaded::Ready(hosts) = &mut self.hosts {
                         hosts.retain(|h| h.id != host);
                         if next {
@@ -560,20 +651,39 @@ impl Game for Stage {
             }
             Msg::SaveParty => self.save_party(cx),
             Msg::PartySaved(answer) => self.party_saved(cx, answer),
+            Msg::PartyPage(msg) => self.party_update(msg, cx),
+            Msg::Party(_) => {}
             Msg::Close => self.dialog = None,
+            Msg::Room(msg) => {
+                if let Some(mut room) = self.room.take() {
+                    room.update(self, *msg, cx);
+                    self.room = Some(room);
+                }
+            }
         }
     }
 
     fn key(&self, key: &Key) -> Option<Msg> {
+        if let Some(room) = &self.room {
+            return room.key(key).map(|msg| Msg::Room(Box::new(msg)));
+        }
         (key.dialog && key.key == "Escape").then_some(Msg::Close)
     }
 
     fn view(&self) -> Html {
+        if let Some(room) = &self.room {
+            return parts::shell(&self.own.theme, self.status, &self.toasts, room.view(self));
+        }
         let page = kit::html! {
-            (landing::view(self))
+            @match &self.party_page {
+                Some(party) => (party_page::view(self, party)),
+                None => (landing::view(self)),
+            }
             @match &self.dialog {
                 Some(Dialog::Schedule(form)) => (panels::schedule(form)),
                 Some(Dialog::ConfirmClear) => (panels::confirm_clear()),
+                Some(Dialog::ConfirmCancel) => (party_page::confirm_cancel()),
+                Some(Dialog::Report(form)) => (form.view(|m| Msg::PartyPage(party_page::Msg::Reporting(m)), &Msg::Close)),
                 None => {}
             }
         };

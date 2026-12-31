@@ -10,8 +10,15 @@
     "rmhtube-stats",
     "errors",
     "c-ui",
+    "f-watch",
+    "c-moderation",
+    "my-reports",
+    "tube-room-reports",
     "shared"
   ],
   "member": true,
+  "folders": [
+    ["party", "RMH Tube watch party | RMH Studios", "A scheduled watch party on RMH Tube: when it starts, who is going, and a link to join.", "RMH Tube on RMH Studios."]
+  ],
   "hub": "VITE_RMHTUBE_SOCKET_URL"
 }

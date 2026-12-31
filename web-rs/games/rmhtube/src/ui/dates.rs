@@ -49,6 +49,16 @@ mod on {
         (!at.get_time().is_nan()).then(|| String::from(at.to_iso_string()))
     }
 
+    /// `toLocalInputValue`: an instant as a `datetime-local` field holds it, in the reader's zone.
+    pub fn local_input(iso: &str) -> String {
+        let at = Date::new(&iso.into());
+        let shifted = Date::new(&(at.get_time() - at.get_timezone_offset() * 60_000.0).into());
+        if shifted.get_time().is_nan() {
+            return String::new();
+        }
+        String::from(shifted.to_iso_string()).chars().take(16).collect()
+    }
+
     /// "in 2 hours", "tomorrow".
     pub fn relative(value: f64, unit: &str, language: &str) -> String {
         let make = || -> Option<String> {
@@ -83,6 +93,10 @@ mod on {
     }
     pub fn relative(value: f64, unit: &str, _language: &str) -> String {
         format!("{value} {unit}")
+    }
+    /// A test's zone is UTC and its dates milliseconds.
+    pub fn local_input(iso: &str) -> String {
+        iso.into()
     }
 }
 

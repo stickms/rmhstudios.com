@@ -94,6 +94,8 @@ pub struct Toast {
     pub kind: &'static str,
     pub message: String,
     pub exiting: bool,
+    /// A link on the toast: its words and address.
+    pub action: Option<(&'static str, &'static str)>,
 }
 
 fn toaster(toasts: &[Toast]) -> Html {
@@ -115,6 +117,9 @@ fn toaster(toasts: &[Toast]) -> Html {
                     style={ "background-color:var(--app-toast-bg);border-inline-start-width:4px;border-inline-start-color:" (stripe) } {
                     (icon(name, "h-4 w-4 shrink-0"))
                     span class="min-w-0 flex-1 text-sm font-medium break-words text-app-text" { (toast.message) }
+                    @if let Some((label, href)) = toast.action {
+                        a href=(href) class="shrink-0 text-sm font-medium text-app-text underline" { (label) }
+                    }
                     button type="button" data-do=(act(&Msg::Dismiss(toast.id))) aria-label=(t.s("dismiss", "Dismiss"))
                         class={ (button_class("ghost", "")) " size-9 pointer-coarse:size-11 shrink-0 rounded-full !px-0" } {
                         (icon("x", "size-4"))

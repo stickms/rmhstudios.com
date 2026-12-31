@@ -20,7 +20,7 @@ import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
-import { noindexHead } from '@/lib/seo';
+import { buildMeta, noindexHead } from '@/lib/seo';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
 import { PROTOCOL_VERSION } from '@/lib/shared/realtime/protocol';
 
@@ -45,6 +45,11 @@ interface PageFile {
   pages?: [string, string][];
   /** The title of every page one segment under the address that is none of those. */
   under?: string;
+  /**
+   * Pages one segment further down, by folder, kept out of the index: each one's title, description and the words for
+   * its share picture, as its React route gives `buildMeta`.
+   */
+  folders?: [string, string, string, string][];
   /** A hub of the page's own origin: the variable its React client reads (`VITE_RMHTUBE_SOCKET_URL`). */
   hub?: string;
 }
@@ -141,6 +146,11 @@ async function page(id: string, files: Map<string, Buffer>) {
     hub: own.hub ? { url: process.env[own.hub] ?? '', protocol: PROTOCOL_VERSION } : null,
     pages: (own.pages ?? []).map(([path, title]) => ({ path, head: head(title) })),
     under: own.under === undefined ? null : head(own.under),
+    folders: (own.folders ?? []).map(([folder, title, description, imageAlt]) => {
+      const meta = buildMeta({ title, description, path: feature.basePath, imageAlt });
+      meta.push({ name: 'robots', content: 'noindex, follow' });
+      return { path: `${feature.basePath}/${folder}`, head: renderHead([root, main, { meta }]) };
+    }),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],

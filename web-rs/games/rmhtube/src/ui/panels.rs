@@ -12,9 +12,14 @@ use super::{Field, Loaded, Msg, Schedule, Stage};
 
 const PANEL_BUTTON: &str = "inline-flex min-h-9 items-center justify-center rounded-app-sm border border-app-border px-4 text-sm font-medium text-app-text transition-colors hover:bg-app-surface-hover disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11";
 
-fn subscribe(app: &Stage, host: &Person) -> Html {
+pub(super) fn subscribe(app: &Stage, host: &Person) -> Html {
     let t = use_t("tube-subscriptions");
-    let Loaded::Ready(hosts) = &app.hosts else { return html! {} };
+    // React shows the button once the list has answered, whatever it answered.
+    let hosts = match &app.hosts {
+        Loaded::Waiting => return html! {},
+        Loaded::Failed => &[][..],
+        Loaded::Ready(hosts) => hosts,
+    };
     let subscribed = hosts.iter().any(|h| h.id == host.id);
     html! {
         button type="button" data-slot="button" class=(button_class(if subscribed { "default" } else { "ghost" }, "xs"))
@@ -347,12 +352,15 @@ fn changed(field: Field) -> String {
 pub fn schedule(form: &Schedule) -> Html {
     let t = use_t("watch-parties");
     let public = t.s("field-public", "List it publicly");
+    let editing = form.edit.is_some();
     dialog(
         "max-w-md",
         "party-title",
         html! {
             div class="flex flex-col gap-2 pr-11 text-left" {
-                h2 id="party-title" class="t-heading" { (t.s("schedule-title", "Schedule a party")) }
+                h2 id="party-title" class="t-heading" {
+                    (if editing { t.s("edit-title", "Edit party") } else { t.s("schedule-title", "Schedule a party") })
+                }
                 p class="text-sm text-site-text-muted" { (t.s("schedule-description", "Pick a time. People who say they are going get a reminder.")) }
             }
             form class="space-y-4" data-submit=(act(&Msg::SaveParty)) {
@@ -369,28 +377,32 @@ pub fn schedule(form: &Schedule) -> Html {
                     input id="party-when" type="datetime-local" class=(INPUT) value=(form.when) required data-input=(changed(Field::When));
                     p class="text-xs text-app-text-muted" { (t.s("field-when-hint", "In your time zone, from 15 minutes to 30 days ahead.")) }
                 }
-                div class="flex items-center justify-between gap-3" {
-                    label class=(LABEL) for="party-public" { (public) }
-                    (switch("party-public", form.public, public, &Msg::TogglePublic, ""))
-                }
-                p class="text-xs text-app-text-muted" {
-                    @if form.public { (t.s("public-hint", "Shown in Upcoming parties for everyone.")) }
-                    @else { (t.s("private-hint", "Only people with the link can find it.")) }
-                }
-                div class="space-y-2" {
-                    label class=(LABEL) for="party-max" { (t.s("field-max", "Max members")) }
-                    input id="party-max" type="number" inputmode="numeric" min="2" max="50" class=(INPUT) value=(form.max) data-input=(changed(Field::Max));
-                }
-                div class="space-y-2" {
-                    label class=(LABEL) for="party-video" { (t.s("field-video", "First video (optional)")) }
-                    input id="party-video" type="url" class=(INPUT) value=(form.video) placeholder="https://" data-input=(changed(Field::Video));
+                @if !editing {
+                    div class="flex items-center justify-between gap-3" {
+                        label class=(LABEL) for="party-public" { (public) }
+                        (switch("party-public", form.public, public, &Msg::TogglePublic, ""))
+                    }
+                    p class="text-xs text-app-text-muted" {
+                        @if form.public { (t.s("public-hint", "Shown in Upcoming parties for everyone.")) }
+                        @else { (t.s("private-hint", "Only people with the link can find it.")) }
+                    }
+                    div class="space-y-2" {
+                        label class=(LABEL) for="party-max" { (t.s("field-max", "Max members")) }
+                        input id="party-max" type="number" inputmode="numeric" min="2" max="50" class=(INPUT) value=(form.max) data-input=(changed(Field::Max));
+                    }
+                    div class="space-y-2" {
+                        label class=(LABEL) for="party-video" { (t.s("field-video", "First video (optional)")) }
+                        input id="party-video" type="url" class=(INPUT) value=(form.video) placeholder="https://" data-input=(changed(Field::Video));
+                    }
                 }
                 @if let Some(error) = &form.error {
                     p role="alert" class="text-sm text-app-danger" { (error) }
                 }
                 div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4" {
                     button type="button" data-slot="button" class=(button_class("default", "")) data-do=(act(&Msg::Close)) { (t.s("cancel", "Cancel")) }
-                    button type="submit" data-slot="button" class=(button_class("primary", "")) disabled[!form.can_save()] { (t.s("schedule", "Schedule")) }
+                    button type="submit" data-slot="button" class=(button_class("primary", "")) disabled[!form.can_save()] {
+                        (if editing { t.s("save", "Save") } else { t.s("schedule", "Schedule") })
+                    }
                 }
             }
         },

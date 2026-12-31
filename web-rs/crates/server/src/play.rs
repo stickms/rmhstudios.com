@@ -39,6 +39,9 @@ pub struct Game {
     /// A head for every address one segment under `path` that is none of the above (a room's).
     #[serde(default)]
     under: Option<String>,
+    /// A head for every address one segment under each of these (a party's, under `party`).
+    #[serde(default)]
+    folders: Vec<Page>,
     /// The hub the game plays on, when it is not the site's.
     #[serde(default)]
     hub: Option<Value>,
@@ -65,6 +68,10 @@ impl Game {
 
     /// The head of an address one segment under the game's, where it has such pages.
     fn head_under(&self, path: &str) -> Option<&str> {
+        let folder = path.rsplit_once('/').filter(|(_, last)| !last.is_empty()).map(|(folder, _)| folder);
+        if let Some(found) = self.folders.iter().find(|page| Some(page.path.as_str()) == folder) {
+            return Some(&found.head);
+        }
         let rest = path.strip_prefix(&self.path)?.strip_prefix('/')?;
         self.under.as_deref().filter(|_| !rest.is_empty() && !rest.contains('/'))
     }
@@ -238,7 +245,8 @@ mod tests {
             { "id": "a-game", "path": "/a-game", "head": "<title>A game</title>", "title": { "title": "A </game>" },
               "namespaces": ["c-a-game", "shared"], "ground": "#000", "ink": "#fff", "preload": ["/f.woff2"],
               "css": ".a{}", "cover": "<i></i>", "under": "<title>Room</title>",
-              "pages": [{ "path": "/a-game/more", "head": "<title>More</title>" }] },
+              "pages": [{ "path": "/a-game/more", "head": "<title>More</title>" }],
+              "folders": [{ "path": "/a-game/party", "head": "<title>Party</title>" }] },
             { "id": "react", "path": "/react", "head": "", "title": null, "namespaces": [], "ground": "", "ink": "",
               "preload": [], "css": "", "cover": "" }
         ]);
@@ -260,12 +268,15 @@ mod tests {
         let games = games("document");
         assert!(games.find("/react").is_none(), "nothing was built of it");
         let game = games.find("/a-game").unwrap();
-        for (path, head) in
-            [("/a-game/more", Some("<title>More</title>")), ("/a-game/ABC123", Some("<title>Room</title>"))]
-        {
+        for (path, head) in [
+            ("/a-game/more", Some("<title>More</title>")),
+            ("/a-game/ABC123", Some("<title>Room</title>")),
+            ("/a-game/party/ABC123", Some("<title>Party</title>")),
+        ] {
             assert_eq!(games.find(path).map(|(_, head)| head), head, "{path}");
         }
         assert!(games.find("/a-game/").is_none() && games.find("/a-game/a/b").is_none());
+        assert!(games.find("/a-game/party/").is_none());
         let page = html(games.draw(for_tests(), game, "en", None));
         for part in [
             r#"<html lang="en" dir="ltr"><head><title>A game</title>"#,
