@@ -24,6 +24,9 @@ const rows: Case["before"] = async ({ db, ids }) => {
   await db.query("delete from game_patch_note where id like $1", [
     `${ids.member}%`,
   ]);
+  await db.query(`delete from admin_audit_log where "targetId" like $1`, [
+    `${ids.member}%`,
+  ]);
   await db.query("delete from content_award where id like $1", [
     `${ids.member}%`,
   ]);
