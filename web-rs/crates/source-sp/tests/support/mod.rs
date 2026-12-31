@@ -124,5 +124,6 @@ pub fn entity(props: &Value) -> BspEntity {
 }
 
 pub mod browser_math;
+pub mod driver;
 pub mod game;
 pub mod state;

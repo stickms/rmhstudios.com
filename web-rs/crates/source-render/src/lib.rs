@@ -4,6 +4,7 @@
 
 pub mod camera;
 pub mod coords;
+pub mod entities;
 pub mod geometry;
 pub mod lighting;
 pub mod lightmap;
@@ -11,14 +12,13 @@ pub mod manifest;
 pub mod materials;
 pub mod matrix;
 pub mod model_axes;
-pub mod entities;
-pub mod props;
 pub mod panels;
 pub mod particles;
+pub mod props;
 pub mod scene;
-pub mod world;
-pub mod textures;
 pub mod sky;
+pub mod textures;
+pub mod world;
 
 use camera::SourceCamera;
 use manifest::MapManifest;

@@ -8,6 +8,7 @@ use source_formats::fs::AssetSource;
 use source_formats::math::Vec3;
 use source_sp::assets::{FsAssets, SpAssets, SpModelInfo, normalize_model_path, prop_data_health};
 use source_sp::constants::SpGame;
+use source_sp::entities::base::is_known_class;
 use source_sp::formats::captions::strip_caption_tags;
 use source_sp::formats::scene_image::VcdScene;
 use source_sp::math::{js_number_to_string, js_to_fixed};
@@ -199,7 +200,7 @@ fn saves_go_both_ways() {
 }
 
 #[test]
-fn text_is_written_as_javascript_writes_it() {
+fn text_and_names_are_the_typescripts() {
     let f = fixture("files");
     for n in list(&f["numbers"]) {
         let v = num(&n[0]);
@@ -213,6 +214,10 @@ fn text_is_written_as_javascript_writes_it() {
     for s in list(&f["healths"]) {
         assert_eq!(prop_data_health(text(&s[0])), num(&s[1]), "{}", s[0]);
     }
+    for c in list(&f["classes"]) {
+        assert!(is_known_class(text(c)), "{c}");
+    }
+    assert!(!is_known_class("info_nothing"));
     for p in list(&f["paths"]) {
         assert_eq!(normalize_model_path(text(&p[0])), text(&p[1]));
     }

@@ -1,7 +1,7 @@
 /**
  * Records the TypeScript `CsMatchHost` for `tests/host_traces.rs`: humans joining, sending input packets (some late,
  * doubled or missing) and console commands, bots standing, on a made map with brush doors, zones and props; and every
- * byte that goes out. The script is in the test too, word for word, so the recording holds the maps and one hash of
+ * packet that goes out. The script is in the test too, word for word, so the recording holds the maps and one hash of
  * the packets for every ten ticks. `RUNS=40 TICKS=6000 FIRST=1` records more; `DEBUG=seed,tick` prints a tick.
  */
 import { BspEntity } from "../../../../lib/tf2-game/formats/keyvalues";
@@ -14,7 +14,7 @@ import { matchOptions } from "../../../../lib/tf2-game/server/match.test-support
 import { CsMatchHost } from "../../../../lib/csgo-game/server/cs-match-host";
 import { setupCs } from "../../../../lib/csgo-game/__fixtures__/cs-world";
 import { BrushWorld } from "../../source-sim/traces/brush-world";
-import { hashNumbers, rng, writeFixture } from "./record";
+import { hashNumbers, rng, valueHash, writeFixture } from "./record";
 
 setupCs();
 const debug = (process.env.DEBUG ?? "").split(",").map(Number);
@@ -150,15 +150,29 @@ interface Mirror {
   frames: Map<number, SnapshotFrame>;
 }
 
-/** What a client reads, for looking at a difference. */
-function show(data: Uint8Array, reliable: boolean, m: Mirror) {
-  if (reliable) return JSON.stringify(decodeReliable(data, m.strings));
+/**
+ * A packet by what the client reads out of it, and its length. Not by its bytes: an event's fields go out in the
+ * order the TypeScript happened to write them in, and new strings get their numbers in that order.
+ */
+function digest(data: Uint8Array, reliable: boolean, m: Mirror, show: boolean): number {
+  if (reliable) {
+    const d = decodeReliable(data, m.strings)!;
+    if (show) console.error(JSON.stringify(d));
+    const defs = d.messages.flatMap((x) => (x.kind === "string" ? [x.value] : [])).sort();
+    return hashNumbers([data.length, d.tick, valueHash(defs), valueHash(d.messages.filter((x) => x.kind !== "string"))]);
+  }
   const d = decodeSnapshot(data, (t) => m.frames.get(t) ?? null, (id) => m.strings.get(id));
-  if (typeof d === "string") return d;
+  if (typeof d === "string") throw new Error(d);
   m.frames.set(d.tick, d.frame);
   if (m.frames.size > 80) m.frames.delete(m.frames.keys().next().value!);
-  const states = d.frame.states.map((e, i) => [d.frame.keys[i], e!.schema.id, e!.serial, ...e!.schema.fields.map((f, k) => `${f.name}=${String(e!.values[k])}`)].join(" "));
-  return JSON.stringify([d.tick, d.baseTick, d.localEntity, d.ackCmd, d.events]) + "\n" + states.join("\n");
+  if (show) console.error(JSON.stringify([d.tick, d.baseTick, d.localEntity, d.ackCmd, d.events]));
+  const n = [data.length, d.tick, d.baseTick, d.localEntity, d.ackCmd, valueHash(d.events), valueHash(d.created), valueHash(d.updated), valueHash(d.removed)];
+  d.frame.keys.forEach((key, i) => {
+    const e = d.frame.states[i]!;
+    n.push(key, e.serial, e.schema.id, +e.owner, valueHash(e.values));
+    if (show) console.error([key, e.schema.id, e.serial, ...e.schema.fields.map((f, k) => `${f.name}=${String(e.values[k])}`)].join(" "));
+  });
+  return hashNumbers(n);
 }
 
 function run(seed: number, ticks: number) {
@@ -244,11 +258,11 @@ function run(seed: number, ticks: number) {
     }
     host.tick();
     for (const p of host.drainOutgoing()) {
-      if (debug[0] === seed && t <= debug[1]!) {
-        const text = show(p.data, p.reliable, seats.get(p.to as number)!.mirror);
-        if (debug[1] === t) console.error(`packet ${p.to} ${p.reliable} ${hashNumbers([...p.data])}\n${text}`);
-      }
-      block = hashNumbers([p.to as number, +p.reliable, p.data.length, ...p.data], block);
+      const debugging = debug[0] === seed && t <= debug[1]!;
+      if (debugging && debug[1] === t) console.error(`packet ${p.to} ${p.reliable}`);
+      const what = digest(p.data, p.reliable, seats.get(p.to as number)!.mirror, debugging && debug[1] === t);
+      if (debugging) console.error(`tick ${t} ${p.to} ${p.reliable} ${what}`);
+      block = hashNumbers([p.to as number, +p.reliable, what], block);
     }
     const s = host.summary();
     block = hashNumbers([s.tick, ...s.teamScores, s.round?.timeLeft ?? -1, ...s.players.flatMap((p) => [p.id as number, p.entity, p.team, p.cls, p.score, +p.bot])], block);

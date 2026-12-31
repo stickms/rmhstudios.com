@@ -197,7 +197,7 @@ impl SpWorld {
         tr
     }
 
-    pub(crate) fn player_fits(&self, origin: Vec3) -> bool {
+    pub fn player_fits(&self, origin: Vec3) -> bool {
         !self.fit(origin, false).start_solid
     }
 

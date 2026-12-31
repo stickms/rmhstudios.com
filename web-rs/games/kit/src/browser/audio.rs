@@ -64,8 +64,15 @@ impl Audio {
                 Filter::Low => BiquadFilterType::Lowpass,
                 Filter::High => BiquadFilterType::Highpass,
                 Filter::Band => BiquadFilterType::Bandpass,
+                Filter::Sweep { low: true, .. } => BiquadFilterType::Lowpass,
+                Filter::Sweep { low: false, .. } => BiquadFilterType::Bandpass,
             });
             filter.frequency().set_value(hz as f32);
+            if let Filter::Sweep { to, q, .. } = kind {
+                filter.q().set_value(q as f32);
+                filter.frequency().set_value_at_time(hz as f32, from)?;
+                filter.frequency().exponential_ramp_to_value_at_time(to as f32, from + sound.secs - 0.02)?;
+            }
             filter.connect_with_audio_node(&into)?;
             into = filter.into();
         }

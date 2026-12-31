@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Key, Line, Live, Start, Then};
+use crate::cx::{Answer, Cx, Effect, Hands, Hear, Hub, Job, Key, Line, Live, Start, Then, Told};
 use crate::diff::{check, unescape};
 use crate::sound::Sound;
 use crate::tape::{Command, Music};
@@ -34,7 +34,15 @@ pub struct Stage<G: Game> {
     pub gone: Option<String>,
     /// What was put on the clipboard.
     pub copied: Vec<String>,
-    /// The address the game last wrote.
+    /// Recorded sounds asked for, and how loud.
+    pub samples: Vec<(String, f64)>,
+    /// The music and how loud, as last asked for.
+    pub tracks: Option<(Vec<String>, f64)>,
+    /// What the game would have run in the browser by code of its own.
+    pub jobs: Vec<Job<G::Msg>>,
+    /// The time between beats, while the game has a metronome.
+    pub metronome: Option<f64>,
+    /// The address the game last wrote or went to.
     pub address: Option<String>,
     /// The hub's path, while the game is on it.
     pub joined: Option<String>,
@@ -47,6 +55,9 @@ pub struct Stage<G: Game> {
     /// What was asked of the recorded sound, oldest first.
     pub tape: Vec<Command>,
     hear: Option<Hear<G::Msg>>,
+    /// What the game told its device, with the data as JSON.
+    pub commands: Vec<(String, String)>,
+    device: Option<Hear<G::Msg>>,
     waits: Vec<(f64, G::Msg)>,
 }
 
@@ -63,6 +74,10 @@ impl<G: Game> Stage<G> {
             stored: start.kept,
             gone: None,
             copied: Vec::new(),
+            samples: Vec::new(),
+            tracks: None,
+            jobs: Vec::new(),
+            metronome: None,
             address: None,
             joined: None,
             emitted: Vec::new(),
@@ -70,6 +85,8 @@ impl<G: Game> Stage<G> {
             music: Music::default(),
             tape: Vec::new(),
             hear: None,
+            commands: Vec::new(),
+            device: None,
             waits: Vec::new(),
         };
         stage.after(cx);
@@ -88,11 +105,11 @@ impl<G: Game> Stage<G> {
                 Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) | Effect::Call(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
-                Effect::Copy(text, then) => {
-                    self.copied.push(text);
-                    self.waits.push((self.now, then(true)));
-                }
-                Effect::Address(url) => self.address = Some(url),
+                Effect::Attach(hear, _) => self.device = Some(hear),
+                Effect::Command(name, data) => self.commands.push((name, data)),
+                Effect::Told(told) => self.told(told),
+                Effect::Run(job) => self.jobs.push(job),
+                Effect::Metronome(timer) => self.metronome = timer.map(|(ms, _)| ms),
                 Effect::Focus(_) | Effect::Vibrate(_) => {}
                 Effect::Tape(command) => self.tape.push(command),
                 Effect::Submit { method, path, form: _, then } => {
@@ -106,6 +123,23 @@ impl<G: Game> Stage<G> {
         }
     }
 
+    fn told(&mut self, told: Told<G::Msg>) {
+        match told {
+            Told::Copy(text, then) => {
+                self.copied.push(text);
+                self.waits.push((self.now, then(true)));
+            }
+            Told::Address(url) => self.address = Some(url),
+            Told::Session(key, Some(value)) => drop(self.stored.insert(["session:", &key].concat(), value)),
+            Told::Session(key, None) => drop(self.stored.remove(&["session:", &key].concat())),
+            // The text itself stands for what a browser would make of it.
+            Told::Gzip(text, then) => self.waits.push((self.now, then(Some(text)))),
+            Told::Sample(url, volume) => self.samples.push((url, volume)),
+            Told::Tracks(urls, volume) => self.tracks = Some((urls, volume)),
+            Told::ToEnd | Told::Reveal => {}
+        }
+    }
+
     fn cx(&self) -> Cx<G::Msg> {
         let mut cx = Cx::new(self.now, 1_800_000_000_000.0 + self.now, self.now as i32);
         cx.hands = self.hands.clone();
@@ -116,6 +150,12 @@ impl<G: Game> Stage<G> {
     /// Something comes from the hub.
     pub fn hear(&mut self, what: Live) {
         let Some(hear) = &self.hear else { panic!("the game is on no hub") };
+        self.send(hear(what));
+    }
+
+    /// Something comes from the game's device.
+    pub fn device(&mut self, what: Live) {
+        let Some(hear) = &self.device else { panic!("the game has no device") };
         self.send(hear(what));
     }
 
@@ -144,6 +184,17 @@ impl<G: Game> Stage<G> {
         if self.game.moving() {
             let mut cx = self.cx();
             self.game.frame(&mut cx);
+            self.after(cx);
+        }
+    }
+
+    /// So many beats of the metronome, time passing between them. Nothing happens without one.
+    pub fn beat(&mut self, times: usize) {
+        for _ in 0..times {
+            let Some(ms) = self.metronome else { return };
+            self.wait(ms);
+            let mut cx = self.cx();
+            self.game.beat(&mut cx);
             self.after(cx);
         }
     }
@@ -224,18 +275,4 @@ pub fn cover<G: Game>(file: &Path) {
     }
     let had = std::fs::read_to_string(file).unwrap_or_default();
     assert!(had == now, "{} is not what the game draws: UPDATE=1 cargo test", file.display());
-}
-
-impl Start {
-    /// The same start on a site that has a hub, in a test.
-    pub fn on_hub(mut self) -> Self {
-        self.hub = Some(Hub::default());
-        self
-    }
-
-    /// The same start with what follows the address's `?`.
-    pub fn asked(mut self, query: &str) -> Self {
-        self.query = query.to_owned();
-        self
-    }
 }

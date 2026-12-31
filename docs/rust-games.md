@@ -30,6 +30,21 @@ web-rs/games/gl/            the 3D renderer, and its proof beside three.js
 - **React stays.** A game with no `page.json`, or whose WebAssembly was not built, or with Rust turned off, is React's.
   So a change to a rule goes into both until the React version is deleted; the traces fail when only one has it.
 
+### More addresses than one, and apps
+
+`page.json` says what no `feature.ts` does:
+
+- `app`: `path`, `namespaces` and `back` (where its way out leads) of an app that is not under `features/`.
+- `pages`: the addresses one crate draws, `$x` standing for any one part. Each has its own head: `head` is what its React
+  route gives `buildMeta`, `noindex` the title of a page kept out of the index, `crumbs` the pages above it. The game
+  reads where it is with `Start::path()`. An address that is not listed stays React's.
+- `waits`: why an address is React's for now, though it is written. `WEB_RS_WAITING=1` draws it, on a machine of one's own.
+- `members`: a visitor gets React's page, which sends them to sign in.
+
+What several crates share, and is no game's, is a crate in `web-rs/crates/`: `tf2-hud` and `tf2-loadout` have the logic
+of the TF2 tools with no page in it, `tf2-stage` their 3D, `tf2-ui` the controls of their pages: buttons, menus,
+dialogs, tabs, notes. `tf2-ui/src/page.rs` lists the `data-` attributes that its part in the browser works by.
+
 ### Why a crate each
 
 A crate is what Cargo builds again after an edit. With one for each game, an edit builds that game alone (about 2 s, 10
@@ -64,6 +79,13 @@ frame in a large scene belongs on a canvas.
 | A tab strip          | `role="tablist"` and `role="tab"`: the arrows, Home and End go round it. Only the tab that is on has `tabindex="0"`            |
 | A picture that fails | `data-fallback` on an `img`: the address shown instead                                                                         |
 | Shaders              | `kit::data::shaders("src/…")` in `build.rs`, `kit::shader!("x.glsl")`: without comments and spaces                             |
+| A file of `public/`  | `start.asset("/music/x.mp3")`: its address, on the CDN where the build has one                                                 |
+| Several addresses    | `start.path()`, `query`; `cx.push(url, title)` goes to another, `Game::address` hears the way back, `cx.address(url)` rewrites it |
+| A link to one's own  | `a href="…" data-do=…`: the game answers a plain press, the browser one that asks for a new tab                                |
+| The page around it   | `cx.copy(text, then)`, `cx.session`, `cx.gzip`, `cx.to_end(selector)`, `cx.reveal(selector)`                                   |
+| Recorded sound       | `cx.sample(url, volume)`, `cx.tracks(&urls, volume)`; `cx.tape` where the time has to be exact                                 |
+| What others wait on  | `cx.metronome(Some(50.0))` and `Game::beat`: a hidden tab does not slow it down                                                |
+| What the kit lacks   | `cx.run(\|send\| …)`: the game's own browser code; `cx.attach` and `cx.command` for a part that stays (a microphone)           |
 | Sharp or fast        | `Game::sharpness()`: how many of the screen's pixels the canvas has                                                            |
 | Sounds               | `kit::sound`: oscillators and noise, said as data                                                                              |
 | Words                | `use_t("c-<id>")`: `t.s(key, english)`, `.with(..)`, `.count(..)`; `number()`                                                  |
@@ -113,6 +135,14 @@ pnpm games:traces <id>         # writes the 12 games the tests keep, and compare
 pnpm games:traces <id> 4000    # plays that many now, on every core
 ```
 
+What is no game but a function (a parser, a layout, a rule) is asked questions instead: `compare/<area>.ts` in the crate
+makes them, with the TypeScript's answers, and `tests/<area>.rs` answers them again.
+
+```bash
+pnpm rs:compare tf2-hud scene          # writes the few cases the tests keep, and compares them
+pnpm rs:compare tf2-hud scene 6000     # asks that many
+pnpm rs:compare tf2-hud scene --why 7  # both answers to one
+```
 A trace whose engine uses sines imports `scripts/web-rs/sums.ts` first: V8's differ from Rust's in the last bit, and
 `Math.sin` and `cos` are then the same sums.
 
@@ -166,6 +196,7 @@ each). Look with `twiggy` or at the name section when a game is over 150 KB.
 | --------------- | ------------------------------- | ---------------------------- |
 | `/signal-forge` | 240 KB                          | 136 KB                       |
 | `/cursed-logic` | 228 KB                          | 103 KB                       |
+| `/tf2`          | 461 KB                          | 174 KB                       |
 | `/keelsong`     | 345 KB                          | 204 KB                       |
 | `/laundry-sort` | 772 KB                          | 189 KB                       |
 

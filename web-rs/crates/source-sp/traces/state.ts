@@ -19,7 +19,7 @@ export function canonical(v: unknown): string {
       .sort(([p], [q]) => (p < q ? -1 : 1))
       .map(([k, x]) => `${k}:${canonical(x)}`)
       .join(',')}}`;
-  if (typeof v === 'number') return Number.isNaN(v) ? 'null' : n(v);
+  if (typeof v === 'number') return Number.isFinite(v) ? n(v) : 'null';
   return String(v);
 }
 

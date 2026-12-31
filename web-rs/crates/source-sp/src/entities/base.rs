@@ -288,11 +288,11 @@ pub(crate) fn parse_color(v: &str) -> u32 {
     next() << 16 | next() << 8 | next()
 }
 
-/// The class of a classname; unknown ones are inert points.
-fn class_of(c: &str) -> Kind {
+/// The class of a classname, `None` when it has none.
+fn class_of(c: &str) -> Option<Kind> {
     use crate::entities::brush::BrushClass as B;
     use crate::entities::triggers::{FilterClass as F, TriggerClass as T};
-    match c {
+    Some(match c {
         "logic_auto" => Kind::LogicAuto,
         "logic_relay" => Kind::LogicRelay { disabled: false, wait_for_refire: false },
         "logic_timer" => Kind::LogicTimer(Timer::default()),
@@ -406,13 +406,20 @@ fn class_of(c: &str) -> Kind {
         "func_ladderendpoint" | "info_ladder" | "info_ladder_dismount" | "phys_constraintsystem" | "info_node"
         | "info_node_air" | "info_node_hint" | "info_node_air_hint" | "info_node_link" | "func_portal_volume"
         | "func_portal_orientation" => Kind::Plain,
-        _ => Kind::Point,
-    }
+        "info_landmark" | "info_target" | "info_teleport_destination" | "info_player_start" | "info_hint"
+        | "info_npc_spawn_destination" => Kind::Point,
+        _ => return None,
+    })
+}
+
+/// Whether the game has a class of this name; any other is made as an inert point.
+pub fn is_known_class(classname: &str) -> bool {
+    class_of(&classname.to_lowercase()).is_some()
 }
 
 pub fn create_entity(classname: &str) -> Entity {
     let lc = classname.to_lowercase();
-    let kind = class_of(&lc);
+    let kind = class_of(&lc).unwrap_or(Kind::Point);
     Entity::new(&lc, kind)
 }
 

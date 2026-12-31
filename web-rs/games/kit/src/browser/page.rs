@@ -1,4 +1,5 @@
-//! What a game asks of the page around it: the clipboard, the address, and what the site left in the history's state.
+//! What a game asks of the page around it: the clipboard, the address, what this tab keeps until it is closed, and
+//! what the site left in the history's state.
 
 use js_sys::{Function, Object, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
@@ -64,4 +65,46 @@ pub fn history_state(name: &str) -> Option<String> {
     let value = get(&get(&get(&window, "history")?, "state")?, name)?;
     let value: Object = value.dyn_into().ok()?;
     js_sys::JSON::stringify(&value).ok()?.as_string()
+}
+
+/// Another address for this page, with a step in the history, and its title.
+pub fn push_address(url: &str, title: &str) {
+    if let Ok(history) = window().history() {
+        let _ = history.push_state_with_url(&JsValue::NULL, "", Some(url));
+    }
+    if !title.is_empty() {
+        document().set_title(title);
+    }
+    window().scroll_to_with_x_and_y(0.0, 0.0);
+}
+
+/// What this tab keeps under a name. Forbidden storage is empty.
+pub fn session(key: &str) -> Option<String> {
+    let window: JsValue = window().into();
+    let storage = get(&window, "sessionStorage")?;
+    call(&storage, "getItem", &key.into(), &JsValue::UNDEFINED)?.as_string()
+}
+
+pub fn keep_session(key: &str, value: Option<&str>) {
+    let window: JsValue = window().into();
+    let Some(storage) = get(&window, "sessionStorage") else { return };
+    match value {
+        Some(value) => drop(call(&storage, "setItem", &key.into(), &value.into())),
+        None => drop(call(&storage, "removeItem", &key.into(), &JsValue::UNDEFINED)),
+    }
+}
+
+/// Puts a list that grows at its end.
+pub fn to_end(selector: &str) {
+    if let Ok(Some(found)) = document().query_selector(selector) {
+        found.set_scroll_top(found.scroll_height());
+    }
+}
+
+/// Scrolls an element into view by the shortest way.
+pub fn reveal(selector: &str) {
+    let Ok(Some(found)) = document().query_selector(selector) else { return };
+    let how = Object::new();
+    let _ = Reflect::set(&how, &"block".into(), &"nearest".into());
+    let _ = call(&found, "scrollIntoView", &how, &JsValue::UNDEFINED);
 }

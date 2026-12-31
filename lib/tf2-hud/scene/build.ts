@@ -16,6 +16,7 @@ import type { KvDoc, KvNode } from '../kv/types';
 import { layoutRect, pinOf, screenScale, translate, type Rect, type Screen } from '../layout/geometry';
 import { ALPHA_KEY } from '../anim/style';
 import { placeholderFor } from '../placeholders';
+import { ownValue } from '../util/own-value';
 import type { CondEnv } from '../scheme/cond';
 import { borderOf, pickFont, resolveColor, type Rgba, type Scheme } from '../scheme/scheme';
 import { MODEL_PANEL, modelSpecOf } from './model-spec';
@@ -685,7 +686,7 @@ const LAYOUT_FILE_OVERRIDES: Record<string, string> = {
 /** The panel file (base name, no extension) a `hudlayout.res` block positions. */
 export function layoutFileFor(blockName: string): string {
   const k = blockName.toLowerCase();
-  return LAYOUT_FILE_OVERRIDES[k] ?? k.replace(/^c(?=hud)/, '');
+  return ownValue(LAYOUT_FILE_OVERRIDES, k) ?? k.replace(/^c(?=hud)/, '');
 }
 
 function intersect(a: Rect, b: Rect): Rect {
@@ -728,7 +729,7 @@ const EMBEDDED_BY_NAME: Readonly<Record<string, string>> = {
 
 /** The panel file a panel loads into itself at run time, if any. */
 export function embeddedFileFor(control: string | undefined, name: string): string | undefined {
-  return (control ? EMBEDDED_BY_CONTROL[control.toLowerCase()] : undefined) ?? EMBEDDED_BY_NAME[name.toLowerCase()];
+  return (control ? ownValue(EMBEDDED_BY_CONTROL, control.toLowerCase()) : undefined) ?? ownValue(EMBEDDED_BY_NAME, name.toLowerCase());
 }
 
 /**
@@ -941,7 +942,7 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
     /** What the game sets on a panel at run time, with its own keys under it. */
     const withRuntime = (own: Props, host: Host, keyPath: readonly string[]): Props => {
       const injected = ctx.overridesFor?.(host.file, keyPath);
-      const set = host.embed?.panels?.[keyPath[keyPath.length - 1]?.toLowerCase() ?? ''];
+      const set = ownValue(host.embed?.panels ?? {}, keyPath[keyPath.length - 1]?.toLowerCase() ?? '');
       const sub = host.subImage && keyPath[keyPath.length - 1]?.toLowerCase() === 'subimage' ? host.subImage : undefined;
       let props = sub ? mergeProps(own, propsFromMap(sub)) : own;
       if (injected !== undefined) props = mergeProps(props, propsFromMap(injected));

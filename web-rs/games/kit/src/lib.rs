@@ -5,6 +5,7 @@
 //! message does besides changing the state (a sound, a request, a wait) it leaves in [`Cx`]. In the browser
 //! `browser::run` carries those out and brings the page to the new markup ([`diff`]).
 
+pub mod asset;
 #[cfg(target_arch = "wasm32")]
 pub mod browser;
 pub mod cx;
@@ -20,7 +21,7 @@ pub mod tape;
 pub mod trace;
 pub mod words;
 
-pub use cx::{Answer, Cx, Effect, Finger, Hands, Key, Live, Start, Touch, Turned};
+pub use cx::{Answer, Cx, Effect, Finger, Hands, Key, Live, Send, Start, Touch, Turned};
 pub use maud::{Html, html};
 pub use words::{T, number, use_t};
 
@@ -75,6 +76,12 @@ pub trait Game: Sized + 'static {
     /// too much for a device says less.
     fn sharpness(&self) -> f64 {
         2.0
+    }
+    /// The beat of [`Cx::metronome`]. The view is not drawn after it, so a game that beats also [`Game::moving`]s.
+    fn beat(&mut self, _cx: &mut Cx<Self::Msg>) {}
+    /// The reader went back or forward between the game's own pages ([`Cx::push`]).
+    fn address(&self, _path: &str, _query: &str) -> Option<Self::Msg> {
+        None
     }
     /// The reader looks away: another tab, another app, a locked phone.
     fn away(&self) -> Option<Self::Msg> {

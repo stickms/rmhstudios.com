@@ -122,6 +122,11 @@ impl SpPlayer {
         !self.dead && self.mv.move_type != MOVETYPE_NOCLIP
     }
 
+    /// How far in front of the eyes what is held is kept.
+    pub fn hold_distance(&self) -> f64 {
+        self.hold_distance
+    }
+
     pub fn on_ground(&self) -> bool {
         self.mv.flags & FL_ONGROUND != 0
     }
@@ -235,7 +240,7 @@ impl SpWorld {
     }
 
     /// Whether the player's movement meets an entity.
-    pub(crate) fn player_hits(&self, id: i32) -> bool {
+    pub fn player_hits(&self, id: i32) -> bool {
         if id == self.player.id {
             return false;
         }

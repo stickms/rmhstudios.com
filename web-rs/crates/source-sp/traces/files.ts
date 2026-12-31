@@ -3,6 +3,8 @@
  * made up here byte by byte, then again with bytes of theirs changed at random. And numbers as text.
  */
 import { createFsAssets, normalizeModelPath, type SpAssets } from '../../../../lib/sp-game/assets';
+import { spRegisteredClassnames } from '../../../../lib/sp-game/entities/base';
+import '../../../../lib/sp-game/entities/register';
 import { stripCaptionTags } from '../../../../lib/sp-game/formats/captions';
 import { sceneImageKey } from '../../../../lib/sp-game/formats/scene-image';
 import { loadSave, parseSave, saveKey, writeSave, type SpSave } from '../../../../lib/sp-game/client/sp-save';
@@ -455,6 +457,7 @@ writeFixture(process.argv[2], {
   saves,
   published: PUBLISHED,
   numbers: numbers.map((n) => [n, String(n), n.toFixed(6), n.toFixed(1)]),
+  classes: spRegisteredClassnames(),
   strips: strips.map((s) => [s, stripCaptionTags(s)]),
   healths: healths.map((s) => [s, propDataHealth(s)]),
   paths: ['A\\b.mdl', 'models/x.mdl', 'Models/X'].map((p) => [p, normalizeModelPath(p)]),

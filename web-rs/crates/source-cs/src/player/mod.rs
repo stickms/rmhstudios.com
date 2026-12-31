@@ -8,7 +8,7 @@ mod items;
 mod net;
 mod think;
 
-pub use damage::{commit_suicide, on_take_damage};
+pub use damage::{commit_suicide, explode, on_take_damage};
 pub use items::{
     buy, can_reach_bomb, drop_active, drop_weapon, give_named_weapon, in_buy_zone, pick_up, remove_weapon,
     strip_for_new_match, switch_away_from_empty_slot, switch_to_best, switch_to_slot,

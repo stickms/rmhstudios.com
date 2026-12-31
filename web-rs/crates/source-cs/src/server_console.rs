@@ -485,7 +485,8 @@ impl ServerConsole {
                 let s = if targets.len() == 1 { "" } else { "s" };
                 tell(&mut host.world, &format!("Kicked {} bot{s}", targets.len()), SUCCESS);
             }
-            "kill" | "explode" => w.with_rules(|w, rules| player::commit_suicide(w, rules, me)),
+            "kill" => w.with_rules(|w, rules| player::commit_suicide(w, rules, me)),
+            "explode" => w.with_rules(|w, rules| player::explode(w, rules, me)),
             "status" => self.status(host, me),
             "ping" => {
                 tell(w, "Client ping times:", INFO);
