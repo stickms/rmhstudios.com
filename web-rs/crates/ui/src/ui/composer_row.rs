@@ -41,7 +41,12 @@ pub const COMPACT_PRIMARY: &str = "relative inline-flex shrink-0 items-center ju
 /// The signed-in reader's composer. `image` is their picture.
 #[cfg(feature = "ssr")]
 #[component]
-pub fn ComposerRow(image: Option<String>) -> impl IntoView {
+pub fn ComposerRow(
+    image: Option<String>,
+    /// JSON sent along with whatever is posted here (a community, a challenge entry). Such a row keeps no draft.
+    #[prop(optional, into)]
+    fields: Option<String>,
+) -> impl IntoView {
     let t = crate::i18n::use_t("feed");
     let prompt = esc(t.s("compose-prompt-home", "What are you making today?"));
     let image = image.filter(|i| !i.is_empty()).unwrap_or_else(|| "/images/social/default_avatar.png".into());
@@ -79,6 +84,6 @@ pub fn ComposerRow(image: Option<String>) -> impl IntoView {
     ]
     .concat();
     view! {
-        <div class="spine-item home-composer" data-dot="false" data-slot="home-composer" data-composer="" inner_html=html></div>
+        <div class="spine-item home-composer" data-dot="false" data-slot="home-composer" data-composer="" data-fields=fields inner_html=html></div>
     }
 }

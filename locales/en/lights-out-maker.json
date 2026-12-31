@@ -66,5 +66,6 @@
   "title": "Make a Lights Out board",
   "title-label": "Title",
   "your-best_one": "Your best: {{count}}",
-  "your-best_other": "Your best: {{count}}"
+  "your-best_other": "Your best: {{count}}",
+  "failed": "That did not work. Try again."
 }

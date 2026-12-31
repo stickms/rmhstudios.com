@@ -1,13 +1,14 @@
 //! A profile (`/u/:userid`, `components/feed/ProfileColumn.tsx`), drawn as a backstage pass: the front is who, the back
 //! is what they did.
-//!
-//! React keeps: the editor (`?edit=1`), the guestbook (`?tab=guestbook`), and a profile with a showcase or a pet.
+//! The showcase is `profile_show.rs` and the guestbook `profile_guestbook.rs`; the editors (`?edit=1`, `?showcase=1`)
+//! are the script's (`browser/profile_edit.rs`).
 
 use std::sync::Arc;
 
 use leptos::prelude::*;
 use serde::Deserialize;
 
+use super::profile_show::{self, Module, ProfileData, Shown};
 use super::{Answers, Drawn, Head, Image, Said};
 use crate::address::{Address, segment};
 use crate::avatar::{initials_of, proxied};
@@ -33,7 +34,14 @@ struct Cosmetics {
     theme: Option<Paint>,
     banner: Option<Paint>,
     badge: Option<crate::ui::post::Badge>,
-    pet: Option<serde_json::Value>,
+    pet: Option<Pet>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Pet {
+    art: Option<String>,
+    emoji: Option<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -83,7 +91,7 @@ struct Profile {
     profile_song_artist: Option<String>,
     profile_song_album_art: Option<String>,
     status: Option<Status>,
-    modules: Vec<serde_json::Value>,
+    modules: Vec<Module>,
     pronouns: Option<String>,
     timezone: Option<String>,
     pronunciation_url: Option<String>,
@@ -146,18 +154,20 @@ enum Tab {
     Achievements,
     Shelves,
     Kudos,
+    Guestbook,
 }
 
 impl Tab {
-    fn of(address: &Address) -> Option<Self> {
-        Some(match address.query("tab") {
-            None | Some("rmharks") => Self::Posts,
+    /// A tab there is none of shows the posts, as React's does.
+    fn of(address: &Address) -> Self {
+        match address.query("tab") {
             Some("likes") => Self::Likes,
             Some("achievements") => Self::Achievements,
             Some("shelves") => Self::Shelves,
             Some("kudos") => Self::Kudos,
-            _ => return None,
-        })
+            Some("guestbook") => Self::Guestbook,
+            _ => Self::Posts,
+        }
     }
 
     fn id(self) -> &'static str {
@@ -167,6 +177,7 @@ impl Tab {
             Self::Achievements => "achievements",
             Self::Shelves => "shelves",
             Self::Kudos => "kudos",
+            Self::Guestbook => "guestbook",
         }
     }
 }
@@ -184,10 +195,6 @@ fn list_of(id: &str, likes: bool) -> String {
 }
 
 pub fn asks(address: &Address) -> Vec<String> {
-    // The editor is React's, and so is the guestbook: nothing is asked for them.
-    if address.query("edit").is_some() || Tab::of(address).is_none() {
-        return Vec::new();
-    }
     let id = who(address);
     vec![api(&id, ""), list_of(&id, address.query("tab") == Some("likes")), ["/api/achievements/", &id].concat()]
 }
@@ -199,11 +206,7 @@ fn now() -> Moment {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
-    // The profile editor and the showcase's are React's.
-    if address.query("edit").is_some() || address.query("showcase").is_some() {
-        return None;
-    }
-    let tab = Tab::of(address)?;
+    let tab = Tab::of(address);
     let user = use_user();
     let path = ["/u/", &segment(address.param("userid"))].concat();
     let Said::Found(profile) = answers.said::<Profile>(0)? else {
@@ -211,22 +214,23 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
             Head { title: "User Not Found | RMH".into(), path, hidden: true, no_canonical: true, ..Head::default() };
         return Some(Drawn { view: missing().into_any(), head: Some(head), status: 404 });
     };
-    // A showcase and a pet are drawn by React alone.
-    if !profile.modules.is_empty() || profile.cosmetics.as_ref().is_some_and(|c| c.pet.is_some()) {
-        return None;
-    }
+    let guestbook = profile.is_own_profile || profile.guestbook_mode.as_deref().is_some_and(|m| m != "off");
     // A tab this reader is not offered shows the posts, as React's does.
-    let tab = if tab == Tab::Likes && !(profile.is_own_profile || profile.show_likes) { Tab::Posts } else { tab };
+    let tab = match tab {
+        Tab::Likes if !(profile.is_own_profile || profile.show_likes) => Tab::Posts,
+        Tab::Guestbook if !guestbook => Tab::Posts,
+        tab => tab,
+    };
     let list: List = match tab {
         Tab::Posts | Tab::Likes => answers.found(1)?,
         _ => List::default(),
     };
     let achievements: Achievements = answers.found(2).unwrap_or_default();
-    let badges: Badges = answers.found(3).unwrap_or_default();
-    provide_context(Arc::new(badges));
+    let mut data: ProfileData = answers.found(3).unwrap_or_default();
+    provide_context(Arc::new(std::mem::take(&mut data.badges)));
     let head = head(&profile, address);
     let reader = user.as_ref().map(|user| user.id.as_str());
-    let view = view(&profile, tab, &list, &achievements, reader, now());
+    let view = view(&profile, &data, tab, &list, &achievements, reader, now());
     Some(Drawn { view: view.into_any(), head: Some(head), status: 200 })
 }
 
@@ -323,6 +327,7 @@ pub(super) fn hue(id: &str) -> u32 {
 
 fn view(
     profile: &Profile,
+    data: &ProfileData,
     tab: Tab,
     list: &List,
     achievements: &Achievements,
@@ -379,12 +384,13 @@ fn view(
             </div>
             <div class="pass">
                 <span class="pass-strap" aria-hidden="true"></span>
-                {front(profile, &name, size, reader, &address)}
+                {front(profile, data, &name, size, reader, &address)}
                 {back(profile, achievements, &address)}
             </div>
             {menu(profile, reader)}
+            {showcase(profile, data)}
             {tabs(profile, tab, &address)}
-            <div class="pass-body">{body(tab, list, achievements, reader, now)}</div>
+            <div class="pass-body">{body(tab, list, achievements, now)}</div>
         </div>
     }
 }
@@ -422,6 +428,50 @@ fn face_of(profile: &Profile, name: &str) -> AnyView {
     .into_any()
 }
 
+/// The blocks its owner chose. The owner has the box even while it is empty, for the first block to arrive in.
+fn showcase(profile: &Profile, data: &ProfileData) -> Option<AnyView> {
+    if profile.modules.is_empty() && !profile.is_own_profile {
+        return None;
+    }
+    let shown = Shown {
+        id: profile.id.clone(),
+        follower_count: profile.follower_count,
+        following_count: profile.following_count,
+        rmhark_count: profile.rmhark_count,
+        status: profile.status.as_ref().map(|s| serde_json::json!({ "emoji": s.emoji, "text": s.text })),
+        is_own_profile: profile.is_own_profile,
+        modules: profile.modules.clone(),
+    };
+    let kinds: Vec<&str> = shown.modules.iter().map(|m| m.kind.as_str()).filter(|k| profile_show::fetched(k)).collect();
+    let kinds = (!kinds.is_empty()).then(|| kinds.join(","));
+    let made = profile_show::made_param(&shown.modules);
+    Some(
+        view! {
+            <div class="pass-show" data-showcase=kinds.unwrap_or_default() data-made=made>
+                {profile_show::showcase(&shown, &data.picks, None)}
+            </div>
+        }
+        .into_any(),
+    )
+}
+
+/// The equipped pet: its painted picture, or its emoji.
+fn pet(profile: &Profile, data: &ProfileData) -> Option<AnyView> {
+    let pet = profile.cosmetics.as_ref()?.pet.as_ref()?;
+    let words = use_t("feed").s("equipped-pet", "Equipped pet");
+    let art = pet.art.as_ref().and_then(|art| data.pets.get(art));
+    Some(match art {
+        Some(svg) => {
+            view! { <span class="pass-pet" role="img" aria-label=words title=words inner_html=svg.clone()></span> }
+                .into_any()
+        }
+        None => {
+            let emoji = pet.emoji.clone().filter(|e| !e.is_empty())?;
+            view! { <span class="pass-pet" title=words>{emoji}</span> }.into_any()
+        }
+    })
+}
+
 fn marks(profile: &Profile) -> AnyView {
     let t = use_t("feed");
     let badge = profile.cosmetics.as_ref().and_then(|c| c.badge.as_ref()).and_then(crate::ui::post::badge);
@@ -439,7 +489,14 @@ fn marks(profile: &Profile) -> AnyView {
     .into_any()
 }
 
-fn front(profile: &Profile, name: &str, size: &'static str, reader: Option<&str>, address: &str) -> AnyView {
+fn front(
+    profile: &Profile,
+    data: &ProfileData,
+    name: &str,
+    size: &'static str,
+    reader: Option<&str>,
+    address: &str,
+) -> AnyView {
     let t = use_t("feed");
     let banner = profile.banner_url.as_deref().filter(|b| !b.is_empty()).map(|url| {
         view! { <img class="pass-front__banner" src=proxied(url, 1920) alt="" decoding="async" /> }
@@ -512,6 +569,7 @@ fn front(profile: &Profile, name: &str, size: &'static str, reader: Option<&str>
                             .birthday_today
                             .then(|| view! { <span>{use_t("f-gifting").s("birthday-today", "It's their birthday today")}</span> })}
                         {marks(profile)}
+                        {pet(profile, data)}
                     </p>
                     <p class="t-meta" data-away hidden></p>
                 </div>
@@ -521,7 +579,7 @@ fn front(profile: &Profile, name: &str, size: &'static str, reader: Option<&str>
             {(profile.is_own_profile && profile.bio.as_deref().is_none_or(str::is_empty))
                 .then(|| {
                     view! {
-                        <a class="pass-addbio" href=localized(&[address, "?edit=1"].concat())>
+                        <a class="pass-addbio" href=localized(&[address, "?edit=1"].concat()) data-profile-edit>
                             {t.s("add-profile-bio", "Add a bio so people know what you make and love.")}
                         </a>
                     }
@@ -628,14 +686,14 @@ fn acts(profile: &Profile, reader: Option<&str>, address: &str) -> AnyView {
     let t = use_t("feed");
     if profile.is_own_profile {
         return view! {
-            <a data-slot="button" data-variant="default" class=Variant::Default.class(Size::Default) href=localized(&[address, "?edit=1"].concat())>
+            <a data-slot="button" data-variant="default" class=Variant::Default.class(Size::Default) href=localized(&[address, "?edit=1"].concat()) data-profile-edit>
                 {t.s("edit-profile", "Edit profile")}
             </a>
             <button type="button" data-slot="button" data-variant="ghost" class=Variant::Ghost.class(Size::Default) data-status-edit>
                 {use_t("c-status").s("set-status", "Set a status")}
             </button>
-            // A first showcase. Its editor is React's, and a profile drawn here has none yet.
-            <a data-slot="button" data-variant="ghost" class=Variant::Ghost.class(Size::Default) href=localized(&[address, "?showcase=1"].concat())>
+            // A first showcase; once there is one, its own button edits it.
+            <a data-slot="button" data-variant="ghost" class=Variant::Ghost.class(Size::Default) href=localized(&[address, "?showcase=1"].concat()) data-showcase-edit data-showcase-start hidden=(!profile.modules.is_empty()).then_some("")>
                 {use_t("c-profile-modules").s("showcase-start", "Start your showcase")}
             </a>
         }
@@ -865,9 +923,7 @@ fn tabs(profile: &Profile, current: Tab, address: &str) -> AnyView {
     }
     tabs.push(link(Tab::Achievements, t.s("achievements", "Achievements")));
     if profile.is_own_profile || profile.guestbook_mode.as_deref().is_some_and(|m| m != "off") {
-        // On React's page, which opens it from the hash.
-        let to = [&localized(address), "?tab=guestbook#guestbook"].concat();
-        tabs.push(Strip { label: t.s("guestbook-tab", "Guestbook").into(), to, current: false });
+        tabs.push(link(Tab::Guestbook, t.s("guestbook-tab", "Guestbook")));
     }
     // Another's shelves are offered by the script, once they are known to hold something.
     let shelves = use_t("f-reading").s("profile-shelves-tab", "Shelves");
@@ -883,7 +939,7 @@ fn tabs(profile: &Profile, current: Tab, address: &str) -> AnyView {
     .into_any()
 }
 
-fn body(tab: Tab, list: &List, achievements: &Achievements, reader: Option<&str>, now: Moment) -> AnyView {
+fn body(tab: Tab, list: &List, achievements: &Achievements, now: Moment) -> AnyView {
     let t = use_t("feed");
     match tab {
         Tab::Posts | Tab::Likes => {
@@ -903,11 +959,11 @@ fn body(tab: Tab, list: &List, achievements: &Achievements, reader: Option<&str>
                 .into_any(),
                 None => view! { <p class="pass-end">{t.s("reached-the-end", "You've reached the end")}</p> }.into_any(),
             };
-            view! { <div data-rows>{rows(&list.items, reader, now, None)}</div> {end} }.into_any()
+            view! { <div data-rows>{rows(&list.items, now, None)}</div> {end} }.into_any()
         }
         Tab::Achievements => medals(achievements),
         // Filled in by the script, from the part that knows the person's id.
-        Tab::Shelves | Tab::Kudos => {
+        Tab::Shelves | Tab::Kudos | Tab::Guestbook => {
             view! { <div class="pass-panel" data-panel=tab.id() aria-busy="true"></div> }.into_any()
         }
     }
@@ -925,7 +981,7 @@ fn period(at: Moment, now: Moment) -> String {
 }
 
 /// The posts under their headings. `under` is the heading already on the page.
-fn rows(items: &[Post], reader: Option<&str>, now: Moment, under: Option<&str>) -> AnyView {
+fn rows(items: &[Post], now: Moment, under: Option<&str>) -> AnyView {
     let mut heading = under.map(str::to_owned);
     items
         .iter()
@@ -936,10 +992,10 @@ fn rows(items: &[Post], reader: Option<&str>, now: Moment, under: Option<&str>) 
                 heading.clone_from(&said);
             }
             let title = said.filter(|_| new).map(|words| view! { <h2 class="pass-period">{words}</h2> });
-            let card = if post.can_draw(reader, now) {
+            let card = if post.can_draw() {
                 view! { <PostCard post=post now=now /> }.into_any()
             } else {
-                // A widget or a ballot is on the post's own page.
+                // Not a post: it is on a page of its own.
                 let author = post.user.as_ref().map(crate::ui::post::path_of).unwrap_or_default();
                 let to = [&author, "/post/", &segment(&post.id)].concat();
                 view! {
@@ -1003,10 +1059,9 @@ pub fn more(address: &Address, answers: &Answers) -> Option<Drawn> {
     let list: List = answers.found(0)?;
     let badges: Badges = answers.found(1).unwrap_or_default();
     provide_context(Arc::new(badges));
-    let reader = use_user().map(|user| user.id);
     let next = list.next_cursor.clone().filter(|_| list.has_more);
     let view = view! {
-        <div data-rows>{rows(&list.items, reader.as_deref(), now(), address.query("heading"))}</div>
+        <div data-rows>{rows(&list.items, now(), address.query("heading"))}</div>
         {next.map(|cursor| view! { <div data-next=cursor></div> })}
     };
     super::drawn(view)

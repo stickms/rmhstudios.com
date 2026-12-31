@@ -1,0 +1,80 @@
+/* A live room: a studio. The lamp says whether it is on air, the room's name stands as large as a sign, the people
+   listening sit under it, and the chat runs beside it (under it on a phone), its field at the foot.
+   References (docs/design-sources.md SR1; ideas only, SR2), each opened on Awwwards:
+   - musign (https://musign.net/en): one ring and one mark on a full field, the sound switch plain at the edge. Taken:
+     a room about sound needs one big shape and quiet controls.
+   - Tura de mers (https://turademers.ro): the people of a group as a run of faces. Taken: an audience is faces, not a
+     number alone.
+   - XNRGY Club (https://xnrgyclub.com): a huge title low on a dark field. Taken: the name at sign size.
+   Motion: the lamp of a live room breathes, on opacity alone; reactions rise 1.8 s. Under Still both are gone.
+   Contrast: words sit on sheets of the surface; the lamp is a shape and a word, never colour alone. */
+.site-main .sp-page { container-type: inline-size; max-inline-size: 76rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 16px; }
+.sp-page [hidden] { display: none !important; }
+.sp-studio { display: flex; flex-direction: column; gap: 12px; min-width: 0; container-type: inline-size; }
+.sp-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; align-self: start; }
+.sp-air { display: flex; align-items: center; gap: 14px; margin: 0; font: 700 clamp(2rem, 13cqi, 7rem) / 1 var(--site-font-display); letter-spacing: -0.04em; text-transform: uppercase; }
+.sp-air i { flex: none; width: 0.55em; height: 0.55em; border-radius: 50%; border: 0.08em solid var(--site-text); }
+.sp-page[data-status='LIVE'] .sp-air i { background: var(--site-danger); animation: sp-breathe 2.4s ease-in-out infinite; }
+.sp-page[data-status='SCHEDULED'] .sp-air i { border-style: dashed; }
+.sp-page[data-status='ENDED'] .sp-air i { border-radius: 0.08em; background: var(--site-text); }
+@keyframes sp-breathe { 50% { opacity: 0.45; } }
+.sp-page:not([data-status='LIVE']) :is(.sp-on-live, .sp-live-only), .sp-page:not([data-status='SCHEDULED']) :is(.sp-on-scheduled, .sp-sched-only), .sp-page:not([data-status='ENDED']) .sp-on-ended, .sp-page[data-status='ENDED'] .sp-not-ended { display: none !important; }
+.sp-title { margin: 0; font: 620 clamp(2rem, calc(92cqi / var(--w, 6)), 5rem) / 1.05 var(--site-font-display); letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.sp-host { margin: 0; }
+.sp-host a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 650; color: var(--site-text); }
+.sp-face { display: grid; place-items: center; flex: none; width: 32px; height: 32px; overflow: hidden; border-radius: 50%; border: 2px solid var(--site-text); background: var(--on-surface, var(--site-surface)); font-size: 0.75rem; font-weight: 700; }
+.sp-face img { width: 100%; height: 100%; object-fit: cover; }
+.sp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-audience { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 40px; }
+.sp-audience b { font: 700 1.75rem / 1 var(--site-font-display); font-variant-numeric: tabular-nums; }
+.sp-audience ul { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; padding-inline-start: 8px; }
+.sp-audience li { margin-inline-start: -8px; }
+.sp-audience .sp-face { width: 40px; height: 40px; }
+.sp-voice, .sp-pinned, .sp-pin { padding: 14px 16px; border-radius: var(--lq-bead, 28px); background: var(--site-surface); box-shadow: var(--lq-plate); }
+.sp-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* Its place is held until the hub says whether there is a room. */
+.sp-voice.sp-waiting { visibility: hidden; }
+.sp-voice p { display: flex; flex: 1; flex-direction: column; margin: 0; min-width: 8rem; }
+.sp-faces { display: flex; }
+.sp-pinned a, .sp-pinned > span { overflow-wrap: anywhere; text-decoration: underline; }
+.sp-pin-label { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 0.8125rem; font-weight: 700; }
+.sp-pin-label svg { width: 14px; height: 14px; }
+.sp-pin { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-pin input, .sp-say input { flex: 1 1 10rem; min-width: 0; min-height: 44px; padding: 8px 14px; border: 0; border-bottom: 2px solid var(--site-edge); border-radius: var(--lq-cling, 6px); background: var(--on-surface, var(--site-surface)); color: var(--site-text); font: inherit; }
+.sp-chat { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 24rem; height: calc(100svh - 160px); border-radius: var(--lq-bead, 28px); background: var(--site-surface); box-shadow: var(--lq-plate); overflow: hidden; }
+.sp-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+.sp-log ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.sp-log li { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.sp-log li p { margin: 0; min-width: 0; overflow-wrap: anywhere; line-height: 1.45; padding-top: 5px; }
+.sp-new { animation: sp-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sp-in { from { transform: translateY(8px); opacity: 0; } }
+.sp-none { margin: 3rem 0; text-align: center; color: var(--site-text-muted); }
+.sp-bursts { position: absolute; inset-inline: 0; bottom: 6rem; height: 10rem; overflow: hidden; pointer-events: none; }
+.sp-bursts span { position: absolute; bottom: 0; font-size: 1.75rem; animation: sp-rise 1.8s ease-out forwards; }
+@keyframes sp-rise { 0% { transform: translateY(0) scale(0.8); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-140px) scale(1.2); opacity: 0; } }
+.sp-dock { display: grid; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--lq-rule, var(--site-border)); }
+.sp-reactions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+.sp-reactions button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--site-bg-subtle); font-size: 1.25rem; cursor: pointer; transition: scale 160ms; }
+.sp-reactions button:not(:disabled):hover { scale: 1.15; }
+.sp-reactions button:disabled { opacity: 0.5; cursor: default; }
+.sp-slow { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; }
+.sp-slow > span:nth-child(2) { flex: 1; min-width: 0; }
+.sp-slow svg { width: 14px; height: 14px; }
+.sp-slow select { min-height: 36px; border: 1px solid var(--site-edge); border-radius: 999px; background: var(--on-surface, var(--site-surface)); color: var(--site-text); padding: 0 10px; font: inherit; }
+.sp-say { display: flex; gap: 8px; align-items: center; }
+/* A phone: the field is in the first screen, held at the window's foot while the chat is in view. */
+@media (max-width: 639px) {
+  .sp-chat { overflow: visible; height: clamp(20rem, calc(100svh - 470px), 40rem); }
+  .sp-dock { position: sticky; bottom: var(--vv-follow, 0px); background: var(--on-surface, var(--site-surface)); border-radius: 0 0 var(--lq-bead, 28px) var(--lq-bead, 28px); padding-bottom: max(10px, var(--safe-bottom, 0px)); }
+}
+@media (pointer: coarse) { .sp-slow select { min-height: 44px; } }
+@media (min-width: 1200px) {
+  .site-main .sp-page[data-space] { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); align-items: start; gap: 32px; }
+  .sp-chat { position: sticky; top: 16px; height: calc(100svh - 48px); }
+}
+@media (min-width: 1024px) { .site-main .sp-page { padding-top: 16px; } }
+html[data-jelly-motion='still'] :is(.sp-air i, .sp-new, .sp-bursts span) { animation: none; }
+html[data-jelly-motion='still'] .sp-reactions button { transition: none; }
+@media (forced-colors: active) { .sp-chat, .sp-voice { border: 1px solid CanvasText; } .sp-page[data-status='LIVE'] .sp-air i { background: CanvasText; } }
+/* A long name wraps: stronger than the frame's one-line poster (ground.css). */
+@media (max-width: 639px) { .site-main h1.sp-title[style][dir], .site-main h1.sp-title[style] { font-size: clamp(2rem, calc(92cqi / var(--w, 6)), 5rem); } }

@@ -42,7 +42,12 @@ const STRANDED_MS = 10_000;
 /** The longest the lift waits for the new page to be shown. */
 const PAINT_WAIT_MS = 600;
 
-let up: { boxes: HTMLElement[]; shell: HTMLElement | null; ink: DuskInk; stranded: ReturnType<typeof setTimeout> } | null = null;
+let up: {
+  boxes: HTMLElement[];
+  shell: HTMLElement | null;
+  ink: DuskInk;
+  stranded: ReturnType<typeof setTimeout>;
+} | null = null;
 
 /** Is a layer standing over the page, waiting for the router's commit? */
 export const duskIsUp = (): boolean => up !== null;
@@ -93,9 +98,11 @@ function lay(ink: DuskInk, whole: boolean): { boxes: HTMLElement[]; shell: HTMLE
   const shell = frame.parentElement ?? document.body;
   shell.append(over);
   if (!seam) return { boxes: [over], shell: null };
-  // Before the frame and level with the planet, so everything of the sidebar is drawn over it.
+  // Level with the planet, or under it where it stands on Explore's sky, so everything of the sidebar is drawn over it.
   const under = box(ink, { ...tall, insetInlineStart: '0', inlineSize: `${seam}px`, zIndex: '0' });
-  frame.before(under);
+  // Over that sky, which is in the frame: under it, this side darkened after the other, with an edge between them.
+  if (frame.querySelector('.xn')) frame.after(under);
+  else frame.before(under);
   return { boxes: [under, over], shell };
 }
 
@@ -107,7 +114,7 @@ function lay(ink: DuskInk, whole: boolean): { boxes: HTMLElement[]; shell: HTMLE
 export function raiseDusk(ink: DuskInk, ms: number, delay = 0, whole = false): void {
   if (up) return;
   const { boxes, shell } = lay(ink, whole);
-  shell?.setAttribute('data-dusk', '');
+  shell?.setAttribute('data-dusk', ink);
   for (const el of boxes) {
     el.animate({ opacity: [0, 1] }, { duration: ms, delay, easing: 'cubic-bezier(0.4, 0, 0.4, 1)', fill: 'both' });
   }
@@ -121,6 +128,8 @@ export function liftDusk(): void {
   up = null;
   clearTimeout(stranded);
   shell?.removeAttribute('data-dusk');
+  // The planet comes down to where it stands on every other page (globe-nav.css), and stays over it.
+  if (shell) shell.querySelector('.site-shell__frame')?.before(boxes[0]!);
   for (const el of boxes) {
     const lift = el.animate(
       { opacity: [1, 0] },

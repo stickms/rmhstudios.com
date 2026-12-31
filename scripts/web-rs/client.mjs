@@ -171,8 +171,9 @@ try {
     }
   };
 
-  rmSync(out, { recursive: true, force: true });
+  // `games/` is games.mjs's.
   mkdirSync(out, { recursive: true });
+  for (const file of readdirSync(out)) if (file !== 'games') rmSync(join(out, file), { recursive: true });
   let total = 0;
   const write = (extension, content, stem = 'site') => {
     const hash = createHash('sha256').update(content).digest('base64url').slice(0, 10);
@@ -221,7 +222,8 @@ try {
   }
   if (files.size !== cut.length) throw new Error('wasm-split-cli no longer writes its loaders as it did');
   const parts = readdirSync(out).filter((file) => file.endsWith('.wasm') && file !== wasmName);
-  if (!QUICK && total > MOST_KB) throw new Error(`the browser's part is ${total.toFixed(0)} KB compressed, over ${MOST_KB} KB`);
+  if (!QUICK && total > MOST_KB)
+    throw new Error(`the browser's part is ${total.toFixed(0)} KB compressed, over ${MOST_KB} KB`);
   writeFileSync(join(out, 'entry.json'), JSON.stringify({ js, wasm: wasmName, parts, needs }));
 } finally {
   rmSync(work, { recursive: true, force: true });

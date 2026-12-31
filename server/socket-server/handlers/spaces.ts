@@ -111,11 +111,13 @@ function emitState(io: Server, space: LiveSpace): void {
 
 /**
  * Load the live-space record into memory on first touch (from the DB). Returns
- * null if the space doesn't exist or has already ended.
+ * null if the space doesn't exist or has already ended. A room cached as
+ * SCHEDULED is read again: the host goes live over HTTP, which this hub does not
+ * hear, and a stale copy would drop every line of chat.
  */
 async function ensureSpace(spaceId: string): Promise<LiveSpace | null> {
   const cached = spaces.get(spaceId);
-  if (cached) return cached.status === 'ENDED' ? null : cached;
+  if (cached && cached.status !== 'SCHEDULED') return cached.status === 'ENDED' ? null : cached;
 
   const db = getDb();
   const row = await db.groupCall
@@ -150,6 +152,13 @@ async function ensureSpace(spaceId: string): Promise<LiveSpace | null> {
     });
 
   if (!row || spaceStatus(row.status) === 'ENDED') return null;
+
+  // Read again: the room in memory keeps its people and takes the new status.
+  const held = spaces.get(spaceId);
+  if (held) {
+    held.status = spaceStatus(row.status);
+    return held;
+  }
 
   const space: LiveSpace = {
     id: row.id,

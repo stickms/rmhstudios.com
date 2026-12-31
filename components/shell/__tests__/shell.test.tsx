@@ -143,7 +143,7 @@ describe('the sidebar never scrolls: its places are on the globe, however many (
 
   it('stands them on the globe the light is drawn in, in the stylesheet', () => {
     const row = /\n\.site-sidebar__list > li \{([^}]*)\}/.exec(shell)![1]!;
-    const ball = /\n  \.globe-nav__ball,\n  \.site-sidebar \.globe-nav__still \{([^}]*)\}/.exec(css)![1]!;
+    const ball = /\n  \.globe-nav__ball,\n  \.globe-nav \.globe-nav__dock,\n  \.site-sidebar \.globe-nav__still \{([^}]*)\}/.exec(css)![1]!;
     for (const name of ['--globe-r', '--globe-ry', '--globe-x', '--globe-y']) {
       expect(css, name).toContain(`${name}:`);
       expect(row, name).toContain(`var(${name})`);
