@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsValue;
 use web_sys::{Element, UrlSearchParams};
 
-use super::dom::{all, find, set_attr};
+use super::dom::{self, all, find, set_attr};
 use super::door::{self, Refused, complain, post, replace, value, working};
 use super::stay;
 use crate::calc::door as rules;
@@ -83,6 +83,11 @@ pub fn reset(stage: Element) {
         },
     );
     door::wake(&stage);
+    if door::attr(&stage, "data-view") == "form"
+        && let Some(first) = find::<Element>(&stage, "#sd-new")
+    {
+        dom::focus(&first);
+    }
 }
 
 /// "Allow" or "Not now". The provider answers where the browser goes next.

@@ -53,7 +53,7 @@ async function loadSimModules() {
 }
 
 /* ── Scrolling Chinese text overlay ── */
-const _SCROLL_PHRASES = [
+export const _SCROLL_PHRASES = [
   '神经网络同步中 ░░░░░░░░░░',
   '警告：未授权访问检测',
   '记忆碎片重组 ██████░░░░',

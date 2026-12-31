@@ -102,7 +102,7 @@ pub fn describe(scheme: &Scheme, key: &str, value: &str) -> Slot {
 pub fn slots(props: &Props, scheme: &Scheme) -> Vec<Slot> {
     let mut keys: Vec<_> = props.keys().into_iter().filter(|key| is_color(key)).collect();
     let rank = |key: &str| FIRST.iter().position(|first| *first == key).unwrap_or(FIRST.len());
-    keys.sort_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| compare(a, b, false)));
+    kit::js::sort_by(&mut keys, |a, b| rank(a).cmp(&rank(b)).then_with(|| compare(a, b, false)));
     keys.into_iter().map(|key| describe(scheme, key, props.get(key).unwrap_or_default())).collect()
 }
 

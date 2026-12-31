@@ -2,6 +2,9 @@ import type * as ToneNS from 'tone';
 import type { InstrumentPlugin } from '../plugin-types';
 import type { PluginParam, PluginPreset } from '../../types';
 
+/** The hi-hats' pitch. A MetalSynth is told its note first, unlike a NoiseSynth. */
+const HAT_HZ = 400;
+
 /**
  * RMH Drums — 16-pad drum machine using synthesized sounds.
  * Each pad triggers a different synthesized drum hit.
@@ -42,7 +45,7 @@ export class RMHDrums implements InstrumentPlugin {
 
     // Pad 2: Closed HH
     const chh = new tone.MetalSynth({
-      frequency: 400, envelope: { attack: 0.001, decay: 0.08, release: 0.01 },
+      frequency: HAT_HZ, envelope: { attack: 0.001, decay: 0.08, release: 0.01 },
       harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5,
     } as any).connect(this.channel);
     (chh as any).volume.value = -10;
@@ -50,7 +53,7 @@ export class RMHDrums implements InstrumentPlugin {
 
     // Pad 3: Open HH
     const ohh = new tone.MetalSynth({
-      frequency: 400, envelope: { attack: 0.001, decay: 0.3, release: 0.1 },
+      frequency: HAT_HZ, envelope: { attack: 0.001, decay: 0.3, release: 0.1 },
       harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5,
     } as any).connect(this.channel);
     (ohh as any).volume.value = -10;
@@ -115,7 +118,7 @@ export class RMHDrums implements InstrumentPlugin {
       if (synth instanceof (this.tone!.NoiseSynth)) {
         (synth as ToneNS.NoiseSynth).triggerAttack(time);
       } else if (synth instanceof (this.tone!.MetalSynth)) {
-        (synth as ToneNS.MetalSynth).triggerAttack(time as any, velocity);
+        (synth as ToneNS.MetalSynth).triggerAttack(HAT_HZ, time, velocity);
       } else {
         (synth as any).triggerAttack(note, time, velocity);
       }
@@ -138,7 +141,7 @@ export class RMHDrums implements InstrumentPlugin {
     if (synth instanceof (this.tone!.NoiseSynth)) {
       (synth as ToneNS.NoiseSynth).triggerAttackRelease(duration, time);
     } else if (synth instanceof (this.tone!.MetalSynth)) {
-      (synth as ToneNS.MetalSynth).triggerAttackRelease(duration as any, time as any, velocity);
+      (synth as ToneNS.MetalSynth).triggerAttackRelease(HAT_HZ, duration, time, velocity);
     } else {
       (synth as any).triggerAttackRelease(note, duration, time, velocity);
     }

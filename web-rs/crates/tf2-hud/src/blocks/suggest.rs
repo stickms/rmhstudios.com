@@ -125,6 +125,6 @@ pub fn suggest(scene: &Scene, read: Read, reading: Reading, blocks: &[Block]) ->
             });
         }
     }
-    out.sort_by_key(|suggestion| std::cmp::Reverse(suggestion.members.len()));
+    kit::js::sort_by(&mut out, |a, b| b.members.len().cmp(&a.members.len()));
     out
 }

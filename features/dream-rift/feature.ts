@@ -13,6 +13,14 @@ export default defineFeature({
     'features/dream-rift/api/dream-rift.score.server.ts',
     'app/routes/dream-rift.tsx',
   ],
-  namespaces: ['c-dream-rift', 'dream-rift-coop'],
+  namespaces: [
+    'c-dream-rift',
+    'dream-rift-coop',
+    'f-action',
+    'f-arcade',
+    'f-party',
+    'game-assists',
+    'more-game-assists',
+  ],
   catalog: 'features/dream-rift/catalog.ts',
 });

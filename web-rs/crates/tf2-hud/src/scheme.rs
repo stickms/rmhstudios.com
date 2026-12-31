@@ -137,7 +137,7 @@ impl Border {
         let side = |name: &str| {
             let mut layers: Vec<_> =
                 node.child(name).into_iter().flat_map(Node::children).filter(Node::is_block).collect();
-            layers.sort_by(by_number);
+            kit::js::sort_by(&mut layers, by_number);
             let read = |layer: Node| {
                 let offset = words(layer.text("offset").unwrap_or("0 0"));
                 let at = |i: usize| offset.get(i).and_then(|part| number(part)).unwrap_or(0.0);
@@ -217,7 +217,7 @@ impl Scheme {
         }
         for font in section("Fonts").flat_map(|node| node.live(env)).filter(Node::is_block) {
             let mut faces: Vec<_> = font.live(env).filter(Node::is_block).collect();
-            faces.sort_by(by_number);
+            kit::js::sort_by(&mut faces, by_number);
             let faces: Vec<_> = faces.into_iter().filter_map(|face| Font::read(face, env)).collect();
             let key = font.key().to_lowercase();
             if !faces.is_empty() && !out.fonts.has(&key) {
@@ -229,7 +229,7 @@ impl Scheme {
             out.borders.set(border.key().to_lowercase(), Border::read(border));
         }
         let mut files: Vec<_> = section("CustomFontFiles").flat_map(Node::children).collect();
-        files.sort_by(by_number);
+        kit::js::sort_by(&mut files, by_number);
         for file in files {
             let (path, name) = match file.value() {
                 Some(path) => (Some(path), None),
@@ -291,7 +291,7 @@ impl Scheme {
                 alias: Rgba::read(raw).is_none(),
             })
             .collect();
-        out.sort_by(|a, b| crate::js::compare(&a.name, &b.name, false));
+        kit::js::sort_by(&mut out, |a, b| crate::js::compare(&a.name, &b.name, false));
         out
     }
 

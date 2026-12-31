@@ -13,6 +13,9 @@
   "close": "Close",
   "confirm-amount": "Type the amount again to confirm",
   "description": "Every change is a ledger entry the member sees on their statement.",
+  "desk-adjust": "Adjust coins",
+  "desk-apply-coins": "Apply",
+  "desk-coins": "Coins",
   "direction": "Direction",
   "error-failed": "The change could not be applied.",
   "error-insufficient": "The member only has {{balance}} coins.",
@@ -40,8 +43,5 @@
   "reverse-title": "Reverse this adjustment?",
   "reversed": "Reversed",
   "reversed-toast": "Adjustment reversed.",
-  "title": "Coins for {{name}}",
-  "desk-adjust": "Adjust coins",
-  "desk-apply-coins": "Apply",
-  "desk-coins": "Coins"
+  "title": "Coins for {{name}}"
 }

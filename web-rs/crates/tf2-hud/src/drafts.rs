@@ -224,7 +224,7 @@ pub fn entries(overlay: &Overlay) -> Vec<Entry> {
             deleted: file.is_none(),
         })
         .collect();
-    out.sort_by(|a, b| compare(&a.path, &b.path, false));
+    kit::js::sort_by(&mut out, |a, b| compare(&a.path, &b.path, false));
     out
 }
 

@@ -31,7 +31,7 @@ struct Request {
 
 pub fn asks(address: &Address) -> Vec<String> {
     let cursor = address.query("cursor").map_or_else(String::new, |c| ["?cursor=", &segment(c)].concat());
-    vec!["/api/auth/get-session".into(), ["/api/messages/requests", &cursor].concat()]
+    vec!["/api/viewer".into(), ["/api/messages/requests", &cursor].concat()]
 }
 
 fn act(name: &str, variant: Variant, label: &str, about: &str) -> String {

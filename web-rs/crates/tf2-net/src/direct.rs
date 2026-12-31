@@ -1,6 +1,7 @@
 //! The path between a host and a member without the hub, up to the moment its two channels are open: who offers and who
-//! answers, candidates that come before the description they belong to, and how long to wait before the hub has to relay.
-//! The browser's `RTCPeerConnection` does the rest. It is asked for what [`Act`] lists and answers with [`Event`]s.
+//! answers, candidates that come before the description they belong to, and how long to wait before the hub has to
+//! relay. The browser's `RTCPeerConnection` does the rest. It is asked for what [`Act`] lists and answers with
+//! [`Event`]s.
 //!
 //! Both channels are negotiated with fixed ids (0 unreliable: unordered, no retransmits; 1 reliable: ordered), so that
 //! each side makes them itself.

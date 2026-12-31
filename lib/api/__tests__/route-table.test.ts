@@ -16,7 +16,7 @@ import {
   type ApiSource,
 } from '@/lib/api/route-sources';
 import type { Endpoint } from '@/lib/contract/endpoint';
-import { renderRouteTable } from '../../../scripts/gen-api-route-table';
+import { API_PATHS, renderApiPaths, renderRouteTable } from '../../../scripts/gen-api-route-table';
 
 /**
  * The API route table (third-pass audit AR3): registered endpoints behind the one splat
@@ -175,6 +175,8 @@ function readBindings(source: ApiSource): Bindings {
 describe('the generated route table', () => {
   it('lists exactly the modules that register an endpoint (run `pnpm api:routes`)', () => {
     expect(read(API_ROUTE_TABLE)).toBe(renderRouteTable(ROOT));
+    // Rust would take a new endpoint for another one's `$id` if it did not know of it.
+    expect(read(API_PATHS)).toBe(renderApiPaths(ROOT));
   });
 
   it('holds only templates the matcher supports, each once', () => {

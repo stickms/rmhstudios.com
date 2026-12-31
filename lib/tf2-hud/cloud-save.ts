@@ -19,7 +19,8 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
   const mine = last.then(job).finally(() => {
     running--;
   });
-  last = mine.catch(() => undefined);
+  // The caller hears of a failure; the next save only waits for the end of this one.
+  last = Promise.allSettled([mine]);
   return mine;
 }
 

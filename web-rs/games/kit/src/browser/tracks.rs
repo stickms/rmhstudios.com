@@ -5,7 +5,8 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use web_sys::HtmlAudioElement;
+use wasm_bindgen::JsCast;
+use web_sys::{HtmlAudioElement, HtmlMediaElement};
 
 use super::dom::on;
 
@@ -39,11 +40,24 @@ fn element(url: &str) -> Option<HtmlAudioElement> {
 }
 
 /// The promise of `play()` says no before a first press, and would go unheard.
-fn start(audio: &HtmlAudioElement) {
+fn start(audio: &HtmlMediaElement) {
     if let Ok(asked) = audio.play() {
         wasm_bindgen_futures::spawn_local(async move {
             let _ = wasm_bindgen_futures::JsFuture::from(asked).await;
         });
+    }
+}
+
+/// Plays the `audio` or `video` a selector finds at a volume, or pauses it.
+pub fn media(selector: &str, volume: Option<f64>) {
+    let found = super::document().query_selector(selector).ok().flatten();
+    let Some(media) = found.and_then(|el| el.dyn_into::<HtmlMediaElement>().ok()) else { return };
+    match volume {
+        Some(volume) => {
+            media.set_volume(volume.clamp(0.0, 1.0));
+            start(&media);
+        }
+        None => drop(media.pause()),
     }
 }
 

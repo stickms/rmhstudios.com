@@ -58,8 +58,13 @@ pub fn offer(login: Rc<Login>) {
         }
         // Called off, or nothing picked: nothing is said.
         let Some(response) = ceremony(&options, Some(&signal)).await else { return };
-        if verify(response).await.is_ok() {
-            login.enter();
+        match verify(response).await {
+            Ok(()) => login.enter(),
+            Err(refused) => {
+                let failed = use_t("pages").s("passkey-error", "Passkey sign-in was cancelled or failed.");
+                let id = if login.stage.has_attribute("data-email") { "sd-email-error" } else { "sd-start-error" };
+                complain(&login.stage, id, &refused.words(failed));
+            }
         }
     });
 }

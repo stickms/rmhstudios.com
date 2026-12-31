@@ -320,7 +320,7 @@ COPY --link --exclude=public --exclude=go-services \
      --exclude=server/status --exclude=server/vibe-worker \
      --exclude=server/shared \
      --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/live --exclude=web-rs/crates/tf2-hud --exclude=web-rs/crates/tf2-loadout --exclude=web-rs/crates/tf2-stage --exclude='web-rs/crates/source-*' \
-     --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
+     --exclude=web-rs/crates/api --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
      --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
 
 # Responsive image variants + their regenerated manifest, from the cached stage
@@ -612,7 +612,11 @@ COPY components/explore/explore-index.css components/explore/explore-modal.css /
 COPY components/explore/nebula/nebula.css /src/components/explore/nebula/
 COPY components/reading/reading.css /src/components/reading/
 COPY app/palettes/pdf.css /src/app/palettes/
+COPY components/library/library/reader.css /src/components/library/library/
 COPY lib/planet/space/views.json /src/lib/planet/space/
+# What two games read as they are built: RMHbox's emoji words and Balatro's pack.
+COPY lib/emoji/shortcodes.json /src/lib/emoji/
+COPY features/balatro/engine/game-pack.json features/balatro/engine/engine.json /src/features/balatro/engine/
 
 FROM rust-chef AS rust-deps
 # One type for every element of every page, in place of a new one each (Leptos's own switch): the pages compile in a tenth of
@@ -643,6 +647,7 @@ COPY web-rs/games ./web-rs/games
 COPY --from=rust-planner /src/components ./components
 COPY --from=rust-planner /src/lib ./lib
 COPY --from=rust-planner /src/app ./app
+COPY --from=rust-planner /src/features ./features
 COPY scripts/web-rs/client.mjs scripts/web-rs/games.mjs ./scripts/web-rs/
 RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web-rs/client \
     && WEB_RS_STRICT=1 node scripts/web-rs/games.mjs --out /layers/web-rs-client/app/web-rs/client/games \
@@ -657,9 +662,9 @@ COPY web-rs/games ./games
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
 COPY --from=rust-planner /src/app /src/app
-RUN cargo build --release --locked -p site-server -p site-crossing -p rmhbox-server \
+RUN cargo build --release --locked -p site-server -p site-crossing -p rmhbox-server -p site-tube \
     && mkdir -p /layers/web-rs/app/web-rs \
-    && cp target/release/rmh-web target/release/rmh-crossing target/release/rmh-box /layers/web-rs/app/web-rs/ \
+    && cp target/release/rmh-web target/release/rmh-crossing target/release/rmh-box target/release/rmh-tube /layers/web-rs/app/web-rs/ \
     && chown -R 1001:1001 /layers/web-rs/app \
     && find /layers/web-rs -exec touch -h -d @0 {} +
 
@@ -838,7 +843,7 @@ COPY --link --from=vibe-builder /layers/vibe/ /
 # ─── Custom server bundles (from env-agnostic stage) ────────────────────
 COPY --link --from=server-builder /layers/dist/ /
 
-# ─── The Rust web server, rmh-crossing (the `crossing` service in docker-compose.yml) and rmh-box (`rmhbox`) ───
+# ─── The Rust web server, rmh-crossing, rmh-box and rmh-tube (the `crossing`, `rmhbox` and `rmhtube` services in docker-compose.yml) ───
 COPY --link --from=rust-builder /layers/web-rs/ /
 COPY --link --from=rust-client /layers/web-rs-client/ /
 

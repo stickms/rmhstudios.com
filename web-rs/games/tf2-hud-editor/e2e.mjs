@@ -189,14 +189,14 @@ export default {
       return { x: canvas.x + (x + wide / 2) * by, y: canvas.y + (y + high / 2) * by };
     };
     // A press picks what is on top there, which may be another one.
-    let from = await middle();
-    for (let step = 0; step < 3; step += 1) {
-      await page.mouse.click(from.x, from.y);
-      from = await middle();
-    }
+    const from = await middle();
+    await page.mouse.click(from.x, from.y);
     const [xpos, ypos] = [await value(page, 'xpos'), await value(page, 'ypos')];
     const [wide, high, x, y] = await place(page);
     const before = await picture(page);
+    // Small as it is, all of it is under its handles while it is picked.
+    await page.getByRole('application').focus();
+    await page.keyboard.press('Escape');
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(from.x - 30, from.y - 20, { steps: 4 });
@@ -217,7 +217,7 @@ export default {
     const draft = await until(async () => (await drafts(page))[0]);
     if (draft.files.length !== 1) wrong.push(`other files changed: ${names(draft)}`);
     const lines = await changed(page, base, draft, HEALTH);
-    if (lines.length !== 2 || !lines[0].includes(`"${moved[0]}"`) || !lines[1].includes(`"${moved[1]}"`))
+    if (lines.length !== 2 || !moved.every((value) => lines.some((line) => line.includes(`"${value}"`))))
       wrong.push(`in the file: ${lines.join(' / ')}`);
 
     // All of the drag is one step. The outline's button has the keyboard, and no field.
@@ -395,6 +395,30 @@ export default {
       await seen.getByRole('heading', { name: title }).waitFor();
       await seen.getByRole('application').waitFor();
       if (await seen.getByRole('button', { name: 'Save & share' }).count()) wrong.push('the visitor can save it');
+      // Its own page is nobody's while it is private, and anybody's who has the address after that.
+      const own = `${base}/tf2/hud-editor/h/${first.slug}`;
+      await seen.goto(own);
+      await seen.getByText('could not be found').waitFor();
+      await dialog.getByRole('button', { name: /^Visibility/ }).click();
+      await page.getByRole('option', { name: /^Unlisted/ }).click();
+      await dialog.getByRole('button', { name: 'Save new version' }).click();
+      await until(async () => (await saved()).visibility === 'UNLISTED');
+      for (const [width, language] of [[1280, 'en'], [390, 'en'], [390, 'ar']]) {
+        await visitor.addCookies([{ name: 'rmh-lang', value: language, url: base }]);
+        await seen.setViewportSize({ width, height: 844 });
+        const answer = await seen.goto(own);
+        if (!answer.headers()['server-timing']?.startsWith('rust')) wrong.push('React answered for the page of the HUD');
+        await started(seen);
+        await seen.getByRole('heading', { name: title }).waitFor();
+        await seen.getByRole('application').waitFor();
+        wrong.push(...(await outside(seen)).map((line) => `its page, ${width}, ${language}: ${line}`));
+      }
+      await visitor.addCookies([{ name: 'rmh-lang', value: 'en', url: base }]);
+      // A copy to go on with.
+      await seen.goto(`${base}${EDITOR}?fork=${id}`);
+      await started(seen);
+      const copy = seen.getByRole('textbox', { name: 'HUD name' });
+      if (!(await until(async () => (await copy.inputValue().catch(() => '')) === `${title} (copy)`))) wrong.push('a visitor does not get a copy');
       await dialog.getByRole('button', { name: 'Revoke link' }).click();
       await page.getByText('Link revoked').waitFor();
       await seen.goto(link);

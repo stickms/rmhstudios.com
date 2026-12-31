@@ -1,0 +1,29 @@
+[package]
+name = "doctrine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kit = { path = "../kit" }
+maud.workspace = true
+serde.workspace = true
+
+# The device's zone, its dates, the clipboard and the share sheet (`src/host.rs`).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+
+[build-dependencies]
+kit = { path = "../kit" }
+serde.workspace = true
+
+[dev-dependencies]
+# A float is read back as it was written (tests/traces.rs).
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true
