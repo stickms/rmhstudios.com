@@ -15,7 +15,6 @@
 - `GET /api/admin/jobs` goes to Node for a schedule that is not a plain five-field expression in UTC, and until Node has made pg-boss's tables.
 - Jobs retry, cancel and delete run pg-boss 12's statements themselves: an upgrade of pg-boss is a change to `admin_jobs.rs`.
 - Admin desk a-f: the DeepSeek balance is compared without a key only, so reading and storing a real balance is unproven.
-- Notices from the admin desk send no web push until `push.rs` does.
 - `/api/admin/users/$id/secure`, sweep preview, confirm and undo, `PATCH /api/admin/users`, `view-as`, deciding reports and report groups stay Node: password reset mail, queue jobs, handle changes, the timeline and the takedowns of some thirty kinds of content.
 - `/api/admin/perf*` stays Node: it is about the Node process. `release-notes/draft`, `vibe/backfill-thumbs`, `studio-challenges` and linking a story's article stay Node (AI, pictures, storage, queue).
 - `GET /api/admin/reports` goes to Node for a page with a private-message report; `GET /api/admin/qotd` does on a day with no prompt pinned or queued (the built-in list is not in the build).
