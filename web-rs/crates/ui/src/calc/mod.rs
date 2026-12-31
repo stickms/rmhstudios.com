@@ -48,6 +48,7 @@ pub mod search;
 #[cfg(any(feature = "hydrate", test))]
 pub mod shortcode;
 pub mod store;
+pub mod study;
 #[cfg(any(feature = "hydrate", test))]
 pub mod tab_title;
 pub mod theme;

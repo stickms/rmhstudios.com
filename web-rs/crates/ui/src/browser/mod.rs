@@ -79,6 +79,7 @@ pub mod stay;
 pub mod storage;
 mod store;
 mod studio;
+mod study;
 mod surfaces;
 mod sw;
 mod swap_reveal;
@@ -301,6 +302,9 @@ fn parts() {
     }
     if window().location().pathname().as_deref() == Ok("/out") {
         fetch(lazy::out());
+    }
+    if has("[data-study]") {
+        fetch(lazy::study());
     }
 }
 

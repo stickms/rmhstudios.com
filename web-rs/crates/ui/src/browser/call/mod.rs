@@ -82,7 +82,7 @@ fn emit(name: &str, data: Value) -> bool {
 }
 
 /// The hub's address and protocol version, which the server wrote on a member's `<body>`.
-fn hub(path: &str, heard: impl Fn(&Socket, Heard) + 'static) -> Option<Socket> {
+pub(super) fn hub(path: &str, heard: impl Fn(&Socket, Heard) + 'static) -> Option<Socket> {
     let body = dom::body()?;
     let origin = body.get_attribute("data-hub")?;
     let protocol = body.get_attribute("data-hub-protocol")?;

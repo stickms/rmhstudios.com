@@ -46,6 +46,7 @@ mod privacy;
 mod profile;
 mod quotes;
 mod requests;
+mod rmhstudy;
 mod sections;
 mod security;
 mod settings;
@@ -1355,6 +1356,37 @@ pub static PAGES: &[Page] = &[
         member_asks: Some(drafts::member_asks),
         draw: drafts::page,
         early: true,
+        ..PAGE
+    },
+    // RMH Study. A room (`/rmhstudy/:roomId`) is React's.
+    Page {
+        path: "/rmhstudy",
+        route: "/rmhstudy",
+        title: "RMH Study | RMH Studios",
+        description: "Study together with synced Pomodoro timers, focus tracking and flashcards.",
+        bare: true,
+        parts: &["study"],
+        draw: rmhstudy::landing,
+        ..PAGE
+    },
+    Page {
+        path: "/rmhstudy/history",
+        route: "/rmhstudy",
+        title: "Focus History | RMH Studios",
+        description: "Your focus time, weekly goal, streaks and study sessions.",
+        bare: true,
+        parts: &["study"],
+        draw: rmhstudy::history,
+        ..PAGE
+    },
+    Page {
+        path: "/rmhstudy/planner",
+        route: "/rmhstudy",
+        title: "Study Planner | RMH Studios",
+        description: "Turn an exam date and topics into a day-by-day study plan.",
+        bare: true,
+        parts: &["study"],
+        draw: rmhstudy::planner,
         ..PAGE
     },
 ];
