@@ -37,7 +37,7 @@ mod waiting;
 
 /// A line for each file of this folder.
 pub fn all() -> Vec<Endpoint> {
-    [
+    let mut all: Vec<Endpoint> = [
         builds::endpoints(),
         communities::endpoints(),
         creations::endpoints(),
@@ -73,5 +73,7 @@ pub fn all() -> Vec<Endpoint> {
     ]
     .into_iter()
     .flatten()
-    .collect()
+    .collect();
+    all.extend(crate::developer::preflights(&all));
+    all
 }

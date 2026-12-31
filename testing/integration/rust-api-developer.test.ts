@@ -3,6 +3,8 @@
  * writes later, the refusals it records, when a key was last used, the limits it shares and the replays it keeps.
  * Runs like rust-api.test.ts, on the same two servers.
  */
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import Redis from "ioredis";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BASE_URL, closeDb, db, signUp } from "./lib/client";
@@ -10,6 +12,10 @@ import type { World } from "./rust-api/cases";
 import { insert } from "./rust-api/insert";
 import { forgetSpent, keyOf, seedKeys } from "./rust-api/developer-read";
 
+const ENDPOINTS = join(
+  import.meta.dirname,
+  "../../web-rs/crates/api/src/endpoints",
+);
 const NODE_URL = process.env.RUST_API_NODE ?? "";
 const world = { ids: {}, seeded: {} } as World;
 const redis = process.env.REDIS_URL ? new Redis(process.env.REDIS_URL) : null;
@@ -234,5 +240,43 @@ describe.skipIf(!has)("the developer API's wrapper in Rust", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toEqual(rows[1]);
     expect(BASE_URL).not.toBe(NODE_URL);
+  });
+
+  it("answers a preflight as Node does, on every route of /api/v1 that Rust has", async () => {
+    const paths = readdirSync(ENDPOINTS, { encoding: "utf8" })
+      .flatMap((file) => [
+        ...readFileSync(join(ENDPOINTS, file), "utf8").matchAll(
+          /"(\/api\/v1\/[^"?]+)"/g,
+        ),
+      ])
+      .map(([, path]) => path!.replace(/\$\w+/g, "x"));
+    expect(paths.length).toBeGreaterThan(30);
+    for (const path of new Set(paths)) {
+      const told = [];
+      for (const base of [NODE_URL, BASE_URL]) {
+        const res = await fetch(base + path, {
+          method: "OPTIONS",
+          headers: {
+            origin: "https://elsewhere.example",
+            "access-control-request-method": "DELETE",
+          },
+        });
+        told.push({
+          rust: (res.headers.get("server-timing") ?? "").startsWith("rust"),
+          status: res.status,
+          body: await res.text(),
+          headers: Object.fromEntries(
+            [...res.headers].filter(([name]) =>
+              /^(access-control|cache-control|content-type|content-length|content-security-policy$|vary|x-content|x-permitted|referrer|allow)/.test(
+                name,
+              ),
+            ),
+          ),
+        });
+      }
+      const [node, rust] = told;
+      expect([node!.rust, rust!.rust], path).toEqual([false, true]);
+      expect({ ...rust, rust: false }, path).toEqual(node);
+    }
   });
 });

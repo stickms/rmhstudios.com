@@ -966,6 +966,21 @@ mod address {
     }
 }
 
+/// The `OPTIONS` of every path of `/api/v1` that one of these answers (`apiOptions`): what a browser asks before it
+/// sends a key from another site. It says the same of every route, and asks and counts nothing.
+pub fn preflights(endpoints: &[Endpoint]) -> Vec<Endpoint> {
+    let paths: std::collections::BTreeSet<&'static str> =
+        endpoints.iter().map(|known| known.path).filter(|path| path.starts_with("/api/v1/")).collect();
+    let preflight = async |_: Ctx, (): ()| {
+        let mut reply = Reply { status: StatusCode::NO_CONTENT, headers: HeaderMap::new(), body: Bytes::new() };
+        for (name, value) in CORS {
+            reply = with(reply, name, value);
+        }
+        Ok::<_, Fail>(reply)
+    };
+    paths.into_iter().map(|path| endpoint(Method::OPTIONS, path, preflight).reads_itself()).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
