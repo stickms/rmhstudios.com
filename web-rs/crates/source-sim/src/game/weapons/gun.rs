@@ -177,6 +177,8 @@ pub(super) fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
             None
         }
         "projectile_syringe" => fire_nail(cx, cmd),
+        "projectile_energy_ball" => fire_energy(cx, false),
+        "projectile_energy_ring" => fire_energy(cx, true),
         name @ ("projectile_arrow"
         | "projectile_healing_bolt"
         | "projectile_building_repair_bolt"
@@ -189,7 +191,12 @@ pub(super) fn fire_projectile(cx: &mut Cx, cmd: &UserCmd) -> Option<i32> {
     };
     cx.animate(PLAYERANIMEVENT_ATTACK_PRIMARY);
     let ammo = cx.x().stats.ammo_per_shot;
-    cx.consume_ammo(ammo);
+    // The charged shot spends the whole charge.
+    if cx.kind() == Kind::ParticleCannon && cx.x().tf.charged_shot {
+        cx.x().clip = 0.0;
+    } else {
+        cx.consume_ammo(ammo);
+    }
     // What a hit gave back (add_onhit_addammo) is paid with the shot.
     let back = cx.x().tf.ammo_to_add;
     if back > 0.0 && !cx.x().uses_clip() {
@@ -353,6 +360,33 @@ fn fire_arrow(cx: &mut Cx, name: &str) -> Option<i32> {
         ..Default::default()
     };
     projectiles::spawn(cx.w, cx.rules, classname, &launch)
+}
+
+/// CTFWeaponBaseGun::FireEnergyBall: from (23.5, −8, −3), traced back to the eye.
+fn fire_energy(cx: &mut Cx, ring: bool) -> Option<i32> {
+    let charged = cx.kind() == Kind::ParticleCannon && cx.x().tf.charged_shot;
+    if charged {
+        cx.weapon_sound("special2");
+    } else {
+        shoot_sound(cx);
+    }
+    let ducking = cx.player().is_some_and(|p| p.mv.flags & FL_DUCKING != 0);
+    let (mut src, angles) = fire_setup(cx, 23.5, -8.0, if ducking { 8.0 } else { -3.0 }, false);
+    // The Pomson's muzzle is lower.
+    if cx.x().stats.classname == "tf_weapon_drg_pomson" {
+        src.z -= 13.0;
+    }
+    let eye = eye_position(cx.w, cx.id);
+    let back = trace(cx.w, cx.id, eye, src, None, MASK_SOLID_BRUSHONLY, 0);
+    let speed = match cx.kind() {
+        Kind::Raygun => 1200.0,
+        Kind::ParticleCannon => 1100.0,
+        _ => cx.hook("mult_projectile_speed", 1100.0),
+    };
+    let velocity = velocity_along(angles, speed);
+    let classname = if ring { "tf_projectile_energy_ring" } else { "tf_projectile_energy_ball" };
+    let extra = Launch { charged, afterburn: if ring { 0.0 } else { 6.0 }, ..Default::default() };
+    launch(cx, classname, back.end_pos, angles, velocity, extra)
 }
 
 /// CTFWeaponBaseGun::FireFlare.

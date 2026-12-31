@@ -4,6 +4,7 @@
 
 pub mod bow;
 pub mod builder;
+pub mod energy;
 pub mod flamethrower;
 pub mod gun;
 pub mod medigun;
@@ -53,6 +54,11 @@ pub enum Kind {
     Flare,
     /// The Huntsman.
     Bow,
+    /// The Righteous Bison and the Pomson.
+    Raygun,
+    /// The Cow Mangler.
+    ParticleCannon,
+    Manmelter,
 }
 
 impl Kind {
@@ -219,6 +225,9 @@ pub fn deploy(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     if cx.kind() == Kind::Bow {
         cx.x().tf.charge_begin_time = 0.0;
     }
+    if cx.kind() == Kind::Manmelter {
+        energy::deployed(&mut cx);
+    }
     if cx.kind() == Kind::Builder {
         builder::deployed(&mut cx);
     } else if !cx.kind().is_base() {
@@ -234,6 +243,7 @@ pub fn can_holster(w: &World, id: i32, slot: usize) -> bool {
         Kind::Builder => super::buildings::carried_object_of(w, id).is_none(),
         Kind::Minigun => x.tf.weapon_state <= minigun::AC_STATE_IDLE,
         Kind::Buff => x.tf.raise_time <= 0.0,
+        Kind::ParticleCannon => energy::can_holster(x, p),
         Kind::Sniper => !(p.cond.has(super::conditions::tf_cond::ZOOMED) && x.next_primary_attack > w.curtime),
         _ => true,
     }
@@ -247,6 +257,7 @@ pub fn loop_sound<'a>(x: &'a Weapon, ammo: &[i32]) -> &'a str {
             let loaded = ammo.get(x.stats.ammo_type).is_some_and(|&a| a > 0);
             x.sound_name(flamethrower::loop_category(x.tf.weapon_state, x.tf.crit_fire, loaded)).unwrap_or("")
         }
+        Kind::Manmelter => energy::loop_sound(x),
         _ => "",
     }
 }
@@ -257,6 +268,7 @@ pub fn holster(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     match cx.kind() {
         Kind::Sticky => gun::sticky_holster(&mut cx),
         Kind::Bow => bow::holster(&mut cx),
+        k if k.is_energy() => energy::holster(&mut cx),
         Kind::Minigun => minigun::holster(&mut cx),
         Kind::Sniper => sniper::holster(&mut cx),
         Kind::Medigun => medigun::holster(&mut cx),
@@ -285,6 +297,7 @@ pub fn refill(w: &mut World, rules: &mut GameRules, id: i32, slot: usize) {
     x.tf.effect_bar_regen_time = 0.0;
     match x.kind {
         Kind::Bow => bow::refilled(&mut cx),
+        Kind::Raygun | Kind::ParticleCannon | Kind::Manmelter => energy::refilled(&mut cx),
         Kind::Bottle if !alive => x.tf.broken = false,
         Kind::Sticky => gun::sticky_fizzle(&mut cx),
         Kind::Minigun => minigun::refilled(&mut cx),

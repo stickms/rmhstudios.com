@@ -30,6 +30,7 @@ fn give_default_items(w: &mut World, rules: &mut GameRules, id: i32) {
             let mut x = Weapon::new(stats);
             x.provide_on_active = attributes.apply("provide_on_active", 0.0) == 1.0;
             x.attributes = attributes;
+            weapons::energy::init(&mut x);
             x.refill();
             p.weapons[slot] = Some(x);
         }

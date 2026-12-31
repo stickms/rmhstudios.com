@@ -11,6 +11,7 @@ use source_sim::game::items::schema::{Catalog, CatalogItem, Loadout};
 use source_sim::game::player;
 use source_sim::game::projectiles::{Pipebomb, Rocket, Syringe};
 use source_sim::game::projectiles_arrow::Arrow;
+use source_sim::game::projectiles_energy::{EnergyBall, EnergyRing};
 use source_sim::game::projectiles_unlock::{Flare, GasManager, Jar};
 use source_sim::game::rules::RulesOptions;
 use source_sim::game::testworld::{BoxWorld, box_brush};
@@ -117,6 +118,10 @@ fn state_of(w: &mut World, ids: &[i32]) -> Vec<(String, f64)> {
         } else if let Some(x) = w.class::<Flare>(id) {
             &x.state
         } else if let Some(x) = w.class::<Arrow>(id) {
+            &x.state
+        } else if let Some(x) = w.class::<EnergyRing>(id) {
+            &x.state
+        } else if let Some(x) = w.class::<EnergyBall>(id) {
             &x.state
         } else {
             continue;

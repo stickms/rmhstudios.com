@@ -96,6 +96,10 @@ impl Cx<'_> {
 
     /// What there is to reload from; an energy weapon recharges from nothing.
     pub fn reserve(&mut self) -> f64 {
+        // An energy weapon recharges from nothing.
+        if self.kind().is_energy() {
+            return f64::from(1 << 20);
+        }
         let kind = self.x().stats.ammo_type;
         if kind != TF_AMMO_DUMMY { f64::from(self.ammo(kind)) } else { 0.0 }
     }
@@ -438,6 +442,10 @@ impl Cx<'_> {
         let slot = self.slot;
         let Some(p) = self.w.tf_player_mut(self.id) else { return };
         let Some(x) = &mut p.weapons[slot] else { return };
+        if x.kind.is_energy() {
+            x.clip = js::min(x.stats.max_clip, x.clip + super::energy::recharge_cost(x.kind));
+            return;
+        }
         let a = &mut p.ammo[x.stats.ammo_type];
         if *a > 0 && x.clip < x.stats.max_clip {
             x.clip += 1.0;
@@ -567,6 +575,7 @@ pub fn item_post_frame(cx: &mut Cx, cmd: &UserCmd) {
             _ => tf_item_post_frame(cx, cmd),
         }
     }
+    super::energy::after_frame(cx, cmd);
     cx.check_effect_bar();
     spy_think(cx);
 }
@@ -782,6 +791,12 @@ fn reload_singly_post_frame(cx: &mut Cx) {
     if cx.x().time_weapon_idle > t {
         return;
     }
+    if cx.kind().is_energy() {
+        if cx.x().clip < cx.x().stats.max_clip {
+            cx.reload();
+        }
+        return;
+    }
     let reserve = cx.reserve();
     let x = cx.x();
     if (x.clip == 0.0 && reserve > 0.0) || x.reload_mode != TF_RELOAD_START {
@@ -793,6 +808,7 @@ fn primary_attack(cx: &mut Cx, cmd: &UserCmd) {
     match cx.kind() {
         Kind::Stub | Kind::InvisWatch | Kind::DisguiseKit => {}
         Kind::Bow => super::bow::primary(cx),
+        Kind::Raygun | Kind::ParticleCannon | Kind::Manmelter => super::energy::primary(cx, cmd),
         Kind::Lunchbox | Kind::Buff | Kind::Parachute | Kind::Jar | Kind::Flare => super::unlock::primary(cx, cmd),
         Kind::Sticky => gun::sticky_primary(cx, cmd),
         Kind::Knife => melee::knife_primary(cx, cmd),

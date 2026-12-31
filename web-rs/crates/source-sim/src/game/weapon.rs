@@ -147,6 +147,10 @@ pub struct TfState {
     /// The Huntsman lowered, waiting for both buttons up; its arrow lit.
     pub no_fire: bool,
     pub arrow_alight: bool,
+    /// The Cow Mangler's shot is the charged one.
+    pub charged_shot: bool,
+    /// When the Manmelter last put somebody out.
+    pub last_extinguish_time: f64,
     /// The lunch box last thrown.
     pub thrown_kit: i32,
     /// The category of the sound last asked for.
@@ -240,6 +244,8 @@ impl Default for TfState {
             raise_time: 0.0,
             no_fire: false,
             arrow_alight: false,
+            charged_shot: false,
+            last_extinguish_time: 0.0,
             thrown_kit: NO_ENTITY,
             sound_cur: "",
             charged_damage: 0.0,
@@ -403,6 +409,9 @@ impl Weapon {
                 let f = flag(s.no_fire) + 2.0 * flag(s.wants_to_shoot) + 4.0 * flag(s.arrow_alight);
                 return Some(NetValue::Num(f));
             }
+            (Kind::ParticleCannon | Kind::Manmelter, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
+            (Kind::ParticleCannon, "aux1") => return Some(NetValue::Num(flag(s.charged_shot))),
+            (Kind::Manmelter, "aux1") => return Some(NetValue::Num(s.last_extinguish_time)),
             (Kind::Jar, "aux0") => return Some(NetValue::Num(s.toss_time)),
             (Kind::Flare, "aux0") => return Some(NetValue::Num(s.charge_begin_time)),
             (Kind::Lunchbox, "aux0") => return Some(NetValue::Num(s.taunt_attack_time)),

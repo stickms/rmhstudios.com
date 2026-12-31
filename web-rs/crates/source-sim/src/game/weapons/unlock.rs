@@ -42,6 +42,9 @@ pub fn own_kind(script: &str) -> Option<Kind> {
         "tf_weapon_parachute_primary" | "tf_weapon_parachute_secondary" => Kind::Parachute,
         "tf_weapon_jar" | "tf_weapon_jar_milk" | "tf_weapon_cleaver" | "tf_weapon_jar_gas" => Kind::Jar,
         "tf_weapon_flaregun" => Kind::Flare,
+        "tf_weapon_raygun" | "tf_weapon_drg_pomson" => Kind::Raygun,
+        "tf_weapon_particle_cannon" => Kind::ParticleCannon,
+        "tf_weapon_flaregun_revenge" => Kind::Manmelter,
         "tf_weapon_compound_bow" => Kind::Bow,
         "tf_weapon_crossbow" | "tf_weapon_shotgun_building_rescue" => Kind::Gun,
         _ => return None,
@@ -168,21 +171,31 @@ pub fn primary(cx: &mut Cx, cmd: &UserCmd) {
             }
             gun::primary(cx, cmd);
         }
-        Kind::Flare => {
-            let t = cx.now();
-            if cx.player().is_some_and(|p| p.mv.water_level != 3) {
-                gun::primary(cx, cmd);
-            } else if t > cx.x().tf.last_deny_sound_time {
-                cx.weapon_sound("special2");
-                cx.x().tf.last_deny_sound_time = t + 1.0;
-            }
-        }
+        Kind::Flare => flare_primary(cx, cmd),
         _ => {}
+    }
+}
+
+/// A flare gun does not fire under water.
+pub(super) fn flare_primary(cx: &mut Cx, cmd: &UserCmd) {
+    // Not while the Manmelter draws somebody's fire in.
+    if cx.x().tf.charge_begin_time > 0.0 {
+        return;
+    }
+    let t = cx.now();
+    if cx.player().is_some_and(|p| p.mv.water_level != 3) {
+        gun::primary(cx, cmd);
+    } else if t > cx.x().tf.last_deny_sound_time {
+        cx.weapon_sound("special2");
+        cx.x().tf.last_deny_sound_time = t + 1.0;
     }
 }
 
 /// True when the unlock has its own secondary.
 pub fn secondary(cx: &mut Cx, cmd: &UserCmd) -> bool {
+    if super::energy::secondary(cx) {
+        return true;
+    }
     match cx.kind() {
         Kind::Bow => {
             super::bow::lower(cx);
