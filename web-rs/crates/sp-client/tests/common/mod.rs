@@ -289,7 +289,7 @@ pub fn bsp(entities: &str) -> Vec<u8> {
     all.push((44, table, 0));
     // One sample of the light in the room, for models: brighter from above.
     let mut ambient = Vec::new();
-    [150, 150, 150, 150, 200, 90].iter().for_each(|light: &u8| ambient.extend([*light, *light, *light, 255]));
+    [150, 150, 150, 150, 200, 90].iter().for_each(|light: &u8| ambient.extend([*light, *light, *light, 247]));
     ambient.extend([128, 128, 128, 0]);
     let mut samples = Vec::new();
     shorts(&mut samples, &[0, 0, 1, 0, 0, 1, 0, 1]);
@@ -353,6 +353,14 @@ const ENTITIES: &str = r#"{
 "Activated" "1"
 }
 {
+"classname" "ambient_generic"
+"message" "ambient/tone.wav"
+"origin" "-120 -120 40"
+"health" "10"
+"radius" "1250"
+"spawnflags" "0"
+}
+{
 "classname" "prop_dynamic"
 "targetname" "box"
 "model" "models/box.mdl"
@@ -406,6 +414,19 @@ pub fn model(mdl: &str, lo: P, hi: P) -> Vec<u8> {
     ints(&mut out, &[bin.len() as i32]);
     out.extend(b"BIN\0");
     out.extend(bin);
+    out
+}
+
+fn tone() -> Vec<u8> {
+    let mut out = b"RIFF".to_vec();
+    ints(&mut out, &[36 + 4000]);
+    out.extend(b"WAVEfmt ");
+    ints(&mut out, &[16, 0x0001_0001, 8000, 16_000, 0x0010_0002]);
+    out.extend(b"data");
+    ints(&mut out, &[4000]);
+    for i in 0..2000 {
+        out.extend((((f64::from(i) * std::f64::consts::TAU * 0.055).sin() * 12_000.0) as i16).to_le_bytes());
+    }
     out
 }
 
@@ -466,6 +487,13 @@ pub fn package(game: &str, maps: [&str; 2], picture: Option<Vec<u8>>) -> HashMap
         index.push(format!(r#""{mdl}":{{"glb":"{file}"}}"#));
     }
     files.insert("mdl/index.json".into(), format!("{{{}}}", index.join(",")).into_bytes());
+    // A quarter second of a tone, over and over.
+    let sound = format!("{}.mp3", sha(99));
+    let lists = format!(
+        r#"{{"v":1,"entries":{{}},"files":{{"ambient/tone.wav":"{sound}"}},"loops":{{"{sound}":{{"start":0,"end":null}}}}}}"#
+    );
+    files.insert("snd/index.json".into(), lists.into_bytes());
+    files.insert(format!("snd/{sound}"), tone());
     let captions = r#"{"captions":{"room.hello":{"text":"<clr:255,0,0>Hello"}}}"#;
     files.insert("snd/captions.json".into(), captions.into());
     files
