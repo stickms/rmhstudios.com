@@ -27,7 +27,14 @@ import { compactPlacement, resolvePlacement } from '@/lib/tf2-loadout/fx';
 import { KILLSTREAKER_SYSTEMS, killstreakerSystem, sheenColor } from '@/lib/tf2-loadout/killstreak';
 import { hasDraft, loadDraft, presetOn, saveDraft, switchPreset } from '@/lib/tf2-loadout/local-drafts';
 import { rarityBackground, rarityColor, tierName } from '@/lib/tf2-loadout/rarity';
-import { clashesWithWorn, equipInto, loadoutWarnings, stockLoadout, withSupportedOptions, type LoadoutWarning } from '@/lib/tf2-loadout/rules';
+import {
+  clashesWithWorn,
+  equipInto,
+  loadoutWarnings,
+  stockLoadout,
+  withSupportedOptions,
+  type LoadoutWarning,
+} from '@/lib/tf2-loadout/rules';
 import { sampleInventory } from '@/lib/tf2-loadout/sample';
 import { teamTextureIndexes } from '@/lib/tf2-loadout/team-skins';
 import { animUrl, classClips, clipLabel, stanceClipFor, tauntClip, type AnimIndex } from '@/lib/tf2-loadout/use-anims';
@@ -57,7 +64,13 @@ const indexOf = (catalog: Catalog): CatalogIndex => ({
 });
 const rows = (slots: LoadoutSlots) => Object.entries(slots);
 const warning = (w: LoadoutWarning) =>
-  w.kind === 'cosmetic-limit' ? ['many', w.count] : w.kind === 'overlap' ? ['over', w.a, w.b] : w.kind === 'duplicate' ? ['twice', w.item] : ['class', w.item];
+  w.kind === 'cosmetic-limit'
+    ? ['many', w.count]
+    : w.kind === 'overlap'
+      ? ['over', w.a, w.b]
+      : w.kind === 'duplicate'
+        ? ['twice', w.item]
+        : ['class', w.item];
 
 const PARTS = [0.2, 0.5, 1];
 /** A material's notes as the converter writes them. */
@@ -81,9 +94,18 @@ function extrasOf(d: Dice) {
   };
 }
 
-function dress(extras: ReturnType<typeof extrasOf>[], maps: boolean[], blu: boolean, ready: number[], tint?: string, festive?: boolean) {
+function dress(
+  extras: ReturnType<typeof extrasOf>[],
+  maps: boolean[],
+  blu: boolean,
+  ready: number[],
+  tint?: string,
+  festive?: boolean,
+) {
   const own = { map: new Texture(), emissive: new Texture() };
-  const materials = extras.map((userData, i) => new MeshStandardMaterial({ map: maps[i] ? own.map : null, emissiveMap: own.emissive, userData }));
+  const materials = extras.map(
+    (userData, i) => new MeshStandardMaterial({ map: maps[i] ? own.map : null, emissiveMap: own.emissive, userData }),
+  );
   const root = new Group();
   materials.forEach((material) => root.add(new Mesh(undefined, material)));
   const textures = new Map(ready.map((at) => [at, new Texture()]));
@@ -93,7 +115,13 @@ function dress(extras: ReturnType<typeof extrasOf>[], maps: boolean[], blu: bool
   applyTint(root, tint);
   applyFestive(root, festive);
   const looks = materials.map((m) => {
-    const u = m.userData.paintUniforms as { uPaint: { value: { toArray(): number[] } }; uPaintReplace: { value: number }; uPaintMasked: { value: number } } | undefined;
+    const u = m.userData.paintUniforms as
+      | {
+          uPaint: { value: { toArray(): number[] } };
+          uPaintReplace: { value: number };
+          uPaintMasked: { value: number };
+        }
+      | undefined;
     return [
       at(m.map),
       at(m.emissiveMap),
@@ -103,7 +131,10 @@ function dress(extras: ReturnType<typeof extrasOf>[], maps: boolean[], blu: bool
     ];
   });
   // Which one a war paint goes on, asked of the file as it was.
-  const fresh = extras.map((userData, i) => new MeshStandardMaterial({ map: maps[i] ? own.map : null, userData: { attachment: userData.attachment } }));
+  const fresh = extras.map(
+    (userData, i) =>
+      new MeshStandardMaterial({ map: maps[i] ? own.map : null, userData: { attachment: userData.attachment } }),
+  );
   const plain = new Group();
   fresh.forEach((material) => plain.add(new Mesh(undefined, material)));
   const paint = new Texture();
@@ -112,7 +143,21 @@ function dress(extras: ReturnType<typeof extrasOf>[], maps: boolean[], blu: bool
   return [asked, looks, painted < 0 ? null : painted];
 }
 
-const CLIPS = ['idle', 'stand_melee', 'stand_secondary', 'stand_primary', 'taunt_rps', 'taunt1', 'taunt_a_b', 'pyro_taunt_x', 'run2', 'run_2', 'run10', 'tauntx', 'notaunt'];
+const CLIPS = [
+  'idle',
+  'stand_melee',
+  'stand_secondary',
+  'stand_primary',
+  'taunt_rps',
+  'taunt1',
+  'taunt_a_b',
+  'pyro_taunt_x',
+  'run2',
+  'run_2',
+  'run10',
+  'tauntx',
+  'notaunt',
+];
 
 export function* cases(count: number): Generator<Case> {
   for (let i = 0; i < count; i++) {
@@ -126,14 +171,37 @@ export function* cases(count: number): Generator<Case> {
     const held = d.pick([null, 'primary', 'secondary', 'melee'] as const);
     const keeps = d.pick([undefined, 'none', 'primary', 'secondary', 'melee'] as const);
     const known = cosmeticSlotKeys(slots, d.upTo(9));
-    const message = d.pick(['a RED team hat and the gibus', 'Spooky dog of-doom!', 'x_ray gun', 'the best class', 'élite wrench 12 scatter', 'ghastly ghastly PYRO pyro']);
+    const message = d.pick([
+      'a RED team hat and the gibus',
+      'Spooky dog of-doom!',
+      'x_ray gun',
+      'the best class',
+      'élite wrench 12 scatter',
+      'ghastly ghastly PYRO pyro',
+    ]);
     const wishes = Array.from({ length: d.upTo(15) }, () => ({
       ...(d.odds(0.9) ? { item: d.odds(0.1) ? 5 : d.pick(catalog.items).id } : {}),
-      ...(d.odds(0.6) ? { slot: d.pick([...ITEM_SLOTS, 'cosmetic1', 'cosmetic0', 'cosmetic99', 'cosmetic123', 'cosmetic', 'taunt1', 'taunt9', 'taunt12']) } : {}),
+      ...(d.odds(0.6)
+        ? {
+            slot: d.pick([
+              ...ITEM_SLOTS,
+              'cosmetic1',
+              'cosmetic0',
+              'cosmetic99',
+              'cosmetic123',
+              'cosmetic',
+              'taunt1',
+              'taunt9',
+              'taunt12',
+            ]),
+          }
+        : {}),
       ...(d.odds(0.4) ? { paint: d.pick([7, 8, 9]) } : {}),
       ...(d.odds(0.4) ? { effect: 10 + d.upTo(7) } : {}),
     }));
-    const models = catalog.items.flatMap((it) => ['', `_${cls}`, `_${cls}_s1`, '_s1', '_s2'].filter(() => d.odds(0.3)).map((end) => it.id + end));
+    const models = catalog.items.flatMap((it) =>
+      ['', `_${cls}`, `_${cls}_s1`, '_s1', '_s2'].filter(() => d.odds(0.3)).map((end) => it.id + end),
+    );
     if (d.odds(0.5)) models.push(`class_${cls}`);
     const ids = new Set(models);
     const clips = CLIPS.filter(() => d.odds(0.6));
@@ -141,7 +209,12 @@ export function* cases(count: number): Generator<Case> {
     const picked = d.pick([null, ...CLIPS]);
     const extras = [0, 1, 2].map(() => extrasOf(d));
     const maps = extras.map(() => d.odds(0.7));
-    const [blu, ready, tint, festive] = [d.odds(0.6), [0, 1, 2, 3].filter(() => d.odds(0.6)), d.pick([undefined, '#ff69b4', '#0a0b0c']), d.odds(0.5)];
+    const [blu, ready, tint, festive] = [
+      d.odds(0.6),
+      [0, 1, 2, 3].filter(() => d.odds(0.6)),
+      d.pick([undefined, '#ff69b4', '#0a0b0c']),
+      d.odds(0.5),
+    ];
     const other = d.pick(TF_CLASSES);
     const [first, second] = [d.upTo(4), d.upTo(4)];
     const place = { x: d.range(-3, 3), y: d.pick([0, 0.0005, 0.25]), z: d.range(-3, 3), s: d.pick([1, 0.1, 9, 1.5]) };
@@ -153,7 +226,11 @@ export function* cases(count: number): Generator<Case> {
     let applied = { ...slots };
     for (const a of suggested.actions) {
       applied = equipInto(catalog, applied, a.slot, idx.item(a.item)!, true).slots;
-      applied[a.slot] = { item: a.item, ...(a.paint !== undefined ? { paint: a.paint } : {}), ...(a.effect !== undefined ? { effect: a.effect } : {}) };
+      applied[a.slot] = {
+        item: a.item,
+        ...(a.paint !== undefined ? { paint: a.paint } : {}),
+        ...(a.effect !== undefined ? { effect: a.effect } : {}),
+      };
     }
     const sample = sampleInventory(catalog, cls, (id) => ids.has(String(id)));
     const allClips = classClips(anims, cls);
@@ -166,8 +243,18 @@ export function* cases(count: number): Generator<Case> {
     const drafts: unknown[] = [hasDraft(cls)];
     saveDraft(cls, slots);
     saveDraft(other, equipped);
-    drafts.push(hasDraft(cls), rows(loadDraft(cls)), rows(loadDraft(other)), rows(switchPreset(cls, first, slots) ?? {}));
-    drafts.push(rows(switchPreset(other, second, equipped) ?? {}), presetOn(cls), rows(switchPreset(cls, second, equipped) ?? {}), presetOn(cls));
+    drafts.push(
+      hasDraft(cls),
+      rows(loadDraft(cls)),
+      rows(loadDraft(other)),
+      rows(switchPreset(cls, first, slots) ?? {}),
+    );
+    drafts.push(
+      rows(switchPreset(other, second, equipped) ?? {}),
+      presetOn(cls),
+      rows(switchPreset(cls, second, equipped) ?? {}),
+      presetOn(cls),
+    );
     // As text too: each version reads what the other wrote.
     const texts = [...kept.values()].map((text) => JSON.parse(text) as unknown);
 
@@ -175,8 +262,34 @@ export function* cases(count: number): Generator<Case> {
       ask: {
         catalog: JSON.stringify(catalog),
         slots: JSON.stringify(slots),
-        ...{ cls, key, item: item.id, held, keeps, known, message, wishes, models, anims: JSON.stringify(anims), picked },
-        ...{ extras: JSON.stringify(extras), maps, blu, ready, tint, festive, other, first, second, place, alpha, had, constants: i === 0 },
+        ...{
+          cls,
+          key,
+          item: item.id,
+          held,
+          keeps,
+          known,
+          message,
+          wishes,
+          models,
+          anims: JSON.stringify(anims),
+          picked,
+        },
+        ...{
+          extras: JSON.stringify(extras),
+          maps,
+          blu,
+          ready,
+          tint,
+          festive,
+          other,
+          first,
+          second,
+          place,
+          alpha,
+          had,
+          constants: i === 0,
+        },
       },
       got: {
         class: {
@@ -204,16 +317,39 @@ export function* cases(count: number): Generator<Case> {
           taunt: [tauntItemOf(slots) ?? null, tauntWeaponOf(idx, item.id), tauntEffectOf(idx, slots)?.id ?? null],
           groups: merge(worn.map((w) => w.bodygroups as Bodygroups | undefined)),
           worn: worn.map((w) => [
-            ...[w.slotKey, w.itemId, w.stance ?? null, w.style ?? null, w.bodygroups ?? null, w.tint ?? null, w.paint ?? null, !!w.festive],
+            ...[
+              w.slotKey,
+              w.itemId,
+              w.stance ?? null,
+              w.style ?? null,
+              w.bodygroups ?? null,
+              w.tint ?? null,
+              w.paint ?? null,
+              !!w.festive,
+            ],
             w.effect ? [w.effect.id, w.effect.suffix ?? null, Object.values(w.effect.placement).map(near)] : null,
           ]),
         },
-        assistant: { words: wordsOf(message), wishes: validateActions(catalog, cls, wishes, slots), suggested: suggested.actions, applied: rows(applied) },
-        models: [classModel(ids, cls), taunting, allClips, clipLabel(picked ?? ''), (picked && allClips.includes(picked) ? picked : null) ?? taunting ?? stanceClipFor(allClips, cls, stance)],
+        assistant: {
+          words: wordsOf(message),
+          wishes: validateActions(catalog, cls, wishes, slots),
+          suggested: suggested.actions,
+          applied: rows(applied),
+        },
+        models: [
+          classModel(ids, cls),
+          taunting,
+          allClips,
+          clipLabel(picked ?? ''),
+          (picked && allClips.includes(picked) ? picked : null) ?? taunting ?? stanceClipFor(allClips, cls, stance),
+        ],
         dress: dress(extras, maps, blu, ready, tint, festive),
         drafts,
         texts,
-        fx: [compactPlacement(resolvePlacement(place, 'misc'), 'misc') ?? null, Object.values(resolvePlacement(place, 'misc')).map(near)],
+        fx: [
+          compactPlacement(resolvePlacement(place, 'misc'), 'misc') ?? null,
+          Object.values(resolvePlacement(place, 'misc')).map(near),
+        ],
         constants: i
           ? null
           : [
@@ -222,7 +358,13 @@ export function* cases(count: number): Generator<Case> {
               [2001, 2002, 2008].map((id) => [4, 5, 9, 10].map((kills) => killstreakerSystem(id, kills) ?? null)),
               KILLSTREAKER_SYSTEMS,
               [modelUrl('5'), animUrl('spy', 'x'), syncedIconUrl(5)],
-              [MAX_SEED, ASSISTANT_LIMITS.message, ASSISTANT_LIMITS.history, ASSISTANT_LIMITS.historyChars, QUALITIES.length],
+              [
+                MAX_SEED,
+                ASSISTANT_LIMITS.message,
+                ASSISTANT_LIMITS.history,
+                ASSISTANT_LIMITS.historyChars,
+                QUALITIES.length,
+              ],
               ITEM_SLOTS.map((key) => isHeldSlot(key)),
             ],
       },

@@ -42,7 +42,20 @@ const MORE = [
   'select 1',
   'select  +7.0',
 ];
-MORE.push('select', 'select 0', 'select 10', 'select 2.5', 'select x', 'Ok', '', '  ', '\tENGINE\tselect 09\n', 'é', 'constructor', 'select toString');
+MORE.push(
+  'select',
+  'select 0',
+  'select 10',
+  'select 2.5',
+  'select x',
+  'Ok',
+  '',
+  '  ',
+  '\tENGINE\tselect 09\n',
+  'é',
+  'constructor',
+  'select toString',
+);
 
 const KEYS = [
   '1',

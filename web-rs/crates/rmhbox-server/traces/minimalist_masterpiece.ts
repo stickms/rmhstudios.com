@@ -85,7 +85,9 @@ async function play(g: Game, wild: boolean) {
       else {
         const amount = g.pick([0, 50, 100, 200, 300, 400, 650, 1000, 1050, 75, -50, 10.5]);
         const drawingId = g.chance(0.05) ? 'nope' : g.pick(all);
-        const data = g.chance(0.05) ? g.pick<any>([null, { drawingId }, { drawingId, amount: '50' }]) : { drawingId, amount };
+        const data = g.chance(0.05)
+          ? g.pick<any>([null, { drawingId }, { drawingId, amount: '50' }])
+          : { drawingId, amount };
         await g.input(user, 'PLACE_BID', data, after);
       }
     } else {

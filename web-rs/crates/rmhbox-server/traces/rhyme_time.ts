@@ -11,7 +11,10 @@ import { SubmitRhymeSchema } from '../../../../lib/rmhbox/rhyme-time/schemas';
 import { RhymeTimeMinigame } from '../../../../server/rmhbox/minigames/rhyme-time/handler';
 import { record, type Plan } from './drive';
 
-const list = readFileSync('data/rmhbox/rhyme-time/rhymes.txt', 'latin1').trim().split('\n').map((l) => l.split(' '));
+const list = readFileSync('data/rmhbox/rhyme-time/rhymes.txt', 'latin1')
+  .trim()
+  .split('\n')
+  .map((l) => l.split(' '));
 const byRhyme = new Map<string, string[]>();
 for (const [word, , rhymes] of list) {
   for (const r of rhymes!.split(',')) {
@@ -31,7 +34,10 @@ for (let i = 0; i < 4000; i++) {
   const root = roots[rand(roots.length)]!;
   const near = rhymesWith(root.word);
   const pick = () => (i % 2 && near.length ? near[rand(near.length)]! : list[rand(list.length)]![0]!);
-  const raw = [pick(), `x-${pick()}`, `${pick()}-zzq`, `zz${pick()}`, ` ${pick().toUpperCase()}\t`, `${pick()}-${pick()}`][i % 11] ?? pick();
+  const raw =
+    [pick(), `x-${pick()}`, `${pick()}-zzq`, `zz${pick()}`, ` ${pick().toUpperCase()}\t`, `${pick()}-${pick()}`][
+      i % 11
+    ] ?? pick();
   const word = i % 97 === 0 ? root.word : raw;
   const parsed = SubmitRhymeSchema.safeParse({ word });
   judged.push([
@@ -43,9 +49,31 @@ for (let i = 0; i < 4000; i++) {
     isMultiSyllableRhyme(word, root.syllableCount),
   ]);
 }
-for (const word of ['', 'a', "don't", '-a', 'a-', "a''b", 'a b', 'é', 'İ', '\u212Aite', '\u0085tree', '\uFEFFtree', 'x'.repeat(31), 'x'.repeat(30)]) {
+for (const word of [
+  '',
+  'a',
+  "don't",
+  '-a',
+  'a-',
+  "a''b",
+  'a b',
+  'é',
+  'İ',
+  '\u212Aite',
+  '\u0085tree',
+  '\uFEFFtree',
+  'x'.repeat(31),
+  'x'.repeat(30),
+]) {
   const parsed = SubmitRhymeSchema.safeParse({ word });
-  judged.push([word, 'three', parsed.success ? parsed.data.word : null, isValidRhyme(word, 'three'), isKnownWord(word), isMultiSyllableRhyme(word, 1)]);
+  judged.push([
+    word,
+    'three',
+    parsed.success ? parsed.data.word : null,
+    isValidRhyme(word, 'three'),
+    isKnownWord(word),
+    isMultiSyllableRhyme(word, 1),
+  ]);
 }
 writeFileSync(
   join(import.meta.dirname, '../tests/traces/rhyme_time_words.jsonl'),

@@ -86,9 +86,9 @@ import {
   X,
   ZoomIn,
   ZoomOut,
-} from "lucide-react";
-import { createElement, type ComponentType } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+} from 'lucide-react';
+import { createElement, type ComponentType } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 /** Those the React components draw, and those of the shared parts they stand on. */
 const ICONS: Record<string, ComponentType> = {
@@ -182,16 +182,14 @@ const ICONS: Record<string, ComponentType> = {
 
 const constant = (name: string) =>
   name
-    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-    .replace(/([a-z])(\d)/g, "$1_$2")
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/([a-z])(\d)/g, '$1_$2')
     .toUpperCase();
 const shape = (icon: ComponentType) =>
   renderToStaticMarkup(createElement(icon))
-    .replace(/^<svg[^>]*>/, "")
-    .replace(/<\/svg>$/, "");
+    .replace(/^<svg[^>]*>/, '')
+    .replace(/<\/svg>$/, '');
 
 export default {
-  icons: Object.fromEntries(
-    Object.entries(ICONS).map(([name, icon]) => [constant(name), shape(icon)]),
-  ),
+  icons: Object.fromEntries(Object.entries(ICONS).map(([name, icon]) => [constant(name), shape(icon)])),
 };

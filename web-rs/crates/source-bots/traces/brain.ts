@@ -6,33 +6,33 @@
  *
  * Places are rounded while the bots think, for shorter files. The world itself goes on unrounded.
  */
-import { writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { NAV_HULL_TF, NavGenerator } from "../../../../lib/tf2-game/bots/nav/generate";
-import { clearNavCache, getBotManager, provideNavMesh } from "../../../../lib/tf2-game/bots/brain/manager";
-import { TFBotBrain } from "../../../../lib/tf2-game/bots/brain/tf-bot-brain";
-import { allObjects, builderOf, BS_PLACING } from "../../../../lib/tf2-game/sim/buildings";
-import { TF_COND } from "../../../../lib/tf2-game/sim/conditions";
-import { objectives, teamMayCapturePoint, type TriggerAreaCapture } from "../../../../lib/tf2-game/sim/entities";
-import type { Entity } from "../../../../lib/tf2-game/sim/entity";
-import { loadMap } from "../../../../lib/tf2-game/sim/map-loader";
-import { BaseProjectile } from "../../../../lib/tf2-game/sim/physics";
-import { AmmoPack, HealthKit, TFPowerup } from "../../../../lib/tf2-game/sim/pickups";
-import type { Player } from "../../../../lib/tf2-game/sim/player";
-import { gameModeForMap, registerAllSimModules } from "../../../../lib/tf2-game/sim/register-all";
-import { GR_STATE_RND_RUNNING, GR_STATE_TEAM_WIN } from "../../../../lib/tf2-game/sim/rules";
-import type { Weapon } from "../../../../lib/tf2-game/sim/weapon-api";
-import { Medigun, SniperRifle, StickybombLauncher } from "../../../../lib/tf2-game/sim/weapons";
-import { GameWorld } from "../../../../lib/tf2-game/sim/world";
-import { hashNumbers, rng, writeFixture } from "../../source-sim/traces/record";
-import { makeMap, type Mode } from "./maps";
+import { writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { NAV_HULL_TF, NavGenerator } from '../../../../lib/tf2-game/bots/nav/generate';
+import { clearNavCache, getBotManager, provideNavMesh } from '../../../../lib/tf2-game/bots/brain/manager';
+import { TFBotBrain } from '../../../../lib/tf2-game/bots/brain/tf-bot-brain';
+import { allObjects, builderOf, BS_PLACING } from '../../../../lib/tf2-game/sim/buildings';
+import { TF_COND } from '../../../../lib/tf2-game/sim/conditions';
+import { objectives, teamMayCapturePoint, type TriggerAreaCapture } from '../../../../lib/tf2-game/sim/entities';
+import type { Entity } from '../../../../lib/tf2-game/sim/entity';
+import { loadMap } from '../../../../lib/tf2-game/sim/map-loader';
+import { BaseProjectile } from '../../../../lib/tf2-game/sim/physics';
+import { AmmoPack, HealthKit, TFPowerup } from '../../../../lib/tf2-game/sim/pickups';
+import type { Player } from '../../../../lib/tf2-game/sim/player';
+import { gameModeForMap, registerAllSimModules } from '../../../../lib/tf2-game/sim/register-all';
+import { GR_STATE_RND_RUNNING, GR_STATE_TEAM_WIN } from '../../../../lib/tf2-game/sim/rules';
+import type { Weapon } from '../../../../lib/tf2-game/sim/weapon-api';
+import { Medigun, SniperRifle, StickybombLauncher } from '../../../../lib/tf2-game/sim/weapons';
+import { GameWorld } from '../../../../lib/tf2-game/sim/world';
+import { hashNumbers, rng, writeFixture } from '../../source-sim/traces/record';
+import { makeMap, type Mode } from './maps';
 
 const out = process.argv[2]!;
 const RUNS = Number(process.env.RUNS ?? 4);
 const TICKS = Number(process.env.TICKS ?? 600);
-const MODES: Mode[] = ["ctf", "cp", "pl", "koth"];
-const LEVELS = ["easy", "normal", "hard", "expert"] as const;
-const GAMES = ["none", "ctf", "cp", "cp_ad", "koth", "pl", "arena"];
+const MODES: Mode[] = ['ctf', 'cp', 'pl', 'koth'];
+const LEVELS = ['easy', 'normal', 'hard', 'expert'] as const;
+const GAMES = ['none', 'ctf', 'cp', 'cp_ad', 'koth', 'pl', 'arena'];
 
 type View = Map<string, unknown>;
 interface Vec {
@@ -59,8 +59,8 @@ function gun(w: Weapon | null) {
 function look(world: GameWorld): View {
   const v: View = new Map();
   const rules = world.rules;
-  v.set("time", [world.curtime, world.tickCount]);
-  v.set("round", [+(rules.state === GR_STATE_RND_RUNNING), rules.state === GR_STATE_TEAM_WIN ? rules.winningTeam : -1]);
+  v.set('time', [world.curtime, world.tickCount]);
+  v.set('round', [+(rules.state === GR_STATE_RND_RUNNING), rules.state === GR_STATE_TEAM_WIN ? rules.winningTeam : -1]);
   const has = (p: Player, cond: number) => +p.cond.has(cond);
   const things: number[][] = [];
   const shots: number[][] = [];
@@ -114,7 +114,7 @@ function look(world: GameWorld): View {
       );
       const sticky = p.weapons[1];
       if (sticky instanceof StickybombLauncher) {
-        if (sticky.pipebombs.some((bomb) => bomb.removed)) throw new Error("a bomb that is gone");
+        if (sticky.pipebombs.some((bomb) => bomb.removed)) throw new Error('a bomb that is gone');
         v.set(
           `s${p.id}`,
           sticky.pipebombs.flatMap((bomb) => xyz(bomb.origin)),
@@ -138,7 +138,7 @@ function look(world: GameWorld): View {
   const buildings = allObjects(world).filter((o) => !o.removed);
   for (const o of buildings) things.push([o.id, o.serial, ...xyz(o.origin)]);
   v.set(
-    "buildings",
+    'buildings',
     buildings.map((o) => [
       o.id,
       o.serial,
@@ -156,8 +156,8 @@ function look(world: GameWorld): View {
       o.level,
     ]),
   );
-  v.set("shots", shots);
-  v.set("pickups", pickups);
+  v.set('shots', shots);
+  v.set('pickups', pickups);
 
   const all = objectives(world);
   const may = (index: number) => [+teamMayCapturePoint(world, 2, index), +teamMayCapturePoint(world, 3, index)];
@@ -173,10 +173,10 @@ function look(world: GameWorld): View {
     ...may(p.pointIndex),
   ];
   const zero = () => ({ x: 0, y: 0, z: 0 });
-  v.set("game", GAMES.indexOf(all.gameType || "none"));
-  v.set("points", all.points.filter((p) => !p.removed).map(point));
+  v.set('game', GAMES.indexOf(all.gameType || 'none'));
+  v.set('points', all.points.filter((p) => !p.removed).map(point));
   v.set(
-    "areas",
+    'areas',
     all.areas
       .filter((a) => !a.removed)
       .map((a: TriggerAreaCapture) => [
@@ -193,7 +193,7 @@ function look(world: GameWorld): View {
       ]),
   );
   v.set(
-    "flags",
+    'flags',
     all.flags
       .filter((f) => !f.removed && !f.disabled)
       .map((f) => [
@@ -206,7 +206,7 @@ function look(world: GameWorld): View {
       ]),
   );
   v.set(
-    "zones",
+    'zones',
     all.zones
       .filter((z) => !z.removed && !z.disabled)
       .map((z) => {
@@ -217,7 +217,7 @@ function look(world: GameWorld): View {
   const carts = all.watchers.filter((w) => !w.removed && !w.isDisabled() && w.train && !w.train.removed);
   for (const w of carts) things.push([w.train!.id, w.train!.serial, ...xyz(w.train!.origin)]);
   v.set(
-    "carts",
+    'carts',
     carts.map((w) => [
       w.train!.id,
       w.train!.serial,
@@ -228,7 +228,7 @@ function look(world: GameWorld): View {
       ...w.cpLinks.flatMap((l) => [l.cp.ownerTeam, l.cp.pointIndex, ...xyz(l.cp.origin)]),
     ]),
   );
-  v.set("things", things);
+  v.set('things', things);
   const map = world.brushes!;
   const { contents } = map.captureModelState();
   for (let i = 1; i < map.modelCount; i++) {
@@ -246,7 +246,7 @@ function changes(before: View, now: View) {
   for (const [key, value] of now) {
     const old = before.get(key);
     if (JSON.stringify(old) === JSON.stringify(value) && before.has(key)) continue;
-    if (Array.isArray(old) && Array.isArray(value) && old.length === value.length && typeof value[0] === "number") {
+    if (Array.isArray(old) && Array.isArray(value) && old.length === value.length && typeof value[0] === 'number') {
       const parts = value.flatMap((v, i) => (Object.is(old[i], v) || old[i] === v ? [] : [i, v]));
       if (parts.length < value.length) {
         all[`~${key}`] = parts;
@@ -262,7 +262,7 @@ function changes(before: View, now: View) {
 function rounded(world: GameWorld, f: () => void) {
   const undo: (() => void)[] = [];
   const round = (v: Vec, by: number) => {
-    for (const k of ["x", "y", "z"] as const) {
+    for (const k of ['x', 'y', 'z'] as const) {
       const [old, now] = [v[k], Math.round(v[k] * by) / by];
       v[k] = now;
       undo.push(() => v[k] === now && (v[k] = old));
@@ -303,7 +303,7 @@ function run(seed: number) {
       rules: { waitingForPlayersTime: 0, preroundTime: 1, instantRespawn: seed % 2 === 0, respawnWaveTime: 4 },
     },
   });
-  const game = gameModeForMap(world, name, mode as "ctf");
+  const game = gameModeForMap(world, name, mode as 'ctf');
   if (game) world.setMode(game);
   if (mesh) provideNavMesh(world, mesh);
   const mgr = getBotManager(world);
@@ -381,7 +381,7 @@ function run(seed: number) {
           cmd.viewAngles.y,
         );
         for (const e of world.events.slice(heard))
-          if (e.type === "voice" && e.player === player.id) said.push(player.id, e.line);
+          if (e.type === 'voice' && e.player === player.id) said.push(player.id, e.line);
         labels.set(brain.stats.goalLabel, (labels.get(brain.stats.goalLabel) ?? 0) + 1);
         world.queueCommand(player.id, {
           ...cmd,
@@ -414,16 +414,16 @@ function run(seed: number) {
         (b) =>
           `${b.player.playerClass}/${b.player.team}:${b.player.stats.kills}/${b.player.stats.deaths}/${b.brain.stats.shots}`,
       )
-      .join(" ");
+      .join(' ');
     console.error(
       seed,
       mode,
       Object.fromEntries(labels),
       Object.fromEntries(done),
       kills,
-      "mesh after",
+      'mesh after',
       mgr.navGenTicks,
-      "buildings",
+      'buildings',
       allObjects(world).length,
     );
   }

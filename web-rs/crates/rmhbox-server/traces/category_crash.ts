@@ -13,8 +13,7 @@ function answer(g: Game, letter: string) {
 }
 
 async function play(g: Game, players: string[]) {
-  const last = (type: string) =>
-    [...g.all].reverse().find((s) => s.data?.type === type || s.action === type)?.data;
+  const last = (type: string) => [...g.all].reverse().find((s) => s.data?.type === type || s.action === type)?.data;
   let turns = 0;
   while (!g.finished() && turns++ < 400) {
     const start = last('CC_ROUND_START');
@@ -39,18 +38,42 @@ async function play(g: Game, players: string[]) {
       const roll = g.pick(['SAVE_ANSWERS', 'SAVE_ANSWERS', 'SUBMIT_ANSWERS', 'bad', 'wait', 'wait']);
       if (roll === 'wait') await g.wait(g.pick([1000, 7000, 30_000]));
       else if (roll === 'bad')
-        await g.input(user, g.pick(['SAVE_ANSWERS', 'SUBMIT_ANSWERS', 'NOPE', 'VOTE_ANSWER']), g.pick([{}, null, { answers: ['x'.repeat(51)] }, { answers: [1, 2, 3, 4, 5] }, { answers: [] }]));
+        await g.input(
+          user,
+          g.pick(['SAVE_ANSWERS', 'SUBMIT_ANSWERS', 'NOPE', 'VOTE_ANSWER']),
+          g.pick([{}, null, { answers: ['x'.repeat(51)] }, { answers: [1, 2, 3, 4, 5] }, { answers: [] }]),
+        );
       else await g.input(user, roll, { answers });
     } else if (phase === 'PEER_REVIEW') {
       const sets = review.anonymizedAnswers;
       const target = g.chance(0.1) ? g.pick(['nobody', ...players]) : g.pick(sets as any[]).anonymousLabel;
       const index = g.chance(0.85) ? g.handler.state.currentVotingCategoryIndex : g.pick([0, 1, 4, 6, 7, -1]);
-      const action = g.pick(['VOTE_ANSWER', 'VOTE_ANSWER', 'VOTE_ANSWER', 'CRASH_ANSWER', 'CRASH_ANSWER', 'UNCRASH_ANSWER', 'ADVANCE_VOTING', 'SUBMIT_ANSWERS', 'wait']);
+      const action = g.pick([
+        'VOTE_ANSWER',
+        'VOTE_ANSWER',
+        'VOTE_ANSWER',
+        'CRASH_ANSWER',
+        'CRASH_ANSWER',
+        'UNCRASH_ANSWER',
+        'ADVANCE_VOTING',
+        'SUBMIT_ANSWERS',
+        'wait',
+      ]);
       if (action === 'wait') await g.wait(g.pick([2000, 11_000, 30_000]));
       else if (action === 'ADVANCE_VOTING')
         await g.input(g.chance(0.6) ? players[0] : user, action, g.pick([null, { categoryIndex: index }, {}]));
-      else if (g.chance(0.05)) await g.input(user, action, g.pick([{}, null, { targetUserId: '', categoryIndex: 0 }, { targetUserId: target, categoryIndex: 0.5 }]));
-      else await g.input(user, action, { targetUserId: target, categoryIndex: index, vote: g.pick(['crash', 'crash', 'safe', 'safe', 'maybe']) });
+      else if (g.chance(0.05))
+        await g.input(
+          user,
+          action,
+          g.pick([{}, null, { targetUserId: '', categoryIndex: 0 }, { targetUserId: target, categoryIndex: 0.5 }]),
+        );
+      else
+        await g.input(user, action, {
+          targetUserId: target,
+          categoryIndex: index,
+          vote: g.pick(['crash', 'crash', 'safe', 'safe', 'maybe']),
+        });
     } else {
       await g.wait(g.pick([500, 3000, 9000]));
     }

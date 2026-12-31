@@ -1,11 +1,11 @@
 /** What the comparisons share: a HUD on a screen with some of the game's words, and a screen as both sides say it. */
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import type { FlowScene } from "@/lib/tf2-game/client/flow/flow-scene";
-import type { Common } from "@/lib/tf2-game/client/flow/fill";
-import { COND_ENVS, type CondEnvName } from "@/lib/tf2-hud/scheme/cond";
-import { parseScheme, type Scheme } from "@/lib/tf2-hud/scheme/scheme";
-import { base, dice } from "../../tf2-hud/compare/base";
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { FlowScene } from '@/lib/tf2-game/client/flow/flow-scene';
+import type { Common } from '@/lib/tf2-game/client/flow/fill';
+import { COND_ENVS, type CondEnvName } from '@/lib/tf2-hud/scheme/cond';
+import { parseScheme, type Scheme } from '@/lib/tf2-hud/scheme/scheme';
+import { base, dice } from '../../tf2-hud/compare/base';
 
 export { dice };
 export type Dice = ReturnType<typeof dice>;
@@ -25,47 +25,27 @@ export interface Ask {
   own?: Record<string, string>;
 }
 
-const FLOW = join(import.meta.dirname, "../../../../lib/tf2-game/client/flow");
+const FLOW = join(import.meta.dirname, '../../../../lib/tf2-game/client/flow');
 const code = readdirSync(FLOW)
-  .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
-  .map((name) => readFileSync(join(FLOW, name), "utf8"))
-  .join("\n");
+  .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+  .map((name) => readFileSync(join(FLOW, name), 'utf8'))
+  .join('\n');
 /** Every token that the screens' code asks for with its English. */
-const TOKENS = [
-  ...new Set(
-    [...code.matchAll(/'([A-Z][A-Za-z0-9]*_?\w*)',\s*['"`]/g)].map((m) =>
-      m[1]!.toLowerCase(),
-    ),
-  ),
-];
-const CLASSES = [
-  "Scout",
-  "Soldier",
-  "Pyro",
-  "Demoman",
-  "HWGuy",
-  "Engineer",
-  "Medic",
-  "Sniper",
-  "Spy",
-];
-TOKENS.push(
-  ...CLASSES.map((c) => `tf_class_name_${c.toLowerCase()}`),
-  "classbeingequipped",
-  "backpacktitle",
-);
+const TOKENS = [...new Set([...code.matchAll(/'([A-Z][A-Za-z0-9]*_?\w*)',\s*['"`]/g)].map((m) => m[1]!.toLowerCase()))];
+const CLASSES = ['Scout', 'Soldier', 'Pyro', 'Demoman', 'HWGuy', 'Engineer', 'Medic', 'Sniper', 'Spy'];
+TOKENS.push(...CLASSES.map((c) => `tf_class_name_${c.toLowerCase()}`), 'classbeingequipped', 'backpacktitle');
 const SAID = [
-  "Wort",
-  "Un mot très long pour un bouton de menu",
-  "&Los",
-  "%s1 von %s2",
-  "#Backpack_Title",
-  "слово",
-  "x",
+  'Wort',
+  'Un mot très long pour un bouton de menu',
+  '&Los',
+  '%s1 von %s2',
+  '#Backpack_Title',
+  'слово',
+  'x',
   '"q"',
-  "50%",
-  "zwei\\nZeilen",
-  "日本語の言葉",
+  '50%',
+  'zwei\\nZeilen',
+  '日本語の言葉',
 ];
 
 const SCREENS: [number, number][] = [
@@ -79,17 +59,17 @@ const SCREENS: [number, number][] = [
   [801, 603],
 ];
 const KEYS = [
-  "wide",
-  "tall",
-  "xpos",
-  "ypos",
-  "font",
-  "image",
-  "visible",
-  "fgcolor_override",
-  "command",
-  "item_ypos",
-  "textinsetx",
+  'wide',
+  'tall',
+  'xpos',
+  'ypos',
+  'font',
+  'image',
+  'visible',
+  'fgcolor_override',
+  'command',
+  'item_ypos',
+  'textinsetx',
 ];
 
 /** What only the site's own copy has: the scheme under that of the engine's dialogs. */
@@ -100,42 +80,26 @@ const UNDER = `"Scheme" {
   "Borders" { "FrameBorder" { "inset" "0 0 1 1" "Left" { "1" { "color" "Odd" "offset" "0 1" } } } }
 }`;
 
-export function askFor(
-  d: Dice,
-  files: readonly string[],
-  more: Record<string, string> = {},
-): Ask {
+export function askFor(d: Dice, files: readonly string[], more: Record<string, string> = {}): Ask {
   const words: [string, string][] = [];
   const own = d.next() < 0.4;
-  if (own)
-    for (let i = d.upTo(40); i > 0; i--)
-      words.push([d.pick(TOKENS), `${d.pick(SAID)} ${i}`]);
-  for (const [token, says] of Object.entries(more))
-    if (d.next() < 0.5) words.push([token, says]);
-  const swap: Ask["swap"] = [];
+  if (own) for (let i = d.upTo(40); i > 0; i--) words.push([d.pick(TOKENS), `${d.pick(SAID)} ${i}`]);
+  for (const [token, says] of Object.entries(more)) if (d.next() < 0.5) words.push([token, says]);
+  const swap: Ask['swap'] = [];
   const odd = d.next() < 0.3;
   if (odd)
     for (let i = 1 + d.upTo(3); i > 0; i--) {
       const key = d.pick(KEYS);
-      swap.push([
-        d.pick(files),
-        `"${key}"`,
-        d.next() < 0.7 ? `"${key}x"` : `"${d.pick(KEYS)}"`,
-      ]);
+      swap.push([d.pick(files), `"${key}"`, d.next() < 0.7 ? `"${key}x"` : `"${d.pick(KEYS)}"`]);
     }
   const under = d.next() < 0.2;
   return {
-    ...(under ? { own: { "resource/sourceschemebase.res": UNDER } } : {}),
+    ...(under ? { own: { 'resource/sourceschemebase.res': UNDER } } : {}),
     screen: d.pick(SCREENS),
-    env:
-      d.next() < 0.8
-        ? "windows"
-        : d.pick(Object.keys(COND_ENVS) as CondEnvName[]),
+    env: d.next() < 0.8 ? 'windows' : d.pick(Object.keys(COND_ENVS) as CondEnvName[]),
     minmode: d.next() < 0.1,
     hover: null,
-    words: Object.fromEntries(
-      words.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-    ),
+    words: Object.fromEntries(words.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
     gone: d.next() < 0.05 ? [d.pick(files)] : [],
     swap,
   };
@@ -156,11 +120,8 @@ function reader(ask: Ask) {
   const swapped = new Map<string, string | undefined>();
   read = (path) => {
     if (!swapped.has(path)) {
-      let text = ask.gone.includes(path)
-        ? undefined
-        : (ask.own?.[path] ?? file(path));
-      for (const [of, from, to] of ask.swap)
-        if (of === path) text = text?.replaceAll(from, to);
+      let text = ask.gone.includes(path) ? undefined : (ask.own?.[path] ?? file(path));
+      for (const [of, from, to] of ask.swap) if (of === path) text = text?.replaceAll(from, to);
       swapped.set(path, text);
     }
     return swapped.get(path);
@@ -171,14 +132,7 @@ function reader(ask: Ask) {
 
 export function common(ask: Ask): Common {
   let scheme = schemes.get(ask.env);
-  if (!scheme)
-    schemes.set(
-      ask.env,
-      (scheme = parseScheme(
-        file("resource/clientscheme.res")!,
-        COND_ENVS[ask.env],
-      )),
-    );
+  if (!scheme) schemes.set(ask.env, (scheme = parseScheme(file('resource/clientscheme.res')!, COND_ENVS[ask.env])));
   return {
     source: {
       readText: reader(ask),
@@ -196,7 +150,7 @@ export function common(ask: Ask): Common {
 export function said(ask: Ask, made: FlowScene) {
   const read = reader(ask);
   const bytes = (path: string, at: number) => {
-    const text = read(path) ?? "";
+    const text = read(path) ?? '';
     return Buffer.byteLength(text.slice(0, at)) + Math.max(0, at - text.length);
   };
   const { scene, targets } = made;
@@ -205,7 +159,7 @@ export function said(ask: Ask, made: FlowScene) {
       ...scene,
       nodes: scene.nodes.map(({ source, ...n }) => ({
         ...n,
-        ...(n.file.includes("/_rmh_")
+        ...(n.file.includes('/_rmh_')
           ? {}
           : {
               source: {
@@ -213,24 +167,20 @@ export function said(ask: Ask, made: FlowScene) {
                 end: bytes(n.file, source.end),
               },
             }),
-        ops: n.ops.map((op) =>
-          op.t === "image" ? { ...op, native: op.native || undefined } : op,
-        ),
+        ops: n.ops.map((op) => (op.t === 'image' ? { ...op, native: op.native || undefined } : op)),
       })),
     },
-    targets: targets.map(
-      ({ id, file, name, rect, label, action, checked, expanded, minor }) => ({
-        id,
-        file,
-        name,
-        rect,
-        label,
-        action,
-        checked: checked ?? null,
-        expanded: expanded ?? null,
-        minor: !!minor,
-      }),
-    ),
+    targets: targets.map(({ id, file, name, rect, label, action, checked, expanded, minor }) => ({
+      id,
+      file,
+      name,
+      rect,
+      label,
+      action,
+      checked: checked ?? null,
+      expanded: expanded ?? null,
+      minor: !!minor,
+    })),
     shows: made.shows ?? {},
     scroll: made.scroll ?? null,
   };

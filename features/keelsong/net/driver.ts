@@ -27,7 +27,11 @@ export class SoloDriver implements Driver {
   readonly world: World;
   private debt = 0;
 
-  constructor(name: string, private readonly sink: DriverSink, seed = Math.floor(Math.random() * 1e9)) {
+  constructor(
+    name: string,
+    private readonly sink: DriverSink,
+    seed = Math.floor(Math.random() * 1e9),
+  ) {
     this.world = new World(seed);
     this.world.join(this.id, name);
     sink.snapshot(this.world.snapshot());

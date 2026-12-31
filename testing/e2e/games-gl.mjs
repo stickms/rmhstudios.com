@@ -22,11 +22,30 @@ const target = join(process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target'), '
 const work = mkdtempSync(join(tmpdir(), 'games-gl-'));
 if (args.out) mkdirSync(args.out, { recursive: true });
 const run = (command, with_) =>
-  execFileSync(command, with_, { cwd: WORKSPACE, env: { ...process.env, CARGO_TARGET_DIR: target }, stdio: ['ignore', 'ignore', 'inherit'] });
-run('cargo', ['build', '--locked', '--quiet', '-p', 'gl-proof', '--target', 'wasm32-unknown-unknown', '--profile', 'browser-quick']);
+  execFileSync(command, with_, {
+    cwd: WORKSPACE,
+    env: { ...process.env, CARGO_TARGET_DIR: target },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+run('cargo', [
+  'build',
+  '--locked',
+  '--quiet',
+  '-p',
+  'gl-proof',
+  '--target',
+  'wasm32-unknown-unknown',
+  '--profile',
+  'browser-quick',
+]);
 const built = join(target, 'wasm32-unknown-unknown/browser-quick/gl_proof.wasm');
 run('wasm-bindgen', ['--target', 'web', '--no-typescript', '--out-dir', work, '--out-name', 'proof', built]);
-await bundle({ entryPoints: [join(ROOT, 'testing/e2e/games-gl.three.js')], bundle: true, format: 'esm', outfile: join(work, 'three.js') });
+await bundle({
+  entryPoints: [join(ROOT, 'testing/e2e/games-gl.three.js')],
+  bundle: true,
+  format: 'esm',
+  outfile: join(work, 'three.js'),
+});
 
 const page = (body) => `<!doctype html><html lang="en"><body style="margin:0"><div id="play"></div>${body}`;
 const site = createServer((request, response) => {
@@ -34,10 +53,14 @@ const site = createServer((request, response) => {
   const send = (type, content) => response.writeHead(200, { 'content-type': type }).end(content);
   if (['/proof.js', '/three.js'].includes(url)) return send('text/javascript', readFileSync(join(work, url)));
   if (url === '/proof_bg.wasm') return send('application/wasm', readFileSync(join(work, url)));
-  if (/^\/kowloon\/fighter\/\w+\.glb$/.test(url)) return send('model/gltf-binary', readFileSync(join(ROOT, 'public', url)));
+  if (/^\/kowloon\/fighter\/\w+\.glb$/.test(url))
+    return send('model/gltf-binary', readFileSync(join(ROOT, 'public', url)));
   if (url === '/rust')
-    return send('text/html', page(`<script type="application/json" id="play-seed">{"user":null,"title":null,"hub":null}</script>
-      <script type="module">import start from '/proof.js'; await start();</script>`));
+    return send(
+      'text/html',
+      page(`<script type="application/json" id="play-seed">{"user":null,"title":null,"hub":null}</script>
+      <script type="module">import start from '/proof.js'; await start();</script>`),
+    );
   if (url === '/three') return send('text/html', page('<script type="module" src="/three.js"></script>'));
   return response.writeHead(204).end();
 });
@@ -102,7 +125,10 @@ try {
       }
       return { mean: (sum / a.length / 3) * 4, share: far / (a.length / 4), dark };
     }, pictures);
-    holds(`${name}: ${off.mean.toFixed(2)} of 255 off, ${(off.share * 100).toFixed(2)}% of the pixels more than 12`, !off.dark && off.mean <= mean && off.share <= share);
+    holds(
+      `${name}: ${off.mean.toFixed(2)} of 255 off, ${(off.share * 100).toFixed(2)}% of the pixels more than 12`,
+      !off.dark && off.mean <= mean && off.share <= share,
+    );
   }
   if (!args.scene) {
     await rust.goto(`${at}/rust?scene=materials`);

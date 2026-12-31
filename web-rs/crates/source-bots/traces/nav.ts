@@ -2,18 +2,18 @@
  * Records the TypeScript's navigation meshes, their files, paths over them and players that walk those, for
  * `tests/nav_traces.rs`: `web-rs/crates/source-bots/traces/run.sh nav`. `RUNS=20` makes more maps than are kept.
  */
-import { writeFileSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { loadMap } from "../../../../lib/tf2-game/sim/map-loader";
-import { NavGenerator, NAV_HULL_CS, NAV_HULL_TF, type NavGenStats } from "../../../../lib/tf2-game/bots/nav/generate";
-import { NavMesh } from "../../../../lib/tf2-game/bots/nav/nav-mesh";
-import { decodeNavMesh, encodeNavMesh } from "../../../../lib/tf2-game/bots/nav/serialize";
-import { NavBlockState, NavPath, NavPathfinder } from "../../../../lib/tf2-game/bots/path";
-import type { GameWorld } from "../../../../lib/tf2-game/sim/world";
-import { hashNumbers, hashString, rng, writeFixture } from "../../source-sim/traces/record";
-import { makeMap, type Mode } from "./maps";
+import { writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { loadMap } from '../../../../lib/tf2-game/sim/map-loader';
+import { NavGenerator, NAV_HULL_CS, NAV_HULL_TF, type NavGenStats } from '../../../../lib/tf2-game/bots/nav/generate';
+import { NavMesh } from '../../../../lib/tf2-game/bots/nav/nav-mesh';
+import { decodeNavMesh, encodeNavMesh } from '../../../../lib/tf2-game/bots/nav/serialize';
+import { NavBlockState, NavPath, NavPathfinder } from '../../../../lib/tf2-game/bots/path';
+import type { GameWorld } from '../../../../lib/tf2-game/sim/world';
+import { hashNumbers, hashString, rng, writeFixture } from '../../source-sim/traces/record';
+import { makeMap, type Mode } from './maps';
 
-const MODES: Mode[] = ["ctf", "cp", "pl", "koth"];
+const MODES: Mode[] = ['ctf', 'cp', 'pl', 'koth'];
 const stats = (s: NavGenStats) => [
   s.seeds,
   s.seedsFailed,

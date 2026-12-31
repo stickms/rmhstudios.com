@@ -2,8 +2,19 @@
  * The listen server and its clock. The match in it is made up and does the same in both languages; timers fire late, the
  * match loads slowly or not at all, stands still, runs faster, breaks, moves to another map and is written down.
  */
-import { ListenServer, type FromListenServer, type ListenHostOptions, type ToListenServer } from '@/lib/tf2-game/client/net/listen-server';
-import type { MatchCommand, MatchHost, OutgoingPacket, PlayerInfo, RoomSummary } from '@/lib/tf2-game/server/match-host';
+import {
+  ListenServer,
+  type FromListenServer,
+  type ListenHostOptions,
+  type ToListenServer,
+} from '@/lib/tf2-game/client/net/listen-server';
+import type {
+  MatchCommand,
+  MatchHost,
+  OutgoingPacket,
+  PlayerInfo,
+  RoomSummary,
+} from '@/lib/tf2-game/server/match-host';
 import { b64, dice, settle, type Dice } from './base';
 import { command } from './peers';
 
@@ -14,7 +25,11 @@ class Game implements MatchHost {
   private out: OutgoingPacket[] = [];
   private map = 'ctf_2fort';
   private readonly ids: number[] = [];
-  constructor(private at: number, private readonly say: (...what: Json[]) => void, private readonly level: () => Promise<boolean>) {}
+  constructor(
+    private at: number,
+    private readonly say: (...what: Json[]) => void,
+    private readonly level: () => Promise<boolean>,
+  ) {}
   addPlayer(id: number, info: PlayerInfo): void {
     this.say('add', id, info.name, info.spectate === true);
     if (!this.ids.includes(id)) this.ids.push(id);
@@ -53,7 +68,14 @@ class Game implements MatchHost {
     return false;
   }
   summary(): RoomSummary {
-    return { map: this.map, mode: 'ctf', tick: this.at, players: [], teamScores: [0, 0], round: { state: `round ${Math.floor(this.at / 90)}`, timeLeft: null } };
+    return {
+      map: this.map,
+      mode: 'ctf',
+      tick: this.at,
+      players: [],
+      teamScores: [0, 0],
+      round: { state: `round ${Math.floor(this.at / 90)}`, timeLeft: null },
+    };
   }
   dispose(): void {}
 }
@@ -97,7 +119,14 @@ async function one(d: Dice, long: boolean): Promise<{ ask: Json; got: Json }> {
             if (fails) fail(new Error('no such map'));
             else
               done(
-                (game = new Game(start, say, () => new Promise((there) => later.push({ at: now + d.ms(1, 300), what: ['level'], run: () => there(true) })))),
+                (game = new Game(
+                  start,
+                  say,
+                  () =>
+                    new Promise((there) =>
+                      later.push({ at: now + d.ms(1, 300), what: ['level'], run: () => there(true) }),
+                    ),
+                )),
               );
           },
         }),
@@ -106,7 +135,12 @@ async function one(d: Dice, long: boolean): Promise<{ ask: Json; got: Json }> {
       if (m.t === 'joined') say('joined', m.info);
       if (m.t === 'snapshot' || m.t === 'events') say(m.t, b64(m.data));
       if (m.t === 'summary') say('summary', m.summary.map, m.summary.tick);
-      if (m.t === 'peer-frame') say('peers', m.tick, m.packets.map((p) => [p.to === 'all' ? 0 : p.to, p.reliable, b64(p.data)]));
+      if (m.t === 'peer-frame')
+        say(
+          'peers',
+          m.tick,
+          m.packets.map((p) => [p.to === 'all' ? 0 : p.to, p.reliable, b64(p.data)]),
+        );
       if (m.t === 'upkeep') say('upkeep');
       if (m.t === 'checkpoint') say('checkpoint', m.tick);
       if (m.t === 'closed') say('closed', m.reason, m.message);
@@ -116,7 +150,11 @@ async function one(d: Dice, long: boolean): Promise<{ ask: Json; got: Json }> {
         say('write');
         const tick = d.odds(0.8) ? d.upTo(1000) : null;
         return new Promise((done) =>
-          later.push({ at: now + d.ms(1, 400), what: ['written', tick], run: () => done(tick === null ? null : { data: new ArrayBuffer(3), tick }) }),
+          later.push({
+            at: now + d.ms(1, 400),
+            what: ['written', tick],
+            run: () => done(tick === null ? null : { data: new ArrayBuffer(3), tick }),
+          }),
         );
       },
       now: () => now,
@@ -139,7 +177,16 @@ async function one(d: Dice, long: boolean): Promise<{ ask: Json; got: Json }> {
   const tell = (m: ToListenServer, ...what: Json[]) => act([m.t, ...what], () => server.handle(m));
   const id = () => 1 + d.upTo(4);
   const end = now + (long ? d.pick([2000, 8000]) : 700);
-  const opts = { matchId: 'ABC234', map: 'ctf_2fort', mode: 'ctf', name: 'Mine', maxPlayers: 8, botCount: 0, botDifficulty: 'easy', seed: 1 } as const;
+  const opts = {
+    matchId: 'ABC234',
+    map: 'ctf_2fort',
+    mode: 'ctf',
+    name: 'Mine',
+    maxPlayers: 8,
+    botCount: 0,
+    botDifficulty: 'easy',
+    seed: 1,
+  } as const;
   const ahead = () => (later.push({ at: now + d.ms(5, 200), what: ['act'], run: () => {} }), 0);
   await act(['start', { opts, local: local ?? null, beats: host.p2p ?? null, restored: !!host.restore }], () =>
     server.handle({ t: 'start', opts, playerName: 'Ada', host, localPlayerId: local }),
@@ -188,7 +235,11 @@ async function one(d: Dice, long: boolean): Promise<{ ask: Json; got: Json }> {
       await act(['timescale', scale], () => server.matchRunner.setTimescale(scale));
     } else if (kind === 9) {
       const [playerId, name] = [id(), 'Bob'];
-      await tell({ t: 'peer-add', playerId, info: { name, ...(playerId === 2 ? { spectate: true } : {}) } }, playerId, name);
+      await tell(
+        { t: 'peer-add', playerId, info: { name, ...(playerId === 2 ? { spectate: true } : {}) } },
+        playerId,
+        name,
+      );
     } else if (kind === 10) {
       const playerId = id();
       await tell({ t: 'peer-remove', playerId }, playerId);

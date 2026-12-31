@@ -88,6 +88,11 @@ const DESCRIPTIONS: Readonly<Record<string, (t: Translate) => string>> = {
     t('seo:game-description-nightrail', {
       defaultValue: 'An on-rails trick racer. Your courier train never slows: drift, land tricks, deliver.',
     }),
+  'industrial-messiah': (t) =>
+    t('seo:game-description-industrial-messiah', {
+      defaultValue:
+        'Industrialize paradise, alone or with up to eight. Gather manna, build the factory, ride the serpents.',
+    }),
   keelsong: (t) =>
     t('seo:game-description-keelsong', {
       defaultValue: 'Co-op survival on a dried-up sea floor. Cut singing salt, fly mothwings and outrun the keelback.',

@@ -22,7 +22,10 @@ function skeleton(d: Dice, most: number) {
   all.forEach((bone, i) => (i && d.odds(0.8) ? all[d.upTo(i)]! : root).add(bone));
   const bones: Bone[] = [];
   root.traverse((o) => void ((o as Bone).isBone && bones.push(o as Bone)));
-  const list: Joint[] = bones.map((bone) => ({ name: bone.name, parent: bones.indexOf(bone.parent as Bone) < 0 ? null : bones.indexOf(bone.parent as Bone) }));
+  const list: Joint[] = bones.map((bone) => ({
+    name: bone.name,
+    parent: bones.indexOf(bone.parent as Bone) < 0 ? null : bones.indexOf(bone.parent as Bone),
+  }));
   return { root, bones, list };
 }
 
@@ -46,17 +49,19 @@ function swinging(d: Dice): Case {
     (under === null ? root : bones[under]!).add(bone);
     return under;
   });
-  const specs: JiggleSpec[] = bones.filter(() => d.odds(0.7)).map((bone) => ({
-    bone: d.odds(0.05) ? 'gone' : bone.name,
-    length: d.odds(0.05) ? 0 : d.range(0.05, 3),
-    yawStiffness: d.range(0, 400),
-    yawDamping: d.range(0, 10),
-    pitchStiffness: d.range(0, 400),
-    pitchDamping: d.range(0, 10),
-    alongStiffness: d.range(0, 400),
-    alongDamping: d.range(0, 10),
-    angleLimit: d.odds(0.5) ? 0 : d.range(0.05, 1),
-  }));
+  const specs: JiggleSpec[] = bones
+    .filter(() => d.odds(0.7))
+    .map((bone) => ({
+      bone: d.odds(0.05) ? 'gone' : bone.name,
+      length: d.odds(0.05) ? 0 : d.range(0.05, 3),
+      yawStiffness: d.range(0, 400),
+      yawDamping: d.range(0, 10),
+      pitchStiffness: d.range(0, 400),
+      pitchDamping: d.range(0, 10),
+      alongStiffness: d.range(0, 400),
+      alongDamping: d.range(0, 10),
+      angleLimit: d.odds(0.5) ? 0 : d.range(0.05, 1),
+    }));
   const local = bones.map((b) => [b.position.toArray(), b.quaternion.toArray(), b.scale.toArray()]);
   const jiggle = setupJiggle(root, specs);
   const frames: unknown[] = [];
@@ -85,7 +90,12 @@ function merging(d: Dice): Case {
   const ask = { own: own.list, body: body.list };
   if (own.bones.length) {
     const mesh = new SkinnedMesh(new BufferGeometry());
-    mesh.bind(new Skeleton(own.bones, own.bones.map(() => new Matrix4())));
+    mesh.bind(
+      new Skeleton(
+        own.bones,
+        own.bones.map(() => new Matrix4()),
+      ),
+    );
     own.root.add(mesh);
     const merged = boneMerge(own.root, body.root);
     if (merged) {
@@ -95,7 +105,10 @@ function merging(d: Dice): Case {
       };
       return {
         ask,
-        got: { joints: mesh.skeleton.bones.map(place), moved: merged.moved.map((bone) => [own.bones.indexOf(bone), place(bone.parent!)]) },
+        got: {
+          joints: mesh.skeleton.bones.map(place),
+          moved: merged.moved.map((bone) => [own.bones.indexOf(bone), place(bone.parent!)]),
+        },
       };
     }
   }

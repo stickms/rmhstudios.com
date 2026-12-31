@@ -101,7 +101,8 @@ export async function importZip(
   base: BaseIndex | undefined,
   limits: ImportLimits = DEFAULT_IMPORT_LIMITS,
 ): Promise<ImportResult> {
-  const bytesIn = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new Uint8Array(data as ArrayBufferLike);
+  const bytesIn =
+    data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new Uint8Array(data as ArrayBufferLike);
   // Read the central directory only; each entry is inflated on demand by `readLimited`.
   const declared = new Map<string, number>();
   try {

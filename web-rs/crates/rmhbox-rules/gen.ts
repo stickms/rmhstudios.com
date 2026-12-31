@@ -12,7 +12,10 @@ const str = (s: string) => JSON.stringify(s).replace(/\u2028|\u2029/g, '');
 const num = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 let out = '// Written by gen.ts from lib/rmhbox. Do not edit.\n\n';
 
-for (const [name, table] of [['c2s', C2S], ['s2c', S2C]] as const) {
+for (const [name, table] of [
+  ['c2s', C2S],
+  ['s2c', S2C],
+] as const) {
   out += `pub mod ${name} {\n`;
   for (const [k, v] of Object.entries(table)) out += `    pub const ${k}: &str = ${str(v)};\n`;
   out += '}\n\n';
@@ -31,7 +34,11 @@ for (const [k, v] of Object.entries(constants)) {
 out += '}\n\n';
 
 const value = (v: unknown) =>
-  typeof v === 'boolean' ? `Value::Bool(${v})` : typeof v === 'number' ? `Value::Num(${num(v)})` : `Value::Text(${str(String(v))})`;
+  typeof v === 'boolean'
+    ? `Value::Bool(${v})`
+    : typeof v === 'number'
+      ? `Value::Num(${num(v)})`
+      : `Value::Text(${str(String(v))})`;
 const opt = (n: number | undefined) => (n === undefined ? 'None' : `Some(${num(n)})`);
 const list = (l: string[]) => `&[${l.map(str).join(', ')}]`;
 

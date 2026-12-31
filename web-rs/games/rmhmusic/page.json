@@ -1,8 +1,21 @@
 {
-  "app": { "path": "/rmhmusic", "namespaces": ["c-rmhmusic", "c-ui", "music-history", "music-rhythms", "c-moderation", "my-reports", "bass-clef", "music-scales", "music-chords"] },
+  "app": {
+    "path": "/rmhmusic",
+    "namespaces": [
+      "c-rmhmusic",
+      "c-ui",
+      "music-history",
+      "music-rhythms",
+      "c-moderation",
+      "my-reports",
+      "bass-clef",
+      "music-scales",
+      "music-chords"
+    ]
+  },
   "members": true,
   "chunk": "js/files.ts",
-  "most": 450,
+  "most": 480,
   "pages": [
     { "path": "/rmhmusic" },
     { "path": "/rmhmusic/lesson/$lessonId", "noindex": "RMHMusic Lesson" },

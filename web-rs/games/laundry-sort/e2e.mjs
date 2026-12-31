@@ -88,7 +88,8 @@ export default {
     await page.goto(base + game.path);
     await started(page);
     // A tab strip: the arrows go round it, and the Tab key passes it by.
-    const on = () => page.evaluate(() => [document.activeElement.textContent, document.activeElement.ariaSelected].join());
+    const on = () =>
+      page.evaluate(() => [document.activeElement.textContent, document.activeElement.ariaSelected].join());
     const strip = page.getByRole('tablist').last().getByRole('tab');
     await strip.and(page.locator('[aria-selected=true]')).focus();
     const before = await on();

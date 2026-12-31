@@ -34,15 +34,15 @@ exports be real patches.
 
 The menu, the workshop and the lists (`web-rs/games/tf2-hub`), the editor and a HUD's own page
 (`web-rs/games/tf2-hud-editor`) and the loadout previewer (`web-rs/games/tf2-loadouts`) are also written in Rust
-([how](rust-games.md)). `web-rs/crates/tf2-hud` is `lib/tf2-hud` and answers as it does (`pnpm rs:compare tf2-hud
-<area>`); `web-rs/crates/tf2-loadout` is `lib/tf2-loadout`. Both versions keep drafts, preferences and loadouts in the
-same places in the browser, and either opens what the other wrote. **A change to a rule goes into both**, and the
-comparison says so when it did not. The editor's address is React's until its Live mode has a game in Rust to run
-(`waits` in its `page.json`).
+([how](rust-games.md)). `web-rs/crates/tf2-hud` is `lib/tf2-hud` and answers as it does
+(`pnpm rs:compare tf2-hud <area>`); `web-rs/crates/tf2-loadout` is `lib/tf2-loadout`. Both versions keep drafts,
+preferences and loadouts in the same places in the browser, and either opens what the other wrote. **A change to a rule
+goes into both**, and the comparison says so when it did not. The editor's address is React's until its Live mode has a
+game in Rust to run (`waits` in its `page.json`).
 
-In the Rust editor, `core.rs` has the state that all panels share and makes the scene anew after each message; a panel is
-one module with its own small state, `update` and `view`. The code pane is a clear text field over the lines in colour,
-and not CodeMirror.
+In the Rust editor, `core.rs` has the state that all panels share and makes the scene anew after each message; a panel
+is one module with its own small state, `update` and `view`. The code pane is a clear text field over the lines in
+colour, and not CodeMirror.
 
 ### The base
 

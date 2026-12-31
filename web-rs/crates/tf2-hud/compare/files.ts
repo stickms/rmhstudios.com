@@ -37,7 +37,10 @@ function broken(text: string, seed: number): string {
   for (let i = d.upTo(4); i >= 0; i--) {
     const at = d.upTo(text.length + 1);
     const cut = d.next() < 0.5 ? d.upTo(12) : 0;
-    text = text.slice(0, at) + d.pick(['{', '}', '"', '[$X360]', '\\', '//', '\r\n', ' a ', '[!$WIN32', '']) + text.slice(at + cut);
+    text =
+      text.slice(0, at) +
+      d.pick(['{', '}', '"', '[$X360]', '\\', '//', '\r\n', ' a ', '[!$WIN32', '']) +
+      text.slice(at + cut);
   }
   return text;
 }
@@ -55,7 +58,13 @@ function read(text: string, env: CondEnvName, minmode: boolean) {
   });
   return {
     roots: doc.roots.map((node) => tree(node, text)),
-    problems: doc.diagnostics.map((d) => [d.severity === 'warning', d.message, d.line, d.column, bytes(text, d.offset)]),
+    problems: doc.diagnostics.map((d) => [
+      d.severity === 'warning',
+      d.message,
+      d.line,
+      d.column,
+      bytes(text, d.offset),
+    ]),
     props,
   };
 }
@@ -75,9 +84,16 @@ export function* cases(count: number): Generator<Case> {
       yield {
         ask: { scheme, env, height },
         got: {
-          read: { ...read, ...Object.fromEntries(Object.entries(read).flatMap(([k, v]) => (v instanceof Map ? [[k, Object.fromEntries(v)]] : []))) },
+          read: {
+            ...read,
+            ...Object.fromEntries(
+              Object.entries(read).flatMap(([k, v]) => (v instanceof Map ? [[k, Object.fromEntries(v)]] : [])),
+            ),
+          },
           fonts: names.map((name) => [pickFont(read, name, height) ?? null, describeFont(read, name, height)]),
-          colors: [listSchemeColors(read), listSchemeColors(read, 'base')].map((all) => all.map((c) => [c.name, c.raw, c.rgba ?? null, c.alias])),
+          colors: [listSchemeColors(read), listSchemeColors(read, 'base')].map((all) =>
+            all.map((c) => [c.name, c.raw, c.rgba ?? null, c.alias]),
+          ),
         },
       };
       continue;
