@@ -13,14 +13,18 @@ use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::id::cuid;
 use crate::js::{self, At, Json as Value};
-use crate::limit::{READ, WRITE};
+use crate::limit::{Limit, READ, WRITE};
 use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
 use crate::valid::{object, text, trimmed};
+use crate::zod::{self, Issue};
 
 use super::community_guard as guard;
 
 pub fn endpoints() -> Vec<Endpoint> {
+    let announce_limit =
+        Limit::new("community-announce", 20.0, 60 * 60 * 1000).saying("Too many announcements. Try later.");
+    let export_limit = Limit::new("community-modlog-export", 10.0, 60_000);
     vec![
         endpoint(Method::GET, "/api/communities/$slug/rules", rules).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/communities/$slug/announcements", announcements).for_whom(Who::Anybody),
@@ -33,6 +37,9 @@ pub fn endpoints() -> Vec<Endpoint> {
         // Node gives this one no limit.
         endpoint(Method::DELETE, "/api/communities/$slug/announcements/$id", remove_announcement),
         endpoint(Method::POST, "/api/communities/$slug/macros", add_macro).limit(WRITE),
+        endpoint(Method::POST, "/api/communities/$slug/announcements", announce).limit(announce_limit).empty_body(),
+        endpoint(Method::PUT, "/api/communities/$slug/rules", save_rules).limit(WRITE),
+        endpoint(Method::GET, "/api/communities/$slug/modlog/export", export_log).limit(export_limit),
         endpoint(Method::DELETE, "/api/communities/$slug/macros", remove_macro).limit(WRITE),
         endpoint(Method::POST, "/api/communities/$slug/notes/$userId", add_note).limit(WRITE),
         endpoint(Method::PATCH, "/api/communities/$slug/notes/$userId/$noteId", edit_note).limit(WRITE),
@@ -932,6 +939,200 @@ async fn remove_note(ctx: Ctx, (): ()) -> Result<Json<Done>, Fail> {
     Ok(Json(Done { success: true }))
 }
 
+struct Announced(String);
+
+impl Input for Announced {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = zod::object(Some(given.body))?;
+        Ok(Announced(zod::trimmed(body.get("body"), 1, 2000)?.to_owned()))
+    }
+}
+
+#[derive(Serialize)]
+struct Posted {
+    announcement: Announcement,
+}
+
+async fn announce(ctx: Ctx, Announced(body): Announced) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::find(&ctx, ctx.param("slug"), Some(me)).await?.ok_or_else(guard::not_found)?;
+    if !community.may_moderate() {
+        let why = "Only mods can post announcements";
+        return Ok(Reply::code(403, "COMMUNITY_ANNOUNCE_MODS_ONLY", why));
+    }
+    let id = cuid();
+    let now = At::now();
+    let tx = ctx.db.begin().await?;
+    let sql = r#"insert into community_announcement (id, "communityId", "authorId", body, "createdAt", "updatedAt")
+        values ($1, $2, $3, $4, $5, $5)"#;
+    let args: [&dyn crate::db::Arg; 5] = [&id, &community.id, me, &body, &now];
+    tx.all("communityAnnouncement.create", sql, &args).await?;
+    let logged = guard::Logged {
+        community: &community.id,
+        actor: me,
+        action: "announcement_posted",
+        target_type: Some("announcement"),
+        target_id: Some(&id),
+        ..Default::default()
+    };
+    guard::log(&tx, logged).await?;
+    let sql = r#"select a.id, a.body, a."createdAt", u.name, u.handle, u.image
+        from community_announcement a join "user" u on u.id = a."authorId" where a.id = $1"#;
+    let row = tx.one("communityAnnouncement.byId", sql, &[&id]).await?;
+    let made = announcement(&row.ok_or_else(|| Fail::broke("no announcement"))?)?;
+    tx.commit().await?;
+    Ok(Reply::json(&Posted { announcement: made })?.status(StatusCode::CREATED))
+}
+
+struct GivenRule {
+    id: Option<String>,
+    title: String,
+    description: Option<String>,
+}
+
+struct SavedRules {
+    rules: Vec<GivenRule>,
+    require_agreement: bool,
+}
+
+fn given_rule(value: &Value) -> Result<GivenRule, Issue> {
+    let value = zod::object(Some(value))?;
+    let id = value.get("id").map(|id| zod::text(Some(id), 1, 64).map(str::to_owned)).transpose()?;
+    let title = zod::trimmed(value.get("title"), 1, 60)?.to_owned();
+    let description = value
+        .get("description")
+        .filter(|description| !description.is_null())
+        .map(|description| zod::trimmed(Some(description), 0, 500))
+        .transpose()?;
+    let description = description.filter(|text| !text.is_empty()).map(str::to_owned);
+    Ok(GivenRule { id, title, description })
+}
+
+impl Input for SavedRules {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = zod::object(Some(given.body))?;
+        let rules = zod::array(body.get("rules"), 0, 15, given_rule)?;
+        let agreed = body.get("requireAgreement");
+        // `z.boolean()`, in Zod's words for what is none.
+        let require_agreement = agreed.and_then(Value::as_bool).ok_or_else(|| {
+            let found = match agreed {
+                None => "undefined",
+                Some(value) if value.is_null() => "null",
+                Some(value) if value.as_array().is_some() => "array",
+                Some(value) if value.as_object().is_some() => "object",
+                Some(value) if value.as_str().is_some() => "string",
+                Some(_) => "number",
+            };
+            Issue(format!("Invalid input: expected boolean, received {found}"))
+        })?;
+        Ok(SavedRules { rules, require_agreement })
+    }
+}
+
+async fn save_rules(ctx: Ctx, saved: SavedRules) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::moderator(&ctx, ctx.param("slug"), me).await?;
+    let ids: Vec<String> = saved.rules.iter().filter_map(|rule| rule.id.clone()).collect();
+    if ids.iter().enumerate().any(|(at, id)| ids[..at].contains(id)) {
+        return Ok(Reply::error(400, "A rule appears twice"));
+    }
+    let tx = ctx.db.begin().await?;
+    let sql = r#"select id from community_rule where "communityId" = $1"#;
+    let known = tx.all("communityRule.ids", sql, &[&community.id]).await?;
+    let known = known.iter().map(|row| Ok(row.try_get(0)?)).collect::<Result<Vec<String>, Fail>>()?;
+    if ids.iter().any(|id| !known.contains(id)) {
+        return Ok(Reply::error(400, "Rule not found"));
+    }
+    let sql = r#"delete from community_rule where "communityId" = $1 and not id = any($2)"#;
+    tx.all("communityRule.deleteMany", sql, &[&community.id, &ids]).await?;
+    let now = At::now();
+    for (position, rule) in saved.rules.iter().enumerate() {
+        let position = position as i32;
+        match &rule.id {
+            Some(id) => {
+                let sql = r#"update community_rule set position = $2, title = $3, description = $4, "updatedAt" = $5
+                    where id = $1 returning id"#;
+                let args: [&dyn crate::db::Arg; 5] = [id, &position, &rule.title, &rule.description, &now];
+                if tx.all("communityRule.update", sql, &args).await?.is_empty() {
+                    return Err(Fail::broke("the rule is gone"));
+                }
+            }
+            None => {
+                let sql = r#"insert into community_rule (id, "communityId", position, title, description, "updatedAt")
+                    values ($1, $2, $3, $4, $5, $6)"#;
+                let args: [&dyn crate::db::Arg; 6] =
+                    [&cuid(), &community.id, &position, &rule.title, &rule.description, &now];
+                tx.all("communityRule.create", sql, &args).await?;
+            }
+        }
+    }
+    let sql = r#"update community set "rulesRequireAgreement" = $2 where id = $1 returning id"#;
+    tx.all("community.setAgreement", sql, &[&community.id, &saved.require_agreement]).await?;
+    let detail = Value::Object(vec![
+        ("rules".to_owned(), Value::Number(saved.rules.len() as f64)),
+        ("requireAgreement".to_owned(), Value::Bool(saved.require_agreement)),
+    ]);
+    let logged = guard::Logged {
+        community: &community.id,
+        actor: me,
+        action: "rules_changed",
+        detail: Some(detail),
+        ..Default::default()
+    };
+    guard::log(&tx, logged).await?;
+    tx.commit().await?;
+    rules(ctx, ()).await
+}
+
+/// `csvCell`: what a spreadsheet would read as a formula is text, and what would break the line is quoted.
+fn csv_cell(value: &str) -> String {
+    let formula = value.starts_with(['=', '+', '-', '@', '\t', '\r']);
+    let value = if formula { format!("'{value}") } else { value.to_owned() };
+    if value.contains(['"', ',', '\n', '\r']) { format!("\"{}\"", value.replace('"', "\"\"")) } else { value }
+}
+
+async fn export_log(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    let community = guard::moderator(&ctx, ctx.param("slug"), me).await?;
+    // The deleted member's cells are empty; a handle first, else the name.
+    let sql = r#"select m."createdAt", coalesce(a.handle, a.name, ''), m.action, coalesce(t.handle, t.name, ''),
+            coalesce(m."targetType", ''), coalesce(m."targetId", ''), coalesce(m."ruleTitle", ''),
+            coalesce(m.reason, '')
+        from community_mod_action m
+        left join "user" a on a.id = m."actorId"
+        left join "user" t on t.id = m."targetUserId"
+        where m."communityId" = $1 and m."createdAt" >= $2
+        order by m."createdAt" desc, m.id desc limit 20000"#;
+    let since = At::now().plus(-365 * js::DAY);
+    let rows = ctx.db.all("communityModAction.export", sql, &[&community.id, &since]).await?;
+    let mut csv = String::from("time,moderator,action,target_member,target_type,target_id,rule,reason");
+    for row in &rows {
+        let at: At = row.try_get(0)?;
+        let action: String = row.try_get(2)?;
+        let known = [&CONTENT_ACTIONS[..], &MEMBER_ACTIONS, &SETTING_ACTIONS];
+        let known = known.iter().any(|list| list.contains(&action.as_str()));
+        let action = if known { action } else { "settings_changed".to_owned() };
+        let stamp = js::stringify(&at)?;
+        let stamp = String::from_utf8_lossy(&stamp).trim_matches('"').to_owned();
+        let mut cells = vec![stamp, row.try_get(1)?, action];
+        for column in 3..8 {
+            cells.push(row.try_get(column)?);
+        }
+        csv.push_str("\r\n");
+        csv.push_str(&cells.iter().map(|cell| csv_cell(cell)).collect::<Vec<_>>().join(","));
+    }
+    csv.push_str("\r\n");
+    let disposition = format!("attachment; filename=\"{}-moderation-log.csv\"", community.slug);
+    let mut reply = Reply::empty(200)
+        .header(http::header::CONTENT_TYPE, "text/csv; charset=utf-8")
+        .header(http::header::CONTENT_DISPOSITION, &disposition)
+        .header(http::header::CACHE_CONTROL, "private, no-store");
+    reply.body = csv.into();
+    Ok(reply)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -951,6 +1152,12 @@ mod tests {
         assert_eq!(reporter_count(&report), Some(Value::Number(2.0)));
         assert_eq!(reporter_count(&payload(r#"{"keys":[]}"#)), None);
         assert!(cited_rule(&payload(r#"{"cited":{"title":"t"}}"#)).is_none());
+    }
+
+    #[test]
+    fn a_cell_is_no_formula() {
+        assert_eq!(csv_cell("=1+1"), "'=1+1");
+        assert_eq!(csv_cell("a \"b\""), "\"a \"\"b\"\"\"");
     }
 
     #[test]
