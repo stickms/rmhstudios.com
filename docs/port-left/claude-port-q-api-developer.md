@@ -1,0 +1,10 @@
+- `/api/ai/*`, `/api/assistant`, `/api/wiki/assist` stay Node's: they call the AI service or stream, and claude/port-a-files has not landed.
+- `GET /api/translate` and `POST /api/translate/suggest` stay Node's: they read every language's whole catalog, which the build does not give Rust.
+- `POST /api/handles/impersonation` stays Node's: a new report notifies the admins (claude/port-a-notify has not landed).
+- `GET /api/handles/impersonation` goes on to Node, after counting the request, when an account's profile links are still to be copied from its profile; no case covers it.
+- `POST /api/rmhcode/auth/initiate` names the token with the day as an English server in UTC writes it; a Node with another `TZ` or locale would write another.
+- Fault carried over: two tables booked at the same moment at Rebar & Rutabaga can pass the seating's 22 covers.
+- Fault carried over: `POST /api/rmhcode/auth/validate` accepts a banned member's token, which `validateRmhCodeToken` refuses.
+- `POST /api/handles/change` and `POST /api/services/rebar-reservations` stay Node's: not compared in full, so no Rust for them is committed (rebar's needs a 500 for a double booking, as Node answers).
+- Fault in Node: booking a table one already holds answers 500, not the 409 `already-booked` that the code means.
+- `GET /api/handles/change`, `/history`, `/impersonation`: the comparison stopped at timestamps made anew by the cases (since fixed); not run again.
