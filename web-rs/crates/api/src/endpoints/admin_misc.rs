@@ -43,7 +43,8 @@ async fn delete_log(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
     };
     let slug = slug.to_owned();
     if ctx.db.one("blogPost.delete", "delete from blog_post where slug = $1 returning id", &[&slug]).await?.is_none() {
-        return Ok(Reply::error(404, "Post not found"));
+        // Node means to answer 404 here, and its driver's error gets past the check: a 500.
+        return Err(Fail::broke("no such Log"));
     }
     // `invalidateLogCaches`.
     ctx.cache.drop_key("sitewide-announcement:current").await;

@@ -92,7 +92,7 @@ async function keys(world: World) {
       prefix: "rmh_",
       lastFour: n ? "abcd" : null,
       hashedKey: `hash-${short(world)}-${n}`,
-      scopes: n % 3 ? ["read"] : null,
+      scopes: n % 3 ? ["read"] : [],
       allowedCidrs: n === 2 ? ["10.0.0.0/8", "::1/128"] : [],
       testMode: n === 3,
       createdAt: at(1),
