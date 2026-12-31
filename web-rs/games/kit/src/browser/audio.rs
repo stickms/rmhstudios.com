@@ -27,18 +27,28 @@ fn move_along(param: &AudioParam, steps: &[Step], from: f64) {
 }
 
 impl Audio {
-    pub fn play(&self, sounds: &[Sound]) {
+    /// The context, if anything has asked for sound yet.
+    pub fn made(&self) -> Option<AudioContext> {
+        self.context.borrow().clone()
+    }
+
+    /// The context, made if it is not there, and woken: browsers hold it back until the reader has pressed something,
+    /// and iOS again after each time away.
+    pub fn context(&self) -> Option<AudioContext> {
         if self.context.borrow().is_none() {
             self.context.replace(AudioContext::new().ok());
         }
-        let context = self.context.borrow();
-        let Some(context) = context.as_ref() else { return };
-        // Browsers hold it back until the reader has pressed something, and iOS again after each time away.
+        let context = self.made()?;
         if context.state() != AudioContextState::Running {
             let _ = context.resume();
         }
+        Some(context)
+    }
+
+    pub fn play(&self, sounds: &[Sound]) {
+        let Some(context) = self.context() else { return };
         for sound in sounds {
-            let _ = self.one(context, sound);
+            let _ = self.one(&context, sound);
         }
     }
 

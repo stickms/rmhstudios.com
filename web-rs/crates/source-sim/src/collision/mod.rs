@@ -57,7 +57,7 @@ pub trait MapWorld: CollisionWorld {
 }
 
 /// world/map-collision.ts BrushModelState: one entry a model.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct BrushModelState {
     pub origin: Vec<Vec3>,
     pub angles: Vec<QAngle>,

@@ -87,7 +87,7 @@ fn finite_prefix(s: &str) -> Option<f64> {
 }
 
 /// One entity of the lump: its keys in order, repeats kept (outputs repeat).
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct BspEntity {
     pub props: Vec<(String, String)>,
 }

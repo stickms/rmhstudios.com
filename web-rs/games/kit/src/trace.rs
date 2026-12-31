@@ -27,6 +27,38 @@ fn canonical(state: &impl Serialize) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|error| panic!("a state is no JSON: {error}"))
 }
 
+/// Its text as script writes it: small and large numbers have their exponent where script gives them one.
+fn text(value: &Value, out: &mut String) {
+    let list = |out: &mut String, open: char, close: char, parts: Vec<String>| {
+        out.push(open);
+        out.push_str(&parts.join(","));
+        out.push(close);
+    };
+    let whole = |value: &Value| {
+        let mut out = String::new();
+        text(value, &mut out);
+        out
+    };
+    match value {
+        Value::Array(all) => list(out, '[', ']', all.iter().map(whole).collect()),
+        Value::Object(all) => {
+            let entry = |(key, value): (&String, &Value)| format!("{}:{}", Value::from(key.as_str()), whole(value));
+            list(out, '{', '}', all.iter().map(entry).collect());
+        }
+        Value::Number(number) if number.is_f64() => {
+            let n = number.as_f64().unwrap_or_default();
+            let said = match n.abs() {
+                0.0 => "0".to_owned(),
+                size if size < 1e-6 => format!("{n:e}"),
+                size if size >= 1e21 => format!("{n:e}").replace('e', "e+"),
+                _ => n.to_string(),
+            };
+            out.push_str(&said);
+        }
+        other => out.push_str(&other.to_string()),
+    }
+}
+
 /// Where two values differ, one line each.
 fn differences(at: &str, rust: &Value, script: &Value, out: &mut Vec<String>) {
     match (rust, script) {
@@ -63,7 +95,11 @@ where
             let mut state = game.start;
             for (i, (act, expected)) in game.acts.iter().enumerate() {
                 let after = step(&state, act);
-                let got = after.as_ref().map_or(0, |after| hash(&canonical(after).to_string()));
+                let got = after.as_ref().map_or(0, |after| {
+                    let mut said = String::new();
+                    text(&canonical(after), &mut said);
+                    hash(&said)
+                });
                 if got != *expected {
                     let mut out = Vec::new();
                     // Only the last state came whole.

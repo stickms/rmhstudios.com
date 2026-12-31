@@ -8,7 +8,14 @@ publish.workspace = true
 
 [dependencies]
 source-formats = { path = "../source-formats" }
-
+# The data tables are generated JSON.
+serde = { workspace = true, features = ["rc"] }
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+serde_json.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+# The recorded TypeScript numbers must be read back to the bit.
+serde_json = { workspace = true, features = ["float_roundtrip"] }

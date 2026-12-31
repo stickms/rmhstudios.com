@@ -119,6 +119,8 @@ async function page(browser, game, size, who, cookies) {
     if (!answer.headers()['server-timing']?.startsWith('rust')) wrong.push('React answered');
     await started(page);
     await page.waitForLoadState('networkidle');
+    // A game with a scene builds it first; what is missing is said below.
+    await page.waitForSelector('#play a[href="/games"]', { state: 'attached', timeout: 8000 }).catch(() => {});
     wrong.push(
       ...(await page.evaluate((ground) => {
         const out = [];

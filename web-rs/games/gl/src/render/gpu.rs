@@ -782,9 +782,9 @@ fn complain(log: &str, text: &str) {
 
 /// The pieces of a game's shader put into ours.
 pub fn assemble(defines: &str, own: Option<&Shader>, depth: bool) -> (String, String) {
-    const HEAD: &str = include_str!("head.glsl");
-    const VERTEX: &str = include_str!("vertex.glsl");
-    const TONE: &str = include_str!("tone.glsl");
+    const HEAD: &str = kit::shader!("head.glsl");
+    const VERTEX: &str = kit::shader!("vertex.glsl");
+    const TONE: &str = kit::shader!("tone.glsl");
     const START: &str = "#version 300 es\nprecision highp float;\nprecision highp int;\n";
     const LINKS: &str = "vec3 vWorld;\nIO vec3 vNormal;\nIO vec3 vTo;\nIO vec2 vUv;\nIO vec4 vColor;\nIO vec4 vTint;\nIO vec4 vData;\nIO float vDepth;\n";
     let own_defines = own.map_or(String::new(), |own| own.defines.iter().map(|d| format!("#define {d}\n")).collect());
@@ -797,15 +797,15 @@ pub fn assemble(defines: &str, own: Option<&Shader>, depth: bool) -> (String, St
     let blank = Shader::default();
     let own = own.filter(|own| own.whole.is_none()).unwrap_or(&blank);
     let links = |io: &str| format!("{io} {}", LINKS.replace("IO", io));
-    let vertex = include_str!("mesh.vert.glsl").replace("//VERTEX", &own.vertex).replace("//WORLD", &own.vertex_world);
-    let body = if depth { include_str!("depth.frag.glsl") } else { include_str!("mesh.frag.glsl") };
+    let vertex = kit::shader!("mesh.vert.glsl").replace("@VERTEX", &own.vertex).replace("@WORLD", &own.vertex_world);
+    let body = if depth { kit::shader!("depth.frag.glsl") } else { kit::shader!("mesh.frag.glsl") };
     let fragment = body
-        .replace("//HEAD", &own.fragment_head)
-        .replace("//COLOR", &own.color)
-        .replace("//NORMAL", &own.normal)
-        .replace("//LIGHT", &own.light)
-        .replace("//OUTPUT", &own.output)
-        .replace("//FOGS", &if own.fog.is_empty() { String::new() } else { format!("{}\n#define OWN_FOG\n", own.fog) });
+        .replace("@HEAD", &own.fragment_head)
+        .replace("@COLOR", &own.color)
+        .replace("@NORMAL", &own.normal)
+        .replace("@LIGHT", &own.light)
+        .replace("@OUTPUT", &own.output)
+        .replace("@FOGS", &if own.fog.is_empty() { String::new() } else { format!("{}\n#define OWN_FOG\n", own.fog) });
     let (io, head) = (links("out"), &own.vertex_head);
     (
         format!("{START}{defines}{own_defines}{HEAD}{VERTEX}{io}{head}\n{vertex}"),
