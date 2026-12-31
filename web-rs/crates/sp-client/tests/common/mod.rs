@@ -490,7 +490,7 @@ pub fn package(game: &str, maps: [&str; 2], picture: Option<Vec<u8>>) -> HashMap
     // A quarter second of a tone, over and over.
     let sound = format!("{}.mp3", sha(99));
     let lists = format!(
-        r#"{{"v":1,"entries":{{}},"files":{{"ambient/tone.wav":"{sound}"}},"loops":{{"{sound}":{{"start":0,"end":null}}}}}}"#
+        r#"{{"v":1,"entries":{{}},"files":{{"sound/ambient/tone.wav":"{sound}"}},"loops":{{"{sound}":{{"start":0,"end":null}}}}}}"#
     );
     files.insert("snd/index.json".into(), lists.into_bytes());
     files.insert(format!("snd/{sound}"), tone());
