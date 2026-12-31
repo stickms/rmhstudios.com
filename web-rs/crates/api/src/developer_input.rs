@@ -53,7 +53,7 @@ pub fn whole(value: Option<&str>, least: i64, most: i64) -> Result<Option<i64>, 
 /// `z.string().min(least).max(most)` of a parameter that is there.
 pub fn text(value: Option<&str>, least: usize, most: usize) -> Result<Option<&str>, Refused> {
     let Some(value) = value else { return Ok(None) };
-    let length = js::len(value);
+    let length = js::points(value);
     if length < least {
         return Err(format!("Too small: expected string to have >={least} characters"));
     }

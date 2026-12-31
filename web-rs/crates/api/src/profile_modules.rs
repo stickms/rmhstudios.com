@@ -27,7 +27,7 @@ fn module(entry: &Json) -> Option<(&str, Json)> {
             config?;
             let said = match field("text") {
                 None => "",
-                Some(said) => said.as_str().filter(|said| js::len(said) <= 600)?,
+                Some(said) => said.as_str().filter(|said| js::points(said) <= 600)?,
             };
             vec![("text".to_owned(), text(said))]
         }
@@ -43,7 +43,7 @@ fn module(entry: &Json) -> Option<(&str, Json)> {
                     .iter()
                     .map(|item| {
                         let of = item.get("kind")?.as_str().filter(|of| matches!(*of, "game" | "app"))?;
-                        let id = item.get("id")?.as_str().filter(|id| (1..=64).contains(&js::len(id)))?;
+                        let id = item.get("id")?.as_str().filter(|id| (1..=64).contains(&js::points(id)))?;
                         Some(Json::Object(vec![("kind".to_owned(), text(of)), ("id".to_owned(), text(id))]))
                     })
                     .collect::<Option<Vec<_>>>()?,

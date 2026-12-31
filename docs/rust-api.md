@@ -50,10 +50,12 @@ lost or there twice, Rust prepares none from then on.
 2. **Write it** in `crates/api/src/endpoints/<domain>.rs`. Look first whether what it calls is there already
    (`rg 'fn ' crates/api/src`). `endpoints/settings.rs` has reads and writes, `news.rs` a query, a filter and a cache,
    `viewer.rs` several things at once with a limit on their time.
-3. **Name it** in `endpoints/mod.rs`, a line for each file.
+3. **Name it** in `endpoints/mod.rs`, a line for each file. One that is registered through a helper of its own (`v1`,
+   `exchange`) is only seen by the checks if `scripts/web-rs/api-endpoints.mjs` names the helper.
 4. **Write its cases** in `testing/integration/rust-api/<domain>.ts`.
 5. `bash scripts/web-rs/machine.sh api things` builds, serves and compares. A test fails for an endpoint without cases.
    What is written and has no cases yet is named in `UNPROVEN` in `endpoints/mod.rs`, and stays Node's.
+   `pnpm test scripts/web-rs/__tests__/rust-api.test.ts` finds one without cases, or cases without one, with no server.
 6. `machine.sh check`, `pnpm check:consistency` on the staged files, commit, push.
 
 Leave Node's module where it is. A later change to either is a change to both.

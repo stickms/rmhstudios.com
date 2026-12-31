@@ -12,10 +12,9 @@
  * database, a Redis and servers for each part, four of them are done in a quarter of the time.
  */
 import { createHmac } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import Redis from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { rustEndpoints, unproven } from '@/scripts/web-rs/api-endpoints.mjs';
 import { BASE_URL, Client, closeDb, db, signUp } from './lib/client';
 import { domains } from './rust-api/all';
 import type { Case, ReaderName, World } from './rust-api/cases';
@@ -27,30 +26,10 @@ const NODE_URL = (() => {
   return url.origin;
 })();
 
-const FOLDER = join(import.meta.dirname, '../../web-rs/crates/api/src/endpoints');
-const sources = readdirSync(FOLDER, {
-  recursive: true,
-  encoding: 'utf8',
-}).filter((name) => name.endsWith('.rs'));
-/** `endpoint(Method::GET, "/api/viewer", …)` in the Rust source. The path may have a name: `let marks = "/api/…";`. */
-const ENDPOINTS = sources.flatMap((name) => {
-  const text = readFileSync(join(FOLDER, name), 'utf8');
-  const named = new Map(
-    [...text.matchAll(/\b(?:let|const) (\w+)(?:: &str)? = "(\/api\/[^"]+)";/g)].map(([, id, path]) => [id!, path!]),
-  );
-  return (
-    [...text.matchAll(/\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g)]
-      .map(([, method, path, id]) => `${method} ${path ?? named.get(id!) ?? id}`)
-      // A stream never ends, so rust-api-streams.test.ts compares those.
-      .filter((endpoint) => !endpoint.endsWith('/stream'))
-  );
-});
+// A stream never ends, so rust-api-streams.test.ts compares those.
+const ENDPOINTS = rustEndpoints().filter((endpoint) => !endpoint.endsWith('/stream'));
 /** Written and not proven: Node answers them (`UNPROVEN` in endpoints/mod.rs). */
-const UNPROVEN = [
-  .../const UNPROVEN[^=]*= &\[([^\]]*)\]/
-    .exec(readFileSync(join(FOLDER, 'mod.rs'), 'utf8'))![1]!
-    .matchAll(/"([^"]+)"/g),
-].map(([, name]) => name!);
+const UNPROVEN = unproven();
 const only = process.env.RUST_API;
 const part = /^(\d+)\/(\d+)$/.exec(process.env.RUST_API_PART ?? '');
 const cases = domains
@@ -523,6 +502,8 @@ describe.skipIf(!has)('the API in Rust', () => {
 
     // Zod counts characters and `length` counts UTF-16 units, so an emoji is one long or two. Whatever the most is that a
     // text may have, one of these lies between its half and it.
+    // Twelve lengths in each of up to twelve places, on both servers. An endpoint whose rows come late (`pg_sleep` in its
+    // `rows`) needs more than the usual half a minute for them.
     it('finds a text as long as Node does', async () => {
       const reader = one.readers?.includes('member') === false ? one.readers[0]! : 'member';
       const ask = { method: methodOf(one), cookie: cookies[reader] };
@@ -564,7 +545,7 @@ describe.skipIf(!has)('the API in Rust', () => {
           holder[at.at(-1)!] = text;
           await same(one, { ...ask, path, body: JSON.stringify(body) });
         }
-    });
+    }, 120_000);
 
     it('counts a client once for both servers', async () => {
       const ask = {

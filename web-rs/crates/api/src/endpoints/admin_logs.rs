@@ -197,7 +197,7 @@ impl Input for Save {
             return Err(Invalid::Body);
         }
         let tags = fields.maybe("tags", |value| match value.as_str() {
-            Some(one) if js::len(one) <= 100 => {
+            Some(one) if js::points(one) <= 100 => {
                 Ok(if js::trim(one).is_empty() { Vec::new() } else { vec![one.to_owned()] })
             }
             Some(_) => Err(No),

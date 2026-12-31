@@ -89,14 +89,14 @@ pub fn array(value: Option<&Json>) -> Result<&[Json], Said> {
 }
 
 pub fn at_most(text: &str, most: usize) -> Result<&str, Said> {
-    if js::len(text) > most {
+    if js::points(text) > most {
         return Err(format!("Too big: expected string to have <={most} characters"));
     }
     Ok(text)
 }
 
 pub fn at_least(text: &str, least: usize) -> Result<&str, Said> {
-    if js::len(text) < least {
+    if js::points(text) < least {
         return Err(format!("Too small: expected string to have >={least} characters"));
     }
     Ok(text)

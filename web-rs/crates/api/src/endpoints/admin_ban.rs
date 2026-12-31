@@ -146,7 +146,7 @@ async fn appeal(ctx: Ctx, Appeal(body): Appeal) -> Result<Reply, Fail> {
         .and_then(|body| body.get("text"))
         .and_then(Json::as_str)
         .map(js::trim)
-        .filter(|words| (20..=2000).contains(&js::len(words)));
+        .filter(|words| (20..=2000).contains(&js::points(words)));
     let Some(words) = words else {
         return Ok(Reply::error(400, "Your appeal must be between 20 and 2000 characters."));
     };

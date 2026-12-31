@@ -159,7 +159,7 @@ fn asked(body: &Json, creating: bool) -> Result<Asked, String> {
         Some(Json::Null) if !creating => Some(None),
         value => {
             let text = value.and_then(Json::as_str).ok_or_else(|| expected("string", value))?;
-            if js::len(text) > 200 {
+            if js::points(text) > 200 {
                 return Err("Too big: expected string to have <=200 characters".to_owned());
             }
             Some(Some(text.to_owned()))

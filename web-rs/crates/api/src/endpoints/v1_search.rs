@@ -28,7 +28,7 @@ pub fn endpoints() -> Vec<Endpoint> {
 /// `q` and `limit` of either search, with its words for what is wrong.
 fn asked(dev: &Dev, longest: usize, most: i64, usual: i64) -> Result<(String, i64), String> {
     let q = last(dev, "q").map(js::trim).filter(|q| !q.is_empty()).ok_or("q is required.")?;
-    if js::len(q) > longest {
+    if js::points(q) > longest {
         return Err(format!("q must be at most {longest} characters."));
     }
     let limit = match last(dev, "limit").filter(|limit| !limit.is_empty()) {
@@ -288,7 +288,7 @@ async fn posts(dev: Dev) -> Result<Reply, Fail> {
         Err(why) => return invalid(&dev, &why),
     };
     let cursor = last(&dev, "cursor").filter(|cursor| !cursor.is_empty());
-    if cursor.is_some_and(|cursor| js::len(cursor) > 300) {
+    if cursor.is_some_and(|cursor| js::points(cursor) > 300) {
         return invalid(&dev, "cursor is not valid.");
     }
     let cursor = match cursor.map(cursor_of) {

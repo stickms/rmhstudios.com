@@ -308,7 +308,7 @@ impl Site {
                 let (viewer, answers) = tokio::join!(viewer, answers);
                 let (answers, viewer) = match (answers, viewer) {
                     (Some(answers), Some(viewer)) => (answers, viewer),
-                    (None, Some(_)) if asked.page.path.starts_with("/deadlock") => return None,
+                    (None, Some(_)) if is_from_outside(asked.page) => return None,
                     _ => return self.broken(request, &asked, started),
                 };
                 whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
@@ -328,13 +328,19 @@ impl Site {
     }
 
     /// The page for a reader the app did not name in time, or whose answers did not come. React is not asked: it would
-    /// wait for the same app.
+    /// wait for the same app. [`is_from_outside`] are the pages for which it does not.
     fn broken(&self, request: &Request<Incoming>, asked: &Asked, started: Instant) -> Option<Response<Body>> {
         let mut response = Response::new(Either::Left(Full::default()));
         whole(&mut response, self.documents.broken(asked, None)?);
         finish(&mut response, request, "no-store", started);
         Some(response)
     }
+}
+
+/// Whether the app has a page's answers from another site (the FEC, a results feed, Deadlock's statistics), which may
+/// take longer than a page is given. React does not wait for those: it draws the page and its script asks again.
+fn is_from_outside(page: &Page) -> bool {
+    ["/deadlock", "/elections"].iter().any(|under| page.path.starts_with(under))
 }
 
 /// The headers a page is sent with that its document does not know.

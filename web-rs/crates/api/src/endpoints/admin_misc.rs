@@ -698,7 +698,7 @@ fn balance_of(said: &Json) -> Option<Balance> {
         Some(js::number(text)).filter(|n| !text.is_empty() && n.is_finite())
     };
     let purse = |of: &Json| {
-        let currency = of.get("currency")?.as_str().filter(|c| (1..=8).contains(&js::len(c)))?;
+        let currency = of.get("currency")?.as_str().filter(|c| (1..=8).contains(&js::points(c)))?;
         Some(Purse {
             currency: currency.to_owned(),
             total_balance: amount(of, "total_balance")?,

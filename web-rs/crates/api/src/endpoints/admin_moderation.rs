@@ -64,11 +64,11 @@ fn choice(value: Option<&Any>, names: &'static [&'static str]) -> Result<&'stati
 }
 
 fn bounded(text: &str, least: usize, most: usize, small: Option<&str>) -> Result<String, String> {
-    if js::len(text) < least {
+    if js::points(text) < least {
         let said = format!("Too small: expected string to have >={least} characters");
         return Err(small.map_or(said, str::to_owned));
     }
-    if js::len(text) > most {
+    if js::points(text) > most {
         return Err(format!("Too big: expected string to have <={most} characters"));
     }
     Ok(text.to_owned())

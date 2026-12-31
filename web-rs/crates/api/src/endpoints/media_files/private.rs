@@ -167,7 +167,7 @@ struct FileQuery {
 
 impl Input for FileQuery {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let path = given.query.last("path").filter(|path| (1..=240).contains(&js::len(path)));
+        let path = given.query.last("path").filter(|path| (1..=240).contains(&js::points(path)));
         let path = path.ok_or(Invalid::Query)?.to_owned();
         let version = given.query.last("v").map(js::number);
         let fine = |v: &f64| v.fract() == 0.0 && (1.0..=9_007_199_254_740_991.0).contains(v);

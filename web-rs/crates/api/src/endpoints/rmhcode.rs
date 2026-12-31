@@ -207,7 +207,7 @@ struct Presented(String);
 impl Input for Presented {
     const BODY: bool = true;
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let token = given.body.get("token").and_then(Json::as_str).filter(|token| crate::js::len(token) == 64);
+        let token = given.body.get("token").and_then(Json::as_str).filter(|token| crate::js::points(token) == 64);
         let refused = || Invalid::Saying(Box::new(Reply::error(400, "Invalid token format")));
         token.map(|token| Presented(token.to_owned())).ok_or_else(refused)
     }

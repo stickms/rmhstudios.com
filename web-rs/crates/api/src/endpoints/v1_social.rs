@@ -514,7 +514,7 @@ async fn watch_later(dev: Dev) -> Result<Reply, Fail> {
 
 async fn unsave(dev: Dev) -> Result<Reply, Fail> {
     let id = dev.param("id").to_owned();
-    if !(1..=40).contains(&js::len(&id)) {
+    if !(1..=40).contains(&js::points(&id)) {
         return invalid(&dev, "Invalid id.");
     }
     let sql = r#"delete from rmhtube_watch_later where id = $1 and "userId" = $2 returning id"#;

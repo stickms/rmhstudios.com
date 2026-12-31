@@ -183,7 +183,7 @@ impl Input for Timeout {
         let reason = match field("reason") {
             Some(value) if value.as_str().is_some() => {
                 let reason = js::trim(value.as_str().unwrap_or_default());
-                match js::len(reason) {
+                match js::points(reason) {
                     0 => return Err(said("A reason is required")),
                     1..=500 => reason.to_owned(),
                     _ => return Err(said("Too big: expected string to have <=500 characters")),

@@ -249,7 +249,7 @@ struct Bookmarked {
 /// `sinceParam`: absent when blank, else an instant of at most 40 characters.
 fn since(text: Option<&str>) -> Result<Option<At>, &'static str> {
     let Some(text) = text.filter(|text| !text.is_empty()) else { return Ok(None) };
-    if js::len(text) > 40 {
+    if js::points(text) > 40 {
         return Err("Too big: expected string to have <=40 characters");
     }
     At::parse(text).map(Some).ok_or("Not an ISO 8601 date and time.")

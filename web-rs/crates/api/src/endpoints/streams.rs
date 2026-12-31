@@ -232,7 +232,7 @@ async fn group(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
 }
 
 async fn canvas(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
-    let id = query.last("id").filter(|id| (1..=40).contains(&js::len(id)));
+    let id = query.last("id").filter(|id| (1..=40).contains(&js::points(id)));
     let Some(id) = id.map(str::to_owned) else { return Ok(Reply::error(400, "Invalid query")) };
     if let Some(refused) = too_many(&ctx, "canvas:stream", 20.0, &identity(&ctx)).await {
         return Ok(refused);

@@ -432,7 +432,9 @@ impl Input for Decision {
             value
                 .as_str()
                 .map(js::trim)
-                .filter(|note| js::len(note) <= 500 && !note.chars().any(|c| c.is_control() && !"\n\r\t".contains(c)))
+                .filter(|note| {
+                    js::points(note) <= 500 && !note.chars().any(|c| c.is_control() && !"\n\r\t".contains(c))
+                })
                 .map(str::to_owned)
                 .ok_or(No)
         };

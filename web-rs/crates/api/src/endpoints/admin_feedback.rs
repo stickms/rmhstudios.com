@@ -271,7 +271,7 @@ fn context(stored: &Json) -> Option<Context> {
     let mut context = Context::default();
     for (name, value) in fields {
         let text = |least: usize, most: usize| {
-            value.as_str().filter(|text| (least..=most).contains(&js::len(text))).map(str::to_owned)
+            value.as_str().filter(|text| (least..=most).contains(&js::points(text))).map(str::to_owned)
         };
         let fine = match name.as_str() {
             "path" => {
@@ -304,7 +304,7 @@ fn context(stored: &Json) -> Option<Context> {
             }
             "errors" => {
                 let list = value.as_array().filter(|list| {
-                    list.len() <= 3 && list.iter().all(|one| one.as_str().is_some_and(|one| js::len(one) <= 200))
+                    list.len() <= 3 && list.iter().all(|one| one.as_str().is_some_and(|one| js::points(one) <= 200))
                 });
                 context.errors = list.map(|list| list.iter().filter_map(Json::as_str).map(scrub).collect());
                 list.is_some()

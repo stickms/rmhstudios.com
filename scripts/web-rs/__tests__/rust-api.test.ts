@@ -40,6 +40,8 @@ import { PRONUNCIATION_PREFIX } from '@/lib/profile/plus.server';
 import { FEED_IMAGE_PREFIX } from '@/lib/storage/keys';
 import { CARD_SOUND_PREFIX } from '@/lib/study/card-sound';
 import { INSTRUMENTS } from '../../../features/rmexchange/engine/instruments';
+import { domains } from '../../../testing/integration/rust-api/all';
+import { endpointsIn, rustEndpoints, unproven } from '../api-endpoints.mjs';
 
 // The media modules below open a database as they load; nothing here asks it anything.
 vi.mock('@/lib/db.server', () => ({ db: {}, dbRead: {} }));
@@ -65,6 +67,29 @@ const list = (file: string, name: string) => {
 };
 
 describe('the API in Rust', () => {
+  it('has a case for each endpoint that is not left to Node, and none for one it has not', () => {
+    const endpoints = rustEndpoints().filter((name) => !name.endsWith('/stream'));
+    const covered = new Set(domains.flatMap((domain) => domain.cases).map((one) => one.endpoint));
+    const left = new Set(unproven());
+    expect([...left].filter((name) => !endpoints.includes(name))).toEqual([]);
+    expect(endpoints.filter((name) => !covered.has(name) && !left.has(name))).toEqual([]);
+    expect([...covered].filter((name) => !endpoints.includes(name))).toEqual([]);
+  });
+
+  it('is read from its source however an endpoint is registered', () => {
+    const source = `
+      let marks = "/api/marks";
+      fn passing(path: &'static str) -> Endpoint { exchange(Method::GET, path, access) }
+      endpoint(Method::GET, "/api/a", a), endpoint::<Body>(Method::PUT, marks, b),
+      v1(
+          Method::POST,
+          "/api/v1/c",
+      ), exchange(Method::DELETE, "/api/v1/d", x), passing("/api/v1/e", x), of_symbol("/api/v1/f", x)`;
+    expect(endpointsIn(source).toSorted()).toEqual(
+      ['GET /api/a', 'PUT /api/marks', 'POST /api/v1/c', 'DELETE /api/v1/d', 'GET /api/v1/e', 'GET /api/v1/f'].toSorted(),
+    );
+  });
+
   it('believes the same proxies', () => {
     expect(list('client_ip.rs', 'CLOUDFLARE')).toEqual([...CLOUDFLARE_RANGES]);
   });

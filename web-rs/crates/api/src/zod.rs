@@ -41,7 +41,7 @@ pub fn object(value: Option<&Json>) -> Result<&Json, Issue> {
 }
 
 fn sized(text: &str, least: usize, most: usize) -> Result<&str, Issue> {
-    let length = js::len(text);
+    let length = js::points(text);
     if length < least {
         Err(Issue(format!("Too small: expected string to have >={least} characters")))
     } else if length > most {
@@ -127,6 +127,18 @@ pub fn datetime(value: Option<&Json>) -> Result<At, Issue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An emoji is one character to Zod and two units to `length`.
+    #[test]
+    fn a_text_is_as_long_as_zod_counts_it() {
+        let emoji = |n: usize| Json::parse(format!("\"{}\"", "👍".repeat(n)).as_bytes()).expect("JSON");
+        assert!(trimmed(Some(&emoji(120)), 1, 120).is_ok());
+        assert!(text(Some(&emoji(64)), 1, 64).is_ok());
+        let long = Issue("Too big: expected string to have <=120 characters".to_owned());
+        assert_eq!(trimmed(Some(&emoji(121)), 1, 120), Err(long));
+        let short = Issue("Too small: expected string to have >=2 characters".to_owned());
+        assert_eq!(text(Some(&emoji(1)), 2, 60), Err(short));
+    }
 
     #[test]
     fn a_moment_is_as_zod_takes_it() {

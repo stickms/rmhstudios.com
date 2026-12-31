@@ -197,7 +197,7 @@ struct DailyEntry {
 
 async fn typing_daily(dev: Dev) -> Result<Reply, Fail> {
     let (from, to) = (filled(&dev, "from"), filled(&dev, "to"));
-    if [from, to].into_iter().flatten().any(|value| js::len(value) > 10) {
+    if [from, to].into_iter().flatten().any(|value| js::points(value) > 10) {
         return invalid(&dev, "Invalid `from` or `to`.");
     }
     let today = At(At::now().0.div_euclid(DAY) * DAY);

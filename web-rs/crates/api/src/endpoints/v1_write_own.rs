@@ -246,7 +246,7 @@ fn home_body(value: &Json) -> Result<Home, Said> {
         Some(Json::Null) => Some(None),
         value => {
             let note = js::trim(body::string(value)?);
-            if js::len(note) > 1000 {
+            if js::points(note) > 1000 {
                 return Err("A note is at most 1000 characters.".to_owned());
             }
             Some(Some(note.to_owned()).filter(|note| !note.is_empty()))
@@ -1004,7 +1004,7 @@ fn checked_job(fields: Fields<'_>) -> Option<OwnJob> {
     let text = |name: &str| fields.get(name).and_then(Json::as_str);
     let named = |name: &str, most: usize| {
         let value = collapsed(text(name)?);
-        (!value.is_empty() && js::len(&value) <= most).then_some(value)
+        (!value.is_empty() && js::points(&value) <= most).then_some(value)
     };
     let title = named("title", 160)?;
     let company = named("company", 120)?;
@@ -1012,14 +1012,14 @@ fn checked_job(fields: Fields<'_>) -> Option<OwnJob> {
         None => None,
         Some(link) => {
             let link = js::trim(link);
-            if js::len(link) > 2000 {
+            if js::points(link) > 2000 {
                 return None;
             }
             Some(job_link(link)?)
         }
     };
     let location = text("location").filter(|location| !location.is_empty()).map(collapsed);
-    if location.as_deref().is_some_and(|location| js::len(location) > 160) {
+    if location.as_deref().is_some_and(|location| js::points(location) > 160) {
         return None;
     }
     let among = |name: &str, names: &[&str], usual: &str| {

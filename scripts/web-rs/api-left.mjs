@@ -5,6 +5,7 @@
  *   node scripts/web-rs/api-left.mjs <batch>    # its endpoints: what is left of each, its size, and what it needs
  */
 import { globSync, readFileSync } from 'node:fs';
+import { rustEndpoints, unproven } from './api-endpoints.mjs';
 
 /** By what stands behind `/api/`. A name that is in none is `economy`'s. */
 const BATCHES = {
@@ -33,21 +34,9 @@ const NEEDS = {
   'another way to sign in': /alternateAuth|withDeveloperApi/,
 };
 
-// Use the same literal and named paths as the comparison suite. Unproven handlers still go to Node.
-const endpoints = 'web-rs/crates/api/src/endpoints';
-const unproven = /const UNPROVEN[^=]*= &\[([^\]]*)\]/.exec(readFileSync(`${endpoints}/mod.rs`, 'utf8'))[1];
-const pending = new Set([...unproven.matchAll(/"([^"]+)"/g)].map(([, name]) => name));
-const rust = new Set(
-  globSync(`${endpoints}/**/*.rs`).flatMap((file) => {
-    const source = readFileSync(file, 'utf8');
-    const named = new Map(
-      [...source.matchAll(/\b(?:let|const) (\w+)(?:: &str)? = "(\/api\/[^"]+)";/g)].map(([, id, path]) => [id, path]),
-    );
-    return [...source.matchAll(/\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*(?:"([^"]+)"|(\w+))/g)]
-      .map(([, method, path, id]) => `${method} ${path ?? named.get(id) ?? id}`)
-      .filter((name) => !pending.has(name));
-  }),
-);
+// The list the comparison suite reads. Unproven handlers still go to Node.
+const pending = new Set(unproven());
+const rust = new Set(rustEndpoints().filter((name) => !pending.has(name)));
 
 const batchOf = new Map(
   Object.entries(BATCHES).flatMap(([batch, names]) =>
