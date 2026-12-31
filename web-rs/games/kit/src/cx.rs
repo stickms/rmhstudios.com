@@ -137,10 +137,14 @@ pub enum Kept {
     Json(String),
 }
 
+/// What a read finds: each key's value, or none where there is none.
+pub type Found = Vec<Option<Kept>>;
+pub type Read<M> = Box<dyn FnOnce(Option<Found>) -> M>;
+
 /// What is wanted of one store of one database. Each is one transaction.
 pub enum Query<M> {
     /// The values under `keys`, in their order. None when the device keeps nothing or cannot say.
-    Read { keys: Vec<String>, then: Box<dyn FnOnce(Option<Vec<Option<Kept>>>) -> M> },
+    Read { keys: Vec<String>, then: Read<M> },
     /// All of `entries` or none of them. False when they were not written.
     Write { entries: Vec<(String, Kept)>, then: Option<Box<dyn FnOnce(bool) -> M>> },
 }
