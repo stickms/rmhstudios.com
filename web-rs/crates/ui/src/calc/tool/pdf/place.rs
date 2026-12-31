@@ -247,7 +247,7 @@ pub fn thinned(points: &[Point], least: f64) -> Vec<Point> {
 /// Where something of `shape` goes, at most `wide` points across, at `at` (shares of the page as it is shown), level
 /// there. The box, and its angle.
 pub fn place(shape: (f64, f64), wide: f64, at: Point, turn: u16, size: Size) -> (Rect, f64) {
-    let (w, h) = if turn % 180 != 0 { (size.height, size.width) } else { (size.width, size.height) };
+    let (w, h) = if !turn.is_multiple_of(180) { (size.height, size.width) } else { (size.width, size.height) };
     let k = (wide.min(w * 0.6) / shape.0).min(h * 0.5 / shape.1);
     let (width, height) = (shape.0 * k, shape.1 * k);
     let c = from_shown(pt(at.x * w, at.y * h), turn, size);

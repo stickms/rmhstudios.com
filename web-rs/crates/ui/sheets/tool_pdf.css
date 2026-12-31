@@ -82,7 +82,7 @@ html:not([data-jelly-motion='still']) .pf-thumb { transition: translate 220ms va
 .pf-choice input:focus-visible + span { outline: 2px solid var(--site-text); outline-offset: 2px; }
 .pf-colour { flex: none; inline-size: 3.5rem; block-size: 2.75rem; padding: 4px; border: 1px solid var(--site-border); border-radius: var(--site-radius-card); background: var(--site-surface); }
 .pf-thick { flex: 1; min-inline-size: 6rem; min-block-size: 2.75rem; accent-color: var(--site-text); }
-.pf-text { display: block; inline-size: 100%; min-block-size: 2.75rem; max-block-size: 7rem; padding: 0.625rem 0.75rem; resize: none; border: 1px solid var(--site-border); border-radius: var(--site-radius-card); background: var(--site-surface); color: var(--site-text); font-size: 1rem; line-height: 1.4; }
+.pf-editor .pf-text { display: block; inline-size: 100%; min-block-size: 2.75rem; max-block-size: 7rem; padding: 0.625rem 0.75rem; resize: none; border: 1px solid var(--site-border); border-radius: var(--site-radius-card); background: var(--site-surface); color: var(--site-text); font-size: 1rem; line-height: 1.4; }
 .pf-font { flex: 1; min-inline-size: 8rem; }
 .pf-font [data-slot='select'] { min-block-size: 2.75rem; }
 .pf-size { flex: none; inline-size: 5rem; }

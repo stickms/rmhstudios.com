@@ -2,8 +2,8 @@
    surface is the contact strip: the link field across the top, the frames of each post under it.
    References (docs/design-sources.md SR1; ideas only, SR2), studied on their live pages:
    - cobalt (https://cobalt.tools/): one field for a link is the whole way in. Taken: the field, large, first.
-   - Magnum Photos, contact sheets (https://www.magnumphotos.com/theory-and-practice/contact-sheets/): a roll laid out
-     frame by frame, numbered, the chosen ones marked. Taken: a post as a strip of numbered frames, picked ones ringed.
+   - Contact print, Wikipedia (https://en.wikipedia.org/wiki/Contact_print): a whole roll printed on one sheet, frame
+     beside frame, to pick from. Taken: a post as a strip of its frames, the picked ones ringed.
    - Are.na (https://www.are.na/): blocks of different shapes held to one height in a row. Taken: every frame one
      height and as wide as its own shape.
    Motion: bars move by transform, only while a job runs. Nothing runs at rest. */

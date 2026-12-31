@@ -253,7 +253,7 @@ fn libraries(slug: &str) -> &'static [&'static str] {
     match slug {
         "codeformat" => &["codeformat"],
         "sql" => &["sql"],
-        "clip" | "compress" | "convert" | "crop" => &["ffmpeg"],
+        "clip" | "compress" | "convert" | "crop" | "downloader" => &["ffmpeg"],
         "metadata" => &["metadata"],
         "ocr" => &["ocr"],
         "pdf" => &["pdf"],
@@ -307,14 +307,22 @@ pub fn frame(slug: &'static str, part: &'static str, form: fn(&mut Form) -> Stri
     let name = esc(t.s(&tool.name.0, &tool.name.1));
     let description = esc(t.s(&tool.description.0, &tool.description.1));
     let html = format!(
-        r#"<div class="tl-root" data-tool="{slug}" data-tool-part="{part}"{says}><header class="tl-head"><a class="tl-back" href="{hub}">{back_icon}<span>{back}</span></a><div class="tl-title-row"><span class="tl-well" aria-hidden="true"><span class="tl-lifted">{icon}</span></span><div class="tl-names"><h1 class="tl-title">{name}</h1><p class="tl-desc">{description}</p><p class="tl-local">{local_icon}<span>{local}</span></p></div></div></header><div class="tl-work">{work}</div>{more}</div>"#,
+        r#"<div class="tl-root" data-tool="{slug}" data-tool-part="{part}"{says}><header class="tl-head"><a class="tl-back" href="{hub}">{back_icon}<span>{back}</span></a><div class="tl-title-row"><span class="tl-well" aria-hidden="true"><span class="tl-lifted">{icon}</span></span><div class="tl-names"><h1 class="tl-title">{name}</h1><p class="tl-desc">{description}</p>{local}</div></div></header><div class="tl-work">{work}</div>{more}</div>"#,
         says = f.says,
         hub = localized("/tools"),
         back_icon = markup(Icon::ArrowLeft, ""),
         back = f.s("back-to-toolbox", "Toolbox"),
         icon = drawing(tool, ""),
-        local_icon = markup(Icon::Lock, ""),
-        local = f.s("frame-local", "Runs on your device"),
+        // The downloader is the one tool here whose work goes through the server.
+        local = if slug == "downloader" {
+            String::new()
+        } else {
+            format!(
+                r#"<p class="tl-local">{}<span>{}</span></p>"#,
+                markup(Icon::Lock, ""),
+                f.s("frame-local", "Runs on your device")
+            )
+        },
         more = more(slug),
     );
     column(html)

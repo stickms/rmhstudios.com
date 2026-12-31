@@ -49,7 +49,10 @@ function trimmed(canvas: HTMLCanvasElement): HTMLCanvasElement | null {
   const { width, height } = canvas;
   const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
   let [l, t, r, b] = [width, height, -1, -1];
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3]! > 100) [l, t, r, b] = [Math.min(l, x), Math.min(t, y), Math.max(r, x), Math.max(b, y)];
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      if (data[(y * width + x) * 4 + 3]! > 100)
+        [l, t, r, b] = [Math.min(l, x), Math.min(t, y), Math.max(r, x), Math.max(b, y)];
   if (r < 0) return null;
   const out = document.createElement('canvas');
   out.width = r - l + 5;
@@ -60,7 +63,8 @@ function trimmed(canvas: HTMLCanvasElement): HTMLCanvasElement | null {
 
 const SIGNATURE = 'RMH PDF Signature';
 function signatureFont(): void {
-  if (![...document.fonts].some((f) => f.family.replaceAll('"', '') === SIGNATURE)) document.fonts.add(new FontFace(SIGNATURE, `url(${pinyon})`));
+  if (![...document.fonts].some((f) => f.family.replaceAll('"', '') === SIGNATURE))
+    document.fonts.add(new FontFace(SIGNATURE, `url(${pinyon})`));
 }
 
 function widthOf(item: TextItem, source: string): number {
@@ -75,7 +79,9 @@ register('pdf', {
   async open(file: File, password?: string) {
     try {
       const own = await started();
-      const bytes = isPdf(file) ? new Uint8Array(await file.arrayBuffer()) : await picturePage(await pictureFile(await decodePicture(file)));
+      const bytes = isPdf(file)
+        ? new Uint8Array(await file.arrayBuffer())
+        : await picturePage(await pictureFile(await decodePicture(file)));
       return await added(own, bytes, password);
     } catch (e) {
       return JSON.stringify({ failed: e instanceof OpenError ? e.reason : 'unreadable' });
@@ -106,7 +112,13 @@ register('pdf', {
     const abort = new AbortController();
     drawing.set(host, abort);
     try {
-      const canvas = await session!.background(JSON.parse(page) as EditedPage, JSON.parse(taking) as Item[], key, scale, abort.signal);
+      const canvas = await session!.background(
+        JSON.parse(page) as EditedPage,
+        JSON.parse(taking) as Item[],
+        key,
+        scale,
+        abort.signal,
+      );
       if (abort.signal.aborted) return false;
       canvas.className = 'pf-canvas';
       host.replaceChildren(canvas);
@@ -135,7 +147,10 @@ register('pdf', {
     const height = Math.min(canvas.height - top, Math.ceil(Math.max(...ys)) + 8 - top);
     if (width < 1 || height < 1) return '#ffffff';
     const { data } = ctx.getImageData(left, top, width, height);
-    return paperColor({ width, height, data }, at.map((p) => ({ x: p.x - left, y: p.y - top })));
+    return paperColor(
+      { width, height, data },
+      at.map((p) => ({ x: p.x - left, y: p.y - top })),
+    );
   },
 
   async face(family: TextItem['family'], bold: boolean, italic: boolean) {
@@ -157,7 +172,10 @@ register('pdf', {
           return {
             width,
             pieces: pieces.map((p) => ({
-              by: p.by === 'own' && !p.letters.every((l) => session?.canDraw(source, l.font) && l.drawnBy) ? 'font' : p.by,
+              by:
+                p.by === 'own' && !p.letters.every((l) => session?.canDraw(source, l.font) && l.drawnBy)
+                  ? 'font'
+                  : p.by,
               text: p.text,
               x: p.x,
               width: p.width,
@@ -245,7 +263,17 @@ register('pdf', {
     reading = abort;
     try {
       const own = session!;
-      await own.readWords(page, (pixels) => readPage(pixels, model, (s) => ('downloaded' in s ? onStage(s.downloaded, -1) : onStage(-1, s.progress)), abort.signal), abort.signal);
+      await own.readWords(
+        page,
+        (pixels) =>
+          readPage(
+            pixels,
+            model,
+            (s) => ('downloaded' in s ? onStage(s.downloaded, -1) : onStage(-1, s.progress)),
+            abort.signal,
+          ),
+        abort.signal,
+      );
       return JSON.stringify({ boxes: own.read.get(readKey(page)) ?? [] });
     } catch (e) {
       const reason = abort.signal.aborted ? 'cancelled' : e instanceof OcrError ? e.reason : 'start';
@@ -260,7 +288,14 @@ register('pdf', {
       const items = JSON.parse(visible) as Record<string, Item[]>;
       const boxes = JSON.parse(words) as Record<string, ReadBox[]>;
       const covered: number[] = [];
-      const bytes = await session!.save(JSON.parse(edits) as Edits, first, (p) => items[p.id] ?? [], (p) => (boxes[p.id] ?? []).map(wordsOf), onPage, (page) => covered.push(page));
+      const bytes = await session!.save(
+        JSON.parse(edits) as Edits,
+        first,
+        (p) => items[p.id] ?? [],
+        (p) => (boxes[p.id] ?? []).map(wordsOf),
+        onPage,
+        (page) => covered.push(page),
+      );
       return { bytes, covered: JSON.stringify(covered) };
     } catch (e) {
       reportClientError(e, { source: 'pdf-editor' });
