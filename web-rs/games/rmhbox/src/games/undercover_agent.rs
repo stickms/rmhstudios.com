@@ -1200,8 +1200,8 @@ fn history_view(log: &GameLog<Raw>, players: &[rmhbox_rules::games::undercover_a
                         (end.payload.red_agents_revealed, end.payload.blue_agents_revealed)
                     {
                         div class="flex gap-4 mt-1 text-xs text-app-text-muted" {
-                            span { (t.with("red-agents-revealed", "Red agents revealed: {{count}}", &[("count", &red)])) }
-                            span { (t.with("blue-agents-revealed", "Blue agents revealed: {{count}}", &[("count", &blue)])) }
+                            span { (t.count("red-agents-revealed", "Red agents revealed: {{count}}", "Red agents revealed: {{count}}", (red) as i64)) }
+                            span { (t.count("blue-agents-revealed", "Blue agents revealed: {{count}}", "Blue agents revealed: {{count}}", (blue) as i64)) }
                         }
                     }
                 }

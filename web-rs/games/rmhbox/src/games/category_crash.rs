@@ -699,9 +699,9 @@ fn history_view(log: &Log, seen: &Seen) -> Html {
                 div class="rounded-app-sm border border-app-border bg-app-bg p-3" {
                     h4 class="text-xs font-semibold text-app-text-muted uppercase mb-1" { (t.s("game-settings", "Game Settings")) }
                     div class="flex flex-wrap gap-3 text-xs text-app-text-muted" {
-                        span { (t.with("rounds-count", "Rounds: {{count}}", &[("count", &initial.rounds.unwrap_or(starts.len() as i64))])) }
+                        span { (t.count("rounds-count", "Rounds: {{count}}", "Rounds: {{count}}", initial.rounds.unwrap_or(starts.len() as i64))) }
                         @if let Some(n) = initial.categories_per_round {
-                            span { (t.with("categories-per-round", "Categories per Round: {{count}}", &[("count", &n)])) }
+                            span { (t.count("categories-per-round", "Categories per Round: {{count}}", "Categories per Round: {{count}}", n)) }
                         }
                     }
                 }

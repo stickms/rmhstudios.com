@@ -192,7 +192,7 @@ fn round_reveal(t: T, reveal: &Reveal, me: &str, my_order: Option<&[String]>) ->
                                 @if off == 0 {
                                     (t.s("place-right", "Right place"))
                                 } @else {
-                                    (t.with("place-off", "{{count}} off", &[("count", &off)]))
+                                    (t.count("place-off", "{{count}} off", "{{count}} off", (off) as i64))
                                 }
                             }
                         }
@@ -360,7 +360,7 @@ impl Screen for State {
                         h2 class="text-lg font-semibold text-app-text" { (self.prompt) }
                     }
                     span class="font-mono text-sm tabular-nums text-app-text-muted" role="timer" aria-label=(t.s("time-left", "Seconds left")) {
-                        (t.with("seconds-short", "{{count}}s", &[("count", &left)]))
+                        (t.count("seconds-short", "{{count}}s", "{{count}}s", left))
                     }
                 }
                 (self.order_list(t, seen.spectator() || self.locked))

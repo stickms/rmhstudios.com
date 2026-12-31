@@ -365,7 +365,7 @@ impl Screen for State {
                     @if self.phase == Phase::Recall {
                         span class="font-mono text-sm tabular-nums text-app-text-muted" role="timer"
                             aria-label=(t.s("time-left", "Seconds left")) {
-                            (t.with("seconds-short", "{{count}}s", &[("count", &remaining)]))
+                            (t.count("seconds-short", "{{count}}s", "{{count}}s", remaining))
                         }
                     }
                 }

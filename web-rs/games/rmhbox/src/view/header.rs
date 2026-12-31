@@ -48,11 +48,10 @@ fn ring(app: &App, timer: TimerSnapshot) -> Html {
             }
         }
     };
-    let t = &app.t;
     html! {
         @if host {
             button type="button" data-do=(act(Msg::Pause)) class="relative flex min-h-11 min-w-11 items-center justify-center"
-                aria-label=(if timer.paused { t.s("resume-timer", "Resume timer") } else { t.s("pause-timer", "Pause timer") }) {
+                aria-label=(if timer.paused { "Resume timer" } else { "Pause timer" }) {
                 (drawing)
             }
         } @else {

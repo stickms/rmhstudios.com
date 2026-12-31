@@ -430,7 +430,7 @@ impl App {
                 }
                 if failure.code != "NO_VOICE_CHANNEL" {
                     let text = if failure.message.is_empty() {
-                        self.t.s("unknown-error", "An unknown error occurred.").to_owned()
+                        "An unknown error occurred.".to_owned()
                     } else {
                         failure.message
                     };

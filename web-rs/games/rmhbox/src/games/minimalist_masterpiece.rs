@@ -711,7 +711,7 @@ impl State {
                                                 (seen.t.with("penalty-value", "Penalty: -{{value}}", &[("value", &sb.overbid_penalty)]))
                                             }
                                         }
-                                        span class="font-bold text-app-accent" { (pts(seen, "total-score-pts", sb.total_score)) }
+                                        span class="font-bold text-app-accent" { (seen.t.with("total-score-pts", "{{score}} pts", &[("score", &sb.total_score)])) }
                                     }
                                 }
                             }
@@ -724,9 +724,8 @@ impl State {
 }
 
 /// "{{score}} pt(s)".
-fn pts(seen: &Seen, key: &str, score: f64) -> String {
-    let text = seen.t.count(key, "{{score}} pt", "{{score}} pts", score as i64);
-    text.replace("{{score}}", &score.to_string())
+fn pts(seen: &Seen, score: f64) -> String {
+    seen.t.count("score-pts", "{{count}} pts", "{{count}} pts", score as i64).into_owned()
 }
 
 /// `DrawingCard`.
@@ -912,7 +911,7 @@ fn past(data: &Raw, seen: &Seen) -> Html {
                         @for (i, (id, score)) in totals.iter().enumerate() {
                             div class="flex items-center justify-between rounded-app-sm bg-app-surface px-3 py-1.5 text-sm" {
                                 span class="text-app-text" { "#" (i + 1) " " (name(id)) }
-                                span class="font-medium text-app-accent" { (pts(seen, "score-pts", *score)) }
+                                span class="font-medium text-app-accent" { (pts(seen, *score)) }
                             }
                         }
                     }

@@ -550,7 +550,7 @@ impl State {
                     div class="flex items-center gap-2" {
                         span class="text-xs uppercase tracking-wider text-app-rare" { "✏️ " (t.s("secret-editor", "Secret Editor")) }
                         span class="rounded-app-sm bg-app-rare/30 px-2 py-0.5 text-xs text-app-rare" {
-                            (t.with("edits-selected", "{{count}}/{{max}} edits selected", &[("count", &self.pending.len()), ("max", &MAX_EDITS)]))
+                            (t.count("edits-selected", "{{count}}/{{max}} edits selected", "{{count}}/{{max}} edits selected", (self.pending.len()) as i64).replace("{{max}}", &(MAX_EDITS).to_string()))
                         }
                     }
                     div class="flex items-center gap-1.5 text-sm text-app-text-muted" {
@@ -1093,10 +1093,10 @@ fn history(data: &Raw, seen: &Seen) -> Html {
                     h4 class="text-xs font-semibold text-app-text-muted uppercase mb-1" { (t.s("game-settings", "Game Settings")) }
                     div class="flex flex-wrap gap-3 text-xs text-app-text-muted" {
                         @if let Some(steps) = initial.total_steps {
-                            span { (t.with("steps-value", "Steps: {{count}}", &[("count", &steps)])) }
+                            span { (t.count("steps-value", "Steps: {{count}}", "Steps: {{count}}", steps)) }
                         }
                         @if let Some(players) = initial.num_players {
-                            span { (t.with("players-value", "Players: {{count}}", &[("count", &players)])) }
+                            span { (t.count("players-value", "Players: {{count}}", "Players: {{count}}", players)) }
                         }
                     }
                 }
@@ -1116,7 +1116,7 @@ fn history(data: &Raw, seen: &Seen) -> Html {
                                     "— " (s.author_name) " · "
                                     (t.with("round-number", "Round {{number}}", &[("number", &s.round_number)]))
                                     @if count > 0 {
-                                        span class="text-app-rare" { " · " (t.with("edit-count", "{{count}} edit(s)", &[("count", &count)])) }
+                                        span class="text-app-rare" { " · " (t.count("edit-count", "{{count}} edit(s)", "{{count}} edit(s)", (count) as i64)) }
                                     }
                                 }
                             }

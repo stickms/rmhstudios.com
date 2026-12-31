@@ -802,12 +802,12 @@ fn history(data: &str, me: &str, t: &T) -> Html {
                 div class="rounded-app-sm border border-app-border bg-app-bg p-3" {
                     h4 class="text-xs font-semibold text-app-text-muted uppercase mb-1" { (t.s("game-settings", "Game Settings")) }
                     div class="flex flex-wrap gap-3 text-xs text-app-text-muted" {
-                        span { (t.with("rounds-count", "Rounds: {{count}}", &[("count", &initial.rounds.unwrap_or(starts.len() as i64))])) }
+                        span { (t.count("rounds-count", "Rounds: {{count}}", "Rounds: {{count}}", initial.rounds.unwrap_or(starts.len() as i64))) }
                         @if let Some(seconds) = initial.seconds_per_round {
                             span { (t.with("time-per-round", "Time per Round: {{seconds}}s", &[("seconds", &seconds)])) }
                         }
                         @if let Some(max) = initial.max_submissions_per_round {
-                            span { (t.with("max-submissions", "Max Submissions: {{count}}", &[("count", &max)])) }
+                            span { (t.count("max-submissions", "Max Submissions: {{count}}", "Max Submissions: {{count}}", max)) }
                         }
                     }
                 }

@@ -722,10 +722,9 @@ fn past(data: &Raw, seen: &Seen) -> Html {
                         (seen.t.s("game-settings", "Game Settings"))
                     }
                     div class="flex flex-wrap gap-3 text-xs text-app-text-muted" {
-                        span { (seen.t.with("rounds-count", "Rounds: {{count}}", &[("count", &total)])) }
+                        span { (seen.t.count("rounds-count", "Rounds: {{count}}", "Rounds: {{count}}", (total) as i64)) }
                         span {
-                            (seen.t.with("players-count", "Players: {{count}}",
-                                &[("count", &initial.player_count.unwrap_or(ranked.len() as u32))]))
+                            (seen.t.count("players-count", "Players: {{count}}", "Players: {{count}}", (initial.player_count.unwrap_or(ranked.len() as u32)) as i64))
                         }
                     }
                 }

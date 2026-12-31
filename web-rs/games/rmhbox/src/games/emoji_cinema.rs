@@ -748,7 +748,7 @@ fn history(data: &Raw, seen: &Seen) -> Html {
                     div class="space-y-1" {
                         @for (i, (id, score)) in finals.iter().enumerate() {
                             @let score_text = **score;
-                            @let phrase = t.count("score-pts", "{{score}} pt", "{{score}} pts", score_text).replace("{{score}}", &score_text.to_string());
+                            @let phrase = t.count("score-pts", "{{count}} pts", "{{count}} pts", score_text);
                             div data-key=(id) class="flex items-center justify-between rounded-app-sm bg-app-surface px-3 py-1.5 text-sm" {
                                 span class="text-app-text" { "#" (i + 1) " " (name(id).unwrap_or(unknown)) }
                                 span class="font-medium text-app-accent" { (phrase) }

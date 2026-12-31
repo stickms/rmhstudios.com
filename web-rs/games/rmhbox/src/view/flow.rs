@@ -374,7 +374,7 @@ fn round_results(app: &App) -> Html {
                         }
                         (player_link(&player.user_id, &player.user_name, "text-sm font-semibold hover:text-app-accent hover:underline"))
                         span class="text-xs text-app-text-muted" {
-                            (t.count("score-pts", "{{score}} pt", "{{score}} pts", player.score as i64).replace("{{score}}", &number(player.score)))
+                            (t.count("score-pts", "{{count}} pts", "{{count}} pts", player.score as i64))
                         }
                         div class={ "w-20 rounded-t-app-sm bg-app-accent " (["h-28", "h-20", "h-14"][place.min(2)]) " " (["opacity-100", "opacity-80", "opacity-60"][place.min(2)]) } {}
                     }

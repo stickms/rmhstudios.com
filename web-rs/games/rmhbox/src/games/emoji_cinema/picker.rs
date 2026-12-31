@@ -120,7 +120,7 @@ fn cells<'a>(entries: impl Iterator<Item = &'a Entry>) -> Html {
 }
 
 pub fn view(query: &str, shown: usize) -> Html {
-    let t: T = use_t("c-ui");
+    let t: T = use_t("feed");
     let all = catalog();
     let typed = query.trim().to_lowercase();
     let placeholder = t.s("emoji-picker-search-placeholder", "Search emojis…");

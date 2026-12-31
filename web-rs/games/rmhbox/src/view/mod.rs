@@ -114,7 +114,7 @@ fn banner(app: &App) -> Html {
             div class="flex shrink-0 items-center justify-center gap-3 border-b border-app-warning bg-app-surface px-4 py-2 text-sm text-app-text" role="alert" {
                 (app.t.s("disconnected", "Disconnected"))
                 button type="button" data-do=(act(Msg::Retry)) class="min-h-11 font-semibold text-app-accent underline" {
-                    (app.t_r().s("retry", "Retry"))
+                    "Retry"
                 }
             }
         }

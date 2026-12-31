@@ -123,7 +123,7 @@ fn host(app: &App) -> Html {
         }
         @if !others.is_empty() {
             div class="mb-4" {
-                h3 class=(heading) { (t.with("players-count-host-control-modal", "Players ({{count}})", &[("count", &others.len())])) }
+                h3 class=(heading) { (t.count("players-count-host-control-modal", "Players ({{count}})", "Players ({{count}})", (others.len()) as i64)) }
                 div class="max-h-48 space-y-1 overflow-y-auto" {
                     @for player in &others {
                         div data-key=(player.user_id) class=(row) {
@@ -146,7 +146,7 @@ fn host(app: &App) -> Html {
         }
         @if !lobby.spectators.is_empty() {
             div {
-                h3 class=(heading) { (t.with("spectators-count", "Spectators ({{count}})", &[("count", &lobby.spectators.len())])) }
+                h3 class=(heading) { (t.count("spectators-count", "Spectators ({{count}})", "Spectators ({{count}})", (lobby.spectators.len()) as i64)) }
                 div class="max-h-32 space-y-1 overflow-y-auto" {
                     @for spec in &lobby.spectators {
                         div data-key=(spec.user_id) class=(row) {
@@ -185,7 +185,7 @@ fn picker(app: &App) -> Html {
             }
         }
         h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-app-text-muted" {
-            (t.with("games-count", "Games ({{count}})", &[("count", &rmhbox_rules::MINIGAMES.len())]))
+            (t.count("games-count", "Games ({{count}})", "Games ({{count}})", (rmhbox_rules::MINIGAMES.len()) as i64))
         }
         div class="space-y-1" {
             @for game in rmhbox_rules::MINIGAMES {
@@ -218,7 +218,7 @@ fn picker(app: &App) -> Html {
     }
 }
 
-fn control(app: &App, def: &Setting, value: &Val, editable: bool) -> Html {
+fn control(_app: &App, def: &Setting, value: &Val, editable: bool) -> Html {
     let key = def.key.to_owned();
     let on = matches!(value, Val::Bool(true));
     let number = match value {
@@ -232,7 +232,6 @@ fn control(app: &App, def: &Setting, value: &Val, editable: bool) -> Html {
     let step = def.step.unwrap_or(if def.kind == "float" { 0.1 } else { 1.0 });
     let small = "flex h-11 w-11 items-center justify-center rounded border border-app-border bg-app-bg text-app-text transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40";
     let field = "h-11 rounded border border-app-border bg-app-bg px-2 text-center text-sm font-semibold text-app-text disabled:opacity-60";
-    let t = &app.t;
     html! {
         @match def.kind {
             "boolean" => {
@@ -240,10 +239,10 @@ fn control(app: &App, def: &Setting, value: &Val, editable: bool) -> Html {
             }
             "integer" if (max - min) / step <= 20.0 => {
                 div class="flex items-center gap-2" {
-                    button type="button" class=(small) disabled[!editable || number <= min] aria-label={ (t.s("decrease", "Decrease")) ": " (def.label) }
+                    button type="button" class=(small) disabled[!editable || number <= min] aria-label={ "Decrease" ": " (def.label) }
                         data-do=(act(Msg::Setting(key.clone(), kit::js::short((number - step).max(min))))) { (icon("minus", "h-3 w-3")) }
                     span class="min-w-[2ch] text-center text-sm font-semibold text-app-text" { (text) }
-                    button type="button" class=(small) disabled[!editable || number >= max] aria-label={ (t.s("increase", "Increase")) ": " (def.label) }
+                    button type="button" class=(small) disabled[!editable || number >= max] aria-label={ "Increase" ": " (def.label) }
                         data-do=(act(Msg::Setting(key.clone(), kit::js::short((number + step).min(max))))) { (icon("plus", "h-3 w-3")) }
                 }
             }

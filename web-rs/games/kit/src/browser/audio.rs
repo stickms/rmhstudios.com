@@ -46,7 +46,12 @@ impl Audio {
     pub fn file(&self, url: &str, volume: f64) {
         let Ok(audio) = HtmlAudioElement::new_with_src(url) else { return };
         audio.set_volume(volume.clamp(0.0, 1.0));
-        let _ = audio.play();
+        // A browser refuses sound before the first touch, and says so by a promise that would go unheard.
+        if let Ok(asked) = audio.play() {
+            wasm_bindgen_futures::spawn_local(async move {
+                let _ = wasm_bindgen_futures::JsFuture::from(asked).await;
+            });
+        }
     }
 
     fn one(&self, context: &AudioContext, sound: &Sound) -> Result<(), wasm_bindgen::JsValue> {

@@ -15,6 +15,16 @@ const read = (...path: string[]) => readFileSync(join(...path), 'utf8');
 const tables = import.meta.glob<Record<string, unknown>>('/web-rs/games/*/tables.ts', { import: 'default' });
 const traces = import.meta.glob<Trace>('/web-rs/games/*/trace.ts', { import: 'trace' });
 const features = import.meta.glob<FeatureManifest>('/features/*/feature.ts', { import: 'default' });
+/** A game that is not under `features/` says what a manifest would say in a `pages.ts` of its own. */
+const own = import.meta.glob<{ path: string; namespaces: string[] }>('/web-rs/games/*/pages.ts', { import: 'default' });
+const manifest = async (id: string) => {
+  const feature = features[`/features/${id}/feature.ts`];
+  if (feature) {
+    const { basePath, namespaces } = await feature();
+    return { path: basePath, namespaces };
+  }
+  return own[`/web-rs/games/${id}/pages.ts`]!();
+};
 
 const games = readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
 
@@ -47,21 +57,19 @@ function calls(folder: string) {
 
 describe.each(games)('%s in Rust', (id) => {
   it('has a page of a game the site knows', async () => {
-    const feature = await features[`/features/${id}/feature.ts`]!();
-    expect(feature.basePath).toMatch(/^\/[\w-]+$/);
+    const feature = await manifest(id);
+    expect(feature.path).toMatch(/^\/[\w-]+$/);
     const page = JSON.parse(read(GAMES, id, 'page.json')) as { ground: string; ink: string };
     expect([page.ground, page.ink].filter((color) => !/^#[\da-f]{6}$/.test(color))).toEqual([]);
   });
 
   it('says what the English catalog says, under the same key', async () => {
-    const { namespaces } = await features[`/features/${id}/feature.ts`]!();
-    const english = Object.assign(
-      {},
-      ...namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),
-    ) as Record<string, string>;
+    const { namespaces } = await manifest(id);
+    // Two namespaces may have a key with words of their own: any of the game's catalogs may be the one.
+    const english = namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as Record<string, string>);
     const all = calls(join(GAMES, id, 'src'));
     expect(all.length).toBeGreaterThan(10);
-    expect(all.filter(([key, text]) => english[key] !== text)).toEqual([]);
+    expect(all.filter(([key, text]) => !english.some((catalog) => catalog[key] === text))).toEqual([]);
   });
 
   it('includes the tables the TypeScript has (pnpm games:tables)', async () => {

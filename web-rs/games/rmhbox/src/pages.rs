@@ -545,7 +545,13 @@ impl Pages {
                     div class="border-t border-app-border bg-app-bg p-4" {
                         @match self.logs.get(&m.id) {
                             Some(Some(Log { log: Some(log), room })) => {
-                                (crate::games::history(&self.game, log, &crate::game::Seen { me: app.user.as_ref().map_or("", |u| &u.id), lobby: room, t: &app.t, timer: None }))
+                                @let detail = crate::games::history(&self.game, log, &crate::game::Seen { me: app.user.as_ref().map_or("", |u| &u.id), lobby: room, t: &app.t, timer: None });
+                                // Not every game has a view of its past rounds.
+                                @if detail.clone().into_string().is_empty() {
+                                    p class="py-4 text-center text-sm text-app-text-muted" { (t.s("game-log-unavailable", "Game log not available.")) }
+                                } @else {
+                                    (detail)
+                                }
                             }
                             Some(_) => p class="py-4 text-center text-sm text-app-text-muted" { (t.s("game-log-unavailable", "Game log not available.")) },
                             None => p class="py-4 text-center text-sm text-app-text-muted" { (t.s("loading-detail", "Loading details…")) },

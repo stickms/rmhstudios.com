@@ -64,7 +64,7 @@ pub fn landing(app: &App) -> Html {
                                             }
                                         }
                                         span class="shrink-0 text-sm text-app-text-muted" {
-                                            (t.with("player-count-of-max", "{{count}}/{{max}} players", &[("count", &lobby.player_count), ("max", &lobby.max_players)]))
+                                            (t.count("player-count-of-max", "{{count}}/{{max}} players", "{{count}}/{{max}} players", (lobby.player_count) as i64).replace("{{max}}", &(lobby.max_players).to_string()))
                                         }
                                     }
                                 }

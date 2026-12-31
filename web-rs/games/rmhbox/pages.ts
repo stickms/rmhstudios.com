@@ -19,6 +19,8 @@ export default {
     "rmhbox-presets",
     "f-party",
     "c-ui",
+    // The emoji picker's words.
+    "feed",
     // Games with words of their own.
     "sequence-sam",
     "human-keyboard",

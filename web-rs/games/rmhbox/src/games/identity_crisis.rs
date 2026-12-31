@@ -402,7 +402,7 @@ impl State {
                     @if self.asked {
                         (t.s("ask-sent", "Question sent."))
                     } @else {
-                        (t.with("ask-count", "{{count}} of {{max}} characters", &[("count", &length), ("max", &wire::MAX_QUESTION_LENGTH)]))
+                        (t.count("ask-count", "{{count}} of {{max}} characters", "{{count}} of {{max}} characters", (length) as i64).replace("{{max}}", &(wire::MAX_QUESTION_LENGTH).to_string()))
                     }
                 }
             }
