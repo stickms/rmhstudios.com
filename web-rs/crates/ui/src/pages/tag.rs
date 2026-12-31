@@ -14,7 +14,6 @@ use crate::layout::{Waiting, early};
 use crate::link::localized;
 use crate::ui::button::{Size, Variant};
 use crate::ui::{Badges, EmptyState, Post, PostCard};
-use crate::viewer::use_user;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -80,13 +79,12 @@ fn posts(tag: &str, feed: Feed) -> AnyView {
     let now = Moment::from_ms(
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
     );
-    let reader = use_user().map(|user| user.id);
     let cards = feed
         .items
         .iter()
         .map(|post| {
             // A card only React draws (a widget, a ballot) is a way to its own page, where React has it.
-            let card = match (post.can_draw(reader.as_deref(), now), &post.user) {
+            let card = match (post.can_draw(), &post.user) {
                 (true, _) => view! { <PostCard post=post now=now /> }.into_any(),
                 // Its words stay unsaid here: they may be behind a warning.
                 (false, user) => {

@@ -115,7 +115,7 @@ impl Highlight {
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Term {
+pub(super) struct Term {
     id: String,
     term: String,
     aliases: Vec<String>,
@@ -179,7 +179,7 @@ struct Bundle {
     popular: Vec<Popular>,
 }
 
-async fn glossary(ctx: &Ctx) -> Result<Vec<Term>, Fail> {
+pub(super) async fn glossary(ctx: &Ctx) -> Result<Vec<Term>, Fail> {
     let load = async || {
         let sql = r#"select id, term, coalesce(aliases, '{}'), definition, "linkUrl" from glossary_term
             order by term, id limit 500"#;

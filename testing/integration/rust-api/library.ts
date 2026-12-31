@@ -457,7 +457,12 @@ export const library: Domain = {
     return {};
   },
   cases: [
-    { endpoint: "GET /api/library/front", paths: ["/api/library/front"] },
+    {
+      endpoint: "GET /api/library/front",
+      paths: ["/api/library/front"],
+      // An admin manages the hidden books too.
+      readers: ["nobody", "member", "admin"],
+    },
     {
       endpoint: "GET /api/games/library",
       paths: ["/api/games/library"],

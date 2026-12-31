@@ -169,6 +169,8 @@ export const news: Domain = {
         `/api/news/article/rust-${ids.member}2`,
         "/api/news/article/%F0%9F%91%8D",
       ],
+      // An admin previews the unpublished one.
+      readers: ["nobody", "member", "admin"],
     },
     {
       endpoint: "GET /api/news/stories",

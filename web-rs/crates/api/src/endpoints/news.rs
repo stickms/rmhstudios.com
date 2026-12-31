@@ -4,6 +4,7 @@ use http::Method;
 use serde::{Deserialize, Serialize};
 use tokio_postgres::Row;
 
+use super::reading::{self, Term};
 use crate::cache::Keep;
 use crate::db::{Arg, Sql};
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, LIVE_LIST, Who, endpoint};
@@ -135,10 +136,16 @@ async fn find(ctx: &Ctx, search: &Search) -> Result<Found, Fail> {
     Ok(Found { items, total })
 }
 
-/// What a wire article's page draws (`NewsArticlePage`).
+/// What an article's page draws (`NewsArticlePage`).
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Article {
+    origin: String,
+    /// The story's Markdown, and the glossary its terms are linked from. Empty for a wire article.
+    content: String,
+    glossary: Vec<Term>,
+    source_title: String,
+    date: String,
     title: String,
     description: String,
     category: String,
@@ -150,8 +157,6 @@ struct Article {
     story: Option<Part>,
     related: Vec<Headline>,
     discussion: Discussion,
-    /// The page has an ad to draw.
-    ads: bool,
 }
 
 /// The story an article is part of.
@@ -202,13 +207,13 @@ impl Summary {
     }
 }
 
-/// A published article off the wire. An editorial one, and an admin's look at one that is not published, are React's to
-/// draw, and not found here.
+/// An article as its page draws it. One that is not published is an admin's to preview; to anybody else there is none.
 async fn article(ctx: Ctx, (): ()) -> Result<Json<Article>, Fail> {
     let slug = ctx.param("slug");
-    let sql = r#"select title, description, category, image, "sourceUrl", "sourcePublisher", "publishedAt", summary, "postId"
-        from news_article where slug = $1 and status = 'PUBLISHED' and origin = 'WIRE'"#;
-    let row = ctx.db.one("newsArticle.page", sql, &[&slug]).await?;
+    let sql = r#"select title, description, category, image, "sourceUrl", "sourcePublisher", "publishedAt", summary, "postId",
+            origin::text, content, "sourceTitle", date
+        from news_article where slug = $1 and (status = 'PUBLISHED' or $2)"#;
+    let row = ctx.db.one("newsArticle.page", sql, &[&slug, &ctx.is_admin()]).await?;
     let row = row.ok_or_else(|| Reply::error(404, "Not found"))?;
     let (category, summary): (String, Option<String>) = (row.try_get(2)?, row.try_get(7)?);
     let part = r#"select s.slug, s.title, (select count(*) from news_story_article o where o."storyId" = s.id)
@@ -216,14 +221,22 @@ async fn article(ctx: Ctx, (): ()) -> Result<Json<Article>, Fail> {
     let related = r#"select slug, title, description, category, image, "sourcePublisher", "publishedAt" from news_article
         where status = 'PUBLISHED' and category = $1 and slug <> $2 order by "publishedAt" desc, id desc limit 5"#;
     let args: [&dyn Arg; 2] = [&category, &slug];
-    let (part, related, discussion) = tokio::try_join!(
+    let origin: String = row.try_get(9)?;
+    let written = origin != "WIRE";
+    let (part, related, discussion, glossary) = tokio::try_join!(
         ctx.db.one("newsStory.ofArticle", part, &args[1..]),
         ctx.read.all("newsArticle.related", related, &args),
         discussion(&ctx, row.try_get(8)?),
+        async { if written { reading::glossary(&ctx).await } else { Ok(Vec::new()) } },
     )?;
     let part =
         part.map(|row| Ok::<_, Fail>(Part { slug: row.try_get(0)?, title: row.try_get(1)?, count: row.try_get(2)? }));
     Ok(Json(Article {
+        content: if written { row.try_get(10)? } else { String::new() },
+        glossary,
+        source_title: row.try_get(11)?,
+        date: row.try_get(12)?,
+        origin,
         title: row.try_get(0)?,
         description: row.try_get(1)?,
         category,
@@ -235,7 +248,6 @@ async fn article(ctx: Ctx, (): ()) -> Result<Json<Article>, Fail> {
         story: part.transpose()?,
         related: related.iter().map(Headline::read).collect::<Result<_, _>>()?,
         discussion,
-        ads: ctx.build.article_ads,
     }))
 }
 

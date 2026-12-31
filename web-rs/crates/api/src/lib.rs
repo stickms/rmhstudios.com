@@ -83,8 +83,6 @@ pub struct Build {
     pub assisted_games: Vec<String>,
     /// The version of the pictures that stories are shared with.
     pub story_card: String,
-    /// The build sells the space below an article.
-    pub article_ads: bool,
     /// The businesses a Log can be from, the site's own first.
     pub businesses: Vec<String>,
     /// Every game, by its id.

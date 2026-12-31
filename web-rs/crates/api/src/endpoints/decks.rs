@@ -16,7 +16,7 @@ use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::id;
 use crate::js::{self, At, DAY, Json as Any};
-use crate::limit::{Limit, WRITE};
+use crate::limit::{Limit, READ, WRITE};
 use crate::reply::{Json, Reply};
 use crate::valid::{No, array, boolean, object, text};
 use crate::visible;
@@ -26,11 +26,11 @@ const MOST_DECKS: i64 = 200;
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
-        endpoint(Method::GET, "/api/study/decks", list).for_whom(Who::Anybody),
+        endpoint(Method::GET, "/api/study/decks", list).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/study/decks/$id", detail).for_whom(Who::Anybody),
         endpoint(Method::PATCH, "/api/study/decks/$id", change).limit(WRITE),
         endpoint(Method::PUT, "/api/study/decks/$id/order", order).limit(WRITE),
-        endpoint(Method::GET, "/api/study/marketplace", marketplace).for_whom(Who::Anybody),
+        endpoint(Method::GET, "/api/study/marketplace", marketplace).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::POST, "/api/study/decks/$id/clone", clone).limit(Limit::new("deck-clone", 20.0, 60_000)),
     ]
 }
