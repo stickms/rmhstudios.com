@@ -1,5 +1,5 @@
-//! The check-in streak as it stands (`lib/api/routes/streak.server.ts`, `lib/streak.server.ts`). The check-in and the
-//! freeze stay Node's: coins under the spending budget, XP, quests and achievements.
+//! The check-in streak as it stands (`lib/api/routes/streak.server.ts`, `lib/streak.server.ts`): the history, the day's
+//! check-in and buying a freeze.
 
 use http::Method;
 use serde::Serialize;
@@ -7,13 +7,52 @@ use serde::Serialize;
 use crate::endpoint::{Ctx, Endpoint, endpoint};
 use crate::fail::Fail;
 use crate::js::{At, DAY};
-use crate::reply::Json;
+use crate::limit::Limit;
+use crate::progress::{self, FreezeError};
+use crate::reply::{Json, Reply};
 
 /// How far back the check-in history reaches, in days.
 const HISTORY_DAYS: i64 = 400;
 
 pub fn endpoints() -> Vec<Endpoint> {
-    vec![endpoint(Method::GET, "/api/streak", streak)]
+    vec![
+        endpoint(Method::GET, "/api/streak", streak),
+        endpoint(Method::POST, "/api/streak", check_in).limit(Limit::new("streak-checkin", 20.0, 60_000)),
+        endpoint(Method::POST, "/api/streak/freeze", freeze).limit(Limit::new("streak-freeze", 10.0, 60_000)),
+    ]
+}
+
+async fn check_in(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    match progress::check_in(&ctx.app, &ctx.me()?.id).await {
+        Ok(done) => Reply::json(&done),
+        Err(error) => {
+            eprintln!("[api] Streak check-in error: {error:?}");
+            Ok(Reply::error(500, "Internal Server Error"))
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Bought {
+    success: bool,
+    cost: i64,
+    freeze_tokens: i32,
+    new_balance: i64,
+}
+
+async fn freeze(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
+    match progress::buy_freeze(&ctx.app, &ctx.me()?.id).await {
+        Ok((freeze_tokens, new_balance)) => {
+            Reply::json(&Bought { success: true, cost: progress::FREEZE_COST, freeze_tokens, new_balance })
+        }
+        Err(FreezeError::Most) => {
+            let most = progress::MOST_FREEZES;
+            Ok(Reply::error(400, &format!("You already hold the maximum of {most} freezes")))
+        }
+        Err(FreezeError::Coins(crate::coins::Error::Insufficient { .. })) => Ok(Reply::error(400, "Not enough coins")),
+        Err(FreezeError::Coins(error)) => Err(error.into()),
+    }
 }
 
 #[derive(Serialize)]

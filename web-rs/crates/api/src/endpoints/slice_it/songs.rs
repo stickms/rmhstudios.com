@@ -21,8 +21,10 @@ use crate::fail::Fail;
 use crate::id;
 use crate::js::{self, At, Json};
 use crate::limit::{Limit, READ, WRITE};
+use crate::notify::{self, Category, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::reply::{self, Reply};
+use crate::{restrictions, valid};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
@@ -33,6 +35,8 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::GET, "/api/slice-it/songs/artist/$key", artist).for_whom(Who::Anybody).limit(READ),
         endpoint(Method::GET, "/api/slice-it/songs/artists", artists).for_whom(Who::Unasked).limit(READ),
         endpoint(Method::DELETE, "/api/slice-it/songs/$id/comments", delete_comment).limit(WRITE),
+        endpoint(Method::POST, "/api/slice-it/songs/$id/comments", post_comment)
+            .limit(Limit::new("slice-comments", 15.0, 60_000).by_member()),
         endpoint(Method::POST, "/api/slice-it/songs/$id/like", like)
             .limit(Limit::new("slice-like", 60.0, 60_000).by_member()),
         endpoint(Method::POST, "/api/slice-it/songs/$id/play", play)
@@ -752,6 +756,134 @@ async fn comments(ctx: Ctx, thread: Thread) -> Result<Reply, Fail> {
     }
     let next_cursor = if more { comments.last().map(|last| last.created_at.to_string()) } else { None };
     Reply::json(&Comments { comments, next_cursor })
+}
+
+struct Words(String);
+
+impl Input for Words {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = valid::object(given.body).map_err(|_| Invalid::Body)?;
+        let content = body.must("content", valid::trimmed(1..=2000)).map_err(|_| Invalid::Body)?;
+        Ok(Words(content.to_owned()))
+    }
+}
+
+/// `extractTimestamp`: the first `m:ss` or `m:ss.fff` that stands by itself, if the track lasts that long.
+fn timestamp(body: &str, duration: f64) -> Option<f64> {
+    let letters: Vec<char> = body.chars().collect();
+    let digit = |at: usize| letters.get(at).and_then(|c| c.to_digit(10));
+    let ends = |at: usize| letters.get(at).is_none_or(|c| js::is_space(*c) || ",.;!?)".contains(*c));
+    let found = (0..letters.len()).find_map(|at| {
+        if at > 0 && !js::is_space(letters[at - 1]) {
+            return None;
+        }
+        let mut next = at;
+        let mut minutes = digit(next)?;
+        next += 1;
+        if let Some(second) = digit(next) {
+            minutes = minutes * 10 + second;
+            next += 1;
+        }
+        if letters.get(next) != Some(&':') {
+            return None;
+        }
+        let tens = digit(next + 1).filter(|tens| *tens <= 5)?;
+        let seconds = f64::from(minutes * 60 + tens * 10 + digit(next + 2)?);
+        next += 3;
+        if letters.get(next) == Some(&'.') {
+            let (mut part, mut places) = (0, 0);
+            while places < 3
+                && let Some(more) = digit(next + 1 + places)
+            {
+                part = part * 10 + more;
+                places += 1;
+            }
+            if places > 0 && ends(next + 1 + places) {
+                return Some(seconds + f64::from(part) / f64::from(10u32.pow(places as u32)));
+            }
+        }
+        ends(next).then_some(seconds)
+    })?;
+    (found <= duration).then_some(found)
+}
+
+/// `notifySongComment`: the uploader is told, unless it is their own, they cannot be reached or the song is not public.
+async fn tell_uploader(ctx: &Ctx, commenter: &str, name: &str) -> Result<(), Fail> {
+    let sql = r#"select title, "uploadedBy", "isPublic", "takenDownAt" is not null from "Song" where id = $1"#;
+    let Some(row) = ctx.db.one("song.notice", sql, &[&ctx.param("id")]).await? else { return Ok(()) };
+    let (title, uploader): (String, String) = (row.try_get(0)?, row.try_get(1)?);
+    let (public, taken): (bool, bool) = (row.try_get(2)?, row.try_get(3)?);
+    if !public || taken || uploader == commenter {
+        return Ok(());
+    }
+    let sql = r#"select 1 where exists (select 1 from user_block where ("blockerId" = $1 and "blockedId" = $2)
+            or ("blockedId" = $1 and "blockerId" = $2))
+        or exists (select 1 from user_mute where "mutedId" = $1 and "muterId" = $2
+            and ("expiresAt" is null or "expiresAt" > $3))
+        or exists (select 1 from "user" where id = $2 and ("bannedUntil" > $3 or "deletionScheduledAt" is not null))"#;
+    if ctx.db.one("user.reachable", sql, &[&commenter, &uploader, &At::now()]).await?.is_some() {
+        return Ok(());
+    }
+    let link = format!("/slice-it?q={}", js::encode_component(js::head(&title, 120)));
+    notify::create(
+        &ctx.app,
+        &Notice {
+            actor: Some(commenter),
+            category: Some(Category::Replies),
+            entity: Some(("song", ctx.param("id"))),
+            preview: Preview::key("song-comment", vec![("name", name.into()), ("title", js::head(&title, 80).into())]),
+            link: Some(&link),
+            dedupe_unread: true,
+            ..Notice::new(&uploader, Type::System)
+        },
+    )
+    .await;
+    Ok(())
+}
+
+async fn post_comment(ctx: Ctx, words: Words) -> Result<Reply, Fail> {
+    let me = &ctx.me()?.id;
+    restrictions::check(&ctx, me, "comment").await?;
+    let Some((_, duration)) = visible(&ctx).await? else { return Ok(Reply::error(404, "Song not found")) };
+    let (comment, at_seconds) = (id::cuid(), timestamp(&words.0, duration));
+    let now = At::now();
+    let row = ctx
+        .db
+        .one(
+            "songComment.create",
+            r#"insert into "SongComment" (id, "songId", "userId", content, "atSeconds", "updatedAt")
+               values ($1, $2, $3, $4, $5, $6) returning "createdAt""#,
+            &[&comment, &ctx.param("id"), me, &words.0, &at_seconds, &now],
+        )
+        .await?;
+    let created_at: At = row.ok_or_else(|| Fail::broke("no comment"))?.try_get(0)?;
+    let mut sql = Sql::new(&format!(
+        r#"select {} from "user" u left join user_profile up on up."userId" = u.id where u.id = "#,
+        people::COLUMNS
+    ));
+    let writer = sql.arg(me.clone());
+    sql.push(&writer);
+    let rows = sql.all(&ctx.db, "user.commenter").await?;
+    let writer = Person::read(&ctx, rows.first().ok_or_else(|| Fail::broke("no writer"))?, 0)?;
+
+    let shown = or(writer.name.as_deref(), None);
+    let noticed = shown
+        .map(js::trim)
+        .filter(|name| !name.is_empty())
+        .or(writer.handle.as_deref().filter(|handle| !handle.is_empty()))
+        .unwrap_or("Someone");
+    if let Err(error) = tell_uploader(&ctx, me, noticed).await {
+        eprintln!("[api] [slice-it] notifySongComment failed: {error:?}");
+    }
+    Reply::json(&Comment {
+        id: comment,
+        content: words.0,
+        at_seconds,
+        created_at,
+        is_own: true,
+        user: Commenter { name: shown.unwrap_or("Unknown").to_owned(), image: writer.image },
+    })
 }
 
 struct CommentId(String);

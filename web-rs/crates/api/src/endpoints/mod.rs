@@ -27,10 +27,12 @@ mod blog;
 mod bookmarks;
 mod books;
 mod build_talk;
+mod build_comment_add;
 mod builds;
 mod calc;
 mod calls;
 mod cards;
+mod claims;
 mod communities;
 mod creations;
 mod creator;
@@ -49,6 +51,7 @@ mod feed_controls;
 mod feed_tools;
 mod follows;
 mod gabriels_horn;
+mod game_scores;
 mod games;
 mod groups;
 mod history;
@@ -71,6 +74,7 @@ mod med_public;
 mod med_release;
 mod med_secondaries;
 mod messages;
+mod messaging_writes;
 mod mutes;
 mod neon_driftway;
 mod news;
@@ -78,6 +82,7 @@ mod nightrail;
 mod notifications;
 mod personas;
 mod planner;
+mod poll_vote;
 mod playlists;
 mod post;
 mod post_actions;
@@ -109,6 +114,7 @@ mod streams;
 mod signal_forge;
 mod sitewide_announcement;
 mod slice_it;
+mod social_writes;
 mod speedrun;
 mod streak;
 mod studio;
@@ -120,6 +126,7 @@ mod timeline;
 mod today;
 mod tournaments;
 mod tube;
+mod unlocks;
 mod vega;
 mod versecraft;
 mod vibe;
@@ -138,6 +145,10 @@ mod wrapped;
 pub fn all() -> Vec<Endpoint> {
     [
         books::endpoints(),
+        unlocks::endpoints(),
+        social_writes::endpoints(),
+        poll_vote::endpoints(),
+        build_comment_add::endpoints(),
         account::endpoints(),
         admin::endpoints(),
         admin_appeals::endpoints(),
@@ -171,6 +182,7 @@ pub fn all() -> Vec<Endpoint> {
         arcade::endpoints(),
         battlepass::endpoints(),
         cards::endpoints(),
+        claims::endpoints(),
         cursed_logic::endpoints(),
         daily_puzzles::endpoints(),
         dream_rift::endpoints(),
@@ -181,6 +193,7 @@ pub fn all() -> Vec<Endpoint> {
         feed_tools::endpoints(),
         follows::endpoints(),
         gabriels_horn::endpoints(),
+        game_scores::endpoints(),
         games::endpoints(),
         groups::endpoints(),
         history::endpoints(),
@@ -201,6 +214,7 @@ pub fn all() -> Vec<Endpoint> {
         med_secondaries::endpoints(),
         med_public::endpoints(),
         messages::endpoints(),
+        messaging_writes::endpoints(),
         neon_driftway::endpoints(),
         mutes::endpoints(),
         news::endpoints(),

@@ -1,10 +1,9 @@
-//! Ratings and ladders (`lib/ranked`). Challenging somebody tells them, and acting on a challenge moves ratings and
-//! counts in Node's own memory: both writes stay Node's.
+//! Ratings and ladders (`lib/ranked`), challenging somebody and acting on a challenge.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use http::Method;
+use http::{Method, StatusCode};
 use serde::Serialize;
 use tokio_postgres::Row;
 
@@ -12,16 +11,20 @@ use crate::App;
 use crate::db::{Arg, Sql};
 use crate::endpoint::{Cached, Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
+use crate::id;
 use crate::js::{At, DAY};
-use crate::limit::READ;
+use crate::limit::{Limit, READ};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::play_lists::{RankTier, RankedGame};
 use crate::reply::{Json, Reply};
-use crate::visible;
+use crate::{progress, valid, visible};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/ranked", overview).for_whom(Who::Anybody),
+        endpoint(Method::POST, "/api/ranked", issue).empty_body(),
+        endpoint(Method::POST, "/api/ranked/challenge/$id", act).empty_body(),
         endpoint(Method::GET, "/api/ranked/standing", standing).limit(READ),
         endpoint(Method::GET, "/api/ranked/$game/leaderboard", ladder)
             .for_whom(Who::Unasked)
@@ -445,4 +448,250 @@ mod tests {
         assert_eq!(decayed(1500, Some(now.plus(-20 * DAY)), now), (1440, 60));
         assert_eq!(decayed(1210, Some(now.plus(-20 * DAY)), now), (1200, 10));
     }
+}
+
+// ── Challenging (`ranked.server.ts`, `ranked.challenge.$id.server.ts`) ─────
+
+struct Issue {
+    game: String,
+    opponent: String,
+}
+
+impl Input for Issue {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = valid::object(given.body).map_err(|_| Invalid::Body)?;
+        let game = body.must("game", valid::text(0..=40)).map_err(|_| Invalid::Body)?;
+        let opponent = body.must("opponent", valid::text(1..=64)).map_err(|_| Invalid::Body)?;
+        Ok(Issue { game: game.to_owned(), opponent: opponent.to_owned() })
+    }
+}
+
+#[derive(Serialize)]
+struct Issued {
+    success: bool,
+    id: String,
+}
+
+async fn issue(ctx: Ctx, asked: Issue) -> Result<Reply, Fail> {
+    const BY_ADDRESS: Limit = Limit::new("ranked-challenge", 20.0, 60_000);
+    let me = ctx.me()?;
+    if ctx.limiter.check_here(&BY_ADDRESS, &ctx.ip()).is_some() {
+        return Ok(Reply::error(429, "Too many requests"));
+    }
+    if !ctx.build.play.ranked_games.iter().any(|game| game.id == asked.game) {
+        return Ok(Reply::error(400, "Unknown game"));
+    }
+    let sql = r#"select id from "user" where id = $1 or handle = $1 limit 1"#;
+    let Some(row) = ctx.db.one("user.byIdOrHandle", sql, &[&asked.opponent]).await? else {
+        return Ok(Reply::error(404, "Player not found"));
+    };
+    let opponent: String = row.try_get(0)?;
+    if opponent == me.id {
+        return Ok(Reply::error(400, "You can't challenge yourself"));
+    }
+    let sql = r#"select id from ranked_challenge where game = $1 and status in ('pending', 'accepted')
+        and (("challengerId" = $2 and "opponentId" = $3) or ("challengerId" = $3 and "opponentId" = $2)) limit 1"#;
+    if ctx.db.one("rankedChallenge.duplicate", sql, &[&asked.game, &me.id, &opponent]).await?.is_some() {
+        return Ok(Reply::error(400, "You already have an open challenge for this game"));
+    }
+    let challenge = id::cuid();
+    let sql = r#"insert into ranked_challenge (id, game, "challengerId", "opponentId") values ($1, $2, $3, $4)"#;
+    ctx.db.all("rankedChallenge.create", sql, &[&challenge, &asked.game, &me.id, &opponent]).await?;
+
+    let name = me.name.as_deref().unwrap_or("Someone");
+    notify::create(
+        &ctx.app,
+        &Notice {
+            actor: Some(&me.id),
+            entity: Some(("ranked", &challenge)),
+            preview: Preview::key("ranked-challenge", vec![("name", name.into())]),
+            link: Some("/ranked"),
+            ..Notice::new(&opponent, Type::System)
+        },
+    )
+    .await;
+    Ok(Reply::json(&Issued { success: true, id: challenge })?.status(StatusCode::CREATED))
+}
+
+#[derive(Clone, Copy)]
+enum Act {
+    Accept,
+    Decline,
+    /// 'win', 'loss' or 'draw', as the reporter saw it.
+    Report(&'static str),
+}
+
+impl Input for Act {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let body = valid::object(given.body).map_err(|_| Invalid::Body)?;
+        let action = body.must("action", valid::one_of(&["accept", "decline", "report"])).map_err(|_| Invalid::Body)?;
+        Ok(match action {
+            "accept" => Act::Accept,
+            "decline" => Act::Decline,
+            _ => Act::Report(body.must("result", valid::one_of(&["win", "loss", "draw"])).map_err(|_| Invalid::Body)?),
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct Done {
+    success: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Reported {
+    success: bool,
+    rated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    challenger_rating: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    opponent_rating: Option<i32>,
+}
+
+/// Rated results one pair of accounts can settle in one game per rolling day.
+const PAIR_RATED_PER_DAY: i64 = 2;
+
+async fn act(ctx: Ctx, asked: Act) -> Result<Reply, Fail> {
+    const BY_ADDRESS: Limit = Limit::new("ranked-act", 30.0, 60_000);
+    const BY_MEMBER: Limit = Limit::new("ranked-act-user", 30.0, 60_000);
+    let me = &ctx.me()?.id;
+    if ctx.limiter.check_here(&BY_ADDRESS, &ctx.ip()).is_some() || ctx.limiter.check_here(&BY_MEMBER, me).is_some() {
+        return Ok(Reply::error(429, "Too many requests"));
+    }
+    let sql = r#"select id, game, "challengerId", "opponentId", status from ranked_challenge where id = $1"#;
+    let Some(row) = ctx.db.one("rankedChallenge.byId", sql, &[&ctx.param("id")]).await? else {
+        return Ok(Reply::error(404, "Not found"));
+    };
+    let (challenge, game): (String, String) = (row.try_get(0)?, row.try_get(1)?);
+    let (challenger, opponent, status): (String, String, String) = (row.try_get(2)?, row.try_get(3)?, row.try_get(4)?);
+    let (is_opponent, is_challenger) = (opponent == *me, challenger == *me);
+    if !is_opponent && !is_challenger {
+        return Ok(Reply::error(403, "Not your challenge"));
+    }
+    let now = At::now();
+    let result = match asked {
+        Act::Report(result) => result,
+        answer => {
+            if !is_opponent {
+                return Ok(Reply::error(403, "Only the challenged player can respond"));
+            }
+            if status != "pending" {
+                return Ok(Reply::error(409, "Already responded"));
+            }
+            let declined = matches!(answer, Act::Decline);
+            let next = if declined { "declined" } else { "accepted" };
+            let resolved = declined.then_some(now);
+            let sql = r#"update ranked_challenge set status = $2, "resolvedAt" = coalesce($3, "resolvedAt")
+                where id = $1 and status = 'pending' returning 1"#;
+            if ctx.db.all("rankedChallenge.respond", sql, &[&challenge, &next, &resolved]).await?.is_empty() {
+                return Ok(Reply::error(409, "Already responded"));
+            }
+            return Reply::json(&Done { success: true });
+        }
+    };
+    if status != "accepted" {
+        return Ok(Reply::error(409, "Challenge must be accepted first"));
+    }
+    let winner: Option<&str> = match result {
+        "draw" => None,
+        "win" => Some(me),
+        _ if is_challenger => Some(&opponent),
+        _ => Some(&challenger),
+    };
+    let sql = r#"update ranked_challenge set status = 'done', "winnerId" = $2, "resolvedAt" = $3
+        where id = $1 and status = 'accepted' returning 1"#;
+    if ctx.db.all("rankedChallenge.resolve", sql, &[&challenge, &winner, &now]).await?.is_empty() {
+        return Ok(Reply::error(409, "Challenge already resolved"));
+    }
+    let since = now.plus(-DAY);
+    let sql = r#"select count(*) from ranked_challenge where id <> $1 and game = $2 and status = 'done'
+        and "resolvedAt" >= $3
+        and (("challengerId" = $4 and "opponentId" = $5) or ("challengerId" = $5 and "opponentId" = $4))"#;
+    let row =
+        ctx.db.one("rankedChallenge.pairToday", sql, &[&challenge, &game, &since, &challenger, &opponent]).await?;
+    let recent: i64 = row.map(|row| row.try_get(0)).transpose()?.unwrap_or(0);
+    if recent >= PAIR_RATED_PER_DAY {
+        return Reply::json(&Reported { success: true, rated: false, challenger_rating: None, opponent_rating: None });
+    }
+    let score = match winner {
+        None => 0.5,
+        Some(winner) if winner == challenger => 1.0,
+        Some(_) => 0.0,
+    };
+    let (first, second) = rate(&ctx, &game, &challenger, &opponent, score).await?;
+    for player in [&challenger, &opponent] {
+        progress::grant_achievement(&ctx.app, player, "game.first_ranked").await;
+    }
+    Reply::json(&Reported { success: true, rated: true, challenger_rating: Some(first), opponent_rating: Some(second) })
+}
+
+/// `nextRatingWithK`.
+fn next_rating(rating: i32, against: i32, score: f64, k: f64) -> i32 {
+    let expected = 1.0 / (1.0 + libm::pow(10.0, f64::from(against - rating) / 400.0));
+    (f64::from(rating) + k * (score - expected) + 0.5).floor() as i32
+}
+
+/// `applyChallengeResult` with `applySeasonResult`: the lifetime ratings and the season's, together. The lifetime
+/// ratings after it.
+async fn rate(ctx: &Ctx, game: &str, challenger: &str, opponent: &str, score: f64) -> Result<(i32, i32), Fail> {
+    let now = At::now();
+    let season = season_at(now);
+    let players = [(challenger, score), (opponent, 1.0 - score)];
+    let tx = ctx.db.begin().await?;
+    let mut lifetime = [0i32; 2];
+    for (at, (user, _)) in players.iter().enumerate() {
+        tx.all(
+            "eloRating.ensure",
+            r#"insert into elo_rating (id, "userId", game, rating, "updatedAt") values ($1, $2, $3, 1000, $4)
+               on conflict ("userId", game) do nothing"#,
+            &[&id::cuid(), user, &game, &now],
+        )
+        .await?;
+        let sql = r#"select rating from elo_rating where "userId" = $1 and game = $2"#;
+        lifetime[at] = tx.must("eloRating.rating", sql, &[user, &game]).await?.try_get(0)?;
+    }
+    let next = [
+        next_rating(lifetime[0], lifetime[1], players[0].1, 32.0),
+        next_rating(lifetime[1], lifetime[0], players[1].1, 32.0),
+    ];
+    let counted = |score: f64| (i32::from(score == 1.0), i32::from(score == 0.0), i32::from(score == 0.5));
+    for (at, (user, score)) in players.iter().enumerate() {
+        let (won, lost, drawn) = counted(*score);
+        let sql = r#"update elo_rating set rating = $3, wins = wins + $4, losses = losses + $5, draws = draws + $6,
+            "updatedAt" = $7 where "userId" = $1 and game = $2 returning 1"#;
+        tx.must("eloRating.apply", sql, &[user, &game, &next[at], &won, &lost, &drawn, &now]).await?;
+    }
+    // Where each starts the season's match, and the placements left.
+    let mut seasonal = [(0i32, 0i32); 2];
+    for (at, (user, _)) in players.iter().enumerate() {
+        tx.all(
+            "rankedSeasonRating.ensure",
+            r#"insert into ranked_season_rating (id, "userId", game, season, rating, "placementsLeft", "updatedAt")
+               values ($1, $2, $3, $4, 1000, $5, $6) on conflict ("userId", game, season) do nothing"#,
+            &[&id::cuid(), user, &game, &season, &PLACEMENTS, &now],
+        )
+        .await?;
+        let sql = r#"select rating, "placementsLeft", "lastPlayedAt" from ranked_season_rating
+            where "userId" = $1 and game = $2 and season = $3"#;
+        let row = tx.must("rankedSeasonRating.own", sql, &[user, &game, &season]).await?;
+        let (rating, left, last): (i32, i32, Option<At>) = (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?);
+        let start = if left > 0 { rating } else { decayed(rating, last, now).0 };
+        seasonal[at] = (start, left);
+    }
+    for (at, (user, score)) in players.iter().enumerate() {
+        let ((start, left), against) = (seasonal[at], seasonal[1 - at].0);
+        let rating = next_rating(start, against, *score, if left > 0 { 64.0 } else { 32.0 });
+        let (won, lost, drawn) = counted(*score);
+        let left = (left - 1).max(0);
+        let sql = r#"update ranked_season_rating set rating = $4, "lastPlayedAt" = $5, "placementsLeft" = $6,
+            wins = wins + $7, losses = losses + $8, draws = draws + $9, "updatedAt" = $5
+            where "userId" = $1 and game = $2 and season = $3 returning 1"#;
+        let args: [&dyn Arg; 9] = [user, &game, &season, &rating, &now, &left, &won, &lost, &drawn];
+        tx.must("rankedSeasonRating.apply", sql, &args).await?;
+    }
+    tx.commit().await?;
+    Ok((next[0], next[1]))
 }
