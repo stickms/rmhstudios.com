@@ -15,4 +15,7 @@ pub fn attach() {
     site_ladder::browser::attach();
     site_homes::browser::attach();
     site_cars::browser::attach();
+    site_odds::browser::attach();
+    site_doctrine::browser::attach();
+    site_dunesday::browser::attach();
 }
