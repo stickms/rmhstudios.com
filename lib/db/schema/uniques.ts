@@ -303,6 +303,13 @@ export interface Uniques {
   closeFriend: {
     ownerId_memberId: ['ownerId', 'memberId'];
   };
+  cloudSave: {
+    id: ['id'];
+  };
+  cloudSaveVersion: {
+    id: ['id'];
+    saveId_rev: ['saveId', 'rev'];
+  };
   cohortRetention: {
     cohortWeek_weeksLater: ['cohortWeek', 'weeksLater'];
   };
@@ -2388,6 +2395,9 @@ export interface ChildKeys {
     mentions: 'messageId';
     edits: 'messageId';
   };
+  cloudSave: {
+    versions: 'saveId';
+  };
   community: {
     flairsP06: 'communityId';
     starPostsP06: 'communityId';
@@ -3096,6 +3106,7 @@ export interface ChildKeys {
     hostedWorlds: 'ownerId';
     hostedWorldMembers: 'userId';
     hostedWorldSaves: 'byId';
+    cloudSaves: 'userId';
     pushSubscriptions: 'userId';
     discordWatchAlerts: 'userId';
     referralsMade: 'referrerId';

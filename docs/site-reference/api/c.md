@@ -87,6 +87,15 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/client-error` | `POST` | `app/routes/api/client-error.ts` |
 
+## `/api/cloud-saves`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/cloud-saves` | `GET` | `lib/cloud-saves/api/cloud-saves.server.ts` |
+| `/api/cloud-saves/:id` | `DELETE` | `lib/cloud-saves/api/cloud-saves.$id.server.ts` |
+| `/api/cloud-saves/:id/data` | `GET` `PUT` | `lib/cloud-saves/api/cloud-saves.$id.data.server.ts` |
+| `/api/cloud-saves/:id/versions` | `GET` | `lib/cloud-saves/api/cloud-saves.$id.versions.server.ts` |
+
 ## `/api/coins`
 
 | Route | Methods | Source |
