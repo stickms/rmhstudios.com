@@ -480,6 +480,30 @@ impl World {
         Some(id)
     }
 
+    /// A player leaves (removePlayer): the living die, their projectiles go, the slot is free.
+    pub fn remove_player(&mut self, id: i32) {
+        if self.tf_player(id).is_none() {
+            return;
+        }
+        if self.is_alive(id) {
+            self.with_rules(|w, rules| player::commit_suicide(w, rules, id, false));
+        }
+        for other in self.ids() {
+            if self.entity(other).is_some_and(|e| e.owner == id) && self.is_projectile(other) {
+                self.remove(other);
+            }
+        }
+        self.remove(id);
+        self.lagcomp.reset(id as usize);
+    }
+
+    fn is_projectile(&self, id: i32) -> bool {
+        self.class::<super::physics::BaseProjectile>(id).is_some()
+            || self.class::<super::projectiles::Rocket>(id).is_some()
+            || self.class::<super::projectiles::Syringe>(id).is_some()
+            || self.class::<super::projectiles::Pipebomb>(id).is_some()
+    }
+
     /// Queues a command for the player's next tick.
     pub fn queue_command(&mut self, id: i32, cmd: UserCmd) {
         if let Some(p) = self.tf_player_mut(id) {
@@ -498,8 +522,9 @@ impl World {
             }
             // The newest, when a burst arrives.
             let start = cmds.len().saturating_sub(player::MAX_CMDS_PER_TICK);
+            let frozen = self.tf_player(id).is_some_and(|p| p.frozen);
             for cmd in &cmds[start..] {
-                if self.entity(id).is_none() {
+                if frozen || self.entity(id).is_none() {
                     break;
                 }
                 player::run_command(self, rules, id, cmd);

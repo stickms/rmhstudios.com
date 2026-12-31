@@ -13,7 +13,7 @@ mod damage;
 mod spawn;
 mod think;
 
-pub use damage::{commit_suicide, die, ignite, on_take_damage};
+pub use damage::{commit_suicide, die, eye_position, ignite, on_take_damage};
 pub use spawn::{regenerate, request_class, request_team, spawn_player};
 pub(crate) use think::{compute_max_speed, max_buffed_health};
 pub use think::{run_command, server_think, take_health};
@@ -137,6 +137,8 @@ pub struct Player {
     pub killed_by_unanswered: HashMap<i32, u32>,
     pub dominating: HashSet<i32>,
     pub pending_cmds: Vec<UserCmd>,
+    /// The match host has nothing of this player's to run this tick: its commands are not run, not even a repeat.
+    pub frozen: bool,
     pub last_cmd: UserCmd,
     pub auto_reload: bool,
     pub buddha: bool,
@@ -211,6 +213,7 @@ impl Player {
             killed_by_unanswered: HashMap::new(),
             dominating: HashSet::new(),
             pending_cmds: Vec::new(),
+            frozen: false,
             last_cmd: UserCmd::default(),
             auto_reload: true,
             buddha: false,
