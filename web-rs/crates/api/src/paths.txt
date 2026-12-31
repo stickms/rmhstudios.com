@@ -970,6 +970,8 @@
 /api/rideshare/rides/$id/rate
 /api/rideshare/rides/$id/sync
 /api/rmexchange/share/preview
+/api/rmh-pmc/posts
+/api/rmh-pmc/posts/$slug
 /api/rmharks
 /api/rmharks/$id
 /api/rmharks/$id/alt-text

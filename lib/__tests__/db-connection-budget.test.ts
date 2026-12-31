@@ -35,13 +35,13 @@ const stock = {
 
 describe('documented compose sum', () => {
   it('matches the arithmetic in docker-compose.yml (no Go supervisor pool since D3; the wiki since its MediaWiki move)', () => {
-    // docker-compose.yml: 108 (20 of it the Rust web server's) + 27 + 24 + 6 + (3 + 1) (medschools: own client + AI metering pool) + (2 + 2 slack) + 10 + 8 (wiki)
-    expect(peakConnections(DEFAULTS, 2)).toBe(191);
+    // docker-compose.yml: 108 (20 of it the Rust web server's) + 27 + 24 + 6 + (3 + 1) (medschools: own client + AI metering pool) + 2 (rust-jobs) + (2 + 2 slack) + 10 + 8 (wiki)
+    expect(peakConnections(DEFAULTS, 2)).toBe(193);
   });
 
   it('keeps the compose comment in step with the sum', () => {
     const compose = readFileSync(join(__dirname, '../../docker-compose.yml'), 'utf8');
-    expect(compose).toContain('108 + 27 + 24 + 6 + 3 + 1 + 4 + 10 + 8 = 191');
+    expect(compose).toContain('108 + 27 + 24 + 6 + 3 + 1 + 2 + 4 + 10 + 8 = 193');
     expect(compose).not.toContain('GO_DB_POOL_SIZE=');
   });
 

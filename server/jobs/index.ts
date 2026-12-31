@@ -17,6 +17,7 @@ import { installProcessGuards } from '../../lib/perf/process-guards';
 import { type Job, type PgBoss } from 'pg-boss';
 import { registerAll, retireQueues, type Registration } from './registry';
 import { withQueuePolicy } from './queue-policy';
+import { movedToRust, withoutMovedJobs } from './rust-jobs';
 import { createLogger } from '@/server/shared/logger';
 import { startProcessMetrics } from '../../lib/perf/process-metrics';
 import { registerPoolGauges, startPerfPublisher } from '../../lib/perf/publish.server';
@@ -457,7 +458,8 @@ async function main() {
   bossRef = boss;
   if (stopping) return; // a signal arrived during start; shutdown() stops boss
 
-  const policed = withQueuePolicy(boss, log);
+  // A queue named in JOBS_RUST is scheduled here as before and consumed by rmh-jobs (./rust-jobs.ts).
+  const policed = withoutMovedJobs(withQueuePolicy(boss, log), movedToRust(), log);
 
   await policed.work<ProgressionJob>(PROGRESSION_QUEUE, async (jobs: Job<ProgressionJob>[]) => {
     for (const job of jobs) {
