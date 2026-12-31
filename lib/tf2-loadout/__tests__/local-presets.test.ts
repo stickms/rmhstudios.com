@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { presetOn, switchPreset } from '../local-drafts';
+import { loadDraft, presetOn, saveDraft, switchPreset } from '../local-drafts';
 
 beforeEach(() => {
   const kept = new Map<string, string>();
@@ -19,4 +19,13 @@ it('a loadout preset keeps what it held, each class its own', () => {
   expect(switchPreset('scout', 1, b)).toBe(b);
   expect(switchPreset('scout', 0, b)).toEqual(a);
   expect(switchPreset('scout', 1, a)).toEqual(b);
+});
+
+it('a list under a key does not swallow what is saved later', () => {
+  localStorage.setItem('rmh-tf2-loadout-drafts', '[]');
+  localStorage.setItem('rmh-tf2-loadout-presets', '[]');
+  saveDraft('scout', { primary: { item: 1 } });
+  expect(loadDraft('scout')).toEqual({ primary: { item: 1 } });
+  switchPreset('scout', 2, {});
+  expect(presetOn('scout')).toBe(2);
 });

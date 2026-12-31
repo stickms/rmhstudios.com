@@ -119,7 +119,7 @@ pub struct QueuedEvent {
 /// Bounds a runaway chain of events with no delay.
 pub const MAX_EVENTS_PER_SERVICE: usize = 4096;
 
-#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct EventQueue {
     /// Sorted by time, first in first out within one.
     queue: VecDeque<QueuedEvent>,

@@ -148,14 +148,18 @@ export class BaseCache {
     return p;
   }
 
-  /** Fetch every listed base file that is not cached yet (unknown paths are skipped). */
+  /**
+   * Fetch every listed base file that is not cached yet (unknown paths are skipped). One that fails does not hold
+   * back the others: it is thrown once they are done.
+   */
   async ensure(paths: readonly string[]): Promise<void> {
     await this.loadIndex();
     const todo = [...new Set(paths)].filter((p) => this.has(p) && !this.bytes.has(p));
     await Promise.all(paths.filter((p) => !this.has(p) && SHAPE_MASK.test(p)).map((p) => this.fetchMask(p)));
     let next = 0;
+    const failed: unknown[] = [];
     const worker = async () => {
-      while (next < todo.length) await this.fetchOne(todo[next++]);
+      while (next < todo.length) await this.fetchOne(todo[next++]).catch((error: unknown) => failed.push(error));
     };
     await Promise.all(
       Array.from(
@@ -165,5 +169,6 @@ export class BaseCache {
         worker,
       ),
     );
+    if (failed.length) throw failed[0];
   }
 }

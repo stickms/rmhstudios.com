@@ -87,7 +87,7 @@ pub struct Handle {
     pub serial: u32,
 }
 
-#[derive(Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct EntityCore {
     pub id: i32,
     pub serial: u32,
@@ -336,6 +336,8 @@ pub trait Class: Any + Send {
     }
 
     /// The MOVECOLLIDE_FLY_CUSTOM answer to an impact that did not remove the entity.
+    /// The class is out of its slot here, so what the default bounce runs into while it slides on does not reach
+    /// `touch`: a class that lives through that does its own bounce.
     fn resolve_fly_collision(
         &mut self,
         world: &mut World,
@@ -385,6 +387,11 @@ pub trait Class: Any + Send {
 
     /// Set for a player: what the rules read of it.
     fn rules_player(&self, _core: &EntityCore) -> Option<RulesPlayer> {
+        None
+    }
+
+    /// Set for a player: its movement and where it looks, for what moves players about.
+    fn player_body(&mut self) -> Option<(&mut super::movement::MoveState, &mut QAngle)> {
         None
     }
 

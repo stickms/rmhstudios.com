@@ -125,8 +125,8 @@ impl Post {
     ) {
         // No material's key begins so.
         let program = gpu.program(&[u32::MAX, key[0], key[1]], || {
-            let head = include_str!("head.glsl");
-            let tone = include_str!("tone.glsl");
+            let head = kit::shader!("head.glsl");
+            let tone = kit::shader!("tone.glsl");
             (
                 format!("{START}{COVER}"),
                 format!("{START}{defines}\n{head}out vec4 outColor;\n{tone}{fragment}"),
@@ -161,7 +161,7 @@ impl Post {
             gpu,
             [1, u32::from(round)],
             defines,
-            include_str!("sphere.glsl"),
+            kit::shader!("sphere.glsl"),
             None,
             (size, size),
             |gl, known| {
@@ -214,7 +214,7 @@ impl Post {
             && let Some((from, to)) = next(&mut at)
         {
             let onto = Some((&to.frame, size));
-            self.cover(gpu, [2, 0], "", include_str!("corners.glsl"), onto, size, |gl, known| {
+            self.cover(gpu, [2, 0], "", kit::shader!("corners.glsl"), onto, size, |gl, known| {
                 put(gl, known, gpu::PICTURE, Gl::TEXTURE_2D, &from.texture);
                 put(gl, known, gpu::DEPTH, Gl::TEXTURE_2D, depth);
                 gl.uniform4f(known.at(gpu::HOW), strength, reach, 0.0, 0.0);
@@ -227,7 +227,7 @@ impl Post {
                 gpu,
                 [3, 0],
                 "",
-                include_str!("bright.glsl"),
+                kit::shader!("bright.glsl"),
                 Some((&first.frame, first.size)),
                 size,
                 |gl, known| {
@@ -246,7 +246,7 @@ impl Post {
                         gpu,
                         [4, 0],
                         "",
-                        include_str!("blur.glsl"),
+                        kit::shader!("blur.glsl"),
                         Some((&to.frame, to.size)),
                         size,
                         |gl, known| {
@@ -279,7 +279,7 @@ impl Post {
             }
             let key = [5, bits | tone << 8];
             let onto = onto.map(|sheet| (&sheet.frame, size));
-            self.cover(gpu, key, &defines, include_str!("post.glsl"), onto, size, |gl, known| {
+            self.cover(gpu, key, &defines, kit::shader!("post.glsl"), onto, size, |gl, known| {
                 put(gl, known, gpu::PICTURE, Gl::TEXTURE_2D, &from.texture);
                 if let Some(bloom) = lit {
                     for (i, sheet) in self.bloom.iter().enumerate() {
@@ -309,7 +309,7 @@ impl Post {
         compose(gpu, from, !bloomed, true, self.last.as_ref().filter(|_| post.fxaa));
         if let Some(last) = self.last.as_ref().filter(|_| post.fxaa) {
             gl.bind_framebuffer(Gl::FRAMEBUFFER, None);
-            self.cover(gpu, [7, u32::MAX], "", include_str!("fxaa.glsl"), None, size, |gl, known| {
+            self.cover(gpu, [7, u32::MAX], "", kit::shader!("fxaa.glsl"), None, size, |gl, known| {
                 put(gl, known, gpu::PICTURE, Gl::TEXTURE_2D, &last.texture);
             });
         }
@@ -330,8 +330,8 @@ impl Post {
         let whole = [u32::MAX, key[0] + 1000, key[1]];
         // Made first, so that its values are set before it is drawn.
         let made = gpu.program(&whole, || {
-            let head = include_str!("head.glsl");
-            let tone = include_str!("tone.glsl");
+            let head = kit::shader!("head.glsl");
+            let tone = kit::shader!("tone.glsl");
             (format!("{START}{COVER}"), format!("{START}{head}out vec4 outColor;\n{tone}{source}"), Vec::new())
         });
         let Some(made) = made else { return };

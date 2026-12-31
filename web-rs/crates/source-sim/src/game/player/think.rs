@@ -341,7 +341,7 @@ pub(crate) fn max_buffed_health(health: f64, max_health: f64, mult: f64, ignore_
 
 /// TakeHealth; `over` is DMG_IGNORE_MAXHEALTH.
 pub fn take_health(w: &mut World, id: i32, amount: f64, over: bool) -> f64 {
-    if !alive(w, id) {
+    if !w.is_alive(id) {
         return 0.0;
     }
     let Some(e) = w.entity_mut(id) else { return 0.0 };

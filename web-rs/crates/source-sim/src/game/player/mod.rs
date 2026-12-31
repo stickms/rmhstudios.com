@@ -512,6 +512,9 @@ impl Class for Player {
     fn set_life_state(&mut self, life_state: i32) {
         self.life_state = life_state;
     }
+    fn player_body(&mut self) -> Option<(&mut MoveState, &mut QAngle)> {
+        Some((&mut self.mv, &mut self.eye_angles))
+    }
     fn pushed(&mut self) {
         self.mv.game_moved = true;
     }

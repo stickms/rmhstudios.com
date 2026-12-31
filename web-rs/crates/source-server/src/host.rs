@@ -5,6 +5,8 @@
 //! at most what its budget allows (a human with nothing queued is not simulated that tick); the world steps; events
 //! are encoded once and routed; every second tick each client gets a snapshot against the one it acknowledged.
 //!
+//! Another game on the engine is hosted through [`HostGame`] (Counter-Strike's is `source-cs`'s `CsMatchHost`).
+//!
 //! The developer console (`console/tf2-server.ts`), the TFBots (`bots/`), loadouts beyond stock and the HUD test
 //! are not here: their commands go unanswered, and bots stand where they spawned unless a brain is given.
 
@@ -218,6 +220,57 @@ impl BotBrain for StandStillBrain {
 
 pub type BrainFactory = fn(i32) -> Box<dyn BotBrain>;
 
+/// All the bots of a match, where they share something (a navigation mesh) or change the world as they think. It
+/// drives them in place of the brains (`Tf2MatchHost::set_bot_driver`).
+pub trait BotDriver {
+    /// A bot has an entity and no team yet; or was there when the driver came. 0 easy, 1 normal, 2 hard, 3 expert.
+    fn added(&mut self, world: &mut World, entity: i32, difficulty: i32);
+    fn left(&mut self, _entity: i32) {}
+    /// Another map: every bot has left, and new ones come after this.
+    fn new_level(&mut self, _world: &mut World) {}
+    /// One command a tick for each bot, in the order they came.
+    fn think(&mut self, world: &mut World, entity: i32) -> UserCmd;
+}
+
+/// What the host reads of a player.
+#[derive(Clone, Debug)]
+pub struct HostPlayer {
+    pub name: String,
+    pub is_bot: bool,
+    pub class: i32,
+    pub stats: player::PlayerStats,
+    pub score: f64,
+    pub dominating: usize,
+    /// The eye it sees with, not its observer target's.
+    pub eye: Vec3,
+    pub observer_target: i32,
+}
+
+/// Another game on the engine behind this host (Counter-Strike's `CsMatchHost`). TF2's part is the host's own.
+pub trait HostGame: Send + Sync {
+    /// The world a level plays in; `previous` is the world before a level change.
+    fn create_world(&self, level: Level, options: &MatchOptions, start_tick: i64, previous: Option<&World>) -> World;
+    fn add_player(&self, world: &mut World, name: &str, bot: bool) -> Option<i32>;
+    fn remove_player(&self, world: &mut World, id: i32);
+    fn queue_command(&self, world: &mut World, id: i32, cmd: UserCmd);
+    fn step(&self, world: &mut World);
+    fn capture(&self, world: &mut World, tick: f64, pvs: Option<&dyn Pvs>, previous: &CapturedFrame) -> CapturedFrame;
+    fn player(&self, world: &World, id: i32) -> Option<HostPlayer>;
+    /// What an input packet said of the connection.
+    fn set_connection(&self, world: &mut World, id: i32, latency: Option<f64>, lerp_ticks: f64);
+    /// No command came for this tick: the player is not simulated in it.
+    fn set_frozen(&self, world: &mut World, id: i32, frozen: bool);
+    /// A free observer, before a side is picked.
+    fn roam(&self, world: &mut World, id: i32);
+    /// One of `lobby::TEAM_CHOICES`. The game has no classes to pick: who joins a side can play.
+    fn join_team(&self, world: &mut World, id: i32, choice: &str);
+    /// Seconds on the HUD's clock.
+    fn round_time_left(&self, world: &World) -> Option<f64>;
+}
+
+/// Another game, or `None` for TF2.
+pub type Game = Option<&'static dyn HostGame>;
+
 fn stand_still(_entity: i32) -> Box<dyn BotBrain> {
     Box::new(StandStillBrain)
 }
@@ -277,13 +330,17 @@ struct HostState {
 
 pub struct Tf2MatchHost {
     pub world: World,
+    game: Game,
     pub options: MatchOptions,
     pvs: Option<Box<dyn Pvs>>,
     /// By the id the player was added with, ascending.
     pub(crate) humans: BTreeMap<i32, HumanClient>,
-    /// By entity id.
-    pub(crate) bots: BTreeMap<i32, BotClient>,
+    /// By entity, in the order they came: the first of them goes when a human needs the seat.
+    pub(crate) bots: Vec<(i32, BotClient)>,
     brains: BrainFactory,
+    driver: Option<Box<dyn BotDriver>>,
+    /// Of bots still to come: 0 easy, 1 normal, 2 hard, 3 expert.
+    pub bot_difficulty: i32,
     strings: ServerStringTable,
     captured: CapturedFrame,
     writer: ReliableWriter,
@@ -292,6 +349,16 @@ pub struct Tf2MatchHost {
     /// Who came (true) or went, by entity.
     roster: Vec<(i32, bool)>,
     pub(crate) next_bot_name: usize,
+}
+
+/// A team by the name it is asked for with.
+fn team_choice(team: i32) -> Option<&'static str> {
+    match team {
+        TF_TEAM_RED => Some("red"),
+        TF_TEAM_BLUE => Some("blue"),
+        TEAM_SPECTATOR => Some("spectator"),
+        _ => None,
+    }
 }
 
 /// The mode names the simulation knows.
@@ -331,6 +398,19 @@ pub fn create_world(
     (world, level.pvs)
 }
 
+/// `create_world` of whichever game it is.
+fn game_world(
+    game: Game,
+    mut level: Level,
+    options: &MatchOptions,
+    start_tick: i64,
+    previous: Option<&World>,
+) -> (World, Option<Box<dyn Pvs>>) {
+    let Some(game) = game else { return create_world(level, options, start_tick, previous) };
+    let pvs = level.pvs.take();
+    (game.create_world(level, options, start_tick, previous), pvs)
+}
+
 impl Tf2MatchHost {
     pub fn new(options: MatchOptions, level: Level) -> Self {
         let (world, pvs) = create_world(level, &options, 0, None);
@@ -339,13 +419,27 @@ impl Tf2MatchHost {
 
     /// A host over a world already made (its mode installed).
     pub fn with_world(options: MatchOptions, world: World, pvs: Option<Box<dyn Pvs>>, brains: BrainFactory) -> Self {
+        Self::with_game(None, options, world, pvs, brains)
+    }
+
+    /// A host of a game over a world of it.
+    pub fn with_game(
+        game: Game,
+        options: MatchOptions,
+        world: World,
+        pvs: Option<Box<dyn Pvs>>,
+        brains: BrainFactory,
+    ) -> Self {
         let mut host = Self {
             world,
+            game,
             options,
             pvs,
             humans: BTreeMap::new(),
-            bots: BTreeMap::new(),
+            bots: Vec::new(),
             brains,
+            driver: None,
+            bot_difficulty: 1,
             strings: ServerStringTable::default(),
             captured: CapturedFrame::default(),
             writer: ReliableWriter::default(),
@@ -368,7 +462,72 @@ impl Tf2MatchHost {
         self.humans.get(&id).map_or(0, |c| c.last_run)
     }
 
-    fn player_count(&self) -> usize {
+    /// (id, entity, round trip in seconds) of every human, by id.
+    pub fn humans(&self) -> Vec<(i32, i32, f64)> {
+        self.humans.iter().map(|(&id, c)| (id, c.entity, c.rtt)).collect()
+    }
+
+    /// Hands the bots, those already here too, to a driver.
+    pub fn set_bot_driver(&mut self, mut driver: Box<dyn BotDriver>) {
+        for (entity, _) in &self.bots {
+            driver.added(&mut self.world, *entity, self.bot_difficulty);
+        }
+        self.driver = Some(driver);
+    }
+
+    /// The bots' entities, in the order they came.
+    pub fn bots(&self) -> Vec<i32> {
+        self.bots.iter().map(|b| b.0).collect()
+    }
+
+    /// A player of whichever game this is.
+    pub fn player(&self, entity: i32) -> Option<HostPlayer> {
+        if let Some(game) = self.game {
+            return game.player(&self.world, entity);
+        }
+        let p = self.world.tf_player(entity)?;
+        Some(HostPlayer {
+            name: p.name.clone(),
+            is_bot: p.is_bot,
+            class: p.player_class,
+            stats: p.stats,
+            score: player::calc_player_score(&p.stats),
+            dominating: p.dominating.len(),
+            eye: player::eye_position(&self.world, entity),
+            observer_target: p.observer_target,
+        })
+    }
+
+    fn add_entity(&mut self, name: &str, bot: bool) -> Option<i32> {
+        match self.game {
+            Some(game) => game.add_player(&mut self.world, name, bot),
+            None => self.world.add_player(name, bot),
+        }
+    }
+
+    fn remove_entity(&mut self, entity: i32) {
+        match self.game {
+            Some(game) => game.remove_player(&mut self.world, entity),
+            None => self.world.remove_player(entity),
+        }
+    }
+
+    fn queue_command(&mut self, entity: i32, cmd: UserCmd) {
+        match self.game {
+            Some(game) => game.queue_command(&mut self.world, entity, cmd),
+            None => self.world.queue_command(entity, cmd),
+        }
+    }
+
+    fn set_frozen(&mut self, entity: i32, frozen: bool) {
+        if let Some(game) = self.game {
+            game.set_frozen(&mut self.world, entity, frozen);
+        } else if let Some(p) = self.world.tf_player_mut(entity) {
+            p.frozen = frozen;
+        }
+    }
+
+    pub fn player_count(&self) -> usize {
         self.humans.len() + self.bots.len()
     }
 
@@ -405,6 +564,9 @@ impl Tf2MatchHost {
     }
 
     fn join_team(&mut self, entity: i32, choice: &str) {
+        if let Some(game) = self.game {
+            return game.join_team(&mut self.world, entity, choice);
+        }
         let current = self.team(entity);
         let team = match choice {
             "red" => TF_TEAM_RED,
@@ -419,6 +581,9 @@ impl Tf2MatchHost {
     }
 
     fn join_class(&mut self, entity: i32, choice: &str) {
+        if self.game.is_some() {
+            return;
+        }
         let team = self.team(entity);
         if team != TF_TEAM_RED && team != TF_TEAM_BLUE {
             return;
@@ -438,7 +603,7 @@ impl Tf2MatchHost {
         let state = HostState {
             options: self.options.clone(),
             humans: self.humans.iter().map(|(&id, c)| (id, c.entity, c.last_voice_at, c.rtt)).collect(),
-            bots: self.bots.iter().map(|(&entity, b)| (entity, b.command_number)).collect(),
+            bots: self.bots.iter().map(|(entity, b)| (*entity, b.command_number)).collect(),
             next_bot_name: self.next_bot_name,
             world: self.world.checkpoint()?,
         };
@@ -453,15 +618,21 @@ impl Tf2MatchHost {
     /// A match from a checkpoint, on the same map. Every human keeps their seat and their client starts over; a
     /// seat nobody reclaims is removed by whoever runs the room.
     pub fn restore(bytes: &[u8], level: Level, brains: BrainFactory) -> Result<Self, CheckpointError> {
+        Self::restore_game(None, bytes, level, brains)
+    }
+
+    /// `restore` for a match of a game.
+    pub fn restore_game(game: Game, bytes: &[u8], level: Level, brains: BrainFactory) -> Result<Self, CheckpointError> {
         let state: HostState = postcard::from_bytes(bytes)?;
-        let (mut world, pvs) = create_world(level, &state.options, 0, None);
+        let (mut world, pvs) = game_world(game, level, &state.options, 0, None);
         world.restore(&state.world)?;
         // No bots of its own: the checkpoint's come back.
-        let mut host = Self::with_world(MatchOptions { bot_count: 0, ..state.options.clone() }, world, pvs, brains);
+        let bare = MatchOptions { bot_count: 0, ..state.options.clone() };
+        let mut host = Self::with_game(game, bare, world, pvs, brains);
         host.options = state.options;
         host.next_bot_name = state.next_bot_name;
         for (entity, command_number) in state.bots {
-            host.bots.insert(entity, BotClient { brain: brains(entity), command_number });
+            host.bots.push((entity, BotClient { brain: brains(entity), command_number }));
         }
         for (id, entity, last_voice_at, rtt) in state.humans {
             host.humans.insert(id, HumanClient { last_voice_at, rtt, ..HumanClient::new(entity) });
@@ -473,22 +644,43 @@ impl Tf2MatchHost {
 
     /// Adds bots: they balance the teams and pick random classes.
     pub fn add_bots(&mut self, count: usize) {
-        for _ in 0..count {
+        self.add_bots_to(count, "auto", self.bot_difficulty);
+    }
+
+    /// Adds bots to a team (one of `lobby::TEAM_CHOICES`); how many there was room for.
+    pub fn add_bots_to(&mut self, count: usize, team: &str, difficulty: i32) -> usize {
+        for n in 0..count {
             if self.player_count() >= self.options.max_players {
-                break;
+                return n;
             }
-            let n = self.next_bot_name;
-            let mut name = BOT_NAMES[n % BOT_NAMES.len()].to_owned();
-            if n >= BOT_NAMES.len() {
-                name = format!("{name} ({})", 1 + n / BOT_NAMES.len());
+            let named = self.next_bot_name;
+            let mut name = BOT_NAMES[named % BOT_NAMES.len()].to_owned();
+            if named >= BOT_NAMES.len() {
+                name = format!("{name} ({})", 1 + named / BOT_NAMES.len());
             }
             self.next_bot_name += 1;
-            let Some(entity) = self.world.add_player(&name, true) else { break };
-            self.bots.insert(entity, BotClient { brain: (self.brains)(entity), command_number: 0 });
+            let Some(entity) = self.add_entity(&name, true) else { return n };
+            self.bots.push((entity, BotClient { brain: (self.brains)(entity), command_number: 0 }));
+            if let Some(driver) = &mut self.driver {
+                driver.added(&mut self.world, entity, difficulty);
+            }
             self.roster.push((entity, true));
-            self.join_team(entity, "auto");
+            self.join_team(entity, team);
             self.join_class(entity, "random");
         }
+        count
+    }
+
+    /// One bot goes; false when it is not one.
+    pub fn remove_bot(&mut self, entity: i32) -> bool {
+        let Some(at) = self.bots.iter().position(|b| b.0 == entity) else { return false };
+        self.bots.remove(at);
+        if let Some(driver) = &mut self.driver {
+            driver.left(entity);
+        }
+        self.roster.push((entity, false));
+        self.remove_entity(entity);
+        true
     }
 
     /// A bot of the bigger team goes, to make room.
@@ -496,19 +688,18 @@ impl Tf2MatchHost {
         let [red, blue] = self.team_sizes();
         let from = if red > blue { TF_TEAM_RED } else { TF_TEAM_BLUE };
         let mut pick: Option<i32> = None;
-        for &e in self.bots.keys() {
+        for &(e, _) in &self.bots {
             if pick.is_none_or(|p| self.team(e) == from && self.team(p) != from) {
                 pick = Some(e);
             }
         }
-        let Some(entity) = pick else { return };
-        self.bots.remove(&entity);
-        self.roster.push((entity, false));
-        self.world.remove_player(entity);
+        if let Some(entity) = pick {
+            self.remove_bot(entity);
+        }
     }
 
     /// Bots fill the server to `bot_count`.
-    fn rebalance_bots(&mut self) {
+    pub fn rebalance_bots(&mut self) {
         let want = self.options.bot_count.min(self.options.max_players.saturating_sub(self.humans.len()));
         while self.bots.len() > want {
             self.remove_one_bot();
@@ -626,6 +817,11 @@ impl Tf2MatchHost {
     /// `changelevel`: a new world on another map that keeps the tick count, with every human back in their seat (same
     /// id, team and class). Scores start over and bots are dealt again. Each client is told the map anew.
     pub fn change_level(&mut self, map: &str, mode: &str, level: Level) {
+        self.change_level_with(map, mode, level, |_, _| {});
+    }
+
+    /// `change_level`, telling `joined` of each human as they are back in their seat.
+    pub fn change_level_with(&mut self, map: &str, mode: &str, level: Level, mut joined: impl FnMut(&mut World, i32)) {
         struct Seat {
             id: i32,
             name: String,
@@ -639,23 +835,30 @@ impl Tf2MatchHost {
                 let p = self.world.tf_player(c.entity);
                 Seat {
                     id,
-                    name: p.map(|p| p.name.clone()).unwrap_or_default(),
+                    name: self.player(c.entity).map(|p| p.name).unwrap_or_default(),
                     team: self.team(c.entity),
                     class: p.map_or(0, |p| if p.desired_class != 0 { p.desired_class } else { p.player_class }),
                 }
             })
             .collect();
-        self.bots.clear();
+        for (entity, _) in std::mem::take(&mut self.bots) {
+            if let Some(driver) = &mut self.driver {
+                driver.left(entity);
+            }
+        }
         map.clone_into(&mut self.options.map);
         mode.clone_into(&mut self.options.mode);
-        let (world, pvs) = create_world(level, &self.options, self.world.tick_count, Some(&self.world));
+        let (world, pvs) = game_world(self.game, level, &self.options, self.world.tick_count, Some(&self.world));
         self.world = world;
         self.pvs = pvs;
+        if let Some(driver) = &mut self.driver {
+            driver.new_level(&mut self.world);
+        }
         self.captured = CapturedFrame::default();
         self.roster.clear();
         self.outgoing.clear();
         for s in seats {
-            let Some(entity) = self.world.add_player(&s.name, false) else {
+            let Some(entity) = self.add_entity(&s.name, false) else {
                 self.humans.remove(&s.id);
                 continue;
             };
@@ -665,7 +868,11 @@ impl Tf2MatchHost {
                 (client.rtt, client.last_voice_at) = (rtt, voice);
             }
             self.humans.insert(s.id, client);
-            if s.team == TF_TEAM_RED || s.team == TF_TEAM_BLUE {
+            if let Some(game) = self.game
+                && let Some(choice) = team_choice(s.team)
+            {
+                game.join_team(&mut self.world, entity, choice);
+            } else if s.team == TF_TEAM_RED || s.team == TF_TEAM_BLUE {
                 self.world.with_rules(|w, rules| {
                     player::request_team(w, rules, entity, s.team);
                     if s.class > 0 {
@@ -677,12 +884,15 @@ impl Tf2MatchHost {
             } else {
                 self.roam(entity);
             }
+            joined(&mut self.world, entity);
         }
         self.rebalance_bots();
     }
 
     fn roam(&mut self, entity: i32) {
-        if let Some(p) = self.world.tf_player_mut(entity) {
+        if let Some(game) = self.game {
+            game.roam(&mut self.world, entity);
+        } else if let Some(p) = self.world.tf_player_mut(entity) {
             p.observer_mode = source_sim::game::movement::OBS_MODE_ROAMING;
         }
     }
@@ -726,16 +936,16 @@ impl Tf2MatchHost {
             .players()
             .iter()
             .filter_map(|r| {
-                let p = self.world.tf_player(r.id)?;
+                let p = self.player(r.id)?;
                 let human = self.humans.values().find(|c| c.entity == r.id);
                 Some(ScoreRow {
                     entity: f64::from(r.id),
-                    score: player::calc_player_score(&p.stats),
+                    score: p.score,
                     kills: p.stats.kills,
                     deaths: p.stats.deaths,
                     assists: p.stats.assists,
                     ping_ms: human.map_or(0.0, |c| c.rtt * 1000.0),
-                    dominating: p.dominating.len() as f64,
+                    dominating: p.dominating as f64,
                     stats: None,
                 })
             })
@@ -744,7 +954,7 @@ impl Tf2MatchHost {
 
     /// The player's own numbers on the scoreboard, in `SCORE_STATS` order.
     fn own_stats(&self, entity: i32) -> Option<Vec<f64>> {
-        let s = self.world.tf_player(entity)?.stats;
+        let s = self.player(entity)?.stats;
         Some(vec![
             s.destructions,
             s.captures,
@@ -764,19 +974,17 @@ impl Tf2MatchHost {
     }
 
     fn view_eye(&self, entity: i32) -> Vec3 {
-        let target = match self.world.tf_player(entity) {
-            Some(p) if !self.world.is_alive(entity) => p.observer_target,
-            _ => NO_ENTITY,
-        };
+        let Some(p) = self.player(entity) else { return Vec3::ZERO };
+        let target = if self.world.is_alive(entity) { NO_ENTITY } else { p.observer_target };
         match self.world.entity(target).filter(|_| target != entity) {
             Some(t) => t.world_space_center(),
-            None => player::eye_position(&self.world, entity),
+            None => p.eye,
         }
     }
 
     fn roster_row(&self, entity: i32) -> Option<RosterRow> {
-        let p = self.world.tf_player(entity)?;
-        Some(RosterRow { entity: f64::from(entity), present: true, name: p.name.clone(), bot: p.is_bot })
+        let p = self.player(entity)?;
+        Some(RosterRow { entity: f64::from(entity), present: true, name: p.name, bot: p.is_bot })
     }
 
     fn flush_client(&mut self, id: i32, snapshot_tick: bool, roster: &[(i32, bool)], scores: Option<&[ScoreRow]>) {
@@ -876,6 +1084,9 @@ impl Tf2MatchHost {
 
     /// Seconds on the round timer the HUD shows.
     fn round_time_left(&self) -> Option<f64> {
+        if let Some(game) = self.game {
+            return game.round_time_left(&self.world);
+        }
         self.world.ids().into_iter().find_map(|id| {
             let t = self.world.objectives.timers.get(&id)?;
             (t.show_in_hud && !t.disabled).then(|| t.time_remaining_at(self.world.curtime).round().max(0.0))
@@ -883,8 +1094,10 @@ impl Tf2MatchHost {
     }
 }
 
-impl MatchHost for Tf2MatchHost {
-    fn add_player(&mut self, id: i32, info: PlayerInfo) {
+/// The two halves of joining and of a tick, for a game's host that has something to do between them.
+impl Tf2MatchHost {
+    /// Gives a human an entity and a client; the entity, if there was room.
+    pub fn seat(&mut self, id: i32, info: &PlayerInfo) -> Option<i32> {
         if self.humans.contains_key(&id) {
             self.remove_player(id);
         }
@@ -896,11 +1109,16 @@ impl MatchHost for Tf2MatchHost {
         if name.is_empty() {
             name = format!("Player {id}");
         }
-        let Some(entity) = self.world.add_player(&name, false) else { return };
+        let entity = self.add_entity(&name, false)?;
         self.humans.insert(id, HumanClient::new(entity));
         self.roster.push((entity, true));
-        if info.spectate {
-            self.world.with_rules(|w, rules| player::request_team(w, rules, entity, TEAM_SPECTATOR));
+        Some(entity)
+    }
+
+    /// Where a seated human starts: the spectators, a side, or neither until they pick one.
+    pub fn begin(&mut self, entity: i32, spectate: bool) {
+        if spectate {
+            self.join_team(entity, "spectator");
             self.roam(entity);
         } else if self.options.auto_team {
             self.join_team(entity, "auto");
@@ -913,10 +1131,85 @@ impl MatchHost for Tf2MatchHost {
         self.rebalance_bots();
     }
 
+    /// A tick up to the world's step: the bots think, and everyone's commands go to the world.
+    pub fn queue_commands(&mut self) {
+        let next = (self.world.tick_count + 1) as i32;
+        let mut cmds = Vec::new();
+        for (entity, b) in &mut self.bots {
+            let entity = *entity;
+            if self.world.entity(entity).is_none() {
+                continue;
+            }
+            let mut cmd = match &mut self.driver {
+                Some(driver) => driver.think(&mut self.world, entity),
+                None => b.brain.think(&self.world, entity),
+            };
+            b.command_number += 1;
+            cmd.command_number = b.command_number;
+            cmd.tick_count = next;
+            // `(n * 2654435761 + id) >>> 1`, in the TypeScript's doubles.
+            let seed = f64::from(b.command_number) * 2_654_435_761.0 + f64::from(entity);
+            cmd.random_seed = (source_sim::net::bitbuf::to_uint32(seed) >> 1) as i32;
+            cmds.push((entity, cmd));
+        }
+        for c in self.humans.values_mut() {
+            c.budget = (c.budget + 1).min(COMMAND_BUDGET_MAX);
+            while c.budget > 0 {
+                let Some(cmd) = c.queue.pop_front() else { break };
+                c.last_run = cmd.command_number;
+                c.budget -= 1;
+                cmds.push((c.entity, cmd));
+            }
+        }
+        for c in self.humans.values().map(|c| c.entity).collect::<Vec<_>>() {
+            self.set_frozen(c, !cmds.iter().any(|&(e, _)| e == c));
+        }
+        for (entity, cmd) in cmds {
+            self.queue_command(entity, cmd);
+        }
+    }
+
+    /// The rest of a tick: the world steps, and its events and snapshots go out.
+    pub fn run_tick(&mut self) {
+        match self.game {
+            Some(game) => game.step(&mut self.world),
+            None => self.world.step(),
+        }
+        for entity in self.humans.values().map(|c| c.entity).collect::<Vec<_>>() {
+            self.set_frozen(entity, false);
+        }
+
+        self.route_events();
+
+        let tick = self.world.tick_count;
+        let snapshot_tick = tick % SNAPSHOT_INTERVAL_TICKS == 0 && !self.humans.is_empty();
+        if snapshot_tick {
+            let pvs = self.pvs.as_deref();
+            self.captured = match self.game {
+                Some(game) => game.capture(&mut self.world, tick as f64, pvs, &self.captured),
+                None => self.world.capture(tick as f64, pvs, &self.captured),
+            };
+        }
+        let scores = (tick % SCORES_INTERVAL_TICKS == 0).then(|| self.score_rows());
+        let roster = std::mem::take(&mut self.roster);
+        let ids: Vec<i32> = self.humans.keys().copied().collect();
+        for id in ids {
+            self.flush_client(id, snapshot_tick, &roster, scores.as_deref());
+        }
+    }
+}
+
+impl MatchHost for Tf2MatchHost {
+    fn add_player(&mut self, id: i32, info: PlayerInfo) {
+        if let Some(entity) = self.seat(id, &info) {
+            self.begin(entity, info.spectate);
+        }
+    }
+
     fn remove_player(&mut self, id: i32) {
         let Some(client) = self.humans.remove(&id) else { return };
         self.roster.push((client.entity, false));
-        self.world.remove_player(client.entity);
+        self.remove_entity(client.entity);
         self.rebalance_bots();
     }
 
@@ -950,7 +1243,9 @@ impl MatchHost for Tf2MatchHost {
         while c.queue.len() > COMMAND_QUEUE_MAX {
             c.queue.pop_front();
         }
-        if let Some(p) = self.world.tf_player_mut(entity) {
+        if let Some(game) = self.game {
+            game.set_connection(&mut self.world, entity, latency, decoded.interp_ticks);
+        } else if let Some(p) = self.world.tf_player_mut(entity) {
             if let Some(latency) = latency {
                 p.latency = latency;
             }
@@ -998,60 +1293,8 @@ impl MatchHost for Tf2MatchHost {
     }
 
     fn tick(&mut self) {
-        let next = (self.world.tick_count + 1) as i32;
-        let mut bot_cmds = Vec::new();
-        for (&entity, b) in &mut self.bots {
-            if self.world.entity(entity).is_none() {
-                continue;
-            }
-            let mut cmd = b.brain.think(&self.world, entity);
-            b.command_number += 1;
-            cmd.command_number = b.command_number;
-            cmd.tick_count = next;
-            // `(n * 2654435761 + id) >>> 1`, in the TypeScript's doubles.
-            let seed = f64::from(b.command_number) * 2_654_435_761.0 + f64::from(entity);
-            cmd.random_seed = (source_sim::net::bitbuf::to_uint32(seed) >> 1) as i32;
-            bot_cmds.push((entity, cmd));
-        }
-        for (entity, cmd) in bot_cmds {
-            self.world.queue_command(entity, cmd);
-        }
-
-        for c in self.humans.values_mut() {
-            c.budget = (c.budget + 1).min(COMMAND_BUDGET_MAX);
-            let mut n = 0;
-            while c.budget > 0 {
-                let Some(cmd) = c.queue.pop_front() else { break };
-                self.world.queue_command(c.entity, cmd);
-                c.last_run = cmd.command_number;
-                c.budget -= 1;
-                n += 1;
-            }
-            if let Some(p) = self.world.tf_player_mut(c.entity) {
-                p.frozen = n == 0;
-            }
-        }
-
-        self.world.step();
-        for c in self.humans.values() {
-            if let Some(p) = self.world.tf_player_mut(c.entity) {
-                p.frozen = false;
-            }
-        }
-
-        self.route_events();
-
-        let tick = self.world.tick_count;
-        let snapshot_tick = tick % SNAPSHOT_INTERVAL_TICKS == 0 && !self.humans.is_empty();
-        if snapshot_tick {
-            self.captured = self.world.capture(tick as f64, self.pvs.as_deref(), &self.captured);
-        }
-        let scores = (tick % SCORES_INTERVAL_TICKS == 0).then(|| self.score_rows());
-        let roster = std::mem::take(&mut self.roster);
-        let ids: Vec<i32> = self.humans.keys().copied().collect();
-        for id in ids {
-            self.flush_client(id, snapshot_tick, &roster, scores.as_deref());
-        }
+        self.queue_commands();
+        self.run_tick();
     }
 
     fn drain_outgoing(&mut self) -> Vec<OutgoingPacket> {
@@ -1068,15 +1311,15 @@ impl MatchHost for Tf2MatchHost {
             .players()
             .iter()
             .filter_map(|r| {
-                let p = self.world.tf_player(r.id)?;
+                let p = self.player(r.id)?;
                 let human = self.humans.iter().find(|(_, c)| c.entity == r.id).map(|(&id, _)| id);
                 Some(PlayerSummary {
                     id: human.unwrap_or(-r.id),
                     entity: r.id,
-                    name: p.name.clone(),
+                    name: p.name,
                     team: r.team,
-                    cls: p.player_class,
-                    score: player::calc_player_score(&p.stats),
+                    cls: p.class,
+                    score: p.score,
                     bot: human.is_none(),
                 })
             })

@@ -237,4 +237,6 @@ pub enum SimEvent {
         name: String,
         value: String,
     },
+    /// An event of another game on this engine (Counter-Strike's `cs_*`), as the wire has it.
+    Other(Box<crate::net::event_codec::WireEvent>),
 }

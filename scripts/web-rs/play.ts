@@ -19,8 +19,10 @@ import { LOCALES } from '@/lib/i18n/config';
 import { renderHead, type HeadInput } from '@/lib/islands/head';
 import { prepaintHeadScripts } from '@/lib/prepaint/config';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
-import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { breadcrumbSchema, jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
+import { buildCanonical, buildMeta, noindexHead } from '@/lib/seo';
 import { appRouteHead, gameRouteHead } from '@/lib/seo-catalog';
+import { sharedDefine } from '../../vite.shared';
 
 const ROOT = join(import.meta.dirname, '../..');
 const GAMES = join(ROOT, 'web-rs/games');
@@ -32,8 +34,49 @@ interface PageFile {
   /** The page's colours until its sheet draws, and the loading frame's. */
   ground: string;
   ink: string;
-  /** The faces the first screen is set in, by file name: asked for with the page. */
+  /** The faces the first screen is set in, by file name: asked for with the page. One of `public/` by its address. */
   fonts?: string[];
+  /** For an app that is not under `features/` yet: what its `feature.ts` would say. */
+  app?: { path: string; namespaces: string[]; /** Where its way out leads, if not to /games (rust-games.mjs). */ back?: string };
+  /** Only members are drawn it; anybody else gets React's, which sends them to sign in. */
+  members?: boolean;
+  /**
+   * The addresses drawn, for one with several (`$x` stands for a segment); all others are React's. `noindex` is the
+   * title of a page kept out of the index, as its React route says it, and `head` what the route gives `buildMeta`;
+   * without either the page has the catalog's head. `crumbs` are the pages above it. One that `waits` for something is
+   * React's until then; `WEB_RS_WAITING=1` draws it, to work on it.
+   */
+  pages?: {
+    path: string;
+    noindex?: string;
+    description?: string;
+    head?: { title: string; description: string };
+    crumbs?: { name: string; path: string }[];
+    waits?: string;
+  }[];
+}
+
+/** The head of one address, where it is not the catalog's. */
+function pageHead({ path, noindex, description, head, crumbs }: NonNullable<PageFile['pages']>[number]): HeadInput | null {
+  if (noindex) return noindexHead(noindex, description);
+  if (!head) return null;
+  return {
+    meta: buildMeta({ ...head, path }),
+    links: [buildCanonical(path)],
+    scripts: crumbs ? [jsonLdScript([breadcrumbSchema(crumbs)])] : [],
+  };
+}
+
+/**
+ * Where this build's heavy files are served from, as React's `asset()` has it (`lib/storage/asset.ts`): the CDN's origin
+ * and each folder's hash, from the constants the Vite build defines. None without a CDN, where a path stays itself.
+ * A game reads it with `Start::asset` (web-rs/games/kit/src/asset.rs).
+ */
+export function assetSource(): { base: string; versions: Record<string, string> } | null {
+  if (!process.env.VITE_CDN_BASE_URL) return null;
+  const define = sharedDefine();
+  const base = (JSON.parse(define.__CDN_BASE__!) as string).replace(/\/+$/, '');
+  return base ? { base, versions: JSON.parse(define.__STATIC_ASSET_VERSIONS__!) as Record<string, string> } : null;
 }
 
 export const playGames = () => readdirSync(GAMES).filter((id) => existsSync(join(GAMES, id, 'page.json')));
@@ -80,7 +123,7 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
     legalComments: 'none',
     assetNames: '[name]-[hash]',
     publicPath: FILES,
-    external: ['/images/*'],
+    external: ['/images/*', '/tf2-hud/*'],
     loader: { '.woff2': 'file', '.webp': 'file', '.svg': 'file', '.png': 'file' },
     plugins: [
       {
@@ -106,9 +149,11 @@ export async function sheet(id: string, files: Map<string, Buffer>): Promise<str
 
 async function page(id: string, files: Map<string, Buffer>) {
   const own = JSON.parse(readFileSync(join(GAMES, id, 'page.json'), 'utf8')) as PageFile;
-  const { default: feature } = (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as {
-    default: FeatureManifest;
-  };
+  const feature = own.app
+    ? { basePath: own.app.path, namespaces: own.app.namespaces, kind: 'app' as const }
+    : (
+        (await import(pathToFileURL(join(ROOT, 'features', id, 'feature.ts')).href)) as { default: FeatureManifest }
+      ).default;
   const root: HeadInput = {
     meta: ROOT_META,
     links: [...ROOT_LINKS],
@@ -116,16 +161,25 @@ async function page(id: string, files: Map<string, Buffer>) {
   };
   const css = await sheet(id, files);
   const cover = join(GAMES, id, 'cover.html');
+  const listed = feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id);
   return {
     id,
     path: feature.basePath,
-    head: renderHead([root, feature.kind === 'app' ? appRouteHead(id) : gameRouteHead(id)]),
+    head: renderHead([root, listed]),
+    members: own.members ?? false,
+    pages: (own.pages ?? []).filter((page) => !page.waits || process.env.WEB_RS_WAITING === '1').map((page) => ({
+      path: page.path,
+      head: renderHead([root, pageHead(page) ?? listed]),
+      title: matchCatalogRoute(page.path),
+    })),
     title: matchCatalogRoute(feature.basePath),
     // `shared` has the words of the loading frame, `games-hub` those of a card drop.
     namespaces: [...new Set([...feature.namespaces, 'shared', 'games-hub'])],
+    assets: assetSource(),
     ground: own.ground,
     ink: own.ink,
     preload: (own.fonts ?? []).map((name) => {
+      if (name.startsWith('/')) return name;
       const file = [...files.keys()].find((built) => built.startsWith(`${name}-`));
       if (!file) throw new Error(`${id}: its sheet has no face called ${name}`);
       return FILES + file;

@@ -9,6 +9,7 @@ web-rs/crates/
   source-sim/       the simulation, server and client alike       depends on formats
   source-render/    what is drawn                                 depends on formats, sim
   source-client/    the player's side                             depends on formats, sim, render
+  source-cs/        CS:GO's rules, on the shared world            depends on formats, sim
 ```
 
 Nothing points back. A native game server links `source-sim` and `source-formats`, and neither of them may take a
@@ -145,3 +146,23 @@ decodes, not the bytes, since an event's keys are in another order on the wire.
 The recordings are made by `crates/source-sim/traces/*.ts`. After a change to the TypeScript they cover, record again
 (`crates/source-sim/traces/run.sh <name>`; `gen-schema` and `gen-data` write generated Rust and JSON) and mend the
 Rust until the tests pass.
+
+## CS:GO (`source-cs`)
+
+`lib/csgo-game` without its client: players, weapons, grenades, the bomb, both modes, money, networking, prediction's
+hold on a client, and the match's console. It runs in the shared `World`, which carries players of another game through
+`PlayerGame` (`game/world.rs`); the head of `source-cs/src/lib.rs` says how. 70 made-up matches of 280,000 ticks and 200
+runs of a host with a predicting client were equal tick by tick.
+
+`source_cs::host::CsMatchHost` is its match host: the shared `Tf2MatchHost` over a Counter-Strike world, reached through
+`source_server::host::HostGame`, with `server_console` (who may run which command, how often, with what) between a
+player's commands and the game. The head of `source-cs/src/host.rs` shows how a page runs an offline match with it. What
+thinks for the bots is given to it (`source_server::host::BotDriver`); without one they stand still. A checkpoint
+carries Counter-Strike's classes by numbers of their own (`source-cs/src/checkpoint.rs`, from 128 up): a new class of
+its gets one there, and a changed one moves `VERSION` in `source-sim`'s `game/checkpoint.rs`. The world's options
+(friendly fire) are not in a world's checkpoint; `CsMatchHost` puts them back.
+
+`tests/host_traces.rs` reads every packet of 6 matches on a map with brush doors, zones, triggers and props as the
+TypeScript's clients do (`traces/run.sh host`); `tests/match_traces.rs` compares the bytes of snapshots and goes on from a
+checkpoint every 97 ticks. What is not written or not proven is in
+[the list](port-left/claude-port-g-gl.md#csgo-rules).

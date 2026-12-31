@@ -4,6 +4,24 @@ The owner, 2026-12-30: "we need you to speed up porting massively, i want this d
 more things at once, then check?" So many machines write at the same time, and the checking is done in bulk after it.
 Each machine has one batch, named in its first message.
 
+## Porting comes before checking (from 2026-12-31)
+
+The owner, 2026-12-31: "can we speed up that ETA? focus on porting not as much on checking". This goes over what is said
+below:
+
+- **Hand in a part as soon as it builds and its page opens in Chromium without an error.** One quick look, no round of
+  all pages, no second browser, no picture beside the TypeScript one, no size work under the limit. Then write on.
+- **What you know is missing or unproven goes in a list**, one line each, in `docs/port-left/<your branch>.md`. It is
+  worked through at the end, for everything at once.
+- **Do not port what can go.** A mode nobody can reach, a fallback for React, a second way to do the same: leave it out
+  and say so in the list.
+- **Ports are literal.** Do not redesign inside a game or an app, and do not mend the TypeScript on the way: list the
+  fault.
+- **Still checked as before, because a mistake costs somebody money or data:** coins, purchases, inventory and stakes;
+  sign-in, sessions and who may see what; anything that deletes; migrations. For those compare the rows with Node's,
+  with two requests at the same moment. The checks of a pull request in CI stay too.
+- More writers: up to eight subagents at once, each with files nobody else has. Report heads, not progress.
+
 ## Write first
 
 1. Set up: `bash scripts/web-rs/machine.sh setup` in the background. If a step fails, mend it and go on.
@@ -67,6 +85,10 @@ you finish your checks if there are issues."
 | `api-communities` | Base claude/port-api: its batch `communities`                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `api-developer`   | Base claude/port-api: its batch `developer`, the wrapper first                                                                                                                                                                                                                                                                                                                                                                                                |
 | `api-admin`       | Base claude/port-api: its batch `admin`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `api-auth`        | Base claude/port-api. Sign-in itself: every path of Better Auth the site uses (password, Discord, GitHub, Steam, passkeys, two steps, one-time codes, reset and verification mails, sessions, account merging, Sign in with RMH Studios for other apps). Cookies, hashes and tables stay as they are, so that both servers take each other's sessions while both run                                                                                          |
+| `api-notify`      | Base claude/port-api. What keeps other endpoints Node's: `createNotification` with preferences, web push and mail; `awardCoins`; XP, quests, achievements, streaks and the score pipeline; outgoing webhooks. As functions of `crates/api` that an endpoint calls in its transaction. Pushed one by one, coins and notifications first, for others wait for them                                                                                              |
+| `api-files`       | Base claude/port-api. Uploads and files (R2 with the local folder, keys, quotas, checks of what a file is), pictures and video made smaller, the streams of events (`createBus` over Redis, every SSE endpoint), and the calls to outside services: the AI texts, Steam, Discord, `safeFetch`                                                                                                                                                                 |
+| `api-cards`       | Base claude/port-api. Everything that answers with a picture or a document and is no page: the share cards of `lib/og` (drawn with resvg and the site's own faces), robots.txt, the manifest, the service worker, embeds and oEmbed                                                                                                                                                                                                                           |
 | `api-economy`     | Base claude/port-api: its batch `economy`. Coins: a transaction where Node has one, never twice, never less than zero                                                                                                                                                                                                                                                                                                                                         |
 | `hub-main`        | server/socket-server: messages, calls, group calls, presence, live updates, as a Rust binary on the crate `site-api` (base claude/port-api) that speaks Socket.IO as our clients do. Off until switched on; both can run at once over Redis                                                                                                                                                                                                                   |
 | `jobs`            | server/jobs, server/ladder-worker, server/medschools-worker, the bot worker (base claude/port-api): the same pg-boss queues, a job moved by name, never run by both                                                                                                                                                                                                                                                                                           |

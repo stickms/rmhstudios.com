@@ -3,7 +3,7 @@ uniform float uCutoff;
 #ifdef MAP
 uniform sampler2D uMap;
 #endif
-//HEAD
+@HEAD
 void main() {
 #ifdef CUTOFF
   vec4 base = uColor * vTint;
@@ -12,7 +12,7 @@ void main() {
 #ifdef MAP
   base *= texture(uMap, vUv * uUvAt.xy + uUvAt.zw);
 #endif
-//COLOR
+@COLOR
   if (base.a < uCutoff) discard;
 #endif
 }

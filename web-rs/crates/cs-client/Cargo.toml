@@ -1,0 +1,27 @@
+# What a player of CS:GO sees and does (docs/rust-source.md): the match in the browser with its bots, the client's side
+# of it, the HUD's state and the buy menu. No page.
+[package]
+name = "cs-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+libm = "0.2"
+source-bots = { path = "../source-bots" }
+source-cs = { path = "../source-cs" }
+source-formats = { path = "../source-formats" }
+source-server = { path = "../source-server" }
+source-sim = { path = "../source-sim" }
+tf2-client = { path = "../tf2-client" }
+tf2-net = { path = "../tf2-net" }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# The recorded TypeScript numbers must be read back to the bit.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

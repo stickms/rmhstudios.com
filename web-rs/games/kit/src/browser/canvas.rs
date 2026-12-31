@@ -8,6 +8,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d, Element, HtmlCanvasElement};
 
 use super::dom::window;
+use super::tape::Tape;
 
 pub struct Canvas {
     pub element: HtmlCanvasElement,
@@ -18,9 +19,30 @@ pub struct Canvas {
     pub scale: f64,
     /// It is another canvas than before, or another size: what was on it, or made for it, is gone.
     pub fresh: bool,
+    pub(crate) tape: Option<Tape>,
 }
 
 impl Canvas {
+    /// Any canvas of the page, with as many pixels as its place needs: `most` for one of CSS. None while it has no
+    /// place. A page's own is found by the kit; this is for one that has several.
+    pub fn of(element: HtmlCanvasElement, most: f64) -> Option<Self> {
+        let (width, height) = (f64::from(element.client_width()), f64::from(element.client_height()));
+        let scale = window().device_pixel_ratio().max(1.0).min(most);
+        let pixels = ((width * scale).round() as u32, (height * scale).round() as u32);
+        let fresh = pixels != (element.width(), element.height());
+        if fresh {
+            element.set_width(pixels.0);
+            element.set_height(pixels.1);
+        }
+        (pixels.0 > 0 && pixels.1 > 0).then_some(Self { element, width, height, scale, fresh, tape: None })
+    }
+
+    /// The loudness of each band of the recorded sound now, 0 to 255: for what moves with the music. False where there
+    /// is none.
+    pub fn spectrum(&self, into: &mut [u8]) -> bool {
+        self.tape.as_ref().is_some_and(|tape| tape.spectrum(into))
+    }
+
     /// To draw flat pictures: empty, and measured in CSS pixels.
     pub fn flat(&self) -> Option<CanvasRenderingContext2d> {
         let context: CanvasRenderingContext2d = self.element.get_context("2d").ok()??.dyn_into().ok()?;
@@ -56,15 +78,9 @@ impl Place {
     /// `most` pixels for one of CSS. Below 1 a slow device draws fewer than its screen has.
     pub fn find(&self, root: &Element, most: f64) -> Option<Canvas> {
         let (element, new) = self.element(root)?;
-        let (width, height) = (f64::from(element.client_width()), f64::from(element.client_height()));
-        let scale = window().device_pixel_ratio().max(1.0).min(most);
-        let pixels = ((width * scale).round() as u32, (height * scale).round() as u32);
-        let fresh = new || pixels != (element.width(), element.height());
-        if fresh {
-            element.set_width(pixels.0);
-            element.set_height(pixels.1);
-        }
-        (pixels.0 > 0 && pixels.1 > 0).then_some(Canvas { element, width, height, scale, fresh })
+        let mut canvas = Canvas::of(element, most)?;
+        canvas.fresh |= new;
+        Some(canvas)
     }
 
     /// Where it is in the window.
