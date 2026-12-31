@@ -1,6 +1,6 @@
-//! A news article written for the site: its Markdown body with footnotes, glossary links and an outline
+//! A news article written for the site, and a Log (`blog.rs`): its Markdown body with footnotes, glossary links and an outline
 //! (`components/reading/ArticleBody.tsx` and `lib/reading/{footnotes,glossary,outline}.ts`, `lib/reading-time.ts`).
-//! All of it is in the server's html. `browser/story.rs` works it: the popovers, the ruler, Listen, the highlights.
+//! All of it is in the server's html. `browser/story/` works it: the popovers, the ruler, Listen, the highlights.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -150,9 +150,9 @@ fn footnotes(source: &str) -> (String, Vec<Note>) {
 }
 
 pub struct Section {
-    id: String,
-    text: String,
-    level: usize,
+    pub(super) id: String,
+    pub(super) text: String,
+    pub(super) level: usize,
 }
 
 fn slug(text: &str) -> String {
@@ -314,7 +314,7 @@ fn note_html(text: &str) -> String {
 }
 
 /// The article's html, and the outline that links into it.
-fn article(source: &str, terms: &[Term]) -> (String, Vec<Section>) {
+pub(super) fn article(source: &str, terms: &[Term]) -> (String, Vec<Section>) {
     let t = use_t("f-reading");
     let (body, notes) = footnotes(source);
     let mut sections = outline(&body);

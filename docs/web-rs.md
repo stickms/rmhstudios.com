@@ -76,7 +76,9 @@ links, Listen and the reading clock are worked out by the same modules as on Rea
 
 `PAGES` and the games of `web-rs/games/` ([how they work](./rust-games.md)) are the whole list of what Rust draws: if a
 path is in neither, React answers. That is every other full-screen game and app, `/search`, and the rest of
-`app/routes/_site/`. They have not moved yet.
+`app/routes/_site/`. They have not moved yet. The Discord Activity (`/discord`, `/discord/rmhbox`,
+`/discord/lights-out`) needs Discord's embedded SDK (sign-in by its handshake, its URL mappings) and the games' Activity
+clients, none of which Rust has.
 
 Of RMHTube (`web-rs/games/rmhtube`) the landing, `/rmhtube`, and a party's page, `/rmhtube/party/<id>`, are Rust's, for
 a member (Node sends anyone else to sign in). The watch room, `/rmhtube/<code>`, is **React's**: the crate's `page.json`

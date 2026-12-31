@@ -502,6 +502,8 @@ function medSchools() {
   };
 }
 
+const pages = (await import('./data')).pageData({ ...sheets(false), ...sheets(true) });
+
 const bridge = {
   siteSheet,
   // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
@@ -616,7 +618,9 @@ const bridge = {
   games: await games(),
   tools: tools(),
   data: {
-    ...(await import('./data')).pageData({ ...sheets(false), ...sheets(true) }),
+    ...pages,
+    // A Log: what its related posts are drawn with, and the reading tools' widget.
+    'blog-page': { ...pages.feed, tools: widget('components/reading/rust-widget.ts') },
     // RMH Elections' headline face, fetched with its pages (`preloadFont` in app/routes/elections.tsx).
     elections: { font: asset('libre-franklin-latin-wght-normal', 'woff2') },
     // RMH Deadlock: numbers as each language writes them, and the version of its share cards.

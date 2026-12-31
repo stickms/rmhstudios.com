@@ -327,7 +327,10 @@ impl Site {
 /// The headers a page is sent with that its document does not know.
 fn finish(response: &mut Response<Body>, request: &Request<Incoming>, cache: &'static str, started: Instant) {
     let headers = response.headers_mut();
-    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
+    // A document that says nobody may store it keeps saying so.
+    if headers.get(header::CACHE_CONTROL).is_none_or(|said| said != document::UNKEPT) {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
+    }
     let timing = format!("rust, total;dur={:.3}", started.elapsed().as_secs_f64() * 1000.0);
     if let Ok(timing) = HeaderValue::from_str(&timing) {
         headers.insert("server-timing", timing);

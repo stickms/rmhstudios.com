@@ -236,6 +236,9 @@ fn find(html: &[u8], what: &[u8]) -> Option<usize> {
     html.windows(what.len()).position(|at| at == what)
 }
 
+/// A page nobody may store (`Head::unkept`).
+pub const UNKEPT: &str = "private, no-store";
+
 /// A signed-in reader's page (`AUTHENTICATED_CACHE_CONTROL` in `server/nitro/anon-html-cache.ts`).
 pub const PERSONAL: &str = "private, no-cache, max-age=0, must-revalidate";
 
@@ -374,6 +377,9 @@ fn draw(
     }
     let _ = write!(link, r#"<{font}>; rel=preload; as=font; type="font/woff2"; crossorigin"#);
     set("link", &link);
+    if said.unkept {
+        set("cache-control", UNKEPT);
+    }
     if address.is_none() {
         set("vary", "Accept-Language");
     }

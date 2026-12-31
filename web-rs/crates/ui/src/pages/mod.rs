@@ -300,12 +300,10 @@ pub static PAGES: &[Page] = &[
         route: "/_site/blog/$slug",
         kept: Kept::Shortly,
         script: true,
-        parts: &["blog"],
+        parts: &["blog", "story"],
         asks: Some(blog::asks),
-        data: Some("feed"),
+        data: Some("blog-page"),
         sheet: Some(include_str!("../../sheets/blog.css")),
-        // A member's page has highlights, notes, follows and the composer.
-        visitors_only: true,
         draw: blog::page,
         ..PAGE
     },
