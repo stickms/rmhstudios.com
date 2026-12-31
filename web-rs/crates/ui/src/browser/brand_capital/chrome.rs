@@ -163,7 +163,9 @@ fn close_menu(open: &Open) {
 fn fade_out(open: &Open) {
     let Some(element) = open.borrow().as_ref().map(|m| m.element.clone()) else { return };
     if motion_still() {
-        close_menu(open);
+        // On the next turn: the menu takes its own listeners with it, and one of them is running.
+        let open = open.clone();
+        set_timeout(move || close_menu(&open), Duration::ZERO);
         return;
     }
     let play = Play { ms: 180.0, easing: "cubic-bezier(0.55, 0.085, 0.68, 0.53)", fill: "forwards", ..Play::default() };
