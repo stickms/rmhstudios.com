@@ -93,6 +93,12 @@ impl<'a> Move<'a> {
         self
     }
 
+    /// A kind of thing with no id of its own.
+    pub fn about_type(mut self, entity_type: &'a str) -> Self {
+        self.entity_type = Some(entity_type);
+        self
+    }
+
     pub fn key(mut self, key: &'a str) -> Self {
         self.key = Some(key);
         self

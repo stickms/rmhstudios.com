@@ -279,6 +279,36 @@ them. A balance never goes below zero, and a key pays once. **After an error the
 that another request took while yours ran is such an error inside your own transaction, as in Node; `is_unique_violation`
 tells it.
 
+### Counting what a member did
+
+XP, quests, achievements, streaks and scores. Like notifications they are called **after `commit`** and never fail what
+set them off.
+
+| TypeScript                                              | Rust                                                                   |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `awardXp`, `claimSocialXp`                              | `progress::award_xp`, `claim_social_xp`                                |
+| `progressQuests`, `recordGamePlay`, `recordStudyReview` | `progress::progress_quests`, `record_game_play`, `record_study_review` |
+| `claimQuest`, `claimArcadeChallenge`                    | `progress::claim_quest`, `claim_challenge`                             |
+| `grantAchievement`, `progressAchievement`               | `progress::grant_achievement`, `progress_achievement`                  |
+| `checkIn`, `buyFreeze`, `reportGameResult`              | `progress::check_in`, `buy_freeze`, `report_game_result`               |
+| `submitGameScore`                                       | `scores::submit`                                                       |
+
+```rust
+// A like, after its row is committed.
+if progress::claim_social_xp(&ctx, &me.id, Some(("like", &post_id))).await {
+    progress::award_xp(&ctx.app, &me.id, 5).await;
+}
+progress::progress_quests(&ctx, &me.id, "like_given", 1).await;
+
+// A game's result: the endpoint checks the session and the body, `submit` does the rest.
+let run = Submission { game: "nightrail", user: &me.id, score, progress, duration_ms, ..Submission::default() };
+match scores::submit(&ctx.app, &run).await {
+    Ok(done) => { /* done.ranked, done.moment */ }
+    Err(scores::Error::Rejected(no)) => return Err(Reply::error(no.status, &no.error).into()),
+    Err(scores::Error::Fail(fail)) => return Err(fail),
+}
+```
+
 ### Notifications
 
 Call them **after `commit`**: they never fail what they tell of, and take the `App`.

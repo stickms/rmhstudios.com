@@ -37,6 +37,12 @@ import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { ASSIST_CAPABLE } from '@/lib/game/assist';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
 import { NOTICE_TEMPLATES } from '@/lib/notifications/notice-keys';
+import { QUESTS } from '@/lib/quests/catalog';
+import { POOL as ARCADE_POOL } from '@/lib/quests/arcade';
+import { GAME_SCORE_RULES } from '@/lib/game/registry';
+import { HONOURED_SETTINGS } from '@/lib/game/assist';
+import { ACHIEVEMENT_GROUP_BY_GAME_ID } from '@/lib/games/achievement-groups';
+import { SEASON_EPOCH, SEASON_MS } from '@/lib/seasons/clock';
 import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
 import { BUSINESS_IDS } from '@/lib/businesses';
 import { apps as catalogApps, games as catalogGames } from '@/lib/catalog';
@@ -116,10 +122,7 @@ const BRANDS = ['/rmh-capital', '/rmh-datacenter', '/rmh-pmc', '/deeplink', '/ad
 /** The faces each brand route preloads, by route id (`Page::route`). */
 const routeFonts: Record<string, string[]> = {};
 
-function brandRoutes(
-  routes: Record<string, { css?: string[]; children?: string[] }>,
-  out: Record<string, string[]>,
-) {
+function brandRoutes(routes: Record<string, { css?: string[]; children?: string[] }>, out: Record<string, string[]>) {
   // By the source's path in the repository; Vite names some of them in full and some from the root.
   const built = Object.fromEntries(
     Object.entries(
@@ -256,7 +259,12 @@ function titles() {
   return Object.fromEntries(
     listCuratedBuilds().map(({ id, title, hue }) => [
       id,
-      { title, hue, place: place(title), cards: Array.from({ length: SET_SIZE }, (_, card) => cardName(id, card)) },
+      {
+        title,
+        hue,
+        place: place(title),
+        cards: Array.from({ length: SET_SIZE }, (_, card) => cardName(id, card)),
+      },
     ]),
   );
 }
@@ -275,7 +283,10 @@ function tools() {
         return src ? [[name, src]] : [];
       }),
     ),
-    categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
+    categories: TOOL_CATEGORIES.map((category) => ({
+      id: category,
+      label: categoryLabel(t, category),
+    })),
     items: TOOLS.map((tool) => {
       const { name, description, icon } = toolCopy(t, tool.slug);
       return {
@@ -304,14 +315,19 @@ function faces() {
   const source = readFileSync('lib/appearance/font-assets.gen.ts', 'utf8');
   const paths = source.matchAll(/^ {2}'([\w-]+)': \{ sheet: '[^']+', latin: '[^']*\/([^'/]+)\.woff2' \}/gm);
   const sheet = { ...sheets(false), ...sheets(true) };
-  const all = Object.fromEntries([...paths].map(([, id, latin]) => [id, { sheet: sheet[id!]!, latin: asset(latin!, 'woff2') }]));
+  const all = Object.fromEntries(
+    [...paths].map(([, id, latin]) => [id, { sheet: sheet[id!]!, latin: asset(latin!, 'woff2') }]),
+  );
   if (Object.keys(all).length !== FONT_CATALOGUE.length) throw new Error('font-assets.gen.ts does not list every face');
   return all;
 }
 
 const siteSheet = asset('site-tier', 'css');
 const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
-const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
+const cssCookie = {
+  value: `${CSS_COOKIE}=${cssVersion}`,
+  script: cookieScript(cssVersion),
+};
 
 /** The address of a widget of the island build (vite.islands.config.ts), or null on a build without its islands. */
 function widget(source: string): string | null {
@@ -369,7 +385,16 @@ function catalogue() {
         const icon = catalogIconPath(entry);
         const { title, description, href } = entry;
         return [
-          [id, { isGame: gameIds.has(id), title, line: description, href, icon: icon ? iconVariantUrl(icon, 160) : null }],
+          [
+            id,
+            {
+              isGame: gameIds.has(id),
+              title,
+              line: description,
+              href,
+              icon: icon ? iconVariantUrl(icon, 160) : null,
+            },
+          ],
         ];
       }),
     ),
@@ -379,7 +404,13 @@ function catalogue() {
     officialBuilds: [
       ...catalogGames.filter((game) => !game.unlisted).slice(0, 2),
       ...catalogApps.filter((app) => !app.hidden && !app.unlisted).slice(0, 2),
-    ].map(({ id, title, imagePath, href, status }) => ({ id, title, thumbnailUrl: imagePath || null, href, status })),
+    ].map(({ id, title, imagePath, href, status }) => ({
+      id,
+      title,
+      thumbnailUrl: imagePath || null,
+      href,
+      status,
+    })),
   };
 }
 
@@ -420,7 +451,17 @@ function announcements() {
     const icon = catalogIconPath(entry);
     const { id, title, description, href, imagePath, bannerPath, tags, gradient, iconName } = entry;
     const [createdAt, iconPath] = ['2025-01-01T00:00:00.000Z', icon ? iconVariantUrl(icon, 160) : undefined];
-    const what = { title, description, href, imagePath, bannerPath, iconPath, tags, gradient, iconName };
+    const what = {
+      title,
+      description,
+      href,
+      imagePath,
+      bannerPath,
+      iconPath,
+      tags,
+      gradient,
+      iconName,
+    };
     return { id: `build:${id}`, type, createdAt, ...what };
   };
   return {
@@ -454,7 +495,9 @@ const bridge = {
     enforced: FRAME_ANCESTORS,
     // These pages run the same inline scripts, the same bytes on every request, so each is named by its hash. With no
     // nonce the whole document is the same on every request too, and is drawn once.
-    reportOnly: buildCspPolicy({ hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)] }),
+    reportOnly: buildCspPolicy({
+      hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)],
+    }),
     reportingEndpoints: REPORTING_ENDPOINTS,
   },
   // The cookie notice says more where the build serves ads (`ADSENSE_CLIENT_ID` in lib/ads/adsense.ts).
@@ -496,6 +539,17 @@ const bridge = {
     zones: zones(),
     diacritics: diacritics(),
     notices: NOTICE_TEMPLATES,
+    progress: {
+      quests: QUESTS,
+      arcade: ARCADE_POOL,
+      scoreRules: GAME_SCORE_RULES,
+      achievementGames: Object.fromEntries(
+        Object.entries(ACHIEVEMENT_GROUP_BY_GAME_ID).map(([gameId, group]) => [group, gameId]),
+      ),
+      assistHonoured: HONOURED_SETTINGS,
+      seasonEpoch: SEASON_EPOCH,
+      seasonMs: SEASON_MS,
+    },
   },
   catalogs: catalogs(),
   days: days(),
