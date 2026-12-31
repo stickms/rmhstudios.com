@@ -45,6 +45,7 @@ mod search;
 mod settings;
 mod shop;
 mod study;
+mod studying;
 mod themes;
 mod timeline;
 mod viewer;
@@ -97,6 +98,7 @@ pub fn all() -> Vec<Endpoint> {
         planner::endpoints(),
         decks::endpoints(),
         review::endpoints(),
+        studying::endpoints(),
         calc::endpoints(),
     ]
     .into_iter()
