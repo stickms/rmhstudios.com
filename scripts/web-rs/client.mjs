@@ -222,7 +222,8 @@ try {
   }
   if (files.size !== cut.length) throw new Error('wasm-split-cli no longer writes its loaders as it did');
   const parts = readdirSync(out).filter((file) => file.endsWith('.wasm') && file !== wasmName);
-  if (!QUICK && total > MOST_KB) throw new Error(`the browser's part is ${total.toFixed(0)} KB compressed, over ${MOST_KB} KB`);
+  if (!QUICK && total > MOST_KB)
+    throw new Error(`the browser's part is ${total.toFixed(0)} KB compressed, over ${MOST_KB} KB`);
   writeFileSync(join(out, 'entry.json'), JSON.stringify({ js, wasm: wasmName, parts, needs }));
 } finally {
   rmSync(work, { recursive: true, force: true });

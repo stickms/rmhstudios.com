@@ -1,0 +1,51 @@
+/* /rmexchange/trade/$id: one trade, the result several times anything else and the line of the hold across the page.
+   References (SR1), ideas only (SR2), nothing copied:
+   - awwwards.com/sites/aqryl-trading-analytics: a result read first, its detail in a row under it. Taken: that order.
+     Not its dashboard or colours.
+   - awwwards.com/sites/gonski-data-lab: one chart given the whole width. Taken: the line at full width with no frame.
+     Not its data graphics.
+   - awwwards.com/sites/nebo-holiday-gift-ideas: a single subject on one flat band. Taken: one card on one colour. Not
+     its art or type. */
+
+.trd {
+  --trd-deep: color-mix(in oklab, oklch(from var(--set-hue) 0.25 min(calc(c*1.2),0.06) h) 94%, var(--site-bg));
+  --trd-on: #f8f4ea;
+  --trd-gain: #7ee2a0;
+  --trd-loss: #ff9d8f;
+  padding-inline: 12px;
+  container-type: inline-size;
+}
+.trd-head { padding: 14px 0; }
+.trd-head h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 0; font-family: var(--site-font-display); }
+.trd-head b { font-size: clamp(3rem, 12cqw, 7rem); font-weight: 650; line-height: 0.95; letter-spacing: -0.035em; }
+.trd-head span { font-size: 1.25rem; font-weight: 500; }
+.trd-state { display: flex; gap: 8px; margin: 8px 0 0; }
+.trd-state span { padding: 2px 10px; border: 2px solid currentColor; border-radius: 999px; font-size: 0.8125rem; font-weight: 650; }
+.trd-card { margin: 0; padding: 18px 16px; border-radius: var(--site-radius); background: var(--trd-deep); color: var(--trd-on); container-type: inline-size; }
+.trd-card[data-tone='gain'] { --trd-tone: var(--trd-gain); }
+.trd-card[data-tone='loss'] { --trd-tone: var(--trd-loss); }
+.trd-pnl { display: flex; flex-direction: column; margin: 0; color: var(--trd-tone); }
+.trd-pct { font-family: var(--site-font-display); font-weight: 700; font-size: min(17rem, calc(165cqw / var(--n))); line-height: 0.95; letter-spacing: -0.045em; align-self: flex-start; }
+.trd-amount { font-size: clamp(1.25rem, 3.5cqw, 2rem); font-weight: 600; align-self: flex-start; font-variant-numeric: tabular-nums; }
+.trd-chart { position: relative; display: block; margin: 16px 0; height: clamp(150px, 30cqw, 300px); direction: ltr; }
+.trd-chart svg { display: block; width: 100%; height: 100%; }
+.trd-line { stroke: color-mix(in oklab, var(--trd-on) 75%, var(--trd-deep)); stroke-width: 2px; }
+.trd-hold { stroke: var(--trd-tone); stroke-width: 2px; stroke-dasharray: 5 5; }
+.trd-dot { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--trd-on); }
+.trd-dot--end { background: var(--trd-tone); }
+.trd-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding-block: 14px; border-block: 1px solid color-mix(in oklab, var(--trd-on) 30%, transparent); }
+.trd-facts dt { font-size: 0.8125rem; opacity: 0.8; }
+.trd-facts dd { margin: 0; font-size: clamp(0.95rem, 4.6cqw, 2rem); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap; }
+.trd-facts dd.trd-small { font-size: 0.8125rem; font-weight: 450; white-space: normal; }
+.trd-by { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.trd-by > span:last-child { display: flex; flex-direction: column; min-width: 0; font-size: 0.875rem; }
+.trd-by a { color: inherit; text-decoration: underline; }
+.trd-play { font-weight: 650; }
+.trd-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.trd-acts [data-slot='button']:not([data-variant='primary']) {
+  --site-text: var(--trd-on);
+  --site-surface: transparent;
+  --site-bg-subtle: color-mix(in oklab, var(--trd-on) 16%, transparent);
+  --site-border: color-mix(in oklab, var(--trd-on) 55%, transparent);
+}
+.trd-card :focus-visible { outline: 2px solid var(--trd-on); outline-offset: 2px; }

@@ -52,6 +52,8 @@ pub struct Asked {
     pub named: Option<&'static str>,
     /// The browser holds the current stylesheets (`lib/critical-css/transform.ts`).
     pub has_css: bool,
+    /// The reader saves data: smaller pictures (`pictures.rs`).
+    pub saving: bool,
 }
 
 impl Documents {
@@ -137,12 +139,20 @@ impl Documents {
         let answers = with_data(self.bridge, asked.page, answers);
         let reader = Reader { locale, address: asked.named, year, viewer };
         let drawn = catch_unwind(AssertUnwindSafe(|| asked.page.part(&asked.address, &answers, reader)));
-        let Body { html, status, .. } = drawn.ok()??;
+        let Body { mut html, status, .. } = drawn.ok()??;
+        if asked.saving {
+            html = crate::pictures::smaller(&html);
+        }
         Some((StatusCode::from_u16(status).unwrap_or(StatusCode::OK), html.into()))
     }
 
     /// A page drawn from nothing but its own words, for everyone: drawn once per language and year.
     pub fn kept(&self, asked: &Asked) -> Option<Arc<Document>> {
+        // One pattern has many addresses, and the document names its own (its canonical, where to go after signing in).
+        // The first reader's must not be the next one's.
+        if asked.page.path.contains("/:") || asked.address.has_query() {
+            return Some(Arc::new(self.draw(asked, &Answers::default(), None)?));
+        }
         let year = OffsetDateTime::now_utc().year();
         let key = (asked.page.path, asked.language, asked.named, asked.has_css);
         if let Some(document) = self.drawn.read().unwrap_or_else(|e| e.into_inner()).get(&key)
@@ -150,7 +160,9 @@ impl Documents {
         {
             return Some(document.clone());
         }
-        let document = Arc::new(self.draw(asked, &Answers::default(), None)?);
+        // It is everybody's, whatever this reader saves.
+        let asked = Asked { saving: false, address: asked.address.clone(), ..*asked };
+        let document = Arc::new(self.draw(&asked, &Answers::default(), None)?);
         self.drawn.write().unwrap_or_else(|e| e.into_inner()).insert(key, document.clone());
         Some(document)
     }
@@ -204,10 +216,13 @@ fn draw(
     let member = viewer.user.is_some();
     let scripted = page.script || member;
     let reader = Reader { locale, address, year, viewer };
-    let Body { html: body, head: own_head, status } = match answers {
+    let Body { html: mut body, head: own_head, status } = match answers {
         Some(answers) => page.body(&asked.address, &with_data(bridge, page, answers), reader),
         None => page.early(&asked.address, reader),
     }?;
+    if asked.saving {
+        body = crate::pictures::smaller(&body);
+    }
     // An address that names no language has one head, in English, whatever language its reader gets.
     let said = own_head.unwrap_or_else(|| page.head(&asked.address, address.map_or(Locale::ENGLISH, |_| locale)));
     let client = client.filter(|_| scripted);
@@ -247,8 +262,10 @@ fn draw(
         let _ = write!(html, "<script data-rmh-css-cookie>{}</script>", bridge.css_cookie.script);
     }
     html.push_str(r#"</head><body class="font-body antialiased""#);
-    // Calls reach a member on every page they have open.
-    if member && let Some(hub) = &bridge.hub {
+    // Calls reach a member on every page they have open. A page that is live for everyone asks for it too.
+    if (member || page.hub)
+        && let Some(hub) = &bridge.hub
+    {
         let quoted = |text: &str| text.replace('&', "&amp;").replace('"', "&quot;");
         let _ = write!(html, r#" data-hub="{}" data-hub-protocol="{}""#, quoted(&hub.url), quoted(&hub.protocol));
     }
@@ -582,7 +599,7 @@ mod tests {
 
     fn asked(path: &str, language: &'static str) -> Asked {
         let (page, address, named) = find(path, None).unwrap();
-        Asked { page, address, language, named, has_css: true }
+        Asked { page, address, language, named, has_css: true, saving: false }
     }
 
     fn html(path: &str, language: &'static str) -> String {
@@ -702,6 +719,26 @@ mod tests {
         assert!(!shared("/privacy", &[("accept-language", "fr")]));
         assert!(!shared("/privacy", &[("save-data", "on")]) && !shared("/privacy", &[("cookie", "rmh-lang=en")]));
         assert!(!shared("/quotes", &[]));
+    }
+
+    #[test]
+    fn a_kept_document_never_has_the_address_of_an_earlier_reader() {
+        let documents = Documents::new(for_tests(), None);
+        let text = |path: &str, query: Option<&str>| {
+            let (page, address, named) = find(path, query).unwrap();
+            let asked = Asked { page, address, language: "en", named, has_css: true };
+            String::from_utf8(documents.kept(&asked).unwrap().html.to_vec()).unwrap()
+        };
+        for path in ["/messages/", "/groups/"] {
+            assert!(text(&[path, "first-one"].concat(), None).contains("first-one"));
+            assert!(!text(&[path, "second"].concat(), None).contains("first-one"), "{path}");
+        }
+        let insights = |slug: &str| text(&["/create/builds/", slug, "/insights"].concat(), None);
+        assert!(insights("first-one").contains("first-one") && !insights("second").contains("first-one"));
+        let plain = text("/messages", None);
+        text("/messages", Some("tab=notifications"));
+        assert!(plain == text("/messages", None));
+        assert!(!text("/privacy", Some("ref=first-one")).is_empty() && !text("/privacy", None).contains("first-one"));
     }
 
     #[test]

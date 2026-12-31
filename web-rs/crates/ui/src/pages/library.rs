@@ -1,7 +1,7 @@
 //! /library (`app/routes/_site/library/index.tsx`), drawn as a card catalogue: a bank of drawer fronts, the card on
 //! top (what a member was reading, at size), and the shelves as open drawers of catalogue cards. Searching, the drawers
-//! and a member's collections work in `browser/library.rs`. React draws what needs its own machinery: My reading, a
-//! member's playlists, adding a book (the file is read by pdf.js) and everything an admin manages.
+//! and a member's collections and playlists work in `browser/library.rs`. React draws what needs its own machinery: My
+//! reading, adding a book (the file is read by pdf.js) and everything an admin manages.
 
 use leptos::prelude::*;
 use serde::Deserialize;
@@ -81,6 +81,7 @@ struct Playlist {
     name: String,
     item_count: u32,
     role: String,
+    kind: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -122,14 +123,14 @@ pub fn asks(_: &Address) -> Vec<String> {
     vec!["/api/library/front".to_owned()]
 }
 
-/// The drawer `?view=` names, retired names included. None is React's (My reading, and a member's own playlists).
-fn view_of(asked: Option<&str>, member: bool) -> Option<&'static str> {
+/// The drawer `?view=` names, retired names included. None is React's (My reading).
+fn view_of(asked: Option<&str>) -> Option<&'static str> {
     Some(match asked {
         Some("books" | "collections") => "books",
         Some("albums") => "albums",
         Some("reads") => "reads",
-        Some("playlists" | "music") if !member => "playlists",
-        Some("playlists" | "music" | "reading") => return None,
+        Some("playlists" | "music") => "playlists",
+        Some("reading") => return None,
         _ => "all",
     })
 }
@@ -147,7 +148,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     if user.as_ref().is_some_and(|user| user.is_admin) || address.query("add").is_some() {
         return None;
     }
-    let view = view_of(address.query("view"), user.is_some())?;
+    let view = view_of(address.query("view"))?;
     let front: Front = if early() { Front::default() } else { answers.found(0)? };
     let drawn = drawn(page(view, &front, user.as_ref()))?;
     let (page, ..) = super::find("/library", None)?;
@@ -159,7 +160,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     }))
 }
 
-const INPUT: &str =
+pub(super) const INPUT: &str =
     "h-10 w-full rounded-site border border-site-border bg-site-surface px-3 text-base sm:text-sm text-site-text";
 
 /// What the search looks through, lowercased on the server so the browser only compares.
@@ -324,8 +325,8 @@ fn page(view: &'static str, front: &Front, user: Option<&User>) -> impl IntoView
                                 "all" => "/library".to_owned(),
                                 _ => ["/library?view=", id].concat(),
                             };
-                            // These two are React's for a member, so they are followed rather than shown.
-                            let here = id != "reading" && !(member && id == "playlists");
+                            // My reading is React's, so it is followed rather than shown.
+                            let here = id != "reading";
                             view! {
                                 <a href=href data-drawer=here.then_some(id) aria-current=(view == id).then_some("page")>
                                     {icon(glyph, "")}
@@ -765,12 +766,18 @@ fn playlists(mine: Option<&[Playlist]>) -> impl IntoView + use<> {
             let shared = (playlist.role == "collaborator")
                 .then(|| [" · ", feed.s("playlist-shared-badge", "Shared with you")].concat());
             view! {
-                <li data-find=found_by([playlist.name.as_str()])>
-                    // Renaming, deleting, its videos and collaborators are React's.
-                    <a href="/library?view=playlists" data-playlist=playlist.id.clone()>
-                        <span class="lbc-name">{playlist.name.clone()}</span>
-                        <span class="lbc-facts">{items.replace("{{n}}", &n)} {shared}</span>
-                    </a>
+                <li data-find=found_by([playlist.name.as_str(), &playlist.kind])>
+                    <details data-playlist=playlist.id.clone() data-role=playlist.role.clone()>
+                        <summary>
+                            <span class="lbc-name">{playlist.name.clone()}</span>
+                            <span class="lbc-facts">
+                                <span data-count="">{items.replace("{{n}}", &n)}</span>
+                                {" · "}
+                                {playlist.kind.clone()}
+                                {shared}
+                            </span>
+                        </summary>
+                    </details>
                 </li>
             }
         })
@@ -792,7 +799,23 @@ fn playlists(mine: Option<&[Playlist]>) -> impl IntoView + use<> {
                 <p class="t-heading">{feed.s("playlists-empty-title", "No playlists yet")}</p>
                 <p class="t-body">{feed.s("playlists-empty-desc-rmhtube-v2", "Save videos from an RMH Tube room to start a playlist.")}</p>
             })}
-            <ul class="lbc-reels">{rows}</ul>
+            <ul
+                class="lbc-reels"
+                data-reels=""
+                data-load-failed=feed.s("playlist-load-failed", "Could not open the playlist. Try again.")
+                data-loading=feed.s("loading", "Loading…")
+                data-rename=feed.s("playlist-rename-prompt", "Rename playlist")
+                data-rename-failed=feed.s("playlist-rename-failed", "Could not rename.")
+                data-delete=feed.s("playlist-delete-title", "Delete this playlist?")
+                data-delete-desc=feed.s("playlist-delete-desc", "This cannot be undone.")
+                data-delete-label=feed.s("playlist-delete", "Delete")
+                data-delete-failed=feed.s("playlist-delete-failed", "Could not delete.")
+                data-item-failed=feed.s("playlist-item-remove-failed", "Could not remove item.")
+                data-add-failed=feed.s("playlist-collab-add-failed", "Could not add collaborator.")
+                data-collab-failed=feed.s("playlist-collab-remove-failed", "Could not remove collaborator.")
+            >
+                {rows}
+            </ul>
             {none(
                 feed.s("playlists-search-empty-title", "No matching playlists"),
                 Some(feed.s("playlists-search-empty-desc-name", "Try a different playlist name.")),
@@ -837,11 +860,10 @@ mod tests {
 
     #[test]
     fn which_drawer_and_whose() {
-        assert_eq!(view_of(None, true), Some("all"));
-        assert_eq!(view_of(Some("collections"), false), Some("books"));
-        assert_eq!(view_of(Some("music"), false), Some("playlists"));
-        assert_eq!(view_of(Some("playlists"), true), None);
-        assert_eq!(view_of(Some("reading"), false), None);
+        assert_eq!(view_of(None), Some("all"));
+        assert_eq!(view_of(Some("collections")), Some("books"));
+        assert_eq!(view_of(Some("music")), Some("playlists"));
+        assert_eq!(view_of(Some("reading")), None);
     }
 
     #[test]

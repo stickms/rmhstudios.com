@@ -28,7 +28,13 @@ const STRING = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
 /** Every `t.s("key", "English")`, `.with(…)` and `.count("key", "one", "other", n)` of a crate. */
 function calls(folder: string) {
   const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.rs'));
-  const code = files.map((file) => read(folder, file).split('#[cfg(test)]')[0]!.replace(/^\s*\/\/.*$/gm, '')).join('\n');
+  const code = files
+    .map((file) =>
+      read(folder, file)
+        .split('#[cfg(test)]')[0]!
+        .replace(/^\s*\/\/.*$/gm, ''),
+    )
+    .join('\n');
   const pattern = new RegExp(String.raw`\.(s|with|count)\(\s*(${STRING}),\s*(${STRING})(?:,\s*(${STRING}))?`, 'g');
   // A sentence handed to a function that says it (`say(yes, "key", "English", n)`).
   const handed = new RegExp(String.raw`\bsay\([^";]*?(${STRING}),\s*(${STRING})`, 'g');
@@ -79,7 +85,9 @@ describe.each(games)('%s in Rust', (id) => {
     if (!trace) return;
     const kept = read(GAMES, id, 'tests/traces.jsonl').split('\n');
     expect(kept).toHaveLength(KEPT + 1);
-    const stale = Array.from({ length: KEPT }, (_, i) => i + 1).filter((seed) => `${kept[seed - 1]}\n` !== line(trace, seed));
+    const stale = Array.from({ length: KEPT }, (_, i) => i + 1).filter(
+      (seed) => `${kept[seed - 1]}\n` !== line(trace, seed),
+    );
     expect(stale).toEqual([]);
   }, 30_000);
 });

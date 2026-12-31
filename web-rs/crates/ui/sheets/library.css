@@ -196,7 +196,7 @@
 .lbc-box > details { height: 100%; padding: 10px; border-radius: calc(var(--site-radius) / 2); background: var(--lbc-deep); }
 .lbc-box summary { display: flex; flex-direction: column; gap: 4px; cursor: pointer; list-style: none; }
 .lbc-box summary::-webkit-details-marker { display: none; }
-.lbc-box summary:focus-visible, .lbc-new summary:focus-visible { outline: 2px solid var(--lbc-on); outline-offset: 2px; }
+.lbc-box summary:focus-visible, .lbc-new summary:focus-visible, .lbc-reels summary:focus-visible { outline: 2px solid var(--lbc-on); outline-offset: 2px; }
 .lbc-fan { display: flex; justify-content: center; align-items: flex-end; height: 170px; overflow: hidden; }
 .lbc-fan .lbc-cover { flex: none; width: 112px; margin-inline: -18px; transition: transform 240ms var(--ease-orbit); border: 2px solid var(--lbc-on); }
 .lbc-fan .lbc-cover:nth-child(1):not(:only-child) { transform: rotate(-7deg); }
@@ -218,16 +218,30 @@
 
 .lbc-albums, .lbc-reels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
 .lbc-reels { gap: var(--lq-gap); }
-.lbc-album a, .lbc-reels a, .lbc-reads a { display: flex; flex-direction: column; gap: 3px; color: inherit; }
+.lbc-album a, .lbc-reels summary, .lbc-reads a { display: flex; flex-direction: column; gap: 3px; color: inherit; }
 .lbc-prints { position: relative; display: block; aspect-ratio: 1; margin: 8px; }
 .lbc-prints img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 4px solid var(--lbc-on); transition: transform 240ms var(--ease-orbit); }
 .lbc-prints img:nth-child(1):not(:last-child) { transform: rotate(-7deg); }
 .lbc-prints img:nth-child(2):not(:last-child) { transform: rotate(6deg); }
 .lbc-album a:hover img:nth-child(1):not(:last-child) { transform: rotate(-12deg); }
 .lbc-album a:hover img:nth-child(2):not(:last-child) { transform: rotate(11deg); }
-.lbc-reels a { height: 100%; min-height: 88px; padding: 14px 16px; }
-.lbc-reels a, .lbc-reads a { border-radius: var(--lq-cling); background: var(--site-bg); color: var(--site-text); transition: var(--lq-beading); }
-.lbc-reels a:hover, .lbc-reads a:hover { border-radius: var(--lq-bead); }
+.lbc-reels summary { min-height: 88px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.lbc-reels summary::-webkit-details-marker { display: none; }
+.lbc-reels > li:has(details[open]) { grid-column: 1 / -1; }
+.lbc-reels details { height: 100%; }
+.lbc-reels [data-reel] { padding: 4px 16px 16px; }
+.lbc-items li, .lbc-collab li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.lbc-items img, .lbc-blank { flex: none; width: 36px; height: 36px; border-radius: calc(var(--site-radius) / 3); object-fit: cover; }
+.lbc-blank { display: grid; place-items: center; background: var(--lbc-deep); color: var(--lbc-on); }
+.lbc-item { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-size: 0.875rem; }
+.lbc-item span { font-size: 0.75rem; color: var(--site-text-muted); }
+.lbc-reels button, .lbc-reels li > a { min-width: 44px; min-height: 44px; }
+.lbc-collab { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--site-border); }
+.lbc-collab > p { display: flex; align-items: center; gap: 6px; }
+.lbc-collab ul { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.lbc-collab .lbc-playlist { margin: 6px 0 0; }
+.lbc-reels details, .lbc-reads a { border-radius: var(--lq-cling); background: var(--site-bg); color: var(--site-text); transition: var(--lq-beading); }
+.lbc-reels details:hover, .lbc-reads a:hover { border-radius: var(--lq-bead); }
 .lbc-reads li:first-child a { border-start-start-radius: var(--lq-bead); border-start-end-radius: var(--lq-bead); }
 .lbc-reads li:last-child a { border-end-start-radius: var(--lq-bead); border-end-end-radius: var(--lq-bead); }
 .lbc-playlist { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -278,7 +292,7 @@
 }
 html[data-jelly-motion='still'] .lbc-page * { animation: none; transition: none; }
 @media (forced-colors: active) {
-  .lbc-case, .lbc-drawer, .lbc-card, .lbc-bank a, .lbc-reels a, .lbc-reads a, .lbc-box > details { border: 1px solid CanvasText; }
+  .lbc-case, .lbc-drawer, .lbc-card, .lbc-bank a, .lbc-reels details, .lbc-reads a, .lbc-box > details { border: 1px solid CanvasText; }
   .lbc-bank a[aria-current] { border-width: 4px; }
   .lbc-card::after, .lbc-mark { display: none; }
   .lbc-ruler i { background: CanvasText; }
