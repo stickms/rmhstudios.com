@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { plural } from '@/lib/core/format';
 import { createServerFn } from '@tanstack/react-start';
 import { SohumTrackerPage } from '@/components/sohumtracker/SohumTrackerPage';
 import sohumtrackerCss from '@/components/sohumtracker/sohumtracker.css?url';
 import { buildMeta } from '@/lib/seo';
 import { getWatchState } from '@/lib/sohumtracker/activity.server';
-import { DEFAULT_HISTORY_DAYS, formatCount, formatDuration } from '@/lib/sohumtracker/config';
+import { DEFAULT_HISTORY_DAYS } from '@/lib/sohumtracker/config';
+import { describeState } from '@/lib/sohumtracker/describe';
 import type { WatchStateDTO } from '@/lib/sohumtracker/types';
 
 /**
@@ -32,30 +32,6 @@ import type { WatchStateDTO } from '@/lib/sohumtracker/types';
 const fetchState = createServerFn({ method: 'GET' }).handler(
   async (): Promise<WatchStateDTO> => getWatchState({ days: DEFAULT_HISTORY_DAYS }),
 );
-
-/** The one-line summary shared by the meta description and the page's own copy. */
-function describeState(state: WatchStateDTO | undefined): string {
-  if (!state) {
-    return 'A standing record of one Discord account: hours in voice, messages sent, games played.';
-  }
-  if (state.live.voice) {
-    return (
-      `In voice right now — ${formatDuration(state.live.voice.durationSec)} and counting. ` +
-      `${formatDuration(state.totals.presenceSec)} signed in and ` +
-      `${formatDuration(state.totals.voiceSec)} in voice over the last ${state.totals.days} ${plural(state.totals.days, 'day', 'days')}.`
-    );
-  }
-  const since =
-    state.totals.daysSinceJobMention === null
-      ? `Work has not come up once in ${state.totals.days} ${plural(state.totals.days, 'day', 'days')}.`
-      : `${state.totals.daysSinceJobMention} ${plural(state.totals.daysSinceJobMention, 'day', 'days')} since he mentioned looking for work.`;
-  return (
-    `${formatDuration(state.totals.presenceSec)} signed in to Discord over the last ` +
-    `${state.totals.days} ${plural(state.totals.days, 'day', 'days')} — ${formatDuration(state.totals.mobileSec)} of it on his phone, ` +
-    `${formatDuration(state.totals.voiceSec)} in voice and ` +
-    `${formatCount(state.totals.messages)} messages. ${since}`
-  );
-}
 
 export const Route = createFileRoute('/sohumtracker/')({
   // Before `head`, so `head`'s `loaderData` is typed from it — see the note in

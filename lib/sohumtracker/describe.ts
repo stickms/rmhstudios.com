@@ -10,9 +10,10 @@
  * and the description stay the same sentence.
  */
 
+import { plural } from '@/lib/core/format';
 import { formatCount, formatDuration } from './config';
 import { formatDayLong, formatMonthLong, formatWeekRange } from './dates';
-import type { WatchDayDTO, WatchSummaryDTO, WatchTotalsDTO } from './types';
+import type { WatchDayDTO, WatchStateDTO, WatchSummaryDTO, WatchTotalsDTO } from './types';
 
 /**
  * A day's headline figures, without the date.
@@ -47,7 +48,9 @@ export function dayFigures(day: WatchDayDTO): string {
 export function describeDay(day: WatchDayDTO): string {
   const label = formatDayLong(day.dateKey);
   const figures = dayFigures(day);
-  return day.summary?.headline ? `${label}: ${day.summary.headline} — ${figures}` : `${label}: ${figures}`;
+  return day.summary?.headline
+    ? `${label}: ${day.summary.headline} — ${figures}`
+    : `${label}: ${figures}`;
 }
 
 /** `Week of Aug 10 – Aug 16` / `August 2026`, from a period and its key. */
@@ -85,4 +88,28 @@ export function describePeriod(
   const label = periodLabel(period, periodKey);
   const figures = periodFigures(totals);
   return summary?.headline ? `${label}: ${summary.headline} — ${figures}` : `${label}: ${figures}`;
+}
+
+/** The one-line summary shared by the meta description and the page's own copy. */
+export function describeState(state: WatchStateDTO | undefined): string {
+  if (!state) {
+    return 'A standing record of one Discord account: hours in voice, messages sent, games played.';
+  }
+  if (state.live.voice) {
+    return (
+      `In voice right now — ${formatDuration(state.live.voice.durationSec)} and counting. ` +
+      `${formatDuration(state.totals.presenceSec)} signed in and ` +
+      `${formatDuration(state.totals.voiceSec)} in voice over the last ${state.totals.days} ${plural(state.totals.days, 'day', 'days')}.`
+    );
+  }
+  const since =
+    state.totals.daysSinceJobMention === null
+      ? `Work has not come up once in ${state.totals.days} ${plural(state.totals.days, 'day', 'days')}.`
+      : `${state.totals.daysSinceJobMention} ${plural(state.totals.daysSinceJobMention, 'day', 'days')} since he mentioned looking for work.`;
+  return (
+    `${formatDuration(state.totals.presenceSec)} signed in to Discord over the last ` +
+    `${state.totals.days} ${plural(state.totals.days, 'day', 'days')} — ${formatDuration(state.totals.mobileSec)} of it on his phone, ` +
+    `${formatDuration(state.totals.voiceSec)} in voice and ` +
+    `${formatCount(state.totals.messages)} messages. ${since}`
+  );
 }

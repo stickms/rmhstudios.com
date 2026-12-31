@@ -9,6 +9,9 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
+site-dunesday = { path = "../dunesday", default-features = false, features = ["hydrate"] }
+site-doctrine = { path = "../doctrine", default-features = false, features = ["hydrate"] }
+site-odds = { path = "../odds", default-features = false, features = ["hydrate"] }
 site-ui = { path = "../ui", default-features = false, features = ["hydrate"] }
 site-ladder = { path = "../ladder", default-features = false, features = ["hydrate"] }
 site-homes = { path = "../homes", default-features = false, features = ["hydrate"] }

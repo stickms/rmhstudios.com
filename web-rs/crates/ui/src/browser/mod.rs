@@ -47,7 +47,7 @@ mod feeds;
 mod follows;
 mod games;
 mod gifting;
-mod glide;
+pub mod glide;
 mod globe;
 pub mod grow_panel;
 mod handbook;

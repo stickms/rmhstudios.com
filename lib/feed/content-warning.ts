@@ -42,7 +42,9 @@ export function isValidContentWarning(raw: string): boolean {
  */
 export function checkContentWarningInput(raw: string): { ok: boolean; reason: string | null } {
   if (raw.trim() === '') return { ok: true, reason: null };
-  return isValidContentWarning(raw) ? { ok: true, reason: raw.trim() } : { ok: false, reason: null };
+  return isValidContentWarning(raw)
+    ? { ok: true, reason: raw.trim() }
+    : { ok: false, reason: null };
 }
 
 /** The reason to render, or null when there is none (an empty or blank value is no reason). */
@@ -88,7 +90,9 @@ export function resolveEditedContentWarning(args: {
   if (nextReason !== undefined) {
     // A reason turns the warning on; removing it leaves the warning as it was (a warning without a reason is valid).
     const next = normalizeContentWarning({ contentWarning: nextReason });
-    return next.contentWarning ? next : { isSensitive: nextSensitive ?? existing.isSensitive, contentWarning: null };
+    return next.contentWarning
+      ? next
+      : { isSensitive: nextSensitive ?? existing.isSensitive, contentWarning: null };
   }
   if (nextSensitive === true) return { isSensitive: true, contentWarning: existing.contentWarning };
   return existing;
@@ -132,7 +136,8 @@ export function applyContentWarning(
 ): AppliedContentWarning {
   const reason = contentWarningOrNull(post.contentWarning);
   const warned = !!post.isSensitive || reason !== null;
-  if (!warned) return { reason: null, warned: false, coverText: false, coverMedia: false, showLabel: false };
+  if (!warned)
+    return { reason: null, warned: false, coverText: false, coverMedia: false, showLabel: false };
   const exempt = viewer.showWarned === true || (!!viewer.userId && viewer.userId === post.userId);
   return {
     reason,
@@ -152,7 +157,10 @@ export function contentWarningNotice(reason: string): string {
  * The text of a surface that cannot be revealed (a notification preview, a link-preview description, a card): the
  * reason in place of the text when the post has one, otherwise the text as before.
  */
-export function previewTextFor(post: { content?: string | null; contentWarning?: string | null }): string | null {
+export function previewTextFor(post: {
+  content?: string | null;
+  contentWarning?: string | null;
+}): string | null {
   const reason = contentWarningOrNull(post.contentWarning);
   if (reason) return contentWarningNotice(reason);
   return post.content ?? null;
@@ -199,7 +207,7 @@ export const CONTENT_WARNING_READ_PATHS: readonly string[] = [
   'lib/og/api/og.post.$id.server.ts',
   'lib/og/api/og.post.$id.story.server.ts',
   'lib/feed/post-head.server.ts',
-  'app/routes/embed.post.$id.tsx',
+  'lib/feed/embed-post.server.ts',
   'lib/api/routes/embed.oembed.server.ts',
   'lib/search/posts.server.ts',
   'lib/communities/challenge.server.ts',
@@ -225,36 +233,45 @@ export const CONTENT_WARNING_READ_PATHS: readonly string[] = [
 export const CONTENT_WARNING_EXEMPT_PATHS: Readonly<Record<string, string>> = {
   'app/routes/api/rmharks/$id/unlock.ts':
     'returns the text to the member who just paid; the card already carries the reason and the client covers it',
-  'app/routes/api/v1/posts/$id/comments.ts': 'comments, which have no warnings; it reads the post only to check access',
+  'app/routes/api/v1/posts/$id/comments.ts':
+    'comments, which have no warnings; it reads the post only to check access',
   'lib/admin/lookup.server.ts': 'staff lookup of a member’s own posts',
-  'lib/admin/sweeps.server.ts': 'staff sweep preview of one member’s posts, shown only to the admin removing them',
+  'lib/admin/sweeps.server.ts':
+    'staff sweep preview of one member’s posts, shown only to the admin removing them',
   'lib/ai/api/ai.bio.server.ts': 'the author’s own posts, summarised for their bio',
   'lib/ai/api/rmharks.$id.translate.server.ts':
     'viewer-requested translation of a post the viewer has opened and revealed',
   'lib/ai/recap.server.ts': 'the author’s own posts in their own recap',
   'lib/analytics.server.ts': 'the author’s own post analytics',
   'lib/bulk/bulk.server.ts': 'the author’s own bulk actions',
-  'lib/communities/automod.server.ts': 'moderation rules matched against text, nothing is returned to readers',
-  'lib/communities/rules.server.ts': 'moderation rules matched against text, nothing is returned to readers',
-  'lib/context-notes/notes.server.ts': 'reads text to check a note’s relevance, nothing is returned to readers',
+  'lib/communities/automod.server.ts':
+    'moderation rules matched against text, nothing is returned to readers',
+  'lib/communities/rules.server.ts':
+    'moderation rules matched against text, nothing is returned to readers',
+  'lib/context-notes/notes.server.ts':
+    'reads text to check a note’s relevance, nothing is returned to readers',
   'lib/feed/alt-text-edit.server.ts': 'the author’s own describe-after-posting dialog',
   'lib/feed/api/ai.ask-feed.server.ts': 'a viewer-requested summary of posts the viewer can open',
   'lib/feed/api/rmharks.$id.comment.server.ts': 'comments, which have no warnings',
-  'lib/feed/api/rmharks.$id.history.server.ts': 'the edit history dialog, opened on a post the viewer has revealed',
+  'lib/feed/api/rmharks.$id.history.server.ts':
+    'the edit history dialog, opened on a post the viewer has revealed',
   'lib/feed/api/rmharks.$id.similar.server.ts':
     'reads one post to find similar ones, and returns them through the feed mapper, which carries the reason',
   'lib/feed/api/rmharks.$id.summary.server.ts':
     'a viewer-requested summary of a post the viewer has opened and revealed',
   'lib/feed/api/rmharks.ai-generate.server.ts': 'the author’s own drafting assistant',
-  'lib/feed/comment-gate.server.ts': 'reads text only to decide who may reply (a MENTIONED post), returns none',
-  'lib/feed/conversation-controls.server.ts': 'reads text only to decide who may reply, returns none',
+  'lib/feed/comment-gate.server.ts':
+    'reads text only to decide who may reply (a MENTIONED post), returns none',
+  'lib/feed/conversation-controls.server.ts':
+    'reads text only to decide who may reply, returns none',
   'lib/feeds/feeds.server.ts':
     'custom feeds match on text and return posts through the feed mapper, which carries the reason',
   'lib/moderation/content.server.ts': 'moderator queue, where the text is the evidence',
   'lib/moderation/my-reports.server.ts': 'the reporter’s own reports',
   'lib/moderation/triage.server.ts': 'moderator queue, where the text is the evidence',
   'lib/rmhark-ai/bot-worker.server.ts': 'bots reading their own and mentioned posts to reply',
-  'lib/search/indexer.server.ts': 'builds the search index; results are shaped in lib/search/posts.server.ts',
+  'lib/search/indexer.server.ts':
+    'builds the search index; results are shaped in lib/search/posts.server.ts',
   'lib/trash/trash.server.ts': 'the author’s own trash',
   'lib/wrapped/wrapped.server.ts': 'the author’s own year in review',
 };

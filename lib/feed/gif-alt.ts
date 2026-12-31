@@ -18,14 +18,22 @@ const CONTROL_CHARS = /[\p{Cc}\u2028\u2029]+/gu;
 
 /** One description as stored: plain text on a single line, control characters turned into spaces, trimmed, capped. */
 export function sanitizeGifAlt(raw: string): string {
-  return raw.replace(CONTROL_CHARS, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_GIF_ALT_LENGTH).trim();
+  return raw
+    .replace(CONTROL_CHARS, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_GIF_ALT_LENGTH)
+    .trim();
 }
 
 /**
  * The value to store beside a GIF: null when there is no GIF (a description never outlives its picture), when the
  * description is absent, or when it is blank once cleaned.
  */
-export function normalizeGifAlt(gifUrl: string | null | undefined, gifAlt: string | null | undefined): string | null {
+export function normalizeGifAlt(
+  gifUrl: string | null | undefined,
+  gifAlt: string | null | undefined,
+): string | null {
   if (!gifUrl || typeof gifAlt !== 'string') return null;
   const clean = sanitizeGifAlt(gifAlt);
   return clean === '' ? null : clean;
@@ -43,7 +51,10 @@ export function gifAltOrNull(gifAlt: string | null | undefined): string | null {
 }
 
 /** True when a GIF is attached without a description (the alt-text reminder treats it like an undescribed image). */
-export function gifMissingAlt(gifUrl: string | null | undefined, gifAlt: string | null | undefined): boolean {
+export function gifMissingAlt(
+  gifUrl: string | null | undefined,
+  gifAlt: string | null | undefined,
+): boolean {
   return !!gifUrl && gifAltOrNull(gifAlt) === null;
 }
 
@@ -108,7 +119,7 @@ export const GIF_ALT_READ_PATHS: readonly string[] = [
   'lib/chat-plus/forward.server.ts',
   'lib/message-events.ts',
   'lib/group-events.ts',
-  'app/routes/embed.post.$id.tsx',
+  'lib/feed/embed-post.server.ts',
   'lib/feed/post-head.server.ts',
   'app/routes/api/internal/notify-message.ts',
   'app/routes/api/v1/posts.ts',
@@ -131,28 +142,37 @@ export const GIF_ALT_READ_PATHS: readonly string[] = [
 export const GIF_ALT_EXEMPT_PATHS: Readonly<Record<string, string>> = {
   'lib/unfurl/oembed.contract.ts': 'resolves a Tenor share link to a media URL; not a posted GIF',
   'lib/api/routes/oembed.server.ts': 'resolves a Tenor share link to a media URL; not a posted GIF',
-  'lib/rmhark-ai/gif.server.ts': 'finds a GIF for the AI composer; the picker flow supplies the description',
+  'lib/rmhark-ai/gif.server.ts':
+    'finds a GIF for the AI composer; the picker flow supplies the description',
   'lib/ai/catch-up.server.ts': 'summarises a message as the text "[GIF]"; the image is not shown',
   'lib/communities/automod.ts': 'classifies a post kind from whether it has a GIF; no GIF is shown',
   'lib/posts-plus/qotd.server.ts':
     'copying an old answer in as a text reply: a GIF only adds a link to the original post; no GIF is shown or returned',
-  'lib/posts-plus/capsules.server.ts': 'a capsule row says it has a GIF (hasGif); the GIF is not shown until it opens',
+  'lib/posts-plus/capsules.server.ts':
+    'a capsule row says it has a GIF (hasGif); the GIF is not shown until it opens',
   'lib/og/post-image.server.tsx': 'OG cards do not change (the card draws the picture, not an alt)',
   'app/routes/_site/u/$userid/post/$postid.tsx':
     'the seed says whether to hold room for a picture; the head (lib/feed/post-head.server.ts) reads the description',
-  'lib/feed/first-link.ts': 'reads whether a post has a GIF to skip its link card; no GIF is shown or returned',
-  'lib/og/api/og.post.$id.server.ts': 'OG cards do not change (the card draws the picture, not an alt)',
-  'lib/messages.server.ts': 'the inbox row shows the "GIF" preview label for a last message, never the GIF',
-  'lib/messages/api/messages.search.server.ts': 'the inbox search row shows the "GIF" preview label, never the GIF',
+  'lib/feed/first-link.ts':
+    'reads whether a post has a GIF to skip its link card; no GIF is shown or returned',
+  'lib/og/api/og.post.$id.server.ts':
+    'OG cards do not change (the card draws the picture, not an alt)',
+  'lib/messages.server.ts':
+    'the inbox row shows the "GIF" preview label for a last message, never the GIF',
+  'lib/messages/api/messages.search.server.ts':
+    'the inbox search row shows the "GIF" preview label, never the GIF',
   'lib/messages/requests.ts': 'decides whether a request message may carry media; reads no GIF',
-  'lib/messages/edit-policy.ts': 'edit eligibility: whether a message still has a body; reads no GIF',
+  'lib/messages/edit-policy.ts':
+    'edit eligibility: whether a message still has a body; reads no GIF',
   'lib/messages/alt-edit.server.ts':
     'describe-after-sending for messages covers images only; a GIF is described when sent',
   'lib/chat-plus/flags.ts': 'attachment flags for the shared-media tabs; reads no GIF',
   'lib/chat-plus/media.server.ts':
     'the shared-media grid lists thumbnails by type; images have no description there either',
-  'lib/chat-plus/pins.server.ts': 'a pinned-message row says it has media (hasMedia); the media is not shown',
-  'lib/chat-plus/saved.server.ts': 'a saved-message row checks for media to build its label; the media is not shown',
+  'lib/chat-plus/pins.server.ts':
+    'a pinned-message row says it has media (hasMedia); the media is not shown',
+  'lib/chat-plus/saved.server.ts':
+    'a saved-message row checks for media to build its label; the media is not shown',
   'lib/profile/preview.server.ts':
     'a preview row says the post includes media (hasMedia); neither the GIF nor its description is returned',
 };

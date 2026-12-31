@@ -490,6 +490,7 @@ import { route as r_lib_events_api_events_id_waitlist } from '@/lib/events/api/e
 import { route as r_lib_api_routes_experiments } from '@/lib/api/routes/experiments.server';
 import { route as r_lib_discovery_api_explore } from '@/lib/discovery/api/explore.server';
 import { route as r_lib_discovery_api_explore_map } from '@/lib/discovery/api/explore.map.server';
+import { route as r_lib_feed_api_feed_embed_post_id } from '@/lib/feed/api/feed.embed-post.$id.server';
 import { route as r_lib_feed_api_feed_hashtag_search } from '@/lib/feed/api/feed.hashtag-search.server';
 import { route as r_lib_feed_api_feed_mention_search } from '@/lib/feed/api/feed.mention-search.server';
 import { route as r_lib_feed_api_feed_post_head_id } from '@/lib/feed/api/feed.post-head.$id.server';
@@ -897,6 +898,7 @@ import { route as r_lib_reminders_api_reminders } from '@/lib/reminders/api/remi
 import { route as r_lib_reminders_api_reminders_id } from '@/lib/reminders/api/reminders.$id.server';
 import { route as r_lib_game_api_replays } from '@/lib/game/api/replays.server';
 import { route as r_lib_game_api_replays_id } from '@/lib/game/api/replays.$id.server';
+import { route as r_lib_game_api_replays_id_view } from '@/lib/game/api/replays.$id.view.server';
 import { route as r_lib_game_api_replays_board } from '@/lib/game/api/replays.board.server';
 import { route as r_lib_game_api_replays_ghost_friends } from '@/lib/game/api/replays.ghost.friends.server';
 import { route as r_lib_game_api_replays_mine } from '@/lib/game/api/replays.mine.server';
@@ -1195,7 +1197,10 @@ import { route as r_features_slice_it_api_slice_it_songs_upload } from '@/featur
 import { route as r_features_slice_it_api_slice_it_uploader_stats } from '@/features/slice-it/api/slice-it.uploader-stats.server';
 import { route as r_lib_sohumtracker_api_sohumtracker_activity } from '@/lib/sohumtracker/api/sohumtracker.activity.server';
 import { route as r_lib_sohumtracker_api_sohumtracker_alert } from '@/lib/sohumtracker/api/sohumtracker.alert.server';
+import { route as r_lib_sohumtracker_api_sohumtracker_day } from '@/lib/sohumtracker/api/sohumtracker.day.server';
 import { route as r_lib_sohumtracker_api_sohumtracker_export } from '@/lib/sohumtracker/api/sohumtracker.export.server';
+import { route as r_lib_sohumtracker_api_sohumtracker_period } from '@/lib/sohumtracker/api/sohumtracker.period.server';
+import { route as r_lib_sohumtracker_api_sohumtracker_view } from '@/lib/sohumtracker/api/sohumtracker.view.server';
 import { route as r_lib_spaces_api_spaces } from '@/lib/spaces/api/spaces.server';
 import { route as r_lib_spaces_api_spaces_id_end } from '@/lib/spaces/api/spaces.$id.end.server';
 import { route as r_lib_spaces_api_spaces_id_start } from '@/lib/spaces/api/spaces.$id.start.server';
@@ -1906,6 +1911,7 @@ const API_ROUTES_E: readonly ApiRoute[] = [
 ];
 
 const API_ROUTES_F: readonly ApiRoute[] = [
+  r_lib_feed_api_feed_embed_post_id, // /api/feed/embed-post/$id
   r_lib_feed_api_feed_hashtag_search, // /api/feed/hashtag-search
   r_lib_feed_api_feed_mention_search, // /api/feed/mention-search
   r_lib_feed_api_feed_post_head_id, // /api/feed/post-head/$id
@@ -2349,6 +2355,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_reminders_api_reminders_id, // /api/reminders/$id
   r_lib_game_api_replays, // /api/replays
   r_lib_game_api_replays_id, // /api/replays/$id
+  r_lib_game_api_replays_id_view, // /api/replays/$id/view
   r_lib_game_api_replays_board, // /api/replays/board
   r_lib_game_api_replays_ghost_friends, // /api/replays/ghost/friends
   r_lib_game_api_replays_mine, // /api/replays/mine
@@ -2650,7 +2657,10 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_features_slice_it_api_slice_it_uploader_stats, // /api/slice-it/uploader-stats
   r_lib_sohumtracker_api_sohumtracker_activity, // /api/sohumtracker/activity
   r_lib_sohumtracker_api_sohumtracker_alert, // /api/sohumtracker/alert
+  r_lib_sohumtracker_api_sohumtracker_day, // /api/sohumtracker/day
   r_lib_sohumtracker_api_sohumtracker_export, // /api/sohumtracker/export
+  r_lib_sohumtracker_api_sohumtracker_period, // /api/sohumtracker/period
+  r_lib_sohumtracker_api_sohumtracker_view, // /api/sohumtracker/view
   r_lib_spaces_api_spaces, // /api/spaces
   r_lib_spaces_api_spaces_id_end, // /api/spaces/$id/end
   r_lib_spaces_api_spaces_id_start, // /api/spaces/$id/start

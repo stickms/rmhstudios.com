@@ -30,7 +30,8 @@ export function quizPollIssues(input: {
   explanation?: string | null | undefined;
 }): QuizPollIssue[] {
   const hasFields =
-    (input.correctIndex !== undefined && input.correctIndex !== null) || (input.explanation ?? '').trim().length > 0;
+    (input.correctIndex !== undefined && input.correctIndex !== null) ||
+    (input.explanation ?? '').trim().length > 0;
   if (!input.quiz) return hasFields ? ['QUIZ_FIELDS_WITHOUT_QUIZ'] : [];
   const issues: QuizPollIssue[] = [];
   if (input.multiSelect) issues.push('QUIZ_MULTI_SELECT');
@@ -133,14 +134,17 @@ export function restampQuizReveal<
   },
 >(poll: P, viewerId: string | null, authorId: string): P {
   if (!poll.quiz || poll.correctOptionId === undefined) return poll;
-  const earned = (!!viewerId && viewerId === authorId) || (poll.myVotes?.length ?? 0) > 0 || poll.ended === true;
+  const earned =
+    (!!viewerId && viewerId === authorId) || (poll.myVotes?.length ?? 0) > 0 || poll.ended === true;
   if (earned) return poll;
   const { correctOptionId: _answer, explanation: _why, ...rest } = poll;
   return rest as P;
 }
 
 /** A poll payload with the answer removed unconditionally: what a live event or any shared broadcast carries. */
-export function stripQuizAnswer<P extends { correctOptionId?: string; explanation?: string }>(poll: P): P {
+export function stripQuizAnswer<P extends { correctOptionId?: string; explanation?: string }>(
+  poll: P,
+): P {
   const { correctOptionId: _answer, explanation: _why, ...rest } = poll;
   return rest as P;
 }
@@ -189,13 +193,17 @@ export const QUIZ_READ_PATHS = [
  * The scan fails if one of them mentions either name.
  */
 export const QUIZ_NEVER_PATHS: Readonly<Record<string, string>> = {
-  'lib/og/api/og.post.$id.server.ts': 'OG cards show the question and option texts, never an answer',
+  'lib/og/api/og.post.$id.server.ts':
+    'OG cards show the question and option texts, never an answer',
   'lib/og/post-image.server.tsx': 'OG cards draw the question and options, never an answer',
   'lib/feed/post-head.server.ts': 'head() reads only the poll question',
-  'app/routes/embed.post.$id.tsx': 'the embed shows the post text, no poll body and no answer',
+  'lib/feed/embed-post.server.ts': 'the embed shows the post text, no poll body and no answer',
   'lib/rss.ts': 'feeds carry post text, never an answer',
-  'lib/feed/rss-community.server.ts': 'a community feed item shows the question and the option texts, never an answer',
+  'lib/feed/rss-community.server.ts':
+    'a community feed item shows the question and the option texts, never an answer',
   'lib/feed-sse.ts': 'live events carry no poll answer; a client re-reads through a mapper',
-  'lib/scheduled/list.server.ts': 'the scheduled list shows the question to its author, never the answer',
-  'lib/feed/poll-lifecycle.server.ts': 'poll-ended notices name the leading option, never the correct one',
+  'lib/scheduled/list.server.ts':
+    'the scheduled list shows the question to its author, never the answer',
+  'lib/feed/poll-lifecycle.server.ts':
+    'poll-ended notices name the leading option, never the correct one',
 };

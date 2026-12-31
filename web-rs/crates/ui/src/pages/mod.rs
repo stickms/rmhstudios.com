@@ -2644,6 +2644,10 @@ pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
             Some((307, ["/builds/", &path["/user-builds/".len()..]].concat()))
         }
         "/psychology" => to(307, "/rmh-research/psychology"),
+        // The tracker's old address for a day, which is carried along (`app/routes/sohumbum2/$date.tsx`).
+        path if path.strip_prefix("/sohumbum2/").is_some_and(|date| !date.is_empty() && !date.contains('/')) => {
+            Some((307, path.replacen("/sohumbum2/", "/sohumtracker/", 1)))
+        }
         "/services/fashion" => to(301, "/rmh-fashion"),
         "/services" => {
             let tab = tab().filter(|tab| SERVICE_TABS.contains(&tab.as_str()))?;

@@ -39,18 +39,22 @@ export function nullPostCounts<T extends CountFields>(fields: T): T {
  * The author's switch rides on `item.user.hideCounts` (joined into the existing author select, so it costs no
  * query). Applied last, after any ranking, so ordering still uses the real numbers.
  */
-export function redactCounts<T extends CountFields & { user?: { id: string; hideCounts?: boolean } | undefined }>(
-  item: T,
-  viewerId: string | null | undefined,
-): T {
-  return countsHiddenFrom(item.user?.id, item.user?.hideCounts, viewerId) ? nullPostCounts(item) : item;
+export function redactCounts<
+  T extends CountFields & { user?: { id: string; hideCounts?: boolean } | undefined },
+>(item: T, viewerId: string | null | undefined): T {
+  return countsHiddenFrom(item.user?.id, item.user?.hideCounts, viewerId)
+    ? nullPostCounts(item)
+    : item;
 }
 
 /**
  * The number to draw beside an action: nothing when the viewer chose to browse without counts or when the server
  * withheld it (`null`). A viewer's switch hides numbers on their own posts too.
  */
-export function displayCount(value: number | null | undefined, viewerHidesInFeed: boolean): number | null {
+export function displayCount(
+  value: number | null | undefined,
+  viewerHidesInFeed: boolean,
+): number | null {
   if (viewerHidesInFeed || value === null || value === undefined) return null;
   return value;
 }
@@ -91,7 +95,7 @@ export const QUIET_COUNT_READ_PATHS = [
   'app/routes/api/v1/me/bookmarks.ts',
   'lib/social/engagement.server.ts',
   'lib/og/api/og.post.$id.server.ts',
-  'app/routes/embed.post.$id.tsx',
+  'lib/feed/embed-post.server.ts',
   'lib/search/posts.server.ts',
   'lib/discovery/today.server.ts',
   'lib/digest/assemble.server.ts',

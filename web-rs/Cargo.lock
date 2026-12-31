@@ -2043,8 +2043,11 @@ name = "site-client"
 version = "0.1.0"
 dependencies = [
  "site-cars",
+ "site-doctrine",
+ "site-dunesday",
  "site-homes",
  "site-ladder",
+ "site-odds",
  "site-ui",
  "wasm-bindgen",
 ]
@@ -2060,6 +2063,36 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "socket2",
+]
+
+[[package]]
+name = "site-doctrine"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm_split_helpers",
+ "web-sys",
+]
+
+[[package]]
+name = "site-dunesday"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm_split_helpers",
+ "web-sys",
 ]
 
 [[package]]
@@ -2096,6 +2129,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "site-odds"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm_split_helpers",
+ "web-sys",
+]
+
+[[package]]
 name = "site-server"
 version = "0.1.0"
 dependencies = [
@@ -2112,8 +2160,11 @@ dependencies = [
  "sha2 0.11.3",
  "site-api",
  "site-cars",
+ "site-doctrine",
+ "site-dunesday",
  "site-homes",
  "site-ladder",
+ "site-odds",
  "site-ui",
  "time",
  "tokio",
