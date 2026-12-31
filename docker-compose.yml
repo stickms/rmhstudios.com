@@ -631,7 +631,7 @@ services:
 
   # ─── Jobs in Rust (docs/rust-jobs.md) ──────────────────────────────────────
   # `rmh-jobs` takes the pg-boss queues that JOBS_RUST names, and the `jobs` worker, which reads the same variable from
-  # the same env file, leaves those alone (it still schedules and supervises them). Unset, the default, this process
+  # the same env file, leaves those alone. With `scheduler` there, this process also schedules and supervises. Unset, the default, this process
   # asks the database nothing. Its pool is 2 (scripts/db-connection-budget.mjs).
   rust-jobs:
     <<: *common

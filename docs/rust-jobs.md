@@ -17,6 +17,26 @@ values, a job is run once by one of them, and both do the same to the database.
 Restart both `jobs` and `rust-jobs` after changing it. To go back, take the name out and restart both. If `rmh-jobs`
 cannot reach the database (it speaks no TLS), its moved jobs wait in the queue: its log says why.
 
+## The scheduler
+
+`scheduler` in `JOBS_RUST` moves what the `jobs` worker's pg-boss does besides handlers: `rmh-jobs` creates the queues,
+writes and removes the schedules (those of the ladder and Med Schools workers too), fires the crons and supervises
+(expiry, heartbeats, retries, dead letters, deletion, counts, index rebuilds), in `crates/jobs/src/sched.rs`. Node then
+starts pg-boss with neither `schedule` nor `supervise` and leaves schedule rows alone (`lib/jobs/boss.server.ts`); it
+still creates queues, which changes nothing that exists. Restart `jobs`, `ladder-worker`, `medschools-worker` and
+`rust-jobs`. While `rust-jobs` is down nothing is scheduled or supervised.
+
+The statements are the installed pg-boss's own (`sched/sql.json`), so while containers are replaced and both sides run,
+the claims that keep two Node instances apart keep Node and Rust apart: a cron fires once. Node still installs and
+upgrades the schema, and on any other schema version than the statements' `rmh-jobs` does nothing and says so.
+
+- After a change of pg-boss: `node scripts/web-rs/gen-pgboss-sql.mjs`, and read what changed in its `timekeeper.js` and
+  `boss.js`.
+- A queue, cron or option changed in TypeScript changes `sched/plan.json` (and `plan.rs` for one that reads the
+  environment). `rust-jobs-scheduler.test.ts` holds both to what Node calls.
+- Not ported, since nothing here uses them: schedules that are not five-field UTC crons, `missed: once`, flows, queue
+  statistics history, pg-boss's warnings.
+
 ## What can move
 
 The twelve queues of `crates/jobs/src/base.rs`, all statements on Postgres and nothing else: `achievements.rarity`,

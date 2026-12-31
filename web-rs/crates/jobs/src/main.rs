@@ -2,6 +2,8 @@
 //!
 //! `rmh-jobs run <name> [<moment in ms> [<data>]]` does one job's work once, without the queue.
 //! `rmh-jobs send <name> <data> [<singleton key>]` puts a job in the queue, as the jobs send their own.
+//! `rmh-jobs schedule plan|apply|tick|supervise` does one step of the scheduler once; `due <cron> <ms>...` says which of
+//! the minutes a cron has.
 
 use std::process::ExitCode;
 use std::time::Duration;
@@ -11,6 +13,7 @@ use site_api::db::Db;
 use site_api::fail::Fail;
 use site_api::js::At;
 use site_jobs::boss::{Queue, Send, Taken};
+use site_jobs::sched::{self, Scheduler};
 use site_jobs::{Ctx, Job, jobs, names_in};
 use tokio::sync::watch;
 use tokio::task::JoinSet;
@@ -57,11 +60,36 @@ async fn start() -> Result<(), String> {
             let sent = queue()?.send(&database()?, name, &data(args.get(2))?, options).await;
             return sent.map(|_| ()).map_err(|why| format!("{name} was not sent: {why:?}"));
         }
+        ["schedule", "plan"] => {
+            let calls = sched::plan::calls(&|name| std::env::var(name).ok())?;
+            println!("{}", Value::Array(calls.iter().map(sched::plan::Call::as_json).collect()));
+            return Ok(());
+        }
+        ["schedule", "due", cron, moments @ ..] => {
+            let cron = sched::cron::Cron::parse(cron).ok_or("the cron cannot be read")?;
+            let due = |ms: &&str| ms.parse().map(|ms| cron.matches(At(ms))).unwrap_or(false);
+            println!("{}", Value::from(moments.iter().map(due).collect::<Vec<_>>()));
+            return Ok(());
+        }
+        ["schedule", step] => {
+            let scheduler = scheduler(database()?)?;
+            let done = match *step {
+                "apply" => match scheduler.ready().await {
+                    Ok(()) => scheduler.apply().await,
+                    Err(why) => Err(why),
+                },
+                "tick" => scheduler.tick().await.map(|_| ()),
+                "supervise" => scheduler.supervise(&stopping).await,
+                _ => return Err(format!("no step is called {step}")),
+            };
+            return done.map_err(|why| format!("{step} failed: {why:?}"));
+        }
         _ => {}
     }
     let asked = set("JOBS_RUST").unwrap_or_default();
     let mut taken: Vec<Job> = Vec::new();
-    for name in names_in(&asked) {
+    let schedules = names_in(&asked).contains(&site_jobs::SCHEDULER);
+    for name in names_in(&asked).into_iter().filter(|name| *name != site_jobs::SCHEDULER) {
         match jobs().find(|job| job.name == name) {
             Some(job) if !taken.iter().any(|taken| taken.name == job.name) => taken.push(*job),
             Some(_) => {}
@@ -70,8 +98,12 @@ async fn start() -> Result<(), String> {
     }
     let mut workers = JoinSet::new();
     // With nothing to do it asks nothing of the database and waits: a process that ends is started again, for ever.
-    if !taken.is_empty() {
+    if schedules || !taken.is_empty() {
         let db = database()?;
+        if schedules {
+            println!("[rmh-jobs] started the scheduler");
+            sched::serve(scheduler(db.clone())?, stopping.clone(), &mut workers);
+        }
         let ctx = Ctx::new(db.clone(), queue()?, stopping.clone());
         for job in &taken {
             println!("[rmh-jobs] started {}", job.name);
@@ -90,6 +122,13 @@ async fn start() -> Result<(), String> {
     // A push or a webhook that a job began. Docker's own grace is the limit on it.
     let _ = tokio::time::timeout(DRAIN / 3, site_api::settled()).await;
     Ok(())
+}
+
+fn scheduler(db: Db) -> Result<Scheduler, String> {
+    let schema = set("PGBOSS_SCHEMA").unwrap_or_else(|| "pgboss".to_owned());
+    // The name goes into the text of the statements: this is where it is checked.
+    Queue::new(&schema)?;
+    Scheduler::new(db, &schema)
 }
 
 fn database() -> Result<Db, String> {

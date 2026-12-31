@@ -1,14 +1,15 @@
 //! The jobs that may run in Rust instead of the Node workers (docs/rust-jobs.md).
 //!
 //! A job is moved by its queue's name, in `JOBS_RUST`. Node reads the same variable and does not attach a worker to a
-//! name that is there and in its copy of the lists (`server/jobs/rust-jobs.ts`); a test keeps the two equal. Node goes
-//! on creating the queues and firing the schedules, and supervising: a job whose worker died expires there.
+//! name that is there and in its copy of the lists (`server/jobs/rust-jobs.ts`); a test keeps the two equal. Who makes
+//! the schedules and supervises is Node, or with `scheduler` in `JOBS_RUST` this process (`sched`).
 //!
 //! One module for each group of queues, with its own list and its own `run`.
 
 pub mod base;
 pub mod boss;
 pub mod ctx;
+pub mod sched;
 pub mod tasks;
 
 pub mod bots;
@@ -62,6 +63,9 @@ const GROUPS: [&[Job]; 9] = [
 pub fn jobs() -> impl Iterator<Item = &'static Job> {
     GROUPS.into_iter().flatten()
 }
+
+/// The name in `JOBS_RUST` that is no queue: the scheduler (`sched`).
+pub const SCHEDULER: &str = "scheduler";
 
 /// The names in `JOBS_RUST`: between commas, with no spaces around them.
 pub fn names_in(value: &str) -> Vec<&str> {

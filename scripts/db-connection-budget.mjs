@@ -47,7 +47,7 @@ const WEB_CONTAINERS_AT_PEAK = 2; // old + new during deploy/hotswap-web.sh
 const WEB_PGBOSS_PER_WORKER = 2; // lib/jobs/boss.server.ts producer pool
 /** The Rust web server beside the workers takes no more than this, nor more than one worker (web-rs/crates/api/src/db.rs). */
 const WEB_RS = 10;
-/** `rmh-jobs`, the queue's worker in Rust (docker-compose.yml sets its pool). It connects only when JOBS_RUST names a job. */
+/** `rmh-jobs`, the queue's worker in Rust (docker-compose.yml sets its pool). It connects only when JOBS_RUST names something. */
 const RUST_JOBS = 2;
 const STATUS_PROBE = 2;
 const SLACK = 2;

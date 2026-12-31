@@ -2,7 +2,8 @@
  * The queues that may be consumed by the Rust worker (`web-rs/crates/jobs`, docs/rust-jobs.md) instead of here.
  *
  * A queue moves by its name in `JOBS_RUST`, which both sides read: this worker then creates the queue and fires its
- * schedule as before but attaches no handler, and `rmh-jobs` takes its jobs. Unset (the default) nothing moves. A name
+ * schedule as before but attaches no handler, and `rmh-jobs` takes its jobs. Unset (the default) nothing moves. `scheduler`
+ * there is no queue: it moves the schedules and supervision of every queue (lib/jobs/boss.server.ts). A name
  * that is not in the list stays here whatever the variable says, so no job can be left with nobody to run it by a
  * spelling. `server/__tests__/jobs-rust.test.ts` keeps the list equal to Rust's.
  *
