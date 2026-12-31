@@ -2,164 +2,189 @@
  * What the API in Rust (web-rs/crates/api, docs/rust-api.md) has a copy of is the site's own. That the two answer the
  * same is testing/integration/rust-api.test.ts's to prove, against running servers; this needs none.
  */
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { CLOUDFLARE_RANGES } from "@/lib/api/cloudflare-ranges";
-import { MONO_FONT_IDS, TEXT_FONT_IDS } from "@/lib/appearance/fonts";
-import { MEMBER_FEATURES } from "@/lib/entitlements/features";
-import { ERROR_CODES } from "@/lib/errors/codes";
-import { SIDEBAR_ARRANGEABLE_IDS } from "@/lib/home-widgets";
-import { RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
-import { HIDDEN_ID_CAP } from "@/lib/game/leaderboard-privacy";
-import { RANK_CANDIDATE_CAP } from "@/lib/ranking/rank-page";
-import { COMMENT_PAGE_SIZE } from "@/lib/predictions/comment-cursor";
-import {
-  BUNDLE_DISCOUNT_PCT,
-  BUNDLE_SIZE,
-  DAILY_FEATURED_COUNT,
-} from "@/lib/shop/daily-shop";
-import { LOADOUT_MAX_PRESETS } from "@/lib/shop/loadouts";
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { CLOUDFLARE_RANGES } from '@/lib/api/cloudflare-ranges';
+import { MONO_FONT_IDS, TEXT_FONT_IDS } from '@/lib/appearance/fonts';
+import { MEMBER_FEATURES } from '@/lib/entitlements/features';
+import { SHAPES } from '@/lib/lights-out/shapes';
+import { PLAY_STATUSES } from '@/lib/arcade/backlog';
+import { DAILY_MODES } from '@/lib/daily-puzzles/following-schema';
+import { AI_PUZZLE_MODES } from '@/lib/daily-puzzles/generate-core';
+import { ERROR_CODES } from '@/lib/errors/codes';
+import { SLICE_IT_VERSION } from '@/lib/game/replay-meta';
+import { SIDEBAR_ARRANGEABLE_IDS } from '@/lib/home-widgets';
+import { RATE_LIMIT_POLICIES } from '@/lib/rate-limit';
+import { HIDDEN_ID_CAP } from '@/lib/game/leaderboard-privacy';
+import { RANK_CANDIDATE_CAP } from '@/lib/ranking/rank-page';
+import { COMMENT_PAGE_SIZE } from '@/lib/predictions/comment-cursor';
+import { BUNDLE_DISCOUNT_PCT, BUNDLE_SIZE, DAILY_FEATURED_COUNT } from '@/lib/shop/daily-shop';
+import { LOADOUT_MAX_PRESETS } from '@/lib/shop/loadouts';
 
-const ROOT = join(import.meta.dirname, "../../..");
-const API = join(ROOT, "web-rs/crates/api/src");
-const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
-const rust = (file: string) => readFileSync(join(API, file), "utf8");
-const sources = readdirSync(API, { recursive: true, encoding: "utf8" })
-  .filter((file) => file.endsWith(".rs"))
+const ROOT = join(import.meta.dirname, '../../..');
+const API = join(ROOT, 'web-rs/crates/api/src');
+const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
+const rust = (file: string) => readFileSync(join(API, file), 'utf8');
+const sources = readdirSync(API, { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.rs'))
   .map((file) => ({
     file,
     // Without its comments, whose "from here" names no table.
     code: rust(file)
       .split(/#\[cfg\(test\)\]/)[0]!
-      .replace(/^\s*\/\/.*$/gm, ""),
+      .replace(/^\s*\/\/.*$/gm, ''),
   }));
 
 /** The strings of `const NAME: [&str; n] = [ … ];`. */
 const list = (file: string, name: string) => {
-  const body = new RegExp(
-    `const ${name}: \\[&str; \\d+\\] =\\s*\\[([^\\]]*)\\]`,
-  ).exec(rust(file))![1]!;
+  const body = new RegExp(`const ${name}: \\[&str; \\d+\\] =\\s*\\[([^\\]]*)\\]`).exec(
+    rust(file),
+  )![1]!;
   return [...body.matchAll(/"([^"]*)"/g)].map((match) => match[1]);
 };
 
-describe("the API in Rust", () => {
-  it("believes the same proxies", () => {
-    expect(list("client_ip.rs", "CLOUDFLARE")).toEqual([...CLOUDFLARE_RANGES]);
+describe('the API in Rust', () => {
+  it('believes the same proxies', () => {
+    expect(list('client_ip.rs', 'CLOUDFLARE')).toEqual([...CLOUDFLARE_RANGES]);
   });
 
-  it("opens each part of the site to the same plans", () => {
-    const features = [
-      ...rust("entitle.rs").matchAll(
-        /Feature = Feature \{ id: "([\w-]+)", least: Tier::(\w+) \}/g,
+  it('knows the same daily games and play statuses', () => {
+    expect(list('endpoints/daily_puzzles.rs', 'MODES')).toEqual([...DAILY_MODES]);
+    expect(list('endpoints/daily_puzzles.rs', 'WRITTEN')).toEqual([...AI_PUZZLE_MODES]);
+    expect(list('endpoints/arcade.rs', 'STATUSES')).toEqual([...PLAY_STATUSES]);
+  });
+
+  it('takes boards of the same shapes', () => {
+    const source = rust('endpoints/lights_out.rs');
+    const masks = [...source.matchAll(/^ {4}\("([^"]+)", &\[([^\]]*)\]\),$/gm)].map(
+      ([, label, rows]) => [label, [...rows!.matchAll(/"([#.]+)"/g)].map((row) => row[1])],
+    );
+    expect(masks).toEqual(
+      SHAPES.flatMap((shape) =>
+        shape.type === 'custom'
+          ? [[shape.label, shape.mask.map((row) => row.map((cell) => (cell ? '#' : '.')).join(''))]]
+          : [],
       ),
-    ];
+    );
     expect(
-      Object.fromEntries(
-        features.map(([, id, tier]) => [id, tier!.toLowerCase()]),
-      ),
-    ).toEqual(
-      Object.fromEntries(
-        MEMBER_FEATURES.map((feature) => [feature.id, feature.minTier]),
-      ),
+      /const TRIANGLES: \[i64; \d+\] = \[([^\]]*)\];/.exec(source)![1]!.split(',').map(Number),
+    ).toEqual(SHAPES.flatMap((shape) => (shape.type === 'triangle' ? [shape.size] : [])));
+  });
+
+  it('opens each part of the site to the same plans', () => {
+    const features = [
+      ...rust('entitle.rs').matchAll(/Feature = Feature \{ id: "([\w-]+)", least: Tier::(\w+) \}/g),
+    ];
+    expect(Object.fromEntries(features.map(([, id, tier]) => [id, tier!.toLowerCase()]))).toEqual(
+      Object.fromEntries(MEMBER_FEATURES.map((feature) => [feature.id, feature.minTier])),
     );
   });
 
-  it("counts requests in the same buckets, by the same script", () => {
+  it('counts requests in the same buckets, by the same script', () => {
     const limits = [
-      ...rust("limit.rs").matchAll(
-        /pub const \w+: Limit = Limit::a_minute\("(\w+)", (\d+)\.0\);/g,
-      ),
+      ...rust('limit.rs').matchAll(/pub const \w+: Limit = Limit::a_minute\("(\w+)", (\d+)\.0\);/g),
     ];
     expect(
       Object.fromEntries(
-        limits.map(([, name, limit]) => [
-          name,
-          { limit: Number(limit), windowMs: 60_000 },
-        ]),
+        limits.map(([, name, limit]) => [name, { limit: Number(limit), windowMs: 60_000 }]),
       ),
     ).toEqual(RATE_LIMIT_POLICIES);
-    const script = /const RATE_LIMIT_LUA = `([^`]+)`/.exec(
-      read("lib/redis.server.ts"),
-    )![1]!;
-    expect(rust("redis.rs")).toContain(`const LIMIT: &str = "${script}";`);
+    const script = /const RATE_LIMIT_LUA = `([^`]+)`/.exec(read('lib/redis.server.ts'))![1]!;
+    expect(rust('redis.rs')).toContain(`const LIMIT: &str = "${script}";`);
   });
 
-  it("refuses with the sentences and statuses of the site", () => {
+  it('refuses with the sentences and statuses of the site', () => {
     const codes = ERROR_CODES as Record<string, { http: number; text: string }>;
     for (const { file, code } of sources)
       for (const [, status, name, text] of code.matchAll(
         /(?:Reply::code|Fail::thrown)\(\s*(\d+),\s*"(\w+)",\s*"((?:[^"\\]|\\.)*)"/g,
       )) {
         expect(codes[name!], `${file}: ${name}`).toBeDefined();
-        if (!codes[name!]!.text.includes("{{"))
-          expect(JSON.parse(`"${text}"`), `${file}: ${name}`).toBe(
-            codes[name!]!.text,
-          );
+        if (!codes[name!]!.text.includes('{{'))
+          expect(JSON.parse(`"${text}"`), `${file}: ${name}`).toBe(codes[name!]!.text);
         expect(Number(status), `${file}: ${name}`).toBe(codes[name!]!.http);
       }
   });
 
-  it("knows the same faces and places", () => {
-    expect(list("endpoints/viewer.rs", "TEXT_FACES")).toEqual([
-      ...TEXT_FONT_IDS,
-    ]);
-    expect(list("endpoints/viewer.rs", "MONO_FACES")).toEqual([
-      ...MONO_FONT_IDS,
-    ]);
-    expect(list("endpoints/viewer.rs", "PLACES")).toEqual([
-      ...SIDEBAR_ARRANGEABLE_IDS,
-    ]);
+  it('knows the same faces and places', () => {
+    expect(list('endpoints/viewer.rs', 'TEXT_FACES')).toEqual([...TEXT_FONT_IDS]);
+    expect(list('endpoints/viewer.rs', 'MONO_FACES')).toEqual([...MONO_FONT_IDS]);
+    expect(list('endpoints/viewer.rs', 'PLACES')).toEqual([...SIDEBAR_ARRANGEABLE_IDS]);
   });
 
-  it("stops at the same numbers", () => {
-    const shop = rust("endpoints/shop.rs");
+  it('stops at the same numbers', () => {
+    const shop = rust('endpoints/shop.rs');
     expect(shop).toContain(`const FEATURED: usize = ${DAILY_FEATURED_COUNT};`);
-    expect(shop).toContain(
-      `Bundle { size: ${BUNDLE_SIZE}, discount_pct: ${BUNDLE_DISCOUNT_PCT} }`,
-    );
-    expect(shop).toContain(
-      `const MOST_LOADOUTS: i64 = ${LOADOUT_MAX_PRESETS};`,
-    );
-    expect(rust("visible.rs")).toContain(
-      `const MOST: usize = ${HIDDEN_ID_CAP};`,
-    );
-    expect(rust("ranking.rs")).toContain(
-      `const MOST_RANKED: i64 = ${RANK_CANDIDATE_CAP};`,
-    );
-    expect(rust("endpoints/predictions.rs")).toContain(
+    expect(shop).toContain(`Bundle { size: ${BUNDLE_SIZE}, discount_pct: ${BUNDLE_DISCOUNT_PCT} }`);
+    expect(shop).toContain(`const MOST_LOADOUTS: i64 = ${LOADOUT_MAX_PRESETS};`);
+    expect(rust('visible.rs')).toContain(`const MOST: usize = ${HIDDEN_ID_CAP};`);
+    expect(rust('ranking.rs')).toContain(`const MOST_RANKED: i64 = ${RANK_CANDIDATE_CAP};`);
+    expect(rust('endpoints/predictions.rs')).toContain(
       `const PAGE_SIZE: usize = ${COMMENT_PAGE_SIZE};`,
     );
-    const pages = /const GALLERY_PAGE_SIZE = (\d+)/.exec(
-      read("lib/rmhvibe/vibe.server.ts"),
-    )![1];
-    expect(rust("endpoints/creations.rs")).toContain(
-      `const PAGES: usize = ${pages};`,
-    );
+    const pages = /const GALLERY_PAGE_SIZE = (\d+)/.exec(read('lib/rmhvibe/vibe.server.ts'))![1];
+    expect(rust('endpoints/creations.rs')).toContain(`const PAGES: usize = ${pages};`);
   });
 
-  it("knows the same perks", () => {
+  it('knows the same perks', () => {
     const perks = /const PERK_KEYS: PerkKey\[\] = \[([^\]]*)\]/.exec(
-      read("lib/creator/tiers.server.ts"),
+      read('lib/creator/tiers.server.ts'),
     )![1]!;
-    expect(list("endpoints/creator.rs", "PERKS")).toEqual(
+    expect(list('endpoints/creator.rs', 'PERKS')).toEqual(
       [...perks.matchAll(/'([^']*)'/g)].map((match) => match[1]),
     );
   });
 
-  it("asks the database for no table or cache key by a name that is not there", () => {
+  it('knows the same games, segments and choices', async () => {
+    const { HEAT_MAX } = await import('@features/altair/engine/data/heat');
+    const { REJECT_REASON_KEYS } = await import('@features/altair/engine/runs');
+    const { WHEEL_SEGMENTS } = await import('@/lib/wheel/wheel');
+    const { SPEEDRUN_VERIFIERS } = await import('@/lib/speedrun/verifier');
+    const { WAGER_ELIGIBLE_GAMES } = await import('@/lib/wager/eligible-games');
+    const { RANKED_GAMES } = await import('@/lib/ranked/elo');
+    const { CHECK_IN_MINUTES } = await import('@/lib/tournaments/checkin');
+    const { DEADLINE_HOURS } = await import('@/lib/tournaments/scheduling');
+    const { MAX_TOURNAMENT_PLAYERS } = await import('@/lib/wager/constants');
+    const altair = rust('endpoints/altair.rs');
+    expect(altair).toContain(`const HEAT_MAX: i32 = ${HEAT_MAX};`);
+    expect(list('endpoints/altair.rs', 'REASONS')).toEqual([...REJECT_REASON_KEYS]);
+    expect(rust('endpoints/wheel.rs')).toContain(
+      `[${WHEEL_SEGMENTS.map((s) => `(${s.reward}, ${s.weight})`).join(', ')}];`,
+    );
+    const speedrun = rust('endpoints/speedrun.rs');
+    for (const { game, tier } of SPEEDRUN_VERIFIERS)
+      expect(speedrun).toContain(`("${game}", "${tier}"),`);
+    expect(speedrun).toContain(`const GAMES: [(&str, &str); ${SPEEDRUN_VERIFIERS.length}]`);
+    const tournaments = rust('endpoints/tournaments.rs');
+    for (const { id, title, href } of WAGER_ELIGIBLE_GAMES)
+      expect(tournaments).toContain(`("${id}", "${title}", "${href}"),`);
+    expect(tournaments).toContain(
+      `const GAMES: [(&str, &str, &str); ${WAGER_ELIGIBLE_GAMES.length}]`,
+    );
+    expect(list('endpoints/tournaments.rs', 'RANKED')).toEqual(RANKED_GAMES.map((game) => game.id));
+    expect(tournaments).toContain(`&[${CHECK_IN_MINUTES.join(', ')}]`);
+    expect(tournaments).toContain(`&[${DEADLINE_HOURS.join(', ')}]`);
+    expect(tournaments).toContain(`const MOST_PLAYERS: usize = ${MAX_TOURNAMENT_PLAYERS};`);
+  });
+
+  it('says which Slice It! replays are playable', () => {
+    expect(rust('endpoints/slice_it/boards.rs')).toContain(
+      `const VERSION: &str = "${SLICE_IT_VERSION}";`,
+    );
+  });
+
+  it('asks the database for no table or cache key by a name that is not there', () => {
     const tables = new Set(
-      readdirSync(join(ROOT, "lib/db/schema"))
-        .filter((file) => file.endsWith(".ts"))
+      readdirSync(join(ROOT, 'lib/db/schema'))
+        .filter((file) => file.endsWith('.ts'))
         .flatMap((file) =>
-          [
-            ...read(`lib/db/schema/${file}`).matchAll(/pgTable\(\s*'([^']+)'/g),
-          ].map((match) => match[1]!),
+          [...read(`lib/db/schema/${file}`).matchAll(/pgTable\(\s*'([^']+)'/g)].map(
+            (match) => match[1]!,
+          ),
         ),
     );
-    for (const { file, code } of sources.filter((source) =>
-      source.file.startsWith("endpoints/"),
-    ))
+    for (const { file, code } of sources.filter((source) => source.file.startsWith('endpoints/')))
       for (const [, table] of code.matchAll(
         /\b(?:from|join|(?<!do )update|insert into) "?([A-Za-z_]\w*)"?(?=[\s(])/g,
       ))
