@@ -46,7 +46,7 @@ pub trait Line {
     fn leave(&self);
 }
 /// Connects to the hub. A function's address, so that only a game that joins has the client in it.
-pub(crate) type Open = fn(&Hub, &str, Box<dyn Fn(Live)>) -> Box<dyn Line>;
+pub(crate) type Open = fn(&Hub, &str, Option<String>, Box<dyn Fn(Live)>) -> Box<dyn Line>;
 
 /// A part of the browser that one game drives by code of its own (a microphone, a MIDI keyboard, recorded sound): it
 /// takes commands on a [`Line`] and says what happens as [`Live::Event`].
@@ -333,7 +333,8 @@ pub enum Effect<M> {
     /// Puts the keyboard on the first element a selector finds.
     Focus(Cow<'static, str>),
     Vibrate(u32),
-    Join(String, Hear<M>, Open),
+    /// The third is what the hub is told instead of the member's token.
+    Join(String, Hear<M>, Option<String>, Open),
     Attach(Hear<M>, Device),
     Command(String, String),
     /// The recorded sound.
@@ -535,11 +536,20 @@ impl<M> Cx<M> {
     /// Connects to the site's hub under `path` (`/socket/`), as the member who is signed in or as a guest, and stays
     /// connected. A second one takes the place of the first.
     pub fn join(&mut self, path: &str, hear: impl Fn(Live) -> M + 'static) {
+        self.joining(path, None, hear);
+    }
+
+    /// The same, with `auth` (JSON) in the connection's `auth` in place of the member's token.
+    pub(crate) fn join_as(&mut self, path: &str, auth: String, hear: impl Fn(Live) -> M + 'static) {
+        self.joining(path, Some(auth), hear);
+    }
+
+    fn joining(&mut self, path: &str, auth: Option<String>, hear: impl Fn(Live) -> M + 'static) {
         #[cfg(target_arch = "wasm32")]
         let open = crate::browser::hub::open;
         #[cfg(not(target_arch = "wasm32"))]
         let open = crate::headless::open;
-        self.effects.push(Effect::Join(path.into(), Box::new(hear), open));
+        self.effects.push(Effect::Join(path.into(), Box::new(hear), auth, open));
     }
 
     /// Sends an event to the hub. One sent while the connection is gone is lost: `Live::Connected` says when to say it

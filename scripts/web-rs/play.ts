@@ -6,7 +6,7 @@
  *   play.json                    each game's page
  *   words/<language>/<ns>.json   read when somebody asks for a game in that language
  *   files/<name>-<hash>.<ext>    what the sheets name: the faces
- *   files/<name>-<hash>.js(.br)  a game's own scripts (`chunk` and `shim` in its page.json)
+ *   files/<name>-<hash>.js(.br)  a game's own scripts (`chunk` and `shim` in its page.json), and the Discord SDK's
  */
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -79,6 +79,13 @@ interface PageFile {
     share?: boolean;
     /** It is on the site's hub, though the game has its own. */
     siteHub?: boolean;
+    /**
+     * A page of the Discord Activity (`kit::discord`, whose doc comment is the guide): the SDK's script ahead of the game,
+     * a head with nothing from another origin, and the Activity's dark ground.
+     */
+    discord?: boolean;
+    /** A title and a description and nothing else, as the Discord routes have. */
+    plain?: { title: string; description: string };
     /** Why it is React's for now. `WEB_RS_WAITING=1` draws it, to work on it. */
     waits?: string;
   })[];
@@ -289,6 +296,20 @@ export async function script(id: string, entry: string, assets: string, files: M
 }
 
 /**
+ * What a Discord page's script reads: the Activity's client id and the hubs' hosts, which `patchUrlMappings` sends
+ * through Discord's proxy (`lib/discord-sdk.ts`). All public: the React build has the same in its JavaScript.
+ */
+function discordMeta(): string {
+  const mappings = [
+    ['/socket/', process.env.VITE_SOCKET_URL],
+    ['/rmhbox-ws/', process.env.VITE_RMHBOX_SOCKET_URL],
+  ].flatMap(([prefix, url]) => (url && URL.canParse(url) ? [{ prefix, target: new URL(url).host }] : []));
+  const said = { clientId: process.env.VITE_DISCORD_ACTIVITY_CLIENT_ID ?? '', mappings };
+  const content = JSON.stringify(said).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  return `<meta name="play-discord" content="${content}">`;
+}
+
+/**
  * A page at a shared link (`share` in page.json) has a head for each link. `head` is that of a link that is gone; `live`
  * is that of one that shows, with stand-ins that `rmh-web` fills from what `ask` answers (crates/server/src/share.rs).
  */
@@ -333,7 +354,16 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
   const main =
     pageHead(own, feature.basePath) ??
     (games.some((game) => game.id === entry) ? gameRouteHead(entry) : appRouteHead(entry));
-  const headOf = (page: Head & { path: string; alone?: boolean }) => {
+  const discord = pages.some((page) => page.discord)
+    ? `${discordMeta()}<script type="module" src="${await script(id, '../kit/js/discord.ts', built, files)}"></script>`
+    : '';
+  const headOf = (page: NonNullable<PageFile['pages']>[number]) => {
+    if (page.discord) {
+      // `__root.tsx`'s minimal head for `/discord/*`.
+      const bare: HeadInput = { meta: ROOT_META, scripts: prepaintHeadScripts({ discord: true }) };
+      const { title, description } = page.plain!;
+      return renderHead([bare, { meta: [{ title }, { name: 'description', content: description }] }]) + discord;
+    }
     const said = pageHead(page, page.path);
     return renderHead(said ? [root, ...(own.layout && !page.alone ? [main] : []), said] : [root, main]) + assets;
   };
@@ -351,6 +381,7 @@ async function page(id: string, files: Map<string, Buffer>, built: string) {
       react: page.react,
       members: page.members,
       site_hub: page.siteHub,
+      look: page.discord ? { ground: '#1a1a2e', ink: '#b5bac1' } : undefined,
       title: matchCatalogRoute(page.path),
       ...(page.share ? shared(root) : { head: headOf(page) }),
     })),

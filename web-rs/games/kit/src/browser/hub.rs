@@ -37,7 +37,7 @@ impl Line for Socket {
     }
 }
 
-pub fn open(hub: &Hub, path: &str, hear: Box<dyn Fn(Live)>) -> Box<dyn Line> {
+pub fn open(hub: &Hub, path: &str, auth: Option<String>, hear: Box<dyn Fn(Live)>) -> Box<dyn Line> {
     let heard = move |socket: &Socket, what: Heard| {
         // What the hub calls this connection, before `Connected` is heard of: an event named `$id`.
         if matches!(what, Heard::Connected { .. })
@@ -56,5 +56,14 @@ pub fn open(hub: &Hub, path: &str, hear: Box<dyn Fn(Live)>) -> Box<dyn Line> {
         "" => crate::browser::window().location().origin().unwrap_or_default(),
         url => url.to_owned(),
     };
-    Box::new(Socket::open(&origin, path, hub.protocol.clone(), Box::new(|| Box::pin(who())), heard))
+    let told = Box::new(move || {
+        let auth = auth.clone();
+        Box::pin(async move {
+            match auth {
+                Some(auth) => auth,
+                None => who().await,
+            }
+        }) as _
+    });
+    Box::new(Socket::open(&origin, path, hub.protocol.clone(), told, heard))
 }

@@ -224,11 +224,11 @@ impl<G: Game> Stage<G> {
                         let _ = found.unchecked_into::<HtmlElement>().focus();
                     }
                 }),
-                Effect::Join(path, hear, open) => {
+                Effect::Join(path, hear, auth, open) => {
                     self.leave();
                     let Some(hub) = &self.hub else { continue };
                     let stage = self.clone();
-                    let line = open(hub, &path, Box::new(move |what| stage.send(hear(what))));
+                    let line = open(hub, &path, auth, Box::new(move |what| stage.send(hear(what))));
                     self.line.replace(Some(line));
                 }
                 Effect::Call(name, data) => {

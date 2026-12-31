@@ -74,6 +74,14 @@ struct SubPage {
     share: Option<Share>,
     /// It is on the site's hub, though the game has its own.
     site_hub: bool,
+    /// Its own colours, for one that does not look like the game's other pages. It has no cover then.
+    look: Option<Look>,
+}
+
+#[derive(Deserialize)]
+struct Look {
+    ground: String,
+    ink: String,
 }
 
 /// A game drawn at an address, with what is that address's own.
@@ -85,6 +93,7 @@ pub struct Found<'a> {
     pub members: bool,
     pub share: Option<&'a Share>,
     hub: Option<&'a Value>,
+    look: Option<&'a Look>,
 }
 
 /// The first that fits: a fixed address goes before a `$` one.
@@ -155,7 +164,7 @@ impl Games {
             let members = game.members && !game.unless.as_deref().is_some_and(|name| shared(query, name));
             let hub = game.hub.as_ref();
             if game.pages.is_empty() {
-                let found = Found { game, head: &game.head, title: &game.title, members, share: None, hub };
+                let found = Found { game, head: &game.head, title: &game.title, members, share: None, hub, look: None };
                 return (game.path == path).then_some(found);
             }
             let page = address(&game.pages, path)?;
@@ -166,6 +175,7 @@ impl Games {
                 members: page.members.unwrap_or(members),
                 share: page.share.as_ref(),
                 hub: hub.filter(|_| !page.site_hub),
+                look: page.look.as_ref(),
             })
         })
     }
@@ -222,6 +232,10 @@ impl Games {
         let locale = bridge.locale(language);
         let Script { js, wasm } = &game.script;
         let Game { css, cover, ground, ink, .. } = game;
+        let (cover, ground, ink) = match found.look {
+            Some(look) => ("", &look.ground, &look.ink),
+            None => (cover.as_str(), ground, ink),
+        };
         let mut html = String::with_capacity(head.len() + css.len() + cover.len() + 16 * 1024);
         let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}"><head>{head}"#, locale.code, locale.dir());
         for font in &game.preload {
@@ -374,6 +388,7 @@ mod tests {
             { "path": "/a/import", "react": true },
             { "path": "/a/$id", "head": "<title>One</title>" },
             { "path": "/phone/$code", "members": false, "site_hub": true },
+            { "path": "/discord", "members": false, "look": { "ground": "#123456", "ink": "#fff" } },
         ]}));
         let find = |path| games.find(path, None);
         assert!(find("/a").is_some_and(|found| found.members && found.hub.is_some()));
@@ -382,6 +397,7 @@ mod tests {
         assert!(find("/a/import").is_none() && find("/a/").is_none() && find("/b").is_none());
         assert!(find("/phone/X").is_some_and(|found| !found.members && found.hub.is_none()));
         assert!(page(&games, "/a/x1", "en", None).contains(r#""url":"https://own.test""#));
+        assert!(page(&games, "/discord", "en", None).contains("background:#123456!important"));
     }
 
     #[test]

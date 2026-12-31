@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { DiscordSDK, patchUrlMappings } from '@discord/embedded-app-sdk';
 import { api } from '@/lib/contract/client';
 import { discordTokenApi } from '@/lib/discord.contract';
+import { activityFor, keepDiscordParent } from '@/lib/discord-common';
 
 export interface DiscordUser {
   id: string;
@@ -50,15 +51,6 @@ function toDiscordUsers(raw: RawParticipant[]): DiscordUser[] {
 }
 
 /**
- * Convert a full HTTPS URL into Discord's `mp:external/` proxy format
- * so it can be used as a rich presence image.
- */
-function toDiscordImageProxy(url: string): string {
-  // Discord expects: mp:external/https/domain.com/path?query
-  return url.replace(/^https:\/\//, 'mp:external/https/');
-}
-
-/**
  * A Discord CDN avatar URL for display — never fetched or copied into our own
  * storage, just referenced directly, which is also why this returns a URL and
  * not a blob.
@@ -95,23 +87,8 @@ export function setActivityStatus(
     imageLabel?: string;
   },
 ) {
-  const assets = opts?.imageUrl
-    ? {
-        large_image: toDiscordImageProxy(opts.imageUrl),
-        large_text: opts.imageLabel ?? 'RMH Studios',
-      }
-    : undefined;
-
   sdk.commands
-    .setActivity({
-      activity: {
-        state,
-        details: opts?.details,
-        type: 0,
-        ...(opts?.partySize ? { party: { size: opts.partySize } } : {}),
-        ...(assets ? { assets } : {}),
-      },
-    })
+    .setActivity({ activity: activityFor({ state, ...opts }) })
     .catch((err) => {
       console.warn('[Discord] setActivity failed:', err);
     });
@@ -140,6 +117,7 @@ export function useDiscordSdk(): DiscordState {
       return;
     }
 
+    keepDiscordParent();
     const sdk = new DiscordSDK(clientId);
 
     (async () => {

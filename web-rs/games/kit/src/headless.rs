@@ -127,7 +127,7 @@ impl<G: Game> Stage<G> {
                 Effect::Store(key, None) => drop(self.stored.remove(&key)),
                 Effect::Sound(sounds) => self.sounds.extend(sounds),
                 Effect::Go(url) => self.gone = Some(url),
-                Effect::Join(path, hear, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
+                Effect::Join(path, hear, _, _) => (self.joined, self.hear) = (Some(path), Some(hear)),
                 Effect::Emit(name, data) | Effect::Call(name, data) => self.emitted.push((name, data)),
                 Effect::Leave => (self.joined, self.hear) = (None, None),
                 Effect::Attach(hear, _) => self.device = Some(hear),
@@ -366,7 +366,7 @@ impl<G: Game> Stage<G> {
 }
 
 /// No hub is dialled in a test: [`Stage::hear`] is what it says.
-pub(crate) fn open(_: &Hub, _: &str, _: Box<dyn Fn(Live)>) -> Box<dyn Line> {
+pub(crate) fn open(_: &Hub, _: &str, _: Option<String>, _: Box<dyn Fn(Live)>) -> Box<dyn Line> {
     struct Nobody;
     impl Line for Nobody {
         fn emit(&self, _: &str, _: &str) {}

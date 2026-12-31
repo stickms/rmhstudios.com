@@ -11,6 +11,7 @@ pub mod browser;
 pub mod cx;
 pub mod data;
 pub mod diff;
+pub mod discord;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod headless;
 pub mod js;

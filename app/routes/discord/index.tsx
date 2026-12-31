@@ -209,7 +209,13 @@ function ActivityPicker({
 function DiscordGatewayPage() {
   const { t } = useTranslation('r-discord');
   const discord = useDiscordSdk();
-  const [gameId, setGameId] = useState<ActivityGameId | null>(null);
+  // The Rust gateway hands a game it cannot draw to this page as `?game=`. Nothing that is drawn before the handshake
+  // reads it, so the server's markup and the browser's agree.
+  const [gameId, setGameId] = useState<ActivityGameId | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const asked = new URLSearchParams(window.location.search).get('game');
+    return ACTIVITY_GAMES.find((game) => game.id === asked)?.id ?? null;
+  });
   const channelId = discord.status === 'ready' ? discord.context.channelId : null;
   // A bot "Play in Discord" button cannot pass a path to the Activity (Discord's
   // LaunchActivity response carries none), so the bot records the launch per
