@@ -582,3 +582,7 @@ html[data-motion='still'] .prof .desk-item { transition: none; }
 .prof-card { display: block; width: 100%; max-width: 36rem; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: var(--site-radius-sm, 6px); background: var(--site-bg); }
 @media (prefers-reduced-motion: reduce) { .prof .desk-item, .prof .desk-row { transition: none; } }
 .prof-field .desk-input { padding-inline: 0.8rem; }
+.desk-zero { display: grid; justify-items: center; gap: 0.5rem; }
+.desk-zero__n { font: 620 clamp(10rem, 30vw, 18rem) / 0.9 var(--site-font-display); }
+.desk-zero a { flex: none; }
+.desk-item__link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }

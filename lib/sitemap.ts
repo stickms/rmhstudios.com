@@ -787,7 +787,8 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   // Opened by a game, with its request in the address.
   '/oauth/consent': 'noindex',
   // The page to type the code of somebody's world.
-  '/im/join': 'noindex',
+  '/join': 'noindex',
+  '/im/join': 'redirect', // → /join
   '/rmhcode/auth': 'auth-gated',
   // X8 — the Discord Activity gateway. It only functions inside a Discord
   // client (it reads the Activity SDK handshake), so a crawler that indexed it
@@ -1064,7 +1065,8 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/tag/$tag': null, // unbounded tag space; crawlable via posts, not listed
   '/groups/$id': null, // membership-scoped
   '/spaces/$id': null, // live audio room, gone when it ends
-  '/im/join/$code': null, // an invite to a game world: whoever has the link may ask to enter
+  '/join/$code': null, // an invite to a game world: whoever has the link may ask to enter
+  '/im/join/$code': null, // redirects to `/join/{code}`
   '/controller/$code': null, // a phone pad paired to one live game screen
   '/connections/u/$id': null, // member-made grids: unbounded user content, reached from /connections
   '/wager/$id': null, // settles and becomes stale within a day

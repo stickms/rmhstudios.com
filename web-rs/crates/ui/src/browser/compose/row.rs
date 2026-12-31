@@ -180,15 +180,8 @@ fn banner(draft: &Draft) -> String {
 /// The form empties at once and the post goes behind it; a refusal gives the text back.
 pub fn submit(composer: &Composer) {
     let post = composer.read(Post::clone);
-    let mut body = composer.body(false);
-    // A post written on a community's page goes there, with the flair chosen above the field.
-    let area = composer.0.root.closest("[data-community-compose]").ok().flatten();
-    if let Some(area) = &area {
-        body["communityId"] = area.get_attribute("data-community-compose").into();
-        if let Some(flair) = area.get_attribute("data-flair") {
-            body["flairId"] = flair.into();
-        }
-    }
+    let body = composer.body(false);
+    let area = composer.area();
     composer.menu().close();
     tools::clear_saved(composer);
     composer.reset(composer.0.keeps);

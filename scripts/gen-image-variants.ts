@@ -122,6 +122,7 @@ const EXCLUDED = [
   'login',
   'rmhladder',
   'screens',
+  'worlds',
 ];
 
 /** A source small enough that a 320w variant would not save anything. */

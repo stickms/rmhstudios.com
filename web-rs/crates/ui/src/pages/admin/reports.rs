@@ -12,7 +12,7 @@ use serde_json::json;
 use super::super::{Answers, Drawn};
 use super::desk::{self, Act, Frame, Tone, Who};
 use crate::address::{Address, href, segment};
-use crate::i18n::use_t;
+use crate::i18n::{T, use_t};
 use crate::link::localized;
 
 const PATH: &str = "/admin/reports";
@@ -41,6 +41,8 @@ const SORTS: [(&str, &str, &str); 3] = [
 /// Groups per page (`GROUPS_PAGE_SIZE`), and as many pages as one view shows.
 const PAGE_SIZE: usize = 25;
 const MOST_PAGES: usize = 8;
+/// As many groups as one decision takes (`MAX_DECIDE_GROUPS`).
+const MOST_GROUPS: usize = 50;
 const TYPES: &[&str] = &[
     "rmhark",
     "comment",
@@ -425,21 +427,17 @@ fn dm(view: &Dm) -> AnyView {
 }
 
 /// The message to the author: a saved response can fill it, and what is written can be saved as one (`MacroField`).
-fn message(macros: &[Macro], user: &Who, reason: &str) -> AnyView {
+fn message(macros: &[Macro], user: &Who, reason: &str, hold: String) -> AnyView {
     let t = use_t("f-safety");
     let name = user.name.clone().or_else(|| user.handle.clone()).unwrap_or_else(|| "there".to_owned());
     let reason = if reason.is_empty() { "our community guidelines".to_owned() } else { reason.to_lowercase() };
     let options = macros
         .iter()
-        .map(|m| {
-            let filled: String =
-                m.body.replace("{{user}}", &name).replace("{{reason}}", &reason).chars().take(1000).collect();
-            view! { <option value=filled data-id=m.id.clone()>{m.title.clone()}</option> }
-        })
+        .map(|m| view! { <option value=m.id.clone() data-body=m.body.clone()>{m.title.clone()}</option> })
         .collect_view();
     let title = t.s("macro-title-placeholder", "Name this response");
     view! {
-        <div class="rq-macro" data-macro-box="">
+        <div class="rq-macro" data-macro-box="" data-user=name data-reason=reason>
             <div class="dk-line">
                 <select data-macro="" aria-label=t.s("macro-pick", "Insert a saved response")>
                     <option value="">{t.s("macro-none", "Saved responses…")}</option>
@@ -450,6 +448,7 @@ fn message(macros: &[Macro], user: &Who, reason: &str) -> AnyView {
                 </button>
             </div>
             <textarea
+                data-hold=hold
                 name="message"
                 rows="2"
                 maxlength="1000"
@@ -481,7 +480,7 @@ fn sanctions(user: &Who) -> AnyView {
     view! {
         <details class="rq-sanction">
             <summary class="dk-btn">{t.s("strike-author", "Strike author")}</summary>
-            <form class="rq-add" data-send="POST" data-to=strike data-then="none" data-said=t.s("strike-issued", "Strike issued")>
+            <form class="rq-add" data-send="POST" data-to=strike data-then="close" data-said=t.s("strike-issued", "Strike issued")>
                 <input
                     name="reason"
                     required=""
@@ -494,7 +493,7 @@ fn sanctions(user: &Who) -> AnyView {
         </details>
         <details class="rq-sanction">
             <summary class="dk-btn dk-btn--danger">{t.s("ban-author", "Ban author")}</summary>
-            <form class="rq-add" data-send="POST" data-to=ban data-then="none" data-said=t.s("user-banned", "User banned")>
+            <form class="rq-add" data-send="POST" data-to=ban data-then="close" data-said=t.s("user-banned", "User banned")>
                 <input
                     name="reason"
                     required=""
@@ -537,7 +536,7 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
                     empty()
                 } else {
                     let rows = flat.items.into_iter().map(|r| report(&view, &macros, r)).collect_view();
-                    view! { <ul class="dk-rows">{rows}</ul> }.into_any()
+                    view! { <ul class="dk-rows" data-stale="">{rows}</ul> }.into_any()
                 }
             }
         }
@@ -570,7 +569,7 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
                     });
                     let lost = lost.then(failed);
                     view! {
-                        <div data-bulk="">
+                        <div data-bulk="" data-bulk-max=MOST_GROUPS.to_string()>
                             {bulk}
                             <p class="dk-note">{total}</p>
                             <ul class="dk-rows">{rows}</ul>
@@ -609,6 +608,33 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
     desk::page(address, answers, frame, view! { {tabs} {filters} <div data-rq="">{queue}</div> {words} })
 }
 
+/// Every plural form of a counted phrase, for the script to pick from: it knows the number, not the words.
+fn forms(t: T, key: &str, one: &'static str, other: &'static str) -> String {
+    let said: serde_json::Map<String, serde_json::Value> = ["zero", "one", "two", "few", "many", "other"]
+        .into_iter()
+        .map(|form| {
+            let english = if form == "one" { one } else { other };
+            let own = t.own(&format!("{key}_{form}")).or_else(|| t.own(&format!("{key}_other")));
+            (form.to_owned(), own.unwrap_or(english).into())
+        })
+        .collect();
+    serde_json::Value::Object(said).to_string()
+}
+
+/// A translated sentence with a view in each of its `{{name}}` places.
+fn placed(said: &str, mut views: Vec<(&str, AnyView)>) -> AnyView {
+    let mut parts = said.split("{{");
+    let mut out = vec![parts.next().unwrap_or_default().to_owned().into_any()];
+    for part in parts {
+        let (name, rest) = part.split_once("}}").unwrap_or(("", part));
+        if let Some(at) = views.iter().position(|v| v.0 == name) {
+            out.push(views.swap_remove(at).1);
+        }
+        out.push(rest.to_owned().into_any());
+    }
+    out.collect_view().into_any()
+}
+
 /// What the script says about a decision on groups.
 fn words() -> AnyView {
     let t = use_t("report-triage");
@@ -616,16 +642,25 @@ fn words() -> AnyView {
         <span
             hidden=""
             data-rq-words=""
-            data-resolve-title=t.s("confirm-resolve-title_other", "Resolve {{count}} reports?")
-            data-dismiss-title=t.s("confirm-dismiss-title_other", "Dismiss {{count}} reports?")
-            data-about-one=t.s("confirm-description_one", "Every open report on this target is decided, and each reporter is told the outcome.")
-            data-about=t.s("confirm-description_other", "Every open report on these {{count}} targets is decided, and each reporter is told the outcome.")
+            data-resolve-title=forms(t, "confirm-resolve-title", "Resolve {{count}} report?", "Resolve {{count}} reports?")
+            data-dismiss-title=forms(t, "confirm-dismiss-title", "Dismiss {{count}} report?", "Dismiss {{count}} reports?")
+            data-about=forms(
+                t,
+                "confirm-description",
+                "Every open report on this target is decided, and each reporter is told the outcome.",
+                "Every open report on these {{count}} targets is decided, and each reporter is told the outcome.",
+            )
             data-song=use_t("slice-reports").s("confirm-song-final", "This deletes the song's audio. It cannot be undone.")
             data-resolve=t.s("resolve", "Resolve")
             data-dismiss=t.s("dismiss", "Dismiss")
             data-remove=t.s("resolve-and-remove", "Resolve and remove content")
-            data-decided=t.s("decided_other", "{{count}} reports decided")
-            data-skipped=t.s("skipped_other", "{{count}} reports were already decided by someone else")
+            data-decided=forms(t, "decided", "{{count}} report decided", "{{count}} reports decided")
+            data-skipped=forms(
+                t,
+                "skipped",
+                "{{count}} report was already decided by someone else",
+                "{{count}} reports were already decided by someone else",
+            )
             data-takedown=t.s("takedown-failed", "The content could not be removed; its reports stay open.")
             data-failed=t.s("decide-failed", "The decision failed. Nothing was changed.")
             data-macro-failed=use_t("f-safety").s("macro-save-failed", "Couldn't save the macro")
@@ -744,7 +779,7 @@ fn report(view: &View<'_>, macros: &[Macro], r: Report) -> AnyView {
             {act(t.s("dismiss", "Dismiss"), json!({ "action": "dismiss" }), false)}
         }
     });
-    let field = r.target_user.as_ref().filter(|_| open).map(|user| message(macros, user, &reason));
+    let field = r.target_user.as_ref().filter(|_| open).map(|user| message(macros, user, &reason, r.id.clone()));
     let sanctions = r.target_user.as_ref().filter(|_| open).map(sanctions);
     view! {
         <li>
@@ -875,7 +910,7 @@ fn group(address: &Address, view: &View<'_>, macros: &[Macro], g: &Group, answer
     let decide = open.then(|| {
         let field = g.target_user.as_ref().map(|user| {
             let first = g.reasons.first().map(|r| reason_said(&r.reason)).unwrap_or_default();
-            message(macros, user, &first)
+            message(macros, user, &first, key.clone())
         });
         let button = |action: &'static str, label: &'static str, remove: bool| {
             let class = if remove { "dk-btn dk-btn--danger" } else { "dk-btn" };
@@ -922,7 +957,12 @@ fn group(address: &Address, view: &View<'_>, macros: &[Macro], g: &Group, answer
                     None => preview.map(|p| view! { <p dir="auto">{p}</p> }.into_any()),
                 }}
                 <p class="dk-line dk-note">
-                    <span>{desk::when(&g.first_at)} " → " {desk::when(&g.last_at)}</span>
+                    <span>
+                        {placed(
+                            t.s("group-times", "First report {{first}}, latest {{last}}"),
+                            vec![("first", desk::when(&g.first_at)), ("last", desk::when(&g.last_at))],
+                        )}
+                    </span>
                 </p>
                 <p class="dk-line dk-note">
                     {g.target_user.as_ref().map(|user| {
@@ -938,8 +978,11 @@ fn group(address: &Address, view: &View<'_>, macros: &[Macro], g: &Group, answer
                         t.s("view-content", "View content"),
                     )}
                 </p>
-                <details open=mine>
-                    <summary class="dk-btn dk-btn--quiet">{t.s("show-reports", "Show reports")}</summary>
+                <details open=mine data-hold=["open:", &key].concat()>
+                    <summary class="dk-btn dk-btn--quiet">
+                        <span class="rq-shut">{t.s("show-reports", "Show reports")}</span>
+                        <span class="rq-open">{t.s("hide-reports", "Hide reports")}</span>
+                    </summary>
                     <div class="rq-panel">
                         {two}
                         <ul class="dk-rows">{reports}</ul>

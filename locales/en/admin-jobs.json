@@ -72,6 +72,5 @@
   "toast-delete": "Deleted {{affected}} of {{requested}}.",
   "toast-failed": "The action failed. Refresh and check the list.",
   "toast-retry": "Retried {{affected}} of {{requested}}.",
-  "desk-job-done": "Done",
   "desk-close": "Close"
 }

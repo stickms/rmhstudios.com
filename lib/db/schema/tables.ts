@@ -43,3 +43,4 @@ export * from './studio';
 export * from './sync';
 export * from './toolbox';
 export * from './worlds';
+export * from './cloud-saves';
