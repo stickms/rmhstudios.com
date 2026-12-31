@@ -5,7 +5,7 @@
 //! action and post-idle; the action's model events come out as OnScriptEventNN.
 
 use super::actor::{self, Done, actor, is_actor};
-use crate::entities::base::{Ent, Input, Kind, float, state};
+use crate::entities::base::{Ent, Input, Kind, float, js_words, state};
 use crate::math::{hypot2, hypot3, js_number_to_string};
 use crate::world::SpWorld;
 use source_formats::keyvalues::BspEntity;
@@ -379,14 +379,8 @@ fn send_to_hint(w: &mut SpWorld, e: Ent, a: Ent, hint: Option<Ent>, teleport: bo
     }
 }
 
-/// `value.split(/\s+/)[n]`: the first is "" when the value begins with a space.
-fn js_word(value: &str, n: usize) -> &str {
-    let skip = usize::from(value.starts_with(char::is_whitespace));
-    if n < skip { "" } else { value.split_whitespace().nth(n - skip).unwrap_or("") }
-}
-
 fn input_busy(w: &mut SpWorld, e: Ent, i: &Input) -> bool {
-    let word = |n: usize| js_word(i.value, n);
+    let word = |n: usize| js_words(i.value).nth(n).unwrap_or("");
     match i.name {
         "activate" => {
             if let Some(a) = find_actor(w, w[e].kv_string("actor", ""), e, i.activator) {
@@ -449,7 +443,7 @@ fn input_queue(w: &mut SpWorld, e: Ent, i: &Input) -> bool {
             place_queue(w, e);
         }
         "forcenpctoactbusy" | "forcethisnpctoactbusy" => {
-            if let Some(a) = find_actor(w, js_word(i.value, 0), e, i.activator) {
+            if let Some(a) = find_actor(w, js_words(i.value).next().unwrap_or(""), e, i.activator) {
                 enqueue(w, e, a);
             }
             place_queue(w, e);

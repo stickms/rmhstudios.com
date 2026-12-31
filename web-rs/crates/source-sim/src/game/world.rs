@@ -1,6 +1,7 @@
 //! `sim/world.ts`: the entity list, the server's tick and the composite collision world. Entity thinks
 //! and parents, toss physics, trigger touches, the round rules and the I/O queue run here in Source's order.
 
+use super::checkpoint::{self, CheckpointError};
 use super::damage_info::{DMG_GENERIC, DamageInfo};
 use super::entity::*;
 use super::io::{EventQueue, MAX_EVENTS_PER_SERVICE, QueuedEvent, Target, parse_add_output, parse_output_action};
@@ -18,6 +19,7 @@ use crate::events::{self, SimEvent};
 use crate::net::schema;
 use crate::net::snapshot::{
     ALWAYS_CLASSNAMES, CaptureOptions, CapturedFrame, NetValue, Pvs, RULES_KEY, WEAPON_KEY_BASE, capture_record,
+    weapon_key,
 };
 use crate::random::UniformRandomStream;
 use crate::types::{NO_ENTITY, TraceResult, UserCmd, WORLD_ENTITY};
@@ -311,6 +313,8 @@ pub struct World {
     factories: HashMap<String, Factory>,
     first_round: bool,
     pub(super) touches: super::touch::Touches,
+    /// What the control points, areas, rounds and timers share.
+    pub objectives: super::objectives::Objectives,
     /// The rules' state, as their last event said.
     round_state: i32,
     initial_model_solid: Vec<bool>,
@@ -335,6 +339,7 @@ impl World {
         let mut all: HashMap<String, Factory> = super::entities::factories().collect();
         all.insert("info_player_teamspawn".into(), || Box::<super::spawn::TeamSpawn>::default());
         all.insert("tf_ammo_pack".into(), || Box::<super::pickups::DroppedAmmoPack>::default());
+        all.extend(super::objectives::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(super::projectiles::factories().map(|(n, f)| (n.to_string(), f)));
         all.extend(factories.iter().map(|&(name, f)| (name.to_lowercase(), f)));
         let start = options.start_tick.max(0);
@@ -360,6 +365,7 @@ impl World {
             factories: all,
             first_round: true,
             touches: Default::default(),
+            objectives: super::objectives::Objectives::new(),
             round_state: 0,
             initial_model_solid,
             game: None,
@@ -512,6 +518,30 @@ impl World {
         self.slot_mut(id).filter(|s| !s.core.removed)?.class.as_mut()?.player_body()
     }
 
+    /// A player leaves (removePlayer): the living die, their projectiles go, the slot is free.
+    pub fn remove_player(&mut self, id: i32) {
+        if self.tf_player(id).is_none() {
+            return;
+        }
+        if self.is_alive(id) {
+            self.with_rules(|w, rules| player::commit_suicide(w, rules, id, false));
+        }
+        for other in self.ids() {
+            if self.entity(other).is_some_and(|e| e.owner == id) && self.is_projectile(other) {
+                self.remove(other);
+            }
+        }
+        self.remove(id);
+        self.lagcomp.reset(id as usize);
+    }
+
+    fn is_projectile(&self, id: i32) -> bool {
+        self.class::<super::physics::BaseProjectile>(id).is_some()
+            || self.class::<super::projectiles::Rocket>(id).is_some()
+            || self.class::<super::projectiles::Syringe>(id).is_some()
+            || self.class::<super::projectiles::Pipebomb>(id).is_some()
+    }
+
     /// Queues a command for the player's next tick.
     pub fn queue_command(&mut self, id: i32, cmd: UserCmd) {
         if let Some(p) = self.tf_player_mut(id) {
@@ -536,8 +566,9 @@ impl World {
             }
             // The newest, when a burst arrives.
             let start = cmds.len().saturating_sub(player::MAX_CMDS_PER_TICK);
+            let frozen = self.tf_player(id).is_some_and(|p| p.frozen);
             for cmd in &cmds[start..] {
-                if self.entity(id).is_none() {
+                if frozen || self.entity(id).is_none() {
                     break;
                 }
                 player::run_command(self, rules, id, cmd);
@@ -881,6 +912,7 @@ impl World {
             s.1 = self.curtime;
         }
         self.spawn_map_entities(rules, true);
+        self.last_spawn.clear();
     }
 
     // ── Base behaviour ───────────────────────────────────────────────────
@@ -1337,6 +1369,80 @@ impl World {
         }
     }
 
+    // ── Checkpoints ──────────────────────────────────────────────────────
+
+    /// The world as bytes, between ticks. Events not yet drained are not in it.
+    pub fn checkpoint(&self) -> Result<Vec<u8>, CheckpointError> {
+        let mut entities = Vec::with_capacity(self.slots.len());
+        for slot in &self.slots {
+            entities.push(match slot {
+                Some(Slot { core, class: Some(class) }) => {
+                    let (tag, state) = checkpoint::save_class(class.as_ref())?;
+                    Some((core, tag, state))
+                }
+                _ => None,
+            });
+        }
+        let rules = self.rules.as_ref().ok_or(CheckpointError::Running)?;
+        let mode = rules.mode.as_ref().map(|m| (m.name().to_owned(), m.kept()));
+        let brushes = match &self.map {
+            Map::Brushes(b) => Some(b.capture_model_state()),
+            Map::Still(_) => None,
+        };
+        let mut bytes = postcard::to_stdvec(&(checkpoint::VERSION, self.tick_count, self.curtime, self.gravity))?;
+        let part = postcard::to_stdvec(&(&entities, rules, mode, brushes))?;
+        bytes.extend(part);
+        bytes.extend(postcard::to_stdvec(&(&self.lagcomp, &self.last_spawn, &self.queue, &self.random))?);
+        bytes.extend(postcard::to_stdvec(&(&self.serials, &self.free_slots, self.next_id, &self.bbox))?);
+        bytes.extend(postcard::to_stdvec(&(
+            self.first_round,
+            &self.touches,
+            &self.objectives,
+            self.round_state,
+            &self.initial_model_solid,
+        ))?);
+        Ok(bytes)
+    }
+
+    /// Puts a checkpoint onto a world made on the same map with the same options. Nothing changes when the bytes
+    /// are refused.
+    pub fn restore(&mut self, bytes: &[u8]) -> Result<(), CheckpointError> {
+        let ((version, tick_count, curtime, gravity), rest) = postcard::take_from_bytes::<(u32, i64, f64, f64)>(bytes)?;
+        if version != checkpoint::VERSION {
+            return Err(CheckpointError::Version);
+        }
+        type Entities = Vec<Option<(EntityCore, u8, Vec<u8>)>>;
+        type Rules = (Entities, GameRules, Option<(String, bool)>, Option<crate::collision::BrushModelState>);
+        let ((entities, mut rules, mode, brushes), rest) = postcard::take_from_bytes::<Rules>(rest)?;
+        let ((lagcomp, last_spawn, queue, random), rest) = postcard::take_from_bytes(rest)?;
+        let ((serials, free_slots, next_id, bbox), rest) = postcard::take_from_bytes(rest)?;
+        let (first_round, touches, objectives, round_state, initial_model_solid) = postcard::from_bytes(rest)?;
+        let mut slots = Vec::with_capacity(entities.len());
+        for entity in entities {
+            slots.push(match entity {
+                Some((core, tag, state)) => Some(Slot { core, class: Some(checkpoint::load_class(tag, &state)?) }),
+                None => None,
+            });
+        }
+        if let Some((name, kept)) = mode {
+            rules.mode = Some(super::modes::restored(&name, kept).ok_or(CheckpointError::UnknownClass)?);
+        }
+        if let (Some(state), Map::Brushes(b)) = (&brushes, &mut self.map)
+            && !b.restore_model_state(state)
+        {
+            return Err(CheckpointError::OtherMap);
+        }
+        (self.tick_count, self.curtime, self.gravity) = (tick_count, curtime, gravity);
+        self.slots = slots;
+        self.rules = Some(rules);
+        (self.lagcomp, self.last_spawn, self.queue, self.random) = (lagcomp, last_spawn, queue, random);
+        (self.serials, self.free_slots, self.next_id, self.bbox) = (serials, free_slots, next_id, bbox);
+        (self.first_round, self.touches, self.objectives) = (first_round, touches, objectives);
+        (self.round_state, self.initial_model_solid) = (round_state, initial_model_solid);
+        self.events.clear();
+        Ok(())
+    }
+
     // ── Network ──────────────────────────────────────────────────────────
 
     /// Every networked entity as the snapshot encoder takes it (WorldCapture).
@@ -1356,7 +1462,8 @@ impl World {
                 continue;
             }
             let Some(s) = class.net_schema(e).and_then(schema::by_id) else { continue };
-            let rec: Vec<NetValue> = s.fields.iter().map(|f| class.net_field(e, f.name)).collect();
+            let rec: Vec<NetValue> =
+                s.fields.iter().map(|f| class.net_field_in(self, self.rules.as_ref(), e, f.name)).collect();
             let is_player = class.rules_player(e).is_some();
             let owner_id = if is_player {
                 e.id
@@ -1385,6 +1492,30 @@ impl World {
                 cluster,
             };
             list.push(capture_record(key, f64::from(e.serial), &s, &rec, opts, prior(key)));
+        }
+        // Weapons, only for their owner.
+        if let Some(s) = schema::by_id(schema::NET_WEAPON) {
+            for id in 1..=MAX_PLAYERS as i32 {
+                let (Some(e), Some(p)) = (self.entity(id), self.tf_player(id)) else { continue };
+                if !list.iter().any(|c| c.key == id as u64) {
+                    continue;
+                }
+                for (slot, w) in p.weapons.iter().enumerate() {
+                    let Some(w) = w else { continue };
+                    let rec: Vec<NetValue> = s.fields.iter().map(|f| w.net_field(id, f.name, p)).collect();
+                    let key = weapon_key(id as u32, slot as u32);
+                    let serial = f64::from(1 + w.stats.defindex.abs() % 0x7fff);
+                    let opts = CaptureOptions {
+                        owner_id: id,
+                        owner_only: true,
+                        transmit: None,
+                        pos: e.origin,
+                        always: true,
+                        cluster: -1,
+                    };
+                    list.push(capture_record(key, serial, &s, &rec, opts, prior(key)));
+                }
+            }
         }
         list.sort_by_key(|c| c.key);
         CapturedFrame { tick, list }
@@ -1469,7 +1600,7 @@ impl CollisionWorld for World {
 }
 
 impl RulesWorld for World {
-    fn as_world(&mut self) -> Option<&mut World> {
+    fn game_world(&mut self) -> Option<&mut World> {
         Some(self)
     }
 

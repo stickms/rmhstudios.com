@@ -477,7 +477,7 @@ pub fn on_take_damage(w: &mut World, rules: &mut GameRules, id: i32, input: &Dam
     removed
 }
 
-pub(super) fn eye_position(w: &World, id: i32) -> Vec3 {
+pub fn eye_position(w: &World, id: i32) -> Vec3 {
     let origin = w.entity(id).map_or(Vec3::ZERO, |e| e.origin);
     let z = w.tf_player(id).map_or(0.0, |p| p.mv.view_offset_z);
     Vec3::new(origin.x, origin.y, origin.z + z)

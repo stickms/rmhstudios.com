@@ -70,7 +70,7 @@ fn set_team(world: &mut World, id: i32, team: i32) {
 
 // ── Filters ──────────────────────────────────────────────────────────────
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum FilterKind {
     /// CBaseFilter alone passes everything.
     Name,
@@ -80,6 +80,7 @@ pub enum FilterKind {
     Multi,
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Filter {
     pub kind: FilterKind,
     pub negated: bool,
@@ -206,7 +207,7 @@ impl Class for Filter {
 // ── Base trigger ─────────────────────────────────────────────────────────
 
 /// CBaseTrigger's state and behaviour, held by every trigger class.
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct TriggerBase {
     pub disabled: bool,
     filter_name: String,
@@ -397,7 +398,7 @@ macro_rules! trigger_base {
 
 // ── trigger_multiple / trigger_once ──────────────────────────────────────
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct TriggerMultiple {
     pub base: TriggerBase,
     pub once: bool,
@@ -473,7 +474,7 @@ impl Class for TriggerMultiple {
 
 // ── trigger_hurt ─────────────────────────────────────────────────────────
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct TriggerHurt {
     pub base: TriggerBase,
     pub damage: f64,
@@ -625,7 +626,7 @@ impl Class for TriggerHurt {
 
 // ── trigger_push ─────────────────────────────────────────────────────────
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct TriggerPush {
     pub base: TriggerBase,
     push_dir: Vec3,
@@ -710,7 +711,7 @@ impl Class for TriggerPush {
 
 // ── trigger_teleport ─────────────────────────────────────────────────────
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct TriggerTeleport {
     pub base: TriggerBase,
 }
@@ -768,6 +769,7 @@ impl Class for TriggerTeleport {
 
 // ── func_respawnroom ─────────────────────────────────────────────────────
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct FuncRespawnRoom {
     pub base: TriggerBase,
     pub active: bool,
@@ -892,6 +894,7 @@ impl Class for FuncRespawnRoom {
 // ── func_respawnroomvisualizer ───────────────────────────────────────────
 
 /// The wall at a spawn room door, solid to the enemies of the room's team.
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct RespawnRoomVisualizer {
     pub room: Option<Handle>,
     solid_to_enemies: bool,
@@ -962,6 +965,11 @@ impl Class for RespawnRoomVisualizer {
         }
         self.solid_to_enemies = kv_bool(world, id, "solid_to_enemies", true);
         self.update_contents(world, id);
+        if kv_bool(world, id, "StartDisabled", false)
+            && let Some(e) = world.entity_mut(id)
+        {
+            e.effects |= EF_NODRAW;
+        }
     }
 
     fn activate(&mut self, world: &mut World, rules: &mut GameRules, id: i32) {
@@ -992,6 +1000,15 @@ impl Class for RespawnRoomVisualizer {
                 self.update_contents(world, id);
             }
             "setteam" | "setteamnum" => self.change_team(world, id, atoi(input.value) as i32),
+            "enable" | "turnon" | "disable" | "turnoff" | "toggle" => {
+                if let Some(e) = world.entity_mut(id) {
+                    match input.name {
+                        "enable" | "turnon" => e.effects &= !EF_NODRAW,
+                        "toggle" => e.effects ^= EF_NODRAW,
+                        _ => e.effects |= EF_NODRAW,
+                    }
+                }
+            }
             _ => return world.base_accept_input(rules, id, input),
         }
         true
@@ -1001,7 +1018,7 @@ impl Class for RespawnRoomVisualizer {
 // ── func_regenerate ──────────────────────────────────────────────────────
 
 /// The resupply cabinet's volume.
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct FuncRegenerate {
     pub base: TriggerBase,
     associated_model: Option<Handle>,
@@ -1083,7 +1100,7 @@ impl Class for FuncRegenerate {
 
 // ── func_nobuild ─────────────────────────────────────────────────────────
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct FuncNoBuild {
     pub base: TriggerBase,
     pub allow_sentry: bool,
@@ -1128,7 +1145,14 @@ impl Class for FuncNoBuild {
     }
 
     fn accept_input(&mut self, world: &mut World, rules: &mut GameRules, id: i32, input: Input) -> bool {
-        self.trigger_input(world, rules, id, input)
+        // Destroying what stands inside ("DestroyBuildings") comes with the buildings.
+        match input.name {
+            "setactive" => self.base.disabled = false,
+            "setinactive" => self.base.disabled = true,
+            "toggleactive" => self.base.disabled = !self.base.disabled,
+            _ => return self.trigger_input(world, rules, id, input),
+        }
+        true
     }
 }
 

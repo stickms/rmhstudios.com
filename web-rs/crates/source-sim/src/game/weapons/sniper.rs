@@ -23,7 +23,7 @@ const SNIPER_REZOOM_DELAY: f64 = 0.9;
 const TOGGLE_ZOOM_SECONDARY: f64 = 1.2;
 const MAX_TRACE_LENGTH: f64 = 1.732050807569 * 32768.0;
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct SniperDot {
     pub charge_start_time: f64,
 }

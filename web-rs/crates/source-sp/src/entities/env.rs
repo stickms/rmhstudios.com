@@ -1,12 +1,13 @@
 //! `entities/env.ts`: sound, HUD and visual entities. The simulation keeps their state and turns inputs into
 //! events; the host draws and plays.
 
-use super::base::{Ent, Input, Kind, extra, float, float_or, kv_or, number, state};
+use super::base::{Ent, Input, Kind, extra, float, float_or, js_words, kv_or, state};
 use crate::math::hypot3;
 use crate::physics::BodyKind;
 use crate::world::SpWorld;
 use crate::world::events::{Color4, CreditsMode, EffectKind, GameTextEvent, SoundEvent, SpEvent};
 use serde_json::json;
+use source_formats::keyvalues::js_number;
 use source_formats::math::{Vec3, angle_vectors, js, vec3};
 use source_sim::collision::CollisionWorld;
 use source_sim::constants::MASK_SOLID_BRUSHONLY;
@@ -366,7 +367,7 @@ fn input_intro(w: &mut SpWorld, e: Ent, i: &Input) {
         "setcameraviewentity" => ("camera", json!(w.find_by_name(i.value).map_or(-1, |c| c.id))),
         "setblendmode" | "setnextblendmode" => ("blendMode", json!(atoi(i.value))),
         "setfov" | "setnextfov" => ("fov", json!(float(i.value))),
-        "fadeto" => ("fade", i.value.split_whitespace().map(number).collect()),
+        "fadeto" => ("fade", js_words(i.value).map(js_number).collect()),
         _ => {
             if w.base_input(e, i) {
                 return;

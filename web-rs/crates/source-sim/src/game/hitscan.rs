@@ -17,7 +17,7 @@ use crate::types::{TraceResult, WORLD_ENTITY};
 const HITGROUP_GENERIC: i32 = 0;
 
 /// FX_FireBullets' parameters.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct FireBullets {
     pub attacker: i32,
     pub weapon_id: i32,
@@ -42,7 +42,7 @@ pub struct FireBullets {
 }
 
 /// Which head hits on players are headshot crits.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Headshot {
     #[default]
     None,

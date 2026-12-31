@@ -6,7 +6,7 @@ use crate::Vec3;
 use crate::constants::*;
 use std::sync::LazyLock;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Hitbox {
     pub group: i32,
     /// Centre in the player's frame: x forward, y left, z up from the feet.
@@ -58,7 +58,7 @@ pub fn hitbox_set(class_index: i32, ducked: bool) -> &'static [Hitbox; 7] {
     &SETS[c as usize][usize::from(ducked)]
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct HitboxHit {
     pub fraction: f64,
     pub group: i32,

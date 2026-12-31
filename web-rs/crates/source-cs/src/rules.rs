@@ -303,7 +303,7 @@ impl GameMode for Defuse {
     }
 
     fn on_round_start(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         let state = cs_mut(w);
         state.round_serial += 1;
         apply_settings(state, rules);
@@ -326,7 +326,7 @@ impl GameMode for Defuse {
     }
 
     fn on_round_active(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         let t = w.curtime;
         let state = cs_mut(w);
         state.freeze_ends_at = t;
@@ -336,7 +336,7 @@ impl GameMode for Defuse {
     }
 
     fn think(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         if cs(w).c4_pending && matches!(rules.state, GR_STATE_PREROUND | GR_STATE_RND_RUNNING) {
             cs_mut(w).c4_pending = false;
             Self::give_bomb(w);
@@ -363,7 +363,7 @@ impl GameMode for Defuse {
         scorer: Option<i32>,
         _assister: Option<i32>,
     ) {
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         pay_for_kill(w, victim, info, scorer);
         if rules.state == GR_STATE_RND_RUNNING {
             Self::check_elimination(w, rules);
@@ -379,7 +379,7 @@ impl GameMode for Defuse {
     }
 
     fn on_round_win(&self, rules: &mut GameRules, world: &mut dyn RulesWorld, team: i32, reason: i32) {
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         let state = cs_mut(w);
         state.round_winner = team;
         state.round_win_reason = reason;
@@ -430,7 +430,7 @@ impl GameMode for Deathmatch {
     }
 
     fn on_round_start(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         apply_settings(cs(w), rules);
         if rules.rounds_played == 0.0 {
             start_match(w);
@@ -441,7 +441,7 @@ impl GameMode for Deathmatch {
     }
 
     fn on_round_active(&self, _: &mut GameRules, world: &mut dyn RulesWorld) {
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         let t = w.curtime;
         let state = cs_mut(w);
         state.match_ends_at = t + state.settings.dm_time_limit * 60.0;
@@ -449,7 +449,7 @@ impl GameMode for Deathmatch {
     }
 
     fn think(&self, rules: &mut GameRules, world: &mut dyn RulesWorld) {
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         if rules.state != GR_STATE_RND_RUNNING {
             return;
         }
@@ -486,7 +486,7 @@ impl GameMode for Deathmatch {
     }
 
     fn on_player_spawned(&self, _: &mut GameRules, world: &mut dyn RulesWorld, player: i32) {
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         let until = w.curtime + cs(w).settings.respawn_immunity;
         if let Some(p) = cs_player_mut(w, player) {
             p.immune_until = until;
@@ -502,7 +502,7 @@ impl GameMode for Deathmatch {
         scorer: Option<i32>,
         _assister: Option<i32>,
     ) {
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         let Some(scorer) = scorer.filter(|&s| s != victim) else { return };
         let team = team_of(w, scorer);
         if team == team_of(w, victim) && !teammates_are_enemies(w) {
@@ -517,7 +517,7 @@ impl GameMode for Deathmatch {
 
     fn on_round_win(&self, rules: &mut GameRules, world: &mut dyn RulesWorld, team: i32, _reason: i32) {
         rules.game_over = true;
-        let Some(w) = world.as_world() else { return };
+        let Some(w) = world.game_world() else { return };
         CsEvent::round("end", 1.0)
             .with("winner", team)
             .with("reason", CS_WIN_ROUND_DRAW)

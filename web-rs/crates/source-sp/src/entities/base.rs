@@ -20,7 +20,7 @@ use crate::portal::entities::{BallLauncher, Detector, EnergyBall, PropPortal};
 use crate::world::SpWorld;
 use crate::{ai, portal};
 use serde_json::{Map, Value};
-use source_formats::keyvalues::{BspEntity, js_number, js_parse_float};
+use source_formats::keyvalues::{BspEntity, is_js_space, js_parse_float};
 use source_formats::math::{Vec3, js, vec3};
 use source_sim::game::damage_info::{DMG_GENERIC, DamageInfo};
 use source_sim::game::entity::{
@@ -863,10 +863,12 @@ impl SpWorld {
     }
 }
 
-/// `Number(text)`, 0 when it is none.
-pub(crate) fn number(text: &str) -> f64 {
-    let n = js_number(text);
-    if n.is_nan() { 0.0 } else { n }
+/// `value.split(/\s+/)`: a word that is "" stands before a space at the beginning and after one at the end.
+pub(crate) fn js_words(value: &str) -> impl Iterator<Item = &str> {
+    let edge = |at_edge: bool| at_edge.then_some("").into_iter();
+    let words = value.split(is_js_space).filter(|w| !w.is_empty());
+    let none = value.chars().all(is_js_space);
+    edge(none || value.starts_with(is_js_space)).chain(words).chain(edge(!value.is_empty() && value.ends_with(is_js_space)))
 }
 
 /// `parseFloat(value) || fallback`.

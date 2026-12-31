@@ -11,7 +11,7 @@ use std::any::Any;
 
 pub const PLAYER_TEAM_SPAWN_MODE_NORMAL: f64 = 0.0;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct TeamSpawn {
     pub disabled: bool,
     pub control_point_name: String,

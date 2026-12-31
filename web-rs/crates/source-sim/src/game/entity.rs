@@ -81,13 +81,13 @@ pub mod collision_group {
 }
 
 /// An entity as the TypeScript's object reference: the slot and which life of it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Handle {
     pub id: i32,
     pub serial: u32,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct EntityCore {
     pub id: i32,
     pub serial: u32,
@@ -419,6 +419,11 @@ pub trait Class: Any + Send {
         base_net_field(core, name)
     }
 
+    /// `net_field` for a class whose state is not in itself (the objectives').
+    fn net_field_in(&self, _world: &World, _rules: Option<&GameRules>, core: &EntityCore, name: &str) -> NetValue {
+        self.net_field(core, name)
+    }
+
     /// Whether `player` is sent this entity at all.
     fn transmits_to(&self, _player: i32) -> bool {
         true
@@ -509,7 +514,7 @@ pub fn base_key_value(core: &mut EntityCore, key: &str, value: &str) -> bool {
 }
 
 /// A point entity with no behaviour (info_target, unknown classnames).
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct PointEntity;
 
 impl Class for PointEntity {

@@ -3,12 +3,13 @@
 
 use super::math::PortalFrame;
 use crate::constants::DMG_DISSOLVE;
-use crate::entities::base::{Ent, Input, Kind, extra, number, state};
+use crate::entities::base::{Ent, Input, Kind, extra, state};
 use crate::entities::brush;
 use crate::player::Portalgun;
 use crate::world::SpWorld;
 use crate::world::convex_trace::Sweep;
 use crate::world::events::{EffectKind, SoundEvent, SpEvent};
+use source_formats::keyvalues::js_number;
 use source_formats::math::{Vec3, angle_vectors, js, vec3};
 use source_sim::constants::MASK_SOLID;
 use source_sim::game::entity::{MOVETYPE_VPHYSICS, SOLID_NONE};
@@ -396,7 +397,7 @@ pub(crate) fn input(w: &mut SpWorld, e: Ent, i: &Input) -> bool {
         }
         (Kind::PropPortal(_), "fizzle") => w.close_portal(e, true),
         (Kind::PropPortal(_), "newlocation") => {
-            let p: Vec<f64> = i.value.split_whitespace().map(number).collect();
+            let p: Vec<f64> = i.value.split_whitespace().map(js_number).collect();
             if let [x, y, z, pitch, yaw, roll, ..] = p[..] {
                 place(w, e, vec3(x, y, z), vec3(pitch, yaw, roll));
             }

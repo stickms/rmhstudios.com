@@ -50,7 +50,7 @@ const PLAYERANIMEVENT_ATTACK_POST: i32 = 24;
 
 // ── The flame manager ───────────────────────────────────────────────────────
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct FlamePoint {
     pub pos: Vec3,
     prev: Vec3,
@@ -62,13 +62,14 @@ pub struct FlamePoint {
     index: usize,
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 struct BurnRecord {
     id: i32,
     last_burn: f64,
     heat: f64,
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct FlameManager {
     attacker: i32,
     /// The launching weapon: its slot and identity.
@@ -710,6 +711,7 @@ fn entity_sound(cx: &mut Cx, name: &str, entity: i32) {
     cx.w.emit_sound(SoundEvent { name: name.into(), entity, ..Default::default() });
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 struct Aim {
     eye: Vec3,
     fwd: Vec3,

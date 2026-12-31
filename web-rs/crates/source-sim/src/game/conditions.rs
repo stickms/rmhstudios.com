@@ -116,18 +116,20 @@ pub const INVULN_CONDS: [usize; 4] = [
 ];
 
 /// What an add or a removal did, for the game's hooks (`onAdded`, `onRemoved`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CondChange {
     Added { cond: usize, provider: i32 },
     Removed { cond: usize, provider: i32 },
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Conditions {
     /// The networked bitset.
     pub bits: [u32; COND_WORDS],
+    #[serde(with = "crate::game::checkpoint::array")]
     pub remaining: [f64; COND_CAPACITY],
     /// Entity that applied it, NO_ENTITY when none.
+    #[serde(with = "crate::game::checkpoint::array")]
     pub provider: [i32; COND_CAPACITY],
 }
 

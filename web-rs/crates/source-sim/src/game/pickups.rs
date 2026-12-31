@@ -88,6 +88,7 @@ fn give_share(world: &mut World, player: i32, ratio: f64, metal: Option<f64>) ->
 }
 
 /// item_healthkit_* and item_ammopack_* (CTFPowerup).
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Powerup {
     /// An ammo pack, else a health kit.
     pub ammo: bool,
@@ -261,7 +262,7 @@ impl Class for Powerup {
 }
 
 /// A dead player's dropped ammo box (CTFAmmoPack).
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct DroppedAmmoPack {
     pub metal: f64,
     pub allow_owner_pickup: bool,

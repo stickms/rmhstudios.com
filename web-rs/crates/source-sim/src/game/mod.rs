@@ -4,6 +4,7 @@
 //!
 //! What is and is not written is listed in docs/rust-source.md.
 
+pub mod checkpoint;
 pub mod conditions;
 pub mod damage;
 pub mod damage_info;
@@ -16,7 +17,9 @@ pub mod hitscan;
 pub mod io;
 pub mod items;
 pub mod lagcomp;
+pub mod modes;
 pub mod movement;
+pub mod objectives;
 pub mod physics;
 pub mod pickups;
 pub mod player;

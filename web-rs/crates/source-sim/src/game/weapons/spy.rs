@@ -16,7 +16,7 @@ use crate::types::NO_ENTITY;
 const REMOVE_INVIS_FADE_SCALE: f64 = 0.5;
 const DISGUISE_WEAROFF_TIME: f64 = 0.5;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct SpyState {
     pub invis_change_complete_time: f64,
     pub stealth_no_attack_expire: f64,
@@ -51,7 +51,7 @@ impl Default for SpyState {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct CritTracker {
     /// (tick, damage dealt by then), a ring as long as the window.
     samples: Vec<(i64, f64)>,

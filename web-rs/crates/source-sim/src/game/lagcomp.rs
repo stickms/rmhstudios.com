@@ -13,14 +13,14 @@ pub const LAG_COMPENSATION_TELEPORTED_DISTANCE_SQR: f64 = 64.0 * 64.0;
 pub const LAG_HISTORY_TICKS: usize = 68;
 
 /// Where a player is and how they stand.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Pose {
     pub origin: Vec3,
     pub yaw: f64,
     pub ducked: bool,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 struct Record {
     time: f64,
     pose: Pose,
@@ -28,10 +28,10 @@ struct Record {
 }
 
 /// A ring of records, newest at the back.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 struct Track(std::collections::VecDeque<Record>);
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct LagCompensation {
     tracks: Vec<Track>,
     /// sv_unlag.

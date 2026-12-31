@@ -1,0 +1,31 @@
+# The match host, its clock, its door and a dedicated server binary (lib/tf2-game/server, net/p2p/host-session.ts;
+# docs/rust-source.md). The library has no I/O of its own beyond what it is handed.
+[package]
+name = "source-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "rmh-tf2-server"
+path = "src/main.rs"
+
+[dependencies]
+source-formats = { path = "../source-formats" }
+source-sim = { path = "../source-sim" }
+serde.workspace = true
+serde_json.workspace = true
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
+hmac = "0.13"
+sha2 = "0.11"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
+serde_json = { workspace = true, features = ["float_roundtrip"] }

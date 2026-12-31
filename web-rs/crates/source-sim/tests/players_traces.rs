@@ -253,51 +253,54 @@ fn every_tick_is_the_typescripts() {
     // What the recordings must have reached.
     let mut reached = std::collections::BTreeMap::<String, usize>::new();
     for (run, sc) in list(&fixture("players")["runs"]).iter().enumerate() {
-        let brushes = list(&sc["boxes"])
-            .iter()
-            .map(|b| {
-                let n = nums(b);
-                box_brush(Vec3::new(n[0], n[1], n[2]), Vec3::new(n[3], n[4], n[5]))
-            })
-            .collect();
-        let bsp = |p: &[(&str, String)]| BspEntity {
-            props: p.iter().map(|(k, v)| ((*k).into(), v.as_str().into())).collect(),
-        };
-        let mut entities = vec![bsp(&[("classname", "worldspawn".into())])];
-        for s in list(&sc["spawns"]) {
-            let n = nums(s);
-            entities.push(bsp(&[
-                ("classname", "info_player_teamspawn".into()),
-                ("origin", format!("{} {} {}", n[0], n[1], n[2])),
-                ("angles", format!("0 {} 0", n[3])),
-                ("TeamNum", format!("{}", n[4])),
-            ]));
-        }
         let volumes: &[Json] = sc["volumes"].as_array().map_or(&[], Vec::as_slice);
-        for v in volumes {
-            entities.push(BspEntity {
-                props: list(&v["kv"])
-                    .iter()
-                    .map(|p| (p[0].as_str().unwrap().into(), p[1].as_str().unwrap().into()))
-                    .collect(),
-            });
-        }
-        let mut w = World::new(
-            Map::Still(Box::new(BoxWorld::new(brushes))),
-            entities,
-            WorldOptions {
-                seed: num(&sc["seed"]) as i32,
-                friendly_fire: sc["friendlyFire"].as_bool().unwrap(),
-                ..WorldOptions::default()
-            },
-            RulesOptions {
-                preround_time: 1.0,
-                respawn_wave_time: 2.0,
-                instant_respawn: sc["instant"].as_bool().unwrap(),
-                ..RulesOptions::default()
-            },
-            &[],
-        );
+        let make = || {
+            let brushes = list(&sc["boxes"])
+                .iter()
+                .map(|b| {
+                    let n = nums(b);
+                    box_brush(Vec3::new(n[0], n[1], n[2]), Vec3::new(n[3], n[4], n[5]))
+                })
+                .collect();
+            let bsp = |p: &[(&str, String)]| BspEntity {
+                props: p.iter().map(|(k, v)| ((*k).into(), v.as_str().into())).collect(),
+            };
+            let mut entities = vec![bsp(&[("classname", "worldspawn".into())])];
+            for s in list(&sc["spawns"]) {
+                let n = nums(s);
+                entities.push(bsp(&[
+                    ("classname", "info_player_teamspawn".into()),
+                    ("origin", format!("{} {} {}", n[0], n[1], n[2])),
+                    ("angles", format!("0 {} 0", n[3])),
+                    ("TeamNum", format!("{}", n[4])),
+                ]));
+            }
+            for v in volumes {
+                entities.push(BspEntity {
+                    props: list(&v["kv"])
+                        .iter()
+                        .map(|p| (p[0].as_str().unwrap().into(), p[1].as_str().unwrap().into()))
+                        .collect(),
+                });
+            }
+            World::new(
+                Map::Still(Box::new(BoxWorld::new(brushes))),
+                entities,
+                WorldOptions {
+                    seed: num(&sc["seed"]) as i32,
+                    friendly_fire: sc["friendlyFire"].as_bool().unwrap(),
+                    ..WorldOptions::default()
+                },
+                RulesOptions {
+                    preround_time: 1.0,
+                    respawn_wave_time: 2.0,
+                    instant_respawn: sc["instant"].as_bool().unwrap(),
+                    ..RulesOptions::default()
+                },
+                &[],
+            )
+        };
+        let mut w = make();
         for (i, v) in volumes.iter().enumerate() {
             if v["size"].is_null() {
                 continue;
@@ -321,6 +324,12 @@ fn every_tick_is_the_typescripts() {
         }
         let hashes: &[Json] = list(&sc["hashes"]);
         for (t, tick) in list(&sc["ticks"]).iter().enumerate() {
+            // Now and then the match goes on in another world, restored from a checkpoint.
+            if t % 97 == 50 {
+                let bytes = w.checkpoint().expect("a checkpoint");
+                w = make();
+                w.restore(&bytes).expect("restored");
+            }
             for p in list(&tick[0]) {
                 poke(&mut w, &ids, &nums(p));
             }

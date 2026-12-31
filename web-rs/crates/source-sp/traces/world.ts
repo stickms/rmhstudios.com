@@ -29,6 +29,8 @@ const TICKS = Number(process.env.TICKS ?? 260);
 const FIRST = Number(process.env.FIRST ?? 0);
 /** Keeps the text of one run, or of `all`. */
 const DETAIL = process.env.DETAIL ?? '';
+/** Counts what happened, to see that the runs reach it. */
+const seen: Record<string, number> = ((globalThis as { seen?: Record<string, number> }).seen ??= {});
 const detailed = (run: number) => DETAIL === 'all' || DETAIL === String(run);
 const ONLY = process.env.PART;
 
@@ -313,7 +315,12 @@ export async function record(run: number): Promise<unknown> {
       if (game === 'portal') w.player.portalgun = { canFire1: true, canFire2: true, nextFire: 0 };
     }
     const note = () => {
-      const s = stateText(w, w.drainEvents());
+      const events = w.drainEvents();
+      for (const e of events) {
+        const what = e.type === 'effect' ? e.kind : e.type;
+        seen[what] = (seen[what] ?? 0) + 1;
+      }
+      const s = stateText(w, events);
       hashes.push(hashText(s));
       if (detailed(run)) texts.push(s);
     };
@@ -353,4 +360,5 @@ if (!import.meta.url.includes('?')) {
     if (r) runs.push(r);
   }
   writeFixture(process.argv[2], { game: GAME, runs });
+  if (process.env.STATS) console.error(JSON.stringify(seen));
 }

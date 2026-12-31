@@ -19,7 +19,8 @@ export function canonical(v: unknown): string {
       .sort(([p], [q]) => (p < q ? -1 : 1))
       .map(([k, x]) => `${k}:${canonical(x)}`)
       .join(',')}}`;
-  return typeof v === 'number' ? n(v) : String(v);
+  if (typeof v === 'number') return Number.isNaN(v) ? 'null' : n(v);
+  return String(v);
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

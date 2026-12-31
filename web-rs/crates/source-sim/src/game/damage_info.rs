@@ -142,7 +142,7 @@ pub fn is_sniper_rifle_id(id: i32) -> bool {
 }
 
 /// CTakeDamageInfo.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct DamageInfo {
     pub attacker: i32,
     pub inflictor: i32,
