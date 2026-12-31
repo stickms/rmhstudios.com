@@ -659,6 +659,7 @@
 /api/leaderboards/players
 /api/library/$slug
 /api/library/$slug/marks
+/api/library/albums/$albumId
 /api/library/collection/$id
 /api/library/collection/$id/cover
 /api/library/collection/$id/items
