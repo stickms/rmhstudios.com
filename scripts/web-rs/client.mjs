@@ -137,7 +137,7 @@ try {
     [4096, 0.01],
   ];
   const tried = (QUICK ? costs.slice(0, 1) : costs).map(([request, chance]) => {
-    const folder = join(work, `cut-${request}`);
+    const folder = join(work, `cut-${request}-${chance}`);
     const cost = ['--cost-model', 'binary', '--request-cost', `${request}`, '--load-probability', `${chance}`];
     // It only warns of a part that nothing asks for, and puts all of it in the main file.
     const said = spawnSync('wasm-split-cli', [...cost, '--out-name', 'site', built, folder], { encoding: 'utf8' });
