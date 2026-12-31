@@ -14,7 +14,8 @@ use super::{appearance, listen, shell_data, storage};
 use crate::calc::research::sheet::{Corner, Entry, Kept, LATELY_KEY, valid, with};
 
 mod ask;
-mod people;
+mod library;
+mod search;
 
 pub(super) use super::dom::esc;
 
@@ -22,10 +23,27 @@ pub fn attach() {
     let Some(page) = document().query_selector(".rr").ok().flatten() else { return };
     // Drawn once for the document, and again after a page move: a page is its own instance.
     ask::attach(&page);
-    people::attach(&page);
+    library::attach(&page);
+    search::attach(&page);
+    widgets(&page);
     presses(&page);
     corner(&page);
     lately(&page);
+}
+
+/// The programs of the island build a page asks for: citations are formatted by React's own modules.
+fn widgets(page: &Element) {
+    let Some(src) = find::<Element>(page, "[data-rr-cite]").and_then(|c| c.get_attribute("data-src")) else { return };
+    let selector = [r#"script[src=""#, &src, r#""]"#].concat();
+    // Already run for an earlier page: it hears `rmh:page` itself.
+    if document().query_selector(&selector).ok().flatten().is_some() {
+        return;
+    }
+    let (Ok(script), Some(head)) = (document().create_element("script"), document().head()) else { return };
+    set_attr(&script, "type", Some("module"));
+    set_attr(&script, "src", Some(&src));
+    set_attr(&script, "data-rmh-stays", Some(""));
+    let _ = head.append_child(&script);
 }
 
 fn closest(event: &Event, selector: &str) -> Option<Element> {

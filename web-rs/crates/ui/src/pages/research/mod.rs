@@ -13,18 +13,17 @@ use crate::calc::research::{SECTIONS, section_of};
 use crate::i18n::{T, use_t};
 use crate::viewer::use_user;
 
-pub mod fields;
+pub mod cite;
 pub mod home;
 pub mod kit;
-pub mod leak;
-pub mod method;
-pub mod optimization;
-pub mod register;
-pub mod reports;
-pub mod researcher;
-pub mod rindex_panel;
-pub mod topics;
-pub mod works;
+pub mod library;
+pub mod library_notices;
+pub mod place;
+pub mod psychology;
+mod psychology_data;
+pub mod read;
+pub mod search;
+pub mod sources;
 
 pub mod types;
 
@@ -93,6 +92,13 @@ pub fn frame(sheet: Sheet, page: impl IntoView + 'static) -> impl IntoView {
         }
         .into_any()
     };
+    // A member's papers kept in this browser go into the account on any of these pages (`browser/research/library.rs`).
+    let member = use_user().map(|_| {
+        (
+            t.s("rr-keep-merged", "Kept. The papers from this browser are in your library now."),
+            t.s("rr-keep-merge-some", "Some papers stayed in this browser. They are tried again on your next visit."),
+        )
+    });
     view! {
         // The room's ground, the sheet held in it (`data-room="flat"`: the document is the page).
         <div
@@ -103,6 +109,9 @@ pub fn frame(sheet: Sheet, page: impl IntoView + 'static) -> impl IntoView {
             data-rr-kind=held.kind
             data-rr-title=held.title
             data-rr-meta=held.meta
+            data-rr-member=member.map(|_| "")
+            data-rr-merged=member.map(|m| m.0)
+            data-rr-some=member.map(|m| m.1)
         >
             <a class="rr-skip" href="#main">{t.s("skip-to-content", "Skip to content")}</a>
             <main id="main" class="rr-main" tabindex="-1">{body}</main>

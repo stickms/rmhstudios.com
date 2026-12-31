@@ -3260,6 +3260,67 @@ pub static PAGES: &[Page] = &[
         draw: research::optimization::draw,
         ..research::BASE
     },
+    Page {
+        path: "/rmh-research/search",
+        title: "Search | RMH Research",
+        description: "Search papers and the researchers who wrote them, in any field, across OpenAlex, Crossref, PubMed, arXiv and DataCite. Paste a DOI, PMID, arXiv id or ORCID to go straight to it.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/search.css")
+        )),
+        asks: Some(research::search::asks),
+        data: Some("rr-cite"),
+        early: true,
+        draw: research::search::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/sources",
+        title: "Sources and credits | RMH Research",
+        description: "The open indexes behind RMH Research, what each one gives, its licence and its state today, and the faces, code and pictures credited on the site.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/sources.css")
+        )),
+        asks: Some(research::sources::asks),
+        draw: research::sources::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/psychology",
+        title: "The psychology behind RMH | RMH Research",
+        description: "The psychology research behind how RMH Studios works, the people who did it, and the things we choose not to do.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/psychology.css")
+        )),
+        draw: research::psychology::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/read",
+        title: "Read a PDF | RMH Research",
+        description: "Open a PDF from your device in the RMH Research reader. The file stays in your browser and is never uploaded.",
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/reader.css")
+        )),
+        asks: Some(research::read::asks),
+        draw: research::read::draw,
+        ..research::BASE
+    },
+    Page {
+        path: "/rmh-research/library",
+        title: research::library::TITLE,
+        description: research::library::DESCRIPTION,
+        sheet: Some(concat!(
+            include_str!("../../sheets/research.css"),
+            include_str!("../../../../../components/rmh-research/pages/library.css")
+        )),
+        member_asks: Some(research::library::asks),
+        draw: research::library::draw,
+        ..research::BASE
+    },
 ];
 
 /// What a page fetches of itself later, drawn here too: the next rows of a feed, another tab. The browser asks for it at
@@ -3498,6 +3559,19 @@ pub static PARTS: &[Page] = &[
     Page { path: "/api/rs/research-facts", asks: Some(research::researcher::facts_asks), draw: research::researcher::facts_part, ..PAGE },
     Page { path: "/api/rs/research-watches", asks: Some(research::topics::member_asks), draw: research::topics::watches_part, ..PAGE },
     Page { path: "/api/rs/research-watch", asks: Some(research::topics::member_asks), draw: research::topics::watch_part, ..PAGE },
+    Page {
+        path: "/api/rs/research-results",
+        asks: Some(research::search::part_asks),
+        data: Some("rr-cite"),
+        draw: research::search::part,
+        ..PAGE
+    },
+    Page {
+        path: "/api/rs/research-library-notices",
+        member_asks: Some(research::library_notices::asks),
+        draw: research::library_notices::draw,
+        ..PAGE
+    },
 ];
 
 pub fn find_part(path: &str, query: Option<&str>) -> Option<(&'static Page, Address)> {
