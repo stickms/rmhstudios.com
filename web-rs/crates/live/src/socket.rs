@@ -86,6 +86,8 @@ struct State {
     quiet_ms: u32,
     joined: bool,
     was_joined: bool,
+    /// What the hub calls this connection.
+    id: String,
     tried: u32,
     refused: u32,
     /// The hub will give the same answer forever: only a new page asks again.
@@ -253,6 +255,7 @@ impl Socket {
                 self.send(protocol::PONG);
             }
             Packet::Connected => {
+                self.0.state.borrow_mut().id = protocol::id(frame).to_owned();
                 let again = {
                     let mut state = self.0.state.borrow_mut();
                     (state.tried, state.refused, state.joined) = (0, 0, true);
@@ -289,6 +292,11 @@ impl Socket {
             }
             Packet::Other => {}
         }
+    }
+
+    /// `socket.id`: what the hub's events call this connection. Empty before the first.
+    pub fn id(&self) -> String {
+        self.0.state.borrow().id.clone()
     }
 
     /// The hub has given its last answer (a refused token, an outdated page), or this was stopped: it dials no more.
