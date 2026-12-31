@@ -257,7 +257,14 @@ async function check(browser, path, view) {
                 .map(([name, tone, ratio]) => `${name} on ground${tone} is ${ratio.toFixed(2)}:1${where}`),
             );
       const faint = pale('');
-      const ground = [document.body, document.documentElement].map((el) => luma(getComputedStyle(el).backgroundColor));
+      // The page's own ground: the body has the sky's colour while Explore's first screen is in sight (`--bar`).
+      const behind = document.createElement('i');
+      behind.style.backgroundColor = 'var(--ground)';
+      document.body.append(behind);
+      const ground = [behind, document.body, document.documentElement].map((el) =>
+        luma(getComputedStyle(el).backgroundColor),
+      );
+      behind.remove();
       const html = document.documentElement;
       const night = html.classList.contains('style-graphite');
       const [mine, worn] = [html.getAttribute('style'), html.getAttribute('data-user-theme')];

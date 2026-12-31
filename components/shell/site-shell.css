@@ -83,6 +83,8 @@
   max-inline-size: 640px;
   margin-inline: auto;
   padding-inline: 0;
+  /* The page's ground is behind it. One of its own ended on a hard line at the margin. */
+  background: none;
 }
 
 /* ── The brand: the studio's mark in an ink disc, then the name ───────────────────────────────────────────────── */
