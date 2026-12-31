@@ -33,6 +33,8 @@ export interface Case {
   fresh?: boolean;
   /** Addresses that Rust leaves to Node (`Fail::Node`). */
   nodes?: (world: World) => string[];
+  /** Who asks `nodes`: `other` unless said, whom an admin's endpoint refuses before it gets that far. */
+  nodesAs?: ReaderName;
   /** Changes what a kept answer was made of, without telling either server. Both must then say the same of it. */
   meanwhile?: (world: World) => Promise<void>;
   /** Only these readers, for an endpoint that is slow to ask or where others say nothing new. */

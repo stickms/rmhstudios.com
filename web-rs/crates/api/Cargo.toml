@@ -17,6 +17,7 @@ libm = "0.2"
 http = "1"
 http-body = "1"
 http-body-util = "0.1"
+# The `exp` of fdlibm, which is JavaScript's.
 redis = { version = "1", default-features = false, features = ["aio", "script", "tokio-comp"] }
 ryu-js = "1"
 serde = { workspace = true, features = ["rc"] }

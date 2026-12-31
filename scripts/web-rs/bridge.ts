@@ -44,6 +44,8 @@ import { DEFAULT_FONTS, FONT_CATALOGUE } from '@/lib/appearance/fonts';
 import { buildCspPolicy, FRAME_ANCESTORS, REPORTING_ENDPOINTS } from '@/lib/csp/policy.server';
 import { cookieScript, CSS_COOKIE, cssVersionOf } from '@/lib/critical-css/transform';
 import { LOCALES } from '@/lib/i18n/config';
+import { OAUTH_APPS } from '@/lib/auth/oauth-clients';
+import { STATIC_ROUTES, catalogRoutes } from '@/lib/sitemap';
 import { localizedPageOf } from '@/lib/i18n/localized-paths';
 import { cardVersionFor, OG_CARD_VERSION, STATIC_CARD_INDEX } from '@/lib/og/static-card-index';
 import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } from '@/lib/prepaint/config';
@@ -503,6 +505,16 @@ const bridge = {
     savedGames: SHARED_SAVE_GAMES,
     play: playLists(),
     scoreRules: GAME_SCORE_RULES,
+    // What the desk's insights name: the site's pages by their first segment, and its languages.
+    knownRoutes: [
+      ...new Set(
+        [...STATIC_ROUTES, ...catalogRoutes()].map((entry) =>
+          entry.loc === '/' ? '/' : `/${entry.loc.split('/').filter(Boolean)[0]}`,
+        ),
+      ),
+    ],
+    locales: LOCALES,
+    oauthApps: Object.fromEntries(OAUTH_APPS.map((app) => [app.clientId, app.name])),
     achievements: ACHIEVEMENTS,
     arcade: arcadeLists(),
     cdn: (process.env.VITE_CDN_BASE_URL ?? '').replace(/\/+$/, ''),

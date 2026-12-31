@@ -115,6 +115,12 @@ pub struct Build {
     /// What a score of each scored game may be, as the site lists them (`GAME_SCORE_RULES`).
     pub score_rules: Vec<js::Json>,
     pub arcade: arcade_lists::ArcadeLists,
+    /// The first segments of the site's pages, as route views are counted by.
+    pub known_routes: Vec<String>,
+    /// The languages the site is served in.
+    pub locales: Vec<String>,
+    /// The apps that can be signed in to with an account, their names by their ids.
+    pub oauth_apps: HashMap<String, String>,
     /// What can be achieved, in the order of the catalog.
     pub achievements: Vec<Achievement>,
     /// Where pictures are served from, or nothing where the site does it itself.
