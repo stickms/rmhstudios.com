@@ -120,15 +120,23 @@ fn reader(from: f64, to: Option<f64>) -> String {
     let _ = js_sys::Reflect::set(&options, &"hour".into(), &"numeric".into());
     let _ = js_sys::Reflect::set(&options, &"minute".into(), &"2-digit".into());
     let locales = js_sys::Array::of1(&Locale::current().code.into());
-    let format = js_sys::Intl::DateTimeFormat::new(&locales, &options).format();
+    let formatter = js_sys::Intl::DateTimeFormat::new(&locales, &options);
+    let format = formatter.format();
     let say = |ms: f64| {
         let date = js_sys::Date::new(&ms.into());
         format.call1(&wasm_bindgen::JsValue::NULL, &date).ok().and_then(|v| v.as_string()).unwrap_or_default()
     };
-    match to {
-        Some(to) => format!("{} – {}", say(from), say(to)),
-        None => say(from),
-    }
+    let Some(to) = to else { return say(from) };
+    // `formatRange` says a half of the day once, but prints the dates when the ends fall on different days.
+    let (a, b) = (js_sys::Date::new(&from.into()), js_sys::Date::new(&to.into()));
+    let ranged = (a.to_date_string() == b.to_date_string())
+        .then(|| {
+            use wasm_bindgen::JsCast;
+            let call = js_sys::Reflect::get(&formatter, &"formatRange".into()).ok()?;
+            call.dyn_into::<js_sys::Function>().ok()?.call2(&formatter, &a, &b).ok()?.as_string()
+        })
+        .flatten();
+    ranged.unwrap_or_else(|| format!("{} – {}", say(from), say(to)))
 }
 
 #[cfg(feature = "hydrate")]

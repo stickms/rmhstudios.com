@@ -68,6 +68,8 @@ mod scrolled;
 mod scrolled_to;
 mod security;
 mod select;
+/// The list of a `Select`, for a page of another crate.
+pub use select::{HEADING as SELECT_HEADING, wire_with as select_list};
 pub mod session;
 mod settings;
 mod shake;

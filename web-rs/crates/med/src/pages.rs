@@ -106,7 +106,7 @@ fn draw(
         return None;
     }
     let missing =
-        asks(address).first().is_some() && answers.0.first().is_some_and(|a| a.status == 404 || a.status == 410);
+        !asks(address).is_empty() && answers.0.first().is_some_and(|a| a.status == 404 || a.status == 410);
     let shared = Cache(std::sync::Arc::new(cache.iter().map(|(k, v)| (k.clone(), v.as_str().into())).collect()));
     let head = head(address, &shared)?;
     let query = address.whole().split_once('?').map(|(_, query)| query.to_owned()).unwrap_or_default();

@@ -538,7 +538,7 @@ pub fn PrefsSection() -> impl IntoView {
                 </label>
                 <Select
                     id="medschools-pref-home"
-                    class="w-full sm:max-w-60"
+                    container="w-full sm:max-w-60"
                     disabled=busy
                     value=Signal::derive(move || prefs.with(|p| p.home_state.clone().unwrap_or_default()))
                     options=states

@@ -150,7 +150,9 @@ pub fn SaveToList(
     };
     let done = move |result: Result<(), Failure>| match result {
         Ok(()) => {
-            let _ = open.try_set(None);
+            if open.try_get_untracked().flatten().is_some() {
+                shut();
+            }
             me_changed();
         }
         Err(failure) => refused(&failure),
@@ -188,8 +190,9 @@ pub fn SaveToList(
             done(result);
         });
     };
+    // The dialog gives the focus back to what had it: the bookmark, not a row that is about to go.
     let new_list = move || {
-        open.set(None);
+        shut();
         web::spawn(async move {
             if let Some(name) = name_list().await {
                 done(save(None, Some(name.trim().to_owned())).await);

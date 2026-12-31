@@ -96,7 +96,9 @@ pub fn of(slug: &str, cache: &Cache) -> Head {
         // An unknown school: React's 404 says what the site says of itself, and names no canonical address.
         return Head {
             title: "RMH Studios \u{2014} The community for making, playing, and sharing.".to_owned(),
-            description: "A social-first home for original games, creative tools, music, learning, and the people making them.".to_owned(),
+            description:
+                "A social-first home for original games, creative tools, music, learning, and the people making them."
+                    .to_owned(),
             path,
             no_canonical: true,
             ..Head::default()
