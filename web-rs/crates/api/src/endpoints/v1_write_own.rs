@@ -483,6 +483,10 @@ fn by_ids(fields: Fields<'_>) -> (Result<Vec<String>, Said>, bool) {
         Ok(items) => items,
         Err(why) => return (Err(why), true),
     };
+    // Zod refuses a list that is too long before it reads any of it, and that ends the branch.
+    if items.len() > 100 {
+        return (Err("Too big: expected array to have <=100 items".to_owned()), true);
+    }
     let (mut first, mut gave_up, mut ids) = (None, false, Vec::new());
     for item in items {
         match body::string(Some(item)) {
@@ -498,12 +502,8 @@ fn by_ids(fields: Fields<'_>) -> (Result<Vec<String>, Said>, bool) {
             },
         }
     }
-    let size = match items.len() {
-        0 => Err("Too small: expected array to have >=1 items"),
-        n if n > 100 => Err("Too big: expected array to have <=100 items"),
-        _ => Ok(()),
-    };
-    let first = first.or_else(|| size.err().map(str::to_owned)).or_else(|| fields.only(&["ids"]).err());
+    let none = items.is_empty().then(|| "Too small: expected array to have >=1 items".to_owned());
+    let first = first.or(none).or_else(|| fields.only(&["ids"]).err());
     (first.map_or(Ok(ids), Err), gave_up)
 }
 
@@ -585,6 +585,10 @@ async fn mark_read(dev: Dev) -> Result<Reply, Fail> {
 fn handles(value: &Json) -> Result<Vec<String>, Said> {
     let fields = body::object(value)?;
     let items = body::array(fields.get("handles"))?;
+    // The length first, as Zod does.
+    if items.len() > 500 {
+        return Err("A list holds at most 500 members.".to_owned());
+    }
     let handles = items
         .iter()
         .map(|item| {
@@ -595,9 +599,6 @@ fn handles(value: &Json) -> Result<Vec<String>, Said> {
             body::at_most(handle, 50).map(str::to_owned)
         })
         .collect::<Result<Vec<_>, Said>>()?;
-    if handles.len() > 500 {
-        return Err("A list holds at most 500 members.".to_owned());
-    }
     fields.only(&["handles"])?;
     Ok(handles)
 }
@@ -724,13 +725,15 @@ fn moment(value: &Json) -> Result<At, Said> {
     // The offset, with its colon put in where it has none.
     let (clock, zone) = if let Some(clock) = time.strip_suffix('Z') {
         (clock, "Z".to_owned())
-    } else {
-        let at = time.rfind(['+', '-']).ok_or_else(wrong)?;
+    } else if let Some(at) = time.rfind(['+', '-']) {
         let offset = time[at + 1..].replacen(':', "", 1);
         if offset.len() != 4 || !digits(&offset) {
             return Err(wrong());
         }
         (&time[..at], format!("{}{}:{}", &time[at..=at], &offset[..2], &offset[2..]))
+    } else {
+        // No zone is the server's own, which is UTC.
+        (time, String::new())
     };
     if clock.is_empty() || !clock.bytes().all(|b| b.is_ascii_digit() || b == b':' || b == b'.') {
         return Err(wrong());
@@ -758,11 +761,10 @@ fn application_patch(value: &Json) -> Result<Patch, Said> {
     patch.follow_up = fields.get("followUpDate").map(date).transpose()?;
     if let Some(value) = fields.get("interviewDates") {
         let items = body::array(Some(value))?;
-        let dates = items.iter().map(moment).collect::<Result<Vec<_>, _>>()?;
-        if dates.len() > 25 {
+        if items.len() > 25 {
             return Err("Too big: expected array to have <=25 items".to_owned());
         }
-        patch.interviews = Some(dates);
+        patch.interviews = Some(items.iter().map(moment).collect::<Result<Vec<_>, _>>()?);
     }
     patch.notes = match fields.get("notes") {
         None => None,
@@ -1220,9 +1222,10 @@ mod tests {
         let why = |text: &str| read_body(&json(text)).err().unwrap_or_default();
         assert_eq!(why(r#"{"ids":[]}"#), "Too small: expected array to have >=1 items");
         assert_eq!(why(r#"{"ids":[1]}"#), "Invalid input");
+        assert_eq!(why(&format!(r#"{{"ids":[{}1]}}"#, "1,".repeat(100))), "Invalid input");
         assert_eq!(why(r#"{"before":"x"}"#), "Not a valid time.");
         assert_eq!(why("{}"), "Invalid input");
         assert_eq!(moment(&json(r#""2026-12-02T15:00+0200""#)), Ok(At::parse("2026-12-02T13:00:00Z").unwrap()));
-        assert!(moment(&json(r#""2026-12-02T15:00""#)).is_err());
+        assert_eq!(moment(&json(r#""2026-12-02T15:00""#)), Ok(At::parse("2026-12-02T15:00:00Z").unwrap()));
     }
 }

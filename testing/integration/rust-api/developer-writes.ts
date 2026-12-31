@@ -318,8 +318,8 @@ const homePaths = (world: World) =>
 async function watched(world: World) {
   const { member } = world.ids;
   await world.db.query(
-    `delete from rmhtube_watch_later where "userId" = $1 and url not like 'https://example.test/_'`,
-    [member],
+    `delete from rmhtube_watch_later where "userId" = $1 and url <> all($2)`,
+    [member, ["kept", "1", "2"].map((end) => `https://example.test/${end}`)],
   );
   await insert(world.db, "rmhtube_watch_later", [
     {
@@ -344,9 +344,13 @@ async function notices(world: World) {
       createdAt: iso(n),
     })),
   );
+  // All of the member's are read but one, whatever other seeds gave them: "before" reaches every one.
   await world.db.query(
-    `update notification set read = (id = $2) where id like $1`,
-    [`${at(world, "n")}%`, at(world, "n2")],
+    `update notification set read = (id <> all($2)) where "userId" = any($1)`,
+    [
+      [member, other],
+      [at(world, "n1"), at(world, "n3")],
+    ],
   );
   if (process.env.REDIS_URL) {
     const redis = new Redis(process.env.REDIS_URL);

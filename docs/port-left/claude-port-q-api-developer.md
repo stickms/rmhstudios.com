@@ -33,3 +33,4 @@
 - `testing/integration/rust-api-developer.test.ts` was not rerun after the console, webhook, search and later reads.
 - The developer domain's seed failed in `developer-writes.ts` (another writer's, unfinished: lowercase `HomeListingType`
   values, `library_document` without `pdfKey`), so no case of the domain runs until it is mended.
+- Writes compared with Node: every case of them passed but the notification bodies after the list of 101 ids, which failed and was mended (an over-long array ends Zod's branch); those bodies are not compared again.
