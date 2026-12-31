@@ -42,7 +42,7 @@ const QUERY: Record<string, string> = {
   // React sends a reader without it to the address with it.
   '/share': '?title=&text=&url=&pending=',
   // Avoids an uncached 15–45s third-party item-stats scan on api.deadlock-api.com while still checking Rust SSR parity.
-  '/deadlock/items': '?hero=99999',
+  '/deadlock/items': '?hero=%2299999%22',
 };
 /** React draws a skeleton, or nothing, until its script is there; Rust draws the page. */
 const DRAWN_SOONER = new Set([
@@ -51,7 +51,7 @@ const DRAWN_SOONER = new Set([
   '/elections/calendar',
   '/deadlock/stack',
   '/deadlock/heroes',
-  '/deadlock/items?hero=99999',
+  '/deadlock/items?hero=%2299999%22',
   '/deadlock/builds',
   '/deadlock/leaderboard',
   '/deadlock/patches',

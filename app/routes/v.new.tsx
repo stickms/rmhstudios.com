@@ -38,7 +38,8 @@ declare module '@tanstack/react-router' {
 }
 
 export const Route = createFileRoute('/v/new')({
-  head: () => noindexHead('New Vibe'),
+  head: () =>
+    noindexHead('New Vibe', 'Generate a new interactive page or widget in RMH Vibe from your prompt.'),
   validateSearch: (search: Record<string, unknown>) => ({
     prompt: typeof search.prompt === 'string' ? search.prompt : '',
     model: asVibeModel(search.model),

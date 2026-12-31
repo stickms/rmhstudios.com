@@ -246,7 +246,7 @@ pub fn search(address: &Address, name: &str) -> Option<String> {
 }
 
 pub fn search_number(address: &Address, name: &str) -> Option<u32> {
-    address.query(name)?.parse().ok().filter(|n| (1..=100_000).contains(n))
+    address.query(name)?.trim_matches('"').parse().ok().filter(|n| (1..=100_000).contains(n))
 }
 
 /// The hidden fields of a form that changes `name` and keeps the rest of the address, without `dropped`.
