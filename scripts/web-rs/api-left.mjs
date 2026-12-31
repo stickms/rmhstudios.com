@@ -38,7 +38,7 @@ const rust = new Set(
   globSync("web-rs/crates/api/src/endpoints/**/*.rs").flatMap((file) =>
     [
       ...readFileSync(file, "utf8").matchAll(
-        /\bendpoint(?:::<[^(]*>)?\(\s*Method::(\w+),\s*"([^"]+)"/g,
+        /\b(?:endpoint|v1)(?:::<[^(]*>)?\(\s*Method::(\w+),\s*"([^"]+)"/g,
       ),
     ].map(([, method, path]) => `${method} ${path}`),
   ),

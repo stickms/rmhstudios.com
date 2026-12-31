@@ -6,6 +6,7 @@
 import type { Case, Domain } from "./cases";
 import { seedContent } from "./developer-content";
 import { achieve, mineCases, seedMine } from "./developer-me";
+import { seedSocial, socialCases } from "./developer-social";
 import { forgetSpent, presented, read, seedKeys } from "./developer-read";
 
 const ACHIEVED = [
@@ -23,6 +24,7 @@ export const developer: Domain = {
     await seedKeys(world);
     await seedContent(world);
     await seedMine(world);
+    await seedSocial(world);
     await achieve(world, ACHIEVED);
     return {};
   },
@@ -160,5 +162,6 @@ export const developer: Domain = {
       anyOrder: ["tags"],
     },
     ...mineCases(),
+    ...socialCases(),
   ],
 };
