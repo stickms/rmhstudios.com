@@ -1,7 +1,5 @@
 //! Turns snapshots into a picture: interpolation, models, camera, light, particles, and what is heard.
 
-use std::collections::BTreeMap;
-
 use gl::{
     Camera, Clear, Fog, Frame, Id, Instance, Instances, Light, Material, Node, Quality, Quat, Scene, Tone, Vec3, View,
     hex, place, shape, turn, turn_yxz, vec2, vec3, vec4,
@@ -34,6 +32,23 @@ impl Exhibit {
 }
 
 const LOW_SCREEN: f32 = 0.8;
+
+/// Things by a name of their own: some dozens, for which a list is quicker and smaller than a map.
+struct Few<K, V>(Vec<(K, V)>);
+
+impl<K: PartialEq, V> Few<K, V> {
+    fn get(&mut self, key: &K) -> Option<&mut V> {
+        self.0.iter_mut().find(|had| had.0 == *key).map(|had| &mut had.1)
+    }
+    /// Takes out what is not wanted any more.
+    fn part(&mut self, keep: impl Fn(&K) -> bool) -> Vec<V> {
+        let mut gone = Vec::new();
+        while let Some(i) = self.0.iter().position(|had| !keep(&had.0)) {
+            gone.push(self.0.swap_remove(i).1);
+        }
+        gone
+    }
+}
 
 struct Seen {
     model: models::Diver,
@@ -71,10 +86,10 @@ pub struct Stage {
     moths: Vec<models::Moth>,
     rake: models::Rake,
     cable: Id<Node>,
-    divers: BTreeMap<String, Seen>,
+    divers: Few<String, Seen>,
     /// By id: root and needles.
-    blooms: BTreeMap<u32, (Id<Node>, Id<Node>)>,
-    buoys: BTreeMap<u32, Ringing>,
+    blooms: Few<u32, (Id<Node>, Id<Node>)>,
+    buoys: Few<u32, Ringing>,
     /// Drops of dew, and their size.
     dew: Vec<(Id<Node>, f32)>,
     dust: Dust,
@@ -187,9 +202,9 @@ impl Stage {
             moths,
             rake,
             cable,
-            divers: BTreeMap::new(),
-            blooms: BTreeMap::new(),
-            buoys: BTreeMap::new(),
+            divers: Few(Vec::new()),
+            blooms: Few(Vec::new()),
+            buoys: Few(Vec::new()),
             dew,
             dust,
             gallery,
@@ -224,13 +239,13 @@ impl Stage {
 
     pub fn reset(&mut self) {
         (self.inside, self.lamp) = (0.0, 0.0);
-        for (_, seen) in std::mem::take(&mut self.divers) {
+        for seen in self.divers.part(|_| false) {
             self.kit.discard(&mut self.scene, seen.model.root);
         }
-        for (_, (root, _)) in std::mem::take(&mut self.blooms) {
+        for (root, _) in self.blooms.part(|_| false) {
             self.kit.discard(&mut self.scene, root);
         }
-        for (_, buoy) in std::mem::take(&mut self.buoys) {
+        for buoy in self.buoys.part(|_| false) {
             self.kit.discard(&mut self.scene, buoy.root);
         }
     }
@@ -466,11 +481,11 @@ impl Stage {
     fn draw_divers(&mut self, Between { a, b, k }: &Between, me: Option<&Diver>, mine: &Mine, dt: f32, t: f32) {
         for d in &b.divers {
             let own = me.is_some_and(|me| me.id == d.id);
-            if !self.divers.contains_key(&d.id) {
+            if self.divers.get(&d.id).is_none() {
                 let model = models::Diver::new(&mut self.scene, &self.kit, d.c as usize);
-                self.divers.insert(d.id.clone(), Seen { model, x: d.x as f32, z: d.z as f32, speed: 0.0 });
+                self.divers.0.push((d.id.clone(), Seen { model, x: d.x as f32, z: d.z as f32, speed: 0.0 }));
             }
-            let Some(seen) = self.divers.get_mut(&d.id) else { continue };
+            let Some(seen) = self.divers.get(&d.id) else { continue };
             let root = seen.model.root;
             self.scene[root].visible = d.st != Stands::Down;
             if let (Stands::Pilot | Stands::Rider, Some(moth)) = (d.st, self.moths.get(d.moth as usize)) {
@@ -531,12 +546,8 @@ impl Stage {
                 });
             }
         }
-        let gone: Vec<String> =
-            self.divers.keys().filter(|id| !b.divers.iter().any(|d| d.id == **id)).cloned().collect();
-        for id in gone {
-            if let Some(seen) = self.divers.remove(&id) {
-                self.kit.discard(&mut self.scene, seen.model.root);
-            }
+        for seen in self.divers.part(|id| b.divers.iter().any(|d| d.id == *id)) {
+            self.kit.discard(&mut self.scene, seen.model.root);
         }
     }
 
@@ -544,14 +555,14 @@ impl Stage {
     fn draw_things(&mut self, b: &Snapshot, body: &Body, dt: f32, t: f32) {
         for s in &b.blooms {
             let (x, z) = (s.x as f32, s.z as f32);
-            if !self.blooms.contains_key(&s.id) {
+            if self.blooms.get(&s.id).is_none() {
                 let made = models::bloom(&mut self.scene, &self.kit, s.id);
                 let root = &mut self.scene[made.0];
                 (root.at, root.rot) = (vec3(x, ground(x, z), z), turn(0.0, s.id as f32, 0.0));
                 self.scene.put(made.0, self.world);
-                self.blooms.insert(s.id, made);
+                self.blooms.0.push((s.id, made));
             }
-            let (root, needles) = self.blooms[&s.id];
+            let Some(&mut (root, needles)) = self.blooms.get(&s.id) else { continue };
             let size = 0.75 + s.max as f32 / 260.0;
             self.scene[needles].scale = vec3(size, size * ((s.salt / s.max) as f32).max(0.12), size);
             if (x - self.eye.x).hypot(z - self.eye.z) < 130.0 && self.roll() < dt * 5.0 {
@@ -570,21 +581,18 @@ impl Stage {
                 });
             }
         }
-        let gone: Vec<u32> = self.blooms.keys().filter(|id| !b.blooms.iter().any(|s| s.id == **id)).copied().collect();
-        for id in gone {
-            if let Some((root, _)) = self.blooms.remove(&id) {
-                self.kit.discard(&mut self.scene, root);
-            }
+        for (root, _) in self.blooms.part(|id| b.blooms.iter().any(|s| s.id == *id)) {
+            self.kit.discard(&mut self.scene, root);
         }
         for s in &b.buoys {
             let (x, z) = (s.x as f32, s.z as f32);
-            if !self.buoys.contains_key(&s.id) {
+            if self.buoys.get(&s.id).is_none() {
                 let (root, bell) = models::buoy(&mut self.scene, &self.kit);
                 self.scene[root].at = vec3(x, ground(x, z), z);
                 self.scene.put(root, self.world);
-                self.buoys.insert(s.id, Ringing { root, bell, ring: 0.0 });
+                self.buoys.0.push((s.id, Ringing { root, bell, ring: 0.0 }));
             }
-            let Some(e) = self.buoys.get_mut(&s.id) else { continue };
+            let Some(e) = self.buoys.get(&s.id) else { continue };
             let on = (s.left / 3.0).min((buoy::RINGS - s.left) * 2.0).min(1.0) as f32;
             self.scene[e.bell].rot = turn((t * 7.0).sin() * 0.5 * on, 0.0, 0.0);
             self.scene[e.root].rot = turn(0.0, 0.0, (t * 3.5).sin() * 0.09 * on);
@@ -595,11 +603,8 @@ impl Stage {
                 self.bells.push(0.3 / (1.0 + d * d));
             }
         }
-        let gone: Vec<u32> = self.buoys.keys().filter(|id| !b.buoys.iter().any(|s| s.id == **id)).copied().collect();
-        for id in gone {
-            if let Some(buoy) = self.buoys.remove(&id) {
-                self.kit.discard(&mut self.scene, buoy.root);
-            }
+        for buoy in self.buoys.part(|id| b.buoys.iter().any(|s| s.id == *id)) {
+            self.kit.discard(&mut self.scene, buoy.root);
         }
         for (i, (drop, size)) in self.dew.iter_mut().enumerate() {
             let ripe = b.dew.get(i).is_some_and(|ripe| *ripe > 0);

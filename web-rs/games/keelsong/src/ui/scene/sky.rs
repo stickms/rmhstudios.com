@@ -54,7 +54,7 @@ impl Sky {
         let root = scene.add(None, Node::group());
         let dome = scene.shader(Shader::whole(
             "out vec3 vDir;\nvoid main() { vDir = aPosition; vec4 p = uProj * mat4(mat3(uView)) * vec4(aPosition, 1.0); gl_Position = p.xyww; }\n",
-            include_str!("dome.glsl"),
+            kit::shader!("dome.glsl"),
         ));
         let mut dome =
             Material::custom(dome).side(Side::Back).depth(false).set("uMoon", vec3(-0.55, 0.31, -0.72).normalize());
@@ -69,7 +69,7 @@ impl Sky {
 
         let wall = scene.shader(Shader::whole(
             "out vec2 vUv;\nout float vD;\nvoid main() { vUv = aUv; vec4 m = uView * uModel * vec4(aPosition, 1.0); vD = -m.z; gl_Position = uProj * m; }\n",
-            include_str!("wall.glsl"),
+            kit::shader!("wall.glsl"),
         ));
         let wall = scene.material(Material::custom(wall).blend(Blend::Alpha).depth(false).side(Side::Both));
         let sheet = scene.geometry(shape::plane(3000.0, 250.0, 1, 1));

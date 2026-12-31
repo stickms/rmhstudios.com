@@ -115,8 +115,9 @@ impl View {
         let away = |at: (f64, f64)| hypot(&[at.0, at.1]) > OUTPOST.r;
         add("home".into(), MarkKind::Home, (OUTPOST.x, OUTPOST.z), true, None);
         let mut near: Vec<_> = snap.blooms.iter().map(|b| (self.far(b.at()), b)).collect();
-        near.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (_, b) in near.into_iter().take(3) {
+        for _ in 0..3 {
+            let first = (0..near.len()).min_by(|a, b| near[*a].0.total_cmp(&near[*b].0));
+            let Some((_, b)) = first.map(|i| near.remove(i)) else { break };
             add(["b", &b.id.to_string()].concat(), MarkKind::Bloom, b.at(), false, None);
         }
         if matches!(snap.keel.st, KeelIs::Hunt | KeelIs::Warn) {

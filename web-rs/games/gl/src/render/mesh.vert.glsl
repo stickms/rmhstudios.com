@@ -5,7 +5,7 @@ void main() {
   vTint = aTint;
   vData = aData;
   gl_PointSize = 1.0;
-//VERTEX
+@VERTEX
 #ifdef SPRITE
   vec2 q = (mat3(aAt) * position).xy * vec2(length(uModel[0].xyz), length(uModel[1].xyz));
   vWorld = (uModel * vec4(aAt[3].xyz, 1.0)).xyz
@@ -17,7 +17,7 @@ void main() {
   vec3 yz = cross(m[1].xyz, m[2].xyz);
   vNormal = mat3(yz, cross(m[2].xyz, m[0].xyz), cross(m[0].xyz, m[1].xyz)) * normal * sign(dot(m[0].xyz, yz));
 #endif
-//WORLD
+@WORLD
   vTo = vWorld - uEye;
   vec4 seen = uView * vec4(vWorld, 1.0);
   vDepth = -seen.z;

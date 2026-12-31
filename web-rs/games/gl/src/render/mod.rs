@@ -102,6 +102,20 @@ struct Item {
     casts: bool,
     takes: bool,
     program: usize,
+    /// Its place in the order: what is solid by what it has in common and then from near to far, the rest from far to
+    /// near.
+    rank: (i32, u32, u32, u32),
+}
+
+/// A distance as a number that sorts alike.
+fn rank(depth: f32) -> u32 {
+    let bits = depth.to_bits();
+    if bits >> 31 > 0 { !bits } else { bits | 1 << 31 }
+}
+
+/// One sort for all lists: each is 3 KB of code.
+fn arrange(items: &mut [Item]) {
+    items.sort_unstable_by_key(|item| item.rank);
 }
 
 /// Lights of a view, and which of them cast a shadow.
@@ -280,6 +294,7 @@ impl Item {
             casts: node.casts,
             takes: node.receives,
             program: 0,
+            rank: (0, 0, 0, 0),
         })
     }
 }
@@ -639,11 +654,11 @@ impl Card {
                 self.is_seen(scene, item, &planes) && self.program(scene, item, &pass)
             });
         }
-        solid.sort_unstable_by(|a, b| {
-            let key = |i: &Item| (i.order, i.program, i.material.at, i.geometry.at);
-            key(a).cmp(&key(b)).then(a.depth.total_cmp(&b.depth))
-        });
-        clear.sort_by(|a, b| a.order.cmp(&b.order).then(b.depth.total_cmp(&a.depth)));
+        for (i, item) in clear.iter_mut().enumerate() {
+            item.rank = (item.order, !rank(item.depth), i as u32, 0);
+        }
+        arrange(&mut solid);
+        arrange(&mut clear);
         let around = self.around.iter().find(|had| had.0 == view.environment).map(|had| (had.2.clone(), had.3.clone()));
         self.items(scene, solid.iter().chain(&clear), &pass, around.as_ref(), stats);
         self.gpu.gl.disable(Gl::SCISSOR_TEST);
@@ -691,7 +706,7 @@ impl Card {
         let pass = pass.of_depth();
         let mut casting: Vec<Item> = items.filter(|item| item.casts).copied().collect();
         casting.retain_mut(|item| self.is_seen(scene, item, &planes) && self.program(scene, item, &pass));
-        casting.sort_unstable_by_key(|item| (item.program, item.material.at, item.geometry.at));
+        arrange(&mut casting);
         let gl = &self.gpu.gl;
         gl.bind_framebuffer(Gl::FRAMEBUFFER, self.shadows[which].as_ref().map(|map| &map.frame));
         gl.viewport(0, 0, shadow.size as i32, shadow.size as i32);
@@ -765,6 +780,8 @@ impl Card {
             (vertex, fragment, geometry.extra.iter().map(|extra| extra.name).collect())
         });
         item.program = made.unwrap_or(0);
+        let kind = (item.program as u32) << 16 | item.material.at & 0xffff;
+        item.rank = (item.order, kind, item.geometry.at, rank(item.depth));
         made.is_some()
     }
 
@@ -1048,7 +1065,7 @@ pub fn probe() -> Quality {
     let Some(gl) = gl else { return Quality::LOW };
     // UNMASKED_RENDERER_WEBGL
     let _ = gl.get_extension("WEBGL_debug_renderer_info");
-    let name = gl.get_parameter(0x9246).ok().and_then(|name| name.as_string()).unwrap_or_default().to_lowercase();
+    let name = gl.get_parameter(0x9246).ok().and_then(|name| name.as_string()).unwrap_or_default().to_ascii_lowercase();
     if let Ok(Some(lose)) = gl.get_extension("WEBGL_lose_context") {
         let _ = js_sys::Reflect::get(&lose, &"loseContext".into())
             .and_then(|end| end.unchecked_into::<js_sys::Function>().call0(&lose));

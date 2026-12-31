@@ -18,6 +18,12 @@ pub struct Bake {
     heights: Vec<f32>,
 }
 
+impl Default for Bake {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Bake {
     pub fn new() -> Self {
         Self { heights: Vec::with_capacity(SIZE * SIZE) }
@@ -83,16 +89,16 @@ pub struct Now {
 
 impl Sand {
     pub fn new(scene: &mut Scene, heights: &Bake, high: bool) -> Self {
-        let shared = include_str!("sand.shared.glsl");
+        let shared = kit::shader!("sand.shared.glsl");
         let shader = scene.shader(Shader {
             defines: if high { vec!["DUNE_SHADOWS"] } else { Vec::new() },
             vertex_head: shared.into(),
             vertex: "vec2 wp = position.xz + uModel[3].xz;\nposition.y = floorAt(wp).x + wake(wp);".into(),
-            fragment_head: [shared, include_str!("sand.tools.glsl")].concat(),
-            color: include_str!("sand.color.glsl").into(),
-            normal: include_str!("sand.normal.glsl").into(),
-            light: include_str!("sand.light.glsl").into(),
-            fog: include_str!("sand.fog.glsl").into(),
+            fragment_head: [shared, kit::shader!("sand.tools.glsl")].concat(),
+            color: kit::shader!("sand.color.glsl").into(),
+            normal: kit::shader!("sand.normal.glsl").into(),
+            light: kit::shader!("sand.light.glsl").into(),
+            fog: kit::shader!("sand.fog.glsl").into(),
             ..Shader::default()
         });
         let heights = scene.texture(heights.texture());

@@ -11,10 +11,15 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 gl = { path = "../gl" }
 kit = { path = "../kit" }
-# The sums of script's `Math`, to the bit, on a server and in a browser alike.
-libm = "0.2"
 maud.workspace = true
 serde.workspace = true
+
+[build-dependencies]
+kit = { path = "../kit" }
+
+# The sums a browser has, to the bit, in a test.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+libm = "0.2"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
 version = "0.3"

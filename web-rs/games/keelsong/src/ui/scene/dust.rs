@@ -35,7 +35,7 @@ impl Dust {
             .with("aLook", 4, vec![0.0; MOST * 4])
             .with("aSize", 2, vec![0.0; MOST * 2])
             .lively();
-        let shader = scene.shader(Shader::whole(include_str!("dust.vert.glsl"), include_str!("dust.frag.glsl")));
+        let shader = scene.shader(Shader::whole(kit::shader!("dust.vert.glsl"), kit::shader!("dust.frag.glsl")));
         let material = Material::custom(shader).blend(Blend::Alpha).depth(false).set("uScale", 600.0);
         let material = scene.material(material.set("uLight", Vec3::ONE));
         let shape = scene.geometry(shape);

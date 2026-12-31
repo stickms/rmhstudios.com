@@ -575,7 +575,7 @@ impl Game for Keelsong {
                 }
             }
             Msg::Name(name) => self.name = name,
-            Msg::Code(code) => self.code = code.to_uppercase(),
+            Msg::Code(code) => self.code = code.to_ascii_uppercase(),
             Msg::Show(which) if matches!(self.screen, Screen::Title | Screen::Guide) => {
                 self.screen = if which.is_some() { Screen::Guide } else { Screen::Title };
                 self.exhibit = which.unwrap_or(self.exhibit);
@@ -766,6 +766,7 @@ impl Keelsong {
                     }
                     button type="button" class="ks-btn" data-do=(act(&Msg::Show(Some(Exhibit::Keelback)))) { (t.s("guide", "Field guide")) }
                     (self.sound_button(t))
+                    a class="ks-btn" href="/games" { (use_t("shared").s("back-to-games", "Back to games")) }
                 }
                 @if self.has_hub {
                     form class="ks-row" data-submit=(act(&Msg::ByCode)) {

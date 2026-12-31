@@ -57,6 +57,7 @@ const MARK_COLOR: Record<MarkKind, string> = {
 
 export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStage }: KeelsongProps) {
   const { t } = useTranslation('c-keelsong');
+  const { t: shared } = useTranslation('shared');
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);
   const input = useRef<Input | null>(null);
@@ -329,6 +330,9 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
               {t('guide', { defaultValue: 'Field guide' })}
             </button>
             {soundButton}
+            <a className="ks-btn" href="/games">
+              {shared('back-to-games', { defaultValue: 'Back to games' })}
+            </a>
           </div>
           {joinCrew && (
             <form

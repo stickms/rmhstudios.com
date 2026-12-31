@@ -161,7 +161,7 @@ impl OutputClock {
             return self.samples.iter().copied().reduce(f64::max);
         }
         let mut sorted = self.samples.clone();
-        sorted.sort_by(f64::total_cmp);
+        sorted.sort_unstable_by(f64::total_cmp);
         let mid = n / 2;
         Some(if n % 2 == 1 { sorted[mid] } else { (sorted[mid - 1] + sorted[mid]) / 2.0 })
     }

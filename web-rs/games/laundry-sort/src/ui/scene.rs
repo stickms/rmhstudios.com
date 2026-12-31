@@ -120,7 +120,8 @@ impl Builder<'_> {
     fn washer(&mut self, x: f64, y: f64) {
         let z = -1.55;
         let body = self.paint(MACHINE, 0.55, 0.35);
-        self.block([1.45, 1.55, 0.9], body, [x, y, z], Node::solid);
+        // Its front lies in the wall's, which would show through it.
+        self.block([1.45, 1.55, 0.9], body, [x, y, z + 0.002], Node::solid);
         let turned = |node: Node| node.turned(FRAC_PI_2, 0.0, 0.0);
         let plain = |node| node;
         let door = self.paint(MACHINE_TRIM, 0.35, 0.6);

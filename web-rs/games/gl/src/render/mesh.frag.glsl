@@ -99,7 +99,7 @@ void scatter(vec2 fab, vec3 f0, out vec3 once, out vec3 more) {
   more = once * mean / (1.0 - lost * mean) * lost;
 }
 #endif
-//HEAD
+@HEAD
 void main() {
 #ifdef CUT
   if (dot(vec4(vWorld, 1.0), uCut) < 0.0) discard;
@@ -136,11 +136,11 @@ void main() {
   metal *= roughAt.b;
 #endif
 #endif
-//COLOR
+@COLOR
 #ifdef CUTOFF
   if (base.a < uCutoff) discard;
 #endif
-//NORMAL
+@NORMAL
 #ifndef LIT
   vec3 light = base.rgb;
 #else
@@ -249,17 +249,17 @@ void main() {
   ambient *= shade;
   mirror *= saturate(pow(nv + shade, exp2(-16.0 * s.rough - 1.0)) - 1.0 + shade);
 #endif
-//LIGHT
+@LIGHT
   vec3 light = direct + shine + ambient + mirror + glow;
 #endif
-//OUTPUT
+@OUTPUT
 #ifdef TONED
   light = toneAndEncode(light);
 #else
   light = encode(light);
 #endif
 #ifdef FOG
-//FOGS
+@FOGS
 #ifndef OWN_FOG
   float thick = uFog.w > 1.5 ? 1.0 - exp(-uFog.x * uFog.x * depth * depth) : smoothstep(uFog.y, uFog.z, depth);
   light = mix(light, uFogColor, thick);
