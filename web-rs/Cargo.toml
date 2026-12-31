@@ -5,7 +5,7 @@
 # games' engine (docs/rust-source.md); `source-server` is its dedicated match server.
 [workspace]
 resolver = "3"
-members = ["crates/live", "crates/rmhbox-rules", "crates/rmhbox-server", "crates/cs-client", "crates/source-bots", "crates/source-formats", "crates/source-sim", "crates/source-render", "crates/source-client", "crates/source-server", "crates/source-shell", "crates/source-cs", "crates/source-play", "crates/source-sp", "crates/sp-client", "crates/sp-client/proof", "crates/tf2-client", "crates/tf2-flow", "crates/tf2-hud", "crates/tf2-loadout", "crates/tf2-net", "crates/tf2-stage", "crates/tf2-ui", "crates/ui", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof", "games/gl/proof", "crates/tube"]
+members = ["crates/live", "crates/rmhbox-rules", "crates/rmhbox-server", "crates/cs-client", "crates/source-bots", "crates/source-formats", "crates/source-sim", "crates/source-render", "crates/source-client", "crates/source-server", "crates/source-shell", "crates/source-cs", "crates/source-play", "crates/source-sp", "crates/sp-client", "crates/sp-client/proof", "crates/tf2-client", "crates/tf2-flow", "crates/tf2-hud", "crates/tf2-loadout", "crates/tf2-net", "crates/tf2-play", "crates/tf2-stage", "crates/tf2-ui", "crates/ui", "crates/server", "crates/client", "crates/crossing", "games/*", "games/kit/proof", "games/gl/proof", "crates/tube"]
 default-members = [
     "crates/live",
     "crates/ui",
@@ -22,6 +22,7 @@ default-members = [
     "crates/source-sp",
     "crates/sp-client",
     "crates/source-server",
+    "crates/tf2-play",
     "crates/tube",
 ]
 

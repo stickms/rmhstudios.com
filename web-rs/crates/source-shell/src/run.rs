@@ -216,6 +216,10 @@ impl Shell {
     pub fn client(&mut self) -> Option<&mut (dyn Client + 'static)> {
         self.run.as_mut().map(|run| run.client.as_mut())
     }
+    /// What the running game shows, for a page's own HUD.
+    pub fn hud(&self) -> Option<&tf2_client::hud::State> {
+        self.run.as_ref().map(|run| run.client.hud())
+    }
     pub fn sharpness(&self) -> f64 {
         self.run.as_ref().map_or(1.0, |run| run.client.sharpness())
     }

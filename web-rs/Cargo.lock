@@ -4201,6 +4201,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "tf2"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "maud",
+ "serde",
+ "source-play",
+ "source-shell",
+ "tf2-client",
+ "tf2-play",
+ "tf2-ui",
+]
+
+[[package]]
 name = "tf2-client"
 version = "0.1.0"
 dependencies = [
@@ -4301,6 +4315,24 @@ dependencies = [
  "source-formats",
  "source-sim",
  "tf2-loadout",
+]
+
+[[package]]
+name = "tf2-play"
+version = "0.1.0"
+dependencies = [
+ "gl",
+ "js-sys",
+ "kit",
+ "source-bots",
+ "source-client",
+ "source-formats",
+ "source-play",
+ "source-render",
+ "source-server",
+ "source-sim",
+ "tf2-client",
+ "tf2-net",
 ]
 
 [[package]]
