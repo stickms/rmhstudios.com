@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use super::{Kit, asking, chips, hero_select, kept, kit, page, search, search_number, with_when};
 use crate::address::{Address, href, segment};
-use crate::i18n::Locale;
+use crate::i18n::{Locale, use_t};
 use crate::pages::{Answers, Drawn};
 
 const SORTS: [&str; 3] = ["weekly", "favorites", "updated"];
@@ -140,7 +140,7 @@ pub fn right_language(address: &Address) -> bool {
 
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let kit = kit(answers, 2)?;
-    let t = kit.t;
+    let t = use_t("deadlock");
     let asked = Asked::of(address, "en");
     if !asked.members && !right_language(address) {
         return None;
@@ -283,7 +283,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
 
 /// `BuildCard`: the first two phases, with the others there and hidden until asked for.
 pub fn card(kit: &Kit, build: Build, show_hero: bool) -> impl IntoView + use<> {
-    let t = kit.t;
+    let t = use_t("deadlock");
     let count: usize = build.phases.iter().map(|phase| phase.items.len()).sum();
     let phases = build.phases.len();
     let listed = build
@@ -362,7 +362,7 @@ pub fn card(kit: &Kit, build: Build, show_hero: bool) -> impl IntoView + use<> {
 }
 
 fn member_row(kit: &Kit, build: MemberBuild) -> impl IntoView + use<> {
-    let t = kit.t;
+    let t = use_t("deadlock");
     let items = (!build.items.is_empty()).then(|| {
         let icons = build.items.iter().map(|id| view! { <li>{kit.item_icon(*id, None, "sm")}</li> }).collect_view();
         view! {

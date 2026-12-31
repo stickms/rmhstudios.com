@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Kit, asking, avatar, is_admin, kit, page};
+use crate::i18n::use_t;
 use crate::address::Address;
 use crate::pages::{Answers, Drawn};
 
@@ -71,7 +72,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     }
     let kit = kit(answers, 2)?;
     let overview: Overview = answers.found(1)?;
-    let (t, f) = (kit.t, &kit.f);
+    let (t, f) = (use_t("deadlock"), &kit.f);
     let w = overview.impact_weights;
     let note = t.with(
         "impact-weights-note",
@@ -110,7 +111,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 fn card(kit: &Kit, member: Member) -> impl IntoView + use<> {
-    let (t, f) = (kit.t, &kit.f);
+    let (t, f) = (use_t("deadlock"), &kit.f);
     let id = member.identity;
     let all = member.windows.all;
     let top = member.top_heroes.first().map(|top| top.hero_id);

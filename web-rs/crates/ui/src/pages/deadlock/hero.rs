@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Filters, Kit, Scope, asking, builds, filter_bar, headed, items, kit, scope_line};
+use crate::i18n::use_t;
 use crate::address::{Address, href, segment};
 use crate::pages::{Answers, Drawn};
 
@@ -104,7 +105,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     if !popular.is_empty() && builds::language_of(crate::i18n::Locale::current().code) != "English" {
         return None;
     }
-    let t = kit.t;
+    let t = use_t("deadlock");
     let known = kit.assets.heroes.get(&hero);
     let name = known.map(|known| known.name.clone());
     let filters = Filters::of(address);
@@ -154,7 +155,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 fn figures(kit: &Kit, detail: &Detail) -> impl IntoView + use<> {
-    let (t, f) = (kit.t, &kit.f);
+    let (t, f) = (use_t("deadlock"), &kit.f);
     let Some(h) = &detail.hero else {
         return view! { <p class="dl-panel dl-muted">{t.s("hero-no-games", "No games on this hero in this rank and window.")}</p> }
             .into_any();
@@ -186,7 +187,7 @@ fn figures(kit: &Kit, detail: &Detail) -> impl IntoView + use<> {
 }
 
 fn matchups(kit: &Kit, filters: Filters, detail: &Detail) -> impl IntoView + use<> {
-    let t = kit.t;
+    let t = use_t("deadlock");
     let list = |title: &'static str, hint: &'static str, list: &[Matchup]| {
         let body = if list.is_empty() {
             view! { <p class="dl-muted">{t.s("matchups-none", "Too few games to say.")}</p> }.into_any()
@@ -232,7 +233,7 @@ fn matchups(kit: &Kit, filters: Filters, detail: &Detail) -> impl IntoView + use
 
 /// The most played ability paths as grids, one shown at a time (`browser/deadlock.rs`).
 fn abilities(kit: &Kit, abilities: Vec<Ability>, paths: Vec<Path>) -> impl IntoView + use<> {
-    let (t, f) = (kit.t, &kit.f);
+    let (t, f) = (use_t("deadlock"), &kit.f);
     if paths.is_empty() || abilities.is_empty() {
         return None;
     }
@@ -321,7 +322,7 @@ fn abilities(kit: &Kit, abilities: Vec<Ability>, paths: Vec<Path>) -> impl IntoV
 }
 
 fn builds_section(kit: &Kit, hero: u32, popular: Vec<builds::Build>) -> impl IntoView + use<> {
-    let t = kit.t;
+    let t = use_t("deadlock");
     (!popular.is_empty()).then(|| {
         let every = t.with("hero-builds-all", "Every {{hero}} build", &[("hero", &kit.hero_name(hero))]).into_owned();
         let cards = popular.into_iter().take(4).map(|build| builds::card(kit, build, false)).collect_view();
@@ -338,7 +339,7 @@ fn builds_section(kit: &Kit, hero: u32, popular: Vec<builds::Build>) -> impl Int
 }
 
 fn changes(kit: &Kit, hero: u32, changes: Vec<Change>) -> impl IntoView + use<> {
-    let t = kit.t;
+    let t = use_t("deadlock");
     (!changes.is_empty()).then(|| {
         let notes = format!("/deadlock/patches?q={}", segment(&kit.hero_name(hero)));
         let list = changes
@@ -368,7 +369,7 @@ fn changes(kit: &Kit, hero: u32, changes: Vec<Change>) -> impl IntoView + use<> 
 }
 
 fn stack(kit: &Kit, hero: u32, stack: Vec<OnHero>) -> impl IntoView + use<> {
-    let t = kit.t;
+    let t = use_t("deadlock");
     (!stack.is_empty()).then(|| {
         let title = t.with("hero-stack-title", "The stack on {{hero}}", &[("hero", &kit.hero_name(hero))]).into_owned();
         let rows = stack

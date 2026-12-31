@@ -194,6 +194,8 @@ pub struct Nightrail {
     pub photo: Option<Photo>,
     pub no_gl: bool,
     lost: bool,
+    /// `?picture=high`: the whole picture whatever the device keeps up with, to look at it and compare.
+    pub fixed: bool,
     /// The last frame's clock, and the time the rules have not been given yet.
     last: Option<f64>,
     pub pending: f64,
@@ -567,6 +569,7 @@ impl Game for Nightrail {
             photo: None,
             no_gl: false,
             lost: false,
+            fixed: start.query("picture") == Some("high"),
             last: None,
             pending: 0.0,
             flick: None,

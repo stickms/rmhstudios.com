@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Filters, Kit, Scope, asking, filter_bar, kit, page, scope_line};
+use crate::i18n::use_t;
 use crate::address::Address;
 use crate::pages::{Answers, Drawn};
 
@@ -36,7 +37,7 @@ pub fn asks(address: &Address) -> Vec<String> {
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let kit = kit(answers, 2)?;
     let board: Board = answers.found(1)?;
-    let t = kit.t;
+    let t = use_t("deadlock");
     let body = view! {
         <h1 class="dl-title">{t.s("heroes-page-title", "Heroes")}</h1>
         <p class="dl-lede">{t.s("heroes-scope", "Every hero across Deadlock, not just on the stack.")}</p>
@@ -48,7 +49,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 fn table(kit: &Kit, filters: Filters, mut rows: Vec<Row>) -> impl IntoView + use<> {
-    let (t, f) = (kit.t, &kit.f);
+    let (t, f) = (use_t("deadlock"), &kit.f);
     rows.sort_by(|a, b| b.win_rate.total_cmp(&a.win_rate));
     let columns = [
         ("winRate", t.s("col-winrate", "Win %")),

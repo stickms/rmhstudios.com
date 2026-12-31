@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Kit, asking, headed, kit, mode_name, with_when};
+use crate::i18n::use_t;
 use crate::address::Address;
 use crate::pages::{Answers, Drawn};
 
@@ -57,7 +58,7 @@ pub fn asks(address: &Address) -> Vec<String> {
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let kit = kit(answers, 2)?;
     let board: Board = answers.found(1)?;
-    let t = kit.t;
+    let t = use_t("deadlock");
     let stack: Vec<u8> = board.players.iter().filter(|p| p.is_stack).map(|p| p.team).collect();
     let won = !stack.is_empty() && stack.iter().all(|team| *team == board.winning_team);
     let lost = !stack.is_empty() && stack.iter().all(|team| *team != board.winning_team);
@@ -96,7 +97,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 fn team(kit: &Kit, board: &Board, side: u8) -> impl IntoView + use<> {
-    let (t, f) = (kit.t, &kit.f);
+    let (t, f) = (use_t("deadlock"), &kit.f);
     let mut players: Vec<&Player> = board.players.iter().filter(|p| p.team == side).collect();
     players.sort_by(|a, b| b.net_worth.total_cmp(&a.net_worth));
     let won = board.winning_team == side;

@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Kit, asking, kit, page, search, when};
+use crate::i18n::use_t;
 use crate::address::Address;
 use crate::pages::{Answers, Drawn};
 
@@ -68,7 +69,7 @@ pub fn asks(_: &Address) -> Vec<String> {
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let kit = kit(answers, 2)?;
     let found: Notes = answers.found(1)?;
-    let t = kit.t;
+    let t = use_t("deadlock");
     let term = search(address, "q").unwrap_or_default();
     let notes = filtered(found.notes, &term);
     let count = notes.len();
@@ -120,7 +121,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 fn patch(kit: &Kit, note: Note, open: bool) -> impl IntoView + use<> {
-    let t = kit.t;
+    let t = use_t("deadlock");
     let changes = note.blocks.iter().filter(|block| block.kind == "item").count();
     let show = (!open).then(|| {
         view! {

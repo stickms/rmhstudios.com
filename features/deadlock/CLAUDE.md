@@ -24,6 +24,15 @@ leaderboard, patches) read the whole game, not just the stack.
 | Endpoints       | `engine/deadlock.contract.ts`, `api/*.server.ts` (run `pnpm api:routes` after adding one)                                                                               |
 | UI              | `ui/`, routes `app/routes/deadlock.tsx` and `app/routes/deadlock/` (`/deadlock` stats, `/deadlock/stack` members and editing)                                           |
 
+## In Rust
+
+`/deadlock/stack`, `/heroes`, `/heroes/$heroId`, `/items`, `/builds`, `/leaderboard`, `/patches` and `/match/$matchId`
+are drawn by the Rust server (`web-rs/crates/ui/src/pages/deadlock/`, presses in `browser/deadlock.rs`), from the same
+endpoints and with the React pages' classes, so `deadlock.css` styles both. A change to one of these pages or to the
+frame goes into both. The other pages, an admin's `/stack`, and a game-build list with no language named for a reader
+whose language has builds of its own are React's. A match page whose read fails is React's too, which says why. Numbers
+are written from a table the build takes from `Intl` (`scripts/web-rs/deadlock.ts`); `calc/deadlock.rs` holds its test.
+
 ## Rules the code depends on
 
 - **Stored vs live.** Only stack members' matches are stored. Any other account is read live and cached for 10 minutes

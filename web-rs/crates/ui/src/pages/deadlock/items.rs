@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Filters, Kit, Scope, asking, filter_bar, hero_select, kit, page, scope_line, search_number};
+use crate::i18n::use_t;
 use crate::address::Address;
 use crate::pages::{Answers, Drawn};
 
@@ -34,7 +35,7 @@ pub fn asks(address: &Address) -> Vec<String> {
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let kit = kit(answers, 2)?;
     let board: Board = answers.found(1)?;
-    let t = kit.t;
+    let t = use_t("deadlock");
     let hero = search_number(address, "hero");
     let base = hero.map(|hero| {
         let said = t.with(
@@ -61,7 +62,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
 
 /// `ItemTable`: the `cap` most picked, with every other row there and hidden until asked for.
 pub fn table(kit: &Kit, mut rows: Vec<Row>, base: f64, cap: usize) -> impl IntoView + use<> {
-    let (t, f) = (kit.t, &kit.f);
+    let (t, f) = (use_t("deadlock"), &kit.f);
     rows.sort_by(|a, b| b.pick_rate.total_cmp(&a.pick_rate));
     let count = rows.len();
     let slots = [

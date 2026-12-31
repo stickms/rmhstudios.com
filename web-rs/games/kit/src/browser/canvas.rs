@@ -29,6 +29,15 @@ impl Canvas {
         self.tape.as_ref().is_some_and(|tape| tape.spectrum(into))
     }
 
+    /// The same canvas with `scale` pixels for one of CSS, for one picture finer (or coarser) than the screen's: a
+    /// photo. The next picture the kit asks for has its own size again.
+    pub fn at(&self, scale: f64) -> Canvas {
+        let element = self.element.clone();
+        element.set_width((self.width * scale).round() as u32);
+        element.set_height((self.height * scale).round() as u32);
+        Canvas { element, width: self.width, height: self.height, scale, fresh: true, tape: None }
+    }
+
     /// To draw flat pictures: empty, and measured in CSS pixels.
     pub fn flat(&self) -> Option<CanvasRenderingContext2d> {
         let context: CanvasRenderingContext2d = self.element.get_context("2d").ok()??.dyn_into().ok()?;

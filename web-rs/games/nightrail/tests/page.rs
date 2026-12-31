@@ -288,8 +288,7 @@ fn keys_and_thumbs_drive_and_pause() {
     let photo = stage.game.photo.as_ref().unwrap();
     assert_eq!((photo.camera.fov, photo.look, photo.busy, stage.game.wants.photo), (100.0, 1, true, true));
     stage.key("Escape");
-    stage.press(&Msg::PhotoClose);
-    assert!(stage.html.contains("data-hud"));
+    assert!(stage.game.photo.is_none() && stage.html.contains("data-hud"));
 }
 
 #[test]

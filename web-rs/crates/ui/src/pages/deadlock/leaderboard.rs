@@ -6,6 +6,7 @@ use leptos::prelude::*;
 use serde::Deserialize;
 
 use super::{Kit, asking, chips, hero_select, kit, page, search_number};
+use crate::i18n::use_t;
 use crate::address::{Address, href};
 use crate::pages::{Answers, Drawn};
 
@@ -47,7 +48,7 @@ pub fn asks(address: &Address) -> Vec<String> {
 pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let kit = kit(answers, 2)?;
     let board: Board = answers.found(1)?;
-    let (t, f) = (kit.t, &kit.f);
+    let (t, f) = (use_t("deadlock"), &kit.f);
     let (region, hero) = (region(address), search_number(address, "hero"));
     let names = [
         t.s("region-na", "North America"),
@@ -95,7 +96,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
 }
 
 fn entries(kit: &Kit, address: &Address, entries: Vec<Entry>, region: &str, hero: Option<u32>) -> impl IntoView + use<> {
-    let (t, f) = (kit.t, &kit.f);
+    let (t, f) = (use_t("deadlock"), &kit.f);
     if entries.is_empty() {
         return view! {
             <div class="dl-panel dl-empty">
@@ -178,7 +179,7 @@ fn entries(kit: &Kit, address: &Address, entries: Vec<Entry>, region: &str, hero
 
 /// Players per rank over the last 30 days, a bar per rank, Initiate up.
 fn spread(kit: &Kit, shares: &[Share]) -> impl IntoView + use<> {
-    let (t, f) = (kit.t, &kit.f);
+    let (t, f) = (use_t("deadlock"), &kit.f);
     if shares.is_empty() {
         return None;
     }
