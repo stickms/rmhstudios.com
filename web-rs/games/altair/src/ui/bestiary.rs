@@ -72,10 +72,10 @@ fn counts(seen: Sighting, killed_key: &str, killed: &'static str) -> Html {
             }
         }
     };
-    let (met, felled) = (number(seen.encountered), number(seen.killed));
+    let felled = number(seen.killed);
     html! {
         div class="flex gap-4 text-xs" {
-            (line("Eye", "text-(--altair-text-muted)", t.with("stat-encountered", "{{count}} encountered", &[("count", &met)])))
+            (line("Eye", "text-(--altair-text-muted)", t.count("stat-encountered", "{{count}} encountered", "{{count}} encountered", seen.encountered as i64)))
             (line("Sword", "text-(--altair-success)", t.with(killed_key, killed, &[("count", &felled)])))
             (line("Skull", "text-(--altair-danger)", t.count("stat-deaths", "{{count}} death", "{{count}} deaths", seen.killed_by as i64)))
         }
@@ -302,7 +302,7 @@ impl Altair {
                             }
                             @if known && seen.killed > 0.0 {
                                 span class="text-xs text-(--altair-success)" {
-                                    (t.with("defeated-count", "{{count}} defeated", &[("count", &(seen.killed as i64))]))
+                                    (t.count("defeated-count", "{{count}} defeated", "{{count}} defeated", seen.killed as i64))
                                 }
                             }
                         }

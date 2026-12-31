@@ -61,7 +61,7 @@ const POSITION_HISTORY_DURATION: f64 = 4.0;
 /// `ceil(4.0 / 0.1)`.
 const POSITION_HISTORY_MAX: usize = 40;
 
-pub fn update_player(world: &mut GameWorld, class_id: Text, stats: PlayerStats, delta: f64, history_accum: &mut f64) {
+pub fn update_player(world: &mut GameWorld, _class_id: Text, stats: PlayerStats, delta: f64, history_accum: &mut f64) {
     let time = world.time;
     let (dx, dy) = get_movement_vector(&world.input_state);
     let player = &mut world.player;
@@ -115,8 +115,8 @@ pub fn update_player(world: &mut GameWorld, class_id: Text, stats: PlayerStats, 
 
 pub fn compute_effective_stats(
     class_id: Text,
-    level: f64,
-    weapons: &[WeaponState],
+    _level: f64,
+    _weapons: &[WeaponState],
     passives: &[PassiveState],
     meta_bonuses: &Rec,
 ) -> PlayerStats {

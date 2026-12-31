@@ -320,7 +320,10 @@ impl Game for Altair {
         };
         web::watch(cx);
         game.music();
-        cx.get(web::META_PATH, Msg::MetaLoaded);
+        // A visitor has nothing saved on the account, and is not asked for it.
+        if game.signed_in {
+            cx.get(web::META_PATH, Msg::MetaLoaded);
+        }
         game.check_unlocks(cx);
         game
     }
@@ -684,7 +687,9 @@ impl Altair {
         (self.chosen, self.lock_open, self.double_time_hint) = (None, None, false);
         // Signed out, offline or never won: 0, and the picker stays out of the way.
         self.heat_unlocked = 0.0;
-        cx.get("/api/altair/heat", Msg::HeatLoaded);
+        if self.signed_in {
+            cx.get("/api/altair/heat", Msg::HeatLoaded);
+        }
     }
 
     /// The screens `useEffect`s run on: the game over screen's sound.

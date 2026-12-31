@@ -252,7 +252,10 @@ mod browser {
                 }
             };
             player.set_volume(self.volume.clamp(0.0, 1.0));
-            let _ = player.play();
+            if let Ok(playing) = player.play() {
+                // A browser that will not play it says so here; the game goes on without music.
+                call(&playing, "catch", &[Closure::once_into_js(|_: JsValue| {})]);
+            }
         }
     }
 

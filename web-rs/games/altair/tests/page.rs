@@ -77,7 +77,7 @@ fn the_cover_is_what_the_menu_begins_with() {
 fn a_visitor_plays_and_looks_and_is_asked_for_an_account_only_for_co_op() {
     web::sent();
     let mut stage = Stage::<Altair>::new(Start::default());
-    assert!(stage.answer(META, 401, json!({ "error": "Unauthorized" })));
+    assert!(!stage.answer(META, 401, json!({ "error": "Unauthorized" })), "a visitor is not asked for a save");
     assert!(stage.html.contains("altair-corridor") && stage.html.contains("0 coins"));
 
     stage.press(&Msg::Multiplayer);

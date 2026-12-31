@@ -8,6 +8,7 @@ use std::f64::consts::PI;
 const PIO2: f64 = PI / 2.0;
 const TWO_PI: f64 = 2.0 * PI;
 const BIG: f64 = 100000.0;
+#[allow(clippy::approx_constant)]
 const INV_PIO2: f64 = 6.36619772367581382433e-1;
 const P1: f64 = 1.57079632673412561417;
 const P1T: f64 = 6.0771005065061922e-11;
@@ -25,6 +26,7 @@ const C5: f64 = 2.0875723212981748279e-9;
 const C6: f64 = -1.13596475577881948265e-11;
 const LN2_HI: f64 = 6.9314718036912381649e-1;
 const LN2_LO: f64 = 1.9082149292705877e-10;
+#[allow(clippy::approx_constant)] // The TypeScript's own digits.
 const LOG2E: f64 = 1.4426950408889634;
 
 /// `Math.round`: a half goes up, below zero too.

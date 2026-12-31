@@ -8,6 +8,7 @@ use super::session::{self, Claim, Encoded, FinishBody, Pending, Score, StartBody
 use super::sfx::Sfx;
 use super::store::Seen;
 use super::{Altair, C, Msg, Screen, navigate, web};
+#[cfg(target_arch = "wasm32")]
 use crate::engine::camera::update_camera;
 use crate::engine::data;
 use crate::engine::interpolation::RenderInterpolator;
@@ -31,6 +32,8 @@ pub struct Play {
     /// The id of a run the server issued, until it is handed in.
     server_run: Option<String>,
     interpolator: RenderInterpolator,
+    /// The camera's shake, which only a browser draws.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     cosmetic: Rng,
     accumulator: f64,
     last: Option<f64>,

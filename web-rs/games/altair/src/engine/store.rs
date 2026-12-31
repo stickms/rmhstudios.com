@@ -406,10 +406,10 @@ impl RunStore {
             }
             UpgradeChoice::Gold { .. } => None,
         };
-        if let Some(id) = id {
-            if !self.banished_ids.contains(&id) {
-                self.banished_ids.push(id);
-            }
+        if let Some(id) = id
+            && !self.banished_ids.contains(&id)
+        {
+            self.banished_ids.push(id);
         }
         self.banishes_remaining -= 1.0;
     }

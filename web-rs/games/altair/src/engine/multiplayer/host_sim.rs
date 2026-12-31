@@ -18,7 +18,7 @@ use super::types::{
 use crate::engine::boss_system::enforce_boss_dps_cap;
 use crate::engine::camera::create_camera;
 use crate::engine::collisions::{CollisionOptions, handle_collisions, process_enemy_deaths, tick_corpses};
-use crate::engine::data::{self, CLASSES};
+use crate::engine::data::CLASSES;
 use crate::engine::dmath::jround;
 use crate::engine::game_loop::{create_game_world, create_tile_generator};
 use crate::engine::input::create_input_state;

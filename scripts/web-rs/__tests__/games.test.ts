@@ -55,13 +55,14 @@ describe.each(games)('%s in Rust', (id) => {
 
   it('says what the English catalog says, under the same key', async () => {
     const { namespaces } = await features[`/features/${id}/feature.ts`]!();
-    const english = Object.assign(
-      {},
-      ...namespaces.map((ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as object),
-    ) as Record<string, string>;
+    // One key may be in several of a game's namespaces with other words, so any of them will do. `shared` comes with
+    // every game's page, and `errors` has the site's line for a refusal that says nothing.
+    const english = [...namespaces, 'shared', 'errors'].map(
+      (ns) => JSON.parse(read(ROOT, 'locales/en', `${ns}.json`)) as Record<string, string>,
+    );
     const all = calls(join(GAMES, id, 'src'));
     expect(all.length).toBeGreaterThan(10);
-    expect(all.filter(([key, text]) => english[key] !== text)).toEqual([]);
+    expect(all.filter(([key, text]) => !english.some((words) => words[key] === text))).toEqual([]);
   });
 
   it('includes the tables the TypeScript has (pnpm games:tables)', async () => {

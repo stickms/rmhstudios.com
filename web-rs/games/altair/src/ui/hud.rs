@@ -397,7 +397,7 @@ impl Altair {
                                     p class="text-xs text-(--altair-text-muted) mt-1 leading-tight" { (info.words) }
                                 }
                                 @if s.banishes_remaining > 0.0 && info.icon.is_some() {
-                                    @let words = t.with("banish-title", "Banish ({{count}} left)", &[("count", &(s.banishes_remaining as i64))]);
+                                    @let words = t.count("banish-title", "Banish ({{count}} left)", "Banish ({{count}} left)", s.banishes_remaining as i64);
                                     button type="button" data-do=(act(&Msg::Banish(i))) title=(words) aria-label=(words)
                                         class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-(--altair-danger) text-(--altair-hud-ink) flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity" {
                                         (icon("X", 12, ""))
@@ -418,7 +418,7 @@ impl Altair {
                             button type="button" data-do=(act(&Msg::Reroll))
                                 class="inline-flex items-center gap-2 px-4 py-2 rounded-(--altair-radius) bg-(--altair-surface) border border-(--altair-border) text-sm font-medium text-(--altair-text-muted) hover:text-(--altair-text) hover:bg-(--altair-surface-hover) transition-colors" {
                                 (icon("RotateCcw", 14, ""))
-                                (t.with("reroll", "Reroll ({{count}} left)", &[("count", &(s.rerolls_remaining as i64))]))
+                                (t.count("reroll", "Reroll ({{count}} left)", "Reroll ({{count}} left)", s.rerolls_remaining as i64))
                             }
                         }
                     }

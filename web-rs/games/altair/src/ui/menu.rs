@@ -206,7 +206,10 @@ impl Altair {
                     (button(Msg::Bestiary, 5, ghost, "Book", 16, t.s("bestiary", "Bestiary"), self.codex_badge()))
                     (button(Msg::Runs, 6, ghost, "History", 16, use_t("altair-runs").s("your-runs", "Your runs"), html! {}))
                     (button(Msg::PatchNotes, 7, ghost, "ScrollText", 16, t.s("patch-notes", "Patch Notes"), html! {}))
-                    (button(Msg::Quit, 8, ghost, "LogOut", 16, t.s("quit", "Quit"), html! {}))
+                    a href="/games" data-focused=[(self.focus == 8).then_some("true")] class=(ghost) {
+                        (icon("LogOut", 16, ""))
+                        (t.s("quit", "Quit"))
+                    }
                 }
                 div class="mt-8 text-center altair-label" {
                     p { (t.with("runs-played", "Runs played: {{totalRuns}}", &[("totalRuns", &runs)])) }
