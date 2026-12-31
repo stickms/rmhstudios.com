@@ -6,20 +6,22 @@ use std::collections::HashMap;
 use http::{Method, header};
 use serde::Serialize;
 
-use super::admin::log_action;
+use super::admin::{log_action, record_action};
 use crate::db::Sql;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Query, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, DAY, Json};
 use crate::limit::{READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::reply::Reply;
-use crate::valid::{boolean, object};
+use crate::valid::{No, boolean, object, one_of, text};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::DELETE, "/api/admin/blog", delete_log).limit(WRITE.by_member()),
         endpoint(Method::PATCH, "/api/admin/context-notes/$id", hide_note).limit(WRITE),
         endpoint(Method::GET, "/api/admin/daily-puzzles", puzzles).limit(READ),
+        endpoint(Method::POST, "/api/admin/daily-puzzles/review", review).limit(WRITE),
         endpoint(Method::GET, "/api/admin/deepseek/history", deepseek).limit(READ),
         endpoint(Method::GET, "/api/admin/economy", economy),
         endpoint(Method::GET, "/api/admin/email/ai/design", designers),
@@ -156,8 +158,7 @@ struct Mode(&'static str);
 
 impl Input for Mode {
     fn read(given: Given<'_>) -> Result<Self, Invalid> {
-        let modes = &["alibi", "spectrum", "outcast", "chainlink", "impostor"];
-        given.query.one_of("mode", modes)?.map(Mode).ok_or(Invalid::Query)
+        given.query.one_of("mode", MODES)?.map(Mode).ok_or(Invalid::Query)
     }
 }
 
@@ -445,6 +446,106 @@ async fn puzzles(ctx: Ctx, Mode(mode): Mode) -> Result<Reply, Fail> {
         })
         .collect();
     Reply::json(&Puzzles { mode, today, days })
+}
+
+const MODES: &[&str] = &["alibi", "spectrum", "outcast", "chainlink", "impostor"];
+
+struct Outcome {
+    mode: &'static str,
+    day: String,
+    fault: bool,
+    note: Option<String>,
+}
+
+impl Input for Outcome {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let day = fields.must("dateKey", text(10..=10))?;
+        let shaped =
+            day.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() });
+        if !shaped {
+            return Err(No.into());
+        }
+        Ok(Outcome {
+            mode: fields.must("gameMode", one_of(MODES))?,
+            day: day.to_owned(),
+            fault: fields.must("outcome", one_of(&["fault", "stands"]))? == "fault",
+            note: fields.maybe("note", text(0..=300))?.map(str::to_owned),
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct Reviewed {
+    ok: bool,
+    reviewed: usize,
+}
+
+/// `reviewReports`: each open report of the day is claimed once, and only the claimed reporters are told.
+async fn review(ctx: Ctx, Outcome { mode, day, fault, note }: Outcome) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    // A real day, from thirteen before New York's today up to it. The text sorts as the days do.
+    let sql = r#"select to_char(t.today, 'YYYY-MM-DD'), to_char(t.today - 13, 'YYYY-MM-DD')
+        from (select ($1::timestamp at time zone 'UTC' at time zone 'America/New_York')::date as today) t"#;
+    let row = ctx.db.one("dailyPuzzle.window", sql, &[&At::now()]).await?.ok_or_else(|| Fail::broke("no day"))?;
+    let (today, oldest): (String, String) = (row.try_get(0)?, row.try_get(1)?);
+    let real = At::parse(&day).is_some_and(|at| at.to_string().starts_with(day.as_str()));
+    if !real || day > today || day < oldest {
+        return Ok(Reply::code(400, "INVALID_INPUT", "Check the form and try again"));
+    }
+    let note = note.as_deref().map(js::trim).filter(|note| !note.is_empty()).map(str::to_owned);
+    let outcome = if fault { "fault" } else { "stands" };
+    let mode_asked = mode.to_owned();
+
+    let tx = ctx.db.begin().await?;
+    let key = format!("daily-puzzle-report:{mode}:{day}");
+    tx.all("advisory.lock", "select pg_advisory_xact_lock(hashtext($1))", &[&key]).await?;
+    let sql = r#"select id, "userId" from daily_puzzle_report where "gameMode"::text = $1 and "dateKey" = $2
+        and "reviewedAt" is null order by "createdAt", id limit 500"#;
+    let open = tx.all("dailyPuzzleReport.open", sql, &[&mode_asked, &day]).await?;
+    let reviewed_at = At::now();
+    let mut won: Vec<(String, String)> = Vec::new();
+    for row in &open {
+        let id: String = row.try_get(0)?;
+        let sql = r#"update daily_puzzle_report set "reviewedAt" = $2, "reviewOutcome" = $3, "reviewNote" = $4,
+            "updatedAt" = $5 where id = $1 and "reviewedAt" is null returning id"#;
+        let args: [&dyn crate::db::Arg; 5] = [&id, &reviewed_at, &outcome, &note, &At::now()];
+        if !tx.all("dailyPuzzleReport.claim", sql, &args).await?.is_empty() {
+            won.push((id, row.try_get(1)?));
+        }
+    }
+    if !won.is_empty() {
+        let target = format!("{mode}:{day}");
+        let detail = format!("{mode} {day}: {outcome}, {} reports", won.len());
+        record_action(&tx, &me, "daily-puzzle-report-review", "daily_puzzle", &target, Some(&detail)).await?;
+    }
+    tx.commit().await?;
+
+    let verdict = if fault {
+        "You were right: the puzzle had a fault. Thank you."
+    } else {
+        "We checked the puzzle and its answer stands."
+    };
+    let said = note.as_ref().map(|note| format!(" {note}")).unwrap_or_default();
+    let fallback = format!("Your report on the {mode} puzzle for {day}: {verdict}{said}");
+    let link = format!("/daily/{mode}");
+    for (id, user) in &won {
+        let params = vec![
+            ("mode", mode.into()),
+            ("dateKey", day.as_str().into()),
+            ("outcome", outcome.into()),
+            ("note", note.as_deref().unwrap_or("").into()),
+        ];
+        let notice = Notice {
+            entity: Some(("puzzle_report", id)),
+            preview: Preview::Said { text: &fallback, key: "puzzle-report-reviewed", params },
+            link: Some(&link),
+            ..Notice::new(user, Type::System)
+        };
+        notify::create(&ctx.app, &notice).await;
+    }
+    Reply::json(&Reviewed { ok: true, reviewed: won.len() })
 }
 
 // --- the DeepSeek balance as it was recorded -----------------------------------------------------------------------

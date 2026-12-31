@@ -15,6 +15,7 @@ use crate::fail::Fail;
 use crate::id;
 use crate::js::{self, At, Json as Any};
 use crate::limit::{READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::reply::{Json, Reply};
 use crate::valid::{No, object, one_of, trimmed};
@@ -34,6 +35,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         endpoint(Method::POST, "/api/admin/link-rules", add_link_rule).for_whom(Who::Admin).limit(WRITE),
         endpoint(Method::DELETE, "/api/admin/link-rules", remove_link_rule).for_whom(Who::Admin).limit(WRITE),
         endpoint(Method::GET, "/api/admin/emoji-packs", emoji_packs).for_whom(Who::Admin),
+        endpoint(Method::POST, "/api/admin/emoji-packs/$id", decide_pack).for_whom(Who::Admin).limit(WRITE.by_member()),
         endpoint(Method::GET, "/api/admin/reports/claims", claims).for_whom(Who::Admin).limit(READ),
         endpoint(Method::POST, "/api/admin/qotd", add_prompt).for_whom(Who::Admin).limit(WRITE),
         endpoint(Method::DELETE, "/api/admin/qotd/$id", remove_prompt).for_whom(Who::Admin).limit(WRITE),
@@ -752,4 +754,88 @@ async fn remove_prompt(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     }
     ctx.cache.drop_prefix("qotd:").await;
     Reply::json(&Done { ok: true })
+}
+
+struct PackDecision {
+    approve: bool,
+    reason: Option<String>,
+    version: Option<At>,
+}
+
+impl Input for PackDecision {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = crate::valid::object(given.body)?;
+        let approve = fields.must("action", crate::valid::one_of(&["approve", "remove"]))? == "approve";
+        let reason = fields.maybe("reason", crate::valid::trimmed(0..=500))?.map(str::to_owned);
+        let version = fields.maybe("version", |value| {
+            let text = value.as_str().filter(|text| super::saves::is_datetime(text));
+            text.and_then(At::parse).ok_or(crate::valid::No)
+        })?;
+        Ok(PackDecision { approve, reason, version })
+    }
+}
+
+#[derive(serde::Serialize)]
+struct Passed {
+    ok: bool,
+    status: &'static str,
+}
+
+#[derive(serde::Serialize)]
+struct Passed409 {
+    error: &'static str,
+    status: String,
+}
+
+/// `moderatePack`: a compare-and-set, so a decision that lost a race changes nothing.
+async fn decide_pack(ctx: Ctx, PackDecision { approve, reason, version }: PackDecision) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    let named = ctx.param("id").to_owned();
+    let sql = r#"select id, slug, name, "ownerId", status::text from emoji_pack where id = $1 or slug = $1 limit 1"#;
+    let Some(pack) = ctx.db.one("emojiPack.byIdOrSlug", sql, &[&named]).await? else {
+        return Ok(Reply::error(404, "Pack not found."));
+    };
+    let (id, slug, name, owner): (String, String, String, String) =
+        (pack.try_get(0)?, pack.try_get(1)?, pack.try_get(2)?, pack.try_get(3)?);
+    let next = if approve { "APPROVED" } else { "REMOVED" };
+    let mut sql = crate::db::Sql::new(r#"update emoji_pack set "updatedAt" = "#);
+    let now = sql.arg(At::now());
+    let which = sql.arg(id.clone());
+    let state = if approve { r#"status = 'PENDING' and "itemCount" > 0"# } else { "status in ('PENDING', 'APPROVED')" };
+    sql.push(&format!("{now}, status = '{next}' where id = {which} and {state}"));
+    if let Some(version) = version {
+        let version = sql.arg(version);
+        sql.push(&format!(r#" and "updatedAt" = {version}"#));
+    }
+    sql.push(" returning id");
+    if sql.all(&ctx.db, "emojiPack.moderate").await?.is_empty() {
+        let sql = "select status::text from emoji_pack where id = $1";
+        let current = ctx.db.one("emojiPack.status", sql, &[&id]).await?;
+        let status = match current {
+            Some(row) => row.try_get(0)?,
+            None => pack.try_get(4)?,
+        };
+        let error = "This pack was already decided or changed since it was loaded.";
+        return Ok(Reply::json(&Passed409 { error, status })?.status(http::StatusCode::CONFLICT));
+    }
+    let note = reason.filter(|reason| !reason.is_empty());
+    let detail = note.as_ref().map_or_else(|| slug.clone(), |note| format!("{slug}: {note}"));
+    let action = if approve { "emoji-pack.approve" } else { "emoji-pack.remove" };
+    log_action(&ctx, &me, action, "emoji-pack", &id, Some(&detail)).await;
+    let preview = match (approve, &note) {
+        (true, _) => Preview::key("emoji-pack-approved", vec![("pack", name.into())]),
+        (false, Some(note)) => {
+            Preview::key("emoji-pack-removed-note", vec![("pack", name.into()), ("note", note.as_str().into())])
+        }
+        (false, None) => Preview::key("emoji-pack-removed", vec![("pack", name.into())]),
+    };
+    let notice = Notice {
+        entity: Some(("emoji-pack", &id)),
+        preview,
+        link: Some("/emoji-packs"),
+        ..Notice::new(&owner, Type::System)
+    };
+    notify::create(&ctx.app, &notice).await;
+    Reply::json(&Passed { ok: true, status: next })
 }

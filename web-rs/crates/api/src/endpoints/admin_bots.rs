@@ -1,6 +1,6 @@
 //! The desk's bots and developers' keys: the bot worker's settings (`lib/rmhark-ai/bot-settings.server.ts`), the
 //! trader bots (`lib/exchange-bots/admin.server.ts`) and the ranked list of API keys (`lib/admin/api-keys.server.ts`).
-//! Suspending a key tells its owner, and stays Node's.
+//! A suspension and its lifting are told to the key's owner.
 
 use std::collections::HashMap;
 
@@ -8,18 +8,20 @@ use http::Method;
 use serde::Serialize;
 use tokio_postgres::Row;
 
-use super::admin::log_action;
+use super::admin::{log_action, record_action};
 use crate::db::Sql;
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
 use crate::fail::Fail;
 use crate::js::{self, At, DAY};
 use crate::limit::{READ, WRITE};
+use crate::notify::{self, Notice, Preview, Type};
 use crate::reply::Reply;
-use crate::valid::{No, boolean, integer, object};
+use crate::valid::{No, boolean, integer, object, trimmed};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
         endpoint(Method::GET, "/api/admin/api-keys", keys).limit(READ),
+        endpoint(Method::PATCH, "/api/admin/api-keys/$id", change_key).limit(WRITE),
         endpoint(Method::GET, "/api/admin/bots", bots).limit(READ),
         endpoint(Method::PUT, "/api/admin/bots", save_bots).limit(WRITE),
         endpoint(Method::GET, "/api/admin/bots/traders", traders).limit(READ),
@@ -312,6 +314,118 @@ fn add(to: &mut Usage, one: Usage) {
     to.server_errors += one.server_errors;
 }
 
+struct Change {
+    /// Some(None) lifts.
+    suspend: Option<Option<String>>,
+    cap: Option<Option<i32>>,
+}
+
+impl Input for Change {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        let suspend = fields.nullable("suspend", |value| object(value)?.must("reason", trimmed(10..=500)))?;
+        let cap = fields.nullable("adminRateLimitPerMinute", integer(1..=600))?;
+        if suspend.is_none() && cap.is_none() {
+            return Err(Invalid::Body);
+        }
+        Ok(Change {
+            suspend: suspend.map(|reason| reason.map(str::to_owned)),
+            cap: cap.map(|cap| cap.map(|cap| cap as i32)),
+        })
+    }
+}
+
+/// The days of the window, newest first, dashed and compact.
+fn window() -> (Vec<String>, Vec<String>) {
+    let now = At::now();
+    let mut dashed = Vec::new();
+    for i in 0..7 {
+        let (y, m, d) = now.plus(-i * DAY).date();
+        dashed.push(format!("{y:04}-{m:02}-{d:02}"));
+    }
+    let compact = dashed.iter().map(|day| day.replace('-', "")).collect();
+    (compact, dashed)
+}
+
+#[derive(Serialize)]
+struct Changed {
+    key: Key,
+}
+
+/// `changeApiKey`: a suspension and a lift are compare-and-set, so two admins cannot both win.
+async fn change_key(ctx: Ctx, Change { suspend, cap }: Change) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    // The deletion hold's own text, which restoring a cancelled deletion would lift.
+    if let Some(Some(reason)) = &suspend
+        && reason.to_lowercase() == "account deletion requested"
+    {
+        return Ok(Reply::code(400, "API_KEY_REASON_RESERVED", "That reason is reserved; write another one"));
+    }
+    let id = ctx.param("id").to_owned();
+    let gone = || Ok(Reply::error(404, "Key not found"));
+
+    let tx = ctx.db.begin().await?;
+    let sql = r#"select "userId", name, prefix, "lastFour", "revokedAt", "adminRateLimitPerMinute"
+        from developer_api_key where id = $1"#;
+    let Some(row) = tx.one("developerApiKey.byId", sql, &[&id]).await? else { return gone() };
+    if row.try_get::<_, Option<At>>(4)?.is_some() {
+        return gone();
+    }
+    let (owner, name, prefix): (String, String, String) = (row.try_get(0)?, row.try_get(1)?, row.try_get(2)?);
+    let label = format!("{prefix}\u{2026}{}", row.try_get::<_, Option<String>>(3)?.unwrap_or_default());
+    let had: Option<i32> = row.try_get(5)?;
+    let mut owed = None;
+    match &suspend {
+        Some(Some(reason)) => {
+            let sql = r#"update developer_api_key set "suspendedAt" = $2, "suspendReason" = $3
+                where id = $1 and "revokedAt" is null and "suspendedAt" is null returning id"#;
+            if tx.all("developerApiKey.suspend", sql, &[&id, &At::now(), reason]).await?.is_empty() {
+                return Ok(Reply::error(409, "This key is already suspended."));
+            }
+            let detail = format!("{label}: {reason}");
+            record_action(&tx, &me, "api_key.suspend", "developer_api_key", &id, Some(&detail)).await?;
+            let params = vec![("name", name.as_str().into()), ("reason", reason.as_str().into())];
+            owed = Some(("api-key-suspended", params));
+        }
+        Some(None) => {
+            let sql = r#"update developer_api_key set "suspendedAt" = null, "suspendReason" = null
+                where id = $1 and "suspendedAt" is not null returning id"#;
+            if tx.all("developerApiKey.lift", sql, &[&id]).await?.is_empty() {
+                return Ok(Reply::error(409, "This key is not suspended."));
+            }
+            record_action(&tx, &me, "api_key.lift_suspension", "developer_api_key", &id, Some(&label)).await?;
+            owed = Some(("api-key-restored", vec![("name", name.as_str().into())]));
+        }
+        None => {}
+    }
+    if let Some(cap) = cap
+        && cap != had
+    {
+        let sql = r#"update developer_api_key set "adminRateLimitPerMinute" = $2 where id = $1"#;
+        tx.all("developerApiKey.cap", sql, &[&id, &cap]).await?;
+        let said = |cap: Option<i32>| cap.map_or_else(|| "none".to_owned(), |cap| cap.to_string());
+        let detail = format!("{label}: {} -> {} a minute", said(had), said(cap));
+        record_action(&tx, &me, "api_key.set_cap", "developer_api_key", &id, Some(&detail)).await?;
+    }
+    tx.commit().await?;
+
+    if let Some((entity, params)) = owed {
+        let notice = Notice {
+            entity: Some((entity, &id)),
+            preview: Preview::key(entity, params),
+            link: Some("/developer"),
+            ..Notice::new(&owner, Type::System)
+        };
+        notify::create(&ctx.app, &notice).await;
+    }
+    let (compact, dashed) = window();
+    match rows(&ctx, std::slice::from_ref(&id), &compact, &dashed).await?.pop() {
+        Some(key) => Reply::json(&Changed { key }),
+        None => gone(),
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Keys {
@@ -321,13 +435,7 @@ struct Keys {
 
 async fn keys(ctx: Ctx, filters: Filters) -> Result<Reply, Fail> {
     let Some(from) = cursor(filters.cursor.as_deref()) else { return Ok(Reply::error(400, "Invalid cursor")) };
-    let now = At::now();
-    let mut dashed = Vec::new();
-    for i in 0..7 {
-        let (y, m, d) = now.plus(-i * DAY).date();
-        dashed.push(format!("{y:04}-{m:02}-{d:02}"));
-    }
-    let compact: Vec<String> = dashed.iter().map(|day| day.replace('-', "")).collect();
+    let (compact, dashed) = window();
     let (ids, next_cursor) = page(&ctx, &filters, &compact, from).await?;
     let mut keys = rows(&ctx, &ids, &compact, &dashed).await?;
     if filters.high {

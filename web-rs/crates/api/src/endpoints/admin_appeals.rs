@@ -1,20 +1,30 @@
-//! The queue of appeals against strikes (`lib/admin/api/admin.appeals.server.ts`), read. Deciding one notifies the
-//! member, and stays Node's.
+//! The queue of appeals against strikes (`lib/admin/api/admin.appeals.server.ts`), and deciding one
+//! (`admin.appeals.$id.server.ts`, `liftAutoBanIfNoLongerApplies`).
 
 use std::sync::Arc;
 
 use http::Method;
 use serde::Serialize;
 
+use super::admin::log_action;
 use crate::db::Sql;
-use crate::endpoint::{Ctx, Endpoint, Query, Who, endpoint};
+use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Query, Who, endpoint};
 use crate::fail::Fail;
-use crate::js::{self, At};
+use crate::js::{self, At, DAY};
+use crate::limit::WRITE;
+use crate::notify::{self, Notice, Preview, Type};
 use crate::people::{self, Person};
 use crate::reply::Reply;
+use crate::valid::{object, one_of, trimmed};
 
 pub fn endpoints() -> Vec<Endpoint> {
-    vec![endpoint(Method::GET, "/api/admin/appeals", appeals).for_whom(Who::Admin)]
+    vec![
+        endpoint(Method::GET, "/api/admin/appeals", appeals).for_whom(Who::Admin),
+        endpoint(Method::POST, "/api/admin/appeals/$id", decide)
+            .for_whom(Who::Admin)
+            .limit(WRITE.by_member())
+            .empty_body(),
+    ]
 }
 
 const VIEWS: [&str; 3] = ["PENDING", "UPHELD", "OVERTURNED"];
@@ -122,4 +132,101 @@ async fn appeals(ctx: Ctx, query: Query) -> Result<Reply, Fail> {
     }
     let next_cursor = items.last().filter(|_| rows.len() > limit).map(|last| last.id.clone());
     Reply::json(&Page { items, counts: Counts(counts), next_cursor })
+}
+
+struct Decision {
+    overturn: bool,
+    note: Option<String>,
+}
+
+impl Input for Decision {
+    const BODY: bool = true;
+    fn read(given: Given<'_>) -> Result<Self, Invalid> {
+        let fields = object(given.body)?;
+        Ok(Decision {
+            overturn: fields.must("action", one_of(&["uphold", "overturn"]))? == "overturn",
+            note: fields.maybe("note", trimmed(0..=1000))?.map(str::to_owned),
+        })
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Decided {
+    success: bool,
+    appeal_status: &'static str,
+    ban_lifted: bool,
+}
+
+/// Only the ban that three strikes made, and only while fewer count.
+async fn lift_auto_ban(ctx: &Ctx, user: &str) -> Result<bool, Fail> {
+    let user = user.to_owned();
+    let now = At::now();
+    let sql = r#"select count(*) from user_strike where "userId" = $1 and "appealStatus"::text <> 'OVERTURNED'
+        and ("expiresAt" is null or "expiresAt" > $2)"#;
+    let row = ctx.db.one("userStrike.active", sql, &[&user, &now]).await?;
+    if row.ok_or_else(|| Fail::broke("no count"))?.try_get::<_, i64>(0)? >= 3 {
+        return Ok(false);
+    }
+    let sql = r#"update "user" set "bannedUntil" = null, "banReason" = null, "updatedAt" = $2 where id = $1
+        and "banReason" = 'Reached 3 strikes' and "bannedUntil" > $2 returning id"#;
+    if ctx.db.all("user.liftAutoBan", sql, &[&user, &now]).await?.is_empty() {
+        return Ok(false);
+    }
+    // `dropLearnerBoardCaches`: the music boards of today and yesterday, and their own friends list.
+    for at in [now, now.plus(-DAY)] {
+        let (y, m, d) = at.date();
+        let key = format!("rmhmusic:board:{y:04}-{m:02}-{d:02}");
+        if let Some(redis) = ctx.redis.as_ref() {
+            redis.incr_by(&format!("{key}:gen"), 1, std::time::Duration::from_millis(3 * DAY as u64)).await;
+        }
+        ctx.cache.drop_key(&key).await;
+    }
+    ctx.cache.drop_key(&format!("rmhmusic:friends:{user}")).await;
+    Ok(true)
+}
+
+async fn decide(ctx: Ctx, Decision { overturn, note }: Decision) -> Result<Reply, Fail> {
+    let me = ctx.me()?.id.clone();
+    let strike = ctx.param("id").to_owned();
+    let sql = r#"select "userId", "appealStatus"::text from user_strike where id = $1"#;
+    let Some(row) = ctx.db.one("userStrike.byId", sql, &[&strike]).await? else {
+        return Ok(Reply::error(404, "Appeal not found"));
+    };
+    let decided = || Ok(Reply::error(409, "This appeal was already decided."));
+    if row.try_get::<_, &str>(1)? != "PENDING" {
+        return decided();
+    }
+    let user: String = row.try_get(0)?;
+    let decision = if overturn { "OVERTURNED" } else { "UPHELD" };
+    let kept = note.as_deref().filter(|note| !note.is_empty()).map(str::to_owned);
+    let mut sql = Sql::new(r#"update user_strike set "appealStatus" = "#);
+    let status = sql.arg(decision);
+    let kept = sql.arg(kept);
+    let admin = sql.arg(me.clone());
+    let at = sql.arg(At::now());
+    let id = sql.arg(strike.clone());
+    sql.push(&format!(
+        r#"{status}::text::"AppealStatus", "appealNote" = {kept}, "appealAdminId" = {admin}, "decidedAt" = {at}
+        where id = {id} and "appealStatus" = 'PENDING' returning id"#
+    ));
+    if sql.all(&ctx.db, "userStrike.decide").await?.is_empty() {
+        return decided();
+    }
+    let ban_lifted = overturn && lift_auto_ban(&ctx, &user).await?;
+    let detail = if ban_lifted {
+        Some(js::trim(&format!("{} (auto-ban lifted)", note.as_deref().unwrap_or(""))).to_owned())
+    } else {
+        note
+    };
+    let action = if overturn { "appeal.overturn" } else { "appeal.uphold" };
+    log_action(&ctx, &me, action, "strike", &strike, detail.as_deref()).await;
+    let key = if overturn { "appeal-accepted" } else { "appeal-upheld" };
+    let notice = Notice {
+        entity: Some(("strike", &strike)),
+        preview: Preview::key(key, Vec::new()),
+        ..Notice::new(&user, Type::System)
+    };
+    notify::create(&ctx.app, &notice).await;
+    Reply::json(&Decided { success: true, appeal_status: decision, ban_lifted })
 }
