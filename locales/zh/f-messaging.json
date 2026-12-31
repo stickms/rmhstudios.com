@@ -20,6 +20,7 @@
   "cmd-checklist": "发布一个任何人都能勾选的清单",
   "cmd-flip": "抛硬币",
   "cmd-gif": "搜索 GIF",
+  "cmd-gm": "请 AI 游戏主持人叙述接下来发生的事",
   "cmd-poll": "发起投票（2 到 6 个选项）",
   "cmd-remind": "稍后提醒自己，例如 /remind 2h 回电",
   "cmd-roll": "为所有人掷骰子，例如 /roll 2d6",

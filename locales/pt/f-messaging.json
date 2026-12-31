@@ -20,6 +20,7 @@
   "cmd-checklist": "Publicar uma lista de verificação que qualquer um pode marcar",
   "cmd-flip": "Jogar uma moeda",
   "cmd-gif": "Pesquisar um GIF",
+  "cmd-gm": "Peça ao Mestre de Jogo de IA para narrar o que acontece a seguir",
   "cmd-poll": "Iniciar uma enquete (2 a 6 opções)",
   "cmd-remind": "Lembrar você mais tarde, ex.: /remind 2h ligar de volta",
   "cmd-roll": "Rolar dados para todos, ex.: /roll 2d6",

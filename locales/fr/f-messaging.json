@@ -20,6 +20,7 @@
   "cmd-checklist": "Publier une liste de contrôle que chacun peut cocher",
   "cmd-flip": "Lancer une pièce",
   "cmd-gif": "Rechercher un GIF",
+  "cmd-gm": "Demander au Maître de jeu IA de raconter ce qui se passe ensuite",
   "cmd-poll": "Lancer un sondage (2 à 6 options)",
   "cmd-remind": "Se rappeler plus tard, par ex. /remind 2h rappeler",
   "cmd-roll": "Lancer des dés pour tout le monde, par ex. /roll 2d6",

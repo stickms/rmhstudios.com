@@ -68,6 +68,8 @@
   "store-site-preferences": "Preferencias del sitio",
   "store-site-preferences-hint": "Tema, idioma, ajustes de texto y consejos que descartaste",
   "store-studio": "Proyectos y muestras de Studio",
+  "store-study-outbox": "Respuestas de tarjetas sin enviar",
+  "store-study-outbox-hint": "Calificaciones dadas mientras se perdió la conexión, guardadas hasta que se guarden",
   "store-tf2-hud-drafts": "Borradores de HUD",
   "store-toolbox": "Caja de herramientas",
   "store-toolbox-hint": "Herramientas fijadas, y los ajustes de las herramientas de archivos y los últimos formatos elegidos",

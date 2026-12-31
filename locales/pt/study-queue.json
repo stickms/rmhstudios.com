@@ -1,4 +1,5 @@
 {
+  "answer-undone": "Resposta desfeita",
   "back-to-decks": "Voltar aos baralhos",
   "deck-due_many": "· {{count}} pendentes",
   "deck-due_one": "· {{count}} pendente",
@@ -22,6 +23,7 @@
   "grade-hard": "Difícil",
   "keep-going": "Continuar",
   "leech-edit": "Editar",
+  "leech-line-named": "Deixado de lado após {{count}} erros: {{card}}",
   "leech-line_many": "Deixado de lado: você errou este cartão {{count}} vezes. Edite-o ou reative-o no baralho.",
   "leech-line_one": "Deixado de lado: você errou este cartão {{count}} vez. Edite-o ou reative-o no baralho.",
   "leech-line_other": "Deixado de lado: você errou este cartão {{count}} vezes. Edite-o ou reative-o no baralho.",
@@ -37,6 +39,7 @@
   "review-all-due_one": "Revisar tudo · {{count}} pendente",
   "review-all-due_other": "Revisar tudo · {{count}} pendentes",
   "show-answer": "Mostrar resposta",
+  "sign-in-again": "Entre novamente para enviar suas respostas salvas.",
   "signed-out-title": "Entre para revisar seus cartões",
   "suspend": "Suspender",
   "suspend-card": "Suspender este cartão",
@@ -45,5 +48,8 @@
   "title": "Revisar tudo",
   "undo": "Desfazer",
   "unsuspend": "Reativar",
-  "unsuspended": "O cartão voltou para suas revisões"
+  "unsuspended": "O cartão voltou para suas revisões",
+  "waiting_many": "{{count}} respostas estão guardadas neste dispositivo e ainda não foram enviadas.",
+  "waiting_one": "{{count}} resposta está guardada neste dispositivo e ainda não foi enviada.",
+  "waiting_other": "{{count}} respostas estão guardadas neste dispositivo e ainda não foram enviadas."
 }

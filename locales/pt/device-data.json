@@ -68,6 +68,8 @@
   "store-site-preferences": "Preferências do site",
   "store-site-preferences-hint": "Tema, idioma, configurações de texto e dicas que você dispensou",
   "store-studio": "Projetos e amostras do Studio",
+  "store-study-outbox": "Respostas de flashcards não enviadas",
+  "store-study-outbox-hint": "Notas dadas enquanto a conexão foi perdida, mantidas até serem salvas",
   "store-tf2-hud-drafts": "Rascunhos de HUD",
   "store-toolbox": "Caixa de ferramentas",
   "store-toolbox-hint": "Ferramentas fixadas e as configurações das ferramentas de arquivo e os últimos formatos escolhidos",

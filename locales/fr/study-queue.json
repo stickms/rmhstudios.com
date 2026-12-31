@@ -1,4 +1,5 @@
 {
+  "answer-undone": "Réponse retirée",
   "back-to-decks": "Retour aux paquets",
   "deck-due_many": "· {{count}} à réviser",
   "deck-due_one": "· {{count}} à réviser",
@@ -22,6 +23,7 @@
   "grade-hard": "Difficile",
   "keep-going": "Continuer",
   "leech-edit": "Modifier",
+  "leech-line-named": "Mis de côté après {{count}} échecs : {{card}}",
   "leech-line_many": "Mise de côté : vous avez raté cette carte {{count}} fois. Modifiez-la ou réactivez-la depuis le paquet.",
   "leech-line_one": "Mise de côté : vous avez raté cette carte {{count}} fois. Modifiez-la ou réactivez-la depuis le paquet.",
   "leech-line_other": "Mise de côté : vous avez raté cette carte {{count}} fois. Modifiez-la ou réactivez-la depuis le paquet.",
@@ -37,6 +39,7 @@
   "review-all-due_one": "Tout réviser · {{count}} à réviser",
   "review-all-due_other": "Tout réviser · {{count}} à réviser",
   "show-answer": "Afficher la réponse",
+  "sign-in-again": "Reconnectez-vous pour envoyer vos réponses enregistrées.",
   "signed-out-title": "Connectez-vous pour réviser vos cartes",
   "suspend": "Suspendre",
   "suspend-card": "Suspendre cette carte",
@@ -45,5 +48,8 @@
   "title": "Tout réviser",
   "undo": "Annuler",
   "unsuspend": "Réactiver",
-  "unsuspended": "La carte est de retour dans vos révisions"
+  "unsuspended": "La carte est de retour dans vos révisions",
+  "waiting_many": "{{count}} réponses sont conservées sur cet appareil et pas encore envoyées.",
+  "waiting_one": "{{count}} réponse est conservée sur cet appareil et pas encore envoyée.",
+  "waiting_other": "{{count}} réponses sont conservées sur cet appareil et pas encore envoyées."
 }

@@ -143,6 +143,7 @@
   "rebuy-coins_many": "Racheter ({{count}} pièces)",
   "rebuy-coins_one": "Racheter ({{count}} pièce)",
   "rebuy-coins_other": "Rachat ({{count}} pièces)",
+  "refresh-tables": "Actualiser",
   "result-blackjack": "BLACKJACK !",
   "result-blackjack-blackjack-controls": "Blackjack ! (3:2)",
   "result-lose": "PERDU",

@@ -68,6 +68,8 @@
   "store-site-preferences": "Site preferences",
   "store-site-preferences-hint": "Theme, language, text settings and tips you dismissed",
   "store-studio": "Studio projects and samples",
+  "store-study-outbox": "Unsent flashcard answers",
+  "store-study-outbox-hint": "Grades given while the connection was lost, kept until they are saved",
   "store-tf2-hud-drafts": "HUD drafts",
   "store-toolbox": "Toolbox",
   "store-toolbox-hint": "Pinned tools, and the file tools’ settings and last-chosen formats",

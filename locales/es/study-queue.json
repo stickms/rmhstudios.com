@@ -1,4 +1,5 @@
 {
+  "answer-undone": "Respuesta retirada",
   "back-to-decks": "Volver a mazos",
   "deck-due_many": "· {{count}} pendientes",
   "deck-due_one": "· {{count}} pendiente",
@@ -22,6 +23,7 @@
   "grade-hard": "Difícil",
   "keep-going": "Seguir",
   "leech-edit": "Editar",
+  "leech-line-named": "Apartada tras {{count}} fallos: {{card}}",
   "leech-line_many": "Apartada: has fallado esta tarjeta {{count}} veces. Edítala o reactívala desde el mazo.",
   "leech-line_one": "Apartada: has fallado esta tarjeta {{count}} vez. Edítala o reactívala desde el mazo.",
   "leech-line_other": "Apartada: has fallado esta tarjeta {{count}} veces. Edítala o reactívala desde el mazo.",
@@ -37,6 +39,7 @@
   "review-all-due_one": "Repasar todo · {{count}} pendiente",
   "review-all-due_other": "Repasar todo · {{count}} pendientes",
   "show-answer": "Mostrar respuesta",
+  "sign-in-again": "Vuelve a iniciar sesión para enviar tus respuestas guardadas.",
   "signed-out-title": "Inicia sesión para repasar tus tarjetas",
   "suspend": "Suspender",
   "suspend-card": "Suspender esta tarjeta",
@@ -45,5 +48,8 @@
   "title": "Repasar todo",
   "undo": "Deshacer",
   "unsuspend": "Reactivar",
-  "unsuspended": "La tarjeta vuelve a tus repasos"
+  "unsuspended": "La tarjeta vuelve a tus repasos",
+  "waiting_many": "{{count}} respuestas están guardadas en este dispositivo y aún no se han enviado.",
+  "waiting_one": "{{count}} respuesta está guardada en este dispositivo y aún no se ha enviado.",
+  "waiting_other": "{{count}} respuestas están guardadas en este dispositivo y aún no se han enviado."
 }

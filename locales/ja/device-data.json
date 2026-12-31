@@ -68,6 +68,8 @@
   "store-site-preferences": "サイト設定",
   "store-site-preferences-hint": "テーマ、言語、テキスト設定、閉じたヒント",
   "store-studio": "Studioプロジェクトとサンプル",
+  "store-study-outbox": "未送信のフラッシュカード回答",
+  "store-study-outbox-hint": "接続が切れている間に付けた評価。保存されるまで保持されます",
   "store-tf2-hud-drafts": "HUD下書き",
   "store-toolbox": "ツールボックス",
   "store-toolbox-hint": "ピン留めしたツール、ファイルツールの設定、最後に選択した形式",

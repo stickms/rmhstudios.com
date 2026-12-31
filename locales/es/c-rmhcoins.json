@@ -143,6 +143,7 @@
   "rebuy-coins_many": "Recomprar ({{count}} monedas)",
   "rebuy-coins_one": "Recomprar ({{count}} moneda)",
   "rebuy-coins_other": "Recomprar ({{count}} monedas)",
+  "refresh-tables": "Actualizar",
   "result-blackjack": "¡BLACKJACK!",
   "result-blackjack-blackjack-controls": "¡Blackjack! (3:2)",
   "result-lose": "PIERDES",

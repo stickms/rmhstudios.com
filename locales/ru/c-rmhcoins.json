@@ -146,6 +146,7 @@
   "rebuy-coins_many": "Перекупить ({{count}} монет)",
   "rebuy-coins_one": "Повторная покупка ({{count}} монета)",
   "rebuy-coins_other": "Докупка ({{count}} монет)",
+  "refresh-tables": "Обновить",
   "result-blackjack": "БЛЭКДЖЕК!",
   "result-blackjack-blackjack-controls": "Блэкджек! (3:2)",
   "result-lose": "ПРОИГРЫШ",

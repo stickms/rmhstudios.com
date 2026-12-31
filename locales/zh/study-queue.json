@@ -1,4 +1,5 @@
 {
+  "answer-undone": "已撤回回答",
   "back-to-decks": "回到卡组",
   "deck-due_other": "· {{count}} 张到期",
   "empty-title": "没有到期内容。明天再来。",
@@ -16,6 +17,7 @@
   "grade-hard": "困难",
   "keep-going": "继续",
   "leech-edit": "编辑",
+  "leech-line-named": "连续{{count}}次未答对，已搁置：{{card}}",
   "leech-line_other": "已搁置：你已错过此卡片 {{count}} 次。请编辑它，或从牌组中取消暂停。",
   "leeches-title_other": "顽固卡片：{{count}} 张卡片因多次错过而被搁置",
   "loading": "正在加载你的卡片…",
@@ -25,6 +27,7 @@
   "retry": "重试",
   "review-all-due_other": "复习全部 · {{count}} 张到期",
   "show-answer": "显示答案",
+  "sign-in-again": "请重新登录以发送已保存的回答。",
   "signed-out-title": "登录以复习你的卡片",
   "suspend": "暂停",
   "suspend-card": "暂停此卡片",
@@ -33,5 +36,6 @@
   "title": "复习全部",
   "undo": "撤销",
   "unsuspend": "取消暂停",
-  "unsuspended": "卡片已恢复复习"
+  "unsuspended": "卡片已恢复复习",
+  "waiting_other": "此设备上保存了{{count}}个回答，尚未发送。"
 }

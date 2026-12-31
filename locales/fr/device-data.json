@@ -68,6 +68,8 @@
   "store-site-preferences": "Préférences du site",
   "store-site-preferences-hint": "Thème, langue, paramètres de texte et astuces que vous avez ignorées",
   "store-studio": "Projets et échantillons Studio",
+  "store-study-outbox": "Réponses de cartes mémo non envoyées",
+  "store-study-outbox-hint": "Notes attribuées pendant la perte de connexion, conservées jusqu'à leur enregistrement",
   "store-tf2-hud-drafts": "Brouillons de HUD",
   "store-toolbox": "Boîte à outils",
   "store-toolbox-hint": "Outils épinglés, ainsi que les paramètres des outils de fichiers et les derniers formats choisis",

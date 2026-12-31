@@ -167,6 +167,7 @@
   "live-tabs-label": "Build details",
   "loading": "Loading…",
   "make-your-own": "Make your own",
+  "needs-script": "Signing in needs JavaScript.",
   "no-history": "No history yet.",
   "not-found-title": "Vibe not found",
   "notice-account-not-linked": "An RMH account already uses that email, but it was not connected automatically because the email is not confirmed on both sides. Sign in the way you did before, then connect it in Settings, Security.",

@@ -20,6 +20,7 @@
   "cmd-checklist": "Post a checklist anyone can tick",
   "cmd-flip": "Flip a coin",
   "cmd-gif": "Search for a GIF",
+  "cmd-gm": "Ask the AI Game Master to narrate what happens next",
   "cmd-poll": "Start a poll (2 to 6 options)",
   "cmd-remind": "Remind yourself later, e.g. /remind 2h call back",
   "cmd-roll": "Roll dice for everyone, e.g. /roll 2d6",

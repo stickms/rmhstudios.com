@@ -68,6 +68,8 @@
   "store-site-preferences": "تفضيلات الموقع",
   "store-site-preferences-hint": "المظهر واللغة وإعدادات النص والنصائح التي تجاهلتها",
   "store-studio": "مشاريع Studio وعيناتها",
+  "store-study-outbox": "إجابات البطاقات التعليمية غير المُرسلة",
+  "store-study-outbox-hint": "التقييمات التي أُعطيت أثناء انقطاع الاتصال، محفوظة إلى حين حفظها",
   "store-tf2-hud-drafts": "مسودات HUD",
   "store-toolbox": "صندوق الأدوات",
   "store-toolbox-hint": "الأدوات المثبتة، وإعدادات أدوات الملفات وآخر الصيغ المختارة",

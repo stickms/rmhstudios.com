@@ -68,6 +68,8 @@
   "store-site-preferences": "网站偏好设置",
   "store-site-preferences-hint": "主题、语言、文本设置以及你关闭的提示",
   "store-studio": "Studio 项目和样本",
+  "store-study-outbox": "未发送的闪卡答案",
+  "store-study-outbox-hint": "断网期间给出的评分，会保留到保存成功为止",
   "store-tf2-hud-drafts": "HUD 草稿",
   "store-toolbox": "工具箱",
   "store-toolbox-hint": "固定的工具，以及文件工具的设置和上次选择的格式",
