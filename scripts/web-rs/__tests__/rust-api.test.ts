@@ -20,6 +20,8 @@ import {
   DAILY_FEATURED_COUNT,
 } from "@/lib/shop/daily-shop";
 import { LOADOUT_MAX_PRESETS } from "@/lib/shop/loadouts";
+import { RIDE_CLASSES } from "@/lib/rideshare/classes";
+import { PAYOUT_RATES } from "@/lib/rideshare/geo";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const API = join(ROOT, "web-rs/crates/api/src");
@@ -145,6 +147,23 @@ describe("the API in Rust", () => {
     expect(list("endpoints/creator.rs", "PERKS")).toEqual(
       [...perks.matchAll(/'([^']*)'/g)].map((match) => match[1]),
     );
+  });
+
+  it("takes the same cars and splits a fare as the site does", () => {
+    expect(list("endpoints/rideshare.rs", "RIDE_CLASSES")).toEqual(
+      RIDE_CLASSES.map((one) => one.id),
+    );
+    const rideshare = rust("endpoints/rideshare.rs");
+    expect(rideshare).toContain(
+      `const SERVICE_FEE_RATE: f64 = ${PAYOUT_RATES.serviceFeeRate};`,
+    );
+    expect(rideshare).toContain(
+      `const INSURANCE_RATE: f64 = ${PAYOUT_RATES.insuranceRate};`,
+    );
+    expect(rideshare).toContain(
+      `const INSURANCE_MIN_CENTS: f64 = ${PAYOUT_RATES.insuranceMinCents}.0;`,
+    );
+    expect(rideshare).toContain("You can save up to 12 places.");
   });
 
   it("asks the database for no table or cache key by a name that is not there", () => {

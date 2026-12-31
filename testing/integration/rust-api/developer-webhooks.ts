@@ -1,7 +1,7 @@
 /** Webhooks as a key and as the console register, change and remove them. */
 import type { Case, World } from "./cases";
 import { insert } from "./insert";
-import { forgetSpent, presented } from "./developer-read";
+import { forgetSpent, keyOf, presented } from "./developer-read";
 
 const iso = (day: number) =>
   `2026-12-${String(day).padStart(2, "0")}T12:00:00.000`;
@@ -64,7 +64,8 @@ const before = async (world: World) => {
   await putHooks(world);
 };
 const keyed = {
-  headers: presented,
+  headers: keyOf,
+  presented,
   readers: ["member" as const],
   before,
   rows,
@@ -114,11 +115,19 @@ export function webhookCases(): Case[] {
       ...keyed,
     },
     { endpoint: "GET /api/v1/webhooks/$id", paths, ...keyed },
+    // Every key with a few changes, then one key with every change: all of both is past a test's thirty seconds.
+    {
+      endpoint: "PATCH /api/v1/webhooks/$id",
+      paths,
+      bodies: [{ description: "" }, { enabled: false }, null],
+      ...keyed,
+    },
     {
       endpoint: "PATCH /api/v1/webhooks/$id",
       paths,
       bodies: CHANGES,
       ...keyed,
+      headers: (world) => [{ authorization: `Bearer ${keyOf(world, "full")}` }],
     },
     { endpoint: "DELETE /api/v1/webhooks/$id", paths, ...keyed },
     {
