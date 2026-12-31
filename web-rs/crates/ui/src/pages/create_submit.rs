@@ -5,7 +5,7 @@
 use leptos::prelude::*;
 use serde::Deserialize;
 
-use super::office::{button, door, frame, signed_in};
+use super::office::{door, frame, signed_in};
 use super::{Answers, Drawn, Head, Said, drawn};
 use crate::address::{Address, segment};
 use crate::calc::html::esc;
@@ -13,6 +13,7 @@ use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early};
 use crate::link::localized;
+use crate::ui::astray::{Kind, astray};
 use crate::ui::button::{Size, Variant};
 
 const TECHNOLOGIES: [&str; 23] = [
@@ -543,19 +544,9 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
         Some(_) => ("/create/builds/manage", t.s("back-to-my-builds", "Back to My Builds")),
         None => ("/create/builds", t.s("back-to-builds", "Back to Builds")),
     };
-    let refused = |said: &'static str| {
-        view! {
-            <section class="of-door">
-                <h2>{t.s("error-loading-build", "Error Loading Build")}</h2>
-                <p>{said}</p>
-                {button(
-                    localized("/create/builds/manage"),
-                    Variant::Primary,
-                    t.s("back-to-my-builds", "Back to My Builds"),
-                )}
-            </section>
-        }
-        .into_any()
+    let refused = |kind: Kind, title: &'static str, said: &'static str| {
+        let back = (localized("/create/builds/manage"), t.s("back-to-my-builds", "Back to My Builds").to_owned());
+        astray(kind, title, said, Some(back))
     };
     let mut status = 200;
     let body = if !signed_in() {
@@ -571,11 +562,14 @@ pub(super) fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
                 Said::Found(build) if build.is_owner => script(categories.categories, build, true, for_game),
                 Said::Found(_) => {
                     status = 403;
-                    refused(use_t("c-user-builds").s("not-yours", "You do not have permission to edit this build."))
+                    let closed = use_t("c-ui").s("astray-closed-title", "Closed to you");
+                    let said = use_t("c-user-builds").s("not-yours", "You do not have permission to edit this build.");
+                    refused(Kind::Closed, closed, said)
                 }
                 Said::Missing => {
                     status = 404;
-                    refused(use_t("build-insights").s("not-found-title", "Build not found"))
+                    let said = use_t("c-ui").s("astray-missing-body", "It may have moved or been removed.");
+                    refused(Kind::Missing, use_t("build-insights").s("not-found-title", "Build not found"), said)
                 }
             },
         }
