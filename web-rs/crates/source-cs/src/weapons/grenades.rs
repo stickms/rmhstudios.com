@@ -43,7 +43,7 @@ pub const THROW_IDLE: i32 = 0;
 pub const THROW_PIN: i32 = 1;
 pub const THROW_DONE: i32 = 2;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Pouch {
     /// By `GRENADE_KINDS`.
     pub counts: [u8; 6],
@@ -51,6 +51,7 @@ pub struct Pouch {
     pub throw_state: i32,
     /// 1 overhand, 0 a lob, a half for both buttons.
     pub throw_strength: f64,
+    #[serde(skip, default = "crate::checkpoint::table")]
     table: Arc<WeaponTable>,
 }
 
@@ -241,10 +242,11 @@ fn effect_at(w: &mut World, kind: EffectKind, system: &str, pos: Vec3) {
     w.emit_effect(EffectEvent { kind, pos, system: Some(system.into()), ..Default::default() });
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct GrenadeProjectile {
     pub state: ProjectileState,
     pub kind: GrenadeKind,
+    #[serde(with = "crate::checkpoint::optional_item")]
     pub info: Option<Arc<WeaponInfo>>,
     pub detonated: bool,
 }
@@ -426,7 +428,7 @@ impl Class for GrenadeProjectile {
 
 // ── Smoke, fire, the decoy ───────────────────────────────────────────────
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct CsArea {
     /// `AREA_SMOKE`, `AREA_FIRE` or `AREA_DECOY`.
     pub kind: i32,

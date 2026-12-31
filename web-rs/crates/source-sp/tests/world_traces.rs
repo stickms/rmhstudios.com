@@ -46,6 +46,8 @@ fn run(files: &Value, r: &Value, detail: &[Value]) -> Result<usize, (usize, Stri
         }
     }
     let hashes = nums(&r["hashes"]);
+    // `PAST=1` goes on where the recording ends early.
+    let past = std::env::var("PAST").is_ok();
     let mut n = 0;
     let check = |w: &mut SpWorld, n: usize| {
         let events = w.drain_events();
@@ -59,8 +61,9 @@ fn run(files: &Value, r: &Value, detail: &[Value]) -> Result<usize, (usize, Stri
         let c = nums(c);
         for i in 0..c[0] as usize {
             n += 1;
-            if n >= hashes.len() {
-                return Ok(n);
+            // The TypeScript gave up here (its stack, or Rapier) or took too long.
+            if n >= hashes.len() && !past {
+                return Ok(hashes.len());
             }
             while let Some(i) = inputs.next_if(|i| num(&i[0]) as usize <= n) {
                 let by = (num(&i[5]) != 0.0).then_some(w.player);
@@ -80,10 +83,12 @@ fn run(files: &Value, r: &Value, detail: &[Value]) -> Result<usize, (usize, Stri
             };
             let impulse = if first { c[8] as i32 } else { 0 };
             w.step((first || c[9] == 0.0).then_some(SpUserCmd { cmd, impulse }));
-            check(&mut w, n)?;
+            if n < hashes.len() {
+                check(&mut w, n)?;
+            }
         }
     }
-    Ok(n + 1)
+    Ok(hashes.len())
 }
 
 #[test]

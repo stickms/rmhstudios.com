@@ -336,6 +336,8 @@ pub trait Class: Any + Send {
     }
 
     /// The MOVECOLLIDE_FLY_CUSTOM answer to an impact that did not remove the entity.
+    /// The class is out of its slot here, so what the default bounce runs into while it slides on does not reach
+    /// `touch`: a class that lives through that does its own bounce.
     fn resolve_fly_collision(
         &mut self,
         world: &mut World,

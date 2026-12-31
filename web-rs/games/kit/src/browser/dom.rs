@@ -2,7 +2,10 @@
 
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
-use web_sys::{AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, Node, Window};
+use web_sys::{
+    AddEventListenerOptions, Document, Element, Event, EventTarget, HtmlInputElement, HtmlSelectElement,
+    HtmlTextAreaElement, Node, Window,
+};
 
 use crate::diff::Page;
 
@@ -77,6 +80,16 @@ impl Page for Real {
                 "value" if field.value() != value => field.set_value(value),
                 "checked" => field.set_checked(true),
                 _ => {}
+            }
+        }
+        // What a text area or a list holds is no attribute of it: `data-value` says it.
+        if name == "data-value" {
+            if let Some(field) = on.dyn_ref::<HtmlTextAreaElement>() {
+                if field.value() != value {
+                    field.set_value(value);
+                }
+            } else if let Some(field) = on.dyn_ref::<HtmlSelectElement>() {
+                field.set_value(value);
             }
         }
     }

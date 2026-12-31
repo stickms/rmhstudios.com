@@ -157,7 +157,7 @@ pub fn recoil_table(info: &WeaponInfo, zoomed: bool) -> &RecoilTable {
 }
 
 /// The aim punch (degrees: `x` pitch, `y` yaw) and its velocity.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct AimPunch {
     pub x: f64,
     pub y: f64,

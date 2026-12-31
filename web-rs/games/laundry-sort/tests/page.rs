@@ -57,7 +57,7 @@ fn the_cover_is_what_the_page_begins_with() {
 
 #[test]
 fn a_visitor_reads_the_boards_and_is_asked_to_sign_in() {
-    let mut stage = Stage::<Laundry>::new(Start::default().asked("lobby=AB12"));
+    let mut stage = Stage::<Laundry>::new(Start::default().at("?lobby=AB12"));
     assert!(stage.html.contains("href=\"/login?callbackURL=%2Flaundry-sort%3Flobby%3DAB12\""));
     assert!(!stage.html.contains("Start solo run") && stage.joined.is_none());
     let row = json!({ "username": "Bo", "highScore": 12345, "gamesPlayed": 3, "versusWins": 1, "versusPlayed": 1,
@@ -83,7 +83,7 @@ fn a_visitor_reads_the_boards_and_is_asked_to_sign_in() {
 
 #[test]
 fn a_round_is_played_with_a_finger_and_its_score_is_sent() {
-    let mut stage = Stage::<Laundry>::new(member().asked("seed=77&v=frantic-60"));
+    let mut stage = Stage::<Laundry>::new(member().at("?seed=77&v=frantic-60"));
     assert!(stage.html.contains("Shared seed loaded."));
     begin(&mut stage);
     // The finger rests over the first bin's place and sweeps: something comes along in a minute of laundry.
@@ -198,7 +198,7 @@ fn the_basket_counts_once() {
 
 #[test]
 fn the_daily_run_is_filed_under_its_day() {
-    let mut stage = Stage::<Laundry>::new(member().asked("daily=1"));
+    let mut stage = Stage::<Laundry>::new(member().at("?daily=1"));
     stage.press(&Msg::Solo);
     stage.answer(RUN, 200, plain());
     let modifier = json!({ "id": "relaxed-120", "options": { "difficulty": "relaxed", "durationSec": 120 } });
@@ -254,7 +254,7 @@ fn names(stage: &Stage<Laundry>) -> Vec<&str> {
 
 #[test]
 fn a_race_from_the_menu_to_the_rematch() {
-    let mut stage = Stage::<Laundry>::new(member().on_hub());
+    let mut stage = Stage::<Laundry>::new(member().hubbed());
     stage.press(&Msg::Create);
     assert_eq!(stage.joined.as_deref(), Some("/socket/"));
     assert!(stage.html.contains("Connecting…") && stage.emitted.is_empty());
@@ -351,7 +351,7 @@ fn a_race_from_the_menu_to_the_rematch() {
 
 #[test]
 fn refusals_and_a_member_who_is_sent_away() {
-    let mut stage = Stage::<Laundry>::new(member().on_hub().asked("lobby=qwerty"));
+    let mut stage = Stage::<Laundry>::new(member().hubbed().at("?lobby=qwerty"));
     assert_eq!(stage.address.as_deref(), Some("/laundry-sort"));
     stage.hear(Live::Connected { again: false });
     assert_eq!(stage.emitted, [("ls:join".to_owned(), r#"{"code":"QWERTY"}"#.to_owned())]);
@@ -384,7 +384,7 @@ fn refusals_and_a_member_who_is_sent_away() {
 
 #[test]
 fn a_hub_that_does_not_answer_is_said() {
-    let mut stage = Stage::<Laundry>::new(member().on_hub());
+    let mut stage = Stage::<Laundry>::new(member().hubbed());
     stage.press(&Msg::Quick);
     assert!(!stage.presses().contains(&act(&Msg::Quick)), "it is held while it connects");
     stage.wait(13_000.0);
@@ -399,7 +399,7 @@ fn a_hub_that_does_not_answer_is_said() {
 fn a_party_ticket_is_redeemed() {
     let user = Some(User { id: "u1".into(), ..User::default() });
     let ticket = [("history:partyTicket", r#"{"game":"laundry-sort","token":"t0k"}"#)];
-    let mut stage = Stage::<Laundry>::new(Start::with(user, &ticket).on_hub());
+    let mut stage = Stage::<Laundry>::new(Start::with(user, &ticket).hubbed());
     stage.hear(Live::Connected { again: false });
     assert_eq!(stage.emitted, [("ls:ticket".to_owned(), r#"{"token":"t0k"}"#.to_owned())]);
 }
@@ -409,7 +409,7 @@ fn a_party_ticket_is_redeemed() {
 fn anything_can_be_pressed_in_any_order() {
     let mut dice = 11;
     let mut seen = BTreeSet::new();
-    let mut stage = Stage::<Laundry>::new(member().on_hub());
+    let mut stage = Stage::<Laundry>::new(member().hubbed());
     for step in 0..3000 {
         let presses = stage.presses();
         if !presses.is_empty() && mulberry32(&mut dice) < 0.7 {

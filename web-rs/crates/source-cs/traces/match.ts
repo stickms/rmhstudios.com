@@ -20,23 +20,11 @@ import { csBrushes, csEntities, setupCs } from "../../../../lib/csgo-game/__fixt
 import { BoxWorld } from "../../../../lib/tf2-game/sim/__fixtures__/box-world";
 import { WEAPON_DATA_FIXTURE } from "../../../../lib/csgo-game/data/__fixtures__/weapon-data.fixture";
 import { csRadiusDamage, flashPlayers } from "../../../../lib/csgo-game/weapons";
-import { hashNumbers, hashString, rng, writeFixture } from "./record";
+import { hashNumbers, hashString, rng, valueHash, writeFixture } from "./record";
 
 setupCs();
 const debug = (process.env.DEBUG ?? "").split(",").map(Number);
 export const num = (v: unknown): number => (typeof v === "string" ? hashString(v) : v === undefined ? 0 : Number(v));
-
-/** A value's hash, with its keys in order. */
-export function valueHash(v: unknown): number {
-  if (typeof v === "boolean") return hashNumbers([1, +v]);
-  if (typeof v === "number") return hashNumbers([2, v]);
-  if (typeof v === "string") return hashNumbers([3, hashString(v)]);
-  if (Array.isArray(v)) return hashNumbers([5, v.length, ...v.map(valueHash)]);
-  const o = v as Record<string, unknown>;
-  if (Object.keys(o).length === 3 && typeof o.x === "number") return hashNumbers([4, o.x, o.y as number, o.z as number]);
-  const keys = Object.keys(o).filter((k) => o[k] !== undefined);
-  return hashNumbers([6, ...keys.sort().flatMap((k) => [hashString(k), valueHash(o[k])])]);
-}
 
 const WEAPONS = Object.keys(WEAPON_DATA_FIXTURE.items).filter((n) => n.startsWith("weapon_"));
 const ITEMS = ["ak47", "m4a1", "awp", "deagle", "nova", "mac10", "mp9", "usp", "glock", "vest", "vesthelm", "defuser", "flash", "he", "smoke", "molotov", "incendiary", "decoy", "nonsense", "c4"];
@@ -269,7 +257,6 @@ function run(seed: number, ticks: number) {
     state.push(["clock", matchHost.roundTimeLeft.call({ csWorld: world, world }) ?? -1], ...players.map((p): [string, number] => [`score${p.id}`, csScore(p, world.csMode)]));
     for (const [k, e] of world.drainEvents().entries()) {
       const ev = { ...e } as Record<string, unknown>;
-      if (e.type === "sound") ev.entity ??= 0;
       state.push([`event${k}.${e.type}${ev.name ?? ev.kind ?? ""}`, valueHash(ev)]);
     }
     if (t % 10 === 9) state.push(...captured(capture, world, t));

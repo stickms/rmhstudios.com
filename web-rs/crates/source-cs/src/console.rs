@@ -1,27 +1,29 @@
 //! `console.ts`: what Counter-Strike's own cvars and commands do to a match. Who may run which, how often, and the
-//! checks of their arguments are the shared server console's, which is not written here; nor are the bots' commands
-//! but `bot_kill`. The names, limits and help are in [`TABLES`](crate::tables::TABLES).
+//! checks of their arguments are [`server_console`](crate::server_console)'s, and so are the commands that need the
+//! match host. The names, limits and help are in [`TABLES`](crate::tables::TABLES).
 
 use crate::constants::*;
 use crate::data::Category;
 use crate::player::{self, CsPlayer, cs_player, cs_player_mut};
 use crate::rules::apply_settings;
-use crate::world::{CsMode, CsWorld, cs, cs_mut};
+use crate::world::{CsMode, cs, cs_mut};
 use source_formats::keyvalues::js_number;
+use source_sim::Vec3;
 use source_sim::constants::{FL_GODMODE, MAX_PLAYERS};
 use source_sim::events::{ConsoleEvent, Recipients, SimEvent};
 use source_sim::game::rules::GameRules;
 use source_sim::game::world::World;
 
-const INFO: i32 = 0;
-const WARN: i32 = 1;
-const SUCCESS: i32 = 3;
+pub(crate) const INFO: i32 = 0;
+pub(crate) const WARN: i32 = 1;
+pub(crate) const ERROR: i32 = 2;
+pub(crate) const SUCCESS: i32 = 3;
 
 /// Sets one of the match's cvars, already checked against its limits; false when it is not one of them.
-pub fn set_cvar(match_: &mut CsWorld, name: &str, value: &str) -> bool {
+pub fn set_cvar(w: &mut World, name: &str, value: &str) -> bool {
     let n = js_number(value);
     let on = n != 0.0;
-    match_.with_rules(|w, rules| {
+    w.with_rules(|w, rules| {
         let state = cs_mut(w);
         let s = &mut state.settings;
         match name {
@@ -51,8 +53,8 @@ pub fn set_cvar(match_: &mut CsWorld, name: &str, value: &str) -> bool {
 }
 
 /// A cvar's value as the match has it; `None` when it is not one of the match's.
-pub fn cvar(match_: &CsWorld, name: &str) -> Option<String> {
-    let state = match_.state();
+pub fn cvar(w: &World, name: &str) -> Option<String> {
+    let state = cs(w);
     let s = &state.settings;
     let flag = |b: bool| f64::from(u8::from(b));
     let n = match name {
@@ -80,15 +82,20 @@ pub fn cvar(match_: &CsWorld, name: &str) -> Option<String> {
 }
 
 fn print(w: &mut World, to: i32, text: &str, level: i32) {
+    say(w, Some(to), text, level, None);
+}
+
+/// A line in a player's console, or in everyone's; `setang` turns the client's view.
+pub(crate) fn say(w: &mut World, to: Option<i32>, text: &str, level: i32, setang: Option<Vec3>) {
     let text = text.chars().take(500).collect();
-    let recipients = Recipients { to: Some(to), ..Default::default() };
-    w.events.push(SimEvent::Console(ConsoleEvent { recipients, text, level, setang: None }));
+    let recipients = Recipients { to, ..Default::default() };
+    w.events.push(SimEvent::Console(ConsoleEvent { recipients, text, level, setang }));
 }
 
 /// Runs a command for a player; false when it is not one of these.
-pub fn run(match_: &mut CsWorld, id: i32, name: &str, args: &[&str]) -> bool {
+pub fn run(w: &mut World, id: i32, name: &str, args: &[&str]) -> bool {
     let arg = args.first().copied();
-    match_.with_player(id, |w, rules, id| match name {
+    w.with_rules(|w, rules| match name {
         "buy" => {
             let item = arg.unwrap_or("undefined");
             if let Err(why) = player::buy(w, rules, id, item) {
@@ -136,7 +143,7 @@ pub fn run(match_: &mut CsWorld, id: i32, name: &str, args: &[&str]) -> bool {
     })
 }
 
-fn is_target(w: &World, id: i32, who: &str) -> bool {
+pub(crate) fn is_target(w: &World, id: i32, who: &str) -> bool {
     let (Some(e), Some(p)) = (w.entity(id), cs_player(w, id)) else { return false };
     let team = match e.team {
         CS_TEAM_T => "t",

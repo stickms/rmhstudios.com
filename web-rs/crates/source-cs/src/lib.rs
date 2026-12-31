@@ -9,9 +9,10 @@
 //! together.
 //!
 //! The numbers are generated from the TypeScript (`traces/gen-data.ts`), and what is done with them is held to it by
-//! recordings (`tests/`, made by `traces/`). Not here: the bots, which stand on the navigation mesh, the match host,
-//! the console's permissions, and checkpoints, none of whose bases the engine has yet.
+//! recordings (`tests/`, made by `traces/`). [`host::CsMatchHost`] runs a match for players over a network, on the
+//! shared host. Not here: the bots, which stand on the navigation mesh; the host's bots stand still.
 
+mod checkpoint;
 pub mod combat;
 pub mod console;
 pub mod constants;
@@ -25,7 +26,9 @@ pub mod movement;
 pub mod net_schema;
 mod net_tables;
 pub mod player;
+pub mod props;
 pub mod rules;
+pub mod server_console;
 pub mod tables;
 pub mod weapons;
 pub mod world;

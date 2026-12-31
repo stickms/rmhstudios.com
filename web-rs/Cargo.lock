@@ -2378,6 +2378,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "source-bots"
+version = "0.1.0"
+dependencies = [
+ "libm",
+ "serde_json",
+ "source-formats",
+ "source-sim",
+]
+
+[[package]]
 name = "source-client"
 version = "0.1.0"
 dependencies = [
@@ -2397,9 +2407,11 @@ name = "source-cs"
 version = "0.1.0"
 dependencies = [
  "libm",
+ "postcard",
  "serde",
  "serde_json",
  "source-formats",
+ "source-server",
  "source-sim",
 ]
 
@@ -2553,6 +2565,140 @@ dependencies = [
  "slotmap",
  "throw_error",
  "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "tf2-client"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "serde",
+ "serde_json",
+ "source-formats",
+ "source-sim",
+ "tf2-hud",
+]
+
+[[package]]
+name = "tf2-flow"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tf2-hud",
+ "tf2-loadout",
+]
+
+[[package]]
+name = "tf2-hub"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "tf2-hud",
+ "tf2-loadout",
+ "tf2-ui",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "tf2-hud"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "tf2-hud-editor"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "tf2-hud",
+ "tf2-loadout",
+ "tf2-stage",
+ "tf2-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "tf2-loadout"
+version = "0.1.0"
+dependencies = [
+ "kit",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "tf2-loadouts"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "tf2-loadout",
+ "tf2-stage",
+ "tf2-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "tf2-net"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "source-formats",
+ "source-sim",
+ "tf2-loadout",
+]
+
+[[package]]
+name = "tf2-stage"
+version = "0.1.0"
+dependencies = [
+ "gl",
+ "js-sys",
+ "kit",
+ "serde",
+ "serde_json",
+ "tf2-loadout",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "tf2-ui"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "kit",
+ "maud",
+ "serde",
+ "serde_json",
+ "tf2-hud",
+ "tf2-loadout",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
 ]
 

@@ -19,6 +19,19 @@ export function hashNumbers(values: readonly number[], h = 0x811c9dc5): number {
 export const hashString = (s: string): number =>
   hashNumbers([...s].map((c) => c.charCodeAt(0)));
 
+/** A value's hash, with its keys in order. */
+export function valueHash(v: unknown): number {
+  if (v === undefined || v === null) return hashNumbers([0]);
+  if (typeof v === "boolean") return hashNumbers([1, +v]);
+  if (typeof v === "number") return hashNumbers([2, v]);
+  if (typeof v === "string") return hashNumbers([3, hashString(v)]);
+  if (Array.isArray(v)) return hashNumbers([5, v.length, ...v.map(valueHash)]);
+  const o = v as Record<string, unknown>;
+  if (Object.keys(o).length === 3 && typeof o.x === "number") return hashNumbers([4, o.x, o.y as number, o.z as number]);
+  const keys = Object.keys(o).filter((k) => o[k] !== undefined);
+  return hashNumbers([6, ...keys.sort().flatMap((k) => [hashString(k), valueHash(o[k])])]);
+}
+
 /** mulberry32: inputs only, never part of what is compared. */
 export function rng(seed: number): () => number {
   let a = seed >>> 0;

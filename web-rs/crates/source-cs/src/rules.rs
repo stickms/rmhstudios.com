@@ -14,9 +14,10 @@ use source_sim::game::player::PlayerStats;
 use source_sim::game::rules::*;
 use source_sim::game::v::js;
 use source_sim::game::world::World;
+use std::sync::Arc;
 
 /// The match settings (the console's `mp_*`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct CsSettings {
     /// Minutes.
     pub round_time: f64,
@@ -51,6 +52,13 @@ impl CsSettings {
             respawn_immunity: DM_RESPAWN_IMMUNITY,
             dm_time_limit: DM_TIMELIMIT_MINUTES,
         }
+    }
+}
+
+pub fn game_mode(mode: CsMode) -> Arc<dyn GameMode> {
+    match mode {
+        CsMode::De => Arc::new(Defuse),
+        CsMode::Dm => Arc::new(Deathmatch),
     }
 }
 

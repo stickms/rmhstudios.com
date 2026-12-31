@@ -97,6 +97,15 @@ pub fn on_take_damage(w: &mut World, rules: &mut GameRules, id: i32, info: &Dama
 
 /// Dies without credit to anyone (a change of team, `kill`).
 pub fn commit_suicide(w: &mut World, rules: &mut GameRules, id: i32) {
+    suicide(w, rules, id, DMG_GENERIC);
+}
+
+/// The console's `explode`.
+pub fn explode(w: &mut World, rules: &mut GameRules, id: i32) {
+    suicide(w, rules, id, DMG_BLAST | DMG_CRITICAL);
+}
+
+fn suicide(w: &mut World, rules: &mut GameRules, id: i32, damage_type: u32) {
     if cs_player(w, id).is_none_or(|p| p.life_state != LIFE_ALIVE) {
         return;
     }
@@ -105,7 +114,7 @@ pub fn commit_suicide(w: &mut World, rules: &mut GameRules, id: i32) {
         attacker: id,
         inflictor: id,
         damage: e.health + 1000.0,
-        damage_type: DMG_GENERIC,
+        damage_type,
         custom_kill: TF_DMG_CUSTOM_SUICIDE,
         ..Default::default()
     };
