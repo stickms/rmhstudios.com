@@ -52,6 +52,16 @@ fn pose(v: &Value) -> Pose {
     Pose { position: three(&v["position"]), target: three(&v["target"]), fov: f(&v["fov"]) }
 }
 
+/// The TypeScript's `{ kind, ... }`.
+fn armed(v: &Value) -> Tool {
+    let mut of = v.as_object().unwrap().clone();
+    let kind = of.remove("kind").unwrap();
+    let mut name = kind.as_str().unwrap().to_owned();
+    name[..1].make_ascii_uppercase();
+    let tool = if of.is_empty() { Value::String(name) } else { serde_json::json!({ name: of }) };
+    serde_json::from_value(tool).unwrap()
+}
+
 #[test]
 fn as_the_typescript_has_it() {
     let text = include_str!("play.jsonl");
@@ -112,7 +122,7 @@ fn as_the_typescript_has_it() {
             "tool" => {
                 let mut store = Store::new(1.0, 8.0);
                 store.world = towns[i(&c["town"]) as usize].clone();
-                store.tool = serde_json::from_value::<Tool>(c["tool"].clone()).unwrap();
+                store.tool = armed(&c["tool"]);
                 let how = if c["how"] == "apply" { tools::apply_tool_at } else { tools::interact_at };
                 how(&mut store, i(&c["x"]), i(&c["z"]));
                 assert_eq!(debug(&store.pending), commands(&c["sent"]), "{at}: {case}");

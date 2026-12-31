@@ -1,6 +1,6 @@
 //! The tables as Rust (`kit::data`).
 
-use kit::data::{List, build};
+use kit::data::{List, Map, Text, build};
 
 #[allow(dead_code)]
 #[path = "src/engine/ids.rs"]
@@ -10,6 +10,8 @@ mod ids;
 mod tables;
 
 fn main() {
+    build::<Map<[Text; 2]>>("icons");
+    build::<Map<Text>>("art");
     build::<List<tables::Building>>("buildings");
     build::<List<tables::Crop>>("crops");
     build::<List<tables::Item>>("items");

@@ -1,8 +1,20 @@
 /**
  * What Hearthworks in Rust takes from the TypeScript game as data (`pnpm games:tables hearthworks`): each entry is
  * written to `data/<name>.json`. A list keeps the order of the TypeScript's ids: the Rust enums count the same way.
+ * The menu's drawings and the icons are what React draws, as markup.
  */
-import { BUILDINGS, BUILDING_IDS } from '@/features/hearthworks/engine/content/buildings';
+import { createElement, type FunctionComponent } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import * as lucide from "lucide-react";
+import {
+  MenuBackdrop,
+  MenuFront,
+  MenuStage,
+} from "@/features/hearthworks/ui/MenuArt";
+import {
+  BUILDINGS,
+  BUILDING_IDS,
+} from "@/features/hearthworks/engine/content/buildings";
 import {
   CITY_EVENTS,
   CITY_EVENT_IDS,
@@ -11,21 +23,54 @@ import {
   UTILITY_IDS,
   ZONES,
   ZONE_IDS,
-} from '@/features/hearthworks/engine/content/city';
-import { CROPS, CROP_IDS } from '@/features/hearthworks/engine/content/crops';
-import { ITEMS, ITEM_IDS } from '@/features/hearthworks/engine/content/items';
-import { RECIPES } from '@/features/hearthworks/engine/content/recipes';
-import { OFFICERS, OFFICER_KINDS, WEAPONS, WEAPON_IDS } from '@/features/hearthworks/engine/content/weapons';
-import { SKINS, SKIN_IDS } from '@/features/hearthworks/engine/skins/catalog';
+} from "@/features/hearthworks/engine/content/city";
+import { CROPS, CROP_IDS } from "@/features/hearthworks/engine/content/crops";
+import { ITEMS, ITEM_IDS } from "@/features/hearthworks/engine/content/items";
+import { RECIPES } from "@/features/hearthworks/engine/content/recipes";
+import {
+  OFFICERS,
+  OFFICER_KINDS,
+  WEAPONS,
+  WEAPON_IDS,
+} from "@/features/hearthworks/engine/content/weapons";
+import { SKINS, SKIN_IDS } from "@/features/hearthworks/engine/skins/catalog";
 
-const listed = <K extends string>(ids: readonly K[], of: Record<K, object>) => ids.map((id) => ({ id, ...of[id] }));
+const listed = <K extends string>(ids: readonly K[], of: Record<K, object>) =>
+  ids.map((id) => ({ id, ...of[id] }));
 const pairs = (of: Partial<Record<string, number>>) => Object.entries(of);
 
+const draw = (of: FunctionComponent) => renderToStaticMarkup(createElement(of));
+
+/** An icon by the name the Rust has for it: what is inside its `svg`, and its classes. */
+const ICONS = [
+  'ChevronRight', 'CookingPot', 'Cog', 'Coins', 'Cloud', 'Crosshair', 'Droplet', 'Droplets', 'Factory', 'Flame',
+  'Footprints', 'Hammer', 'Hand', 'Handshake', 'Heart', 'House', 'Landmark', 'LogOut', 'Map', 'Menu',
+  'MousePointer2', 'RotateCcw', 'Route', 'Shirt', 'Smile', 'Sprout', 'Store', 'Trash2', 'Trees', 'Users',
+  'UsersRound', 'Waves', 'Wheat', 'Wind', 'Zap',
+] as const; // prettier-ignore
+const icons = Object.fromEntries(
+  ICONS.map((name) => {
+    const svg = renderToStaticMarkup(createElement(lucide[name]));
+    const [, classes, inner] = /class="([^"]*)"[^>]*>(.*)<\/svg>$/.exec(svg)!;
+    return [name, [classes, inner]];
+  }),
+);
+
 export default {
+  icons,
+  art: {
+    backdrop: draw(MenuBackdrop),
+    stage: draw(MenuStage),
+    front: draw(MenuFront),
+  },
   buildings: listed(BUILDING_IDS, BUILDINGS),
   crops: listed(CROP_IDS, CROPS),
   items: listed(ITEM_IDS, ITEMS),
-  recipes: Object.entries(RECIPES).map(([id, recipe]) => ({ id, ...recipe, inputs: pairs(recipe.inputs) })),
+  recipes: Object.entries(RECIPES).map(([id, recipe]) => ({
+    id,
+    ...recipe,
+    inputs: pairs(recipe.inputs),
+  })),
   weapons: listed(WEAPON_IDS, WEAPONS),
   officers: listed(OFFICER_KINDS, OFFICERS),
   zones: listed(ZONE_IDS, ZONES),

@@ -16,7 +16,6 @@ pub const SIZE: f64 = 32.0;
 const MOST_STEP_MS: f64 = 250.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Tool {
     #[default]
     Inspect,

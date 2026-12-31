@@ -622,6 +622,7 @@ version = "0.1.0"
 dependencies = [
  "kit",
  "libm",
+ "maud",
  "serde",
  "serde_json",
 ]

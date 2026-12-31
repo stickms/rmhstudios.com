@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from "react";
 
 /**
  * Hearthworks — the main menu's illustration, drawn live in SVG to match the banner art
@@ -11,9 +11,12 @@ import type { ReactElement } from 'react';
 
 type Pt = [number, number];
 
-const pts = (...p: Pt[]) => p.map((q) => `${q[0]},${q[1]}`).join(' ');
+const pts = (...p: Pt[]) => p.map((q) => `${q[0]},${q[1]}`).join(" ");
 // eslint-disable-next-line local/no-core-primitive-redefinition -- lerp on [x, y] tuples, not numbers
-const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const lerp = (a: Pt, b: Pt, t: number): Pt => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+];
 
 interface Geom {
   cx: number;
@@ -29,7 +32,14 @@ interface Geom {
   at: (u: number, v: number) => Pt;
 }
 
-function geom(cx: number, ty: number, hw: number, hh: number, thick: number, rock: number): Geom {
+function geom(
+  cx: number,
+  ty: number,
+  hw: number,
+  hh: number,
+  thick: number,
+  rock: number,
+): Geom {
   const T: Pt = [cx, ty];
   const R: Pt = [cx + hw, ty + hh];
   const B: Pt = [cx, ty + hh * 2];
@@ -44,12 +54,23 @@ function geom(cx: number, ty: number, hw: number, hh: number, thick: number, roc
     R,
     B,
     L,
-    at: (u, v) => [T[0] + (R[0] - T[0]) * u + (L[0] - T[0]) * v, T[1] + (R[1] - T[1]) * u + (L[1] - T[1]) * v],
+    at: (u, v) => [
+      T[0] + (R[0] - T[0]) * u + (L[0] - T[0]) * v,
+      T[1] + (R[1] - T[1]) * u + (L[1] - T[1]) * v,
+    ],
   };
 }
 
 /** The floating slab: rock underside, two side faces, the mint top and its tile grid. */
-function Slab({ g, n = 4, drips = true }: { g: Geom; n?: number; drips?: boolean }) {
+function Slab({
+  g,
+  n = 4,
+  drips = true,
+}: {
+  g: Geom;
+  n?: number;
+  drips?: boolean;
+}) {
   const { cx, hw, thick, rock, T, R, B, L } = g;
   const Lb: Pt = [L[0], L[1] + thick];
   const Bb: Pt = [B[0], B[1] + thick];
@@ -65,8 +86,26 @@ function Slab({ g, n = 4, drips = true }: { g: Geom; n?: number; drips?: boolean
     const b1 = lerp(R, B, t);
     const a2 = lerp(T, R, t);
     const b2 = lerp(L, B, t);
-    grid.push(<line key={`a${i}`} className="hwm-grid" x1={a1[0]} y1={a1[1]} x2={b1[0]} y2={b1[1]} />);
-    grid.push(<line key={`b${i}`} className="hwm-grid" x1={a2[0]} y1={a2[1]} x2={b2[0]} y2={b2[1]} />);
+    grid.push(
+      <line
+        key={`a${i}`}
+        className="hwm-grid"
+        x1={a1[0]}
+        y1={a1[1]}
+        x2={b1[0]}
+        y2={b1[1]}
+      />,
+    );
+    grid.push(
+      <line
+        key={`b${i}`}
+        className="hwm-grid"
+        x1={a2[0]}
+        y1={a2[1]}
+        x2={b2[0]}
+        y2={b2[1]}
+      />,
+    );
   }
   const s = rock / 120;
   return (
@@ -84,19 +123,44 @@ function Slab({ g, n = 4, drips = true }: { g: Geom; n?: number; drips?: boolean
       <g className="hwm-grid-set">{grid}</g>
       {drips && (
         <>
-          <circle className="hwm-drip hwm-drip--a" cx={cx - hw * 0.12} cy={tipY - rock * 0.02} r={3.2} />
-          <circle className="hwm-drip hwm-drip--b" cx={cx + hw * 0.08} cy={tipY - rock * 0.1} r={2.4} />
+          <circle
+            className="hwm-drip hwm-drip--a"
+            cx={cx - hw * 0.12}
+            cy={tipY - rock * 0.02}
+            r={3.2}
+          />
+          <circle
+            className="hwm-drip hwm-drip--b"
+            cx={cx + hw * 0.08}
+            cy={tipY - rock * 0.1}
+            r={2.4}
+          />
         </>
       )}
     </g>
   );
 }
 
-function Tuft({ x, y, flower }: { x: number; y: number; flower?: 'blush' | 'butter' }) {
+function Tuft({
+  x,
+  y,
+  flower,
+}: {
+  x: number;
+  y: number;
+  flower?: "blush" | "butter";
+}) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <path className="hwm-tuft" d="M-4,0 L-6,-6 M0,0 L0,-9 M4,0 L6,-6" />
-      {flower && <circle className={`hwm-bloom hwm-bloom--${flower}`} cx={0} cy={-11} r={3} />}
+      {flower && (
+        <circle
+          className={`hwm-bloom hwm-bloom--${flower}`}
+          cx={0}
+          cy={-11}
+          r={3}
+        />
+      )}
     </g>
   );
 }
@@ -126,7 +190,14 @@ function RoundTree({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       <ellipse className="hwm-shadow" cx={0} cy={0} rx={14} ry={5} />
-      <rect className="hwm-trunk" x={-3} y={-24} width={6} height={25} rx={1.5} />
+      <rect
+        className="hwm-trunk"
+        x={-3}
+        y={-24}
+        width={6}
+        height={25}
+        rx={1.5}
+      />
       <circle className="hwm-leafy" cx={0} cy={-38} r={19} />
       <path className="hwm-leafy-hi" d="M-9,-45 q4,-6 11,-6" />
     </g>
@@ -138,30 +209,75 @@ function Villager({
   y,
   s = 1,
   hat,
-  arm = 'a',
+  arm = "a",
 }: {
   x: number;
   y: number;
   s?: number;
-  hat: 'teal' | 'butter';
-  arm?: 'a' | 'b';
+  hat: "teal" | "butter";
+  arm?: "a" | "b";
 }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       <ellipse className="hwm-shadow" cx={0} cy={1} rx={11} ry={4} />
       <g className={`hwm-folk hwm-folk--${arm}`}>
-        <rect className="hwm-coat" x={-9} y={-34} width={18} height={30} rx={8} />
-        <rect className="hwm-boot" x={-7} y={-6} width={5.5} height={7} rx={2} />
-        <rect className="hwm-boot" x={1.5} y={-6} width={5.5} height={7} rx={2} />
+        <rect
+          className="hwm-coat"
+          x={-9}
+          y={-34}
+          width={18}
+          height={30}
+          rx={8}
+        />
+        <rect
+          className="hwm-boot"
+          x={-7}
+          y={-6}
+          width={5.5}
+          height={7}
+          rx={2}
+        />
+        <rect
+          className="hwm-boot"
+          x={1.5}
+          y={-6}
+          width={5.5}
+          height={7}
+          rx={2}
+        />
         <path className="hwm-scarf" d="M-8,-30 q8,6 16,0" />
-        <rect className="hwm-sleeve" x={-12} y={-30} width={5} height={14} rx={2.5} />
+        <rect
+          className="hwm-sleeve"
+          x={-12}
+          y={-30}
+          width={5}
+          height={14}
+          rx={2.5}
+        />
         <g className="hwm-arm">
-          <rect className="hwm-sleeve" x={7} y={-44} width={5} height={15} rx={2.5} />
+          <rect
+            className="hwm-sleeve"
+            x={7}
+            y={-44}
+            width={5}
+            height={15}
+            rx={2.5}
+          />
           <circle className="hwm-skin" cx={9.5} cy={-45.5} r={3.2} />
         </g>
         <circle className="hwm-skin" cx={0} cy={-43} r={9.5} />
-        <path className={`hwm-hat hwm-hat--${hat}`} d="M-9.8,-45 C-9.8,-58 9.8,-58 9.8,-45 Z" />
-        <rect className={`hwm-hat hwm-hat--${hat}`} x={-10.5} y={-47} width={21} height={5} rx={2.5} />
+        <path
+          className={`hwm-hat hwm-hat--${hat}`}
+          d="M-9.8,-45 C-9.8,-58 9.8,-58 9.8,-45 Z"
+        />
+        <rect
+          className={`hwm-hat hwm-hat--${hat}`}
+          x={-10.5}
+          y={-47}
+          width={21}
+          height={5}
+          rx={2.5}
+        />
         <circle className="hwm-pom" cx={0} cy={-55} r={3.2} />
         <circle className="hwm-eye" cx={-3.4} cy={-41} r={1.3} />
         <circle className="hwm-eye" cx={3.4} cy={-41} r={1.3} />
@@ -191,26 +307,47 @@ function House({
       <polygon className="hwm-wall-l" points="-34,0 0,17 0,-35 -34,-52" />
       <polygon className="hwm-wall-r" points="0,17 34,0 34,-52 0,-35" />
       {/* the planks */}
-      <path className="hwm-plank" d="M-22.7,5.7 V-46 M-11.3,11.3 V-40 M11.3,11.3 V-40 M22.7,5.7 V-46" />
+      <path
+        className="hwm-plank"
+        d="M-22.7,5.7 V-46 M-11.3,11.3 V-40 M11.3,11.3 V-40 M22.7,5.7 V-46"
+      />
       {/* door on the right wall, round window on the left, shutters either side */}
       <polygon className="hwm-door" points="9,11.5 20,6 20,-24 9,-18.5" />
       <circle className="hwm-door-knob" cx={11.6} cy={-4} r={1.1} />
       <polygon className="hwm-glass" points="-26,1 -12,8 -12,-12 -26,-19" />
       <path className="hwm-plank" d="M-19,4.5 V-15.5 M-26,-9 L-12,-2" />
-      <polygon className="hwm-shutter" points="-30,-1 -27,0.5 -27,-19.5 -30,-21" />
-      <polygon className="hwm-shutter" points="-11,8.5 -8,10 -8,-10 -11,-11.5" />
+      <polygon
+        className="hwm-shutter"
+        points="-30,-1 -27,0.5 -27,-19.5 -30,-21"
+      />
+      <polygon
+        className="hwm-shutter"
+        points="-11,8.5 -8,10 -8,-10 -11,-11.5"
+      />
       {cog && <Cog x={26} y={-30} r={6.5} still />}
       {chimney && (
         <g>
-          <polygon className="hwm-brick-l" points="14,-70 24,-65 24,-112 14,-117" />
-          <polygon className="hwm-brick-r" points="24,-65 34,-70 34,-117 24,-112" />
-          <polygon className="hwm-brick-t" points="14,-117 24,-122 34,-117 24,-112" />
+          <polygon
+            className="hwm-brick-l"
+            points="14,-70 24,-65 24,-112 14,-117"
+          />
+          <polygon
+            className="hwm-brick-r"
+            points="24,-65 34,-70 34,-117 24,-112"
+          />
+          <polygon
+            className="hwm-brick-t"
+            points="14,-117 24,-122 34,-117 24,-112"
+          />
         </g>
       )}
       {/* hipped roof */}
       <polygon className="hwm-roof-l" points="0,-98 -42,-47 0,-30" />
       <polygon className="hwm-roof-r" points="0,-98 0,-30 42,-47" />
-      <path className="hwm-roof-line" d="M-28,-44 L-14,-72 M-14,-38 L-7,-82 M14,-38 L7,-82 M28,-44 L14,-72" />
+      <path
+        className="hwm-roof-line"
+        d="M-28,-44 L-14,-72 M-14,-38 L-7,-82 M14,-38 L7,-82 M28,-44 L14,-72"
+      />
       <path className="hwm-roof-hi" d="M-30,-48 L-6,-88" />
       {chimney && (
         <g className="hwm-steam" transform="translate(24 -128)">
@@ -226,15 +363,16 @@ function House({
 /** Toothed cog; `still` leaves the spin to the caller. */
 function gearPath(teeth: number, ro: number, ri: number, hole: number): string {
   const step = (Math.PI * 2) / teeth;
-  let d = '';
+  let d = "";
   for (let i = 0; i < teeth; i++) {
     const a = i * step;
     const q = step * 0.2;
     const w = step * 0.12;
-    const p = (r: number, ang: number) => `${(Math.cos(ang) * r).toFixed(2)},${(Math.sin(ang) * r).toFixed(2)}`;
-    d += `${i === 0 ? 'M' : 'L'}${p(ri, a - q)} L${p(ro, a - w)} L${p(ro, a + w)} L${p(ri, a + q)} `;
+    const p = (r: number, ang: number) =>
+      `${(Math.cos(ang) * r).toFixed(2)},${(Math.sin(ang) * r).toFixed(2)}`;
+    d += `${i === 0 ? "M" : "L"}${p(ri, a - q)} L${p(ro, a - w)} L${p(ro, a + w)} L${p(ri, a + q)} `;
   }
-  d += 'Z';
+  d += "Z";
   d += ` M${hole},0 A${hole},${hole} 0 1 0 ${-hole},0 A${hole},${hole} 0 1 0 ${hole},0 Z`;
   return d;
 }
@@ -250,20 +388,51 @@ function gearFor(r: number): string {
   return d;
 }
 
-export function Cog({ x, y, r, still }: { x: number; y: number; r: number; still?: boolean }) {
+export function Cog({
+  x,
+  y,
+  r,
+  still,
+}: {
+  x: number;
+  y: number;
+  r: number;
+  still?: boolean;
+}) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <path className={still ? 'hwm-cog' : 'hwm-cog hwm-cog--spin'} d={gearFor(r)} fillRule="evenodd" />
+      <path
+        className={still ? "hwm-cog" : "hwm-cog hwm-cog--spin"}
+        d={gearFor(r)}
+        fillRule="evenodd"
+      />
     </g>
   );
 }
 
-function Crate({ x, y, tone }: { x: number; y: number; tone: 'butter' | 'blush' | 'mint' }) {
+function Crate({
+  x,
+  y,
+  tone,
+}: {
+  x: number;
+  y: number;
+  tone: "butter" | "blush" | "mint";
+}) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <polygon className={`hwm-crate-l hwm-crate-l--${tone}`} points="-9,0 0,4.5 0,-6 -9,-10.5" />
-      <polygon className={`hwm-crate-r hwm-crate-r--${tone}`} points="0,4.5 9,0 9,-10.5 0,-6" />
-      <polygon className={`hwm-crate-t hwm-crate-t--${tone}`} points="-9,-10.5 0,-15 9,-10.5 0,-6" />
+      <polygon
+        className={`hwm-crate-l hwm-crate-l--${tone}`}
+        points="-9,0 0,4.5 0,-6 -9,-10.5"
+      />
+      <polygon
+        className={`hwm-crate-r hwm-crate-r--${tone}`}
+        points="0,4.5 9,0 9,-10.5 0,-6"
+      />
+      <polygon
+        className={`hwm-crate-t hwm-crate-t--${tone}`}
+        points="-9,-10.5 0,-15 9,-10.5 0,-6"
+      />
     </g>
   );
 }
@@ -278,11 +447,23 @@ function Corn({ x, y, delay }: { x: number; y: number; delay: number }) {
         }}
       >
         <path className="hwm-stalk" d="M0,0 V-34" />
-        <path className="hwm-corn-leaf" d="M0,-8 C-8,-9 -12,-14 -13,-22 C-6,-19 -2,-15 0,-9 Z" />
-        <path className="hwm-corn-leaf" d="M0,-14 C8,-15 12,-20 13,-28 C6,-25 2,-21 0,-15 Z" />
-        <path className="hwm-corn-leaf" d="M0,-22 C-6,-24 -9,-28 -9,-34 C-4,-32 -1,-28 0,-23 Z" />
+        <path
+          className="hwm-corn-leaf"
+          d="M0,-8 C-8,-9 -12,-14 -13,-22 C-6,-19 -2,-15 0,-9 Z"
+        />
+        <path
+          className="hwm-corn-leaf"
+          d="M0,-14 C8,-15 12,-20 13,-28 C6,-25 2,-21 0,-15 Z"
+        />
+        <path
+          className="hwm-corn-leaf"
+          d="M0,-22 C-6,-24 -9,-28 -9,-34 C-4,-32 -1,-28 0,-23 Z"
+        />
         <path className="hwm-corn-ear" d="M1,-24 q5,-2 5,-9 q-5,2 -5,9 Z" />
-        <path className="hwm-tassel" d="M0,-34 l-2,-6 M0,-34 l0,-7 M0,-34 l2,-6" />
+        <path
+          className="hwm-tassel"
+          d="M0,-34 l-2,-6 M0,-34 l0,-7 M0,-34 l2,-6"
+        />
       </g>
     </g>
   );
@@ -295,7 +476,10 @@ function Bale({ x, y }: { x: number; y: number }) {
       <polygon className="hwm-hay-l" points="-22,-4 0,7 0,-17 -22,-28" />
       <polygon className="hwm-hay-r" points="0,7 22,-4 22,-28 0,-17" />
       <polygon className="hwm-hay-t" points="-22,-28 0,-39 22,-28 0,-17" />
-      <path className="hwm-hay-line" d="M-11,1.5 V-22 M11,1.5 V-22 M-11,-33 L11,-22" />
+      <path
+        className="hwm-hay-line"
+        d="M-11,1.5 V-22 M11,1.5 V-22 M-11,-33 L11,-22"
+      />
     </g>
   );
 }
@@ -304,7 +488,14 @@ function Sign({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <ellipse className="hwm-shadow" cx={0} cy={1} rx={8} ry={3} />
-      <rect className="hwm-trunk" x={-1.8} y={-34} width={3.6} height={35} rx={1.5} />
+      <rect
+        className="hwm-trunk"
+        x={-1.8}
+        y={-34}
+        width={3.6}
+        height={35}
+        rx={1.5}
+      />
       <path className="hwm-board" d="M-14,-45 H9 L16,-38 L9,-31 H-14 Z" />
       <Cog x={-3} y={-38} r={5} still />
     </g>
@@ -330,7 +521,11 @@ export function HeroIsland() {
       <Pine x={pine[0]} y={pine[1]} />
       <RoundTree x={tree[0]} y={tree[1]} />
       <Mushroom x={g.at(0.34, 0.52)[0]} y={g.at(0.34, 0.52)[1]} />
-      <Mushroom x={g.at(0.38, 0.5)[0] + 6} y={g.at(0.38, 0.5)[1] + 2} s={0.72} />
+      <Mushroom
+        x={g.at(0.38, 0.5)[0] + 6}
+        y={g.at(0.38, 0.5)[1] + 2}
+        s={0.72}
+      />
       <House x={house[0]} y={house[1]} />
       <Sign x={sign[0]} y={sign[1]} />
       <g className="hwm-pot" transform={`translate(${cube[0]} ${cube[1]})`}>
@@ -339,17 +534,34 @@ export function HeroIsland() {
         <polygon className="hwm-cube-r" points="0,13 26,0 26,-34 0,-21" />
         <polygon className="hwm-cube-t" points="-26,-34 0,-21 26,-34 0,-47" />
         <circle className="hwm-emblem" cx={-13} cy={-9} r={4.4} />
-        <path className="hwm-bowl" d="M-17,-47 C-17,-26 -9,-24 0,-24 C9,-24 17,-26 17,-47 Z" />
+        <path
+          className="hwm-bowl"
+          d="M-17,-47 C-17,-26 -9,-24 0,-24 C9,-24 17,-26 17,-47 Z"
+        />
         <ellipse className="hwm-soup" cx={0} cy={-47} rx={17} ry={7.5} />
         <circle className="hwm-bubble hwm-bubble--a" cx={-6} cy={-47} r={2.4} />
         <circle className="hwm-bubble hwm-bubble--b" cx={5} cy={-48} r={2.9} />
         <circle className="hwm-bubble hwm-bubble--c" cx={0} cy={-45} r={2} />
-        <path className="hwm-wisp hwm-wisp--a" d="M-6,-54 q-5,-7 0,-14 t0,-14" />
+        <path
+          className="hwm-wisp hwm-wisp--a"
+          d="M-6,-54 q-5,-7 0,-14 t0,-14"
+        />
         <path className="hwm-wisp hwm-wisp--b" d="M2,-54 q-5,-7 0,-14 t0,-14" />
         <path className="hwm-wisp hwm-wisp--c" d="M9,-54 q-5,-7 0,-14 t0,-14" />
       </g>
-      <Villager x={g.at(0.66, 0.74)[0] - 16} y={g.at(0.66, 0.74)[1] + 2} hat="teal" arm="a" />
-      <Villager x={g.at(0.74, 0.66)[0] + 2} y={g.at(0.74, 0.66)[1] + 12} s={0.78} hat="butter" arm="b" />
+      <Villager
+        x={g.at(0.66, 0.74)[0] - 16}
+        y={g.at(0.66, 0.74)[1] + 2}
+        hat="teal"
+        arm="a"
+      />
+      <Villager
+        x={g.at(0.74, 0.66)[0] + 2}
+        y={g.at(0.74, 0.66)[1] + 12}
+        s={0.78}
+        hat="butter"
+        arm="b"
+      />
     </svg>
   );
 }
@@ -404,18 +616,38 @@ export function MarketIsland() {
       <House x={house[0]} y={house[1]} s={0.78} cog chimney={false} />
       <g transform={`translate(${stall[0]} ${stall[1]})`}>
         <ellipse className="hwm-shadow" cx={0} cy={4} rx={36} ry={11} />
-        <rect className="hwm-trunk" x={-30} y={-52} width={4} height={50} rx={1.5} />
-        <rect className="hwm-trunk" x={26} y={-52} width={4} height={50} rx={1.5} />
+        <rect
+          className="hwm-trunk"
+          x={-30}
+          y={-52}
+          width={4}
+          height={50}
+          rx={1.5}
+        />
+        <rect
+          className="hwm-trunk"
+          x={26}
+          y={-52}
+          width={4}
+          height={50}
+          rx={1.5}
+        />
         <polygon className="hwm-table-l" points="-32,-12 0,4 0,-4 -32,-20" />
         <polygon className="hwm-table-r" points="0,4 32,-12 32,-20 0,-4" />
         <polygon className="hwm-table-t" points="-32,-20 0,-4 32,-20 0,-36" />
         <Crate x={-12} y={-21} tone="butter" />
         <Crate x={11} y={-23} tone="blush" />
         <Crate x={0} y={-15} tone="mint" />
-        <polygon className="hwm-awning-a" points="-34,-52 0,-36 0,-50 -34,-66" />
+        <polygon
+          className="hwm-awning-a"
+          points="-34,-52 0,-36 0,-50 -34,-66"
+        />
         <polygon className="hwm-awning-b" points="0,-36 34,-52 34,-66 0,-50" />
         <polygon className="hwm-awning-c" points="-34,-66 0,-50 34,-66 0,-82" />
-        <path className="hwm-awning-line" d="M-17,-58 L-17,-44 M17,-58 L17,-44" />
+        <path
+          className="hwm-awning-line"
+          d="M-17,-58 L-17,-44 M17,-58 L17,-44"
+        />
       </g>
       <Tuft x={g.at(0.84, 0.74)[0]} y={g.at(0.84, 0.74)[1]} flower="blush" />
       <Tuft x={g.at(0.1, 0.2)[0]} y={g.at(0.1, 0.2)[1]} />
@@ -438,10 +670,13 @@ export function FarIsland() {
 }
 
 /** One drifting leaf; `kind` picks its colour. */
-export function Leaf({ kind }: { kind: 'mint' | 'teal' }) {
+export function Leaf({ kind }: { kind: "mint" | "teal" }) {
   return (
     <svg className="hwm-leaf-svg" viewBox="-12 -16 24 32" focusable="false">
-      <path className={`hwm-leaf hwm-leaf--${kind}`} d="M0,-14 C10,-8 10,8 0,14 C-10,8 -10,-8 0,-14 Z" />
+      <path
+        className={`hwm-leaf hwm-leaf--${kind}`}
+        d="M0,-14 C10,-8 10,8 0,14 C-10,8 -10,-8 0,-14 Z"
+      />
       <path className="hwm-leaf-rib" d="M0,-11 L0,11" />
     </svg>
   );
@@ -475,7 +710,10 @@ export function MenuDefs() {
 }
 
 /** A looping strip of clouds: `row` fixes the cast so the three rows read as different layers. */
-const ROWS: Record<'back' | 'mid' | 'front', Array<[number, number, number]>> = {
+const ROWS: Record<
+  "back" | "mid" | "front",
+  Array<[number, number, number]>
+> = {
   // [x, y, width] in a 1200x190 box; the first and last share a position modulo 1200 so the loop is seamless.
   back: [
     [-40, 52, 210],
@@ -509,7 +747,7 @@ const ROWS: Record<'back' | 'mid' | 'front', Array<[number, number, number]>> = 
   ],
 };
 
-export function CloudStrip({ row }: { row: 'back' | 'mid' | 'front' }) {
+export function CloudStrip({ row }: { row: "back" | "mid" | "front" }) {
   return (
     <svg className="hwm-strip" viewBox="0 0 1200 190" focusable="false">
       {ROWS[row].map(([x, y, w], i) => (
@@ -521,8 +759,240 @@ export function CloudStrip({ row }: { row: 'back' | 'mid' | 'front' }) {
 
 export function SkyCloud({ w = 160 }: { w?: number }) {
   return (
-    <svg className="hwm-sky-svg" viewBox="0 0 220 110" width={w} height={w / 2} focusable="false">
+    <svg
+      className="hwm-sky-svg"
+      viewBox="0 0 220 110"
+      width={w}
+      height={w / 2}
+      focusable="false"
+    >
       <use href="#hwm-cloud" x={0} y={0} width={220} height={110} />
     </svg>
+  );
+}
+
+const LEAVES: Array<{
+  x: string;
+  t: number;
+  d: number;
+  dx: string;
+  s: number;
+  kind: "mint" | "teal";
+}> = [
+  {
+    x: "8vw",
+    t: 26,
+    d: -4,
+    dx: "16vw",
+    s: 20,
+    kind: "mint",
+  },
+  {
+    x: "22vw",
+    t: 34,
+    d: -19,
+    dx: "-8vw",
+    s: 15,
+    kind: "teal",
+  },
+  {
+    x: "47vw",
+    t: 30,
+    d: -11,
+    dx: "12vw",
+    s: 24,
+    kind: "mint",
+  },
+  {
+    x: "63vw",
+    t: 38,
+    d: -27,
+    dx: "-14vw",
+    s: 17,
+    kind: "teal",
+  },
+  {
+    x: "78vw",
+    t: 28,
+    d: -8,
+    dx: "10vw",
+    s: 21,
+    kind: "mint",
+  },
+  {
+    x: "92vw",
+    t: 36,
+    d: -22,
+    dx: "-16vw",
+    s: 14,
+    kind: "teal",
+  },
+];
+
+const FLOATING_COGS: Array<{
+  x: string;
+  y: string;
+  s: number;
+  t: number;
+  d: number;
+}> = [
+  {
+    x: "45%",
+    y: "58%",
+    s: 38,
+    t: 5.4,
+    d: -1,
+  },
+  {
+    x: "51%",
+    y: "67%",
+    s: 22,
+    t: 6.6,
+    d: -3,
+  },
+  {
+    x: "93%",
+    y: "44%",
+    s: 26,
+    t: 6,
+    d: -2,
+  },
+];
+
+// Drift inside the stage's own width, so a cloud never passes behind the menu's text.
+const SKY_CLOUDS: Array<{
+  y: string;
+  w: number;
+  t: number;
+  d: number;
+}> = [
+  {
+    y: "2%",
+    w: 120,
+    t: 120,
+    d: -30,
+  },
+  {
+    y: "36%",
+    w: 90,
+    t: 150,
+    d: -95,
+  },
+  {
+    y: "58%",
+    w: 130,
+    t: 180,
+    d: -150,
+  },
+];
+
+/** The sky behind the menu: the plate, the sun, far clouds, turning cogs and falling leaves. */
+export function MenuBackdrop() {
+  return (
+    <div className="hwm-scene" aria-hidden="true">
+      <MenuDefs />
+      <div className="hwm-plate" />
+      <div className="hwm-wash" />
+      <div className="hwm-sun" />
+      <div className="hwm-row hwm-row--back">
+        <CloudStrip row="back" />
+        <CloudStrip row="back" />
+        <CloudStrip row="back" />
+        <CloudStrip row="back" />
+      </div>
+      {FLOATING_COGS.map((c, i) => (
+        <svg
+          key={i}
+          className="hwm-fcog"
+          viewBox="-12 -12 24 24"
+          focusable="false"
+          style={
+            {
+              "--hwm-x": c.x,
+              "--hwm-y": c.y,
+              "--hwm-s": `${c.s}px`,
+              "--hwm-t": `${c.t}s`,
+              "--hwm-d": `${c.d}s`,
+            } as CSSProperties
+          }
+        >
+          <Cog x={0} y={0} r={10} />
+        </svg>
+      ))}
+      {LEAVES.map((l, i) => (
+        <div
+          key={i}
+          className="hwm-fall"
+          style={
+            {
+              "--hwm-x": l.x,
+              "--hwm-t": `${l.t}s`,
+              "--hwm-d": `${l.d}s`,
+              "--hwm-dx": l.dx,
+              "--hwm-s": `${l.s}px`,
+            } as CSSProperties
+          }
+        >
+          <div>
+            <Leaf kind={l.kind} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The islands beside the menu. */
+export function MenuStage() {
+  return (
+    <div className="hwm-stage" aria-hidden="true">
+      {SKY_CLOUDS.map((c, i) => (
+        <div
+          key={i}
+          className="hwm-sky-cloud"
+          style={
+            {
+              "--hwm-y": c.y,
+              "--hwm-t": `${c.t}s`,
+              "--hwm-d": `${c.d}s`,
+            } as CSSProperties
+          }
+        >
+          <SkyCloud w={c.w} />
+        </div>
+      ))}
+      <div className="hwm-isle hwm-isle--far">
+        <FarIsland />
+      </div>
+      <div className="hwm-isle hwm-isle--field">
+        <FieldIsland />
+      </div>
+      <div className="hwm-isle hwm-isle--market">
+        <MarketIsland />
+      </div>
+      <div className="hwm-isle hwm-isle--hero">
+        <HeroIsland />
+      </div>
+    </div>
+  );
+}
+
+/** The clouds that pass in front of everything. */
+export function MenuFront() {
+  return (
+    <div className="hwm-scene hwm-scene--front" aria-hidden="true">
+      <div className="hwm-row hwm-row--mid">
+        <CloudStrip row="mid" />
+        <CloudStrip row="mid" />
+        <CloudStrip row="mid" />
+        <CloudStrip row="mid" />
+      </div>
+      <div className="hwm-row hwm-row--front">
+        <CloudStrip row="front" />
+        <CloudStrip row="front" />
+        <CloudStrip row="front" />
+        <CloudStrip row="front" />
+      </div>
+    </div>
   );
 }

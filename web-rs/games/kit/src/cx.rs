@@ -295,6 +295,15 @@ impl<M> Cx<M> {
         self.db(at, Query::Write { entries, then: None });
     }
 
+    /// Writes, and says whether it was written: for a page that is about to leave.
+    pub fn db_write_then(&mut self, at: Store, entries: Vec<(&str, Kept)>, then: impl FnOnce(bool) -> M + 'static)
+    where
+        M: 'static,
+    {
+        let entries = entries.into_iter().map(|(key, value)| (key.to_owned(), value)).collect();
+        self.db(at, Query::Write { entries, then: Some(Box::new(then)) });
+    }
+
     fn db(&mut self, at: Store, query: Query<M>)
     where
         M: 'static,
