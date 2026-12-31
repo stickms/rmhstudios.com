@@ -627,6 +627,17 @@ impl WorldRenderer {
         self.brushes.get(&model).map(|b| b.node)
     }
 
+    // --- files ----------------------------------------------------------------------
+
+    /// With an empty asset address: the textures to hand to [`WorldRenderer::give_texture`].
+    pub fn take_wanted_textures(&mut self) -> Vec<String> {
+        self.textures.take_wanted()
+    }
+
+    pub fn give_texture(&mut self, scene: &mut Scene, file: &str, bytes: Option<&[u8]>) {
+        self.textures.give(scene, file, bytes);
+    }
+
     // --- models ----------------------------------------------------------------------
 
     /// Gives a static prop model that [`StaticProps::wanted`] named.

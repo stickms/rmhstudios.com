@@ -5,7 +5,7 @@
 use super::entity::Class;
 
 /// The format's version: a change to any state written here moves it.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 /// The first number of a class that is another game's (`PlayerGame::save_class`).
 pub const GAME_CLASSES: u8 = 128;
 
@@ -180,4 +180,6 @@ classes! {
     46 => crate::game::triggers::FuncNoBuild,
     47 => crate::game::weapons::flamethrower::FlameManager,
     48 => crate::game::weapons::sniper::SniperDot,
+    49 => crate::game::buildings::Building,
+    50 => crate::game::buildings::SentryRocket,
 }

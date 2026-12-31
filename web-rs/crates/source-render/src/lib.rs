@@ -9,6 +9,7 @@ pub mod geometry;
 pub mod lighting;
 pub mod lightmap;
 pub mod manifest;
+pub mod map_view;
 pub mod materials;
 pub mod matrix;
 pub mod model_axes;

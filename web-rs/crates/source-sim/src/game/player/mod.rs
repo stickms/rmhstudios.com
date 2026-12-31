@@ -13,6 +13,7 @@ mod damage;
 mod spawn;
 mod think;
 
+pub(crate) use damage::recent_damager;
 pub use damage::{commit_suicide, die, eye_position, ignite, on_take_damage};
 pub use spawn::{regenerate, request_class, request_team, spawn_player};
 pub(crate) use think::{compute_max_speed, max_buffed_health};
@@ -551,11 +552,19 @@ pub fn cannot_attack(w: &World, rules: &GameRules, id: i32) -> bool {
 
 /// SDK: Weapon_Switch.
 pub fn switch_to_slot(w: &mut World, rules: &mut GameRules, id: i32, slot: i32) -> bool {
-    let Some(p) = w.tf_player_mut(id) else { return false };
     let Ok(s) = usize::try_from(slot) else { return false };
-    if s >= WEAPON_SLOTS || slot == p.active_slot || p.weapons[s].as_ref().is_none_or(|x| !x.can_deploy()) {
+    let Some(p) = w.tf_player(id) else { return false };
+    if s >= WEAPON_SLOTS || slot == p.active_slot {
         return false;
     }
+    let ready = p.weapons[s].as_ref().is_some_and(|x| match x.kind {
+        super::weapons::Kind::Builder => super::weapons::builder::can_deploy(w, id, x),
+        _ => x.can_deploy(),
+    });
+    if !ready {
+        return false;
+    }
+    let Some(p) = w.tf_player_mut(id) else { return false };
     if let Ok(cur) = usize::try_from(p.active_slot)
         && p.weapons[cur].is_some()
     {

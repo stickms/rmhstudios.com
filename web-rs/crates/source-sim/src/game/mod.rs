@@ -4,6 +4,7 @@
 //!
 //! What is and is not written is listed in docs/rust-source.md.
 
+pub mod buildings;
 pub mod checkpoint;
 pub mod conditions;
 pub mod damage;

@@ -17,11 +17,6 @@ import {
 } from "../../../../lib/tf2-game/server/tf2-match-host";
 import { createGameModeForMap } from "../../../../lib/tf2-game/sim/modes";
 import { registerAllSimModules } from "../../../../lib/tf2-game/sim/register-all";
-import {
-  defaultWeaponStats,
-  registerWeapon,
-  StubWeapon,
-} from "../../../../lib/tf2-game/sim/weapon-api";
 import { GameWorld } from "../../../../lib/tf2-game/sim/world";
 import { ClientStringTable } from "../../../../lib/tf2-game/net/string-table";
 import { BrushWorld } from "../../source-sim/traces/brush-world";
@@ -113,21 +108,6 @@ function digest(
 
 const debug = (process.env.DEBUG ?? "").split(",").map(Number);
 registerAllSimModules();
-// The buildings are not in Rust: the Engineer's PDAs, the builder and the sapper do nothing on either side.
-for (const name of [
-  "pda_engineer_build",
-  "pda_engineer_destroy",
-  "builder",
-  "sapper",
-])
-  registerWeapon(
-    `tf_weapon_${name}`,
-    ({ classname, defindex, slot, stats }) =>
-      new StubWeapon(
-        defaultWeaponStats({ classname, defindex, slot, ...stats }),
-      ),
-  );
-
 function run(seed: number) {
   const r = rng(seed * 9973 + 5);
   const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));

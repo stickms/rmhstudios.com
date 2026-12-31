@@ -1,7 +1,7 @@
 //! Map and model textures by content-addressed file (`tex/<sha>.webp`), shared by every map and model that names them
 //! and counted (render/texture-cache.ts and model-textures.ts). The renderer fetches, decodes and uploads them.
 
-use gl::texture::Source;
+use gl::texture::{Format, Source};
 use gl::{Id, Scene, Texture};
 use source_formats::fs::AssetSource;
 use std::collections::HashMap;
@@ -10,11 +10,13 @@ pub struct TextureCache {
     /// The address of the game's asset folder, ending in a slash.
     base: String,
     entries: HashMap<String, (Id<Texture>, usize)>,
+    /// With no address: the files made since the last [`TextureCache::take_wanted`].
+    wanted: Vec<String>,
 }
 
 impl TextureCache {
     pub fn new(base: impl Into<String>) -> Self {
-        TextureCache { base: base.into(), entries: HashMap::new() }
+        TextureCache { base: base.into(), entries: HashMap::new(), wanted: Vec::new() }
     }
 
     pub fn len(&self) -> usize {
@@ -25,6 +27,18 @@ impl TextureCache {
         self.entries.is_empty()
     }
 
+    /// The files to hand to [`TextureCache::give`]; always empty for a cache with an address.
+    pub fn take_wanted(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.wanted)
+    }
+
+    /// The bytes of a wanted file. Without them, or for a file nobody holds, the texture stays white.
+    pub fn give(&mut self, scene: &mut Scene, file: &str, bytes: Option<&[u8]>) {
+        if let (Some((id, _)), Some(bytes)) = (self.entries.get(file), bytes) {
+            scene[*id].source = Source::Encoded(bytes.to_vec(), mime(file).into());
+        }
+    }
+
     /// Takes a reference to a file's texture, making it on first use: from the bytes `assets` has, else by address.
     pub fn acquire(&mut self, scene: &mut Scene, assets: Option<&dyn AssetSource>, file: &str) -> Id<Texture> {
         if let Some((id, refs)) = self.entries.get_mut(file) {
@@ -32,7 +46,11 @@ impl TextureCache {
             return *id;
         }
         let source = match assets.and_then(|a| a.read(file)) {
-            Some(bytes) => Source::Encoded(bytes.to_vec(), "image/webp".into()),
+            Some(bytes) => Source::Encoded(bytes.to_vec(), mime(file).into()),
+            None if self.base.is_empty() => {
+                self.wanted.push(file.to_owned());
+                Source::Pixels { width: 1, height: 1, format: Format::Rgba8, data: vec![255; 4] }
+            }
             None => Source::Url(format!("{}{file}", self.base)),
         };
         // Texture coordinates keep Source's orientation (v down), as glTF's do: no flip.
@@ -58,6 +76,10 @@ impl TextureCache {
             scene.drop_texture(id);
         }
     }
+}
+
+fn mime(file: &str) -> &'static str {
+    if file.ends_with(".png") { "image/png" } else { "image/webp" }
 }
 
 /// The size a `width` × `height` picture is drawn at so that neither side exceeds `max`.

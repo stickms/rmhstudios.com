@@ -266,6 +266,8 @@ impl Class for Powerup {
 pub struct DroppedAmmoPack {
     pub metal: f64,
     pub allow_owner_pickup: bool,
+    /// A destroyed building's gibs: the metal is given, not read from an owner.
+    pub from_object: bool,
 }
 
 impl Class for DroppedAmmoPack {
@@ -274,8 +276,11 @@ impl Class for DroppedAmmoPack {
     fn spawn(&mut self, world: &mut World, rules: &mut GameRules, id: i32) {
         world.base_spawn(rules, id);
         let owner = world.entity(id).map_or(0, |e| e.owner);
-        self.metal =
-            world.tf_player(owner).map_or(5.0, |p| js::min(100.0, js::max(5.0, f64::from(p.ammo[AMMO_METAL]))));
+        if let Some(p) = world.tf_player(owner) {
+            self.metal = js::min(100.0, js::max(5.0, f64::from(p.ammo[AMMO_METAL])));
+        } else if !self.from_object {
+            self.metal = 5.0;
+        }
         // A small random toss.
         let x = world.random.random_float(-0.25, 0.25) * 100.0;
         let y = world.random.random_float(-0.25, 0.25) * 100.0;
@@ -332,7 +337,8 @@ impl Class for DroppedAmmoPack {
         if !world.is_alive(other) || (other == owner && !self.allow_owner_pickup) {
             return;
         }
-        if give_share(world, other, 0.5, Some(self.metal)) > 0 {
+        let ratio = if self.from_object { 0.0 } else { 0.5 };
+        if give_share(world, other, ratio, Some(self.metal)) > 0 {
             sound(world, "AmmoPack.Touch", other, Some(other));
             world.events.push(SimEvent::Pickup { player: other, item: "tf_ammo_pack".into() });
             world.remove(id);

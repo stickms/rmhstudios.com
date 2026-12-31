@@ -95,7 +95,7 @@ mod native {
             None => None,
         };
         let options = match &saved {
-            Some((_, state)) => Some(Tf2MatchHost::checkpoint_options(state).map_err(|e| e.to_string())?),
+            Some((_, _, state)) => Some(Tf2MatchHost::checkpoint_options(state).map_err(|e| e.to_string())?),
             None => None,
         };
         let map = match &options {
@@ -121,11 +121,11 @@ mod native {
             (None, None) => return Err("--assets <tree> or --bsp <file> is required".into()),
         };
 
-        let (host, seats) = match (saved, options) {
-            (Some((seats, state)), Some(_)) => {
+        let (host, seats, bars) = match (saved, options) {
+            (Some((seats, bars, state)), Some(_)) => {
                 let host =
                     Tf2MatchHost::restore(&state, level, |_| Box::new(StandStillBrain)).map_err(|e| e.to_string())?;
-                (host, seats)
+                (host, seats, bars)
             }
             _ => {
                 let options = MatchOptions {
@@ -137,13 +137,14 @@ mod native {
                     seed: unix as u32,
                     ..MatchOptions::default()
                 };
-                (Tf2MatchHost::new(options, level), Vec::new())
+                (Tf2MatchHost::new(options, level), Vec::new(), Default::default())
             }
         };
         let (name, max_players) = (host.options.name.clone(), host.options.max_players);
         let map = host.options.map.clone();
         let mut door = Door::new(DoorOptions { secret, code: code.into(), name, max_players });
         door.restore_seats(&seats, 0.0);
+        door.restore_bars(bars);
         let listen = get("listen").unwrap_or("127.0.0.1:27015");
         let listener = std::net::TcpListener::bind(listen).map_err(|e| format!("{listen}: {e}"))?;
 

@@ -88,6 +88,14 @@ struct Seat {
     counters: HashMap<&'static str, (u32, f64)>,
 }
 
+/// The kicked accounts, the lock and the password.
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+pub struct Bars {
+    pub kicked: Vec<String>,
+    pub locked: bool,
+    pub password: String,
+}
+
 /// What the door is set up with.
 pub struct DoorOptions {
     pub secret: Secret,
@@ -171,6 +179,17 @@ impl Door {
             teams: HashMap::new(),
             out: Vec::new(),
         }
+    }
+
+    /// Who is kept out, to be written beside a checkpoint with the seats: a restarted server is no looser.
+    pub fn bars(&self) -> Bars {
+        Bars { kicked: self.kicked.iter().cloned().collect(), locked: self.locked, password: self.password.clone() }
+    }
+
+    pub fn restore_bars(&mut self, bars: Bars) {
+        self.kicked.extend(bars.kicked);
+        self.locked = bars.locked;
+        self.password = bars.password;
     }
 
     /// The seats, to be written beside a checkpoint: (account, player id, name).

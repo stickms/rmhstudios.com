@@ -1,0 +1,205 @@
+/* Words read out of pictures. Beside tool.css. The work surface is the sheet being read, as wide as the window.
+   References (docs/design-sources.md SR1; ideas only, SR2), studied on their live pages:
+   - Tesseract.js (https://tesseract.projectnaptha.com/): the demo marks what was found on the picture itself. Taken:
+     a box round every line read, on the page.
+   - Transkribus (https://www.transkribus.org/): the scan and its transcription side by side, line for line. Taken:
+     the page at full size with its text beside it, to check one against the other.
+   - Internet Archive BookReader (https://archive.org/details/alicesadventures19033gut): the page is the thing, large,
+     on a dark table. Taken: the scan shown whole on a plain ground, the controls kept off it.
+   Motion: the reading head and the bar move by transform, only while a page is read. Nothing runs at rest. */
+
+.oc-way {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  background: var(--site-surface);
+  border-radius: var(--site-radius-card);
+  container-type: inline-size;
+}
+.oc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.oc-controls > .tl-field {
+  width: min(100%, 16rem);
+}
+
+/* With nothing in, the way in is a page with the reader's marks round each of its lines. */
+.oc-way:not([data-filled]) .tl-drop {
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.25rem;
+  min-height: clamp(20rem, 46vh, 30rem);
+  padding: clamp(1.25rem, 5cqi, 4rem);
+  text-align: start;
+}
+.oc-way:not([data-filled]) .tl-drop :is(.tl-drop-label, .tl-drop-label + .t-meta, .tl-drop-idle) {
+  max-width: 100%;
+  margin: 0;
+  padding: 0.1em 0.35em;
+  outline: 2px solid var(--site-accent);
+  outline-offset: 0.15em;
+  background: oklch(from var(--site-accent) l c h / 0.08);
+}
+.oc-way:not([data-filled]) .tl-drop .tl-drop-label {
+  font: 620 clamp(1.75rem, 6cqi, 4.5rem) / 1.2 var(--site-font-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.oc-way:not([data-filled]) .tl-drop .tl-drop-label + .t-meta {
+  font-size: clamp(1rem, 2cqi, 1.375rem);
+}
+.oc-way:not([data-filled]) .tl-drop-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.oc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.oc-list:empty {
+  display: none;
+}
+.oc-bench {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem 1.25rem;
+  align-items: start;
+  min-width: 0;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  background: var(--site-surface);
+  border-radius: var(--site-radius-card);
+}
+.oc-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.oc-name {
+  margin: 0;
+  min-width: 0;
+  font: 620 clamp(1.125rem, 2.5cqi, 1.75rem) / 1.3 var(--site-font-display);
+  overflow-wrap: anywhere;
+}
+/* The table the page lies on. Its shape is set before the page arrives, so nothing moves when it does. */
+.oc-sheet {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  background: var(--site-bg-subtle);
+  border-radius: var(--site-radius-sm);
+}
+.oc-sheet > :is(img, svg, .oc-mark) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.oc-sheet img {
+  object-fit: contain;
+}
+.oc-mark {
+  display: grid;
+  place-items: center;
+  color: var(--site-text-muted);
+}
+/* The plain mark stands in only until there is a picture of the page. */
+.oc-sheet:has(> img:not([hidden])) .oc-mark {
+  display: none;
+}
+.oc-mark svg {
+  width: 3rem;
+  height: 3rem;
+}
+/* A page is read as on paper, so the marks are drawn dark with a light edge: they show on any scan. */
+.oc-sheet [data-p='boxes'] rect {
+  fill: oklch(from var(--site-accent) l c h / 0.14);
+  stroke: var(--site-accent);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.oc-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: transform 0.3s linear;
+}
+.oc-scan i {
+  display: block;
+  height: 0.25rem;
+  background: var(--site-accent);
+  box-shadow: 0 0 0 1px var(--site-surface);
+}
+html[data-jelly-motion='still'] .oc-scan {
+  transition: none;
+}
+.oc-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+@container (min-width: 52rem) {
+  .oc-bench {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .oc-sheet {
+    aspect-ratio: 1;
+  }
+}
+.oc-bar {
+  height: 0.5rem;
+  overflow: hidden;
+  background: var(--site-bg-subtle);
+  border-radius: 1rem;
+}
+.oc-bar i {
+  display: block;
+  height: 100%;
+  background: var(--site-accent);
+  transform-origin: left;
+  transition: transform 0.2s linear;
+}
+[dir='rtl'] .oc-bar i {
+  transform-origin: right;
+}
+/* While the size of the work is not known the bar holds a part of its length. */
+.oc-bar[data-unknown] i {
+  transform: scaleX(0.3);
+}
+html[data-jelly-motion='still'] .oc-bar i {
+  transition: none;
+}
+.oc-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.oc-area {
+  display: block;
+  width: 100%;
+  min-height: 12rem;
+  max-height: 70vh;
+  field-sizing: content;
+  padding: 0.75rem 0.875rem;
+  color: var(--site-text);
+  font-size: 1rem;
+  line-height: 1.6;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-sm);
+}
