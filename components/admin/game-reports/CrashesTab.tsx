@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { VersionFilter } from './VersionFilter';
 import { send, useInsight } from '@/components/admin/insights/api';
 import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Select } from '@/components/ui/select';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import type { GameReportGroup, GameReportList } from '@/lib/game-reports/game-reports.contract';
 import { toast } from '@/lib/toast';
@@ -53,17 +53,7 @@ export function CrashesTab() {
   const groups = data?.groups ?? [];
   return (
     <>
-      <label className="flex flex-wrap items-center gap-2 t-body">
-        <span>{t('gr-version', { defaultValue: 'Version' })}</span>
-        <Select value={version} onChange={(e) => setVersion(e.target.value)}>
-          <option value="">{t('gr-all-versions', { defaultValue: 'All versions' })}</option>
-          {(data?.versions ?? []).map((v) => (
-            <option key={v} value={v}>
-              {v}
-            </option>
-          ))}
-        </Select>
-      </label>
+      <VersionFilter value={version} versions={data?.versions ?? []} onChange={setVersion} />
       {groups.length === 0 ? (
         <EmptyState
           className={arrival}

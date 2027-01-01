@@ -1,7 +1,8 @@
 //! /admin/industrial-messiah (`industrial-messiah.tsx`, `components/admin/game-reports/`): the game's crash reports,
-//! grouped, with the newest report of each. The version is a filter in the address (`?version=`).
+//! grouped, with the newest report of each, and its play statistics (`?tab=play`). The version is a filter in the
+//! address (`?version=`).
 //!
-//! References (SR1; ideas only, SR2): the desk's own client errors (`insights.rs`).
+//! References (SR1; ideas only, SR2): the desk's own client errors and dead-route tables (`insights.rs`).
 
 use leptos::prelude::*;
 use serde::Deserialize;
@@ -72,8 +73,13 @@ fn asked(path: &str, address: &Address) -> String {
     }
 }
 
+fn play_open(address: &Address) -> bool {
+    address.query("tab") == Some("play")
+}
+
 pub(in super::super) fn member_asks(address: &Address) -> Vec<String> {
-    desk::asks([asked("/api/admin/game-reports", address)])
+    let path = if play_open(address) { "/api/admin/game-reports/play" } else { "/api/admin/game-reports" };
+    desk::asks([asked(path, address)])
 }
 
 /// The version filter, over the versions there are.
@@ -84,9 +90,135 @@ fn filter(address: &Address, versions: &[String]) -> AnyView {
     let current = version_of(address).unwrap_or_default();
     desk::filters(
         HERE,
-        Vec::new(),
+        if play_open(address) { vec![("tab", "play".to_owned())] } else { Vec::new() },
         desk::field(t.s("gr-version", "Version"), desk::select("version", current, options)),
     )
+}
+
+#[derive(Deserialize)]
+struct Play {
+    versions: Vec<Played>,
+    presets: Vec<Preset>,
+    steps: Vec<Step>,
+}
+
+#[derive(Deserialize)]
+struct Played {
+    version: String,
+    sessions: f64,
+    minutes: f64,
+}
+
+#[derive(Deserialize)]
+struct Preset {
+    preset: String,
+    sessions: f64,
+    fps: f64,
+    slow: f64,
+    crew: f64,
+    planet: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Step {
+    step: String,
+    finished: f64,
+    median_seconds: f64,
+}
+
+fn play(address: &Address, answers: &Answers) -> AnyView {
+    let t = use_t("f-ops");
+    let Some(of) = answers.found::<Play>(1) else { return desk::trouble() };
+    if of.versions.is_empty() {
+        return desk::empty(t.s("gr-no-play", "No sessions reported yet."));
+    }
+    let names: Vec<String> = of.versions.iter().map(|v| v.version.clone()).collect();
+
+    let by_version = t.s("gr-by-version", "Sessions by version");
+    let rows = of
+        .versions
+        .into_iter()
+        .map(|v| {
+            view! { <tr>{desk::cell(v.version)}{desk::num_cell(v.sessions)}{desk::num_cell(v.minutes)}</tr> }.into_any()
+        })
+        .collect();
+    let versions = desk::table(
+        by_version,
+        vec![
+            desk::col(t.s("gr-version", "Version")),
+            desk::num_col(t.s("gr-sessions", "Sessions")),
+            desk::num_col(t.s("gr-minutes", "Minutes")),
+        ],
+        rows,
+    );
+
+    let by_preset = t.s("gr-by-preset", "Speed by preset");
+    let rows = of
+        .presets
+        .into_iter()
+        .map(|p| {
+            let preset = if p.preset.is_empty() { "-".to_owned() } else { p.preset };
+            let tenth = |n: f64| (n * 10.0).round() / 10.0;
+            view! {
+                <tr>
+                    {desk::cell(preset)}{desk::num_cell(p.sessions)}{desk::num_cell(p.fps.round())}
+                    {desk::num_cell(p.slow.round())}{desk::num_cell(tenth(p.crew))}{desk::num_cell(tenth(p.planet))}
+                </tr>
+            }
+            .into_any()
+        })
+        .collect();
+    let presets = desk::table(
+        by_preset,
+        vec![
+            desk::col(t.s("gr-preset", "Preset")),
+            desk::num_col(t.s("gr-sessions", "Sessions")),
+            desk::num_col(t.s("gr-fps", "Average fps")),
+            desk::num_col(t.s("gr-slow", "Slowest 1%")),
+            desk::num_col(t.s("gr-crew", "Players")),
+            desk::num_col(t.s("gr-planet", "Garden")),
+        ],
+        rows,
+    );
+
+    // The funnel: a bar under each step, as long as its share of the step finished most.
+    let funnel = t.s("gr-funnel", "The guide");
+    let most = of.steps.iter().map(|s| s.finished).fold(1.0_f64, f64::max);
+    let rows = of
+        .steps
+        .into_iter()
+        .map(|s| {
+            let bar = format!(
+                "display:block;block-size:.375rem;margin-top:.25rem;background:var(--site-accent);inline-size:{:.1}%",
+                s.finished / most * 100.0
+            );
+            let named = view! { <code>{s.step}</code> <span aria-hidden="true" style=bar></span> };
+            view! {
+                <tr>
+                    {desk::cell(named)}{desk::num_cell(s.finished)}{desk::num_cell((s.median_seconds / 60.0).round())}
+                </tr>
+            }
+            .into_any()
+        })
+        .collect();
+    let steps = desk::table(
+        funnel,
+        vec![
+            desk::col(t.s("gr-step", "Step")),
+            desk::num_col(t.s("gr-finished", "Finished")),
+            desk::num_col(t.s("gr-median", "Median playing time, minutes")),
+        ],
+        rows,
+    );
+
+    view! {
+        {desk::section(by_version, versions)}
+        {filter(address, &names)}
+        {desk::section(by_preset, presets)}
+        {desk::section(funnel, steps)}
+    }
+    .into_any()
 }
 
 fn crashes(address: &Address, answers: &Answers) -> AnyView {
@@ -171,5 +303,17 @@ fn sample(s: Sample) -> impl IntoView {
 pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     let t = use_t("f-ops");
     let frame = Frame::of(HERE).title(t.s("gr-title", "Industrial Messiah"));
-    desk::page(address, answers, frame, crashes(address, answers))
+    let open = play_open(address);
+    let tabs = desk::tabs(
+        t.s("gr-tabs", "Reports"),
+        HERE,
+        "tab",
+        if open { "play" } else { "crashes" },
+        vec![
+            ("crashes", t.s("gr-tab-crashes", "Crashes").to_owned(), None),
+            ("play", t.s("gr-tab-play", "Play").to_owned(), None),
+        ],
+    );
+    let body = if open { play(address, answers) } else { crashes(address, answers) };
+    desk::page(address, answers, frame, view! { {tabs} {body} })
 }

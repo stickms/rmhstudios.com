@@ -34,6 +34,26 @@ export const gameReportBody = z.strictObject({
 });
 export type GameReport = z.infer<typeof gameReportBody>;
 
+export const gamePlayBody = z.strictObject({
+  version,
+  commit,
+  os: upTo(80),
+  preset: upTo(20),
+  minutes: whole(1, 1_440),
+  fps: whole(0, 1_000),
+  /** The fps of the slowest 1 in 100. */
+  slow: whole(0, 1_000),
+  crew: whole(1, 8),
+  planet: whole(1, 100),
+  /** The steps of the guide finished in this session, each with the seconds of playing time it took. */
+  guide: z
+    .array(
+      z.strictObject({ step: z.string().regex(/^[a-z0-9_]{1,40}$/), at: whole(0, 100_000_000) }),
+    )
+    .max(60),
+});
+export type GamePlay = z.infer<typeof gamePlayBody>;
+
 export const gameReportsQuery = z.object({ version: version.optional() });
 export const resolveGameReportBody = z.object({
   id: z.string().min(1).max(40),

@@ -929,9 +929,15 @@ export interface Uniques {
     id: ['id'];
     userId_gameId_score: ['userId', 'gameId', 'score'];
   };
+  gamePlayDay: {
+    day_version_preset: ['day', 'version', 'preset'];
+  };
   gamePlayStatus: {
     id: ['id'];
     userId_gameId: ['userId', 'gameId'];
+  };
+  gamePlayStep: {
+    day_version_step_bucket: ['day', 'version', 'step', 'bucket'];
   };
   gamePlaytime: {
     userId_gameId: ['userId', 'gameId'];

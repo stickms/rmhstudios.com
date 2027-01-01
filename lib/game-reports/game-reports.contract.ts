@@ -2,6 +2,7 @@
 import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
 import type {
+  GamePlay,
   GameReport,
   gameReportsQuery,
   resolveGameReportBody,
@@ -30,6 +31,35 @@ export interface GameReportList {
   versions: string[];
   groups: GameReportGroup[];
 }
+
+export interface GamePlayStats {
+  /** Sessions and minutes of each version, the newest first. Never filtered. */
+  versions: { version: string; sessions: number; minutes: number }[];
+  /** Averages over the sessions of each preset. */
+  presets: {
+    preset: string;
+    sessions: number;
+    fps: number;
+    slow: number;
+    crew: number;
+    planet: number;
+  }[];
+  /** The guide as a funnel: the steps in the order of their median playing time. */
+  steps: { step: string; finished: number; medianSeconds: number }[];
+}
+
+/** Answers 204, no body. */
+export const sendGamePlay = endpoint<{ body: GamePlay; res: unknown }>()({
+  method: 'POST',
+  path: '/api/game/play',
+});
+export const readGamePlay = endpoint<{
+  query: z.infer<typeof gameReportsQuery>;
+  res: GamePlayStats;
+}>()({
+  method: 'GET',
+  path: '/api/admin/game-reports/play',
+});
 
 /** Answers 204, no body. */
 export const sendGameReport = endpoint<{ body: GameReport; res: unknown }>()({

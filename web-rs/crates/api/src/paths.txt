@@ -82,6 +82,7 @@
 /api/admin/flags/$key/targeting
 /api/admin/forecasting/seasons
 /api/admin/game-reports
+/api/admin/game-reports/play
 /api/admin/gift-exchanges/$id/verify
 /api/admin/insights/cohorts
 /api/admin/insights/errors
@@ -537,6 +538,7 @@
 /api/game-saves/$gameId/restore
 /api/game-saves/$gameId/snapshots
 /api/game-saves/$gameId/snapshots/$id
+/api/game/play
 /api/game/reports
 /api/games/$gameId/assist-run
 /api/games/$gameId/follow

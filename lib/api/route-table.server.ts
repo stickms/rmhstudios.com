@@ -91,6 +91,7 @@ import { route as r_lib_admin_api_admin_flags_key_history } from '@/lib/admin/ap
 import { route as r_lib_admin_api_admin_flags_key_targeting } from '@/lib/admin/api/admin.flags.$key.targeting.server';
 import { route as r_lib_admin_api_admin_forecasting_seasons } from '@/lib/admin/api/admin.forecasting.seasons.server';
 import { route as r_lib_game_reports_api_admin_game_reports } from '@/lib/game-reports/api/admin.game-reports.server';
+import { route as r_lib_game_reports_api_admin_game_reports_play } from '@/lib/game-reports/api/admin.game-reports.play.server';
 import { route as r_lib_gifting_api_admin_gift_exchanges_id_verify } from '@/lib/gifting/api/admin.gift-exchanges.$id.verify.server';
 import { route as r_lib_ops_api_admin_insights_cohorts } from '@/lib/ops/api/admin.insights.cohorts.server';
 import { route as r_lib_ops_api_admin_insights_errors } from '@/lib/ops/api/admin.insights.errors.server';
@@ -526,6 +527,7 @@ import { route as r_lib_game_saves_api_game_saves_gameId } from '@/lib/game-save
 import { route as r_lib_game_saves_api_game_saves_gameId_restore } from '@/lib/game-saves/api/game-saves.$gameId.restore.server';
 import { route as r_lib_game_saves_api_game_saves_gameId_snapshots } from '@/lib/game-saves/api/game-saves.$gameId.snapshots.server';
 import { route as r_lib_game_saves_api_game_saves_gameId_snapshots_id } from '@/lib/game-saves/api/game-saves.$gameId.snapshots.$id.server';
+import { route as r_lib_game_reports_api_game_play } from '@/lib/game-reports/api/game.play.server';
 import { route as r_lib_game_reports_api_game_reports } from '@/lib/game-reports/api/game.reports.server';
 import { route as r_lib_game_api_games_gameId_assist_run } from '@/lib/game/api/games.$gameId.assist-run.server';
 import { route as r_lib_arcade_api_games_gameId_follow } from '@/lib/arcade/api/games.$gameId.follow.server';
@@ -1524,6 +1526,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_admin_api_admin_flags_key_targeting, // /api/admin/flags/$key/targeting
   r_lib_admin_api_admin_forecasting_seasons, // /api/admin/forecasting/seasons
   r_lib_game_reports_api_admin_game_reports, // /api/admin/game-reports
+  r_lib_game_reports_api_admin_game_reports_play, // /api/admin/game-reports/play
   r_lib_gifting_api_admin_gift_exchanges_id_verify, // /api/admin/gift-exchanges/$id/verify
   r_lib_ops_api_admin_insights_cohorts, // /api/admin/insights/cohorts
   r_lib_ops_api_admin_insights_errors, // /api/admin/insights/errors
@@ -1977,6 +1980,7 @@ const API_ROUTES_G: readonly ApiRoute[] = [
   r_lib_game_saves_api_game_saves_gameId_restore, // /api/game-saves/$gameId/restore
   r_lib_game_saves_api_game_saves_gameId_snapshots, // /api/game-saves/$gameId/snapshots
   r_lib_game_saves_api_game_saves_gameId_snapshots_id, // /api/game-saves/$gameId/snapshots/$id
+  r_lib_game_reports_api_game_play, // /api/game/play
   r_lib_game_reports_api_game_reports, // /api/game/reports
   r_lib_game_api_games_gameId_assist_run, // /api/games/$gameId/assist-run
   r_lib_arcade_api_games_gameId_follow, // /api/games/$gameId/follow

@@ -1,4 +1,5 @@
 /** Deletes what the privacy page says is deleted, once a day, in the `jobs` worker. */
+import { prunePlayStats } from './play.server';
 import { pruneReportGroups } from './reports.server';
 
 export const GAME_REPORTS_PRUNE_QUEUE = 'game-reports.prune';
@@ -6,7 +7,8 @@ const GAME_REPORTS_PRUNE_CRON = '20 4 * * *';
 
 export async function runGameReportsPrune(): Promise<void> {
   const groups = await pruneReportGroups();
-  console.warn(`[game-reports] pruned groups=${groups}`);
+  const playRows = await prunePlayStats();
+  console.warn(`[game-reports] pruned groups=${groups} playRows=${playRows}`);
 }
 
 export async function registerGameReportsPrune(boss: {

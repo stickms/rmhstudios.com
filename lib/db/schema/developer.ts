@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   bigserial,
   boolean,
   char,
@@ -14,6 +15,7 @@ import {
   pgTable,
   type PgTableExtraConfigValue,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -570,6 +572,40 @@ export const gameReportGroup = pgTable(
     primaryKey({ name: 'game_report_group_pkey', columns: [t.id] }),
     uniqueIndex('game_report_group_fingerprint_key').on(t.fingerprint),
     index('game_report_group_lastSeenAt_idx').on(t.lastSeenAt),
+  ],
+);
+
+/** Industrial Messiah's play statistics, only as sums of a day. Never a row for a session. */
+export const gamePlayDay = pgTable(
+  'game_play_day',
+  {
+    day: date({ mode: 'date' }).notNull(),
+    version: varchar({ length: 12 }).notNull(),
+    preset: varchar({ length: 20 }).notNull(),
+    sessions: integer().notNull().default(0),
+    minutes: bigint({ mode: 'number' }).notNull().default(0),
+    fpsSum: bigint({ mode: 'number' }).notNull().default(0),
+    slowSum: bigint({ mode: 'number' }).notNull().default(0),
+    crewSum: bigint({ mode: 'number' }).notNull().default(0),
+    planetSum: bigint({ mode: 'number' }).notNull().default(0),
+  },
+  (t): PgTableExtraConfigValue[] => [
+    primaryKey({ name: 'game_play_day_pkey', columns: [t.day, t.version, t.preset] }),
+  ],
+);
+
+/** How many finished a step of the guide that day, by a bucket of the playing time (`lib/game-reports/stats.ts`). */
+export const gamePlayStep = pgTable(
+  'game_play_step',
+  {
+    day: date({ mode: 'date' }).notNull(),
+    version: varchar({ length: 12 }).notNull(),
+    step: varchar({ length: 40 }).notNull(),
+    bucket: smallint().notNull(),
+    finished: integer().notNull().default(0),
+  },
+  (t): PgTableExtraConfigValue[] => [
+    primaryKey({ name: 'game_play_step_pkey', columns: [t.day, t.version, t.step, t.bucket] }),
   ],
 );
 
