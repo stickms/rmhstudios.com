@@ -352,7 +352,8 @@ fn without_tags(html: &str) -> String {
 
 /* ── Reading a page ──────────────────────────────────────────────────────── */
 
-/// Takes what is written up to `most` bytes, and then no more.
+/// Takes what is written up to `most` bytes, and then refuses. It never says that it took nothing: Brotli's writer would
+/// offer the same bytes again for ever.
 struct Head {
     out: Vec<u8>,
     most: usize,
@@ -361,6 +362,9 @@ struct Head {
 impl Write for Head {
     fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
         let take = data.len().min(self.most - self.out.len());
+        if take == 0 && !data.is_empty() {
+            return Err(std::io::ErrorKind::WriteZero.into());
+        }
         self.out.extend_from_slice(&data[..take]);
         Ok(take)
     }
@@ -514,6 +518,48 @@ mod tests {
 
     fn some(text: &str) -> Option<String> {
         Some(text.to_owned())
+    }
+
+    /// Brotli's writer offers what was not taken again, for ever, and each page that did so kept a thread of the server.
+    #[test]
+    fn a_page_longer_than_is_read_is_cut_and_ends() {
+        let page = "<p>words</p>".repeat(100_000);
+        let gzip = {
+            let mut writer = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+            writer.write_all(page.as_bytes()).unwrap();
+            writer.finish().unwrap()
+        };
+        let deflate = {
+            let mut writer = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+            writer.write_all(page.as_bytes()).unwrap();
+            writer.finish().unwrap()
+        };
+        let brotli = {
+            let mut writer = brotli::CompressorWriter::new(Vec::new(), 4096, 5, 22);
+            writer.write_all(page.as_bytes()).unwrap();
+            writer.into_inner()
+        };
+        for (encoding, packed) in
+            [("", page.clone().into_bytes()), ("gzip", gzip), ("deflate", deflate), ("br", brotli)]
+        {
+            for most in [5_000, 512 * 1024, page.len()] {
+                let (told, done) = std::sync::mpsc::channel();
+                let packed = packed.clone();
+                // On a thread of its own: what does not end fails here and does not hang the tests.
+                std::thread::spawn(move || {
+                    let mut unpacking = Unpacking::new(encoding, most);
+                    let full = packed.chunks(1000).any(|piece| unpacking.push(piece).unwrap());
+                    let out = unpacking.head().out.clone();
+                    drop(unpacking);
+                    told.send((full, out))
+                });
+                let (full, out) = done
+                    .recv_timeout(Duration::from_secs(20))
+                    .unwrap_or_else(|_| panic!("{encoding:?} at {most} never ends"));
+                assert!(full, "{encoding:?} at {most}");
+                assert!(out == page.as_bytes()[..most], "{encoding:?} at {most}");
+            }
+        }
     }
 
     /// `lib/__tests__/unfurl.test.ts`.
