@@ -108,6 +108,8 @@ All bodies of a harbour in a hosted world also carry `epoch`.
 | `full`       | 409    | Too many harbours, friends, ships or words. `error` says which |
 | `bad_input`  | 400    | A mistake in the game                                          |
 
+Refusals are [counted](hosted-worlds.md#who-is-turned-away).
+
 A harbour has at most 16 friends, 12 ships of its own that are not back, and 40 ships that wait for it. An offer goes to
 and fro at most 20 times. One account has at most 200 harbours in a game.
 

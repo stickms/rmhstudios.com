@@ -2,6 +2,8 @@
 //! runtime|profiler`, `?q=` filters the routes. It draws itself again every 10 s while the box is ticked; the database
 //! and runtime tabs, whose diagnostics cost something, start unticked. The profiler is `browser/admin_profiler.rs`.
 
+use std::collections::BTreeMap;
+
 use leptos::prelude::*;
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -806,7 +808,8 @@ fn process(p: &data::Process) -> AnyView {
         (!rows.is_empty()).then(|| view! { <div><p><b>{title.to_owned()}</b></p>{pairs(rows)}</div> })
     };
     let gauges: Vec<_> = p.gauges.iter().filter_map(|(k, v)| v.map(|v| (k.clone(), desk::decimal(v)))).collect();
-    let mut counters: Vec<_> = p.counters.iter().collect();
+    // Refusals have a table of their own, above the cards.
+    let mut counters: Vec<_> = p.counters.iter().filter(|(name, _)| !name.starts_with(REFUSAL_PREFIX)).collect();
     counters.sort_by(|a, b| b.1.total_cmp(a.1));
     let counters: Vec<_> = counters.into_iter().take(12).map(|(k, v)| (k.clone(), int(*v))).collect();
     let mut handles: Vec<_> = p.handles.iter().collect();
@@ -833,6 +836,68 @@ fn process(p: &data::Process) -> AnyView {
     .into_any()
 }
 
+const REFUSAL_PREFIX: &str = "refused|";
+
+/// The refusals among the counters of all processes, added up, most first (`sumRefusals` in `lib/perf/refusals.ts`).
+fn sum_refusals<'a>(counters: impl IntoIterator<Item = &'a BTreeMap<String, f64>>) -> Vec<([String; 3], f64)> {
+    let mut sums: BTreeMap<&str, f64> = BTreeMap::new();
+    for (name, n) in counters.into_iter().flatten() {
+        if let Some(rest) = name.strip_prefix(REFUSAL_PREFIX) {
+            *sums.entry(rest).or_default() += n;
+        }
+    }
+    let mut rows: Vec<_> = sums.into_iter().collect();
+    rows.sort_by(|a, b| b.1.total_cmp(&a.1));
+    rows.into_iter()
+        .map(|(name, n)| {
+            let mut parts = name.split('|').map(str::to_owned);
+            (std::array::from_fn(|_| parts.next().unwrap_or_default()), n)
+        })
+        .collect()
+}
+
+/// How often the game's APIs turned players away, and why.
+fn refusals(o: &Overview) -> AnyView {
+    let t = use_t("f-perf");
+    let rows = sum_refusals(snapshots(o).into_iter().map(|p| &p.counters));
+    let list = if rows.is_empty() {
+        desk::empty(t.s("refused-empty", "Nobody has been turned away since the processes started."))
+    } else {
+        let rows = rows
+            .into_iter()
+            .map(|([api, code, version], n)| {
+                view! {
+                    <tr>
+                        {desk::cell(view! { <code>{api}</code> })}
+                        {desk::cell(view! { <code>{code}</code> })}
+                        {desk::cell(view! { <code>{version}</code> })}
+                        {desk::num_cell(n)}
+                    </tr>
+                }
+                .into_any()
+            })
+            .collect();
+        desk::table(
+            t.s("refused-title", "Players turned away"),
+            vec![
+                desk::col(t.s("refused-col-api", "API")),
+                desk::col(t.s("refused-col-reason", "Reason")),
+                desk::col(t.s("refused-col-version", "Game version")),
+                desk::num_col(t.s("refused-col-times", "Times")),
+            ],
+            rows,
+        )
+    };
+    desk::section(
+        t.s("refused-title", "Players turned away"),
+        view! {
+            <p class="dk-note">{t.s("refused-note", "By the game’s APIs since each process started. A deploy starts the count anew.")}</p>
+            {list}
+        },
+    )
+    .into_any()
+}
+
 fn processes(o: &Overview) -> AnyView {
     let t = use_t("f-perf");
     let down = o
@@ -854,7 +919,7 @@ fn processes(o: &Overview) -> AnyView {
         })
         .collect_view();
     let cards = snapshots(o).into_iter().map(process).collect_view();
-    view! { {down} {cards} }.into_any()
+    view! { {down} {refusals(o)} {cards} }.into_any()
 }
 
 fn errors(o: &Overview) -> AnyView {
@@ -1167,4 +1232,21 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
         frame = frame.actions(actions);
     }
     desk::page(address, answers, frame, view! { {tabs} {body} })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn adds_up_the_refusals_of_all_processes_as_the_react_page_does() {
+        let of = |rows: &[(&str, f64)]| rows.iter().map(|(k, v)| ((*k).to_owned(), *v)).collect::<BTreeMap<_, _>>();
+        let one = of(&[("refused|worlds|full|0.6.3", 2.0), ("ratelimit.rejected", 9.0)]);
+        let two = of(&[("refused|worlds|full|0.6.3", 3.0), ("refused|cloud-saves|conflict|older", 7.0)]);
+        let row = |api: &str, code: &str, version: &str, n| ([api, code, version].map(str::to_owned), n);
+        assert_eq!(
+            sum_refusals([&one, &two]),
+            [row("cloud-saves", "conflict", "older", 7.0), row("worlds", "full", "0.6.3", 5.0)]
+        );
+    }
 }
