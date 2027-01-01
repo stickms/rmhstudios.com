@@ -52,7 +52,7 @@
   "kpi-paging": "Alerte (non acquittée)",
   "kpi-resolved": "Résolues (24 h)",
   "link-title": "Alarmes d'astreinte",
-  "metrics-body": "Temps de réponse, chargements de page et appels LLM, avec le seuil de chaque alarme en ligne pointillée.",
+  "metrics-body-2": "Temps de réponse, chargements de page, appels LLM et traversée des jeux, avec le seuil de chaque alerte en ligne pointillée.",
   "metrics-failed": "Impossible de charger les métriques. Actualisez pour réessayer.",
   "metrics-loading": "Chargement des métriques",
   "metrics-range": "Plage temporelle",

@@ -52,7 +52,7 @@
   "kpi-paging": "Avisando (sin confirmar)",
   "kpi-resolved": "Resueltas (24 h)",
   "link-title": "Alarmas de guardia",
-  "metrics-body": "Tiempos de respuesta, cargas de página y llamadas a LLM, con el umbral de cada alarma como línea discontinua.",
+  "metrics-body-2": "Tiempos de respuesta, cargas de página, llamadas a LLM y el cruce de los juegos, con el umbral de cada alarma como línea discontinua.",
   "metrics-failed": "No se pudieron cargar las métricas. Actualiza para intentarlo de nuevo.",
   "metrics-loading": "Cargando las métricas",
   "metrics-range": "Rango de tiempo",

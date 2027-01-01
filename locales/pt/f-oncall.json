@@ -52,7 +52,7 @@
   "kpi-paging": "Acionando (não reconhecidos)",
   "kpi-resolved": "Resolvidos (24h)",
   "link-title": "Alarmes de plantão",
-  "metrics-body": "Tempos de resposta, carregamentos de página e chamadas de LLM, com o limite de cada alarme como linha tracejada.",
+  "metrics-body-2": "Tempos de resposta, carregamentos de página, chamadas de LLM e travessias dos jogos, com o limite de cada alarme como uma linha tracejada.",
   "metrics-failed": "Não foi possível carregar as métricas. Atualize para tentar novamente.",
   "metrics-loading": "Carregando as métricas",
   "metrics-range": "Intervalo de tempo",

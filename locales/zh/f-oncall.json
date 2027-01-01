@@ -50,7 +50,7 @@
   "kpi-paging": "呼叫中（未确认）",
   "kpi-resolved": "已解决（24 小时）",
   "link-title": "值班告警",
-  "metrics-body": "响应时间、页面加载和 LLM 调用，每个告警的阈值以虚线显示。",
+  "metrics-body-2": "响应时间、页面加载、LLM 调用以及游戏的穿越次数，每条告警的阈值以虚线表示。",
   "metrics-failed": "无法加载指标。请刷新重试。",
   "metrics-loading": "正在加载指标",
   "metrics-range": "时间范围",

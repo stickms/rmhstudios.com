@@ -52,7 +52,7 @@
   "kpi-paging": "Paging (unacked)",
   "kpi-resolved": "Resolved (24h)",
   "link-title": "On-call Alarms",
-  "metrics-body": "Response times, page loads and LLM calls, with each alarm’s threshold as a dashed line.",
+  "metrics-body-2": "Response times, page loads, LLM calls and the games’ crossing, with each alarm’s threshold as a dashed line.",
   "metrics-failed": "Could not load the metrics. Refresh to try again.",
   "metrics-loading": "Loading the metrics",
   "metrics-range": "Time range",
