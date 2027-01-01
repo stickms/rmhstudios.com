@@ -153,6 +153,19 @@ In production it runs once `CROSSING_HOST` is set and its ports are open
 ([enabling the crossing](../deploy/README.md#enabling-the-crossing-hosted-worlds)). `pnpm crossing:dev` runs it on your
 own computer.
 
+## What must hold
+
+Whoever changes sign-in, worlds or harbours keeps to this:
+
+- Every route checks that the caller is the owner, the host of this epoch or a member, on the server and for each call.
+  An id in the path proves nothing.
+- Everything a person can create has a largest number and a largest size, per person and per world.
+- Shutting somebody out holds for people who have left or never were in, and a changed password ends every sign-in,
+  those of games too.
+- Passwords of worlds, tickets and tokens never go into a log or an address.
+- No answer and no message names the address of another player.
+- A new rule brings an integration test that is refused without it.
+
 ## Limits
 
 Three worlds per person and game, 32 places, 16 MB for a save and 64 MB for the saves of one world (the oldest go
