@@ -122,12 +122,19 @@ describe('signed release handoff', () => {
       ).status,
     ).toBe(400);
   });
-  /** The file the deployment writes, once there is something in it: the shell makes it before it writes. */
+  /**
+   * What the deployment wrote, once there is something: the shell empties the file before it writes. Read only once,
+   * since the next release empties it again.
+   */
   async function written(name: string): Promise<string> {
     const file = join(directory, name);
-    const empty = () => !existsSync(file) || !readFileSync(file, 'utf8');
-    for (let i = 0; i < 250 && empty(); i++) await new Promise((done) => setTimeout(done, 20));
-    return file;
+    const read = () => (existsSync(file) ? readFileSync(file, 'utf8') : '');
+    let text = read();
+    for (let i = 0; i < 250 && !text; i++) {
+      await new Promise((done) => setTimeout(done, 20));
+      text = read();
+    }
+    return text;
   }
 
   it('launches the approved SHA and digests once for duplicate webhook requests', async () => {
@@ -142,16 +149,16 @@ describe('signed release handoff', () => {
         })
       ).status,
     ).toBe(409);
-    const file = await written('requests');
-    expect(readFileSync(file, 'utf8').trim().split('\n')).toEqual([`release-once|${sha}|${web}`]);
+    const text = await written('requests');
+    expect(text.trim().split('\n')).toEqual([`release-once|${sha}|${web}`]);
   });
   // deploy.sh shells out to `node` for the release journal. The listener used to
   // hand it a fixed PATH without node, so on a host with node outside /usr/bin
   // every release died at its first journal write ("node: command not found").
   it("runs the deployment with the listener's own node on PATH", async () => {
     expect((await post(release('release-path'))).status).toBe(202);
-    const file = await written('path');
-    expect(readFileSync(file, 'utf8').split(delimiter)[0]).toBe(dirname(process.execPath));
+    const text = await written('path');
+    expect(text.split(delimiter)[0]).toBe(dirname(process.execPath));
   });
   it('reports durable host completion and does not replay a release after listener state was lost', async () => {
     recordRelease(join(directory, 'releases'), 'release-durable', sha, 'success');
