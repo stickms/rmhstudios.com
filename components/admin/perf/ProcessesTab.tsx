@@ -2,10 +2,12 @@ import { OctagonAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { THRESHOLDS, toneFor } from '@/lib/perf/derive';
+import { REFUSAL_PREFIX, sumRefusals, type RefusalRow } from '@/lib/perf/refusals';
 import type { PerfOverview } from '@/lib/perf/admin-types';
 import type { ProcessSnapshot } from '@/lib/perf/process-metrics';
 import { fmtBytes, fmtInt, fmtMs, fmtNum, fmtPct, fmtUptime } from './format';
 import { Meter } from './Meter';
+import { DataTable } from './DataTable';
 import { toneClass } from './Kpi';
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'ok' | 'warn' | 'danger' | 'none' }) {
@@ -23,7 +25,9 @@ function ProcessCard({ p }: { p: ProcessSnapshot }) {
   const heapPct = p.memory.heapLimit ? (p.memory.heapUsed / p.memory.heapLimit) * 100 : 0;
   const handles = Object.entries(p.handles).sort((a, b) => b[1] - a[1]);
   const gauges = Object.entries(p.gauges).filter(([, v]) => v !== null);
+  // Refusals have a table of their own, above the cards.
   const counters = Object.entries(p.counters)
+    .filter(([name]) => !name.startsWith(REFUSAL_PREFIX))
     .sort((a, b) => b[1] - a[1])
     .slice(0, 12);
 
@@ -189,6 +193,51 @@ function ProcessCard({ p }: { p: ProcessSnapshot }) {
   );
 }
 
+/** How often the game's APIs turned players away, and why (`lib/perf/refusals.ts`). */
+function Refusals({ rows }: { rows: RefusalRow[] }) {
+  const { t } = useTranslation('f-perf');
+  const text = (id: 'api' | 'code' | 'version', header: string) => ({
+    id,
+    header,
+    render: (r: RefusalRow) => <code>{r[id]}</code>,
+    sortValue: (r: RefusalRow) => r[id],
+  });
+  return (
+    <section>
+      <h2 className="t-heading text-site-text">
+        {t('refused-title', {
+          defaultValue: 'Players turned away',
+        })}
+      </h2>
+      <p className="mt-1 t-body text-site-text-muted">
+        {t('refused-note', {
+          defaultValue: 'By the game’s APIs since each process started. A deploy starts the count anew.',
+        })}
+      </p>
+      <DataTable
+        rows={rows}
+        columns={[
+          text('api', t('refused-col-api', { defaultValue: 'API' })),
+          text('code', t('refused-col-reason', { defaultValue: 'Reason' })),
+          text('version', t('refused-col-version', { defaultValue: 'Game version' })),
+          {
+            id: 'count',
+            header: t('refused-col-times', { defaultValue: 'Times' }),
+            render: (r: RefusalRow) => fmtInt(r.count),
+            sortValue: (r: RefusalRow) => r.count,
+            align: 'right' as const,
+          },
+        ]}
+        rowKey={(r) => `${r.api}|${r.code}|${r.version}`}
+        empty={t('refused-empty', {
+          defaultValue: 'Nobody has been turned away since the processes started.',
+        })}
+        sortLabel={(column) => t('sort-by', { defaultValue: 'Sort by {{column}}', column })}
+      />
+    </section>
+  );
+}
+
 export function ProcessesTab({ overview }: { overview: PerfOverview }) {
   const { t } = useTranslation('f-perf');
   const down = overview.hubs.filter(
@@ -219,6 +268,7 @@ export function ProcessesTab({ overview }: { overview: PerfOverview }) {
           ))}
         </div>
       )}
+      <Refusals rows={sumRefusals(all.map((p) => p.counters))} />
       <div className="grid gap-3">
         {all.map((p) => (
           <ProcessCard key={`${p.service}:${p.hostname}:${p.pid}`} p={p} />

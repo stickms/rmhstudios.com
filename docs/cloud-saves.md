@@ -67,6 +67,8 @@ was made from, `0` for a world the account does not have yet.
 | `sign_in`    | 401    | No token, or one that has run out                                                       |
 | `bad_input`  | 400    | Anything else that cannot be right                                                      |
 
+Refusals are [counted](hosted-worlds.md#who-is-turned-away).
+
 If the answer to a `PUT` is lost and the player has played on since, the next `PUT` gets a `conflict` with the game's
 own save. So a game remembers the `sha256` of what it has sent without an answer, and goes on from that version when it
 finds it there.

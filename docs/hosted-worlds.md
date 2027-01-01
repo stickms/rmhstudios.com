@@ -121,6 +121,17 @@ payload is the JSON `{ w: worldId, e: epoch, u: userId, i: who, n: name, x: expi
 HMAC-SHA256 of the base64url payload text with `hostKey` (its UTF-8 bytes) as key. The host checks mac, world, epoch and
 expiry. It lasts two minutes.
 
+## Who is turned away
+
+Every refusal with a code from the worlds, harbour and [cloud save](cloud-saves.md) APIs is counted by API, code and
+game version (`lib/perf/refusals.server.ts`), and `/admin/performance?tab=processes` shows the sums. No person, world,
+address or token is counted. The counts live in each web process and start anew with a deploy.
+
+The version comes from the User-Agent, which a game sends as `IndustrialMessiah/0.6.3`. Godot's own (`GodotEngine/…`,
+the releases before that) counts as `older`, a browser as `site`, anything else as `other`. The header proves nothing,
+so a process counts the first five numbered versions it hears of and the rest as `other`. A 429 of the site's own limits
+has no code and is not counted here.
+
 ## Crossing
 
 UDP. Every packet to it starts with the four bytes `RMHX`, then one byte for the kind. Anything else on a line's port is
@@ -159,6 +170,20 @@ it likes.
 In production it runs once `CROSSING_HOST` is set and its ports are open
 ([enabling the crossing](../deploy/README.md#enabling-the-crossing-hosted-worlds)). `pnpm crossing:dev` runs it on your
 own computer.
+
+### Its numbers
+
+Hosts, lines, free lines, bytes, packets and dropped packets. `rmh-crossing health` reads them on the machine. The jobs
+worker asks once a minute over the main port (`lib/ops/crossing.server.ts`, at `host.docker.internal` unless
+`CROSSING_INTERNAL_HOST` says otherwise), keeps them in the metrics history and `/admin/alarms` draws them. Alarms
+[M04](runbooks/oncall/M04.md) and [M05](runbooks/oncall/M05.md) watch the free lines and the dropped packets.
+
+| Packet after `RMHX`            | Answer                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `S` + 8 bytes of nonce + token | `s` + the nonce + six u64: hosts, lines, free, bytes, packets, dropped |
+
+The token is `{ w: '', e: 0, u: '', r: 'stats', x }`, signed with the crossing's key and good for a minute. The crossing
+answers only an address on a private network or its own machine, and everything else gets silence.
 
 ## What must hold
 

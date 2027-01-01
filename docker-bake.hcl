@@ -26,7 +26,7 @@ variable "PR_CACHE_PREFIX" {
   default = ""
 }
 
-# Optional HEAD^{tree} SHA set by candidate-image's `prebuild` and `build` jobs when Rust changed on a same-repo PR:
+# Optional HEAD^{tree} SHA set by candidate-image's `prebuild` and `build` jobs on a same-repo PR:
 # each `prebuild-*` pushes a tiny single-layer FROM scratch image (`prebuild-<tree>-<part>`) that `build` binds via
 # `--set web.contexts.<part>=docker-image://...`, so `build` pulls ~50 MB of outputs instead of GBs of mode=max caches.
 variable "PR_PREBUILT_TREE" {

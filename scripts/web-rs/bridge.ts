@@ -87,6 +87,7 @@ import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
 import { BUILTIN_QOTD_PROMPTS } from '@/lib/posts-plus/qotd-builtin';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
 import { METRIC_ALARMS } from '@/lib/ops/alarm-rules';
+import { PLAIN_CHARTS } from '@/lib/ops/series';
 import { REPORT_ENTITY_TYPES } from '@/lib/moderation/report-constants';
 import { cardName, SET_SIZE } from '@/lib/cards/cards';
 import { OFFICIAL_SITE_THEMES, officialThemeView } from '@/lib/themes/official';
@@ -854,6 +855,7 @@ const bridge = {
     tools: TOOLS.map((tool) => tool.slug),
     exchangeInstruments: INSTRUMENTS.map(({ symbol, name, kind }) => ({ symbol, name, kind })),
     alarms: METRIC_ALARMS,
+    plainCharts: PLAIN_CHARTS,
     reportKinds: REPORT_ENTITY_TYPES,
     shop: SHOP_ITEMS,
     themes: {

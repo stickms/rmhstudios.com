@@ -50,6 +50,16 @@ export interface ChartSeries {
   }[];
 }
 
+/** Numbers with a chart and no alarm. The server in Rust gets them with the build (scripts/web-rs/bridge.ts). */
+export const PLAIN_CHARTS = [
+  { metric: 'crossing.hosts', title: 'Crossing: worlds hosted', unit: 'count' },
+  { metric: 'crossing.lines', title: 'Crossing: lines in use', unit: 'count' },
+  { metric: 'crossing.free', title: 'Crossing: free lines', unit: 'count' },
+  { metric: 'crossing.kbytes', title: 'Crossing: KB passed on per second', unit: 'count' },
+  { metric: 'crossing.packets', title: 'Crossing: packets passed on per minute', unit: 'count' },
+  { metric: 'crossing.dropped', title: 'Crossing: packets dropped per minute', unit: 'count' },
+] as const satisfies readonly { metric: string; title: string; unit: EffectiveRule['unit'] }[];
+
 /** One chart per distinct metric|dim|stat among the rules, keeping rule order. */
 export function chartSpecs(rules: EffectiveRule[]) {
   const specs = new Map<
@@ -76,6 +86,9 @@ export function chartSpecs(rules: EffectiveRule[]) {
         title: r.title,
         rules: [r],
       });
+  }
+  for (const { metric, title, unit } of PLAIN_CHARTS) {
+    specs.set(`${metric}||value`, { metric, dim: '', stat: 'value', unit, title, rules: [] });
   }
   return [...specs.entries()].map(([key, s]) => ({
     key,
@@ -169,4 +182,4 @@ export function buildSeries(rules: EffectiveRule[], rows: SeriesRow[], range: Ra
 }
 
 /** Metrics any chart needs, for the server query. */
-export const CHART_METRICS = [...new Set(METRIC_ALARMS.map((r) => r.metric))];
+export const CHART_METRICS = [...new Set([...METRIC_ALARMS, ...PLAIN_CHARTS].map((r) => r.metric))];

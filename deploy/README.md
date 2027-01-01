@@ -625,7 +625,9 @@ Everything after that is `deploy.sh`'s, whether CI or a person runs it: it deriv
 only when that or its settings changed. Whoever plays through it then is back in their world within half a minute.
 Without `CROSSING_HOST` it removes the container.
 
-`curl http://127.0.0.1:24600/health` on the machine says how many hosts and lines there are and what was carried.
+`curl http://127.0.0.1:24600/health` on the machine says how many hosts and lines there are and what was carried. The
+jobs worker asks for the same over UDP 24600 at `host.docker.internal` and `/admin/alarms` draws it
+([its numbers](../docs/hosted-worlds.md#its-numbers)).
 `deploy.sh` checks the service only from the machine itself, so it says that the crossing is up even when a firewall lets
 nobody through. If `hosts` stays 0 while somebody hosts a world online, no valid call arrives: look at both firewalls
 first.

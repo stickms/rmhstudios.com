@@ -60,6 +60,7 @@ import { isAppError, refusalBody } from '@/lib/errors/codes';
 import { busyResponse, CpuGateFullError } from '@/lib/images/cpu-gate.server';
 import { currentTraceId } from '@/lib/otel/trace';
 import { recordCounter, recordError } from '@/lib/perf/process-metrics';
+import { countRefusal } from '@/lib/perf/refusals.server';
 import { normalizeRoute } from '@/lib/perf/route-label';
 import { limitRequestBody, readTextBodyLimited, RequestBodyTooLargeError } from '@/lib/http-body.server';
 import { DEFAULT_JSON_LIMIT } from '@/lib/request-limits';
@@ -886,9 +887,10 @@ export function defineHandler<
         }
         const parsed = options.body.safeParse(raw);
         if (!parsed.success) {
-          return options.invalid
-            ? options.invalid(parsed.error, 'body')
-            : badRequest(reason(parsed.error, 'Invalid input'));
+          if (!options.invalid) return badRequest(reason(parsed.error, 'Invalid input'));
+          const refused = options.invalid(parsed.error, 'body');
+          countRefusal(request, refused);
+          return refused;
         }
         body = parsed.data;
       }
@@ -898,9 +900,10 @@ export function defineHandler<
         const raw = Object.fromEntries(new URL(request.url).searchParams);
         const parsed = options.query.safeParse(raw);
         if (!parsed.success) {
-          return options.invalid
-            ? options.invalid(parsed.error, 'query')
-            : badRequest(reason(parsed.error, 'Invalid query'));
+          if (!options.invalid) return badRequest(reason(parsed.error, 'Invalid query'));
+          const refused = options.invalid(parsed.error, 'query');
+          countRefusal(request, refused);
+          return refused;
         }
         query = parsed.data;
       }
@@ -969,6 +972,8 @@ export function defineHandler<
         }
         throw handlerError;
       }
+      // One of the game's APIs turning a player away (`lib/perf/refusals.server.ts`).
+      countRefusal(request, response);
 
       // The cap stopped the body while the handler was reading it. Whatever it answered
       // (a 400 for the form it could not parse, say), the honest answer is a 413.

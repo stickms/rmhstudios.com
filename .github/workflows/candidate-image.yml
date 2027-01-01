@@ -138,6 +138,9 @@ jobs:
   # FROM scratch output image under `prebuild-<tree>-<part>` for `build` to bind as a named context. Same security
   # boundary as `build`: same-repo non-Dependabot PRs only, no actions/cache, no pnpm/node_modules, private
   # DOCKER_CONFIG deleted after.
+  # For every candidate, not only when Rust changed: an image built from these outputs carries no inline cache of the
+  # Rust stages, so after it is promoted `latest` has none either, and a pull request without Rust would compile all
+  # seven on `build`'s runner beside Vite, which runs out of memory (2027-01-01). With a warm cache a part takes ~30 s.
   prebuild:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
@@ -197,7 +200,7 @@ jobs:
           [[ "$tree" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$tree'"; exit 1; }
           echo "tree=${tree}" >> "$GITHUB_OUTPUT"
       - name: Wait for the BuildKit builder
-        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.rust == 'true'
+        if: steps.classify.outputs.candidate == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
         run: |
@@ -212,14 +215,14 @@ jobs:
             docker buildx create --name prebuild --driver docker-container --use --bootstrap
           fi
       - name: Log in to GHCR
-        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.rust == 'true'
+        if: steps.classify.outputs.candidate == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
           GHCR_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       - name: Prebuild ${{ matrix.part }} and export cache
-        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.rust == 'true'
+        if: steps.classify.outputs.candidate == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/prebuild-docker-config
           PR_CACHE_PREFIX: cache-pr-${{ github.event.pull_request.number }}
@@ -419,9 +422,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GIT_SHA: ${{ github.sha }}
           CANDIDATE_TAG: candidate-${{ steps.classify.outputs.tree }}
-          PR_PREBUILT_TREE: ${{ steps.classify.outputs.push == 'true' && steps.classify.outputs.rust == 'true' && steps.classify.outputs.tree || '' }}
+          PR_PREBUILT_TREE: ${{ steps.classify.outputs.push == 'true' && steps.classify.outputs.tree || '' }}
           PUSH: ${{ steps.classify.outputs.push }}
-          RUST: ${{ steps.classify.outputs.rust }}
           REUSE: ${{ steps.reuse.outputs.reuse }}
           REUSE_WEB: ${{ steps.reuse.outputs.web }}
           REUSE_FULL: ${{ steps.reuse.outputs.full }}
@@ -467,7 +469,7 @@ jobs:
           if [ "$PUSH" = true ]; then output=--push; else output=--load; fi
           # Warm Vite + build-gates on this runner's 4 CPUs while the 7 `prebuild` runners compile Rust in parallel,
           # then wait for `prebuild` to push its tiny FROM scratch output images before assembling the final images.
-          if [ "$PUSH" = true ] && [ "${RUST:-}" = true ]; then
+          if [ "$PUSH" = true ]; then
             docker buildx bake -f docker-bake.hcl --progress=plain vite-warm
             node - <<'JS'
           const e = process.env;
@@ -506,7 +508,7 @@ jobs:
           JS
           fi
           prebuilt=()
-          if [ "$PUSH" = true ] && [ "${RUST:-}" = true ] && [ -n "${PR_PREBUILT_TREE:-}" ]; then
+          if [ "$PUSH" = true ] && [ -n "${PR_PREBUILT_TREE:-}" ]; then
             for part in rust-builder rust-services rust-client rust-games-1 rust-games-2 rust-games-3 rust-games-4; do
               prebuilt+=(--set "web.contexts.${part}=docker-image://${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-${part}")
             done
