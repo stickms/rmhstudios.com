@@ -24,9 +24,7 @@ const DAY = 24 * 60 * 60_000;
 export function reportFingerprint(report: GameReport): string {
   const first = report.errors[0];
   return createHash('sha1')
-    .update(
-      `${report.kind}\n${normalizeMessage(first?.text ?? '')}\n${normalizeMessage(first?.at[0] ?? '')}`,
-    )
+    .update(`${report.kind}\n${normalizeMessage(first?.text ?? '')}\n${normalizeMessage(first?.at[0] ?? '')}`)
     .digest('hex');
 }
 
@@ -34,10 +32,7 @@ export function reportFingerprint(report: GameReport): string {
  * Keep one report. In one statement: a new group only while there is room, a known one counted up, its version's count
  * added (the version with the fewest reports makes room), and a resolved one opened again as regressed.
  */
-export async function recordGameReport(
-  received: GameReport,
-  now: Date = new Date(),
-): Promise<void> {
+export async function recordGameReport(received: GameReport, now: Date = new Date()): Promise<void> {
   const report = scrubGameReport(received);
   const fingerprint = reportFingerprint(report);
   const at = now.toISOString();
@@ -75,10 +70,7 @@ export async function recordGameReport(
 export async function listReportGroups(version?: string): Promise<GameReportList> {
   const only = version ?? null;
   const rows = await db.$queryRaw<
-    (Omit<
-      GameReportGroup,
-      'versionCounts' | 'firstSeenAt' | 'lastSeenAt' | 'resolved' | 'regressed'
-    > & {
+    (Omit<GameReportGroup, 'versionCounts' | 'firstSeenAt' | 'lastSeenAt' | 'resolved' | 'regressed'> & {
       versions: Record<string, number>;
       firstSeenAt: Date;
       lastSeenAt: Date;

@@ -9,10 +9,8 @@ import { gameReportsQuery, resolveGameReportBody } from '@/lib/game-reports/sche
  * PATCH /api/admin/game-reports — mark a group resolved / reopened.
  */
 export const route = apiRoute('/api/admin/game-reports', {
-  GET: implement(
-    listGameReports,
-    { auth: 'admin', rateLimit: 'read', query: gameReportsQuery },
-    ({ query }) => listReportGroups(query.version),
+  GET: implement(listGameReports, { auth: 'admin', rateLimit: 'read', query: gameReportsQuery }, ({ query }) =>
+    listReportGroups(query.version),
   ),
   PATCH: implement(
     resolveGameReport,

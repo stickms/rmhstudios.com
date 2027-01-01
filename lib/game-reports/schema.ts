@@ -46,11 +46,7 @@ export const gamePlayBody = z.strictObject({
   crew: whole(1, 8),
   planet: whole(1, 100),
   /** The steps of the guide finished in this session, each with the seconds of playing time it took. */
-  guide: z
-    .array(
-      z.strictObject({ step: z.string().regex(/^[a-z0-9_]{1,40}$/), at: whole(0, 100_000_000) }),
-    )
-    .max(60),
+  guide: z.array(z.strictObject({ step: z.string().regex(/^[a-z0-9_]{1,40}$/), at: whole(0, 100_000_000) })).max(60),
 });
 export type GamePlay = z.infer<typeof gamePlayBody>;
 

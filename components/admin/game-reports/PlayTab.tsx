@@ -13,9 +13,7 @@ export function PlayTab() {
   const { t } = useTranslation('f-ops');
   const fmt = useLocaleFormat();
   const [version, setVersion] = useState('');
-  const url = version
-    ? `/api/admin/game-reports/play?version=${version}`
-    : '/api/admin/game-reports/play';
+  const url = version ? `/api/admin/game-reports/play?version=${version}` : '/api/admin/game-reports/play';
   const { data, loading, failed } = useInsight<GamePlayStats>(url);
   const arrival = useArrival(!loading);
 
@@ -31,18 +29,11 @@ export function PlayTab() {
     );
   }
   if (failed || !data) {
-    return (
-      <EmptyState
-        description={t('gr-play-failed', { defaultValue: 'Could not load the statistics.' })}
-      />
-    );
+    return <EmptyState description={t('gr-play-failed', { defaultValue: 'Could not load the statistics.' })} />;
   }
   if (data.versions.length === 0) {
     return (
-      <EmptyState
-        className={arrival}
-        description={t('gr-no-play', { defaultValue: 'No sessions reported yet.' })}
-      />
+      <EmptyState className={arrival} description={t('gr-no-play', { defaultValue: 'No sessions reported yet.' })} />
     );
   }
   const most = Math.max(1, ...data.steps.map((s) => s.finished));
@@ -58,11 +49,7 @@ export function PlayTab() {
         ]}
         rows={data.versions.map((v) => [v.version, n(v.sessions), n(v.minutes)])}
       />
-      <VersionFilter
-        value={version}
-        versions={data.versions.map((v) => v.version)}
-        onChange={setVersion}
-      />
+      <VersionFilter value={version} versions={data.versions.map((v) => v.version)} onChange={setVersion} />
       <Table
         caption={t('gr-by-preset', { defaultValue: 'Speed by preset' })}
         heads={[
@@ -107,15 +94,7 @@ export function PlayTab() {
 }
 
 /** Numbers under their heads, scrolling in its own box on a phone. */
-function Table({
-  caption,
-  heads,
-  rows,
-}: {
-  caption: string;
-  heads: string[];
-  rows: React.ReactNode[][];
-}) {
+function Table({ caption, heads, rows }: { caption: string; heads: string[]; rows: React.ReactNode[][] }) {
   return (
     <div className="overflow-x-auto" role="region" aria-label={caption} tabIndex={0}>
       <table className="w-full border-collapse t-body">
@@ -126,10 +105,7 @@ function Table({
               <th
                 key={head}
                 scope="col"
-                className={cn(
-                  'border-b border-site-border py-2 pe-3',
-                  i ? 'text-end' : 'text-start',
-                )}
+                className={cn('border-b border-site-border py-2 pe-3', i ? 'text-end' : 'text-start')}
               >
                 {head}
               </th>
@@ -142,10 +118,7 @@ function Table({
               {row.map((cell, j) => (
                 <td
                   key={j}
-                  className={cn(
-                    'border-b border-site-border py-2 pe-3',
-                    j ? 'text-end tabular-nums' : 'text-start',
-                  )}
+                  className={cn('border-b border-site-border py-2 pe-3', j ? 'text-end tabular-nums' : 'text-start')}
                 >
                   {cell}
                 </td>

@@ -79,8 +79,7 @@ function PrivacyPage() {
 
       <h3>
         {t('privacy-im-heading', {
-          defaultValue:
-            'Industrial Messiah: what the game can send',
+          defaultValue: 'Industrial Messiah: what the game can send',
         })}
       </h3>
       <p>
@@ -112,7 +111,8 @@ function PrivacyPage() {
           defaultValue:
             'We keep no record of a single session. It is added to totals for its day, version and preset, and the guide’s steps to counts of playing time. Your operating system and the commit are not kept. Totals are deleted after 400 days.',
         })}
-      </p>      <p>
+      </p>
+      <p>
         {t('privacy-im-ip', {
           defaultValue:
             'Your IP address is used only in memory, to limit how much can be sent from it. We do not store it with what is sent or write it to our application logs.',

@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const executed = vi.hoisted(() =>
-  vi.fn(async (_strings: TemplateStringsArray, ..._values: unknown[]) => 1),
-);
+const executed = vi.hoisted(() => vi.fn(async (_strings: TemplateStringsArray, ..._values: unknown[]) => 1));
 const deleted = vi.hoisted(() => vi.fn(async () => ({ count: 2 })));
 vi.mock('@/lib/db.server', () => ({
   db: { $executeRaw: executed, gameReportGroup: { deleteMany: deleted } },

@@ -9,8 +9,7 @@ import type { GameReport } from './schema';
  * `C:\Users\NAME`, `/home/NAME`, `/Users/NAME`, also with doubled or forward slashes. A name may hold spaces, so what
  * follows it up to the next separator goes with it. A game's own `res://` and `user://` paths are left alone.
  */
-const USER_FOLDER =
-  /(?<!(?:res|user):(?:\/[^\s"':]*)?)([\\/]+(?:users|home)[\\/]+)[^\\/"'<>|:\r\n]+/gi;
+const USER_FOLDER = /(?<!(?:res|user):(?:\/[^\s"':]*)?)([\\/]+(?:users|home)[\\/]+)[^\\/"'<>|:\r\n]+/gi;
 const EMAIL = /[^\s@<>"'()\\/]+@[^\s@<>"'()\\/]+\.[^\s@<>"'()\\/]+/g;
 const OCTET = String.raw`(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)`;
 /** Four numbers up to 255 and no more: `31.0.15.3623` is a driver and stays. */

@@ -11,10 +11,7 @@ import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/admin/industrial-messiah')({
   head: () =>
-    noindexHead(
-      'Industrial Messiah | Admin',
-      'Crash reports and play statistics of Industrial Messiah. Admins only.',
-    ),
+    noindexHead('Industrial Messiah | Admin', 'Crash reports and play statistics of Industrial Messiah. Admins only.'),
   component: IndustrialMessiahPage,
 });
 

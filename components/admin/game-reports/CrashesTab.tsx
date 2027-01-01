@@ -24,8 +24,7 @@ export function CrashesTab() {
       id: g.id,
       resolved: !g.resolved,
     });
-    if (!r.ok)
-      return void toast.error(t('errors-update-failed', { defaultValue: 'Could not update.' }));
+    if (!r.ok) return void toast.error(t('errors-update-failed', { defaultValue: 'Could not update.' }));
     await reload();
   };
 
@@ -76,22 +75,14 @@ function Group({ group: g, onToggle }: { group: GameReportGroup; onToggle: () =>
   const { t } = useTranslation('f-ops');
   const fmt = useLocaleFormat();
   const s = g.sample;
-  const facts = [s.version, s.commit, s.os, s.processor, s.graphics, s.driver, s.preset]
-    .filter(Boolean)
-    .join(' · ');
+  const facts = [s.version, s.commit, s.os, s.processor, s.graphics, s.driver, s.preset].filter(Boolean).join(' · ');
   return (
     <li className="space-y-2 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        {g.regressed && (
-          <Badge variant="danger">{t('errors-regressed', { defaultValue: 'Regressed' })}</Badge>
-        )}
-        {g.resolved && (
-          <Badge variant="success">{t('errors-resolved', { defaultValue: 'Resolved' })}</Badge>
-        )}
+        {g.regressed && <Badge variant="danger">{t('errors-regressed', { defaultValue: 'Regressed' })}</Badge>}
+        {g.resolved && <Badge variant="success">{t('errors-resolved', { defaultValue: 'Resolved' })}</Badge>}
         <Badge>
-          {g.kind === 'broke'
-            ? t('gr-broke', { defaultValue: 'Broke off' })
-            : t('gr-error', { defaultValue: 'Error' })}
+          {g.kind === 'broke' ? t('gr-broke', { defaultValue: 'Broke off' }) : t('gr-error', { defaultValue: 'Error' })}
         </Badge>
         <span className="font-mono t-meta">
           {t('gr-count', {
@@ -111,8 +102,7 @@ function Group({ group: g, onToggle }: { group: GameReportGroup; onToggle: () =>
       )}
       <p className="t-body text-site-text-muted">
         {t('gr-seen', {
-          defaultValue:
-            'First seen {{first}} in {{firstVersion}}, last seen {{last}} in {{lastVersion}}',
+          defaultValue: 'First seen {{first}} in {{firstVersion}}, last seen {{last}} in {{lastVersion}}',
           first: fmt.date(new Date(g.firstSeenAt)),
           firstVersion: g.firstVersion,
           last: fmt.dateTime(new Date(g.lastSeenAt)),

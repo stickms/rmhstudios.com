@@ -1,12 +1,7 @@
 /** The two endpoints the game writes to and the admin page's reads (docs/game-reports.md). */
 import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
-import type {
-  GamePlay,
-  GameReport,
-  gameReportsQuery,
-  resolveGameReportBody,
-} from '@/lib/game-reports/schema';
+import type { GamePlay, GameReport, gameReportsQuery, resolveGameReportBody } from '@/lib/game-reports/schema';
 
 export interface GameReportGroup {
   id: string;

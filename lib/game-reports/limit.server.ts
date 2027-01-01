@@ -14,8 +14,5 @@ export function tooMany(request: Request, prefix: string, perHour: number): Resp
     applyMultiplier: false,
   });
   if (allowed) return null;
-  return Response.json(
-    { error: 'Too many requests' },
-    { status: 429, headers: { 'Retry-After': String(retryAfter) } },
-  );
+  return Response.json({ error: 'Too many requests' }, { status: 429, headers: { 'Retry-After': String(retryAfter) } });
 }
