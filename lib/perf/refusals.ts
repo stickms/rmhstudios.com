@@ -13,7 +13,7 @@ export interface RefusalRow {
 }
 
 /**
- * The game's version from its User-Agent, which anybody can write: only this form is taken. A release before 0.6.3
+ * The game's version from its User-Agent, which anybody can write: only this form is taken. A release up to 0.6.3
  * sends Godot's own ('older'). A browser is the site, whatever else asks is 'other'.
  */
 export function gameVersion(userAgent: string | null): string {
