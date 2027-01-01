@@ -102,6 +102,8 @@ everybody together 200; then `too_many`. An invite link is `https://rmhstudios.c
 code says which world, and the world which game. The page and its preview take that game's name, picture and download
 from `lib/worlds/games.ts`, where a new game gets its row. `/im/join/…` in older invites leads there too.
 
+**Shut out.** `ban` takes the id of anybody with an account, also of somebody who has left the world or was never in it.
+
 **Who may take a copy.** The owner and every member who could go in just now. Somebody who was shut out reads `banned`,
 and one who has not given a changed password yet `password_needed`. Any member may host and has the whole save then, so
 a copy shows them nothing new. Only the owner sees older saves.

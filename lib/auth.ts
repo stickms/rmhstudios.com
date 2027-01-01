@@ -428,10 +428,14 @@ export const auth = betterAuth({
           await releaseSignInAttempt(email);
         }
       }
-      // A password changed from Settings retires any reset link still outstanding for the account.
+      // A password changed from Settings retires any reset link still outstanding for the account, and every app sign-in.
       if (ctx.path === '/change-password' && !((ctx.context as { returned?: unknown }).returned instanceof Error)) {
         const userId = ctx.context.session?.user.id;
-        if (userId) void revokeResetLinks(userId);
+        if (userId) {
+          void revokeResetLinks(userId);
+          // Whoever knew the old password may have signed in to a game with it.
+          await endAllGrants(userId).catch((err) => console.error('[auth] could not end app sign-ins:', err));
+        }
       }
     }),
   },

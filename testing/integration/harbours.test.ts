@@ -200,6 +200,16 @@ describe('harbours', () => {
         })
       ).body.code,
     ).toBe('not_host');
+    // The host cannot use up the harbours of the owner.
+    await db().query(
+      `insert into harbour (id, game, "ownerId", "worldId", name, code)
+       select md5(random()::text), 'industrial-messiah', $1, $2, 'Full', upper(substr(md5(random()::text), 1, 8))
+       from generate_series(1, 39)`,
+      [inject('alice').id, world],
+    );
+    expect((await open(alice, newId(), { world, epoch })).body.code).toBe('full');
+    expect((await open(alice, port, { world, epoch })).status).toBe(200);
+    expect((await open(alice, newId())).status).toBe(200);
     await worlds.call('DELETE', `/${world}`);
     expect((await db().query('select 1 from harbour where id = $1', [port])).rowCount).toBe(0);
   });

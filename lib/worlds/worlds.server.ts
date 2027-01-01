@@ -210,11 +210,14 @@ export async function banFromWorld(userId: string, id: string, input: { userId: 
     await db.hostedWorldMember.updateMany({ where: { worldId: id, userId: input.userId }, data: { banned: false } });
     return;
   }
-  const { count } = await db.hostedWorldMember.updateMany({
-    where: { worldId: id, userId: input.userId },
-    data: { banned: true },
+  // Leaving takes their row away, so whoever left first has none. They are shut out all the same.
+  if (!(await db.user.findUnique({ where: { id: input.userId }, select: { id: true } })))
+    throw new WorldRefusal('not_found', 'There is nobody like that.');
+  await db.hostedWorldMember.upsert({
+    where: { worldId_userId: { worldId: id, userId: input.userId } },
+    create: { worldId: id, userId: input.userId, banned: true },
+    update: { banned: true },
   });
-  if (count === 0) throw new WorldRefusal('not_found', 'They have never been in this world.');
   if (world.hostId === input.userId) await endHosting(id, input.userId, null);
 }
 

@@ -109,6 +109,7 @@ All bodies of a harbour in a hosted world also carry `epoch`.
 | `bad_input`  | 400    | A mistake in the game                                          |
 
 A harbour has at most 16 friends, 12 ships of its own that are not back, and 40 ships that wait for it. An offer goes to
-and fro at most 20 times. One account has at most 200 harbours in a game.
+and fro at most 20 times. One account has at most 200 harbours in a game,
+and one hosted world at most 40 of them, because whoever hosts it makes them.
 
 Tests: `lib/harbours/__tests__/rules.test.ts` for the rules, `testing/integration/harbours.test.ts` for the API.

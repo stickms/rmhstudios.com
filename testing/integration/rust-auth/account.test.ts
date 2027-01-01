@@ -395,10 +395,24 @@ describeRust('the account, in Rust as in Node', { timeout: 120_000 }, () => {
       [RUST, NODE],
     ] as const) {
       const who = await ready();
+      await sql(
+        `insert into oauth_consent (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
+         values (gen_random_uuid()::text, 'industrial-messiah', $1, '{worlds}', now(), now())`,
+        [who.id],
+      );
+      const apps = () => sql('select 1 from oauth_consent where "userId" = $1', [who.id]);
+      // A wrong password ends nothing.
+      await send(by, '/change-password', {
+        body: { newPassword: 'changed pass 1', currentPassword: 'not it at all' },
+        cookie: who.cookie,
+      });
+      expect(await apps()).toHaveLength(1);
       await send(by, '/change-password', {
         body: { newPassword: 'changed pass 1', currentPassword: good },
         cookie: who.cookie,
       });
+      // Whoever knew the old one may have signed in to a game with it.
+      expect(await apps()).toEqual([]);
       const signed = await send(other, '/sign-in/email', {
         body: { email: who.email, password: 'changed pass 1' },
       });
