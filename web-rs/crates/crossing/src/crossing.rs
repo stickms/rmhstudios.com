@@ -455,6 +455,7 @@ impl Line {
         let (side, user) = match pass.role {
             Role::Host => (&mut self.host, &self.host_user),
             Role::Guest => (&mut self.guest, &self.guest_user),
+            Role::Stats => return,
         };
         if pass.user != *user {
             return;
