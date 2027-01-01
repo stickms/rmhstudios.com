@@ -106,7 +106,11 @@ export const banFromWorldApi = endpoint<{ body: z.infer<typeof banWorldBody>; re
   method: 'POST',
   path: '/api/worlds/$id/ban',
 });
-export const beatWorldApi = endpoint<{ body: z.infer<typeof beatWorldBody>; res: Ok & { banned: string[] } }>()({
+/** `crossing`: with a new pass, so that no host outlives the one it came with. */
+export const beatWorldApi = endpoint<{
+  body: z.infer<typeof beatWorldBody>;
+  res: Ok & { banned: string[]; crossing: Crossing | null };
+}>()({
   method: 'POST',
   path: '/api/worlds/$id/beat',
 });

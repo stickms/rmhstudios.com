@@ -22,7 +22,7 @@ import {
   type worldsQuery,
 } from '@/lib/worlds/schema';
 import { crossingFor, guestTicket } from '@/lib/worlds/tickets.server';
-import type { Join, World } from '@/lib/worlds/worlds.contract';
+import type { Crossing, Join, World } from '@/lib/worlds/worlds.contract';
 
 const WORLD = {
   id: true,
@@ -352,7 +352,11 @@ export async function leaveWorld(userId: string, id: string): Promise<void> {
 
 /* -------------------------------------------------------------- the host */
 
-export async function beatWorld(userId: string, id: string, input: z.infer<typeof beatWorldBody>): Promise<string[]> {
+export async function beatWorld(
+  userId: string,
+  id: string,
+  input: z.infer<typeof beatWorldBody>,
+): Promise<{ banned: string[]; crossing: Crossing | null }> {
   const now = Date.now();
   // bounded: the players the host names, 64 at most
   const members = await db.hostedWorldMember.findMany({
@@ -376,7 +380,7 @@ export async function beatWorld(userId: string, id: string, input: z.infer<typeo
     },
   });
   if (count === 0) throw new WorldRefusal('not_host');
-  return banned;
+  return { banned, crossing: crossingFor({ id, epoch: input.epoch }, userId, 'host', now) };
 }
 
 /** Keeps the world for one player for a moment, who then hosts it. */

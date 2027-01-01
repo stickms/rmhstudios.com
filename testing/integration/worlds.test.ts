@@ -134,7 +134,12 @@ describe('worlds', () => {
       seconds: 5,
       direct: ['192.168.1.5:27015', '10.0.0.1:22', 'x'],
     };
-    expect((await a.call('POST', `/${id}/beat`, beat)).body).toEqual({ ok: true, banned: [] });
+    expect((await a.call('POST', `/${id}/beat`, beat)).body).toEqual({
+      ok: true,
+      banned: [],
+      // With a pass of its own, or none at all where there is no crossing.
+      crossing: host.body.crossing && { ...host.body.crossing, token: expect.any(String) },
+    });
 
     expect((await b.join({ id })).body.code).toBe('not_found');
     expect((await b.join({ code: 'AAAA-AAAA' })).body.code).toBe('not_found');

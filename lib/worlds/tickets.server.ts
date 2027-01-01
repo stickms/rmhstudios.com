@@ -14,7 +14,7 @@ export function whoOf(userId: string): string {
 
 /** A guest knocks at once. A slow line and a second try fit in. */
 const GUEST_SECONDS = 120;
-/** A host shows its note for as long as it hosts. A later epoch replaces it. */
+/** A host gets a new note with every beat. A game from before that shows its first one for as long as it hosts. */
 const HOST_SECONDS = 7 * 24 * 60 * 60;
 
 export function guestTicket(

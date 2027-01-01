@@ -16,7 +16,7 @@ export const route = apiRoute('/api/worlds/$id/beat', {
     },
     ({ userId, params, body }) =>
       answered(userId, async (me) => {
-        return { ok: true as const, banned: await beatWorld(me, params.id ?? '', body) };
+        return { ok: true as const, ...(await beatWorld(me, params.id ?? '', body)) };
       }),
   ),
 });
