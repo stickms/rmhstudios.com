@@ -285,3 +285,133 @@ fn a_busy_line_does_not_keep_the_others_waiting() {
     play.crossing.turn(Duration::from_millis(50), Clock::now).unwrap();
     assert_eq!(play.count(|c| &c.packets), TURN as u64 * 2 + 1);
 }
+
+/// The same tokens once they have run out.
+fn over_pass(world: &str, epoch: u64, user: &str, role: &str) -> Vec<u8> {
+    token(world, epoch, user, role, 1, SECRET)
+}
+
+#[test]
+fn takes_a_guest_who_moved_by_a_pass_that_has_run_out() {
+    let mut play = Play::new();
+    let (_control, game) = play.host(1, "host");
+    let (old, port) = play.guest(&game, "guest");
+    play.later.set(Duration::from_secs(2));
+    let new = Player::new();
+    new.pass(b'B', &over_pass("world", 1, "guest", "guest"), port);
+    // `B` is not answered.
+    assert_eq!(play.next(&new), None);
+    new.say(b"here I am", port);
+    assert_eq!(play.next(&game).as_deref(), Some(&b"here I am"[..]));
+    game.say(b"there you are", port);
+    assert_eq!(play.next(&new).as_deref(), Some(&b"there you are"[..]));
+    assert_eq!(play.next(&old), None);
+    old.say(b"from before", port);
+    assert_eq!(play.next(&game), None);
+}
+
+#[test]
+fn takes_a_host_who_moved_by_a_pass_that_has_run_out() {
+    let mut play = Play::new();
+    let (_control, old) = play.host(1, "host");
+    let (guest, port) = play.guest(&old, "guest");
+    play.later.set(Duration::from_secs(2));
+    let new = Player::new();
+    new.pass(b'B', &over_pass("world", 1, "host", "host"), port);
+    assert_eq!(play.next(&new), None);
+    new.say(b"here I am", port);
+    assert_eq!(play.next(&guest).as_deref(), Some(&b"here I am"[..]));
+    guest.say(b"there you are", port);
+    assert_eq!(play.next(&new).as_deref(), Some(&b"there you are"[..]));
+    assert_eq!(play.next(&old), None);
+    old.say(b"from before", port);
+    assert_eq!(play.next(&guest), None);
+}
+
+#[test]
+fn opens_no_side_of_a_line_with_a_pass_that_has_run_out() {
+    for (first, late) in [("host", "guest"), ("guest", "host")] {
+        let mut play = Play::new();
+        let (_control, game) = play.host(1, "host");
+        let guest = Player::new();
+        guest.pass(b'G', &guest_pass(1, "guest"), play.port);
+        let port = play.line(b'g', &guest);
+        let (early, other) = if first == "host" { (&game, &guest) } else { (&guest, &game) };
+        early.pass(b'B', &token("world", 1, first, first, u64::MAX, SECRET), port);
+        other.pass(b'B', &over_pass("world", 1, late, late), port);
+        early.say(b"anybody", port);
+        other.say(b"me", port);
+        assert_eq!(play.next(early), None);
+        assert_eq!(play.next(other), None);
+    }
+}
+
+#[test]
+fn moves_nobody_for_a_pass_of_another_that_has_run_out() {
+    let mut play = Play::new();
+    let (_control, game) = play.host(1, "host");
+    let (guest, port) = play.guest(&game, "guest");
+    play.later.set(Duration::from_secs(2));
+    let stranger = Player::new();
+    for (role, user) in [("guest", "guest"), ("host", "host")] {
+        stranger.pass(b'B', &over_pass("world", 1, "stranger", role), port);
+        stranger.pass(b'B', &over_pass("another", 1, user, role), port);
+        stranger.pass(b'B', &over_pass("world", 2, user, role), port);
+    }
+    stranger.say(b"let me in", port);
+    assert_eq!(play.next(&game), None);
+    guest.say(b"still me", port);
+    assert_eq!(play.next(&game).as_deref(), Some(&b"still me"[..]));
+    game.say(b"and me", port);
+    assert_eq!(play.next(&guest).as_deref(), Some(&b"and me"[..]));
+    assert_eq!(play.next(&stranger), None);
+}
+
+#[test]
+fn takes_no_pass_that_has_run_out_on_the_main_port() {
+    let mut play = Play::new();
+    let one = Player::new();
+    one.pass(b'H', &over_pass("world", 1, "host", "host"), play.port);
+    assert_eq!(play.next(&one), None);
+    assert_eq!(play.count(|c| &c.hosts), 0);
+    play.host(1, "host");
+    one.pass(b'G', &over_pass("world", 1, "guest", "guest"), play.port);
+    assert_eq!(play.next(&one), None);
+    assert_eq!(play.count(|c| &c.lines), 0);
+}
+
+#[test]
+fn holds_no_line_open_for_a_pass_that_has_run_out() {
+    let mut play = Play::new();
+    let (_control, game) = play.host(1, "host");
+    let (guest, port) = play.guest(&game, "guest");
+    play.later.set(Duration::from_secs(50));
+    guest.pass(b'B', &over_pass("world", 1, "guest", "guest"), port);
+    play.hears(&guest);
+    play.later.set(Duration::from_secs(61));
+    play.sweep();
+    assert_eq!(play.count(|c| &c.lines), 0);
+}
+
+#[test]
+fn moves_nobody_who_still_speaks_for_a_pass_that_has_run_out() {
+    let mut play = Play::new();
+    let (_control, game) = play.host(1, "host");
+    let (guest, port) = play.guest(&game, "guest");
+    play.later.set(Duration::from_secs(2));
+    guest.say(b"here", port);
+    assert_eq!(play.next(&game).as_deref(), Some(&b"here"[..]));
+    game.say(b"here too", port);
+    assert_eq!(play.next(&guest).as_deref(), Some(&b"here too"[..]));
+    let thief = Player::new();
+    for role in ["guest", "host"] {
+        thief.pass(b'B', &over_pass("world", 1, role, role), port);
+    }
+    thief.say(b"give it to me", port);
+    assert_eq!(play.next(&thief), None);
+    assert_eq!(play.next(&game), None);
+    guest.say(b"still me", port);
+    assert_eq!(play.next(&game).as_deref(), Some(&b"still me"[..]));
+    game.say(b"and me", port);
+    assert_eq!(play.next(&guest).as_deref(), Some(&b"and me"[..]));
+}

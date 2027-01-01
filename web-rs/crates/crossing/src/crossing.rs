@@ -23,6 +23,8 @@ use crate::packet::{self, Pass, Role, Seal};
 
 const HOST_GONE: Duration = Duration::from_secs(20);
 const LINE_GONE: Duration = Duration::from_secs(60);
+/// How long a side says nothing before a pass that has run out may move it. A game that is there speaks twice a second.
+const SILENT: Duration = Duration::from_secs(1);
 const SWEEP: Duration = Duration::from_millis(500);
 /// Lines one player may hold at once: a second try while the first is still dying.
 const LINES_EACH: usize = 3;
@@ -95,6 +97,13 @@ struct Host {
     seen: Instant,
 }
 
+/// Where one of the two is, and when a packet last came from there.
+#[derive(Clone, Copy)]
+struct Side {
+    at: SocketAddr,
+    spoke: Instant,
+}
+
 struct Line {
     socket: UdpSocket,
     port: u16,
@@ -104,8 +113,8 @@ struct Line {
     host_user: Box<str>,
     /// Where the guest called from. Told to nobody.
     asked: SocketAddr,
-    guest: Option<SocketAddr>,
-    host: Option<SocketAddr>,
+    guest: Option<Side>,
+    host: Option<Side>,
     heard: bool,
     told: u8,
     used: Instant,
@@ -336,20 +345,23 @@ impl Crossing {
             let got = &self.buffer[..length];
             if let Some((kind, rest)) = packet::read(got) {
                 if kind == b'B'
-                    && let Some(pass) = self.seal.read(rest, now.unix)
+                    && let Some(pass) = self.seal.signed(rest)
                 {
                     line.meet(&pass, from, now);
                 }
                 continue;
             }
-            let to = if line.guest == Some(from) {
-                line.host
-            } else if line.host == Some(from) {
-                line.guest
+            let (side, other) = if line.guest.is_some_and(|side| side.at == from) {
+                (&mut line.guest, line.host)
+            } else if line.host.is_some_and(|side| side.at == from) {
+                (&mut line.host, line.guest)
             } else {
-                None
+                continue;
             };
-            let Some(to) = to else { continue };
+            if let Some(side) = side {
+                side.spoke = now.at;
+            }
+            let Some(Side { at: to, .. }) = other else { continue };
             let size = length as f64;
             if !line.budget.holds(size, now.at) || !self.budget.holds(size, now.at) {
                 dropped += 1;
@@ -407,17 +419,29 @@ impl Crossing {
 
 impl Line {
     /// `B`: somebody shows on this port who they are. From then on their packets are carried.
+    ///
+    /// Whose address changes says it again from the new one, maybe long after the pass has run out. Such a pass counts
+    /// for a side that was opened in time and has fallen silent, and opens none: who once saw a pass on its way must not
+    /// take the line from somebody who is playing. Nor does it hold the line open, or it could be sent for ever: the
+    /// game's packets from the new address do that.
     fn meet(&mut self, pass: &Pass, from: SocketAddr, now: Clock) {
         if pass.world != self.world || pass.epoch != self.epoch {
             return;
         }
-        match pass.role {
-            Role::Host if pass.user == self.host_user => self.host = Some(from),
-            Role::Guest if pass.user == self.guest_user => {
-                self.guest = Some(from);
-                self.used = now.at;
-            }
-            _ => {}
+        let (side, user) = match pass.role {
+            Role::Host => (&mut self.host, &self.host_user),
+            Role::Guest => (&mut self.guest, &self.guest_user),
+        };
+        if pass.user != *user {
+            return;
+        }
+        let over = pass.over(now.unix);
+        if over && !side.is_some_and(|side| now.at.saturating_duration_since(side.spoke) >= SILENT) {
+            return;
+        }
+        *side = Some(Side { at: from, spoke: now.at });
+        if !over && matches!(pass.role, Role::Guest) {
+            self.used = now.at;
         }
     }
 }
