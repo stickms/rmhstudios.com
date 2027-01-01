@@ -121,6 +121,17 @@ payload is the JSON `{ w: worldId, e: epoch, u: userId, i: who, n: name, x: expi
 HMAC-SHA256 of the base64url payload text with `hostKey` (its UTF-8 bytes) as key. The host checks mac, world, epoch and
 expiry. It lasts two minutes.
 
+## Who is turned away
+
+Every refusal with a code from the worlds, harbour and [cloud save](cloud-saves.md) APIs is counted by API, code and
+game version (`lib/perf/refusals.server.ts`), and `/admin/performance?tab=processes` shows the sums. No person, world,
+address or token is counted. The counts live in each web process and start anew with a deploy.
+
+The version comes from the User-Agent, which a game sends as `IndustrialMessiah/0.6.3`. Godot's own (`GodotEngine/…`,
+the releases before that) counts as `older`, a browser as `site`, anything else as `other`. The header proves nothing,
+so a process counts the first five numbered versions it hears of and the rest as `other`. A 429 of the site's own limits
+has no code and is not counted here.
+
 ## Crossing
 
 UDP. Every packet to it starts with the four bytes `RMHX`, then one byte for the kind. Anything else on a line's port is

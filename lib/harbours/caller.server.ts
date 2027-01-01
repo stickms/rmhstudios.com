@@ -1,5 +1,6 @@
 /** Who calls the harbours API, and how it refuses. */
 import type { HarbourErrorCode } from '@/lib/harbours/harbours.contract';
+import { tagRefusal } from '@/lib/perf/refusals.server';
 import { worldsCaller } from '@/lib/worlds/auth.server';
 
 const REFUSALS: Record<HarbourErrorCode, { status: number; error: string }> = {
@@ -26,7 +27,7 @@ export class HarbourRefusal extends Error {
 
 function refuse(code: HarbourErrorCode, text?: string): Response {
   const { status, error } = REFUSALS[code];
-  return Response.json({ error: text ?? error, code }, { status });
+  return tagRefusal(Response.json({ error: text ?? error, code }, { status }), 'harbours', code);
 }
 
 /** A game with its token, scope `worlds`. */

@@ -1,5 +1,6 @@
 /** Who calls the cloud-save API, and how it refuses. */
 import type { CloudSave, CloudSaveErrorCode } from '@/lib/cloud-saves/cloud-saves.contract';
+import { tagRefusal } from '@/lib/perf/refusals.server';
 import { worldsCaller } from '@/lib/worlds/auth.server';
 
 const REFUSALS: Record<CloudSaveErrorCode, { status: number; error: string }> = {
@@ -24,7 +25,7 @@ export class CloudSaveRefusal extends Error {
 
 function refuse(code: CloudSaveErrorCode, save?: CloudSave): Response {
   const { status, error } = REFUSALS[code];
-  return Response.json({ error, code, ...(save ? { save } : {}) }, { status });
+  return tagRefusal(Response.json({ error, code, ...(save ? { save } : {}) }, { status }), 'cloud-saves', code);
 }
 
 /** A game with its token, scope `worlds`, or a page of the site with its session. */

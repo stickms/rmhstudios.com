@@ -1,5 +1,6 @@
 /** Who calls the worlds API: a game with its token, or a page of the site with its session. And how it refuses. */
 import { userOfToken } from '@/lib/auth/oauth-token.server';
+import { tagRefusal } from '@/lib/perf/refusals.server';
 import type { WorldErrorCode } from '@/lib/worlds/worlds.contract';
 
 const REFUSALS: Record<WorldErrorCode, { status: number; error: string }> = {
@@ -28,7 +29,7 @@ export class WorldRefusal extends Error {
 
 export function refuse(code: WorldErrorCode, text?: string): Response {
   const { status, error } = REFUSALS[code];
-  return Response.json({ error: text ?? error, code }, { status });
+  return tagRefusal(Response.json({ error: text ?? error, code }, { status }), 'worlds', code);
 }
 
 /** Options every endpoint shares. The token counts only here, and only with the scope `worlds`. */
