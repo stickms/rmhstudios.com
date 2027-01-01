@@ -676,7 +676,7 @@ pub(in super::super) fn draw(address: &Address, answers: &Answers) -> Option<Dra
     let metrics = desk::section(
         t.s("metrics-title", "Metrics"),
         view! {
-            <p class="dk-note">{t.s("metrics-body", "Response times, page loads and LLM calls, with each alarm’s threshold as a dashed line.")}</p>
+            <p class="dk-note">{t.s("metrics-body-2", "Response times, page loads, LLM calls and the games’ crossing, with each alarm’s threshold as a dashed line.")}</p>
             {ranges}
             {charts}
         },

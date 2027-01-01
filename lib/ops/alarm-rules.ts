@@ -203,6 +203,30 @@ export const METRIC_ALARMS: MetricAlarmRule[] = [
     forMinutes: 5,
     sev: 3,
   },
+  // The crossing of the games' hosted worlds
+  {
+    id: 'M04',
+    title: 'Crossing almost out of lines',
+    metric: 'crossing.lines_used_pct',
+    dim: '',
+    stat: 'value',
+    threshold: 90,
+    unit: '%',
+    forMinutes: 5,
+    sev: 3,
+  },
+  {
+    id: 'M05',
+    title: 'Crossing dropping packets',
+    metric: 'crossing.dropped_pct',
+    dim: '',
+    stat: 'value',
+    threshold: 5,
+    unit: '%',
+    forMinutes: 10,
+    minCount: 1000,
+    sev: 3,
+  },
 ];
 
 /** Stable key for a rule (and for its override row). */

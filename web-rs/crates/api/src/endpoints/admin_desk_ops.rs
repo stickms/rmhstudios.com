@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use http::{Method, header};
 use serde::Serialize;
 
+use crate::PlainChart;
 use crate::cache::Keep;
 
 use crate::endpoint::{Ctx, Endpoint, Given, Input, Invalid, Who, endpoint};
@@ -385,8 +386,7 @@ impl Minute {
     }
 }
 
-async fn minutes(ctx: &Ctx, rules: &[Rule<'_>], since: At) -> Result<Vec<Minute>, Fail> {
-    let metrics: Vec<&str> = rules.iter().map(|rule| rule.metric).collect();
+async fn minutes(ctx: &Ctx, metrics: Vec<&str>, since: At) -> Result<Vec<Minute>, Fail> {
     let sql = r#"select at, metric, dim, count, p50, p95, p99, value from ops_metric_minute
         where metric = any($1) and at >= $2"#;
     let mut minutes = Vec::new();
@@ -467,7 +467,8 @@ async fn alarm_rules(ctx: Ctx, (): ()) -> Result<Reply, Fail> {
     let rules = effective(&ctx, alarms).await?;
     let now = At::now();
     let longest = rules.iter().fold(0.0, |most: f64, rule| most.max(rule.for_minutes));
-    let rows = minutes(&ctx, &rules, now.plus(-(longest as i64) * 60_000)).await?;
+    let metrics = rules.iter().map(|rule| rule.metric).collect();
+    let rows = minutes(&ctx, metrics, now.plus(-(longest as i64) * 60_000)).await?;
     let mut shown = Vec::new();
     for rule in &rules {
         let mut fields = rule.fields.to_vec();
@@ -576,21 +577,38 @@ fn bucket(range: &str, rows: &[Minute], now: i64) -> i64 {
     best
 }
 
-/// `buildSeries`: one chart for each metric, dimension and statistic among the rules.
-fn series(rules: &[Rule<'_>], rows: &[Minute], range: &str, now: i64) -> Any {
+/// What a chart draws, and the rules whose thresholds stand on it.
+struct Chart<'a> {
+    metric: &'a str,
+    dim: &'a str,
+    stat: &'a str,
+    unit: &'a str,
+    title: &'a str,
+    rules: Vec<&'a Rule<'a>>,
+}
+
+/// `buildSeries`: one chart for each metric, dimension and statistic among the rules, then those without a rule.
+fn series(rules: &[Rule<'_>], plain: &[PlainChart], rows: &[Minute], range: &str, now: i64) -> Any {
     let (ms, _) = span(range);
     let size = bucket(range, rows, now);
     let start = (now - ms).div_euclid(size) * size;
-    let mut charts: Vec<(String, Vec<&Rule<'_>>)> = Vec::new();
+    let mut charts: Vec<(String, Chart<'_>)> = Vec::new();
     for rule in rules {
         let key = format!("{}|{}|{}", rule.metric, rule.dim, rule.stat);
         match charts.iter_mut().find(|(known, _)| *known == key) {
-            Some((_, same)) => same.push(rule),
-            None => charts.push((key, vec![rule])),
+            Some((_, chart)) => chart.rules.push(rule),
+            None => {
+                let Rule { metric, dim, stat, unit, title, .. } = *rule;
+                charts.push((key, Chart { metric, dim, stat, unit, title, rules: vec![rule] }));
+            }
         }
     }
-    let chart = |(key, same): (String, Vec<&Rule<'_>>)| {
-        let first = same[0];
+    charts.extend(plain.iter().map(|PlainChart { metric, title, unit }| {
+        let chart = Chart { metric, dim: "", stat: "value", unit, title, rules: Vec::new() };
+        (format!("{metric}||value"), chart)
+    }));
+    let chart = |(key, first): (String, Chart<'_>)| {
+        let same = &first.rules;
         // By bucket, then by dimension: the sum and the weight.
         let mut buckets: std::collections::BTreeMap<i64, Vec<(&str, f64, f64)>> = Default::default();
         for row in rows {
@@ -613,7 +631,7 @@ fn series(rules: &[Rule<'_>], rows: &[Minute], range: &str, now: i64) -> Any {
             Any::Object(vec![entry("t", Any::Number(*at as f64)), entry("v", Any::Number(cents(worst)))])
         });
         let title = match same.len() {
-            1 => first.title,
+            0 | 1 => first.title,
             _ => first
                 .title
                 .strip_suffix(" spiking")
@@ -655,8 +673,10 @@ async fn alarm_series(ctx: Ctx, Range(range): Range) -> Result<Reply, Fail> {
     let charts = ctx.cache.get(&key, Keep::ms(30_000), async || {
         let now = At::now();
         let rules = effective(&ctx, &ctx.build.alarms).await?;
-        let rows = minutes(&ctx, &rules, now.plus(-ms)).await?;
-        Ok(series(&rules, &rows, range, now.0))
+        let plain = &ctx.build.plain_charts;
+        let metrics = rules.iter().map(|rule| rule.metric).chain(plain.iter().map(|chart| &*chart.metric)).collect();
+        let rows = minutes(&ctx, metrics, now.plus(-ms)).await?;
+        Ok(series(&rules, plain, &rows, range, now.0))
     });
     let charts = charts.await?;
     let key = format!("oncall:deploys:{range}");

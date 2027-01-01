@@ -52,8 +52,9 @@ export function MetricsSection() {
             })}
           </h2>
           <p className="mt-1 t-body text-site-text-muted">
-            {t('metrics-body', {
-              defaultValue: 'Response times, page loads and LLM calls, with each alarm’s threshold as a dashed line.',
+            {t('metrics-body-2', {
+              defaultValue:
+                'Response times, page loads, LLM calls and the games’ crossing, with each alarm’s threshold as a dashed line.',
             })}
           </p>
         </div>

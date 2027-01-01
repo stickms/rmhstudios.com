@@ -439,6 +439,9 @@ async function alarms(world: World) {
     ['http.5xx_pct', 'api', 1, 60, null],
     ['process.heap_pct', 'web', 1, 0, null],
     ['process.event_loop_p99', 'web', 1, 0, null],
+    // One with an alarm and one whose chart has none.
+    ['crossing.dropped_pct', '', 1, 2000, null],
+    ['crossing.hosts', '', 2, 0, null],
   ];
   await insert(
     db,

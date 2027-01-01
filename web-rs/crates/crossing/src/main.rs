@@ -9,7 +9,7 @@
 //! CROSSING_BIND         the address it listens on (0.0.0.0)
 //! CROSSING_HEALTH_PORT  TCP, on this machine only (24600)
 //!
-//! `rmh-crossing health` asks the one that runs, for Docker.
+//! `rmh-crossing health` asks the one that runs, for Docker. The site asks for the same numbers over the main port.
 
 mod crossing;
 mod packet;
