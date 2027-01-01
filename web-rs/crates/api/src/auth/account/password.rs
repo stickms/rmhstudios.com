@@ -306,7 +306,10 @@ async fn change(cx: &mut Cx) -> Result<Reply, Stop> {
     } else {
         None
     };
-    // A password changed from Settings retires any reset link still outstanding.
+    // A password changed from Settings ends every app sign-in, and retires any reset link still outstanding.
+    if let Err(fail) = end_grants(&cx.app, &user_id).await {
+        eprintln!("[auth] could not end app sign-ins: {fail:?}");
+    }
     let app = cx.app.clone();
     hooks::beside(async move { revoke_links(&app, &user_id, "").await });
     #[derive(Serialize)]

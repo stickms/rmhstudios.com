@@ -225,6 +225,15 @@ describe('worlds', () => {
     expect((await c.call('GET', `/${id}/save`)).body.code).toBe('banned');
   });
 
+  it('shuts out somebody who left first, and nobody who does not exist', async () => {
+    const carol = inject('carol').id;
+    expect((await a.call('POST', `/${id}/ban`, { userId: carol, banned: false })).status).toBe(200);
+    expect((await c.call('POST', `/${id}/leave`)).status).toBe(200);
+    expect((await a.call('POST', `/${id}/ban`, { userId: carol, banned: true })).status).toBe(200);
+    expect((await c.join({ code, password: 'coal' })).body.code).toBe('banned');
+    expect((await a.call('POST', `/${id}/ban`, { userId: 'nobody-at-all', banned: true })).body.code).toBe('not_found');
+  });
+
   it('asks members for the new password, and forgets the old code', async () => {
     const changed = await a.call('PATCH', `/${id}`, { password: 'ore', newCode: true, visibility: 'public' });
     expect(changed.body.world.code).not.toBe(code);

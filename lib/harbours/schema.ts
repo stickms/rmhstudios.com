@@ -4,6 +4,8 @@ import { oneLine, worldGame } from '@/lib/worlds/schema';
 
 /** Harbours of one person in one game, and those a hosted world may have had, one after the other. */
 export const MAX_HARBOURS = 200;
+/** Of those, the ones of one hosted world. Whoever hosts it makes them, and must not use up what its owner has. */
+export const MAX_IN_WORLD = 40;
 export const MAX_FRIENDS = 16;
 /** Ships one harbour may have out, and ships that may wait for one harbour. */
 export const MAX_OUT = 12;

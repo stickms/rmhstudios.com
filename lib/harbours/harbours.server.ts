@@ -13,6 +13,7 @@ import {
   type answerVoyageBody,
   MAX_FRIENDS,
   MAX_HARBOURS,
+  MAX_IN_WORLD,
   MAX_IN,
   MAX_OUT,
   type openHarbourBody,
@@ -183,6 +184,8 @@ export async function openHarbour(
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`harbours:${ownerId}`}, 0))`;
     if ((await tx.harbour.count({ where: { ownerId, game: input.game } })) >= MAX_HARBOURS)
       throw new HarbourRefusal('full', 'You have too many harbours already.');
+    if (input.world && (await tx.harbour.count({ where: { worldId: input.world } })) >= MAX_IN_WORLD)
+      throw new HarbourRefusal('full', 'This world has too many harbours already.');
     const { count } = await tx.harbour.createMany({
       data: [
         {
