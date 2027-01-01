@@ -945,6 +945,10 @@ export interface Uniques {
   gameReplay: {
     id: ['id'];
   };
+  gameReportGroup: {
+    id: ['id'];
+    fingerprint: ['fingerprint'];
+  };
   gameReview: {
     id: ['id'];
     userId_gameId: ['userId', 'gameId'];

@@ -24,7 +24,7 @@ function PrivacyPage() {
   return (
     <LegalLayout
       title={t('privacy-title', { defaultValue: 'Privacy Policy' })}
-      updatedDate={t('privacy-updated-date', { defaultValue: 'June 11, 2025' })}
+      updatedDate={t('privacy-updated-date-2027-01', { defaultValue: 'January 1, 2027' })}
     >
       <LegalSummaryBox kind="privacy" />
       <h2>{t('privacy-s1-heading', { defaultValue: '1. Overview' })}</h2>
@@ -76,6 +76,37 @@ function PrivacyPage() {
           {t('privacy-s2-cookies-suffix', { defaultValue: ' for details.' })}
         </li>
       </ul>
+
+      <h3>
+        {t('privacy-im-heading', {
+          defaultValue:
+            'Industrial Messiah: what the game can send',
+        })}
+      </h3>
+      <p>
+        {t('privacy-im-intro', {
+          defaultValue:
+            'Our game Industrial Messiah sends the following only if you switch it on in the game. A report has no field for an account, a token, an id that could follow you, an address, a world or a player’s name.',
+        })}
+      </p>
+      <p>
+        {t('privacy-im-crash', {
+          defaultValue:
+            'Crash reports, sent after a game that broke off or after an error: the game’s version and commit, your operating system, processor, graphics card, graphics driver and graphics preset, how long the game had run, and the error messages with the places in the game’s code where they happened. Error messages are sent as the game logged them. Before we store a report, we remove user folder names, e-mail addresses and network addresses from it.',
+        })}
+      </p>
+      <p>
+        {t('privacy-im-ip', {
+          defaultValue:
+            'Your IP address is used only in memory, to limit how many reports can be sent from it. We do not store it with a report or write it to our application logs.',
+        })}
+      </p>
+      <p>
+        {t('privacy-im-kept', {
+          defaultValue:
+            'Reports of the same error are counted together, with the newest one kept. We delete it all at most 90 days after that error was last reported.',
+        })}
+      </p>
 
       <h2>{t('privacy-s3-heading', { defaultValue: '3. How We Use Your Information' })}</h2>
       <p>{t('privacy-s3-intro', { defaultValue: 'We use the information we collect to:' })}</p>

@@ -27,6 +27,7 @@
     "lib/auth/oauth-query.ts",
     "lib/worlds/rules.ts",
     "lib/worlds/schema.ts",
+    "lib/game-reports/**/*.ts",
     "lib/admin/census.ts",
     "lib/session/**/*.ts",
     "lib/api/implement.server.ts",

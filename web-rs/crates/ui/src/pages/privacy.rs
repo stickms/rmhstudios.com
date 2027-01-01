@@ -10,7 +10,7 @@ pub fn PrivacyPage() -> impl IntoView {
     view! {
         <LegalLayout
             title=t.s("privacy-title", "Privacy Policy")
-            updated_date=t.s("privacy-updated-date", "June 11, 2025")
+            updated_date=t.s("privacy-updated-date-2027-01", "January 1, 2027")
         >
             <LegalSummaryBox kind=Summary::Privacy />
             <h2>{t.s("privacy-s1-heading", "1. Overview")}</h2>
@@ -55,6 +55,36 @@ pub fn PrivacyPage() -> impl IntoView {
                     {t.s("privacy-s2-cookies-suffix", " for details.")}
                 </li>
             </ul>
+            <h3>
+                {t.s(
+                    "privacy-im-heading",
+                    "Industrial Messiah: what the game can send",
+                )}
+            </h3>
+            <p>
+                {t.s(
+                    "privacy-im-intro",
+                    "Our game Industrial Messiah sends the following only if you switch it on in the game. A report has no field for an account, a token, an id that could follow you, an address, a world or a player’s name.",
+                )}
+            </p>
+            <p>
+                {t.s(
+                    "privacy-im-crash",
+                    "Crash reports, sent after a game that broke off or after an error: the game’s version and commit, your operating system, processor, graphics card, graphics driver and graphics preset, how long the game had run, and the error messages with the places in the game’s code where they happened. Error messages are sent as the game logged them. Before we store a report, we remove user folder names, e-mail addresses and network addresses from it.",
+                )}
+            </p>
+            <p>
+                {t.s(
+                    "privacy-im-ip",
+                    "Your IP address is used only in memory, to limit how many reports can be sent from it. We do not store it with a report or write it to our application logs.",
+                )}
+            </p>
+            <p>
+                {t.s(
+                    "privacy-im-kept",
+                    "Reports of the same error are counted together, with the newest one kept. We delete it all at most 90 days after that error was last reported.",
+                )}
+            </p>
             <h2>{t.s("privacy-s3-heading", "3. How We Use Your Information")}</h2>
             <p>{t.s("privacy-s3-intro", "We use the information we collect to:")}</p>
             <ul>

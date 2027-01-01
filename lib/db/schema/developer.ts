@@ -541,6 +541,38 @@ export const clientErrorGroup = pgTable(
   ],
 );
 
+/** Industrial Messiah's anonymous crash reports, grouped (docs/game-reports.md). At most 1,000 rows. */
+export const gameReportGroup = pgTable(
+  'game_report_group',
+  {
+    id: text().notNull().$defaultFn(cuid),
+    fingerprint: varchar({ length: 40 }).notNull(),
+    kind: varchar({ length: 5 }).notNull(),
+    message: varchar({ length: 300 }).notNull(),
+    topFrame: varchar({ length: 200 }).notNull(),
+    count: integer().notNull().default(1),
+    firstSeenAt: timestamp({ precision: 3 })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    lastSeenAt: timestamp({ precision: 3 })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    firstVersion: varchar({ length: 12 }).notNull(),
+    lastVersion: varchar({ length: 12 }).notNull(),
+    /** Reports per version, at most 20 versions. */
+    versions: jsonb().$type<JsonValue>().notNull(),
+    /** The newest report, scrubbed. */
+    sample: jsonb().$type<JsonValue>().notNull(),
+    resolvedAt: timestamp({ precision: 3 }),
+    regressedAt: timestamp({ precision: 3 }),
+  },
+  (t): PgTableExtraConfigValue[] => [
+    primaryKey({ name: 'game_report_group_pkey', columns: [t.id] }),
+    uniqueIndex('game_report_group_fingerprint_key').on(t.fingerprint),
+    index('game_report_group_lastSeenAt_idx').on(t.lastSeenAt),
+  ],
+);
+
 export const experiment = pgTable(
   'experiment',
   {

@@ -126,6 +126,7 @@ const INDEX: &[(&str, &str, &[Place])] = &[
         &[
             place("/admin/economy", "admin", "economy-title", "Coin Economy"),
             place("/admin/predictions", "admin", "predictions-title", "Prediction Markets"),
+            place("/admin/industrial-messiah", "f-ops", "gr-title", "Industrial Messiah"),
             place("/admin/slice-it", "r-slice-it", "admin-rank-card-title", "Slice It Ranked Pool"),
             place("/admin/slice-it-content", "r-slice-it", "admin-content-card-title", "Slice It Content & Storage"),
             place("/admin/studio-challenges", "f-creative", "admin-link-title", "Studio sample flip"),

@@ -20,6 +20,7 @@ import { AdminChallengeLink } from '@/components/admin/studio-challenges/AdminCh
 import { AdminReadingLink } from '@/components/reading/admin/AdminReadingLink';
 import { InsightsLink } from '@/components/admin/InsightsLink';
 import { PerformanceLink } from '@/components/admin/PerformanceLink';
+import { GameReportsLink } from '@/components/admin/GameReportsLink';
 import { DeepseekLink } from '@/components/admin/DeepseekLink';
 import { OncallLink } from '@/components/admin/OncallLink';
 import { AdminMedSchoolsLink } from '@/components/admin/medschools/AdminMedSchoolsLink';
@@ -181,6 +182,8 @@ function AdminDashboardPage() {
           />
 
           <InsightsLink />
+
+          <GameReportsLink />
 
           <PerformanceLink />
 
