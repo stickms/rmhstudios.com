@@ -129,25 +129,30 @@ game traffic and is passed on unread. Integers are big endian, tokens are their 
 A **line** is one guest and one host. It has a UDP port of its own on the crossing (24601 to 25000), so that the host
 sees every guest under another address, as it would without a crossing.
 
-| From, to                          | Packet after `RMHX` | When                                                         |
-| --------------------------------- | ------------------- | ------------------------------------------------------------ |
-| host's control socket, main port  | `H` + token         | every second until the first `h`, then every 5 s             |
-| main port, host's control socket  | `h`                 | answer                                                       |
-| guest's socket, main port         | `G` + token         | every 500 ms until `g` or `w`                                |
-| main port, guest                  | `g` + u16 line port | the line is there                                            |
-| main port, guest                  | `w`                 | the host has not called yet or no line is free, ask again    |
-| main port, host's control socket  | `l` + u16 line port | every 500 ms until `L`, at most ten times                    |
-| host's control socket, main port  | `L` + u16 line port | heard                                                        |
-| host's **game socket**, line port | `B` + token         | three times on `l`, then every 15 s while the guest is there |
-| guest's socket, line port         | `B` + token         | three times before it connects                               |
+| From, to                          | Packet after `RMHX` | When                                                                                   |
+| --------------------------------- | ------------------- | -------------------------------------------------------------------------------------- |
+| host's control socket, main port  | `H` + token         | every second until the first `h`, then every 5 s                                       |
+| main port, host's control socket  | `h`                 | answer                                                                                 |
+| guest's socket, main port         | `G` + token         | every 500 ms until `g` or `w`                                                          |
+| main port, guest                  | `g` + u16 line port | the line is there                                                                      |
+| main port, guest                  | `w`                 | the host has not called yet or no line is free, ask again                              |
+| main port, host's control socket  | `l` + u16 line port | every 500 ms until `L`, at most ten times                                              |
+| host's control socket, main port  | `L` + u16 line port | heard                                                                                  |
+| host's **game socket**, line port | `B` + token         | three times on `l`, then every 15 s while the guest is there, and after 2 s of silence |
+| guest's socket, line port         | `B` + token         | three times before it connects, and after 2 s of silence                               |
 
 After both `B` the crossing passes everything else on that port from one side to the other.
+
+A player's address may change in the middle of a game (Wi-Fi to cable, a VPN, a router that binds anew). So a side that
+has heard nothing for 2 s sends `B` again, once a second, from its game socket. The crossing then takes the new address,
+and a pass that has run out still counts on a line it has opened, once nothing has come from the old address for 1 s.
 
 A guest sends `G` and `B` from a plain UDP socket, closes it and gives its game socket the **same local port**, so the
 router keeps the address. A line closes after 60 s without a packet. Tokens are `base64url(payload).base64url(mac)` as
 above, payload `{ w, e, u, r: 'host' | 'guest', x }`, signed with the key `CROSSING_SECRET`, which only the site and the
 crossing know. Where it is unset, the site and `deploy.sh` both derive it from `BETTER_AUTH_SECRET`. A guest's token
-lasts two minutes, a host's seven days.
+lasts two minutes, a host's seven days. After that it opens nothing and `H` and `G` are refused. Only `B` on a line that
+the same side opened in time is still taken, for as long as that line lives, and it does not keep the line from closing.
 
 In production it runs once `CROSSING_HOST` is set and its ports are open
 ([enabling the crossing](../deploy/README.md#enabling-the-crossing-hosted-worlds)). `pnpm crossing:dev` runs it on your
@@ -183,11 +188,12 @@ everybody.
 4. Everybody else calls `join`, gets a new `ticket`, and connects to the new host. The old host closes once they have
    gone.
 
-A host that crashes: its guests hear nothing for 8 s and call `join` with `lost: <the epoch they were in>`. The site
-answers `wait` while that host was heard in the last 13 s, and gives the world to the first who asks after that. Without
-`lost` the lease runs out 30 s after the last `beat`. A guest that has asked with `lost` for 20 s and still reads `wait`
-asks without it: the host is alive and only its own line broke. The new host opens the last save on the site, which is
-at most a minute old.
+A guest that hears nothing for 8 s calls `join`. Often only its own line broke, so it first asks without `lost` and, if
+the same host still has the world, tries one new line to it for 5 s. Meanwhile, and after that, it asks with
+`lost: <the epoch it was in>`, for the host may have crashed. The site answers `wait` while that host was heard in the
+last 13 s, and gives the world to the first who asks after that. Without `lost` the lease runs out 30 s after the last
+`beat`. A guest that has asked with `lost` for 20 s and still reads `wait` asks without it: the host is alive. The new
+host opens the last save on the site, which is at most a minute old.
 
 ## Add a game
 

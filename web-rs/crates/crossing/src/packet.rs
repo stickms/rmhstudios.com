@@ -52,6 +52,12 @@ pub struct Pass {
     until: u64,
 }
 
+impl Pass {
+    pub fn over(&self, unix: u64) -> bool {
+        self.until < unix
+    }
+}
+
 /// Reads tokens. The key is worked in once, so that a forged token costs as little as it can.
 pub struct Seal(Hmac<Sha256>);
 
@@ -62,6 +68,11 @@ impl Seal {
 
     /// `None` for whatever the site did not sign, and for what is over.
     pub fn read(&self, token: &[u8], unix: u64) -> Option<Pass> {
+        self.signed(token).filter(|pass| !pass.over(unix))
+    }
+
+    /// The same, over or not. For who has shown a pass in time before (`Line::meet`).
+    pub fn signed(&self, token: &[u8]) -> Option<Pass> {
         if token.len() > LONGEST_PASS {
             return None;
         }
@@ -69,8 +80,7 @@ impl Seal {
         let (text, mac) = (&token[..dot], &token[dot + 1..]);
         let mac = URL_SAFE_NO_PAD.decode(mac).ok()?;
         self.0.clone().chain_update(text).verify_slice(&mac).ok()?;
-        let pass: Pass = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(text).ok()?).ok()?;
-        (pass.until >= unix).then_some(pass)
+        serde_json::from_slice(&URL_SAFE_NO_PAD.decode(text).ok()?).ok()
     }
 }
 
