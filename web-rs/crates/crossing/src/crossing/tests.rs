@@ -415,3 +415,40 @@ fn moves_nobody_who_still_speaks_for_a_pass_that_has_run_out() {
     game.say(b"and me", port);
     assert_eq!(play.next(&guest).as_deref(), Some(&b"and me"[..]));
 }
+
+#[test]
+fn tells_its_numbers_only_for_the_site_s_note_and_only_near_by() {
+    let mut play = Play::new();
+    let (_control, game) = play.host(1, "host");
+    play.guest(&game, "guest");
+    let site = Player::new();
+    let ask = |note: &[u8]| [&b"RMHXSnonce123"[..], note].concat();
+    let good = ask(&token("", 0, "", "stats", u64::MAX, SECRET));
+    site.say(&good, play.port);
+    let said = play.next(&site).expect("numbers");
+    assert!(said.len() < good.len());
+    assert_eq!(&said[..13], b"RMHXsnonce123");
+    let numbers: Vec<u64> = said[13..].chunks(8).map(|n| u64::from_be_bytes(n.try_into().unwrap())).collect();
+    assert_eq!(numbers, [1, 1, 3, 0, 0, 0]);
+
+    for bad in [
+        ask(&token("", 0, "", "stats", 1, SECRET)),
+        ask(&token("", 0, "", "stats", u64::MAX, "another secret of thirty-two letters")),
+        ask(&host_pass(1, "host")),
+        ask(&guest_pass(1, "guest")),
+        b"RMHXSshort".to_vec(),
+    ] {
+        site.say(&bad, play.port);
+        assert_eq!(play.next(&site), None);
+    }
+    // The note for the numbers opens no line.
+    site.pass(b'G', &token("world", 1, "", "stats", u64::MAX, SECRET), play.port);
+    assert_eq!(play.next(&site), None);
+
+    for near_by in ["127.0.0.1", "172.18.0.5", "10.0.0.7", "192.168.1.2"] {
+        assert!(near(near_by.parse().unwrap()), "{near_by}");
+    }
+    for far in ["8.8.8.8", "172.32.0.1", "100.64.0.1", "::1"] {
+        assert!(!near(far.parse().unwrap()), "{far}");
+    }
+}

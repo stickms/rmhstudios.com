@@ -106,6 +106,14 @@ pub struct App {
     micro: Micro,
 }
 
+/// One of `PLAIN_CHARTS` (`lib/ops/series.ts`).
+#[derive(Clone, serde::Deserialize)]
+pub struct PlainChart {
+    pub metric: String,
+    pub title: String,
+    pub unit: String,
+}
+
 /// What the Vite build knows and an endpoint needs (`scripts/web-rs/bridge.ts`).
 #[derive(Clone, Default, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -171,6 +179,8 @@ pub struct Build {
     pub faces: HashMap<String, Face>,
     /// The metric alarm rules of `lib/ops/alarm-rules.ts`.
     pub alarms: Vec<js::Json>,
+    /// The charts without an alarm (`PLAIN_CHARTS` in `lib/ops/series.ts`).
+    pub plain_charts: Vec<PlainChart>,
     /// `REPORT_ENTITY_TYPES`: the kinds of thing a report can be of.
     pub report_kinds: Vec<String>,
     /// Everything the shop sells.

@@ -5,6 +5,7 @@
 
 import { collectPerfOverview } from '../perf/admin.server';
 import { db } from '../db.server';
+import { askCrossing } from './crossing.server';
 import { newRollupMemory, rollup, type MetricRow } from './metrics-rollup';
 
 export const ROLLUP_INTERVAL_MS = 60_000;
@@ -54,9 +55,9 @@ export function startMetricsRollup(): () => void {
     running = true;
     try {
       const now = Date.now();
-      const o = await collectPerfOverview();
+      const [o, crossing] = await Promise.all([collectPerfOverview(), askCrossing()]);
       const hubs = o.hubs.filter((h): h is (typeof o.processes)[number] => !('error' in h));
-      await writeRows(rollup([...o.processes, ...hubs], o.cluster.gauges, now, memory));
+      await writeRows(rollup([...o.processes, ...hubs], o.cluster.gauges, now, memory, crossing));
       if (now - lastPrune > PRUNE_EVERY_MS) {
         lastPrune = now;
         await pruneOldRows(now);

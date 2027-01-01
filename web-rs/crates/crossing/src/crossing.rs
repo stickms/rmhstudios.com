@@ -10,7 +10,7 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::io;
-use std::net::{Ipv4Addr, SocketAddr, UdpSocket as StdSocket};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket as StdSocket};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -240,6 +240,9 @@ impl Crossing {
         if kind == b'L' {
             return self.on_heard(rest, from);
         }
+        if kind == b'S' {
+            return self.on_asked(rest, from, now);
+        }
         if kind != b'H' && kind != b'G' {
             return;
         }
@@ -249,6 +252,22 @@ impl Crossing {
             (b'G', Role::Guest) => self.on_guest(&pass, from, now),
             _ => {}
         }
+    }
+
+    /// `S` with a nonce and a note: the site asks for the numbers. Told only to a machine on a network of our own that
+    /// shows the note the site signs for it, and in fewer bytes than came in.
+    fn on_asked(&self, rest: &[u8], from: SocketAddr, now: Clock) {
+        if !near(from.ip()) {
+            return;
+        }
+        let Some((nonce, note)) = rest.split_first_chunk() else { return };
+        if self.seal.read(note, now.unix).is_none_or(|pass| pass.role != Role::Stats) {
+            return;
+        }
+        let counts = &self.counts;
+        let numbers = [&counts.hosts, &counts.lines, &counts.free, &counts.bytes, &counts.packets, &counts.dropped]
+            .map(|count| count.load(Relaxed));
+        self.say(&packet::numbers(nonce, numbers), from);
     }
 
     fn on_host(&mut self, pass: Pass, from: SocketAddr, now: Clock) {
@@ -415,6 +434,11 @@ impl Crossing {
         self.counts.free.store(self.free.len() as u64, Relaxed);
         self.counts.alive.store(now.unix, Relaxed);
     }
+}
+
+/// This machine or a private network, as its containers are.
+fn near(ip: IpAddr) -> bool {
+    matches!(ip, IpAddr::V4(ip) if ip.is_loopback() || ip.is_private())
 }
 
 impl Line {

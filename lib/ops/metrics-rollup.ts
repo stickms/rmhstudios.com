@@ -16,11 +16,17 @@
 //   process.event_loop_p99 (service)          value = worst process, ms
 //   process.heap_pct       (service)          value = worst process, % of V8 limit
 //   db.pool_waiting        ("")               value = web requests waiting for a DB connection
+//   crossing.hosts / .lines / .free ("")      value = right now (the games' crossing, crossing.server.ts)
+//   crossing.lines_used_pct ("")              value = % of the crossing's lines that are taken
+//   crossing.kbytes        ("")               value = KB/s passed on since the last answer
+//   crossing.packets / .dropped ("")          value = packets passed on / dropped since the last answer
+//   crossing.dropped_pct   ("")               value = % of packets dropped, count = packets seen
 //
 // Client-safe: type imports + the pure histogram module only.
 
 import { fromCounts, mergeHistograms, newHistogram, percentile, type HistogramData } from '../perf/histogram';
 import type { ProcessSnapshot } from '../perf/process-metrics';
+import type { CrossingStats } from './crossing.server';
 
 export interface MetricRow {
   at: Date;
@@ -38,6 +44,8 @@ export interface MetricRow {
 export interface RollupMemory {
   hist: Record<string, Record<string, HistogramData>>;
   count: Record<string, Record<string, number>>;
+  /** The crossing's last answer; gone after a minute without one. */
+  crossing?: CrossingStats;
 }
 
 export const newRollupMemory = (): RollupMemory => ({
@@ -111,11 +119,34 @@ function splitName(name: string): [string, string] {
   return i === -1 ? [name, ''] : [name.slice(0, i), name.slice(i + 1)];
 }
 
+function crossingRows(at: Date, now: CrossingStats, before: CrossingStats | undefined): MetricRow[] {
+  const rows = [
+    gaugeRow(at, 'crossing.hosts', '', now.hosts),
+    gaugeRow(at, 'crossing.lines', '', now.lines),
+    gaugeRow(at, 'crossing.free', '', now.free),
+  ];
+  const all = now.lines + now.free;
+  if (all > 0) rows.push(gaugeRow(at, 'crossing.lines_used_pct', '', (now.lines / all) * 100));
+  if (!before) return rows;
+  const bytes = countDelta(now.bytes, before.bytes);
+  const packets = countDelta(now.packets, before.packets);
+  const dropped = countDelta(now.dropped, before.dropped);
+  rows.push(
+    gaugeRow(at, 'crossing.kbytes', '', bytes / 60 / 1000),
+    gaugeRow(at, 'crossing.packets', '', packets),
+    gaugeRow(at, 'crossing.dropped', '', dropped),
+  );
+  const seen = packets + dropped;
+  if (seen > 0) rows.push({ ...gaugeRow(at, 'crossing.dropped_pct', '', (dropped / seen) * 100), count: seen });
+  return rows;
+}
+
 export function rollup(
   snapshots: ProcessSnapshot[],
   clusterGauges: Record<string, number>,
   now: number,
   mem: RollupMemory,
+  crossing: CrossingStats | null = null,
 ): MetricRow[] {
   const at = new Date(Math.floor(now / 60_000) * 60_000);
   const latency = new Map<string, HistogramData>(); // `${metric}\u0000${dim}`
@@ -208,5 +239,7 @@ export function rollup(
   if (clusterGauges['db.pool.waiting'] !== undefined) {
     rows.push(gaugeRow(at, 'db.pool_waiting', '', clusterGauges['db.pool.waiting']));
   }
+  if (crossing) rows.push(...crossingRows(at, crossing, mem.crossing));
+  mem.crossing = crossing ?? undefined;
   return rows;
 }

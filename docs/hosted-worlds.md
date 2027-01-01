@@ -169,6 +169,20 @@ In production it runs once `CROSSING_HOST` is set and its ports are open
 ([enabling the crossing](../deploy/README.md#enabling-the-crossing-hosted-worlds)). `pnpm crossing:dev` runs it on your
 own computer.
 
+### Its numbers
+
+Hosts, lines, free lines, bytes, packets and dropped packets. `rmh-crossing health` reads them on the machine. The jobs
+worker asks once a minute over the main port (`lib/ops/crossing.server.ts`, at `host.docker.internal` unless
+`CROSSING_INTERNAL_HOST` says otherwise), keeps them in the metrics history and `/admin/alarms` draws them. Alarms
+[M04](runbooks/oncall/M04.md) and [M05](runbooks/oncall/M05.md) watch the free lines and the dropped packets.
+
+| Packet after `RMHX`            | Answer                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `S` + 8 bytes of nonce + token | `s` + the nonce + six u64: hosts, lines, free, bytes, packets, dropped |
+
+The token is `{ w: '', e: 0, u: '', r: 'stats', x }`, signed with the crossing's key and good for a minute. The crossing
+answers only an address on a private network or its own machine, and everything else gets silence.
+
 ## What must hold
 
 Whoever changes sign-in, worlds or harbours keeps to this:

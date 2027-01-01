@@ -29,11 +29,24 @@ pub const fn line(kind: u8, port: u16) -> [u8; 7] {
     [MAGIC[0], MAGIC[1], MAGIC[2], MAGIC[3], kind, high, low]
 }
 
+/// `s`: the numbers of the crossing, behind the nonce they were asked with.
+pub fn numbers(nonce: &[u8; 8], numbers: [u64; 6]) -> [u8; 61] {
+    let mut bytes = [0; 61];
+    bytes[..5].copy_from_slice(&answer(b's'));
+    bytes[5..13].copy_from_slice(nonce);
+    for (place, number) in bytes[13..].as_chunks_mut::<8>().0.iter_mut().zip(numbers) {
+        *place = number.to_be_bytes();
+    }
+    bytes
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Role {
     Host,
     Guest,
+    /// The site asking for the numbers (`lib/ops/crossing.server.ts`). Names no world and nobody.
+    Stats,
 }
 
 /// What the site signed (`lib/worlds/tickets.server.ts`): who this is, in which world, under which host.

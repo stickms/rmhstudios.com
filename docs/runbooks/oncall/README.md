@@ -55,7 +55,7 @@ Discord buttons and the runbook; they do not depend on it.
 
 ## Alarms
 
-Threshold alarms over the metrics history (A08, A09, M01–M03, B02, B03) are declared in `lib/ops/alarm-rules.ts` and can
+Threshold alarms over the metrics history (A08, A09, M01–M05, B02, B03) are declared in `lib/ops/alarm-rules.ts` and can
 be overridden or muted on `/admin/alarms` → Alarm rules.
 
 | ID                           | Sev   | What                                                          |
@@ -76,6 +76,8 @@ be overridden or muted on `/admin/alarms` → Alarm rules.
 | [M01](M01.md)                | 3     | API response time high                                        |
 | [M02](M02.md)                | 3     | Real-user page loads slow (LCP / TTFB)                        |
 | [M03](M03.md)                | 3     | LLM slow or failing                                           |
+| [M04](M04.md)                | 3     | Crossing of the games' worlds almost out of lines             |
+| [M05](M05.md)                | 3     | Crossing dropping packets                                     |
 | [STATUS](status-incident.md) | 2 / 3 | An automatic status-page incident (component down / degraded) |
 | [D01](D01.md)                | 2     | Deploy rollback **failed**                                    |
 | [D02](D02.md)                | 2     | Deploy auto-rolled back                                       |
