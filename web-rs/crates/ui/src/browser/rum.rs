@@ -214,7 +214,7 @@ fn device(body: &Object) {
             set(body, "saveData", true);
         }
     }
-    let inlined = document().query_selector("script[data-rmh-css-cookie]").ok().flatten().is_some();
+    let inlined = document().query_selector("style[data-rmh-css]").ok().flatten().is_some();
     set(body, "css", if inlined { "inline" } else { "link" });
 }
 
