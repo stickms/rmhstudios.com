@@ -320,6 +320,7 @@ describe('release change classification', () => {
       candidate: false,
       deps: false,
       rust: false,
+      suites: 'product',
     });
     expect(classifyFiles(['deploy.sh'])).toEqual({
       checks: true,
@@ -327,6 +328,7 @@ describe('release change classification', () => {
       candidate: true,
       deps: false,
       rust: false,
+      suites: '',
     });
     expect(classifyFiles(['go-services/cmd/status/main.go'])).toEqual({
       checks: true,
@@ -334,6 +336,7 @@ describe('release change classification', () => {
       candidate: true,
       deps: false,
       rust: false,
+      suites: '',
     });
     expect(classifyFiles(['docs/architecture.md'])).toEqual({
       checks: false,
@@ -341,6 +344,7 @@ describe('release change classification', () => {
       candidate: false,
       deps: false,
       rust: false,
+      suites: '',
     });
     // A document a gate reads as data is tested like a test file: checks run, nothing is built.
     expect(classifyFiles(['docs/design-sources.md'])).toEqual({
@@ -349,6 +353,7 @@ describe('release change classification', () => {
       candidate: false,
       deps: false,
       rust: false,
+      suites: '',
     });
   });
   it('runs Rust checks for Rust and workflow changes, not proven non-Rust changes', () => {

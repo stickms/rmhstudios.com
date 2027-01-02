@@ -34,7 +34,6 @@ lib/prepaint/generated.ts
 /.github/workflows/epic-tests.yml
 /.github/workflows/oncall-watchdog.yml
 /.github/workflows/synthetic-perf.yml
-/.github/workflows/tf2-game-tests.yml
 /app/CLAUDE.md
 /app/app-theme-tokens.css
 /app/client.tsx
@@ -3679,7 +3678,6 @@ lib/prepaint/generated.ts
 /.github/workflows/senior-review.yml
 /.github/workflows/synthetic-perf.yml
 /.github/workflows/steam-asset-sync.yml
-/.github/workflows/tf2-game-tests.yml
 /.github/workflows/web-ci.yml
 /pnpm-workspace.yaml
 /components/shell/NoGlobe.tsx

@@ -260,6 +260,20 @@ describe('channels and the sync workflow', () => {
     expect(csgoWorkflow).not.toMatch(/--prefix (tf2|hl2|portal)-game\//);
   });
 
+  it('records the builder version each channel is gated on', () => {
+    // The icons were gated on 2 and recorded as 1, so every run downloaded the game to find nothing to do.
+    const versions = (command: string) =>
+      new Map(
+        [...file.replace(/\\\n\s*/g, '').matchAll(new RegExp(`publish\\.ts ${command} .*`, 'g'))].map(([line]) => [
+          /--state-key (\S+)/.exec(line)![1],
+          /--builder (\S+)/.exec(line)?.[1],
+        ]),
+      );
+    const gated = versions('gate');
+    expect(gated.size).toBeGreaterThan(15);
+    expect(versions('push')).toEqual(gated);
+  });
+
   it('counts the HUD base (and the game localisation it publishes) against the same budget', () => {
     expect(COUNTED_CHANNELS).toContain('tf2-hud-base/');
     for (const prefix of COUNTED_CHANNELS) {

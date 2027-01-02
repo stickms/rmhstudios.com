@@ -27,7 +27,7 @@ share:
    `ResultRow` / `FieldError`, `lib/toolbox/random.ts`, the catalog, the `toolbox` i18n namespace (registered in
    `NAMESPACES`), the `/tools` OG section card (`lib/og/static-cards.ts` and `static-card-index.ts`), sitemap entries
    derived from the catalog, the strict island entry (`lib/toolbox/*.ts`), and the separate test suite
-   (`vitest.toolbox.config.ts`, `pnpm test:toolbox`, `.github/workflows/toolbox-tests.yml`, registered in
+   (`vitest.toolbox.config.ts`, `pnpm test:toolbox`, the `test` shards of `.github/workflows/ci-checks.yml`, registered in
    `lib/__tests__/test-discovery.test.ts`). `tool-copy.ts` was written for all twenty tools at once so no later feature
    edits it.
 2. **Wave 1 — text and developer tools** (02–11): text statistics, case, diff, JSON, CSV, regex, encode, hash, IDs,

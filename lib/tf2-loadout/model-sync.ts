@@ -7,6 +7,7 @@
  *  1. **The Steam build id gates the whole run.** Valve ships a new build id with
  *     every game update; if it matches the one recorded in the state file (and the
  *     converter has not changed) the run ends before downloading anything.
+ *     `publicBuild` reads the id out of SteamCMD's app info.
  *  2. **A per-model source hash gates each upload.** The state file (one small
  *     object in the bucket) maps each published GLB to the hash of the game files
  *     it was built from. A model whose hash is unchanged is neither converted nor
@@ -80,6 +81,31 @@ export function parseState(json: string | null | undefined): ModelState {
     /* a corrupt state file means "start over", which is safe (just not cheap) */
   }
   return emptyState();
+}
+
+/**
+ * The build id of `app`'s public branch in the text SteamCMD prints for `app_info_print`, or null when it is not there.
+ *
+ * The free demos have no branch of their own: every depot of the Half-Life 2 demo (219) is the retail game's
+ * (`"depotfromapp" "220"`), and Portal: First Slice's (410) are Portal's (400). Their files change when that app gets a
+ * new build, so its id is theirs, which is why the workflow prints the source apps too.
+ */
+export function publicBuild(appInfo: string, app: string): string | null {
+  const section = (id: string): string => {
+    const [, rest = ''] = appInfo.split(new RegExp(`AppID\\s*:\\s*${id}\\b`), 2);
+    return rest.split(/AppID\s*:\s*\d/, 1)[0]!;
+  };
+  const ownBuild = (id: string): string | null => {
+    const [, branches = ''] = section(id).split('"branches"', 2);
+    return /"public"\s*\{[^{}]*?"buildid"\s*"(\d+)"/.exec(branches)?.[1] ?? null;
+  };
+  const own = ownBuild(app);
+  if (own) return own;
+  const sources = new Set(
+    [...section(app).matchAll(/"depotfromapp"\s*"(\d+)"/g)].map((m) => m[1]!),
+  );
+  // From several games it would take all of their builds to say that nothing changed: unknown is the safe answer.
+  return sources.size === 1 ? ownBuild([...sources][0]!) : null;
 }
 
 export interface RunDecision {

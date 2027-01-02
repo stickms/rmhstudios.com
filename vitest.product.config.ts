@@ -13,7 +13,7 @@
  *
  * `vitest.config.ts` excludes exactly the glob included here, and
  * lib/__tests__/test-discovery.test.ts checks that the two never overlap.
- * CI: .github/workflows/product-tests.yml.
+ * CI: a step of ci-checks.yml's `test` shards.
  */
 import { uiTestAliases } from './vitest.aliases.mjs';
 import { defineConfig } from 'vitest/config';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyState, nextState, parseState, planSync, shouldRun, type ModelState } from '../model-sync';
+import { emptyState, nextState, parseState, planSync, publicBuild, shouldRun, type ModelState } from '../model-sync';
 
 const state = (over: Partial<ModelState> = {}): ModelState => ({
   ...emptyState(1),
@@ -59,6 +59,32 @@ describe('shouldRun', () => {
         ...opts,
       }).run,
     ).toBe(true);
+  });
+});
+
+describe('publicBuild', () => {
+  // As `app_info_print` prints them: one section per app, each from its `AppID :` line to the next one's.
+  const branches = (build: string) => `"branches"\n{\n"public"\n{\n"buildid"\t\t"${build}"\n"timeupdated"\t\t"1"\n}\n"beta"\n{\n"buildid"\t\t"1"\n}\n}`;
+  const demo = (...sources: string[]) => `"depots"\n{\n${sources.map((s) => `"${s}1"\n{\n"depotfromapp"\t\t"${s}"\n}`).join('\n')}\n}`;
+  const info = [
+    `AppID : 440, change number : 9\n"depots"\n{\n"441"\n{\n"manifests"\n{\n"public"\n{\n"gid"\t\t"7"\n}\n}\n}\n${branches('300')}\n}`,
+    `AppID : 219, change number : 9\n${demo('220', '220')}`,
+    `AppID : 220, change number : 9\n"depots"\n{\n${branches('100')}\n}`,
+    `AppID : 410, change number : 9\n${demo('400', '440')}`,
+  ].join('\n');
+
+  it('reads the public branch of the app asked for', () => {
+    expect(publicBuild(info, '440')).toBe('300');
+    expect(publicBuild(info, '220')).toBe('100');
+  });
+  it('is the source game’s for a demo made only of its files', () => {
+    expect(publicBuild(info, '219')).toBe('100');
+  });
+  it('is unknown for an app that is not there, one of several sources, or a source that was not printed', () => {
+    expect(publicBuild(info, '740')).toBeNull();
+    expect(publicBuild(info, '410')).toBeNull();
+    expect(publicBuild(info.replace('AppID : 220', 'AppID : 22'), '219')).toBeNull();
+    expect(publicBuild('', '440')).toBeNull();
   });
 });
 
