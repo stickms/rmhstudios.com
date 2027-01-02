@@ -75,6 +75,12 @@ class, reduces the pathname to its first segment so handles/IDs/slugs are not lo
 - `[rum:poor]` for Web Vitals' native poor rating
 - `[rum:slo-breach]` when an individual navigation exceeds its route-class band
 
+The same samples are counted in `page_speed_day` (`lib/ops/page-speed.server.ts`), by UTC day, page, device and metric,
+in buckets 10% apart (`lib/ops/page-speed.ts`). Counts add up across web processes and days, so a percentile for any page
+and period comes from one query. A page is its first path segment, and a path the site does not have counts as
+`(other)`. Each web process writes every 30 seconds while samples arrive; rows are deleted after 180 days. A browser
+reports LCP, CLS and INP again when they change after the tab was hidden, so a visit can count more than once there.
+
 The shared route-class thresholds are in `lib/rum-slo-bands.json`. Route classification and threshold lookup are in
 `lib/rum-slo.ts`.
 
@@ -122,8 +128,8 @@ node scripts/ci/rum-slo-report.mjs \
 The strict report fails when a present route/metric group has fewer than the minimum samples, p75 exceeds its SLO, or
 p95 exceeds 125% of the SLO. The script also accepts structured log lines on stdin and supports `--json`.
 
-Production alerting still needs the container log stream forwarded to a central backend. Alert on aggregate windows, not
-a single `[rum:slo-breach]` event.
+Alarm M02 (`lib/ops/alarm-rules.ts`) fires on the p95 LCP and TTFB of the core pages over 15 minutes. Any further alert
+should watch an aggregate window too, not a single `[rum:slo-breach]` event.
 
 ## CDN and host drift
 
@@ -194,7 +200,7 @@ safely automate the command above.
 - [x] Add exact Cloudflare drift detection. _(since removed: the rules are managed by hand)_
 - [x] Add read-only VPS tuning verification.
 - [ ] Review, apply, and verify VPS tuning on the production host.
-- [ ] Forward `[rum:metric]` logs to a durable metrics backend.
+- [x] Keep real-user percentiles by page beyond the log's life: `page_speed_day`.
 - [ ] Capture before/after p75 and p95 windows by route class.
-- [ ] Add aggregate alert rules in the metrics backend.
+- [x] Alert on aggregates: M02 in `lib/ops/alarm-rules.ts` (LCP and TTFB p95 of the core pages).
 - [ ] Add authenticated deploy-completion and rollback controls before enabling unattended performance rollback.
