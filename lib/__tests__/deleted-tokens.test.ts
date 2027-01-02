@@ -76,7 +76,9 @@ describe('deleted tokens stay deleted', () => {
     () => {
       const offenders: string[] = [];
       for (const file of sources) {
-        const hit = REMOVED_TOKEN.exec(code(file, readFileSync(join(ROOT, file), 'utf8')));
+        const src = readFileSync(join(ROOT, file), 'utf8');
+        // Every removed name holds `-site`; a file without it needs no comment stripping.
+        const hit = src.includes('-site') ? REMOVED_TOKEN.exec(code(file, src)) : null;
         if (hit) offenders.push(`${file}: ${hit[0]}`);
       }
       expect(

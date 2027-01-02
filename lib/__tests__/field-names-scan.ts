@@ -93,6 +93,11 @@ function findAttr(node: Opening, name: string): ts.JsxAttribute | undefined {
   return undefined;
 }
 
+/** What a file has to mention to hold a field at all: one of the tags above. Most files do not and need no parse. */
+export const MENTIONS_A_FIELD = new RegExp(
+  `<\\s*(?:${[...NATIVE_FIELDS, ...PRIMITIVE_FIELDS, ...PASS_THROUGH_FIELDS].join('|')})\\b`,
+);
+
 /** The text of an attribute's value: the literal's text, or the expression's source text. `null` when absent. */
 function attrValueText(attr: ts.JsxAttribute | undefined): { literal: boolean; text: string } | null {
   if (!attr?.initializer) return null;

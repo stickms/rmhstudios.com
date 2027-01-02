@@ -441,6 +441,21 @@ const dirOf = (file) => {
 };
 
 /**
+ * What a module's text says, whatever file changed: kept by its text, so a second selection in one process (the test
+ * makes several over the whole checkout) does not lex every file again.
+ * @type {Map<string, { source: string, ok: boolean, comments: string[], references: ReturnType<typeof extractReferences> }>}
+ */
+const parsedTexts = new Map();
+function parseText(text) {
+  let parsed = parsedTexts.get(text);
+  if (!parsed) {
+    const { text: source, ok, comments } = blankComments(text);
+    parsedTexts.set(text, (parsed = { source, ok, comments, references: extractReferences(source) }));
+  }
+  return parsed;
+}
+
+/**
  * The decision, from the changed paths and the sources on disk.
  * `exclude` is the main suite's EXCLUDE (vitest.config.ts): a test another suite owns is never selected or counted.
  * @param {{ changed: string[], sources: Map<string, string>, files: Set<string>, aliases?: Record<string, string>, exclude?: string[], root?: string, maxShare?: number }} input
@@ -487,11 +502,12 @@ export function selectTests({
 
   const readers = new Set();
   for (const [file, text] of sources) {
-    const { text: source, ok, comments } = blankComments(text);
+    const { source, ok, comments, references } = parseText(text);
     // Text that does not lex cannot be read for references: count it as a reader, which runs its tests always.
     if (!ok) readers.add(file);
     if (readsRepository(file, source)) readers.add(file);
-    const { specifiers, globs, templates, computed } = extractReferences(source);
+    const { computed } = references;
+    const [specifiers, globs, templates] = [[...references.specifiers], [...references.globs], [...references.templates]];
     if (computed) readers.add(file);
     // In JSX the lexer can take text for a comment's start and blank real code (`blankComments`), so the references
     // written in a .tsx file's comments are edges too. Only edges: a comment's prose never makes the file a reader.
@@ -541,8 +557,7 @@ export function selectTests({
     }
     return seen;
   };
-  const inSuite = (file) =>
-    TEST.test(file) && files.has(file) && !exclude.some((glob) => path.posix.matchesGlob(file, glob));
+  const inSuite = (file) => TEST.test(file) && files.has(file) && !exclude.some((glob) => matchesGlob(file, glob));
   const allTests = fileList.filter(inSuite);
   /** The in-suite tests in a directory and its `__tests__`. */
   const testsIn = (dir) => {
@@ -570,7 +585,7 @@ export function selectTests({
     const out = [];
     for (const [module, text] of sources) {
       if (!text.includes(base)) continue;
-      for (const m of blankComments(text).text.matchAll(PATH_LITERAL)) {
+      for (const m of parseText(text).source.matchAll(PATH_LITERAL)) {
         const literal = m[2];
         if (path.posix.basename(literal) !== base) continue;
         if (
@@ -643,13 +658,28 @@ function globPrefix(glob) {
   return glob.slice(0, glob.lastIndexOf('/', special) + 1);
 }
 
+/**
+ * `path.posix.matchesGlob`, which builds the glob's pattern again on every call: asked only for a path that starts with
+ * the glob's literal directories, and each answer is kept (glob -> path -> answer).
+ * @type {Map<string, { prefix: string, answers: Map<string, boolean> }>}
+ */
+const globAnswers = new Map();
+function matchesGlob(file, glob) {
+  let known = globAnswers.get(glob);
+  if (!known) globAnswers.set(glob, (known = { prefix: globPrefix(glob), answers: new Map() }));
+  if (!file.startsWith(known.prefix)) return false;
+  let answer = known.answers.get(file);
+  if (answer === undefined) known.answers.set(file, (answer = path.posix.matchesGlob(file, glob)));
+  return answer;
+}
+
 /** Whether a path matches a glob; for a template import (`stem`), also the path without its extension or `/index`. */
 function globMatches(file, glob, stem) {
-  if (path.posix.matchesGlob(file, glob)) return true;
+  if (matchesGlob(file, glob)) return true;
   if (!stem || !CODE_EXTENSION.test(file)) return false;
   const bare = file.replace(CODE_EXTENSION, '');
   return (
-    path.posix.matchesGlob(bare, glob) || (bare.endsWith('/index') && path.posix.matchesGlob(bare.slice(0, -6), glob))
+    matchesGlob(bare, glob) || (bare.endsWith('/index') && matchesGlob(bare.slice(0, -6), glob))
   );
 }
 
