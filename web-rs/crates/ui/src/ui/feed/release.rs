@@ -55,6 +55,14 @@ fn resized(src: &str, width: u32, quality: u32) -> String {
     [&url, "&w=", &w, "&q=", &q].concat()
 }
 
+/// A picture drawn small: its smallest copy, and its candidates of `widths` where it can be resized.
+pub fn sized(src: &str, widths: &[u32]) -> (String, Option<String>) {
+    match widths.first().filter(|_| resizable(src)) {
+        Some(least) => (resized(src, *least, 80), Some(set(widths, |w| resized(src, w, 80)))),
+        None => (src.to_owned(), None),
+    }
+}
+
 /// `BlurImage` in a tile of the media grid: a still block, and a tiny copy where one can be had, until the picture is in
 /// and has faded in over it, by stylesheet alone (`lib/media-reveal.ts`, `browser/feed_rows.rs`). The copy is 32px wide,
 /// so stretched it is a blur already: a `filter` on top is drawn again for each frame that a phone scrolls it.
@@ -113,8 +121,9 @@ pub fn first_picture(images: &Images, src: &str, width: u32, quality: u32) -> (S
     }
 }
 
-/// `OptimizedImage` with no description, lazy.
-fn picture(src: &str, width: u32, sizes: Option<&'static str>) -> AnyView {
+/// `OptimizedImage` with no description. `first` is on the first screen (`priority`): it is asked for at once, ahead of
+/// the rest; any other waits until it is scrolled near.
+fn picture(src: &str, width: u32, sizes: Option<&'static str>, first: bool) -> AnyView {
     let images = use_context::<Arc<Images>>();
     let variant = images.as_ref().and_then(|images| images.0.get(src));
     let w = width.to_string();
@@ -134,8 +143,9 @@ fn picture(src: &str, width: u32, sizes: Option<&'static str>) -> AnyView {
             srcset=list
             alt=""
             width=w
-            loading="lazy"
-            decoding="async"
+            fetchpriority=first.then_some("high")
+            loading=if first { "eager" } else { "lazy" }
+            decoding=if first { "sync" } else { "async" }
         />
     };
     match variant {
@@ -211,7 +221,7 @@ fn square(item: &Post, size: u32, class: &'static str) -> AnyView {
     match src.filter(|src| !src.is_empty()) {
         Some(src) => view! {
             <span class=class aria-hidden="true">
-                {picture(src, size, (size == 72).then_some("72px").or((size == 64).then_some("64px")).or(Some("128px")))}
+                {picture(src, size, (size == 72).then_some("72px").or((size == 64).then_some("64px")).or(Some("128px")), false)}
             </span>
         }
         .into_any(),
@@ -258,7 +268,8 @@ fn link(href: &str, class: &'static str, by: String, described: Option<String>, 
     .into_any()
 }
 
-pub fn release(item: &Post, density: Density) -> AnyView {
+/// `first` is the feed's first row: the banner of one that leads is then the largest thing on a phone's first screen.
+pub fn release(item: &Post, density: Density, first: bool) -> AnyView {
     let t = use_t("feed");
     let href = item.href.as_deref().unwrap_or("/");
     let kind = item.kind.as_deref().unwrap_or_default();
@@ -291,7 +302,7 @@ pub fn release(item: &Post, density: Density) -> AnyView {
             let banner = banner.map(|src| {
                 view! {
                     <span class="lq-release__banner">
-                        {picture(src, 1280, Some("(max-width: 640px) 100vw, 592px"))}
+                        {picture(src, 1280, Some("(max-width: 640px) 100vw, 592px"), first)}
                     </span>
                 }
             });
@@ -323,7 +334,7 @@ pub fn release(item: &Post, density: Density) -> AnyView {
                     </span>
                 </span>
                 <span class="lq-release__cover">
-                    {picture(some(&item.image_path).unwrap_or_default(), 264, Some("132px"))}
+                    {picture(some(&item.image_path).unwrap_or_default(), 264, Some("132px"), false)}
                 </span>
             }
             .into_any();
@@ -392,5 +403,24 @@ mod tests {
     fn a_kind_without_words_is_made_readable() {
         assert_eq!(humanized("GAME_ANNOUNCEMENT"), "Game announcement");
         assert_eq!(humanized("patch--notes"), "Patch notes");
+    }
+
+    #[test]
+    fn only_the_banner_of_the_feeds_first_row_is_asked_for_at_once() {
+        let item: Post = serde_json::from_value(serde_json::json!({
+            "id": "r1",
+            "type": "game_announcement",
+            "title": "A game",
+            "bannerPath": "/images/a.webp",
+            "iconPath": "/images/b.webp",
+        }))
+        .unwrap();
+        let html = Owner::new().with(|| {
+            provide_context(crate::i18n::Locale::ENGLISH);
+            release(&item, Density::Lead, true).to_html()
+        });
+        let (banner, rest) = html.split_once("lq-release__head").unwrap();
+        assert!(banner.contains(r#"fetchpriority="high" loading="eager""#), "{banner}");
+        assert!(!rest.contains("fetchpriority") && rest.contains(r#"loading="lazy""#), "{rest}");
     }
 }

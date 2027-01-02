@@ -15,6 +15,7 @@ use crate::icons::{Icon, icon};
 use crate::layout::{Waiting, early};
 use crate::ui::ad;
 use crate::ui::button::{Size, Variant};
+use crate::ui::feed::sized;
 use crate::viewer::{User, use_user};
 
 #[derive(Deserialize, Default)]
@@ -201,15 +202,56 @@ fn book_href(slug: &str) -> String {
     ["/library/", slug].concat()
 }
 
-/// A cover, or the title set on the book's own hue.
-fn cover(url: Option<&str>, title: &str, hue: u16, eager: bool) -> AnyView {
-    match url {
-        Some(url) => view! {
-            <span class="lbc-cover">
-                <img src=url.to_owned() alt="" decoding="async" loading=(!eager).then_some("lazy") />
-            </span>
+/// Where a cover stands, which says how wide it is drawn.
+#[derive(Clone, Copy)]
+enum Place {
+    /// On the card on top: the largest picture of the first screen, asked for ahead of the rest.
+    Top,
+    /// Behind it, in a row of its own.
+    Behind,
+    /// On a catalogue card.
+    Card,
+    /// Fanned out on a collection's drawer.
+    Fan,
+}
+
+impl Place {
+    /// How wide the cover is drawn (`sheets/library.css`). Two pixels to the point are all an eye tells apart in a
+    /// picture, so a phone of three is told less (`ui::feed::blur_image`).
+    fn sizes(self) -> &'static str {
+        match self {
+            Self::Top => "(min-width: 64rem) 240px, (min-resolution: 3dppx) 27vw, 40vw",
+            Self::Behind => "(min-resolution: 3dppx) 88px, 132px",
+            Self::Card => "(min-width: 64rem) 190px, (min-width: 40rem) 22vw, (min-resolution: 3dppx) 28vw, 42vw",
+            Self::Fan => "(min-resolution: 3dppx) 75px, 112px",
         }
-        .into_any(),
+    }
+}
+
+/// The widths a cover is made in (`COVER_WIDTHS` in `media_files/variants.rs`) that one of these places can use.
+const COVER_WIDTHS: [u32; 3] = [320, 480, 640];
+
+/// A cover, or the title set on the book's own hue.
+fn cover(url: Option<&str>, title: &str, hue: u16, place: Place) -> AnyView {
+    match url {
+        Some(url) => {
+            let (src, list) = sized(url, &COVER_WIDTHS);
+            let top = matches!(place, Place::Top);
+            view! {
+                <span class="lbc-cover">
+                    <img
+                        src=src
+                        sizes=list.is_some().then(|| place.sizes())
+                        srcset=list
+                        alt=""
+                        fetchpriority=top.then_some("high")
+                        decoding=if top { "sync" } else { "async" }
+                        loading=matches!(place, Place::Card | Place::Fan).then_some("lazy")
+                    />
+                </span>
+            }
+            .into_any()
+        }
         None => view! {
             <span class="lbc-cover lbc-cover--drawn" style=["--h:", &hue.to_string()].concat() aria-hidden="true">
                 <b>{title.to_owned()}</b>
@@ -271,7 +313,7 @@ fn card(t: T, book: &Book, attributed: bool, admin: bool) -> impl IntoView + use
         >
             <a href=book_href(&book.slug) aria-label=t.with("open-book", "Open {{title}}", &[("title", &book.title)])>
                 <span class="lbc-tab">{book.format.to_uppercase()}</span>
-                {cover(book.cover_url.as_deref(), &book.title, book.hue, false)}
+                {cover(book.cover_url.as_deref(), &book.title, book.hue, Place::Card)}
                 <span class="lbc-name">{book.title.clone()}</span>
                 {(!book.description.is_empty())
                     .then(|| view! { <span class="lbc-about">{book.description.clone()}</span> })}
@@ -467,7 +509,7 @@ fn top(front: &Front) -> impl IntoView + use<> {
                 view! {
                     <li>
                         <a href=book_href(&book.slug) title=book.title.clone()>
-                            {cover(book.cover_url.as_deref(), &book.title, book.hue, true)}
+                            {cover(book.cover_url.as_deref(), &book.title, book.hue, Place::Behind)}
                             <span class="lbc-name">{book.title.clone()}</span>
                             <span class="lbc-facts">{percent(book)}</span>
                         </a>
@@ -478,7 +520,7 @@ fn top(front: &Front) -> impl IntoView + use<> {
         return view! {
             <section class="lbc-top" aria-labelledby="lbc-continue">
                 <a class="lbc-feature" href=book_href(&first.slug)>
-                    {cover(first.cover_url.as_deref(), &first.title, first.hue, true)}
+                    {cover(first.cover_url.as_deref(), &first.title, first.hue, Place::Top)}
                     <span class="lbc-slip">
                         <h2 id="lbc-continue">{sync.s("continue-heading", "Continue reading")}</h2>
                         <span class="lbc-big">{first.title.clone()}</span>
@@ -504,7 +546,7 @@ fn top(front: &Front) -> impl IntoView + use<> {
                 href=book_href(&book.slug)
                 aria-label=t.with("open-book", "Open {{title}}", &[("title", &book.title)])
             >
-                {cover(book.cover_url.as_deref(), &book.title, book.hue, true)}
+                {cover(book.cover_url.as_deref(), &book.title, book.hue, Place::Top)}
                 <span class="lbc-slip">
                     <span class="lbc-big">{book.title.clone()}</span>
                     {(!book.description.is_empty())
@@ -748,8 +790,8 @@ fn collections(t: T, front: &Front, user: Option<&User>) -> impl IntoView + use<
 fn boxed(t: T, c: &Collection) -> impl IntoView + use<> {
     let by = (!c.official).then(|| who(c.owner.as_ref())).flatten();
     let fronts: Vec<_> = match &c.cover_url {
-        Some(url) => vec![cover(Some(url), &c.title, 0, false)],
-        None => c.books.iter().take(3).map(|b| cover(b.cover_url.as_deref(), &b.title, b.hue, false)).collect(),
+        Some(url) => vec![cover(Some(url), &c.title, 0, Place::Fan)],
+        None => c.books.iter().take(3).map(|b| cover(b.cover_url.as_deref(), &b.title, b.hue, Place::Fan)).collect(),
     };
     let words =
         found_by([c.title.as_str(), &c.description].into_iter().chain(c.books.iter().map(|book| book.title.as_str())));
@@ -794,7 +836,7 @@ fn boxed(t: T, c: &Collection) -> impl IntoView + use<> {
                             view! {
                                 <li class="lbc-card" data-slug=book.slug.clone()>
                                     <a href=book_href(&book.slug) aria-label=t.with("open-book", "Open {{title}}", &[("title", &book.title)])>
-                                        {cover(book.cover_url.as_deref(), &book.title, book.hue, false)}
+                                        {cover(book.cover_url.as_deref(), &book.title, book.hue, Place::Card)}
                                         <span class="lbc-name">{book.title.clone()}</span>
                                         <span class="lbc-facts">{page_count(t, book)}</span>
                                     </a>
@@ -1007,5 +1049,17 @@ mod tests {
     #[test]
     fn search_words_are_lowercase() {
         assert_eq!(found_by(["A Book", "Über"]), "a book\nüber\n");
+    }
+
+    #[test]
+    fn a_cover_is_asked_for_at_the_size_it_is_drawn() {
+        let html = |place| Owner::new().with(|| cover(Some("/api/library/cover/a"), "A", 0, place).to_html());
+        let (top, card) = (html(Place::Top), html(Place::Card));
+        for cover in [&top, &card] {
+            assert!(cover.contains(r#"src="/api/library/cover/a?w=320&amp;q=80""#), "{cover}");
+            assert!(cover.contains("/api/library/cover/a?w=480&amp;q=80 480w"), "{cover}");
+        }
+        assert!(top.contains(r#"fetchpriority="high""#) && !top.contains("lazy"), "{top}");
+        assert!(card.contains(r#"loading="lazy""#) && !card.contains("fetchpriority"), "{card}");
     }
 }

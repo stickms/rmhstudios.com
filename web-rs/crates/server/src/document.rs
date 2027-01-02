@@ -460,6 +460,16 @@ pub fn is_fresh(document: &Document, request: &HeaderMap) -> bool {
     })
 }
 
+/// A route and the frame may ask for the same sheet. It is sent once, where it came last: there it had the last word.
+fn once<'a>(sheets: impl Iterator<Item = &'a String>) -> Vec<&'a String> {
+    let mut kept: Vec<&String> = Vec::new();
+    for sheet in sheets {
+        kept.retain(|other| *other != sheet);
+        kept.push(sheet);
+    }
+    kept
+}
+
 /// What of the head is one reader's.
 struct Own {
     prepaint: String,
@@ -500,7 +510,7 @@ fn head(
     // The sheets of what the site's frame draws; a brand site has no such frame.
     let ours = if client.is_some() && !page.bare { bridge.scripted_sheets.as_slice() } else { &[] };
     let theirs = if member && !page.bare { bridge.member_sheets.as_slice() } else { &[] };
-    for sheet in site.iter().chain(faces).chain(rest).chain(ours).chain(theirs) {
+    for sheet in once(site.iter().chain(faces).chain(rest).chain(ours).chain(theirs)) {
         // On a first visit the sheet's text is in the page, so that nothing holds up the first paint, and the link only
         // fetches it for the next one.
         let _ = match bridge.inlined.get(sheet).filter(|_| first_visit) {
@@ -866,6 +876,12 @@ mod tests {
         assert!(!shared("/privacy", &[("accept-language", "fr")]));
         assert!(!shared("/privacy", &[("save-data", "on")]) && !shared("/privacy", &[("cookie", "rmh-lang=en")]));
         assert!(!shared("/quotes", &[]));
+    }
+
+    #[test]
+    fn a_sheet_asked_for_twice_is_sent_once_where_it_came_last() {
+        let sheets = ["site", "spine", "home", "dialog", "spine"].map(str::to_owned);
+        assert_eq!(once(sheets.iter()), ["site", "home", "dialog", "spine"]);
     }
 
     #[test]

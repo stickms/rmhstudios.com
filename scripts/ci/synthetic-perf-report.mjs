@@ -90,8 +90,24 @@ function findLighthouseReports() {
   return reports;
 }
 
+/** The element that was the largest paint: what to look at when a page is slow. */
+function largestElement(report) {
+  const nodes = [];
+  const walk = (value) => {
+    if (!value || typeof value !== 'object') return;
+    if (value.type === 'node' && value.snippet) nodes.push(value);
+    else Object.values(value).forEach(walk);
+  };
+  // Older Lighthouse versions name it in the first of these, newer ones in the second.
+  walk(report?.audits?.['largest-contentful-paint-element']?.details);
+  walk(report?.audits?.['lcp-breakdown-insight']?.details);
+  const snippet = nodes[0]?.snippet?.replace(/[`|\s]+/g, ' ').trim();
+  return snippet ? snippet.slice(0, 200) : null;
+}
+
 function toMetrics(report) {
   return {
+    element: largestElement(report),
     lcpMs: report?.audits?.['largest-contentful-paint']?.numericValue,
     tbtMs: report?.audits?.['total-blocking-time']?.numericValue,
     cls: report?.audits?.['cumulative-layout-shift']?.numericValue,
@@ -165,6 +181,7 @@ function main() {
       merged,
       thresholds,
       breaches: uniqueBreaches,
+      elements: [...new Set(bucket.samples.map((sample) => sample.element).filter(Boolean))],
     });
   }
 
@@ -188,7 +205,27 @@ function main() {
         `${row.thresholds.performanceScore} | ${result} |`,
     );
   }
+  lines.push('', 'Largest element on each page:', '');
+  for (const row of rows) {
+    const named = row.elements.map((element) => `\`${element}\``).join(', ');
+    lines.push(`- ${row.routePath}: ${named || 'not reported'}`);
+  }
   lines.push('');
+  // For synthetic-perf-issue.mjs, which compares two days.
+  fs.writeFileSync(
+    path.join(REPORT_DIR, 'summary.json'),
+    JSON.stringify(
+      rows.map(({ routePath, merged, thresholds, breaches, elements }) => ({
+        routePath,
+        merged,
+        thresholds,
+        breaches,
+        elements,
+      })),
+      null,
+      2,
+    ),
+  );
 
   const markdown = `${lines.join('\n')}\n`;
   console.log(markdown);

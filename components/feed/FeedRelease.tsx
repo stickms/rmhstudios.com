@@ -139,7 +139,16 @@ function ReleaseLink({
  * 3, under the page's h1. The lead's ink "Play now" gives way to a quiet pill while the composer holds text, so the page
  * never shows two ink pills (spec decision 5; feed.css).
  */
-export function FeedRelease({ item, density }: { item: FeedItem; density: ReleaseDensity }) {
+export function FeedRelease({
+  item,
+  density,
+  first = false,
+}: {
+  item: FeedItem;
+  density: ReleaseDensity;
+  /** The feed's first row: the lead's banner is then the largest thing on a phone's first screen, and loads at once. */
+  first?: boolean;
+}) {
   const { t } = useTranslation('feed');
   const id = useId();
   const titleId = `${id}-t`;
@@ -172,7 +181,7 @@ export function FeedRelease({ item, density }: { item: FeedItem; density: Releas
       <>
         {banner ? (
           <span className="lq-release__banner">
-            <OptimizedImage src={banner} alt="" width={1280} sizes="(max-width: 640px) 100vw, 592px" />
+            <OptimizedImage src={banner} alt="" width={1280} sizes="(max-width: 640px) 100vw, 592px" priority={first} />
           </span>
         ) : null}
         <span className="lq-release__head">

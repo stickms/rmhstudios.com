@@ -4,6 +4,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildSync } from 'esbuild';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { allInside, issueBody, overTwice } from '../../scripts/ci/synthetic-perf-issue.mjs';
 import { classifyRumRoute, getRumRouteLabel, getRumThreshold } from '@/lib/rum-slo';
 
 const repoRoot = process.cwd();
@@ -271,6 +272,37 @@ describe('synthetic performance report', () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('Samples 0/1');
+  });
+});
+
+describe('synthetic performance issue', () => {
+  const row = (routePath: string, breaches: string[]) => ({
+    routePath,
+    breaches,
+    merged: { lcpMs: 7200.4 },
+    thresholds: { lcpMs: 3000 },
+    elements: ['<img src="/cover">'],
+  });
+
+  it('names a page only for a budget it missed on both runs', () => {
+    const before = [
+      row('/', ['LCP']),
+      row('/library', ['LCP', 'TBT']),
+      row('/login', ['Samples 0/3', 'lcpMs missing']),
+    ];
+    const today = [row('/', []), row('/library', ['LCP']), row('/login', ['Samples 0/3', 'lcpMs missing'])];
+    const slow = overTwice(today, before);
+    expect(slow.map((page: ReturnType<typeof row>) => [page.routePath, page.breaches])).toEqual([['/library', ['LCP']]]);
+    expect(overTwice(today, [])).toEqual([]);
+    const body = issueBody(slow, 'https://example.test/run');
+    expect(body).toContain('`/library`: over on LCP; largest paint 7200 ms (budget 3000 ms)');
+    expect(body).toContain('`<img src="/cover">`');
+  });
+
+  it('calls it over only when every page was measured and is inside its budget', () => {
+    expect(allInside([row('/', [])])).toBe(true);
+    expect(allInside([row('/', ['Samples 2/3'])])).toBe(false);
+    expect(allInside([])).toBe(false);
   });
 });
 
