@@ -821,7 +821,7 @@ keeps only a few paths fetches trees without blobs (`filter: blob:none`, which a
 checkout on its own); a job that keeps `public/` sets `filter: blob:limit=1g`, which leaves out no file, because a
 partial clone asks for its 24k blobs at checkout (36-46 s) where one pack takes about 20 s
 (`lib/__tests__/ci-checkouts.test.ts`). Typecheck and audit drop `public/` (357 MB; no tsconfig includes or imports it)
-and the book images under `docs/indonesia-history/assets/img/` (228 MB); lint, the unit shards and the x64 integration
+and the book images under `docs/indonesia-history/assets/img/` (73 MB); lint, the unit shards and the x64 integration
 build drop only those book images (the suite reads `public/` and `docs/` as data); the image builds drop what
 `.dockerignore` excludes anyway, `docs/` (except the workspace manifests pnpm needs), `data/balatro`, `data/balatro-mp`,
 `testing/`, `deploy/` and the root `*.md` but `README.md` (a fork's build checks `testing/` and `deploy/` out again

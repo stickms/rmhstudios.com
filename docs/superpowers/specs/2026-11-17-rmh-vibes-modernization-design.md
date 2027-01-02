@@ -2,7 +2,7 @@
 
 Date: 2026-11-17. Owner request: "fully update and modernize the vibe-making process" — live page generation, vibes in
 the feed, Discord (RMH Bot + Embedded App SDK Activity with parity to RMHBox). Plan:
-`docs/superpowers/plans/2026-11-17-rmh-vibes-modernization.md`.
+`docs/archive/2026/plans/2026-11-17-rmh-vibes-modernization.md`.
 
 ## Why
 

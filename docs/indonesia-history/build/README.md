@@ -10,6 +10,8 @@ data-URIs). Forked from the `docs/textbook/` pipeline.
   bibliography, image credits, index). Authored per `STYLE_GUIDE.md`.
 - `../assets/img/` — downloaded Wikimedia Commons images (public-domain / CC0 / CC-BY /
   CC-BY-SA), inlined into the PDF at build time. Credited in the Image Credits appendix.
+  Scale a picture to at most 2,000 px wide before adding it: that is about 280 dpi across the
+  text column. The full-size originals are at the source URLs in `../harness/image-manifest.md`.
 - `../assets/doc.css` — print stylesheet (base + textbook/figure/endnote/bibliography styles).
 - `../harness/` — the cross-chapter coherence layer used while authoring: `conventions.md`,
   `master-timeline.md`, `glossary-ledger.md`, `bibliography.md`, `image-manifest.md`, and

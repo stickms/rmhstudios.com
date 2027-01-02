@@ -61,7 +61,7 @@ Expected: both print `ok true`. If either FAILs, STOP and report — the whole p
 - [ ] **Step 4: Commit baseline**
 
 ```bash
-git add docs/superpowers/plans/2026-06-25-kowloon-knockout-graphics-phase-0-1.md docs/superpowers/plans/baseline
+git add docs/archive/2026/plans/2026-06-25-kowloon-knockout-graphics-phase-0-1.md docs/superpowers/plans/baseline
 git commit -m "chore(kowloon): capture render baseline before WebGPU overhaul"
 ```
 
