@@ -247,6 +247,18 @@ jobs:
       # English-only site. The image build prints the commit it got.
       - name: Pull translation catalogs
         run: bash scripts/i18n-pull.sh
+      # What the merged pull request had translated (candidate-image.yml `translate`), when it fits this commit's English
+      # and these catalogs: this build then ships it, and i18n-translate.yml needs no other.
+      - name: Fetch the pull request's translations
+        id: pr-catalogs
+        if: needs.changes.outputs.pull_request != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ needs.changes.outputs.pull_request }}
+        run: node scripts/ci/pr-catalogs.mjs fetch --pull "$PULL" --out "$RUNNER_TEMP/pr-catalogs"
+      - name: Use the pull request's translations
+        if: steps.pr-catalogs.outputs.found == 'true'
+        run: node scripts/ci/pr-catalogs.mjs apply --from "$RUNNER_TEMP/pr-catalogs" --same-catalogs
 
       - name: Resolve commit info (for Discord pipeline embed)
         id: commit
@@ -374,6 +386,7 @@ jobs:
           # pull request that changes no build input can reuse this commit's images (scripts/ci/reuse-base-images.mjs).
           # Manifest metadata only: the images' contents are the same.
           catalogs=$(cat locales/.catalogs-commit)
+          content=$(node scripts/ci/pr-catalogs.mjs content)
           # Vite and the build gates here while the `prebuild` runners compile Rust; then the images from both.
           docker buildx bake -f docker-bake.hcl --progress=plain vite-warm
           node scripts/ci/await-prebuilds.mjs --count 7 --timeout 1800
@@ -384,6 +397,7 @@ jobs:
           docker buildx bake -f docker-bake.hcl --progress=plain --metadata-file "$RUNNER_TEMP/images.json" --push \
             --set "web.annotations=manifest:io.rmh.catalogs-commit=${catalogs}" \
             --set "full.annotations=manifest:io.rmh.catalogs-commit=${catalogs}" \
+            --set "web.annotations=manifest:io.rmh.catalogs-content=${content}" \
             "${prebuilt[@]}" \
             web full exchange variants-export 2>&1 | tee "$RUNNER_TEMP/bake.log"
           jq '{web: .web["containerimage.digest"], full: .full["containerimage.digest"], exchange: .exchange["containerimage.digest"]}' "$RUNNER_TEMP/images.json" > "$RUNNER_TEMP/release-images.json"

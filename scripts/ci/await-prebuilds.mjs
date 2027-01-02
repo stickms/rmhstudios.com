@@ -7,6 +7,10 @@
  *
  * It polls the run's jobs (GET /actions/runs/{id}/jobs, which needs `actions: read`). Exits 0 once `count` of them
  * succeeded; 1 as soon as one ended in any other way, or when the timeout ran out. A request that fails is retried.
+ *
+ * The timeout counts only time in which every prebuild has a runner, or in which the API does not answer. Time queued
+ * for a runner is not the compile's: on a busy day a prebuild waited 7 minutes for one and a healthy build was failed
+ * (pull request 2392, 2027-01-02). The waiting job's own `timeout-minutes` bounds the queue.
  */
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -18,15 +22,21 @@ export const POLL_SECONDS = 10;
  * One round's verdict from the run's jobs.
  * @param {Array<{ name: string, status: string, conclusion: string | null }>} jobs
  * @param {number} count
- * @returns {{ state: 'done' | 'wait' | 'failed', reason: string }}
+ * @returns {{ state: 'done' | 'wait' | 'failed', queued: boolean, reason: string }} `queued`: at least one still waits
+ *   for a runner, or is not listed yet
  */
 export function judge(jobs, count) {
   const prebuilds = jobs.filter((job) => job.name.startsWith('prebuild ('));
   const ended = prebuilds.filter((job) => job.status === 'completed');
   const failed = ended.filter((job) => job.conclusion !== 'success');
   if (failed.length)
-    return { state: 'failed', reason: failed.map((job) => `${job.name}: ${job.conclusion}`).join(', ') };
-  return { state: ended.length >= count ? 'done' : 'wait', reason: `${ended.length}/${count} prebuilds done` };
+    return { state: 'failed', queued: false, reason: failed.map((job) => `${job.name}: ${job.conclusion}`).join(', ') };
+  const waiting = count - prebuilds.filter((job) => job.status === 'completed' || job.status === 'in_progress').length;
+  return {
+    state: ended.length >= count ? 'done' : 'wait',
+    queued: waiting > 0,
+    reason: `${ended.length}/${count} prebuilds done${waiting > 0 ? `, ${waiting} waiting for a runner` : ''}`,
+  };
 }
 
 /**
@@ -42,7 +52,7 @@ export async function awaitPrebuilds({ count, timeout }, env, io = {}) {
   const log = io.log ?? console.log;
   const api = env.GITHUB_API_URL || 'https://api.github.com';
   const url = `${api}/repos/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}/jobs?filter=latest&per_page=100`;
-  const deadline = now() + timeout * 1000;
+  let deadline = now() + timeout * 1000;
   for (;;) {
     let reason;
     try {
@@ -54,6 +64,7 @@ export async function awaitPrebuilds({ count, timeout }, env, io = {}) {
       const verdict = judge((await response.json()).jobs ?? [], count);
       if (verdict.state !== 'wait') return { ok: verdict.state === 'done', reason: verdict.reason };
       reason = verdict.reason;
+      if (verdict.queued) deadline = now() + timeout * 1000;
     } catch (error) {
       reason = `a request failed (${error instanceof Error ? error.message : error})`;
     }

@@ -693,7 +693,7 @@ COPY web-rs/.cargo ./web-rs/.cargo
 # Exclude server/UI/API crates that no game depends on (they keep their cargo-chef stubs) so edits to them never invalidate game builds.
 COPY --exclude=api --exclude=ui --exclude=server --exclude=med --exclude=jobs \
     --exclude=crossing --exclude=tube --exclude=client --exclude=live-hub \
-     --exclude=rmhbox-server --exclude=svc \
+     --exclude=rmhbox-server --exclude=svc --exclude=cards \
     --exclude=status --exclude=assets web-rs/crates ./web-rs/crates
 COPY web-rs/games ./web-rs/games
 COPY --from=rust-planner /src/lib ./lib
@@ -727,11 +727,17 @@ RUN mkdir -p /layers/web-rs-games/app/web-rs/client/games \
     && chown -R 1001:1001 /layers/web-rs-games/app \
     && find /layers/web-rs-games -exec touch -h -d @0 {} +
 
+# Only the crates site-server builds, as in rust-client: the others keep their stubs, so an edit to a game, a service or
+# their tooling never compiles the server again (scripts/web-rs/__tests__/image-crates.test.ts).
 FROM rust-deps AS rust-builder
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/.cargo ./.cargo
-COPY web-rs/crates ./crates
-# Games keep their cargo-chef stubs from rust-deps so game edits never invalidate the server binary.
+COPY web-rs/crates/api ./crates/api
+COPY web-rs/crates/cards ./crates/cards
+COPY web-rs/crates/live ./crates/live
+COPY web-rs/crates/med ./crates/med
+COPY web-rs/crates/server ./crates/server
+COPY web-rs/crates/ui ./crates/ui
 COPY --from=rust-planner /src/components /src/components
 COPY --from=rust-planner /src/lib /src/lib
 COPY --from=rust-planner /src/app /src/app
@@ -745,8 +751,14 @@ RUN cargo build --release --locked -p site-server \
 FROM rust-services-deps AS rust-services
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/.cargo ./.cargo
-# Exclude UI/server/client/cards crates that none of the five standalone services depend on.
-COPY --exclude=ui --exclude=med --exclude=server --exclude=client --exclude=cards web-rs/crates ./crates
+# Only the crates the five services build (scripts/web-rs/__tests__/image-crates.test.ts).
+COPY web-rs/crates/api ./crates/api
+COPY web-rs/crates/crossing ./crates/crossing
+COPY web-rs/crates/jobs ./crates/jobs
+COPY web-rs/crates/live-hub ./crates/live-hub
+COPY web-rs/crates/rmhbox-rules ./crates/rmhbox-rules
+COPY web-rs/crates/rmhbox-server ./crates/rmhbox-server
+COPY web-rs/crates/tube ./crates/tube
 COPY --from=rust-planner /src/lib /src/lib
 COPY --from=rust-planner /src/features /src/features
 RUN cargo build --release --locked -p site-crossing -p site-jobs -p rmhbox-server -p site-tube -p live-hub \

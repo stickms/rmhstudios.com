@@ -6,12 +6,12 @@ import { join } from 'node:path';
 import YAML from 'yaml';
 
 /**
- * New English strings are translated without anyone starting it (docs/translations.md): the workflow runs on every push
- * to main that changes them, and ships what it made without cancelling the deploy of that push.
+ * New English strings are translated without anyone starting it (docs/translations.md): on the pull request
+ * (ci-pr-catalogs.test.ts), and after the deploy of its merge this workflow commits them and ships what is missing.
  */
 const workflow = YAML.parse(readFileSync('.github/workflows/i18n-translate.yml', 'utf8'));
 const deploy = YAML.parse(readFileSync('.github/workflows/deploy.yml', 'utf8'));
-const steps: { name?: string; if?: string; run?: string }[] = workflow.jobs.translate.steps;
+const steps: { name?: string; id?: string; if?: string; run?: string }[] = workflow.jobs.translate.steps;
 const redeploy = steps.find((step) => step.name === 'Redeploy main')!;
 
 let dir = '';
@@ -46,26 +46,35 @@ fi
 }
 
 describe('the translate workflow', () => {
-  it('starts when a push to main changes the English strings, and only main', () => {
-    expect(workflow.on.push.branches).toEqual(['main']);
-    expect(workflow.on.push.paths).toContain('locales/en/**');
+  it('starts when a deploy of main ends, not beside it: a commit to i18n/catalogs meanwhile stops its promotion', () => {
+    expect(workflow.on.workflow_run).toEqual({ workflows: [deploy.name], types: ['completed'], branches: ['main'] });
+    expect(workflow.on.push).toBeUndefined();
     expect(workflow.on.pull_request).toBeUndefined();
+    expect(workflow.jobs.translate.if).toContain("github.event.workflow_run.conclusion != 'cancelled'");
   });
 
-  it('starts when the namespaces, the locales or the rules change', () => {
-    for (const path of ['lib/i18n/config.ts', 'lib/i18n/diff.ts', 'scripts/translate-locales.ts']) {
-      expect(workflow.on.push.paths).toContain(path);
-      readFileSync(path);
-    }
-    expect(workflow.on.push.paths).toContain('lib/i18n/corrections/**');
+  it('does nothing unless the strings changed since the last run that finished', () => {
+    const due = steps.find((step) => step.id === 'due')!;
+    expect(due.run).toContain('pr-catalogs.mjs due --base "$TRANSLATED"');
+    for (const name of ['Pull the catalogs', 'Fetch what the pull requests paid for', 'Translate'])
+      expect(steps.find((step) => step.name === name)!.if).toContain("steps.due.outputs.due == 'true'");
+    const remember = steps.find((step) => step.name === 'Remember what is translated')!;
+    // Not after a run for some locales only, and not after one that failed (no status function: success() is implied).
+    expect(remember.if).toContain('!inputs.locales');
+    expect(remember.if).not.toMatch(/always|cancelled|failure/);
   });
 
   it('never cancels a run: what it has translated is paid for', () => {
     expect(workflow.concurrency['cancel-in-progress']).toBe(false);
   });
 
-  it('ships what a push translated: a push has no `deploy` input to say so', () => {
-    expect(redeploy.if).toContain("github.event_name == 'push' || inputs.deploy");
+  it('takes what the pull requests paid for, and deploys again only what the live site lacks', () => {
+    const translate = steps.find((step) => step.id === 'translate') as { env: Record<string, string> };
+    expect(translate.env.I18N_REUSE_DIR).toBe('${{ steps.paid.outputs.dirs }}');
+    expect(redeploy.if).toContain("github.event_name == 'workflow_run' || inputs.deploy");
+    expect(redeploy.if).toContain("steps.live.outputs.live != 'true'");
+    // A failed deploy says nothing about what is live.
+    expect(steps.find((step) => step.id === 'live')!.if).toContain("workflow_run.conclusion == 'success'");
   });
 
   it('lets the running deploy finish, since a new one would cancel it', () => {

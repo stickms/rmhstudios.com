@@ -697,17 +697,18 @@ YAML anchor) with a token that can only read, so a Dependabot action bump never 
 `packages: write` (`.github/dependabot.yml` also holds every bump back for a 7-day cooldown). `build` can push packages,
 so it runs no dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login lives in a
 private `DOCKER_CONFIG` that only the BuildKit builder, the login and the image step read; the install and the suite run
-in `test`, whose token can only read. `build` and `test` both start with `seed`, not after it. `build` boots the
+in `test`, whose token can only read. `build` starts with `seed`, not after it, and `test` once the Rust `prebuild`
+jobs are done: `build` then needs another 50 to 110 s, which is `test`'s setup. Until 2027-01-02 its four runners
+started with `seed` and waited about nine minutes each. `build` boots the
 BuildKit builder in the background before its checkout (`docker buildx create --bootstrap`, no setup-buildx-action), and
 fetches the catalogs in the background while it waits (at most a minute, then it encodes cold) for the seed; `test`
 starts the smoke's Postgres, pulls main's images (most of the candidate's layers) and installs, then waits for the
 `candidate-digests` artifact `build` uploads (`scripts/ci/await-run-artifact.mjs`, which polls the run's jobs and
 artifacts with `actions: read`). The run's API requests share the repository's 1,000 an hour with every other run, so
-the wait polls every 30 s (60 s after ten minutes), every 10 s from 90 to 330 s in (where `build`'s upload usually
-lands, so the tests start within seconds of it), reads the jobs only every third round while `build` runs, and waits for
-the limit's reset when the API refuses for it: about 55 requests for a 15-minute build, about 20 for a usual
-three-minute one. It waits 45 minutes, or longer while `build` still runs, until 2 minutes past build's own 50-minute
-limit. A build that succeeds without images (no image can change) ends `test` with nothing tested; a build that fails or
+the wait polls every 10 s for four minutes (where `build`'s upload usually lands, so the tests start within seconds of
+it), then every 30 s (60 s after ten minutes), reads the jobs only every third round while `build` runs, and waits for
+the limit's reset when the API refuses for it. It waits 45 minutes, or longer while `build` still runs, until 2 minutes
+past build's own 90-minute limit. A build that succeeds without images (no image can change) ends `test` with nothing tested; a build that fails or
 is cancelled fails `test` too. `test` does not depend on `build`, so only then does "Re-run failed jobs" re-run both; a
 passing `test` would keep its first attempt's "nothing tested" and the check could never pass again. The digests
 artifact is kept 14 days, so `test` alone can be re-run after a flaky suite; past that it fails and says to re-run all
@@ -823,8 +824,8 @@ piece takes the full build path. The trust model, including which jobs can write
 the seven Rust stages on seven runners while `build` warms Vite, waits for them (`scripts/ci/await-prebuilds.mjs`) and
 assembles the images. It reads the merged pull request's `cache-pr-<number>-<part>` stages and keeps its own under
 `cache-main-<part>`. Compiling them inside `build` exhausted the runner's memory, or took long enough for the next merge
-to cancel the deploy (2027-01-01). A merge with new English strings usually takes this path, because its translations
-change the catalogs commit, and so does the deploy i18n-translate starts afterwards.
+to cancel the deploy (2027-01-01). The wait's timeout counts only time in which every prebuild has a runner. A merge with new English strings is promoted like any other, because the pull
+request's images already hold its translations ([translations](translations.md#translating)).
 
 **Lighter checkouts.** Jobs check out only what they read (non-cone sparse patterns). A job that drops `public/` or
 keeps only a few paths fetches trees without blobs (`filter: blob:none`, which actions/checkout applies to any sparse

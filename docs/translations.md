@@ -34,22 +34,34 @@ not code. It is never merged into `main`, and nothing on it goes through a pull 
 namespace map from whatever catalogs are on disk. A checkout without catalogs typechecks, tests and runs; every
 non-English key falls back to English.
 
-A pull request that changes English never touches another locale. A key it adds is English in every other language until
-the translate run its merge starts, and a key it removes is pruned from the catalogs by that run. `i18n:extract` writes
-`locales/en` only, and that is what the workflow starts on and translates from: it does not extract English itself. A
-`t()` key that is in no English catalog fails `lib/__tests__/i18n-default-drift.test.ts`.
+A pull request that changes English never touches another locale. The keys it adds are translated by its own checks and
+committed after its merge, and a key it removes is pruned from the catalogs then. `i18n:extract` writes `locales/en`
+only, and that is what the workflow starts on and translates from: it does not extract English itself. A `t()` key that
+is in no English catalog fails `lib/__tests__/i18n-default-drift.test.ts`.
 
 ### Translating
 
-The **i18n-translate** workflow (`.github/workflows/i18n-translate.yml`) is the only thing that machine-translates.
+The **i18n-translate** workflow (`.github/workflows/i18n-translate.yml`) and the pull request's checks are the only
+things that machine-translate.
 
-**It runs by itself** after every push to `main`, a merge or a commit, that changes `locales/en`, a
-[correction](#fixing-a-translation-by-hand), the list of namespaces and locales, or the rules for what is due. Nobody
-has to start it. It translates every shipped locale, waits until the deploy of that push is over, since a new deploy
-would cancel it, and then redeploys `main` with the new strings. So a merge with new strings is on the site in English
-first and in the other languages one deploy later. A push that changes no string starts nothing, and a run that finds
-nothing due commits and deploys nothing. A string that failed is tried again by the next run. Pull requests do not start
-it: a string may still change in review, and the catalogs hold what `main` uses.
+Translating starts twice, and nobody has to start it:
+
+1. **On the pull request.** When it changes `locales/en`, a [correction](#fixing-a-translation-by-hand), the list of
+   namespaces and locales, or the rules for what is due, the `translate` job of `candidate-image.yml` translates every
+   shipped locale and runs the catalog tests. It commits nothing: the result is the artifact `pr-catalogs-<number>`,
+   kept 30 days. The image build of the same run waits for it, for ten minutes at most, so the images that are tested
+   hold the text and the merge ships them as they are. Each push to the pull request takes what the last one paid for
+   and pays for the rest. A fork's pull request and Dependabot's are not translated.
+2. **After the deploy of the merge.** `i18n-translate.yml` starts when a deploy of `main` ends, and stops at once unless
+   one of the same files changed since the last run that finished (the ref `refs/i18n/translated`). It takes the
+   translations out of the artifacts of the last merged pull requests, pays for what is missing, commits to
+   `i18n/catalogs`, and compares the catalogs with what the live image was built with (its `io.rmh.catalogs-content`
+   annotation). They are usually the same and it is done. Otherwise it deploys `main` once more. It waits for the deploy
+   because a commit to `i18n/catalogs` beside it would stop the pull request's images from being promoted.
+
+So new strings are on the site in every language with the merge. They ship in English first, and in the other languages
+one deploy later, when the pull request was merged before its translations were done. A string that failed is tried
+again by the next run. `scripts/ci/pr-catalogs.mjs` carries the translations from one to the other.
 
 To run it by hand, use the Actions tab (**Run workflow**) with three inputs:
 
@@ -90,11 +102,11 @@ A run pays for each string at most once:
 
 ### Fixing a translation by hand
 
-**A wrong word** goes in `lib/i18n/corrections/<locale>.json`, on `main`: under the English, what the catalog says and
-what it should say (`"Close": { "قريب": "إغلاق" }`), or under `namespace:key` where only that place is wrong. The run
-that the merge starts puts it over every such place, and over any later answer of the model that is wrong in the same
-way. A lone word is where the model goes wrong, because it has several senses. A `namespace:key` entry wins over one
-under the English.
+**A wrong word** goes in `lib/i18n/corrections/<locale>.json`, in a pull request: under the English, what the catalog
+says and what it should say (`"Close": { "قريب": "إغلاق" }`), or under `namespace:key` where only that place is wrong.
+The run that the merge starts puts it over every such place, and over any later answer of the model that is wrong in the
+same way. A lone word is where the model goes wrong, because it has several senses. A `namespace:key` entry wins over
+one under the English.
 
 **One long sentence** can be edited on the `i18n/catalogs` branch and committed there (directly, or through a pull
 request into that branch). Leave its `.sources` entry as it is: a translation whose recorded English still matches
@@ -140,8 +152,7 @@ To add a page: list it in `localized-paths.ts` with the namespaces its server re
 `web-rs/crates/ui/src/i18n.rs` has the same lists for the Rust pages (`LOCALIZED`, `URL_LOCALES`, `LOCALES`), and its
 test fails until they agree. Either one changes `CACHEABLE_LOCALIZED_PATHS`, so update the expression in
 `deploy/apply-cloudflare-cache-rules.sh` and the one in [critical-css.md](critical-css.md#by-hand-in-the-dashboard),
-then in the dashboard; a test compares the script with the list. New strings show in English until the translate run
-after the merge has shipped.
+then in the dashboard; a test compares the script with the list.
 
 ## Docs pages (`docs/locale/`)
 
