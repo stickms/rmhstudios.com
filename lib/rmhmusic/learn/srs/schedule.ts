@@ -50,7 +50,7 @@
  * was far ahead when `last` was written, which the skew rule above handles.
  */
 
-import { AGAIN, EASY, GOOD, HARD, intervalFor, nextMemory, retrievability, type Rating } from './fsrs';
+import { AGAIN, clampOr, EASY, GOOD, HARD, intervalFor, nextMemory, retrievability, type Rating } from './fsrs';
 import { DEFAULT_RETENTION, clampRetention } from './practice-settings';
 
 export type Grade = 'again' | 'hard' | 'good' | 'easy';
@@ -89,13 +89,6 @@ const LAPSE_STABILITY_DAYS = 1;
 /** A remembered card is never shown again sooner than this (FSRS rounds to whole days). */
 const MIN_PASS_INTERVAL_DAYS = 1;
 
-/** Clamp that maps NaN to `fallback` (so every output is a real number). */
-// eslint-disable-next-line local/no-core-primitive-redefinition -- clamp with a NaN fallback argument
-function clamp(n: number, lo: number, hi: number, fallback = lo): number {
-  if (Number.isNaN(n)) return fallback;
-  return Math.min(hi, Math.max(lo, n));
-}
-
 function assertNow(now: number): void {
   if (typeof now !== 'number' || !Number.isFinite(now)) {
     throw new RangeError(`now must be a finite number, got ${String(now)}`);
@@ -111,8 +104,8 @@ function sanitize(s: CardState): CardState {
   const fin = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
   return {
     due: fin(s.due) ? s.due : 0,
-    stability: fin(s.stability) ? clamp(s.stability, 0, MAX_INTERVAL_DAYS) : 0,
-    difficulty: fin(s.difficulty) ? clamp(s.difficulty, MIN_DIFFICULTY, MAX_DIFFICULTY) : DEFAULT_DIFFICULTY,
+    stability: fin(s.stability) ? clampOr(s.stability, 0, MAX_INTERVAL_DAYS) : 0,
+    difficulty: fin(s.difficulty) ? clampOr(s.difficulty, MIN_DIFFICULTY, MAX_DIFFICULTY) : DEFAULT_DIFFICULTY,
     reps: count(s.reps),
     lapses: count(s.lapses),
     last: fin(s.last) ? s.last : null,
@@ -160,14 +153,14 @@ export function review(s: CardState, grade: Grade, now: number, retention: numbe
     elapsedDays,
     rating,
   );
-  const stability = clamp(memory.stability, 0, MAX_INTERVAL_DAYS);
+  const stability = clampOr(memory.stability, 0, MAX_INTERVAL_DAYS);
   // A miss on a card that had graduated (its stability had reached a day) is a lapse; a miss while
   // still learning it is not.
   const lapses = grade === 'again' && c.stability >= LAPSE_STABILITY_DAYS ? c.lapses + 1 : c.lapses;
   const days =
     grade === 'again'
       ? MIN_INTERVAL_DAYS
-      : clamp(Math.round(intervalFor(stability, clampRetention(retention))), MIN_PASS_INTERVAL_DAYS, MAX_INTERVAL_DAYS);
+      : clampOr(Math.round(intervalFor(stability, clampRetention(retention))), MIN_PASS_INTERVAL_DAYS, MAX_INTERVAL_DAYS);
   return {
     due: now + days * DAY_MS,
     stability,

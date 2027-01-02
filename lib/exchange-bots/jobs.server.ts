@@ -21,6 +21,7 @@ import { dbTraderRepo, rmxBotExchange } from './repo.server';
 import { newWindows, runPass, type RunnerLog } from './runner.server';
 import { designStrategies, mintTraderPersona, syncRoster, type PlannerDeps } from './planner.server';
 import { runPostTick, type PosterDeps } from './posts.server';
+import { sleep } from '@/lib/core/sleep';
 
 export const EXCHANGE_BOTS_RUN_QUEUE = 'exchange-bots.run';
 export const EXCHANGE_BOTS_PLAN_QUEUE = 'exchange-bots.plan';
@@ -124,7 +125,6 @@ export async function registerExchangeBotJobs(boss: BossLike): Promise<void> {
       },
     },
   };
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   const queue = { policy: 'exclusive', retryLimit: 0, expireInSeconds: 10 * 60 };
   const jobs: { name: string; cron: string; run: () => Promise<unknown> }[] = [

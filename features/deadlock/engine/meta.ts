@@ -8,6 +8,7 @@
  * item's pick rate is the share of a hero's (or every hero's) games in which it was bought.
  */
 import type { NewsBlock } from '@/lib/steam/news';
+import { finiteOr as num } from '@/lib/core/number';
 
 /** Rank brackets, by the match's average badge (`tier * 10 + subrank`). */
 export const RANK_BRACKETS = ['all', 'emissary', 'oracle', 'ascendant'] as const;
@@ -256,7 +257,6 @@ export interface HeroChange {
 /* ------------------------------------------------------------------ */
 
 type Row = Record<string, unknown>;
-const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim().length > 0 ? v.trim() : null);
 export const rowsOf = (v: unknown): Row[] =>
   Array.isArray(v) ? (v.filter((r) => r && typeof r === 'object') as Row[]) : [];

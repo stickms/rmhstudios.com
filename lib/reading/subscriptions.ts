@@ -6,6 +6,7 @@
  * `subscriptions.server.ts`; the strings a member reads in the app are translated by the components.
  */
 import { isNewsCategory } from '@/lib/news-wire/categories';
+import { escapeHtml as esc } from '@/lib/core/html';
 
 export const SUBSCRIPTION_KINDS = ['blog', 'blog_tag', 'news_category', 'news_story'] as const;
 export type SubscriptionKind = (typeof SUBSCRIPTION_KINDS)[number];
@@ -154,20 +155,6 @@ export function itemsForEmail(items: readonly ReadingItem[], subs: readonly Emai
     .filter((item) => subs.some((s) => item.createdAt > s.since && matchesSubscription(item, s)))
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id))
     .slice(0, EMAIL_MAX_ITEMS);
-}
-
-function esc(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;',
-      })[c] ?? c,
-  );
 }
 
 function clip(value: string, max: number): string {

@@ -15,6 +15,7 @@ import { sendOnce } from '@/lib/email/deliveries.server';
 import { canEmail } from '@/lib/email/preferences.server';
 import { SITE_URL } from '@/lib/seo';
 import { CREDENTIAL_PROVIDER_ID, PROVIDER_NAMES, isSignInProviderId } from '@/lib/auth/providers';
+import { escapeHtml } from '@/lib/core/html';
 
 export type SignInChange =
   | {
@@ -102,15 +103,6 @@ function describe(change: SignInChange): {
         line: 'New two-step verification backup codes were made. The old ones no longer work.',
       };
   }
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 export async function notifySignInChange(userId: string, change: SignInChange): Promise<void> {

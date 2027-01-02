@@ -4,6 +4,8 @@
  * asked again instead of leaving a hole in the picture. Any other answer comes back as it is.
  */
 
+import { sleep } from './sleep';
+
 const PASSING = new Set([429, 502, 503, 504]);
 const ATTEMPTS = 5;
 /** A limit's window is a minute; no wait is longer. */
@@ -14,8 +16,6 @@ export function retryDelay(attempt: number, retryAfter: string | null): number {
   const said = retryAfter === null ? NaN : Number(retryAfter) * 1000;
   return Math.min(LONGEST, Number.isFinite(said) && said > 0 ? said : 500 * 2 ** attempt);
 }
-
-const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 export async function fetchFile(url: string, wait: (ms: number) => Promise<void> = sleep): Promise<Response> {
   for (let attempt = 0; ; attempt++) {

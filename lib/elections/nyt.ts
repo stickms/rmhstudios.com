@@ -23,12 +23,12 @@ import {
   type RaceStatus,
   type Rating,
 } from './types';
+import { finiteOrNull as num } from '@/lib/core/number';
 
 type Json = Record<string, unknown>;
 
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 const OFFICE_ID: Record<Office, string> = {

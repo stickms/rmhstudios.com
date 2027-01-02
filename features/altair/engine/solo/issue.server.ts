@@ -11,6 +11,7 @@ import { maxUnlockedHeat } from './heat.server';
 import { HEAT_MAX } from '@features/altair/engine/data/heat';
 import { SOLO_RUN_TTL_MS } from './job';
 import type { SoloLoadout } from './solo-log';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 export interface IssuedRun {
   runId: string;
@@ -22,10 +23,6 @@ export interface IssuedRun {
 }
 
 export type IssueOutcome = { ok: true; run: IssuedRun } | { ok: false; error: string };
-
-function isUniqueViolation(e: unknown): boolean {
-  return typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2002';
-}
 
 export async function issueSoloRun(
   userId: string,

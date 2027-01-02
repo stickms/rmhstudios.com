@@ -9,6 +9,7 @@
 import { MAX_PICKS, worksFilter } from '../cosci/topic';
 import type { TopicPickRef } from '../topics.contract';
 import type { WorkSummary } from '../scholar/types';
+import { escapeHtml as esc } from '@/lib/core/html';
 
 const DAY_MS = 86_400_000;
 
@@ -135,10 +136,6 @@ export function dayLabel(iso: string | null): string | null {
   if (!m) return null;
   const month = MONTHS[Number(m[2]) - 1];
   return month ? `${Number(m[3])} ${month} ${m[1]}` : null;
-}
-
-function esc(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 }
 
 function clip(value: string, max: number): string {

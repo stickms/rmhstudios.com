@@ -48,6 +48,7 @@ import { timedAiFetch } from '../ai/timed-fetch.server';
 import { estimateTokens, meterVibe } from '../ai/provider.server';
 import { pageEngagement, parseCreationSort, type CreationSort } from '@/lib/ranking/best';
 import { inIdOrder, rankPage, RANK_CANDIDATE_CAP } from '@/lib/ranking/rank-page';
+import { asciiSlug } from '@/lib/core/slug';
 
 export type VibeMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 
@@ -366,12 +367,7 @@ function injectCsp(html: string): string {
 
 /** Normalise a model-suggested slug to our rules; empty string if unusable. */
 function slugify(raw: string): string {
-  return raw
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 32)
-    .replace(/-+$/g, '');
+  return asciiSlug(raw).slice(0, 32).replace(/-+$/, '');
 }
 
 /** Find a unique slug, retrying with a short random suffix on collision. */

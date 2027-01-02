@@ -9,6 +9,8 @@
  * Email clients ignore stylesheets and tokens, so styles are inline.
  */
 
+import { escapeHtml } from '@/lib/core/html';
+
 export interface RenderInput {
   subject: string;
   body: string;
@@ -28,15 +30,6 @@ export interface RenderedEmail {
   subject: string;
   html: string;
   text: string;
-}
-
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g;

@@ -1,17 +1,6 @@
 /** Pure SVG renderer for the D2 stat badges (shields.io-style two-part pill). */
 
-const esc = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;',
-      })[c]!,
-  );
+import { escapeHtml as esc } from '@/lib/core/html';
 
 // Approximate Verdana 11px advance; good enough for a fixed-height pill.
 const textWidth = (s: string) => Math.round(s.length * 6.4) + 12;

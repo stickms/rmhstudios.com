@@ -6,6 +6,7 @@
 import { planAliasMapping } from '../engine/alias-rules';
 import type { AliasMissDto, SchoolOptionDto } from '@features/medschools/medschools.contract';
 import type { MedDb } from '../scrape/types';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 export type MapAliasMissResult =
   | {
@@ -76,11 +77,6 @@ function errCode(err: unknown): {
       message?: string;
     } | null) ?? {}
   );
-}
-
-function isUniqueViolation(err: unknown): boolean {
-  const e = errCode(err);
-  return e.code === 'P2002' || /unique constraint/i.test(e.message ?? '');
 }
 
 function isSerializationFailure(err: unknown): boolean {

@@ -65,7 +65,8 @@ import {
   type Phase,
 } from '../engine/constants';
 import { decideBotAction, type BotAction } from '../engine/bot';
-import { buildDeck, shuffle, sortHand } from '../engine/deck';
+import { buildDeck, sortHand } from '../engine/deck';
+import { shuffleInPlace } from '../../../lib/core/rng';
 import { DEFAULT_HOUSE_RULES, clampHouseRules, diffHouseRules, type HouseRules } from '../engine/house-rules';
 import { emptyAcc, recordCall, recordClaim, type ReadAcc, type TableReadRow } from '../engine/table-read';
 import {
@@ -309,7 +310,7 @@ function drawCards(lobby: Lobby, seat: Seat, count: number): number {
     if (seat.hand.length >= HAND_LIMIT) break;
     if (lobby.deck.length === 0) {
       if (lobby.discard.length === 0) break;
-      lobby.deck = shuffle(lobby.discard);
+      lobby.deck = shuffleInPlace(lobby.discard);
       lobby.discard = [];
     }
     const card = lobby.deck.pop();
@@ -910,7 +911,7 @@ function beginCountdown(io: Server, lobby: Lobby): void {
 
 function startGame(io: Server, lobby: Lobby): void {
   lobby.state = 'playing';
-  lobby.deck = shuffle(buildDeck());
+  lobby.deck = shuffleInPlace(buildDeck());
   lobby.discard = [];
   lobby.order = Array.from(lobby.seats.keys());
   lobby.turnIndex = 0;

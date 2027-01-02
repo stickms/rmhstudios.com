@@ -11,6 +11,7 @@ use super::client::{self, Client};
 use super::jwt;
 use super::query;
 use super::{bad_reversed, ensure_apps, found, issuer, no_store, object, text};
+use crate::auth::effects::escape_html;
 use crate::auth::session::{self, Session};
 use crate::auth::wire::{self, Cx, Stop};
 use crate::js::{self, At, Json};
@@ -86,15 +87,11 @@ fn navigation(cx: &Cx) -> bool {
     mode.as_deref() == Some("navigate") || accept.contains("text/html") || accept.contains("application/xhtml+xml")
 }
 
-fn escape(value: &str) -> String {
-    value.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
-}
-
 /// `logoutPage`: it has headers of its own.
 fn page(title: &str, body: &str, status: u16, form: bool) -> Reply {
     let html = format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>{}</title></head><body>{body}</body></html>",
-        escape(title)
+        escape_html(title)
     );
     let policy = if form {
         "default-src 'none'; base-uri 'none'; frame-ancestors 'none'"
@@ -118,7 +115,7 @@ fn page(title: &str, body: &str, status: u16, form: bool) -> Reply {
 fn success(invalid: bool) -> Reply {
     let text =
         if invalid { "Logged out. The requested post-logout redirect was not registered." } else { "Logged out." };
-    let body = format!("<main><p data-oidc-logout-state=\"logged-out\">{}</p></main>", escape(text));
+    let body = format!("<main><p data-oidc-logout-state=\"logged-out\">{}</p></main>", escape_html(text));
     page("Logged out", &body, 200, false)
 }
 
@@ -127,7 +124,7 @@ fn failed(cx: &Cx, status: u16, error: &str, description: &str) -> Result<Reply,
     if navigation(cx) {
         let body = format!(
             "<main><h1>Logout error</h1><p data-oidc-logout-state=\"error\">{}</p></main>",
-            escape(description)
+            escape_html(description)
         );
         return Ok(page("Logout error", &body, status, false));
     }
@@ -206,7 +203,7 @@ fn confirm_first(cx: &mut Cx, current: Option<&Session>, context: Vec<(String, J
         "<main><h1>Confirm logout</h1><p>Do you want to log out of this account?</p>\
          <form method=\"post\" data-oidc-logout-confirmation action=\"{}\">\
          <button type=\"submit\" name=\"action\" value=\"confirm\">Confirm logout</button></form></main>",
-        escape(&action)
+        escape_html(&action)
     );
     Ok(page("Confirm logout", &body, 200, true))
 }

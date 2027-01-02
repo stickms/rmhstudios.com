@@ -28,15 +28,12 @@ import { candidatesLockKey, effectiveThemes } from './jam-themes.server';
 import { resolveVoteOpensAt, themeVotingPhase, validateCandidates, CANDIDATE_PROBLEM_MESSAGE } from './jam-themes';
 import { listTeam } from './jam-teams.server';
 import { feedbackCounts, myFeedbackFor, notifyTeamOfFeedback, saveFeedback, type FeedbackSaveOutcome } from './jam-feedback.server';
+import { asciiSlug } from '@/lib/core/slug';
 
 const ENTRY_CAP = 200;
 
 function slugify(title: string): string {
-  const base = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
+  const base = asciiSlug(title).slice(0, 40);
   return `${base || 'jam'}-${Math.random().toString(36).slice(2, 7)}`;
 }
 

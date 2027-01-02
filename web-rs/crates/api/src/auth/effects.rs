@@ -163,8 +163,9 @@ async fn warn(app: &Arc<App>, user_id: &str, entity: &str, preview: &str, link: 
 
 const WRAPPER: &str = r#"<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111">"#;
 
-fn escape_html(value: &str) -> String {
-    value.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+/// `escapeHtml` of `lib/core/html.ts`.
+pub(super) fn escape_html(value: &str) -> String {
+    value.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
 }
 
 /* ── A change to how an account signs in ────────────────────────────────── */
@@ -281,16 +282,14 @@ impl Change {
         const NOT_IT: &str = "If this was not you, review your sign-in methods and sessions now.";
         let (subject, line) = self.describe();
         let link = format!("{SITE_URL}/settings/security");
-        // This module of Node's escapes the apostrophe too.
-        let escape = |value: &str| escape_html(value).replace('\'', "&#39;");
         let html = [
             WRAPPER.to_owned(),
-            format!(r#"<h1 style="font-size:20px;margin:0 0 12px">{}</h1>"#, escape(&subject)),
-            format!(r#"<p style="margin:0 0 16px;line-height:1.5">{}</p>"#, escape(&line)),
-            format!(r#"<p style="margin:0 0 20px;line-height:1.5">{}</p>"#, escape(NOT_IT)),
+            format!(r#"<h1 style="font-size:20px;margin:0 0 12px">{}</h1>"#, escape_html(&subject)),
+            format!(r#"<p style="margin:0 0 16px;line-height:1.5">{}</p>"#, escape_html(&line)),
+            format!(r#"<p style="margin:0 0 20px;line-height:1.5">{}</p>"#, escape_html(NOT_IT)),
             format!(
                 r#"<p style="margin:0"><a href="{}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px">Review security settings</a></p>"#,
-                escape(&link)
+                escape_html(&link)
             ),
             "</div>".to_owned(),
         ]

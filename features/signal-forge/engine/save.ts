@@ -11,6 +11,7 @@ import { MAX_ASCENSION } from './balance';
 import { hasCard } from './data/cards';
 import { hasRelicDef } from './data/relics';
 import type { RunState } from './types';
+import { finiteOr as num } from '@/lib/core/number';
 
 export const SAVE_VERSION = 2 as const;
 
@@ -36,7 +37,6 @@ export type ClassifiedSave =
   | { kind: 'retired'; floor: number; score: number; meta: SaveMeta };
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-const num = (x: unknown, d: number): number => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 
 export function readMeta(raw: unknown): SaveMeta {
   if (!isObj(raw)) return { ...DEFAULT_META };

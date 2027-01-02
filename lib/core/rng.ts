@@ -20,10 +20,14 @@ export function mulberry32(seed: number): () => number {
  * Pass a seeded `rand` (e.g. `mulberry32(seed)`) for a reproducible order.
  */
 export function shuffle<T>(arr: readonly T[], rand: () => number = Math.random): T[] {
-  const out = arr.slice();
-  for (let i = out.length - 1; i > 0; i--) {
+  return shuffleInPlace(arr.slice(), rand);
+}
+
+/** The same shuffle, on the array itself, which it returns. */
+export function shuffleInPlace<T>(arr: T[], rand: () => number = Math.random): T[] {
+  for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
+    [arr[i], arr[j]] = [arr[j]!, arr[i]!];
   }
-  return out;
+  return arr;
 }

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { clamp, clamp01, invLerp, lerp, remap } from '../math';
-import { mulberry32, shuffle } from '../rng';
+import { mulberry32, shuffle, shuffleInPlace } from '../rng';
+import { escapeHtml } from '../html';
+import { finiteOr, finiteOrNull } from '../number';
+import { asciiSlug } from '../slug';
 import { formatClockSeconds, formatCompact, formatDurationMs } from '../format';
 
 describe('math', () => {
@@ -40,7 +43,30 @@ function doctrineMulberry32(seed: number) {
   };
 }
 
+describe('text and input', () => {
+  it('escapes both kinds of quote and never twice', () => {
+    expect(escapeHtml(`<a href="x" title='y'>&amp;</a>`)).toBe(
+      '&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;amp;&lt;/a&gt;',
+    );
+  });
+  it('asciiSlug', () => {
+    expect(asciiSlug('Texas A&M University College of Medicine')).toBe('texas-a-m-university-college-of-medicine');
+    expect(asciiSlug('  -- é! -- ')).toBe('');
+  });
+  it('takes finite numbers only', () => {
+    expect([1.5, NaN, Infinity, '2', null].map((v) => finiteOr(v, 9))).toEqual([1.5, 9, 9, 9, 9]);
+    expect([0, NaN, '2', undefined].map((v) => finiteOrNull(v))).toEqual([0, null, null, null]);
+  });
+});
+
 describe('rng', () => {
+  it('shuffleInPlace returns the array it was given, in the order shuffle gives', () => {
+    const cards = [1, 2, 3, 4, 5, 6];
+    const copy = shuffle(cards, mulberry32(7));
+    expect(cards).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(shuffleInPlace(cards, mulberry32(7))).toBe(cards);
+    expect(cards).toEqual(copy);
+  });
   it('mulberry32 known sequences', () => {
     const take = (seed: number) => {
       const r = mulberry32(seed);
