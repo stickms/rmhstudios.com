@@ -124,6 +124,14 @@ describe('false-alarm resistance', () => {
     expect((await engine.get('A01'))?.detail).toMatch(/not an HTML page/);
   });
 
+  it('reads past a long inlined <head>: <body> starting after 400,000 characters is still a page', async () => {
+    const { storage, engine } = setup();
+    const long = `<!doctype html><html><head><style>${'a{}'.repeat(140_000)}</style></head><body>hi</body></html>`;
+    const f = route({ 'status.test': statusOk, '/api/ready': () => new Response('{"status":"ok"}'), 'site.test': () => new Response(long) });
+    for (let i = 0; i < 20; i++) await runProbes(engine, storage, env, f, T0 + i * 60_000, noSleep);
+    expect(await engine.get('A01')).toBeUndefined();
+  });
+
   it('follows redirects rather than reading a 301 as down', async () => {
     const { storage, engine } = setup();
     const seen: RequestInit[] = [];
