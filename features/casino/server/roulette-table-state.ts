@@ -101,7 +101,7 @@ export function parseStoredRouletteTable(raw: unknown): StoredRouletteTable | nu
 }
 
 /** What a seat has debited for this round and not been paid for: the sum of its bets. */
-export function seatStake(seat: StoredRouletteSeat): number {
+export function seatStake(seat: Pick<StoredRouletteSeat, 'bets'>): number {
   return seat.bets.reduce((sum, b) => sum + b.amount, 0);
 }
 

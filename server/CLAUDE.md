@@ -60,6 +60,8 @@ Consequences:
     (casino: now `features/casino/server/`, order in `CASINO_SHUTDOWN_REFUNDS`) that `shutdown()` in `index.ts` calls
     before `io.close()` to refund every debited-but-unsettled stake and kill the tables — contract in
     `features/casino/server/casino-shutdown.ts`; a new casino game needs one). Registered per-connection in `index.ts`.
+    The four casino games share `table-rooms.ts` (rooms, seats, lobby list, timers); blackjack, roulette and baccarat
+    also share `house-tables.ts` (stakes, settlement, betting loop, shutdown, restore). Fix a shared rule there, once.
     Isolation is by event-name prefix (`rmhtype:*`, `altair:*`, `bj:*`, …) + socket.io rooms — **no namespaces**.
   - **Durable casino tables (third-pass audit OP3, OFF by default).** Enabled only when `CASINO_DURABLE_TABLES=1` AND
     `REDIS_STATE_URL` (the `redis-state` plane, never the cache-plane `REDIS_URL`) is reachable at boot; otherwise
@@ -451,7 +453,8 @@ Consequences:
   `SERVER_DB_POOL_SIZE` default 5), `createRateLimiter(rules)` (per `socketId:event` sliding window), `session-auth.ts`
   (the ONE Better Auth session check — see Auth below), `redis-adapter.ts` (opt-in Socket.IO Redis adapter) and
   `redis-state.ts` (`connectStateRedis`: the one bounded boot-time connect to the `redis-state` plane, used by rmhbox's
-  lobby store and the casino table store). **Room/lobby abstractions are NOT shared** — each hub owns its own.
+  lobby store and the casino table store). **Room/lobby abstractions are NOT shared between hubs** — each hub owns its
+  own (the casino's is `features/casino/server/table-rooms.ts`).
 
 ### Deleted (replaced by Go)
 
