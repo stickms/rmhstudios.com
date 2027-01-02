@@ -77,11 +77,19 @@ export function releaseSummary(id, state) {
 /**
  * Waits for the release's end phase. It logs only when the phase changes (with the seconds since the wait began), not
  * every poll: a 3 s poll through a two-minute release used to print forty identical lines. On the end phase it writes
- * releaseSummary to the step summary.
+ * releaseSummary to the step summary. With `unknownMs` it returns null once the journal has not known the release for
+ * that long (deploy-outcome.mjs, for a trigger that may never have reached the host).
  */
 export async function awaitRelease(
   id,
-  { timeoutMs = 15 * 60_000, pollMs = RELEASE_POLL_MS, request = webhookRequest, log = console.log, summaryFile = process.env.GITHUB_STEP_SUMMARY } = {},
+  {
+    timeoutMs = 15 * 60_000,
+    unknownMs = Infinity,
+    pollMs = RELEASE_POLL_MS,
+    request = webhookRequest,
+    log = console.log,
+    summaryFile = process.env.GITHUB_STEP_SUMMARY,
+  } = {},
 ) {
   const started = Date.now();
   const deadline = started + timeoutMs;
@@ -97,10 +105,12 @@ export async function awaitRelease(
         if (summaryFile) appendFileSync(summaryFile, releaseSummary(id, state));
         return state;
       }
+    } else if (last === undefined && Date.now() - started >= unknownMs) {
+      return null;
     }
     await new Promise((done) => setTimeout(done, pollMs));
   }
-  throw new Error('Host release did not complete within 15 minutes');
+  throw new Error(`Host release did not complete within ${Math.round(timeoutMs / 60_000)} minutes`);
 }
 /**
  * After a `success`, waits for the end of the web bake that may still be running (the journal's `bake: running`,

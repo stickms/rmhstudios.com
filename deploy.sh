@@ -1035,6 +1035,8 @@ skip_if_older_than_live() {
         && "$GIT_BIN" merge-base --is-ancestor "$target_sha" "$live_sha" 2>/dev/null; then
         log "Requested ${target_sha:0:12} is OLDER than the live ${live_sha:0:12} (an ancestor of it) — skipping so a late webhook cannot roll production back."
         log "  For an intentional rollback re-run with ALLOW_OLDER_DEPLOY=1."
+        # Without an end phase CI waits for this release until it gives up, and calls the deploy incomplete.
+        release_event superseded || log "WARNING: release journal could not record superseded"
         discord_close 9807270 "⏭️ skipped — already contained in the live release"
         exit 0
     fi
