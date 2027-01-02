@@ -325,7 +325,9 @@ export function dropSocket(socketId: string): void {
 function ensureTicking(game: string): void {
   const q = queueFor(game);
   if (q.timer) return;
-  q.timer = setInterval(() => tick(game), TICK_MS);
+  q.timer = setInterval(() => {
+    tick(game).catch((err: unknown) => logger.error({ event: 'matchmaking_tick_failed', game, error: String(err) }));
+  }, TICK_MS);
   q.timer.unref?.();
 }
 

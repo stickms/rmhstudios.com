@@ -16,11 +16,10 @@ import {
   zone,
 } from './city-commands';
 import { recomputeCity, touchCity } from './city';
-import { buildingAt, cropStage, inBounds, tileIndex } from './helpers';
+import { SOLID_BUILDINGS, buildingAt, cropStage, inBounds, tileIndex } from './helpers';
 import { fbm } from './noise';
 import { tickSystems } from './systems';
 import {
-  LEVEL_HEIGHT,
   MAX_LEVEL,
   MAX_WORLD_SIZE,
   MEADOW_LEVEL,
@@ -37,9 +36,6 @@ import {
   type World,
   type WorldEvent,
 } from './types';
-
-/** Buildings you cannot walk through. */
-export const SOLID_BUILDINGS: ReadonlySet<string> = new Set(['cottage', 'stall', 'kitchen', 'harvester']);
 
 /** Build a world from a seed. Same seed and size → identical world. */
 export function createWorld(seed: number, size: number): World {
@@ -95,15 +91,6 @@ export function createWorld(seed: number, size: number): World {
     workers: [],
     city: createCity(n),
   };
-}
-
-/** World-space height of a tile's top surface (water sits at one fixed level). */
-export function tileTop(w: World, x: number, z: number): number {
-  const tx = Math.round(x);
-  const tz = Math.round(z);
-  if (!(tx >= 0 && tz >= 0 && tx < w.size && tz < w.size)) return 0;
-  const i = tz * w.size + tx;
-  return (w.terrain[i] === 'water' ? WATER_LEVEL : w.height[i]) * LEVEL_HEIGHT;
 }
 
 function reject(events: WorldEvent[], cmd: Command, reason: RejectReason) {

@@ -30,6 +30,7 @@ import { getDb } from '../db-client';
 import { createInstanceVerifier, type InstanceVerifier } from '../../shared/discord-instance';
 import { checkRateLimit } from '../rate-limit';
 import { sanitizeString } from '../utils';
+import { joinRoom, leaveRoom as leaveSocketRoom } from '../../shared/rooms';
 
 interface Member extends VibeRoomMember {
   joinedAt: number;
@@ -142,7 +143,7 @@ function leaveRoom(io: Server, socket: Socket): void {
   const instanceId = roomOf.get(socket.id);
   if (!instanceId) return;
   roomOf.delete(socket.id);
-  void socket.leave(roomName(instanceId));
+  leaveSocketRoom(socket, roomName(instanceId));
   const room = rooms.get(instanceId);
   if (!room) return;
   room.members.delete(socket.id);
@@ -218,7 +219,7 @@ export function registerVibeRoomHandlers(io: Server, socket: Socket): void {
       joinedAt: Date.now(),
     });
     roomOf.set(socket.id, instanceId);
-    void socket.join(roomName(instanceId));
+    joinRoom(socket, roomName(instanceId));
     broadcast(io, room);
   });
 

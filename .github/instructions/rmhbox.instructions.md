@@ -28,7 +28,7 @@ RMHbox is a real-time multiplayer party game platform within the rmhstudios.com 
 1. `lib/rmhbox/minigame-registry.ts` — `MINIGAME_REGISTRY` definition
 2. `server/rmhbox/game-coordinator.ts` — `MINIGAME_SERVER_REGISTRY` handler class registration
 3. `components/rmhbox/minigames/MinigameRenderer.tsx` — `MINIGAME_COMPONENTS` lazy import
-4. `lib/rmhbox/history-display-registrations.ts` — History display registration
+4. `components/rmhbox/history-display-registrations.ts` — History display registration
 
 ## Reference Document
 

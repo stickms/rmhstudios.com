@@ -19,6 +19,7 @@ import { disconnectDb, getDb } from './db-client';
 import { warmDb } from '../shared/db-client';
 import { cleanupRateLimits } from './rate-limit';
 import { attachRedisAdapter } from '../shared/redis-adapter';
+import { asyncMiddleware } from '../shared/middleware';
 import { instrumentHub, handleInternalMetrics } from '../../lib/perf/hub';
 
 // ─── Game Handlers ──────────────────────────────────────────────
@@ -255,7 +256,7 @@ instrumentHub(io, 'socket');
 // silently no-op'ing mid-match (server/shared/protocol.ts, E2). Lenient: a client that
 // sends no version still gets in.
 io.use(protocolGuard(protocolLogger(logger)));
-io.use(softAuthMiddleware);
+io.use(asyncMiddleware(softAuthMiddleware, logger));
 
 // ─── Connection handler ─────────────────────────────────────────
 
@@ -398,7 +399,7 @@ function shutdown(signal: string): void {
   const liveHubStopped = stopLiveHub?.();
   io.close(() => {
     logger.info({ event: 'sockets_closed' });
-  });
+  }).catch((err: unknown) => logger.error({ event: 'sockets_close_error', error: String(err) }));
 
   const httpClosed = new Promise<void>((resolve) => {
     httpServer.close(() => {

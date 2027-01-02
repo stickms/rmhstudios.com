@@ -33,6 +33,7 @@ import {
   type JamPeer,
   type JamProject,
 } from '../../../lib/studio/jam/shared';
+import { joinRoom, leaveRoom } from '../../shared/rooms';
 
 interface JamRoom {
   code: string;
@@ -74,7 +75,7 @@ function leave(io: Server, socket: Socket) {
   const code = socketRoom.get(socket.id);
   if (!code) return;
   socketRoom.delete(socket.id);
-  socket.leave(roomName(code));
+  leaveRoom(socket, roomName(code));
   const room = rooms.get(code);
   const userId = socket.data.userId as string | undefined;
   if (!room || !userId) return;
@@ -91,7 +92,7 @@ function leave(io: Server, socket: Socket) {
     io.to(roomName(code)).emit(JAM_S2C.CLOSED, {
       reason: 'host-left',
     });
-    for (const m of room.members.values()) io.sockets.sockets.get(m.socketId)?.leave(roomName(code));
+    for (const m of room.members.values()) leaveRoom(io.sockets.sockets.get(m.socketId), roomName(code));
     for (const m of room.members.values()) socketRoom.delete(m.socketId);
     rooms.delete(code);
     return;
@@ -183,7 +184,7 @@ export function registerStudioJamHandlers(io: Server, socket: Socket): void {
       };
       rooms.set(code, room);
       socketRoom.set(socket.id, code);
-      socket.join(roomName(code));
+      joinRoom(socket, roomName(code));
       const reply: JamJoinAck = {
         ok: true,
         code,
@@ -223,7 +224,7 @@ export function registerStudioJamHandlers(io: Server, socket: Socket): void {
         socketId: socket.id,
       });
       socketRoom.set(socket.id, room.code);
-      socket.join(roomName(room.code));
+      joinRoom(socket, roomName(room.code));
       io.to(roomName(room.code)).emit(JAM_S2C.PEERS, peersOf(room));
       const reply: JamJoinAck = {
         ok: true,

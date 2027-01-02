@@ -27,8 +27,8 @@
  */
 
 import { lazy } from 'react';
-import { registerHistoryDisplay } from './history-display-registry';
-import type { GameLog } from './history-display-registry';
+import { registerHistoryDisplay } from '@/lib/rmhbox/history-display-registry';
+import type { GameLog } from '@/lib/rmhbox/history-display-registry';
 
 const RhymeTimeHistoryDetail = lazy(() => import('@/components/rmhbox/minigames/rhyme-time/RhymeTimeHistoryDetail'));
 const UndercoverAgentHistoryDetail = lazy(

@@ -54,8 +54,6 @@
   "files": [
     "lib/islands/document.server.ts",
     "lib/islands/reading-island.server.ts",
-    "lib/rmhbox/history-display.ts",
-    "lib/rmhbox/history-display-registrations.ts",
     "lib/framer-motion-internal.d.ts",
     "components/site-history/archive-versions.json"
   ],

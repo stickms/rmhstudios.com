@@ -18,7 +18,7 @@ import RMHboxHeader from '@/components/rmhbox/RMHboxHeader';
 import { MINIGAME_REGISTRY } from '@/lib/rmhbox/minigame-registry';
 // From `history-display`, not the bare registry: it loads the registrations
 // too, and keeps them with this route's component chunk (see that module).
-import { getHistoryDisplay, type GameLog } from '@/lib/rmhbox/history-display';
+import { getHistoryDisplay, type GameLog } from '@/components/rmhbox/history-display';
 import { api } from '@/lib/contract/client';
 import { listRmhboxMatchesApi, type RmhboxMatchSummary } from '@/lib/rmhbox/rmhbox-reads.contract';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
@@ -439,7 +439,7 @@ function MinigameHistoryPage() { const fmt = useLocaleFormat();
                       <div className="border-t border-app-border p-4 bg-app-bg">
                         {log && DetailComponent ? (
                           // Detail views are registered lazily (see
-                          // lib/rmhbox/history-display-registrations.ts) so they
+                          // components/rmhbox/history-display-registrations.ts) so they
                           // stay off the site-wide entry chunk; this boundary
                           // covers the one fetch on first expand.
                           <ArrivalSuspense

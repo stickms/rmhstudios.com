@@ -41,6 +41,7 @@ import { createPeerWaitRuntime } from './types';
 import type { RmhTubeRoom, RmhTubeMember, RoomSettings, ChatMessage, QueueItem, BannedUser, InviteLink } from './types';
 import type { ClientRoomState, ClientMemberInfo, QueueBroadcastItem, PublicRoomInfo } from '../../lib/rmhtube/types';
 import type { SubtitleLabel } from '../../lib/rmhtube/subtitles';
+import { joinRoom, leaveRoom } from '../shared/rooms';
 
 /**
  * The database row `hydrateRoom` reads. Spelled out rather than inferred from
@@ -559,7 +560,7 @@ export class RoomManager {
     this.rooms.set(roomId, room);
     this.userRoomIndex.set(userId, roomId);
 
-    socket.join(roomId);
+    joinRoom(socket, roomId);
     statsRecorder.roomCreated(userId);
 
     // Persist to DB
@@ -617,7 +618,7 @@ export class RoomManager {
             member.lastSeenAt = Date.now();
             room.lastActivityAt = Date.now();
 
-            socket.join(roomId);
+            joinRoom(socket, roomId);
             socket.emit(S2C.ROOM_STATE_SNAPSHOT, this.buildClientState(room, userId));
             this.broadcastAction(room, 'MEMBER_CONNECTED', {
               userId,
@@ -732,7 +733,7 @@ export class RoomManager {
     this.userRoomIndex.set(userId, roomId);
     room.lastActivityAt = now;
 
-    socket.join(roomId);
+    joinRoom(socket, roomId);
     statsRecorder.memberJoined(roomId, userId);
 
     // Persist member join
@@ -775,7 +776,7 @@ export class RoomManager {
     if (!roomId) return;
 
     this.removeMember(roomId, userId, 'left');
-    socket.leave(roomId);
+    leaveRoom(socket, roomId);
   }
 
   private removeMember(roomId: string, userId: string, reason: string): void {
@@ -795,7 +796,7 @@ export class RoomManager {
     // Leave socket room
     if (member.socketId) {
       const memberSocket = this.io.sockets.sockets.get(member.socketId);
-      memberSocket?.leave(roomId);
+      leaveRoom(memberSocket, roomId);
     }
 
     room.members.delete(userId);

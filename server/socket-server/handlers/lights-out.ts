@@ -7,6 +7,7 @@
 
 import type { Server, Socket } from 'socket.io';
 import { checkRateLimit } from '../rate-limit';
+import { joinRoom, leaveRoom } from '../../shared/rooms';
 
 // ─── Types ──────────────────────────────────────────────────────────
 
@@ -173,7 +174,7 @@ export function registerLightsOutHandlers(io: Server, socket: Socket): void {
         // Leave old socket room if different
         if (existing.socketId !== socket.id) {
           const oldSocket = io.sockets.sockets.get(existing.socketId);
-          oldSocket?.leave(roomName(instanceId));
+          leaveRoom(oldSocket, roomName(instanceId));
           socketLobbyMap.delete(existing.socketId);
         }
         existing.socketId = socket.id;
@@ -193,7 +194,7 @@ export function registerLightsOutHandlers(io: Server, socket: Socket): void {
         });
       }
 
-      socket.join(roomName(instanceId));
+      joinRoom(socket, roomName(instanceId));
       socketLobbyMap.set(socket.id, instanceId);
       lobby.lastUpdated = now;
       broadcast(io, instanceId, lobby);
@@ -309,7 +310,7 @@ export function registerLightsOutHandlers(io: Server, socket: Socket): void {
     if (!lobby) return;
 
     lobby.participants = lobby.participants.filter((p) => p.discordId !== discordId);
-    socket.leave(roomName(instanceId));
+    leaveRoom(socket, roomName(instanceId));
     socketLobbyMap.delete(socket.id);
 
     if (removeLobbyIfEmpty(instanceId, lobby)) return;

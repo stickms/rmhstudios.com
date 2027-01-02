@@ -182,7 +182,7 @@ describe('every hub installs the guard', () => {
       const { join } = await import('node:path');
       const src = readFileSync(join(__dirname, '..', '..', file), 'utf8');
       const guard = src.indexOf('io.use(protocolGuard(');
-      const auth = src.search(/io\.use\((?:soft)?[aA]uthMiddleware\)/);
+      const auth = src.search(/io\.use\(asyncMiddleware\((?:soft)?[aA]uthMiddleware,/);
       expect(guard, 'io.use(protocolGuard(...)) missing').toBeGreaterThan(-1);
       expect(auth).toBeGreaterThan(-1);
       expect(guard).toBeLessThan(auth);

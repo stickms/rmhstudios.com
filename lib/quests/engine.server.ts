@@ -31,13 +31,13 @@ export async function progressQuests(userId: string, type: QuestType, by = 1): P
     const byKey = new Map(existingRows.map((r) => [`${r.questId}:${r.periodKey}`, r]));
 
     await Promise.all(
-      matching.map((q) => {
+      matching.map(async (q) => {
         const periodKey = periodKeyFor(q.period);
         const existing = byKey.get(`${q.id}:${periodKey}`);
-        if (existing?.completed) return null;
+        if (existing?.completed) return;
         const next = Math.min((existing?.progress ?? 0) + by, q.target);
         const completed = next >= q.target;
-        return writeQuestProgress(
+        await writeQuestProgress(
           { userId, questId: q.id, periodKey },
           { exists: !!existing, progress: next, completed },
         );

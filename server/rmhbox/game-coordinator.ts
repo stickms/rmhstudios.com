@@ -62,6 +62,7 @@ import { RankingFileGame } from './minigames/ranking-file';
 import { SequenceSamGame } from './minigames/sequence-sam';
 import { IdentityCrisisGame } from './minigames/identity-crisis';
 import { HumanKeyboardGame } from './minigames/human-keyboard';
+import { joinRoom, leaveRoom } from '../shared/rooms';
 
 // ─── Minigame Server Registry ────────────────────────────────────
 
@@ -2036,8 +2037,8 @@ export class GameCoordinator {
         // Update Socket.io rooms for the promoted spectator
         const specSocket = spectator.socketId ? this.io.sockets.sockets.get(spectator.socketId) : undefined;
         if (specSocket) {
-          specSocket.leave(`lobby:${lobby.id}:spectators`);
-          specSocket.join(`lobby:${lobby.id}:players`);
+          leaveRoom(specSocket, `lobby:${lobby.id}:spectators`);
+          joinRoom(specSocket, `lobby:${lobby.id}:players`);
         }
 
         this.lobbyManager.broadcastAction(lobby.id, {

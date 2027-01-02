@@ -76,7 +76,7 @@ describe('route files do not import stylesheets', () => {
  * sourcemap attribution of the entry chunk:
  *
  * - `rmhbox/minigames/$minigameId/history.tsx` had a bare
- *   `import '@/lib/rmhbox/history-display-registrations'` — ~8 KB of RMHbox
+ *   `import '@/components/rmhbox/history-display-registrations'` — ~8 KB of RMHbox
  *   config in every page's entry (a side-effect import has no binding for the
  *   splitter to follow, exactly like a bare CSS import);
  * - `_site/rideshare/index.tsx` EXPORTED its page component. The splitter can't
@@ -84,7 +84,7 @@ describe('route files do not import stylesheets', () => {
  *   (~9 KB) was in the entry too.
  *
  * Side effects belong behind a binding the component uses
- * (`lib/rmhbox/history-display.ts`), and a page module exports its `Route`.
+ * (`components/rmhbox/history-display.ts`), and a page module exports its `Route`.
  */
 const ALLOWED_EXPORTS = new Map<string, string>([
   // A localStorage key string, read by the sign-up flow — costs nothing.

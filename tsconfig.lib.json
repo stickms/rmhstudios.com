@@ -66,8 +66,6 @@
     "lib/account/export-sprint-10.server.ts",
     "lib/og/med-card.server.tsx",
     "lib/profile/preview.server.ts",
-    "lib/rmhbox/history-display.ts",
-    "lib/rmhbox/history-display-registrations.ts",
     "features/*/api/**/*.server.ts",
     "features/*/api/**/*.server.tsx",
     "features/*/scrape/**/*.server.ts"

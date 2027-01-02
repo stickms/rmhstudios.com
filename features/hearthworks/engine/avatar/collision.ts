@@ -1,5 +1,7 @@
-import { LEVEL_HEIGHT, SOLID_BUILDINGS, citySolidAt } from '../world';
-import type { World } from '../world';
+// Not from `../world`: its systems walk by these rules, so its index would be a cycle.
+import { citySolidAt } from '../world/city-cells';
+import { SOLID_BUILDINGS } from '../world/helpers';
+import { LEVEL_HEIGHT, type World } from '../world/types';
 
 /** Body radius in tiles (a person is ~0.5 m wide against a ~4 m tile). */
 export const AVATAR_RADIUS = 0.12;

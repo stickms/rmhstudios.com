@@ -23,7 +23,7 @@ export function validated<T>(
   socket: Socket,
   eventName: string,
   schema: ZodType<T>,
-  handler: (socket: Socket, payload: T) => void,
+  handler: (socket: Socket, payload: T) => unknown,
 ): (rawPayload: unknown) => void {
   return (rawPayload: unknown) => {
     if (!checkRateLimit(socket.id, eventName)) {
@@ -56,9 +56,7 @@ export function validated<T>(
       return;
     }
 
-    try {
-      handler(socket, result.data);
-    } catch (err) {
+    const failed = (err: unknown) => {
       logger.error({
         event: 'handler_uncaught_error',
         socketId: socket.id,
@@ -70,6 +68,12 @@ export function validated<T>(
         code: 'INTERNAL_ERROR',
         message: 'An internal error occurred.',
       });
+    };
+    try {
+      const done = handler(socket, result.data);
+      if (done instanceof Promise) done.catch(failed);
+    } catch (err) {
+      failed(err);
     }
   };
 }

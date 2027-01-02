@@ -40,6 +40,7 @@ import { RoomSlowMode } from '../../shared/room-slow-mode';
 import { isMemberRestricted, restrictedChatError } from '../../shared/member-restrictions';
 import { slowModeEvents } from '../../../lib/safety/slow-mode-events';
 import { closeAdoptedRoom } from './group-call';
+import { joinRoom, leaveRoom } from '../../shared/rooms';
 
 /** A room row's status in the Space vocabulary this handler and its clients speak. */
 function spaceStatus(status: string): 'SCHEDULED' | 'LIVE' | 'ENDED' {
@@ -251,11 +252,11 @@ export function registerSpacesHandlers(io: Server, socket: Socket, _ctx?: unknow
     // Leave any previous space this socket was in.
     const prev = socketToSpace.get(socket.id);
     if (prev && prev !== spaceId) {
-      socket.leave(roomName(prev));
+      leaveRoom(socket, roomName(prev));
       removeSocketFromSpace(io, socket.id);
     }
 
-    socket.join(roomName(spaceId));
+    joinRoom(socket, roomName(spaceId));
     socketToSpace.set(socket.id, spaceId);
 
     // Presence membership only for authenticated sockets; anonymous viewers
@@ -276,7 +277,7 @@ export function registerSpacesHandlers(io: Server, socket: Socket, _ctx?: unknow
   // ─── Leave ───
   socket.on(SPACE_C2S.LEAVE, (payload: { spaceId?: string }) => {
     const spaceId = typeof payload?.spaceId === 'string' ? payload.spaceId : socketToSpace.get(socket.id);
-    if (spaceId) socket.leave(roomName(spaceId));
+    if (spaceId) leaveRoom(socket, roomName(spaceId));
     removeSocketFromSpace(io, socket.id);
   });
 
