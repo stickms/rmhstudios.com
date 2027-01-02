@@ -7,7 +7,8 @@
 #     FAILS without lua5.1, so this job installs it);
 #   - `pnpm test:balatro` (vitest.balatro.config.ts: features/balatro/engine/mp, the shared P2P
 #     transport lib/shared/p2p, the hub's Balatro directory, scripts/balatro);
-#   - `pnpm test:tf2` (the P2P primitives are shared with TF2, PLAN §0.12);
+#   - not `pnpm test:tf2`: the P2P primitives are shared with TF2 (PLAN §0.12), and web-ci runs that suite on every pull
+#     request that touches them (classify-change.mjs, `suites`);
 #   - generated-protocol and game-pack freshness, and the bundle/pack budget (§6.4).
 # The mission-critical slices (hub auth walk, rate-limit coverage, saves) stay in
 # web-ci.yml's main suite.
@@ -42,14 +43,15 @@
 # game logic or RNG. Every scenario runs on every PR, the 12-ante soak (E2E-24) included.
 # The nightly schedule (and a manual run with `long: true`) runs the same jobs with turbo
 # off (real-speed frames, so the fast path is never the only one: the soak then takes its
-# "30 minutes of play") plus e2e-engine-isolated and e2e-sweep.
+# "30 minutes of play") plus e2e-engine-isolated and e2e-sweep. That is about 4.5 runner-hours, so the job `gate` skips a
+# night on which none of the paths below changed since the last green night, Sundays excepted.
 # Path-filtered so unrelated PRs don't pay for it.
 # ─────────────────────────────────────────────────────────────────────────────
 name: balatro-mp-tests
 
 on:
   pull_request:
-    paths:
+    paths: &relevant
       - 'features/balatro/engine/**'
       - 'scripts/balatro/**'
       - 'features/balatro/server/**'
@@ -65,19 +67,7 @@ on:
       - '.github/workflows/balatro-mp-tests.yml'
   push:
     branches: [main]
-    paths:
-      - 'features/balatro/engine/**'
-      - 'scripts/balatro/**'
-      - 'features/balatro/server/**'
-      - 'features/balatro/feature.ts'
-      - 'server/socket-server/features.ts'
-      - 'server/socket-server/p2p/**'
-      - 'lib/shared/p2p/**'
-      - 'data/balatro-mp/**'
-      - 'data/balatro-pack/**'
-      - 'vitest.balatro*'
-      - 'testing/balatro-e2e/**'
-      - 'features/balatro/ui/**'
+    paths: *relevant
   schedule:
     - cron: '17 9 * * *'
   workflow_dispatch:
@@ -95,7 +85,35 @@ permissions:
   contents: read
 
 jobs:
+  # Whether tonight's long run has anything new to test. It has when a path in the `pull_request` list above changed since
+  # the last scheduled run that passed: a run this job skipped passed too, and only because nothing had changed since the
+  # one before it, so the comparison always reaches back to a real one. A failed night is never the base, so it runs again
+  # until it passes. Sunday's always runs, for what the list does not see (a dependency, the site around the game), and so
+  # does any night whose answer could not be worked out.
+  gate:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # the last scheduled run that passed
+      contents: read
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: .github/scripts
+      - name: Anything new since the last green night?
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/nightly-changes.mjs balatro-mp-tests.yml
+
   test:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -126,10 +144,6 @@ jobs:
       - name: Balatro suite (TS + Lua L1)
         run: pnpm test:balatro
 
-      # The shared P2P primitives moved out of TF2 (lib/shared/p2p); TF2 must stay green.
-      - name: TF2 suite
-        run: pnpm test:tf2
-
       - name: Game pack freshness
         run: python3 -I scripts/balatro/build-game-pack.py --check
 
@@ -141,6 +155,8 @@ jobs:
   # Lua L2 in the real engine: the harness project, then the engine project (one job, see
   # the header).
   e2e-engine:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.long == true) && 150 || 50 }}
     env:
@@ -173,7 +189,8 @@ jobs:
   # on a `long` dispatch only. Its own runner: with the one-boot run above it took over three
   # hours, past any single job's timeout here.
   e2e-engine-isolated:
-    if: github.event_name == 'schedule' || inputs.long == true
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' && (github.event_name == 'schedule' || inputs.long == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -200,7 +217,8 @@ jobs:
   # each in a fresh boot, and prints every chunk's time. Turbo stays on: the sweep looks for
   # crashes, and the real-speed path is e2e-engine's long run.
   e2e-sweep:
-    if: github.event_name == 'schedule' || inputs.long == true
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' && (github.event_name == 'schedule' || inputs.long == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
@@ -219,6 +237,8 @@ jobs:
   # Multi-browser matches, one shard per runner. The list below must equal the keys of
   # MATCH_SHARDS in testing/balatro-e2e/shards.ts (testing/balatro-e2e/lib/shards.unit.test.ts).
   e2e-match:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
     name: e2e-match (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.long == true) && 120 || 30 }}
@@ -292,8 +312,8 @@ jobs:
   # any e2e-match shard failed, was cancelled or was skipped. e2e-engine-isolated counts when it
   # runs (nightly, `long`); on a PR or a push it is skipped.
   e2e:
-    needs: [e2e-engine, e2e-engine-isolated, e2e-match]
-    if: always()
+    needs: [gate, e2e-engine, e2e-engine-isolated, e2e-match]
+    if: ${{ always() && needs.gate.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

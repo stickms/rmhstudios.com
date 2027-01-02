@@ -205,17 +205,26 @@ describe.skipIf(w.skip)(w.title('nemesis 1v1 (2 browsers)'), () => {
     const [s1a, s1b] = await Promise.all([shop(a), shop(b)]);
     expect(s1a).toBe(s1b);
     // Diverge: the host buys the first joker it can afford, the guest buys nothing.
-    for (const slot of [1, 2])
-      if (
-        await a.cmd('buy', [slot]).then(
-          () => true,
-          () => false,
-        )
-      )
-        break;
+    let bought: string | undefined;
+    for (const slot of [1, 2]) {
+      bought = await a.cmd<{ key: string }>('buy', [slot]).then(
+        (r) => r.key,
+        () => undefined,
+      );
+      if (bought) break;
+    }
     await Promise.all([a.cmd('leave_shop'), b.cmd('leave_shop')]);
     const [s2a, s2b] = await Promise.all([shop(a), shop(b)]);
-    expect(s2a).toBe(s2b);
+    const key = (line: string) => line.split(' ')[1]!;
+    const cards = (digest: string) => digest.split('\n').filter((line) => line.startsWith('joker:')).map(key);
+    const rest = (digest: string) => digest.split('\n').filter((line) => !line.startsWith('joker:'));
+    if (bought && cards(s2b).includes(bought)) {
+      // The queue deals the joker the host now owns, and the seed is random, so about one run in ten comes here. The
+      // game never offers an owned joker: the host is dealt the next one in its place, and everything else is the same.
+      expect(cards(s2a)).not.toContain(bought);
+      expect(cards(s2a)).toEqual(expect.arrayContaining(cards(s2b).filter((k) => k !== bought)));
+      expect(rest(s2a)).toEqual(rest(s2b));
+    } else expect(s2a, `the host bought ${bought ?? 'nothing'}`).toBe(s2b);
     expect((await a.cmd<St>('mp_state')).boss).toBe((await b.cmd<St>('mp_state')).boss);
     expect(w.errors()).toEqual([]);
     await a.cmd('forfeit').catch(() => {});

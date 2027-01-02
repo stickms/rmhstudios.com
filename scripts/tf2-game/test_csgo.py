@@ -574,7 +574,11 @@ class Workflow(unittest.TestCase):
         on = doc.get("on", doc.get(True))
         self.assertIn("workflow_dispatch", on)
         self.assertIn("schedule", on)
-        self.assertEqual(on["workflow_run"]["workflows"], ["deploy"])
+        # A push starts it only where it changes a builder version: every one of them is in these files.
+        self.assertEqual(on["push"]["branches"], ["main"])
+        self.assertIn("lib/tf2-game/assets/versions.ts", on["push"]["paths"])
+        self.assertIn("lib/tf2-loadout/model-sync.ts", on["push"]["paths"])
+        self.assertNotIn("workflow_run", on)
         # Every job waits only for itself: a long TF2 rebuild does not hold CS:GO up.
         self.assertNotIn("concurrency", doc)
         groups = [job["concurrency"]["group"] for job in doc["jobs"].values()]

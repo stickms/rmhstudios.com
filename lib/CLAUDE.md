@@ -292,7 +292,7 @@ that plugin.
 - Separate: `pnpm test:epic` (`vitest.epic.config.ts`, 60s timeout, launches Chromium) for `scripts/epic/`, gated by
   `.github/workflows/epic-tests.yml`.
 - Separate: `pnpm test:tf2` (`vitest.tf2.config.ts`) for the Source-engine port, gated by
-  `.github/workflows/tf2-game-tests.yml`. It runs every test of the engine TypeScript project, which since audit AR4
+  the `test` shards of `.github/workflows/ci-checks.yml`. It runs every test of the engine TypeScript project, which since audit AR4
   includes the engine-side tests of `tf2-hud/` and `tf2-loadout/` (`vitest.engine-tests.mjs` reads the list from
   `tsconfig.engine.json`). Their server-side tests stay in the main suite.
 - Coverage: `pnpm test:coverage` — informational, never a gate.

@@ -25,6 +25,7 @@ jobs:
       frontend: ${{ steps.classify.outputs.frontend }}
       deps: ${{ steps.classify.outputs.deps }}
       rust: ${{ steps.classify.outputs.rust }}
+      suites: ${{ steps.classify.outputs.suites }}
       tree: ${{ steps.tree.outputs.tree }}
     steps:
       # Every other job waits on this one, and a full checkout of the ~19k-file tree took 22 s of
@@ -76,6 +77,8 @@ jobs:
       # Pull requests run the unit tests that can observe the change (scripts/ci/select-tests.mjs); main, the
       # nightly run and the full run after a promoted merge (ci-after-promotion.yml) run all of them.
       test-scope: ${{ github.event_name == 'pull_request' && 'affected' || 'all' }}
+      # The product, toolbox and TF2 suites, where the change can reach them (classify-change.mjs); all three at night.
+      suites: ${{ needs.changes.outputs.suites }}
       # A PR that touches no manifest, lockfile or patch cannot change the audit's answer; the nightly run still audits.
       audit: ${{ needs.changes.outputs.deps == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group') }}
       bundle-checks: true
@@ -139,6 +142,13 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/
+            !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
       - name: Restore the checked build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -160,6 +170,8 @@ jobs:
           done
           echo "server did not come up"; tail -50 "$RUNNER_TEMP/site-rest-server.log"; exit 1
       - name: Still path and globe check
+        env:
+          SITE_REST_SOFTWARE: '1' # no graphics card here: its own limits for the scroll budget (the script's header)
         run: node testing/e2e/site-rest.mjs
       - name: Server log (on failure)
         if: failure()
@@ -286,6 +298,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/
+            !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -293,3 +312,39 @@ jobs:
       - run: tar -xf checked-frontend.tar
       - name: Report the whole lazy JavaScript surface (outside the release gate)
         run: pnpm exec tsx scripts/ci/bundle-budget.ts
+
+  # A red night used to be seen by nobody: no pull request waits on it. One open issue at a time says so: the first
+  # red night opens it, every later one adds a comment, and the next green night closes it. It checks out nothing and runs
+  # no repository code.
+  nightly-report:
+    needs: [changes, checks, site-rest, payload-diagnostics]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: The nightly web check is failing
+        run: |
+          set -euo pipefail
+          bad=$(jq -r 'to_entries | map(select(.value.result == "failure") | .key) | join(", ")' <<< "$NEEDS")
+          green=$(jq -r 'all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS")
+          issue=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            | jq -r --arg title "$TITLE" 'map(select(.title == $title and .pull_request == null)) | .[0].number // empty')
+          if [ -n "$bad" ]; then
+            body="Failed: $bad, on ${GITHUB_SHA:0:8}. [The run]($RUN_URL)"
+            if [ -n "$issue" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="$body" > /dev/null
+            else
+              gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" \
+                -f body="$body"$'\n\n'"This issue closes itself after the next green night." > /dev/null
+            fi
+          elif [ "$green" = true ] && [ -n "$issue" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="Green again: [the run]($RUN_URL)" > /dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f state=closed > /dev/null
+          fi

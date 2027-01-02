@@ -8,7 +8,7 @@
  * their tests run here instead, as the TF2 and Balatro suites do.
  * `vitest.config.ts` excludes exactly the glob included here, and
  * lib/__tests__/test-discovery.test.ts checks that the two never overlap.
- * CI: .github/workflows/toolbox-tests.yml.
+ * CI: a step of ci-checks.yml's `test` shards.
  */
 import { uiTestAliases } from './vitest.aliases.mjs';
 import { defineConfig } from 'vitest/config';
