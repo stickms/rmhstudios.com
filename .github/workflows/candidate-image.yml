@@ -471,41 +471,7 @@ jobs:
           # then wait for `prebuild` to push its tiny FROM scratch output images before assembling the final images.
           if [ "$PUSH" = true ]; then
             docker buildx bake -f docker-bake.hcl --progress=plain vite-warm
-            node - <<'JS'
-          const e = process.env;
-          const url = `${e.GITHUB_API_URL || 'https://api.github.com'}/repos/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}/attempts/${e.GITHUB_RUN_ATTEMPT || '1'}/jobs?per_page=100`;
-          const deadline = Date.now() + 20 * 60 * 1000;
-          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-          (async () => {
-            while (Date.now() < deadline) {
-              try {
-                const res = await fetch(url, {
-                  headers: { Authorization: `Bearer ${e.GH_TOKEN}`, Accept: 'application/vnd.github+json' },
-                  signal: AbortSignal.timeout(10_000),
-                });
-                if (res.ok) {
-                  const { jobs = [] } = await res.json();
-                  const pre = jobs.filter((j) => j.name.startsWith('prebuild ('));
-                  const pending = pre.filter((j) => j.status !== 'completed');
-                  const failed = pre.filter(
-                    (j) => j.status === 'completed' && j.conclusion !== 'success' && j.conclusion !== 'skipped',
-                  );
-                  if (failed.length) {
-                    console.error(
-                      `[prebuild-wait] failed prebuild job(s): ${failed.map((j) => `${j.name}=${j.conclusion}`).join(', ')}`,
-                    );
-                    process.exit(1);
-                  }
-                  console.log(`[prebuild-wait] ${pre.length - pending.length}/${pre.length} completed`);
-                  if (pre.length >= 7 && pending.length === 0) break;
-                }
-              } catch (err) {
-                console.warn(`[prebuild-wait] poll error: ${err.message}`);
-              }
-              await sleep(10_000);
-            }
-          })();
-          JS
+            node scripts/ci/await-prebuilds.mjs --count 7 --timeout 1200
           fi
           prebuilt=()
           if [ "$PUSH" = true ] && [ -n "${PR_PREBUILT_TREE:-}" ]; then

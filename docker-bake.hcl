@@ -22,11 +22,19 @@ variable "CANDIDATE_TAG" {
 
 # Optional per-PR cache tag prefix (e.g. "cache-pr-2371") exported by candidate-image's parallel prebuild runners
 # and imported by `build` so all four Rust stages run on separate ARM64 runners while `build` warms Vite.
+# deploy.yml's own `prebuild` runners (an unpromoted push) use "cache-main".
 variable "PR_CACHE_PREFIX" {
   default = ""
 }
 
-# Optional HEAD^{tree} SHA set by candidate-image's `prebuild` and `build` jobs on a same-repo PR:
+# A second prefix the prebuild targets import and never write: deploy.yml names the merged pull request's caches, whose
+# stages have the same inputs, so a push that could not be promoted still need not compile them again.
+variable "PREBUILD_CACHE_FROM" {
+  default = ""
+}
+
+# Optional id of one set of prebuilt Rust outputs: the HEAD^{tree} SHA in candidate-image's `prebuild` and `build` jobs
+# on a same-repo PR, `main-<commit>` in deploy.yml's (a name no pull request writes):
 # each `prebuild-*` pushes a tiny single-layer FROM scratch image (`prebuild-<tree>-<part>`) that `build` binds via
 # `--set web.contexts.<part>=docker-image://...`, so `build` pulls ~50 MB of outputs instead of GBs of mode=max caches.
 variable "PR_PREBUILT_TREE" {
@@ -303,6 +311,14 @@ target "cache-rust-games" {
   target = "rust-games-deps"
   cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-rust-games,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
+# One prebuilt part's own stage caches. A tag that does not exist is only a warning to BuildKit.
+function "prebuild_caches" {
+  params = [part]
+  result = [
+    for prefix in [PR_CACHE_PREFIX, PREBUILD_CACHE_FROM] :
+    "type=registry,ref=${IMAGE_WEB}:${prefix}-${part}" if prefix != ""
+  ]
+}
 # Distributed PR prebuild targets (candidate-image.yml `prebuild` matrix): each compiles one Rust stage on its own
 # ARM64 runner, exports its layer cache under `cache-pr-<num>-<part>` for future pushes, and pushes a tiny single-layer
 # FROM scratch output image under `prebuild-<tree>-<part>` that `build` binds via named context.
@@ -314,10 +330,7 @@ target "prebuild-rust-builder" {
   provenance = false
   tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-builder"] : []
   output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
-  cache-from = concat(
-    ["type=registry,ref=${IMAGE_WEB}:cache-rust"],
-    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-builder"] : [],
-  )
+  cache-from = concat(["type=registry,ref=${IMAGE_WEB}:cache-rust"], prebuild_caches("rust-builder"))
   cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-builder,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
 }
 target "prebuild-rust-services" {
@@ -328,10 +341,7 @@ target "prebuild-rust-services" {
   provenance = false
   tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-services"] : []
   output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
-  cache-from = concat(
-    ["type=registry,ref=${IMAGE_WEB}:cache-rust-services"],
-    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-services"] : [],
-  )
+  cache-from = concat(["type=registry,ref=${IMAGE_WEB}:cache-rust-services"], prebuild_caches("rust-services"))
   cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-services,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
 }
 target "prebuild-rust-client" {
@@ -342,10 +352,7 @@ target "prebuild-rust-client" {
   provenance = false
   tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-client"] : []
   output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
-  cache-from = concat(
-    ["type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
-    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-client"] : [],
-  )
+  cache-from = concat(["type=registry,ref=${IMAGE_WEB}:cache-rust-client"], prebuild_caches("rust-client"))
   cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-client,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
 }
 target "prebuild-rust-games-1" {
@@ -356,10 +363,7 @@ target "prebuild-rust-games-1" {
   provenance = false
   tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-games-1"] : []
   output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
-  cache-from = concat(
-    ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
-    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-1"] : [],
-  )
+  cache-from = concat(["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"], prebuild_caches("rust-games-1"))
   cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-1,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
 }
 target "prebuild-rust-games-2" {
@@ -370,10 +374,7 @@ target "prebuild-rust-games-2" {
   provenance = false
   tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-games-2"] : []
   output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
-  cache-from = concat(
-    ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
-    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-2"] : [],
-  )
+  cache-from = concat(["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"], prebuild_caches("rust-games-2"))
   cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-2,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
 }
 target "prebuild-rust-games-3" {
@@ -384,10 +385,7 @@ target "prebuild-rust-games-3" {
   provenance = false
   tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-games-3"] : []
   output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
-  cache-from = concat(
-    ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
-    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-3"] : [],
-  )
+  cache-from = concat(["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"], prebuild_caches("rust-games-3"))
   cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-3,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
 }
 target "prebuild-rust-games-4" {
@@ -398,10 +396,7 @@ target "prebuild-rust-games-4" {
   provenance = false
   tags       = PR_PREBUILT_TREE != "" ? ["${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-rust-games-4"] : []
   output     = PR_PREBUILT_TREE != "" ? ["type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true,push=true"] : ["type=cacheonly"]
-  cache-from = concat(
-    ["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"],
-    PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-4"] : [],
-  )
+  cache-from = concat(["type=registry,ref=${IMAGE_WEB}:cache-rust-games", "type=registry,ref=${IMAGE_WEB}:cache-rust-client"], prebuild_caches("rust-games-4"))
   cache-to = PR_CACHE_PREFIX != "" ? ["type=registry,ref=${IMAGE_WEB}:${PR_CACHE_PREFIX}-rust-games-4,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"] : []
 }
 # Warms vite-builder + build-gates in the local BuildKit cache while the Rust prebuild runners run in parallel.
