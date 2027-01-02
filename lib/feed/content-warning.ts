@@ -253,7 +253,7 @@ export const CONTENT_WARNING_EXEMPT_PATHS: Readonly<Record<string, string>> = {
   'lib/moderation/content.server.ts': 'moderator queue, where the text is the evidence',
   'lib/moderation/my-reports.server.ts': 'the reporter’s own reports',
   'lib/moderation/triage.server.ts': 'moderator queue, where the text is the evidence',
-  'lib/rmhark-ai/bot-worker.server.ts': 'bots reading their own and mentioned posts to reply',
+  'lib/rmhark-ai/bot-worker/repo.server.ts': 'bots reading their own and mentioned posts to reply',
   'lib/search/indexer.server.ts': 'builds the search index; results are shaped in lib/search/posts.server.ts',
   'lib/trash/trash.server.ts': 'the author’s own trash',
   'lib/wrapped/wrapped.server.ts': 'the author’s own year in review',
