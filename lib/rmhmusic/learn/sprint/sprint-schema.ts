@@ -20,7 +20,7 @@ const date = z.string().refine(isUtcDate, {
 const ms = z.number().min(0).max(MAX_PROMPT_MS);
 
 /** One prompt's result as the game sends it (`PromptResult`); its `points` are recomputed. */
-export const promptResultSchema = z.object({
+const promptResultSchema = z.object({
   level,
   kind: z.enum(['note', 'accidental', 'chord', 'bar']),
   correct: z.boolean(),
@@ -66,7 +66,7 @@ const best = z.object({
 });
 
 /** Where the asked date's challenge stands: not started, started but never finished, or scored. */
-export const DAILY_STATES = ['open', 'started', 'scored'] as const;
+const DAILY_STATES = ['open', 'started', 'scored'] as const;
 
 export const sprintOverviewRes = z.object({
   bests: z.array(best),

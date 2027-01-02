@@ -45,7 +45,7 @@ export function uuidV7(now = Date.now(), bytes: ByteSource = cryptoBytes): strin
 }
 
 /** Crockford's Base32: no I, L, O or U, so an ID survives being read aloud. */
-export const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 export function ulid(now = Date.now(), bytes: ByteSource = cryptoBytes): string {
   let time = '';

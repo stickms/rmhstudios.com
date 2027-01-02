@@ -21,7 +21,7 @@ const MAX_PAGES = 4;
 /** Four pages can take a minute. `/elections/calendar` is drawn from this and is given six seconds (web-rs asks.rs). */
 const WAIT_MS = 2_500;
 
-export type FecStatus = 'ok' | 'rate-limited' | 'unavailable';
+type FecStatus = 'ok' | 'rate-limited' | 'unavailable';
 
 const memo = new Map<number, { at: number; days: ElectionDayEntry[]; status: FecStatus }>();
 const inflight = new Map<number, Promise<FecDays>>();

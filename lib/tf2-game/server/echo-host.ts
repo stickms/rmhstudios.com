@@ -33,9 +33,9 @@ import type {
   RoomSummary,
 } from './match-host';
 
-export const ECHO_TAG_INPUT = 0xec;
-export const ECHO_TAG_SNAPSHOT = 0x5e;
-export const ECHO_SNAPSHOT_BYTES = 8;
+const ECHO_TAG_INPUT = 0xec;
+const ECHO_TAG_SNAPSHOT = 0x5e;
+const ECHO_SNAPSHOT_BYTES = 8;
 
 interface EchoPlayer {
   name: string;

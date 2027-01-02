@@ -74,7 +74,7 @@ export function armBasket(): void {
   };
 }
 
-export const freeSeed = () => (Math.random() * 0xffffffff) >>> 0 || 1;
+const freeSeed = () => (Math.random() * 0xffffffff) >>> 0 || 1;
 
 /**
  * Decide the seed + forced options for the next solo run. `current` is the

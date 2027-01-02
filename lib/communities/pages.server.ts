@@ -93,7 +93,7 @@ export interface RevisionDTO {
  * lapsed does not bar someone from a wiki forever; that would make `trusted` a
  * life sentence rather than a trust signal.
  */
-export async function getEditorStanding(
+async function getEditorStanding(
   communityId: string,
   userId: string | null,
   isSiteAdmin = false,

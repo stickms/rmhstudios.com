@@ -18,7 +18,7 @@ export type Timing = 'perfect' | 'good' | 'late' | 'steady';
 export type RhythmMode = 'timed' | 'steady';
 
 /** What a card does. Every field is optional; the engine applies them in the order listed. */
-export interface CardEffect {
+interface CardEffect {
   /** Damage per hit to the target (or to every enemy with `aoe`). */
   dmg?: number;
   hits?: number;
@@ -129,10 +129,10 @@ export interface EnemyMove {
   summon?: string[];
 }
 
-export type EnemyTier = 'normal' | 'elite' | 'boss' | 'minion';
+type EnemyTier = 'normal' | 'elite' | 'boss' | 'minion';
 
 /** The visual family an enemy is drawn from (ui/art/enemies.tsx). */
-export type EnemyShape =
+type EnemyShape =
   | 'drone'
   | 'crawler'
   | 'coil'
@@ -292,7 +292,7 @@ export interface EventOutcome {
   alt?: Omit<EventOutcome, 'risk' | 'alt'>;
 }
 
-export interface EventChoice {
+interface EventChoice {
   id: string;
   /** English default for t(`event.<event>.<choice>`). */
   label: string;
@@ -371,7 +371,7 @@ export type RunPhase =
   | 'victory'
   | 'defeat';
 
-export interface RewardState {
+interface RewardState {
   gold: number;
   cards: string[];
   relic?: string;
@@ -382,14 +382,14 @@ export interface RewardState {
   relicTaken?: boolean;
 }
 
-export interface ShopState {
+interface ShopState {
   cards: Array<{ id: string; price: number; sold?: boolean }>;
   relics: Array<{ id: string; price: number; sold?: boolean }>;
   removePrice: number;
   removed?: boolean;
 }
 
-export interface RunStats {
+interface RunStats {
   perfects: number;
   bursts: number;
   combatsWon: number;

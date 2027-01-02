@@ -12,7 +12,7 @@ import type { Vec2 } from './input-state';
 /** The stick's travel radius in CSS pixels at button scale 1. */
 export const STICK_RADIUS = 56;
 /** Fraction of the radius ignored around the centre. */
-export const STICK_DEADZONE = 0.12;
+const STICK_DEADZONE = 0.12;
 /** Past this deflection the stick also presses +speed (HL2 sprint) — not used by TF2. */
 export const STICK_SPRINT = 0.98;
 

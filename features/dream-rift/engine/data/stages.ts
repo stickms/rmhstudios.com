@@ -30,7 +30,7 @@ export interface EnemySpawn {
     delayStep?: number;
 }
 
-export interface WaveDef {
+interface WaveDef {
     atFrame: number;
     enemies: EnemySpawn[];
 }

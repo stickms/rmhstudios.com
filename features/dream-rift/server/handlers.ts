@@ -47,7 +47,7 @@ const LOBBY_IDLE_TIMEOUT_MS = 30 * 60_000; // stale lobbies pruned after 30m of 
  * have not started are not held: re-joining a lobby is one click and a ghost
  * seat would block a public room.
  */
-export const DR_RESUME_GRACE_MS = PEER_GRACE_MS;
+const DR_RESUME_GRACE_MS = PEER_GRACE_MS;
 let resumeGraceMs = DR_RESUME_GRACE_MS;
 
 /** Test hooks: shorten the hold window and wipe module state between cases. */

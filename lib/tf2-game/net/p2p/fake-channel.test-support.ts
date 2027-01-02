@@ -9,6 +9,5 @@ export {
   FakeNet,
   fakeChannelPair,
   fakeConnection,
-  type FakeChannel,
   type PathConfig,
 } from '../../../shared/p2p/fake-channel.test-support';

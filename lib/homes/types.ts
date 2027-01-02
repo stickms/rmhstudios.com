@@ -15,7 +15,7 @@ export const PROPERTY_TYPES: PropertyType[] = ['APARTMENT', 'HOUSE', 'CONDO', 'T
 export type ListingStatus = 'ACTIVE' | 'RENTED' | 'SOLD' | 'REMOVED';
 
 /** Minimal author info shown on a listing. */
-export interface ListingAuthor {
+interface ListingAuthor {
   id: string;
   name: string | null;
   handle: string | null;

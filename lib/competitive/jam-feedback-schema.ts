@@ -13,5 +13,3 @@ export const feedbackFields = {
     .optional(),
   anonymous: z.boolean().optional(),
 };
-
-export const feedbackIdParams = z.object({ id: z.string().min(1).max(64) });

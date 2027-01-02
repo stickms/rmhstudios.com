@@ -25,12 +25,12 @@ import type { HubLike, Scheduler } from './transport/types';
 export const INVITE_SETTLE_MS = 2_500;
 export const INBOX_MAX = 8;
 /** An invite older than this is dropped from the inbox (the lobby has likely moved on). */
-export const INBOX_TTL_MS = 10 * 60_000;
+const INBOX_TTL_MS = 10 * 60_000;
 
 export type InviteOutcome =
   'sent' | 'not-friends' | 'not-found' | 'rate-limited' | 'auth-required' | 'offline' | 'failed';
 
-export interface ReceivedInvite {
+interface ReceivedInvite {
   code: string;
   fromUserId: string;
   fromName: string;

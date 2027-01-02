@@ -27,9 +27,9 @@ export interface SnapshotStore {
   delete(runId: string): Promise<void>;
 }
 
-export const SNAPSHOT_DB = 'rmh-balatro-mp';
-export const SNAPSHOT_STORE = 'snapshots';
-export const SNAPSHOT_KEEP = 3;
+const SNAPSHOT_DB = 'rmh-balatro-mp';
+const SNAPSHOT_STORE = 'snapshots';
+const SNAPSHOT_KEEP = 3;
 
 export function memorySnapshotStore(): SnapshotStore & {
   all(): RejoinSnapshot[];

@@ -7,7 +7,7 @@
  */
 
 /** How many words of a long quote are used at each end (`textStart,textEnd`). */
-export const FRAGMENT_EDGE_WORDS = 4;
+const FRAGMENT_EDGE_WORDS = 4;
 
 /**
  * One text-fragment term: `encodeURIComponent` plus the characters the fragment syntax gives a meaning to. The spec

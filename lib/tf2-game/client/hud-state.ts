@@ -20,7 +20,7 @@ import type { ScoreStat } from '../net/protocol';
 export type HudGame = 'tf2' | 'hl2' | 'portal' | 'csgo';
 
 /** Which ammo display a weapon uses (CTFHudWeaponAmmo). */
-export type HudAmmoKind = 'clip' | 'reserve-only' | 'none';
+type HudAmmoKind = 'clip' | 'reserve-only' | 'none';
 
 export interface HudWeaponSlot {
   /** Loadout slot (0 primary, 1 secondary, 2 melee, 3/4 PDAs, 5 building). */
@@ -204,7 +204,7 @@ export interface HudEngineer {
 }
 
 /** Who the camera follows while dead or spectating. */
-export interface HudSpectatorTarget {
+interface HudSpectatorTarget {
   /** Through his eyes, not from behind. */
   inEye?: boolean;
   id: number;
@@ -231,7 +231,7 @@ export interface HudTarget extends HudSpectatorTarget {
   head?: { x: number; y: number } | null;
 }
 
-export interface HudTargetObject {
+interface HudTargetObject {
   kind: HudBuildingKind;
   level: number;
   upgradeMetal: number;
@@ -349,7 +349,7 @@ export interface HudTimer {
   id?: number;
 }
 
-export interface HudKothTimers {
+interface HudKothTimers {
   red: number;
   blue: number;
   /** The team whose clock is running (0 for none). */
@@ -655,7 +655,7 @@ export interface HudAccountDelta {
 }
 
 /** Monotonic counters the audio layer watches to play the hit / kill sounds. */
-export interface HudCues {
+interface HudCues {
   hitSeq: number;
   killSeq: number;
   /** The last hit was a crit (a different hitsound pitch). */
@@ -918,7 +918,7 @@ export const emptyAmmo = (): HudAmmo => ({
   reloading: false,
 });
 
-export const emptyBuilding = (kind: HudBuildingKind): HudBuilding => ({
+const emptyBuilding = (kind: HudBuildingKind): HudBuilding => ({
   kind,
   exists: false,
   level: 0,
@@ -1008,7 +1008,7 @@ export function maxBuffedHealth(maxHealth: number): number {
 }
 
 /** The health cross's low-health warning threshold (HudPlayerHealth "HealthDeathWarning" 0.49). */
-export const HEALTH_DEATH_WARNING = 0.49;
+const HEALTH_DEATH_WARNING = 0.49;
 
 export const isLowHealth = (health: number, maxHealth: number): boolean =>
   maxHealth > 0 && health > 0 && health / maxHealth <= HEALTH_DEATH_WARNING;

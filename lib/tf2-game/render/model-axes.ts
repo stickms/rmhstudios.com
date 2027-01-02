@@ -30,7 +30,7 @@ export const PERM_SOURCE_TO_GL: AxisRotation = [0, 1, 0, 0, 0, 1, 1, 0, 0];
 export const IDENTITY_ROTATION: AxisRotation = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
 /** The 24 proper axis rotations (signed permutation matrices with determinant +1). */
-export const AXIS_ROTATIONS: readonly AxisRotation[] = (() => {
+const AXIS_ROTATIONS: readonly AxisRotation[] = (() => {
   const perms = [
     [0, 1, 2],
     [0, 2, 1],
@@ -171,7 +171,7 @@ const frames = new WeakMap<
 >();
 
 /** Bind-pose bounds of every mesh under `root` (its node transforms applied), in GLB space. */
-export function bindBounds(root: Object3D): Bounds3 | null {
+function bindBounds(root: Object3D): Bounds3 | null {
   root.updateMatrixWorld(true);
   const box = new Box3();
   const tmp = new Box3();
@@ -281,7 +281,7 @@ export function animatedFrame(bindFrame: Matrix4, rootBind: ArrayLike<number>, r
  * Mean distance (Source units) by which points lie outside the MDL's hull (Source model space,
  * inches) once placed with `frame` — the points in GLB space (metres, xyz triples).
  */
-export function hullMiss(
+function hullMiss(
   frame: Matrix4,
   points: ArrayLike<number>,
   hullMin: ArrayLike<number>,

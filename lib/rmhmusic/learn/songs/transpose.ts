@@ -9,7 +9,7 @@
 import type { Instrument, VoiceRange } from '../schemas';
 import { writtenRange } from '../voice/range';
 import { LETTER_PC, type Letter, type SongNote } from './notation';
-import { KEY_SIGNATURES, type Song, type SongKey, type SongVersion } from './score';
+import { type Song, type SongKey, type SongVersion } from './score';
 
 const LETTERS: readonly Letter[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
@@ -184,6 +184,3 @@ export function songForRange(
     semitones: 0,
   };
 }
-
-/** Every key a song can be moved into is one the score draws (a check for tests). */
-export const DRAWABLE_KEYS: readonly SongKey[] = Object.keys(KEY_SIGNATURES) as SongKey[];

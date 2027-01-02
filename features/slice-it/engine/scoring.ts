@@ -9,7 +9,6 @@
 
 import {
   ACCURACY_WEIGHTS,
-  BOMB_PENALTY,
   DIFFICULTY_MULTIPLIERS,
   GRADE_THRESHOLDS,
   HIT_POINTS,
@@ -197,7 +196,7 @@ export function missesAllowedFor(
  * near 16 notes/second; 20 leaves headroom for a chart we have not seen without
  * making the bound meaningless.
  */
-export const MAX_NOTES_PER_SECOND = 20;
+const MAX_NOTES_PER_SECOND = 20;
 
 /**
  * An upper bound on the score a run of this length could possibly produce.
@@ -253,6 +252,3 @@ export function maxPlausibleCombo(durationSeconds: number): number {
   const duration = Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds : 0;
   return Math.max(64, Math.ceil(duration * MAX_NOTES_PER_SECOND));
 }
-
-/** Bomb penalty, exported so the engine and any future replay check agree. */
-export { BOMB_PENALTY };

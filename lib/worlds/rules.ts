@@ -2,7 +2,7 @@
 
 /** No 0, O, 1 or I: people read these out to each other. 32 letters, so a random byte has no favourites. */
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const CODE_LENGTH = 8;
+const CODE_LENGTH = 8;
 
 export function makeJoinCode(bytes: Uint8Array): string {
   let code = '';

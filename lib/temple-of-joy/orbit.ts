@@ -228,7 +228,7 @@ export function tiltAngles(q: Quat): {
 export const MAX_PINS = 16;
 
 /** How many pins one globe will carry, however many it is assigned. */
-export const MAX_PINS_PER_GLOBE = 8;
+const MAX_PINS_PER_GLOBE = 8;
 
 export interface Pin {
   id: SourceId;

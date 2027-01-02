@@ -28,7 +28,7 @@ export function qrMatrix(text: string): boolean[][] {
  * white plate), a quiet-zone `margin` measured in modules. One `<path>` of
  * horizontal runs, so a version-4 code is ~1 KB rather than hundreds of rects.
  */
-export function qrSvg(text: string, margin = 0): string {
+function qrSvg(text: string, margin = 0): string {
   const m = qrMatrix(text);
   const n = m.length;
   const size = n + margin * 2;

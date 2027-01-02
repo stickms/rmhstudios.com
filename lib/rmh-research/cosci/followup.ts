@@ -27,9 +27,9 @@ export interface FollowupMatch {
 }
 
 /** A stem in more than this share of citers is the seed's topic, and never a reason. */
-export const TOPIC_SHARE = 0.35;
+const TOPIC_SHARE = 0.35;
 /** A stem in at most this share of citers is distinctive. */
-export const DISTINCT_SHARE = 0.15;
+const DISTINCT_SHARE = 0.15;
 export const FOLLOWUP_MATCHES = 5;
 
 const LATIN = /^\p{Script=Latin}+$/u;

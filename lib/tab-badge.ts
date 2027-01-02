@@ -13,7 +13,7 @@ const PREFIX_RE = /^\(\d+\+?\) /;
 const PREF_KEY = 'rmh-tab-badge';
 export const TAB_BADGE_PREF_EVENT = 'rmh:tab-badge-pref';
 
-export function formatTabCount(count: number): string {
+function formatTabCount(count: number): string {
   if (!Number.isFinite(count) || count <= 0) return '';
   return count > 99 ? '99+' : String(Math.floor(count));
 }

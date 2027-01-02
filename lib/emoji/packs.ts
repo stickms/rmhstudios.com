@@ -27,16 +27,12 @@
  */
 
 export const PACK_KINDS = ['emoji', 'sticker', 'mixed'] as const;
-export type PackKind = (typeof PACK_KINDS)[number];
+type PackKind = (typeof PACK_KINDS)[number];
 
 export const ITEM_KINDS = ['emoji', 'sticker'] as const;
-export type ItemKind = (typeof ITEM_KINDS)[number];
+type ItemKind = (typeof ITEM_KINDS)[number];
 
 export const PACK_VISIBILITIES = ['public', 'unlisted', 'private'] as const;
-export type PackVisibility = (typeof PACK_VISIBILITIES)[number];
-
-export const PACK_STATUSES = ['PENDING', 'APPROVED', 'REMOVED'] as const;
-export type PackStatus = (typeof PACK_STATUSES)[number];
 
 /** Ceilings. Generous enough to be useful, bounded enough to stay moderatable. */
 export const MAX_ITEMS_PER_PACK = 100;

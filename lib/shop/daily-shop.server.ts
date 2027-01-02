@@ -13,7 +13,6 @@ import { getShopItem } from '@/lib/shop/catalog';
 import {
   BUNDLE_DISCOUNT_PCT,
   BUNDLE_SIZE,
-  bundlePrice,
   checkBundle,
   dailyFeaturedIds,
   type DailyShopItem,
@@ -94,7 +93,7 @@ export class BundleError extends Error {
 }
 
 /** Ledger dedupe token for one member buying one particular bundle on one day. */
-export function bundleIdempotencyKey(userId: string, dateKey: string, itemIds: string[]): string {
+function bundleIdempotencyKey(userId: string, dateKey: string, itemIds: string[]): string {
   const digest = createHash('sha256')
     .update([...itemIds].sort().join('|'))
     .digest('hex')
@@ -154,4 +153,3 @@ export async function purchaseBundle(
   return { newBalance: Number(profile?.coins ?? 0), price: check.price, listPrice: check.listPrice };
 }
 
-export { bundlePrice };

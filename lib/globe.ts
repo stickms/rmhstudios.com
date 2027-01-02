@@ -56,7 +56,7 @@ export function globeK(z: number): number {
 export const LAT_SPAN_DEG = 54;
 
 /** How far the sphere may be tilted, so the poles never come to the front. */
-export const PITCH_LIMIT = 62;
+const PITCH_LIMIT = 62;
 
 /** A point fixed to the sphere, with its direction cosines precomputed. */
 export interface GlobeAnchor {
@@ -84,76 +84,6 @@ export function anchorAt(latDeg: number, lonDeg: number): GlobeAnchor {
     bx: cl * Math.sin(lonDeg * DEG),
     by: -Math.sin(latDeg * DEG),
     bz: cl * Math.cos(lonDeg * DEG),
-  };
-}
-
-/** A body-space direction after the globe's yaw/pitch have been applied. */
-export interface GlobeView {
-  x: number;
-  y: number;
-  /** Depth: +1 dead centre facing you, −1 directly behind the sphere. */
-  z: number;
-}
-
-/**
- * Rotate a body-space direction into view space.
- *
- * Yaw about Y, then pitch about X — the same order (and therefore the same
- * result) as the CSS `rotateX(pitch) rotateY(yaw)` the wireframe uses. Getting the
- * order wrong does not look wrong until the sphere is tilted, at which point
- * the data slides off the wireframe it is supposed to be stuck to.
- */
-export function viewOf(
-  anchor: {
-    bx: number;
-    by: number;
-    bz: number;
-  },
-  yawDeg: number,
-  pitchDeg: number,
-  swell = 1,
-  out?: GlobeView,
-): GlobeView {
-  const cy = Math.cos(yawDeg * DEG);
-  const sy = Math.sin(yawDeg * DEG);
-  const cp = Math.cos(pitchDeg * DEG);
-  const sp = Math.sin(pitchDeg * DEG);
-  const bx = anchor.bx * swell;
-  const by = anchor.by * swell;
-  const bz = anchor.bz * swell;
-  const x1 = bx * cy + bz * sy;
-  const z1 = -bx * sy + bz * cy;
-  const result = out ?? {
-    x: 0,
-    y: 0,
-    z: 0,
-  };
-  result.x = x1;
-  result.y = by * cp - z1 * sp;
-  result.z = by * sp + z1 * cp;
-  return result;
-}
-
-/**
- * View-space direction → pixel offsets from the sphere's centre.
- *
- * Separate from {@link viewOf} because the depth is needed *before* the
- * projection — the renderer sorts by it, and the hit test reads it to reject
- * anything on the far face.
- */
-export function toScreen(
-  view: GlobeView,
-  radius: number,
-): {
-  x: number;
-  y: number;
-  k: number;
-} {
-  const k = globeK(view.z);
-  return {
-    x: view.x * radius * k,
-    y: view.y * radius * k,
-    k,
   };
 }
 
@@ -188,55 +118,9 @@ for (let s = 0; s <= RING_SAMPLES; s++) {
   RING_SIN[s] = Math.sin(theta);
 }
 
-/**
- * Device-pixel ceiling for the globe canvas.
- *
- * The site's convention for canvases (design-language §12.1 rule 4): fill rate
- * scales with the *square* of the ratio, and a hairline wireframe gains nothing
- * visible from a 3× buffer that costs 2.25× the pixels of a 2× one.
- */
-export const GLOBE_MAX_DPR = 2;
-
 /* -------------------------------------------------------------------------- */
 /* Picking                                                                    */
 /* -------------------------------------------------------------------------- */
-
-/**
- * The index of the front-facing point nearest `(px, py)`, or −1.
- *
- *
- * Front-facing only: a point on the far side of the sphere projects to the same
- * region of the screen as one on the near side, and picking the one behind the
- * globe is how a hover tooltip ends up describing something the viewer cannot
- * see. `maxDistance` is in the same pixel units as the points, so the hit target
- * can be made generously larger than the mark — the data-viz interaction rule
- * that a hit area is not the mark.
- */
-export function pickNearest(
-  points: readonly {
-    sx: number;
-    sy: number;
-    depth: number;
-  }[],
-  px: number,
-  py: number,
-  maxDistance: number,
-): number {
-  let best = -1;
-  let bestD = maxDistance * maxDistance;
-  for (let i = 0; i < points.length; i++) {
-    const p = points[i]!;
-    if (p.depth <= 0.02) continue;
-    const dx = p.sx - px;
-    const dy = p.sy - py;
-    const d = dx * dx + dy * dy;
-    if (d < bestD) {
-      bestD = d;
-      best = i;
-    }
-  }
-  return best;
-}
 
 /**
  * Clamp a tilt to the usable band, hard.
@@ -254,32 +138,3 @@ export function clampPitch(pitchDeg: number): number {
 /* -------------------------------------------------------------------------- */
 /* Placement                                                                  */
 /* -------------------------------------------------------------------------- */
-
-/**
- * The golden angle, in degrees (~137.5°).
- *
- * Successive multiples of it never repeat a longitude, which is what keeps a
- * spiral of pins from stacking into visible columns the way any rational
- * fraction of a turn does.
- */
-export const GOLDEN_DEG = 180 * (3 - Math.sqrt(5));
-
-/**
- * Place item `i` of `count` evenly over the sphere — the layout the navigation
- * globe pins its destinations with.
- *
- * Latitude is spread by equal *sine* rather than equal angle, because equal
- * angle bunches points at the poles: on a sphere, equal steps in sin(lat) are
- * equal steps in surface area. The band is capped at {@link LAT_SPAN_DEG} so
- * every pin can be brought to the front within the pitch limit.
- *
- * Deterministic, so a given set of items is always in the same place — for the
- * navigation globe that is muscle memory, and for a menu it is being able to say
- * "the one at the top" and have it still be there next time.
- */
-export function spiralAnchor(index: number, count: number): GlobeAnchor {
-  const sinLat = count <= 1 ? 0 : (1 - (2 * (index + 0.5)) / count) * Math.sin(LAT_SPAN_DEG * DEG);
-  const latDeg = Math.asin(sinLat) / DEG;
-  const lonDeg = ((index * GOLDEN_DEG) % 360) - 180;
-  return anchorAt(latDeg, lonDeg);
-}

@@ -14,7 +14,7 @@ import { NOW_MAX, PRONOUNS_MAX, isValidTimeZone } from './plus';
 /** Letters, numbers, spaces and the separators people actually write ("she/her", "they/them, he"). */
 const PRONOUNS_RE = /^[\p{L}\p{M}\p{N} /,'’.-]+$/u;
 
-export const pronounsSchema = z
+const pronounsSchema = z
   .string()
   .trim()
   .max(PRONOUNS_MAX)
@@ -24,7 +24,7 @@ export const pronounsSchema = z
 /* P4 — timezone                                                              */
 /* -------------------------------------------------------------------------- */
 
-export const timezoneSchema = z
+const timezoneSchema = z
   .string()
   .trim()
   .max(64)
@@ -34,7 +34,7 @@ export const timezoneSchema = z
 /* P2 — /now                                                                  */
 /* -------------------------------------------------------------------------- */
 
-export const nowTextSchema = z.string().trim().max(NOW_MAX);
+const nowTextSchema = z.string().trim().max(NOW_MAX);
 
 /* -------------------------------------------------------------------------- */
 /* Settings write                                                             */

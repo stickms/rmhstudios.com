@@ -27,19 +27,19 @@ export const PACK_GAME_RULES: Record<PackGame, PackGameRules> = {
   'human-keyboard': { min: 12, max: 60 },
 };
 
-export const WIT_WAR_LINE_MIN = 8;
-export const WIT_WAR_LINE_MAX = 120;
-export const IDENTITY_NAME_MIN = 2;
-export const IDENTITY_NAME_MAX = 60;
-export const IDENTITY_MAX_ALIASES = 5;
-export const IDENTITY_ALIAS_SEPARATOR = '|';
-export const SENTENCE_MIN = 20;
-export const SENTENCE_MAX = 60;
+const WIT_WAR_LINE_MIN = 8;
+const WIT_WAR_LINE_MAX = 120;
+const IDENTITY_NAME_MIN = 2;
+const IDENTITY_NAME_MAX = 60;
+const IDENTITY_MAX_ALIASES = 5;
+const IDENTITY_ALIAS_SEPARATOR = '|';
+const SENTENCE_MIN = 20;
+const SENTENCE_MAX = 60;
 /** A raw line is never longer than this, whatever the game (a name, five aliases and their separators fit). */
 export const PACK_RAW_LINE_MAX = 400;
 
 /** Why a line cannot be used. The page turns each into a sentence; the codes are not shown. */
-export type LineErrorCode =
+type LineErrorCode =
   'too-short' | 'too-long' | 'empty-after-normalising' | 'alias-too-short' | 'alias-too-long' | 'too-many-aliases';
 
 export interface LineError {

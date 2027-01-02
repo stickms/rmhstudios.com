@@ -13,7 +13,7 @@ import {
 import type { z } from 'zod';
 import type { curriculumRow } from './schemas';
 
-export interface CurriculumFact {
+interface CurriculumFact {
   kind: CurriculumKindId;
   /** The normalised code (`P_F`, `YES`...); null when the kind has none (a length, the hospital list). */
   code: string | null;

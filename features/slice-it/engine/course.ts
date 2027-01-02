@@ -59,7 +59,7 @@ export const MAX_COURSE_SONGS = 5;
  * recovery never outpaces two consecutive collapses. That is the intended
  * difficulty curve of a course, expressed as one number.
  */
-export const COURSE_RECOVERY = 25;
+const COURSE_RECOVERY = 25;
 
 /** A course in progress. */
 export interface CourseState {
@@ -85,7 +85,7 @@ export interface CourseRunResult {
 }
 
 /** A course that ran out of gauge. */
-export interface CourseFailure {
+interface CourseFailure {
   status: 'failed';
   /** How many songs were completed before the failure. */
   clearedSongs: number;
@@ -104,7 +104,7 @@ export type CourseOutcome =
   | CourseFailure;
 
 /** Is this list a legal course? */
-export function isValidCourse(songIds: string[]): boolean {
+function isValidCourse(songIds: string[]): boolean {
   return songIds.length >= MIN_COURSE_SONGS && songIds.length <= MAX_COURSE_SONGS;
 }
 

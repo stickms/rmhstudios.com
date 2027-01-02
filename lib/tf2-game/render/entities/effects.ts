@@ -50,17 +50,17 @@ import { LightProbe, num, type RenderContext } from './common';
 import type { ModelAsset } from './model-asset';
 import { ModelInstance } from './model-instance';
 
-export const MAX_LIVE_SYSTEMS = 64;
+const MAX_LIVE_SYSTEMS = 64;
 /** System names `unusual:<effect id>[:<suffix>]` load an unusual effect from the loadout channel. */
 export const UNUSUAL_PREFIX = 'unusual:';
 /** Source units: one-shots farther than this are skipped, loops stop simulating. */
-export const LOD_DISTANCE = 3000;
-export const MAX_DECALS = 128;
-export const MAX_TRACERS = 64;
+const LOD_DISTANCE = 3000;
+const MAX_DECALS = 128;
+const MAX_TRACERS = 64;
 /** Tracer streak (TF2 tracers: ~6000 u/s particles; a streak reads at this length). */
-export const TRACER_SPEED = 7000;
-export const TRACER_LENGTH = 220;
-export const TRACER_WIDTH = 1.4;
+const TRACER_SPEED = 7000;
+const TRACER_LENGTH = 220;
+const TRACER_WIDTH = 1.4;
 /** Longest a one-shot may emit before it is stopped, and live after that. */
 const ONE_SHOT_EMIT_MAX = 3;
 const DRAIN_MAX = 5;
@@ -68,7 +68,7 @@ const DRAIN_MAX = 5;
 const ONE_SHOT_WAIT = 0.5;
 
 /** Systems worth loading before they are first needed (explosions, muzzle flashes, trails, tracers). */
-export const PRELOAD_SYSTEMS = [
+const PRELOAD_SYSTEMS = [
   'ExplosionCore_Wall',
   'ExplosionCore_MidAir',
   'ExplosionCore_buildings',
@@ -114,9 +114,9 @@ export function impactSystemFor(surface: string | undefined): string {
 }
 
 /** Decal kinds (procedural in the decal shader). */
-export const DECAL_SCORCH = 0;
-export const DECAL_BULLET = 1;
-export const DECAL_BLOOD = 2;
+const DECAL_SCORCH = 0;
+const DECAL_BULLET = 1;
+const DECAL_BLOOD = 2;
 
 export interface FxPlacement {
   /** Source position. */

@@ -1,8 +1,6 @@
 /** Feedback inbox, pure parts: statuses, outcomes, the context a member can send, and the keyset cursor. Client-safe. */
 import { CONTEXT_CAPS, stripQuery, type FeedbackContext } from '@/lib/feedback-schema';
 
-export { stripQuery };
-
 export const FEEDBACK_STATUSES = ['new', 'in_progress', 'closed'] as const;
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
 

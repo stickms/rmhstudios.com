@@ -5,12 +5,12 @@
 import { z } from 'zod';
 import { TYPING_LAYOUTS } from '@/lib/rmhtype/keystats';
 
-export const PRACTICE_PAGE_MAX = 100;
-export const PRACTICE_PAGE_DEFAULT = 50;
+const PRACTICE_PAGE_MAX = 100;
+const PRACTICE_PAGE_DEFAULT = 50;
 /** The longest span `typing/daily` returns, inclusive of both ends. */
-export const DAILY_MAX_DAYS = 366;
+const DAILY_MAX_DAYS = 366;
 /** The span `typing/daily` returns when `from` is omitted. */
-export const DAILY_DEFAULT_DAYS = 30;
+const DAILY_DEFAULT_DAYS = 30;
 
 /** An empty parameter reads as absent, as the other v1 list routes treat `?cursor=`. */
 const blankAsAbsent = (v: unknown) => (v === '' || v === null ? undefined : v);

@@ -4,8 +4,6 @@
  * preview when it describes what a follower sees, so the preview never restates a rule of its own.
  */
 
-export const PRESENCE_VISIBILITIES = ['followers', 'mutuals', 'nobody'] as const;
-
 /** The facts the presence audience needs about one viewer of one profile. */
 export interface PresenceAudienceFacts {
   /** The profile owner's "who can see my presence" setting (`mutuals` is the default). */

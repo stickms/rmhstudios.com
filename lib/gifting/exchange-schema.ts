@@ -41,7 +41,7 @@ const spotifyHost = (u: string) => {
   }
 };
 
-export const mixtapeTrackSchema = z.object({
+const mixtapeTrackSchema = z.object({
   id: z.string().regex(/^[A-Za-z0-9]{10,32}$/),
   title: z.string().trim().min(1).max(200),
   artist: z.string().trim().min(1).max(200),

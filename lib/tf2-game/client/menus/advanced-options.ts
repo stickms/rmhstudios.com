@@ -18,7 +18,7 @@
 
 export const USER_SCR_FILE = 'cfg/user_default.scr';
 
-export type ScrType = 'bool' | 'number' | 'string' | 'list' | 'slider' | 'button' | 'category';
+type ScrType = 'bool' | 'number' | 'string' | 'list' | 'slider' | 'button' | 'category';
 
 export interface ScrItem {
   cvar: string;

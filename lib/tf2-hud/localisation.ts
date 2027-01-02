@@ -144,7 +144,7 @@ export const languageFilePath = (id: string): string => `resource/tf_${id}.txt`;
  * `gameui_<language>.txt` (`#GameUI_*`: the options dialog, the game menu). Read before `tf_`, which
  * wins where both define a token (the engine adds TF's file last).
  */
-export const ENGINE_LANGUAGE_PREFIXES = ['valve', 'gameui'] as const;
+const ENGINE_LANGUAGE_PREFIXES = ['valve', 'gameui'] as const;
 
 /** Every game language file of `id`, in the order they are layered (later wins). */
 export function gameLanguageFiles(id: string): string[] {

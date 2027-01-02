@@ -7,7 +7,7 @@ import { QOTD_USER_ID } from '@/lib/posts-plus/qotd-thread';
  * The site's own accounts: the deleted-user owner, Question of the Day and RMH News. They post, but nobody follows them
  * as people, so a "who to follow" list never suggests them.
  */
-export const SYSTEM_ACCOUNT_IDS: readonly string[] = [DELETED_USER_ID, QOTD_USER_ID, NEWS_USER_ID];
+const SYSTEM_ACCOUNT_IDS: readonly string[] = [DELETED_USER_ID, QOTD_USER_ID, NEWS_USER_ID];
 
 /**
  * A database `user` where-fragment for suggesting people: not one of the site's own accounts and not a deleted account's

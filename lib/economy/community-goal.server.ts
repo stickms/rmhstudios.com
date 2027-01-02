@@ -73,8 +73,8 @@ export class CommunityGoalError extends Error {
   }
 }
 
-export const cgoalPledgeRefId = (pledgeId: bigint | string) => `cgoal-pledge:${pledgeId}`;
-export const cgoalRefundRefId = (pledgeId: bigint | string) => `cgoal-refund:${pledgeId}`;
+const cgoalPledgeRefId = (pledgeId: bigint | string) => `cgoal-pledge:${pledgeId}`;
+const cgoalRefundRefId = (pledgeId: bigint | string) => `cgoal-refund:${pledgeId}`;
 
 const LIST_KEY = 'cgoal:list';
 const LIST_TTL_MS = 10_000;

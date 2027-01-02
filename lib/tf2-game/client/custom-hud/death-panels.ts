@@ -13,7 +13,7 @@ type Keys = Readonly<Record<string, string>>;
 type Strings = ReadonlyMap<string, string>;
 
 /** `CTFSpectatorGUI`: a new tip every ten seconds. */
-export const TIP_TIME = 10;
+const TIP_TIME = 10;
 /** How far up the freeze panel goes when a round has been won. */
 const WON_RAISE = 50;
 

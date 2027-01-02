@@ -486,14 +486,6 @@ export const CHARACTERS: Record<string, Character> = {
   },
 };
 
-/** Get character name based on current presentation setting */
-export function getCharacterName(characterId: string, presentations: Record<string, string>): string {
-  const char = CHARACTERS[characterId];
-  if (!char) return characterId;
-  const pres = (presentations[characterId] || char.defaultPresentation) as keyof typeof char.names;
-  return `${char.names[pres].first} ${char.surname}`;
-}
-
 /** Get character first name based on current presentation setting */
 export function getCharacterFirstName(characterId: string, presentations: Record<string, string>): string {
   const char = CHARACTERS[characterId];

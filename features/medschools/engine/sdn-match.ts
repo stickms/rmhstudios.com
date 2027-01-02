@@ -37,7 +37,7 @@ const DROP_PHRASES = [
 const DROP_RE = new RegExp(`\\b(?:${DROP_PHRASES.join('|')})\\b`, 'g');
 
 /** Comparison key: lowercase, `&` -> and, punctuation out, generic school words dropped. */
-export function comparisonKey(s: string): string {
+function comparisonKey(s: string): string {
   return s
     .toLowerCase()
     .replace(/&/g, ' and ')

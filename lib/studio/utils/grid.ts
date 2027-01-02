@@ -7,13 +7,6 @@ export function snapToGrid(beat: number, snapValue: number, enabled: boolean): n
 }
 
 /**
- * Convert a beat position to pixel x-coordinate.
- */
-export function beatToPixel(beat: number, pixelsPerBeat: number, scrollX: number): number {
-  return beat * pixelsPerBeat - scrollX;
-}
-
-/**
  * Convert a pixel x-coordinate to a beat position.
  */
 export function pixelToBeat(px: number, pixelsPerBeat: number, scrollX: number): number {
@@ -26,23 +19,6 @@ export function pixelToBeat(px: number, pixelsPerBeat: number, scrollX: number):
  */
 export function getPixelsPerBeat(zoomX: number): number {
   return 40 * zoomX;
-}
-
-/**
- * Calculate visible beat range given viewport width and scroll.
- */
-export function getVisibleBeatRange(
-  viewportWidth: number,
-  pixelsPerBeat: number,
-  scrollX: number,
-): {
-  startBeat: number;
-  endBeat: number;
-} {
-  return {
-    startBeat: scrollX / pixelsPerBeat,
-    endBeat: (scrollX + viewportWidth) / pixelsPerBeat,
-  };
 }
 
 /**

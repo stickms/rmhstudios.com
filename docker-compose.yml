@@ -43,14 +43,17 @@ x-common: &common
       max-size: '10m'
       max-file: '3'
 
-# ─── Resource limits (STARTING POINT — tune against real `docker stats`) ──────
-# Per-service mem_limit/mem_reservation/cpus are added inline below. They are
-# intentionally CONSERVATIVE for a shared VPS that ALSO hosts Postgres (on the
-# host, reached via host.docker.internal) — the goal is to stop one runaway
-# process (e.g. the jobs worker's Chromium thumbnail render or a Discord bot AI loop) from
-# starving the box (audit §5.2), not to right-size for peak. These use the
-# Compose v2 (non-swarm) keys, the same family as the existing `pids_limit`, so
-# `docker compose up` enforces them directly. Revisit once metrics exist.
+# ─── Resource limits ──────────────────────────────────────────────────────────
+# Per-service mem_limit/mem_reservation/cpus are inline below. A limit is there to stop one runaway process (the jobs
+# worker's Chromium thumbnail render, a Discord bot AI loop) from starving the box, which also hosts Postgres. It is
+# not a forecast of use. These are the Compose v2 (non-swarm) keys, so `docker compose up` enforces them directly.
+#
+# The host has 24 GB (23,980 MB) and no swap. Every limit here plus the second web container of a swap comes to about
+# 12 GB; deploy/__tests__/compose-memory.test.ts keeps that at or under 16 GB, so that over 7 GB stay for Postgres, Apache
+# and the kernel's file cache. Measured on 2027-01-02, as peak MB of the limit: web 1058 of 2304, minio 369 of 512,
+# mediawiki 150 of 512, jobs 139 of 1792, redis 118 of 384, every other service under 90. Most of those containers had
+# served for about 35 quiet minutes, so the peaks are no reason to lower a limit yet. Every deploy records the numbers
+# again (deploy/stages/host-memory.sh); the release-status workflow prints them.
 #
 # File-descriptor ceiling for the services that hold MANY concurrent connections
 # — the web SSR tier and the three realtime WebSocket hubs (socket/rmhbox/

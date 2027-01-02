@@ -39,7 +39,7 @@ export interface HubAccount {
   avatarUrl: string | null;
 }
 
-export interface SignalHubLimits {
+interface SignalHubLimits {
   PEER_ID_LENGTH: number;
   TOKEN_LENGTH: number;
   MAX_ROOMS: number;
@@ -51,7 +51,7 @@ export interface SignalHubLimits {
   MAX_ROOMS_PER_ACCOUNT?: number;
 }
 
-export interface SignalHubRelayLimits {
+interface SignalHubRelayLimits {
   MAX_PEERS_PER_ROOM: number;
   BYTES_PER_SEC: number;
   BURST_BYTES: number;
@@ -60,7 +60,7 @@ export interface SignalHubRelayLimits {
 }
 
 /** Unreliable relayed payloads above this are dropped (the DataChannel MTU rule holds over the relay too). */
-export const RELAY_MAX_UNRELIABLE_BYTES = 1_300;
+const RELAY_MAX_UNRELIABLE_BYTES = 1_300;
 
 export interface Bucket {
   tokens: number;

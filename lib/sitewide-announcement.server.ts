@@ -12,7 +12,7 @@ import { getBusiness, type BusinessId } from '@/lib/businesses';
 import { announcementExpiry, type SitewideAnnouncementSummary } from '@/lib/sitewide-announcement';
 import type { SaveAnnouncementFields } from '@/lib/sitewide-announcement-schema';
 
-export const CURRENT_ANNOUNCEMENT_CACHE_KEY = 'sitewide-announcement:current';
+const CURRENT_ANNOUNCEMENT_CACHE_KEY = 'sitewide-announcement:current';
 const CURRENT_ANNOUNCEMENT_TTL = 60_000;
 const CANDIDATE_LIMIT = 10;
 

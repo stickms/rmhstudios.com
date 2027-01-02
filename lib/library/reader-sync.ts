@@ -18,7 +18,7 @@
  */
 
 export const MARK_KINDS = ['bookmark', 'note'] as const;
-export type MarkKind = (typeof MARK_KINDS)[number];
+type MarkKind = (typeof MARK_KINDS)[number];
 
 /** The `clientId` every book's place row uses (one place per member per book). */
 export const PLACE_CLIENT_ID = 'place';
@@ -93,7 +93,7 @@ export interface SyncableState {
 }
 
 /** The colour a note gets when the server's copy carries none. */
-export const DEFAULT_NOTE_COLOR = '#ffd479';
+const DEFAULT_NOTE_COLOR = '#ffd479';
 
 export function isValidClientId(id: string): boolean {
   return CLIENT_ID_RE.test(id);
@@ -221,7 +221,7 @@ export function winner(a: MarkRecord, b: MarkRecord): MarkRecord {
 }
 
 /** Whether a record's tombstone is old enough that every device has had time to learn of it. */
-export function isExpiredTombstone(r: MarkRecord, now: number): boolean {
+function isExpiredTombstone(r: MarkRecord, now: number): boolean {
   return r.deletedAt !== null && now - r.deletedAt > TOMBSTONE_TTL_MS;
 }
 
@@ -262,7 +262,7 @@ function sortRecords(rs: MarkRecord[]): MarkRecord[] {
 }
 
 /** Split a merged set back into what the reader sees and what the device remembers as deleted. */
-export function splitRecords(merged: MarkRecord[]): {
+function splitRecords(merged: MarkRecord[]): {
   live: MarkRecord[];
   tombstones: MarkRecord[];
 } {

@@ -43,9 +43,9 @@ export const SECONDARIES_FRESH_MS = SECONDARIES_MIN_INTERVAL_MS;
 export const SECONDARIES_SDN_SPACING_MS = 3000;
 export const SECONDARIES_SDN_JITTER_MS = 1000;
 /** A hard cap on requests per pass: the walk is about one page per school (about 240). */
-export const SECONDARIES_MAX_REQUESTS_PER_PASS = 400;
+const SECONDARIES_MAX_REQUESTS_PER_PASS = 400;
 /** This many unreadable pages in a row (markup changed everywhere) end the pass instead of spending the budget on all of them. */
-export const SECONDARIES_MAX_CONSECUTIVE_UNREADABLE = 5;
+const SECONDARIES_MAX_CONSECUTIVE_UNREADABLE = 5;
 
 export interface SecondariesDeps {
   db: MedDb;
@@ -63,7 +63,7 @@ export interface SecondariesDeps {
   passes?: { admit: boolean; sdn: boolean };
 }
 
-export interface PassCounters {
+interface PassCounters {
   /** Targets: active schools with an alias for this source. */
   schools: number;
   /** Pages read and stored. */

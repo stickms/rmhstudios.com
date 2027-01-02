@@ -82,7 +82,7 @@ export class SpTriggerMultiple extends TriggerMultiple {
   }
 }
 
-export class SpTriggerOnce extends TriggerOnce {
+class SpTriggerOnce extends TriggerOnce {
   override passesTriggerFilters(other: Entity): boolean {
     return spPasses(this, other);
   }
@@ -91,7 +91,7 @@ export class SpTriggerOnce extends TriggerOnce {
   }
 }
 
-export class SpTriggerHurt extends TriggerHurt {
+class SpTriggerHurt extends TriggerHurt {
   override passesTriggerFilters(other: Entity): boolean {
     return spPasses(this, other);
   }
@@ -100,7 +100,7 @@ export class SpTriggerHurt extends TriggerHurt {
   }
 }
 
-export class SpTriggerPush extends TriggerPush {
+class SpTriggerPush extends TriggerPush {
   override passesTriggerFilters(other: Entity): boolean {
     return spPasses(this, other);
   }
@@ -110,7 +110,7 @@ export class SpTriggerPush extends TriggerPush {
 }
 
 /** SDK: CTriggerTeleport::Touch — velocity is zeroed on arrival. */
-export class SpTriggerTeleport extends TriggerTeleport {
+class SpTriggerTeleport extends TriggerTeleport {
   override passesTriggerFilters(other: Entity): boolean {
     return spPasses(this, other);
   }
@@ -136,7 +136,7 @@ export class SpTriggerTeleport extends TriggerTeleport {
 }
 
 /** trigger_look (SDK: CTriggerLook). */
-export class TriggerLook extends SpTriggerOnce {
+class TriggerLook extends SpTriggerOnce {
   private lookStart = -1;
   private touchStart = -1;
 
@@ -184,7 +184,7 @@ export class TriggerLook extends SpTriggerOnce {
 }
 
 /** trigger_wind: a steady push on physics objects inside (direction `angles`, speed). */
-export class TriggerWind extends SpTriggerMultiple {
+class TriggerWind extends SpTriggerMultiple {
   override touch(other: Entity): void {
     if (this.disabled || other.isPlayer()) return;
     const b = sp(this).bodiesByEntity.get(other.id);
@@ -205,14 +205,14 @@ export class TriggerWind extends SpTriggerMultiple {
 }
 
 /** trigger_transition: the volume of what carries over with a landmark (not a toucher). */
-export class TriggerTransition extends BaseTrigger {
+class TriggerTransition extends BaseTrigger {
   override wantsToucher(): boolean {
     return false;
   }
 }
 
 /** SDK: CChangeLevel. */
-export class TriggerChangeLevel extends SpTriggerOnce {
+class TriggerChangeLevel extends SpTriggerOnce {
   private armed = true;
 
   override spawn(): void {

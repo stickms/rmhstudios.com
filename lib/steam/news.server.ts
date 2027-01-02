@@ -9,7 +9,7 @@ const NEWS_URL = 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/';
 /** Identifies the client without saying who runs it. */
 const USER_AGENT = 'rmh-steam/1.0';
 
-export class SteamNewsError extends Error {
+class SteamNewsError extends Error {
   constructor(
     message: string,
     readonly status: number | null,

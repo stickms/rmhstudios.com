@@ -49,7 +49,7 @@ const ui = (name: string) => `resource/ui/${name}.res`;
 
 export { at, newFill, text, type Common, type Fill, type Runtime };
 
-export const DASHBOARD_FILE = ui('matchmakingdashboard');
+const DASHBOARD_FILE = ui('matchmakingdashboard');
 const PANEL_FILE: Readonly<Record<FlowPanel, string>> = {
   playlist: ui('matchmakingdashboardplaylist'),
   casual: ui('matchmakingdashboardcasualcriteria'),
@@ -64,7 +64,7 @@ const CATEGORY_FILE = ui('matchmakingcategorypanel');
 const CATEGORY_MAP_FILE = ui('matchmakingcategorymappanel');
 const GROUP_FILE = ui('matchmakinggrouppanel');
 const MVM_CRITERIA_FILE = ui('mvmcriteria');
-export const FOUND_FILE = ui('matchmakingdashboardpopup_newmatch');
+const FOUND_FILE = ui('matchmakingdashboardpopup_newmatch');
 export const MOTD_FILE = ui('textwindow');
 export const MAP_INFO_FILE = ui('mapinfomenu');
 
@@ -129,7 +129,7 @@ export const MODE_WORDS: Readonly<Record<Tf2Mode, { token: string; name: string;
   arena: { token: 'Gametype_Arena', name: 'Arena', desc: 'One life each. The last team standing wins.', image: 'arena' },
 };
 
-export const matchName = (s: SceneSource, kind: 'casual' | 'mvm') =>
+const matchName = (s: SceneSource, kind: 'casual' | 'mvm') =>
   kind === 'mvm'
     ? text(s, 'MMenu_PlayList_MvM_Button', 'Mann vs. Machine')
     : text(s, 'MMenu_PlayList_Casual_Button', 'Casual');
@@ -164,7 +164,7 @@ export function build(
 }
 
 /** A line or a paragraph the panel's code writes (`RichText`, list rows), in the panel's own font. */
-export function textOp(
+function textOp(
   input: Common,
   rect: Rect,
   words: string,
@@ -845,7 +845,7 @@ export function buildMapInfo(input: MapInfoInput): FlowScene {
 }
 
 /** `CExRichText`: the words its code inserts. */
-export function withParagraph(input: Common, scene: Scene, file: string, name: string, words: string): Scene {
+function withParagraph(input: Common, scene: Scene, file: string, name: string, words: string): Scene {
   const props = blockProps(input.source.readText(file) ?? '', input.source, name);
   const key = name.toLowerCase();
   return {

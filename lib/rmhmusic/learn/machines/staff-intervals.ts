@@ -17,14 +17,7 @@
  */
 import type { IntervalAnswer, IntervalQuestion } from '../theory/staff-intervals';
 import type { Machine } from './runner';
-import {
-  createSessionMachine,
-  sessionInitial,
-  sessionStep,
-  type SessionEffect,
-  type SessionEvent,
-  type SessionState,
-} from './session';
+import { createSessionMachine, sessionStep, type SessionEffect, type SessionEvent, type SessionState } from './session';
 
 /** Questions in one lesson. */
 export const INTERVAL_QUESTIONS = 10;
@@ -43,15 +36,6 @@ export const step = sessionStep<IntervalQuestion, IntervalAnswer>(isRight);
 
 /** One step in Learning mode: a wrong answer brings the same question back. */
 export const learningStep = sessionStep<IntervalQuestion, IntervalAnswer>(isRight, { learning: true });
-
-export function initial(questions: IntervalQuestion[]): State {
-  return sessionInitial(questions);
-}
-
-export const staffIntervalsMachine = {
-  initial,
-  step,
-};
 
 /**
  * The machine for one lesson's questions, in the shape `createRunner` takes. `learning` is Learning

@@ -79,7 +79,7 @@ export async function resolveQaTier(userId: string, caller: QaCaller = {}): Prom
 }
 
 /** A tier's daily cap from the environment, `null` for an admin. */
-export const capForTier = (tier: QaTier): number | null => qaCapForTier(tier, process.env, warnOnce);
+const capForTier = (tier: QaTier): number | null => qaCapForTier(tier, process.env, warnOnce);
 
 /**
  * The member's tier, questions left today and cap. An admin has `null` for both (no daily limit) and no ledger read. A

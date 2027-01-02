@@ -59,7 +59,7 @@ import { resolveAtsPlatform, type AtsPlatform } from './ats-fields';
 /* Output contract                                                            */
 /* -------------------------------------------------------------------------- */
 
-export const PREP_QUESTION_CATEGORIES = [
+const PREP_QUESTION_CATEGORIES = [
   'behavioral',
   'technical',
   'role',
@@ -67,15 +67,15 @@ export const PREP_QUESTION_CATEGORIES = [
   'logistics',
 ] as const;
 
-export const prepQuestionSchema = z.object({
+const prepQuestionSchema = z.object({
   question: z.string().trim().min(1).max(320),
   /** One line on why this question is likely for THIS posting. */
   why: z.string().trim().max(400).default(''),
   category: z.enum(PREP_QUESTION_CATEGORIES).default('role'),
 });
-export type PrepQuestion = z.infer<typeof prepQuestionSchema>;
+type PrepQuestion = z.infer<typeof prepQuestionSchema>;
 
-export const prepStoryMatchSchema = z.object({
+const prepStoryMatchSchema = z.object({
   /** Must be the title of a story the user actually has — verified after parse. */
   storyTitle: z.string().trim().min(1).max(120),
   question: z.string().trim().max(320).default(''),
@@ -84,7 +84,7 @@ export const prepStoryMatchSchema = z.object({
 export type PrepStoryMatch = z.infer<typeof prepStoryMatchSchema>;
 
 /** What the model is asked for. The response is parsed against exactly this. */
-export const prepSheetModelSchema = z.object({
+const prepSheetModelSchema = z.object({
   roleSummary: z.string().trim().max(900).default(''),
   companyFacts: z.array(z.string().trim().min(1).max(300)).max(8).default([]),
   questions: z.array(prepQuestionSchema).max(12).default([]),
@@ -229,7 +229,7 @@ function fallbackMatches(stories: readonly StarStory[], postingText: string): Pr
 /* Generation                                                                 */
 /* -------------------------------------------------------------------------- */
 
-export function isPrepConfigured(): boolean {
+function isPrepConfigured(): boolean {
   return ladderAiProviderConfigured('deepseek');
 }
 

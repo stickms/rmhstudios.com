@@ -123,7 +123,7 @@ export function retryDelayMs(attempt: number, error?: unknown, random: () => num
 }
 
 /** Default timeout: generous on slow links so a slow-but-alive request isn't cut off. */
-export function defaultTimeoutMs(): number {
+function defaultTimeoutMs(): number {
   const cls = connectionClass();
   return cls === 'slow' ? 45_000 : cls === 'moderate' ? 25_000 : 15_000;
 }

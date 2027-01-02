@@ -26,7 +26,7 @@ export const MAP_PACKAGE_VERSION = 1;
 const vec3 = z.tuple([z.number(), z.number(), z.number()]);
 const texId = z.string().min(1);
 
-export const mapMaterialSchema = z.object({
+const mapMaterialSchema = z.object({
   /** Lowercased shader name ("lightmappedgeneric", "worldvertextransition", "water", …; "missing" when no VMT was found). */
   shader: z.string(),
   /** `$basetexture` (texture id into `textures`). */
@@ -71,7 +71,7 @@ export const mapMaterialSchema = z.object({
 });
 export type MapMaterial = z.infer<typeof mapMaterialSchema>;
 
-export const mapTextureSchema = z.object({
+const mapTextureSchema = z.object({
   /** `tex/<sha>.webp` (relative to the game's asset root). */
   file: z.string().regex(/^tex\/[a-f0-9]{40}\.webp$/),
   w: z.number().int().positive(),
@@ -82,7 +82,7 @@ export const mapTextureSchema = z.object({
 export type MapTexture = z.infer<typeof mapTextureSchema>;
 
 const skyFace = texId.optional();
-export const mapSkySchema = z.object({
+const mapSkySchema = z.object({
   /** worldspawn `skyname`. */
   name: z.string(),
   faces: z.object({
@@ -103,7 +103,7 @@ export const mapSkySchema = z.object({
 });
 export type MapSky = z.infer<typeof mapSkySchema>;
 
-export const mapPropSchema = z.object({
+const mapPropSchema = z.object({
   /** Index into the hulls.bin table; absent when the model has no collision model. */
   hull: z.number().int().nonnegative().optional(),
   /** SOLID_NONE 0, SOLID_BBOX 2, SOLID_VPHYSICS 6 (the largest any instance asks for). */
@@ -119,7 +119,7 @@ const texFile = z.string().regex(/^tex\/[a-f0-9]{40}\.webp$/);
  * (`scale`); `materials/overviews/<map>_radar.vtf` is the image. A map with vertical sections
  * (`verticalsections`) has one image per section (`<map>_<section>_radar.vtf`), chosen by altitude.
  */
-export const mapRadarSchema = z.object({
+const mapRadarSchema = z.object({
   file: texFile,
   w: z.number().int().positive(),
   h: z.number().int().positive(),

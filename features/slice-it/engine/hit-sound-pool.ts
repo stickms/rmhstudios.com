@@ -17,7 +17,7 @@
  */
 
 /** Where the samples live under `public/`. Paths still go through `asset()`. */
-export const HIT_SOUND_DIR = '/music/slice-it/sounds/';
+const HIT_SOUND_DIR = '/music/slice-it/sounds/';
 
 /** The engine's own synthesised click — no file, and the default for a reason. */
 export const DEFAULT_HIT_SOUND_ID = 'default';

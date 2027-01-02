@@ -17,7 +17,7 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-export interface OtherCandidate {
+interface OtherCandidate {
   id: string;
   name: string;
   party: Party;

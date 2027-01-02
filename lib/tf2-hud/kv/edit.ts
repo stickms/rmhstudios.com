@@ -34,7 +34,7 @@ function eolOf(text: string): string {
 }
 
 /** Quote a value unless it is a plain word the original was already writing bare. */
-export function kvQuote(value: string, keepBare = false): string {
+function kvQuote(value: string, keepBare = false): string {
   if (keepBare && /^[^\s"{}]+$/.test(value) && !value.startsWith('[')) return value;
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }

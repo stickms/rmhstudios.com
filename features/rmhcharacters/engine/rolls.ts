@@ -10,8 +10,8 @@ import { parseDice, roll, type DiceParse, type RollResult, type Term } from '@/l
 import { cryptoWords, type WordSource } from '@/lib/toolbox/random';
 
 /** The sheet's own limit, checked after `parseDice` (the Toolbox allows 1,000 dice and 10,000 faces). */
-export const SHEET_MAX_DICE = 50;
-export const SHEET_MAX_SIDES = 100;
+const SHEET_MAX_DICE = 50;
+const SHEET_MAX_SIDES = 100;
 
 export type RollMode = 'normal' | 'advantage' | 'disadvantage';
 export type Degree = 'critical-success' | 'success' | 'failure' | 'critical-failure';
@@ -29,7 +29,7 @@ export function withinSheetLimits(terms: readonly Term[]): 'sheet-dice' | 'sheet
 }
 
 /** Where a term of the breakdown came from, so the sheet can label it. */
-export type PartTag = 'dice' | 'modifier' | 'exhaustion';
+type PartTag = 'dice' | 'modifier' | 'exhaustion';
 
 export interface RollOutcome {
   total: number;
@@ -60,7 +60,7 @@ function constant(value: number): Term {
 }
 
 /** Exhaustion's penalty to every d20 test (2024 rules, as the sheet's note says): −2 per level. */
-export const exhaustionPenalty = (level: number) => Math.max(0, Math.floor(level)) * 2;
+const exhaustionPenalty = (level: number) => Math.max(0, Math.floor(level)) * 2;
 
 /** The step a degree moves by a natural 20 (up) or a natural 1 (down). */
 export function degreeOfSuccess(total: number, natural: number, dc: number): Degree {

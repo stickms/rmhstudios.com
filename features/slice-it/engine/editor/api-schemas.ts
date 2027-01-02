@@ -17,15 +17,15 @@ import {
 } from '@features/slice-it/engine/constants';
 
 /** Lanes are 0–1 today; G2 (4K/6K) is why the ceiling is 5 rather than 1. */
-export const MAX_LANE = 5;
+const MAX_LANE = 5;
 
 /**
  * 20 notes/second × 900 seconds is the analyser's own note-rate ceiling over the
  * longest permitted track. Anything past it is not a chart.
  */
-export const MAX_NOTES_PER_CHART = 18_000;
+const MAX_NOTES_PER_CHART = 18_000;
 
-export const SliceZ = z.object({
+const SliceZ = z.object({
   id: z.string().min(1).max(64),
   time: z.number().min(0).max(MAX_SONG_DURATION_SEC),
   type: z.enum(SLICE_TYPES),
@@ -34,18 +34,18 @@ export const SliceZ = z.object({
   speedMultiplier: z.number().min(0.1).max(8).optional(),
 });
 
-export const TimingPointZ = z.object({
+const TimingPointZ = z.object({
   time: z.number().min(0).max(MAX_SONG_DURATION_SEC),
   bpm: z.number().min(20).max(400),
   meter: z.number().int().min(1).max(16),
 });
 
-export const SvPointZ = z.object({
+const SvPointZ = z.object({
   time: z.number().min(0).max(MAX_SONG_DURATION_SEC),
   multiplier: z.number().min(0.1).max(8),
 });
 
-export const RevisionKindZ = z.enum(['autosave', 'manual', 'publish']);
+const RevisionKindZ = z.enum(['autosave', 'manual', 'publish']);
 
 /** `POST /api/slice-it/charts` — seed the four difficulties from `analysisData`. */
 export const ChartSeedZ = z.object({
@@ -53,7 +53,6 @@ export const ChartSeedZ = z.object({
   /** 2 today. Present so a 4K seed is a parameter rather than a new endpoint. */
   keys: z.number().int().min(1).max(6).default(2),
 });
-export type ChartSeedInput = z.infer<typeof ChartSeedZ>;
 
 /** `GET /api/slice-it/charts?songId=…` */
 export const ChartListQueryZ = z.object({

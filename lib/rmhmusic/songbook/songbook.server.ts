@@ -21,8 +21,8 @@ import type { z } from 'zod';
 /** Songs a member may keep, by plan. */
 export const SONG_CAP: Record<Tier, number> = { free: 25, starter: 100, pro: 300, enterprise: 1000 };
 /** The largest stored score, bytes of its JSON. */
-export const MAX_SCORE_BYTES = 256 * 1024;
-export const PAGE_SIZE = 24;
+const MAX_SCORE_BYTES = 256 * 1024;
+const PAGE_SIZE = 24;
 const MAX_FOLDERS = 200;
 
 type Row = {
@@ -60,7 +60,7 @@ const fullOf = (r: Row, viewerId: string): SongFull => ({
 });
 
 /** The one visibility rule. */
-export function canSee(viewerId: string, song: Pick<Row, 'ownerId' | 'visibility' | 'hidden'>): boolean {
+function canSee(viewerId: string, song: Pick<Row, 'ownerId' | 'visibility' | 'hidden'>): boolean {
   return song.ownerId === viewerId || (song.visibility === 'public' && !song.hidden);
 }
 

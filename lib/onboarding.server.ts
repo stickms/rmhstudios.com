@@ -20,7 +20,7 @@ import {
 } from '@/lib/quests/onboarding';
 
 export const ONBOARDING_REWARD = 100;
-export const FOLLOW_TARGET = 3;
+const FOLLOW_TARGET = 3;
 
 export interface OnboardingStatus {
   claimed: boolean;
@@ -114,7 +114,7 @@ export const FIRST_WEEK_GRADUATION_REWARD = 100;
  * there so they render/equip — they're intentionally untradable graduation-only
  * cosmetics, so keep them out of the buyable shop grid.
  */
-export const FIRST_WEEK_STARTER_PACK: { itemId: string; kind: ShopItemKind }[] = [
+const FIRST_WEEK_STARTER_PACK: { itemId: string; kind: ShopItemKind }[] = [
   { itemId: 'badge.newcomer', kind: 'BADGE' },
   { itemId: 'frame.starter', kind: 'AVATAR_FRAME' },
 ];
@@ -124,7 +124,7 @@ export const FIRST_WEEK_STARTER_PACK: { itemId: string; kind: ShopItemKind }[] =
 // stays correct if the quest set changes.
 const GAME_PLAY_QUEST_IDS = QUESTS.filter((q) => q.type === 'game_play').map((q) => q.id);
 
-export interface FirstWeekStepStatus {
+interface FirstWeekStepStatus {
   id: string;
   day: number;
   title: string;

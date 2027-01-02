@@ -15,11 +15,9 @@ import { persisted } from '@/lib/core/persist';
 
 export type PracticeMode = 'learning' | 'test';
 
-export const PRACTICE_MODES: readonly PracticeMode[] = ['learning', 'test'];
-
 export const DEFAULT_PRACTICE_MODE: PracticeMode = 'learning';
 
-export const PRACTICE_MODE_STORAGE_KEY = 'rmhmusic-practice-mode';
+const PRACTICE_MODE_STORAGE_KEY = 'rmhmusic-practice-mode';
 
 export function isPracticeMode(v: unknown): v is PracticeMode {
   return v === 'learning' || v === 'test';

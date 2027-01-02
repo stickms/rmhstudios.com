@@ -41,7 +41,7 @@ export interface Song {
   bars: readonly (readonly SongNote[])[];
 }
 
-export type Printed = 'sharp' | 'flat' | 'natural' | null;
+type Printed = 'sharp' | 'flat' | 'natural' | null;
 
 export interface ScoreNote {
   index: number;
@@ -210,7 +210,7 @@ export function spelledName(n: Pick<ScoreNote, 'letter' | 'alter'>): string {
 }
 
 /** Bars per phrase, for "Hear it". */
-export const PHRASE_BARS = 4;
+const PHRASE_BARS = 4;
 
 /**
  * The phrase a note is in: four bars (an opening pickup belongs to the first phrase), as a range of

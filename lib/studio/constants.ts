@@ -41,13 +41,11 @@ export const SNAP_VALUES = [
   },
 ] as const;
 
-export const DEFAULT_SNAP_VALUE = 0.25; // 1/16th note
+// 1/16th note
 
 // ─── Track Defaults ─────────────────────────────────────────────────────────
 
 export const DEFAULT_TRACK_HEIGHT = 80;
-export const MIN_TRACK_HEIGHT = 40;
-export const MAX_TRACK_HEIGHT = 200;
 
 export const TRACK_COLORS = [
   '#ef4444',
@@ -69,8 +67,8 @@ export const TRACK_COLORS = [
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
 export const MIN_MIDI_NOTE = 0;
 export const MAX_MIDI_NOTE = 127;
-export const DEFAULT_VELOCITY = 100;
-export const DEFAULT_NOTE_LENGTH = 0.25; // 1/16th note in beats
+const DEFAULT_VELOCITY = 100;
+// 1/16th note in beats
 
 /** Middle C = C4 = MIDI 60 */
 export const MIDDLE_C = 60;
@@ -79,25 +77,17 @@ export const MIDDLE_C = 60;
 
 export const PIANO_KEY_WIDTH = 48;
 export const NOTE_HEIGHT = 16;
-export const BEATS_PER_PIXEL_DEFAULT = 0.02; // zoom level
+// zoom level
 
 // ─── Mixer ──────────────────────────────────────────────────────────────────
 
 export const MASTER_BUS_ID = 'master';
-export const AUX_BUS_PREFIX = 'aux-';
-export const MAX_CHANNEL_DB = 6;
-export const MIN_CHANNEL_DB = -60;
-export const VU_METER_FPS = 30;
 
 // ─── Audio ──────────────────────────────────────────────────────────────────
 
-export const SAMPLE_RATE = 44100;
-export const BUFFER_SIZES = [128, 256, 512, 1024, 2048, 4096] as const;
-export const DEFAULT_BUFFER_SIZE = 1024;
+const DEFAULT_BUFFER_SIZE = 1024;
 
 // ─── UI ─────────────────────────────────────────────────────────────────────
-
-export const MOBILE_BREAKPOINT = 768;
 
 // ─── Settings Defaults ──────────────────────────────────────────────────────
 

@@ -22,10 +22,10 @@ export type GameState = 'menu' | 'levelSelect' | 'countdown' | 'playing' | 'paus
 export type LevelId = 1 | 2 | 3;
 
 /** Roadside dressing set the renderer builds for a level. */
-export type RoadsideStyle = 'sunset' | 'storm' | 'neon';
+type RoadsideStyle = 'sunset' | 'storm' | 'neon';
 
 /** Everything the 3D renderer needs to dress a level. */
-export interface LevelVisuals {
+interface LevelVisuals {
   skyTop: string;
   skyBottom: string;
   /** Colour of the band right at the horizon — sells the haze. */

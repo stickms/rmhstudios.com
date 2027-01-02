@@ -16,7 +16,7 @@ export interface JobProfileDb {
   };
 }
 
-export function jobProfileSourceHash(job: LadderJobForProfile): string {
+function jobProfileSourceHash(job: LadderJobForProfile): string {
   return createHash('sha256')
     .update(
       JSON.stringify({

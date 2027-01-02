@@ -13,9 +13,7 @@ export const ARENA_HH = ARENA_H / 2;
 export const PLAYER_RADIUS = 12;
 export const PLAYER_SPEED = 220;
 export const PLAYER_HP = 3;
-export const PLAYER_FIRE_RATE = 0.20;
 export const PROJ_SPEED = 550;
-export const PROJ_RADIUS = 4;
 export const PROJ_DAMAGE = 1;
 export const INVINCIBILITY_MS = 1500;
 
@@ -89,8 +87,7 @@ export const WING_LEVELS = [0, 8, 18, 30, 40];
 // ── New abilities ─────────────────────────────────────────────────────────────
 export const VOID_PULSE_RADIUS = 180;     // pixels
 export const VOID_PULSE_DAMAGE = 2;
-export const PHASE_SHIFT_DURATION = 1.8; // seconds full invincibility
-export const REFLECT_SHIELD_DURATION = 1.5;
+// seconds full invincibility
 export const ALLY_PROJ_SPEED = 420;
 export const ALLY_PROJ_DAMAGE = 1;
 

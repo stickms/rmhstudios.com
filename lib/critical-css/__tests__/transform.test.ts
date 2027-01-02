@@ -88,7 +88,9 @@ describe('inlineHead', () => {
   it('leaves a link as it was when its file cannot be read, and inlines the rest', () => {
     const r = inlineHead(HEAD, (href) => (href.includes('SiteShell') ? null : read(href)), null);
     expect(r.inlined).toBe(1);
-    expect(r.html).toContain('<link rel="stylesheet" href="/assets/SiteShell-Q1.css" nonce="N0nce" data-precedence="default"/>');
+    expect(r.html).toContain(
+      '<link rel="stylesheet" href="/assets/SiteShell-Q1.css" nonce="N0nce" data-precedence="default"/>',
+    );
     expect(r.html).toContain('<script data-rmh-css-cookie>');
   });
 
@@ -99,7 +101,10 @@ describe('inlineHead', () => {
   });
 
   it('cannot be broken out of by a closing style tag inside the CSS', () => {
-    const evil: Record<string, string> = { ...files, '/assets/SiteShell-Q1.css': 'a{content:"</style><script>x()</script>"}' };
+    const evil: Record<string, string> = {
+      ...files,
+      '/assets/SiteShell-Q1.css': 'a{content:"</style><script>x()</script>"}',
+    };
     const r = inlineHead(HEAD, (h) => evil[h] ?? null, null);
     expect(r.html).not.toContain('</style><script>x()');
     expect(r.html).toContain('<\\/style>');
@@ -111,6 +116,37 @@ describe('cookieScript / nonceOf', () => {
     const s = cookieScript('AbC_12-x');
     expect(s).toContain(`document.cookie='${CSS_COOKIE}='+"AbC_12-x"+';max-age=31536000;path=/;samesite=lax'`);
     expect(() => new Function(s)).not.toThrow();
+  });
+
+  it('puts the whole sheets in place of their parts once none is on its way, and keeps no cookie if one was lost', () => {
+    const run = (lost: boolean) => {
+      const links = ['a', 'b'].map((name) => {
+        const attributes = new Set(['data-rmh-part', 'data-rmh-defer']);
+        const on: Record<string, () => void> = {};
+        return {
+          name,
+          on,
+          attributes,
+          media: 'print',
+          sheet: null as object | null,
+          previousSibling: { gone: false, remove() { this.gone = true; } }, // prettier-ignore
+          hasAttribute: (of: string) => attributes.has(of),
+          removeAttribute: (of: string) => attributes.delete(of),
+          addEventListener: (of: string, run: () => void) => (on[of] = run),
+        };
+      });
+      const page = { cookie: '', querySelectorAll: () => links };
+      new Function('document', cookieScript('v1'))(page);
+      links[0]!.sheet = { cssRules: [1] };
+      links[0]!.on.load!();
+      expect(links[0]!.media).toBe('print');
+      links[1]!.sheet = { cssRules: lost ? [] : [1] };
+      links[1]!.on[lost ? 'error' : 'load']!();
+      return { cookie: page.cookie, media: links.map((l) => l.media), gone: links.map((l) => l.previousSibling.gone) };
+    };
+    expect(run(false)).toMatchObject({ media: ['all', 'all'], gone: [true, true] });
+    expect(run(false).cookie).toContain('rmh-css=v1');
+    expect(run(true)).toEqual({ cookie: '', media: ['all', 'print'], gone: [true, false] });
   });
 
   it('reads the nonce the page already carries', () => {

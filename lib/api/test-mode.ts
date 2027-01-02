@@ -31,7 +31,7 @@ export function findEndpoint(method: string, pathname: string): ApiEndpoint | nu
  * The match id a test key confirms to see the refusal a prize-deciding result gets
  * (`POST /api/v1/tournaments/{id}/matches/match_test_final/claim/confirm`, s08-02).
  */
-export const TEST_PRIZE_FINAL_MATCH = 'match_test_final';
+const TEST_PRIZE_FINAL_MATCH = 'match_test_final';
 
 export interface SandboxResult {
   status: number;

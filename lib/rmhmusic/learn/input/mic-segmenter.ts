@@ -24,15 +24,15 @@ const ON_FRAMES = 3;
 const OFF_FRAMES = 4;
 const MIC_VELOCITY = 0.8;
 /** How quickly the level must rise again for a re-attack (ms). */
-export const REATTACK_WINDOW_MS = 80;
+const REATTACK_WINDOW_MS = 80;
 /** By how much (amplitude ratio; 2 = 6 dB) it must rise. */
-export const REATTACK_RISE = 2;
+const REATTACK_RISE = 2;
 /** A re-attack comes at least this long after the note started (ms), so a tremolo cannot stutter. */
-export const REATTACK_MIN_MS = 120;
+const REATTACK_MIN_MS = 120;
 /** Levels remembered for the window (25 ms frames). */
 const RING = 6;
 
-export interface PitchFrame {
+interface PitchFrame {
   midi: number;
   cents: number;
   /** The frame's level (RMS); only re-attack reads it. */

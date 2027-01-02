@@ -7,7 +7,7 @@
  * - `believer`: the same, but takes every tell at face value (the player who has not learned who lies).
  * - `random`, `striker`, `turtle`: a random button-presser, always-Strike and always-Block.
  */
-import { DAMAGE, PROTOCOLS, REINFORCE_COST, SHOP_PRICES, SIM_MINIGAME_SUCCESS } from './data';
+import { PROTOCOLS, REINFORCE_COST, SIM_MINIGAME_SUCCESS } from './data';
 import { belief, type Distribution } from './protocol';
 import { resolveClash } from './resolution';
 import { createRng, pick, type Rng } from './rng';
@@ -147,7 +147,7 @@ export function decide(run: RunState, rng: Rng, opts: AgentOptions): Choice {
 }
 
 /** Play one round of the current duel. */
-export function playRound(run: RunState, rng: Rng, opts: AgentOptions): RunState {
+function playRound(run: RunState, rng: Rng, opts: AgentOptions): RunState {
   let r = run;
   const duel = r.duel!;
   if (opts.strategy === 'reader' && duel.decoderLeft > 0 && duel.tell && !duel.tellTrue) r = applyDecoder(r);
@@ -241,6 +241,3 @@ export function simulateDuel(
   const duel = run.duel!;
   return { won: duel.result === 'win', rounds: duel.round, integrityLost: Math.max(0, start - run.integrity) };
 }
-
-/** Exposed for the tests' sanity checks. */
-export const SIM_CONSTANTS = { W_DEAL, W_TAKE, PRIME_VALUE, CHARGE_VALUE, PROBE_VALUE, DAMAGE, SHOP_PRICES };

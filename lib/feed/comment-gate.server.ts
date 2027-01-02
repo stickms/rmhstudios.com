@@ -16,7 +16,7 @@ import { recordModItem } from '@/lib/communities/automod.server';
 import { derivePostKind } from '@/lib/communities/automod';
 
 /** The post a comment is allowed onto: what the caller needs after the comment is created. */
-export interface CommentTarget {
+interface CommentTarget {
   userId: string;
   replyControl: ReplyControl;
   communityId: string | null;

@@ -34,9 +34,9 @@ const NOTE_FILES = [...FLAG_NOTES, 'notify_touching_enemy_ctf_cap', 'notify_no_t
 export const ELEMENT_FILES: readonly string[] = [...VIEW_FILES, MOD_TEXTURES_FILE, CHAT_SCHEME_FILE, CHAT_FILE, NOTE_BASE, ...NOTE_FILES];
 
 /** `tf_hud_notification_duration`. */
-export const NOTIFICATION_TIME = 3;
+const NOTIFICATION_TIME = 3;
 /** `scr_centertime`. */
-export const CENTER_TIME = 2;
+const CENTER_TIME = 2;
 /** `m_flOpenCloseTime`: a closed menu fades for a second. */
 const MENU_FADE = 1;
 

@@ -74,7 +74,7 @@ export const GEOMETRIES: readonly ChartGeometry[] = [PHONE, MID, WIDE];
 
 /** Room under the plot for the tick labels, and for an axis title when there is one. */
 export const TICK_ROOM = 22;
-export const TITLE_ROOM = 18;
+const TITLE_ROOM = 18;
 /** The viewBox height: the geometry's own, plus a line for an axis title. */
 export const heightOf = (g: ChartGeometry, withTitle: boolean) => g.h + (withTitle ? TITLE_ROOM : 0);
 

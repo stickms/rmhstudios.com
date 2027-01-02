@@ -84,7 +84,7 @@ const SH = {
 };
 
 /** Orthodox boxing guard: left lead, fists by the chin, knees soft, weight forward, shoulders up. */
-export const GUARD: Pose = {
+const GUARD: Pose = {
   hips: {
     rot: [0, 12, 0],
   },

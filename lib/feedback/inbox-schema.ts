@@ -3,7 +3,6 @@ import { z } from 'zod';
 import {
   FEEDBACK_OUTCOMES,
   FEEDBACK_STATUSES,
-  INBOX_PAGE_SIZE,
   NOTE_MAX,
   REPLY_MAX,
   decodeCursor,
@@ -60,4 +59,3 @@ export const updateFeedbackBodySchema = z
   });
 
 export const FEEDBACK_ID = /^[A-Za-z0-9_-]{1,40}$/;
-export { INBOX_PAGE_SIZE };

@@ -26,7 +26,7 @@ export class RankedBallotError extends Error {
   }
 }
 
-export const ballotLockKey = (pollId: string, userId: string): string => `poll-ballot:${pollId}:${userId}`;
+const ballotLockKey = (pollId: string, userId: string): string => `poll-ballot:${pollId}:${userId}`;
 
 export interface BallotOutcome {
   myRanking: string[];

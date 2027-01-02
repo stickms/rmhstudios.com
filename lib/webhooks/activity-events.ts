@@ -8,7 +8,7 @@
  * text, a highlight's text or note, or an opponent. A test fails if a key is added.
  */
 
-export type ActivityEventGroup = 'builds' | 'events' | 'reading' | 'tournaments';
+type ActivityEventGroup = 'builds' | 'events' | 'reading' | 'tournaments';
 
 export interface ActivityEventDef {
   name: string;

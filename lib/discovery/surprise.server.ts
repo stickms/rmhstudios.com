@@ -13,7 +13,7 @@ import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { games, apps } from '@/lib/catalog';
 
-export type SurpriseKind = 'game' | 'app' | 'library' | 'build' | 'post';
+type SurpriseKind = 'game' | 'app' | 'library' | 'build' | 'post';
 export interface Surprise {
   kind: SurpriseKind;
   id: string;

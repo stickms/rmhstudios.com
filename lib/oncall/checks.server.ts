@@ -26,7 +26,7 @@ import {
   type Transition,
 } from './rules';
 
-export const CHECK_INTERVAL_MS = 60_000;
+const CHECK_INTERVAL_MS = 60_000;
 
 async function settle<T>(p: Promise<T>): Promise<T | null> {
   try {
@@ -66,14 +66,14 @@ async function outboxOldestPendingMs(now: number): Promise<number> {
 }
 
 /** Consecutive failed collections per source, carried across checks. */
-export function updateBlind(streaks: Record<string, number>, results: Record<string, unknown>): Record<string, number> {
+function updateBlind(streaks: Record<string, number>, results: Record<string, unknown>): Record<string, number> {
   for (const [source, value] of Object.entries(results)) {
     streaks[source] = value === null ? (streaks[source] ?? 0) + 1 : 0;
   }
   return { ...streaks };
 }
 
-export async function gatherInputs(now = Date.now(), streaks: Record<string, number> = {}): Promise<CheckInputs> {
+async function gatherInputs(now = Date.now(), streaks: Record<string, number> = {}): Promise<CheckInputs> {
   const [overview, tx, queues, outbox] = await Promise.all([
     settle(collectPerfOverview()),
     settle(dbFacts()),
@@ -85,7 +85,7 @@ export async function gatherInputs(now = Date.now(), streaks: Record<string, num
 }
 
 /** Keys of alarms this sender opened that the watchdog still shows firing. */
-export async function firingAlarmKeys(client: OncallClient): Promise<string[]> {
+async function firingAlarmKeys(client: OncallClient): Promise<string[]> {
   const res = await client.get<{ alarms?: { key?: unknown; state?: unknown; source?: unknown }[] }>('/v1/alarms');
   return (res.alarms ?? [])
     .filter((a) => a.state === 'firing' && a.source === 'jobs' && typeof a.key === 'string')

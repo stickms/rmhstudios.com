@@ -56,7 +56,7 @@ function findPublicDir(): string | null {
 }
 
 /** A stylesheet's text from the build output (`/assets/x.css`), memoized: hashed names never change content. */
-export function readAssetCss(href: string): string | null {
+function readAssetCss(href: string): string | null {
   if (cssCache.has(href)) return cssCache.get(href) ?? null;
   let text: string | null = null;
   try {

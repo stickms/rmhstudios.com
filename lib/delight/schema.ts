@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 export * from './shared';
 
-export const dayKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dayKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /** Only same-site, absolute paths: where a clue marker may appear. */
 export const sitePathSchema = z

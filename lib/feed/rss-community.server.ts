@@ -71,7 +71,7 @@ type FeedRow = Db.Payload<'rMHark', { select: typeof POST_SELECT }>;
  * The query already excludes these; the same rules run again on the rows it returned so a change to the query can
  * never put one of them in a feed (defence in depth, and the test's fixture goes through it).
  */
-export function isFeedPost(row: FeedRow, now: Date): boolean {
+function isFeedPost(row: FeedRow, now: Date): boolean {
   if (row.deletedAt) return false;
   if (row.audience !== 'PUBLIC') return false;
   if (row.unlockPrice && row.unlockPrice > 0) return false;

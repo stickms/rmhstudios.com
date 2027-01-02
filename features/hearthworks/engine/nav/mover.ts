@@ -8,7 +8,7 @@
 import { ROAD_STEP_TIME } from '../content/city';
 import { roadLink } from '../world/city-cells';
 import { tileTop } from '../world/helpers';
-import { LEVEL_HEIGHT, WATER_LEVEL, type World } from '../world/types';
+import { LEVEL_HEIGHT, type World } from '../world/types';
 import { findPath, type PathOptions, type PathStep } from './astar';
 import { moveBetween, type Blocker, type MoveKind } from './passable';
 
@@ -173,5 +173,3 @@ export function moverY(world: World, m: Mover): number {
   }
   return fromTop + (toTop - fromTop) * smooth;
 }
-
-export { WATER_LEVEL };

@@ -22,7 +22,7 @@ import { postConversationKey } from "@/lib/feed/conversation-controls.server";
 import { getConversationPrefs, shouldDeliver } from "@/lib/notify/conversation-prefs.server";
 import { getBlockedAuthorIds } from "@/lib/moderation.server";
 
-export interface MentionAuthor {
+interface MentionAuthor {
   id: string;
   name: string | null;
   image: string | null;

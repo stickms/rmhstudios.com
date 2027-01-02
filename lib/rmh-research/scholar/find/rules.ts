@@ -36,7 +36,7 @@ export interface Span {
 }
 
 /** Words that would be a name, and how sure the cue is. A weak cue's words return to the topic when no index knows them. */
-export interface Cue {
+interface Cue {
   text: string;
   strong: boolean;
 }

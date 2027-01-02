@@ -60,7 +60,7 @@ export function draftCandidates(ruleset: string): string[] {
   return mp ? [...VANILLA_DECKS, ...MP_DECKS] : [...VANILLA_DECKS];
 }
 
-export interface DraftTile {
+interface DraftTile {
   deck: string;
   stake: number;
   state: 'open' | 'banned' | 'picked';

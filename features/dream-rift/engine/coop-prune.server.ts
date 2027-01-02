@@ -7,7 +7,7 @@ import { pruneUnfinishedCoopRuns } from './coop-runs.server';
 
 export const COOP_PRUNE_QUEUE = 'dream-rift.coop-prune';
 /** Daily at 04:29 UTC. */
-export const COOP_PRUNE_CRON = '29 4 * * *';
+const COOP_PRUNE_CRON = '29 4 * * *';
 
 export async function registerCoopPruneCron(boss: PgBoss): Promise<void> {
   await boss.createQueue(COOP_PRUNE_QUEUE);

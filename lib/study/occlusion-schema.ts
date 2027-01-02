@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { OCCLUSION_LABEL_MAX, OCCLUSION_MAX_MASKS, OCCLUSION_MODES } from '@/lib/study/occlusion';
 
 /** One mask as written: `id` is absent for a mask just drawn (the server gives it the next free one). */
-export const occlusionMaskInput = z
+const occlusionMaskInput = z
   .object({
     id: z.number().int().min(1).max(1_000_000).optional(),
     x: z.number().min(0).max(1),

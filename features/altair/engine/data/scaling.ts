@@ -68,24 +68,3 @@ export function getXPScale(timeMinutes: number): number {
   return 1;
 }
 
-/**
- * Spawn budget per second for the Wave Director.
- * Determines how many "threat points" of enemies can spawn each second.
- *
- * @param timeMinutes - elapsed game time in minutes
- * @returns threat points budget per second
- *
- * Examples:
- *   0:00 ->   3.0
- *   2:00 ->   8.1
- *   5:00 ->  19.9
- *   8:00 ->  35.8
- *  10:00 ->  48.5
- *  12:00 ->  65.6
- *  15:00 -> 100.9
- *  18:00 -> 145.0
- *  20:00 -> 178.0
- */
-export function getSpawnBudget(timeMinutes: number): number {
-  return 3 + timeMinutes * 2.0 + timeMinutes * timeMinutes * 0.25 + timeMinutes * timeMinutes * timeMinutes * 0.005;
-}

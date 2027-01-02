@@ -41,7 +41,7 @@ export function quatFromAngles(
 }
 
 /** Row-major 3×3 from a quaternion (columns: forward, left, up). */
-export function matFromQuat(q: Quat, m: Float64Array | number[]): void {
+function matFromQuat(q: Quat, m: Float64Array | number[]): void {
   const { x, y, z, w } = q;
   m[0] = 1 - 2 * (y * y + z * z);
   m[1] = 2 * (x * y - w * z);

@@ -20,7 +20,7 @@ type Tx = Db.Tx;
 type Actor = { byUserId: string; isAdmin?: boolean };
 
 /** Most tournaments one notice run claims; the next minute's run takes the rest. */
-export const NOTICE_BATCH = 100;
+const NOTICE_BATCH = 100;
 
 /** Lock, load and claim one tournament that is still taking registrations. */
 async function claimRegistration(tx: Tx, tournamentId: string) {

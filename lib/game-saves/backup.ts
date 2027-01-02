@@ -9,7 +9,7 @@
 import { MAX_SAVE_BYTES } from '@/lib/game-saves/registry';
 
 export const BACKUP_FORMAT = 'rmh-cloud-save';
-export const BACKUP_VERSION = 1;
+const BACKUP_VERSION = 1;
 
 /** Snapshots kept per member and game; older ones are pruned in the transaction that adds a new one. */
 export const SNAPSHOT_KEEP = 10;
@@ -18,8 +18,6 @@ export const SNAPSHOT_KEEP = 10;
 export const SNAPSHOT_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 export type SnapshotReason = 'auto' | 'before-restore' | 'before-delete';
-
-export const SNAPSHOT_REASONS: readonly SnapshotReason[] = ['auto', 'before-restore', 'before-delete'];
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;

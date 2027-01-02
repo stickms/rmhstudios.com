@@ -68,7 +68,7 @@ export function joinLines(text: string): string {
 }
 
 /** The reader's own confidence, 0 to 100, under which the text is likely wrong in places. */
-export const LOW_CONFIDENCE = 85;
+const LOW_CONFIDENCE = 85;
 
 /** A PDF by its type, or by its name where the browser gives none. */
 export const isPdf = (file: Pick<File, 'name' | 'type'>): boolean => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);

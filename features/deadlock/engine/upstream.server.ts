@@ -51,7 +51,7 @@ const rows = (v: unknown): Row[] => (Array.isArray(v) ? (v.filter((r) => r && ty
 const ids = (accountIds: readonly number[]) => accountIds.map((id) => `account_ids=${id}`).join('&');
 
 /** One `PlayerMatchHistoryEntry` as a match line. */
-export function toMatchLine(r: Row): MatchLine | null {
+function toMatchLine(r: Row): MatchLine | null {
   const matchId = num(r.match_id);
   if (!matchId) return null;
   const team = num(r.player_team);
@@ -212,7 +212,7 @@ export async function fetchMateStats(accountId: number, limit = 12): Promise<Mat
 /*  Match metadata                                                     */
 /* ------------------------------------------------------------------ */
 
-export interface MetadataPlayer {
+interface MetadataPlayer {
   accountId: number;
   team: number;
   heroId: number;
@@ -238,7 +238,7 @@ export interface MatchMetadata {
   players: MetadataPlayer[];
 }
 
-export function parseMetadata(raw: unknown): MatchMetadata | null {
+function parseMetadata(raw: unknown): MatchMetadata | null {
   const info = (raw as { match_info?: Row } | null)?.match_info;
   if (!info || typeof info !== 'object') return null;
   const teamBadges: [number | null, number | null] = [

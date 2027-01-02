@@ -13,7 +13,7 @@ export type Quality = 'small' | 'balanced' | 'high';
 export type VideoCodec = 'auto' | 'h264' | 'vp8' | 'copy';
 export type EncoderSpeed = 'fastest' | 'fast' | 'medium' | 'slow';
 
-export interface VideoSettings {
+interface VideoSettings {
   quality: Quality;
   /** The short side's most pixels (720 is "720p"); 0 keeps the original size. */
   resolution: number;
@@ -30,7 +30,7 @@ export interface VideoSettings {
   stripMetadata: boolean;
 }
 
-export interface AudioSettings {
+interface AudioSettings {
   quality: Quality;
   /** Overrides the quality's bitrate for lossy formats (kbps), when set. */
   bitrate: number | null;
@@ -55,7 +55,7 @@ export interface AnimationSettings {
   secondsPerImage: number;
 }
 
-export interface FramesSettings {
+interface FramesSettings {
   /** Frames taken per second of video; 0 takes every frame. */
   fps: number;
   /** Widest in pixels; 0 keeps the source width. */

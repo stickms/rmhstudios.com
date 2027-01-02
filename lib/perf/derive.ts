@@ -34,7 +34,7 @@ export function toneFor(value: number | null, [warn, danger]: readonly [number, 
   return 'ok';
 }
 
-export interface Kpi {
+interface Kpi {
   value: number | null;
   tone: Tone;
 }
@@ -74,7 +74,7 @@ export interface Kpis {
 }
 
 /** The recent window used for rates and latency: smooths a single noisy minute. */
-export const RECENT_BUCKETS = 5;
+const RECENT_BUCKETS = 5;
 
 const none: Kpi = {
   value: null,

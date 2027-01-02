@@ -71,7 +71,7 @@ const PRESETS: Record<string, PronounSet> = {
  * custom string like "ze/zir/zirs" (1–4 slots: subject/object/possessive/
  * possessivePronoun). Anything unparseable falls back to they/them.
  */
-export function pronounSet(pronouns: Pronouns | string, custom?: string): PronounSet {
+function pronounSet(pronouns: Pronouns | string, custom?: string): PronounSet {
   const raw = (custom ?? '').trim();
   if (raw) {
     const parts = raw
@@ -111,13 +111,13 @@ function atSentenceStart(text: string, idx: number): boolean {
   return /[.!?:"'—–\-(]/.test(text[i]); // after sentence punctuation / open quote
 }
 
-export interface PersonalizeOpts {
+interface PersonalizeOpts {
   name: string;
   pronouns: PronounSet;
 }
 
 /** Replace {mc}/{they}/… tokens with the player's name and pronouns. */
-export function personalize(text: string, opts: PersonalizeOpts): string {
+function personalize(text: string, opts: PersonalizeOpts): string {
   if (!text || text.indexOf('{') === -1) return text;
   const p = opts.pronouns;
   return text.replace(TOKEN_RE, (match, rawKey: string, offset: number) => {

@@ -7,9 +7,9 @@
 import { addDays, dayOf } from '../calendar/tz';
 
 /** A queue item counts as watched once the member was present for this share of its known duration. */
-export const VIDEO_WATCHED_FRACTION = 0.5;
+const VIDEO_WATCHED_FRACTION = 0.5;
 /** When the duration is unknown (a live stream, a bare URL) two minutes of presence count. */
-export const VIDEO_WATCHED_UNKNOWN_SECONDS = 120;
+const VIDEO_WATCHED_UNKNOWN_SECONDS = 120;
 /** Per-day minutes are kept this many days. */
 export const WATCH_DAY_RETENTION_DAYS = 90;
 /** The panel's chart covers this many UTC days, today included. */

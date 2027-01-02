@@ -4,12 +4,12 @@
  */
 import { z } from 'zod';
 
-export const SEARCH_POSTS_LIMIT_MAX = 50;
-export const SEARCH_POSTS_LIMIT_DEFAULT = 20;
-export const SEARCH_PEOPLE_LIMIT_MAX = 25;
-export const SEARCH_PEOPLE_LIMIT_DEFAULT = 10;
-export const SEARCH_POSTS_Q_MAX = 200;
-export const SEARCH_PEOPLE_Q_MAX = 100;
+const SEARCH_POSTS_LIMIT_MAX = 50;
+const SEARCH_POSTS_LIMIT_DEFAULT = 20;
+const SEARCH_PEOPLE_LIMIT_MAX = 25;
+const SEARCH_PEOPLE_LIMIT_DEFAULT = 10;
+const SEARCH_POSTS_Q_MAX = 200;
+const SEARCH_PEOPLE_Q_MAX = 100;
 
 /** An empty parameter reads as absent, as the other v1 list routes treat `?cursor=`. */
 const blankAsAbsent = (v: unknown) => (v === '' || v === null ? undefined : v);

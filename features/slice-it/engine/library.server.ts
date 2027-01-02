@@ -33,7 +33,7 @@ export interface Shelf {
  */
 const SHELF_TTL_MS = 10 * 60 * 1000;
 
-export function invalidateShelves(): void {
+function invalidateShelves(): void {
   void invalidateCachedPrefix('slice-it:shelf:');
 }
 
@@ -130,7 +130,7 @@ export interface ChartReviewAgg {
  * "5.0 ★" makes the number worthless everywhere it appears — including in
  * `L2`'s shelves, which read it.
  */
-export const MIN_REVIEWS_FOR_AGG = 3;
+const MIN_REVIEWS_FOR_AGG = 3;
 
 export async function chartReviews(
   chartId: string,
@@ -193,7 +193,7 @@ export async function hasClearedChart(chartId: string, userId: string): Promise<
 
 /* ─── L6 — the uploader dashboard ────────────────────────────────────────── */
 
-export interface UploaderDay {
+interface UploaderDay {
   day: string;
   plays: number;
   avgAccuracy: number;

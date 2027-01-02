@@ -31,7 +31,7 @@ import { LAYOUT_ID_PREFIX, mapKey } from '@/lib/rmhtype/layouts';
 /* Fingers                                                                    */
 /* -------------------------------------------------------------------------- */
 
-export const FINGERS = [
+const FINGERS = [
   'left-pinky',
   'left-ring',
   'left-middle',
@@ -70,12 +70,12 @@ const SHIFTED_SYMBOL: Record<string, string> = {
 };
 
 /** The physical key a character is struck on: `A` is the `a` key, `?` the `/` key. */
-export function baseKeyOf(char: string): string {
+function baseKeyOf(char: string): string {
   return SHIFTED_SYMBOL[char] ?? char.toLowerCase();
 }
 
 /** Whether the character needs Shift held down. */
-export function needsShift(char: string): boolean {
+function needsShift(char: string): boolean {
   if (char in SHIFTED_SYMBOL) return true;
   return char.length === 1 && char !== char.toLowerCase();
 }
@@ -118,7 +118,7 @@ export const KEYBOARD_LAYOUT: readonly string[] = ['1234567890-', 'qwertyuiop', 
 /* Curriculum                                                                 */
 /* -------------------------------------------------------------------------- */
 
-export interface LessonTargets {
+interface LessonTargets {
   /** Words per minute for one, two and three stars. Ascending. */
   wpm: readonly [number, number, number];
   /** The accuracy (percent) below which a run earns no stars at all. */
@@ -427,10 +427,7 @@ export interface RecordedRun {
 }
 
 /** A lesson counts as done once it has earned a star. */
-export function isLessonDone(
-  progress: ReadonlyMap<string, Pick<LessonProgressRow, 'stars'>>,
-  lessonId: string,
-): boolean {
+function isLessonDone(progress: ReadonlyMap<string, Pick<LessonProgressRow, 'stars'>>, lessonId: string): boolean {
   return (progress.get(lessonId)?.stars ?? 0) >= 1;
 }
 

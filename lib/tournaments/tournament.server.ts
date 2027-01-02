@@ -822,37 +822,6 @@ export async function cancelTournament(
   });
 }
 
-/** Attach a hub session ref to a match (for the authoritative report to find). */
-export async function linkTournamentMatchSession(
-  opts: { tournamentId: string; matchId: string; userId: string; gameSessionRef: string },
-  client: DbHandle = db,
-): Promise<void> {
-  const match = await client.tournamentMatch.findUnique({ where: { id: opts.matchId } });
-  if (!match || match.tournamentId !== opts.tournamentId) {
-    throw new TournamentError('Match not found', 'NOT_FOUND', 404);
-  }
-  const entrants = await client.tournamentEntrant.findMany({
-    where: { id: { in: [match.entrantAId, match.entrantBId].filter(Boolean) as string[] } },
-    select: { userId: true },
-  });
-  if (!entrants.some((e) => e.userId === opts.userId)) {
-    throw new TournamentError('Not your match', 'FORBIDDEN', 403);
-  }
-  // Only a playable match of a live tournament can go LIVE; never revive a
-  // COMPLETE match (or one whose tournament was cancelled).
-  const linked = await client.tournamentMatch.updateMany({
-    where: {
-      id: opts.matchId,
-      state: { in: ['READY', 'LIVE'] },
-      tournament: { status: 'LIVE' },
-    },
-    data: { gameSessionRef: opts.gameSessionRef, state: 'LIVE' },
-  });
-  if (linked.count === 0) {
-    throw new TournamentError('Match is not ready', 'NOT_READY', 409);
-  }
-}
-
 // ─── Reads / serialization ───────────────────────────────────────────────
 
 export interface SerializedTournament {

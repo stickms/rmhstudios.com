@@ -47,10 +47,10 @@ export function decodedToAudioLike(decoded: { sampleRate: number; channelData: F
  * Halving the rate halves the STFT cost, and the cost is the reason a
  * 15-minute upload is feasible at all.
  */
-export const ANALYSIS_SAMPLE_RATE = 22050;
+const ANALYSIS_SAMPLE_RATE = 22050;
 
 /** Fold every channel down to one, averaging. */
-export function toMono(audio: AudioLike): Float32Array {
+function toMono(audio: AudioLike): Float32Array {
   const channels = Math.max(1, audio.numberOfChannels);
   const first = audio.getChannelData(0);
   if (channels === 1) return first;
@@ -87,7 +87,7 @@ export function toMono(audio: AudioLike): Float32Array {
  * filter, on the other hand, folds hi-hat energy straight down onto the snare
  * band and does move onsets.
  */
-export function resampleMono(input: Float32Array, fromRate: number, toRate: number): Float32Array {
+function resampleMono(input: Float32Array, fromRate: number, toRate: number): Float32Array {
   if (fromRate <= toRate || !Number.isFinite(fromRate) || fromRate <= 0) return input;
 
   const ratio = fromRate / toRate;

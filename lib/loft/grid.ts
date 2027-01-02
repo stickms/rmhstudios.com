@@ -46,7 +46,7 @@ export interface LoftStation {
   crown: number;
 }
 
-export interface CageTiers {
+interface CageTiers {
   /** The four cardinal length-lines: the body's own equator and prime meridian. */
   major: Uint32Array;
   /** The station rings. */

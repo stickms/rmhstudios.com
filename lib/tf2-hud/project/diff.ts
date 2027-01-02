@@ -4,7 +4,7 @@
  * fall back to a single replace hunk instead of risking a long stall.
  */
 
-export type DiffKind = 'eq' | 'add' | 'del';
+type DiffKind = 'eq' | 'add' | 'del';
 
 export interface DiffLine {
   kind: DiffKind;

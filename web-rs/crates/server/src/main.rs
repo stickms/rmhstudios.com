@@ -14,6 +14,7 @@ mod asks;
 mod bridge;
 mod cards;
 mod client;
+mod critical;
 mod document;
 mod late;
 mod pictures;

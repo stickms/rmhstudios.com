@@ -8,17 +8,17 @@ import { z } from 'zod';
 export const READING_DOC_KINDS = ['library', 'blog', 'news'] as const;
 export type ReadingDocKind = (typeof READING_DOC_KINDS)[number];
 
-export const HIGHLIGHT_EXACT_MAX = 2000;
+const HIGHLIGHT_EXACT_MAX = 2000;
 export const HIGHLIGHT_NOTE_MAX = 2000;
 /** Ceiling per member per document, so one account cannot spam a document. */
 export const MAX_HIGHLIGHTS_PER_DOC = 300;
 
-export const docRefSchema = z.object({
+const docRefSchema = z.object({
   kind: z.enum(READING_DOC_KINDS),
   key: z.string().min(1).max(200),
 });
 
-export const passageRefSchema = z.object({
+const passageRefSchema = z.object({
   passage: z.string().regex(/^[0-9a-f]{8,24}$/),
   sample: z.string().min(1).max(400),
   start: z.number().int().min(0).max(5_000_000),

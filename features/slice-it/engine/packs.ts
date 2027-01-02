@@ -22,14 +22,14 @@ import { z } from 'zod';
  * creates for you, its curator is by definition the uploader, and letting the
  * builder mint one by hand would produce "albums" that no upload backs.
  */
-export const PACK_KINDS = ['pack', 'course', 'album'] as const;
+const PACK_KINDS = ['pack', 'course', 'album'] as const;
 export type PackKind = (typeof PACK_KINDS)[number];
 
 /** The kinds the pack builder offers. See above for why `album` is missing. */
 export const AUTHORABLE_PACK_KINDS = ['pack', 'course'] as const;
 
 export const PACK_TITLE_MAX = 120;
-export const PACK_DESCRIPTION_MAX = 2000;
+const PACK_DESCRIPTION_MAX = 2000;
 
 /**
  * How many songs one pack may hold.
@@ -59,37 +59,6 @@ export function nextPosition(lastPosition: number | null | undefined): number {
   return Math.floor(lastPosition / POSITION_STEP) * POSITION_STEP + POSITION_STEP;
 }
 
-/**
- * The position that places an item between two neighbours.
- *
- * Returns `null` when the gap has been used up — adjacent integers have nothing
- * between them — which is the caller's signal to renormalise the pack first.
- * That is the one operation that rewrites more than one row, and it happens
- * only when the sparse gaps have actually been exhausted, which takes
- * `log2(10) ≈ 3` insertions at the same point rather than every insertion.
- *
- * `before == null` means "at the very front", `after == null` means "at the
- * very end".
- */
-export function positionBetween(before: number | null | undefined, after: number | null | undefined): number | null {
-  if (before == null && after == null) return POSITION_STEP;
-  if (before == null) return Math.floor((after as number) - POSITION_STEP);
-  if (after == null) return nextPosition(before);
-  if (after - before < 2) return null;
-  return Math.floor((before + after) / 2);
-}
-
-/** `[a, b, c]` -> `[10, 20, 30]`. The renormalisation `positionBetween` asks for. */
-export function resequence<T>(items: readonly T[]): {
-  item: T;
-  position: number;
-}[] {
-  return items.map((item, index) => ({
-    item,
-    position: (index + 1) * POSITION_STEP,
-  }));
-}
-
 /* ─── Wire schemas ───────────────────────────────────────────────────────── */
 
 export const PackCreateZ = z.object({
@@ -105,7 +74,6 @@ export const PackCreateZ = z.object({
    */
   songIds: z.array(z.string().min(1).max(64)).max(PACK_ITEM_MAX).optional(),
 });
-export type PackCreate = z.infer<typeof PackCreateZ>;
 
 export const PackUpdateZ = z
   .object({
@@ -116,7 +84,6 @@ export const PackUpdateZ = z
   .refine((v) => Object.keys(v).length > 0, {
     message: 'Nothing to update.',
   });
-export type PackUpdate = z.infer<typeof PackUpdateZ>;
 
 /**
  * Adding, removing and reordering, on one schema.
@@ -136,7 +103,6 @@ export const PackItemsZ = z
   .refine((v) => Boolean(v.add?.length || v.remove?.length || v.order?.length), {
     message: 'Nothing to change.',
   });
-export type PackItemsPatch = z.infer<typeof PackItemsZ>;
 
 export const PackListQueryZ = z.object({
   /** `mine` includes unpublished drafts; the default browse cannot. */

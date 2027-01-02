@@ -9,7 +9,7 @@
  * translated labels from the component, so this module holds no strings.
  */
 
-export type SpeechBlockKind = 'text' | 'code' | 'image';
+type SpeechBlockKind = 'text' | 'code' | 'image';
 
 /** One block of the page, in document order. `E` is whatever the caller highlights. */
 export interface SpeechBlock<E> {

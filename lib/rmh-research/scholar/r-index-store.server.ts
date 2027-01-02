@@ -19,13 +19,13 @@ import type { RegisterEntry, RegisterPage, RIndexErrorCode, RIndexState } from '
 import { fieldById } from './fields';
 
 /** A finished measurement is served for this long before a request measures again. */
-export const FRESH_DAYS = 30;
+const FRESH_DAYS = 30;
 /** A queued or running row untouched for this long is taken as abandoned (a worker restart) and restarted. */
 const STALE_RUN_MS = 15 * 60 * 1000;
 /** Progress is written at most this often while a run is going. */
 const PROGRESS_EVERY_MS = 1500;
 /** New measurements started across the whole site in a day; past it a request is told to come back tomorrow. */
-export const DAILY_STARTS = 100;
+const DAILY_STARTS = 100;
 /** How long the job queue lets one run go before it expires it (`r-index-jobs.server.ts`). */
 export const RUN_EXPIRE_MS = 60 * 60 * 1000;
 /** A run that waits for the OpenAlex day starts this long after the reset, plus a spread of up to `WAIT_SPREAD_MS`. */

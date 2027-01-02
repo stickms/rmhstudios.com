@@ -8,7 +8,7 @@
  * reach for when reading a register or a packet dump.
  */
 
-export const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
+const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
 
 export type BaseParseResult =
   { ok: true; value: bigint } | { ok: false; reason: 'empty' | 'bad-base' | 'bad-digit'; digit?: string };

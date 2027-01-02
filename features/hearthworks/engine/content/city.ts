@@ -88,9 +88,6 @@ export const ZONES: Record<ZoneId, ZoneDef> = {
   },
 };
 
-export const isZoneId = (v: unknown): v is ZoneId =>
-  typeof v === 'string' && (ZONE_IDS as readonly string[]).includes(v);
-
 /* ── Utilities ────────────────────────────────────────────────────────────────────────────────────────────── */
 
 export const UTILITY_IDS = ['well', 'windmill', 'pump', 'waterwheel'] as const;
@@ -279,9 +276,6 @@ export const CITY_EVENTS: Record<CityEventId, CityEventDef> = {
   },
 };
 
-export const isCityEventId = (v: unknown): v is CityEventId =>
-  typeof v === 'string' && (CITY_EVENT_IDS as readonly string[]).includes(v);
-
 /** The town is only big enough to be noticed (and to have anything to lose) from this many residents. */
 export const EVENT_MIN_POPULATION = 20;
 /** No event before this town day, so the first minutes are the player's own. */
@@ -310,7 +304,7 @@ export const SPROUT_DEMAND_FLOOR = 0.12;
 /* ── Milestones ───────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** What a milestone can measure; `cityMetrics()` in world/city.ts produces each one. */
-export const METRIC_IDS = [
+const METRIC_IDS = [
   'population',
   'powerCover',
   'waterCover',
@@ -467,4 +461,3 @@ export const MILESTONES: readonly MilestoneDef[] = [
 ];
 
 export const MILESTONE_IDS = MILESTONES.map((m) => m.id);
-export const isMilestoneId = (v: unknown): v is string => typeof v === 'string' && MILESTONE_IDS.includes(v);

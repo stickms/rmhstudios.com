@@ -15,9 +15,9 @@ import { PASSAGE_CODE_MAX } from './passage-search';
 
 export { PASSAGE_CODE_MAX, parsePassageSearch } from './passage-search';
 
-export const PASSAGE_VERSION = 'v1.';
-export const PASSAGE_EXACT_MAX = 300;
-export const PASSAGE_CONTEXT_MAX = 32;
+const PASSAGE_VERSION = 'v1.';
+const PASSAGE_EXACT_MAX = 300;
+const PASSAGE_CONTEXT_MAX = 32;
 /** A library unit is "p12" (PDF page) or "c3" (EPUB chapter); an article's unit is ''. */
 const UNIT_RE = /^(?:[pc]\d{1,6})?$/;
 /** A marked span longer than this is not taken from a truncated link's `end`. */

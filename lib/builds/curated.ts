@@ -12,7 +12,7 @@
 import { games, apps } from '@/lib/catalog';
 import type { System } from '@/lib/catalog/types';
 
-export type CuratedKind = 'game' | 'app';
+type CuratedKind = 'game' | 'app';
 
 export type CuratedBuild = {
   /** Stable id, also used as the detail-page slug (/builds/$slug). */

@@ -197,7 +197,7 @@ export interface MenuInput {
 }
 
 /** A team button's 3D door (`CTFTeamButton`): it opens for the pointer, unless the team cannot be joined. */
-export interface MenuDoor {
+interface MenuDoor {
   button: string;
   /** The model panel's name. */
   model: string;

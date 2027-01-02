@@ -9,7 +9,7 @@ import { db } from '@/lib/db.server';
 import { HEAT_MAX, unlockedHeat } from '@features/altair/engine/data/heat';
 
 /** The highest tier among this account's verified victories, or null when it has none. */
-export async function highestClearedHeat(userId: string): Promise<number | null> {
+async function highestClearedHeat(userId: string): Promise<number | null> {
   // One aggregate in SQL: a long history of victories must not hide an older, higher clear.
   const rows = await db.$queryRaw<{ max: number | null }[]>`
     SELECT MAX(CASE WHEN loadout->>'heat' ~ '^[0-9]+$' THEN (loadout->>'heat')::int ELSE 0 END) AS max

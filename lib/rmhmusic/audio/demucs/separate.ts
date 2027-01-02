@@ -62,7 +62,7 @@ export function prepareSegment(left: Float32Array, right: Float32Array) {
 }
 
 /** One stem of one segment: the waveform branch plus the inverse STFT of the spectrogram branch. */
-export function stemOfSegment(freq: Float32Array, time: Float32Array, stem: number): Stereo {
+function stemOfSegment(freq: Float32Array, time: Float32Array, stem: number): Stereo {
   const out: Float32Array[] = [];
   for (let c = 0; c < 2; c++) {
     const paddedFrames = FRAMES + 4;
@@ -98,7 +98,7 @@ export function segmentStarts(total: number): number[] {
 }
 
 /** Samples at each segment's edges that are never used: the spectrogram path cannot rebuild them. */
-export const EDGE = 2048;
+const EDGE = 2048;
 
 function widen(x: Float32Array): Float32Array {
   if (x.length > EDGE) return reflectPad(x, EDGE, EDGE);

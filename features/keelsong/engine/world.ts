@@ -61,7 +61,7 @@ export const PADS: readonly { x: number; z: number; yaw: number }[] = [
   { x: -4, z: 36, yaw: -0.2 },
 ];
 export const RAKE_PAD = { x: 34, z: 34 };
-export const SPAWN = { x: 6, z: 10 };
+const SPAWN = { x: 6, z: 10 };
 
 export class World {
   time = 0;
@@ -702,5 +702,5 @@ export const BREACH_SPAN = 58;
 
 /** Position in the day, 0 to 1. 0.25 is sunrise and 0.75 sunset. */
 export const dayPhase = (t: number): number => (DAY_START + t / DAY_LENGTH) % 1;
-export const sunHeight = (t: number): number => Math.sin((dayPhase(t) - 0.25) * Math.PI * 2);
+const sunHeight = (t: number): number => Math.sin((dayPhase(t) - 0.25) * Math.PI * 2);
 export const daylightAt = (t: number): number => Math.min(1, Math.max(0, sunHeight(t) * 2 + 0.35));

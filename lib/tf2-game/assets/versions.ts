@@ -25,7 +25,7 @@ export type GameId = (typeof GAME_IDS)[number];
  * Half-Life 2 and Portal, CS:GO's Panorama movie, fonts and icons).
  */
 export const GAME_ASSET_KINDS = ['maps', 'mdl', 'tex', 'snd', 'particles', 'ui', 'menu'] as const;
-export type GameAssetKind = (typeof GAME_ASSET_KINDS)[number];
+type GameAssetKind = (typeof GAME_ASSET_KINDS)[number];
 
 export const gameRoot = (game: GameId): string => `${game}-game/`;
 

@@ -7,9 +7,9 @@
 // Ids are save data and never change; names and text are the cast's.
 // =============================================================================
 
-export type EnemyTier = 1 | 2 | 3 | 4 | 5 | 6;
+type EnemyTier = 1 | 2 | 3 | 4 | 5 | 6;
 
-export type AIBehavior =
+type AIBehavior =
   | 'direct_chase'
   | 'sinusoidal'
   | 'melee_lunger'

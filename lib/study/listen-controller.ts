@@ -36,7 +36,7 @@ export interface ListenController {
 }
 
 /** `spoken` and `sound` started something; `picture` and `none` did not (the session waits for the member). */
-export type SideOutcome = 'spoken' | 'sound' | 'picture' | 'none';
+type SideOutcome = 'spoken' | 'sound' | 'picture' | 'none';
 
 export function createListenController(deps: ListenDeps): ListenController {
   let silence: (() => void) | null = null;

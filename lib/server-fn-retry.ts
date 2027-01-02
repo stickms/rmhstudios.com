@@ -18,7 +18,7 @@
  * than 8 KB of Cloudflare HTML.
  */
 
-export const SERVER_FN_RETRY_DELAY_MS = 350;
+const SERVER_FN_RETRY_DELAY_MS = 350;
 
 const GATEWAY_STATUSES = new Set([502, 503, 504, 520, 521, 522, 523, 524]);
 
@@ -30,7 +30,7 @@ export function isServerFnGet(input: RequestInfo | URL, init?: RequestInit): boo
   return url.includes('/_serverFn/');
 }
 
-export function isGatewayStatus(status: number): boolean {
+function isGatewayStatus(status: number): boolean {
   return GATEWAY_STATUSES.has(status);
 }
 

@@ -12,7 +12,7 @@
 // ============================================================
 
 /** Samples per second of the baked curve: 3x the usual 30 fps clip rate keeps even a fast punch round. */
-export const SMOOTH_RATE = 90;
+const SMOOTH_RATE = 90;
 const MIN_SEGMENT_SAMPLES = 3;
 
 export interface BakedTrack {

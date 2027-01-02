@@ -105,7 +105,7 @@ export async function answerElectionQuestion(
 }
 
 /** Test seam. */
-export function __resetElectionAiCache() {
+function __resetElectionAiCache() {
   cache.clear();
   inflight.clear();
 }

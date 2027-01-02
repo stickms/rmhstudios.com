@@ -19,13 +19,9 @@ export const TOMBSTONE_SCOPE: Record<TombstoneKind, 'read:reading' | 'read:study
   bookmark: 'read:bookmarks',
 };
 
-export function isTombstoneKind(value: string): value is TombstoneKind {
-  return (TOMBSTONE_KINDS as readonly string[]).includes(value);
-}
-
 /** Tombstones are kept this long; a `since` older than this needs a full resync. */
-export const TOMBSTONE_RETENTION_DAYS = 90;
-export const TOMBSTONE_RETENTION_MS = TOMBSTONE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+const TOMBSTONE_RETENTION_DAYS = 90;
+const TOMBSTONE_RETENTION_MS = TOMBSTONE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 export const TOMBSTONE_PAGE_MAX = 500;
 export const TOMBSTONE_PAGE_DEFAULT = 100;
 /** Rows the nightly prune deletes per statement. */

@@ -80,7 +80,7 @@ export type SubmitScoreResult =
  * "generate one" rather than as an error — a bad nickname should not cost
  * somebody their score.
  */
-export function sanitizeUsername(raw: unknown): string | null {
+function sanitizeUsername(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const clean = raw
     .trim()

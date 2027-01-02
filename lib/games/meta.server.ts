@@ -330,7 +330,7 @@ export async function createGuide(
   return guide.id;
 }
 
-export const MAX_REVISIONS = 50;
+const MAX_REVISIONS = 50;
 
 export async function updateGuide(
   authorId: string,

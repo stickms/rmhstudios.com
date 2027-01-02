@@ -30,8 +30,8 @@ export interface Sentence {
   category: string;
 }
 
-export const HK_MIN_SENTENCE_LENGTH = 20;
-export const HK_MAX_SENTENCE_LENGTH = 60;
+const HK_MIN_SENTENCE_LENGTH = 20;
+const HK_MAX_SENTENCE_LENGTH = 60;
 
 /** Lowercase letters and single spaces only, 20 to 60 characters, no space at either end. */
 export function isValidSentenceText(text: string): boolean {
@@ -160,7 +160,7 @@ export function teamMultiplier(completed: boolean, elapsedMs: number, limitMs: n
   return elapsedMs <= limitMs * HK_OUTSTANDING_SHARE ? HK_OUTSTANDING_MULTIPLIER : HK_GOOD_MULTIPLIER;
 }
 
-export interface PlayerPresses {
+interface PlayerPresses {
   userId: string;
   /** Presses that advanced the cursor. */
   correct: number;

@@ -18,7 +18,7 @@ export interface BestRow {
 const DAY_MS = 86_400_000;
 
 /** Oldest first, without touching the caller's array. */
-export function oldestFirst<
+function oldestFirst<
   T extends {
     at: string;
   },

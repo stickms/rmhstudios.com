@@ -32,7 +32,7 @@
  * §A3). Do not populate it aspirationally.
  */
 
-export type GameGenre =
+type GameGenre =
   | 'action'
   | 'arcade'
   | 'card'
@@ -68,7 +68,7 @@ export type InputMethod = 'keyboard' | 'mouse' | 'touch' | 'gamepad' | 'gyro';
  * both sets, and is the source used here); `local-only` is `localStorage` and
  * dies with the browser profile; `none` is a game with no progress to keep.
  */
-export type SaveScope = 'shared-table' | 'own-table' | 'local-only' | 'none';
+type SaveScope = 'shared-table' | 'own-table' | 'local-only' | 'none';
 
 /**
  * Accessibility features a game actually implements. Deliberately sparse — see

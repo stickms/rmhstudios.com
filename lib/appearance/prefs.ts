@@ -12,14 +12,7 @@
  * `/api/preferences/appearance` ever receives.
  */
 
-export const FONT_SCALES = [875, 1000, 1125, 1250] as const;
-export type FontScale = (typeof FONT_SCALES)[number];
-export const DEFAULT_FONT_SCALE = 1000;
-
 export const DENSITIES = ['cozy', 'compact'] as const;
-export type Density = (typeof DENSITIES)[number];
-
-export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 // ── Colour-vision deficiency modes ──────────────────────────────────────────
 // The accessibility suite already covers contrast, motion, transparency,

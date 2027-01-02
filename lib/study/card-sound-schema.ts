@@ -15,7 +15,7 @@ import {
  * A sound as a card is saved with it. The transcript may arrive empty or blank so the server can answer for it
  * itself (the form never sends one); its length and the address's shape are checked here and again on save.
  */
-export const cardSoundInput = z.object({
+const cardSoundInput = z.object({
   url: z.string().trim().min(1).max(CARD_SOUND_URL_MAX),
   transcript: z.string().max(CARD_SOUND_TEXT_MAX * 2),
   durationMs: z.number().int().min(1).max(CARD_SOUND_MAX_MS),

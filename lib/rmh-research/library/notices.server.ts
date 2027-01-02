@@ -32,7 +32,7 @@ function chunks<T>(list: readonly T[], size: number): T[][] {
 }
 
 /** Reads the DOIs from Crossref: absent from the map when they could not be asked. Exported for the tests. */
-export async function readNotices(dois: readonly string[], readAt: string): Promise<Map<string, NoticesResponse>> {
+async function readNotices(dois: readonly string[], readAt: string): Promise<Map<string, NoticesResponse>> {
   const out = new Map<string, NoticesResponse>();
   let calls = 0;
   const single = dois.filter((d) => d.includes(','));

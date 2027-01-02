@@ -12,7 +12,7 @@ import type { Server } from 'socket.io';
 import { recordCounter, setGauge, snapshotProcess, startProcessMetrics } from './process-metrics';
 
 /** `rmhtype:join` -> `rmhtype`. Anything unrecognisable is `_unknown`. */
-export function eventPrefix(event: unknown): string {
+function eventPrefix(event: unknown): string {
   if (typeof event !== 'string' || event.length > 64) return '_unknown';
   const i = event.indexOf(':');
   const prefix = i === -1 ? event : event.slice(0, i);

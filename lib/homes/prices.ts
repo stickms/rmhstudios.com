@@ -8,11 +8,11 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** A drop is a new price below the old one by at least this many percent. */
-export const MIN_DROP_PERCENT = 1;
+const MIN_DROP_PERCENT = 1;
 /** "Reduced" and the browse filter look back this many days. */
-export const REDUCED_WINDOW_DAYS = 30;
+const REDUCED_WINDOW_DAYS = 30;
 /** A member hears about a drop on one listing at most once in this many days. */
-export const NOTICE_INTERVAL_DAYS = 7;
+const NOTICE_INTERVAL_DAYS = 7;
 /** Rows the history shows. */
 export const HISTORY_LIMIT = 20;
 /** Favouriters told about one drop, at most. */

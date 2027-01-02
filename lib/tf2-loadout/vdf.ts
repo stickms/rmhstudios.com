@@ -8,12 +8,12 @@
  * compared exactly — callers lower-case where the game is case-insensitive.
  */
 
-export type VdfValue = string | VdfObject;
+type VdfValue = string | VdfObject;
 export interface VdfObject {
   [key: string]: VdfValue;
 }
 
-export class VdfError extends Error {
+class VdfError extends Error {
   constructor(message: string, offset: number) {
     super(`${message} (at offset ${offset})`);
     this.name = 'VdfError';

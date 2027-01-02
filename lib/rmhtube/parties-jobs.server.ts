@@ -7,7 +7,7 @@ import type { PgBoss } from 'pg-boss';
 import { runPartyReminders } from '@/lib/rmhtube/parties.server';
 
 export const PARTY_REMINDERS_QUEUE = 'rmhtube.party-reminders';
-export const PARTY_REMINDERS_CRON = '*/5 * * * *';
+const PARTY_REMINDERS_CRON = '*/5 * * * *';
 
 export async function registerPartyRemindersCron(boss: PgBoss): Promise<void> {
   // exclusive: at most one sweep queued or active at a time, however many workers run. The per-member

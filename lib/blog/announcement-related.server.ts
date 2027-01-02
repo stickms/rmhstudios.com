@@ -21,7 +21,7 @@ import { ANNOUNCEMENT_RELATED_LIMIT } from '@/lib/blog/announcement-related.cont
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Pure: whether `content` links to the log `slug` (and not to a longer slug that starts with it). */
-export function linksToLog(content: string, slug: string): boolean {
+function linksToLog(content: string, slug: string): boolean {
   const escaped = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`/blog/${escaped}(?![A-Za-z0-9_-])`, 'i').test(content);
 }

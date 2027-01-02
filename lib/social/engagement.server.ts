@@ -184,7 +184,7 @@ export async function togglePostLike(userId: string, postId: string): Promise<Li
 
 // ─── Comments ──────────────────────────────────────────────────────────────
 
-export type CommentWithUser = Awaited<ReturnType<typeof createCommentRow>>;
+type CommentWithUser = Awaited<ReturnType<typeof createCommentRow>>;
 
 function createCommentRow(data: {
   content: string;

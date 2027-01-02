@@ -3,7 +3,7 @@
  * Rank 5 items along a hidden scale. How precisely can you order them?
  */
 
-import { createSeededRng, getDateSeed, seededPick } from "./seed";
+import { createSeededRng, getDateSeed } from "./seed";
 
 export interface SpectrumItem {
   name: string;
@@ -1883,10 +1883,7 @@ export function generateSpectrumPuzzle(date: Date): SpectrumPuzzle {
   };
 }
 
-export function scoreSpectrumItem(
-  playerRank: number,
-  trueRank: number,
-): number {
+function scoreSpectrumItem(playerRank: number, trueRank: number): number {
   const diff = Math.abs(playerRank - trueRank);
   if (diff === 0) return 2;
   if (diff === 1) return 1;

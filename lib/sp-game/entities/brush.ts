@@ -18,13 +18,13 @@ import type { DamageInfo } from '../../tf2-game/sim/damage';
 import { brushVertices } from '../physics/brush-hulls';
 import { PHYS_GROUP, type PhysBody } from '../physics/physics-world';
 import { DMG_CRUSH } from '../constants';
-import { registerSp, SpEntity, USE_TOGGLE } from './base';
+import { registerSp, SpEntity } from './base';
 import { PathCorner, PathTrack } from './logic';
 
 // ─── Base ───────────────────────────────────────────────────────────────────
 
 /** A brush entity with an optional physics stand-in. */
-export class SpBrush extends SpEntity {
+class SpBrush extends SpEntity {
   phys: PhysBody | null = null;
   /** Solid to physics props (and the player through the map collision). */
   brushSolid = true;
@@ -193,7 +193,7 @@ export class FuncBrush extends SpBrush {
 }
 
 /** func_clip_vphysics: blocks physics objects only. */
-export class FuncClipVPhysics extends SpBrush {
+class FuncClipVPhysics extends SpBrush {
   override spawn(): void {
     super.spawn();
     this.sp.setBrushSolid(this, false);
@@ -219,7 +219,7 @@ const TS_GOING_UP = 2;
 const TS_GOING_DOWN = 3;
 
 /** SDK: CBaseDoor (func_door), linear. */
-export class FuncDoor extends SpBrush {
+class FuncDoor extends SpBrush {
   readonly pos1 = vec3();
   readonly pos2 = vec3();
   readonly ang1 = vec3();
@@ -419,7 +419,7 @@ export class FuncDoor extends SpBrush {
 }
 
 /** SDK: CRotDoor (func_door_rotating): rotates `distance` degrees about its origin. */
-export class FuncDoorRotating extends FuncDoor {
+class FuncDoorRotating extends FuncDoor {
   protected override setupPositions(): void {
     copy(this.pos1, this.origin);
     copy(this.pos2, this.origin);
@@ -447,7 +447,7 @@ export class FuncDoorRotating extends FuncDoor {
 // ─── Buttons ────────────────────────────────────────────────────────────────
 
 /** SDK: CBaseButton (func_button). */
-export class FuncButton extends FuncDoor {
+class FuncButton extends FuncDoor {
   override spawn(): void {
     super.spawn();
     this.locked = (this.spawnflags & 2048) !== 0;
@@ -560,7 +560,7 @@ export class FuncButton extends FuncDoor {
 // ─── func_rotating ──────────────────────────────────────────────────────────
 
 /** SDK: CFuncRotating — spins about an axis (spawnflags 1 start on, 2 reverse, 4 X, 8 Y). */
-export class FuncRotating extends SpBrush {
+class FuncRotating extends SpBrush {
   speed = 0;
   maxSpeed = 100;
   readonly axis = vec3(0, 0, 1);
@@ -826,7 +826,7 @@ export class FuncTrackTrain extends SpBrush {
 }
 
 /** SDK: CFuncTrain — moves between path_corners (stopping `wait` at each). */
-export class FuncTrain extends SpBrush {
+class FuncTrain extends SpBrush {
   speed = 100;
   target: PathCorner | null = null;
   moving = false;
@@ -895,7 +895,7 @@ export class FuncTrain extends SpBrush {
 // ─── Breakables and physboxes ───────────────────────────────────────────────
 
 /** SDK: CBreakable (func_breakable): breaks at zero health or on Break. */
-export class FuncBreakable extends SpBrush {
+class FuncBreakable extends SpBrush {
   override spawn(): void {
     super.spawn();
     if (this.health > 0 && !(this.spawnflags & 1)) this.takeDamage = DAMAGE_YES;
@@ -934,7 +934,7 @@ export class FuncBreakable extends SpBrush {
 }
 
 /** SDK: CPhysBox (func_physbox): a brush that is a physics object. */
-export class FuncPhysbox extends SpBrush {
+class FuncPhysbox extends SpBrush {
   preventPickup = false;
 
   override spawn(): void {
@@ -982,7 +982,7 @@ export class FuncPhysbox extends SpBrush {
 // ─── Ladders ────────────────────────────────────────────────────────────────
 
 /** func_useableladder: +use near it climbs between its two points (point0 bottom, point1 top). */
-export class FuncUseableLadder extends SpEntity {
+class FuncUseableLadder extends SpEntity {
   readonly bottom = vec3();
   readonly top = vec3();
   disabled = false;
@@ -1060,4 +1060,4 @@ registerSp(FuncPhysbox, 'func_physbox');
 registerSp(FuncUseableLadder, 'func_useableladder');
 registerSp(SpEntity, 'func_ladderendpoint', 'info_ladder', 'info_ladder_dismount');
 
-export { dot, USE_TOGGLE };
+export { dot };

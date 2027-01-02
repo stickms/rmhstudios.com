@@ -49,8 +49,8 @@ import { playVmActivity } from './vm-anim';
 /** viewmodel_fov default. */
 export const VIEWMODEL_FOV = 54;
 /** cl_bobcycle / cl_bobup (CHEAT, so constant). */
-export const CL_BOBCYCLE = 0.8;
-export const CL_BOBUP = 0.5;
+const CL_BOBCYCLE = 0.8;
+const CL_BOBUP = 0.5;
 
 /** BobState_t + CalcViewModelBobHelper (tf_weaponbase.cpp), pure. */
 export class BobState {

@@ -444,4 +444,4 @@ export class ModelLibrary implements ModelProvider {
   }
 }
 
-export const normalizeModelPath = (p: string): string => p.toLowerCase().replace(/\\/g, '/').replace(/^\/+/, '');
+const normalizeModelPath = (p: string): string => p.toLowerCase().replace(/\\/g, '/').replace(/^\/+/, '');

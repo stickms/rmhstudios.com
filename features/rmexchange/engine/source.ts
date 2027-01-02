@@ -56,8 +56,6 @@ export interface ExchangeSource {
   onConnection?(cb: (up: boolean) => void): () => void;
 }
 
-export { INDEX_SYMBOL } from './instruments';
-
 /**
  * The real exchange, unless `VITE_RMEXCHANGE_SOURCE=mock` (dev without rmx-server running) or under Vitest,
  * where the mock keeps tests hermetic. Its stream is delivered once per frame (`frame-batch.ts`).

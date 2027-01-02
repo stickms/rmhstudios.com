@@ -53,7 +53,7 @@ export const SIZE_LEGEND: {
   },
 ];
 
-export function sizeEmoji(size: number, bySolver = false): string {
+function sizeEmoji(size: number, bySolver = false): string {
   if (bySolver) return SOLVER_EMOJI;
   return SIZE_EMOJI[size] ?? HUGE_EMOJI;
 }

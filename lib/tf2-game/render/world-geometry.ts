@@ -212,7 +212,7 @@ export function clustersVisible(row: Uint8Array, clusters: ArrayLike<number>): b
 // --- chunk building ----------------------------------------------------------------
 
 /** SURF_* flags that are never drawn as world geometry. */
-export const SURF_SKIP_MASK = 0x2 | 0x4 | 0x40 | 0x80 | 0x100 | 0x200; // SKY2D, SKY, TRIGGER, NODRAW, HINT, SKIP
+const SURF_SKIP_MASK = 0x2 | 0x4 | 0x40 | 0x80 | 0x100 | 0x200; // SKY2D, SKY, TRIGGER, NODRAW, HINT, SKIP
 
 export interface ChunkData {
   /** Normalised material name (manifest key). */

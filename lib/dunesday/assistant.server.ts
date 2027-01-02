@@ -27,7 +27,7 @@ function hm(minutes: number): string {
   return h ? `${h}h ${m}m` : `${m}m`;
 }
 
-export function buildContext(input: DunesdayAsk): string {
+function buildContext(input: DunesdayAsk): string {
   const { plan } = input;
   const watched = new Set(plan.watched);
   const included = new Set(plan.included);

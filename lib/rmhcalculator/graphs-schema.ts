@@ -7,9 +7,9 @@ import { graphResultSchema, type GraphResult } from '@/lib/rmhcalculator/types';
 
 /** At most this many saved graphs per member, checked under a lock (`createGraph`). */
 export const CALC_GRAPH_LIMIT = 50;
-export const CALC_GRAPH_TITLE_MAX = 80;
-export const CALC_GRAPH_FUNCTIONS_MAX = 4;
-export const CALC_GRAPH_FUNCTION_MAX = 200;
+const CALC_GRAPH_TITLE_MAX = 80;
+const CALC_GRAPH_FUNCTIONS_MAX = 4;
+const CALC_GRAPH_FUNCTION_MAX = 200;
 /** A result is at most 4 series of 400 points; the routes refuse a body over this many bytes. */
 export const CALC_GRAPH_MAX_BODY_BYTES = 64 * 1024;
 

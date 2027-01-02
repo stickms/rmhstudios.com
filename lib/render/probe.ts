@@ -30,7 +30,7 @@ const SERVER_PROBE: GpuProbe = { gpuTier: 1, renderer: '', backend: 'webgl2' };
  * governor corrects mistakes either way. Ordering matters — software renderers
  * are checked first, then discrete/high-end, then mid, then integrated.
  */
-export function gpuTierFromRendererString(s: string): GpuTier {
+function gpuTierFromRendererString(s: string): GpuTier {
     const g = s.toLowerCase();
     if (!g) return 1;
     // Software rasterisers — never try to run effects on these.

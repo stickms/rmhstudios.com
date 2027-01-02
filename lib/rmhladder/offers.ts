@@ -19,13 +19,13 @@ export const MAX_OFFERS_PER_MEMBER = 50;
 /** Kept revisions per offer; the oldest fall off. */
 export const MAX_REVISIONS = 20;
 /** The full-time year the posting-pay normaliser also uses (`lib/rmhladder/pay.ts`). */
-export const WEEKS_PER_YEAR = 52;
+const WEEKS_PER_YEAR = 52;
 
 export const PAY_PERIODS = ['year', 'month', 'hour'] as const;
 export type OfferPayPeriod = (typeof PAY_PERIODS)[number];
 export const REMOTE_POLICIES = ['onsite', 'hybrid', 'remote'] as const;
 export type OfferRemote = (typeof REMOTE_POLICIES)[number];
-export const OFFER_STATES = ['open', 'accepted', 'declined'] as const;
+const OFFER_STATES = ['open', 'accepted', 'declined'] as const;
 export type OfferState = (typeof OFFER_STATES)[number];
 
 /** ISO 4217 active codes (a static list: validated server-side without a runtime lookup). */
@@ -186,7 +186,6 @@ export const CURRENCY_CODES = [
   'ZMW',
   'ZWL',
 ] as const;
-export type CurrencyCode = (typeof CURRENCY_CODES)[number];
 
 /** The fields whose change is a revision (notes, location, dates and the like are not). */
 export const AMOUNT_FIELDS = [
@@ -424,7 +423,7 @@ function snapshotValue(value: unknown): string | number | null {
 }
 
 /** The amount fields of a stored or incoming offer, normalised for comparison. */
-export function amountSnapshot(offer: Record<AmountField, unknown>): AmountSnapshot {
+function amountSnapshot(offer: Record<AmountField, unknown>): AmountSnapshot {
   return {
     currency: String(offer.currency),
     basePay: String(offer.basePay),
@@ -490,7 +489,7 @@ export function dayKey(date: Date): string {
   return dayString(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
 }
 
-export const OFFER_CSV_COLUMNS = [
+const OFFER_CSV_COLUMNS = [
   'company',
   'role',
   'state',

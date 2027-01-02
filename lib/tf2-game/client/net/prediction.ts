@@ -41,11 +41,11 @@ import { decodeItems, wornAttributesOf } from '../../sim/items/loadout';
 import type { GameWorld } from '../../sim/world';
 
 /** cl_smoothtime. */
-export const PREDICTION_SMOOTH_TIME = 0.1;
+const PREDICTION_SMOOTH_TIME = 0.1;
 /** Errors beyond this snap instead of blending (cl_pred_error_verify-like; a teleport). */
-export const PREDICTION_SNAP_DISTANCE = 64;
+const PREDICTION_SNAP_DISTANCE = 64;
 /** Commands kept for replay (≥ 1 s at 66 Hz). */
-export const PREDICTION_HISTORY = 128;
+const PREDICTION_HISTORY = 128;
 
 export interface PredictedSound {
   type: 'sound';

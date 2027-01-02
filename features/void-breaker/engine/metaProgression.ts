@@ -39,10 +39,6 @@ export const META_NODES: MetaNodeDef[] = [
 const NODE_BY_ID = new Map(META_NODES.map(n => [n.id, n]));
 export const META_STORAGE_KEY = 'vb-meta';
 
-export function getNodeDef(id: MetaNodeId): MetaNodeDef | undefined {
-  return NODE_BY_ID.get(id);
-}
-
 export function emptyMeta(): MetaState {
   return { cores: 0, levels: {} };
 }
@@ -126,7 +122,7 @@ export function unlockWeapon(state: MetaState, id: WeaponId): MetaState {
  * away silently. `coresEarned` is the honest high-water mark. See
  * `lib/game-saves/conflict.ts`.
  */
-export function coresSpent(state: MetaState): number {
+function coresSpent(state: MetaState): number {
   let spent = 0;
   for (const def of META_NODES) {
     const level = nodeLevel(state, def.id);
@@ -185,11 +181,3 @@ export function loadMeta(): MetaState {
   }
 }
 
-export function saveMeta(state: MetaState): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(META_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    /* storage full / unavailable — non-fatal */
-  }
-}

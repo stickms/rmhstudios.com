@@ -26,7 +26,7 @@ import {
   type decisionBody,
 } from '@/lib/api/v1/moderation-schema';
 
-export type ModerationFailure = {
+type ModerationFailure = {
   code:
     | 'not_found'
     | 'not_moderator'

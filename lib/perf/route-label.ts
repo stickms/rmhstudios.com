@@ -61,7 +61,7 @@ const HEX_LONG = /^[0-9a-f]{12,}$/i;
 const CUID_LIKE = /^[A-Za-z0-9]{20,}$/;
 
 /** True when one path segment is an identifier rather than a route word. */
-export function isIdSegment(segment: string): boolean {
+function isIdSegment(segment: string): boolean {
   return (
     DIGITS.test(segment) ||
     UUID.test(segment) ||

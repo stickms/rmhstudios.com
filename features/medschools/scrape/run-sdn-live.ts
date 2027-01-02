@@ -34,7 +34,7 @@ import { processThread, type ThreadDeps } from './sdn/process-thread';
 import type { PromptSink } from './sdn/secondaries';
 import type { Logger, MedDb, MedSdnThreadRow } from './types';
 
-export interface SdnForumEntry {
+interface SdnForumEntry {
   node: number;
   slug: string;
   degree: string;

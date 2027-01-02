@@ -5,7 +5,7 @@
  * hexes as custom properties on `.rp-p-res`; every pair below is a text colour on the flat field (or the darkest
  * point of the toned paper scan) it sits on, and `__tests__/reservations.max.test.tsx` holds each to 4.5:1.
  */
-export const RV = {
+const RV = {
   scarlet: '#ff1f45',
   purple: '#2c0a8c',
   gold: '#ffc21a',

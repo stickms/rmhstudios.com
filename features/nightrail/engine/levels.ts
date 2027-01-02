@@ -848,6 +848,3 @@ export const LEVELS: Record<LevelId, LevelConfig> = {
 /** Play order, which is also unlock order. */
 export const LEVEL_ORDER: LevelId[] = [1, 2, 3, 4, 5];
 
-export function getLevel(id: LevelId): LevelConfig {
-  return LEVELS[id];
-}

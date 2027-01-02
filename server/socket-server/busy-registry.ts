@@ -76,6 +76,6 @@ export function getBusy(userId: string): BusyClaim | null {
 }
 
 /** Test seam: how many users are currently claimed. */
-export function __busyCount(): number {
+function __busyCount(): number {
   return busy.size;
 }

@@ -13,7 +13,7 @@
 
 import { createRealtimeClient, type RealtimeClient } from '@/lib/shared/realtime/client';
 
-export type VelumEvent =
+type VelumEvent =
     | 'velum:lobbyCreated'
     | 'velum:joined'
     | 'velum:lobbyState'
@@ -22,37 +22,6 @@ export type VelumEvent =
     | 'velum:playerLeft'
     | 'velum:chat'
     | 'velum:error';
-
-export interface VelumLobbyPlayer {
-    id: string;
-    name: string;
-    ready: boolean;
-    isHost: boolean;
-    colorIndex: number;
-}
-
-export interface VelumLobbyState {
-    roomId: string;
-    status: 'WAITING' | 'PLAYING';
-    hostId: string;
-    players: VelumLobbyPlayer[];
-}
-
-export interface VelumRemoteState {
-    id: string;
-    name: string;
-    colorIndex: number;
-    x: number; y: number; z: number; ry: number;
-    speed: number; drifting: boolean;
-}
-
-export interface VelumChatMessage {
-    id: string;
-    name: string;
-    colorIndex: number;
-    text: string;
-    ts: number;
-}
 
 type Listener = (data: any) => void;
 

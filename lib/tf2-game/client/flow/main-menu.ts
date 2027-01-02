@@ -31,9 +31,9 @@ import { POPUP_FILE, popupFile, type PopupItem } from './popup';
 import { shapeCondition, type MenuLook } from './holiday';
 
 const ui = (name: string) => `resource/ui/${name}.res`;
-export const FRIEND_FILE = ui('steamfriendpanel');
-export const ADS_FILE = ui('econ/cyclingadcontainer');
-export const AD_FILE = ui('econ/itemaddefault');
+const FRIEND_FILE = ui('steamfriendpanel');
+const ADS_FILE = ui('econ/cyclingadcontainer');
+const AD_FILE = ui('econ/itemaddefault');
 /** The `button_kv` buttons, in a file of their own (never read from disk). */
 const ENTRIES_FILE = ui('_rmh_mainmenu_entries');
 /** The menu a press opens (vgui `Menu`), likewise. */
@@ -226,7 +226,7 @@ export function menuAds(source: SceneSource): Ad[] {
 
 const tokensByWords = new WeakMap<ReadonlyMap<string, string>, Map<string, string>>();
 /** An item of the schema by its English name: its words in the player's language, and what its ad says. */
-export function itemWords(source: SceneSource, item: string): { name: string; ad: string } {
+function itemWords(source: SceneSource, item: string): { name: string; ad: string } {
   const { strings } = source;
   const stem = item.replace(/[^\p{L}\p{N}]/gu, '');
   let token = [`tf_${stem}`, `tf_tool_${stem}`, `tf_${stem.replace(/^MapToken/, 'maptoken_')}`]

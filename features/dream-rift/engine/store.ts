@@ -15,9 +15,9 @@ import { loadBindings, saveBindings, type Bindings } from './keybinds';
 import { PLAYER_IDS } from './render/sprites';
 
 export type ConnectionState = 'idle' | 'connecting' | 'connected' | 'error';
-export type GameMode = 'single' | 'multi';
+type GameMode = 'single' | 'multi';
 
-export interface DialogueView {
+interface DialogueView {
   speakerSide: 'left' | 'right';
   speakerName: string;
   speakerChar: PlayerId | null; // null → boss portrait

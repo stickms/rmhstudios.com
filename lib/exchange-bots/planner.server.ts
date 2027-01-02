@@ -39,7 +39,7 @@ import type {
 import type { RunnerLog } from './runner.server';
 
 /** The trader personas minted on top of the pool share, in order. */
-export const TRADER_PERSONAS: readonly { theme: string; trading: string }[] = [
+const TRADER_PERSONAS: readonly { theme: string; trading: string }[] = [
   {
     theme: 'day trading on fintwit, posting every entry and exit with rocket emojis',
     trading:
@@ -77,7 +77,7 @@ export interface PlannerDeps {
 }
 
 /** Most strategy calls in one planner tick, so a fresh roster is designed over a few ticks, not in one burst. */
-export const DESIGNS_PER_TICK = 5;
+const DESIGNS_PER_TICK = 5;
 
 /** Who trades, at which tier, who rests liquidity, who posts. Pure. */
 export function planRoster(s: TraderSettings, pool: string[], personaIds: string[]): RosterEntry[] {

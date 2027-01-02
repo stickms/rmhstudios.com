@@ -7,9 +7,9 @@
  */
 import { z } from 'zod';
 
-export const CHUNK_SIZE = 60;
+const CHUNK_SIZE = 60;
 /** Vehicle top speed (m/s); a leg cannot be driven faster than this. */
-export const MAX_SPEED = 55;
+const MAX_SPEED = 55;
 /** Arrival radius slack on each end of the leg, metres. */
 const ARRIVE_SLACK = 20;
 const WORLD_LIMIT = 60_000;
@@ -22,7 +22,7 @@ const chunkCoord = z
   .max(WORLD_LIMIT)
   .refine((v) => v % CHUNK_SIZE === 0);
 
-export const routeSchema = z.object({
+const routeSchema = z.object({
   pickupX: chunkCoord,
   pickupZ: chunkCoord,
   dropX: chunkCoord,

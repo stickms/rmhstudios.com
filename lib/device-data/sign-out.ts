@@ -17,7 +17,7 @@ import { CLEAR_ON_SIGN_OUT_KEY } from './registry';
 export type UnsentChoice = 'keep' | 'delete' | 'cancel';
 
 /** Asks the member what to do with work that exists only on this device. */
-export type ChooseUnsent = (counts: UnsentCounts) => Promise<UnsentChoice>;
+type ChooseUnsent = (counts: UnsentCounts) => Promise<UnsentChoice>;
 
 export type SignOutOutcome = 'signed-out' | 'cancelled';
 

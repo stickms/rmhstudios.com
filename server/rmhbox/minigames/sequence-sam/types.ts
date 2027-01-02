@@ -2,7 +2,7 @@
  * RMHbox — Sequence Sam Minigame Types
  */
 
-export type SSPhase = 'SHOW' | 'RECALL' | 'RESULT';
+type SSPhase = 'SHOW' | 'RECALL' | 'RESULT';
 
 /** One player's result for one round, sent when the round ends and kept for history. */
 export interface SSPlayerRoundResult {

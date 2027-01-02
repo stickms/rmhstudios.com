@@ -56,8 +56,6 @@ export const impersonationReportSchema = z
     path: ['impersonatedHandle'],
   });
 
-export type ImpersonationReportInput = z.infer<typeof impersonationReportSchema>;
-
 export interface ImpersonationDetails {
   impersonatedUserId: string;
   impersonatedHandle: string | null;

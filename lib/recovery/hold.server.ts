@@ -38,7 +38,7 @@ import {
   recoveredAtOn,
 } from '@/lib/economy/recovery-hold-core';
 
-export { RECOVERY_COMPLETED_ACTION, RECOVERY_HOLD_MS };
+export { RECOVERY_HOLD_MS };
 
 export interface RecoveryHold {
   active: boolean;

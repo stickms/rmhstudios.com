@@ -16,7 +16,7 @@ import { songBestApi, songBestsApi, type SongBest } from './songs.contract';
 
 export type { SongBest };
 
-export interface SongSaveResult {
+interface SongSaveResult {
   outcome: SongSaveOutcome;
   /** The best now kept for this song and mode (only when saved). */
   bestScore?: number;

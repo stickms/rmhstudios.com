@@ -145,16 +145,3 @@ export function preloadAllSprites(
     }
   });
 }
-
-/** Check if all cached sheets have loaded. */
-export function allSpritesLoaded(): boolean {
-  for (const sheet of cache.values()) {
-    if (!sheet.loaded) return false;
-  }
-  return true;
-}
-
-/** Clear the entire cache (useful for hot-reload). */
-export function clearSpriteCache(): void {
-  cache.clear();
-}

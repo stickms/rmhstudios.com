@@ -42,7 +42,7 @@ export interface SearchInput {
   field?: number | undefined;
 }
 
-export const PER_PAGE = 20;
+const PER_PAGE = 20;
 
 /** A work page's record cut back to a list row. */
 function summaryOf(work: Work): WorkSummary {

@@ -32,7 +32,7 @@ export const NO_STORE = { 'Cache-Control': 'private, no-store' } as const;
 const PUBLIC_CHART_STATUSES = ['public', 'ranked'];
 
 /** Best rows listed for a player. */
-export const BEST_LIMIT = 20;
+const BEST_LIMIT = 20;
 
 export const songMetaSelect = {
   id: true,
@@ -86,7 +86,7 @@ export function toSongV1(row: SongMetaRow): SliceSongV1 {
   };
 }
 
-export interface SliceChartV1 {
+interface SliceChartV1 {
   id: string;
   difficulty: string;
   noteCount: number;
@@ -146,7 +146,7 @@ export async function getChartDetail(songId: string): Promise<SliceChartDetailV1
   };
 }
 
-export interface SlicePlayerBestV1 {
+interface SlicePlayerBestV1 {
   songId: string;
   title: string;
   artist: string;
@@ -242,7 +242,7 @@ export async function getPlayer(handle: string, viewerId: string): Promise<Slice
   };
 }
 
-export interface SliceRunV1 {
+interface SliceRunV1 {
   /** The run's id, as a string (it is a 64-bit integer). */
   id: string;
   songId: string;

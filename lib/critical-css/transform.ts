@@ -67,14 +67,24 @@ export function hasCachedCss(cookieHeader: string | null | undefined, version: s
   return false;
 }
 
-/** The script that sets the cookie once every deferred sheet has loaded. Contains no user input. */
+/**
+ * The script that sets the cookie once every deferred sheet has loaded. Contains no user input.
+ *
+ * A page drawn by Rust carries only the rules it can use (`web-rs/crates/server/src/critical.rs`) and marks such a link
+ * `data-rmh-part`. Once no sheet is on its way, each whole sheet that came takes the place of its part, all at once, so
+ * the page is restyled one time.
+ */
 export function cookieScript(version: string): string {
   // `version` is a content hash from a file name ([A-Za-z0-9_-]), but is still passed through JSON.stringify.
   const v = JSON.stringify(version);
   return (
-    `(function(){var l=document.querySelectorAll('link[data-rmh-defer]');var n=l.length;if(!n)return;` +
-    `function d(){if(--n===0){try{document.cookie='${CSS_COOKIE}='+${v}+';max-age=31536000;path=/;samesite=lax'}catch(e){}}}` +
-    `for(var i=0;i<l.length;i++){var s=l[i];if(s.sheet){d()}else{s.addEventListener('load',d)}}})();`
+    `(function(){var l=document.querySelectorAll('link[data-rmh-defer]');var n=l.length,k=true;if(!n)return;` +
+    // Chromium gives a sheet that failed to load an empty one.
+    `function g(s){try{return s.sheet.cssRules.length}catch(e){return 0}}` +
+    `function d(){if(--n)return;for(var i=0;i<l.length;i++){var s=l[i],p=s.previousSibling;` +
+    `if(!g(s))k=false;else if(s.hasAttribute('data-rmh-part')){s.removeAttribute('data-rmh-part');s.removeAttribute('data-rmh-defer');s.media='all';p.remove()}}` +
+    `if(k)try{document.cookie='${CSS_COOKIE}='+${v}+';max-age=31536000;path=/;samesite=lax'}catch(e){}}` +
+    `for(var i=0;i<l.length;i++){var s=l[i];if(s.sheet){d()}else{s.addEventListener('load',d);s.addEventListener('error',d)}}})();`
   );
 }
 

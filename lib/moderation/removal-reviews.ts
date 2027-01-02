@@ -54,8 +54,8 @@ export function isReversibleRemovalType(type: string): type is ReversibleRemoval
 }
 
 /** A removal can be contested this soon after it happened. */
-export const REMOVAL_REVIEW_WINDOW_DAYS = 14;
-export const REMOVAL_REVIEW_WINDOW_MS = REMOVAL_REVIEW_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+const REMOVAL_REVIEW_WINDOW_DAYS = 14;
+const REMOVAL_REVIEW_WINDOW_MS = REMOVAL_REVIEW_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
 /** The longest note a member may add to a request. */
 export const REMOVAL_REVIEW_NOTE_MAX = 500;

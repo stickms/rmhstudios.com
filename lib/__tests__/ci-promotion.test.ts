@@ -7,7 +7,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -66,6 +66,56 @@ type Workflow = {
   jobs: Record<string, Job>;
 };
 const workflow = (file: string) => YAML.parse(read(file)) as Workflow;
+
+/**
+ * A stand-in for the CI runner: a step's own script runs in a temporary directory, with `commands` (bash bodies) first
+ * on PATH. Each call to one is recorded as "<name> <arguments>" before its body runs. `node` prints nothing unless
+ * given a body, and `sleep` returns at once.
+ */
+function runner(commands: Record<string, string>) {
+  const dir = mkdtempSync(resolve(tmpdir(), 'rmh-runner-'));
+  mkdirSync(resolve(dir, 'bin'));
+  const file = (name: string) => resolve(dir, name);
+  const contents = (name: string) => (existsSync(file(name)) ? readFileSync(file(name), 'utf8') : '');
+  const add = (name: string, text: string) => {
+    mkdirSync(posix.dirname(file(name)), { recursive: true });
+    writeFileSync(file(name), text);
+  };
+  for (const [name, body] of Object.entries({ node: '', sleep: '', ...commands }))
+    writeFileSync(
+      resolve(dir, 'bin', name),
+      `#!/bin/bash\n[ ${name} = sleep ] || printf '%s\\n' "${name} $*" >> "${dir}/calls"\n${body}\n`,
+      { mode: 0o755 },
+    );
+  const run = (script: string, env: Record<string, string> = {}) => {
+    for (const name of ['calls', 'output', 'summary']) writeFileSync(file(name), '');
+    const result = spawnSync('/bin/bash', ['-c', script], {
+      cwd: dir,
+      env: {
+        PATH: `${dir}/bin:/usr/bin:/bin`,
+        RUNNER_TEMP: dir,
+        GITHUB_OUTPUT: file('output'),
+        GITHUB_STEP_SUMMARY: file('summary'),
+        IMAGE_WEB: 'ghcr.io/o/app',
+        IMAGE_FULL: 'ghcr.io/o/app-full',
+        IMAGE_EXCHANGE: 'ghcr.io/o/exchange',
+        ...env,
+      },
+      encoding: 'utf8',
+    });
+    return {
+      status: result.status,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      calls: contents('calls').split('\n').filter(Boolean),
+      output: contents('output').split('\n').filter(Boolean),
+      summary: contents('summary'),
+    };
+  };
+  return { file, contents, add, run };
+}
+/** Keeps the login where docker does, in $DOCKER_CONFIG, and reads the token from stdin. */
+const FAKE_LOGIN = 'if [ "$1" = login ]; then cat > "$DOCKER_CONFIG/config.json"; exit 0; fi';
 
 const sha = 'a'.repeat(40);
 const tree = 'b'.repeat(40);
@@ -1003,35 +1053,91 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const collect = buildStep('Wait for the BuildKit builder');
     expect(steps.indexOf(start)).toBe(0);
     expect(start.if).toBeUndefined();
-    expect(start.run).toContain('install -d -m 700 "$DOCKER_CONFIG"');
-    expect(start.run).toMatch(
-      /nohup bash -c 'docker buildx create --name candidate --driver docker-container --use --bootstrap/,
-    );
     expect(steps.filter((s) => s.uses?.startsWith('docker/setup-buildx-action@'))).toEqual([]);
-    expect(start.run).toContain('echo "$!" > "$RUNNER_TEMP/buildx.pid"');
-    // Collected before the seed's wait and the login, with a foreground create only once the background one has
-    // ended without success: never a deadline, after which both would race for the same builder container.
+    // Collected before the seed's wait and the login.
     expect(collect.if).toBe("steps.classify.outputs.candidate == 'true'");
-    expect(collect.run).toContain('kill -0 "$pid"');
-    expect(collect.run).not.toMatch(/\bseq 1 \d+/);
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('seed-wait')));
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('Log in to GHCR')));
-    expect(collect.run).toContain('[ "$(cat "$RUNNER_TEMP/buildx.status" 2>/dev/null)" != 0 ]');
-    expect(collect.run).toContain('docker buildx create --name candidate --driver docker-container --use --bootstrap');
+  });
+
+  describe('the BuildKit builder, started and collected', () => {
     // No entitlement beyond the defaults: the Dockerfiles need neither network.host nor security.insecure.
-    expect(`${start.run}${collect.run}`).not.toContain('allow-insecure-entitlement');
+    const create = 'docker buildx create --name candidate --driver docker-container --use --bootstrap';
+    const inspect = 'docker buildx inspect candidate';
+    /** Both steps on one runner; `boot` is what `docker buildx create` does. */
+    function boot(body: string, sleep = '', between = '') {
+      const host = runner({ docker: `if [ "$2" = create ]; then echo booting\n${body}\nfi`, sleep });
+      const env = { DOCKER_CONFIG: host.file('docker-config') };
+      const start = buildStep('Make a private Docker config and start the BuildKit builder').run!;
+      const collect = buildStep('Wait for the BuildKit builder').run!;
+      return { host, ...host.run(`(${start}\n) && ${between || ':'} && (${collect}\n)`, env) };
+    }
+
+    it('creates it once, with a Docker config only the runner’s user can read', () => {
+      const { host, status, stdout, calls } = boot('exit 0');
+      expect(status).toBe(0);
+      expect(calls).toEqual([create, inspect]);
+      expect(stdout).toContain('booting');
+      expect(statSync(host.file('docker-config')).mode & 0o777).toBe(0o700);
+    });
+
+    // A deadline would have both creates race for the same builder container.
+    it('waits for a slow start however long it takes, without creating a second one', () => {
+      const { status, calls } = boot(
+        'for _ in {1..500}; do [ "$(cat "$RUNNER_TEMP/polls" 2>/dev/null | wc -l)" -lt 400 ] || exit 0; /bin/sleep 0.02; done; exit 1',
+        'echo >> "$RUNNER_TEMP/polls"',
+      );
+      expect(status).toBe(0);
+      expect(calls).toEqual([create, inspect]);
+    });
+
+    it('creates it in the foreground once the background start has failed', () => {
+      const { status, stdout, calls } = boot(
+        '[ -e "$RUNNER_TEMP/failed" ] || { touch "$RUNNER_TEMP/failed"; exit 1; }',
+      );
+      expect(status).toBe(0);
+      expect(stdout).toContain('::warning::The BuildKit builder did not start in the background');
+      expect(calls).toEqual([create, 'docker buildx rm --force candidate', create, inspect]);
+    });
+
+    it('creates it in the foreground when the background start was lost', () => {
+      const lost =
+        'until [ -s "$RUNNER_TEMP/buildx.status" ]; do /bin/sleep 0.02; done && rm "$RUNNER_TEMP/buildx.status" "$RUNNER_TEMP/buildx.pid"';
+      const { status, calls } = boot('exit 0', '', lost);
+      expect(status).toBe(0);
+      expect(calls.slice(1)).toEqual(['docker buildx rm --force candidate', create, inspect]);
+    });
+
+    it('fails when neither start works', () => {
+      const { status, calls } = boot('exit 1');
+      expect(status).not.toBe(0);
+      expect(calls).not.toContain(inspect);
+    });
   });
 
   it('fetches the catalogs in the background and waits for them before anything reads locales/', () => {
     const steps = build.steps!;
     const start = buildStep('Start pulling translation catalogs');
     const collect = buildStep('Wait for the translation catalogs');
-    expect(start.run).toContain('bash scripts/i18n-pull.sh');
     expect(steps.indexOf(buildStep('Fetch the base commit'))).toBeLessThan(steps.indexOf(start));
     expect(steps.indexOf(start)).toBeLessThan(steps.indexOf(buildStep('seed-wait')));
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('reuse')));
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('images')));
-    expect(collect.run).toContain('[ "$status" = 0 ] ||');
+  });
+
+  it.each([
+    [0, 0],
+    [3, 1],
+  ])('ends the catalogs’ wait with their log when the pull exits %i: exit %i', (pull, status) => {
+    const host = runner({});
+    host.add('scripts/i18n-pull.sh', `/bin/sleep 0.2; echo "pulled some"; exit ${pull}\n`);
+    const start = buildStep('Start pulling translation catalogs').run!;
+    const collect = buildStep('Wait for the translation catalogs').run!;
+    // The steps' own second between two looks: 300 of them pass at once with the runner's stand-in.
+    const result = host.run(`(${start}\n) && PATH=/usr/bin:/bin && (${collect}\n)`);
+    expect(result.status).toBe(status);
+    expect(result.stdout).toContain('pulled some');
+    if (pull) expect(result.stdout).toContain(`::error::scripts/i18n-pull.sh: ${pull}`);
   });
 
   /** The paths .dockerignore drops (root *.md but README.md, testing/, deploy/, ...) need not be checked out to build. */
@@ -1138,17 +1244,74 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       // The reuse decision computes the config hash the bake would, from the same variables.
       expect(reuse.env?.[name], `reuse ${name}`).toBe(deployBuild.env![name]);
     }
-    expect(bake.run).toContain('STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)');
-    expect(bake.run).toContain('io.rmh.catalogs-commit');
     expect(bake.env?.CANDIDATE_TAG).toBe('candidate-${{ steps.classify.outputs.tree }}');
-    // main's own build records the catalogs commit the same way, so the images it builds can be reused by a pull
-    // request on top of it (scripts/ci/reuse-base-images.mjs needs the annotation on the base commit's images).
-    for (const target of ['web', 'full']) {
-      const set = `--set "${target}.annotations=manifest:io.rmh.catalogs-commit=\${catalogs}"`;
-      expect(bake.run, target).toContain(set);
-      expect(deployBuild.run, target).toContain(set);
-    }
-    expect(deployBuild.run).toContain('catalogs=$(cat locales/.catalogs-commit)');
+  });
+
+  /** An `images` step against a docker that bakes `digests`, and the command line of its bake of the images. */
+  function bakeImages(run: string, env: Record<string, string>, digests: Record<string, string>, failures = 0) {
+    const metadata = Object.fromEntries(
+      Object.entries(digests).map(([name, d]) => [name, { 'containerimage.digest': d }]),
+    );
+    const host = runner({
+      docker: [
+        '[[ "$*" == *" --metadata-file "* ]] || exit 0',
+        `if [ "$(grep -c -- --metadata-file "$RUNNER_TEMP/calls")" -le ${failures} ]; then exit 1; fi`,
+        'echo "versions $STATIC_ASSET_VERSIONS"',
+        `echo '${JSON.stringify(metadata)}' > "$RUNNER_TEMP/images.json"`,
+      ].join('\n'),
+      node: 'case "$*" in scripts/static-asset-versions.mjs) echo assets-1 ;; *"pr-catalogs.mjs content") echo content-1 ;; esac',
+    });
+    host.add('locales/.catalogs-commit', catalogs);
+    const result = host.run(run, env);
+    return { ...result, bakes: result.calls.filter((call) => call.includes(' --metadata-file ')) };
+  }
+  const digests = { web: digest('1'), full: digest('2'), exchange: digest('3') };
+  const pushed = { PUSH: 'true', REUSE: 'false', PR_PREBUILT_TREE: tree, CANDIDATE_TAG: `candidate-${tree}` };
+
+  // main's own build records the catalogs commit the same way, so the images it builds can be reused by a pull
+  // request on top of it (scripts/ci/reuse-base-images.mjs needs the annotation on the base commit's images).
+  it.each([
+    ['candidate-image.yml', 'build'],
+    ['deploy.yml', 'build'],
+  ])('bakes the catalogs and asset versions into %s’s images and hands over what it pushed', (file, job) => {
+    const run = workflow(`.github/workflows/${file}`).jobs[job]!.steps!.find((s) => s.id === 'images')!.run!;
+    const { status, stdout, output, bakes } = bakeImages(run, pushed, digests);
+    expect(status).toBe(0);
+    expect(bakes).toHaveLength(1);
+    for (const part of [
+      '--push',
+      `--set web.annotations=manifest:io.rmh.catalogs-commit=${catalogs}`,
+      `--set full.annotations=manifest:io.rmh.catalogs-commit=${catalogs}`,
+      '--set web.annotations=manifest:io.rmh.catalogs-content=content-1',
+      `--set web.contexts.rust-builder=docker-image://ghcr.io/o/app:prebuild-${tree}-rust-builder`,
+    ])
+      expect(bakes[0]).toContain(` ${part} `);
+    expect(stdout).toContain('versions assets-1');
+    expect(output).toEqual([`web=${digest('1')}`, `full=${digest('2')}`, `exchange=${digest('3')}`]);
+  });
+
+  it('loads a fork’s images instead of pushing them, and names no digest', () => {
+    const { status, output, bakes } = bakeImages(buildStep('images').run!, { ...pushed, PUSH: 'false' }, digests);
+    expect(status).toBe(0);
+    expect(bakes).toHaveLength(1);
+    expect(bakes[0]).toContain(' --load ');
+    expect(bakes[0]).not.toContain('--push');
+    expect(output).toEqual([]);
+  });
+
+  it('bakes once more after a failure, and no third time', () => {
+    const run = buildStep('images').run!;
+    const second = bakeImages(run, pushed, digests, 1);
+    expect([second.status, second.bakes.length]).toEqual([0, 2]);
+    const never = bakeImages(run, pushed, digests, 9);
+    expect([never.status, never.bakes.length, never.output]).toEqual([1, 2, []]);
+  });
+
+  it('fails on a digest bake reported in another form, and hands that one over to nobody', () => {
+    const { status, stdout, output } = bakeImages(buildStep('images').run!, pushed, { ...digests, full: 'sha256:x' });
+    expect(status).toBe(1);
+    expect(stdout).toContain("bake reported 'sha256:x' for full");
+    expect(output.join()).not.toContain('full=');
   });
 
   it('pushes only for a same-repository pull request, and hands over checked digests', () => {
@@ -1156,8 +1319,12 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(classify.env?.SAME_REPO).toBe(
       "${{ github.job == 'build' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}",
     );
-    expect(classify.run).toContain('if [ "$SAME_REPO" = true ]; then echo "push=true"; else echo "push=false"; fi');
-    expect(buildStep('images').run).toContain('[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]');
+    const answer = (SAME_REPO: string, named = tree) =>
+      runner({ git: `[ "$1" != rev-parse ] || echo '${named}'` }).run(classify.run!, { SAME_REPO });
+    expect(answer('true').output).toEqual([`tree=${tree}`, 'push=true']);
+    for (const other of ['false', '', 'True']) expect(answer(other).output, other).toContain('push=false');
+    const bad = answer('true', 'HEAD^{tree}');
+    expect([bad.status, bad.output]).toEqual([1, []]);
     expect(build.outputs).toEqual({
       candidate: '${{ steps.classify.outputs.candidate }}',
       push: '${{ steps.classify.outputs.push }}',
@@ -1182,12 +1349,6 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       REUSE: '${{ steps.reuse.outputs.reuse }}',
       REUSE_WEB: '${{ steps.reuse.outputs.web }}',
     });
-    expect(images.run).toContain('if [ "$PUSH" = true ] && [ "$REUSE" = true ]; then');
-    expect(images.run).toContain(
-      'docker buildx imagetools create --prefer-index=false -t "${image}:${CANDIDATE_TAG}" "${image}@${digest}"',
-    );
-    // The reused digests are build's outputs like built ones: test tests them and the statuses name them.
-    expect(images.run).toContain('echo "${name}=${digest}" >> "$GITHUB_OUTPUT"');
   });
 
   it('copies exactly the checked base digests, and builds when the decision is not a yes', () => {
@@ -1228,11 +1389,16 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       `buildx|imagetools|create|--prefer-index=false|-t|ghcr.io/o/app-full:candidate-${tree}|ghcr.io/o/app-full@${digest('2')}|`,
       `buildx|imagetools|create|--prefer-index=false|-t|ghcr.io/o/exchange:candidate-${tree}|ghcr.io/o/exchange@${digest('3')}|`,
     ]);
+    // The reused digests are build's outputs like built ones: test tests them and the statuses name them.
     expect(readFileSync(output, 'utf8')).toBe(`web=${digest('1')}\nfull=${digest('2')}\nexchange=${digest('3')}\n`);
-    // reuse=false (or a fork, whose step never ran): the bake.
-    writeFileSync(resolve(bin, 'calls'), '');
-    exec({ REUSE: 'false', PUSH: 'false' });
-    expect(calls().some((line) => line.startsWith('buildx|bake|'))).toBe(true);
+    // reuse=false (or a fork, whose step never ran, whatever REUSE says): the bake.
+    const builds: Record<string, string>[] = [{ REUSE: 'false' }, { PUSH: 'false' }];
+    for (const no of builds) {
+      writeFileSync(resolve(bin, 'calls'), '');
+      exec(no);
+      expect(calls().some((line) => line.startsWith('buildx|bake|'))).toBe(true);
+      expect(calls().some((line) => line.startsWith('buildx|imagetools|'))).toBe(false);
+    }
   });
 
   it('starts the tests as the Rust is done, beside build’s last steps, in a job that can only read, and waits for the build’s digests', () => {
@@ -1407,17 +1573,40 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       EXCHANGE_REF: '${{ steps.refs.outputs.exchange }}',
       INTEGRATION_SHARD: '${{ inputs.integration-shard }}',
     });
-    expect(steps[at((s) => s.id === 'refs')]!.run).toContain('web="${IMAGE_WEB}@${WEB_DIGEST}"');
+    const refs = (given: Record<string, string>) =>
+      runner({}).run(steps[at((s) => s.id === 'refs')]!.run!, {
+        TREE: tree,
+        WEB_DIGEST: '',
+        FULL_DIGEST: '',
+        EXCHANGE_DIGEST: '',
+        ...given,
+      });
+    const all = { WEB_DIGEST: digest('1'), FULL_DIGEST: digest('2'), EXCHANGE_DIGEST: digest('3') };
+    expect(refs(all).output).toEqual([
+      `git_sha=candidate-${tree}`,
+      `web=ghcr.io/o/app@${digest('1')}`,
+      `full=ghcr.io/o/app-full@${digest('2')}`,
+      `exchange=ghcr.io/o/exchange@${digest('3')}`,
+      'pull=true',
+    ]);
+    // A fork's images were never pushed: they are on this runner, under the candidate tag.
+    expect(refs({}).output).toEqual([
+      `git_sha=candidate-${tree}`,
+      `web=ghcr.io/o/app:candidate-${tree}`,
+      `full=ghcr.io/o/app-full:candidate-${tree}`,
+      `exchange=ghcr.io/o/exchange:candidate-${tree}`,
+      'pull=false',
+    ]);
+    for (const bad of [
+      { ...all, FULL_DIGEST: '' },
+      { ...all, WEB_DIGEST: 'latest' },
+      { ...all, TREE: 'main' },
+    ]) {
+      const result = refs(bad);
+      expect([result.status, result.output]).toEqual([1, []]);
+    }
     // The database the smoke uses is started on the smoke's own port.
     expect(steps.some((s) => s.run?.startsWith('nohup bash scripts/ci/candidate-tests.sh prepare'))).toBe(true);
-    const script = read('scripts/ci/candidate-tests.sh');
-    expect(script).toContain('candidate-smoke.sh');
-    expect(script).toContain('integration-against-image.sh');
-    expect(script).toContain('RMX_INTERNAL_SECRET is required');
-    const integration = read('scripts/ci/integration-against-image.sh');
-    expect(integration).toContain('pnpm test:integration');
-    expect(integration).toContain('--shard="$INTEGRATION_SHARD"');
-    expect(integration).toContain('Each integration shard compares its own quarter');
   });
 
   it('runs the required check without a checkout or repository code, as the only job here that posts statuses', () => {
@@ -1446,8 +1635,33 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(usesSteps(treeTags).filter(Boolean)).toEqual([]);
     expect(runs(treeTags)).not.toContain('${{');
     expect(runs(treeTags)).not.toMatch(DEPENDENCY_CODE);
-    expect(runs(treeTags)).toContain(':tree-${TREE}');
     expect(runs(final)).not.toContain('imagetools');
+  });
+
+  it('tags the three tested digests with the tree, and nothing when one value is not what it should be', () => {
+    const host = runner({ docker: FAKE_LOGIN });
+    const given = {
+      TREE: tree,
+      WEB: digest('1'),
+      FULL: digest('2'),
+      EXCHANGE: digest('3'),
+      GHCR_TOKEN: 'token-1',
+      ACTOR: 'someone',
+    };
+    for (const bad of [{ TREE: 'main' }, { FULL: '' }, { EXCHANGE: `${digest('3')}; rm -rf /` }]) {
+      const refused = host.run(runs(treeTags), { ...given, ...bad });
+      expect([refused.status, refused.calls]).toEqual([1, []]);
+    }
+    const { status, calls } = host.run(runs(treeTags), given);
+    expect(status).toBe(0);
+    expect(calls).toEqual([
+      'docker login ghcr.io -u someone --password-stdin',
+      `docker buildx imagetools create --prefer-index=false -t ghcr.io/o/app:tree-${tree} ghcr.io/o/app@${digest('1')}`,
+      `docker buildx imagetools create --prefer-index=false -t ghcr.io/o/app-full:tree-${tree} ghcr.io/o/app-full@${digest('2')}`,
+      `docker buildx imagetools create --prefer-index=false -t ghcr.io/o/exchange:tree-${tree} ghcr.io/o/exchange@${digest('3')}`,
+    ]);
+    // The login does not outlive the step.
+    expect(existsSync(host.file('tree-tag-docker-config'))).toBe(false);
   });
 
   it('posts one status per image, naming the tree and the tested digest, on the head commit', () => {
@@ -1460,19 +1674,10 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       FULL: '${{ needs.build.outputs.full }}',
       EXCHANGE: '${{ needs.build.outputs.exchange }}',
     });
-    expect(post.run).toContain(
-      '-f state=success -f context="ci/candidate-${name}" -f description="tree ${TREE} ${digest}"',
-    );
     // The run attempt, which promotion uses to keep one attempt's set together.
     expect(post.env?.TARGET_URL).toBe(
       '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}',
     );
-    for (const pattern of [
-      '[[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]',
-      '[[ "$TREE" =~ ^[0-9a-f]{40}$ ]]',
-      '[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]',
-    ])
-      expect(post.run).toContain(pattern);
     expect(Object.values(CANDIDATE_CONTEXTS)).toEqual([
       'ci/candidate-web',
       'ci/candidate-full',
@@ -1500,11 +1705,18 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       HEAD_SHA: head,
       TREE: tree,
     };
-    const run = (digests: Record<string, string>) =>
-      spawnSync('/bin/bash', ['-c', post], { env: { ...env, ...digests }, encoding: 'utf8' }).status;
-    expect(run({ WEB: digest('1'), FULL: 'sha256:x; rm -rf /', EXCHANGE: digest('3') })).toBe(1);
+    const good = { WEB: digest('1'), FULL: digest('2'), EXCHANGE: digest('3') };
+    const run = (given: Record<string, string>) =>
+      spawnSync('/bin/bash', ['-c', post], { env: { ...env, ...good, ...given }, encoding: 'utf8' }).status;
+    const wrong: Record<string, string>[] = [
+      { FULL: 'sha256:x; rm -rf /' },
+      { EXCHANGE: '' },
+      { HEAD_SHA: 'main' },
+      { TREE: `${tree}0` },
+    ];
+    for (const bad of wrong) expect(run(bad), JSON.stringify(bad)).toBe(1);
     expect(calls()).toEqual([]);
-    expect(run({ WEB: digest('1'), FULL: digest('2'), EXCHANGE: digest('3') })).toBe(0);
+    expect(run({})).toBe(0);
     expect(calls()).toEqual(
       (['web', 'full', 'exchange'] as const).map(
         (name, i) =>
@@ -1661,14 +1873,21 @@ describe('no pull_request job that runs dependency code can write packages or st
 
   it('has web-ci vouch for the same tree, only after the verification and only for this repository', () => {
     const web = workflow('.github/workflows/web-ci.yml');
-    expect(web.jobs.changes!.steps!.find((s) => s.id === 'tree')!.run).toContain("git rev-parse 'HEAD^{tree}'");
+    const named = runner({ git: `[ "$*" = 'rev-parse HEAD^{tree}' ] && echo '${tree}'` });
+    expect(named.run(web.jobs.changes!.steps!.find((s) => s.id === 'tree')!.run!).output).toEqual([`tree=${tree}`]);
     const required = web.jobs['required-checks']!;
     const vouch = required.steps!.find((s) => s.name === 'Vouch for the tested tree')!;
     expect(required.steps!.indexOf(vouch)).toBeGreaterThan(0);
     expect(vouch.if).toContain('success()');
     expect(vouch.if).toContain('github.event.pull_request.head.repo.full_name == github.repository');
-    expect(vouch.run).toContain(`context=${STATUS_CONTEXT}`);
-    expect(vouch.run).toContain('description="tree ${TREE}"');
+    const env = { GITHUB_REPOSITORY: 'o/r', HEAD_SHA: head, TREE: tree, TARGET_URL: 'u' };
+    expect(runner({ gh: '' }).run(vouch.run!, env).calls).toEqual([
+      `gh api repos/o/r/statuses/${head} -f state=success -f context=${STATUS_CONTEXT} -f description=tree ${tree} -f target_url=u`,
+    ]);
+    // Without the status main builds the images itself, so a failed post does not fail the required check.
+    const failed = runner({ gh: 'exit 1' }).run(vouch.run!, env);
+    expect(failed.status).toBe(0);
+    expect(failed.stdout).toContain(`::warning::Could not post ${STATUS_CONTEXT}`);
     expect(vouch.env?.HEAD_SHA).toBe('${{ github.event.pull_request.head.sha }}');
   });
 });
@@ -1845,9 +2064,8 @@ describe('main ships promoted images through the same gate', () => {
         .filter((s) => s.if && s.id !== 'discord_out' && s.name !== gateFailed))
         expect(step.if, step.name).not.toMatch(/always\(\)|failure\(\)|cancelled\(\)/);
       expect(steps[at('Export Discord message id')]!.if).toBe('always()');
-      // The decision step fails on a blocked push (the checklist's Images row follows it), and only then reports.
+      // The decision step fails on a blocked push (promotedGate below runs it), and only then this one reports.
       expect(steps[at(gateFailed)]!.if).toBe("failure() && steps.decide.outputs.state == 'fail'");
-      expect(steps[at('decide')]!.run!.trim().split('\n').at(-1)).toBe('[ "$state" = ship ]');
     });
 
     it('triggers the release with the promoted digests', () => {
@@ -1877,16 +2095,60 @@ describe('main ships promoted images through the same gate', () => {
         FULL: '${{ needs.changes.outputs.promoted_full }}',
         EXCHANGE: '${{ needs.changes.outputs.promoted_exchange }}',
       });
-      expect(promote.run).toContain('[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]');
-      expect(promote.run).toContain(
-        'docker buildx imagetools create --prefer-index=false -t "$1:${GIT_SHA}" -t "$1:latest" "$1@$2" && return 0',
-      );
-      expect(promote.run).toContain('for attempt in 1 2 3; do');
-      for (const image of ['WEB', 'FULL', 'EXCHANGE'])
-        expect(promote.run).toContain(`retag "\${IMAGE_${image}}" "\${${image}}"`);
-      expect(promote.run).toContain('trap \'rm -rf "$DOCKER_CONFIG"\' EXIT');
-      expect(promote.run).not.toContain('tree-');
       expect(steps[at('Retain candidate image digests')]!.if).toBe("steps.promote.outcome == 'success'");
+    });
+
+    describe('the retag', () => {
+      const given = {
+        GIT_SHA: sha,
+        TREE: tree,
+        WEB: digest('1'),
+        FULL: digest('2'),
+        EXCHANGE: digest('3'),
+        GHCR_TOKEN: 'token-1',
+        ACTOR: 'someone',
+      };
+      const tag = (image: string, d: string) =>
+        `docker buildx imagetools create --prefer-index=false -t ${image}:${sha} -t ${image}:latest ${image}@${d}`;
+      const login = 'docker login ghcr.io -u someone --password-stdin';
+      /** The step against a registry that refuses the first `refusals` tags. */
+      function retag(refusals: number, env: Record<string, string> = {}) {
+        const host = runner({
+          docker: `${FAKE_LOGIN}\n[ "$(grep -c imagetools "$RUNNER_TEMP/calls")" -gt ${refusals} ]`,
+        });
+        const result = host.run(steps[at('promote')]!.run!, { ...given, ...env });
+        // The login does not outlive the step, however it ended.
+        expect(existsSync(host.file('promote-docker-config'))).toBe(false);
+        return { ...result, images: host.contents('release-images.json') };
+      }
+
+      it('tags each digest with the commit and latest, and keeps the digests', () => {
+        const { status, calls, images, summary } = retag(0);
+        expect(status).toBe(0);
+        expect(calls).toEqual([
+          login,
+          tag('ghcr.io/o/app', digest('1')),
+          tag('ghcr.io/o/app-full', digest('2')),
+          tag('ghcr.io/o/exchange', digest('3')),
+        ]);
+        expect(JSON.parse(images)).toEqual({ web: digest('1'), full: digest('2'), exchange: digest('3') });
+        expect(summary).toContain(`Promoted tree ${tree} to ${sha}`);
+      });
+
+      it('tries a tag three times, then fails without naming the digests as released', () => {
+        const third = retag(2);
+        expect(third.status).toBe(0);
+        expect(third.calls.filter((call) => call === tag('ghcr.io/o/app', digest('1')))).toHaveLength(3);
+        const never = retag(99);
+        expect(never.status).toBe(1);
+        expect(never.calls).toEqual([login, ...Array(3).fill(tag('ghcr.io/o/app', digest('1')))]);
+        expect(never.images).toBe('');
+      });
+
+      it('does nothing with a digest that is not one', () => {
+        const { status, calls } = retag(0, { EXCHANGE: 'latest' });
+        expect([status, calls]).toEqual([1, []]);
+      });
     });
 
     // A failed retag does not fail the run (dora-metrics and the asset syncs read its conclusion as the deploy's), but
@@ -1895,10 +2157,20 @@ describe('main ships promoted images through the same gate', () => {
       const report = steps[at('Report a failed retag')]!;
       expect(at('Report a failed retag')).toBe(at('promote') + 1);
       expect(report.if).toBe("${{ !cancelled() && steps.promote.outcome == 'failure' }}");
-      expect(report.run).toContain('::error title=Promoted images not tagged::');
-      expect(report.run).toContain('./deploy.sh production ${GIT_SHA}');
-      expect(report.run).toContain('GITHUB_STEP_SUMMARY');
-      expect(report.run).toContain('discord-notify.sh post');
+      const host = runner({});
+      // Discord being down does not hide the other two.
+      host.add('.github/scripts/discord-notify.sh', 'printf "%s\\n" "$@" > "$RUNNER_TEMP/discord"; exit 1\n');
+      const env = { GIT_SHA: sha, WEB: digest('1'), FULL: digest('2'), EXCHANGE: digest('3') };
+      const { status, stdout, summary } = host.run(report.run!, env);
+      expect(status).toBe(0);
+      for (const text of [stdout, summary]) {
+        expect(text).toContain(`docker buildx imagetools create --prefer-index=false -t <image>:${sha}`);
+        for (const image of ['app', 'app-full', 'exchange']) expect(text).toContain(`ghcr.io/o/${image}@sha256:`);
+      }
+      expect(stdout).toMatch(/^::error title=Promoted images not tagged::/);
+      expect(stdout).toContain(`./deploy.sh production ${sha}`);
+      expect(host.contents('discord')).toMatch(/^post\n/);
+      expect(host.contents('discord')).toContain(`Commit ${sha.slice(0, 7)} — released by digest`);
     });
 
     it('is waited on by release-completion and followed by the cache maintenance, as the gate is', () => {
@@ -2374,7 +2646,7 @@ esac
  * scripts and a fake docker stand in for the images.
  */
 describe('the candidate checks, side by side', () => {
-  function runChecks(behaviour: { smoke?: number; integration?: number; exchange?: 'refuses' | 'starts' }) {
+  function runChecks(behaviour: { smoke?: number; integration?: number; exchange?: 'refuses' | 'starts' | 'crashes' }) {
     const dir = mkdtempSync(resolve(tmpdir(), 'rmh-candidate-tests-'));
     writeFileSync(
       resolve(dir, 'smoke.sh'),
@@ -2387,7 +2659,9 @@ describe('the candidate checks, side by side', () => {
     const refusal =
       behaviour.exchange === 'starts'
         ? 'echo listening; exit 0'
-        : "echo 'error: RMX_INTERNAL_SECRET is required' >&2; exit 1";
+        : behaviour.exchange === 'crashes'
+          ? 'echo "error while loading shared libraries" >&2; exit 127'
+          : "echo 'error: RMX_INTERNAL_SECRET is required' >&2; exit 1";
     writeFileSync(
       resolve(dir, 'docker'),
       `#!/bin/bash\ncase "$1" in run) ${refusal} ;; image) echo 'exchange image: 1MB' ;; esac\n`,
@@ -2424,6 +2698,8 @@ describe('the candidate checks, side by side', () => {
     [{ smoke: 3 }, 'smoke'],
     [{ integration: 1 }, 'integration'],
     [{ exchange: 'starts' as const }, 'exchange'],
+    // Ending without the message is not the refusal.
+    [{ exchange: 'crashes' as const }, 'exchange'],
   ])('fails when %o, after every check ran', (behaviour, failed) => {
     const result = runChecks(behaviour);
     expect(result.status).not.toBe(0);
@@ -2448,10 +2724,26 @@ describe('the candidate checks, side by side', () => {
     expect(readFileSync(resolve(dir, 'calls'), 'utf8')).toContain('-p 127.0.0.1:5433:5432');
   });
 
+  it.each([
+    ['its default ports', {}, 5432, 7005],
+    ['the ports it is given', { SMOKE_PG_PORT: '5433', SMOKE_PORT: '7006' }, 5433, 7006],
+  ])('runs the smoke on %s', (_, env, pg, web) => {
+    // The database's container exists once it was started.
+    const docker = '[ "$1" != inspect ] || grep -q -- "^docker run -d --name $2 " "$RUNNER_TEMP/calls"';
+    const host = runner({ docker, curl: '' });
+    host.add('deploy/smoke-test.sh', 'echo "smoked $BASE_URL"\n');
+    const result = host.run(`bash ${resolve(root, 'scripts/ci/candidate-smoke.sh')}`, { GIT_SHA: 'c1', ...env });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain(`smoked http://127.0.0.1:${web}`);
+    expect(result.calls.find((call) => call.startsWith('docker run -d --name candidate-c1-pg '))).toContain(
+      ` -p 127.0.0.1:${pg}:5432 `,
+    );
+    const app = result.calls.find((call) => call.startsWith('docker run -d --name candidate-c1 '));
+    expect(app).toContain(`@127.0.0.1:${pg}/rmh `);
+    expect(app).toContain(` PORT=${web} `);
+  });
+
   it('keeps deploy.yml’s smoke of main’s images on the default ports', () => {
-    const smoke = read('scripts/ci/candidate-smoke.sh');
-    expect(smoke).toContain('pg_port="${SMOKE_PG_PORT:-5432}"');
-    expect(smoke).toContain('port="${SMOKE_PORT:-7005}"');
     const deploy = Object.values(workflow('.github/workflows/deploy.yml').jobs).flatMap((job) => job.steps ?? []);
     const smokes = deploy.filter((s) => s.run?.includes('candidate-smoke.sh'));
     expect(smokes.length).toBeGreaterThan(0);
@@ -2507,15 +2799,21 @@ describe('the integration database migrated ahead with main’s image', () => {
       '#!/bin/bash\n[[ "$*" != *"-D -"* ]] || echo "server-timing: rust, total;dur=1"\nexit 0\n',
       { mode: 0o755 },
     );
-    writeFileSync(resolve(dir, 'pnpm'), `#!/bin/bash\necho "suite ran $*" >> "${dir}/calls"\n`, { mode: 0o755 });
+    writeFileSync(
+      resolve(dir, 'pnpm'),
+      `#!/bin/bash\necho "suite ran $*\${RUST_API_PART:+ part $RUST_API_PART}" >> "${dir}/calls"\n`,
+      {
+        mode: 0o755,
+      },
+    );
     const baseEnv = {
       PATH: `${dir}:/usr/bin:/bin`,
       RUNNER_TEMP: dir,
       INTEGRATION_STATE_DIR: dir,
       MIGRATIONS_DIR: resolve(dir, 'migrations'),
     };
-    const run = (args: string[], env: Record<string, string> = {}) => {
-      const result = spawnSync('bash', [script, ...args], { env: { ...baseEnv, ...env }, encoding: 'utf8' });
+    const run = (args: string[], env: Record<string, string> = {}, entry = script) => {
+      const result = spawnSync('bash', [entry, ...args], { env: { ...baseEnv, ...env }, encoding: 'utf8' });
       const calls = existsSync(resolve(dir, 'calls'))
         ? readFileSync(resolve(dir, 'calls'), 'utf8').trim().split('\n')
         : [];
@@ -2628,6 +2926,26 @@ describe('the integration database migrated ahead with main’s image', () => {
     expect(creates).toHaveLength(2);
     expect(tested.calls.slice(creates[0], creates[1])).toContain('rm -f integration-pg');
     expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
+  });
+
+  // Each shard compares its own quarter of the run's twelfth, so the shards finish together.
+  it('runs only its share of the suite, and no smoke, on a shard after the first', () => {
+    const { run } = setup(local);
+    const env = {
+      ...candidate,
+      IMAGE_EXCHANGE: 'ghcr.io/o/exchange',
+      EXCHANGE_REF: 'ghcr.io/o/exchange@x',
+      INTEGRATION_SHARD: '2/4',
+      GITHUB_RUN_NUMBER: '17',
+    };
+    const tested = run([], env, resolve(root, 'scripts/ci/candidate-tests.sh'));
+    expect(tested.status, tested.stderr).toBe(0);
+    expect(tested.calls.filter((call) => call.startsWith('suite ran'))).toEqual([
+      'suite ran test:integration --shard=2/4',
+      'suite ran test:integration testing/integration/rust-api.test.ts part 22/48',
+    ]);
+    expect(tested.calls.some((call) => call.includes('ghcr.io/o/exchange'))).toBe(false);
+    expect(tested.stdout).toContain('skipped production smoke and exchange check');
   });
 
   it('is started by the test job while build builds, with main’s web image', () => {

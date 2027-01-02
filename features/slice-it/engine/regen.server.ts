@@ -133,7 +133,7 @@ export async function regenerateSong(
  * A song whose analysis fails keeps its old chart and is counted as a failure
  * rather than throwing — one undecodable file must not stop the sweep.
  */
-export async function backfillStaleCharts(limit = 25): Promise<{
+async function backfillStaleCharts(limit = 25): Promise<{
   attempted: number;
   updated: number;
   failed: number;
@@ -207,7 +207,7 @@ async function staleAnalysisSongIds(limit: number): Promise<string[]> {
 }
 
 /** How many songs the backfill still has to get through. */
-export async function staleChartCount(): Promise<number> {
+async function staleChartCount(): Promise<number> {
   const [charts, songs] = await Promise.all([
     db.chart.count({
       where: { isGenerated: true, generatorVersion: { lt: BEATMAP_VERSION } },

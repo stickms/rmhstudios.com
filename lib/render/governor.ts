@@ -9,7 +9,7 @@
  * Generalised from `lib/kowloon-knockout/render/governor.ts`.
  */
 
-export const DEFAULT_TARGET_FPS = 50;
+const DEFAULT_TARGET_FPS = 50;
 export const DEFAULT_WINDOW = 90; // ~1.5s at 60fps
 
 /** Rolling average of frame deltas (ms) over a fixed window. */
@@ -67,8 +67,8 @@ export function shouldDownscale(monitor: FrametimeMonitor, budgetMs: number): bo
  * frames few people can tell apart from 144. Downscale-only and at most three
  * steps (`useRenderQuality`), so the worst case is "one tier lower, smooth".
  */
-export const MAX_TARGET_REFRESH_HZ = 144;
-export const TARGET_SHARE_OF_REFRESH = 0.8;
+const MAX_TARGET_REFRESH_HZ = 144;
+const TARGET_SHARE_OF_REFRESH = 0.8;
 
 export function targetFpsForRefresh(refreshHz: number): number {
   const hz = Math.min(Math.max(refreshHz, 0), MAX_TARGET_REFRESH_HZ);

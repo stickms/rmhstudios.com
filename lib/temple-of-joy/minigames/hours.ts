@@ -94,7 +94,7 @@ export const PRAYER_MAP: Record<PrayerId, PrayerDef> = Object.fromEntries(PRAYER
 >;
 
 /** Mana refills on a five-second beat, like everything else slow. */
-export const HOURS_BEAT_MS = 5_000;
+const HOURS_BEAT_MS = 5_000;
 
 export function createHours(): HoursState {
   return {

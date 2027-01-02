@@ -21,7 +21,7 @@ export interface TopFourEntry {
   iconName: string;
 }
 
-export function resolveTopFourItem(item: TopFourItem): TopFourEntry | null {
+function resolveTopFourItem(item: TopFourItem): TopFourEntry | null {
   const source = item.kind === 'game' ? games : apps;
   const entry = source.find((e) => e.id === item.id);
   if (!entry || entry.unlisted || ('hidden' in entry && entry.hidden)) return null;

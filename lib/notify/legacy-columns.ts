@@ -17,11 +17,11 @@
 
 import { resolveChannels, type NotifyCategory, type NotifyMatrix } from './categories';
 
-export type LegacyColumn = 'likes' | 'comments' | 'follows' | 'mentions' | 'reposts' | 'system';
+type LegacyColumn = 'likes' | 'comments' | 'follows' | 'mentions' | 'reposts' | 'system';
 export type LegacyColumns = Record<LegacyColumn, boolean>;
 
 /** Which columns each category's in-app channel stands for. Categories absent here have no column. */
-export const CATEGORY_COLUMNS: Partial<Record<NotifyCategory, readonly LegacyColumn[]>> = {
+const CATEGORY_COLUMNS: Partial<Record<NotifyCategory, readonly LegacyColumn[]>> = {
   social: ['likes', 'reposts'],
   replies: ['comments', 'mentions'],
   follows: ['follows'],

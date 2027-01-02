@@ -25,13 +25,13 @@ import { BitReader, BitWriter } from './bitbuf';
 import { readEvent } from './event-codec';
 import type { ClientStringTable } from './string-table';
 
-export const RELIABLE_TAG = 0x52;
+const RELIABLE_TAG = 0x52;
 
-export const MSG_STRING = 1;
-export const MSG_EVENT = 2;
-export const MSG_HELLO = 3;
-export const MSG_PLAYER = 4;
-export const MSG_SCORES = 5;
+const MSG_STRING = 1;
+const MSG_EVENT = 2;
+const MSG_HELLO = 3;
+const MSG_PLAYER = 4;
+const MSG_SCORES = 5;
 
 export interface HelloMessage {
   kind: 'hello';

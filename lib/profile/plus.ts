@@ -28,8 +28,6 @@ export const PRONUNCIATION_MAX_MS = 5000;
 export const PRONUNCIATION_ACCEPT_MS = 5600;
 /** 5 s of speech is ~15 KB at the recorder's bitrate; this leaves room for Safari's AAC. */
 export const PRONUNCIATION_MAX_BYTES = 160 * 1024;
-/** Recorder bitrate hint (bits per second). */
-export const PRONUNCIATION_BITRATE = 32_000;
 
 /* -------------------------------------------------------------------------- */
 /* P4 — timezone                                                              */

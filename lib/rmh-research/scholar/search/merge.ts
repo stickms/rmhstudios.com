@@ -43,7 +43,7 @@ function rowsOf(c: Candidate, rows: Map<string, WorkSummary>): WorkSummary[] {
 }
 
 /** A title folded for comparison: case, accents, punctuation and LaTeX markup gone. */
-export function titleSignature(title: string): string {
+function titleSignature(title: string): string {
   return words(title.replace(/\\[a-z]+\{([^}]*)\}/gi, '$1').replace(/[$^_{}\\]/g, ' ')).join(' ');
 }
 

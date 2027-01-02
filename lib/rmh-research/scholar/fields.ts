@@ -80,11 +80,6 @@ export function fieldsInDomain(domain: DomainId): Field[] {
   return FIELDS.filter((f) => f.domain === domain);
 }
 
-export function domainOf(field: FieldRef | null | undefined): Domain | null {
-  const f = fieldById(field?.id);
-  return f ? (DOMAINS.find((d) => d.id === f.domain) ?? null) : null;
-}
-
 /**
  * The twelve field slugs of the retired house archive, mapped to the OpenAlex
  * field that took each one over, so an old link lands on a live field page.

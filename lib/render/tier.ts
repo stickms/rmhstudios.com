@@ -14,7 +14,7 @@ import type { GpuTier } from './probe';
 
 export type RenderTier = 'low' | 'medium' | 'high' | 'ultra';
 
-export const TIER_ORDER: readonly RenderTier[] = ['low', 'medium', 'high', 'ultra'];
+const TIER_ORDER: readonly RenderTier[] = ['low', 'medium', 'high', 'ultra'];
 
 /** User-facing preference: an explicit tier, or 'auto' to let detection decide. */
 export type TierPreference = RenderTier | 'auto';

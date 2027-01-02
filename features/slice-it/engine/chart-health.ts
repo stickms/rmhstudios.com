@@ -38,7 +38,7 @@ export interface HeatmapBucket {
  * converges within a day and costs a tenth of the writes, and a chart with too
  * few plays for that to converge is one nobody is complaining about.
  */
-export const NOTE_STAT_SAMPLE_RATE = 10;
+const NOTE_STAT_SAMPLE_RATE = 10;
 
 export function shouldSampleRun(runId: string | number): boolean {
   const text = String(runId);
@@ -129,7 +129,7 @@ export function spikeBuckets(
 
 /* ─── O2 — automatic bad-chart detection ─────────────────────────────────── */
 
-export type BrokenReason = 'clear-rate' | 'bimodal' | 'miss-spike';
+type BrokenReason = 'clear-rate' | 'bimodal' | 'miss-spike';
 
 export interface BrokenVerdict {
   broken: boolean;
@@ -141,14 +141,14 @@ export interface BrokenVerdict {
 }
 
 /** Below this many scored runs, every signal here is noise. */
-export const MIN_RUNS_FOR_VERDICT = 30;
+const MIN_RUNS_FOR_VERDICT = 30;
 
 /**
  * A chart nobody clears is either brutal on purpose or broken. 2% is low
  * enough that "brutal on purpose" is a stretch and high enough that a genuinely
  * hard chart with a handful of clears is not flagged.
  */
-export const BROKEN_CLEAR_RATE = 0.02;
+const BROKEN_CLEAR_RATE = 0.02;
 
 /**
  * How much bimodality counts as a mis-tracked tempo.
@@ -158,7 +158,7 @@ export const BROKEN_CLEAR_RATE = 0.02;
  * separated humps sit well above 0.1. The number is deliberately conservative —
  * this flags a chart for review, and a false positive costs a human's time.
  */
-export const DIP_THRESHOLD = 0.1;
+const DIP_THRESHOLD = 0.1;
 
 /**
  * Bimodality is the tell for a mis-tracked tempo.
@@ -174,7 +174,7 @@ export const DIP_THRESHOLD = 0.1;
  * The trimming is what makes it usable — untrimmed, one outlier at 5% accuracy
  * is a bigger gap than any true valley.
  */
-export function dipStatistic(values: readonly number[]): number {
+function dipStatistic(values: readonly number[]): number {
   if (values.length < 8) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   const from = Math.floor(sorted.length * 0.1);

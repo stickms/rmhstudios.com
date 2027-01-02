@@ -1,4 +1,4 @@
-export type SignPattern = 'pulse' | 'scroll' | 'dropout';
+type SignPattern = 'pulse' | 'scroll' | 'dropout';
 
 export interface SignAnim {
   phase: number;

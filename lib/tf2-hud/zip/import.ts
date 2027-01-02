@@ -21,7 +21,7 @@ export interface ImportLimits {
   maxTotalBytes: number;
 }
 
-export const DEFAULT_IMPORT_LIMITS: ImportLimits = {
+const DEFAULT_IMPORT_LIMITS: ImportLimits = {
   maxEntries: 5000,
   maxFileBytes: HUD_LIMITS.maxBlobBytes,
   maxTotalBytes: HUD_LIMITS.maxTotalBytes * 2,

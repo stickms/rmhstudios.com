@@ -83,9 +83,9 @@ export interface DuelState {
   result: 'win' | 'lose' | null;
 }
 
-export type Stage = 'duel' | 'intermission' | 'milestone' | 'shop' | 'over';
+type Stage = 'duel' | 'intermission' | 'milestone' | 'shop' | 'over';
 
-export interface DuelRecord {
+interface DuelRecord {
   protocolId: ProtocolId;
   sector: number;
   rounds: number;
@@ -130,7 +130,7 @@ export function sectorDef(index: number): SectorDef {
   return SECTORS[Math.max(0, Math.min(SECTORS.length - 1, index - 1))] as SectorDef;
 }
 
-export function chargeCapFor(run: Pick<RunState, 'capacitors'>): number {
+function chargeCapFor(run: Pick<RunState, 'capacitors'>): number {
   return PLAYER.chargeCap + run.capacitors * SHOP_NUMBERS.capacitorCharge;
 }
 
@@ -167,13 +167,13 @@ export function newRun(seed: number, pacts: readonly PactId[], rng: Rng): RunSta
 }
 
 /** Draw the next Protocol for the current sector: one not met yet this run if the pool has one. */
-export function drawProtocol(run: Pick<RunState, 'sector' | 'usedProtocols'>, rng: Rng): ProtocolId {
+function drawProtocol(run: Pick<RunState, 'sector' | 'usedProtocols'>, rng: Rng): ProtocolId {
   const pool = sectorDef(run.sector).pool;
   const fresh = pool.filter((p) => !run.usedProtocols.includes(p));
   return pick(rng, fresh.length > 0 ? fresh : pool);
 }
 
-export function protocolMaxHealth(id: ProtocolId, sector: number): number {
+function protocolMaxHealth(id: ProtocolId, sector: number): number {
   return PROTOCOLS[id].health + (id === 'trainer' ? 0 : sectorDef(sector).healthBonus);
 }
 
@@ -243,7 +243,7 @@ function rollModifier(run: RunState, duel: DuelState, round: number, rng: Rng): 
   return rng.next() < chance ? pick(rng, MODIFIERS) : null;
 }
 
-export function beginRound(run: RunState, rng: Rng, explicit?: RoundOverride): RunState {
+function beginRound(run: RunState, rng: Rng, explicit?: RoundOverride): RunState {
   const prev = run.duel;
   if (!prev || prev.result) return run;
   const round = prev.round + 1;

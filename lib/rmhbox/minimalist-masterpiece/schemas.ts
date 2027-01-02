@@ -14,11 +14,11 @@ import { MM_CANVAS_SIZE, MM_MIN_POINTS_PER_STROKE, MM_MAX_POINTS_PER_STROKE } fr
  * Hard cap on strokes accepted by the schema: the top of the `maxStrokes`
  * game setting's range (5-30). The handler enforces the host's actual setting.
  */
-export const MM_MAX_STROKES_LIMIT = 30;
+const MM_MAX_STROKES_LIMIT = 30;
 
 // ─── Point Schema ────────────────────────────────────────────────
 
-export const PointSchema = z.object({
+const PointSchema = z.object({
   x: z.number().min(0).max(MM_CANVAS_SIZE),
   y: z.number().min(0).max(MM_CANVAS_SIZE),
   pressure: z.number().min(0).max(1),
@@ -26,7 +26,7 @@ export const PointSchema = z.object({
 
 // ─── Stroke Schema ───────────────────────────────────────────────
 
-export const StrokeSchema = z.object({
+const StrokeSchema = z.object({
   id: z.string().min(1).max(36),
   points: z.array(PointSchema).min(MM_MIN_POINTS_PER_STROKE).max(MM_MAX_POINTS_PER_STROKE),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),

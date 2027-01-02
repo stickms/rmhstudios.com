@@ -149,7 +149,7 @@ export const CHAT_REMOVED_CHANNEL = 'rmhtube:chat:removed';
 export const ROOM_CLOSED_CHANNEL = 'rmhtube:room:closed';
 
 /** Why a room was closed from outside the room. Only a moderator today. */
-export const ROOM_CLOSED_REASONS = ['moderator'] as const;
+const ROOM_CLOSED_REASONS = ['moderator'] as const;
 export type RoomClosedReason = (typeof ROOM_CLOSED_REASONS)[number];
 
 /**

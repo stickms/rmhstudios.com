@@ -7,12 +7,12 @@
  */
 import { z } from 'zod';
 
-export const COMMUNITY_GOAL_STATUSES = ['OPEN', 'FUNDED', 'FULFILLED', 'REFUNDING', 'REFUNDED'] as const;
+const COMMUNITY_GOAL_STATUSES = ['OPEN', 'FUNDED', 'FULFILLED', 'REFUNDING', 'REFUNDED'] as const;
 export type CommunityGoalStatus = (typeof COMMUNITY_GOAL_STATUSES)[number];
 
 export const GOAL_MIN_TARGET = 100;
 export const GOAL_MAX_TARGET = 10_000_000;
-export const PLEDGE_MAX = 1_000_000;
+const PLEDGE_MAX = 1_000_000;
 
 export const createCommunityGoalSchema = z.object({
   title: z.string().trim().min(3).max(120),

@@ -56,19 +56,6 @@ export function updateCamera(camera: Camera, player: PlayerEntity, delta: number
 }
 
 /**
- * Trigger a screen shake effect.
- * If a shake is already running the stronger one wins.
- */
-export function shakeCamera(camera: Camera, intensity: number, duration: number): void {
-  if (intensity > camera.shakeIntensity) {
-    camera.shakeIntensity = intensity;
-  }
-  if (duration > camera.shakeDuration) {
-    camera.shakeDuration = duration;
-  }
-}
-
-/**
  * Convert world coordinates to screen (canvas) coordinates.
  */
 export function worldToScreen(

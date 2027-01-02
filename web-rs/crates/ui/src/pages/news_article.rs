@@ -84,9 +84,8 @@ pub fn article(address: &Address, answers: &Answers) -> Option<Drawn> {
         path: format!("/news/{slug}"),
         kind: "article",
         // The root's 1200 by 630 stays on React's page, whatever the outlet's picture measures.
-        image: picture.clone().map(|url| Image { url, size: Some((1200, 630)), alt: None }),
+        image: picture.map(|url| Image { url, size: Some((1200, 630)), alt: None }),
         hidden: !written,
-        picture,
         feed: Some(feed()),
         json_ld: if written { vec![schema(&article, slug)] } else { Vec::new() },
         ..Head::default()

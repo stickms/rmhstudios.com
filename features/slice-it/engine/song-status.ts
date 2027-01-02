@@ -11,7 +11,7 @@
  */
 
 /** How long after upload a `pending` song still counts as being charted. */
-export const CHARTING_LIVE_MS = 10 * 60 * 1000;
+const CHARTING_LIVE_MS = 10 * 60 * 1000;
 
 export type RowChartState = 'charting' | 'failed' | null;
 

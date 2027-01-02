@@ -37,7 +37,7 @@ function orderByForMode(gameMode: string) {
  * Who may be on the viewer's friends board: the viewer, then their mutual follows who are not hidden from boards
  * and not blocked in either direction.
  */
-export async function friendsAudience(viewerId: string): Promise<string[]> {
+async function friendsAudience(viewerId: string): Promise<string[]> {
   const scope = await scopeFilter('friends', viewerId);
   if (!scope.supported || scope.audience === null) return [viewerId];
   const [hidden, blocked] = await Promise.all([leaderboardHiddenUserIds(), getBlockedAuthorIds(viewerId)]);

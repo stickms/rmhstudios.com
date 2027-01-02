@@ -50,7 +50,7 @@ export interface UpdateScheduledInput {
   scheduledAt?: string | null;
 }
 
-export type ScheduledFailureReason =
+type ScheduledFailureReason =
   | 'empty'
   | 'invalid_image'
   | 'alt_text'

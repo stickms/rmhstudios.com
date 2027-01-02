@@ -18,7 +18,7 @@ export function isCardKind(value: unknown): value is CardKind {
 
 /* ------------------------------ cloze parsing ------------------------------ */
 
-export type ClozeError =
+type ClozeError =
   /** `{{cN::` that never closes. */
   | 'unterminated'
   /** A deletion inside a deletion. */
@@ -32,11 +32,11 @@ export type ClozeError =
   /** More than {@link CLOZE_MAX_INDICES} distinct indices. */
   | 'too-many-indices';
 
-export interface ClozeTextSegment {
+interface ClozeTextSegment {
   type: 'text';
   text: string;
 }
-export interface ClozeDeletionSegment {
+interface ClozeDeletionSegment {
   type: 'deletion';
   index: number;
   answer: string;

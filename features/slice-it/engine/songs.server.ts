@@ -47,12 +47,12 @@ import { resolvePreviewStart } from './preview';
 
 /** `slice-it/audio/<uuid>.m4a`. UUID rather than the uploaded name: the name is
  * attacker-controlled and the key is a path. */
-export function newAudioKey(ext: string): string {
+function newAudioKey(ext: string): string {
   const safeExt = /^\.[a-z0-9]{1,5}$/i.test(ext) ? ext.toLowerCase() : '.bin';
   return `${SONG_AUDIO_PREFIX}${randomUUID()}${safeExt}`;
 }
 
-export function newCoverKey(): string {
+function newCoverKey(): string {
   return `${SONG_COVER_PREFIX}${randomUUID()}.webp`;
 }
 
@@ -268,7 +268,7 @@ export function lampOf(
 }
 
 /** The better of two lamps. */
-export function bestLamp(a: Lamp, b: Lamp): Lamp {
+function bestLamp(a: Lamp, b: Lamp): Lamp {
   return LAMP_RANK[a] >= LAMP_RANK[b] ? a : b;
 }
 
@@ -441,7 +441,7 @@ function lampsFor(
  * excludes `analysisData` because it is hundreds of kilobytes, and sending it
  * just to animate a hover strip would undo exactly that.
  */
-export function densityStrip(
+function densityStrip(
   notes: Pick<Slice, 'time'>[],
   duration: number,
   buckets = 64,
@@ -507,7 +507,7 @@ export function songDensityStrip(
  * malformed strip renders as no strip, which is a supported state; letting it
  * through as `unknown[]` and having the component index into it is not.
  */
-export function readDensityStrip(value: unknown): number[] | undefined {
+function readDensityStrip(value: unknown): number[] | undefined {
   if (!Array.isArray(value)) return undefined;
   if (!value.every((n) => typeof n === 'number' && Number.isFinite(n))) return undefined;
   return value as number[];

@@ -6,7 +6,7 @@
 
 import { db } from '@/lib/db.server';
 import { cached, invalidateCached, invalidateCachedPrefix } from '@/lib/cached.server';
-import { RANKS, WEEKLY_DECAY_RATE, XP_ACTIONS } from './constants';
+import { RANKS, XP_ACTIONS } from './constants';
 import type { RankDefinition } from './types';
 
 /**
@@ -18,13 +18,6 @@ export function getRank(xp: number): RankDefinition {
     if (xp >= RANKS[i].minXp) return RANKS[i];
   }
   return RANKS[0];
-}
-
-/**
- * Calculate XP after decay for inactive users.
- */
-export function calculateDecay(currentXp: number, weeksInactive: number): number {
-  return Math.floor(currentXp * Math.pow(1 - WEEKLY_DECAY_RATE, weeksInactive));
 }
 
 /**
@@ -254,57 +247,4 @@ async function fetchLeaderboard(limit: number, excludeUserIds: readonly string[]
     currentStreak: entry.currentStreak,
     level: getRank(entry.totalXp),
   }));
-}
-
-/**
- * Calculate coalition multiplier based on how many RMH products a user is active in.
- */
-export async function calculateCoalitionScore(userId: string): Promise<number> {
-  const [hasAltair, hasPuzzles, hasSliceIt, hasRmhbox, hasSafehouse] = await Promise.all([
-    db.altairPlayer.findUnique({
-      where: {
-        userId,
-      },
-      select: {
-        id: true,
-      },
-    }),
-    db.dailyPuzzleScore.findFirst({
-      where: {
-        userId,
-      },
-      select: {
-        id: true,
-      },
-    }),
-    db.player.findFirst({
-      where: {
-        userId,
-      },
-      select: {
-        id: true,
-      },
-    }),
-    db.rMHboxProfile.findUnique({
-      where: {
-        userId,
-      },
-      select: {
-        id: true,
-      },
-    }),
-    db.doctrineAccessLog.findFirst({
-      where: {
-        userId,
-      },
-      select: {
-        id: true,
-      },
-    }),
-  ]);
-
-  const activeProducts = [hasAltair, hasPuzzles, hasSliceIt, hasRmhbox, hasSafehouse].filter(Boolean).length;
-
-  // 1.0x base, +0.15x per additional product, max 2.0x
-  return Math.min(2.0, 1.0 + (activeProducts - 1) * 0.15);
 }

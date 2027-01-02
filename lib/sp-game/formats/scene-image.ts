@@ -186,7 +186,7 @@ export class SceneImage {
 }
 
 /** SDK: CChoreoScene::RestoreFromBinaryBuffer (version 4). */
-export function parseBinaryVcd(data: Uint8Array, str: (index: number) => string): VcdScene {
+function parseBinaryVcd(data: Uint8Array, str: (index: number) => string): VcdScene {
   const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
   let p = 0;
   const need = (n: number): void => {

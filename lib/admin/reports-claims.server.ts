@@ -7,8 +7,8 @@ import { accountsClaimingHost } from '@/lib/profile-links/links.server';
 import type { ClaimedHost } from '@/lib/admin/reports-claims.contract';
 
 /** Hosts shown per account, and other accounts shown per host. */
-export const MAX_CLAIMED_HOSTS = 10;
-export const MAX_OTHER_CLAIMANTS = 10;
+const MAX_CLAIMED_HOSTS = 10;
+const MAX_OTHER_CLAIMANTS = 10;
 
 export async function claimsForAccount(userId: string): Promise<ClaimedHost[]> {
   // `host` is optional on the row (a link that is not a web address has none), so those are left out here.

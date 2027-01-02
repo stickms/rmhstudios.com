@@ -30,7 +30,7 @@
 import { runLint, type LintRequest, type LintResult } from './lint';
 
 /** §9's debounce. Long enough to swallow a drag, short enough to feel live. */
-export const LINT_DEBOUNCE_MS = 300;
+const LINT_DEBOUNCE_MS = 300;
 
 export interface LintRunner {
   /** Schedule a run. Later calls before the debounce elapses replace earlier ones. */

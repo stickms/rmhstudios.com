@@ -29,7 +29,7 @@ import { DEFAULT_LOCALE } from '@/lib/i18n/config';
 import { contentWarningNotice, contentWarningOrNull } from '@/lib/feed/content-warning';
 
 /** Most items any single feed will emit. */
-export const FEED_LIMIT = 40;
+const FEED_LIMIT = 40;
 
 /**
  * The visibility predicate every public feed must use. Exported so a test can

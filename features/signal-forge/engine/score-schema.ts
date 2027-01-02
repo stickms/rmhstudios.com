@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { SignalForgeRunFacts } from './achievements';
 import { MAX_ASCENSION } from './balance';
 
-export const signalForgeRunFacts: z.ZodType<SignalForgeRunFacts> = z.object({
+const signalForgeRunFacts: z.ZodType<SignalForgeRunFacts> = z.object({
   won: z.boolean(),
   act: z.number().int().min(1).max(3),
   ascension: z.number().int().min(0).max(MAX_ASCENSION),

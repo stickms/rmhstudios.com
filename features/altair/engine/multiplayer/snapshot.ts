@@ -26,7 +26,7 @@ import { lerp } from '@/lib/core/math';
 export const DEF_IDS: readonly string[] = [...ENEMIES.map((e) => e.id), ...BOSSES.map((b) => b.id)];
 const DEF_INDEX = new Map<string, number>(DEF_IDS.map((id, i) => [id, i]));
 
-export const PICKUP_TYPES = [
+const PICKUP_TYPES = [
   'xp_small',
   'xp_medium',
   'xp_large',
@@ -47,8 +47,8 @@ const PICKUP_INDEX = new Map<string, number>(PICKUP_TYPES.map((t, i) => [t, i]))
 /** Entities farther than this from every living player are not sent. */
 export const INTEREST_RADIUS = 1100;
 export const MAX_SNAPSHOT_ENEMIES = 300;
-export const MAX_SNAPSHOT_PROJECTILES = 400;
-export const MAX_SNAPSHOT_PICKUPS = 300;
+const MAX_SNAPSHOT_PROJECTILES = 400;
+const MAX_SNAPSHOT_PICKUPS = 300;
 
 // ---- Encode -----------------------------------------------------------------
 
@@ -216,7 +216,7 @@ export interface DecodedPlayer {
   coins: number;
   levelUpPending: boolean;
 }
-export interface DecodedEnemy {
+interface DecodedEnemy {
   id: number;
   defId: string;
   x: number;
@@ -225,7 +225,7 @@ export interface DecodedEnemy {
   isBoss: boolean;
   isDead: boolean;
 }
-export interface DecodedProjectile {
+interface DecodedProjectile {
   id: number;
   x: number;
   y: number;
@@ -235,7 +235,7 @@ export interface DecodedProjectile {
   isEnemy: boolean;
   color: number; // 0xRRGGBB
 }
-export interface DecodedPickup {
+interface DecodedPickup {
   id: number;
   type: string;
   x: number;

@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
-export const MAX_PREDICTION_TITLE = 160;
-export const MAX_PREDICTION_DESCRIPTION = 1000;
+const MAX_PREDICTION_TITLE = 160;
+const MAX_PREDICTION_DESCRIPTION = 1000;
 
 /** Min/max coins a single trade can stake. */
-export const MIN_TRADE_AMOUNT = 1;
-export const MAX_TRADE_AMOUNT = 100_000;
+const MIN_TRADE_AMOUNT = 1;
+const MAX_TRADE_AMOUNT = 100_000;
 
 export const createPredictionSchema = z.object({
   title: z.string().trim().min(8).max(MAX_PREDICTION_TITLE),
@@ -53,9 +53,3 @@ export const resolveSchema = z.object({
 export const moderateSchema = z.object({
   action: z.enum(['approve', 'deny']),
 });
-
-export type CreatePredictionInput = z.infer<typeof createPredictionSchema>;
-export type TradeInput = z.infer<typeof tradeSchema>;
-export type SellInput = z.infer<typeof sellSchema>;
-export type ResolveInput = z.infer<typeof resolveSchema>;
-export type ModerateInput = z.infer<typeof moderateSchema>;

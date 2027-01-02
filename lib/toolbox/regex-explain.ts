@@ -7,7 +7,7 @@
  * still gets an outline up to the point it makes sense.
  */
 
-export type ExplainKind =
+type ExplainKind =
   | 'literal'
   | 'any'
   | 'digit'

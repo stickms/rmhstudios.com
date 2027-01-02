@@ -72,18 +72,18 @@ import { BitReader, BitWriter, MAX_COORD, quantizeAngle, quantizeCoord } from '.
 import { readEvent, type StringLookup, type StringRefs } from './event-codec';
 import { type ClientStringKnowledge, type ServerStringTable } from './string-table';
 
-export const SNAPSHOT_TAG = 0x53;
+const SNAPSHOT_TAG = 0x53;
 /** Hard cap on one snapshot (an MTU-sized packet, as Source keeps them). */
 export const SNAPSHOT_MAX_BYTES = 1400;
 /** Cap for the cosmetic events inside a snapshot; the rest are dropped. */
-export const EVENT_BUDGET_BYTES = 320;
+const EVENT_BUDGET_BYTES = 320;
 /** Sent frames kept per client: the delta baseline must be one of these (CClientFrameManager). */
 export const SNAPSHOT_HISTORY = 64;
 /** Within this distance an entity is sent even when the PVS says it is hidden. */
-export const PVS_NEAR_DISTANCE = 512;
+const PVS_NEAR_DISTANCE = 512;
 
 export const RULES_KEY = 0;
-export const WEAPON_KEY_BASE = 1 << 20;
+const WEAPON_KEY_BASE = 1 << 20;
 export const weaponKey = (playerId: number, slot: number): number => WEAPON_KEY_BASE + playerId * 8 + slot;
 
 export type EntityKeyKind = 'rules' | 'entity' | 'weapon';
@@ -178,7 +178,7 @@ export function canonicalValue(kind: NetFieldKind, v: NetValue | undefined, exac
 }
 
 /** Longest string field value on the wire (UTF-8 bytes). */
-export const MAX_STR_BYTES = 255;
+const MAX_STR_BYTES = 255;
 const utf8 = new TextEncoder();
 
 /** Cuts a string to at most `max` UTF-8 bytes on a character boundary. */
@@ -226,7 +226,7 @@ function readF32(r: BitReader): number {
 }
 
 /** Encodes a canonical value. `strings`/`used` intern str fields (see event-codec StringRefs). */
-export function writeFieldValue(
+function writeFieldValue(
   w: BitWriter,
   kind: NetFieldKind,
   v: NetValue,
@@ -279,7 +279,7 @@ export function writeFieldValue(
   }
 }
 
-export function readFieldValue(r: BitReader, kind: NetFieldKind, exact: boolean, lookup: StringLookup): NetValue {
+function readFieldValue(r: BitReader, kind: NetFieldKind, exact: boolean, lookup: StringLookup): NetValue {
   switch (kind) {
     case 'bool':
       return r.readBit();
@@ -328,7 +328,7 @@ export interface SnapshotFrame {
   readonly states: readonly EntityState[];
 }
 
-export const EMPTY_FRAME: SnapshotFrame = {
+const EMPTY_FRAME: SnapshotFrame = {
   tick: 0,
   keys: [],
   states: [],
@@ -626,7 +626,7 @@ export class PvsCuller {
 // ─── Per-client encoding (server) ───────────────────────────────────────────
 
 /** Who a snapshot is for. */
-export interface SnapshotViewer {
+interface SnapshotViewer {
   /** The client's player entity id (−1 before it has one). */
   entityId: number;
   /** Eye position for the PVS and priorities; null = everything visible. */

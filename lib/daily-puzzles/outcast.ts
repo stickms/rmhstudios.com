@@ -5,7 +5,7 @@
 
 import { createSeededRng, getDateSeed, seededShuffle } from "./seed";
 
-export interface OutcastItem {
+interface OutcastItem {
   name: string;
   emoji: string;
   isOutcast: boolean;

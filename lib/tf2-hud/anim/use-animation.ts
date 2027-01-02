@@ -15,7 +15,7 @@ import { manifestFiles, mergeScripts, parseAnimScript, type AnimScript } from '.
 import { animRuntime } from './runtime';
 import { animStyle, EMPTY_SNAPSHOT, type StyleFor } from './style';
 
-export const ANIM_MANIFEST = 'scripts/hudanimations_manifest.txt';
+const ANIM_MANIFEST = 'scripts/hudanimations_manifest.txt';
 
 const parsed = new Map<string, AnimScript>();
 function parseCachedScript(text: string): AnimScript {

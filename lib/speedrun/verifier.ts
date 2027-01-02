@@ -51,7 +51,7 @@ import type { SpeedrunMetric, SpeedrunRejection, VerificationTier } from './type
 /* -------------------------------------------------------------------------- */
 
 /** What a re-simulation produced. */
-export interface SimulationOutcome {
+interface SimulationOutcome {
   /** The score the inputs actually produce — never the submitted one. */
   score: number;
   /**
@@ -62,7 +62,7 @@ export interface SimulationOutcome {
   inputCount: number;
 }
 
-export type SimulationResult =
+type SimulationResult =
   | ({
       ok: true;
     } & SimulationOutcome)
@@ -214,7 +214,7 @@ function simulateSliceIt(data: unknown): SimulationResult {
  * whose payload matches {@link laundrySortReplaySchema}, not a verification
  * project.
  */
-export const laundrySortReplaySchema = z.object({
+const laundrySortReplaySchema = z.object({
   seed: z.number().int().min(0).max(0xffffffff),
   durationSec: z
     .number()
@@ -236,8 +236,6 @@ export const laundrySortReplaySchema = z.object({
     .min(1)
     .max(8_192),
 });
-
-export type LaundrySortReplay = z.infer<typeof laundrySortReplaySchema>;
 
 function simulateLaundrySort(data: unknown): SimulationResult {
   const parsed = laundrySortReplaySchema.safeParse(data);
@@ -390,7 +388,7 @@ export function canCaptureRuns(game: string): boolean {
 /* Engine                                                                     */
 /* -------------------------------------------------------------------------- */
 
-export interface SpeedrunClaim {
+interface SpeedrunClaim {
   /** Run length in ms, taken from the replay row (never from the submitter). */
   timeMs: number;
   /** The score stored with the replay, when the game scores at all. */

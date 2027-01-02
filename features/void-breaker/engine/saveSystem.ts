@@ -64,14 +64,6 @@ export function loadGame(): VoidBreakerSave | null {
     }
 }
 
-export function hasSave(): boolean {
-    try {
-        return localStorage.getItem(SAVE_KEY) !== null;
-    } catch {
-        return false;
-    }
-}
-
 export function deleteSave(): void {
     try {
         localStorage.removeItem(SAVE_KEY);

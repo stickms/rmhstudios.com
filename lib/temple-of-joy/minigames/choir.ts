@@ -312,7 +312,7 @@ export interface ChoirEffects {
   graceGain: number;
 }
 
-export const NO_CHOIR_EFFECTS: ChoirEffects = {
+const NO_CHOIR_EFFECTS: ChoirEffects = {
   jpsMultiplier: 1,
   touchMultiplier: 1,
   haloFrequency: 1,

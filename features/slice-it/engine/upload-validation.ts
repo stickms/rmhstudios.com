@@ -118,11 +118,6 @@ export function validateImageBuffer(buffer: Buffer):
   };
 }
 
-export const LIMITS = {
-  AUDIO_MAX_BYTES,
-  COVER_MAX_BYTES,
-} as const;
-
 /** Detect a canonical image extension from magic bytes, or null if unknown. */
 export function detectImageExt(buffer: Buffer): '.png' | '.jpg' | '.webp' | '.gif' | null {
   if (buffer.length >= 8 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47)

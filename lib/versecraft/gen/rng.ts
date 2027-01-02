@@ -6,7 +6,7 @@
 import { mulberry32 } from '@/lib/core/rng';
 
 /** Hash an arbitrary string into a 32-bit integer seed (xmur3). */
-export function xmur3(str: string): number {
+function xmur3(str: string): number {
   let h = 1779033703 ^ str.length;
   for (let i = 0; i < str.length; i++) {
     h = Math.imul(h ^ str.charCodeAt(i), 3432918353);

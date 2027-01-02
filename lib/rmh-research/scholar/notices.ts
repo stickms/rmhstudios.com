@@ -21,7 +21,7 @@ export type NoticeKind =
   | 'other';
 
 /** Who recorded the notice: Retraction Watch's database (carried by Crossref) or the publisher's own deposit. */
-export type NoticeSource = 'retraction-watch' | 'publisher';
+type NoticeSource = 'retraction-watch' | 'publisher';
 
 /** The banner a paper's notices call for, most severe first. */
 export type NoticeGroup = 'withdrawn' | 'concern' | 'corrected' | 'other';

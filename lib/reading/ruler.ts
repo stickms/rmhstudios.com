@@ -21,7 +21,7 @@ function read(): boolean {
   return cached;
 }
 
-export function setReadingRuler(on: boolean): void {
+function setReadingRuler(on: boolean): void {
   cached = on;
   try {
     localStorage.setItem(KEY, on ? '1' : '0');

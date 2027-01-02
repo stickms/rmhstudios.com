@@ -3,7 +3,7 @@ import type { UpgradeChoice } from './upgrades';
 export type GameState = 'menu' | 'countdown' | 'playing' | 'waveBreak' | 'paused' | 'gameOver' | 'upgrade';
 
 /** Boss multi-phase: phase 1 = standard, 2 = arena shift (50% HP), 3 = tentacle rage (25% HP) */
-export type BossPhase = 1 | 2 | 3;
+type BossPhase = 1 | 2 | 3;
 
 export type EnemyType =
   | 'drifter'
@@ -292,14 +292,8 @@ export interface HUDState {
   upgradeIsBossReward: boolean;
 }
 
-export interface DialogueSnapshot {
+interface DialogueSnapshot {
   speaker: string;
   text: string;
   timerFraction: number; // 0→1 life remaining
-}
-
-export interface StoryFlags {
-  friendIntroduced: boolean;
-  loreWave6Revealed: boolean;
-  finalBossWarned: boolean;
 }

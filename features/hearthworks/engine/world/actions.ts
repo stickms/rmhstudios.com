@@ -1,6 +1,6 @@
 /** The command handlers for the economy layer: foraging, serving customers, collecting from machines, hiring. */
 
-import { BUILDINGS, CROPS, ITEMS, type ItemId } from '../content';
+import { ITEMS, type ItemId } from '../content';
 import { doorTile, newBudget, staticBlockers } from './agents';
 import { sendHome } from './customers';
 import { newFarmhand } from './farmhands';
@@ -10,19 +10,19 @@ import { nextRandom } from './rng';
 import type { Command, PlayerState, RejectReason, World, WorldEvent } from './types';
 
 /** How far a player can reach to pick, serve or collect (tiles). */
-export const REACH = 2;
-export const SERVE_REACH = 3;
+const REACH = 2;
+const SERVE_REACH = 3;
 export const FORAGE_COOLDOWN_TICKS = 600;
 /** Customers pay this much over the stall price: the premium for having a buyer come to you. */
 export const CUSTOMER_PREMIUM = 1.5;
 /** Every shop lot in town adds a little foot traffic to what customers pay, up to this much extra. */
-export const FOOT_TRAFFIC_BONUS = 0.05;
-export const FOOT_TRAFFIC_MAX = 0.3;
+const FOOT_TRAFFIC_BONUS = 0.05;
+const FOOT_TRAFFIC_MAX = 0.3;
 /** What a customer pays over the stall price right now. */
 export const customerPremium = (w: World): number =>
   CUSTOMER_PREMIUM + Math.min(FOOT_TRAFFIC_MAX, w.city.stats.markets * FOOT_TRAFFIC_BONUS);
 /** A home lot must have grown to this level before someone can be hired to live there. */
-export const HOME_LOT_HIRE_LEVEL = 2;
+const HOME_LOT_HIRE_LEVEL = 2;
 export const HIRE_COST = 100;
 export const WORKERS_PER_COTTAGE = 2;
 
@@ -188,5 +188,3 @@ export function fire(
 /** A farmhand costs this much every minute of game time (1200 ticks), paid by whoever hired them. */
 export const WAGE = 6;
 export const WAGE_INTERVAL_TICKS = 1200;
-export { WORK_RADIUS, WORK_INTERVAL_TICKS } from './farmhands';
-export { BUILDINGS, CROPS };

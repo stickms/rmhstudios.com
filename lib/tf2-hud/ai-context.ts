@@ -11,7 +11,7 @@ import type { Scheme } from './scheme/scheme';
 
 /** The most context text sent with one request. */
 export const AI_CONTEXT_LIMIT = 1200;
-export const SCHEME_PATH = 'resource/clientscheme.res';
+const SCHEME_PATH = 'resource/clientscheme.res';
 
 export interface AiContext {
   /** Short name shown to the player ("PlayerStatusHealthValue"). */

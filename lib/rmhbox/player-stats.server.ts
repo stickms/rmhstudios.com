@@ -29,9 +29,9 @@ import { STATS_PAGE_DEFAULT } from '@/lib/rmhbox/player-stats-schema';
  * visitor to a public record). `private`: the owner's setting keeps it from this
  * viewer. `none`: no such player as far as this viewer can tell.
  */
-export type StatsAccess = 'full' | 'totals' | 'private' | 'none';
+type StatsAccess = 'full' | 'totals' | 'private' | 'none';
 
-export interface StatsSubject {
+interface StatsSubject {
   id: string;
   name: string;
   image: string | null;

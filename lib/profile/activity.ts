@@ -8,7 +8,7 @@ export const HEATMAP_WEEKS = 26;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** `YYYY-MM-DD` in UTC. */
-export function dayKey(d: Date): string {
+function dayKey(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 

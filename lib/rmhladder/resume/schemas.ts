@@ -7,19 +7,17 @@ export const RESUME_MIME_TYPES = [
   'text/plain',
 ] as const;
 
-export const resumeMimeTypeSchema = z.enum(RESUME_MIME_TYPES);
-
 const shortText = z.string().trim().min(1).max(160);
 const optionalShortText = z.string().trim().max(160).nullable().default(null);
 
-export const educationEntrySchema = z.object({
+const educationEntrySchema = z.object({
   degree: optionalShortText,
   field: optionalShortText,
   school: optionalShortText,
   graduationYear: z.number().int().min(1950).max(2100).nullable().default(null),
 });
 
-export const workEntrySchema = z.object({
+const workEntrySchema = z.object({
   title: shortText,
   company: optionalShortText,
   startYear: z.number().int().min(1950).max(2100).nullable().default(null),
@@ -42,14 +40,14 @@ export const candidateProfileSchema = z.object({
 
 export type CandidateProfile = z.infer<typeof candidateProfileSchema>;
 
-export const reviewIssueSchema = z.object({
+const reviewIssueSchema = z.object({
   severity: z.enum(['high', 'medium', 'low']),
   category: z.enum(['content', 'clarity', 'impact', 'format', 'ats', 'consistency', 'privacy']),
   message: z.string().trim().min(1).max(500),
   suggestion: z.string().trim().min(1).max(700),
 });
 
-export const resumeReviewSchema = z.object({
+const resumeReviewSchema = z.object({
   overallScore: z.number().int().min(0).max(100),
   summary: z.string().trim().min(1).max(1200),
   strengths: z.array(z.string().trim().min(1).max(400)).max(12).default([]),
@@ -57,8 +55,6 @@ export const resumeReviewSchema = z.object({
   improvedBullets: z.array(z.string().trim().min(1).max(700)).max(12).default([]),
   atsKeywords: z.array(shortText).max(60).default([]),
 });
-
-export type ResumeReview = z.infer<typeof resumeReviewSchema>;
 
 export const resumeAnalysisSchema = z.object({
   profile: candidateProfileSchema,
@@ -86,7 +82,7 @@ export const jobProfileSchema = z.object({
 
 export type JobProfile = z.infer<typeof jobProfileSchema>;
 
-export const matchBreakdownSchema = z.object({
+const matchBreakdownSchema = z.object({
   skills: z.number().int().min(0).max(35),
   roleFamily: z.number().int().min(0).max(20),
   experience: z.number().int().min(0).max(15),
@@ -106,31 +102,6 @@ export const jobMatchSchema = z.object({
 
 export type JobMatch = z.infer<typeof jobMatchSchema>;
 
-export const resumeIdParamsSchema = z.object({
-  id: z.string().trim().min(1).max(100),
-});
 export const analyzeResumeSchema = z.object({
   versionId: z.string().trim().min(1).max(100),
 });
-
-export const resumeListItemSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  activeVersionId: z.string().nullable(),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-  versions: z
-    .array(
-      z.object({
-        id: z.string(),
-        versionNumber: z.number().int(),
-        filename: z.string(),
-        mimeType: z.string(),
-        sizeBytes: z.number().int(),
-        createdAt: z.coerce.date(),
-      }),
-    )
-    .default([]),
-});
-
-export type ResumeListItem = z.infer<typeof resumeListItemSchema>;

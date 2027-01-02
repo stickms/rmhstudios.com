@@ -99,7 +99,7 @@ export const MIN_HUMAN_STDDEV_MS = 4;
  * allows ±200 ms. Past 250 the claim is that every note was hit a quarter second
  * off and still judged as a hit, which the hit windows do not allow.
  */
-export const MAX_HUMAN_MEAN_MS = 250;
+const MAX_HUMAN_MEAN_MS = 250;
 
 export type SuspicionCode =
   | 'timing_too_precise'

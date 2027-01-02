@@ -32,7 +32,7 @@ import type { z } from 'zod';
 
 export type ExchangeAccess = 'market' | 'account' | 'trade';
 
-export const EXCHANGE_SCOPES: Record<ExchangeAccess, string> = {
+const EXCHANGE_SCOPES: Record<ExchangeAccess, string> = {
   market: 'read:market',
   account: 'read:account',
   trade: 'trade:orders',

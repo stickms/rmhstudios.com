@@ -14,7 +14,7 @@ import { matchByName } from './formats/util';
 import type { Recommendation } from './advisor.contract';
 import type { Character, Dnd5eCharacter, Dnd5eData, Pf2eCharacter, Pf2eData } from './types';
 
-export interface RecDetails {
+interface RecDetails {
   title: string;
   /** One line of key facts (level, school, damage, price …). */
   meta: string;

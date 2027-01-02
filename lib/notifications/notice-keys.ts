@@ -642,7 +642,7 @@ export interface NoticeParamTypes {
   'music-song-restored': { title: string | number };
 }
 
-export type NoticeParamValue = string | number;
+type NoticeParamValue = string | number;
 export type NoticeParams = Record<string, NoticeParamValue>;
 
 /** What a converted emitter hands to `createNotification` / `dispatch` as its `preview`. */

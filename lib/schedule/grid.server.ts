@@ -81,7 +81,7 @@ export async function getGrid(from: Date = new Date(), days = 7): Promise<GridVi
 }
 
 /** Where an event's grid row links. */
-export function eventHref(e: {
+function eventHref(e: {
   kind: string;
   href: string | null;
   hostId: string | null;

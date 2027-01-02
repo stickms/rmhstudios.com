@@ -361,7 +361,7 @@ const PERM_ADMINISTRATOR = 1n << 3n;
 const PERM_MANAGE_MESSAGES = 1n << 13n;
 
 /** The member's resolved permission bitfield (0 when absent or malformed). */
-export function memberPermissions(i: Interaction): bigint {
+function memberPermissions(i: Interaction): bigint {
   try {
     return BigInt(i.member?.permissions ?? '0');
   } catch {

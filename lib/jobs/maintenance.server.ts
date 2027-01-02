@@ -25,44 +25,44 @@ import { runDeepseekBalanceJob } from '@/lib/ai/deepseek-balance.server';
 import { refundExpiredPools } from '@/lib/commerce/pools.server';
 import { sweepExpiredShares } from '@/lib/rmhmusic/learn/social/share.server';
 
-export const OUTBOX_DRAIN_QUEUE = 'outbox.drain';
-export const MAINTENANCE_QUEUE = 'platform.maintenance';
-export const RARITY_ROLLUP_QUEUE = 'achievements.rarity';
-export const QUIET_HOURS_FLUSH_QUEUE = 'notify.quiet-hours-flush';
-export const DELETION_SWEEP_QUEUE = 'account.finalize-deletions';
-export const EMBEDDING_SWEEP_QUEUE = 'search.embedding-sweep';
-export const REMINDER_FIRE_QUEUE = 'reminders.fire';
-export const COHORT_RETENTION_QUEUE = 'ops.cohort-retention';
+const OUTBOX_DRAIN_QUEUE = 'outbox.drain';
+const MAINTENANCE_QUEUE = 'platform.maintenance';
+const RARITY_ROLLUP_QUEUE = 'achievements.rarity';
+const QUIET_HOURS_FLUSH_QUEUE = 'notify.quiet-hours-flush';
+const DELETION_SWEEP_QUEUE = 'account.finalize-deletions';
+const EMBEDDING_SWEEP_QUEUE = 'search.embedding-sweep';
+const REMINDER_FIRE_QUEUE = 'reminders.fire';
+const COHORT_RETENTION_QUEUE = 'ops.cohort-retention';
 /**
  * Daily at 05:10 UTC — a few grouped scans over session/activity, quiet window.
  * (The jobs worker runs it at 05:25, `server/jobs/queue-policy.ts`: the
  * communities contributors rebuild also fires at 05:10.)
  */
-export const COHORT_RETENTION_CRON = '10 5 * * *';
+const COHORT_RETENTION_CRON = '10 5 * * *';
 
-export const DEEPSEEK_BALANCE_QUEUE = 'ops.deepseek-balance';
+const DEEPSEEK_BALANCE_QUEUE = 'ops.deepseek-balance';
 /** Hourly at :05 UTC — one balance sample per hour for /admin/deepseek. */
-export const DEEPSEEK_BALANCE_CRON = '5 * * * *';
+const DEEPSEEK_BALANCE_CRON = '5 * * * *';
 
 /**
  * Every minute. The outbox is the delivery path for webhooks and
  * notifications, so its latency is user-visible — a five-minute cron would
  * mean a mention notification arriving five minutes late.
  */
-export const OUTBOX_DRAIN_CRON = '* * * * *';
+const OUTBOX_DRAIN_CRON = '* * * * *';
 /** Hourly. Sweeps are housekeeping; nothing waits on them. */
-export const MAINTENANCE_CRON = '17 * * * *';
+const MAINTENANCE_CRON = '17 * * * *';
 /** Nightly at 03:20 UTC — a full-table count, so it goes in the quiet window. */
-export const RARITY_ROLLUP_CRON = '20 3 * * *';
+const RARITY_ROLLUP_CRON = '20 3 * * *';
 /**
  * Every 15 minutes. Quiet-hours windows end at whatever local time each user
  * chose, across every timezone, so the job re-checks each held row's own window
  * rather than trusting its fire time — the schedule only bounds how late a
  * flush can be, not which rows are due.
  */
-export const QUIET_HOURS_FLUSH_CRON = '*/15 * * * *';
+const QUIET_HOURS_FLUSH_CRON = '*/15 * * * *';
 /** Daily at 04:10 UTC. Deletions are scheduled 30 days out; a few hours does not matter. */
-export const DELETION_SWEEP_CRON = '10 4 * * *';
+const DELETION_SWEEP_CRON = '10 4 * * *';
 /**
  * Every five minutes (M1). Each run does one bounded batch per kind, so the
  * cadence is what decides how fast a corpus is indexed — five minutes keeps
@@ -70,13 +70,13 @@ export const DELETION_SWEEP_CRON = '10 4 * * *';
  * one run become an all-night job. A no-op when no embedding endpoint is
  * configured, which is the default.
  */
-export const EMBEDDING_SWEEP_CRON = '*/5 * * * *';
+const EMBEDDING_SWEEP_CRON = '*/5 * * * *';
 /**
  * Every minute (U7). A reminder is a promise about a specific time, so its
  * lateness is bounded by this cadence; the query is one index range scan on
  * `(remindAt, firedAt)` and is empty almost every run.
  */
-export const REMINDER_FIRE_CRON = '* * * * *';
+const REMINDER_FIRE_CRON = '* * * * *';
 
 /**
  * Recompute achievement rarity (F7).
@@ -87,7 +87,7 @@ export const REMINDER_FIRE_CRON = '* * * * *';
  * from the denominator — counting them makes every achievement look rarer than
  * it is, and the number is meant to describe the live population.
  */
-export async function rollUpAchievementRarity(): Promise<number> {
+async function rollUpAchievementRarity(): Promise<number> {
   const rows = await db.$executeRaw`
     INSERT INTO achievement_rarity ("achievementId", holders, pct, "computedAt")
     SELECT ua."achievementId",
@@ -109,13 +109,13 @@ export async function rollUpAchievementRarity(): Promise<number> {
   return rows;
 }
 
-export interface MaintenanceResult {
+interface MaintenanceResult {
   idempotencyKeysSwept: number;
   outboxSwept: number;
 }
 
 /** Hourly housekeeping. Each step is independent; one failing must not skip the rest. */
-export async function runMaintenance(): Promise<MaintenanceResult> {
+async function runMaintenance(): Promise<MaintenanceResult> {
   const result: MaintenanceResult = { idempotencyKeysSwept: 0, outboxSwept: 0 };
   try {
     result.idempotencyKeysSwept = await sweepIdempotencyKeys();

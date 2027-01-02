@@ -26,7 +26,7 @@ export function dayKey(date: Date): string {
 }
 
 /** The UTC midnight a day key starts at. */
-export function dayStart(day: string): Date {
+function dayStart(day: string): Date {
   return new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(4, 6)) - 1, Number(day.slice(6, 8))));
 }
 
@@ -122,7 +122,7 @@ export function plausible(report: DailyReport, passageLength: number): boolean {
   return scoreOf(report, passageLength).wpm <= MAX_WPM;
 }
 
-export type DailyStatus =
+type DailyStatus =
   /** Not started: the text stays hidden, so Start really is the start. */
   | 'ready'
   /** Started and inside the window: the clock is running. */
@@ -132,7 +132,7 @@ export type DailyStatus =
   /** Started but not finished in time (or finished too late): no score. */
   | 'missed';
 
-export interface DailyResult {
+interface DailyResult {
   wpm: number;
   accuracy: number;
   timeMs: number;

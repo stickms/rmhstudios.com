@@ -74,7 +74,7 @@ export async function getNcOfficial(date: string, now: Date = new Date()): Promi
 }
 
 /** Test seam. */
-export function __resetNcCache() {
+function __resetNcCache() {
   memo.clear();
   inflight.clear();
 }

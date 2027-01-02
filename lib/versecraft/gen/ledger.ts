@@ -25,7 +25,7 @@ export function fallbackLedgerEntry(world: GeneratedWorld, chapter: GenChapter):
 }
 
 /** Split a ledger into a digested prefix + recent verbatim entries. */
-export function compactLedger(
+function compactLedger(
   entries: LedgerEntry[],
   recentKeep = RECENT_KEEP,
 ): {

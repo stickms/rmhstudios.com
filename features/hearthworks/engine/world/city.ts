@@ -89,7 +89,7 @@ const DIRS4 = [
 const chebyshev = (ax: number, az: number, bx: number, bz: number) => Math.max(Math.abs(ax - bx), Math.abs(az - bz));
 
 /** A stable pseudo-random number in [0,1) from integers — city growth uses it so it never touches the world's rng stream. */
-export function hash01(a: number, b: number, c: number): number {
+function hash01(a: number, b: number, c: number): number {
   let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   h = Math.imul(h ^ (h >>> 16), 2246822519);
@@ -170,7 +170,7 @@ interface Producer extends Site {
 }
 
 /** The land value of a tile: what its neighbours make it worth. Decides how far a lot can grow. */
-export function landValueAt(w: World, x: number, z: number): number {
+function landValueAt(w: World, x: number, z: number): number {
   const n = w.size;
   const c = w.city;
   let parks = 0;
@@ -585,7 +585,7 @@ export function recomputeCity(w: World): void {
 /* ── Progress ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** The numbers milestones are measured against. */
-export function cityMetrics(w: World): Record<MetricId, number> {
+function cityMetrics(w: World): Record<MetricId, number> {
   const s = w.city.stats;
   const m: Record<MetricId, number> = {
     population: w.city.population,
@@ -610,7 +610,7 @@ export function milestoneProgress(w: World, def: MilestoneDef): number {
   return Math.min(...def.needs.map((r) => clamp01(m[r.metric] / r.min)));
 }
 
-export function unlockedBy(w: World, id: UnlockId): boolean {
+function unlockedBy(w: World, id: UnlockId): boolean {
   return MILESTONES.some((d) => d.unlocks.includes(id) && w.city.reached.includes(d.id));
 }
 export const zoneUnlocked = (w: World, zone: ZoneId): boolean =>

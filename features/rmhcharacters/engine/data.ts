@@ -18,8 +18,6 @@ export function loadPf2e(): Promise<Pf2eData> {
   return pf2e;
 }
 
-export type SystemData<S extends GameSystem> = S extends 'dnd5e' ? Dnd5eData : Pf2eData;
-
 export const SYSTEM_LABEL: Record<GameSystem, string> = {
   dnd5e: 'D&D 5e (2024)',
   pf2e: 'Pathfinder 2e (Remaster)',

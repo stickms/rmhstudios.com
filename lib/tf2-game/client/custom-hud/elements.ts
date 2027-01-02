@@ -42,7 +42,7 @@ export interface HudPda {
 }
 
 /** The game's `#Token` (without the `#`) and the words for a HUD whose language files lack it. */
-export interface HudMenuLine {
+interface HudMenuLine {
   token: string;
   text: string;
 }

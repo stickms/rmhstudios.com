@@ -44,7 +44,7 @@ export const QA_THINK_DEADLINE_MS = 90_000;
  */
 export const QA_THINK_CLIENT_TIMEOUT_MS = 97_000;
 /** How far past the longest deadline the in-flight lease runs, for a clock or a pause the deadline did not see. */
-export const QA_LEASE_MARGIN_MS = 30_000;
+const QA_LEASE_MARGIN_MS = 30_000;
 /**
  * The in-flight lease (member and admin) outlives the longest a question can run, so a live thinking question is never
  * counted as gone; a crashed process frees the member after this long.
@@ -66,9 +66,9 @@ export function qaThinkingEnabled(env: string | undefined, warn?: (line: string)
   warn?.('MEDSCHOOLS_QA_THINKING is neither on nor off; thinking is off until it is fixed');
   return false;
 }
-export const DEFAULT_QA_SHARE = 0.25;
+const DEFAULT_QA_SHARE = 0.25;
 /** Free members' questions per UTC day (R19). The approved and member tiers have their own, below. */
-export const DEFAULT_QA_DAILY_CAP = 25;
+const DEFAULT_QA_DAILY_CAP = 25;
 
 /**
  * Limit tiers (R19). `admin` has no daily limit at all; the other three are caps per UTC day, each from its own env var.
@@ -76,13 +76,13 @@ export const DEFAULT_QA_DAILY_CAP = 25;
  * then free.
  */
 export type QaTier = 'free' | 'approved' | 'member' | 'admin';
-export type CappedQaTier = Exclude<QaTier, 'admin'>;
-export const QA_TIER_ENV: Record<CappedQaTier, string> = {
+type CappedQaTier = Exclude<QaTier, 'admin'>;
+const QA_TIER_ENV: Record<CappedQaTier, string> = {
   free: 'MEDSCHOOLS_QA_DAILY_CAP',
   approved: 'MEDSCHOOLS_QA_DAILY_CAP_APPROVED',
   member: 'MEDSCHOOLS_QA_DAILY_CAP_MEMBER',
 };
-export const DEFAULT_QA_TIER_CAPS: Record<CappedQaTier, number> = { free: DEFAULT_QA_DAILY_CAP, approved: 40, member: 100 };
+const DEFAULT_QA_TIER_CAPS: Record<CappedQaTier, number> = { free: DEFAULT_QA_DAILY_CAP, approved: 40, member: 100 };
 /** After a declined (or revoked) request the member cannot ask again for this long. */
 export const QA_LIMIT_REQUEST_COOLDOWN_DAYS = 30;
 /** The applicant's optional reason, and an admin's optional reply. */
@@ -106,7 +106,7 @@ export function qaShare(env: string | undefined, warn?: (line: string) => void):
  * Questions per UTC day for a capped tier. Unset or blank: the tier's default (25, 40, 100). Present but not a
  * non-negative integer: 0 (fail closed) and `warn`, so a typo closes Q&A for that tier rather than opening it.
  */
-export function qaTierCap(tier: CappedQaTier, env: string | undefined, warn?: (line: string) => void): number {
+function qaTierCap(tier: CappedQaTier, env: string | undefined, warn?: (line: string) => void): number {
   if (blank(env)) return DEFAULT_QA_TIER_CAPS[tier];
   const n = Number(env);
   if (Number.isInteger(n) && n >= 0) return n;

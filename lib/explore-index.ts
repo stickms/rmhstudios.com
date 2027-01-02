@@ -45,7 +45,7 @@ export interface Point {
   y: number;
 }
 
-export interface IndexLeaf extends IndexLeafInput {
+interface IndexLeaf extends IndexLeafInput {
   wide: Point;
   tall: Point;
 }

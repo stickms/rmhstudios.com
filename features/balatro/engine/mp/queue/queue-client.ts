@@ -19,7 +19,7 @@
 import type { BalatroS2CPayload, QueueMode } from '../../net/events';
 import type { HubLike } from '../transport/types';
 
-export type QueueState = 'idle' | 'searching' | 'matched' | 'cancelled';
+type QueueState = 'idle' | 'searching' | 'matched' | 'cancelled';
 
 export interface QueueView {
   state: QueueState;

@@ -66,7 +66,7 @@ export function hudTestTeam(role: HudTestRole, playerTeam: number): number {
 }
 
 /** A free spot for `bot`, standing on the floor in view of `player`, or null. */
-export function placeInFront(
+function placeInFront(
   world: GameWorld,
   player: Player,
   bot: Player,

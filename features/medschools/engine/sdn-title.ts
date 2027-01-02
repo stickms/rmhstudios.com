@@ -11,7 +11,7 @@ import { normalizeSchoolKey } from './names';
 
 const LABELLED = /^(\d{4}-\d{4})\s+(.+)$/;
 
-export function normalizeTitle(title: string): string {
+function normalizeTitle(title: string): string {
   return normalizeSchoolKey(title).replace(/\s+/g, ' ').trim();
 }
 
@@ -33,7 +33,7 @@ export function parseThreadTitle(title: string): {
   };
 }
 
-export const SDN_SUMMARY_PREFIX = 'summary:';
+const SDN_SUMMARY_PREFIX = 'summary:';
 
 /** The SDN alias key of a school's interview-feedback summary page. */
 export function summaryKey(code: string, slug: string): string {

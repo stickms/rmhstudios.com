@@ -52,7 +52,7 @@ import { loadModelIndex, resolveModelFiles } from './model-index';
 import { CLIP_SLOTS, clipNamesOf, type ClipNames, type ClipSlot, type ModelEntry } from './model-manifest';
 
 /** What the loader keeps of a manifest entry once the model is loaded: the animator's clip names and the hand. */
-export interface RuntimeEntry {
+interface RuntimeEntry {
   game: ModelEntry['game'];
   mdl: string;
   skin: number;
@@ -108,14 +108,14 @@ export interface ModelInstance {
 
 /** Keep this many templates resident at most (a skin is a few hundred KB to a few MB on the GPU). */
 export const MAX_RESIDENT_MODELS = 10;
-export const MAX_RESIDENT_BYTES = 48 * 1024 * 1024;
+const MAX_RESIDENT_BYTES = 48 * 1024 * 1024;
 /**
  * Concurrent model loads (each is two downloads, mesh + anim pack): models are loaded in the background and must not
  * fight the page for bandwidth, and each decoded anim pack is held in memory until it has been cut down.
  */
 const MAX_CONCURRENT = 2;
 /** Largest decoded mesh GLB (observed 0.1-0.4 MB on the wire) and anim pack (observed 6-14 MB decoded) we will take. */
-export const MAX_MESH_BYTES = 8 * 1024 * 1024;
+const MAX_MESH_BYTES = 8 * 1024 * 1024;
 export const MAX_ANIMS_BYTES = 24 * 1024 * 1024;
 /** A download that has not finished in this long is abandoned (the skin keeps its procedural figure). */
 const FETCH_TIMEOUT_MS = 60_000;

@@ -127,14 +127,14 @@ export interface CompareRow {
   cells: CompareCell[];
 }
 
-export interface CompareColumn {
+interface CompareColumn {
   id: string;
   listing: Listing;
   /** The listing is no longer for sale or rent (rented, sold or removed). */
   noLongerListed: boolean;
 }
 
-export interface AmenityRow {
+interface AmenityRow {
   name: string;
   has: boolean[];
 }

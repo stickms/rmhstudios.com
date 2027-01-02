@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { AI_PUZZLE_MODES } from '@/lib/daily-puzzles/generate-core';
 import { REPORT_KINDS, REPORT_NOTE_MAX, REVIEW_OUTCOMES, REVIEW_NOTE_MAX } from '@/lib/daily-puzzles/reports';
 
-export const puzzleModeSchema = z.enum(
+const puzzleModeSchema = z.enum(
   AI_PUZZLE_MODES as [(typeof AI_PUZZLE_MODES)[number], ...(typeof AI_PUZZLE_MODES)[number][]],
 );
 const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

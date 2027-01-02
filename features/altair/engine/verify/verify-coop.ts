@@ -24,7 +24,7 @@ export interface TrustedCoopSetup {
   wallMs: number;
 }
 
-export interface ClaimedCoopPlayer {
+interface ClaimedCoopPlayer {
   userId: string;
   level: number;
   kills: number;
@@ -42,7 +42,7 @@ export interface ClaimedCoopResult {
   players: ClaimedCoopPlayer[];
 }
 
-export interface VerifiedCoopPlayer {
+interface VerifiedCoopPlayer {
   userId: string;
   classId: string;
   slot: number;
@@ -101,7 +101,7 @@ function sameRoster(log: LogPlayer[], trusted: LogPlayer[]): boolean {
 }
 
 /** Compare a claim with the replay. Returns the list of differences (empty = identical). */
-export function diffClaim(claim: ClaimedCoopResult, replay: ReplayResult): string[] {
+function diffClaim(claim: ClaimedCoopResult, replay: ReplayResult): string[] {
   const diffs: string[] = [];
   const want = (name: string, got: unknown, expected: unknown) => {
     if (got !== expected) diffs.push(`${name}: claimed ${String(got)}, replay ${String(expected)}`);

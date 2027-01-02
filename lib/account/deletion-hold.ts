@@ -30,7 +30,7 @@ export interface HeldWebhookState {
 }
 
 /** A key this hold may lift: still suspended by this feature, and not revoked since. */
-export function keyStillHeld(k: Pick<HeldKeyState, 'revokedAt' | 'suspendedAt' | 'suspendReason'>): boolean {
+function keyStillHeld(k: Pick<HeldKeyState, 'revokedAt' | 'suspendedAt' | 'suspendReason'>): boolean {
   return k.suspendedAt !== null && k.suspendReason === DELETION_REQUESTED && k.revokedAt === null;
 }
 

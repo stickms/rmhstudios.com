@@ -13,7 +13,7 @@ export function parsePassageSearch(value: unknown): string | undefined {
 }
 
 /** The most pages a `?page=` start accepts. */
-export const START_PAGE_MAX = 100_000;
+const START_PAGE_MAX = 100_000;
 
 /** `validateSearch` helper: a `?page=` that is a whole number from 1 to the limit, else undefined. */
 export function parseStartPage(value: unknown): number | undefined {

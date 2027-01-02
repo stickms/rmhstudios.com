@@ -13,11 +13,11 @@ import type { MedClassProfileDto, MedMdPhdDto } from '../../medschools.contract'
 import type { Mission } from '../applicant';
 import { schoolFigures, type SchoolFigures } from './label';
 
-export const MAX_CANDIDATES = 40;
-export const SIZE_SMALL_UNDER = 125;
-export const SIZE_LARGE_FROM = 200;
+const MAX_CANDIDATES = 40;
+const SIZE_SMALL_UNDER = 125;
+const SIZE_LARGE_FROM = 200;
 /** The missions public data can speak to. */
-export const MISSIONS_WITH_DATA: readonly Mission[] = ['research'];
+const MISSIONS_WITH_DATA: readonly Mission[] = ['research'];
 
 export interface PublicSchool {
   slug: string;

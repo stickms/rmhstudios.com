@@ -1,4 +1,4 @@
-import { readJson, removeKey, writeJson } from '@/lib/core/persist';
+import { readJson, writeJson } from '@/lib/core/persist';
 const STORAGE_KEY = 'rmh-daily-puzzle';
 const HINTS_USED_KEY = 'rmh-daily-puzzle-hints';
 const HISTORY_KEY = 'rmh-puzzle-history';
@@ -80,9 +80,4 @@ export function saveToHistory(entry: PuzzleHistoryEntry): void {
 /** Load puzzle history (most recent first) */
 export function loadHistory(): PuzzleHistoryEntry[] {
   return readJson<PuzzleHistoryEntry[]>(HISTORY_KEY, []);
-}
-
-export function clearSave(): void {
-  removeKey(STORAGE_KEY);
-  removeKey(HINTS_USED_KEY);
 }

@@ -68,7 +68,7 @@ export function ownCompanyKey(userId: string, name: string): string {
   return `own:${userId}:${normalized}`;
 }
 
-export function toOwnJobView(row: JobRow): OwnJobView {
+function toOwnJobView(row: JobRow): OwnJobView {
   return {
     id: row.id,
     title: row.title,
@@ -88,7 +88,7 @@ export function toOwnJobView(row: JobRow): OwnJobView {
 }
 
 /** The columns a typed job maps to (a typed pay figure also lands on the annual axis the catalogue sorts by). */
-export function ownJobColumns(body: OwnJobBody) {
+function ownJobColumns(body: OwnJobBody) {
   const low = body.payMin ?? body.payMax;
   const high = body.payMax ?? body.payMin;
   const hasPay = low !== null && high !== null;

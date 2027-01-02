@@ -37,19 +37,19 @@ export const FEATURE_WEIGHTS: Record<RoomFeature, number> = {
   'shared-wall-noise': 0.95,
 };
 
-export interface Share {
+interface Share {
   roomId: string;
   points: number;
   cents: number;
 }
 
-export function roomPoints(room: Room): number {
+function roomPoints(room: Room): number {
   const area = Math.max(0, room.area);
   return (room.features ?? []).reduce((p, f) => p * (FEATURE_WEIGHTS[f] ?? 1), area);
 }
 
 /** Split integer `totalCents` by `weights`, summing exactly (largest remainder). */
-export function apportion(totalCents: number, weights: readonly number[]): number[] {
+function apportion(totalCents: number, weights: readonly number[]): number[] {
   const sum = weights.reduce((a, b) => a + b, 0);
   if (weights.length === 0) return [];
   const raw = weights.map((w) => (sum > 0 ? (totalCents * w) / sum : totalCents / weights.length));
@@ -86,13 +86,5 @@ export function explainSplit(totalCents: number, rooms: readonly Room[], sharedS
     sharedCents: shared[i]!,
     privateCents: priv[i]!,
     cents: shared[i]! + priv[i]!,
-  }));
-}
-
-export function splitRent(totalCents: number, rooms: readonly Room[], sharedShare = 0.3): Share[] {
-  return explainSplit(totalCents, rooms, sharedShare).map(({ roomId, points, cents }) => ({
-    roomId,
-    points,
-    cents,
   }));
 }

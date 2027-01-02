@@ -19,9 +19,9 @@ import { greatCircleKm, type LatLon } from './course-field';
 export const VISIT_POINT: LatLon = { lat: 57.70435, lon: 11.95631 };
 
 /** Streets are longer than the crow's line; 1.3 is a common detour factor for a city grid. */
-export const DETOUR = 1.3;
+const DETOUR = 1.3;
 /** Metres a minute on foot. */
-export const WALK_M_PER_MIN = 80;
+const WALK_M_PER_MIN = 80;
 
 /** Straight-line metres from the door, rounded to ten. */
 export const metresFrom = (p: LatLon, from: LatLon = VISIT_POINT) => Math.round((greatCircleKm(from, p) * 1000) / 10) * 10;

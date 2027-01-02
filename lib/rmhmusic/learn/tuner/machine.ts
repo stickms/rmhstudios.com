@@ -46,13 +46,13 @@ export const MIN_RMS = 0.01;
 /** Frames YIN is less sure of than this are gaps. */
 export const MIN_CLARITY = 0.9;
 /** Voiced frames the reading is the median of (~225 ms). */
-export const WINDOW = 9;
+const WINDOW = 9;
 /** Frames that must agree on a target before the tuner locks. */
 export const LOCK_FRAMES = 3;
 /** Frames running a nearer target must win before a locked tuner moves to it. */
-export const SWITCH_FRAMES = 4;
+const SWITCH_FRAMES = 4;
 /** How much nearer (semitones) another target must be before it can win. */
-export const HYSTERESIS_ST = 0.4;
+const HYSTERESIS_ST = 0.4;
 /** The in-tune band, in cents either side. */
 export const IN_TUNE_CENTS = 5;
 /** Once in the band ("hold" or "in tune"), it is left only this many cents off. */
@@ -64,7 +64,7 @@ export const HOLD_MS = 400;
 /** Guitar: further than this (cents, folded) from every string is "not near a string". */
 export const FAR_CENTS = 100;
 /** Guitar: once far, it is near a string again only this close. */
-export const FAR_EXIT_CENTS = 90;
+const FAR_EXIT_CENTS = 90;
 
 export type TunerPreset = 'chromatic' | 'guitar';
 

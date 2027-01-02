@@ -20,7 +20,7 @@ import { kvSet } from '@/lib/tf2-hud/kv/edit';
 import { parseKv } from '@/lib/tf2-hud/kv/parse';
 import { PC_ENV } from '@/lib/tf2-hud/scheme/cond';
 
-export interface SampleEdit {
+interface SampleEdit {
   path: string;
   /** `[blockPath…, key]` below the file's root block, and the value. */
   set: Array<[string[], string]>;

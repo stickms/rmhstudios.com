@@ -5,7 +5,7 @@
  */
 
 /** Backslash-escape every character Discord markdown gives meaning to. */
-export function escapeDiscordMarkdown(text: string): string {
+function escapeDiscordMarkdown(text: string): string {
   return text.replace(/[\\*_~`|>[\]()<#:@-]/g, '\\$&');
 }
 

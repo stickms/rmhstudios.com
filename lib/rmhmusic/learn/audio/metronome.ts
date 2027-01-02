@@ -42,15 +42,15 @@ import { clockOffsetMs, startClick, type ClickContext, type ClickVoice } from '.
 export const BPM_MIN = 30;
 export const BPM_MAX = 240;
 /** The tempo when none (or a nonsense one) is given. */
-export const BPM_DEFAULT = 80;
+const BPM_DEFAULT = 80;
 /** How far ahead of the audio clock clicks are scheduled (s). */
-export const LOOKAHEAD_S = 0.1;
+const LOOKAHEAD_S = 0.1;
 /** How often the lookout wakes (ms). */
-export const TIMER_MS = 25;
+const TIMER_MS = 25;
 /** How long one click sounds (s). */
 export const CLICK_S = 0.05;
 /** Default wait before the first click (s). */
-export const LEAD_S = 0.1;
+const LEAD_S = 0.1;
 
 /** `bpm` kept in 30–240; anything that is not a number is the default tempo. */
 export function clampBpm(bpm: number): number {
@@ -83,7 +83,7 @@ export function beatIndexToPosition(
  * most a quarter of a beat, so the late click and the next one on the grid are never closer than
  * three quarters of a beat, and never on the same instant.
  */
-export function graceS(intervalS: number): number {
+function graceS(intervalS: number): number {
   return Math.min(0.05, intervalS / 4);
 }
 

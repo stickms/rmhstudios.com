@@ -33,7 +33,7 @@ export function isRequestStatus(value: string): value is RequestStatus {
  * predicate, so it is testable without a database and so no second call site
  * can implement a looser version of it.
  */
-export const STATUSES_REQUIRING_NOTE: readonly RequestStatus[] = ['SHIPPED', 'DECLINED'];
+const STATUSES_REQUIRING_NOTE: readonly RequestStatus[] = ['SHIPPED', 'DECLINED'];
 
 export function statusRequiresNote(status: RequestStatus): boolean {
   return STATUSES_REQUIRING_NOTE.includes(status);

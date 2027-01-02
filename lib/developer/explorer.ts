@@ -8,10 +8,10 @@
 import { API_BASE_URL, type ApiEndpoint, type ApiParam } from '@/lib/api/registry';
 import { isTestKey as isTestKeyPrefix } from '@/lib/api/test-mode';
 
-export const API_PATH_PREFIX = '/api/v1/';
+const API_PATH_PREFIX = '/api/v1/';
 
 /** The environment variable the snippets read the key from. */
-export const KEY_ENV_NAME = 'RMH_API_KEY';
+const KEY_ENV_NAME = 'RMH_API_KEY';
 
 /** Groups that have a page in the external docs (`docs/developer-api/endpoints/<group>.md`). */
 const DOCUMENTED_GROUPS: ReadonlySet<string> = new Set([

@@ -13,7 +13,7 @@ export type MMPhase = 'PROMPT_REVEAL' | 'DRAWING' | 'GALLERY' | 'AUCTION' | 'RES
 
 // ─── Stroke Types (mirrored from schemas for server use) ─────────
 
-export interface MMPoint {
+interface MMPoint {
   x: number;
   y: number;
   pressure: number;
@@ -81,7 +81,7 @@ export interface PlayerScoreBreakdown {
 
 // ─── Auction Winner ──────────────────────────────────────────────
 
-export interface AuctionWinner {
+interface AuctionWinner {
   drawingId: string;
   winnerId: string;
   winnerName: string;

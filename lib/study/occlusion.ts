@@ -151,7 +151,7 @@ export function occlusionSiblings(front: string, occlusion: Occlusion | null | u
 }
 
 /** How a mask is drawn on one review card. */
-export type MaskState =
+type MaskState =
   /** The mask being asked: filled in the ink colour and outlined. */
   | 'target'
   /** Another mask in hide-all mode: filled in the muted colour. */

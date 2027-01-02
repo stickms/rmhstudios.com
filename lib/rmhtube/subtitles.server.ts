@@ -33,7 +33,7 @@ export type RemoveResult = { ok: true; queueItemId: string } | { ok: false; reas
 type Reader = Pick<Db.Database, 'rmhTubeRoom' | 'rmhTubeRoomMember'>;
 
 /** In the room now: the host, or a member row that has not left. A closed room admits nobody. */
-export async function isRoomParticipant(db: Reader, roomId: string, userId: string): Promise<boolean> {
+async function isRoomParticipant(db: Reader, roomId: string, userId: string): Promise<boolean> {
   const room = await db.rmhTubeRoom.findUnique({ where: { id: roomId }, select: { hostId: true, closedAt: true } });
   if (!room || room.closedAt) return false;
   if (room.hostId === userId) return true;
@@ -117,23 +117,6 @@ export async function removeSubtitle(
   if (row.addedById !== input.userId && room?.hostId !== input.userId) return { ok: false, reason: 'forbidden' };
   await db.rmhTubeSubtitle.deleteMany({ where: { id: row.id } });
   return { ok: true, queueItemId: row.queueItemId };
-}
-
-/** The labels of an item's tracks, oldest first. */
-export async function listSubtitleLabels(db: Pick<Db.Database, 'rmhTubeSubtitle'>, itemIds: string[]) {
-  if (itemIds.length === 0) return new Map<string, SubtitleLabel[]>();
-  const rows = await db.rmhTubeSubtitle.findMany({
-    where: { queueItemId: { in: itemIds } },
-    orderBy: { createdAt: 'asc' },
-    select: { id: true, queueItemId: true, label: true, lang: true, cueCount: true },
-  });
-  const byItem = new Map<string, SubtitleLabel[]>();
-  for (const r of rows) {
-    const list = byItem.get(r.queueItemId) ?? [];
-    list.push({ id: r.id, label: r.label, lang: r.lang, cueCount: r.cueCount });
-    byItem.set(r.queueItemId, list);
-  }
-  return byItem;
 }
 
 /**

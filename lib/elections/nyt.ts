@@ -265,7 +265,7 @@ function normalizeControl(page: Json, office: Office, races: Race[]): ChamberCon
 }
 
 /** Tally from called races alone — used when the source carries no control table for the body. */
-export function deriveControl(races: Race[], office: Office): ChamberControl {
+function deriveControl(races: Race[], office: Office): ChamberControl {
   const body = BODY[office];
   const seats = ZERO();
   const flips = ZERO();

@@ -36,7 +36,7 @@ const recentlyNotified = lruL1('existing-account-notice', {
 });
 
 /** "Discord", "Discord and GitHub", "Discord, GitHub and your email and password". */
-export function describeSignInMethods(providerIds: string[]): string {
+function describeSignInMethods(providerIds: string[]): string {
   const names = [...new Set(providerIds)].map((id) =>
     id === CREDENTIAL_PROVIDER_ID ? 'your email and password' : providerName(id),
   );

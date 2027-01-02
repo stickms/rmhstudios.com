@@ -81,7 +81,7 @@ export type PacketFieldKey =
   | 'referralName'
   | 'essay';
 
-export type PacketFieldKind =
+type PacketFieldKind =
   /** A one-line value — copy button, single row. */
   | 'text'
   /** A paragraph — copy button, expandable block. */
@@ -323,13 +323,13 @@ export interface PacketField {
   sensitive: boolean;
 }
 
-export interface PacketApplicant {
+interface PacketApplicant {
   fullName: string | null;
   email: string | null;
   phone: string | null;
 }
 
-export interface PacketApplication {
+interface PacketApplication {
   /** Free-text name of the resume version selected for this application. */
   resumeVersion: string | null;
   coverLetter: string | null;

@@ -107,6 +107,6 @@ export function assignPromptsToPlayers(
   return matchups;
 }
 
-export function _resetCache(): void {
+function _resetCache(): void {
   cachedPrompts = null;
 }

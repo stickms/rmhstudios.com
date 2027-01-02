@@ -35,7 +35,7 @@ import { PREPAINT_BODY_SHA256, PREPAINT_SHA256 } from '../prepaint/generated';
 /** Where violation reports are POSTed (lib/api/routes/csp-report.server.ts). */
 export const CSP_REPORT_PATH = '/api/csp-report';
 /** The Reporting API endpoint name used by `report-to` / `Reporting-Endpoints`. */
-export const CSP_REPORT_GROUP = 'csp';
+const CSP_REPORT_GROUP = 'csp';
 
 /** Response header value for the Reporting API endpoint map used by `report-to`. */
 export const REPORTING_ENDPOINTS = `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"`;
@@ -55,7 +55,7 @@ const AD_SCRIPT_HOSTS = [
 ];
 
 /** The static hashes of the generated pre-paint scripts (head + body). */
-export const PREPAINT_SCRIPT_HASHES = [
+const PREPAINT_SCRIPT_HASHES = [
   `'sha256-${PREPAINT_SHA256}'`,
   `'sha256-${PREPAINT_BODY_SHA256}'`,
 ] as const;
@@ -72,7 +72,7 @@ export function isValidNonce(nonce: unknown): nonce is string {
   return typeof nonce === 'string' && /^[A-Za-z0-9+/]{16,64}={0,2}$/.test(nonce);
 }
 
-export function buildScriptSrc({ nonce, hashes = [] }: CspOptions = {}): string {
+function buildScriptSrc({ nonce, hashes = [] }: CspOptions = {}): string {
   return [
     'script-src',
     "'self'",
@@ -113,7 +113,7 @@ export function buildCspPolicy(opts: CspOptions = {}): string {
  * someone opens the loader URL as a top-level page. Never `allow-same-origin`,
  * never `allow-top-navigation*`, never `allow-popups*`.
  */
-export const FRAME_SANDBOX = 'allow-scripts allow-forms allow-modals allow-pointer-lock';
+const FRAME_SANDBOX = 'allow-scripts allow-forms allow-modals allow-pointer-lock';
 
 /**
  * The whole policy of `GET /vibe-frame` (docs/csp.md, "Frames that run user code").

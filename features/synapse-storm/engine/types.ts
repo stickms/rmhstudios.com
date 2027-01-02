@@ -20,7 +20,7 @@ export interface MetaPuzzleData {
 }
 
 // Union type for all puzzle data
-export type PuzzleData =
+type PuzzleData =
   | MathPuzzleData
   | PatternPuzzleData
   | LanguagePuzzleData

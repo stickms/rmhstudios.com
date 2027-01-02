@@ -37,7 +37,7 @@ export class PinError extends Error {
 }
 
 /** The status each refusal answers with. */
-export const PIN_FAILURE_STATUS: Record<PinFailure, number> = {
+const PIN_FAILURE_STATUS: Record<PinFailure, number> = {
   'not-found': 404,
   forbidden: 403,
   'not-pinnable': 400,
@@ -74,7 +74,7 @@ export function pinRefusal(err: unknown): Response {
  * A member's pins that still count: not deleted (which is also how moderation takes a post down) and not expired.
  * The same filters the profile read applies, so the count and the page agree.
  */
-export function livePinsWhere(userId: string, now: Date): Db.Where<'rMHark'> {
+function livePinsWhere(userId: string, now: Date): Db.Where<'rMHark'> {
   return {
     userId,
     pinnedAt: {

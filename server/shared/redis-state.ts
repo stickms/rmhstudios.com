@@ -11,7 +11,7 @@
 
 import Redis from 'ioredis';
 
-export const STATE_REDIS_CONNECT_TIMEOUT_MS = 3_000;
+const STATE_REDIS_CONNECT_TIMEOUT_MS = 3_000;
 
 export type StateRedisConnection =
   | {

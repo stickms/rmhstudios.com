@@ -65,7 +65,7 @@ const PAGE: Record<string, string> = {
 };
 
 /** `select N` on the class screen. */
-export const CLASS_BY_SELECT: Record<number, Tf2Class> = {
+const CLASS_BY_SELECT: Record<number, Tf2Class> = {
   1: 'scout',
   2: 'sniper',
   3: 'soldier',

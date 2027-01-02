@@ -35,7 +35,7 @@ export const HELD_BY = AUTOMOD_HOLD;
 const RULES_TTL_MS = 5 * 60_000;
 const rulesKey = (communityId: string) => `community:automod:${communityId}`;
 
-export function bustAutomod(communityId: string): void {
+function bustAutomod(communityId: string): void {
   void invalidateCached(rulesKey(communityId));
 }
 
@@ -241,10 +241,6 @@ export async function listModItems(
     createdAt: r.createdAt.toISOString(),
     author: resolveUser(r.author),
   }));
-}
-
-export async function pendingModCount(communityId: string): Promise<number> {
-  return db.communityModItem.count({ where: { communityId, status: 'PENDING' } });
 }
 
 /**

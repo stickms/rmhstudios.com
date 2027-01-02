@@ -56,7 +56,7 @@ export function kvSet(kv: KeyValue | null, key: string, value: string | null): v
   }
 }
 
-export const HISTORY_KEY = 'rmh-balatro-mp-history';
+const HISTORY_KEY = 'rmh-balatro-mp-history';
 const MAX_DAYS = 400;
 
 export interface MatchHistory {

@@ -12,5 +12,3 @@ export const giveAwardSchema = z.object({
   entityId: z.string().min(1).max(64),
   anonymous: z.boolean().optional(),
 });
-
-export type GiveAwardInput = z.infer<typeof giveAwardSchema>;

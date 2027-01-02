@@ -48,7 +48,7 @@ export interface SeqLayer {
   end: number;
 }
 
-export interface SeqEvent {
+interface SeqEvent {
   frame?: number;
   cycle: number;
   event: number;
@@ -119,8 +119,8 @@ export interface RawClip {
 // mstudioautolayer_t flags.
 export const STUDIO_AL_POST = 0x10;
 export const STUDIO_AL_SPLINE = 0x40;
-export const STUDIO_AL_XFADE = 0x80;
-export const STUDIO_AL_NOBLEND = 0x200;
+const STUDIO_AL_XFADE = 0x80;
+const STUDIO_AL_NOBLEND = 0x200;
 export const STUDIO_AL_LOCAL = 0x1000;
 export const STUDIO_AL_POSE = 0x4000;
 
@@ -132,7 +132,7 @@ export const GESTURE_SLOT_SWIM = 3;
 export const GESTURE_SLOT_FLINCH = 4;
 export const GESTURE_SLOT_VCD = 5;
 export const GESTURE_SLOT_CUSTOM = 6;
-export const GESTURE_SLOT_COUNT = 7;
+const GESTURE_SLOT_COUNT = 7;
 
 const MAX_DEPTH = 6;
 
@@ -252,14 +252,14 @@ export class AnimSet {
 }
 
 /** three's PropertyBinding.sanitizeNodeName (track names use it). */
-export function sanitizeName(name: string): string {
+function sanitizeName(name: string): string {
   return name.replace(/\s/g, '_').replace(/[[\].:/]/g, '');
 }
 
 // --- quaternion helpers on flat arrays -------------------------------------------------
 
 /** out = a · b (Hamilton product, xyzw). */
-export function quatMul(
+function quatMul(
   a: ArrayLike<number>,
   ai: number,
   b: ArrayLike<number>,
@@ -282,7 +282,7 @@ export function quatMul(
 }
 
 /** Shortest-arc slerp of a[ai] toward b[bi] by t, written to out[oi] (SDK QuaternionSlerp). */
-export function quatSlerp(
+function quatSlerp(
   a: ArrayLike<number>,
   ai: number,
   b: ArrayLike<number>,
@@ -337,7 +337,7 @@ const IDENTITY_Q = [0, 0, 0, 1];
 const qs = [0, 0, 0, 1];
 
 /** SDK QuaternionScale: the rotation q scaled by s (slerp from the identity). */
-export function quatScale(q: ArrayLike<number>, qi: number, s: number, out: Float32Array | number[], oi: number): void {
+function quatScale(q: ArrayLike<number>, qi: number, s: number, out: Float32Array | number[], oi: number): void {
   quatSlerp(IDENTITY_Q, 0, q, qi, s, out, oi);
 }
 
@@ -385,7 +385,7 @@ function findKey(times: Float32Array, t: number): number {
 }
 
 /** Samples one clip at time t into pos/quat (all bones). */
-export function sampleClip(
+function sampleClip(
   clip: BoundClip,
   t: number,
   restPos: Float32Array,
@@ -547,7 +547,7 @@ export function seqCells(
 }
 
 /** Seconds of clip time at a cycle (frames run 0 … frames−1). */
-export function clipTime(clip: BoundClip, cycle: number, looping: boolean): number {
+function clipTime(clip: BoundClip, cycle: number, looping: boolean): number {
   const span = Math.max(0, clip.frames - 1) / (clip.fps || 30);
   let c = cycle;
   if (looping) c -= Math.floor(c);
@@ -764,11 +764,11 @@ export function autolayerWeight(
 // --- layered playback ----------------------------------------------------------------------
 
 /** A sequence's fade when the studio data gives none (mstudioseqdesc_t fadein/fadeout default). */
-export const DEFAULT_FADE_TIME = 0.2;
+const DEFAULT_FADE_TIME = 0.2;
 /** Outgoing sequences one layer keeps blending out at once (CSequenceTransitioner's queue, capped). */
 export const MAX_OUTGOING = 3;
 /** A drift from the authority's cycle (syncCycle) is bled off over this long, seconds. */
-export const CYCLE_CORRECT_TIME = 0.1;
+const CYCLE_CORRECT_TIME = 0.1;
 /** A drift larger than this (cycles) is not bled off: the authority's cycle cross-fades in. */
 export const CYCLE_SNAP_ERROR = 0.25;
 /** A gesture's blend-in plus blend-out never take more than this share of its length. */
@@ -784,7 +784,7 @@ export const ANIM_LOD_MINIMAL = 2;
 export const ANIM_LOD_HIDDEN = 3;
 /** Source units from the camera where ANIM_LOD_REDUCED / ANIM_LOD_MINIMAL start. */
 export const ANIM_LOD_REDUCED_DISTANCE = 1200;
-export const ANIM_LOD_MINIMAL_DISTANCE = 3000;
+const ANIM_LOD_MINIMAL_DISTANCE = 3000;
 const LOD_MIN_GESTURE_WEIGHT = 0.05;
 
 /** The level of detail for a model `distance` units from the camera. */
@@ -847,7 +847,7 @@ export interface GestureState extends LayerState {
  * A gesture's weight (CAnimationLayer::BlendWeight, in seconds): a linear ramp up over `fadeIn`
  * from its start, and for a one-shot autokill gesture down over its last `fadeOut` seconds.
  */
-export function gestureWeight(g: GestureState): number {
+function gestureWeight(g: GestureState): number {
   let w = 1;
   if (g.fadeIn > 0) w = Math.min(w, g.age / g.fadeIn);
   if (g.fadeOut > 0) {

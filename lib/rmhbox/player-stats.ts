@@ -8,7 +8,7 @@
  */
 
 /** One minigame's entry in `RMHboxProfile.minigameStats`, as the leaderboard writer stores it. */
-export interface StoredMinigameStat {
+interface StoredMinigameStat {
   gamesPlayed?: number;
   wins?: number;
   bestScore?: number;

@@ -20,7 +20,7 @@ export const highlightsSearchQuery = z.object({
 });
 
 /** The filter as the server uses it (and as the export body carries it). */
-export const highlightsFilter = z.object({
+const highlightsFilter = z.object({
   q: z.string().trim().max(SEARCH_MAX).optional(),
   kind: z.enum(READING_DOC_KINDS).optional(),
   hasNote: z.boolean().optional(),

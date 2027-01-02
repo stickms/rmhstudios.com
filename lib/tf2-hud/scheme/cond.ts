@@ -15,10 +15,10 @@ export interface CondEnv {
 export const PC_ENV: CondEnv = {
   defined: new Set(['WIN32', 'WINDOWS']),
 };
-export const LINUX_ENV: CondEnv = {
+const LINUX_ENV: CondEnv = {
   defined: new Set(['WIN32', 'POSIX', 'LINUX']),
 };
-export const MAC_ENV: CondEnv = {
+const MAC_ENV: CondEnv = {
   defined: new Set(['WIN32', 'POSIX', 'OSX']),
 };
 export const X360_ENV: CondEnv = {

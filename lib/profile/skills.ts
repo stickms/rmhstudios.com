@@ -80,10 +80,3 @@ const IDS: ReadonlySet<string> = new Set(SKILLS.map((s) => s.id));
 export function isSkillId(value: string): value is SkillId {
   return IDS.has(value);
 }
-
-export function skillLabel(id: string): string {
-  return SKILLS.find((s) => s.id === id)?.label ?? id;
-}
-
-/** Skills shown at most this many at a time before "show all". */
-export const SKILLS_VISIBLE = 8;

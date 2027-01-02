@@ -141,7 +141,7 @@ export async function castVote(args: {
 }
 
 /** Pick the winner, flair the post, notify the author. Idempotent. */
-export async function finalizeChallenge(challengeId: string): Promise<boolean> {
+async function finalizeChallenge(challengeId: string): Promise<boolean> {
   const claimed = await db.communityChallenge.updateMany({
     where: { id: challengeId, finalizedAt: null, voteEndsAt: { lte: new Date() } },
     data: { finalizedAt: new Date() },

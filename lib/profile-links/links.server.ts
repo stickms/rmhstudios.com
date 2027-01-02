@@ -69,7 +69,7 @@ function parseLegacyBlob(value: unknown): LegacyLink[] {
  * same transaction as the insert, so two simultaneous reads cannot both decide
  * to backfill. Callers never have to know whether it ran.
  */
-export async function backfillProfileLinks(userId: string): Promise<ProfileLinkRow[]> {
+async function backfillProfileLinks(userId: string): Promise<ProfileLinkRow[]> {
   const profile = await db.userProfile.findUnique({
     where: { userId },
     select: { links: true },

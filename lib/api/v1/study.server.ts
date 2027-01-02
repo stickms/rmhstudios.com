@@ -214,7 +214,7 @@ export interface Page<T> {
  * of decks, joined to the member's own reviews (`(userId, dueAt)` index). The same rule as the deck page's
  * `dueCount` in `getDeck`.
  */
-export async function dueCounts(
+async function dueCounts(
   userId: string,
   deckIds: string[],
   now = new Date(),

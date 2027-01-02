@@ -236,7 +236,7 @@ interface BulkRow {
 }
 
 /** Parse a persisted row back into the wire shape, failing closed on junk JSON. */
-export function toBulkView(row: BulkRow): BulkOperationView {
+function toBulkView(row: BulkRow): BulkOperationView {
   const parsed = bulkFilterSchema.safeParse(row.filter ?? {});
   return {
     id: row.id,

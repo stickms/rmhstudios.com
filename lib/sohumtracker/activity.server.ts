@@ -316,7 +316,7 @@ function emptyDay(dateKey: string): WatchDayDTO {
 }
 
 /** Today's `YYYY-MM-DD` in the tracking zone. */
-export function trackingTodayKey(now: Date = new Date()): string {
+function trackingTodayKey(now: Date = new Date()): string {
   return zonedDateKey(now, TRACKING_TIME_ZONE);
 }
 
@@ -328,7 +328,7 @@ export function trackingTodayKey(now: Date = new Date()): string {
  * profile card is the first thing painted, so the round trips are worth
  * overlapping.
  */
-export async function getLive(now: Date = new Date()): Promise<WatchLiveDTO> {
+async function getLive(now: Date = new Date()): Promise<WatchLiveDTO> {
   const [live, voice, clients, lastMessage] = await Promise.all([
     db.discordWatchLive.findUnique({
       where: { discordId: SUBJECT_DISCORD_ID },

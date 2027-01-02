@@ -72,11 +72,6 @@ export function rarityClass(tier: RarityTier): string {
   }
 }
 
-/** i18n key for a tier label. Lives in the `common` namespace. */
-export function rarityLabelKey(tier: RarityTier): string {
-  return `rarity-${tier}`;
-}
-
 /**
  * Format a holder fraction for display next to the tier.
  *

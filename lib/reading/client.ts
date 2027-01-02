@@ -17,7 +17,7 @@ import type {
   ShelfPrefs,
 } from './schema';
 
-export const docQueryKey = (kind: ReadingDocKind, key: string) => ['reading-doc', kind, key] as const;
+const docQueryKey = (kind: ReadingDocKind, key: string) => ['reading-doc', kind, key] as const;
 
 export class ApiError extends Error {
   constructor(
@@ -146,7 +146,7 @@ export function useHighlightActions(kind: ReadingDocKind, key: string) {
 
 /* ── L7 shelves / L3 challenge ─────────────────────────────────────────────── */
 
-export const SHELVES_KEY = ['reading-shelves'] as const;
+const SHELVES_KEY = ['reading-shelves'] as const;
 export const goalKey = (year: number) => ['reading-goal', year] as const;
 
 export interface MyShelves {

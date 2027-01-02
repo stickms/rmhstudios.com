@@ -13,7 +13,7 @@ export type GroupRole = 'member' | 'admin';
 /** Who may do an action: the owner alone, or an admin as well. */
 export type ManagerNeed = 'owner' | 'admin';
 
-export const GROUP_ACTIONS = {
+const GROUP_ACTIONS = {
   rename: 'admin',
   add: 'admin',
   remove: 'admin',

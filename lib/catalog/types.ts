@@ -89,7 +89,7 @@ const catalogEntryShape = {
  * Ceilings are deliberately generous: the goal is to reject the impossible, not
  * to police the excellent.
  */
-export const scoringSchema = z.strictObject({
+const scoringSchema = z.strictObject({
   /** Largest score that is even theoretically reachable; above it is rejected, not clamped. */
   maxScore: z.number().positive(),
   /** Highest defensible score-per-second of play (the cheap "huge number instantly" check). */
@@ -133,6 +133,5 @@ export const appEntrySchema = z.strictObject({
   ogImageAlt: z.string().min(1).optional(),
 });
 
-export type GameScoring = z.infer<typeof scoringSchema>;
 export type GameInfo = z.infer<typeof gameEntrySchema>;
 export type AppInfo = z.infer<typeof appEntrySchema>;

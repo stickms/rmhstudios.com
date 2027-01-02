@@ -13,7 +13,7 @@
 import { similarityRatio } from '../emoji-cinema/guess-matcher';
 
 /** Similarity at or above which two answers count as one (a typo). Design spec §3.3.5: 0.85. */
-export const CC_ANSWER_MATCH_RATIO = 0.85;
+const CC_ANSWER_MATCH_RATIO = 0.85;
 /** Shorter answers must match exactly (after normalisation): one typo in "cat" is "car". */
 const MIN_FUZZY_LENGTH = 5;
 
@@ -39,7 +39,7 @@ function singular(s: string): string {
 }
 
 /** Whether two already-normalised answers are the same answer. */
-export function normalizedAnswersMatch(a: string, b: string): boolean {
+function normalizedAnswersMatch(a: string, b: string): boolean {
   if (!a || !b) return false;
   if (a === b) return true;
   const ca = a.replace(/ /g, '');

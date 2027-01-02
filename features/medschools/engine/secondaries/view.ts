@@ -25,7 +25,7 @@ export interface StoredPrompt {
   observations: StoredObservation[];
 }
 
-export type YoyStatus = 'same' | 'reworded' | 'new' | 'gone' | 'last-cycle';
+type YoyStatus = 'same' | 'reworded' | 'new' | 'gone' | 'last-cycle';
 
 export interface PromptView {
   id: string;
@@ -103,7 +103,7 @@ function order(a: PromptView, b: PromptView): number {
 }
 
 /** A forum thread, not a source's own page: a sighting there says a prompt exists, never that a page still lists it. */
-export const isForumRef = (ref: string | null): boolean => ref !== null && /^https:\/\/[^/]+\/threads\//.test(ref);
+const isForumRef = (ref: string | null): boolean => ref !== null && /^https:\/\/[^/]+\/threads\//.test(ref);
 
 export interface ViewOptions {
   /**

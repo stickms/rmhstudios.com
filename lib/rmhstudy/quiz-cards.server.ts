@@ -16,7 +16,7 @@ import { noteIdOf } from '@/lib/study/card-types';
 import { deckRole } from '@/lib/study/deck-access.server';
 import type { TestCard } from '@/lib/study/practice-test';
 
-export type QuizCardsRefusal = 'not-found' | 'private-editor' | 'confirm-required';
+type QuizCardsRefusal = 'not-found' | 'private-editor' | 'confirm-required';
 
 export type QuizCardsResult =
   { ok: true; deckTitle: string; cards: TestCard[] } | { ok: false; reason: QuizCardsRefusal };

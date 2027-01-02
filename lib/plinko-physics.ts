@@ -7,17 +7,17 @@
 // ---- Board geometry ----
 export const CANVAS_W = 390;
 const CANVAS_H = 420;
-export const PEG_ROWS = 6;
+const PEG_ROWS = 6;
 export const NUM_BINS = 5;
 export const BALL_RADIUS = 8;
 const PEG_RADIUS = 4;
 const GROUND_Y = CANVAS_H - 40; // top of bin area
 
 // ---- Physics ----
-export const GRAVITY = 900; // px/s²
-export const BOUNCE_DAMPING = 0.55; // velocity retained on peg bounce
-export const MAX_VY = 500; // terminal velocity
-export const SUB_STEPS = 3; // sub-steps per tick for stability
+const GRAVITY = 900; // px/s²
+const BOUNCE_DAMPING = 0.55; // velocity retained on peg bounce
+const MAX_VY = 500; // terminal velocity
+const SUB_STEPS = 3; // sub-steps per tick for stability
 const FIXED_DT = 1 / 60; // fixed timestep (seconds)
 const INITIAL_VY = 30; // tiny initial downward push
 const START_Y = 20; // ball starting y (top of playfield)
@@ -38,7 +38,7 @@ interface BallState {
 }
 
 // ---- Coordinate conversion ----
-export function toCanvas(nx: number, ny: number): [number, number] {
+function toCanvas(nx: number, ny: number): [number, number] {
   return [nx * CANVAS_W, ny * (CANVAS_H - 60) + 20];
 }
 

@@ -43,11 +43,11 @@ import { slotOf, type HeldAction, type ImpulseAction } from './actions';
 import { clamp } from '@/lib/core/math';
 
 /** in_buttons.h bits the core constants do not name yet. */
-export const IN_WALK = 1 << 18;
-export const IN_ZOOM = 1 << 19;
+const IN_WALK = 1 << 18;
+const IN_ZOOM = 1 << 19;
 
 /** Held action → IN_* bit (0 for actions that are not buttons). */
-export const ACTION_BUTTON: Readonly<Record<HeldAction, number>> = {
+const ACTION_BUTTON: Readonly<Record<HeldAction, number>> = {
   forward: IN_FORWARD,
   back: IN_BACK,
   moveleft: IN_MOVELEFT,
@@ -199,7 +199,7 @@ export function heldButtons(state: InputState): number {
 }
 
 /** Keyboard digital movement as an analog vector (W/S, A/D cancel like Source's KeyState). */
-export function keyMove(held: ReadonlySet<HeldAction>): Vec2 {
+function keyMove(held: ReadonlySet<HeldAction>): Vec2 {
   return {
     x: (held.has('moveright') ? 1 : 0) - (held.has('moveleft') ? 1 : 0),
     y: (held.has('forward') ? 1 : 0) - (held.has('back') ? 1 : 0),
@@ -303,7 +303,7 @@ export function buildUserCmd(
 }
 
 /** The pending absolute slot, or the next/prev/last slot the loadout has (CBaseHudWeaponSelection::CycleTo…). */
-export function resolveWeaponSelect(state: InputState, weapons?: WeaponContext): number {
+function resolveWeaponSelect(state: InputState, weapons?: WeaponContext): number {
   if (state.weaponSelect) {
     if (!weapons || weapons.slots.includes(state.weaponSelect)) return state.weaponSelect;
     return 0;

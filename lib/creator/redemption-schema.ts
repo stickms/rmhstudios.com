@@ -29,4 +29,3 @@ export const reviewRedemptionSchema = z.object({
   note: z.string().max(500).optional(),
   externalRef: z.string().max(120).optional(),
 });
-export type ReviewRedemptionInput = z.infer<typeof reviewRedemptionSchema>;

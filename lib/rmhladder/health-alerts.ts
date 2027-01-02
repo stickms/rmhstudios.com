@@ -1,4 +1,4 @@
-export type LadderAlertCode = 'worker_stale' | 'high_error_run' | 'breaker_tripped' | 'resume_not_ready';
+type LadderAlertCode = 'worker_stale' | 'high_error_run' | 'breaker_tripped' | 'resume_not_ready';
 
 export interface LadderHealthAlert {
   code: LadderAlertCode;

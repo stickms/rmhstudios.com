@@ -4,7 +4,7 @@
  * server modules (`api/import/`) and the import view both read it, so a rule is written once.
  */
 import { cycleYearOf } from './cycle';
-import { LIMITS, MILESTONE_TYPES, milestoneDateProblem, type MilestoneType } from './tracker';
+import { LIMITS, milestoneDateProblem, type MilestoneType } from './tracker';
 import type { MedEventType } from './types';
 
 export const IMPORT_LIMITS = {
@@ -32,12 +32,9 @@ export const LIST_IMPORT_LIMITS = {
   nameChars: 160,
 } as const;
 
-/** The milestone types a file can carry (all of the tracker's: the enum is the schema's). */
-export const IMPORT_TYPES: readonly MilestoneType[] = MILESTONE_TYPES;
-
 export type ImportKind = 'xlsx' | 'csv' | 'docx' | 'pdf' | 'txt';
 
-export const IMPORT_MIME: Record<ImportKind, readonly string[]> = {
+const IMPORT_MIME: Record<ImportKind, readonly string[]> = {
   xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
   csv: ['text/csv', 'application/csv', 'text/comma-separated-values', 'application/vnd.ms-excel'],
   docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],

@@ -4,7 +4,7 @@
  * decodeAudioData makes a buffer whose length is 100 frames per input byte (mono, 44.1 kHz).
  */
 
-export class FakeParam {
+class FakeParam {
   constructor(public value: number) {}
   setTargetAtTime(v: number): this {
     this.value = v;

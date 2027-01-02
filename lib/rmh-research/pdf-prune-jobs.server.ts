@@ -8,7 +8,7 @@ import { pruneStoredPdfs } from '@/lib/rmh-research/scholar/pdf.server';
 
 export const PDF_PRUNE_QUEUE = 'research.pdf-prune';
 /** Daily at 04:37 UTC, in the quiet window and off the hour. */
-export const PDF_PRUNE_CRON = '37 4 * * *';
+const PDF_PRUNE_CRON = '37 4 * * *';
 
 /** One run. Counts only in the log: no paper ids. */
 async function runPdfPrune(): Promise<void> {

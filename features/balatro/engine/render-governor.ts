@@ -19,15 +19,15 @@
  */
 
 /** Median frame time above this (under ~44 fps) is slow. */
-export const SLOW_FRAME_MS = 22.5;
+const SLOW_FRAME_MS = 22.5;
 /** Consecutive slow windows (WINDOW_MS each) before a step down. */
-export const SLOW_WINDOWS = 2;
-export const WINDOW_MS = 1000;
+const SLOW_WINDOWS = 2;
+const WINDOW_MS = 1000;
 /** Ignored after boot and after every change: the canvas rebuild and shader compiles are not load. */
 export const WARMUP_MS = 4000;
 export const STEP = 0.8;
 /** Median frame time above this (under ~12 fps) takes the big step. */
-export const CRAWL_MS = 80;
+const CRAWL_MS = 80;
 export const CRAWL_STEP = 0.5;
 /** Below 0.5 of a 2x ratio the buffer is already one pixel per CSS pixel (renderSize floors it there). */
 export const MIN_SCALE = 0.5;

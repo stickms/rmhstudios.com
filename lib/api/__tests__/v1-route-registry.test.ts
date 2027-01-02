@@ -66,7 +66,7 @@ describe('the developer API catalogue', () => {
     const missing = routes
       .filter((r) => !catalogued.has(`${r.method} ${r.path}`))
       .map((r) => `${r.method} ${r.path} (${r.file})`);
-    expect(missing, 'add these to ENDPOINTS in lib/api/registry.ts').toEqual([]);
+    expect(missing, 'add these to their module in lib/api/registry/').toEqual([]);
   });
 
   it('has a route file for every ENDPOINTS entry', () => {

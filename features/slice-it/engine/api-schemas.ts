@@ -13,34 +13,14 @@ import {
   LEADERBOARD_PAGE_SIZE,
   LEADERBOARD_PAGE_SIZE_MAX,
   MAX_SONG_DURATION_SEC,
-  MAX_SPEED,
-  MIN_SONG_DURATION_SEC,
-  MIN_SPEED,
-  SONGS_PAGE_SIZE,
-  SONGS_PAGE_SIZE_MAX,
   SONG_ARTIST_MAX,
   SONG_DESCRIPTION_MAX,
-  SONG_SORTS,
   SONG_TITLE_MAX,
 } from './constants';
 import { MISS_TIMES_MAX, NOTE_COUNT_MAX } from './miss-times';
 import { ModifiersZ } from './modifiers';
 import { MOD_POOLS } from './pools';
 import { SONG_GENRES, normaliseTags } from './taxonomy';
-
-/** `?q=&sort=&cursor=&limit=&mine=` for the song library. */
-export const SongListQueryZ = z.object({
-  q: z.string().trim().max(120).optional(),
-  sort: z.enum(SONG_SORTS).default('recent'),
-  cursor: z.string().max(128).optional(),
-  limit: z.coerce.number().int().min(1).max(SONGS_PAGE_SIZE_MAX).default(SONGS_PAGE_SIZE),
-  /** Restrict to the caller's own uploads. Ignored when signed out. */
-  mine: z
-    .enum(['true', 'false'])
-    .optional()
-    .transform((v) => v === 'true'),
-});
-export type SongListQuery = z.infer<typeof SongListQueryZ>;
 
 /**
  * `?songId=&difficulty=&modPool=&scope=&window=&cursor=&limit=`.
@@ -167,7 +147,6 @@ export const ScoreSubmissionZ = z.object({
     })
     .optional(),
 });
-export type ScoreSubmission = z.infer<typeof ScoreSubmissionZ>;
 
 export const CommentBodyZ = z.object({
   content: z.string().trim().min(1).max(COMMENT_MAX_LENGTH),
@@ -258,7 +237,7 @@ const SliceZ = z.object({
  * arbitrary JSON became the `analysisData` every future player of that song
  * would download and feed to the engine.
  */
-export const BeatMapZ = z.object({
+const BeatMapZ = z.object({
   id: z.string().max(64),
   name: z.string().max(SONG_TITLE_MAX),
   artist: z.string().max(SONG_ARTIST_MAX),
@@ -282,12 +261,3 @@ export const BeatMapZ = z.object({
 export const AnalysisBackfillZ = z.object({
   analysisData: BeatMapZ,
 });
-
-export const SPEED_RANGE = {
-  min: MIN_SPEED,
-  max: MAX_SPEED,
-} as const;
-export const DURATION_RANGE = {
-  min: MIN_SONG_DURATION_SEC,
-  max: MAX_SONG_DURATION_SEC,
-} as const;

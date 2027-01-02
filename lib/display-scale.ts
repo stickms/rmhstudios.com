@@ -30,7 +30,7 @@
  * Two is generous — the difference between a page rendered at 2× its own resolution and
  * one rendered at 3× is not visible through a compositor's scaler.
  */
-export const MAX_PINCH_SCALE = 2;
+const MAX_PINCH_SCALE = 2;
 
 /**
  * Absolute device-pixel ceiling for a surface — the backstop for a stage that is large,
@@ -49,7 +49,7 @@ export const MAX_SURFACE_PIXELS = 36_000_000;
 export const MAX_SURFACE_EDGE = 8192;
 
 /** Scale steps per unit: the granularity zoom is tracked at (0.25 of a ratio). */
-export const DISPLAY_SCALE_STEPS = 4;
+const DISPLAY_SCALE_STEPS = 4;
 
 /** Enough slack to absorb float error in `scale * STEPS` before rounding up. */
 const EPSILON = 1e-6;
@@ -69,7 +69,7 @@ const EPSILON = 1e-6;
  * factors in the GPU probe. This is the 2D equivalent, for canvases with no tier
  * system of their own.
  */
-export const MAX_GAME_DPR = 2;
+const MAX_GAME_DPR = 2;
 
 /** The parts of `window` a display scale is read from — narrowed so it can be faked. */
 export type DisplayScaleSource = {

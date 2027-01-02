@@ -21,7 +21,6 @@ import type { ClipSweepSummary, SweepKind, SweepSummary } from '@/lib/media/swee
 import { purgeFromCdn } from '@/lib/storage/cdn.server';
 import { deleteObject, listObjectEntries } from '@/lib/storage/s3.server';
 
-export { MEDIA_SWEEP_FLAG };
 export const MEDIA_SWEEP_QUEUE = 'media.sweep';
 export const MEDIA_CLIP_SWEEP_QUEUE = 'media.clip-sweep';
 /** Every night at 03:17 UTC (a minute off the hour, in the quiet window). */

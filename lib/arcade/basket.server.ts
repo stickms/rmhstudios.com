@@ -1,7 +1,7 @@
 import { db } from '@/lib/db.server';
 import { plausibleRun } from '@/lib/arcade/validate';
 import { utcDayKey } from '@/lib/arcade/seeded';
-import { BASKET_GAME, basketFor } from '@/lib/arcade/basket';
+import { BASKET_GAME } from '@/lib/arcade/basket';
 import { MAX_ATTEMPT_MS, assistedDetail, board } from '@/lib/arcade/runs.server';
 import { consumeAssistRun } from '@/lib/game/assist-run.server';
 
@@ -59,4 +59,3 @@ export async function finishBasket(
   return { ok: true, counted: claimed.count === 1 && !assisted };
 }
 
-export { basketFor };

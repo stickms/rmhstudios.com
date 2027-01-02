@@ -6,7 +6,7 @@ import type { MedProgram } from './types';
  * advises anything.
  */
 
-export type RollingKind = 'rolling' | 'set-dates' | 'unknown';
+type RollingKind = 'rolling' | 'set-dates' | 'unknown';
 
 /**
  * The program whose fact answers an item. A PHD item reads the PHD fact only; REG and ANY read the REG fact only

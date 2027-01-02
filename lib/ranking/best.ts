@@ -16,7 +16,7 @@
  * Pure and client-safe. The server half that pages through a ranked list is `rank-page.ts`.
  */
 
-export const CREATION_SORTS = ['best', 'popular', 'newest'] as const;
+const CREATION_SORTS = ['best', 'popular', 'newest'] as const;
 export type CreationSort = (typeof CREATION_SORTS)[number];
 export const DEFAULT_CREATION_SORT: CreationSort = 'best';
 
@@ -39,7 +39,7 @@ const DAY_MS = 86_400_000;
  * not the feed's six hours (`lib/feed/ranking.ts`): a post is read for an afternoon, a page or a build
  * is found and used for weeks, and these lists gain a handful of rows a day.
  */
-export const BEST_HALF_AGE_DAYS = 14;
+const BEST_HALF_AGE_DAYS = 14;
 
 /**
  * `(1 + engagement) / (1 + ageDays / 14)`.

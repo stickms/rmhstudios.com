@@ -20,10 +20,10 @@ export const CHAN_WEAPON = 1;
 export const CHAN_VOICE = 2;
 export const CHAN_ITEM = 3;
 export const CHAN_BODY = 4;
-export const CHAN_STREAM = 5;
+const CHAN_STREAM = 5;
 export const CHAN_STATIC = 6;
-export const CHAN_VOICE2 = 7;
-export const CHAN_VOICE_BASE = 8;
+const CHAN_VOICE2 = 7;
+const CHAN_VOICE_BASE = 8;
 export const CHAN_USER_BASE = CHAN_VOICE_BASE + 128;
 
 export const VOLUME_GROUPS = ['master', 'sfx', 'voice', 'music', 'ui'] as const;
@@ -41,7 +41,7 @@ export interface ChannelSlot {
 }
 
 /** Whether a sound on this channel takes a static channel (never replaces, never replaced). */
-export function isStaticChannel(channel: number, looping = false): boolean {
+function isStaticChannel(channel: number, looping = false): boolean {
   return looping || channel === CHAN_STATIC || channel === CHAN_STREAM;
 }
 
@@ -63,7 +63,7 @@ export function stopMatches(slot: ChannelSlot, entity: number, channel: number):
   return channel === CHAN_REPLACE || channel === CHAN_AUTO || slot.channel === channel;
 }
 
-export function isVoiceChannel(channel: number): boolean {
+function isVoiceChannel(channel: number): boolean {
   return channel === CHAN_VOICE || channel === CHAN_VOICE2;
 }
 

@@ -9,15 +9,14 @@ import { sentencesOf, type Sentence } from './sentences';
 import type { Passage, PassageMode, PassageReport, PageItem } from './types';
 
 export type * from './types';
-export { foldChar, foldText, locateQuote, pageText, quoteKey, reanchor, textQuote } from './anchor';
+export { foldChar, pageText, quoteKey } from './anchor';
 export { markAbstract } from './abstract';
-export { CUE_PHRASES, cueOf } from './cues';
 
 /** Below this many eligible sentences there is too little running text to choose from. */
-export const MIN_ELIGIBLE = 15;
+const MIN_ELIGIBLE = 15;
 /** Below this many characters across the pages read, the PDF has no usable text layer. */
-export const MIN_CHARS = 200;
-export const MAX_LIMITATIONS = 6;
+const MIN_CHARS = 200;
+const MAX_LIMITATIONS = 6;
 
 function toPassage(s: Sentence): Passage {
   return { page: s.page, start: s.start, endPage: s.page, end: s.end, text: s.text, section: s.section, para: s.para, cue: s.cue };

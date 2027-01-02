@@ -17,7 +17,7 @@ const as = (c: Tf2Class, extra: Partial<TestState> = {}): Partial<TestState> => 
   ...extra,
 });
 
-export type PageBackdrop = 'game' | 'menu';
+type PageBackdrop = 'game' | 'menu';
 
 export interface HudPage {
   id: string;
@@ -624,14 +624,14 @@ export const PAGES: readonly HudPage[] = [
 
 export const DEFAULT_PAGE_ID = 'gameplay';
 
-export function pageById(id: string): HudPage | undefined {
+function pageById(id: string): HudPage | undefined {
   return PAGES.find((p) => p.id === id);
 }
 
 export const SINGLE_FILE_PREFIX = 'file:';
 
 /** Any panel file as an ad-hoc page, so every `.res` is previewable. */
-export function singleFilePage(path: string): HudPage {
+function singleFilePage(path: string): HudPage {
   return {
     id: `${SINGLE_FILE_PREFIX}${path}`,
     label: path.replace(/^resource\/(ui\/)?/, ''),

@@ -49,7 +49,7 @@ function bodyOf(content: Content, index: number): Point[] {
 }
 
 /** Letters under any of the areas. */
-export function glyphsUnder(content: Content, areas: readonly Area[]): Set<number> {
+function glyphsUnder(content: Content, areas: readonly Area[]): Set<number> {
   const found = new Set<number>();
   content.glyphs.forEach((g, i) => {
     if (g.advance !== 0 && areas.some((a) => overlap(bodyOf(content, i), a.corners))) found.add(i);

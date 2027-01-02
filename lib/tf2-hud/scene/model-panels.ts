@@ -6,7 +6,7 @@ import { TF2_CLASSES, type Tf2Class } from '../fixtures';
 export const PLAYER_PANELS = /^(ctfplayermodelpanel|cmodelpanel|cbasemodelpanel)$/i;
 /** Panels the game draws an item into: a 3D model, or its icon in the store. */
 export const ITEM_PANELS = /^(citemmodelpanel|cembeddeditemmodelpanel|cstorepreviewitempanel)$/i;
-export const ICON_PANELS = /^(cstorepreviewitemicon|cmodelimagepanel)$/i;
+const ICON_PANELS = /^(cstorepreviewitemicon|cmodelimagepanel)$/i;
 
 export const isModelPanel = (control: string): boolean =>
   PLAYER_PANELS.test(control) || ITEM_PANELS.test(control) || ICON_PANELS.test(control);

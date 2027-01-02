@@ -317,8 +317,26 @@ export function startPages(makePage) {
 
   // ── The head ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+  function partsGone() {
+    const part = 'link[data-rmh-part]';
+    if (!document.head.querySelector(part)) return;
+    return new Promise((done) => {
+      const look = () => document.head.querySelector(part) || stop();
+      const watch = new MutationObserver(look);
+      const late = setTimeout(stop, SHEETS);
+      function stop() {
+        watch.disconnect();
+        clearTimeout(late);
+        done();
+      }
+      watch.observe(document.head, { childList: true });
+    });
+  }
+
   /** Puts the next page's stylesheets beside this one's, switched off, and waits until they are here. */
   async function readSheets(next) {
+    // On a first visit this page may have only its own part of a sheet (`critical.rs`). The next one needs the rest.
+    await partsGone();
     const have = new Map([...document.head.querySelectorAll(SHEET)].map((el) => [sheetName(el), el]));
     const wanted = [];
     const waits = [];

@@ -379,7 +379,7 @@ export async function replaceCensusSnapshot(
  * The cron's tick: store this month's census unless the month already has one. Safe to
  * deliver twice (the month is the primary key), and a manual snapshot is never overwritten.
  */
-export async function ensureMonthlyCensusSnapshot(
+async function ensureMonthlyCensusSnapshot(
   now: Date = new Date(),
 ): Promise<{ month: string; written: boolean }> {
   const month = censusMonth(now);
@@ -406,7 +406,7 @@ export const CENSUS_QUEUE = 'ops.db-census';
  * worker that was down on the 1st still writes the month's row the next night. Every other
  * night it is one primary-key lookup.
  */
-export const CENSUS_CRON = '40 3 * * *';
+const CENSUS_CRON = '40 3 * * *';
 
 export async function registerCensusCron(boss: PgBoss): Promise<void> {
   // No retries: a failed night is retried by the next one.

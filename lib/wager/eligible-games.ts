@@ -64,9 +64,5 @@ export function getWagerGame(id: string): WagerEligibleGame | undefined {
   return BY_ID.get(id);
 }
 
-export function isWagerEligible(id: string): boolean {
-  return BY_ID.has(id);
-}
-
 /** The ids allowed by the zod schemas (kept in sync with the registry). */
 export const WAGER_ELIGIBLE_GAME_IDS = WAGER_ELIGIBLE_GAMES.map((g) => g.id) as [string, ...string[]];

@@ -30,7 +30,7 @@ import type { WatchDayDTO } from './types';
 /* -------------------------------------------------------------------------- */
 
 /** One weekday × hour bucket, folded across every day in the window. */
-export interface PunchCell {
+interface PunchCell {
   /** 0 = Monday … 6 = Sunday, matching `mondayIndex`. */
   weekday: number;
   /** 0–23, local to the tracking zone. */
@@ -112,7 +112,7 @@ export function buildPunchCard(days: WatchDayDTO[]): PunchCard {
 /* -------------------------------------------------------------------------- */
 
 /** One inferred night: the gap between the last trace of him and the next. */
-export interface SleepWindow {
+interface SleepWindow {
   /** The day the night STARTED on — `2026-08-11` is the night of the 11th. */
   nightOf: string;
   sleptAt: string;
@@ -504,7 +504,7 @@ export function compareWeeks(days: WatchDayDTO[], todayKey: string): WeekCompari
  * feature with its own module and the constant is one line — but the two must
  * agree, because this page's whole projection is "at this rate, by then".
  */
-export const PLEDGE_DEADLINE_KEY = '2030-01-01';
+const PLEDGE_DEADLINE_KEY = '2030-01-01';
 
 /** One figure carried forward to the deadline. */
 export interface ProjectedFigure {

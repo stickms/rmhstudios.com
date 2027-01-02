@@ -22,7 +22,7 @@ interface Connection {
 }
 
 /** False on a connection where speculative downloads would cost the person something. */
-export function mayPrefetch(): boolean {
+function mayPrefetch(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
   if (document.visibilityState === 'hidden') return false;
   const c = (

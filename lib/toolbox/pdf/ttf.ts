@@ -16,7 +16,7 @@ function checksum(b: Uint8Array): number {
 }
 
 /** A font file of `tables`, by name. */
-export function buildFont(tables: ReadonlyMap<string, Uint8Array>): Uint8Array<ArrayBuffer> {
+function buildFont(tables: ReadonlyMap<string, Uint8Array>): Uint8Array<ArrayBuffer> {
   const names = [...tables.keys()].sort();
   const count = names.length;
   const power = Math.floor(Math.log2(count));

@@ -33,7 +33,7 @@ export const MODEL_TIMEOUT_MS = 2_500;
 /** Model calls one address may cause in a minute. Exact: the site's generosity multiplier does not apply. */
 export const MODEL_PER_MINUTE = 6;
 /** Model calls the whole site may make in a day. */
-export const MODEL_PER_DAY = 5_000;
+const MODEL_PER_DAY = 5_000;
 /** The longest query sent to the model, and the fewest words worth sending. */
 export const MODEL_MAX_CHARS = 200;
 export const MODEL_MIN_WORDS = 3;

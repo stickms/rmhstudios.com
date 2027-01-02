@@ -15,7 +15,7 @@ export interface Crop {
 export const FULL_CROP: Crop = { x: 0, y: 0, w: 1, h: 1 };
 
 /** The smallest side a crop may have, as a fraction: past this the box is too small to grab. */
-export const MIN_CROP = 0.02;
+const MIN_CROP = 0.02;
 
 /** Aspect presets the editor offers; `null` is free. Width over height. */
 export const CROP_ASPECTS = [

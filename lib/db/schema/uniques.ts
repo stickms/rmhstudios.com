@@ -1558,6 +1558,9 @@ export interface Uniques {
   outboxEvent: {
     id: ['id'];
   };
+  pageSpeedDay: {
+    day_route_device_metric_bucket: ['day', 'route', 'device', 'metric', 'bucket'];
+  };
   passkey: {
     id: ['id'];
   };

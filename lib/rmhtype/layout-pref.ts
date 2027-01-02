@@ -8,7 +8,7 @@
 import { persisted } from '@/lib/core/persist';
 import { DEFAULT_LAYOUT, isTypingLayout, type TypingLayout } from '@/lib/rmhtype/keystats';
 
-export const LAYOUT_PREF_KEY = 'rmh:rmhtype:layout';
+const LAYOUT_PREF_KEY = 'rmh:rmhtype:layout';
 
 const store = persisted<TypingLayout>({
   key: LAYOUT_PREF_KEY,

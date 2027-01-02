@@ -19,7 +19,7 @@ export interface PostsPlusPlan {
   seriesId: string | null;
 }
 
-export const EMPTY_PLAN: PostsPlusPlan = { expiresAt: null, seriesId: null };
+const EMPTY_PLAN: PostsPlusPlan = { expiresAt: null, seriesId: null };
 
 /** Validate the optional fields. `error` is a user-facing message (HTTP 400). */
 export async function planPostsPlus(

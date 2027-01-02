@@ -11,7 +11,7 @@ import {
   type LiveNoteEvent,
 } from './live-input';
 
-export type LiveMidiStatus = 'off' | 'requesting' | 'ready' | 'denied' | 'unsupported';
+type LiveMidiStatus = 'off' | 'requesting' | 'ready' | 'denied' | 'unsupported';
 
 interface LiveMidiState {
   status: LiveMidiStatus;

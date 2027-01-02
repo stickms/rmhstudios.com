@@ -12,10 +12,10 @@ import { randomInt, type WordSource, cryptoWords } from '@/lib/toolbox/random';
 
 export const MAX_DICE = 1000;
 export const MAX_SIDES = 10_000;
-export const MAX_TERMS = 20;
-export const MAX_EXPLOSIONS = 100;
+const MAX_TERMS = 20;
+const MAX_EXPLOSIONS = 100;
 
-export interface DiceTerm {
+interface DiceTerm {
   kind: 'dice';
   sign: 1 | -1;
   count: number;
@@ -24,7 +24,7 @@ export interface DiceTerm {
   explode: boolean;
 }
 
-export interface ConstantTerm {
+interface ConstantTerm {
   kind: 'constant';
   sign: 1 | -1;
   value: number;
@@ -76,14 +76,14 @@ export function parseDice(input: string): DiceParse {
   return { ok: true, terms };
 }
 
-export interface Die {
+interface Die {
   /** The faces rolled for this die: more than one when it exploded. */
   faces: number[];
   value: number;
   kept: boolean;
 }
 
-export interface TermResult {
+interface TermResult {
   term: Term;
   dice: Die[];
   subtotal: number;

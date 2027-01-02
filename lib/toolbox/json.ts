@@ -8,7 +8,7 @@
  * itself still comes from `JSON.parse`.
  */
 
-export type JsonErrorCode =
+type JsonErrorCode =
   | 'empty'
   | 'unexpected-character'
   | 'unexpected-end'

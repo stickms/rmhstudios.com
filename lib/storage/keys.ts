@@ -77,7 +77,7 @@ export function feedImageUrl(filename: string): string {
 
 // AI-generated persona avatars live in their own namespace so they're never
 // confused with user-posted feed images (different ownership/serving rules).
-export const PERSONA_AVATAR_PREFIX = 'personas/avatars/';
+const PERSONA_AVATAR_PREFIX = 'personas/avatars/';
 
 export function personaAvatarKey(filename: string): string {
   return `${PERSONA_AVATAR_PREFIX}${filename}`;
@@ -106,7 +106,7 @@ export function userAvatarUrl(filename: string): string {
 }
 
 // User-uploaded profile banners/covers. Same object-storage model as avatars.
-export const USER_BANNER_PREFIX = 'user-banners/';
+const USER_BANNER_PREFIX = 'user-banners/';
 
 export function userBannerKey(filename: string): string {
   return `${USER_BANNER_PREFIX}${filename}`;
@@ -138,7 +138,7 @@ export function userBannerFilename(url: string): string | null {
 // Vibe-page gallery thumbnails. Rendered by the vibe thumbnail worker (jobs) / the Node
 // screenshot fallback, stored as WebP in object storage so the db/ volume can be
 // reclaimed; served from the CDN in prod.
-export const VIBE_THUMB_PREFIX = 'vibe-thumbs/';
+const VIBE_THUMB_PREFIX = 'vibe-thumbs/';
 
 export function vibeThumbKey(slug: string): string {
   return `${VIBE_THUMB_PREFIX}${slug}.webp`;
@@ -164,7 +164,7 @@ export const BUILD_COVER_PREFIX = 'build-covers/';
 // thumbnail uploaded to blue 404'd from green until the next deploy flipped
 // back. The proxy route still falls back to reading that disk for anything the
 // backfill has not moved yet.
-export const CURATED_BUILD_PREFIX = 'curated-builds/';
+const CURATED_BUILD_PREFIX = 'curated-builds/';
 
 export function curatedBuildImageKey(filename: string): string {
   return `${CURATED_BUILD_PREFIX}${filename}`;
@@ -264,7 +264,7 @@ export function ownsFeedImageUrl(url: string, userId: string): boolean {
 // Images and videos an admin uploads from the blog editor (sitewide
 // announcements embed them with markdown image syntax). Served from the CDN in
 // prod, else the Node proxy at /api/blog/media/<filename> (Range-capable).
-export const BLOG_MEDIA_PREFIX = 'blog/';
+const BLOG_MEDIA_PREFIX = 'blog/';
 
 export function blogMediaKey(filename: string): string {
   return `${BLOG_MEDIA_PREFIX}${filename}`;

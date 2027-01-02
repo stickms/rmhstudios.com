@@ -30,7 +30,7 @@ import type {
 } from '../types';
 import { BALATRO_LIMITS } from '../../net/limits';
 
-export const PRODUCTION_SEAT_GRACE_MS = BALATRO_LIMITS.SEAT_GRACE_MS;
+const PRODUCTION_SEAT_GRACE_MS = BALATRO_LIMITS.SEAT_GRACE_MS;
 
 export interface PlayerSeed {
   id: Id;
@@ -229,14 +229,6 @@ export function setDeck(
   });
 }
 
-export function setOpen(s: LobbyState, open: boolean): LobbyState {
-  return s.open === open
-    ? s
-    : bump(s, {
-        open,
-      });
-}
-
 export function setSetup(s: LobbyState, setup: LobbyState['setup']): LobbyState {
   return JSON.stringify(s.setup) === JSON.stringify(setup)
     ? s
@@ -288,7 +280,7 @@ export type StartBlock = 'started' | 'setup' | 'players' | 'ready' | 'disconnect
  * EX-14: the seated players still missing an optional pack the lobby's ruleset needs (the
  * Release ruleset's art). Spectators never need one.
  */
-export function missingPacks(s: LobbyState): {
+function missingPacks(s: LobbyState): {
   id: Id;
   packs: string[];
 }[] {

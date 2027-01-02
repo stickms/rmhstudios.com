@@ -40,13 +40,13 @@ export interface ExportGroup {
   items: ExportRow[];
 }
 
-export interface MarkdownLabels {
+interface MarkdownLabels {
   heading: string;
   note: string;
   added: string;
 }
 
-export const DEFAULT_LABELS: MarkdownLabels = {
+const DEFAULT_LABELS: MarkdownLabels = {
   heading: 'Reading highlights',
   note: 'Note',
   added: 'Highlighted',

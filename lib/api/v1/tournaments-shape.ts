@@ -9,7 +9,7 @@ import { checkInOpensAt } from '@/lib/tournaments/checkin';
 import { CLAIM_WINDOW_MS } from '@/lib/tournaments/match-results';
 import { resolveUser } from '@/lib/user-display';
 
-export interface ApiPlayer {
+interface ApiPlayer {
   handle: string;
   name: string;
 }
@@ -46,14 +46,14 @@ export interface ApiTournamentDetail extends ApiTournament {
   };
 }
 
-export interface ApiSide {
+interface ApiSide {
   entrantId: string;
   seed: number | null;
   handle: string;
   name: string;
 }
 
-export interface ApiClaim {
+interface ApiClaim {
   /** `open`: reported and awaiting the opponent; `disputed`: the host decides. */
   state: 'open' | 'disputed';
   /** Detail below is for the two players and the host; everyone else sees it as null. */
@@ -80,7 +80,7 @@ export interface ApiMatch {
   claim: ApiClaim | null;
 }
 
-export interface ApiEntry {
+interface ApiEntry {
   entrantId: string;
   seed: number | null;
   placement: number | null;
@@ -121,7 +121,7 @@ export interface TournamentRow {
   };
 }
 
-export function toPlayer(user: UserRow | null | undefined): ApiPlayer | null {
+function toPlayer(user: UserRow | null | undefined): ApiPlayer | null {
   if (!user) return null;
   const r = resolveUser(user);
   const handle = r.handle ?? r.username ?? '';
@@ -167,7 +167,7 @@ export function serializeTournament(t: TournamentRow): ApiTournament {
   };
 }
 
-export interface EntrantRow {
+interface EntrantRow {
   id: string;
   userId: string;
   seed: number | null;
@@ -261,7 +261,7 @@ function claimantEntrant(m: MatchRow): string | null {
   return null;
 }
 
-export const CONFIRM_ON_SITE_MESSAGE = 'Confirm this result on the site: it decides the prizes.';
+const CONFIRM_ON_SITE_MESSAGE = 'Confirm this result on the site: it decides the prizes.';
 
 export interface Refusal {
   code: string;

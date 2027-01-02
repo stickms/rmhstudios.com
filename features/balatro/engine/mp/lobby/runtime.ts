@@ -35,9 +35,9 @@ import { HubGate } from './hub-gate';
 import { LobbyHost } from './lobby-host';
 import { LobbyMember } from './lobby-member';
 
-export const SETTINGS_KEY = 'rmh-balatro-mp-settings';
+const SETTINGS_KEY = 'rmh-balatro-mp-settings';
 /** At most this many site blocks are seeded as chat mutes. */
-export const MAX_SEEDED_MUTES = 512;
+const MAX_SEEDED_MUTES = 512;
 
 export type StartIntent = 'menu' | 'join' | 'rejoin' | 'invite';
 

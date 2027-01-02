@@ -38,6 +38,10 @@ starts.
 it started. The numbers are in the deploy log, in the release journal (`memory`) and on the workflow run's page, so the
 limits in `docker-compose.yml` can be set from them.
 
+Reading them is a step of its own (`host-memory`), and so is each disk reclaim before or during the pull
+(`reclaim-gentle`, `reclaim-hard`). On 2027-01-02 `disk-check` took 96 s, against 0 to 1 s in the six releases before, and
+the journal could not say which of the three it was. A reclaim's time is also part of the step it runs in.
+
 The rest of this file is the longer reasoning behind the code, and the incidents that led to it.
 
 ## progress.sh

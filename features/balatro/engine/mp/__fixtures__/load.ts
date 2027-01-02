@@ -13,12 +13,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export interface InvalidCase {
+interface InvalidCase {
   why: string;
   d: unknown;
   tsOnly?: boolean;
 }
-export interface CaseSet {
+interface CaseSet {
   valid: unknown[];
   invalid: InvalidCase[];
 }
@@ -35,7 +35,7 @@ const types = readJson('types.json') as { objects: Record<string, unknown> } & R
   unknown
 >;
 
-export function resolveRefs(value: unknown, depth = 0): unknown {
+function resolveRefs(value: unknown, depth = 0): unknown {
   if (depth > 32) throw new Error('fixture $ref nesting too deep');
   if (Array.isArray(value)) return value.map((v) => resolveRefs(v, depth + 1));
   if (value && typeof value === 'object') {

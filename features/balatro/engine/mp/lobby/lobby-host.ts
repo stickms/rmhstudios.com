@@ -72,16 +72,16 @@ import {
 } from './lobby-reducer';
 import type { HostIntent, MatchMemory, Role, RoleCtx } from './context';
 
-export const AWAY_AFTER_MS = 5_000;
-export const PRESENCE_POLL_MS = 1_000;
+const AWAY_AFTER_MS = 5_000;
+const PRESENCE_POLL_MS = 1_000;
 /** NET-09: a tab hidden this long is announced away (alt-tabbing stays quiet). */
 export const HIDDEN_AWAY_AFTER_MS = 2_000;
-export const OUTCOME_LOG_MAX = 4_096;
-export const TAIL_MAX = 256;
+const OUTCOME_LOG_MAX = 4_096;
+const TAIL_MAX = 256;
 /** A deliberate host leave waits this long before the hub hands the room over. */
 export const LEAVE_DRAIN_MS = 500;
 /** A version jump for a successor's first lobby, so members accept it over the old host's. */
-export const LOBBY_VERSION_GAP = 1_000;
+const LOBBY_VERSION_GAP = 1_000;
 
 const PEER_SET: ReadonlySet<string> = new Set(PEER_KINDS);
 

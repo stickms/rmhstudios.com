@@ -22,7 +22,7 @@ export interface S3Options {
 }
 
 /** The store refused the request. `name` is its error code (`NoSuchKey`, `InvalidRange`, …). */
-export class S3Error extends Error {
+class S3Error extends Error {
   readonly status: number;
   constructor(code: string, message: string, status: number) {
     super(message || code);

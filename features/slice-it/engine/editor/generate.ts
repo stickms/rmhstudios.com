@@ -136,7 +136,7 @@ function keptFor(existing: readonly EditorNote[], scope: GenerateScope): EditorN
  * would render, look chartable, and never be scoreable. So generated notes
  * yield.
  */
-export function mergeGenerated(
+function mergeGenerated(
   existing: readonly EditorNote[],
   generated: readonly EditorNote[],
   options: GenerateOptions,
@@ -193,7 +193,7 @@ const DENSITY_FACTORS: Record<string, number> = {
  * pool: `+2` on a sparse track selects every onset there is and stops, because
  * the charter can only chart moments the analyser found.
  */
-export function densityFactor(bias: number): number {
+function densityFactor(bias: number): number {
   const clamped = Math.max(-2, Math.min(2, Math.round(bias)));
   return DENSITY_FACTORS[String(clamped)] ?? 1;
 }
@@ -207,7 +207,7 @@ export function densityFactor(bias: number): number {
  * derived from the seed so the same options twice produce the same chart down to
  * the identity of every note.
  */
-export function regenerate(
+function regenerate(
   pool: readonly QuantizedNote[],
   duration: number,
   options: GenerateOptions,
@@ -255,7 +255,7 @@ export interface GeneratePlan {
   totalRemoved: number;
 }
 
-export function targetsOf(options: GenerateOptions): Difficulty[] {
+function targetsOf(options: GenerateOptions): Difficulty[] {
   return options.difficulty === 'all' ? [...TIER_ORDER] : [options.difficulty];
 }
 

@@ -51,7 +51,7 @@ export type OncallApiResponse =
       error: 'not_configured' | 'unreachable';
     };
 
-export const RUNBOOK_BASE = 'https://github.com/stickms/rmhstudios.com/blob/main/docs/runbooks/oncall';
+const RUNBOOK_BASE = 'https://github.com/stickms/rmhstudios.com/blob/main/docs/runbooks/oncall';
 
 /** Same rule as the watchdog's runbook button (discord.ts runbookUrl). */
 export function runbookHref(a: Pick<AlarmView, 'id' | 'runbook'>): string | null {

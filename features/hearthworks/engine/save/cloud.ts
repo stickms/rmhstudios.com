@@ -121,7 +121,7 @@ export function payloadBytes(payload: HearthworksPayload): number {
 }
 
 /** The world with every player seat outside `keep` dropped (a copy when anything is dropped; the world itself when not). */
-export function withOwnPlayersOnly(world: World, keep: readonly string[]): World {
+function withOwnPlayersOnly(world: World, keep: readonly string[]): World {
   const ids = Object.keys(world.players);
   if (ids.every((id) => keep.includes(id))) return world;
   const players: World['players'] = {};

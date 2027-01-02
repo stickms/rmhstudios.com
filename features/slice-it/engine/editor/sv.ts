@@ -40,7 +40,7 @@
 
 import type { SvPoint } from './types';
 
-export interface SvTable {
+interface SvTable {
   /** Marker times, ascending. Always starts at 0. */
   times: number[];
   /** Multiplier in effect from `times[i]` until `times[i+1]`. */
@@ -128,7 +128,7 @@ export function svAt(table: SvTable, time: number): number {
  * units: with no SV markers this is exactly `time`, so every existing chart is
  * unaffected and the renderer needs no special case for "no SV".
  */
-export function scrollDistance(table: SvTable, time: number): number {
+function scrollDistance(table: SvTable, time: number): number {
   const index = segmentAt(table, time);
   return table.cumulative[index] + table.rates[index] * (time - table.times[index]);
 }

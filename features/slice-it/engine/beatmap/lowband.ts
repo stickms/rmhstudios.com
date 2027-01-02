@@ -12,7 +12,7 @@
 import { FRAME_SIZE, HOP_SIZE } from './spectrum';
 
 /** Everything below this is "low". */
-export const LOW_BAND_CUTOFF_HZ = 150;
+const LOW_BAND_CUTOFF_HZ = 150;
 
 /**
  * RMS of the low-passed signal, one value per spectrogram frame (same window, so

@@ -12,7 +12,7 @@ import type { SpGame } from './constants';
 
 export const hl2Root = (): string => process.env.HL2_ROOT ?? '';
 export const portalRoot = (): string => process.env.PORTAL_ROOT ?? '';
-export const gameRoot = (game: SpGame): string => (game === 'hl2' ? hl2Root() : portalRoot());
+const gameRoot = (game: SpGame): string => (game === 'hl2' ? hl2Root() : portalRoot());
 
 function vpk(root: string, dirFile: string): SearchPath | null {
   const full = path.join(root, dirFile);

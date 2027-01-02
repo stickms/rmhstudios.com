@@ -8,15 +8,15 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 
 /** The share of bot posts that are ordinary ("usual") rather than reactions. Conservative: a slightly big buffer is harmless. */
-export const USUAL_POST_SHARE = 0.7;
+const USUAL_POST_SHARE = 0.7;
 /** Hours of usual posts a bot keeps queued: the longest stretch with no off-peak fill run (06:00-10:00 UTC plus the hour before the next run). */
-export const BUFFER_HOURS = 5;
+const BUFFER_HOURS = 5;
 /** Model calls (posts and comments together) one fill run may make. */
 export const FILL_CAP = 60;
 /** A queued post nobody used is deleted this long after it was written. */
 export const QUEUE_TTL_MS = 48 * HOUR;
 /** At most this many pre-written top-level comments per queued post, on average. */
-export const MAX_COMMENT_MEAN = 3;
+const MAX_COMMENT_MEAN = 3;
 
 /** Queued usual posts to keep for a bot that posts `perDay` times a day (multiplier applied). */
 export function bufferTarget(perDay: number): number {

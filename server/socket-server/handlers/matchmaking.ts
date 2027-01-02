@@ -44,7 +44,7 @@ function socketsForUser(io: Server, userId: string): Socket[] {
 let wired = false;
 
 /** Wire the queue's two outbound callbacks to socket.io, once. */
-export function initializeMatchmaking(io: Server): void {
+function initializeMatchmaking(io: Server): void {
   if (wired) return;
   wired = true;
   configureMatchmaking({

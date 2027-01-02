@@ -46,15 +46,27 @@ pull_images() {
     rm -f "$web_log" "$full_log" "$exchange_log"
 }
 
+# reclaim_disk, journaled as a step of its own. It runs inside another step, whose time includes it: disk-check took
+# 96 s on 2027-01-02, against 0-1 s in the six releases before, and the journal could not say what the time went to.
+timed_reclaim() {
+    local key="$1" t0
+    shift
+    t0=$(date +%s)
+    reclaim_disk "$@"
+    journal_step "$key" $(( $(date +%s) - t0 ))
+}
+
 check_disk_before_pull() {
     # Room for the incoming image layers, reclaiming only when there is not enough.
     #   DEPLOY_HEADROOM_GB     free space the deploy must always leave (default 2)
     #   DEPLOY_PULL_RESERVE_GB transient space the incoming layers need (default 6)
     stage pull
+    step_start "Reading the host's memory..." host-memory
+    record_host_memory || true
+    step_done
     step_start "Checking disk before the pull..." disk-check
     # The pool sizing (size_db_pools) asks the live web container while the pull runs; see start_pool_plan_in_live_web.
     start_pool_plan_in_live_web
-    record_host_memory || true
 
     DEPLOY_HEADROOM_GB="${DEPLOY_HEADROOM_GB:-2}"
     DEPLOY_PULL_RESERVE_GB="${DEPLOY_PULL_RESERVE_GB:-6}"
@@ -64,7 +76,7 @@ check_disk_before_pull() {
     DISK_FREE_GB=$(free_disk_gb)
     if [ "${DISK_FREE_GB:-0}" -lt "$NEED_FREE_GB" ]; then
         log "Disk: ${DISK_FREE_GB}G free, under the ${NEED_FREE_GB}G the pull needs — running the routine cleanup first."
-        reclaim_disk gentle
+        timed_reclaim reclaim-gentle gentle
     fi
     NEED_FREE_GB=$(pull_need_gb)
     DISK_FREE_GB=$(free_disk_gb)
@@ -74,7 +86,7 @@ check_disk_before_pull() {
     log "Disk: ${DISK_FREE_GB}G free of ${DISK_TOTAL_GB}G (need ≥ ${NEED_FREE_GB}G to pull and keep ${DEPLOY_HEADROOM_GB}G headroom)."
     if [ "${DISK_FREE_GB:-0}" -lt "$NEED_FREE_GB" ]; then
         log "Low disk — reclaiming BuildKit cache, then host files (as root), then rollback images, then unused images, until ${NEED_FREE_GB}G is free."
-        reclaim_disk hard "$NEED_FREE_GB"
+        timed_reclaim reclaim-hard hard "$NEED_FREE_GB"
         # The last tier removes unused images, prefetched ones included: then the pull needs its reserve again.
         NEED_FREE_GB=$(pull_need_gb)
         DISK_FREE_GB=$(free_disk_gb)
@@ -148,7 +160,7 @@ pull_release_images() {
     # (layers already downloaded are kept, so the retry is cheap). Other failures are not.
     if [ "$PULL_NO_SPACE" = 1 ]; then
         log "Pull ran out of disk (${DISK_FREE_GB:-?}G free beforehand) — reclaiming and retrying once..."
-        reclaim_disk hard "${NEED_FREE_GB:-0}"
+        timed_reclaim reclaim-hard hard "${NEED_FREE_GB:-0}"
         log "$(free_disk_gb)G free after reclaim."
         pull_images
     fi

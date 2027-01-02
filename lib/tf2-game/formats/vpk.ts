@@ -12,7 +12,7 @@
 
 import { readCString, viewOf } from './binary';
 
-export const VPK_SIGNATURE = 0x55aa1234;
+const VPK_SIGNATURE = 0x55aa1234;
 /** Archive index meaning "the data follows the tree in the _dir file". */
 export const VPK_DIR_ARCHIVE = 0x7fff;
 

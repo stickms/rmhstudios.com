@@ -16,10 +16,10 @@
  * may delete it without the keep-or-delete question, so the automatic clears skip it unless the member says delete.
  */
 
-export type DeviceStoreKind = 'indexeddb' | 'localstorage-prefix' | 'cache-prefix';
+type DeviceStoreKind = 'indexeddb' | 'localstorage-prefix' | 'cache-prefix';
 
 /** The two kinds of work that can exist only on this device (see `unsent`). */
-export type UnsentKind = 'studio' | 'drafts';
+type UnsentKind = 'studio' | 'drafts';
 
 export interface DeviceStore {
   /** Stable id; the labels in `components/settings/device-data-labels.ts` are keyed by it. */

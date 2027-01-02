@@ -165,11 +165,6 @@ export function inboxVisibleTo(userId: string): Db.Where<'chat'> {
   };
 }
 
-/** `where` for "group chats this user is a member of". */
-export function groupsOf(userId: string): Db.Where<'chat'> {
-  return { kind: GROUP_KIND, members: { some: { userId } } };
-}
-
 /**
  * `userId`'s membership of group chat `groupId`, or null (also null for a DM
  * id: a DM is never a group). `select` picks the member columns.

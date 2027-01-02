@@ -11,16 +11,16 @@ import { sweepCommunityGoals } from '@/lib/economy/community-goal.server';
 import { deliverDueGifts } from '@/lib/gifting/scheduled-gift.server';
 import { runWishlistAlerts } from '@/lib/wishlist/price-alerts.server';
 
-export const COMMUNITY_GOAL_QUEUE = 'economy.community-goals';
-export const SCHEDULED_GIFT_QUEUE = 'economy.scheduled-gifts';
-export const WISHLIST_ALERT_QUEUE = 'economy.wishlist-alerts';
+const COMMUNITY_GOAL_QUEUE = 'economy.community-goals';
+const SCHEDULED_GIFT_QUEUE = 'economy.scheduled-gifts';
+const WISHLIST_ALERT_QUEUE = 'economy.wishlist-alerts';
 
 /** Every five minutes: a deadline is honoured to within one tick; the query is one index scan. */
-export const COMMUNITY_GOAL_CRON = '*/5 * * * *';
+const COMMUNITY_GOAL_CRON = '*/5 * * * *';
 /** Every minute: a gift is a promise about a date, and the due-scan is an index range. */
-export const SCHEDULED_GIFT_CRON = '* * * * *';
+const SCHEDULED_GIFT_CRON = '* * * * *';
 /** Daily at 00:05 UTC, just after the daily shop rotates. */
-export const WISHLIST_ALERT_CRON = '5 0 * * *';
+const WISHLIST_ALERT_CRON = '5 0 * * *';
 
 export async function registerEconomyCrons(boss: PgBoss): Promise<void> {
   await boss.createQueue(COMMUNITY_GOAL_QUEUE);

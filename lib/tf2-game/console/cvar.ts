@@ -12,7 +12,7 @@
  */
 
 // FCVAR_* (tier1/iconvar.h), the same bit values as the engine's.
-export const FCVAR_NONE = 0;
+const FCVAR_NONE = 0;
 /** Defined by the server (the match host / the single-player world). */
 export const FCVAR_GAMEDLL = 1 << 2;
 /** Defined by the client. */
@@ -20,7 +20,7 @@ export const FCVAR_CLIENTDLL = 1 << 3;
 /** Left out of `find`, `cvarlist` and completion. */
 export const FCVAR_HIDDEN = 1 << 4;
 /** Single-player only. */
-export const FCVAR_SPONLY = 1 << 6;
+const FCVAR_SPONLY = 1 << 6;
 /** Saved (config.cfg, or the settings record when the cvar is settings-backed). */
 export const FCVAR_ARCHIVE = 1 << 7;
 /** The server tells every player when it changes. */
@@ -79,7 +79,7 @@ export interface CvarDef {
 }
 
 /** Longest string a cvar holds. */
-export const CVAR_STRING_MAX = 256;
+const CVAR_STRING_MAX = 256;
 
 /** atof: the longest numeric prefix, 0 when there is none. */
 export function atof(s: string): number {

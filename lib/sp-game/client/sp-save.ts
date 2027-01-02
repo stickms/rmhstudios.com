@@ -20,7 +20,7 @@ import type { TransitionData } from '@/lib/sp-game/level/transition';
 
 export type SpGameId = 'hl2' | 'portal';
 
-export const SP_SAVE_VERSION = 1;
+const SP_SAVE_VERSION = 1;
 
 export interface SpSave {
   v: typeof SP_SAVE_VERSION;
@@ -43,7 +43,7 @@ export interface SaveStorage {
 export const saveKey = (game: SpGameId): string => `rmh:sp-game:save:${game}`;
 
 /** `window.localStorage`, or null where touching it throws. */
-export function browserSaveStorage(): SaveStorage | null {
+function browserSaveStorage(): SaveStorage | null {
   try {
     return typeof window !== 'undefined' ? (window.localStorage ?? null) : null;
   } catch {

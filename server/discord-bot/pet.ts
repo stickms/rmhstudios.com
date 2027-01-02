@@ -11,7 +11,7 @@ export const GLOBAL_PET_KEY = 'global';
 
 export type LifeStage = 'infant' | 'toddler' | 'child' | 'teen' | 'adult';
 
-export const STAGE_ORDER: Record<LifeStage, number> = {
+const STAGE_ORDER: Record<LifeStage, number> = {
   infant: 0,
   toddler: 1,
   child: 2,
@@ -37,7 +37,7 @@ export const STAGE_LABEL: Record<string, string> = {
 };
 
 /** Tunable pacing (env-overridable once at startup via configurePetRates). Tests rely on the defaults. */
-export const rates = {
+const rates = {
   growthScale: 1.0,
   hungerDecayPerHour: 8.0,
   happyDecayPerHour: 5.0,
@@ -69,7 +69,7 @@ export function configurePetRates(env: Record<string, string | undefined> = proc
   set('ALEX_HYGIENE_DECAY', 'hygieneDecayPerHour');
 }
 
-export const CRITICAL_THRESHOLD = 15.0;
+const CRITICAL_THRESHOLD = 15.0;
 
 const START = {
   hunger: 80,
@@ -144,7 +144,7 @@ export function newPet(guildId: string, now: number): PetState {
 }
 
 /** New Game+ head start: 30% of the last life's intelligence, capped at 30. */
-export function legacyIntelligenceBonus(prev: number): number {
+function legacyIntelligenceBonus(prev: number): number {
   return Math.min(prev * 0.3, 30);
 }
 
@@ -460,7 +460,7 @@ export function intelligenceLabel(v: number): string {
 
 // ─── Careers ──────────────────────────────────────────────────────────────
 
-export const CAREER_LABEL: Record<string, string> = {
+const CAREER_LABEL: Record<string, string> = {
   swe: 'Software Engineer 👨‍💻',
   data: 'Data Scientist 📊',
   founder: 'Startup Founder 🚀',
@@ -469,7 +469,7 @@ export const CAREER_LABEL: Record<string, string> = {
   design: 'UX Designer 🎨',
 };
 
-export const CAREER_ORDER = ['swe', 'data', 'founder', 'quant', 'pm', 'design'];
+const CAREER_ORDER = ['swe', 'data', 'founder', 'quant', 'pm', 'design'];
 
 export const CAREER_BLURB: Record<string, string> = {
   swe: '"we buildin fr, leetcode grind starts NOW 💻🔥"',

@@ -18,7 +18,7 @@
  * keyed by the number this clock produces.
  */
 
-export const DAY_MS = 86_400_000;
+const DAY_MS = 86_400_000;
 /** Start of season 1: 2026-07-07T00:00:00Z. */
 export const SEASON_EPOCH = Date.UTC(2026, 6, 7);
 export const SEASON_LENGTH_DAYS = 56;

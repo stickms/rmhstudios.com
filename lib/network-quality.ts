@@ -66,7 +66,7 @@ export function readConnection(): NetworkInformationLike | undefined {
 }
 
 /** The stored Data Saver preference, or `auto`. Never throws (private mode, SSR). */
-export function readDataSaverSetting(): 'auto' | 'on' | 'off' {
+function readDataSaverSetting(): 'auto' | 'on' | 'off' {
   try {
     const raw = (globalThis as { localStorage?: Storage }).localStorage?.getItem(DATA_SAVER_KEY);
     return raw === 'on' || raw === 'off' ? raw : 'auto';
@@ -179,4 +179,4 @@ export function shouldSpeculate(): boolean {
  * prefetchers' few hundred KB costs well under a second of the link; on the 1.6 of
  * a slow-4G phone it cost two. Chromium reports at most 10 and rounds to 25 kbit/s.
  */
-export const SPECULATE_MIN_DOWNLINK_MBPS = 5;
+const SPECULATE_MIN_DOWNLINK_MBPS = 5;

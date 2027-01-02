@@ -24,8 +24,8 @@ export function isEditPolicy(value: string): value is EditPolicy {
 export type CommunityRole = 'MEMBER' | 'MOD' | 'ADMIN';
 
 /** How long a member must have been around to count as trusted. */
-export const TRUSTED_MEMBER_DAYS = 30;
-export const TRUSTED_MEMBER_MS = TRUSTED_MEMBER_DAYS * 24 * 60 * 60 * 1000;
+const TRUSTED_MEMBER_DAYS = 30;
+const TRUSTED_MEMBER_MS = TRUSTED_MEMBER_DAYS * 24 * 60 * 60 * 1000;
 
 /** Everything the policy needs to know about one would-be editor. */
 export interface EditorStanding {

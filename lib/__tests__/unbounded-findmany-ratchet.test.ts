@@ -24,7 +24,7 @@ import * as ts from './ts-ast';
 import { describe, expect, it } from 'vitest';
 
 /** Lower this when you fix or annotate sites. Never raise it. */
-const BASELINE = 729;
+const BASELINE = 721;
 
 const BOUNDED_NOTE = /\/\/\s*bounded:\s*\S/;
 

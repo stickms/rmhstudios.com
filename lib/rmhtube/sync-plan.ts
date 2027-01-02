@@ -113,7 +113,7 @@ export type SyncPlan =
       drift: number;
     };
 
-export type HoldReason = 'suspended' | 'not-ready' | 'live' | 'ended' | 'buffering' | 'paused' | 'coarse-rate';
+type HoldReason = 'suspended' | 'not-ready' | 'live' | 'ended' | 'buffering' | 'paused' | 'coarse-rate';
 
 /**
  * The room position this player should be at, clamped to what it can reach.

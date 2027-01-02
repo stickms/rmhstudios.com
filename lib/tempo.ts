@@ -7,7 +7,7 @@
  * fast the reader is moving, so a navigation's animation always plays, and always at this speed. Still and reduced
  * motion still turn the motion off.
  */
-export const TEMPO = 0.6;
+const TEMPO = 0.6;
 
 /** The motion speed multiplier, for script-driven motion. Constant; a function so callers stay unchanged. */
 export function tempoScale(): number {

@@ -10,7 +10,7 @@ import type { Server, Socket } from 'socket.io';
 
 type Handler = (payload: unknown) => void;
 
-export interface Received {
+interface Received {
   event: string;
   payload: unknown;
   volatile: boolean;
@@ -183,5 +183,3 @@ export async function until(check: () => boolean, timeoutMs = 2_000, what = 'con
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
 }
-
-export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

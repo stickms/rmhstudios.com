@@ -3,7 +3,7 @@
  * limits. Client-safe. See docs/superpowers/specs/2026-10-30-game-community-hub-design.md.
  */
 
-export const MIN_TITLE = 3;
+const MIN_TITLE = 3;
 export const MAX_TITLE = 120;
 export const MAX_THREAD_BODY = 4000;
 export const MAX_POST = 2000;

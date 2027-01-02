@@ -153,7 +153,7 @@ export interface ModelAvailability {
   mdl: Partial<Record<'hl2' | 'portal' | 'csgo', ReadonlySet<string> | null>>;
 }
 
-export function isModelAvailable(def: FighterModelDef, avail: ModelAvailability): boolean {
+function isModelAvailable(def: FighterModelDef, avail: ModelAvailability): boolean {
   if (def.game === 'ybot') return true;
   if (def.game === 'tf2') return !!avail.tf2?.has(`class_${def.tf2Class}`);
   return modelSources(def).some((src) => !!avail.mdl[src.game]?.has(src.mdl));

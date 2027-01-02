@@ -19,7 +19,7 @@ import { lampOf } from './songs.server';
 import type { Lamp } from './types';
 
 /** One of the player's personal bests, as the page renders it. */
-export interface PlayerBest {
+interface PlayerBest {
   songId: string;
   title: string;
   artist: string;
@@ -34,7 +34,7 @@ export interface PlayerBest {
 }
 
 /** A recent attempt — not necessarily a best. Only `SliceRun` can answer this. */
-export interface PlayerRun {
+interface PlayerRun {
   songId: string;
   title: string;
   artist: string;
@@ -46,7 +46,7 @@ export interface PlayerRun {
 }
 
 /** Lamp counts for one tier. The IIDX-style summary of "what have you done". */
-export interface TierLamps {
+interface TierLamps {
   difficulty: Difficulty;
   played: number;
   cleared: number;

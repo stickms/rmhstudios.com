@@ -54,13 +54,6 @@ export function loadQuestions(): TriviaQuestion[] {
   return cachedQuestions;
 }
 
-/**
- * Reset the cached questions (useful for testing).
- */
-export function resetQuestionCache(): void {
-  cachedQuestions = null;
-}
-
 // ─── Question Selection ──────────────────────────────────────────
 
 /** A question tagged with its original pool index for deduplication. */
@@ -88,7 +81,7 @@ const DIFFICULTY_FALLBACK: Record<Difficulty, Difficulty[]> = {
  * for 8 questions) to `count` questions: a quarter hard, the rest split
  * evenly between easy and medium (easy takes the odd one).
  */
-export function mixedDistribution(count: number): Record<Difficulty, number> {
+function mixedDistribution(count: number): Record<Difficulty, number> {
   const base = FF_QUESTION_DISTRIBUTION;
   const baseTotal = base.easy + base.medium + base.hard;
   if (count === baseTotal)

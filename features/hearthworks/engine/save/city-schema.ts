@@ -6,7 +6,7 @@ import { cellUtility, cellZone, createCity, packCell } from '../world';
 const int = z.number().int();
 const count = int.nonnegative().default(0);
 
-export const cityStatsSchema = z.object({
+const cityStatsSchema = z.object({
   population: count,
   housing: count,
   jobs: count,

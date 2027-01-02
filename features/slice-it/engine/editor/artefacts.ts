@@ -60,7 +60,7 @@ export interface GhostOnset {
 const LOW_LANE_BIAS = 0.42;
 const HIGH_LANE_BIAS = 0.3;
 
-export function suggestLane(
+function suggestLane(
   onset: {
     l: number;
     h: number;
@@ -124,20 +124,6 @@ interface SongResponse {
  * from memory. This is what makes Preview feel like a slider rather than a job.
  */
 const cache = new Map<string, EditorArtefacts>();
-
-export function cachedArtefacts(songId: string): EditorArtefacts | null {
-  return cache.get(songId) ?? null;
-}
-
-export function primeArtefacts(artefacts: EditorArtefacts): void {
-  cache.set(artefacts.songId, artefacts);
-}
-
-/** Test seam and reload path — drop a song's cached analysis. */
-export function clearArtefacts(songId?: string): void {
-  if (songId) cache.delete(songId);
-  else cache.clear();
-}
 
 export interface LoadArtefactsInput {
   songId: string;
@@ -258,7 +244,7 @@ const STRENGTH_BY_QUANT: Record<number, number> = {
  * grid — the thing §10 rejects for the renderer and which is no more welcome
  * here.
  */
-export function poolFromSlices(slices: readonly Slice[], beats: readonly number[]): QuantizedNote[] {
+function poolFromSlices(slices: readonly Slice[], beats: readonly number[]): QuantizedNote[] {
   const onsets: Onset[] = slices.map((slice) => ({
     time: slice.time,
     strength: STRENGTH_BY_QUANT[slice.quant ?? 16] ?? 0.5,

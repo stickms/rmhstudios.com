@@ -8,10 +8,10 @@
  */
 import { z } from 'zod';
 
-export const PAGE_DEFAULT = 20;
-export const PAGE_MAX = 50;
+const PAGE_DEFAULT = 20;
+const PAGE_MAX = 50;
 /** Ids one mark-read call may name. */
-export const IDS_MAX = 100;
+const IDS_MAX = 100;
 const ID_MAX = 64;
 const CURSOR_MAX = 120;
 

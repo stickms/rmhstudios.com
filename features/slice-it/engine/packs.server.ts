@@ -101,7 +101,7 @@ export function toPackSummary(row: PackRow, viewerId: string | null): PackSummar
  * draft, and a draft with a guessable id being world-readable is the same bug
  * as an unlisted document being world-readable.
  */
-export function packVisibilityWhere(viewerId: string | null): Db.Where<'chartPack'> {
+function packVisibilityWhere(viewerId: string | null): Db.Where<'chartPack'> {
   return viewerId ? { OR: [{ isPublic: true }, { curatorId: viewerId }] } : { isPublic: true };
 }
 

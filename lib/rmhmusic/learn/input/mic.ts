@@ -116,10 +116,6 @@ export function setMicSettings(next: Partial<MicSettings>): void {
   if (chain) applyChain(chain, was);
 }
 
-export function getMicSettings(): MicSettings {
-  return settings;
-}
-
 export function createMicInput(
   opts: {
     /** Every poll: the level, the cutoff in force (the learner's, or the automatic one) and the gain. */

@@ -55,7 +55,7 @@ export interface SubSoundscapeRule {
   ambientPositionOverride?: number;
 }
 
-export type SoundscapeRule = LoopingRule | RandomRule | SubSoundscapeRule;
+type SoundscapeRule = LoopingRule | RandomRule | SubSoundscapeRule;
 
 export interface SoundscapeDef {
   /** Room type for the DSP (not mixed in the browser). */
@@ -70,9 +70,9 @@ export interface SoundscapeDocument {
 }
 
 /** soundscape_fadetime (seconds). */
-export const SOUNDSCAPE_FADE_TIME = 3;
+const SOUNDSCAPE_FADE_TIME = 3;
 /** c_soundscape.cpp DEFAULT_SOUND_RADIUS: where `position "random"` sounds are placed. */
-export const SOUNDSCAPE_RANDOM_RADIUS = 36;
+const SOUNDSCAPE_RANDOM_RADIUS = 36;
 const MAX_RECURSION = 8;
 
 // ------------------------------------------------------------------------------------- parsing
@@ -199,7 +199,7 @@ export function parseSoundscapes(text: string): Record<string, SoundscapeDef> {
 }
 
 /** Case-insensitive lookup (FindSoundscapeByName). */
-export function findSoundscape(all: Record<string, SoundscapeDef>, name: string): SoundscapeDef | null {
+function findSoundscape(all: Record<string, SoundscapeDef>, name: string): SoundscapeDef | null {
   if (all[name]) return all[name];
   const lower = name.toLowerCase();
   for (const k of Object.keys(all)) if (k.toLowerCase() === lower) return all[k];

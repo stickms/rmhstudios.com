@@ -72,7 +72,7 @@ export interface ConnectorOptions {
 
 /* ─── State the UI reads ─────────────────────────────────────────────────── */
 
-export type LobbyPhase =
+type LobbyPhase =
   | 'idle'
   /** Asked the hub for a room or a seat; nothing confirmed yet. */
   | 'starting'
@@ -155,8 +155,8 @@ export interface HostRoomOptions {
 export const START_TIMEOUT_MS = 10_000;
 export const CONNECT_TIMEOUT_MS = 45_000;
 /** A member that lost its host waits this long (> the hub's migrate grace) for `host-changed` before re-joining. */
-export const REJOIN_AFTER_MS = 3_000;
-export const MAX_REJOINS = 3;
+const REJOIN_AFTER_MS = 3_000;
+const MAX_REJOINS = 3;
 const TICK_MS = 250;
 
 const emptyState = (): LobbyState => ({

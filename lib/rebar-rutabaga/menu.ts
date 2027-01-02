@@ -125,7 +125,4 @@ export const COURSES: readonly Course[] = [
 export const MIN_DIAMETER_MM = 2;
 export const MAX_DIAMETER_MM = 38;
 
-/** The serving-temperature axis of the thermometers and the plate, in degrees Celsius. */
-export const TEMP_AXIS_C = { min: -20, max: 70 } as const;
-
 export { MENU_PRICE_SEK, WINE_PAIRING_SEK, JUICE_PAIRING_SEK } from './prices';

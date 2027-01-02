@@ -12,10 +12,10 @@ import { z } from 'zod';
 import { db } from '@/lib/db.server';
 import { hourBucket, type BalanceSample } from '@/lib/ai/deepseek-balance';
 
-export const DEEPSEEK_DEFAULT_BASE = 'https://api.deepseek.com';
-export const DEEPSEEK_FETCH_TIMEOUT_MS = 10_000;
+const DEEPSEEK_DEFAULT_BASE = 'https://api.deepseek.com';
+const DEEPSEEK_FETCH_TIMEOUT_MS = 10_000;
 /** Snapshots older than this are deleted by the hourly job. */
-export const DEEPSEEK_RETENTION_DAYS = 400;
+const DEEPSEEK_RETENTION_DAYS = 400;
 
 export type DeepseekErrorCode =
   'not_configured' | 'timeout' | 'invalid_response' | `http_${number}`;
@@ -46,7 +46,7 @@ const responseSchema = z.object({
   ),
 });
 
-export interface DeepseekBalanceInfo {
+interface DeepseekBalanceInfo {
   currency: string;
   totalBalance: number;
   grantedBalance: number;
@@ -74,7 +74,7 @@ export function deepseekErrorResponse(err: unknown, extra: Record<string, unknow
   );
 }
 
-export function isDeepseekConfigured(): boolean {
+function isDeepseekConfigured(): boolean {
   return Boolean(process.env.DEEPSEEK_API_KEY?.trim());
 }
 

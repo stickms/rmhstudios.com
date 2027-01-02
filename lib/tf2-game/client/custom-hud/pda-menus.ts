@@ -10,9 +10,9 @@ import type { HudBuildingKind, HudState } from '../hud-state';
 import type { HudPda } from './elements';
 
 const dir = (name: string) => `resource/ui/${name}.res`;
-export const BUILD_FILE = dir('build_menu/hudmenuengybuild');
-export const DESTROY_FILE = dir('destroy_menu/hudmenuengydestroy');
-export const DISGUISE_MENU_FILE = dir('disguise_menu/hudmenuspydisguise');
+const BUILD_FILE = dir('build_menu/hudmenuengybuild');
+const DESTROY_FILE = dir('destroy_menu/hudmenuengydestroy');
+const DISGUISE_MENU_FILE = dir('disguise_menu/hudmenuspydisguise');
 
 const SLOTS: readonly { kind: HudBuildingKind; file: string; cost: number }[] = [
   { kind: 'sentry', file: 'sentry', cost: OBJECT_INFO.OBJ_SENTRYGUN.cost },

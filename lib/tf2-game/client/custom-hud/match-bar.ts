@@ -44,7 +44,7 @@ const PORTRAIT: Readonly<Record<number, string>> = {
   9: 'engineer',
 };
 
-export function portraitImage(cls: number, team: number, dead: boolean): string {
+function portraitImage(cls: number, team: number, dead: boolean): string {
   const name = PORTRAIT[cls];
   if (!name) return 'class_portraits/silhouette_alpha';
   return `class_portraits/${name}${team === TF_TEAM_BLUE ? '_blue' : ''}${dead ? '_grey' : ''}_alpha`;

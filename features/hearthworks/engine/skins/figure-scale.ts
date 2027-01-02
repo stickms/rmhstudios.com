@@ -7,7 +7,7 @@
 export const FIGURE_SCALE = 0.3;
 
 /** Height of the procedural figure in its own units (top of the head, without a hat). */
-export const FIGURE_UNITS_HEIGHT = 1.26;
+const FIGURE_UNITS_HEIGHT = 1.26;
 
 /** How tall a person standing in the world is, in world units, for a skin whose look has this height multiplier. */
 export function figureWorldHeight(lookHeight: number): number {

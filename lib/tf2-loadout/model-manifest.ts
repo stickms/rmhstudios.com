@@ -25,7 +25,7 @@ const FILE_CLASS: Record<TfClass, string> = {
   spy: 'spy',
 };
 
-export interface ModelRef {
+interface ModelRef {
   /** Absent for a model every class shares. */
   class?: TfClass;
   /** Path inside the game's files, e.g. `models/player/items/scout/bonk_helmet.mdl`. */

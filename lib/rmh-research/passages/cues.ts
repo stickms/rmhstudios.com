@@ -5,7 +5,7 @@
  */
 import type { Cue } from './types';
 
-export const CUE_PHRASES: Readonly<Record<Cue, readonly string[]>> = {
+const CUE_PHRASES: Readonly<Record<Cue, readonly string[]>> = {
   finding: [
     'we show',
     'we find',

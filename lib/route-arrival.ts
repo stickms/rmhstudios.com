@@ -34,7 +34,7 @@ import { stripUrlLocale } from '@/lib/i18n/url-locale';
  */
 const INNER_ARRIVAL = ":scope > * .arrive, :scope > * .arrive-group > *, :scope > * img[data-loaded='reveal']";
 /** What a pending view drew as the page's own, and so does not fade when the page replaces it (`'held'`). */
-export const HELD = '.page-heading, [data-route-held]';
+const HELD = '.page-heading, [data-route-held]';
 /** The class that gives a part of a `'held'` arrival the page's fade (app/globals/components-reveal.css). */
 export const ARRIVE_PART = 'route-arrive-part';
 /** Longer than the 160 ms fade: removing the attribute mid-animation would cut it short. */

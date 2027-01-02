@@ -141,7 +141,7 @@ const QUANT_BY_FRACTION: readonly {
  * that produces a different last bit misses it silently, which would tag every
  * triplet in the chart as a downbeat.
  */
-export function quantOf(fraction: number): number {
+function quantOf(fraction: number): number {
   let quant = 1;
   let bestError = Infinity;
   for (const entry of QUANT_BY_FRACTION) {
@@ -340,7 +340,7 @@ function mergeCoincident(notes: QuantizedNote[]): QuantizedNote[] {
 
 /* ─── Difficulty tiers ───────────────────────────────────────────────────── */
 
-export interface Tier {
+interface Tier {
   /** Notes per second the chart aims for. */
   targetNps: number;
   /** Closest two notes may ever be, seconds. */
@@ -457,7 +457,7 @@ function metricWeight(note: QuantizedNote): number {
  * The floor of 8 is not part of the bias: a chart with three notes in it is not
  * a chart, however sparse the uploader asked for.
  */
-export function biasedBudget(base: number, bias: number): number {
+function biasedBudget(base: number, bias: number): number {
   const clamped = Math.max(-2, Math.min(2, Number.isFinite(bias) ? bias : 0));
   return Math.max(8, Math.floor(base * Math.pow(1.45, clamped)));
 }
@@ -926,7 +926,7 @@ function beatFrameAt(
  * without that gate they would be unavoidable bombs on every run for every
  * player, including everyone who never opted in.
  */
-export function placeMines(
+function placeMines(
   slices: readonly Slice[],
   notes: readonly QuantizedNote[],
   tier: Tier,
@@ -1128,5 +1128,3 @@ export function buildCharts(
     noteCounts,
   };
 }
-
-export { TIERS };

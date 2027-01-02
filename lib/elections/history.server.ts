@@ -27,6 +27,6 @@ export function getHistory(date: string, raceId: string): SeriesPoint[] {
 }
 
 /** Test seam. */
-export function __resetHistory() {
+function __resetHistory() {
   byDate.clear();
 }

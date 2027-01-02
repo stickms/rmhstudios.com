@@ -14,7 +14,7 @@
 
 import { ownValue } from '../util/own-value';
 
-export type InterpKind = 'linear' | 'accel' | 'deaccel' | 'spline' | 'pulse' | 'flicker' | 'gain' | 'bias' | 'bounce';
+type InterpKind = 'linear' | 'accel' | 'deaccel' | 'spline' | 'pulse' | 'flicker' | 'gain' | 'bias' | 'bounce';
 
 export interface Interp {
   kind: InterpKind;
@@ -60,7 +60,7 @@ export type AnimCommand =
       start: number;
     };
 
-export interface AnimEvent {
+interface AnimEvent {
   name: string;
   commands: AnimCommand[];
 }

@@ -48,10 +48,7 @@ export function atStoryFollowCap(count: number): boolean {
 }
 
 /** A banned or pending-deletion (also erased, whose account is locked far ahead) member is not told. */
-export function isFollowerReachable(
-  user: { bannedUntil: Date | null; deletionScheduledAt: Date | null },
-  now: Date,
-): boolean {
+function isFollowerReachable(user: { bannedUntil: Date | null; deletionScheduledAt: Date | null }, now: Date): boolean {
   if (user.deletionScheduledAt) return false;
   return !(user.bannedUntil && user.bannedUntil.getTime() > now.getTime());
 }

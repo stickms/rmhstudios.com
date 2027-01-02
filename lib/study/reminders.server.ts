@@ -14,7 +14,7 @@ import type { ReminderSettings } from '@/lib/study/reminders.contract';
 import { PAUSE_AFTER_REMINDERS, SWEEP_BATCH, isStale, nextReminderMs } from '@/lib/study/reminders';
 
 export const STUDY_REMINDER_QUEUE = 'study.due-reminders';
-export const STUDY_REMINDER_CRON = '* * * * *';
+const STUDY_REMINDER_CRON = '* * * * *';
 
 interface ReminderRow {
   enabled: boolean;

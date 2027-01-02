@@ -22,7 +22,7 @@ import {
 } from './jam-suggestions';
 import type { AdminSuggestionGroup, JamSuggestionsView, MySuggestionView } from './jam-suggestions.contract';
 
-export const suggestionLockKey = (jamId: string, userId: string) => `jam-suggestions:${jamId}:${userId}`;
+const suggestionLockKey = (jamId: string, userId: string) => `jam-suggestions:${jamId}:${userId}`;
 
 type DbHandle = Db.Tx | typeof db;
 

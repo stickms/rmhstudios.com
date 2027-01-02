@@ -30,8 +30,8 @@ export const OAUTH_DISABLED_PATHS = [
 ] as const;
 
 /** Seconds. An access token is asked for on every call, so it is short. A refresh token lasts while the app is used. */
-export const ACCESS_TOKEN_SECONDS = 60 * 60;
-export const REFRESH_TOKEN_SECONDS = 60 * 60 * 24 * 60;
+const ACCESS_TOKEN_SECONDS = 60 * 60;
+const REFRESH_TOKEN_SECONDS = 60 * 60 * 24 * 60;
 
 function plugins() {
   return [

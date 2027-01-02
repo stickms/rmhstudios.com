@@ -43,7 +43,7 @@ export interface WireCandidate {
   tags: string[];
 }
 
-export const EXCERPT_MAX = 420;
+const EXCERPT_MAX = 420;
 const TITLE_MAX = 300;
 
 const ENTITIES: Record<string, string> = {
@@ -86,7 +86,7 @@ export function stripHtml(html: string): string {
 }
 
 /** Cut at a word boundary and add an ellipsis when anything was cut. */
-export function truncate(text: string, max: number): string {
+function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
   const cut = text.slice(0, max - 1);
   const space = cut.lastIndexOf(' ');
@@ -186,7 +186,7 @@ export function parseFeedItem(
 }
 
 /** FNV-1a over the string, base 36: short, stable and good enough to keep two slugs for one headline apart. */
-export function shortHash(text: string): string {
+function shortHash(text: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);

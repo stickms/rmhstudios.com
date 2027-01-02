@@ -12,7 +12,7 @@ const loading = new Map<string, Promise<HTMLImageElement>>();
  * Load a single image and cache it.
  * Returns a cached image immediately if already loaded.
  */
-export function loadImage(url: string): Promise<HTMLImageElement> {
+function loadImage(url: string): Promise<HTMLImageElement> {
     if (typeof window === 'undefined') return Promise.reject(new Error('SSR'));
 
     const cached = cache.get(url);
@@ -61,25 +61,3 @@ export function getCachedImage(url: string): HTMLImageElement | undefined {
     return cache.get(url);
 }
 
-/**
- * Check if a URL has failed to load (for fallback rendering).
- */
-export function hasFailed(url: string): boolean {
-    return failedUrls.has(url);
-}
-
-/**
- * Dev-only: clear all caches.
- */
-export function clearCache(): void {
-    cache.clear();
-    failedUrls.clear();
-    loading.clear();
-}
-
-/**
- * Get list of all URLs that failed to load (for debug overlay).
- */
-export function getFailedUrls(): string[] {
-    return Array.from(failedUrls);
-}

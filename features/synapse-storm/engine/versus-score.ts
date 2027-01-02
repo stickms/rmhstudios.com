@@ -19,15 +19,15 @@
 /** Most a score may grow per {@link SS_SCORE_UPDATE_INTERVAL_MS} between accepted reports. */
 export const SS_SCORE_RATE_LIMIT = 5_000;
 /** The window the growth allowance is counted in. */
-export const SS_SCORE_UPDATE_INTERVAL_MS = 5_000;
+const SS_SCORE_UPDATE_INTERVAL_MS = 5_000;
 /** Puzzles that may be solved per window between accepted reports. */
-export const SS_MAX_SOLVED_PER_WINDOW = 10;
+const SS_MAX_SOLVED_PER_WINDOW = 10;
 /** The game's catalog rate (`features/synapse-storm/catalog.ts` `scoring.maxScorePerSecond`). */
 export const SS_MAX_SCORE_PER_SECOND = 3_000;
 /** The game's catalog ceiling (`scoring.maxScore`). */
-export const SS_MAX_SCORE = 5_000_000;
+const SS_MAX_SCORE = 5_000_000;
 /** The catalog's ceiling on the combo (`scoring.maxProgress`). */
-export const SS_MAX_COMBO = 10_000;
+const SS_MAX_COMBO = 10_000;
 
 /** What the server last accepted for one player. */
 export interface SSAcceptedReport {

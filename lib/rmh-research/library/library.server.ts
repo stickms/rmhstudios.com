@@ -78,7 +78,7 @@ function filterWhere(
 }
 
 /** The most used tags in the member's whole library, most used first, then A to Z. */
-export async function topTags(userId: string): Promise<LibraryTagCount[]> {
+async function topTags(userId: string): Promise<LibraryTagCount[]> {
   const rows = await db.$queryRaw<{ tag: string; count: number }[]>`
     SELECT t AS tag, COUNT(*)::int AS count
     FROM "research_saved_work", unnest("tags") AS t

@@ -4,7 +4,7 @@
  * worker registration so its `notificationclick` handler (public/sw.js) focuses
  * or opens `data.url`. Callers update it on a PHASE change only — never per tick.
  */
-export const ACTIVITY_TAG = 'rmh-activity';
+const ACTIVITY_TAG = 'rmh-activity';
 
 export function activityNotificationsSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator;

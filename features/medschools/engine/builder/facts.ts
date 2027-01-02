@@ -44,7 +44,7 @@ const MONTHS = [
   'December',
 ];
 
-export const HOURS_LABEL: Record<HoursCategory, string> = {
+const HOURS_LABEL: Record<HoursCategory, string> = {
   CLINICAL: 'clinical',
   RESEARCH: 'research',
   VOLUNTEER_CLINICAL: 'clinical volunteering',

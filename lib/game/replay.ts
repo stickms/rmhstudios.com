@@ -32,7 +32,7 @@ export { LIGHTS_OUT_VERSION, SLICE_IT_VERSION };
 /** A JSON-serializable value — replay payloads are stored as JSON and travel
  * through server-function loaders, so the element type must be serializable
  * (TanStack's `ValidateSerializableMapped` rejects `unknown`). */
-export type ReplayJsonValue =
+type ReplayJsonValue =
   | string
   | number
   | boolean
@@ -65,7 +65,7 @@ export interface ReplayData {
  * apart is what lets a game have replays without having to earn a verifier
  * first.
  */
-export type ReplayKind = 'deterministic' | 'keyframe';
+type ReplayKind = 'deterministic' | 'keyframe';
 
 export interface ReplayableGame {
   /** Stable game key (matches `GameReplay.game`, ≤ 32 chars). */
@@ -159,8 +159,6 @@ const lightsOutSchema = z.object({
   seed: z.number().int().min(0).max(99_999_999),
   inputs: z.array(lightsOutMove).min(1).max(2_000),
 });
-
-export type LightsOutReplay = z.infer<typeof lightsOutSchema>;
 
 /** Reconstruct the exact starting board a given seed produces. */
 export function lightsOutInitialGrid(seed: number): {
@@ -373,8 +371,6 @@ const neonDriftwayGhostSchema = z.object({
     .min(10)
     .max(6_000),
 });
-
-export type NeonDriftwayGhostReplay = z.infer<typeof neonDriftwayGhostSchema>;
 
 /* ------------------------------------------------------------------ *
  * Registry

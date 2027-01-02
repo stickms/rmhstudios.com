@@ -45,14 +45,14 @@ export interface HistoryDetailProps {
   }>;
 }
 
-export interface HistorySearchField {
+interface HistorySearchField {
   key: string;
   label: string;
   /** Given a gameLog, return all searchable string values */
   extract: (gameLog: GameLog) => string[];
 }
 
-export interface HistoryFilterField {
+interface HistoryFilterField {
   key: string;
   label: string;
   type: 'select' | 'range' | 'boolean';
@@ -89,10 +89,4 @@ export function registerHistoryDisplay(config: HistoryDisplayConfig): void {
 
 export function getHistoryDisplay(minigameId: string): HistoryDisplayConfig | null {
   return HISTORY_DISPLAY_REGISTRY[minigameId] ?? null;
-}
-
-export function getAllHistoryDisplays(): Record<string, HistoryDisplayConfig> {
-  return {
-    ...HISTORY_DISPLAY_REGISTRY,
-  };
 }

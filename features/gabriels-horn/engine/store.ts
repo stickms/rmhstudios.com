@@ -16,7 +16,7 @@ import { create } from 'zustand';
 import type { RealtimeStatus } from '@/lib/shared/realtime/types';
 import type { ChatMessage, GameResults, GameView, LobbySnapshot, PublicLobbyInfo } from './net/events';
 
-export type Screen = 'menu' | 'browse' | 'lobby' | 'table' | 'results';
+type Screen = 'menu' | 'browse' | 'lobby' | 'table' | 'results';
 
 interface HornStore {
   screen: Screen;

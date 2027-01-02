@@ -147,7 +147,7 @@ export function localPresetSuggestions(input: HudSuggestionInput, max = 5): HudS
 
 // ─── Loadout ───────────────────────────────────────────────────────────────
 
-export type LoadoutSuggestionId = 'counter-class' | 'counter-weapon' | 'jump-set' | 'map' | 'festive' | 'spooky';
+type LoadoutSuggestionId = 'counter-class' | 'counter-weapon' | 'jump-set' | 'map' | 'festive' | 'spooky';
 
 export interface LoadoutSuggestion {
   id: LoadoutSuggestionId;

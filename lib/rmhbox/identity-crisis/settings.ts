@@ -5,12 +5,12 @@
 import type { GameSettingsSchema } from '../types';
 
 export const IC_DEFAULT_QUESTIONS_PER_PLAYER = 3;
-export const IC_MIN_QUESTIONS_PER_PLAYER = 2;
-export const IC_MAX_QUESTIONS_PER_PLAYER = 5;
+const IC_MIN_QUESTIONS_PER_PLAYER = 2;
+const IC_MAX_QUESTIONS_PER_PLAYER = 5;
 
 export const IC_DEFAULT_ASK_SECONDS = 20;
-export const IC_MIN_ASK_SECONDS = 10;
-export const IC_MAX_ASK_SECONDS = 40;
+const IC_MIN_ASK_SECONDS = 10;
+const IC_MAX_ASK_SECONDS = 40;
 
 /** Seconds the table has to vote on a question. */
 export const IC_VOTE_SECONDS = 15;

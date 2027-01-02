@@ -23,7 +23,7 @@ export interface ChatTheme {
   wallpaper: ChatWallpaper;
 }
 
-export const DEFAULT_CHAT_THEME: ChatTheme = {
+const DEFAULT_CHAT_THEME: ChatTheme = {
   accent: 'default',
   wallpaper: 'none',
 };

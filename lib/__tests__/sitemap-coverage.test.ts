@@ -128,7 +128,7 @@ describe('every page route is classified', () => {
     expect(
       unclassified,
       'Add each to STATIC_ROUTES (indexable) or EXCLUDED_ROUTES / DYNAMIC_ROUTES ' +
-        '(with a reason) in lib/sitemap.ts.',
+        '(with a reason) in lib/sitemap/.',
     ).toEqual([]);
   });
 
@@ -140,7 +140,7 @@ describe('every page route is classified', () => {
         // `.ts` server routes that render raw HTML have no `.tsx` file.
         !SERVER_RENDERED_PAGES.has(path),
     );
-    expect(ghosts, 'These are listed in lib/sitemap.ts but have no route.').toEqual([]);
+    expect(ghosts, 'These are listed in lib/sitemap/ but have no route.').toEqual([]);
   });
 });
 

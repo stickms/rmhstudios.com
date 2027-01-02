@@ -7,7 +7,7 @@
  */
 import { mulberry32 } from '@/lib/core/rng';
 
-export interface ArborPath {
+interface ArborPath {
   d: string;
   /** Branching depth, 0 at the trunk: it drives the stroke width and when the path grows. */
   depth: number;

@@ -27,7 +27,7 @@ import { runWaitCurves } from './run-wait-curves';
 import { brief, closeStaleRuns, lastRealRunWithin } from './run-support';
 import type { Logger, MedDb } from './types';
 
-export const FORECAST_JOB = 'forecast';
+const FORECAST_JOB = 'forecast';
 /** 06:40 UTC every day (spec §8). */
 export const FORECAST_CRON = '40 6 * * *';
 /** A non-manual run inside this window of an OK run is skipped; the cron is daily, so this only absorbs restarts. */

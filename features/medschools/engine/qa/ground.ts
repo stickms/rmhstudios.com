@@ -24,7 +24,7 @@ const TLDS =
  * stops, a bracketed "[.]" or "(dot)", and a dot with spaces round it before a common TLD ("evil . com", "evil .com").
  * Used only to look for a domain; the text that is kept is never rewritten with it.
  */
-export function dotsNormalised(text: string): string {
+function dotsNormalised(text: string): string {
   return text
     .replace(/\p{Cf}/gu, '')
     .replace(/[\u3002\uff0e\ufe52\uff61\u2024\u2e2e]/g, '.')

@@ -8,7 +8,7 @@ import type { RunStats } from './Simulation';
 import { NO_VEGA_ASSIST, type VegaAssistFlags } from './assist-profile';
 import { initialTutorial, tutorialReducer, type TutorialEvent, type TutorialState } from './tutorial';
 
-export type Screen = 'menu' | 'play' | 'end';
+type Screen = 'menu' | 'play' | 'end';
 
 export interface HudSnapshot {
   phase: 'build' | 'wave' | 'victory' | 'over';
@@ -38,7 +38,7 @@ export interface SelectedSnapshot {
   stunned: boolean;
 }
 
-export type LogKind =
+type LogKind =
   | 'waveStart'
   | 'waveEarly'
   | 'boss'
@@ -73,7 +73,7 @@ export interface EndResult {
   achievements: string[];
 }
 
-export const EMPTY_HUD: HudSnapshot = {
+const EMPTY_HUD: HudSnapshot = {
   phase: 'build',
   wave: 0,
   cleared: 0,

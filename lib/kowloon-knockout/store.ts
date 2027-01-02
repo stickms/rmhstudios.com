@@ -12,7 +12,7 @@ import { randomAiModel } from '@/lib/kowloon-knockout/render/fighter/aiPool';
 import type { MatchSeat, LobbySeat } from '@/lib/kowloon-knockout/net/client';
 import type { HudFighter } from '@/lib/kowloon-knockout/net/session';
 
-export type ConnectionStatus = 'disconnected' | 'connecting' | 'waiting' | 'ready' | 'playing';
+type ConnectionStatus = 'disconnected' | 'connecting' | 'waiting' | 'ready' | 'playing';
 
 /** Everything GameView needs to instantiate the correct session. */
 export type Runtime =
@@ -32,7 +32,7 @@ export type Runtime =
       mode: MatchMode;
     };
 
-export interface MatchResult {
+interface MatchResult {
   winnerSeat: number | null;
   mode: MatchMode;
   fighters: HudFighter[];
@@ -113,7 +113,7 @@ interface GameStore {
 const MODEL_STORAGE_KEY = 'kk-fighter-model';
 
 /** The remembered model, or the default. Never throws (private windows, SSR). */
-export function readStoredModel(): string {
+function readStoredModel(): string {
   try {
     if (typeof localStorage === 'undefined') return DEFAULT_FIGHTER_MODEL;
     return sanitizeFighterModelId(localStorage.getItem(MODEL_STORAGE_KEY));

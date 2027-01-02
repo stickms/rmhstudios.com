@@ -37,7 +37,7 @@ export interface HostEnd {
   log: RunLog | null;
 }
 
-export interface LevelUpOffer extends PendingLevelUp {
+interface LevelUpOffer extends PendingLevelUp {
   level: number;
 }
 

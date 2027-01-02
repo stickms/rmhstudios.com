@@ -27,7 +27,7 @@ import { deathIcon } from './mod-textures';
 
 const LAYOUT: Record<string, string> = { xpos: 'r640', ypos: '18', wide: '628', tall: '468' };
 
-export function feedText(raw: string | undefined, strings: ReadonlyMap<string, string>): string {
+function feedText(raw: string | undefined, strings: ReadonlyMap<string, string>): string {
   if (!raw?.startsWith('#')) return raw ?? '';
   const token = raw.slice(1);
   return localize(strings, token, token);

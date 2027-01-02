@@ -39,7 +39,7 @@ const CHECKS: readonly (readonly [string, (d: Date) => boolean])[] = [
 ];
 
 /** Every holiday on that day (a full moon can fall in December). */
-export const holidaysOn = (d: Date): string[] => CHECKS.filter(([, on]) => on(d)).map(([name]) => name);
+const holidaysOn = (d: Date): string[] => CHECKS.filter(([, on]) => on(d)).map(([name]) => name);
 
 const restrictionHolds = (restriction: string, on: readonly string[]) =>
   restriction.split('_or_').some((name) => on.includes(name));

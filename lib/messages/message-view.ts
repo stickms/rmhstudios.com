@@ -166,7 +166,7 @@ export function isVoiceMessage(view: Pick<MessageView, 'audioUrl'>): boolean {
   return !!view.audioUrl;
 }
 
-export type PreviewKind = 'deleted' | 'voice' | 'image' | 'gif' | 'text' | 'empty';
+type PreviewKind = 'deleted' | 'voice' | 'image' | 'gif' | 'text' | 'empty';
 
 export interface ConversationPreview {
   kind: PreviewKind;

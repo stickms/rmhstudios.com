@@ -16,7 +16,7 @@ export interface DialogueLine {
     text: string;
 }
 
-export interface StoryBeat {
+interface StoryBeat {
     /** Boss name shown for `speaker: 'boss'` lines. */
     bossName: string;
     lines: DialogueLine[];
@@ -26,11 +26,6 @@ export interface StageStory {
     pre: StoryBeat;
     post: StoryBeat;
 }
-
-export const PROLOGUE: DialogueLine[] = [
-    { speaker: 'player', text: 'The waking world frayed at midnight — and the dream poured through the tear.' },
-    { speaker: 'player', text: 'Someone has to follow the rift to its heart and seal it before both worlds dissolve.' },
-];
 
 export const STORY: StageStory[] = [
     // Stage 1
@@ -93,7 +88,3 @@ export const STORY: StageStory[] = [
     },
 ];
 
-export const EPILOGUE: DialogueLine[] = [
-    { speaker: 'player', text: 'Dawn returned to both worlds, stitched along a silver seam only dreamers can see.' },
-    { speaker: 'player', text: 'And somewhere beyond sleep, a quieter dream began again.' },
-];

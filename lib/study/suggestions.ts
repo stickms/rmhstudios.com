@@ -19,7 +19,7 @@ export const SUGGESTION_NOTE_MAX = 500;
 export const DECLINE_REASON_MAX = 200;
 
 /** The card kinds a suggestion may target: text cards. Occlusion masks are out of scope. */
-export const SUGGESTABLE_KINDS: readonly CardKind[] = ['basic', 'reversible', 'cloze'];
+const SUGGESTABLE_KINDS: readonly CardKind[] = ['basic', 'reversible', 'cloze'];
 
 export type SuggestionStatus = 'open' | 'accepted' | 'declined' | 'withdrawn';
 

@@ -14,7 +14,7 @@ import { notice } from '@/lib/notifications/notice-keys';
 import { db } from '@/lib/db.server';
 
 /** The report entity type of a Daily score (`lib/moderation/report-schema.ts`). */
-export const MUSIC_SCORE_ENTITY = 'music-score';
+const MUSIC_SCORE_ENTITY = 'music-score';
 
 /** How long one auto report about a learner covers their later perfect runs. */
 const AUTO_DEDUPE_MS = 30 * 86_400_000;

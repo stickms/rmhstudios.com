@@ -74,19 +74,6 @@ export function playSound(name: SoundName): void {
   }
 }
 
-/**
- * Preload all sound effects so they're ready to play instantly.
- */
-export function preloadSounds(): void {
-  for (const name of Object.keys(SOUND_PATHS) as SoundName[]) {
-    try {
-      getSound(name);
-    } catch {
-      // Silently ignore load errors
-    }
-  }
-}
-
 // ─── Tones ──────────────────────────────────────────────────────
 
 /**

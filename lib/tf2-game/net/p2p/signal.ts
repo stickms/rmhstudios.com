@@ -93,9 +93,6 @@ export const P2P_RELAY_LIMITS = {
  */
 export { RELAY_HEADER_BYTES, RELAY_FLAG_RELIABLE, encodeRelay, decodeRelay } from '../../../shared/p2p/relay';
 
-/** ICE servers as the hub hands them out (parsed again by the browser before use): lib/shared/p2p/ice.ts. */
-export { zIceServers };
-
 // ─── Payloads ──────────────────────────────────────────────────────────────
 
 export interface P2pHostPayload {
@@ -210,12 +207,12 @@ export interface P2pKickPayload {
   peerId: string;
 }
 
-export interface SessionDescriptionLike {
+interface SessionDescriptionLike {
   type: 'offer' | 'answer';
   sdp: string;
 }
 
-export interface IceCandidateLike {
+interface IceCandidateLike {
   candidate: string;
   sdpMid?: string | null;
   sdpMLineIndex?: number | null;

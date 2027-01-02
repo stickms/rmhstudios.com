@@ -8,9 +8,9 @@ import { asData, MEDSCHOOLS_EXTRACT, systemFor } from '@/lib/ai/prompts';
 import { eventDateOk, inStateGuard, normalizeQuestion, programGuard, scrubQuestion } from '../../engine/sdn-rules';
 import type { MedEventType, MedProgram } from '../../engine/types';
 
-export const EXTRACT_BATCH_MAX_POSTS = 12;
-export const EXTRACT_POST_MAX_CHARS = 1_200;
-export const EXTRACT_BATCH_MAX_CHARS = 6_000;
+const EXTRACT_BATCH_MAX_POSTS = 12;
+const EXTRACT_POST_MAX_CHARS = 1_200;
+const EXTRACT_BATCH_MAX_CHARS = 6_000;
 
 /** The model seam: tests fake it, production binds it to the `medschools-extract` task. */
 /** run() returns the model's raw text; a throw is a provider or transport error (an outage), never a bad answer. */
@@ -49,7 +49,7 @@ export interface ExtractRejected {
 
 const EVENT_TYPES = ['SECONDARY', 'INTERVIEW', 'WAITLIST', 'REJECTION', 'ACCEPTANCE'] as const;
 
-export const extractionSchema = z.strictObject({
+const extractionSchema = z.strictObject({
   posts: z
     .array(
       z.strictObject({

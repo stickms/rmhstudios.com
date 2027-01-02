@@ -21,7 +21,7 @@ export type CalcModel = (typeof CALC_MODELS)[number];
    (`model-reasoner`, `model-chat` and their `-hint` keys). Nothing here is shown. */
 
 /** Angle interpretation for trig functions. */
-export const ANGLE_MODES = ['rad', 'deg'] as const;
+const ANGLE_MODES = ['rad', 'deg'] as const;
 export type AngleMode = (typeof ANGLE_MODES)[number];
 
 /* ─── Request schemas (validated server-side) ─────────────────────── */
@@ -66,16 +66,15 @@ export const computeResultSchema = z.object({
 export type ComputeResult = z.infer<typeof computeResultSchema>;
 
 /** A single [x, y] sample; y is null where the function is undefined (break). */
-export const graphPointSchema = z.tuple([z.number(), z.number().nullable()]);
+const graphPointSchema = z.tuple([z.number(), z.number().nullable()]);
 export type GraphPoint = z.infer<typeof graphPointSchema>;
 
-export const graphSeriesSchema = z.object({
+const graphSeriesSchema = z.object({
   expression: z.string().max(200),
   points: z.array(graphPointSchema).max(400),
 });
-export type GraphSeries = z.infer<typeof graphSeriesSchema>;
 
-export const graphViewSchema = z.object({
+const graphViewSchema = z.object({
   xMin: z.number().finite(),
   xMax: z.number().finite(),
   yMin: z.number().finite(),

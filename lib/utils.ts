@@ -32,7 +32,7 @@ export type ClassValue =
   | { [className: string]: unknown }
 
 /** Join class names: strings as given, arrays flattened, `{ name: truthy }` objects by their true keys. Falsy values are skipped. */
-export function clsx(...inputs: ClassValue[]): string {
+function clsx(...inputs: ClassValue[]): string {
   let out = ""
   for (const input of inputs) {
     let part = ""

@@ -42,7 +42,7 @@ import {
 
 /** Builds one member may keep; a script cannot fill the table. */
 export const MAX_BUILDS_PER_MEMBER = 200;
-export const BUILD_LIST_PAGE = 24;
+const BUILD_LIST_PAGE = 24;
 
 export type BuildErrorCode = 'NOT_FOUND' | 'NOT_OWNER' | 'REMOVED' | 'LIMIT' | 'UPSTREAM' | BuildProblem;
 

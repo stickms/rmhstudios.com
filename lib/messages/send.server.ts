@@ -140,7 +140,7 @@ export interface SendDirectOptions {
   allowRequest?: boolean;
 }
 
-export type DirectConversation = NonNullable<Awaited<ReturnType<typeof findDm>>>;
+type DirectConversation = NonNullable<Awaited<ReturnType<typeof findDm>>>;
 
 /** A conversation `guardDirect` let through, with what the request gate decided. */
 export type GuardedConversation = DirectConversation & { gate?: GateDecision };
@@ -401,7 +401,7 @@ export async function sendRequestMessage(args: {
 }
 
 /** What a group message carries: the endpoint's parsed body. */
-export interface GroupMessageInput {
+interface GroupMessageInput {
   content?: string | undefined;
   gifUrl?: string | undefined;
   gifAlt?: string | undefined;
@@ -446,7 +446,7 @@ export async function guardGroupMembership(userId: string, groupId: string): Pro
 }
 
 /** Account checks then membership, for callers with no request (the cron). */
-export async function guardGroup(userId: string, groupId: string): Promise<SendResult<GroupMembership>> {
+async function guardGroup(userId: string, groupId: string): Promise<SendResult<GroupMembership>> {
   const denied = await guardGroupAccount(userId);
   if (denied) return denied;
   return guardGroupMembership(userId, groupId);

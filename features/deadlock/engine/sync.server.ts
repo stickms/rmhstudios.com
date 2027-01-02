@@ -30,7 +30,7 @@ import { orFallback } from '@/lib/errors/settle';
 
 export const DEADLOCK_SYNC_QUEUE = 'deadlock.sync';
 /** Every 15 minutes, off the quarter hours the other sweeps use. */
-export const DEADLOCK_SYNC_CRON = '7-59/15 * * * *';
+const DEADLOCK_SYNC_CRON = '7-59/15 * * * *';
 /** Cache tag every tracker read is filed under; a sync or an admin change drops them all. */
 export const DEADLOCK_CACHE_TAG = 'deadlock';
 
@@ -48,7 +48,7 @@ async function settle<T>(label: string, p: Promise<T>): Promise<T | null> {
 }
 
 /** Upsert a player's profile row from what the batch calls returned. */
-export async function upsertPlayer(
+async function upsertPlayer(
   accountId: number,
   profile: SteamProfile | undefined,
   badge: number | undefined,
@@ -141,7 +141,7 @@ export async function enrichDetails(accountIds: readonly number[], max = MAX_DET
   return filled;
 }
 
-export interface SyncResult {
+interface SyncResult {
   members: number;
   added: number;
   failed: number;
@@ -149,7 +149,7 @@ export interface SyncResult {
   briefings: string[];
 }
 
-export async function syncStack(): Promise<SyncResult> {
+async function syncStack(): Promise<SyncResult> {
   const ids = await stackAccountIds();
   const result: SyncResult = { members: ids.length, added: 0, failed: 0, details: 0, briefings: [] };
   if (!ids.length) return result;

@@ -28,7 +28,7 @@ type CitersRead =
   | { ok: false; reason: 'shut' | 'lane-spent' | 'member-spent'; until: string | null };
 
 /** One citer reduced to what matching needs. Exported for the tests. */
-export function toCiterText(raw: RawCiter): CiterText | null {
+function toCiterText(raw: RawCiter): CiterText | null {
   const id = (raw.id ?? '').replace(OA, '');
   if (!/^W\d+$/.test(id)) return null;
   const keywords = (raw.keywords ?? []).flatMap((k) => (k.display_name ? [k.display_name] : []));

@@ -48,7 +48,7 @@ export type MergeEligibility =
       reason: MergeIneligibleReason;
     };
 
-export type MergeIneligibleReason =
+type MergeIneligibleReason =
   /** Its only way in is a password, which belongs to its email and does not move. */
   | 'no_movable_method'
   /** It has posts, coins, games or anything else beyond what sign-up creates. */

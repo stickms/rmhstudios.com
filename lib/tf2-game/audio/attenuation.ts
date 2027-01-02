@@ -40,13 +40,13 @@
  */
 
 /** snd_refdb: the level (dB) heard at full volume at snd_refdist. */
-export const SND_REFDB = 60;
+const SND_REFDB = 60;
 /** snd_refdist: units. */
-export const SND_REFDIST = 36;
+const SND_REFDIST = 36;
 export const SND_GAIN_MIN = 0.01;
-export const SND_GAIN_MAX = 1;
+const SND_GAIN_MAX = 1;
 
-export const SNDLVL_NONE = 0;
+const SNDLVL_NONE = 0;
 export const SNDLVL_NORM = 75;
 export const SNDLVL_TALKING = 80;
 export const SNDLVL_GUNFIRE = 140;
@@ -68,7 +68,7 @@ export function sndlvlToDistMult(soundlevel: number): number {
 }
 
 /** SND_GetGainFromMult: the distance gain (0..1) of a sound `dist` units away. */
-export function gainFromDistMult(distMult: number, dist: number): number {
+function gainFromDistMult(distMult: number, dist: number): number {
   if (distMult <= 0) return 1;
   const relative = dist * distMult;
   let gain = relative > 0.1 ? 1 / relative : 10;
@@ -107,7 +107,7 @@ export function soundlevelForRadius(radius: number, everywhere = false): number 
 }
 
 /** A fade to silence between two distances for sounds at or under a level (see the header). */
-export interface FalloffBand {
+interface FalloffBand {
   /** The band covers sounds of at most this level (dB); the first matching band applies. */
   readonly maxSoundlevel: number;
   /** Units: full curve gain up to here… */
@@ -156,7 +156,7 @@ function bandFor(profile: FalloffProfile, soundlevel: number): FalloffBand | nul
 }
 
 /** The profile's extra factor (0..1) at `dist`: 1 before the band's fade, 0 after it. */
-export function falloffFade(profile: FalloffProfile, soundlevel: number, dist: number): number {
+function falloffFade(profile: FalloffProfile, soundlevel: number, dist: number): number {
   const b = bandFor(profile, soundlevel);
   if (!b || dist <= b.fadeStart) return 1;
   if (dist >= b.fadeEnd) return 0;

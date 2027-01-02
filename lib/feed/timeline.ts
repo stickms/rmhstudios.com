@@ -51,8 +51,6 @@ import { quizRevealFor, viewerHasVoted } from '@/lib/feed/quiz-poll';
 import { NEWS_POST_KIND } from '@/lib/news-wire/discussion';
 import { QOTD_POST_KIND } from '@/lib/posts-plus/qotd-thread';
 
-export { deduplicateReposts };
-
 export type FeedSurface = 'following' | 'foryou';
 
 export interface GetTimelineParams {

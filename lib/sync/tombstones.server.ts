@@ -22,7 +22,7 @@ type DbHandle = Pick<Db.Tx, 'syncTombstone'>;
 
 export const TOMBSTONE_PRUNE_QUEUE = 'sync.tombstones.prune';
 /** Daily at 03:41 UTC. */
-export const TOMBSTONE_PRUNE_CRON = '41 3 * * *';
+const TOMBSTONE_PRUNE_CRON = '41 3 * * *';
 
 /** Record that `entityId` of `kind` was deleted for `userId`. Call only when the deletion removed a row. */
 export async function recordTombstone(

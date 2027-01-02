@@ -35,7 +35,7 @@ const LOCAL_KEY = 'temple_of_joy_save_v2';
  * `saveToState` fills the new fields with the values a v2 player should get:
  * the one globe everybody starts with, and a lane nobody has bowled on.
  */
-export const SAVE_VERSION = 3 as const;
+const SAVE_VERSION = 3 as const;
 
 /** Versions this build knows how to read. */
 const READABLE_VERSIONS = new Set([2, 3]);
@@ -270,7 +270,7 @@ function reviveExchange(saved: GameState['exchange'] | undefined): GameState['ex
  * the new curve, plus its playtime and its settings. The player restarts with
  * a Ladder they did not have to climb twice.
  */
-export function migrateV1(old: LegacySaveV1): Partial<GameState> {
+function migrateV1(old: LegacySaveV1): Partial<GameState> {
   const lifetime = num(old.lifetimeHappiness);
   // The old economy ran roughly three orders of magnitude hotter than this one
   // at the same point on the curve, so the transfer is deliberately
@@ -466,11 +466,6 @@ export function summarizeTempleSave(save: SaveData, t: SummaryTranslate): SaveSu
   };
 }
 
-/** Tell the save who is playing. `null` while signed out. */
-export function setSaveIdentity(userId: string | null): void {
-  templeSave.setIdentity(userId);
-}
-
 /**
  * The guaranteed write.
  *
@@ -479,15 +474,11 @@ export function setSaveIdentity(userId: string | null): void {
  * server write is how a save reaches another device; *this* is how a save
  * survives closing the laptop.
  */
-export function saveLocal(state: GameState, at = Date.now()): void {
+function saveLocal(state: GameState, at = Date.now()): void {
   templeSave.writeLocal(stateToSave(state, at), at);
 }
 
-export function loadLocal(): unknown {
-  return templeSave.readLocal();
-}
-
-export async function saveToServer(state: GameState, at = Date.now()): Promise<void> {
+async function saveToServer(state: GameState, at = Date.now()): Promise<void> {
   await templeSave.writeCloud(stateToSave(state, at), at);
 }
 
@@ -503,12 +494,8 @@ export async function saveToServer(state: GameState, at = Date.now()): Promise<v
  * not a failure: {@link saveLocal} has already run by the time this is called,
  * and for a guest the local copy *is* the save.
  */
-export function saveBeacon(state: GameState, at = Date.now()): boolean {
+function saveBeacon(state: GameState, at = Date.now()): boolean {
   return templeSave.writeBeacon(stateToSave(state, at), at);
-}
-
-export async function loadFromServer(): Promise<unknown> {
-  return templeSave.readCloud();
 }
 
 /* ── Import / export ─────────────────────────────────────────────────────── */
@@ -540,7 +527,7 @@ export const AUTOSAVE_INTERVAL_MS = 30_000;
  * without ever firing `pagehide`. Fifteen seconds of quiet is a reliable
  * signal that now is a good moment, and it costs one request.
  */
-export const IDLE_SAVE_MS = 15_000;
+const IDLE_SAVE_MS = 15_000;
 
 /**
  * Never write to the server more often than this.
@@ -549,7 +536,7 @@ export const IDLE_SAVE_MS = 15_000;
  * the idle timer and every tab switch, an engaged player could otherwise walk
  * into their own 429. Local writes are not throttled — they cost nothing.
  */
-export const MIN_SERVER_GAP_MS = 10_000;
+const MIN_SERVER_GAP_MS = 10_000;
 
 /** What prompted a save. Only used to decide *how* to reach the server. */
 type SaveReason = 'interval' | 'idle' | 'hidden' | 'unload' | 'manual';
