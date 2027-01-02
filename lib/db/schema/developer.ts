@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   bigserial,
   boolean,
   char,
@@ -14,6 +15,7 @@ import {
   pgTable,
   type PgTableExtraConfigValue,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -538,6 +540,72 @@ export const clientErrorGroup = pgTable(
     primaryKey({ name: 'client_error_group_pkey', columns: [t.id] }),
     uniqueIndex('client_error_group_fingerprint_key').on(t.fingerprint),
     index('client_error_group_lastSeenAt_idx').on(t.lastSeenAt),
+  ],
+);
+
+/** Industrial Messiah's anonymous crash reports, grouped (docs/game-reports.md). At most 1,000 rows. */
+export const gameReportGroup = pgTable(
+  'game_report_group',
+  {
+    id: text().notNull().$defaultFn(cuid),
+    fingerprint: varchar({ length: 40 }).notNull(),
+    kind: varchar({ length: 5 }).notNull(),
+    message: varchar({ length: 300 }).notNull(),
+    topFrame: varchar({ length: 200 }).notNull(),
+    count: integer().notNull().default(1),
+    firstSeenAt: timestamp({ precision: 3 })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    lastSeenAt: timestamp({ precision: 3 })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    firstVersion: varchar({ length: 12 }).notNull(),
+    lastVersion: varchar({ length: 12 }).notNull(),
+    /** Reports per version, at most 20 versions. */
+    versions: jsonb().$type<JsonValue>().notNull(),
+    /** The newest report, scrubbed. */
+    sample: jsonb().$type<JsonValue>().notNull(),
+    resolvedAt: timestamp({ precision: 3 }),
+    regressedAt: timestamp({ precision: 3 }),
+  },
+  (t): PgTableExtraConfigValue[] => [
+    primaryKey({ name: 'game_report_group_pkey', columns: [t.id] }),
+    uniqueIndex('game_report_group_fingerprint_key').on(t.fingerprint),
+    index('game_report_group_lastSeenAt_idx').on(t.lastSeenAt),
+  ],
+);
+
+/** Industrial Messiah's play statistics, only as sums of a day. Never a row for a session. */
+export const gamePlayDay = pgTable(
+  'game_play_day',
+  {
+    day: date({ mode: 'date' }).notNull(),
+    version: varchar({ length: 12 }).notNull(),
+    preset: varchar({ length: 20 }).notNull(),
+    sessions: integer().notNull().default(0),
+    minutes: bigint({ mode: 'number' }).notNull().default(0),
+    fpsSum: bigint({ mode: 'number' }).notNull().default(0),
+    slowSum: bigint({ mode: 'number' }).notNull().default(0),
+    crewSum: bigint({ mode: 'number' }).notNull().default(0),
+    planetSum: bigint({ mode: 'number' }).notNull().default(0),
+  },
+  (t): PgTableExtraConfigValue[] => [
+    primaryKey({ name: 'game_play_day_pkey', columns: [t.day, t.version, t.preset] }),
+  ],
+);
+
+/** How many finished a step of the guide that day, by a bucket of the playing time (`lib/game-reports/stats.ts`). */
+export const gamePlayStep = pgTable(
+  'game_play_step',
+  {
+    day: date({ mode: 'date' }).notNull(),
+    version: varchar({ length: 12 }).notNull(),
+    step: varchar({ length: 40 }).notNull(),
+    bucket: smallint().notNull(),
+    finished: integer().notNull().default(0),
+  },
+  (t): PgTableExtraConfigValue[] => [
+    primaryKey({ name: 'game_play_step_pkey', columns: [t.day, t.version, t.step, t.bucket] }),
   ],
 );
 

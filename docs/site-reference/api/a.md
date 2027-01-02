@@ -109,6 +109,8 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/flags/:key/history` | `GET` | `lib/admin/api/admin.flags.$key.history.server.ts` |
 | `/api/admin/flags/:key/targeting` | `GET` `PUT` | `lib/admin/api/admin.flags.$key.targeting.server.ts` |
 | `/api/admin/forecasting/seasons` | `POST` | `lib/admin/api/admin.forecasting.seasons.server.ts` |
+| `/api/admin/game-reports` | `GET` `PATCH` | `lib/game-reports/api/admin.game-reports.server.ts` |
+| `/api/admin/game-reports/play` | `GET` | `lib/game-reports/api/admin.game-reports.play.server.ts` |
 | `/api/admin/gift-exchanges/:id/verify` | `GET` | `lib/gifting/api/admin.gift-exchanges.$id.verify.server.ts` |
 | `/api/admin/insights/cohorts` | `GET` `POST` | `lib/ops/api/admin.insights.cohorts.server.ts` |
 | `/api/admin/insights/errors` | `GET` `PATCH` | `lib/ops/api/admin.insights.errors.server.ts` |

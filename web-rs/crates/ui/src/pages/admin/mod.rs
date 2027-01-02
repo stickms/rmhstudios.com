@@ -13,6 +13,7 @@ pub(super) mod delight;
 pub(super) mod feedback;
 pub(super) mod flags;
 pub(super) mod front;
+pub(super) mod game_reports;
 pub(super) mod guard;
 pub(super) mod insights;
 pub(super) mod jobs;

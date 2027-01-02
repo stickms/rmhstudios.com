@@ -806,6 +806,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/admin/medschools': 'admin',
   '/admin/census': 'admin',
   '/admin/alarms': 'admin',
+  '/admin/industrial-messiah': 'admin',
   '/admin/insights': 'admin',
   '/admin/appeals': 'admin',
   '/admin/audit': 'admin',
