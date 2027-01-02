@@ -141,16 +141,3 @@ export async function chartTimingPopulation(songId: string, difficulty: string) 
   };
 }
 
-/**
- * Count a player's recent flags.
- *
- * Called from the score route after a submission is annotated, to decide
- * whether the PATTERN warrants escalation. Never called with a single run's
- * verdict — that is the whole distinction this feature rests on.
- */
-export async function recentFlagCount(userId: string): Promise<number> {
-  const since = new Date(Date.now() - ESCALATE_WINDOW_DAYS * 86_400_000);
-  return db.sliceRun.count({
-    where: { userId, suspicion: { gt: REVIEW_SUSPICION }, createdAt: { gte: since } },
-  });
-}

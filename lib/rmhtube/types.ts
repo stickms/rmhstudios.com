@@ -7,10 +7,10 @@
 
 // ─── Media Types ─────────────────────────────────────────────────
 
-import type { MediaType, LiveHint, ParsedMedia } from './media';
+import type { MediaType } from './media';
 import type { SubtitleLabel } from './subtitles';
 
-export type { MediaType, LiveHint, ParsedMedia };
+export type { MediaType };
 
 // ─── Room Settings ───────────────────────────────────────────────
 
@@ -40,7 +40,7 @@ export interface RoomSettings {
  * `live` — a sliding window whose "position" is not comparable between
  * viewers, so it is mirrored (play/pause) rather than synchronised.
  */
-export type SyncMode = 'vod' | 'live';
+type SyncMode = 'vod' | 'live';
 
 export interface VideoState {
   mode: SyncMode;
@@ -137,7 +137,7 @@ export interface ClientRoomState {
 }
 
 export type UserPresenceStatus = 'watching' | 'afk' | 'brb';
-export type MemberRole = 'host' | 'member';
+type MemberRole = 'host' | 'member';
 
 export interface ClientMemberInfo {
   userId: string;
@@ -203,7 +203,7 @@ export interface PublicRoomInfo {
 
 // ─── Ban List (Phase 4) ──────────────────────────────────────────
 
-export interface BannedUser {
+interface BannedUser {
   userId: string;
   userName: string;
   bannedAt: number;
@@ -212,15 +212,6 @@ export interface BannedUser {
 }
 
 // ─── Invite Links (Phase 4) ─────────────────────────────────────
-
-export interface InviteLink {
-  code: string;
-  roomId: string;
-  createdBy: string;
-  expiresAt: number;
-  maxUses: number;
-  useCount: number;
-}
 
 // ─── Room History (Phase 4) ──────────────────────────────────────
 
@@ -243,33 +234,7 @@ export interface RoomHistoryStatus {
 
 // ─── User Watch Stats (Phase 4) ─────────────────────────────────
 
-export interface UserWatchStats {
-  totalWatchTimeMinutes: number;
-  videosWatched: number;
-  roomsCreated: number;
-  roomsJoined: number;
-  messagesSent: number;
-  reactionsUsed: number;
-}
-
 // ─── Playlists (Phase 3) ────────────────────────────────────────
-
-export interface Playlist {
-  id: string;
-  name: string;
-  userId: string;
-  items: PlaylistItem[];
-  createdAt: number;
-  updatedAt: number;
-}
-
-export interface PlaylistItem {
-  url: string;
-  mediaType: MediaType;
-  title: string;
-  duration: number | null;
-  thumbnailUrl: string | null;
-}
 
 // ─── Room Actions (incremental state updates) ────────────────────
 
@@ -281,26 +246,3 @@ export interface RoomAction {
 }
 
 // ─── Errors ──────────────────────────────────────────────────────
-
-export type RmhTubeErrorCode =
-  | 'AUTH_REQUIRED'
-  | 'AUTH_FAILED'
-  | 'SESSION_EXPIRED'
-  | 'ROOM_NOT_FOUND'
-  | 'ROOM_FULL'
-  | 'WRONG_PASSWORD'
-  | 'NOT_HOST'
-  | 'NOT_LEADER'
-  | 'NOT_IN_ROOM'
-  | 'ALREADY_IN_ROOM'
-  | 'INVALID_PAYLOAD'
-  | 'INVALID_URL'
-  | 'QUEUE_FULL'
-  | 'INTERNAL_ERROR'
-  | 'RATE_LIMITED'
-  | 'BANNED';
-
-export interface RmhTubeError {
-  code: RmhTubeErrorCode;
-  message: string;
-}

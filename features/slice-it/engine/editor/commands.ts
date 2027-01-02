@@ -84,14 +84,14 @@ export interface Command {
  * hash (C12) is taken over the serialised list, so an order that drifts makes a
  * no-op edit look like a chart change to every leaderboard row.
  */
-export function compareNotes(a: EditorNote, b: EditorNote): number {
+function compareNotes(a: EditorNote, b: EditorNote): number {
   if (a.time !== b.time) return a.time - b.time;
   if (a.lane !== b.lane) return a.lane - b.lane;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 /** Index of the first note that does not sort before `note`. */
-export function lowerBound(notes: readonly EditorNote[], note: EditorNote): number {
+function lowerBound(notes: readonly EditorNote[], note: EditorNote): number {
   let lo = 0;
   let hi = notes.length;
   while (lo < hi) {
@@ -106,7 +106,7 @@ export function lowerBound(notes: readonly EditorNote[], note: EditorNote): numb
  * Notes are kept sorted at all times — the renderer binary-searches the visible
  * window and the engine assumes time ordering.
  */
-export function insertSorted(notes: readonly EditorNote[], note: EditorNote): EditorNote[] {
+function insertSorted(notes: readonly EditorNote[], note: EditorNote): EditorNote[] {
   const index = lowerBound(notes, note);
   return [...notes.slice(0, index), note, ...notes.slice(index)];
 }

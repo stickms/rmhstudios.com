@@ -208,7 +208,7 @@ export async function getListing(
   return (await toDTOs([row], viewerId))[0] ?? null;
 }
 
-export function toCreateData(input: ListingInput): Db.Create<'homeListing'> {
+function toCreateData(input: ListingInput): Db.Create<'homeListing'> {
   const images = input.images.slice(0, 12);
   return {
     authorId: '', // set by caller
@@ -251,7 +251,7 @@ export async function createListing(
 
 /** Update a listing the caller owns. Returns false if not found/owned. */
 /** Descriptions for `images` taken from the same URLs in the stored photos (a repeated URL uses each stored one once). */
-export function carryAlts(images: readonly string[], oldImages: readonly string[], oldAlts: readonly string[]): string[] {
+function carryAlts(images: readonly string[], oldImages: readonly string[], oldAlts: readonly string[]): string[] {
   const used = new Set<number>();
   return normalizeAlts(
     images,

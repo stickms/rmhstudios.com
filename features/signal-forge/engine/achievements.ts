@@ -53,8 +53,8 @@ export const SIGNAL_FORGE_ACHIEVEMENT_NAMES: Record<string, string> = {
   [SIGNAL_FORGE_ACHIEVEMENTS.closeCall]: 'Close Call',
 };
 
-export const BIG_HIT = 60;
-export const LEAN_DECK = 15;
+const BIG_HIT = 60;
+const LEAN_DECK = 15;
 
 export function signalForgeAchievementsForRun(f: SignalForgeRunFacts): string[] {
   const S = SIGNAL_FORGE_ACHIEVEMENTS;

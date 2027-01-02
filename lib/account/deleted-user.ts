@@ -8,8 +8,3 @@
  * sessions, accounts or passkeys, so nobody can ever sign in as it.
  */
 export const DELETED_USER_ID = 'deleted-user';
-
-/** True for the shared "Deleted user" sentinel row itself (not for an individual tombstone). */
-export function isDeletedUserSentinel(userId: string | null | undefined): boolean {
-  return userId === DELETED_USER_ID;
-}

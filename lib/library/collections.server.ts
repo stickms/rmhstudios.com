@@ -72,7 +72,7 @@ function xaiClient(): OpenAI {
 const XAI_IMAGE_MODEL = process.env.XAI_IMAGE_MODEL || 'grok-imagine-image';
 
 /** True when an xAI key is set and image generation isn't disabled. */
-export function isCollectionCoverConfigured(): boolean {
+function isCollectionCoverConfigured(): boolean {
   return Boolean(process.env.XAI_API_KEY) && process.env.XAI_IMAGE_ENABLED !== 'false';
 }
 

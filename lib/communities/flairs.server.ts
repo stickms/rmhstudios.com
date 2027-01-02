@@ -37,7 +37,7 @@ export async function listFlairs(communityId: string): Promise<FlairDTO[]> {
   );
 }
 
-export function bustFlairs(communityId: string): void {
+function bustFlairs(communityId: string): void {
   void invalidateCached(key(communityId));
 }
 

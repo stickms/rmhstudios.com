@@ -32,7 +32,7 @@ export const CLIP_SLOTS = [
 export type ClipSlot = (typeof CLIP_SLOTS)[number];
 
 /** Clips that play once on top of whatever the body is doing. */
-export const ONE_SHOT_SLOTS = ['shoot', 'reload', 'hurt', 'interact'] as const;
+const ONE_SHOT_SLOTS = ['shoot', 'reload', 'hurt', 'interact'] as const;
 export type OneShotSlot = (typeof ONE_SHOT_SLOTS)[number];
 
 /** What stands in for a clip a model does not have, best first. `idle` is required, so every chain ends there. */
@@ -56,7 +56,7 @@ const animName = z.string().min(1).max(200);
  * or with a frame window. A member of a blend set is named with its cell, `walk_all@4`; the cell that walks FORWARD
  * is the one whose `movement` vector (Source units) points along +X, which is also what `move_yaw = 0` selects.
  */
-export const clipSpecSchema = z
+const clipSpecSchema = z
   .union([
     animName,
     z.object({
@@ -76,7 +76,7 @@ export const clipSpecSchema = z
       : v,
   );
 
-export interface ClipSpec {
+interface ClipSpec {
   clip: string;
   trim?: [number, number];
 }
@@ -108,7 +108,7 @@ const gameId = z.enum(MODEL_GAMES);
 /** A model path in the game's `mdl/index.json`: lower-case, forward slashes, ends in `.mdl`. Never a URL. */
 const mdlPath = z.string().regex(/^models\/[a-z0-9_./-]{1,200}\.mdl$/);
 
-export const modelEntrySchema = z.object({
+const modelEntrySchema = z.object({
   /** Which asset channel holds the model: `tf2` | `hl2` | `portal` | `csgo`. */
   game: gameId,
   mdl: mdlPath,
@@ -137,13 +137,12 @@ export const modelEntrySchema = z.object({
 });
 
 /** A skin that has no source model in any channel: keeps its procedural stand-in. Nothing to load. */
-export const standInSchema = z.object({
+const standInSchema = z.object({
   provenance: z.literal('stand-in'),
   reason: z.string().max(300).optional(),
 });
 
 export type ModelEntry = z.infer<typeof modelEntrySchema>;
-export type ClipSpecs = ModelEntry['clips'];
 
 /** Clip names inside the loaded model: what the animator is handed. The loader renames each kept clip to its slot. */
 export type ClipNames = {

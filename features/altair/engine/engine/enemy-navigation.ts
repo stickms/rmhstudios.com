@@ -343,7 +343,7 @@ function reconstructPath(
  * smooths differing paths back onto the same trajectory. Tests call this
  * directly to compare raw path geometry and cost.
  */
-export const __buildLocalPathForTests = (
+const __buildLocalPathForTests = (
   enemyX: number,
   enemyY: number,
   targetX: number,

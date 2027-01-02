@@ -28,7 +28,7 @@ import {
 /** The lock every writer of a deck's `ratingSum`, `ratingCount` and `copyCount` takes first. */
 export const deckRatingLockKey = (deckId: string): string => `deck-ratings:${deckId}`;
 
-export type RatingRefusal = { ok: false; status: number; error: string; code: ErrorCode };
+type RatingRefusal = { ok: false; status: number; error: string; code: ErrorCode };
 
 const refuse = (code: ErrorCode, status: number): RatingRefusal => ({ ok: false, status, ...refusalBody(code) });
 

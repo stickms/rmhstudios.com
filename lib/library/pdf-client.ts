@@ -15,7 +15,7 @@ async function loadPdfjs(): Promise<any> {
   return pdfjs;
 }
 
-export type PdfAnalysis = {
+type PdfAnalysis = {
   /** Total pages in the document. */
   pages: number;
   /** First page rendered to a JPEG blob, or null if rendering failed. */
@@ -72,7 +72,7 @@ async function extractText(doc: any, maxPages: number, maxChars: number): Promis
 }
 
 /** Read a PDF File into a page count, a cover JPEG, and an opening-text snippet. */
-export async function analyzePdf(
+async function analyzePdf(
   file: File,
   opts: {
     coverWidth?: number;

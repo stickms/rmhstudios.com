@@ -7,9 +7,9 @@
  * watch (hold it) -> upgrade (raise an instrument a tier) -> integrity (what is lost and what is paid) -> done.
  */
 
-export type TutorialStep = 'welcome' | 'select' | 'place' | 'start' | 'watch' | 'upgrade' | 'integrity' | 'done';
+type TutorialStep = 'welcome' | 'select' | 'place' | 'start' | 'watch' | 'upgrade' | 'integrity' | 'done';
 
-export const TUTORIAL_STEPS: readonly TutorialStep[] = [
+const TUTORIAL_STEPS: readonly TutorialStep[] = [
   'welcome',
   'select',
   'place',

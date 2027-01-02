@@ -61,7 +61,7 @@ export const voteSchema = z.object({
   entryId: z.string().min(1).max(40),
 });
 
-export interface ChallengeEntryView {
+interface ChallengeEntryView {
   id: string;
   title: string;
   linkUrl: string | null;

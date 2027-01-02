@@ -65,7 +65,7 @@ export interface FindResult {
   shared: boolean;
 }
 
-export const PER_PAGE = 20;
+const PER_PAGE = 20;
 /** A lab's list is fetched 100 at a time: its first five pages and the co-author count come from one request. */
 const LAB_SAMPLE = 100;
 const TOP_SINGLES = 10;
@@ -168,7 +168,7 @@ const OA_TYPE: Record<FindType, string | null> = {
 };
 
 /** OpenAlex's `filter=` for a scope. Ids are validated upstream (`I…`, `A…`, `S…`), the rest are numbers. */
-export function scopeFilter(s: Scope): string {
+function scopeFilter(s: Scope): string {
   const parts: string[] = [];
   if (s.resolved.person) parts.push(`author.id:${s.resolved.person.id}`);
   // A second `author.id` is an AND: the papers both wrote.
@@ -190,7 +190,7 @@ export function scopeFilter(s: Scope): string {
  * whose byline on a paper names it (or a part of it). Without one, those whose byline on a paper shares an
  * institution with the head's own byline on that paper. Co-authorship at an institution, never lab membership.
  */
-export function coauthorsOf(rows: readonly ScopedRow[], headId: string, institutionId: string | null): LabCoauthor[] {
+function coauthorsOf(rows: readonly ScopedRow[], headId: string, institutionId: string | null): LabCoauthor[] {
   const by = new Map<string, LabCoauthor>();
   for (const { row, bylines } of rows) {
     const heads = new Set(bylines.filter((b) => b.id === headId).flatMap((b) => b.institutions));

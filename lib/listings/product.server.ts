@@ -17,7 +17,7 @@ import { transferCoins, InsufficientFundsError } from '@/lib/economy/ledger.serv
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import type { StorefrontProductRow, StorefrontResult } from '@/lib/listings/views';
 
-export const STOREFRONT_FEE_RATE = 0.1; // 10% burned
+const STOREFRONT_FEE_RATE = 0.1; // 10% burned
 
 /** At most this many products per creator. */
 export const MAX_PRODUCTS = 30;

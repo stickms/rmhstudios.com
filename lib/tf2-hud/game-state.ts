@@ -9,7 +9,7 @@
  * instead of every panel overlapping at once.
  */
 
-import { type TestState, type Tf2Class, TF2_CLASSES } from './fixtures';
+import { type TestState, type Tf2Class } from './fixtures';
 import { lowAmmo } from './play/ammo';
 import { HEALTH_WARNING } from './play/anim-events';
 import { clamp01 } from '@/lib/core/math';
@@ -376,5 +376,3 @@ export function progressFor(s: TestState): (file: string, name: string) => numbe
     return undefined;
   };
 }
-
-export { TF2_CLASSES };

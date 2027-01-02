@@ -32,7 +32,7 @@ export interface Forecast {
   outcome: boolean;
 }
 
-export interface Bucket {
+interface Bucket {
   /** Inclusive lower edge, e.g. 0.7 for the 70–80% bucket. */
   from: number;
   to: number;
@@ -50,7 +50,7 @@ export interface Calibration {
   enough: boolean;
 }
 
-export const MIN_FOR_PROFILE = 20;
+const MIN_FOR_PROFILE = 20;
 const BINS = 10;
 
 export function calibrate(forecasts: readonly Forecast[]): Calibration {

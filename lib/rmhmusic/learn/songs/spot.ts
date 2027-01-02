@@ -22,7 +22,7 @@ import { notesOf, type Song } from './score';
 import { timingPoints, type SongMode, type SongRunRecord } from './scoring';
 
 /** A right note that earned fewer points than this (so it was far from its beat) counts as a problem. */
-export const SLOPPY_POINTS = 50;
+const SLOPPY_POINTS = 50;
 /** At most this many segments are offered. */
 export const MAX_SEGMENTS = 3;
 /** A run of weak bars longer than this is cut into pieces of this many (before the lead-in bar). */
@@ -31,11 +31,11 @@ export const MAX_SEGMENT_BARS = 4;
 export const MAX_MERGED_BARS = MAX_SEGMENT_BARS + 2;
 
 export const START_TEMPO_PCT = 60;
-export const TEMPO_STEP_PCT = 10;
+const TEMPO_STEP_PCT = 10;
 export const MIN_TEMPO_PCT = 50;
 export const MAX_TEMPO_PCT = 100;
 /** A pass with this many problem notes or more drops the tempo one step. */
-export const SLOW_DOWN_AT = 3;
+const SLOW_DOWN_AT = 3;
 /** The slowest tempo a metronome is asked for (a song written very slowly is not slowed to nothing). */
 export const MIN_BPM = 20;
 

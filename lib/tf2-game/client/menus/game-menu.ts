@@ -143,7 +143,7 @@ export interface GameMenuInput {
   hasImage?: (path: string) => boolean | undefined;
 }
 
-export interface GameMenuTarget {
+interface GameMenuTarget {
   /** Stable: the entry / panel name. */
   name: string;
   command: MenuCommand;

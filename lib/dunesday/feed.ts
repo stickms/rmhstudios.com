@@ -66,7 +66,7 @@ export function snapshot(state: DunesdayState, timeZone: string, now: Date): Sna
 }
 
 /** The instant the nightly block starts on a plan-zone date. */
-export function nightStart(day: string, watchTime: string, timeZone: string): Date {
+function nightStart(day: string, watchTime: string, timeZone: string): Date {
   const [year, month, date] = day.split('-').map(Number);
   const [hour, minute] = watchTime.split(':').map(Number);
   return zonedTimeToUtc(
@@ -82,7 +82,7 @@ export function nightStart(day: string, watchTime: string, timeZone: string): Da
 }
 
 /** English labels: feeds and Discord posts have no viewer locale to follow. */
-export function entryLabel(state: DunesdayState, entry: PlanEntry): string {
+function entryLabel(state: DunesdayState, entry: PlanEntry): string {
   const title = titleById(state, entry.titleId)?.title ?? entry.titleId;
   if (entry.episodes) {
     const [a, b] = entry.episodes;

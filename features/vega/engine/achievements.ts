@@ -18,7 +18,7 @@ export interface VegaRunFacts {
   biobankIncome: number;
 }
 
-export const VEGA_ACHIEVEMENTS = {
+const VEGA_ACHIEVEMENTS = {
   firstIntake: 'game.vega.first_intake',
   firstBoss: 'game.vega.first_boss',
   wave20: 'game.vega.wave_20',
@@ -34,10 +34,10 @@ export const VEGA_ACHIEVEMENTS = {
   monotherapy: 'game.vega.monotherapy',
 } as const;
 
-export const OVERTIME_WAVE = 60;
-export const EARLY_CALLS_NEEDED = 10;
-export const BIOBANK_INCOME_NEEDED = 2_000;
-export const MONOTHERAPY_WAVE = 15;
+const OVERTIME_WAVE = 60;
+const EARLY_CALLS_NEEDED = 10;
+const BIOBANK_INCOME_NEEDED = 2_000;
+const MONOTHERAPY_WAVE = 15;
 
 /** Achievement ids this run satisfies. */
 export function vegaAchievementsFor(f: VegaRunFacts): string[] {

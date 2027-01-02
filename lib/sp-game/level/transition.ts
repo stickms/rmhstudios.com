@@ -12,7 +12,7 @@
 
 import type { Vec3 } from '../../tf2-game/core/vec';
 
-export interface CarriedPlayer {
+interface CarriedPlayer {
   /** origin − landmark.origin in the old map. */
   offset: Vec3;
   velocity: Vec3;

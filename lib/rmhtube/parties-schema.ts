@@ -38,7 +38,3 @@ export const updatePartyBody = z
     startsAt: startsAt.optional(),
   })
   .refine((b) => b.name !== undefined || b.description !== undefined || b.startsAt !== undefined);
-
-export const partyParams = z.object({
-  roomId: z.string().regex(/^[A-Za-z0-9]{6}$/),
-});

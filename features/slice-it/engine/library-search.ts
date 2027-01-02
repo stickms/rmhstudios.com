@@ -26,8 +26,8 @@ import { SONG_SORTS, type SongSort } from './constants';
  * IS typed. That default is the actual fix L14 asks for: before it, typing a
  * query re-filtered the list and left it ordered by upload date.
  */
-export const LIBRARY_EXTRA_SORTS = ['artist', 'bpm', 'plays', 'yourScore', 'relevance'] as const;
-export type LibraryExtraSort = (typeof LIBRARY_EXTRA_SORTS)[number];
+const LIBRARY_EXTRA_SORTS = ['artist', 'bpm', 'plays', 'yourScore', 'relevance'] as const;
+type LibraryExtraSort = (typeof LIBRARY_EXTRA_SORTS)[number];
 
 export const LIBRARY_SORTS = [...SONG_SORTS, ...LIBRARY_EXTRA_SORTS] as const;
 export type LibrarySort = SongSort | LibraryExtraSort;
@@ -56,13 +56,10 @@ export const DEFAULT_SORT_DIRECTION: Record<LibrarySort, SortDirection> = {
   relevance: 'desc',
 };
 
-/** Sort keys that need a signed-in viewer to mean anything. */
-export const AUTH_ONLY_SORTS: readonly LibrarySort[] = ['yourScore'];
-
 /* ─── View mode ──────────────────────────────────────────────────────────── */
 
-export const LIBRARY_VIEWS = ['grid', 'table'] as const;
-export type LibraryView = (typeof LIBRARY_VIEWS)[number];
+const LIBRARY_VIEWS = ['grid', 'table'] as const;
+type LibraryView = (typeof LIBRARY_VIEWS)[number];
 
 /* ─── URL search params (L18) ───────────────────────────────────────────── */
 
@@ -145,7 +142,7 @@ function parseLibrarySearch(raw: LibrarySearchInput): LibrarySearch {
   return out;
 }
 
-export const DEFAULT_LIBRARY_SEARCH: LibrarySearch = {
+const DEFAULT_LIBRARY_SEARCH: LibrarySearch = {
   q: '',
   sort: 'recent',
   artist: undefined,

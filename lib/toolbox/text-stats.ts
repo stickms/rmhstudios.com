@@ -10,8 +10,8 @@
  */
 
 /** Silent-reading and speaking rates, words per minute (Brysbaert 2019; typical presentation pace). */
-export const READING_WPM = 238;
-export const SPEAKING_WPM = 150;
+const READING_WPM = 238;
+const SPEAKING_WPM = 150;
 
 export interface TextStats {
   characters: number;

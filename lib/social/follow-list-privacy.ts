@@ -9,7 +9,7 @@
 export const FOLLOW_LIST_VISIBILITIES = ['everyone', 'mutuals', 'me'] as const;
 export type FollowListVisibility = (typeof FOLLOW_LIST_VISIBILITIES)[number];
 
-export const DEFAULT_FOLLOW_LIST_VISIBILITY: FollowListVisibility = 'everyone';
+const DEFAULT_FOLLOW_LIST_VISIBILITY: FollowListVisibility = 'everyone';
 
 /** The error code the site endpoints answer with (HTTP 403) when the viewer may not browse the list. */
 export const LIST_PRIVATE = 'LIST_PRIVATE';

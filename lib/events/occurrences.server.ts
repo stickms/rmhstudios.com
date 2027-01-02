@@ -428,16 +428,6 @@ export async function restoreOccurrence(
   };
 }
 
-/** The dates of an event as a reader sees them, for a path that has the rows already. */
-export function visibleDates<
-  T extends {
-    startsAt: Date;
-    endsAt?: Date | null;
-  },
->(occurrences: readonly T[], overrides: readonly OccurrenceOverride[]) {
-  return applyOverrides(occurrences, overrides);
-}
-
 /**
  * Account erasure: where the member made an override the reference is nulled (the override is event data
  * and stays); the events of a deleted host are handled as they are today.

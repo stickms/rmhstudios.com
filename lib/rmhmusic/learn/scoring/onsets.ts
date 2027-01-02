@@ -15,7 +15,7 @@ import { DEBOUNCE_MS, EXTRA_TAP_COST, MAX_LATENCY_MS, PERFECT_MS, ZERO_MS } from
 
 export type OnsetState = 'on-time' | 'early' | 'late' | 'missed';
 
-export interface OnsetNote {
+interface OnsetNote {
   state: OnsetState;
   /** How far the answering tap was from the onset, ms: negative early, positive late; null if missed. */
   offsetMs: number | null;

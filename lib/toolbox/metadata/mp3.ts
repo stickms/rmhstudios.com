@@ -19,7 +19,7 @@ function readV1(b: Uint8Array): Fields {
   return fields;
 }
 
-export function buildV1(fields: Fields): Uint8Array {
+function buildV1(fields: Fields): Uint8Array {
   const out = new Uint8Array(128);
   out.set(latin1('TAG'));
   for (const [field, at, length] of V1_TEXT) out.set(latin1(fields[field] ?? '').subarray(0, length), at);
@@ -43,7 +43,7 @@ const BITRATES: Record<string, readonly number[]> = {
 };
 
 /** The length and bitrate, from the first frame and its Xing or VBRI header. */
-export function mpegInfo(b: Uint8Array, soundBytes: number): Omit<FileInfo, 'format'> | null {
+function mpegInfo(b: Uint8Array, soundBytes: number): Omit<FileInfo, 'format'> | null {
   for (let at = 0; at + 40 < b.length; at++) {
     if (b[at] !== 0xff || (b[at + 1]! & 0xe0) !== 0xe0) continue;
     const version = (b[at + 1]! >> 3) & 3;

@@ -312,7 +312,7 @@ export async function importMdPhd(
 export const MDPHD_JOB = 'mdphd-import';
 
 /** A stable fingerprint of both files: a new version of either imports again, the same pair never does. */
-export function mdphdHash(programs: unknown, mstp: unknown): string {
+function mdphdHash(programs: unknown, mstp: unknown): string {
   const text = JSON.stringify([programs, mstp]);
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) {

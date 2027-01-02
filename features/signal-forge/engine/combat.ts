@@ -147,7 +147,7 @@ export function intentDamage(run: RunState, e: EnemyState): { dmg: number; hits:
   return { dmg: Math.max(0, Math.floor(dmg)), hits: mv.hits ?? 1 };
 }
 
-export function newEnemy(run: RunState, id: string): EnemyState {
+function newEnemy(run: RunState, id: string): EnemyState {
   const d = enemyDef(id);
   const m = ascensionMods(run.ascension);
   let hp = withRng(run, (r) => int(r, d.hp[0], d.hp[1]));
@@ -217,7 +217,7 @@ export function living(c: CombatState): EnemyState[] {
   return c.enemies.filter((e) => e.hp > 0);
 }
 
-export function drawCards(run: RunState, n: number): void {
+function drawCards(run: RunState, n: number): void {
   const c = run.combat;
   if (!c) return;
   for (let i = 0; i < n; i++) {
@@ -271,7 +271,7 @@ function addStatic(run: RunState, n: number): void {
 // ── Phrase ────────────────────────────────────────────────────────────────────
 
 /** A new phrase, weighted toward the waveforms the deck actually holds so it can be completed. */
-export function newPhrase(run: RunState): Waveform[] {
+function newPhrase(run: RunState): Waveform[] {
   const c = run.combat;
   if (!c) return [];
   const len = RHYTHM.phraseLen[run.act];
@@ -356,7 +356,7 @@ interface HitOpts {
 }
 
 /** Deal damage to an enemy through its vulnerability, armor and block. Returns HP lost. */
-export function damageEnemy(run: RunState, e: EnemyState, amount: number, opts: HitOpts = {}): number {
+function damageEnemy(run: RunState, e: EnemyState, amount: number, opts: HitOpts = {}): number {
   const c = run.combat as CombatState;
   if (e.hp <= 0) return 0;
   let dmg = amount;

@@ -22,7 +22,7 @@ export type SolveGrid = boolean[][];
 export type Press = [number, number];
 
 /** The solver refuses a shape whose null space has more than `2^16` vectors; no allowed shape comes close. */
-export const MAX_NULL_SPACE_BITS = 16;
+const MAX_NULL_SPACE_BITS = 16;
 
 const RECT_DIRS: ReadonlyArray<readonly [number, number]> = [
   [0, 0],
@@ -185,10 +185,4 @@ export function solveMinimum(grid: SolveGrid, shape: GridShape): Press[] | null 
   }
 
   return cells.filter((_, i) => (best >> BigInt(i)) & 1n);
-}
-
-/** The minimum move count, or null when the board cannot be solved. */
-export function minimumMoves(grid: SolveGrid, shape: GridShape): number | null {
-  const solution = solveMinimum(grid, shape);
-  return solution ? solution.length : null;
 }

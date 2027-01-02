@@ -129,7 +129,6 @@ export const profileCursorQuery = z
   })
   .strict();
 
-export type CohortQuery = z.infer<typeof cohortQuery>;
 export type LiveQuery = z.infer<typeof liveQuery>;
 export type LiveSummaryQuery = z.infer<typeof liveSummaryQuery>;
 export type TodayQuery = z.infer<typeof todayQuery>;

@@ -81,7 +81,7 @@ export interface PushPayload {
  * worker for a target: the route re-reads the notification row and derives
  * the post / user from it, so the only thing the device chooses is the verb.
  */
-export type PushActionId = 'like' | 'follow-back' | 'mark-read';
+type PushActionId = 'like' | 'follow-back' | 'mark-read';
 
 export interface PushAction {
   action: PushActionId;

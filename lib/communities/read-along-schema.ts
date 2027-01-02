@@ -49,4 +49,3 @@ export const planQuery = z
   .strict();
 
 export type StartReadAlongBody = z.infer<typeof startReadAlongBody>;
-export type UpdateReadAlongBody = z.infer<typeof updateReadAlongBody>;

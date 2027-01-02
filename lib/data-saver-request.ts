@@ -18,7 +18,7 @@
 export const DATA_SAVER_COOKIE = 'rmh-data-saver';
 
 /** The stored setting from a Cookie header: `on`, `off`, or null for none / `auto`. */
-export function dataSaverCookieValue(cookieHeader: string | null | undefined): 'on' | 'off' | null {
+function dataSaverCookieValue(cookieHeader: string | null | undefined): 'on' | 'off' | null {
   if (!cookieHeader) return null;
   for (const part of cookieHeader.split(';')) {
     const [name, ...rest] = part.trim().split('=');

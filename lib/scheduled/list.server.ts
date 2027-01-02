@@ -20,7 +20,7 @@ export interface ScheduledRow {
 }
 
 /** The notices a refused attempt leaves; the newest per draft is the row's reason. */
-export const BLOCKED_NOTICE_TYPES = ['scheduled-refused', 'scheduled-alt-required'] as const;
+const BLOCKED_NOTICE_TYPES = ['scheduled-refused', 'scheduled-alt-required'] as const;
 
 /**
  * The viewer's drafts + scheduled posts (publishing any that are now due first).

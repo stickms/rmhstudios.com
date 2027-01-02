@@ -34,7 +34,7 @@ interface Entry {
 const memo = new Map<string, Entry>();
 const inflight = new Map<string, Promise<ElectionSnapshot>>();
 
-export function snapshotTtlMs(date: string, live: boolean, now = new Date()): number {
+function snapshotTtlMs(date: string, live: boolean, now = new Date()): number {
   // Rehearsal override (docs/elections.md): refresh on a fixed interval whatever the phase.
   const forced = Number(process.env.ELECTIONS_TTL_MS);
   if (Number.isFinite(forced) && forced >= 1000) return forced;
@@ -195,7 +195,7 @@ export async function getElectionSnapshot(cycle: Cycle, now = new Date()): Promi
 }
 
 /** Test seam. */
-export function __resetElectionCache() {
+function __resetElectionCache() {
   memo.clear();
   inflight.clear();
 }

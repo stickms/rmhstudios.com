@@ -6,7 +6,7 @@ import { joinValues, splitPair, splitValues } from './bytes';
 import type { CustomTag, FieldId, Fields, TagEdit } from './types';
 
 export type Pair = [name: string, value: string];
-export type NameMap = Partial<Record<FieldId, readonly string[]>>;
+type NameMap = Partial<Record<FieldId, readonly string[]>>;
 
 export interface NamedStyle {
   names: NameMap;

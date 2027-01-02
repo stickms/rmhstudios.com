@@ -5,7 +5,6 @@
  */
 import { errorFirstLine } from '@/lib/admin/jobs';
 
-export type { JsonField } from '@/lib/admin/jobs';
 import type { JsonField } from '@/lib/admin/jobs';
 
 /** The event states the console lists, in tab order. */

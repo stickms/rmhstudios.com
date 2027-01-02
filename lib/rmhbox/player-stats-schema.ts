@@ -6,7 +6,7 @@
 import { z } from 'zod';
 
 export const STATS_PAGE_DEFAULT = 20;
-export const STATS_PAGE_MAX = 50;
+const STATS_PAGE_MAX = 50;
 
 const id = z.string().min(1).max(64);
 

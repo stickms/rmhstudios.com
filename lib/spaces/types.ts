@@ -7,7 +7,7 @@
 
 /** The kinds of thing a space can pin. Shared by the create API's validation and the hub. */
 export const SPACE_PINNED_KINDS = ['post', 'url', 'tube_room'] as const;
-export type SpacePinnedKind = (typeof SPACE_PINNED_KINDS)[number];
+type SpacePinnedKind = (typeof SPACE_PINNED_KINDS)[number];
 
 export interface SpacePinned {
   kind: SpacePinnedKind;
@@ -37,7 +37,7 @@ export function parseSpacePinned(value: unknown): SpacePinned | null {
 }
 
 /** Minimal user display shape rendered in a space (host, message author). */
-export interface SpaceUser {
+interface SpaceUser {
   id: string;
   name: string | null;
   image: string | null;

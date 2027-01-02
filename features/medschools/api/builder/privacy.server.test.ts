@@ -83,7 +83,7 @@ describe('the stats never reach a public path', () => {
     'features/medschools/api/medschools.me.stats.onboarding.server.ts',
     'features/medschools/api/medschools.me.list-builder.server.ts',
     'features/medschools/api/medschools.me.list-builder.save.server.ts',
-    'features/medschools/medschools.contract.ts',
+    'features/medschools/lists.contract.ts',
     'lib/account/erasure-medschools.server.ts',
   ]);
   const sources = [
@@ -105,6 +105,7 @@ describe('the stats never reach a public path', () => {
   it('no public reader or job imports them', () => {
     for (const f of [
       'features/medschools/api/read.server.ts',
+      ...globSync('features/medschools/api/read/*.ts').map(String),
       'features/medschools/api/school-facts.server.ts',
       'features/medschools/api/secondaries.server.ts',
       'features/medschools/api/live-summary.server.ts',

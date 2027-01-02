@@ -14,7 +14,6 @@ import {
   expiryFor,
   isValidKey,
   mayOverwrite,
-  namespaceOf,
   type MemoryNamespace,
   type MemorySource,
 } from '@/lib/ai/memory/keys';
@@ -64,23 +63,6 @@ export async function recall(
     confirmed: r.confirmedAt !== null,
     updatedAt: r.updatedAt,
   }));
-}
-
-/**
- * Render a member's memories as a prompt block.
- *
- * The reason this is here and not in each surface: five surfaces formatting
- * the same facts five ways is five chances for one of them to include
- * something it should not, and one place to fix it when that happens.
- *
- * Returns an empty string for a member with no memories, so a caller can
- * interpolate it unconditionally without producing a dangling header.
- */
-export async function recallAsPrompt(userId: string, now: Date = new Date()): Promise<string> {
-  const memories = await recall(userId, { now });
-  if (memories.length === 0) return '';
-  const lines = memories.map((m) => `- ${m.key}: ${m.value}`);
-  return `What you already know about this member (they can see and edit this):\n${lines.join('\n')}`;
 }
 
 /**
@@ -144,6 +126,3 @@ export async function forgetAll(userId: string): Promise<number> {
   const { count } = await db.memberMemory.deleteMany({ where: { userId } });
   return count;
 }
-
-/** Namespace of a key, re-exported so callers need one import. */
-export { namespaceOf };

@@ -10,7 +10,7 @@ import { startCombat } from './combat';
 import { newRun } from './run';
 import type { CardInst, RunState } from './types';
 
-export type TutorialExpect = 'next' | 'play-phrase' | 'vent' | 'end';
+type TutorialExpect = 'next' | 'play-phrase' | 'vent' | 'end';
 
 export interface TutorialStep {
   id: string;

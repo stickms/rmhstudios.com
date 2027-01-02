@@ -7,7 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 
-export interface WikiArticleRef {
+interface WikiArticleRef {
   title: string;
   url: string;
   description: string;
@@ -24,7 +24,7 @@ export interface ArticlePair {
 
 let cachedPairs: ArticlePair[] | null = null;
 
-export function loadArticlePairs(): ArticlePair[] {
+function loadArticlePairs(): ArticlePair[] {
   if (cachedPairs) return cachedPairs;
   // load all pairs from the three difficulty files and combine into one array
   const pairs: ArticlePair[] = [];
@@ -54,6 +54,6 @@ export function selectArticlePair(usedPairKeys: string[]): ArticlePair {
   return available[idx];
 }
 
-export function _resetCache(): void {
+function _resetCache(): void {
   cachedPairs = null;
 }

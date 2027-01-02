@@ -30,7 +30,7 @@ import {
 type LibraryReaderMark = Db.Row<'libraryReaderMark'>;
 
 /** The Continue reading row, and the resume rail's library cards, show at most this many. */
-export const CONTINUE_LIMIT = 6;
+const CONTINUE_LIMIT = 6;
 /** More place rows than the row shows are read, because hidden and finished books drop out. */
 const CONTINUE_SCAN = 24;
 const MARK_KINDS_DB = ['bookmark', 'note'];

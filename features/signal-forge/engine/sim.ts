@@ -11,7 +11,7 @@ import { canChoose, dispatch, finalScore, isOver, newRun, pickCandidates, reacha
 import { next, type Rng } from './rng';
 import type { RhythmMode, RunState, Timing } from './types';
 
-export type AgentKind = 'random' | 'greedy';
+type AgentKind = 'random' | 'greedy';
 
 export interface SimOptions {
   seed: number;

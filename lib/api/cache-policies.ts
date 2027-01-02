@@ -83,5 +83,3 @@ export const CACHE_POLICY = {
     staleWhileRevalidate: 3600,
   },
 } as const satisfies Record<string, CacheSpec>;
-
-export type CachePolicyName = keyof typeof CACHE_POLICY;

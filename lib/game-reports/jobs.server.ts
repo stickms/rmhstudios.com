@@ -5,7 +5,7 @@ import { pruneReportGroups } from './reports.server';
 export const GAME_REPORTS_PRUNE_QUEUE = 'game-reports.prune';
 const GAME_REPORTS_PRUNE_CRON = '20 4 * * *';
 
-export async function runGameReportsPrune(): Promise<void> {
+async function runGameReportsPrune(): Promise<void> {
   const groups = await pruneReportGroups();
   const playRows = await prunePlayStats();
   console.warn(`[game-reports] pruned groups=${groups} playRows=${playRows}`);

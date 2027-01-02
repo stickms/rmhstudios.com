@@ -47,7 +47,7 @@ export interface SectionAccuracy {
   misses: number;
 }
 
-export function accuracyIn(log: readonly NoteLogEntry[], from: number, to: number): SectionAccuracy {
+function accuracyIn(log: readonly NoteLogEntry[], from: number, to: number): SectionAccuracy {
   let notes = 0;
   let sum = 0;
   let misses = 0;
@@ -70,7 +70,7 @@ export function accuracyIn(log: readonly NoteLogEntry[], from: number, to: numbe
  * Eight. A three-note section where you missed two reads as 33% accuracy and
  * would win every ranking, sending the player to loop four seconds of an intro.
  */
-export const MIN_DRILL_NOTES = 8;
+const MIN_DRILL_NOTES = 8;
 
 /** The section that went worst, or null when nothing qualifies. */
 export function worstSection(log: readonly NoteLogEntry[], sections: readonly Section[]): Section | null {
@@ -102,10 +102,10 @@ export function sectionBreakdown(
 
 /* ─── The ratchet ────────────────────────────────────────────────────────── */
 
-export const DRILL_MIN_RATE = 0.5;
-export const DRILL_MAX_RATE = 1.0;
+const DRILL_MIN_RATE = 0.5;
+const DRILL_MAX_RATE = 1.0;
 /** Accuracy that counts as clearing a drill repetition. */
-export const DRILL_CLEAR_ACCURACY = 0.9;
+const DRILL_CLEAR_ACCURACY = 0.9;
 
 /**
  * Rocksmith's Riff Repeater ratchet: succeed, speed up; fail, slow down.
@@ -242,15 +242,4 @@ export function paceAgainst(curve: readonly number[], seconds: number, score: nu
   if (curve.length === 0 || seconds < 1) return null;
   const index = Math.min(curve.length - 1, Math.floor(seconds));
   return score - curve[index];
-}
-
-/** Narrow a stored curve back to numbers, dropping anything malformed. */
-export function readCurve(value: unknown): number[] | null {
-  if (!Array.isArray(value) || value.length === 0) return null;
-  const out: number[] = [];
-  for (const entry of value) {
-    if (typeof entry !== 'number' || !Number.isFinite(entry)) return null;
-    out.push(entry);
-  }
-  return out;
 }

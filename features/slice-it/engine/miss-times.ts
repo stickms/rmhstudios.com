@@ -28,7 +28,7 @@ export function noteMsOf(seconds: number): number {
 }
 
 /** One note's outcome in a run, as `recordNoteStats` takes it. */
-export interface ChartNoteOutcome {
+interface ChartNoteOutcome {
   noteMs: number;
   missed: boolean;
 }

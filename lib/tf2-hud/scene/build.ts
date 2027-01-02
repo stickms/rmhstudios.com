@@ -281,7 +281,7 @@ export const TEXT_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** `TF_IndividualUberCharges` → `Individual Uber Charges`: a readable stand-in for a localisation token with no string. */
-export function humanizeToken(token: string): string {
+function humanizeToken(token: string): string {
   return token
     .replace(/^(TF|Hud|HUD|Tf)_/, '')
     .replace(/_+/g, ' ')

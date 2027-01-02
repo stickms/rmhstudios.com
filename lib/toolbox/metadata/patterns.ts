@@ -31,7 +31,7 @@ export function parsePattern(pattern: string): Piece[] | null {
 }
 
 const stemOf = (name: string): string => name.replace(/\.[^./\\]{1,8}$/, '');
-export const extensionPart = (name: string): string => name.slice(stemOf(name).length);
+const extensionPart = (name: string): string => name.slice(stemOf(name).length);
 
 /** The fields a file name holds by `pattern`, or null when the name does not fit it. */
 export function fromFileName(name: string, pattern: string): Fields | null {
@@ -61,7 +61,7 @@ export function fromFileName(name: string, pattern: string): Fields | null {
 }
 
 /** The patterns tried on names the editor has not seen, most telling first. */
-export const NAME_PATTERNS: readonly string[] = [
+const NAME_PATTERNS: readonly string[] = [
   '{disc}-{track} {title}', '{track} - {artist} - {title}', '{track}. {artist} - {title}', '{track} - {title}', '{track}. {title}', '{track} {title}', '{show} S{season}E{episode} {title}',
   '{show} - S{season}E{episode} - {title}', '{artist} - {title}', '{series} {seriesIndex} - {title}', '{title}',
 ];

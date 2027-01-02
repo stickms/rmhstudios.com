@@ -8,22 +8,15 @@ import type { ProactiveKind } from './pet-ai';
 import { pick } from './pet';
 import { MSG_LEVEL_CARE, MSG_LEVEL_OFF } from './pet-repo';
 
-export const careTickInterval = (): number => getDuration('ALEX_TICK_INTERVAL', 10 * 60_000);
-export const careAlertInterval = (): number => getDuration('ALEX_CARE_ALERT_INTERVAL', 45 * 60_000);
-export const ambientMinInterval = (): number => getDuration('ALEX_AMBIENT_INTERVAL', 24 * 3_600_000);
+const ambientMinInterval = (): number => getDuration('ALEX_AMBIENT_INTERVAL', 24 * 3_600_000);
 /** Added randomly on top of the minimum ambient interval. */
-export const AMBIENT_JITTER_MS = 24 * 3_600_000;
+const AMBIENT_JITTER_MS = 24 * 3_600_000;
 
 /** Does a server at this /alexmessages level take this kind of message? */
 export function wantsMessage(level: string, kind: ProactiveKind): boolean {
   if (level === MSG_LEVEL_OFF) return false;
   if (level === MSG_LEVEL_CARE) return kind !== 'ambient' && kind !== 'prompt';
   return true;
-}
-
-/** Has `interval` elapsed since `last` (null = due)? */
-export function dueSince(last: number | null, interval: number, now: number): boolean {
-  return last === null || now - last >= interval;
 }
 
 /** Ambient posts get jitter so they don't fire like clockwork; the very first is a 1-in-3 roll. */

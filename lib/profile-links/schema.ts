@@ -27,6 +27,3 @@ export const profileLinkUpdateSchema = z.object({
     .max(MAX_PROFILE_LINKS - 1)
     .optional(),
 });
-
-export type ProfileLinkCreateInput = z.infer<typeof profileLinkCreateSchema>;
-export type ProfileLinkUpdateInput = z.infer<typeof profileLinkUpdateSchema>;

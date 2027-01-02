@@ -1,7 +1,7 @@
 import type { PaletteKey } from './palette';
 import type { BuildingId, CropId, UtilityId, ZoneId } from '../content';
 
-export type Vec3 = readonly [number, number, number];
+type Vec3 = readonly [number, number, number];
 export interface Part {
   shape: 'box' | 'cylinder' | 'cone' | 'sphere';
   /** Full extents (x, y, z) in tile units; a cylinder/cone/sphere uses x as its diameter. */

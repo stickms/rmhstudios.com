@@ -19,8 +19,8 @@
  */
 
 /** `extra` is a title the viewer added themselves (an X-Men film, a Sony one…). */
-export type Franchise = 'mcu' | 'dune' | 'extra';
-export type TitleKind = 'film' | 'series' | 'special';
+type Franchise = 'mcu' | 'dune' | 'extra';
+type TitleKind = 'film' | 'series' | 'special';
 
 export interface WatchTitle {
   id: string;

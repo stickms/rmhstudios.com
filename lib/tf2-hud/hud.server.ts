@@ -100,7 +100,7 @@ function summary(row: HudRow, liked: boolean): HudSummary {
  * Whether `userId` may read the HUD: its owner always (a removed HUD included, marked), anyone else only while it is
  * not private and a moderator has not removed it.
  */
-export function canRead(
+function canRead(
   row: { visibility: Visibility; ownerId: string; moderatedAt?: Date | null },
   userId: string | null,
 ): boolean {

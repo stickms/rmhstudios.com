@@ -12,10 +12,10 @@ export const REGIONS = {
   south: ['DE', 'DC', 'FL', 'GA', 'MD', 'NC', 'SC', 'VA', 'WV', 'AL', 'KY', 'MS', 'TN', 'AR', 'LA', 'OK', 'TX'],
   west: ['AZ', 'CO', 'ID', 'MT', 'NV', 'NM', 'UT', 'WY', 'AK', 'CA', 'HI', 'OR', 'WA'],
 } as const satisfies Record<string, readonly string[]>;
-export type Region = keyof typeof REGIONS;
+type Region = keyof typeof REGIONS;
 
 export const DEFAULT_COUNT = 15;
-export const MIN_COUNT = 5;
+const MIN_COUNT = 5;
 export const MAX_COUNT = 30;
 
 export interface BuilderRoute {

@@ -63,7 +63,7 @@ export interface LessonProgressRow {
   completedAt: string | null;
 }
 
-export const DEFAULT_PROFILE: Profile = {
+const DEFAULT_PROFILE: Profile = {
   instrument: 'piano',
   input: 'screen',
   latencyMs: 0,

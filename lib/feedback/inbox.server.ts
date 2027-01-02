@@ -18,7 +18,7 @@ import type { AdminFeedbackDetail, AdminFeedbackRow, MyFeedbackRow } from '@/lib
 const MINE_CAP = 100;
 
 /** The build the server is running, for the one context item the browser cannot read. */
-export function currentBuildId(): string {
+function currentBuildId(): string {
   return (process.env.RELEASE_SHA || process.env.GIT_SHA || process.env.SOURCE_COMMIT || 'unknown').slice(0, 12);
 }
 
@@ -27,7 +27,7 @@ export function currentBuildId(): string {
  * did), with the build stamped by the server. An unticked item is absent from the input and so absent here; an empty
  * context is stored as null. `where` is kept only on accessibility reports.
  */
-export function contextToStore(input: Pick<FeedbackInput, 'category' | 'context'>): FeedbackContext | null {
+function contextToStore(input: Pick<FeedbackInput, 'category' | 'context'>): FeedbackContext | null {
   if (!input.context) return null;
   const parsed = feedbackContextSchema.safeParse(input.context);
   if (!parsed.success) return null;

@@ -10,7 +10,7 @@ import { createBus, type RealtimeBus } from '@/lib/realtime-bus.server';
 import type { ReactionRow } from '@/lib/social/reactions';
 import type { ChatUpdate } from '@/lib/chat-plus/types';
 
-export interface GroupPollPayload {
+interface GroupPollPayload {
   question: string;
   options: {
     text: string;

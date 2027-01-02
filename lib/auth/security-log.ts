@@ -137,7 +137,7 @@ export function isUnfamiliarEvent(kind: string, thisDevice: boolean): boolean {
 /* CSV                                                                         */
 /* -------------------------------------------------------------------------- */
 
-export const CSV_HEADER = ['time', 'event', 'device', 'detail'] as const;
+const CSV_HEADER = ['time', 'event', 'device', 'detail'] as const;
 
 /**
  * One CSV cell. A cell a spreadsheet would read as a formula (a leading `=`, `+`, `-`, `@`, tab or
@@ -158,7 +158,7 @@ export interface CsvEventRow {
 }
 
 /** `key=value; key=value` of the allow-listed detail, for the CSV's last column. */
-export function describeDetail(detail: unknown): string {
+function describeDetail(detail: unknown): string {
   const d = sanitizeDetail(detail);
   if (!d) return '';
   const parts: string[] = [];
@@ -169,7 +169,7 @@ export function describeDetail(detail: unknown): string {
   return parts.join('; ');
 }
 
-export function csvRow(row: CsvEventRow): string {
+function csvRow(row: CsvEventRow): string {
   return [row.createdAt.toISOString(), row.kind, row.device, describeDetail(row.detail)].map(csvCell).join(',');
 }
 

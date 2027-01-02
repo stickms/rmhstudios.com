@@ -24,7 +24,7 @@ export function isListedSoloStatus(status: string): status is ListedSoloStatus {
 }
 
 /** The replay's numbers, as `persistVerifiedSoloRun` stores them (never the client's claim). */
-export const soloResultSchema = z.object({
+const soloResultSchema = z.object({
   status: z.enum(['victory', 'dead', 'incomplete']),
   gameTime: z.number().finite().nonnegative(),
   kills: z.number().int().nonnegative(),
@@ -70,10 +70,10 @@ export const REJECT_REASON_KEYS = [
   'error',
   'no_run',
 ] as const;
-export type RejectReasonKey = (typeof REJECT_REASON_KEYS)[number];
+type RejectReasonKey = (typeof REJECT_REASON_KEYS)[number];
 
 /** What the screen says for a code it has no words for. */
-export const UNKNOWN_REASON = 'unknown' as const;
+const UNKNOWN_REASON = 'unknown' as const;
 export type RejectReasonView = RejectReasonKey | typeof UNKNOWN_REASON;
 
 /**
@@ -145,7 +145,6 @@ export type RunsPage = SoloRunsPage | CoopMatchesPage;
 // ---- Cursor ---------------------------------------------------------------------------------------------
 
 export {
-  type TimeIdCursor as RunsCursor,
   encodeTimeIdCursor as encodeRunsCursor,
   decodeTimeIdCursor as decodeRunsCursor,
 } from '@/lib/core/time-id-cursor';

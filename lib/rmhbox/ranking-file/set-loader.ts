@@ -49,15 +49,10 @@ export function loadSets(): RankingSet[] {
   return cachedSets;
 }
 
-/** Reset the cached pack (for tests). */
-export function resetSetCache(): void {
-  cachedSets = null;
-}
-
 export type Rng = () => number;
 
 /** Fisher-Yates shuffle into a new array. */
-export function shuffled<T>(items: readonly T[], rng: Rng = Math.random): T[] {
+function shuffled<T>(items: readonly T[], rng: Rng = Math.random): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));

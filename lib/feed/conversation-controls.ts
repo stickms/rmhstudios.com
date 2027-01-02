@@ -18,7 +18,7 @@ const DURATION_MS: Record<'24h' | '7d', number> = {
 };
 
 /** "Until I turn it back on": a far-future `muteUntil`, as `ConversationPref` documents. */
-export const MUTE_FOREVER = new Date('9999-12-31T00:00:00.000Z');
+const MUTE_FOREVER = new Date('9999-12-31T00:00:00.000Z');
 
 /** A `muteUntil` this far out is the open-ended mute, not a date to show. */
 export function isIndefiniteMute(until: Date | string | null | undefined): boolean {

@@ -17,7 +17,7 @@ const DIST_EPSILON = 0.03125;
 /** cmodel.cpp: enter fraction before any plane was crossed. */
 const NEVER_UPDATED = -9999;
 
-export interface BrushPlane {
+interface BrushPlane {
   normal: Vec3;
   dist: number;
 }

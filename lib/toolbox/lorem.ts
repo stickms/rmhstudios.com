@@ -15,7 +15,7 @@ export const rngFor = (seed?: number): RandomFn => (seed === undefined ? Math.ra
 const pick = <T>(list: readonly T[], rand: RandomFn): T => list[Math.floor(rand() * list.length)] as T;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function loremWords(count: number, rand: RandomFn = Math.random): string[] {
+function loremWords(count: number, rand: RandomFn = Math.random): string[] {
   const out: string[] = [];
   for (let i = 0; i < count; i++) out.push(pick(WORDS, rand));
   return out;
@@ -29,7 +29,7 @@ export function loremSentence(rand: RandomFn = Math.random): string {
   return `${cap(words.join(' '))}.`;
 }
 
-export function loremParagraph(rand: RandomFn = Math.random): string {
+function loremParagraph(rand: RandomFn = Math.random): string {
   const n = 3 + Math.floor(rand() * 4);
   return Array.from({ length: n }, () => loremSentence(rand)).join(' ');
 }

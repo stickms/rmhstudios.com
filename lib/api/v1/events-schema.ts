@@ -6,24 +6,24 @@ import { z } from 'zod';
 import { UPDATE_MAX } from '@/lib/events/updates';
 import { singleLineText } from '@/lib/url-schema';
 
-export const WINDOW_MAX_DAYS = 31;
-export const WINDOW_MAX_MS = WINDOW_MAX_DAYS * 86_400_000;
-export const PAGE_MAX = 100;
-export const PAGE_DEFAULT = 25;
+const WINDOW_MAX_DAYS = 31;
+const WINDOW_MAX_MS = WINDOW_MAX_DAYS * 86_400_000;
+const PAGE_MAX = 100;
+const PAGE_DEFAULT = 25;
 const ID_MAX = 64;
 
 const DATE_OR_STAMP = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2}))?$/;
 const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
 
 /** An ISO 8601 date (UTC midnight) or timestamp with an offset. */
-export const isoWindowEdge = z
+const isoWindowEdge = z
   .string()
   .max(40)
   .refine((v) => DATE_OR_STAMP.test(v) && !Number.isNaN(Date.parse(v)), 'Use an ISO 8601 date or timestamp.')
   .transform((v) => new Date(v));
 
 /** An ISO 8601 instant with an offset: the original start of one date of a repeating event. */
-export const isoInstant = z
+const isoInstant = z
   .string()
   .max(40)
   .refine((v) => STAMP.test(v) && !Number.isNaN(Date.parse(v)), 'Use an ISO 8601 timestamp, e.g. 2026-11-30T18:00:00Z.')
@@ -158,7 +158,7 @@ const eventInstant = isoInstant.refine(
   'Use a date between 2000 and 2099.',
 );
 
-export const VENUE_KINDS = ['SPACE', 'TOURNAMENT', 'GAME', 'URL', 'IRL'] as const;
+const VENUE_KINDS = ['SPACE', 'TOURNAMENT', 'GAME', 'URL', 'IRL'] as const;
 
 /** How an event repeats: `repeat` is `W` (weekly) or `M` (monthly) in `repeat_tz`, optionally until `repeat_until`. Host rotation stays on the site. */
 const repeatFields = {

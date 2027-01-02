@@ -81,16 +81,6 @@ export const BOSS_PATTERNS: BossPatternConfig[] = [
     },
 ];
 
-/** Get pattern config for a given wave. Returns null if not a boss wave. */
-export function getBossPattern(wave: number): BossPatternConfig | null {
-    return BOSS_PATTERNS.find(p => p.wave === wave) ?? null;
-}
-
-/** Get pattern by tier number */
-export function getBossPatternByTier(tier: number): BossPatternConfig | null {
-    return BOSS_PATTERNS.find(p => p.tier === tier) ?? null;
-}
-
 /** Generic tier → config with fallback */
 export function getBossPatternForTier(tier: number): BossPatternConfig {
     const found = BOSS_PATTERNS.find(p => p.tier === tier);

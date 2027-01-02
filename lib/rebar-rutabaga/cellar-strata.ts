@@ -31,8 +31,8 @@ export function readingAt(p: number): { depth: number; temp: number } {
 export const tempAtDepth = (m: number): number => readingAt(m / STORE_DEPTH_M).temp;
 
 /** The first rack hangs 0.4 m down and each of the nine racks below it another 0.2 m: 0.4 m to 2.0 m. */
-export const RACK_TOP_M = 0.4;
-export const RACK_STEP_M = 0.2;
+const RACK_TOP_M = 0.4;
+const RACK_STEP_M = 0.2;
 export const rackDepth = (i: number): number => Math.round((RACK_TOP_M + i * RACK_STEP_M) * 10) / 10;
 
 /** Where the groundwater stands under the hall (a house fact): between the last rack and the store. */

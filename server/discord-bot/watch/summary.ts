@@ -20,16 +20,16 @@ import type { DayRollup } from './types';
 import type { SampledMessage, WatchSummaryRow } from './repo';
 import type { Embed } from '../discord';
 
-export const PERIOD_DAY = 'day';
+const PERIOD_DAY = 'day';
 export const PERIOD_WEEK = 'week';
-export const PERIOD_MONTH = 'month';
+const PERIOD_MONTH = 'month';
 
 export const SUMMARY_SAMPLE_LIMIT = 60;
-export const SUMMARY_BACKFILL_DAYS = 14;
+const SUMMARY_BACKFILL_DAYS = 14;
 /** How often a pass runs; the seal window is two of these. */
-export const SUMMARY_INTERVAL_MS = 30 * 60_000;
-export const DIGEST_BACKFILL_DAYS = 14;
-export const DIGEST_COLOR = 0x5865f2;
+const SUMMARY_INTERVAL_MS = 30 * 60_000;
+const DIGEST_BACKFILL_DAYS = 14;
+const DIGEST_COLOR = 0x5865f2;
 
 export const settleWindow = (intervalMs: number = SUMMARY_INTERVAL_MS): number =>
   2 * (intervalMs > 0 ? intervalMs : SUMMARY_INTERVAL_MS);
@@ -42,14 +42,8 @@ export function isoWeekKeyOf(d: { year: number; month: number; day: number }): s
   return `${pad(y, 4)}-W${pad(w)}`;
 }
 
-/** YYYY-Www of an instant in a zone. */
-export function isoWeekKey(ms: number, tz: string): string {
-  const p = zonedParts(ms, tz);
-  return isoWeekKeyOf(p);
-}
-
 /** The Monday a YYYY-Www key starts on. */
-export function isoWeekStart(key: string): {
+function isoWeekStart(key: string): {
   year: number;
   month: number;
   day: number;

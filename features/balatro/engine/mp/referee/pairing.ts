@@ -29,7 +29,7 @@
 import { Rng } from '../rng';
 import type { Id } from '../types';
 
-export type Pairing = Record<Id, Id | ''>;
+type Pairing = Record<Id, Id | ''>;
 
 /** The used-pair key for two ids (order-independent). `''` stands for the bye. */
 export function pairKey(a: Id | '', b: Id | ''): string {

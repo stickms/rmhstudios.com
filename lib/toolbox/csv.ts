@@ -16,7 +16,7 @@ export interface CsvParseResult {
   unterminatedQuoteAt?: { line: number };
 }
 
-export const DELIMITER_CANDIDATES = [',', ';', '\t', '|'] as const;
+const DELIMITER_CANDIDATES = [',', ';', '\t', '|'] as const;
 
 /** Parse CSV text into rows of fields. */
 export function parseCsv(input: string, delimiter = ','): CsvParseResult {

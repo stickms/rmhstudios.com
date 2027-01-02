@@ -15,7 +15,7 @@
  */
 import { crc32 } from './crc32';
 
-export const SCENE_IMAGE_ID = 0x46495356; // 'VSIF'
+const SCENE_IMAGE_ID = 0x46495356; // 'VSIF'
 
 export interface SceneSummary {
   /** Seconds. */

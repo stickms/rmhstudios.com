@@ -22,7 +22,7 @@ const NOT_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\ufffe\ufff
 const REDRAW_MS = 100;
 
 /** A file of the book, by the `blob:` address epub-ts gave it. */
-export type LoadBlob = (url: string) => Promise<Blob>;
+type LoadBlob = (url: string) => Promise<Blob>;
 
 const fetchBlob: LoadBlob = async (url) => (await fetch(url)).blob();
 
@@ -55,7 +55,7 @@ async function inlineFaces(css: string, load: LoadBlob): Promise<string> {
 }
 
 /** The section as markup that needs nothing outside itself. An SVG drawn as a picture may load nothing. */
-export async function sectionMarkup(doc: Document, load: LoadBlob = fetchBlob): Promise<string> {
+async function sectionMarkup(doc: Document, load: LoadBlob = fetchBlob): Promise<string> {
   const root = doc.documentElement.cloneNode(true) as HTMLElement;
   root.querySelectorAll('script, base, meta, title, iframe, object, embed').forEach((el) => el.remove());
   for (const link of root.querySelectorAll<HTMLLinkElement>('link')) {

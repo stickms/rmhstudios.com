@@ -3,7 +3,6 @@
  * Maps 1 (Kowloon), 2 (Industrial), 3 (Void Core).
  * Each map has static obstacles, visual theme, and wave range.
  */
-import { ARENA_W, ARENA_H, ARENA_HW, ARENA_HH } from './constants';
 
 export interface Obstacle {
     id: number;
@@ -40,7 +39,7 @@ export interface MapConfig {
 }
 
 // ── Map 1: Kowloon Void Zone ─────────────────────────────────────────────────
-export const MAP_1: MapConfig = {
+const MAP_1: MapConfig = {
     id: 1, name: 'Kowloon Void Zone', theme: 'kowloon',
     startWave: 1, endWave: 15, transitionWave: 15,
     transitionLore: 'The rift tears deeper underground. Follow the signal.',
@@ -113,7 +112,7 @@ export const MAP_1: MapConfig = {
 };
 
 // ── Map 2: Void Industrial Sector ─────────────────────────────────────────────
-export const MAP_2: MapConfig = {
+const MAP_2: MapConfig = {
     id: 2, name: 'Void Industrial Sector', theme: 'industrial',
     startWave: 16, endWave: 30, transitionWave: 30,
     transitionLore: 'The Void core pulses ahead. There is no turning back.',
@@ -183,7 +182,7 @@ export const MAP_2: MapConfig = {
 };
 
 // ── Map 3: Void Core Chamber ──────────────────────────────────────────────────
-export const MAP_3: MapConfig = {
+const MAP_3: MapConfig = {
     id: 3, name: 'Void Core Chamber', theme: 'void_core',
     startWave: 31, endWave: 40, transitionWave: null,
     transitionLore: '',

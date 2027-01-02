@@ -10,8 +10,6 @@
 
 /** Power and cooling availability commitment, as a fraction. */
 export const POWER_COOLING_SLA = 0.99999;
-/** Blended IP transit availability on diverse ports, as a fraction. */
-export const NETWORK_SLA = 1;
 
 /** One row of the credit schedule: availability below `below` earns `credit` of the affected monthly charge. */
 export interface CreditTier {

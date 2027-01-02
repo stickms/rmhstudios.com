@@ -16,7 +16,7 @@ export type ExploreModalRequest = 'toggle' | 'open' | 'close';
 export const EXPLORE_MODAL_EVENT = 'rmh:explore-modal';
 
 /** The search param that opens the modal on arrival: `/u/maya?explore`. */
-export const EXPLORE_PARAM = 'explore';
+const EXPLORE_PARAM = 'explore';
 
 /** Marks the history entry the modal wrote, beside the router's own keys in `history.state`. */
 export const EXPLORE_STATE_KEY = '__rmhExplore';

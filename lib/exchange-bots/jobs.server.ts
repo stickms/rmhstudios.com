@@ -23,13 +23,13 @@ import { designStrategies, mintTraderPersona, syncRoster, type PlannerDeps } fro
 import { runPostTick, type PosterDeps } from './posts.server';
 import { sleep } from '@/lib/core/sleep';
 
-export const EXCHANGE_BOTS_RUN_QUEUE = 'exchange-bots.run';
-export const EXCHANGE_BOTS_PLAN_QUEUE = 'exchange-bots.plan';
-export const EXCHANGE_BOTS_POST_QUEUE = 'exchange-bots.post';
+const EXCHANGE_BOTS_RUN_QUEUE = 'exchange-bots.run';
+const EXCHANGE_BOTS_PLAN_QUEUE = 'exchange-bots.plan';
+const EXCHANGE_BOTS_POST_QUEUE = 'exchange-bots.post';
 const QUEUES = [EXCHANGE_BOTS_RUN_QUEUE, EXCHANGE_BOTS_PLAN_QUEUE, EXCHANGE_BOTS_POST_QUEUE] as const;
 
 /** Runner passes per minute (the job sleeps between them). */
-export const PASSES_PER_MINUTE = 2;
+const PASSES_PER_MINUTE = 2;
 
 const log: RunnerLog = {
   info: (event, fields) =>

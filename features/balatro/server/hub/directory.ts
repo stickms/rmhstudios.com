@@ -24,9 +24,8 @@ import { generateRoomCode } from '../../../../server/socket-server/utils';
 import { BALATRO_LIMITS, BALATRO_RELAY_LIMITS } from '../../engine/net/limits';
 import type { BALATRO_C2S, BALATRO_S2C, LobbyKind, QueueMode } from '../../engine/net/events';
 
-export type BalatroHostState = z.infer<(typeof BALATRO_C2S)['balatro:p2p:state']>;
+type BalatroHostState = z.infer<(typeof BALATRO_C2S)['balatro:p2p:state']>;
 export type BalatroLobbyListing = z.infer<(typeof BALATRO_S2C)['balatro:spectate:lobbies']>['lobbies'][number];
-export type BalatroRole = 'player' | 'spectator';
 
 export interface BalatroRoomMeta {
   kind: LobbyKind;

@@ -10,7 +10,7 @@
  */
 import { strFromU8, unzipSync } from 'fflate';
 
-export class ZipEntryTooLargeError extends Error {
+class ZipEntryTooLargeError extends Error {
   constructor(public readonly entry: string) {
     super(`Zip entry "${entry}" exceeds the allowed size`);
     this.name = 'ZipEntryTooLargeError';

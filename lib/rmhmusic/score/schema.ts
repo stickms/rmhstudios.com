@@ -43,7 +43,7 @@ const restEvent = z.strictObject({
   tuplet: tuplet.optional(),
 });
 
-export const scoreEventSchema = z.discriminatedUnion('kind', [noteEvent, restEvent]);
+const scoreEventSchema = z.discriminatedUnion('kind', [noteEvent, restEvent]);
 
 export const scoreDocSchema = z.strictObject({
   v: z.literal(1),

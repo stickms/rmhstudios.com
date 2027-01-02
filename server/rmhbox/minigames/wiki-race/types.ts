@@ -30,7 +30,7 @@ export interface WRPlayerState {
 }
 
 /** Action log entry for the game log. */
-export interface ActionLogEntry {
+interface ActionLogEntry {
   seq: number;
   type: string;
   timestamp: number;

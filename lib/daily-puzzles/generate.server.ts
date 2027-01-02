@@ -22,7 +22,6 @@ import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
 import { db } from '@/lib/db.server';
 import { getPuzzleNumber } from './seed';
 import {
-    AI_PUZZLE_MODES,
     MAX_TOKENS,
     buildPrompt,
     fallbackPuzzle,
@@ -35,7 +34,7 @@ import {
 } from './generate-core';
 import { meteredAiFetch } from '../ai/metered-fetch.server';
 
-export { AI_PUZZLE_MODES, isAIPuzzleMode };
+export { isAIPuzzleMode };
 export type { DailyPuzzleMode };
 
 // maxRetries: 0 so there is no automatic retry loop — reliability comes from the

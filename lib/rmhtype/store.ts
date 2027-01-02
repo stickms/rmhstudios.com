@@ -22,7 +22,7 @@ import type {
 
 // ─── User Settings ───────────────────────────────────────────────
 
-export interface RmhTypeUserSettings {
+interface RmhTypeUserSettings {
   theme: 'dark' | 'light';
   showChat: boolean;
   soundEffects: boolean;

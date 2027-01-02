@@ -10,10 +10,15 @@ import { SERVICES } from '../../scripts/build-servers.mjs';
 
 const root = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
+/** The worker's source: its settings, its schedule and the process itself, with `export` off so a pin reads a plain `const`. */
+const worker = () =>
+  ['config', 'schedule', 'index']
+    .map((name) => read(`server/medschools-worker/${name}.ts`).replace(/^export /gm, ''))
+    .join('\n');
 
 describe('medschools-worker wiring', () => {
   it('the live and history runs each get the person secret, the profile flag and the field list once', () => {
-    const src = read('server/medschools-worker/index.ts');
+    const src = worker();
     for (const key of ['personProfileEnabled: PERSON_PROFILE_ENABLED', 'profileFields: await profileFieldsNow()']) {
       expect(src.split(key).length - 1, key).toBe(2);
     }
@@ -127,7 +132,7 @@ describe('medschools-worker wiring', () => {
   });
 
   it('index.ts schedules through pg-boss, not a private timer', () => {
-    const src = read('server/medschools-worker/index.ts');
+    const src = worker();
     expect(src).toContain('startScheduledConsumer');
     expect(src).toContain('medschools.cycletrack');
     expect(src).toContain('medschools.backfill');
@@ -137,7 +142,7 @@ describe('medschools-worker wiring', () => {
   });
 
   it('the enabled flag gates the hourly tick, the bootstrap and the cron backfill; only a manual run bypasses it (R12)', () => {
-    const src = read('server/medschools-worker/index.ts').replace(/\s+/g, ' ');
+    const src = worker().replace(/\s+/g, ' ');
     const backfill = src.slice(src.indexOf('const backfillTick'), src.indexOf('// ─── Startup bootstrap'));
     expect(backfill).toContain('runBackfill');
     expect(backfill).toContain('!CYCLETRACK_ENABLED && data.manual !== true ) return;');
@@ -147,7 +152,7 @@ describe('medschools-worker wiring', () => {
   });
 
   it('the hourly tick queues a due backfill itself, and bootstrap queues only the hourly run', () => {
-    const src = read('server/medschools-worker/index.ts').replace(/\s+/g, ' ');
+    const src = worker().replace(/\s+/g, ' ');
     const hourly = src.slice(src.indexOf('const cycletrackTick'), src.indexOf('const backfillTick'));
     expect(hourly).toContain('!stopping && !backfillInFlight');
     expect(hourly).toContain('await needsBackfill( medDb, )');
@@ -159,7 +164,7 @@ describe('medschools-worker wiring', () => {
     expect(main).not.toContain('backfillConsumer.runNow()');
   });
 
-  const flat = () => read('server/medschools-worker/index.ts').replace(/\s+/g, ' ');
+  const flat = () => worker().replace(/\s+/g, ' ');
   const slice = (src: string, from: string, to: string) =>
     src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
 
@@ -626,7 +631,7 @@ describe('medschools-worker wiring', () => {
   });
 
   it('every tick whose queue expires gets a guard max runtime equal to that expiry', () => {
-    const src = read('server/medschools-worker/index.ts');
+    const src = worker();
     const ticks: Array<[string, string]> = [
       ['sdn-live', 'SDN_LIVE_EXPIRY_S'],
       ['sdn-backfill', 'SDN_BACKFILL_EXPIRY_S'],

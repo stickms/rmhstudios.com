@@ -18,13 +18,13 @@ import type { BotAccount, BotExchange, FillRow, NewsRow, TraderRepo, TraderRow }
 import type { RunnerLog } from './runner.server';
 
 /** Posts a poster makes a day on average, and the least time between two. */
-export const POSTS_PER_DAY = 6;
-export const MIN_POST_GAP_MS = 90 * 60_000;
-export const POST_TICK_MS = 15 * 60_000;
+const POSTS_PER_DAY = 6;
+const MIN_POST_GAP_MS = 90 * 60_000;
+const POST_TICK_MS = 15 * 60_000;
 const NEWS_FRESH_MS = 2 * 3_600_000;
 const SHARED_KEEP = 50;
 
-export interface ShareStore {
+interface ShareStore {
   build(botId: string, ref: ShareRef): Promise<SnapshotOutcome>;
   underCap(botId: string): Promise<boolean>;
   /** Publish the post, with the frozen card when there is one. Returns the post id. */
@@ -104,7 +104,7 @@ export function cardBrief(s: TradeSnapshot): { brief: string; numbers: string[] 
 }
 
 /** The portfolio check-in brief: the account's own numbers. Pure. */
-export function portfolioBrief(a: BotAccount): { brief: string; numbers: string[] } {
+function portfolioBrief(a: BotAccount): { brief: string; numbers: string[] } {
   const equity = Number(a.equity);
   const pnl = (equity - 100_000).toFixed(2);
   const pct = `${(((equity - 100_000) / 100_000) * 100).toFixed(2)}%`;

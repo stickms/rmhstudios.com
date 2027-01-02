@@ -130,7 +130,7 @@ export function splitVars(s: Split): Record<string, string> {
 /* ── look: spacing and border size ───────────────────────────────────────────────────────────────────── */
 
 export const SPACE_PX = [0, 2, 4, 10] as const;
-export const BORDER_PX = [0, 1, 2, 4] as const;
+const BORDER_PX = [0, 1, 2, 4] as const;
 export const SPACE_LABELS = ['None', 'Tight', 'Normal', 'Roomy'] as const;
 export const BORDER_LABELS = ['None', 'Thin', 'Normal', 'Thick'] as const;
 

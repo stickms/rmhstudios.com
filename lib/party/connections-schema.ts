@@ -38,8 +38,6 @@ export const createGridSchema = z
     }
   });
 
-export type CreateGridInput = z.infer<typeof createGridSchema>;
-
 /**
  * What a save may carry: a draft can be half made (empty labels and cells), so the shape is checked and the content is
  * not. A publish runs `createGridSchema` over the same title and groups.

@@ -69,7 +69,7 @@ export interface FileInfo {
   exposure?: string;
 }
 
-export interface ReadResult {
+interface ReadResult {
   tags: Tags;
   info: FileInfo;
   /** Set when the content says what the name does not: an MP4 that holds only sound. */
@@ -139,6 +139,3 @@ export class MetadataError extends Error {
   }
 }
 
-export function emptyTags(): Tags {
-  return { fields: {}, pictures: [], custom: [] };
-}

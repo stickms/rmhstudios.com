@@ -45,7 +45,7 @@ const HALF_LIFE_DAYS = 7;
 const LOOKBACK_DAYS = 28;
 
 /** EW-mean net coins per day over the lookback window ending at `today`. */
-export function netRate(history: readonly DailyNet[], today: number): number {
+function netRate(history: readonly DailyNet[], today: number): number {
   const byDay = new Map(history.map((h) => [h.day, h.net]));
   const decay = Math.pow(0.5, 1 / HALF_LIFE_DAYS);
   let num = 0;

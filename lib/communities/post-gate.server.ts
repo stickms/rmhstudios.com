@@ -16,7 +16,7 @@ import { derivePostKind } from '@/lib/communities/automod';
 import { challengeEntryError } from '@/lib/communities/challenge.server';
 
 /** The JSON body a refusal carries; the site and the API both send it as is (the API wraps it in its envelope). */
-export interface CommunityPostRefusal {
+interface CommunityPostRefusal {
   status: 400 | 403 | 404 | 409 | 422;
   code: string | null;
   body: {

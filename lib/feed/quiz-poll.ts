@@ -7,7 +7,7 @@
  * and every path in `QUIZ_READ_PATHS` calls it (or `restampQuizReveal`, its after-the-cache twin).
  */
 
-export const QUIZ_MIN_OPTIONS = 2;
+const QUIZ_MIN_OPTIONS = 2;
 export const QUIZ_MAX_OPTIONS = 4;
 export const QUIZ_EXPLANATION_MAX = 280;
 
@@ -86,10 +86,6 @@ interface QuizPollRow {
 /** Whether the viewer's own votes (the options' `votes`, read for the viewer only) include one on this poll. */
 export function viewerHasVoted(options: readonly { votes?: readonly unknown[] }[]): boolean {
   return options.some((o) => (o.votes?.length ?? 0) > 0);
-}
-
-export function isQuizPoll(poll: { correctOptionId?: string | null }): boolean {
-  return !!poll.correctOptionId;
 }
 
 /** The poll has ended: the author closed it, or its end has passed (`closedAt ?? closesAt`). */

@@ -27,7 +27,7 @@ import {
 } from './constants';
 import { buildArena, type ArenaLayout } from './arena';
 import { createRng } from './rng';
-import { GARMENT_KINDS, PATTERNS, type GarmentKind } from './patterns';
+import { GARMENT_KINDS, type GarmentKind } from './patterns';
 import { ClothWorld, REST_SPEED, type Garment, type Ray, type SpawnDesc } from './solver';
 import { UNTIMED_SCHEDULE_SEC } from './assist-profile';
 import { lerp } from '@/lib/core/math';
@@ -133,7 +133,7 @@ const MISS_SETTLE = 1.1;
 /** Seconds a resolved garment stays visible, flopping into place, before culling. */
 const CULL_DELAY = 0.9;
 
-export type MatchEventType = 'sorted' | 'wrong' | 'missed';
+type MatchEventType = 'sorted' | 'wrong' | 'missed';
 
 export interface MatchEvent {
   type: MatchEventType;
@@ -157,7 +157,7 @@ export interface MatchStats {
   missed: number;
 }
 
-export const EMPTY_STATS: MatchStats = {
+const EMPTY_STATS: MatchStats = {
   score: 0,
   combo: 0,
   bestCombo: 0,
@@ -413,10 +413,4 @@ export class LaundryMatch {
   endGrab(): void {
     this.world.endGrab();
   }
-}
-
-/** Peak particle count this match could reach — used for buffer preallocation. */
-export function peakParticles(): number {
-  const largest = Math.max(...GARMENT_KINDS.map((k) => PATTERNS[k].count));
-  return largest * MAX_LIVE_GARMENTS;
 }

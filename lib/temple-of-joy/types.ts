@@ -81,7 +81,7 @@ export type BlessingKind =
   | 'grace' // unlocks a share of your Grace as a multiplier
   | 'rite'; // everything else: manna speed, offline, minigames
 
-export interface BlessingUnlock {
+interface BlessingUnlock {
   /** Owning this many of a source. */
   source?: {
     id: SourceId;
@@ -291,7 +291,7 @@ export interface MannaState {
 
 // ─── Minigames ───────────────────────────────────────────────────────────────
 
-export type MinigameId = 'garden' | 'choir' | 'exchange' | 'hours';
+type MinigameId = 'garden' | 'choir' | 'exchange' | 'hours';
 
 /* ── Garden of Eden ── */
 

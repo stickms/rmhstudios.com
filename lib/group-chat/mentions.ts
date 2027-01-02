@@ -136,7 +136,7 @@ export interface PickerMember {
   image: string | null;
 }
 
-export const PICKER_LIMIT = 8;
+const PICKER_LIMIT = 8;
 
 /** Members with a handle matching `query`: handle prefix first, then handle or name containing it. The viewer is not offered. */
 export function rankMembers(

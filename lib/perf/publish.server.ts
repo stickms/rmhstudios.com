@@ -21,9 +21,9 @@ import { setGauge, snapshotProcess } from './process-metrics';
 /** Key prefix for per-process snapshots; the admin endpoint scans for it. */
 export const PERF_PROC_PREFIX = 'perf:proc:';
 /** How often a process publishes. */
-export const PERF_PUBLISH_INTERVAL_MS = 10_000;
+const PERF_PUBLISH_INTERVAL_MS = 10_000;
 /** Entry lifetime — three intervals, so one lost publish does not drop a process. */
-export const PERF_PUBLISH_TTL_MS = 30_000;
+const PERF_PUBLISH_TTL_MS = 30_000;
 
 const STARTED = Symbol.for('rmh.perf.publisher');
 

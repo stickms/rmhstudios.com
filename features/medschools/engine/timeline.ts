@@ -83,7 +83,7 @@ export function buildTimeline(apps: readonly TrackerApplicationDto[]): TimelineE
 }
 
 /** Where the member's wait sits against the invites tracked for the school. */
-export type SilencePosition = 'before-half' | 'before-most' | 'after-most' | 'beyond-range';
+type SilencePosition = 'before-half' | 'before-most' | 'after-most' | 'beyond-range';
 
 export type Silence =
   | { kind: 'silent'; weeks: number; halfWeek: number; mostWeek: number; lastWeek: number; position: SilencePosition }

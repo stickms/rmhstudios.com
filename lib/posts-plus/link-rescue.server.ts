@@ -36,7 +36,7 @@ const RECHECK_FAILING_MS = 3 * DAY_MS;
 const SEEN_THROTTLE_MS = 60 * 60_000;
 const PRUNE_AFTER_MS = 90 * DAY_MS;
 
-export function linkKey(canonicalUrl: string): string {
+function linkKey(canonicalUrl: string): string {
   return createHash('sha256').update(canonicalUrl).digest('hex');
 }
 
@@ -135,14 +135,14 @@ export async function getArchivedCard(rawUrl: string): Promise<ArchivedCard | nu
 
 /* -------------------------------- checking ------------------------------- */
 
-export interface CheckOutcome {
+interface CheckOutcome {
   verdict: LinkVerdict;
   status: number | null;
   blocked: boolean;
 }
 
 /** HEAD first (cheap); anything but a success is confirmed with a GET before it counts. */
-export async function probeLink(url: string): Promise<CheckOutcome> {
+async function probeLink(url: string): Promise<CheckOutcome> {
   const opts = {
     allowedProtocols: ['https:', 'http:'],
     timeoutMs: CHECK_TIMEOUT_MS,
@@ -174,7 +174,7 @@ export async function probeLink(url: string): Promise<CheckOutcome> {
   }
 }
 
-export async function lookupWayback(url: string): Promise<WaybackSnapshot | null> {
+async function lookupWayback(url: string): Promise<WaybackSnapshot | null> {
   try {
     const res = await safeFetch(WAYBACK_ENDPOINT + encodeURIComponent(url), {
       allowedHosts: ['archive.org'],
@@ -195,7 +195,7 @@ export async function lookupWayback(url: string): Promise<WaybackSnapshot | null
 type DueRow = { urlKey: string; url: string; failCount: number; status: string };
 
 /** Check one row and persist the result. */
-export async function checkOne(row: DueRow, now: Date): Promise<void> {
+async function checkOne(row: DueRow, now: Date): Promise<void> {
   const out = await probeLink(row.url);
 
   if (out.blocked) {
@@ -281,14 +281,14 @@ export async function checkOne(row: DueRow, now: Date): Promise<void> {
 const BATCH = 100;
 const CONCURRENCY = 5;
 
-export interface RescueRunResult {
+interface RescueRunResult {
   checked: number;
   archived: number;
   pruned: number;
 }
 
 /** One bounded pass: check the links that are due, then prune links nobody has seen in 90 days. */
-export async function runLinkRescue(now: Date = new Date()): Promise<RescueRunResult> {
+async function runLinkRescue(now: Date = new Date()): Promise<RescueRunResult> {
   const result: RescueRunResult = { checked: 0, archived: 0, pruned: 0 };
   const due = await db.linkCheck.findMany({
     where: { nextCheckAt: { lte: now }, status: { not: 'blocked' } },
@@ -331,9 +331,9 @@ export async function runLinkRescue(now: Date = new Date()): Promise<RescueRunRe
   return result;
 }
 
-export const LINK_RESCUE_QUEUE = 'links.dead-link-rescue';
+const LINK_RESCUE_QUEUE = 'links.dead-link-rescue';
 /** Daily at 05:40 UTC: each link is re-checked weekly, but a fixed weekly slot would starve a big backlog. */
-export const LINK_RESCUE_CRON = '40 5 * * *';
+const LINK_RESCUE_CRON = '40 5 * * *';
 
 export async function registerLinkRescueCron(boss: PgBoss): Promise<void> {
   await boss.createQueue(LINK_RESCUE_QUEUE);

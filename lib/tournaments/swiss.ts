@@ -43,10 +43,10 @@ export interface Standing {
   hadBye: boolean;
 }
 
-export const WIN = 1;
+const WIN = 1;
 /** Backtracking cap: a field with no valid pairing fails fast instead of hanging. */
 const STEP_BUDGET = 100_000;
-export const DRAW = 0.5;
+const DRAW = 0.5;
 
 export function standings(players: readonly string[], results: readonly SwissResult[]): Standing[] {
   const by = new Map<string, Standing>(

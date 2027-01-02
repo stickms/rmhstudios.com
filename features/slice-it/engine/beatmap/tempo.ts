@@ -262,7 +262,7 @@ export function syntheticBeats(durationSeconds: number, bpm: number, offset = 0)
  * whole track. Otherwise (a ritardando, a live recording) this returns `null` and
  * the tracked beats are used as they were.
  */
-export const GRID_FIT_TOLERANCE_S = 0.012;
+const GRID_FIT_TOLERANCE_S = 0.012;
 const MIN_BEATS_FOR_FIT = 16;
 
 export interface GridFit {

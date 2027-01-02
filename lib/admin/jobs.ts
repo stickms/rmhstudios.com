@@ -30,7 +30,7 @@ export interface JobSchedule {
 }
 
 /** One leased job kind's line in the jobs console (s09-13). */
-export type LeasedKind = 'bulk' | 'fanout' | 'sweep';
+type LeasedKind = 'bulk' | 'fanout' | 'sweep';
 
 export interface LeasedKindSummary {
   kind: LeasedKind;
@@ -193,7 +193,7 @@ export function parseIdList(csv: string): string[] | null {
 }
 
 /** Which jobs each action may touch, by state (the retry and cancel rules are pg-boss's own). */
-export const ACTIONS_BY_STATE: Record<JobAction, readonly string[]> = {
+const ACTIONS_BY_STATE: Record<JobAction, readonly string[]> = {
   retry: ['failed'],
   cancel: ['created', 'retry', 'active'],
   delete: ['failed', 'cancelled'],

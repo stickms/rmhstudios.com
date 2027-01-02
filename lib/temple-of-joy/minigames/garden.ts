@@ -381,8 +381,8 @@ export const SOIL_MAP: Record<SoilId, SoilDef> = Object.fromEntries(SOILS.map((s
 
 /* ── Bed geometry ────────────────────────────────────────────────────────── */
 
-export const GARDEN_COLS = 6;
-export const GARDEN_ROWS = 6;
+const GARDEN_COLS = 6;
+const GARDEN_ROWS = 6;
 export const GARDEN_SIZE = GARDEN_COLS * GARDEN_ROWS;
 
 /**
@@ -426,7 +426,7 @@ export function createGarden(): GardenState {
 }
 
 /** The eight plots touching `index`, wrapping nowhere. */
-export function neighboursOf(index: number): number[] {
+function neighboursOf(index: number): number[] {
   const row = Math.floor(index / GARDEN_COLS);
   const col = index % GARDEN_COLS;
   const out: number[] = [];
@@ -445,7 +445,7 @@ export function neighboursOf(index: number): number[] {
 /* ── Growth ──────────────────────────────────────────────────────────────── */
 
 /** The garden advances on a 5-second beat, not every frame. */
-export const GARDEN_BEAT_MS = 5_000;
+const GARDEN_BEAT_MS = 5_000;
 
 /**
  * Seconds a mature plant keeps its full value before it starts to go over.
@@ -455,7 +455,7 @@ export const GARDEN_BEAT_MS = 5_000;
  * which is a fine rule for a game you sit in front of and a terrible one for
  * a garden whose whole selling point is that it grows while the tab is shut.
  */
-export const WITHER_GRACE = 6 * 3600;
+const WITHER_GRACE = 6 * 3600;
 
 /**
  * How long past the grace period a plant takes to reach its floor, and how
@@ -463,8 +463,8 @@ export const WITHER_GRACE = 6 * 3600;
  * absence can do is halve one harvest, and the plant's standing effect keeps
  * working the whole time.
  */
-export const WITHER_SPAN = 24 * 3600;
-export const WITHER_FLOOR = 0.5;
+const WITHER_SPAN = 24 * 3600;
+const WITHER_FLOOR = 0.5;
 
 /** How fresh a plant's harvest is, 1 down to {@link WITHER_FLOOR}. */
 export function freshness(plot: Plot, soil: SoilId): number {
@@ -631,7 +631,7 @@ export interface GardenEffects {
   sinnerYield: number;
 }
 
-export const NO_GARDEN_EFFECTS: GardenEffects = {
+const NO_GARDEN_EFFECTS: GardenEffects = {
   jpsMultiplier: 1,
   touchMultiplier: 1,
   haloFrequency: 1,

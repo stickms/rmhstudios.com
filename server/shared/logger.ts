@@ -34,7 +34,7 @@ const SEVERITY: Record<LogLevel | 'silent', number> = {
   silent: 100,
 };
 
-export interface LogEntry {
+interface LogEntry {
   event: string;
   [key: string]: unknown;
 }

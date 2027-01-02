@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { isValidContentWarning, MAX_CONTENT_WARNING_LENGTH } from '@/lib/feed/content-warning';
 
 /** One reason: plain text, 1-80 characters, no line breaks. Over-long, blank or multi-line input is refused. */
-export const contentWarningReasonSchema = z
+const contentWarningReasonSchema = z
   .string()
   .max(MAX_CONTENT_WARNING_LENGTH * 4)
   .refine(isValidContentWarning, {

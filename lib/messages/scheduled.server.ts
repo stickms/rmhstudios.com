@@ -66,7 +66,7 @@ export function toScheduledRow(r: Row): ScheduledMessageRow {
 }
 
 /** Where a member may send: a DM (with whom) or a group. `null` when the chat is not theirs. */
-export type ChatTarget =
+type ChatTarget =
   | {
       kind: 'dm';
       otherId: string;
@@ -75,7 +75,7 @@ export type ChatTarget =
       kind: 'group';
     };
 
-export async function resolveChatTarget(userId: string, chatId: string): Promise<ChatTarget | null> {
+async function resolveChatTarget(userId: string, chatId: string): Promise<ChatTarget | null> {
   const dm = await findDm(chatId);
   if (dm) {
     if (dm.participantOneId !== userId && dm.participantTwoId !== userId) return null;
@@ -332,7 +332,7 @@ export async function cancelScheduledMessage(
 }
 
 /** The reason code recorded for a send function's failure. */
-export function failCodeFor(code: SendFailCode): ScheduledFailCode {
+function failCodeFor(code: SendFailCode): ScheduledFailCode {
   switch (code) {
     case 'restricted':
       return 'restricted';
@@ -355,7 +355,7 @@ export function failCodeFor(code: SendFailCode): ScheduledFailCode {
   }
 }
 
-export type DeliveryOutcome =
+type DeliveryOutcome =
   | {
       delivered: true;
       message: SentMessage;

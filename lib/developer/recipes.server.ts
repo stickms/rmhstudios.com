@@ -24,9 +24,9 @@ import {
 } from '@/lib/developer/recipes';
 import { lowestCosmeticPrice } from '@/lib/listings/listings.server';
 
-export const RECIPE_POLL_QUEUE = 'devplatform.recipes-poll';
-export const RECIPE_POLL_CRON = '*/2 * * * *';
-export const RECIPE_EVENT_QUEUE = 'devplatform.recipe-event';
+const RECIPE_POLL_QUEUE = 'devplatform.recipes-poll';
+const RECIPE_POLL_CRON = '*/2 * * * *';
+const RECIPE_EVENT_QUEUE = 'devplatform.recipe-event';
 
 const MIN_GAP_MS = 60_000;
 const HOURLY_CAP = 20;
@@ -201,7 +201,7 @@ async function fire(r: RecipeRow, message: string): Promise<void> {
 }
 
 /** Polled triggers (new follower, market price). Bounded: 200 recipes per run. */
-export async function runPolledRecipes(): Promise<number> {
+async function runPolledRecipes(): Promise<number> {
   const recipes = await db.devRecipe.findMany({
     where: { enabled: true, trigger: { in: ['new_follower', 'price_below'] } },
     orderBy: { lastCheckedAt: 'asc' },

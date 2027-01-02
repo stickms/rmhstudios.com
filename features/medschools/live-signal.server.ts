@@ -12,7 +12,7 @@
  */
 import { createBus, type RealtimeBus } from '@/lib/realtime-bus.server';
 
-export const LIVE_SIGNAL_NAMESPACE = 'medschools';
+const LIVE_SIGNAL_NAMESPACE = 'medschools';
 export const LIVE_SIGNAL_KEY = 'live';
 
 export interface LiveSignal {
@@ -29,7 +29,7 @@ export const LIVE_SIGNAL_COALESCE_MS = 5_000;
  * signal: a months-long history walk would otherwise make every open tab refetch every few seconds for hours. A
  * day-only report is stored at 00:00 UTC, which a week's window keeps; the 60 s polling covers anything else.
  */
-export const LIVE_SIGNAL_RECENT_MS = 7 * 86_400_000;
+const LIVE_SIGNAL_RECENT_MS = 7 * 86_400_000;
 
 export interface LiveSignalPublisher {
   /** Call after a commit that created events; `newest` is the latest `occurredAt` among them (null: none created). */
@@ -86,7 +86,7 @@ export function createLiveSignalPublisher(
 let bus: RealtimeBus<LiveSignal> | null = null;
 
 /** The bus, created on first use (importing this module opens no connection). */
-export function liveSignalBus(): RealtimeBus<LiveSignal> {
+function liveSignalBus(): RealtimeBus<LiveSignal> {
   bus ??= createBus<LiveSignal>(LIVE_SIGNAL_NAMESPACE);
   return bus;
 }

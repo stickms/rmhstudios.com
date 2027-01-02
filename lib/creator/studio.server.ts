@@ -20,7 +20,7 @@ const MONTHS = 6;
 // than importing that module's private constant.
 const SALES_ENTITY_TYPES = ['storefront', 'rmhark', 'build'];
 
-export interface MonthlyEarnings {
+interface MonthlyEarnings {
   /** `YYYY-MM` (UTC). */
   month: string;
   tips: number;
@@ -29,7 +29,7 @@ export interface MonthlyEarnings {
   total: number;
 }
 
-export interface RecentTip {
+interface RecentTip {
   id: string;
   amount: number;
   note: string | null;

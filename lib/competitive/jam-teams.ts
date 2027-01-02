@@ -7,7 +7,7 @@ import { JAM_CATEGORIES, type Averages, type JamCategory } from './jam';
 /** The submitter invites at most this many teammates (invited and accepted together): a team of four. */
 export const MAX_TEAMMATES = 3;
 
-export type TeamStatus = 'invited' | 'accepted';
+type TeamStatus = 'invited' | 'accepted';
 
 /** What the viewer is to an entry: its submitter, an accepted teammate, an invited (unaccepted) member, or nothing. */
 export type ViewerTeamState = 'owner' | 'teammate' | 'invited' | null;

@@ -98,7 +98,7 @@ function big(value: string | null | undefined): bigint | null | undefined {
   return value === null ? null : BigInt(value);
 }
 
-export function toOfferDto(row: OfferRow): OfferDto {
+function toOfferDto(row: OfferRow): OfferDto {
   const job = row.application.job;
   return {
     id: row.id,

@@ -1,10 +1,10 @@
 // Not from `../world`: its systems walk by these rules, so its index would be a cycle.
 import { citySolidAt } from '../world/city-cells';
 import { SOLID_BUILDINGS } from '../world/helpers';
-import { LEVEL_HEIGHT, type World } from '../world/types';
+import { type World } from '../world/types';
 
 /** Body radius in tiles (a person is ~0.5 m wide against a ~4 m tile). */
-export const AVATAR_RADIUS = 0.12;
+const AVATAR_RADIUS = 0.12;
 /** The most block levels a person hops up in one move, as in a voxel world. */
 export const MAX_STEP_UP = 1;
 /** The most block levels a person will drop down (a fall); further than this is a cliff. */
@@ -46,5 +46,3 @@ export function canStand(world: World, x: number, z: number, fromX: number, from
   }
   return true;
 }
-
-export { LEVEL_HEIGHT };

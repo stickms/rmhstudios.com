@@ -61,9 +61,6 @@ export interface Campus {
   heatExportGwh: number;
 }
 
-/** Units in a capacity meter. A rack is 42U; this is a rack seen from across the hall. */
-export const METER_UNITS = 24;
-
 export const CAMPUSES: Campus[] = [
   {
     id: 'ash-01',
@@ -229,9 +226,6 @@ export const CAMPUSES: Campus[] = [
   },
 ];
 
-/** The flagship, and the hall the front page draws. */
-export const ANCHOR = CAMPUSES[0];
-
 /** Contracted megawatts across the estate. */
 export const TOTAL_MW = CAMPUSES.reduce((n, c) => n + c.megawatts, 0);
 /** Independently powered and cooled halls across the estate. */
@@ -268,9 +262,4 @@ export const PUE_TARGET = 1.2;
 /** A campus by its slug, or `undefined`. */
 export function campusById(id: string): Campus | undefined {
   return CAMPUSES.find((c) => c.id === id);
-}
-
-/** Lit units in a meter, for a 0…1 ratio. */
-export function meterUnits(ratio: number, units = METER_UNITS): number {
-  return Math.round(Math.max(0, Math.min(1, ratio)) * units);
 }

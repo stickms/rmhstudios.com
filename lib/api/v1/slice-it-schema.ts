@@ -4,8 +4,8 @@
  */
 import { z } from 'zod';
 
-export const RUNS_PAGE_MAX = 50;
-export const RUNS_PAGE_DEFAULT = 25;
+const RUNS_PAGE_MAX = 50;
+const RUNS_PAGE_DEFAULT = 25;
 const ID_MAX = 64;
 const CURSOR_MAX = 100;
 

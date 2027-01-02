@@ -7,7 +7,7 @@
  * for two 5,000-line files.
  */
 
-export type DiffOp = 'equal' | 'insert' | 'delete';
+type DiffOp = 'equal' | 'insert' | 'delete';
 
 export interface DiffLine {
   op: DiffOp;

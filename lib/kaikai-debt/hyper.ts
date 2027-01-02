@@ -51,7 +51,7 @@ export interface Vec4 {
   w: number;
 }
 
-export interface Vec3 {
+interface Vec3 {
   x: number;
   y: number;
   z: number;
@@ -129,7 +129,7 @@ const PLANE_AXES: Record<RotationPlane, [keyof Vec4, keyof Vec4]> = {
  * Mutates nothing; the loop copies into a scratch object so a caller can rotate
  * thousands of points a frame without allocating.
  */
-export function rotate4(point: Vec4, rotation: Rotation4, out?: Vec4): Vec4 {
+function rotate4(point: Vec4, rotation: Rotation4, out?: Vec4): Vec4 {
   const result = out ?? {
     x: 0,
     y: 0,
@@ -190,14 +190,14 @@ export function advanceRotation(rotation: Rotation4, ratesPerSecond: Partial<Rot
  * cloud collapsing to a dot. Below ~1.6 points can reach the eye plane and the
  * projection blows up, which is why the divisor is clamped.
  */
-export const W_DISTANCE = 2.6;
+const W_DISTANCE = 2.6;
 
 /**
  * How far the 3D camera sits along z, in the same normalised units. Slightly
  * further out than the 4D eye so the two foreshortenings are distinguishable —
  * if they matched, a `zw` rotation would look like nothing was happening.
  */
-export const Z_DISTANCE = 3.4;
+const Z_DISTANCE = 3.4;
 
 /**
  * R⁴ → R³ by perspective divide on `w`.
@@ -207,7 +207,7 @@ export const Z_DISTANCE = 3.4;
  * show, and the reason a tesseract renders as a cube inside a cube: the inner
  * cube is not smaller, it is *further away along w*.
  */
-export function project4to3(
+function project4to3(
   point: Vec4,
   distance = W_DISTANCE,
 ): Vec3 & {
@@ -226,7 +226,7 @@ export function project4to3(
 }
 
 /** R³ → screen, by the same perspective divide on `z`. */
-export function project3to2(
+function project3to2(
   point: Vec3,
   distance = Z_DISTANCE,
   radius = 1,
@@ -393,7 +393,7 @@ export function toVec4(
  * log-spaced. A degenerate domain (every value identical) maps to the centre
  * rather than dividing by zero.
  */
-export function normalise(value: number, min: number, max: number, log = false): number {
+function normalise(value: number, min: number, max: number, log = false): number {
   // The degenerate check comes FIRST, before the log branch's floors get a
   // chance to invent a range that is not there: `max(10, max)` would turn a
   // one-valued dimension into a real interval and pin every point to its

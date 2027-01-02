@@ -1818,7 +1818,7 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
  * The decisions a plain-column model can carry: the relation registry's, without `todo` (this registry has none) or
  * `owner`, and `not-member`: the column holds something other than a site member's id.
  */
-export type PlainErasureDecision = Exclude<ErasureDecision, 'todo' | 'owner'> | 'not-member';
+type PlainErasureDecision = Exclude<ErasureDecision, 'todo' | 'owner'> | 'not-member';
 
 export interface PlainMemberEntry extends Omit<ErasureEntry, 'decision'> {
   decision: PlainErasureDecision;

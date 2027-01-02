@@ -99,9 +99,9 @@ function summary(u: RecipientRow) {
 export const EMAIL_CAMPAIGN_QUEUE = 'email.campaign';
 
 /** A send with no finished batch for this long can be resumed. */
-export const RESUME_AFTER_MS = 5 * 60_000;
+const RESUME_AFTER_MS = 5 * 60_000;
 /** A second send of the same message within this window is treated as a double submit. */
-export const DOUBLE_SUBMIT_MS = 10 * 60_000;
+const DOUBLE_SUBMIT_MS = 10 * 60_000;
 /** Pause between batches, under Resend's default of two requests a second. */
 const BATCH_GAP_MS = 600;
 const SETTINGS_URL = `${SITE_URL}/settings/notifications`;
@@ -152,7 +152,7 @@ async function whereFor(audience: Audience) {
 }
 
 /** The hash a message is deduplicated by: same type, subject and body = same message. */
-export function campaignContentHash(
+function campaignContentHash(
   category: CampaignCategory,
   subject: string,
   body: string,
@@ -737,7 +737,7 @@ async function claimForBatch(
   });
 }
 
-export async function runCampaign(campaignId: string): Promise<void> {
+async function runCampaign(campaignId: string): Promise<void> {
   const campaign = await db.emailCampaign.findUnique({
     where: {
       id: campaignId,

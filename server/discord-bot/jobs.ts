@@ -75,11 +75,6 @@ export function discordBotCrons(env: Record<string, string | undefined> = proces
 
 let bot: DiscordBot | null = null;
 
-/** The running bot (null until registered, and when no token is set). */
-export function runningDiscordBot(): DiscordBot | null {
-  return bot;
-}
-
 /**
  * The heartbeat job body: resolves while the gateway is READY, throws otherwise, so pg-boss records the
  * minute as `completed` or `failed` and the status service can tell a live gateway from a dead one.

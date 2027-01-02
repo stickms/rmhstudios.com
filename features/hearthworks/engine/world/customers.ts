@@ -14,8 +14,8 @@ import { tileDistance } from './helpers';
 import { draw } from './rng';
 import type { Building, Npc, World, WorldEvent } from './types';
 
-export const CUSTOMER_EVERY_TICKS = 200;
-export const CUSTOMER_PATIENCE_TICKS = 1200;
+const CUSTOMER_EVERY_TICKS = 200;
+const CUSTOMER_PATIENCE_TICKS = 1200;
 /** A gate is at least this many tiles from the stall, so a customer visibly walks in. */
 export const MIN_GATE_DISTANCE = 8;
 /** Residents live nearby, so they only need to be this far from the stall to be seen walking over. */
@@ -100,7 +100,7 @@ function pickHomeGate(
 }
 
 /** More residents, more footfall: a bigger town keeps more customers about, and sends them more often. */
-export function customerRhythm(w: World): {
+function customerRhythm(w: World): {
   every: number;
   bonus: number;
 } {

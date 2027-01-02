@@ -21,7 +21,7 @@ export type MathNode =
   | { t: 'msup'; b: MathNode; e: MathNode }
   | { t: 'msqrt'; c: MathNode };
 
-export const TYPESET_MAX_LENGTH = 200;
+const TYPESET_MAX_LENGTH = 200;
 
 const FUNCTIONS = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log', 'sqrt', 'abs']);
 const INVERSE: Record<string, string> = { asin: 'sin', acos: 'cos', atan: 'tan' };

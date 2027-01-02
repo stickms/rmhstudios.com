@@ -1,7 +1,7 @@
 import { db } from '@/lib/db.server';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
 
-export type ShopListItem = (typeof SHOP_ITEMS)[number] & { owned: boolean; equipped: boolean };
+type ShopListItem = (typeof SHOP_ITEMS)[number] & { owned: boolean; equipped: boolean };
 
 export interface ShopData {
   coins: number;

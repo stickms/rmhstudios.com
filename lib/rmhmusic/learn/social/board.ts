@@ -20,7 +20,7 @@ import { DATE_GRACE_MS } from '../sprint/record';
 export const BOARD_TOP = 50;
 
 /** Rows shown above and below the viewer in "around you". */
-export const AROUND = 2;
+const AROUND = 2;
 
 /** The most rows one date's board holds in memory (the query's bound). */
 export const BOARD_MAX_ROWS = 10_000;

@@ -87,9 +87,6 @@ function clean(prefs: Prefs | null | undefined): Clean {
   return { programs, show: shown.length ? shown : null };
 }
 
-/** The resolved program preference of a stored `Prefs` (all four when it has none). Used by the pages and the rail. */
-export const prefProgramsOf = (prefs: Prefs | null | undefined): ProgramKey[] => clean(prefs).programs;
-
 export function applyPrefs(
   kind: ViewKind,
   search: PrefsSearch,
@@ -168,7 +165,7 @@ export interface ViewPatch {
 }
 
 /** The search keys a preference can fill; every other key (q, state, tab, type, cycle, school, list) is the page's own. */
-export const PREF_KEYS = ['programs', 'program', 'show'] as const;
+const PREF_KEYS = ['programs', 'program', 'show'] as const;
 
 /**
  * The next URL search after the viewer changes `patch`. Only the preference keys the patch names are rewritten, through

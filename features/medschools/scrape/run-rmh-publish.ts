@@ -19,7 +19,7 @@ import type { Db } from '@/lib/db';
 import type { Logger, MedDb } from './types';
 import { brief, closeStaleRuns, lastRealRunWithin } from './run-support';
 
-export const RMH_PUBLISH_JOB = 'rmh-publish';
+const RMH_PUBLISH_JOB = 'rmh-publish';
 /** 00:05 UTC every day. */
 export const RMH_PUBLISH_CRON = '5 0 * * *';
 /** A non-manual run inside this window of an OK run is skipped; the cron is daily, so this only absorbs restarts. */

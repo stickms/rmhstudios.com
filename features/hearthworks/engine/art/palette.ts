@@ -21,7 +21,6 @@ export const PALETTE = {
 } as const;
 
 export type PaletteKey = keyof typeof PALETTE;
-export const PALETTE_KEYS = Object.keys(PALETTE) as PaletteKey[];
 export const isPaletteKey = (v: unknown): v is PaletteKey => typeof v === 'string' && Object.hasOwn(PALETTE, v);
 
 /** The warm accents may colour small details only (see checkStyle). */

@@ -49,7 +49,7 @@ type ReviewReason = 'ambiguous_us_location' | 'ambiguous_early_career' | 'low_co
 
 const INTERN_PROGRAM_TYPES = new Set<ProgramType>(['internship', 'summer_analyst', 'summer_associate', 'mba']);
 
-export interface JobAssessmentFields {
+interface JobAssessmentFields {
   title: string;
   normalizedTitle: string;
   programType: ProgramType;

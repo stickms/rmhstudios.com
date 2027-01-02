@@ -30,8 +30,8 @@ export type ChallengeDb = Pick<
 >;
 
 /** The entity type of the inbox rows these write; its label is in `components/feed/notification-labels.ts`. */
-export const CHALLENGE_ENTITY = 'type-challenge';
-export const CHALLENGES_LINK = '/rmhtype/challenges';
+const CHALLENGE_ENTITY = 'type-challenge';
+const CHALLENGES_LINK = '/rmhtype/challenges';
 
 export type Refusal = { ok: false; status: 403 | 404 | 409 | 410; error: string; code: ErrorCode };
 const refuse = (status: Refusal['status'], code: ErrorCode): Refusal => ({ ok: false, status, ...refusalBody(code) });
@@ -240,7 +240,7 @@ export function receivedNotice(input: {
 }
 
 /** The two result notices, one for each side, each worded from that member's side. */
-export function resultNotices(s: Settlement, names: { challenger: string; opponent: string }): ChallengeNotice[] {
+function resultNotices(s: Settlement, names: { challenger: string; opponent: string }): ChallengeNotice[] {
   const passage = passageTitle(s.passageId);
   const side = (role: 'challenger' | 'opponent'): ChallengeNotice => {
     const userId = role === 'challenger' ? s.challengerId : s.opponentId;

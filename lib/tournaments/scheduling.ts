@@ -25,7 +25,7 @@ export const REMIND_BEFORE_MINUTES = 60;
 /** The deadline notice goes this long before `deadlineAt`. */
 export const DEADLINE_NOTICE_HOURS = 12;
 /** A proposal can name a time at most this far ahead (a year), whatever the deadline. */
-export const MAX_PROPOSAL_AHEAD_MS = 366 * 24 * HOUR_MS;
+const MAX_PROPOSAL_AHEAD_MS = 366 * 24 * HOUR_MS;
 
 /** `readyAt + hours`, or null when the tournament has no deadline. */
 export function deadlineFor(readyAt: Date, hours: number | null | undefined): Date | null {

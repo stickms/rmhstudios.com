@@ -5,7 +5,7 @@ export type FeedItemType =
   'rmhark' | 'game_announcement' | 'app_announcement' | 'news' | 'blog' | 'research' | 'election_announcement';
 
 /** The live-results payload of an `election_announcement` card (see lib/elections/feed.ts). */
-export interface FeedElection {
+interface FeedElection {
   /** Election Day, YYYY-MM-DD. */
   date: string;
   phase: 'upcoming' | 'election-day' | 'counting' | 'archive';
@@ -24,7 +24,7 @@ export interface FeedElection {
   }[];
 }
 
-export interface UserCosmetics {
+interface UserCosmetics {
   nameColor?: {
     color?: string;
     gradient?: string;
@@ -68,7 +68,7 @@ export interface FeedItemUser {
   cosmetics?: UserCosmetics;
 }
 
-export interface FeedPollOption {
+interface FeedPollOption {
   id: string;
   text: string;
   voteCount: number;

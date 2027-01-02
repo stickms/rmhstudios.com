@@ -9,7 +9,7 @@ import { snapshotForDate } from '@/lib/elections/markets.server';
 // an admin. Every resolver must FAIL CLOSED to null on any error/missing data so
 // a bug can never mis-pay a market.
 
-export type ResolverOutcome = 'YES' | 'NO' | null;
+type ResolverOutcome = 'YES' | 'NO' | null;
 
 export interface MarketResolver {
   key: string;
@@ -84,4 +84,3 @@ export function getResolver(key: string): MarketResolver | undefined {
   return RESOLVERS[key];
 }
 
-export const RESOLVER_KEYS = Object.keys(RESOLVERS);

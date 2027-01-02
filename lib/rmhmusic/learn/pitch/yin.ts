@@ -42,7 +42,7 @@ export interface DetectPitchOptions {
 }
 
 /** Frames quieter than this RMS are silence (the default `minRms`); exported for the mic's early out. */
-export const DEFAULT_MIN_RMS = 0.01;
+const DEFAULT_MIN_RMS = 0.01;
 
 /** The decimated rate stays at or above this (and at least 7× `maxFreq`). */
 const MIN_DECIMATED_RATE = 10_000;

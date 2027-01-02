@@ -9,11 +9,11 @@ import type { DriveName, FlyMeta, FrameMsg, ReadoutKey } from './protocol';
 import { RASTER_ROWS, READOUTS } from './protocol';
 
 /** Smoothing of the readout rates, ms of brain time. */
-export const RATE_TAU_MS = 100;
+const RATE_TAU_MS = 100;
 const MAX_DOTS = 3000;
 const MAX_RASTER = 20000;
 
-export function readoutNeurons(meta: FlyMeta): number[][] {
+function readoutNeurons(meta: FlyMeta): number[][] {
   const n = meta.named;
   const side = (s: { left: number[]; right: number[] }, k: ReadoutKey) => (k.endsWith('L') ? s.left : s.right);
   return READOUTS.map((k) => {
@@ -23,7 +23,7 @@ export function readoutNeurons(meta: FlyMeta): number[][] {
   });
 }
 
-export function driveNeurons(meta: FlyMeta, name: DriveName): number[] {
+function driveNeurons(meta: FlyMeta, name: DriveName): number[] {
   const n = meta.named;
   switch (name) {
     case 'sugar':

@@ -18,9 +18,9 @@
 import { z } from 'zod';
 
 export const AUTOMOD_MAX_RULES = 25;
-export const AUTOMOD_ACTIONS = ['flag', 'hold', 'remove'] as const;
+const AUTOMOD_ACTIONS = ['flag', 'hold', 'remove'] as const;
 export type AutomodAction = (typeof AUTOMOD_ACTIONS)[number];
-export const AUTOMOD_APPLIES_TO = ['posts', 'comments', 'both'] as const;
+const AUTOMOD_APPLIES_TO = ['posts', 'comments', 'both'] as const;
 export type AutomodAppliesTo = (typeof AUTOMOD_APPLIES_TO)[number];
 export const AUTOMOD_POST_KINDS = ['text', 'image', 'gif', 'poll', 'link', 'quote'] as const;
 export type AutomodPostKind = (typeof AUTOMOD_POST_KINDS)[number];
@@ -116,7 +116,7 @@ export function extractLinkHosts(text: string): string[] {
   return hosts;
 }
 
-export function hasLink(text: string): boolean {
+function hasLink(text: string): boolean {
   return extractLinkHosts(text).length > 0;
 }
 

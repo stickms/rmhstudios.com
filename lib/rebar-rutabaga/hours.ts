@@ -12,7 +12,7 @@ export const DOORS_MIN = [17 * 60 + 15, 20 * 60 + 30] as const;
 /** Seatings start 15 minutes after the doors. */
 export const SEATING_START_MIN = [17 * 60 + 30, 20 * 60 + 45] as const;
 /** A seating's length at the table, minutes. */
-export const SEATING_LENGTH_MIN = 170;
+const SEATING_LENGTH_MIN = 170;
 /** Service days: Wednesday to Saturday (0 is Sunday). */
 export const SERVICE_DOW: readonly number[] = [3, 4, 5, 6];
 
@@ -60,7 +60,7 @@ export function addDays(a: Ymd, days: number): Ymd {
   return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
 }
 
-export const dayOfWeek = (a: Ymd): number => new Date(utcDay(a)).getUTCDay();
+const dayOfWeek = (a: Ymd): number => new Date(utcDay(a)).getUTCDay();
 
 /** Midsummer Eve: the Friday from 19 to 25 June. */
 export function midsummerEve(year: number): Ymd {

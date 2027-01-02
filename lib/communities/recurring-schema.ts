@@ -64,4 +64,3 @@ export const updateRecurringBody = z.union([
 ]);
 
 export type CreateRecurringBody = z.infer<typeof createRecurringBody>;
-export type UpdateRecurringBody = z.infer<typeof updateRecurringBody>;

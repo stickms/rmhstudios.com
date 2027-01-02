@@ -54,9 +54,9 @@ import {
 export const MAX_ROUTES = 300;
 export const MAX_OPS = 300;
 export const MAX_COUNTERS = 200;
-export const MAX_CACHE_NAMESPACES = 100;
-export const MAX_GAUGES = 100;
-export const MAX_TIMINGS = 60;
+const MAX_CACHE_NAMESPACES = 100;
+const MAX_GAUGES = 100;
+const MAX_TIMINGS = 60;
 export const RING_SIZE = 50;
 export const SERIES_MINUTES = 60;
 const ERROR_MESSAGE_MAX = 300;
@@ -202,7 +202,7 @@ export interface CgroupSnapshot extends CgroupReading {
   cpuCoresUsedLastMinute: number | null;
 }
 
-export interface RequestTotals {
+interface RequestTotals {
   count: number;
   s2xx: number;
   s3xx: number;

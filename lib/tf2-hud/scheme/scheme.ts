@@ -33,7 +33,7 @@ export interface FontDef {
   yres?: [number, number];
 }
 
-export interface BorderLayer {
+interface BorderLayer {
   color: string;
   offset: [number, number];
 }
@@ -59,7 +59,7 @@ export interface BorderDef {
   };
 }
 
-export interface CustomFontFile {
+interface CustomFontFile {
   file: string;
   /** Family name the scheme refers to this file by. */
   name?: string;

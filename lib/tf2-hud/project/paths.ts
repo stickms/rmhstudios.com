@@ -7,7 +7,7 @@
 /** Top-level folders a HUD may contain, in the order the tree shows them. */
 export const HUD_ROOT_FOLDERS = ['resource', 'scripts', 'materials', 'sound'] as const;
 
-export const TEXT_EXTENSIONS = new Set(['res', 'txt', 'vdf', 'vmt', 'menu', 'cfg', 'layout', 'md']);
+const TEXT_EXTENSIONS = new Set(['res', 'txt', 'vdf', 'vmt', 'menu', 'cfg', 'layout', 'md']);
 
 export const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'tga', 'vtf']);
 export const FONT_EXTENSIONS = new Set(['ttf', 'otf']);
@@ -35,7 +35,7 @@ export const ALLOWED_HUD_EXTENSIONS = new Set([
   'ogg',
 ]);
 
-export const MAX_PATH_LENGTH = 240;
+const MAX_PATH_LENGTH = 240;
 
 const MB = 1024 * 1024;
 

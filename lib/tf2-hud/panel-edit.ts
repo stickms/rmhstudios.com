@@ -19,7 +19,7 @@ import { useEditor } from './store';
 type Target = Pick<PanelNode, 'id' | 'file' | 'keyPath'>;
 
 /** The key actually written for `base`: its `_minmode` copy when previewing minmode and the panel has one. */
-export function writeKey(base: string, has: (key: string) => boolean, minmode: boolean): string {
+function writeKey(base: string, has: (key: string) => boolean, minmode: boolean): string {
   return minmode && has(`${base}_minmode`) ? `${base}_minmode` : base;
 }
 

@@ -47,8 +47,6 @@ export const folderUpdateSchema = z.object({
   sortOrder: z.number().int().min(0).max(1000).optional(),
 });
 
-export type SaveEntityInput = z.infer<typeof saveEntitySchema>;
-
 /** A saved item resolved to its display shape for the hub grid. */
 export interface HydratedSave {
   id: string;

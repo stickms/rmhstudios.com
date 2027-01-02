@@ -66,7 +66,7 @@ export function createFighter(opts: {
 }
 
 /** Clamp a position to stay inside the circular arena. */
-export function clampToArena(
+function clampToArena(
   x: number,
   z: number,
 ): {

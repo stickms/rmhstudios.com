@@ -6,7 +6,7 @@ import type { EndView, PublicQuestion, QuizPhase, RevealView, Standing } from '.
 
 // ─── Timer Settings ─────────────────────────────────────────────
 
-export interface TimerSettings {
+interface TimerSettings {
   workDurationMs: number;
   shortBreakMs: number;
   longBreakMs: number;
@@ -14,15 +14,6 @@ export interface TimerSettings {
   autoStartBreaks: boolean;
   autoStartWork: boolean;
 }
-
-export const DEFAULT_TIMER_SETTINGS: TimerSettings = {
-  workDurationMs: 25 * 60 * 1000,
-  shortBreakMs: 5 * 60 * 1000,
-  longBreakMs: 15 * 60 * 1000,
-  sessionsBeforeLongBreak: 4,
-  autoStartBreaks: true,
-  autoStartWork: false,
-};
 
 // ─── Timer State ────────────────────────────────────────────────
 
@@ -39,7 +30,7 @@ export interface TimerState {
 
 // ─── Room State ─────────────────────────────────────────────────
 
-export type MemberStatus = 'studying' | 'break' | 'idle' | 'away';
+type MemberStatus = 'studying' | 'break' | 'idle' | 'away';
 
 export interface RoomMember {
   userId: string;
@@ -68,7 +59,7 @@ export interface Task {
   createdAt: number;
 }
 
-export interface BannedUser {
+interface BannedUser {
   userId: string;
   userName: string;
   bannedAt: number;
@@ -106,17 +97,6 @@ export interface PhaseCompleteEvent {
 }
 
 // ─── Errors ─────────────────────────────────────────────────────
-
-export type RmhStudyErrorCode =
-  | 'AUTH_REQUIRED'
-  | 'ROOM_NOT_FOUND'
-  | 'ROOM_FULL'
-  | 'NOT_HOST'
-  | 'INVALID_PAYLOAD'
-  | 'RATE_LIMITED'
-  | 'TIMER_ACTIVE'
-  | 'BANNED'
-  | 'QUIZ_REFUSED';
 
 // ─── Room Quiz (s11-15) ─────────────────────────────────────────
 

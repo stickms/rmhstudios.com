@@ -31,7 +31,7 @@ Add a side effect there, not in a route handler.
 ## Adding an endpoint
 
 1. Add the route under `app/routes/api/v1/`, wrapped in `withDeveloperApi`.
-2. Add its entry to `ENDPOINTS` in `lib/api/registry.ts` — method, path, `operationId`, group, scope, params, body fields, and a realistic `responseExample`.
+2. Add its entry to `ENDPOINTS` in its area's module under `lib/api/registry/` — method, path, `operationId`, group, scope, params, body fields, and a realistic `responseExample`.
 3. If it needs a new permission, add it to `SCOPES` in `lib/api/scopes.ts`.
 4. Run `pnpm docs:api` and commit the regenerated pages under `docs/developer-api/endpoints/`.
 

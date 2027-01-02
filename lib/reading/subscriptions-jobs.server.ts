@@ -4,8 +4,8 @@
  */
 import { fanOutNewItems, sendDailySubscriptionEmails } from '@/lib/reading/subscriptions.server';
 
-export const READING_FANOUT_QUEUE = 'reading.subscriptions-fanout';
-export const READING_EMAIL_QUEUE = 'reading.subscriptions-email';
+const READING_FANOUT_QUEUE = 'reading.subscriptions-fanout';
+const READING_EMAIL_QUEUE = 'reading.subscriptions-email';
 
 /** Every 15 minutes, UTC. */
 const FANOUT_CRON = '*/15 * * * *';

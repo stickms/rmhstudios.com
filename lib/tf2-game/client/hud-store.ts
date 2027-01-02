@@ -88,7 +88,7 @@ export type HudCommand =
       action: RoomAdminPayload;
     };
 
-export type HudCommandListener = (cmd: HudCommand) => void;
+type HudCommandListener = (cmd: HudCommand) => void;
 
 export interface HudStore {
   getSnapshot(): HudState;

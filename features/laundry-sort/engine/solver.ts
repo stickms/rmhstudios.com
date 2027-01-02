@@ -118,7 +118,7 @@ const NORMAL_SAMPLES = 8;
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export type GarmentState = 'falling' | 'sorted' | 'missed';
+type GarmentState = 'falling' | 'sorted' | 'missed';
 
 export interface Garment {
   readonly id: number;

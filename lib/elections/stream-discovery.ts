@@ -108,7 +108,7 @@ export const CHANNEL_POOL: PoolChannel[] = [
 const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
-export function isChannelId(v: string): boolean {
+function isChannelId(v: string): boolean {
   return CHANNEL_ID.test(v);
 }
 

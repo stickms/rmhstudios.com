@@ -74,7 +74,7 @@ interface GlbSceneExtras {
 const SPEAK = VCD_EVENT_NAMES.indexOf('speak');
 
 /** The JSON chunk of a GLB (header 12 bytes, then chunk length, type 'JSON', data). */
-export function glbJson(bytes: Uint8Array): Record<string, unknown> | null {
+function glbJson(bytes: Uint8Array): Record<string, unknown> | null {
   if (bytes.length < 20) return null;
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (dv.getUint32(0, true) !== 0x46546c67) return null; // 'glTF'
@@ -106,7 +106,7 @@ const v3 = (a: number[] | undefined, d: number): Vec3 => ({
 });
 
 /** GLB sequence extras → the simulation's MdlSequence. */
-export function toMdlSequence(s: GlbSequenceExtras): MdlSequence {
+function toMdlSequence(s: GlbSequenceExtras): MdlSequence {
   const fps = s.fps && s.fps > 0 ? s.fps : 30;
   const frames = s.frames && s.frames > 0 ? s.frames : 1;
   const duration = Math.max(0.015, (frames - 1) / fps);
@@ -166,7 +166,7 @@ function hullBounds(hulls: Float32Array[]): {
 const NOPORTAL_RE = /metal|glass|grate|grating|tools\/|black_|elevator|fizzler|observation/;
 
 /** Every `.mdl` the map's entities name (prop_*, npc_*, cycler…), normalized. */
-export function entityModels(bsp: BspFile): string[] {
+function entityModels(bsp: BspFile): string[] {
   const out = new Set<string>();
   for (const e of bsp.entities) {
     const m = e.get('model');

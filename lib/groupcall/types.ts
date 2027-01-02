@@ -13,20 +13,7 @@
  * `lib/spaces/types.ts` and `lib/party/types.ts`.
  */
 
-import type { GroupCallOrigin, GroupCallParticipantView, OpenRoomOrigin } from '@/lib/groupcall/events';
-
-/**
- * What a room is scoped to.
- *
- * One value carried around together everywhere, because `origin` alone is
- * ambiguous (`community` without an id names nothing) and an id alone does not
- * say which table to look it up in. `originId` is `null` exactly when `origin`
- * is `'adhoc'`.
- */
-export interface GroupCallOriginRef {
-  origin: GroupCallOrigin;
-  originId: string | null;
-}
+import type { GroupCallParticipantView, OpenRoomOrigin } from '@/lib/groupcall/events';
 
 /** The same, narrowed to the two origins that produce an open room. */
 export interface OpenRoomRef {
@@ -56,11 +43,6 @@ export type GroupCallPeerStatus =
   | 'failed'
   /** Torn down deliberately — they left, or we did. */
   | 'closed';
-
-/** True while this leg is worth keeping on screen rather than removing. */
-export function isPeerLive(status: GroupCallPeerStatus): boolean {
-  return status === 'new' || status === 'connecting' || status === 'connected' || status === 'reconnecting';
-}
 
 /**
  * One remote participant, as rendered.

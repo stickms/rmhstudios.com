@@ -79,7 +79,7 @@ function clean(term: string): string {
 }
 
 /** `all:t1 AND all:t2 … AND all:"a phrase"`, with the year window. Exported for the tests. */
-export function arxivSearchQuery(q: Pick<ArxivQuery, 'terms' | 'phrases' | 'from' | 'to'>): string {
+function arxivSearchQuery(q: Pick<ArxivQuery, 'terms' | 'phrases' | 'from' | 'to'>): string {
   const parts = [
     ...q.terms
       .map(clean)
@@ -96,7 +96,7 @@ export function arxivSearchQuery(q: Pick<ArxivQuery, 'terms' | 'phrases' | 'from
 }
 
 /** One Atom entry as a candidate. Exported for the tests. */
-export function arxivCandidate(e: RawEntry, rank: number, maxYear: number): Candidate | null {
+function arxivCandidate(e: RawEntry, rank: number, maxYear: number): Candidate | null {
   const rawId = text(e.id).replace(/^https?:\/\/(www\.|export\.)?arxiv\.org\/abs\//i, '');
   if (!ARXIV_ID_RE.test(rawId)) return null;
   const id = normArxiv(rawId);

@@ -40,7 +40,7 @@ export async function getShowcase(userId: string): Promise<{ achievements: strin
 }
 
 /** What the member's badges unlock: backgrounds, frames, emoticon titles. */
-export async function getUnlocks(userId: string): Promise<Unlocks> {
+async function getUnlocks(userId: string): Promise<Unlocks> {
   const badges = await db.gameBadge.findMany({
     where: { userId },
     select: { gameId: true, foil: true, level: true },

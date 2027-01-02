@@ -32,7 +32,7 @@ const DAY_MS = 86_400_000;
 const FEED_CACHE_MS = 60_000;
 
 const newToken = () => randomBytes(24).toString('base64url');
-export const feedUrl = (token: string) => `${SITE_URL}/api/calendar/${token}.ics`;
+const feedUrl = (token: string) => `${SITE_URL}/api/calendar/${token}.ics`;
 
 async function ensureFeed(userId: string) {
   const existing = await db.calendarFeed.findUnique({ where: { userId } });

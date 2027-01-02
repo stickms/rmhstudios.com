@@ -52,13 +52,6 @@ export function loadPrompts(): StoryPrompt[] {
   return cachedPrompts;
 }
 
-/**
- * Reset cached data (useful for testing).
- */
-export function resetDataCache(): void {
-  cachedPrompts = null;
-}
-
 // ─── Indexed types for deduplication ─────────────────────────────
 
 /** A prompt tagged with its original pool index for deduplication. */

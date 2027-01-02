@@ -15,7 +15,7 @@ export interface Box {
   h: number;
 }
 
-export interface PlanRoomBox extends Box {
+interface PlanRoomBox extends Box {
   index: number;
   /** Which side of the core the room is on; its door opens onto the core and its outer wall faces out. */
   side: 'top' | 'bottom';

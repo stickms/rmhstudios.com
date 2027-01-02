@@ -33,7 +33,7 @@ const deepseek = new OpenAI({ fetch: meteredAiFetch('assistant'),
 /** Per-day message budget by tier. Free gets a small allowance. */
 const DAILY_BUDGET: Record<Tier, number> = { free: 10, starter: 50, pro: 200, enterprise: 1000 };
 
-export interface AssistantLink {
+interface AssistantLink {
   label: string;
   to: string;
 }

@@ -8,11 +8,11 @@ import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
-import { utcDay, type DigestLink, type DigestPayload } from './schema';
+import { utcDay, type DigestPayload } from './schema';
 
-export type { DigestLink, DigestPayload };
+export type { DigestPayload };
 
-export const TODAY_QUEUE = 'discovery.today';
+const TODAY_QUEUE = 'discovery.today';
 const TODAY_CRON = '5 5 * * *';
 const DAY = 86_400_000;
 
@@ -95,7 +95,7 @@ export async function buildDigest(now = new Date()): Promise<DigestPayload> {
 }
 
 /** Idempotent: re-running a day replaces that day's row. */
-export async function storeDigest(now = new Date()): Promise<DigestPayload> {
+async function storeDigest(now = new Date()): Promise<DigestPayload> {
   const payload = await buildDigest(now);
   const json = payload as unknown as object;
   await db.dailyDigestSnapshot.upsert({

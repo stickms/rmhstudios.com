@@ -675,7 +675,7 @@ export async function runAdminLookup(adminId: string, raw: string): Promise<Look
 }
 
 /** At most this many items are resolved at once, so a batch cannot fan out 50 resolver sets. */
-export const BATCH_CONCURRENCY = 5;
+const BATCH_CONCURRENCY = 5;
 
 /**
  * Resolve a batch (the caller has already trimmed, de-duplicated and capped it), five items at a

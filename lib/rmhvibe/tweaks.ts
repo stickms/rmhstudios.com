@@ -9,7 +9,7 @@
 
 import { clamp } from '@/lib/core/math';
 
-export type TweakType = 'color' | 'range' | 'toggle' | 'select';
+type TweakType = 'color' | 'range' | 'toggle' | 'select';
 export type TweakValue = string | number | boolean;
 
 export type TweakSpec = {
@@ -26,11 +26,10 @@ export type TweakSpec = {
   options?: string[];
 };
 
-export const MAX_TWEAKS = 8;
-export const MAX_TWEAK_KEY = 32;
-export const MAX_TWEAK_LABEL = 40;
-export const MAX_TWEAK_OPTIONS = 8;
-export const MAX_TWEAK_OPTION = 40;
+const MAX_TWEAKS = 8;
+const MAX_TWEAK_LABEL = 40;
+const MAX_TWEAK_OPTIONS = 8;
+const MAX_TWEAK_OPTION = 40;
 
 /**
  * A subset of the bridge's `KEY_RE` that the in-frame runtime also accepts for

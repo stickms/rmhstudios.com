@@ -3,10 +3,10 @@ import type { LedgerEntry, ArcOutline, ChoiceTone } from './gen/world-types';
 
 // ─── Word System ────────────────────────────────────────────────────────────
 
-export type PartOfSpeech =
+type PartOfSpeech =
   'noun' | 'verb' | 'adjective' | 'adverb' | 'preposition' | 'conjunction' | 'pronoun' | 'interjection';
 
-export interface WordTags {
+interface WordTags {
   darkness: number;
   brightness: number;
   complexity: number;
@@ -39,7 +39,7 @@ export interface Word {
 
 export type GenderPresentation = 'feminine' | 'masculine' | 'nonbinary';
 
-export interface CharacterPreferences {
+interface CharacterPreferences {
   darkness: number;
   brightness: number;
   complexity: number;
@@ -58,7 +58,7 @@ export interface CharacterPreferences {
   length: number;
 }
 
-export interface CharacterNames {
+interface CharacterNames {
   feminine: {
     first: string;
     nickname: string;
@@ -134,7 +134,7 @@ export interface Scene {
   dialogueNodes: DialogueNode[];
 }
 
-export interface PuzzleConfig {
+interface PuzzleConfig {
   type: 'word_select' | 'line_arrange';
   puzzleId: string;
 }
@@ -257,7 +257,7 @@ export type GameScreen =
 export type SpritePack = 'default' | 'hoshiko';
 
 /** Who the player can be romanced by — shapes flirt options and romance focus. */
-export type Attraction = 'men' | 'women' | 'everyone' | 'none';
+type Attraction = 'men' | 'women' | 'everyone' | 'none';
 
 export interface PlayerSettings {
   playerName: string;

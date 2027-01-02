@@ -10,9 +10,9 @@
 import { browserEnv, presentKeys, type DeviceEnv } from './inspect';
 import { DEVICE_STORES, type DeviceStore } from './registry';
 
-export type ClearStatus = 'cleared' | 'blocked' | 'failed';
+type ClearStatus = 'cleared' | 'blocked' | 'failed';
 
-export interface ClearRow {
+interface ClearRow {
   storeId: string;
   /** The database, key prefix or cache name this row is about. */
   name: string;
@@ -93,7 +93,7 @@ async function clearOne(store: DeviceStore, env: DeviceEnv): Promise<ClearRow[]>
 }
 
 /** Clear the given registry lines. A line that is not in the registry is never touched. */
-export async function clearStores(stores: readonly DeviceStore[], env: DeviceEnv = browserEnv()): Promise<ClearResult> {
+async function clearStores(stores: readonly DeviceStore[], env: DeviceEnv = browserEnv()): Promise<ClearResult> {
   const known = stores.filter((s) => DEVICE_STORES.includes(s));
   const rows = (await Promise.all(known.map((s) => clearOne(s, env)))).flat();
   return summarise(rows);

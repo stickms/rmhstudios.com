@@ -15,9 +15,9 @@ import type { SceneSource } from './scene';
 
 const ui = (name: string) => `resource/ui/${name}.res`;
 
-export const PIPES_FILE = ui('huddemomanpipes');
-export const CHARGE_FILE = ui('huddemomancharge');
-export const BOW_FILE = ui('hudbowcharge');
+const PIPES_FILE = ui('huddemomanpipes');
+const CHARGE_FILE = ui('huddemomancharge');
+const BOW_FILE = ui('hudbowcharge');
 const BASE_METER = 'huditemeffectmeter';
 
 /** Meter kind (client/item-meters.ts) → its .res, by `CreateHudElementsForClass`'s table (null there: the base file). */
@@ -58,7 +58,7 @@ export const METER_FILES: readonly string[] = [
 ];
 
 /** One meter on screen. */
-export interface MeterPanel {
+interface MeterPanel {
   /** The file as the scene reads it (a virtual folder when another meter shows the same file). */
   file: string;
   meter: HudItemMeter;
@@ -122,7 +122,7 @@ export function moveLeft(xpos: string, by: number): string {
 }
 
 /** The bar's red while a full meter flashes: 160 … 250 in ten steps a second. */
-export const flashRed = (now: number, steps = 10): number => 160 + (Math.floor(now * 10) % steps) * 10;
+const flashRed = (now: number, steps = 10): number => 160 + (Math.floor(now * 10) % steps) * 10;
 
 /** What the game sets in the meter files; undefined where the file's own settings stand. */
 export function meterBindings(state: HudState, source: SceneSource | undefined) {

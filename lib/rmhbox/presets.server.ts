@@ -46,7 +46,7 @@ function schemaOf(minigameId: string) {
 }
 
 /** A row as the client sees it, with values fitted to the schema as it is now. */
-export function toPreset(row: PresetRow): RmhboxPreset {
+function toPreset(row: PresetRow): RmhboxPreset {
   const schema = schemaOf(row.minigameId);
   const fitted = schema ? normalizePresetValues(schema, row.values) : { values: {}, reset: true };
   return {

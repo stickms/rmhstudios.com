@@ -28,9 +28,6 @@
  * SI throughout and only the HUD converts to km/h.
  */
 
-export type GameState =
-  'menu' | 'levelSelect' | 'tricktionary' | 'countdown' | 'playing' | 'paused' | 'crashed' | 'runComplete';
-
 export type LevelId = 1 | 2 | 3 | 4 | 5;
 
 // ── Track geometry ──────────────────────────────────────────────────────────
@@ -140,7 +137,7 @@ export interface TrickDef {
 }
 
 /** A trick currently being performed. */
-export interface ActiveTrick {
+interface ActiveTrick {
   direction: TrickDirection;
   name: string;
   points: number;
@@ -157,7 +154,7 @@ export interface ActiveTrick {
 // ── Runtime entities ────────────────────────────────────────────────────────
 
 /** What the train is doing right now. Drives both physics and animation. */
-export type TrainMode = 'rolling' | 'drifting' | 'airborne' | 'grinding' | 'wrecked';
+type TrainMode = 'rolling' | 'drifting' | 'airborne' | 'grinding' | 'wrecked';
 
 export interface Train {
   /** Arc length travelled, metres. */
@@ -294,7 +291,7 @@ export interface LevelVisuals {
   scenery: SceneryStyle;
 }
 
-export type SceneryStyle = 'harbor' | 'city' | 'viaduct' | 'tunnel' | 'skybridge';
+type SceneryStyle = 'harbor' | 'city' | 'viaduct' | 'tunnel' | 'skybridge';
 
 export interface LevelConfig {
   id: LevelId;

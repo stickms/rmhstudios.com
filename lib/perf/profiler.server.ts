@@ -35,10 +35,6 @@ export interface CpuProfile {
 const SAMPLING_INTERVAL_US = 1000;
 let running = false;
 
-export function profilerBusy(): boolean {
-  return running;
-}
-
 /** Profile this process for `seconds` and return the raw `.cpuprofile`. */
 export async function captureCpuProfile(seconds: number): Promise<CpuProfile> {
   if (running) throw new ProfilerBusyError();

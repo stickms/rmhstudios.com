@@ -140,7 +140,7 @@ export function keyListRows(game: HudGame, kbAct: readonly KbActRow[] | null): K
 }
 
 /** Codes nothing in the key list can take: Escape opens the menu, the backquote key the console. */
-export const RESERVED_CODES: ReadonlySet<string> = new Set(['Escape', 'Backquote']);
+const RESERVED_CODES: ReadonlySet<string> = new Set(['Escape', 'Backquote']);
 
 export type RebindResult =
   | {

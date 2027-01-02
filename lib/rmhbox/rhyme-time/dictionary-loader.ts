@@ -115,7 +115,7 @@ export function isKnownWord(word: string): boolean {
 }
 
 /** Resets the caches (for testing purposes only). */
-export function _resetCache(): void {
+function _resetCache(): void {
   cachedRootWords = null;
   cachedWordList = null;
 }

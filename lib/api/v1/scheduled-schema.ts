@@ -8,14 +8,14 @@ import { MAX_RMHARK_LENGTH } from '@/lib/rmhark-schema';
 import { contentWarningFieldSchema } from '@/lib/feed/content-warning-schema';
 import { pollSchema } from '@/lib/scheduled/scheduled-schema';
 
-export const SCHEDULED_PAGE_MAX = 50;
-export const SCHEDULED_PAGE_DEFAULT = 20;
+const SCHEDULED_PAGE_MAX = 50;
+const SCHEDULED_PAGE_DEFAULT = 20;
 /** A scheduled time is at least this far ahead (a draft has none). */
-export const MIN_LEAD_MS = 2 * 60_000;
+const MIN_LEAD_MS = 2 * 60_000;
 /** ...and at most this far ahead. */
-export const MAX_LEAD_MS = 365 * 24 * 60 * 60_000;
+const MAX_LEAD_MS = 365 * 24 * 60 * 60_000;
 
-export const SCHEDULED_KINDS = ['draft', 'scheduled', 'capsule'] as const;
+const SCHEDULED_KINDS = ['draft', 'scheduled', 'capsule'] as const;
 export type ScheduledKind = (typeof SCHEDULED_KINDS)[number];
 
 const idParam = z.string().min(1).max(64);

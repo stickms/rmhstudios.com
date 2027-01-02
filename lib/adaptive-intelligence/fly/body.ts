@@ -115,11 +115,11 @@ export function createWorld(): World {
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function mouth(f: FlyState): { x: number; y: number } {
+function mouth(f: FlyState): { x: number; y: number } {
   return { x: f.x + Math.cos(f.heading) * 1.35, y: f.y + Math.sin(f.heading) * 1.35 };
 }
 
-export function tasting(w: World): boolean {
+function tasting(w: World): boolean {
   if (!w.drop || w.drop.amount <= 0 || w.fly.behaviour === 'jump') return false;
   const m = mouth(w.fly);
   const r = CONTROLLER.dropRadius * Math.sqrt(w.drop.amount) + 0.5;
@@ -127,7 +127,7 @@ export function tasting(w: World): boolean {
 }
 
 /** The goal's bearing relative to the heading, or null: the drop while there is sugar, else the centre near the wall. */
-export function goalBearing(w: World): number | null {
+function goalBearing(w: World): number | null {
   const f = w.fly;
   let gx: number | null = null;
   let gy = 0;

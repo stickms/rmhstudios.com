@@ -1,0 +1,267 @@
+/** Developer API endpoints: scheduled posts. */
+import type { ApiEndpoint } from './types';
+
+export const SCHEDULED_ENDPOINTS: ApiEndpoint[] = [
+  // s08-03 api-scheduled
+  {
+    method: 'GET',
+    path: '/api/v1/me/scheduled',
+    operationId: 'listMyScheduled',
+    group: 'Scheduled',
+    scope: 'read:scheduled',
+    summary: 'List your drafts and scheduled posts',
+    description:
+      'Your unpublished drafts, scheduled posts and time capsules (capsules are read-only), newest first. Anything now due is published first, as on the site. `held` says why a row would not go out now (`community_sanction`, `image_descriptions` or `automod`; the rule is never returned); it is read from the publish checks and never stored. Only your own rows are listed.',
+    paginated: true,
+    params: [
+      { name: 'kind', in: 'query', type: 'string', description: 'Filter: `draft`, `scheduled` or `capsule`.' },
+      { name: 'limit', in: 'query', type: 'integer', description: 'Page size, 1–50 (default 20).' },
+      {
+        name: 'cursor',
+        in: 'query',
+        type: 'string',
+        description: 'Opaque cursor from a previous `nextCursor` to fetch the next page.',
+      },
+    ],
+    responseExample: {
+      data: [
+        {
+          id: 'clsched1',
+          kind: 'scheduled',
+          content: 'Weekly digest: three things I read this week.',
+          audience: 'PUBLIC',
+          replyControl: 'EVERYONE',
+          contentWarning: null,
+          communityId: null,
+          poll: null,
+          imageUrls: ['/api/media/med_example.png'],
+          imageAlts: ['A cat on a keyboard'],
+          gifUrl: null,
+          gifAlt: null,
+          scheduledAt: '2026-11-23T09:00:00.000Z',
+          held: null,
+          postId: null,
+          createdAt: '2026-11-22T10:15:00.000Z',
+          updatedAt: '2026-11-22T10:15:00.000Z',
+        },
+      ],
+      nextCursor: null,
+    },
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/me/scheduled',
+    operationId: 'createMyScheduled',
+    group: 'Scheduled',
+    scope: 'write:scheduled',
+    summary: 'Save a draft or schedule a post',
+    description:
+      'Save a draft, or schedule a post with `scheduledAt`. At most 50 drafts and scheduled posts at once (`409 conflict` beyond that). The body is the post body of `POST /api/v1/posts`. A body with `communityId` also needs `write:communities`; a post AutoMod would hold or flag is refused with `422 automod_held`, because a scheduled post is published without a hold. Time capsules are created on the site.',
+    idempotent: true,
+    status: 201,
+    requestBody: {
+      fields: [
+        {
+          name: 'content',
+          type: 'string',
+          description: 'The post text, up to 1,000 characters. A post needs text, a poll or an image.',
+        },
+        {
+          name: 'scheduledAt',
+          type: 'string',
+          description: 'ISO 8601 time to publish, UTC. 2 minutes to 365 days ahead. Absent or null saves a draft.',
+        },
+        { name: 'audience', type: 'string', description: '`PUBLIC` (default), `FOLLOWERS` or `PRIVATE`.' },
+        { name: 'replyControl', type: 'string', description: '`EVERYONE` (default), `FOLLOWING` or `MENTIONED`.' },
+        {
+          name: 'contentWarning',
+          type: 'string',
+          description: 'A reason for a content warning, 1–80 characters on one line; null removes it.',
+        },
+        {
+          name: 'media_ids',
+          type: 'string[]',
+          description: 'Up to 4 ids from `POST /api/v1/images`, your own uploads.',
+        },
+        {
+          name: 'media_alts',
+          type: 'string[]',
+          description: 'A description per image, in the same order, up to 1,000 characters each.',
+        },
+        {
+          name: 'poll',
+          type: 'object',
+          description:
+            'A poll (`question`, `options`, optionally `multiSelect`, `ranked`, `durationHours`, or a quiz). Cannot be combined with `communityId`.',
+        },
+        {
+          name: 'communityId',
+          type: 'string',
+          description:
+            'Post into a community you belong to. Needs `write:communities` too, and the community gate (membership, bans, flair, descriptions, AutoMod) runs when you save.',
+        },
+      ],
+      example: {
+        content: 'Weekly digest: three things I read this week.',
+        scheduledAt: '2026-11-23T09:00:00.000Z',
+      },
+    },
+    responseExample: {
+      id: 'clsched1',
+      kind: 'scheduled',
+      content: 'Weekly digest: three things I read this week.',
+      audience: 'PUBLIC',
+      replyControl: 'EVERYONE',
+      contentWarning: null,
+      communityId: null,
+      poll: null,
+      imageUrls: ['/api/media/med_example.png'],
+      imageAlts: ['A cat on a keyboard'],
+      gifUrl: null,
+      gifAlt: null,
+      scheduledAt: '2026-11-23T09:00:00.000Z',
+      held: null,
+      postId: null,
+      createdAt: '2026-11-22T10:15:00.000Z',
+      updatedAt: '2026-11-22T10:15:00.000Z',
+    },
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/me/scheduled/{id}',
+    operationId: 'getMyScheduled',
+    group: 'Scheduled',
+    scope: 'read:scheduled',
+    summary: 'Get a draft or scheduled post',
+    description: 'One of your drafts, scheduled posts or capsules. Once published, `postId` is the post it became.',
+    params: [
+      { name: 'id', in: 'path', type: 'string', description: 'The draft or scheduled post id.', required: true },
+    ],
+    responseExample: {
+      id: 'clsched1',
+      kind: 'scheduled',
+      content: 'Weekly digest: three things I read this week.',
+      audience: 'PUBLIC',
+      replyControl: 'EVERYONE',
+      contentWarning: null,
+      communityId: null,
+      poll: null,
+      imageUrls: ['/api/media/med_example.png'],
+      imageAlts: ['A cat on a keyboard'],
+      gifUrl: null,
+      gifAlt: null,
+      scheduledAt: '2026-11-23T09:00:00.000Z',
+      held: null,
+      postId: null,
+      createdAt: '2026-11-22T10:15:00.000Z',
+      updatedAt: '2026-11-22T10:15:00.000Z',
+    },
+  },
+  {
+    method: 'PATCH',
+    path: '/api/v1/me/scheduled/{id}',
+    operationId: 'updateMyScheduled',
+    group: 'Scheduled',
+    scope: 'write:scheduled',
+    summary: 'Change a draft or scheduled post',
+    description:
+      'Change any of the creation fields; `scheduledAt: null` turns a scheduled post back into a draft. A published post or a time capsule is `409 conflict`. Changing a community post needs `write:communities` and runs the community gate again.',
+    idempotent: true,
+    params: [
+      { name: 'id', in: 'path', type: 'string', description: 'The draft or scheduled post id.', required: true },
+    ],
+    requestBody: {
+      fields: [
+        {
+          name: 'content',
+          type: 'string',
+          description: 'The post text, up to 1,000 characters. A post needs text, a poll or an image.',
+        },
+        {
+          name: 'scheduledAt',
+          type: 'string',
+          description: 'ISO 8601 time to publish, UTC. 2 minutes to 365 days ahead. Absent or null saves a draft.',
+        },
+        { name: 'audience', type: 'string', description: '`PUBLIC` (default), `FOLLOWERS` or `PRIVATE`.' },
+        { name: 'replyControl', type: 'string', description: '`EVERYONE` (default), `FOLLOWING` or `MENTIONED`.' },
+        {
+          name: 'contentWarning',
+          type: 'string',
+          description: 'A reason for a content warning, 1–80 characters on one line; null removes it.',
+        },
+        {
+          name: 'media_ids',
+          type: 'string[]',
+          description: 'Up to 4 ids from `POST /api/v1/images`, your own uploads.',
+        },
+        {
+          name: 'media_alts',
+          type: 'string[]',
+          description: 'A description per image, in the same order, up to 1,000 characters each.',
+        },
+        {
+          name: 'poll',
+          type: 'object',
+          description:
+            'A poll (`question`, `options`, optionally `multiSelect`, `ranked`, `durationHours`, or a quiz). Cannot be combined with `communityId`.',
+        },
+        {
+          name: 'communityId',
+          type: 'string',
+          description:
+            'Post into a community you belong to. Needs `write:communities` too, and the community gate (membership, bans, flair, descriptions, AutoMod) runs when you save.',
+        },
+      ],
+      example: { scheduledAt: '2026-11-24T09:00:00.000Z' },
+    },
+    responseExample: {
+      id: 'clsched1',
+      kind: 'scheduled',
+      content: 'Weekly digest: three things I read this week.',
+      audience: 'PUBLIC',
+      replyControl: 'EVERYONE',
+      contentWarning: null,
+      communityId: null,
+      poll: null,
+      imageUrls: ['/api/media/med_example.png'],
+      imageAlts: ['A cat on a keyboard'],
+      gifUrl: null,
+      gifAlt: null,
+      scheduledAt: '2026-11-23T09:00:00.000Z',
+      held: null,
+      postId: null,
+      createdAt: '2026-11-22T10:15:00.000Z',
+      updatedAt: '2026-11-22T10:15:00.000Z',
+    },
+  },
+  {
+    method: 'DELETE',
+    path: '/api/v1/me/scheduled/{id}',
+    operationId: 'deleteMyScheduled',
+    group: 'Scheduled',
+    scope: 'write:scheduled',
+    summary: 'Discard a draft or scheduled post',
+    description:
+      'Discard a draft or scheduled post. A published post or a time capsule is `409 conflict`; capsules are cancelled on the site.',
+    idempotent: true,
+    status: 204,
+    params: [
+      { name: 'id', in: 'path', type: 'string', description: 'The draft or scheduled post id.', required: true },
+    ],
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/me/scheduled/{id}/publish',
+    operationId: 'publishMyScheduled',
+    group: 'Scheduled',
+    scope: 'write:scheduled',
+    summary: 'Publish a draft or scheduled post now',
+    description:
+      'Publish now, through the same checks as the scheduled sweep. If a check holds it (a community ban or timeout, a missing image description) it stays a draft and the answer is `409 conflict`. A community post needs `write:communities`.',
+    idempotent: true,
+    params: [
+      { name: 'id', in: 'path', type: 'string', description: 'The draft or scheduled post id.', required: true },
+    ],
+    responseExample: { published: true, postId: 'clpost1' },
+  },
+];

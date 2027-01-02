@@ -20,7 +20,7 @@ export const EXPORT_ROW_LIMIT = 5000;
 export const WINDOW_ROW_LIMIT = 20000;
 
 /** The label key (a key of the `doctrine-ledger` namespace) of the action the weekly decay job writes. */
-export const WEEKLY_DECAY_ACTION = 'WEEKLY_DECAY';
+const WEEKLY_DECAY_ACTION = 'WEEKLY_DECAY';
 export const OTHER_LABEL = 'action-other';
 
 /** One literal key per `XP_ACTIONS` key plus the decay; `xp-ledger.tsx` holds the literal `t()` call of each. */
@@ -52,7 +52,7 @@ export function labelKeyFor(action: string): string {
   return Object.hasOwn(ACTION_LABEL_KEYS, action) ? (ACTION_LABEL_KEYS[action] ?? OTHER_LABEL) : OTHER_LABEL;
 }
 
-export interface LedgerRowView {
+interface LedgerRowView {
   id: string;
   action: string;
   xpDelta: number;

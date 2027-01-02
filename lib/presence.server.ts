@@ -111,7 +111,7 @@ function visibilityFilter(): Db.Where<'user'> {
  * user with no profile row (the default is `mutuals`), admit only a mutual;
  * `nobody`, and any value this list does not know, admit no one.
  */
-export function presenceAudienceWhere(mutualIds: string[]): Db.Where<'user'> {
+function presenceAudienceWhere(mutualIds: string[]): Db.Where<'user'> {
   return {
     OR: [
       { profile: { presenceVisibility: 'followers' } },

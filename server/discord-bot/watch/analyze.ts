@@ -18,7 +18,7 @@ export interface MessageMetrics {
 }
 
 /** Go's unicode emoji blocks: pictographs, misc symbols + dingbats, mahjong..enclosed. */
-export function isPictographic(cp: number): boolean {
+function isPictographic(cp: number): boolean {
   return (cp >= 0x1f300 && cp <= 0x1faff) || (cp >= 0x2600 && cp <= 0x27bf) || (cp >= 0x1f000 && cp <= 0x1f2ff);
 }
 

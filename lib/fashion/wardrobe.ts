@@ -11,7 +11,7 @@ import { CATEGORY_ORDER, GARMENTS, getGarment, type Garment, type Slot } from '.
 import { DEFAULT_FIGURE, normaliseFigure, type FigureSpec } from './figure';
 import type { SwatchId } from './palette';
 
-export { FIGURE_TONES, SWATCHES, isSwatch, swatchVar, type SwatchId } from './palette';
+export { type SwatchId } from './palette';
 
 /** One worn item: which garment, and what colour it was dyed. */
 export interface WornItem {

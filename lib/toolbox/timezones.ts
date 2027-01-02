@@ -88,7 +88,7 @@ export function dayPart(hour: number): DayPart {
 }
 
 /** A starting list for the zone picker when the browser cannot enumerate its zones. */
-export const FALLBACK_ZONES = [
+const FALLBACK_ZONES = [
   'UTC',
   'America/Los_Angeles',
   'America/Denver',

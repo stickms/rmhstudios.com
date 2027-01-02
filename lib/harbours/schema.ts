@@ -10,7 +10,7 @@ export const MAX_FRIENDS = 16;
 /** Ships one harbour may have out, and ships that may wait for one harbour. */
 export const MAX_OUT = 12;
 export const MAX_IN = 40;
-export const MAX_KINDS = 8;
+const MAX_KINDS = 8;
 /** An offer goes to and fro at most so often. */
 export const MAX_WORDS = 20;
 /** `about` as JSON text. */

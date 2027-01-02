@@ -7,7 +7,6 @@
  * the platform cut (net burn). No new CoinTxnType — see lib/awards/awards.server.ts.
  */
 
-export type { GiveAwardInput } from './catalog-schema';
 export interface AwardDef {
   id: string;
   name: string;

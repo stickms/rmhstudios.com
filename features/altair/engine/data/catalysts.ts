@@ -11,7 +11,7 @@
 //   - Catalysts are useful standalone even without the matching weapon
 // =============================================================================
 
-export interface CatalystEffect {
+interface CatalystEffect {
   type:
     | 'on_damage_taken'
     | 'on_attack'

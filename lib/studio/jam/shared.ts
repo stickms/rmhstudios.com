@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** Studio live jam (F13): 2–4 members edit one project; one editor per track. */
 export const JAM_MAX_MEMBERS = 4;
 export const JAM_MAX_TRACKS = 24;
-export const JAM_MAX_CLIPS_PER_TRACK = 200;
+const JAM_MAX_CLIPS_PER_TRACK = 200;
 export const JAM_MAX_PATTERNS = 40;
 /** A whole-project payload (create) and a single-track payload (op), in JSON characters. */
 export const JAM_MAX_PROJECT_CHARS = 600_000;
@@ -62,7 +62,7 @@ export const jamMetaSchema = z.object({
   masterVolume: z.number().min(0).max(2).optional(),
 });
 
-export const jamProjectSchema = z.object({
+const jamProjectSchema = z.object({
   name: z.string().max(120),
   bpm: z.number().min(20).max(400),
   timeSignature: z.tuple([z.number().int().min(1).max(32), z.number().int().min(1).max(32)]),

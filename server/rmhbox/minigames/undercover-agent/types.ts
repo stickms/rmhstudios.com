@@ -43,14 +43,14 @@ export interface TeamState {
   color: string;
 }
 
-export interface CurrentClue {
+interface CurrentClue {
   word: string;
   number: number | 'unlimited';
   teamId: 'red' | 'blue';
   guessesUsed: number;
 }
 
-export interface ActionLogEntry {
+interface ActionLogEntry {
   seq: number;
   type: string;
   timestamp: number;

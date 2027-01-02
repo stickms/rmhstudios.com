@@ -37,7 +37,7 @@ export interface MenuQuality {
 }
 
 /** A weak device: a phone, the Low preset, or a machine that says it has little memory or few cores. */
-export function isWeakDevice(i: MenuQualityInput): boolean {
+function isWeakDevice(i: MenuQualityInput): boolean {
   return (
     i.isMobile ||
     i.preference === 'low' ||

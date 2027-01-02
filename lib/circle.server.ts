@@ -34,7 +34,7 @@ export async function getCircleData(ownerId: string): Promise<CircleData> {
   };
 }
 
-export async function getCircleMemberIds(ownerId: string): Promise<string[]> {
+async function getCircleMemberIds(ownerId: string): Promise<string[]> {
   const rows = await db.closeFriend.findMany({ where: { ownerId }, select: { memberId: true } });
   return rows.map((r) => r.memberId);
 }

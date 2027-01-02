@@ -27,7 +27,7 @@ export interface DeployMarker {
   status: 'success' | 'rolledback' | 'fail' | string;
 }
 
-export interface ChartThreshold {
+interface ChartThreshold {
   value: number;
   /** e.g. "A08 · 10 min" */
   label: string;

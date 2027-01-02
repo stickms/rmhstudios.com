@@ -4,7 +4,7 @@
  */
 import { addDays, dayKeyInZone } from '@/lib/study/stats';
 
-export const AUDIENCE_RANGES = [30, 90, 365] as const;
+const AUDIENCE_RANGES = [30, 90, 365] as const;
 export type AudienceRange = (typeof AUDIENCE_RANGES)[number];
 /** The engagement grid looks back this many days, whatever range the charts show. */
 export const ENGAGEMENT_DAYS = 90;

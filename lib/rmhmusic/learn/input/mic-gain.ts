@@ -72,9 +72,9 @@ export function levelToDb(level: number): number {
  * Mains hum sits at 50 Hz (Europe, most of Asia and Africa) or 60 Hz (the Americas, parts of Asia) and
  * its second harmonic. `off` leaves only the rumble filter, which every setting has.
  */
-export const MIC_HUMS = ['off', '50', '60'] as const;
+const MIC_HUMS = ['off', '50', '60'] as const;
 export type MicHum = (typeof MIC_HUMS)[number];
-export const DEFAULT_MIC_HUM: MicHum = 'off';
+const DEFAULT_MIC_HUM: MicHum = 'off';
 
 export function isMicHum(v: unknown): v is MicHum {
   return v === 'off' || v === '50' || v === '60';
@@ -93,7 +93,7 @@ export interface MicSettings {
   hum: MicHum;
 }
 
-export const DEFAULT_MIC_AUTO = true;
+const DEFAULT_MIC_AUTO = true;
 
 export const DEFAULT_MIC_SETTINGS: MicSettings = {
   auto: DEFAULT_MIC_AUTO,

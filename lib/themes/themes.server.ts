@@ -34,7 +34,7 @@ const inventoryItemId = (themeId: string) => `user:${themeId}`;
  * ownership is boolean — buying twice is never a legitimate intent, so a repeat
  * is always a retry or a double-click.
  */
-export const themeBuyRefId = (buyerId: string, themeId: string) => `theme-buy:${buyerId}:${themeId}`;
+const themeBuyRefId = (buyerId: string, themeId: string) => `theme-buy:${buyerId}:${themeId}`;
 
 /**
  * Storage gate — the closed token contract plus a safety check on the DERIVED

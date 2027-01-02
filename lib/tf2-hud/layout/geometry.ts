@@ -30,7 +30,7 @@ export interface Screen {
 /** Virtual 640×480 → device pixels. */
 export const screenScale = (s: Screen): number => s.h / 480;
 
-export type Align = 'start' | 'center' | 'end';
+type Align = 'start' | 'center' | 'end';
 
 export interface Dim {
   value: number;

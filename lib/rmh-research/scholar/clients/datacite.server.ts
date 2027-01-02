@@ -64,7 +64,7 @@ function clean(term: string): string {
 }
 
 /** `titles.title:(t1 AND t2 …)`, with the year window. Exported for the tests. */
-export function dataciteQueryString(q: Pick<DataciteQuery, 'terms' | 'from' | 'to'>): string {
+function dataciteQueryString(q: Pick<DataciteQuery, 'terms' | 'from' | 'to'>): string {
   const terms = q.terms.map(clean).filter(Boolean);
   if (terms.length === 0) return '';
   const parts = [`titles.title:(${terms.join(' AND ')})`];

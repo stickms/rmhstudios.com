@@ -99,7 +99,7 @@ export function secondaryKey(text: string): string {
 }
 
 /** A combined-degree phrase in the prompt or in the heading it sits under (D7). */
-export const PHD_RE =
+const PHD_RE =
   /\b(?:md[\s/-]*ph\.?d|do[\s/-]*ph\.?d|mstp|combined\s+(?:degree|program)|dual[\s-]degree|physician[\s-]scientist\s+program)\b/i;
 
 /** `PHD` when the text or its section heading names a combined-degree program, otherwise `REG`. */
@@ -110,7 +110,7 @@ export function classifyProgram(text: string, heading?: string): MedProgram {
 /** More prompts than this under one cycle heading is a page we misread, not a school with that many essays. */
 export const MAX_PER_SECTION = 40;
 /** The oldest entry year a page label may name (the cycle table starts later; this only rejects typos). */
-export const MIN_CYCLE_YEAR = 2005;
+const MIN_CYCLE_YEAR = 2005;
 
 const RANGE_LABEL_RE = /^(\d{4})\s*[-‐-―/]\s*(\d{2}|\d{4})$/;
 const YEAR_LABEL_RE = /^(\d{4})$/;

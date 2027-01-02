@@ -306,7 +306,7 @@ describe('the developer API returns sensitive and contentWarning', () => {
   });
 
   it('the registry documents both, and the SDK types the reason as nullable', () => {
-    expect(read('lib/api/registry.ts')).toMatch(/sensitive: false,\s*contentWarning: null/);
+    expect(read('lib/api/registry/shared.ts')).toMatch(/sensitive: false,\s*contentWarning: null/);
     expect(read('scripts/generate-sdk.ts')).toContain("contentWarning: 'string | null'");
   });
 });

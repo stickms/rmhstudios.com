@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { copyIceServers as copy, DEFAULT_ICE_SERVERS, type IceServerConfig } from './ice-core';
 
 // The zod-free pieces live in ./ice-core.ts (the browser transport imports them from there).
-export { DEFAULT_ICE_SERVERS, hasTurn, copyIceServers, type IceServerConfig } from './ice-core';
+export { DEFAULT_ICE_SERVERS, hasTurn, type IceServerConfig } from './ice-core';
 
 const iceUrl = z.string().regex(/^(stun|stuns|turn|turns):[^\s]{1,250}$/);
 

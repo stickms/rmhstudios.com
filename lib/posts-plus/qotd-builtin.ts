@@ -41,7 +41,7 @@ export const BUILTIN_QOTD_PROMPTS: readonly string[] = [
 ];
 
 /** Whole days since 1970-01-01 for a YYYY-MM-DD key (UTC). */
-export function dayNumber(dayKey: string): number {
+function dayNumber(dayKey: string): number {
   return Math.floor(Date.parse(`${dayKey}T00:00:00Z`) / 86_400_000);
 }
 

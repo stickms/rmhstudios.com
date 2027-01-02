@@ -55,7 +55,7 @@ export interface PhotoModeAdapter {
 }
 
 /** Largest dimension a capture may reach — GPU texture limits are 4096+ almost everywhere. */
-export const PHOTO_MAX_EDGE = 4096;
+const PHOTO_MAX_EDGE = 4096;
 
 /** Pixel ratio for a capture: up to 2× the live ratio, never past {@link PHOTO_MAX_EDGE}. */
 export function photoPixelRatio(liveRatio: number, cssWidth: number, cssHeight: number): number {

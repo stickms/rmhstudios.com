@@ -60,11 +60,11 @@ import { SOURCE_UNIT, srcDirToThree, srcToThree } from '@/lib/tf2-game/render/co
 import type { WorldRenderer } from '@/lib/tf2-game/render/world-renderer';
 
 /** The two portal colours (Portal's defaults), linear-ish sRGB for the rim. */
-export const PORTAL_COLORS: readonly [Color, Color] = [new Color(0.25, 0.63, 1.0), new Color(1.0, 0.6, 0.12)];
+const PORTAL_COLORS: readonly [Color, Color] = [new Color(0.25, 0.63, 1.0), new Color(1.0, 0.6, 0.12)];
 /** The oval sits this far (Source units) off its surface (no z-fighting with the wall). */
-export const PORTAL_SURFACE_OFFSET = 0.6;
+const PORTAL_SURFACE_OFFSET = 0.6;
 /** Level-2 views render at this fraction of the drawing buffer. */
-export const NESTED_SCALE = 0.5;
+const NESTED_SCALE = 0.5;
 /** PVS for a virtual view is taken this far in front of the exit portal. */
 const PVS_PROBE = 8;
 
@@ -142,7 +142,7 @@ void main() {
 `;
 
 /** Lengyel's oblique near plane (three's Reflector): clip `camera` at `planeCam` (camera space, kept side positive). */
-export function applyObliqueClip(projection: Matrix4, planeCam: Vector4): void {
+function applyObliqueClip(projection: Matrix4, planeCam: Vector4): void {
   const e = projection.elements;
   const q = new Vector4(
     (Math.sign(planeCam.x) + e[8]) / e[0],

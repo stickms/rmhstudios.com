@@ -42,7 +42,3 @@ export interface SourceStatus {
   resolved: number;
 }
 
-/** A refusal the member can wait out: the reason is shown with its reset time. */
-export function isRefusal(s: OpenAlexStatus): s is 'shut' | 'lane-spent' | 'member-spent' {
-  return s === 'shut' || s === 'lane-spent' || s === 'member-spent';
-}

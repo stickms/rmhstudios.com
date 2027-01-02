@@ -23,7 +23,7 @@ export const CL_ACHIEVEMENTS = {
 } as const;
 
 /** A won duel this short earns Fast Execution. */
-export const QUICK_DUEL_ROUNDS = 4;
+const QUICK_DUEL_ROUNDS = 4;
 
 export interface RunAchievements {
   grant: string[];

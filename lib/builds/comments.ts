@@ -7,9 +7,6 @@
 /** The author may edit within this long of posting (the database clock decides, see `editComment`). */
 export const COMMENT_EDIT_WINDOW_MS = 30 * 60_000;
 
-/** The entity type used by the report flow. */
-export const BUILD_COMMENT_REPORT_TYPE = 'build-comment';
-
 /**
  * Every server path that reads build comments (their text, their count or who wrote them). Each applies
  * `visibleComment()` or maintains the count through the delete path; `build-comment-read-paths.test.ts` scans them.

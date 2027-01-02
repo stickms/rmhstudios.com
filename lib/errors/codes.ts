@@ -1651,42 +1651,6 @@ export function isAppError(value: unknown): value is AppError {
   return value instanceof AppError;
 }
 
-/**
- * Resolve a server response body to display text.
- *
- * Pass the app's `t` so the message lands in the reader's language; without it
- * (server rendering, a boundary that has no i18n context) the English fallback
- * is used. Unknown or absent codes fall back to the server's `error` string,
- * which keeps this working against routes that have not adopted codes yet.
- */
-export function errorMessage(
-  body: unknown,
-  t?: (
-    key: string,
-    opts: {
-      defaultValue: string;
-    } & Record<string, unknown>,
-  ) => string,
-): string {
-  const raw = body as {
-    error?: unknown;
-    code?: unknown;
-    detail?: Record<string, unknown>;
-  } | null;
-  const code = raw?.code;
-  if (isErrorCode(code)) {
-    const def = ERROR_CODES[code];
-    return t
-      ? t(def.i18n, {
-          defaultValue: def.text,
-          ...(raw?.detail ?? {}),
-        })
-      : def.text;
-  }
-  if (typeof raw?.error === 'string' && raw.error) return raw.error;
-  return ERROR_CODES.INTERNAL.text;
-}
-
 /** The values a refusal may carry beside its code (never member-written text). */
 export type RefusalParams = Record<string, string | number>;
 

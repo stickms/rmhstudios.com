@@ -45,7 +45,9 @@ describe('the Vault is removed', () => {
   });
 
   it('lists no /secret page in the sitemap source', () => {
-    expect(readFileSync(join(ROOT, 'lib/sitemap.ts'), 'utf8')).not.toContain('/secret');
+    for (const list of ['routes', 'unlisted', 'dynamic']) {
+      expect(readFileSync(join(ROOT, `lib/sitemap/${list}.ts`), 'utf8')).not.toContain('/secret');
+    }
   });
 
   it('serves the three games as listed library titles', async () => {

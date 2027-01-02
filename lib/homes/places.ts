@@ -20,16 +20,13 @@ export interface SavedPlace extends LatLng {
   label: string;
 }
 
-/** Namespaced so it is obvious in devtools which product owns the row. */
-export const SAVED_PLACES_KEY = 'rmh-homes-saved-places';
-
 /**
  * Small on purpose. A commute filter with twenty origins is not a filter, and
  * the cap keeps the whole list cheap to scan per listing per slider tick.
  */
 export const MAX_SAVED_PLACES = 8;
 
-export const MAX_PLACE_LABEL_LENGTH = 40;
+const MAX_PLACE_LABEL_LENGTH = 40;
 
 function isValidCoord(lat: unknown, lng: unknown): lat is number {
   return (
@@ -114,51 +111,6 @@ export function removeSavedPlace(list: readonly SavedPlace[], id: string): Saved
   return list.filter((p) => p.id !== id);
 }
 
-export function renameSavedPlace(list: readonly SavedPlace[], id: string, label: string): SavedPlace[] {
-  const clean = label.trim().slice(0, MAX_PLACE_LABEL_LENGTH);
-  if (!clean) return [...list];
-  return list.map((p) =>
-    p.id === id
-      ? {
-          ...p,
-          label: clean,
-        }
-      : p,
-  );
-}
-
 /* -------------------------------------------------------------------------- */
 /* Storage (browser only)                                                     */
 /* -------------------------------------------------------------------------- */
-
-function storage(): Storage | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage;
-  } catch {
-    // Safari in private mode and a blocked third-party context both throw on
-    // access rather than returning null.
-    return null;
-  }
-}
-
-export function loadSavedPlaces(): SavedPlace[] {
-  const store = storage();
-  if (!store) return [];
-  try {
-    return parseSavedPlaces(store.getItem(SAVED_PLACES_KEY));
-  } catch {
-    return [];
-  }
-}
-
-export function persistSavedPlaces(list: readonly SavedPlace[]): void {
-  const store = storage();
-  if (!store) return;
-  try {
-    store.setItem(SAVED_PLACES_KEY, JSON.stringify(list.slice(0, MAX_SAVED_PLACES)));
-  } catch {
-    // Quota or a locked-down storage partition. The in-memory list still works
-    // for this session; losing it on reload beats crashing the filter.
-  }
-}

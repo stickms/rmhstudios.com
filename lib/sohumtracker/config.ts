@@ -16,9 +16,6 @@
  */
 export const SUBJECT_DISCORD_ID = '169194892269060096';
 
-/** The site handle the dossier links to, matching `/sohumbum`. */
-export const SUBJECT_HANDLE = 'superflameaura';
-
 /** Fallback display name, used until the tracker has cached his real one. */
 export const SUBJECT_FALLBACK_NAME = 'Sohum Joshi';
 
@@ -34,15 +31,6 @@ export const DEFAULT_HISTORY_DAYS = 120;
 
 /** Upper bound on a client-requested window, so one URL cannot scan the table. */
 export const MAX_HISTORY_DAYS = 400;
-
-/**
- * How often the page refetches while it is visible.
- *
- * Ten seconds: the tracker's own flush is a minute, but voice joins and messages
- * land in the database the moment they happen, and this is a page whose entire
- * premise is watching a number go up.
- */
-export const LIVE_POLL_MS = 10_000;
 
 /** Discord's status colours, used for the dot and the profile card's rail. */
 export const STATUS_COLORS = {

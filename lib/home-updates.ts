@@ -43,10 +43,10 @@ export interface HomeUpdates {
 /** Cache tag: release-note writes and announcement saves invalidate it (lib/home-updates.server.ts). */
 export const HOME_UPDATES_TAG = 'home-updates';
 /** The card shows this many items at most. */
-export const HOME_UPDATES_LIMIT = 4;
+const HOME_UPDATES_LIMIT = 4;
 /** Patch notes are frequent (one per deploy): at most this many, so releases and announcements keep a place. */
-export const MAX_PATCH_ITEMS = 2;
-export const MAX_BULLETS = 3;
+const MAX_PATCH_ITEMS = 2;
+const MAX_BULLETS = 3;
 /** Where every patch note is listed in full. */
 export const PATCH_NOTES_HREF = '/site-history#changes';
 

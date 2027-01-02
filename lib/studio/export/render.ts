@@ -7,7 +7,7 @@ import { buildProjectGraph, type GraphProject, type ToneModule } from '../engine
 import { audibleTracks, type BitDepth, type ExportRange } from './range';
 import { encodeWav } from './wav';
 
-export const EXPORT_CHANNELS = 2;
+const EXPORT_CHANNELS = 2;
 /** How often the progress estimate refreshes. */
 export const PROGRESS_INTERVAL_MS = 250;
 /** Offline rendering is usually this many times faster than real time; only the first estimate uses it. */

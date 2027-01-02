@@ -34,7 +34,7 @@ function ms(seconds: number): number {
 }
 
 /** The canonical string a chart hashes over. Exported for the test. */
-export function canonicalChart(notes: readonly Slice[]): string {
+function canonicalChart(notes: readonly Slice[]): string {
   const rows = notes
     .map((note) => ({
       t: ms(note.time),

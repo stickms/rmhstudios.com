@@ -12,8 +12,6 @@ import { notice, type NoticePreview } from '@/lib/notifications/notice-keys';
 export const CHANGELOG_MAX = 5000;
 /** How many releases the build page and the public API carry. */
 export const RELEASES_PAGE = 20;
-/** Most members one release notifies (watchers and unlockers together). */
-export const RELEASE_NOTIFY_CAP = 500;
 /** Creates per member per hour. */
 export const RELEASE_CREATE_LIMIT = { limit: 10, windowMs: 3_600_000 } as const;
 

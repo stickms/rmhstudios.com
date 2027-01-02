@@ -30,7 +30,7 @@ export const RECOMMENDATION_KINDS = [
   'other',
 ] as const;
 
-export const recommendationSchema = z.object({
+const recommendationSchema = z.object({
   kind: z.enum(RECOMMENDATION_KINDS),
   name: z.string().min(1).max(120),
   why: z.string().max(600),

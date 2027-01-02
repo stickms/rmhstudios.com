@@ -46,7 +46,7 @@ export type RoundLabel =
 
 export type SectionId = 'W' | 'L' | 'F' | 'all';
 
-export interface RoundGroup<M extends RoundsMatch> {
+interface RoundGroup<M extends RoundsMatch> {
   round: number;
   /** 1-based position among the section's rounds. */
   index: number;
@@ -56,7 +56,7 @@ export interface RoundGroup<M extends RoundsMatch> {
   matches: M[];
 }
 
-export interface RoundSection<M extends RoundsMatch> {
+interface RoundSection<M extends RoundsMatch> {
   id: SectionId;
   rounds: RoundGroup<M>[];
 }
@@ -87,7 +87,7 @@ export function groupRounds<M extends { round: number; slot: number }>(matches: 
 }
 
 /** The label of round `round` of `total` in single elimination, round robin and Swiss. */
-export function singleLabel(format: TournamentFormat, round: number, total: number): RoundLabel {
+function singleLabel(format: TournamentFormat, round: number, total: number): RoundLabel {
   if (format === 'ROUND_ROBIN') return { kind: 'matches' };
   if (format === 'SWISS') return { kind: 'round-n', n: round };
   const fromEnd = total - round;
@@ -98,7 +98,7 @@ export function singleLabel(format: TournamentFormat, round: number, total: numb
 }
 
 /** The label of a round inside a double-elimination section. */
-export function doubleLabel(
+function doubleLabel(
   sectionId: SectionId,
   round: number,
   firstBracket: string | undefined,

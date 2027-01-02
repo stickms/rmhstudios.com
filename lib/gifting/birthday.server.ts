@@ -3,10 +3,10 @@ import { notice } from '@/lib/notifications/notice-keys';
 import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { userChipSelect } from '@/lib/user-display';
-import { isBirthdayOn, nextBirthdayAt, observedDay } from '@/lib/gifting/birthday';
+import { nextBirthdayAt, observedDay } from '@/lib/gifting/birthday';
 
 /** Followers nudged per birthday. Bounded so a huge account cannot stall the job. */
-export const BIRTHDAY_FOLLOWER_CAP = 1000;
+const BIRTHDAY_FOLLOWER_CAP = 1000;
 
 export function getBirthday(userId: string) {
   return db.userBirthday.findUnique({
@@ -32,12 +32,6 @@ export async function setBirthday(userId: string, month: number, day: number, no
 
 export async function clearBirthday(userId: string) {
   await db.userBirthday.deleteMany({ where: { userId } });
-}
-
-/** True when this user opted in and today is their day. */
-export async function isBirthdayToday(userId: string, now = new Date()): Promise<boolean> {
-  const b = await getBirthday(userId);
-  return !!b && isBirthdayOn(b.month, b.day, now);
 }
 
 /** Opted-in birthday of a handle, as the next occurrence — for scheduling a gift. */

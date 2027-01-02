@@ -10,7 +10,7 @@ export const SLOW_MS = 2500;
 /** A failed network load is retried automatically only this long after it failed. */
 export const RETRY_AFTER_MS = 60_000;
 /** Automatic retries stop after this many failed attempts; a learner's own request never does. */
-export const MAX_AUTO_ATTEMPTS = 3;
+const MAX_AUTO_ATTEMPTS = 3;
 
 export type FailReason = 'network' | 'cors' | 'decode' | 'coverage' | 'unsupported';
 

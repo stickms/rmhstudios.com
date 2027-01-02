@@ -12,9 +12,9 @@ import { scrubGameText } from './scrub.server';
 import { bucketOf, medianSeconds } from './stats';
 import { compareVersions } from './versions';
 
-export const MAX_DAY_ROWS = 200;
-export const MAX_DAY_STEP_ROWS = 3_000;
-export const PLAY_RETENTION_DAYS = 400;
+const MAX_DAY_ROWS = 200;
+const MAX_DAY_STEP_ROWS = 3_000;
+const PLAY_RETENTION_DAYS = 400;
 const LISTED = 100;
 
 const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10);

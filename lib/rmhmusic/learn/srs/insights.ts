@@ -24,7 +24,7 @@ import { DAY_MS, isDue, recallChance } from './schedule';
 
 export const FAMILIES: readonly ItemFamily[] = ['staff', 'interval', 'ear', 'sprint'];
 
-export interface FamilyCounts {
+interface FamilyCounts {
   /** Items of this family the learner has answered at least once. */
   reviewed: number;
   /** Due now. */
@@ -66,7 +66,7 @@ export function endOfLocalDay(now: number): number {
 const emptyCounts = (): FamilyCounts => ({ reviewed: 0, dueNow: 0, dueToday: 0, dueWeek: 0 });
 
 /** How many of each list to keep (the page shows a handful, not the whole table). */
-export const INSIGHT_LIST = 6;
+const INSIGHT_LIST = 6;
 
 export function buildInsights(
   rows: readonly CardRow[],

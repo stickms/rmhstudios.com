@@ -229,10 +229,6 @@ export const COLLECTIONS: readonly Collection[] = [
   },
 ];
 
-export function getCollection(id: CollectionId): Collection {
-  return COLLECTIONS.find((c) => c.id === id)!;
-}
-
 /** Every look, in collection order. */
 export const ALL_LOOKS: readonly Look[] = COLLECTIONS.flatMap((c) => c.looks);
 

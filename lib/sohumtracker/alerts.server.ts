@@ -36,7 +36,7 @@ export const SOHUMTRACKER_ALERT_QUEUE = 'sohumtracker.voice-alert';
  * a minute anyway; anything slower would deliver a notification about a call
  * that had already ended.
  */
-export const SOHUMTRACKER_ALERT_CRON = '* * * * *';
+const SOHUMTRACKER_ALERT_CRON = '* * * * *';
 
 /**
  * How stale a join may be and still be worth announcing.
@@ -59,7 +59,7 @@ const ALERT_COOLDOWN_MS = 3 * 60 * 60_000;
 /** The alert kind, matching the `kind` column. One so far. */
 const VOICE = 'voice';
 
-export interface AlertSweepResult {
+interface AlertSweepResult {
   /** Open sessions considered. */
   considered: number;
   /** Subscribers actually pushed to. */
@@ -105,7 +105,7 @@ export async function setAlertEnabled(userId: string, enabled: boolean): Promise
  *
  * Returns a summary rather than logging it, so the caller decides how loud to be.
  */
-export async function runVoiceAlertSweep(now: Date = new Date()): Promise<AlertSweepResult> {
+async function runVoiceAlertSweep(now: Date = new Date()): Promise<AlertSweepResult> {
   const sessions = await db.discordWatchVoiceSession.findMany({
     where: {
       discordId: SUBJECT_DISCORD_ID,

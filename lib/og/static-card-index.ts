@@ -54,13 +54,13 @@ export const POST_CARD_VERSION = 'post-3';
  * The RMH Deeplink card in the lapis look (`lib/og/deeplink-card.server.tsx`), 2026-12-07: hatched lapis, gilt frame,
  * IM Fell title and the Zaman astrolabe.
  */
-export const DEEPLINK_CARD_VERSION = 'dl-1';
+const DEEPLINK_CARD_VERSION = 'dl-1';
 
 /**
  * The RMH Calculator card, 2026-12-09 (docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md section 8): the
  * catalog art and the new line, "Answers with the working shown.", in the shared frame.
  */
-export const CALC_CARD_VERSION = 'calc-1';
+const CALC_CARD_VERSION = 'calc-1';
 
 /**
  * The Adaptive Intelligence cards in the microsite's own keynote look (`lib/og/ai-card.server.tsx`), 2026-12-13: each
@@ -76,7 +76,7 @@ export const AI_CARD_VERSION = 'ai-1';
 export const DEADLOCK_CARD_VERSION = 'dlk-1';
 
 /** The microsite every Adaptive Intelligence card answers for. */
-export const AI_CARD_BASE = '/adaptive-intelligence';
+const AI_CARD_BASE = '/adaptive-intelligence';
 
 /** Whether a card's path is a page of the Adaptive Intelligence microsite (drawn by `lib/og/ai-card.server.tsx`). */
 export function isAiCardPath(path: string): boolean {

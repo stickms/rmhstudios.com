@@ -11,7 +11,7 @@ export interface Livery {
   stripe: Stripe;
 }
 
-export const DEFAULT_LIVERY: Livery = {
+const DEFAULT_LIVERY: Livery = {
   base: '00c8ff',
   accent1: 'ffffff',
   accent2: 'ff3366',
@@ -22,7 +22,7 @@ export const LIVERY_CODE_RE = /^ND1-[0-9a-f]{6}-[0-9a-f]{6}-[0-9a-f]{6}-[0-4]$/;
 const HEX = /^[0-9a-f]{6}$/i;
 const hex = (v: unknown, fallback: string) => (typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : fallback);
 
-export function sanitizeLivery(l: Partial<Livery>): Livery {
+function sanitizeLivery(l: Partial<Livery>): Livery {
   const d = DEFAULT_LIVERY;
   return {
     base: hex(l.base, d.base),

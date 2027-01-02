@@ -10,14 +10,14 @@
 import { slotStarts, type PollWindow } from '@/lib/schedule/availability';
 
 export const STUDY_LENGTHS = [25, 50] as const;
-export const STUDY_SLOT_MIN = 30;
+const STUDY_SLOT_MIN = 30;
 /** How long a "now" request waits for a partner. */
 export const STUDY_QUEUE_MS = 10 * 60_000;
 /** A scheduled request lingers this long past its slot start, then expires. */
 export const STUDY_SLOT_GRACE_MS = 5 * 60_000;
 /** The room opens this long before the session start. */
-export const STUDY_EARLY_MS = 5 * 60_000;
-export const STUDY_HORIZON_HOURS = 48;
+const STUDY_EARLY_MS = 5 * 60_000;
+const STUDY_HORIZON_HOURS = 48;
 export const STUDY_MAX_WAITING = 5;
 
 /** Preset subjects. Matching uses the id, so it works across languages. */

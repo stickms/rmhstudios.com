@@ -8,7 +8,7 @@
 export const EMOTE_MOTIFS = ['circle', 'triangle', 'diamond', 'hex', 'star', 'ring'] as const;
 export type EmoteMotif = (typeof EMOTE_MOTIFS)[number];
 
-export const FRAME_LEVELS = [3, 5] as const;
+const FRAME_LEVELS = [3, 5] as const;
 
 export type Unlocks = {
   backgrounds: string[];

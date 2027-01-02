@@ -20,10 +20,10 @@ export const MAX_OFFICERS = 4;
 /** Heat where a new officer is called for: 40 → 1, 60 → 2, 80 → 3, 95 → 4. */
 const WANTED_STEPS = [WANTED_HEAT, 60, 80, 95] as const;
 /** From this heat the response is Combine soldiers, not Metrocops. */
-export const COMBINE_HEAT = 75;
+const COMBINE_HEAT = 75;
 /** Below this heat — and far enough away — an officer gives up. */
-export const CALM_HEAT = 15;
-export const LOSE_DISTANCE = 12;
+const CALM_HEAT = 15;
+const LOSE_DISTANCE = 12;
 /**
  * How many ticks between looks at whether a wanted player needs another officer: the hotter they are, the faster the
  * police answer (8 s at the start, 6 s from heat 60, 5 s from heat 80). Every cadence is a multiple of the

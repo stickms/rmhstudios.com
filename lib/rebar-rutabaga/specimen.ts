@@ -21,7 +21,7 @@ export function hashId(id: string): number {
 }
 
 export type Disc = readonly [x: number, y: number, r: number];
-export type Needle = readonly [x1: number, y1: number, x2: number, y2: number];
+type Needle = readonly [x1: number, y1: number, x2: number, y2: number];
 
 export interface SpecimenShape {
   /** Discs (foam bubbles, a pack of pearls, the caviar heap). */
@@ -59,13 +59,13 @@ export function foam(rng: () => number, n = 260): Disc[] {
 }
 
 /** A tight pack of eighteen small pearls. */
-export function pearlPack(rng: () => number, n = 18): Disc[] {
+function pearlPack(rng: () => number, n = 18): Disc[] {
   const radii = Array.from({ length: n }, () => 0.17 + rng() * 0.07).sort((a, b) => b - a);
   return pack(rng, radii, 0.92, 0.01);
 }
 
 /** Frost needles radiating from the rim. */
-export function needles(rng: () => number, n = 28): Needle[] {
+function needles(rng: () => number, n = 28): Needle[] {
   return Array.from({ length: n }, (_, i) => {
     const a = ((i + (rng() - 0.5) * 0.7) / n) * Math.PI * 2;
     const len = 0.08 + rng() * 0.17;

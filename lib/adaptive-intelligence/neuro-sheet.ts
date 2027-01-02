@@ -104,7 +104,7 @@ export interface TwoCompartmentParams {
  * model of a neuron with structure. Current injected into the dendrite reaches the soma through the coupling, so the
  * dendrite charges first and the soma lags and is smoother.
  */
-export const TWO_COMPARTMENT: TwoCompartmentParams = {
+const TWO_COMPARTMENT: TwoCompartmentParams = {
   cS: 200,
   cD: 400,
   gLs: 10,

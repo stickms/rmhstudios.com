@@ -130,7 +130,7 @@ export async function getBallotMeasures(cycle: Cycle, now = Date.now()): Promise
 }
 
 /** Test seam. */
-export function __resetMeasures() {
+function __resetMeasures() {
   pages.clear();
   indexMemo.clear();
   feedMemo.clear();

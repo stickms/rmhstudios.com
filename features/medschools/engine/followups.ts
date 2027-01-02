@@ -4,16 +4,16 @@
  */
 import { cleanForPrompt } from './qa/sanitize';
 
-export const FOLLOWUP_QUESTION_MAX = 500;
+const FOLLOWUP_QUESTION_MAX = 500;
 export const FOLLOWUP_NOTES_MAX = 2000;
 /** Other stored questions of the school shown to the model as style examples. */
-export const FOLLOWUP_EXAMPLES = 8;
+const FOLLOWUP_EXAMPLES = 8;
 const EXAMPLE_MAX = 200;
 const FOLLOWUP_MAX = 240;
 const FOLLOWUP_MIN = 8;
 /** At least this many usable follow-ups, or the reply counts as unreadable. */
-export const FOLLOWUP_MIN_KEPT = 2;
-export const FOLLOWUP_MAX_KEPT = 3;
+const FOLLOWUP_MIN_KEPT = 2;
+const FOLLOWUP_MAX_KEPT = 3;
 
 export interface FollowupPromptInput {
   question: string;

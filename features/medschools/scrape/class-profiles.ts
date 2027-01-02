@@ -148,7 +148,7 @@ export interface ClassProfileRow {
   checkedOn: string;
 }
 
-export const CLASS_PROFILE_SOURCE_LABEL = 'School class profile';
+const CLASS_PROFILE_SOURCE_LABEL = 'School class profile';
 
 /** The rows the file produces, in the file's order. Pure. */
 export function classProfileRows(file: ClassProfilesFile): ClassProfileRow[] {
@@ -248,7 +248,7 @@ export async function importClassProfiles(
 export const CLASS_PROFILES_JOB = 'class-profiles-import';
 
 /** A stable fingerprint of the file: a new version imports again, the same one never does. */
-export function classProfilesHash(raw: unknown): string {
+function classProfilesHash(raw: unknown): string {
   const text = JSON.stringify(raw);
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) {

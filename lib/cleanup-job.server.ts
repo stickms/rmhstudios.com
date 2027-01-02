@@ -14,12 +14,12 @@ import { db } from '@/lib/db.server';
 import { runCleanup, cleanupOptionsFromEnv } from '@/lib/cleanup.server';
 
 export const CLEANUP_QUEUE = 'ops.data-cleanup';
-export const DEFAULT_CLEANUP_CRON = '0 4 * * *';
+const DEFAULT_CLEANUP_CRON = '0 4 * * *';
 /** `DiscordVibeLaunch` rows only bridge a /vibe Play click to the Activity that opens right after. */
-export const VIBE_LAUNCH_RETENTION_MS = 30 * 60 * 1000;
+const VIBE_LAUNCH_RETENTION_MS = 30 * 60 * 1000;
 
 /** One sweep. Never throws: a failed sweep is logged and the next tick tries again. */
-export async function runCleanupTick(): Promise<void> {
+async function runCleanupTick(): Promise<void> {
   try {
     const result = await runCleanup(
       db,

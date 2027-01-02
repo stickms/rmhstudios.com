@@ -133,7 +133,7 @@ export function venueById(id: string): Promise<{ id: string; name: string } | nu
 }
 
 /** One author on one paper, with the institutions that byline names (and the institutions those are part of). */
-export interface Byline {
+interface Byline {
   id: string;
   name: string;
   orcid: string | null;

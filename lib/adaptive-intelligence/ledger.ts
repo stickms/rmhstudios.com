@@ -82,7 +82,7 @@ export function lineText(previousHash: string, r: LedgerRow): string {
   return [previousHash, r.no, r.run, r.model, r.params, r.outputs].join('|');
 }
 
-export async function sha256Hex(text: string): Promise<string> {
+async function sha256Hex(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');

@@ -5,7 +5,7 @@ import { z } from 'zod';
 export const BLOCKED_MUTED_PAGE_SIZE = 50;
 export const BLOCKED_MUTED_QUERY_MAX = 64;
 
-export const BLOCKED_MUTED_TABS = ['blocked', 'muted'] as const;
+const BLOCKED_MUTED_TABS = ['blocked', 'muted'] as const;
 export type BlockedMutedTab = (typeof BLOCKED_MUTED_TABS)[number];
 
 export const blockedMutedQuery = z.object({

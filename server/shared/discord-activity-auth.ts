@@ -99,14 +99,14 @@ export interface DiscordIdentity {
 const DISCORD_API = 'https://discord.com/api/v10';
 const DISCORD_VERIFY_TIMEOUT_MS = 5_000;
 
-export const discordTokenKey = (token: string) => `d:${createHash('sha256').update(token).digest('hex')}`;
+const discordTokenKey = (token: string) => `d:${createHash('sha256').update(token).digest('hex')}`;
 
 /**
  * The client address of a handshake: Cloudflare's header when present, else the entry the proxy
  * appended to X-Forwarded-For (the rightmost, never the client-controlled leftmost), else the
  * socket peer.
  */
-export function handshakeIp(socket: import('socket.io').Socket): string {
+function handshakeIp(socket: import('socket.io').Socket): string {
   const h = socket.handshake.headers;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() ?? '';
   const cf = one(h['cf-connecting-ip']);
@@ -140,10 +140,7 @@ function discordAvatarUrl(id: string, avatar: string | null, discriminator: stri
  * No client secret is involved: the code→token exchange stays in `lib/api/routes/discord.token.server.ts`
  * on the web tier. Verification is Bearer-only.
  */
-export async function verifyDiscordActivityToken(
-  token: string,
-  deps: DiscordActivityDeps,
-): Promise<DiscordIdentity | null> {
+async function verifyDiscordActivityToken(token: string, deps: DiscordActivityDeps): Promise<DiscordIdentity | null> {
   const appId = deps.appId;
   // Fail closed: with no application id there is nothing to bind the token to,
   // and accepting it would mean trusting any Discord app's token.
@@ -227,7 +224,7 @@ export async function verifyDiscordActivityToken(
  * the site-wide refusal budget is spent. `banned` means the token is good but its linked site account is under
  * a site ban: the hub must not seat that person.
  */
-export type DiscordTokenVerdict =
+type DiscordTokenVerdict =
   | {
       kind: 'ok';
       identity: DiscordIdentity;

@@ -128,12 +128,6 @@ export function foldIntoRange(midi: number, range: VoiceRange): number {
   return m;
 }
 
-/** Whether every note fits the range. */
-export function fitsRange(notes: readonly number[], range: VoiceRange): boolean {
-  const r = VOICE_RANGE[range];
-  return notes.every((n) => n >= r.low && n <= r.high);
-}
-
 /**
  * The staff card a range's notes are drawn on: the low card (`range="low"`, three ledger lines
  * below the treble staff, `CARD_LOW_MIN_STEP`) when the range writes below the deck card's floor

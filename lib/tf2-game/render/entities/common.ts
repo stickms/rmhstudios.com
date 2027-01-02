@@ -121,7 +121,7 @@ const LOCAL_LIGHT_MIN = 0.01;
  * The SDK's per-model local lights (engine R_LightVec / the model lighting state): world lights
  * that vrad left out of the ambient cubes, attenuated to a point (Source points, lightmap units).
  */
-export function localLightAt(l: BspWorldLight, p: Vec3Like, scale = 1): number {
+function localLightAt(l: BspWorldLight, p: Vec3Like, scale = 1): number {
   const dx = l.origin.x - p.x;
   const dy = l.origin.y - p.y;
   const dz = l.origin.z - p.z;

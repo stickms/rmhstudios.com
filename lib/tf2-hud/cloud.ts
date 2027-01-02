@@ -48,7 +48,7 @@ async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>)
 }
 
 /** Upload every blob the server does not already have for this user. */
-export async function uploadMissingBlobs(overlay: Overlay, onProgress?: (p: Progress) => void): Promise<void> {
+async function uploadMissingBlobs(overlay: Overlay, onProgress?: (p: Progress) => void): Promise<void> {
   const bySha = new Map<string, FileContent>();
   for (const c of overlay.values()) if (c) bySha.set(c.sha1, c);
   const hashes = [...bySha.keys()];

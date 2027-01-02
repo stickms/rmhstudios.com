@@ -57,7 +57,7 @@ import type { BeatMap, Modifiers, Slice } from './types';
 export const CHART_MINE_ID_PREFIX = 'mine:';
 
 /** True for a `BOMB` the charter placed (G7), false for a converted note. */
-export function isChartNativeMine(slice: Pick<Slice, 'id' | 'type'>): boolean {
+function isChartNativeMine(slice: Pick<Slice, 'id' | 'type'>): boolean {
   return slice.type === 'BOMB' && typeof slice.id === 'string' && slice.id.startsWith(CHART_MINE_ID_PREFIX);
 }
 
@@ -69,7 +69,7 @@ export function isChartNativeMine(slice: Pick<Slice, 'id' | 'type'>): boolean {
  * preview render, a test. Converted bombs are untouched: they only exist when
  * the modifier that produced them is on.
  */
-export function withoutChartMines(slices: Slice[]): Slice[] {
+function withoutChartMines(slices: Slice[]): Slice[] {
   return slices.filter((slice) => !isChartNativeMine(slice));
 }
 
@@ -152,7 +152,7 @@ export function resolveSlices(map: BeatMap, difficulty: Difficulty): Slice[] {
  * identical conversions for every other note. That is what keeps `bombs: false`
  * on a mined chart byte-identical to `bombs: false` on an unmined one.
  */
-export function applyChartModifiers(slices: Slice[], modifiers: Modifiers, random: () => number): Slice[] {
+function applyChartModifiers(slices: Slice[], modifiers: Modifiers, random: () => number): Slice[] {
   // G7. The whole opt-in guarantee, in one line: a mine the charter placed is
   // part of the stored chart, and the stored chart is not what gets played
   // unless the player asked for bombs.

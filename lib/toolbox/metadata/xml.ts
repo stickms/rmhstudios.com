@@ -19,7 +19,7 @@ export type XmlNode = XmlElement | string;
 
 const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
-export function unescapeXml(s: string): string {
+function unescapeXml(s: string): string {
   return s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, ref: string) => {
     if (ref[0] !== '#') return NAMED[ref] ?? whole;
     const code = ref[1] === 'x' || ref[1] === 'X' ? parseInt(ref.slice(2), 16) : Number(ref.slice(1));
@@ -28,7 +28,7 @@ export function unescapeXml(s: string): string {
 }
 
 /** Escaped, and without the control characters XML 1.0 has no way to write. */
-export function escapeXml(s: string): string {
+function escapeXml(s: string): string {
   // eslint-disable-next-line no-control-regex -- control characters are what is being removed
   return s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }

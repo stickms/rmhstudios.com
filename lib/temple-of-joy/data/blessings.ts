@@ -617,5 +617,3 @@ export const BLESSING_KINDS: { id: BlessingKind | 'all'; label: string }[] = [
   { id: 'grace', label: 'Grace' },
 ];
 
-/** Blessings that only matter through their side effects, not a multiplier. */
-export const STEWARD_BLESSING = 'steward';

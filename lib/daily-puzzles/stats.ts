@@ -32,7 +32,7 @@ export interface DailyStatRow {
 /** What a mode's figure measures: points (higher is better), moves or seconds (lower is better). */
 export type StatMetric = 'score' | 'moves' | 'time';
 
-export function metricOf(mode: string): StatMetric {
+function metricOf(mode: string): StatMetric {
   if (mode === 'lights-out') return 'moves';
   if (mode === 'globeset') return 'time';
   return 'score';
@@ -89,7 +89,7 @@ export interface DailyStats {
 }
 
 /** Whether the run was finished by the player. */
-export function isSolved(row: Pick<DailyStatRow, 'dnf'>): boolean {
+function isSolved(row: Pick<DailyStatRow, 'dnf'>): boolean {
   return row.dnf !== true;
 }
 

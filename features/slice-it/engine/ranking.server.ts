@@ -62,7 +62,7 @@ import type { Slice } from './types';
 export const RANK_STATUSES = ['unranked', 'qualified', 'ranked'] as const;
 export type RankStatus = (typeof RANK_STATUSES)[number];
 
-export const DEFAULT_RANK_STATUS: RankStatus = 'unranked';
+const DEFAULT_RANK_STATUS: RankStatus = 'unranked';
 
 /** Narrow a database column or a query param to a rank status. */
 export function isRankStatus(value: unknown): value is RankStatus {
@@ -107,7 +107,7 @@ export const QUALIFY_MIN_PLAYS = 50;
 export const QUALIFY_MIN_CLEAR_RATE = 0.05;
 
 /** Why a chart is not qualified. Returned so a UI can say what is missing. */
-export type QualifyBlocker =
+type QualifyBlocker =
   | 'not-found'
   | 'wrong-state'
   | 'not-public'

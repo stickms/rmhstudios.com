@@ -30,10 +30,9 @@ import { runTaskJson, isAiConfigured } from '@/lib/ai/provider.server';
 import { asData, systemFor, MODERATION_TRIAGE } from '@/lib/ai/prompts';
 
 /** Ordered least → most severe, so a caller can compare with `indexOf`. */
-export const TRIAGE_SEVERITIES = ['none', 'low', 'medium', 'high', 'critical'] as const;
-export type TriageSeverity = (typeof TRIAGE_SEVERITIES)[number];
+const TRIAGE_SEVERITIES = ['none', 'low', 'medium', 'high', 'critical'] as const;
 
-export const TRIAGE_CATEGORIES = [
+const TRIAGE_CATEGORIES = [
   'harassment',
   'sexual',
   'violence',
@@ -41,7 +40,6 @@ export const TRIAGE_CATEGORIES = [
   'spam',
   'other',
 ] as const;
-export type TriageCategory = (typeof TRIAGE_CATEGORIES)[number];
 
 /** Rationale ceiling. Matches the prompt's own instruction. */
 const MAX_RATIONALE_CHARS = 200;
@@ -67,7 +65,7 @@ const categoryList = z.preprocess(
   z.array(z.enum(TRIAGE_CATEGORIES)).max(TRIAGE_CATEGORIES.length),
 );
 
-export const triageResultSchema = z.object({
+const triageResultSchema = z.object({
   severity: z.enum(TRIAGE_SEVERITIES),
   categories: categoryList,
   // Clamped rather than rejected: a rationale two characters over the limit is
@@ -126,18 +124,3 @@ export async function triageReport(
   }
 }
 
-/**
- * Should this jump the queue regardless of severity?
- *
- * Only `self-harm`, and deliberately **without** consulting `severity`: the
- * prompt tells the model to round ambiguity *down*, which is right for ranking
- * a queue and wrong for the one category where the cost of being late is not
- * measured in moderation workload. A quiet, "low"-severity message about
- * self-harm is exactly the one a human should see first.
- *
- * Escalate means *look sooner* — surface it at the top of the queue, page the
- * on-call reviewer. It does not mean act; see this module's docblock.
- */
-export function shouldEscalateImmediately(result: TriageResult | null): boolean {
-  return result?.categories.includes('self-harm') ?? false;
-}

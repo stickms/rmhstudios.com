@@ -41,7 +41,7 @@ export interface ChatOptions {
 }
 
 /** DeepSeek's guidance for conversation; the API default (1.0) makes Alex repetitive. */
-export const CONVERSATIONAL_TEMPERATURE = 1.3;
+const CONVERSATIONAL_TEMPERATURE = 1.3;
 
 const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
 const ATTEMPT_TIMEOUT_MS = 60_000;

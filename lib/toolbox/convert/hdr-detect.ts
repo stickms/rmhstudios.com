@@ -35,7 +35,7 @@ function fromTransfer(code: number, peak: number | null): HdrCheck {
 const DEEP_AVC = new Set([110, 122, 244]);
 
 /** From an MP4 or MOV index (`moov`). */
-export function hdrFromMoov(moov: Uint8Array): HdrCheck {
+function hdrFromMoov(moov: Uint8Array): HdrCheck {
   const view = new DataView(moov.buffer, moov.byteOffset, moov.byteLength);
   /** Where the content of the box named `name` starts, when `length` bytes of it are there. */
   const box = (name: string, length: number) => {
@@ -62,7 +62,7 @@ export function hdrFromMoov(moov: Uint8Array): HdrCheck {
 }
 
 /** From the start of an MKV or WebM file, up to its first frames. */
-export function hdrFromMatroska(head: Uint8Array): HdrCheck {
+function hdrFromMatroska(head: Uint8Array): HdrCheck {
   const cluster = find(head, [0x1f, 0x43, 0xb6, 0x75]);
   const data = cluster >= 0 ? head.subarray(0, cluster) : head;
   /** The content of the element with this two-byte ID, if it is as short as a number is. */

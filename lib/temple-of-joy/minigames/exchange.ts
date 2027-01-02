@@ -94,10 +94,10 @@ export const GOOD_MAP: Record<GoodId, GoodDef> = Object.fromEntries(GOODS.map((g
 >;
 
 /** The market moves once a minute, whether or not anyone is watching. */
-export const EXCHANGE_BEAT_MS = 60_000;
+const EXCHANGE_BEAT_MS = 60_000;
 
 /** How many prices the sparkline remembers. */
-export const HISTORY = 32;
+const HISTORY = 32;
 
 export function createExchange(): ExchangeState {
   const goods = Object.fromEntries(

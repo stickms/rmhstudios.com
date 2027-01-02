@@ -15,8 +15,7 @@ export const COINS_PER_SUB_MONTH: Record<'starter' | 'pro', number> = {
 export const MIN_REDEMPTION_COINS = 500;
 /** Payouts (cash) are gated behind a higher floor + verified-creator status. */
 export const MIN_PAYOUT_COINS = 50_000;
-/** Indicative fiat value of a coin for merch/payout display (cents per 1000 coins). */
-export const CENTS_PER_1000_COINS = 100; // 1000 coins ≈ $1.00 (policy lever)
+// 1000 coins ≈ $1.00 (policy lever)
 
 export const redemptionKinds = ['SUB_CREDIT', 'MERCH', 'PAYOUT'] as const;
 

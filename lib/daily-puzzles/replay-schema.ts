@@ -10,8 +10,7 @@
 import { z } from 'zod';
 
 /** The five modes that store a puzzle row. Lights Out has its own contract. */
-export const DAILY_REPLAY_MODES = ['alibi', 'spectrum', 'outcast', 'chainlink', 'impostor'] as const;
-export type DailyReplayMode = (typeof DAILY_REPLAY_MODES)[number];
+const DAILY_REPLAY_MODES = ['alibi', 'spectrum', 'outcast', 'chainlink', 'impostor'] as const;
 
 export const DAILY_PUZZLE_VERSION = 'dp-1';
 
@@ -31,5 +30,3 @@ export const dailyPuzzleReplaySchema = z.object({
    */
   inputs: z.array(z.union([token, z.array(token).max(12)])).max(40),
 });
-
-export type DailyPuzzleReplay = z.infer<typeof dailyPuzzleReplaySchema>;

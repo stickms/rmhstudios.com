@@ -31,10 +31,10 @@
  * submission check all call into it.
  */
 
-import { COLOR_COUNT, isGlobeSet, type Card } from './cards';
+import { COLOR_COUNT, type Card } from './cards';
 
 /** One row of the reduced basis: a vector and the cards that produced it. */
-export interface BasisRow {
+interface BasisRow {
   /** The bit this row pivots on — its highest set bit, unique across the basis. */
   pivot: number;
   /** The reduced vector, in GF(2)^6. */
@@ -294,4 +294,3 @@ export function solveOut(board: readonly Card[], deck: readonly Card[], boardSiz
  * Re-export so a caller that has the solver imported does not have to reach
  * into `cards.ts` for the one-line check that closes the loop.
  */
-export { isGlobeSet };

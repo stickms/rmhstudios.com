@@ -24,7 +24,7 @@ export interface StorefrontProductRow {
   updatedAt: Date;
 }
 
-export interface StorefrontProductItem {
+interface StorefrontProductItem {
   id: string;
   title: string;
   description: string | null;

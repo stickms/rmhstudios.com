@@ -15,7 +15,7 @@ import type { BuildPhase } from './meta';
 export const BUILD_VISIBILITIES = ['PRIVATE', 'UNLISTED', 'PUBLIC'] as const;
 export type BuildVisibility = (typeof BUILD_VISIBILITIES)[number];
 
-export const BUILD_SOURCES = ['site', 'game', 'advisor', 'code'] as const;
+const BUILD_SOURCES = ['site', 'game', 'advisor', 'code'] as const;
 export type BuildSource = (typeof BUILD_SOURCES)[number];
 
 export const BUILD_LIMITS = {
@@ -91,7 +91,7 @@ const posInt = (v: unknown): number | null =>
   typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 0xffffffff ? v : null;
 
 /** One line of text: control characters out, runs of space folded, cut to `max`. */
-export function cleanLine(v: unknown, max: number): string {
+function cleanLine(v: unknown, max: number): string {
   if (typeof v !== 'string') return '';
   return Array.from(
     v
@@ -106,7 +106,7 @@ export function cleanLine(v: unknown, max: number): string {
 }
 
 /** Text that may run over lines: control characters but newlines out, at most two blank lines together. */
-export function cleanText(v: unknown, max: number): string {
+function cleanText(v: unknown, max: number): string {
   if (typeof v !== 'string') return '';
   const flat = v
     .replace(/\r\n?/g, '\n')
@@ -175,7 +175,7 @@ export function buildItemIds(draft: Pick<BuildDraft, 'phases'>): number[] {
 /*  Share code                                                         */
 /* ------------------------------------------------------------------ */
 
-export const SHARE_CODE_PREFIX = 'DLB1.';
+const SHARE_CODE_PREFIX = 'DLB1.';
 /** Longer than any build the limits allow, so a pasted wall of text is refused before it is decoded. */
 export const SHARE_CODE_MAX = 24_000;
 

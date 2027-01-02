@@ -23,7 +23,7 @@ import type { Instrument, InstrumentId } from './types';
 export const LOAD_WAIT_MS = 2500;
 
 /** What a session plays: still deciding, the samples, or the synth (and why). */
-export type SessionChoice =
+type SessionChoice =
   | {
       kind: 'pending';
     }
@@ -45,7 +45,7 @@ export interface SoundSession {
 const masters = new WeakMap<BaseAudioContext, AudioNode>();
 
 /** master gain 0.8 -> compressor (the safety net for chords) -> destination; one per context. */
-export function masterOf(ctx: AudioContext): AudioNode {
+function masterOf(ctx: AudioContext): AudioNode {
   let node = masters.get(ctx);
   if (node) return node;
   const gain = ctx.createGain();
@@ -278,7 +278,7 @@ export function beginSoundSession(id: InstrumentId): () => void {
   };
 }
 
-export function endSoundSession(): void {
+function endSoundSession(): void {
   if (!session) return;
   if (session.timer) clearTimeout(session.timer);
   session.off();

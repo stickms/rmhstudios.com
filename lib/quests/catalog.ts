@@ -125,7 +125,7 @@ export function dailyKey(d = new Date()): string {
 }
 
 /** ISO week key like "2026-W25". */
-export function weeklyKey(d = new Date()): string {
+function weeklyKey(d = new Date()): string {
   const date = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   const dayNum = (date.getUTCDay() + 6) % 7;
   date.setUTCDate(date.getUTCDate() - dayNum + 3);

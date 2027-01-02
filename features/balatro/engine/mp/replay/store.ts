@@ -14,7 +14,7 @@ import type { QueueMode } from '../../net/events';
 import type { ReplayEvent } from '../types';
 import { isReplayEvent, REPLAY_LIMITS, type ReplayResult } from './log';
 
-export interface ReplayPlayer {
+interface ReplayPlayer {
   id: string;
   name: string;
 }
@@ -58,7 +58,7 @@ export interface ReplayStore {
 export const REPLAY_DB = 'rmh-balatro-replays';
 export const REPLAY_STORE = 'matches';
 
-export function listEntry(r: ReplayRecord): ReplayListEntry {
+function listEntry(r: ReplayRecord): ReplayListEntry {
   return {
     id: r.id,
     at: r.at,

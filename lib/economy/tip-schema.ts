@@ -16,7 +16,7 @@ import { z } from 'zod';
 
 import { TIP_ENTITY_TYPES, TIP_MAX, TIP_MIN, TIP_NOTE_MAX } from './tip-limits';
 
-export { TIP_ENTITY_TYPES, TIP_MAX, TIP_MIN, TIP_NOTE_MAX };
+export { TIP_MAX, TIP_MIN, TIP_NOTE_MAX };
 export type { TipEntityType } from './tip-limits';
 
 export const tipSchema = z.object({

@@ -31,7 +31,7 @@ export const LOOKUP_KINDS = [
 export type LookupKind = (typeof LOOKUP_KINDS)[number];
 
 /** The state labels a result can carry. Translated through one literal map in the UI. */
-export const LOOKUP_STATES = [
+const LOOKUP_STATES = [
   'deleted',
   'banned',
   'hidden',
@@ -371,7 +371,7 @@ export interface LookupCandidate {
 }
 
 /** Kinds an id of the cuid or uuid shape is tried against, in the order results are listed. */
-export const STRING_ID_KINDS: readonly LookupKind[] = [
+const STRING_ID_KINDS: readonly LookupKind[] = [
   'user',
   'post',
   'comment',
@@ -490,7 +490,7 @@ export function batchAuditDetail(
 }
 
 /** The admin page that acts on a result, with the filters that open it on that result. */
-export type LookupAdminTool =
+type LookupAdminTool =
   | {
       tool: 'users';
       q?: string;
@@ -532,7 +532,7 @@ export interface LookupResult {
   relatedQuery: string | null;
 }
 
-export type LookupOutcome =
+type LookupOutcome =
   | 'found'
   | 'not-found'
   | 'foreign-link'

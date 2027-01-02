@@ -44,14 +44,14 @@ export type ReliableLinkCloseReason = 'timeout' | 'closed' | 'congested' | 'prot
 /** Reliable frames go to the channel only while it buffers less than this… */
 export const RELIABLE_HIGH_WATER = 256 * 1024;
 /** …and resume when it drains below this. */
-export const RELIABLE_LOW_WATER = 64 * 1024;
+const RELIABLE_LOW_WATER = 64 * 1024;
 /** A peer that lets this much reliable data pile up in the link is too slow to keep. */
 export const RELIABLE_QUEUE_MAX = 4 * 1024 * 1024;
 /** No message for this long: the other side is gone. */
 export const LINK_TIMEOUT_MS = 10_000;
-export const PING_BURST = 5;
-export const PING_BURST_INTERVAL_MS = 200;
-export const PING_INTERVAL_MS = 1_000;
+const PING_BURST = 5;
+const PING_BURST_INTERVAL_MS = 200;
+const PING_INTERVAL_MS = 1_000;
 const LOSS_WINDOW = 60;
 const LOSS_AFTER_MS = 2_000;
 const RTT_WINDOW = 8;

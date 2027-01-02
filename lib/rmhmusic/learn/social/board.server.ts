@@ -110,7 +110,7 @@ const ORDER = [
  * The date's Everyone board: every opted-in, ranked run, ordered (cached per date and generation,
  * `board-cache.server.ts`). `now` is the request's clock, the same one the Friends board reads.
  */
-export function loadEveryone(date: string, now: number): Promise<BoardEntry[]> {
+function loadEveryone(date: string, now: number): Promise<BoardEntry[]> {
   return cachedBoard(date, async () => {
     const rows = await db.musicSprintDaily.findMany({
       where: {

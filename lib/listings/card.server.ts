@@ -258,7 +258,7 @@ export async function buyCard({ buyerId, listingId }: { buyerId: string; listing
 
 // ─── Buy orders ──────────────────────────────────────────────────────────────
 
-export const MAX_OPEN_ORDERS = 20;
+const MAX_OPEN_ORDERS = 20;
 
 /**
  * Fill an open order from one listing: one transaction that claims the order, then

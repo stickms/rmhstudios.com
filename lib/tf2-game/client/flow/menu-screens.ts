@@ -103,8 +103,8 @@ export const MENU_SCREEN_FILES: readonly string[] = [
 
 /* ───────────────────────── behaviour ───────────────────────── */
 
-export type StoreTab = 'home' | 'weapons' | 'cosmetics' | 'taunts' | 'tools' | 'maps' | 'bundles';
-export const STORE_TABS: readonly StoreTab[] = ['home', 'weapons', 'cosmetics', 'taunts', 'tools', 'maps', 'bundles'];
+type StoreTab = 'home' | 'weapons' | 'cosmetics' | 'taunts' | 'tools' | 'maps' | 'bundles';
+const STORE_TABS: readonly StoreTab[] = ['home', 'weapons', 'cosmetics', 'taunts', 'tools', 'maps', 'bundles'];
 
 export interface StoreView extends Listing {
   kind: 'store';
@@ -268,7 +268,7 @@ const spread = <T>(list: readonly T[], count: number): T[] =>
   list.length <= count ? [...list] : Array.from({ length: count }, (_, i) => list[Math.floor((i * list.length) / count)]);
 
 /** Two pages and a bit of a backpack: weapons first, then cosmetics, taunts and action items. */
-export const backpackItems = (items: readonly CatalogItem[]) =>
+const backpackItems = (items: readonly CatalogItem[]) =>
   listOf(items, 'backpack', () => {
     const own = items.filter((i) => i.q !== 'normal');
     const pick = (test: (i: CatalogItem) => boolean, n: number) => spread(own.filter(test), n);

@@ -195,7 +195,7 @@ async function refresh(force: boolean): Promise<void> {
 }
 
 /** Run one refresh at a time; concurrent callers share it. */
-export function refreshCatalog(force = false): Promise<void> {
+function refreshCatalog(force = false): Promise<void> {
   inflight ??= refresh(force)
     .then(() => {
       lastFailureAt = 0;

@@ -35,7 +35,7 @@ export interface TextItem extends Placed {
   tail?: readonly string[];
 }
 
-export interface PictureItem extends Placed, Rect {
+interface PictureItem extends Placed, Rect {
   kind: 'picture';
   angle: number;
   /** Key of its bytes in the session. */
@@ -78,8 +78,6 @@ export interface Edits {
   /** Form fields of the first file, by name. */
   fields: Readonly<Record<string, FieldValue>>;
 }
-
-export const NO_EDITS: Edits = { pages: [], fields: {} };
 
 /** How far apart lines of added text are, in ems. */
 export const LEADING = 1.2;

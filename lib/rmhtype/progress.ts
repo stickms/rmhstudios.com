@@ -20,12 +20,9 @@ export type ProgressMode = (typeof PROGRESS_MODES)[number];
 
 /** Most rows one request scans, and most points one chart draws. */
 export const MAX_RUN_ROWS = 5000;
-export const MAX_CHART_POINTS = 400;
+const MAX_CHART_POINTS = 400;
 export const RUNS_PAGE_SIZE = 25;
-export const ROLLING_WINDOW = 7;
-
-export type PassageLengthId = 'short' | 'medium' | 'long';
-export type DifficultyId = 'easy' | 'medium' | 'hard';
+const ROLLING_WINDOW = 7;
 
 const LENGTH_ORDER: readonly string[] = ['short', 'medium', 'long'];
 const DIFFICULTY_ORDER: readonly string[] = ['easy', 'medium', 'hard'];

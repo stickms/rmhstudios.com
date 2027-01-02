@@ -83,9 +83,6 @@ export const FIRST_WEEK_STEPS: FirstWeekStep[] = [
   },
 ];
 
-/** Sum of all per-step rewards — handy for the card's "earn up to N" copy. */
-export const FIRST_WEEK_STEP_COINS_TOTAL = FIRST_WEEK_STEPS.reduce((s, x) => s + x.coins, 0);
-
 /** UserQuest bookkeeping for the arc (rows live alongside daily/weekly quests). */
 export const FIRST_WEEK_PERIOD_KEY = 'onboarding';
 export const firstWeekQuestId = (stepId: string) => `fw.${stepId}`;

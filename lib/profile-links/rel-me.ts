@@ -35,7 +35,7 @@ import { SITE_URL } from '@/lib/seo';
  * Hosts whose `/u/<handle>` path is a real RMH profile. `www.` is accepted
  * because people copy the address bar, and Cloudflare serves both.
  */
-export const PROFILE_HOSTS: readonly string[] = ['rmhstudios.com', 'www.rmhstudios.com'];
+const PROFILE_HOSTS: readonly string[] = ['rmhstudios.com', 'www.rmhstudios.com'];
 
 /** The canonical, copy-pasteable back-link a user puts on their own site. */
 export function profileUrlFor(handle: string): string {

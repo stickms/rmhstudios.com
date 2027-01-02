@@ -93,7 +93,7 @@ export interface BspLumpInfo {
 }
 
 /** dplane_t, SoA. */
-export interface BspPlanes {
+interface BspPlanes {
   count: number;
   /** xyz per plane. */
   normal: Float32Array;
@@ -103,7 +103,7 @@ export interface BspPlanes {
 }
 
 /** dnode_t, SoA. children[2i], children[2i+1]: ≥0 node index, <0 = -(leaf+1). */
-export interface BspNodes {
+interface BspNodes {
   count: number;
   planeNum: Int32Array;
   children: Int32Array;
@@ -115,7 +115,7 @@ export interface BspNodes {
 }
 
 /** dleaf_t (v1) / dleaf_version_0_t (v0), SoA. */
-export interface BspLeafs {
+interface BspLeafs {
   count: number;
   /** Leaf struct version (0 = carries ambient lighting inline, 1 = not). */
   version: number;
@@ -184,7 +184,7 @@ export interface BspFace {
   dynamicShadowsEnabled: boolean;
 }
 
-export interface BspModel {
+interface BspModel {
   mins: Vec3;
   maxs: Vec3;
   origin: Vec3;
@@ -193,7 +193,7 @@ export interface BspModel {
   numFaces: number;
 }
 
-export interface BspBrushes {
+interface BspBrushes {
   count: number;
   firstSide: Int32Array;
   numSides: Int32Array;
@@ -210,7 +210,7 @@ export interface BspBrushSides {
   bevel: Int16Array;
 }
 
-export interface DispSubNeighbor {
+interface DispSubNeighbor {
   /** 0xffff = none. */
   neighbor: number;
   orientation: number;
@@ -218,7 +218,7 @@ export interface DispSubNeighbor {
   neighborSpan: number;
 }
 
-export interface BspDispInfo {
+interface BspDispInfo {
   startPosition: Vec3;
   dispVertStart: number;
   dispTriStart: number;
@@ -240,7 +240,7 @@ export interface BspDispInfo {
 }
 
 /** CDispVert, SoA. */
-export interface BspDispVerts {
+interface BspDispVerts {
   count: number;
   vector: Float32Array;
   dist: Float32Array;
@@ -287,13 +287,13 @@ export interface BspWorldLight {
   owner: number;
 }
 
-export interface BspCubemap {
+interface BspCubemap {
   origin: Vec3;
   /** 0 = default; otherwise 1 << (size - 1). */
   size: number;
 }
 
-export interface BspOverlay {
+interface BspOverlay {
   id: number;
   texInfo: number;
   faceCount: number;
@@ -356,7 +356,7 @@ export interface StaticPropsLump {
   props: StaticProp[];
 }
 
-export interface BspGameLump {
+interface BspGameLump {
   id: string;
   flags: number;
   version: number;

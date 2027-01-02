@@ -3,7 +3,7 @@ import { CHALLENGE_AUDIO_MAX_BYTES } from '../challenge/shared';
 
 export const MAX_EXPORT_SECONDS = 600;
 export const TAIL_SECONDS = 2;
-export const WAV_HEADER_BYTES = 44;
+const WAV_HEADER_BYTES = 44;
 
 export type ExportMode = 'song' | 'loop';
 export type BitDepth = 16 | 24;
@@ -16,7 +16,7 @@ export interface RangeTrack {
   clipIds: string[];
 }
 
-export interface RangeClip {
+interface RangeClip {
   type: string;
   startBeat: number;
   durationBeats: number;
@@ -56,7 +56,7 @@ export function audibleTracks<T extends Pick<RangeTrack, 'muted' | 'soloed'>>(tr
   return tracks.filter((t) => (anySolo ? t.soloed : !t.muted));
 }
 
-export function songBounds(
+function songBounds(
   tracks: RangeTrack[],
   clips: Record<string, RangeClip>,
 ): {

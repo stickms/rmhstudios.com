@@ -9,7 +9,7 @@
  */
 
 /** How long an opponent has to answer a claim. Not per tournament in this feature. */
-export const CLAIM_WINDOW_MINUTES = 15;
+const CLAIM_WINDOW_MINUTES = 15;
 export const CLAIM_WINDOW_MS = CLAIM_WINDOW_MINUTES * 60_000;
 export const DISPUTE_NOTE_MAX = 300;
 

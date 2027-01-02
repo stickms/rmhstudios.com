@@ -43,7 +43,7 @@ export function memberValue(io: TextReader, member: BlockMember, key: string, op
   return propsOfMember(text, member, opts)?.get(key)?.trim();
 }
 
-export function memberExists(io: TextReader, member: BlockMember, opts: BlockOpts): boolean {
+function memberExists(io: TextReader, member: BlockMember, opts: BlockOpts): boolean {
   const text = io.read(member.file);
   return text !== undefined && propsOfMember(text, member, opts) !== undefined;
 }

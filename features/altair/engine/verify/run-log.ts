@@ -20,7 +20,7 @@
 
 import { SIM_VERSION } from '../sim-version';
 
-export const RUN_LOG_VERSION = 1;
+const RUN_LOG_VERSION = 1;
 
 /** Sim steps are 60 Hz. */
 export const STEPS_PER_SECOND = 60;
@@ -28,8 +28,8 @@ export const STEPS_PER_SECOND = 60;
 export const MAX_RUN_STEPS = 30 * 60 * STEPS_PER_SECOND;
 /** Flat-array cap: ~240k events, far above a busy 4-player 20 minute run. */
 export const MAX_LOG_NUMBERS = 1_200_000;
-export const MAX_LOG_PLAYERS = 4;
-export const MAX_JOINS = 16;
+const MAX_LOG_PLAYERS = 4;
+const MAX_JOINS = 16;
 
 export const EV_INPUT = 0;
 export const EV_PICK = 1;

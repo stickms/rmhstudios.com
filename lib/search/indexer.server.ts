@@ -165,7 +165,7 @@ async function loadBatch(
  * Separate from `indexBatch` because a catalog is 35 entries in a TypeScript
  * file, not a table: there is nothing to page through and no cursor to keep.
  */
-export async function indexCatalog(): Promise<{ written: number; unchanged: number }> {
+async function indexCatalog(): Promise<{ written: number; unchanged: number }> {
   if (!(await isEmbeddingStoreReady())) return { written: 0, unchanged: 0 };
 
   const { games, apps } = await import('@/lib/catalog');
@@ -186,7 +186,7 @@ export async function indexCatalog(): Promise<{ written: number; unchanged: numb
 }
 
 /** Every kind with a table behind it, in sweep order. */
-export const SWEEPABLE_KINDS: EmbeddableKind[] = ['rmhark', 'library', 'news', 'blog', 'build'];
+const SWEEPABLE_KINDS: EmbeddableKind[] = ['rmhark', 'library', 'news', 'blog', 'build'];
 
 /** One pass over every kind. What the cron calls. */
 export async function runIndexSweep(): Promise<IndexResult[]> {

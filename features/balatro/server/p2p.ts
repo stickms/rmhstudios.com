@@ -39,7 +39,6 @@
 
 import { createHmac } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
-import type { z } from 'zod';
 import { logger } from '../../../server/socket-server/logger';
 import { checkRateLimit } from '../../../server/socket-server/rate-limit';
 import { sanitizeString } from '../../../server/socket-server/utils';
@@ -77,7 +76,7 @@ import {
 import { enqueue, listen, listenersOf, resetLateResultsForTests, resultFor, take, unlisten } from './hub/results';
 
 /** The events this handler binds (the rest of BALATRO_C2S belongs to the queue handler). */
-export const BALATRO_P2P_C2S_EVENTS = [
+const BALATRO_P2P_C2S_EVENTS = [
   'balatro:p2p:host',
   'balatro:p2p:join',
   'balatro:p2p:admit',
@@ -130,7 +129,7 @@ export function balatroAccount(socket: Socket): HubAccount | null {
 }
 
 /** STUN, then TURN with a credential minted for this account; trimmed to what browsers accept. */
-export function iceFor(userId: string): IceServerConfig[] {
+function iceFor(userId: string): IceServerConfig[] {
   return clampIceServers(
     buildIceServers({
       userId,
@@ -697,5 +696,3 @@ export function resetBalatroP2pForTests(): void {
   timeoutBound = false;
   setBalatroHostTimeoutHandler(null);
 }
-
-export type BalatroP2pPayload<K extends P2pEvent> = z.infer<(typeof P2P_EVENTS)[K]['c2s']>;

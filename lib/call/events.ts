@@ -80,46 +80,6 @@ export interface CallPeer {
   handle: string | null;
 }
 
-export interface CallInvitePayload {
-  /** Who to ring. */
-  calleeId: string;
-  /** The DM thread this started from, when it did. */
-  conversationId?: string;
-}
-
-export interface CallIncomingPayload {
-  callId: string;
-  from: CallPeer;
-  conversationId: string | null;
-}
-
-export interface CallSignalPayload {
-  callId: string;
-  /** An `RTCSessionDescriptionInit`, passed through opaquely. */
-  description: {
-    type: 'offer' | 'answer';
-    sdp: string;
-  };
-}
-
-export interface CallIcePayload {
-  callId: string;
-  /** An `RTCIceCandidateInit`, passed through opaquely. */
-  candidate: {
-    candidate: string;
-    sdpMid?: string | null;
-    sdpMLineIndex?: number | null;
-    usernameFragment?: string | null;
-  };
-}
-
-export interface CallEndedPayload {
-  callId: string;
-  reason: CallEndReason;
-  /** Talk time, present when the call had connected. */
-  durationSec?: number;
-}
-
 /**
  * How long an unanswered call rings before it becomes a missed call.
  *

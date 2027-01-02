@@ -103,7 +103,7 @@ const RHYTHM_UNIT: Unit = {
  * instrument and no voice range, and it is the same unit (and progress) on every path, directly
  * after it. Ids are stored with progress: add new ones, never rename.
  */
-export const READ_RHYTHMS_UNIT_ID = 'read-rhythms';
+const READ_RHYTHMS_UNIT_ID = 'read-rhythms';
 
 const READ_RHYTHMS_UNIT: Unit = {
   id: READ_RHYTHMS_UNIT_ID,

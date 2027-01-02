@@ -4,14 +4,14 @@
  */
 import { z } from 'zod';
 
-export const PAGE_MAX = 100;
-export const PAGE_DEFAULT = 25;
+const PAGE_MAX = 100;
+const PAGE_DEFAULT = 25;
 /** A bracket is read in rounds and slots; one page of matches may be larger than a list page. */
-export const MATCH_PAGE_MAX = 200;
-export const MATCH_PAGE_DEFAULT = 100;
+const MATCH_PAGE_MAX = 200;
+const MATCH_PAGE_DEFAULT = 100;
 const ID_MAX = 64;
 
-export const TOURNAMENT_STATUSES = ['REGISTRATION', 'LIVE', 'COMPLETE', 'CANCELLED'] as const;
+const TOURNAMENT_STATUSES = ['REGISTRATION', 'LIVE', 'COMPLETE', 'CANCELLED'] as const;
 
 const idParam = z.string().min(1).max(ID_MAX);
 const cursor = z.string().min(1).max(300).optional();

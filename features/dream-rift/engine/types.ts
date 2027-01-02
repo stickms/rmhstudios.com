@@ -23,9 +23,6 @@ export type Screen =
   | 'settings'
   | 'practice';
 
-/** Phases within a single stage. */
-export type StagePhase = 'intro' | 'waves' | 'midboss' | 'bridge' | 'boss' | 'clear';
-
 // ─── Vectors ───
 
 export interface Vec2 {
@@ -72,7 +69,7 @@ export interface Bullet {
 
 // ─── Player shots ───
 
-export type ShotKind = 'amulet' | 'star' | 'wave' | 'lance' | 'spark';
+type ShotKind = 'amulet' | 'star' | 'wave' | 'lance' | 'spark';
 
 export interface Shot {
   active: boolean;

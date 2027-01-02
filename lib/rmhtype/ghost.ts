@@ -112,7 +112,7 @@ export function formatGapSeconds(ms: number): string {
  * checks and 500-ghost cap as a curated passage. The prefix is how the ghost endpoint knows to check the text
  * belongs to the caller before it reads one.
  */
-export const TEXT_PASSAGE_PREFIX = 'text:';
+const TEXT_PASSAGE_PREFIX = 'text:';
 
 export function textPassageId(textId: string): string {
   return `${TEXT_PASSAGE_PREFIX}${textId}`;

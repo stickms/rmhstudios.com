@@ -30,7 +30,7 @@ import { order, passesFloor, postFilter, scoreAll, wholeQueryOf, type PostFilter
 
 export const PER_PAGE = 20;
 /** Batches 0 to 3; a list deeper than four batches ends with notice `depth-limit`. */
-export const MAX_BATCHES = 4;
+const MAX_BATCHES = 4;
 
 type Planned = IndexId | 'openalex-titles';
 
@@ -51,9 +51,9 @@ const ENRICH_BOX_MS = 2_000;
  * Paid enrichment batches one request may start. Batch 0 usually needs one to three; a deep page that walks every
  * batch then keeps to the row cache and free singles, so a stream of deep pages cannot spend the enrich lane alone.
  */
-export const PAID_BATCHES_PER_REQUEST = 3;
+const PAID_BATCHES_PER_REQUEST = 3;
 /** The deepest joined page: four batches seldom fill more, and a deeper one would only walk every batch for nothing. */
-export const MAX_JOINED_PAGE = 10;
+const MAX_JOINED_PAGE = 10;
 const MEMO_TTL_MS = 7 * 24 * 3_600_000;
 
 export interface JoinedInput {
@@ -69,7 +69,7 @@ export interface JoinedInput {
 }
 
 /** How long a source's slice stays cached: 6 h, 12 h for arXiv, 1 h for newest and for an empty answer. */
-export function sliceTtlSec(source: Planned, sort: WorkSort, page: SourcePage): number {
+function sliceTtlSec(source: Planned, sort: WorkSort, page: SourcePage): number {
   if (page.candidates.length === 0 || sort === 'newest') return 3_600;
   return source === 'arxiv' ? 43_200 : 21_600;
 }
@@ -90,7 +90,7 @@ interface Ctx {
 }
 
 /** The request for one index's slice of batch `d`: its cache key holds only what that index uses. */
-export function sliceRequest(source: Planned, d: number, ctx: Ctx): SliceRequest | null {
+function sliceRequest(source: Planned, d: number, ctx: Ctx): SliceRequest | null {
   const { input, parsed, qKey, srcSort } = ctx;
   const { from, to, type, oa } = input;
   switch (source) {

@@ -58,7 +58,7 @@ export interface BorderOp {
   scale: number;
 }
 
-export interface Point {
+interface Point {
   x: number;
   y: number;
 }
@@ -134,7 +134,7 @@ export interface DynamicOp {
   model?: ModelSpec;
 }
 
-export interface OutlineOp {
+interface OutlineOp {
   t: 'outline';
   rect: Rect;
   color: Rgba;

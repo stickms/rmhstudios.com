@@ -54,7 +54,6 @@ export const SOURCES: Record<SourceId, SourceInfo> = {
 
 export const SOURCE_IDS = Object.keys(SOURCES) as SourceId[];
 export const INDEX_IDS: readonly IndexId[] = ['openalex', 'crossref', 'pubmed', 'europepmc', 'arxiv', 'datacite'];
-export const SEARCH_SOURCES: readonly SearchSource[] = ['all', 'openalex', 'crossref', 'pubmed', 'europepmc', 'arxiv', 'datacite'];
 
 export const SORTS_BY_SOURCE: Record<SearchSource, readonly WorkSort[]> = {
   all: ['relevance', 'cited', 'newest'],

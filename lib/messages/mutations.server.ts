@@ -83,7 +83,7 @@ export interface Participants {
   request?: RequestFacts | null;
 }
 
-export type MutationFailure = {
+type MutationFailure = {
   ok: false;
   status: number;
   error: string;

@@ -383,6 +383,3 @@ export const useTempleStore = create<TempleStore>()(
       }),
   })),
 );
-
-/** Read the live state outside React. */
-export const temple = () => useTempleStore.getState();

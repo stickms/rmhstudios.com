@@ -10,7 +10,7 @@ import { MAX_ALLOWED_ENTRIES, parseAllowlistLines } from '@/lib/api/ip-allowlist
  * Empty means any address. Validated with the same parser the form uses, then
  * trimmed and de-duplicated, so the stored list is exactly what is enforced.
  */
-export const allowedCidrsField = z
+const allowedCidrsField = z
   .array(z.string().max(64))
   .max(MAX_ALLOWED_ENTRIES * 5)
   .superRefine((lines, ctx) => {
@@ -32,7 +32,7 @@ export const allowedCidrsField = z
   .transform((lines) => parseAllowlistLines(lines).entries);
 
 /** Requests per minute for one key; the tier's maximum is checked where the tier is known. */
-export const rateLimitPerMinuteField = z.number().int().min(1).max(100_000);
+const rateLimitPerMinuteField = z.number().int().min(1).max(100_000);
 
 export const createKeyBody = z.object({
   name: z.string().min(1).max(100),

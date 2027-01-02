@@ -17,7 +17,7 @@ export class ZipLimitError extends Error {
   }
 }
 
-export class ZipFormatError extends Error {
+class ZipFormatError extends Error {
   constructor(message = 'Archive is damaged or unsupported') {
     super(message);
     this.name = 'ZipFormatError';

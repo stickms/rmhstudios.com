@@ -34,7 +34,7 @@ export const INPUT_TAG = 0x49;
 /** Commands per packet: the newest plus three redundant (cl_cmdbackup 2 in the SDK; we can afford 3). */
 export const MAX_CMDS_PER_PACKET = 4;
 /** cl_forwardspeed / cl_sidespeed / cl_upspeed maximum. */
-export const MAX_MOVE = 450;
+const MAX_MOVE = 450;
 const MAX_WEAPON_SELECT = 15;
 
 export interface InputPacket {

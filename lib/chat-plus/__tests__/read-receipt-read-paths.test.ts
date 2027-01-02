@@ -27,7 +27,7 @@ const NOT_A_READ_PATH = new Set([
   'lib/messages/api/messages.read-all.server.ts',
   'lib/chat-plus/post.server.ts',
   'lib/chat-plus/apply-update.ts',
-  'lib/rmhark-ai/bot-worker.server.ts',
+  'lib/rmhark-ai/bot-worker/repo.server.ts',
 ]);
 
 describe('READ_RECEIPT_READ_PATHS', () => {

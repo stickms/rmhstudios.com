@@ -12,7 +12,7 @@ import { gameAssetUrl } from '@/lib/tf2-game/assets/urls';
 import type { GameId, ModelEntry } from './model-manifest';
 
 /** The part of an index entry Hearthworks reads. */
-export interface IndexedModel {
+interface IndexedModel {
   /** Mesh + skeleton + textures: `mdl/<glb>`. */
   glb: string;
   /** Anim pack (skeleton + every Source sequence as a glTF animation): `mdl/<anims>`. */

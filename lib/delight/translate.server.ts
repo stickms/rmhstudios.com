@@ -9,7 +9,7 @@ import { cached } from '@/lib/cached.server';
 import { LOCALES } from '@/lib/i18n/config';
 import { LOCALE_LOADERS, type LocaleBundle } from '@/lib/i18n/resources';
 
-export const PAGE = 30;
+const PAGE = 30;
 
 export function isTargetLocale(l: string): boolean {
   return l !== 'en' && (LOCALES as readonly string[]).includes(l);
@@ -69,7 +69,7 @@ export async function summary(locale: string): Promise<NsSummary[]> {
   });
 }
 
-export interface StringItem {
+interface StringItem {
   key: string;
   en: string;
   current: string | null;

@@ -25,7 +25,7 @@ export const V = {
 } as const;
 
 /** Each paper scan behind text: [darkest tone, lightest tone] of its duotone. */
-export const PAPERS = {
+const PAPERS = {
   cream: ['#dcc38e', '#fff8e8'],
   news: ['#d9cbb0', '#fffaf0'],
   pink: ['#ffb3d2', '#fff0f6'],

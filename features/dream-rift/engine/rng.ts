@@ -9,14 +9,6 @@
  * (`@/lib/core/rng`).
  */
 
-/** Hash two integers into a 32-bit seed (frame + salt → deterministic stream). */
-export function hash2(a: number, b: number): number {
-  let h = (a >>> 0) ^ Math.imul(b >>> 0, 0x9e3779b1);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
-}
-
 /** Stateful deterministic RNG (xorshift32). */
 export class Rng {
   private s: number;

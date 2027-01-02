@@ -107,7 +107,6 @@ const FLAT_SPELLING: [number, -1 | 0 | 1][] = [
   [6, -1],
   [6, 0],
 ];
-const DURATIONS: Duration[] = ['w', 'h', 'q', '8', '16', '32', '64'];
 
 /** The pitch of a MIDI note, spelled with sharps, or flats in a flat key. */
 export function spellMidi(midi: number, fifths: number): Pitch {
@@ -120,7 +119,7 @@ export function spellMidi(midi: number, fifths: number): Pitch {
 }
 
 /** Quarter-note beats a measure holds: the meter, or the pickup for the first measure. */
-export function measureCapacity(doc: ScoreDoc, index: number): number {
+function measureCapacity(doc: ScoreDoc, index: number): number {
   if (index === 0 && doc.meta.pickup > 0) return doc.meta.pickup;
   return (doc.meta.beats * 4) / doc.meta.beatType;
 }
@@ -403,4 +402,3 @@ export const DURATION_KEYS: Record<string, Duration> = {
   '6': 'h',
   '7': 'w',
 };
-export const DURATION_ORDER = DURATIONS;

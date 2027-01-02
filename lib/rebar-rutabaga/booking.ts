@@ -31,7 +31,7 @@ export const SEATINGS = ['17:30', '20:45'] as const;
 export type Seating = (typeof SEATINGS)[number];
 
 /** Service runs Wednesday (3) through Saturday (6), by `Date#getUTCDay`. */
-export const SERVICE_DAYS = [3, 4, 5, 6] as const;
+const SERVICE_DAYS = [3, 4, 5, 6] as const;
 
 /**
  * Covers per seating.

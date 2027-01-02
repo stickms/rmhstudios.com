@@ -335,6 +335,3 @@ export function generateFallbackReceipts(
   }
   return out;
 }
-
-/** Exported for the tests: how many distinct openings the banks can produce. */
-export const FALLBACK_VARIETY = THINGS.length * PLACES.length * EXCUSES.length;

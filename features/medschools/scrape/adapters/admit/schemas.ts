@@ -130,7 +130,7 @@ export const schoolStatsData = z.object({
 });
 
 /** School fields only (the cycle-results row's user_* fields are never selected). A row without a slug is dropped. */
-export const crestSchool = z.object({
+const crestSchool = z.object({
   slug: z.string().min(1),
   name: z.string(),
   shorthand_name: z.string().nullable(),

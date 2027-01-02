@@ -32,7 +32,7 @@ export { STORY_FANOUT_QUEUE };
  * pending deletion. A follower is a member who follows the story or holds an in-app reading subscription to it (the
  * story page shows both as "Following"), counted once.
  */
-export async function followerBatch(
+async function followerBatch(
   storyId: string,
   storySlug: string,
   after: string | null,

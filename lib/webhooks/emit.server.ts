@@ -21,7 +21,7 @@ import { activeSigningSecrets, signatureHeader } from '@/lib/webhooks/signature'
 import { safeFetch, SsrfError } from '@/lib/ssrf-guard.server';
 
 // Pure crypto + URL validation live in ./signature; re-exported for route use.
-export { generateWebhookSecret, signWebhookPayload, verifyWebhookSignature, validateWebhookUrl, WEBHOOK_SECRET_PREFIX } from '@/lib/webhooks/signature';
+export { generateWebhookSecret, validateWebhookUrl } from '@/lib/webhooks/signature';
 
 const MAX_ATTEMPTS = 6;
 const AUTO_DISABLE_FAILURES = 20;

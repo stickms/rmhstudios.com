@@ -29,7 +29,7 @@ const RISE_FRACTION = 0.2;
  * Refine one onset time against the waveform. Returns the input unchanged when
  * the signal is too quiet or too flat around it to tell.
  */
-export function refineAttackTime(samples: Float32Array, sampleRate: number, approx: number): number {
+function refineAttackTime(samples: Float32Array, sampleRate: number, approx: number): number {
   const hop = Math.max(1, Math.round(ENV_HOP_S * sampleRate));
   const win = Math.max(2, Math.round(ENV_WINDOW_S * sampleRate));
   const from = Math.max(0, Math.floor((approx - SEARCH_BEFORE_S) * sampleRate));

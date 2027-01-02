@@ -9,7 +9,6 @@
  * app/widget being removed later (forward-safe — an acceptance criterion).
  */
 
-export type { LayoutPrefsInput } from './home-widgets-schema';
 // ─── Home widgets ──────────────────────────────────────────────────────────
 
 /** Every home-rail / pre-feed widget the user can order. */
@@ -27,7 +26,7 @@ export type WidgetKind = (typeof WIDGET_KINDS)[number];
 
 const WIDGET_KIND_SET = new Set<string>(WIDGET_KINDS);
 
-export interface WidgetDef {
+interface WidgetDef {
   kind: WidgetKind;
   /** English fallback label (i18n key is `widget-<kind>` in c-layout). */
   label: string;
@@ -39,7 +38,7 @@ export interface WidgetDef {
   defaultMobile: boolean;
 }
 
-export const WIDGET_CATALOG: Record<WidgetKind, WidgetDef> = {
+const WIDGET_CATALOG: Record<WidgetKind, WidgetDef> = {
   arcade: {
     kind: 'arcade',
     label: "Today's Arcade",
@@ -106,13 +105,6 @@ export interface HomeStackItem {
 
 /** Default desktop rail order — reproduces today's layout. */
 export const DEFAULT_HOME_STACK: HomeStackItem[] = WIDGET_KINDS.filter((k) => WIDGET_CATALOG[k].defaultDesktop).map(
-  (kind) => ({
-    kind,
-  }),
-);
-
-/** Default mobile pre-feed stack — short, so the feed stays above the fold. */
-export const DEFAULT_MOBILE_STACK: HomeStackItem[] = WIDGET_KINDS.filter((k) => WIDGET_CATALOG[k].defaultMobile).map(
   (kind) => ({
     kind,
   }),

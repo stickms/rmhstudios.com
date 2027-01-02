@@ -46,7 +46,7 @@ export const BOWL_MAX_MULTIPLIER = 4;
  * without a bowling alley appearing beside the altar, and the trade only reads
  * as a trade once there is a rate worth multiplying.
  */
-export const BOWL_UNLOCK_LIFETIME_JOY = 10_000;
+const BOWL_UNLOCK_LIFETIME_JOY = 10_000;
 
 export interface BowlState {
   /** Seconds until the lane may be used again. */

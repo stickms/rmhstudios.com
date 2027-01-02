@@ -56,14 +56,14 @@ const optionalUrl = (max: number) =>
     .pipe(httpUrl(max).nullable());
 
 /** One repeated essay: the ATS question, and the answer the user reuses. */
-export const essayAnswerSchema = z.object({
+const essayAnswerSchema = z.object({
   question: z.string().trim().min(1).max(200),
   answer: z.string().trim().min(1).max(4000),
 });
 export type EssayAnswer = z.infer<typeof essayAnswerSchema>;
 
 /** One STAR story. The prep sheet matches these to a posting. */
-export const starStorySchema = z.object({
+const starStorySchema = z.object({
   title: z.string().trim().min(1).max(120),
   situation: z.string().trim().max(1200).default(''),
   task: z.string().trim().max(1200).default(''),
@@ -72,8 +72,8 @@ export const starStorySchema = z.object({
 });
 export type StarStory = z.infer<typeof starStorySchema>;
 
-export const MAX_ESSAYS = 20;
-export const MAX_STORIES = 20;
+const MAX_ESSAYS = 20;
+const MAX_STORIES = 20;
 
 export const answerBankSchema = z.object({
   workAuthorization: blankToNull(120),

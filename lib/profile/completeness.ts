@@ -132,8 +132,3 @@ export const STEP_REWARD_COINS: Record<string, number> = {
   follow: 100,
   theme: 100,
 };
-
-/** Ledger reference for a step's one-time grant. */
-export function stepRewardRef(userId: string, stepId: string): string {
-  return `completeness:${userId}:${stepId}`;
-}

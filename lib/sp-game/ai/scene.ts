@@ -22,7 +22,7 @@ import { VCD_EVENT, type VcdEvent, type VcdScene } from '../formats/scene-image'
 import { stripCaptionTags } from '../formats/captions';
 import { SpActor } from './actor';
 
-export class LogicChoreographedScene extends SpEntity {
+class LogicChoreographedScene extends SpEntity {
   scene: VcdScene | null = null;
   playing = false;
   paused = false;

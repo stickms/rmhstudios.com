@@ -135,7 +135,7 @@ function encodeString(s: string): Uint8Array {
 }
 
 /** "D:20240309140500+01'00'" as "2024-03-09T14:05:00+01:00", and back. */
-export function fromPdfDate(s: string): string {
+function fromPdfDate(s: string): string {
   const m = /^(?:D:)?(\d{4})(\d\d)?(\d\d)?(\d\d)?(\d\d)?(\d\d)?(Z|[+-]\d\d)?'?(\d\d)?/.exec(s);
   if (!m) return s;
   const day = [m[1], m[2], m[3]].filter(Boolean).join('-');
@@ -143,7 +143,7 @@ export function fromPdfDate(s: string): string {
   const zone = m[7] === 'Z' ? 'Z' : m[7] ? `${m[7]}:${m[8] ?? '00'}` : '';
   return `${day}T${m[4]}:${m[5] ?? '00'}:${m[6] ?? '00'}${zone}`;
 }
-export function toPdfDate(s: string): string {
+function toPdfDate(s: string): string {
   const m = /^(\d{4})(?:-(\d\d))?(?:-(\d\d))?(?:[T ](\d\d):(\d\d)(?::(\d\d))?(?:\.\d+)?(Z|[+-]\d\d:?\d\d)?)?$/.exec(s.trim());
   if (!m) return '';
   const zone = m[7] === 'Z' ? 'Z' : m[7] ? `${m[7].slice(0, 3)}'${m[7].slice(-2)}'` : '';

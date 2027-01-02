@@ -137,7 +137,7 @@ export function textFor(page: string): string {
 
 /* ─── Colour sums ──────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function mix(a: string, b: string, t: number): string {
+function mix(a: string, b: string, t: number): string {
   const from = parseHex(a);
   const to = parseHex(b);
   const at = (k: keyof RGB) => from[k] + (to[k] - from[k]) * t;

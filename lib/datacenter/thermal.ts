@@ -14,14 +14,14 @@ export type CoolingMode = 'open-air' | 'contained-rdhx' | 'direct-liquid';
 
 export const COOLING_MODES: readonly CoolingMode[] = ['open-air', 'contained-rdhx', 'direct-liquid'];
 
-export interface ModeParams {
+interface ModeParams {
   /** Supply air temperature at the floor tile or the coil, °C. */
   supplyC: number;
   /** Fraction of a rack's heat captured before it can reach the cold aisle (containment, rear door, cold plate). */
   capture: number;
 }
 
-export const MODE_PARAMS: Record<CoolingMode, ModeParams> = {
+const MODE_PARAMS: Record<CoolingMode, ModeParams> = {
   // Raised floor, no containment: cold supply to compensate, and nothing stops the exhaust coming back round.
   'open-air': { supplyC: 18, capture: 0 },
   // Hot aisle containment with rear-door exchangers: the door takes most of the heat at the cabinet.
@@ -31,9 +31,9 @@ export const MODE_PARAMS: Record<CoolingMode, ModeParams> = {
 };
 
 /** °C of inlet rise per kW of uncaptured rack heat, at the middle of a row. */
-export const RECIRC_C_PER_KW = 0.45;
+const RECIRC_C_PER_KW = 0.45;
 /** Extra recirculation at a row's end racks. */
-export const END_WRAP = 1.35;
+const END_WRAP = 1.35;
 
 /** ASHRAE TC 9.9 recommended inlet envelope, °C. */
 export const ASHRAE_LOW_C = 18;

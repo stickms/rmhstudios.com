@@ -83,7 +83,7 @@ export interface EventPersonDTO {
   handle: string | null;
 }
 
-export interface EventCommunityDTO {
+interface EventCommunityDTO {
   id: string;
   slug: string;
   name: string;
@@ -165,7 +165,7 @@ export interface UpdateEventInput {
   recurrence?: RecurrenceInput | null;
 }
 
-export { EventError, EVENT_REMINDER_QUEUE, scheduleEventReminders };
+export { EventError };
 export type { EventReminderJob };
 
 /**
@@ -649,7 +649,7 @@ export async function listEvents(opts: {
 }
 
 /** How many past events a community's Events tab shows. */
-export const COMMUNITY_PAST_EVENTS_LIMIT = 20;
+const COMMUNITY_PAST_EVENTS_LIMIT = 20;
 
 /**
  * A community's ended events, newest first (s10-07). The same visibility as the upcoming list: public events only,

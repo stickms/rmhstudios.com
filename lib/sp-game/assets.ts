@@ -25,7 +25,7 @@ import { SceneImage, type VcdScene } from './formats/scene-image';
 import { loadSurfaceProps, SurfacePropsTable } from './physics/surface-props';
 
 /** A model's physics (its .phy): convex hulls in model space and the solid's parameters. */
-export interface SpModelPhysics {
+interface SpModelPhysics {
   /** Convex vertex sets (xyz, Source units, model space) of the first solid. */
   hulls: Float32Array[];
   /** kg ($mass; the .mdl mass when the .phy has none). */

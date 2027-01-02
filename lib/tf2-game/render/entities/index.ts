@@ -38,13 +38,13 @@ import {
 import { PlayerRenderable } from './player-renderer';
 import { VIEWMODEL_ENTITY, ViewModelRenderer, type ViewModelInput } from './viewmodel';
 
-export type { EntityState, NetValue, LightingSource, RenderContext } from './common';
+export type { EntityState, NetValue, RenderContext } from './common';
 export { EffectSystem } from './effects';
 export type { ViewModelInput } from './viewmodel';
-export { SpViewModelRenderer, type SpViewModelInput } from './sp-viewmodel';
+export { SpViewModelRenderer } from './sp-viewmodel';
 export { ModelLibrary } from './model-asset';
 export { ParticleLibrary } from './effects';
-export { LoadoutModels, LOADOUT_MODEL_API, type LoadoutModelSource } from './loadout-models';
+export { LoadoutModels } from './loadout-models';
 
 export interface EntityRendererOptions {
   /** The map renderer (ambient cubes, sun, fog) — null renders with flat light. */

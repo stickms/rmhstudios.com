@@ -3,7 +3,7 @@ import type { ResolvedUser } from '@/lib/user-display';
 
 /** Profile guestbook (plan U15) — client-safe contract. */
 
-export const GUESTBOOK_MODES = ['off', 'following', 'everyone'] as const;
+const GUESTBOOK_MODES = ['off', 'following', 'everyone'] as const;
 export type GuestbookMode = (typeof GUESTBOOK_MODES)[number];
 
 export const GUESTBOOK_BODY_MAX = 280;

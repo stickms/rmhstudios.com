@@ -21,7 +21,7 @@ import { NEWS_CATEGORIES, type NewsCategory } from './categories';
 export { NEWS_CATEGORIES, isNewsCategory, type NewsCategory } from './categories';
 
 /** A headline needs at least this score to leave its feed's hint (one headline word, or two excerpt words). */
-export const MIN_SCORE = 2;
+const MIN_SCORE = 2;
 
 // One line per few words, not one per word: the lists are read and tuned as lists.
 // prettier-ignore
@@ -134,7 +134,7 @@ export interface CategorizeInput {
 }
 
 /** Scores for every category, highest first. Exported for the tests and for tuning. */
-export function scoreCategories(input: CategorizeInput): Array<{ category: NewsCategory; score: number }> {
+function scoreCategories(input: CategorizeInput): Array<{ category: NewsCategory; score: number }> {
   const title = input.title;
   const description = input.description ?? '';
   const tags = (input.tags ?? []).join(' · ');

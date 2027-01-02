@@ -46,13 +46,13 @@ const NEXT_DATES = 10;
 const UPDATES_SHOWN = 5;
 const RSVP_ROWS = 8000;
 
-export interface ApiPerson {
+interface ApiPerson {
   id: string;
   handle: string;
   name: string;
 }
 
-export interface ApiCounts {
+interface ApiCounts {
   going: number;
   maybe: number;
   waitlisted: number;
@@ -1029,7 +1029,7 @@ export { queryOf, readInput, readBody } from './request-input';
 
 /* ── Hosting: create, edit, cancel and post updates as the key owner (`manage:events`) ───────────────────────── */
 
-export type HostFailure = {
+type HostFailure = {
   code:
     | 'not_found'
     | 'forbidden'

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { MAX_FEED_KEYWORDS, MAX_FEED_PEOPLE, MAX_FEED_TAGS, MAX_FEEDS_PER_USER } from './limits';
 
 // Re-exported for the API routes; client code imports `./limits` directly.
-export { MAX_FEED_KEYWORDS, MAX_FEED_PEOPLE, MAX_FEED_TAGS, MAX_FEEDS_PER_USER };
+export { MAX_FEEDS_PER_USER };
 
 const tagSchema = z
   .string()
@@ -34,9 +34,9 @@ export const alertDeleteQuery = z.object({
   id: z.string().min(1).max(40),
 });
 
-export const WATCH_KINDS = ['community', 'build', 'market'] as const;
+const WATCH_KINDS = ['community', 'build', 'market'] as const;
 export type WatchKind = (typeof WATCH_KINDS)[number];
-export const WATCH_LEVELS = ['all', 'important', 'nothing'] as const;
+const WATCH_LEVELS = ['all', 'important', 'nothing'] as const;
 export type WatchLevel = (typeof WATCH_LEVELS)[number];
 
 export const watchSchema = z.object({

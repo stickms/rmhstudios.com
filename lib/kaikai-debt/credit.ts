@@ -108,7 +108,7 @@ export function creditBand(score: number): CreditBand {
 }
 
 /** The band's span, so a gauge can draw the coloured arcs from the same source. */
-export function bandRange(band: CreditBand): { from: number; to: number } {
+function bandRange(band: CreditBand): { from: number; to: number } {
   const index = BAND_FLOORS.findIndex((b) => b.band === band);
   const from = BAND_FLOORS[index]?.from ?? CREDIT_MIN;
   const to = index <= 0 ? CREDIT_MAX : BAND_FLOORS[index - 1]!.from;
@@ -268,7 +268,7 @@ export interface CreditInputs {
  * exceeded" from the first burrito onward is the accurate reading, not a
  * pessimistic one.
  */
-export const CREDIT_LIMIT_CENTS = 50_000;
+const CREDIT_LIMIT_CENTS = 50_000;
 
 /** One factor of the score, as the breakdown renders it. */
 export interface CreditFactor {
@@ -358,7 +358,7 @@ export function creditFactors(inputs: CreditInputs, atMs: number): CreditFactor[
  * already bottomed out every other factor, and the honest reading of it is that
  * the only thing improving Kaikai's credit is that he continues to exist.
  */
-export function creditAnchor(inputs: CreditInputs, atMs: number): number {
+function creditAnchor(inputs: CreditInputs, atMs: number): number {
   const factors = creditFactors(inputs, atMs);
   const penalty = factors.reduce((sum, f) => sum + f.penaltyPoints, 0);
   return CREDIT_PERFECT - penalty;
@@ -463,4 +463,3 @@ export function creditStats(samples: readonly CreditSample[]): {
  * going anywhere, it is only thrashing.
  */
 export const CREDIT_WINDOWS = [60_000, 300_000, 900_000, 3_600_000] as const;
-export type CreditWindow = (typeof CREDIT_WINDOWS)[number];

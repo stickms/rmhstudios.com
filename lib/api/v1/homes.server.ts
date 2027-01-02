@@ -26,15 +26,15 @@ import { decodeSavedCursor, encodeSavedCursor, type PutSavedBody, type savedQuer
 export const NO_STORE = { 'Cache-Control': 'private, no-store' } as const;
 
 /** The newest this many recorded price changes of a listing ride on its saved row. */
-export const PRICE_CHANGE_LIMIT = 10;
+const PRICE_CHANGE_LIMIT = 10;
 
-export interface PriceChangeV1 {
+interface PriceChangeV1 {
   oldCents: number;
   newCents: number;
   changedAt: string;
 }
 
-export interface SavedListingV1 {
+interface SavedListingV1 {
   title: string | null;
   listingType: string | null;
   propertyType: string | null;
@@ -80,7 +80,7 @@ export interface Page<T> {
 }
 
 /** The listing's page on the site (the address and map live there, not in the API). */
-export const listingUrl = (listingId: string): string => `${SITE_URL}/homes/listing/${listingId}`;
+const listingUrl = (listingId: string): string => `${SITE_URL}/homes/listing/${listingId}`;
 
 const savedSelect = {
   id: true,
@@ -115,7 +115,7 @@ const savedSelect = {
 type SavedRow = Db.Payload<'homeFavorite', { select: typeof savedSelect }>;
 
 /** One saved row as the API shows it. `blocked` is the key owner's blocked-either-way author ids. */
-export function toSavedHomeV1(row: SavedRow, blocked: ReadonlySet<string>): SavedHomeV1 {
+function toSavedHomeV1(row: SavedRow, blocked: ReadonlySet<string>): SavedHomeV1 {
   const l = row.listing;
   const available = Boolean(l) && l.moderatedAt === null && !(l.authorId !== null && blocked.has(l.authorId));
   return {
@@ -194,7 +194,7 @@ export async function listSavedForKey(
 }
 
 /** One of the key owner's saved homes, or `null` when they have not saved it. */
-export async function getSavedForKey(userId: string, listingId: string): Promise<SavedHomeV1 | null> {
+async function getSavedForKey(userId: string, listingId: string): Promise<SavedHomeV1 | null> {
   const [row, blockedIds] = await Promise.all([
     db.homeFavorite.findUnique({ where: { userId_listingId: { userId, listingId } }, select: savedSelect }),
     getBlockedAuthorIds(userId),
@@ -269,4 +269,4 @@ export async function readOptionalBody<T extends z.ZodType>(request: Request, sc
   }
 }
 
-export { queryOf, readInput, readBody } from './request-input';
+export { queryOf, readInput } from './request-input';

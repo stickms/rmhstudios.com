@@ -25,7 +25,7 @@ export const DROP_AFTER_MS = 700;
 /** Wall time comfortably inside budget before one step up. */
 export const RISE_AFTER_MS = 8000;
 /** A scale that was dropped again this soon after a climb is not retried. */
-export const RETRY_LOCKOUT_MS = 30000;
+const RETRY_LOCKOUT_MS = 30000;
 /** Intervals longer than this are a hidden tab / stall, not a slow GPU. */
 const STALL_MS = 400;
 /** Time constant of the interval average. */

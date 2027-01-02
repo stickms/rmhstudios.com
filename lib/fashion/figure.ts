@@ -32,7 +32,7 @@ export const PAIRED_SEGMENTS: readonly SegmentId[] = ['upperArm', 'forearm', 'ha
 export type Side = 'centre' | 'left' | 'right';
 
 /** One node of a segment's spine. */
-export interface SpineNode {
+interface SpineNode {
   /** Position along the segment, 0 (start) … 1 (end). Ascending. */
   t: number;
   /** Spine point, in metres. */

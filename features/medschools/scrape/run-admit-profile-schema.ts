@@ -14,7 +14,7 @@ import type { PoliteHost } from './http';
 import { brief, closeStaleRuns } from './run-support';
 import type { Logger, MedDb } from './types';
 
-export const ADMIT_PROFILE_SCHEMA_JOB = 'admit-profile-schema';
+const ADMIT_PROFILE_SCHEMA_JOB = 'admit-profile-schema';
 
 /** True until one run of the job finished OK: the worker queues it at start while owed (and capture needs the list). */
 export async function admitProfileSchemaOwed(db: MedDb): Promise<boolean> {

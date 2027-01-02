@@ -13,11 +13,11 @@
 import { createCloudSave } from '@/lib/game-saves/cloud-save';
 import { untranslated, type SaveSummary, type SummaryTranslate } from '@/lib/game-saves/conflict';
 
-export const NEON_DRIFTWAY_STORAGE_KEY = 'neon-driftway.unlocks';
+const NEON_DRIFTWAY_STORAGE_KEY = 'neon-driftway.unlocks';
 
 /** The levels that exist. Track 1 is always open. */
 const LEVELS = [1, 2, 3] as const;
-export type NeonLevelId = (typeof LEVELS)[number];
+type NeonLevelId = (typeof LEVELS)[number];
 
 export type NeonDriftwaySave = NeonLevelId[];
 

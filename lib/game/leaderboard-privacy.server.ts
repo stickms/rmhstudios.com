@@ -20,7 +20,7 @@ import { cached } from '@/lib/cached.server';
 import { HIDDEN_ID_CAP } from '@/lib/game/leaderboard-privacy';
 
 export const LEADERBOARD_HIDDEN_CACHE_KEY = 'leaderboard:hidden-users';
-export const LEADERBOARD_HIDDEN_TTL_MS = 60_000;
+const LEADERBOARD_HIDDEN_TTL_MS = 60_000;
 
 /** Ids left off every public game board, capped at {@link HIDDEN_ID_CAP}. */
 export async function leaderboardHiddenUserIds(): Promise<ReadonlySet<string>> {

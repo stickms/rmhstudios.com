@@ -212,7 +212,7 @@ export function projectToSmf(project: ExportableProject): SmfExport {
 
 // ─── SMF -> Studio tracks ───────────────────────────────────────────────────
 
-export interface ImportedNote {
+interface ImportedNote {
   pitch: number;
   startBeat: number;
   durationBeats: number;

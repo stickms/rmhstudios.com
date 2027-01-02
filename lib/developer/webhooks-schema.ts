@@ -24,7 +24,7 @@ export const patchWebhookBody = z.object({
 export const DELIVERY_STATUS_FILTERS = ['all', 'delivered', 'pending', 'failed'] as const;
 
 /** Keyset cursor: `<createdAt ms>_<delivery id>` of the last row of the previous page. */
-export const DELIVERY_CURSOR = /^\d{1,16}_[A-Za-z0-9]{1,32}$/;
+const DELIVERY_CURSOR = /^\d{1,16}_[A-Za-z0-9]{1,32}$/;
 
 export const deliveriesQuery = z.object({
   status: z.enum(DELIVERY_STATUS_FILTERS).optional(),

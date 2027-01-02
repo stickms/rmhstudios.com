@@ -8,7 +8,7 @@
  * root would be invisible there. Pure DOM logic, tested with fakes.
  */
 
-export const THEME_ROOT = '.tf2hud-theme';
+const THEME_ROOT = '.tf2hud-theme';
 
 export interface PortalDoc {
   querySelector<E extends Element = Element>(selectors: string): E | null;

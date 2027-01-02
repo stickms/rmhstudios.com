@@ -31,7 +31,7 @@ export const MAX_PENDING = 256;
  */
 export const PENDING_TTL_MS = 8_000;
 /** A peer waiting for a snapshot asks again after this long. */
-export const RESYNC_RETRY_MS = 4_000;
+const RESYNC_RETRY_MS = 4_000;
 /** Refusal events held for the UI (it drains them every frame). */
 const MAX_EVENTS = 64;
 

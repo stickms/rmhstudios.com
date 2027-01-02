@@ -50,7 +50,7 @@ export interface FoundHeading {
   level: 1 | 2;
 }
 
-export interface PassageStats {
+interface PassageStats {
   pages: number;
   pagesCapped: boolean;
   sentences: number;

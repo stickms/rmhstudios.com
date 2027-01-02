@@ -69,7 +69,7 @@ const RSRC_LOW_RES_IMAGE = 0x01;
 const RSRC_IMAGE = 0x30;
 const RSRCF_HAS_NO_DATA_CHUNK = 0x02;
 
-export interface VtfResource {
+interface VtfResource {
   /** 3-byte tag as a number (e.g. 0x30 for the image, or 'CRC' bytes). */
   type: number;
   /** Tag as text where printable ("CRC", "LOD", "TSO") or hex. */
@@ -124,7 +124,7 @@ export function imageSize(format: number, w: number, h: number): number {
   }
 }
 
-export function bytesPerPixel(format: number): number {
+function bytesPerPixel(format: number): number {
   switch (format) {
     case IMAGE_FORMAT.RGBA8888:
     case IMAGE_FORMAT.ABGR8888:
@@ -258,7 +258,7 @@ export function parseVtfHeader(bytes: Uint8Array): VtfHeader {
 }
 
 /** Byte offset of (mip, frame, face, slice) in the file. */
-export function vtfImageOffset(h: VtfHeader, mip: number, frame = 0, face = 0, slice = 0): number {
+function vtfImageOffset(h: VtfHeader, mip: number, frame = 0, face = 0, slice = 0): number {
   let off = h.imageDataOffset;
   // Smaller mips come first.
   for (let m = h.numMipLevels - 1; m > mip; m--) {

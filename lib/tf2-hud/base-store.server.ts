@@ -13,7 +13,7 @@ import { getObjectEncoded } from '@/lib/storage/s3.server';
 const PREFIX = 'tf2-hud-base/';
 
 /** Content types for the few extensions a HUD base holds. */
-export const BASE_TYPES: Record<string, string> = {
+const BASE_TYPES: Record<string, string> = {
   res: 'text/plain; charset=utf-8',
   txt: 'text/plain; charset=utf-8',
   menu: 'text/plain; charset=utf-8',

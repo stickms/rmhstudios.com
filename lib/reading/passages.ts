@@ -21,8 +21,8 @@ export interface PassageRef {
   start: number;
 }
 
-export const MAX_PASSAGES_PER_HIGHLIGHT = 4;
-export const PASSAGE_SAMPLE_MAX = 400;
+const MAX_PASSAGES_PER_HIGHLIGHT = 4;
+const PASSAGE_SAMPLE_MAX = 400;
 /** Sentences shorter than this (normalised) are too generic to count. */
 const MIN_PASSAGE_CHARS = 12;
 /** A passage needs at least this many distinct readers before it is shown. */
@@ -47,7 +47,7 @@ export function textVersion(text: string): string {
   return hashText(text).slice(-12);
 }
 
-export function normalizePassage(sentence: string): string {
+function normalizePassage(sentence: string): string {
   return sentence.toLowerCase().replace(/\s+/g, ' ').trim().slice(0, PASSAGE_SAMPLE_MAX);
 }
 

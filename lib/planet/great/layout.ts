@@ -10,7 +10,7 @@ import { clamp } from '@/lib/core/math';
 import { MOST, WILD, along, limbTo, type Limb, type Point } from '../globe/tree';
 
 const { abs, ceil, floor, max, min, sin, sqrt, PI } = Math;
-export const HEART: Point = [0, 0];
+const HEART: Point = [0, 0];
 
 /** A name on it: its middle, its type and how wide it is, in shares; and its light. */
 export interface Mark {
@@ -20,7 +20,7 @@ export interface Mark {
   knot: Point;
 }
 /** A small name: which place it belongs to, and which of that place's it is. */
-export interface Twig extends Mark {
+interface Twig extends Mark {
   of: number;
   nth: number;
 }

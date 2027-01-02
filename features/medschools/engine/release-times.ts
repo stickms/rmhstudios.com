@@ -29,34 +29,33 @@
 import { K_FLOOR } from './public-read';
 
 /** Minutes in a day: the circle every time lives on. */
-export const DAY_MINUTES = 1440;
+const DAY_MINUTES = 1440;
 
 /** The result types a school sends (WITHDRAWN is the applicant's own act, so it has no favourite time). */
 export const RELEASE_TYPES = ['INTERVIEW', 'SECONDARY', 'ACCEPTANCE', 'WAITLIST', 'REJECTION', 'HOLD'] as const;
-export type ReleaseTypeId = (typeof RELEASE_TYPES)[number];
 
 /** Fewer timed reports than this and nothing is estimated (the arrivals chart's own minimum). */
-export const RELEASE_MIN_REPORTS = 10;
+const RELEASE_MIN_REPORTS = 10;
 /** A window must be seen on at least this many different days to be a habit. */
-export const RELEASE_MIN_DAYS = 2;
+const RELEASE_MIN_DAYS = 2;
 /** A window must hold at least this many reports (the site's k floor). */
-export const RELEASE_WINDOW_MIN_REPORTS = K_FLOOR;
+const RELEASE_WINDOW_MIN_REPORTS = K_FLOOR;
 /** A window must hold at least this share of the type's reports. */
-export const RELEASE_MIN_WINDOW_SHARE = 0.1;
+const RELEASE_MIN_WINDOW_SHARE = 0.1;
 /** The share of the density the highest-density region holds. */
-export const RELEASE_HDR_MASS = 0.5;
+const RELEASE_HDR_MASS = 0.5;
 /** An HDR longer than this (minutes) means the reports are spread out: no favourite time. */
-export const RELEASE_MAX_SPREAD = 6 * 60;
+const RELEASE_MAX_SPREAD = 6 * 60;
 /** Two HDR stretches closer than this (minutes) are one window. */
-export const RELEASE_MERGE_GAP = 20;
+const RELEASE_MERGE_GAP = 20;
 /** A cluster extends from its HDR core while the density is at least this share of the core's peak. */
-export const RELEASE_EDGE_LEVEL = 0.25;
+const RELEASE_EDGE_LEVEL = 0.25;
 /** How far (minutes) a cluster may extend past its core on each side. */
 const RELEASE_EDGE_REACH = 120;
 /** The share of a stretch's reports its window holds. */
-export const RELEASE_CORE_MASS = 0.8;
+const RELEASE_CORE_MASS = 0.8;
 /** At most this many windows per type, the largest first. */
-export const RELEASE_MAX_WINDOWS = 3;
+const RELEASE_MAX_WINDOWS = 3;
 /** Bandwidth bounds and reference scale, in minutes. */
 export const RELEASE_BW_MIN = 10;
 export const RELEASE_BW_MAX = 30;
@@ -71,7 +70,7 @@ export interface ReleaseGroup {
   n: number;
 }
 
-export interface ReleaseWindow {
+interface ReleaseWindow {
   /** Minute of the day in the school's zone where the window starts and ends (`end` may be less than `start`: it wraps). */
   start: number;
   end: number;
@@ -84,7 +83,7 @@ export interface ReleaseWindow {
   share: number;
 }
 
-export type ReleaseVerdict = 'windows' | 'spread' | 'thin';
+type ReleaseVerdict = 'windows' | 'spread' | 'thin';
 
 export interface ReleaseEstimate {
   reports: number;

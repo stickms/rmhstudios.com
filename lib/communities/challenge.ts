@@ -2,8 +2,8 @@
  * N5 — weekly challenge rules (client-safe, pure).
  */
 
-export const CHALLENGE_MIN_WINDOW_MS = 60 * 60 * 1000;
-export const CHALLENGE_MAX_TOTAL_MS = 60 * 24 * 60 * 60 * 1000;
+const CHALLENGE_MIN_WINDOW_MS = 60 * 60 * 1000;
+const CHALLENGE_MAX_TOTAL_MS = 60 * 24 * 60 * 60 * 1000;
 
 export type ChallengePhase = 'submit' | 'vote' | 'closed';
 

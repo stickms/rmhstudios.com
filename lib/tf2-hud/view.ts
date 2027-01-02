@@ -187,12 +187,12 @@ export function virtualSize(
   };
 }
 
-export const DEFAULT_RESOLUTION = '1920x1080';
+const DEFAULT_RESOLUTION = '1920x1080';
 
-export const MIN_DIMENSION = 320;
-export const MAX_DIMENSION = 7680;
+const MIN_DIMENSION = 320;
+const MAX_DIMENSION = 7680;
 
-export function resolutionById(id: string): Resolution | undefined {
+function resolutionById(id: string): Resolution | undefined {
   return RESOLUTIONS.find((r) => r.id === id);
 }
 

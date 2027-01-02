@@ -13,5 +13,3 @@ export const feedSignalSchema = z.object({
   // authorId (cuid) or a hashtag (normalized lowercase, no '#').
   targetId: z.string().trim().min(1).max(64),
 });
-
-export type FeedSignalInput = z.infer<typeof feedSignalSchema>;

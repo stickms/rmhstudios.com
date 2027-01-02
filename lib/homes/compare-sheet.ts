@@ -8,10 +8,10 @@
  */
 import type { CompareCell, CompareRow, CompareRowKey, ComparisonModel } from './compare';
 
-export type TapeKey = Extract<CompareRowKey, 'price' | 'perSqft' | 'beds' | 'baths' | 'sqft' | 'distance' | 'afford'>;
+type TapeKey = Extract<CompareRowKey, 'price' | 'perSqft' | 'beds' | 'baths' | 'sqft' | 'distance' | 'afford'>;
 
 /** Which end of a row is the good one. */
-export const TAPE_BETTER: Readonly<Record<TapeKey, 'low' | 'high'>> = {
+const TAPE_BETTER: Readonly<Record<TapeKey, 'low' | 'high'>> = {
   price: 'low',
   perSqft: 'low',
   beds: 'high',
@@ -33,7 +33,7 @@ export interface Tape {
 
 export const MIN_BAR = 12;
 
-export function isTapeKey(key: CompareRowKey): key is TapeKey {
+function isTapeKey(key: CompareRowKey): key is TapeKey {
   return key in TAPE_BETTER;
 }
 

@@ -9,16 +9,10 @@
 import type { LibraryFormat } from './keys';
 
 /** Maximum accepted PDF size for a regular (non-admin) upload (10 MB). */
-export const LIBRARY_PDF_MAX_BYTES_USER = 10 * 1024 * 1024;
+const LIBRARY_PDF_MAX_BYTES_USER = 10 * 1024 * 1024;
 
 /** Maximum accepted PDF size for an admin upload (64 MB). */
 export const LIBRARY_PDF_MAX_BYTES_ADMIN = 64 * 1024 * 1024;
-
-/**
- * Backwards-compatible default (admin ceiling). Prefer {@link libraryPdfMaxBytes}
- * so the limit reflects the uploader's role.
- */
-export const LIBRARY_PDF_MAX_BYTES = LIBRARY_PDF_MAX_BYTES_ADMIN;
 
 /** The PDF size ceiling for an uploader, based on whether they're an admin. */
 export function libraryPdfMaxBytes(isAdmin: boolean): number {
@@ -94,7 +88,7 @@ export function validatePdfBuffer(buffer: Buffer): ValidationResult {
  * EPUBs are ZIP archives (`PK\x03\x04`) whose first entry is an uncompressed
  * `mimetype` file reading `application/epub+zip`; we check both for confidence.
  */
-export function detectLibraryFormat(buffer: Buffer): LibraryFormat | null {
+function detectLibraryFormat(buffer: Buffer): LibraryFormat | null {
   if (buffer.length < 4) return null;
   if (looksLikePdf(buffer)) return 'pdf';
   const head = buffer.subarray(0, 1024).toString('latin1');

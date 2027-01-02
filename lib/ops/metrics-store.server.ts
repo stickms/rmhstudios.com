@@ -8,40 +8,22 @@ import { db } from '../db.server';
 import { askCrossing } from './crossing.server';
 import { newRollupMemory, rollup, type MetricRow } from './metrics-rollup';
 
-export const ROLLUP_INTERVAL_MS = 60_000;
-export const RETENTION_DAYS = 30;
+const ROLLUP_INTERVAL_MS = 60_000;
+const RETENTION_DAYS = 30;
 const PRUNE_EVERY_MS = 60 * 60_000;
 
-export async function writeRows(rows: MetricRow[]): Promise<number> {
+async function writeRows(rows: MetricRow[]): Promise<number> {
   if (!rows.length) return 0;
   // skipDuplicates: a restarted jobs worker re-running the same minute is a no-op.
   const res = await db.opsMetricMinute.createMany({ data: rows, skipDuplicates: true });
   return res.count;
 }
 
-export async function pruneOldRows(now = Date.now()): Promise<number> {
+async function pruneOldRows(now = Date.now()): Promise<number> {
   const res = await db.opsMetricMinute.deleteMany({
     where: { at: { lt: new Date(now - RETENTION_DAYS * 24 * 60 * 60_000) } },
   });
   return res.count;
-}
-
-/** Rows for one metric (optionally one dim) since `since`, oldest first. */
-export async function readSeries(metric: string, since: Date, dim?: string) {
-  return db.opsMetricMinute.findMany({
-    where: { metric, at: { gte: since }, ...(dim === undefined ? {} : { dim }) },
-    orderBy: { at: 'asc' },
-    select: {
-      at: true,
-      dim: true,
-      count: true,
-      p50: true,
-      p95: true,
-      p99: true,
-      max: true,
-      value: true,
-    },
-  });
 }
 
 /** Start the once-a-minute rollup loop. Returns a stop function. */

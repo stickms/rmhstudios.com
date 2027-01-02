@@ -23,7 +23,7 @@ import { redisRateLimit } from '@/lib/redis.server';
 import { rateLimit } from '@/lib/rate-limit';
 
 /** How long a target that paid stays paid. */
-export const SOCIAL_XP_ONCE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const SOCIAL_XP_ONCE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 /** Social XP grants a member can earn in one rolling day. */
 export const SOCIAL_XP_DAILY_GRANTS = 100;
 const DAY_MS = 24 * 60 * 60 * 1000;

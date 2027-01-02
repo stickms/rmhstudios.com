@@ -35,7 +35,7 @@ export const GRACE_YEARS = 2;
 /** What a resonant citation from another field is worth. */
 export const CARRIED_WEIGHT = 2;
 
-export interface Resonance {
+interface Resonance {
   /** Every citation from inside the archive (what an h-index counts). */
   raw: number;
   /** Citations from papers that share no author with this one. */

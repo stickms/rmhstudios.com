@@ -42,48 +42,23 @@
  *
  * Runs as a separate Docker service or dev process, alongside the ladder-worker.
  */
-
-import '@/server/shared/load-env';
 import { installProcessGuards } from '../../lib/perf/process-guards';
-
 import type { Db } from '@/lib/db';
 import { openDatabase } from '@/lib/db/open.server';
-import {
-  startScheduledConsumer,
-  leaveToRust,
-  type ScheduledConsumer,
-} from '../../lib/jobs/scheduled-consumer.server';
+import { startScheduledConsumer, leaveToRust, type ScheduledConsumer } from '../../lib/jobs/scheduled-consumer.server';
 import { movedToRust } from '../jobs/rust-jobs';
 import schoolsJson from '../../data/medschools/schools.json';
 import cyclesJson from '../../data/medschools/cycles.json';
 import { createGuard } from './guard';
 import { createPoliteHost } from '../../features/medschools/scrape/http';
-import {
-  admitProfileSchemaOwed,
-  loadAutoProfileFields,
-  runAdmitProfileSchema,
-} from '../../features/medschools/scrape/run-admit-profile-schema';
-import { personSecretOf } from '../../features/medschools/scrape/person-secret';
-import { parseProfileFields } from '../../features/medschools/scrape/adapters/admit/profile-fields';
+import { admitProfileSchemaOwed, loadAutoProfileFields, runAdmitProfileSchema } from '../../features/medschools/scrape/run-admit-profile-schema';
 import { runAdmitForums } from '../../features/medschools/scrape/run-admit-forums';
-import {
-  ADMIT_FORUMS_PROMPT_ID,
-  createForumsBudgetGate,
-  forumsAiShare,
-} from '../../features/medschools/scrape/admit-forums-budget';
-import {
-  ADMIT_CURRICULUM_CRON,
-  ADMIT_CURRICULUM_MAX_RUNTIME_MS,
-  admitCurriculumOwed,
-  runAdmitCurriculum,
-} from '../../features/medschools/scrape/run-admit-curriculum';
+import { ADMIT_FORUMS_PROMPT_ID, createForumsBudgetGate, forumsAiShare } from '../../features/medschools/scrape/admit-forums-budget';
+import { ADMIT_CURRICULUM_MAX_RUNTIME_MS, admitCurriculumOwed, runAdmitCurriculum } from '../../features/medschools/scrape/run-admit-curriculum';
 import { runAdmitLive } from '../../features/medschools/scrape/run-admit-live';
 import { runAdmitInterviews } from '../../features/medschools/scrape/run-admit-interviews';
 import { admitHistoryOwed, runAdmitHistory } from '../../features/medschools/scrape/run-admit-history';
-import {
-  runAdmitSchoolResults,
-  schoolResultsPastOwed,
-} from '../../features/medschools/scrape/run-admit-school-results';
+import { runAdmitSchoolResults, schoolResultsPastOwed } from '../../features/medschools/scrape/run-admit-school-results';
 import admitAliasesJson from '../../data/medschools/admit-aliases.json';
 import sdnAliasesJson from '../../data/medschools/sdn-aliases.json';
 import sdnForumsJson from '../../data/medschools/sdn-forums.json';
@@ -99,47 +74,24 @@ import { ensureClassProfilesImported } from '../../features/medschools/scrape/cl
 import { runSdnLive, sdnBackfillOwed, type SdnForumsFile } from '../../features/medschools/scrape/run-sdn-live';
 import { runSdnBackfill } from '../../features/medschools/scrape/run-sdn-backfill';
 import { runSdnInterviews } from '../../features/medschools/scrape/run-sdn-interviews';
-import { SECONDARIES_CRON, runSecondaries } from '../../features/medschools/scrape/run-secondaries';
+import { runSecondaries } from '../../features/medschools/scrape/run-secondaries';
 import { retagThemes } from '../../features/medschools/scrape/secondaries-store';
-import {
-  SECONDARIES_PROMPT_ID,
-  createSecondariesBudgetGate,
-  secondariesAiShare,
-} from '../../features/medschools/scrape/secondaries-budget';
+import { SECONDARIES_PROMPT_ID, createSecondariesBudgetGate, secondariesAiShare } from '../../features/medschools/scrape/secondaries-budget';
 import { createPromptSink } from '../../features/medschools/scrape/sdn/secondaries';
 import { createSdnAi } from '../../features/medschools/scrape/sdn/provider.server';
 import { qaShare, scrapeCapUsd } from '../../features/medschools/ai-budget';
 import { createBudgetGate, monthlyCapUsd } from '../../features/medschools/scrape/sdn/budget';
-import {
-  ADMIT_FORUMS_DAILY_REQUESTS,
-  ADMIT_HISTORY_DAILY_PROFILES,
-  DAILY_REQUEST_BUDGETS,
-  SOURCES,
-} from '../../features/medschools/scrape/sources';
+import { ADMIT_FORUMS_DAILY_REQUESTS, ADMIT_HISTORY_DAILY_PROFILES, DAILY_REQUEST_BUDGETS, SOURCES } from '../../features/medschools/scrape/sources';
 import { createDailyBudget } from '../../features/medschools/scrape/request-budget';
 import { RMH_PUBLISH_CRON, runRmhPublish } from '../../features/medschools/scrape/run-rmh-publish';
-import { FORECAST_CRON, runForecast } from '../../features/medschools/scrape/run-forecast';
+import { runForecast } from '../../features/medschools/scrape/run-forecast';
 import { runCycletrack } from '../../features/medschools/scrape/run-cycletrack';
-import {
-  needsBackfill,
-  runBackfill,
-} from '../../features/medschools/scrape/run-backfill';
-import {
-  seedAdmitAliases,
-  seedAdmitIgnoredMisses,
-  seedSdnAliases,
-  seedSdnIgnoredMisses,
-  type AdmitAliasFile,
-  type SdnAliasFile,
-  seedCycles,
-  seedRegistryIfEmpty,
-  type CycleSeed,
-  type RegistryFile,
-} from '../../features/medschools/scrape/registry';
-import type {
-  Logger,
-  MedDb,
-} from '../../features/medschools/scrape/types';
+import { needsBackfill, runBackfill } from '../../features/medschools/scrape/run-backfill';
+import { seedAdmitAliases, seedAdmitIgnoredMisses, seedSdnAliases, seedSdnIgnoredMisses, type AdmitAliasFile, type SdnAliasFile, seedCycles, seedRegistryIfEmpty, type CycleSeed, type RegistryFile } from '../../features/medschools/scrape/registry';
+import type { Logger, MedDb } from '../../features/medschools/scrape/types';
+import { ADMIT_CURRICULUM_ENABLED, ADMIT_CURRICULUM_EXPIRY_S, ADMIT_ENABLED, ADMIT_FORUMS_ENABLED, ADMIT_FORUMS_EXPIRY_S, ADMIT_FORUMS_MAX_LLM_CALLS, ADMIT_FORUMS_MAX_REQUESTS, ADMIT_FORUMS_RUN_DEADLINE_MS, ADMIT_HISTORY_EXPIRY_S, ADMIT_HISTORY_MAX_PROFILES, ADMIT_HISTORY_RUN_DEADLINE_MS, ADMIT_LIVE_EXPIRY_S, ADMIT_SCHOOL_RESULTS_EXPIRY_S, ADMIT_SCHOOL_RESULTS_RUN_DEADLINE_MS, CYCLETRACK_ENABLED, EXPLICIT_PROFILE_FIELDS, FORECAST_EXPIRY_S, INTERVIEWS_EXPIRY_S, INTERVIEWS_RUN_DEADLINE_MS, PERSON_PROFILE_ENABLED, PERSON_SECRET, RMH_PUBLISH_EXPIRY_S, SDN_BACKFILL_EXPIRY_S, SDN_BACKFILL_MAX_LLM_CALLS, SDN_ENABLED, SDN_INTERVIEWS_EXPIRY_S, SDN_LIVE_EXPIRY_S, SDN_MAX_LLM_CALLS, SECONDARIES_ENABLED, SECONDARIES_EXPIRY_S, SECONDARIES_FORUM_ENABLED, SHUTDOWN_DEADLINE_MS, intEnv, secretOk } from './config';
+import { ADMIT_CURRICULUM_QUEUE, ADMIT_FORUMS_QUEUE, ADMIT_HISTORY_QUEUE, ADMIT_LIVE_QUEUE, ADMIT_SCHOOL_RESULTS_QUEUE, BACKFILL_CRON, BACKFILL_QUEUE, CYCLETRACK_QUEUE, FORECAST_QUEUE, INTERVIEWS_QUEUE, RMH_PUBLISH_QUEUE, SDN_BACKFILL_QUEUE, SDN_INTERVIEWS_QUEUE, SDN_LIVE_QUEUE, SECONDARIES_QUEUE, admitCurriculumCron, admitForumsCron, admitHistoryCron, admitLiveCron, admitSchoolResultsCron, cycletrackCron, forecastCron, interviewsCron, sdnBackfillCron, sdnInterviewsCron, sdnLiveCron, secondariesCron } from './schedule';
+
 
 const TAG =
   'medschools-worker';
@@ -180,94 +132,6 @@ type SeedClient =
   >[0];
 const seedDb =
   db as unknown as SeedClient;
-
-// Operators can turn the hourly queue and the bootstrap backfill off with env.
-const CYCLETRACK_ENABLED =
-  process
-    .env
-    .MEDSCHOOLS_CYCLETRACK_ENABLED !==
-  'false';
-
-// R12-style flag for both Admit crons. Only an explicit manual runNow({ manual: true }) bypasses it.
-const ADMIT_ENABLED =
-  process.env.MEDSCHOOLS_ADMIT_ENABLED !== 'false';
-
-// R12-style flag for the three SDN crons, the live tick's backfill queueing and nothing else (bootstrap queues no SDN
-// run). Only an explicit manual runNow({ manual: true }) bypasses it. Alias seeding is not gated by it.
-const SDN_ENABLED =
-  process.env.MEDSCHOOLS_SDN_ENABLED !== 'false';
-
-// Switches the secondaries cron off on its own. Each of its two passes is also behind its source's flag (ADMIT_ENABLED for the
-// Admit page, SDN_ENABLED for the SDN page). Only a manual run bypasses these.
-const SECONDARIES_ENABLED = process.env.MEDSCHOOLS_SECONDARIES_ENABLED !== 'false';
-// The forum secondary-prompt extractor (a second, off-peak model call inside the SDN live and backfill reads) has its own
-// switch; it is on by default and only needs a DeepSeek key, like the event extraction it rides on.
-const SECONDARIES_FORUM_ENABLED = process.env.MEDSCHOOLS_SECONDARIES_FORUM_ENABLED !== 'false';
-
-// Switches the Admit curriculum cron off on its own (it is also behind MEDSCHOOLS_ADMIT_ENABLED). Only a manual run bypasses it.
-const ADMIT_CURRICULUM_ENABLED = process.env.MEDSCHOOLS_ADMIT_CURRICULUM_ENABLED !== 'false';
-
-// Switches the Admit forums cron off on its own (it is also behind MEDSCHOOLS_ADMIT_ENABLED). Only a manual run bypasses it.
-const ADMIT_FORUMS_ENABLED = process.env.MEDSCHOOLS_ADMIT_FORUMS_ENABLED !== 'false';
-
-/** A positive integer from env, else the default. */
-function intEnv(name: string, dflt: number): number {
-  const n = Number(process.env[name]);
-  return Number.isInteger(n) && n > 0 ? n : dflt;
-}
-/** Queue expiries (seconds). A run in flight past its expiry is treated as hung (guard.ts); a run ends itself earlier. */
-const ADMIT_LIVE_EXPIRY_S = 20 * 60;
-const INTERVIEWS_EXPIRY_S = 3 * 60 * 60;
-const ADMIT_HISTORY_EXPIRY_S = 3 * 60 * 60;
-const ADMIT_SCHOOL_RESULTS_EXPIRY_S = 3 * 60 * 60;
-const INTERVIEWS_RUN_DEADLINE_MS = 150 * 60_000;
-const ADMIT_HISTORY_RUN_DEADLINE_MS = 150 * 60_000;
-// The tick runs the daily pass and then, while owed, the one-time past pass: each ends itself at 80 min, so both fit the 3 h expiry.
-const ADMIT_SCHOOL_RESULTS_RUN_DEADLINE_MS = 80 * 60_000;
-const SDN_MAX_LLM_CALLS = intEnv('MEDSCHOOLS_SDN_MAX_LLM_CALLS', 40);
-const SDN_BACKFILL_MAX_LLM_CALLS = intEnv('MEDSCHOOLS_SDN_BACKFILL_MAX_LLM_CALLS', 150);
-const SDN_LIVE_EXPIRY_S = 25 * 60;
-const SDN_BACKFILL_EXPIRY_S = 3 * 60 * 60;
-const SDN_INTERVIEWS_EXPIRY_S = 60 * 60;
-// Two passes of about 240 pages at 3-4 s each is under 35 min; the run ends itself a minute before this expires.
-const SECONDARIES_EXPIRY_S = 75 * 60;
-const RMH_PUBLISH_EXPIRY_S = 10 * 60;
-const FORECAST_EXPIRY_S = 20 * 60;
-const ADMIT_FORUMS_EXPIRY_S = 40 * 60;
-// One request and a few hundred small writes; the run ends itself at ADMIT_CURRICULUM_MAX_RUNTIME_MS, long before this.
-const ADMIT_CURRICULUM_EXPIRY_S = 15 * 60;
-const ADMIT_FORUMS_RUN_DEADLINE_MS = 30 * 60_000;
-const ADMIT_FORUMS_MAX_REQUESTS = intEnv('MEDSCHOOLS_ADMIT_FORUMS_MAX_REQUESTS', 80);
-const ADMIT_FORUMS_MAX_LLM_CALLS = intEnv('MEDSCHOOLS_ADMIT_FORUMS_MAX_LLM_CALLS', 60);
-const ADMIT_HISTORY_MAX_PROFILES = intEnv('MEDSCHOOLS_ADMIT_HISTORY_MAX_PROFILES', 600);
-
-/** The dedupe hashes are keyed with this; an Admit job without it would store unkeyed, guessable hashes. */
-/** The member pseudonym's key: MEDSCHOOLS_PERSON_SECRET, else derived from the dedupe secret (nothing extra to set). */
-const PERSON_SECRET = personSecretOf(process.env);
-/** Capture the configured Admit profile fields under the member pseudonym (on unless MEDSCHOOLS_PERSON_PROFILE_ENABLED=false). */
-const PERSON_PROFILE_ENABLED = process.env.MEDSCHOOLS_PERSON_PROFILE_ENABLED !== 'false';
-/** Fields the owner listed by hand (`MEDSCHOOLS_ADMIT_PROFILE_FIELDS`); when empty the discovered list is used. */
-const EXPLICIT_PROFILE_FIELDS = parseProfileFields(process.env.MEDSCHOOLS_ADMIT_PROFILE_FIELDS);
-const secretOk = () =>
-  (process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '').length >= 16;
-
-/** Docker's default stop grace is 10s; give up waiting on a run well inside it. */
-const SHUTDOWN_DEADLINE_MS =
-  (() => {
-    const n =
-      Number(
-        process
-          .env
-          .MEDSCHOOLS_SHUTDOWN_DEADLINE_MS,
-      );
-    return Number.isInteger(
-      n,
-    ) &&
-      n >
-        0
-      ? n
-      : 8_000;
-  })();
 
 const log: Logger =
   {
@@ -926,54 +790,7 @@ async function bootstrap(): Promise<boolean> {
 }
 
 // ─── Scheduler ──────────────────────────────────────────────────
-// The crons live in pg-boss (evaluated in UTC); this process consumes them. Each queue is
-// `exclusive`, so one run is queued or active at a time across processes.
-
-const CYCLETRACK_QUEUE =
-  'medschools.cycletrack';
-const BACKFILL_QUEUE =
-  'medschools.backfill';
-const cycletrackCron =
-  process.env.MEDSCHOOLS_CYCLETRACK_CRON?.trim() ||
-  '20 * * * *';
-const ADMIT_LIVE_QUEUE = 'medschools.admit-live';
-const INTERVIEWS_QUEUE = 'medschools.interviews';
-const ADMIT_HISTORY_QUEUE = 'medschools.admit-history';
-const ADMIT_SCHOOL_RESULTS_QUEUE = 'medschools.admit-school-results';
-const admitLiveCron =
-  process.env.MEDSCHOOLS_ADMIT_LIVE_CRON?.trim() || '*/5 * * * *';
-const interviewsCron =
-  process.env.MEDSCHOOLS_INTERVIEWS_CRON?.trim() || '35 4 * * *';
-// Daily, off-peak, ending (about 50 min for the 1500-profile cap) before the interviews walk at 04:35.
-const admitHistoryCron =
-  process.env.MEDSCHOOLS_ADMIT_HISTORY_CRON?.trim() || '10 3 * * *';
-// Daily, off-peak, after the history run (03:10, up to 150 min) and the interviews walk (04:35).
-const admitSchoolResultsCron = process.env.MEDSCHOOLS_ADMIT_SCHOOL_RESULTS_CRON?.trim() || '50 5 * * *';
-const ADMIT_FORUMS_QUEUE = 'medschools.admit-forums';
-// Every 3 hours, UTC: 0 3 6 9 12 15 18 21. Fetching runs at any hour; the model reads only off-peak (the 03, 06 and 09
-// weekday runs look and hold). Persisted minimum interval 2.5 h, so a deploy never fires an extra one.
-const admitForumsCron = process.env.MEDSCHOOLS_ADMIT_FORUMS_CRON?.trim() || '0 */3 * * *';
-const ADMIT_CURRICULUM_QUEUE = 'medschools.admit-curriculum';
-// Saturday 02:25 UTC, off-peak; the persisted minimum interval is 6 days, so a deploy or a duplicate never spends the request twice.
-const admitCurriculumCron = process.env.MEDSCHOOLS_ADMIT_CURRICULUM_CRON?.trim() || ADMIT_CURRICULUM_CRON;
-const SDN_LIVE_QUEUE = 'medschools.sdn-live';
-const SDN_BACKFILL_QUEUE = 'medschools.sdn-backfill';
-const SDN_INTERVIEWS_QUEUE = 'medschools.sdn-interviews';
-const SECONDARIES_QUEUE = 'medschools.secondaries';
-const RMH_PUBLISH_QUEUE = 'medschools.rmh-publish';
-const FORECAST_QUEUE = 'medschools.forecast';
-// Daily 06:40 UTC (spec section 8): after the 00:05 snapshot and the overnight Admit and SDN runs.
-const forecastCron = process.env.MEDSCHOOLS_FORECAST_CRON?.trim() || FORECAST_CRON;
-const sdnLiveCron = process.env.MEDSCHOOLS_SDN_LIVE_CRON?.trim() || '20 12 * * *';
-// Monthly safety net: the live tick queues the real walk, this one covers a missed tick and the budget reset (1st, UTC).
-const sdnBackfillCron = process.env.MEDSCHOOLS_SDN_BACKFILL_CRON?.trim() || '15 0 1 * *';
-// Monday just before DeepSeek's 06:00 UTC peak; the job uses no model anyway.
-const sdnInterviewsCron = process.env.MEDSCHOOLS_SDN_INTERVIEWS_CRON?.trim() || '50 5 * * 1';
-// Sunday and Wednesday 05:35 UTC; the job uses no model, so DeepSeek's peak hours do not matter. Persisted minimum interval 60 h.
-const secondariesCron = process.env.MEDSCHOOLS_SECONDARIES_CRON?.trim() || SECONDARIES_CRON;
-// Yearly no-op safety net: a finished backfill records an OK no-op, an unfinished one resumes.
-const BACKFILL_CRON =
-  '0 0 1 1 *';
+// The queues and their crons are in `./schedule`; these are the consumers that run them.
 
 let cycletrackConsumer: ScheduledConsumer | null =
   null;

@@ -3,7 +3,7 @@
  * that anyone can read, so this only decodes; it cannot say whether a signature is genuine.
  */
 
-export type JwtError = 'format' | 'header' | 'payload';
+type JwtError = 'format' | 'header' | 'payload';
 
 export interface JwtTimes {
   /** `exp`, `iat` and `nbf` as dates, when present and numeric. */
@@ -14,7 +14,7 @@ export interface JwtTimes {
 
 export type JwtStatus = 'expired' | 'not-yet' | 'valid' | 'no-expiry';
 
-export interface JwtDecoded {
+interface JwtDecoded {
   header: Record<string, unknown>;
   payload: Record<string, unknown>;
   signature: string;

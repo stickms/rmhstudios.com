@@ -26,7 +26,7 @@ export interface GlyphTable {
   langs: Map<string, number>;
 }
 
-export const NAME_MAX_CHARS = 32;
+const NAME_MAX_CHARS = 32;
 
 /** Parse `glyphs.bin`; null when the bytes are not a version-1 table. */
 export function parseGlyphs(bytes: Uint8Array): GlyphTable | null {

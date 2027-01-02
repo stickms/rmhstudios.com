@@ -41,7 +41,7 @@ export function toHighlightView(row: ResearchHighlight, workId: string): Highlig
 }
 
 /** One kept passage with what the quote bank prints beside it. */
-export interface QuoteRow {
+interface QuoteRow {
   page: number;
   section: string | null;
   exact: string;

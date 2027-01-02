@@ -40,7 +40,7 @@ import { DEFAULT_DECK_SORT, ratingDisplay, type DeckSort, type RatingDisplay } f
 import { deckRatingLockKey, ratedOrderQuery } from '@/lib/study/deck-ratings.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 
-export interface DeckSummary {
+interface DeckSummary {
   id: string;
   title: string;
   description: string | null;
@@ -52,7 +52,7 @@ export interface DeckSummary {
   folderId: string | null;
 }
 
-export interface PopularDeck {
+interface PopularDeck {
   id: string;
   title: string;
   description: string | null;
@@ -145,7 +145,7 @@ export async function listDecks(userId: string | null, tz?: string): Promise<Dec
   };
 }
 
-export interface MarketplaceDeck {
+interface MarketplaceDeck {
   id: string;
   title: string;
   description: string | null;

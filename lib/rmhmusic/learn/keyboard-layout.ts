@@ -14,14 +14,14 @@
  */
 
 export const MIN_WHITE_PX = 44;
-export const MIN_WHITE_KEYS = 7;
-export const MAX_WHITE_KEYS = 14;
+const MIN_WHITE_KEYS = 7;
+const MAX_WHITE_KEYS = 14;
 /** The octave the window starts on: C4 (middle C) by default. */
 export const DEFAULT_OCTAVE = 4;
 export const MIN_OCTAVE = 2;
 export const MAX_OCTAVE = 6;
 /** A drag along the swipe strip shorter than this is not a swipe. */
-export const SWIPE_MIN_PX = 40;
+const SWIPE_MIN_PX = 40;
 /** A black key's width as a share of a white key's (27px at the 44px minimum: over WCAG 2.5.8's 24px). */
 export const BLACK_SHARE = 0.62;
 

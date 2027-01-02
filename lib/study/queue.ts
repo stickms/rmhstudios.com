@@ -19,7 +19,7 @@ export const NEW_PER_SESSION = 20;
 /** Cards in one session; "Keep going" fetches the next batch. */
 export const SESSION_MAX = 200;
 
-export const SUSPEND_REASONS = ['manual', 'leech'] as const;
+const SUSPEND_REASONS = ['manual', 'leech'] as const;
 export type SuspendReason = (typeof SUSPEND_REASONS)[number];
 
 export function isSuspendReason(v: unknown): v is SuspendReason {

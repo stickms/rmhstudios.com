@@ -16,8 +16,6 @@ export const ISSUE_FIXED_NOTIFY_CAP = 500;
 /** Concurrent notification writes while telling those members. */
 export const ISSUE_NOTIFY_CONCURRENCY = 8;
 
-/** The entity type of the report flow. */
-export const BUILD_ISSUE_REPORT_TYPE = 'build-issue';
 /** The notification entity type of every issue notice; one label covers them. */
 export const BUILD_ISSUE_NOTICE_ENTITY = 'build-issue';
 
@@ -92,9 +90,6 @@ export function statusColumns(change: StatusChange): {
     wontFixReason: change.status === 'wont_fix' && reason ? reason : null,
   };
 }
-
-/** Whether a status ends the issue: a "me too" member is told when it moves to `fixed`. */
-export const isResolved = (status: IssueStatus) => status === 'fixed';
 
 /** The reporter closes their own issue only while it is still open. */
 export const canReporterClose = (status: IssueStatus) => status === 'open';

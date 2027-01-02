@@ -30,7 +30,7 @@ import { playNote, soundStatus, type PlayOptions } from './voice';
  * How long one note of a melody sounds (ms). The synth's value: a sampled instrument passes its
  * own `holdMs` in {@link SequenceOptions} (its notes ring and decay differently).
  */
-export const DEFAULT_HOLD_MS = 700;
+const DEFAULT_HOLD_MS = 700;
 /** How long a chord rings (ms). The synth's value; an instrument may pass its own `holdMs`. */
 export const CHORD_HOLD_MS = 1400;
 /**

@@ -62,7 +62,7 @@ const MAX_LABELS = 8;
  * and a loud verse of the same material score as different sections, which is
  * precisely the wrong answer — that is a dynamic, not a structure.
  */
-export function beatFeatures(spec: Spectrogram, beats: readonly number[]): Float32Array[] {
+function beatFeatures(spec: Spectrogram, beats: readonly number[]): Float32Array[] {
   const out: Float32Array[] = [];
   if (spec.frames === 0 || beats.length < 2) return out;
 
@@ -102,7 +102,7 @@ function cosine(a: Float32Array, b: Float32Array): number {
  * removes the only allocation that would have scaled with the square of the
  * track length.
  */
-export function noveltyCurve(features: readonly Float32Array[], half = KERNEL_BEATS): Float32Array {
+function noveltyCurve(features: readonly Float32Array[], half = KERNEL_BEATS): Float32Array {
   const n = features.length;
   const novelty = new Float32Array(n);
   if (n < half * 2) return novelty;

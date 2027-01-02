@@ -47,7 +47,7 @@ interface MatchLike {
  * thrower is also `notFound`, but it is never above its own boundary, so the
  * lowest index is the boundary either way.
  */
-export function notFoundBoundaryIndex(matches: readonly MatchLike[]): number {
+function notFoundBoundaryIndex(matches: readonly MatchLike[]): number {
   for (const m of matches) {
     if (m._notFound || m.status === 'notFound') return m.index;
   }
@@ -55,7 +55,7 @@ export function notFoundBoundaryIndex(matches: readonly MatchLike[]): number {
 }
 
 /** Whether `match` sits below the not-found boundary — i.e. the server skipped its head. */
-export function isPastNotFoundBoundary(matches: readonly MatchLike[], match: MatchLike): boolean {
+function isPastNotFoundBoundary(matches: readonly MatchLike[], match: MatchLike): boolean {
   const boundary = notFoundBoundaryIndex(matches);
   return boundary !== -1 && match.index > boundary;
 }

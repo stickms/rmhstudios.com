@@ -23,7 +23,7 @@ import { getWordPool } from './words';
 import type { GeneratedWorld, GenChapter, GenChoice, LedgerEntry } from './gen/world-types';
 import type { Word } from './types';
 
-export interface GenPoemState {
+interface GenPoemState {
   prompt: string;
   characterId: string;
   characterName: string;

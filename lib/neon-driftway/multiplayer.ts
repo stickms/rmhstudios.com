@@ -10,7 +10,7 @@
 
 import { createRealtimeClient, type RealtimeClient } from '@/lib/shared/realtime/client';
 
-export type NDWEvent =
+type NDWEvent =
     | 'ndw:lobbyState'
     | 'ndw:startCountdown'
     | 'ndw:gameStarted'

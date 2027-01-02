@@ -37,7 +37,7 @@ export interface ImportSchool extends SchoolDirEntry {
 /** Alias spellings (folded) to the slugs they name. */
 export type AliasIndex = ReadonlyMap<string, readonly string[]>;
 
-export interface ValidMilestone {
+interface ValidMilestone {
   type: MilestoneType;
   date: string;
   /** The file did not write the year; the cycle rules chose it. */
@@ -48,7 +48,7 @@ export interface ValidMilestone {
   from: string;
 }
 
-export interface ValidRow {
+interface ValidRow {
   key: string;
   schoolName: string;
   school: ImportSchool | null;

@@ -172,17 +172,6 @@ for (const cfg of [
 
 // ── Helper ───────────────────────────────────────────────────────────
 
-import { BOSS_WAVE_INTERVAL } from './constants';
-
-/** Get the sprite config for an entity type. Returns undefined if missing. */
-export function getSpriteConfig(entityType: string, isBoss: boolean, wave?: number): SpriteConfig | undefined {
-    if (isBoss && wave !== undefined) {
-        const tier = Math.floor(wave / BOSS_WAVE_INTERVAL);
-        return BOSS_SPRITES[tier];
-    }
-    return ENEMY_SPRITES[entityType];
-}
-
 /** Get all sprite URLs for preloading */
 export function getAllSpriteUrls(): string[] {
     const urls = new Set<string>();

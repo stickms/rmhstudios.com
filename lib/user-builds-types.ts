@@ -2,7 +2,7 @@
  * Type definitions for User Builds
  */
 
-export interface BuildUser {
+interface BuildUser {
   id: string;
   name: string | null;
   image: string | null;
@@ -20,7 +20,7 @@ export interface BuildCategory {
   buildCount?: number;
 }
 
-export interface BuildVersion {
+interface BuildVersion {
   id: string;
   version: string;
   changelog?: string | null;

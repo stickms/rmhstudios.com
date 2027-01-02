@@ -6,7 +6,7 @@
  */
 import type { NoteHead, ScoreDoc } from './schema';
 
-export interface TieEnd {
+interface TieEnd {
   measure: number;
   event: number;
   head: number;

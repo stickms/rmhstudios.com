@@ -22,7 +22,7 @@ import { LEVEL_ORDER } from './levels';
 import type { LevelId } from './types';
 
 export const NIGHTRAIL_STORAGE_KEY = 'nightrail.unlocks';
-export const NIGHTRAIL_GAME_ID = 'nightrail';
+const NIGHTRAIL_GAME_ID = 'nightrail';
 
 export type NightrailSave = LevelId[];
 

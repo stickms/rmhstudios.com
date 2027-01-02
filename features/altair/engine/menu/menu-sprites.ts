@@ -11,7 +11,7 @@
 // =============================================================================
 
 /** Palette key. Hex without alpha. */
-export const SPRITE_PALETTE: Readonly<Record<string, string>> = {
+const SPRITE_PALETTE: Readonly<Record<string, string>> = {
   k: '#04080f', // void
   d: '#0a1b2a', // bulkhead
   n: '#0f3b52', // hull steel

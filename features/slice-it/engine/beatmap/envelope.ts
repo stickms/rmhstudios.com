@@ -138,7 +138,7 @@ export function envelopePeak(bytes: Uint8Array, rate: number, fromSeconds: numbe
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
-export function bytesToBase64(bytes: Uint8Array): string {
+function bytesToBase64(bytes: Uint8Array): string {
   const maybeBuffer = (
     globalThis as {
       Buffer?: {
@@ -163,7 +163,7 @@ export function bytesToBase64(bytes: Uint8Array): string {
   return out;
 }
 
-export function base64ToBytes(text: string): Uint8Array {
+function base64ToBytes(text: string): Uint8Array {
   const maybeBuffer = (
     globalThis as {
       Buffer?: {

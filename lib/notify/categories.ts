@@ -4,7 +4,6 @@
  * Client-safe (settings UI + the dispatch gateway).
  */
 
-export type { NotifPrefsInput } from './categories-schema';
 export const NOTIFY_CATEGORIES = ['social', 'replies', 'follows', 'economy', 'events', 'system', 'messages'] as const;
 export type NotifyCategory = (typeof NOTIFY_CATEGORIES)[number];
 
@@ -101,13 +100,3 @@ export function minutesInTz(date: Date, tz: string | null | undefined): number {
     return date.getUTCHours() * 60 + date.getUTCMinutes();
   }
 }
-
-export const CATEGORY_LABELS: Record<NotifyCategory, string> = {
-  social: 'Likes & reposts',
-  replies: 'Replies & mentions',
-  follows: 'Follows',
-  economy: 'Tips, awards & sales',
-  events: 'Events & live',
-  system: 'System',
-  messages: 'Messages',
-};

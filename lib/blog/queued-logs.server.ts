@@ -10,7 +10,7 @@ import { saveRevision } from '@/lib/blog/publication.server';
 import { QUEUED_LOGS, type QueuedLog } from '@/lib/blog/queued-logs';
 
 /** The entries still in their window at `now`. */
-export function activeQueuedLogs(logs: readonly QueuedLog[], now: Date): QueuedLog[] {
+function activeQueuedLogs(logs: readonly QueuedLog[], now: Date): QueuedLog[] {
   return logs.filter((log) => new Date(log.until) > now);
 }
 

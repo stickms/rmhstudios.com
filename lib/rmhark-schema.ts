@@ -24,7 +24,6 @@ import { codeEmbedSchema } from '@/lib/code-embed/schema';
 // directly — this module is zod.
 export {
   MAX_RMHARK_LENGTH,
-  MAX_RMHARK_IMAGES,
   MAX_IMAGE_ALT_LENGTH,
   MAX_COMMENT_LENGTH,
   MAX_POLL_QUESTION_LENGTH,
@@ -196,5 +195,3 @@ export const createCommentSchema = z.object({
 });
 
 export type CreateRMHarkInput = z.infer<typeof createRMHarkSchema>;
-export type CreateCommentInput = z.infer<typeof createCommentSchema>;
-export type PollInput = z.infer<typeof pollSchema>;

@@ -25,7 +25,7 @@
  * file, so the curated set and the pre-built assets can never drift apart.
  */
 
-export type VibePackageTier = 'inline' | 'hosted';
+type VibePackageTier = 'inline' | 'hosted';
 
 export interface VibePackageEntry {
   tier: VibePackageTier;

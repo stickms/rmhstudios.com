@@ -6,7 +6,7 @@ import { PRICE_DECIMALS, toUnits } from './decimal';
 import type { Account, Dec } from './types';
 
 /** Initial margin on a short, % of its value; the proceeds are 100 of it. */
-export const INITIAL_MARGIN_PCT = 150;
+const INITIAL_MARGIN_PCT = 150;
 /** Equity must stay at or above this % of the shorts' market value. */
 export const MAINTENANCE_PCT = 30;
 

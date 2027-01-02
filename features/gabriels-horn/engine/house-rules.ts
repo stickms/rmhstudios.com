@@ -210,11 +210,6 @@ export function diffHouseRules(before: HouseRules, after: HouseRules): RuleChang
   return out;
 }
 
-/** True when this rule set is the shipped one. */
-export function isDefaultHouseRules(rules: HouseRules): boolean {
-  return diffHouseRules(DEFAULT_HOUSE_RULES, rules).length === 0;
-}
-
 // ─── The state the balancer reasons about ───────────────────────────────────
 
 export interface TableSnapshot {

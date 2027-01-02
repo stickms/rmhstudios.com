@@ -27,7 +27,7 @@ import type { Candidate, Office, Party, PollClosing, Race, RaceStatus } from '..
 
 export const NCSBE_NAME = 'NC State Board of Elections';
 /** North Carolina's polls close at 7:30 p.m. Eastern. */
-export const NC_CLOSE_HOUR_ET = 19.5;
+const NC_CLOSE_HOUR_ET = 19.5;
 
 export function ncsbeUrl(date: string): string {
   const [y, m, d] = date.split('-');
@@ -297,7 +297,7 @@ export function ncPollClosing(date: string, etDayStartMs: number): Record<string
 }
 
 /** Primary runoff threshold in North Carolina: the leader needs more than 30% to avoid one. */
-export const NC_PRIMARY_THRESHOLD_PCT = 30;
+const NC_PRIMARY_THRESHOLD_PCT = 30;
 
 /**
  * Turn a FINAL count into calls — only when the date is far enough in the past that counting is

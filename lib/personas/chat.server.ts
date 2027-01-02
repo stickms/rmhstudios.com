@@ -15,7 +15,7 @@ const deepseek = new OpenAI({ fetch: meteredAiFetch('persona-chat'),
   maxRetries: 1,
 });
 
-export function isPersonaChatConfigured(): boolean {
+function isPersonaChatConfigured(): boolean {
   return Boolean(process.env.DEEPSEEK_API_KEY);
 }
 

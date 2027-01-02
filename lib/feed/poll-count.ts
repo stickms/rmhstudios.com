@@ -13,7 +13,7 @@
  * won — which is the bug that makes people stop trusting a voting feature.
  */
 
-export interface IrvRound {
+interface IrvRound {
   /** Option id → first-preference count at the start of this round. */
   tally: Record<string, number>;
   /** Option eliminated at the end of this round; null on the deciding round. */

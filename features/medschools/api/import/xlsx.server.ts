@@ -13,17 +13,17 @@
 import { openZip, type BoundedZip } from '@/lib/zip/bounded-zip.server';
 
 /** The most any one inflated part may be (a sheet of a few hundred rows is a few hundred KB). */
-export const PART_MAX_BYTES = 12 * 1024 * 1024;
+const PART_MAX_BYTES = 12 * 1024 * 1024;
 /** Inflated bytes across every part of one workbook. */
-export const TOTAL_MAX_BYTES = 24 * 1024 * 1024;
+const TOTAL_MAX_BYTES = 24 * 1024 * 1024;
 const MAX_SHEETS = 12;
 /** Rows looked at in one sheet, empty ones included; the rest of the part is not read. */
-export const MAX_ROWS_SCANNED = 20_000;
+const MAX_ROWS_SCANNED = 20_000;
 /** Cells looked at across the whole workbook. */
-export const MAX_CELLS = 250_000;
+const MAX_CELLS = 250_000;
 /** Shared strings read, and the characters kept from them in all. */
-export const MAX_SHARED_STRINGS = 100_000;
-export const MAX_SHARED_CHARS = 4_000_000;
+const MAX_SHARED_STRINGS = 100_000;
+const MAX_SHARED_CHARS = 4_000_000;
 const MAX_COLUMNS = 60;
 
 export interface SheetRows {

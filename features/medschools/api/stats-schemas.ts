@@ -141,7 +141,6 @@ export const buildListBody = z
     think: z.boolean().optional(),
   })
   .strict();
-export type BuildListBody = z.infer<typeof buildListBody>;
 
 /** `POST /api/medschools/me/list-builder/save`: a new list holding the ticked schools. */
 export const saveBuiltListBody = z
@@ -153,4 +152,3 @@ export const saveBuiltListBody = z
       .max(60),
   })
   .strict();
-export type SaveBuiltListBody = z.infer<typeof saveBuiltListBody>;

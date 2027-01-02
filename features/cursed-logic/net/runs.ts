@@ -13,7 +13,7 @@ import type { RunState } from '@features/cursed-logic/engine/run';
 import type { CursedLogicScoreBody } from '@features/cursed-logic/engine/score-schema';
 
 /** The claim sent for a finished run, built from the run state exactly as the server re-checks it (`claimProblem`). */
-export function runClaim(run: RunState, durationMs: number): CursedLogicScoreBody {
+function runClaim(run: RunState, durationMs: number): CursedLogicScoreBody {
   const won = run.records.filter((r) => r.won);
   return {
     score: run.score,
@@ -29,7 +29,7 @@ export function runClaim(run: RunState, durationMs: number): CursedLogicScoreBod
 }
 
 /** The score route's moment (a first score or a new best), read defensively. */
-export interface Moment {
+interface Moment {
   kind: 'first-score' | 'pb';
   rank: number | null;
 }

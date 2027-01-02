@@ -69,7 +69,7 @@ import { jsonLdScript } from '@/lib/schema';
 type JsonLd = Record<string, unknown>;
 
 /** The kinds that have a dynamic OG card renderer under `/api/og/<kind>/<id>`. */
-export type OgCardKind = Parameters<typeof ogCardPath>[0];
+type OgCardKind = Parameters<typeof ogCardPath>[0];
 
 /** What TanStack hands `head()`. Narrowed to the two fields a spec can use. */
 export interface PageHeadContext<TLoaderData, TParams> {

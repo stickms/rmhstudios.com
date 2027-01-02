@@ -14,9 +14,9 @@ import { nextThreadAt } from '@/lib/communities/recurring';
 import { notPostedRecently, pauseRecurring, postOccurrence, specOf } from '@/lib/communities/recurring.server';
 
 export const RECURRING_QUEUE = 'communities.recurring';
-export const RECURRING_CRON = '* * * * *';
+const RECURRING_CRON = '* * * * *';
 /** A template whose posting throws unexpectedly (not a refusal) is paused on its third failure in a row. */
-export const MAX_ERRORS = 3;
+const MAX_ERRORS = 3;
 const BATCH = 50;
 
 /** Post every due template once; returns how many were posted. */

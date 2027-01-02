@@ -65,7 +65,7 @@ export function parseExif(b: Uint8Array): Exif | null {
   return { bytes: b, le, main, exif: sub(T.exif), gps: sub(T.gps) };
 }
 
-export function emptyExif(): Exif {
+function emptyExif(): Exif {
   const none = () => ({ entries: [], next: 0 });
   return { bytes: Uint8Array.of(0x49, 0x49, 42, 0, 0, 0, 0, 0), le: true, main: none(), exif: none(), gps: none() };
 }
@@ -109,7 +109,7 @@ const wide = (d: Directory, tag: number): string => {
 const isoDate = (s: string): string => (/^\d{4}:\d\d:\d\d/.test(s) && !s.startsWith('0000') ? s.replace(/^(\d{4}):(\d\d):(\d\d) ?/, '$1-$2-$3T').replace(/T$/, '') : '');
 
 /** A typed date as EXIF writes it, filled out with midnight and the first of the month. */
-export function exifDate(s: string): string {
+function exifDate(s: string): string {
   const m = /^(\d{4})(?:-(\d\d))?(?:-(\d\d))?(?:[T ](\d\d):(\d\d)(?::(\d\d))?)?/.exec(s);
   return m ? `${m[1]}:${m[2] ?? '01'}:${m[3] ?? '01'} ${m[4] ?? '00'}:${m[5] ?? '00'}:${m[6] ?? '00'}` : '';
 }
@@ -396,7 +396,3 @@ export function exifSize(x: Exif): { width: number; height: number } | null {
   return w && h ? { width: number(w, x.le), height: number(h, x.le) } : null;
 }
 
-export const orientationOf = (x: Exif | null): number => {
-  const e = x && has(x.main, T.orientation);
-  return e ? number(e, x.le) : 1;
-};

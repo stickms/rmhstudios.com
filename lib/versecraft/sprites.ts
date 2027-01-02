@@ -265,10 +265,3 @@ export function getSpritePath(characterId: string, expression?: string, pack: Sp
 
   return `${SPRITE_BASE}/${characterId}/${filename}.webp`;
 }
-
-/**
- * Get all available expression names for a character.
- */
-export function getAvailableExpressions(characterId: string): string[] {
-  return SPRITE_FILES[characterId] || [];
-}

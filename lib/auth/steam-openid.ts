@@ -60,7 +60,7 @@ export type SteamAssertion =
       error: SteamAssertionError;
     };
 
-export type SteamAssertionError =
+type SteamAssertionError =
   'cancelled' | 'not_an_assertion' | 'wrong_endpoint' | 'wrong_return_to' | 'bad_claimed_id' | 'unsigned_fields';
 
 /**

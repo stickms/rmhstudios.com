@@ -16,8 +16,8 @@
 export const VERIFICATION_LEVELS = ['none', 'email', 'account_age', 'member_age'] as const;
 export type VerificationLevel = (typeof VERIFICATION_LEVELS)[number];
 
-export const MAX_ACCOUNT_AGE_DAYS = 365;
-export const MAX_MEMBER_AGE_MINUTES = 60 * 24 * 30;
+const MAX_ACCOUNT_AGE_DAYS = 365;
+const MAX_MEMBER_AGE_MINUTES = 60 * 24 * 30;
 
 export interface VerificationRule {
   level: VerificationLevel;

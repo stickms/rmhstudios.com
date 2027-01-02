@@ -122,7 +122,7 @@ export async function settleEscrow<Tx, M>(
 // ── refund, one holding at a time ────────────────────────────────────────────
 
 /** One escrowed contribution: a pool contribution, a goal pledge. */
-export interface EscrowHolding<Id> {
+interface EscrowHolding<Id> {
   id: Id;
   userId: string;
   coins: number;

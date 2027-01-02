@@ -95,7 +95,7 @@ export const transition: Transition = {
 };
 
 /** M5: the exit is the same 160 ms. */
-export const exitTransition: Transition = transition;
+const exitTransition: Transition = transition;
 
 /** M5: opacity cross-fade. For dialogs, menus, popovers, scrims and panels. No scale, no slide. */
 export const fade: Variants = {
@@ -116,9 +116,6 @@ export const fade: Variants = {
  * ── The pre-Steel runtime, deleted with it (plan 15.3, phase 6) ──────────────────────────────────────────────────
  * Not Steel tokens: the view-transition, swap-reveal and pop-presence code that is still wired reads these two.
  */
-
-/** `ease` as a CSS timing function, for the WAAPI `easing` of the old page-swap code. */
-export const SMOOTH_EASE_CSS = 'cubic-bezier(0.3, 0, 0.15, 1)';
 
 /**
  * How long a `data-motion="pop"` surface stays mounted on close, in **milliseconds**: the M5 160 ms. The mirror of

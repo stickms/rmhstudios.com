@@ -14,13 +14,6 @@
 export const WORKSHOP_REPORT_TYPES = ['tf2-hud', 'tf2-loadout', 'versecraft-seed', 'deadlock-build'] as const;
 export type WorkshopReportType = (typeof WORKSHOP_REPORT_TYPES)[number];
 
-export function isWorkshopReportType(type: string): type is WorkshopReportType {
-  return (WORKSHOP_REPORT_TYPES as readonly string[]).includes(type);
-}
-
-/** Characters of an item's text a moderator reads in the queue. */
-export const WORKSHOP_REPORT_PREVIEW_CHARS = 420;
-
 /** The thrown message for a write to an item a moderator removed; the routes answer `GAME_CONTENT_REMOVED_BY_MODERATOR`. */
 export const WORKSHOP_CONTENT_REMOVED = 'REMOVED_BY_MODERATOR';
 

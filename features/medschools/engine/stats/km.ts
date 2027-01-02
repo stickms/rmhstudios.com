@@ -127,8 +127,8 @@ export function inviteChance(c: SurvivalCurve, maxDay: number, elapsed: number, 
 }
 
 /** The share of the eventual invites that marks "half" and "most" in `typicalWait`. */
-export const TYPICAL_HALF = 0.5;
-export const TYPICAL_MOST = 0.8;
+const TYPICAL_HALF = 0.5;
+const TYPICAL_MOST = 0.8;
 
 /**
  * Where the invites of a school fall in the wait, read only from the stored curve and cut at `maxDay` (the last week

@@ -14,7 +14,7 @@ const darkest = (values: number[]): number => values.sort((a, b) => a - b)[Math.
 const middle = (values: number[]): number => values.sort((a, b) => a - b)[values.length >> 1] ?? 0;
 
 /** The value that best splits `values` (0 to 255) in two, by Otsu's method. */
-export function splitOf(values: Iterable<number>): number {
+function splitOf(values: Iterable<number>): number {
   const counts = new Array<number>(256).fill(0);
   let total = 0;
   let sum = 0;

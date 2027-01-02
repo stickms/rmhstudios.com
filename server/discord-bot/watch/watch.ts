@@ -28,13 +28,13 @@ import { PLAYING_ACTIVITY_TYPES, buildDayRollup, dayBounds } from './rollup';
 import type { ClientSet, StatusSession, VoiceSession } from './types';
 
 /** The account the dossier was built for (a default, replaced by DISCORD_WATCH_USER_IDS). */
-export const DEFAULT_WATCH_USER_ID = '169194892269060096';
+const DEFAULT_WATCH_USER_ID = '169194892269060096';
 const CONTENT_LIMIT = 500;
 const BACKFILL_ROLLUPS_MAX = 60;
 /** Consecutive sweeps that must agree he left before an open voice row is closed. */
-export const VOICE_CLOSE_AFTER_MISSES = 3;
+const VOICE_CLOSE_AFTER_MISSES = 3;
 /** A compose run stays open this long after the last TYPING_START. */
-export const TYPING_IDLE_WINDOW_MS = 30_000;
+const TYPING_IDLE_WINDOW_MS = 30_000;
 const DAY_MS = 86_400_000;
 
 export interface WatchConfig {
@@ -83,7 +83,7 @@ export interface PresenceInput {
   clientStatus: ClientStatus;
 }
 
-export function presenceFromCache(p: Presence, guildId: string): PresenceInput {
+function presenceFromCache(p: Presence, guildId: string): PresenceInput {
   return {
     user: p.user,
     guildId,
@@ -105,7 +105,7 @@ export function clientsFrom(cs: ClientStatus): ClientSet {
 const anyClient = (c: ClientSet) => c.desktop || c.mobile || c.web;
 const sameClients = (a: ClientSet, b: ClientSet) => a.desktop === b.desktop && a.mobile === b.mobile && a.web === b.web;
 
-export function activityKey(name: string, type: number): string {
+function activityKey(name: string, type: number): string {
   return name.trim().toLowerCase() + '\x00' + type;
 }
 

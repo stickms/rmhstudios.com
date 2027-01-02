@@ -505,11 +505,6 @@ export async function isGoingToOccurrence(
   return s.viewerRsvp === 'going';
 }
 
-/** The occurrence right after `after`, for scheduling the next reminder of an every-time RSVP. */
-export function occurrenceAfter(row: SeriesRow, after: Date): Date | null {
-  return nextLiveOccurrenceAfter(row, after, [])?.occurrenceAt ?? null;
-}
-
 /**
  * The next date after `after` that has not been skipped: its original start (the answer key) and where it
  * is now (a moved date's new time). Skipped dates are passed over, so an "every time" chain never schedules

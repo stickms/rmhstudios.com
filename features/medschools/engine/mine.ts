@@ -9,8 +9,6 @@
 
 import { SCHOOL_SLUG_RE } from './school-slug';
 
-export { SCHOOL_SLUG_RE as SLUG_RE };
-
 /** The choice: the newest tracker cycle, every list, or one list. `null` everywhere means "All schools". */
 export type MineChoice = { kind: 'cycle' } | { kind: 'lists' } | { kind: 'list'; id: string };
 

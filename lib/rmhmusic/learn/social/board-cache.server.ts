@@ -20,7 +20,7 @@ import { boardCacheKey, friendsCacheKey } from './cache-keys';
 const DAY_MS = 86_400_000;
 
 /** How long a date's list is kept when Redis keeps its generation. */
-export const BOARD_TTL_MS = 30_000;
+const BOARD_TTL_MS = 30_000;
 
 /** How long a process keeps a date's list when there is no Redis. */
 export const BOARD_LOCAL_TTL_MS = 5_000;

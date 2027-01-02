@@ -8,9 +8,9 @@ import { HUD_LIMITS } from './api-types';
 
 const sha1 = z.string().regex(/^[0-9a-f]{40}$/, 'bad hash');
 
-export const visibilitySchema = z.enum(['PRIVATE', 'UNLISTED', 'PUBLIC']);
+const visibilitySchema = z.enum(['PRIVATE', 'UNLISTED', 'PUBLIC']);
 
-export const manifestEntrySchema = z
+const manifestEntrySchema = z
   .object({
     path: z.string().min(1).max(240),
     sha1: sha1.optional(),

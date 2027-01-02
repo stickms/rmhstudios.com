@@ -7,9 +7,9 @@
  */
 import { z } from 'zod';
 
-export const PAGE_MAX = 50;
-export const PAGE_DEFAULT = 25;
-export const NOTE_MAX = 1000;
+const PAGE_MAX = 50;
+const PAGE_DEFAULT = 25;
+const NOTE_MAX = 1000;
 const ID_MAX = 64;
 
 /** `?limit&cursor` of the saved-homes list. */

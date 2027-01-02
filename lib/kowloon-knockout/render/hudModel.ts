@@ -6,7 +6,7 @@
 export type HpTone = 'ok' | 'warn' | 'low';
 
 /** Health fraction at or below which the bar warns (yellow) and then alarms (pink, pulsing). */
-export const HP_WARN = 0.5;
+const HP_WARN = 0.5;
 export const HP_LOW = 0.25;
 
 export function hpFraction(health: number, maxHealth: number): number {
@@ -100,7 +100,7 @@ export interface StickResult {
   knobY: number;
 }
 
-export const STICK_DEADZONE = 0.14;
+const STICK_DEADZONE = 0.14;
 
 /**
  * Thumb displacement (px) from the stick origin -> move vector + knob offset.

@@ -70,7 +70,7 @@ export function wallTimeOf(
 }
 
 /** Offset of `tz` from UTC at an instant, in milliseconds (east is positive). */
-export function zoneOffsetMs(ms: number, tz: string): number {
+function zoneOffsetMs(ms: number, tz: string): number {
   const w = wallTimeOf(ms, tz);
   const asUtc = Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi, 0);
   return asUtc - Math.floor(ms / 60_000) * 60_000;

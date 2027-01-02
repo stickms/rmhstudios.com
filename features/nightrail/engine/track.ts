@@ -80,7 +80,7 @@ export function sampleTrack(segments: TrackSegment[], s: number): TrackSample {
  * curvature — so a segment list and the shape you see are guaranteed to agree
  * without the level author ever placing a coordinate by hand.
  */
-export function bakeTrack(segments: TrackSegment[]): TrackPoint[] {
+function bakeTrack(segments: TrackSegment[]): TrackPoint[] {
   const total = trackLength(segments);
   const points: TrackPoint[] = [];
 

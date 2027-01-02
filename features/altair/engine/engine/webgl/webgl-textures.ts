@@ -65,17 +65,3 @@ export function createTextureFromImage(gl: WebGLRenderingContext, image: HTMLIma
   textureCache.set(cacheKey, tex);
   return tex;
 }
-
-/**
- * Get a cached texture by key/src. Returns null if not yet created.
- */
-export function getTexture(key: string): WebGLTexture | null {
-  return textureCache.get(key) || null;
-}
-
-/**
- * Clear all cached textures (e.g. on context loss).
- */
-export function clearTextureCache(): void {
-  textureCache.clear();
-}

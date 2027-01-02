@@ -15,7 +15,6 @@ export const askBody = z.object({
   /** Think it through (plan R20; absent means false): the answer call uses DeepSeek's reasoning. Ignored when `MEDSCHOOLS_QA_THINKING` is off. */
   think: z.boolean().optional(),
 });
-export type AskBody = z.infer<typeof askBody>;
 
 const noControl = (s: string) => !/[^\P{Cc}\n\r\t]/u.test(s);
 
@@ -23,7 +22,6 @@ const noControl = (s: string) => !/[^\P{Cc}\n\r\t]/u.test(s);
 export const limitRequestBody = z.object({
   note: z.string().trim().max(500).refine(noControl, 'control characters').optional(),
 });
-export type LimitRequestBody = z.infer<typeof limitRequestBody>;
 
 /** Body of `POST /api/admin/medschools/qa-limit-requests`: approve or decline a pending request, or revoke an approval. */
 export const limitDecisionBody = z.object({
@@ -31,7 +29,6 @@ export const limitDecisionBody = z.object({
   action: z.enum(['approve', 'decline', 'revoke']),
   adminNote: z.string().trim().max(500).refine(noControl, 'control characters').optional(),
 });
-export type LimitDecisionBody = z.infer<typeof limitDecisionBody>;
 
 /**
  * Body of `POST /api/medschools/me/interview/followups`: one question (a stored school question or a general one), the
@@ -44,4 +41,3 @@ export const followupsBody = z.object({
   slug: z.string().regex(SCHOOL_SLUG_RE).optional(),
   think: z.boolean().optional(),
 });
-export type FollowupsBody = z.infer<typeof followupsBody>;

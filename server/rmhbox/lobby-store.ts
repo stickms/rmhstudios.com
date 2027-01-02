@@ -26,7 +26,7 @@ import type { RMHboxLobby, RMHboxPlayer, RMHboxSpectator, LobbySettings, LobbySt
 
 // ─── Payload ─────────────────────────────────────────────────────
 
-export const LOBBY_STORE_VERSION = 1;
+const LOBBY_STORE_VERSION = 1;
 
 /** Key TTL, refreshed on every save. Longer than any lobby timeout (abs 30 min after the last disconnect). */
 export const LOBBY_TTL_SECONDS = 30 * 60;

@@ -26,7 +26,7 @@ export function gridBeats(q: RecordQuantize): number | null {
 
 export const MAX_INPUT_LATENCY_MS = 200;
 /** The shortest note a take keeps when quantize is off, in beats. */
-export const MIN_NOTE_BEATS = 1 / 32;
+const MIN_NOTE_BEATS = 1 / 32;
 
 export interface RecordEvent {
   kind: 'on' | 'off';

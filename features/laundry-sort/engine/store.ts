@@ -15,10 +15,10 @@ import type { LobbySnapshot, LiveScore, MatchResults, MatchStartPayload, PublicL
 import type { MatchStats } from './match';
 import { NO_LAUNDRY_ASSIST, type LaundryAssistFlags } from './assist-profile';
 
-export type Screen = 'menu' | 'lobby' | 'browse' | 'playing' | 'results';
-export type Mode = 'solo' | 'versus';
+type Screen = 'menu' | 'lobby' | 'browse' | 'playing' | 'results';
+type Mode = 'solo' | 'versus';
 
-export interface SoloResult {
+interface SoloResult {
   stats: MatchStats;
   durationSec: number;
   difficulty: Difficulty;

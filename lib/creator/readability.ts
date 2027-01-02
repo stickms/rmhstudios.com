@@ -45,7 +45,7 @@ export function proseOf(md: string): string {
 }
 
 /** Heuristic English syllable count — good to ±1 on most words. */
-export function syllables(word: string): number {
+function syllables(word: string): number {
   const w = word.toLowerCase().replace(/[^a-z]/g, '');
   if (!w) return 0;
   if (w.length <= 3) return 1;

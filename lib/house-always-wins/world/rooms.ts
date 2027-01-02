@@ -758,5 +758,3 @@ export const ROOMS: Record<RoomId, RoomData> = {
     ],
   },
 };
-
-export const SPRITE_ANCHOR_NOTE = 'Entity col/row are tile coordinates in the padded grid.';

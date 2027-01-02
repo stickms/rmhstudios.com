@@ -55,12 +55,7 @@ export interface RecentPick {
   publisher: string;
 }
 
-export function scoreCandidate(
-  c: PickCandidate,
-  recent: readonly RecentPick[],
-  policy: FeedPickPolicy,
-  now: Date,
-): number {
+function scoreCandidate(c: PickCandidate, recent: readonly RecentPick[], policy: FeedPickPolicy, now: Date): number {
   const ageHours = Math.max(0, (now.getTime() - c.publishedAt.getTime()) / 3_600_000);
   const engagement = c.comments * 3 + c.reposts * 4 + c.likes;
   let score = Math.log2(1 + engagement) * 3 + (c.opened ? 2 : 0);

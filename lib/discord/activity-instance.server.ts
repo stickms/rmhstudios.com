@@ -31,7 +31,7 @@ const LOOKUP_WINDOW_MS = 60_000;
 /** Discord instance ids are short ASCII (`i-<snowflake>-gc-<snowflake>-<snowflake>`). */
 const INSTANCE_ID = /^[\w-]{1,128}$/;
 
-export interface ActivityLocation {
+interface ActivityLocation {
   channelId: string;
   /** Null for an instance in a DM or group DM. */
   guildId: string | null;

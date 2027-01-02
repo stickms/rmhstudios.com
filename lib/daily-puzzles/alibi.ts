@@ -5,7 +5,7 @@
 
 import { createSeededRng, getDateSeed, seededShuffle } from "./seed";
 
-export interface AlibiSuspect {
+interface AlibiSuspect {
   name: string;
   emoji: string;
   alibi: string;

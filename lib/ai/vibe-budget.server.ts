@@ -31,10 +31,10 @@ export const VIBE_MONTHLY_BUDGET_MICROS: Record<Tier, number> = {
 };
 
 /** Default platform-wide daily vibe cap: $25. `0` in the env means no cap. */
-export const DEFAULT_VIBE_DAILY_BUDGET_MICROS = 25_000_000;
+const DEFAULT_VIBE_DAILY_BUDGET_MICROS = 25_000_000;
 
 /** How long the platform-wide daily total is reused, so a burst does not hammer the ledger. */
-export const VIBE_DAILY_CACHE_MS = 30_000;
+const VIBE_DAILY_CACHE_MS = 30_000;
 
 export function vibeDailyBudgetMicros(env: NodeJS.ProcessEnv = process.env): number {
   const raw = env.VIBE_DAILY_BUDGET_MICROS;
@@ -44,7 +44,7 @@ export function vibeDailyBudgetMicros(env: NodeJS.ProcessEnv = process.env): num
 }
 
 /** A user's vibe spend so far this calendar month, in micro-dollars. */
-export async function vibeSpentThisMonth(userId: string): Promise<number> {
+async function vibeSpentThisMonth(userId: string): Promise<number> {
   const rows = await db.$queryRaw<
     {
       spent: bigint | null;

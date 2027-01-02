@@ -21,10 +21,8 @@ import {
 
 export {
   MAX_TRANSACTION,
-  STARTING_BALANCE,
   InsufficientFundsError,
-  InvalidAmountError,
-} from '@/lib/economy/ledger-core';
+  } from '@/lib/economy/ledger-core';
 
 export type { DbHandle, LedgerOptions, LedgerResult } from '@/lib/economy/ledger-core';
 

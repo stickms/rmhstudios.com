@@ -53,8 +53,6 @@ import { detectSections, type Section } from './sections';
 
 export type { AudioLike } from './audio';
 export { decodedToAudioLike } from './audio';
-export type { PeakEnvelope } from './envelope';
-export type { Section } from './sections';
 
 /**
  * One detected onset, as persisted for the editor (§6).
@@ -177,7 +175,7 @@ const HINT_TOLERANCE = 0.04;
  * Exported for testing — the octave-matching rule is the part most likely to
  * surprise someone reading a chart that came out at half the BPM they typed.
  */
-export function reconcileBpm(detected: number, hint: number | undefined): number {
+function reconcileBpm(detected: number, hint: number | undefined): number {
   if (!hint || !Number.isFinite(hint) || hint <= 0) return detected;
   if (!Number.isFinite(detected) || detected <= 0) return hint;
 
@@ -313,25 +311,6 @@ export function generateBeatmap(audio: AudioLike, options: GenerateOptions): Gen
       })),
       sections,
     },
-  };
-}
-
-/**
- * Detect only the tempo — for the library card and for the upload form, where
- * a full chart is not needed and would cost several seconds.
- */
-export function detectBpm(audio: AudioLike): {
-  bpm: number;
-  confidence: number;
-} {
-  const { samples, sampleRate } = prepareAudio(audio);
-  const spec = computeSpectrogram(samples, sampleRate);
-  const odf = onsetStrengthSignal(spec);
-  const tempo = estimateTempo(odf, spec.frameDuration);
-  const beats = trackBeats(odf, spec.frameDuration, tempo.periodFrames);
-  return {
-    bpm: Math.round(bpmFromBeats(beats, tempo.bpm) * 100) / 100,
-    confidence: tempo.confidence,
   };
 }
 

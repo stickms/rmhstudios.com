@@ -79,7 +79,7 @@ async function standsInCommunity(event: RoleEvent, actorId: string): Promise<boo
  * The role of `actorId` on an event: host, accepted co-host, invited, or nothing. One read unless they are the
  * host; an accepted co-host of a community event must also still stand in that community.
  */
-export async function roleOn(event: RoleEvent, actorId: string): Promise<EventViewerRole> {
+async function roleOn(event: RoleEvent, actorId: string): Promise<EventViewerRole> {
   if (event.hostId === actorId) return 'host';
   const row = await db.eventCohost.findUnique({
     where: { eventId_userId: { eventId: event.id, userId: actorId } },

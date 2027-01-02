@@ -10,7 +10,7 @@
 import type { UrlLocale } from '../i18n/url-locale';
 
 /** One `APP_ROUTE_THEME_BG` entry (stores/themeStore.ts documents the fields). */
-export interface AppRouteGround {
+interface AppRouteGround {
   key: string;
   darkFlag: string;
   darkWhen?: string;

@@ -14,14 +14,12 @@
  */
 
 import type { LevelId, RemoteCar } from './types';
-import { NEON_DRIFTWAY_GHOST_VERSION } from '@/lib/game/replay-meta';
 import { readJson, readString, writeJson, writeString } from '@/lib/core/persist';
 
-export const GHOST_VERSION = NEON_DRIFTWAY_GHOST_VERSION;
-export const GHOST_SAMPLE_MS = 100;
+const GHOST_SAMPLE_MS = 100;
 /** Ten minutes at 10 Hz — comfortably under the 256 KB replay cap. */
-export const GHOST_MAX_SAMPLES = 6_000;
-export const GHOST_ID = '__ghost__';
+const GHOST_MAX_SAMPLES = 6_000;
+const GHOST_ID = '__ghost__';
 
 export type GhostSample = [t: number, x: number, distance: number];
 

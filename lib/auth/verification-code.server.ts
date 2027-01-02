@@ -28,7 +28,7 @@ import { redisRateLimit } from '@/lib/redis.server';
 import { CREDENTIAL_PROVIDER_ID } from '@/lib/auth/providers';
 
 /** The emailOTP endpoint that confirms an address with a code (and, with auto sign-in, signs in). */
-export const VERIFY_EMAIL_CODE_PATH = '/email-otp/verify-email';
+const VERIFY_EMAIL_CODE_PATH = '/email-otp/verify-email';
 
 /** Verification codes one account may receive per hour, across every IP that asks. */
 export const VERIFY_CODES_PER_HOUR = 5;
@@ -40,7 +40,7 @@ interface CodeAccount {
 }
 
 /** Whether the account's state lets a code confirm (and so sign in): never confirmed, no second factor. */
-export function codeMayConfirm(user: CodeAccount): boolean {
+function codeMayConfirm(user: CodeAccount): boolean {
   return !user.emailVerified && !user.twoFactorEnabled;
 }
 
@@ -82,7 +82,7 @@ export async function refuseCodeForAccount(ctx: VerifyEmailCtx): Promise<void> {
 }
 
 /** Count one code against the account's hourly allowance. Shared across processes when Redis is up. */
-export async function takeVerifyCodeAllowance(userId: string): Promise<boolean> {
+async function takeVerifyCodeAllowance(userId: string): Promise<boolean> {
   const key = `verify-code:${userId}`;
   const shared = await redisRateLimit(key, VERIFY_CODES_PER_HOUR, VERIFY_CODE_WINDOW_MS);
   if (shared) return shared.allowed;

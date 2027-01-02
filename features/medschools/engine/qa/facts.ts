@@ -21,10 +21,6 @@ import type { MedSource } from '../types';
 import { cleanForPrompt } from './sanitize';
 import type { RetrievedFact } from './types';
 
-export interface FactStamp {
-  source: MedSource | 'FORECAST' | 'DIRECTORY';
-  updatedAt: string | null;
-}
 export type Stamps = {
   counts: Partial<Record<MedSource, string | null>>; // latest OK run per source
   profile: Partial<Record<MedSource, string | null>>; // fetchedAt

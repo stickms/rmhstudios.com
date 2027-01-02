@@ -4,7 +4,7 @@
 
 import type { RankingRound } from '@/lib/rmhbox/ranking-file/set-loader';
 
-export type RFPhase = 'ORDERING' | 'REVEAL';
+type RFPhase = 'ORDERING' | 'REVEAL';
 
 /** One player's result for one round, sent at the reveal and kept for history. */
 export interface RFPlayerRoundResult {

@@ -8,8 +8,6 @@
  * text. English glosses are kept short on purpose; this is flavour, not UI.
  */
 
-import { Rng } from '../rng';
-
 export type CommentEvent =
     | 'stageStart'
     | 'bossStart'
@@ -47,11 +45,6 @@ export const POOLS: Record<CommentEvent, string[]> = {
         '(´∀｀)', '＼(^o^)／', '(ﾟ∀ﾟ)', 'wktk', 'ktkr', 'うぽつ', 'おつ', 'プロ', 'えぐい', 'やるなあ',
     ],
 };
-
-export function pickComment(event: CommentEvent, rng: Rng): string {
-    const pool = POOLS[event];
-    return pool[rng.int(0, pool.length - 1)];
-}
 
 /** Pick deterministically by a numeric salt (so all clients can agree). */
 export function pickCommentBySalt(event: CommentEvent, salt: number): string {

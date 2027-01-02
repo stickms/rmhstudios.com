@@ -631,7 +631,7 @@ describe('/med/ask', () => {
     const route = root('../../../app/routes/med/ask.tsx');
     expect(route).toContain('noIndex: true');
     expect(route).toContain('definePage');
-    expect(root('../../../lib/sitemap.ts')).toContain("'/med/ask': 'personal'");
+    expect(root('../../../lib/sitemap/unlisted.ts')).toContain("'/med/ask': 'personal'");
     expect(root('../../../app/routes/_site/services/index.tsx')).not.toContain('/med/ask');
   });
 

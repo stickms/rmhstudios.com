@@ -142,7 +142,7 @@ const EMPTY: ReadonlySet<string> = new Set();
 const SHARED_FILES: Readonly<Record<string, string>> = {
   'resource/ui/csecondarytargetid.res': 'resource/ui/targetid.res',
 };
-export const realFile = (path: string): string => SHARED_FILES[path] ?? path.replace(/\/~\d+\//, '/');
+const realFile = (path: string): string => SHARED_FILES[path] ?? path.replace(/\/~\d+\//, '/');
 /** The health pulses run on the player's own cross, never on one a target ID shows (`SetAllowAnimations( false )`). */
 const ownPulsesOnly =
   (style: StyleFor): StyleFor =>

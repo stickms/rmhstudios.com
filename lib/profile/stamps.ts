@@ -12,13 +12,13 @@ import { CDN_BASE } from '@/lib/storage/asset';
 /** Largest edge accepted, in pixels. Larger uploads are refused, never resized. */
 export const STAMP_MAX_EDGE = 176;
 /** Smallest edge accepted — below this it is not a picture. */
-export const STAMP_MIN_EDGE = 16;
+const STAMP_MIN_EDGE = 16;
 /** Accepted upload size. */
 export const STAMP_MAX_UPLOAD_BYTES = 96 * 1024;
 /** Ceiling on the re-encoded object we actually store. */
 export const STAMP_MAX_STORED_BYTES = 64 * 1024;
 /** Accepted formats (sniffed from bytes, never from the file's claimed type). */
-export const STAMP_MIME = ['image/png', 'image/gif', 'image/webp'] as const;
+const STAMP_MIME = ['image/png', 'image/gif', 'image/webp'] as const;
 
 /** Stamps one member may create in total / per rolling day. */
 export const STAMP_MAX_CREATED = 12;
@@ -79,7 +79,7 @@ export function judgeStampImage(args: {
 }
 
 /** Object-storage prefix for stamp images. */
-export const STAMP_PREFIX = 'profile-stamps/';
+const STAMP_PREFIX = 'profile-stamps/';
 
 export function stampKey(filename: string): string {
   return `${STAMP_PREFIX}${filename}`;

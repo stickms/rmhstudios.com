@@ -108,7 +108,7 @@ async function notifyHeld(sp: ScheduledPost): Promise<void> {
  * runs. A draft whose refusal notice is newer than its last edit waits this long before the sweep tries it again (a
  * ban or timeout that ended then lets it out); editing the draft (`updatedAt`) or "Post now" decides at once.
  */
-export const DUE_REFUSAL_BACKOFF_MS = 15 * 60_000;
+const DUE_REFUSAL_BACKOFF_MS = 15 * 60_000;
 
 /** Drop the drafts the sweep refused and need not look at again yet. One query for the whole batch. */
 export async function withoutRecentlyRefused(rows: ScheduledPost[], now: Date = new Date()): Promise<ScheduledPost[]> {

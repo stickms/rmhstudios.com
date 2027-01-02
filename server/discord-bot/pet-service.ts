@@ -81,7 +81,7 @@ export interface BotLogger {
 }
 
 /** Leaderboard weight per care action. */
-export const CARE_POINTS: Record<string, number> = {
+const CARE_POINTS: Record<string, number> = {
   feeds: 10,
   plays: 8,
   cleans: 6,
@@ -91,14 +91,14 @@ export const CARE_POINTS: Record<string, number> = {
   interactions: 6,
 };
 /** Points for answering a community prompt (never announced). */
-export const INTERACTION_POINTS = 6;
+const INTERACTION_POINTS = 6;
 /** How many users can win a single prompt. */
-export const PROMPT_MAX_CLAIMS = 12;
+const PROMPT_MAX_CLAIMS = 12;
 const SHOW_COOLDOWN_MS = 45_000;
 /** Command-driven presence updates are throttled under Discord's rate limit. */
 const PRESENCE_THROTTLE_MS = 30_000;
 
-export const promptDuration = (): number => getDuration('ALEX_PROMPT_DURATION', 30 * 60_000);
+const promptDuration = (): number => getDuration('ALEX_PROMPT_DURATION', 30 * 60_000);
 
 interface ActivePrompt {
   style: string;
@@ -119,7 +119,7 @@ export function errEmbed(msg: string): Embed {
   };
 }
 
-export function imageFile(img: AlexImage): FileUpload {
+function imageFile(img: AlexImage): FileUpload {
   return {
     name: img.filename,
     data: img.bytes,
@@ -128,7 +128,7 @@ export function imageFile(img: AlexImage): FileUpload {
 }
 
 /** The stat card; `res` surfaces a growth or death detected on this load. */
-export function statusEmbed(p: PetState, m: Mood, now: number, res: DecayResult): Embed {
+function statusEmbed(p: PetState, m: Mood, now: number, res: DecayResult): Embed {
   let color = 0x34d399;
   if (!p.alive) color = 0x6b7280;
   else if (p.health < 25 || needs(p).length > 0) color = 0xef4444;
@@ -186,7 +186,7 @@ export function statusEmbed(p: PetState, m: Mood, now: number, res: DecayResult)
   };
 }
 
-export function caretakersTextEmbed(rows: CaretakerRow[], username: string): Embed {
+function caretakersTextEmbed(rows: CaretakerRow[], username: string): Embed {
   const medals = ['🥇', '🥈', '🥉'];
   let b = '';
   rows.forEach((c, idx) => {
@@ -228,7 +228,7 @@ const MESSAGE_LEVEL_BLURB: Record<
 
 // ─── Presence (bot status line) ───────────────────────────────────────────
 
-export function presenceStage(st: string): string {
+function presenceStage(st: string): string {
   switch (st) {
     case 'infant':
       return 'Baby Alex';
@@ -264,7 +264,7 @@ export function presenceStatus(p: PetState): string {
   }
 }
 
-export function introEmbed(): Embed {
+function introEmbed(): Embed {
   return {
     color: 0xa855f7,
     title: "🧋 ayo what's good — I'm Alex!",
@@ -299,7 +299,7 @@ export function introEmbed(): Embed {
 }
 
 /** Text channels the bot can most likely post in, best first (system channel, then by position). */
-export function candidateIntroChannels(state: GatewayState, guildId: string): string[] {
+function candidateIntroChannels(state: GatewayState, guildId: string): string[] {
   const g = state.guild(guildId);
   if (!g) return [];
   const botId = state.selfId;

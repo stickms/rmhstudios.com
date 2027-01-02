@@ -43,7 +43,7 @@ import { gateRefusalCopy } from '@/lib/messages/requests';
 import { afterDirectMessage } from '@/lib/messages/away.server';
 
 /** Human-readable refusal for each policy rejection, with the tier's ceiling. */
-export function voiceRejectionMessage(
+function voiceRejectionMessage(
   reason: VoiceRejection,
   limits: { maxDurationMs: number; maxBytes: number },
 ): string {

@@ -21,7 +21,7 @@ export const HALL_SEATS = [4, 4, 3, 4, 4, 3] as const;
 
 export const SVG_W = 720;
 export const SVG_H = 380;
-export const UNITS_PER_M = 118;
+const UNITS_PER_M = 118;
 /** The pattern-shop table: 5.4 m by 1.0 m, centred. */
 export const SHOP_TABLE = { x: (SVG_W - 5.4 * UNITS_PER_M) / 2, y: (SVG_H - UNITS_PER_M) / 2, w: 5.4 * UNITS_PER_M, h: UNITS_PER_M };
 /** The hall's tables, drawn at 50 units to the metre. */

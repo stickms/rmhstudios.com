@@ -27,7 +27,7 @@
 import { games } from '@/lib/catalog';
 
 /** How a game's primary score is interpreted. */
-export type ScoreDirection = 'higher-is-better' | 'lower-is-better';
+type ScoreDirection = 'higher-is-better' | 'lower-is-better';
 
 export interface GameScoreRules {
   /** Must match an `id` in the catalog (`lib/catalog`). */

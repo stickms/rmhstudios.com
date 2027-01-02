@@ -11,7 +11,7 @@ import { patternProblem, type Meter, type RhythmNote, type RhythmPattern, type R
 /** The tempo of every lesson (beats per minute): fixed, so a pattern is the same each time. */
 export const RHYTHM_READ_BPM = 72;
 /** Patterns in each lesson. */
-export const PATTERNS_PER_LESSON = 8;
+const PATTERNS_PER_LESSON = 8;
 
 const note = (value: RhythmValue, extra: Partial<Omit<RhythmNote, 'value'>> = {}): RhythmNote => ({
   value,

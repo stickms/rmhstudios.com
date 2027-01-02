@@ -61,7 +61,7 @@ export function permanent(err: unknown): Error {
   return e;
 }
 
-export function isPermanent(err: unknown): boolean {
+function isPermanent(err: unknown): boolean {
   return err instanceof Error && (err as Tagged)[PERMANENT] === true;
 }
 
@@ -72,7 +72,7 @@ export function retryAfter(err: unknown, afterMs: number): Error {
   return e;
 }
 
-export function retryAfterMs(err: unknown): number {
+function retryAfterMs(err: unknown): number {
   return err instanceof Error ? ((err as Tagged)[RETRY_AFTER] ?? 0) : 0;
 }
 

@@ -20,8 +20,8 @@ export const MAX_PARTS = 20;
 /** At most this many readers join one read-along. */
 export const MAX_READERS = 2000;
 /** The warning a part's thread carries is "Spoilers: <label>" and a content warning is 80 characters at most. */
-export const WARNING_PREFIX = 'Spoilers: ';
-export const CONTENT_WARNING_MAX = 80;
+const WARNING_PREFIX = 'Spoilers: ';
+const CONTENT_WARNING_MAX = 80;
 /** A part's label, short enough that the warning built from it still fits. */
 export const LABEL_MAX = CONTENT_WARNING_MAX - WARNING_PREFIX.length;
 
@@ -260,7 +260,7 @@ export interface PersonDTO {
   handle: string | null;
 }
 
-export interface ReaderDTO extends PersonDTO {
+interface ReaderDTO extends PersonDTO {
   lastPartDone: number;
 }
 

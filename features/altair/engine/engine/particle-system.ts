@@ -102,61 +102,6 @@ export function spawnDeathBurst(
 }
 
 /**
- * Quick white flash at point of impact.
- */
-export function spawnHitFlash(
-  world: GameWorld,
-  x: number,
-  y: number,
-): void {
-  if (world.particles.length >= MAX_PARTICLES) return;
-  const count = 3;
-  for (let i = 0; i < count; i++) {
-    const angle = rand() * Math.PI * 2;
-    const speed = 20 + rand() * 40;
-    const p: ParticleEntity = {
-      id: createId(world),
-      x,
-      y,
-      vx: dcos(angle) * speed,
-      vy: dsin(angle) * speed,
-      life: 0.15,
-      maxLife: 0.15,
-      color: '#ffffff',
-      radius: 2 + rand(),
-    };
-    world.particles.push(p);
-  }
-}
-
-/**
- * Small green sparkles when XP is collected.
- */
-export function spawnXPCollect(
-  world: GameWorld,
-  x: number,
-  y: number,
-): void {
-  const count = 4;
-  for (let i = 0; i < count; i++) {
-    const angle = rand() * Math.PI * 2;
-    const speed = 30 + rand() * 30;
-    const p: ParticleEntity = {
-      id: createId(world),
-      x,
-      y,
-      vx: dcos(angle) * speed,
-      vy: dsin(angle) * speed - 20,
-      life: 0.3 + rand() * 0.2,
-      maxLife: 0.5,
-      color: '#44ff88',
-      radius: 1.5 + rand(),
-    };
-    world.particles.push(p);
-  }
-}
-
-/**
  * Celebratory burst when the player levels up.
  */
 export function spawnLevelUp(

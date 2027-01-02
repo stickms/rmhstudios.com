@@ -65,9 +65,9 @@ export interface LatLng {
  * routed provider added later cannot silently inherit the crow-flies caveat —
  * or lose it.
  */
-export type DistanceMethod = 'straight-line' | 'drive' | 'transit' | 'bike' | 'walk';
+type DistanceMethod = 'straight-line' | 'drive' | 'transit' | 'bike' | 'walk';
 
-export interface DistanceEstimate {
+interface DistanceEstimate {
   km: number;
   method: DistanceMethod;
   /**
@@ -122,7 +122,7 @@ export function straightLineKm(a: LatLng, b: LatLng): number {
 
 export type DistanceUnit = 'km' | 'mi';
 
-export const KM_PER_MILE = 1.609344;
+const KM_PER_MILE = 1.609344;
 
 export function kmToMiles(km: number): number {
   return km / KM_PER_MILE;

@@ -58,9 +58,3 @@ export function displayRefreshHz(): number {
   if (estimate === null) startSampling();
   return estimate ?? FALLBACK_HZ;
 }
-
-/** Test seam. */
-export function resetRefreshEstimate(value: number | null = null): void {
-  estimate = value;
-  sampling = value !== null;
-}

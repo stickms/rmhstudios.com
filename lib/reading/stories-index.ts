@@ -44,7 +44,7 @@ export function aggregatePublished(rows: readonly StoryArticleStamp[]): StoryAgg
 }
 
 /** Newest activity first; equal dates fall back to the slug, so a page never reshuffles and a cursor is exact. */
-export function compareStories(a: StoryIndexRow, b: StoryIndexRow): number {
+function compareStories(a: StoryIndexRow, b: StoryIndexRow): number {
   return b.latest.localeCompare(a.latest) || a.slug.localeCompare(b.slug);
 }
 

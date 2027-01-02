@@ -17,7 +17,7 @@ export type AddResult =
  * Resolve what an admin typed to an account id: any Steam id form or profile link, a custom profile link, or a bare
  * custom profile name (`lib/steam`).
  */
-export async function resolveAccount(input: string): Promise<number | null> {
+async function resolveAccount(input: string): Promise<number | null> {
   return (await resolveSteamAccount(input))?.accountId ?? null;
 }
 

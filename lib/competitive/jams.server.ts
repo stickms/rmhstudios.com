@@ -85,7 +85,7 @@ export async function createJam(
   return { ok: true as const, slug: jam.slug };
 }
 
-export const jamLockKey = (jamId: string) => `game-jam:${jamId}`;
+const jamLockKey = (jamId: string) => `game-jam:${jamId}`;
 
 export type JamUpdateOutcome =
   | { ok: true; changed: JamEditField[] }

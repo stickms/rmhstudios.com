@@ -90,7 +90,7 @@ import type { IceServerConfig } from '../../../lib/tf2-game/net/p2p/ice';
 const codesInUse = new Set<string>();
 
 /** A code no TF2 room (dedicated or P2P) uses, reserved until released. */
-export function claimTf2RoomCode(): string | null {
+function claimTf2RoomCode(): string | null {
   for (let i = 0; i < 20; i += 1) {
     const code = generateRoomCode();
     if (!codesInUse.has(code)) {
@@ -101,7 +101,7 @@ export function claimTf2RoomCode(): string | null {
   return null;
 }
 
-export function releaseTf2RoomCode(code: string): void {
+function releaseTf2RoomCode(code: string): void {
   codesInUse.delete(code);
 }
 
@@ -247,7 +247,7 @@ function asBytes(payload: unknown): Uint8Array | null {
 }
 
 /** STUN, then TURN with a credential minted for this account (none configured: STUN only). */
-export function iceFor(userId: string): IceServerConfig[] {
+function iceFor(userId: string): IceServerConfig[] {
   return buildIceServers({
     userId,
     now: Date.now(),
@@ -256,7 +256,7 @@ export function iceFor(userId: string): IceServerConfig[] {
 }
 
 /** A constant-time comparison of a room password. */
-export function samePassword(a: string, b: string): boolean {
+function samePassword(a: string, b: string): boolean {
   const x = Buffer.from(a, 'utf8');
   const y = Buffer.from(b, 'utf8');
   return x.length === y.length && timingSafeEqual(x, y);
@@ -460,10 +460,6 @@ function roomMap(
         title: map.title,
         mode: map.mode,
       };
-}
-
-export function isP2pRoom(code: string): boolean {
-  return p2pRooms.has(code);
 }
 
 /** The details pane for a P2P room (private rooms answer too: their code was shared). */

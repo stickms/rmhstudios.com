@@ -9,7 +9,6 @@
  * heartbeat) — so it self-clears on disconnect/crash with no new table.
  */
 
-export type { PresencePrivacyInput } from './presence-types-schema';
 /** What a friend is doing right now, if anything. `label` is precomputed for display. */
 export type PresenceActivity =
   | {
@@ -57,27 +56,6 @@ export interface ActiveFriend {
   activity: PresenceActivity | null;
   /** Present only when the activity is joinable. */
   joinable: JoinTarget | null;
-}
-
-/**
- * Field-level equality for a Friends rail/sheet row. `useActiveFriends` polls
- * and calls `setFriends` with a fresh array of fresh objects every cycle, so
- * every row's `friend` prop is a new reference even when nothing changed. This
- * compares only what a row actually renders (identity, avatar, and the
- * precomputed activity label + join target) so a `React.memo`'d row skips the
- * re-render when a poll returns equivalent data.
- */
-export function sameActiveFriend(a: ActiveFriend, b: ActiveFriend): boolean {
-  return (
-    a.user.id === b.user.id &&
-    a.user.name === b.user.name &&
-    a.user.handle === b.user.handle &&
-    a.user.username === b.user.username &&
-    a.user.image === b.user.image &&
-    (a.activity?.kind ?? null) === (b.activity?.kind ?? null) &&
-    (a.activity?.label ?? null) === (b.activity?.label ?? null) &&
-    (a.joinable?.href ?? null) === (b.joinable?.href ?? null)
-  );
 }
 
 /** Resolve the joinable href for an activity, or null when it isn't joinable. */

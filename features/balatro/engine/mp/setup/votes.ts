@@ -33,8 +33,8 @@ export const VOTE_TIMING = {
 export const TRAP_OPTIONS = ['traps_on', 'traps_off'] as const;
 export const RANDOM_VOTE = 'random';
 
-export type VoteKind = 'ruleset_vote' | 'trap_vote';
-export type VotePhase = 'voting' | 'rolling' | 'reveal' | 'done';
+type VoteKind = 'ruleset_vote' | 'trap_vote';
+type VotePhase = 'voting' | 'rolling' | 'reveal' | 'done';
 
 export interface VoteState {
   stepId: string;
@@ -120,7 +120,7 @@ export function voteChances(options: readonly string[], votes: Record<Id, string
   return out;
 }
 
-export function voteCounts(options: readonly string[], votes: Record<Id, string>): Record<string, number> {
+function voteCounts(options: readonly string[], votes: Record<Id, string>): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const o of options) counts[o] = 0;
   for (const v of Object.values(votes)) if (v in counts) counts[v] = (counts[v] as number) + 1;

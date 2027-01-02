@@ -148,7 +148,7 @@ async function* streamJSON(
  * emit ONLY JSON, but we still strip code fences and clip to the outermost
  * braces defensively before parsing.
  */
-export function extractJson(raw: string): unknown {
+function extractJson(raw: string): unknown {
   let s = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
   const start = s.indexOf('{');
   const end = s.lastIndexOf('}');

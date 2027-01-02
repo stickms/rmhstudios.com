@@ -26,8 +26,7 @@ import { searchPostsScored, postToHit, resolveCommunityId, type ScoredPost } fro
 import { searchDocs, type DocCorpusName } from './docs.server';
 import { catalogNames, searchCatalog, SITE_DESTINATIONS } from './catalog';
 import { expandQuery, isExpansionAvailable } from './expand.server';
-import { CONFIDENCE, confidenceOf, scoreField, scoreRecord } from './score';
-import { normalizeQuery } from './normalize';
+import { CONFIDENCE, confidenceOf, scoreField } from './score';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 import {
   SEARCH_TAB_KINDS,
@@ -441,17 +440,3 @@ export async function universalSearch(input: UniversalSearchInput): Promise<Sear
   };
 }
 
-/**
- * Cheap relevance check used by callers that already hold candidate text (the
- * saved-search alert sweep). Exported so "does this new row match that saved
- * query?" uses the identical scorer the live search does.
- */
-export function matchesQuery(rawQuery: string, fields: string[]): boolean {
-  const normalized = normalizeQuery(rawQuery);
-  if (!normalized) return false;
-  const { score } = scoreRecord(
-    normalized,
-    fields.map((value, i) => ({ value, weight: i === 0 ? 1 : 0.6 })),
-  );
-  return score >= CONFIDENCE.medium;
-}

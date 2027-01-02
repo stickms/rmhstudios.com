@@ -23,9 +23,9 @@ import { lockKey } from '@/lib/db/advisory-lock.server';
 import { PACK_AUTOHIDE_MIN_ACCOUNT_DAYS, PACK_AUTOHIDE_REPORTS } from '@/lib/party/packs';
 import { CREDENTIAL_PROVIDER_ID } from '@/lib/auth/providers';
 
-export const PACK_REPORT_TYPE = 'rmhbox-pack';
+const PACK_REPORT_TYPE = 'rmhbox-pack';
 /** How many prompts a moderator reads in the queue. */
-export const PACK_PREVIEW_PROMPTS = 20;
+const PACK_PREVIEW_PROMPTS = 20;
 
 export const OPEN = ['PENDING', 'REVIEWING'] as const;
 

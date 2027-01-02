@@ -259,7 +259,7 @@ function keyUp(spec: KeySpec) {
  * went down in a table and reads it once a frame in hash order, so two keys sent inside
  * one frame (autocorrect, a paste, a slow phone) would reach the field shuffled.
  */
-export function createKeyQueue(): {
+function createKeyQueue(): {
   press(spec: KeySpec): void;
   stop(): void;
 } {

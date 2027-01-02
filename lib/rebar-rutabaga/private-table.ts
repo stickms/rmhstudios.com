@@ -63,10 +63,10 @@ export const PRIVATE_PAIRS: readonly (readonly [string, string])[] = [
 ];
 
 /** Plates a carrier takes from the pass at once, and how many carry (house: "Pass and plates, 2" on the kitchen page). */
-export const PLATES_A_HAND = 2;
-export const CARRIERS = 2;
+const PLATES_A_HAND = 2;
+const CARRIERS = 2;
 /** The cellar's pairing: eight pours for nine courses (the cellar page). */
-export const POURS = 8;
+const POURS = 8;
 
 export interface MenuCard {
   guests: number;

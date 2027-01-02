@@ -43,7 +43,7 @@ export interface OptionalPackDeps {
   log?(msg: string, isError?: boolean): void;
 }
 
-export const OPTIONAL_PACKS: readonly OptionalPack[] = ['release'];
+const OPTIONAL_PACKS: readonly OptionalPack[] = ['release'];
 
 export function createOptionalPacks(deps: OptionalPackDeps): OptionalPackStore {
   const loaded = new Set<OptionalPack>();

@@ -45,7 +45,7 @@ function hash(ix: number, iz: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-export function noise(x: number, z: number): number {
+function noise(x: number, z: number): number {
   const ix = Math.floor(x);
   const iz = Math.floor(z);
   const fx = x - ix;

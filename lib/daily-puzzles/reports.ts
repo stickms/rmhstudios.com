@@ -7,7 +7,7 @@
 import { addDays, dayOf, wallToUtcMs, parseDay } from '@/lib/calendar/tz';
 import type { DailyPuzzleMode } from '@/lib/daily-puzzles/generate-core';
 
-export const PUZZLE_TZ = 'America/New_York';
+const PUZZLE_TZ = 'America/New_York';
 
 /**
  * The modes a model writes (`AI_PUZZLE_MODES` in `generate-core`, which a test holds this equal to). Written out
@@ -38,16 +38,16 @@ export function isReviewOutcome(value: unknown): value is ReviewOutcome {
 }
 
 /** A report is accepted for today and the previous 13 days: the archive the hub shows. */
-export const REPORT_WINDOW_DAYS = 13;
+const REPORT_WINDOW_DAYS = 13;
 
 /** A replacement or an early generation covers the next two days only. */
-export const AHEAD_DAYS = 2;
+const AHEAD_DAYS = 2;
 
 /** A day that starts within this many minutes can no longer be replaced (clock skew and the slow model call). */
-export const REPLACE_MARGIN_MS = 10 * 60_000;
+const REPLACE_MARGIN_MS = 10 * 60_000;
 
 /** How many past days the admin page lists beside today and the next two. */
-export const ADMIN_PAST_DAYS = 7;
+const ADMIN_PAST_DAYS = 7;
 
 export function isReportKind(value: string): value is ReportKind {
   return (REPORT_KINDS as readonly string[]).includes(value);
@@ -59,7 +59,7 @@ export function puzzleDayOf(ms: number): string {
 }
 
 /** The instant a puzzle day starts (midnight in New York). */
-export function puzzleDayStartMs(dateKey: string): number {
+function puzzleDayStartMs(dateKey: string): number {
   const p = parseDay(dateKey);
   if (!p) throw new Error(`bad day: ${dateKey}`);
   return wallToUtcMs({ y: p.y, mo: p.mo, d: p.d, h: 0, mi: 0 }, PUZZLE_TZ);

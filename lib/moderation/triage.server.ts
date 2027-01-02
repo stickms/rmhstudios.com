@@ -49,7 +49,7 @@ import type { ReportGroupRow, ReportGroupsPage } from '@/lib/moderation/triage.c
 
 const REMOVABLE_TYPES: ReadonlySet<string> = new Set(REMOVABLE_REPORT_ENTITY_TYPES);
 
-export type ReportAction = 'review' | 'resolve' | 'dismiss';
+type ReportAction = 'review' | 'resolve' | 'dismiss';
 
 const STATUS_BY_ACTION = {
   review: 'REVIEWING',
@@ -73,7 +73,7 @@ const ALLOWED_FROM: Record<(typeof STATUS_BY_ACTION)[ReportAction], readonly Rep
  * comment is stamped `deletedBy: 'moderator'` as well as `deletedByAdmin`, so a
  * row the author had already put in the bin stops being restorable from it.
  */
-export async function takedownReportedContent(entityType: string, entityId: string): Promise<void> {
+async function takedownReportedContent(entityType: string, entityId: string): Promise<void> {
   const now = new Date();
   if (entityType === 'rmhark') {
     await db.$transaction([

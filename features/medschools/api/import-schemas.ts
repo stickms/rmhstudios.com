@@ -24,7 +24,6 @@ export const importTextBody = z
       .refine((s) => !/[^\P{Cc}\n\r\t]/u.test(s), 'control characters'),
   })
   .strict();
-export type ImportTextBody = z.infer<typeof importTextBody>;
 
 /**
  * What the model must return. The envelope is checked here; each row and each milestone is then checked on its own
@@ -45,7 +44,6 @@ export const modelOutput = z.object({
   rows: z.array(z.unknown()).max(IMPORT_LIMITS.schools * 2),
   cycleHint: z.number().int().nullable().optional(),
 });
-export type ModelOutput = z.infer<typeof modelOutput>;
 
 /** `POST .../import/save`: the member's edited rows, a cycle, and per date whether an existing date may be replaced. */
 export const importSaveBody = z
@@ -77,7 +75,6 @@ export const importSaveBody = z
       .max(IMPORT_LIMITS.schools),
   })
   .strict();
-export type ImportSaveBody = z.infer<typeof importSaveBody>;
 
 /* ------------------------------ the list import (owner 2026-11-24) ------------------------------ */
 
@@ -112,4 +109,3 @@ export const listImportSaveBody = z
       .max(LIST_IMPORT_LIMITS.schools),
   })
   .strict();
-export type ListImportSaveBody = z.infer<typeof listImportSaveBody>;

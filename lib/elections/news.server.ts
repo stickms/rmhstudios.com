@@ -104,7 +104,7 @@ export async function getNews(state: string | null = null, now: number = Date.no
 }
 
 /** Test seam. */
-export function __resetNews() {
+function __resetNews() {
   memo.clear();
   inflight.clear();
   seen.clear();

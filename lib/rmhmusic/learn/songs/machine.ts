@@ -51,7 +51,7 @@ import {
 } from './scoring';
 
 export type SongSaveOutcome = 'saved' | 'failed' | 'unauthorized' | 'invalid' | 'unsaved';
-export type StopReason = 'away' | 'dialog' | 'sound';
+type StopReason = 'away' | 'dialog' | 'sound';
 
 interface Run {
   mode: SongMode;
@@ -110,7 +110,7 @@ export type SongState =
       record: SongRunRecord;
     });
 
-export type SongNoteEvent = Pick<NoteEvent, 'type' | 'midi' | 'time' | 'source'>;
+type SongNoteEvent = Pick<NoteEvent, 'type' | 'midi' | 'time' | 'source'>;
 
 export type SongEvent =
   | {

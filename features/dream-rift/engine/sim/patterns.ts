@@ -17,7 +17,7 @@ import { bulletRadius } from '../render/bullets';
 import { Rng } from '../rng';
 import { PLAYFIELD_W } from '../constants';
 
-export interface FireOpts {
+interface FireOpts {
   x?: number;
   y?: number;
   angle: number;
@@ -466,8 +466,4 @@ const ALL: Record<string, (c: PatternCtx) => void> = {
 export function runPattern(id: PatternId, ctx: PatternCtx): void {
   const fn = ALL[id];
   if (fn) fn(ctx);
-}
-
-export function patternExists(id: PatternId): boolean {
-  return id in ALL;
 }

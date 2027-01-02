@@ -23,7 +23,7 @@ import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 /** The scope-key prefix every post conversation shares. */
 const POST_SCOPE_PREFIX = scopeKeyFor('post', '');
 
-export const MUTED_CONVERSATIONS_PAGE = 50;
+const MUTED_CONVERSATIONS_PAGE = 50;
 
 /** The `conversationKey` a notification about this post carries: the scope of its thread root. */
 export function postConversationKey(post: { id: string; threadRootId: string | null }): string {
@@ -34,7 +34,7 @@ export function postConversationKey(post: { id: string; threadRootId: string | n
  * The thread root of a post the viewer may read, or null (missing, deleted, blocked, or not visible to them). Muting from
  * any reply in a conversation therefore mutes the root's scope.
  */
-export async function visibleConversationRoot(viewerId: string, postId: string): Promise<string | null> {
+async function visibleConversationRoot(viewerId: string, postId: string): Promise<string | null> {
   const post = await db.rMHark.findFirst({
     where: {
       id: postId,

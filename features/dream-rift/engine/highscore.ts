@@ -12,7 +12,7 @@
 import type { Difficulty, PlayerId } from './types';
 
 /** localStorage key for a character's personal best on a given difficulty. */
-export function hiScoreKey(character: PlayerId, difficulty: Difficulty): string {
+function hiScoreKey(character: PlayerId, difficulty: Difficulty): string {
   return `dr.hi.${character}.${difficulty}`;
 }
 

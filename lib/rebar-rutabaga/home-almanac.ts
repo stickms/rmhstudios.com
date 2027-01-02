@@ -21,7 +21,7 @@ const DAY_MS = 86_400_000;
 
 // ── tonight ───────────────────────────────────────────────────────────
 
-export type ServicePhase = 'before' | 'doors-first' | 'first' | 'doors-second' | 'second' | 'done';
+type ServicePhase = 'before' | 'doors-first' | 'first' | 'doors-second' | 'second' | 'done';
 
 export type Tonight =
   /** A service night: where the evening has got to. */

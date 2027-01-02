@@ -44,11 +44,11 @@ export type SuggestResult<T = object> =
 const refuse = (status: 400 | 403 | 404 | 409, reason: SuggestionRefusal) => ({ ok: false, status, reason }) as const;
 
 /** The notification entity type of all three notices; one label covers them. */
-export const DECK_SUGGESTION_ENTITY = 'deck-suggestion';
+const DECK_SUGGESTION_ENTITY = 'deck-suggestion';
 
 /** The deck-wide lock and the per-member lock, in the one order they are always taken (deck first). */
-export const deckSuggestLockKey = (deckId: string) => `deck-suggest:${deckId}`;
-export const memberSuggestLockKey = (deckId: string, userId: string) => `deck-suggest:${deckId}:${userId}`;
+const deckSuggestLockKey = (deckId: string) => `deck-suggest:${deckId}`;
+const memberSuggestLockKey = (deckId: string, userId: string) => `deck-suggest:${deckId}:${userId}`;
 
 /** Thrown inside a transaction to roll it back and carry the refusal out. */
 class Refused extends Error {

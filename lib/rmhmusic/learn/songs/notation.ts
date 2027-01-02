@@ -39,7 +39,7 @@ export const LETTER_PC: Readonly<Record<Letter, number>> = {
 };
 
 /** The lengths the format knows, in beats. */
-export const NOTE_BEATS: readonly number[] = [0.5, 1, 1.5, 2, 3, 4];
+const NOTE_BEATS: readonly number[] = [0.5, 1, 1.5, 2, 3, 4];
 
 const TOKEN = /^([A-G])(#|b)?([0-8])(?::(\d+(?:\.\d+)?))?$/;
 

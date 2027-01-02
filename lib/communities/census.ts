@@ -11,7 +11,7 @@
 import { z } from 'zod';
 
 export const CENSUS_MAX_QUESTIONS = 10;
-export const CENSUS_MAX_OPTIONS = 8;
+const CENSUS_MAX_OPTIONS = 8;
 export const CENSUS_MIN_RESPONSES = 5;
 
 export const censusQuestionInputSchema = z.object({

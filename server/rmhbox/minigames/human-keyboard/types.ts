@@ -4,7 +4,7 @@
 
 import type { Sentence } from '@/lib/rmhbox/human-keyboard/rules';
 
-export type HKPhase = 'REVEAL' | 'TYPING' | 'ROUND_RESULT';
+type HKPhase = 'REVEAL' | 'TYPING' | 'ROUND_RESULT';
 
 /** One player's result for one round, sent when the round ends and kept for history. */
 export interface HKPlayerRoundResult {

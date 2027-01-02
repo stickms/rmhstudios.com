@@ -57,7 +57,7 @@ export type ProfileInput = z.infer<typeof profileSchema>;
 export type LessonCompleteInput = z.infer<typeof lessonCompleteSchema>;
 
 /** The four answers a remembered card can be given (`srs/schedule.ts` `Grade`). */
-export const GRADES = ['again', 'hard', 'good', 'easy'] as const;
+const GRADES = ['again', 'hard', 'good', 'easy'] as const;
 
 /** At most this many reviews in one `POST /api/rmhmusic/learn/cards`. */
 export const MAX_REVIEWS_PER_BATCH = 50;

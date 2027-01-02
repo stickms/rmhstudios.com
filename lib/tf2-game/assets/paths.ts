@@ -13,7 +13,7 @@ const SAFE = new RegExp(`^(?:${GAME_ASSET_KINDS.join('|')})/[a-z0-9_./-]+$`);
 // then the extension — which may have parts, like a map's `<sha>.hulls.bin`.
 const CONTENT_ADDRESSED = /(?:^|\/)(?:[a-f0-9]{64}|[a-f0-9]{40})(?:\.[a-z0-9]+)+$/;
 
-export const GAME_ASSET_TYPES: Record<string, string> = {
+const GAME_ASSET_TYPES: Record<string, string> = {
   '.glb': 'model/gltf-binary',
   '.webp': 'image/webp',
   '.json': 'application/json',

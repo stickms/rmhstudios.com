@@ -20,13 +20,13 @@ export type BrainNames = Record<(typeof SENSORS)[number] | (typeof MOTORS)[numbe
 };
 
 /** The id of the population that stands for genome neuron `gid`. */
-export function brainPopId(gid: number): string {
+function brainPopId(gid: number): string {
   if (gid < N_IN) return `s${gid}`;
   if (gid < FIRST_HIDDEN) return `m${gid - N_IN}`;
   return `h${gid}`;
 }
 
-export const SENSE_DRIVE_HZ = 20;
+const SENSE_DRIVE_HZ = 20;
 
 export function genomeToComposition(g: Genome, names: BrainNames, noise = 0.05): Composition {
   const cell = (id: string, name: string, kind: 'exc' | 'inh', x: number, y: number, bias: number): Population => ({

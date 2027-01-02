@@ -20,7 +20,7 @@ import { refCreate, refStep, type RefState } from '../referee/referee';
 import type { GameEvent, Id, RefCheckpoint, RefInput, RefMsg, RefStep, StartedMatch } from '../types';
 import type { Scheduler } from '../transport/types';
 
-export const CHECKPOINT_COALESCE_MS = 250;
+const CHECKPOINT_COALESCE_MS = 250;
 
 export type PresenceStatus = Extract<
   RefInput,

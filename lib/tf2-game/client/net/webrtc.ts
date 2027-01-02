@@ -43,12 +43,7 @@ import {
 } from '../../../shared/p2p/webrtc';
 
 export {
-  DIRECT_TIMEOUT_MS,
-  TURN_TIMEOUT_MS,
-  DataChannelAdapter,
-  RelayChannel,
   relayPair,
-  type P2pTestHooks,
   type ChannelPair,
   type RelayPair,
 } from '../../../shared/p2p/webrtc';
@@ -63,7 +58,7 @@ function testHooks(): P2pTestHooks {
  * with a short-lived credential), checked again here; else `VITE_TF2_ICE_SERVERS` (net/p2p/ice.ts)
  * or the default public STUN servers.
  */
-export function tf2IceServers(fromHub?: unknown): IceServerConfig[] {
+function tf2IceServers(fromHub?: unknown): IceServerConfig[] {
   const hooks = testHooks();
   if (Array.isArray(hooks.iceServers)) return hooks.iceServers;
   return resolveIceServers(fromHub, parseIceServers(import.meta.env.VITE_TF2_ICE_SERVERS));

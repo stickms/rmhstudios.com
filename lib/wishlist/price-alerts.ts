@@ -81,15 +81,3 @@ export function alertNotice(reason: AlertReason, itemName: string, price: number
       return notice('wishlist-daily-shop', { item: itemName });
   }
 }
-
-/** The notification text for a decision. */
-export function alertPreview(reason: AlertReason, itemName: string, price: number | null): string {
-  switch (reason) {
-    case 'price-drop':
-      return `${itemName} dropped to ${price} coins`;
-    case 'target-met':
-      return `${itemName} is at ${price} coins — within your target price`;
-    case 'daily-shop':
-      return `${itemName} is in today's shop`;
-  }
-}

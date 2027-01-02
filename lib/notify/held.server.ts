@@ -31,7 +31,7 @@ import { inQuietHours, minutesInTz, type NotifyCategory } from '@/lib/notify/cat
 
 /** Channels a delivery can be parked on. Only `push` is held today — email is
  *  already batched by the digest jobs, and in-app rows are written regardless. */
-export type HeldChannel = 'push';
+type HeldChannel = 'push';
 
 /**
  * What we parked. Deliberately the *rendered* push payload rather than a
@@ -40,7 +40,7 @@ export type HeldChannel = 'push';
  * and re-deriving the text then would produce a message describing the wrong
  * moment. Storing the payload freezes what the user would have been told.
  */
-export interface HeldPayload {
+interface HeldPayload {
   title: string;
   body?: string;
   url?: string;

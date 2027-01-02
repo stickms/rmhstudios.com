@@ -74,7 +74,7 @@ export function flagsForQuant(quant: number | undefined): {
  * the interleaving of two lanes can need — a partner is at most a couple of
  * entries away once the other lane's notes are skipped.
  */
-export const BEAM_SCAN_LIMIT = 12;
+const BEAM_SCAN_LIMIT = 12;
 
 /** The fields beaming reads off a note. Structural so the helpers stay pure and
  *  testable without dragging the whole `Slice` shape in. */

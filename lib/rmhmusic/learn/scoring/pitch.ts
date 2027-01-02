@@ -12,11 +12,11 @@
  */
 
 /** Within this many cents a note is spot on. */
-export const SPOT_ON_CENTS = 10;
+const SPOT_ON_CENTS = 10;
 /** At this many cents off (a semitone) a note scores nothing. */
-export const MISS_CENTS = 100;
+const MISS_CENTS = 100;
 /** Up to this many cents off, a close note is "a little" flat or sharp. */
-export const A_LITTLE_CENTS = 50;
+const A_LITTLE_CENTS = 50;
 
 export interface PlayedPitch {
   midi: number;

@@ -60,7 +60,7 @@ export const DIRECTIONAL: Record<BulletShape, boolean> = {
   orbXL: false,
 };
 
-export const BULLET_SHAPES = Object.keys(SHAPE_RADIUS) as BulletShape[];
+const BULLET_SHAPES = Object.keys(SHAPE_RADIUS) as BulletShape[];
 
 export function bulletRadius(shape: BulletShape): number {
   return SHAPE_RADIUS[shape];
