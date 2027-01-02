@@ -9,7 +9,7 @@ vi.mock('@/lib/db.server', () => ({
   },
 }));
 
-import { createList, importListItems, saveItem } from './lists.server';
+import { createList, createListWithItems, importListItems, saveItem } from './lists.server';
 
 const OLD = new Date('2026-01-01T00:00:00.000Z');
 let f: ReturnType<typeof createFakeDb>;
@@ -192,5 +192,40 @@ describe('listImportSaveBody', () => {
       { ...good, items: Array.from({ length: 201 }, (_, i) => ({ slug: `s-${i}`, program: 'ANY' })) },
     ];
     for (const b of bad) expect(listImportSaveBody.safeParse(b).success, JSON.stringify(b).slice(0, 80)).toBe(false);
+  });
+});
+
+describe('the number of statements does not grow with the import', () => {
+  const calls = (model: string, op: string) =>
+    vi.spyOn((f.db as unknown as Record<string, Record<string, () => Promise<unknown>>>)[model], op);
+  const three = ['x', 'y', 'z'].map((id) => ({ slug: `school-${id}`, program: 'ANY' as const }));
+
+  it('writes every new item in one insert', async () => {
+    const [many, one] = [calls('medSchoolListItem', 'createMany'), calls('medSchoolListItem', 'create')];
+    const r = must(await importListItems('a', { newList: 'Three' }, three));
+    expect(r.list.items.map((i) => [i.school.slug, i.position])).toEqual([
+      ['school-x', 0],
+      ['school-y', 1],
+      ['school-z', 2],
+    ]);
+    expect([many.mock.calls.length, one.mock.calls.length]).toEqual([1, 0]);
+  });
+
+  it('a built list is one insert too', async () => {
+    const [many, one] = [calls('medSchoolListItem', 'createMany'), calls('medSchoolListItem', 'create')];
+    const list = must(await createListWithItems('a', 'Built', three));
+    expect(list.items.map((i) => i.position)).toEqual([0, 1, 2]);
+    expect([many.mock.calls.length, one.mock.calls.length]).toEqual([1, 0]);
+  });
+
+  it('looks for a repeat among all the recent lists of that name with one read', async () => {
+    for (const row of three) await importListItems('a', { newList: 'Same' }, [row]);
+    expect(f.tables.medSchoolList).toHaveLength(3);
+    const reads = calls('medSchoolListItem', 'findMany');
+    const again = must(await importListItems('a', { newList: 'Same' }, [three[2]]));
+    expect(again).toMatchObject({ added: 0, alreadyThere: 1 });
+    expect(again.list.items.map((i) => i.school.slug)).toEqual(['school-z']);
+    // One to compare the lists, one to answer with the list found.
+    expect(reads).toHaveBeenCalledTimes(2);
   });
 });

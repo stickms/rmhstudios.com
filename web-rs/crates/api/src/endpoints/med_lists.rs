@@ -3,7 +3,7 @@
 //! under the member's lock, in the same transaction as the write. Copying a list into the tracker stays Node's: the
 //! tracker has one writer.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use http::{Method, StatusCode};
 use serde::Serialize;
@@ -374,6 +374,20 @@ async fn new_item(tx: &Tx, list: &str, school: &str, program: &str, position: us
     Ok(())
 }
 
+/// These schools and programs in this order, the first at `first`, in one statement.
+async fn new_items(tx: &Tx, list: &str, items: &[(&str, &str)], first: usize) -> Result<(), Fail> {
+    if items.is_empty() {
+        return Ok(());
+    }
+    let ids: Vec<String> = items.iter().map(|_| cuid()).collect();
+    let (schools, programs): (Vec<&str>, Vec<&str>) = items.iter().copied().unzip();
+    let sql = r#"insert into med_school_list_item (id, "listId", "schoolId", program, position)
+        select n.id, $1, n.school, n.program::"MedListProgram", $5::int4 + n.place::int4 - 1
+        from unnest($2::text[], $3::text[], $4::text[]) with ordinality as n(id, school, program, place)"#;
+    tx.all("medSchoolListItem.createMany", sql, &[&list, &ids, &schools, &programs, &(first as i32)]).await?;
+    Ok(())
+}
+
 /// Dense positions, 0 and up, in the order of `ids`.
 async fn renumber_lists(tx: &Tx, ids: &[String]) -> Result<(), Fail> {
     let sql = r#"update med_school_list l set position = n.place - 1, "updatedAt" = $2
@@ -607,9 +621,7 @@ async fn save_built(ctx: Ctx, built: Built) -> Result<Reply, Fail> {
         return done(tx, bad_input()).await;
     }
     let id = new_list(&tx, &member, &name, have, None).await?;
-    for (position, (school, program)) in rows.iter().enumerate() {
-        new_item(&tx, &id, school, program, position).await?;
-    }
+    new_items(&tx, &id, &rows, 0).await?;
     let list = one_list(On::Tx(&tx), &member, &id).await?;
     done(tx, shown(list)).await
 }
@@ -636,14 +648,18 @@ async fn recent_same(
     let want: HashSet<String> = wanted.iter().map(|(school, program)| format!("{school}|{program}")).collect();
     let mut want: Vec<String> = want.into_iter().collect();
     want.sort();
-    for row in &recent {
-        let id: String = row.try_get(0)?;
-        let sql = r#"select "schoolId" || '|' || program::text from med_school_list_item where "listId" = $1"#;
-        let have = tx.all("medSchoolListItem.keys", sql, &[&id]).await?;
-        let mut have = have.iter().map(|row| row.try_get(0)).collect::<Result<Vec<String>, _>>()?;
+    let recent = recent.iter().map(|row| row.try_get(0)).collect::<Result<Vec<String>, _>>()?;
+    let sql =
+        r#"select "listId", "schoolId" || '|' || program::text from med_school_list_item where "listId" = any($1)"#;
+    let mut items: HashMap<String, Vec<String>> = HashMap::new();
+    for row in &tx.all("medSchoolListItem.keysOf", sql, &[&recent]).await? {
+        items.entry(row.try_get(0)?).or_default().push(row.try_get(1)?);
+    }
+    for id in &recent {
+        let mut have = items.remove(id).unwrap_or_default();
         have.sort();
         if have == want {
-            return one_list(On::Tx(tx), member, &id).await;
+            return one_list(On::Tx(tx), member, id).await;
         }
     }
     Ok(None)
@@ -703,9 +719,7 @@ async fn import_save(ctx: Ctx, import: Import) -> Result<Reply, Fail> {
             new_list(&tx, &member, name.as_deref().unwrap_or_default(), lists.len(), Some(now)).await?
         }
     };
-    for (place, (school, program)) in to_add.iter().enumerate() {
-        new_item(&tx, &id, school, program, here.len() + place).await?;
-    }
+    new_items(&tx, &id, &to_add, here.len()).await?;
     match one_list(On::Tx(&tx), &member, &id).await? {
         Some(list) => {
             let added = to_add.len();

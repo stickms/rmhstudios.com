@@ -34,6 +34,7 @@ import {
   type SharedEventRow,
 } from '../engine/tracker';
 import type { MedEventType, MedProgram } from '../engine/types';
+import { updateGrouped } from '../scrape/bulk';
 
 export type Tx = Db.Tx;
 
@@ -190,77 +191,74 @@ export async function rollupRmhCells(
 ): Promise<{ created: number; updated: number; deleted: number }> {
   const out = { created: 0, updated: 0, deleted: 0 };
   const refs = [...new Set(cells)].map(parseCell);
-  const bySchool = new Map<string, CellRef[]>();
-  for (const c of refs) bySchool.set(c.schoolId, [...(bySchool.get(c.schoolId) ?? []), c]);
-
-  for (const [schoolId, list] of [...bySchool].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
-    const wanted = new Set(list.map(cellRefKey));
-    const days = [...new Set(list.map((c) => c.day))].map((d) => new Date(`${d}T00:00:00.000Z`));
-    // A superset of the touched cells (the cross product of their parts); filtered back to the exact cells below.
-    const narrow = {
-      schoolId,
-      source: 'RMH' as const,
-      program: { in: [...new Set(list.map((c) => c.program))] },
-      cycleYear: { in: [...new Set(list.map((c) => c.cycleYear))] },
-      eventType: { in: [...new Set(list.map((c) => c.eventType))] },
-    };
-    const grouped = await tx.medCycleEvent.groupBy({
-      by: ['program', 'cycleYear', 'eventType', 'occurredAt'],
-      where: { ...narrow, occurredAt: { in: days } },
-      _count: { _all: true },
-    });
-    const n = new Map<string, number>();
-    for (const g of grouped) {
-      const k = cellOfRow({ ...g, schoolId });
-      if (wanted.has(k)) n.set(k, g._count._all);
+  if (refs.length === 0) return out;
+  const wanted = new Set(refs.map(cellRefKey));
+  const days = [...new Set(refs.map((c) => c.day))].map((d) => new Date(`${d}T00:00:00.000Z`));
+  // A superset of the touched cells (the cross product of their parts); filtered back to the exact cells below.
+  const narrow = {
+    schoolId: { in: [...new Set(refs.map((c) => c.schoolId))] },
+    source: 'RMH' as const,
+    program: { in: [...new Set(refs.map((c) => c.program))] },
+    cycleYear: { in: [...new Set(refs.map((c) => c.cycleYear))] },
+    eventType: { in: [...new Set(refs.map((c) => c.eventType))] },
+  };
+  const grouped = await tx.medCycleEvent.groupBy({
+    by: ['schoolId', 'program', 'cycleYear', 'eventType', 'occurredAt'],
+    where: { ...narrow, occurredAt: { in: days } },
+    _count: { _all: true },
+  });
+  const n = new Map<string, number>();
+  for (const g of grouped) {
+    const k = cellOfRow(g);
+    if (wanted.has(k)) n.set(k, g._count._all);
+  }
+  const existing = await tx.medCycleCount.findMany({
+    where: { ...narrow, date: { in: days } },
+    select: {
+      id: true,
+      schoolId: true,
+      program: true,
+      cycleYear: true,
+      eventType: true,
+      date: true,
+      count: true,
+      contributors: true,
+    },
+  });
+  const rows = new Map<string, (typeof existing)[number]>();
+  for (const r of existing) {
+    const k = cellOfRow({ ...r, occurredAt: r.date });
+    if (wanted.has(k)) rows.set(k, r);
+  }
+  const fresh: Array<Record<string, unknown>> = [];
+  const changed: Array<{ id: string; data: { count: number; contributors: number } }> = [];
+  for (const c of refs) {
+    const k = cellRefKey(c);
+    const count = n.get(k) ?? 0;
+    const row = rows.get(k);
+    if (!row) {
+      if (count === 0) continue;
+      fresh.push({
+        // A random id: the schema's cuid() default embeds the minute the row was made (D3).
+        id: randomUUID(),
+        schoolId: c.schoolId,
+        program: c.program,
+        cycleYear: c.cycleYear,
+        date: new Date(`${c.day}T00:00:00.000Z`),
+        eventType: c.eventType,
+        source: 'RMH',
+        count,
+        contributors: count,
+      });
+    } else if (row.count !== count || row.contributors !== count) {
+      changed.push({ id: row.id, data: { count, contributors: count } });
     }
-    const existing = await tx.medCycleCount.findMany({
-      where: { ...narrow, date: { in: days } },
-      select: {
-        id: true,
-        program: true,
-        cycleYear: true,
-        eventType: true,
-        date: true,
-        count: true,
-        contributors: true,
-      },
-    });
-    const rows = new Map<string, (typeof existing)[number]>();
-    for (const r of existing) {
-      const k = cellOfRow({ ...r, schoolId, occurredAt: r.date });
-      if (wanted.has(k)) rows.set(k, r);
-    }
-    const fresh: Array<Record<string, unknown>> = [];
-    for (const c of list) {
-      const k = cellRefKey(c);
-      const count = n.get(k) ?? 0;
-      const row = rows.get(k);
-      const date = new Date(`${c.day}T00:00:00.000Z`);
-      if (!row) {
-        if (count === 0) continue;
-        fresh.push({
-          // A random id: the schema's cuid() default embeds the minute the row was made (D3).
-          id: randomUUID(),
-          schoolId,
-          program: c.program,
-          cycleYear: c.cycleYear,
-          date,
-          eventType: c.eventType,
-          source: 'RMH',
-          count,
-          contributors: count,
-        });
-      } else if (row.count !== count || row.contributors !== count) {
-        await tx.medCycleCount.update({ where: { id: row.id }, data: { count, contributors: count } });
-        out.updated += 1;
-      }
-    }
-    // One statement for the new cells (a full tracker is hundreds); the user lock and the school locks are held.
-    if (fresh.length > 0) {
-      await tx.medCycleCount.createMany({ data: fresh as never });
-      out.created += fresh.length;
-    }
+  }
+  // Few statements, however many cells (a full tracker is hundreds); the user lock and the school locks are held.
+  out.updated = await updateGrouped(tx.medCycleCount, changed);
+  if (fresh.length > 0) {
+    await tx.medCycleCount.createMany({ data: fresh as never });
+    out.created = fresh.length;
   }
   return out;
 }
@@ -515,6 +513,20 @@ export async function createApplicationRow(
   return { id: row.id };
 }
 
+/** Several applications of one cycle in one statement; the ids by `schoolId|program`. */
+export async function createApplicationRows(
+  tx: Tx,
+  cycleId: string,
+  rows: readonly { schoolId: string; program: MedProgram }[],
+): Promise<Map<string, string>> {
+  if (rows.length === 0) return new Map();
+  const made = await tx.medTrackerApplication.createManyAndReturn({
+    data: rows.map(({ schoolId, program }) => ({ cycleId, schoolId, program })),
+    select: { id: true, schoolId: true, program: true },
+  });
+  return new Map(made.map((a) => [`${a.schoolId}|${a.program}`, a.id]));
+}
+
 export async function setApplicationNotesRow(tx: Tx, id: string, notes: string | null): Promise<void> {
   await tx.medTrackerApplication.update({ where: { id }, data: { notes } });
 }
@@ -526,6 +538,14 @@ export async function upsertMilestoneRow(tx: Tx, applicationId: string, type: Mi
     create: { applicationId, type, date: day },
     update: { date: day },
   });
+}
+
+/** Milestones of types their applications do not have yet, in one statement. The caller holds the user lock. */
+export async function createMilestoneRows(
+  tx: Tx,
+  rows: readonly { applicationId: string; type: MilestoneType; date: Date }[],
+): Promise<void> {
+  if (rows.length > 0) await tx.medTrackerMilestone.createMany({ data: [...rows] });
 }
 
 /** Deletions: call only through `withSharedErase`, which has read the milestone ids first. */

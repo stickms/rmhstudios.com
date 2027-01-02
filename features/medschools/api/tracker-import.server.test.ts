@@ -291,3 +291,32 @@ describe('the save body', () => {
     expect(importSaveBody.safeParse({ ...ok, cycleYear: 1999 }).success).toBe(false);
   });
 });
+
+describe('the number of statements does not grow with the import', () => {
+  const calls = (model: string, op: string) =>
+    vi.spyOn((f.db as unknown as Record<string, Record<string, () => Promise<unknown>>>)[model], op);
+  const rows = (date: string) =>
+    ['x', 'y'].map((id) => ({
+      slug: `school-${id}`,
+      program: 'REG' as const,
+      milestones: [ms('SUBMITTED', date), ms('COMPLETE', '2026-07-08')],
+    }));
+
+  it('adds the schools in one insert and the dates in another', async () => {
+    const [apps, app] = [calls('medTrackerApplication', 'createManyAndReturn'), calls('medTrackerApplication', 'create')];
+    const [dates, date] = [calls('medTrackerMilestone', 'createMany'), calls('medTrackerMilestone', 'upsert')];
+    const r = await importMilestones('a', { cycleYear: 2027, rows: rows('2026-06-12') }, NOW);
+    expect(r).toMatchObject({ schoolsAdded: 2, added: 4 });
+    expect(await days('a', 'school-y')).toEqual(['SUBMITTED:2026-06-12', 'COMPLETE:2026-07-08']);
+    expect([apps, app, dates, date].map((c) => c.mock.calls.length)).toEqual([1, 0, 1, 0]);
+  });
+
+  it('reads the dates the schools already have in one query', async () => {
+    await importMilestones('a', { cycleYear: 2027, rows: rows('2026-06-12') }, NOW);
+    const reads = calls('medTrackerMilestone', 'findMany');
+    const r = await importMilestones('a', { cycleYear: 2027, rows: rows('2026-06-13') }, NOW);
+    expect(r).toMatchObject({ schoolsAdded: 0, added: 0, unchanged: 2, conflicts: 2 });
+    // The import's own, and the one of the sharing that follows every write.
+    expect(reads).toHaveBeenCalledTimes(2);
+  });
+});

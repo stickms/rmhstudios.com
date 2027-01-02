@@ -21,6 +21,7 @@ import { seriesBySource, seriesOfSource, toDayCounts } from '../engine/stats/inp
 import { MIN_HISTORY_TOTAL } from '../engine/stats/constants';
 import { fnv1a } from '../engine/stats/random';
 import type { MedEventType, MedProgram, MedSource } from '../engine/types';
+import { stable } from './bulk';
 import { runTurnaround } from './run-turnaround';
 import { runWaitCurves } from './run-wait-curves';
 import { brief, closeStaleRuns, lastRealRunWithin } from './run-support';
@@ -171,17 +172,6 @@ export function fitSchool(args: {
     }
   }
   return out;
-}
-
-/** JSON with sorted keys, so a stored JSONB value (key order is the database's) compares to a fresh one. */
-function stable(v: unknown): string {
-  if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null';
-  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
-  const o = v as Record<string, unknown>;
-  return `{${Object.keys(o)
-    .sort()
-    .map((k) => `${JSON.stringify(k)}:${stable(o[k])}`)
-    .join(',')}}`;
 }
 
 const dayOf = (d: Date): string => d.toISOString().slice(0, 10);

@@ -23,30 +23,30 @@ export async function seedElectionMarkets(
     const snapshot = await getElectionSnapshot(cycle, now);
     if (snapshot.source !== 'nyt' || !snapshot.races.length) return 0;
 
-    let created = 0;
-    for (const spec of electionMarketSpecs(cycle, snapshot)) {
-      const exists = await tx.prediction.findFirst({
-        where: { resolverKey: spec.resolverKey, subjectUrl: spec.subjectUrl },
-        select: { id: true },
-      });
-      if (exists) continue;
-      await tx.prediction.create({
-        data: {
-          title: spec.title,
-          description: spec.description,
-          status: 'OPEN',
-          creatorId: null,
-          isAiGenerated: false,
-          resolverKey: spec.resolverKey,
-          resolverParams: spec.params as unknown as object,
-          subjectUrl: spec.subjectUrl,
-          closesAt: spec.closesAt,
-          autoResolveAt: spec.autoResolveAt,
-        },
-      });
-      created++;
-    }
-    return created;
+    const specs = electionMarketSpecs(cycle, snapshot);
+    const stored = await tx.prediction.findMany({
+      where: { subjectUrl: { in: specs.map((s) => s.subjectUrl) } },
+      select: { resolverKey: true, subjectUrl: true },
+    });
+    const missing = specs.filter(
+      (spec) => !stored.some((m) => m.resolverKey === spec.resolverKey && m.subjectUrl === spec.subjectUrl),
+    );
+    if (missing.length === 0) return 0;
+    const { count } = await tx.prediction.createMany({
+      data: missing.map((spec) => ({
+        title: spec.title,
+        description: spec.description,
+        status: 'OPEN' as const,
+        creatorId: null,
+        isAiGenerated: false,
+        resolverKey: spec.resolverKey,
+        resolverParams: spec.params as unknown as object,
+        subjectUrl: spec.subjectUrl,
+        closesAt: spec.closesAt,
+        autoResolveAt: spec.autoResolveAt,
+      })),
+    });
+    return count;
   } catch (err) {
     console.error('[elections] seedElectionMarkets failed:', err);
     return 0;
