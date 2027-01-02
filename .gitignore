@@ -153,3 +153,6 @@ __pycache__/
 /web-rs/target/
 /web-rs/rmh-web
 /web-rs/client/
+
+# Redis writes this where it is started (a local test run)
+dump.rdb

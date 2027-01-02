@@ -9,7 +9,7 @@ and the already-Go WS hubs (gamehub, rmhmusic, rmhtube, rmhbox) + gateway.
 
 This runbook is the operational companion to
 `docs/superpowers/specs/2026-06-22-goroutine-migration-design.md` and
-`docs/superpowers/plans/2026-06-22-goroutine-migration.md`. Two deploy surfaces
+`docs/archive/2026/plans/2026-06-22-goroutine-migration.md`. Two deploy surfaces
 exist and are cut over independently:
 
 - **Docker Compose** (builds on the VPS): one image, `supervisor` and `status`

@@ -594,7 +594,7 @@ from
   old
   path)
 - Create:
-  `docs/superpowers/plans/2026-10-23-plasmatic-jelly-completion.md`
+  `docs/archive/2026/plans/2026-10-23-plasmatic-jelly-completion.md`
   (this
   plan)
 

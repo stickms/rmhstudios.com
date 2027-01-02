@@ -13,7 +13,7 @@ of
 at
 `e2f2b2d3`.
 Intent:
-[`../specs/2026-11-07-css-first-jelly-design.md`](../specs/2026-11-07-css-first-jelly-design.md).
+[`../specs/2026-11-07-css-first-jelly-design.md`](../../../superpowers/specs/2026-11-07-css-first-jelly-design.md).
 
 This
 is
