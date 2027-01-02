@@ -373,7 +373,7 @@ command -p mv "$@"
   // The prefetch the deploy starts while it waits for the lock: records what it was asked for, and when.
   writeFileSync(
     join(dir, 'deploy/prefetch-images.sh'),
-    '#!/bin/bash\necho "$(date +%s%3N)|$PREFETCH_RUN_ID|$PREFETCH_LOCK_WAIT_SECONDS|$*" >> "$MOCK_ROOT/prefetch.log"\n',
+    '#!/bin/bash\necho "$(( ${EPOCHREALTIME/[.,]/} / 1000 ))|$PREFETCH_RUN_ID|$PREFETCH_LOCK_WAIT_SECONDS|$*" >> "$MOCK_ROOT/prefetch.log"\n',
   );
   copyFileSync(resolve('deploy/migrate-policy.sh'), join(dir, 'deploy/migrate-policy.sh'));
   mkdirSync(join(dir, 'scripts'));
