@@ -9,18 +9,22 @@ describe('production deploy orchestration', () => {
   // A pull can outgrow the up-front estimate and die mid-transfer. That is fixable
   // by freeing space, so reclaim and retry once instead of failing the release.
   it('reclaims and retries once when a pull runs out of disk', () => {
-    const { result, docker } = fixture({
+    const { result, docker, stateDir } = fixture({
       MOCK_PULL_NOSPACE: '1',
     });
     expect(result.status, result.stdout + result.stderr).toBe(0);
     expect(result.stdout).toContain('Pull ran out of disk');
     expect(pulls(docker)).toHaveLength(4);
     expect(docker.indexOf('builder prune -af')).toBeLessThan(docker.lastIndexOf('pull '));
+    const names = readState(stateDir, 'release-candidate')?.steps?.map((step: { name: string }) => step.name);
+    // Enough room before the pull: no gentle cleanup, and the reclaim is timed inside the pull's own step.
+    expect(names).not.toContain('reclaim-gentle');
+    expect(names.indexOf('reclaim-hard')).toBe(names.indexOf('pull-images') - 1);
   }, 25_000);
   // Freeing the build cache is cheap and enough here; deleting every unused image
   // would also remove the :rollback image the post-deploy rollback depends on.
   it('stops reclaiming once there is enough room and keeps the rollback images', () => {
-    const { result, docker } = fixture(
+    const { result, docker, stateDir } = fixture(
       {
         DEPLOY_PULL_RESERVE_GB: '6',
         DEPLOY_HEADROOM_GB: '2',
@@ -33,6 +37,14 @@ describe('production deploy orchestration', () => {
     expect(docker).toContain('builder prune -af');
     expect(docker).not.toContain('image prune -af');
     expect(result.stdout).toContain('After reclaim: 50G free');
+    // Each is a step of its own, so the journal says what a slow disk check spent its time on.
+    const names = readState(stateDir, 'release-candidate')?.steps?.map((step: { name: string }) => step.name);
+    expect(names.slice(0, names.indexOf('disk-check') + 1).slice(-4)).toEqual([
+      'host-memory',
+      'reclaim-gentle',
+      'reclaim-hard',
+      'disk-check',
+    ]);
   }, 25_000);
   it('retries a no-space pull only once', () => {
     const { result, docker, stateDir } = fixture({

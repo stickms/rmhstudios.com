@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
 
 const compose = readFileSync(resolve(import.meta.dirname, '../../docker-compose.yml'), 'utf8');
 
@@ -28,5 +29,32 @@ describe('node worker memory budgets', () => {
     expect(heap).toBeGreaterThan(limit / 2);
     // Leave room for buffers, native code and the database pool outside the V8 heap.
     expect(heap).toBeLessThanOrEqual(Math.floor(limit * 0.8));
+  });
+});
+
+describe('the memory limits together', () => {
+  const services = (YAML.parse(compose, { merge: true }) as { services: Record<string, Record<string, unknown>> })
+    .services;
+  const megabytes = (value: unknown) => {
+    const [, amount, unit] = /^(\d+)([mg])$/.exec(String(value)) ?? [];
+    return Number(amount) * (unit === 'g' ? 1024 : 1);
+  };
+
+  it('limits every service that keeps running', () => {
+    const unlimited = Object.entries(services)
+      .filter(([, config]) => config.restart !== 'no' && !(megabytes(config.mem_limit) > 0))
+      .map(([name]) => name);
+    expect(unlimited).toEqual([]);
+  });
+
+  // The host has 24 GB and no swap, and Postgres runs on it outside Docker: past the budget, containers that all stay
+  // within their limits can still have the kernel kill one of them, or Postgres. Every profile counts as on, and the
+  // web service twice, because a deploy runs the old and the new container side by side.
+  it('stays within 16 GB with every service at its limit during a web swap', () => {
+    const total = Object.values(services).reduce(
+      (sum, config) => sum + (config.mem_limit === undefined ? 0 : megabytes(config.mem_limit)),
+      megabytes(services.web!.mem_limit),
+    );
+    expect(total).toBeLessThanOrEqual(16 * 1024);
   });
 });
