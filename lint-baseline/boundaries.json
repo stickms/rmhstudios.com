@@ -6,8 +6,8 @@
     "boundaries/lib-imports-components": 10
   },
   "escapes": {
-    "any": 185,
-    "forcedCasts": 475
+    "any": 158,
+    "forcedCasts": 474
   },
   "violations": [
     {
