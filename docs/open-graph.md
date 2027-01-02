@@ -25,7 +25,7 @@ a picture, and none shows the site's own except the home page:
    open it, so it gives `noindexHead` a description. `components/seo/page-preview.ts` fills in the tags of any page
    whose head gave none, from its title and description.
 
-A page drawn by Rust says the same through `Head` (`web-rs/crates/ui/src/pages/page.rs`): title, description, path and,
+A page drawn by Rust says the same through `Head` (`web-rs/crates/ui/src/page.rs`): title, description, path and,
 where it has one, its own `image`. `rmh-web` writes the tags `buildMeta` writes, and with no `image` it names the card
 of section 4 (`Bridge::card`). That card is drawn from the React version of the page, so the two keep one title and
 description.

@@ -1,10 +1,12 @@
-//! The site's API in Rust (docs/rust-api.md): what an endpoint stands on, and the endpoints that have moved from Node.
+//! The site's API in Rust (docs/rust-api.md): what an endpoint stands on, `/api/auth`, and how a request finds
+//! its endpoint. The endpoints that have moved from Node are in crates of their own (`../endpoints/`).
 //!
-//! `rmh-web` hands every request under `/api/` to `Api::answer`. What `endpoints::all` does not list goes on to Node.
+//! `rmh-web` hands every request under `/api/` to `Api::answer`. What `site_endpoints::all` does not list goes on to Node.
 
 pub mod ai;
 pub mod arcade_lists;
 pub mod auth;
+pub mod brand;
 pub mod bus;
 pub mod cache;
 pub mod catalog;
@@ -19,10 +21,10 @@ pub mod developer;
 pub mod developer_input;
 pub mod discord;
 pub mod endpoint;
-pub mod endpoints;
 pub mod entitle;
 pub mod explore_map;
 pub mod fail;
+pub mod featured;
 pub mod fuzzy;
 pub mod guard;
 pub mod id;
@@ -35,6 +37,7 @@ pub mod mail;
 pub mod media;
 pub mod metrics;
 pub mod multipart;
+pub mod music_boards;
 pub mod notify;
 pub mod outbound;
 pub mod paths;
@@ -102,7 +105,7 @@ pub struct App {
     auth: auth::Config,
     /// The site's own origins, whose pages may write with a member's cookie.
     origins: Vec<String>,
-    trusted_hops: usize,
+    pub trusted_hops: usize,
     micro: Micro,
 }
 
@@ -115,6 +118,15 @@ pub struct PlainChart {
 }
 
 /// What the Vite build knows and an endpoint needs (`scripts/web-rs/bridge.ts`).
+/// How fast a page should be for its visitors (`speedBudgets` in `lib/ops/site-pages.ts`).
+#[derive(Clone, Default, serde::Deserialize)]
+pub struct PageSpeed {
+    /// By a class of pages, then by a Web Vital.
+    pub budgets: HashMap<String, HashMap<String, f64>>,
+    /// The class of each page that is not `interactive`.
+    pub classes: HashMap<String, String>,
+}
+
 #[derive(Clone, Default, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Build {
@@ -122,7 +134,7 @@ pub struct Build {
     #[serde(skip)]
     pub prepaint: String,
     /// What Med Schools takes from its own files and lists.
-    pub med: endpoints::med::Catalogue,
+    pub med: catalog::SchoolPages,
     /// How each item of the shop looks on who wears it, by its id.
     pub cosmetics: HashMap<String, js::Json>,
     /// The feed's cards of the games and the apps, in the order of the catalog.
@@ -144,7 +156,7 @@ pub struct Build {
     /// The version of the pictures that stories are shared with.
     pub story_card: String,
     /// What the desk's mail and release notes are made with.
-    pub mail: endpoints::admin_b_mail::Said,
+    pub mail: catalog::Mail,
     /// The games and businesses a post can be published under, as `/api/admin/publishing` lists them.
     pub publishing: js::Json,
     /// The businesses a Log can be from, the site's own first.
@@ -167,6 +179,7 @@ pub struct Build {
     pub arcade: arcade_lists::ArcadeLists,
     /// The first segments of the site's pages, as route views are counted by.
     pub known_routes: Vec<String>,
+    pub page_speed: PageSpeed,
     /// The languages the site is served in.
     pub locales: Vec<String>,
     /// The apps that can be signed in to with an account, their names by their ids.
@@ -203,13 +216,13 @@ pub struct Build {
     pub progress: progress::Catalog,
     /// RMexcHange's instruments (`INSTRUMENTS`).
     #[serde(default)]
-    pub exchange_instruments: Vec<endpoints::exchange::Instrument>,
+    pub exchange_instruments: Vec<catalog::Instrument>,
     /// What the developer API's wrapper takes from the TypeScript catalogues.
     #[serde(default)]
     pub developer: developer::Catalog,
     /// What the datacenter sells, and how many of them a member may hold in a month.
     #[serde(default)]
-    pub compute_packs: Vec<endpoints::datacenter::Pack>,
+    pub compute_packs: Vec<catalog::Pack>,
     #[serde(default)]
     pub most_compute_packs: i64,
 }
@@ -393,12 +406,9 @@ impl Api {
     ///
     /// Whatever it cannot do exactly as Node does also turns it off: a database or a Redis that asks for TLS, no Redis
     /// address it can read (the two would count a client's requests apart), or no secret to check sessions with.
-    pub fn open(build: Build, security: &Security) -> Result<Api, String> {
-        Api::open_with(build, security, Vec::new())
-    }
-
-    /// `open`, with the endpoints of another crate beside the API's own.
-    pub fn open_with(build: Build, security: &Security, more: Vec<Endpoint>) -> Result<Api, String> {
+    ///
+    /// `endpoints` is what it answers, besides `/api/auth`: `site_endpoints::all()`.
+    pub fn open(build: Build, security: &Security, endpoints: Vec<Endpoint>) -> Result<Api, String> {
         if is_off("WEB_RS_API") {
             return Err("turned off (WEB_RS_API=0)".to_owned());
         }
@@ -437,7 +447,7 @@ impl Api {
         let router = auth::Router::new(&app.auth, &off, &mut of_auth);
         let rest: Vec<&str> =
             off.split(',').map(str::trim).filter(|name| !of_auth.iter().any(|of| of == name)).collect();
-        let endpoints = switched(joined(endpoints::all(), more), &rest.join(","))?;
+        let endpoints = switched(endpoints, &rest.join(","))?;
         let mut headers = vec![
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
             (header::REFERRER_POLICY, "strict-origin-when-cross-origin"),
@@ -632,22 +642,9 @@ impl Api {
     }
 }
 
-/// The API's own endpoints and those of another crate (`more`). One that both have is the API's own: two crates that
-/// came to the same address by two ways must not take the whole API down.
-fn joined(mut all: Vec<Endpoint>, more: Vec<Endpoint>) -> Vec<Endpoint> {
-    for endpoint in more {
-        if all.iter().any(|own| own.path == endpoint.path && own.method == endpoint.method) {
-            eprintln!("[api] {} {} is the API's own too, which answers it", endpoint.method, endpoint.path);
-        } else {
-            all.push(endpoint);
-        }
-    }
-    all
-}
-
 /// The endpoints without those that `off` names. An endpoint that is declared wrongly, or a name nothing has, is an
 /// error: somebody who turns one off in a hurry must hear that they did not.
-fn switched(all: Vec<Endpoint>, off: &str) -> Result<HashMap<(&'static str, Method), Endpoint>, String> {
+pub fn switched(all: Vec<Endpoint>, off: &str) -> Result<HashMap<(&'static str, Method), Endpoint>, String> {
     let mut endpoints = HashMap::new();
     for endpoint in all {
         if let Some(mistake) = endpoint.mistake() {

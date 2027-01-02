@@ -87,11 +87,11 @@ impl Keys {
     }
 
     /// The signature of a cookie's value, as better-call writes it: base64 of HMAC-SHA256, 44 characters.
-    pub(crate) fn signature(&self, value: &str) -> String {
+    pub fn signature(&self, value: &str) -> String {
         STANDARD.encode(self.hmac(value.as_bytes()))
     }
 
-    pub(crate) fn hmac(&self, text: &[u8]) -> Vec<u8> {
+    pub fn hmac(&self, text: &[u8]) -> Vec<u8> {
         Hmac::<Sha256>::new_from_slice(&self.secret)
             .map(|mac| mac.chain_update(text).finalize().into_bytes().to_vec())
             .unwrap_or_default()
@@ -108,7 +108,7 @@ impl Keys {
     }
 
     /// The copy of the session, if it is whole, ours, of `token` and not too old.
-    pub(crate) fn copy(&self, cookies: &Cookies, token: &str, now: At) -> Option<(Session, User)> {
+    pub fn copy(&self, cookies: &Cookies, token: &str, now: At) -> Option<(Session, User)> {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Envelope<'a> {
@@ -186,10 +186,10 @@ pub fn may_be_known(cookie: &str) -> bool {
 }
 
 /// A `Cookie` header as better-call reads it: the first of two with one name counts.
-pub(crate) struct Cookies(Vec<(String, String)>);
+pub struct Cookies(Vec<(String, String)>);
 
 impl Cookies {
-    pub(crate) fn read(header: &str) -> Cookies {
+    pub fn read(header: &str) -> Cookies {
         let mut all: Vec<(String, String)> = Vec::new();
         for (name, value) in header.split(';').filter_map(|pair| pair.split_once('=')) {
             let (name, value) = (trim(name), trim(value));
@@ -208,16 +208,16 @@ impl Cookies {
         Cookies(all)
     }
 
-    pub(crate) fn names(&self) -> impl Iterator<Item = &str> {
+    pub fn names(&self) -> impl Iterator<Item = &str> {
         self.0.iter().map(|(name, _)| name.as_str())
     }
 
-    pub(crate) fn get(&self, name: &str) -> Option<&str> {
+    pub fn get(&self, name: &str) -> Option<&str> {
         self.0.iter().find(|(known, _)| known == name).map(|(_, value)| value.as_str())
     }
 
     /// A cookie too long for one is in several: `name.0`, `name.1` and so on.
-    pub(crate) fn whole(&self, name: &str) -> Option<String> {
+    pub fn whole(&self, name: &str) -> Option<String> {
         if let Some(value) = self.get(name).filter(|value| !value.is_empty()) {
             return Some(value.to_owned());
         }
@@ -245,11 +245,11 @@ pub(crate) fn is_part(known: &str, name: &str) -> bool {
             .is_some_and(|number| number.parse::<usize>().is_ok_and(|at| at.to_string() == number))
 }
 
-pub(crate) const COLUMNS: &str = r#"s.id, s."userId", s.token, s."expiresAt", s."createdAt", s."updatedAt", s."ipAddress",
+pub const COLUMNS: &str = r#"s.id, s."userId", s.token, s."expiresAt", s."createdAt", s."updatedAt", s."ipAddress",
     s."userAgent", u.name, u.email, u."emailVerified", u.image, u."createdAt", u."updatedAt", u."twoFactorEnabled",
     u."stripeCustomerId", u.username, u.handle, u."isAdmin", u."isVerified", u."bannedUntil""#;
 
-pub(crate) fn read(row: &tokio_postgres::Row) -> Result<(Session, User), Fail> {
+pub fn read(row: &tokio_postgres::Row) -> Result<(Session, User), Fail> {
     let user_id: String = row.try_get(1)?;
     let session = Session {
         id: row.try_get(0)?,

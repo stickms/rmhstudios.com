@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use leptos::prelude::*;
 use site_ui::address::Address;
 use site_ui::i18n::Locale;
-use site_ui::pages::{Answers, Drawn, Head, Kept, PAGE, Page, Year};
+use site_ui::page::{Answers, Drawn, Head, Kept, PAGE, Page, Year};
 use site_ui::viewer::use_user;
 
 use crate::app::{App, ROUTES, Route, Seed, User};

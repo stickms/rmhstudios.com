@@ -40,8 +40,8 @@ pub fn member_asks(_: &Address) -> Vec<String> {
 }
 
 #[cfg(feature = "ssr")]
-pub fn head(_: &Address, _: &Cache) -> Option<site_ui::pages::Head> {
-    Some(site_ui::pages::Head {
+pub fn head(_: &Address, _: &Cache) -> Option<site_ui::page::Head> {
+    Some(site_ui::page::Head {
         title: "Ask the data | RMH Med Schools".into(),
         description: "Ask a question about med school admissions data. Answers cite the rows they use.".into(),
         path: "/med/ask".into(),

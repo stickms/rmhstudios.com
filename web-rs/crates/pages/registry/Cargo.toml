@@ -1,0 +1,20 @@
+# The list of the site's pages. A page's code is in one of the crates beside this one (docs/web-rs.md, "The crates of pages").
+[package]
+name = "site-pages"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+site-ui = { path = "../../ui" }
+site-pages-admin = { path = "../admin" }
+site-pages-company = { path = "../company" }
+site-pages-member = { path = "../member" }
+site-pages-people = { path = "../people" }
+site-pages-play = { path = "../play" }
+leptos.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

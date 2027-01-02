@@ -9,7 +9,7 @@ This is a **TanStack Start** app (file-based routing) on Vite 8 + React 19 +
 Nitro SSR. It is **not Next.js** — ignore any Next.js idioms you know.
 
 **In production many `_site` pages are drawn by Rust**, not from here. If a page is in `PAGES`
-(`web-rs/crates/ui/src/pages/mod.rs`), its route here answers only what Rust leaves to it, and `pnpm dev`. Change both:
+(`web-rs/crates/pages/registry/src/lib.rs`), its route here answers only what Rust leaves to it, and `pnpm dev`. Change both:
 [the Rust web server](../docs/web-rs.md#what-react-still-draws).
 
 ## Contents

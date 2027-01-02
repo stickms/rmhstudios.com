@@ -1,5 +1,5 @@
 /**
- * The nebula on the Explore that Rust draws (web-rs/crates/ui/src/pages/explore_map.rs): the server draws the stage and
+ * The nebula on the Explore that Rust draws (web-rs/crates/pages/people/src/explore_map.rs): the server draws the stage and
  * its links as `ExploreNebula` does, with the model beside them as data, and this starts the same painter behind them.
  * Built as a widget of the island build (vite.islands.config.ts) and asked for by the page when the browser is idle;
  * never under Still motion, which keeps the CSS sky. The host paints nothing while the stage is out of sight or the tab

@@ -1,11 +1,12 @@
 /**
- * The endpoints that the API in Rust (web-rs/crates/api) has, read from its source. The comparison with Node
+ * The endpoints that the API in Rust (web-rs/crates/endpoints) has, read from its source. The comparison with Node
  * (testing/integration/rust-api.test.ts) and `api-left.mjs` both ask here, so neither misses what the other sees.
  */
-import { globSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ENDPOINT_LIST, areaFiles } from './crates.mjs';
 
-const CRATE = join(import.meta.dirname, '../../web-rs/crates/api/src');
+const read = (file) => readFileSync(join(import.meta.dirname, '../..', file), 'utf8');
 
 /**
  * What registers an endpoint: `endpoint` itself, `v1` of the developer API (developer.rs), and in exchange.rs
@@ -32,13 +33,13 @@ export function endpointsIn(source) {
 
 /** Every endpoint that is written, those in `unproven()` too. developer.rs has the document of the developer API. */
 export const rustEndpoints = () =>
-  globSync(['endpoints/**/*.rs', 'developer.rs'], { cwd: CRATE }).flatMap((file) =>
-    endpointsIn(readFileSync(join(CRATE, file), 'utf8')),
+  [...areaFiles('endpoints').map(({ path }) => path), 'web-rs/crates/api/src/developer.rs'].flatMap((file) =>
+    endpointsIn(read(file)),
   );
 
-/** Written and not compared with Node, which goes on answering them: `UNPROVEN` in endpoints/mod.rs. */
+/** Written and not compared with Node, which goes on answering them: `UNPROVEN` in the endpoints' registry. */
 export function unproven() {
-  const list = /const UNPROVEN[^=]*= &\[([^\]]*)\]/.exec(readFileSync(join(CRATE, 'endpoints/mod.rs'), 'utf8'));
-  if (!list) throw new Error('endpoints/mod.rs has no UNPROVEN');
+  const list = /const UNPROVEN[^=]*= &\[([^\]]*)\]/.exec(read(ENDPOINT_LIST));
+  if (!list) throw new Error(`${ENDPOINT_LIST} has no UNPROVEN`);
   return [...list[1].matchAll(/"([^"]+)"/g)].map(([, name]) => name);
 }

@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use serde_json::json;
 use site_ui::address::segment;
-use site_ui::pages::{Head, Image};
+use site_ui::page::{Head, Image};
 
 use super::data::{self, Detail};
 use super::facts::rules::qualifier_note;

@@ -47,8 +47,8 @@ pub fn member_asks(address: &Address) -> Vec<String> {
 }
 
 #[cfg(feature = "ssr")]
-pub fn head(_: &Address, _: &Cache) -> Option<site_ui::pages::Head> {
-    Some(site_ui::pages::Head {
+pub fn head(_: &Address, _: &Cache) -> Option<site_ui::page::Head> {
+    Some(site_ui::page::Head {
         title: "My tracker | RMH Med Schools".to_owned(),
         description: "Your private medical school application tracker: schools, dates and optional anonymous sharing."
             .to_owned(),

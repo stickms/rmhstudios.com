@@ -115,7 +115,7 @@ pub fn member_asks(_: &Address) -> Vec<String> {
 }
 
 #[cfg(feature = "ssr")]
-pub fn head(address: &Address, cache: &Cache) -> Option<site_ui::pages::Head> {
+pub fn head(address: &Address, cache: &Cache) -> Option<site_ui::page::Head> {
     if !tab_ready(search_of(address).tab) {
         return None;
     }

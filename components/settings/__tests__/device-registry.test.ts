@@ -98,7 +98,7 @@ function scan(): Found {
 const found = scan();
 
 /** The pages Rust draws keep things too; a name one of them writes out is in use. */
-const rust = globSync('web-rs/crates/ui/src/**/*.rs')
+const rust = globSync('web-rs/crates/{ui,pages/*}/src/**/*.rs')
   .map((file) => readFileSync(file, 'utf8'))
   .join('\n');
 

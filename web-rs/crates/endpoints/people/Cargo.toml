@@ -1,0 +1,27 @@
+[package]
+name = "site-endpoints-people"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+site-api = { path = "../../api" }
+base64 = "0.23"
+getrandom = "0.4"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+hmac = "0.13"
+http = "1"
+serde = { workspace = true, features = ["rc"] }
+serde_json = { workspace = true, features = ["float_roundtrip", "raw_value"] }
+sha2 = "0.11"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt", "sync", "time"] }
+tokio-postgres = "0.7"
+unicode-normalization = "0.1"
+url = "2"
+bytes = "1"
+libm = "0.2"
+http-body-util = "0.1"
+
+[lints]
+workspace = true

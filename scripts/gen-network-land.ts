@@ -1,5 +1,5 @@
 /**
- * Generate `web-rs/crates/ui/src/pages/brand_datacenter/land.txt`: the land outline under the Network page's transit diagram.
+ * Generate `web-rs/crates/pages/company/src/brand_datacenter/land.txt`: the land outline under the Network page's transit diagram.
  *
  *   npm pack world-atlas@2 && tar xzf world-atlas-2.0.2.tgz           # in an empty scratch directory
  *   pnpm exec tsx scripts/gen-network-land.ts <scratch>/package/land-110m.json
@@ -76,6 +76,6 @@ for (const ring of rings) {
   d += `M${kept.map((p) => `${Math.round(p[0])} ${Math.round(p[1])}`).join('L')}Z`;
 }
 
-const LAND = 'web-rs/crates/ui/src/pages/brand_datacenter/land.txt';
+const LAND = 'web-rs/crates/pages/company/src/brand_datacenter/land.txt';
 writeFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', LAND), d);
 console.log(`wrote ${LAND} (${(d.length / 1024).toFixed(1)} KB, ${rings.length} rings)`);

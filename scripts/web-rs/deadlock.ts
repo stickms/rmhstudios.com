@@ -1,5 +1,5 @@
 /**
- * What the Rust Deadlock pages (web-rs/crates/ui/src/pages/deadlock/) take from the React app and from `Intl`: how each
+ * What the Rust Deadlock pages (web-rs/crates/pages/play/src/deadlock/) take from the React app and from `Intl`: how each
  * language writes a number, and the version of the tracker's own share cards.
  */
 import { LOCALES } from '@/lib/i18n/config';

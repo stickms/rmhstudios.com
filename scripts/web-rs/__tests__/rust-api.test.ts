@@ -42,6 +42,7 @@ import { CARD_SOUND_PREFIX } from '@/lib/study/card-sound';
 import { INSTRUMENTS } from '../../../features/rmexchange/engine/instruments';
 import { domains } from '../../../testing/integration/rust-api/all';
 import { endpointsIn, rustEndpoints, unproven } from '../api-endpoints.mjs';
+import { areaFile, areaFiles } from '../crates.mjs';
 
 // The media modules below open a database as they load; nothing here asks it anything.
 vi.mock('@/lib/db.server', () => ({ db: {}, dbRead: {} }));
@@ -49,22 +50,33 @@ vi.mock('@/lib/db.server', () => ({ db: {}, dbRead: {} }));
 const ROOT = join(import.meta.dirname, '../../..');
 const API = join(ROOT, 'web-rs/crates/api/src');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
-const rust = (file: string) => readFileSync(join(API, file), 'utf8');
-const sources = readdirSync(API, { recursive: true, encoding: 'utf8' })
-  .filter((file) => file.endsWith('.rs'))
-  .map((file) => ({
+/** A file of the API's own crate, or `endpoints/x.rs`, whichever area has it. */
+const rust = (file: string) =>
+  file.startsWith('endpoints/')
+    ? read(areaFile('endpoints', file.slice('endpoints/'.length)))
+    : readFileSync(join(API, file), 'utf8');
+const sources = [
+  ...readdirSync(API, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.rs')),
+  // An area's lib.rs lists its modules and has no code.
+  ...areaFiles('endpoints')
+    .filter(({ name }) => name !== 'lib.rs')
+    .map(({ name }) => `endpoints/${name}`),
+].map((file) => ({
     file,
     // Without its comments, whose "from here" names no table.
     code: rust(file)
       .split(/#\[cfg\(test\)\]/)[0]!
       .replace(/^\s*\/\/.*$/gm, ''),
-  }));
+}));
 
 /** The strings of `const NAME: [&str; n] = [ … ];`. */
 const list = (file: string, name: string) => {
   const body = new RegExp(`const ${name}: \\[&str; \\d+\\] =\\s*\\[([^\\]]*)\\]`).exec(rust(file))![1]!;
   return [...body.matchAll(/"([^"]*)"/g)].map((match) => match[1]);
 };
+
+/** The files that ask the database on an endpoint's behalf. */
+const ASKS = /^(endpoints\/|(featured|music_boards)\.rs$)/;
 
 describe('the API in Rust', () => {
   it('has a case for each endpoint that is not left to Node, and none for one it has not', () => {
@@ -179,7 +191,7 @@ describe('the API in Rust', () => {
 
   it('stops at the same numbers', () => {
     const shop = rust('endpoints/shop.rs');
-    expect(shop).toContain(`const FEATURED: usize = ${DAILY_FEATURED_COUNT};`);
+    expect(rust('featured.rs')).toContain(`const FEATURED: usize = ${DAILY_FEATURED_COUNT};`);
     expect(shop).toContain(`Bundle { size: ${BUNDLE_SIZE}, discount_pct: ${BUNDLE_DISCOUNT_PCT} }`);
     expect(shop).toContain(`const MOST_LOADOUTS: i64 = ${LOADOUT_MAX_PRESETS};`);
     expect(rust('visible.rs')).toContain(`const MOST: usize = ${HIDDEN_ID_CAP};`);
@@ -288,7 +300,7 @@ describe('the API in Rust', () => {
           [...read(`lib/db/schema/${file}`).matchAll(/pgTable\(\s*'([^']+)'/g)].map((match) => match[1]!),
         ),
     );
-    for (const { file, code } of sources.filter((source) => source.file.startsWith('endpoints/')))
+    for (const { file, code } of sources.filter(({ file }) => ASKS.test(file)))
       // A name with a bracket right behind it is a function, such as `unnest(`, and no table.
       for (const [, table] of code.matchAll(/\b(?:from|join|(?<!do |for )update|insert into) "?([A-Za-z_]\w*)"?(?=\s)/g))
         // Neither is a keyword: a list of words that a search leaves out reads "from as", an error says "from at most" or "from creator activity", and a statement put together

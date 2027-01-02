@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const executed = vi.hoisted(() => vi.fn(async (_sql: TemplateStringsArray, ..._values: unknown[]) => 1));
 vi.mock('@/lib/db.server', () => ({ db: { $executeRaw: executed } }));
 
-import { speedBucket } from '../page-speed';
+import { percentileOf, speedBucket } from '../page-speed';
 import { flushPageSpeed, recordPageSpeed } from '../page-speed.server';
 
 /** The rows of the last write, back from the columns it was sent as. */
@@ -31,6 +31,31 @@ describe('speedBucket', () => {
 
   it('fits a smallint for the largest value a beacon may hold', () => {
     expect(speedBucket('CLS', 300_000)).toBeLessThan(32_767);
+  });
+});
+
+describe('percentileOf', () => {
+  it('reads back a value within 10% of the real 75th percentile', () => {
+    for (const [metric, values] of [
+      ['LCP', Array.from({ length: 400 }, (_, i) => 900 + i * 11)],
+      ['CLS', Array.from({ length: 400 }, (_, i) => i / 1000)],
+    ] as const) {
+      const buckets = values.map((value) => speedBucket(metric, value)).sort((a, b) => a - b);
+      const bucket = buckets[Math.ceil(buckets.length * 0.75) - 1]!;
+      const row = {
+        metric,
+        bucket,
+        samples: buckets.filter((b) => b === bucket).length,
+        below: buckets.filter((b) => b < bucket).length,
+        total: buckets.length,
+      };
+      const real = values[Math.ceil(values.length * 0.75) - 1]!;
+      expect(Math.abs(percentileOf(row) / real - 1)).toBeLessThan(0.1);
+    }
+  });
+
+  it('reads a page that never shifts as 0', () => {
+    expect(percentileOf({ metric: 'CLS', bucket: 0, samples: 9, below: 0, total: 9 })).toBeLessThanOrEqual(0.001);
   });
 });
 

@@ -8,8 +8,8 @@ differently is a bug. When you cannot make one exactly as strict, leave it with 
 
 ## How a request is answered
 
-`rmh-web` looks at every request under `/api/` first. If the endpoint is in `endpoints::all`
-(`crates/api/src/endpoints/mod.rs`), Rust answers. Everything else goes to Node, unchanged, and Node keeps every
+`rmh-web` looks at every request under `/api/` first. If the endpoint is in `site_endpoints::all`
+(`crates/endpoints/registry/src/lib.rs`), Rust answers. Everything else goes to Node, unchanged, and Node keeps every
 endpoint until the last has moved: it is what Rust is compared with, and the way back.
 
 - A page Rust draws asks through the same door. `asks`, `member_asks` and `/api/viewer` are answered in the process,
@@ -47,14 +47,14 @@ lost or there twice, Rust prepares none from then on.
    the database. `bash scripts/web-rs/machine.sh sql GET '/api/things?x=1' '<cookie>'` prints the SQL Node really runs,
    with its parameters. Take that and not what you think the query builder does. With several trees on one machine it
    prints the queries of all.
-2. **Write it** in `crates/api/src/endpoints/<domain>.rs`. Look first whether what it calls is there already
-   (`rg 'fn ' crates/api/src`). `endpoints/settings.rs` has reads and writes, `news.rs` a query, a filter and a cache,
+2. **Write it** in `crates/endpoints/<area>/src/<domain>.rs` ([the areas](web-rs.md#the-crates-of-pages-and-endpoints)).
+   Look first whether what it calls is there already (`rg 'fn ' crates/api/src`). `endpoints/settings.rs` has reads and writes, `news.rs` a query, a filter and a cache,
    `viewer.rs` several things at once with a limit on their time.
-3. **Name it** in `endpoints/mod.rs`, a line for each file. One that is registered through a helper of its own (`v1`,
+3. **Name it** in `crates/endpoints/registry/src/lib.rs`, a line for each file, and in its area's `lib.rs`. One that is registered through a helper of its own (`v1`,
    `exchange`) is only seen by the checks if `scripts/web-rs/api-endpoints.mjs` names the helper.
 4. **Write its cases** in `testing/integration/rust-api/<domain>.ts`.
 5. `bash scripts/web-rs/machine.sh api things` builds, serves and compares. A test fails for an endpoint without cases.
-   What is written and has no cases yet is named in `UNPROVEN` in `endpoints/mod.rs`, and stays Node's.
+   What is written and has no cases yet is named in `UNPROVEN` in the registry, and stays Node's.
    `pnpm test scripts/web-rs/__tests__/rust-api.test.ts` finds one without cases, or cases without one, with no server.
 6. `machine.sh check`, `pnpm check:consistency` on the staged files, commit, push.
 
@@ -355,7 +355,7 @@ Already there for what is asked of others: `unfurl` (a page's metadata, its icon
 a body cut at a number of bytes, and the unfurler), `steam` (every form of an id, the Web API, custom names) and
 `discord` (an Activity's token within its budget, who is in an instance, the code exchange).
 
-### The crates
+### The crates it uses
 
 Chosen for how long they take to build, what they hold in memory, and whether somebody looks after them.
 
@@ -428,15 +428,15 @@ handful, no pull request, nothing personal sent anywhere. Beside them:
 
 - Take a batch, `node scripts/web-rs/api-left.mjs <batch>`, and in it one domain at a time, reads before writes. A
   domain's reads and writes belong on one machine: they share the keys they drop.
-- A file for each domain. Batches meet only in `endpoints/mod.rs`, where git keeps both sides of a merge (delete the
+- A file for each domain. Batches meet only in `crates/endpoints/registry/src/lib.rs`, where git keeps both sides of a merge (delete the
   lines that are then there twice), and in `Build`. After a merge that touches `Build`, run `pnpm web-rs:bridge`.
-- What two domains need (how a post is mapped, who may see it, a notification) is a file beside `endpoints/`, written
+- What two domains need (how a post is mapped, who may see it, a notification) is a file in `crates/api/src/`, written
   once by the machine that owns it. Ask before you write a second one.
 - A second working tree on the same machine: `MACHINE=1` before every `machine.sh` command gives it ports, a database, a
   Redis and a Node app of its own. Its environment is `~/.rmh1/env`.
 - A server built by `machine.sh up` goes with the client it built, and a release server with `pnpm web-rs:client`:
   mixed, a signed-in page's script stops as it starts.
-- One heavy build at a time. `cargo check -p site-api` answers in seconds and is enough until you compare.
+- One heavy build at a time. `cargo check -p site-endpoints-people` (the area) answers in seconds and is enough until you compare.
 
 `node scripts/web-rs/api-left.mjs` says what is left of each batch:
 

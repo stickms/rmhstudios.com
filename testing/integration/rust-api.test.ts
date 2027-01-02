@@ -28,7 +28,7 @@ const NODE_URL = (() => {
 
 // A stream never ends, so rust-api-streams.test.ts compares those.
 const ENDPOINTS = rustEndpoints().filter((endpoint) => !endpoint.endsWith('/stream'));
-/** Written and not proven: Node answers them (`UNPROVEN` in endpoints/mod.rs). */
+/** Written and not proven: Node answers them (`UNPROVEN` in web-rs/crates/endpoints/registry). */
 const UNPROVEN = unproven();
 const only = process.env.RUST_API;
 const part = /^(\d+)\/(\d+)$/.exec(process.env.RUST_API_PART ?? '');

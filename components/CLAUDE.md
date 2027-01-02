@@ -9,7 +9,7 @@ few shared directories. Rule of thumb: a component used by exactly one
 feature lives in that feature's directory; genuinely shared primitives live in
 `ui/`.
 
-Most of the site's main pages are drawn by Rust (`PAGES` in `web-rs/crates/ui/src/pages/mod.rs`), with their own shell
+Most of the site's main pages are drawn by Rust (`PAGES` in `web-rs/crates/pages/registry/src/lib.rs`), with their own shell
 and controls on these stylesheets. The component here is then the fallback, so a change to such a page or to a shared
 control's markup is made in both. [`docs/web-rs.md`](../docs/web-rs.md)
 

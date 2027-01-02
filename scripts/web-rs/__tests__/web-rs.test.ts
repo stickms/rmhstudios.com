@@ -9,26 +9,30 @@ import { FOOT_LINKS } from '@/components/shell/foot-links';
 import { LOCALES } from '@/lib/i18n/config';
 import { localizedPaths } from '@/lib/i18n/localized-paths';
 import { URL_LOCALES } from '@/lib/i18n/url-locale';
+import { areaFiles, PAGE_LIST } from '@/scripts/web-rs/crates.mjs';
 import { ICONS_FILE, renderIcons } from '@/scripts/web-rs/icons.mjs';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
 import { LEGACY_REDIRECTS as DEEPLINK_REDIRECTS } from '@/lib/deeplink/site';
 import { LEGACY_REDIRECTS } from '@/lib/route/legacy-redirects';
 
 const ROOT = join(import.meta.dirname, '../../..');
-const UI = join(ROOT, 'web-rs/crates/ui/src');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
 
-// The med pages are a crate of their own (web-rs/crates/med); their files are named from the UI crate's folder.
-const MED = '../../med/src';
-const sources = [UI, join(UI, MED)]
-  .flatMap((dir) =>
-    readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((file) => (dir === UI ? file : join(MED, file))),
-  )
-  .filter((file) => file.endsWith('.rs'))
+const within = (dir: string) =>
+  readdirSync(join(ROOT, dir), { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.rs'))
+    .map((file) => ({ file, path: `${dir}/${file}` }));
+/** What the pages are drawn with (named from its crate), the pages (`pages/news.rs`) and the med pages. */
+const sources = [
+  ...within('web-rs/crates/ui/src'),
+  ...areaFiles('pages').map(({ name, path }) => ({ file: `pages/${name}`, path })),
+  ...within('web-rs/crates/med/src').map(({ file, path }) => ({ file: `med/${file}`, path })),
+]
   // Unit tests make up words of their own, and comments give examples.
-  .map((file) => ({
+  .map(({ file, path }) => ({
     file,
-    code: readFileSync(join(UI, file), 'utf8')
+    path,
+    code: read(path)
       .split(/#\[cfg\((?:all\()?test\b/)[0]!
       .replace(/^\s*\/\/.*$/gm, ''),
   }));
@@ -84,7 +88,7 @@ describe('the Rust pages', () => {
 
   it('give each page the title and description of its translated copy', () => {
     const seo = catalog('seo');
-    const pages = sources.find(({ file }) => file === 'pages/mod.rs')!.code;
+    const pages = sources.find(({ path }) => path === PAGE_LIST)!.code;
     // A page about one thing (an article) makes its head from that, and has none of these.
     const translated = [...pages.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)].flatMap(([, page]) => {
       const name = /seo: Some\("([\w-]+)"\)/.exec(page!)?.[1];
@@ -136,9 +140,9 @@ describe('the Rust pages', () => {
 
   // Neither has the whole repository: the image build copies what it needs, CI's job checks it out.
   it('compile in no file of the site that the image build and CI are not given', () => {
-    const files = sources.flatMap(({ file, code }) =>
+    const files = sources.flatMap(({ path: source, code }) =>
       [...code.matchAll(/include_(?:str|bytes)!\(\s*"([^"]+)"/g)]
-        .map((m) => relative(ROOT, join(UI, dirname(file), m[1]!)))
+        .map((m) => relative(ROOT, join(ROOT, dirname(source), m[1]!)))
         .filter((path) => !path.startsWith('web-rs/')),
     );
     expect(files).toContain('components/explore/nebula/nebula.css');
@@ -155,7 +159,7 @@ describe('the Rust pages', () => {
   });
 
   it('send old addresses where React sends them', () => {
-    const rust = read('web-rs/crates/ui/src/pages/moved.rs');
+    const rust = read('web-rs/crates/pages/registry/src/moved.rs');
     const table = (name: string) =>
       Object.fromEntries(
         [

@@ -16,7 +16,7 @@ use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::{TokioExecutor, TokioTimer};
 use serde::Deserialize;
 use site_api::Api;
-use site_ui::pages::Answer;
+use site_ui::page::Answer;
 use site_ui::viewer::Viewer;
 
 use crate::{Body, text};

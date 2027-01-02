@@ -150,7 +150,7 @@ rust_server() { (cd web-rs && quick cargo build --locked -p site-server); }
 rust_client() {
   quick env CARGO_TARGET_DIR="$ROOT/web-rs/target/quick-browser" node scripts/web-rs/client.mjs --quick "$HOME_DIR/client"
 }
-rust_api() { (cd web-rs && cargo build --locked -p site-api --example serve); }
+rust_api() { (cd web-rs && cargo build --locked -p site-endpoints --example serve); }
 serve_api() {
   stop "api-$API_PORT"
   APP_PORT=1$PORT PORT=$API_PORT WEB_RS_BUILD=.output/server/web-rs.json \

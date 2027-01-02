@@ -1,5 +1,5 @@
 /**
- * Contract for a Log as the Rust page of /blog/$slug draws it (web-rs/crates/ui/src/pages/blog.rs). Client-safe.
+ * Contract for a Log as the Rust page of /blog/$slug draws it (web-rs/crates/pages/people/src/blog.rs). Client-safe.
  */
 import { endpoint } from '@/lib/contract/endpoint';
 import type { GlossaryTermView } from '@/lib/reading/schema';

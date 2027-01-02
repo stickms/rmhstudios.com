@@ -98,6 +98,7 @@ import { route as r_lib_ops_api_admin_insights_errors } from '@/lib/ops/api/admi
 import { route as r_lib_ops_api_admin_insights_experiments } from '@/lib/ops/api/admin.insights.experiments.server';
 import { route as r_lib_ops_api_admin_insights_notices } from '@/lib/ops/api/admin.insights.notices.server';
 import { route as r_lib_ops_api_admin_insights_routes } from '@/lib/ops/api/admin.insights.routes.server';
+import { route as r_lib_ops_api_admin_insights_speed } from '@/lib/ops/api/admin.insights.speed.server';
 import { route as r_lib_admin_api_admin_jobs } from '@/lib/admin/api/admin.jobs.server';
 import { route as r_lib_admin_api_admin_jobs_queue } from '@/lib/admin/api/admin.jobs.$queue.server';
 import { route as r_lib_admin_api_admin_jobs_queue_id } from '@/lib/admin/api/admin.jobs.$queue.$id.server';
@@ -1533,6 +1534,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_ops_api_admin_insights_experiments, // /api/admin/insights/experiments
   r_lib_ops_api_admin_insights_notices, // /api/admin/insights/notices
   r_lib_ops_api_admin_insights_routes, // /api/admin/insights/routes
+  r_lib_ops_api_admin_insights_speed, // /api/admin/insights/speed
   r_lib_admin_api_admin_jobs, // /api/admin/jobs
   r_lib_admin_api_admin_jobs_queue, // /api/admin/jobs/$queue
   r_lib_admin_api_admin_jobs_queue_id, // /api/admin/jobs/$queue/$id

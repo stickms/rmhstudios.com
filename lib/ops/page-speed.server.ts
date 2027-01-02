@@ -1,7 +1,15 @@
 import { db } from '@/lib/db.server';
-import { DYNAMIC_ROUTES, EXCLUDED_ROUTES, STATIC_ROUTES, catalogRoutes } from '@/lib/sitemap';
-import { getRumRouteLabel, type RumMetricName } from '@/lib/rum-slo';
-import { speedBucket } from './page-speed';
+import { classifyRumRoute, getRumThreshold, type RumMetricName } from '@/lib/rum-slo';
+import {
+  PERCENTILE,
+  percentileOf,
+  speedBucket,
+  type PageSpeed,
+  type PageSpeeds,
+  type PageVital,
+  type PercentileRow,
+} from './page-speed';
+import { sitePages } from './site-pages';
 
 /**
  * Visitors' Core Web Vitals, counted into `page_speed_day` by day, page, device and bucket. Samples wait in memory and
@@ -24,18 +32,6 @@ interface Counter {
 let counters = new Map<string, Counter>();
 let waiting = false;
 
-let pages: Set<string> | null = null;
-/** The first segment of every page the site has. Anything else a beacon names is `(other)`, so rows stay bounded. */
-function sitePages(): Set<string> {
-  return (pages ??= new Set(
-    [
-      ...[...STATIC_ROUTES, ...catalogRoutes()].map((entry) => entry.loc),
-      ...Object.keys(EXCLUDED_ROUTES),
-      ...Object.keys(DYNAMIC_ROUTES),
-    ].map(getRumRouteLabel),
-  ));
-}
-
 export function recordPageSpeed(sample: {
   route: string;
   device: string | undefined;
@@ -43,6 +39,7 @@ export function recordPageSpeed(sample: {
   value: number;
 }): void {
   const day = new Date().toISOString().slice(0, 10);
+  // Anything else a beacon names is one row, so their number stays bounded.
   const route = sitePages().has(sample.route) ? sample.route : '(other)';
   const device = sample.device ?? 'unknown';
   const bucket = speedBucket(sample.metric, sample.value);
@@ -75,4 +72,50 @@ export async function flushPageSpeed(): Promise<void> {
   } catch (err) {
     console.warn('[page-speed] samples lost:', (err as Error)?.message ?? err);
   }
+}
+
+/** Every page's 75th percentiles over the last `days` UTC days, today included, for one device or `all`. */
+export async function readPageSpeed(days: number, device: string): Promise<PageSpeeds> {
+  const from = new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+  const [rows, [first]] = await Promise.all([
+    db.$queryRaw<(PercentileRow & { route: string })[]>`
+      WITH counted AS (
+        SELECT "route", "metric", "bucket", sum("samples") AS n FROM "page_speed_day"
+        WHERE "day" >= ${from}::date AND (${device}::text = 'all' OR "device" = ${device}::text)
+        GROUP BY 1, 2, 3
+      ), ranked AS (
+        SELECT *, sum(n) OVER (PARTITION BY "route", "metric" ORDER BY "bucket") AS upto,
+          sum(n) OVER (PARTITION BY "route", "metric") AS total
+        FROM counted
+      )
+      SELECT DISTINCT ON ("route", "metric") "route", "metric", "bucket"::int AS "bucket", n::int AS "samples",
+        (upto - n)::int AS "below", total::int AS "total"
+      FROM ranked WHERE upto >= total * ${PERCENTILE}::float8
+      ORDER BY "route", "metric", "bucket"`,
+    db.$queryRaw<{ since: string | null }[]>`SELECT min("day")::text AS "since" FROM "page_speed_day"`,
+  ]);
+  const pages = new Map<string, PageSpeed>();
+  for (const row of rows) {
+    const page = pages.get(row.route) ?? { route: row.route, loads: 0, lcp: null, inp: null, cls: null, ttfb: null };
+    pages.set(row.route, page);
+    const vital = vitalOf(row);
+    if (row.metric === 'LCP') page.lcp = vital;
+    else if (row.metric === 'INP') page.inp = vital;
+    else if (row.metric === 'CLS') page.cls = vital;
+    else if (row.metric === 'TTFB') {
+      page.ttfb = vital;
+      page.loads = row.total;
+    }
+  }
+  return {
+    since: first?.since ?? null,
+    pages: [...pages.values()].sort((a, b) => b.loads - a.loads || (a.route < b.route ? -1 : 1)),
+  };
+}
+
+function vitalOf(row: PercentileRow & { route: string }): PageVital | null {
+  const budget = getRumThreshold(classifyRumRoute(row.route), row.metric);
+  if (budget === null) return null;
+  const p75 = percentileOf(row);
+  return { p75, budget, slow: p75 > budget };
 }

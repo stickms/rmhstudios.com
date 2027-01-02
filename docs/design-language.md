@@ -272,7 +272,7 @@ and each has its own document.
   pleasing and uniquely RMH". The frame, the reader's own text face, the shared controls and the headings' face stay;
   the ground, the scale and the layout are the page's. What is built is [listed there](design/sets.md#built); the pages
   still to do are in `lib/__tests__/epoch-pages.test.ts`, and look as described below.
-- **Home (owner, 2026-12-29; `components/home/home-orbit.css`, `web-rs/crates/ui/src/pages/home.rs`).** "RMH Studios
+- **Home (owner, 2026-12-29; `components/home/home-orbit.css`, `web-rs/crates/pages/people/src/home.rs`).** "RMH Studios
   Presents" alone at the top, in the site's heading face at 640 and as large as the column; then the updates; then the
   feed. Its letters and the space come out of one point and the page unrolls under them, once, on transform and opacity
   ([the birth](design/epoch.md#the-birth-rmh-studios-presents)). Under Still all of it is in place.

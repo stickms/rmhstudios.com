@@ -437,7 +437,7 @@ jobs:
         if: matrix.shard == 'site-web'
         working-directory: web-rs
         run: |
-          pkgs="-p site-ui -p site-med -p site-cards -p site-server -p site-api"
+          pkgs="-p site-ui -p site-pages* -p site-med -p site-cards -p site-server -p site-api -p site-endpoints*"
           if command -v cargo-nextest >/dev/null 2>&1; then
             cargo nextest run --locked --no-fail-fast $pkgs
           else

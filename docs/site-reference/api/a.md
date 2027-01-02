@@ -117,6 +117,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/insights/experiments` | `GET` `PATCH` `POST` | `lib/ops/api/admin.insights.experiments.server.ts` |
 | `/api/admin/insights/notices` | `DELETE` `GET` `POST` | `lib/ops/api/admin.insights.notices.server.ts` |
 | `/api/admin/insights/routes` | `GET` | `lib/ops/api/admin.insights.routes.server.ts` |
+| `/api/admin/insights/speed` | `GET` | `lib/ops/api/admin.insights.speed.server.ts` |
 | `/api/admin/jobs` | `GET` | `lib/admin/api/admin.jobs.server.ts` |
 | `/api/admin/jobs/:queue` | `GET` | `lib/admin/api/admin.jobs.$queue.server.ts` |
 | `/api/admin/jobs/:queue/:id` | `GET` | `lib/admin/api/admin.jobs.$queue.$id.server.ts` |

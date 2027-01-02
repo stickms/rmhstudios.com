@@ -4,8 +4,8 @@
  *
  *   pnpm gen && node scripts/web-rs/react-left.mjs
  *
- * Read from the router's generated tree and from what `rmh-web` itself answers from: the pages of `crates/ui` and
- * `crates/med`, each game's `page.json`, and its own documents (`affairs.rs`, `standalone.rs`). What a script cannot
+ * Read from the router's generated tree and from what `rmh-web` itself answers from: the pages of `crates/pages`
+ * and `crates/med`, each game's `page.json`, and its own documents (`affairs.rs`, `standalone.rs`). What a script cannot
  * see, a page that is Rust's and leaves some requests to React, is in PARTLY below: change it with the page.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -79,7 +79,7 @@ const PARTLY = [
   ['/c/:slug, /thread/:rootId, /u/:userid/post/:postid', 'What is no post at all (`Post::can_draw`)'],
 ];
 
-/** The router's addresses that only send a reader on, which `pages::redirect` and `pages/moved.rs` do. */
+/** The router's addresses that only send a reader on, which `redirect` and `moved.rs` of `crates/pages/registry` do. */
 const MOVED =
   /^\/(search|reading|psychology|profile\/\$id|sohumbum2\/\$date|games\/groups\/\$slug|user-builds\/(submit|\$slug)|services\/(fashion|rebar-rutabaga)|rmh-pmc\/(operators|intelligence|newsroom)|rmh-capital\/(governance|strategy)|rmh-research\/(credits|archive)|deeplink\/\$page)$/;
 const left = routes.filter((path) => !drawn(path) && !MOVED.test(path));

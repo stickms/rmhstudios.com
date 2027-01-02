@@ -1,5 +1,5 @@
 /**
- * The streams of events in Rust (web-rs/crates/api/src/endpoints/streams.rs) say what Node's say: both are opened, one
+ * The streams of events in Rust (web-rs/crates/endpoints/people/src/streams.rs) say what Node's say: both are opened, one
  * message is published on the channel both listen to, and what arrived must be the same.
  */
 import Redis from 'ioredis';

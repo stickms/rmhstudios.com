@@ -52,7 +52,7 @@ pub fn Link(
 /// `to` in the address's language: a page that has a Spanish address links to Spanish pages where there is one.
 pub fn localized(to: &str) -> String {
     match use_context::<AddressLocale>() {
-        Some(AddressLocale(code)) if crate::pages::is_localized(to) => crate::pages::with_locale(code, to),
+        Some(AddressLocale(code)) if crate::i18n::is_localized(to) => crate::i18n::with_locale(code, to),
         _ => to.to_owned(),
     }
 }

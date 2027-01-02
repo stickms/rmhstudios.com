@@ -89,6 +89,7 @@
 /api/admin/insights/experiments
 /api/admin/insights/notices
 /api/admin/insights/routes
+/api/admin/insights/speed
 /api/admin/jobs
 /api/admin/jobs/$queue
 /api/admin/jobs/$queue/$id

@@ -79,7 +79,7 @@ export const RISK_SURFACE_LINKERS: readonly RiskSurfaceLinker[] = [
   {
     file: 'app/routes/_site/predictions.tsx',
     how: 'exempt',
-    reason: 'an empty route; only Rust draws the page, and decides it (web-rs/crates/ui/src/pages/predictions.rs)',
+    reason: 'an empty route; only Rust draws the page, and decides it (web-rs/crates/pages/play/src/predictions.rs)',
   },
   { file: 'lib/rust-only/roots.ts', how: 'exempt', reason: NOT_A_LINK },
   {

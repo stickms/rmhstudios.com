@@ -30,9 +30,12 @@ What takes the time is not writing the code, it is waiting. So:
 - Read slices of files (`rg -n`, `sed -n`), not folders.
 - Prove a page in Chromium while it is being made, and a batch in both browsers at its end.
 
-## Where things are (`web-rs/crates/ui/`)
+## Where things are
 
-- `src/pages/mod.rs`: `PAGES`, an entry for each page (`Page` in `pages/page.rs`): its path, title, description, what it
+A page's file is in the crate of its area, `web-rs/crates/pages/<area>/src/`
+([the areas](web-rs.md#the-crates-of-pages-and-endpoints)). The rest is in `web-rs/crates/ui/`.
+
+- `crates/pages/registry/src/lib.rs`: `PAGES`, an entry for each page (`Page` in `crates/ui/src/page.rs`): its path, title, description, what it
   `asks` of our own API, `member_asks`, its `parts`, `sheet` and `draw`. `answers.found(0)?` hands the page to React
   when an answer failed; `said()` tells a 404. `draw` returning `None` means React draws it. Good examples:
   `pages/news.rs` (data, tabs, search), `pages/games*.rs` (a member's data), `pages/library.rs`.
@@ -41,7 +44,8 @@ What takes the time is not writing the code, it is waiting. So:
   `motion.rs`. Prefer a behaviour to an island: an island is for content that changes in the browser.
 - `src/browser/lazy.rs` and `parts()` in `browser/mod.rs`: code that only some pages need is a part of its own. Reach it
   only through `lazy.rs`, or it lands in the file every page loads.
-- `src/calc/`: logic without a browser, with its tests. `sheets/`: a page's own stylesheet, and `ground.css`.
+- `src/calc/`: logic without a browser, with its tests. `sheets/`: `ground.css`. A page's own stylesheet is in
+  `crates/pages/sheets/`.
 - Links to follow go through `stay::go(url)`, never `location.assign`. An icon is `Icon::Name`, then
   `pnpm web-rs:icons`.
 

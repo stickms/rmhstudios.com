@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use futures_util::future::join_all;
 use http::{HeaderMap, header};
-use site_ui::pages::{Answer, Answers};
+use site_ui::page::{Answer, Answers};
 
 use crate::proxy::Upstream;
 

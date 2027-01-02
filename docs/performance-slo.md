@@ -81,6 +81,10 @@ and period comes from one query. A page is its first path segment, and a path th
 `(other)`. Each web process writes every 30 seconds while samples arrive; rows are deleted after 180 days. A browser
 reports LCP, CLS and INP again when they change after the tab was hidden, so a visit can count more than once there.
 
+The Page speed tab of `/admin/insights` shows them: each page's 75th percentiles over 1 to 90 days, for one kind of
+device or all, marked where they pass the page's budget. `GET /api/admin/insights/speed` answers it, in Node
+(`lib/ops/page-speed.server.ts`) and in Rust (`web-rs/crates/endpoints/admin/src/admin_page_speed.rs`).
+
 The shared route-class thresholds are in `lib/rum-slo-bands.json`. Route classification and threshold lookup are in
 `lib/rum-slo.ts`.
 

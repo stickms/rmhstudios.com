@@ -5,13 +5,53 @@ server, and the pages drawn with [Leptos](https://leptos.dev). How to move a pag
 
 | Crate                    | What it is                                                                                                               |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `web-rs/crates/ui`       | The pages: shell, navigation, words, icons, and the islands in them. Leptos.                                             |
-| `web-rs/crates/api`      | The endpoints that have moved from Node, and what they stand on ([moving one](rust-api.md)).                             |
+| `web-rs/crates/ui`       | What every page is drawn with: shell, navigation, words, icons, controls, and the islands. Leptos.                       |
+| `web-rs/crates/pages`    | The pages, a crate for each part of the site ([below](#the-crates-of-pages-and-endpoints)).                              |
+| `web-rs/crates/api`      | What every endpoint stands on: the database, sessions, limits, files ([moving one](rust-api.md)).                        |
+| `web-rs/crates/endpoints` | The endpoints that have moved from Node, a crate for each part of the site.                                             |
 | `web-rs/crates/server`   | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw.                                    |
 | `web-rs/crates/client`   | What the browser runs: the islands of `ui`, as WebAssembly.                                                              |
 | `web-rs/crates/crossing` | `rmh-crossing`, a service of its own: the UDP way between players ([hosted worlds](hosted-worlds.md)).                   |
 | `web-rs/crates/live-hub` | `rmh-live`: calls, group calls and live rooms over Socket.IO, off until `LIVE_HUB_RS=1` ([server](../server/CLAUDE.md)). |
 | `web-rs/crates/med`      | RMH Med Schools (`/med`), its pages for both sides ([below](#med-schools)).                                              |
+
+## The crates of pages and endpoints
+
+Cargo compiles a crate as one piece, so the pages and the endpoints are divided by part of the site. Those of one kind
+compile side by side, and an edit to one page compiles its area, the list and the server, not the rest.
+
+| Folder in `crates/pages/` | Its pages                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------ |
+| `admin`                   | The admin desk                                                                                   |
+| `company`                 | The brand sites, RMH Research, elections, the legal pages                                        |
+| `people`                  | Home, Explore, posts, profiles, messages, communities; the library, news and the blog            |
+| `play`                    | Games and the arcade, Deadlock, cards, tournaments, predictions, the wallet                      |
+| `member`                  | Signing in, settings, the store, study; the studio, builds, the developer pages and the tools    |
+| `registry`                | `PAGES`, the list of them all, what sends an old address on, and the tests that walk every page  |
+| `sheets`                  | The pages' stylesheets. Those on every page (`ground.css`, `astray.css`) are in `crates/ui/sheets` |
+
+`crates/endpoints/` has `admin` (with the developer API), `member` (with Med Schools and reading), `people`, `play` and
+`registry` (`all()`, and `UNPROVEN`).
+
+- **A new page or endpoint** is a file in an area, a `pub mod` in that area's `lib.rs`, and its entry in the registry.
+- **An area sees `ui` or `api`, and no other area.** Its `lib.rs` brings their modules in under their own names, so
+  `crate::dates` is the shared one. What two areas need goes down into `ui` or `api`. `super::own_words()` gives a page
+  its own entry, which the registry has and an area cannot see.
+- **Few and large areas.** Each crate compiles the generic code it uses again, about 20 s of processor time. With nine
+  areas of each kind a whole build took 302 s, so there are five and four.
+- **`ui` and `api` are what other builds wait for**: the browser's part is built from `ui` and the queue's worker from
+  `api`. An edit to a page or an endpoint leaves those stages of the image as they were.
+- Here and in comments, `pages/news.rs` is the file of that name in whichever area has it.
+
+Measured on 2027-01-02, four cores, the release build, everything from outside the repository compiled already:
+
+| Changed                            | One crate of each kind | Now    |
+| ---------------------------------- | ---------------------- | ------ |
+| Everything (`rmh-web`)             | 267 s                  | 265 s  |
+| One page                           | 196 s                  | 47 s   |
+| One endpoint                       | 185 s                  | 69 s   |
+| The services, after an endpoint    | 199 s                  | cached |
+| The services, after `api`          | 199 s                  | 61 s   |
 
 ## Med Schools
 
@@ -30,7 +70,7 @@ without it these parts are twice the size.
 `server/web-cluster.mjs` starts `rmh-web` on the web container's port, and the Node workers on `PORT + 10000`, on the
 loopback only. If `rmh-web` dies it is started again, like a worker.
 
-1. A `GET` or `HEAD` for a page in `PAGES` (`crates/ui/src/pages/mod.rs`) is drawn by Rust, signed in or not.
+1. A `GET` or `HEAD` for a page in `PAGES` (`crates/pages/registry/src/lib.rs`) is drawn by Rust, signed in or not.
 2. `/assets/rs/…`, what those pages load, is answered by Rust from memory.
 3. `/api/rs/…`, what they ask for once they are open, is Rust's too: a part of a page (`PARTS`, in the same file as
    `PAGES`) or [the words of a refusal](#what-a-refused-request-says).
@@ -78,7 +118,7 @@ at `/assets/rs/<name>.json`: the command palette's catalogue and the composer's 
 A page that loads the script gets its styles inline on a first visit, as React's do ([critical CSS](critical-css.md)).
 `INLINE_CRITICAL_CSS=0` turns it off here too.
 
-A page with a design of its own ([sets](design/sets.md)) has its stylesheet in `crates/ui/sheets/`, named by
+A page with a design of its own ([sets](design/sets.md)) has its stylesheet in `crates/pages/sheets/`, named by
 `Page::sheet`. It is sent inside the document, so it is never late and never older than the page.
 
 What a page fetches of itself later (the next rows of a feed, another tab) is drawn by Rust too: an entry of `PARTS`, at
@@ -284,7 +324,7 @@ React.
 
 1. `node scripts/web-rs/tsx-to-leptos.mjs <file.tsx>` writes a first draft. Finish it by hand.
 2. Add it to `PAGES`, and its namespace to `namespaces.json`. `pages/news.rs` is an example with data, tabs, a search
-   and a head of its own.
+   and a head of its own. The new file goes in [the area it belongs to](#the-crates-of-pages-and-endpoints).
 3. Give it [a ground](design/epoch.md): its set in `crates/ui/src/ground.rs`, that set's view in
    `lib/planet/space/views.json` and its colour in `crates/ui/sheets/ground.css`. `cargo test` names a page without one.
 4. New icons: write `Icon::Name`, then `pnpm web-rs:icons`.

@@ -21,8 +21,8 @@ pub fn member_asks(_: &Address) -> Vec<String> {
 }
 
 #[cfg(feature = "ssr")]
-pub fn head(_: &Address, _: &Cache) -> Option<site_ui::pages::Head> {
-    Some(site_ui::pages::Head {
+pub fn head(_: &Address, _: &Cache) -> Option<site_ui::page::Head> {
+    Some(site_ui::page::Head {
         title: "Interview practice | RMH Med Schools".into(),
         description: "General medical school interview questions by program, with a practice timer.".into(),
         path: "/med/practice".into(),

@@ -19,7 +19,7 @@ const REACT_URL = (() => {
   return url.origin;
 })();
 
-const SOURCE = readFileSync(join(import.meta.dirname, '../../web-rs/crates/ui/src/pages/mod.rs'), 'utf8');
+const SOURCE = readFileSync(join(import.meta.dirname, '../../web-rs/crates/pages/registry/src/lib.rs'), 'utf8');
 /** Each `Page { path: …, seo: … }`. One with a part that varies (`/news/:slug`) is not in this list. */
 const PAGES = [...SOURCE.split('pub static PARTS')[0]!.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
   .map(([, page]) => ({

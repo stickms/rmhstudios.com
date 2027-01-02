@@ -185,7 +185,7 @@ pnpm build              # Vite/Nitro build + esbuild bundles the WS servers
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Understand the shell / global setup         | `app/routes/__root.tsx`, `app/routes/_site.tsx`, `components/Providers.tsx`                                                                            |
 | Add a page                                  | a new file under `app/routes/_site/` ([`app/CLAUDE.md`](../app/CLAUDE.md))                                                                             |
-| Change a page drawn by Rust                 | `web-rs/crates/ui/src/pages/` ([`web-rs.md`](./web-rs.md)), and its React version while both exist                                                     |
+| Change a page drawn by Rust                 | `web-rs/crates/pages/` ([`web-rs.md`](./web-rs.md)), and its React version while both exist                                                     |
 | Add an API endpoint                         | a registered module in its domain's `api/` folder, then `pnpm api:routes` ([`app/CLAUDE.md`](../app/CLAUDE.md#adding-an-api-route))                    |
 | Work on the feed                            | `components/feed/*`, `lib/feed/api/rmharks.server.ts`, `lib/feed/*`                                                                                    |
 | Work on a game or app                       | `features/<id>/`; an older one in `lib/<id>` and `components/<id>`, its hub in `server/socket-server/` ([`features/CLAUDE.md`](../features/CLAUDE.md)) |

@@ -62,10 +62,10 @@ impl<T: Clone + Send + Sync + 'static> Kept<T> {
 }
 
 /// Concurrent callers of one key share one call (`createSingleFlight`).
-pub(crate) struct Flights<T>(pub(crate) Mutex<HashMap<String, Arc<OnceCell<T>>>>);
+pub struct Flights<T>(pub Mutex<HashMap<String, Arc<OnceCell<T>>>>);
 
 impl<T: Clone> Flights<T> {
-    pub(crate) async fn run(&self, key: &str, call: impl Future<Output = T>) -> T {
+    pub async fn run(&self, key: &str, call: impl Future<Output = T>) -> T {
         let cell = self.0.lock().unwrap_or_else(PoisonError::into_inner).entry(key.to_owned()).or_default().clone();
         let value = cell.get_or_init(|| call).await.clone();
         let mut flights = self.0.lock().unwrap_or_else(PoisonError::into_inner);
