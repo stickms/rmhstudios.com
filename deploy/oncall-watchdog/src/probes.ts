@@ -61,7 +61,9 @@ async function get(url: string, fetchImpl: typeof fetch): Promise<Got> {
     signal: AbortSignal.timeout(TIMEOUT_MS),
     redirect: 'follow',
   });
-  const body = (await res.text()).slice(0, 200_000);
+  // The whole text: a first visit's stylesheets are inlined in <head>, so <body>
+  // can start hundreds of KB in. Only what goes in an alarm's detail is cut.
+  const body = await res.text();
   // Cloudflare marks challenged requests with `cf-mitigated`; a bare 429 is the
   // edge rate-limiting us. Neither says anything about the origin's health.
   const challenged = res.headers.get('cf-mitigated') === 'challenge' || res.status === 429;
