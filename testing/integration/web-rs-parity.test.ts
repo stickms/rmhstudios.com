@@ -228,9 +228,11 @@ const early = (headers: Headers) =>
     .split(', ')
     .filter((link) => !link.includes('as=style'));
 
-/** The page's frame and all in it: the site's, or a page's own (the games library). */
+/** The page's frame and all in it: the site's, or a page's own (the games library, /design). */
 const shell = (document: HTMLElement, reader: Reader) =>
-  reader.outline(document.querySelector('.site-shell, .steam, .el-root, .dl-app, main.orbit-stand')!).join('\n');
+  reader
+    .outline(document.querySelector('.site-shell, .steam, .el-root, .dl-app, main.orbit-stand, .spatial-design-page')!)
+    .join('\n');
 
 // `WEB_RS=0` is the same switch the server has (server/web-cluster.mjs): this run has no Rust server to compare.
 describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {

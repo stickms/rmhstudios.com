@@ -21,7 +21,7 @@ pub fn draw(_: &Address, _: &Answers) -> Option<Drawn> {
         .map(|(index, (glyph, title))| {
             let style = format!("--spatial-delay: {}ms", index * 90);
             view! {
-                <article data-spatial-reveal="" style=style>
+                <article data-spatial-reveal="true" style=style>
                     <div>{icon(glyph, "")}</div>
                     <h3>{title}</h3>
                 </article>
@@ -63,7 +63,7 @@ pub fn draw(_: &Address, _: &Answers) -> Option<Drawn> {
                 </section>
 
                 <section class="spatial-design-statement" aria-labelledby="design-statement">
-                    <h2 id="design-statement" data-spatial-reveal="">
+                    <h2 id="design-statement" data-spatial-reveal="true">
                         {t
                             .s(
                                 "design-statement",
@@ -80,7 +80,7 @@ pub fn draw(_: &Address, _: &Answers) -> Option<Drawn> {
                     <div class="spatial-design-principles__grid">{principles}</div>
                 </section>
 
-                <section class="spatial-design-cta site-inverse" data-spatial-reveal="">
+                <section class="spatial-design-cta site-inverse" data-spatial-reveal="true">
                     <h2>{t.s("design-cta", "Quiet by default. Yours by choice.")}</h2>
                     <a href="/settings/appearance">
                         {t.s("open-appearance", "Appearance")}
