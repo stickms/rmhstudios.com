@@ -1,7 +1,7 @@
 /**
  * Rich presence & Friends rail (§9) — client-safe activity vocabulary and
  * visibility types. Shared by the presence server, the /api/friends/active
- * payload, the rail/sheet/ActivityLine UI, and the privacy settings. No server
+ * payload, and the privacy settings. No server
  * imports.
  *
  * Activity is set **server-side only** by the surfaces the user is in (never

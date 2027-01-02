@@ -162,7 +162,6 @@ describe('the inventory is well formed', () => {
     // adding a fifth is a decision somebody makes on purpose.
     const PURE_SUPPLY = new Set([
       'staking-payout', // yield is genuinely new supply
-      'prediction-bot-grant', // tops up synthetic accounts
       'admin-grant', // discretionary by definition
       'creator-earnings-payout', // pays out a balance accrued from transfers
     ]);

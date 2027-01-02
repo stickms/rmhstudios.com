@@ -502,7 +502,7 @@ export async function generateCommunity(
 
 /**
  * Turn a post into a short reaction-GIF search query (1-3 plain words) for the
- * KLIPY picker (lib/rmhark-ai/gif.server.ts). Returns a lowercase phrase, or ''
+ * KLIPY picker. Returns a lowercase phrase, or ''
  * if it can't produce one — the caller then falls back to trending GIFs.
  */
 export async function generateGifQuery(opts: { text: string }): Promise<string> {

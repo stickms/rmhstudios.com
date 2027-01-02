@@ -137,8 +137,7 @@ html[data-jelly-motion='still'] :is(.arrive, .arrive-group > *, img[data-loaded=
 /* One line of placeholder text, sized by the element it stands in.
    A menu that fetches on open renders its loading state, ANIMATES ITSELF TO
    THAT HEIGHT, and then jumps when the rows arrive — the box moved after the
-   animation had committed to it (§7.1; `hooks/useReservedRows.ts` supplies the
-   count). Reserving the right height is the fix, and the height has to be right
+   animation had committed to it (§7.1). Reserving the right height is the fix, and the height has to be right
    to the pixel or six rows of "close enough" is a 60px jump. So: put this inside
    the real `<strong>`/`<small>`/`<span class="text-xs">` it replaces and let the
    line box do the measuring. `1lh` IS one line box of that element; `1em` is the
@@ -697,83 +696,4 @@ body {
   line-height: 1.03;
   text-wrap: balance;
   font-size: clamp(2.5rem, 7vw, 5.5rem);
-}
-
-/* ── AppleHero (components/shared/AppleHero.tsx) ─────────────────────────────
-   A reusable marketing/index hero: big SF display type, drifting monochrome
-   auras for parallax depth, strictly greyscale with the accent reserved for
-   actions. */
-.apple-hero {
-  position: relative;
-  overflow: clip;
-  isolation: isolate;
-  padding-block: clamp(2.5rem, 8vw, 5.5rem);
-  padding-inline: clamp(1rem, 4vw, 2rem);
-}
-.apple-hero--compact {
-  padding-block: clamp(1.75rem, 5vw, 3rem);
-}
-.apple-hero__inner {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  max-width: 52rem;
-}
-.apple-hero--center .apple-hero__inner {
-  align-items: center;
-  margin-inline: auto;
-  text-align: center;
-}
-.apple-hero__title {
-  color: var(--site-text);
-}
-.apple-hero__sub {
-  max-width: 40rem;
-  color: var(--site-text-muted);
-  font-size: clamp(1rem, 2.2vw, 1.35rem);
-  line-height: 1.5;
-  font-weight: 400;
-}
-.apple-hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 0.6rem;
-}
-.apple-hero--center .apple-hero__actions {
-  justify-content: center;
-}
-.apple-hero__aura {
-  position: absolute;
-  z-index: 0;
-  border-radius: 50%;
-  corner-shape: round;
-  pointer-events: none;
-  filter: blur(46px);
-}
-.apple-hero__aura--a {
-  top: -6rem;
-  right: -4rem;
-  width: 24rem;
-  height: 24rem;
-  --u-parallax: 30px;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--site-text) 7%, transparent),
-    transparent 70%
-  );
-}
-.apple-hero__aura--b {
-  bottom: -8rem;
-  left: -6rem;
-  width: 22rem;
-  height: 22rem;
-  --u-parallax: 72px;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--site-accent) 14%, transparent),
-    transparent 70%
-  );
 }

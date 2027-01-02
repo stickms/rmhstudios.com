@@ -21,15 +21,6 @@ vi.mock('@/components/feed/PinnedHero', () => ({
     </div>
   ),
 }));
-vi.mock('@/components/motion', () => {
-  const box =
-    (tag: string) =>
-    ({ children, className, as }: { children?: unknown; className?: string; as?: string }) => {
-      const Tag = (as ?? tag) as 'div';
-      return <Tag className={className}>{children as never}</Tag>;
-    };
-  return { Reveal: box('div'), RevealGroup: box('div'), RevealItem: box('div') };
-});
 
 import { RoadmapSection } from '../../roadmap/RoadmapSection';
 

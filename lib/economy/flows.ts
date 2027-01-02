@@ -160,14 +160,6 @@ export const COIN_FLOWS: readonly CoinFlow[] = [
     pairsWith: 'prediction-stake',
   },
   {
-    id: 'prediction-bot-grant',
-    kind: 'faucet',
-    surface: 'Synthetic market-makers',
-    source: 'lib/predictions/predictions-ai.server.ts',
-    bounded: false,
-    note: 'Tops up bot accounts by 50. Coins held by bots are float that no member can spend.',
-  },
-  {
     id: 'wager-settlement',
     kind: 'faucet',
     surface: '/wager — a settled match',

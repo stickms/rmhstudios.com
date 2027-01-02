@@ -12,7 +12,6 @@ function source(path: string) {
 describe('spatial redesign — responsive layout contract', () => {
   it('keeps the shared mobile masthead inside narrow viewports', () => {
     const pageLayout = source('components/feed/PageLayout.tsx');
-    const mobileHeader = source('components/feed/MobileHeader.tsx');
     const globals = source('app/globals.css');
 
     // The title span must keep `min-w-0` on BOTH paths so it can shrink inside
@@ -26,7 +25,6 @@ describe('spatial redesign — responsive layout contract', () => {
       "wrapTitle === false ? 'block min-w-0 truncate' : 'block min-w-0 break-words'",
     );
     expect(pageLayout).toContain('data-slot="page-header-action"');
-    expect(mobileHeader).toContain('max-[419px]:hidden');
     // The icon collapse applies outside the site tier only; a site page keeps the action's words on a phone.
     expect(globals).toContain("[data-slot='page-header-action']:not(.site-shell *) [data-slot='button']");
     expect(globals).toContain('top: calc(var(--safe-top) + var(--site-sticky-edge));');

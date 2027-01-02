@@ -713,7 +713,6 @@ lib/prepaint/generated.ts
 /components/feed/FeedRowMenu.tsx
 /components/feed/FlashcardsColumn.tsx
 /components/feed/FreeMonthModal.tsx
-/components/feed/FriendsOnlineWidget.tsx
 /components/feed/GhostTextArea.tsx
 /components/feed/GifEmbed.tsx
 /components/feed/GifPicker.tsx
@@ -779,7 +778,6 @@ lib/prepaint/generated.ts
 /components/feed/ThreadPostPanel.tsx
 /components/feed/ThreadSummary.tsx
 /components/feed/ThreadView.tsx
-/components/feed/TodayWidget.tsx
 /components/feed/UserAvatar.tsx
 /components/feed/VinylRecord.tsx
 /components/feed/VirtualPostList.tsx
@@ -834,7 +832,6 @@ lib/prepaint/generated.ts
 /components/games/ResultMoment.tsx
 /components/games/result-moment-slot.tsx
 /components/gifting/ExchangeDetail.tsx
-/components/gifting/GiftCoinsButton.tsx
 /components/gifting/KudosPanel.tsx
 /components/gifting/MixtapeEditor.tsx
 /components/homes/FavoriteButton.tsx
@@ -880,7 +877,6 @@ lib/prepaint/generated.ts
 /components/library/LibraryCollections.tsx
 /components/library/UploadModal.tsx
 /components/library/album-viewer.css
-/components/library/book-3d.css
 /components/library/library/catalog-reader.css
 /components/library/library/sections-refresh.css
 /components/lights-out/LightsOutDiscordActivity.tsx
@@ -899,7 +895,6 @@ lib/prepaint/generated.ts
 /components/news/NewsHero.tsx
 /components/news/NewsList.tsx
 /components/news/NewsSourceBadge.tsx
-/components/onboarding/FirstWeekCard.tsx
 /components/optimization/OptimizationFooter.tsx
 /components/optimization/OptimizationHero.tsx
 /components/party/ConnectionsPages.tsx
@@ -922,7 +917,6 @@ lib/prepaint/generated.ts
 /components/reading/ShelvesPanel.tsx
 /components/reading/reading.css
 /components/rebar-rutabaga/TastingMenu.tsx
-/components/render/StaticMerge.tsx
 /components/replays/GameReplayPlayer.tsx
 /components/rideshare/ActiveRidePanel.tsx
 /components/rideshare/DriverEarnings.tsx
@@ -1056,7 +1050,6 @@ lib/prepaint/generated.ts
 /components/settings/settings.css
 /components/share/ShareMomentSheet.tsx
 /components/shared/ChatPanel.tsx
-/components/shared/DesktopControlsGate.tsx
 /components/shared/GameErrorBoundary.tsx
 /components/shared/GameLoadingFallback.tsx
 /components/shared/SaveConflictDialog.tsx
@@ -1816,9 +1809,7 @@ lib/prepaint/generated.ts
 /lib/ai/api/rmharks.$id.translate.server.ts
 /lib/ai/budget.server.ts
 /lib/ai/catch-up.server.ts
-/lib/ai/coach.server.ts
 /lib/ai/memory/memory.server.ts
-/lib/ai/og-copy.server.ts
 /lib/ai/provider.server.ts
 /lib/ai/recap.server.ts
 /lib/ai/summarize.server.ts
@@ -1930,7 +1921,6 @@ lib/prepaint/generated.ts
 /lib/awards/api/awards.$id.hide.server.ts
 /lib/awards/api/awards.server.ts
 /lib/awards/awards.server.ts
-/lib/backfill/run.server.ts
 /lib/battlepass/api/battlepass.claim.server.ts
 /lib/battlepass/api/battlepass.server.ts
 /lib/battlepass/api/battlepass.unlock.server.ts
@@ -2694,7 +2684,6 @@ lib/prepaint/generated.ts
 /lib/predictions/api/predictions.$id.trade.server.ts
 /lib/predictions/api/predictions.server.ts
 /lib/predictions/auto-markets.server.ts
-/lib/predictions/predictions-ai.server.ts
 /lib/predictions/predictions.server.ts
 /lib/predictions/resolvers.server.ts
 /lib/preferences/api/notifications.preferences.server.ts
@@ -2823,7 +2812,6 @@ lib/prepaint/generated.ts
 /lib/reminders/api/reminders.$id.server.ts
 /lib/reminders/api/reminders.server.ts
 /lib/reminders/reminders.server.ts
-/lib/remix/remix.server.ts
 /lib/render/canvas2d-fx.ts
 /lib/render/frame-cap.ts
 /lib/render/probe.ts
@@ -2855,11 +2843,9 @@ lib/prepaint/generated.ts
 /lib/rmhark-ai/__tests__/image-budget.test.ts
 /lib/rmhark-ai/__tests__/image.test.ts
 /lib/rmhark-ai/api/rmharks.ai-image.server.ts
-/lib/rmhark-ai/bot-avatar.server.ts
 /lib/rmhark-ai/bot-settings.server.ts
 /lib/rmhark-ai/bot-worker.server.ts
 /lib/rmhark-ai/generate.server.ts
-/lib/rmhark-ai/gif.server.ts
 /lib/rmhark-ai/headlines.server.ts
 /lib/rmhark-ai/image-budget.server.ts
 /lib/rmhark-ai/image.server.ts

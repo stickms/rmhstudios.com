@@ -159,7 +159,7 @@ jobs:
         run: |
           node scripts/docker/parallel.mjs \
             'pnpm run typecheck:strict && pnpm run lint && pnpm run lint:ratchet && pnpm run a11y:ratchet && pnpm run docs:api:check && pnpm run docs:site:check && pnpm run sdk:check' \
-            'pnpm run lint:types'
+            'pnpm run lint:types && pnpm run knip:ratchet'
 
   test:
     if: inputs.checks

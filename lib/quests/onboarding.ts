@@ -2,7 +2,7 @@
  * Onboarding v2 — the "First Week" arc (§12).
  *
  * Pure step definitions (client-safe: no database, no server imports) shared by
- * the server verifier in `lib/onboarding.server.ts` and the `FirstWeekCard` UI.
+ * the server verifier in `lib/onboarding.server.ts`.
  * Each step maps a platform pillar to a small coin reward. Steps unlock
  * day-by-day: step N is available when `accountAgeDays >= step.day` OR every
  * earlier step is already done (see `getFirstWeekStatus`).

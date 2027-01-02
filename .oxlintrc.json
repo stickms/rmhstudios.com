@@ -619,7 +619,6 @@
         "components/kaikai-debt/stats/RhythmHeatmap.tsx",
         "components/studio/plugins/FaderControl.tsx",
         "components/shared/ChatPanel.tsx",
-        "components/shared/DesktopControlsGate.tsx",
         "components/shared/GameErrorBoundary.tsx",
         "components/shared/GameLoadingFallback.tsx",
         "components/shared/WebGLUnavailable.tsx",
