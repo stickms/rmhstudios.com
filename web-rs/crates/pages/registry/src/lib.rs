@@ -11,7 +11,7 @@ use leptos::prelude::*;
 use site_pages_admin::admin;
 use site_pages_company::{
     ai_practices, brand_capital, brand_datacenter, brand_deeplink, brand_pmc, brand_rmhtech, cookies, copyright,
-    elections, privacy, quotes, research, roadmap, security, site_history, terms,
+    design, elections, privacy, quotes, ref_code, research, roadmap, security, site_history, terms,
 };
 pub use site_pages_member::tools;
 use site_pages_member::{
@@ -2257,6 +2257,31 @@ pub static PAGES: &[Page] = &[
         // Nothing to ask, but it is drawn from its address, so no drawing of it may be kept for the next reader.
         asks: Some(|_| Vec::new()),
         draw: out::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/design",
+        route: "/design",
+        title: "Spatial Minimalism | RMH Studios",
+        description: "The design system behind RMH Studios: simple color, editorial hierarchy, purposeful motion.",
+        bare: true,
+        kept: Kept::Shortly,
+        script: true,
+        parts: &["design"],
+        draw: design::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/ref/:code",
+        route: "/ref/$code",
+        title: "Join RMH Studios",
+        bare: true,
+        kept: Kept::No,
+        script: true,
+        parts: &["ref_code"],
+        // Drawn from the address and viewer session, so never cached across readers.
+        asks: Some(|_| Vec::new()),
+        draw: ref_code::draw,
         ..PAGE
     },
     // Joining a world, and the phone as a game's controller (`dh_rooms.rs`).

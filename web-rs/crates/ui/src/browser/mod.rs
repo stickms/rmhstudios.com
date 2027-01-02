@@ -50,6 +50,7 @@ mod deadlock;
 mod deck;
 mod deck_masks;
 mod deck_sound;
+mod design;
 mod desk;
 mod desk_bulk;
 mod desk_saves;
@@ -135,6 +136,7 @@ mod profile_showcase;
 mod profile_voice;
 mod reader;
 mod reading;
+mod ref_code;
 mod referral;
 mod report;
 mod requests_desk;
@@ -647,6 +649,12 @@ fn parts() {
     }
     if has(".tmc-root") {
         fetch(lazy::brand_rmhtech());
+    }
+    if has(".spatial-design-page") {
+        fetch(lazy::design());
+    }
+    if has("[data-ref-code]") {
+        fetch(lazy::ref_code());
     }
 }
 
