@@ -4772,7 +4772,6 @@ dependencies = [
  "hyper-rustls",
  "hyper-util",
  "image",
- "libm",
  "md-5",
  "p256",
  "p384",
@@ -4853,6 +4852,119 @@ dependencies = [
 ]
 
 [[package]]
+name = "site-endpoints"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "http",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "serde",
+ "serde_json",
+ "site-api",
+ "site-endpoints-admin",
+ "site-endpoints-member",
+ "site-endpoints-people",
+ "site-endpoints-play",
+ "tokio",
+]
+
+[[package]]
+name = "site-endpoints-admin"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bytes",
+ "flate2",
+ "getrandom 0.4.4",
+ "hmac",
+ "http",
+ "http-body-util",
+ "libm",
+ "ryu-js",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "site-api",
+ "site-endpoints-member",
+ "site-endpoints-people",
+ "tokio",
+ "tokio-postgres",
+ "unicode-normalization",
+ "url",
+]
+
+[[package]]
+name = "site-endpoints-member"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "brotli",
+ "bytes",
+ "flate2",
+ "getrandom 0.4.4",
+ "hmac",
+ "http",
+ "http-body-util",
+ "image",
+ "libm",
+ "ryu-js",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.3",
+ "site-api",
+ "tokio",
+ "tokio-postgres",
+ "unicode-normalization",
+ "url",
+]
+
+[[package]]
+name = "site-endpoints-people"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bytes",
+ "futures-util",
+ "getrandom 0.4.4",
+ "hmac",
+ "http",
+ "http-body-util",
+ "libm",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "site-api",
+ "tokio",
+ "tokio-postgres",
+ "unicode-normalization",
+ "url",
+]
+
+[[package]]
+name = "site-endpoints-play"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bytes",
+ "getrandom 0.4.4",
+ "hmac",
+ "http",
+ "http-body-util",
+ "ryu-js",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "site-api",
+ "tokio",
+ "tokio-postgres",
+ "unicode-normalization",
+ "url",
+]
+
+[[package]]
 name = "site-jobs"
 version = "0.1.0"
 dependencies = [
@@ -4889,6 +5001,74 @@ dependencies = [
 ]
 
 [[package]]
+name = "site-pages"
+version = "0.1.0"
+dependencies = [
+ "leptos",
+ "serde_json",
+ "site-pages-admin",
+ "site-pages-company",
+ "site-pages-member",
+ "site-pages-people",
+ "site-pages-play",
+ "site-ui",
+]
+
+[[package]]
+name = "site-pages-admin"
+version = "0.1.0"
+dependencies = [
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+]
+
+[[package]]
+name = "site-pages-company"
+version = "0.1.0"
+dependencies = [
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+]
+
+[[package]]
+name = "site-pages-member"
+version = "0.1.0"
+dependencies = [
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+ "url",
+]
+
+[[package]]
+name = "site-pages-people"
+version = "0.1.0"
+dependencies = [
+ "icu_normalizer",
+ "leptos",
+ "regex",
+ "serde",
+ "serde_json",
+ "site-ui",
+ "url",
+]
+
+[[package]]
+name = "site-pages-play"
+version = "0.1.0"
+dependencies = [
+ "leptos",
+ "serde",
+ "serde_json",
+ "site-ui",
+]
+
+[[package]]
 name = "site-server"
 version = "0.1.0"
 dependencies = [
@@ -4905,7 +5085,9 @@ dependencies = [
  "sha2 0.11.3",
  "site-api",
  "site-cards",
+ "site-endpoints",
  "site-med",
+ "site-pages",
  "site-ui",
  "time",
  "tokio",
@@ -4987,7 +5169,6 @@ name = "site-ui"
 version = "0.1.0"
 dependencies = [
  "icu_locale_core",
- "icu_normalizer",
  "icu_plurals",
  "js-sys",
  "leptos",
@@ -5000,7 +5181,6 @@ dependencies = [
  "serde",
  "serde_json",
  "toml",
- "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm_split_helpers",

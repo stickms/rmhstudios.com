@@ -37,8 +37,8 @@ pub fn member_asks(_: &Address) -> Vec<String> {
 }
 
 #[cfg(feature = "ssr")]
-pub fn head(_: &Address, _: &Cache) -> Option<site_ui::pages::Head> {
-    Some(site_ui::pages::Head {
+pub fn head(_: &Address, _: &Cache) -> Option<site_ui::page::Head> {
+    Some(site_ui::page::Head {
         title: "My stats | RMH Studios".into(),
         description: "Your private applicant stats for RMH Med Schools.".into(),
         path: "/med/stats".into(),

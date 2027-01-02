@@ -13,8 +13,9 @@ use http::{HeaderMap, HeaderValue, StatusCode, header};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use site_ui::ground;
+use site_ui::i18n::with_locale;
 use site_ui::i18n::{Locale, URL_LOCALES};
-use site_ui::pages::{Answers, Body, Head, Kept, Reader, with_locale};
+use site_ui::page::{Answers, Body, Head, Kept, Reader};
 use site_ui::viewer::Viewer;
 use site_ui::{Address, Page};
 use time::OffsetDateTime;
@@ -105,7 +106,7 @@ impl Documents {
 
     /// The page of an address that has nothing, in the site's frame (404).
     pub fn missing(&self, path: &str, language: &'static str, viewer: Option<ViewerPage>) -> Option<Document> {
-        let (page, address) = (&site_ui::pages::NOWHERE, Address::at(path));
+        let (page, address) = (&site_ui::page::NOWHERE, Address::at(path));
         let asked = Asked { page, address, language, named: None, has_css: true, saving: false };
         let mut document = self.draw(&asked, &Answers::default(), viewer)?;
         document.headers.remove(header::ETAG);
@@ -190,7 +191,7 @@ impl Documents {
         [said.as_bytes(), &end].concat().into()
     }
 
-    /// A part of a page (`site_ui::pages::PARTS`), for one reader.
+    /// A part of a page (`site_pages::PARTS`), for one reader.
     pub fn part(&self, asked: &Asked, answers: &Answers, viewer: Option<ViewerPage>) -> Option<(StatusCode, Bytes)> {
         let year = OffsetDateTime::now_utc().year();
         let viewer = viewer.map(|page| page.viewer).unwrap_or_default();
@@ -810,8 +811,8 @@ impl std::fmt::Display for Escaped<'_> {
 mod tests {
     use super::*;
     use crate::bridge::for_tests;
-    use site_ui::find;
-    use site_ui::pages::Answer;
+    use site_pages::find;
+    use site_ui::page::Answer;
 
     fn asked(path: &str, language: &'static str) -> Asked {
         let (page, address, named) = find(path, None).unwrap();

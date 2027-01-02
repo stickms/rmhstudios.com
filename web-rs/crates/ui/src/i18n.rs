@@ -30,7 +30,7 @@ const LOCALIZED: [&str; 7] = ["/", "/games", "/library", "/privacy", "/terms", "
 
 pub fn is_localized(path: &str) -> bool {
     #[cfg(feature = "ssr")]
-    if crate::pages::games::is_localized(path) {
+    if crate::titles::is_localized(path) {
         return true;
     }
     LOCALIZED.contains(&path)

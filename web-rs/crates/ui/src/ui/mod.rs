@@ -17,7 +17,9 @@ pub mod home_updates;
 pub mod keys;
 pub mod markdown;
 #[cfg(feature = "ssr")]
-pub(crate) mod post;
+mod plan;
+#[cfg(feature = "ssr")]
+pub mod post;
 #[cfg(feature = "ssr")]
 mod tabs;
 #[cfg(feature = "ssr")]
@@ -32,6 +34,8 @@ pub use button::{Size, Variant};
 pub use composer_row::ComposerRow;
 #[cfg(feature = "ssr")]
 pub use empty::EmptyState;
+#[cfg(feature = "ssr")]
+pub use plan::plan;
 #[cfg(feature = "ssr")]
 pub use post::{Badges, Post, PostCard, User};
 #[cfg(feature = "ssr")]

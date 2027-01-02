@@ -66,7 +66,7 @@ impl Json {
 
     /// The fields of an object as JavaScript keeps them: keys that are array indexes first and in order, and the last of
     /// two equal keys at the first one's place.
-    pub(crate) fn object(all: Vec<(String, Json)>) -> Json {
+    pub fn object(all: Vec<(String, Json)>) -> Json {
         let mut fields: Vec<(String, Json)> = Vec::with_capacity(all.len());
         let mut places = std::collections::HashMap::with_capacity(all.len());
         for (key, value) in all {

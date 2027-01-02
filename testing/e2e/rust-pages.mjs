@@ -11,7 +11,7 @@
 //   … --part 1/3                                   # a third of the pages, to run three at once
 //   CHROMIUM_PATH=… FIREFOX_PATH=…                  # a specific browser
 //
-// The pages come from web-rs/crates/ui/src/pages/mod.rs, so a page is covered as soon as it is in PAGES. One with a part
+// The pages come from web-rs/crates/pages/registry/src/lib.rs, so a page is covered as soon as it is in PAGES. One with a part
 // that varies (`/news/:slug`) is opened through a link to it on its parent (`PARENT`), and passed over with a note if there is none.
 //
 // For each page at 1280 px in Night and at 390 px in Day:
@@ -27,9 +27,10 @@
 //
 // Exits 1 if anything failed, after running everything.
 // ─────────────────────────────────────────────────────────────────────────────
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import playwright from 'playwright';
+import { areaFiles } from '../../scripts/web-rs/crates.mjs';
 import { darken } from './darken.mjs';
 
 const { values: args } = parseArgs({
@@ -64,20 +65,21 @@ const THEMES = JSON.parse(
 /** Pages open at a time in one browser. */
 const LANES = 4;
 
-const [source] = readFileSync(new URL('../../web-rs/crates/ui/src/pages/mod.rs', import.meta.url), 'utf8').split(
+const [source] = readFileSync(new URL('../../web-rs/crates/pages/registry/src/lib.rs', import.meta.url), 'utf8').split(
   'pub static PARTS',
 );
 // An admin's pages are drawn for an admin alone, which nobody here is: `admin-desk.mjs` opens them.
 const all = [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
   .filter(([, page]) => !page.includes('..admin::ADMIN'))
   .map(([, page]) => /path: "([^"]+)"/.exec(page)[1]);
+const files = areaFiles('pages');
 /** Pages still behind WEB_RS_UNFINISHED=1, or for a member not drawn yet: React may answer these. */
 const UNFINISHED = new Set(
   [...source.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
     .filter(([, page]) => {
       const [, module] = /: (\w+)::/.exec(page) ?? [];
-      const file = new URL(`../../web-rs/crates/ui/src/pages/${module}.rs`, import.meta.url);
-      const text = module && existsSync(file) ? readFileSync(file, 'utf8') : '';
+      const file = files.find(({ name }) => name === `${module}.rs`);
+      const text = file ? readFileSync(new URL(`../../${file.path}`, import.meta.url), 'utf8') : '';
       return (
         /if !unfinished\(\)/.test(text) ||
         (args.member && /A member's page is React's/.test(text)) ||

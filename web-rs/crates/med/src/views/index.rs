@@ -49,8 +49,8 @@ pub fn member_asks(address: &Address) -> Vec<String> {
 }
 
 #[cfg(feature = "ssr")]
-pub fn head(_: &Address, _: &Cache) -> Option<site_ui::pages::Head> {
-    Some(site_ui::pages::Head {
+pub fn head(_: &Address, _: &Cache) -> Option<site_ui::page::Head> {
+    Some(site_ui::page::Head {
         title: "Med school admissions by day | RMH Med Schools".into(),
         description: "Invites and decisions reported by day at US MD and DO schools, with class MCAT and GPA, \
                       secondaries and interview questions. Reported events, not applicants."

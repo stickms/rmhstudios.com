@@ -21,12 +21,12 @@ use crate::viewer::use_user;
 
 const AUTHOR: &str = "hit-slop flex min-w-0 items-center gap-1.5 hover:underline";
 
-pub(crate) fn path_of(user: &User) -> String {
+pub fn path_of(user: &User) -> String {
     let name = user.handle.as_deref().filter(|h| !h.is_empty()).unwrap_or(&user.id);
     ["/u/", name].concat()
 }
 
-pub(crate) fn name_of(user: &User) -> Option<&str> {
+pub fn name_of(user: &User) -> Option<&str> {
     user.name.as_deref().filter(|name| !name.is_empty())
 }
 
@@ -47,11 +47,11 @@ fn linked(to: &str, class: &'static str, hover: bool, inner: AnyView) -> AnyView
 }
 
 /// A paint's gradient, or else its colour.
-pub(crate) fn fill(paint: Option<&Paint>) -> Option<&str> {
+pub fn fill(paint: Option<&Paint>) -> Option<&str> {
     paint.and_then(|p| p.gradient.as_deref().or(p.color.as_deref()))
 }
 
-pub(crate) fn face(user: &User) -> AnyView {
+pub fn face(user: &User) -> AnyView {
     let t = use_t("feed");
     let cosmetics = user.cosmetics.clone().unwrap_or_default();
     let picture = match user.image.as_deref().filter(|src| !src.is_empty()) {
@@ -88,7 +88,7 @@ pub(crate) fn face(user: &User) -> AnyView {
 }
 
 /// An icon that says something, with the words for it.
-pub(crate) fn mark(which: Icon, words: &'static str) -> AnyView {
+pub fn mark(which: Icon, words: &'static str) -> AnyView {
     view! {
         {icon(which, "size-3.5 shrink-0")}
         <span class="sr-only">{words}</span>
@@ -97,7 +97,7 @@ pub(crate) fn mark(which: Icon, words: &'static str) -> AnyView {
 }
 
 /// `AutomatedBadge`.
-pub(crate) fn automated() -> AnyView {
+pub fn automated() -> AnyView {
     let t = use_t("f-devplatform");
     view! {
         <span role="presentation" class="inline-flex">
@@ -117,7 +117,7 @@ pub(crate) fn automated() -> AnyView {
 }
 
 /// The author's name, marks and handle.
-pub(crate) fn byline(user: &User, full: bool) -> AnyView {
+pub fn byline(user: &User, full: bool) -> AnyView {
     let t = use_t("feed");
     let name = emoji(name_of(user).unwrap_or_else(|| t.s("unknown-user", "Unknown")));
     let colour = full.then(|| user.cosmetics.as_ref().and_then(|c| c.name_color.as_ref())).flatten();
@@ -145,7 +145,7 @@ pub(crate) fn byline(user: &User, full: bool) -> AnyView {
 }
 
 /// `BadgeMark`: its drawing when the catalogue has one, its emoji otherwise.
-pub(crate) fn badge(badge: &Badge) -> Option<AnyView> {
+pub fn badge(badge: &Badge) -> Option<AnyView> {
     let title = use_t("feed").s("equipped-badge", "Equipped badge");
     let badges = use_context::<Arc<Badges>>();
     if let Some(art) = badge.art.as_ref().and_then(|id| badges.as_ref()?.0.get(id)) {
@@ -218,7 +218,7 @@ fn unknown() -> AnyView {
 /// `FeedMedia`: the GIF, then up to four pictures. `hero` names the first for the view transition.
 /// With `row`, the home row's: nothing links out of the GIF, and a picture holds a still block until it is in. The
 /// value says whether the first one is above the fold.
-pub(crate) fn media(post: &Post, pictures: &[String], hero: Option<&str>, row: Option<bool>) -> AnyView {
+pub fn media(post: &Post, pictures: &[String], hero: Option<&str>, row: Option<bool>) -> AnyView {
     let t = use_t("feed");
     const FRAME: &str = "rounded-site overflow-hidden feed-media__frame feed-media__gif";
     let gif = post.gif_url.as_deref().and_then(|url| {
@@ -363,7 +363,7 @@ fn warned(post: &Post, key: &str, inner: AnyView) -> AnyView {
 
 /// `PollDisplay`: the options of an open one are a member's to press (`browser/post_extras.rs`), and disabled for a
 /// reader who is not signed in.
-pub(crate) fn poll(poll: &Poll, now: Moment) -> AnyView {
+pub fn poll(poll: &Poll, now: Moment) -> AnyView {
     if poll.ranked {
         return polls::ranked(poll, now);
     }
@@ -465,7 +465,7 @@ pub(crate) fn poll(poll: &Poll, now: Moment) -> AnyView {
 }
 
 /// What the link preview holds until the browser has asked for it.
-pub(crate) fn preview_place(url: &str) -> AnyView {
+pub fn preview_place(url: &str) -> AnyView {
     let line = |wrap: &'static str, row: &'static str, size: &'static str| {
         view! {
             <div data-slot="skeleton-text" aria-hidden="true" class=wrap>
@@ -535,7 +535,7 @@ fn locked(price: u64) -> AnyView {
     .into_any()
 }
 
-pub(crate) fn chips(reactions: &[Reaction]) -> Option<impl IntoView + use<>> {
+pub fn chips(reactions: &[Reaction]) -> Option<impl IntoView + use<>> {
     (!reactions.is_empty()).then(|| {
         let chips = reactions.iter().map(|r| {
             let look = if r.reacted_by_me {
@@ -561,7 +561,7 @@ pub(crate) fn chips(reactions: &[Reaction]) -> Option<impl IntoView + use<>> {
 }
 
 /// `FeedAction`: an icon named by `label`, with its count.
-pub(crate) fn action(
+pub fn action(
     act: &'static str,
     which: Icon,
     label: &'static str,
@@ -609,7 +609,7 @@ pub(crate) fn action(
 }
 
 /// `RMHarkActions`. `quiet` is the viewer's "hide counts while browsing".
-pub(crate) fn actions(post: &Post, quiet: bool) -> AnyView {
+pub fn actions(post: &Post, quiet: bool) -> AnyView {
     let t = use_t("feed");
     let shown = |count: Option<u64>| count.filter(|_| !quiet);
     let views = shown(post.view_count).unwrap_or(0);
@@ -743,7 +743,7 @@ fn body(post: &Post, actual: &str, now: Moment, focal: bool) -> AnyView {
 }
 
 /// What takes the lock's place once a post has been paid for. Nothing where it is still locked.
-pub(crate) fn unlocked(post: &Post, now: Moment, focal: bool) -> Option<AnyView> {
+pub fn unlocked(post: &Post, now: Moment, focal: bool) -> Option<AnyView> {
     (!post.locked).then(|| body(post, &post.id, now, focal))
 }
 

@@ -11,9 +11,11 @@ import { FONT_CATALOGUE } from '@/lib/appearance/fonts';
 import { LOCALE_LABELS, LOCALES } from '@/lib/i18n/config';
 import { DEFAULT_THEME_TOKENS, lintThemeContrast, themeCssVars, type ThemeTokens } from '@/lib/themes/tokens';
 import { cn } from '@/lib/utils';
+import { areaFile, areaFiles } from '@/scripts/web-rs/crates.mjs';
 
 const UI = join(import.meta.dirname, '../../../web-rs/crates/ui/src');
 const read = (file: string) => readFileSync(join(UI, file), 'utf8');
+const page = (path: string) => readFileSync(join(import.meta.dirname, '../../..', path), 'utf8');
 
 /** The text of a `concat!`'s string literals, in order. */
 const literals = (code: string) => [...code.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).join('');
@@ -42,10 +44,13 @@ describe('web-rs controls', () => {
   });
 
   it('marks each button as one, which is what the kit draws (docs/design/kit.md)', () => {
-    const bare = readdirSync(UI, { recursive: true, encoding: 'utf8' })
+    const controls = readdirSync(UI, { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.rs'))
-      .flatMap((file) =>
-        [...read(file).matchAll(/<(?:button|a)\b[^<]*?class=(?:crate::ui::)?Variant::[^<]*/g)]
+      .map((file) => ({ file, code: read(file) }));
+    const pages = areaFiles('pages').map(({ path }) => ({ file: path, code: page(path) }));
+    const bare = [...controls, ...pages]
+      .flatMap(({ file, code }) =>
+        [...code.matchAll(/<(?:button|a)\b[^<]*?class=(?:crate::ui::)?Variant::[^<]*/g)]
           .filter(([tag]) => !/data-slot[=:]/.test(tag))
           .map(([tag]) => `${file}: ${tag.slice(0, 80)}`),
       );
@@ -65,7 +70,7 @@ describe('web-rs controls', () => {
   });
 
   it('offers the fonts the site has', () => {
-    const source = read('pages/settings_appearance.rs');
+    const source = page(areaFile('pages', 'settings_appearance.rs'));
     const faces = (name: string) => {
       const list = new RegExp(`const ${name}[^=]*= \\[([\\s\\S]*?)\\];`).exec(source)![1];
       return [...list.matchAll(/\("([^"]+)", "([^"]+)"\)/g)].map((m) => [m[1], m[2]]);

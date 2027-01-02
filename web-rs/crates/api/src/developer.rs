@@ -152,7 +152,7 @@ struct Responder {
     rate: Vec<(&'static str, String)>,
 }
 
-pub(crate) const CORS: [(&str, &str); 5] = [
+pub const CORS: [(&str, &str); 5] = [
     ("access-control-allow-origin", "*"),
     ("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS"),
     ("access-control-allow-headers", "Authorization, Content-Type, X-API-Key, Idempotency-Key"),
@@ -293,7 +293,7 @@ where
     endpoint(method, path, move |ctx: Ctx, (): ()| guarded(ctx, options, run.clone())).reads_itself()
 }
 
-pub(crate) async fn guarded<F>(
+pub async fn guarded<F>(
     mut ctx: Ctx,
     options: Options,
     run: Arc<impl Fn(Dev) -> F + Send + Sync + 'static>,
@@ -618,7 +618,7 @@ fn compact_day(at: At) -> String {
 }
 
 /// `new URL(request.url).pathname` of a path that `paths::find` took.
-pub(crate) fn pathname(path: &str) -> String {
+pub fn pathname(path: &str) -> String {
     let mut out = String::with_capacity(path.len());
     for byte in path.bytes() {
         if byte <= 0x20 || byte >= 0x7f || b"\"#<>?`{}^".contains(&byte) {
@@ -831,7 +831,7 @@ fn schedule_bounds(at: &str) -> Option<&'static str> {
 
 /// The address a key may be used from and the address a limit counts (`lib/api/ip-allowlist.ts`). Read as strictly
 /// as there: the cost of a mistake is a key that is open to the world.
-pub(crate) mod address {
+pub mod address {
     use super::{Ipv4Addr, Ipv6Addr};
 
     #[derive(Clone, Copy, PartialEq, Eq)]

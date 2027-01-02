@@ -59,7 +59,7 @@ Safety, by construction:
 `web-rs/crates/server/src/document.rs` writes the same head, with the same cookie, script and flag: a page that loads
 the script, asked for without the current `rmh-css` cookie, gets each sheet inline and its deferred link. The sheets are
 read from the build once, when `rmh-web` starts, and one that is missing stops the start. A page's own sheet
-(`crates/ui/sheets/`) is always in the document and has no part in this.
+(`crates/pages/sheets/`) is always in the document and has no part in this.
 
 Where the whole page is drawn before its head is sent, the inline copy is cut to that page (`critical.rs`): a rule goes
 when every one of its selectors names a class that the markup lacks. Classes that the prepaint and globe scripts add are

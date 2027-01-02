@@ -27,7 +27,7 @@ leaderboard, patches) read the whole game, not just the stack.
 ## In Rust
 
 `/deadlock/stack`, `/heroes`, `/heroes/$heroId`, `/items`, `/builds`, `/leaderboard`, `/patches` and `/match/$matchId`
-are drawn by the Rust server (`web-rs/crates/ui/src/pages/deadlock/`, presses in `browser/deadlock.rs`), from the same
+are drawn by the Rust server (`web-rs/crates/pages/play/src/deadlock/`, presses in `browser/deadlock.rs`), from the same
 endpoints and with the React pages' classes, so `deadlock.css` styles both. A change to one of these pages or to the
 frame goes into both. The other pages, an admin's `/stack`, and a game-build list with no language named for a reader
 whose language has builds of its own are React's. A match page whose read fails is React's too, which says why. Numbers

@@ -1,5 +1,5 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -12,7 +12,7 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 
 /** Each crate's folder, by package name, with the folders it depends on (not for its tests alone). */
 const manifests = new Map(
-  globSync('web-rs/crates/*/Cargo.toml', { cwd: ROOT }).map((path) => {
+  globSync('web-rs/crates/{*,pages/*,endpoints/*}/Cargo.toml', { cwd: ROOT }).map((path) => {
     const text = read(path);
     const folder = join(ROOT, dirname(path));
     const sections = text.split(/^(?=\[)/m).filter((part) => /^\[(?:target\..*\.)?(?:build-)?dependencies/.test(part));
@@ -23,6 +23,7 @@ const manifests = new Map(
   }),
 );
 
+/** The folders in `web-rs/crates` that the packages need. `pages` and `endpoints` hold a crate for each area, copied as one. */
 function closure(packages: string[]): string[] {
   const seen = new Set<string>();
   const visit = (folder: string) => {
@@ -31,7 +32,7 @@ function closure(packages: string[]): string[] {
     for (const { folder: own, needs } of manifests.values()) if (own === folder) needs.forEach(visit);
   };
   for (const name of packages) visit(manifests.get(name)!.folder);
-  return [...seen].map((folder) => relative(CRATES, folder)).sort();
+  return [...new Set([...seen].map((folder) => relative(CRATES, folder).split(sep)[0]!))].sort();
 }
 
 /** A stage's instructions, those of the stages of this Dockerfile it starts from in front. */

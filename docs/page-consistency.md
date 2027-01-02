@@ -14,7 +14,7 @@ what it owes the reader. It does not say what a page must look like: an edit to 
 new look is a redesign that starts from references (SR1) and is put to the owner in its pull request.
 
 The recipe is for a page that React draws. Most main pages are drawn by Rust: if the address is in `PAGES`
-(`web-rs/crates/ui/src/pages/mod.rs`), what a reader sees is there, and the React version answers only
+(`web-rs/crates/pages/registry/src/lib.rs`), what a reader sees is there, and the React version answers only
 [what the Rust page leaves to it](web-rs.md#what-react-still-draws). [Move a page](web-rs.md#move-a-page) says how a new
 one is made. The checklist in section 3 holds for both.
 

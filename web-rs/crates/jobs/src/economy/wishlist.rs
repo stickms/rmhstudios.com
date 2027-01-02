@@ -2,8 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use site_api::endpoints::daily_featured;
 use site_api::fail::Fail;
+use site_api::featured::featured as daily_featured;
 use site_api::js::Json;
 use site_api::notify::{self, Notice, Param, Preview, Type};
 

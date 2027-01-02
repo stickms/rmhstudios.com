@@ -158,7 +158,7 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     if (id === '/arcade') out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     // The pages of an invite to a world, outside the frame and on the site's sheet (`SITE_SHEET_ROUTES`).
     if (id === '/join' || id === '/join_/$code') out[id] = [...new Set(css)];
-    // The daily hub is a full-screen page of the app tier (web-rs/crates/ui/src/pages/daily_connections.rs).
+    // The daily hub is a full-screen page of the app tier (web-rs/crates/pages/play/src/daily_connections.rs).
     if (id === '/daily/') out[id] = [...new Set([asset('app-tier', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };

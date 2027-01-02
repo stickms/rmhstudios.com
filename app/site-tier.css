@@ -38,6 +38,7 @@
 @source not "../web-rs/crates/api";
 @source not "../web-rs/crates/assets";
 @source not "../web-rs/crates/cs-client";
+@source not "../web-rs/crates/endpoints";
 @source not "../web-rs/crates/jobs";
 @source not "../web-rs/crates/live";
 @source not "../web-rs/crates/live-hub";

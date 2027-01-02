@@ -6,7 +6,7 @@
 security headers and JSON-LD need neither. These stand in the way of dropping the two packages:
 
 - **Which stylesheets a page has** is read from TanStack Start's route manifest (`stylesheets()`), keyed by the files
-  under `app/routes/`. With the routes gone there is no manifest. Each page in `web-rs/crates/ui/src/pages/` has to name
+  under `app/routes/`. With the routes gone there is no manifest. Each page in `web-rs/crates/pages` has to name
   its sheets itself, and Vite to build those CSS entries. This is the largest piece, and it is work for the moment the
   routes go: until then React's order is the truth both editions must share.
 - **Markup drawn by React components** with `renderToStaticMarkup`: `TitleArt`, the hubs' scenes, things and wordmarks,

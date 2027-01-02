@@ -429,7 +429,7 @@ fn is_read(method: &Method) -> bool {
 
 /// A write that carries the session cookie and that a browser sent from a page of another origin
 /// (`lib/api/cross-site.ts`).
-pub(crate) fn is_cross_site(app: &App, method: &Method, headers: &HeaderMap, cookie: &str) -> bool {
+pub fn is_cross_site(app: &App, method: &Method, headers: &HeaderMap, cookie: &str) -> bool {
     if is_read(method) || !session::may_be_known(cookie) {
         return false;
     }
@@ -449,10 +449,10 @@ pub(crate) fn is_cross_site(app: &App, method: &Method, headers: &HeaderMap, coo
 }
 
 /// How long a body may take to come. Without an end, a few slow senders would hold a connection each for good.
-pub(crate) const BODY_PATIENCE: Duration = Duration::from_secs(60);
+pub const BODY_PATIENCE: Duration = Duration::from_secs(60);
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum Unread {
+pub enum Unread {
     TooLong,
     TooSlow,
     /// It broke off.
@@ -460,7 +460,7 @@ pub(crate) enum Unread {
 }
 
 /// Reads a body up to `most` bytes.
-pub(crate) async fn read_body<B>(body: B, most: usize, patience: Duration) -> Result<Bytes, Unread>
+pub async fn read_body<B>(body: B, most: usize, patience: Duration) -> Result<Bytes, Unread>
 where
     B: Body<Data = Bytes> + Send,
 {
@@ -489,7 +489,7 @@ fn declared_length(headers: &HeaderMap) -> f64 {
 
 /// Hyper may close the connection while the client is still writing an ignored or refused body.
 /// Discard a small remainder without buffering it. Never wait indefinitely for a slow upload.
-pub(crate) async fn discard<B: Body<Data = Bytes> + Unpin>(body: &mut B) {
+pub async fn discard<B: Body<Data = Bytes> + Unpin>(body: &mut B) {
     const LIMIT: usize = 2 * MOST_BODY;
     if body.is_end_stream() || body.size_hint().lower() > LIMIT as u64 {
         return;
@@ -755,7 +755,7 @@ where
 }
 
 /// `new TextDecoder().decode(body)`.
-pub(crate) fn decode(body: &[u8]) -> String {
+pub fn decode(body: &[u8]) -> String {
     String::from_utf8_lossy(body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(body)).into_owned()
 }
 

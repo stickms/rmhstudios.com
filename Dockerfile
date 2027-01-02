@@ -323,7 +323,7 @@ COPY --link --exclude=public --exclude=go-services \
      --exclude=web-rs/crates/server --exclude=web-rs/crates/client --exclude=web-rs/crates/live --exclude=web-rs/crates/tf2-hud --exclude=web-rs/crates/tf2-loadout --exclude=web-rs/crates/tf2-stage \
      --exclude=web-rs/crates/source-bots --exclude=web-rs/crates/source-client --exclude=web-rs/crates/source-cs --exclude=web-rs/crates/source-formats \
      --exclude=web-rs/crates/source-play --exclude=web-rs/crates/source-render --exclude=web-rs/crates/source-server --exclude=web-rs/crates/source-sim --exclude=web-rs/crates/source-sp \
-     --exclude=web-rs/crates/api --exclude=web-rs/crates/live-hub --exclude=web-rs/crates/cards --exclude=web-rs/crates/jobs --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
+     --exclude=web-rs/crates/api --exclude=web-rs/crates/endpoints --exclude=web-rs/crates/pages --exclude=web-rs/crates/live-hub --exclude=web-rs/crates/cards --exclude=web-rs/crates/jobs --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs \
      --exclude=web-rs/games/*/data --exclude=web-rs/games/*/tests . .
 
 # Responsive image variants + their regenerated manifest, from the cached stage
@@ -691,7 +691,7 @@ WORKDIR /src
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
 COPY web-rs/.cargo ./web-rs/.cargo
 # Exclude server/UI/API crates that no game depends on (they keep their cargo-chef stubs) so edits to them never invalidate game builds.
-COPY --exclude=api --exclude=ui --exclude=server --exclude=med --exclude=jobs \
+COPY --exclude=api --exclude=endpoints --exclude=pages --exclude=ui --exclude=server --exclude=med --exclude=jobs \
     --exclude=crossing --exclude=tube --exclude=client --exclude=live-hub \
      --exclude=rmhbox-server --exclude=svc --exclude=cards \
     --exclude=status --exclude=assets web-rs/crates ./web-rs/crates
@@ -734,8 +734,10 @@ COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/.cargo ./.cargo
 COPY web-rs/crates/api ./crates/api
 COPY web-rs/crates/cards ./crates/cards
+COPY web-rs/crates/endpoints ./crates/endpoints
 COPY web-rs/crates/live ./crates/live
 COPY web-rs/crates/med ./crates/med
+COPY web-rs/crates/pages ./crates/pages
 COPY web-rs/crates/server ./crates/server
 COPY web-rs/crates/ui ./crates/ui
 COPY --from=rust-planner /src/components /src/components

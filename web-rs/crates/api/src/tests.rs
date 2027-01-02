@@ -200,36 +200,13 @@ async fn an_answer_says_who_may_keep_it() {
 }
 
 #[test]
-fn every_endpoint_is_declared_as_it_may_be() {
-    switched(endpoints::all(), "").unwrap();
+fn a_mistake_in_what_an_endpoint_says_is_found() {
     let get = || endpoint(Method::GET, "/api/viewer", async |_, ()| Ok(Json(1)));
     let public = Cached::public(1);
     assert!(get().cached(public).mistake().is_some(), "one member's answer for all");
     assert!(get().for_whom(Who::Anybody).feature(entitle::AD_FREE).cached(public).mistake().is_some());
     assert!(get().for_whom(Who::Unasked).cached(public).mistake().is_none());
     assert!(endpoint(Method::GET, "/api/no-such", async |_, ()| Ok(Json(1))).mistake().is_some());
-}
-
-#[test]
-fn one_endpoint_can_be_turned_off() {
-    let names = |off: &str| {
-        let mut names: Vec<_> = switched(endpoints::all(), off)
-            .unwrap()
-            .into_keys()
-            .filter(|(path, _)| *path == "/api/settings/alt-text")
-            .map(|(_, method)| method.to_string())
-            .collect();
-        names.sort();
-        names
-    };
-    assert_eq!(names(""), ["GET", "POST"]);
-    assert_eq!(names("/api/viewer, POST /api/settings/alt-text"), ["GET"]);
-    assert!(names("/api/settings/alt-text,").is_empty());
-    assert_eq!(names(" post  /api/settings/alt-text "), ["GET"]);
-    assert!(names("GET /api/settings/alt-text,/api/settings/alt-text").is_empty());
-    for wrong in ["/api/settings/alt-txt", "DELETE /api/settings/alt-text", "all"] {
-        assert!(switched(endpoints::all(), wrong).is_err(), "{wrong}");
-    }
 }
 
 #[test]

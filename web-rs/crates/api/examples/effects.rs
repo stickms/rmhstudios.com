@@ -258,7 +258,7 @@ async fn main() {
     let mut built: Value = serde_json::from_slice(&built.expect("pnpm web-rs:bridge")).expect("json");
     let build: Build = serde_json::from_value(built["api"].take()).expect("the build's part for the API");
     let security = Security { enforced: String::new(), report_only: String::new(), reporting_endpoints: String::new() };
-    let api = Api::open(build, &security).expect("the API opens");
+    let api = Api::open(build, &security, Vec::new()).expect("the API opens");
     api.start();
     // For Redis to be there, as it is in a server that has been up.
     tokio::time::sleep(Duration::from_millis(200)).await;

@@ -1,6 +1,6 @@
 /**
  * RMH Capital's checked-in id lists, which the sitemap reads: the addresses under `/rmh-capital/businesses/`, `/deals/`,
- * `/insights/` and `/careers/apply/` that `web-rs/crates/ui/src/pages/brand_capital/` draws.
+ * `/insights/` and `/careers/apply/` that `web-rs/crates/pages/company/src/brand_capital/` draws.
  */
 
 export const BUSINESS_IDS = [

@@ -1,11 +1,11 @@
 /**
  * The address of every page `rmh-web` draws from `PAGES`, read from the Rust source: those written out in
- * `crates/ui/src/pages/mod.rs`, those it names as `<module>::<NAME>`, and the pages of `crates/med`.
+ * `crates/pages/registry/src/lib.rs`, those it names as `<module>::<NAME>`, and the pages of `crates/med`.
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { PAGE_LIST, areaFiles } from './crates.mjs';
 
-const PAGES = 'web-rs/crates/ui/src/pages';
 const MED = 'web-rs/crates/med/src/pages.rs';
 
 /** The text of `name: &[Page] = &[ … ];`. */
@@ -26,12 +26,12 @@ function pathOf(source, name) {
 /** Throws on a page whose address cannot be read, so that none is left out in silence. */
 export function rustPages(root = '.') {
   const read = (path) => readFileSync(join(root, path), 'utf8');
-  const source = list(read(`${PAGES}/mod.rs`), 'PAGES');
+  const source = list(read(PAGE_LIST), 'PAGES');
   const written = [...source.matchAll(/^ {8}path: "([^"]+)"/gm)].map((m) => m[1]);
-  const files = readdirSync(join(root, PAGES), { recursive: true }).filter((file) => file.endsWith('.rs'));
+  const files = areaFiles('pages', root);
   const named = [...source.matchAll(/^ {4}([a-z_]+)::([A-Z_\d]+),$/gm)].map(([, module, name]) => {
-    const own = files.filter((file) => file === `${module}.rs` || file.startsWith(`${module}/`));
-    const path = own.map((file) => pathOf(read(`${PAGES}/${file}`), name)).find(Boolean);
+    const own = files.filter(({ name: file }) => file === `${module}.rs` || file.startsWith(`${module}/`));
+    const path = own.map((file) => pathOf(read(file.path), name)).find(Boolean);
     if (!path) throw new Error(`no address found for the page ${module}::${name}`);
     return path;
   });

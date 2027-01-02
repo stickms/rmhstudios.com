@@ -37,7 +37,7 @@ const pages = globSync('app/routes/_site/**/*.tsx', { cwd: ROOT })
   });
 
 const drawn = new Set(
-  [...read('web-rs/crates/ui/src/pages/mod.rs').matchAll(/^\s+path: "([^"]+)"/gm)].map(([, path]) => plain(path!)),
+  [...read('web-rs/crates/pages/registry/src/lib.rs').matchAll(/^\s+path: "([^"]+)"/gm)].map(([, path]) => plain(path!)),
 );
 const old = new Set(
   Object.entries(STILL_OLD).flatMap(([first, rest]) =>

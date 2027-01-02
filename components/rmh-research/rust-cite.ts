@@ -1,5 +1,5 @@
 /**
- * Citations on the Research pages Rust draws (web-rs/crates/ui/src/pages/research/cite.rs). The server draws the panel
+ * Citations on the Research pages Rust draws (web-rs/crates/pages/company/src/research/cite.rs). The server draws the panel
  * and carries the papers as the API gave them; this formats them with the same modules as React's panels
  * (lib/rmh-research/cite.ts), so nothing of the formatting is written twice. Built as a widget of the island build.
  * Listeners are on the document, so a panel drawn again (a later pass of a search, a page move) needs no new start.

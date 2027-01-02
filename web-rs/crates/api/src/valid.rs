@@ -4,7 +4,7 @@
 use std::ops::RangeInclusive;
 
 use crate::endpoint::{Invalid, Query};
-use crate::js::{self, Json};
+use crate::js::{self, At, Json};
 
 /// The schema says no.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,6 +120,17 @@ impl Query {
     }
 }
 
+/// `z.string().datetime()`: a day that there is, a time with its seconds, and `Z`.
+pub fn is_datetime(text: &str) -> bool {
+    let Some((day, time)) = text.strip_suffix('Z').and_then(|text| text.split_once('T')) else { return false };
+    let (clock, fraction) = time.split_once('.').map_or((time, None), |(clock, rest)| (clock, Some(rest)));
+    clock.len() == 8
+        && !clock.starts_with("24")
+        && fraction.is_none_or(|rest| !rest.is_empty())
+        && At::parse(text).is_some()
+        && At::parse(day).is_some_and(|at| at.to_string().starts_with(day))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,5 +155,26 @@ mod tests {
         assert_eq!((emoji.must("e", text(1..=1)), emoji.must("e", trimmed(2..=9))), (Ok("👍"), Err(No)));
         assert_eq!(fields.must("l", array(1..=1, one_of(&["x"]))), Ok(vec!["x"]));
         assert!(fields.only(&["a"]).is_err() && object(&json("[]")).is_err() && object(&Json::Null).is_err());
+    }
+
+    #[test]
+    fn a_day_there_is_not_is_no_date() {
+        for good in ["2024-02-29T00:00:00Z", "2026-12-31T23:59:59.123456789Z"] {
+            assert!(is_datetime(good), "{good}");
+        }
+        for bad in [
+            "2026-02-29T00:00:00Z",
+            "2026-04-31T00:00:00Z",
+            "2026-01-01T24:00:00Z",
+            "2026-01-01T00:00Z",
+            "2026-01-01T00:00:00.Z",
+            "2026-01-01T00:00:00+00:00",
+            "2026-01-01T00:00:00+00:00Z",
+            "2026-01-01 00:00:00Z",
+            "2026-01-01T00:00:00z",
+            "2026-01-01",
+        ] {
+            assert!(!is_datetime(bad), "{bad}");
+        }
     }
 }

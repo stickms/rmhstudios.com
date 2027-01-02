@@ -1,5 +1,5 @@
 /**
- * RMH Deeplink for the Rust server (`web-rs/crates/ui/src/pages/brand_deeplink/`): every page drawn once, at build time,
+ * RMH Deeplink for the Rust server (`web-rs/crates/pages/company/src/brand_deeplink/`): every page drawn once, at build time,
  * by the React components themselves, so the markup, the equations (native MathML), the computed figures and the words
  * have one source. Each `t()` call is left as a mark in the markup with its key, English and values; the server puts the
  * reader's language in its place. Arabic writes some numbers with its own digits, so a page that differs for it is kept

@@ -1,8 +1,11 @@
-# The site in Rust (docs/web-rs.md). `ui` is the pages (Leptos), `server` the web server in front of the Node app, and
-# `client` the part of `ui` that runs in the browser. `jobs` is the queue's worker in Rust (docs/rust-jobs.md). `crossing` is a service of its own (docs/hosted-worlds.md). `client` is built for wasm32 on its own (`pnpm web-rs:client`):
-# in one build with the server, Cargo would turn on both halves of `ui` at once. `games/` has a crate for each game, and
-# `games/kit` what they share (docs/rust-games.md); nothing else depends on them. `crates/source-*` are the Source-engine
-# games' engine (docs/rust-source.md); `source-server` is its dedicated match server.
+# The site in Rust (docs/web-rs.md, "The crates of pages and endpoints"). `ui` is what every page is drawn with (Leptos)
+# and `pages/*` are the pages, a crate for each part of the site. `api` is what every endpoint stands on, and
+# `endpoints/*` are the endpoints, likewise. `server` is the web server in front of the Node app, and `client` the part
+# of `ui` that runs in the browser. `jobs` is the queue's worker in Rust (docs/rust-jobs.md). `crossing` is a service of
+# its own (docs/hosted-worlds.md). `client` is built for wasm32 on its own (`pnpm web-rs:client`): in one build with the
+# server, Cargo would turn on both halves of `ui` at once. `games/` has a crate for each game, and `games/kit` what they
+# share (docs/rust-games.md); nothing else depends on them. `crates/source-*` are the Source-engine games' engine
+# (docs/rust-source.md); `source-server` is its dedicated match server.
 [workspace]
 resolver = "3"
 members = [
@@ -25,6 +28,7 @@ members = [
     "crates/tf2-stage",
     "crates/tf2-ui",
     "crates/ui",
+    "crates/pages/*",
     "crates/med",
     "crates/server",
     "crates/client",
@@ -34,6 +38,7 @@ members = [
     "games/gl/proof",
     "crates/tube",
     "crates/api",
+    "crates/endpoints/*",
     "crates/jobs",
     "crates/cs-client",
     "crates/source-server",
@@ -47,13 +52,16 @@ members = [
     "crates/status",
     "crates/assets",
 ]
+exclude = ["crates/pages/sheets"] # the pages' stylesheets, beside their crates
 default-members = [
     "crates/live",
     "crates/api",
+    "crates/endpoints/*",
     "crates/jobs",
     "crates/live-hub",
     "crates/cards",
     "crates/ui",
+    "crates/pages/*",
     "crates/med",
     "crates/server",
     "crates/crossing",

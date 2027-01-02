@@ -8,7 +8,7 @@ use site_api::endpoint::Endpoint;
 use site_api::{Api, Build, Security};
 use site_ui::dates::DayWords;
 use site_ui::i18n::{Catalog, Locale, URL_LOCALES};
-use site_ui::pages::Answer;
+use site_ui::page::Answer;
 
 use crate::critical::{Names, Sheet};
 
@@ -80,10 +80,10 @@ pub struct Bridge {
     catalogs: HashMap<String, Catalog>,
     days: HashMap<String, DayWords>,
     #[serde(default)]
-    games: Option<site_ui::pages::games::Catalogue>,
-    store: Option<site_ui::pages::games_store::Shelves>,
+    games: Option<site_ui::titles::Catalogue>,
+    store: Option<site_pages::games_store::Shelves>,
     #[serde(default)]
-    tools: Option<site_ui::pages::tools::Catalogue>,
+    tools: Option<site_pages::tools::Catalogue>,
     /// What pages take from the React app's modules, by name.
     #[serde(default)]
     data: HashMap<String, serde_json::Value>,
@@ -162,7 +162,7 @@ impl Bridge {
     pub fn load(path: &Path) -> Result<&'static Bridge, String> {
         let text = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut bridge: Bridge = serde_json::from_slice(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        for page in site_ui::pages::PAGES {
+        for page in site_pages::PAGES {
             if !bridge.css.contains_key(page.route) {
                 return Err(format!("{} names no stylesheets for {}", path.display(), page.route));
             }
@@ -179,7 +179,7 @@ impl Bridge {
             .collect();
         if std::env::var("INLINE_CRITICAL_CSS").as_deref() != Ok("0") {
             let public = path.parent().unwrap_or(path).join("../public");
-            for sheet in site_ui::pages::PAGES
+            for sheet in site_pages::PAGES
                 .iter()
                 .flat_map(|p| &bridge.css[p.route])
                 .chain(&bridge.scripted_sheets)
@@ -200,20 +200,20 @@ impl Bridge {
                 bridge.named.read(&script);
             }
         }
-        bridge.sheets = site_ui::pages::PAGES
+        bridge.sheets = site_pages::PAGES
             .iter()
             .filter_map(|page| page.sheet)
             .chain([site_ui::ground::SHEET])
             .map(|css| (css, shortened(css)))
             .collect();
         if let Some(games) = bridge.games.take() {
-            site_ui::pages::games::provide(games);
+            site_ui::titles::provide(games);
         }
         if let Some(store) = bridge.store.take() {
-            site_ui::pages::games_store::provide(store);
+            site_pages::games_store::provide(store);
         }
         if let Some(tools) = bridge.tools.take() {
-            site_ui::pages::tools::provide(tools);
+            site_pages::tools::provide(tools);
         }
         // One for the life of the process: pages borrow their translations from it.
         site_ui::shell::cookie::ADS.store(bridge.ads, std::sync::atomic::Ordering::Relaxed);
@@ -231,7 +231,7 @@ impl Bridge {
             report_only: self.csp.report_only.clone(),
             reporting_endpoints: self.csp.reporting_endpoints.clone(),
         };
-        Api::open_with(Build { prepaint: self.prepaint.config.clone(), ..build }, &security, more)
+        Api::open(Build { prepaint: self.prepaint.config.clone(), ..build }, &security, site_endpoints::all_and(more))
     }
 
     pub fn sheet(&self, css: &'static str) -> &str {
@@ -275,7 +275,7 @@ impl Bridge {
 
 #[cfg(test)]
 pub fn for_tests() -> &'static Bridge {
-    let css = site_ui::pages::PAGES.iter().map(|p| (p.route.to_owned(), vec!["/assets/site.css".to_owned()])).collect();
+    let css = site_pages::PAGES.iter().map(|p| (p.route.to_owned(), vec!["/assets/site.css".to_owned()])).collect();
     let spanish = HashMap::from([
         ("seo".to_owned(), HashMap::from([("privacy-title".to_owned(), "Privacidad | RMH Studios".to_owned())])),
         ("pages".to_owned(), HashMap::from([("privacy-title".to_owned(), "Privacidad".to_owned())])),

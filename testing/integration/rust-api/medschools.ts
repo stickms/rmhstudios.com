@@ -1,4 +1,4 @@
-/** Med Schools: the public reads, and what a member keeps of their own (web-rs/crates/api/src/endpoints/med*.rs). */
+/** Med Schools: the public reads, and what a member keeps of their own (web-rs/crates/endpoints/member/src/med*.rs). */
 import type { Domain, World } from './cases';
 import { insert } from './insert';
 import { readCases, seedReads } from './medschools-reads';

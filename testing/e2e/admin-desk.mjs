@@ -33,7 +33,7 @@ const ALL = files
       .replace(/(^|\/)index$/, '')
       .replace(/\$\w+/g, 'x')}`.replace(/\/$/, ''),
   );
-const RUST = [...readFileSync('web-rs/crates/ui/src/pages/mod.rs', 'utf8').matchAll(/path: "(\/admin[^"]*)"/g)]
+const RUST = [...readFileSync('web-rs/crates/pages/registry/src/lib.rs', 'utf8').matchAll(/path: "(\/admin[^"]*)"/g)]
   .map((m) => m[1])
   .filter((path) => !path.includes(':') && (!only || path === only));
 

@@ -1,5 +1,5 @@
 /**
- * Doctrine is answered by the Rust server too (web-rs/crates/api/src/endpoints/doctrine), which has a copy of the puzzle
+ * Doctrine is answered by the Rust server too (web-rs/crates/endpoints/play/src/doctrine), which has a copy of the puzzle
  * generator, the XP table and the ranks. These hold the copies to what is here; the Rust tests read the same file.
  * `UPDATE_DOCTRINE_PUZZLES=1` writes it anew.
  */
@@ -10,7 +10,7 @@ import { RANKS, XP_ACTIONS } from '../constants';
 import { generatePuzzle, getSeedForDate, stripSolution } from '../puzzle-engine';
 import type { PuzzleMode } from '../types';
 
-const RUST = join(import.meta.dirname, '../../../../web-rs/crates/api/src/endpoints/doctrine');
+const RUST = join(import.meta.dirname, '../../../../web-rs/crates/endpoints/play/src/doctrine');
 const FILE = join(RUST, 'doctrine-puzzles.json');
 const MODES: PuzzleMode[] = ['alibi', 'spectrum', 'outcast', 'chainlink', 'impostor'];
 

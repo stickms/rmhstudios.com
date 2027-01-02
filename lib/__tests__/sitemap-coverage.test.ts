@@ -108,7 +108,7 @@ for (const file of ROUTE_FILES) {
   BY_PATH.set(path, [...(BY_PATH.get(path) ?? []), file]);
 }
 // The sites only Rust draws have no route file (lib/rust-only/roots.ts): `/x/:id` there is `/x/$id` here.
-const RUST_PAGE = 'web-rs/crates/ui/src/pages/mod.rs';
+const RUST_PAGE = 'web-rs/crates/pages/registry/src/lib.rs';
 for (const page of rustPages().filter(isRustOnly)) BY_PATH.set(page.replaceAll(':', '$'), [RUST_PAGE]);
 
 const STATIC_LOCS = new Set(STATIC_ROUTES.map((r) => r.loc));

@@ -77,8 +77,8 @@ pub fn member_asks(address: &Address) -> Vec<String> {
 }
 
 #[cfg(feature = "ssr")]
-pub fn head(_: &Address, _: &Cache) -> Option<site_ui::pages::Head> {
-    Some(site_ui::pages::Head {
+pub fn head(_: &Address, _: &Cache) -> Option<site_ui::page::Head> {
+    Some(site_ui::page::Head {
         title: "Live reported events | RMH Med Schools".into(),
         description: "The latest interview invites, secondaries and decisions reported across US medical schools, \
                       as they arrive, with no names. Reported events, not applicants."

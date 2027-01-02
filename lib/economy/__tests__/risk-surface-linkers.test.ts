@@ -90,8 +90,8 @@ describe('risk-surface linkers', () => {
       expect(read(file), file).toMatch(/\bfetchExclusionNotice\(\)/);
     }
     // Only Rust draws /predictions: it reads the limits before the hub, and returns the notice.
-    const page = /pub\(super\) fn page\([\s\S]*?\n\}/.exec(
-      readFileSync('web-rs/crates/ui/src/pages/predictions.rs', 'utf8'),
+    const page = /pub fn page\([\s\S]*?\n\}/.exec(
+      readFileSync('web-rs/crates/pages/play/src/predictions.rs', 'utf8'),
     )?.[0];
     expect(page).toMatch(/if viewer\.risk_hidden \|\| [^{]*exclusion::until\([^{]*\{[\s\S]{0,120}return excluded\(/);
   });

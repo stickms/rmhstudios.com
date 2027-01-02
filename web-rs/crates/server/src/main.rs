@@ -40,7 +40,7 @@ use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
 use hyper_util::server::graceful::GracefulShutdown;
 use site_ui::i18n::URL_LOCALES;
-use site_ui::pages::{Answers, Kept};
+use site_ui::page::{Answers, Kept};
 use site_ui::{Address, Page};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -125,7 +125,7 @@ impl Site {
         }
         if let Some(name) = request.uri().path().strip_prefix(client::BASE) {
             if name == "pages.json" {
-                return Some(json(site_ui::pages::moves().into()));
+                return Some(json(site_pages::moves().into()));
             }
             if let Some(table) = name.strip_suffix(".json").and_then(|name| self.documents.table(name)) {
                 return Some(json(table));
@@ -148,13 +148,13 @@ impl Site {
         if let Some(address) = Address::matched(site_ui::REFUSAL, request.uri().path(), request.uri().query()) {
             return Some(self.refusal(&address, &visitor));
         }
-        if let Some((page, address)) = site_ui::pages::find_part(request.uri().path(), request.uri().query()) {
+        if let Some((page, address)) = site_pages::find_part(request.uri().path(), request.uri().query()) {
             return Some(self.part(request, page, address, &visitor).await);
         }
         if visitor.session && !self.members && !is_rust_only(path) {
             return None;
         }
-        if let Some((status, to)) = site_ui::pages::redirect(request.uri().path(), request.uri().query()) {
+        if let Some((status, to)) = site_pages::redirect(request.uri().path(), request.uri().query()) {
             let mut response = text(StatusCode::from_u16(status).ok()?, "");
             response.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to).ok()?);
             return Some(response);
@@ -165,7 +165,7 @@ impl Site {
         let med = site_med::pages::find(request.uri().path(), request.uri().query());
         let (page, address, named) = match med {
             Some((page, address)) => (page, address, None),
-            None => site_ui::find(request.uri().path(), request.uri().query())?,
+            None => site_pages::find(request.uri().path(), request.uri().query())?,
         };
         if page.visitors_only && visitor.session {
             return None;
