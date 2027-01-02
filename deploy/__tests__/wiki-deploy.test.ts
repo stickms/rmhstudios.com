@@ -13,7 +13,6 @@ const root = resolve(import.meta.dirname, '../..');
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8');
 
 const compose = read('docker-compose.yml');
-const deployScript = read('deploy.sh');
 const vhost = read('deploy/apache/wiki.rmhstudios.com.conf');
 const mainVhost = read('deploy/apache/rmhstudios.conf');
 const dockerfile = read('deploy/mediawiki/Dockerfile');
@@ -107,17 +106,15 @@ describe('mediawiki compose service', () => {
 
 describe('deploy.sh', () => {
   // The wiki's functions, in the best-effort tail that runs beside the bake (before step 4b).
-  const start = deployScript.indexOf('# ── The best-effort tail');
-  const step = deployScript.slice(start, deployScript.indexOf('# ── Step 4b', start));
+  const step = read('deploy/stages/best-effort.sh');
   // The work after the release is recorded as a success.
-  const after = deployScript.slice(deployScript.indexOf('post_validated_work() {'));
+  const after = read('deploy/stages/after-validated.sh');
 
   it('starts the wiki beside the bake, and rebuilds it only after the release is validated, before pruning', () => {
-    expect(step.length).toBeGreaterThan(0);
-    expect(start).toBeLessThan(deployScript.indexOf('# ── Step 4b'));
     expect(after.indexOf('deploy_wiki build')).toBeGreaterThan(0);
     expect(after.indexOf('deploy_wiki build')).toBeLessThan(after.indexOf('prune_prefetch_tags consumed'));
-    expect(deployScript.indexOf('\npost_validated_work ||')).toBeGreaterThan(deployScript.indexOf('\nrelease_event success'));
+    const main = read('deploy.sh');
+    expect(main.indexOf('\npost_validated_work ||')).toBeGreaterThan(main.indexOf('\nrecord_success\n'));
   });
 
   it('builds it with a fresh base image only when it must, then starts it, in production only', () => {

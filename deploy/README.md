@@ -17,6 +17,7 @@ Terraform DNS config.
 | Path                             | Purpose                                                              |
 | -------------------------------- | ------------------------------------------------------------------- |
 | `apache/`                        | vhosts (`rmhstudios.conf` — the front door + security headers/CSP) + the active-web-port include the hotswap flips |
+| `stages/`                        | the stages `deploy.sh` runs, one file each, and why each works the way it does: [`stages/README.md`](./stages/README.md) |
 | `hotswap-web.sh`                 | blue/green web swap: start new container on the spare port (7005 ⇄ 7015), health-gate, flip Apache, smoke-test + bake, auto-rollback on sustained failure, then remove the old one |
 | `prefetch-images.sh`             | pulls a release's images by digest before its deploy (CI's `prefetch` request for a merge or an approved pull request, or a deploy waiting for the lock) and tags them `prefetch-*`; never touches containers, and removes only pull requests' own prefetch tags (*Pre-merge prefetch*) |
 | `migrate-policy.sh`              | when `deploy.sh` may skip the migration check (no migration changed since the last successful release) |

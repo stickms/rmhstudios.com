@@ -100,7 +100,7 @@ describe('production deploy orchestration', () => {
       expect(before(docker, 'builder prune')).toBe(false);
       expect(docker).toContain('rmi rmhstudios-prod-app:ghi');
       expect(docker).not.toContain('rmi rmhstudios-prod-app:def');
-      expect(result.stdout).toContain('Disk healthy (the routine cleanup runs after the release, step 6).');
+      expect(result.stdout).toContain('Disk healthy (the routine cleanup runs after the release).');
     }, 25_000);
     it('runs before the pull, ahead of the hard ladder, when the disk is short', () => {
       const { result, docker } = fixture({ DEPLOY_PULL_RESERVE_GB: '6', DEPLOY_HEADROOM_GB: '2' }, { fakeDisk: true });

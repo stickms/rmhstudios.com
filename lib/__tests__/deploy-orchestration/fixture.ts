@@ -3,7 +3,7 @@
  * file, which alone set the end of its test shard; as several files the shards run its parts side by side. Every
  * fixture is a private directory with its own lock and queue files, so the parts share no state.
  */
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -49,6 +49,7 @@ export function prepare(extra: Record<string, string> = {}, options: FixtureOpti
   mkdirSync(join(dir, 'deploy'));
   mkdirSync(join(dir, 'bin'));
   copyFileSync(resolve('deploy.sh'), join(dir, 'deploy.sh'));
+  cpSync(resolve('deploy/stages'), join(dir, 'deploy/stages'), { recursive: true });
   copyFileSync(resolve('deploy/release-state.mjs'), join(dir, 'deploy/release-state.mjs'));
   mkdirSync(join(dir, 'deploy/apache'));
   writeFileSync(join(dir, 'deploy/apache/rmhstudios.conf'), 'ServerName release\n');
@@ -196,8 +197,12 @@ case "$1" in
   reset)
     target="$3"; [ "$target" != origin/main ] || target="${shaC}"
     printf '%s' "$target" > "$MOCK_ROOT/head"
+    # MOCK_RESET_RUN: what else the checkout changes, once (a shell command run in the repository).
+    if [ -n "\${MOCK_RESET_RUN:-}" ] && [ ! -f "$MOCK_ROOT/reset-ran" ]; then
+      touch "$MOCK_ROOT/reset-ran"; ( cd "$MOCK_ROOT" && eval "$MOCK_RESET_RUN" )
+    fi
     if [ "\${MOCK_SELF_UPDATE:-0}" = 1 ] && [ ! -f "$MOCK_ROOT/updated" ]; then
-      touch "$MOCK_ROOT/updated"; printf '\\n# script update\\n' >> "$MOCK_ROOT/deploy.sh"
+      touch "$MOCK_ROOT/updated"; printf '\\n# script update\\n' >> "$MOCK_ROOT/\${MOCK_SELF_UPDATE_FILE:-deploy.sh}"
     fi ;;
   log) echo fixture ;;
 esac
@@ -228,6 +233,9 @@ case "$*" in
   # The pool-sizing step: MOCK_DB_BUDGET is what scripts/db-connection-budget.mjs printed (empty = nothing).
   *db-connection-budget*) [ -z "\${MOCK_DB_BUDGET:-}" ] || echo "$MOCK_DB_BUDGET"; exit 0 ;;
   # The live web container: MOCK_LIVE_WEB is its "<running> <Created>" (empty = there is none).
+  # The containers' memory limits: one container, with its cgroup files in $MOCK_ROOT/cgroup.
+  'ps -q --filter label=com.docker.compose.project='*) echo fixture-web; exit 0 ;;
+  *'{{.HostConfig.Memory}}'*) echo '/rmhstudios-prod-web-blue fixture-web 2415919104'; exit 0 ;;
   *'{{.State.Running}} {{.Created}}'*) [ -z "\${MOCK_LIVE_WEB:-}" ] || echo "$MOCK_LIVE_WEB"; exit 0 ;;
   # Its environment: MOCK_LIVE_ENV, by default the fixture's DATABASE_URL.
   *'{{range .Config.Env}}'*) printf '%s\\n' "\${MOCK_LIVE_ENV-DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh}"; exit 0 ;;
@@ -403,8 +411,19 @@ case "$*" in *--output=size*) printf 'Size\\n100G\\n' ;; *) printf 'Avail\\n%sG\
   recordRelease(stateDir, 'release-previous', shaA, 'migrate');
   promoteRelease(stateDir, 'release-previous', '');
   recordRelease(stateDir, 'release-previous', shaA, 'success');
+  const cgroup = join(dir, 'cgroup/system.slice/docker-fixture-web.scope');
+  mkdirSync(cgroup, { recursive: true });
+  writeFileSync(join(cgroup, 'memory.current'), '1048576000\n');
+  writeFileSync(join(cgroup, 'memory.peak'), '2097152000\n');
+  writeFileSync(join(cgroup, 'memory.stat'), 'anon 943718400\nfile 104857600\n');
+  writeFileSync(
+    join(dir, 'meminfo'),
+    'MemTotal: 8192000 kB\nMemAvailable: 2048000 kB\nSwapTotal: 4096000 kB\nSwapFree: 3072000 kB\n',
+  );
   const env = {
     ...process.env,
+    DEPLOY_CGROUP_ROOT: posix(join(dir, 'cgroup')),
+    DEPLOY_MEMINFO: posix(join(dir, 'meminfo')),
     REPO_DIR: posix(dir),
     MOCK_ROOT: posix(dir),
     DEPLOY_STATE_DIR: posix(stateDir),

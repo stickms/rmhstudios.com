@@ -100,15 +100,30 @@ describe('production deploy orchestration', () => {
         }
       }, 25_000);
 
+      // The deploy it waited for moved the checkout: what this process loaded at its start is no longer the release's
+      // code, although its own fetch changes nothing.
+      it('restarts when the deploy code changed while it waited', () => {
+        const lock = holdLock(`${waitForQueue}\necho '# newer' >> "$MOCK_ROOT/deploy/stages/health.sh"`);
+        try {
+          const { result, stateDir } = fixture({}, { realFlock: true, beforeRun: lock.beforeRun });
+          expect(result.status, result.stdout + result.stderr).toBe(0);
+          expect(result.stdout).toContain('The deploy code changed (deploy.sh or deploy/stages)');
+          expect(phasesOf(stateDir, 'release-candidate')).toContain('success');
+        } finally {
+          lock.release();
+        }
+      }, 25_000);
+
       // deploy.sh changes in the pull and re-execs itself. The lock must stay held through the exec: a request blocked
       // on it (started once this deploy held the lock) gets it only after this deploy has swapped and exited.
-      it('keeps the lock through a self-restart', async () => {
+      // The same when the release brings another stage file and deploy.sh itself is unchanged.
+      it.each(['deploy.sh', 'deploy/stages/health.sh'])('keeps the lock through a self-restart (%s)', async (file) => {
         const { dir, result, stateDir } = fixture(
-          { MOCK_SELF_UPDATE: '1', MOCK_LOCK_WAITER: '1' },
+          { MOCK_SELF_UPDATE: '1', MOCK_SELF_UPDATE_FILE: file, MOCK_LOCK_WAITER: '1' },
           { realFlock: true },
         );
         expect(result.status, result.stdout + result.stderr).toBe(0);
-        expect(result.stdout).toContain('deploy.sh was updated during pull — restarting with the new version.');
+        expect(result.stdout).toContain('The deploy code changed (deploy.sh or deploy/stages)');
         expect(result.stdout).toContain('keeping the deploy lock this process already holds');
         expect(result.stdout).not.toContain('Deploy already in progress');
         expect(existsSync(join(dir, 'queue'))).toBe(false);
@@ -121,6 +136,24 @@ describe('production deploy orchestration', () => {
       }, 25_000);
     },
   );
+
+  // A rollback to a release from before deploy/stages existed: its checkout has one script and no stage files.
+  const olderCheckout =
+    "rm -r deploy/stages; printf '#!/bin/bash\\necho the older script ran: $1 $2\\n' > old.sh; mv old.sh deploy.sh";
+  it('hands over to the older script when the release has no deploy/stages', () => {
+    const { result } = fixture({ MOCK_RESET_RUN: olderCheckout });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toContain(`the older script ran: production ${shaB}`);
+  });
+  // The post-deploy guard's rollback can inherit DEPLOY_SELF_RESTARTED, so it never hands over: every stage was loaded
+  // before the checkout moved, and the deploy finishes without the files.
+  it('finishes with the code it loaded when it may not restart', () => {
+    const { result, stateDir } = fixture({ MOCK_RESET_RUN: olderCheckout, DEPLOY_SELF_RESTARTED: '1' });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).not.toContain('the older script ran');
+    expect(readState(stateDir, 'live')?.sha).toBe(shaB);
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('success');
+  }, 25_000);
 
   it('fences a queued alarm rollback after a newer release takes over', () => {
     const { result, docker, stateDir } = fixture({

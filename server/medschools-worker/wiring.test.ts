@@ -69,8 +69,8 @@ describe('medschools-worker wiring', () => {
     expect(block).toContain("command: ['node', 'dist-server/server/medschools-worker/index.cjs']");
   });
 
-  it('deploy.sh watches it for a crash-loop', () => {
-    const line = read('deploy.sh')
+  it('the deploy watches it for a crash-loop', () => {
+    const line = read('deploy/stages/health.sh')
       .split('\n')
       .find((l) => l.startsWith('WORKER_SERVICES='));
     expect(line).toContain('medschools-worker');

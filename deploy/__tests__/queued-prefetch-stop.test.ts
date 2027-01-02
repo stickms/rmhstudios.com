@@ -5,15 +5,15 @@ import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 /**
- * stop_queued_prefetch in deploy.sh stops the image prefetch a queued release started, when that release will not
+ * stop_queued_prefetch in deploy/stages/lock.sh stops the image prefetch a queued release started, when that release will not
  * deploy after all. The prefetch usually finishes long before: bash reaps it during the lock wait, and its PID can
  * belong to another process by then. The function must signal only a prefetch that is still this shell's running job.
- * It is cut out of the real deploy.sh and run with pkill and kill replaced by loggers.
+ * It is cut out of the real file and run with pkill and kill replaced by loggers.
  */
 const fn = (() => {
-  const src = readFileSync(resolve('deploy.sh'), 'utf8');
+  const src = readFileSync(resolve('deploy/stages/lock.sh'), 'utf8');
   const m = src.match(/^stop_queued_prefetch\(\) \{\n[\s\S]*?\n\}\n/m);
-  if (!m) throw new Error('stop_queued_prefetch not found in deploy.sh');
+  if (!m) throw new Error('stop_queued_prefetch not found in deploy/stages/lock.sh');
   return m[0];
 })();
 

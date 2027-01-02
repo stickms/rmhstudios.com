@@ -5,10 +5,10 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 // deploy.sh's curl_retry talks to Discord and GitHub. Run the real function with a fake curl and a no-op sleep.
-const deploy = readFileSync(resolve(import.meta.dirname, '../../deploy.sh'), 'utf8');
+const deploy = readFileSync(resolve(import.meta.dirname, '../stages/notify.sh'), 'utf8');
 const from = deploy.indexOf('curl_retry() {');
 const to = deploy.indexOf('# Usage: get_commit_info', from);
-if (from < 0 || to < 0) throw new Error('curl_retry not found in deploy.sh');
+if (from < 0 || to < 0) throw new Error('curl_retry not found in deploy/stages/notify.sh');
 const curlRetry = deploy.slice(from, to);
 const dirs: string[] = [];
 afterEach(() => {
