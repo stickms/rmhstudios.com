@@ -24,6 +24,7 @@ import { WEEKLY_DECAY_RATE } from './constants';
 import { generatePuzzle, getDifficulty, getSeedForDate } from './puzzle-engine';
 import { isSahurActive } from './temporal';
 import type { PuzzleMode } from './types';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 export const DOCTRINE_PUZZLES_QUEUE = 'doctrine.daily-puzzles';
 export const DOCTRINE_SAHUR_QUEUE = 'doctrine.sahur-activation';
@@ -71,10 +72,6 @@ interface PuzzleDb {
     findUnique(args: unknown): Promise<unknown>;
     create(args: unknown): Promise<unknown>;
   };
-}
-
-function isUniqueViolation(e: unknown): boolean {
-  return (e as { code?: string } | null)?.code === 'P2002';
 }
 
 /** Create tomorrow's puzzles that do not exist yet. Returns the modes created. */

@@ -8,6 +8,8 @@
  * where a CDN fronts R2.
  */
 
+import { asciiSlug } from '@/lib/core/slug';
+
 /** A library document's file format. */
 export type LibraryFormat = 'pdf' | 'epub';
 
@@ -48,11 +50,7 @@ export function isSafeLibraryId(id: string): boolean {
 
 /** Lowercase, hyphenated slug from a title; "book" when nothing usable remains. */
 export function slugifyTitle(title: string): string {
-  const s = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return s || 'book';
+  return asciiSlug(title) || 'book';
 }
 
 /**

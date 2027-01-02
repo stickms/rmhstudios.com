@@ -36,6 +36,7 @@ import type { CoinTxnType } from '@/lib/db/schema/tables';
 import { assertPlayAllowedOn } from './play-limits-core';
 import { assertNoRecoveryHoldOn } from './recovery-hold-core';
 import { assertSpendAllowedOn } from './spend-budget-core';
+import { isUniqueViolation } from '../db/query/errors';
 
 /** Any database client: the base client or an interactive-transaction client. */
 export type DbHandle = Db.Tx | Db.Database;
@@ -140,11 +141,6 @@ export interface LedgerResult {
   replayed: boolean;
   /** Ledger row id (the original row's id on a replay). */
   transactionId: string | null;
-}
-
-/** Postgres unique-violation surfaced by the database. */
-function isUniqueViolation(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { code?: string }).code === 'P2002';
 }
 
 function assertAmount(amount: number): void {

@@ -24,6 +24,7 @@ import { ReconnectionHandler } from './reconnection';
 import { cleanupRateLimits } from './rate-limit';
 import { forgetPasswordSocket } from './room-password';
 import { disconnectDb } from './db-client';
+import { asyncMiddleware } from '../shared/middleware';
 import { logger } from './logger';
 import { protocolGuard, protocolLogger } from '../shared/protocol';
 import { boundedFlush } from './shutdown';
@@ -86,7 +87,7 @@ instrumentHub(io, 'rmhtube');
 // silently no-op'ing mid-match (server/shared/protocol.ts, E2). Lenient: a client that
 // sends no version still gets in.
 io.use(protocolGuard(protocolLogger(logger)));
-io.use(authMiddleware);
+io.use(asyncMiddleware(authMiddleware, logger));
 
 // ─── Service layer bootstrap ─────────────────────────────────────
 
@@ -154,7 +155,7 @@ function shutdown(signal: string): void {
 
   io.close(() => {
     logger.info({ event: 'sockets_closed' });
-  });
+  }).catch((err: unknown) => logger.error({ event: 'sockets_close_error', error: String(err) }));
 
   syncEngine.stopHeartbeat();
   // Heat (party-handler) and chat (chat-handler) each own a batch writer; flush
@@ -171,14 +172,15 @@ function shutdown(signal: string): void {
 
   httpServer.close(() => {
     logger.info({ event: 'http_server_closed' });
-    Promise.allSettled([
+    void Promise.allSettled([
       partyStopped,
       chatFlushed,
       statsFlushed,
       boundedFlush(chatHandler.flushPersistence(), FLUSH_BOUND_MS),
-    ]).then(() => disconnectDb()).finally(() => {
-      process.exit(0);
-    });
+    ])
+      .then(() => disconnectDb())
+      .catch((err: unknown) => logger.error({ event: 'shutdown_cleanup_error', error: String(err) }))
+      .finally(() => process.exit(0));
   });
 
   setTimeout(() => {

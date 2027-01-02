@@ -14,6 +14,7 @@ import type { HeroAggregate } from './stats';
 import type { DeadlockAssets, HeroAsset, ItemAsset, MatchDetails, MatchLine, RankAsset } from './types';
 import { getPlayerSummaries, steamApiKey } from '@/lib/steam/web-api.server';
 import { orFallback } from '@/lib/errors/settle';
+import { finiteOr as num, finiteOrNull as numOrNull } from '@/lib/core/number';
 
 const API = process.env.DEADLOCK_API_BASE_URL?.trim() || 'https://api.deadlock-api.com';
 /** Identifies the client without saying who runs it. */
@@ -45,8 +46,6 @@ export async function getJson<T>(path: string, timeoutMs = 20_000): Promise<T> {
 }
 
 type Row = Record<string, unknown>;
-const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
-const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? (v.filter((r) => r && typeof r === 'object') as Row[]) : []);
 const ids = (accountIds: readonly number[]) => accountIds.map((id) => `account_ids=${id}`).join('&');

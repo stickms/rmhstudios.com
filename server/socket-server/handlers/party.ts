@@ -45,6 +45,7 @@ import { partyGames, mintPartyTicket, PARTY_ROOM_GRACE_MS, type PartyMember } fr
 import { PARTY_C2S, PARTY_S2C } from '../../../lib/party/events';
 import { setPartyLookup } from './matchmaking';
 import { randomBytes } from 'node:crypto';
+import { joinRoom, leaveRoom } from '../../shared/rooms';
 
 const MAX_PARTY_SIZE = 8;
 
@@ -207,7 +208,7 @@ function leaveParty(io: Server, userId: string, disbandSocket?: Socket): void {
   party.members.delete(userId);
   if (member) {
     const s = disbandSocket ?? io.sockets.sockets.get(member.socketId);
-    s?.leave(roomName(partyId));
+    leaveRoom(s, roomName(partyId));
   }
   for (const listener of memberRemovedListeners) {
     try {
@@ -290,7 +291,7 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
     };
     parties.set(id, party);
     userToParty.set(userId, id);
-    socket.join(roomName(id));
+    joinRoom(socket, roomName(id));
     emitState(io, party);
     logger.info({
       event: 'party_created',
@@ -449,7 +450,7 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
       socketId: socket.id,
     });
     userToParty.set(userId, partyId);
-    socket.join(roomName(partyId));
+    joinRoom(socket, roomName(partyId));
     emitState(io, party);
   });
 
@@ -480,7 +481,7 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
     party.kicked.add(targetId);
     party.invites.delete(targetId);
     for (const s of socketsForUser(io, targetId)) {
-      s.leave(roomName(party.id));
+      leaveRoom(s, roomName(party.id));
       s.emit(PARTY_S2C.DISBANDED, {
         reason: 'kicked',
       });

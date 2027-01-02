@@ -12,6 +12,7 @@
 
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { shuffleInPlace } from '../../core/rng';
 import { TriviaQuestionSchema, type TriviaQuestion } from './schemas';
 import { FF_QUESTION_DISTRIBUTION } from '../constants';
 import { logger } from '../../../server/rmhbox/logger';
@@ -61,18 +62,6 @@ export function resetQuestionCache(): void {
 }
 
 // ─── Question Selection ──────────────────────────────────────────
-
-/**
- * Fisher-Yates shuffle (in-place).
- */
-// eslint-disable-next-line local/no-core-primitive-redefinition -- shuffles IN PLACE (caller ignores the return value)
-function shuffle<T>(arr: T[]): T[] {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
 
 /** A question tagged with its original pool index for deduplication. */
 export type IndexedQuestion = TriviaQuestion & {
@@ -148,9 +137,9 @@ export function selectQuestionsForGame(
 
   // Group by difficulty
   const byDifficulty: Record<Difficulty, IndexedQuestion[]> = {
-    easy: shuffle(available.filter((q) => q.difficulty === 'easy')),
-    medium: shuffle(available.filter((q) => q.difficulty === 'medium')),
-    hard: shuffle(available.filter((q) => q.difficulty === 'hard')),
+    easy: shuffleInPlace(available.filter((q) => q.difficulty === 'easy')),
+    medium: shuffleInPlace(available.filter((q) => q.difficulty === 'medium')),
+    hard: shuffleInPlace(available.filter((q) => q.difficulty === 'hard')),
   };
 
   const selected: IndexedQuestion[] = [];
@@ -171,12 +160,12 @@ export function selectQuestionsForGame(
   // Last resort: the session has used up the pool — reuse played questions
   if (selected.length < target) {
     const chosen = new Set(selected.map((q) => q.poolIndex));
-    const reusable = shuffle(tagged.filter((q) => !chosen.has(q.poolIndex)));
+    const reusable = shuffleInPlace(tagged.filter((q) => !chosen.has(q.poolIndex)));
     selected.push(...reusable.slice(0, target - selected.length));
   }
 
   // Shuffle all selected questions
-  shuffle(selected);
+  shuffleInPlace(selected);
 
   // Reorder to avoid consecutive same-category (best effort)
   return deconflictCategories(selected);

@@ -8,14 +8,11 @@ import { grantAchievement, progressAchievement } from '@/lib/achievements/engine
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import type { CoopRunJob } from './job';
 import type { VerifiedCoopRun } from './verify-coop';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 export type PersistOutcome =
   | { saved: true; matchId: string }
   | { saved: false; reason: 'duplicate' | 'no_players' };
-
-function isUniqueViolation(e: unknown): boolean {
-  return typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2002';
-}
 
 export async function persistVerifiedCoopRun(job: CoopRunJob, run: VerifiedCoopRun): Promise<PersistOutcome> {
   const names = new Map([...job.roster, ...job.joins].map((p) => [p.userId, p.userName]));

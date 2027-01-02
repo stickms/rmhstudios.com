@@ -35,6 +35,7 @@ import {
 import type { PartyDTO, PartyPerson } from '@/lib/rmhtube/parties.contract';
 import type { scheduleBody, updatePartyBody } from '@/lib/rmhtube/parties-schema';
 import type { z } from 'zod';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 /** Why a request was refused; the route maps each to a status and the page to a translated line. */
 export type PartyRefusal =
@@ -139,8 +140,6 @@ async function goingSet(viewerId: string | null, roomIds: string[]): Promise<Set
 async function dtoFor(row: PartyRow, viewerId: string | null): Promise<PartyDTO> {
   return toDto(row, viewerId, await goingSet(viewerId, [row.id]));
 }
-
-const isUniqueViolation = (err: unknown): boolean => err instanceof Db.DbError && err.code === 'P2002';
 
 /** Schedule a party: validates the window and the host's limits, then creates the room row. */
 export async function scheduleParty(

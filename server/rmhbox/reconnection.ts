@@ -17,6 +17,7 @@ import { logger } from './logger';
 import { LobbyManager } from './lobby-manager';
 import { StateSyncService } from './state-sync';
 import { S2C } from '../../lib/rmhbox/events';
+import { joinRoom } from '../shared/rooms';
 
 /** Callback to resolve a spectator's target player for competitive-individual games. */
 export type SpectatorTargetResolver = (lobbyId: string, spectatorUserId: string) => string | undefined;
@@ -106,13 +107,13 @@ export class ReconnectionHandler {
     this.lobbyManager.cancelGraceTimer(userId);
 
     // ─── Re-join Socket.io Rooms ─────────────────────────────
-    socket.join(`lobby:${lobby.id}`);
+    joinRoom(socket, `lobby:${lobby.id}`);
     if (player) {
-      socket.join(`lobby:${lobby.id}:players`);
+      joinRoom(socket, `lobby:${lobby.id}:players`);
     } else {
-      socket.join(`lobby:${lobby.id}:spectators`);
+      joinRoom(socket, `lobby:${lobby.id}:spectators`);
     }
-    socket.join(`lobby:${lobby.id}:player:${userId}`);
+    joinRoom(socket, `lobby:${lobby.id}:player:${userId}`);
 
     // ─── Send Full State Snapshot ────────────────────────────
     const clientState = this.stateSync.buildClientState(lobby, userId);

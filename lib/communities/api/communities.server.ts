@@ -5,17 +5,14 @@ import * as C from '@/lib/communities/communities.contract';
 import { db } from '@/lib/db.server';
 import { listCommunities } from '@/lib/communities/directory.server';
 import { createCommunityBody } from '@/lib/communities/communities-schema';
+import { asciiSlug } from '@/lib/core/slug';
 
 /**
  * GET  /api/communities — browse communities (most members first).
  * POST /api/communities — create one (creator becomes ADMIN member).
  */
 function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
+  return asciiSlug(name).slice(0, 40);
 }
 
 export const route = apiRoute('/api/communities', {

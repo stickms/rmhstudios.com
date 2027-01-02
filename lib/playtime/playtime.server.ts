@@ -19,6 +19,7 @@ import type { PlayerView, PlaytimeActivity } from '@/lib/playtime/types';
 import { canViewPlaytime, isPlaytimePrivacy, type PlaytimePrivacy } from '@/lib/playtime/privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 export type { PlayerView, PlaytimeActivity };
 
@@ -28,10 +29,6 @@ const WINDOW_DAYS = 14;
 /** UTC calendar day of `d`, as the `@db.Date` column stores it. */
 function utcDay(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-}
-
-function isUniqueViolation(e: unknown): boolean {
-  return (e as { code?: string } | null)?.code === 'P2002';
 }
 
 /** Credit one heartbeat. `credited` is 0 when the beat was too soon or lost a race. */

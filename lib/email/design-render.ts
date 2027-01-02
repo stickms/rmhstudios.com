@@ -9,7 +9,8 @@
  * chooses among this file's own blocks and the brand's colours.
  */
 import { BRAND, contrast, inkOn } from '@/lib/email/brand';
-import { escapeHtml, linkify, personalise, type RenderedEmail } from '@/lib/email/campaign-render';
+import { escapeHtml } from '@/lib/core/html';
+import { linkify, personalise, type RenderedEmail } from '@/lib/email/campaign-render';
 import type { EmailDesign, EmailDesignBlock } from '@/lib/email/campaign-schema';
 
 export interface DesignRenderInput {

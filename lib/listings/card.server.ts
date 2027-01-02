@@ -40,6 +40,7 @@ import {
 } from '@/lib/cards/market-rules';
 import type { CardMarketData, MarketData, MarketGroup, MyListing } from '@/lib/cards/market-types';
 import { bucketDaily, summarize } from '@/lib/cards/price-history';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 const THIRTY_DAYS_MS = 30 * 86_400_000;
 const BROWSE_LIMIT = 500;
@@ -292,10 +293,6 @@ async function fillOrder(orderId: string, listingId: string): Promise<boolean> {
     if (err instanceof MarketError || isAppError(err)) return false;
     throw err;
   }
-}
-
-function isUniqueViolation(e: unknown): boolean {
-  return (e as { code?: string } | null)?.code === 'P2002';
 }
 
 export async function placeBuyOrder(

@@ -97,6 +97,7 @@ import { isCallPrivacy, DEFAULT_CALL_PRIVACY, type CallPrivacy } from '../../../
 import { isCallAnswerMode, ringsPhone } from '../../../lib/call/answer';
 import { userChipSelect } from '../../../lib/user-display';
 import { PEER_GRACE_MS } from '../../../lib/shared/realtime/types';
+import { joinRoom, leaveRoom } from '../../shared/rooms';
 
 /** cuid is 25 chars, uuidv7 36, `GroupCall.partyId` is VarChar(64). */
 const MAX_ID_LENGTH = 64;
@@ -1399,7 +1400,7 @@ function dropParticipant(io: Server, call: LiveGroupCall, userId: string, reason
   clearGrace(call, userId);
   if (byUser.get(userId) === call.id) byUser.delete(userId);
   releaseBusy(userId, call.id);
-  if (p.socketId) io.sockets.sockets.get(p.socketId)?.leave(callRoom(call.id));
+  if (p.socketId) leaveRoom(io.sockets.sockets.get(p.socketId), callRoom(call.id));
 
   const endReason: GroupCallEndReason =
     reason === 'declined'
@@ -1544,7 +1545,7 @@ export function registerGroupCallHandlers(io: Server, socket: Socket): void {
   // handler: both do it because either can be registered without the other, and
   // joining a room twice is a no-op.
   const self = uid();
-  if (self) void socket.join(userRoom(self));
+  if (self) joinRoom(socket, userRoom(self));
 
   const fail = (code: GroupCallErrorCode, message: string, callId?: string): void => {
     socket.emit(
@@ -1660,7 +1661,7 @@ export function registerGroupCallHandlers(io: Server, socket: Socket): void {
       // null) and this is the reconnect claiming it.
       clearGrace(call, userId);
       const previous = existing.socketId ? io.sockets.sockets.get(existing.socketId) : undefined;
-      previous?.leave(callRoom(call.id));
+      leaveRoom(previous, callRoom(call.id));
       // The old tab is told it is out, or it keeps an open microphone and an
       // in-call bar for a room that no longer routes anything to it. Sent to
       // that one socket: the new tab shares the user room.
@@ -1679,7 +1680,7 @@ export function registerGroupCallHandlers(io: Server, socket: Socket): void {
       // mute it is carrying. Keeping the old leg's flag would show a live mic
       // as muted to everyone.
       existing.muted = false;
-      void socket.join(callRoom(call.id));
+      joinRoom(socket, callRoom(call.id));
       emitJoined(socket, call, userId);
       broadcast(io, call, GCALL_S2C.PEER_JOINED, {
         callId: call.id,
@@ -1800,7 +1801,7 @@ export function registerGroupCallHandlers(io: Server, socket: Socket): void {
     if (userId !== call.hostId) call.othersJoined = true;
     call.peakParticipants = Math.max(call.peakParticipants, joinedCount(call));
 
-    void socket.join(callRoom(call.id));
+    joinRoom(socket, callRoom(call.id));
 
     persistParticipant(call, participant, {
       left: false,
@@ -2344,7 +2345,7 @@ export function registerGroupCallHandlers(io: Server, socket: Socket): void {
     // Closed while membership was read: joining now would leave a room entry
     // that no disconnect will ever clean up.
     if (socket.disconnected) return;
-    void socket.join(originPresenceRoom(origin, originId));
+    joinRoom(socket, originPresenceRoom(origin, originId));
 
     const liveId = byOrigin.get(originKey(origin, originId));
     const live = liveId ? calls.get(liveId) : undefined;
@@ -2426,7 +2427,7 @@ function openRoom(
   if (args.origin !== 'adhoc' && args.originId) {
     byOrigin.set(originKey(args.origin, args.originId), id);
   }
-  void socket.join(callRoom(id));
+  joinRoom(socket, callRoom(id));
 
   persistRoomCreated(call);
   persistParticipant(call, call.participants.get(args.host.id) as LiveParticipant, {

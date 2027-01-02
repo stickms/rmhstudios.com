@@ -22,6 +22,7 @@ import type {
   GrantedDrop,
   TitleCards,
 } from '@/lib/cards/types';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 /**
  * One writer at a time per user's card stacks. Every transaction that changes a
@@ -34,10 +35,6 @@ export async function lockCards(
   userId: string,
 ): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'cards:' + userId}))`;
-}
-
-function isUniqueViolation(e: unknown): boolean {
-  return (e as { code?: string } | null)?.code === 'P2002';
 }
 
 /**

@@ -11,6 +11,7 @@
 import type { Server, Socket } from 'socket.io';
 import { randomInt } from 'node:crypto';
 import { checkRateLimit } from '../rate-limit';
+import { joinRoom } from '../../shared/rooms';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LEN = 6;
@@ -102,7 +103,7 @@ export function registerControllerHandlers(io: Server, socket: Socket): void {
       lastActive: Date.now(),
     });
     hostOf.set(socket.id, code);
-    socket.join(room(code));
+    joinRoom(socket, room(code));
     socket.emit('controller:hosted', {
       code,
     });
@@ -146,7 +147,7 @@ export function registerControllerHandlers(io: Server, socket: Socket): void {
     }
     padOf.set(socket.id, code);
     p.lastActive = Date.now();
-    socket.join(room(code));
+    joinRoom(socket, room(code));
     socket.emit('controller:joined', {
       slot,
     });

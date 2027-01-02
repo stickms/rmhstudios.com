@@ -3,8 +3,11 @@
   "totals": {
     "boundaries/server-value-import": 1,
     "boundaries/shared-imports-feature": 6,
-    "import/no-cycle": 3,
-    "boundaries/lib-imports-components": 23
+    "boundaries/lib-imports-components": 10
+  },
+  "escapes": {
+    "any": 185,
+    "forcedCasts": 475
   },
   "violations": [
     {
@@ -15,11 +18,6 @@
     {
       "file": "components/ui/__tests__/group-conversions.test.tsx",
       "rule": "boundaries/shared-imports-feature",
-      "count": 1
-    },
-    {
-      "file": "features/hearthworks/engine/world/index.ts",
-      "rule": "import/no-cycle",
       "count": 1
     },
     {
@@ -48,11 +46,6 @@
       "count": 1
     },
     {
-      "file": "lib/rmhbox/history-display-registrations.ts",
-      "rule": "boundaries/lib-imports-components",
-      "count": 13
-    },
-    {
       "file": "lib/shared/realtime/connect-race.test.ts",
       "rule": "boundaries/shared-imports-feature",
       "count": 5
@@ -75,16 +68,6 @@
     {
       "file": "lib/tf2-loadout/__tests__/paint-tint.test.ts",
       "rule": "boundaries/lib-imports-components",
-      "count": 1
-    },
-    {
-      "file": "lib/tf2-loadout/particles/operators.ts",
-      "rule": "import/no-cycle",
-      "count": 1
-    },
-    {
-      "file": "lib/tf2-loadout/particles/simulation.ts",
-      "rule": "import/no-cycle",
       "count": 1
     }
   ]

@@ -12,6 +12,7 @@
 import type { Server, Socket } from 'socket.io';
 import { sanitizeLobbyId, sanitizeUserName, generateRoomCode, sanitizeString } from '../utils';
 import { config } from '../config';
+import { joinRoom, leaveRoom } from '../../shared/rooms';
 
 interface VelumPlayer {
   id: string;
@@ -93,7 +94,7 @@ function joinLobbyInternal(io: Server, socket: Socket, lobby: VelumLobby, name: 
   if (!lobby.players.has(socket.id)) {
     lobby.players.set(socket.id, makePlayer(socket.id, name, nextColorIndex(lobby)));
   }
-  socket.join(ROOM(lobby.id));
+  joinRoom(socket, ROOM(lobby.id));
   // Tell the joiner the current snapshot (incl. whether a game is in progress).
   socket.emit('velum:joined', lobbyView(lobby));
   broadcastLobby(io, lobby.id);
@@ -229,7 +230,7 @@ function removeFromLobby(io: Server, socket: Socket, roomId: string): void {
   const lobby = velumLobbies.get(roomId);
   if (!lobby || !lobby.players.has(socket.id)) return;
   lobby.players.delete(socket.id);
-  socket.leave(ROOM(roomId));
+  leaveRoom(socket, ROOM(roomId));
   if (lobby.players.size === 0) {
     velumLobbies.delete(roomId);
     return;

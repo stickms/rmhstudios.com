@@ -179,6 +179,9 @@ export class WikiRaceMinigame extends BaseMinigame {
         } else {
           this.handleStartArticleUnavailable();
         }
+      })
+      .catch((err: unknown) => {
+        logger.error({ event: 'wiki_race:reveal_failed', lobbyId: this.context.lobbyId, round, error: String(err) });
       });
 
     this.cancelPhaseAdvance();

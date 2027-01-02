@@ -59,6 +59,7 @@ import { sanitizeDesign } from '@/lib/email/design';
 import { BRAND } from '@/lib/email/brand';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { userChipSelect } from '@/lib/user-display';
+import { sleep } from '@/lib/core/sleep';
 
 /** The recipient shape: the shared chip fields, the chosen display name and the address. */
 const recipientSelect = {
@@ -629,8 +630,6 @@ async function startCampaign(campaignId: string): Promise<void> {
 }
 
 /* ── Run ──────────────────────────────────────────────────────────────────── */
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 async function claimBatch(campaignId: string): Promise<string[]> {
   const rows = await db.$queryRaw<

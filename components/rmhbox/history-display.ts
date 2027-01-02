@@ -1,7 +1,7 @@
 /**
  * RMHbox — the history display lookup, WITH its registrations loaded.
  *
- * Import `getHistoryDisplay` from here, not from `./history-display-registry`,
+ * Import `getHistoryDisplay` from here, not from `@/lib/rmhbox/history-display-registry`,
  * in anything that needs the registered configs. The registrations are a
  * side-effect import, and a bare `import '…'` at the top of a route file stays
  * in the route DEFINITION — which `routeTree.gen.ts` imports statically, so it
@@ -12,5 +12,5 @@
 
 import './history-display-registrations';
 
-export { getHistoryDisplay } from './history-display-registry';
-export type { GameLog } from './history-display-registry';
+export { getHistoryDisplay } from '@/lib/rmhbox/history-display-registry';
+export type { GameLog } from '@/lib/rmhbox/history-display-registry';

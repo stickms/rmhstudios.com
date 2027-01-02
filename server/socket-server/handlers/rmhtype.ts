@@ -26,6 +26,7 @@ import {
   type ChallengeDb,
   type Settlement,
 } from '../../../lib/rmhtype/challenges-settle.server';
+import { joinRoom, leaveRoom } from '../../shared/rooms';
 
 // ─── Types ──────────────────────────────────────────────────
 
@@ -1179,7 +1180,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
     };
 
     rooms.set(roomId, room);
-    socket.join(`rmhtype:${roomId}`);
+    joinRoom(socket, `rmhtype:${roomId}`);
     socketRoomMap.set(socket.id, roomId);
 
     socket.emit('rmhtype:room:created', {
@@ -1249,7 +1250,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
 
       userSocketMap.set(userId, socket.id);
       socketRoomMap.set(socket.id, roomId);
-      socket.join(`rmhtype:${roomId}`);
+      joinRoom(socket, `rmhtype:${roomId}`);
 
       // They made it back inside the window — cancel the kick and tell the
       // room to stop waiting.
@@ -1290,7 +1291,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
     const player = createPlayer(socket.id, userId, userName, avatarUrl, false);
     room.players.set(userId, player);
 
-    socket.join(`rmhtype:${roomId}`);
+    joinRoom(socket, `rmhtype:${roomId}`);
     socketRoomMap.set(socket.id, roomId);
 
     broadcastRoomState(io, room);
@@ -1345,7 +1346,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
         targetSocket.emit('rmhtype:room:kicked', {
           roomId,
         });
-        targetSocket.leave(`rmhtype:${roomId}`);
+        leaveRoom(targetSocket, `rmhtype:${roomId}`);
         socketRoomMap.delete(targetSocketId);
       }
     }
@@ -1395,7 +1396,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
           roomId,
           reason: 'banned',
         });
-        targetSocket.leave(`rmhtype:${roomId}`);
+        leaveRoom(targetSocket, `rmhtype:${roomId}`);
         socketRoomMap.delete(targetSocketId);
       }
     }
@@ -1718,7 +1719,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
       // Starting anything else abandons a challenge race this socket is still in: one attempt.
       const previousRoomId = socketRoomMap.get(socket.id);
       if (previousRoomId?.startsWith('solo-') && rooms.get(previousRoomId)?.challenge) {
-        socket.leave(`rmhtype:${previousRoomId}`);
+        leaveRoom(socket, `rmhtype:${previousRoomId}`);
         socketRoomMap.delete(socket.id);
         removeRoom(previousRoomId);
       }
@@ -1925,7 +1926,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
       };
 
       rooms.set(soloRoomId, soloRoom);
-      socket.join(`rmhtype:${soloRoomId}`);
+      joinRoom(socket, `rmhtype:${soloRoomId}`);
       socketRoomMap.set(socket.id, soloRoomId);
 
       // Emit countdown ticks each second
@@ -2175,7 +2176,7 @@ function handlePlayerLeave(io: Server, socket: Socket, userId: string, roomId: s
   }
 
   room.players.delete(userId);
-  socket.leave(`rmhtype:${roomId}`);
+  leaveRoom(socket, `rmhtype:${roomId}`);
   socketRoomMap.delete(socket.id);
   // Leaving on purpose ends any grace window they were in — otherwise the room
   // keeps saying it is waiting for someone who already said goodbye.
@@ -2208,7 +2209,7 @@ function handlePlayerLeave(io: Server, socket: Socket, userId: string, roomId: s
 // ─── Helper: Cleanup Solo Room ──────────────────────────────
 
 function cleanupSoloRoom(roomId: string, socket: Socket): void {
-  socket.leave(`rmhtype:${roomId}`);
+  leaveRoom(socket, `rmhtype:${roomId}`);
   socketRoomMap.delete(socket.id);
   removeRoom(roomId);
 }

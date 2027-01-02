@@ -18,14 +18,10 @@ import { db } from '@/lib/db.server';
 import { isSharedSaveGame, MAX_SAVE_BYTES } from '@/lib/game-saves/registry';
 import { deleteSave, snapshotIfDue } from '@/lib/game-saves/snapshots.server';
 import { expectedUpdatedAt as expectedUpdatedAtSchema } from '@/lib/game-saves/saves-schema';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 /** Thrown inside the write transaction to roll it back: the stored row is not the one the writer read. */
 class SaveChangedElsewhere extends Error {}
-
-/** A unique violation on `(userId, gameId)`: another write created the row first. */
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002';
-}
 
 /** 404 rather than 400: an id that is not a game is not a resource. */
 const UNKNOWN = () => Response.json({ error: 'Unknown game' }, { status: 404 });

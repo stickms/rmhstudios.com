@@ -27,6 +27,7 @@ import { LeaderboardService } from './leaderboard';
 import { StateSyncService } from './state-sync';
 import { cleanupRateLimits } from './rate-limit';
 import { disconnectDb } from './db-client';
+import { asyncMiddleware } from '../shared/middleware';
 import { logger } from './logger';
 import { protocolGuard, protocolLogger } from '../shared/protocol';
 import { attachRedisAdapter } from '../shared/redis-adapter';
@@ -89,7 +90,7 @@ instrumentHub(io, 'rmhbox');
 // silently no-op'ing mid-match (server/shared/protocol.ts, E2). Lenient: a client that
 // sends no version still gets in.
 io.use(protocolGuard(protocolLogger(logger)));
-io.use(authMiddleware);
+io.use(asyncMiddleware(authMiddleware, logger));
 
 // ─── Service layer bootstrap ────────────────────────────────────
 
@@ -184,7 +185,7 @@ function shutdown(signal: string): void {
   // Stop accepting new connections
   io.close(() => {
     logger.info({ event: 'sockets_closed' });
-  });
+  }).catch((err: unknown) => logger.error({ event: 'sockets_close_error', error: String(err) }));
 
   // Stop periodic tasks
   stateSyncService.stopHeartbeat();
@@ -193,13 +194,14 @@ function shutdown(signal: string): void {
   // Let in-flight events drain
   httpServer.close(() => {
     logger.info({ event: 'http_server_closed' });
+    const cleanupFailed = (err: unknown) => logger.error({ event: 'shutdown_cleanup_error', error: String(err) });
     // Disconnect database client before exiting
     const exit = () => {
-      disconnectDb().finally(() => {
-        process.exit(0);
-      });
+      void disconnectDb()
+        .catch(cleanupFailed)
+        .finally(() => process.exit(0));
     };
-    if (lobbiesSaved) void lobbiesSaved.finally(exit);
+    if (lobbiesSaved) void lobbiesSaved.catch(cleanupFailed).finally(exit);
     else exit();
   });
 

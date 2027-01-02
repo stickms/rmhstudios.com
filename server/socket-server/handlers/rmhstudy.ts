@@ -32,6 +32,7 @@ import {
   submitAnswer,
   type QuizState,
 } from '../../../lib/rmhstudy/quiz';
+import { joinRoom, leaveRoom } from '../../shared/rooms';
 
 // ─── Interfaces ───
 
@@ -875,7 +876,7 @@ function createRoomForSocket(
   socketUserMap.set(socket.id, userId);
   socketRoomMap.set(socket.id, code);
 
-  socket.join(socketRoom(code));
+  joinRoom(socket, socketRoom(code));
   broadcastRoomState(io, room);
 
   logger.info({
@@ -1088,7 +1089,7 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
     socketUserMap.set(socket.id, userId);
     socketRoomMap.set(socket.id, roomCode);
 
-    socket.join(socketRoom(roomCode));
+    joinRoom(socket, socketRoom(roomCode));
     broadcastRoomState(io, room);
 
     // A quiz in progress: the member watches from the next question (they were not present when this one opened).
@@ -1116,7 +1117,7 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
     if (userId && resolvedCode) {
       removePlayerFromRoom(io, userId, resolvedCode);
     }
-    if (resolvedCode) socket.leave(socketRoom(resolvedCode));
+    if (resolvedCode) leaveRoom(socket, socketRoom(resolvedCode));
   });
 
   // ─── Chat ───
@@ -1669,7 +1670,7 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
         targetSocket.emit('rmhstudy:room:kicked', {
           roomCode,
         });
-        targetSocket.leave(socketRoom(roomCode));
+        leaveRoom(targetSocket, socketRoom(roomCode));
         socketRoomMap.delete(targetSocketId);
         socketUserMap.delete(targetSocketId);
       }
@@ -1727,7 +1728,7 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
           roomCode,
           reason: 'banned',
         });
-        targetSocket.leave(socketRoom(roomCode));
+        leaveRoom(targetSocket, socketRoom(roomCode));
         socketRoomMap.delete(targetSocketId);
         socketUserMap.delete(targetSocketId);
       }

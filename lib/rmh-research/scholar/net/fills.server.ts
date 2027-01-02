@@ -15,6 +15,7 @@ import { CACHE_PROCESS_ID, peekL1, putL1 } from '@/lib/cached.server';
 import { redisGetJSON, redisSetJSON, redisStateDelIfValue, redisStateSetNx } from '@/lib/redis.server';
 import type { IndexId } from '../sources';
 import { Inflight } from './inflight';
+import { sleep } from '@/lib/core/sleep';
 
 /** How long each pass of a joined search waits for its sources, by pass number. */
 export const PASS_DEADLINE_MS = [2500, 6000, 8000, 10000] as const;
@@ -49,10 +50,6 @@ function newToken(): string {
 
 /** Fills running in this process, by key, so concurrent requests share one. */
 const running = new Inflight<Fill<unknown>>();
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 async function readCache<T>(key: string): Promise<{ hit: true; v: T } | { hit: false }> {
   const local = peekL1<Entry>(key);

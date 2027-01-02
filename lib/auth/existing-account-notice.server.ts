@@ -20,6 +20,7 @@ import { sendEmail } from '@/lib/email/send.server';
 import { SITE_URL } from '@/lib/seo';
 import { providerName } from '@/lib/auth/security-notice.server';
 import { CREDENTIAL_PROVIDER_ID, isPlaceholderEmail } from '@/lib/auth/providers';
+import { escapeHtml } from '@/lib/core/html';
 
 /** At most one of these per account per hour. */
 const NOTICE_INTERVAL_MS = 60 * 60 * 1000;
@@ -33,10 +34,6 @@ const NOTICE_INTERVAL_MS = 60 * 60 * 1000;
 const recentlyNotified = lruL1('existing-account-notice', {
   maxEntries: 5000,
 });
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
 
 /** "Discord", "Discord and GitHub", "Discord, GitHub and your email and password". */
 export function describeSignInMethods(providerIds: string[]): string {

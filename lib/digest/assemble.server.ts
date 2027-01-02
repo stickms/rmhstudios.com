@@ -22,6 +22,7 @@ import { SITE_URL } from '@/lib/seo';
 import { signUnsubToken } from '@/lib/email/unsubscribe';
 import { getStreak } from '@/lib/streak.server';
 import { getActiveQuests } from '@/lib/quests/engine.server';
+import { escapeHtml as esc } from '@/lib/core/html';
 
 const DAY_MS = 86_400_000;
 
@@ -34,13 +35,6 @@ export interface AssembledDigest {
   subject: string;
   html: string;
   text: string;
-}
-
-function esc(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
-  );
 }
 
 /** Absolute URL for an in-app path. */

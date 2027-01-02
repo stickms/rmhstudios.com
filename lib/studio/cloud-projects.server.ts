@@ -22,6 +22,7 @@ import type {
   CloudSaveRefusal,
   StudioProjectData,
 } from '@/lib/studio/projects.contract';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 const SUMMARY_SELECT = {
   id: true,
@@ -81,12 +82,6 @@ export interface CloudSaveInput {
   data: StudioProjectData;
   /** Absent: create the project. Present: replace it, if it is still at this revision. */
   baseRevision?: number;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === 'P2002'
-  );
 }
 
 /** Create (no `baseRevision`) or replace (`baseRevision`) one of the member's projects. */

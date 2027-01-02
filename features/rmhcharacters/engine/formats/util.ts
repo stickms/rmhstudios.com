@@ -1,5 +1,7 @@
 /** Shared helpers for the format converters. */
 
+import { escapeHtml } from '@/lib/core/html';
+
 export const slug = (s: string) =>
   s
     .toLowerCase()
@@ -43,10 +45,6 @@ export function stripHtml(html: string): string {
     .replace(/&#39;/g, "'")
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-}
-
-export function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 /** Paragraphs → minimal HTML for formats that store rich text. */

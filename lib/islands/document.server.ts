@@ -54,7 +54,8 @@ import {
   type IslandData,
 } from '@/components/island/island-data';
 import type { CachedSessionUser } from '@/components/session/session-context';
-import { attrs, escapeHtml, renderHead, type HeadInput } from './head';
+import { escapeHtml } from '@/lib/core/html';
+import { attrs, renderHead, type HeadInput } from './head';
 
 /** One entry of Vite's build manifest (`dist-islands/.vite/manifest.json`). */
 interface ManifestChunk {
