@@ -5,6 +5,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { isElectionSection } from '@/lib/elections/site';
+import { isRustOnly } from '@/lib/rust-only/roots';
+import { rustPages } from '../../../scripts/web-rs/rust-page-paths.mjs';
 import { SERVICES, VENTURES } from '../identities';
 
 // The shell (router state) and the router's Link are not under test: a Link renders as a plain anchor.
@@ -14,7 +16,8 @@ vi.mock('@/components/feed/PageLayout', () => ({
 }));
 vi.mock('@/components/shell/NoMargin', () => ({ NoMargin: () => null }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => createElement('a', { href: to, ...rest }, children),
+  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) =>
+    createElement('a', { href: to, ...rest }, children),
 }));
 
 describe('the pages are whole before any script runs', () => {
@@ -45,12 +48,15 @@ describe('the pages are whole before any script runs', () => {
     const { VenturesPage } = await import('../VenturesPage');
     const html = renderToStaticMarkup(createElement(VenturesPage));
     const routes = readFileSync(join(process.cwd(), 'app/routeTree.gen.ts'), 'utf8');
-    const sheets = [...html.matchAll(/<a [^>]*class="hv-paper hv-paper--sheet"[^>]*>/g)].map((m) => /href="([^"]+)"/.exec(m[0])![1]!);
+    const sheets = [...html.matchAll(/<a [^>]*class="hv-paper hv-paper--sheet"[^>]*>/g)].map(
+      (m) => /href="([^"]+)"/.exec(m[0])![1]!,
+    );
     expect(sheets).toHaveLength(VENTURES.length * 2);
     for (const to of sheets) {
       const section = /^\/elections\/(.+)$/.exec(to)?.[1];
       // The election site serves its sections from one route, which knows their names.
       if (section) expect(isElectionSection(section), to).toBe(true);
+      else if (isRustOnly(to)) expect(rustPages(), to).toContain(to);
       else expect(routes, to).toContain(`'${to}'`);
     }
   });

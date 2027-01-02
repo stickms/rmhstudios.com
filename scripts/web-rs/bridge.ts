@@ -105,6 +105,8 @@ import { WEBHOOK_EVENT_NAMES } from '@/lib/webhooks/events';
 import { gameTitleOf } from '@/lib/webhooks/game-events';
 import { COMPUTE_PACKS, MAX_PACKS_PER_MONTH } from '@/lib/datacenter/compute';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
+import { RUST_ONLY_SHEETS } from '@/lib/rust-only/sheets';
+import { RUST_ONLY } from '@/lib/rust-only/roots';
 
 // tsx compiles a component's JSX to `React.createElement`, which Vite's build would import for it.
 Object.assign(globalThis, { React });
@@ -227,9 +229,10 @@ async function stylesheets(): Promise<Record<string, string[]>> {
 
 /**
  * The brand sites have a frame, sheets and faces of their own. Their routes link them from `head()`, which the manifest
- * does not list, so they are read from the route files: the `?url` imports, in the order the links name them.
+ * does not list, so they are read from the route files: the `?url` imports, in the order the links name them. A site
+ * whose React routes are gone has them in `lib/rust-only/sheets.ts`, by the same route ids.
  */
-const BRANDS = ['/rmh-capital', '/rmh-datacenter', '/rmh-pmc', '/deeplink', '/adaptive-intelligence'];
+const BRANDS = ['/deeplink', '/adaptive-intelligence'];
 /** The faces each brand route preloads, by route id (`Page::route`). */
 const routeFonts: Record<string, string[]> = {};
 
@@ -275,6 +278,19 @@ function brandRoutes(routes: Record<string, { css?: string[]; children?: string[
     for (const child of routes[id]?.children ?? []) visit(child, here);
   };
   const root = { sheets: [asset('app-tier', 'css')], fonts: [] };
+  const url = (source: string) => {
+    const found = built[source];
+    if (!found) throw new Error(`lib/rust-only/sheets.ts names ${source}, which the client build did not emit`);
+    return found;
+  };
+  const gone = Object.entries(RUST_ONLY_SHEETS);
+  for (const [id] of gone) {
+    const of = gone.filter(
+      ([above]) => id === above || (RUST_ONLY.some((root) => root === above) && id.startsWith(`${above}/`)),
+    );
+    out[id] = [...root.sheets, ...of.flatMap(([, { sheets = [] }]) => sheets.map(url))];
+    routeFonts[id] = of.flatMap(([, { fonts = [] }]) => fonts.map(url));
+  }
   for (const id of routes['__root__']?.children ?? [])
     if (BRANDS.some((brand) => id === brand || id.startsWith(`${brand}/`))) visit(id, root);
 }
@@ -788,7 +804,10 @@ function medSchools() {
   };
 }
 
-const pages = (await import('./data')).pageData({ ...sheets(false), ...sheets(true) });
+const pages = (await import('./data')).pageData({
+  ...sheets(false),
+  ...sheets(true),
+});
 
 const bridge = {
   siteSheet,
@@ -853,7 +872,11 @@ const bridge = {
     announcements: announcements(),
     postCard: cardVersionFor('post'),
     tools: TOOLS.map((tool) => tool.slug),
-    exchangeInstruments: INSTRUMENTS.map(({ symbol, name, kind }) => ({ symbol, name, kind })),
+    exchangeInstruments: INSTRUMENTS.map(({ symbol, name, kind }) => ({
+      symbol,
+      name,
+      kind,
+    })),
     alarms: METRIC_ALARMS,
     plainCharts: PLAIN_CHARTS,
     reportKinds: REPORT_ENTITY_TYPES,
@@ -910,8 +933,18 @@ const bridge = {
     coinFlows: COIN_FLOWS,
     supplyShape: supplyShape(),
     censusCatalogue: [
-      ...catalogGames.map((g) => ({ id: g.id, title: g.title, kind: 'game', href: g.href })),
-      ...catalogApps.map((a) => ({ id: a.id, title: a.title, kind: 'app', href: a.href })),
+      ...catalogGames.map((g) => ({
+        id: g.id,
+        title: g.title,
+        kind: 'game',
+        href: g.href,
+      })),
+      ...catalogApps.map((a) => ({
+        id: a.id,
+        title: a.title,
+        kind: 'app',
+        href: a.href,
+      })),
     ].map((e) => ({ ...e, tracked: isTrackableTitle(e.id) })),
     notices: NOTICE_TEMPLATES,
     progress: {
@@ -934,7 +967,10 @@ const bridge = {
   data: {
     ...pages,
     // A Log: what its related posts are drawn with, and the reading tools' widget.
-    'blog-page': { ...pages.feed, tools: widget('components/reading/rust-widget.ts') },
+    'blog-page': {
+      ...pages.feed,
+      tools: widget('components/reading/rust-widget.ts'),
+    },
     // RMH Elections' headline face, fetched with its pages (`preloadFont` in app/routes/elections.tsx).
     elections: { font: asset('libre-franklin-latin-wght-normal', 'woff2') },
     // RMH Deadlock: numbers as each language writes them, and the version of its share cards.

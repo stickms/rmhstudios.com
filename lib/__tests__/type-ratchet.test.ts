@@ -237,7 +237,7 @@ const measured = new Map(designUnits(root).map((u) => [u.name, measure(u.files()
 
 describe('type ratchet: families and widths per design unit', () => {
   it('finds the design units', () => {
-    expect(measured.has('rmh-capital')).toBe(true);
+    expect(measured.has('deeplink')).toBe(true);
     expect(measured.has('elections')).toBe(true);
     expect(measured.size).toBeGreaterThan(15);
   });

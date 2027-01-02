@@ -16,10 +16,9 @@ import { join, posix } from 'node:path';
  * (docs/design-sources.md SR3). A loop that spins while nothing moves or nobody can see it is still refused.
  *   - IDLE-AT-REST — a loop that answers input stops when the response ends.
  *   - IDLE-WHEN-UNSEEN — a loop that moves by itself stops when the tab is hidden or unfocused, when it is off
- *     screen, and under Still. Files that take it today: the RMH PMC microsite's WebGL mount
- *     (`components/rmh-pmc/motion/webgl/mount.ts`, owner's call for the 2026-12-05 award pass): see its ALLOW entry.
- *     Its copy in the venture microsites' effects kit (`components/venture-fx/webgl/mount.ts`, the
- *     same owner request for the ten venture sites, 2026-12-06), which also rests when its effect does.
+ *     screen, and under Still. Files that take it today: the venture microsites' effects kit
+ *     (`components/venture-fx/webgl/mount.ts`, the owner's request of 2026-12-06), which also rests when its effect does:
+ *     see its ALLOW entry.
  *     Explore's nebula (`components/explore/nebula/engine.ts`, the
      owner's request of 2026-12-14) turns its orbits on a 30 Hz tick with the same ones. This test
  * enumerates every source that calls `requestAnimationFrame` and asserts the set
@@ -311,33 +310,9 @@ const ALLOW = new Set<string>([
   'components/rmhfashion/site/CollectionsPage.tsx',
   'components/rmhfashion/site/LookbookPage.tsx',
   'components/rmhfashion/site/StudioPage.tsx',
-  // `components/rmh-capital/shared.tsx` came OUT on 2026-08-12: its rAF was the
-  // deferred `querySelectorAll` inside `useReveal(key)`, and the reveal is now a
-  // scroll-driven CSS animation with no JS at all.
-  // See docs/archive/2026/performance-audit-2026-08-12.md §1.4.
-  // `components/rmh-capital/ContactPage.tsx` came OUT on 2026-12-06 with the
-  // Palazzo rewrite: the form moves focus to its status line with no frame wait.
-  // `rmh-pmc/shared.tsx` and `rmh-pmc/mercury-renderer.ts` came OUT on 2026-12-05
-  // with the Anduril-style rewrite (Decrypt and the liquid mercury are gone).
-  // IDLE-WHEN-UNSEEN, not idle-at-rest: the RMH PMC award pass (2026-12-05) runs three WebGL moments (thermal
-  // hero, Operations particles, closing tunnel) through this one mount. The owner asked for award-level motion on
-  // this full-screen microsite and allowed design rules to bend for it; the thermal hero drifts while in view by
-  // design. The loop starts only when the effect's host is within its IntersectionObserver margin AND the tab is
-  // visible, stops on either change, never starts under reduced motion or without WebGL, and on unmount cancels
-  // the frame, disposes every GPU resource and calls forceContextLoss().
-  'components/rmh-pmc/motion/webgl/mount.ts',
-  // SETTLES (no loop): RMH Datacenter's Index and Power pages read the scroll position once per frame, and only when a
-  // scroll event asked (`if (!raf) raf = requestAnimationFrame(read)`); the read never reschedules itself, and unmount
-  // removes the listener and cancels the pending frame. Nothing runs at rest. (2026-12-07)
-  'components/rmh-datacenter/HomePage.tsx',
-  'components/rmh-datacenter/PowerPage.tsx',
-  // SETTLES: RMH Datacenter's Cooling thermal camera redraws for five seconds after a wake (a mode change, the pointer, a
-  // resize), then stops on a still frame; it also stops while the canvas is off screen or the tab is hidden, never loops
-  // under reduced motion (one frame per change), and on unmount cancels the frame and loses the context. (2026-12-07)
-  'components/rmh-datacenter/cooling/thermal-effect.ts',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
-  // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
-  // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within
+  // (components/venture-fx, 2026-12-06), for the venture sites. The owner asked for award-level motion on these
+  // full-screen microsites and allowed design rules to bend for it. The loop starts only when the effect's host is within
   // its IntersectionObserver margin AND the tab is visible, stops on either change, never starts under reduced motion or
   // without WebGL, and stops when the effect's frame() reports rest (the momentum field once everything sleeps; the
   // liquid reveal once its trail fades when drift is off), until pointer input wakes it. Unmount cancels the frame,

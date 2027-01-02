@@ -19,7 +19,7 @@ One row per file served from this folder (docs/design-sources.md, SR4 to SR7).
 ## Fonts
 
 Self-hosted from Fontsource packages (SIL Open Font License 1.1) under `app/fonts/vendor/`, each folder with its
-`LICENSE` beside it. The whole site uses three faces, linked once by the layout route (`app/routes/rmh-datacenter.tsx`;
+`LICENSE` beside it. The whole site uses three faces, linked by every page (`lib/rust-only/sheets.ts`;
 generated sheets `app/fonts/dc-chrome.css`, `dc-display.css`, `dc-text.css`, Latin subsets, `font-display: optional`,
 the first-screen file of each preloaded):
 
@@ -38,5 +38,5 @@ Not served from this folder, recorded here because the Datacenter pages ship the
 
 | What | Source | Licence | Where |
 | ---- | ------ | ------- | ----- |
-| World coastlines, 1:110m land | Natural Earth, through the `world-atlas@2.0.2` TopoJSON package (`land-110m.json`). Reduced to one SVG path by `scripts/gen-network-land.ts` | Natural Earth: public domain. world-atlas: ISC | `lib/datacenter/network-land.ts`, drawn by `/rmh-datacenter/network` |
+| World coastlines, 1:110m land | Natural Earth, through the `world-atlas@2.0.2` TopoJSON package (`land-110m.json`). Reduced to one SVG path by `scripts/gen-network-land.ts` | Natural Earth: public domain. world-atlas: ISC | `web-rs/crates/ui/src/pages/brand_datacenter/land.txt`, drawn by `/rmh-datacenter/network` |
 | 2D simplex noise (GLSL) | `webgl-noise` by Ian McEwan (Ashima Arts) and Stefan Gustavson, https://github.com/stegu/webgl-noise. The notice is kept in the file header | MIT | `components/rmh-datacenter/cooling/thermal-effect.ts` |

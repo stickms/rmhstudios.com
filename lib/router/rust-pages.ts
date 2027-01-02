@@ -5,6 +5,7 @@
  */
 import type { AnyRouter } from '@tanstack/react-router';
 import { orFallback } from '@/lib/errors/settle';
+import { isRustOnly } from '@/lib/rust-only/roots';
 
 interface Lists {
   languages: string[];
@@ -42,9 +43,22 @@ export function pressed(event: MouseEvent, here: URL): URL | undefined {
   return url;
 }
 
+/**
+ * A move by code (`router.navigate`, the command palette) to a page that React has no version of loads the document.
+ * With no Rust server in front, as in `pnpm dev`, that is a 404.
+ */
+export function leaveForRustOnly(router: AnyRouter): void {
+  router.subscribe('onBeforeNavigate', ({ toLocation, pathChanged }) => {
+    if (pathChanged && isRustOnly(toLocation.pathname)) window.location.assign(toLocation.publicHref);
+  });
+}
+
 /** Asks for the lists once and follows links from then on. Without Rust in front there is no list, and no change. */
 export async function followToRustPages(router: AnyRouter): Promise<void> {
-  const answer = await orFallback(fetch('/assets/rs/pages.json'), null, { source: 'rust-pages' });
+  leaveForRustOnly(router);
+  const answer = await orFallback(fetch('/assets/rs/pages.json'), null, {
+    source: 'rust-pages',
+  });
   if (!answer?.ok) return;
   const { languages, pages, members, visitors } = (await answer.json()) as Lists;
   const patterns = [...pages, ...members, ...visitors];
@@ -59,7 +73,10 @@ export async function followToRustPages(router: AnyRouter): Promise<void> {
       if (!drawnByRust(url.pathname, patterns, languages)) return;
       event.preventDefault();
       // Through the router, which first asks a page with unsaved changes.
-      void router.navigate({ href: url.pathname + url.search + url.hash, reloadDocument: true });
+      void router.navigate({
+        href: url.pathname + url.search + url.hash,
+        reloadDocument: true,
+      });
     },
     true,
   );

@@ -19,6 +19,7 @@ import {
   sharedDefine,
   stubServerFiles,
 } from './vite.shared';
+import { RUST_ONLY_SHEETS } from './lib/rust-only/sheets';
 
 const REPO_ROOT = fileURLToPath(new URL('./', import.meta.url));
 
@@ -110,14 +111,27 @@ export function tierSheetUrlsFromClient(): Plugin {
   };
 }
 
+const RUST_ONLY_CHUNK = 'virtual:rmh-rust-only-sheets';
 /**
- * The brand sites' pages are drawn in Rust too (web-rs/), which links the stylesheets and preloads the faces that their
- * React routes import with `?url`. `scripts/web-rs/bridge.ts` reads from this file which built file each source became.
+ * The brand sites' pages are drawn in Rust (web-rs/), which links the stylesheets and preloads the faces that their React
+ * routes import with `?url`. `scripts/web-rs/bridge.ts` reads from this file which built file each source became. Of a
+ * site whose React routes are gone, `lib/rust-only/sheets.ts` names the files, and a chunk no page loads imports them.
  */
 function brandAssetUrls(): Plugin {
   return {
     name: 'rmh:brand-asset-urls',
     apply: 'build',
+    buildStart() {
+      if (this.environment.name === 'client')
+        this.emitFile({ type: 'chunk', id: RUST_ONLY_CHUNK, name: 'rust-only-sheets' });
+    },
+    resolveId: (id) => (id === RUST_ONLY_CHUNK ? `\0${RUST_ONLY_CHUNK}` : null),
+    load(id) {
+      if (id !== `\0${RUST_ONLY_CHUNK}`) return null;
+      const sites = Object.values(RUST_ONLY_SHEETS);
+      const files = [...new Set(sites.flatMap(({ sheets = [], fonts = [] }) => [...sheets, ...fonts]))];
+      return files.map((file, at) => `export { default as f${at} } from '/${file}?url';`).join('\n');
+    },
     generateBundle(_options, bundle) {
       if (this.environment.name !== 'client') return;
       const built: Record<string, string> = {};

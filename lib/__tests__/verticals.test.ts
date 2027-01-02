@@ -19,8 +19,11 @@ import { join, resolve } from 'node:path';
 
 import { VERTICALS, verticalPaths, verticalPriority, verticalsForHub } from '@/lib/verticals';
 import { EXCLUDED_ROUTES, STATIC_ROUTES } from '@/lib/sitemap';
+import { isRustOnly } from '@/lib/rust-only/roots';
+import { rustPages } from '../../scripts/web-rs/rust-page-paths.mjs';
 
 const ROUTES_DIR = resolve(process.cwd(), 'app/routes');
+const RUST_PAGES = new Set(rustPages());
 
 /**
  * Does a route file exist for this URL path?
@@ -30,6 +33,7 @@ const ROUTES_DIR = resolve(process.cwd(), 'app/routes');
  * last), where looking only for `.tsx` would report it missing while it is live.
  */
 function routeExists(path: string, ext: '.ts' | '.tsx'): boolean {
+  if (isRustOnly(path)) return RUST_PAGES.has(path);
   const rel = path.replace(/^\//, '');
   const candidates = [
     // Flat: `rmh-capital.tsx`, or dotted `rmh-capital.firm.tsx`.

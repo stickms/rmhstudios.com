@@ -39,7 +39,7 @@ use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
 use hyper_util::server::graceful::GracefulShutdown;
 use site_ui::i18n::URL_LOCALES;
-use site_ui::pages::Kept;
+use site_ui::pages::{Answers, Kept};
 use site_ui::{Address, Page};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -50,7 +50,7 @@ use client::Client;
 use document::{Asked, Document, Documents};
 use late::Late;
 use play::Games;
-use proxy::Upstream;
+use proxy::{Upstream, ViewerPage};
 use visitor::Visitor;
 
 #[global_allocator]
@@ -150,7 +150,7 @@ impl Site {
         if let Some((page, address)) = site_ui::pages::find_part(request.uri().path(), request.uri().query()) {
             return Some(self.part(request, page, address, &visitor).await);
         }
-        if visitor.session && !self.members {
+        if visitor.session && !self.members && !is_rust_only(path) {
             return None;
         }
         if let Some((status, to)) = site_ui::pages::redirect(request.uri().path(), request.uri().query()) {
@@ -279,7 +279,7 @@ impl Site {
                         let Some(answers) = answers.ok().flatten() else {
                             return self.broken(request, &asked, started);
                         };
-                        whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
+                        whole(&mut response, self.drawn(&asked, &answers, viewer)?);
                     }
                     Err(_) => match self.documents.early(&asked, viewer.clone()) {
                         Some(early) => {
@@ -295,7 +295,7 @@ impl Site {
                             let Some(answers) = answers.await.ok().flatten() else {
                                 return self.broken(request, &asked, started);
                             };
-                            whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
+                            whole(&mut response, self.drawn(&asked, &answers, viewer)?);
                         }
                     },
                 }
@@ -311,7 +311,7 @@ impl Site {
                     (None, Some(_)) if is_from_outside(asked.page) => return None,
                     _ => return self.broken(request, &asked, started),
                 };
-                whole(&mut response, self.documents.draw(&asked, &answers, viewer)?);
+                whole(&mut response, self.drawn(&asked, &answers, viewer)?);
             }
         } else {
             let document = self.documents.kept(&asked)?;
@@ -325,6 +325,17 @@ impl Site {
         let cache = if response.status() == StatusCode::SERVICE_UNAVAILABLE { "no-store" } else { cache };
         finish(&mut response, request, cache, started);
         Some(response)
+    }
+
+    /// The page drawn, or None when it is for React, or is not there. Where React has no version left, an answer that is
+    /// not what the page expects is a failure the reader is told of: Node would say that nothing is at the address.
+    fn drawn(&self, asked: &Asked, answers: &Answers, viewer: Option<ViewerPage>) -> Option<Document> {
+        let drawn = self.documents.draw(asked, answers, viewer);
+        let missing = answers.0.is_empty() || answers.0.iter().any(|answer| matches!(answer.status, 404 | 410));
+        if drawn.is_none() && !missing && is_rust_only(asked.page.path) {
+            return self.documents.broken(asked, None);
+        }
+        drawn
     }
 
     /// The page for a reader the app did not name in time, or whose answers did not come. React is not asked: it would
@@ -341,6 +352,13 @@ impl Site {
 /// take longer than a page is given. React does not wait for those: it draws the page and its script asks again.
 fn is_from_outside(page: &Page) -> bool {
     ["/deadlock", "/elections"].iter().any(|under| page.path.starts_with(under))
+}
+
+/// Whether an address is of a site whose React version is gone (`RUST_ONLY` in `lib/rust-only/roots.ts`).
+fn is_rust_only(path: &str) -> bool {
+    ["/rmh-pmc", "/rmh-capital", "/rmh-datacenter"]
+        .iter()
+        .any(|root| path.strip_prefix(root).is_some_and(|rest| rest.is_empty() || rest.starts_with('/')))
 }
 
 /// The headers a page is sent with that its document does not know.

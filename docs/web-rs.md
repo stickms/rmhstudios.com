@@ -42,6 +42,12 @@ A page that has moved still has its React version, for two uses: `WEB_RS_MEMBERS
 it answers [what the Rust page leaves to it](#what-react-still-draws). The parity test below fails when the two differ.
 A page with a sheet of its own is the exception: it is drawn new in Rust, and its React version is only kept working.
 
+Some sites have no React version left: `RUST_ONLY` in `lib/rust-only/roots.ts` lists them, and `is_rust_only` in the
+server. For these the two switches change nothing, an unexpected answer is a 503 and never Node's turn, and `pnpm dev`
+without Rust gives a 404. Their stylesheets and faces are named in `lib/rust-only/sheets.ts`, because there is no route
+to read them from. To take a site's React version away, see that every address of it is drawn or redirected by Rust for
+every visitor, add it to both lists and to the sheets, and delete its routes.
+
 A Rust page has no nonce. Its inline scripts are the same for everybody, and the security header names them by hash
 (`hashes` in `lib/csp/policy.server.ts`). One document therefore answers every visitor to a page that asks for nothing
 (`asks`), in each language: it is drawn once, kept in memory, and sent with an `ETag`. It is drawn again when the year
