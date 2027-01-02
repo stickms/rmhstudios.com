@@ -11,6 +11,10 @@ concurrency:
 
 permissions:
   contents: read
+  # The summary of the run before.
+  actions: read
+  # One issue when a page is slow two runs in a row.
+  issues: write
 
 jobs:
   lighthouse:
@@ -38,10 +42,28 @@ jobs:
           npx -y @lhci/cli@0.15.1 collect \
             "${urls[@]}" \
             --numberOfRuns="$runs" \
+            --settings.throttlingMethod=devtools \
             --settings.chromeFlags="--headless=new --no-sandbox"
 
       - name: Report regression bands (advisory)
         run: node scripts/ci/synthetic-perf-report.mjs --warn-only
+
+      # A page over its budget on two scheduled runs in a row gets an issue (scripts/ci/synthetic-perf-issue.mjs).
+      - name: Report a page that stays slow
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          before="$(gh run list --workflow synthetic-perf.yml --event schedule --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty')"
+          mkdir -p before
+          if [ -n "$before" ]; then
+            gh run download "$before" --name synthetic-perf-lighthouse --dir before \
+              || echo "The run before has no artifact."
+          fi
+          node scripts/ci/synthetic-perf-issue.mjs .lighthouseci/summary.json before/summary.json
 
       - name: Upload Lighthouse artifacts
         if: always()
@@ -49,5 +71,7 @@ jobs:
         with:
           name: synthetic-perf-lighthouse
           path: .lighthouseci
+          # Without this the folder, whose name starts with a dot, is left out.
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14

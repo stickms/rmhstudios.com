@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { OptimizedImage } from '@/components/ui/OptimizedImage';
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useSession } from '@/components/Providers';
@@ -101,10 +102,7 @@ export function ContinueReading() {
   });
 
   return (
-    <section
-      aria-labelledby="continue-reading-heading"
-      className={cn('mb-6 w-full', !hadBooks && arrival)}
-    >
+    <section aria-labelledby="continue-reading-heading" className={cn('mb-6 w-full', !hadBooks && arrival)}>
       <h2 id="continue-reading-heading" className="t-heading">
         {t('continue-heading', {
           defaultValue: 'Continue reading',
@@ -151,13 +149,13 @@ export function ContinueReading() {
                     of the page, and `lazy` held covers in the row's scrolled-off end until they were scrolled to. */}
                 <span className="block aspect-[3/4] overflow-hidden rounded-site border border-site-border bg-site-bg-subtle">
                   {b.coverUrl ? (
-                    <img
+                    <OptimizedImage
                       src={b.coverUrl}
                       alt=""
                       width={112}
                       height={149}
+                      sizes="112px"
                       loading="eager"
-                      decoding="async"
                       className="size-full object-cover"
                     />
                   ) : null}

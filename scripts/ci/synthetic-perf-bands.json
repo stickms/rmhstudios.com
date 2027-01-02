@@ -11,12 +11,16 @@
       "routeClass": "content"
     },
     {
-      "url": "https://rmhstudios.com/rmhtube",
-      "routeClass": "interactive"
+      "url": "https://rmhstudios.com/games",
+      "routeClass": "content"
     },
     {
-      "url": "https://rmhstudios.com/rmhbox",
-      "routeClass": "realtime"
+      "url": "https://rmhstudios.com/news",
+      "routeClass": "content"
+    },
+    {
+      "url": "https://rmhstudios.com/login",
+      "routeClass": "interactive"
     }
   ],
   "thresholds": {
@@ -40,13 +44,6 @@
       "cls": 0.2,
       "ttfbMs": 1200,
       "performanceScore": 70
-    },
-    "realtime": {
-      "lcpMs": 4000,
-      "tbtMs": 600,
-      "cls": 0.2,
-      "ttfbMs": 1500,
-      "performanceScore": 65
     }
   }
 }

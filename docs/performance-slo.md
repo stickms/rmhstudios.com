@@ -8,11 +8,11 @@ measurements are advisory** and never block a merge or a deployment.
 
 ### Bundle budgets: what blocks and what only reports
 
-| Check | What it measures | Blocks? | Where it runs |
-| --- | --- | --- | --- |
-| `pnpm check:bundle-budget` (`scripts/check-bundle-budget.ts`, OPT-01) | The entry chunk (raw) and the transitive static-import closure of the client entry, raw and Brotli. Budgets are the last measured value plus headroom, with each raise explained in the script's header. | **Yes**, exits 1 | `vite-builder` stage of `Dockerfile` (the candidate image build) and `ci-checks.yml` when `bundle-checks` is on |
-| `scripts/check-entry-composition.ts --strict` | What is inside the entry chunk (for example a library that must not join it) | **Yes** | `ci-checks.yml` |
-| `scripts/ci/bundle-budget.ts` | Brotli shell JS (300 KB), site CSS (40 KB) and the whole lazy client surface (6,000 KB) against `scripts/ci/perf-budgets.json` | No. Without `--strict` it only warns, and CI does not pass `--strict` | `web-ci.yml`, as a report outside the release gate |
+| Check                                                                 | What it measures                                                                                                                                                                                         | Blocks?                                                               | Where it runs                                                                                                   |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `pnpm check:bundle-budget` (`scripts/check-bundle-budget.ts`, OPT-01) | The entry chunk (raw) and the transitive static-import closure of the client entry, raw and Brotli. Budgets are the last measured value plus headroom, with each raise explained in the script's header. | **Yes**, exits 1                                                      | `vite-builder` stage of `Dockerfile` (the candidate image build) and `ci-checks.yml` when `bundle-checks` is on |
+| `scripts/check-entry-composition.ts --strict`                         | What is inside the entry chunk (for example a library that must not join it)                                                                                                                             | **Yes**                                                               | `ci-checks.yml`                                                                                                 |
+| `scripts/ci/bundle-budget.ts`                                         | Brotli shell JS (300 KB), site CSS (40 KB) and the whole lazy client surface (6,000 KB) against `scripts/ci/perf-budgets.json`                                                                           | No. Without `--strict` it only warns, and CI does not pass `--strict` | `web-ci.yml`, as a report outside the release gate                                                              |
 
 The first two are the regression gate: a change that grows the entry chunk or moves bytes onto the pre-hydration path
 fails the build, and the allowed band changes only in a commit that says why. `scripts/ci/bundle-budget.ts` is the
@@ -21,11 +21,24 @@ broader, advisory view of the same output (it also covers the whole lazy surface
 
 ### Live-production synthetic preflight
 
-`.github/workflows/synthetic-perf.yml` probes production once a day and on manual dispatch. It is independent of PR
-and deployment workflows so noisy third-party-network failures or a slow live site cannot block a fix.
+`.github/workflows/synthetic-perf.yml` probes production once a day and on manual dispatch. It is independent of PR and
+deployment workflows so noisy third-party-network failures or a slow live site cannot block a fix.
 
 Each configured route gets three Lighthouse runs. The report requires every route and every metric to have all three
-samples. Missing or out-of-band data is reported in the Actions summary; available artifacts are retained for 14 days.
+samples. Missing or out-of-band data is reported in the Actions summary, with the element that was each page's largest
+paint; the reports are retained for 14 days.
+
+A page over the same budget on two scheduled runs in a row gets a GitHub issue (`scripts/ci/synthetic-perf-issue.mjs`).
+There is one issue for all pages. Each run updates it, and it closes when every page is inside its budget.
+
+A route that redirects measures the page it lands on, so name that page: `/rmhtube` and `/rmhbox` send a signed-out
+reader to `/login`, which is probed as itself.
+
+**The slow link is applied, not simulated** (`throttlingMethod=devtools`). Lighthouse's default loads the page at full
+speed and works out what a phone would have seen, and it counts scripts, WebAssembly and deferred stylesheets that no
+paint waits for. On 2027-01-02 it said 4.4 s for the largest paint of `/login`, where a browser on that link paints the
+same heading with its first paint, at 1.9 s. Numbers from before that date are not comparable. The applied latency is
+562 ms, so that is the least TTFB can read.
 
 **These are mobile numbers.** `lhci collect` is run with no preset, and Lighthouse's default is emulated mobile — a
 Moto-G-class viewport with 4× CPU throttling and slow-4G network throttling. The bands below are therefore already the
@@ -44,7 +57,6 @@ Synthetic bands are in `scripts/ci/synthetic-perf-bands.json`:
 | core        | 2500 ms | 300 ms | 0.10 |  800 ms |            80 |
 | content     | 3000 ms | 400 ms | 0.15 | 1000 ms |            75 |
 | interactive | 3500 ms | 500 ms | 0.20 | 1200 ms |            70 |
-| realtime    | 4000 ms | 600 ms | 0.20 | 1500 ms |            65 |
 
 Lighthouse cannot produce a representative INP without real interaction, so the lab report uses Total Blocking Time as
 its responsiveness proxy. INP is measured from real-user data.
@@ -83,7 +95,8 @@ could have seen it. Split the report before concluding a route is healthy:
 node scripts/ci/rum-slo-report.mjs --by-device --min-samples=100 web.log
 ```
 
-`--by-css` splits the same rows by how the stylesheets arrived (`inline` for a first visit under `INLINE_CRITICAL_CSS`, else `link`; `docs/critical-css.md`).
+`--by-css` splits the same rows by how the stylesheets arrived (`inline` for a first visit under `INLINE_CRITICAL_CSS`,
+else `link`; `docs/critical-css.md`).
 
 `--by-device` adds a Device column and prints the mobile ÷ desktop p75 ratio per metric. Samples from a client cached
 before the dimension shipped are bucketed as `unknown` rather than dropped, so the population never silently shrinks
@@ -117,10 +130,10 @@ a single `[rum:slo-breach]` event.
 ### Cloudflare cache rules
 
 The edge cache rules are managed by hand in the Cloudflare dashboard. Neither the deploy nor CI calls the Cloudflare API
-any more (the deploy step and the scheduled drift check were removed). `deploy/apply-cloudflare-cache-rules.sh` is kept as
-the written reference for what the rules should say, and `lib/__tests__/anon-html-cache.test.ts` still checks its rule text
-against the origin's cacheable-path allowlist, so a rule that would never match, or would capture an HTML route, is caught
-in CI. Re-apply it only by hand, with a token scoped to Zone → Cache Rules → Edit:
+any more (the deploy step and the scheduled drift check were removed). `deploy/apply-cloudflare-cache-rules.sh` is kept
+as the written reference for what the rules should say, and `lib/__tests__/anon-html-cache.test.ts` still checks its
+rule text against the origin's cacheable-path allowlist, so a rule that would never match, or would capture an HTML
+route, is caught in CI. Re-apply it only by hand, with a token scoped to Zone → Cache Rules → Edit:
 
 ```bash
 CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ZONE_ID=... bash deploy/apply-cloudflare-cache-rules.sh   # VERIFY_ONLY=1 to compare without writing
@@ -178,7 +191,7 @@ safely automate the command above.
 - [x] Report candidate bundle size inside the shared image graph.
 - [x] Add advisory scheduled synthetic probes outside PR traffic.
 - [x] Emit complete structured RUM samples and percentile reports.
-- [x] Add exact Cloudflare drift detection. *(since removed: the rules are managed by hand)*
+- [x] Add exact Cloudflare drift detection. _(since removed: the rules are managed by hand)_
 - [x] Add read-only VPS tuning verification.
 - [ ] Review, apply, and verify VPS tuning on the production host.
 - [ ] Forward `[rum:metric]` logs to a durable metrics backend.
