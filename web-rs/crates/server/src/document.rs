@@ -22,7 +22,6 @@ use time::OffsetDateTime;
 
 use crate::bridge::Bridge;
 use crate::client::{BASE, Entry};
-use crate::critical::Classes;
 use crate::play::{Found, Games};
 use crate::proxy::{Fonts, ViewerPage};
 use crate::visitor::Visitor;
@@ -315,15 +314,10 @@ fn draw(
         }
     }
     html.push_str("><head>");
-    let ground = ground.map(|ground| ground.markup()).unwrap_or_default();
     // A page that loads no script has nothing to say when its sheets are in, and keeps its links.
     let first_visit = client.is_some() && !asked.has_css && !bridge.inlined.is_empty();
-    // What is still on its way may have any class.
-    let whole = matches!(from, From::Answers(_));
-    let picture = whole.then(|| first_picture(&body)).flatten();
-    let classes = (first_visit && whole).then(|| Classes::of(&[FRAME, &ground, &body], &bridge.named));
-    let styles = if first_visit { Styles::InPage(classes) } else { Styles::Linked };
-    head(&mut html, bridge, page, &said, address, own.as_ref(), client, styles, picture, member);
+    let picture = matches!(from, From::Answers(_)).then(|| first_picture(&body)).flatten();
+    head(&mut html, bridge, page, &said, address, own.as_ref(), client, picture, [first_visit, member]);
     if let Some(Entry { js, wasm, needs, .. }) = client {
         let _ = write!(html, r#"<link rel="modulepreload" href="{BASE}{js}">"#);
         let mut files = vec![wasm];
@@ -343,8 +337,7 @@ fn draw(
     if first_visit {
         let _ = write!(html, "<script data-rmh-css-cookie>{}</script>", bridge.css_cookie.script);
     }
-    html.push_str("</head>");
-    html.push_str(FRAME);
+    html.push_str(r#"</head><body class="font-body antialiased""#);
     // Calls reach a member on every page they have open. A page that is live for everyone asks for it too.
     if (member || page.hub)
         && let Some(hub) = &bridge.hub
@@ -357,7 +350,9 @@ fn draw(
     if let Some(planet) = bridge.planet.as_ref().filter(|_| page.route != site_med::pages::SHEETS && !page.bare) {
         let _ = write!(html, r#"<script type="module" async data-rmh-planet src="{planet}"></script>"#);
     }
-    html.push_str(&ground);
+    if let Some(ground) = ground {
+        html.push_str(&ground.markup());
+    }
     html.push_str(&body);
     if let Some(Entry { js, .. }) = client {
         if let Some(words) = locale.island_words() {
@@ -477,13 +472,6 @@ fn once<'a>(sheets: impl Iterator<Item = &'a String>) -> Vec<&'a String> {
     kept
 }
 
-/// How a page gets its stylesheets.
-enum Styles<'a> {
-    Linked,
-    /// A first visit: in the page, each whole or, for a page that is all here, the part that it can use.
-    InPage(Option<Classes<'a>>),
-}
-
 /// The link that has the page's first picture on its way before the browser comes to it: of the first `<img>` that says
 /// it matters most. It asks for the very same copies, or the picture would be fetched twice.
 fn first_picture(body: &str) -> Option<String> {
@@ -522,8 +510,6 @@ fn first_picture(body: &str) -> Option<String> {
     Some(link)
 }
 
-const FRAME: &str = r#"<body class="font-body antialiased""#;
-
 /// What of the head is one reader's.
 struct Own {
     prepaint: String,
@@ -538,9 +524,8 @@ fn head(
     address: Option<&'static str>,
     own: Option<&Own>,
     client: Option<&Entry>,
-    styles: Styles<'_>,
     picture: Option<String>,
-    member: bool,
+    [first_visit, member]: [bool; 2],
 ) {
     let (title, description) = (said.title.as_str(), said.description.as_str());
     let url = match address {
@@ -571,18 +556,12 @@ fn head(
     for sheet in once(site.iter().chain(faces).chain(rest).chain(ours).chain(theirs)) {
         // On a first visit the sheet's text is in the page, so that nothing holds up the first paint, and the link only
         // fetches it for the next one.
-        let _ = match (bridge.inlined.get(sheet), &styles) {
-            (Some(css), Styles::InPage(classes)) => {
-                let part = classes.as_ref().map(|classes| css.part(classes));
-                // The script at the end of the head puts the whole sheet in place of a part (`cookieScript`).
-                let mark = if part.is_some() { r#" data-rmh-part="""# } else { "" };
-                let css = part.as_deref().unwrap_or_else(|| css.whole());
-                write!(
-                    out,
-                    r#"<style data-rmh-css="{sheet}">{css}</style><link media="print" data-rmh-defer=""{mark} rel="stylesheet" href="{sheet}">"#
-                )
-            }
-            _ => write!(out, r#"<link rel="stylesheet" href="{sheet}">"#),
+        let _ = match bridge.inlined.get(sheet).filter(|_| first_visit) {
+            Some(css) => write!(
+                out,
+                r#"<style data-rmh-css="{sheet}">{css}</style><link media="print" data-rmh-defer="" rel="stylesheet" href="{sheet}">"#
+            ),
+            None => write!(out, r#"<link rel="stylesheet" href="{sheet}">"#),
         };
     }
     if let Some(sheet) = page.sheet {
@@ -918,7 +897,7 @@ mod tests {
             String::from_utf8(document.html.to_vec()).unwrap()
         };
         let (first, next) = (html(false), html(true));
-        assert!(first.contains(r#"<style data-rmh-css="/assets/site.css">a{}</style><link media="print" data-rmh-defer="" data-rmh-part="""#));
+        assert!(first.contains(r#"<style data-rmh-css="/assets/site.css">a{}</style><link media="print""#));
         assert!(first.contains("<script data-rmh-css-cookie>cookie()</script></head>"));
         assert!(next.contains(r#"<link rel="stylesheet" href="/assets/site.css">"#) && !next.contains("data-rmh-css"));
     }

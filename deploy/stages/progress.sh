@@ -19,10 +19,13 @@ step_done() {
 }
 
 journal_step() {
-    local name="$1" seconds="$2" sha="${GIT_SHA_FULL:-$DEPLOY_TARGET_SHA}"
+    local name="$1" seconds="$2" sha="${GIT_SHA_FULL:-$DEPLOY_TARGET_SHA}" now
     [[ "$name" =~ ^[a-z][a-z0-9-]{0,47}$ && "$seconds" =~ ^[0-9]+$ ]] || return 0
     if [ -n "$STEP_DEFER_FILE" ]; then
-        printf '%s %s %s\n' "$name" "$seconds" "$(date +%s%3N)" >> "$STEP_DEFER_FILE" 2>/dev/null || true
+        # bash's own clock, not `date +%s%3N`: the date of Ubuntu 26.04 (uutils 0.10) prints .007 s as 700, and the
+        # journal is sorted by these times. Empty before bash 5: then the step gets the time of the write.
+        now="${EPOCHREALTIME:-}"; now="${now/[.,]/}"
+        printf '%s %s %s\n' "$name" "$seconds" "${now%???}" >> "$STEP_DEFER_FILE" 2>/dev/null || true
         return 0
     fi
     [ "${BASHPID:-$$}" = "$$" ] && [ "$DEPLOY_REPORTED" = 0 ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 0

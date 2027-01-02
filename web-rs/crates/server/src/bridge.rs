@@ -10,8 +10,6 @@ use site_ui::dates::DayWords;
 use site_ui::i18n::{Catalog, Locale, URL_LOCALES};
 use site_ui::page::Answer;
 
-use crate::critical::{Names, Sheet};
-
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Bridge {
@@ -30,10 +28,7 @@ pub struct Bridge {
     pub css_cookie: CssCookie,
     /// The text of each stylesheet a first visit gets in the page.
     #[serde(skip)]
-    pub inlined: HashMap<String, Sheet>,
-    /// What the scripts that run before the first paint may name.
-    #[serde(skip)]
-    pub named: Names,
+    pub inlined: HashMap<String, String>,
     /// The pages' own stylesheets without their comments, by their text.
     #[serde(skip)]
     sheets: HashMap<&'static str, String>,
@@ -188,16 +183,7 @@ impl Bridge {
                 let css = std::fs::read_to_string(public.join(sheet.trim_start_matches('/')))
                     .map_err(|e| format!("{sheet}: {e}"))?;
                 // `</style` in a sheet would end the element.
-                bridge.inlined.insert(sheet.clone(), Sheet::read(css.replace("</style", "<\\/style")));
-            }
-            for script in [&bridge.prepaint.head, &bridge.prepaint.body, &bridge.prepaint.config] {
-                bridge.named.read(script);
-            }
-            // The globe is put in the page at once.
-            if let Some(planet) = &bridge.planet {
-                let script = std::fs::read_to_string(public.join(planet.trim_start_matches('/')))
-                    .map_err(|e| format!("{planet}: {e}"))?;
-                bridge.named.read(&script);
+                bridge.inlined.insert(sheet.clone(), css.replace("</style", "<\\/style"));
             }
         }
         bridge.sheets = site_pages::PAGES
@@ -289,8 +275,7 @@ pub fn for_tests() -> &'static Bridge {
         deadlock_fonts: Vec::new(),
         css_cookie: CssCookie { value: "rmh-css=v1".into(), script: "cookie()".into() },
         sheets: HashMap::default(),
-        inlined: HashMap::from([("/assets/site.css".into(), Sheet::read("a{}.nowhere{}".into()))]),
-        named: Names::default(),
+        inlined: HashMap::from([("/assets/site.css".into(), "a{}".into())]),
         scripted_sheets: vec!["/assets/Altimeter.css".into()],
         member_sheets: vec!["/assets/AccountMenu.css".into()],
         css,
