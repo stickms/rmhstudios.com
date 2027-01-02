@@ -28,7 +28,8 @@ pub fn key_art(stem: &str, widths: &str) -> String {
         esc(&widths.split(',').map(one).collect::<Vec<_>>().join(", "))
     };
     // A wide picture cropped to a tall stage is drawn wider than the screen.
-    let sizes = "(max-width: 767px) 150vw, 912px";
+    // On a phone of three pixels to the point, two are all an eye tells apart.
+    let sizes = "(max-width: 767px) and (min-resolution: 3dppx) 100vw, (max-width: 767px) 150vw, 912px";
     [
         r#"<picture><source type="image/avif" srcset=""#,
         &set("avif"),

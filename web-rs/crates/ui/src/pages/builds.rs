@@ -246,8 +246,7 @@ pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
             drawn(official(*build)).map(|page| page.with_head(head))
         }
         Data::Member(data) => {
-            let mut head = head_of(path, &data.head);
-            head.picture = data.build.thumbnail_url.clone().filter(|url| url.starts_with("https://"));
+            let head = head_of(path, &data.head);
             drawn(member(*data)).map(|page| page.with_head(head))
         }
     }

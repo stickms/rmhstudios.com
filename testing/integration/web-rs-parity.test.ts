@@ -215,6 +215,12 @@ const headTags = (document: HTMLElement, reader: Reader) =>
 /** What only Rust's document has: how it moves to the next one, and the face its title is set in, asked for early. */
 const MOVES = /^(<script type="speculationrules">|<style>\n\s*"(@view-transition|leptos-island)|<link as="font" )/;
 
+/** Rust also asks early for the page's first picture (docs/critical-css.md): one that React's page shows as well. */
+const isMainPicture = (tag: string, react: HTMLElement) => {
+  const set = /^<link as="image" fetchpriority="high" .*imagesrcset="([^"]+)"/.exec(tag)?.[1];
+  return !!set && react.querySelectorAll('body source, body img').some((e) => e.getAttribute('srcset') === set);
+};
+
 /** What is asked for early. On a first visit Rust leaves out the sheet, which is in the page. */
 const early = (headers: Headers) =>
   headers
@@ -247,7 +253,8 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
     expect(wanted.filter((tag) => !ours.includes(tag))).toEqual([]);
     // React's script fetches the sheets that Rust's page with script links.
     const scripted = rust.document.querySelector('script[type="module"]') !== null;
-    const own = (tag: string) => MOVES.test(tag) || (scripted && tag.startsWith('sheet '));
+    const own = (tag: string) =>
+      MOVES.test(tag) || (scripted && tag.startsWith('sheet ')) || isMainPicture(tag, react.document);
     expect(ours.filter((tag) => !theirs.includes(tag) && !own(tag))).toEqual([]);
     if (!DRAWN_SOONER.has(path)) expect(shell(rust.document, reader)).toBe(shell(react.document, reader));
 
