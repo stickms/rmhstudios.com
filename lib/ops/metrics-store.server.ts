@@ -10,6 +10,9 @@ import { newRollupMemory, rollup, type MetricRow } from './metrics-rollup';
 
 export const ROLLUP_INTERVAL_MS = 60_000;
 export const RETENTION_DAYS = 30;
+/** Days of visitors' page timings kept (`page-speed.server.ts`): long enough to compare a season with the last. */
+const PAGE_SPEED_DAYS = 180;
+const DAY_MS = 24 * 60 * 60_000;
 const PRUNE_EVERY_MS = 60 * 60_000;
 
 export async function writeRows(rows: MetricRow[]): Promise<number> {
@@ -21,9 +24,12 @@ export async function writeRows(rows: MetricRow[]): Promise<number> {
 
 export async function pruneOldRows(now = Date.now()): Promise<number> {
   const res = await db.opsMetricMinute.deleteMany({
-    where: { at: { lt: new Date(now - RETENTION_DAYS * 24 * 60 * 60_000) } },
+    where: { at: { lt: new Date(now - RETENTION_DAYS * DAY_MS) } },
   });
-  return res.count;
+  const speed = await db.pageSpeedDay.deleteMany({
+    where: { day: { lt: new Date(now - PAGE_SPEED_DAYS * DAY_MS) } },
+  });
+  return res.count + speed.count;
 }
 
 /** Rows for one metric (optionally one dim) since `since`, oldest first. */

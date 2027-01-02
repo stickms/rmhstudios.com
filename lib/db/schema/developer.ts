@@ -515,6 +515,22 @@ export const routeViewDay = pgTable(
   ],
 );
 
+/** How many visits fell in each speed bucket (`lib/ops/page-speed.ts`) that day, by page, device and Web Vital. */
+export const pageSpeedDay = pgTable(
+  'page_speed_day',
+  {
+    day: date({ mode: 'date' }).notNull(),
+    route: varchar({ length: 120 }).notNull(),
+    device: varchar({ length: 8 }).notNull(),
+    metric: varchar({ length: 4 }).notNull(),
+    bucket: smallint().notNull(),
+    samples: integer().notNull().default(0),
+  },
+  (t): PgTableExtraConfigValue[] => [
+    primaryKey({ name: 'page_speed_day_pkey', columns: [t.day, t.route, t.device, t.metric, t.bucket] }),
+  ],
+);
+
 export const clientErrorGroup = pgTable(
   'client_error_group',
   {

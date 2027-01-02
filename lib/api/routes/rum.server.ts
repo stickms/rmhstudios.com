@@ -309,6 +309,12 @@ export const route = apiRoute('/api/rum', {
       if (m.name === 'LCP' || m.name === 'INP' || m.name === 'TTFB' || m.name === 'FCP') {
         recordTiming(`rum.${m.name.toLowerCase()}|${routeClass}`, m.value);
       }
+      const { name } = m;
+      if (name !== 'BFCACHE' && name !== 'FLYOVER') {
+        void import('@/lib/ops/page-speed.server').then((v) =>
+          v.recordPageSpeed({ route: metric.route, device: m.formFactor, metric: name, value: m.value }),
+        );
+      }
       if (m.name === 'TTFB') {
         // Lazy: keeps the DB client out of this module's import graph (schema tests).
         void import('@/lib/ops/route-views.server').then((v) => v.recordRouteView(metric.route));
