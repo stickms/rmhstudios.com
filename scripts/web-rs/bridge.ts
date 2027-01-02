@@ -161,6 +161,9 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     if (id === '/join' || id === '/join_/$code') out[id] = [...new Set(css)];
     // The daily hub is a full-screen page of the app tier (web-rs/crates/pages/play/src/daily_connections.rs).
     if (id === '/daily/') out[id] = [...new Set([asset('app-tier', 'css'), ...css.slice(1)])];
+    // Standalone top-level routes outside SITE_SHEET_ROUTES serve app-tier plus root/route stylesheets.
+    if (id === '/design' || id === '/ref/$code')
+      out[id] = [...new Set([asset('app-tier', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
@@ -175,9 +178,8 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   const ai = [asset('adaptive-intelligence', 'css', '@font-face'), asset('venture-fx', 'css'), asset('rmhtech', 'css')];
   for (const [id, sheets] of Object.entries(out))
     if (id.startsWith('/adaptive-intelligence')) sheets.splice(1, 0, ...ai);
-  // Top-level pages the Rust server draws: the site's sheet for the invites, /design and /ref/$code, the app tier's for the controller.
+  // Top-level pages the Rust server draws: the site's sheet for the invites, the app tier's for the controller.
   out['/im/join'] = out['/im/join_/$code'] = [asset('site-tier', 'css')];
-  out['/design'] = out['/ref/$code'] = [asset('site-tier', 'css')];
   out['/controller/$code'] = [asset('app-tier', 'css')];
   // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
   for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
