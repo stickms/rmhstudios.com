@@ -203,6 +203,25 @@ export function buildRegistry(input: {
 
 const aliasId = (source: string, key: string) => `${source}\u0000${key}`;
 
+type NewAlias = { schoolId: string; source: MedSource; sourceKey: string };
+
+/** A key that another run attached in the meantime stays as it is. */
+async function addAliases(db: SeedDb, data: NewAlias[]): Promise<void> {
+  if (data.length > 0) await db.medSchoolAlias.createMany({ data, skipDuplicates: true });
+}
+
+/** An ignored miss for each key that has no miss row yet; a row that exists is never touched. Returns how many it made. */
+async function ignoreMisses(db: SeedDb, source: MedSource, keys: readonly string[]): Promise<number> {
+  if (keys.length === 0) return 0;
+  const stored = await db.medSchoolAliasMiss.findMany({ where: { source, sourceKey: { in: [...new Set(keys)] } } });
+  const have = new Set(stored.map((m) => m.sourceKey));
+  const data = [...new Set(keys)]
+    .filter((key) => !have.has(key))
+    .map((sourceKey) => ({ source, sourceKey, seenCount: 0, ignored: true }));
+  if (data.length === 0) return 0;
+  return (await db.medSchoolAliasMiss.createMany({ data, skipDuplicates: true })).count;
+}
+
 /**
  * Resolves an alias file's registry key (`registryKeyOf`) to a school id: the owner of that CYCLETRACK alias, else the
  * one school with that shortName and no CYCLETRACK alias (a registry extra). Undefined when neither is found, or when
@@ -258,7 +277,7 @@ export async function seedRegistryIfEmpty(
     aliasesOf.set(a.schoolId, list);
   }
   let schools = 0;
-  let aliases = 0;
+  const fresh: NewAlias[] = [];
   for (const s of file.schools) {
     const stableKey = s.aliases.find((a) => a.source === 'CYCLETRACK')?.sourceKey;
     let id =
@@ -300,20 +319,7 @@ export async function seedRegistryIfEmpty(
               },
       });
       if (!plan.ok || owner !== undefined) continue;
-      await db.medSchoolAlias.upsert({
-        where: {
-          source_sourceKey: {
-            source: a.source,
-            sourceKey: a.sourceKey,
-          },
-        },
-        create: {
-          schoolId: id,
-          source: a.source,
-          sourceKey: a.sourceKey,
-        },
-        update: {},
-      });
+      fresh.push({ schoolId: id, source: a.source, sourceKey: a.sourceKey });
       ownerOf.set(aliasId(a.source, a.sourceKey), id);
       aliasesOf.set(id, [
         ...schoolAliases,
@@ -322,12 +328,12 @@ export async function seedRegistryIfEmpty(
           sourceKey: a.sourceKey,
         },
       ]);
-      aliases++;
     }
   }
+  await addAliases(db, fresh);
   return {
     schools,
-    aliases,
+    aliases: fresh.length,
   };
 }
 
@@ -378,7 +384,7 @@ export async function seedAdmitAliases(
     aliasesOf.set(a.schoolId, list);
   }
   const schoolOf = await registryKeyResolver(db, existing);
-  let created = 0;
+  const fresh: NewAlias[] = [];
   const unmatched: string[] = [];
   const skipped: Array<{
     cycletrackKey: string;
@@ -412,20 +418,7 @@ export async function seedAdmitAliases(
       continue;
     }
     if (owner !== undefined) continue;
-    await db.medSchoolAlias.upsert({
-      where: {
-        source_sourceKey: {
-          source: 'ADMIT',
-          sourceKey: pair.admitSlug,
-        },
-      },
-      create: {
-        schoolId,
-        source: 'ADMIT',
-        sourceKey: pair.admitSlug,
-      },
-      update: {},
-    });
+    fresh.push({ schoolId, source: 'ADMIT', sourceKey: pair.admitSlug });
     ownerOf.set(aliasId('ADMIT', pair.admitSlug), schoolId);
     aliasesOf.set(schoolId, [
       ...schoolAliases,
@@ -434,10 +427,10 @@ export async function seedAdmitAliases(
         sourceKey: pair.admitSlug,
       },
     ]);
-    created++;
   }
+  await addAliases(db, fresh);
   return {
-    created,
+    created: fresh.length,
     unmatched,
     skipped,
   };
@@ -449,23 +442,7 @@ export async function seedAdmitAliases(
  * Returns the number of rows created.
  */
 export async function seedAdmitIgnoredMisses(db: SeedDb, file: AdmitAliasFile): Promise<number> {
-  let created = 0;
-  for (const sourceKey of file.ignoredSlugs ?? []) {
-    const existing = await db.medSchoolAliasMiss.findFirst({
-      where: {
-        source: 'ADMIT',
-        sourceKey,
-      },
-    });
-    if (existing) continue;
-    await db.medSchoolAliasMiss.upsert({
-      where: { source_sourceKey: { source: 'ADMIT', sourceKey } },
-      create: { source: 'ADMIT', sourceKey, seenCount: 0, ignored: true },
-      update: {},
-    });
-    created++;
-  }
-  return created;
+  return ignoreMisses(db, 'ADMIT', file.ignoredSlugs ?? []);
 }
 
 export interface SdnAliasFile {
@@ -502,7 +479,7 @@ export async function seedSdnAliases(
     aliasesOf.set(a.schoolId, list);
   }
   const schoolOf = await registryKeyResolver(db, existing);
-  let created = 0;
+  const fresh: NewAlias[] = [];
   const unmatched: string[] = [];
   const skipped: Array<{ cycletrackKey: string; key: string }> = [];
   for (const entry of file.aliases) {
@@ -527,17 +504,13 @@ export async function seedSdnAliases(
         continue;
       }
       if (owner !== undefined) continue;
-      await db.medSchoolAlias.upsert({
-        where: { source_sourceKey: { source: 'SDN', sourceKey: key } },
-        create: { schoolId, source: 'SDN', sourceKey: key },
-        update: {},
-      });
+      fresh.push({ schoolId, source: 'SDN', sourceKey: key });
       ownerOf.set(aliasId('SDN', key), schoolId);
       aliasesOf.set(schoolId, [...schoolAliases, { source: 'SDN', sourceKey: key }]);
-      created++;
     }
   }
-  return { created, unmatched, skipped };
+  await addAliases(db, fresh);
+  return { created: fresh.length, unmatched, skipped };
 }
 
 /**
@@ -545,20 +518,7 @@ export async function seedSdnAliases(
  * queue on day one. A miss row that already exists is never touched. Returns the number of rows created.
  */
 export async function seedSdnIgnoredMisses(db: SeedDb, file: SdnAliasFile): Promise<number> {
-  let created = 0;
-  for (const sourceKey of file.ignoredStems ?? []) {
-    const existing = await db.medSchoolAliasMiss.findFirst({
-      where: { source: 'SDN', sourceKey },
-    });
-    if (existing) continue;
-    await db.medSchoolAliasMiss.upsert({
-      where: { source_sourceKey: { source: 'SDN', sourceKey } },
-      create: { source: 'SDN', sourceKey, seenCount: 0, ignored: true },
-      update: {},
-    });
-    created++;
-  }
-  return created;
+  return ignoreMisses(db, 'SDN', file.ignoredStems ?? []);
 }
 
 const dateOnly = (d: string | null): Date | null => (d === null ? null : new Date(`${d}T00:00:00.000Z`));

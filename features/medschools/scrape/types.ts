@@ -260,7 +260,7 @@ export interface MedSchoolFactRow {
   valueText: string | null;
   valueJson: unknown;
   note: string | null;
-  source: 'AAMC_MSAR_REPORT' | 'SCHOOL_PROFILE' | 'ADMIT';
+  source: 'AAMC_MSAR_REPORT' | 'SCHOOL_PROFILE' | 'ADMIT' | 'SCHOOL_PAGE' | 'NIH_REPORTER';
   sourceUrl: string;
   sourceLabel: string;
   reportId: number | null;
@@ -287,11 +287,13 @@ export interface MedDb {
     findUnique(args: { where: Where }): Promise<MedSchoolRow | null>;
   };
   medSchoolAlias: {
+    createMany(args: { data: Data[]; skipDuplicates?: boolean }): Promise<{ count: number }>;
     findMany(args?: { where?: Where; select?: Record<string, boolean> }): Promise<MedSchoolAliasRow[]>;
     upsert(args: { where: Where; create: Data; update: Data }): Promise<MedSchoolAliasRow>;
     create(args: { data: Data }): Promise<MedSchoolAliasRow>;
   };
   medSchoolAliasMiss: {
+    createMany(args: { data: Data[]; skipDuplicates?: boolean }): Promise<{ count: number }>;
     findMany(args?: { where?: Where; orderBy?: unknown }): Promise<MedAliasMissRow[]>;
     findFirst(args?: { where?: Where }): Promise<MedAliasMissRow | null>;
     update(args: { where: Where; data: Data }): Promise<MedAliasMissRow>;
@@ -318,6 +320,7 @@ export interface MedDb {
     }>;
   };
   medCycleCount: {
+    updateMany(args: { where: Where; data: Data }): Promise<{ count: number }>;
     count(args?: { where?: Where }): Promise<number>;
     findFirst(args?: { where?: Where; orderBy?: unknown; select?: Record<string, boolean> }): Promise<{
       cycleYear: number;
@@ -413,6 +416,7 @@ export interface MedDb {
     }>;
   };
   medInterviewQuestion: {
+    updateMany(args: { where: Where; data: Data }): Promise<{ count: number }>;
     findMany(args?: { where?: Where; select?: Record<string, boolean> }): Promise<MedInterviewQuestionRow[]>;
     createMany(args: { data: Data[]; skipDuplicates?: boolean }): Promise<{
       count: number;
@@ -446,11 +450,13 @@ export interface MedDb {
     update(args: { where: Where; data: Data }): Promise<MedSdnThreadRow>;
   };
   medSecondaryPrompt: {
+    updateMany(args: { where: Where; data: Data }): Promise<{ count: number }>;
     findMany(args?: { where?: Where; orderBy?: unknown }): Promise<MedSecondaryPromptRow[]>;
     create(args: { data: Data }): Promise<MedSecondaryPromptRow>;
     update(args: { where: Where; data: Data }): Promise<MedSecondaryPromptRow>;
   };
   medSecondaryObservation: {
+    updateMany(args: { where: Where; data: Data }): Promise<{ count: number }>;
     findMany(args?: { where?: Where; orderBy?: unknown }): Promise<MedSecondaryObservationRow[]>;
     create(args: { data: Data }): Promise<MedSecondaryObservationRow>;
     update(args: { where: Where; data: Data }): Promise<MedSecondaryObservationRow>;
@@ -460,6 +466,8 @@ export interface MedDb {
     upsert(args: { where: Where; create: Data; update: Data }): Promise<MedSchoolAdmissionsPolicyRow>;
   };
   medSchoolFact: {
+    createMany(args: { data: Data[]; skipDuplicates?: boolean }): Promise<{ count: number }>;
+    updateMany(args: { where: Where; data: Data }): Promise<{ count: number }>;
     findMany(args?: { where?: Where; select?: Record<string, boolean> }): Promise<MedSchoolFactRow[]>;
     upsert(args: { where: Where; create: Data; update: Data }): Promise<MedSchoolFactRow>;
     deleteMany(args: { where: Where }): Promise<{ count: number }>;

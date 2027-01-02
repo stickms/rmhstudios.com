@@ -19,7 +19,23 @@ const state = vi.hoisted(() => ({
   cards: new Map<string, number>(),
   badges: new Map<string, number>(),
   xp: 0,
+  cardWrites: 0,
 }));
+
+type StackFilter = {
+  userId: string;
+  gameId: string;
+  foil: boolean;
+  cardIndex: { lt: number };
+  count: number | { gt: number };
+};
+const stacksMatching = (where: StackFilter): Key[] =>
+  [...state.cards].flatMap(([k, count]) => {
+    const [u, g, i, f] = k.split('|');
+    const counted = typeof where.count === 'number' ? count === where.count : count > where.count.gt;
+    const mine = u === where.userId && g === where.gameId && f === String(where.foil);
+    return mine && counted && Number(i) < where.cardIndex.lt ? [k] : [];
+  });
 
 const cardKey = (u: string, g: string, i: number, f: boolean): Key => `${u}|${g}|${i}|${f}`;
 
@@ -119,36 +135,13 @@ const dbMock = vi.hoisted(() => {
             cardIndex: Number(k.split('|')[2]),
             count,
           })),
-      delete: async ({
-        where,
-      }: {
-        where: {
-          userId_gameId_cardIndex_foil: {
-            userId: string;
-            gameId: string;
-            cardIndex: number;
-            foil: boolean;
-          };
-        };
-      }) => {
-        const w = where.userId_gameId_cardIndex_foil;
-        state.cards.delete(cardKey(w.userId, w.gameId, w.cardIndex, w.foil));
+      deleteMany: async ({ where }: { where: StackFilter }) => {
+        state.cardWrites += 1;
+        for (const k of stacksMatching(where)) state.cards.delete(k);
       },
-      update: async ({
-        where,
-      }: {
-        where: {
-          userId_gameId_cardIndex_foil: {
-            userId: string;
-            gameId: string;
-            cardIndex: number;
-            foil: boolean;
-          };
-        };
-      }) => {
-        const w = where.userId_gameId_cardIndex_foil;
-        const k = cardKey(w.userId, w.gameId, w.cardIndex, w.foil);
-        state.cards.set(k, (state.cards.get(k) ?? 0) - 1);
+      updateMany: async ({ where, data }: { where: StackFilter; data: { count: { decrement: number } } }) => {
+        state.cardWrites += 1;
+        for (const k of stacksMatching(where)) state.cards.set(k, state.cards.get(k)! - data.count.decrement);
       },
     },
     gameBadge: {
@@ -229,6 +222,7 @@ beforeEach(() => {
   state.cards.clear();
   state.badges.clear();
   state.xp = 0;
+  state.cardWrites = 0;
 });
 
 describe('grantDueDrops', () => {
@@ -294,6 +288,22 @@ describe('craftBadge', () => {
     expect([...state.cards.values()]).toEqual(Array(SET_SIZE).fill(1));
     expect(state.badges.get(`${U}|${G}|false`)).toBe(1);
     expect(state.xp).toBe(100);
+  });
+
+  it('spends the whole set with two writes, single cards and deeper stacks alike', async () => {
+    giveSet(false, 3);
+    state.cards.set(cardKey(U, G, 0, false), 1);
+    state.cards.set(cardKey(U, G, 4, false), 1);
+    expect((await craftBadge(U, G, false)).ok).toBe(true);
+    expect([0, 1, 2, 3, 4, 5].map((i) => state.cards.get(cardKey(U, G, i, false)))).toEqual([
+      undefined,
+      2,
+      2,
+      2,
+      undefined,
+      2,
+    ]);
+    expect(state.cardWrites).toBe(2);
   });
 
   it('removes a stack that reaches zero', async () => {

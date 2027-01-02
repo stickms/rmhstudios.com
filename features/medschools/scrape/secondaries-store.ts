@@ -17,6 +17,7 @@ import {
   type PromptLimit,
   type PromptSource,
 } from '../engine/secondaries/types';
+import { updateGrouped } from './bulk';
 import type { MedDb, MedSecondaryObservationRow, MedSecondaryPromptRow } from './types';
 
 /** The oldest entry year a stored observation may name; the newest is the caller's `siteCycle`. */
@@ -131,7 +132,9 @@ export async function recordPrompts(db: MedDb, input: RecordInput): Promise<Reco
     for (const o of rows) observations.set(o.promptId, [...(observations.get(o.promptId) ?? []), o]);
   }
 
-  // 3. Write, sequentially: every write is create-or-touch, so a rerun changes nothing.
+  // 3. Write, sequentially: every write is create-or-touch, so a rerun changes nothing. What is seen again unchanged
+  //    only gets its check moved, all of it together at the end.
+  const touched: string[] = [];
   for (const c of batch.values()) {
     const rowKey = `${c.program}\u0000${c.key}`;
     let prompt = byKey.get(rowKey);
@@ -169,21 +172,23 @@ export async function recordPrompts(db: MedDb, input: RecordInput): Promise<Reco
         existing.limitValue === (c.limit?.value ?? null) &&
         existing.optional === c.optional &&
         (c.sourceRef === null || existing.sourceRef === c.sourceRef);
-      const updated = await db.medSecondaryObservation.update({
-        where: { id: existing.id },
-        data: same
-          ? { lastCheckedAt: now }
-          : {
-              limitKind: c.limit?.kind ?? null,
-              limitValue: c.limit?.value ?? null,
-              optional: c.optional,
-              sourceRef: c.sourceRef ?? existing.sourceRef,
-              lastCheckedAt: now,
-            },
-      });
-      seen[seen.indexOf(existing)] = updated;
-      if (same) result.unchanged++;
-      else result.observed++;
+      if (same) {
+        touched.push(existing.id);
+        seen[seen.indexOf(existing)] = { ...existing, lastCheckedAt: now };
+        result.unchanged++;
+      } else {
+        seen[seen.indexOf(existing)] = await db.medSecondaryObservation.update({
+          where: { id: existing.id },
+          data: {
+            limitKind: c.limit?.kind ?? null,
+            limitValue: c.limit?.value ?? null,
+            optional: c.optional,
+            sourceRef: c.sourceRef ?? existing.sourceRef,
+            lastCheckedAt: now,
+          },
+        });
+        result.observed++;
+      }
     } else {
       const created = await db.medSecondaryObservation.create({
         data: {
@@ -222,6 +227,8 @@ export async function recordPrompts(db: MedDb, input: RecordInput): Promise<Reco
       }
     }
   }
+  if (touched.length > 0)
+    await db.medSecondaryObservation.updateMany({ where: { id: { in: touched } }, data: { lastCheckedAt: now } });
   return result;
 }
 
@@ -262,11 +269,9 @@ export async function storedObservationCount(db: MedDb, schoolId: string, source
 /** Re-tags prompts a newer rule table has not seen; the count it changed. Idempotent: a current row is not read again. */
 export async function retagThemes(db: MedDb): Promise<number> {
   const old = await db.medSecondaryPrompt.findMany({ where: { themesVersion: { lt: THEMES_VERSION } } });
-  for (const p of old) {
-    await db.medSecondaryPrompt.update({
-      where: { id: p.id },
-      data: { themes: tagThemes(p.text), themesVersion: THEMES_VERSION },
-    });
-  }
+  await updateGrouped(
+    db.medSecondaryPrompt,
+    old.map((p) => ({ id: p.id, data: { themes: tagThemes(p.text), themesVersion: THEMES_VERSION } })),
+  );
   return old.length;
 }

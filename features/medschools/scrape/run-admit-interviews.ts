@@ -15,6 +15,7 @@
 import { cycleYearOf } from '../engine/cycle';
 import type { MedResidence } from '../engine/types';
 import { createAdmitClient, type NormalizedAdmitStats } from './adapters/admit';
+import { updateGrouped } from './bulk';
 import { SourceHaltedError, type PoliteHost } from './http';
 import { brief, closeStaleRuns, recordAliasMiss } from './run-support';
 import type { Logger, MedDb } from './types';
@@ -266,13 +267,11 @@ export async function runAdmitInterviews(
             });
             summary.questionsCreated += res.count;
           }
-          for (const q of questions) {
+          const voted = questions.flatMap((q) => {
             const prior = byHash.get(q.dedupeHash);
-            if (prior && prior.votes !== q.votes) {
-              await db.medInterviewQuestion.update({ where: { id: prior.id }, data: { votes: q.votes } });
-              summary.questionsUpdated++;
-            }
-          }
+            return prior && prior.votes !== q.votes ? [{ id: prior.id, data: { votes: q.votes } }] : [];
+          });
+          summary.questionsUpdated += await updateGrouped(db.medInterviewQuestion, voted);
           const gone = existing.filter((q) => !fresh.has(q.dedupeHash)).map((q) => q.id);
           if (gone.length > 0) {
             const res = await db.medInterviewQuestion.deleteMany({ where: { id: { in: gone } } });

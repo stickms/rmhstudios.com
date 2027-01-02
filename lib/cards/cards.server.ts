@@ -174,18 +174,10 @@ export async function craftBadge(
       const plan = planCraft({ counts, level: badge?.level ?? 0, foil });
       if (!plan.ok) throw new CraftRefused(plan.reason);
 
-      for (let i = 0; i < SET_SIZE; i++) {
-        if (counts[i] === 1) {
-          await tx.userCard.delete({
-            where: { userId_gameId_cardIndex_foil: { userId, gameId, cardIndex: i, foil } },
-          });
-        } else {
-          await tx.userCard.update({
-            where: { userId_gameId_cardIndex_foil: { userId, gameId, cardIndex: i, foil } },
-            data: { count: { decrement: 1 } },
-          });
-        }
-      }
+      // Single cards first: a stack that the decrement brings to one is not a single card to delete.
+      const set = { userId, gameId, foil, cardIndex: { lt: SET_SIZE } };
+      await tx.userCard.deleteMany({ where: { ...set, count: 1 } });
+      await tx.userCard.updateMany({ where: { ...set, count: { gt: 1 } }, data: { count: { decrement: 1 } } });
       await tx.gameBadge.upsert({
         where: { userId_gameId_foil: { userId, gameId, foil } },
         create: { userId, gameId, foil, level: plan.newLevel },

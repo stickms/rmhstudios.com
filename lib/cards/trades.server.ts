@@ -58,11 +58,14 @@ const stackKey = (userId: string, i: { gameId: string; cardIndex: number; foil: 
 type DbHandle = Pick<typeof db, 'userCard'>;
 
 async function holds(client: DbHandle, userId: string, items: readonly OfferItem[]): Promise<boolean> {
-  for (const i of items) {
-    const s = await client.userCard.findUnique({ where: stackKey(userId, i), select: { count: true } });
-    if ((s?.count ?? 0) < i.qty) return false;
-  }
-  return true;
+  if (items.length === 0) return true;
+  const stacks = await client.userCard.findMany({
+    where: { userId, OR: items.map(({ gameId, cardIndex, foil }) => ({ gameId, cardIndex, foil })) },
+    select: { gameId: true, cardIndex: true, foil: true, count: true },
+  });
+  return items.every((i) =>
+    stacks.some((s) => s.gameId === i.gameId && s.cardIndex === i.cardIndex && s.foil === i.foil && s.count >= i.qty),
+  );
 }
 
 export async function areFriends(a: string, b: string): Promise<boolean> {

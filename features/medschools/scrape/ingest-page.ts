@@ -7,6 +7,7 @@
  * delete stale rows for that program and cycle.
  */
 import { diffCounts, type CountRow } from '../engine/diff';
+import { updateGrouped } from './bulk';
 import type { MedDb } from './types';
 import type { ParsedSchoolPage } from './adapters/cycletrack';
 
@@ -22,27 +23,32 @@ export async function ingestSchoolPage(
   updated: number;
   deleted: number;
 }> {
-  let created = 0;
-  let updated = 0;
-  let deleted = 0;
+  // One table for each program and cycle; of two, the last counts.
+  const tables = [...new Map(page.tables.map((t) => [`${t.program}|${t.cycleYear}`, t])).values()];
+  const fresh: CountRow[] = [];
+  const changed: Array<{ id: string; data: { count: number } }> = [];
+  const gone: string[] = [];
 
-  for (const table of page.tables) {
-    const stored = await db.medCycleCount.findMany({
-      where: {
-        schoolId,
-        source: 'CYCLETRACK',
-        program: table.program,
-        cycleYear: table.cycleYear,
-      },
-    });
-    const existing: CountRow[] = stored.map((r) => ({
-      id: r.id,
-      program: r.program,
-      cycleYear: r.cycleYear,
-      date: fromDbDate(r.date),
-      eventType: r.eventType,
-      count: r.count,
-    }));
+  // Every table of the page in one read; each is compared with its own rows below.
+  const stored = await db.medCycleCount.findMany({
+    where: {
+      schoolId,
+      source: 'CYCLETRACK',
+      program: { in: [...new Set(tables.map((t) => t.program))] },
+      cycleYear: { in: [...new Set(tables.map((t) => t.cycleYear))] },
+    },
+  });
+  for (const table of tables) {
+    const existing: CountRow[] = stored
+      .filter((r) => r.program === table.program && r.cycleYear === table.cycleYear)
+      .map((r) => ({
+        id: r.id,
+        program: r.program,
+        cycleYear: r.cycleYear,
+        date: fromDbDate(r.date),
+        eventType: r.eventType,
+        count: r.count,
+      }));
     const incoming: CountRow[] = table.counts.map((c) => ({
       program: c.program,
       cycleYear: c.cycleYear,
@@ -51,49 +57,28 @@ export async function ingestSchoolPage(
       count: c.count,
     }));
     const { toCreate, toUpdate, toDelete } = diffCounts(existing, incoming);
-
-    if (toCreate.length > 0) {
-      await db.medCycleCount.createMany({
-        data: toCreate.map((r) => ({
-          schoolId,
-          program: r.program,
-          cycleYear: r.cycleYear,
-          date: toDbDate(r.date),
-          eventType: r.eventType,
-          source: 'CYCLETRACK',
-          count: r.count,
-          contributors: null,
-        })),
-        // Defence in depth: two runs racing on the same keys must not fail on a unique violation.
-        skipDuplicates: true,
-      });
-      created += toCreate.length;
-    }
-    for (const r of toUpdate) {
-      await db.medCycleCount.update({
-        where: {
-          id: r.id,
-        },
-        data: {
-          count: r.count,
-        },
-      });
-      updated++;
-    }
-    if (toDelete.length > 0) {
-      await db.medCycleCount.deleteMany({
-        where: {
-          id: {
-            in: toDelete,
-          },
-        },
-      });
-      deleted += toDelete.length;
-    }
+    fresh.push(...toCreate);
+    changed.push(...toUpdate.map((r) => ({ id: r.id, data: { count: r.count } })));
+    gone.push(...toDelete);
   }
-  return {
-    created,
-    updated,
-    deleted,
-  };
+
+  if (fresh.length > 0) {
+    await db.medCycleCount.createMany({
+      data: fresh.map((r) => ({
+        schoolId,
+        program: r.program,
+        cycleYear: r.cycleYear,
+        date: toDbDate(r.date),
+        eventType: r.eventType,
+        source: 'CYCLETRACK',
+        count: r.count,
+        contributors: null,
+      })),
+      // Defence in depth: two runs racing on the same keys must not fail on a unique violation.
+      skipDuplicates: true,
+    });
+  }
+  await updateGrouped(db.medCycleCount, changed);
+  if (gone.length > 0) await db.medCycleCount.deleteMany({ where: { id: { in: gone } } });
+  return { created: fresh.length, updated: changed.length, deleted: gone.length };
 }

@@ -6,6 +6,7 @@
  */
 import { diffCounts, type CountRow } from '../engine/diff';
 import type { MedProgram, MedSource } from '../engine/types';
+import { updateGrouped } from './bulk';
 import type { MedDb } from './types';
 
 export interface TouchedCell {
@@ -120,7 +121,9 @@ async function rollupUnlocked(
     },
   });
 
-  let written = 0;
+  const fresh: Array<Record<string, unknown>> = [];
+  const changed: Array<{ id: string; data: { count: number } }> = [];
+  const gone: string[] = [];
   for (const schoolId of schoolIds) {
     const prior: CountRow[] = existing
       .filter(
@@ -144,37 +147,22 @@ async function rollupUnlocked(
         count: r.count,
       }));
     const { toCreate, toUpdate, toDelete } = diffCounts(prior, [...(incoming.get(schoolId)?.values() ?? [])]);
-    if (toCreate.length > 0) {
-      await db.medCycleCount.createMany({
-        data: toCreate.map((r) => ({
-          schoolId,
-          program: r.program,
-          cycleYear: r.cycleYear,
-          date: new Date(`${r.date}T00:00:00.000Z`),
-          eventType: r.eventType,
-          source,
-          count: r.count,
-          contributors: null,
-        })),
-        skipDuplicates: true,
+    for (const r of toCreate)
+      fresh.push({
+        schoolId,
+        program: r.program,
+        cycleYear: r.cycleYear,
+        date: new Date(`${r.date}T00:00:00.000Z`),
+        eventType: r.eventType,
+        source,
+        count: r.count,
+        contributors: null,
       });
-      written += toCreate.length;
-    }
-    if (toDelete.length > 0) {
-      const res = await db.medCycleCount.deleteMany({ where: { id: { in: toDelete } } });
-      written += res.count;
-    }
-    for (const r of toUpdate) {
-      await db.medCycleCount.update({
-        where: {
-          id: r.id,
-        },
-        data: {
-          count: r.count,
-        },
-      });
-      written++;
-    }
+    for (const r of toUpdate) changed.push({ id: r.id, data: { count: r.count } });
+    gone.push(...toDelete);
   }
-  return written;
+  if (fresh.length > 0) await db.medCycleCount.createMany({ data: fresh, skipDuplicates: true });
+  if (gone.length > 0) await db.medCycleCount.deleteMany({ where: { id: { in: gone } } });
+  await updateGrouped(db.medCycleCount, changed);
+  return fresh.length + gone.length + changed.length;
 }

@@ -16,7 +16,7 @@ import type { MedListDto, MedListItemDto, MedListProgramId, TrackerSchoolDto } f
 import { cycleYearOf } from '../engine/cycle';
 import { LIMITS, cleanText, cycleYearProblem, reorderIds } from '../engine/tracker';
 import { getPrefs } from './prefs.server';
-import { createApplicationRow, upsertCycleRow, withShared, type Tx } from './share-sync.server';
+import { createApplicationRows, upsertCycleRow, withShared, type Tx } from './share-sync.server';
 
 const DEFAULT_LIST_NAME = 'My schools';
 
@@ -140,11 +140,9 @@ export async function createListWithItems(
       data: { userId, name: clean, position: have.length },
       select: { id: true, name: true, position: true },
     });
-    for (const [position, r] of rows.entries()) {
-      await tx.medSchoolListItem.create({
-        data: { listId: list.id, schoolId: r.schoolId, program: r.program, position },
-      });
-    }
+    await tx.medSchoolListItem.createMany({
+      data: rows.map((r, position) => ({ listId: list.id, schoolId: r.schoolId, program: r.program, position })),
+    });
     return (await toDtos(tx, [list]))[0] as MedListDto;
   });
 }
@@ -355,7 +353,7 @@ export async function addListToTracker(
       cycleId = (await tx.medTrackerCycle.findFirst({ where: { userId, cycleYear: year }, select: { id: true } }))?.id;
       if (!cycleId) throw new Error('cycle was not created');
     }
-    for (const a of toAdd) await createApplicationRow(tx, { cycleId, schoolId: a.schoolId, program: a.program });
+    await createApplicationRows(tx, cycleId, toAdd);
     return { added: toAdd.length, skipped: wanted.size - toAdd.length };
   });
   if (outcome.cap) return { cap: outcome.cap };
@@ -382,13 +380,14 @@ async function recentSameList(
   });
   if (recent.length === 0) return null;
   const want = [...new Set(wanted.map((w) => `${w.schoolId}|${w.program}`))].sort().join(',');
+  const items = await tx.medSchoolListItem.findMany({
+    where: { listId: { in: recent.map((l) => l.id) } },
+    select: { listId: true, schoolId: true, program: true },
+  });
   for (const l of recent) {
-    const have = await tx.medSchoolListItem.findMany({
-      where: { listId: l.id },
-      select: { schoolId: true, program: true },
-    });
     if (
-      have
+      items
+        .filter((h) => h.listId === l.id)
         .map((h) => `${h.schoolId}|${h.program}`)
         .sort()
         .join(',') === want
@@ -472,9 +471,14 @@ export async function importListItems(
               select: { id: true },
             })
           ).id;
-    for (const [i, a] of toAdd.entries()) {
-      await tx.medSchoolListItem.create({
-        data: { listId, schoolId: a.schoolId, program: a.program, position: here.length + i },
+    if (toAdd.length > 0) {
+      await tx.medSchoolListItem.createMany({
+        data: toAdd.map((a, i) => ({
+          listId,
+          schoolId: a.schoolId,
+          program: a.program,
+          position: here.length + i,
+        })),
       });
     }
     const list = await oneList(tx, userId, listId);

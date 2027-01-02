@@ -895,3 +895,36 @@ describe('eraseSharedMedEvents', () => {
     expect(w.lockLog).toHaveLength(0);
   });
 });
+
+describe('rollupRmhCells over several schools', () => {
+  it('reads once, inserts once, and updates the cells that reach the same count together', async () => {
+    const w = world();
+    const cell = (school: string) => `${school}|REG|2027|2026-11-20|INTERVIEW`;
+    const event = (schoolId: string, n: number) => ({
+      id: `${schoolId}-${n}`,
+      schoolId,
+      program: 'REG',
+      cycleYear: 2027,
+      eventType: 'INTERVIEW',
+      occurredAt: DAY,
+      source: 'RMH',
+      dedupeHash: `${schoolId}-${n}`,
+    });
+    for (const s of ['s1', 's2', 's3']) w.tables.medCycleEvent.push(event(s, 1));
+    const cells = ['s1', 's2', 's3'].map(cell);
+    const before = w.writes.length;
+    expect(await rollupRmhCells(w.db as never, cells)).toEqual({ created: 3, updated: 0, deleted: 0 });
+    expect(w.writes.length - before).toBe(1);
+    for (const s of ['s1', 's2']) w.tables.medCycleEvent.push(event(s, 2));
+    const reads = vi.spyOn(w.db.medCycleCount, 'findMany');
+    const mid = w.writes.length;
+    expect(await rollupRmhCells(w.db as never, cells)).toEqual({ created: 0, updated: 2, deleted: 0 });
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(w.writes.length - mid).toBe(1);
+    expect(rmhCounts(w).map((c) => [c.schoolId, c.count, c.contributors])).toEqual([
+      ['s1', 2, 2],
+      ['s2', 2, 2],
+      ['s3', 1, 1],
+    ]);
+  });
+});

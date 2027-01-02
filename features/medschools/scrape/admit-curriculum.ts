@@ -6,6 +6,7 @@
  */
 import { ADMIT_SOURCE_LABEL, ADMIT_SOURCE_URL, CURRICULUM_CYCLE } from '../engine/school-facts';
 import type { AdmitCurriculum } from './adapters/admit';
+import { saveFacts, type FactInput } from './bulk';
 import { ADMIT_SCHOOL_URL } from './sources';
 import type { Logger, MedDb } from './types';
 
@@ -50,6 +51,8 @@ export async function importAdmitCurriculum(
   const active = new Set((await db.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
   const schoolBySlug = new Map(aliases.map((a) => [a.sourceKey, a.schoolId]));
 
+  const facts: FactInput[] = [];
+  const matched = new Set<string>();
   for (const entry of schools) {
     if (opts.shouldStop?.()) {
       out.stopped = true;
@@ -61,32 +64,15 @@ export async function importAdmitCurriculum(
       continue;
     }
     out.schools += 1;
-    const keep = new Set<string>();
-    for (const fact of entry.facts) {
-      const row = curriculumFactRow(fact, entry.schoolKey, opts.fetchedOn);
-      const saved = await db.medSchoolFact.upsert({
-        where: {
-          schoolId_program_cycleYear_kind_source: {
-            schoolId,
-            program: row.program,
-            cycleYear: row.cycleYear,
-            kind: row.kind,
-            source: row.source,
-          },
-        },
-        create: { schoolId, ...row },
-        update: row,
-      });
-      keep.add(saved.id);
-      out.facts += 1;
-    }
-    // A kind Admit no longer publishes for this school is gone. ADMIT rows of this school only.
-    const existing = await db.medSchoolFact.findMany({ where: { schoolId, source: 'ADMIT' } });
-    const stale = existing.filter((r) => !keep.has(r.id)).map((r) => r.id);
-    if (stale.length > 0) {
-      const r = await db.medSchoolFact.deleteMany({ where: { id: { in: stale }, source: 'ADMIT' } });
-      out.removed += r.count;
-    }
+    matched.add(schoolId);
+    for (const fact of entry.facts) facts.push({ schoolId, ...curriculumFactRow(fact, entry.schoolKey, opts.fetchedOn) });
+  }
+  out.facts = facts.length;
+  // A kind Admit no longer publishes for these schools is gone. ADMIT rows of these schools only.
+  const { stale } = await saveFacts(db, { source: 'ADMIT', schoolId: { in: [...matched] } }, facts);
+  if (stale.length > 0) {
+    const r = await db.medSchoolFact.deleteMany({ where: { id: { in: stale }, source: 'ADMIT' } });
+    out.removed = r.count;
   }
   opts.log.info(
     `admit-curriculum: schools=${out.schools} unmatched=${out.unmatched} facts=${out.facts} removed=${out.removed}`,
