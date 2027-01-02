@@ -39,8 +39,12 @@ vi.mock('../../../../server/socket-server/logger', () => ({
   },
 }));
 
-import { initializeRoulette, registerRouletteHandlers } from '../roulette';
-import { initializeBlackjackPublicTable, registerBlackjackHandlers } from '../blackjack';
+import { handleRouletteDisconnect, initializeRoulette, registerRouletteHandlers } from '../roulette';
+import {
+  handleBlackjackDisconnect,
+  initializeBlackjackPublicTable,
+  registerBlackjackHandlers,
+} from '../blackjack';
 
 type Handler = (payload?: unknown) => unknown;
 
@@ -232,5 +236,58 @@ describe('blackjack betting lifecycle', () => {
         note: expect.stringMatching(/refund/i),
       }),
     );
+  });
+});
+
+describe('coming back to a table and leaving one mid-round', () => {
+  it("returns a blackjack player who rejoins by invite code to their own seat, still able to bet", async () => {
+    const io = makeIo();
+    initializeBlackjackPublicTable(io.io);
+    const a = makeSocket(io, 'bj-code-a', 'bj-code-user');
+    registerBlackjackHandlers(io.io, a.socket);
+    a.handlers.get('bj:create_room')!({});
+    const { joinCode } = a.emitted.find((e) => e.event === 'bj:room_created')!.payload as { joinCode: string };
+
+    // The invite link names only the code. It used to put the player out of the
+    // table they were at, and leave them mapped to no room.
+    const again = makeSocket(io, 'bj-code-a2', 'bj-code-user');
+    registerBlackjackHandlers(io.io, again.socket);
+    again.handlers.get('bj:join_room')!({ joinCode });
+    expect(io.roomEmits.filter((e) => e.event === 'bj:player_left')).toEqual([]);
+
+    await again.handlers.get('bj:place_bet')!({ amount: 10 });
+    expect(again.emitted.filter((e) => e.event === 'bj:error')).toEqual([]);
+    expect(mocks.debit).toHaveBeenCalledTimes(1);
+
+    again.handlers.get('bj:leave_room')!();
+    handleBlackjackDisconnect(io.io, a.socket);
+    await flush();
+  });
+
+  it('keeps a player at their new table when the round they left settles at the old one', async () => {
+    const io = makeIo();
+    initializeRoulette(io.io);
+    const a = makeSocket(io, 'rl-two-a', 'rl-two-user');
+    const b = makeSocket(io, 'rl-two-b', 'rl-two-other');
+    registerRouletteHandlers(io.io, a.socket);
+    registerRouletteHandlers(io.io, b.socket);
+    a.handlers.get('rl:create_room')!({});
+    const bet = { type: 'straight', numbers: [5], amount: 5 };
+    await a.handlers.get('rl:place_bet')!(bet);
+    vi.advanceTimersByTime(25_000); // the wheel spins with A's bet on it
+
+    b.handlers.get('rl:create_room')!({});
+    const { roomId } = b.emitted.find((e) => e.event === 'rl:room_created')!.payload as { roomId: string };
+    a.handlers.get('rl:join_room')!({ roomId });
+    await vi.advanceTimersByTimeAsync(14_000); // the old table pays, shows its results and closes
+
+    // The sweep of the old table used to forget where A sits now.
+    mocks.debit.mockClear();
+    await a.handlers.get('rl:place_bet')!(bet);
+    expect(mocks.debit).toHaveBeenCalledTimes(1);
+
+    handleRouletteDisconnect(io.io, a.socket);
+    handleRouletteDisconnect(io.io, b.socket);
+    await flush();
   });
 });

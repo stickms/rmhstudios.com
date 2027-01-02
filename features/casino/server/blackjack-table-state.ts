@@ -16,7 +16,7 @@ import { stakeKeys } from './stake-keys';
 
 export const BLACKJACK_TABLE_VERSION = 1;
 
-const KEYS = stakeKeys('bj');
+export const BLACKJACK_STAKE_KEYS = stakeKeys('bj');
 
 const CardSchema = z.object({
   suit: z.enum(['H', 'D', 'C', 'S']),
@@ -105,7 +105,7 @@ export function parseStoredBlackjackTable(raw: unknown): StoredBlackjackTable | 
  * bet once dealt (doubles and splits included), else the base bet, plus
  * insurance. The same sum the shutdown refund has always claimed.
  */
-export function seatStake(seat: StoredBlackjackSeat): number {
+export function seatStake(seat: Pick<StoredBlackjackSeat, 'hands' | 'bet' | 'insuranceBet'>): number {
   const hands = seat.hands.reduce((sum, h) => sum + h.bet, 0);
   return (seat.hands.length > 0 ? hands : seat.bet) + seat.insuranceBet;
 }
@@ -122,20 +122,6 @@ const UNSETTLED: ReadonlySet<StoredBlackjackTable['phase']> = new Set([
   'player_turns',
   'dealer_turn',
 ]);
-
-/** The ledger key under which one seat's stake for one round is paid out. */
-export function payoutKey(stakeId: string): string {
-  return KEYS.payout(stakeId);
-}
-
-/**
- * The ledger key under which one seat's stake for one round is given back
- * unplayed. Restore looks these up: a stored table whose stake has a return
- * row is a table the old process refunded after its last successful save.
- */
-export function returnKey(stakeId: string): string {
-  return KEYS.returned(stakeId);
-}
 
 /**
  * The refunds owed for a table that could not be saved at shutdown: one claim
@@ -155,7 +141,7 @@ export function unsavedTableClaims(table: StoredBlackjackTable): StakeClaim[] {
       amount,
       round: table.roundNumber,
       detail: `phase=${table.phase} hands=${seat.hands.length} insurance=${seat.insuranceBet} (table not saved)`,
-      idempotencyKey: returnKey(seat.stakeId),
+      idempotencyKey: BLACKJACK_STAKE_KEYS.returned(seat.stakeId),
     });
   }
   return claims;
