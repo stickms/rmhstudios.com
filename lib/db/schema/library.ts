@@ -445,6 +445,7 @@ export const savedItem = pgTable(
     index('saved_item_userId_folderId_createdAt_idx').on(t.userId, t.folderId, t.createdAt.desc().nullsFirst()),
     index('saved_item_entityType_entityId_idx').on(t.entityType, t.entityId),
     uniqueIndex('saved_item_userId_entityType_entityId_key').on(t.userId, t.entityType, t.entityId),
+    index('saved_item_folderId_idx').on(t.folderId),
     foreignKey({ name: 'saved_item_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),

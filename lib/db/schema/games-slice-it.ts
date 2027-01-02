@@ -117,6 +117,7 @@ export const songLike = pgTable(
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'SongLike_pkey', columns: [t.id] }),
     uniqueIndex('SongLike_songId_userId_key').on(t.songId, t.userId),
+    index('SongLike_userId_createdAt_idx').on(t.userId, t.createdAt.desc().nullsFirst()),
     foreignKey({ name: 'SongLike_songId_fkey', columns: [t.songId], foreignColumns: [song.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -427,6 +428,7 @@ export const sliceDailyEntry = pgTable(
     index('slice_daily_entry_dayKey_score_idx').on(t.dayKey, t.score.desc().nullsFirst()),
     index('slice_daily_entry_userId_idx').on(t.userId),
     uniqueIndex('slice_daily_entry_dayKey_userId_key').on(t.dayKey, t.userId),
+    index('slice_daily_entry_songId_idx').on(t.songId),
     foreignKey({ name: 'slice_daily_entry_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),

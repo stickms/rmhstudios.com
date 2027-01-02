@@ -765,6 +765,7 @@ export const gameStat = pgTable(
     primaryKey({ name: 'game_stat_pkey', columns: [t.id] }),
     index('game_stat_gameId_score_idx').on(t.gameId, t.score.desc().nullsFirst()),
     uniqueIndex('game_stat_gameId_userId_key').on(t.gameId, t.userId),
+    index('game_stat_userId_idx').on(t.userId),
     foreignKey({ name: 'game_stat_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
