@@ -1159,3 +1159,17 @@ pub fn research() -> Loaded<()> {
     super::research::attach();
     Ok(())
 }
+
+/// The scroll reveal of /design.
+#[wasm_split(design, fallible)]
+pub fn design() -> Loaded<()> {
+    super::design::attach();
+    Ok(())
+}
+
+/// The referral storage write and redirect of /ref/:code.
+#[wasm_split(ref_code, fallible)]
+pub fn ref_code() -> Loaded<()> {
+    super::ref_code::attach();
+    Ok(())
+}

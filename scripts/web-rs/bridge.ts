@@ -161,6 +161,9 @@ async function stylesheets(): Promise<Record<string, string[]>> {
     if (id === '/join' || id === '/join_/$code') out[id] = [...new Set(css)];
     // The daily hub is a full-screen page of the app tier (web-rs/crates/pages/play/src/daily_connections.rs).
     if (id === '/daily/') out[id] = [...new Set([asset('app-tier', 'css'), ...css.slice(1)])];
+    // Standalone top-level routes outside SITE_SHEET_ROUTES serve app-tier plus root/route stylesheets.
+    if (id === '/design' || id === '/ref/$code')
+      out[id] = [...new Set([asset('app-tier', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);

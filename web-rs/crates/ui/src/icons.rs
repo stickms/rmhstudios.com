@@ -112,6 +112,7 @@ pub enum Icon {
     GitMerge,
     Globe,
     GraduationCap,
+    Grid2X2,
     GripVertical,
     HardDrive,
     Hash,
@@ -184,6 +185,7 @@ pub enum Icon {
     Moon,
     MoreHorizontal,
     MousePointer2,
+    Move3D,
     Music,
     Music2,
     Music4,
@@ -739,6 +741,10 @@ impl Icon {
                 r#"lucide lucide-graduation-cap"#,
                 r#"<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path><path d="M22 10v6"></path><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path>"#,
             ),
+            Icon::Grid2X2 => (
+                r#"lucide lucide-grid-2x2 lucide-grid-2-x-2"#,
+                r#"<path d="M12 3v18"></path><path d="M3 12h18"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect>"#,
+            ),
             Icon::GripVertical => (
                 r#"lucide lucide-grip-vertical"#,
                 r#"<circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="19" r="1"></circle>"#,
@@ -1026,6 +1032,10 @@ impl Icon {
             Icon::MousePointer2 => (
                 r#"lucide lucide-mouse-pointer-2"#,
                 r#"<path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z"></path>"#,
+            ),
+            Icon::Move3D => (
+                r#"lucide lucide-move-3d lucide-move-3-d"#,
+                r#"<path d="M5 3v16h16"></path><path d="m5 19 6-6"></path><path d="m2 6 3-3 3 3"></path><path d="m18 16 3 3-3 3"></path>"#,
             ),
             Icon::Music => (
                 r#"lucide lucide-eighth-notes lucide-music"#,

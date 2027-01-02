@@ -3,7 +3,7 @@
 Written by `node scripts/web-rs/react-left.mjs` (after `pnpm gen`). Do not edit the tables; change the script, whose
 `PARTLY` list holds what a script cannot see. React goes when all are empty.
 
-570 addresses in the router, 478 of them answered by Rust, 92 not.
+570 addresses in the router, 480 of them answered by Rust, 90 not.
 
 ## Rust's, but not for every request
 
@@ -32,7 +32,6 @@ Written by `node scripts/web-rs/react-left.mjs` (after `pnpm gen`). Do not edit 
 | `/adaptive-intelligence` | `/adaptive-intelligence/fly` `/adaptive-intelligence/lab` |
 | `/black-lives-matter` | `/black-lives-matter` |
 | `/deadlock` | `/deadlock` `/deadlock/ask` `/deadlock/b/$slug` `/deadlock/editor` `/deadlock/my-builds` `/deadlock/player/$accountId` |
-| `/design` | `/design` |
 | `/discord` | `/discord` `/discord/lights-out` `/discord/rmhbox` |
 | `/elections` | `/elections` |
 | `/embed` | `/embed/post/$id` `/embed/replay/$id` |
@@ -40,7 +39,6 @@ Written by `node scripts/web-rs/react-left.mjs` (after `pnpm gen`). Do not edit 
 | `/homes` | `/homes` `/homes/compare` `/homes/listing/$id` `/homes/manage` `/homes/rent-split` `/homes/submit` |
 | `/mjify` | `/mjify` |
 | `/rebar-rutabaga` | `/rebar-rutabaga` `/rebar-rutabaga/cellar` `/rebar-rutabaga/house` `/rebar-rutabaga/kitchen` `/rebar-rutabaga/menu` `/rebar-rutabaga/menu/$course` `/rebar-rutabaga/private-dining` `/rebar-rutabaga/reservations` `/rebar-rutabaga/rooms` `/rebar-rutabaga/visit` |
-| `/ref` | `/ref/$code` |
 | `/replays` | `/replays/$id` |
 | `/rmh-cars` | `/rmh-cars` `/rmh-cars/$page` `/rmh-cars/drive` `/rmh-cars/models` `/rmh-cars/models/$model` `/rmh-cars/ride` |
 | `/rmh-fashion` | `/rmh-fashion` `/rmh-fashion/appointments` `/rmh-fashion/atelier` `/rmh-fashion/collections` `/rmh-fashion/collections/$id` `/rmh-fashion/lookbook` `/rmh-fashion/maison` `/rmh-fashion/studio` |
