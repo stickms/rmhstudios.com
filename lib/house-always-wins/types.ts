@@ -2,11 +2,6 @@
 // House Always Wins — shared types
 // ───────────────────────────────────────────────────────────────────────────
 
-export interface Vec2 {
-  x: number;
-  y: number;
-}
-
 export interface Rect {
   x: number;
   y: number;
@@ -27,13 +22,13 @@ export const ABILITY_LABEL: Record<AbilityId, string> = {
 export type RoomId = 'lobby' | 'pokerHall' | 'slotVault' | 'securityWing' | 'maintenance' | 'vault';
 
 // ── Dialogue ──────────────────────────────────────────────────────────────────
-export interface DialogueChoice {
+interface DialogueChoice {
   text: string;
   // An action string consumed by the scene. Convention: "verb:arg".
   action: string;
 }
 
-export interface DialogueLine {
+interface DialogueLine {
   speaker: string;
   text: string;
   choices?: DialogueChoice[];
@@ -47,7 +42,7 @@ export interface DialogueData {
 // ── Entities placed in rooms ─────────────────────────────────────────────────
 export type NpcId = 'dealer' | 'janitor' | 'witch' | 'guard' | 'house';
 
-export interface DoorSpec {
+interface DoorSpec {
   id: string;
   // Grid cell of the door (top-left); each door is 1 wide x 2 tall.
   col: number;
@@ -61,14 +56,14 @@ export interface DoorSpec {
   facing?: 'left' | 'right';
 }
 
-export interface NpcSpec {
+interface NpcSpec {
   id: NpcId;
   col: number;
   row: number;
   facing?: 'left' | 'right';
 }
 
-export type EntityKind =
+type EntityKind =
   | 'chip'
   | 'key'
   | 'ability'
@@ -121,10 +116,6 @@ export interface RoomData {
 }
 
 // ── Scene transition ─────────────────────────────────────────────────────────
-export interface SceneTransition {
-  to: RoomId;
-  toDoor: string;
-}
 
 // ── Quest / objective tracking ───────────────────────────────────────────────
 export interface QuestState {

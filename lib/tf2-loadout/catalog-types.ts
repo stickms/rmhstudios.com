@@ -206,7 +206,7 @@ export interface Catalog {
   conflicts: Record<string, string[]>;
 }
 
-export const ICON_BASE = 'https://steamcdn-a.akamaihd.net/apps/440/icons/';
+const ICON_BASE = 'https://steamcdn-a.akamaihd.net/apps/440/icons/';
 
 /** The item's icon as the asset sync publishes it: a picture, by defindex. */
 export const syncedIconUrl = (defindex: number | string) => `/api/tf2-loadout/icons/${defindex}`;
@@ -254,7 +254,7 @@ export const TAUNT_SLOTS = 8;
 export type LoadoutSlotKey = string;
 
 export const cosmeticKey = (i: number): LoadoutSlotKey => `cosmetic${i + 1}`;
-export const tauntKey = (i: number): LoadoutSlotKey => `taunt${i + 1}`;
+const tauntKey = (i: number): LoadoutSlotKey => `taunt${i + 1}`;
 
 export const COSMETIC_KEYS: LoadoutSlotKey[] = Array.from(
   {

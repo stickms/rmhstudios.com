@@ -41,7 +41,7 @@ export class SavingsGoalError extends Error {
  * `CoinTransaction`, cached per member for five minutes. The balance is read
  * fresh on every call; only this slow-moving history is cached.
  */
-export async function getNetHistory(userId: string, now: Date = new Date()): Promise<DailyNet[]> {
+async function getNetHistory(userId: string, now: Date = new Date()): Promise<DailyNet[]> {
   const key = historyKey(userId);
   return cached(
     key,

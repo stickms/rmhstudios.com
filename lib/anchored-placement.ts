@@ -8,7 +8,7 @@
  * offsets — the edge each value is measured from is named by `side`/`align`.
  */
 
-export interface AnchorRect {
+interface AnchorRect {
   top: number;
   bottom: number;
   left: number;
@@ -16,7 +16,7 @@ export interface AnchorRect {
 }
 
 /** The usable viewport box: already inset by the edge margin and safe areas. */
-export interface PlacementBounds {
+interface PlacementBounds {
   top: number;
   bottom: number;
   left: number;

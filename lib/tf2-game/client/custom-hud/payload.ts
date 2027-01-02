@@ -15,7 +15,7 @@ import { shown, step, ui, type HudPart, type PartContext } from './part';
 
 export const ESCORT_FILE = ui('objectivestatusescort');
 /** The same file for the second track of a race (scene.ts `realFile`). */
-export const SECOND_ESCORT_FILE = 'resource/ui/~1/objectivestatusescort.res';
+const SECOND_ESCORT_FILE = 'resource/ui/~1/objectivestatusescort.res';
 export const RACE_FILE = ui('objectivestatusmultipleescort');
 const FRAME = 'ObjectiveStatusEscort';
 const NONE = propsFromMap({});
@@ -35,7 +35,7 @@ interface Track {
 }
 
 /** The tracks on screen: none until the points have places along it, in the freeze cam or under the win panel. */
-export function tracks(state: HudState): Track[] {
+function tracks(state: HudState): Track[] {
   if (state.mvm || state.freezecam || state.match.win || state.match.mode !== 'pl') return [];
   const carts = state.match.payloads;
   const race = carts.length > 1;

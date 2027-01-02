@@ -12,7 +12,7 @@ import { db } from '@/lib/db.server';
 import type { StatCardKind } from '@/lib/og/stat-card.server';
 
 /** The moment kinds that map to stat-card themes. Keep in sync with StatCardKind. */
-export const MOMENT_KINDS: StatCardKind[] = [
+const MOMENT_KINDS: StatCardKind[] = [
   'achievement',
   'rank',
   'streak',
@@ -22,12 +22,12 @@ export const MOMENT_KINDS: StatCardKind[] = [
   'market',
 ];
 
-export function isMomentKind(v: unknown): v is StatCardKind {
+function isMomentKind(v: unknown): v is StatCardKind {
   return typeof v === 'string' && (MOMENT_KINDS as string[]).includes(v);
 }
 
 /** Snapshot rendered onto the card. Kept small + string-only on purpose. */
-export interface MomentPayload {
+interface MomentPayload {
   title?: string;
   value: string;
   subtitle?: string;
@@ -47,7 +47,7 @@ const SUBTITLE_MAX = 120;
 
 /** Coerce arbitrary client input into a safe, bounded payload. Returns null when
  *  there's no usable hero value. */
-export function sanitizeMomentPayload(raw: unknown): MomentPayload | null {
+function sanitizeMomentPayload(raw: unknown): MomentPayload | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const str = (v: unknown, n: number): string | undefined => {
@@ -113,8 +113,3 @@ export async function getMoment(id: string): Promise<SharedMomentView | null> {
   };
 }
 
-/** Delete a moment the caller owns. Returns true when a row was removed. */
-export async function deleteMoment(id: string, userId: string): Promise<boolean> {
-  const res = await db.sharedMoment.deleteMany({ where: { id, userId } });
-  return res.count > 0;
-}

@@ -9,10 +9,10 @@ import { localize } from './menus';
 import { looksDead } from './moments';
 import { shown, ui, type HudPart, type Overrides, type PartContext } from './part';
 
-export const GOAL_FILE = ui('hudteamgoal');
-export const STALEMATE_FILE = ui('hudstalemate');
-export const ARENA_COUNT_FILE = ui('hudarenaplayercount');
-export const ARENA_CAP_FILE = ui('hudarenacappointcountdown');
+const GOAL_FILE = ui('hudteamgoal');
+const STALEMATE_FILE = ui('hudstalemate');
+const ARENA_COUNT_FILE = ui('hudarenaplayercount');
+const ARENA_CAP_FILE = ui('hudarenacappointcountdown');
 export const NOTICE_FILES: readonly string[] = [GOAL_FILE, STALEMATE_FILE, ARENA_COUNT_FILE, ARENA_CAP_FILE];
 
 const NOTICE_SECONDS = 15;

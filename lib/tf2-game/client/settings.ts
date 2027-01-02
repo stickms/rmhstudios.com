@@ -14,7 +14,7 @@ import { isAction, defaultKeybinds, type Action, type Keybinds } from './input/a
 
 /** m_yaw / m_pitch: degrees per mouse count at sensitivity 1 (Source defaults). */
 export const M_YAW = 0.022;
-export const M_PITCH = 0.022;
+const M_PITCH = 0.022;
 /** cl_pitchup / cl_pitchdown. */
 export const PITCH_LIMIT = 89;
 /** cl_forwardspeed / cl_sidespeed / cl_upspeed. */
@@ -25,7 +25,7 @@ export const CL_UPSPEED = 320;
 export type QualityTier = 'auto' | 'low' | 'medium' | 'high';
 /** A per-knob detail level of the Video tab's Advanced section; `auto` follows the Quality tier. */
 export type DetailLevel = 'auto' | 'low' | 'medium' | 'high';
-export const DETAIL_LEVELS: readonly DetailLevel[] = ['auto', 'low', 'medium', 'high'];
+const DETAIL_LEVELS: readonly DetailLevel[] = ['auto', 'low', 'medium', 'high'];
 /** `mat_forceaniso` levels (0 = the Quality tier's). */
 export const ANISOTROPY_LEVELS: readonly number[] = [0, 1, 2, 4, 8, 16];
 /** `default` is the weapon's own mark and `crosshairN` one of `materials/vgui/crosshairs` (`cl_crosshair_file`). */
@@ -377,7 +377,7 @@ export interface SettingsStorage {
 export const settingsKey = (game: HudGame): string => `rmh:tf2-game:settings:${game}`;
 
 /** `window.localStorage`, or null where touching it throws or it does not exist. */
-export function browserStorage(): SettingsStorage | null {
+function browserStorage(): SettingsStorage | null {
   try {
     if (typeof window === 'undefined') return null;
     return window.localStorage ?? null;
@@ -424,7 +424,7 @@ export type MouseSettings = Pick<GameSettings, 'sensitivity' | 'invertY'> &
  * `min(max, pow(|d|, exponent) × scale + sensitivity)` (2 also times m_yaw / m_pitch, which then apply
  * twice, as in the SDK); 3 `pow(|d|², (exponent − 1) / 2) × sensitivity`.
  */
-export function scaleMouse(
+function scaleMouse(
   dx: number,
   dy: number,
   s: MouseSettings,

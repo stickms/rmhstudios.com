@@ -20,7 +20,7 @@ export const TF2_ROOT = process.env.TF2_ROOT;
 
 const cache = new Map<string, Uint8Array>();
 
-export function loadTf2Map(name: string): LoadedMap {
+function loadTf2Map(name: string): LoadedMap {
   let bytes = cache.get(name);
   if (!bytes) {
     const b = readFileSync(path.join(TF2_ROOT!, 'tf', 'maps', `${name}.bsp`));

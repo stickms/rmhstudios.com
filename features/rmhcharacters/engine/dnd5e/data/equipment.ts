@@ -66,18 +66,6 @@ export const DND5E_WEAPONS: Dnd5eWeapon[] = [
   W('pistol', 'Pistol', 'martial', 'ranged', '1d10', 'Piercing', ['Ammunition (Bullet)', 'Loading'], 'Vex', 3, '250 GP', { range: '30/90' }),
 ];
 
-/** What each mastery property does, for tooltips. */
-export const DND5E_MASTERY_TEXT: Record<string, string> = {
-  Cleave: 'On a melee hit, make one more attack against a second creature within 5 feet of the first; it deals no ability modifier damage unless negative. Once per turn.',
-  Graze: 'On a miss, deal damage equal to the ability modifier you used for the attack.',
-  Nick: 'The extra attack from the Light property is part of the Attack action instead of a Bonus Action, once per turn.',
-  Push: 'On a hit, push a Large or smaller creature up to 10 feet straight away from you.',
-  Sap: 'On a hit, the creature has Disadvantage on its next attack roll before your next turn starts.',
-  Slow: 'On a hit that deals damage, reduce the creature\'s Speed by 10 feet until your next turn starts (does not stack).',
-  Topple: 'On a hit, the creature makes a Constitution save (DC 8 + ability modifier + Proficiency Bonus) or falls Prone.',
-  Vex: 'On a hit that deals damage, you have Advantage on your next attack roll against that creature before the end of your next turn.',
-};
-
 export const DND5E_ARMOR: Dnd5eArmor[] = [
   { id: 'padded', name: 'Padded Armor', category: 'light', ac: 11, stealthDisadvantage: true, weight: 8, cost: '5 GP' },
   { id: 'leather', name: 'Leather Armor', category: 'light', ac: 11, stealthDisadvantage: false, weight: 10, cost: '10 GP' },

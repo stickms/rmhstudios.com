@@ -19,7 +19,7 @@ const fmt = (n: number): string => (Number.isInteger(n) ? String(n) : String(Num
 // ─── logic_auto ─────────────────────────────────────────────────────────────
 
 /** SDK: CLogicAuto::Think — load-type outputs, then OnMapSpawn, 0.2 s after spawn. */
-export class SpLogicAuto extends SpEntity {
+class SpLogicAuto extends SpEntity {
   override activate(): void {
     super.activate();
     this.setThink(this.autoThink, this.world.curtime + 0.2);
@@ -40,7 +40,7 @@ export class SpLogicAuto extends SpEntity {
 // ─── logic_timer ────────────────────────────────────────────────────────────
 
 /** SDK: CTimerEntity. */
-export class LogicTimer extends SpEntity {
+class LogicTimer extends SpEntity {
   disabled = false;
   refireTime = 0;
   useRandom = false;
@@ -122,7 +122,7 @@ export class LogicTimer extends SpEntity {
 // ─── logic_case / logic_branch ──────────────────────────────────────────────
 
 /** SDK: CLogicCase. */
-export class LogicCase extends SpEntity {
+class LogicCase extends SpEntity {
   private shuffle: number[] = [];
 
   private cases(): Array<[number, string]> {
@@ -174,7 +174,7 @@ export class LogicCase extends SpEntity {
 }
 
 /** SDK: CLogicBranch. */
-export class LogicBranch extends SpEntity {
+class LogicBranch extends SpEntity {
   value = false;
 
   override spawn(): void {
@@ -214,7 +214,7 @@ export class LogicBranch extends SpEntity {
 // ─── math_counter / math_remap ──────────────────────────────────────────────
 
 /** SDK: CMathCounter. */
-export class MathCounter extends SpEntity {
+class MathCounter extends SpEntity {
   value = 0;
   min = 0;
   max = 0;
@@ -303,7 +303,7 @@ export class MathCounter extends SpEntity {
 }
 
 /** SDK: CMathRemap. */
-export class MathRemap extends SpEntity {
+class MathRemap extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     if (input.toLowerCase() !== 'invalue') return super.acceptInput(input, value, activator, caller);
     const v = parseFloat(value) || 0;
@@ -322,7 +322,7 @@ export class MathRemap extends SpEntity {
 // ─── env_global / logic_autosave ────────────────────────────────────────────
 
 /** SDK: CEnvGlobal — named on/off/dead states (and a counter) that survive level changes. */
-export class EnvGlobal extends SpEntity {
+class EnvGlobal extends SpEntity {
   private name = '';
 
   override spawn(): void {
@@ -364,7 +364,7 @@ export class EnvGlobal extends SpEntity {
 }
 
 /** logic_autosave: the checkpoint the player returns to on death. */
-export class LogicAutosave extends SpEntity {
+class LogicAutosave extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     switch (input.toLowerCase()) {
       case 'save':
@@ -396,7 +396,7 @@ export class LogicAutosave extends SpEntity {
 let templateInstance = 0;
 
 /** SDK: CPointTemplate — spawns copies of its template entities, with name fix-up unless asked to preserve names. */
-export class PointTemplate extends SpEntity {
+class PointTemplate extends SpEntity {
   /** Template keyvalue sets (with their original origins). */
   templateKvs(): BspEntity[] {
     const out: BspEntity[] = [];
@@ -465,7 +465,7 @@ export class PointTemplate extends SpEntity {
 }
 
 /** SDK: CEnvEntityMaker — spawns its point_template at its own position. */
-export class EnvEntityMaker extends SpEntity {
+class EnvEntityMaker extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     const lc = input.toLowerCase();
     if (lc === 'forcespawn' || lc === 'forcespawnattarget' || lc === 'forcespawnatentityorigin') {
@@ -504,7 +504,7 @@ export class EnvEntityMaker extends SpEntity {
 }
 
 /** SDK: CPointTeleport — moves `target` to this entity. */
-export class PointTeleport extends SpEntity {
+class PointTeleport extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     if (input.toLowerCase() === 'teleport') {
       for (const t of this.sp.findAllByName(this.kvString('target'), this, activator, caller)) {
@@ -518,7 +518,7 @@ export class PointTeleport extends SpEntity {
 }
 
 /** point_clientcommand: console commands for the client (the host decides what to honour). */
-export class PointClientCommand extends SpEntity {
+class PointClientCommand extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     if (input.toLowerCase() === 'command') {
       this.sp.emit({
@@ -532,7 +532,7 @@ export class PointClientCommand extends SpEntity {
 }
 
 /** Accepts any input and does nothing (AI relationships, achievements, navigation, speech filters…). */
-export class InertLogic extends SpEntity {
+class InertLogic extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     if (super.acceptInput(input, value, activator, caller)) return true;
     const ach = input.toLowerCase() === 'fireevent' && this.classname === 'logic_achievement';

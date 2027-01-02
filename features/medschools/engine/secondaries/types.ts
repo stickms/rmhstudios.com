@@ -5,13 +5,13 @@ import type { MedProgram } from '../types';
  * essay-questions page and the forum posts the live SDN job already reads), and the school's own page (a one-time
  * curated import, never a scraper). CycleTrack is not a source here.
  */
-export const PROMPT_SOURCES = ['ADMIT', 'SDN', 'SCHOOL'] as const;
+const PROMPT_SOURCES = ['ADMIT', 'SDN', 'SCHOOL'] as const;
 export type PromptSource = (typeof PROMPT_SOURCES)[number];
 
 /** Which source's display values win for one prompt and cycle, best first. */
 export const SOURCE_PRIORITY: readonly PromptSource[] = ['SCHOOL', 'ADMIT', 'SDN'];
 
-export type LimitKind = 'WORDS' | 'CHARS';
+type LimitKind = 'WORDS' | 'CHARS';
 export interface PromptLimit {
   kind: LimitKind;
   value: number;

@@ -10,33 +10,6 @@ import type { DisclosureStatus, TierId } from './types';
 import { TIER_HIERARCHY } from './constants';
 
 /**
- * Check if a feature (identified by disclosure codename) is available.
- */
-export async function isFeatureDisclosed(codename: string): Promise<boolean> {
-  const cacheKey = `doctrine:disclosure:status:${codename}`;
-  const status = await cached(
-    cacheKey,
-    300_000, // 5 minute cache
-    async () => {
-      const disclosure = await db.doctrineDisclosure.findFirst({
-        where: {
-          codename,
-        },
-        select: {
-          status: true,
-        },
-      });
-      return disclosure?.status ?? 'UNKNOWN';
-    },
-    {
-      l2: false,
-    },
-  );
-
-  return status === 'DISCLOSED';
-}
-
-/**
  * Get disclosures visible to a user based on their tier.
  */
 export async function getDisclosuresForTier(userTier: TierId) {

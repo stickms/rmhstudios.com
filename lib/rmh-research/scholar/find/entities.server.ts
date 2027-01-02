@@ -25,12 +25,12 @@ import { institutionMatch, LEAD_MIN_WORKS, nameWords, pickInstitution, pickPerso
 import type { InstitutionCandidate, PersonCandidate, Unmatched } from './types';
 
 /** The most index lookups one question may make to settle its names. */
-export const MAX_LOOKUPS = 14;
+const MAX_LOOKUPS = 14;
 /** Of those, how many runs of words the uncued pass may try as an institution. */
 const FREE_PLACE_TRIES = 7;
 /** The uncued pass reads questions of two to six words. */
-export const FREE_MIN_WORDS = 2;
-export const FREE_MAX_WORDS = 6;
+const FREE_MIN_WORDS = 2;
+const FREE_MAX_WORDS = 6;
 /** Words no question of only names holds: with one of these the question is a topic and the pass is not run. */
 const TOPIC_WORDS = new Set([
   'on', 'about', 'how', 'why', 'what', 'which', 'when', 'where', 'who', 'does', 'do', 'is', 'are', 'can', 'effect', 'effects',
@@ -94,7 +94,7 @@ export async function resolvePerson(text: string, institutionId: string | null, 
 }
 
 /** The institution a run of words names whole, in the index's order. */
-export async function placeOf(text: string, ask: Ask): Promise<InstitutionCandidate | null> {
+async function placeOf(text: string, ask: Ask): Promise<InstitutionCandidate | null> {
   return pickInstitution(text, await ask.institution(text), 'exact');
 }
 
@@ -134,7 +134,7 @@ export interface PlaceRun {
   to: number;
   text: string;
 }
-export interface PersonRun {
+interface PersonRun {
   from: number;
   to: number;
   text: string;

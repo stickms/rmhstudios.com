@@ -60,7 +60,7 @@ export const LAST_LEGACY_SEASON = 6;
 /** The shared-clock season that ranked season `LAST_LEGACY_SEASON + 1` is. */
 const FIRST_SHARED_CLOCK_SEASON = 4;
 /** Ranked season = shared-clock season + this, from the cutover on. */
-export const RANKED_SEASON_OFFSET = LAST_LEGACY_SEASON + 1 - FIRST_SHARED_CLOCK_SEASON;
+const RANKED_SEASON_OFFSET = LAST_LEGACY_SEASON + 1 - FIRST_SHARED_CLOCK_SEASON;
 /** When ranked joins the shared clock: 2026-12-22T00:00:00Z. */
 export const RANKED_CUTOVER = seasonBounds(FIRST_SHARED_CLOCK_SEASON).start;
 

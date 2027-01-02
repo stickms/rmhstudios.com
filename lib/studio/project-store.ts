@@ -4,36 +4,6 @@ import type { Project, ProjectMeta, SampleMeta } from './types';
 const DB_NAME = 'rmh-studio-db';
 const DB_VERSION = 1;
 
-interface StudioDB {
-  projects: {
-    key: string;
-    value: {
-      id: string;
-      name: string;
-      data: string;
-      updatedAt: number;
-    };
-  };
-  samples: {
-    key: string;
-    value: {
-      id: string;
-      name: string;
-      buffer: ArrayBuffer;
-      meta: SampleMeta;
-    };
-  };
-  presets: {
-    key: string;
-    value: {
-      id: string;
-      pluginId: string;
-      name: string;
-      params: Record<string, number>;
-    };
-  };
-}
-
 let dbInstance: IDBPDatabase | null = null;
 
 async function getDB(): Promise<IDBPDatabase> {
@@ -138,36 +108,3 @@ export async function listSamples(): Promise<SampleMeta[]> {
 }
 
 // ─── Presets ────────────────────────────────────────────────────────────────
-
-export async function savePreset(
-  id: string,
-  pluginId: string,
-  name: string,
-  params: Record<string, number>,
-): Promise<void> {
-  const db = await getDB();
-  await db.put('presets', {
-    id,
-    pluginId,
-    name,
-    params,
-  });
-}
-
-export async function loadPresetsForPlugin(pluginId: string): Promise<
-  {
-    id: string;
-    name: string;
-    params: Record<string, number>;
-  }[]
-> {
-  const db = await getDB();
-  const all = await db.getAll('presets');
-  return all
-    .filter((row) => row.pluginId === pluginId)
-    .map((row) => ({
-      id: row.id as string,
-      name: row.name as string,
-      params: row.params as Record<string, number>,
-    }));
-}

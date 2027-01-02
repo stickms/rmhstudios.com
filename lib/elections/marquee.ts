@@ -4,7 +4,7 @@
  * Client-safe and pure.
  */
 import { PAINTABLE, raceKey, type Picks } from './predict';
-import { OFFICE_NAME, type Office, type Race } from './types';
+import { type Office, type Race } from './types';
 
 export interface MarqueeBox {
   /** Stable key: the race key when it comes from data, otherwise the fixed entry's own. */
@@ -58,4 +58,3 @@ export function calledCount(boxes: MarqueeBox[], picks: Picks): number {
   return boxes.filter((b) => b.pickKey && picks[b.pickKey]).length;
 }
 
-export const officeLabel = (o: Office): string => OFFICE_NAME[o];

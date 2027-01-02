@@ -178,7 +178,7 @@ interface ActiveScene {
 }
 
 /** Desktop and mobile budgets. */
-export const AUDIO_BUDGETS = {
+const AUDIO_BUDGETS = {
   desktop: {
     maxVoices: 48,
     cacheBytes: 64 * 1024 * 1024,
@@ -190,10 +190,10 @@ export const AUDIO_BUDGETS = {
 } as const;
 
 /** Occlusion: one trace per voice at most this often (s), at most this many per update. */
-export const OCCLUSION_INTERVAL = 0.25;
-export const OCCLUSION_TRACES_PER_UPDATE = 4;
+const OCCLUSION_INTERVAL = 0.25;
+const OCCLUSION_TRACES_PER_UPDATE = 4;
 /** An occluded sound is cut to this low-pass frequency (Hz) and gain (−6 dB). */
-export const OCCLUSION_LOWPASS_HZ = 1200;
+const OCCLUSION_LOWPASS_HZ = 1200;
 export const OCCLUSION_GAIN = 0.5;
 const OPEN_LOWPASS_HZ = 20000;
 /** Speech ducks effects by 6 dB. */
@@ -210,7 +210,7 @@ const MIX_HEADROOM = 0.5;
 /** Output limiter threshold: peaks above this are held down rather than clipping. */
 const LIMITER_THRESHOLD_DB = -6;
 
-export function isMobileDevice(): boolean {
+function isMobileDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent || '';
   if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true;

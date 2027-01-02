@@ -11,13 +11,13 @@
  * what lets the whole payload be cached and served to a crawler.
  */
 
-import { cached, invalidateCached } from '@/lib/cached.server';
+import { cached } from '@/lib/cached.server';
 import { db } from '@/lib/db.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { userDisplaySelect, resolveUser, type ResolvedUser } from '@/lib/user-display';
 
-export interface HubChart {
+interface HubChart {
   id: string;
   title: string;
   artist: string;
@@ -27,7 +27,7 @@ export interface HubChart {
   rating: number | null;
 }
 
-export interface HubRecord {
+interface HubRecord {
   songId: string;
   title: string;
   artist: string;
@@ -38,7 +38,7 @@ export interface HubRecord {
   at: string;
 }
 
-export interface HubCharter {
+interface HubCharter {
   user: ResolvedUser;
   uploads: number;
   plays: number;
@@ -60,10 +60,6 @@ export interface HubPayload {
  */
 const HUB_TTL_MS = 5 * 60 * 1000;
 const HUB_CACHE_KEY = 'slice-it:hub';
-
-export function invalidateSliceItHub(): void {
-  void invalidateCached(HUB_CACHE_KEY);
-}
 
 export async function sliceItHub(): Promise<HubPayload> {
   return cached(

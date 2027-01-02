@@ -115,7 +115,7 @@ export type RunEvent =
  * here also means {@link stepRun} is the single place that decides whether
  * time passes, instead of two layers having to agree about it.
  */
-export type RunPhase = 'countdown' | 'playing' | 'paused' | 'crashed' | 'runComplete';
+type RunPhase = 'countdown' | 'playing' | 'paused' | 'crashed' | 'runComplete';
 
 export interface RunState {
   level: LevelConfig;
@@ -161,7 +161,7 @@ export interface RunState {
 }
 
 /** The continuous kinematic fields the renderer draws the train from. */
-export interface TrainPose {
+interface TrainPose {
   s: number;
   lateral: number;
   height: number;

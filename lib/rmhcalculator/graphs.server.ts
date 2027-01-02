@@ -46,7 +46,7 @@ const summary = (r: SummaryRow): CalcGraphSummary => ({
 });
 
 /** The stored result if it is still a valid `GraphResult`, else `null`. */
-export function readStoredResult(value: unknown): GraphResult | null {
+function readStoredResult(value: unknown): GraphResult | null {
   const parsed = graphResultSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
 }

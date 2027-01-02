@@ -131,7 +131,7 @@ export async function flushLocalViews(): Promise<number> {
  * concurrently: SPOP and GETDEL are atomic, so each post's buffered delta is
  * claimed by exactly one flusher. Returns the number of posts updated.
  */
-export async function flushBufferedViews(batch = 500): Promise<number> {
+async function flushBufferedViews(batch = 500): Promise<number> {
   let flushed = await flushLocalViews().catch(() => 0);
   if (!redisEnabled()) return flushed;
   for (;;) {

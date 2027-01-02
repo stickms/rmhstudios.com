@@ -13,7 +13,7 @@ const pct = (pts: readonly Pt[]) => `polygon(${pts.map(([x, y]) => `${r2(x)}% ${
  * An organic speech balloon: a lumpy body over the top 84 per cent of the box and a tail dropping to its foot, on the
  * start or the end side. The body keeps close to the box edge (roughness is small) so no word inside is cut.
  */
-export function balloonPoints({ seed, tail = 'start' }: { seed: number; tail?: 'start' | 'end' }): Pt[] {
+function balloonPoints({ seed, tail = 'start' }: { seed: number; tail?: 'start' | 'end' }): Pt[] {
   const body = blobPoints({ seed, cx: 50, cy: 42, r: 50, points: 120, roughness: 0.05, spikes: 0.012, aspect: 1 }).map(
     ([x, y]) => [50 + (x - 50) * 1.04, 42 + (y - 42) * 0.92] as Pt,
   );
@@ -53,7 +53,7 @@ export const balloonCss = (o: { seed: number; tail?: 'start' | 'end' }) => pct(b
  * A luggage tag: a card with its two outer corners cut off, torn a little along every edge, and a hole for the
  * string, cut by a hair-thin bridge so the whole tag stays one polygon. The hole sits at the start side.
  */
-export function tagPoints({ seed }: { seed: number }): Pt[] {
+function tagPoints({ seed }: { seed: number }): Pt[] {
   const r = rng(seed);
   const j = (n: number) => (r() - 0.5) * n;
   const pts: Pt[] = [];

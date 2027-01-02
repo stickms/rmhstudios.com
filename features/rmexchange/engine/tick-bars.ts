@@ -21,7 +21,7 @@ export const ticksPerBar = (iv: TickInterval) => Number.parseInt(iv, 10);
  * shortcut: 1000T opens shallow; a server-side tick-bar endpoint (or a deeper trades page) would fix it.
  */
 export const BACKFILL_PAGE = 1_000;
-export const BACKFILL_MAX_PAGES = 30;
+const BACKFILL_MAX_PAGES = 30;
 export const backfillTrades = (iv: TickInterval) => Math.min(ticksPerBar(iv) * 200, BACKFILL_PAGE * BACKFILL_MAX_PAGES);
 
 /** Bars kept; past this the oldest are dropped down to {@link KEEP_AFTER_TRIM} (one redraw, not one per bar). */

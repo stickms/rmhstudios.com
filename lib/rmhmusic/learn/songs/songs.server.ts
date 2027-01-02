@@ -14,7 +14,7 @@ import { checkSongRun, isSongMode, type SongMode, type SongRunRecord } from './s
 import type { SongBest } from './songs.contract';
 
 /** The song as the play-along reads it, or null when the viewer cannot see it or it has no line of notes. */
-export async function loadPlayableSong(viewerId: string, id: string): Promise<Song | null> {
+async function loadPlayableSong(viewerId: string, id: string): Promise<Song | null> {
   const song = await getSong(viewerId, id);
   return song ? scoreToSong(song.score, { id: song.id, title: song.title, composer: song.composer }) : null;
 }

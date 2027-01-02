@@ -30,7 +30,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export type NavBadge = 'inbox' | 'admin-review';
+type NavBadge = 'inbox' | 'admin-review';
 
 // `id` is the stable customization key; `tKey` is the i18n key (namespace
 // "feed"); `label` is the English fallback.
@@ -335,30 +335,11 @@ export function sidebarPlaces(
  * studio builds and runs. The index draws one hairline between groups. A place keeps its own position in the viewer's
  * saved order inside its group; a place in no group (a new one, or Admin) joins the last.
  */
-export const NAV_CLUSTERS: readonly (readonly string[])[] = [
+const NAV_CLUSTERS: readonly (readonly string[])[] = [
   ['/games', '/news', '/library', '/communities'],
   ['/store', '/predictions'],
   ['/developer', '/tools', '/services', '/ventures', '/admin'],
 ];
-
-/** `leaves` sorted into {@link NAV_CLUSTERS}, each keeping its order; empty groups are dropped. */
-export function clusterPlaces<T extends { id: string }>(leaves: readonly T[]): T[][] {
-  const groups: T[][] = NAV_CLUSTERS.map(() => []);
-  for (const leaf of leaves) {
-    const at = NAV_CLUSTERS.findIndex((ids) => ids.includes(leaf.id));
-    groups[at < 0 ? groups.length - 1 : at]!.push(leaf);
-  }
-  return groups.filter((group) => group.length > 0);
-}
-
-/** The icon of the nav leaf that `href` lands on (the stem draws the four section words with the globe's own pins). */
-export function navIconFor(href: string): LucideIcon | undefined {
-  for (const item of SIDEBAR_NAV) {
-    if (isNavGroup(item)) continue;
-    if (item.href === href) return item.icon;
-  }
-  return undefined;
-}
 
 /** The leaf a nav id names, among the places a viewer may arrange: every nav leaf but Admin, and the pinned optional places. */
 export function arrangeableLeaves(pinned: readonly string[]): Map<string, NavLeaf> {
@@ -372,7 +353,7 @@ export function arrangeableLeaves(pinned: readonly string[]): Map<string, NavLea
 const DEFAULT_WORD_ORDER: readonly string[] = ['/', '/messages', '/search', '/create'];
 
 /** The default groups' ids: the four words first, then {@link NAV_CLUSTERS}. Stable, so a saved group keeps its handle. */
-export const DEFAULT_SEGMENT_IDS: readonly string[] = ['sections', 'play', 'trade', 'studio'];
+const DEFAULT_SEGMENT_IDS: readonly string[] = ['sections', 'play', 'trade', 'studio'];
 
 /** A group of the desktop sidebar, resolved to its places. */
 export interface ResolvedSegment {

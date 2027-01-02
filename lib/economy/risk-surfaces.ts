@@ -12,9 +12,6 @@
 /** Path prefixes of the pages that stake coins. `/predictions` also holds the casino tables (its Games tab). */
 export const RISK_SURFACE_PATHS = ['/predictions', '/wager'] as const;
 
-/** The Compete hub's Wagers tab: not a page of its own, but a risk surface all the same. */
-export const RISK_SURFACE_TAB_HREF = '/compete?tab=wagers';
-
 /** What a risk page's loader says about the viewer. Signed-out viewers are never excluded. */
 export type ExclusionNotice = { excluded: false } | { excluded: true; until: string };
 

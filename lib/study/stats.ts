@@ -8,7 +8,7 @@ export type CardState = 'new' | 'learning' | 'young' | 'mature';
 /** A review graded at least this passed (grades are 0 again, 1 hard, 2 good, 3 easy). */
 export const PASS_GRADE = 1;
 /** Retention is hidden under this many reviews. */
-export const MIN_RETENTION_SAMPLES = 20;
+const MIN_RETENTION_SAMPLES = 20;
 export const HEATMAP_DAYS = 365;
 export const FORECAST_DAYS = 30;
 export const DEFAULT_TIME_ZONE = 'UTC';

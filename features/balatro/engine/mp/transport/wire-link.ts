@@ -35,7 +35,7 @@ export type ConnKind = 'direct' | 'turn' | 'relay';
  * is the hub's socket.io heartbeat (25 s ping interval + 20 s ping timeout), so a relay link
  * outlives it: a page silent for longer than this has lost its socket as well.
  */
-export const RELAY_LINK_TIMEOUT_MS = 60_000;
+const RELAY_LINK_TIMEOUT_MS = 60_000;
 
 export interface WireLinkStats {
   sent: number;

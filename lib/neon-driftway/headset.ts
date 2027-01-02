@@ -27,14 +27,9 @@ interface XRNavigator {
 }
 
 /** True where a headset browser identifies itself in the user agent. */
-export function isHeadsetUserAgent(): boolean {
+function isHeadsetUserAgent(): boolean {
   if (typeof navigator === 'undefined') return false;
   return HEADSET_UA.test(navigator.userAgent);
-}
-
-/** True where the browser exposes WebXR at all (says nothing about hardware). */
-export function hasWebXr(): boolean {
-  return typeof navigator !== 'undefined' && 'xr' in navigator;
 }
 
 /**

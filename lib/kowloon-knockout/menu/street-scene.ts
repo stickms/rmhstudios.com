@@ -55,7 +55,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bayer = (x: number, y: number): number => (BAYER[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
 
 /** World period of the tenement layers, in px (the camera dollies round it, seamlessly). */
-export const SCENE_PERIOD = 512;
+const SCENE_PERIOD = 512;
 /** A time inside a quiet moment of the loop (no spark), for a still frame. */
 export const STILL_TIME = 2.0;
 

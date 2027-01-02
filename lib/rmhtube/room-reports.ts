@@ -10,13 +10,13 @@ const DAY_MS = 86_400_000;
 
 /** How long a removed room's name stays unusable for the same host. */
 export const ROOM_NAME_REMOVED_DAYS = 30;
-export const ROOM_NAME_REMOVED_MS = ROOM_NAME_REMOVED_DAYS * DAY_MS;
+const ROOM_NAME_REMOVED_MS = ROOM_NAME_REMOVED_DAYS * DAY_MS;
 
 /** The moderator's preview shows this much of a room's description. */
 export const ROOM_PREVIEW_DESCRIPTION_MAX = 280;
 
 /** The longest room name the hub stores (`sanitizeString(name, 64)`). */
-export const ROOM_NAME_COMPARE_MAX = 64;
+const ROOM_NAME_COMPARE_MAX = 64;
 
 /**
  * A name as it is compared for "the same name". Both sides of every comparison go through this, so a name stored by

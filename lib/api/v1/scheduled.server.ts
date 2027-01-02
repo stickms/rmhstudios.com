@@ -43,7 +43,7 @@ import type { ApiContext } from '@/lib/api/with-developer-api.server';
 
 type ScheduledPost = Db.Row<'scheduledPost'>;
 
-export const HELD_MESSAGE = 'This post would be held for review; post it directly so moderators can review it';
+const HELD_MESSAGE = 'This post would be held for review; post it directly so moderators can review it';
 
 export interface ApiScheduled {
   id: string;
@@ -71,7 +71,7 @@ export interface ApiScheduled {
   updatedAt: string;
 }
 
-export function kindOf(r: Pick<ScheduledPost, 'isCapsule' | 'scheduledAt'>): ScheduledKind {
+function kindOf(r: Pick<ScheduledPost, 'isCapsule' | 'scheduledAt'>): ScheduledKind {
   if (r.isCapsule) return 'capsule';
   return r.scheduledAt ? 'scheduled' : 'draft';
 }
@@ -215,7 +215,7 @@ const apiFail = (status: number, code: string, message: string, extra?: Record<s
 });
 
 /** A site-path refusal as a v1 error. Messages are the site's own fixed texts; no caught error is echoed. */
-export function toApiFailure(f: ScheduledFailure): ApiFailure {
+function toApiFailure(f: ScheduledFailure): ApiFailure {
   const { error, ...rest } = f.body;
   switch (f.reason) {
     case 'not_found':
@@ -267,7 +267,7 @@ export function failureResponse(ctx: Pick<ApiContext, 'json' | 'error' | 'reques
 }
 
 /** The community gate at write time (membership, sanctions, flair, descriptions, verification, AutoMod). */
-export async function communityPrecheck(userId: string, s: ScheduledState): Promise<ScheduledFailure | null> {
+async function communityPrecheck(userId: string, s: ScheduledState): Promise<ScheduledFailure | null> {
   if (!s.communityId) return null;
   if (s.hasPoll) {
     return {

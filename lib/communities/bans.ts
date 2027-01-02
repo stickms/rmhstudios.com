@@ -14,8 +14,8 @@ export type SanctionKind = (typeof SANCTION_KINDS)[number];
 
 export const TIMEOUT_DURATIONS = ['1h', '1d', '3d', '7d'] as const;
 export const BAN_DURATIONS = ['1d', '7d', '30d', 'forever'] as const;
-export type TimeoutDuration = (typeof TIMEOUT_DURATIONS)[number];
-export type BanDuration = (typeof BAN_DURATIONS)[number];
+type TimeoutDuration = (typeof TIMEOUT_DURATIONS)[number];
+type BanDuration = (typeof BAN_DURATIONS)[number];
 export type SanctionDuration = TimeoutDuration | BanDuration;
 
 /** Every duration, for the zod enum (the API never takes free minutes). */
@@ -35,7 +35,7 @@ const DURATION_MS: Record<Exclude<SanctionDuration, 'forever'>, number> = {
 };
 
 /** The durations a kind accepts. */
-export function durationsFor(kind: SanctionKind): readonly SanctionDuration[] {
+function durationsFor(kind: SanctionKind): readonly SanctionDuration[] {
   return kind === 'ban' ? BAN_DURATIONS : TIMEOUT_DURATIONS;
 }
 

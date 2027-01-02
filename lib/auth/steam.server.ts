@@ -42,7 +42,7 @@ import {
   parseSteamAssertion,
 } from '@/lib/auth/steam-openid';
 
-export const STEAM_PROVIDER_ID = 'steam';
+const STEAM_PROVIDER_ID = 'steam';
 
 const STEAM_TIMEOUT_MS = 10_000;
 

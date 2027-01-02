@@ -13,13 +13,6 @@ export const rankedBallotSchema = z
   })
   .strict();
 
-/** The one-option body of plain and multi-select polls. */
-export const plainVoteSchema = z.object({
-  optionId: z.string().min(1).max(64),
-});
-
-export const voteBodySchema = z.union([rankedBallotSchema, plainVoteSchema]);
-
 /** The poll-level rules for `ranked`, as a zod refinement over a poll object. */
 export function refineRankedPoll<
   T extends {

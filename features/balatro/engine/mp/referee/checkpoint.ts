@@ -10,8 +10,7 @@ import type { Id, RefCheckpoint, StartedMatch } from '../types';
 import { parseRefCheckpoint } from '../wire-codec';
 import { refFromCheckpoint, type RefState } from './referee';
 
-export { refFromCheckpoint, refRebuild, parseCheckpoint, refCreate } from './referee';
-export type { RebuildInfo } from './referee';
+export { refRebuild } from './referee';
 
 export function serializeCheckpoint(cp: RefCheckpoint): string {
   return JSON.stringify(cp);

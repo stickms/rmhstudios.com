@@ -21,9 +21,9 @@
 import { staffStep, isSharp, TOP_LINE_STEP } from '../staff';
 
 /** Top of the first staff, the line spacing, and the distance between staff tops, in CSS px. */
-export const STAFF_FIRST = 64;
-export const STAFF_GAP = 10;
-export const STAFF_PERIOD = 128;
+const STAFF_FIRST = 64;
+const STAFF_GAP = 10;
+const STAFF_PERIOD = 128;
 
 /** Pool sizes: the scene never holds more marks than this. */
 export const MAX_AMBIENT = 72;
@@ -31,27 +31,27 @@ export const MAX_POPS = 12;
 /** One ambient mark per this many px of staff length. */
 const AMBIENT_SPACING = 150;
 
-export const DRIFT_MIN = 5;
-export const DRIFT_MAX = 11;
-export const POP_DRIFT = 16;
+const DRIFT_MIN = 5;
+const DRIFT_MAX = 11;
+const POP_DRIFT = 16;
 export const POP_LIFE = 6;
 export const POP_IN = 0.35;
-export const POP_OUT = 1.5;
+const POP_OUT = 1.5;
 /** Where a played note lands, as a share of the band's width (clear of the centre column on wide screens). */
 export const POP_X = 0.88;
 /** Steps a played note may sit at (lower/higher notes are drawn at the edge of this range). */
-export const POP_STEP_MIN = -6;
-export const POP_STEP_MAX = 14;
+const POP_STEP_MIN = -6;
+const POP_STEP_MAX = 14;
 
 /** Mark kinds. */
-export const QUARTER = 0;
-export const HALF = 1;
-export const WHOLE = 2;
-export const EIGHTH = 3;
+const QUARTER = 0;
+const HALF = 1;
+const WHOLE = 2;
+const EIGHTH = 3;
 export const REST = 4;
-export const BAR = 5;
+const BAR = 5;
 
-export interface Mark {
+interface Mark {
   kind: number;
   staff: number;
   step: number;
@@ -104,7 +104,7 @@ export function staffCount(height: number): number {
   return Math.floor((height - STAFF_FIRST - 4 * STAFF_GAP) / STAFF_PERIOD) + 1;
 }
 
-export function staffTop(staff: number): number {
+function staffTop(staff: number): number {
   return STAFF_FIRST + staff * STAFF_PERIOD;
 }
 

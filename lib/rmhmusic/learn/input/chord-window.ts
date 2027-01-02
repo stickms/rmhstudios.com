@@ -24,9 +24,9 @@ import type { NoteEvent } from './events';
 /** From the first note: the time the others have to arrive. */
 export const CHORD_WINDOW_MS = 600;
 
-export type WindowNote = Pick<NoteEvent, 'type' | 'midi' | 'time' | 'source'>;
+type WindowNote = Pick<NoteEvent, 'type' | 'midi' | 'time' | 'source'>;
 
-export type PushResult = 'opened' | 'added' | 'late' | 'ignored';
+type PushResult = 'opened' | 'added' | 'late' | 'ignored';
 
 export interface ChordWindow {
   /**

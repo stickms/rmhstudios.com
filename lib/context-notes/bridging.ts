@@ -9,12 +9,12 @@ import { z } from 'zod';
  * least MIN_OVERLAP notes they both rated, they gave the same answer less than
  * DISAGREE_BELOW of the time.
  */
-export const MIN_HELPFUL = 3;
-export const MIN_HELPFUL_RATIO = 0.7;
-export const MIN_OVERLAP = 3;
-export const DISAGREE_BELOW = 0.4;
+const MIN_HELPFUL = 3;
+const MIN_HELPFUL_RATIO = 0.7;
+const MIN_OVERLAP = 3;
+const DISAGREE_BELOW = 0.4;
 /** A rater with fewer ratings elsewhere has no history to prove they disagree with anyone. */
-export const MIN_HISTORY = 5;
+const MIN_HISTORY = 5;
 
 export const noteBodySchema = z.object({
   postId: z.string().min(1).max(40),
@@ -27,7 +27,7 @@ export const rateNoteSchema = z.object({
 /** raterId -> (noteId -> helpful) on every note except the one being evaluated. */
 export type RaterHistory = Map<string, Map<string, boolean>>;
 
-export function pairAgreement(
+function pairAgreement(
   a: Map<string, boolean>,
   b: Map<string, boolean>,
 ): {

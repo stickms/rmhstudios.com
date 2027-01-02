@@ -32,7 +32,7 @@ export const REWIND_RESET_TICKS = 40;
 /** Samples kept per player (3.2 s). */
 export const MAX_SAMPLES = 64;
 /** The window over which velocity (and so speed and yaw) is measured. */
-export const VELOCITY_WINDOW_MS = 120;
+const VELOCITY_WINDOW_MS = 120;
 /** A sim-clock estimate further than this from a new observation is a hitch (hidden tab): re-anchor. */
 const CLOCK_SNAP_MS = 500;
 const CLOCK_SMOOTH = 0.1;

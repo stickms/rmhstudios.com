@@ -61,7 +61,7 @@ interface GameQueue {
 }
 
 /** Per-game tuning. Absent = the defaults, which suit a 1v1. */
-export interface QueueConfig {
+interface QueueConfig {
   minPlayers: number;
   maxPlayers: number;
   bands: readonly Band[];

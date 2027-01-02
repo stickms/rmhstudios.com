@@ -28,9 +28,6 @@ export const LANE_WIDTH = 4;
 export const SHOULDER_WIDTH = 2.4;
 export const GUARDRAIL_HEIGHT = 0.95;
 
-export function roadWidth(lanes: number): number {
-  return lanes * LANE_WIDTH;
-}
 export function roadHalf(lanes: number): number {
   return (lanes * LANE_WIDTH) / 2;
 }

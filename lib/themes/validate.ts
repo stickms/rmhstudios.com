@@ -74,7 +74,7 @@ const UNSAFE_VALUE = /[;{}\\<>]|\/\*|\*\/|[\u0000-\u001f\u007f]/;
 /** Every `name(` in a value — the function calls it actually performs. */
 const CSS_FUNCTION_CALL = /([a-zA-Z-]+)\s*\(/g;
 
-export type ThemeValidationCode =
+type ThemeValidationCode =
   /** The token map is not a valid v1 or v2 contract (unknown key, bad hex, out of range). */
   | 'INVALID_TOKENS'
   /** The derivation emitted a property name outside the closed allowlist. */
@@ -86,7 +86,7 @@ export type ThemeValidationCode =
   /** Price outside the published range. */
   | 'PRICE_RANGE';
 
-export interface ThemeValidationOk {
+interface ThemeValidationOk {
   ok: true;
   /** The parsed, v2-normalised tokens (v1 input is upcast). */
   tokens: ThemeTokens;
@@ -94,7 +94,7 @@ export interface ThemeValidationOk {
   vars: Record<string, string>;
 }
 
-export interface ThemeValidationErr {
+interface ThemeValidationErr {
   ok: false;
   code: ThemeValidationCode;
   message: string;

@@ -31,19 +31,19 @@ import { hydrateState, type DunesdayState } from './state';
 
 export const DUNESDAY_DAILY_QUEUE = 'dunesday.daily-lineup';
 /** Every 10 minutes: the lineup window is two hours wide, so this never misses. */
-export const DUNESDAY_DAILY_CRON = '*/10 * * * *';
+const DUNESDAY_DAILY_CRON = '*/10 * * * *';
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
-export function newFeedId(): string {
+function newFeedId(): string {
   return randomBytes(12).toString('base64url');
 }
 
-export function newEditToken(): string {
+function newEditToken(): string {
   return randomBytes(24).toString('base64url');
 }
 
-export function tokenMatches(token: string | null | undefined, hash: string): boolean {
+function tokenMatches(token: string | null | undefined, hash: string): boolean {
   if (!token || token.length > 100) return false;
   const a = Buffer.from(sha256(token), 'hex');
   const b = Buffer.from(hash, 'hex');
@@ -51,7 +51,7 @@ export function tokenMatches(token: string | null | undefined, hash: string): bo
 }
 
 /** Normalise whatever the client sent through the same function the page uses. */
-export function cleanState(raw: unknown, timeZone: string): DunesdayState {
+function cleanState(raw: unknown, timeZone: string): DunesdayState {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
   return hydrateState(raw, today);
 }
@@ -234,7 +234,7 @@ export function feedContext(
 
 // ── The daily-lineup sweep (jobs worker) ───────────────────────────────────
 
-export interface DailySweepResult {
+interface DailySweepResult {
   considered: number;
   sent: number;
   failed: number;
@@ -245,7 +245,7 @@ export interface DailySweepResult {
  * `lastDailyPostDate`, claimed with a conditional update BEFORE sending, because
  * a missed post is cheaper than a channel that gets the same lineup five times when Discord is slow.
  */
-export async function runDailySweep(now = new Date()): Promise<DailySweepResult> {
+async function runDailySweep(now = new Date()): Promise<DailySweepResult> {
   const rows = await db.dunesdayPlan.findMany({
     where: { discordWebhookUrl: { not: null }, discordDaily: true },
     select: {

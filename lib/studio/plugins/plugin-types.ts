@@ -4,7 +4,7 @@ import type { PluginParam, PluginPreset, PluginType } from '../types';
 /**
  * Common interface all studio plugins (instruments + effects) must implement.
  */
-export interface StudioPlugin {
+interface StudioPlugin {
   readonly id: string;
   readonly name: string;
   readonly type: PluginType;
@@ -57,14 +57,4 @@ export interface InstrumentPlugin extends StudioPlugin {
   triggerRelease(note: string | number, time?: number): void;
   triggerAttackRelease(note: string | number, duration: number | string, time?: number, velocity?: number): void;
   releaseAll(time?: number): void;
-}
-
-/**
- * Extended interface for effect plugins.
- */
-export interface EffectPlugin extends StudioPlugin {
-  readonly type: 'effect';
-  /** Wet/dry mix 0–1 */
-  setWet(value: number): void;
-  getWet(): number;
 }

@@ -31,9 +31,8 @@ export const DOCTRINE_SAHUR_QUEUE = 'doctrine.sahur-activation';
 export const DOCTRINE_DECAY_QUEUE = 'doctrine.reputation-decay';
 
 /** The regular daily modes, in the Go/Node order. SAHUR_SPECIAL is generated separately. */
-export const REGULAR_MODES = ['ALIBI', 'SPECTRUM', 'OUTCAST', 'CHAINLINK', 'IMPOSTOR'] as const;
-export type RegularMode = (typeof REGULAR_MODES)[number];
-export const SAHUR_SPECIAL_MODE = 'SAHUR_SPECIAL' as const;
+const REGULAR_MODES = ['ALIBI', 'SPECTRUM', 'OUTCAST', 'CHAINLINK', 'IMPOSTOR'] as const;
+const SAHUR_SPECIAL_MODE = 'SAHUR_SPECIAL' as const;
 
 /** UTC midnight daily; the A19 alarm allows until 00:15. */
 export const DAILY_PUZZLES_CRON = '0 0 * * *';
@@ -43,7 +42,7 @@ export const SAHUR_CRON = '* * * * *';
 export const DECAY_CRON = '41 * * * 1';
 
 /** How long the distinct-timezone list may be reused (the scan is a DISTINCT over "user"). */
-export const TZ_LIST_TTL_MS = 10 * 60 * 1000;
+const TZ_LIST_TTL_MS = 10 * 60 * 1000;
 
 // ─── pure helpers ───────────────────────────────────────────────────────────
 
@@ -63,7 +62,7 @@ export function decayedXp(totalXp: number): number {
   return Math.floor(totalXp * (1 - WEEKLY_DECAY_RATE));
 }
 
-export const DECAY_REASON = 'Weekly inactivity decay (-5%)';
+const DECAY_REASON = 'Weekly inactivity decay (-5%)';
 
 // ─── Job 1: daily puzzles ───────────────────────────────────────────────────
 
@@ -203,7 +202,7 @@ const notDecayedThisWeek = Db.sql`NOT EXISTS (SELECT 1 FROM "doctrine_reputation
  * the total still being the one read, so an XP award landing in between is never
  * overwritten (that row is skipped and gets no ledger row). Returns the count decayed.
  */
-export async function applyReputationDecay(now: Date = new Date()): Promise<number> {
+async function applyReputationDecay(now: Date = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const reps = await db.$queryRaw<{ id: string; totalXp: number }[]>(
     Db.sql`SELECT r."id", r."totalXp" FROM "doctrine_reputation" r

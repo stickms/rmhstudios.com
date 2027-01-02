@@ -15,7 +15,7 @@ async function viewablePost(postId: string, viewerId: string | null) {
 }
 
 /** Recount a note's ratings, re-run the bridging rule, and keep `rmheet.hasNote` in step. */
-export async function refreshNote(noteId: string): Promise<void> {
+async function refreshNote(noteId: string): Promise<void> {
   const note = await db.contextNote.findUnique({
     where: { id: noteId },
     select: { postId: true, hidden: true },
@@ -57,7 +57,7 @@ export async function refreshNote(noteId: string): Promise<void> {
   await syncHasNote(note.postId);
 }
 
-export async function syncHasNote(postId: string): Promise<void> {
+async function syncHasNote(postId: string): Promise<void> {
   const shown = await db.contextNote.count({
     where: { postId, visible: true, hidden: false },
   });

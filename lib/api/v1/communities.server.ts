@@ -99,7 +99,7 @@ export async function getRulesForKey(slug: string, userId: string) {
  * `getCommunityFeed` left on the item: already nulled when the author hides them from this viewer
  * (quiet counts), so a withheld figure stays `null` and nothing is re-derived here.
  */
-export function serializeCommunityPost(item: FeedItem, viewerId: string | null) {
+function serializeCommunityPost(item: FeedItem, viewerId: string | null) {
   const hidden =
     item.likeCount === null ||
     item.likeCount === undefined ||

@@ -18,12 +18,12 @@ import { chunkPosts, extractBatch, type ExtractedPost, type ExtractRejected, typ
 import type { PromptSink } from './secondaries';
 import { newestOf, signalNewLiveEvents } from '../../live-signal.server';
 
-export interface RunLimits {
+interface RunLimits {
   maxPages: number;
   maxLlmCalls: number;
 }
 
-export interface RunState {
+interface RunState {
   pages: number;
   llmCalls: number;
 }
@@ -51,11 +51,11 @@ export interface ThreadDeps {
  * `ai-unavailable` stores nothing and keeps the cursor (the run is PARTIAL); `paused-budget` and `paused-cap`
  * keep the cursor at the last committed chunk; `skipped` is a thread that is gone (404), not a failure.
  */
-export type ThreadOutcome =
+type ThreadOutcome =
   'caught-up' | 'paused-budget' | 'paused-cap' | 'ai-unavailable' | 'failed' | 'stopped' | 'halted' | 'skipped';
 
 /** Numbers only, so a stats blob built from it can never carry a person or a post. */
-export interface ThreadCounters {
+interface ThreadCounters {
   pages: number;
   scannedCount: number;
   filteredCount: number;

@@ -22,7 +22,7 @@ export interface StudyStreakState {
 }
 
 /** `timeZone` when it is a zone the runtime knows, otherwise UTC. */
-export function studyZone(timeZone: string | null | undefined): string {
+function studyZone(timeZone: string | null | undefined): string {
   return timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE;
 }
 

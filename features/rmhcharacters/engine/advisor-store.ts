@@ -11,14 +11,14 @@ import { askAdvisorApi, type Recommendation } from './advisor.contract';
 import { advisorSheet } from './summary';
 import type { Character } from './types';
 
-export interface AdvisorTurn {
+interface AdvisorTurn {
   role: 'user' | 'assistant';
   content: string;
   /** The options an answer recommends, each with why; looked up against the rules data by the UI. */
   recommendations?: Recommendation[];
 }
 
-export type AdvisorFailure = 'limited' | 'unavailable' | 'failed';
+type AdvisorFailure = 'limited' | 'unavailable' | 'failed';
 
 interface Thread {
   turns: AdvisorTurn[];

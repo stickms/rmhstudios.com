@@ -24,12 +24,12 @@ import {
 import type { JamThemeVoteView } from './jam-themes.contract';
 
 export const JAM_THEME_QUEUE = 'jam.theme-resolve';
-export const JAM_THEME_CRON = '* * * * *';
+const JAM_THEME_CRON = '* * * * *';
 const RESOLVE_BATCH = 25;
 const VOTER_PAGE = 200;
 
 export const candidatesLockKey = (jamId: string) => `jam-theme-candidates:${jamId}`;
-export const voteLockKey = (jamId: string, userId: string) => `jam-theme-vote:${jamId}:${userId}`;
+const voteLockKey = (jamId: string, userId: string) => `jam-theme-vote:${jamId}:${userId}`;
 
 type DbHandle = Db.Tx | typeof db;
 
@@ -50,7 +50,7 @@ function notBanned(now: Date): Db.Where<'user'> {
 }
 
 /** One grouped query: marks per candidate of a jam, banned voters filtered out. */
-export async function countMarks(client: DbHandle, jamId: string, now: Date): Promise<Map<string, number>> {
+async function countMarks(client: DbHandle, jamId: string, now: Date): Promise<Map<string, number>> {
   const grouped = await client.gameJamThemeVote.groupBy({
     by: ['candidateId'],
     where: {

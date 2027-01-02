@@ -17,7 +17,7 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 /** The index's `office` values that mean "a measure on the ballot". */
-export const MEASURE_OFFICES: ReadonlySet<string> = new Set([
+const MEASURE_OFFICES: ReadonlySet<string> = new Set([
   'Question',
   'Amendment',
   'Proposition',
@@ -90,7 +90,7 @@ function parseIndexBy(feed: unknown, wanted: (office: string) => boolean): Measu
   return out;
 }
 
-export type MeasureStatus = 'upcoming' | 'counting' | 'called';
+type MeasureStatus = 'upcoming' | 'counting' | 'called';
 
 export interface BallotMeasure {
   id: string;

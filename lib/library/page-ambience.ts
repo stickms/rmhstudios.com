@@ -79,7 +79,7 @@ export function averageColor(pages: readonly Pixels[]): string | null {
 }
 
 /** The backdrop's own size. It is stretched over the window, and three passes of blur leave nothing finer to show. */
-export const BACKDROP = { width: 48, height: 30 } as const;
+const BACKDROP = { width: 48, height: 30 } as const;
 /** Drawn this much larger before the browser stretches it, with its better filter, or the pixels show as a grid. */
 export const BACKDROP_SCALE = 10;
 

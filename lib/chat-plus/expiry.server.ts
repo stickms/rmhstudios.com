@@ -20,11 +20,11 @@ export function liveMessages(now: Date = new Date()) {
 
 export const CHAT_EXPIRY_QUEUE = 'chat.expire-messages';
 /** Every 10 minutes: read-time hiding makes the latency irrelevant. */
-export const CHAT_EXPIRY_CRON = '*/10 * * * *';
+const CHAT_EXPIRY_CRON = '*/10 * * * *';
 const BATCH = 500;
 const MAX_BATCHES = 20;
 
-export interface ExpirySweepResult {
+interface ExpirySweepResult {
   directDeleted: number;
   groupDeleted: number;
   pinsDeleted: number;
@@ -38,7 +38,7 @@ export interface ExpirySweepResult {
  * stays hidden from participants (read-time rule) and is collected after the
  * report is resolved.
  */
-export async function sweepExpiredMessages(now: Date = new Date()): Promise<ExpirySweepResult> {
+async function sweepExpiredMessages(now: Date = new Date()): Promise<ExpirySweepResult> {
   const result: ExpirySweepResult = { directDeleted: 0, groupDeleted: 0, pinsDeleted: 0 };
   const ids: string[] = [];
 

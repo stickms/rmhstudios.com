@@ -17,15 +17,15 @@ const id = z.union([z.string().regex(/^\d+$/), z.number().int().nonnegative()]).
 const seq = z.union([z.number().int(), z.string().regex(/^\d+$/)]);
 const ratio = z.union([z.number(), decimal]);
 
-export const SYMBOL_RE = /^[A-Z0-9]{1,8}$/;
-export const symbolSchema = z.string().regex(SYMBOL_RE, 'Unknown symbol format');
+const SYMBOL_RE = /^[A-Z0-9]{1,8}$/;
+const symbolSchema = z.string().regex(SYMBOL_RE, 'Unknown symbol format');
 const side = z.enum(['buy', 'sell']);
 const intParam = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
 const idParam = z.string().regex(/^\d{1,20}$/, 'Expected a numeric id');
 const timeParam = z.string().regex(/^(\d{1,15}|\d{4}-\d{2}-\d{2}T[\d:.]+Z?)$/, 'Expected epoch ms or an ISO time');
 
 /** 1s, 5s and 15s are kept in the engine's memory only: the last 2 h, 6 h and 12 h respectively. */
-export const CANDLE_INTERVALS = ['1s', '5s', '15s', '1m', '5m', '15m', '1h', '1d'] as const;
+const CANDLE_INTERVALS = ['1s', '5s', '15s', '1m', '5m', '15m', '1h', '1d'] as const;
 
 // ─── Requests ────────────────────────────────────────────────────────────
 
@@ -77,7 +77,7 @@ export type NewOrder = z.infer<typeof newOrderBody>;
 
 // ─── Responses ───────────────────────────────────────────────────────────
 
-export const market = z.object({
+const market = z.object({
   symbol: z.string(),
   name: z.string(),
   kind: z.enum(['stock', 'crypto']),
@@ -220,8 +220,6 @@ export const firmsResponse = z.array(
     asOf: ts,
   }),
 );
-
-export const streamTokenResponse = z.object({ token: z.string(), exp: z.number().int() });
 
 /** The error envelope rmx-server answers with (spec "Errors"). */
 export const upstreamError = z.object({

@@ -11,8 +11,6 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 /* ------------------------------ X4 · QOTD ------------------------------- */
 
 export const MAX_QOTD_LENGTH = 280;
-/** A member may post at most this many answers to one day's prompt. */
-export const MAX_QOTD_ANSWERS_PER_DAY = 5;
 /** How many past prompts the /qotd archive lists. */
 export const QOTD_ARCHIVE_DAYS = 30;
 
@@ -86,9 +84,9 @@ export const MAX_SAVE_NOTE = 500;
 /* --------------------------- Z7 · time capsules -------------------------- */
 
 /** A capsule must stay sealed for at least this long... */
-export const MIN_CAPSULE_MS = DAY_MS;
+const MIN_CAPSULE_MS = DAY_MS;
 /** ...and at most this long (ten years keeps a typo from sealing a post forever). */
-export const MAX_CAPSULE_MS = 3653 * DAY_MS;
+const MAX_CAPSULE_MS = 3653 * DAY_MS;
 
 export function capsuleDateError(openAt: Date, now: Date = new Date()): string | null {
   const ms = openAt.getTime() - now.getTime();

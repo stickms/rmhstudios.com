@@ -56,7 +56,7 @@ export function demWinChance(r: Race): number {
   return clamp(sigmoid((1 - w) * logit(clamp(prior, 0.02, 0.98)) + w * live), 0.005, 0.995);
 }
 
-export type LeanWord = 'dem' | 'gop' | 'even';
+type LeanWord = 'dem' | 'gop' | 'even';
 
 export interface ChamberLean {
   office: 'senate' | 'house';

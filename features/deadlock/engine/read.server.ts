@@ -291,11 +291,11 @@ async function mateLines(mates: readonly MateAggregate[]): Promise<MateLine[]> {
   }));
 }
 
-export const MATCH_PAGE = 30;
+const MATCH_PAGE = 30;
 
 export type MatchFilter = 'all' | 'matchmade' | 'ranked' | 'unranked' | 'private';
 
-export function filterLines(lines: readonly MatchLine[], filter: MatchFilter, heroId?: number): MatchLine[] {
+function filterLines(lines: readonly MatchLine[], filter: MatchFilter, heroId?: number): MatchLine[] {
   return lines.filter((m) => {
     if (heroId && m.heroId !== heroId) return false;
     switch (filter) {

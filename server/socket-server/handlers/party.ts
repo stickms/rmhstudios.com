@@ -83,7 +83,7 @@ const userToParty = new Map<string, string>(); // userId -> partyId
  */
 export const PARTY_INVITES_PER_HOUR = 30;
 /** How long one inviter's toast and inbox row about one target stand before another may go out. */
-export const PARTY_INVITE_NOTIFY_COOLDOWN_MS = 10 * 60_000;
+const PARTY_INVITE_NOTIFY_COOLDOWN_MS = 10 * 60_000;
 const HOUR_MS = 60 * 60_000;
 const invitesSent = new Map<string, number[]>(); // inviterId -> send times inside the last hour
 const lastNotified = new Map<string, number>(); // `${inviterId}\n${targetId}` -> when the target was last told

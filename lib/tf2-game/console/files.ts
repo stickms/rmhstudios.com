@@ -20,10 +20,10 @@ export interface ConsoleStorage {
 /** A cfg name: letters, digits, `_ - .` and one level of `/` (no `..`), ending `.cfg`. */
 const CFG_NAME_RE = /^(?:[a-z0-9_\-.]{1,40}\/)?[a-z0-9_\-.]{1,60}\.cfg$/;
 /** The biggest script kept (the engine reads cfgs into a 64 KB buffer too). */
-export const CFG_MAX_BYTES = 64 * 1024;
+const CFG_MAX_BYTES = 64 * 1024;
 export const HISTORY_MAX = 100;
 /** Files a game may keep. */
-export const CFG_MAX_FILES = 64;
+const CFG_MAX_FILES = 64;
 
 /** `foo` → `foo.cfg`, lower-cased; null for a name that is not a valid cfg path. */
 export function cfgName(raw: string): string | null {
@@ -35,7 +35,7 @@ export function cfgName(raw: string): string | null {
 }
 
 /** `window.localStorage`, or null where touching it throws or it does not exist. */
-export function browserConsoleStorage(): ConsoleStorage | null {
+function browserConsoleStorage(): ConsoleStorage | null {
   try {
     if (typeof window === 'undefined') return null;
     return window.localStorage ?? null;

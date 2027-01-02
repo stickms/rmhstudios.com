@@ -107,7 +107,7 @@ export async function getGuideForHistory(viewer: HistoryViewer, gameId: string, 
 export type RestoreResult = 'ok' | 'not_found' | 'forbidden' | 'removed';
 
 /** The English note a restore is recorded with; the date is when that version became current. */
-export function restoreNote(since: Date): string {
+function restoreNote(since: Date): string {
   return `Restored the version of ${since.toISOString().slice(0, 10)}`;
 }
 

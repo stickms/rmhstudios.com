@@ -74,7 +74,7 @@ export async function getOtherRaces(cycle: Cycle, now = Date.now()): Promise<{ r
 }
 
 /** Test seam. */
-export function __resetOtherRaces() {
+function __resetOtherRaces() {
   pages.clear();
   listMemo.clear();
   inflight.clear();

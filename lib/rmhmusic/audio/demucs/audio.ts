@@ -4,8 +4,7 @@
  */
 import type { Stereo } from './separate';
 
-export const STEM_RATE = 44100;
-const OUT_RATE = 22050;
+const STEM_RATE = 44100;
 
 /** Decode `file` to stereo 44.1 kHz and keep `[startSec, startSec + lengthSec)`. */
 export async function decodeStereoStretch(file: File, startSec: number, lengthSec: number): Promise<Stereo> {
@@ -31,5 +30,3 @@ export function toTranscribeRate(stem: Stereo): Float32Array {
   for (let i = 0; i < n; i++) out[i] = (mono(2 * i - 1) + 2 * mono(2 * i) + mono(2 * i + 1)) / 4;
   return out;
 }
-
-export { OUT_RATE };

@@ -54,7 +54,7 @@ export function cardId(clef: Clef, midi: number): string {
 }
 
 /** The id of a grand-staff card: `grand:<staff>:<midi>`, so each staff's reading of a pitch is scheduled on its own. */
-export function grandCardId(staff: Clef, midi: number): string {
+function grandCardId(staff: Clef, midi: number): string {
   return `grand:${staff}:${midi}`;
 }
 
@@ -167,7 +167,7 @@ export function voiceDeck(range: VoiceRange): Deck {
 }
 
 /** No session is longer than this, whatever is asked (a guard against a wild `count`). */
-export const MAX_SESSION_CARDS = 200;
+const MAX_SESSION_CARDS = 200;
 
 function toCard(deck: Deck, midi: number): Card {
   return {

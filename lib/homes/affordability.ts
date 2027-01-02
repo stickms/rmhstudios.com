@@ -28,8 +28,6 @@
 import type { ListingType } from './types';
 import { finiteOr as num } from '@/lib/core/number';
 
-export type AffordabilityMode = 'rent' | 'buy';
-
 export interface IncomeProfile {
   /** Gross ANNUAL household income, whole dollars. `0` means "not entered". */
   annualIncome: number;
@@ -67,8 +65,8 @@ export const DEFAULT_INCOME_PROFILE: IncomeProfile = {
   monthlyHoa: 0,
 };
 
-export const MIN_HOUSING_RATIO = 0.1;
-export const MAX_HOUSING_RATIO = 0.6;
+const MIN_HOUSING_RATIO = 0.1;
+const MAX_HOUSING_RATIO = 0.6;
 
 /* -------------------------------------------------------------------------- */
 /* Rent                                                                       */
@@ -285,7 +283,7 @@ export function maxAffordablePrice(profile: IncomeProfile): number {
 /* Device-only persistence                                                    */
 /* -------------------------------------------------------------------------- */
 
-export const INCOME_STORAGE_KEY = 'rmh-homes-affordability';
+const INCOME_STORAGE_KEY = 'rmh-homes-affordability';
 
 /** Pure parse of a stored profile, so the merge rules are testable without a DOM. */
 export function parseIncomeProfile(raw: string | null | undefined): IncomeProfile {
@@ -340,27 +338,6 @@ export function loadIncomeProfile(): IncomeProfile {
     return {
       ...DEFAULT_INCOME_PROFILE,
     };
-  }
-}
-
-export function persistIncomeProfile(profile: IncomeProfile): void {
-  const store = storage();
-  if (!store) return;
-  try {
-    store.setItem(INCOME_STORAGE_KEY, JSON.stringify(profile));
-  } catch {
-    // Quota / private mode. The session keeps working from memory.
-  }
-}
-
-/** Wipe the stored figure. The panel offers this next to the input. */
-export function clearIncomeProfile(): void {
-  const store = storage();
-  if (!store) return;
-  try {
-    store.removeItem(INCOME_STORAGE_KEY);
-  } catch {
-    /* nothing to do — there is no other copy anywhere */
   }
 }
 

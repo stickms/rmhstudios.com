@@ -25,8 +25,8 @@ export const sheetRequest = z.discriminatedUnion('kind', [
   }),
 ]);
 
-export const rollMode = z.enum(['normal', 'advantage', 'disadvantage']);
-export const rollVisibility = z.enum(['table', 'gm', 'secret']);
+const rollMode = z.enum(['normal', 'advantage', 'disadvantage']);
+const rollVisibility = z.enum(['table', 'gm', 'secret']);
 
 export const rollBody = z.object({
   roll: sheetRequest,
@@ -37,6 +37,6 @@ export const rollBody = z.object({
 });
 
 /** `<createdAt in ms>_<id>`: the keyset position of the oldest roll the caller already holds. */
-export const rollCursor = z.string().regex(/^\d{10,16}_[\w-]{1,40}$/);
+const rollCursor = z.string().regex(/^\d{10,16}_[\w-]{1,40}$/);
 
 export const listRollsQuery = z.object({ after: rollCursor.optional() });

@@ -14,7 +14,7 @@
 import { viewOf } from './binary';
 import { parseKeyValues, type KvNode } from './keyvalues';
 
-export const PHY_VPHY_ID = 0x59485056; // 'VPHY'
+const PHY_VPHY_ID = 0x59485056; // 'VPHY'
 const IVP_SURFACE_HEADER = 48; // sizeof(IVP_Compact_Surface)
 const IVP_LEDGE_HEADER = 16; // sizeof(IVP_Compact_Ledge)
 const IVP_TRIANGLE_SIZE = 16; // sizeof(IVP_Compact_Triangle)
@@ -23,14 +23,14 @@ const IVP_NODE_SIZE = 28; // sizeof(IVP_Compact_Ledgetree_Node)
 /** 1 / METERS_PER_INCH */
 const METERS_TO_INCHES = 1 / 0.0254;
 
-export interface PhyConvex {
+interface PhyConvex {
   /** xyz in model space, Source units/axes; the convex piece's distinct points. */
   vertices: Float32Array;
   /** Triangles over `vertices` (3 indices each), as stored (IVP winding). */
   triangles: Uint16Array;
 }
 
-export interface PhySolid {
+interface PhySolid {
   /** Convex pieces of this solid (a ledge each). */
   convexes: PhyConvex[];
   /** compactsurfaceheader_t.modelType (0 = IVP compact surface). */

@@ -6,7 +6,7 @@ import { effectiveAttendance } from '@/lib/calendar/recurrence';
 
 export const UPDATE_MAX = 500;
 /** At most this many updates per event inside {@link UPDATE_WINDOW_MS} (rolling), deleted ones included. */
-export const UPDATES_PER_WINDOW = 3;
+const UPDATES_PER_WINDOW = 3;
 export const UPDATE_WINDOW_MS = 24 * 3_600_000;
 /** The author (or an admin) may delete an update for this long; after that the people told keep it. */
 export const UPDATE_DELETE_WINDOW_MS = 10 * 60_000;

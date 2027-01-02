@@ -41,7 +41,7 @@ export type SlideRecord = {
 };
 
 /** Lowercase, hyphenated slug from a title; "album" when nothing usable remains. */
-export function slugifyAlbum(title: string): string {
+function slugifyAlbum(title: string): string {
   return asciiSlug(title) || 'album';
 }
 

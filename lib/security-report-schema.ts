@@ -55,7 +55,7 @@ export const SECURITY_CATEGORIES = [
   },
 ] as const;
 
-export const SECURITY_CATEGORY_VALUES = SECURITY_CATEGORIES.map((c) => c.value);
+const SECURITY_CATEGORY_VALUES = SECURITY_CATEGORIES.map((c) => c.value);
 
 export function securityCategoryLabel(value: string): string {
   return SECURITY_CATEGORIES.find((c) => c.value === value)?.label ?? value;
@@ -81,7 +81,7 @@ export const SECURITY_SEVERITIES = [
   },
 ] as const;
 
-export const SECURITY_SEVERITY_VALUES = SECURITY_SEVERITIES.map((s) => s.value);
+const SECURITY_SEVERITY_VALUES = SECURITY_SEVERITIES.map((s) => s.value);
 
 // ─── Review workflow statuses (admin panel) ─────────────────────────────────
 export const SECURITY_REPORT_STATUSES = [
@@ -259,5 +259,3 @@ export const securityReportInputSchema = z.object({
   // Honeypot — real people never see or fill this. Bots do.
   company: z.string().max(0).optional().default(''),
 });
-
-export type SecurityReportInput = z.infer<typeof securityReportInputSchema>;

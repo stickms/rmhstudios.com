@@ -6,7 +6,7 @@ import { notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { findPmcPost, listPmcPosts } from '@/lib/rmh-pmc/posts.server';
 
-export const PMC_BUSINESS = 'rmh-pmc';
+const PMC_BUSINESS = 'rmh-pmc';
 
 export interface PmcPostSummary {
   slug: string;

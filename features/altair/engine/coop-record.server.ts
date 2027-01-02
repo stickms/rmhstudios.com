@@ -22,7 +22,7 @@ import {
 } from './coop-record';
 
 /** Rows a co-op board lists. */
-export const COOP_BOARD_SIZE = 10;
+const COOP_BOARD_SIZE = 10;
 
 const ANONYMOUS_NAME = 'Player';
 

@@ -16,7 +16,7 @@ import { mentionTargets } from '@/lib/group-chat/mentions';
 import type { MyMentionRow } from '@/lib/group-chat/mentions.contract';
 
 const NOTIFY_CONCURRENCY = 4;
-export const MENTIONS_PAGE = 20;
+const MENTIONS_PAGE = 20;
 const SNIPPET = 160;
 
 export interface RecordMentionsInput {

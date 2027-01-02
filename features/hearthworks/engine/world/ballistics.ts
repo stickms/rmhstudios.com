@@ -8,8 +8,8 @@ import { nextRandom } from './rng';
 import { WATER_LEVEL, type World } from './types';
 
 /** Eye and chest heights above a tile's top, in block levels (a person is about one block tall). */
-export const EYE = 0.9;
-export const CHEST = 0.6;
+const EYE = 0.9;
+const CHEST = 0.6;
 /** How far above a tile's own top a thing on it blocks a line of sight, in block levels. */
 const FOREST_HEIGHT = 3;
 const BUILDING_HEIGHT: Record<string, number> = {
@@ -19,7 +19,7 @@ const BUILDING_HEIGHT: Record<string, number> = {
   stall: 1.3,
 };
 /** A person is hit if a pellet passes this close to their middle (tiles). */
-export const HIT_RADIUS = 0.4;
+const HIT_RADIUS = 0.4;
 
 /** One draw from the world's own generator. */
 export function drawRandom(w: World): number {
@@ -103,7 +103,7 @@ export interface ShotTarget {
   z: number;
 }
 
-export interface ShotHit {
+interface ShotHit {
   id: string;
   damage: number;
 }

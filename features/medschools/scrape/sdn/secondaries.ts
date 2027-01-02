@@ -26,7 +26,7 @@ import { buildExtractUser, chunkPosts, parseModelText, type ExtractPost, type Sd
 /** Applied to the already-redacted post text: only posts that talk about prompts or limits reach the model. */
 export const SECONDARY_POST_PREFILTER = /secondar|2ndary|essay prompt|prompts?\b|word limit|characters/i;
 
-export const MAX_PROMPTS_PER_POST = 8;
+const MAX_PROMPTS_PER_POST = 8;
 
 export const promptsSchema = z
   .strictObject({
@@ -60,7 +60,7 @@ export interface PromptSinkContext {
   reserve(): boolean;
 }
 
-export interface PromptSinkResult {
+interface PromptSinkResult {
   /** Observations created or changed. */
   stored: number;
   /** Candidates dropped by the grounding check, the scrub or the validator. */

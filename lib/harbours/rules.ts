@@ -35,7 +35,7 @@ export type Outcome =
     };
 
 const other = (side: Side): Side => (side === 'from' ? 'to' : 'from');
-export const sameGoods = (a: Goods, b: Goods): boolean =>
+const sameGoods = (a: Goods, b: Goods): boolean =>
   Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([item, n]) => b[item] === n);
 
 /** Is this what the last word already says? Then its answer was lost on the way, and it counts once. */

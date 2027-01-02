@@ -12,7 +12,7 @@ export function canReportMessage(
 }
 
 /** What a message said before an edit replaced it. */
-export interface DmPriorVersion {
+interface DmPriorVersion {
   content: string;
   /** When this text was replaced (ISO 8601). */
   replacedAt: string;

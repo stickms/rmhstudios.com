@@ -17,14 +17,14 @@ export const MIN_GROUP_SIZE = 5;
 export const MIN_APPLICATIONS = 3;
 export const DEFAULT_QUIET_DAYS = 21;
 /** Weeks drawn in the per-week charts at most (the latest ones). */
-export const MAX_WEEKS = 52;
+const MAX_WEEKS = 52;
 /** Response-time buckets: weeks 1..5 and "6 or more". */
 export const RESPONSE_BUCKETS = 6;
 
 const DAY_MS = 86_400_000;
 const WEEK_DAYS = 7;
 
-export const FUNNEL_STEPS = ['applied', 'responded', 'interviewing', 'final_round', 'offer'] as const;
+const FUNNEL_STEPS = ['applied', 'responded', 'interviewing', 'final_round', 'offer'] as const;
 export type FunnelStepId = (typeof FUNNEL_STEPS)[number];
 
 /** How far up the funnel a status is. Rejected and networking are a response, not a climb. */
@@ -63,21 +63,21 @@ export interface InsightEvent {
   createdAt: Date;
 }
 
-export interface FunnelStep {
+interface FunnelStep {
   id: FunnelStepId;
   count: number;
   /** Share of the previous step that reached this one; null for the first step or after an empty one. */
   conversion: number | null;
 }
 
-export interface WeekPoint {
+interface WeekPoint {
   /** The Monday of the week, `YYYY-MM-DD`. */
   weekStart: string;
   applications: number;
   responses: number;
 }
 
-export interface BreakdownGroup {
+interface BreakdownGroup {
   /** A stored value, or `referral` / `no_referral` for the referral dimension. */
   value: string;
   applications: number;

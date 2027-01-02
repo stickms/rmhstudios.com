@@ -28,8 +28,8 @@ import {
 } from '@/lib/admin/api-keys';
 
 /** The entity types of the two owner notices; `components/feed/notification-labels.ts` labels them. */
-export const KEY_SUSPENDED_ENTITY = 'api-key-suspended';
-export const KEY_RESTORED_ENTITY = 'api-key-restored';
+const KEY_SUSPENDED_ENTITY = 'api-key-suspended';
+const KEY_RESTORED_ENTITY = 'api-key-restored';
 
 export interface ApiKeysFilters {
   status?: ApiKeyStatus | undefined;
@@ -193,7 +193,7 @@ async function pageIds(
 }
 
 /** The display rows for these key ids (in the order given), with usage, refusals and webhook health. */
-export async function rowsForKeys(ids: string[], now: Date): Promise<AdminApiKeyRow[]> {
+async function rowsForKeys(ids: string[], now: Date): Promise<AdminApiKeyRow[]> {
   if (ids.length === 0) return [];
   const days = windowDays(now);
   const keys = await db.developerApiKey.findMany({
@@ -356,7 +356,7 @@ export async function rowsForKeys(ids: string[], now: Date): Promise<AdminApiKey
 }
 
 /** True when either error rate over the window is above the "errors above 20%" line. */
-export function hasHighErrors(row: AdminApiKeyRow): boolean {
+function hasHighErrors(row: AdminApiKeyRow): boolean {
   return (
     errorRate(row.week.clientErrors, row.week.requests) > HIGH_ERROR_RATE ||
     errorRate(row.week.serverErrors, row.week.requests) > HIGH_ERROR_RATE

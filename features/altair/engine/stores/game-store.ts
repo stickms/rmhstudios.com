@@ -68,18 +68,18 @@ export const STAT_HARD_CAPS: Partial<Record<keyof PlayerStats, number>> = {
   pierce: 10,
 };
 
-export interface WeaponSlot {
+interface WeaponSlot {
   weaponId: string;
   level: number;
   evolved: boolean;
 }
 
-export interface PassiveSlot {
+interface PassiveSlot {
   passiveId: string;
   level: number;
 }
 
-export interface CatalystSlot {
+interface CatalystSlot {
   catalystId: string;
   level: number;
 }
@@ -117,7 +117,7 @@ export type UpgradeChoice =
       amount: number;
     };
 
-export type GamePhase = 'menu' | 'class_select' | 'playing' | 'upgrading' | 'paused' | 'dead' | 'victory' | 'meta_shop';
+type GamePhase = 'menu' | 'class_select' | 'playing' | 'upgrading' | 'paused' | 'dead' | 'victory' | 'meta_shop';
 
 /** A run that has started and not ended (death/victory are terminal until the next startRun). */
 function isLiveRunPhase(phase: GamePhase): boolean {

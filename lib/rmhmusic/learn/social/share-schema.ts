@@ -49,7 +49,7 @@ const songPayloadSchema = z.object({
   stars: z.number().int(),
 });
 
-export const sharePayloadSchema = z.discriminatedUnion('kind', [dailyPayloadSchema, songPayloadSchema]);
+const sharePayloadSchema = z.discriminatedUnion('kind', [dailyPayloadSchema, songPayloadSchema]);
 
 /** One of the learner's own links, as the share dialog and the Shared links list show it. */
 export const shareSummarySchema = z.object({

@@ -18,7 +18,7 @@ import { LIBRARY_LIMITS, READ_STATUSES, type ReadStatus, type SavedWorkView } fr
 
 /** The Web Storage key (`lib/device-data/registry.ts`, store `research-kept`). */
 export const KEPT_KEY = 'rr-kept';
-export const KEPT_VERSION = 1;
+const KEPT_VERSION = 1;
 /** Papers one browser may keep. A browser is not a library: past this, sign in. */
 export const KEPT_MAX = 200;
 
@@ -45,12 +45,12 @@ const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const int = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) ? v : null);
 
 /** One tag as the library stores it: Unicode-normalised, inner whitespace closed, 1 to 40 characters. */
-export function tidyTag(raw: string): string {
+function tidyTag(raw: string): string {
   return raw.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, LIBRARY_LIMITS.tagLength);
 }
 
 /** Tags tidied, empty ones and repeats (ignoring case) dropped, at most the library's 20. */
-export function tidyTags(tags: readonly string[]): string[] {
+function tidyTags(tags: readonly string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of tags) {
@@ -105,7 +105,7 @@ function asKeep(v: unknown): BrowserKeep | undefined {
 }
 
 /** The stored list, checked entry by entry: a bad entry is dropped, never the whole list. */
-export function validateKeeps(v: unknown): BrowserKeep[] | undefined {
+function validateKeeps(v: unknown): BrowserKeep[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const out: BrowserKeep[] = [];
   const seen = new Set<string>();

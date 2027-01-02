@@ -75,7 +75,7 @@ export interface AdmitSchoolResultsSummary {
 
 const DEFAULT_DEADLINE_MS = 2.5 * 3_600_000;
 /** Past cycles asked for by the one-time run: the two before the current one (Admit's page lists three cycles). */
-export const SCHOOL_RESULTS_PAST_CYCLES = 2;
+const SCHOOL_RESULTS_PAST_CYCLES = 2;
 
 /** The job name in `MedSourceRun`: the daily run and the one-time past run are tracked apart. */
 export const schoolResultsJob = (kind: SchoolResultsKind): string =>

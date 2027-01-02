@@ -211,7 +211,7 @@ export interface MatchSummary {
 
 // ─── Game Settings (§12A) ────────────────────────────────────────
 
-export type GameSettingType = 'boolean' | 'integer' | 'float' | 'select' | 'text';
+type GameSettingType = 'boolean' | 'integer' | 'float' | 'select' | 'text';
 
 export interface GameSettingDef {
   key: string;
@@ -234,21 +234,15 @@ export type GameSettingValues = Record<string, boolean | number | string>;
 
 // ─── Minigame Registry ───────────────────────────────────────────
 
-export type MinigameCategory = 'word' | 'trivia' | 'action' | 'creative';
+type MinigameCategory = 'word' | 'trivia' | 'action' | 'creative';
 
 export type JoinInProgressPolicy = 'spectate_only' | 'join_next_subround' | 'join_immediately';
 
-export interface PreloadManifest {
+interface PreloadManifest {
   images: string[];
   sounds: string[];
   data: string[];
   estimatedSizeBytes: number;
-}
-
-export interface ControlHint {
-  platform: 'mobile' | 'desktop' | 'all';
-  action: string;
-  description: string;
 }
 
 export interface MinigameDefinition {
@@ -315,26 +309,3 @@ export interface LeaderboardEntry {
 }
 
 // ─── Errors ──────────────────────────────────────────────────────
-
-export type RMHboxErrorCode =
-  | 'AUTH_REQUIRED'
-  | 'AUTH_FAILED'
-  | 'SESSION_EXPIRED'
-  | 'DUPLICATE_SESSION'
-  | 'LOBBY_NOT_FOUND'
-  | 'LOBBY_FULL'
-  | 'LOBBY_IN_GAME'
-  | 'NOT_HOST'
-  | 'NOT_IN_LOBBY'
-  | 'ALREADY_IN_LOBBY'
-  | 'INVALID_PAYLOAD'
-  | 'INVALID_GAME'
-  | 'INSUFFICIENT_PLAYERS'
-  | 'INTERNAL_ERROR'
-  | 'RATE_LIMITED';
-
-export interface RMHboxError {
-  code: RMHboxErrorCode;
-  message: string;
-  details?: Record<string, unknown>;
-}

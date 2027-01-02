@@ -15,7 +15,7 @@ import type { MedSource } from './types';
 
 export type SourcePref = 'cycletrack' | 'admit';
 export const SOURCE_PREFS: readonly SourcePref[] = ['cycletrack', 'admit'];
-export const DEFAULT_SOURCE_PREF: SourcePref = 'cycletrack';
+const DEFAULT_SOURCE_PREF: SourcePref = 'cycletrack';
 
 /** The localStorage key (named in `lib/device-data/registry.ts`). Only `admit` is ever stored; the default is not. */
 export const SOURCE_PREF_KEY = 'rmh-medschool-source';

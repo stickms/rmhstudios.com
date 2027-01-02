@@ -24,18 +24,18 @@ import type { Entity } from '../../tf2-game/sim/entity';
 import { COLLISION_GROUP_NPC, DAMAGE_YES, MOVETYPE_STEP, SOLID_BBOX } from '../../tf2-game/sim/entity';
 import type { DamageInfo } from '../../tf2-game/sim/damage';
 import { PHYS_GROUP, type PhysBody } from '../physics/physics-world';
-import { registerSp, SpEntity, USE_TOGGLE } from '../entities/base';
+import { registerSp, SpEntity } from '../entities/base';
 import { DEFAULT_ACTOR_MODELS } from './actor-models';
 
 /** CONTENTS_MONSTER. */
 const CONTENTS_MONSTER = 0x2000000;
 
-export const HULL_HUMAN_MINS = Object.freeze({
+const HULL_HUMAN_MINS = Object.freeze({
   x: -13,
   y: -13,
   z: 0,
 });
-export const HULL_HUMAN_MAXS = Object.freeze({
+const HULL_HUMAN_MAXS = Object.freeze({
   x: 13,
   y: 13,
   z: 72,
@@ -467,7 +467,7 @@ const ZERO = Object.freeze(vec3());
 const cc = vec3();
 const bc = vec3();
 
-export class NpcMetropolice extends SpActor {
+class NpcMetropolice extends SpActor {
   protected override behave(): void {
     this.shoveIfCrowded();
     this.checkCupCopped();
@@ -475,7 +475,7 @@ export class NpcMetropolice extends SpActor {
 }
 
 /** npc_security_camera (Portal) / npc_combine_camera: a camera that tracks the player; Ragdoll drops it. */
-export class NpcCamera extends SpActor {
+class NpcCamera extends SpActor {
   override spawn(): void {
     if (!this.model)
       this.model =
@@ -551,5 +551,3 @@ registerSp(
 );
 registerSp(NpcMetropolice, 'npc_metropolice');
 registerSp(NpcCamera, 'npc_security_camera', 'npc_combine_camera');
-
-export { USE_TOGGLE };

@@ -15,13 +15,13 @@ import { cryptoWords, randomInt, secureShuffle, type WordSource } from '@/lib/to
 export type BingoKind = 'words' | 'balls75' | 'balls90';
 export const BINGO_KINDS: readonly BingoKind[] = ['words', 'balls75', 'balls90'];
 export type BingoSize = 3 | 4 | 5;
-export const BINGO_SIZES: readonly BingoSize[] = [3, 4, 5];
+const BINGO_SIZES: readonly BingoSize[] = [3, 4, 5];
 /** What wins: one line, two lines, the four corners, or every square. */
 export type BingoGoal = 'line' | 'two-lines' | 'corners' | 'full';
 export const BINGO_GOALS: readonly BingoGoal[] = ['line', 'two-lines', 'corners', 'full'];
 
 export const BINGO_LIMITS = { cards: 200, items: 500, title: 80, header: 24, freeText: 40, text: 40_000 } as const;
-export const DEFAULT_ACCENT = '#b33507';
+const DEFAULT_ACCENT = '#b33507';
 
 export interface BingoSetup {
   kind: BingoKind;
@@ -58,7 +58,7 @@ export const DEFAULT_SETUP: BingoSetup = {
 };
 
 /** A square: something to call, the free centre, or a ticket's empty space. */
-export type BingoCell = { type: 'item'; value: string } | { type: 'free' } | { type: 'blank' };
+type BingoCell = { type: 'item'; value: string } | { type: 'free' } | { type: 'blank' };
 
 export interface BingoCard {
   rows: number;

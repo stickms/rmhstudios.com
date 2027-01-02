@@ -58,7 +58,7 @@ interface FeedRow {
   updatedAt: Date;
 }
 
-export function serializeFeed(r: FeedRow) {
+function serializeFeed(r: FeedRow) {
   return {
     id: r.id,
     kind: r.kind,

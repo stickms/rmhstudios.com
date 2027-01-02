@@ -55,7 +55,7 @@ export interface SearchHit {
   meta?: Record<string, unknown>;
 }
 
-export interface SearchMeta {
+interface SearchMeta {
   /** The query after normalisation — what was actually matched against. */
   normalized: string;
   /** Best score in the whole response. */
@@ -91,7 +91,7 @@ export interface SearchResponse {
 }
 
 /** Structurally a `ResolvedUser` (lib/user-display) plus the search score. */
-export interface LegacyPerson {
+interface LegacyPerson {
   id: string;
   name: string | null;
   image: string | null;

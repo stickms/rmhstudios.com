@@ -23,7 +23,7 @@ export const musicSocialBody = z
     message: 'Nothing to change',
   });
 
-export const BOARD_SCOPES = ['everyone', 'friends'] as const;
+const BOARD_SCOPES = ['everyone', 'friends'] as const;
 
 /** Query of `GET /api/rmhmusic/sprint/board`: a date (today or yesterday, checked by the handler). */
 export const boardQuery = z.object({

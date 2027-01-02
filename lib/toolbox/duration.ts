@@ -20,7 +20,7 @@ export function parseIsoDuration(input: string): DurationParts | null {
   return { years: n(1), months: n(2), weeks: n(3), days: n(4), hours: n(5), minutes: n(6), seconds: n(7) };
 }
 
-export const SECONDS = { year: 31_556_952, month: 2_629_746, week: 604_800, day: 86_400, hour: 3_600, minute: 60 } as const;
+const SECONDS = { year: 31_556_952, month: 2_629_746, week: 604_800, day: 86_400, hour: 3_600, minute: 60 } as const;
 
 /** Total seconds, counting a year as 365.2425 days and a month as a twelfth of that. */
 export function totalSeconds(p: DurationParts): number {

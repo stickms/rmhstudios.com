@@ -32,8 +32,8 @@ import type { SceneSource } from './scene';
 const ui = (name: string) => `resource/ui/${name}.res`;
 
 /** Files every class shows while alive and on a team. */
-export const PLAYER_FILES = [ui('hudplayerclass'), ui('hudplayerhealth'), ui('hudammoweapons')] as const;
-export const ENGINEER_FILES = [
+const PLAYER_FILES = [ui('hudplayerclass'), ui('hudplayerhealth'), ui('hudammoweapons')] as const;
+const ENGINEER_FILES = [
   ui('hudaccountpanel'),
   ui('hud_obj_sentrygun'),
   ui('hud_obj_dispenser'),
@@ -45,7 +45,7 @@ export const ENGINEER_FILES = [
  * `freezepanelkillerhealth.res` into itself at run time; the scene builder nests it there
  * (`embeddedFileFor` in lib/tf2-hud/scene/build.ts), in game and in the editor alike.
  */
-export const FREEZE_FILES = [ui('freezepanel_basic')] as const;
+const FREEZE_FILES = [ui('freezepanel_basic')] as const;
 /** Panel files other panels load into themselves (fetched with the HUD, never drawn on their own). */
 export const EMBEDDED_INGAME_FILES: readonly string[] = [
   ui('freezepanelkillerhealth'),

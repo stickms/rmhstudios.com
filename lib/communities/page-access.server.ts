@@ -112,7 +112,7 @@ export async function resolveWikiCommunity(
 }
 
 /** The JSON body of a refused write: the machine `code` and `endsAt` the sanction notices already read. */
-export function refusalBody(
+function refusalBody(
   refusal: WriteRefusal,
   message: string,
 ): { error: string; code?: 'community_banned' | 'community_timed_out'; endsAt?: string | null } {

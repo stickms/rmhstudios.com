@@ -66,7 +66,7 @@ export const MENU_MUTE: MuteOptions = {
 };
 
 /** Rec. 709 luma, the weights the shader uses too. */
-export const LUMA = [0.2126, 0.7152, 0.0722] as const;
+const LUMA = [0.2126, 0.7152, 0.0722] as const;
 
 export const luma = (r: number, g: number, b: number): number => LUMA[0] * r + LUMA[1] * g + LUMA[2] * b;
 

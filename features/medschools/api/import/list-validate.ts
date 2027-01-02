@@ -24,7 +24,7 @@ import type { MedListProgramId } from '../../medschools.contract';
 import { listModelOutput, listModelRow } from '../import-schemas';
 import { matchSchool, type AliasIndex, type ImportSchool } from './validate';
 
-export interface ValidListRow {
+interface ValidListRow {
   key: string;
   schoolName: string;
   school: ImportSchool | null;

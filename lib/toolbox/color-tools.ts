@@ -3,7 +3,7 @@
 import { clamp } from '@/lib/core/math';
 import { hslToRgb, parseColor, rgbToHsl, toHex, type Rgb } from '@/lib/toolbox/contrast';
 
-export { parseColor, toHex };
+export { toHex };
 export type { Rgb };
 
 const lin = (c: number) => {

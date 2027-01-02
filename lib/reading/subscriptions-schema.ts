@@ -18,7 +18,7 @@ export const updateSubscriptionBody = z
   .refine((v) => v.inApp !== undefined || v.email !== undefined, 'Nothing to update');
 
 /** One subscription as the member sees it. */
-export const subscriptionView = z.object({
+const subscriptionView = z.object({
   id: z.string(),
   kind: z.enum(SUBSCRIPTION_KINDS),
   target: z.string(),

@@ -481,7 +481,7 @@ export function paintScene(g: CanvasRenderingContext2D, scene: Scene, opts: Pain
 }
 
 /** A measurement the inspector asks the preview to draw for the property being edited. */
-export interface GuideSpec {
+interface GuideSpec {
   node: PanelNode;
   parent: PanelNode['rect'];
   key: 'xpos' | 'ypos' | 'wide' | 'tall';
@@ -508,7 +508,7 @@ export interface OverlayOptions {
   pxPerCss: number;
 }
 
-export const HANDLE_SIZE_CSS = 8;
+const HANDLE_SIZE_CSS = 8;
 
 export type HandleId = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 

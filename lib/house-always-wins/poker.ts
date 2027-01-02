@@ -55,7 +55,7 @@ export function makeDeck(): Card[] {
   return deck;
 }
 
-export interface HandValue {
+interface HandValue {
   rank: number; // 0..8 (index into HAND_NAMES)
   tiebreak: number[];
 }
@@ -131,7 +131,7 @@ export function evaluate(cards: Card[]): HandValue {
 }
 
 // > 0 if a beats b, < 0 if b beats a, 0 tie.
-export function compareHands(a: HandValue, b: HandValue): number {
+function compareHands(a: HandValue, b: HandValue): number {
   if (a.rank !== b.rank) return a.rank - b.rank;
   for (let i = 0; i < Math.max(a.tiebreak.length, b.tiebreak.length); i++) {
     const d = (a.tiebreak[i] ?? 0) - (b.tiebreak[i] ?? 0);

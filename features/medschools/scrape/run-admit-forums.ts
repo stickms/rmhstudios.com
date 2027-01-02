@@ -52,7 +52,7 @@ export interface AdmitForumsDeps {
   quota?: DailyBudget;
 }
 
-export type AdmitForumsOutcome = 'ran' | 'skipped-min-interval' | 'held-peak';
+type AdmitForumsOutcome = 'ran' | 'skipped-min-interval' | 'held-peak';
 
 export interface AdmitForumsSummary {
   runId: string;

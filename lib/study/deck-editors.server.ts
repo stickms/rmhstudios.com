@@ -29,7 +29,7 @@ import { deckRole } from '@/lib/study/deck-access.server';
 import type { DeckEditorRow, DeckEditorsView, DeckInvitation } from '@/lib/study/deck-editors';
 
 /** The entity type of the inbox rows these write; its label is in `components/feed/notification-labels.ts`. */
-export const DECK_EDITOR_ENTITY = 'deck-editor';
+const DECK_EDITOR_ENTITY = 'deck-editor';
 
 export type EditorResult<T = object> =
   ({ ok: true } & T) | { ok: false; status: 400 | 403 | 404 | 409 | 410; error: string; code: ErrorCode };

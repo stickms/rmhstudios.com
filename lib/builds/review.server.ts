@@ -52,7 +52,7 @@ import { asData, systemFor, type PromptSpec } from '@/lib/ai/prompts';
 /* Findings                                                                   */
 /* -------------------------------------------------------------------------- */
 
-export type FindingSeverity = 'low' | 'medium' | 'high' | 'critical';
+type FindingSeverity = 'low' | 'medium' | 'high' | 'critical';
 
 export interface ReviewFinding {
   /** Stable rule id, so an admin queue can group and an author can be told why. */

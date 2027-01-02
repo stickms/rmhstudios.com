@@ -23,14 +23,6 @@ export function httpUrl(max = 500) {
 }
 
 /**
- * Convenience variant that also accepts the empty string (unset), matching the
- * `.or(z.literal(''))` composition used by existing schemas.
- */
-export function httpUrlOrEmpty(max = 500) {
-  return httpUrl(max).or(z.literal(''));
-}
-
-/**
  * A trimmed one-line string up to `max` chars with no control characters. For a value such as an event venue that
  * can become a URL later (a kind switch) and is written into an `.ics` file, where a CR/LF would start a new line.
  */

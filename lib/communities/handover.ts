@@ -12,8 +12,8 @@ export const HANDOVER_TTL_DAYS = 7;
 const DAY_MS = 86_400_000;
 
 /** Stored `status` values. `expired` is never stored: it is what a pending offer past `expiresAt` reads as. */
-export const HANDOVER_STATUSES = ['pending', 'accepted', 'declined', 'cancelled'] as const;
-export type HandoverStatus = (typeof HANDOVER_STATUSES)[number];
+const HANDOVER_STATUSES = ['pending', 'accepted', 'declined', 'cancelled'] as const;
+type HandoverStatus = (typeof HANDOVER_STATUSES)[number];
 export type HandoverState = HandoverStatus | 'expired';
 
 /** When an offer made at `now` lapses. */

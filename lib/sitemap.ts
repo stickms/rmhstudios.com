@@ -1138,7 +1138,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
 
 // ──────────────────────────── XML rendering ────────────────────────────
 
-export function xmlEscape(value: string): string {
+function xmlEscape(value: string): string {
   return value.replace(
     /[<>&'"]/g,
     (c) =>

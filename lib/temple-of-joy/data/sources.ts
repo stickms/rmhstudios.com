@@ -243,7 +243,7 @@ export const SOURCE_MAP: Record<SourceId, SourceDef> = Object.fromEntries(
   SOURCES.map((s) => [s.id, s]),
 ) as Record<SourceId, SourceDef>;
 
-export const SOURCE_IDS: SourceId[] = SOURCES.map((s) => s.id);
+const SOURCE_IDS: SourceId[] = SOURCES.map((s) => s.id);
 
 /** Every source at zero. The shape every `Record<SourceId, number>` starts as. */
 export const ZERO_SOURCES: Record<SourceId, number> = Object.fromEntries(

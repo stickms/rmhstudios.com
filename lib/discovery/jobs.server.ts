@@ -12,7 +12,7 @@ import { runMemories } from './memories.server';
 import { registerTodayCron } from './today.server';
 
 export const POST_CREATED_QUEUE = 'discovery.post-created';
-export const DAILY_QUEUE = 'discovery.daily';
+const DAILY_QUEUE = 'discovery.daily';
 const DAILY_CRON = '47 13 * * *';
 const HIT_RETENTION_MS = 30 * 86_400_000;
 

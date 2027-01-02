@@ -41,7 +41,7 @@ export const STALL_LIMIT_MS = 8000;
  *  render() call "succeeds": WebGPU reports the failure later, so the frame
  *  counters alone read a canvas that has painted nothing as healthy. */
 export const GPU_ERROR_LIMIT = 45;
-export const ERROR_WINDOW_MS = 2000;
+const ERROR_WINDOW_MS = 2000;
 /** Probes are ~1s apart, so this is ~6s of a flat-coloured canvas: long enough
  *  for first-use shader compilation on a slow GPU, which also draws nothing. */
 export const BLANK_STREAK_LIMIT = 6;

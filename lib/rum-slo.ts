@@ -1,12 +1,12 @@
 import thresholds from './rum-slo-bands.json';
 
-export type RumMetricName = 'LCP' | 'INP' | 'CLS' | 'TTFB' | 'FCP';
+type RumMetricName = 'LCP' | 'INP' | 'CLS' | 'TTFB' | 'FCP';
 
 export type RumRouteClass = 'core' | 'content' | 'interactive' | 'realtime';
 
 type RumThresholds = Record<RumRouteClass, Record<RumMetricName, number>>;
 
-export const RUM_THRESHOLDS: RumThresholds = thresholds;
+const RUM_THRESHOLDS: RumThresholds = thresholds;
 
 const CORE_EXACT = new Set(['/']);
 const CORE_PREFIXES = [

@@ -16,7 +16,7 @@ export const MEMORY_NAMESPACES = ['prefers', 'goal', 'milestone', 'context'] as 
 export type MemoryNamespace = (typeof MEMORY_NAMESPACES)[number];
 
 /** Who wrote a row. `member` outranks every surface. */
-export const MEMORY_SOURCES = ['coach', 'recap', 'assistant', 'catchup', 'member'] as const;
+const MEMORY_SOURCES = ['coach', 'recap', 'assistant', 'catchup', 'member'] as const;
 export type MemorySource = (typeof MEMORY_SOURCES)[number];
 
 /**

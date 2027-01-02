@@ -27,11 +27,11 @@ import { htmlVerifiesHandle } from '@/lib/profile-links/rel-me';
 type ProfileLinkRow = Db.Row<'profileLink'>;
 
 /** 512 KB is far more than any `<head>` needs and small enough to be cheap. */
-export const MAX_VERIFY_BYTES = 512 * 1024;
+const MAX_VERIFY_BYTES = 512 * 1024;
 /** A page that has not answered in 6s is not going to. */
-export const VERIFY_TIMEOUT_MS = 6_000;
+const VERIFY_TIMEOUT_MS = 6_000;
 /** How long a successful check is trusted before the sweep re-runs it. */
-export const REVERIFY_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+const REVERIFY_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type VerifyOutcome =
   | 'verified'
@@ -99,7 +99,7 @@ async function readCapped(res: Response, cap: number): Promise<string> {
  * Pure of database access so it can be exercised against a local server; the
  * row update is `verifyProfileLink` below.
  */
-export async function checkRelMe(url: string, handle: string): Promise<VerifyOutcome> {
+async function checkRelMe(url: string, handle: string): Promise<VerifyOutcome> {
   let res: Response;
   try {
     res = await safeFetch(url, {

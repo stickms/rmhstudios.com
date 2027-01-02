@@ -5,13 +5,13 @@
 import { z } from 'zod';
 import { COOP_MAX_SLOTS } from './coop-runs';
 
-export const COOP_DIFFICULTIES = ['easy', 'normal', 'hard', 'lunatic'] as const;
-export const COOP_METRICS = ['combined', 'time'] as const;
+const COOP_DIFFICULTIES = ['easy', 'normal', 'hard', 'lunatic'] as const;
+const COOP_METRICS = ['combined', 'time'] as const;
 
 /** 4 players * 10M per-player cap. */
-export const MAX_COMBINED_SCORE = 40_000_000;
+const MAX_COMBINED_SCORE = 40_000_000;
 /** 6 h sanity ceiling, in seconds (also the finish window). */
-export const MAX_TIME_SURVIVED = 6 * 60 * 60;
+const MAX_TIME_SURVIVED = 6 * 60 * 60;
 const MAX_PLAYER_SCORE = 10_000_000;
 
 /**

@@ -11,7 +11,7 @@
 import type { Grid } from './lights-out';
 import { createEmptyGrid, isSolved, toggleCellInGrid } from './lights-out';
 import type { GridShape } from './shapes';
-import { SHAPES, getCellCount, getShapeLabel, isActiveCell } from './shapes';
+import { SHAPES, getShapeLabel, isActiveCell } from './shapes';
 import { MAX_REPLAY_MOVES } from './replay-log';
 import { activeCells, solveMinimum, type Press } from './solve';
 
@@ -102,7 +102,7 @@ export function decodeCells(cells: string, shape: GridShape): Grid | null {
   return grid;
 }
 
-export type PublishRefusal = 'unsolvable' | 'dark' | 'too-easy';
+type PublishRefusal = 'unsolvable' | 'dark' | 'too-easy';
 
 export type PublishCheck =
   { ok: true; optimalMoves: number } | { ok: false; reason: PublishRefusal; optimalMoves: number | null };
@@ -169,16 +169,6 @@ export function scrambleBoard(shape: GridShape, random: () => number = Math.rand
     if (checkPublish(grid, shape).ok) return grid;
   }
   return createEmptyGrid(shape);
-}
-
-/** How many lights are on, for the maker's count. */
-export function litCount(grid: Grid, shape: GridShape): number {
-  return activeCells(shape).filter(([r, c]) => grid[r]?.[c]).length;
-}
-
-/** The active-cell count of a shape (the length of a stored `cells` string). */
-export function cellCountOf(shape: GridShape): number {
-  return getCellCount(shape);
 }
 
 /* ------------------------------ views (shared by the contract and the pages) ------------------------------ */

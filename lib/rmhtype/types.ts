@@ -8,7 +8,7 @@ import type { RunReason } from '@/lib/rmhtype/run-check';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type PassageLength = 'short' | 'medium' | 'long';
 
-export interface RoomSettings {
+interface RoomSettings {
   difficulty: Difficulty;
   passageLength: PassageLength;
   rounds: number;
@@ -16,7 +16,7 @@ export interface RoomSettings {
 
 // ─── Room State ─────────────────────────────────────────────────
 
-export type RoomStatus = 'WAITING' | 'COUNTDOWN' | 'TYPING' | 'ROUND_RESULTS' | 'FINAL_RESULTS';
+type RoomStatus = 'WAITING' | 'COUNTDOWN' | 'TYPING' | 'ROUND_RESULTS' | 'FINAL_RESULTS';
 
 export interface RoomPlayer {
   userId: string;
@@ -36,7 +36,7 @@ export interface PlayerProgress {
   finished: boolean;
 }
 
-export interface PlayerResult {
+interface PlayerResult {
   userId: string;
   userName: string;
   wpm: number;
@@ -61,7 +61,7 @@ export interface FinalResults {
   })[];
 }
 
-export interface BannedUser {
+interface BannedUser {
   userId: string;
   userName: string;
   bannedAt: number;
@@ -154,13 +154,3 @@ export interface SoloResult {
 }
 
 // ─── Errors ─────────────────────────────────────────────────────
-
-export type RmhTypeErrorCode =
-  | 'AUTH_REQUIRED'
-  | 'ROOM_NOT_FOUND'
-  | 'ROOM_FULL'
-  | 'NOT_HOST'
-  | 'INVALID_PAYLOAD'
-  | 'RATE_LIMITED'
-  | 'GAME_IN_PROGRESS'
-  | 'BANNED';

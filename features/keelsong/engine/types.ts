@@ -19,7 +19,7 @@ export type Action =
   | { a: 'buy'; id: UpgradeId }
   | { a: 'buyBuoy' };
 
-export type DiverState = 'foot' | 'pilot' | 'rider' | 'down';
+type DiverState = 'foot' | 'pilot' | 'rider' | 'down';
 
 export interface DiverSnap {
   id: string;

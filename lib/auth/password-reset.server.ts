@@ -78,11 +78,7 @@ export async function revokeResetLinks(userId: string, keep?: string): Promise<n
  * password always may: its address may be unconfirmed only because it was pre-registered by someone
  * else, and the real inbox owner resetting it is exactly the recovery that should work.
  */
-export async function mayReceiveResetLink(user: {
-  id: string;
-  email: string;
-  emailVerified?: boolean;
-}): Promise<boolean> {
+async function mayReceiveResetLink(user: { id: string; email: string; emailVerified?: boolean }): Promise<boolean> {
   if (isPlaceholderEmail(user.email)) return false;
   if (user.emailVerified) return true;
   const credential = await db.account.findFirst({
@@ -98,7 +94,7 @@ export async function mayReceiveResetLink(user: {
 }
 
 /** Count one reset email against the account's hourly allowance. Shared across processes when Redis is up. */
-export async function takeResetAllowance(userId: string): Promise<boolean> {
+async function takeResetAllowance(userId: string): Promise<boolean> {
   const key = `pw-reset:${userId}`;
   const shared = await redisRateLimit(key, RESET_EMAILS_PER_HOUR, RESET_THROTTLE_WINDOW_MS);
   if (shared) return shared.allowed;

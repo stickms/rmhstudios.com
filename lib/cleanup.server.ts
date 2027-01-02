@@ -68,7 +68,7 @@ export interface CleanupResult {
   durationMs: number;
 }
 
-export const DEFAULT_CLEANUP_OPTIONS: Omit<CleanupOptions, 'log'> = {
+const DEFAULT_CLEANUP_OPTIONS: Omit<CleanupOptions, 'log'> = {
   notificationRetentionDays: 90,
   notificationMaxPerUser: 1000,
   commentViewRetentionDays: 90,
@@ -103,7 +103,7 @@ async function deleteInBatches(
 }
 
 /** Purge Better Auth `session` rows whose `expiresAt` is in the past. */
-export async function purgeExpiredSessions(
+async function purgeExpiredSessions(
   db: CleanupDb,
   now: Date,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
@@ -118,7 +118,7 @@ export async function purgeExpiredSessions(
 }
 
 /** Purge Better Auth `verification` rows whose `expiresAt` is in the past. */
-export async function purgeExpiredVerifications(
+async function purgeExpiredVerifications(
   db: CleanupDb,
   now: Date,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
@@ -133,7 +133,7 @@ export async function purgeExpiredVerifications(
 }
 
 /** Delete `notification` rows created before the retention cutoff. */
-export async function purgeOldNotifications(
+async function purgeOldNotifications(
   db: CleanupDb,
   cutoff: Date,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
@@ -152,7 +152,7 @@ export async function purgeOldNotifications(
  * overflow. Runs AFTER the age-based purge so the window function scans a
  * smaller working set.
  */
-export async function capNotificationsPerUser(
+async function capNotificationsPerUser(
   db: CleanupDb,
   maxPerUser: number,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
@@ -179,7 +179,7 @@ export async function capNotificationsPerUser(
 }
 
 /** Delete `rmheet_comment_view` rows created before the retention cutoff. */
-export async function purgeOldCommentViews(
+async function purgeOldCommentViews(
   db: CleanupDb,
   cutoff: Date,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
@@ -200,7 +200,7 @@ export async function purgeOldCommentViews(
  * self-relation (`SetNull`), so the DB cleans up children automatically. Admin
  * deletions (`deletedByAdmin = true`) are intentionally NOT swept.
  */
-export async function purgeSoftDeletedPosts(
+async function purgeSoftDeletedPosts(
   db: CleanupDb,
   cutoff: Date,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,

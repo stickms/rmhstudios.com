@@ -81,7 +81,7 @@ function clampRating(rating: number): number {
  * roughly a 75% clear rate: high enough to feel like progress, low enough that
  * the ladder is still climbing.
  */
-export function nextRating(current: number, run: SessionRun): number {
+function nextRating(current: number, run: SessionRun): number {
   if (!run.cleared) return clampRating(current - 1.2);
   if (run.accuracy > 0.97) return clampRating(current + 0.8);
   if (run.accuracy > 0.9) return clampRating(current + 0.4);
@@ -96,7 +96,7 @@ export function nextRating(current: number, run: SessionRun): number {
  * means it is a timer with music over it. Logarithmic in the song count so the
  * first few steps are perceptible and the twentieth is not absurd.
  */
-export function endlessStep(songsCleared: number, baseRating: number) {
+function endlessStep(songsCleared: number, baseRating: number) {
   return {
     targetRating: clampRating(baseRating + Math.log2(songsCleared + 1) * 1.5),
     drainMultiplier: 1 + songsCleared * 0.08,
@@ -158,16 +158,6 @@ export function advanceSession(
   }
 
   return next;
-}
-
-/** Stop a session deliberately. */
-export function stopSession(state: SessionState): SessionState {
-  return state.ended
-    ? state
-    : {
-        ...state,
-        ended: 'stopped',
-      };
 }
 
 /**

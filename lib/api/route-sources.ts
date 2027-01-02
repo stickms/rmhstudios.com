@@ -11,10 +11,10 @@
  * reading the generated table, so the table itself can be checked against this.
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, sep } from 'node:path';
 import { templateOfRouteFile } from './route-template';
 
-export const API_ROUTES_DIR = 'app/routes/api';
+const API_ROUTES_DIR = 'app/routes/api';
 /** The generated list of registered modules. */
 export const API_ROUTE_TABLE = 'lib/api/route-table.server.ts';
 
@@ -87,9 +87,4 @@ export function apiSources(root: string = process.cwd()): ApiSource[] {
 /** Absolute paths of every API handler source, for scanners that only want files. */
 export function apiSourcePaths(root: string = process.cwd()): string[] {
   return apiSources(root).map((s) => join(root, s.file));
-}
-
-/** Repo-relative path of an absolute one, forward slashes. */
-export function repoRelative(root: string, file: string): string {
-  return posix(relative(root, file));
 }

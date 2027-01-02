@@ -4,7 +4,7 @@
  * as changed (the usual trade-off of a position diff).
  */
 
-export type ChangeKind = 'added' | 'removed' | 'changed';
+type ChangeKind = 'added' | 'removed' | 'changed';
 
 export interface JsonChange {
   /** A path such as `$.users[2].name`. */

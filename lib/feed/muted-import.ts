@@ -9,7 +9,7 @@
  */
 
 export const MAX_MUTED_WORDS = 100;
-export const MAX_MUTED_WORD_LEN = 50;
+const MAX_MUTED_WORD_LEN = 50;
 
 /** The file contents for downloading `words`. */
 export function serializeMutedWords(words: string[]): string {

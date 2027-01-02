@@ -13,7 +13,7 @@ import { hasRelicDef } from './data/relics';
 import type { RunState } from './types';
 import { finiteOr as num } from '@/lib/core/number';
 
-export const SAVE_VERSION = 2 as const;
+const SAVE_VERSION = 2 as const;
 
 export interface SaveMeta {
   /** Highest ascension the player may start (0 until the first win). */
@@ -49,7 +49,7 @@ export function readMeta(raw: unknown): SaveMeta {
 }
 
 /** Whether a v2 run is structurally sound and only names content this build knows. */
-export function isPlayableRun(x: unknown): x is RunState {
+function isPlayableRun(x: unknown): x is RunState {
   if (!isObj(x) || x.v !== SAVE_VERSION) return false;
   if (typeof x.hp !== 'number' || typeof x.maxHp !== 'number' || typeof x.seed !== 'number' || typeof x.rng !== 'number') return false;
   if (!Array.isArray(x.deck) || !Array.isArray(x.map) || !Array.isArray(x.relics) || typeof x.phase !== 'string') return false;

@@ -6,10 +6,10 @@
  */
 import { RARITY_ORDER, type Rarity, type ShopItemKind } from '@/lib/shop/catalog';
 
-export const SHOP_SHOW = ['all', 'owned', 'unowned'] as const;
+const SHOP_SHOW = ['all', 'owned', 'unowned'] as const;
 export type ShopShow = (typeof SHOP_SHOW)[number];
 
-export const SHOP_SORT = ['rarity', 'price_asc', 'price_desc'] as const;
+const SHOP_SORT = ['rarity', 'price_asc', 'price_desc'] as const;
 export type ShopSort = (typeof SHOP_SORT)[number];
 
 interface Viewable {

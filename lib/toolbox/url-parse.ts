@@ -1,6 +1,6 @@
 /** Take a URL apart, edit its query string as rows, and put it back together. */
 
-export interface UrlParts {
+interface UrlParts {
   href: string;
   protocol: string;
   username: string;

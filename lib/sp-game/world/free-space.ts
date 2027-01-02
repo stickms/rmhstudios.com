@@ -14,7 +14,7 @@
 import type { Vec3 } from '../../tf2-game/core/vec';
 
 /** Nudge lengths tried, shortest first (Source units). */
-export const FREE_SPACE_STEPS: readonly number[] = [
+const FREE_SPACE_STEPS: readonly number[] = [
   0.25, 0.5, 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96,
 ];
 

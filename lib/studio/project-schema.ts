@@ -31,7 +31,7 @@ const unit = z.number().min(0).max(1);
 export const projectIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
 /** A project's display name: trimmed, 1–80 characters. */
-export const projectNameSchema = z.string().trim().min(1).max(MAX_PROJECT_NAME);
+const projectNameSchema = z.string().trim().min(1).max(MAX_PROJECT_NAME);
 
 const pluginInstance = z.object({
   id,

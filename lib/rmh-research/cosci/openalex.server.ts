@@ -24,8 +24,7 @@ export { COSCI_MEMBER_CREDITS_PER_DAY } from '../cosci.contract';
 export type SpendRefusal = 'shut' | 'lane-spent' | 'member-spent';
 export type Paid<T> = { ok: true; value: T | null } | { ok: false; reason: SpendRefusal; until: string };
 
-export const W_ID = /^W\d{2,12}$/;
-export { KEYWORD_SLUG, TOPIC_ID } from './topic';
+const W_ID = /^W\d{2,12}$/;
 
 export function isWorkId(id: string): boolean {
   return W_ID.test(id);

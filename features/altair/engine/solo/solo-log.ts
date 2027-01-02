@@ -31,8 +31,8 @@ export const SEV_REROLL = 2;
 export const SEV_BANISH = 3;
 export const SEV_VIEWPORT = 4;
 
-export const MIN_VIEWPORT = 200;
-export const MAX_VIEWPORT = 6144;
+const MIN_VIEWPORT = 200;
+const MAX_VIEWPORT = 6144;
 
 /**
  * The stat keys a meta upgrade may feed the sim (computeEffectiveStats). `revival` is deliberately absent:

@@ -21,7 +21,7 @@ import { createSurface, type Surface } from './surface';
 export type PlayerId = 'bllm' | 'mls' | 'qln' | 'dyj' | 'lmy';
 
 /** Shot behaviour archetype (decoupled from the specific character). */
-export type ShotArchetype = 'homing' | 'focused' | 'spread' | 'piercing';
+type ShotArchetype = 'homing' | 'focused' | 'spread' | 'piercing';
 
 type HairStyle = 'long' | 'twintail' | 'ponytail' | 'short';
 type Headpiece = 'bow' | 'hat' | 'tiara' | 'circlet';

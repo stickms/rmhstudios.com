@@ -12,7 +12,7 @@ import { parseBsp, type BspFile } from '../formats/bsp';
 import { GlbModelProvider } from './props';
 import { TextureCache } from './texture-cache';
 
-export interface MapPackage {
+interface MapPackage {
   manifest: MapManifest;
   bsp: BspFile;
 }

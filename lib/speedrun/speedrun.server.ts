@@ -461,7 +461,7 @@ export interface ReverifyCursor {
 }
 
 /** The notification's entity type; one label ("Speedrun verdict") covers both notice keys. */
-export const SPEEDRUN_VERDICT_ENTITY = 'speedrun-verdict';
+const SPEEDRUN_VERDICT_ENTITY = 'speedrun-verdict';
 
 /** The game's title for a notice; the id when the catalog does not know it. Member-independent plain text. */
 function gameTitle(game: string): string {
@@ -607,7 +607,7 @@ export async function reverifyPending(
 }
 
 /** Who gave a verdict, as the page shows it: a display name, or null for the automatic pass. */
-export interface Decider {
+interface Decider {
   id: string;
   name: string | null;
 }

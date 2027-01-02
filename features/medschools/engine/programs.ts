@@ -20,7 +20,7 @@ export const ALL_PROGRAMS: readonly ProgramKey[] = PROGRAM_KEYS;
 
 export const programPair = (k: ProgramKey): ProgramPair => PAIRS[k];
 
-export function programKey(degree: 'MD' | 'DO', program: 'REG' | 'PHD'): ProgramKey {
+function programKey(degree: 'MD' | 'DO', program: 'REG' | 'PHD'): ProgramKey {
   return degree === 'MD' ? (program === 'REG' ? 'md' : 'md-phd') : program === 'REG' ? 'do' : 'do-phd';
 }
 

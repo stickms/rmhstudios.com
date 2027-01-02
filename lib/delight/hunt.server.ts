@@ -19,7 +19,7 @@ export interface HuntState {
   position: number | null;
 }
 
-export async function activeHunt() {
+async function activeHunt() {
   return db.hunt.findFirst({
     where: { active: true },
     select: { id: true, title: true, _count: { select: { clues: true } } },

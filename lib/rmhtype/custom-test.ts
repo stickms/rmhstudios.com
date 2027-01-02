@@ -267,7 +267,7 @@ const RARE_LETTER_WORDS = [
 ] as const;
 
 /** Word pools by language tag. English is the only one with real vocabulary. */
-export const LANGUAGE_WORD_LISTS: Record<string, readonly string[]> = {
+const LANGUAGE_WORD_LISTS: Record<string, readonly string[]> = {
   en: ENGLISH_WORDS,
 };
 
@@ -288,7 +288,7 @@ export function deriveWordList(text: string, max = 500): string[] {
 /* Options                                                                    */
 /* -------------------------------------------------------------------------- */
 
-export type CustomTestMode =
+type CustomTestMode =
   /** Random words from a language pool. */
   | 'words'
   /** Text the typist pasted in. */
@@ -332,7 +332,7 @@ export const TEST_LENGTH_BOUNDS = {
   max: 200,
 } as const;
 /** Hard cap on a pasted passage. Long enough for a chapter, short enough to store. */
-export const CUSTOM_TEXT_MAX = 5_000;
+const CUSTOM_TEXT_MAX = 5_000;
 
 /**
  * Nothing generated here counts toward a global board.

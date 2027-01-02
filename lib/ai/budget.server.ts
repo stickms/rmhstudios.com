@@ -27,7 +27,7 @@ import { AppError } from '@/lib/errors/codes';
  * by hand will use. They exist to stop a script, not to ration a person — if
  * real users start hitting these, the numbers are wrong, not the users.
  */
-export const MONTHLY_BUDGET_MICROS: Record<Tier, number> = {
+const MONTHLY_BUDGET_MICROS: Record<Tier, number> = {
   free: 250_000, //   $0.25
   starter: 2_000_000, //   $2.00
   pro: 10_000_000, //  $10.00
@@ -52,7 +52,7 @@ export async function spentThisMonth(userId: string): Promise<number> {
   return Number(rows[0]?.spent ?? 0);
 }
 
-export interface BudgetStatus {
+interface BudgetStatus {
   tier: Tier;
   /** The tier allowance PLUS any compute bought from RMH Datacenter (W2). */
   limitMicros: number;
@@ -71,7 +71,7 @@ export interface BudgetStatus {
  * Where a user stands. Safe to call for display — it never throws on a missing
  * ledger, it just reports zero spend.
  */
-export async function budgetStatus(userId: string): Promise<BudgetStatus> {
+async function budgetStatus(userId: string): Promise<BudgetStatus> {
   const [tier, spentMicros, grantedMicros] = await Promise.all([
     getUserTier(userId),
     spentThisMonth(userId),

@@ -6,7 +6,7 @@ import { readJson, writeJson } from '@/lib/core/persist';
 import type { DistanceUnit } from './distance';
 import type { ComparePlace } from './compare';
 
-export const COMPARE_PLACE_KEY = 'rmh:homes:compare-place';
+const COMPARE_PLACE_KEY = 'rmh:homes:compare-place';
 
 export interface ComparePrefs {
   place: ComparePlace | null;

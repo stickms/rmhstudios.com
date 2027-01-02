@@ -26,7 +26,7 @@ export interface PlayerSubmission {
 }
 
 /** Per-player submission list keyed by userId. */
-export type PlayerSubmissions = Record<string, PlayerSubmission[]>;
+type PlayerSubmissions = Record<string, PlayerSubmission[]>;
 
 export interface WordBreakdown {
   word: string;
@@ -56,7 +56,7 @@ export interface RoundResult {
   playerResults: Record<string, PlayerRoundResult>;
 }
 
-export interface ActionLogEntry {
+interface ActionLogEntry {
   seq: number;
   type: string;
   timestamp: number;

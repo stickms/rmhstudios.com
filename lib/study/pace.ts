@@ -9,7 +9,7 @@ export const MAX_NEW_PER_DAY = 200;
 /** What "Learn more" adds for the rest of the day. */
 export const LEARN_MORE_STEP = 10;
 export const PACE_FORECAST_DAYS = 7;
-export const PACE_DEFAULT_TIME_ZONE = 'UTC';
+const PACE_DEFAULT_TIME_ZONE = 'UTC';
 
 /** The zone a request named, or UTC when it named none or an unknown one. */
 export function zoneOrUtc(tz: string | null | undefined): string {

@@ -61,7 +61,7 @@ export const HEADLINE_MAX_AGE_H = 36;
 /** Hours for a headline's pull to fall to 1/e. */
 export const HEADLINE_TAU_H = 10;
 /** How sharply a story that bots already covered loses its pull. */
-export const HEADLINE_CROWDING_EXPONENT = 1.5;
+const HEADLINE_CROWDING_EXPONENT = 1.5;
 
 /** Expected bot comments per hour under a fresh announcement post. */
 export const ANNOUNCEMENT_COMMENT_PEAK_PER_H = 7;

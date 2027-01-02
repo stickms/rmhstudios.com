@@ -248,7 +248,7 @@ export function needsUnicodeFlag(pattern: string): boolean {
 export type ExportLanguage = 'js-literal' | 'js-constructor' | 'python';
 
 /** The chosen flags in canonical order, without duplicates or unknown letters. */
-export function normalizeFlags(flags: string): string {
+function normalizeFlags(flags: string): string {
   return REGEX_FLAGS.filter((f) => flags.includes(f)).join('');
 }
 

@@ -68,7 +68,6 @@ import {
   isGroupCallBusy,
   isRosterFull,
   meshPeers,
-  pendingInvitees,
   reduce,
   rosterList,
   shouldOffer,
@@ -403,7 +402,7 @@ async function resolveSelfId(): Promise<string | null> {
 }
 
 /** Key an open room by what it is scoped to. */
-export function openRoomKey(origin: OpenRoomOrigin, originId: string): string {
+function openRoomKey(origin: OpenRoomOrigin, originId: string): string {
   return `${origin}:${originId}`;
 }
 
@@ -1164,11 +1163,6 @@ export function selectSelfParticipant(state: GroupCallStore): GroupCallParticipa
 /** Are we the host? Decides whether "End for everyone" is offered. */
 export function selectIsHost(state: GroupCallStore): boolean {
   return Boolean(state.selfId) && state.hostId === state.selfId;
-}
-
-/** Ad-hoc only: invited, still ringing, not in yet. */
-export function selectPendingInvitees(state: GroupCallStore): GroupCallParticipantView[] {
-  return pendingInvitees(state);
 }
 
 /**

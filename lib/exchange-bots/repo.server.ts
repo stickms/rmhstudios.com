@@ -54,7 +54,7 @@ export interface TraderRow {
   createdAt: Date;
 }
 
-export type TraderPatch = Partial<Omit<TraderRow, 'botId' | 'createdAt'>>;
+type TraderPatch = Partial<Omit<TraderRow, 'botId' | 'createdAt'>>;
 
 export interface RosterEntry {
   botId: string;
@@ -171,13 +171,13 @@ export const dbTraderRepo: TraderRepo = {
 const accountLoose = accountResponse.loose();
 export type BotAccount = z.infer<typeof accountLoose>;
 export type Market = z.infer<typeof marketsResponse>[number];
-export type Ticker = z.infer<typeof tickerResponse>;
-export type CandleRow = z.infer<typeof candlesResponse>[number];
+type Ticker = z.infer<typeof tickerResponse>;
+type CandleRow = z.infer<typeof candlesResponse>[number];
 export type NewsRow = z.infer<typeof newsResponse>[number];
 export type OrderRow = z.infer<typeof orderSchema>;
 export type FillRow = z.infer<typeof fillsResponse>[number];
 
-export type ExchangeResult<T> = { ok: true; data: T } | { ok: false; code: string };
+type ExchangeResult<T> = { ok: true; data: T } | { ok: false; code: string };
 
 /** Throws `ExchangeUnavailableError` when rmx-server is down, like every member route. */
 export interface BotExchange {

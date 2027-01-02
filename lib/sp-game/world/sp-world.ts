@@ -102,7 +102,7 @@ export interface SoundOpts {
 }
 
 /** One renderable entity's state for the host (see `SpWorld.snapshot`). */
-export interface SpEntityState {
+interface SpEntityState {
   id: number;
   classname: string;
   targetname: string;

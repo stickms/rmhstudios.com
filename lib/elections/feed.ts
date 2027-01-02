@@ -10,7 +10,7 @@ import { headline } from './summary';
 import { OFFICE_NAME, type ChamberControl, type ElectionSnapshot, type Office } from './types';
 
 /** How long before Election Day the card starts appearing. */
-export const FEED_LEAD_DAYS = 45;
+const FEED_LEAD_DAYS = 45;
 
 const ORDER: Office[] = ['president', 'senate', 'house', 'governor'];
 
@@ -20,7 +20,7 @@ const ORDER: Office[] = ['president', 'senate', 'house', 'governor'];
  * weeks (COUNTING_WINDOW_DAYS) and the hub at /elections stays current through all of it;
  * two days after the polls close it is no longer the first thing every visitor should see.
  */
-export const FEED_TAIL_DAYS = 2;
+const FEED_TAIL_DAYS = 2;
 
 const DAY_MS = 86_400_000;
 

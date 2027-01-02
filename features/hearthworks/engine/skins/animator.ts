@@ -60,7 +60,7 @@ export const strideCadence = (speed: number): number =>
 export const locomotionRate = (clipDuration: number, speed: number): number => strideCadence(speed) * clipDuration;
 
 /** Per-second rates of the exponential approach for each envelope (higher = snappier; all are monotone, so no overshoot). */
-export const RATES = {
+const RATES = {
   loco: 16,
   air: 14,
   deathIn: 9,

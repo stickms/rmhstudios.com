@@ -12,10 +12,9 @@ import { careerDisplay, mood, pick, stageWord, type PetState } from './pet';
 import { ALEX_SYSTEM_PROMPT } from './persona';
 
 /** Bounds one proactive generation so the care tick can't hang. */
-export const AI_TIMEOUT_MS = 15_000;
+const AI_TIMEOUT_MS = 15_000;
 
 export const PROMPT_STYLE_EVENT = 'event';
-export const PROMPT_STYLE_QUESTION = 'question';
 
 export type ProactiveKind = 'none' | 'grewUp' | 'died' | 'careAlert' | 'ambient' | 'prompt';
 
@@ -60,7 +59,7 @@ export function goQuote(s: string): string {
  * @here, and role mention tokens (<@&id>) dropped. The port's allowed_mentions default already stops
  * them pinging; this keeps the text from reading as a ping too. User mentions are left alone.
  */
-export function neutraliseMentions(s: string): string {
+function neutraliseMentions(s: string): string {
   return s.replace(/@(everyone|here)\b/gi, '@\u200b$1').replace(/<@&\d+>/g, '');
 }
 
@@ -114,7 +113,7 @@ const AMBIENT_TOPICS = [
   "an impulse purchase he can't stop thinking about",
 ];
 
-export function ambientTopicHint(): string {
+function ambientTopicHint(): string {
   return (
     '\n\nLean this one toward: ' +
     pick(AMBIENT_TOPICS) +
@@ -122,7 +121,7 @@ export function ambientTopicHint(): string {
   );
 }
 
-export function eventPromptInstruction(): string {
+function eventPromptInstruction(): string {
   return (
     'Post a short, fun LIMITED-TIME community moment to your Discord server. ' +
     'Invite people to REPLY to your message with something themed to you — their favorite boba flavor, ' +
@@ -132,7 +131,7 @@ export function eventPromptInstruction(): string {
   );
 }
 
-export function questionPromptInstruction(): string {
+function questionPromptInstruction(): string {
   return (
     'Ask your Discord server a short, casual, fun question to spark conversation (boba, tech, college life, ' +
     'hobbies, hot takes — whatever fits you) and encourage people to reply. 1 sentence, in character. ' +
@@ -224,7 +223,7 @@ export function careInstruction(need: string): string {
 }
 
 /** Up to n randomly chosen items. */
-export function shuffleTop(xs: readonly string[], n: number): string[] {
+function shuffleTop(xs: readonly string[], n: number): string[] {
   const cp = [...xs];
   for (let i = cp.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

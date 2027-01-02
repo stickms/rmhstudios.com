@@ -40,7 +40,7 @@ export interface StillRect {
 }
 
 /** The capture as luma, one sample every IDLE_MOSH_SAMPLE_CSS CSS pixels, drawn through `scratch` (reused). */
-export function lumaGrid(capture: MoshSource, sizeCss: number, scratch: MoshCanvas): LumaGrid | null {
+function lumaGrid(capture: MoshSource, sizeCss: number, scratch: MoshCanvas): LumaGrid | null {
   const n = Math.ceil(sizeCss / IDLE_MOSH_SAMPLE_CSS);
   if (scratch.width !== n) scratch.width = n;
   if (scratch.height !== n) scratch.height = n;

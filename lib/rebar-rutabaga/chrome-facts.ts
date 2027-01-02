@@ -4,7 +4,7 @@
 import { COURSES } from './menu';
 
 /** Water at serving temperature, in grams per cubic centimetre: the stand-in for every course's density. */
-export const WATER_G_PER_CM3 = 1;
+const WATER_G_PER_CM3 = 1;
 
 /**
  * Grams of one sphere of `diameterMm`, if it were water. Method: the volume of a sphere, pi/6 times the diameter cubed

@@ -65,7 +65,7 @@ type CommunityCore = Db.Payload<'community', { select: typeof COMMUNITY_SELECT }
  * The communities with an open report on one of their posts: report -> post -> community. Grouped in the database.
  * Table and column names are the schema's (`content_report`, `rmheet`; `"entityType"`, `"entityId"`, `"communityId"`).
  */
-export function openReportCountsSql(communityIds: string[] | null): Db.Sql {
+function openReportCountsSql(communityIds: string[] | null): Db.Sql {
   const only = communityIds ? Db.sql`AND r."communityId" = ANY(${communityIds}::text[])` : Db.empty;
   return Db.sql`
     SELECT r."communityId" AS "communityId", COUNT(*)::int AS n
@@ -79,7 +79,7 @@ export function openReportCountsSql(communityIds: string[] | null): Db.Sql {
 }
 
 /** Joins this week against the week before, for every community with enough joins this week to be "growing". */
-export function growingCandidatesSql(now: Date): Db.Sql {
+function growingCandidatesSql(now: Date): Db.Sql {
   const weekAgo = new Date(now.getTime() - COMMUNITY_WINDOW_MS);
   const twoWeeksAgo = new Date(now.getTime() - 2 * COMMUNITY_WINDOW_MS);
   return Db.sql`

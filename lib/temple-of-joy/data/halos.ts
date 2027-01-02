@@ -185,10 +185,6 @@ export const HALO_OUTCOMES: HaloOutcome[] = [
   },
 ];
 
-export const HALO_MAP: Record<string, HaloOutcome> = Object.fromEntries(
-  HALO_OUTCOMES.map((o) => [o.id, o]),
-);
-
 /** Seconds between halos, before frequency blessings. Cookie Clicker's window. */
 export const HALO_INTERVAL_MIN = 300;
 export const HALO_INTERVAL_MAX = 900;

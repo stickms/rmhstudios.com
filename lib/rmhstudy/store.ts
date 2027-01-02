@@ -10,18 +10,15 @@ import type {
   RoomMember,
   ChatMessage,
   TimerState,
-  TimerSettings,
   Task,
   PhaseCompleteEvent,
-  MemberStatus,
   RoomQuizClientState,
 } from './types';
 import type { EndView, PublicQuestion, QuizSnapshot, RevealView } from './quiz';
-import { DEFAULT_TIMER_SETTINGS } from './types';
 
 // ─── User Settings ───────────────────────────────────────────────
 
-export interface RmhStudyUserSettings {
+interface RmhStudyUserSettings {
   theme: 'dark' | 'light';
   showChat: boolean;
   soundEffects: boolean;

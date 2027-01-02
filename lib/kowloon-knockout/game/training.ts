@@ -9,7 +9,7 @@
 import { emptyInput, type Fighter, type InputCommand, type PunchType, type WorldState } from './fighters/types';
 import { PUNCH_COMMIT_FRAMES, punchHitFrame } from './combat/punches';
 
-export const TRAINING_SLOT_MAX = 600; // 10 s at 60 fps
+const TRAINING_SLOT_MAX = 600; // 10 s at 60 fps
 
 export type DummyMode = 'idle' | 'recording' | 'playing';
 

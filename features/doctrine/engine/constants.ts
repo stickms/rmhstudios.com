@@ -138,7 +138,7 @@ export const WEEKLY_DECAY_RATE = 0.05;
 
 // ─── Perpetual Beta ─────────────────────────────────────────────────────────
 
-export const BETA_PHASES = [
+const BETA_PHASES = [
   {
     name: 'Phase 0: Genesis',
     description: 'Core systems online',

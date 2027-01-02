@@ -54,7 +54,7 @@ export const dispVertCount = (power: number): number => ((1 << power) + 1) * ((1
 export const dispTriCount = (power: number): number => (1 << power) * (1 << power) * 2;
 
 /** Builds one displacement. Returns null if its base face is not a quad. */
-export function buildDisplacement(bsp: BspFile, dispIndex: number): DisplacementSurface | null {
+function buildDisplacement(bsp: BspFile, dispIndex: number): DisplacementSurface | null {
   const di = bsp.dispInfos[dispIndex];
   const faceIndex = di.mapFace;
   const face = bsp.faces[faceIndex];

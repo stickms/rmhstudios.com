@@ -17,7 +17,7 @@
  * the tests.
  */
 
-import { BOARD_SIZE, DECK_SIZE, fullDeck, isGlobeSet, type Card } from './cards';
+import { BOARD_SIZE, fullDeck, isGlobeSet, type Card } from './cards';
 import { createSeededRng } from '../daily-puzzles/seed';
 import { formatClockSeconds } from '@/lib/core/format';
 
@@ -57,7 +57,7 @@ export function dealForDate(dateKey: string): Card[] {
 }
 
 /** One GlobeSet the player took, kept for the share card and the replay strip. */
-export interface FoundGlobeSet {
+interface FoundGlobeSet {
   /** The cards taken, in the order they sat on the board. */
   cards: Card[];
   /** Milliseconds into the run when it was taken. */
@@ -66,7 +66,7 @@ export interface FoundGlobeSet {
   bySolver: boolean;
 }
 
-export type RunStatus = 'playing' | 'complete';
+type RunStatus = 'playing' | 'complete';
 
 export interface RunState {
   /** The shuffled deck. Never mutated — `drawIndex` walks it. */
@@ -125,7 +125,7 @@ export function runProgress(state: RunState): number {
   return (total - cardsRemaining(state)) / total;
 }
 
-export type SubmitOutcome = 'accepted' | 'not-a-globeset' | 'empty' | 'finished';
+type SubmitOutcome = 'accepted' | 'not-a-globeset' | 'empty' | 'finished';
 
 export interface SubmitResult {
   state: RunState;
@@ -310,8 +310,3 @@ export const formatDuration = (totalSeconds: number): string =>
   formatClockSeconds(totalSeconds, {
     hours: true,
   });
-
-/** Sanity bound shared by the client and the race server. */
-export const MAX_RUN_SECONDS = 3 * 60 * 60;
-
-export { BOARD_SIZE, DECK_SIZE };

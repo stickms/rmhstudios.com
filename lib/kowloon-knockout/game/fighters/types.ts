@@ -19,7 +19,7 @@ export type FighterClass =
   | 'iron_bull'
   | 'smoke_leopard';
 export type PunchType = 'jab' | 'cross' | 'hook' | 'uppercut';
-export type FighterState = 'idle' | 'walking' | 'punching' | 'blocking' | 'hit' | 'stunned' | 'knockedOut';
+type FighterState = 'idle' | 'walking' | 'punching' | 'blocking' | 'hit' | 'stunned' | 'knockedOut';
 export type GamePhase = 'menu' | 'select' | 'lobby' | 'fight' | 'countdown' | 'roundEnd' | 'result';
 export type FightResult = 'ko' | 'tko' | 'decision' | null;
 export type MatchMode = 'ffa' | 'teams';
@@ -171,7 +171,6 @@ export function emptyInput(): InputCommand {
 // ── Arena constants (world units) ────────────────────────────────────
 export const ARENA_RADIUS = 7.2; // circular ring the fighters are bound to
 export const FIGHTER_RADIUS = 0.5; // collision radius
-export const GROUND_Y = 0;
 
 // Legacy-stat → world-unit conversion factors. Tuned so the proven combat
 // numbers (px ranges, knockback, move speeds) translate to a comfortable feel.

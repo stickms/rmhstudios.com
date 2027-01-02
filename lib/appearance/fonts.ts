@@ -28,10 +28,10 @@ export const TEXT_FONT_IDS = [
 export const MONO_FONT_IDS = ['dm-mono', 'jetbrains-mono', 'geist-mono', 'ibm-plex-mono'] as const;
 
 export type TextFontId = (typeof TEXT_FONT_IDS)[number];
-export type MonoFontId = (typeof MONO_FONT_IDS)[number];
+type MonoFontId = (typeof MONO_FONT_IDS)[number];
 export type FontId = TextFontId | MonoFontId;
 /** `same` = the reading face follows the main face. */
-export type ReadingFontId = TextFontId | 'same';
+type ReadingFontId = TextFontId | 'same';
 
 export interface FontChoice {
   main: TextFontId;

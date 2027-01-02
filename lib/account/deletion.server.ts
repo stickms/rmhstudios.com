@@ -214,17 +214,6 @@ export async function cancelDeletion(userId: string): Promise<boolean> {
   return count > 0;
 }
 
-/** Whether an account is inside its grace window (for the "pending deletion"
- *  banner and for gating writes the user would lose anyway). */
-export function isPendingDeletion(
-  user: { deletionScheduledAt: Date | null; banReason?: string | null },
-  now: Date = new Date(),
-): boolean {
-  if (!user.deletionScheduledAt) return false;
-  if (isDeletedAccount(user)) return false;
-  return user.deletionScheduledAt.getTime() > now.getTime();
-}
-
 /* -------------------------------------------------------------------------- */
 /* Finalization                                                                */
 /* -------------------------------------------------------------------------- */
@@ -285,7 +274,7 @@ export async function claimErasure(
 }
 
 /** Stamp a claimed attempt: `ok`, and on a failure the error's NAME (never its message). */
-export async function finishErasureAttempt(
+async function finishErasureAttempt(
   id: bigint,
   outcome: { ok: true } | { ok: false; error: unknown },
   now: Date = new Date(),

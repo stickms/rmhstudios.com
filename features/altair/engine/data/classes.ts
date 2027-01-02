@@ -7,7 +7,7 @@
 // Allies read teal, cyan and amber (hostiles are magenta), so class colours stay in that family.
 // =============================================================================
 
-export interface AbilityDef {
+interface AbilityDef {
   id: string;
   name: string;
   description: string;

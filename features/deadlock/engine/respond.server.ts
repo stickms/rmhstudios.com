@@ -26,7 +26,7 @@ export async function upstream<T>(fn: () => Promise<T>): Promise<T | Response> {
 }
 
 /** A build store refusal as the response the pages explain. */
-export function buildRefusal(code: string): Response {
+function buildRefusal(code: string): Response {
   switch (code) {
     case 'hero':
       return Response.json(refusalBody('DEADLOCK_BUILD_NO_HERO'), { status: 400 });

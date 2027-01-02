@@ -8,7 +8,7 @@ import { lockKey } from '../db/advisory-lock.server';
 import { MAX_GHOSTS_PER_MEMBER, MIN_GHOST_ACCURACY, isPlausibleGhost } from './ghost';
 
 /** The id the hub falls back to when a room has no stored passage; never a ghost. */
-export const UNKNOWN_PASSAGE_ID = 'unknown';
+const UNKNOWN_PASSAGE_ID = 'unknown';
 
 /** The slice of a database client `saveGhostIfBest` needs (the hub passes its own). */
 export interface GhostDb {

@@ -36,7 +36,7 @@ export type UpgradeId =
   | 'heavy_rounds'
   | 'tachyon';
 
-export type UpgradeRarity = 'common' | 'rare';
+type UpgradeRarity = 'common' | 'rare';
 
 /** Mutable per-run stat block read by the simulation. */
 export interface PlayerStats {

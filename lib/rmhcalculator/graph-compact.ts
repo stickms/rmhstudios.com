@@ -6,7 +6,7 @@
  */
 import type { GraphResult } from '@/lib/rmhcalculator/types';
 
-export const GRAPH_SAVE_SIGNIFICANT_DIGITS = 6;
+const GRAPH_SAVE_SIGNIFICANT_DIGITS = 6;
 
 const round = (v: number) => (Number.isFinite(v) ? Number(v.toPrecision(GRAPH_SAVE_SIGNIFICANT_DIGITS)) : v);
 

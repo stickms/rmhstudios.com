@@ -46,7 +46,7 @@ export interface EquippedCosmetics {
   };
 }
 
-export function applyItem(out: EquippedCosmetics, item: ShopItem) {
+function applyItem(out: EquippedCosmetics, item: ShopItem) {
   switch (item.kind) {
     case 'NAME_COLOR':
       out.nameColor = {

@@ -65,15 +65,14 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 /** Roles whose contents own the keyboard while they are open. */
-export const OVERLAY_SELECTOR =
-  '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
+const OVERLAY_SELECTOR = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
 
 /** What counts as an open dialog or menu anywhere on the page (focus can sit on `body` behind a modal). */
-export const OPEN_OVERLAY_SELECTOR =
+const OPEN_OVERLAY_SELECTOR =
   '[role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden]), [role="menu"]:not([hidden]), [aria-modal="true"]';
 
 /** Is the target inside a dialog or a menu? */
-export function isOverlayTarget(target: EventTarget | null): boolean {
+function isOverlayTarget(target: EventTarget | null): boolean {
   return typeof Element !== 'undefined' && target instanceof Element && target.closest(OVERLAY_SELECTOR) !== null;
 }
 

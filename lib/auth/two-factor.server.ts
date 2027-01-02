@@ -33,9 +33,9 @@ export const TWO_FACTOR_OPTIONS = {
 export const TWO_FACTOR_DISABLED_PATHS = ['/two-factor/send-otp', '/two-factor/verify-otp'] as const;
 
 /** The sign-in the plugin can stop for a second factor. */
-export const PASSWORD_SIGN_IN_PATH = '/sign-in/email';
+const PASSWORD_SIGN_IN_PATH = '/sign-in/email';
 /** Endpoints that finish a sign-in that stopped for a code, or confirm setup when signed in. */
-export const TWO_FACTOR_VERIFY_PATHS: ReadonlySet<string> = new Set([
+const TWO_FACTOR_VERIFY_PATHS: ReadonlySet<string> = new Set([
   '/two-factor/verify-totp',
   '/two-factor/verify-backup-code',
 ]);

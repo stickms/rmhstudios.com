@@ -30,7 +30,7 @@ import {
 
 // ─── Mulberry32 PRNG ───
 
-export class SeededRNG {
+class SeededRNG {
   private state: number;
 
   constructor(seed: number) {
@@ -62,7 +62,7 @@ export class SeededRNG {
   }
 }
 
-export function createSpawnRNG(matchSeed: number, spawnIndex: number): SeededRNG {
+function createSpawnRNG(matchSeed: number, spawnIndex: number): SeededRNG {
   const combined = matchSeed ^ (spawnIndex * 2654435761);
   return new SeededRNG(combined);
 }
@@ -99,35 +99,6 @@ export function getSpawnTimeForIndex(index: number, matchStartAt: number): numbe
     elapsed += baseInterval + jitter;
   }
   return matchStartAt + elapsed;
-}
-
-export function computeSpawnsUpTo(
-  now: number,
-  matchStartAt: number,
-  lastSpawnIndex: number,
-  maxActive: number,
-  currentActiveCount: number,
-): {
-  newSpawnIndices: number[];
-  nextSpawnIndex: number;
-} {
-  const newSpawnIndices: number[] = [];
-  let idx = lastSpawnIndex;
-  const maxNewSpawns = Math.max(0, maxActive - currentActiveCount);
-
-  for (let attempt = 0; attempt < 50; attempt++) {
-    const spawnTime = getSpawnTimeForIndex(idx, matchStartAt);
-    if (spawnTime > now) break;
-    if (newSpawnIndices.length < maxNewSpawns) {
-      newSpawnIndices.push(idx);
-    }
-    idx++;
-  }
-
-  return {
-    newSpawnIndices,
-    nextSpawnIndex: idx,
-  };
 }
 
 // ─── Deterministic puzzle generator ───

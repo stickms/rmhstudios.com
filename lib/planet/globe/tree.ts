@@ -21,7 +21,7 @@ export type Point = [number, number];
 export type Limb = [x: number, y: number, fork: number, lean: number];
 
 const { abs, sin, cos, min, max, sqrt, floor, ceil, exp } = Math;
-export const smooth = (a: number, b: number, x: number): number => {
+const smooth = (a: number, b: number, x: number): number => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };

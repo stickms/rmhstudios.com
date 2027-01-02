@@ -56,7 +56,7 @@ export interface Season {
  * with ranked and forecasting. Season 1 ended 2026-09-01, exactly 8 weeks after
  * the epoch.
  */
-export { SEASON_EPOCH, SEASON_LENGTH_DAYS, seasonNumberAt } from '@/lib/seasons/clock';
+export { SEASON_EPOCH, seasonNumberAt } from '@/lib/seasons/clock';
 
 export const TIER_COUNT = 30;
 /** Unscaled XP for tier 1; each later tier adds `TIER_XP_STEP`. */
@@ -65,7 +65,7 @@ const TIER_XP_STEP = 10;
 /** Bounds on the automatic XP scale, so one odd season cannot break the next. */
 export const MIN_XP_SCALE = 0.6;
 export const MAX_XP_SCALE = 2.5;
-export const PREMIUM_PRICE = 1200;
+const PREMIUM_PRICE = 1200;
 
 /** Unscaled XP to finish the whole pass; the scale target is measured against it. */
 export const BASE_SEASON_XP = Array.from({ length: TIER_COUNT }, (_, i) => BASE_TIER_XP + TIER_XP_STEP * i).reduce(

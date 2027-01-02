@@ -8,7 +8,7 @@ export interface StairChange {
   newPrice: number;
 }
 
-export interface StairStep {
+interface StairStep {
   at: number;
   price: number;
 }

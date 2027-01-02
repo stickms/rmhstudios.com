@@ -120,11 +120,11 @@ const currentShape = (json: unknown): boolean => {
 
 /** Delta k-anonymity (R13): replace only when at least 3 invites or members differ from the stored curve. */
 /** A new curve (no stored row) needs the floors plus the refresh delta; a stored one follows `worthRefreshing` (hysteresis). */
-export function worthCreating(next: { invited: number; members: number }): boolean {
+function worthCreating(next: { invited: number; members: number }): boolean {
   return next.members >= KM_CREATE_MEMBERS && next.invited >= KM_CREATE_INVITES;
 }
 
-export function worthRefreshing(
+function worthRefreshing(
   stored: { invited: number; members: number; curve: unknown },
   next: { invited: number; members: number },
 ): boolean {

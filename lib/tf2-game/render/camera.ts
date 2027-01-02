@@ -27,8 +27,8 @@ export function sourceFovToVertical(fovDegrees: number): number {
 }
 
 /** r_nearz-like near plane (Source units) and the far plane used for the world pass. */
-export const NEAR_UNITS = 4;
-export const FAR_UNITS = 32768;
+const NEAR_UNITS = 4;
+const FAR_UNITS = 32768;
 
 export interface SourceView {
   /** Eye position, Source units. */

@@ -218,7 +218,7 @@ export async function deleteSessionsOf(tx: Db.Tx, userId: string): Promise<numbe
 }
 
 /** Revoke every API key that is not revoked yet. Returns how many. */
-export async function revokeApiKeysOf(tx: Db.Tx, userId: string, now: Date): Promise<number> {
+async function revokeApiKeysOf(tx: Db.Tx, userId: string, now: Date): Promise<number> {
   return (
     await tx.developerApiKey.updateMany({
       where: {

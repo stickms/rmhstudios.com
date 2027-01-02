@@ -22,9 +22,9 @@ import { getDb } from './db-client';
 import { logger } from './logger';
 
 /** Sampler tick. */
-export const SAMPLE_INTERVAL_MS = 5_000;
+const SAMPLE_INTERVAL_MS = 5_000;
 /** Flush interval, and how long a read pause flag is trusted. */
-export const FLUSH_INTERVAL_MS = 60_000;
+const FLUSH_INTERVAL_MS = 60_000;
 /** One sample never credits more than this, so a stalled event loop cannot mint minutes. */
 const MAX_SAMPLE_MS = 15_000;
 /** A delta that holds only a sub-minute remainder is dropped after this long without a touch. */

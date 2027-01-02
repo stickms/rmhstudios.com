@@ -18,7 +18,6 @@ export const MSAR_PAGE_URL =
   'https://students-residents.aamc.org/medical-school-admission-requirements/medical-school-admission-requirements-reports-applicants-and-advisors';
 
 export const FACT_SOURCES = ['AAMC_MSAR_REPORT', 'SCHOOL_PROFILE', 'ADMIT', 'SCHOOL_PAGE', 'NIH_REPORTER'] as const;
-export type FactSourceId = (typeof FACT_SOURCES)[number];
 
 /** The reports structured so far, by AAMC media id, with the name the AAMC page gives each link. */
 export const MSAR_REPORTS = {
@@ -36,7 +35,6 @@ export const MSAR_REPORTS = {
   7061: 'Debt Information',
 } as const;
 export type MsarReportId = keyof typeof MSAR_REPORTS;
-export const MSAR_REPORT_IDS = Object.keys(MSAR_REPORTS).map(Number) as MsarReportId[];
 
 export const msarReportUrl = (id: number): string =>
   `https://students-residents.aamc.org/media/${id}/download?attachment`;
@@ -51,7 +49,7 @@ export const msarReportUrl = (id: number): string =>
  *  - `usd` / `percent`: num, the printed text beside it.
  *  - `text`: the school's own words, verbatim.
  */
-export type FactType = 'accepts' | 'yesno' | 'letter' | 'preview' | 'date' | 'usd' | 'percent' | 'text';
+type FactType = 'accepts' | 'yesno' | 'letter' | 'preview' | 'date' | 'usd' | 'percent' | 'text';
 
 export const FACT_CODES = {
   accepts: ['YES', 'NO', 'CASE_BY_CASE'],
@@ -118,7 +116,7 @@ export const FACT_KIND_IDS = Object.keys(FACT_KINDS) as FactKindId[];
 export const isFactKind = (v: unknown): v is FactKindId => typeof v === 'string' && v in FACT_KINDS;
 
 /** The 2027 entering class is the 2026-2027 application cycle. */
-export const factCycleLabel = (cycleYear: number): string => `${cycleYear} entering class`;
+const factCycleLabel = (cycleYear: number): string => `${cycleYear} entering class`;
 
 /** The PDF's own source line when the schools did not provide the figures themselves. */
 const SCHOOLS_THEMSELVES = /^Information provided directly by individual medical schools\.?$/;
@@ -142,7 +140,7 @@ export function factSourceLine(report: string, cycleYear: number, pdfSource: str
  *  - `text`: the verbatim list in `printed`, items joined by "; ".
  * Admit's own `internal_rank` is deliberately not a kind: it is never stored or shown.
  */
-export const CURRICULUM_KINDS = {
+const CURRICULUM_KINDS = {
   CURRICULUM_PRECLINICAL_GRADING: { type: 'grading', label: 'Preclinical grading' },
   CURRICULUM_PRECLINICAL_LENGTH: { type: 'years', label: 'Preclinical length' },
   CURRICULUM_CLERKSHIP_GRADING: { type: 'grading', label: 'Clerkship grading' },
@@ -200,34 +198,6 @@ export function parseYears(raw: string): number | null {
   return n > 0 && n <= 6 ? n : null;
 }
 
-/** A code as words, for the page. */
-export const FACT_CODE_LABEL: Record<string, string> = {
-  YES: 'Yes',
-  NO: 'No',
-  CASE_BY_CASE: 'Case by case',
-  ACCEPTED: 'Accepted',
-  PREFERRED: 'Preferred',
-  NOT_ACCEPTED: 'Not accepted',
-  NOT_USED: 'Not used',
-  EXPLORING: 'Exploring, not used this cycle',
-  RECOMMENDED: 'Recommended',
-  REQUIRED: 'Required',
-  SJT_ACCEPTED: 'Accepted in place of a situational judgment test',
-};
-
-/** Curriculum codes in plain words (the page's wording is i18n; these are the English defaults the importer tests read). */
-export const CURRICULUM_CODE_LABEL: Record<string, string> = {
-  PASS_FAIL: 'Pass / fail',
-  TIERED: 'Tiered grades',
-  H_HP_P_F: 'Honors, high pass, pass, fail',
-  H_P_F: 'Honors, pass, fail',
-  P_F: 'Pass / fail',
-  NBME: 'NBME shelf exams',
-  IN_HOUSE: 'In-house exams',
-  BOTH: 'NBME and in-house exams',
-  OTHER: '',
-};
-
 /**
  * Entering-class statistics from each school's OWN class-profile page (source `SCHOOL_PROFILE`, phase C step 2;
  * `data/medschools/class-profiles.json`). One row per figure the page states, never computed: no acceptance rate, no
@@ -261,7 +231,7 @@ export const PROFILE_KINDS = {
 } as const satisfies Record<string, { type: 'score' | 'gpa' | 'count' | 'percent' | 'range' | 'text'; label: string }>;
 export type ProfileKindId = keyof typeof PROFILE_KINDS;
 export const PROFILE_KIND_IDS = Object.keys(PROFILE_KINDS) as ProfileKindId[];
-export const isProfileKind = (v: unknown): v is ProfileKindId => typeof v === 'string' && v in PROFILE_KINDS;
+const isProfileKind = (v: unknown): v is ProfileKindId => typeof v === 'string' && v in PROFILE_KINDS;
 
 /**
  * The stored `kind` of a profile figure: `PROFILE_<KIND>`, and `PROFILE_<KIND>#<n>` for the n-th figure of the same kind
@@ -269,7 +239,7 @@ export const isProfileKind = (v: unknown): v is ProfileKindId => typeof v === 's
  * source, so the ordinal is what lets one class hold them all without a migration; `#` occurs in no kind id, so the
  * split is unambiguous.
  */
-export const PROFILE_KIND_PREFIX = 'PROFILE_';
+const PROFILE_KIND_PREFIX = 'PROFILE_';
 export function profileStoredKind(kind: ProfileKindId, ordinal: number): string {
   return ordinal <= 1 ? `${PROFILE_KIND_PREFIX}${kind}` : `${PROFILE_KIND_PREFIX}${kind}#${ordinal}`;
 }

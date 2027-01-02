@@ -15,18 +15,18 @@ import { dayOf, isValidTimeZone } from '@/lib/calendar/tz';
 /** Applications the member has closed out; their dates are not on the calendar. */
 export const LADDER_CALENDAR_EXCLUDED_STATUSES = ['rejected', 'withdrawn'] as const;
 
-export const LADDER_CALENDAR_DEFAULT_TZ = 'America/New_York';
+const LADDER_CALENDAR_DEFAULT_TZ = 'America/New_York';
 
 /** The page every entry links to. */
-export const LADDER_CALENDAR_HREF = '/rmhladder/pipeline';
+const LADDER_CALENDAR_HREF = '/rmhladder/pipeline';
 
 /** An interview is entered as this long (the application stores a start only). */
-export const LADDER_INTERVIEW_MINUTES = 30;
+const LADDER_INTERVIEW_MINUTES = 30;
 
 /** The longest title or company the entry carries (an own job's title is member-written). */
 const PART_MAX = 120;
 
-export type LadderCalendarKind = 'interview' | 'followup' | 'deadline';
+type LadderCalendarKind = 'interview' | 'followup' | 'deadline';
 
 /** The fields of an application the calendar reads: dates and names, no private field. */
 export interface LadderCalendarApplication {
@@ -78,7 +78,7 @@ const clip = (s: string) => {
 const seq = (...dates: Date[]) => Math.floor(Math.max(...dates.map((d) => d.getTime())) / 1000);
 
 /** The member's zone, or the default when the stored one is not a zone this runtime knows. */
-export function ladderCalendarZone(timezone: string | null | undefined): string {
+function ladderCalendarZone(timezone: string | null | undefined): string {
   return timezone && isValidTimeZone(timezone) ? timezone : LADDER_CALENDAR_DEFAULT_TZ;
 }
 

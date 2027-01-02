@@ -49,12 +49,12 @@ const HISTORY_LIMIT = 200;
 
 /** Pixels per second at zoom 1. The whole zoom range is a multiple of this. */
 export const BASE_PIXELS_PER_SECOND = 260;
-export const MIN_ZOOM = 0.15;
-export const MAX_ZOOM = 6;
+const MIN_ZOOM = 0.15;
+const MAX_ZOOM = 6;
 
-export type LoadState = 'idle' | 'loading' | 'ready' | 'error';
+type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
-export interface EditorSong {
+interface EditorSong {
   id: string;
   title: string;
   artist: string;

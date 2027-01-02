@@ -38,9 +38,9 @@ import type { PeerKind, WireData } from '../wire';
 import type { BridgeLike, Scheduler } from '../transport/types';
 import { Routing } from './routing';
 
-export const TIMER_TICK_MS = 100;
-export const RESULT_WATCHDOG_MS = 5_000;
-export const RESULT_WATCHDOG_TRIES = 6;
+const TIMER_TICK_MS = 100;
+const RESULT_WATCHDOG_MS = 5_000;
+const RESULT_WATCHDOG_TRIES = 6;
 
 export type ResultKind = 'win' | 'lose' | 'draw';
 

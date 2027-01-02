@@ -62,7 +62,7 @@ export const endGesture = (): void => {
 };
 
 /** Something asked of the HUD assistant from elsewhere in the editor (a panel, a problem, the scheme). */
-export interface AssistantRequest {
+interface AssistantRequest {
   /** Changes on every request, so asking the same thing twice still opens it. */
   nonce: number;
   /** Words to put in the box, or to send straight away. */
@@ -72,7 +72,7 @@ export interface AssistantRequest {
   context?: AiContext;
 }
 
-export interface HistoryEntry {
+interface HistoryEntry {
   overlay: Overlay;
   label: string;
   at: number;

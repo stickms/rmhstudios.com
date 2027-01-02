@@ -104,7 +104,7 @@ export async function measurePaperCounts(work: RawWork, year: number, opts: { si
 }
 
 /** Live citations of one paper by citing field: one `group_by` (1 credit, `job` lane). */
-export async function measureReach(work: RawWork, signal?: AbortSignal): Promise<Map<number, number>> {
+async function measureReach(work: RawWork, signal?: AbortSignal): Promise<Map<number, number>> {
   const groups = await oaGet<RawGroups>(
     '/works',
     { filter: `${independentBase(work)},cited_by_count:>0`, group_by: 'primary_topic.field.id', include_xpac: 'true' },
@@ -119,7 +119,7 @@ export async function measureReach(work: RawWork, signal?: AbortSignal): Promise
 }
 
 /** The old method, kept as the fallback when OpenAlex refuses a count's filter: two `group_by` requests (2 credits). */
-export async function measurePaperGroups(work: RawWork, year: number, signal?: AbortSignal): Promise<{ resonance: PaperResonance; reach: Map<number, number> }> {
+async function measurePaperGroups(work: RawWork, year: number, signal?: AbortSignal): Promise<{ resonance: PaperResonance; reach: Map<number, number> }> {
   const base = independentBase(work);
   const ownField = parseFieldId(work.primary_topic?.field?.id);
   const [cited, recent] = await Promise.all([

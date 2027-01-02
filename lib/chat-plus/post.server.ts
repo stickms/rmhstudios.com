@@ -220,7 +220,7 @@ export async function postChatMessage(
 }
 
 /** Plain-English fallback stored in `content` for a system action. */
-export function systemFallback(action: SystemAction): string {
+function systemFallback(action: SystemAction): string {
   switch (action.action) {
     case 'timer':
       return action.seconds

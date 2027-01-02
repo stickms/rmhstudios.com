@@ -12,7 +12,7 @@ import type { ProtocolDef } from './data';
 import { PROTOCOL_ACTIONS, type PlayerAction, type ProtocolAction } from './types';
 
 /** The action that answers each of yours. */
-export const COUNTER: Record<PlayerAction, ProtocolAction> = {
+const COUNTER: Record<PlayerAction, ProtocolAction> = {
   Strike: 'Block',
   Block: 'Prepare',
   Prepare: 'Strike',
@@ -55,7 +55,7 @@ function mix(d: Distribution, action: ProtocolAction, p: number): Distribution {
 }
 
 /** True when NULL//ROOT has dropped into its second phase. */
-export function inSecondPhase(view: Pick<ProtocolView, 'def' | 'health' | 'maxHealth'>): boolean {
+function inSecondPhase(view: Pick<ProtocolView, 'def' | 'health' | 'maxHealth'>): boolean {
   return view.def.trait === 'corrupt' && view.health * 2 <= view.maxHealth;
 }
 

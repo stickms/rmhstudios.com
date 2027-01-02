@@ -84,7 +84,7 @@ async function existingDatabaseNames(idb: IDBFactory | undefined): Promise<Set<s
 }
 
 /** A rough byte size of a stored value: binary payloads exactly, text by length, objects by their fields. */
-export function approxBytes(value: unknown, depth = 0): number {
+function approxBytes(value: unknown, depth = 0): number {
   if (value == null || depth > 4) return 0;
   if (typeof value === 'string') return value.length;
   if (typeof value === 'number') return 8;
@@ -217,7 +217,7 @@ async function inspectStore(store: DeviceStore, env: DeviceEnv, dbNames: Set<str
 }
 
 /** Local Studio projects and samples and unsent drafts: the work that may exist only on this device. */
-export function unsentFromReports(reports: readonly StoreReport[], env: DeviceEnv): UnsentCounts {
+function unsentFromReports(reports: readonly StoreReport[], env: DeviceEnv): UnsentCounts {
   const by = new Map(reports.map((r) => [r.id, r]));
   const draftKeys = DEVICE_STORES.filter((s) => s.kind === 'localstorage-prefix' && s.unsent === 'drafts').reduce(
     (n, s) => n + presentKeys(s, env).length,

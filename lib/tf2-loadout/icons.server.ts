@@ -7,9 +7,9 @@
 
 import { getObject } from '@/lib/storage/s3.server';
 
-export const ICON_NAME = /^\d{1,7}$/;
+const ICON_NAME = /^\d{1,7}$/;
 
-export const iconKey = (id: string): string => `tf2-icons/${id}.webp`;
+const iconKey = (id: string): string => `tf2-icons/${id}.webp`;
 
 export async function readIcon(id: string): Promise<Buffer | null> {
   if (!ICON_NAME.test(id)) return null;

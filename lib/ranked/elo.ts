@@ -2,11 +2,11 @@
  * Standard ELO rating math (#5). Pure functions, K-factor 32.
  */
 
-export const K_FACTOR = 32;
+const K_FACTOR = 32;
 export const BASE_RATING = 1000;
 
 /** Expected score for player A against player B. */
-export function expectedScore(ratingA: number, ratingB: number): number {
+function expectedScore(ratingA: number, ratingB: number): number {
   return 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
 }
 

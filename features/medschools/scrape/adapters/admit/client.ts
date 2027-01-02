@@ -73,10 +73,10 @@ export class AdmitResponseError extends Error {
 }
 
 /** A GraphQL `errors` reply to a per-user lookup (P16): that user's failure, not the source's. */
-export class AdmitLookupErrorsReply extends AdmitResponseError {}
+class AdmitLookupErrorsReply extends AdmitResponseError {}
 
 /** Consecutive per-user `errors` replies after which the rest of the run makes no more lookups. */
-export const LOOKUP_ERROR_STREAK_LIMIT = 10;
+const LOOKUP_ERROR_STREAK_LIMIT = 10;
 
 export interface AdmitClient {
   fetchFeed(slug?: string): Promise<{

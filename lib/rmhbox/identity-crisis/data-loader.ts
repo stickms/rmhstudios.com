@@ -29,7 +29,7 @@ function isIdentity(value: unknown): value is Identity {
 }
 
 /** Parse the file's text; entries of the wrong shape are dropped. */
-export function parseIdentities(raw: string): Identity[] {
+function parseIdentities(raw: string): Identity[] {
   const parsed: unknown = JSON.parse(raw);
   return Array.isArray(parsed) ? parsed.filter(isIdentity) : [];
 }

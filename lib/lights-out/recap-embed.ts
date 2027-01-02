@@ -28,7 +28,7 @@ export interface RecapEmbed {
 }
 
 /** 0xf59e0b (amber). */
-export const RECAP_EMBED_COLOR = 0xf59e0b;
+const RECAP_EMBED_COLOR = 0xf59e0b;
 const MEDALS = ['\u{1F947}', '\u{1F948}', '\u{1F949}']; // gold, silver, bronze
 
 const plural = (n: number) => (n === 1 ? '' : 's');
@@ -53,7 +53,7 @@ export function computePuzzleMeta(dateKey: string): {
   };
 }
 
-export function activityImageUrl(siteUrl: string, guildId: string, dateKey: string): string {
+function activityImageUrl(siteUrl: string, guildId: string, dateKey: string): string {
   return `${siteUrl}/api/discord/activity-image?type=leaderboard&guildId=${guildId}&dateKey=${dateKey}&recap=1`;
 }
 

@@ -204,7 +204,7 @@ export type Environment = (typeof ENVIRONMENTS)[number];
 
 export type Attraction = 'men' | 'women' | 'everyone' | 'none';
 
-export interface MCProfile {
+interface MCProfile {
   /** The player-character. Usually a college student unless the prompt says otherwise. */
   name: string;
   pronouns: Pronouns;

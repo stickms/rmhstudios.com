@@ -44,7 +44,7 @@ export interface ReplayOptions {
   now?: () => number;
 }
 
-export const DEFAULT_REPLAY_TIMEOUT_MS = 120_000;
+const DEFAULT_REPLAY_TIMEOUT_MS = 120_000;
 const DEFAULT_CHUNK = 1500;
 
 let tail: Promise<unknown> = Promise.resolve();

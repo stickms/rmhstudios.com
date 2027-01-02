@@ -2,7 +2,7 @@ import type { ModelSpec } from './models';
 import { ACCENT_KEYS, isPaletteKey } from './palette';
 
 /** The cohesion contract. Limits are deliberately loose; their job is to catch a model from another game. */
-export const STYLE_LIMITS = {
+const STYLE_LIMITS = {
   maxParts: 12,
   /** Tile footprint is 1×1; a little overhang (roofs, canopies) is allowed. */
   maxFootprint: 1.1,

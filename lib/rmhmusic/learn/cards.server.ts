@@ -14,7 +14,7 @@ import { newCard, review, type CardState } from './srs/schedule';
 export type { CardRow };
 
 /** At most this many rows in one listing: staff cards, ear items and Sprint items together. */
-export const MAX_CARDS_LISTED = 600;
+const MAX_CARDS_LISTED = 600;
 
 /** Thrown by `applyReviews` for an id no drill produces (`srs/items.ts`). */
 export class UnknownCardError extends Error {

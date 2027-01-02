@@ -26,7 +26,7 @@ export interface UnitMatches {
   ranges: MatchRange[];
 }
 
-export interface SearchHooks {
+interface SearchHooks {
   signal: AbortSignal;
   /** Called after each unit is searched. */
   onProgress?: (done: number, total: number) => void;

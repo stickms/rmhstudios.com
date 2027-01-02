@@ -22,7 +22,7 @@ export interface RawClient {
   $executeRawUnsafe(sql: string, ...values: unknown[]): Promise<number>;
 }
 
-export function retryableDbError(err: unknown): boolean {
+function retryableDbError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const e = err as {
     code?: unknown;

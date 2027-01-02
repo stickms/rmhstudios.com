@@ -12,8 +12,8 @@ export const FLAG_CONNECTED = 1;
 export const FLAG_POWERED = 2;
 export const FLAG_WATERED = 4;
 
-export const zoneCode = (z: ZoneId): number => ZONE_IDS.indexOf(z) + 1;
-export const utilityCode = (u: UtilityId): number => UTILITY_IDS.indexOf(u) + 1;
+const zoneCode = (z: ZoneId): number => ZONE_IDS.indexOf(z) + 1;
+const utilityCode = (u: UtilityId): number => UTILITY_IDS.indexOf(u) + 1;
 
 export const cellRoad = (c: number): boolean => (c & CELL_ROAD) !== 0;
 export const cellZone = (c: number): ZoneId | null => ZONE_IDS[((c >> ZONE_SHIFT) & 3) - 1] ?? null;
@@ -34,7 +34,7 @@ export function packCell(f: {
   );
 }
 
-export const emptyStats = (): CityStats => ({
+const emptyStats = (): CityStats => ({
   population: 0,
   housing: 0,
   jobs: 0,
@@ -101,7 +101,7 @@ const inside = (
 ) => x >= 0 && z >= 0 && x < g.size && z < g.size;
 
 /** Raw packed cell at a tile (0 off the map). */
-export function cellAt(w: Grid, x: number, z: number): number {
+function cellAt(w: Grid, x: number, z: number): number {
   return Number.isInteger(x) && Number.isInteger(z) && inside(w, x, z) ? (w.city.cells[idx(w, x, z)] ?? 0) : 0;
 }
 export const roadAt = (w: Grid, x: number, z: number): boolean => cellRoad(cellAt(w, x, z));

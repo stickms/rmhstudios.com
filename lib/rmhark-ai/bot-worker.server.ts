@@ -121,14 +121,14 @@ import { MAX_RMHARK_LENGTH } from '@/lib/rmhark-limits';
 import { SITE_URL } from '@/lib/seo';
 import { BLOG_COMMENT_MAX_LENGTH } from '@/lib/blog/blog-comments.contract';
 
-export const BOT_MAINTAIN_QUEUE = 'bot-worker.maintain';
-export const BOT_POST_QUEUE = 'bot-worker.post';
-export const BOT_REPLY_QUEUE = 'bot-worker.reply';
-export const BOT_DM_QUEUE = 'bot-worker.dm';
-export const BOT_REFRESH_QUEUE = 'bot-worker.refresh';
-export const BOT_FILL_QUEUE = 'bot-worker.fill';
+const BOT_MAINTAIN_QUEUE = 'bot-worker.maintain';
+const BOT_POST_QUEUE = 'bot-worker.post';
+const BOT_REPLY_QUEUE = 'bot-worker.reply';
+const BOT_DM_QUEUE = 'bot-worker.dm';
+const BOT_REFRESH_QUEUE = 'bot-worker.refresh';
+const BOT_FILL_QUEUE = 'bot-worker.fill';
 /** Hourly at :41, away from the other bot crons; returns at once during DeepSeek peak hours. */
-export const BOT_FILL_CRON = '41 * * * *';
+const BOT_FILL_CRON = '41 * * * *';
 export const BOT_QUEUES = [
   BOT_MAINTAIN_QUEUE,
   BOT_POST_QUEUE,
@@ -139,7 +139,7 @@ export const BOT_QUEUES = [
 ] as const;
 
 /** Maintenance is checked every minute (the Go pool loop's settings poll). */
-export const BOT_MAINTAIN_CRON = '* * * * *';
+const BOT_MAINTAIN_CRON = '* * * * *';
 
 // ─── repository ─────────────────────────────────────────────────────────────
 
@@ -162,7 +162,7 @@ export interface BotProfileRow {
 }
 
 /** A change to a bot's profile; absent fields are left as they are. */
-export interface BotProfilePatch {
+interface BotProfilePatch {
   name?: string;
   /** The private persona text (`User.botPersona`), e.g. with a NAME STYLE line added. */
   persona?: string;
@@ -171,7 +171,7 @@ export interface BotProfilePatch {
   banner?: { url: string; sizeBytes: number };
 }
 
-export interface SavedSettings extends BotWorkerSettingsInput {
+interface SavedSettings extends BotWorkerSettingsInput {
   updatedAt: Date;
 }
 
@@ -188,7 +188,7 @@ export interface CommentRow {
   parentUserIsBot: boolean | null;
 }
 
-export interface ReplyContext {
+interface ReplyContext {
   postContent: string;
   quotedPostContent: string;
   thread: string[];
@@ -201,7 +201,7 @@ export interface BotPostRow {
   quotedContent: string;
 }
 
-export interface ConversationRow {
+interface ConversationRow {
   id: string;
   participantOneId: string;
   participantTwoId: string;
@@ -211,7 +211,7 @@ export interface ConversationRow {
   lastSenderId: string;
 }
 
-export interface DmPayload {
+interface DmPayload {
   id: string;
   conversationId: string;
   content: string;
@@ -748,7 +748,7 @@ export function internalApiBase(env: Record<string, string | undefined> = proces
   return 'http://127.0.0.1:7005';
 }
 
-export interface Notifier {
+interface Notifier {
   messageDelivered(userId: string, message: DmPayload): Promise<void>;
   typing(
     userId: string,
@@ -761,7 +761,7 @@ export interface Notifier {
  * `-typing`). The message is already persisted, so a missing secret or a failed
  * call is logged at most, never an error.
  */
-export function httpNotifier(log: BotLog, fetchImpl: typeof fetch = fetch): Notifier {
+function httpNotifier(log: BotLog, fetchImpl: typeof fetch = fetch): Notifier {
   async function post(path: string, body: object): Promise<void> {
     const secret = process.env.INTERNAL_API_SECRET;
     if (!secret) return; // SSE bridge disabled
@@ -865,7 +865,7 @@ export interface BotLook {
 }
 
 /** The Openverse-backed `BotLook`. Loaded lazily so the worker's import graph stays light. */
-export function stockLook(random: () => number): BotLook {
+function stockLook(random: () => number): BotLook {
   const mod = () => import('./stock-image.server');
   return {
     avatar: async (userId, query) => (await mod()).storeBotAvatar(userId, query, random),
@@ -875,7 +875,7 @@ export function stockLook(random: () => number): BotLook {
   };
 }
 
-export function deepseekAi(model: string): BotAi {
+function deepseekAi(model: string): BotAi {
   return {
     profile: (spec) => generateBotProfile(spec, { model, strict: true }),
     post: (persona) => generatePost({ persona, model }),
@@ -944,7 +944,7 @@ export async function freshHeadlines(log?: BotLog): Promise<Headline[]> {
 }
 
 /** Default for `BotDeps.resolveLink`: `resolveArticleUrl()`, the input on any error. */
-export async function resolveHeadlineLink(url: string): Promise<string> {
+async function resolveHeadlineLink(url: string): Promise<string> {
   try {
     const { resolveArticleUrl } = await import('./headlines.server');
     return await resolveArticleUrl(url);
@@ -1043,11 +1043,11 @@ export async function forEachLimited(
 /** The live admin settings: the saved row, else the env defaults. A failed read keeps the last good value. */
 let lastSettings: BotWorkerSettingsInput | null = null;
 let lastSettingsSave: Date | null = null;
-export interface LiveSettings extends BotWorkerSettingsInput {
+interface LiveSettings extends BotWorkerSettingsInput {
   /** The row's save time; null while the defaults are in force. */
   updatedAt: Date | null;
 }
-export async function currentSettings(d: BotDeps): Promise<LiveSettings> {
+async function currentSettings(d: BotDeps): Promise<LiveSettings> {
   try {
     const s = await d.repo.loadSettings();
     lastSettings = s ? clampSettings(s) : d.cfg.defaults;
@@ -1092,7 +1092,7 @@ export async function uniqueHandle(d: BotDeps, base: string): Promise<string> {
 }
 
 /** Generate a persona + profile and insert a new bot user. */
-export async function createBot(d: BotDeps): Promise<void> {
+async function createBot(d: BotDeps): Promise<void> {
   // Roll across every axis; the habit label lands verbatim in the ACTIVITY line so the pace regexes fire.
   const spec = rollPersona();
   const profile = await d.ai.profile(spec);
@@ -2218,7 +2218,7 @@ export async function answerDirectMessages(d: BotDeps): Promise<void> {
   }
 }
 
-export async function runDmTick(d: BotDeps): Promise<void> {
+async function runDmTick(d: BotDeps): Promise<void> {
   await isolated(d, 'bot_worker.dm_answer_failed', () => answerDirectMessages(d));
 }
 

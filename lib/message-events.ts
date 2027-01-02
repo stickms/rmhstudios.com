@@ -72,7 +72,7 @@ export type MessageMutationPayload = {
   };
 };
 
-export type TypingPayload = {
+type TypingPayload = {
   conversationId: string;
   /** The participant who is (or stopped) typing. */
   senderId: string;

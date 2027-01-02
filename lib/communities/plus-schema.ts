@@ -53,7 +53,7 @@ export const flairFollowsSchema = z.object({
 
 /* ---- N3 onboarding ----------------------------------------------------- */
 
-export const onboardingOptionInputSchema = z.object({
+const onboardingOptionInputSchema = z.object({
   label: z.string().trim().min(1).max(40),
   /** A cosmetic label shown on the member ("Pilot"). Never a permission. */
   roleTag: z.string().trim().min(1).max(24).optional(),

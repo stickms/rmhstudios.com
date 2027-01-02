@@ -7,7 +7,7 @@ import { z } from 'zod';
 /** Rows kept per (member, game); the oldest beyond this are pruned when a new one is written. */
 export const PERSONAL_BEST_KEEP = 100;
 
-export const personalBestRowSchema = z.object({
+const personalBestRowSchema = z.object({
   /** The row id as a string (a BigInt does not survive JSON). */
   id: z.string(),
   score: z.number().int(),

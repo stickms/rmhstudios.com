@@ -12,13 +12,13 @@ import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 
 /** The only live playlist kind. Legacy `music` rows are ignored everywhere. */
-export const PLAYLIST_KIND = 'video';
+const PLAYLIST_KIND = 'video';
 
-export const MAX_PLAYLISTS = 100;
+const MAX_PLAYLISTS = 100;
 export const MAX_ITEMS = 500;
 export const MAX_COLLABORATORS = 10;
 
-export type PlaylistRole = 'owner' | 'collaborator';
+type PlaylistRole = 'owner' | 'collaborator';
 
 /** Rows the user may open: their own, or ones they collaborate on. */
 function accessWhere(userId: string) {
@@ -59,7 +59,7 @@ export interface PlaylistSummary {
   role: PlaylistRole;
 }
 
-export interface PlaylistItemView {
+interface PlaylistItemView {
   id: string;
   externalId: string;
   title: string;

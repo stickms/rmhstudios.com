@@ -172,8 +172,8 @@ export function overlaySource(
   return order.find((s) => inNewest.has(s) && earlier.has(s)) ?? order.find((s) => inNewest.has(s)) ?? null;
 }
 
-export { foldSearch, initialsOf, schoolMatches } from './school-names';
-export { searchMatches, searchSchools } from './school-search';
+export { schoolMatches } from './school-names';
+export { searchSchools } from './school-search';
 
 /**
  * The index's filter: degree and states, then the search box (`searchSchools`: names, acronyms, city, state, typos,

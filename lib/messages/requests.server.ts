@@ -32,7 +32,7 @@ import {
 const factsSelect = { senderId: true, recipientId: true, status: true, decidedAt: true } as const;
 
 /** The request on the chat between two people, whichever of them sent it. */
-export async function findPairRequest(a: string, b: string): Promise<RequestFacts | null> {
+async function findPairRequest(a: string, b: string): Promise<RequestFacts | null> {
   return db.messageRequest.findFirst({
     where: {
       OR: [

@@ -14,7 +14,7 @@ const DURATION_MS: Record<Exclude<DmMuteChoice, 'forever'>, number> = {
 };
 
 /** "Until I turn it back on": a far-future date, the same stamp every other conversation mute uses. */
-export const DM_MUTE_FOREVER = new Date('9999-12-31T00:00:00.000Z');
+const DM_MUTE_FOREVER = new Date('9999-12-31T00:00:00.000Z');
 
 /** The `muteUntil` a choice means. */
 export function dmMuteUntil(choice: DmMuteChoice, now: Date = new Date()): Date {

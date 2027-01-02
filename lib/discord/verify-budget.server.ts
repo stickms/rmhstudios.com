@@ -23,7 +23,7 @@ import { checkRateLimit } from '@/lib/rate-limit.server';
 
 /** Refused verifications allowed across every process per window, well under Discord's ~1,000 a minute. */
 export const DISCORD_VERIFY_DENIED_PER_WINDOW = 300;
-export const DISCORD_VERIFY_WINDOW_MS = 60_000;
+const DISCORD_VERIFY_WINDOW_MS = 60_000;
 
 /** Discord access tokens are about 30 characters; anything this long is not one. */
 const TOKEN_MAX_LENGTH = 128;

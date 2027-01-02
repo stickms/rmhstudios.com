@@ -22,7 +22,7 @@
  *  - RMH Music's Daily streak: derived from scored dates, never stored.
  */
 
-export const STREAK_KINDS = ['daily', 'arcade'] as const;
+const STREAK_KINDS = ['daily', 'arcade'] as const;
 export type StreakKind = (typeof STREAK_KINDS)[number];
 
 /** UTC day key ("YYYY-MM-DD") for an instant. */

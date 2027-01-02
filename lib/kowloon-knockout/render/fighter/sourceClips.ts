@@ -115,7 +115,7 @@ const eulerQuat = (v: Vec3): Quaternion =>
   );
 
 /** Source's "left" bones sit on +X in character space; some models are mirrored — swap sides then. */
-export function normalizeSides(rig: RigJoints): RigJoints {
+function normalizeSides(rig: RigJoints): RigJoints {
   const l = rig.upperArmL ?? rig.thighL;
   const r = rig.upperArmR ?? rig.thighR;
   if (!l || !r) return rig;

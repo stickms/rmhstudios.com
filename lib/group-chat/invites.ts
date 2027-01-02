@@ -12,7 +12,7 @@ export const INVITE_CODE_LENGTH = 10;
 /** Live (not revoked, not expired, not used up) links one group may hold. */
 export const MAX_LIVE_INVITES = 5;
 /** Characters of a code the owner's list shows. */
-export const MASKED_TAIL = 4;
+const MASKED_TAIL = 4;
 
 export const INVITE_EXPIRY_DAYS = [1, 7, 30, null] as const;
 export const INVITE_MAX_USES = [1, 5, 10, 25, null] as const;

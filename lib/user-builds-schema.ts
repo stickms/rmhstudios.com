@@ -5,12 +5,12 @@
 import { z } from 'zod';
 import { httpUrl } from '@/lib/url-schema';
 
-export const MAX_TITLE_LENGTH = 100;
-export const MAX_DESCRIPTION_LENGTH = 500;
-export const MAX_README_LENGTH = 50000; // 50 KB
-export const MAX_TAGS = 10;
-export const MAX_TAG_LENGTH = 30;
-export const MIN_TAG_LENGTH = 3;
+const MAX_TITLE_LENGTH = 100;
+const MAX_DESCRIPTION_LENGTH = 500;
+const MAX_README_LENGTH = 50000; // 50 KB
+const MAX_TAGS = 10;
+const MAX_TAG_LENGTH = 30;
+const MIN_TAG_LENGTH = 3;
 
 const urlSchema = httpUrl(500).optional().or(z.literal(''));
 const imageUrlSchema = z
@@ -88,7 +88,3 @@ export const createCommentSchema = z.object({
   content: z.string().min(1, 'Comment cannot be empty').max(2000, 'Comment is too long'),
   parentId: z.string().optional(),
 });
-
-export type CreateBuildInput = z.infer<typeof createBuildSchema>;
-export type UpdateBuildInput = z.infer<typeof updateBuildSchema>;
-export type CreateCommentInput = z.infer<typeof createCommentSchema>;

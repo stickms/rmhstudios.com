@@ -329,7 +329,7 @@ function pushDecision(
  */
 const RETRACTABLE_TYPES: ReadonlySet<NotificationType> = new Set<NotificationType>(['LIKE', 'FOLLOW', 'REPOST']);
 /** How long one actor's push about one entity stays sent: a redo inside it writes the row but does not push. */
-export const REPUSH_WINDOW_MS = 24 * 60 * 60 * 1000;
+const REPUSH_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Is this the first push for (recipient, actor, type, entity) in {@link REPUSH_WINDOW_MS}? Only retractable,

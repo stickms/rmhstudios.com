@@ -71,7 +71,7 @@ const US_COUNTRY = /^(us|usa|u\.s\.?a?\.?|united states( of america)?)$/i;
 const NON_US_COUNTRY_HINT =
   /\b(kingdom|canada|india|singapore|australia|germany|france|japan|china|ireland|switzerland|(?<!new )mexico|brazil|poland|hong ?kong)\b/i;
 // spec's 26 preferred locations get a confidence boost when matched
-export const PREFERRED_CITIES = new Set([
+const PREFERRED_CITIES = new Set([
   'new york',
   'charlotte',
   'chicago',

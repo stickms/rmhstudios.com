@@ -18,7 +18,6 @@
 import { DIFFICULTIES } from '@features/slice-it/engine/constants';
 import {
   countBySeverity,
-  hasBlockingErrors,
   lintNesting,
   lintNotes,
   type LintCode,
@@ -30,11 +29,10 @@ import { timeAtBeat } from './snap';
 import { singleTimingPoint } from './types';
 import type { Charts, Difficulty, EditorNote, LintIssue, TimingPoint } from './types';
 
-export type { LintCode, LintFinding, LintSeverity };
-export { hasBlockingErrors, countBySeverity };
+export type { LintCode, LintFinding };
 
 /** One difficulty, reduced to what the rules need. */
-export interface LintChartRequest {
+interface LintChartRequest {
   difficulty: Difficulty;
   notes: LintNote[];
 }
@@ -120,7 +118,7 @@ export interface ScopedFinding extends LintFinding {
  */
 const MAX_BEATS = 10_000;
 
-export function beatTimes(points: readonly TimingPoint[], duration: number): number[] {
+function beatTimes(points: readonly TimingPoint[], duration: number): number[] {
   if (points.length === 0 || !(duration > 0)) return [];
   const out: number[] = [];
   for (let beat = 0; out.length < MAX_BEATS; beat++) {

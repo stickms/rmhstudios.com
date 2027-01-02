@@ -10,7 +10,7 @@ export const ADJUSTMENT_REASONS = ['correction', 'goodwill', 'compensation', 'ex
 export type AdjustmentReason = (typeof ADJUSTMENT_REASONS)[number] | 'reversal';
 
 /** Every reason a stored row can carry. */
-export const ALL_ADJUSTMENT_REASONS: readonly AdjustmentReason[] = [...ADJUSTMENT_REASONS, 'reversal'];
+const ALL_ADJUSTMENT_REASONS: readonly AdjustmentReason[] = [...ADJUSTMENT_REASONS, 'reversal'];
 
 export const ADJUSTMENT_MIN = 1;
 export const ADJUSTMENT_MAX = 1_000_000;
@@ -20,7 +20,7 @@ export const ADJUSTMENT_NOTE_MAX = 280;
 /** Adjustments shown in the dialog's history. */
 export const ADJUSTMENT_HISTORY_LIMIT = 20;
 /** The reason that makes a note mandatory. */
-export const NOTE_REQUIRED_REASON: AdjustmentReason = 'correction';
+const NOTE_REQUIRED_REASON: AdjustmentReason = 'correction';
 
 export type AdjustmentDirection = 'add' | 'remove';
 
@@ -29,7 +29,7 @@ export function isAdjustmentReason(value: string): value is AdjustmentReason {
 }
 
 /** `+1` for a credit, `-1` for a debit. */
-export function directionSign(direction: AdjustmentDirection): 1 | -1 {
+function directionSign(direction: AdjustmentDirection): 1 | -1 {
   return direction === 'add' ? 1 : -1;
 }
 

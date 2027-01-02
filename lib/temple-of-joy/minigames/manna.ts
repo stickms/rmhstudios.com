@@ -14,7 +14,7 @@
 import type { MannaKind, MannaState } from '../types';
 
 /** Base ripening time. Twenty hours, in milliseconds. */
-export const MANNA_RIPEN_MS = 20 * 60 * 60 * 1000;
+const MANNA_RIPEN_MS = 20 * 60 * 60 * 1000;
 
 export interface MannaKindDef {
   id: MannaKind;

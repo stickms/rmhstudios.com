@@ -12,13 +12,13 @@ export interface AltimeterMark {
 }
 
 /** The longest label drawn beside the ruler; longer headings end in an ellipsis. */
-export const LABEL_MAX = 32;
+const LABEL_MAX = 32;
 /** Two marks closer than this (a fraction of the ruler) would draw on each other: the later one is dropped. */
-export const MARK_GAP = 0.05;
+const MARK_GAP = 0.05;
 /** A page this many windows tall or more gets an altimeter. */
 export const MIN_SCREENS = 2.2;
 
-export function trimLabel(text: string): string {
+function trimLabel(text: string): string {
   const flat = text.replace(/\s+/g, ' ').trim();
   return flat.length > LABEL_MAX ? `${flat.slice(0, LABEL_MAX - 1).trimEnd()}…` : flat;
 }

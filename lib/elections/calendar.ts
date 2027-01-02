@@ -10,7 +10,7 @@
 import type { Office } from './types';
 
 /** `other` = any election day that is not a general: a primary, runoff or special. */
-export type CycleKind = 'presidential' | 'midterm' | 'other';
+type CycleKind = 'presidential' | 'midterm' | 'other';
 export type Phase = 'upcoming' | 'election-day' | 'counting' | 'archive';
 
 export interface Cycle {
@@ -26,7 +26,7 @@ export interface Cycle {
 }
 
 /** How long after Election Day a cycle stays "current" — counts and calls run for days. */
-export const COUNTING_WINDOW_DAYS = 21;
+const COUNTING_WINDOW_DAYS = 21;
 
 const DAY = 86_400_000;
 
@@ -67,7 +67,7 @@ export function parseCycle(raw: unknown): Cycle | null {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Any real YYYY-MM-DD between 2000 and 2100 as an election day; a general date resolves to its cycle. */
-export function dayForDate(raw: unknown): Cycle | null {
+function dayForDate(raw: unknown): Cycle | null {
   if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
   const [y, m, d] = raw.split('-').map(Number);
   if (y < 2000 || y > 2100) return null;
@@ -152,7 +152,7 @@ export interface Countdown {
 }
 
 /** The first polls to close anywhere in the US (Indiana and Kentucky, 6 p.m. Eastern) — when results begin. */
-export const FIRST_CLOSE_HOUR_ET = 18;
+const FIRST_CLOSE_HOUR_ET = 18;
 
 export function firstCloseAt(date: string): Date {
   return new Date(etDayStart(date).getTime() + FIRST_CLOSE_HOUR_ET * 3_600_000);
@@ -170,7 +170,7 @@ export function countdownTo(date: string, now: Date = new Date(), target: Date =
   };
 }
 
-export const DEFAULT_RESULTS_BASE = 'https://static01.nyt.com/elections-assets/pages/data';
+const DEFAULT_RESULTS_BASE = 'https://static01.nyt.com/elections-assets/pages/data';
 
 /**
  * Where the free, keyless results pages live: one file per office per Election

@@ -55,7 +55,7 @@ interface Sample {
   outPackets: number;
 }
 
-export const NET_GRAPH_WINDOW_MS = 1000;
+const NET_GRAPH_WINDOW_MS = 1000;
 
 export class NetGraphMeter {
   private readonly samples: Sample[] = [];

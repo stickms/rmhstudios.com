@@ -28,7 +28,7 @@ export const EMPTY_SAMPLE: SampleInventory = {
 };
 
 /** The three cosmetics the sample wears. */
-export const SAMPLE_COSMETICS = 3;
+const SAMPLE_COSMETICS = 3;
 /** One backpack page. */
 export const BACKPACK_SLOTS = 50;
 

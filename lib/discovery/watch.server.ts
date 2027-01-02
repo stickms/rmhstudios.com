@@ -68,9 +68,9 @@ export async function setWatchLevel(
   return { ok: true as const };
 }
 
-export const RELEASE_ENTITY = 'watch-build-release';
+const RELEASE_ENTITY = 'watch-build-release';
 
-export interface WatchEvent {
+interface WatchEvent {
   kind: WatchKind;
   targetId: string;
   actorId: string | null;
@@ -90,7 +90,7 @@ export interface WatchEvent {
 }
 
 /** Notify everyone watching the target at a matching level, minus blocks/mutes. */
-export async function notifyWatchers(ev: WatchEvent): Promise<number> {
+async function notifyWatchers(ev: WatchEvent): Promise<number> {
   const watchers = await db.watch.findMany({
     where: {
       kind: ev.kind,

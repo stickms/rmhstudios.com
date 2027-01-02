@@ -13,7 +13,7 @@
 import { eventBeats, headMidi } from './melody';
 import type { ScoreDoc } from './schema';
 
-export interface TimelineNote {
+interface TimelineNote {
   midi: number;
   /** Quarter-note beats the note rings, a tie's whole length. */
   beats: number;

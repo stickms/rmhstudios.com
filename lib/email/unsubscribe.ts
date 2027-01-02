@@ -25,12 +25,8 @@ function secret(): string | null {
  * in the signature, so a digest link cannot be replayed against announcements.
  * The digest keeps its original payload, so links already in inboxes still work.
  */
-export const UNSUB_LISTS = ['digest', 'announcements', 'product', 'logs', 'research'] as const;
+const UNSUB_LISTS = ['digest', 'announcements', 'product', 'logs', 'research'] as const;
 export type UnsubList = (typeof UNSUB_LISTS)[number];
-
-export function isUnsubList(value: unknown): value is UnsubList {
-  return typeof value === 'string' && (UNSUB_LISTS as readonly string[]).includes(value);
-}
 
 function sign(userId: string, issuedAt: number, key: string, list: UnsubList): string {
   const scope = list === 'digest' ? 'digest-unsub' : `email-unsub:${list}`;

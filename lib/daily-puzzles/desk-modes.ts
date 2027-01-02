@@ -69,7 +69,3 @@ export const DESK_MODES: DeskMode[] = [
     accent: '#a855f7',
   },
 ];
-
-export function modeById(id: string): DeskMode | undefined {
-  return DESK_MODES.find((m) => m.id === id);
-}

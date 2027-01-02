@@ -21,7 +21,7 @@ import type { FeedItem } from '../feed-types';
  * never moves the (chronological) page boundary, so infinite scroll stays
  * stable. Enabled to power the personalized "For You" surface (#11).
  */
-export const RANKING_ENABLED = true;
+const RANKING_ENABLED = true;
 
 /** Half-life (hours) for the recency decay term. */
 const RECENCY_HALF_LIFE_HOURS = 6;
@@ -53,7 +53,7 @@ export interface RankContext {
 /**
  * Score a single candidate. Higher = more likely to surface. Pure and cheap.
  */
-export function scoreCandidate(item: FeedItem, ctx: RankContext = {}): number {
+function scoreCandidate(item: FeedItem, ctx: RankContext = {}): number {
   const now = ctx.now ?? Date.now();
   const ageHours = Math.max(0, (now - new Date(item.createdAt).getTime()) / 3_600_000);
 

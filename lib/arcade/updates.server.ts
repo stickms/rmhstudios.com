@@ -185,22 +185,6 @@ export async function unfollowGame(userId: string, gameId: string): Promise<Foll
   return getFollowState(userId, gameId);
 }
 
-/** The games a member follows, most recently followed first. */
-export async function listFollowedGameIds(userId: string): Promise<string[]> {
-  const rows = await db.gameFollow.findMany({
-    where: {
-      userId,
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
-    select: {
-      gameId: true,
-    },
-  });
-  return rows.map((r) => r.gameId);
-}
-
 /** Everything the member's account export holds about game follows. */
 export async function exportGameFollows(userId: string): Promise<
   {

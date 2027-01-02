@@ -15,7 +15,7 @@ export const GRAPH_LINK_MAX_FUNCTION_LENGTH = 200;
 /** The longest query string the parser will look at (four 200-character functions, percent-encoded, with room). */
 export const GRAPH_LINK_MAX_SEARCH_LENGTH = 8192;
 /** The widest end of a domain a link may carry. A model plots a window, not infinity. */
-export const GRAPH_LINK_MAX_DOMAIN = 1e9;
+const GRAPH_LINK_MAX_DOMAIN = 1e9;
 
 export interface GraphLinkDomain {
   min: number;
@@ -27,7 +27,7 @@ export interface GraphLinkContent {
   domain: GraphLinkDomain | null;
 }
 
-export type GraphLinkRefusal = 'none' | 'too-long' | 'too-many' | 'function-too-long' | 'bad-function' | 'bad-domain';
+type GraphLinkRefusal = 'none' | 'too-long' | 'too-many' | 'function-too-long' | 'bad-function' | 'bad-domain';
 
 export type GraphLinkParse = ({ ok: true } & GraphLinkContent) | { ok: false; reason: GraphLinkRefusal };
 

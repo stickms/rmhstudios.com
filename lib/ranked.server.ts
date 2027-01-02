@@ -21,7 +21,7 @@ import { userDisplaySelect, resolveUser } from '@/lib/user-display';
  */
 const CHALLENGE_LIST_CAP = 50;
 
-export interface RankedRating {
+interface RankedRating {
   id: string;
   userId: string;
   game: string;

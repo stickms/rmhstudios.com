@@ -46,7 +46,7 @@ export function formatDec(s: Dec | null | undefined, decimals: number, opts: { s
 }
 
 /** Like toUnits, but rounds half away from zero instead of refusing extra places (display only). */
-export function toUnitsRounded(s: string, decimals: number): number | null {
+function toUnitsRounded(s: string, decimals: number): number | null {
   const m = DEC_RE.exec(s.trim());
   if (!m) return null;
   const frac = m[3] ?? '';

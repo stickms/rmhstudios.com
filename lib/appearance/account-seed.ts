@@ -52,7 +52,7 @@ import { SITE_STYLES } from '@/stores/themeStore';
 import { DEFAULT_FONTS, FONT_KEYS, isFontFor, type FontSlot } from '@/lib/appearance/fonts';
 
 /** The `rmh-style` key, as `themeScript` and `Providers` both read it. */
-export const STYLE_STORAGE_KEY = 'rmh-style';
+const STYLE_STORAGE_KEY = 'rmh-style';
 
 /** The columns of `AppearancePreference` this needs, all optional and nullable. */
 export interface AccountAppearanceRow {

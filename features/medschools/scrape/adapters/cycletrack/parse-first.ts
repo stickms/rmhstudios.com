@@ -2,7 +2,7 @@ import { parse } from 'node-html-parser';
 import { normalizeSchoolKey } from '../../../engine/names';
 import { UnexpectedPageError } from './parse-school';
 
-export interface FirstDates {
+interface FirstDates {
   secondaryOn: string | null;
   interviewOn: string | null;
   acceptanceOn: string | null;

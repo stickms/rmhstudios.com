@@ -30,7 +30,7 @@ export const checklistSchema = z.object({
     .max(CHECKLIST_MAX_ITEMS),
 });
 
-export function checklistFallback(title: string, items: string[]): string {
+function checklistFallback(title: string, items: string[]): string {
   return [title, ...items.map((i) => `☐ ${i}`)].join('\n').slice(0, 2000);
 }
 

@@ -17,7 +17,7 @@ import { parseWikiHtml, sanitizeWikiHtml, wikiLinkTarget } from './sanitize';
 import { LRUCache } from 'lru-cache';
 
 /** Policy-compliant User-Agent: client name/version and a contact URL (no personal data). */
-export const WIKIPEDIA_USER_AGENT = 'RMHStudios-RMHbox/1.0 (https://rmhstudios.com; party game)';
+const WIKIPEDIA_USER_AGENT = 'RMHStudios-RMHbox/1.0 (https://rmhstudios.com; party game)';
 /** Per-request timeout. */
 const FETCH_TIMEOUT_MS = 8_000;
 /** Retries after the first attempt (429, 5xx, timeout or network error). */

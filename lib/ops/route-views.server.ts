@@ -30,7 +30,7 @@ export function recordRouteView(label: string): void {
   }
 }
 
-export async function flushRouteViews(): Promise<void> {
+async function flushRouteViews(): Promise<void> {
   if (buffer.size === 0) return;
   const batch = [...buffer.entries()];
   buffer.clear();

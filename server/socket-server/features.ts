@@ -54,7 +54,7 @@ export interface FeatureSocketServer {
   readonly skipDisconnectOnShutdown?: boolean;
 }
 
-export const FEATURE_SOCKET_SERVERS: readonly FeatureSocketServer[] = [altair, balatro, casino, doctrine, dreamRift, gabrielsHorn, hearthworks, laundrySort, sliceIt, synapseStorm, keelsong];
+const FEATURE_SOCKET_SERVERS: readonly FeatureSocketServer[] = [altair, balatro, casino, doctrine, dreamRift, gabrielsHorn, hearthworks, laundrySort, sliceIt, synapseStorm, keelsong];
 
 const inSlot = (f: FeatureSocketServer, slot: string): boolean => (f.slot ?? SHARED_SLOT) === slot;
 

@@ -59,7 +59,7 @@ export async function rerunDeploy(
 }
 
 /** Requeue every dead outbox event, one topic at a time (each call is capped by the outbox console). */
-export async function requeueDeadOutbox(adminId: string): Promise<string> {
+async function requeueDeadOutbox(adminId: string): Promise<string> {
   const topics = (await summarizeOutbox()).filter((t) => t.dead > 0);
   if (topics.length === 0) return 'No dead outbox events to requeue.';
   let affected = 0;
@@ -72,7 +72,7 @@ export async function requeueDeadOutbox(adminId: string): Promise<string> {
 const MAX_QUEUES = 8;
 
 /** Retry the newest failed jobs (up to 100 each) in every queue that has failures. */
-export async function retryFailedJobs(adminId: string): Promise<string> {
+async function retryFailedJobs(adminId: string): Promise<string> {
   const queues = (await listQueues()).filter((q) => q.failed > 0).slice(0, MAX_QUEUES);
   if (queues.length === 0) return 'No failed jobs to retry.';
   let affected = 0;

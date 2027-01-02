@@ -56,8 +56,8 @@ export function loadRapier(): Promise<Rapier> {
 }
 
 /** vphysics METERS_PER_INCH. */
-export const METRES_PER_UNIT = 0.0254;
-export const UNITS_PER_METRE = 1 / METRES_PER_UNIT;
+const METRES_PER_UNIT = 0.0254;
+const UNITS_PER_METRE = 1 / METRES_PER_UNIT;
 
 /** Collision group bits (membership and filter share them). */
 export const PHYS_GROUP = {

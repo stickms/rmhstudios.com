@@ -13,7 +13,7 @@ import { compareIds, jaccard, sharedRefs, type GraphNode } from './graph';
 /** At least this many saved papers must point at a candidate. */
 export const MIN_SEEDS = 2;
 export const LIST_ROWS = 20;
-export const PAIR_ROWS = 10;
+const PAIR_ROWS = 10;
 /** Saved papers read: the most recently touched. */
 export const MAX_SEEDS = 200;
 

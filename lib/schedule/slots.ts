@@ -41,7 +41,7 @@ export type SlotKind = (typeof SLOT_KINDS)[number];
 
 /** How a slot repeats. `once` is the default and needs no expansion. */
 export const RECURRENCES = ['once', 'daily', 'weekly'] as const;
-export type Recurrence = (typeof RECURRENCES)[number];
+type Recurrence = (typeof RECURRENCES)[number];
 
 export interface SlotDefinition {
   id: string;

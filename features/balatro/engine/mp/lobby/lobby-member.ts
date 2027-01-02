@@ -41,8 +41,8 @@ function packsInfo(packs: readonly OptionalPack[]): {
     : {};
 }
 
-export const RECONNECT_AFTER_MS = 3_000;
-export const PENDING_GAME_MAX = 256;
+const RECONNECT_AFTER_MS = 3_000;
+const PENDING_GAME_MAX = 256;
 
 const PEER_SET: ReadonlySet<string> = new Set(PEER_KINDS);
 

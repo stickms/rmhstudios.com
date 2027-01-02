@@ -45,7 +45,7 @@ export function compass(deg: number): string {
 }
 
 /** Kilometres along a meridian per degree of latitude (mean), for the gravel's distance to the cacao belt. */
-export const KM_PER_DEGREE_LAT = 111.195;
+const KM_PER_DEGREE_LAT = 111.195;
 
 /**
  * Whether `month` (1 to 12) is one of the ingredient's months, and if not, how many months until the next one.
@@ -71,7 +71,7 @@ export interface WorldPicture {
   base?: number;
 }
 
-export interface MuseumObject {
+interface MuseumObject {
   museum: 'met' | 'cleveland';
   /** The collection's own object page. */
   url: string;

@@ -17,7 +17,6 @@ import { EXTRA_TAP_COST, PERFECT_MS, ZERO_MS } from '../scoring/timing';
 import { notesOf, type Song } from './score';
 
 export type SongMode = 'wait' | 'play';
-export const SONG_MODES: readonly SongMode[] = ['wait', 'play'];
 
 export function isSongMode(v: unknown): v is SongMode {
   return v === 'wait' || v === 'play';

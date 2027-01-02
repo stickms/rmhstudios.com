@@ -27,7 +27,7 @@ export interface ECPlayerGuess {
   timestamp: number;
 }
 
-export interface ECPlayerGuesses {
+interface ECPlayerGuesses {
   userId: string;
   guesses: ECPlayerGuess[];
 }

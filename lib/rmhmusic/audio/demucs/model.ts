@@ -8,7 +8,7 @@ import { orFallback } from '@/lib/errors/settle';
 import { DEMUCS, type SegmentRunner } from './separate';
 
 /** Pinned with `deploy/ensure-demucs-model.sh`: the file name carries the first 12 hex digits of the checksum. */
-export const DEMUCS_MODEL = {
+const DEMUCS_MODEL = {
   sha256: 'e5e425c17683f163a472462eb5f5a4ffcd11c31858d57fbd0833b012d8b88077',
   bytes: 180534758,
   url: '/vendor/demucs/htdemucs.e5e425c17683.onnx',
@@ -39,7 +39,7 @@ function hex(buffer: ArrayBuffer): string {
 }
 
 /** The model bytes, from Cache Storage or the network (with progress), verified against the pinned checksum. */
-export async function fetchModel(opts: { onProgress?: (fraction: number) => void; signal?: AbortSignal } = {}) {
+async function fetchModel(opts: { onProgress?: (fraction: number) => void; signal?: AbortSignal } = {}) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(DEMUCS_MODEL.url);
   if (hit) {

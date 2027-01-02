@@ -25,9 +25,6 @@
 import type { Difficulty } from './constants';
 import type { BeatMap, Slice } from './types';
 
-/** Difficulty order, easiest first — the nesting direction. */
-export const NESTED_ORDER: readonly Difficulty[] = ['easy', 'normal', 'hard', 'expert'];
-
 /* ─── The wire trim ──────────────────────────────────────────────────────── */
 
 /**
@@ -58,14 +55,6 @@ export function trimToDifficulty(map: BeatMap, difficulty: Difficulty): BeatMap 
       [difficulty]: picked,
     } as Record<Difficulty, Slice[]>,
   };
-}
-
-/** Rough bytes saved by trimming, for logging the win rather than assuming it. */
-export function trimSavings(map: BeatMap, difficulty: Difficulty): number {
-  if (Array.isArray(map.slices)) return 0;
-  const full = JSON.stringify(map.slices).length;
-  const trimmed = JSON.stringify(trimToDifficulty(map, difficulty).slices).length;
-  return Math.max(0, full - trimmed);
 }
 
 /* ─── The nested representation ──────────────────────────────────────────── */
@@ -120,7 +109,7 @@ export function packNested(byDifficulty: Record<Difficulty, Slice[]>): NestedCha
 }
 
 /** Rebuild one difficulty's note list from a packed chart. */
-export function unpackNested(chart: NestedChart, difficulty: Difficulty): Slice[] {
+function unpackNested(chart: NestedChart, difficulty: Difficulty): Slice[] {
   if (difficulty === 'expert')
     return chart.expert.map((slice) => ({
       ...slice,
@@ -144,26 +133,6 @@ export function unpackAll(chart: NestedChart): Record<Difficulty, Slice[]> {
     hard: unpackNested(chart, 'hard'),
     expert: unpackNested(chart, 'expert'),
   };
-}
-
-/**
- * Bytes a packed chart costs against the four-list form.
- *
- * Reported rather than asserted: the saving depends on note count and on how
- * much of Expert survives into Easy, and a number in a log beats a claim in a
- * comment.
- */
-export function packedSavings(byDifficulty: Record<Difficulty, Slice[]>): number {
-  const packed = packNested(byDifficulty);
-  if (!packed) return 0;
-  return Math.max(0, JSON.stringify(byDifficulty).length - JSON.stringify(packed).length);
-}
-
-/** Whether a JSON value is a packed chart rather than the four-list form. */
-export function isNestedChart(value: unknown): value is NestedChart {
-  if (!value || typeof value !== 'object') return false;
-  const candidate = value as Partial<NestedChart>;
-  return Array.isArray(candidate.expert) && !!candidate.masks && typeof candidate.masks === 'object';
 }
 
 function bytesToBase64(bytes: Uint8Array): string {

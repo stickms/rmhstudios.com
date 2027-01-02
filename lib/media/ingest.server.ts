@@ -458,7 +458,7 @@ export interface IngestCtx {
   reserve?: (bytes: number) => Promise<string | null> | string | null;
 }
 
-export interface IngestVariant {
+interface IngestVariant {
   width: number;
   height: number;
   bytes: number;

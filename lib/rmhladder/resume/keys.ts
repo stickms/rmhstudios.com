@@ -1,13 +1,13 @@
 const SAFE_SEGMENT = /^[A-Za-z0-9_-]{1,128}$/;
 
-export const LADDER_RESUME_PREFIX = 'private/rmhladder/resumes/';
+const LADDER_RESUME_PREFIX = 'private/rmhladder/resumes/';
 
 function safeSegment(value: string, label: string): string {
   if (!SAFE_SEGMENT.test(value)) throw new Error(`Invalid ${label}`);
   return value;
 }
 
-export function resumeExtension(mimeType: string): 'pdf' | 'docx' | 'txt' {
+function resumeExtension(mimeType: string): 'pdf' | 'docx' | 'txt' {
   if (mimeType === 'application/pdf') return 'pdf';
   if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') return 'docx';
   if (mimeType === 'text/plain') return 'txt';

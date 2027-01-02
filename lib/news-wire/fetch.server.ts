@@ -7,7 +7,7 @@
 import { safeFetch } from '@/lib/ssrf-guard.server';
 
 /** A plain, honest client name. Outlets that block it simply give us no picture or summary for that story. */
-export const NEWS_USER_AGENT = 'Mozilla/5.0 (compatible; RMHNews/1.0; +https://rmhstudios.com/news)';
+const NEWS_USER_AGENT = 'Mozilla/5.0 (compatible; RMHNews/1.0; +https://rmhstudios.com/news)';
 
 async function readCapped(res: Response, maxBytes: number): Promise<string> {
   if (!res.body) return '';

@@ -6,7 +6,7 @@ import type { Arms } from '../world/crime-types';
 const int = z.number().int();
 const num = z.number().finite();
 
-export const armsSchema = z.object({
+const armsSchema = z.object({
   equipped: z.enum(WEAPON_IDS).nullable(),
   guns: z.partialRecord(
     z.enum(WEAPON_IDS),
@@ -22,7 +22,7 @@ export const armsSchema = z.object({
   downedUntil: int,
 });
 
-export const DEFAULT_ARMS: Arms = {
+const DEFAULT_ARMS: Arms = {
   equipped: null,
   guns: {},
   readyAt: 0,

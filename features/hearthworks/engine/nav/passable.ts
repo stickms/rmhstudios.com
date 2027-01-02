@@ -13,7 +13,7 @@ import { ROAD_STEP_COST } from '../content/city';
 import { roadLink } from '../world/city-cells';
 import type { World } from '../world/types';
 
-export { MAX_FALL, MAX_STEP_UP };
+export { MAX_FALL };
 
 export type MoveKind = 'walk' | 'jump' | 'fall';
 export interface Move {

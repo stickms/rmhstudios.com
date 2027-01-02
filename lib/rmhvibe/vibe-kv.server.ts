@@ -17,9 +17,9 @@ import { hasUnstorableText } from '@/lib/rmhvibe/vibe-kv-schema';
 
 export type KvScope = 'page' | 'user';
 
-export const MAX_PAGE_KEYS = 500;
-export const MAX_USER_KEYS = 50;
-export const MAX_LIST = 100;
+const MAX_PAGE_KEYS = 500;
+const MAX_USER_KEYS = 50;
+const MAX_LIST = 100;
 const RESERVED = '__';
 const KEY_MAX = 64;
 

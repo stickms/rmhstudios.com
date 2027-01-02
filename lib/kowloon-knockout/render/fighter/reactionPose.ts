@@ -40,7 +40,7 @@ export function reactionPose(
   };
 }
 
-export type FlashRgb = [number, number, number];
+type FlashRgb = [number, number, number];
 const RED: FlashRgb = [1, 0.13, 0.27]; // the existing hit flash
 const WHITE_HOT: FlashRgb = [1, 0.96, 0.9]; // the instant of a heavy hit
 const GUARD: FlashRgb = [0.62, 0.88, 1]; // a block: cool, not red

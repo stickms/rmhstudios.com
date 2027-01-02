@@ -9,8 +9,6 @@
  */
 import type { BudgetLevel, IndexId, SearchSource, SourceId, TypeFilter, WorkKind, WorkSource } from './sources';
 
-export type { BudgetLevel, IndexId, SearchSource, SourceId, TypeFilter, WorkKind, WorkSource } from './sources';
-
 /** The four domains OpenAlex files every field under. */
 export type DomainId = 1 | 2 | 3 | 4;
 
@@ -36,7 +34,7 @@ export interface AuthorRef {
 }
 
 /** Where a copy of the paper can be read. */
-export interface Locations {
+interface Locations {
   /** The best free PDF at its host, to link to. Not every one may be copied: see `readable`. */
   pdfUrl: string | null;
   /** The publisher's or repository's landing page. */
@@ -303,7 +301,7 @@ export interface PaperResonance {
   score: number;
 }
 
-export type RIndexStatus = 'queued' | 'running' | 'done' | 'failed';
+type RIndexStatus = 'queued' | 'running' | 'done' | 'failed';
 
 export interface RIndexState {
   authorId: string;

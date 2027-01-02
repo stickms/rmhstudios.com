@@ -23,7 +23,7 @@ import { AdmitResponseError } from './client';
 export const FORUM_PAGE_SIZE = 100;
 
 /** One school's thread as the summary list reports it. */
-export interface ForumThreadSummary {
+interface ForumThreadSummary {
   slug: string;
   commentCount: number;
   latestPostAt: Date | null;

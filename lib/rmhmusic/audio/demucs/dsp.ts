@@ -72,7 +72,7 @@ export function fft(re: Float64Array, im: Float64Array, inverse = false): void {
 
 const windows = new Map<number, Float64Array>();
 /** Periodic Hann window (torch's default). */
-export function hann(n: number): Float64Array {
+function hann(n: number): Float64Array {
   let w = windows.get(n);
   if (!w) {
     w = new Float64Array(n);

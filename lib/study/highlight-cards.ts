@@ -14,7 +14,7 @@ export const MAX_CLOZE_DELETIONS = 5;
 /** A highlight's stored passage is at most this long (`ReadingHighlight.exact`). */
 export const HIGHLIGHT_EXACT_MAX = 2000;
 
-export const CARD_SHAPES = ['basic', 'cloze'] as const;
+const CARD_SHAPES = ['basic', 'cloze'] as const;
 export type CardShape = (typeof CARD_SHAPES)[number];
 
 /** A run of selected words, as inclusive indices into `splitWords(passage)`. */
@@ -109,7 +109,7 @@ export function mergeRanges(words: readonly Word[], ranges: readonly WordRange[]
 }
 
 /** Whether a passage can carry cloze syntax at all: it must not hold a brace pair or the `::` hint separator. */
-export const isClozeSafe = (passage: string): boolean =>
+const isClozeSafe = (passage: string): boolean =>
   !passage.includes('{{') && !passage.includes('}}') && !passage.includes('::');
 
 export type ClozeBuild = { ok: true; text: string; count: number } | { ok: false; error: HighlightCardError };

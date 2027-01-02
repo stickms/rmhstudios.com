@@ -21,9 +21,9 @@ import type { Npc, World, Worker } from './types';
 export type Agent = Npc | Worker;
 
 /** Route searches the whole world may start in one tick. Spreads load: anyone left over simply asks again next tick. */
-export const SEARCHES_PER_TICK = 6;
+const SEARCHES_PER_TICK = 6;
 /** Ticks to wait for someone to move before trying a way around them. */
-export const YIELD_TICKS = 30;
+const YIELD_TICKS = 30;
 /** Ticks of being stuck behind someone before giving up on the errand. */
 export const STUCK_GIVE_UP_TICKS = 300;
 
@@ -34,12 +34,12 @@ export const newBudget = (): Budget => ({
   searches: SEARCHES_PER_TICK,
 });
 
-export const allAgents = (w: World): Agent[] => [...w.npcs, ...w.workers];
+const allAgents = (w: World): Agent[] => [...w.npcs, ...w.workers];
 
 const round = Math.round;
 
 /** The tiles an agent is on right now: where it stands and, mid-step, the tile it is stepping onto. */
-export function occupies(a: Mover, x: number, z: number): boolean {
+function occupies(a: Mover, x: number, z: number): boolean {
   if (a.fromX === x && a.fromZ === z) return true;
   const next = a.path[0];
   return a.leg > 0 && next !== undefined && next.x === x && next.z === z;

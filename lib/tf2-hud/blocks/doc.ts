@@ -1,6 +1,6 @@
 /** The sidecar file: parse it defensively (it may be hand-edited or come from a newer editor). */
 
-import { BLOCKS_FILE, isSharable, type Block, type BlockMember, type BlocksDoc } from './types';
+import { isSharable, type Block, type BlockMember, type BlocksDoc } from './types';
 
 export const emptyBlocksDoc = (): BlocksDoc => ({
   version: 1,
@@ -81,5 +81,3 @@ export function parseBlocksDoc(text: string | undefined): BlocksDoc {
 }
 
 export const serializeBlocksDoc = (doc: BlocksDoc): string => `${JSON.stringify(doc, null, 2)}\n`;
-
-export { BLOCKS_FILE };

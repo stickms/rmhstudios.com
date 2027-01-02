@@ -145,7 +145,7 @@ function timeBox<T>(p: Promise<T>, ms: number): Promise<T | undefined> {
 }
 
 /** The keys a candidate list needs rows for, most relevant first: DOIs (and version DOIs), PMIDs and W ids. */
-export function enrichKeys(cands: readonly Candidate[]): { dois: string[]; pmids: string[]; works: string[] } {
+function enrichKeys(cands: readonly Candidate[]): { dois: string[]; pmids: string[]; works: string[] } {
   const dois: string[] = [];
   const pmids: string[] = [];
   const works: string[] = [];

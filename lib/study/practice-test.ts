@@ -19,7 +19,7 @@ export type TestDirection = (typeof TEST_DIRECTIONS)[number];
 
 export const MIN_QUESTIONS = 5;
 export const MAX_QUESTIONS = 50;
-export const MAX_MATCH_PAIRS = 6;
+const MAX_MATCH_PAIRS = 6;
 /** Most points a test can hold: fifty matching questions of six pairs. */
 export const MAX_TEST_POINTS = MAX_QUESTIONS * MAX_MATCH_PAIRS;
 const MC_OPTIONS = 4;
@@ -305,7 +305,7 @@ export function availableKinds(
 }
 
 /** The number of questions a test can have: capped at 50 and at the number of cards asked about. */
-export function maxQuestions(poolSize: number): number {
+function maxQuestions(poolSize: number): number {
   return Math.max(0, Math.min(MAX_QUESTIONS, poolSize));
 }
 
@@ -469,7 +469,7 @@ export function buildTest(cards: readonly TestCard[], options: TestOptions, seed
 }
 
 /** How many points a question is worth: one, or one per pair in a matching question. */
-export function questionPoints(question: TestQuestion): number {
+function questionPoints(question: TestQuestion): number {
   return question.kind === 'matching' ? question.terms.length : 1;
 }
 

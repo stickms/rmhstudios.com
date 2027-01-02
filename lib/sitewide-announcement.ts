@@ -66,7 +66,7 @@ export function announcementVersion(a: Pick<SitewideAnnouncementSummary, 'id' | 
 
 // ─── Device-local "seen" state (logged-out visitors, and instant for members) ──
 
-export const ANNOUNCEMENT_SEEN_STORAGE_KEY = 'rmh-sitewide-announcements-seen';
+const ANNOUNCEMENT_SEEN_STORAGE_KEY = 'rmh-sitewide-announcements-seen';
 const MAX_LOCAL_SEEN = 20;
 
 function readLocalSeen(): string[] {

@@ -152,7 +152,7 @@ function brightestGlow(t: ThemeTokens): string {
  * the brightest aurora glow over the base. This is the worst-case legibility
  * backdrop the §14.3 contrast gate checks `text`/`textMuted` against.
  */
-export function effectiveTextBackdrop(t: ThemeTokens): string {
+function effectiveTextBackdrop(t: ThemeTokens): string {
   const glowLit = over(brightestGlow(t), 0.3, t.canvasBase); // radial stop ~0.30
   return over(t.tint, t.tintAlpha, glowLit);
 }

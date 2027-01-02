@@ -58,7 +58,7 @@ export async function seedTournamentMarket(tournamentId: string, tx: DbHandle = 
  * Seed "will this build reach N likes by <deadline>?" markets for builds that are
  * gaining traction. Bounded by the open-auto cap. Best-effort.
  */
-export async function seedTrendingBuildMarkets(
+async function seedTrendingBuildMarkets(
   tx: DbHandle = db,
   opts: { cap?: number } = {},
 ): Promise<number> {
@@ -121,7 +121,7 @@ export async function seedTrendingBuildMarkets(
  * e.g. tournaments) or its deadline has passed. Idempotent — `resolvePrediction`
  * no-ops on already-resolved markets.
  */
-export async function resolveDueAutoMarkets(
+async function resolveDueAutoMarkets(
   tx: DbHandle = db,
   opts: { max?: number } = {},
 ): Promise<number> {

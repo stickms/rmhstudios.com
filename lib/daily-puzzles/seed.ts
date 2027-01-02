@@ -58,8 +58,3 @@ export function seededShuffle<T>(arr: T[], rng: () => number): T[] {
   }
   return result;
 }
-
-/** Pick n items from array using seeded RNG */
-export function seededPick<T>(arr: T[], n: number, rng: () => number): T[] {
-  return seededShuffle(arr, rng).slice(0, n);
-}

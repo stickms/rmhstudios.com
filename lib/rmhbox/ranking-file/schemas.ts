@@ -15,7 +15,6 @@ import { z } from 'zod';
 export const RF_ITEMS_PER_ROUND = 5;
 
 export const RF_CATEGORIES = ['science', 'geography', 'history', 'culture'] as const;
-export type RankingCategory = (typeof RF_CATEGORIES)[number];
 
 // ─── Client→Server Input Schemas ────────────────────────────────
 
@@ -32,7 +31,7 @@ export const LockInputSchema = z.object({});
 
 // ─── Data Validation Schemas ────────────────────────────────────
 
-export const RankingItemSchema = z.object({
+const RankingItemSchema = z.object({
   label: z.string().min(1).max(120),
   value: z.number().finite(),
 });

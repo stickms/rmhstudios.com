@@ -167,7 +167,7 @@ async function blockedWithAny(userId: string, others: string[]): Promise<boolean
 }
 
 /** Why this member may not report on (or add "me too" to) this build, or null. */
-export async function interactionRefusal(
+async function interactionRefusal(
   build: IssueBuild,
   userId: string,
   alsoOthers: string[] = [],

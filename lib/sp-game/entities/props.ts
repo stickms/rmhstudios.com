@@ -30,7 +30,6 @@ import type { DamageInfo } from '../../tf2-game/sim/damage';
 import { PHYS_GROUP, type PhysBody } from '../physics/physics-world';
 import type { SpPlayer } from '../player/sp-player';
 import { registerSp, SpEntity } from './base';
-import { matFromAngles, matMulVec } from '../math';
 
 const BOX_HULL = (mins: Vec3, maxs: Vec3): Float32Array =>
   new Float32Array([
@@ -300,7 +299,7 @@ const bmaxs = vec3();
 // ─── prop_dynamic ───────────────────────────────────────────────────────────
 
 /** SDK: CDynamicProp. */
-export class PropDynamic extends SpEntity {
+class PropDynamic extends SpEntity {
   phys: PhysBody | null = null;
   defaultAnim = '';
   animDone = true;
@@ -633,7 +632,7 @@ export class PropDoorRotating extends PropDynamic {
 // ─── Chargers ───────────────────────────────────────────────────────────────
 
 /** item_suitcharger / item_healthcharger: +use charges the suit (needs the HEV) or health. */
-export class ItemCharger extends PropDynamic {
+class ItemCharger extends PropDynamic {
   juice = 75;
 
   override spawn(): void {
@@ -677,7 +676,7 @@ export class ItemCharger extends PropDynamic {
 // ─── Constraints ────────────────────────────────────────────────────────────
 
 /** phys_ballsocket / phys_hinge / phys_lengthconstraint / phys_ragdollconstraint. */
-export class PhysConstraint extends SpEntity {
+class PhysConstraint extends SpEntity {
   private made = false;
 
   override activate(): void {
@@ -717,7 +716,7 @@ export class PhysConstraint extends SpEntity {
 }
 
 /** phys_thruster: a constant push on its attached body while active. */
-export class PhysThruster extends SpEntity {
+class PhysThruster extends SpEntity {
   active = false;
 
   simulate(): void {
@@ -764,5 +763,3 @@ registerSp(ItemCharger, 'item_suitcharger', 'item_healthcharger');
 registerSp(PhysConstraint, 'phys_ballsocket', 'phys_hinge', 'phys_lengthconstraint', 'phys_ragdollconstraint');
 registerSp(PhysThruster, 'phys_thruster');
 registerSp(SpEntity, 'phys_constraintsystem');
-
-export { matFromAngles, matMulVec };

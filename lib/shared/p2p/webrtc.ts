@@ -31,9 +31,9 @@ import { encodeRelay } from './relay';
 
 export type { ChannelPair } from './channel';
 
-export const DIRECT_TIMEOUT_MS = 8_000;
+const DIRECT_TIMEOUT_MS = 8_000;
 /** With a TURN server to try, the wait before the hub relay is longer (an allocation takes round trips). */
-export const TURN_TIMEOUT_MS = 12_000;
+const TURN_TIMEOUT_MS = 12_000;
 
 /** Test-only knobs an app reads from its own global and passes in. */
 export interface P2pTestHooks {
@@ -143,7 +143,7 @@ export class DataChannelAdapter implements ChannelLike {
  * owns the pair hands incoming payloads to `deliver`. Reliable packets ride
  * socket.io's ordered stream; unreliable ones may be dropped by the hub.
  */
-export class RelayChannel implements ChannelLike {
+class RelayChannel implements ChannelLike {
   readyState: ChannelLike['readyState'] = 'connecting';
   readonly bufferedAmount = 0;
   bufferedAmountLowThreshold = 0;

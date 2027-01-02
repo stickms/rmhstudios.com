@@ -23,12 +23,12 @@ export interface AlexImage {
 }
 
 /** The key of one look: stage + mood + generation (a new life gets fresh art). */
-export function cacheKey(p: PetState, m: Mood): string {
+function cacheKey(p: PetState, m: Mood): string {
   return `${p.lifeStage}:${m.key}:g${p.generation}`;
 }
 
 /** XAI_IMAGE_DAILY_CAP (default 50). */
-export function imageDailyCapEnv(env: Record<string, string | undefined> = process.env): number {
+function imageDailyCapEnv(env: Record<string, string | undefined> = process.env): number {
   const n = Number.parseInt(env.XAI_IMAGE_DAILY_CAP ?? '', 10);
   return Number.isFinite(n) && n > 0 && /^\d+$/.test((env.XAI_IMAGE_DAILY_CAP ?? '').trim()) ? n : 50;
 }

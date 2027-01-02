@@ -12,7 +12,7 @@ export type InsightRange = (typeof INSIGHT_RANGES)[number];
 export const DEFAULT_INSIGHT_RANGE: InsightRange = 28;
 
 /** What `community_member_event.kind` holds. The community has no ban path, so there is no `banned` kind. */
-export const MEMBER_EVENT_KINDS = ['join', 'leave', 'removed'] as const;
+const MEMBER_EVENT_KINDS = ['join', 'leave', 'removed'] as const;
 export type MemberEventKind = (typeof MEMBER_EVENT_KINDS)[number];
 
 /** A figure with the same figure for the previous range of equal length. */

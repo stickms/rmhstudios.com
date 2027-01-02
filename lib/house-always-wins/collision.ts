@@ -11,12 +11,8 @@ export function cellAt(grid: string[], col: number, row: number): string {
   return line[col];
 }
 
-export function isSolid(grid: string[], col: number, row: number): boolean {
+function isSolid(grid: string[], col: number, row: number): boolean {
   return SOLID_CHARS.has(cellAt(grid, col, row));
-}
-
-export function isOneWay(grid: string[], col: number, row: number): boolean {
-  return cellAt(grid, col, row) === TILE.ONEWAY;
 }
 
 export function resolveCollisionX(

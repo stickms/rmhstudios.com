@@ -185,11 +185,6 @@ export function isAvailable(id: InstrumentId): boolean {
   return ZONES[id].length > 0;
 }
 
-/** The sounds a learner can pick now, in the catalogue's order. */
-export function availableSounds(): InstrumentId[] {
-  return INSTRUMENT_IDS.filter(isAvailable);
-}
-
 /**
  * The sound a learner hears when they never chose one: their own instrument (a piano learner the
  * piano, a guitar learner the steel-string guitar, a singer the piano). Falls back to the piano

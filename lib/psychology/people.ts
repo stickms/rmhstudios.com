@@ -11,7 +11,7 @@
  * same terms.
  */
 
-export interface Portrait {
+interface Portrait {
   /** Pixel size of the WebP, for the `<img>` width and height. */
   width: number;
   height: number;

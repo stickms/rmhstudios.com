@@ -85,7 +85,7 @@ const notFound = {
 } as const;
 
 /** A fresh 10-character base58 code from `crypto.randomBytes`, unbiased. */
-export function generateCode(): string {
+function generateCode(): string {
   for (;;) {
     const code = codeFromBytes(randomBytes(32));
     if (code) return code;
@@ -201,14 +201,6 @@ export async function revokeInvite(actorId: string, chatId: string, inviteId: st
     } as const;
   });
 }
-
-export type RefusalCheck =
-  | {
-      ok: true;
-    }
-  | {
-      ok: false;
-    };
 
 /**
  * Whether `userId` may join `chatId` through a link `creatorId` made: every `addMembers` rule with the creator as the

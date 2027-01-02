@@ -431,16 +431,6 @@ function pickEntry(files: Record<string, string>): string {
   return first;
 }
 
-/** True when `files` has something `pickEntry` would accept as the entry. */
-export function hasVibeEntry(files: Record<string, string>): boolean {
-  try {
-    pickEntry(files);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * True when `files` holds a conventional entry (`index.tsx`, `main.tsx`, `App.tsx`, ...) with real source. The
  * in-progress previewer waits for one: `pickEntry` would also accept the first helper the model finished (`util.ts`),

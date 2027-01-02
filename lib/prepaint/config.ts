@@ -23,7 +23,7 @@ import { PREPAINT_BODY_CODE, PREPAINT_CODE } from './generated';
 import { THEME_EXCLUDED_EXCEPTIONS, THEME_EXCLUDED_ROUTES } from './theme-routes';
 import type { PrepaintConfig } from './types';
 
-export const PREPAINT_CONFIG_ID = 'rmh-prepaint';
+const PREPAINT_CONFIG_ID = 'rmh-prepaint';
 
 export interface PrepaintVariant {
   /** Rendering a global 404. */

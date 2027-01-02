@@ -18,7 +18,7 @@
  * project is multi-version, and a custom domain preserves that path structure.
  */
 
-export const DOCS_SITE_URL = 'https://docs.rmhstudios.com/en/latest';
+const DOCS_SITE_URL = 'https://docs.rmhstudios.com/en/latest';
 
 /** Absolute URL for a page in the docs site. `path` is extensionless. */
 export function docsUrl(path = ''): string {

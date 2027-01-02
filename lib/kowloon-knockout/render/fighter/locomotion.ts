@@ -14,8 +14,8 @@
 import { clamp } from '@/lib/core/math';
 
 /** Ground speed (m/s) at which the walk and strafe clips' own feet-speed matches the floor. */
-export const WALK_REF_SPEED = 2.4;
-export const STRAFE_REF_SPEED = 1.9;
+const WALK_REF_SPEED = 2.4;
+const STRAFE_REF_SPEED = 1.9;
 /** Cadence limits: slower looks like treacle, faster like a blur (a fast dash leans instead). */
 export const MIN_CADENCE = 0.6;
 export const MAX_CADENCE = 2.1;

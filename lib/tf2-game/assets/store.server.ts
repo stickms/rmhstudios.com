@@ -50,7 +50,7 @@ export async function readGameAsset(
  * published (no script, foreignObject, event handlers or external references), and served with a
  * policy that would block anything that slipped through. As an `<img>` source it changes nothing.
  */
-export const SVG_ASSET_CSP =
+const SVG_ASSET_CSP =
   "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
 
 /** The response headers for a served game asset. */

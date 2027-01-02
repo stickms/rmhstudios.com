@@ -2,8 +2,8 @@
 import { z } from 'zod';
 import { EVENT_ID_PATTERN, OUTBOX_LIST_STATES, TOPIC_PATTERN, parseEventIds } from '@/lib/admin/outbox-admin';
 
-export const topicSchema = z.string().regex(TOPIC_PATTERN);
-export const eventIdSchema = z.string().regex(EVENT_ID_PATTERN);
+const topicSchema = z.string().regex(TOPIC_PATTERN);
+const eventIdSchema = z.string().regex(EVENT_ID_PATTERN);
 
 export const listOutboxEventsQuerySchema = z.object({
   topic: topicSchema,

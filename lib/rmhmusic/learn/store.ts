@@ -42,14 +42,14 @@ export type { CardRow, LessonProgressRow, Profile };
  * The remembered cards' load, kept apart from the profile's so a failed card request never
  * breaks the home: the home just shows no Practice link, and Practice says so itself.
  */
-export type CardsStatus = 'idle' | 'loading' | 'ready' | 'load_failed' | 'unauthorized';
+type CardsStatus = 'idle' | 'loading' | 'ready' | 'load_failed' | 'unauthorized';
 
-export type LearnStatus = data.Status;
-export type { CompleteOutcome, ProfileKey };
-export type ScreenInput = ReturnType<typeof createScreenInput>;
+type LearnStatus = data.Status;
+export type { CompleteOutcome };
+type ScreenInput = ReturnType<typeof createScreenInput>;
 
 /** Stable codes for `error`; the UI decides what to say. */
-export type LearnError = data.ErrorCode;
+type LearnError = data.ErrorCode;
 
 export interface LearnState {
   profile: Profile | null;
@@ -239,7 +239,7 @@ const isCardRow = (v: unknown): v is CardRow => {
 };
 
 /** `prev` with `updated` written over it by card id (the server's answer to a review batch). */
-export function mergeCards(prev: readonly CardRow[], updated: readonly CardRow[]): CardRow[] {
+function mergeCards(prev: readonly CardRow[], updated: readonly CardRow[]): CardRow[] {
   const byId = new Map(updated.map((r) => [r.cardId, r]));
   const out = prev.map((r) => byId.get(r.cardId) ?? r);
   const seen = new Set(prev.map((r) => r.cardId));

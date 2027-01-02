@@ -56,11 +56,11 @@ import { ModelInstance } from './model-instance';
 import { angleNormalize, TFPlayerAnimState, type PlayerAnimInput } from './player-anim-state';
 
 /** Seconds a body lies, then fades over CORPSE_FADE (cl_ragdoll_fade_time; sooner when the player respawns). */
-export const CORPSE_TIME = 10;
-export const CORPSE_FADE = 1;
+const CORPSE_TIME = 10;
+const CORPSE_FADE = 1;
 /** Cloak fade in/out (tf_spy_invis_time, tf_spy_invis_unstealth_time). */
-export const CLOAK_IN_TIME = 1;
-export const CLOAK_OUT_TIME = 2;
+const CLOAK_IN_TIME = 1;
+const CLOAK_OUT_TIME = 2;
 
 /** Base activity fallbacks when a model lacks the translated one and the base. */
 const ACT_FALLBACK: Record<string, string> = {
@@ -86,7 +86,7 @@ const WEAPON_ROLE_FALLBACK = ['PRIMARY', 'SECONDARY', 'MELEE'];
 const MINIGUN_SPIN = 20;
 const MINIGUN_ACCEL = 0.1 * 60;
 
-export const classShortName = (cls: number): string => {
+const classShortName = (cls: number): string => {
   const m = CLASS_DATA[cls]?.model ?? '';
   return /models\/player\/(\w+)\.mdl/.exec(m)?.[1] ?? 'scout';
 };

@@ -61,7 +61,7 @@ export function formatTimestamp(ts: number): string {
 
 // ─── Database Persistence (for logged-in users) ─────────────────────────────
 
-export interface DbSavePayload {
+interface DbSavePayload {
   saveData: object;
   progress?: {
     completedChapters: string[];

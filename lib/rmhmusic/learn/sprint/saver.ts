@@ -40,7 +40,7 @@ import {
 
 export type { SprintOverview };
 
-export interface SprintSaveInput {
+interface SprintSaveInput {
   summary: RunSummary;
   /** Every prompt's result, in the order asked (skipped chords included, marked `skipped`). */
   results: readonly PromptResult[];

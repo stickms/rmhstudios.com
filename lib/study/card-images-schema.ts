@@ -9,7 +9,7 @@ import { CARD_IMAGE_ALT_MAX, CARD_IMAGE_URL_MAX, cardImageProblem } from '@/lib/
  * A picture as a card is saved with it. The description may arrive empty or blank so the server can answer
  * `ALT_REQUIRED` itself (the form never sends one); its length and the address's shape are checked here.
  */
-export const cardImageInput = z.object({
+const cardImageInput = z.object({
   url: z.string().trim().min(1).max(CARD_IMAGE_URL_MAX),
   alt: z.string().max(CARD_IMAGE_ALT_MAX * 2),
 });

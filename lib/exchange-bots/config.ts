@@ -4,7 +4,7 @@
  * same bounds.
  */
 
-export const TIERS = ['sloppy', 'average', 'skilled'] as const;
+const TIERS = ['sloppy', 'average', 'skilled'] as const;
 export type Tier = (typeof TIERS)[number];
 
 export interface TraderSettings {
@@ -92,7 +92,7 @@ export function poolTraderCount(s: TraderSettings, poolSize: number): number {
 }
 
 /** A stable [0,1) number from a string and a salt (FNV-1a), so roster picks survive restarts. */
-export function stableUnit(id: string, salt: string): number {
+function stableUnit(id: string, salt: string): number {
   let h = 0x811c9dc5;
   for (const ch of `${salt}:${id}`) {
     h ^= ch.charCodeAt(0);

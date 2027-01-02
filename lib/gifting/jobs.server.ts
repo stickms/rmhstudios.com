@@ -7,12 +7,12 @@ import type { PgBoss } from 'pg-boss';
 import { notifyTodaysBirthdays } from '@/lib/gifting/birthday.server';
 import { sweepDueExchanges } from '@/lib/gifting/exchange.server';
 
-export const BIRTHDAY_QUEUE = 'gifting.birthdays';
-export const EXCHANGE_DRAW_QUEUE = 'gifting.exchange-draws';
+const BIRTHDAY_QUEUE = 'gifting.birthdays';
+const EXCHANGE_DRAW_QUEUE = 'gifting.exchange-draws';
 /** Daily at 00:05 UTC — "the day" is the UTC day everywhere in this feature. */
-export const BIRTHDAY_CRON = '5 0 * * *';
+const BIRTHDAY_CRON = '5 0 * * *';
 /** Every five minutes: a deadline is honoured to within one tick. */
-export const EXCHANGE_DRAW_CRON = '*/5 * * * *';
+const EXCHANGE_DRAW_CRON = '*/5 * * * *';
 
 export async function registerGiftingCrons(boss: PgBoss): Promise<void> {
   await boss.createQueue(BIRTHDAY_QUEUE);

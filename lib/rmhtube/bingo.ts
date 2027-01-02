@@ -16,7 +16,7 @@
  * the client's claim of a line is never trusted.
  */
 
-export const SIZE = 5;
+const SIZE = 5;
 const CELLS = SIZE * SIZE;
 const FREE = Math.floor(CELLS / 2);
 
@@ -66,7 +66,7 @@ export function makeCard(pool: readonly string[], roomSeed: string, userId: stri
 }
 
 /** Every line: 5 rows, 5 columns, 2 diagonals — as cell indexes. */
-export const LINES: readonly (readonly number[])[] = (() => {
+const LINES: readonly (readonly number[])[] = (() => {
   const out: number[][] = [];
   for (let r = 0; r < SIZE; r++)
     out.push(

@@ -33,7 +33,7 @@ const CASE_RE = /case\s*["'`]([a-z0-9_]+)["'`]\s*:/g;
 const inputsCache = new WeakMap<object, string[]>();
 
 /** The inputs a class's `acceptInput` chain handles (lower-case), [] when it has none. */
-export function classInputs(
+function classInputs(
   ctor: {
     prototype: object;
   } | null,

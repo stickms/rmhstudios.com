@@ -66,7 +66,7 @@ interface WinWords {
   top: string;
 }
 
-export function winWords(state: HudState, win: HudWinPanel, strings: ReadonlyMap<string, string>): WinWords {
+function winWords(state: HudState, win: HudWinPanel, strings: ReadonlyMap<string, string>): WinWords {
   const say = (token: string, fallback: string, ...args: (string | number)[]) => localize(strings, token, fallback, ...args);
   const complete = win.roundComplete !== false;
   const name = win.team ? teamName(strings, win.team) : '';

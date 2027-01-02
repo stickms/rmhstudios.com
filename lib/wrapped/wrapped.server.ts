@@ -172,7 +172,7 @@ async function collectPlay(userId: string, year: number): Promise<PlaySummary | 
   );
 }
 
-export async function generateYearlyWrapped(userId: string, year: number): Promise<YearlyWrapped> {
+async function generateYearlyWrapped(userId: string, year: number): Promise<YearlyWrapped> {
   const range = { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
 
   const [stats, topPost, play, rows] = await Promise.all([
@@ -201,7 +201,7 @@ export async function generateYearlyWrapped(userId: string, year: number): Promi
   };
 }
 
-export function templatedBlurb(
+function templatedBlurb(
   year: number,
   s: { posts: number; likesReceived: number; newFollowers: number; achievementsUnlocked: number },
 ): string {

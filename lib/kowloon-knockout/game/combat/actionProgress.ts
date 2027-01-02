@@ -3,9 +3,9 @@ import { PUNCH_COMMIT_FRAMES } from './punches';
 import { clamp01 } from '@/lib/core/math';
 
 /** Hit-reaction state duration in frames (matches updateFighter's `hit` case). */
-export const HIT_FRAMES = 12;
+const HIT_FRAMES = 12;
 /** KO topple window in frames (matches the StickFighter KO fall). */
-export const KO_FRAMES = 35;
+const KO_FRAMES = 35;
 
 export interface ActionProgressInput {
   state: string;

@@ -1,7 +1,7 @@
 import { MESSAGE_MAX_LENGTH } from '@/lib/messages/edit-policy';
 
 /** Fraction of the limit at which the composer starts showing a counter. */
-export const LENGTH_WARN_RATIO = 0.9;
+const LENGTH_WARN_RATIO = 0.9;
 
 export type LengthState = 'hidden' | 'warn' | 'full';
 

@@ -15,14 +15,14 @@ import { minutesInTz } from '@/lib/notify/categories';
 export const ACCESS_KEY = 'rmh-access';
 export const QUIET_HOURS_KEY = 'rmh-quiet-hours';
 export const SHAKE_OK_KEY = 'rmh-shake-ok';
-export const ACCESS_EVENT = 'rmh:access-prefs';
+const ACCESS_EVENT = 'rmh:access-prefs';
 
-export const TEXT_SPACING = ['off', 'relaxed', 'wide'] as const;
-export const CLOCKS = ['auto', '12', '24'] as const;
-export const WEEK_STARTS = ['auto', '0', '1', '6'] as const;
-export const NUMBER_FORMATS = ['auto', 'en-US', 'de-DE', 'fr-FR', 'en-IN'] as const;
-export const CAPTION_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
-export const CAPTION_BGS = ['none', 'dim', 'solid'] as const;
+const TEXT_SPACING = ['off', 'relaxed', 'wide'] as const;
+const CLOCKS = ['auto', '12', '24'] as const;
+const WEEK_STARTS = ['auto', '0', '1', '6'] as const;
+const NUMBER_FORMATS = ['auto', 'en-US', 'de-DE', 'fr-FR', 'en-IN'] as const;
+const CAPTION_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
+const CAPTION_BGS = ['none', 'dim', 'solid'] as const;
 
 export interface AccessPrefs {
   spacing: (typeof TEXT_SPACING)[number];
@@ -64,7 +64,7 @@ function pick<T extends string>(list: readonly T[], v: unknown, fallback: T): T 
   return typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : fallback;
 }
 
-export function parseAccessPrefs(raw: unknown): AccessPrefs {
+function parseAccessPrefs(raw: unknown): AccessPrefs {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const d = DEFAULT_ACCESS_PREFS;
   return {
@@ -86,7 +86,7 @@ export function parseAccessPrefs(raw: unknown): AccessPrefs {
  * same zone so the two agree on a device set to another one (settings audit, 2026-11-19). An older mirror without
  * a zone reads the device clock, as it did.
  */
-export function readQuietHours(): { start: number; end: number; tz: string | null } | null {
+function readQuietHours(): { start: number; end: number; tz: string | null } | null {
   const raw = readString(QUIET_HOURS_KEY);
   if (!raw) return null;
   const [sRaw, eRaw, tz] = raw.split(',');
@@ -103,7 +103,7 @@ export function mirrorQuietHours(start: number | null, end: number | null, tz?: 
 }
 
 /** True when the clock, in the window's own time zone, is inside the mirrored quiet window. */
-export function inLocalQuietHours(now = new Date()): boolean {
+function inLocalQuietHours(now = new Date()): boolean {
   const q = readQuietHours();
   if (!q) return false;
   const m = q.tz ? minutesInTz(now, q.tz) : now.getHours() * 60 + now.getMinutes();

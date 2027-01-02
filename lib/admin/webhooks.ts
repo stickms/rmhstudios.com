@@ -15,7 +15,7 @@ export const WEBHOOK_DELIVERIES_SHOWN = 50;
 /** The window of the delivery figures. */
 export const FIGURES_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** A delivery's error text, in characters, after redaction. */
-export const ERROR_TEXT_MAX = 200;
+const ERROR_TEXT_MAX = 200;
 /** An admin disable's reason, in characters. */
 export const DISABLE_REASON_MIN = 3;
 export const DISABLE_REASON_MAX = 300;
@@ -26,7 +26,7 @@ export const WEBHOOK_FILTERS = ['failing', 'auto_disabled', 'admin_disabled', 'a
 export type WebhookFilter = (typeof WEBHOOK_FILTERS)[number];
 
 /** `admin_disabled`: an admin turned it off. `auto_disabled`: off after too many failures. `disabled`: the owner did. */
-export const WEBHOOK_STATUSES = ['active', 'failing', 'disabled', 'auto_disabled', 'admin_disabled'] as const;
+const WEBHOOK_STATUSES = ['active', 'failing', 'disabled', 'auto_disabled', 'admin_disabled'] as const;
 export type WebhookStatus = (typeof WEBHOOK_STATUSES)[number];
 
 /** What decides an endpoint's status. */
@@ -171,7 +171,7 @@ export function redactWebhookUrl(url: string): string | null {
 }
 
 /** A path segment that reads as a credential rather than a word: long and mixed, or long and opaque. */
-export function looksLikeToken(segment: string): boolean {
+function looksLikeToken(segment: string): boolean {
   const s = decodeURIComponent_(segment);
   if (/^[A-Za-z0-9_.~+=-]{32,}$/.test(s)) return true;
   return /^[A-Za-z0-9_.~+=-]{16,}$/.test(s) && /\d/.test(s) && /[A-Za-z]/.test(s);

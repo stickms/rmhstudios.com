@@ -303,15 +303,6 @@ export const HEAT_TOKENS: Record<HeatLevel, string | null> = {
 /** Legend order, best to worst. */
 export const HEAT_LEVELS: readonly HeatLevel[] = ['strong', 'ok', 'slow', 'weak', 'untested'] as const;
 
-/** English labels for the levels; callers translate. */
-export const HEAT_LABELS: Record<HeatLevel, string> = {
-  untested: 'Not enough data',
-  strong: 'Fast',
-  ok: 'Steady',
-  slow: 'Slow',
-  weak: 'Weak',
-};
-
 /* -------------------------------------------------------------------------- */
 /* Worst keys                                                                 */
 /* -------------------------------------------------------------------------- */

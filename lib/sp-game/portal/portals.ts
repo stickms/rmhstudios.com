@@ -133,9 +133,9 @@ interface Passage {
 }
 
 /** Portal shots refire (the gun's cycle). */
-export const PORTALGUN_REFIRE = 0.5;
+const PORTALGUN_REFIRE = 0.5;
 /** How far the gun's shot reaches. */
-export const PORTAL_SHOT_RANGE = 8192;
+const PORTAL_SHOT_RANGE = 8192;
 /** Depth of the hole's frame behind the wall. */
 const FRAME_DEPTH = 128;
 const FRAME_THICKNESS = 64;
@@ -147,8 +147,8 @@ const MAX_FIT_SLIDE = 64;
  */
 export const MIN_FLOOR_EXIT_SPEED_PLAYER = 300;
 /** …for objects, and for objects passing floor to floor. */
-export const MIN_FLOOR_EXIT_SPEED = 50;
-export const MIN_FLOOR_TO_FLOOR_EXIT_SPEED = 225;
+const MIN_FLOOR_EXIT_SPEED = 50;
+const MIN_FLOOR_TO_FLOOR_EXIT_SPEED = 225;
 /** A portal faces up (a floor portal) past this forward.z. */
 const FLOOR_PORTAL_Z = 0.7071;
 

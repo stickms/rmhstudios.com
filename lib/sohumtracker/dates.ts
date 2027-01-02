@@ -33,7 +33,7 @@ export function isValidDateKey(dateKey: string): boolean {
 }
 
 /** Render a UTC instant as a `YYYY-MM-DD` key. */
-export function utcToDateKey(instant: Date): string {
+function utcToDateKey(instant: Date): string {
   return instant.toISOString().slice(0, 10);
 }
 
@@ -85,11 +85,6 @@ export function isoWeekKey(dateKey: string): string {
   return `${String(isoYear).padStart(4, '0')}-W${String(week).padStart(2, '0')}`;
 }
 
-/** The Monday a day's ISO week starts on. */
-export function isoWeekStartKey(dateKey: string): string {
-  return shiftDateKey(dateKey, -mondayIndex(dateKey));
-}
-
 /**
  * The Monday an ISO week key starts on, or null for a malformed key.
  *
@@ -98,7 +93,7 @@ export function isoWeekStartKey(dateKey: string): string {
  * year, and the only cheap way to know that is to build the Monday it would
  * imply and ask which week that Monday is actually in.
  */
-export function isoWeekStart(weekKey: string): string | null {
+function isoWeekStart(weekKey: string): string | null {
   const match = /^(\d{4})-W(\d{2})$/.exec(weekKey);
   if (!match) return null;
   const [, year, week] = match;
@@ -108,11 +103,6 @@ export function isoWeekStart(weekKey: string): string | null {
   const jan4Monday = new Date(jan4.getTime() - ((jan4.getUTCDay() + 6) % 7) * MS_PER_DAY);
   const monday = utcToDateKey(new Date(jan4Monday.getTime() + (weekNumber - 1) * 7 * MS_PER_DAY));
   return isoWeekKey(monday) === weekKey ? monday : null;
-}
-
-/** True for a well-formed key naming a week that exists. */
-export function isValidWeekKey(weekKey: string): boolean {
-  return isoWeekStart(weekKey) !== null;
 }
 
 /** Monday and Sunday of an ISO week, as day keys. Null for a bad key. */

@@ -8,7 +8,7 @@ import { MAX_SEED, TF_CLASSES } from './catalog-types';
 import { LOADOUT_LIMITS } from './api-types';
 import { MATCH_CONTEXT_LIMITS } from './ai-core';
 
-export const visibilitySchema = z.enum(['PRIVATE', 'UNLISTED', 'PUBLIC']);
+const visibilitySchema = z.enum(['PRIVATE', 'UNLISTED', 'PUBLIC']);
 export const classSchema = z.enum(TF_CLASSES);
 
 const SLOT_KEY = /^(primary|secondary|melee|building|pda|pda2|action|cosmetic(?:[1-9]|1\d|2[0-4])|taunt[1-8])$/;
@@ -17,7 +17,7 @@ const defindex = z.number().int().min(0).max(1_000_000);
 
 const fraction = z.number().min(-2).max(2);
 
-export const entrySchema = z.object({
+const entrySchema = z.object({
   item: defindex,
   paint: defindex.optional(),
   effect: defindex.optional(),

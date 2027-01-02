@@ -55,7 +55,7 @@ export interface OgImage {
   height: number;
 }
 
-export interface ImageBox {
+interface ImageBox {
   width: number;
   height: number;
 }

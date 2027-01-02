@@ -29,7 +29,7 @@ export const calcNotebookSchema = z.object({
 });
 
 /** F15 — a custom marathon list. */
-export const marathonItemSchema = z.object({
+const marathonItemSchema = z.object({
   title: z.string().trim().min(1).max(100),
   minutes: z.number().int().min(1).max(2000),
 });

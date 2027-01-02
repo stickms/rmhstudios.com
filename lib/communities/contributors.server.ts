@@ -16,11 +16,11 @@ import { OVERFETCH_CAP } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 
-export const STAR_POST_POINTS = 3;
-export const CHALLENGE_WIN_POINTS = 10;
-export const CONTRIBUTORS_SHOWN = 10;
+const STAR_POST_POINTS = 3;
+const CHALLENGE_WIN_POINTS = 10;
+const CONTRIBUTORS_SHOWN = 10;
 
-export function contributorScore(starPosts: number, challengeWins: number): number {
+function contributorScore(starPosts: number, challengeWins: number): number {
   return starPosts * STAR_POST_POINTS + challengeWins * CHALLENGE_WIN_POINTS;
 }
 
@@ -86,7 +86,7 @@ async function getRankedContributors(communityId: string): Promise<Array<Contrib
  * Rebuild one community's scores. Two grouped reads (bounded by the number of
  * qualifying posts / challenges) and one replace, in a transaction.
  */
-export async function rebuildCommunityScores(communityId: string): Promise<number> {
+async function rebuildCommunityScores(communityId: string): Promise<number> {
   const community = await db.community.findUnique({
     where: { id: communityId },
     select: { starThreshold: true },

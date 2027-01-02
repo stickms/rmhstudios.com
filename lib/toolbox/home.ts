@@ -72,7 +72,7 @@ export interface RentBuyInput {
   horizonYears: number;
 }
 
-export interface RentBuyYear {
+interface RentBuyYear {
   year: number;
   /** What owning leaves you with after selling: value less loan and selling costs. */
   buyNetWorth: number;

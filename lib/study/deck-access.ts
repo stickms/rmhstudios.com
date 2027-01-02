@@ -16,7 +16,7 @@ export const MAX_DECK_EDITORS = 10;
 /** Invitations one owner may have waiting, across all their decks. */
 export const MAX_PENDING_DECK_INVITES = 50;
 /** Days an invitation stays open. */
-export const DECK_INVITE_DAYS = 14;
+const DECK_INVITE_DAYS = 14;
 /** How long an invitation stays open, in milliseconds. */
 export const DECK_INVITE_MS = DECK_INVITE_DAYS * 86_400_000;
 

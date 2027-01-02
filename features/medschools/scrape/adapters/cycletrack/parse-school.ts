@@ -24,7 +24,7 @@ export interface ParsedSchoolPage {
   counts: NormalizedCount[];
 }
 
-export const EVENT_COLUMNS: Record<string, MedEventType> = {
+const EVENT_COLUMNS: Record<string, MedEventType> = {
   secondary: 'SECONDARY',
   interview: 'INTERVIEW',
   rejection: 'REJECTION',

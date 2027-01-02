@@ -178,7 +178,7 @@ const num = (s: string | undefined, d = 0): number => {
 };
 
 /** Parses the map's light_environment (null when it has none). */
-export function parseLightEnvironment(entities: BspEntity[]): SunLight | null {
+function parseLightEnvironment(entities: BspEntity[]): SunLight | null {
   const e = entities.find((x) => x.classname === 'light_environment');
   if (!e) return null;
   const color = parseLightString(e.get('_light')) ?? [0, 0, 0];

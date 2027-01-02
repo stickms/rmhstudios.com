@@ -81,7 +81,7 @@ export async function lockedGroup(tx: DbHandle, chatId: string) {
 }
 
 /** Null when `actorId` owns the group; otherwise the refusal: a stranger to the group is told it does not exist. */
-export async function refuseUnlessOwner(
+async function refuseUnlessOwner(
   tx: DbHandle,
   group: {
     id: string;

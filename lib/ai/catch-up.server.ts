@@ -41,9 +41,9 @@ import { loadThreadPage } from '@/lib/messages/mutations.server';
 import { groupMessageSelect, serializeGroupMessages } from '@/lib/group-chat/serialize.server';
 import { getSpace } from '@/lib/spaces.server';
 
-export type CatchUpKind = 'thread' | 'group-chat' | 'space';
+type CatchUpKind = 'thread' | 'group-chat' | 'space';
 
-export type CatchUpReason =
+type CatchUpReason =
   /** Fewer than `MIN_ITEMS` messages — reading them is cheaper than a summary. */
   | 'too-short'
   /** Not a participant, or no such conversation. Deliberately the same answer. */

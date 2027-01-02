@@ -291,7 +291,7 @@ export function stepEnemiesAndBoss(
 }
 
 /** Steps 7, 7b: collisions + enemy death processing; returns damage dealt. */
-export function stepCollisions(
+function stepCollisions(
   world: GameWorld,
   rt: SimRuntime,
   stats: PlayerStats,

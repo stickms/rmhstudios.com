@@ -68,7 +68,7 @@ async function holds(client: DbHandle, userId: string, items: readonly OfferItem
   );
 }
 
-export async function areFriends(a: string, b: string): Promise<boolean> {
+async function areFriends(a: string, b: string): Promise<boolean> {
   const f = await db.follow.findFirst({
     where: {
       OR: [

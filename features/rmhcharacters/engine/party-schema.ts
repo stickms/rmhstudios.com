@@ -20,7 +20,7 @@ export const createPartyBody = z.object({ name: partyName, system });
 export const renamePartyBody = z.object({ name: partyName });
 
 /** The invite code is 16 URL-safe characters; anything else cannot be a code and is refused before a lookup. */
-export const inviteCode = z.string().regex(/^[\w-]{8,16}$/);
+const inviteCode = z.string().regex(/^[\w-]{8,16}$/);
 export const joinPartyBody = z.object({ code: inviteCode, characterId: idParam, sheetShared: z.boolean() });
 export const joinPreviewQuery = z.object({ code: inviteCode });
 export const swapCharacterBody = z.object({ characterId: idParam });

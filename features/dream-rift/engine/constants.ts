@@ -17,37 +17,24 @@ export const CANVAS_H = PLAYFIELD_H;
 
 // ── Loop ──
 export const FPS = 60;
-export const DT = 1000 / FPS;
 export const MAX_CATCHUP_FRAMES = 5; // never simulate more than this per rAF
 
-// ── Player ──
-export const PLAYER_START_X = PLAYFIELD_W / 2;
-export const PLAYER_START_Y = PLAYFIELD_H - 56;
 export const PLAYER_MARGIN = 8;
-export const PLAYER_BASE_SPEED = 4.4;
-export const PLAYER_FOCUS_SPEED = 1.9;
 export const LIVES_START = 3;
 export const BOMBS_START = 2;
-export const LIVES_MAX = 8;
-export const BOMBS_MAX = 8;
 export const POWER_MAX = 128;
-export const POWER_START = 0;
 export const INVULN_RESPAWN = 180; // frames of i-frames after respawn
-export const INVULN_BOMB = 0; // set per bomb below
+// set per bomb below
 export const DEATHBOMB_FRAMES = 8; // window to bomb after being hit
 export const RESPAWN_FRAMES = 30;
 export const BOMB_DURATION = 150; // frames a bomb stays active (invuln + clear)
-export const BOMB_CLEAR_RADIUS = 999; // bombs clear the whole screen
-export const SHOT_COOLDOWN = 5;
+// bombs clear the whole screen
 export const GRAZE_SCORE = 300;
 export const POINT_ITEM_BASE = 12000;
-export const POWER_ITEM_VALUE = 1; // power units per small item
+// power units per small item
 export const POC_LINE_Y = 120; // auto-collect items above this y
 export const ITEM_ATTRACT_RADIUS = 64;
 export const ITEM_COLLECT_RADIUS = 14;
-
-// Extends (1-up) at score thresholds
-export const EXTEND_THRESHOLDS = [5_000_000, 15_000_000, 35_000_000, 70_000_000];
 
 // ── Bomb i-frames ──
 export const BOMB_INVULN = 120;
@@ -163,6 +150,4 @@ export const CHAR_STATS: Record<PlayerId, CharStat> = {
   },
 };
 
-// ── Misc ──
-export const MAX_PLAYERS = 4;
 export const PLAYER_SLOT_OFFSETS = [-48, -16, 16, 48]; // x spawn spread for co-op

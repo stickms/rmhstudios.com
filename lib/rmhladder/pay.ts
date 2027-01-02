@@ -19,7 +19,7 @@
  * A wrong salary on a job card is worse than none.
  */
 
-export type PayPeriod = 'hour' | 'week' | 'month' | 'year';
+type PayPeriod = 'hour' | 'week' | 'month' | 'year';
 
 export interface Pay {
   currency: string;

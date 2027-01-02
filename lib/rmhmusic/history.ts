@@ -16,9 +16,6 @@ export function isPracticeKind(v: unknown): v is PracticeKind {
 /** The list's filter tabs: every kind, or one. */
 export type PracticeFilter = 'all' | PracticeKind;
 
-/** A song entry's mode, or a sprint entry's: `daily` is the daily challenge, `free` a free-play run. */
-export const SPRINT_ENTRY_MODES = ['daily', 'free'] as const;
-
 /** The longest activity one entry may claim (two hours); longer is clamped, never rejected. */
 export const MAX_DURATION_MS = 2 * 3_600_000;
 /** Entries in one page of the recent-activity list. */

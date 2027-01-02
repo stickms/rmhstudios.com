@@ -7,6 +7,3 @@ export type Bezier = [number, number, number, number];
 
 /** Reveals and settles: a quick start and a long, soft landing. */
 export const CARS_EASE: Bezier = [0.25, 0.74, 0.22, 0.99];
-
-/** Door leaves and wipes: a hard start and a soft landing. */
-export const CARS_DOOR: Bezier = [0.7, 0, 0.4, 1];

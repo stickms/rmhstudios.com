@@ -11,7 +11,7 @@
 export const API_BASE_URL = 'https://rmhstudios.com';
 export const API_VERSION = 'v1';
 
-export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 export interface ApiParam {
   name: string;
@@ -21,7 +21,7 @@ export interface ApiParam {
   description: string;
 }
 
-export interface ApiBodyField {
+interface ApiBodyField {
   name: string;
   type: string;
   required?: boolean;

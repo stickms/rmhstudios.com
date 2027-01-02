@@ -79,7 +79,7 @@ function push(out: [number, number][], text: string, a: number, b: number) {
 }
 
 /** The paragraph as display text, with each display character's raw offset (-1 for an inserted space). */
-export function displayOf(para: Para, pageText: string): { text: string; at: number[] } {
+function displayOf(para: Para, pageText: string): { text: string; at: number[] } {
   let text = '';
   const at: number[] = [];
   para.lines.forEach((line, li) => {

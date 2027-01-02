@@ -10,8 +10,8 @@ import type { AdmitSchoolCrest } from './adapters/admit';
 import type { RegistrySchool } from './registry';
 
 export const CREST_SIZE = 96;
-export const CREST_WEBP_QUALITY = 80;
-export const CREST_MAX_BYTES = 2 * 1024 * 1024;
+const CREST_WEBP_QUALITY = 80;
+const CREST_MAX_BYTES = 2 * 1024 * 1024;
 
 export interface CrestPlan {
   /** Registry slug -> the Admit crest to download. */

@@ -12,11 +12,11 @@ import type { GameReport } from './schema';
 import { scrubGameReport } from './scrub.server';
 import { compareVersions } from './versions';
 
-export const MAX_REPORT_GROUPS = 1_000;
-export const MAX_GROUP_VERSIONS = 20;
-export const REPORT_RETENTION_DAYS = 90;
+const MAX_REPORT_GROUPS = 1_000;
+const MAX_GROUP_VERSIONS = 20;
+const REPORT_RETENTION_DAYS = 90;
 /** Groups the admin page is given, newest first. Each may carry a sample of up to 32 KB. */
-export const LISTED_GROUPS = 50;
+const LISTED_GROUPS = 50;
 
 const DAY = 24 * 60 * 60_000;
 

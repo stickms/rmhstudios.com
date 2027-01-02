@@ -19,7 +19,7 @@ import { chartHashOf } from './hash.server';
 import { newNoteId, uuidv7 } from './uuid';
 
 /** The display name a seeded chart gets: "Easy", "Normal", … (§1.1 `name`). */
-export function defaultChartName(difficulty: Difficulty): string {
+function defaultChartName(difficulty: Difficulty): string {
   return difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
 }
 
@@ -74,7 +74,7 @@ export function toChartDto(row: ChartRow, options: { includeNotes?: boolean } = 
  * it returns is stripped down to the wire fields — a stored chart must not carry
  * the engine's `hit`/`hitTime` runtime state, which older analyses sometimes did.
  */
-export function seedNotesFor(analysis: BeatMap | null, difficulty: Difficulty): Slice[] {
+function seedNotesFor(analysis: BeatMap | null, difficulty: Difficulty): Slice[] {
   if (!analysis) return [];
   let slices: Slice[];
   try {

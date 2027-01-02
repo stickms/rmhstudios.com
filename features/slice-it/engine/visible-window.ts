@@ -36,7 +36,7 @@ export interface ViewGeometry {
 }
 
 /** First index whose `time` is >= `t`. Standard lower bound over a sorted array. */
-export function lowerBoundByTime(slices: readonly TimedSlice[], t: number): number {
+function lowerBoundByTime(slices: readonly TimedSlice[], t: number): number {
   let lo = 0;
   let hi = slices.length;
   while (lo < hi) {
@@ -53,7 +53,7 @@ export function lowerBoundByTime(slices: readonly TimedSlice[], t: number): numb
  * Derived from the renderer's own cull: a future note is dropped once its
  * scroll position leaves the canvas by more than the 100px margin.
  */
-export function maxAheadSeconds(geom: ViewGeometry): number {
+function maxAheadSeconds(geom: ViewGeometry): number {
   const travel = geom.vertical ? geom.cursorPosition + 100 : geom.axisLength + 100 - geom.cursorPosition;
   return Math.max(0, travel) / geom.pixelsPerSecond;
 }
@@ -66,7 +66,7 @@ export function maxAheadSeconds(geom: ViewGeometry): number {
  * being held. The extra second is slack, because being generous here is free
  * and being tight is a note that disappears mid-hold.
  */
-export function maxBehindSeconds(geom: ViewGeometry): number {
+function maxBehindSeconds(geom: ViewGeometry): number {
   return geom.longestHold + geom.axisLength / geom.pixelsPerSecond + 1;
 }
 

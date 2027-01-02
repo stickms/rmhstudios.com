@@ -95,7 +95,7 @@ export function meterAt(time: number, points: readonly TimingPoint[]): number {
  * The subdivisions the quantisation colouring (§4.3) recognises, coarsest first.
  * Order matters: a note on the beat is a 1/4, not a 1/8 that happens to line up.
  */
-export const QUANT_DIVISIONS = [1, 2, 3, 4, 6, 8] as const;
+const QUANT_DIVISIONS = [1, 2, 3, 4, 6, 8] as const;
 export type QuantDivision = (typeof QUANT_DIVISIONS)[number] | 16;
 
 /**

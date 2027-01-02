@@ -29,7 +29,7 @@ import { getDefaultSettings } from './game-settings';
 // ─── Game Settings State ────────────────────────────────────────────
 
 /** Game settings state for the pre-launch modal and GAME_SETTINGS phase. */
-export interface GameSettingsState {
+interface GameSettingsState {
   minigameId: string;
   displayName: string;
   schema: GameSettingsSchema;
@@ -40,7 +40,7 @@ export interface GameSettingsState {
 
 // ─── User Settings ───────────────────────────────────────────────
 
-export interface RMHboxUserSettings {
+interface RMHboxUserSettings {
   masterVolume: number;  // 0–1, default 0.7
   sfxVolume: number;     // 0–1, default 0.8
   musicVolume: number;   // 0–1, default 0.5
@@ -276,7 +276,7 @@ export const useRMHboxStore = create<RMHboxStore>()(
  * Applies a lobby-level action to the current ClientLobbyState.
  * Returns a new state object with the action applied.
  */
-export function applyLobbyAction(
+function applyLobbyAction(
   lobby: ClientLobbyState,
   action: GameAction,
 ): ClientLobbyState {
@@ -586,7 +586,7 @@ export function applyLobbyAction(
  * Applies a game-level action to the current game state.
  * Stores raw payloads for minigame components to consume.
  */
-export function applyGameAction(
+function applyGameAction(
   gameState: Record<string, unknown>,
   action: GameAction,
 ): Record<string, unknown> {

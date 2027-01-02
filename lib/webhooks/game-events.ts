@@ -13,7 +13,7 @@ export const PERSONAL_BEST_EVENT = 'personal_best.created';
 export const ACHIEVEMENT_EVENT = 'achievement.unlocked';
 
 /** Event names the console can send a sample of, besides `ping`. */
-export const GAME_EVENT_NAMES = [PERSONAL_BEST_EVENT, ACHIEVEMENT_EVENT] as const;
+const GAME_EVENT_NAMES = [PERSONAL_BEST_EVENT, ACHIEVEMENT_EVENT] as const;
 export type GameEventName = (typeof GAME_EVENT_NAMES)[number];
 
 const iso = z.string().datetime();

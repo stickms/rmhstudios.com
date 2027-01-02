@@ -8,7 +8,7 @@ export const SS_DEFAULT_ROUNDS = 8;
 export const SS_DEFAULT_RECALL_SECONDS = 20;
 export const SS_DEFAULT_STEP_MS = 600;
 /** The slower show: the same pads, a step every 900 ms. */
-export const SS_SLOW_STEP_MS = 900;
+const SS_SLOW_STEP_MS = 900;
 /** The pause before the first step of a round, so every screen is ready. */
 export const SS_SHOW_LEAD_MS = 1500;
 /** How long a round's result stays on screen. */

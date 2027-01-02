@@ -273,7 +273,7 @@ async function drawMembers(
   return kind === 'MIXTAPE' ? all.filter((m) => asTracks(m.tracks).length > 0) : all;
 }
 
-export async function runDraw(id: string): Promise<{ ok: true } | Fail> {
+async function runDraw(id: string): Promise<{ ok: true } | Fail> {
   const ex = await db.giftExchange.findUnique({
     where: { id },
     select: { id: true, kind: true, status: true, title: true, organizerId: true },

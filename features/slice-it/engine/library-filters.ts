@@ -101,7 +101,6 @@ export const LibrarySongsQueryZ = z
     message: 'durationMin must be <= durationMax',
     path: ['durationMin'],
   });
-export type LibrarySongsQuery = z.infer<typeof LibrarySongsQueryZ>;
 
 /** Just the constraint fields, for building the client's `?random=1` request. */
 export interface RandomConstraints {

@@ -51,7 +51,7 @@ export interface CaptionEvent {
 }
 
 /** cc_linger_time. */
-export const CAPTION_LINGER = 1;
+const CAPTION_LINGER = 1;
 
 const CMD = /<(\w+)(?::([^>]*))?>/g;
 
@@ -148,7 +148,7 @@ export function parseCaptionsTxt(bytes: Uint8Array): Map<string, string> {
 }
 
 /** VCCD header magic ('VCCD' little-endian). */
-export const VCCD_ID = 0x44434356;
+const VCCD_ID = 0x44434356;
 
 /** A compiled caption file (`closecaption_<lang>.dat`), looked up by token. */
 export class CompiledCaptions {

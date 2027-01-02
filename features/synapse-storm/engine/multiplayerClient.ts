@@ -8,7 +8,7 @@ import { createRealtimeClient, type RealtimeClient } from '@/lib/shared/realtime
 import type { RealtimeStatus } from '@/lib/shared/realtime/types';
 import { authClient } from '@/lib/auth-client';
 
-export interface SSPlayer {
+interface SSPlayer {
     id: string;
     userId: string;
     displayName: string;
@@ -107,12 +107,7 @@ export function setStoredDisplayName(name: string): void {
     if (typeof window !== 'undefined') writeStore(STORAGE_KEY_DISPLAY_NAME, name);
 }
 
-export function getStoredLobbyCode(): string | null {
-    if (typeof window === 'undefined') return null;
-    return readStore(STORAGE_KEY_LOBBY_CODE);
-}
-
-export function setStoredLobbyCode(code: string | null): void {
+function setStoredLobbyCode(code: string | null): void {
     if (typeof window === 'undefined') return;
     writeStore(STORAGE_KEY_LOBBY_CODE, code || null);
 }

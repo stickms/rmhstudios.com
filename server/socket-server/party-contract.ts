@@ -101,7 +101,7 @@ const TICKET_SECRET =
   process.env.BETTER_AUTH_SECRET ||
   randomBytes(32).toString('hex');
 
-export const PARTY_TICKET_TTL_MS = 60_000;
+const PARTY_TICKET_TTL_MS = 60_000;
 
 function sign(payloadB64: string): string {
   return createHmac('sha256', TICKET_SECRET).update(payloadB64).digest('base64url');

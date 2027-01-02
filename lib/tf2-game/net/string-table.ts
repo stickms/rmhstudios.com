@@ -12,9 +12,9 @@
  */
 
 /** Interning cap; past it, strings go inline. */
-export const STRING_TABLE_MAX = 8192;
+const STRING_TABLE_MAX = 8192;
 /** Longest string the table accepts. */
-export const STRING_TABLE_MAX_LENGTH = 200;
+const STRING_TABLE_MAX_LENGTH = 200;
 
 /** Identifier-like strings (paths, script names, keys) are interned; anything else goes inline. */
 const INTERNABLE = /^[\w.\-/\\:#@$+()[\]]{1,200}$/;

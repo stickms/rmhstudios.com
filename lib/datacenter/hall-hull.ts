@@ -99,7 +99,7 @@ export function hallHull(spec: HallSpec): LoftGrid {
 /* ── Projection ───────────────────────────────────────────────────────────── */
 
 /** One drawn line of the cage, ready for an SVG `points` attribute. */
-export interface HallWire {
+interface HallWire {
   /** A ring around the hall (a bay), a line along it, or one of the four majors. */
   kind: 'bay' | 'run' | 'major';
   points: string;

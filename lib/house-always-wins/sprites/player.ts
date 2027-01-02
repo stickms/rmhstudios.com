@@ -174,24 +174,3 @@ function drawBody(
     px(ctx, hx + 1, hy + 2, 5, 1, skinDark);
   }
 }
-
-// A small standalone draw for menus / ability-get flashes.
-export function drawPlayerPortrait(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  drawBody(
-    ctx,
-    x,
-    y,
-    1,
-    {
-      anim: 'idle',
-      facing: 1,
-      animTime: 0,
-      blinkTimer: 1,
-      invuln: false,
-    },
-    0,
-    0,
-    1,
-    0,
-  );
-}

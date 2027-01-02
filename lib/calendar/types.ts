@@ -10,7 +10,7 @@ export interface CalPerson {
   image: string | null;
 }
 
-export interface PollRespondentView {
+interface PollRespondentView {
   user: CalPerson;
   answers: string;
   required: boolean;

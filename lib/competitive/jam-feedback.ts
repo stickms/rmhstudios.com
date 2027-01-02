@@ -14,9 +14,6 @@ export const FEEDBACK_NOTIFY_WINDOW_MS = 3_600_000;
 /** How many pieces one list read returns. */
 export const FEEDBACK_LIST_CAP = 200;
 
-/** The entity type used by the report flow and the notification (`jam_feedback` is the notification's). */
-export const FEEDBACK_REPORT_TYPE = 'jam-feedback';
-
 /** Every read path that shows feedback text or its author; a source-scan test holds that each applies the team gate. */
 export const JAM_FEEDBACK_READ_PATHS = [
   'lib/competitive/jam-feedback.server.ts',
@@ -63,7 +60,7 @@ export const mayListFeedback = (v: FeedbackViewer): boolean => v === 'owner' || 
 export const mayMarkHelpful = (v: FeedbackViewer): boolean => v === 'owner' || v === 'teammate';
 
 /** Only an admin sees the author of an anonymous piece. */
-export const mayRevealAuthor = (v: FeedbackViewer): boolean => v === 'admin';
+const mayRevealAuthor = (v: FeedbackViewer): boolean => v === 'admin';
 
 /** Whether the team is due another notification: never told, or last told a full window ago. */
 export function notifyDue(lastNotifiedAt: Date | null, now: Date): boolean {

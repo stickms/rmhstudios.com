@@ -31,6 +31,6 @@ export async function getBaseline(cycle: Cycle, now = Date.now()): Promise<Recor
 }
 
 /** Test seam. */
-export function __resetBaseline() {
+function __resetBaseline() {
   memo.clear();
 }

@@ -6,7 +6,7 @@
  * must not share a leaderboard with the curated list.
  */
 
-export const SOLO_SOURCES = ['standard', 'code', 'lore'] as const;
+const SOLO_SOURCES = ['standard', 'code', 'lore'] as const;
 export type SoloSource = (typeof SOLO_SOURCES)[number];
 
 export function parseSoloSource(v: unknown): SoloSource {

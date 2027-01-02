@@ -25,7 +25,7 @@ export interface WavePlan {
   introduces: EnemyType[];
 }
 
-export function isBossWave(wave: number): boolean {
+function isBossWave(wave: number): boolean {
   return wave % BOSS_EVERY === 0;
 }
 
@@ -34,12 +34,12 @@ export function bossFor(wave: number): EnemyType | null {
   return BOSS_CYCLE[(wave / BOSS_EVERY - 1) % BOSS_CYCLE.length]!;
 }
 
-export function waveBudget(wave: number): number {
+function waveBudget(wave: number): number {
   return Math.round(WAVES.BUDGET_BASE + WAVES.BUDGET_PER_WAVE * wave);
 }
 
 /** The regular specimens available by `wave`. */
-export function poolFor(wave: number): EnemyType[] {
+function poolFor(wave: number): EnemyType[] {
   return (Object.keys(ENEMIES) as EnemyType[]).filter((t) => {
     const def = ENEMIES[t];
     const at = INTRODUCED_AT[t];

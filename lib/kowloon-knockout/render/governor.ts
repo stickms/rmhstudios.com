@@ -43,5 +43,5 @@ export function shouldDownscale(monitor: FrametimeMonitor, budgetMs: number): bo
   return monitor.count() >= SLOW_MIN_SAMPLES && monitor.averageMs() >= SLOW_AVG_MS;
 }
 
-export const SLOW_MIN_SAMPLES = 6;
-export const SLOW_AVG_MS = 95;
+const SLOW_MIN_SAMPLES = 6;
+const SLOW_AVG_MS = 95;

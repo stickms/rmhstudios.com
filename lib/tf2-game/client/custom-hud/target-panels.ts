@@ -41,7 +41,7 @@ const OBJECT_TOKEN: Readonly<Record<HudBuildingKind, readonly [string, string]>>
 };
 
 /** The first line: the name, "Healing: " before a patient's, or what a building is and whose. */
-export function targetName(target: HudTarget, strings: ReadonlyMap<string, string>): string {
+function targetName(target: HudTarget, strings: ReadonlyMap<string, string>): string {
   const o = target.object;
   if (o) {
     const [token, words] = OBJECT_TOKEN[o.kind];
@@ -65,7 +65,7 @@ export function targetName(target: HudTarget, strings: ReadonlyMap<string, strin
 }
 
 /** The data line (`GetTargetIDDataString`): a Medic's charge, a friendly Spy's disguise, a building's upgrade. */
-export function targetData(target: HudTarget, strings: ReadonlyMap<string, string>): string {
+function targetData(target: HudTarget, strings: ReadonlyMap<string, string>): string {
   const o = target.object;
   if (o) {
     // A sentry's model shows its level, so its line does not.

@@ -12,8 +12,8 @@ import { cropRipe, tileDistance } from './helpers';
 import type { Crop, PlayerState, World, Worker, WorkerTask } from './types';
 
 /** How far from their cottage a farmhand will go for work (tiles), and how often they look when idle (ticks). */
-export const WORK_RADIUS = 5;
-export const WORK_INTERVAL_TICKS = 100;
+const WORK_RADIUS = 5;
+const WORK_INTERVAL_TICKS = 100;
 /** Ticks a farmhand spends at the crop or plot before it is done. */
 export const WORK_TICKS = 20;
 /** How long a job that could not be reached is left alone. */

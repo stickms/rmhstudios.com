@@ -28,7 +28,7 @@ export interface Box {
   friction: number;
 }
 
-export interface BinVolume {
+interface BinVolume {
   index: number;
   colorId: string;
   centerX: number;

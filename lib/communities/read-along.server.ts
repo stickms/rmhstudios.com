@@ -94,7 +94,7 @@ const pauseOf = (v: string | null): PauseReason | null => (v && PAUSE_SET.has(v)
 
 /** Advisory-lock keys: one per community for the active cap, one per read-along for the reader cap. */
 export const communityLock = (communityId: string) => `read-alongs:${communityId}`;
-export const readersLock = (readAlongId: string) => `read-along-readers:${readAlongId}`;
+const readersLock = (readAlongId: string) => `read-along-readers:${readAlongId}`;
 
 const LIST_MAX = 20;
 
@@ -114,7 +114,7 @@ type SummaryRow = ReadAlong & {
   _count: { readers: number };
 };
 
-export function toSummary(row: SummaryRow, canSeeReason: boolean): ReadAlongSummaryDTO {
+function toSummary(row: SummaryRow, canSeeReason: boolean): ReadAlongSummaryDTO {
   const unposted = row.parts.filter((p) => !p.postedAt).sort((a, b) => a.opensAt.getTime() - b.opensAt.getTime());
   const status = statusOf(row.status);
   return {

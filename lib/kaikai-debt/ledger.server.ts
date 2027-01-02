@@ -39,7 +39,6 @@ import {
   LEDGER_PAGE_SIZE,
   RECEIPT_STRIDE_MS,
   SEED_DEBT_CENTS,
-  basisContribution,
   isDebtCategory,
   type DebtEntryDto,
   type DebtLedgerPage,
@@ -232,7 +231,7 @@ export async function getTotals(force = false): Promise<DebtTotals> {
 }
 
 /** Drop the cache. Called on write so the author sees their own line immediately. */
-export function invalidateTotals(): void {
+function invalidateTotals(): void {
   totalsCache = null;
 }
 
@@ -769,5 +768,3 @@ export async function addEntry(input: AddEntryInput): Promise<DebtEntryDto> {
   return entry;
 }
 
-/** Exported for the tests: the same discounting the SQL does, in TypeScript. */
-export const basisOf = basisContribution;

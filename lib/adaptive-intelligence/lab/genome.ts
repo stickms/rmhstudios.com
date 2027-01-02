@@ -15,15 +15,15 @@ import { clamp } from '@/lib/core/math';
 export const SENSORS = ['food-l', 'food-r', 'pred-l', 'pred-r', 'light-l', 'light-r'] as const;
 export const MOTORS = ['motor-l', 'motor-r'] as const;
 export const N_IN = SENSORS.length;
-export const N_OUT = MOTORS.length;
+const N_OUT = MOTORS.length;
 /** Ids below this are the fixed sensors (0 to 5) and motors (6, 7); hidden neurons take ids from here up. */
 export const FIRST_HIDDEN = N_IN + N_OUT;
-export const MAX_HIDDEN = 40;
-export const MAX_CONNS = 320;
-export const W_MAX = 3;
-export const BIAS_RANGE: readonly [number, number] = [-1, 2];
+const MAX_HIDDEN = 40;
+const MAX_CONNS = 320;
+const W_MAX = 3;
+const BIAS_RANGE: readonly [number, number] = [-1, 2];
 
-export interface NeuronGene {
+interface NeuronGene {
   id: number;
   kind: 'exc' | 'inh';
   /** The resting drive in threshold units: above 1 the neuron fires on its own. */
@@ -32,7 +32,7 @@ export interface NeuronGene {
   module: number;
 }
 
-export interface ConnGene {
+interface ConnGene {
   from: number;
   to: number;
   w: number;
@@ -90,7 +90,7 @@ function targets(g: Genome): number[] {
 }
 const pick = <T>(xs: readonly T[], rand: () => number): T => xs[Math.floor(rand() * xs.length)]!;
 
-export function addConnection(g: Genome, rand: () => number): boolean {
+function addConnection(g: Genome, rand: () => number): boolean {
   if (g.conns.length >= MAX_CONNS) return false;
   const from = sources(g);
   const to = targets(g);
@@ -105,7 +105,7 @@ export function addConnection(g: Genome, rand: () => number): boolean {
 }
 
 /** NEAT's split: a connection a to b becomes a to new to b, the new neuron joining a neighbour's module. */
-export function addNeuron(g: Genome, rand: () => number): boolean {
+function addNeuron(g: Genome, rand: () => number): boolean {
   if (g.hidden.length >= MAX_HIDDEN || !g.conns.length || g.conns.length + 1 > MAX_CONNS) return false;
   const i = Math.floor(rand() * g.conns.length);
   const c = g.conns[i]!;
@@ -117,7 +117,7 @@ export function addNeuron(g: Genome, rand: () => number): boolean {
   return true;
 }
 
-export function removeNeuron(g: Genome, rand: () => number): boolean {
+function removeNeuron(g: Genome, rand: () => number): boolean {
   if (!g.hidden.length) return false;
   const h = pick(g.hidden, rand);
   g.hidden = g.hidden.filter((x) => x !== h);
@@ -125,7 +125,7 @@ export function removeNeuron(g: Genome, rand: () => number): boolean {
   return true;
 }
 
-export function removeConnection(g: Genome, rand: () => number): boolean {
+function removeConnection(g: Genome, rand: () => number): boolean {
   if (!g.conns.length) return false;
   g.conns.splice(Math.floor(rand() * g.conns.length), 1);
   return true;

@@ -25,5 +25,3 @@ export const vegaScoreBody = z
       .strict(),
   })
   .strict();
-
-export type VegaScoreBody = z.infer<typeof vegaScoreBody>;

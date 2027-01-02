@@ -9,10 +9,10 @@
 import type { MediaType, VideoState, RoomSettings } from '../../lib/rmhtube/types';
 import type { SubtitleLabel } from '../../lib/rmhtube/subtitles';
 
-export type { MediaType, VideoState, RoomSettings };
+export type { RoomSettings };
 
-export type MemberRole = 'host' | 'member';
-export type UserPresenceStatus = 'watching' | 'afk' | 'brb';
+type MemberRole = 'host' | 'member';
+type UserPresenceStatus = 'watching' | 'afk' | 'brb';
 
 export interface RmhTubeMember {
   userId: string;

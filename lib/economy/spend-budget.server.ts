@@ -98,13 +98,3 @@ export async function applySpendBudgetChangeOn(
   });
   return next;
 }
-
-/** The standalone write, for callers that change nothing else. */
-export async function updateSpendBudget(
-  userId: string,
-  change: SpendBudgetChange,
-  now: Date = new Date(),
-): Promise<SpendBudgetView> {
-  const next = await db.$transaction((tx) => applySpendBudgetChangeOn(tx, userId, change, now));
-  return toView(next, await spentThisMonthOn(db, userId, now), now);
-}

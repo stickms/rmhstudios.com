@@ -13,11 +13,11 @@ import type { RarityRow } from '@/lib/achievements/rarity';
 export const MAX_TRACKED = 5;
 
 /** The progress milestones announced for a tracked achievement, in percent. */
-export const MILESTONES = [50, 90] as const;
+const MILESTONES = [50, 90] as const;
 export type Milestone = (typeof MILESTONES)[number];
 
 /** How many achievements "Closest to unlocking" lists. */
-export const CLOSEST_LIMIT = 8;
+const CLOSEST_LIMIT = 8;
 
 /** Progress as a whole-number-free percentage, 0 to 100. A one-shot or empty target is 0. */
 export function percent(progress: number, target: number): number {

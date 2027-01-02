@@ -8,7 +8,7 @@
  * 0.50 or 1.00) is offered for paying in cash, with the surplus shown as extra tip.
  */
 
-export interface Person {
+interface Person {
   name: string;
   /** Relative share: 2 pays twice what 1 pays. */
   weight: number;
@@ -25,7 +25,7 @@ export interface BillInput {
   roundUpTo: 0 | 5 | 50 | 100;
 }
 
-export interface Share {
+interface Share {
   name: string;
   amount: number;
 }

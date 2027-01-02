@@ -53,7 +53,7 @@ export const PAD = {
 } as const;
 
 /** A trigger counts as pressed past this value. */
-export const TRIGGER_THRESHOLD = 0.35;
+const TRIGGER_THRESHOLD = 0.35;
 
 /**
  * A stick's response: a radial deadzone (the vector's length, so diagonals do

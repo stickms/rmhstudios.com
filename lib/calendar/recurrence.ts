@@ -13,7 +13,7 @@
  */
 import { wallTimeOf, wallToUtcMs } from './tz';
 
-export const RECURRENCE_RULES = ['D', 'W', 'M'] as const;
+const RECURRENCE_RULES = ['D', 'W', 'M'] as const;
 export type RecurrenceRule = (typeof RECURRENCE_RULES)[number];
 
 export function isRecurrenceRule(v: unknown): v is RecurrenceRule {
@@ -35,7 +35,7 @@ export interface RecurringSeries {
 
 const DAY_MS = 86_400_000;
 /** Hard cap on one expansion — a safety rail on the caller's arithmetic. */
-export const MAX_EXPANSION = 120;
+const MAX_EXPANSION = 120;
 
 /** The Nth (1–4) weekday of a month, where 5 means "the last one". */
 function nthWeekdayInMonth(y: number, mo: number, weekday: number, n: number): number {
@@ -51,7 +51,7 @@ function nthWeekdayInMonth(y: number, mo: number, weekday: number, n: number): n
 }
 
 /** Start of occurrence number `k` (k = 0 is the first). */
-export function occurrenceStart(series: RecurringSeries, k: number): Date {
+function occurrenceStart(series: RecurringSeries, k: number): Date {
   const w = wallTimeOf(series.first.getTime(), series.tz);
   if (series.rule === 'W' || series.rule === 'D') {
     const step = series.rule === 'W' ? 7 : 1;

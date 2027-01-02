@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { mediaUrlSchema } from '@/lib/rmhtube/party';
 
-export const WATCH_LATER_PAGE_MAX = 50;
+const WATCH_LATER_PAGE_MAX = 50;
 export const WATCH_LATER_PAGE_DEFAULT = 50;
 
 const blankAsAbsent = (v: unknown) => (v === '' || v === null ? undefined : v);

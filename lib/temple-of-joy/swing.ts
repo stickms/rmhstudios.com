@@ -202,13 +202,3 @@ export function resetSwing(state: SwingState): void {
   state.peak = 0;
   state.peakTwist = 0;
 }
-
-/** Exported for the tests and for the readout that explains the scale. */
-export const SWING = {
-  ARM_THRESHOLD,
-  MIN_PEAK,
-  FULL_PEAK,
-  RELEASE_FRACTION,
-  FULL_TWIST,
-  MAX_SWING_MS,
-} as const;

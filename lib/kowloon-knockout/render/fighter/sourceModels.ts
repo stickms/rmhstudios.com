@@ -30,7 +30,7 @@ const mdlIndexCache = new Map<
 >();
 
 /** `mdl/index.json` of a game channel: lower-case MDL path -> entry. Null when unavailable. */
-export function loadMdlIndex(game: SourceGame): Promise<Record<
+function loadMdlIndex(game: SourceGame): Promise<Record<
   string,
   {
     glb?: string;
@@ -57,8 +57,7 @@ export function loadMdlIndex(game: SourceGame): Promise<Record<
   return p;
 }
 
-export const tf2BodyUrl = (cls: string): string =>
-  `/api/tf2-loadout/models/class_${cls}.glb?v=${MODEL_BUILDER_VERSION}`;
+const tf2BodyUrl = (cls: string): string => `/api/tf2-loadout/models/class_${cls}.glb?v=${MODEL_BUILDER_VERSION}`;
 
 async function resolveUrl(def: FighterModelDef): Promise<string> {
   if (def.game === 'tf2') return tf2BodyUrl(def.tf2Class!);

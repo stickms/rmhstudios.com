@@ -11,7 +11,7 @@ import type { BaseMinigame } from './minigames/base-minigame';
 import type { LobbyState, LobbySettings, ChatMessage, GameSettingValues } from '../../lib/rmhbox/types';
 
 // Re-export shared types for server convenience
-export type { LobbyState, LobbySettings, ChatMessage, GameSettingValues };
+export type { LobbyState, LobbySettings };
 
 // ─── Player ──────────────────────────────────────────────────────
 
@@ -44,7 +44,7 @@ export interface RMHboxSpectator {
 
 // ─── Active Game ─────────────────────────────────────────────────
 
-export interface ActiveGame {
+interface ActiveGame {
   minigameId: string;
   handler: BaseMinigame; // active minigame instance
   startedAt: number;
@@ -99,5 +99,3 @@ export interface RMHboxLobby {
 
 // ─── Minigame Context ────────────────────────────────────────────
 // (Re-exported from base-minigame.ts for convenience)
-
-export type { MinigameContext, MinigameResults } from './minigames/base-minigame';

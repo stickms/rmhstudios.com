@@ -35,12 +35,12 @@ export type MarketData = {
   balance: number | null;
 };
 
-export type CardListingRow = {
+type CardListingRow = {
   id: string;
   priceCoins: number;
   mine: boolean;
 };
-export type CardOrderRow = {
+type CardOrderRow = {
   priceCoins: number;
   mine: boolean;
 };

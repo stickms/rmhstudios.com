@@ -8,7 +8,7 @@ import type { PgBoss } from 'pg-boss';
 import { runCheckInNotices } from '@/lib/tournaments/checkin.server';
 
 export const CHECKIN_OPEN_QUEUE = 'tournaments.checkin-open';
-export const CHECKIN_OPEN_CRON = '* * * * *';
+const CHECKIN_OPEN_CRON = '* * * * *';
 
 export async function registerCheckInOpenCron(boss: PgBoss): Promise<void> {
   await boss.createQueue(CHECKIN_OPEN_QUEUE);

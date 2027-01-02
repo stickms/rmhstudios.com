@@ -26,15 +26,15 @@ import { ModelInstance } from './model-instance';
 import { Ragdoll } from './ragdoll';
 
 /** EF_NODRAW (const.h). */
-export const EF_NODRAW = 0x20;
+const EF_NODRAW = 0x20;
 /** kRenderTransAlpha etc.: anything but kRenderNormal (0) reads renderAlpha. */
 const RENDER_NORMAL = 0;
 
 const tmpM = new Matrix4();
 const tmpV = new Vector3();
 /** Seconds an NPC's ragdoll lies before fading (HL2 keeps them; this keeps the frame rate), and the fade. */
-export const NPC_RAGDOLL_TIME = 15;
-export const RAGDOLL_FADE_TIME = 1.5;
+const NPC_RAGDOLL_TIME = 15;
+const RAGDOLL_FADE_TIME = 1.5;
 
 /** Any entity drawn from one model (the base of the specific renderables). */
 export class ModelRenderable {
@@ -501,7 +501,7 @@ export class BuildingRenderable extends ModelRenderable {
 
 /** TF_FLAGINFO_*. */
 export const FLAG_HOME = 0;
-export const FLAG_STOLEN = 1;
+const FLAG_STOLEN = 1;
 export const FLAG_DROPPED = 2;
 
 export class FlagRenderable extends ModelRenderable {

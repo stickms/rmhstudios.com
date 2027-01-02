@@ -45,7 +45,7 @@ export const SHARED_SAVE_GAMES = [
  * `balatro`: /balatro, signed-in only and unlisted. One row holds a snapshot of
  * the game's whole save directory (features/balatro/engine/cloud-saves.ts).
  */
-export const UNLISTED_SHARED_SAVE_GAMES = ['balatro'] as const;
+const UNLISTED_SHARED_SAVE_GAMES = ['balatro'] as const;
 
 export type SharedSaveGameId = (typeof SHARED_SAVE_GAMES)[number] | (typeof UNLISTED_SHARED_SAVE_GAMES)[number];
 

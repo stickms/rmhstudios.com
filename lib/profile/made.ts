@@ -13,7 +13,7 @@ export type MadeKind = (typeof MADE_KINDS)[number];
 export const MADE_PER_KIND = 4;
 
 /** What a row's one figure counts. `difficulty` carries the chart's tier name as its value. */
-export type MadeFigureUnit = 'plays' | 'cards' | 'releases' | 'difficulty' | 'saves';
+type MadeFigureUnit = 'plays' | 'cards' | 'releases' | 'difficulty' | 'saves';
 
 export interface MadeFigure {
   unit: MadeFigureUnit;
@@ -31,10 +31,6 @@ export interface MadeItem {
 
 export interface MadeResponse {
   items: MadeItem[];
-}
-
-export function isMadeKind(value: string): value is MadeKind {
-  return (MADE_KINDS as readonly string[]).includes(value);
 }
 
 /**

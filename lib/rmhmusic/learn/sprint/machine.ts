@@ -76,7 +76,7 @@ export type SprintMode = 'freeplay' | 'daily';
 export type SprintSaveOutcome = CompleteOutcome | 'unsaved' | 'already-scored';
 
 /** Why a finished run was not kept. */
-export type CompleteWhy = 'practice' | 'learning' | 'empty' | 'unsaved' | 'already-scored';
+type CompleteWhy = 'practice' | 'learning' | 'empty' | 'unsaved' | 'already-scored';
 
 /** What every state carries: the run and what has been answered so far. */
 interface Run {
@@ -155,7 +155,7 @@ export type SprintState =
       summary: RunSummary;
     });
 
-export type SprintNoteEvent = Pick<NoteEvent, 'type' | 'midi' | 'time' | 'source'>;
+type SprintNoteEvent = Pick<NoteEvent, 'type' | 'midi' | 'time' | 'source'>;
 
 export type SprintEvent =
   | {
@@ -273,11 +273,6 @@ const pc = (m: number) => ((Math.round(m) % 12) + 12) % 12;
 /** Whether a struck note is the wanted one: the exact pitch on MIDI, any octave otherwise. */
 export function sameNote(source: NoteEvent['source'], played: number, wanted: number): boolean {
   return source === 'midi' ? played === wanted : pc(played) === pc(wanted);
-}
-
-/** Whether this input must play the written octave (see the header). */
-export function exactOctave(source: NoteEvent['source']): boolean {
-  return source === 'midi';
 }
 
 const skippedResult = (p: SprintPrompt): PromptResult => ({

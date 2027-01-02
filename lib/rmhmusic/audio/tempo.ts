@@ -12,8 +12,8 @@ export interface TempoEstimate {
   confidence: number;
 }
 
-export const MIN_BPM = 40;
-export const MAX_BPM = 240;
+const MIN_BPM = 40;
+const MAX_BPM = 240;
 const SEARCH_LOW = 55;
 const SEARCH_HIGH = 200;
 const STEP = 0.1;

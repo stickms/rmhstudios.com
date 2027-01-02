@@ -44,5 +44,3 @@ export function pickPoints(role: PickRole, placement: number | null): number {
   const r = PICK_ROLES[role];
   return placement != null && placement <= r.maxPlacement ? r.points : 0;
 }
-
-export const MAX_PICK_POINTS = PICK_ROLE_LIST.reduce((s, k) => s + PICK_ROLES[k].points * PICK_ROLES[k].slots, 0);

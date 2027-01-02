@@ -135,7 +135,7 @@ const guardSeconds = INPUT_COOLDOWN_MS / 1000;
  * closed, so one press-and-release lands inside both and the engine has to pick
  * one. The player cannot make the chart mean what it says.
  */
-export const MIN_HOLD_SECONDS = HIT_WINDOWS.GOOD * 2;
+const MIN_HOLD_SECONDS = HIT_WINDOWS.GOOD * 2;
 
 /**
  * Run every rule. Findings come back in time order, which is the order the
@@ -346,7 +346,7 @@ function gridError(
  * same note" means, a chart could pass one and fail the other with nothing
  * visibly different about it.
  */
-export function nestingKey(note: Pick<LintNote, 'time' | 'lane'>): string {
+function nestingKey(note: Pick<LintNote, 'time' | 'lane'>): string {
   return `${Math.round(note.time * 1000)}:${note.lane}`;
 }
 

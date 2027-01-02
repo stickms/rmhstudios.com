@@ -22,7 +22,7 @@ interface Tile {
   variant: number; // 0-3 for visual variety
 }
 
-export type PropType =
+type PropType =
   | 'tombstone' | 'barrel' | 'urn'
   | 'fence_h' | 'fence_v' | 'fence_post'
   | 'wall' | 'wall_v'

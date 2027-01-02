@@ -32,17 +32,16 @@ import { uuidv7 } from './editor/uuid';
 import { MAX_SETLIST_SONGS } from './setlist-schema';
 
 /** Hard cap on entries. A setlist is a set, not a library export. */
-export { MAX_SETLIST_SONGS };
 /** How many setlists one account may keep. */
-export const MAX_SETLISTS_PER_USER = 50;
+const MAX_SETLISTS_PER_USER = 50;
 /** Page size for the public browse. */
-export const SETLIST_BROWSE_LIMIT = 30;
+const SETLIST_BROWSE_LIMIT = 30;
 
 /** The `id` a virtual liked-songs list reports. Never a database row. */
 export const LIKED_SETLIST_ID = 'liked';
 
 /** One entry of a resolved setlist — enough to render a row and start a run. */
-export interface SetlistSong {
+interface SetlistSong {
   id: string;
   title: string;
   artist: string;

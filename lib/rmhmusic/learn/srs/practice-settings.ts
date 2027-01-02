@@ -14,8 +14,6 @@
 export const MIN_RETENTION = 0.8;
 export const MAX_RETENTION = 0.95;
 export const DEFAULT_RETENTION = 0.9;
-/** The stepper moves in whole percent. */
-export const RETENTION_STEP = 0.01;
 
 export const MIN_NEW_PER_DAY = 0;
 export const MAX_NEW_PER_DAY = 50;

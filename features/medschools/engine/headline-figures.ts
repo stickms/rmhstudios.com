@@ -61,7 +61,7 @@ export function headlineFigures(classes: readonly { stats: readonly HeadlineStat
 }
 
 /** "Median MCAT 519". */
-export const figureText = (f: HeadlineFigure): string => `${f.label} ${f.value}`;
+const figureText = (f: HeadlineFigure): string => `${f.label} ${f.value}`;
 
 /**
  * Schools whose name another school has too, and what tells them apart: the degree, or the campus. Their pages would

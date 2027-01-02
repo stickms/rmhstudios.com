@@ -17,7 +17,7 @@
 import { jsonTransport, type CloudTransport } from '@/lib/game-saves/cloud-save';
 import { MAX_SAVE_BYTES } from '@/lib/game-saves/registry';
 
-export const CLOUD_ENDPOINT = '/api/game-saves/balatro';
+const CLOUD_ENDPOINT = '/api/game-saves/balatro';
 
 export interface SaveFile {
   /** Relative to the save directory: `settings.jkr`, `1/save.jkr`. */
@@ -60,7 +60,7 @@ function fromBase64(text: string): Uint8Array {
   return out;
 }
 
-export function newestMtime(files: SaveFile[]): number {
+function newestMtime(files: SaveFile[]): number {
   return files.reduce((m, f) => Math.max(m, f.mtime), 0);
 }
 

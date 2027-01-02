@@ -682,7 +682,7 @@ export function drawBiohazard(ctx: CanvasRenderingContext2D, x: number, y: numbe
  * An outline glyph centred on the origin, `g` px from centre to tip. A dark under-stroke and a light stroke over
  * it, so it reads on any body colour; each specimen type has its own (`SPECIMEN_GLYPH`).
  */
-export function drawSpecimenGlyph(ctx: CanvasRenderingContext2D, glyph: SpecimenGlyph, g: number, ink: string) {
+function drawSpecimenGlyph(ctx: CanvasRenderingContext2D, glyph: SpecimenGlyph, g: number, ink: string) {
   const path = (k: SpecimenGlyph) => {
     ctx.beginPath();
     switch (k) {

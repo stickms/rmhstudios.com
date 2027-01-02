@@ -35,7 +35,7 @@ interface RawList<T> {
 }
 
 /** The free half: OpenAlex's keywords and topics for the member's words, judged exact or near. */
-export async function topicMatches(q: string): Promise<{ query: string; matches: TopicMatches } | null> {
+async function topicMatches(q: string): Promise<{ query: string; matches: TopicMatches } | null> {
   const norm = normaliseQuery(q);
   if (!norm) return null;
   const ask = (kind: 'keywords' | 'topics') =>

@@ -42,8 +42,6 @@ export interface AnalysisJob {
   densityBias?: number;
 }
 
-export type AnalysisState = 'ready' | 'pending' | 'failed';
-
 /**
  * Queue a song for charting, or chart it here if there is no queue.
  *
@@ -82,7 +80,7 @@ export async function enqueueAnalysis(job: AnalysisJob): Promise<'queued' | 'inl
  * payload is a JSON row in Postgres, and putting a 50 MB WAV in one would make
  * the queue the storage layer.
  */
-export async function runAnalysis(job: AnalysisJob): Promise<void> {
+async function runAnalysis(job: AnalysisJob): Promise<void> {
   const song = await db.song.findUnique({
     where: { id: job.songId },
     select: {

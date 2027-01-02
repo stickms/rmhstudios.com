@@ -30,7 +30,7 @@ const FILE_HEADER_RE = /^---\s*file:\s*(.+?)\s*---\s*$/;
 export const RESOLVE_EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.css', '.json'];
 
 /** Strip a code fence the model may have wrapped an individual file in. */
-export function stripFences(s: string): string {
+function stripFences(s: string): string {
   return s
     .trim()
     .replace(/^```[a-z0-9]*\s*\n?/i, '')
@@ -44,7 +44,7 @@ export function normalizePath(p: string): string {
 }
 
 /** Parse `DEPS: three@0.183, @react-three/fiber@9` into { name: version }. */
-export function parseDeps(raw: string): Record<string, string> {
+function parseDeps(raw: string): Record<string, string> {
   const deps: Record<string, string> = {};
   for (const token of raw.split(',')) {
     const t = token.trim();
@@ -128,7 +128,7 @@ export function parsePartialProject(raw: string): PartialVibeProject {
 }
 
 /** Posix-style path join that collapses `.`/`..` segments. */
-export function joinPath(base: string, rel: string): string {
+function joinPath(base: string, rel: string): string {
   const out: string[] = [];
   for (const part of (base + rel).split('/')) {
     if (part === '' || part === '.') continue;

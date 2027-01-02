@@ -73,7 +73,7 @@ export interface RefState {
   away: Id[];
 }
 
-export type RefPlayer = RefCheckpoint['players'][string];
+type RefPlayer = RefCheckpoint['players'][string];
 
 export const REF_TIMING = {
   /** REF-14: `win` re-sent this long after the first send. */

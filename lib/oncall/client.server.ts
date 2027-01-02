@@ -14,10 +14,10 @@
 
 import { createHmac, randomBytes } from 'node:crypto';
 
-export const MIN_SECRET_LENGTH = 32;
+const MIN_SECRET_LENGTH = 32;
 const TIMEOUT_MS = 10_000;
 
-export interface OncallAlert {
+interface OncallAlert {
   state: 'firing' | 'resolved';
   id: string;
   instance?: string;

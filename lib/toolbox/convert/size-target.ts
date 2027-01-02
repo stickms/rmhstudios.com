@@ -10,7 +10,7 @@ import type { AnimationSettings } from './settings';
 const OVERHEAD = 0.04;
 
 /** Kilobits per second that `bytes` allows over `seconds`, less the container's share. */
-export function budgetKbps(bytes: number, seconds: number): number {
+function budgetKbps(bytes: number, seconds: number): number {
   if (!(seconds > 0) || !(bytes > 0)) return 0;
   return ((bytes * 8) / 1000 / seconds) * (1 - OVERHEAD);
 }
@@ -18,7 +18,7 @@ export function budgetKbps(bytes: number, seconds: number): number {
 /** The lowest video bitrate worth encoding: below it a picture is mush, and the visitor is told the size is too small. */
 export const MIN_VIDEO_KBPS = 40;
 /** The lowest sound bitrate worth encoding. */
-export const MIN_AUDIO_KBPS = 16;
+const MIN_AUDIO_KBPS = 16;
 
 /**
  * Video and sound bitrates that fit `bytes` over `seconds`. Sound gets at most `audioKbps` and at most a sixth of the

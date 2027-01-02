@@ -9,10 +9,10 @@ import { db } from '@/lib/db.server';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
 import { HANDLE_RECLAIM_BLOCK_MS } from '@/lib/handles/history';
 
-export const HANDLE_CHANGE_BATCH = 1000;
+const HANDLE_CHANGE_BATCH = 1000;
 export const HANDLE_CHANGE_QUEUE = 'account.handle-changes.erase';
 /** Daily at 04:07 UTC. */
-export const HANDLE_CHANGE_CRON = '7 4 * * *';
+const HANDLE_CHANGE_CRON = '7 4 * * *';
 
 /** Delete deleted accounts' handle changes past the reclaim window, `batch` rows at a time. Returns the count. */
 export async function eraseDeletedHandleChanges(

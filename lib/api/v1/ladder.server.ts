@@ -29,7 +29,7 @@ import {
 /** Headers for every response of these routes: a job search is personal and must not sit in a shared cache. */
 export const NO_STORE = { 'Cache-Control': 'private, no-store' } as const;
 
-export interface LadderJobV1 {
+interface LadderJobV1 {
   id: string;
   title: string;
   company: string;
@@ -51,7 +51,7 @@ export interface LadderApplicationV1 {
   job: LadderJobV1;
 }
 
-export interface LadderEventV1 {
+interface LadderEventV1 {
   id: string;
   type: string;
   fromStatus: string | null;
@@ -71,7 +71,7 @@ export interface Page<T> {
 }
 
 /** The timeline a detail carries: the newest this many events. */
-export const EVENT_LIMIT = 50;
+const EVENT_LIMIT = 50;
 
 const applicationSelect = {
   id: true,
@@ -109,7 +109,7 @@ type EventRow = Db.Payload<'ladderApplicationEvent', { select: typeof eventSelec
 
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 
-export function toApplicationV1(row: ApplicationRow): LadderApplicationV1 {
+function toApplicationV1(row: ApplicationRow): LadderApplicationV1 {
   return {
     id: row.id,
     status: row.status,
@@ -132,7 +132,7 @@ export function toApplicationV1(row: ApplicationRow): LadderApplicationV1 {
 }
 
 /** An event's `data` holds only `{ fields, source? }`; the names are all that is returned. */
-export function toEventV1(row: EventRow): LadderEventV1 {
+function toEventV1(row: EventRow): LadderEventV1 {
   const raw = (row.data as { fields?: unknown } | null)?.fields;
   const fields = Array.isArray(raw) ? raw.filter((f): f is string => typeof f === 'string') : [];
   return {
@@ -195,7 +195,7 @@ export type PatchResult =
   { ok: true; application: LadderApplicationDetailV1 } | { ok: false; reason: 'not_found' | 'invalid' };
 
 /** Map the five API fields onto the site's patch (only the keys that were sent). */
-export function toSitePatch(body: PatchApplicationBody): ApplicationPatch {
+function toSitePatch(body: PatchApplicationBody): ApplicationPatch {
   const patch: ApplicationPatch = {};
   if (body.status !== undefined) patch.status = body.status;
   if (body.appliedDate !== undefined) patch.appliedDate = body.appliedDate === null ? null : new Date(body.appliedDate);

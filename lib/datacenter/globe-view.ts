@@ -58,7 +58,7 @@ const norm = (a: Vec3): Vec3 => {
  * A point on the sphere in normalised device coordinates (x right, y up, both -1..1) seen from `view`, or null when
  * it is on the far side. `seat` moves the whole picture by that fraction of the viewport (see {@link seatFor}).
  */
-export function project(
+function project(
   lon: number,
   lat: number,
   view: GlobeView,
@@ -97,7 +97,7 @@ export function ringRadius(megawatts: number): number {
 /** The view for the orbit stop (the whole estate's side of the planet) and the poster. */
 export const ORBIT_VIEW: GlobeView = { lon: -38, lat: 26, dist: 4.2 };
 
-export type StageKind = 'orbit' | 'campus' | 'story';
+type StageKind = 'orbit' | 'campus' | 'story';
 
 export interface Stage {
   id: string;

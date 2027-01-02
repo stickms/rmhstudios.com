@@ -203,10 +203,6 @@ function registerHandlers(socket: Socket): void {
 
 // ─── Access ─────────────────────────────────────────────────────────────────
 
-export function getHornSocket(): Socket | null {
-  return client?.socket ?? null;
-}
-
 export function reconnectNow(): void {
   client?.reconnectNow();
 }

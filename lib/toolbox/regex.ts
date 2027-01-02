@@ -37,7 +37,7 @@ export function compileRegex(pattern: string, flags: string): CompileResult {
   }
 }
 
-export interface RegexGroup {
+interface RegexGroup {
   /** 1-based group number. */
   index: number;
   name?: string;

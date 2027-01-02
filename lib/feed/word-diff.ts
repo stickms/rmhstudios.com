@@ -18,7 +18,7 @@
  */
 
 /** What happened to a run of tokens between two versions. */
-export type DiffOp = 'equal' | 'insert' | 'delete';
+type DiffOp = 'equal' | 'insert' | 'delete';
 
 export interface DiffPart {
   op: DiffOp;

@@ -35,13 +35,13 @@ export async function recordExpiryTx(
 const EXPIRY_BATCH = 100;
 const EXPIRY_MAX_BATCHES = 20;
 
-export interface SweepResult {
+interface SweepResult {
   deleted: number;
   skipped: number;
 }
 
 /** Soft-delete every post whose TTL has passed, in bounded batches. Safe to run twice. */
-export async function sweepExpiredPosts(now: Date = new Date()): Promise<SweepResult> {
+async function sweepExpiredPosts(now: Date = new Date()): Promise<SweepResult> {
   const result: SweepResult = { deleted: 0, skipped: 0 };
   for (let i = 0; i < EXPIRY_MAX_BATCHES; i++) {
     const due = await db.postLifecycle.findMany({
@@ -98,7 +98,7 @@ export async function setAutoDelete(userId: string, months: AutoDeleteMonths | n
   });
 }
 
-export function autoDeleteCutoff(months: number, now: Date = new Date()): Date {
+function autoDeleteCutoff(months: number, now: Date = new Date()): Date {
   const d = new Date(now.getTime());
   d.setUTCMonth(d.getUTCMonth() - months);
   return d;
@@ -109,7 +109,7 @@ export function autoDeleteCutoff(months: number, now: Date = new Date()): Date {
  * exclusions (pinned, bookmarked by the owner, restored) are evaluated by the
  * database against the `(userId, createdAt)` index rather than paged through Node.
  */
-export async function findAutoDeleteCandidates(
+async function findAutoDeleteCandidates(
   userId: string,
   cutoff: Date,
   limit: number,
@@ -154,13 +154,13 @@ const BATCHES_PER_USER = 5;
 /** A run must not outlive its schedule slot no matter how much work there is. */
 const RUN_BUDGET_MS = 4 * 60_000;
 
-export interface AutoDeleteRunResult {
+interface AutoDeleteRunResult {
   users: number;
   deleted: number;
 }
 
 /** The daily job. Idempotent: a second run the same day finds nothing new to take. */
-export async function runAutoDelete(now: Date = new Date()): Promise<AutoDeleteRunResult> {
+async function runAutoDelete(now: Date = new Date()): Promise<AutoDeleteRunResult> {
   const started = Date.now();
   const result: AutoDeleteRunResult = { users: 0, deleted: 0 };
   const settings = await db.postAutoDelete.findMany({
@@ -200,12 +200,12 @@ export async function runAutoDelete(now: Date = new Date()): Promise<AutoDeleteR
 
 /* --------------------------------- cron ---------------------------------- */
 
-export const POST_EXPIRY_QUEUE = 'posts.expire';
-export const POST_AUTO_DELETE_QUEUE = 'posts.auto-delete';
+const POST_EXPIRY_QUEUE = 'posts.expire';
+const POST_AUTO_DELETE_QUEUE = 'posts.auto-delete';
 /** Every five minutes: the read-time rule makes latency invisible, this just reclaims rows. */
-export const POST_EXPIRY_CRON = '*/5 * * * *';
+const POST_EXPIRY_CRON = '*/5 * * * *';
 /** Daily at 03:50 UTC, in the quiet window. */
-export const POST_AUTO_DELETE_CRON = '50 3 * * *';
+const POST_AUTO_DELETE_CRON = '50 3 * * *';
 
 export async function registerLifecycleCrons(boss: PgBoss): Promise<void> {
   await boss.createQueue(POST_EXPIRY_QUEUE);

@@ -10,7 +10,7 @@ import { cleanDoi } from '../ids';
 import { arxivAbsUrl, type IndexId, type WorkKind } from '../sources';
 import type { AuthorRef, WorkSummary } from '../types';
 
-export interface CandidateAuthor {
+interface CandidateAuthor {
   name: string;
   family: string | null;
   orcid: string | null;
@@ -59,7 +59,7 @@ export const CANDIDATE_AUTHORS = 8;
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 /** Decode the few HTML entities titles carry. */
-export function decodeEntities(s: string): string {
+function decodeEntities(s: string): string {
   return s
     .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
@@ -253,7 +253,7 @@ export function familyOf(name: string): string | null {
 }
 
 /** The bylines in OpenAlex autocomplete's hint ("A. One, B. Two, et al."). */
-export function authorsFromHint(hint: string | null): { authors: CandidateAuthor[]; more: boolean } {
+function authorsFromHint(hint: string | null): { authors: CandidateAuthor[]; more: boolean } {
   if (!hint) return { authors: [], more: false };
   const more = /\bet al\.?$/i.test(hint.trim());
   const names = hint

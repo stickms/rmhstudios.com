@@ -8,7 +8,7 @@
  */
 export const EFFICIENCY_GAME_ID = 'temple-of-joy-efficiency';
 /** A ratio over a few minutes is noise; require an hour of play to rank. */
-export const MIN_HOURS = 1;
+const MIN_HOURS = 1;
 
 export interface Efficiency {
   /** Board score: floor(log10(joy per hour) * 100). */

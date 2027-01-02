@@ -343,7 +343,7 @@ export const TYPING_KEYBOARD_MAP: Record<string, number> = {
 // ─── Utilities ──────────────────────────────────────────────────────────────
 
 /** Build the default keybind map from the action registry */
-export function getDefaultKeybindMap(): KeybindMap {
+function getDefaultKeybindMap(): KeybindMap {
   const map: KeybindMap = {};
   for (const action of KEYBIND_ACTIONS) {
     map[action.id] = [...action.defaultKeys];

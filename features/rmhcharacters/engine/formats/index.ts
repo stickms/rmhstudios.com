@@ -26,8 +26,8 @@ import { importDndBeyond, isDndBeyond } from './dndbeyond';
 import { dnd5eMarkdown, pf2eMarkdown } from './markdown';
 import { isObj, slug } from './util';
 
-export const NATIVE_FORMAT = 'rmhcharacters';
-export const NATIVE_VERSION = 1;
+const NATIVE_FORMAT = 'rmhcharacters';
+const NATIVE_VERSION = 1;
 
 export type ExportFormat = 'native' | 'foundry' | 'pathbuilder' | 'markdown';
 

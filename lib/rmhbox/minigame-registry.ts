@@ -52,7 +52,7 @@ import { HUMAN_KEYBOARD_SETTINGS } from './human-keyboard/settings';
 
 // ─── Per-Minigame Settings Schemas ───────────────────────────────
 
-export const RHYME_TIME_SETTINGS: GameSettingsSchema = [
+const RHYME_TIME_SETTINGS: GameSettingsSchema = [
   {
     key: 'totalRounds',
     type: 'integer',
@@ -109,7 +109,7 @@ export const RHYME_TIME_SETTINGS: GameSettingsSchema = [
   },
 ];
 
-export const UNDERCOVER_AGENT_SETTINGS: GameSettingsSchema = [
+const UNDERCOVER_AGENT_SETTINGS: GameSettingsSchema = [
   {
     key: 'enableAssassin',
     type: 'boolean',
@@ -126,7 +126,7 @@ export const UNDERCOVER_AGENT_SETTINGS: GameSettingsSchema = [
   },
 ];
 
-export const CATEGORY_CRASH_SETTINGS: GameSettingsSchema = [
+const CATEGORY_CRASH_SETTINGS: GameSettingsSchema = [
   {
     key: 'totalRounds',
     type: 'integer',
@@ -179,7 +179,7 @@ export const CATEGORY_CRASH_SETTINGS: GameSettingsSchema = [
   },
 ];
 
-export const WIKI_RACE_SETTINGS: GameSettingsSchema = [
+const WIKI_RACE_SETTINGS: GameSettingsSchema = [
   {
     key: 'totalRounds',
     type: 'integer',
@@ -216,7 +216,7 @@ export const WIKI_RACE_SETTINGS: GameSettingsSchema = [
   },
 ];
 
-export const MINIMALIST_MASTERPIECE_SETTINGS: GameSettingsSchema = [
+const MINIMALIST_MASTERPIECE_SETTINGS: GameSettingsSchema = [
   {
     key: 'roundCount',
     type: 'integer',
@@ -279,7 +279,7 @@ export const MINIMALIST_MASTERPIECE_SETTINGS: GameSettingsSchema = [
   },
 ];
 
-export const EMOJI_CINEMA_SETTINGS: GameSettingsSchema = [
+const EMOJI_CINEMA_SETTINGS: GameSettingsSchema = [
   {
     key: 'maxRounds',
     type: 'integer',
@@ -364,7 +364,7 @@ export const WIT_WAR_SETTINGS: GameSettingsSchema = [
   },
 ];
 
-export const FACT_OR_FRICTION_SETTINGS: GameSettingsSchema = [
+const FACT_OR_FRICTION_SETTINGS: GameSettingsSchema = [
   {
     key: 'totalQuestions',
     type: 'integer',
@@ -412,7 +412,7 @@ export const FACT_OR_FRICTION_SETTINGS: GameSettingsSchema = [
   },
 ];
 
-export const UNDERCOVER_EDITOR_SETTINGS: GameSettingsSchema = [
+const UNDERCOVER_EDITOR_SETTINGS: GameSettingsSchema = [
   {
     key: 'writeTimeout',
     type: 'integer',

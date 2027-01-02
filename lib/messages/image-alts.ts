@@ -13,7 +13,7 @@ import { MAX_IMAGE_ALT_LENGTH } from '@/lib/rmhark-limits';
 export { MAX_IMAGE_ALT_LENGTH as MAX_MESSAGE_IMAGE_ALT_LENGTH };
 
 /** Descriptions stay editable this long after sending, whatever the 15-minute text window says. */
-export const IMAGE_ALT_EDIT_WINDOW_MS = 24 * 60 * 60_000;
+const IMAGE_ALT_EDIT_WINDOW_MS = 24 * 60 * 60_000;
 
 /** Both lists, or neither: `alts` may be absent (all undescribed) but never a different length. */
 export function imageAltsAligned(

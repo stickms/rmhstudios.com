@@ -14,7 +14,7 @@
  * (notes, drafts) are not gated.
  */
 
-export type EnforcedFeature = 'post' | 'comment' | 'message' | 'community' | 'space' | 'vibe' | 'persona';
+type EnforcedFeature = 'post' | 'comment' | 'message' | 'community' | 'space' | 'vibe' | 'persona';
 
 export interface RestrictionPath {
   /** Repo-relative source file. */

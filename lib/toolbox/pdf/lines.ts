@@ -12,11 +12,11 @@ export interface Frame {
   height: number;
 }
 /** To points from the frame's top left, y down, which is how the editor counts, and back. */
-export const toFrame = (f: Frame, p: Point): Point => ({ x: p.x - f.left, y: f.top - p.y });
+const toFrame = (f: Frame, p: Point): Point => ({ x: p.x - f.left, y: f.top - p.y });
 export const fromFrame = (f: Frame, p: Point): Point => ({ x: p.x + f.left, y: f.top - p.y });
 
 export type Family = 'sans' | 'serif' | 'mono';
-export interface Style {
+interface Style {
   /** The font's name in the file, without the tag that marks it as a part of one. */
   name: string;
   family: Family;
@@ -63,7 +63,7 @@ export interface TextLine extends Style {
 const middle = (values: readonly number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
 
 /** What a font in the file looks like, from its name and the flags beside it. */
-export function styleOf(context: PDFContext, font: PDFObject): Style {
+function styleOf(context: PDFContext, font: PDFObject): Style {
   const value = font instanceof PDFRef ? context.lookup(font) : font;
   if (!(value instanceof PDFDict)) return { name: '', family: 'sans', bold: false, italic: false };
   const list = value.lookup(PDFName.of('DescendantFonts'));

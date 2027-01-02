@@ -6,7 +6,7 @@
 /** At most this many co-hosts (invited and accepted together) per event. */
 export const MAX_COHOSTS = 5;
 
-export type CohostStatus = 'invited' | 'accepted';
+type CohostStatus = 'invited' | 'accepted';
 
 /** What the viewer is to an event: its host, an accepted co-host, an invited (not yet accepted) co-host, or nothing. */
 export type EventViewerRole = 'host' | 'cohost' | 'invited' | null;

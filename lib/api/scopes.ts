@@ -14,7 +14,7 @@
  */
 
 /** `trade` is RMexcHange's order entry: a write, kept apart so `write:*` never grants it. */
-export type ScopeAction = 'read' | 'write' | 'manage' | 'trade';
+type ScopeAction = 'read' | 'write' | 'manage' | 'trade';
 
 export interface ScopeDetail {
   /** The scope id, e.g. `read:profile`. */

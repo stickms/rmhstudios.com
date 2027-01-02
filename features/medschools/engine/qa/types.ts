@@ -17,11 +17,6 @@ export interface RetrievedFact {
   sourceHref: string | null; // external attribution link where known
 }
 
-export interface RawSegment {
-  text: string;
-  cites: string[];
-}
-
 /** `cites` are valid, in order, deduped. */
 export interface GroundedSegment {
   text: string;

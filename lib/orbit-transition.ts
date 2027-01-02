@@ -33,7 +33,7 @@ function stemOrder(): string[] {
 }
 
 /** The place a path belongs to: its index in `order`, the longest matching destination winning. */
-export function placeIndex(pathname: string, order: readonly string[]): number {
+function placeIndex(pathname: string, order: readonly string[]): number {
   let best = -1;
   let bestLength = -1;
   order.forEach((href, i) => {
@@ -51,7 +51,7 @@ export function placeIndex(pathname: string, order: readonly string[]): number {
 const depth = (pathname: string) => pathname.split('/').filter(Boolean).length;
 
 /** Which transition a move from `from` to `to` takes, or false for none. Pure: the caller checks motion. */
-export function orbitTypeFor(from: string | undefined, to: string, order: readonly string[]): OrbitType | false {
+function orbitTypeFor(from: string | undefined, to: string, order: readonly string[]): OrbitType | false {
   if (!from || from === to) return false;
   const a = placeIndex(from, order);
   const b = placeIndex(to, order);

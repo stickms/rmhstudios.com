@@ -129,12 +129,6 @@ export function dateKeyIn(ms: number, tz: string): string {
   return `${pad(p.year, 4)}-${pad(p.month)}-${pad(p.day)}`;
 }
 
-/** YYYY-MM of an instant in a zone. */
-export function monthKeyIn(ms: number, tz: string): string {
-  const p = zonedParts(ms, tz);
-  return `${pad(p.year, 4)}-${pad(p.month)}`;
-}
-
 /** HH:MM of an instant in a zone (Go's Format("15:04")). */
 export function clockIn(ms: number, tz: string): string {
   const p = zonedParts(ms, tz);

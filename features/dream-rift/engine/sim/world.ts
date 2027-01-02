@@ -56,7 +56,7 @@ import type {
 } from '../types';
 import { clamp } from '@/lib/core/math';
 
-export type SimEventKind = 'graze' | 'enemyKilled' | 'playerDeath' | 'bomb' | 'itemCollect' | 'extend' | 'bossHit';
+type SimEventKind = 'graze' | 'enemyKilled' | 'playerDeath' | 'bomb' | 'itemCollect' | 'extend' | 'bossHit';
 
 export interface SimEvent {
   kind: SimEventKind;

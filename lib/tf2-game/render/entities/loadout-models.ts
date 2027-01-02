@@ -93,14 +93,14 @@ import {
 } from './model-material';
 
 /** Source units from the camera beyond which cosmetics are not drawn. */
-export const COSMETIC_LOD_DISTANCE = 1800;
+const COSMETIC_LOD_DISTANCE = 1800;
 /**
  * Item meshes (draw calls) the cosmetics and worn items of all players may draw per frame, nearest
  * players first; 24 decorated players draw ~110 (render harness `loadout-crowd`).
  */
 export const ITEM_DRAW_BUDGET = 200;
 /** Source units from the camera beyond which cosmetics' jiggle bones hang still (at rest). */
-export const JIGGLE_LOD_DISTANCE = 1000;
+const JIGGLE_LOD_DISTANCE = 1000;
 /** Attachment-name prefix that resolves on a player's held weapon only (weapon unusual effects). */
 export const WEAPON_ATTACHMENT = 'weapon:';
 /** Source units → metres (the GLB scale). */
@@ -179,7 +179,7 @@ export interface LoadoutModelSource {
   url(name: string): string;
 }
 
-export const LOADOUT_MODEL_API: LoadoutModelSource = {
+const LOADOUT_MODEL_API: LoadoutModelSource = {
   async list() {
     // A refusal reads as "no models"; a dropped connection still rejects, as it did.
     const body = await api(listTf2LoadoutModelsApi).catch((e: unknown) => {

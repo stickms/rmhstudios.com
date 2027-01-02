@@ -68,10 +68,10 @@ import { isUniqueViolation } from '@/lib/db/query/errors';
  * "at least one person got to the end of it" signal, which is the only claim a
  * play count can support and the only one this needs to make.
  */
-export const DAILY_MIN_PLAYS = 25;
+const DAILY_MIN_PLAYS = 25;
 
 /** How many rows the daily board returns. */
-export const DAILY_BOARD_LIMIT = 50;
+const DAILY_BOARD_LIMIT = 50;
 
 /**
  * The fixed modifier set every daily attempt is played on.
@@ -85,13 +85,13 @@ export const DAILY_BOARD_LIMIT = 50;
  * `difficulty` is overwritten per day by {@link dailySelection}; the value here
  * is only the shape's default.
  */
-export const DAILY_MODIFIERS: Modifiers = {
+const DAILY_MODIFIERS: Modifiers = {
   ...DEFAULT_MODIFIERS,
   healthGauge: true,
 };
 
 /** The pool a daily run files under. Derived, never typed by hand. */
-export const DAILY_MOD_POOL: ModPool = poolOf(DAILY_MODIFIERS);
+const DAILY_MOD_POOL: ModPool = poolOf(DAILY_MODIFIERS);
 
 /** The difficulties the daily rotates through, easiest first. */
 const DAILY_DIFFICULTIES = ['normal', 'hard', 'expert'] as const satisfies readonly Difficulty[];
@@ -104,7 +104,7 @@ const DAILY_DIFFICULTIES = ['normal', 'hard', 'expert'] as const satisfies reado
  * two systems sharing a hash function means changing one silently reshuffles
  * the other. Four lines is cheaper than that coupling.
  */
-export function dailyHash(s: string): number {
+function dailyHash(s: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -114,7 +114,7 @@ export function dailyHash(s: string): number {
 }
 
 /** The song + chart the daily resolves to, plus the fixed rules of the day. */
-export interface DailySelection {
+interface DailySelection {
   dayKey: string;
   songId: string;
   /** Null when the pick is a song playing its generated `analysisData`. */
@@ -182,7 +182,7 @@ async function eligibleCharts() {
 }
 
 /** Milliseconds from `now` until the next UTC midnight. */
-export function msUntilNextDay(now = new Date()): number {
+function msUntilNextDay(now = new Date()): number {
   const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
   return next - now.getTime();
 }
@@ -194,7 +194,7 @@ export function msUntilNextDay(now = new Date()): number {
  * whose library is too young for a daily should say so, not quietly hand out a
  * daily on a chart three people have seen.
  */
-export async function dailySelection(dayKey = arcadeDayKey()): Promise<DailySelection | null> {
+async function dailySelection(dayKey = arcadeDayKey()): Promise<DailySelection | null> {
   const pool = await eligibleCharts();
   if (pool.length === 0) return null;
 

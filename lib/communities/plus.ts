@@ -158,7 +158,7 @@ export interface CommunityExtrasDTO {
 
 /* ---- N5 / N6 wire shapes ------------------------------------------------ */
 
-export interface ChallengeEntryDTO {
+interface ChallengeEntryDTO {
   id: string;
   postId: string;
   author:

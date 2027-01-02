@@ -68,7 +68,7 @@ type LadderNoticeKey =
  * channels, which are English today, and the notice key and params the in-app channel renders in the reader's language.
  * Job titles, employers and search names are member or employer text, so they are params and never translated.
  */
-export function ladderAlertContent<K extends LadderNoticeKey>(
+function ladderAlertContent<K extends LadderNoticeKey>(
   key: K,
   params: NoticeParamTypes[K],
   text: string,
@@ -80,7 +80,7 @@ export function ladderAlertContent<K extends LadderNoticeKey>(
  * The in-app preview of a stored alert: its notice when the payload has a key whose params fill the template, else the
  * stored `text` (an alert queued before the key existed drains as it always did).
  */
-export function ladderAlertPreview(payload: Record<string, unknown>, text: string): string | NoticePreview {
+function ladderAlertPreview(payload: Record<string, unknown>, text: string): string | NoticePreview {
   const { noticeKey, noticeParams } = payload;
   if (!isNoticeKey(noticeKey) || typeof noticeParams !== 'object' || noticeParams === null) return text;
   const given = noticeParams as Record<string, unknown>;

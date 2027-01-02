@@ -5,15 +5,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { at, ms, msReq, nullable, num, type Sql } from '../db';
-import type {
-  ClientSet,
-  DayRollup,
-  PresenceSession,
-  StatusSession,
-  TypingSession,
-  VoiceSession,
-  WatchMessage,
-} from './types';
+import type { DayRollup, PresenceSession, StatusSession, TypingSession, VoiceSession, WatchMessage } from './types';
 
 type Row = Record<string, unknown>;
 
@@ -27,7 +19,7 @@ const STATUS_COLUMNS =
   '"id","discordId","status","desktop","mobile","web","startedAt","endedAt","durationSec","updatedAt"';
 
 /** A database-cuid-shaped id (these tables have no DB default); same shape as the Go one. */
-export function newWatchId(): string {
+function newWatchId(): string {
   const nanos = BigInt(Date.now()) * 1_000_000n + BigInt(Math.floor(Math.random() * 1_000_000));
   return 'c' + nanos.toString(16).padStart(16, '0') + randomBytes(4).toString('hex');
 }
@@ -1058,5 +1050,3 @@ const DAY_INT_FIELDS = [
   'typingAbandoned',
   'typingAbandonedSec',
 ] as const;
-
-export type { ClientSet };

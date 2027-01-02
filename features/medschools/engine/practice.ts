@@ -6,7 +6,7 @@
 export const PRACTICE_SECONDS = [60, 120, 180] as const;
 export type PracticeSeconds = (typeof PRACTICE_SECONDS)[number];
 
-export type TimerStatus = 'idle' | 'running' | 'paused' | 'done';
+type TimerStatus = 'idle' | 'running' | 'paused' | 'done';
 
 export interface TimerState {
   status: TimerStatus;

@@ -22,8 +22,6 @@ import { addDays, dayOf, minuteOfDay, parseDay, wallToUtcMs, isValidTimeZone } f
 
 export const POLL_MAX_DAYS = 14;
 export const POLL_SLOT_LENGTHS = [30, 60] as const;
-/** 14 days x 48 half-hour slots. Also the width of the `answers` column. */
-export const POLL_MAX_SLOTS = POLL_MAX_DAYS * 48;
 export const POLL_MAX_INVITEES = 20;
 export const POLL_MAX_RESPONDENTS = 200;
 
@@ -91,7 +89,7 @@ export function pollSlotStarts(p: PollParams): number[] {
 }
 
 /** The window `bestRuns` / `scoreSlots` walk. Null for an empty poll. */
-export function pollWindow(p: PollParams, starts = pollSlotStarts(p)): PollWindow | null {
+function pollWindow(p: PollParams, starts = pollSlotStarts(p)): PollWindow | null {
   if (starts.length === 0) return null;
   return {
     startMin: starts[0],
@@ -117,7 +115,7 @@ export function emptyAnswers(slotCount: number): string {
 }
 
 /** Answer string -> the map `availability.ts` consumes. Unlisted means "no". */
-export function answersToSlots(answers: string, starts: readonly number[]): Record<number, Answer> {
+function answersToSlots(answers: string, starts: readonly number[]): Record<number, Answer> {
   const out: Record<number, Answer> = {};
   for (let i = 0; i < starts.length; i++) {
     const a = CHAR_TO_ANSWER[answers[i] ?? '0'];
@@ -137,7 +135,7 @@ export interface PollRespondent {
  * not answered yet is included with no availability — otherwise a slot would
  * look unanimous simply because the person it depends on had not looked.
  */
-export function toAvailabilityResponses(
+function toAvailabilityResponses(
   respondents: readonly PollRespondent[],
   requiredPending: readonly string[],
   starts: readonly number[],

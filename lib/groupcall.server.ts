@@ -72,7 +72,7 @@ function wireOriginId(row: {
 /* -------------------------------------------------------------------------- */
 
 /** Where a history row's own call happened, in the wire's vocabulary. */
-export interface GroupCallHistoryEntry {
+interface GroupCallHistoryEntry {
   callId: string;
   origin: GroupCallOrigin;
   originId: string | null;

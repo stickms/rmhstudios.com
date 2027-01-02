@@ -4,7 +4,7 @@
  * client-safe.
  */
 
-export const LEVEL_BADGE_TIERS = 10;
+const LEVEL_BADGE_TIERS = 10;
 
 export function levelBadgeTier(level: number): number {
   if (!Number.isFinite(level) || level < 0) return 0;

@@ -34,9 +34,9 @@ import {
 } from '@/lib/reading/subscriptions';
 
 /** New items read per source per run. */
-export const FANOUT_MAX_ITEMS = 200;
+const FANOUT_MAX_ITEMS = 200;
 /** Notifications written per run; a larger backlog continues on the next run. */
-export const FANOUT_MAX_NOTIFICATIONS = 5000;
+const FANOUT_MAX_NOTIFICATIONS = 5000;
 /** How far back the daily email looks for items, whatever a member's last email says. */
 const EMAIL_LOOKBACK_DAYS = 14;
 const DAY_MS = 86_400_000;

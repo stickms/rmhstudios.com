@@ -8,7 +8,7 @@ import { db } from '@/lib/db.server';
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
 import { groupMessageSelect } from './serialize.server';
 
-export const GROUP_PAGE_SIZE = 200;
+const GROUP_PAGE_SIZE = 200;
 
 export async function loadGroupPage(chatId: string, opts: { before?: string | null; limit?: number } = {}) {
   const limit = Math.min(Math.max(Math.trunc(opts.limit || GROUP_PAGE_SIZE), 1), GROUP_PAGE_SIZE);

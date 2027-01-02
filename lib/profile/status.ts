@@ -60,9 +60,6 @@ export function statusExpiresAt(expiresIn: StatusExpiresIn | null | undefined, n
   return end;
 }
 
-/** PUT body for `/api/profile/status` — the schema is in `./status-schema`. */
-export type { StatusUpdateInput } from './status-schema';
-
 export interface StatusPreset {
   emoji: string;
   /** i18n key suffix under the `c-status` namespace. */

@@ -23,7 +23,7 @@ import {
 } from '@/lib/rebar-rutabaga/booking';
 
 /** One servable night, with both seatings' remaining covers. */
-export interface NightAvailability {
+interface NightAvailability {
   date: ServiceDate;
   seatings: { seating: Seating; seatsLeft: number }[];
 }

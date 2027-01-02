@@ -86,7 +86,7 @@ const hub = new SignalHub<RoomMeta, MemberMeta>({
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 /** The account behind the socket (soft auth: absent for a signed-out visitor). */
-export function hearthworksAccount(socket: Socket): HubAccount | null {
+function hearthworksAccount(socket: Socket): HubAccount | null {
   const data = (socket.data ?? {}) as {
     userId?: unknown;
     userName?: unknown;

@@ -21,7 +21,7 @@ export function validateCardListenPrefs(value: unknown): CardListenPrefs | undef
 }
 
 /** The device key (registered as `card-listen` in `lib/device-data/registry.ts`). */
-export const CARD_LISTEN_PREFS_KEY = 'rmh:study:listen';
+const CARD_LISTEN_PREFS_KEY = 'rmh:study:listen';
 
 const store = persisted<CardListenPrefs>({
   key: CARD_LISTEN_PREFS_KEY,

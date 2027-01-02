@@ -18,13 +18,13 @@
 /** A gap between two activities counts for at most this long. */
 export const GAP_CAP_MS = 120_000;
 /** Accumulated seconds past this are flushed from inside the activity handler. */
-export const FLUSH_AFTER_SECONDS = 300;
+const FLUSH_AFTER_SECONDS = 300;
 /** One request carries at most this many seconds for one document. */
 export const MAX_SECONDS_PER_REQUEST = 900;
 /** A member's reading time for one day is capped at 24 hours in total. */
-export const DAY_CAP_SECONDS = 86_400;
+const DAY_CAP_SECONDS = 86_400;
 /** A listen span with no end event (a stalled engine) counts for at most this long. */
-export const LISTEN_SPAN_MAX_MS = 3 * 3_600_000;
+const LISTEN_SPAN_MAX_MS = 3 * 3_600_000;
 
 export const WEEKLY_TARGET_MIN = 10;
 export const WEEKLY_TARGET_MAX = 2000;
@@ -99,7 +99,7 @@ export function onListenEnd(s: ClockState, now: number): ClockState {
 }
 
 /** Whole seconds waiting to be sent, counting an open listen span up to `now`. */
-export function pendingSeconds(s: ClockState, now: number): number {
+function pendingSeconds(s: ClockState, now: number): number {
   return Math.floor((s.pendingMs + listenMs(s, now)) / 1000);
 }
 

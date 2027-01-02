@@ -25,7 +25,7 @@ export const modelKey = (name: string): string => `${PREFIX}${name}.glb`;
 export const MODEL_NAME =
   /^(?:\d{1,7}(?:_[a-z]{3,10})?(?:_s\d{1,3})?|class_[a-z]{3,10}|anim_[a-z]{3,10}_[a-z0-9_]{1,64})$/;
 
-export const ANIM_INDEX_KEY = `${PREFIX}anims.json`;
+const ANIM_INDEX_KEY = `${PREFIX}anims.json`;
 
 /** Names (`940`, `940_soldier`) of the models that exist, cached for a few minutes. */
 export async function listModelIds(): Promise<string[]> {

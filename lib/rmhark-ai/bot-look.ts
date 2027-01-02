@@ -25,14 +25,14 @@ export const REFRESH_MIN_AGE_MS = 14 * DAY_MS;
 export type AvatarKind = 'photo' | 'cartoon' | 'initials';
 
 /** The share of each avatar kind. Photos dominate; the rest are what real users also have. */
-export const AVATAR_KIND_WEIGHTS: Readonly<Record<AvatarKind, number>> = {
+const AVATAR_KIND_WEIGHTS: Readonly<Record<AvatarKind, number>> = {
   photo: 0.72,
   cartoon: 0.16,
   initials: 0.12,
 };
 
 /** Share of bots that carry a banner. */
-export const BANNER_SHARE = 0.65;
+const BANNER_SHARE = 0.65;
 
 export function rollAvatarKind(r: number): AvatarKind {
   if (r < AVATAR_KIND_WEIGHTS.photo) return 'photo';
@@ -91,7 +91,7 @@ export function needsFirstUpdate(url: string | null | undefined): boolean {
  * places, animals and faceless people only: a stranger's face is never used as
  * a persona's own.
  */
-export const GENERIC_AVATAR_QUERIES = [
+const GENERIC_AVATAR_QUERIES = [
   'cat portrait',
   'dog portrait',
   'golden retriever',
@@ -114,7 +114,7 @@ export const GENERIC_AVATAR_QUERIES = [
   'retro car',
 ] as const;
 
-export const GENERIC_BANNER_QUERIES = [
+const GENERIC_BANNER_QUERIES = [
   'mountain landscape',
   'ocean horizon',
   'city skyline at night',

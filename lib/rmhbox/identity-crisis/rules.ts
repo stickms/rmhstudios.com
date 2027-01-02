@@ -171,7 +171,7 @@ export function normalizeForMatch(text: string): string {
 }
 
 /** Shortest guess (normalised) that is matched at all: one or two letters would fuzzy-match nearly anything. */
-export const IC_MIN_MATCH_LENGTH = 3;
+const IC_MIN_MATCH_LENGTH = 3;
 
 export type GuessMatcher = (normalizedGuess: string, identity: Identity) => boolean;
 

@@ -7,7 +7,7 @@ import type { PgBoss } from 'pg-boss';
 import { runPollEndNotices } from '@/lib/feed/poll-lifecycle.server';
 
 export const POLL_ENDED_QUEUE = 'feed.poll-ended';
-export const POLL_ENDED_CRON = '* * * * *';
+const POLL_ENDED_CRON = '* * * * *';
 
 export async function registerPollEndedCron(boss: PgBoss): Promise<void> {
   await boss.createQueue(POLL_ENDED_QUEUE);

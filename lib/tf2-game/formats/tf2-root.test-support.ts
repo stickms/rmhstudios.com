@@ -8,7 +8,7 @@ import path from 'node:path';
 import { GameFileSystem, parseVpkDir, type SearchPath } from './vpk';
 
 /** Read at call time so a test can set process.env.TF2_ROOT before first use. */
-export const tf2Root = (): string => process.env.TF2_ROOT ?? '';
+const tf2Root = (): string => process.env.TF2_ROOT ?? '';
 
 export function readGameFile(rel: string): Uint8Array {
   return new Uint8Array(fs.readFileSync(path.join(tf2Root(), rel)));

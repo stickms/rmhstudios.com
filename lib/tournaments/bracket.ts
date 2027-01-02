@@ -23,7 +23,7 @@ export interface BracketMatch {
 }
 
 /** W winners bracket, L losers bracket, GF grand final, GR bracket reset. */
-export type BracketId = 'W' | 'L' | 'GF' | 'GR';
+type BracketId = 'W' | 'L' | 'GF' | 'GR';
 
 export interface Bracket {
   format: 'SINGLE_ELIM' | 'DOUBLE_ELIM' | 'ROUND_ROBIN';

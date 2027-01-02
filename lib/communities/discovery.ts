@@ -13,12 +13,6 @@
 export const DELIST_REASON_MAX = 300;
 export const DELIST_REASON_MIN = 5;
 
-/** The shape of a community row's discovery columns. */
-export interface DelistState {
-  delistedAt: Date | string | null;
-  delistedReason: string | null;
-}
-
 /** A community is out of discovery when `delistedAt` is set. */
 export function isDelisted(c: { delistedAt: Date | string | null | undefined }): boolean {
   return c.delistedAt != null;

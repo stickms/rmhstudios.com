@@ -13,13 +13,13 @@ import type { Grade } from '@/lib/rmhstudy/srs';
 /** Cards one `POST …/cards` request may add. */
 export const API_BATCH_MAX = 100;
 /** Page size ceiling for the list endpoints. */
-export const API_PAGE_MAX = 100;
-export const API_PAGE_DEFAULT = 20;
-export const EXTERNAL_ID_MAX = 100;
+const API_PAGE_MAX = 100;
+const API_PAGE_DEFAULT = 20;
+const EXTERNAL_ID_MAX = 100;
 const ID_MAX = 64;
 
-export const idParam = z.string().min(1).max(ID_MAX);
-export const externalIdParam = z.string().min(1).max(EXTERNAL_ID_MAX);
+const idParam = z.string().min(1).max(ID_MAX);
+const externalIdParam = z.string().min(1).max(EXTERNAL_ID_MAX);
 
 export const deckPath = z.object({
   id: idParam,
@@ -46,7 +46,7 @@ export const cardsQuery = pageQuery.extend({ since: sinceParam });
  * A picture to set on a card side: `media_id` is one the key owner uploaded through `POST /api/v1/images` (with
  * `surface=flashcard`), `alt` is the description a screen reader reads and is required. `null` removes a picture.
  */
-export const pictureInput = z
+const pictureInput = z
   .object({
     media_id: z.string().min(1).max(64),
     alt: z.string().max(CARD_IMAGE_ALT_MAX * 2),
@@ -221,8 +221,8 @@ export const patchDeckBody = z
 /* --------------------------------- reviews --------------------------------- */
 
 /** Cards one `GET …/review` may return (the site's queue is longer; a tool asks for what its screen holds). */
-export const REVIEW_LIMIT_MAX = 50;
-export const REVIEW_LIMIT_DEFAULT = 20;
+const REVIEW_LIMIT_MAX = 50;
+const REVIEW_LIMIT_DEFAULT = 20;
 
 /** `?limit=` on a deck's review queue; a repeated parameter is not supported. */
 export const reviewQuery = z.object({
@@ -230,7 +230,7 @@ export const reviewQuery = z.object({
 });
 
 /** The grades by name, in the site's order (`Grade` 0 to 3 in `lib/rmhstudy/srs.ts`). */
-export const GRADE_NAMES = ['again', 'hard', 'good', 'easy'] as const;
+const GRADE_NAMES = ['again', 'hard', 'good', 'easy'] as const;
 export type GradeName = (typeof GRADE_NAMES)[number];
 
 /** `{ grade: 'again' | 'hard' | 'good' | 'easy' }`. */

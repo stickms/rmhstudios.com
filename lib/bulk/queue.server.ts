@@ -20,14 +20,14 @@ import { reclaimStalledOperations, runBulkOperation, startBulkOperation } from '
 export const BULK_RUN_QUEUE = 'bulk.run';
 export const BULK_RECLAIM_QUEUE = 'bulk.reclaim';
 /** Every minute. */
-export const BULK_RECLAIM_CRON = '* * * * *';
+const BULK_RECLAIM_CRON = '* * * * *';
 
-export interface BulkRunJob {
+interface BulkRunJob {
   operationId: string;
 }
 
 /** The job options: one waiting job per operation (the `short` queue policy keys on this), retried, and allowed to run for an hour before pg-boss expires it. */
-export function bulkRunSendOptions(operationId: string) {
+function bulkRunSendOptions(operationId: string) {
   return {
     singletonKey: `bulk-run:${operationId}`,
     retryLimit: 3,

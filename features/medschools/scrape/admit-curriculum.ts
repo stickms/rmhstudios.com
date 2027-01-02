@@ -22,7 +22,7 @@ export interface AdmitCurriculumImportSummary {
 const dayDate = (d: Date): Date => new Date(`${d.toISOString().slice(0, 10)}T00:00:00.000Z`);
 
 /** The columns of one fact. `valueJson.text` is the verbatim string (the same slot the AAMC rows use for the printed text). */
-export function curriculumFactRow(fact: AdmitCurriculum['facts'][number], slug: string, fetchedOn: Date) {
+function curriculumFactRow(fact: AdmitCurriculum['facts'][number], slug: string, fetchedOn: Date) {
   return {
     program: 'REG' as const,
     cycleYear: CURRICULUM_CYCLE,

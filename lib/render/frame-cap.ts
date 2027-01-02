@@ -65,11 +65,6 @@ export class FrameCap {
  */
 const capped = new WeakSet<object>();
 
-export function markFrameCapped(renderer: object, on: boolean): void {
-  if (on) capped.add(renderer);
-  else capped.delete(renderer);
-}
-
 export function isFrameCapped(renderer: object): boolean {
   return capped.has(renderer);
 }

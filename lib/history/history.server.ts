@@ -50,18 +50,6 @@ export async function recordBeat(
   });
 }
 
-export async function getPosition(
-  userId: string,
-  entityType: HistoryEntityType,
-  entityId: string,
-): Promise<{ position: number | null; duration: number | null } | null> {
-  const row = await db.historyEntry.findUnique({
-    where: { userId_entityType_entityId: { userId, entityType, entityId } },
-    select: { position: true, duration: true },
-  });
-  return row ?? null;
-}
-
 export async function clearHistory(userId: string): Promise<void> {
   await db.historyEntry.deleteMany({ where: { userId } });
 }

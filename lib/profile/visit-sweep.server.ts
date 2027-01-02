@@ -10,7 +10,7 @@ import { sweepProfileVisits } from '@/lib/profile/plus.server';
 
 export const PROFILE_VISIT_SWEEP_QUEUE = 'profile.visit-sweep';
 /** Daily at 04:40 UTC, in the quiet window. */
-export const PROFILE_VISIT_SWEEP_CRON = '40 4 * * *';
+const PROFILE_VISIT_SWEEP_CRON = '40 4 * * *';
 
 export async function registerProfileVisitSweepCron(boss: {
   createQueue: (name: string) => Promise<unknown>;

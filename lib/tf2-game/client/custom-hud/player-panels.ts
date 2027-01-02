@@ -27,12 +27,12 @@ const LOW_AMMO = 0.4;
 const LOW_AMMO_GROW = 5;
 
 /** The ammo below which the plate turns red, in the clip and the reserve together; 0 without ammo to run out of. */
-export function lowAmmoLimit(a: HudAmmo): number {
+function lowAmmoLimit(a: HudAmmo): number {
   if (a.kind === 'none') return 0;
   return (a.maxReserve + (a.kind === 'clip' ? a.maxClip : 0)) * LOW_AMMO;
 }
 const ammoTotal = (a: HudAmmo) => a.reserve + (a.kind === 'clip' ? Math.max(0, a.clip) : 0);
-export const isLowAmmo = (a: HudAmmo): boolean => a.kind !== 'none' && ammoTotal(a) < Math.round(lowAmmoLimit(a));
+const isLowAmmo = (a: HudAmmo): boolean => a.kind !== 'none' && ammoTotal(a) < Math.round(lowAmmoLimit(a));
 
 /** How a health panel stands: its numbers, and the block that holds its settings. */
 export interface HealthReading {
@@ -136,7 +136,7 @@ function activeOf(local: HudLocalPlayer): readonly number[] {
 }
 
 /** The icons showing now, left to right: 100 real pixels apart, from 25 past the cross's own corner. */
-export function statusIcons(local: HudLocalPlayer, now: number, still = false): { panel: string; over: Over }[] {
+function statusIcons(local: HudLocalPlayer, now: number, still = false): { panel: string; over: Over }[] {
   const on = new Set(activeOf(local));
   if (!on.size) return [];
   const fade = 160 + (still ? 4 : Math.floor(now * 10) % 5) * 10;
@@ -168,7 +168,7 @@ const CLASS_IMAGE: Readonly<Record<number, string>> = {
 };
 
 /** `CTFClassImage::SetClass`: the portrait, a Spy's fading with his cloak and wearing his disguise. */
-export function classImage(local: HudLocalPlayer): string | undefined {
+function classImage(local: HudLocalPlayer): string | undefined {
   const c = local.conditions;
   if (local.cls !== TF_CLASS_SPY) return undefined;
   const invis = c.invis ?? 0;

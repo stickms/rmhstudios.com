@@ -14,7 +14,7 @@ export const IMG_HOSTS: readonly string[] = [
   'steamcdn-a.akamaihd.net',
 ];
 
-export const IMG_PROXY_PATH = '/api/deadlock/img';
+const IMG_PROXY_PATH = '/api/deadlock/img';
 
 /**
  * True for an https URL on one of the allowed picture hosts. A path with a colon or a quote in it is not a picture: the

@@ -17,109 +17,6 @@ import { envelopePeak } from './beatmap/envelope';
 
 /* ─── V3 — the persisted spectrum envelope ───────────────────────────────── */
 
-/** Frames per second in a stored envelope. */
-export const ENVELOPE_HZ = 30;
-/** Bands per frame. */
-export const ENVELOPE_BANDS = 8;
-
-/**
- * Downsample a log-frequency filterbank into a byte-per-band envelope.
- *
- * `bands[frame][band]` in, `Uint8Array` out, laid out frame-major so a renderer
- * reads one contiguous run of 8 bytes per frame.
- *
- * Uint8 rather than Float32 is the whole reason this is shippable: a 4-minute
- * track is ~57 KB at 30 Hz × 8 bands, which is smaller than its cover image. At
- * Float32 it would be 230 KB and nobody would agree to send it.
- *
- * @param frames  Per-analysis-frame magnitudes, already log-frequency binned.
- * @param frameHz The analyser's own frame rate (hop rate), not the target.
- */
-export function spectrumEnvelope(frames: Float32Array[], frameHz: number): Uint8Array {
-  if (frames.length === 0 || frameHz <= 0) return new Uint8Array(0);
-
-  const outFrames = Math.max(1, Math.round((frames.length / frameHz) * ENVELOPE_HZ));
-  const out = new Uint8Array(outFrames * ENVELOPE_BANDS);
-
-  // Peak, not mean, when several analysis frames collapse into one output
-  // frame. A mean smears transients into mush, and transients are the only
-  // thing a backdrop at 30 Hz can actually show.
-  const peaks = new Float32Array(outFrames * ENVELOPE_BANDS);
-  for (let i = 0; i < frames.length; i++) {
-    const target = Math.min(outFrames - 1, Math.floor((i / frameHz) * ENVELOPE_HZ));
-    const frame = frames[i];
-    const bandWidth = frame.length / ENVELOPE_BANDS;
-    for (let band = 0; band < ENVELOPE_BANDS; band++) {
-      const from = Math.floor(band * bandWidth);
-      const to = Math.max(from + 1, Math.floor((band + 1) * bandWidth));
-      let peak = 0;
-      for (let bin = from; bin < to && bin < frame.length; bin++) {
-        const value = frame[bin];
-        if (value > peak) peak = value;
-      }
-      const index = target * ENVELOPE_BANDS + band;
-      if (peak > peaks[index]) peaks[index] = peak;
-    }
-  }
-
-  // Normalised against the track's own maximum rather than an absolute scale.
-  // A quiet master and a loud one should both fill the backdrop; the envelope
-  // describes the shape of this song, not its mastering level.
-  let max = 0;
-  for (const value of peaks) if (value > max) max = value;
-  if (max <= 0) return out;
-  for (let i = 0; i < peaks.length; i++) out[i] = Math.round((peaks[i] / max) * 255);
-  return out;
-}
-
-/**
- * Read one frame out of an envelope at a playback time.
- *
- * Returns a fixed-length view into the caller's scratch array rather than
- * allocating, because this is called once per rendered frame and the allocation
- * would be the visible cost of the whole feature.
- *
- * Out-of-range times produce silence rather than clamping to the last frame: a
- * backdrop frozen on the final chord through a 10-second outro reads as the
- * renderer having died.
- */
-export function sampleEnvelope(
-  envelope: Uint8Array,
-  seconds: number,
-  into: Uint8Array = new Uint8Array(ENVELOPE_BANDS),
-): Uint8Array {
-  into.fill(0);
-  if (envelope.length === 0 || seconds < 0) return into;
-  const frame = Math.floor(seconds * ENVELOPE_HZ);
-  const offset = frame * ENVELOPE_BANDS;
-  if (offset + ENVELOPE_BANDS > envelope.length) return into;
-  for (let band = 0; band < ENVELOPE_BANDS; band++) into[band] = envelope[offset + band];
-  return into;
-}
-
-/** Base64 for transport — the envelope rides in JSON alongside the chart. */
-export function encodeEnvelope(envelope: Uint8Array): string {
-  let binary = '';
-  for (const byte of envelope) binary += String.fromCharCode(byte);
-  return typeof btoa === 'function' ? btoa(binary) : Buffer.from(envelope).toString('base64');
-}
-
-export function decodeEnvelope(encoded: string | null | undefined): Uint8Array {
-  if (!encoded) return new Uint8Array(0);
-  try {
-    if (typeof atob === 'function') {
-      const binary = atob(encoded);
-      const out = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
-      return out;
-    }
-    return new Uint8Array(Buffer.from(encoded, 'base64'));
-  } catch {
-    // A corrupt envelope is a missing backdrop, never a failed run.
-    return new Uint8Array(0);
-  }
-}
-
 /* ─── V7 — stage backdrops ───────────────────────────────────────────────── */
 
 export type BackdropId = 'none' | 'pulse' | 'bars' | 'aurora';
@@ -186,7 +83,7 @@ export function backdropVisible(options: { backdrop: BackdropId; glow: boolean; 
  * from someone's local storage, and every consumer needs one place that turns
  * an arbitrary string back into something drawable.
  */
-export const BACKDROP_IDS = ['none', 'pulse', 'bars', 'aurora'] as const;
+const BACKDROP_IDS = ['none', 'pulse', 'bars', 'aurora'] as const;
 
 /** Narrow an arbitrary persisted string back to a backdrop. */
 export function resolveBackdrop(id: string | null | undefined): BackdropId {
@@ -225,7 +122,7 @@ export function resolveBackdrop(id: string | null | undefined): BackdropId {
  * point-sampling a 200 Hz curve at 60 Hz does, and it looks like the backdrop
  * randomly ignoring half the kicks.
  */
-export const BACKDROP_LEVEL_WINDOW = 0.06;
+const BACKDROP_LEVEL_WINDOW = 0.06;
 
 /**
  * Peak loudness around a playback time, 0–1.
@@ -295,8 +192,8 @@ export function backdropBars(
  * answer: reduced motion, a low-end device and A2's photosensitivity mode each turn
  * the whole layer off.
  */
-export const BACKDROP_ATTACK_TAU = 0.045;
-export const BACKDROP_RELEASE_TAU = 0.34;
+const BACKDROP_ATTACK_TAU = 0.045;
+const BACKDROP_RELEASE_TAU = 0.34;
 
 /** One frame of envelope following. Frame-rate independent, like {@link approachEnergy}. */
 export function approachLevel(current: number, target: number, dt: number): number {
@@ -334,7 +231,7 @@ function lag(current: number, target: number, dt: number, tau: number): number {
  * exactly where the player is still climbing and stops spending it long
  * before a 1000-combo chart runs out of playfield to light up.
  */
-export const ENERGY_HALF_COMBO = 260;
+const ENERGY_HALF_COMBO = 260;
 
 /**
  * How lit the playfield is, as a pure function of the current combo. 0 → 1.
@@ -362,7 +259,7 @@ export function comboEnergy(combo: number): number {
 }
 
 /** Seconds for the lit state to close ~63% of a gap while the combo climbs. */
-export const ENERGY_RISE_TAU = 0.45;
+const ENERGY_RISE_TAU = 0.45;
 
 /**
  * The same, falling. Deliberately slower than the rise.
@@ -372,7 +269,7 @@ export const ENERGY_RISE_TAU = 0.45;
  * flash this feature exists to not be. Draining it over about a second reads as
  * the field going out, which is also the truer description of what happened.
  */
-export const ENERGY_FALL_TAU = 0.9;
+const ENERGY_FALL_TAU = 0.9;
 
 /**
  * Move `current` toward `target` by one frame's worth of first-order lag.

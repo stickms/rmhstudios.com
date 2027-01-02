@@ -33,7 +33,7 @@
 export type VerticalHub = 'services' | 'ventures';
 
 /** How often a page of this kind actually changes. */
-export type VerticalCadence = 'weekly' | 'monthly' | 'yearly';
+type VerticalCadence = 'weekly' | 'monthly' | 'yearly';
 
 export interface VerticalPage {
   /** Path segment under the vertical's base, or '' for its index. */

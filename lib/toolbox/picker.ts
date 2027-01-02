@@ -8,7 +8,7 @@
 
 import { secureShuffle, type WordSource, cryptoWords } from '@/lib/toolbox/random';
 
-export const MAX_ENTRIES = 10_000;
+const MAX_ENTRIES = 10_000;
 
 export interface EntryOptions {
   /** Drop repeated entries (case-insensitive), keeping the first. */

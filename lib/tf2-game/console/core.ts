@@ -36,12 +36,12 @@ export const MAX_ALIAS_DEPTH = 32;
 /** Commands run per frame before the buffer is flushed. */
 export const MAX_COMMANDS_PER_FRAME = 4096;
 /** cmd.cpp MAX_ALIAS_NAME. */
-export const MAX_ALIAS_NAME = 32;
-export const MAX_ALIASES = 512;
+const MAX_ALIAS_NAME = 32;
+const MAX_ALIASES = 512;
 /** Frames one `wait` may delay. */
-export const MAX_WAIT_FRAMES = 6000;
+const MAX_WAIT_FRAMES = 6000;
 /** Lines of scrollback kept. */
-export const DEFAULT_MAX_LINES = 2000;
+const DEFAULT_MAX_LINES = 2000;
 
 export type ConsoleLevel = 'info' | 'echo' | 'warn' | 'error' | 'dev' | 'success';
 
@@ -54,7 +54,7 @@ export interface ConsoleLine {
 /** Who issued a command: typed, a key binding, a cfg file, an alias's expansion. */
 export type CommandSource = 'user' | 'bind' | 'cfg' | 'alias';
 
-export interface CommandContext {
+interface CommandContext {
   argv: readonly string[];
   /** The raw argument text (CCommand::ArgS). */
   argS: string;

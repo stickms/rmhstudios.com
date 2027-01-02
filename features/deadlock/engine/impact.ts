@@ -44,7 +44,7 @@ interface Factor {
   detail: boolean;
 }
 
-export const IMPACT_FACTORS: readonly Factor[] = [
+const IMPACT_FACTORS: readonly Factor[] = [
   { key: 'avgKills', weight: 0.17, sign: 1, detail: false },
   { key: 'avgAssists', weight: 0.15, sign: 1, detail: false },
   { key: 'avgDeaths', weight: 0.12, sign: -1, detail: false },
@@ -56,9 +56,9 @@ export const IMPACT_FACTORS: readonly Factor[] = [
 ];
 
 /** The fewest phantom games at the stack's average added to a player's figures. */
-export const MIN_PRIOR_GAMES = 2;
+const MIN_PRIOR_GAMES = 2;
 /** The most one figure's standard score may count, either way. */
-export const Z_CAP = 2.5;
+const Z_CAP = 2.5;
 
 /** What impact reads from a summary: its figures and its counts. */
 export type ImpactInput = Pick<Summary, ImpactKey | 'matches' | 'detailMatches' | 'wins' | 'losses'>;

@@ -15,9 +15,9 @@ import { parseMedia, type ParsedMedia } from './media';
 /** Hard ceiling on rows read for one playlist add. */
 export const PLAYLIST_FETCH_CAP = 200;
 /** Extra rows read beyond the free slots, so a few unplayable rows do not leave seats empty. */
-export const PLAYLIST_SKIP_ALLOWANCE = 20;
+const PLAYLIST_SKIP_ALLOWANCE = 20;
 /** Most items "Save as playlist" sends (the playlist module's own cap applies if lower). */
-export const SAVE_QUEUE_MAX_ITEMS = 200;
+const SAVE_QUEUE_MAX_ITEMS = 200;
 
 export interface PlaylistRowInput {
   url: string | null;
@@ -26,7 +26,7 @@ export interface PlaylistRowInput {
   thumbnail: string | null;
 }
 
-export interface PlannedItem {
+interface PlannedItem {
   media: ParsedMedia;
   title: string;
   /** Seconds, as the room's queue stores it; null when the playlist did not know. */

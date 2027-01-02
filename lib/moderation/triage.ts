@@ -20,12 +20,12 @@ import type { triageQuery } from '@/lib/moderation/triage-schema';
 import type { z } from 'zod';
 
 /** A reporter's track record is shown only from this many decided reports. */
-export const RELIABILITY_MIN_DECIDED = 5;
+const RELIABILITY_MIN_DECIDED = 5;
 /** A reporter counts as reliable at this share of upheld reports. */
-export const RELIABILITY_THRESHOLD = 0.7;
+const RELIABILITY_THRESHOLD = 0.7;
 
 export const DEFAULT_STATUS: TriageStatus = 'PENDING';
-export const DEFAULT_SORT: TriageSort = 'most';
+const DEFAULT_SORT: TriageSort = 'most';
 
 export interface TriageFilters {
   status: TriageStatus;
@@ -154,14 +154,6 @@ export function groupReliability(
     reliable,
     known,
   };
-}
-
-export interface RawGroup {
-  entityType: string;
-  entityId: string;
-  count: number;
-  firstAt: Date;
-  lastAt: Date;
 }
 
 export interface ReasonCount {
