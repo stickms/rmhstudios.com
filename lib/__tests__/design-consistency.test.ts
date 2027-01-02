@@ -501,10 +501,6 @@ const CSS_DEBT: Record<
     hex: 0,
     radius: 4,
   },
-  'components/library/book-3d.css': {
-    hex: 1,
-    radius: 2,
-  },
 };
 
 const SITE_CSS = collectCss('components').filter((f) => {

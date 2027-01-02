@@ -239,7 +239,6 @@ export const PALETTE_BASELINE = {
   'components/kaikai-debt/stats/RhythmHeatmap.tsx': 'not yet moved to tokens',
   'components/studio/plugins/FaderControl.tsx': 'app tier: moves under FULLSCREEN_TIER_DIRS',
   'components/shared/ChatPanel.tsx': 'app-tier kit',
-  'components/shared/DesktopControlsGate.tsx': 'app-tier kit',
   'components/shared/GameErrorBoundary.tsx': 'app-tier kit',
   'components/shared/GameLoadingFallback.tsx': 'app-tier kit',
   'components/shared/WebGLUnavailable.tsx': 'app-tier kit',

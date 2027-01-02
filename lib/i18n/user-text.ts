@@ -390,7 +390,6 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/library/': 'library metadata is catalogued by the site',
   'components/security/': 'security pages are written by the site',
   'components/shell/': 'Steel shell chrome',
-  'components/onboarding/': 'onboarding copy is written by the site',
   'components/assistant/': 'assistant replies are generated, not member text',
   'components/toolbox/': 'tool descriptions are written by the site',
   'components/blm/': 'page copy is written by the site',
@@ -436,8 +435,6 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/discovery/': 'feed settings the member edits for themselves',
   'components/sohumtracker/': 'the owner-run tracker',
   // Not the whole folder (s12 10): FavoriteNote and CompareTable render a member's own note and are listed above.
-  'components/homes/AffordabilityPanel.tsx': 'listings, a separate surface with its own review',
-  'components/homes/DistanceFilter.tsx': 'listings, a separate surface with its own review',
   'components/homes/FavoriteButton.tsx': 'listings, a separate surface with its own review',
   'components/homes/ImageUploader.tsx': 'listings, a separate surface with its own review',
   'components/homes/ListingCard.tsx': 'listings, a separate surface with its own review',

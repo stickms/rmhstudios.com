@@ -308,9 +308,7 @@
 @source not "../lib/daily-puzzles/chainlink.ts";
 @source not "../lib/daily-puzzles/client.ts";
 @source not "../lib/daily-puzzles/daily-puzzles.contract.ts";
-@source not "../lib/daily-puzzles/desk-layout.ts";
 @source not "../lib/daily-puzzles/desk-modes.ts";
-@source not "../lib/daily-puzzles/desk-store.ts";
 @source not "../lib/daily-puzzles/following-schema.ts";
 @source not "../lib/daily-puzzles/following.contract.ts";
 @source not "../lib/daily-puzzles/following.server.ts";

@@ -68,6 +68,8 @@
     "db:census": "pnpm exec tsx scripts/db-census.ts",
     "ladder:seed": "pnpm exec tsx scripts/seed-ladder.ts",
     "knip": "knip",
+    "knip:ratchet": "pnpm exec tsx scripts/check-unused-code.ts",
+    "knip:ratchet:update": "pnpm exec tsx scripts/check-unused-code.ts --update",
     "ladder:probe": "pnpm exec tsx scripts/probe-ladder-sources.ts",
     "ladder:run": "pnpm exec tsx scripts/run-ladder-pipeline.ts",
     "ladder:status": "pnpm exec tsx scripts/ladder-status.ts",

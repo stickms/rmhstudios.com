@@ -3,10 +3,26 @@
   "entry": [
     "app/routes/**/*.{ts,tsx}",
     "app/client.tsx",
+    "app/server.ts",
     "app/router.tsx",
     "server/*/index.ts",
     "server/nitro/*.ts",
-    "scripts/**/*.{ts,mts,mjs,js,cjs}",
+    "scripts/**/*.{ts,tsx,mts,mjs,js,cjs}",
+    "web-rs/**/*.{ts,tsx,mts,mjs}",
+    "features/*/scripts/*.ts",
+    "features/*/island.tsx",
+    "lib/prepaint/{entry,body-entry}.ts",
+    "lib/i18n/runtime/*.ts",
+    "features/keelsong/preview.tsx",
+    "components/explore/nebula/widget.ts",
+    "components/library/{analyze.widget,rust-reader}.ts",
+    "components/reading/{island.tsx,rust-widget.ts}",
+    "components/rmh-research/rust-cite.ts",
+    "components/rmhvibe/feed-widget.ts",
+    "components/toolbox/widgets/*.ts",
+    "features/mjify/idle/widget.ts",
+    "lib/ads/widget.entry.ts",
+    "lib/planet/widget.ts",
     "testing/**/*.{ts,tsx}",
     "deploy/**/*.{ts,mjs,cjs}",
     "webhook-server.cjs",
@@ -25,5 +41,6 @@
     "server/**/*.{ts,tsx}"
   ],
   "ignore": ["app/routeTree.gen.ts", "lib/i18n/resources.*.ts"],
-  "ignoreWorkspaces": ["rmhcode", "docs/**"]
+  "ignoreWorkspaces": ["rmhcode", "docs/**"],
+  "ignoreFiles": ["hooks/useExperiment.ts", "lib/media-reveal.ts"]
 }

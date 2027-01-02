@@ -1,7 +1,7 @@
 /**
  * Member memory (M3) — the store the AI surfaces share. Server-only.
  *
- * `lib/ai/coach.server.ts`, `recap.server.ts`, `catch-up.server.ts` and
+ * `recap.server.ts`, `catch-up.server.ts` and
  * `lib/persona-chat.server.ts` each assemble their own idea of a member on
  * every call. This is the one they can share.
  *

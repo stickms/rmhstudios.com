@@ -17,7 +17,6 @@ describe('xAI image clients load without XAI_API_KEY', () => {
   it.each([
     '@/lib/homes/ai-image.server',
     '@/lib/rmhark-ai/image.server',
-    '@/lib/rmhark-ai/bot-avatar.server',
     '@/lib/personas/avatar.server',
   ])('%s', async (path) => {
     vi.stubEnv('XAI_API_KEY', '');

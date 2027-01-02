@@ -3,8 +3,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 /**
  * Subscribe to a CSS media query from React.
  *
- * The generic form of {@link useIsDesktop} / {@link useIsMobile}, for the cases
- * where a component's own breakpoint is not one of those two — the shell's rails
+ * The generic form of {@link useIsMobile}, for the cases
+ * where a component's own breakpoint is not that one — the shell's rails
  * and home deck each appear at the width that actually affords them, and their
  * data fetching has to agree with the CSS that reveals them or the client pays
  * for a column it cannot see.

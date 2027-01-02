@@ -19,7 +19,6 @@ const tokens = new Map([...globals.matchAll(/^\s*(--z-[a-z-]+):\s*(-?\d+);/gm)].
 const CONVERTED = [
   ['components/security/security.css', '.sec-skip', 200],
   ['components/library/album-viewer.css', '.av', 50],
-  ['components/library/book-3d.css', '.b3d', 50],
   ['components/library/library.css', '.lib-upload__overlay', 50],
   ['components/library/library.css', '.lib-ctx', 1000],
   ['app/globals.css', 'html[data-bedtime]::before,\nhtml[data-bedtime]::after', 2147483000],
