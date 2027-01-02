@@ -1,6 +1,6 @@
 import thresholds from './rum-slo-bands.json';
 
-type RumMetricName = 'LCP' | 'INP' | 'CLS' | 'TTFB' | 'FCP';
+export type RumMetricName = 'LCP' | 'INP' | 'CLS' | 'TTFB' | 'FCP';
 
 export type RumRouteClass = 'core' | 'content' | 'interactive' | 'realtime';
 
