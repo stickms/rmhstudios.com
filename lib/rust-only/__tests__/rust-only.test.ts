@@ -1,5 +1,5 @@
-/** The sites only Rust draws: one list in two languages, and a stylesheet entry for each of their pages. */
-import { readFileSync } from 'node:fs';
+/** The pages only Rust draws: one list in two languages, and stylesheets for each. */
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { rustPages } from '../../../scripts/web-rs/rust-page-paths.mjs';
@@ -18,8 +18,10 @@ describe('the sites only Rust draws', () => {
     for (const root of RUST_ONLY) expect(pages, root).toContain(root);
   });
 
-  it('name stylesheets only under their own addresses', () => {
+  it('have stylesheets, from a route or from the list, and the list names no other page', () => {
     expect(Object.keys(RUST_ONLY_SHEETS).filter((route) => !isRustOnly(route))).toEqual([]);
-    for (const root of RUST_ONLY) expect(RUST_ONLY_SHEETS[root]?.sheets?.length, root).toBeGreaterThan(0);
+    for (const root of RUST_ONLY)
+      if (!existsSync(`app/routes/_site${root}.tsx`))
+        expect(RUST_ONLY_SHEETS[root]?.sheets?.length, root).toBeGreaterThan(0);
   });
 });

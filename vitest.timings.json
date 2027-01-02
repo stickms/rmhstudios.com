@@ -283,7 +283,6 @@
     "features/balatro/engine/__tests__/saves.test.ts": 102,
     "features/balatro/engine/__tests__/text-input.test.ts": 5,
     "features/balatro/server/__tests__/p2p-auth.test.ts": 40,
-    "features/casino/engine/casino-socket.test.ts": 740,
     "features/casino/server/__tests__/baccarat-durable-tables.test.ts": 408,
     "features/casino/server/__tests__/blackjack-durable-tables.test.ts": 337,
     "features/casino/server/__tests__/casino-betting-lifecycle.test.ts": 46,

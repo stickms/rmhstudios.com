@@ -54,19 +54,6 @@ const HAND_RANK_VALUE: Record<HandRank, number> = {
   royal_flush: 9,
 };
 
-export const HAND_RANK_LABELS: Record<HandRank, string> = {
-  high_card: 'High Card',
-  pair: 'Pair',
-  two_pair: 'Two Pair',
-  three_of_a_kind: 'Three of a Kind',
-  straight: 'Straight',
-  flush: 'Flush',
-  full_house: 'Full House',
-  four_of_a_kind: 'Four of a Kind',
-  straight_flush: 'Straight Flush',
-  royal_flush: 'Royal Flush',
-};
-
 export interface EvaluatedHand {
   rank: HandRank;
   values: number[]; // for tie-breaking, highest first

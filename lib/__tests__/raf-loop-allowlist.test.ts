@@ -337,7 +337,6 @@ const ALLOW = new Set<string>([
   'components/rmhladder/front/RouteDrawing.tsx',
   'components/rmhladder/front/Specimen.tsx',
   'components/rmhladder/front/flap.tsx',
-  'components/rmhcoins/PlinkoGame.tsx',
   'components/site/LanguageSwitcher.tsx',
   'components/studio/arrangement/PlayheadCursor.tsx',
   'components/studio/mixer/VUMeter.tsx',

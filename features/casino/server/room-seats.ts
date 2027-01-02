@@ -10,7 +10,10 @@ export function generateRoomId(): string {
   return id;
 }
 
-export function getNextSeatIndex(room: { maxPlayers: number; players: ReadonlyMap<string, { seatIndex: number }> }): number {
+export function getNextSeatIndex(room: {
+  maxPlayers: number;
+  players: ReadonlyMap<string, { seatIndex: number }>;
+}): number {
   const taken = new Set(Array.from(room.players.values()).map((p) => p.seatIndex));
   for (let i = 0; i < room.maxPlayers; i++) {
     if (!taken.has(i)) return i;

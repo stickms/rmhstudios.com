@@ -86,12 +86,13 @@ describe('risk-surface linkers', () => {
   });
 
   it('decides the pages on the server: each risk page calls the loader check, none renders its hub unguarded', () => {
-    for (const file of [
-      'app/routes/_site/predictions.tsx',
-      'app/routes/_site/wager.$id.tsx',
-      'app/routes/_site/compete.tsx',
-    ]) {
+    for (const file of ['app/routes/_site/wager.$id.tsx', 'app/routes/_site/compete.tsx']) {
       expect(read(file), file).toMatch(/\bfetchExclusionNotice\(\)/);
     }
+    // Only Rust draws /predictions: it reads the limits before the hub, and returns the notice.
+    const page = /pub\(super\) fn page\([\s\S]*?\n\}/.exec(
+      readFileSync('web-rs/crates/ui/src/pages/predictions.rs', 'utf8'),
+    )?.[0];
+    expect(page).toMatch(/if viewer\.risk_hidden \|\| [^{]*exclusion::until\([^{]*\{[\s\S]{0,120}return excluded\(/);
   });
 });

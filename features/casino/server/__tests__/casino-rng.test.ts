@@ -72,10 +72,12 @@ describe('casino randomness', () => {
   it('spins the wheel with crypto.getRandomValues and maps all 38 pockets', () => {
     const mathRandom = vi.spyOn(Math, 'random');
     const words = [0, 36, 37];
-    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
-      (array as unknown as Uint32Array)[0] = words.shift() ?? 0;
-      return array;
-    });
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(
+      <T extends ArrayBufferView | null>(array: T): T => {
+        (array as unknown as Uint32Array)[0] = words.shift() ?? 0;
+        return array;
+      },
+    );
     expect(spin()).toBe(0);
     expect(spin()).toBe(36);
     expect(spin()).toBe(DOUBLE_ZERO);

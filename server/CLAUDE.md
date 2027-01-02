@@ -121,7 +121,7 @@ Consequences:
       it mints or loses coins. It needs a cash-out key per seat and a rule for a copy older than a cash-out (for
       example, the stored table total less the cash-out rows since), which is an owner decision. (2) It has no rejoin
       path: the hub folds and cashes out a seat the moment its socket drops, and the client goes back to the lobby on
-      reconnect because `holdem:join_room` is a buy-in (`features/casino/engine/holdem/socket.ts`). A restored table
+      reconnect because `holdem:join_room` is a buy-in (`web-rs/crates/ui/src/browser/casino/`). A restored table
       would hold seats nobody can return to; that needs a seat hold on disconnect and a client change. (3) `endHand`
       finishes through a closure and two timed showdown steps that would have to become restorable states.
     - Tests: `features/casino/server/__tests__/{blackjack,roulette,baccarat}-durable-tables.test.ts` (fake timers,

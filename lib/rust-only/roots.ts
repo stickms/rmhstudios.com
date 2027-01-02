@@ -1,9 +1,9 @@
 /**
- * The sites whose pages only the Rust server draws (`web-rs/`): their React version is gone. `is_rust_only` in
- * `web-rs/crates/server/src/main.rs` has the same list, held equal by a test, and `sheets.ts` beside this file names the
- * stylesheets and faces the Vite build makes for them.
+ * The pages, with all below them, that only the Rust server draws (`web-rs/`): their React version is gone. `is_rust_only`
+ * in `web-rs/crates/server/src/main.rs` has the same list, held equal by a test. A site with no route left has its
+ * stylesheets and faces in `sheets.ts` beside this file; `/predictions` keeps an empty route in the site's shell.
  */
-export const RUST_ONLY = ['/rmh-pmc', '/rmh-capital', '/rmh-datacenter'] as const;
+export const RUST_ONLY = ['/rmh-pmc', '/rmh-capital', '/rmh-datacenter', '/predictions'] as const;
 
 /** Whether a path, without a language in front, is of such a site. */
 export function isRustOnly(path: string): boolean {

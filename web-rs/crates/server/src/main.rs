@@ -354,9 +354,9 @@ fn is_from_outside(page: &Page) -> bool {
     ["/deadlock", "/elections"].iter().any(|under| page.path.starts_with(under))
 }
 
-/// Whether an address is of a site whose React version is gone (`RUST_ONLY` in `lib/rust-only/roots.ts`).
+/// Whether an address is of a page whose React version is gone (`RUST_ONLY` in `lib/rust-only/roots.ts`).
 fn is_rust_only(path: &str) -> bool {
-    ["/rmh-pmc", "/rmh-capital", "/rmh-datacenter"]
+    ["/rmh-pmc", "/rmh-capital", "/rmh-datacenter", "/predictions"]
         .iter()
         .any(|root| path.strip_prefix(root).is_some_and(|rest| rest.is_empty() || rest.starts_with('/')))
 }

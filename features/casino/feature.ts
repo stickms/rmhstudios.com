@@ -2,11 +2,11 @@ import { defineFeature } from '@/lib/core/feature';
 
 /**
  * The casino: Blackjack, Texas Hold'em, Baccarat and Roulette tables staked with RMHCoins. They have no page
- * of their own; the RMHCoins hub (`/predictions`, `components/rmhcoins/PlayTab.tsx`) lazy-loads them, so the
- * manifest is `listed: false`.
+ * of their own, so the manifest is `listed: false`: the Games tab of `/predictions` plays them, which only Rust draws
+ * (`web-rs/crates/ui/src/pages/predictions_casino.rs` and `browser/casino/`). Here are the tables on the hub and the
+ * rules they share with it.
  *
- * Stays outside the feature on purpose: the coin ledger (`lib/economy`), the coins hub UI (`components/rmhcoins`:
- * CoinIcon, TableInvite, BettingCountdown, Plinko and the other tabs) and the HTTP-only Plinko. Economy is
+ * Stays outside the feature on purpose: the coin ledger (`lib/economy`) and the HTTP-only Plinko. Economy is
  * platform, not casino. Cross-feature edges: none.
  *
  * `server/index.ts` also owns the refund-on-shutdown contract (`server/casino-shutdown.ts`): the hub's
