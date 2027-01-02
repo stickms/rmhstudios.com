@@ -337,6 +337,7 @@ export const notification = pgTable(
     index('notification_userId_groupKey_idx').on(t.userId, t.groupKey),
     index('notification_userId_read_type_entityId_idx').on(t.userId, t.read, t.type, t.entityId),
     index('notification_userId_type_createdAt_idx').on(t.userId, t.type, t.createdAt.desc().nullsFirst()),
+    index('notification_actorId_idx').on(t.actorId),
     foreignKey({ name: 'notification_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),

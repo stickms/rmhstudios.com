@@ -114,6 +114,7 @@ export const researchHighlight = pgTable(
     primaryKey({ name: 'research_highlight_pkey', columns: [t.id] }),
     index('research_highlight_userId_savedWorkId_page_idx').on(t.userId, t.savedWorkId, t.page),
     index('research_highlight_userId_updatedAt_idx').on(t.userId, t.updatedAt.desc().nullsFirst()),
+    index('research_highlight_savedWorkId_idx').on(t.savedWorkId),
     foreignKey({ name: 'research_highlight_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),

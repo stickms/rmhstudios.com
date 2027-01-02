@@ -85,6 +85,7 @@ export const community = pgTable(
     uniqueIndex('community_slug_key').on(t.slug),
     index('community_memberCount_idx').on(t.memberCount.desc().nullsFirst()),
     index('community_gameId_idx').on(t.gameId),
+    index('community_createdById_idx').on(t.createdById),
     foreignKey({ name: 'community_createdById_fkey', columns: [t.createdById], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -666,6 +667,7 @@ export const communityContributorScore = pgTable(
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'community_contributor_score_pkey', columns: [t.communityId, t.userId] }),
     index('community_contributor_score_communityId_score_idx').on(t.communityId, t.score.desc().nullsFirst()),
+    index('community_contributor_score_userId_idx').on(t.userId),
     foreignKey({
       name: 'community_contributor_score_communityId_fkey',
       columns: [t.communityId],

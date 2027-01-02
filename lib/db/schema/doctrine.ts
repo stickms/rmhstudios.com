@@ -412,6 +412,7 @@ export const doctrineReaction = pgTable(
     uniqueIndex('doctrine_reaction_userId_safehouseId_key').on(t.userId, t.safehouseId),
     uniqueIndex('doctrine_reaction_userId_disclosureId_key').on(t.userId, t.disclosureId),
     uniqueIndex('doctrine_reaction_userId_incidentId_key').on(t.userId, t.incidentId),
+    index('doctrine_reaction_incidentId_idx').on(t.incidentId),
     foreignKey({ name: 'doctrine_reaction_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('restrict')
       .onUpdate('cascade'),

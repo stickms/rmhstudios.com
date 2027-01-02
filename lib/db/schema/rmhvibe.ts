@@ -348,6 +348,7 @@ export const botQueuedComment = pgTable(
     primaryKey({ name: 'bot_queued_comment_pkey', columns: [t.id] }),
     index('bot_queued_comment_publishAt_idx').on(t.publishAt),
     index('bot_queued_comment_queuedPostId_idx').on(t.queuedPostId),
+    index('bot_queued_comment_parentId_idx').on(t.parentId),
     foreignKey({
       name: 'bot_queued_comment_queuedPostId_fkey',
       columns: [t.queuedPostId],

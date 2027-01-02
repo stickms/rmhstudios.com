@@ -87,6 +87,7 @@ export const userBuild = pgTable(
     index('user_build_gameId_visibility_publishedAt_idx').on(t.gameId, t.visibility, t.publishedAt.desc().nullsFirst()),
     index('user_build_title_trgm_idx').using('gin', sql`rmh_search_norm(title::text) gin_trgm_ops`),
     index('user_build_description_trgm_idx').using('gin', sql`rmh_search_norm(description::text) gin_trgm_ops`),
+    index('user_build_categoryId_visibility_idx').on(t.categoryId, t.visibility),
     foreignKey({ name: 'user_build_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -246,6 +247,8 @@ export const buildComment = pgTable(
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'build_comment_pkey', columns: [t.id] }),
     index('build_comment_buildId_createdAt_idx').on(t.buildId, t.createdAt.desc().nullsFirst()),
+    index('build_comment_userId_idx').on(t.userId),
+    index('build_comment_parentId_createdAt_idx').on(t.parentId, t.createdAt),
     foreignKey({ name: 'build_comment_parentId_fkey', columns: [t.parentId], foreignColumns: [buildComment.id] })
       .onDelete('set null')
       .onUpdate('cascade'),
@@ -277,6 +280,7 @@ export const buildView = pgTable(
     index('build_view_buildId_createdAt_idx').on(t.buildId, t.createdAt),
     uniqueIndex('build_view_buildId_userId_key').on(t.buildId, t.userId),
     uniqueIndex('build_view_buildId_ipHash_key').on(t.buildId, t.ipHash),
+    index('build_view_userId_idx').on(t.userId),
     foreignKey({ name: 'build_view_buildId_fkey', columns: [t.buildId], foreignColumns: [userBuild.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),

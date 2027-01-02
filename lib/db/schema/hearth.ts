@@ -100,6 +100,7 @@ export const homeFavorite = pgTable(
     primaryKey({ name: 'home_favorite_pkey', columns: [t.id] }),
     index('home_favorite_userId_createdAt_idx').on(t.userId, t.createdAt),
     uniqueIndex('home_favorite_userId_listingId_key').on(t.userId, t.listingId),
+    index('home_favorite_listingId_idx').on(t.listingId),
     foreignKey({ name: 'home_favorite_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),

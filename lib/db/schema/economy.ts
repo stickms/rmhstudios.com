@@ -760,6 +760,7 @@ export const listing = pgTable(
       t.priceCoins,
     ),
     index('listing_sellerId_kind_status_idx').on(t.sellerId, t.kind, t.status),
+    index('listing_buyerId_idx').on(t.buyerId),
     check(
       'listing_kind_fields',
       sql`(((kind <> 'COSMETIC'::"ListingKind") OR (("inventoryId" IS NOT NULL) AND ("itemId" IS NOT NULL))) AND ((kind <> 'CARD'::"ListingKind") OR (("gameId" IS NOT NULL) AND ("cardIndex" IS NOT NULL))) AND ((kind <> 'PRODUCT'::"ListingKind") OR (title IS NOT NULL)))`,
