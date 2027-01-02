@@ -35,27 +35,53 @@ describe("await-prebuilds", () => {
       ];
       expect(judge(one, 7)).toEqual({
         state: "failed",
+        queued: false,
         reason: `prebuild (rust-builder): ${conclusion}`,
       });
     },
   );
 
-  it("keeps asking through a failed request, and gives up with an error at the timeout", async () => {
-    const world = (answers: Array<Job[] | number>) => {
-      let t = 0;
-      return {
-        now: () => t,
-        sleep: async (ms: number) => void (t += ms),
-        log: () => {},
-        fetch: (async () => {
-          const next = answers.length > 1 ? answers.shift()! : answers[0]!;
-          return typeof next === "number"
-            ? new Response("", { status: next })
-            : Response.json({ jobs: next });
-        }) as unknown as typeof fetch,
-      };
+  const world = (answers: Array<Job[] | number>) => {
+    let t = 0;
+    return {
+      now: () => t,
+      sleep: async (ms: number) => void (t += ms),
+      log: () => {},
+      fetch: (async () => {
+        const next = answers.length > 1 ? answers.shift()! : answers[0]!;
+        return typeof next === "number"
+          ? new Response("", { status: next })
+          : Response.json({ jobs: next });
+      }) as unknown as typeof fetch,
     };
-    const args = { count: 7, timeout: 60 };
+  };
+  const args = { count: 7, timeout: 60 };
+
+  it("does not count the time a prebuild waits for a runner", async () => {
+    const queued = jobs(null).map((job, i) =>
+      i === 1 ? { ...job, status: "queued" } : job,
+    );
+    const unlisted = jobs(null, PARTS.slice(1));
+    const long = (round: Job[]) => Array<Job[]>(20).fill(round); // 200 s of a 60 s timeout
+    for (const waiting of [queued, unlisted]) {
+      const run = [...long(waiting), jobs(null), jobs("success")];
+      expect(await awaitPrebuilds(args, {}, world(run))).toMatchObject({
+        ok: true,
+      });
+    }
+    // Once all have a runner the timeout runs, from then.
+    const world2 = world([...long(queued), jobs(null)]);
+    expect(await awaitPrebuilds(args, {}, world2)).toMatchObject({ ok: false });
+    expect(world2.now()).toBe(190_000 + 60_000);
+  });
+
+  it("gives up when the API stops answering", async () => {
+    expect(await awaitPrebuilds(args, {}, world([502]))).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it("keeps asking through a failed request, and gives up with an error at the timeout", async () => {
     expect(
       await awaitPrebuilds(args, {}, world([502, jobs(null), jobs("success")])),
     ).toMatchObject({ ok: true });

@@ -1,18 +1,24 @@
 # Machine-translate the site's string catalogs with DeepSeek.
 #
-# Runs by itself when a push to main (a merge or a commit) changes the English
-# strings, or what decides how they are translated. It can also be run by hand
-# from the Actions tab, for some locales only or as a dry run.
+# Runs by itself after every deploy of main, and stops within seconds unless
+# the English strings, or what decides how they are translated, changed since
+# the last run that finished (the ref refs/i18n/translated names its commit). It
+# can also be run by hand from the Actions tab, for some locales only or as a
+# dry run.
+#
+# A pull request has its new strings translated before the merge
+# (candidate-image.yml `translate`), and the images it tests hold them. This run
+# takes those translations out of that run's artifact, pays only for what is
+# missing, and commits. It runs after the deploy, not beside it, because a commit
+# to i18n/catalogs while the deploy decides whether the pull request's images can
+# ship makes it build them again (.github/scripts/promotion.mjs).
 #
 # English lives on main (locales/en); every other locale lives on the
 # `i18n/catalogs` branch, and this workflow commits its output there directly.
 # There is no pull request: the branch holds data, not code, and
-# scripts/i18n-pull.sh copies it into every build. A run that changed something
-# then redeploys main so the new strings ship, once the deploy of the push
-# itself is over. See docs/translations.md.
-#
-# Pull requests do not start it: a string may still change in review, and a run
-# on an unmerged branch would prune the keys main still uses.
+# scripts/i18n-pull.sh copies it into every build. Only when the live site lacks
+# what was committed (a pull request merged before its translations were done, a
+# fork's) is main deployed once more. See docs/translations.md.
 #
 # A string is never paid for twice:
 #   - only keys that are missing, or whose English changed, are sent
@@ -22,16 +28,10 @@
 name: i18n-translate
 
 on:
-  push:
+  workflow_run:
+    workflows: [deploy]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'locales/en/**'
-      # The namespaces and the shipped locales; which strings are due, and what is no translation.
-      - lib/i18n/config.ts
-      - lib/i18n/diff.ts
-      - 'lib/i18n/corrections/**'
-      - scripts/translate-locales.ts
-      - .github/workflows/i18n-translate.yml
   workflow_dispatch:
     inputs:
       locales:
@@ -58,24 +58,58 @@ concurrency:
 
 permissions:
   contents: write # push to i18n/catalogs
-  actions: write # see whether a deploy is running, and dispatch deploy.yml
+  actions: write # see whether a deploy is running, read the pull requests' artifacts, and dispatch deploy.yml
+  packages: read # the live web image's annotations
+  pull-requests: read # which pull requests merged last
 
 env:
   CATALOGS: i18n/catalogs
+  TRANSLATED: refs/i18n/translated
+  IMAGE_WEB: ghcr.io/stickms/rmhstudios-app
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
 
 jobs:
   translate:
-    # A fork has no key and no site to translate for.
-    if: ${{ github.event_name != 'push' || github.repository == 'stickms/rmhstudios.com' }}
+    # A fork has no key and no site to translate for. A deploy is cancelled by a newer one, whose end starts this again.
+    if: ${{ github.event_name != 'workflow_run' || (github.repository == 'stickms/rmhstudios.com' && github.event.workflow_run.conclusion != 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            /docs/*/build/package.json
+            !/public/
+            !/data/
+            !/web-rs/
+            !/testing/
+
+      - name: Determine whether there is anything to do
+        id: due
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            # A deploy that runs now would be cancelled by another, or has images to promote; its end starts this again.
+            busy=$(gh run list --workflow deploy.yml --branch main --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length' || echo unknown)
+            if [ "$busy" != 0 ]; then
+              echo "Another deploy of main is running (${busy}); its end starts this again."
+              echo "due=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git fetch --no-tags --depth=1 --filter=blob:none origin "+${TRANSLATED}:${TRANSLATED}" || true
+            node scripts/ci/pr-catalogs.mjs due --base "$TRANSLATED"
+          else
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check for the DeepSeek key
-        if: ${{ !inputs.dry_run }}
+        if: ${{ steps.due.outputs.due == 'true' && !inputs.dry_run }}
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
@@ -85,16 +119,27 @@ jobs:
           fi
 
       - uses: ./.github/actions/setup-deps
+        if: ${{ steps.due.outputs.due == 'true' }}
 
       - name: Pull the catalogs
         id: pull
+        if: ${{ steps.due.outputs.due == 'true' }}
         run: |
           set -euo pipefail
           bash scripts/i18n-pull.sh
           echo "base=$(cat locales/.catalogs-commit)" >> "$GITHUB_OUTPUT"
 
+      # What the last merged pull requests had translated. The translator takes only what is made from today's English.
+      - name: Fetch what the pull requests paid for
+        id: paid
+        if: ${{ steps.due.outputs.due == 'true' }}
+        run: node scripts/ci/pr-catalogs.mjs merged --out "$RUNNER_TEMP/paid"
+
       - name: Translate
+        id: translate
+        if: ${{ steps.due.outputs.due == 'true' }}
         env:
+          I18N_REUSE_DIR: ${{ steps.paid.outputs.dirs }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           I18N_LOCALES: ${{ inputs.locales }}
           I18N_DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
@@ -104,7 +149,7 @@ jobs:
       # touch the other locales, so this is where a bad catalog would be caught.
       - name: Check the catalogs
         id: check
-        if: ${{ !cancelled() && !inputs.dry_run }}
+        if: ${{ !cancelled() && steps.pull.outcome == 'success' && !inputs.dry_run }}
         continue-on-error: true
         run: pnpm exec vitest run lib/__tests__/i18n-catalogs.test.ts lib/__tests__/i18n-code-splitting.test.ts
 
@@ -112,7 +157,7 @@ jobs:
       # catalog already written is paid for, and dropping it means paying again.
       - name: Commit to ${{ env.CATALOGS }}
         id: commit
-        if: ${{ !cancelled() && !inputs.dry_run }}
+        if: ${{ !cancelled() && steps.pull.outcome == 'success' && !inputs.dry_run }}
         env:
           BASE: ${{ steps.pull.outputs.base }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -137,16 +182,26 @@ jobs:
           echo "Committed $(git rev-parse --short HEAD) to \`$CATALOGS\`: $(git diff --stat HEAD~1 HEAD | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      # A push has no inputs, so it is named here: it always ships what it translated.
-      - name: Redeploy main
-        if: ${{ !cancelled() && (github.event_name == 'push' || inputs.deploy) && steps.commit.outputs.changed == 'true' && steps.check.outcome == 'success' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      # A full run that finished: the next deploy need not ask again until the strings change.
+      - name: Remember what is translated
+        if: ${{ steps.due.outputs.due == 'true' && steps.commit.outputs.changed != '' && !inputs.dry_run && !inputs.locales }}
         run: |
-          # The push that started this run is being deployed too, and a new deploy of main cancels the one before it
-          # (deploy.yml's concurrency group). Its release goes out first. After 40 minutes the new one is started
-          # anyway: it deploys the same main.
+          git push --force origin "HEAD:$TRANSLATED" ||
+            echo "::warning::Could not move ${TRANSLATED}; the next deploy's run looks for work again and finds none."
+
+      # Usually: the pull request's images held its translations.
+      - name: Does the live site have them already?
+        id: live
+        if: ${{ !cancelled() && steps.commit.outputs.changed == 'true' && github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' }}
+        run: node scripts/ci/pr-catalogs.mjs live
+
+      # A run after a deploy has no inputs, so it is named here: it always ships what it translated.
+      - name: Redeploy main
+        if: ${{ !cancelled() && (github.event_name == 'workflow_run' || inputs.deploy) && steps.commit.outputs.changed == 'true' && steps.check.outcome == 'success' && steps.live.outputs.live != 'true' }}
+        run: |
+          # A new deploy of main cancels the one before it (deploy.yml's concurrency group), and one that began since this
+          # run started pulled the catalogs from before the commit, or promotes images without them. Its release goes out
+          # first. After 40 minutes the new one is started anyway: it deploys the same main.
           for _ in $(seq 120); do
             busy=$(gh run list --workflow deploy.yml --branch main --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length' || echo unknown)
             [ "$busy" = 0 ] && break

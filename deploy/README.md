@@ -318,8 +318,8 @@ shipped"), the host's own result for a release whose run a newer push cancelled 
 and its bake end, in a workflow nothing cancels), and `success` with the reason when there was nothing to deploy or a
 newer deploy replaced this one. It never overwrites the status of a later run for the same commit.
 
-Discord gets one message per commit. A commit can deploy twice (`i18n-translate.yml` redeploys a merge once its strings
-are translated, or someone re-runs the workflow); the later deploy edits the message the earlier one posted
+Discord gets one message per commit. A commit can deploy twice (`i18n-translate.yml` redeploys a merge whose images
+lacked its translations, or someone re-runs the workflow); the later deploy edits the message the earlier one posted
 (`discord-notify.sh card`, which finds its id in a "Discord card" notice on the earlier run's job). A run a newer push
 cancelled reads "superseded", and "deploy BLOCKED" is kept for a real failure.
 

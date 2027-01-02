@@ -321,6 +321,7 @@ export async function readImage(image, digest, token, fetchImpl = fetch) {
   return {
     digest,
     catalogs: manifest.annotations?.['io.rmh.catalogs-commit'],
+    catalogsContent: manifest.annotations?.['io.rmh.catalogs-content'],
     configHash: labels['io.rmh.public-config-hash'],
     staticAssetVersions: labels['io.rmh.static-asset-versions'],
     chromiumRefresh: chromiumRefresh(config.history),

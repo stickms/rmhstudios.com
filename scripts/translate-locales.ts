@@ -1,16 +1,16 @@
 /* eslint-disable no-console -- This CLI reports translation progress to the terminal. */
 /**
  * Generate non-English catalogs from the English source of truth using DeepSeek.
- * Run by `.github/workflows/i18n-translate.yml` (see docs/translations.md).
+ * Run by `candidate-image.yml` on a pull request and `i18n-translate.yml` after its deploy (see docs/translations.md).
  *
  * Every string is paid for at most once:
  *   - Idempotent: only keys that are missing, or whose English changed since
  *     they were translated, are sent. locales/<lng>/.sources.<ns>.json records
  *     the English each translation was made from, so human edits survive.
  *   - Paid work is reused: I18N_REUSE_DIR names catalogs from earlier runs (a
- *     directory shaped like `locales/`; the workflow no longer sets it, it was for the
- *     per-run `i18n/*` branches the previous pipeline left). Any of their translations
- *     made from today's English is adopted instead of re-sent.
+ *     directory shaped like `locales/`; scripts/ci/pr-catalogs.mjs fetches those of the
+ *     pull requests). Any of their translations made from today's English is adopted
+ *     instead of re-sent.
  *   - Identical English is sent once per locale: a string that already has a
  *     current translation under any key is copied, and one that appears under
  *     several untranslated keys is sent once and fanned out.

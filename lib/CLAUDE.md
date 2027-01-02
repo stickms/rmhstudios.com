@@ -218,8 +218,8 @@ that plugin.
   hold the upgrade.
 - Flow when strings change: `pnpm i18n:extract` (scan `t()` calls into `locales/en/<ns>.json` only; the workflow
   translates from those files, so a key never extracted is never translated) → commit (English only; never a non-English
-  catalog) → the merge to `main` starts the **i18n-translate** workflow by itself (machine-translates only missing or
-  stale keys, commits them to the `i18n/catalogs` branch and redeploys; `docs/translations.md`) → `pnpm i18n:coverage`
+  catalog) → the pull request's `translate` job machine-translates missing or stale keys for the images it tests, and
+  after the merge the **i18n-translate** workflow commits them to the `i18n/catalogs` branch (`docs/translations.md`) → `pnpm i18n:coverage`
   (verify; `--strict` gate available).
 - **A wrong translation** is corrected on `main` in `lib/i18n/corrections/<locale>.json`, under the English or under
   `namespace:key`, never in a catalog. `corrected()` in `lib/i18n/diff.ts` puts it over what is there and over the
