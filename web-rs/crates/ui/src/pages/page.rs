@@ -134,8 +134,6 @@ pub struct Head {
     pub published: Option<String>,
     /// The oEmbed address and its title.
     pub oembed: Option<(String, String)>,
-    /// The large picture at its top, from another site: fetched with the page.
-    pub picture: Option<String>,
     /// The hue and chroma its ground is mixed from, when they are what the page shows and not its set's
     /// (`sheets/ground.css`).
     pub ground: Option<(f64, f64)>,

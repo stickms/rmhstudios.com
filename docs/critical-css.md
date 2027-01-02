@@ -61,6 +61,20 @@ the script, asked for without the current `rmh-css` cookie, gets each sheet inli
 read from the build once, when `rmh-web` starts, and one that is missing stops the start. A page's own sheet
 (`crates/ui/sheets/`) is always in the document and has no part in this.
 
+Where the whole page is drawn before its head is sent, the inline copy is cut to that page (`critical.rs`): a rule goes
+when every one of its selectors names a class that the markup lacks. Classes that the prepaint and globe scripts add are
+kept, and a selector that the reader does not understand is kept too. Such a sheet's deferred link carries
+`data-rmh-part`, because a class that arrives later needs the rule that was cut. So once every deferred sheet is in, the
+cookie script applies the whole ones and removes the parts in one step. If a sheet was lost, the parts stay and no
+cookie is set. A move to another page waits for that step (`partsGone` in `crates/client/pages.js`).
+A page whose head is sent before its body is drawn gets whole sheets.
+
+`testing/e2e/first-visit-css.mjs` opens each page with only its parts and again with the whole sheets, and compares the
+computed style of every element. Run it after a change to `critical.rs` or to how a script adds classes.
+
+The first `<img fetchpriority="high">` in the markup gets a preload link ahead of the styles, made from that picture's
+own `srcset` and `sizes`, so the two can't ask for different files.
+
 ## The cache rule
 
 The two variants of an anonymous page are two renders of one URL and must not share a cached copy.
@@ -131,4 +145,5 @@ it on the next page. The cache rule can stay.
 
 `lib/critical-css/__tests__/` (the transform and the byte-level stream), `lib/__tests__/anon-html-cache.test.ts` (the
 cookie bypass at origin and in the Cloudflare rule), `lib/__tests__/rum-schema.test.ts` (the `css` field). For the Rust
-pages, the tests in `web-rs/crates/server/src/document.rs`.
+pages, the tests in `web-rs/crates/server/src/document.rs` and `critical.rs`, and by hand
+`testing/e2e/first-visit-css.mjs` against a built server.

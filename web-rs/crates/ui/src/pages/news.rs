@@ -98,7 +98,6 @@ pub fn front(address: &Address, answers: &Answers) -> Option<Drawn> {
     let front =
         if early() { Front { items: Vec::new(), total: 0, page: 1, page_size: 1 } } else { answers.found(0)? };
     let search = Search::of(address);
-    let picture = front.lead(&search).and_then(|at| front.items[at].image.clone());
     let page = drawn(front_view(front, &search))?;
     let path = href("/news", &[("category", search.category)]);
     let (title, description) = match search.category {
@@ -114,7 +113,7 @@ pub fn front(address: &Address, answers: &Answers) -> Option<Drawn> {
             (page.title.to_owned(), page.description.to_owned())
         }
     };
-    Some(page.with_head(Head { title, description, path, picture, feed: Some(feed()), ..Head::default() }))
+    Some(page.with_head(Head { title, description, path, feed: Some(feed()), ..Head::default() }))
 }
 
 /// Each section's ink, as a hue of `sheets/news.css`. The front page's own is the press blue.
