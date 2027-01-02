@@ -21,6 +21,7 @@ use time::OffsetDateTime;
 
 use crate::bridge::Bridge;
 use crate::client::{BASE, Entry};
+use crate::critical::Classes;
 use crate::play::{Found, Games};
 use crate::proxy::{Fonts, ViewerPage};
 use crate::visitor::Visitor;
@@ -313,9 +314,15 @@ fn draw(
         }
     }
     html.push_str("><head>");
+    let ground = ground.map(|ground| ground.markup()).unwrap_or_default();
     // A page that loads no script has nothing to say when its sheets are in, and keeps its links.
     let first_visit = client.is_some() && !asked.has_css && !bridge.inlined.is_empty();
-    head(&mut html, bridge, page, &said, address, own.as_ref(), client, [first_visit, member]);
+    // What is still on its way may have any class.
+    let whole = matches!(from, From::Answers(_));
+    let picture = whole.then(|| first_picture(&body)).flatten();
+    let classes = (first_visit && whole).then(|| Classes::of(&[FRAME, &ground, &body], &bridge.named));
+    let styles = if first_visit { Styles::InPage(classes) } else { Styles::Linked };
+    head(&mut html, bridge, page, &said, address, own.as_ref(), client, styles, picture, member);
     if let Some(Entry { js, wasm, needs, .. }) = client {
         let _ = write!(html, r#"<link rel="modulepreload" href="{BASE}{js}">"#);
         let mut files = vec![wasm];
@@ -335,7 +342,8 @@ fn draw(
     if first_visit {
         let _ = write!(html, "<script data-rmh-css-cookie>{}</script>", bridge.css_cookie.script);
     }
-    html.push_str(r#"</head><body class="font-body antialiased""#);
+    html.push_str("</head>");
+    html.push_str(FRAME);
     // Calls reach a member on every page they have open. A page that is live for everyone asks for it too.
     if (member || page.hub)
         && let Some(hub) = &bridge.hub
@@ -348,9 +356,7 @@ fn draw(
     if let Some(planet) = bridge.planet.as_ref().filter(|_| page.route != site_med::pages::SHEETS && !page.bare) {
         let _ = write!(html, r#"<script type="module" async data-rmh-planet src="{planet}"></script>"#);
     }
-    if let Some(ground) = ground {
-        html.push_str(&ground.markup());
-    }
+    html.push_str(&ground);
     html.push_str(&body);
     if let Some(Entry { js, .. }) = client {
         if let Some(words) = locale.island_words() {
@@ -470,6 +476,53 @@ fn once<'a>(sheets: impl Iterator<Item = &'a String>) -> Vec<&'a String> {
     kept
 }
 
+/// How a page gets its stylesheets.
+enum Styles<'a> {
+    Linked,
+    /// A first visit: in the page, each whole or, for a page that is all here, the part that it can use.
+    InPage(Option<Classes<'a>>),
+}
+
+/// The link that has the page's first picture on its way before the browser comes to it: of the first `<img>` that says
+/// it matters most. It asks for the very same copies, or the picture would be fetched twice.
+fn first_picture(body: &str) -> Option<String> {
+    let mark = body.find(r#"fetchpriority="high""#)?;
+    let start = body[..mark].rfind('<').filter(|at| body[*at..].starts_with("<img "))?;
+    let of = |tag: &str, name: &str| {
+        let (_, value) = tag.split_once(&[" ", name, "=\""].concat())?;
+        value.split_once('"').map(|(value, _)| value.to_owned())
+    };
+    let tag = |at: usize| body[at..].split_once('>').map_or("", |(tag, _)| tag);
+    let img = tag(start);
+    // In a `<picture>` the browser takes the copies of the first source whose kind it knows.
+    let inside = body[..start].rfind("<picture").filter(|open| !body[*open..start].contains("</picture"));
+    let source = inside.and_then(|open| body[open..start].find("<source ").map(|at| tag(open + at)));
+    if source.is_some_and(|source| source.contains(" media=")) {
+        return None;
+    }
+    let (from, kind) = match source {
+        Some(source) => (source, Some(of(source, "type")?)),
+        None => (img, None),
+    };
+    let mut link = r#"<link rel="preload" as="image" fetchpriority="high""#.to_owned();
+    let mut say = |name: &str, value: Option<String>| {
+        if let Some(value) = value {
+            link += &[" ", name, "=\"", &value, "\""].concat();
+        }
+    };
+    let set = of(from, "srcset");
+    // A browser that reads no candidates takes the address alone, and one that does not know the kind takes nothing.
+    say("href", of(img, "src").filter(|_| kind.is_none()));
+    say("imagesizes", of(from, "sizes").filter(|_| set.is_some()));
+    say("imagesrcset", set);
+    say("type", kind);
+    say("referrerpolicy", of(img, "referrerpolicy"));
+    link.push('>');
+    Some(link)
+}
+
+const FRAME: &str = r#"<body class="font-body antialiased""#;
+
 /// What of the head is one reader's.
 struct Own {
     prepaint: String,
@@ -484,7 +537,9 @@ fn head(
     address: Option<&'static str>,
     own: Option<&Own>,
     client: Option<&Entry>,
-    [first_visit, member]: [bool; 2],
+    styles: Styles<'_>,
+    picture: Option<String>,
+    member: bool,
 ) {
     let (title, description) = (said.title.as_str(), said.description.as_str());
     let url = match address {
@@ -504,6 +559,8 @@ fn head(
     // The site has a dark theme of its own: nothing is to darken it (`lib/root-head.ts`).
     meta(out, "name", "color-scheme", "light dark");
     meta(out, "name", "darkreader-lock", "");
+    // Ahead of the styles, which on a first visit are most of the page.
+    out.extend(picture);
     // The faces' sheets come right after the site's own, as the root route links them.
     let (site, rest) = bridge.css[page.route].split_at(1);
     let faces = own.map(|own| own.fonts.sheets.as_slice()).unwrap_or_default();
@@ -513,12 +570,18 @@ fn head(
     for sheet in once(site.iter().chain(faces).chain(rest).chain(ours).chain(theirs)) {
         // On a first visit the sheet's text is in the page, so that nothing holds up the first paint, and the link only
         // fetches it for the next one.
-        let _ = match bridge.inlined.get(sheet).filter(|_| first_visit) {
-            Some(css) => write!(
-                out,
-                r#"<style data-rmh-css="{sheet}">{css}</style><link media="print" data-rmh-defer="" rel="stylesheet" href="{sheet}">"#
-            ),
-            None => write!(out, r#"<link rel="stylesheet" href="{sheet}">"#),
+        let _ = match (bridge.inlined.get(sheet), &styles) {
+            (Some(css), Styles::InPage(classes)) => {
+                let part = classes.as_ref().map(|classes| css.part(classes));
+                // The script at the end of the head puts the whole sheet in place of a part (`cookieScript`).
+                let mark = if part.is_some() { r#" data-rmh-part="""# } else { "" };
+                let css = part.as_deref().unwrap_or_else(|| css.whole());
+                write!(
+                    out,
+                    r#"<style data-rmh-css="{sheet}">{css}</style><link media="print" data-rmh-defer=""{mark} rel="stylesheet" href="{sheet}">"#
+                )
+            }
+            _ => write!(out, r#"<link rel="stylesheet" href="{sheet}">"#),
         };
     }
     if let Some(sheet) = page.sheet {
@@ -604,10 +667,6 @@ fn head(
         r#"<link rel="manifest" href="/manifest.webmanifest">"#,
         r#"<link rel="search" type="application/opensearchdescription+xml" title="RMH Studios" href="/opensearch.xml">"#,
     ));
-    if let Some(picture) = &said.picture {
-        let _ =
-            write!(out, r#"<link rel="preload" as="image" href="{}" referrerpolicy="no-referrer">"#, Escaped(picture));
-    }
     let default = std::slice::from_ref(&bridge.latin_font);
     let fonts = match bridge.route_fonts.get(page.route).filter(|_| page.bare) {
         Some(fonts) => fonts.as_slice(),
@@ -858,7 +917,7 @@ mod tests {
             String::from_utf8(document.html.to_vec()).unwrap()
         };
         let (first, next) = (html(false), html(true));
-        assert!(first.contains(r#"<style data-rmh-css="/assets/site.css">a{}</style><link media="print""#));
+        assert!(first.contains(r#"<style data-rmh-css="/assets/site.css">a{}</style><link media="print" data-rmh-defer="" data-rmh-part="""#));
         assert!(first.contains("<script data-rmh-css-cookie>cookie()</script></head>"));
         assert!(next.contains(r#"<link rel="stylesheet" href="/assets/site.css">"#) && !next.contains("data-rmh-css"));
     }
@@ -876,6 +935,28 @@ mod tests {
         assert!(!shared("/privacy", &[("accept-language", "fr")]));
         assert!(!shared("/privacy", &[("save-data", "on")]) && !shared("/privacy", &[("cookie", "rmh-lang=en")]));
         assert!(!shared("/quotes", &[]));
+    }
+
+    #[test]
+    fn the_first_picture_is_asked_for_as_the_page_will_ask_for_it() {
+        let plain =
+            r#"<img src="/z"><img src="/a?w=1&amp;q=2" sizes="40vw" srcset="/a 1w" alt="" fetchpriority="high">"#;
+        assert_eq!(
+            first_picture(plain).unwrap(),
+            r#"<link rel="preload" as="image" fetchpriority="high" href="/a?w=1&amp;q=2" imagesizes="40vw" imagesrcset="/a 1w">"#
+        );
+        for close in ["", "/"] {
+            let source = format!(
+                r#"<picture><source type="image/avif" srcset="/a.avif 1w" sizes="9vw"{close}><img alt="" fetchpriority="high" srcset="/a.webp 1w"></picture>"#
+            );
+            assert_eq!(
+                first_picture(&source).unwrap(),
+                r#"<link rel="preload" as="image" fetchpriority="high" imagesizes="9vw" imagesrcset="/a.avif 1w" type="image/avif">"#
+            );
+        }
+        let after = r#"<picture><source type="a" srcset="/b 1w"><img></picture><img src="/a" fetchpriority="high">"#;
+        assert_eq!(first_picture(after).unwrap(), r#"<link rel="preload" as="image" fetchpriority="high" href="/a">"#);
+        assert_eq!(first_picture(r#"<img src="/a"><script fetchpriority="high">"#), None);
     }
 
     #[test]
