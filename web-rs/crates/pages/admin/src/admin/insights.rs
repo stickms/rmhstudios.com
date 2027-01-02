@@ -1,5 +1,5 @@
-//! /admin/insights (`insights.tsx`, `components/admin/insights/`): retention, notices, dead routes, client errors and
-//! experiments, one to a tab (`?tab=`). The games a notice can be for come from the build (`data: "shell"`).
+//! /admin/insights (`insights.tsx`, `components/admin/insights/`): retention, page speed, notices, dead routes, client
+//! errors and experiments, one to a tab (`?tab=`). The games a notice can be for come from the build (`data: "shell"`).
 
 use std::collections::HashMap;
 
@@ -9,6 +9,7 @@ use serde_json::json;
 
 use super::super::{Answers, Drawn};
 use super::desk::{self, Act, Frame, Tone};
+use super::speed;
 use crate::address::Address;
 use crate::i18n::use_t;
 
@@ -137,6 +138,7 @@ struct Game {
 fn tab_of(address: &Address) -> &'static str {
     match address.query("tab") {
         Some("notices") => "notices",
+        Some("speed") => "speed",
         Some("routes") => "routes",
         Some("errors") => "errors",
         Some("experiments") => "experiments",
@@ -145,7 +147,8 @@ fn tab_of(address: &Address) -> &'static str {
 }
 
 pub fn member_asks(address: &Address) -> Vec<String> {
-    desk::asks([["/api/admin/insights/", tab_of(address)].concat()])
+    let tab = tab_of(address);
+    desk::asks([if tab == "speed" { speed::asks(address) } else { ["/api/admin/insights/", tab].concat() }])
 }
 
 fn cohorts(answers: &Answers) -> AnyView {
@@ -414,6 +417,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
         tab,
         vec![
             ("cohorts", t.s("tab-cohorts", "Retention").to_owned(), None),
+            ("speed", t.s("tab-speed", "Page speed").to_owned(), None),
             ("notices", t.s("tab-notices", "Notices").to_owned(), None),
             ("routes", t.s("tab-routes", "Dead routes").to_owned(), None),
             ("errors", t.s("tab-errors", "Errors").to_owned(), None),
@@ -422,6 +426,7 @@ pub fn draw(address: &Address, answers: &Answers) -> Option<Drawn> {
     );
     let body = match tab {
         "notices" => notices(answers),
+        "speed" => speed::draw(HERE, address, answers),
         "routes" => routes(answers),
         "errors" => errors(answers),
         "experiments" => experiments(answers),

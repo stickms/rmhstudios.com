@@ -10,9 +10,9 @@ export function InsightsLink() {
       title={t('link-title', {
         defaultValue: 'Insights',
       })}
-      description={t('link-description', {
+      description={t('link-about', {
         defaultValue:
-          'Cohort retention, targeted notices, dead-route detector, client error inbox and A/B experiments.',
+          'Cohort retention, visitors’ page speed, targeted notices, dead-route detector, client error inbox and A/B experiments.',
       })}
     />
   );

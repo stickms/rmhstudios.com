@@ -36,6 +36,7 @@ pub mod admin_misc;
 pub mod admin_moderation;
 pub mod admin_notes;
 pub mod admin_outbox;
+pub mod admin_page_speed;
 pub mod admin_payouts;
 pub mod admin_reads;
 pub mod admin_records;

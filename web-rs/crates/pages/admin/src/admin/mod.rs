@@ -43,6 +43,7 @@ pub mod records;
 pub mod reports;
 pub mod safety;
 pub mod security_reports;
+mod speed;
 
 use super::{PAGE, Page};
 

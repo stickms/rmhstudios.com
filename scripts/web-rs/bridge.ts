@@ -56,6 +56,7 @@ import { buildCspPolicy, FRAME_ANCESTORS, REPORTING_ENDPOINTS } from '@/lib/csp/
 import { cookieScript, CSS_COOKIE, cssVersionOf } from '@/lib/critical-css/transform';
 import { LOCALES } from '@/lib/i18n/config';
 import { OAUTH_APPS } from '@/lib/auth/oauth-clients';
+import { speedBudgets } from '@/lib/ops/site-pages';
 import { STATIC_ROUTES, catalogRoutes } from '@/lib/sitemap';
 import { localizedPageOf } from '@/lib/i18n/localized-paths';
 import { cardVersionFor, OG_CARD_VERSION, STATIC_CARD_INDEX } from '@/lib/og/static-card-index';
@@ -909,6 +910,7 @@ const bridge = {
     savedGames: SHARED_SAVE_GAMES,
     play: playLists(),
     scoreRules: GAME_SCORE_RULES,
+    pageSpeed: speedBudgets(),
     // What the desk's insights name: the site's pages by their first segment, and its languages.
     knownRoutes: [
       ...new Set(

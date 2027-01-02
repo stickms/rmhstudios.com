@@ -7,9 +7,9 @@ use site_endpoints_admin::{
     admin_b_moderation, admin_b_ops, admin_b_sweep, admin_ban, admin_bots, admin_canvas, admin_census, admin_coins,
     admin_communities, admin_content, admin_delight, admin_desk, admin_desk_ops, admin_feedback, admin_flags,
     admin_grants, admin_insights, admin_jobs, admin_library, admin_logs, admin_lookup, admin_medschools, admin_members,
-    admin_misc, admin_moderation, admin_notes, admin_outbox, admin_payouts, admin_reads, admin_records,
-    admin_rideshare, admin_stories, admin_sweeps, admin_uploads, admin_webhooks, developer_console, v1, v1_content,
-    v1_me, v1_mine, v1_search, v1_social, v1_webhooks, v1_write_decks, v1_write_own, v1_write_play,
+    admin_misc, admin_moderation, admin_notes, admin_outbox, admin_page_speed, admin_payouts, admin_reads,
+    admin_records, admin_rideshare, admin_stories, admin_sweeps, admin_uploads, admin_webhooks, developer_console, v1,
+    v1_content, v1_me, v1_mine, v1_search, v1_social, v1_webhooks, v1_write_decks, v1_write_own, v1_write_play,
 };
 use site_endpoints_member::{
     account, blog, bookmarks, books, calc, datacenter, decks, handles, history, library, med_detail, med_flows,
@@ -176,6 +176,7 @@ pub fn all() -> Vec<Endpoint> {
         admin_members::endpoints(),
         admin_notes::endpoints(),
         admin_outbox::endpoints(),
+        admin_page_speed::endpoints(),
         admin_payouts::endpoints(),
         admin_reads::endpoints(),
         admin_records::endpoints(),

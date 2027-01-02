@@ -185,6 +185,30 @@ export const adminInsights: Domain = {
       { route: '(other)', day: ago(5), views: 2 },
       { route: '/zz-gone', day: ago(5), views: 1 },
     ]);
+    await db.query('delete from page_speed_day');
+    const speed = (route: string, metric: string, bucket: number, samples: number, device = 'mobile', days = 1) => ({
+      day: ago(days),
+      route,
+      device,
+      metric,
+      bucket,
+      samples,
+    });
+    await insert(db, 'page_speed_day', [
+      speed('/', 'TTFB', 30, 10),
+      speed('/', 'TTFB', 40, 2, 'desktop'),
+      // The 75th percentile ends a bucket exactly, then falls inside one.
+      ...[50, 56, 58, 60].map((bucket) => speed('/', 'LCP', bucket, 3)),
+      speed('/', 'LCP', 62, 7, 'desktop'),
+      speed('/', 'CLS', 0, 5),
+      speed('/library', 'CLS', 48, 5),
+      speed('/library', 'TTFB', 51, 12, 'unknown', 20),
+      speed('/u', 'INP', 33, 4),
+      speed('/u', 'FCP', 33, 4),
+      speed('(other)', 'TTFB', 12, 1, 'tablet'),
+      speed('/games', 'TTFB', 12, 1, 'tablet', 60),
+      speed('/blog', 'TTFB', 12, 1, 'tablet', 120),
+    ]);
     await db.query('delete from cohort_retention');
     const cohort = (week: string, weeksLater: number, active: number) => ({
       cohortWeek: week,
@@ -206,6 +230,18 @@ export const adminInsights: Domain = {
       endpoint: `GET ${INSIGHTS}/routes`,
       paths: [`${INSIGHTS}/routes`],
       fresh: true,
+    },
+    {
+      endpoint: `GET ${INSIGHTS}/speed`,
+      paths: [
+        `${INSIGHTS}/speed`,
+        `${INSIGHTS}/speed?days=1`,
+        `${INSIGHTS}/speed?days=28`,
+        `${INSIGHTS}/speed?days=90&device=mobile`,
+        `${INSIGHTS}/speed?device=desktop`,
+        `${INSIGHTS}/speed?days=2`,
+        `${INSIGHTS}/speed?device=watch`,
+      ],
     },
     {
       endpoint: `GET ${INSIGHTS}/errors`,

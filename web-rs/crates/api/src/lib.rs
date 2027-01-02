@@ -118,6 +118,15 @@ pub struct PlainChart {
 }
 
 /// What the Vite build knows and an endpoint needs (`scripts/web-rs/bridge.ts`).
+/// How fast a page should be for its visitors (`speedBudgets` in `lib/ops/site-pages.ts`).
+#[derive(Clone, Default, serde::Deserialize)]
+pub struct PageSpeed {
+    /// By a class of pages, then by a Web Vital.
+    pub budgets: HashMap<String, HashMap<String, f64>>,
+    /// The class of each page that is not `interactive`.
+    pub classes: HashMap<String, String>,
+}
+
 #[derive(Clone, Default, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Build {
@@ -170,6 +179,7 @@ pub struct Build {
     pub arcade: arcade_lists::ArcadeLists,
     /// The first segments of the site's pages, as route views are counted by.
     pub known_routes: Vec<String>,
+    pub page_speed: PageSpeed,
     /// The languages the site is served in.
     pub locales: Vec<String>,
     /// The apps that can be signed in to with an account, their names by their ids.
