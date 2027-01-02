@@ -1074,6 +1074,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect([...new Set(scripts)].sort()).toEqual([
       '.github/scripts/bake-timing.mjs',
       '.github/scripts/classify-change.mjs',
+      'scripts/ci/await-prebuilds.mjs',
       'scripts/ci/await-run-artifact.mjs',
       'scripts/ci/reuse-base-images.mjs',
       'scripts/static-asset-versions.mjs',

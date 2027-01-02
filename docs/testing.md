@@ -809,6 +809,13 @@ landed tree; a fork's read-only token can neither push an image nor post a statu
 piece takes the full build path. The trust model, including which jobs can write the evidence, is in the header of
 `promotion.mjs`.
 
+**The full build path compiles Rust on its own runners.** `deploy.yml`'s `prebuild` job, like candidate-image's, builds
+the seven Rust stages on seven runners while `build` warms Vite, waits for them (`scripts/ci/await-prebuilds.mjs`) and
+assembles the images. It reads the merged pull request's `cache-pr-<number>-<part>` stages and keeps its own under
+`cache-main-<part>`. Compiling them inside `build` exhausted the runner's memory, or took long enough for the next merge
+to cancel the deploy (2027-01-01). A merge with new English strings usually takes this path, because its translations
+change the catalogs commit, and so does the deploy i18n-translate starts afterwards.
+
 **Lighter checkouts.** Jobs check out only what they read (non-cone sparse patterns). A job that drops `public/` or
 keeps only a few paths fetches trees without blobs (`filter: blob:none`, which actions/checkout applies to any sparse
 checkout on its own); a job that keeps `public/` sets `filter: blob:limit=1g`, which leaves out no file, because a

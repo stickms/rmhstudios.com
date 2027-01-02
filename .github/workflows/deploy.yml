@@ -141,6 +141,73 @@ jobs:
     permissions:
       contents: read
 
+  # An unpromoted push's Rust, compiled as candidate-image.yml's `prebuild` does it: seven stages on seven runners, each
+  # handed to `build` as a tiny image. In `build` itself all seven, beside Vite, ran the 16 GB runner out of memory
+  # (2027-01-01), and two at a time took over half an hour, in which the next merge cancelled the deploy. A push that
+  # adds English strings is never promoted when its translations land first, so this path is an ordinary one.
+  # The caches: this job's own from the last unpromoted push, and the merged pull request's, whose stages are the same.
+  # `build` waits for these jobs itself (scripts/ci/await-prebuilds.mjs), so that Vite builds meanwhile.
+  prebuild:
+    needs: changes
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.candidate == 'true' && needs.changes.outputs.promoted != 'true'
+    runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [rust-builder, rust-services, rust-client, rust-games-1, rust-games-2, rust-games-3, rust-games-4]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Dockerfile
+            /docker-bake.hcl
+            /.dockerignore
+            /.github/scripts/
+            /web-rs/
+            /scripts/web-rs/
+            /components/explore/
+            /components/shell/orbit-stand.css
+            /components/reading/reading.css
+            /app/palettes/pdf.css
+            /components/library/library/reader.css
+            /components/rmh-research/pages/
+            /lib/planet/space/views.json
+            /lib/internal-affairs/
+            /data/medschools/
+            /lib/emoji/shortcodes.json
+            /features/balatro/engine/
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Prebuild ${{ matrix.part }} and export cache
+        env:
+          PR_CACHE_PREFIX: cache-main
+          PREBUILD_CACHE_FROM: ${{ needs.changes.outputs.pull_request != '' && format('cache-pr-{0}', needs.changes.outputs.pull_request) || '' }}
+          PR_PREBUILT_TREE: main-${{ github.sha }}
+          IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
+          PART: ${{ matrix.part }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2; do
+            if docker buildx bake -f docker-bake.hcl --progress=plain "prebuild-${PART}"; then
+              break
+            fi
+            [ "$attempt" -eq 2 ] && exit 1
+            echo "::warning::prebuild-${PART} failed on attempt ${attempt}; retrying in 10s"
+            sleep 10
+          done
+
   # Builds, pushes and smokes the images on main. A promoted push never gets here: release-promoted ships the pull
   # request's tested images instead.
   build:
@@ -254,12 +321,6 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           cleanup: false
-          # A push that was not promoted may find no cached Rust stage and then compiles all seven here. Together with
-          # Vite they ran the 16 GB runner out of memory (2027-01-01); each already uses every CPU, so two steps at a
-          # time cost little.
-          buildkitd-config-inline: |
-            [worker.oci]
-              max-parallelism = 2
 
       - name: Log in to GHCR
         env:
@@ -288,6 +349,8 @@ jobs:
         id: images
         env:
           GIT_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          PR_PREBUILT_TREE: main-${{ github.sha }}
           VARIANTS_SEED: ${{ steps.variants-seed.outputs.cache-matched-key != '' && '.cache/variants-seed' || '' }}
           COMPOSE_PROJECT_NAME: rmhstudios-prod
           DATABASE_URL: postgresql://ci-build:ci-build@localhost:5432/ci-build
@@ -311,9 +374,17 @@ jobs:
           # pull request that changes no build input can reuse this commit's images (scripts/ci/reuse-base-images.mjs).
           # Manifest metadata only: the images' contents are the same.
           catalogs=$(cat locales/.catalogs-commit)
+          # Vite and the build gates here while the `prebuild` runners compile Rust; then the images from both.
+          docker buildx bake -f docker-bake.hcl --progress=plain vite-warm
+          node scripts/ci/await-prebuilds.mjs --count 7 --timeout 1800
+          prebuilt=()
+          for part in rust-builder rust-services rust-client rust-games-1 rust-games-2 rust-games-3 rust-games-4; do
+            prebuilt+=(--set "web.contexts.${part}=docker-image://${IMAGE_WEB}:prebuild-${PR_PREBUILT_TREE}-${part}")
+          done
           docker buildx bake -f docker-bake.hcl --progress=plain --metadata-file "$RUNNER_TEMP/images.json" --push \
             --set "web.annotations=manifest:io.rmh.catalogs-commit=${catalogs}" \
             --set "full.annotations=manifest:io.rmh.catalogs-commit=${catalogs}" \
+            "${prebuilt[@]}" \
             web full exchange variants-export 2>&1 | tee "$RUNNER_TEMP/bake.log"
           jq '{web: .web["containerimage.digest"], full: .full["containerimage.digest"], exchange: .exchange["containerimage.digest"]}' "$RUNNER_TEMP/images.json" > "$RUNNER_TEMP/release-images.json"
           jq -er '"web=" + .web, "full=" + .full, "exchange=" + .exchange' "$RUNNER_TEMP/release-images.json" >> "$GITHUB_OUTPUT"
