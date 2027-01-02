@@ -26,10 +26,23 @@ const SITE_DESCRIPTION = ROOT_META.find((m) => m.name === 'description')!.conten
 /** Written by members, who may post the same words twice. Their cards are the post's and the profile's own. */
 const WRITTEN_BY_MEMBERS = /^\/(u|thread|builds|study|jams|tournaments)\/./;
 
-/** `fetch` to the server itself, eight at a time, waiting out the per-address limit all of CI shares. */
+/** How often a page that could not be drawn (503) is asked again, and how long it is given each time. */
+const AGAIN = 6;
+const AGAIN_MS = 10_000;
+
+/**
+ * `fetch` to the server itself, eight at a time, waiting out the per-address limit all of CI shares. A page is a 503
+ * when one of its answers failed. The Deadlock pages read another site's API and share a limit of 60 a minute, so theirs
+ * can fail for a moment: it is asked again for a minute. A page that is broken stays broken.
+ */
 async function get(path: string): Promise<Response> {
-  for (;;) {
+  for (let broken = 0; ;) {
     const res = await fetch(BASE_URL + path, { redirect: 'manual' });
+    if (res.status === 503 && broken++ < AGAIN) {
+      await res.body?.cancel();
+      await new Promise((r) => setTimeout(r, AGAIN_MS));
+      continue;
+    }
     if (res.status !== 429) return res;
     await res.body?.cancel();
     await new Promise((r) => setTimeout(r, 1000 * Math.min(20, Number(res.headers.get('retry-after')) || 2)));
@@ -111,9 +124,7 @@ describe('every page has its own link preview', () => {
       return previewIn(path, await res.text());
     });
     // Two addresses of one page (an app and its library page) name one `og:url`, and are one page here.
-    pages = [
-      ...new Map(read.filter((p) => p !== null).map((p) => [p.url || p.path, p])).values(),
-    ];
+    pages = [...new Map(read.filter((p) => p !== null).map((p) => [p.url || p.path, p])).values()];
     ours = pages.filter((p) => !WRITTEN_BY_MEMBERS.test(p.path));
   }, 300_000);
 
@@ -148,7 +159,9 @@ describe('every page has its own link preview', () => {
       const res = await get(pathname + search);
       const type = res.headers.get('content-type') ?? '';
       const size = (await res.arrayBuffer()).byteLength;
-      return res.status === 200 && type.startsWith('image/') && size > 5_000 ? null : `${path}: ${res.status} ${type} ${size}`;
+      return res.status === 200 && type.startsWith('image/') && size > 5_000
+        ? null
+        : `${path}: ${res.status} ${type} ${size}`;
     });
     expect(failed.filter(Boolean)).toEqual([]);
   }, 120_000);
