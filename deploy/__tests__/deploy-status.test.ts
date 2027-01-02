@@ -75,8 +75,9 @@ describe('the deploy/production commit status is set by Actions', () => {
     // The host can journal a rollback in the bake after `success` before a poll ever sees the success.
     ['failure', 'bake-rolledback', 'failure', 'Rolled back during the bake, after validation'],
     ['failure', 'bake-rollback-failed', 'failure', 'Bake failed after validation; rollback failed'],
-    ['cancelled', '', 'error', 'Superseded by a newer push; not deployed'],
-    ['skipped', '', 'error', 'Superseded by a newer push; not deployed'],
+    // The host goes on with the release: deploy-outcome.yml replaces this with its result.
+    ['cancelled', '', 'pending', 'Run replaced by a newer push; the VPS still has this release'],
+    ['skipped', '', 'pending', 'Run replaced by a newer push; the VPS still has this release'],
     ['failure', '', 'error', 'Deploy did not complete'],
   ])('%s with phase "%s" posts %s', (outcome, phase, state, description) => {
     const posted = finalStatus(outcome, phase);

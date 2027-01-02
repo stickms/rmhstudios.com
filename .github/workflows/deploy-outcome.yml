@@ -1,0 +1,39 @@
+# Sets the `deploy/production` commit status once a deploy run has ended, so every deploy is reported on its commit: one
+# blocked before it shipped, one the host failed after a newer push cancelled its run, one with nothing to deploy.
+#
+# It is a workflow of its own because deploy.yml cancels in progress: the newer push takes release-completion with it,
+# while the host goes on with the release it was given. Nothing cancels this one. The rules are in deploy-outcome.mjs.
+# workflow_run always runs main's copy of this file and of the script, so no pull request code sees the secrets.
+name: deploy-outcome
+
+on:
+  workflow_run:
+    workflows: [deploy]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    # The same switch as release-completion's: 'false' turns the status off.
+    if: vars.DEPLOY_WAIT_FOR_RELEASE != 'false'
+    runs-on: ubuntu-latest
+    # 65 minutes for a release that queued on the host, 10 for the end of its bake. Nearly every run takes seconds.
+    timeout-minutes: 85
+    permissions:
+      actions: read # the run's jobs, and whether a newer run exists
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Report the deploy on its commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+        run: node .github/scripts/deploy-outcome.mjs

@@ -219,6 +219,7 @@ jobs:
       contents: read
       packages: write
       actions: read
+      checks: read # the Discord card an earlier deploy of this commit posted
     outputs:
       commit_short: ${{ steps.commit.outputs.short }}
       commit_msg: ${{ steps.commit.outputs.msg }}
@@ -295,8 +296,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          bash .github/scripts/discord-notify.sh post 16776960 \
+          bash .github/scripts/discord-notify.sh card 16776960 \
             "🟡 [PRODUCTION] Commit ${COMMIT_SHORT:-} — build started" \
             "${COMMIT_MSG:-}" "${COMMIT_AUTHOR:-}"
           echo "BUILD_START_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
@@ -563,7 +565,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      actions: read # render the Discord CI checklist on a rejected release
+      actions: read # render the Discord CI checklist on a rejected release, and look for a newer run
+      checks: read # the Discord card an earlier deploy of this commit posted
     # Shipped: the host has, or may have, this run's release (the listener accepted it, or its answer was lost after
     # the request may have reached it), so release-completion reads the host's journal. A refused trigger is not
     # shipped, so nothing waits 15 minutes for a release that was never sent. Same as release-promoted's.
@@ -579,6 +582,7 @@ jobs:
       - name: Decide whether this push ships
         id: decide
         env:
+          GH_TOKEN: ${{ github.token }}
           CHANGES: ${{ needs.changes.result }}
           CANDIDATE: ${{ needs.changes.outputs.candidate }}
           PROMOTED: ${{ needs.changes.outputs.promoted }}
@@ -599,6 +603,10 @@ jobs:
             state=fail
           else
             state=ship
+          fi
+          # Nothing failed and a newer push cancelled this run: replaced, not blocked.
+          if [ "$state" = fail ]; then
+            state=$(bash .github/scripts/blocked-or-superseded.sh "$CHANGES" "$CI_RESULT" "$INTEGRATION" "$GO" "$BUILD" "$ASSETS")
           fi
           echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "Gate state: $state (changes=$CHANGES candidate=$CANDIDATE promoted=$PROMOTED ci=$CI_RESULT integration=$INTEGRATION go=$GO build=$BUILD assets=$ASSETS)"
@@ -624,6 +632,21 @@ jobs:
           echo "::error::Deploy gate failed — changes=${{ needs.changes.result }}, CI=${{ needs.ci.result }}, integration=${{ needs.integration.result }}, go=${{ needs.go-test.result }}, build=${{ needs.build.result }}. Images (if any) are inert; nothing shipped."
           exit 1
 
+      # The build job's own "superseded" edit runs only if the build had started its card and was the job cancelled.
+      # `edit`: a run replaced before it posted a card stays quiet.
+      - name: Discord — replaced by a newer commit
+        if: steps.decide.outputs.state == 'superseded'
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_MSG_ID: ${{ needs.build.outputs.discord_msg_id }}
+          COMMIT_SHORT: ${{ needs.build.outputs.commit_short }}
+          COMMIT_MSG: ${{ needs.build.outputs.commit_msg }}
+          COMMIT_AUTHOR: ${{ needs.build.outputs.commit_author }}
+        run: |
+          bash .github/scripts/discord-notify.sh edit 9807270 \
+            "⏹️ [PRODUCTION] Commit ${COMMIT_SHORT:-} — superseded by a newer commit; not deployed" \
+            "${COMMIT_MSG:-}" "${COMMIT_AUTHOR:-}" || true
+
       # The build job's observer stops when the images are pushed, before the smoke step
       # and often before the last CI job ends, so its last edit is not the final state.
       # Render the finished checklist here, once every needed job has concluded, so the
@@ -633,9 +656,10 @@ jobs:
         if: steps.decide.outputs.state == 'skip'
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
           HEAD_AUTHOR: ${{ github.event.head_commit.author.name }}
         run: |
-          bash .github/scripts/discord-notify.sh post 9807270 \
+          bash .github/scripts/discord-notify.sh card 9807270 \
             "⏭️ [PRODUCTION] Commit ${GITHUB_SHA:0:7} — docs/tests only, no image change; nothing deployed" \
             "$(bash .github/scripts/commit-summary.sh "$GITHUB_SHA")" "${HEAD_AUTHOR:-}" || true
 
@@ -705,7 +729,8 @@ jobs:
     permissions:
       contents: read
       packages: write # the `:<sha>` and `:latest` tags, after the trigger
-      actions: read # render the Discord CI checklist
+      actions: read # render the Discord CI checklist, and look for a newer run
+      checks: read # the Discord card an earlier deploy of this commit posted
     outputs:
       # As deploy-gate's: accepted, or an answer lost after the request may have reached the host.
       shipped: ${{ steps.decide.outputs.state == 'ship' && (steps.trigger.outcome == 'success' || steps.trigger.outputs.delivery == 'unknown') }}
@@ -731,6 +756,7 @@ jobs:
       - name: Decide whether this push ships
         id: decide
         env:
+          GH_TOKEN: ${{ github.token }}
           CHANGES: ${{ needs.changes.result }}
           GO: ${{ needs.go-test.result }}
           ASSETS: ${{ needs.assets.result }}
@@ -753,6 +779,8 @@ jobs:
           for digest in "$WEB" "$FULL" "$EXCHANGE"; do
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || state=fail
           done
+          # Nothing failed and a newer push cancelled this run: replaced, not blocked, so no red card.
+          if [ "$state" = fail ]; then state=$(bash .github/scripts/blocked-or-superseded.sh "$CHANGES" "$GO" "$ASSETS"); fi
           echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "Gate state: $state (changes=$CHANGES go=$GO assets=$ASSETS assets_published=$ASSETS_PUBLISHED)"
           [ "$state" = ship ]
@@ -793,8 +821,9 @@ jobs:
       - name: Discord — release started
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          bash .github/scripts/discord-notify.sh post 16776960 \
+          bash .github/scripts/discord-notify.sh card 16776960 \
             "🟡 [PRODUCTION] Commit ${COMMIT_SHORT:-} — images promoted (tested on the pull request), releasing" \
             "${COMMIT_MSG:-}" "${COMMIT_AUTHOR:-}"
 
@@ -976,7 +1005,8 @@ jobs:
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
         run: node .github/scripts/release-webhook.mjs wait
       # Runs whatever happened above, including when a newer push cancels this run (the workflow's concurrency group
-      # cancels in progress): without it the commit would read "deploying" forever. A release the host validated while
+      # cancels in progress). The host goes on with the release then, so the status stays pending and says so, and
+      # deploy-outcome.yml, which nothing cancels, replaces it with the host's result. A release the host validated while
       # its web bake still runs reads "Validated; web bake running" until the bake step below has seen the bake end.
       # The state is already success then: the release is live and validated, and no ruleset requires this context
       # (.github/release-checks-ruleset.json names required-checks and candidate-image only).
@@ -995,7 +1025,7 @@ jobs:
             failure:fail)       state=failure; description='Deploy failed on the host' ;;
             failure:bake-rolledback)      state=failure; description='Rolled back during the bake, after validation' ;;
             failure:bake-rollback-failed) state=failure; description='Bake failed after validation; rollback failed' ;;
-            cancelled:*|skipped:*) state=error; description='Superseded by a newer push; not deployed' ;;
+            cancelled:*|skipped:*) state=pending; description='Run replaced by a newer push; the VPS still has this release' ;;
             *)                  state=error; description='Deploy did not complete' ;;
           esac
           echo "deploy/production -> $state ($description)"

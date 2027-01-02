@@ -1784,7 +1784,7 @@ describe('main ships promoted images through the same gate', () => {
     it('runs after changes, go-test and assets, for a promoted push on main only', () => {
       expect(job.needs).toEqual(['changes', 'go-test', 'assets']);
       expect(job.if).toBe("always() && github.ref == 'refs/heads/main' && needs.changes.outputs.promoted == 'true'");
-      expect(job.permissions).toEqual({ contents: 'read', packages: 'write', actions: 'read' });
+      expect(job.permissions).toEqual({ contents: 'read', packages: 'write', actions: 'read', checks: 'read' });
       expect(job.outputs?.shipped).toBe(
         "${{ steps.decide.outputs.state == 'ship' && (steps.trigger.outcome == 'success' || steps.trigger.outputs.delivery == 'unknown') }}",
       );
@@ -1826,7 +1826,7 @@ describe('main ships promoted images through the same gate', () => {
       ].map(at);
       expect(order.every((i) => i >= 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
-      expect(steps[at('Discord — release started')]!.run).toContain('discord-notify.sh post');
+      expect(steps[at('Discord — release started')]!.run).toContain('discord-notify.sh card');
       expect(steps[at('Check the promoted assets on the CDN')]!.if).toBe("needs.assets.result == 'skipped'");
       expect(steps[at('Check the promoted assets on the CDN')]!.run).toBe(
         'node .github/scripts/asset-markers.mjs recheck',

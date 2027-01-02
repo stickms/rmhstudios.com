@@ -126,7 +126,7 @@ Terraform DNS config.
   and posts `Deployed` once it ends cleanly, or `failure` ("Rolled back during the bake, after validation") if it rolls
   back; a poll that sees the post-validated phase first reports that directly. A run cancelled by a newer push (or
   whose wait failed) before the bake ends says `Validated; bake outcome unknown`, pointing at the Discord card and the
-  `release-status` workflow, which are then the record. The merged pull request's prefetch drop runs after the bake (it
+  `release-status` workflow, until `deploy-outcome.yml` has read how the bake ended. The merged pull request's prefetch drop runs after the bake (it
   is refused while a deploy holds the lock) and on a cancelled run too. `DEPLOY_ASYNC_BAKE=0` restores the bake before
   `validated`.
 
@@ -310,7 +310,18 @@ them to GHCR tagged with the commit SHA, then POSTs an HMAC-signed request to th
 VPS webhook listener (`webhook-server.cjs`). The listener runs
 `./deploy.sh production <sha>`, which **pulls** those images (no on-host build),
 migrates, and blue/green-swaps. The listener self-serializes via `deploy.sh`'s
-flock, and `deploy.sh` reports the outcome to Discord (it holds no GitHub token: the `release-completion` job in `deploy.yml` waits for the host's validated outcome and sets the `deploy/production` commit status with the built-in token, `pending` while deploying and `success`, `failure` or, if a newer push cancelled the run, `error`. It is on by default; set the repository variable `DEPLOY_WAIT_FOR_RELEASE` to `false` to turn it off). It runs when the trigger was accepted, or when its answer was lost after the request may have reached the listener (a timeout, a dropped connection, an edge proxy's 5xx: `release-webhook.mjs trigger` writes `delivery=unknown`), since the host may then be deploying; it does not run when the listener refused the release (a 4xx, its own 503s) or the connection was never made, since nothing was sent to wait for.
+flock, and `deploy.sh` reports the outcome to Discord (it holds no GitHub token: the `release-completion` job in `deploy.yml` waits for the host's validated outcome and sets the `deploy/production` commit status with the built-in token, `pending` while deploying and `success` or `failure` after. It is on by default; set the repository variable `DEPLOY_WAIT_FOR_RELEASE` to `false` to turn it off). It runs when the trigger was accepted, or when its answer was lost after the request may have reached the listener (a timeout, a dropped connection, an edge proxy's 5xx: `release-webhook.mjs trigger` writes `delivery=unknown`), since the host may then be deploying; it does not run when the listener refused the release (a 4xx, its own 503s) or the connection was never made, since nothing was sent to wait for.
+
+`deploy-outcome.yml` runs after every deploy run, however it ended, and sets the same status where
+`release-completion` could not: `failure` for a deploy blocked before it shipped ("Blocked: build failed; nothing
+shipped"), the host's own result for a release whose run a newer push cancelled (it reads the journal until the release
+and its bake end, in a workflow nothing cancels), and `success` with the reason when there was nothing to deploy or a
+newer deploy replaced this one. It never overwrites the status of a later run for the same commit.
+
+Discord gets one message per commit. A commit can deploy twice (`i18n-translate.yml` redeploys a merge once its strings
+are translated, or someone re-runs the workflow); the later deploy edits the message the earlier one posted
+(`discord-notify.sh card`, which finds its id in a "Discord card" notice on the earlier run's job). A run a newer push
+cancelled reads "superseded", and "deploy BLOCKED" is kept for a real failure.
 
 A **promoted** push (the merged pull request's candidate images were tested for the same tree; `docs/testing.md`,
 "Promotion") builds nothing. Its `release-promoted` job runs after `changes` and `go-test` and, in order, checks the
