@@ -14,7 +14,7 @@
  * The count reads each file's syntax tree, so a call in a comment or a string is not a call. The hook's own fallback
  * (`components/errors/useRefusalText.ts`) is excluded, and so are tests.
  */
-import { globSync, readFileSync } from 'node:fs';
+import { sourceFiles, tally } from './source-scan';
 import * as ts from './ts-ast';
 import { describe, expect, it } from 'vitest';
 
@@ -34,24 +34,12 @@ function countServerErrorCalls(source: string, fileName = 'file.tsx'): number {
   return n;
 }
 
-function scan(): { total: number; top: [string, number][] } {
-  const files = globSync('{app,components,features}/**/*.{ts,tsx}', {
-    exclude: (f) => /node_modules|__tests__|\.test\.|routeTree\.gen/.test(String(f)),
-  });
-  let total = 0;
-  const per: [string, number][] = [];
-  for (const f of files) {
-    const path = String(f);
-    if (path === HOOK) continue;
-    const n = countServerErrorCalls(readFileSync(path, 'utf8'), path);
-    if (n) {
-      total += n;
-      per.push([path, n]);
-    }
-  }
-  per.sort((a, b) => b[1] - a[1]);
-  return { total, top: per.slice(0, 10) };
-}
+const scan = () =>
+  tally(
+    sourceFiles(['app', 'components', 'features']).filter((path) => path !== HOOK),
+    /\bserverError\b/,
+    countServerErrorCalls,
+  );
 
 describe('serverError( ratchet', () => {
   it('counts calls, not comments or strings', () => {

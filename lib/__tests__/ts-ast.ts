@@ -18,6 +18,9 @@ type Node = ast.Node;
 
 let api: API | undefined;
 
+/** The last file parsed: a rule with several passes over one file (`field-names-scan.ts`) parses it once. */
+let last: { fileName: string; text: string; tree: SourceFile } | undefined;
+
 function client(): API {
   if (!api) {
     api = new API({ cwd: process.cwd() });
@@ -38,7 +41,10 @@ function client(): API {
  * parser always sets parents, targets the latest syntax and reads the script kind from the file name.
  */
 export function createSourceFile(fileName: string, text: string, ..._legacy: unknown[]): SourceFile {
-  return client().createSourceFile(fileName, text).sourceFile;
+  if (last?.fileName !== fileName || last.text !== text) {
+    last = { fileName, text, tree: client().createSourceFile(fileName, text).sourceFile };
+  }
+  return last.tree;
 }
 
 /** `ts.forEachChild(node, visit)`: visit each child, stopping at (and returning) the first truthy result. */

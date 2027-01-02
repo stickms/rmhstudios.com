@@ -891,6 +891,9 @@ either changes). `synthetic-perf.yml` runs nightly and by hand.
   counter-example and assert once.
 - **Assert what you mean.** `expect(true).toBe(true)` after calling a function passes whether or not the function did
   anything. `expect(fn).not.toThrow()` plus a check on the observable effect says the same thing honestly.
+- **Reading source files?** List them with `sourceFiles` and filter with `mentioning` or `tally`
+  (`lib/__tests__/source-scan.ts`), and parse (`lib/__tests__/ts-ast.ts`) only the files that mention the word the rule
+  is about. Parsing every file is most of such a test's time: 3 to 15 seconds here against 0.2 to 2.
 - **Driving a script under test?** Compile it once with esbuild in `beforeAll` and run the bundle with plain `node` —
   `tsx` costs ~350ms of loader boot per spawn, and under CPU contention those spawns are also where the suite's timeout
   flakes came from. `lib/__tests__/migration-safety.test.ts` is the pattern.

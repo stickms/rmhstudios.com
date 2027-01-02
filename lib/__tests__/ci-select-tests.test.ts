@@ -424,8 +424,8 @@ describe('in the workflows', () => {
 describe('in the real repository', () => {
   const out = join(mkdtempSync(join(tmpdir(), 'select-tests-')), 'selected.txt');
   afterAll(() => rmSync(dirname(out), { recursive: true, force: true }));
-  /** The script itself, over the checkout, for a diff given as CHANGED_FILES. */
-  const run = (...changed: string[]) => {
+  /** The script itself, over the checkout, for a diff given as CHANGED_FILES: its own process, so one case uses it. */
+  const runScript = (...changed: string[]) => {
     const result = spawnSync(process.execPath, ['scripts/ci/select-tests.mjs', '--out', out], {
       cwd: root,
       env: { PATH: process.env.PATH ?? '', CHANGED_FILES: changed.join(',') },
@@ -439,7 +439,7 @@ describe('in the real repository', () => {
 
   /** The checkout read in-process, so a case can take a file off the disk (a deletion, an ungenerated module). */
   let checkout: { files: string[]; sources: Map<string, string>; aliases: Record<string, string> } | undefined;
-  const selectWithout = async (gone: string[], changed: string[]) => {
+  const selectWithout = async (gone: string[], changed: string[], exclude: string[] = []) => {
     if (!checkout) {
       const all = listFiles(root);
       const sources = new Map<string, string>();
@@ -451,13 +451,25 @@ describe('in the real repository', () => {
     }
     const files = new Set(checkout.files.filter((file) => !gone.includes(file)));
     const sources = new Map([...checkout.sources].filter(([file]) => files.has(file)));
-    // No EXCLUDE: the cases only ask that a main-suite test is in the answer.
-    return selectTests({ changed, sources, files, aliases: checkout.aliases, root });
+    // No EXCLUDE by default: the cases that take a file away only ask that a main-suite test is in the answer.
+    return selectTests({ changed, sources, files, aliases: checkout.aliases, exclude, root });
+  };
+  /** The script's answer for a diff, from the checkout already read and lexed. */
+  const run = async (...changed: string[]) => {
+    const { EXCLUDE } = await import('../../vitest.config');
+    const result = await selectWithout([], changed, EXCLUDE);
+    expect(result.mode).toBe('some');
+    return result.tests;
   };
 
-  it('reads past a `/*` in a string or comment: the security headers and otel reach the perf-headers test', () => {
-    expect(run('server/nitro/security-headers.ts')).toContain('lib/__tests__/perf-headers.test.ts');
-    expect(run('server/nitro/otel.ts')).toContain('lib/__tests__/perf-headers.test.ts');
+  it('answers in-process what the script writes', async () => {
+    const changed = ['lib/__tests__/ui-handrolled-baseline.json', 'server/nitro/otel.ts'];
+    expect(await run(...changed)).toEqual(runScript(...changed));
+  }, 60_000);
+
+  it('reads past a `/*` in a string or comment: the security headers and otel reach the perf-headers test', async () => {
+    expect(await run('server/nitro/security-headers.ts')).toContain('lib/__tests__/perf-headers.test.ts');
+    expect(await run('server/nitro/otel.ts')).toContain('lib/__tests__/perf-headers.test.ts');
   }, 60_000);
 
   const PREPAINT_TESTS = [
@@ -468,7 +480,7 @@ describe('in the real repository', () => {
   ];
 
   it('reaches the tests that run the generated pre-paint script from its sources, built or not', async () => {
-    expect(run('lib/prepaint/theme.ts')).toEqual(expect.arrayContaining(PREPAINT_TESTS));
+    expect(await run('lib/prepaint/theme.ts')).toEqual(expect.arrayContaining(PREPAINT_TESTS));
     const unbuilt = await selectWithout(['lib/prepaint/generated.ts'], ['lib/prepaint/theme.ts']);
     expect(unbuilt.tests).toEqual(expect.arrayContaining(PREPAINT_TESTS));
   }, 60_000);
@@ -478,24 +490,24 @@ describe('in the real repository', () => {
     expect((await selectWithout([gone], [gone])).tests).toContain('components/feed/__tests__/HomeComposer.test.tsx');
   }, 60_000);
 
-  it('runs a ratchet baseline’s reader and a snapshot’s owner, not every test beside them', () => {
+  it('runs a ratchet baseline’s reader and a snapshot’s owner, not every test beside them', async () => {
     const beside = readdirSync(join(root, 'lib/__tests__')).filter((file) => /\.test\.tsx?$/.test(file));
     const besideIn = (selected: string[]) => selected.filter((file) => /^lib\/__tests__\/[^/]+$/.test(file)).length;
-    const baseline = run('lib/__tests__/ui-handrolled-baseline.json');
+    const baseline = await run('lib/__tests__/ui-handrolled-baseline.json');
     expect(baseline).toContain('lib/__tests__/ui-handrolled-ratchet.test.ts');
     expect(besideIn(baseline)).toBeLessThan(beside.length * 0.8);
-    const snapshot = run('lib/__tests__/__snapshots__/catalog-contract.test.ts.snap');
+    const snapshot = await run('lib/__tests__/__snapshots__/catalog-contract.test.ts.snap');
     expect(snapshot).toContain('lib/__tests__/catalog-contract.test.ts');
     expect(besideIn(snapshot)).toBeLessThan(beside.length * 0.8);
   }, 60_000);
 
-  it('selects the test each snapshot belongs to', () => {
+  it('selects the test each snapshot belongs to', async () => {
     const snapshots = listFiles(root).filter((file: string) => /(^|\/)__snapshots__\/[^/]+\.snap$/.test(file));
     const owners = snapshots
       .map((snapshot: string) => snapshot.replace('__snapshots__/', '').replace(/\.snap$/, ''))
       .filter((owner: string) => existsSync(join(root, owner)));
     expect(owners.length).toBeGreaterThan(0);
-    expect(run(...snapshots)).toEqual(expect.arrayContaining(owners));
+    expect(await run(...snapshots)).toEqual(expect.arrayContaining(owners));
   }, 60_000);
 
   it('knows every generator the suite runs, and what each is built from', () => {

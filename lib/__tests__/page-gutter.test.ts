@@ -233,12 +233,13 @@ function classTextOf(code: string, span: Span): string {
  * the gate's own rules are unit-tested on inline snippets.
  */
 export function scanPageGutter(src: string, file: string): GutterViolation[] {
+  // Every box this gate fails carries the class itself.
+  if (!src.includes('rounded-site')) return [];
   const code = stripComments(src);
   const spans = classContexts(code);
   const out: GutterViolation[] = [];
 
   const check = (text: string, at: number, raw = '') => {
-    const line = lineAt(code, at);
     if (OTHER_PALETTE.test(text)) return;
     if (!ROUNDED_SITE.test(text) || !HORIZONTAL_PAD.test(text)) return;
     if (VISIBLE_SURFACE.some((re) => re.test(text))) return;
@@ -247,7 +248,7 @@ export function scanPageGutter(src: string, file: string): GutterViolation[] {
     if (isControlOrPicture(text) || isControlTag(enclosingTag(code, at))) return;
     out.push({
       file,
-      line,
+      line: lineAt(code, at),
       kind: 'ghost-box',
       detail:
         'rounded-site with horizontal padding and no fill, ring, shadow or border: drop the padding (and the radius)',
