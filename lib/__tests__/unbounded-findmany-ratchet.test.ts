@@ -19,12 +19,12 @@
  * spread. A `where: { id: { in: [...] } }` lookup is bounded by its list and not counted. A call built from a variable or a spread is not counted (the shape is not visible here). Tests are skipped.
  * The count reads each file's syntax tree, so a comment or a string is not a call.
  */
-import { globSync, readFileSync } from 'node:fs';
+import { sourceFiles, tally } from './source-scan';
 import * as ts from './ts-ast';
 import { describe, expect, it } from 'vitest';
 
 /** Lower this when you fix or annotate sites. Never raise it. */
-const BASELINE = 730;
+const BASELINE = 729;
 
 const BOUNDED_NOTE = /\/\/\s*bounded:\s*\S/;
 
@@ -75,23 +75,12 @@ export function countUnboundedFindMany(source: string, fileName = 'file.ts'): nu
   return n;
 }
 
-function scan(): { total: number; top: [string, number][] } {
-  const files = globSync('{app,components,features,hooks,lib,server}/**/*.{ts,tsx}', {
-    exclude: (f) => /node_modules|__tests__|\.test\.|routeTree\.gen|\.gen\./.test(String(f)),
-  });
-  let total = 0;
-  const per: [string, number][] = [];
-  for (const f of files) {
-    const path = String(f);
-    const n = countUnboundedFindMany(readFileSync(path, 'utf8'), path);
-    if (n) {
-      total += n;
-      per.push([path, n]);
-    }
-  }
-  per.sort((a, b) => b[1] - a[1]);
-  return { total, top: per.slice(0, 10) };
-}
+const scan = () =>
+  tally(
+    sourceFiles(['app', 'components', 'features', 'hooks', 'lib', 'server']),
+    /\bfindMany\b/,
+    countUnboundedFindMany,
+  );
 
 describe('unbounded findMany ratchet', () => {
   it('counts unbounded calls, honours the bounded note, ignores comments and strings', () => {

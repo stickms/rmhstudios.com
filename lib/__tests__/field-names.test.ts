@@ -14,18 +14,20 @@
  * `components/ui/` holds the primitives (`Input`, `Textarea`, `Select`, `Switch`, `Slider`, `SearchField`): they pass
  * props through, so they are exempt as definitions and their call sites are what is checked.
  */
-import { globSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   LABEL_PROP_PRIMITIVES,
   SHARED_LABEL_MODULES,
   ID_PROPS,
   ID_PROP_FILES,
+  MENTIONS_A_FIELD,
   PASS_THROUGH_FIELDS,
   discoverLabelComponents,
   findPassThroughDefinitions,
   findUnnamedFields,
 } from './field-names-scan';
+import { mentioning, sourceFiles } from './source-scan';
 
 /** Lower this when you name fields. Never raise it. */
 const BASELINE = 0;
@@ -153,51 +155,42 @@ describe('field-names rule', () => {
 });
 
 describe('field names across the site', () => {
+  /** Every file that holds a field, read once for the three cases below. */
+  let scanned: { path: string; unnamed: string[]; passThrough: string[] }[] | undefined;
+  const scan = () =>
+    (scanned ??= [
+      ...mentioning(
+        sourceFiles(['app', 'components', 'features'], ['tsx']).filter((f) => !f.startsWith('components/ui/')),
+        MENTIONS_A_FIELD,
+      ),
+    ].map(([path, source]) => ({
+      path,
+      unnamed: findUnnamedFields(source, path).map((f) => `${path}:${f.line} <${f.tag}>`),
+      passThrough: findPassThroughDefinitions(source, path),
+    })));
+
   it(
     'lists every component that passes its props to a native field, so its call sites are checked',
     { timeout: 60_000 },
     () => {
       const defined = new Set<string>();
-      for (const path of globSync('{app,components,features}/**/*.tsx', {
-        exclude: (f) => /node_modules|__tests__|\.test\.|routeTree\.gen/.test(String(f)),
-      }).map(String)) {
-        if (path.startsWith('components/ui/')) continue;
-        for (const name of findPassThroughDefinitions(readFileSync(path, 'utf8'), path)) defined.add(name);
-      }
+      for (const { passThrough } of scan()) for (const name of passThrough) defined.add(name);
       const missing = [...defined].filter((n) => !PASS_THROUGH_FIELDS.includes(n)).sort();
       expect(missing, 'add these to PASS_THROUGH_FIELDS in field-names-scan.ts').toEqual([]);
     },
   );
 
-  const files = globSync('{app,components,features}/**/*.tsx', {
-    exclude: (f) => /node_modules|__tests__|\.test\.|routeTree\.gen/.test(String(f)),
-  })
-    .map(String)
-    .filter((f) => !f.startsWith('components/ui/'));
-
-  function scan(): { total: number; site: string[]; all: string[] } {
-    const site: string[] = [];
-    const all: string[] = [];
-    let total = 0;
-    for (const path of files) {
-      const found = findUnnamedFields(readFileSync(path, 'utf8'), path);
-      if (!found.length) continue;
-      total += found.length;
-      const lines = found.map((f) => `${path}:${f.line} <${f.tag}>`);
-      all.push(...lines);
-      const exempt = path in UNNAMED_FILES;
-      if (!exempt && (path.startsWith('app/routes/_site/') || path.startsWith('components/'))) site.push(...lines);
-    }
-    return { total, site, all };
-  }
-
   it('leaves no unnamed field in the site tier', { timeout: 60_000 }, () => {
-    const { site } = scan();
+    const site = scan()
+      .filter(({ path }) => !(path in UNNAMED_FILES))
+      .filter(({ path }) => path.startsWith('app/routes/_site/') || path.startsWith('components/'))
+      .flatMap((file) => file.unnamed);
     expect(site, `Name these fields: aria-label through t(), or a visible label tied by htmlFor and id.`).toEqual([]);
   });
 
   it('does not grow and is lowered as it shrinks', { timeout: 60_000 }, () => {
-    const { total, all } = scan();
+    const all = scan().flatMap((file) => file.unnamed);
+    const total = all.length;
     const hint = `\n${all.slice(0, 20).join('\n')}`;
     expect(total, `unnamed fields grew: name them.${hint}`).toBeLessThanOrEqual(BASELINE);
     expect(total, `unnamed fields fell to ${total}: lower BASELINE to ${total}.${hint}`).toBeGreaterThanOrEqual(

@@ -335,21 +335,29 @@ Gameplay tests for the browser games run in their own suites, which the main con
 `pnpm test:tf2` (the Source-engine port: TF2, HL2, Portal, CS:GO, and the tests of `lib/tf2-hud` and `lib/tf2-loadout`
 that belong to the engine TypeScript project; `vitest.engine-tests.mjs` reads that list from `tsconfig.engine.json`, so
 the two configs cannot disagree) and `pnpm test:balatro` (multiplayer Balatro, including its Lua specs, which need
-`lua5.1` and fail without it). `pnpm test:balatro:e2e` is the Balatro browser suite. Their workflows
-(`tf2-game-tests.yml`, `balatro-mp-tests.yml`) are path-filtered.
+`lua5.1` and fail without it). `pnpm test:balatro:e2e` is the Balatro browser suite. The
+Source-engine suite runs inside the `test` shards (next section), Balatro's in a path-filtered workflow of its own,
+`balatro-mp-tests.yml`. Its long nightly run is skipped when none of those paths changed since the last green night,
+except on Sundays (`.github/scripts/nightly-changes.mjs`).
+
+#### Where the smaller suites run
+
+The product, toolbox and Source-engine suites are steps of `ci-checks.yml`'s `test` shards. `classify-change.mjs` names
+the ones a pull request can reach (`suites`), the nightly run has all three, and a deploy has none: its pull request ran
+them. Until January 2027 each had a workflow of its own, a minute of setup for half a minute of tests.
 
 #### The Toolbox suite (`vitest.toolbox.config.ts`)
 
 The twenty client-side utilities under `/tools` (`lib/toolbox/`, specified in `docs/autonomous/sprint-01/`) are pure
 parsers, converters and calculators whose worst failure is a wrong answer on screen, so their tests are not
-mission-critical and run in their own suite: `pnpm test:toolbox`, gated by the path-filtered `toolbox-tests.yml`. The
+mission-critical and run in their own suite: `pnpm test:toolbox`, run when `lib/toolbox/` changes. The
 main config excludes `lib/toolbox/**`, and `lib/__tests__/test-discovery.test.ts` holds that the two never overlap.
 
 #### The product suite (`vitest.product.config.ts`)
 
 Sprint 02 (`docs/autonomous/sprint-02/`) deepens existing product surfaces. Its pure product logic (flashcard question
 generators, deck importers, typing lessons, in-book search) fails as a wrong answer on screen, so those tests are named
-`*.product.test.ts` and run in their own suite: `pnpm test:product`, gated by `product-tests.yml`. The main config
+`*.product.test.ts` and run in their own suite: `pnpm test:product`, run on any TypeScript change. The main config
 excludes that name, and `lib/__tests__/test-discovery.test.ts` holds that the two never overlap. A test that meets a
 mission-critical criterion (ownership, secrets, auth, a member's data) keeps the plain `*.test.ts` name and stays in the
 main suite. `features/mjify/engine/__tests__/core.product.test.ts` runs the committed WASM core in this suite.
@@ -484,7 +492,9 @@ is over.
 
 Last comes the scroll budget on `/`, which is always asserted. At 1280 x 800, p95 is at most 18 ms and at most 2% of
 frames are dropped (over 25 ms). At 390 x 844 with the CPU slowed 4x, p95 is at most 22 ms and at most 5% are dropped.
-`SITE_REST_FRAME_SLACK=2` doubles both limits for a machine that draws WebGL in software.
+`SITE_REST_FRAME_SLACK=2` doubles both limits. `SITE_REST_SOFTWARE=1`, which CI sets, is for a machine without a graphics
+card: the processor draws the space there, at 10 to 20 frames a second at 1280 px, so the script only prints that scroll and
+holds the page without its space to limits measured on GitHub's runners.
 
 ```bash
 pnpm build && PORT=7005 node .output/server/index.mjs
@@ -494,7 +504,8 @@ CHROMIUM_PATH=/path/to/chrome ...     # optional: a specific browser
 
 The `site-rest` job in `web-ci.yml` runs it against the checked build on the nightly and manual runs (it needs the
 `checked-frontend` artifact, which pull requests do not retain), with a Postgres service and the runner's own Chrome
-(`.github/actions/use-system-chrome`). There it serves `.output/server/index.mjs`, so it checks the pages as React draws
+(`.github/actions/use-system-chrome`). A red night opens an issue, "The nightly web check is failing", and the next green
+one closes it (`nightly-report`). There it serves `.output/server/index.mjs`, so it checks the pages as React draws
 them, not as Rust does. Point `BASE_URL` at the [Rust server](./web-rs.md#run-it) to check those.
 
 ### 8. Integration suite (`vitest.integration.config.ts`, `testing/integration/`)
@@ -649,7 +660,7 @@ a cache keyed on the lockfile + runner OS/arch and only installs on a miss):
 
 | Workflow                                                     | Runs                                                                                                                                                                               | Gate?                                                                           |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `ci-checks.yml` (`typecheck`, `lint`, via `web-ci`/`deploy`) | `tsc -b`; `typecheck:strict` → `oxlint` → `lint:ratchet` → `lint:types` → `a11y:ratchet` → docs freshness                                                                          | **all block**                                                                   |
+| `ci-checks.yml` (`typecheck`, `lint`, via `web-ci`/`deploy`) | `tsc -b`; `typecheck:strict` → `oxlint` → `lint:ratchet` → `lint:types` → `a11y:ratchet` → `knip:ratchet` → docs freshness                                                         | **all block**                                                                   |
 | `ci-checks.yml` (`test (1/3)` … `test (3/3)`)                | `pnpm test --shard=N/3`; on a pull request only the affected test files (below), on main and nightly the whole suite                                                               | **blocks**                                                                      |
 | `ci-checks.yml` (`audit`)                                    | `pnpm audit --prod --audit-level=high`; on a pull request only when an install input changed                                                                                       | blocks on high-severity prod advisories                                         |
 | `ci-checks.yml` (`integration`)                              | x64 `build:frontend` → Postgres → migrate → boot `.output/server` → `pnpm test:integration`; main (unpromoted) and nightly                                                         | **blocks**; see §8                                                              |
@@ -662,8 +673,7 @@ a cache keyed on the lockfile + runner OS/arch and only installs on a miss):
 | `epic-tests.yml`                                             | the runner's Chrome → `pnpm test:epic`                                                                                                                                             | blocks; **path-filtered** to `scripts/epic/**`                                  |
 | `reader-tests.yml`                                           | `pnpm test:reader`: the EPUB reader's pages in Chromium                                                                                                                            | blocks; **path-filtered** to the reader's EPUB code and `pnpm-lock.yaml`        |
 | `web-ci.yml` (`go-test`)                                     | `go-test.yml` on every pull request (seconds without a Go change); `go-credit` then posts `ci/go-verified-tree`                                                                    | non-blocking; a pass lets the merge skip Bazel on main                          |
-| `toolbox-tests.yml`                                          | `pnpm test:toolbox` (vitest.toolbox.config.ts), path-filtered to `lib/toolbox/**`                                                                                                  | blocks                                                                          |
-| `product-tests.yml`                                          | `pnpm test:product` (vitest.product.config.ts), on any TypeScript change                                                                                                           | blocks                                                                          |
+| `ci-checks.yml` (`test`, its last steps)                     | `pnpm test:product`, `test:toolbox`, `test:tf2` and the converters' Python tests, where the change can reach them; all at night                                                    | **blocks** a pull request, not a deploy                                         |
 
 The repository ruleset requires `required-checks` (web-ci) with strict up-to-date branches, and should also require
 `candidate-image`. Without it, auto-merge lands a pull request as soon as `required-checks` passes, about ten minutes
@@ -821,7 +831,7 @@ keeps only a few paths fetches trees without blobs (`filter: blob:none`, which a
 checkout on its own); a job that keeps `public/` sets `filter: blob:limit=1g`, which leaves out no file, because a
 partial clone asks for its 24k blobs at checkout (36-46 s) where one pack takes about 20 s
 (`lib/__tests__/ci-checkouts.test.ts`). Typecheck and audit drop `public/` (357 MB; no tsconfig includes or imports it)
-and the book images under `docs/indonesia-history/assets/img/` (228 MB); lint, the unit shards and the x64 integration
+and the book images under `docs/indonesia-history/assets/img/` (73 MB); lint, the unit shards and the x64 integration
 build drop only those book images (the suite reads `public/` and `docs/` as data); the image builds drop what
 `.dockerignore` excludes anyway, `docs/` (except the workspace manifests pnpm needs), `data/balatro`, `data/balatro-mp`,
 `testing/`, `deploy/` and the root `*.md` but `README.md` (a fork's build checks `testing/` and `deploy/` out again
@@ -891,6 +901,9 @@ either changes). `synthetic-perf.yml` runs nightly and by hand.
   counter-example and assert once.
 - **Assert what you mean.** `expect(true).toBe(true)` after calling a function passes whether or not the function did
   anything. `expect(fn).not.toThrow()` plus a check on the observable effect says the same thing honestly.
+- **Reading source files?** List them with `sourceFiles` and filter with `mentioning` or `tally`
+  (`lib/__tests__/source-scan.ts`), and parse (`lib/__tests__/ts-ast.ts`) only the files that mention the word the rule
+  is about. Parsing every file is most of such a test's time: 3 to 15 seconds here against 0.2 to 2.
 - **Driving a script under test?** Compile it once with esbuild in `beforeAll` and run the bundle with plain `node` —
   `tsx` costs ~350ms of loader boot per spawn, and under CPU contention those spawns are also where the suite's timeout
   flakes came from. `lib/__tests__/migration-safety.test.ts` is the pattern.

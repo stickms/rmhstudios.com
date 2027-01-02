@@ -31,6 +31,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { redisRateLimit } from '@/lib/redis.server';
 import { recordSecurityEvent } from '@/lib/auth/security-log.server';
 import { CREDENTIAL_PROVIDER_ID, isPlaceholderEmail } from '@/lib/auth/providers';
+import { escapeHtml } from '@/lib/core/html';
 
 /** Better Auth's identifier prefix for a reset token (`reset-password:<token>`). */
 export const RESET_IDENTIFIER_PREFIX = 'reset-password:';
@@ -111,7 +112,7 @@ export async function takeResetAllowance(userId: string): Promise<boolean> {
 
 /** Minimal branded transactional-email shell (inline styles: email clients strip <style>). */
 function resetEmail(url: string): { subject: string; html: string; text: string } {
-  const safeUrl = url.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const safeUrl = escapeHtml(url);
   return {
     subject: 'Reset your RMH Studios password',
     html: `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">

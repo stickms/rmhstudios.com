@@ -59,6 +59,7 @@ import { turnstileSecretKey } from '@/lib/auth/turnstile.server';
 import { CREDENTIAL_PROVIDER_ID } from '@/lib/auth/providers';
 import { AUTH_IP_ADDRESS_OPTIONS } from '@/lib/auth/client-ip';
 import { assertAuthUserInput, keepEmailOnSignIn } from '@/lib/auth/user-writes.server';
+import { escapeHtml } from '@/lib/core/html';
 
 // The `!` here used to be load-bearing in the worst way. `new Stripe(undefined)`
 // throws "Neither apiKey nor config.authenticator provided" at CONSTRUCTION, and
@@ -99,11 +100,6 @@ if (process.env.NODE_ENV === 'production') {
 // hardening (#408) was deferred until a transport existed. Gating on the key
 // activates the protection precisely when email can be delivered.
 const emailConfigured = Boolean(process.env.RESEND_API_KEY);
-
-/** The one user-typed value that reaches an email body. */
-function escapeEmailHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
 
 /** Minimal branded transactional-email shell (inline styles — email clients strip <style>). */
 function emailShell(heading: string, body: string, cta: { label: string; url: string }): string {
@@ -374,7 +370,7 @@ export const auth = betterAuth({
           subject: 'Approve the new email for your RMH Studios account',
           html: emailShell(
             'Approve your new email',
-            `Someone asked to change the email on your RMH Studios account to ${escapeEmailHtml(newEmail)}. If it was you, approve it and we will send a link to the new address. If not, ignore this email and review your security settings.`,
+            `Someone asked to change the email on your RMH Studios account to ${escapeHtml(newEmail)}. If it was you, approve it and we will send a link to the new address. If not, ignore this email and review your security settings.`,
             { label: 'Approve change', url },
           ),
           text: `Approve changing your RMH Studios email to ${newEmail}: ${url}`,

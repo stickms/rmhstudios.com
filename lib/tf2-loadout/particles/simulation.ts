@@ -351,18 +351,3 @@ export class ParticleSimulation {
     }
   }
 }
-
-export const operatorStrength = (op: ParticleOperator, time: number): number => {
-  const p = op.params;
-  let strength = 1;
-  const start = n(p, 'operator start fadein'),
-    end = n(p, 'operator end fadein');
-  const outStart = n(p, 'operator start fadeout'),
-    outEnd = n(p, 'operator end fadeout');
-  const span = (t: number, a: number, b: number) => (a === b ? +(t >= b) : Math.max(0, Math.min(1, (t - a) / (b - a))));
-  if (end > start) strength *= span(time, start, end);
-  if (outEnd > outStart) strength *= 1 - span(time, outStart, outEnd);
-  const period = n(p, 'operator fade oscillate');
-  if (period > 0) strength *= (Math.cos((time * Math.PI * 2) / period) + 1) / 2;
-  return strength;
-};

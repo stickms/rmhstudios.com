@@ -10,6 +10,7 @@ import type { Server, Socket } from 'socket.io';
 import { S2C } from '../../lib/rmhtube/events';
 import { logger } from './logger';
 import type { RoomManager } from './room-manager';
+import { joinRoom } from '../shared/rooms';
 
 export class ReconnectionHandler {
   constructor(
@@ -65,7 +66,7 @@ export class ReconnectionHandler {
     member.userName = userName; // Refresh in case it changed
 
     // Re-join the socket.io room
-    socket.join(room.id);
+    joinRoom(socket, room.id);
 
     // Broadcast reconnection to other members
     this.roomManager.broadcastAction(room, 'MEMBER_CONNECTED', {

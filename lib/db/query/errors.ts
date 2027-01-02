@@ -30,6 +30,16 @@ export class DbError extends Error {
   }
 }
 
+/**
+ * Whether a write lost to a unique index: a duplicate, or the second of two simultaneous requests. A raw query keeps
+ * the SQLSTATE in `meta` (see `toDbError`), so both forms count. It goes by the code alone, not by `DbError`.
+ */
+export function isUniqueViolation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { code, meta } = error as { code?: unknown; meta?: { code?: unknown } };
+  return code === 'P2002' || (code === 'P2010' && meta?.code === '23505');
+}
+
 /** Postgres SQLSTATE to our code. */
 const BY_SQLSTATE: Record<string, DbErrorCode> = {
   '22001': 'P2000',

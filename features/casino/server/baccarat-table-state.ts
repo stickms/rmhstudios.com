@@ -97,7 +97,7 @@ export function parseStoredBaccaratTable(raw: unknown): StoredBaccaratTable | nu
 }
 
 /** What a seat has debited for this round and not been paid for: the sum of its bets. */
-export function seatStake(seat: StoredBaccaratSeat): number {
+export function seatStake(seat: Pick<StoredBaccaratSeat, 'bets'>): number {
   const b = seat.bets;
   return b.player + b.banker + b.tie + b.playerPair + b.bankerPair + b.playerDragon + b.bankerDragon;
 }

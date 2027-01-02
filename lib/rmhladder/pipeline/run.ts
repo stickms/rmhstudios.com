@@ -10,6 +10,7 @@ import {
   probeWorkdaySourceUrl,
   workdaySourceSlug,
 } from '../adapters/workday';
+import { sleep } from '@/lib/core/sleep';
 
 // ── Public types ─────────────────────────────────────────────────────────────
 
@@ -172,10 +173,6 @@ export interface RunResult {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 export function resolveWorkdayDiscoveryCap(
   env: {

@@ -74,10 +74,15 @@ name: steam-asset-sync
 on:
   schedule:
     - cron: '17 5 * * *'
-  workflow_run:
-    workflows: [deploy]
-    types: [completed]
+  # A push runs it only when it can change the answer: the gates compare a channel's state with its game's Steam build
+  # and its builder version, and these files hold every builder version. It used to run after each deploy, which asked
+  # the same question up to ten times a day.
+  push:
     branches: [main]
+    paths:
+      - 'lib/tf2-game/assets/versions.ts'
+      - 'lib/tf2-loadout/model-sync.ts'
+      - '.github/workflows/steam-asset-sync.yml'
   workflow_dispatch:
     inputs:
       force:
@@ -104,7 +109,7 @@ permissions:
 jobs:
   sync:
     name: TF2, Half-Life 2 and Portal
-    if: (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && inputs.games != 'csgo'
+    if: inputs.games != 'csgo'
     concurrency:
       group: steam-asset-sync-source
       cancel-in-progress: false
@@ -139,6 +144,14 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.cfg.outputs.ready == 'true'
+        # The converters, the library they import and what setup-deps generates from: nothing here reads public/.
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/
+            !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
         if: steps.cfg.outputs.ready == 'true'
 
@@ -153,23 +166,15 @@ jobs:
         id: gate
         if: steps.cfg.outputs.ready == 'true'
         run: |
-          "$HOME/steamcmd/steamcmd.sh" +login anonymous +app_info_update 1 +app_info_print 440 +app_info_print "$HL2_APP" +app_info_print "$PORTAL_APP" +quit > appinfo.txt 2>&1 || true
-          # The public branch's build id of one app in the dump (each app's section starts at "AppID : <id>").
-          buildid() {
-            python3 - "$1" <<'PY'
-          import re, sys
-          t = open("appinfo.txt", errors="replace").read()
-          app = sys.argv[1]
-          m = re.search(r"AppID\s*:\s*%s\b" % app, t)
-          sec = t[m.end():] if m else ""
-          nxt = re.search(r"AppID\s*:\s*\d+", sec)
-          sec = sec[: nxt.start()] if nxt else sec
-          i = sec.find('"branches"')
-          b = re.search(r'"public"\s*\{[^{}]*?"buildid"\s*"(\d+)"', sec[i:], re.S) if i >= 0 else None
-          print(b.group(1) if b else "")
-          PY
-          }
-          build=$(buildid 440); build_hl2=$(buildid "$HL2_APP"); build_portal=$(buildid "$PORTAL_APP")
+          # The free demos have no build of their own, only the retail games' files: 220 and 400 name it (publicBuild,
+          # lib/tf2-loadout/model-sync.ts). An unknown build means "run", so Steam gets three chances to answer.
+          buildid() { pnpm --silent exec tsx scripts/tf2-assets/publish.ts build --info appinfo.txt --app "$1"; }
+          for attempt in 1 2 3; do
+            "$HOME/steamcmd/steamcmd.sh" +login anonymous +app_info_update 1 +app_info_print 440 +app_info_print "$HL2_APP" +app_info_print 220 +app_info_print "$PORTAL_APP" +app_info_print 400 +quit > appinfo.txt 2>&1 || true
+            build=$(buildid 440); build_hl2=$(buildid "$HL2_APP"); build_portal=$(buildid "$PORTAL_APP")
+            if [ -n "$build" ] && [ -n "$build_hl2" ] && [ -n "$build_portal" ]; then break; fi
+            echo "attempt $attempt: Steam did not name every build"; sleep 15
+          done
           echo "Steam public builds: TF2 ${build:-unknown}, HL2 (app $HL2_APP) ${build_hl2:-unknown}, Portal (app $PORTAL_APP) ${build_portal:-unknown}"
           if [ "$HL2_APP" != "219" ] || [ "$PORTAL_APP" != "410" ]; then
             echo "::notice title=Retail Steam depots::HL2_STEAM_APP=$HL2_APP, PORTAL_STEAM_APP=$PORTAL_APP: building from retail depots instead of the free demos (see the workflow header)."
@@ -539,7 +544,7 @@ jobs:
           force=""; [ "${{ inputs.force }}" = "true" ] && force="--force"
           prune=""; [ "${{ inputs.prune }}" = "true" ] && prune="--prune"
           pnpm exec tsx scripts/tf2-assets/publish.ts push --dir /mnt/work/icons --prefix tf2-icons/ \
-            --state-key tf2-icons/_state.json --build "${{ steps.gate.outputs.build }}" --builder 1 $prune $force
+            --state-key tf2-icons/_state.json --build "${{ steps.gate.outputs.build }}" --builder 2 $prune $force
 
       - name: Upload changed war paint data
         if: steps.gate.outputs.run_paintkits == 'true'
@@ -734,7 +739,7 @@ jobs:
   # of that and an unchanged build downloads nothing.
   csgo:
     name: 'Counter-Strike: Global Offensive'
-    if: (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && inputs.games != 'tf2-hl2-portal'
+    if: inputs.games != 'tf2-hl2-portal'
     concurrency:
       group: steam-asset-sync-csgo
       cancel-in-progress: false
@@ -764,6 +769,14 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.cfg.outputs.ready == 'true'
+        # The converters, the library they import and what setup-deps generates from: nothing here reads public/.
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/
+            !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
         if: steps.cfg.outputs.ready == 'true'
 
@@ -778,19 +791,12 @@ jobs:
         id: gate
         if: steps.cfg.outputs.ready == 'true'
         run: |
-          "$HOME/steamcmd/steamcmd.sh" +login anonymous +app_info_update 1 +app_info_print 740 +quit > appinfo.txt 2>&1 || true
-          build=$(python3 - <<'PY'
-          import re
-          t = open("appinfo.txt", errors="replace").read()
-          m = re.search(r"AppID\s*:\s*740\b", t)
-          sec = t[m.end():] if m else ""
-          nxt = re.search(r"AppID\s*:\s*\d+", sec)
-          sec = sec[: nxt.start()] if nxt else sec
-          i = sec.find('"branches"')
-          b = re.search(r'"public"\s*\{[^{}]*?"buildid"\s*"(\d+)"', sec[i:], re.S) if i >= 0 else None
-          print(b.group(1) if b else "")
-          PY
-          )
+          for attempt in 1 2 3; do
+            "$HOME/steamcmd/steamcmd.sh" +login anonymous +app_info_update 1 +app_info_print 740 +quit > appinfo.txt 2>&1 || true
+            build=$(pnpm --silent exec tsx scripts/tf2-assets/publish.ts build --info appinfo.txt --app 740)
+            if [ -n "$build" ]; then break; fi
+            echo "attempt $attempt: Steam did not name the build"; sleep 15
+          done
           echo "Steam public build: CS:GO dedicated server ${build:-unknown}"
           echo "build=$build" >> "$GITHUB_OUTPUT"
           force=""; [ "${{ inputs.force }}" = "true" ] && force="--force"
@@ -1067,7 +1073,7 @@ jobs:
 
   menu-shapes:
     name: TF2 menu shapes
-    if: (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && inputs.games != 'csgo'
+    if: inputs.games != 'csgo'
     concurrency:
       group: steam-asset-sync-menu-shapes
       cancel-in-progress: false
@@ -1090,6 +1096,14 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.cfg.outputs.ready == 'true'
+        # The converters, the library they import and what setup-deps generates from: nothing here reads public/.
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/
+            !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
         if: steps.cfg.outputs.ready == 'true'
 

@@ -1926,9 +1926,9 @@ display:
 
 | What                       | Source  | Pack     | How                                                                                                                              |
 | -------------------------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Windows DLLs               | 9.8 MB  | 0        | dropped: the engine is WebAssembly                                                                                               |
+| Windows DLLs               | 9.8 MB  | 0        | not in the repository either                                                                                               |
 | Fonts (CJK, Cyrillic)      | 61 MB   | 3.3 MB   | subset to every character in any `.lua` file + ASCII, Latin-1/Ext-A and the punctuation blocks; hinting and layout features kept |
-| GoNoto fonts               | (above) | 0.4 MB   | only draw a console username (`F_DISP_USERNAME`, nil off consoles); Latin core kept so they load                                 |
+| GoNoto fonts               | (above) | 0.4 MB   | only draw a console username (`F_DISP_USERNAME`, nil off consoles); Latin core kept so they load (trimmed in `data/balatro` too)                                 |
 | Textures                   | 4.0 MB  | smaller  | oxipng, max level, pixels unchanged                                                                                              |
 | Audio                      | 17 MB   | 17 MB    | already 128 kb/s Vorbis; re-encoding would lose quality. Its own pack, loaded after the game starts                              |
 | Lua, localization, shaders | ~4 MB   | deflated | zip level 9                                                                                                                      |

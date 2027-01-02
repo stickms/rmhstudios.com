@@ -4,24 +4,12 @@
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
-use super::super::effects::{Email, is_placeholder, send_email};
+use super::super::effects::{Email, escape_html as escape, is_placeholder, send_email};
 use crate::App;
 use crate::js::At;
 
 async fn send(app: &App, to: &str, subject: &str, html: &str, text: &str) {
     send_email(app, Email { to, subject, html, text }).await;
-}
-
-/// `value.replace(/[&<>"']/g, …)`.
-fn escape(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for c in value.chars() {
-        match c {
-            '&' | '<' | '>' | '"' | '\'' => out.push_str(&format!("&#{};", u32::from(c))),
-            _ => out.push(c),
-        }
-    }
-    out
 }
 
 /// `emailShell`.

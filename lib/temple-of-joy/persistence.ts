@@ -23,6 +23,7 @@ import { createExchange } from './minigames/exchange';
 import { createHours } from './minigames/hours';
 import { createManna } from './minigames/manna';
 import { computeGraceEarned } from './engine';
+import { finiteOr as num } from '@/lib/core/number';
 
 const LOCAL_KEY = 'temple_of_joy_save_v2';
 
@@ -173,10 +174,6 @@ export function saveToState(save: SaveData): Partial<GameState> {
     reducedFlourish: save.reducedFlourish ?? false,
     buyQty: save.buyQty ?? 1,
   };
-}
-
-function num(v: unknown): number {
-  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
 }
 
 // eslint-disable-next-line local/no-core-primitive-redefinition -- clamp01 coerces through num() first

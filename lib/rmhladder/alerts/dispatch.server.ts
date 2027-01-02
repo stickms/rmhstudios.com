@@ -14,6 +14,7 @@ import { db } from '@/lib/db.server';
 import { isPlaceholderEmail } from '@/lib/auth/providers';
 import { listJobs, type QueriesDb } from '../server/queries';
 import { formatInUserTimezone, isDigestDue, isQuietTime, localDateKey } from './schedule';
+import { escapeHtml } from '@/lib/core/html';
 
 type AlertChannel = 'in_app' | 'email' | 'discord';
 type AlertType =
@@ -89,20 +90,6 @@ export function ladderAlertPreview(payload: Record<string, unknown>, text: strin
   });
   if (!filled) return text;
   return notice(noticeKey as NoticeKey, given as never);
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (character) =>
-      ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;',
-      })[character] ?? character,
-  );
 }
 
 function enabledChannels(prefs: {

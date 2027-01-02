@@ -3,8 +3,52 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+const engineInput = [
+  // The engine project's `include` (tsconfig.engine.json) and the core project's, which it imports (tsconfig.core.json).
+  // `tsc` proves the engine imports nothing else of the site, which is what makes this list sound
+  // (lib/__tests__/ci-side-suites.test.ts holds it to both).
+  /^lib\/(tf2-game|sp-game|csgo-game|tf2-hud|tf2-loadout|core|contract|shared)\//,
+  /^components\/tf2-game\/(hud-layout|preview\/sample-states)\.ts$/,
+  /^components\/tf2-hud\/loadout\/model-utils\.ts$/,
+  /^lib\/(http|url|network-quality|display-scale)\.ts$/,
+  /^tsconfig(\.core|\.engine)?\.json$/,
+  // What its tests read, the converters' Python tests, and the hub's part of the game.
+  /^public\/tf2-hud\//,
+  /^scripts\/tf2-(game|assets)\//,
+  /^server\/socket-server\/(tf2\/|handlers\/tf2-game\.ts$)/,
+  /^vitest\.(tf2\.config\.ts|engine-tests\.mjs)$/,
+  // test_csgo.py and assets.test.ts read it.
+  /^\.github\/workflows\/steam-asset-sync\.yml$/,
+];
+/**
+ * The unit suites outside the main one (docs/testing.md), each with the files that can change its answer. They run inside
+ * ci-checks.yml's `test` shards: a workflow of its own paid a minute of setup for half a minute of tests.
+ */
+const SUITES = {
+  product: [/\.tsx?$/],
+  toolbox: [/^lib\/toolbox\//, /^vitest\.toolbox\.config\.ts$/],
+  tf2: engineInput,
+};
+/** What changes every suite: the install, how the shards run them, and this file. */
+const everySuite = [
+  /^(package\.json|pnpm-lock\.yaml|vitest\.aliases\.mjs|i18n-runtime-aliases\.mjs)$/,
+  /^\.github\/(workflows\/(web-ci|ci-checks)\.yml|scripts\/classify-change\.mjs|actions\/setup-deps\/.*)$/,
+];
+const suitesFor = (files) =>
+  Object.entries(SUITES)
+    .filter(([, inputs]) => files.some((file) => [...everySuite, ...inputs].some((input) => input.test(file))))
+    .map(([name]) => name)
+    .join(' ');
+const EVERYTHING = {
+  checks: true,
+  frontend: true,
+  candidate: true,
+  deps: true,
+  rust: true,
+  suites: Object.keys(SUITES).join(' '),
+};
 export function classifyFiles(files) {
-  if (!files.length) return { checks: true, frontend: true, candidate: true, deps: true, rust: true };
+  if (!files.length) return { ...EVERYTHING };
   const docsOnly = (file) =>
     (file.startsWith('docs/') && !file.endsWith('/package.json')) ||
     /(^|\/)(AGENTS|CLAUDE)\.md$/.test(file);
@@ -85,10 +129,11 @@ export function classifyFiles(files) {
     candidate: !files.every((file) => docsOnly(file) || testOnly(file)),
     deps: files.some(depsInput),
     rust: files.some(rustInput) || !files.every(noRust),
+    suites: suitesFor(files),
   };
 }
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  let result = { checks: true, frontend: true, candidate: true, deps: true, rust: true };
+  let result = { ...EVERYTHING };
   if (process.env.BASE_SHA && /^[a-f0-9]{40}$/.test(process.env.BASE_SHA)) {
     try {
       const files = execFileSync(

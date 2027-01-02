@@ -15,7 +15,7 @@ use crate::ui::button::ButtonLink;
 use crate::ui::{Post, Size, Variant};
 
 pub use entries::{Density, Entry, build_entries};
-pub use release::{Images, blur_image, first_picture};
+pub use release::{Images, blur_image, first_picture, sized};
 
 /// The reader, when signed in, with the two settings that change a row.
 pub struct Reader {
@@ -62,7 +62,9 @@ pub fn rows<'a>(
             match entry {
                 Entry::Divider => caught_up(),
                 Entry::Shelf(run) => release::shelf(&items[run]),
-                Entry::Row(at, density) if entries::is_release(&items[at]) => release::release(&items[at], density),
+                Entry::Row(at, density) if entries::is_release(&items[at]) => {
+                    release::release(&items[at], density, lead)
+                }
                 Entry::Row(at, _) => row::row(&items[at], reader, lead, now),
             }
         })

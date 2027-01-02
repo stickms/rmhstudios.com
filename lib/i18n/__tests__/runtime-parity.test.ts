@@ -47,9 +47,16 @@ type Catalog = Record<string, unknown>;
 const PLURAL = /_(zero|one|two|few|many|other)$/;
 const COUNTS = [0, 1, 2, 3, 5, 11, 21, 1.5, 1_000_000];
 
+/** Parsed once each: every locale is compared with English beside it, twice. `pair` clones what it hands over. */
+const parsedCatalogs = new Map<string, Catalog | null>();
 function readCatalog(lng: string, ns: string): Catalog | null {
   const file = join(ROOT, 'locales', lng, `${ns}.json`);
-  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Catalog) : null;
+  let catalog = parsedCatalogs.get(file);
+  if (catalog === undefined) {
+    catalog = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Catalog) : null;
+    parsedCatalogs.set(file, catalog);
+  }
+  return catalog;
 }
 const shipped = LOCALES.filter((l) => l === 'en' || existsSync(join(ROOT, 'locales', l)));
 const missing = LOCALES.filter((l) => !shipped.includes(l));
@@ -210,6 +217,8 @@ interface Call {
   countVar: boolean;
 }
 
+const CALLS_T = /(?<![\w$])t\s*(?:\?\.|<|\()/;
+
 function collectCalls(): {
   calls: Call[];
   unsupported: string[];
@@ -233,7 +242,8 @@ function collectCalls(): {
   const defaults: string[] = [];
   for (const file of files) {
     const src = readFileSync(join(ROOT, file), 'utf8');
-    if (!src.includes('t(')) continue;
+    // A call to a name that is exactly `t` (`t(`, `i18n.t(`, `t?.(`, `t<T>(`), not one that ends in it (`import(`).
+    if (!CALLS_T.test(src)) continue;
     const sf = ts.createSourceFile(
       file,
       src,

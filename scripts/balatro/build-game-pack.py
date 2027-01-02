@@ -25,11 +25,12 @@ and features/balatro/engine/lua/rmh_web.lua starts Balatro's sound thread once i
 the first-play download is the core, not all of it. The mp pack is fetched only
 when multiplayer is opened (docs/balatro-mp.md).
 
-Everything is lossless for what the game can display. data/balatro is 96 MB;
-the pack is about a fifth of that:
+Everything is lossless for what the game can display. data/balatro is about
+53 MB (96 MB as the game ships it); the pack is less than half of that:
 
-* The Windows DLLs (dlls/) are dropped. The browser runs LÖVE compiled to
-  WebAssembly (public/balatro/engine/), never x86 code.
+* The Windows DLLs (dlls/) are not in data/balatro and are skipped if a fresh copy of
+  the game brings them back. The browser runs LÖVE compiled to WebAssembly
+  (public/balatro/engine/), never x86 code.
 * Fonts are 61 MB, almost all CJK. The game loads every font at startup but
   only draws text from its own Lua sources (localization files, UI strings,
   numbers, seeds), so each font is subset to every character that appears in
@@ -39,7 +40,8 @@ the pack is about a fifth of that:
   core changes when that text does). Layout features and hinting are kept, so
   every glyph rasterises exactly as before. The two GoNoto fonts only ever draw a
   console username (G.F_DISP_USERNAME, nil on PC and web) and keep the Latin core
-  so they still load.
+  so they still load. Their committed sources are already that subset (the full
+  files were 33 MB); subsetting them again gives the same bytes.
 * PNGs are recompressed losslessly (oxipng, max level; pixels unchanged). The MP
   PNGs were optimised once by scripts/balatro/import-mp-assets.py and are copied.
 * Audio is already 128 kb/s Vorbis and is stored as is: re-encoding would lose

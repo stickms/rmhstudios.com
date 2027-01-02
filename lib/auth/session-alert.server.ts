@@ -43,6 +43,7 @@ import { canEmail } from '@/lib/email/preferences.server';
 import { SITE_URL } from '@/lib/seo';
 import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config';
 import { parseLocaleCookie, resolveLocale } from '@/lib/i18n/resolve';
+import { escapeHtml } from '@/lib/core/html';
 
 /* -------------------------------------------------------------------------- */
 /* Fingerprint (pure)                                                          */
@@ -381,20 +382,7 @@ async function alertStrings(locale: Locale, deviceFp: string): Promise<AlertStri
   }
 }
 
-/**
- * The device label is derived from an attacker-controlled `User-Agent` header
- * and is rendered into an HTML email, so it is escaped at the boundary rather
- * than trusted because `deviceFingerprint` "only returns known labels" — that
- * invariant is one careless table entry away from being false.
- */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
+/** `deviceFp` comes from the sender's `User-Agent`, so it is escaped here like the rest. */
 function alertHtml(strings: AlertStrings, deviceFp: string, sessionId: string): string {
   const link = revokeLink(sessionId);
   // Inline styles only — email clients strip <style> and know nothing about the

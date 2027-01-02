@@ -10,7 +10,8 @@
 
 import { MAX_FALL, MAX_STEP_UP, levelAt, tileBlocked } from '../avatar/collision';
 import { ROAD_STEP_COST } from '../content/city';
-import { roadLink, type World } from '../world';
+import { roadLink } from '../world/city-cells';
+import type { World } from '../world/types';
 
 export { MAX_FALL, MAX_STEP_UP };
 

@@ -292,7 +292,7 @@ export const FeedRow = memo(function FeedRow({
     >
       {postFlair ? <span aria-hidden className="post-flair" style={{ background: postFlair }} /> : null}
       {!isRmhark ? (
-        <FeedRelease item={item} density={density} />
+        <FeedRelease item={item} density={density} first={first} />
       ) : (
         <div className="lq-post__link">
           {pending ? null : external ? (

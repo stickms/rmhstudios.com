@@ -48,6 +48,7 @@ import {
   PickGameSchema,
 } from './schemas';
 import { validated } from './schemas';
+import { joinRoom, leaveRoom } from '../shared/rooms';
 
 /** Maximum attempts to generate a unique lobby ID before throwing */
 const MAX_CODE_ATTEMPTS = 10;
@@ -710,9 +711,9 @@ export class LobbyManager {
     this.markChanged(lobbyId);
 
     // Join Socket.io rooms
-    socket.join(`lobby:${lobbyId}`);
-    socket.join(`lobby:${lobbyId}:players`);
-    socket.join(`lobby:${lobbyId}:player:${userId}`);
+    joinRoom(socket, `lobby:${lobbyId}`);
+    joinRoom(socket, `lobby:${lobbyId}:players`);
+    joinRoom(socket, `lobby:${lobbyId}:player:${userId}`);
 
     logger.info({
       event: 'lobby_created',
@@ -857,21 +858,21 @@ export class LobbyManager {
         const existingLobby = this.lobbies.get(existingLobbyId);
         if (existingLobby) {
           // Ensure socket rooms are current
-          socket.join(`lobby:${existingLobbyId}`);
+          joinRoom(socket, `lobby:${existingLobbyId}`);
           const player = existingLobby.players.get(userId);
           if (player) {
             player.socketId = socket.id;
             player.isConnected = true;
             player.lastSeenAt = Date.now();
-            socket.join(`lobby:${existingLobbyId}:players`);
+            joinRoom(socket, `lobby:${existingLobbyId}:players`);
           }
           const spectator = existingLobby.spectators.get(userId);
           if (spectator) {
             spectator.socketId = socket.id;
             spectator.isConnected = true;
-            socket.join(`lobby:${existingLobbyId}:spectators`);
+            joinRoom(socket, `lobby:${existingLobbyId}:spectators`);
           }
-          socket.join(`lobby:${existingLobbyId}:player:${userId}`);
+          joinRoom(socket, `lobby:${existingLobbyId}:player:${userId}`);
           socket.emit(S2C.LOBBY_STATE_SNAPSHOT, this.buildClientState(existingLobby, userId));
           this.notifyMemberResync(existingLobby, userId, socket);
           logger.info({
@@ -949,9 +950,9 @@ export class LobbyManager {
       lobby.spectators.set(userId, spectator);
       this.userToLobby.set(userId, lobby.id);
 
-      socket.join(`lobby:${lobby.id}`);
-      socket.join(`lobby:${lobby.id}:spectators`);
-      socket.join(`lobby:${lobby.id}:player:${userId}`);
+      joinRoom(socket, `lobby:${lobby.id}`);
+      joinRoom(socket, `lobby:${lobby.id}:spectators`);
+      joinRoom(socket, `lobby:${lobby.id}:player:${userId}`);
 
       lobby.lastActivityAt = now;
 
@@ -1019,9 +1020,9 @@ export class LobbyManager {
       lobby.players.set(userId, player);
       this.userToLobby.set(userId, lobby.id);
 
-      socket.join(`lobby:${lobby.id}`);
-      socket.join(`lobby:${lobby.id}:players`);
-      socket.join(`lobby:${lobby.id}:player:${userId}`);
+      joinRoom(socket, `lobby:${lobby.id}`);
+      joinRoom(socket, `lobby:${lobby.id}:players`);
+      joinRoom(socket, `lobby:${lobby.id}:player:${userId}`);
 
       lobby.lastActivityAt = now;
 
@@ -1098,9 +1099,9 @@ export class LobbyManager {
       this.userToLobby.delete(userId);
 
       // Leave Socket.io rooms
-      socket.leave(`lobby:${lobby.id}`);
-      socket.leave(`lobby:${lobby.id}:spectators`);
-      socket.leave(`lobby:${lobby.id}:player:${userId}`);
+      leaveRoom(socket, `lobby:${lobby.id}`);
+      leaveRoom(socket, `lobby:${lobby.id}:spectators`);
+      leaveRoom(socket, `lobby:${lobby.id}:player:${userId}`);
 
       lobby.lastActivityAt = Date.now();
 
@@ -1149,9 +1150,9 @@ export class LobbyManager {
     if (player.socketId) {
       const socketRoom = this.io.sockets.sockets?.get(player.socketId);
       if (socketRoom) {
-        socketRoom.leave(`lobby:${lobby.id}`);
-        socketRoom.leave(`lobby:${lobby.id}:players`);
-        socketRoom.leave(`lobby:${lobby.id}:player:${userId}`);
+        leaveRoom(socketRoom, `lobby:${lobby.id}`);
+        leaveRoom(socketRoom, `lobby:${lobby.id}:players`);
+        leaveRoom(socketRoom, `lobby:${lobby.id}:player:${userId}`);
       }
     }
     // A running minigame shares this player object through its roster
@@ -1237,8 +1238,8 @@ export class LobbyManager {
         if (spectator.socketId) {
           const socketRoom = this.io.sockets.sockets?.get(spectator.socketId);
           if (socketRoom) {
-            socketRoom.leave(`lobby:${lobby.id}:spectators`);
-            socketRoom.join(`lobby:${lobby.id}:players`);
+            leaveRoom(socketRoom, `lobby:${lobby.id}:spectators`);
+            joinRoom(socketRoom, `lobby:${lobby.id}:players`);
           }
         }
 
@@ -1354,10 +1355,10 @@ export class LobbyManager {
           reason: 'Kicked by host',
         });
         // Force-disconnect from lobby rooms
-        targetSocket.leave(`lobby:${lobby.id}`);
-        targetSocket.leave(`lobby:${lobby.id}:players`);
-        targetSocket.leave(`lobby:${lobby.id}:spectators`);
-        targetSocket.leave(`lobby:${lobby.id}:player:${payload.targetUserId}`);
+        leaveRoom(targetSocket, `lobby:${lobby.id}`);
+        leaveRoom(targetSocket, `lobby:${lobby.id}:players`);
+        leaveRoom(targetSocket, `lobby:${lobby.id}:spectators`);
+        leaveRoom(targetSocket, `lobby:${lobby.id}:player:${payload.targetUserId}`);
       }
     }
 
@@ -1909,8 +1910,8 @@ export class LobbyManager {
     lobby.players.set(userId, newPlayer);
 
     // Update Socket.io rooms
-    socket.leave(`lobby:${lobby.id}:spectators`);
-    socket.join(`lobby:${lobby.id}:players`);
+    leaveRoom(socket, `lobby:${lobby.id}:spectators`);
+    joinRoom(socket, `lobby:${lobby.id}:players`);
 
     lobby.lastActivityAt = Date.now();
 
@@ -2005,8 +2006,8 @@ export class LobbyManager {
     // Update Socket.io rooms for the promoted spectator
     const specSocket = spectator.socketId ? this.io.sockets.sockets.get(spectator.socketId) : undefined;
     if (specSocket) {
-      specSocket.leave(`lobby:${lobby.id}:spectators`);
-      specSocket.join(`lobby:${lobby.id}:players`);
+      leaveRoom(specSocket, `lobby:${lobby.id}:spectators`);
+      joinRoom(specSocket, `lobby:${lobby.id}:players`);
     }
 
     lobby.lastActivityAt = Date.now();
@@ -2307,8 +2308,8 @@ export class LobbyManager {
       if (player.socketId) {
         const sock = this.io.sockets.sockets?.get(player.socketId);
         if (sock) {
-          for (const room of lobbyRooms) sock.leave(room);
-          sock.leave(`lobby:${lobbyId}:player:${userId}`);
+          for (const room of lobbyRooms) leaveRoom(sock, room);
+          leaveRoom(sock, `lobby:${lobbyId}:player:${userId}`);
         }
       }
     }
@@ -2316,8 +2317,8 @@ export class LobbyManager {
       if (spectator.socketId) {
         const sock = this.io.sockets.sockets?.get(spectator.socketId);
         if (sock) {
-          for (const room of lobbyRooms) sock.leave(room);
-          sock.leave(`lobby:${lobbyId}:player:${userId}`);
+          for (const room of lobbyRooms) leaveRoom(sock, room);
+          leaveRoom(sock, `lobby:${lobbyId}:player:${userId}`);
         }
       }
     }

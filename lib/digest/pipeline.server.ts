@@ -21,6 +21,7 @@ import { isoWeekKey } from '@/lib/email/frequency';
 import { assembleDigest } from '@/lib/digest/assemble.server';
 import { signUnsubToken } from '@/lib/email/unsubscribe';
 import { SITE_URL } from '@/lib/seo';
+import { sleep } from '@/lib/core/sleep';
 
 /** pg-boss queue + cron for the weekly digest. */
 export const WEEKLY_DIGEST_QUEUE = 'email.weekly-digest';
@@ -43,8 +44,6 @@ function hash32(s: string): number {
   }
   return h >>> 0;
 }
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Assemble + send the digest to every opted-in user. Best-effort per user: a

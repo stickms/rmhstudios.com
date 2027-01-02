@@ -6,7 +6,7 @@
  * tests are about how the game plays: movement against the SDK's numbers,
  * weapon damage, map logic, the network protocol. Tests that need real game
  * files read a Steam install from `TF2_ROOT` and skip without one; CI runs
- * the rest in .github/workflows/tf2-game-tests.yml.
+ * the rest in ci-checks.yml's `test` shards.
  */
 import { workspaceAliases } from './vitest.aliases.mjs';
 import { defineConfig, type ViteUserConfig } from 'vitest/config';

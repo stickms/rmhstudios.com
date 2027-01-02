@@ -215,6 +215,7 @@ export const ladderCompany = pgTable(
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'ladder_company_pkey', columns: [t.id] }),
     uniqueIndex('ladder_company_normalizedName_key').on(t.normalizedName),
+    index('ladder_company_ownerId_idx').on(t.ownerId),
     foreignKey({ name: 'ladder_company_ownerId_fkey', columns: [t.ownerId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -410,6 +411,8 @@ export const ladderReviewTask = pgTable(
   },
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'ladder_review_task_pkey', columns: [t.id] }),
+    index('ladder_review_task_jobId_idx').on(t.jobId),
+    index('ladder_review_task_sourceId_idx').on(t.sourceId),
     foreignKey({ name: 'ladder_review_task_jobId_fkey', columns: [t.jobId], foreignColumns: [ladderJob.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -518,6 +521,7 @@ export const ladderJobAction = pgTable(
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'ladder_job_action_pkey', columns: [t.id] }),
     uniqueIndex('ladder_job_action_userId_jobId_key').on(t.userId, t.jobId),
+    index('ladder_job_action_jobId_idx').on(t.jobId),
     foreignKey({ name: 'ladder_job_action_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -554,6 +558,7 @@ export const ladderApplication = pgTable(
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'ladder_application_pkey', columns: [t.id] }),
     uniqueIndex('ladder_application_userId_jobId_key').on(t.userId, t.jobId),
+    index('ladder_application_jobId_idx').on(t.jobId),
     foreignKey({ name: 'ladder_application_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -936,6 +941,7 @@ export const ladderAlertEvent = pgTable(
     primaryKey({ name: 'ladder_alert_event_pkey', columns: [t.id] }),
     index('ladder_alert_event_userId_createdAt_idx').on(t.userId, t.createdAt),
     uniqueIndex('ladder_alert_event_userId_type_fingerprint_key').on(t.userId, t.type, t.fingerprint),
+    index('ladder_alert_event_jobId_idx').on(t.jobId),
     foreignKey({ name: 'ladder_alert_event_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -992,6 +998,7 @@ export const ladderProductEvent = pgTable(
     primaryKey({ name: 'ladder_product_event_pkey', columns: [t.id] }),
     index('ladder_product_event_type_createdAt_idx').on(t.type, t.createdAt),
     index('ladder_product_event_userId_createdAt_idx').on(t.userId, t.createdAt),
+    index('ladder_product_event_jobId_idx').on(t.jobId),
     foreignKey({ name: 'ladder_product_event_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('set null')
       .onUpdate('cascade'),

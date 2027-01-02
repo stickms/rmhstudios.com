@@ -5,6 +5,8 @@
  *
  *   publish.ts check
  *       Writes, reads and deletes a tiny object; exits non-zero with a hint when the bucket is not writable.
+ *   publish.ts build --app A --info appinfo.txt
+ *       Prints the app's public Steam build id from what `app_info_print` printed, or nothing when it is not there.
  *   publish.ts gate  --state-key K --build <steam build> [--builder N] [--force] [--as name]
  *       Prints `run=true|false` (`run_<name>` with --as; also appended to $GITHUB_OUTPUT): is there
  *       anything to do for this Steam build? Costs one small GET.
@@ -35,6 +37,7 @@ import {
   nextState,
   parseState,
   planSync,
+  publicBuild,
   shouldRun,
   type PublishedModel,
 } from '../../lib/tf2-loadout/model-sync';
@@ -112,6 +115,8 @@ if (cmd === 'check') {
     );
     process.exit(1);
   }
+} else if (cmd === 'build') {
+  process.stdout.write(publicBuild(readFileSync(need('info'), 'utf8'), need('app')) ?? '');
 } else if (cmd === 'gate') {
   const state = await loadState(need('state-key'));
   const build = flags.get('build') || null;
@@ -249,7 +254,7 @@ if (cmd === 'check') {
     process.exit(1);
   }
 } else {
-  console.error('usage: publish.ts check|gate|state|get|push …');
+  console.error('usage: publish.ts check|build|gate|state|get|push …');
   process.exit(2);
 }
 process.exit(0);

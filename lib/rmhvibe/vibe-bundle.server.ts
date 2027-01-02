@@ -36,6 +36,7 @@ import {
   VIBE_PACKAGES,
   VIBE_PACKAGES_REVISION,
 } from '@/lib/rmhvibe/vibe-packages';
+import { escapeHtml } from '@/lib/core/html';
 
 /** Thrown when a model project fails to parse or compile; message is user-surfacable. */
 export class BundleError extends Error {}
@@ -835,12 +836,4 @@ ${js}
 </script>
 </body>
 </html>`;
-}
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }

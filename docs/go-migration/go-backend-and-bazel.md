@@ -160,6 +160,6 @@ Governed by the `REGISTRY` env var:
 
 ## Doc vs. reality
 
-- Image targets live at **`//go-services/images:<svc>_load|_push`**, not `//go-services/cmd/<svc>:…` as the Bazel *plan* doc (`docs/superpowers/plans/2026-06-20-bazel-build-system.md`) wrote. The shipped `go-services/images/BUILD.bazel` is authoritative.
+- Image targets live at **`//go-services/images:<svc>_load|_push`**, not `//go-services/cmd/<svc>:…` as the Bazel *plan* doc (`docs/archive/2026/plans/2026-06-20-bazel-build-system.md`) wrote. The shipped `go-services/images/BUILD.bazel` is authoritative.
 - Local load tag is **`rmhstudios-go-<svc>:dev`**.
 - The shipped `go_service_image` macro has no `platform` arg — architecture comes from `--config=` at build time.

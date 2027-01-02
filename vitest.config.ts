@@ -72,7 +72,7 @@ export const EXCLUDE = [
   'testing/integration/**',
   // The TF2 browser game is gameplay, not mission-critical, so it is its
   // own suite: `pnpm test:tf2` (vitest.tf2.config.ts), gated by
-  // .github/workflows/tf2-game-tests.yml.
+  // ci-checks.yml's `test` shards (`suites`).
   'lib/tf2-game/**',
   'scripts/tf2-game/**',
   'server/socket-server/tf2/**',
@@ -98,10 +98,10 @@ export const EXCLUDE = [
   // Its browser end-to-end suite: `pnpm test:balatro:e2e` (vitest.balatro-e2e.config.ts).
   'testing/balatro-e2e/**',
   // The Toolbox's pure utilities (/tools) are not mission-critical either: their own
-  // suite, `pnpm test:toolbox` (vitest.toolbox.config.ts), gated by .github/workflows/toolbox-tests.yml.
+  // suite, `pnpm test:toolbox` (vitest.toolbox.config.ts), run by ci-checks.yml's `test` shards.
   'lib/toolbox/**',
   // Sprint 02's product logic (`*.product.test.ts`) is not mission-critical either: its own
-  // suite, `pnpm test:product` (vitest.product.config.ts), gated by .github/workflows/product-tests.yml.
+  // suite, `pnpm test:product` (vitest.product.config.ts), run by ci-checks.yml's `test` shards.
   '**/*.product.test.ts',
   '**/*.product.test.tsx',
 ];

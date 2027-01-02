@@ -839,9 +839,7 @@ hand.
 `.github/workflows/steam-asset-sync.yml`
 runs
 daily,
-after
-every
-deploy,
+when a push to `main` changes a converter's version,
 and
 on
 demand

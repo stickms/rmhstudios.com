@@ -16,6 +16,7 @@ import { purgeFromCdn } from '@/lib/storage/cdn.server';
 import { albumAssetKey } from '@/lib/storage/keys';
 import { optimizeImage } from '@/lib/image-optimize';
 import { compressVideo } from '@/lib/video-optimize.server';
+import { asciiSlug } from '@/lib/core/slug';
 
 // Image variant sizing. "full" is a high-quality WebP near original resolution
 // (the share/download "full file"); "src" is the in-viewer image; "thumb" backs
@@ -41,11 +42,7 @@ export type SlideRecord = {
 
 /** Lowercase, hyphenated slug from a title; "album" when nothing usable remains. */
 export function slugifyAlbum(title: string): string {
-  const s = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return s || 'album';
+  return asciiSlug(title) || 'album';
 }
 
 /** First free slug: `base`, else `base-2`, `base-3`, … (DB-checked). */

@@ -9,7 +9,8 @@
  * in as `extras`, so a re-run keeps them. The seed functions load the
  * committed, reviewed files into the database.
  */
-import { isCanadianLocation, normalizeSchoolKey, slugify } from '../engine/names';
+import { isCanadianLocation, normalizeSchoolKey } from '../engine/names';
+import { asciiSlug } from '@/lib/core/slug';
 import type { FirstRow } from './adapters/cycletrack';
 import { planAliasMapping } from '../engine/alias-rules';
 import { summaryKey } from '../engine/sdn-title';
@@ -174,10 +175,10 @@ export function buildRegistry(input: {
   const taken = new Set(built.flatMap((s) => (s.slug ? [s.slug] : [])));
   for (const s of built) {
     if (s.slug) continue;
-    let slug = slugify(s.shortName);
+    let slug = asciiSlug(s.shortName);
     if (taken.has(slug)) slug = `${slug}-${s.state.toLowerCase()}`;
     for (let n = 2; taken.has(slug); n++) {
-      slug = `${slugify(s.shortName)}-${s.state.toLowerCase()}-${n}`;
+      slug = `${asciiSlug(s.shortName)}-${s.state.toLowerCase()}-${n}`;
     }
     taken.add(slug);
     s.slug = slug;

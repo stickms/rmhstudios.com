@@ -32,6 +32,7 @@ import {
 } from '../../../lib/call/state';
 import { DEFAULT_CALL_ANSWER_MODE, isCallAnswerMode, ringsPhone, type CallAnswerMode } from '../../../lib/call/answer';
 import { requestCallAutoReply } from '../call-auto-reply';
+import { joinRoom } from '../../shared/rooms';
 
 /** A call in flight, keyed by callId. Ephemeral by design — a restart drops
  *  live calls, and the peers notice through ICE rather than through us. */
@@ -245,7 +246,7 @@ export function registerCallHandlers(io: Server, socket: Socket): void {
   // Every authenticated socket joins its own user room, so a call can reach a
   // person rather than a tab — they may have the site open in several.
   const self = uid();
-  if (self) void socket.join(userRoom(self));
+  if (self) joinRoom(socket, userRoom(self));
 
   socket.on(CALL_C2S.INVITE, async (payload: { calleeId?: unknown; conversationId?: unknown }) => {
     const callerId = uid();

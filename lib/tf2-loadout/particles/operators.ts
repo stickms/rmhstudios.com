@@ -2,7 +2,7 @@
  * Parameters keep their original DMX names. All vectors here are Source Z-up.
  */
 import { Vector3 } from 'three';
-import { operatorStrength, type SimParticle, type SimSystem } from './simulation';
+import type { SimParticle, SimSystem } from './simulation';
 import { number as n, vector, type Params, type ParticleOperator } from './types';
 import { lerp } from '@/lib/core/math';
 
@@ -28,6 +28,21 @@ const direction = (target: Vector3, p: SimParticle, c: number) => {
     a = p.random(c + 1) * TAU,
     r = Math.sqrt(Math.max(0, 1 - z * z));
   return target.set(r * Math.cos(a), r * Math.sin(a), z);
+};
+
+const operatorStrength = (op: ParticleOperator, time: number): number => {
+  const p = op.params;
+  let strength = 1;
+  const start = n(p, 'operator start fadein'),
+    end = n(p, 'operator end fadein');
+  const outStart = n(p, 'operator start fadeout'),
+    outEnd = n(p, 'operator end fadeout');
+  const span = (t: number, a: number, b: number) => (a === b ? +(t >= b) : Math.max(0, Math.min(1, (t - a) / (b - a))));
+  if (end > start) strength *= span(time, start, end);
+  if (outEnd > outStart) strength *= 1 - span(time, outStart, outEnd);
+  const period = n(p, 'operator fade oscillate');
+  if (period > 0) strength *= (Math.cos((time * Math.PI * 2) / period) + 1) / 2;
+  return strength;
 };
 
 /** Continuous gradient noise, rather than a new random velocity every frame. */

@@ -22,6 +22,7 @@ import { SITE_URL } from '@/lib/seo';
 import { builtinPromptFor } from './qotd-builtin';
 import { QOTD_POST_KIND, QOTD_USER_HANDLE, QOTD_USER_ID, qotdThreadHref } from './qotd-thread';
 import { QOTD_ARCHIVE_DAYS, DAY_MS, isValidDayKey, utcDayKey } from './constants';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 export interface QotdPromptView {
   dayKey: string;
@@ -30,10 +31,6 @@ export interface QotdPromptView {
 }
 
 const PROMPT_CACHE_MS = 60_000;
-
-function isUniqueViolation(e: unknown): boolean {
-  return e instanceof Db.DbError && e.code === 'P2002';
-}
 
 /**
  * The prompt for a day. For *today* this also claims the oldest queued prompt if

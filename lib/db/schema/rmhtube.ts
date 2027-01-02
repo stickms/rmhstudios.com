@@ -48,6 +48,7 @@ export const rmhTubeRoom = pgTable(
     primaryKey({ name: 'rmhtube_room_pkey', columns: [t.id] }),
     index('rmhtube_room_isPublic_closedAt_idx').on(t.isPublic, t.closedAt),
     index('rmhtube_room_isPublic_scheduledFor_idx').on(t.isPublic, t.scheduledFor),
+    index('rmhtube_room_hostId_idx').on(t.hostId),
     foreignKey({ name: 'rmhtube_room_hostId_fkey', columns: [t.hostId], foreignColumns: [user.id] })
       .onDelete('restrict')
       .onUpdate('cascade'),
@@ -117,6 +118,7 @@ export const rmhTubeChatMessage = pgTable(
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'rmhtube_chat_message_pkey', columns: [t.id] }),
     index('rmhtube_chat_message_roomId_createdAt_idx').on(t.roomId, t.createdAt),
+    index('rmhtube_chat_message_replyToId_idx').on(t.replyToId),
     foreignKey({ name: 'rmhtube_chat_message_roomId_fkey', columns: [t.roomId], foreignColumns: [rmhTubeRoom.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),

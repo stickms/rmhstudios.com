@@ -16,6 +16,7 @@ import { db } from '@/lib/db.server';
 import { QA_LIMIT_NOTE_MAX, QA_LIMIT_REQUEST_COOLDOWN_DAYS } from '../ai-budget';
 import type { MedQaLimitRequestRowDto, MedQaLimitRequestStateRes, MedQaTier } from '../medschools.contract';
 import { resolveQaTier } from './qa/budget.server';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 const DAY_MS = 86_400_000;
 const RECENT = 50;
@@ -79,8 +80,6 @@ export async function getLimitRequestState(
   if (tier === 'admin' || tier === 'member') return noRequest(tier, 'not-needed');
   return limitState(tier, await latestRequest(userId), now);
 }
-
-const isUniqueViolation = (e: unknown): boolean => (e as { code?: string } | null)?.code === 'P2002';
 
 /**
  * File a request. Refused (409) for an admin or a paying member, for a member who has the approved tier already, while

@@ -1399,7 +1399,7 @@ export const CATEGORY_LABELS: Record<AchievementCategory, string> = {
 };
 
 /**
- * The flat medal each tier is drawn as (components/feed/AchievementMedal.tsx; owner, 2026-11-19, plan D9): a disc
+ * The flat medal each tier is drawn as (owner, 2026-11-19, plan D9): a disc
  * in the metal and a darker rim and ribbon, so the lighter metals still hold an edge on the Day page. Solid fills, no
  * gradient: Steel keeps metallic shading for the three chrome objects (R2).
  */

@@ -36,10 +36,3 @@ export function isCanadianLocation(location: string): boolean {
   const m = /,\s*([A-Za-z]{2})\s*$/.exec(location);
   return m !== null && CANADIAN.has(m[1]!.toUpperCase());
 }
-
-export function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}

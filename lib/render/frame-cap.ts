@@ -10,11 +10,7 @@
  * `backdrop-filter`, a re-blur of the whole viewport). At 240Hz a menu at full
  * rate is 4× the GPU work of the same menu at 60.
  *
- * Two shapes, one rule:
- *  - raw `requestAnimationFrame` loops keep their loop and ask a
- *    {@link FrameCap} whether this tick should draw;
- *  - R3F scenes mount `components/render/FrameCap` and let it drive
- *    `frameloop="demand"`.
+ * A raw `requestAnimationFrame` loop keeps its loop and asks a {@link FrameCap} whether this tick should draw.
  *
  * Measured before/after: docs/archive/2026/performance-audit-2026-10-21.md §3D idle.
  */

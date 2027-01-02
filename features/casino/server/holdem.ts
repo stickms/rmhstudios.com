@@ -5,18 +5,18 @@
  * Standard NLHE rules with blinds, community cards, side pots.
  */
 
-import { generateRoomId, getNextSeatIndex } from './room-seats';
 import type { Server, Socket } from 'socket.io';
 import { getDb } from '../../../server/socket-server/db-client';
 import { debitCoinsOn, creditCoinsOn, getBalanceOn } from '../../../lib/economy/ledger-core';
 import {
-  InFlight,
   settleShutdownClaims,
   type ShutdownRefundSummary,
   type StakeClaim,
 } from './casino-shutdown';
+import { createTableRooms, type TableRoom, type TableSeat } from './table-rooms';
 import { checkRateLimit } from '../../../server/socket-server/rate-limit';
 import { logger } from '../../../server/socket-server/logger';
+import { C2S, S2C } from '../engine/holdem/events';
 import {
   type Card,
   type HandRank,
@@ -26,54 +26,12 @@ import {
   type EvaluatedHand,
 } from '../engine/holdem/logic';
 
-// ── Event Constants ────────────────────────────────────────────────
-
-const C2S = {
-  LIST_ROOMS: 'holdem:list_rooms',
-  CREATE_ROOM: 'holdem:create_room',
-  JOIN_ROOM: 'holdem:join_room',
-  LEAVE_ROOM: 'holdem:leave_room',
-  UPDATE_ROOM: 'holdem:update_room',
-  FOLD: 'holdem:fold',
-  CHECK: 'holdem:check',
-  CALL: 'holdem:call',
-  RAISE: 'holdem:raise',
-  ALL_IN: 'holdem:all_in',
-  SIT_IN: 'holdem:sit_in',
-  SIT_OUT: 'holdem:sit_out',
-  REBUY: 'holdem:rebuy',
-  SHOW_CARDS: 'holdem:show_cards',
-} as const;
-
-const S2C = {
-  ROOM_LIST: 'holdem:room_list',
-  ROOM_CREATED: 'holdem:room_created',
-  ROOM_JOINED: 'holdem:room_joined',
-  ROOM_LEFT: 'holdem:room_left',
-  ROOM_UPDATED: 'holdem:room_updated',
-  TABLE_STATE: 'holdem:table_state',
-  PLAYER_JOINED: 'holdem:player_joined',
-  PLAYER_LEFT: 'holdem:player_left',
-  NEW_HAND: 'holdem:new_hand',
-  TURN: 'holdem:turn',
-  COMMUNITY_CARDS: 'holdem:community_cards',
-  SHOWDOWN: 'holdem:showdown',
-  HAND_RESULT: 'holdem:hand_result',
-  BALANCE_UPDATE: 'holdem:balance_update',
-  ERROR: 'holdem:error',
-} as const;
-
 // ── Types ──────────────────────────────────────────────────────────
 
 type TablePhase = 'waiting' | 'preflop' | 'flop' | 'turn' | 'river' | 'showdown' | 'results';
 type PlayerAction = 'fold' | 'check' | 'call' | 'raise' | 'all_in' | null;
 
-interface PlayerSeat {
-  seatIndex: number;
-  socketId: string;
-  userId: string;
-  userName: string;
-  avatarUrl: string | null;
+interface PlayerSeat extends TableSeat {
   holeCards: Card[];
   currentBet: number;
   totalBetThisHand: number;
@@ -100,19 +58,11 @@ interface SidePot {
   eligible: string[];
 }
 
-interface HoldemRoom {
-  roomId: string;
-  name: string;
-  ownerId: string;
-  ownerName: string;
-  maxPlayers: number;
+interface HoldemRoom extends TableRoom<PlayerSeat> {
   smallBlind: number;
   bigBlind: number;
   buyIn: number;
-  privacy: 'public' | 'unlisted';
-  joinCode: string;
   phase: TablePhase;
-  players: Map<string, PlayerSeat>;
   deck: Card[];
   communityCards: Card[];
   pot: number;
@@ -128,11 +78,6 @@ interface HoldemRoom {
   dealerIndex: number;
   turnOrder: string[];
   turnIdx: number;
-  turnTimer: ReturnType<typeof setTimeout> | null;
-  resultsTimer: ReturnType<typeof setTimeout> | null;
-  // The all-in run-out → endHand delay and the showdown reveal → finish delay.
-  // Both were untracked, so destroyRoom/reapIfEmpty could not cancel them.
-  handTimer: ReturnType<typeof setTimeout> | null;
   handNumber: number;
   lastRaiseAmount: number;
   resultsEndTime: number | null;
@@ -141,8 +86,7 @@ interface HoldemRoom {
 
 // ── Constants ──────────────────────────────────────────────────────
 
-const DEFAULT_MAX_PLAYERS = 6;
-const MAX_PLAYERS_CAP = 6;
+const MAX_PLAYERS = 6;
 const MIN_PLAYERS_TO_START = 2;
 const TURN_TIMEOUT_MS = 30_000;
 const RESULTS_DISPLAY_MS = 10_000;
@@ -152,28 +96,22 @@ const RESULTS_DISPLAY_MS = 10_000;
 // peek at the outcome early.
 const SHOWDOWN_REVEAL_MS = 1_500;
 const DEFAULT_SMALL_BLIND = 5;
-const DEFAULT_BIG_BLIND = 10;
 const DEFAULT_BUY_IN = 200;
 
 // ── State ──────────────────────────────────────────────────────────
 
-const rooms = new Map<string, HoldemRoom>();
-const socketToUserId = new Map<string, string>();
-const userToRoom = new Map<string, string>();
-let ioRef: Server;
-// Set once by cashOutHoldemOnShutdown(): from then on no room is live.
-let closing = false;
-// Buy-in/rebuy debits, their refunds and cash-outs still awaiting the database.
-const inFlight = new InFlight();
-
-// Socket.io room that lobby browsers join so room-list updates reach only the
-// clients currently viewing the lobby — not every connected socket on the
-// server (which sprayed all ~18 games on every casino room mutation).
-const LOBBY_ROOM = 'holdem:lobby';
-
-function roomKey(roomId: string): string {
-  return `holdem:${roomId}`;
-}
+const tables = createTableRooms<PlayerSeat, HoldemRoom>({
+  prefix: 'holdem',
+  events: { C2S, S2C },
+  maxPlayers: MAX_PLAYERS,
+  noun: 'Table',
+  inProgress: (room) => room.phase !== 'waiting',
+  tableState: serializeTableState,
+  lobbyFields: ({ smallBlind, bigBlind }) => ({ smallBlind, bigBlind }),
+  joinedFields: ({ smallBlind, bigBlind, buyIn }) => ({ smallBlind, bigBlind, buyIn }),
+  settingsLocked: (room) => (room.phase === 'waiting' ? null : 'Cannot change settings during a hand.'),
+});
+const { rooms, userToRoom, inFlight, isLive, seatOf, socketOf, emitToRoom, emitError } = tables;
 
 // ── Helpers ────────────────────────────────────────────────────────
 
@@ -288,63 +226,19 @@ function serializeTableState(room: HoldemRoom, forUserId?: string) {
 
 function broadcastPersonalizedState(room: HoldemRoom) {
   for (const p of room.players.values()) {
-    const sock = ioRef.sockets.sockets.get(p.socketId);
-    if (sock) {
-      sock.emit(S2C.TABLE_STATE, serializeTableState(room, p.userId));
-    }
+    socketOf(p)?.emit(S2C.TABLE_STATE, serializeTableState(room, p.userId));
   }
-}
-
-function broadcastRoomList() {
-  const list = Array.from(rooms.values())
-    .filter((r) => r.privacy === 'public')
-    .map((r) => ({
-      roomId: r.roomId,
-      name: r.name,
-      ownerName: r.ownerName,
-      playerCount: r.players.size,
-      maxPlayers: r.maxPlayers,
-      smallBlind: r.smallBlind,
-      bigBlind: r.bigBlind,
-      inProgress: r.phase !== 'waiting',
-    }));
-  ioRef.to(LOBBY_ROOM).emit(S2C.ROOM_LIST, { rooms: list });
 }
 
 // ── Hand Lifecycle ────────────────────────────────────────────────
 
-function clearTimers(room: HoldemRoom) {
-  if (room.turnTimer) {
-    clearTimeout(room.turnTimer);
-    room.turnTimer = null;
-  }
-  if (room.resultsTimer) {
-    clearTimeout(room.resultsTimer);
-    room.resultsTimer = null;
-  }
-  if (room.handTimer) {
-    clearTimeout(room.handTimer);
-    room.handTimer = null;
-  }
-}
-
-/**
- * The room is still the live one for this id (not destroyed while we awaited),
- * and the hub is not shutting down (every seat was cashed out at shutdown).
- */
-function isLive(room: HoldemRoom): boolean {
-  return !closing && rooms.get(room.roomId) === room;
-}
-
 /** Run fn after ms, only if the room is alive and still on the same hand. */
 function scheduleHandStep(room: HoldemRoom, ms: number, fn: () => void) {
-  if (room.handTimer) clearTimeout(room.handTimer);
   const hand = room.handNumber;
-  room.handTimer = setTimeout(() => {
-    room.handTimer = null;
+  room.timers.start('hand', ms, () => {
     if (!isLive(room) || room.handNumber !== hand) return;
     fn();
-  }, ms);
+  });
 }
 
 function startNewHand(room: HoldemRoom) {
@@ -409,7 +303,7 @@ function startNewHand(room: HoldemRoom) {
   // Build turn order starting after big blind
   buildTurnOrder(room, bbIdx);
 
-  ioRef.to(roomKey(room.roomId)).emit(S2C.NEW_HAND, {
+  emitToRoom(room, S2C.NEW_HAND, {
     handNumber: room.handNumber,
   });
 
@@ -479,20 +373,15 @@ function advanceToNextPlayer(room: HoldemRoom) {
       room.currentTurnUserId = userId;
       room.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
 
-      ioRef.to(roomKey(room.roomId)).emit(S2C.TURN, {
+      emitToRoom(room, S2C.TURN, {
         userId,
         timeoutSeconds: Math.ceil(TURN_TIMEOUT_MS / 1000),
       });
 
       broadcastPersonalizedState(room);
 
-      if (room.turnTimer) clearTimeout(room.turnTimer);
-      room.turnTimer = setTimeout(() => {
-        // Max turn time reached — auto-fold (or check) so the table never stalls.
-        if (room.currentTurnUserId === userId) {
-          onTurnTimeout(room, userId);
-        }
-      }, TURN_TIMEOUT_MS);
+      // Max turn time reached — auto-fold (or check) so the table never stalls.
+      room.timers.start('turn', TURN_TIMEOUT_MS, () => onTurnTimeout(room, userId));
 
       return;
     }
@@ -520,10 +409,7 @@ function allBetsEqual(room: HoldemRoom): boolean {
 function nextPhase(room: HoldemRoom) {
   room.currentTurnUserId = null;
   room.turnDeadline = null;
-  if (room.turnTimer) {
-    clearTimeout(room.turnTimer);
-    room.turnTimer = null;
-  }
+  room.timers.stop('turn');
 
   // Reset bets for new betting round
   for (const p of room.players.values()) {
@@ -562,7 +448,7 @@ function nextPhase(room: HoldemRoom) {
       return;
   }
 
-  ioRef.to(roomKey(room.roomId)).emit(S2C.COMMUNITY_CARDS, {
+  emitToRoom(room, S2C.COMMUNITY_CARDS, {
     communityCards: room.communityCards,
     phase: room.phase,
   });
@@ -586,7 +472,7 @@ function dealRemaining(room: HoldemRoom) {
     room.communityCards.push(drawCard(room));
   }
 
-  ioRef.to(roomKey(room.roomId)).emit(S2C.COMMUNITY_CARDS, {
+  emitToRoom(room, S2C.COMMUNITY_CARDS, {
     communityCards: room.communityCards,
     phase: room.phase,
   });
@@ -601,10 +487,7 @@ function endHand(room: HoldemRoom) {
   room.phase = 'showdown';
   room.currentTurnUserId = null;
   room.turnDeadline = null;
-  if (room.turnTimer) {
-    clearTimeout(room.turnTimer);
-    room.turnTimer = null;
-  }
+  room.timers.stop('turn');
 
   // Defence in depth: chips only move from stacks into the pot, so a negative
   // or fractional pot, stack or contribution means an action handler was
@@ -630,7 +513,7 @@ function endHand(room: HoldemRoom) {
       p.totalBetThisHand = 0;
     }
     room.potAwarded = true;
-    ioRef.to(roomKey(room.roomId)).emit(S2C.HAND_RESULT, {
+    emitToRoom(room, S2C.HAND_RESULT, {
       results: Array.from(room.players.values()).map((p) => ({
         userId: p.userId,
         payout: 0,
@@ -673,7 +556,7 @@ function endHand(room: HoldemRoom) {
     }));
 
     // Everyone else folded — no cards to flip, so reveal the result right away.
-    ioRef.to(roomKey(room.roomId)).emit(S2C.HAND_RESULT, {
+    emitToRoom(room, S2C.HAND_RESULT, {
       results: allResults,
       pot: room.pot,
     });
@@ -759,7 +642,7 @@ function endHand(room: HoldemRoom) {
     // reveals together and no client can compute the result early.
     broadcastPersonalizedState(room);
     scheduleHandStep(room, SHOWDOWN_REVEAL_MS, () => {
-      ioRef.to(roomKey(room.roomId)).emit(S2C.HAND_RESULT, {
+      emitToRoom(room, S2C.HAND_RESULT, {
         results,
         pot: room.pot,
       });
@@ -780,15 +663,13 @@ function endHand(room: HoldemRoom) {
     broadcastPersonalizedState(room);
 
     // Sit out busted players, then start next hand
-    room.resultsTimer = setTimeout(async () => {
-      room.resultsTimer = null;
+    const nextHand = async () => {
       room.resultsEndTime = null;
       // Remove disconnected/busted players. Each seat is detached BEFORE its
       // cash-out awaits, so nothing can act on (or cash out) it meanwhile.
       const leavers: PlayerSeat[] = [];
       for (const [userId, p] of room.players) {
-        const sock = ioRef.sockets.sockets.get(p.socketId);
-        if (!sock || !sock.connected) {
+        if (!socketOf(p)?.connected) {
           room.players.delete(userId);
           userToRoom.delete(userId);
           leavers.push(p);
@@ -804,13 +685,14 @@ function endHand(room: HoldemRoom) {
 
       if (!isLive(room) || room.phase !== 'results') return;
       if (room.players.size === 0) {
-        destroyRoom(room.roomId);
+        tables.destroyRoom(room.roomId);
         return;
       }
 
-      broadcastRoomList();
+      tables.broadcastRoomList();
       startNewHand(room);
-    }, RESULTS_DISPLAY_MS);
+    };
+    room.timers.start('results', RESULTS_DISPLAY_MS, () => void nextHand());
   }
 }
 
@@ -919,8 +801,7 @@ async function cashOutPlayerNow(room: HoldemRoom, player: PlayerSeat) {
       });
       const coins = await getBalanceOn(db, player.userId);
       player.sessionStats.totalCashOut = amount;
-      const sock = ioRef.sockets.sockets.get(player.socketId);
-      if (sock) sock.emit(S2C.BALANCE_UPDATE, { coins });
+      socketOf(player)?.emit(S2C.BALANCE_UPDATE, { coins });
     } catch (err) {
       logger.error({
         event: 'holdem_cashout_error',
@@ -934,93 +815,26 @@ async function cashOutPlayerNow(room: HoldemRoom, player: PlayerSeat) {
 
 // ── Room Management ───────────────────────────────────────────────
 
-function destroyRoom(roomId: string) {
-  const room = rooms.get(roomId);
-  if (room) {
-    clearTimers(room);
-    rooms.delete(roomId);
-    logger.info({ event: 'holdem_room_destroyed', roomId });
-    broadcastRoomList();
-  }
-}
+/** The public lobby rows, which the signed-out preview reads too. */
+export const listPublicRooms = tables.listPublicRooms;
 
-/** The public lobby rows — see `blackjack.ts#listPublicRooms` for why this is
- *  exported rather than inlined into the socket handler. */
-export function listPublicRooms() {
-  return Array.from(rooms.values())
-    .filter((r) => r.privacy === 'public')
-    .map((r) => ({
-      roomId: r.roomId,
-      name: r.name,
-      ownerName: r.ownerName,
-      playerCount: r.players.size,
-      maxPlayers: r.maxPlayers,
-      smallBlind: r.smallBlind,
-      bigBlind: r.bigBlind,
-      inProgress: r.phase !== 'waiting',
-    }));
-}
-
-function onListRooms(socket: Socket) {
-  // Browsing the lobby → subscribe this socket to the lobby room so it keeps
-  // receiving broadcastRoomList() updates while it's viewing the list.
-  socket.join(LOBBY_ROOM);
-  socket.emit(S2C.ROOM_LIST, { rooms: listPublicRooms() });
-}
-
-async function onCreateRoom(socket: Socket, payload: unknown) {
-  const userId = socket.data.userId as string | undefined;
-  const userName = (socket.data.userName as string) || 'Player';
-
-  if (!userId) {
-    socket.emit(S2C.ERROR, { message: 'You must be logged in.' });
-    return;
-  }
-
-  if (!checkRateLimit(socket.id, C2S.CREATE_ROOM)) {
-    socket.emit(S2C.ERROR, { message: 'Too many requests.' });
-    return;
-  }
-
-  const currentRoomId = userToRoom.get(userId);
-  if (currentRoomId) {
-    await leaveRoom(userId, socket.id);
-  }
-
-  const data = payload as any;
-  const name =
-    typeof data?.name === 'string' ? data.name.trim().slice(0, 30) : `${userName}'s Table`;
-  const maxPlayers =
-    typeof data?.maxPlayers === 'number'
-      ? Math.min(Math.max(Math.floor(data.maxPlayers), 2), MAX_PLAYERS_CAP)
-      : DEFAULT_MAX_PLAYERS;
+/** A table nobody has sat at yet. */
+function newRoom(owner: { userId: string; userName: string }, payload?: unknown): HoldemRoom {
+  const data = payload as { smallBlind?: unknown; buyIn?: unknown } | null | undefined;
   const smallBlind =
     typeof data?.smallBlind === 'number' && data.smallBlind >= 1
       ? Math.floor(data.smallBlind)
       : DEFAULT_SMALL_BLIND;
   const bigBlind = smallBlind * 2;
-  const buyIn =
-    typeof data?.buyIn === 'number' && data.buyIn >= bigBlind
-      ? Math.floor(data.buyIn)
-      : Math.max(bigBlind * 10, DEFAULT_BUY_IN);
-  const privacy = data?.privacy === 'unlisted' ? ('unlisted' as const) : ('public' as const);
-
-  const roomId = generateRoomId();
-  const joinCode = generateRoomId(); // separate code for invites
-
-  const room: HoldemRoom = {
-    roomId,
-    name,
-    ownerId: userId,
-    ownerName: userName,
-    maxPlayers,
+  return {
+    ...tables.newRoomFields(owner, payload),
     smallBlind,
     bigBlind,
-    buyIn,
-    privacy,
-    joinCode,
+    buyIn:
+      typeof data?.buyIn === 'number' && data.buyIn >= bigBlind
+        ? Math.floor(data.buyIn)
+        : Math.max(bigBlind * 10, DEFAULT_BUY_IN),
     phase: 'waiting',
-    players: new Map(),
     deck: [],
     communityCards: [],
     pot: 0,
@@ -1032,116 +846,50 @@ async function onCreateRoom(socket: Socket, payload: unknown) {
     dealerIndex: -1,
     turnOrder: [],
     turnIdx: 0,
-    turnTimer: null,
-    resultsTimer: null,
-    handTimer: null,
     handNumber: 0,
     lastRaiseAmount: bigBlind,
     resultsEndTime: null,
     turnDeadline: null,
   };
+}
 
-  rooms.set(roomId, room);
-  logger.info({ event: 'holdem_room_created', roomId, userId, name });
+async function onCreateRoom(socket: Socket, payload: unknown) {
+  const userId = tables.admit(socket, C2S.CREATE_ROOM);
+  if (!userId) return;
+  if (userToRoom.has(userId)) await leaveRoom(userId, socket.id);
+
+  const room = newRoom({ userId, userName: (socket.data.userName as string) || 'Player' }, payload);
+  tables.open(room);
 
   await joinRoom(room, socket);
 
   // Only emit ROOM_CREATED after successful join (joinRoom handles errors internally)
   if (room.players.has(userId)) {
-    socket.emit(S2C.ROOM_CREATED, {
-      roomId,
-      name,
-      maxPlayers,
-      smallBlind,
-      bigBlind,
-      buyIn,
-      privacy,
-      joinCode,
-    });
-    broadcastRoomList();
+    tables.emitCreated(socket, room);
+    tables.broadcastRoomList();
   } else {
     // Join failed (e.g., insufficient coins) — clean up the empty room
-    rooms.delete(roomId);
+    tables.discard(room);
   }
 }
 
 async function onJoinRoom(socket: Socket, payload: unknown) {
-  const userId = socket.data.userId as string | undefined;
-
-  if (!userId) {
-    socket.emit(S2C.ERROR, { message: 'You must be logged in.' });
-    return;
-  }
-
-  if (!checkRateLimit(socket.id, C2S.JOIN_ROOM)) {
-    socket.emit(S2C.ERROR, { message: 'Too many requests.' });
-    return;
-  }
-
-  const data = payload as any;
-  const roomId = typeof data?.roomId === 'string' ? data.roomId : '';
-  const joinCode = typeof data?.joinCode === 'string' ? data.joinCode : '';
-
-  // Find room by ID or join code
-  let room = rooms.get(roomId);
-  if (!room && joinCode) {
-    for (const r of rooms.values()) {
-      if (r.joinCode === joinCode) {
-        room = r;
-        break;
-      }
-    }
-  }
+  const userId = tables.admit(socket, C2S.JOIN_ROOM);
+  if (!userId) return;
+  const room = tables.findRoom(payload);
   if (!room) {
-    socket.emit(S2C.ERROR, { message: 'Room not found.' });
+    emitError(socket, 'Room not found.');
     return;
   }
-
-  const currentRoomId = userToRoom.get(userId);
-  if (currentRoomId && currentRoomId !== room.roomId) {
-    await leaveRoom(userId, socket.id);
-  }
-
-  // Reconnect
-  if (room.players.has(userId)) {
-    const existing = room.players.get(userId)!;
-    existing.socketId = socket.id;
-    socketToUserId.set(socket.id, userId);
-    userToRoom.set(userId, room.roomId);
-    socket.join(roomKey(room.roomId));
-    socket.leave(LOBBY_ROOM); // entering a table → stop receiving lobby updates
-    socket.emit(S2C.ROOM_JOINED, {
-      roomId: room.roomId,
-      name: room.name,
-      ownerId: room.ownerId,
-      ownerName: room.ownerName,
-      maxPlayers: room.maxPlayers,
-      smallBlind: room.smallBlind,
-      bigBlind: room.bigBlind,
-      buyIn: room.buyIn,
-      privacy: room.privacy,
-      joinCode: room.joinCode,
-    });
-    socket.emit(S2C.TABLE_STATE, serializeTableState(room, userId));
-    return;
-  }
-
-  if (room.players.size >= room.maxPlayers) {
-    socket.emit(S2C.ERROR, { message: `Room is full (${room.maxPlayers}/${room.maxPlayers}).` });
-    return;
-  }
-
-  await joinRoom(room, socket);
+  const current = userToRoom.get(userId);
+  if (current && current !== room.roomId) await leaveRoom(userId, socket.id);
+  if (!tables.rejoinOrRefuse(socket, userId, room)) await joinRoom(room, socket);
 }
 
 async function joinRoom(room: HoldemRoom, socket: Socket) {
   const userId = socket.data.userId as string;
-  const userName = (socket.data.userName as string) || 'Player';
-  const avatarUrl = (socket.data.avatarUrl as string | null) || null;
-
-  let seatIndex = getNextSeatIndex(room);
-  if (seatIndex < 0) {
-    socket.emit(S2C.ERROR, { message: 'No seats available.' });
+  if (!tables.newSeatFields(room, socket)) {
+    emitError(socket, 'No seats available.');
     return;
   }
 
@@ -1170,8 +918,8 @@ async function joinRoom(room: HoldemRoom, socket: Socket) {
     // Re-check after the await: a double-clicked join already seated this
     // user (the second seat would overwrite the first and lose its buy-in),
     // the table filled, or it was torn down. Hand the buy-in back.
-    seatIndex = getNextSeatIndex(room);
-    if (!isLive(room) || room.players.has(userId) || seatIndex < 0) {
+    const shared = tables.newSeatFields(room, socket);
+    if (!isLive(room) || room.players.has(userId) || !shared) {
       await creditCoinsOn(getDb(), userId, room.buyIn, {
         type: 'WAGER',
         entityType: 'holdem',
@@ -1180,16 +928,12 @@ async function joinRoom(room: HoldemRoom, socket: Socket) {
       }).catch((err) =>
         logger.error({ event: 'holdem_buyin_refund_error', userId, error: String(err) }),
       );
-      if (!room.players.has(userId)) socket.emit(S2C.ERROR, { message: 'No seats available.' });
+      if (!room.players.has(userId)) emitError(socket, 'No seats available.');
       return;
     }
 
     const player: PlayerSeat = {
-      seatIndex,
-      socketId: socket.id,
-      userId,
-      userName,
-      avatarUrl,
+      ...shared,
       holeCards: [],
       currentBet: 0,
       totalBetThisHand: 0,
@@ -1208,45 +952,8 @@ async function joinRoom(room: HoldemRoom, socket: Socket) {
       },
     };
 
-    room.players.set(userId, player);
-    socketToUserId.set(socket.id, userId);
-    userToRoom.set(userId, room.roomId);
-    socket.join(roomKey(room.roomId));
-    socket.leave(LOBBY_ROOM); // entering a table → stop receiving lobby updates
-
     socket.emit(S2C.BALANCE_UPDATE, { coins: result });
-
-    logger.info({
-      event: 'holdem_player_joined',
-      roomId: room.roomId,
-      userId,
-      userName,
-      seatIndex,
-      buyIn: room.buyIn,
-    });
-
-    socket.emit(S2C.ROOM_JOINED, {
-      roomId: room.roomId,
-      name: room.name,
-      ownerId: room.ownerId,
-      ownerName: room.ownerName,
-      maxPlayers: room.maxPlayers,
-      smallBlind: room.smallBlind,
-      bigBlind: room.bigBlind,
-      buyIn: room.buyIn,
-      privacy: room.privacy,
-      joinCode: room.joinCode,
-    });
-
-    ioRef.to(roomKey(room.roomId)).emit(S2C.PLAYER_JOINED, {
-      userId,
-      userName,
-      avatarUrl,
-      seatIndex,
-    });
-
-    socket.emit(S2C.TABLE_STATE, serializeTableState(room, userId));
-    broadcastRoomList();
+    tables.sitDown(room, player, socket, { buyIn: room.buyIn });
 
     // Auto-start if enough players and waiting
     if (room.phase === 'waiting' && room.players.size >= MIN_PLAYERS_TO_START) {
@@ -1254,37 +961,24 @@ async function joinRoom(room: HoldemRoom, socket: Socket) {
     }
   } catch (err) {
     if (err instanceof Error && err.message === 'INSUFFICIENT_COINS') {
-      socket.emit(S2C.ERROR, { message: `Not enough coins. Buy-in is ${room.buyIn}.` });
+      emitError(socket, `Not enough coins. Buy-in is ${room.buyIn}.`);
     } else {
       logger.error({ event: 'holdem_buyin_error', userId, error: String(err) });
-      socket.emit(S2C.ERROR, { message: 'Failed to buy in.' });
+      emitError(socket, 'Failed to buy in.');
     }
   }
 }
 
 async function onLeaveRoom(socket: Socket) {
-  const userId = socketToUserId.get(socket.id);
-  if (!userId) return;
-  await leaveRoom(userId, socket.id);
+  const userId = tables.socketToUserId.get(socket.id);
+  if (userId) await leaveRoom(userId, socket.id);
 }
 
 async function leaveRoom(userId: string, socketId: string) {
-  const roomId = userToRoom.get(userId);
-  if (!roomId) return;
-
-  const room = rooms.get(roomId);
-  if (!room) {
-    userToRoom.delete(userId);
-    socketToUserId.delete(socketId);
-    return;
-  }
-
-  const player = room.players.get(userId);
-  if (!player) {
-    userToRoom.delete(userId);
-    socketToUserId.delete(socketId);
-    return;
-  }
+  const at = tables.seatToLeave(userId, socketId);
+  if (!at) return;
+  const { room, seat: player } = at;
+  const { roomId } = room;
 
   // Auto-fold if it's their turn
   if (room.currentTurnUserId === userId) {
@@ -1296,93 +990,24 @@ async function leaveRoom(userId: string, socketId: string) {
   // Detach the seat BEFORE the cash-out awaits: while it was still seated a
   // second leave (leave event + disconnect) or the results sweep could cash
   // the same chips out again, and the seat could still be acted on.
-  const seatIndex = player.seatIndex;
   room.players.delete(userId);
-  userToRoom.delete(userId);
-  socketToUserId.delete(socketId);
+  tables.forget(userId, socketId);
 
   // Cash out their chips
   await cashOutPlayer(room, player);
 
-  const sock = ioRef.sockets.sockets.get(socketId);
-  if (sock) {
-    sock.leave(roomKey(roomId));
-    sock.emit(S2C.ROOM_LEFT, { roomId });
-  }
-
-  logger.info({ event: 'holdem_player_left', roomId, userId, seatIndex });
-
-  ioRef.to(roomKey(roomId)).emit(S2C.PLAYER_LEFT, { userId, seatIndex });
-
-  // Transfer ownership
-  if (room.ownerId === userId && room.players.size > 0) {
-    const newOwner = room.players.values().next().value!;
-    room.ownerId = newOwner.userId;
-    room.ownerName = newOwner.userName;
-    ioRef.to(roomKey(roomId)).emit(S2C.ROOM_UPDATED, {
-      ownerId: room.ownerId,
-      ownerName: room.ownerName,
-      maxPlayers: room.maxPlayers,
-    });
-  }
+  tables.detachSocket(room, socketId);
+  logger.info({ event: 'holdem_player_left', roomId, userId, seatIndex: player.seatIndex });
+  tables.announceLeft(room, player);
 
   if (room.players.size === 0) {
-    destroyRoom(roomId);
+    tables.destroyRoom(roomId);
     return;
   }
   if (!isLive(room)) return;
 
   broadcastPersonalizedState(room);
-  broadcastRoomList();
-}
-
-function onUpdateRoom(socket: Socket, payload: unknown) {
-  const userId = socketToUserId.get(socket.id);
-  if (!userId) return;
-
-  const roomId = userToRoom.get(userId);
-  if (!roomId) return;
-
-  const room = rooms.get(roomId);
-  if (!room || room.ownerId !== userId) {
-    socket.emit(S2C.ERROR, { message: 'Only the room owner can change settings.' });
-    return;
-  }
-
-  // Only allow changes when not in a hand
-  if (room.phase !== 'waiting') {
-    socket.emit(S2C.ERROR, { message: 'Cannot change settings during a hand.' });
-    return;
-  }
-
-  const data = payload as any;
-  if (typeof data?.maxPlayers === 'number') {
-    const newMax = Math.min(Math.max(Math.floor(data.maxPlayers), 2), MAX_PLAYERS_CAP);
-    if (newMax < room.players.size) {
-      socket.emit(S2C.ERROR, { message: 'Cannot reduce below current player count.' });
-      return;
-    }
-    room.maxPlayers = newMax;
-  }
-
-  if (typeof data?.name === 'string') {
-    room.name = data.name.trim().slice(0, 30);
-  }
-
-  if (data?.privacy === 'public' || data?.privacy === 'unlisted') {
-    room.privacy = data.privacy;
-  }
-
-  ioRef.to(roomKey(roomId)).emit(S2C.ROOM_UPDATED, {
-    ownerId: room.ownerId,
-    ownerName: room.ownerName,
-    maxPlayers: room.maxPlayers,
-    name: room.name,
-    privacy: room.privacy,
-    joinCode: room.joinCode,
-  });
-
-  broadcastRoomList();
+  tables.broadcastRoomList();
 }
 
 // ── Player Actions ────────────────────────────────────────────────
@@ -1402,7 +1027,7 @@ function onTurnTimeout(room: HoldemRoom, userId: string) {
     advanceToNextPlayer(room);
     return;
   }
-  const sock = ioRef.sockets.sockets.get(player.socketId);
+  const sock = socketOf(player);
   if (sock && player.currentBet >= room.currentBet) {
     onCheck(room, sock, userId);
   } else {
@@ -1426,10 +1051,7 @@ function onFold(room: HoldemRoom, userId: string) {
   player.lastAction = 'fold';
   room.turnIdx++;
 
-  if (room.turnTimer) {
-    clearTimeout(room.turnTimer);
-    room.turnTimer = null;
-  }
+  room.timers.stop('turn');
 
   advanceToNextPlayer(room);
 }
@@ -1441,17 +1063,14 @@ function onCheck(room: HoldemRoom, socket: Socket, userId: string) {
   if (!player || player.folded) return;
 
   if (player.currentBet < room.currentBet) {
-    socket.emit(S2C.ERROR, { message: 'Cannot check — there is a bet to call.' });
+    emitError(socket, 'Cannot check — there is a bet to call.');
     return;
   }
 
   player.lastAction = 'check';
   room.turnIdx++;
 
-  if (room.turnTimer) {
-    clearTimeout(room.turnTimer);
-    room.turnTimer = null;
-  }
+  room.timers.stop('turn');
 
   advanceToNextPlayer(room);
 }
@@ -1479,10 +1098,7 @@ function onCall(room: HoldemRoom, userId: string) {
   }
 
   room.turnIdx++;
-  if (room.turnTimer) {
-    clearTimeout(room.turnTimer);
-    room.turnTimer = null;
-  }
+  room.timers.stop('turn');
 
   advanceToNextPlayer(room);
 }
@@ -1498,13 +1114,13 @@ function onRaise(room: HoldemRoom, socket: Socket, userId: string, amount: numbe
   // set minRaise negative, and the next player's negative "raise" then moved
   // chips OUT of the pot into their stack, which cash-out paid as real coins.
   if (!Number.isSafeInteger(amount) || amount <= 0) {
-    socket.emit(S2C.ERROR, { message: 'Invalid raise amount.' });
+    emitError(socket, 'Invalid raise amount.');
     return;
   }
   const totalBet = amount; // total bet this round
   const toAdd = totalBet - player.currentBet;
   if (toAdd > player.totalChips) {
-    socket.emit(S2C.ERROR, { message: 'Not enough chips.' });
+    emitError(socket, 'Not enough chips.');
     return;
   }
   // The whole stack is an all-in, whatever its size. onAllIn never lowers the
@@ -1518,7 +1134,7 @@ function onRaise(room: HoldemRoom, socket: Socket, userId: string, amount: numbe
 
   const raiseBy = totalBet - room.currentBet;
   if (toAdd <= 0 || raiseBy <= 0 || raiseBy < room.minRaise) {
-    socket.emit(S2C.ERROR, { message: `Minimum raise is ${room.minRaise}.` });
+    emitError(socket, `Minimum raise is ${room.minRaise}.`);
     return;
   }
 
@@ -1536,10 +1152,7 @@ function onRaise(room: HoldemRoom, socket: Socket, userId: string, amount: numbe
   // Skip raiser in the new order
   room.turnOrder = room.turnOrder.filter((id) => id !== userId);
 
-  if (room.turnTimer) {
-    clearTimeout(room.turnTimer);
-    room.turnTimer = null;
-  }
+  room.timers.stop('turn');
 
   advanceToNextPlayer(room);
 }
@@ -1574,10 +1187,7 @@ function onAllIn(room: HoldemRoom, userId: string) {
     room.turnIdx++;
   }
 
-  if (room.turnTimer) {
-    clearTimeout(room.turnTimer);
-    room.turnTimer = null;
-  }
+  room.timers.stop('turn');
 
   advanceToNextPlayer(room);
 }
@@ -1585,14 +1195,14 @@ function onAllIn(room: HoldemRoom, userId: string) {
 // ── Public API ─────────────────────────────────────────────────────
 
 export function initializeHoldem(io: Server): void {
-  ioRef = io;
+  tables.setServer(io);
   logger.info({ event: 'holdem_handler_initialized' });
 }
 
 export function registerHoldemHandlers(io: Server, socket: Socket): void {
-  ioRef = io;
+  tables.setServer(io);
 
-  socket.on(C2S.LIST_ROOMS, () => onListRooms(socket));
+  socket.on(C2S.LIST_ROOMS, () => tables.onListRooms(socket));
   socket.on(C2S.CREATE_ROOM, (payload) => {
     inFlight
       .track(onCreateRoom(socket, payload))
@@ -1608,84 +1218,39 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
       .track(onLeaveRoom(socket))
       .catch((err) => logger.error({ event: 'holdem_leave_room_error', error: String(err) }));
   });
-  socket.on(C2S.UPDATE_ROOM, (payload) => onUpdateRoom(socket, payload));
+  socket.on(C2S.UPDATE_ROOM, (payload) => void tables.onUpdateRoom(socket, payload));
 
-  socket.on(C2S.FOLD, () => {
-    const userId = socketToUserId.get(socket.id);
-    if (!userId) return;
-    if (!checkRateLimit(socket.id, C2S.FOLD)) return;
-    const roomId = userToRoom.get(userId);
-    if (!roomId) return;
-    const room = rooms.get(roomId);
-    if (!room) return;
-    onFold(room, userId);
-  });
-
-  socket.on(C2S.CHECK, () => {
-    const userId = socketToUserId.get(socket.id);
-    if (!userId) return;
-    if (!checkRateLimit(socket.id, C2S.CHECK)) return;
-    const roomId = userToRoom.get(userId);
-    if (!roomId) return;
-    const room = rooms.get(roomId);
-    if (!room) return;
-    onCheck(room, socket, userId);
-  });
-
-  socket.on(C2S.CALL, () => {
-    const userId = socketToUserId.get(socket.id);
-    if (!userId) return;
-    if (!checkRateLimit(socket.id, C2S.CALL)) return;
-    const roomId = userToRoom.get(userId);
-    if (!roomId) return;
-    const room = rooms.get(roomId);
-    if (!room) return;
-    onCall(room, userId);
-  });
-
-  socket.on(C2S.RAISE, (payload: unknown) => {
-    const userId = socketToUserId.get(socket.id);
-    if (!userId) return;
-    if (!checkRateLimit(socket.id, C2S.RAISE)) return;
-    const roomId = userToRoom.get(userId);
-    if (!roomId) return;
-    const room = rooms.get(roomId);
-    if (!room) return;
+  /** A move in the hand, from someone with a seat. One sent too fast is ignored. */
+  const onMove = (event: string, move: (room: HoldemRoom, userId: string, payload: unknown) => void) => {
+    socket.on(event, (payload: unknown) => {
+      const at = seatOf(socket);
+      if (at && checkRateLimit(socket.id, event)) move(at.room, at.userId, payload);
+    });
+  };
+  onMove(C2S.FOLD, onFold);
+  onMove(C2S.CHECK, (room, userId) => onCheck(room, socket, userId));
+  onMove(C2S.CALL, onCall);
+  onMove(C2S.RAISE, (room, userId, payload) => {
     // A positive whole number of chips, as the client sends (parseInt); never
     // floored or defaulted into range.
     const amount = (payload as { amount?: unknown } | null | undefined)?.amount;
     if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0) {
-      socket.emit(S2C.ERROR, { message: 'Invalid raise amount.' });
+      emitError(socket, 'Invalid raise amount.');
       return;
     }
     onRaise(room, socket, userId, amount);
   });
 
-  socket.on(C2S.ALL_IN, () => {
-    const userId = socketToUserId.get(socket.id);
-    if (!userId) return;
-    if (!checkRateLimit(socket.id, C2S.ALL_IN)) return;
-    const roomId = userToRoom.get(userId);
-    if (!roomId) return;
-    const room = rooms.get(roomId);
-    if (!room) return;
-    onAllIn(room, userId);
-  });
+  onMove(C2S.ALL_IN, onAllIn);
 
   socket.on(C2S.SIT_IN, () => {
-    const userId = socketToUserId.get(socket.id);
-    if (!userId) return;
-    const roomId = userToRoom.get(userId);
-    if (!roomId) return;
-    const room = rooms.get(roomId);
-    if (!room) return;
-    const player = room.players.get(userId);
-    if (!player || !player.sittingOut) return;
+    const at = seatOf(socket);
+    if (!at) return;
+    const { room, seat: player } = at;
+    if (!player.sittingOut) return;
     // Must rebuy first if busted
     if (player.totalChips === 0) {
-      socket.emit(S2C.ERROR, {
-        message: `You need to rebuy first. Buy-in is ${room.buyIn} coins.`,
-      });
+      emitError(socket, `You need to rebuy first. Buy-in is ${room.buyIn} coins.`);
       return;
     }
     player.sittingOut = false;
@@ -1700,16 +1265,11 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
   });
 
   async function onRebuy() {
-    const userId = socketToUserId.get(socket.id);
-    if (!userId) return;
-    const roomId = userToRoom.get(userId);
-    if (!roomId) return;
-    const room = rooms.get(roomId);
-    if (!room) return;
-    const player = room.players.get(userId);
-    if (!player) return;
+    const at = seatOf(socket);
+    if (!at) return;
+    const { userId, room, seat: player } = at;
     if (player.totalChips > 0 || player.rebuying) {
-      socket.emit(S2C.ERROR, { message: 'You still have chips.' });
+      emitError(socket, 'You still have chips.');
       return;
     }
 
@@ -1761,10 +1321,10 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
       }
     } catch (err) {
       if (err instanceof Error && err.message === 'INSUFFICIENT_COINS') {
-        socket.emit(S2C.ERROR, { message: `Not enough coins. Buy-in is ${room.buyIn}.` });
+        emitError(socket, `Not enough coins. Buy-in is ${room.buyIn}.`);
       } else {
         logger.error({ event: 'holdem_rebuy_error', userId, error: String(err) });
-        socket.emit(S2C.ERROR, { message: 'Failed to rebuy.' });
+        emitError(socket, 'Failed to rebuy.');
       }
     } finally {
       player.rebuying = false;
@@ -1775,14 +1335,10 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
   socket.on(C2S.REBUY, () => void inFlight.track(onRebuy()));
 
   socket.on(C2S.SHOW_CARDS, (payload: unknown) => {
-    const userId = socketToUserId.get(socket.id);
-    if (!userId) return;
-    const roomId = userToRoom.get(userId);
-    if (!roomId) return;
-    const room = rooms.get(roomId);
-    if (!room) return;
-    const player = room.players.get(userId);
-    if (!player || player.holeCards.length < 2) return;
+    const at = seatOf(socket);
+    if (!at) return;
+    const { room, seat: player } = at;
+    if (player.holeCards.length < 2) return;
     // Only allow during results phase
     if (room.phase !== 'results' && room.phase !== 'showdown') return;
 
@@ -1794,14 +1350,10 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
   });
 
   socket.on(C2S.SIT_OUT, () => {
-    const userId = socketToUserId.get(socket.id);
-    if (!userId) return;
-    const roomId = userToRoom.get(userId);
-    if (!roomId) return;
-    const room = rooms.get(roomId);
-    if (!room) return;
-    const player = room.players.get(userId);
-    if (!player || player.sittingOut) return;
+    const at = seatOf(socket);
+    if (!at) return;
+    const { userId, room, seat: player } = at;
+    if (player.sittingOut) return;
     player.sittingOut = true;
     // If it's their turn, auto-fold
     if (room.currentTurnUserId === userId) {
@@ -1812,29 +1364,8 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
 }
 
 export function handleHoldemDisconnect(_io: Server, socket: Socket): void {
-  const userId = socketToUserId.get(socket.id);
+  const userId = tables.socketToUserId.get(socket.id);
   if (!userId) return;
-
-  const roomId = userToRoom.get(userId);
-  if (!roomId) {
-    socketToUserId.delete(socket.id);
-    return;
-  }
-
-  const room = rooms.get(roomId);
-  if (!room) {
-    socketToUserId.delete(socket.id);
-    userToRoom.delete(userId);
-    return;
-  }
-
-  const player = room.players.get(userId);
-  if (!player) {
-    socketToUserId.delete(socket.id);
-    userToRoom.delete(userId);
-    return;
-  }
-
   // Auto-fold and cash out immediately
   leaveRoom(userId, socket.id).catch((err) =>
     logger.error({ event: 'holdem_disconnect_leave_error', userId, error: String(err) }),
@@ -1861,46 +1392,14 @@ export function handleHoldemDisconnect(_io: Server, socket: Socket): void {
 import { registerPartyGame, type PartyMember, type RoomRef } from '../../../server/socket-server/party-contract';
 
 registerPartyGame('holdem', {
-  maxPartySize: MAX_PLAYERS_CAP,
+  maxPartySize: MAX_PLAYERS,
   createRoomForParty(members: PartyMember[]): Promise<RoomRef> {
     const host = members[0];
     if (!host) throw new Error('holdem: empty party');
 
-    const roomId = generateRoomId();
-    const bigBlind = DEFAULT_SMALL_BLIND * 2;
-    const room: HoldemRoom = {
-      roomId,
-      name: `${host.name ?? 'Party'}'s Table`,
-      ownerId: host.userId,
-      ownerName: host.name ?? 'Player',
-      maxPlayers: DEFAULT_MAX_PLAYERS,
-      smallBlind: DEFAULT_SMALL_BLIND,
-      bigBlind,
-      buyIn: Math.max(bigBlind * 10, DEFAULT_BUY_IN),
-      privacy: 'unlisted',
-      joinCode: generateRoomId(),
-      phase: 'waiting',
-      players: new Map(),
-      deck: [],
-      communityCards: [],
-      pot: 0,
-      sidePots: [],
-      potAwarded: false,
-      currentTurnUserId: null,
-      currentBet: 0,
-      minRaise: bigBlind,
-      dealerIndex: -1,
-      turnOrder: [],
-      turnIdx: 0,
-      turnTimer: null,
-      resultsTimer: null,
-      handTimer: null,
-      handNumber: 0,
-      lastRaiseAmount: bigBlind,
-      resultsEndTime: null,
-      turnDeadline: null,
-    };
-
+    const room = newRoom({ userId: host.userId, userName: host.name ?? 'Party' }, { privacy: 'unlisted' });
+    room.ownerName = host.name ?? 'Player';
+    const { roomId } = room;
     rooms.set(roomId, room);
     logger.info({ event: 'holdem_party_room_created', roomId, ownerId: host.userId });
     return Promise.resolve({ game: 'holdem', roomId });
@@ -1912,8 +1411,7 @@ registerPartyGame('holdem', {
     // empty of `players` transiently during teardown, and deleting one that is
     // still running timers would strand them.
     if (!room || room.players.size > 0 || room.phase !== 'waiting') return;
-    clearTimers(room);
-    rooms.delete(roomId);
+    tables.discard(room);
     logger.info({ event: 'holdem_party_room_reaped', roomId });
   },
 });
@@ -1929,7 +1427,7 @@ registerPartyGame('holdem', {
  * so only the stacks are paid.
  *
  * Exactly-once: chips and contributions are read and zeroed synchronously,
- * before anything awaits — the same claim cashOutPlayer makes — and `closing`
+ * before anything awaits — the same claim cashOutPlayer makes — and `close()`
  * makes every room not-live, so the turn/hand/results timers, the results
  * sweep's cash-outs and leave/disconnect can no longer reach them. A buy-in or
  * rebuy whose debit is still in flight is not on a seat yet; its handler
@@ -1937,10 +1435,8 @@ registerPartyGame('holdem', {
  * that too.
  */
 export function cashOutHoldemOnShutdown(deadlineMs?: number): Promise<ShutdownRefundSummary> {
-  closing = true;
   const claims: StakeClaim[] = [];
-  for (const room of rooms.values()) {
-    clearTimers(room);
+  for (const room of tables.close()) {
     const handLive = room.phase !== 'waiting' && room.phase !== 'results' && !room.potAwarded;
     let committedTotal = 0;
     for (const p of room.players.values()) {
@@ -1977,8 +1473,5 @@ export function cashOutHoldemOnShutdown(deadlineMs?: number): Promise<ShutdownRe
     room.pot = 0;
     room.sidePots = [];
   }
-  rooms.clear();
-  userToRoom.clear();
-  socketToUserId.clear();
   return settleShutdownClaims('holdem', claims, inFlight, deadlineMs);
 }

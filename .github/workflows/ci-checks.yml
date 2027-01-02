@@ -10,6 +10,9 @@
 # and one for the unit suite:
 #   test-scope:    `all` (default; main, the nightly run) or `affected` (web-ci on a pull request): the shards run
 #                  only the test files scripts/ci/select-tests.mjs proves can observe the change
+#   suites:        which of the unit suites outside the main one (`product`, `toolbox`, `tf2`) the shards also run; web-ci
+#                  names those the change can reach, and the nightly run names all three. The deploy names none: the pull
+#                  request ran them, and how a game plays does not hold a release
 # `verdict` fails the call if a job that should have run was skipped, or any
 # job failed, so a caller only has to require this one result.
 name: ci-checks
@@ -42,6 +45,9 @@ on:
       test-scope:
         type: string
         default: all
+      suites:
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -153,7 +159,7 @@ jobs:
         run: |
           node scripts/docker/parallel.mjs \
             'pnpm run typecheck:strict && pnpm run lint && pnpm run lint:ratchet && pnpm run a11y:ratchet && pnpm run docs:api:check && pnpm run docs:site:check && pnpm run sdk:check' \
-            'pnpm run lint:types'
+            'pnpm run lint:types && pnpm run knip:ratchet'
 
   test:
     if: inputs.checks
@@ -210,6 +216,27 @@ jobs:
                   pnpm test --shard=${{ matrix.shard }}/6 --passWithNoTests "${files[@]}" ;;
             *)    pnpm test --shard=${{ matrix.shard }}/6 ;;
           esac
+      # The unit suites outside the main one (docs/testing.md), one to a shard: each is 5 to 30 s, and a workflow of its
+      # own spent a minute getting ready for it. They report even when the main suite failed.
+      - name: Product suite
+        if: ${{ !cancelled() && matrix.shard == 1 && contains(inputs.suites, 'product') }}
+        run: pnpm test:product
+      - name: Toolbox suite
+        if: ${{ !cancelled() && matrix.shard == 2 && contains(inputs.suites, 'toolbox') }}
+        run: pnpm test:toolbox
+      # The Source-engine port (vitest.tf2.config.ts). Its tests that need real game files skip here; steam-asset-sync.yml
+      # runs the pipeline against real installs.
+      - name: Game suite
+        if: ${{ !cancelled() && matrix.shard == 3 && contains(inputs.suites, 'tf2') }}
+        run: pnpm test:tf2
+      # The converters' Python tests (synthetic fixtures; install-backed cases skip).
+      - name: Asset pipeline tests
+        if: ${{ !cancelled() && matrix.shard == 4 && contains(inputs.suites, 'tf2') }}
+        run: |
+          pip install --quiet vpk numpy pillow srctools==2.6.2
+          # Refresh the index first: the runner image's copy goes stale and the mirror drops old package versions (404).
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y ffmpeg > /dev/null; }
+          cd scripts/tf2-game && python3 -B -m unittest discover -p 'test_*.py'
 
   audit:
     if: inputs.checks && inputs.audit

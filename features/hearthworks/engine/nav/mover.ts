@@ -6,7 +6,9 @@
  */
 
 import { ROAD_STEP_TIME } from '../content/city';
-import { LEVEL_HEIGHT, WATER_LEVEL, roadLink, tileTop, type World } from '../world';
+import { roadLink } from '../world/city-cells';
+import { tileTop } from '../world/helpers';
+import { LEVEL_HEIGHT, WATER_LEVEL, type World } from '../world/types';
 import { findPath, type PathOptions, type PathStep } from './astar';
 import { moveBetween, type Blocker, type MoveKind } from './passable';
 

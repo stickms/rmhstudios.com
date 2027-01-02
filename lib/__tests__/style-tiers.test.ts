@@ -121,10 +121,7 @@ const appReach = reach(appRoots);
 // And web-rs/games, whose sheets are their own: excluded here and not in globals.css, which some of them import.
 const BUILD_OUTPUTS = ['dist-islands', 'public/vibe-packages', 'web-rs/games'];
 const tierExcluded = sourceNots('site-tier.css').filter((p) => !BUILD_OUTPUTS.includes(p));
-const under = (file: string, path: string) => {
-  const r = relative(ROOT, file);
-  return r === path || r.startsWith(path + '/');
-};
+const under = (rel: string, path: string) => rel === path || rel.startsWith(path + '/');
 
 describe('entry stylesheet tiers', () => {
   it('every SITE_SHEET_ROUTES entry is a real top-level route', () => {
@@ -134,8 +131,9 @@ describe('entry stylesheet tiers', () => {
   it('no page that takes the site sheet renders code the site sheet does not scan', () => {
     const offenders: string[] = [];
     for (const file of siteReach) {
-      const path = tierExcluded.find((p) => under(file, p));
-      if (path) offenders.push(`${relative(ROOT, file)}  (excluded by @source not "${path}")`);
+      const rel = relative(ROOT, file);
+      const path = tierExcluded.find((p) => under(rel, p));
+      if (path) offenders.push(`${rel}  (excluded by @source not "${path}")`);
     }
     expect(
       offenders,
@@ -153,6 +151,11 @@ describe('entry stylesheet tiers', () => {
 
   it('game- and app-only directories are excluded from the site sheet', () => {
     const missing = new Set<string>();
+    /** Every directory that holds, at any depth, a file a site page reaches. */
+    const siteDirs = new Set<string>();
+    for (const file of siteReach) {
+      for (let dir = dirname(relative(ROOT, file)); !siteDirs.has(dir); dir = dirname(dir)) siteDirs.add(dir);
+    }
     for (const file of appReach) {
       if (siteReach.has(file)) continue;
       const parts = relative(ROOT, file).split('/');
@@ -163,8 +166,7 @@ describe('entry stylesheet tiers', () => {
       if (parts[0] === 'features' && parts.length < 4) continue;
       const dir = parts.slice(0, parts[0] === 'features' ? 3 : 2).join('/');
       if (tierExcluded.some((p) => dir === p || dir.startsWith(p + '/'))) continue;
-      const dirHasSiteFile = [...siteReach].some((f) => under(f, dir));
-      if (!dirHasSiteFile) missing.add(`@source not "../${dir}";`);
+      if (!siteDirs.has(dir)) missing.add(`@source not "../${dir}";`);
     }
     expect(
       [...missing].sort(),

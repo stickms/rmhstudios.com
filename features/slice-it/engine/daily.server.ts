@@ -59,6 +59,7 @@ import {
 import type { Difficulty } from './constants';
 import type { ModPool } from './pools';
 import type { Modifiers } from './types';
+import { isUniqueViolation } from '@/lib/db/query/errors';
 
 /**
  * Minimum lifetime plays a song needs before its charts can be the daily.
@@ -469,20 +470,4 @@ export async function submitDailyEntry(
       createdAt: new Date().toISOString(),
     },
   };
-}
-
-/**
- * Is this the unique-constraint violation?
- *
- * Structural rather than `instanceof DbError`: importing
- * that class pulls the generated client's runtime into every module that wants
- * to branch on an error code, and the code is the whole signal.
- */
-function isUniqueViolation(err: unknown): boolean {
-  return (
-    typeof err === 'object' &&
-    err !== null &&
-    'code' in err &&
-    (err as { code?: unknown }).code === 'P2002'
-  );
 }

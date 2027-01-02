@@ -38,22 +38,22 @@ jobs:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # The merge commit GitHub made for the pull request and its two parents: all the diff below needs. The whole
+          # history took 40 s to fetch. Nothing to review is under public/ or the book's images but the files the diff names.
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/
+            !/docs/indonesia-history/assets/img/
 
-      # Materialize the PR diff to a file the reviewer reads. base...HEAD gives
-      # exactly what this PR adds on top of its merge base. If the base ref is
-      # somehow unavailable we fall back to the PR's own commit range rather than
-      # leaving the reviewer with an empty file it would review as "no changes".
+      # Materialize the PR diff to a file the reviewer reads: the merge commit against its first parent, the base, which is
+      # exactly what this PR adds to it.
       - name: compute diff
         id: diff
-        env:
-          BASE: ${{ github.event.pull_request.base.ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          git fetch --no-tags --quiet origin "$BASE" || true
-          git diff "origin/$BASE...HEAD" > pr.diff 2>/dev/null \
-            || git diff "$BASE_SHA...HEAD" > pr.diff 2>/dev/null \
-            || : > pr.diff
+          git diff HEAD^1 HEAD > pr.diff
           if [ -s pr.diff ]; then
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
             echo "Diff is $(wc -l < pr.diff) lines."
@@ -209,6 +209,9 @@ jobs:
               echo "Senior SWE review passed."
               ;;
             *)
+              # The action's log says only `is_error`; its own words (an API key refused, no credit left) are in the file.
+              jq -r '.[] | select(.type == "result" and .is_error) | "::warning::The reviewer stopped: \(.result // .subtype)"' \
+                "$RUNNER_TEMP/claude-execution-output.json" 2> /dev/null | head -n 1 || true
               echo "::warning::No usable verdict produced (reviewer step outcome: ${REVIEW_OUTCOME:-skipped}). Advisory only; nothing blocked."
               ;;
           esac

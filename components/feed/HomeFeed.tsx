@@ -113,7 +113,10 @@ export function buildEntries(
   let posts = 0;
   let run: FeedItem[] = [];
   const single = (item: FeedItem) => {
-    out.push({ id: item.id, node: <FeedRow item={item} density={releaseDensity(item, releases++)} /> });
+    out.push({
+      id: item.id,
+      node: <FeedRow item={item} density={releaseDensity(item, releases++)} first={out.length === 0} />,
+    });
   };
   const flush = () => {
     if (run.length === 0) return;

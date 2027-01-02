@@ -1,3 +1,4 @@
+import { shuffleInPlace } from '@/lib/core/rng';
 import type { Word } from './types';
 
 // ─── Word Database ──────────────────────────────────────────────────────────
@@ -4350,8 +4351,8 @@ export function getWordPool(count: number, preferredCategories: string[] = []): 
   }
 
   // Shuffle both pools
-  shuffle(categoryMatches);
-  shuffle(others);
+  shuffleInPlace(categoryMatches);
+  shuffleInPlace(others);
 
   // Take ~60% from category matches, rest from others
   const categoryCount = Math.min(Math.ceil(count * 0.6), categoryMatches.length);
@@ -4371,7 +4372,7 @@ export function getWordPool(count: number, preferredCategories: string[] = []): 
   }
 
   // Final shuffle so category words aren't all grouped together
-  shuffle(result);
+  shuffleInPlace(result);
   return result.slice(0, count);
 }
 
@@ -4385,16 +4386,4 @@ export function getWordsByIds(ids: string[]): Word[] {
     if (word) result.push(word);
   }
   return result;
-}
-
-/**
- * Fisher-Yates shuffle (in-place).
- */
-// eslint-disable-next-line local/no-core-primitive-redefinition -- shuffles IN PLACE (callers ignore the return value)
-function shuffle<T>(arr: T[]): T[] {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
 }

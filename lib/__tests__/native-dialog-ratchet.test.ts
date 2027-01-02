@@ -55,7 +55,7 @@ function bindingNames(name: ts.BindingName, into: Set<string>): void {
 /** The native dialog calls in one file, as `name@line`. */
 export function nativeDialogCalls(path: string, text: string): string[] {
   // Parsing every file is slow; only a file that mentions one of the names can call it.
-  if (!/\b(prompt|confirm|alert)\b/.test(text)) return [];
+  if (!/\b(?:prompt|confirm|alert)\s*(?:\?\.\s*)?\(/.test(text)) return [];
   const kind = path.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, kind);
   const declared = new Set<string>();

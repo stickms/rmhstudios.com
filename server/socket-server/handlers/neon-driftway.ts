@@ -7,6 +7,7 @@
 import type { Server, Socket } from 'socket.io';
 import { sanitizeLobbyId, sanitizeUserName } from '../utils';
 import { checkRateLimit } from '../rate-limit';
+import { joinRoom, leaveRoom } from '../../shared/rooms';
 
 interface NDWPlayer {
   id: string;
@@ -118,7 +119,7 @@ export function registerNeonDriftwayHandlers(io: Server, socket: Socket): void {
       lastAbilityTime: 0,
       lastPickupTime: 0,
     });
-    socket.join(`ndw:${roomId}`);
+    joinRoom(socket, `ndw:${roomId}`);
     broadcastLobby(io, roomId);
   });
 
@@ -260,7 +261,7 @@ export function registerNeonDriftwayHandlers(io: Server, socket: Socket): void {
     const lobby = ndwLobbies.get(roomId);
     if (!lobby || !lobby.players.has(socket.id)) return;
     lobby.players.delete(socket.id);
-    socket.leave(`ndw:${roomId}`);
+    leaveRoom(socket, `ndw:${roomId}`);
     if (lobby.players.size === 0) {
       ndwLobbies.delete(roomId);
     } else {
@@ -275,7 +276,7 @@ export function handleNeonDriftwayDisconnect(io: Server, socket: Socket): void {
   for (const [roomId, lobby] of ndwLobbies.entries()) {
     if (lobby.players.has(socket.id)) {
       lobby.players.delete(socket.id);
-      socket.leave(`ndw:${roomId}`);
+      leaveRoom(socket, `ndw:${roomId}`);
       if (lobby.players.size === 0) {
         ndwLobbies.delete(roomId);
       } else {

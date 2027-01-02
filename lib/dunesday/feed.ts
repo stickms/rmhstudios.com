@@ -25,6 +25,7 @@ import {
   type Progress,
 } from './state';
 import { DUNESDAY } from './titles';
+import { escapeHtml } from '@/lib/core/html';
 
 export interface FeedContext {
   state: DunesdayState;
@@ -207,19 +208,6 @@ export function rssItems(ctx: FeedContext): RssItem[] {
     });
   }
   return items;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(
-    /[<>&"]/g,
-    (c) =>
-      ({
-        '<': '&lt;',
-        '>': '&gt;',
-        '&': '&amp;',
-        '"': '&quot;',
-      })[c]!,
-  );
 }
 
 // ── Discord ────────────────────────────────────────────────────────────────

@@ -31,7 +31,7 @@ sitemap entry, strings in the `toolbox` namespace, unit tests and a specificatio
 Shared: the hub with a filter (`components/toolbox/ToolboxHub.tsx`), the page frame and result rows (`ToolFrame.tsx`),
 unbiased crypto randomness (`lib/toolbox/random.ts`), the catalog, the `/tools` OG section card, sitemap entries derived
 from the catalog, a Toolbox entry in the site's destination catalog (⌘K and Explore find it by any tool's name), and a
-separate test suite (`pnpm test:toolbox`, `toolbox-tests.yml`).
+separate test suite (`pnpm test:toolbox`, the `test` shards of `ci-checks.yml`).
 
 ## Size
 

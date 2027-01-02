@@ -67,6 +67,7 @@ import {
   type RaceStartPayload,
   type RejectReason,
 } from '../../../lib/globeset/net/events';
+import { joinRoom, leaveRoom } from '../../shared/rooms';
 
 /* ─── Constants ─────────────────────────────────────────────────────────── */
 
@@ -336,7 +337,7 @@ function seatPlayer(io: Server, socket: Socket, lobby: Lobby): void {
   if (!lobby.seats.has(lobby.hostSocketId)) lobby.hostSocketId = socket.id;
 
   socketLobby.set(socket.id, lobby.code);
-  socket.join(roomName(lobby.code));
+  joinRoom(socket, roomName(lobby.code));
   touch(lobby);
   socket.emit(S2C.JOINED, {
     code: lobby.code,
@@ -370,7 +371,7 @@ function unseat(io: Server, socketId: string): void {
   if (!code) return;
   // Leave the broadcast room too, or a socket that hops lobbies keeps
   // receiving the old room's snapshots.
-  io.sockets.sockets.get(socketId)?.leave(roomName(code));
+  leaveRoom(io.sockets.sockets.get(socketId), roomName(code));
 
   const lobby = lobbies.get(code);
   if (!lobby) return;

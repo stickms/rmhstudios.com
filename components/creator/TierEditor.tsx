@@ -44,8 +44,7 @@ type TFn =
   ) => string;
 
 /**
- * Perk enum → display metadata. Shared with {@link SupportTierPicker} so the
- * creator's editor and the supporter's picker label perks identically. The keys
+ * Perk enum → display metadata. The keys
  * are the fixed `PerkKey` enum; kept in sync with `PERK_KEYS` server-side.
  */
 export function perkOptions(

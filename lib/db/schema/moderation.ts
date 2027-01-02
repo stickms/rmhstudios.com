@@ -203,6 +203,7 @@ export const userMute = pgTable(
     primaryKey({ name: 'user_mute_pkey', columns: [t.id] }),
     index('user_mute_expiresAt_idx').on(t.expiresAt),
     uniqueIndex('user_mute_muterId_mutedId_key').on(t.muterId, t.mutedId),
+    index('user_mute_mutedId_idx').on(t.mutedId),
     foreignKey({ name: 'user_mute_muterId_fkey', columns: [t.muterId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -258,6 +259,7 @@ export const aiPersonaMessage = pgTable(
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'ai_persona_message_pkey', columns: [t.id] }),
     index('ai_persona_message_personaId_userId_createdAt_idx').on(t.personaId, t.userId, t.createdAt),
+    index('ai_persona_message_userId_idx').on(t.userId),
     foreignKey({ name: 'ai_persona_message_personaId_fkey', columns: [t.personaId], foreignColumns: [aiPersona.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),

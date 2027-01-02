@@ -11,6 +11,8 @@
  * the router — `lib/__tests__/islands.test.ts` pins that.
  */
 
+import { escapeHtml } from '@/lib/core/html';
+
 type Attrs = Record<string, string | number | boolean | undefined | null>;
 type Meta = Attrs & {
   title?: string;
@@ -35,10 +37,6 @@ const ATTR_NAMES: Record<string, string> = {
   referrerPolicy: 'referrerpolicy',
   className: 'class',
 };
-
-export function escapeHtml(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
 
 export function attrs(a: Attrs): string {
   let out = '';

@@ -118,6 +118,7 @@ export const flashcardDeck = pgTable(
     index('flashcard_deck_isPublic_updatedAt_idx').on(t.isPublic, t.updatedAt.desc().nullsFirst()),
     index('flashcard_deck_userId_clonedFromId_idx').on(t.userId, t.clonedFromId),
     index('flashcard_deck_userId_folderId_idx').on(t.userId, t.folderId),
+    index('flashcard_deck_folderId_idx').on(t.folderId),
     foreignKey({ name: 'flashcard_deck_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -243,6 +244,7 @@ export const flashcardReview = pgTable(
     primaryKey({ name: 'flashcard_review_pkey', columns: [t.id] }),
     index('flashcard_review_userId_dueAt_idx').on(t.userId, t.dueAt),
     uniqueIndex('flashcard_review_userId_cardId_key').on(t.userId, t.cardId),
+    index('flashcard_review_cardId_idx').on(t.cardId),
     foreignKey({ name: 'flashcard_review_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -271,6 +273,7 @@ export const flashcardReviewLog = pgTable(
     index('flashcard_review_log_userId_reviewedAt_idx').on(t.userId, t.reviewedAt),
     index('flashcard_review_log_userId_deckId_reviewedAt_idx').on(t.userId, t.deckId, t.reviewedAt),
     index('flashcard_review_log_userId_cardId_reviewedAt_idx').on(t.userId, t.cardId, t.reviewedAt),
+    index('flashcard_review_log_cardId_idx').on(t.cardId),
     foreignKey({ name: 'flashcard_review_log_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),
@@ -323,6 +326,7 @@ export const flashcardTestResult = pgTable(
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'flashcard_test_result_pkey', columns: [t.id] }),
     index('flashcard_test_result_userId_deckId_createdAt_idx').on(t.userId, t.deckId, t.createdAt.desc().nullsFirst()),
+    index('flashcard_test_result_deckId_idx').on(t.deckId),
     foreignKey({ name: 'flashcard_test_result_userId_fkey', columns: [t.userId], foreignColumns: [user.id] })
       .onDelete('cascade')
       .onUpdate('cascade'),

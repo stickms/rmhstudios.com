@@ -28,6 +28,7 @@ import {
   type SecureAccountResult,
   type SecureGroup,
 } from '@/lib/admin/secure-account';
+import { escapeHtml } from '@/lib/core/html';
 
 export type SecureOutcome<T> =
   | {
@@ -407,9 +408,6 @@ function changedList(r: SecureAccountResult): string {
   if (r.groups.includes('calendar')) parts.push('calendar link replaced');
   return parts.join(', ');
 }
-
-const escapeHtml = (v: string) =>
-  v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 async function notifyMember(userId: string, result: SecureAccountResult): Promise<void> {
   try {

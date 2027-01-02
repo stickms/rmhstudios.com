@@ -16,7 +16,7 @@ the files that show the gap.
 Wave 0 (shipped with these documents): the twenty i18n namespaces are registered
 in `lib/i18n/config.ts` with empty `locales/en/<ns>.json` files, and the product
 test suite exists (`pnpm test:product`, `vitest.product.config.ts`,
-`.github/workflows/product-tests.yml`) for tests named `*.product.test.ts`.
+the `test` shards of `.github/workflows/ci-checks.yml`) for tests named `*.product.test.ts`.
 
 ## The twenty features
 

@@ -1,3 +1,5 @@
+import { sleep } from '@/lib/core/sleep';
+
 export const LADDER_USER_AGENT =
   process.env.LADDER_USER_AGENT ?? 'rmhladder-bot/0.1 (+https://rmhstudios.com)';
 
@@ -8,8 +10,6 @@ export interface PoliteResponse {
 }
 
 type Sleep = (ms: number) => Promise<void>;
-
-const sleep: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * A small, process-local start-rate limiter. Calls for the same hostname are

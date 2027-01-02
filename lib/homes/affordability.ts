@@ -26,6 +26,7 @@
  */
 
 import type { ListingType } from './types';
+import { finiteOr as num } from '@/lib/core/number';
 
 export type AffordabilityMode = 'rent' | 'buy';
 
@@ -285,10 +286,6 @@ export function maxAffordablePrice(profile: IncomeProfile): number {
 /* -------------------------------------------------------------------------- */
 
 export const INCOME_STORAGE_KEY = 'rmh-homes-affordability';
-
-function num(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-}
 
 /** Pure parse of a stored profile, so the merge rules are testable without a DOM. */
 export function parseIncomeProfile(raw: string | null | undefined): IncomeProfile {
