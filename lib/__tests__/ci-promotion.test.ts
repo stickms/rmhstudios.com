@@ -915,6 +915,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   it('keeps the required check’s job id, and asks for writes only at job level', () => {
     expect(Object.keys(candidate.jobs)).toEqual([
       'seed',
+      'translate',
       'prebuild',
       'build',
       'build-local',
@@ -1076,6 +1077,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       '.github/scripts/classify-change.mjs',
       'scripts/ci/await-prebuilds.mjs',
       'scripts/ci/await-run-artifact.mjs',
+      'scripts/ci/pr-catalogs.mjs',
       'scripts/ci/reuse-base-images.mjs',
       'scripts/static-asset-versions.mjs',
     ]);
@@ -1233,8 +1235,9 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(calls().some((line) => line.startsWith('buildx|bake|'))).toBe(true);
   });
 
-  it('starts the tests beside the build, in a job that can only read, and waits for the build’s digests', () => {
-    expect(test.needs).toBe('seed');
+  it('starts the tests as the Rust is done, beside build’s last steps, in a job that can only read, and waits for the build’s digests', () => {
+    // After the Rust, so that four runners do not wait out the compile; its setup fits in build's last two minutes.
+    expect(test.needs).toEqual(['seed', 'prebuild']);
     // Not gated on seed's classification: build classifies again, and when the two disagree (one base fetch failed)
     // build can push images that only this job can test.
     expect(test.if).toBe(
@@ -1248,9 +1251,9 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const steps = test.steps!;
     const deps = steps.findIndex((s) => s.uses === './.github/actions/setup-deps');
     const wait = testStep('wait');
-    // At --poll's pace outside the window where build's upload usually lands, so the shared API budget holds.
+    // Fast only in the first minutes, where build's upload usually lands, so the shared API budget holds.
     expect(wait.run).toBe(
-      'node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30 --fast-after 90 --fast-until 330 --fast-poll 10 --job-timeout 3000 --fresh',
+      'node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30 --fast-after 0 --fast-until 240 --fast-poll 10 --job-timeout 5400 --fresh',
     );
     // Everything that does not need the digests happens first: the database, main's images, the install; unless seed
     // said no image can change, when the candidate-test action does them itself if build pushed images after all.

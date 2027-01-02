@@ -29,6 +29,7 @@ import {
   type MdPhdKind,
   type MdPhdSource,
 } from '../engine/mdphd';
+import { saveFacts, type FactInput } from './bulk';
 import type { Logger, MedDb } from './types';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -266,7 +267,7 @@ export async function importMdPhd(
   const rows = mdphdRows(programs, mstp);
   const schools = await db.medSchool.findMany({ select: { id: true, slug: true } });
   const idOf = new Map(schools.map((s) => [s.slug, s.id]));
-  const keep = new Set<string>();
+  const facts: FactInput[] = [];
   const seenSchools = new Set<string>();
   for (const r of rows) {
     const schoolId = idOf.get(r.slug);
@@ -275,7 +276,8 @@ export async function importMdPhd(
       continue;
     }
     seenSchools.add(r.slug);
-    const data = {
+    facts.push({
+      schoolId,
       program: 'PHD' as const,
       cycleYear: MDPHD_CYCLE,
       kind: r.kind,
@@ -289,30 +291,15 @@ export async function importMdPhd(
       reportId: null,
       page: null,
       checkedOn: dayDate(r.checkedOn),
-    };
-    const saved = await db.medSchoolFact.upsert({
-      where: {
-        schoolId_program_cycleYear_kind_source: {
-          schoolId,
-          program: 'PHD',
-          cycleYear: MDPHD_CYCLE,
-          kind: r.kind,
-          source: r.source,
-        },
-      },
-      create: { schoolId, ...data },
-      update: data,
     });
-    keep.add(saved.id);
-    out.facts += 1;
   }
+  out.facts = facts.length;
   out.schools = seenSchools.size;
   // Only this import's kinds and sources: the AAMC and Admit rows, and any other source, are never read or removed.
-  const existing = await db.medSchoolFact.findMany({
-    where: { kind: { in: [...MDPHD_KINDS] }, source: { in: [...MDPHD_SOURCES] } },
-    select: { id: true },
-  });
-  const stale = existing.filter((r) => !keep.has(r.id)).map((r) => r.id);
+  const { stale } = await saveFacts(db, {
+    kind: { in: [...MDPHD_KINDS] },
+    source: { in: [...MDPHD_SOURCES] },
+  }, facts);
   if (stale.length > 0 && out.missingSchools.length === 0) {
     const r = await db.medSchoolFact.deleteMany({ where: { id: { in: stale } } });
     out.removed = r.count;

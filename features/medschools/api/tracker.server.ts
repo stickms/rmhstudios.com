@@ -29,6 +29,8 @@ import { getPrefs } from './prefs.server';
 import {
   assertMayShare,
   createApplicationRow,
+  createApplicationRows,
+  createMilestoneRows,
   deleteApplicationRow,
   deleteCycleRow,
   deleteMilestoneRow,
@@ -334,11 +336,33 @@ export async function importMilestones(
       }
       for (const w of wanted.values()) if (!idOf.has(w.slug)) out.invalid += w.milestones.size;
 
+      const keyOf = (w: { slug: string; program: string }) => `${idOf.get(w.slug)}|${w.program}`;
+      // The dates of the schools already on the tracker; one added below has none yet.
+      const have = new Map(
+        (
+          await tx.medTrackerMilestone.findMany({
+            where: { applicationId: { in: known.flatMap((w) => appOf.get(keyOf(w)) ?? []) } },
+            select: { applicationId: true, type: true, date: true },
+          })
+        ).map((m) => [`${m.applicationId}|${m.type}`, day(m.date)]),
+      );
+      if (toCreate.length > 0) {
+        // The cycle is made when the first school needs it: an import with nothing to write makes nothing.
+        if (!cycle) {
+          await upsertCycleRow(tx, userId, i.cycleYear, { shareAnonymously: false, homeState });
+          cycle = await tx.medTrackerCycle.findFirst({
+            where: { userId, cycleYear: i.cycleYear },
+            select: { id: true },
+          });
+          if (!cycle) throw new Error('cycle was not created');
+        }
+        const schools = toCreate.map((w) => ({ schoolId: idOf.get(w.slug)!, program: w.program }));
+        for (const [key, id] of await createApplicationRows(tx, cycle.id, schools)) appOf.set(key, id);
+        out.schoolsAdded = toCreate.length;
+      }
+
+      const added: { applicationId: string; type: MilestoneType; date: Date }[] = [];
       for (const w of known) {
-        const schoolId = idOf.get(w.slug)!;
-        const key = `${schoolId}|${w.program}`;
-        let appId = appOf.get(key);
-        // Dates first: a school none of whose dates is writable is not added for nothing.
         const dates = [...w.milestones].map(([type, m]) => ({
           type,
           ...m,
@@ -347,38 +371,22 @@ export async function importMilestones(
         out.invalid += dates.filter((d) => d.bad).length;
         const good = dates.filter((d) => !d.bad);
         if (good.length === 0) continue;
-        if (!appId) {
-          // The cycle is made when the first school needs it: an import with nothing to write makes nothing.
-          if (!cycle) {
-            await upsertCycleRow(tx, userId, i.cycleYear, { shareAnonymously: false, homeState });
-            cycle = await tx.medTrackerCycle.findFirst({
-              where: { userId, cycleYear: i.cycleYear },
-              select: { id: true },
-            });
-            if (!cycle) throw new Error('cycle was not created');
-          }
-          appId = (await createApplicationRow(tx, { cycleId: cycle.id, schoolId, program: w.program })).id;
-          out.schoolsAdded += 1;
-        }
-        const have = new Map(
-          (
-            await tx.medTrackerMilestone.findMany({
-              where: { applicationId: appId },
-              select: { type: true, date: true },
-            })
-          ).map((m) => [m.type as MilestoneType, day(m.date)]),
-        );
+        // Every school with a writable date is on the tracker by now.
+        const applicationId = appOf.get(keyOf(w))!;
         for (const d of good) {
-          const was = have.get(d.type);
+          const was = have.get(`${applicationId}|${d.type}`);
+          const date = new Date(`${d.date}T00:00:00.000Z`);
           if (was === d.date) out.unchanged += 1;
           else if (was !== undefined && !d.overwrite) out.conflicts += 1;
+          else if (was === undefined) added.push({ applicationId, type: d.type, date });
           else {
-            await upsertMilestoneRow(tx, appId, d.type, new Date(`${d.date}T00:00:00.000Z`));
-            if (was === undefined) out.added += 1;
-            else out.overwritten += 1;
+            await upsertMilestoneRow(tx, applicationId, d.type, date);
+            out.overwritten += 1;
           }
         }
       }
+      await createMilestoneRows(tx, added);
+      out.added = added.length;
       return out;
     },
     db,

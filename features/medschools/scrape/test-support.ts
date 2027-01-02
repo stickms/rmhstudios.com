@@ -261,6 +261,10 @@ export function createFakeDb(options: FakeDbOptions = {}): {
           count,
         };
       },
+      async createManyAndReturn(args: { data: Row[] }) {
+        writes.push(args);
+        return args.data.map((d) => ({ ...insert(name, d) }));
+      },
       async update(args: { where: Row; data: Row }) {
         writes.push(args);
         const hit = t().find((r) => matches(r, args.where));

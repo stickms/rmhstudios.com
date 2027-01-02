@@ -18,6 +18,20 @@ describe('production deploy orchestration', () => {
       expect(names).toContain(name);
     for (const step of steps) expect(Number.isInteger(step.seconds)).toBe(true);
   }, 25_000);
+  it("journals the host's and the containers' memory", () => {
+    const { result, stateDir } = fixture();
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toContain(
+      "Host memory: 8000 MB, 2000 MB available, 1000 of 4000 MB swap used; the running containers' limits add up to 2304 MB.",
+    );
+    expect(readState(stateDir, 'release-candidate')?.memory).toEqual({
+      totalMb: 8000,
+      availableMb: 2000,
+      swapTotalMb: 4000,
+      swapUsedMb: 1000,
+      containers: [{ name: 'rmhstudios-prod-web-blue', limitMb: 2304, usedMb: 1000, anonMb: 900, peakMb: 2000 }],
+    });
+  }, 25_000);
   // One node start for all of them, just before the result, instead of one read-modify-write (two fsyncs) per step on
   // the path to `validated`.
   it.skipIf(process.platform === 'win32')(

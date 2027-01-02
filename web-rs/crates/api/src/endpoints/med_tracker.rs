@@ -3,7 +3,7 @@
 //! through a cycle that carries the member's id; a missing row and another's are the same answer. After every
 //! transaction the RMH events equal the shareable milestones under their cycle's flag.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 use hmac::{Hmac, KeyInit, Mac};
 use http::{Method, StatusCode};
@@ -255,53 +255,86 @@ fn cell(row: &tokio_postgres::Row, at: usize) -> Result<Cell, Fail> {
 
 /// `rollupRmhCells`: the count rows of these cells, from the events. The caller holds the school locks.
 async fn roll_up(tx: &Tx, cells: &HashSet<Cell>) -> Result<(), Fail> {
-    let mut schools: BTreeMap<&str, Vec<&Cell>> = BTreeMap::new();
-    for cell in cells {
-        schools.entry(cell.0.as_str()).or_default().push(cell);
+    if cells.is_empty() {
+        return Ok(());
     }
-    for (school, list) in schools {
-        let days: Vec<String> = list.iter().map(|cell| cell.3.clone()).collect();
-        let sql = r#"select "schoolId", program::text, "cycleYear", to_char("occurredAt", 'YYYY-MM-DD'),
-                "eventType"::text, count(*) from med_cycle_event
-            where "schoolId" = $1 and source::text = 'RMH' and "occurredAt" = any($2::text[]::timestamp[])
-            group by 1, 2, 3, "occurredAt", 5"#;
-        let mut counted: HashMap<Cell, i32> = HashMap::new();
-        for row in &tx.all("medCycleEvent.cells", sql, &[&school, &days]).await? {
-            *counted.entry(cell(row, 0)?).or_default() += row.try_get::<_, i64>(5)? as i32;
-        }
-        let sql = r#"select "schoolId", program::text, "cycleYear", to_char(date, 'YYYY-MM-DD'), "eventType"::text,
-                id, count, contributors from med_cycle_count
-            where "schoolId" = $1 and source::text = 'RMH' and date = any($2::text[]::date[])"#;
-        let mut existing: HashMap<Cell, (String, i32, Option<i32>)> = HashMap::new();
-        for row in &tx.all("medCycleCount.cells", sql, &[&school, &days]).await? {
-            existing.insert(cell(row, 0)?, (row.try_get(5)?, row.try_get(6)?, row.try_get(7)?));
-        }
-        for wanted in list {
-            let count = counted.get(wanted).copied().unwrap_or(0);
-            match existing.get(wanted) {
-                None if count == 0 => {}
-                None => {
-                    let sql = r#"insert into med_cycle_count (id, "schoolId", program, "cycleYear", date,
-                            "eventType", source, count, contributors)
-                        values ($1, $2, $3::text::"MedProgram", $4, $5::text::date, $6::text::"MedEventType",
-                            'RMH', $7, $7)"#;
-                    let id = uuid_v4();
-                    tx.all(
-                        "medCycleCount.create",
-                        sql,
-                        &[&id, &school, &wanted.1, &wanted.2, &wanted.3, &wanted.4, &count],
-                    )
-                    .await?;
-                }
-                Some((id, was, contributors)) if *was != count || *contributors != Some(count) => {
-                    let sql = "update med_cycle_count set count = $2, contributors = $2 where id = $1";
-                    tx.all("medCycleCount.update", sql, &[id, &count]).await?;
-                }
-                Some(_) => {}
+    // A superset of the cells, every school on every day; only the exact cells are looked up below.
+    let schools: HashSet<&str> = cells.iter().map(|cell| cell.0.as_str()).collect();
+    let schools: Vec<&str> = schools.into_iter().collect();
+    let days: HashSet<&str> = cells.iter().map(|cell| cell.3.as_str()).collect();
+    let days: Vec<&str> = days.into_iter().collect();
+    let sql = r#"select "schoolId", program::text, "cycleYear", to_char("occurredAt", 'YYYY-MM-DD'),
+            "eventType"::text, count(*) from med_cycle_event
+        where "schoolId" = any($1) and source::text = 'RMH' and "occurredAt" = any($2::text[]::timestamp[])
+        group by 1, 2, 3, "occurredAt", 5"#;
+    let mut counted: HashMap<Cell, i32> = HashMap::new();
+    for row in &tx.all("medCycleEvent.cells", sql, &[&schools, &days]).await? {
+        *counted.entry(cell(row, 0)?).or_default() += row.try_get::<_, i64>(5)? as i32;
+    }
+    let sql = r#"select "schoolId", program::text, "cycleYear", to_char(date, 'YYYY-MM-DD'), "eventType"::text,
+            id, count, contributors from med_cycle_count
+        where "schoolId" = any($1) and source::text = 'RMH' and date = any($2::text[]::date[])"#;
+    let mut existing: HashMap<Cell, (String, i32, Option<i32>)> = HashMap::new();
+    for row in &tx.all("medCycleCount.cells", sql, &[&schools, &days]).await? {
+        existing.insert(cell(row, 0)?, (row.try_get(5)?, row.try_get(6)?, row.try_get(7)?));
+    }
+    let mut fresh: Vec<(&Cell, i32)> = Vec::new();
+    let (mut changed, mut counts): (Vec<&str>, Vec<i32>) = (Vec::new(), Vec::new());
+    for wanted in cells {
+        let count = counted.get(wanted).copied().unwrap_or(0);
+        match existing.get(wanted) {
+            None if count == 0 => {}
+            None => fresh.push((wanted, count)),
+            Some((id, was, contributors)) if *was != count || *contributors != Some(count) => {
+                changed.push(id);
+                counts.push(count);
             }
+            Some(_) => {}
         }
+    }
+    if !changed.is_empty() {
+        let sql = r#"update med_cycle_count c set count = n.count, contributors = n.count
+            from unnest($1::text[], $2::int4[]) as n(id, count) where c.id = n.id"#;
+        tx.all("medCycleCount.updateMany", sql, &[&changed, &counts]).await?;
+    }
+    if !fresh.is_empty() {
+        let ids: Vec<String> = fresh.iter().map(|_| uuid_v4()).collect();
+        let columns = Columns::of(fresh.iter().map(|(cell, _)| *cell));
+        let counts: Vec<i32> = fresh.iter().map(|(_, count)| *count).collect();
+        let sql = r#"insert into med_cycle_count (id, "schoolId", program, "cycleYear", date, "eventType", source,
+                count, contributors)
+            select n.id, n.school, n.program::"MedProgram", n.year, n.day::date, n.kind::"MedEventType", 'RMH',
+                n.count, n.count
+            from unnest($1::text[], $2::text[], $3::text[], $4::int4[], $5::text[], $6::text[], $7::int4[])
+                as n(id, school, program, year, day, kind, count)"#;
+        let Columns { schools, programs, years, days, kinds } = &columns;
+        tx.all("medCycleCount.createMany", sql, &[&ids, schools, programs, years, days, kinds, &counts]).await?;
     }
     Ok(())
+}
+
+/// Cells as Postgres takes many at once: a list for each column.
+#[derive(Default)]
+struct Columns<'a> {
+    schools: Vec<&'a str>,
+    programs: Vec<&'a str>,
+    years: Vec<i32>,
+    days: Vec<&'a str>,
+    kinds: Vec<&'a str>,
+}
+
+impl<'a> Columns<'a> {
+    fn of(cells: impl Iterator<Item = &'a Cell>) -> Self {
+        let mut columns = Columns::default();
+        for (school, program, year, day, kind) in cells {
+            columns.schools.push(school);
+            columns.programs.push(program);
+            columns.years.push(*year);
+            columns.days.push(day);
+            columns.kinds.push(kind);
+        }
+        columns
+    }
 }
 
 async fn school_locks(tx: &Tx, cells: &HashSet<Cell>) -> Result<(), Fail> {
@@ -383,18 +416,12 @@ async fn sync_events(tx: &Tx, member: &str, milestones: &[Milestone], keep: bool
     if !stale.is_empty() {
         tx.all("medCycleEvent.delete", "delete from med_cycle_event where id = any($1)", &[&stale]).await?;
     }
+    let mut fresh: Vec<(&Cell, &str)> = Vec::new();
     for (m, e) in &desired {
         let hash = hashes.get(m.id.as_str()).ok_or_else(|| Fail::broke("no hash"))?;
         let day = &e.3;
         match stored.get(hash) {
-            None => {
-                let sql = r#"insert into med_cycle_event (id, "schoolId", "cycleYear", program, "eventType",
-                        "occurredAt", "ingestedAt", source, "dedupeHash", "inState")
-                    values ($1, $2, $3, $4::text::"MedProgram", $5::text::"MedEventType", $6::text::timestamp,
-                        $6::text::timestamp, 'RMH', $7, null)"#;
-                let id = uuid_v4();
-                tx.all("medCycleEvent.create", sql, &[&id, &e.0, &e.2, &e.1, &e.4, day, hash]).await?;
-            }
+            None => fresh.push((e, hash)),
             Some((id, had)) if had != e => {
                 let sql = r#"update med_cycle_event set "schoolId" = $2, "cycleYear" = $3,
                         program = $4::text::"MedProgram", "eventType" = $5::text::"MedEventType",
@@ -403,6 +430,18 @@ async fn sync_events(tx: &Tx, member: &str, milestones: &[Milestone], keep: bool
             }
             Some(_) => {}
         }
+    }
+    if !fresh.is_empty() {
+        let ids: Vec<String> = fresh.iter().map(|_| uuid_v4()).collect();
+        let hashes: Vec<&str> = fresh.iter().map(|(_, hash)| *hash).collect();
+        let Columns { schools, programs, years, days, kinds } = &Columns::of(fresh.iter().map(|(cell, _)| *cell));
+        let sql = r#"insert into med_cycle_event (id, "schoolId", "cycleYear", program, "eventType", "occurredAt",
+                "ingestedAt", source, "dedupeHash", "inState")
+            select n.id, n.school, n.year, n.program::"MedProgram", n.kind::"MedEventType", n.day::timestamp,
+                n.day::timestamp, 'RMH', n.hash, null
+            from unnest($1::text[], $2::text[], $3::text[], $4::int4[], $5::text[], $6::text[], $7::text[])
+                as n(id, school, program, year, day, kind, hash)"#;
+        tx.all("medCycleEvent.createMany", sql, &[&ids, schools, programs, years, days, kinds, &hashes]).await?;
     }
     roll_up(tx, &cells).await?;
     Ok(())
@@ -471,6 +510,36 @@ async fn create_application(tx: &Tx, cycle: &str, school: &str, program: &str) -
     let id = cuid();
     tx.all("medTrackerApplication.create", sql, &[&id, &cycle, &school, &program]).await?;
     Ok(id)
+}
+
+/// Several applications of one cycle in one statement, each a school and a program; their ids in the same order.
+async fn create_applications(tx: &Tx, cycle: &str, adding: &[(&str, &str)]) -> Result<Vec<String>, Fail> {
+    let ids: Vec<String> = adding.iter().map(|_| cuid()).collect();
+    if adding.is_empty() {
+        return Ok(ids);
+    }
+    let (schools, programs): (Vec<&str>, Vec<&str>) = adding.iter().copied().unzip();
+    let sql = r#"insert into med_tracker_application (id, "cycleId", "schoolId", program)
+        select n.id, $1, n.school, n.program::"MedProgram"
+        from unnest($2::text[], $3::text[], $4::text[]) as n(id, school, program)"#;
+    tx.all("medTrackerApplication.createMany", sql, &[&cycle, &ids, &schools, &programs]).await?;
+    Ok(ids)
+}
+
+/// Milestones of types their applications do not have yet, in one statement: the application, the type and the day.
+async fn create_milestones(tx: &Tx, adding: &[(&str, &str, &str)]) -> Result<(), Fail> {
+    if adding.is_empty() {
+        return Ok(());
+    }
+    let ids: Vec<String> = adding.iter().map(|_| cuid()).collect();
+    let applications: Vec<&str> = adding.iter().map(|m| m.0).collect();
+    let kinds: Vec<&str> = adding.iter().map(|m| m.1).collect();
+    let days: Vec<&str> = adding.iter().map(|m| m.2).collect();
+    let sql = r#"insert into med_tracker_milestone (id, "applicationId", type, date, "updatedAt")
+        select n.id, n.application, n.kind::"MedMilestoneType", n.day::date, $5
+        from unnest($1::text[], $2::text[], $3::text[], $4::text[]) as n(id, application, kind, day)"#;
+    tx.all("medTrackerMilestone.createMany", sql, &[&ids, &applications, &kinds, &days, &At::now()]).await?;
+    Ok(())
 }
 
 async fn upsert_milestone(tx: &Tx, application: &str, kind: &str, day: &str) -> Result<(), Fail> {
@@ -876,7 +945,7 @@ async fn import_save(ctx: Ctx, new: Import) -> Result<Reply, Fail> {
         for row in &tx.all("medSchool.active", sql, &[&slugs]).await? {
             schools.insert(row.try_get(0)?, row.try_get(1)?);
         }
-        let mut cycle = cycle_of(&tx, &member, new.year).await?;
+        let cycle = cycle_of(&tx, &member, new.year).await?;
         let mut applications: HashMap<(String, String), String> = HashMap::new();
         if let Some(cycle) = &cycle {
             let sql = r#"select "schoolId", program::text, id from med_tracker_application where "cycleId" = $1"#;
@@ -884,68 +953,67 @@ async fn import_save(ctx: Ctx, new: Import) -> Result<Reply, Fail> {
                 applications.insert((row.try_get(0)?, row.try_get(1)?), row.try_get(2)?);
             }
         }
-        let creating = wanted
+        // The schools that are not on the tracker and have a date that can be written. One with none is not added.
+        let creating: Vec<(&str, &str)> = wanted
             .iter()
-            .filter(|w| {
-                schools.get(w.0).is_some_and(|school| {
-                    !applications.contains_key(&(school.clone(), w.1.to_owned()))
-                        && w.2.iter().any(|m| !date_problem(new.year, &m.day, now))
-                })
+            .filter_map(|w| {
+                let school = schools.get(w.0)?;
+                let adds = !applications.contains_key(&(school.clone(), w.1.to_owned()))
+                    && w.2.iter().any(|m| !date_problem(new.year, &m.day, now));
+                adds.then_some((school.as_str(), w.1))
             })
-            .count();
-        if applications.len() + creating > PER_CYCLE {
+            .collect();
+        if applications.len() + creating.len() > PER_CYCLE {
             reconcile(tx, &member, Scope { year: Some(new.year), ..Scope::default() }).await?;
-            return Ok(capped(Some((applications.len(), creating)))?);
+            return Ok(capped(Some((applications.len(), creating.len())))?);
         }
         out.invalid += wanted.iter().filter(|w| !schools.contains_key(w.0)).map(|w| w.2.len()).sum::<usize>();
+        // The dates of the schools already on the tracker; one added below has none yet.
+        let here: Vec<&str> = applications.values().map(String::as_str).collect();
+        let sql = r#"select "applicationId", type::text, to_char(date, 'YYYY-MM-DD') from med_tracker_milestone
+            where "applicationId" = any($1)"#;
+        let mut have: HashMap<(String, String), String> = HashMap::new();
+        for row in &tx.all("medTrackerMilestone.ofApplications", sql, &[&here]).await? {
+            have.insert((row.try_get(0)?, row.try_get(1)?), row.try_get(2)?);
+        }
+        if !creating.is_empty() {
+            // The cycle is made when the first school needs it.
+            let cycle = match cycle {
+                Some(id) => id,
+                None => {
+                    upsert_cycle(&tx, &member, new.year, false, Some(home.clone())).await?;
+                    let Some(id) = cycle_of(&tx, &member, new.year).await? else {
+                        return Err(Fail::broke("cycle was not created").into());
+                    };
+                    id
+                }
+            };
+            out.schools_added = creating.len();
+            for ((school, program), id) in creating.iter().zip(create_applications(&tx, &cycle, &creating).await?) {
+                applications.insert(((*school).to_owned(), (*program).to_owned()), id);
+            }
+        }
+        let mut adding: Vec<(&str, &str, &str)> = Vec::new();
         for (slug, program, dates) in &wanted {
             let Some(school) = schools.get(*slug) else { continue };
             let good: Vec<&&Dated> = dates.iter().filter(|m| !date_problem(new.year, &m.day, now)).collect();
             out.invalid += dates.len() - good.len();
-            if good.is_empty() {
-                continue;
-            }
-            let key = (school.clone(), (*program).to_owned());
-            let application = match applications.get(&key) {
-                Some(id) => id.clone(),
-                None => {
-                    // The cycle is made when the first school needs it.
-                    let cycle_id = match &cycle {
-                        Some(id) => id.clone(),
-                        None => {
-                            upsert_cycle(&tx, &member, new.year, false, Some(home.clone())).await?;
-                            let Some(id) = cycle_of(&tx, &member, new.year).await? else {
-                                return Err(Fail::broke("cycle was not created").into());
-                            };
-                            cycle = Some(id.clone());
-                            id
-                        }
-                    };
-                    out.schools_added += 1;
-                    create_application(&tx, &cycle_id, school, program).await?
-                }
-            };
-            let sql = r#"select type::text, to_char(date, 'YYYY-MM-DD') from med_tracker_milestone
-                where "applicationId" = $1"#;
-            let mut have: HashMap<String, String> = HashMap::new();
-            for row in &tx.all("medTrackerMilestone.ofApplication", sql, &[&application]).await? {
-                have.insert(row.try_get(0)?, row.try_get(1)?);
-            }
+            // One that is not on the tracker by now has no date to write.
+            let Some(application) = applications.get(&(school.clone(), (*program).to_owned())) else { continue };
             for m in good {
-                match have.get(m.kind) {
+                match have.get(&(application.clone(), m.kind.to_owned())) {
                     Some(was) if *was == m.day => out.unchanged += 1,
                     Some(_) if !m.overwrite => out.conflicts += 1,
-                    was => {
-                        upsert_milestone(&tx, &application, m.kind, &m.day).await?;
-                        if was.is_none() {
-                            out.added += 1;
-                        } else {
-                            out.overwritten += 1;
-                        }
+                    Some(_) => {
+                        upsert_milestone(&tx, application, m.kind, &m.day).await?;
+                        out.overwritten += 1;
                     }
+                    None => adding.push((application, m.kind, &m.day)),
                 }
             }
         }
+        create_milestones(&tx, &adding).await?;
+        out.added = adding.len();
         reconcile(tx, &member, Scope { year: Some(new.year), ..Scope::default() }).await?;
         Ok(Reply::json(&out)?)
     };
@@ -1006,9 +1074,10 @@ async fn add_to_tracker(ctx: Ctx, IntoCycle(asked): IntoCycle) -> Result<Reply, 
                 existing += 1;
             }
         }
-        let adding: Vec<&(String, &str)> = wanted
+        let adding: Vec<(&str, &str)> = wanted
             .iter()
             .filter(|(school, program)| !have.contains(&(school.clone(), (*program).to_owned())))
+            .map(|(school, program)| (school.as_str(), *program))
             .collect();
         let scope = Scope { year: Some(year), ..Scope::default() };
         if existing + adding.len() > PER_CYCLE {
@@ -1025,9 +1094,7 @@ async fn add_to_tracker(ctx: Ctx, IntoCycle(asked): IntoCycle) -> Result<Reply, 
                 id
             }
         };
-        for (school, program) in &adding {
-            create_application(&tx, &cycle, school, program).await?;
-        }
+        create_applications(&tx, &cycle, &adding).await?;
         reconcile(tx, &member, scope).await?;
         Ok(Reply::json(&Copied { cycle_year: year, added: adding.len(), skipped: wanted.len() - adding.len() })?)
     };

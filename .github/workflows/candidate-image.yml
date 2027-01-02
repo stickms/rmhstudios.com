@@ -8,6 +8,9 @@
 #                    request that runs its dependency code (web-ci, `test`), and actions/cache extracts a tar that may
 #                    write outside its path, so no job that can write packages or statuses restores a cache. This job
 #                    holds no write token; download-artifact refuses entries outside its directory.
+#   translate        translates the pull request's new English strings and hands them to `build` as an artifact, so that
+#                    a merge needs no second build for them. Only when strings changed. It runs dependency code and
+#                    gets DEEPSEEK_API_KEY; its token only reads, and no check waits for it.
 #   build            the production build config, exactly as deploy.yml's build job builds main (vars.PROD_* ->
 #                    VITE_*, the same STATIC_ASSET_VERSIONS, catalogs and layer compression), so the image under test
 #                    is the image main would ship. Same-repository pull requests push `<image>:candidate-<tree>` and
@@ -31,7 +34,7 @@
 #                    that can read packages and write nothing. Its classify step answers push=false (it keys on
 #                    github.job), so it --load's the images and runs .github/actions/candidate-test itself, and posts
 #                    nothing for promotion: main builds those images itself.
-#   test             starts with `seed` too, and gets ready while `build` builds: the smoke test's Postgres, the
+#   test             starts once `prebuild` is done, and gets ready while `build` assembles the images: the smoke test's Postgres, the
 #                    integration suite's Postgres migrated with main's web image (the candidate then applies only its
 #                    own new migrations; scripts/ci/integration-against-image.sh prepare), main's images pulled (most
 #                    of their layers are the candidate's), setup-deps' install. Then it waits for
@@ -88,6 +91,8 @@ jobs:
       found: ${{ steps.upload.outcome == 'success' }}
       # Whether an image can change, for `test` to skip getting ready early. `build` decides again for itself.
       candidate: ${{ steps.classify.outputs.candidate }}
+      # Whether the English strings (or how they are translated) change, for `translate`.
+      english: ${{ steps.english.outputs.due }}
     steps:
       # The classifier's script and what the cache key hashes. Blobless: the classifier diffs trees only.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,6 +102,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/scripts/
+            /scripts/ci/pr-catalogs.mjs
             /scripts/gen-image-variants.ts
             /scripts/media/pnpm-lock.yaml
             /public/images/
@@ -109,6 +115,11 @@ jobs:
           git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA" || true
           git config diff.renames false
           node .github/scripts/classify-change.mjs
+      - name: Determine whether the English strings change
+        id: english
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/pr-catalogs.mjs due --base "$BASE_SHA"
       - name: Restore the image-variant seed
         id: restore
         if: steps.classify.outputs.candidate == 'true'
@@ -132,6 +143,69 @@ jobs:
           compression-level: 0
           retention-days: 1
           overwrite: true # a re-run of this job replaces the earlier attempt's seed
+
+  # Translates the pull request's new English, so that the images it tests already hold the text and the merge ships them
+  # as they are. Until 2027-01-02 a merge with new strings shipped in English, and the translations then took a second
+  # full build of main (11 minutes, 9 times in two days). It commits nothing: i18n-translate.yml takes the translations
+  # out of this artifact after the merge (scripts/ci/pr-catalogs.mjs), so an abandoned pull request leaves no trace in
+  # i18n/catalogs. Each push takes what the last one paid for out of its artifact and pays for the rest.
+  # It runs dependency code, so its token only reads, and its output reaches `build` as JSON files that `apply` checks.
+  # No check waits for it: when it fails or is late the strings ship in English first, as they did before.
+  translate:
+    needs: seed
+    if: needs.seed.outputs.english == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    permissions:
+      actions: read # the artifact of this pull request's last run
+      contents: read
+    env:
+      PULL: ${{ github.event.pull_request.number }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            /docs/*/build/package.json
+            !/public/
+            !/data/
+            !/web-rs/
+            !/testing/
+      - uses: ./.github/actions/setup-deps
+      - name: Pull the catalogs
+        run: bash scripts/i18n-pull.sh
+      - name: Fetch what this pull request already paid for
+        id: paid
+        run: node scripts/ci/pr-catalogs.mjs fetch --pull "$PULL" --out "$RUNNER_TEMP/paid"
+      - name: Translate
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          I18N_REUSE_DIR: ${{ steps.paid.outputs.found == 'true' && format('{0}/paid/locales', runner.temp) || '' }}
+        run: pnpm exec tsx scripts/translate-locales.ts
+      - name: Check the catalogs
+        id: check
+        run: pnpm exec vitest run lib/__tests__/i18n-catalogs.test.ts lib/__tests__/i18n-code-splitting.test.ts
+      # Also after a failure or a newer push: every catalog already written is paid for.
+      - name: Seal the catalogs
+        if: always()
+        env:
+          CHECKED: ${{ steps.check.outcome == 'success' }}
+        run: node scripts/ci/pr-catalogs.mjs seal --out "$RUNNER_TEMP/pr-catalogs" --checked "$CHECKED"
+      - name: Hand the catalogs to the build and to the run after the merge
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-catalogs-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/pr-catalogs
+          include-hidden-files: true # the .sources records
+          retention-days: 30
+          overwrite: true
 
   # Compiles the seven Rust stages on seven separate ARM64 runners in parallel with `build` (which warms Vite on an
   # eighth runner), exporting each stage's BuildKit cache under `cache-pr-<num>-<part>` and pushing a tiny single-layer
@@ -251,9 +325,10 @@ jobs:
     # The same runner as deploy's image build (vars.ARM64_BUILD_RUNNER), so a larger ARM runner
     # speeds up this PR check, the slowest one, as well as the release build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
-    # 50: a fork's run also tests here (the smoke and the integration suite, ~5 min with their setup) after the build
+    # 90 (was 50), as deploy.yml's: `build` also waits while its prebuilds queue for a runner
+    # (scripts/ci/await-prebuilds.mjs). A fork's run also tests here (the smoke and the integration suite, ~5 min with their setup) after the build
     # (the exchange image's Rust release build included, cached from its last published image).
-    timeout-minutes: 50
+    timeout-minutes: 90
     permissions:
       # Reads this run's jobs and artifacts, to wait for `seed`'s seed without `needs: seed`.
       actions: read
@@ -373,6 +448,31 @@ jobs:
         with:
           name: variants-seed
           path: .cache/variants-seed
+      # The translations `translate` is making of this pull request's new strings. At most ten minutes: later than that
+      # they ship after the merge. Before the registry login, like the seed.
+      - name: Determine whether the English strings change
+        id: english
+        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/pr-catalogs.mjs due --base "$BASE_SHA"
+      - name: Wait for the pull request's translations
+        id: pr-catalogs-wait
+        if: steps.english.outputs.due == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ github.event.pull_request.number }}
+        run: >-
+          node scripts/ci/await-run-artifact.mjs --job translate --artifact "pr-catalogs-${PULL}" --timeout 600 --poll 10
+          --fresh
+      - name: Fetch the pull request's translations
+        id: pr-catalogs
+        if: steps.pr-catalogs-wait.outputs.found == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pr-catalogs-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/pr-catalogs
       - name: Log in to GHCR
         if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'true'
         env:
@@ -388,6 +488,9 @@ jobs:
           cat "$RUNNER_TEMP/i18n-pull.log" 2>/dev/null || true
           status=$(cat "$RUNNER_TEMP/i18n-pull.status" 2>/dev/null || echo timeout)
           [ "$status" = 0 ] || { echo "::error::scripts/i18n-pull.sh: ${status}"; exit 1; }
+      - name: Use the pull request's translations
+        if: steps.pr-catalogs.outcome == 'success'
+        run: node scripts/ci/pr-catalogs.mjs apply --from "$RUNNER_TEMP/pr-catalogs"
       # Whether this tree's images are the base commit's (scripts/ci/reuse-base-images.mjs, which says why not). Same
       # repository only: a fork's run builds. It reads the registry with this job's token and runs node builtins,
       # git and `docker buildx bake --print` (the expected config hash), never the bake itself.
@@ -462,8 +565,12 @@ jobs:
           STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)
           export STATIC_ASSET_VERSIONS
           catalogs=$(cat locales/.catalogs-commit)
+          # What the catalogs hold: with this pull request's own translations, more than that commit does.
+          # i18n-translate.yml reads it from the live image to tell whether the site still needs a deploy.
+          content=$(node scripts/ci/pr-catalogs.mjs content)
           annotate=(--set "web.annotations=manifest:io.rmh.catalogs-commit=${catalogs}"
-                    --set "full.annotations=manifest:io.rmh.catalogs-commit=${catalogs}")
+                    --set "full.annotations=manifest:io.rmh.catalogs-commit=${catalogs}"
+                    --set "web.annotations=manifest:io.rmh.catalogs-content=${content}")
           # --push, not --push --load: with both exporters the metadata file reports the loaded image's digest, not
           # the pushed one (buildx 0.39, tried against a local registry). The test job pulls the pushed digests.
           if [ "$PUSH" = true ]; then output=--push; else output=--load; fi
@@ -471,7 +578,7 @@ jobs:
           # then wait for `prebuild` to push its tiny FROM scratch output images before assembling the final images.
           if [ "$PUSH" = true ]; then
             docker buildx bake -f docker-bake.hcl --progress=plain vite-warm
-            node scripts/ci/await-prebuilds.mjs --count 7 --timeout 1200
+            node scripts/ci/await-prebuilds.mjs --count 7 --timeout 1800
           fi
           prebuilt=()
           if [ "$PUSH" = true ] && [ -n "${PR_PREBUILT_TREE:-}" ]; then
@@ -552,7 +659,7 @@ jobs:
   build-local:
     if: github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
-    timeout-minutes: 50
+    timeout-minutes: 90
     permissions:
       actions: read # this run's jobs and artifacts: the wait for `seed`'s seed
       contents: read
@@ -561,12 +668,16 @@ jobs:
     steps: *build-steps
 
   test:
-    needs: seed
+    # After `prebuild`, not beside it: the Rust sets the pace, and `build` needs another 50 to 110 s to assemble and
+    # push the images, which is what this job's setup takes. Started with `seed`, four runners waited about nine
+    # minutes each for the digests, out of the twenty the repository may use at once (measured on 2027-01-01).
+    needs: [seed, prebuild]
     # Same-repository pull requests a person opened only (a fork's or Dependabot's run tests inside `build-local`).
     # Also when `seed` says no image can change: `build` decides again for itself, and if its base fetch failed where
     # seed's did not, it builds and pushes images that only this job can test; then it gets ready after the wait
     # instead of before (`eager` below).
-    # `!cancelled()`: a `seed` that failed (its cache restore is best effort) must not skip the tests.
+    # `!cancelled()`: a `seed` that failed (its cache restore is best effort) must not skip the tests, nor may a failed
+    # `prebuild`: `build` then fails, and so must this job, so that "Re-run failed jobs" re-runs both.
     if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
     name: test (${{ matrix.shard }}/4)
     strategy:
@@ -577,9 +688,9 @@ jobs:
         shard: [1, 2, 3, 4]
     # ARM64 images: the same runner family as the build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
-    # The wait for `build` (45 minutes, or while build runs, up to 2 minutes past its own 50 counted from its start),
+    # The wait for `build` (45 minutes, or while build runs, up to 2 minutes past its own 90 counted from its start),
     # its setup before and about fifteen minutes of tests after.
-    timeout-minutes: 80
+    timeout-minutes: 120
     permissions:
       actions: read # this run's jobs and artifacts: the wait for build's digests
       contents: read
@@ -618,7 +729,7 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-      # While build builds: the smoke test's Postgres, the integration suite's Postgres migrated with main's web image
+      # While build assembles the images: the smoke test's Postgres, the integration suite's Postgres migrated with main's web image
       # (scripts/ci/integration-against-image.sh prepare: the candidate then applies only its own new migrations), and
       # main's images, whose layers the candidate mostly shares, so the pulls by digest later fetch only what changed.
       # Best effort: a failed pull only means a colder one later, a failed prepare a fresh database.
@@ -643,19 +754,18 @@ jobs:
       # node_modules for the integration suite, which runs from the runner (the action skips its own: deps-ready).
       - uses: ./.github/actions/setup-deps
         if: needs.seed.outputs.candidate != 'false'
-      # Every 30 s (60 after ten minutes), reading the jobs every third round: the run's API requests come out of the
-      # repository's shared 1,000 an hour, and a refusal for that limit waits for its reset. Every 10 s from 90 to 330 s
-      # into the wait, where build's upload lands when it builds (97-204 s in eight runs on 2026-12-09, seen 10-27 s
-      # late at 30 s): about 10 more requests in a usual run, about 20 when the build outlasts the window. Everything
-      # after this step is on the required check's path. --job-timeout is build's timeout-minutes: a build
-      # still running is waited for until its own limit has passed.
+      # Every 10 s for the first four minutes, in which the digests land (build pushes them 50 to 110 s after the last
+      # prebuild, and this job's setup took most of that), then every 30 s (60 after ten minutes), reading the jobs
+      # every third round: the run's API requests come out of the repository's shared 1,000 an hour, and a refusal for
+      # that limit waits for its reset. Everything after this step is on the required check's path. --job-timeout is
+      # build's timeout-minutes: a build still running is waited for until its own limit has passed.
       - name: Wait for the build's digests
         id: wait
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
           node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30
-          --fast-after 90 --fast-until 330 --fast-poll 10 --job-timeout 3000 --fresh
+          --fast-after 0 --fast-until 240 --fast-poll 10 --job-timeout 5400 --fresh
       - name: Fetch the build's digests
         if: steps.wait.outputs.found == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8

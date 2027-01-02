@@ -34,6 +34,8 @@ const db = vi.hoisted(() => ({
     followingId: string;
   }[],
   seq: 0,
+  /** Reads of several stacks at once. */
+  stackReads: 0,
   /** Members inside the post-recovery hold (an `account.recovery.completed` audit row in the last 72 hours). */
   recovered: new Set<string>(),
 }));
@@ -74,6 +76,17 @@ const dbMock = vi.hoisted(() => {
         ) ?? null,
     },
     userCard: {
+      findMany: async ({
+        where,
+      }: {
+        where: { userId: string; OR?: { gameId: string; cardIndex: number; foil: boolean }[] };
+      }) => {
+        db.stackReads += 1;
+        return (where.OR ?? []).flatMap((i) => {
+          const count = db.cards.get(key(where.userId, i.gameId, i.cardIndex, i.foil));
+          return count === undefined ? [] : [{ ...i, count }];
+        });
+      },
       findUnique: async ({
         where,
       }: {
@@ -381,6 +394,15 @@ describe('proposeTrade', () => {
         ),
       ),
     ).toBe('BAD_OFFER');
+  });
+
+  it('checks every offered stack with one read', async () => {
+    db.cards.set(key(A, 'altair', 4, true), 2);
+    db.stackReads = 0;
+    const stack = { gameId: 'altair', cardIndex: 4, foil: true };
+    expect(await code(proposeTrade(offer({ give: [...offer().give, { ...stack, qty: 2 }] })))).toBeNull();
+    expect(db.stackReads).toBe(1);
+    expect(await code(proposeTrade(offer({ give: [...offer().give, { ...stack, qty: 3 }] })))).toBe('MISSING_CARDS');
   });
 
   it('allows friendship in either direction', async () => {

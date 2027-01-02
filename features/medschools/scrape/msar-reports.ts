@@ -24,6 +24,7 @@ import {
   msarReportUrl,
   type FactKindId,
 } from '../engine/school-facts';
+import { saveFacts, type FactInput } from './bulk';
 import type { Logger, MedDb } from './types';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -160,7 +161,7 @@ export async function importMsarReports(
   const out: MsarImportSummary = { schools: 0, missingSchools: [], facts: 0, removed: 0 };
   const schools = await db.medSchool.findMany({ select: { id: true, slug: true } });
   const idOf = new Map(schools.map((s) => [s.slug, s.id]));
-  const keep = new Set<string>();
+  const facts: FactInput[] = [];
 
   for (const entry of file.schools) {
     const schoolId = idOf.get(entry.slug);
@@ -169,29 +170,11 @@ export async function importMsarReports(
       continue;
     }
     out.schools += 1;
-    for (const fact of entry.facts) {
-      const row = factRow(file, fact);
-      const where = {
-        schoolId_program_cycleYear_kind_source: {
-          schoolId,
-          program: row.program,
-          cycleYear: row.cycleYear,
-          kind: row.kind,
-          source: row.source,
-        },
-      };
-      const saved = await db.medSchoolFact.upsert({
-        where,
-        create: { schoolId, ...row },
-        update: row,
-      });
-      keep.add(saved.id);
-      out.facts += 1;
-    }
+    for (const fact of entry.facts) facts.push({ schoolId, ...factRow(file, fact) });
   }
+  out.facts = facts.length;
   // A fact the file no longer holds is gone from the table: it equals the file.
-  const existing = await db.medSchoolFact.findMany({ where: { source: 'AAMC_MSAR_REPORT' } });
-  const stale = existing.filter((r) => !keep.has(r.id)).map((r) => r.id);
+  const { stale } = await saveFacts(db, { source: 'AAMC_MSAR_REPORT' }, facts);
   if (stale.length > 0 && out.missingSchools.length === 0) {
     const r = await db.medSchoolFact.deleteMany({ where: { id: { in: stale } } });
     out.removed = r.count;

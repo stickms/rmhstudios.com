@@ -25,6 +25,7 @@ import {
   profileStoredKind,
   type ProfileKindId,
 } from '../engine/school-facts';
+import { saveFacts, type FactInput } from './bulk';
 import { isThirdPartyHost } from './school-pages';
 import type { Logger, MedDb } from './types';
 
@@ -204,7 +205,7 @@ export async function importClassProfiles(
   const out: ClassProfilesImportSummary = { schools: 0, missingSchools: [], facts: 0, removed: 0 };
   const schools = await db.medSchool.findMany({ select: { id: true, slug: true } });
   const idOf = new Map(schools.map((s) => [s.slug, s.id]));
-  const keep = new Set<string>();
+  const facts: FactInput[] = [];
   const seenSchools = new Set<string>();
   for (const r of classProfileRows(file)) {
     const schoolId = idOf.get(r.slug);
@@ -213,7 +214,8 @@ export async function importClassProfiles(
       continue;
     }
     seenSchools.add(r.slug);
-    const data = {
+    facts.push({
+      schoolId,
       program: r.program,
       cycleYear: r.cycleYear,
       kind: r.kind,
@@ -227,27 +229,12 @@ export async function importClassProfiles(
       reportId: null,
       page: null,
       checkedOn: dayDate(r.checkedOn),
-    };
-    const saved = await db.medSchoolFact.upsert({
-      where: {
-        schoolId_program_cycleYear_kind_source: {
-          schoolId,
-          program: r.program,
-          cycleYear: r.cycleYear,
-          kind: r.kind,
-          source: 'SCHOOL_PROFILE',
-        },
-      },
-      create: { schoolId, ...data },
-      update: data,
     });
-    keep.add(saved.id);
-    out.facts += 1;
   }
+  out.facts = facts.length;
   out.schools = seenSchools.size;
   // Only this import's source: every other source's rows are never read or removed.
-  const existing = await db.medSchoolFact.findMany({ where: { source: 'SCHOOL_PROFILE' }, select: { id: true } });
-  const stale = existing.filter((r) => !keep.has(r.id)).map((r) => r.id);
+  const { stale } = await saveFacts(db, { source: 'SCHOOL_PROFILE' }, facts);
   if (stale.length > 0 && out.missingSchools.length === 0) {
     const r = await db.medSchoolFact.deleteMany({ where: { id: { in: stale } } });
     out.removed = r.count;

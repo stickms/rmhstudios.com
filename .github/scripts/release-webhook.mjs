@@ -72,7 +72,16 @@ export function releaseSummary(id, state) {
     });
     text += `\n#### Steps on the host\n\n| Step | Seconds | Ended (s after request) | Ended (UTC) |\n| --- | --: | --: | --- |\n${rows.join('\n')}\n`;
   }
-  return text;
+  return text + memorySummary(state.memory);
+}
+/** The host's and the containers' memory before this deploy (deploy/stages/host-memory.sh), or '' without any. */
+export function memorySummary(memory) {
+  if (!memory || !Number.isFinite(memory.totalMb)) return '';
+  const mb = (value) => (Number.isFinite(value) ? value : '');
+  const rows = (Array.isArray(memory.containers) ? memory.containers : []).map(
+    (c) => `| ${cell(c.name)} | ${mb(c.limitMb)} | ${mb(c.usedMb)} | ${mb(c.anonMb)} | ${mb(c.peakMb)} |`,
+  );
+  return `\n#### Memory before this deploy (MB)\n\nHost: ${memory.totalMb} total, ${mb(memory.availableMb)} available, ${mb(memory.swapUsedMb)} of ${mb(memory.swapTotalMb)} swap used.\n\n| Container | Limit | Used | Not reclaimable | Peak |\n| --- | --: | --: | --: | --: |\n${rows.join('\n')}\n`;
 }
 /**
  * Waits for the release's end phase. It logs only when the phase changes (with the seconds since the wait began), not
@@ -317,6 +326,7 @@ async function main(action) {
       for (const event of (state && state.events) || [])
         console.log(`  ${new Date(event.at).toISOString()}  ${event.phase}`);
       for (const step of (state && state.steps) || []) console.log(`  ${utc(step.at)}  step ${step.name} ${step.seconds}s`);
+      if (state) console.log(memorySummary(state.memory));
     }
     return;
   }
