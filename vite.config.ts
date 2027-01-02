@@ -115,7 +115,8 @@ const RUST_ONLY_CHUNK = 'virtual:rmh-rust-only-sheets';
 /**
  * The brand sites' pages are drawn in Rust (web-rs/), which links the stylesheets and preloads the faces that their React
  * routes import with `?url`. `scripts/web-rs/bridge.ts` reads from this file which built file each source became. Of a
- * site whose React routes are gone, `lib/rust-only/sheets.ts` names the files, and a chunk no page loads imports them.
+ * site whose React routes are gone, `lib/rust-only/sheets.ts` names the files; a chunk imports them, and is left out of
+ * the build again.
  */
 function brandAssetUrls(): Plugin {
   return {
@@ -128,16 +129,23 @@ function brandAssetUrls(): Plugin {
     resolveId: (id) => (id === RUST_ONLY_CHUNK ? `\0${RUST_ONLY_CHUNK}` : null),
     load(id) {
       if (id !== `\0${RUST_ONLY_CHUNK}`) return null;
-      const sites = Object.values(RUST_ONLY_SHEETS);
-      const files = [...new Set(sites.flatMap(({ sheets = [], fonts = [] }) => [...sheets, ...fonts]))];
-      return files.map((file, at) => `export { default as f${at} } from '/${file}?url';`).join('\n');
+      const files = [...RUST_ONLY_FILES];
+      // Used, or the files are dropped as unused exports.
+      return `${files.map((file, at) => `import f${at} from '/${file}?url';`).join('\n')}
+globalThis.rustOnlySheets = [${files.map((_, at) => `f${at}`).join()}];`;
     },
     generateBundle(_options, bundle) {
       if (this.environment.name !== 'client') return;
       const built: Record<string, string> = {};
       for (const file of Object.values(bundle)) {
+        // The router's plugin takes every entry for the site's own, of which there is one.
+        if (file.type === 'chunk' && file.name === 'rust-only-sheets') delete bundle[file.fileName];
         if (file.type !== 'asset' || !/\.(css|woff2)$/.test(file.fileName)) continue;
         for (const source of file.originalFileNames) built[source] = `/${file.fileName}`;
+      }
+      for (const file of Object.values(bundle)) {
+        const gone = file.type === 'chunk' && file.imports.find((name) => name.includes('rust-only-sheets'));
+        if (gone) this.error(`${file.fileName} imports ${gone}, which is left out of the build`);
       }
       this.emitFile({ type: 'asset', fileName: 'brand-assets.json', source: JSON.stringify(built) });
     },
@@ -241,7 +249,18 @@ const ssrOnlyExternals = [
 const REACT_CORE =
   /node_modules[\\/](?:react|react-dom|scheduler|react-is|use-sync-external-store)[\\/]/;
 
+const RUST_ONLY_FILES = new Set(
+  Object.values(RUST_ONLY_SHEETS).flatMap(({ sheets = [], fonts = [] }) => [...sheets, ...fonts]),
+);
+
 const clientChunkGroups = [
+  // brandAssetUrls' entry, by itself: `$initial` is of every entry, and the shell would take its modules in.
+  {
+    name: 'rust-only-sheets',
+    test: (id: string) =>
+      id === `\0${RUST_ONLY_CHUNK}` || RUST_ONLY_FILES.has(id.slice(REPO_ROOT.length).split('?')[0]),
+    priority: 40,
+  },
   { name: 'vendor-react', test: REACT_CORE, priority: 30 },
   { name: 'shell', tags: ['$initial' as const], priority: 20 },
   {
