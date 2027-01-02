@@ -96,18 +96,34 @@ const jar = (client: Client) =>
     .map(([name, value]) => `${name}=${value}`)
     .join('; ');
 
+/**
+ * A body over the limit is refused before all of it is read, and the line is closed. If this side still writes then,
+ * `fetch` gives up with one of these instead of showing the answer that is already there. Nothing was done, so it is
+ * asked again.
+ */
+const CUT = ['EPIPE', 'ECONNRESET', 'UND_ERR_SOCKET'];
+const LONG = 1_000_000;
+const cutOff = (error: unknown) => CUT.includes((error as { cause?: { code?: string } }).cause?.code ?? '');
+
 async function send(base: string, { method, path, cookie, body, headers }: Ask, address = newAddress()) {
-  const res = await fetch(base + path, {
-    method,
-    redirect: 'manual',
-    body,
-    headers: {
-      'x-forwarded-for': address,
-      ...(cookie ? { cookie } : {}),
-      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-      ...headers,
-    },
-  });
+  const ask = () =>
+    fetch(base + path, {
+      method,
+      redirect: 'manual',
+      body,
+      headers: {
+        'x-forwarded-for': address,
+        ...(cookie ? { cookie } : {}),
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...headers,
+      },
+    });
+  let res: Response | undefined;
+  for (let left = 20; !res; left--)
+    res = await ask().catch((error: unknown) => {
+      if (left === 0 || (body?.length ?? 0) < LONG || !cutOff(error)) throw error;
+      return undefined;
+    });
   const bytes = Buffer.from(await res.arrayBuffer());
   const isRust = (res.headers.get('server-timing') ?? '').startsWith('rust');
   const kept = Object.fromEntries(HEADERS.map((name) => [name, res.headers.get(name)]).filter(([, value]) => value));

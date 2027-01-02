@@ -114,8 +114,10 @@ describe('production deploy orchestration', () => {
         expect(existsSync(join(dir, 'queue'))).toBe(false);
         expect(readState(stateDir, 'live')?.sha).toBe(shaB);
         const waiter = join(dir, 'waiter');
-        for (let i = 0; i < 150 && !existsSync(waiter); i++) await new Promise((ok) => setTimeout(ok, 20));
-        expect(readFileSync(waiter, 'utf8').trim()).toBe('after');
+        // The shell makes the file first and writes into it a moment later.
+        const said = () => (existsSync(waiter) ? readFileSync(waiter, 'utf8').trim() : '');
+        for (let i = 0; i < 150 && !said(); i++) await new Promise((ok) => setTimeout(ok, 20));
+        expect(said()).toBe('after');
       }, 25_000);
     },
   );
