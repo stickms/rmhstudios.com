@@ -2,13 +2,13 @@ import type { Bet, BetType } from './logic';
 
 export type TablePhase = 'idle' | 'betting' | 'spinning' | 'results';
 
-export interface PlayerBetClient {
+interface PlayerBetClient {
   type: BetType;
   numbers: number[];
   amount: number;
 }
 
-export interface PlayerSeatClient {
+interface PlayerSeatClient {
   userId: string;
   userName: string;
   avatarUrl: string | null;
@@ -46,25 +46,4 @@ export interface RoundResultPayload {
     payout: number;
     netGain: number;
   }[];
-}
-
-// ── Room Types ────────────────────────────────────────────────────
-
-export interface RoomListEntry {
-  roomId: string;
-  name: string;
-  ownerName: string;
-  playerCount: number;
-  maxPlayers: number;
-  inProgress: boolean;
-}
-
-export interface RoomInfo {
-  roomId: string;
-  name: string;
-  ownerId: string;
-  ownerName: string;
-  maxPlayers: number;
-  privacy: 'public' | 'unlisted';
-  joinCode: string;
 }

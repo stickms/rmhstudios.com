@@ -3,13 +3,20 @@
  * posts of this business. Client-safe: types only.
  */
 import { endpoint } from '@/lib/contract/endpoint';
-import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
+
+export interface PmcPostSummary {
+  slug: string;
+  title: string;
+  date: string;
+  description: string;
+  image?: string;
+}
 
 export interface PmcStatement {
   title: string;
   date: string;
   description: string;
-  /** The body, as `ArticlePage` draws its Markdown. */
+  /** The body, its Markdown drawn. */
   html: string;
   /** The blog's address, unless the release is newsroom-only. */
   canonicalPath: string;

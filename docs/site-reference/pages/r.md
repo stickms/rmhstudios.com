@@ -45,39 +45,12 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmexchange/api` | RMexcHange API | public | `app/routes/rmexchange/api.tsx` |
 | `/rmexchange/leaderboard` | RMexcHange Leaderboard | public | `app/routes/rmexchange/leaderboard.tsx` |
 | `/rmexchange/street` | RMexcHange Street | public | `app/routes/rmexchange/street.tsx` |
-| `/rmh-capital` | — | public | `app/routes/rmh-capital/index.tsx` |
-| `/rmh-capital/businesses` | — | public | `app/routes/rmh-capital/businesses/index.tsx` |
-| `/rmh-capital/businesses/:id` | — | public | `app/routes/rmh-capital/businesses/$id.tsx` |
-| `/rmh-capital/careers` | — | public | `app/routes/rmh-capital/careers.tsx` |
-| `/rmh-capital/careers/apply/:track` | — | public | `app/routes/rmh-capital/careers_/apply/$track.tsx` |
-| `/rmh-capital/contact` | — | public | `app/routes/rmh-capital/contact.tsx` |
-| `/rmh-capital/deals` | — | public | `app/routes/rmh-capital/deals/index.tsx` |
-| `/rmh-capital/deals/:id` | — | public | `app/routes/rmh-capital/deals/$id.tsx` |
-| `/rmh-capital/firm` | — | public | `app/routes/rmh-capital/firm.tsx` |
-| `/rmh-capital/governance` | redirects to `/rmh-capital/team` | public | `app/routes/rmh-capital/governance.tsx` |
-| `/rmh-capital/history` | — | public | `app/routes/rmh-capital/history.tsx` |
-| `/rmh-capital/insights` | — | public | `app/routes/rmh-capital/insights/index.tsx` |
-| `/rmh-capital/insights/:slug` | — | public | `app/routes/rmh-capital/insights/$slug.tsx` |
-| `/rmh-capital/platform` | — | public | `app/routes/rmh-capital/platform.tsx` |
-| `/rmh-capital/strategy` | redirects to `/rmh-capital/platform` | public | `app/routes/rmh-capital/strategy.tsx` |
-| `/rmh-capital/team` | — | public | `app/routes/rmh-capital/team.tsx` |
 | `/rmh-cars` | RMH Cars: the Royal Mews | public | `app/routes/rmh-cars/index.tsx` |
 | `/rmh-cars/:page` | — | public | `app/routes/rmh-cars/$page.tsx` |
 | `/rmh-cars/drive` | Drive with RMH \| RMH Cars | public | `app/routes/rmh-cars/drive.tsx` |
 | `/rmh-cars/models` | The showroom \| RMH Cars | public | `app/routes/rmh-cars/models/index.tsx` |
 | `/rmh-cars/models/:model` | — | public | `app/routes/rmh-cars/models/$model.tsx` |
 | `/rmh-cars/ride` | Request a ride \| RMH Cars | public | `app/routes/rmh-cars/ride.tsx` |
-| `/rmh-datacenter` | — | public | `app/routes/rmh-datacenter/index.tsx` |
-| `/rmh-datacenter/contact` | — | public | `app/routes/rmh-datacenter/contact.tsx` |
-| `/rmh-datacenter/cooling` | — | public | `app/routes/rmh-datacenter/cooling.tsx` |
-| `/rmh-datacenter/facilities` | — | public | `app/routes/rmh-datacenter/facilities/index.tsx` |
-| `/rmh-datacenter/facilities/:campus` | — | public | `app/routes/rmh-datacenter/facilities/$campus.tsx` |
-| `/rmh-datacenter/network` | — | public | `app/routes/rmh-datacenter/network.tsx` |
-| `/rmh-datacenter/platform` | — | public | `app/routes/rmh-datacenter/platform.tsx` |
-| `/rmh-datacenter/power` | — | public | `app/routes/rmh-datacenter/power.tsx` |
-| `/rmh-datacenter/sla` | — | public | `app/routes/rmh-datacenter/sla.tsx` |
-| `/rmh-datacenter/sustainability` | — | public | `app/routes/rmh-datacenter/sustainability.tsx` |
-| `/rmh-datacenter/tour` | — | public | `app/routes/rmh-datacenter/tour.tsx` |
 | `/rmh-fashion` | RMH Fashion: a wardrobe cut to the one who wears it | public | `app/routes/rmh-fashion/index.tsx` |
 | `/rmh-fashion/appointments` | Salons and appointments — RMH Fashion | public | `app/routes/rmh-fashion/appointments.tsx` |
 | `/rmh-fashion/atelier` | Atelier — RMH Fashion | public | `app/routes/rmh-fashion/atelier.tsx` |
@@ -88,17 +61,6 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-fashion/studio` | Studio — RMH Fashion | public | `app/routes/rmh-fashion/studio.tsx` |
 | `/rmh-internal-affairs` | — | public | `app/routes/rmh-internal-affairs.ts` |
 | `/rmh-internal-affairs/:page` | — | public | `app/routes/rmh-internal-affairs.$page.ts` |
-| `/rmh-pmc` | — | public | `app/routes/rmh-pmc/index.tsx` |
-| `/rmh-pmc/capabilities` | — | public | `app/routes/rmh-pmc/capabilities/index.tsx` |
-| `/rmh-pmc/capabilities/:id` | — | public | `app/routes/rmh-pmc/capabilities/$id.tsx` |
-| `/rmh-pmc/careers` | — | public | `app/routes/rmh-pmc/careers.tsx` |
-| `/rmh-pmc/command` | — | public | `app/routes/rmh-pmc/command.tsx` |
-| `/rmh-pmc/contact` | — | public | `app/routes/rmh-pmc/contact.tsx` |
-| `/rmh-pmc/intelligence` | redirects to `/rmh-pmc/capabilities/$id` | public | `app/routes/rmh-pmc/intelligence.tsx` |
-| `/rmh-pmc/newsroom` | redirects to `/rmh-pmc/operations` | public | `app/routes/rmh-pmc/newsroom/index.tsx` |
-| `/rmh-pmc/newsroom/:slug` | — | public | `app/routes/rmh-pmc/newsroom/$slug.tsx` |
-| `/rmh-pmc/operations` | — | public | `app/routes/rmh-pmc/operations.tsx` |
-| `/rmh-pmc/operators` | redirects to `/rmh-pmc/careers` | public | `app/routes/rmh-pmc/operators.tsx` |
 | `/rmh-research` | — | public | `app/routes/rmh-research/index.tsx` |
 | `/rmh-research/archive` | redirects to `/rmh-research/search` | public | `app/routes/rmh-research/archive.tsx` |
 | `/rmh-research/authors` | Researchers \| RMH Research | public | `app/routes/rmh-research/authors/index.tsx` |

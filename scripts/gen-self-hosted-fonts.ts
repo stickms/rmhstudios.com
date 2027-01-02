@@ -145,7 +145,7 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/spectral.css',
-    usedBy: 'app/routes/rmh-capital.tsx',
+    usedBy: 'lib/rust-only/sheets.ts',
     sources: [
       {
         pkg: '@fontsource/spectral',
@@ -166,7 +166,7 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/rmh-pmc.css',
-    usedBy: 'app/routes/rmh-pmc.tsx (Archivo, width axis: the whole microsite; its Latin file is preloaded)',
+    usedBy: 'lib/rust-only/sheets.ts (Archivo, width axis: the whole microsite; its Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],
   },
   {
@@ -202,7 +202,7 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/rmh-capital.css',
-    usedBy: 'app/routes/rmh-capital.tsx (Mona Sans, weight and width axes: the whole microsite in one family at three widths; its Latin file is preloaded)',
+    usedBy: 'lib/rust-only/sheets.ts (Mona Sans, weight and width axes: the whole microsite in one family at three widths; its Latin file is preloaded)',
     // swap, not optional: on a slow first load `optional` gave up on the face for the whole visit and the owner saw
     // the system font. The fallback below keeps the swap from moving the layout.
     sources: [{ pkg: '@fontsource-variable/mona-sans', css: ['wdth.css'], family: 'Mona Sans', display: 'swap' }],
@@ -287,19 +287,19 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/dc-chrome.css',
     usedBy:
-      'app/routes/rmh-datacenter.tsx (IBM Plex Mono 400, 400 italic and 600: the bar, the patch-panel menu and footer, and every page’s figures; the 600 Latin file is preloaded)',
+      'lib/rust-only/sheets.ts (IBM Plex Mono 400, 400 italic and 600: the bar, the patch-panel menu and footer, and every page’s figures; the 600 Latin file is preloaded)',
     sources: [{ pkg: '@fontsource/ibm-plex-mono', css: ['400.css', '600.css', '400-italic.css'], family: 'IBM Plex Mono' }],
   },
   {
     out: 'app/fonts/dc-display.css',
     usedBy:
-      'app/routes/rmh-datacenter.tsx (Anybody, weight and width axes: the one display face of the whole site, each page choosing its own width; the Latin file is preloaded)',
+      'lib/rust-only/sheets.ts (Anybody, weight and width axes: the one display face of the whole site, each page choosing its own width; the Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/anybody', css: ['wdth.css'], family: 'Anybody' }],
   },
   {
     out: 'app/fonts/dc-text.css',
     usedBy:
-      'app/routes/rmh-datacenter.tsx (Atkinson Hyperlegible 400 and 700, upright and italic: the body and UI face of the whole site, Latin; the 400 Latin file is preloaded)',
+      'lib/rust-only/sheets.ts (Atkinson Hyperlegible 400 and 700, upright and italic: the body and UI face of the whole site, Latin; the 400 Latin file is preloaded)',
     sources: [
       {
         pkg: '@fontsource/atkinson-hyperlegible',

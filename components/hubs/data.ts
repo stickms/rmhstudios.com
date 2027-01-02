@@ -3,7 +3,7 @@
  * site stylesheet does not scan those directories). `__tests__/hubs.test.tsx` compares each to its source.
  */
 
-/** Campus longitude and latitude, as `lib/datacenter/network.ts` holds them. */
+/** Campus longitude and latitude, in the order of `lib/datacenter/campus-ids.ts`. */
 export const CAMPUS_COORDS: Record<string, { lon: number; lat: number }> = {
   'ASH-01': { lon: -77.49, lat: 39.04 },
   'DUB-02': { lon: -6.26, lat: 53.35 },

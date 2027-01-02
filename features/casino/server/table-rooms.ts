@@ -261,10 +261,7 @@ export function createTableRooms<Seat extends TableSeat, Room extends TableRoom<
   }
 
   /** A new room's shared fields, from what its owner asked for. */
-  function newRoomFields(
-    owner: { userId: string; userName: string },
-    payload?: unknown,
-  ): TableRoom<Seat> {
+  function newRoomFields(owner: { userId: string; userName: string }, payload?: unknown): TableRoom<Seat> {
     const data = payload as { name?: unknown; maxPlayers?: unknown; privacy?: unknown } | null | undefined;
     return {
       roomId: generateRoomId(),

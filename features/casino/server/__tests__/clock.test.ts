@@ -27,7 +27,10 @@ describe('the casino table clock', () => {
     expect(casinoMs(1, env)).toBe(1);
   });
 
-  it.each(['0', '-1', '2', '1.5', 'abc', '0x1', '1e-3', ' 0.5', 'Infinity', 'NaN'])('takes %j as the real clock', (raw) => {
-    expect(casinoClockScale({ NODE_ENV: 'test', CASINO_TEST_CLOCK_SCALE: raw })).toBe(1);
-  });
+  it.each(['0', '-1', '2', '1.5', 'abc', '0x1', '1e-3', ' 0.5', 'Infinity', 'NaN'])(
+    'takes %j as the real clock',
+    (raw) => {
+      expect(casinoClockScale({ NODE_ENV: 'test', CASINO_TEST_CLOCK_SCALE: raw })).toBe(1);
+    },
+  );
 });

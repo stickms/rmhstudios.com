@@ -307,11 +307,6 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/rmh-research/credits': 'redirect', // → /rmh-research/sources#credits
   '/rmh-research/archive': 'redirect', // → /rmh-research/search (the fictional archive was retired in the 2026-12 bench redesign)
   '/search': 'redirect', // → /explore (the two pages were merged)
-  '/rmh-pmc/intelligence': 'redirect', // → /rmh-pmc/capabilities/intelligence
-  '/rmh-pmc/operators': 'redirect', // → /rmh-pmc/careers (the 2026-12 redesign)
-  '/rmh-pmc/newsroom': 'redirect', // → /rmh-pmc/operations (the page was renamed)
-  '/rmh-capital/strategy': 'redirect', // → /rmh-capital/platform (Strategy became Our platform, 2026-12)
-  '/rmh-capital/governance': 'redirect', // → /rmh-capital/team (Governance became Team, 2026-12)
   '/services/fashion': 'redirect', // → /rmh-fashion (RMH Fashion's own site, the 2026-12 rebuild)
   '/services/rebar-rutabaga': 'redirect', // → /rebar-rutabaga (the 2026-12 banquet site)
   // Admin-gated: signed-in non-admins are redirected to /rmhladder.

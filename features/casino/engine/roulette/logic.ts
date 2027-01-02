@@ -26,48 +26,6 @@ export const RED_NUMBERS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 2
 
 export const BLACK_NUMBERS = new Set([2, 4, 6, 8, 10, 11, 13, 15, 17, 20, 22, 24, 26, 28, 29, 31, 33, 35]);
 
-/** American roulette wheel order (for animation). */
-export const WHEEL_ORDER = [
-  0,
-  28,
-  9,
-  26,
-  30,
-  11,
-  7,
-  20,
-  32,
-  17,
-  5,
-  22,
-  34,
-  15,
-  3,
-  24,
-  36,
-  13,
-  1,
-  DOUBLE_ZERO,
-  27,
-  10,
-  25,
-  29,
-  12,
-  8,
-  19,
-  31,
-  18,
-  6,
-  21,
-  33,
-  16,
-  4,
-  23,
-  35,
-  14,
-  2,
-];
-
 export type BetType =
   // Inside bets
   | 'straight' // single number (35:1)
@@ -94,11 +52,6 @@ export interface Bet {
   type: BetType;
   numbers: number[]; // the actual numbers covered
   amount: number;
-}
-
-/** Display label for a number (handles 00). */
-export function numberLabel(n: number): string {
-  return n === DOUBLE_ZERO ? '00' : String(n);
 }
 
 /** Get the payout multiplier for a bet type. */
@@ -178,13 +131,6 @@ export function betWins(bet: Bet, result: number): boolean {
 export function calculatePayout(bet: Bet, result: number): number {
   if (!betWins(bet, result)) return 0;
   return bet.amount + bet.amount * getPayoutMultiplier(bet.type);
-}
-
-/** Get the color of a number. */
-export function getNumberColor(n: number): 'red' | 'black' | 'green' {
-  if (n === 0 || n === DOUBLE_ZERO) return 'green';
-  if (RED_NUMBERS.has(n)) return 'red';
-  return 'black';
 }
 
 /**

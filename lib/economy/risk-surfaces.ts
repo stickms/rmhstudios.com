@@ -50,7 +50,6 @@ export type RiskSurfaceLinker =
   | { file: string; how: 'exempt'; reason: string };
 
 const NOT_A_LINK = 'a path in data or a comment; no member sees a link from it';
-const SIGNED_OUT = 'the signed-out sign-in path; a signed-out viewer is never excluded';
 
 /**
  * Every file that mentions a risk surface outside a comment. `lib/economy/__tests__/risk-surface-linkers.test.ts`
@@ -73,12 +72,16 @@ export const RISK_SURFACE_LINKERS: readonly RiskSurfaceLinker[] = [
   { file: 'components/wallet/WalletPage.tsx', how: 'hook' },
   { file: 'components/elections/site/OverviewPage.tsx', how: 'hook' },
   { file: 'components/elections/MarketsPanel.tsx', how: 'hook' },
-  { file: 'components/rmhcoins/TableInvite.tsx', how: 'hook' },
   // The surfaces themselves, and the hub that holds a tab.
-  { file: 'app/routes/_site/predictions.tsx', how: 'server' },
   { file: 'app/routes/_site/wager.$id.tsx', how: 'server' },
   { file: 'app/routes/_site/compete.tsx', how: 'server' },
   // Data and mentions with no link a member sees.
+  {
+    file: 'app/routes/_site/predictions.tsx',
+    how: 'exempt',
+    reason: 'an empty route; only Rust draws the page, and decides it (web-rs/crates/ui/src/pages/predictions.rs)',
+  },
+  { file: 'lib/rust-only/roots.ts', how: 'exempt', reason: NOT_A_LINK },
   {
     file: 'lib/sidebar-nav.ts',
     how: 'exempt',
@@ -104,8 +107,6 @@ export const RISK_SURFACE_LINKERS: readonly RiskSurfaceLinker[] = [
     how: 'exempt',
     reason: 'a notification link to a match; the page it opens answers a self-excluded member with the notice',
   },
-  { file: 'components/rmhcoins/RMHCoinsPage.tsx', how: 'exempt', reason: SIGNED_OUT },
-  { file: 'components/rmhcoins/SignedOutLobby.tsx', how: 'exempt', reason: SIGNED_OUT },
   {
     file: 'lib/route/legacy-redirects.ts',
     how: 'exempt',

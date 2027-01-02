@@ -426,7 +426,7 @@ html {
   --rmhfash-swatch-ochre: #c2913c;
   --rmhfash-swatch-accent: var(--site-accent);
 
-  /* ── Casino table group (`components/rmhcoins/`) ──────────────────────────
+  /* ── Casino table group (`/predictions?tab=games`) ─────────────────────────
      A scoped variable group, in the same spirit as `--temple-*` / `--slice-*` /
      `--neon-*`, for the ONE part of the site whose colours are not the theme's
      to choose: the objects on a card table. A playing card is a white rectangle

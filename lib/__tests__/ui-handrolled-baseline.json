@@ -360,10 +360,6 @@
   "components/rmhcode/TokenGenerator.tsx": {
     "input": 1
   },
-  "components/rmhcoins/PlinkoGame.tsx": {
-    "button": 1,
-    "input": 1
-  },
   "components/settings/ThemePicker.tsx": {
     "input": 1
   },
@@ -540,55 +536,6 @@
   },
   "features/balatro/ui/mp/MpToolbar.tsx": {
     "button": 1
-  },
-  "features/casino/ui/BaccaratControls.tsx": {
-    "button": 2
-  },
-  "features/casino/ui/BaccaratGame.tsx": {
-    "button": 1
-  },
-  "features/casino/ui/BaccaratLobby.tsx": {
-    "button": 1,
-    "input": 2
-  },
-  "features/casino/ui/BlackjackControls.tsx": {
-    "input": 1
-  },
-  "features/casino/ui/BlackjackGame.tsx": {
-    "button": 1
-  },
-  "features/casino/ui/BlackjackLobby.tsx": {
-    "button": 1,
-    "input": 2
-  },
-  "features/casino/ui/BlackjackSessionStats.tsx": {
-    "button": 1
-  },
-  "features/casino/ui/HoldemControls.tsx": {
-    "input": 1
-  },
-  "features/casino/ui/HoldemGame.tsx": {
-    "button": 1
-  },
-  "features/casino/ui/HoldemLobby.tsx": {
-    "button": 1,
-    "input": 3
-  },
-  "features/casino/ui/HoldemSessionStats.tsx": {
-    "button": 1
-  },
-  "features/casino/ui/RouletteControls.tsx": {
-    "button": 1
-  },
-  "features/casino/ui/RouletteGame.tsx": {
-    "button": 1
-  },
-  "features/casino/ui/RouletteLobby.tsx": {
-    "button": 1,
-    "input": 2
-  },
-  "features/casino/ui/RouletteTable.tsx": {
-    "button": 8
   },
   "features/rmhcharacters/ui/Recommendations.tsx": {
     "button": 1

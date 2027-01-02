@@ -19,7 +19,7 @@ export interface PlayerBets {
   bankerDragon: number;
 }
 
-export interface PlayerSeatClient {
+interface PlayerSeatClient {
   userId: string;
   userName: string;
   avatarUrl: string | null;
@@ -67,25 +67,4 @@ export interface RoundResultPayload {
     playerDragonBonus: number;
     bankerDragonBonus: number;
   };
-}
-
-// ── Room Types ────────────────────────────────────────────────────
-
-export interface RoomListEntry {
-  roomId: string;
-  name: string;
-  ownerName: string;
-  playerCount: number;
-  maxPlayers: number;
-  inProgress: boolean;
-}
-
-export interface RoomInfo {
-  roomId: string;
-  name: string;
-  ownerId: string;
-  ownerName: string;
-  maxPlayers: number;
-  privacy: 'public' | 'unlisted';
-  joinCode: string;
 }
