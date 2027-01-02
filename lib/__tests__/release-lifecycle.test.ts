@@ -12,6 +12,7 @@ import {
   recordBakeEnd,
 } from '../../deploy/release-state.mjs';
 import { staticAssetVersions, parseAssetVersions } from '../../scripts/static-asset-versions.mjs';
+import { releaseSummary } from '../../.github/scripts/release-webhook.mjs';
 import { classifyFiles } from '../../.github/scripts/classify-change.mjs';
 import { createRequire } from 'node:module';
 
@@ -259,6 +260,23 @@ describe('durable release fencing', () => {
     expect(() => recordSteps(dir, 'release-missing', first, ['x 1 1'])).toThrow('Unknown release');
     recordRelease(dir, 'release-a', first, 'fail');
     expect(() => recordSteps(dir, 'release-a', first, ['prune 1 1'])).toThrow('Release already ended');
+  });
+  it('reads the memory lines of the step file, and keeps the last ones', () => {
+    const dir = temporary();
+    recordRelease(dir, 'release-a', first, 'queued');
+    recordSteps(dir, 'release-a', first, ['memory web 2304 900 800 -', 'pull-images 3 3000'], 9000);
+    expect(readState(dir, 'release-a')?.memory, 'no host line').toBeUndefined();
+    recordSteps(dir, 'release-a', first, ['memory host 7900 2100 4096 12', 'memory web 2304 900 800 -', 'memory x|y 1 2 3 4'], 9000);
+    const state = readState(dir, 'release-a');
+    expect(state?.memory).toEqual({
+      totalMb: 7900,
+      availableMb: 2100,
+      swapTotalMb: 4096,
+      swapUsedMb: 12,
+      containers: [{ name: 'web', limitMb: 2304, usedMb: 900, anonMb: 800, peakMb: null }],
+    });
+    expect(state?.steps.map((s: { name: string }) => s.name)).toEqual(['pull-images']);
+    expect(releaseSummary('release-a', state)).toContain('| web | 2304 | 900 | 800 |  |');
   });
   it('still refuses a changed SHA before reporting an ended release', () => {
     const dir = temporary();

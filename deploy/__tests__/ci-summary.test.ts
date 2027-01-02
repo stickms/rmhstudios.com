@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ciSummary } from '../ci-summary.mjs';
 
 const script = resolve(import.meta.dirname, '../ci-summary.mjs');
-const deploySh = resolve(import.meta.dirname, '../../deploy.sh');
+const progressSh = resolve(import.meta.dirname, '../stages/progress.sh');
 
 const ciRows = [
   '✅ Typecheck · 1m 02s',
@@ -44,7 +44,7 @@ describe('ci-summary', () => {
     expect(bad.stdout).toBe('');
   });
 
-  it('keeps the CI line above the deploy Pipeline field in deploy.sh', () => {
+  it('keeps the CI line above the deploy Pipeline field', () => {
     const run = (ciField: string) =>
       spawnSync(
         'bash',
@@ -53,7 +53,7 @@ describe('ci-summary', () => {
           `eval "$(sed -n '/^STAGE_KEYS=/,/^DEPLOY_ANNOUNCED=0/p;/^fmt_dur()/,/^}/p;/^stage_fields_json()/,/^}/p' "$1")"
            DEPLOY_CI_FIELD="$2"; stage_fields_json running`,
           'bash',
-          deploySh,
+          progressSh,
           ciField,
         ],
         { encoding: 'utf8' },

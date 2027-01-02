@@ -3,10 +3,11 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { deployCode } from './deploy-code';
 
 const read = (file: string) => readFileSync(resolve(import.meta.dirname, '../..', file), 'utf8');
 const workflow = read('.github/workflows/deploy.yml');
-const deploySh = read('deploy.sh');
+const deploySh = deployCode();
 
 /** The text of one top-level job of deploy.yml. */
 function job(name: string): string {

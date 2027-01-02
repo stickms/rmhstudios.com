@@ -303,7 +303,7 @@ policy lacks the permission.
    prefetch, and its set is dropped once the merge's release has run.
 2. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord; the `deploy/production` commit status is set
    by the `release-completion` job in `deploy.yml`):
-   - `git fetch` + `reset --hard <sha>` (self-restarts if deploy.sh itself changed)
+   - `git fetch` + `reset --hard <sha>` (self-restarts if `deploy.sh` or `deploy/stages/` changed)
    - **pull** the GHCR images for `<sha>` and retag them to the local names compose expects (also tagged with the git
      SHA for rollback); an image already on disk by its approved digest (prefetched) is not pulled again, and the
      routine disk cleanup runs before the pull only when free space is short. Meanwhile the live web container sizes the

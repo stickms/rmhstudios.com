@@ -129,6 +129,23 @@ export function recordBakeEnd(dir, id, sha, outcome, now = Date.now()) {
   return state;
 }
 /**
+ * The `memory` lines of the step file (deploy/stages/host-memory.sh), in MB: `memory host <total> <available> <swap
+ * total> <swap used>` and `memory <container> <limit> <used> <anon> <peak>`, with `-` for a number the host could not
+ * read (null here). Null when there is no host line.
+ */
+function parseMemory(lines) {
+  let host = null;
+  const containers = [];
+  for (const line of lines) {
+    const match = /^memory ([a-zA-Z0-9][\w.-]{0,63})((?: (?:\d{1,9}|-)){4})$/.exec(String(line).trim());
+    if (!match) continue;
+    const [a, b, c, d] = match[2].trim().split(' ').map((value) => (value === '-' ? null : Number(value)));
+    if (match[1] === 'host') host = { totalMb: a, availableMb: b, swapTotalMb: c, swapUsedMb: d };
+    else containers.push({ name: match[1], limitMb: a, usedMb: b, anonMb: c, peakMb: d });
+  }
+  return host && { ...host, containers };
+}
+/**
  * Several timed steps in one write: deploy.sh collects its step timings in a file (`<name> <seconds> <at ms>` per line)
  * and journals them with one node start just before `validated` (or the failure it reports), instead of one
  * read-modify-write with two fsyncs per step on the path to `validated`. A malformed line is skipped, never the batch;
@@ -137,6 +154,7 @@ export function recordBakeEnd(dir, id, sha, outcome, now = Date.now()) {
 export function recordSteps(dir, id, sha, lines, now = Date.now()) {
   if (!releaseIdPattern.test(id) || !id.startsWith('release-') || !shaPattern.test(sha)) throw new Error('Invalid release identity');
   const steps = [];
+  const memory = parseMemory(lines);
   for (const line of lines) {
     const [name, seconds, at] = String(line).trim().split(/\s+/);
     if (!/^[a-z][a-z0-9-]{0,47}$/.test(name ?? '') || !/^\d{1,6}$/.test(seconds ?? '')) continue;
@@ -149,7 +167,8 @@ export function recordSteps(dir, id, sha, lines, now = Date.now()) {
   if (!state) throw new Error('Unknown release');
   if (state.sha !== sha) throw new Error('Release SHA cannot change');
   if (TERMINAL_PHASES.has(state.phase)) throw new Error(`Release already ended (${state.phase}); refusing ${steps.length} steps`);
-  if (steps.length === 0) return state;
+  if (memory) state.memory = memory;
+  else if (steps.length === 0) return state;
   // Background jobs (the niced best-effort tail among them) append to the batch file as they end, and one can be
   // descheduled between reading the clock and writing its line: keep the journal in the order the steps ended.
   state.steps = [...(state.steps ?? []), ...steps].sort((a, b) => a.at - b.at);

@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { deployCode } from './deploy-code';
 
 const read = (file: string) => readFileSync(resolve(import.meta.dirname, '../..', file), 'utf8');
 const workflow = read('.github/workflows/deploy.yml');
-const deploySh = read('deploy.sh');
+const deploySh = deployCode();
 
 /** The text of one top-level job of deploy.yml (from `  name:` to the next job). */
 function job(name: string): string {
