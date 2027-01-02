@@ -96,6 +96,7 @@ import { registerBlogPublicationJobs } from '@/lib/blog/publication-jobs.server'
 import { RECAP_QUEUE, registerRecapCron } from '@/lib/lights-out/recap.server';
 import { registerDoctrineJobs } from '@features/doctrine/engine/jobs.server';
 import { CLEANUP_QUEUE, registerCleanupCron } from '@/lib/cleanup-job.server';
+import { GAME_REPORTS_PRUNE_QUEUE, registerGameReportsPrune } from '@/lib/game-reports/jobs.server';
 import {
   MEDIA_CLIP_SWEEP_QUEUE,
   MEDIA_SWEEP_QUEUE,
@@ -238,6 +239,8 @@ const REGISTRATIONS: ReadonlyArray<Registration<PgBoss>> = [
   // D4: data-lifecycle cleanup (sessions, verifications, notifications, comment views), daily at 04:00 UTC.
   // Moved from a node-cron + worker-lease in the ladder worker; the `exclusive` policy is the lock now.
   { queue: CLEANUP_QUEUE, register: registerCleanupCron },
+  // Industrial Messiah's anonymous reports: delete what is past its time, daily at 04:20 UTC.
+  { queue: GAME_REPORTS_PRUNE_QUEUE, register: registerGameReportsPrune },
   // Third-pass audit DT1: the monthly table and product census for /admin/census. Ticks nightly at
   // 03:40 UTC and writes a month's row only when that month has none.
   { queue: CENSUS_QUEUE, register: registerCensusCron },

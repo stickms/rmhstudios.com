@@ -3128,6 +3128,15 @@ pub static PAGES: &[Page] = &[
         ..admin::ADMIN
     },
     Page {
+        path: "/admin/industrial-messiah",
+        route: "/_site/admin/industrial-messiah",
+        title: "Industrial Messiah | Admin | RMH Studios",
+        sheet: Some(admin::ops::SHEET),
+        member_asks: Some(admin::game_reports::member_asks),
+        draw: admin::game_reports::draw,
+        ..admin::ADMIN
+    },
+    Page {
         path: "/admin/medschools",
         route: "/_site/admin/medschools",
         title: "Med Schools | RMH Studios",

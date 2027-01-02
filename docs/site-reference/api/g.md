@@ -16,6 +16,13 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/gabriels-horn/leaderboard` | `GET` | `features/gabriels-horn/api/gabriels-horn.leaderboard.server.ts` |
 | `/api/gabriels-horn/table-read` | `GET` | `features/gabriels-horn/api/gabriels-horn.table-read.server.ts` |
 
+## `/api/game`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/game/play` | `POST` | `lib/game-reports/api/game.play.server.ts` |
+| `/api/game/reports` | `POST` | `lib/game-reports/api/game.reports.server.ts` |
+
 ## `/api/game-night`
 
 | Route | Methods | Source |
