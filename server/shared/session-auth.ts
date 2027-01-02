@@ -30,7 +30,7 @@ import { guardPool } from '../../lib/perf/process-guards';
 
 /** Strictest TTL any hub used: a revoked session is honoured for at most this. */
 export const AUTH_CACHE_TTL_MS = 60_000;
-export const AUTH_CACHE_MAX_ENTRIES = 10_000;
+const AUTH_CACHE_MAX_ENTRIES = 10_000;
 const AUTH_CACHE_GC_MS = 30_000;
 
 // ─── Bounded TTL cache ──────────────────────────────────────────
@@ -95,7 +95,7 @@ export function extractSessionToken(handshake: SessionHandshake | undefined): st
 
 // ─── Session resolution ─────────────────────────────────────────
 
-export interface ResolvedSession {
+interface ResolvedSession {
   userId: string;
   name: string;
   image: string | null;
@@ -104,7 +104,7 @@ export interface ResolvedSession {
   expiresAt: number;
 }
 
-export type SessionLookup =
+type SessionLookup =
   | { status: 'ok'; session: ResolvedSession }
   | { status: 'no_token' }
   | { status: 'not_found' }
@@ -310,7 +310,7 @@ export function watchSocketCredential<S extends string>(
  * a soft-auth hub (which lets a socket in with no identity) must clear these first: otherwise a recovered
  * socket whose session was revoked keeps the identity it had.
  */
-export const SOCKET_IDENTITY_KEYS = [
+const SOCKET_IDENTITY_KEYS = [
   'userId',
   'userName',
   'avatarUrl',

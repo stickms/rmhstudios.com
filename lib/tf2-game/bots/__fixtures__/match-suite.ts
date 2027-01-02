@@ -7,9 +7,9 @@ import { expect } from 'vitest';
 import { CLASS_NAMES, TF_CLASS_COUNT } from '../../core/constants';
 import { runBotMatch, type MatchResult } from './maps';
 
-export const MATCH_MINUTES = 5;
+const MATCH_MINUTES = 5;
 /** A bot "moves" when it covers more than this per minute. */
-export const MOVE_PER_MINUTE = 500;
+const MOVE_PER_MINUTE = 500;
 
 export function describeResult(r: MatchResult): string {
   const kills = CLASS_NAMES.map((c, i) => (i ? `${c} ${r.kills[i]}` : ''))

@@ -20,13 +20,13 @@ export const readerSlug = z.string().min(1).max(200);
 const epochMs = z.number().int().min(0).max(4_102_444_800_000);
 const page = z.number().int().min(1).max(MAX_PAGE);
 
-export const placeInput = z.object({
+const placeInput = z.object({
   page,
   location: z.string().max(MAX_LOCATION).nullable(),
   updatedAt: epochMs,
 });
 
-export const markInput = z
+const markInput = z
   .object({
     id: z.string().regex(CLIENT_ID_RE),
     kind: z.enum(MARK_KINDS),

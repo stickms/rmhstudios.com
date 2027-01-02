@@ -42,7 +42,7 @@ export const MOD_POOLS = ['none', 'standard', 'challenge'] as const;
 export type ModPool = (typeof MOD_POOLS)[number];
 
 /** The default a row falls back to when nothing better is known. */
-export const DEFAULT_MOD_POOL: ModPool = 'none';
+const DEFAULT_MOD_POOL: ModPool = 'none';
 
 /**
  * Modifiers that change what the player can see, or how tight the judgement

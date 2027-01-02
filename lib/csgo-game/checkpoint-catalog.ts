@@ -36,7 +36,7 @@ const modules = import.meta.glob(
 let catalog: ModuleCatalog | null = null;
 
 /** A catalog of the shared and CS modules plus `extra` classes (tests name their own bot brains). */
-export function buildCsCheckpointCatalog(extra: Record<string, unknown> = {}): ModuleCatalog {
+function buildCsCheckpointCatalog(extra: Record<string, unknown> = {}): ModuleCatalog {
   registerCsGame();
   const extraClasses: Record<string, unknown> = { ...extra };
   for (const [name, ctor] of registeredEntityClasses()) extraClasses[`entity:${name}`] = ctor;

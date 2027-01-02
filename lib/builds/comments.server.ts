@@ -16,7 +16,7 @@ import type { BuildComment } from '@/lib/user-builds-types';
  * checks, the author's edit and delete, the creator's hide and lock, and the erasure and export pieces.
  */
 
-export type Failure = {
+type Failure = {
   ok: false;
   status: number;
   error: string;
@@ -77,7 +77,7 @@ export async function commentRefusal(build: BuildFacts, userId: string): Promise
   return null;
 }
 
-export async function composerState(build: BuildFacts, viewerId: string | null): Promise<ComposerState> {
+async function composerState(build: BuildFacts, viewerId: string | null): Promise<ComposerState> {
   if (!viewerId) return 'signed-out';
   return (await commentRefusal(build, viewerId)) ?? 'open';
 }

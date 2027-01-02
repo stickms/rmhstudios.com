@@ -67,7 +67,7 @@ export const SWEEP_STALLED_AFTER_MS = 10 * 60 * 1000;
 export const SWEEP_MAX_RECLAIMS = 5;
 /** The advisory-lock key every confirm takes before counting the admin's confirms in the last hour. */
 export const SWEEP_CONFIRM_CAP_LOCK = 'sweeps:confirm-cap';
-export const SWEEP_REPEATED_RESTARTS_ERROR = 'Stopped after the worker restarted repeatedly.';
+const SWEEP_REPEATED_RESTARTS_ERROR = 'Stopped after the worker restarted repeatedly.';
 
 /** A refusal the route turns into its HTTP status and `reason`. */
 export class SweepRefused extends Error {
@@ -179,7 +179,7 @@ interface WindowSpec {
 }
 
 /** The one predicate the preview count, the sample, the confirm count and the run all share. */
-export function windowWhere(w: WindowSpec): { userId: string; createdAt: { gte: Date; lte: Date }; deletedAt: null } {
+function windowWhere(w: WindowSpec): { userId: string; createdAt: { gte: Date; lte: Date }; deletedAt: null } {
   return { userId: w.subjectId, createdAt: { gte: w.from, lte: w.to }, deletedAt: null };
 }
 

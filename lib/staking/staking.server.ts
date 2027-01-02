@@ -42,7 +42,7 @@ function toRow(stake: { principal: bigint; accrued: bigint; autoReinvest: boolea
 }
 
 /** Pending (un-rolled) interest for a principal over an elapsed window. */
-export function pendingInterest(principal: number, sinceMs: number, now = Date.now()): number {
+function pendingInterest(principal: number, sinceMs: number, now = Date.now()): number {
   if (principal <= 0) return 0;
   const elapsed = Math.max(0, now - sinceMs);
   return Math.floor((principal * STAKING_APR * elapsed) / MS_PER_YEAR);

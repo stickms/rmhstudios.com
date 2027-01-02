@@ -12,7 +12,7 @@
 export const BRIDGE_TAG = '__rmhvibe';
 export const KEY_RE = /^[A-Za-z0-9:_.-]{1,64}$/;
 export const MAX_VALUE_CHARS = 4096;
-export const MAX_ROOM_CHARS = 2048;
+const MAX_ROOM_CHARS = 2048;
 const MAX_PREFIX_CHARS = 64;
 const MAX_ERROR_CHARS = 500;
 const MAX_EVENT_DATA_CHARS = 4096;
@@ -24,7 +24,7 @@ export type VibeSelection = {
   html: string;
   path: string;
 };
-export const SELECTION_MAX = {
+const SELECTION_MAX = {
   tag: 32,
   text: 120,
   html: 600,
@@ -32,10 +32,10 @@ export const SELECTION_MAX = {
 } as const;
 
 export type BridgeOp = 'store.get' | 'store.set' | 'store.incr' | 'store.list' | 'room.send' | 'room.members';
-export type StoreScope = 'page' | 'user';
-export type ListOrder = 'key' | 'value-desc';
+type StoreScope = 'page' | 'user';
+type ListOrder = 'key' | 'value-desc';
 
-export type FrameEventName = 'ready' | 'error' | 'picked' | 'pick:cancel';
+type FrameEventName = 'ready' | 'error' | 'picked' | 'pick:cancel';
 export type HostEventName =
   'hello' | 'tweaks' | 'room:message' | 'room:members' | 'pick:start' | 'pick:stop' | 'visibility';
 export type HostKind = 'viewer' | 'feed' | 'discord';
@@ -294,7 +294,7 @@ export function isBridgeRequest(m: BridgeRequest | BridgeFrameEvent): m is Bridg
 }
 
 /** The only error text a frame ever sees; handlers throw `new BridgeError(code)`. */
-export const BRIDGE_ERROR_CODES = [
+const BRIDGE_ERROR_CODES = [
   'unavailable',
   'rate',
   'invalid',

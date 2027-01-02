@@ -58,7 +58,7 @@ export type HistoryLabel =
   | 'import-midi'
   | 'record-take';
 
-export interface HistoryStep {
+interface HistoryStep {
   label: HistoryLabel;
   /** The document to restore when this step is undone (or redone). */
   doc: DocSlice;
@@ -163,10 +163,6 @@ export function commit(h: History, label: HistoryLabel, before: DocSlice, now: n
     pending: null,
   };
 }
-
-/** True when the pending gesture has been quiet for the coalescing window. */
-export const pendingExpired = (h: History, now: number): boolean =>
-  h.pending !== null && now - h.pending.lastAt >= COALESCE_MS;
 
 export const canUndo = (h: History): boolean => h.pending !== null || h.past.length > 0;
 export const canRedo = (h: History): boolean => h.future.length > 0;

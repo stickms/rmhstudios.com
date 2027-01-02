@@ -27,7 +27,7 @@ export function sourceCacheKey(source: IndexId | 'openalex-titles', sq: object):
   return `rr:src:v1:${source}:${hash}`;
 }
 
-export type FillState = 'ok' | 'pending' | 'error';
+type FillState = 'ok' | 'pending' | 'error';
 
 export interface Fill<T> {
   /** Resolves with the value, or null when the fill failed or another process's fill never landed. Never rejects. */
@@ -132,12 +132,6 @@ export function fillSource<T>(
   };
   running.start(key, fill as Fill<unknown>);
   return fill;
-}
-
-/** The cached value of a slice without starting a fill: for passes that only read what has landed. */
-export async function peekSource<T>(key: string): Promise<T | undefined> {
-  const cached = await readCache<T>(key);
-  return cached.hit ? cached.v : undefined;
 }
 
 /** Tests only: forget the fills running in this process. */

@@ -21,36 +21,36 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 // Built-in defaults (types.go).
-export const POST_TICK_MS = 5 * MINUTE;
-export const BOT_IMAGE_PROBABILITY = 0.05;
+const POST_TICK_MS = 5 * MINUTE;
+const BOT_IMAGE_PROBABILITY = 0.05;
 /** DeepSeek generations a post tick runs at once. */
-export const GEN_CONCURRENCY = 4;
-export const REPLY_LOOKBACK_MS = 12 * HOUR;
-export const MAX_REPLIES_PER_TICK = 4;
-export const MAX_REPLY_DEPTH = 6;
-export const REACTIVE_HUMAN_PROB = 0.9;
-export const BOT_TO_BOT_PROB = 0.3;
-export const PROACTIVE_PROB = 0.4;
-export const PROACTIVE_LOOKBACK_MS = 6 * HOUR;
-export const DM_TICK_MS = 1 * MINUTE;
-export const DM_LOOKBACK_MS = 1 * DAY;
-export const MAX_DM_REPLIES_PER_TICK = 4;
-export const REACTIVE_DM_PROB = 1.0;
-export const DM_INITIATE_PROB = 0.15;
-export const MAX_DM_OPENERS_PER_TICK = 1;
-export const DM_FOLLOWUP_SILENCE_MS = 3 * DAY;
-export const DM_ACTIVE_HUMAN_LOOKBACK_MS = 7 * DAY;
+const GEN_CONCURRENCY = 4;
+const REPLY_LOOKBACK_MS = 12 * HOUR;
+const MAX_REPLIES_PER_TICK = 4;
+const MAX_REPLY_DEPTH = 6;
+const REACTIVE_HUMAN_PROB = 0.9;
+const BOT_TO_BOT_PROB = 0.3;
+const PROACTIVE_PROB = 0.4;
+const PROACTIVE_LOOKBACK_MS = 6 * HOUR;
+const DM_TICK_MS = 1 * MINUTE;
+const DM_LOOKBACK_MS = 1 * DAY;
+const MAX_DM_REPLIES_PER_TICK = 4;
+const REACTIVE_DM_PROB = 1.0;
+const DM_INITIATE_PROB = 0.15;
+const MAX_DM_OPENERS_PER_TICK = 1;
+const DM_FOLLOWUP_SILENCE_MS = 3 * DAY;
+const DM_ACTIVE_HUMAN_LOOKBACK_MS = 7 * DAY;
 /** The model the bots use: the site-wide flash model (`DEEPSEEK_FLASH_MODEL`, lib/ai/deepseek-models.ts). */
-export const DEFAULT_BOT_MODEL = DEEPSEEK_FLASH.model;
-export const AVATAR_CHANGE_DAYS = 60;
-export const BANNER_CHANGE_DAYS = 90;
-export const BIO_CHANGE_DAYS = 45;
-export const NAME_CHANGE_DAYS = 180;
-export const REFRESH_MAX_IMAGES_PER_TICK = 3;
-export const FIRST_UPDATES_PER_TICK = 4;
-export const FIRST_UPDATE_IMAGES_PER_TICK = 6;
+const DEFAULT_BOT_MODEL = DEEPSEEK_FLASH.model;
+const AVATAR_CHANGE_DAYS = 60;
+const BANNER_CHANGE_DAYS = 90;
+const BIO_CHANGE_DAYS = 45;
+const NAME_CHANGE_DAYS = 180;
+const REFRESH_MAX_IMAGES_PER_TICK = 3;
+const FIRST_UPDATES_PER_TICK = 4;
+const FIRST_UPDATE_IMAGES_PER_TICK = 6;
 /** Bots given a styled display name per run by the one-time restyle pass (text only, no pictures). */
-export const RESTYLES_PER_TICK = 8;
+const RESTYLES_PER_TICK = 8;
 /** The refresh run's cron: hourly, off the top of the hour. */
 export const BOT_REFRESH_CRON = '23 * * * *';
 
@@ -109,11 +109,11 @@ export interface BotConfig {
   restylesPerTick: number;
 }
 
-export function clampInt(v: number, lo: number, hi: number): number {
+function clampInt(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
-export function clampProb(p: number): number {
+function clampProb(p: number): number {
   if (Number.isNaN(p) || p < 0) return 0;
   return p > 1 ? 1 : p;
 }

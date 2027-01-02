@@ -26,7 +26,7 @@ export const SHARE_LIVE_CAP = 50;
 /** Expired links are deleted by the maintenance job this long after they expire. */
 export const SHARE_SWEEP_AFTER_MS = 30 * DAY_MS;
 
-export const SHARE_TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
+const SHARE_TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
 
 export function isShareToken(v: unknown): v is string {
   return typeof v === 'string' && SHARE_TOKEN_RE.test(v);
@@ -36,8 +36,6 @@ export function isShareToken(v: unknown): v is string {
 export function sharePath(token: string): string {
   return `/rmhmusic/r/${token}`;
 }
-
-export type ShareKind = 'daily' | 'song';
 
 export interface DailyPayload {
   v: 1;

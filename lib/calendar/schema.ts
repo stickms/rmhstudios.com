@@ -37,10 +37,7 @@ export const lockPollSchema = z.object({
 
 // ── Office hours (K2) ───────────────────────────────────────────────────────
 
-// Lives in `./office-hours` so the manage page can read it without zod.
-export { OFFICE_HOURS_SLOT_LENGTHS };
-
-export const officeHoursWindowSchema = z
+const officeHoursWindowSchema = z
   .object({
     weekday: z.number().int().min(0).max(6),
     startMinute: z.number().int().min(0).max(1439),
@@ -84,12 +81,6 @@ export const eventRecurrenceSchema = z.object({
   tz,
   until: z.coerce.date().nullable().optional(),
   rotatingHostIds: z.array(z.string().min(1).max(64)).max(12).optional().default([]),
-});
-
-export const occurrenceRsvpSchema = z.object({
-  status: z.enum(['going', 'maybe']).nullable(),
-  everyTime: z.boolean().optional().default(false),
-  occurrenceAt: z.coerce.date().optional(),
 });
 
 // ── Study buddy (F5) ────────────────────────────────────────────────────────

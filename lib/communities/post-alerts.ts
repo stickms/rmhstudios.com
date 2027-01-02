@@ -9,8 +9,6 @@
 export const POST_ALERT_LEVELS = ['off', 'all'] as const;
 export type PostAlertLevel = (typeof POST_ALERT_LEVELS)[number];
 
-export const DEFAULT_POST_ALERT_LEVEL: PostAlertLevel = 'off';
-
 export function isPostAlertLevel(value: unknown): value is PostAlertLevel {
   return typeof value === 'string' && (POST_ALERT_LEVELS as readonly string[]).includes(value);
 }

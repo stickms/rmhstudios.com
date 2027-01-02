@@ -10,7 +10,7 @@
  */
 import type { SocialPlatform } from './links';
 
-export type MediaKind = 'photo' | 'video' | 'gif';
+type MediaKind = 'photo' | 'video' | 'gif';
 
 /** One size of an item. `U` is where it is: the platform's address on the server, this site's to the page. */
 export interface MediaSource {
@@ -148,7 +148,7 @@ function withParam(url: string, name: string, value: string): string {
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-export function decodeEntities(text: string): string {
+function decodeEntities(text: string): string {
   return text.replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|(\w{2,6}));/gi, (whole, dec?: string, hex?: string, name?: string) => {
     if (name) return ENTITIES[name.toLowerCase()] ?? whole;
     const code = dec ? Number(dec) : Number.parseInt(hex ?? '', 16);

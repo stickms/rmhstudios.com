@@ -107,7 +107,7 @@ export interface AddResult {
 }
 
 /** A reload rejoin's marker (`manifest {rejoin}`; recorder.lua). */
-export function isRejoinMarker(e: ReplayEvent): boolean {
+function isRejoinMarker(e: ReplayEvent): boolean {
   return e.op === 'manifest' && e.d.rejoin === true;
 }
 

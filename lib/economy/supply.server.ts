@@ -17,7 +17,7 @@
 
 import { db } from '@/lib/db.server';
 
-export interface FlowByType {
+interface FlowByType {
   type: string;
   faucet: number;
   sink: number;

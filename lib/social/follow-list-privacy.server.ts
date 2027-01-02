@@ -6,7 +6,7 @@ import {
 } from '@/lib/social/follow-list-privacy';
 
 /** The owner's setting. A member with no profile row has never chosen one, so takes the default. */
-export async function getFollowListVisibility(ownerId: string): Promise<FollowListVisibility> {
+async function getFollowListVisibility(ownerId: string): Promise<FollowListVisibility> {
   const row = await db.userProfile.findUnique({
     where: { userId: ownerId },
     select: { followListVisibility: true },

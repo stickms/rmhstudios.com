@@ -56,7 +56,7 @@ const HAS_PICTURE = {
  * A card an editor added sits in the owner's deck and is counted there, so editing a shared deck never gets round the
  * storage bound (s11-10).
  */
-export async function countUploadedPictureCards(tx: Tx, userId: string): Promise<number> {
+async function countUploadedPictureCards(tx: Tx, userId: string): Promise<number> {
   return tx.flashcard.count({
     where: { sourceId: null, originCardId: null, deck: studiedDeckWhere(userId), ...HAS_PICTURE },
   });
@@ -137,7 +137,7 @@ export async function lockPictureUrls(tx: Tx, urls: readonly string[]): Promise<
 }
 
 /** Every stored object an uploaded picture made: the full size and the small variant (`-400` before the extension). */
-export function objectKeysOf(key: string): string[] {
+function objectKeysOf(key: string): string[] {
   const dot = key.lastIndexOf('.');
   return dot > 0 ? [key, `${key.slice(0, dot)}-400${key.slice(dot)}`] : [key];
 }
@@ -148,7 +148,7 @@ export function objectKeysOf(key: string): string[] {
  * deleted and its object keys are returned for `deleteCardImageObjects` to remove once the transaction commits.
  * A URL still in use, or one with no recorded upload, releases nothing.
  */
-export async function releaseCardImage(tx: Tx, url: string | null | undefined): Promise<string[]> {
+async function releaseCardImage(tx: Tx, url: string | null | undefined): Promise<string[]> {
   if (!url) return [];
   await lockKey(tx, `card-image:${url}`);
   const references = await tx.flashcard.count({ where: { OR: [{ frontImageUrl: url }, { backImageUrl: url }] } });

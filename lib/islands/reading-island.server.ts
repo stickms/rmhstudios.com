@@ -8,7 +8,7 @@
  */
 import { islandEntryAssets } from './document.server';
 
-export const READING_ISLAND_ENTRY = 'components/reading/island.tsx';
+const READING_ISLAND_ENTRY = 'components/reading/island.tsx';
 
 export interface ReadingIslandHead {
   links: { rel: 'modulepreload'; href: string; 'data-rmh-island': string }[];

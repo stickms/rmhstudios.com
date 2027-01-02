@@ -16,7 +16,7 @@ import { listRestrictions } from '@/lib/moderation/restrictions.server';
 import type { FeatureRestrictionView } from '@/lib/moderation/restrictions';
 
 /** Strike levels a user can be at, derived from the active strike count. */
-export type StandingLevel = 'GOOD' | 'WARNED' | 'AT_RISK' | 'RESTRICTED';
+type StandingLevel = 'GOOD' | 'WARNED' | 'AT_RISK' | 'RESTRICTED';
 
 /** Active strikes needed for the automatic ban (mirrors the strike endpoint). */
 export const AUTO_BAN_THRESHOLD = 3;
@@ -59,7 +59,7 @@ function levelFor(activeCount: number, banned: boolean): StandingLevel {
 }
 
 /** A single strike as the owning user sees it. */
-export interface StandingStrike {
+interface StandingStrike {
   id: string;
   reason: string;
   createdAt: string;

@@ -7,16 +7,14 @@
 
 import type { SearchSource, TypeFilter } from './scholar/sources';
 
-export type ResearchKind = 'works' | 'authors';
-/** Which index a search asks; absent means the joined list ('all'). */
-export type ResearchSource = SearchSource;
-export type ResearchSort = 'relevance' | 'cited' | 'newest';
+type ResearchKind = 'works' | 'authors';
+type ResearchSort = 'relevance' | 'cited' | 'newest';
 /** A type filter; absent means any type. */
 export type ResearchType = Exclude<TypeFilter, 'any'>;
 
 const SOURCES: readonly Exclude<SearchSource, 'all'>[] = ['openalex', 'crossref', 'pubmed', 'europepmc', 'arxiv', 'datacite'];
 /** A type the understood search can filter on: every `ResearchType`, and reviews (OpenAlex only). */
-export type ResearchFindType = ResearchType | 'review';
+type ResearchFindType = ResearchType | 'review';
 /** A filter the reading set, by the name the page removes it with (`drop=`). */
 export type ResearchDrop = 'institution' | 'person' | 'coauthor' | 'venue' | 'field' | 'years' | 'type' | 'oa' | 'sort';
 
@@ -128,8 +126,8 @@ export function parseRegisterSearch(raw: Record<string, unknown>): RegisterSearc
   return out;
 }
 
-export type LibraryStatus = 'to_read' | 'reading' | 'done';
-export type LibraryOrder = 'added' | 'updated' | 'year' | 'title';
+type LibraryStatus = 'to_read' | 'reading' | 'done';
+type LibraryOrder = 'added' | 'updated' | 'year' | 'title';
 
 export interface LibrarySearch {
   q?: string;

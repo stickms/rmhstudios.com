@@ -28,7 +28,7 @@
  */
 
 /** One figure in a save's summary card — "Joy, all time", "1.24 Qa". */
-export interface SaveSummaryLine {
+interface SaveSummaryLine {
   label: string;
   value: string;
 }

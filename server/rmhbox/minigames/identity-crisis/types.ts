@@ -12,7 +12,7 @@ export type ICPhase = 'ASSIGN' | 'ASK' | 'VOTE' | 'RESULT' | 'FINAL' | 'REVEAL';
  * solved:  guessed right; stops asking and keeps voting.
  * stopped: guessed wrong early; asks no more, keeps voting, and has the final guess.
  */
-export type ICStatus = 'asking' | 'solved' | 'stopped';
+type ICStatus = 'asking' | 'solved' | 'stopped';
 
 export type ICGuessKind = 'early' | 'final';
 

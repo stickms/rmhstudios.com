@@ -29,7 +29,7 @@ export interface ElectionDayEntry {
 }
 
 /** States whose election board we ingest directly (lib/elections/sources). */
-export const OFFICIAL_STATES = ['NC'] as const;
+const OFFICIAL_STATES = ['NC'] as const;
 
 const HEADSHOT = /\/headshots\/([A-Z]{2})-([A-Za-z_]+)-([A-Z]+)(?:-\d+)?-(\d{4}-\d{2}-\d{2})-/;
 

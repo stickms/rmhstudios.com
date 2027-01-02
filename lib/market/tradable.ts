@@ -28,7 +28,7 @@ export const MIN_SELLER_LEVEL = 3;
 /** Minimum account age (days) required to *sell* on the market. */
 export const MIN_ACCOUNT_AGE_DAYS = 7;
 /** A price ≥ this × the 30-day median for the item is treated as anomalous. */
-export const ANOMALY_MULTIPLIER = 10;
+const ANOMALY_MULTIPLIER = 10;
 /** Per-seller cap on simultaneously ACTIVE listings (abuse control). */
 export const MAX_ACTIVE_LISTINGS = 25;
 /**
@@ -36,13 +36,13 @@ export const MAX_ACTIVE_LISTINGS = 25;
  * price (when it's still sold there), so the secondary market can't be used to
  * undercut the shop to nothing. Items no longer in the catalog have no floor.
  */
-export const SHOP_PRICE_FLOOR_FRACTION = 0.25; // 25%
+const SHOP_PRICE_FLOOR_FRACTION = 0.25; // 25%
 /**
  * Minimum number of recent SOLD data points before the anomaly guard engages.
  * Below this there isn't enough signal, so a legitimately-expensive first sale
  * isn't spuriously held.
  */
-export const ANOMALY_MIN_SAMPLES = 3;
+const ANOMALY_MIN_SAMPLES = 3;
 
 // ─── Tradability allowlist (default DENY) ───────────────────────────────────
 
@@ -52,7 +52,7 @@ export const ANOMALY_MIN_SAMPLES = 3;
  * add a kind here only after confirming none of its items are membership- or
  * achievement-linked.
  */
-export const TRADABLE_KINDS: ReadonlySet<ShopItemKind> = new Set<ShopItemKind>([
+const TRADABLE_KINDS: ReadonlySet<ShopItemKind> = new Set<ShopItemKind>([
   'NAME_COLOR',
   'AVATAR_FRAME',
   'BADGE',
@@ -71,11 +71,6 @@ export function isTradable(itemId: string): boolean {
   if (!item) return false; // not a shop item → never tradable
   if (item.requiresTier) return false; // membership/tier-gated → never tradable
   return TRADABLE_KINDS.has(item.kind);
-}
-
-/** The set of every tradable catalog id (handy for building the "Sell" list). */
-export function tradableItemIds(ids: readonly string[]): string[] {
-  return ids.filter((id) => isTradable(id));
 }
 
 // ─── Pure economy math ──────────────────────────────────────────────────────

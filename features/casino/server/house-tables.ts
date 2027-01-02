@@ -170,11 +170,9 @@ function roundInProgress(room: { phase: string }): boolean {
   return room.phase !== 'idle' && room.phase !== 'betting';
 }
 
-export function createHouseTables<
-  Seat extends HouseSeat,
-  Room extends HouseRoom<Seat>,
-  Stored extends StoredTable,
->(spec: HouseTablesSpec<Seat, Room, Stored>) {
+export function createHouseTables<Seat extends HouseSeat, Room extends HouseRoom<Seat>, Stored extends StoredTable>(
+  spec: HouseTablesSpec<Seat, Room, Stored>,
+) {
   const { game, label, prefix, keys } = spec;
   const { C2S, S2C } = spec.events;
   const tables = createTableRooms<Seat, Room>({
@@ -334,10 +332,7 @@ export function createHouseTables<
     } catch (err) {
       logger.error({ event: `${prefix}_clear_bets_error`, userId, error: String(err) });
       const playable =
-        isLive(room) &&
-        room.roundNumber === round &&
-        room.players.get(userId) === seat &&
-        room.phase === 'betting';
+        isLive(room) && room.roundNumber === round && room.players.get(userId) === seat && room.phase === 'betting';
       if (playable) {
         putBack();
         // Bets placed while the refund awaited already carry a new id; all of

@@ -84,7 +84,7 @@ export const S2C = {
 
 // ─── Lobby ──────────────────────────────────────────────────────────────────
 
-export type LobbyState = 'waiting' | 'countdown' | 'playing' | 'results';
+type LobbyState = 'waiting' | 'countdown' | 'playing' | 'results';
 
 /**
  * A computer player. The server never sends an English name for one: the client
@@ -107,7 +107,7 @@ export interface LobbyPlayer {
   isHost: boolean;
 }
 
-export interface LobbySettings {
+interface LobbySettings {
   isPublic: boolean;
 }
 
@@ -162,7 +162,7 @@ export interface TablePlayer {
  * The dice, as one seat sees them. `faces` is `null` when they are hidden from
  * you — which for the roller is most of the round, and is the point.
  */
-export interface DiceView {
+interface DiceView {
   faces: number[] | null;
   total: number | null;
   /** True when you are seeing them because you paid an Azure card for it. */
@@ -318,26 +318,3 @@ export interface ChatMessage {
 }
 
 // ─── Client → server payloads ───────────────────────────────────────────────
-
-export interface PlayPayload {
-  cardId: string;
-  /** Required for Accuse, Scry and the seven's Swap; ignored otherwise. */
-  targetSocketId?: string;
-}
-
-export interface ClaimPayload {
-  total: number;
-}
-
-export interface CallPayload {
-  targetSocketId: string;
-  verdict: 'truth' | 'lie';
-}
-
-export interface AddBotPayload {
-  level: BotLevel;
-}
-
-export interface RemoveBotPayload {
-  seatId: string;
-}

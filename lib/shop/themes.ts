@@ -15,7 +15,7 @@ export interface PremiumThemePalette {
   gradient: string;
 }
 
-export const PREMIUM_THEMES: Record<string, PremiumThemePalette> = {
+const PREMIUM_THEMES: Record<string, PremiumThemePalette> = {
   midnight: {
     accent: '#3b82f6',
     accentHover: '#2563eb',

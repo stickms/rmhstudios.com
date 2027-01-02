@@ -14,9 +14,9 @@
 export type GuessResult = 'correct' | 'close' | 'wrong';
 
 /** Similarity (1 - edit distance / longer length) at or above which a guess is correct. */
-export const EC_GUESS_CORRECT_RATIO = 0.85;
+const EC_GUESS_CORRECT_RATIO = 0.85;
 /** Similarity at or above which a wrong guess is reported as "close". */
-export const EC_GUESS_CLOSE_RATIO = 0.6;
+const EC_GUESS_CLOSE_RATIO = 0.6;
 
 interface MatchableMovie {
   title: string;
@@ -31,7 +31,7 @@ interface MatchableMovie {
  * turn every other non-alphanumeric run into one space, "&" into "and", and
  * drop one leading article ("the", "a", "an").
  */
-export function normalizeTitle(text: string): string {
+function normalizeTitle(text: string): string {
   let s = text
     .normalize('NFKD')
     .replace(/\p{M}+/gu, '')
@@ -56,7 +56,7 @@ function digitRuns(s: string): string {
 }
 
 /** Classic Levenshtein edit distance (insert / delete / substitute, each cost 1). */
-export function levenshtein(a: string, b: string): number {
+function levenshtein(a: string, b: string): number {
   if (a === b) return 0;
   if (a.length === 0) return b.length;
   if (b.length === 0) return a.length;

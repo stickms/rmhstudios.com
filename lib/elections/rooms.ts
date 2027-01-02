@@ -10,10 +10,8 @@
 import { etDayStart } from './calendar';
 import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from './room-config';
 
-export type RoomKind = 'solo' | 'private' | 'public';
-
 /** Rooms are swept this long after their election day starts (counting runs for days; chat for a bit after). */
-export const ROOM_LIFETIME_DAYS = 4;
+const ROOM_LIFETIME_DAYS = 4;
 /** Active rooms one account may own at a time. */
 export const MAX_ROOMS_PER_USER = 10;
 

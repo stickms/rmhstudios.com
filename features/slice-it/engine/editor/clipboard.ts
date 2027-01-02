@@ -42,7 +42,7 @@ export const SCALE_MIN_PERCENT = 50;
 export const SCALE_MAX_PERCENT = 200;
 
 /** One copied note: time relative to the earliest copied note. */
-export interface ClipNote {
+interface ClipNote {
   dt: number;
   lane: number;
   type: SliceType;

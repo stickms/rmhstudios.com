@@ -22,8 +22,6 @@ export type RaceGoal =
   /** First to a fixed number of GlobeSets — a two-minute version. */
   | 'sprint';
 
-export const RACE_GOALS: readonly RaceGoal[] = ['clear', 'sprint'];
-
 /** GlobeSet counts a sprint can be run to. */
 export const SPRINT_TARGETS = [5, 10, 15] as const;
 export type SprintTarget = (typeof SPRINT_TARGETS)[number];
@@ -42,11 +40,3 @@ export const RACE_TIMEOUT_MS = 15 * 60_000;
 
 /** How often live standings are broadcast — one batched message, not one per player. */
 export const STANDINGS_TICK_MS = 600;
-
-export function isSprintTarget(value: unknown): value is SprintTarget {
-  return SPRINT_TARGETS.includes(value as SprintTarget);
-}
-
-export function isRaceGoal(value: unknown): value is RaceGoal {
-  return RACE_GOALS.includes(value as RaceGoal);
-}

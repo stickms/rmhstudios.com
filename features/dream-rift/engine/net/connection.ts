@@ -42,10 +42,6 @@ export function setStartHandler(fn: ((p: StartPayload) => void) | null): void {
     startHandler = fn;
 }
 
-export function getSocket(): Socket | null {
-    return client?.socket ?? null;
-}
-
 /** The shared client's six states, folded onto the four the Dream Rift store knows. */
 function toConnectionState(status: RealtimeStatus): ConnectionState {
     if (status === 'connected' || status === 'error') return status;

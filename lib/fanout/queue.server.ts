@@ -14,7 +14,7 @@ import { STORY_FANOUT_QUEUE, parseStoryFanoutSubject, storyFanoutJobKey } from '
 
 export const FANOUT_RECLAIM_QUEUE = 'fanouts.reclaim';
 /** Every minute. */
-export const FANOUT_RECLAIM_CRON = '* * * * *';
+const FANOUT_RECLAIM_CRON = '* * * * *';
 
 /** The queue, payload and job options that run a reclaimed fan-out again. */
 export function reclaimJob(run: ReclaimedRun): {

@@ -22,7 +22,7 @@
  * Pure module (no server imports), so the table test and the docs generator can use it.
  */
 
-export interface RouteMatch<T> {
+interface RouteMatch<T> {
   value: T;
   /** The template that matched, e.g. `/api/posts/$id/like`. */
   template: string;

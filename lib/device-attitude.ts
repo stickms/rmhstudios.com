@@ -34,7 +34,7 @@ export type Quat = readonly [number, number, number, number];
 export const IDENTITY: Quat = [0, 0, 0, 1];
 
 /** Shared with `components/settings/TiltEffectsRow` — one motion consent, site-wide. */
-export const MOTION_CONSENT_KEY = 'rmh-motion-ok';
+const MOTION_CONSENT_KEY = 'rmh-motion-ok';
 
 /** Fired on `window` when consent changes, so already-mounted listeners re-arm live. */
 export const MOTION_CONSENT_EVENT = 'rmh:tilt-consent';
@@ -46,7 +46,7 @@ type OrientationCtor = typeof DeviceOrientationEvent & {
 // ─── Capability, permission, consent ────────────────────────────────────────
 
 /** True where the event type exists at all (says nothing about real hardware). */
-export function orientationEventSupported(): boolean {
+function orientationEventSupported(): boolean {
   return typeof window !== 'undefined' && 'DeviceOrientationEvent' in window;
 }
 

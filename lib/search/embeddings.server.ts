@@ -36,10 +36,10 @@ import { prepareText } from '@/lib/search/hybrid';
 import { timedAiFetch } from '../ai/timed-fetch.server';
 
 /** The declared column dimension. Changing this is a migration and a backfill. */
-export const EMBEDDING_DIM = 1536;
+const EMBEDDING_DIM = 1536;
 
 /** What can be embedded. Adding one is a backfill, not a migration. */
-export const EMBEDDABLE_KINDS = [
+const EMBEDDABLE_KINDS = [
   'rmhark',
   'library',
   'news',
@@ -102,12 +102,12 @@ export async function isEmbeddingStoreReady(): Promise<boolean> {
 }
 
 /** Test seam: forget the cached answer. Never called in production. */
-export function __resetEmbeddingStoreCheck(): void {
+function __resetEmbeddingStoreCheck(): void {
   tableReady = null;
 }
 
 /** Stable hash of the prepared text, so an unchanged source is never re-embedded. */
-export function contentHash(text: string): string {
+function contentHash(text: string): string {
   return createHash('sha256').update(prepareText(text)).digest('hex').slice(0, 64);
 }
 
@@ -118,7 +118,7 @@ export function contentHash(text: string): string {
  * module header. A network failure DOES throw, because that is a real error
  * the caller should see and retry, not a configuration state.
  */
-export async function embed(text: string): Promise<number[] | null> {
+async function embed(text: string): Promise<number[] | null> {
   const c = await getClient();
   if (!c) return null;
 
@@ -181,12 +181,6 @@ export async function upsertEmbedding(
       "updatedAt" = NOW()
   `;
   return 'written';
-}
-
-/** Drop an entity's embedding — call when the entity is deleted. */
-export async function deleteEmbedding(kind: EmbeddableKind, entityId: string): Promise<void> {
-  if (!(await isEmbeddingStoreReady())) return;
-  await db.embedding.deleteMany({ where: { kind, entityId } });
 }
 
 export interface Neighbour {

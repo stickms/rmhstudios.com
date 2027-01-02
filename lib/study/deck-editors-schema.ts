@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 /** A member's handle as typed: with or without the leading `@`. */
-export const HANDLE_INPUT_MAX = 40;
+const HANDLE_INPUT_MAX = 40;
 
 export const inviteEditorBody = z.object({
   handle: z

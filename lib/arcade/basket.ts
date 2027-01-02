@@ -24,7 +24,7 @@ export function basketFor(day: string): Basket {
 }
 
 /** 6x5 emoji grid: green = sorted right, red = wrong bin, yellow = missed; proportional to the run. */
-export function basketGrid(d: { sorted: number; wrong: number; missed: number }): string {
+function basketGrid(d: { sorted: number; wrong: number; missed: number }): string {
   const cells = 30;
   const total = Math.max(1, d.sorted + d.wrong + d.missed);
   const green = Math.round((d.sorted / total) * cells);

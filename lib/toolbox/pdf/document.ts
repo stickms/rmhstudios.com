@@ -31,7 +31,7 @@ export function isSigned(doc: PDFDocument): boolean {
 const PAPER = [0, 0, 612, 792];
 
 /** The part of a page that is shown. */
-export function frameOf(page: PDFPageLeaf): Frame {
+function frameOf(page: PDFPageLeaf): Frame {
   const read = (box: PDFArray | undefined) => (box && box.size() >= 4 ? box.asArray().slice(0, 4).map((v) => { const n = resolve(page.context, v); return n instanceof PDFNumber ? n.asNumber() : 0; }) : null);
   const media = read(lookup(page, 'MediaBox', PDFArray) ?? inherited(page, 'MediaBox')) ?? PAPER;
   const crop = read(inherited(page, 'CropBox')) ?? media;

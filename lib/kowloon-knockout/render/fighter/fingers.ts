@@ -141,7 +141,7 @@ const CURL_DEG = [80, 100, 62] as const;
  * middle-phalanx length), and the passes of coordinate descent. Fitted on the real TF2, HL2 and CS:GO hands by
  * minimising the thumb tip's distance to the curled index finger.
  */
-export const THUMB_TUNING = {
+const THUMB_TUNING = {
   maxDeg: [70, 85, 65] as [number, number, number],
   clearance: 0.45,
   passes: 14,

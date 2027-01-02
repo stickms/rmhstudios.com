@@ -12,9 +12,6 @@
 /** Path prefixes of the pages that stake coins. `/predictions` also holds the casino tables (its Games tab). */
 export const RISK_SURFACE_PATHS = ['/predictions', '/wager'] as const;
 
-/** The Compete hub's Wagers tab: not a page of its own, but a risk surface all the same. */
-export const RISK_SURFACE_TAB_HREF = '/compete?tab=wagers';
-
 /** What a risk page's loader says about the viewer. Signed-out viewers are never excluded. */
 export type ExclusionNotice = { excluded: false } | { excluded: true; until: string };
 
@@ -53,7 +50,6 @@ export type RiskSurfaceLinker =
   | { file: string; how: 'exempt'; reason: string };
 
 const NOT_A_LINK = 'a path in data or a comment; no member sees a link from it';
-const SIGNED_OUT = 'the signed-out sign-in path; a signed-out viewer is never excluded';
 
 /**
  * Every file that mentions a risk surface outside a comment. `lib/economy/__tests__/risk-surface-linkers.test.ts`
@@ -76,12 +72,16 @@ export const RISK_SURFACE_LINKERS: readonly RiskSurfaceLinker[] = [
   { file: 'components/wallet/WalletPage.tsx', how: 'hook' },
   { file: 'components/elections/site/OverviewPage.tsx', how: 'hook' },
   { file: 'components/elections/MarketsPanel.tsx', how: 'hook' },
-  { file: 'components/rmhcoins/TableInvite.tsx', how: 'hook' },
   // The surfaces themselves, and the hub that holds a tab.
-  { file: 'app/routes/_site/predictions.tsx', how: 'server' },
   { file: 'app/routes/_site/wager.$id.tsx', how: 'server' },
   { file: 'app/routes/_site/compete.tsx', how: 'server' },
   // Data and mentions with no link a member sees.
+  {
+    file: 'app/routes/_site/predictions.tsx',
+    how: 'exempt',
+    reason: 'an empty route; only Rust draws the page, and decides it (web-rs/crates/ui/src/pages/predictions.rs)',
+  },
+  { file: 'lib/rust-only/roots.ts', how: 'exempt', reason: NOT_A_LINK },
   {
     file: 'lib/sidebar-nav.ts',
     how: 'exempt',
@@ -107,8 +107,6 @@ export const RISK_SURFACE_LINKERS: readonly RiskSurfaceLinker[] = [
     how: 'exempt',
     reason: 'a notification link to a match; the page it opens answers a self-excluded member with the notice',
   },
-  { file: 'components/rmhcoins/RMHCoinsPage.tsx', how: 'exempt', reason: SIGNED_OUT },
-  { file: 'components/rmhcoins/SignedOutLobby.tsx', how: 'exempt', reason: SIGNED_OUT },
   {
     file: 'lib/route/legacy-redirects.ts',
     how: 'exempt',
@@ -120,9 +118,14 @@ export const RISK_SURFACE_LINKERS: readonly RiskSurfaceLinker[] = [
     reason: 'a catalogue of where coins move, shown to admins and documents',
   },
   {
-    file: 'lib/sitemap.ts',
+    file: 'lib/sitemap/routes.ts',
     how: 'exempt',
     reason: 'the crawler list; /predictions is a public page that answers the notice',
+  },
+  {
+    file: 'lib/sitemap/dynamic.ts',
+    how: 'exempt',
+    reason: 'the crawler list; it names /wager/$id as unlisted',
   },
   { file: 'lib/og/static-cards.ts', how: 'exempt', reason: NOT_A_LINK },
   { file: 'features/casino/feature.ts', how: 'exempt', reason: 'the feature manifest names where the tables live' },

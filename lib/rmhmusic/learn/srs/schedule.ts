@@ -73,7 +73,7 @@ export const DAY_MS = 86_400_000;
 export const MIN_INTERVAL_DAYS = 10 / 1440;
 export const MAX_INTERVAL_DAYS = 365;
 /** A review this far ahead of `now` means the clock was wrong when it was written. */
-export const CLOCK_SKEW_TOLERANCE_MS = DAY_MS;
+const CLOCK_SKEW_TOLERANCE_MS = DAY_MS;
 
 const RATING: Record<Grade, Rating> = {
   again: AGAIN,

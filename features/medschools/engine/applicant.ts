@@ -46,8 +46,7 @@ export const STATS_LIMITS = {
   year: { min: 2010, max: 2100 },
 } as const;
 
-export const MCAT_SECTIONS = ['cpbs', 'cars', 'bbls', 'psbb'] as const;
-export type McatSection = (typeof MCAT_SECTIONS)[number];
+const MCAT_SECTIONS = ['cpbs', 'cars', 'bbls', 'psbb'] as const;
 
 export interface McatAttempt {
   year: number;
@@ -60,7 +59,7 @@ export interface McatAttempt {
   psbb: number | null;
 }
 
-export interface StatsActivity {
+interface StatsActivity {
   title: string;
   hours: number | null;
   note: string | null;
@@ -101,7 +100,7 @@ export const EMPTY_STATS: ApplicantStats = {
   presentations: null,
 };
 
-export function daysInMonth(year: number, month: number): number {
+function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 

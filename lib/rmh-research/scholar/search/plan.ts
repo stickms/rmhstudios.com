@@ -32,13 +32,13 @@ export interface PlannedSource {
 }
 
 /** Computing (17), mathematics (26), physics and astronomy (31), economics (20), engineering (22), materials (25), decision sciences (18). */
-export const ARXIV_FIELDS = new Set([17, 26, 31, 20, 22, 25, 18]);
+const ARXIV_FIELDS = new Set([17, 26, 31, 20, 22, 25, 18]);
 /** OpenAlex domains 1 (life sciences) and 4 (health sciences), plus psychology (32). */
 export const LIFE_FIELDS = new Set([11, 13, 24, 28, 30, 27, 29, 34, 35, 36, 32]);
 
 /** The share of rows in arXiv's fields at which arXiv is asked, and the lower share for a preprint search. */
-export const ARXIV_SHARE = 0.3;
-export const ARXIV_SHARE_PREPRINTS = 0.15;
+const ARXIV_SHARE = 0.3;
+const ARXIV_SHARE_PREPRINTS = 0.15;
 
 export function planSources(input: PlanInput, memo: RouteMemo | null): PlannedSource[] {
   const out: PlannedSource[] = [];

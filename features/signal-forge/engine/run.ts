@@ -11,7 +11,7 @@ import { cardDef, rewardPool, STARTER_DECK } from './data/cards';
 import { ENCOUNTERS } from './data/enemies';
 import { EVENTS, eventDef } from './data/events';
 import { relicDef, RELICS } from './data/relics';
-import { combatWon, effectiveCard, endTurn, fireRelics, playCard, relicPassive, startCombat, vent, withRng } from './combat';
+import { combatWon, endTurn, fireRelics, playCard, relicPassive, startCombat, vent, withRng } from './combat';
 import { int, next, pick, pickWeighted, sample } from './rng';
 import type { CardInst, EventOutcome, MapNode, NodeKind, RelicDef, RhythmMode, RunPhase, RunState, Timing } from './types';
 
@@ -77,7 +77,7 @@ export function floorOf(run: RunState): number {
   return (run.act - 1) * SCORE.nodesPerAct + Math.max(0, run.row + 1);
 }
 
-export function generateMap(run: RunState): MapNode[][] {
+function generateMap(run: RunState): MapNode[][] {
   return withRng(run, (r) => {
     const rows: MapNode[][] = [];
     for (let row = 0; row < MAP.rows; row++) {
@@ -351,7 +351,7 @@ function relicOffered(run: RunState, d: RelicDef): boolean {
   return true;
 }
 
-export function randomRelic(run: RunState, rarities: RelicDef['rarity'][], weights: number[]): string | undefined {
+function randomRelic(run: RunState, rarities: RelicDef['rarity'][], weights: number[]): string | undefined {
   return withRng(run, (r) => {
     for (let tries = 0; tries < 6; tries++) {
       const rarity = pickWeighted(r, rarities, weights);
@@ -362,7 +362,7 @@ export function randomRelic(run: RunState, rarities: RelicDef['rarity'][], weigh
   });
 }
 
-export function gainRelic(run: RunState, id: string): void {
+function gainRelic(run: RunState, id: string): void {
   if (run.relics.includes(id)) return;
   run.relics.push(id);
   const d = relicDef(id);
@@ -520,6 +520,3 @@ export function finalScore(run: RunState): number {
 export function isOver(run: RunState): boolean {
   return run.phase === 'victory' || run.phase === 'defeat';
 }
-
-/** Re-export for the UI: a card's playable numbers. */
-export { effectiveCard };

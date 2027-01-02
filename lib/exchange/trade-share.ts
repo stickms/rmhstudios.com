@@ -175,7 +175,7 @@ export function chartWindow(entryAt: number, exitAt: number): { interval: ShareI
 }
 
 /** At most this many points are frozen into a card. */
-export const MAX_CHART_POINTS = 120;
+const MAX_CHART_POINTS = 120;
 
 /** Thin a [t, close] series to at most `max` points, keeping the first and last. */
 export function thinPoints(points: readonly (readonly [number, number])[], max = MAX_CHART_POINTS): [number, number][] {

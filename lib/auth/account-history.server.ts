@@ -24,12 +24,7 @@ import { db } from '@/lib/db.server';
  * Measured against a real sign-up (email and provider) followed by a visit to
  * the home page, settings and `/account/connect`; see the design doc.
  */
-export const EMPTY_ACCOUNT_ALLOWED_TABLES: ReadonlySet<string> = new Set([
-  'account',
-  'passkey',
-  'session',
-  'security_event',
-]);
+const EMPTY_ACCOUNT_ALLOWED_TABLES: ReadonlySet<string> = new Set(['account', 'passkey', 'session', 'security_event']);
 
 /** One statement checks every table; this bounds it on a large database. */
 const CHECK_TIMEOUT_MS = 5_000;

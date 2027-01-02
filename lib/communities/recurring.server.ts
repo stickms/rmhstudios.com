@@ -73,7 +73,7 @@ export function specOf(
   };
 }
 
-export function toDTO(row: RowWithAuthor): RecurringThreadDTO {
+function toDTO(row: RowWithAuthor): RecurringThreadDTO {
   return {
     id: row.id,
     title: row.title,
@@ -544,7 +544,7 @@ export async function pauseRecurring(
 }
 
 /** A second "Post now" inside this window is the same click twice, not a second thread. */
-export const POST_NOW_WINDOW_MS = 60_000;
+const POST_NOW_WINDOW_MS = 60_000;
 
 /** The `where` fragment both claims share: nobody has posted this thread inside the window. */
 export function notPostedRecently(now: Date) {

@@ -12,7 +12,7 @@ import { SourceError } from '../net/http.server';
 import { authorRowSingle, authorRowsByIds, authorsAutocomplete, rerankAuthorHits, searchAuthorsPage, type AuthorHit } from '../openalex.server';
 import type { AuthorSearchResult, ResearcherSummary } from '../types';
 
-export const PEOPLE_PER_PAGE = 20;
+const PEOPLE_PER_PAGE = 20;
 const TOP_TTL_MS = 6 * 3_600_000;
 /** Free singles when the enrich lane is closed, and how long they may take together. */
 const REFUSED_SINGLES = 10;
@@ -25,7 +25,7 @@ export interface PeopleInput {
 }
 
 /** A row from the autocomplete hit alone, for a researcher whose full row did not arrive. */
-export function thinResearcher(hit: AuthorHit): ResearcherSummary {
+function thinResearcher(hit: AuthorHit): ResearcherSummary {
   return { id: hit.id, name: hit.name, orcid: null, institution: null, works: hit.works, citations: hit.citations, h: null, fields: [], topTopics: [] };
 }
 

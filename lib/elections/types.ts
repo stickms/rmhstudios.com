@@ -129,7 +129,7 @@ export interface PollClosing {
   displayET: string;
 }
 
-export type SnapshotSource = 'nyt' | 'official' | 'calendar';
+type SnapshotSource = 'nyt' | 'official' | 'calendar';
 
 export interface ElectionSnapshot {
   /** Election day, YYYY-MM-DD. */

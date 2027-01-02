@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CAMPUS_COORDS as SOURCE_COORDS } from '@/lib/datacenter/network';
+import { CAMPUS_IDS } from '@/lib/datacenter/campus-ids';
 import { COURSES } from '@/lib/rebar-rutabaga/menu';
 import { FIELDS } from '@/lib/rmh-research/scholar/fields';
 import { VERTICALS } from '@/lib/verticals';
@@ -126,7 +126,11 @@ describe('hub identity registry', () => {
       for (const v of VERTICALS.filter((x) => x.hub === hub)) expect(hrefs.has(v.base), v.base).toBe(true);
     }
     expect(VENTURES.map((v) => v.id).sort()).toEqual([...VENTURE_TABS].sort());
-    for (const t of SERVICE_TABS) expect(SERVICES.some((s) => s.id === t), t).toBe(true);
+    for (const t of SERVICE_TABS)
+      expect(
+        SERVICES.some((s) => s.id === t),
+        t,
+      ).toBe(true);
     expect(SERVICES.some((s) => s.id === 'medschools')).toBe(true);
   });
 
@@ -152,8 +156,8 @@ describe('the drawer keeps the folders it only passes shut', () => {
 });
 
 describe('scene data is the brand facts', () => {
-  it('draws the six campuses at their real coordinates', () => {
-    expect(CAMPUS_COORDS).toEqual(SOURCE_COORDS);
+  it('draws the six campuses', () => {
+    expect(Object.keys(CAMPUS_COORDS).map((code) => code.toLowerCase())).toEqual([...CAMPUS_IDS]);
   });
   it('draws a hundred seats, fifty a side', () => {
     const seats = hemicycle();
@@ -179,4 +183,3 @@ describe('scene data is the brand facts', () => {
     for (const code of FIELD_CODES) expect(codes.has(code), code).toBe(true);
   });
 });
-

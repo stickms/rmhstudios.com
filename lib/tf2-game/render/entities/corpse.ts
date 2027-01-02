@@ -14,7 +14,7 @@ import type { ModelInstance } from './model-instance';
 import { Ragdoll, ragdollDescFor } from './ragdoll';
 
 /** Seconds a body fades over when its player respawns. */
-export const RESPAWN_FADE = 0.3;
+const RESPAWN_FADE = 0.3;
 
 interface V3 {
   x: number;

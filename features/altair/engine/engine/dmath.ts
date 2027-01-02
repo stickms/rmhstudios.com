@@ -175,7 +175,7 @@ export function sdpow(b: number, e: number): number {
   return e < 0 ? 1 / r : r;
 }
 
-export function sdhypot(x: number, y: number): number {
+function sdhypot(x: number, y: number): number {
   return Math.sqrt(x * x + y * y);
 }
 

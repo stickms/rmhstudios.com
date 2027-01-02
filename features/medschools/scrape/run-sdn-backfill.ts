@@ -29,9 +29,9 @@ import type { PromptSink } from './sdn/secondaries';
 import { addPendingCells, cellKey, readPendingCells } from './sdn/rollup-pending';
 import type { Logger, MedDb, MedSdnThreadRow } from './types';
 
-export type SdnBackfillStage = 'discover' | 'threads' | 'done';
+type SdnBackfillStage = 'discover' | 'threads' | 'done';
 
-export interface SdnBackfillCursor {
+interface SdnBackfillCursor {
   stage: SdnBackfillStage;
   /** Position in `forums.archive`; informational, resume is keyed by `forumNode`. */
   forumIndex: number;

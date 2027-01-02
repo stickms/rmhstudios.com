@@ -8,7 +8,7 @@ import { MAX_RUNS_PER_HOST_PER_HOUR, MAX_VERIFY_BACKLOG, VERIFY_COOP_QUEUE, type
 const hostSubmissions = new Map<string, number[]>();
 
 /** Sliding one-hour window per host. In-memory: the hub is a single instance. */
-export function allowHostSubmission(hostUserId: string, now = Date.now()): boolean {
+function allowHostSubmission(hostUserId: string, now = Date.now()): boolean {
   const hourAgo = now - 3_600_000;
   const recent = (hostSubmissions.get(hostUserId) ?? []).filter((t) => t > hourAgo);
   if (recent.length >= MAX_RUNS_PER_HOST_PER_HOUR) {
@@ -20,7 +20,7 @@ export function allowHostSubmission(hostUserId: string, now = Date.now()): boole
   return true;
 }
 
-export function __resetHostSubmissions(): void {
+function __resetHostSubmissions(): void {
   hostSubmissions.clear();
 }
 

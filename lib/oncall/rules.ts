@@ -17,9 +17,9 @@ import type { PerfOverview } from '../perf/admin-types';
 import type { ProcessSnapshot } from '../perf/process-metrics';
 
 export const REFRESH_MS = 10 * 60 * 1000;
-export const STRIPE_WEBHOOK_ROUTE = '/api/auth/stripe/webhook';
+const STRIPE_WEBHOOK_ROUTE = '/api/auth/stripe/webhook';
 /** Queues whose failures move money; any failure pages. */
-export const MONEY_QUEUE_PREFIX = 'economy.';
+const MONEY_QUEUE_PREFIX = 'economy.';
 
 export interface QueueFacts {
   name: string;
@@ -46,7 +46,7 @@ export interface CheckInputs {
 }
 
 /** Consecutive failed collections of one source before on-call hears the checks are blind. */
-export const BLIND_AFTER_CHECKS = 5;
+const BLIND_AFTER_CHECKS = 5;
 
 export interface Condition {
   id: string;

@@ -52,7 +52,7 @@ type Ack<E extends EventMap, K extends keyof E> = Payload<E[K]['ack']>;
  * `unknown` from the wire has been through the contract's schema — and the
  * socket it arrived on.
  */
-export type EventHandler<E extends EventMap, K extends keyof E> = (
+type EventHandler<E extends EventMap, K extends keyof E> = (
   payload: Parsed<E, K>,
   socket: Socket,
 ) => Ack<E, K> | void | Promise<Ack<E, K> | void>;

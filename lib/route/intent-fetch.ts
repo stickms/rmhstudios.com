@@ -52,7 +52,7 @@ interface Entry {
 const entries = new Map<string, Entry>();
 
 /** The GET itself — also what a page calls when nothing was started for it. */
-export function fetchIntent(url: string): Promise<IntentResult> {
+function fetchIntent(url: string): Promise<IntentResult> {
   return fetch(url).then(async (res) => ({
     status: res.status,
     data: res.status === 404 || res.status === 204 ? null : await res.json(),

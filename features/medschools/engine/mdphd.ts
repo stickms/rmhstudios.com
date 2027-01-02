@@ -18,8 +18,6 @@
 
 export const MDPHD_KINDS = ['MDPHD_PROGRAM', 'MDPHD_TIMELINE', 'MSTP_T32'] as const;
 export type MdPhdKind = (typeof MDPHD_KINDS)[number];
-export const isMdPhdKind = (v: unknown): v is MdPhdKind =>
-  typeof v === 'string' && (MDPHD_KINDS as readonly string[]).includes(v);
 
 /** The two sources this import owns. It never touches a row of any other source. */
 export const MDPHD_SOURCES = ['SCHOOL_PAGE', 'NIH_REPORTER'] as const;

@@ -54,7 +54,7 @@ export interface ParallelStory {
 }
 
 /** A record of a word edit by the undercover editor. */
-export interface WordEdit {
+interface WordEdit {
   /** Which sentence was edited (index in sentences array). */
   sentenceIndex: number;
   wordIndex: number;

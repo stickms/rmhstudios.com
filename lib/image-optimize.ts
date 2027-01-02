@@ -38,14 +38,14 @@ const FORMAT_CONTENT_TYPES: Record<ImageFormat, string> = {
  * placeholders `BlurImage` requests, and each one still costs an AVIF encode
  * (5-20x a WebP encode). `resolveOutputFormat` downgrades those to WebP.
  */
-export const AVIF_MIN_DIMENSION = 200;
+const AVIF_MIN_DIMENSION = 200;
 
 /**
  * The format an image of `width`x`height` should actually be encoded as when
  * `requested` was negotiated from `Accept`. Only ever downgrades AVIF; every
  * other format is returned untouched.
  */
-export function resolveOutputFormat(
+function resolveOutputFormat(
   requested: ImageFormat,
   width: number | undefined,
   height: number | undefined,

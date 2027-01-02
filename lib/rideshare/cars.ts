@@ -69,7 +69,7 @@ export interface HullSection {
 }
 
 /** One axle: where it sits, and how wide apart its wheels are. */
-export interface AxleSpec {
+interface AxleSpec {
   /** Position along the length, in the same 0…1 as a section's `t`. */
   t: number;
   /**
@@ -800,13 +800,6 @@ const BODY_BY_ID = new Map<RideClassId, CarBodySpec>(CAR_BODIES.map((b) => [b.id
 export function getCarBody(id: string): CarBodySpec | undefined {
   return BODY_BY_ID.get(id as RideClassId);
 }
-
-/**
- * The longest body in the fleet, in metres.
- *
- * Used for the stage's ground ring, which is the footprint the family stands on.
- */
-export const FLEET_LENGTH = CAR_BODIES.reduce((m, b) => Math.max(m, b.length), 0);
 
 /**
  * The furthest any body reaches from the turntable's axis, in metres — the

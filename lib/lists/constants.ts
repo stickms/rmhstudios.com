@@ -8,8 +8,7 @@ export const MAX_LISTS = 20;
 export const MAX_MEMBERS = 500;
 export const MAX_PINNED = 5;
 
-export const LIST_VISIBILITIES = ['PRIVATE', 'UNLISTED'] as const; // PUBLIC gated (phase 2)
-export type ListVisibilityValue = (typeof LIST_VISIBILITIES)[number];
+const LIST_VISIBILITIES = ['PRIVATE', 'UNLISTED'] as const; // PUBLIC gated (phase 2)
 
 export const listCreateSchema = z.object({
   name: z.string().trim().min(1).max(50),

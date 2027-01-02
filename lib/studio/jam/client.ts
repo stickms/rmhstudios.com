@@ -64,7 +64,7 @@ function localTracks(): JamTrack[] {
   return s.tracks.filter((t) => t.type !== 'audio').map((t) => sharedTrack(t, s.clips));
 }
 
-export function snapshotProject(): JamProject {
+function snapshotProject(): JamProject {
   const s = studio();
   return {
     name: s.projectName,

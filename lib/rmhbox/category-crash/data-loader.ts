@@ -18,7 +18,7 @@ export interface Category {
 
 let cachedCategories: Category[] | null = null;
 
-export function loadCategories(): Category[] {
+function loadCategories(): Category[] {
   if (cachedCategories) return cachedCategories;
   const raw = fs.readFileSync(path.join(process.cwd(), 'data', 'rmhbox', 'category-crash', 'categories.json'), 'utf-8');
   cachedCategories = JSON.parse(raw) as Category[];
@@ -91,6 +91,6 @@ export function selectRoundCategories(usedCategoryIds: string[], count: number =
   return selected;
 }
 
-export function _resetCache(): void {
+function _resetCache(): void {
   cachedCategories = null;
 }

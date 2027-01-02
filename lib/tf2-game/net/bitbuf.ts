@@ -18,14 +18,14 @@
  */
 
 /** coordsize.h: COORD_INTEGER_BITS 14, COORD_FRACTIONAL_BITS 5. */
-export const COORD_INTEGER_BITS = 14;
-export const COORD_FRACTIONAL_BITS = 5;
+const COORD_INTEGER_BITS = 14;
+const COORD_FRACTIONAL_BITS = 5;
 /** COORD_FRACTIONAL_BITS_MP_LOWPRECISION (1/8 unit). */
 export const COORD_FRACTIONAL_BITS_MP_LOWPRECISION = 3;
 /** The largest magnitude a bit coord can carry (MAX_COORD_INTEGER). */
 export const MAX_COORD = 1 << COORD_INTEGER_BITS;
 /** NORMAL_FRACTIONAL_BITS. */
-export const NORMAL_FRACTIONAL_BITS = 11;
+const NORMAL_FRACTIONAL_BITS = 11;
 const NORMAL_DENOMINATOR = (1 << NORMAL_FRACTIONAL_BITS) - 1;
 
 const scratch = new DataView(new ArrayBuffer(8));
@@ -46,7 +46,7 @@ export function quantizeCoord(v: number, fracBits = COORD_FRACTIONAL_BITS): numb
 }
 
 /** Normalizes degrees into [0, 360). */
-export function angleMod(v: number): number {
+function angleMod(v: number): number {
   if (!Number.isFinite(v)) return 0;
   const r = v % 360;
   return r < 0 ? r + 360 : r;

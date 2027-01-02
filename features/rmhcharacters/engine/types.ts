@@ -32,7 +32,7 @@ export const ABILITY_NAMES: Record<Ability, string> = {
 };
 
 /** A named block of rules text (a trait, a class feature, a feat benefit). */
-export interface RulesText {
+interface RulesText {
   name: string;
   text: string;
 }
@@ -67,7 +67,7 @@ export interface Currency {
   cp: number;
 }
 
-export interface CustomEntry {
+interface CustomEntry {
   id: string;
   name: string;
   text: string;
@@ -103,7 +103,7 @@ export interface CharacterBase {
 /* D&D 5e (2024)                                                              */
 /* ========================================================================== */
 
-export interface Dnd5eClassLevel {
+interface Dnd5eClassLevel {
   classId: string;
   subclassId?: string;
   /** A subclass the data set does not carry (any book), written in by name. */
@@ -191,7 +191,7 @@ export interface Dnd5eSpellcasting {
   spellbook?: boolean;
 }
 
-export interface Dnd5eResource {
+interface Dnd5eResource {
   name: string;
   /** Value by class level (index 0 = level 1); strings allowed for dice ("d6"). */
   values: (number | string)[];
@@ -199,7 +199,7 @@ export interface Dnd5eResource {
   recharge?: string;
 }
 
-export interface Dnd5eSubclass {
+interface Dnd5eSubclass {
   id: string;
   name: string;
   /** Short description of the theme. */
@@ -368,7 +368,6 @@ export const PF2E_SKILLS = [
   'survival',
   'thievery',
 ] as const;
-export type Pf2eSkill = (typeof PF2E_SKILLS)[number];
 
 export type Pf2eStat =
   | 'perception'
@@ -387,9 +386,9 @@ export type Pf2eStat =
   | 'advanced';
 
 /** A boost source: a fixed attribute, or a free choice. */
-export type Pf2eBoost = Ability | 'free';
+type Pf2eBoost = Ability | 'free';
 
-export interface Pf2eFeatChoice {
+interface Pf2eFeatChoice {
   /** e.g. `ancestry-1`, `class-2`, `skill-2`, `general-3`, `bonus-1` (background skill feat). */
   slot: string;
   featId?: string;
@@ -486,7 +485,7 @@ export interface Pf2eProgression {
   rank: Pf2eRank;
 }
 
-export interface Pf2eSubclass {
+interface Pf2eSubclass {
   id: string;
   name: string;
   text: string;

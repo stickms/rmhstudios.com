@@ -33,13 +33,13 @@ export type DriveName = 'sugar' | 'jon' | 'loom' | 'p9L' | 'p9R';
 /** Raster rows: the readout neurons first, then the most recently active of everything else. */
 export const RASTER_ROWS = 192;
 
-export interface NamedSide {
+interface NamedSide {
   type: string;
   left: number[];
   right: number[];
   source: string;
 }
-export interface NamedSet {
+interface NamedSet {
   idx: number[];
   missing: number;
   source: string;
@@ -128,14 +128,14 @@ export interface FrameMsg {
   dots: Uint32Array;
 }
 
-export interface ProgressMsg {
+interface ProgressMsg {
   type: 'progress';
   loaded: number;
   total: number;
   phase: 'download' | 'decode';
 }
 
-export interface ErrorMsg {
+interface ErrorMsg {
   type: 'error';
   message: string;
 }

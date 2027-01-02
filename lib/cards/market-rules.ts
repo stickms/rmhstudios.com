@@ -5,15 +5,9 @@
  * docs/superpowers/specs/2026-10-30-card-market-design.md.
  */
 
-import {
-  MARKET_FEE_BPS,
-  MIN_ACCOUNT_AGE_DAYS,
-  MIN_SELLER_LEVEL,
-  isAnomalousPrice,
-  marketFee,
-} from '@/lib/market/tradable';
+import { MIN_ACCOUNT_AGE_DAYS, MIN_SELLER_LEVEL, isAnomalousPrice, marketFee } from '@/lib/market/tradable';
 
-export { MARKET_FEE_BPS, MIN_ACCOUNT_AGE_DAYS, MIN_SELLER_LEVEL, marketFee };
+export { MIN_ACCOUNT_AGE_DAYS, MIN_SELLER_LEVEL, marketFee };
 
 /** Ten keeps the burned fee (10%, rounded down) at one coin or more. */
 export const CARD_MIN_PRICE = 10;

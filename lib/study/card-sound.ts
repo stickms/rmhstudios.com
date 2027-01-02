@@ -22,7 +22,7 @@ export const CARD_SOUND_URL_MAX = 500;
 /** Where a sound's object is stored: `card-sound/<userId>-<cuid>.<ext>`. */
 export const CARD_SOUND_PREFIX = 'card-sound/';
 /** Where a sound is played from: the owner-only route that serves the stored object. */
-export const CARD_SOUND_URL_BASE = '/api/study/card-sound/';
+const CARD_SOUND_URL_BASE = '/api/study/card-sound/';
 
 export type CardSoundSide = 'front' | 'back';
 
@@ -48,15 +48,6 @@ export interface CardSoundColumns {
   backSoundText: string | null;
   backSoundMs: number | null;
 }
-
-export const NO_SOUNDS: CardSoundColumns = {
-  frontSoundUrl: null,
-  frontSoundText: null,
-  frontSoundMs: null,
-  backSoundUrl: null,
-  backSoundText: null,
-  backSoundMs: null,
-};
 
 /** Columns to select to read a card's sounds. Only a path that then applies `soundFields` may select them. */
 export const CARD_SOUND_SELECT = {
@@ -231,9 +222,3 @@ export function formatSoundLength(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
-
-/**
- * The part of an authored card's origin hash a sound contributes: always nothing. A sound is not part of what a
- * copy receives, so changing one never offers a copier an update (`cardHash` ignores the columns; asserted).
- */
-export const SOUND_HASH_INPUT = null;

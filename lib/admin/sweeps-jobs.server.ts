@@ -17,14 +17,14 @@ import { reclaimStalledSweeps, runSweep } from '@/lib/admin/sweeps.server';
 export const SWEEP_QUEUE = 'moderation.sweep';
 export const SWEEP_RECLAIM_QUEUE = 'moderation.sweep-reclaim';
 /** Every minute. */
-export const SWEEP_RECLAIM_CRON = '* * * * *';
+const SWEEP_RECLAIM_CRON = '* * * * *';
 
-export interface SweepRunJob {
+interface SweepRunJob {
   sweepId: string;
 }
 
 /** One waiting job per sweep (the `short` policy keys on this), retried, allowed to run an hour. */
-export function sweepSendOptions(sweepId: string) {
+function sweepSendOptions(sweepId: string) {
   return {
     singletonKey: `sweep-run:${sweepId}`,
     retryLimit: 3,

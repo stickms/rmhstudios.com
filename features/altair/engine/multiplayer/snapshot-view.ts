@@ -377,8 +377,3 @@ export class SnapshotView {
     this.world.pickups = out;
   }
 }
-
-/** The local player's own row of a snapshot, if present. */
-export function findPlayer(snap: DecodedSnapshot | null, playerId: string): DecodedPlayer | undefined {
-  return snap?.players.find((p) => p.playerId === playerId);
-}

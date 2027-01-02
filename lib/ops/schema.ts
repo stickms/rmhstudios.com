@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LOCALES } from '@/lib/i18n/config';
 
-export const NOTICE_SEGMENTS = ['all', 'new', 'game', 'locale'] as const;
+const NOTICE_SEGMENTS = ['all', 'new', 'game', 'locale'] as const;
 export type NoticeSegment = (typeof NOTICE_SEGMENTS)[number];
 
 export const createNoticeSchema = z
@@ -57,7 +57,7 @@ export const experimentEventSchema = z.object({
 });
 
 /** FNV-1a 32-bit — sticky, dependency-free bucket from a string. */
-export function hashBucket(input: string): number {
+function hashBucket(input: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
     h ^= input.charCodeAt(i);

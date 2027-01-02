@@ -23,9 +23,9 @@ export const SPEEDRUN_METRICS: readonly SpeedrunMetric[] = ['time', 'score'] as 
 /** Lifecycle of a submitted run. */
 export type SpeedrunStatus = 'pending' | 'verified' | 'rejected';
 
-export const SPEEDRUN_STATUSES: readonly SpeedrunStatus[] = ['pending', 'verified', 'rejected'] as const;
+const SPEEDRUN_STATUSES: readonly SpeedrunStatus[] = ['pending', 'verified', 'rejected'] as const;
 
-export function isSpeedrunStatus(value: unknown): value is SpeedrunStatus {
+function isSpeedrunStatus(value: unknown): value is SpeedrunStatus {
   return typeof value === 'string' && (SPEEDRUN_STATUSES as readonly string[]).includes(value);
 }
 

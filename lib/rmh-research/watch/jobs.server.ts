@@ -8,7 +8,7 @@ import { runWatches } from './run.server';
 
 export const WATCHES_QUEUE = 'research.watches';
 /** Daily at 15:17 UTC: mid-morning in the Americas, afternoon in Europe, off the hour. */
-export const WATCHES_CRON = '17 15 * * *';
+const WATCHES_CRON = '17 15 * * *';
 
 export async function registerWatchesCron(boss: PgBoss): Promise<void> {
   // One run at a time and no retries: `sendOnce` already makes a repeat harmless, and a failed run is tomorrow's run.

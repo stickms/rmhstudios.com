@@ -54,7 +54,7 @@ type WagerRow = WagerMatch & {
   opponent: ResolvableUser | null;
 };
 
-export function serializeWager(row: WagerRow, viewerId?: string | null): SerializedWager {
+function serializeWager(row: WagerRow, viewerId?: string | null): SerializedWager {
   const game = getWagerGame(row.gameId);
   const viewerIsChallenger = viewerId === row.challengerId;
   const viewerIsOpponent = viewerId != null && viewerId === row.opponentId;
@@ -508,27 +508,6 @@ export async function settleWagerByGameSession(
     client,
   );
   return { settled: res.settled };
-}
-
-/** Attach a hub session ref to a match so the authoritative report can find it. */
-export async function linkWagerSession(
-  opts: { matchId: string; userId: string; gameSessionRef: string },
-  client: DbHandle = db,
-): Promise<void> {
-  const match = await client.wagerMatch.findUnique({ where: { id: opts.matchId } });
-  if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
-  if (match.challengerId !== opts.userId && match.opponentId !== opts.userId) {
-    throw new WagerError('Only participants can link a session', 'FORBIDDEN', 403);
-  }
-  // Only a match with both stakes in escrow can go LIVE; never revive a
-  // settled/cancelled/expired/disputed one.
-  const linked = await client.wagerMatch.updateMany({
-    where: { id: opts.matchId, status: { in: ['ACCEPTED', 'LIVE'] } },
-    data: { gameSessionRef: opts.gameSessionRef, status: 'LIVE' },
-  });
-  if (linked.count === 0) {
-    throw new WagerError('This match cannot be linked right now', 'NOT_LINKABLE', 409);
-  }
 }
 
 // ─── Reads ───────────────────────────────────────────────────────────────

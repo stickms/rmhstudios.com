@@ -82,7 +82,7 @@ export function violationsByTier(violations: readonly NestingViolation[]): Recor
  * one timestamp in one lane, which is unhittable (the engine's per-lane debounce
  * swallows the second).
  */
-export function cascadePlace(charts: Charts, difficulty: Difficulty, note: EditorNote): Command[] {
+function cascadePlace(charts: Charts, difficulty: Difficulty, note: EditorNote): Command[] {
   const from = TIER_ORDER.indexOf(difficulty as (typeof TIER_ORDER)[number]);
   if (from < 0) return [placeNote(difficulty, note)];
   const key = noteKey(note);
@@ -117,7 +117,7 @@ export function cascadePlace(charts: Charts, difficulty: Difficulty, note: Edito
  * the same reason {@link cascadePlace} mints new ids: the same musical note is a
  * different row in each tier.
  */
-export function cascadeDelete(charts: Charts, difficulty: Difficulty, notes: readonly EditorNote[]): Command[] {
+function cascadeDelete(charts: Charts, difficulty: Difficulty, notes: readonly EditorNote[]): Command[] {
   const to = TIER_ORDER.indexOf(difficulty as (typeof TIER_ORDER)[number]);
   if (to < 0) return [deleteNotes(difficulty, notes)];
   const keys = new Set(notes.map(noteKey));
@@ -148,7 +148,7 @@ export function cascadeDelete(charts: Charts, difficulty: Difficulty, notes: rea
  * add or a remove, it is both at once, so it has to follow the note wherever it
  * is.
  */
-export function cascadeMove(
+function cascadeMove(
   charts: Charts,
   difficulty: Difficulty,
   notes: readonly EditorNote[],

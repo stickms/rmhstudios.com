@@ -104,7 +104,6 @@ export type ModAction = (typeof MOD_ACTIONS)[number];
 
 const ACTION_SET: ReadonlySet<string> = new Set(MOD_ACTIONS);
 export const isModAction = (v: string): v is ModAction => ACTION_SET.has(v);
-export const isModLogGroup = (v: string): v is ModLogGroup => (MOD_LOG_GROUPS as readonly string[]).includes(v);
 
 /** The group an action filters under. */
 export function groupOfAction(action: ModAction): ModLogGroup {
@@ -130,12 +129,11 @@ export const PUBLIC_MOD_ACTIONS = [
   'read_along_started',
   'read_along_cancelled',
 ] as const;
-export type PublicModAction = (typeof PUBLIC_MOD_ACTIONS)[number];
-export const isPublicModAction = (v: string): v is PublicModAction =>
-  (PUBLIC_MOD_ACTIONS as readonly string[]).includes(v);
+type PublicModAction = (typeof PUBLIC_MOD_ACTIONS)[number];
+const isPublicModAction = (v: string): v is PublicModAction => (PUBLIC_MOD_ACTIONS as readonly string[]).includes(v);
 
 /** What a row points at. Short codes (the column is 16 characters). */
-export const MOD_TARGET_TYPES = [
+const MOD_TARGET_TYPES = [
   'post',
   'comment',
   'member',

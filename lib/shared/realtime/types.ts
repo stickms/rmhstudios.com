@@ -20,16 +20,6 @@ export type RealtimeStatus =
   /** Terminal: bad credentials, or retries exhausted. Needs user action. */
   | 'error';
 
-/** True while the app should treat its cached session state as still valid. */
-export function isRecoverable(status: RealtimeStatus): boolean {
-  return status === 'connecting' || status === 'reconnecting' || status === 'connected';
-}
-
-/** True while the app cannot send anything to the server. */
-export function isOffline(status: RealtimeStatus): boolean {
-  return status !== 'connected';
-}
-
 /**
  * How long a peer may be gone before the room stops waiting for them.
  *

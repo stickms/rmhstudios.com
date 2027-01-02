@@ -52,7 +52,7 @@ import {
 import type { BeatMap, HitResult, Slice } from './types';
 
 /** Why a replay could not be verified, or why it failed. */
-export type VerifyFailure =
+type VerifyFailure =
   /** The payload does not parse against the shared schema. */
   | 'invalid-replay'
   /** No song row, or it carries no generated chart to re-judge against. */
@@ -66,7 +66,7 @@ export type VerifyFailure =
   /** The re-judged score is not the score the run claimed. */
   | 'score-mismatch';
 
-export interface VerifyOk {
+interface VerifyOk {
   ok: true;
   /** The score the inputs actually produce against the real notes. */
   score: number;
@@ -78,7 +78,7 @@ export interface VerifyOk {
   judgements: Record<string, number>;
 }
 
-export interface VerifyFailed {
+interface VerifyFailed {
   ok: false;
   reason: VerifyFailure;
   /** Present when the failure is a disagreement rather than a rejection. */
@@ -277,7 +277,7 @@ function withinTolerance(derived: number, claimed: number): boolean {
  * played them — which is what makes re-judging possible at all, and why a replay
  * that lost its `mods` is unverifiable rather than merely awkward.
  */
-export function chartForReplay(replay: SliceItReplay, analysisData: unknown): Slice[] | null {
+function chartForReplay(replay: SliceItReplay, analysisData: unknown): Slice[] | null {
   const map = analysisData as BeatMap | null;
   if (!map || typeof map !== 'object' || !map.slices) return null;
   const modifiers = modsFromReplay(replay.mods);
@@ -293,7 +293,7 @@ export function chartForReplay(replay: SliceItReplay, analysisData: unknown): Sl
  * what to do with it. Only a missing row or an unparsable payload is a
  * non-answer.
  */
-export async function verifyStoredReplay(replayId: string): Promise<VerifyResult> {
+async function verifyStoredReplay(replayId: string): Promise<VerifyResult> {
   const row = await db.gameReplay.findUnique({
     where: { id: replayId },
     select: { data: true, game: true, userId: true },

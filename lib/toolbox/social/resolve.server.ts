@@ -23,7 +23,7 @@ const MAX_PAGE_BYTES = 4 * 1024 * 1024;
 const CACHE_MS = 10 * 60 * 1000;
 
 /** Where each platform keeps its files. A token's address must be on one of these, and so must every redirect. */
-export const MEDIA_HOSTS = [
+const MEDIA_HOSTS = [
   'twimg.com',
   'cdninstagram.com',
   'fbcdn.net',
@@ -141,7 +141,7 @@ export async function resolvePost(link: SocialLink): Promise<SocialPost> {
 }
 
 /** The largest file passed on: an hour of X's 1080p, and about what a browser tab can hold twice. */
-export const MAX_MEDIA_BYTES = 1024 * 1024 * 1024;
+const MAX_MEDIA_BYTES = 1024 * 1024 * 1024;
 const MEDIA_TIMEOUT_MS = 15 * 60 * 1000;
 const HEADERS_TIMEOUT_MS = 20_000;
 /** Pictures (never SVG, which can carry a script), video and sound. */

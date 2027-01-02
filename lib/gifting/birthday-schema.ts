@@ -14,5 +14,3 @@ export const birthdaySchema = z
   .refine(({ month, day }) => isValidMonthDay(month, day), {
     message: 'Not a real date',
   });
-
-export type BirthdayInput = z.infer<typeof birthdaySchema>;

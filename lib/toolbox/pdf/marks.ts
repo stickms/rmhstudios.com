@@ -14,7 +14,7 @@ export interface GlyphMark {
   space: boolean;
 }
 
-export interface TextMark {
+interface TextMark {
   /** pdf.js's name for the font, the same on every page of a document. */
   font: string;
   /** `#rrggbb`, or null for a pattern. */
@@ -30,7 +30,7 @@ export interface PictureMark {
   source: unknown;
 }
 
-export interface FontMark {
+interface FontMark {
   vertical: boolean;
   /** Whether the browser can draw with it by its name in CSS. */
   drawable: boolean;

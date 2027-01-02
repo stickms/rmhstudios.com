@@ -19,7 +19,7 @@ import { isWorkId, oaPaid } from './openalex.server';
 import { COCITED_CITERS, type NeighboursResponse, type Strand } from '../cosci.contract';
 import type { ExplainedRow, OrderRule } from './signals';
 
-export const NEIGHBOUR_ROWS = 10;
+const NEIGHBOUR_ROWS = 10;
 const WEEK_MS = 7 * 86_400_000;
 const HOUR_MS = 3_600_000;
 

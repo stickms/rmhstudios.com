@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { RULES_MAX, RULE_DESCRIPTION_MAX, RULE_TITLE_MAX } from '@/lib/communities/rules';
 
-export const ruleInputSchema = z.object({
+const ruleInputSchema = z.object({
   /** An existing rule's id, to keep it; omitted for a new one. */
   id: z.string().min(1).max(64).optional(),
   title: z.string().trim().min(1).max(RULE_TITLE_MAX),

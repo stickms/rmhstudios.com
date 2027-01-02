@@ -63,7 +63,7 @@ export interface PlayerAbilities {
     allySynergyTimer: number;
 }
 
-export function makePlayerAbilities(): PlayerAbilities {
+function makePlayerAbilities(): PlayerAbilities {
     return {
         unlockedIds: new Set(['dash', 'focus']),
         voidPulseCooldown: 0,

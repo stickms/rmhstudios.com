@@ -6,7 +6,7 @@ import type { Action, PoseInput, Snapshot } from '../engine/types';
 import type { Driver, DriverSink } from './driver';
 import { C2S, S2C, type JoinReply, type JoinRequest } from './protocol';
 
-export class JoinError extends Error {
+class JoinError extends Error {
   constructor(readonly why: 'full' | 'missing' | 'busy' | 'bad' | 'offline' | 'outdated') {
     super(why);
   }

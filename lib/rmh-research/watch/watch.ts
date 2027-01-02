@@ -16,7 +16,7 @@ const DAY_MS = 86_400_000;
 /** A member keeps at most this many watches. */
 export const WATCH_LIMIT = 10;
 /** The run asks for papers published in the last three weeks, so a paper OpenAlex indexes a fortnight late still comes. */
-export const WATCH_WINDOW_DAYS = 21;
+const WATCH_WINDOW_DAYS = 21;
 /** One list call per watched set, newest first. */
 export const WATCH_ROWS = 25;
 /** One email names at most this many papers for each watch, and links to the rest. */
@@ -142,7 +142,7 @@ function clip(value: string, max: number): string {
   return value.length <= max ? value : `${value.slice(0, max - 1).trimEnd()}…`;
 }
 
-export function sectionTitle(names: readonly WatchName[]): string {
+function sectionTitle(names: readonly WatchName[]): string {
   return names.map((n) => n.name).join(' and ');
 }
 

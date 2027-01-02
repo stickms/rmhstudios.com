@@ -19,7 +19,7 @@ export function startMic(hub: InputHub): Promise<void> {
 }
 
 /** True while the mic is running or a start of it is pending. */
-export function micInUse(hub: InputHub): boolean {
+function micInUse(hub: InputHub): boolean {
   const phase = hub.phase('mic');
   return phase === 'starting' || phase === 'active';
 }

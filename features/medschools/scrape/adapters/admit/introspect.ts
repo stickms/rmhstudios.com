@@ -6,7 +6,7 @@
  */
 import { isSensitiveField, parseProfileFields } from './profile-fields';
 
-export interface ProfileFieldInfo {
+interface ProfileFieldInfo {
   name: string;
   /** The named type with list and non-null wrappers removed, e.g. `Float`. */
   type: string;

@@ -20,7 +20,7 @@ import {
   type DiscordIdentity,
 } from '../shared/discord-activity-auth';
 
-export type { DiscordActivityDeps, LinkedAccountRow } from '../shared/discord-activity-auth';
+export type { DiscordActivityDeps } from '../shared/discord-activity-auth';
 export { watchDiscordLinkedSocket } from '../shared/discord-activity-auth';
 
 // ─── Discord Activity identity (X10) ─────────────────────────────

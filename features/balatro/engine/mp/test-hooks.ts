@@ -25,8 +25,8 @@ import autopilotLua from '../lua/mp_test/autopilot.lua?raw';
 import schedLua from '../lua/mp_test/sched.lua?raw';
 
 export const TEST_MARKER = '/rmh/test/enabled';
-export const DRIVER_DIR = '/Balatro/rmh_mp_test';
-export const DEFAULT_COMMAND_TIMEOUT_MS = 120_000;
+const DRIVER_DIR = '/Balatro/rmh_mp_test';
+const DEFAULT_COMMAND_TIMEOUT_MS = 120_000;
 
 /** The slice of the mailbox (bridge.ts) the test surface needs. */
 export interface TestBridge {
@@ -84,7 +84,7 @@ function mkdirp(fs: TestFs, dir: string) {
 }
 
 /** Writes the Lua driver and the marker into the game's filesystem. */
-export function writeDriver(fs: TestFs): void {
+function writeDriver(fs: TestFs): void {
   mkdirp(fs, DRIVER_DIR);
   for (const f of DRIVER_FILES) fs.writeFile(f.path, f.source);
   mkdirp(fs, TEST_MARKER.slice(0, TEST_MARKER.lastIndexOf('/')));

@@ -1,36 +1,36 @@
 /**
  * Shared deterministic physics for Plinko.
- * Used by both server (trial search) and client (animation).
- * No browser or Node-specific dependencies.
+ * The server searches with it for a start that lands where the draw says; the browser repeats the fall in Rust
+ * (`web-rs/crates/ui/src/calc/casino.rs`).
  */
 
 // ---- Board geometry ----
 export const CANVAS_W = 390;
-export const CANVAS_H = 420;
-export const PEG_ROWS = 6;
+const CANVAS_H = 420;
+const PEG_ROWS = 6;
 export const NUM_BINS = 5;
 export const BALL_RADIUS = 8;
-export const PEG_RADIUS = 4;
-export const GROUND_Y = CANVAS_H - 40; // top of bin area
+const PEG_RADIUS = 4;
+const GROUND_Y = CANVAS_H - 40; // top of bin area
 
 // ---- Physics ----
-export const GRAVITY = 900; // px/s²
-export const BOUNCE_DAMPING = 0.55; // velocity retained on peg bounce
-export const MAX_VY = 500; // terminal velocity
-export const SUB_STEPS = 3; // sub-steps per tick for stability
-export const FIXED_DT = 1 / 60; // fixed timestep (seconds)
-export const INITIAL_VY = 30; // tiny initial downward push
-export const START_Y = 20; // ball starting y (top of playfield)
+const GRAVITY = 900; // px/s²
+const BOUNCE_DAMPING = 0.55; // velocity retained on peg bounce
+const MAX_VY = 500; // terminal velocity
+const SUB_STEPS = 3; // sub-steps per tick for stability
+const FIXED_DT = 1 / 60; // fixed timestep (seconds)
+const INITIAL_VY = 30; // tiny initial downward push
+const START_Y = 20; // ball starting y (top of playfield)
 
 // ---- Types ----
-export interface PegPosition {
+interface PegPosition {
   /** Canvas pixel x */
   px: number;
   /** Canvas pixel y */
   py: number;
 }
 
-export interface BallState {
+interface BallState {
   x: number;
   y: number;
   vx: number;
@@ -38,7 +38,7 @@ export interface BallState {
 }
 
 // ---- Coordinate conversion ----
-export function toCanvas(nx: number, ny: number): [number, number] {
+function toCanvas(nx: number, ny: number): [number, number] {
   return [nx * CANVAS_W, ny * (CANVAS_H - 60) + 20];
 }
 
@@ -76,7 +76,7 @@ function computePegPositions(): PegPosition[] {
   return pegs;
 }
 
-export const PEGS: PegPosition[] = computePegPositions();
+const PEGS: PegPosition[] = computePegPositions();
 
 // ---- Physics tick ----
 /**
@@ -85,9 +85,8 @@ export const PEGS: PegPosition[] = computePegPositions();
  * No guidance forces.
  *
  * @param ball - mutated in place
- * @param onPegHit - optional callback for visual effects (client glow)
  */
-export function physicsTick(ball: BallState, onPegHit?: (peg: PegPosition) => void): void {
+function physicsTick(ball: BallState): void {
   const subDt = FIXED_DT / SUB_STEPS;
   const colDist = BALL_RADIUS + PEG_RADIUS;
   const colDistSq = colDist * colDist;
@@ -135,8 +134,6 @@ export function physicsTick(ball: BallState, onPegHit?: (peg: PegPosition) => vo
         ball.vy -= 2 * velDot * ny;
         ball.vx *= BOUNCE_DAMPING;
         ball.vy *= BOUNCE_DAMPING;
-
-        if (onPegHit) onPegHit(peg);
         break; // one collision per sub-step
       }
     }

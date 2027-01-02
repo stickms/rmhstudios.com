@@ -32,7 +32,7 @@ export function ottavaText(ottava: number): string {
   return n === 1 ? '8va' : `${interval}ma`;
 }
 
-export interface OttavaLabel {
+interface OttavaLabel {
   text: string;
   /** Text anchor (start) and baseline. */
   x: number;

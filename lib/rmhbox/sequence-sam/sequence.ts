@@ -11,22 +11,19 @@ import { createSeededRng } from '../../lights-out/seed';
 
 /** Pads in the grid. A tap is a number from 0 to PAD_COUNT - 1. */
 export const SS_PAD_COUNT = 4;
-/** The pads, by index: each has a name and a shape as well as a colour. */
-export const SS_PAD_NAMES = ['circle', 'square', 'triangle', 'diamond'] as const;
-export type SequenceSamPadName = (typeof SS_PAD_NAMES)[number];
 
 /** Steps in round 1; each round adds one. */
-export const SS_START_LENGTH = 3;
+const SS_START_LENGTH = 3;
 /** Points for each step of a correct full sequence. */
-export const SS_POINTS_PER_STEP = 100;
+const SS_POINTS_PER_STEP = 100;
 /** Points for each correct step of a sequence that was not finished. */
-export const SS_MISS_POINTS_PER_STEP = 60;
+const SS_MISS_POINTS_PER_STEP = 60;
 /** The most a speed bonus can add. */
 export const SS_MAX_SPEED_BONUS = 50;
 /** A player who misses this many times in a match is out for the rest of it. */
 export const SS_MAX_MISSES = 2;
 /** Share of a step's time the pad stays lit; it is dark for the rest. */
-export const SS_LIT_SHARE = 0.7;
+const SS_LIT_SHARE = 0.7;
 
 /** The sequence's length in a round (0-based round index). */
 export function lengthForRound(roundIndex: number): number {

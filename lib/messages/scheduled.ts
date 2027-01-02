@@ -21,17 +21,14 @@ export const MAX_PER_RUN = 500;
 export const MAX_ATTEMPTS = 2;
 
 /** The local hour the Tomorrow and Monday presets send at. */
-export const PRESET_HOUR = 9;
-
-export const SCHEDULED_STATUSES = ['pending', 'sending', 'failed'] as const;
-export type ScheduledStatus = (typeof SCHEDULED_STATUSES)[number];
+const PRESET_HOUR = 9;
 
 /**
  * Why a delivery did not happen. `cannot-message` covers the recipient's DM
  * privacy; `blocked` a block in either direction; `not-member` leaving or
  * losing the conversation; `error` a delivery that stayed stuck.
  */
-export const FAIL_CODES = [
+const FAIL_CODES = [
   'restricted',
   'not-member',
   'blocked',

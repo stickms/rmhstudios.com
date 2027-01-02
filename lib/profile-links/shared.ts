@@ -17,7 +17,7 @@ export const MAX_LINK_URL_LENGTH = 300;
 /** `ProfileLink.label` is `VarChar(60)`. */
 export const MAX_LINK_LABEL_LENGTH = 60;
 /** `ProfileLink.host` is `VarChar(200)`. */
-export const MAX_LINK_HOST_LENGTH = 200;
+const MAX_LINK_HOST_LENGTH = 200;
 
 /** The wire shape every profile-link endpoint returns. */
 export interface ProfileLinkDTO {

@@ -16,13 +16,13 @@ import { TF_COND } from '../../sim/conditions';
 import { PLAYER_ACTTABLES } from './acttables';
 
 /** SDK: MOVING_MINIMUM_SPEED. */
-export const MOVING_MINIMUM_SPEED = 0.5;
+const MOVING_MINIMUM_SPEED = 0.5;
 /** Airwalk when rising faster than this (tf_playeranimstate.cpp HandleJumping). */
-export const AIRWALK_RISE_SPEED = 300;
+const AIRWALK_RISE_SPEED = 300;
 /** Feet catch the eyes when they differ by more than this standing still (m_flMaxBodyYawDegrees). */
-export const MAX_BODY_YAW = 45;
+const MAX_BODY_YAW = 45;
 /** ConvergeYawAngles rate (DOD_BODYYAW_RATE) and fade span. */
-export const BODY_YAW_RATE = 720;
+const BODY_YAW_RATE = 720;
 const FADE_TURN_DEGREES = 60;
 /**
  * Pose-parameter smoothing (the render-rate stand-in for C_BaseAnimating's pose-parameter
@@ -35,32 +35,32 @@ export const AIM_POSE_RATE = BODY_YAW_RATE;
 
 // PlayerAnimEvent_t (multiplayer_animstate.h).
 export const PLAYERANIMEVENT_ATTACK_PRIMARY = 0;
-export const PLAYERANIMEVENT_ATTACK_SECONDARY = 1;
-export const PLAYERANIMEVENT_ATTACK_GRENADE = 2;
+const PLAYERANIMEVENT_ATTACK_SECONDARY = 1;
+const PLAYERANIMEVENT_ATTACK_GRENADE = 2;
 export const PLAYERANIMEVENT_RELOAD = 3;
-export const PLAYERANIMEVENT_RELOAD_LOOP = 4;
-export const PLAYERANIMEVENT_RELOAD_END = 5;
+const PLAYERANIMEVENT_RELOAD_LOOP = 4;
+const PLAYERANIMEVENT_RELOAD_END = 5;
 export const PLAYERANIMEVENT_JUMP = 6;
 export const PLAYERANIMEVENT_SWIM = 7;
 export const PLAYERANIMEVENT_DIE = 8;
-export const PLAYERANIMEVENT_FLINCH_CHEST = 9;
-export const PLAYERANIMEVENT_SPAWN = 11;
+const PLAYERANIMEVENT_FLINCH_CHEST = 9;
+const PLAYERANIMEVENT_SPAWN = 11;
 export const PLAYERANIMEVENT_CUSTOM_GESTURE = 20;
-export const PLAYERANIMEVENT_ATTACK_PRE = 23;
-export const PLAYERANIMEVENT_ATTACK_POST = 24;
-export const PLAYERANIMEVENT_DOUBLEJUMP = 27;
+const PLAYERANIMEVENT_ATTACK_PRE = 23;
+const PLAYERANIMEVENT_ATTACK_POST = 24;
+const PLAYERANIMEVENT_DOUBLEJUMP = 27;
 
 /** Gesture slots (same numbering as animator.ts, multiplayer_animstate.h GestureSlot_t). */
-export const SLOT_ATTACK_AND_RELOAD = 0;
-export const SLOT_GRENADE = 1;
-export const SLOT_JUMP = 2;
+const SLOT_ATTACK_AND_RELOAD = 0;
+const SLOT_GRENADE = 1;
+const SLOT_JUMP = 2;
 export const SLOT_SWIM = 3;
-export const SLOT_FLINCH = 4;
+const SLOT_FLINCH = 4;
 export const SLOT_VCD = 5;
 export const SLOT_CUSTOM = 6;
 
 /** SDK Approach: `cur` moved toward `goal` by at most `step`. */
-export function approach(goal: number, cur: number, step: number): number {
+function approach(goal: number, cur: number, step: number): number {
   const d = goal - cur;
   if (d > step) return cur + step;
   if (d < -step) return cur - step;
@@ -68,7 +68,7 @@ export function approach(goal: number, cur: number, step: number): number {
 }
 
 /** Approach for angles in degrees, the short way round. */
-export function approachAngle(goal: number, cur: number, step: number): number {
+function approachAngle(goal: number, cur: number, step: number): number {
   const d = angleNormalize(goal - cur);
   if (d > step) return angleNormalize(cur + step);
   if (d < -step) return angleNormalize(cur - step);

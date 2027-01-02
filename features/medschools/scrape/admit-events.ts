@@ -44,7 +44,7 @@ const isMidnightUtc = (d: Date): boolean => d.getTime() % 86_400_000 === 0;
  * precision, not an earlier report, and must never displace an exact live-feed time. On the same day an exact time
  * does replace a day-only midnight.
  */
-export function replacesTime(prior: Date, candidate: Date): boolean {
+function replacesTime(prior: Date, candidate: Date): boolean {
   const a = dayOf(candidate);
   const b = dayOf(prior);
   if (a !== b) return a < b;
@@ -177,10 +177,10 @@ export async function commitAdmitEvents(
 // ─── Member progress (hashes only) ─────────────────────────────────────────────
 
 /** A FAILED member is retried after a week once it has failed this many times. */
-export const MEMBER_MAX_ATTEMPTS = 3;
+const MEMBER_MAX_ATTEMPTS = 3;
 const RETRY_AFTER_MS = 7 * 86_400_000;
 /** Rows untouched for this long are pruned: the set stays bounded to about one cycle of members. */
-export const MEMBER_PRUNE_MS = 400 * 86_400_000;
+const MEMBER_PRUNE_MS = 400 * 86_400_000;
 
 export async function loadMemberStates(db: MedDb, hashes: string[]): Promise<Map<string, MedAdmitMemberRow>> {
   const out = new Map<string, MedAdmitMemberRow>();

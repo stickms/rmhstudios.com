@@ -10,8 +10,8 @@ export type { Compared };
 
 export const BUILD_INSIGHT_RANGES = [7, 30, 90] as const;
 export type BuildInsightRange = (typeof BUILD_INSIGHT_RANGES)[number];
-export const DEFAULT_BUILD_INSIGHT_RANGE: BuildInsightRange = 30;
-export const BIGGEST_DAYS = 5;
+const DEFAULT_BUILD_INSIGHT_RANGE: BuildInsightRange = 30;
+const BIGGEST_DAYS = 5;
 
 /** One day's counts. `views` are first views: one per signed-in viewer or hashed address, ever. */
 export interface BuildDayCounts {
@@ -52,7 +52,7 @@ export interface BuildInsightsDTO {
   biggestDays: BiggestDay[];
 }
 
-export const EMPTY_COUNTS: BuildDayCounts = { views: 0, likes: 0, comments: 0, unlocks: 0, coins: 0 };
+const EMPTY_COUNTS: BuildDayCounts = { views: 0, likes: 0, comments: 0, unlocks: 0, coins: 0 };
 
 export function parseRange(value: string | undefined): BuildInsightRange {
   const n = Number(value);
@@ -70,7 +70,7 @@ export function fillDays(keys: readonly string[], counts: DayMap): BuildDay[] {
 }
 
 /** Add up the counts of the given days. */
-export function sumCounts(days: Iterable<string>, counts: DayMap): BuildDayCounts {
+function sumCounts(days: Iterable<string>, counts: DayMap): BuildDayCounts {
   const sum = { ...EMPTY_COUNTS };
   for (const day of days) {
     const row = counts.get(day);

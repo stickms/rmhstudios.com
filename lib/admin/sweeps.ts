@@ -22,13 +22,13 @@ export const SWEEP_PREVIEW_TTL_MS = 60 * 60 * 1000;
 export const SWEEP_REASON_MIN = 10;
 export const SWEEP_REASON_MAX = 500;
 /** The confirmation names the account's age when it is older than this. */
-export const SWEEP_OLD_ACCOUNT_DAYS = 90;
+const SWEEP_OLD_ACCOUNT_DAYS = 90;
 /** Two sweeps of one member inside this window share one notice while the first is unread. */
 export const SWEEP_NOTICE_GROUP_MS = 60 * 60 * 1000;
 /** Items shown in the preview, newest first. */
 export const SWEEP_SAMPLE_SIZE = 10;
 
-export const SWEEP_STATUSES = ['PREVIEW', 'RUNNING', 'DONE', 'FAILED', 'UNDONE'] as const;
+const SWEEP_STATUSES = ['PREVIEW', 'RUNNING', 'DONE', 'FAILED', 'UNDONE'] as const;
 export type SweepStatus = (typeof SWEEP_STATUSES)[number];
 export type SweepPhase = 'remove' | 'undo';
 export type SweepEntityType = 'rmhark' | 'comment';

@@ -89,21 +89,6 @@ export async function recordNoteStats(input: {
   return byMs.size;
 }
 
-/** The heatmap for one chart revision, bucketed over its duration. */
-export async function chartHeatmap(
-  chartId: string,
-  chartHash: string,
-  durationSec: number,
-  buckets = 64,
-): Promise<HeatmapBucket[]> {
-  const rows = await db.sliceNoteStat.findMany({
-    where: { chartId, chartHash },
-    orderBy: { noteMs: 'asc' },
-    select: { noteMs: true, attempts: true, misses: true },
-  });
-  return missHeatmap(rows as NoteStat[], durationSec, buckets);
-}
-
 /** What the chart's author reads: where players miss it, over its current version. */
 export interface ChartMisses {
   chartHash: string;
@@ -161,7 +146,7 @@ export interface ChartAudit extends BrokenVerdict {
  * bests*, which is unimodal almost by construction and would hide exactly the
  * two-hump shape this is looking for.
  */
-export async function auditChart(chartId: string): Promise<ChartAudit | null> {
+async function auditChart(chartId: string): Promise<ChartAudit | null> {
   const chart = await db.chart.findUnique({
     where: { id: chartId },
     select: {
@@ -222,7 +207,7 @@ export async function auditLibrary(limit = 40): Promise<ChartAudit[]> {
 
 /* ─── O8 — the admin content dashboard ───────────────────────────────────── */
 
-export interface StorageByUploader {
+interface StorageByUploader {
   uploaderId: string;
   songs: number;
   bytes: number;

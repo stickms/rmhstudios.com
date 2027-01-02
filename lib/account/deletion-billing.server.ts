@@ -36,7 +36,7 @@ import { enqueueBillingSync } from '@/lib/account/deletion-billing-queue.server'
 import { mergeIds } from '@/lib/account/deletion-hold';
 
 /** The part of a Stripe subscription these steps read. */
-export interface BillingSubscription {
+interface BillingSubscription {
   id: string;
   status: string;
   cancel_at_period_end: boolean;
@@ -45,7 +45,7 @@ export interface BillingSubscription {
 }
 
 /** The Stripe metadata key a stop writes in the same call that flips the subscription; its value is the hold's time. */
-export const DELETION_STOP_MARKER = 'rmh_deletion_stop';
+const DELETION_STOP_MARKER = 'rmh_deletion_stop';
 /** Subscriptions Stripe lists per page, and how many pages are read: past 1,000 the step throws. */
 const LIST_PAGE_SIZE = 100;
 const LIST_MAX_PAGES = 10;

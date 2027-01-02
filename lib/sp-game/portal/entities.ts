@@ -24,7 +24,7 @@ import { emptyTrace, WORLD_ENTITY } from '../../tf2-game/core/types';
 import { MASK_SOLID } from '../../tf2-game/core/constants';
 import type { Entity } from '../../tf2-game/sim/entity';
 import { MOVETYPE_VPHYSICS, SOLID_NONE } from '../../tf2-game/sim/entity';
-import { BaseFilter, BaseTrigger } from '../../tf2-game/sim/triggers';
+import { BaseFilter } from '../../tf2-game/sim/triggers';
 import { registerSp, SpEntity } from '../entities/base';
 import { PropPhysics } from '../entities/props';
 import { FuncBrush } from '../entities/brush';
@@ -36,7 +36,7 @@ import type { SpWorld } from '../world/sp-world';
 
 // ─── prop_portal ────────────────────────────────────────────────────────────
 
-export class PropPortal extends SpEntity implements PortalEntity {
+class PropPortal extends SpEntity implements PortalEntity {
   which: 0 | 1 = 0;
   linkage = 0;
   activated = false;
@@ -114,7 +114,7 @@ export class PropPortal extends SpEntity implements PortalEntity {
 
 // ─── weapon_portalgun ───────────────────────────────────────────────────────
 
-export class WeaponPortalgun extends SpEntity {
+class WeaponPortalgun extends SpEntity {
   disabled = false;
 
   override spawn(): void {
@@ -215,7 +215,7 @@ export class WeaponPortalgun extends SpEntity {
 
 // ─── trigger_portal_cleanser ────────────────────────────────────────────────
 
-export class TriggerPortalCleanser extends SpTriggerMultiple {
+class TriggerPortalCleanser extends SpTriggerMultiple {
   /** Renderer state (the field's shimmer is drawn while enabled). */
   extra: Record<string, unknown> | null = null;
 
@@ -265,7 +265,7 @@ export class TriggerPortalCleanser extends SpTriggerMultiple {
 
 // ─── func_portal_detector ───────────────────────────────────────────────────
 
-export class FuncPortalDetector extends SpEntity {
+class FuncPortalDetector extends SpEntity {
   disabled = false;
   private touching = new Set<number>();
 
@@ -315,7 +315,7 @@ export class FuncPortalDetector extends SpEntity {
 
 // ─── Placement volumes ──────────────────────────────────────────────────────
 
-export class FuncNoPortalVolume extends SpEntity implements PortalVolume {
+class FuncNoPortalVolume extends SpEntity implements PortalVolume {
   inactive = false;
 
   override spawn(): void {
@@ -353,13 +353,13 @@ export class FuncNoPortalVolume extends SpEntity implements PortalVolume {
 // ─── Energy balls ───────────────────────────────────────────────────────────
 
 /** filter_combineball_type: passes energy / combine balls. */
-export class FilterCombineBallType extends BaseFilter {
+class FilterCombineBallType extends BaseFilter {
   protected override passesFilterImpl(_caller: Entity | null, entity: Entity): boolean {
     return entity.classname === 'prop_energy_ball' || entity.classname === 'prop_combine_ball';
   }
 }
 
-export class PropEnergyBall extends SpEntity {
+class PropEnergyBall extends SpEntity {
   radius = 12;
   dieAt = 0;
   minLifeAfterPortal = 6;
@@ -521,7 +521,7 @@ export class PropEnergyBall extends SpEntity {
   }
 }
 
-export class PointEnergyBallLauncher extends SpEntity {
+class PointEnergyBallLauncher extends SpEntity {
   disabled = true;
   readonly balls = new Set<PropEnergyBall>();
 
@@ -600,5 +600,3 @@ registerSp(SpEntity, 'func_portal_volume', 'func_portal_orientation');
 registerSp(FilterCombineBallType, 'filter_combineball_type');
 registerSp(PropEnergyBall, 'prop_energy_ball');
 registerSp(PointEnergyBallLauncher, 'point_energy_ball_launcher');
-
-export type { BaseTrigger };

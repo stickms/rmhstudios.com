@@ -16,15 +16,15 @@ import type { NoteHead, ScoreDoc } from './schema';
 
 export const STAFF_LINE_GAP = 10;
 /** Room above the staff for high notes, chord symbols and ledger lines. */
-export const STAFF_PAD_TOP = 44;
+const STAFF_PAD_TOP = 44;
 /** Room below the staff for low notes. */
-export const STAFF_PAD_BOTTOM = 26;
+const STAFF_PAD_BOTTOM = 26;
 export const STAFF_BLOCK_H = STAFF_PAD_TOP + 4 * STAFF_LINE_GAP + STAFF_PAD_BOTTOM;
-export const TAB_PAD_TOP = 14;
-export const TAB_PAD_BOTTOM = 14;
-export const BLOCK_GAP = 8;
-export const SYSTEM_GAP = 18;
-export const SIDE_PAD = 8;
+const TAB_PAD_TOP = 14;
+const TAB_PAD_BOTTOM = 14;
+const BLOCK_GAP = 8;
+const SYSTEM_GAP = 18;
+const SIDE_PAD = 8;
 
 const MIN_WIDTH = 240;
 const MIN_MEASURE_W = 70;
@@ -47,7 +47,7 @@ export interface EventBox {
   system: number;
 }
 
-export interface MeasureLayout {
+interface MeasureLayout {
   index: number;
   x: number;
   width: number;
@@ -74,7 +74,7 @@ export interface ScoreLayout {
 }
 
 /** Weight of an event's share of a measure: longer events take more room, never less than a base. */
-export function eventWeight(e: Parameters<typeof eventBeats>[0]): number {
+function eventWeight(e: Parameters<typeof eventBeats>[0]): number {
   return EVENT_BASE_W + EVENT_W_PER_BEAT * Math.min(eventBeats(e), 4);
 }
 

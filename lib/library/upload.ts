@@ -16,7 +16,7 @@ import {
 import { libraryFileKey, libraryCoverKey, libraryContentType, slugifyTitle, type LibraryFormat } from './keys';
 import { isGzipped } from './compress.server';
 
-export type CreateDocInput = {
+type CreateDocInput = {
   id: string;
   slug: string;
   title: string;

@@ -277,16 +277,3 @@ export function checkEvolution(
   return null;
 }
 
-/**
- * Generate reroll choices (same algorithm but fresh random seed).
- */
-export function generateRerollChoices(
-  weapons: WeaponState[],
-  passives: PassiveState[],
-  catalysts: CatalystState[],
-  banishedIds: Set<string>,
-  extraChoice: boolean,
-  catalystAffinityPct: number = 0,
-): UpgradeChoice[] {
-  return generateUpgradeChoices(weapons, passives, catalysts, banishedIds, extraChoice, catalystAffinityPct);
-}

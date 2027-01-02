@@ -21,8 +21,6 @@ export const SP_GRAVITY = 600;
  * sqrt(2 × 600 × 21) ≈ 158.75.
  */
 export const HL2_JUMP_IMPULSE = 160;
-/** GAMEMOVEMENT_JUMP_HEIGHT (gamemovement.h). */
-export const GAMEMOVEMENT_JUMP_HEIGHT = 21;
 
 /** hl2_walkspeed / hl2_normspeed / hl2_sprintspeed (hl2_player.cpp). */
 export const HL2_WALK_SPEED = 150;
@@ -40,34 +38,34 @@ export const PORTAL_WALK_SPEED = 150;
 /** shareddefs.h (HL2 block). */
 export const PLAYER_FATAL_FALL_SPEED = 922.5;
 export const PLAYER_MAX_SAFE_FALL_SPEED = 526.5;
-export const PLAYER_MIN_BOUNCE_SPEED = 173;
-export const PLAYER_FALL_PUNCH_THRESHOLD = 303;
+const PLAYER_MIN_BOUNCE_SPEED = 173;
+const PLAYER_FALL_PUNCH_THRESHOLD = 303;
 /** DAMAGE_FOR_FALL_SPEED: damage per unit/s past the safe speed (CSingleplayRules::FlPlayerFallDamage). */
 export const DAMAGE_FOR_FALL_SPEED = 100 / (PLAYER_FATAL_FALL_SPEED - PLAYER_MAX_SAFE_FALL_SPEED);
 
 /** g_DefaultViewVectors (gamerules.cpp). */
-export const HL2_VIEW_Z = 64;
-export const HL2_HULL_MIN = Object.freeze({
+const HL2_VIEW_Z = 64;
+const HL2_HULL_MIN = Object.freeze({
   x: -16,
   y: -16,
   z: 0,
 });
-export const HL2_HULL_MAX = Object.freeze({
+const HL2_HULL_MAX = Object.freeze({
   x: 16,
   y: 16,
   z: 72,
 });
-export const HL2_DUCK_HULL_MIN = Object.freeze({
+const HL2_DUCK_HULL_MIN = Object.freeze({
   x: -16,
   y: -16,
   z: 0,
 });
-export const HL2_DUCK_HULL_MAX = Object.freeze({
+const HL2_DUCK_HULL_MAX = Object.freeze({
   x: 16,
   y: 16,
   z: 36,
 });
-export const HL2_DUCK_VIEW_Z = 28;
+const HL2_DUCK_VIEW_Z = 28;
 export const HL2_DEAD_VIEW_Z = 14;
 
 /** Movement for Half-Life 2 single player. */

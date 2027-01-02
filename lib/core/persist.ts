@@ -20,7 +20,7 @@
  * `lib/__tests__/persist-ratchet.test.ts`.
  */
 
-export type StorageKind = 'local' | 'session';
+type StorageKind = 'local' | 'session';
 
 export interface WriteOptions {
   storage?: StorageKind;

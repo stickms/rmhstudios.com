@@ -56,25 +56,6 @@ export const ARTIST_KEY_MAX = 200;
 const FEATURING = /\s[([]?\s*(?:feat\.?|ft\.?|featuring|with|w\/|vs\.?|x)\s+.*$/i;
 
 /**
- * Latin-1 accented letters and the ASCII they fold to.
- *
- * Used only as documentation of intent for the SQL side: the migration's
- * backfill cannot call this function, so it reproduces exactly this table with
- * `translate()`. Keeping the two lists adjacent in source is the only thing that
- * stops them drifting — if you add a character here, add it to
- * `drizzle/*_slice_it_library_scale/migration.sql` too.
- *
- * The runtime path below uses `NFKD` + combining-mark stripping instead, which
- * is a superset (it folds Vietnamese, Polish, Greek transliterations and so on).
- * A row whose artist carries a non-Latin-1 diacritic therefore gets a slightly
- * different key from the one-time backfill than it will get the next time it is
- * written. That is a stale grouping for a handful of rows, self-healing on the
- * next edit, and the alternative was requiring the `unaccent` extension.
- */
-export const LATIN1_FOLD_FROM = 'àáâãäåçèéêëìíîïñòóôõöùúûüýÿÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ';
-export const LATIN1_FOLD_TO = 'aaaaaaceeeeiiiinooooouuuuyyAAAAAACEEEEIIIINOOOOOUUUUY';
-
-/**
  * The grouping key for a display artist string, or `null` when there is nothing
  * left to group on.
  *

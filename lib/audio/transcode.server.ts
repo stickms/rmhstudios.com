@@ -49,7 +49,7 @@ function runFfmpeg(args: string[]): Promise<void> {
  * Transcode an arbitrary audio buffer to AAC/.m4a. Throws if ffmpeg is missing
  * or the encode fails — callers should fall back to the original bytes.
  */
-export async function transcodeAudioToAac(input: Buffer): Promise<TranscodedAudio> {
+async function transcodeAudioToAac(input: Buffer): Promise<TranscodedAudio> {
   const dir = await mkdtemp(path.join(os.tmpdir(), "sliceit-"));
   const inPath = path.join(dir, "in");
   const outPath = path.join(dir, "out.m4a");
@@ -99,7 +99,7 @@ const OPUS_BITRATE = process.env.SLICE_OPUS_BITRATE || "96k";
  * Throws exactly as `transcodeAudioToAac` does, for the same reason: ffmpeg is
  * absent in local dev and the caller falls back to the original bytes.
  */
-export async function transcodeAudioToOpus(input: Buffer): Promise<TranscodedAudio> {
+async function transcodeAudioToOpus(input: Buffer): Promise<TranscodedAudio> {
   const dir = await mkdtemp(path.join(os.tmpdir(), "sliceit-opus-"));
   const inPath = path.join(dir, "in");
   const outPath = path.join(dir, "out.opus");

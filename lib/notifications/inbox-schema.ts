@@ -2,8 +2,6 @@
 import { z } from 'zod';
 import { MAX_NOTIFICATION_BATCH, NOTIFICATION_FILTER_IDS } from '@/lib/notifications/filters';
 
-export { MAX_NOTIFICATION_BATCH };
-
 const notificationId = z.string().min(1).max(64);
 
 export const setReadBody = z.object({

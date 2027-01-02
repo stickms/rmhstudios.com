@@ -9,9 +9,9 @@
 import { RF_ITEMS_PER_ROUND } from './schemas';
 
 /** Points lost per unit of distance. */
-export const RF_POINTS_PER_STEP = 50;
+const RF_POINTS_PER_STEP = 50;
 /** Added to a round whose order is exactly right. */
-export const RF_PERFECT_BONUS = 200;
+const RF_PERFECT_BONUS = 200;
 
 /** The largest footrule distance for `n` items (a reversed order): floor(n^2 / 2). */
 export function maxFootrule(n: number = RF_ITEMS_PER_ROUND): number {

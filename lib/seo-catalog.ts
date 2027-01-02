@@ -31,7 +31,7 @@ import { preloadFont } from '@/lib/fonts/self-hosted';
  */
 export const GAMES_INDEX_PATH = '/games';
 /** Apps are listed in the games library (`/apps` redirects there). */
-export const APPS_INDEX_PATH = '/games';
+const APPS_INDEX_PATH = '/games';
 
 /** A `<link>` descriptor, as TanStack's `head().links` accepts it. */
 type LinkTag = Record<string, string>;

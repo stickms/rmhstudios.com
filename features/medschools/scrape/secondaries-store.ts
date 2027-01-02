@@ -21,7 +21,7 @@ import { updateGrouped } from './bulk';
 import type { MedDb, MedSecondaryObservationRow, MedSecondaryPromptRow } from './types';
 
 /** The oldest entry year a stored observation may name; the newest is the caller's `siteCycle`. */
-export const MIN_STORED_CYCLE = 2005;
+const MIN_STORED_CYCLE = 2005;
 const MAX_REF = 300;
 
 export interface RecordResult {

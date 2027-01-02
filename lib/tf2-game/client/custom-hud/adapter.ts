@@ -85,7 +85,7 @@ const pct = (v: number | null | undefined): number =>
   v === null || v === undefined ? 0 : Math.max(0, Math.min(100, v * 100));
 
 /** The weapon / item meter (0–100) the editor's `meter` field drives for this loadout. */
-export function meterFor(local: HudLocalPlayer, cls: Tf2Class): number {
+function meterFor(local: HudLocalPlayer, cls: Tf2Class): number {
   const m = local.meters;
   const item = m.items?.find((i) => ITEM_METER_WEAPONS[i.kind]);
   if (item) return pct(item.value);
@@ -97,7 +97,7 @@ export function meterFor(local: HudLocalPlayer, cls: Tf2Class): number {
 }
 
 /** Seconds a hit we dealt keeps the "damage" event (the damage/heal account panels) on. */
-export const DAMAGE_EVENT_SECONDS = 1.5;
+const DAMAGE_EVENT_SECONDS = 1.5;
 
 /** The transient events (`EVENTS`/`SITUATIONS` in game-state.ts) that are on right now. */
 export function eventsFor(state: HudState): string[] {
@@ -110,7 +110,7 @@ export function eventsFor(state: HudState): string[] {
 }
 
 /** The round clock the editor's `roundSeconds` stands for: the main timer, or the running KOTH clock. */
-export function roundSecondsOf(state: HudState): number {
+function roundSecondsOf(state: HudState): number {
   const m = state.match;
   if (m.timer) return Math.max(0, Math.floor(m.timer.remaining));
   if (m.koth) {

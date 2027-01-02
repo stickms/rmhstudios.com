@@ -75,7 +75,7 @@ export function canRecordVoice(): boolean {
  * `audio/mp4`. Returns `''` when nothing matches, which tells `MediaRecorder`
  * to pick its own default rather than throwing.
  */
-export function pickRecorderMimeType(): string {
+function pickRecorderMimeType(): string {
   if (typeof MediaRecorder === 'undefined') return '';
   for (const type of VOICE_CONTENT_TYPES) {
     if (MediaRecorder.isTypeSupported(type)) return type;

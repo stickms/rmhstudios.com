@@ -37,7 +37,7 @@ export function isViewSurface(value: unknown): value is ViewSurface {
  * user-controlled data that gets turned into a database query, so the bounds
  * are not cosmetic: an unbounded `keywords` array is an unbounded `IN` clause.
  */
-export const VIEW_SCHEMAS = {
+const VIEW_SCHEMAS = {
   search: z.object({
     q: z.string().max(200).optional(),
     types: z.array(z.string().max(24)).max(10).optional(),
@@ -99,13 +99,9 @@ export function droppedKeys(surface: ViewSurface, payload: unknown): string[] {
   return Object.keys(payload as Record<string, unknown>).filter((k) => !(k in shape));
 }
 
-/** Most saved views a user may keep per surface, so the list stays navigable. */
-export const MAX_VIEWS_PER_SURFACE = 20;
-
 export const savedViewInputSchema = z.object({
   surface: z.enum(VIEW_SURFACES),
   name: z.string().trim().min(1).max(60),
   payload: z.record(z.string(), z.unknown()),
   alerts: z.boolean().optional(),
 });
-export type SavedViewInput = z.infer<typeof savedViewInputSchema>;

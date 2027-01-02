@@ -65,8 +65,8 @@ const EMBED_TITLE = 'Alex Wu 💬';
 const YOU_FIELD_NAME = '💬 You';
 const ALEX_FIELD_NAME = '🤙 Alex';
 const CONTINUATION_FIELD_NAME = '​'; // zero-width space
-export const CHAT_EMBED_COLOR = 0xa855f7;
-export const CHAT_ERR_EMBED_COLOR = 0xef4444;
+const CHAT_EMBED_COLOR = 0xa855f7;
+const CHAT_ERR_EMBED_COLOR = 0xef4444;
 
 /**
  * Ceilings on /chat and "Keep talking": each is a paid model call carrying the whole session, so
@@ -94,7 +94,7 @@ const runes = (s: string): string[] => [...s];
 const runeLen = (s: string): number => runes(s).length;
 
 /** Cut to `max` runes with an ellipsis on overflow. */
-export function truncate(text: string, max: number): string {
+function truncate(text: string, max: number): string {
   if (max <= 0) return '';
   const r = runes(text);
   if (r.length <= max) return text;
@@ -103,7 +103,7 @@ export function truncate(text: string, max: number): string {
 }
 
 /** A hard cut to `max` runes, no ellipsis. */
-export function truncateHard(s: string, max: number): string {
+function truncateHard(s: string, max: number): string {
   const r = runes(s);
   return r.length <= max ? s : r.slice(0, max).join('');
 }
@@ -212,9 +212,9 @@ export function injectStatus(history: ChatMessage[], statusLine: string): ChatMe
 }
 
 /** A /chat session longer than this (turns after the persona) is compacted before the next call. */
-export const SESSION_COMPACT_AT = 40;
+const SESSION_COMPACT_AT = 40;
 /** Turns kept verbatim when a session is compacted; the older ones become one summary. */
-export const SESSION_KEEP_RECENT = 16;
+const SESSION_KEEP_RECENT = 16;
 const SESSION_SUMMARY_MAX_CHARS = 1_200;
 const SESSION_TRANSCRIPT_MAX_CHARS = 12_000;
 const SESSION_SUMMARY_PREFIX = 'Earlier in this conversation (summary): ';
@@ -225,7 +225,7 @@ const SESSION_SUMMARY_PREFIX = 'Earlier in this conversation (summary): ';
  * oldest are folded into one short summary (one cheap call every
  * `SESSION_COMPACT_AT - SESSION_KEEP_RECENT` turns) and the recent ones kept.
  */
-export function compactionPlan(history: ChatMessage[]): {
+function compactionPlan(history: ChatMessage[]): {
   transcript: string;
   keep: ChatMessage[];
 } | null {
@@ -246,7 +246,7 @@ export function compactionPlan(history: ChatMessage[]): {
 }
 
 /** The summary turn that replaces the compacted ones (empty summary: they are just dropped). */
-export function summaryTurn(summary: string): ChatMessage[] {
+function summaryTurn(summary: string): ChatMessage[] {
   const text = summary.trim().slice(0, SESSION_SUMMARY_MAX_CHARS);
   return text
     ? [
@@ -268,23 +268,23 @@ const SESSION_SUMMARY_PROMPT =
  * the newest message rarely needs more than the last twenty, and the reply chain
  * and channel memory are added on top. `ALEX_MENTION_CONTEXT` raises it again.
  */
-export const MENTION_CONTEXT_DEFAULT = 20;
-export const MENTION_CONTEXT_MAX = 100;
-export const MENTION_REPLY_DEPTH_DEFAULT = 12;
-export const MENTION_REPLY_DEPTH_MAX = 30;
+const MENTION_CONTEXT_DEFAULT = 20;
+const MENTION_CONTEXT_MAX = 100;
+const MENTION_REPLY_DEPTH_DEFAULT = 12;
+const MENTION_REPLY_DEPTH_MAX = 30;
 
-export function mentionContextSize(env: Record<string, string | undefined> = process.env): number {
+function mentionContextSize(env: Record<string, string | undefined> = process.env): number {
   return Math.min(MENTION_CONTEXT_MAX, Math.max(1, getInt('ALEX_MENTION_CONTEXT', MENTION_CONTEXT_DEFAULT, env)));
 }
 
-export function mentionReplyChainDepth(env: Record<string, string | undefined> = process.env): number {
+function mentionReplyChainDepth(env: Record<string, string | undefined> = process.env): number {
   return Math.min(
     MENTION_REPLY_DEPTH_MAX,
     Math.max(0, getInt('ALEX_MENTION_REPLY_DEPTH', MENTION_REPLY_DEPTH_DEFAULT, env)),
   );
 }
 
-export const mentionUserCooldown = (): number => getDuration('ALEX_MENTION_COOLDOWN', 3_000);
+const mentionUserCooldown = (): number => getDuration('ALEX_MENTION_COOLDOWN', 3_000);
 
 const MENTION_FALLBACK_LINES = [
   "yooo what's good 🧋",
@@ -327,7 +327,7 @@ export function transcriptTurn(msg: Message | null | undefined, botId: string): 
 }
 
 /** Keep the "typing…" indicator alive (~8s) until stopped; Discord's lasts ~10s. */
-export function keepTyping(port: DiscordPort, channelId: string): () => void {
+function keepTyping(port: DiscordPort, channelId: string): () => void {
   void port.typing(channelId).catch(() => undefined);
   // Bound to ONE in-flight reply and cleared when it is sent (scheduler-ratchet allowlist row).
   const timer = setInterval(() => void port.typing(channelId).catch(() => undefined), 8_000);

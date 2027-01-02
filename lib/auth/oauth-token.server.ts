@@ -7,11 +7,11 @@ import { db } from '@/lib/db.server';
 import type { OAuthScope } from '@/lib/auth/oauth-clients';
 
 /** As the provider stores it: SHA-256, base64url. */
-export function hashOAuthToken(token: string): string {
+function hashOAuthToken(token: string): string {
   return createHash('sha256').update(token).digest('base64url');
 }
 
-export function bearerToken(request: Request): string | null {
+function bearerToken(request: Request): string | null {
   const match = /^Bearer ([\w.~+/=-]{16,512})$/i.exec(request.headers.get('authorization') ?? '');
   return match?.[1] ?? null;
 }

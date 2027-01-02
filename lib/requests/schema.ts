@@ -11,7 +11,6 @@ import {
   REQUEST_STATUSES,
   REQUEST_TITLE_MAX,
   REQUEST_TITLE_MIN,
-  type RequestSort,
   type RequestStatus,
 } from '@/lib/requests/status';
 
@@ -19,7 +18,6 @@ export const requestCreateSchema = z.object({
   title: z.string().trim().min(REQUEST_TITLE_MIN).max(REQUEST_TITLE_MAX),
   body: z.string().trim().min(REQUEST_BODY_MIN).max(REQUEST_BODY_MAX),
 });
-export type RequestCreateInput = z.infer<typeof requestCreateSchema>;
 
 /**
  * The admin-side update. `officialNote` is optional at the schema level and
@@ -37,7 +35,6 @@ export const requestUpdateSchema = z
   .refine((v) => v.status !== undefined || v.officialNote !== undefined || v.mergedIntoId !== undefined, {
     message: 'Nothing to update',
   });
-export type RequestUpdateInput = z.infer<typeof requestUpdateSchema>;
 
 export const requestListQuerySchema = z.object({
   status: z.enum(REQUEST_STATUSES).optional(),
@@ -46,7 +43,6 @@ export const requestListQuerySchema = z.object({
   cursor: z.string().max(80).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
-export type RequestListQuery = z.infer<typeof requestListQuerySchema>;
 
 /** A request as every board endpoint returns it. */
 export interface FeatureRequestDTO {
@@ -77,5 +73,3 @@ export interface RequestBoardPage {
   /** Per-status totals, so the filter chips can show counts without a refetch. */
   counts: Record<RequestStatus, number>;
 }
-
-export const DEFAULT_REQUEST_SORT: RequestSort = 'top';

@@ -33,14 +33,14 @@ interface Address {
   value: bigint;
 }
 
-export interface ParsedCidr {
+interface ParsedCidr {
   version: Version;
   /** The network address with host bits cleared. */
   network: bigint;
   prefix: number;
 }
 
-export type CidrErrorCode = 'invalid_address' | 'open_range' | 'prefix_out_of_range';
+type CidrErrorCode = 'invalid_address' | 'open_range' | 'prefix_out_of_range';
 
 export type CidrResult =
   | {
@@ -54,7 +54,7 @@ export type CidrResult =
       max?: number;
     };
 
-export type AllowlistErrorCode = CidrErrorCode | 'too_many';
+type AllowlistErrorCode = CidrErrorCode | 'too_many';
 
 export interface AllowlistError {
   /** 1-based line of the textarea the problem is on. */

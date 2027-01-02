@@ -1,7 +1,7 @@
 import { PROCEDURAL_MODELS, type ModelId, type ModelSpec } from './models';
 
 /** Models that have a Source-engine counterpart in the asset channels. Empty until Phase 2's characters land. */
-export const SOURCE_MODEL_MAP: Partial<Record<ModelId, string>> = {};
+const SOURCE_MODEL_MAP: Partial<Record<ModelId, string>> = {};
 
 export type ResolvedModel =
   | {
@@ -15,7 +15,7 @@ export type ResolvedModel =
     };
 
 /** Fetches a model from the Valve-derived asset channels (`/api/*-game/assets/`). Rejects if unreachable. */
-export async function loadSourceModel(path: string): Promise<unknown> {
+async function loadSourceModel(path: string): Promise<unknown> {
   const res = await fetch(`/api/hl2-game/assets/${path}`);
   if (!res.ok) throw new Error(`source asset unavailable: ${path} (${res.status})`);
   return res.arrayBuffer();

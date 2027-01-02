@@ -614,8 +614,6 @@
         "app/routes/_site/library/index.tsx",
         "components/party/PhoneControllerHost.tsx",
         "components/rideshare/RideChat.tsx",
-        "components/rmhcoins/PlinkoGame.tsx",
-        "features/casino/ui/RouletteTable.tsx",
         "components/kaikai-debt/stats/RhythmHeatmap.tsx",
         "components/studio/plugins/FaderControl.tsx",
         "components/shared/ChatPanel.tsx",

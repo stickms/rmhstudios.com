@@ -59,7 +59,7 @@ export function canJoinWaitlist(input: { startsAt: Date; now: Date; waiting: num
 }
 
 /** One waitlisted member as the host sees them. */
-export interface WaitlistEntryDTO {
+interface WaitlistEntryDTO {
   userId: string;
   name: string | null;
   handle: string | null;

@@ -125,7 +125,7 @@ export interface ShakeSample {
 
 /** Largest camera offset (metres) / roll (radians) at full trauma. */
 export const SHAKE_MAX_OFFSET = 0.55;
-export const SHAKE_MAX_ROLL = 0.045;
+const SHAKE_MAX_ROLL = 0.045;
 /** Trauma lost per second: a full-trauma shake lasts ~0.9 s, a small one is gone in ~0.3 s. */
 export const TRAUMA_DECAY = 1.15;
 

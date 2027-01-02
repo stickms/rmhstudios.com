@@ -12,12 +12,12 @@
  */
 import { XMLParser } from 'fast-xml-parser';
 
-export interface FeedElement {
+interface FeedElement {
   _?: string;
   $?: Record<string, string>;
 }
 
-export interface ParsedFeedItem {
+interface ParsedFeedItem {
   title?: string;
   link?: string;
   guid?: string;

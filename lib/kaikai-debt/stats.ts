@@ -251,13 +251,6 @@ export function distributionLabel(index: number): string {
   return `${formatCompactDebt(lo)}–${formatCompactDebt(hi)}`;
 }
 
-/** Which histogram bucket an amount falls in. Total over the whole integer range. */
-export function distributionIndex(amountCents: number): number {
-  let i = 0;
-  while (i + 1 < DISTRIBUTION_EDGES.length && amountCents >= DISTRIBUTION_EDGES[i + 1]!) i++;
-  return i;
-}
-
 /* -------------------------------------------------------------------------- */
 /* Turning a basis into a number on a chart                                   */
 /* -------------------------------------------------------------------------- */
@@ -272,23 +265,6 @@ export function distributionIndex(amountCents: number): number {
  */
 export function valueNow(stat: AggregateStat, atMs: number): number {
   return stat.basisCents * accrualFactor(atMs);
-}
-
-/** Sum a set of groups into one. Used by the cross-filter, which sums a selection. */
-export function sumStats(stats: readonly AggregateStat[]): AggregateStat {
-  let count = 0;
-  let principalCents = 0;
-  let basisCents = 0;
-  for (const s of stats) {
-    count += s.count;
-    principalCents += s.principalCents;
-    basisCents += s.basisCents;
-  }
-  return {
-    count,
-    principalCents,
-    basisCents,
-  };
 }
 
 /**
@@ -325,7 +301,7 @@ export function withCumulative(timeline: readonly TimelineBucket[]): CumulativeB
 }
 
 /** Epoch millis of the last instant of the UTC month `startMs` belongs to. */
-export function endOfMonthMs(startMs: number): number {
+function endOfMonthMs(startMs: number): number {
   const d = new Date(startMs);
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - 1;
 }

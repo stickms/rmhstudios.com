@@ -10,7 +10,7 @@ const wordRange = z.object({
 
 const base = { highlightId: z.string().min(1).max(40), text: z.string().min(1).max(HIGHLIGHT_EXACT_MAX) };
 
-export const highlightCardItem = z.discriminatedUnion('shape', [
+const highlightCardItem = z.discriminatedUnion('shape', [
   z.object({
     ...base,
     shape: z.literal('basic'),

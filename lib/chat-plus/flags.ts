@@ -4,9 +4,9 @@
  */
 
 /** `attachFlags` bit 1: an image, GIF or voice note. */
-export const FLAG_MEDIA = 1;
+const FLAG_MEDIA = 1;
 /** `attachFlags` bit 2: the text contains a link. */
-export const FLAG_LINK = 2;
+const FLAG_LINK = 2;
 
 const LINK_RE = /https?:\/\/[^\s<>"'`]+/gi;
 
@@ -43,11 +43,6 @@ export function flagsForTab(tab: 'media' | 'links'): number[] {
 /* -------------------------------------------------------------------------- */
 
 export const DISAPPEAR_OPTIONS = [3600, 86_400, 604_800] as const;
-export type DisappearSeconds = (typeof DISAPPEAR_OPTIONS)[number];
-
-export function isValidDisappearSeconds(v: unknown): v is DisappearSeconds {
-  return typeof v === 'number' && (DISAPPEAR_OPTIONS as readonly number[]).includes(v);
-}
 
 /** When a message sent `now` in a chat with this timer stops existing. */
 export function expiryFor(disappearAfterSec: number | null | undefined, now = new Date()): Date | null {

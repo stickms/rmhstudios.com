@@ -4,8 +4,8 @@
  */
 import { z } from 'zod';
 
-export const PAGE_MAX = 50;
-export const PAGE_DEFAULT = 25;
+const PAGE_MAX = 50;
+const PAGE_DEFAULT = 25;
 const ID_MAX = 64;
 
 const idParam = z.string().min(1).max(ID_MAX);

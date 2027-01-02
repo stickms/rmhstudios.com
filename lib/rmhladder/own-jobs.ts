@@ -34,23 +34,6 @@ export type OwnJobEmploymentType = (typeof OWN_JOB_EMPLOYMENT_TYPES)[number];
 export const OWN_JOB_PAY_PERIODS = ['year', 'month', 'hour'] as const;
 export type OwnJobPayPeriod = (typeof OWN_JOB_PAY_PERIODS)[number];
 
-/** What a member types: the request body of `POST` and (partially) `PATCH`. */
-export interface OwnJobInput {
-  title: string;
-  company: string;
-  link: string | null;
-  location: string | null;
-  remoteStatus: OwnJobRemoteStatus;
-  employmentType: OwnJobEmploymentType;
-  /** `YYYY-MM-DD`. */
-  deadline: string | null;
-  payMin: number | null;
-  payMax: number | null;
-  payPeriod: OwnJobPayPeriod;
-  /** ISO 4217, upper case. */
-  payCurrency: string;
-}
-
 /** One own job as its owner sees it. */
 export interface OwnJobView {
   id: string;

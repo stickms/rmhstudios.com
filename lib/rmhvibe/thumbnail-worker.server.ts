@@ -40,7 +40,7 @@ export const VIBE_THUMB_CRON = '* * * * *';
 /** Pages rendered per pass (the Go `batchSize`). */
 export const VIBE_THUMB_BATCH = 5;
 /** Soft cap on one tick, so an exclusive job never runs into the next minute's tick for long. */
-export const VIBE_THUMB_RUN_BUDGET_MS = 50_000;
+const VIBE_THUMB_RUN_BUDGET_MS = 50_000;
 
 export interface StalePage {
   id: string;
@@ -61,7 +61,7 @@ export interface VibeThumbRepo {
 }
 
 /** Render + upload; resolves to the public URL or null on any failure. */
-export type VibeCapture = (
+type VibeCapture = (
   slug: string,
   html: string,
   tweakValues?: Record<string, TweakValue>,
@@ -88,7 +88,7 @@ export function savedTweakValues(row: {
   return spec.length ? resolveTweakValues(spec, row.tweakValues) : undefined;
 }
 
-export const dbVibeThumbRepo: VibeThumbRepo = {
+const dbVibeThumbRepo: VibeThumbRepo = {
   async selectStale(limit) {
     const rows = await db.vibePage.findMany({
       where: { thumbnailStale: true },
@@ -121,7 +121,7 @@ export const dbVibeThumbRepo: VibeThumbRepo = {
 };
 
 /** The production capturer: Playwright is only loaded (lazily) when a page really needs rendering. */
-export const defaultVibeCapture: VibeCapture = async (slug, html, tweakValues) => {
+const defaultVibeCapture: VibeCapture = async (slug, html, tweakValues) => {
   const { captureVibeThumbnail } = await import('./vibe-screenshot.server');
   return captureVibeThumbnail(slug, html, tweakValues);
 };
@@ -146,7 +146,7 @@ export interface VibeThumbDeps {
  * Render one page and persist the result. True when the screenshot was produced and the
  * URL recorded (a mid-render change still counts: a thumbnail URL was stored).
  */
-export async function renderStalePage(
+async function renderStalePage(
   page: StalePage,
   repo: VibeThumbRepo,
   capture: VibeCapture,

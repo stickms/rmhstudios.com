@@ -88,7 +88,7 @@ export const REPLAY_TO_HIT_RESULT: Record<SliceItJudgment, HitResult> = {
 };
 
 /** Decode a stored code back to the schema's judgement string. */
-export function judgmentOfCode(code: number): SliceItJudgment {
+function judgmentOfCode(code: number): SliceItJudgment {
   return REPLAY_JUDGMENTS[code] ?? 'miss';
 }
 

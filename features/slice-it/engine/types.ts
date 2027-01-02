@@ -334,5 +334,5 @@ export interface LeaderboardEntry {
  * have not attempted and a chart that has beaten you are different facts about
  * a library, and collapsing them is what makes a library page uninformative.
  */
-export const LAMPS = ['none', 'failed', 'cleared', 'fc', 'perfect'] as const;
+const LAMPS = ['none', 'failed', 'cleared', 'fc', 'perfect'] as const;
 export type Lamp = (typeof LAMPS)[number];

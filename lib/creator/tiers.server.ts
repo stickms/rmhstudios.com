@@ -16,7 +16,7 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import { db } from '@/lib/db.server';
 import { transferCoins } from '@/lib/economy/ledger.server';
-import { debitCoins, creditCoins, EscrowError } from '@/lib/wager/escrow.server';
+import { EscrowError } from '@/lib/wager/escrow.server';
 import { createNotification } from '@/lib/notifications.server';
 import type { Db } from '@/lib/db';
 
@@ -31,7 +31,7 @@ const MEMBERSHIP_PERIOD_DAYS = 30;
 
 /** Fixed perk enum. Stored in `CreatorTier.perks` as an ordered `string[]`. */
 export type PerkKey = 'badge' | 'posts' | 'chat' | 'early_builds';
-export const PERK_KEYS: PerkKey[] = ['badge', 'posts', 'chat', 'early_builds'];
+const PERK_KEYS: PerkKey[] = ['badge', 'posts', 'chat', 'early_builds'];
 
 /** A tier flattened for the wire (perks narrowed + validated to `PerkKey[]`). */
 export interface SerializedTier {
@@ -85,7 +85,7 @@ function normalizePerks(raw: unknown): PerkKey[] {
   return out;
 }
 
-export function serializeTier(tier: CreatorTier): SerializedTier {
+function serializeTier(tier: CreatorTier): SerializedTier {
   return {
     id: tier.id,
     name: tier.name,
@@ -304,24 +304,6 @@ export async function joinTier(
     }
     throw error;
   }
-}
-
-/**
- * True when `viewerId` holds an active (unexpired) membership of `creatorId`.
- * Used by the feed audience predicate for `SUPPORTERS`-only posts (wired by the
- * feed integrator) — deliberately does NOT treat the creator as their own
- * supporter; callers handle the author case separately.
- */
-export async function isSupporterOf(
-  viewerId: string | null | undefined,
-  creatorId: string,
-): Promise<boolean> {
-  if (!viewerId) return false;
-  const membership = await db.creatorMembership.findUnique({
-    where: { creatorId_supporterId: { creatorId, supporterId: viewerId } },
-    select: { expiresAt: true },
-  });
-  return !!membership && membership.expiresAt.getTime() > Date.now();
 }
 
 /**

@@ -13,8 +13,6 @@ import { MEDSCHOOLS_IMPORT, MEDSCHOOLS_LIST_IMPORT, type PromptSpec } from '@/li
 import { jsonFromModelText, runTask } from '@/lib/ai/provider.server';
 import { UnreadableReplyError } from './unreadable';
 
-export { UnreadableReplyError };
-
 export interface ImportRunner {
   run(system: string, user: string, userId: string, signal?: AbortSignal): Promise<unknown>;
 }

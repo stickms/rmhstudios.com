@@ -55,8 +55,6 @@ export async function createKowloonRenderer(props: Record<string, unknown>): Pro
   return renderer;
 }
 
-export type KowloonRenderer = THREE.WebGPURenderer;
-
 /** Record every frame's outcome so the watchdog (GameView) can tell a painting
  *  canvas from one that throws or never finishes. A failing frame must not take
  *  the loop down, so rejections are swallowed here after being counted. */

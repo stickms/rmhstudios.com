@@ -79,16 +79,6 @@ export async function unsubscribeFromHost(subscriberId: string, hostId: string):
   await db.rmhTubeSubscription.deleteMany({ where: { subscriberId, channelId: hostId } });
 }
 
-/** Which of `hostIds` the member follows (the buttons' initial state). */
-export async function subscribedAmong(subscriberId: string, hostIds: readonly string[]): Promise<Set<string>> {
-  if (hostIds.length === 0) return new Set();
-  const rows = await db.rmhTubeSubscription.findMany({
-    where: { subscriberId, channelId: { in: [...hostIds] } },
-    select: { channelId: true },
-  });
-  return new Set(rows.map((r) => r.channelId));
-}
-
 /** The hosts the member follows, newest first, names as they are now. Hosts who are gone or blocked are left out. */
 export async function listMySubscriptions(subscriberId: string, now: Date = new Date()): Promise<TubeHostDTO[]> {
   const rows = await db.rmhTubeSubscription.findMany({
@@ -137,7 +127,7 @@ export async function exportTubeSubscriptions(
  * The next batch of a host's audience strictly after `after` (a subscriber id), already filtered: not blocked either
  * way with the host, not banned or pending deletion, not already going to the party.
  */
-export async function audienceBatch(
+async function audienceBatch(
   hostId: string,
   roomId: string,
   after: string | null,

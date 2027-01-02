@@ -14,12 +14,12 @@
 
 import { effectiveRules, evaluateRules, formatValue, type RuleOverride, type SeriesRow } from './alarm-rules';
 
-export const GUARDED_ALARMS = new Set(['A08', 'A09']);
+const GUARDED_ALARMS = new Set(['A08', 'A09']);
 
 /** Minutes after the deploy whose data is ignored: cold caches, not the release. */
-export const WARMUP_MINUTES = 3;
+const WARMUP_MINUTES = 3;
 /** A rule needs this many post-warm-up minutes at most before it may fire. */
-export const MAX_COVERAGE_MINUTES = 5;
+const MAX_COVERAGE_MINUTES = 5;
 
 export interface GuardVerdict {
   rollback: boolean;

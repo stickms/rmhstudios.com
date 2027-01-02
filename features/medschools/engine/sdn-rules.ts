@@ -118,9 +118,9 @@ export function containsHandle(text: string, handles: Iterable<string>): boolean
 /* ------------------------------------------------------------------ */
 
 /** The spec's capital-letter tokens; case-sensitive on purpose, otherwise "a" matches everything. */
-export const SDN_PREFILTER_TOKENS = /\bII\b|\bA\b|\bWL\b|\bR\b/;
+const SDN_PREFILTER_TOKENS = /\bII\b|\bA\b|\bWL\b|\bR\b/;
 /** The spec's words plus secondary terms (S0b, Q16): the filter is a cost filter, secondary reports must pass. */
-export const SDN_PREFILTER_WORDS = /interview|accept|waitlist|reject|question|secondar|2ndary/i;
+const SDN_PREFILTER_WORDS = /interview|accept|waitlist|reject|question|secondar|2ndary/i;
 
 /** True when a post is worth sending to the model. */
 export function passesPrefilter(text: string): boolean {
@@ -132,7 +132,7 @@ export function passesPrefilter(text: string): boolean {
 /* ------------------------------------------------------------------ */
 
 /** SDN posts that do not label a program count as regular MD/DO (D1), like the owner Admit rule. */
-export const SDN_UNLABELLED_PROGRAM: MedProgram = 'REG';
+const SDN_UNLABELLED_PROGRAM: MedProgram = 'REG';
 
 const PHD_TEXT_RE = /\b(?:md|do)[\s/\-–]*ph\.?d\b|\bmstp\b|\bph\.?d track\b/i;
 
@@ -156,7 +156,7 @@ export function inStateGuard(claimed: boolean | undefined, text: string): boolea
 
 const DAY_MS = 86_400_000;
 /** The furthest back from the post an event may be dated (Q12). */
-export const EVENT_MAX_AGE_DAYS = 400;
+const EVENT_MAX_AGE_DAYS = 400;
 
 function utcDay(d: Date): number {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());

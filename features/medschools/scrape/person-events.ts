@@ -20,7 +20,7 @@ export interface PersonCandidate {
 
 const CHUNK = 500;
 /** Person rows are kept for the current cycle year and this many before it. */
-export const PERSON_CYCLES_KEPT = 3;
+const PERSON_CYCLES_KEPT = 3;
 const dayOf = (d: Date): string => d.toISOString().slice(0, 10);
 const keyOf = (r: { personHash: string; schoolId: string; cycleYear: number; eventType: string }): string =>
   `${r.personHash}|${r.schoolId}|${r.cycleYear}|${r.eventType}`;

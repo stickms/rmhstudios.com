@@ -55,7 +55,7 @@ import {
   type SoloLog,
 } from './solo-log';
 
-export const FIXED_DT = 1 / 60;
+const FIXED_DT = 1 / 60;
 
 export interface SoloSetup {
   seed: number;
@@ -114,10 +114,8 @@ export interface SoloResult {
 
 const store = () => useAltairGameStore.getState();
 
-export { finalCoinsFor };
-
 /** Store -> world: rebuild the world's weapon/passive/catalyst lists from the run store, keeping runtime state. */
-export function syncStoreToWorld(world: GameWorld): void {
+function syncStoreToWorld(world: GameWorld): void {
   const s = store();
   const newWeapons: WeaponState[] = s.weapons.map((sw, i) => {
     const existing = i < world.weapons.length ? world.weapons[i] : null;

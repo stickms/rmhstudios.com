@@ -12,7 +12,7 @@ export interface ReactionRow {
   userId: string;
 }
 
-export const MAX_REACTION_EMOJI_LENGTH = 32;
+const MAX_REACTION_EMOJI_LENGTH = 32;
 
 // \p{RGI_Emoji} (property-of-strings, needs the v flag) matches exactly one
 // well-formed emoji including ZWJ families, flags, keycaps, and skin tones.

@@ -7,7 +7,7 @@ import { effectiveMinuteLimit } from '@/lib/api/tier-limits';
 /** Keys on one page of /admin/api-keys. */
 export const API_KEYS_PAGE_SIZE = 50;
 /** The usage window, in UTC days, today included (the same 7 days the owner's refusal count uses). */
-export const API_KEYS_WINDOW_DAYS = 7;
+const API_KEYS_WINDOW_DAYS = 7;
 /** A suspension's reason, in characters. */
 export const SUSPEND_REASON_MIN = 10;
 export const SUSPEND_REASON_MAX = 500;
@@ -65,7 +65,7 @@ export interface AdminApiKeysPage {
   nextCursor: string | null;
 }
 
-export const EMPTY_USAGE: ApiKeyUsage = {
+const EMPTY_USAGE: ApiKeyUsage = {
   requests: 0,
   units: 0,
   clientErrors: 0,

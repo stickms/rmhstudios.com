@@ -20,7 +20,6 @@ import {
   IN_JUMP,
   IN_SPEED,
   IN_USE,
-  MASK_PLAYERSOLID,
   MASK_SOLID,
   MOVETYPE_NOCLIP,
   MOVETYPE_NONE,
@@ -66,15 +65,15 @@ import {
   SUITPOWER_BEGIN_RECHARGE_DELAY,
   SUITPOWER_CHARGE_RATE,
 } from '../constants';
-import { SpEntity, USE_ON, USE_TOGGLE } from '../entities/base';
+import { SpEntity, USE_TOGGLE } from '../entities/base';
 import { PHYS_GROUP, type PhysBody } from '../physics/physics-world';
 import { quatFromAngles, quatMul, type Quat } from '../math';
 
 /** in_buttons.h bits the TF constants module does not name. */
-export const IN_WALK = 1 << 18;
+const IN_WALK = 1 << 18;
 export const IN_ZOOM = 1 << 19;
 /** Impulse 100: toggle the flashlight. */
-export const IMPULSE_FLASHLIGHT = 100;
+const IMPULSE_FLASHLIGHT = 100;
 
 /** A user command plus the impulse byte (CUserCmd::impulse). */
 export interface SpUserCmd extends UserCmd {
@@ -922,5 +921,3 @@ function frozenCmd(cmd: UserCmd): UserCmd {
   frozen.buttons = cmd.buttons & (IN_DUCK & 0);
   return frozen;
 }
-
-export { MASK_PLAYERSOLID, IN_JUMP, IN_DUCK, IN_USE, USE_ON };

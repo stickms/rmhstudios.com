@@ -162,6 +162,3 @@ export function forfeitRace(): void {
   emit(C2S.FORFEIT, {}, true);
 }
 
-export function redeemTicket(ticket: string): void {
-  emit(C2S.TICKET, { ticket }, true);
-}

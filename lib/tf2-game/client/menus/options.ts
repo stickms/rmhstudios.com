@@ -53,7 +53,7 @@ export const OPTIONS_FILES = {
   tfAdvanced: 'resource/ui/tfadvancedoptionsdialog.res',
 } as const;
 
-export interface OptionChoice {
+interface OptionChoice {
   /** Only in these games. */
   games?: readonly HudGame[];
   value: string;

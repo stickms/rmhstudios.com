@@ -325,7 +325,7 @@ export interface TrashPage {
 export const TRASH_PAGE_SIZE = 30;
 
 /** Longest excerpt stored on a `TrashItem`. */
-export const TRASH_EXCERPT_CHARS = 160;
+const TRASH_EXCERPT_CHARS = 160;
 
 /** Collapse content to a single-line preview. */
 export function excerptOf(content: string): string {

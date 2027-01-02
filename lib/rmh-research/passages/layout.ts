@@ -40,8 +40,8 @@ export interface Layout {
   imrad: boolean;
 }
 
-export const MAX_PAGES = 400;
-export const MAX_HEADINGS = 200;
+const MAX_PAGES = 400;
+const MAX_HEADINGS = 200;
 
 const KNOWN =
   /^(abstract|summary|introduction|background|literature review|related work|theory|theoretical framework|argument|analysis|methods?|methodology|materials and methods|data|data and methods|results?|findings|results and discussion|discussion|conclusions?|concluding remarks|final remarks|limitations|notes|acknowledg(?:e)?ments?|funding|conflicts? of interest|declarations?|author contributions|appendix|references|bibliography|works cited|endnotes)\.?$/i;
@@ -69,7 +69,7 @@ function bare(text: string): string {
     .toLowerCase();
 }
 
-export function sectionKind(heading: string | null): SectionKind | null {
+function sectionKind(heading: string | null): SectionKind | null {
   if (!heading) return null;
   const b = bare(heading);
   for (const [re, kind] of KIND_OF) if (re.test(b)) return kind;

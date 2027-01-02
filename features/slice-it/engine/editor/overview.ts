@@ -8,7 +8,7 @@
 
 import type { LintIssue } from './types';
 
-export type IssueSeverity = LintIssue['severity'];
+type IssueSeverity = LintIssue['severity'];
 
 /** One flagged note, in the form navigation needs. */
 export interface IssueRef {

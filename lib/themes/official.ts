@@ -368,7 +368,7 @@ export const OFFICIAL_SITE_THEMES: Record<string, OfficialSiteTheme> = {
 };
 
 /** True for an applied-theme id that names an official site theme. */
-export function isOfficialThemeId(id: string): boolean {
+function isOfficialThemeId(id: string): boolean {
   return id.startsWith(OFFICIAL_ID_PREFIX);
 }
 

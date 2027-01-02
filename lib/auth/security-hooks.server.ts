@@ -24,7 +24,7 @@ import { notifySignInChange, type ProtectionChange } from '@/lib/auth/security-n
 type AuthHookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
 /** Endpoint path → the event it records on success. */
-export const AUTH_PATH_EVENTS: Readonly<Record<string, SecurityEventKind>> = {
+const AUTH_PATH_EVENTS: Readonly<Record<string, SecurityEventKind>> = {
   '/sign-out': 'sign_out',
   '/revoke-session': 'session_revoked',
   '/revoke-sessions': 'other_sessions_revoked',

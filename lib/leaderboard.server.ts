@@ -20,7 +20,7 @@ import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server'
 
 export type LeaderboardScope = 'global' | 'friends';
 
-export interface LeaderboardEntry {
+interface LeaderboardEntry {
   rank: number;
   userId: string;
   xp: number;
@@ -47,7 +47,7 @@ export interface LeaderboardResult {
 const LIMIT = 100;
 
 /** Players shown above and below the viewer in the `nearby` slice. */
-export const NEARBY_SPAN = 2;
+const NEARBY_SPAN = 2;
 // The global board is the same full-table `xp desc` scan for everyone, so cache
 // it viewer-independently and re-stamp `isViewer` per request. The friends board
 // is viewer-specific (its member set + `isViewer` depend on the viewer), so it's

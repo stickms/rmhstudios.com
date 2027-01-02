@@ -14,7 +14,7 @@ export const POLL_EXTEND_DAYS = [1, 3, 7] as const;
 export type PollExtendDays = (typeof POLL_EXTEND_DAYS)[number];
 
 /** Above this many votes only the author hears the result (a pile-on guard). */
-export const POLL_VOTER_NOTICE_MAX_VOTES = 2000;
+const POLL_VOTER_NOTICE_MAX_VOTES = 2000;
 
 /** Most polls one run of the notice job claims; the next minute's run takes the rest. */
 export const POLL_NOTICE_BATCH = 200;
@@ -40,7 +40,7 @@ export function isPollEnded(poll: PollTimes, now: Date = new Date()): boolean {
 }
 
 /** The latest a poll created at `createdAt` may end. */
-export function pollLatestEnd(createdAt: Date): Date {
+function pollLatestEnd(createdAt: Date): Date {
   return new Date(createdAt.getTime() + POLL_MAX_DAYS * DAY_MS);
 }
 
@@ -151,5 +151,3 @@ export function authorNotice(options: readonly TalliedOption[]): NoticePreview {
     ? notice('poll-ended-won', { names: names(winners), percent })
     : notice('poll-ended-tie', { names: names(winners), percent });
 }
-
-export const VOTER_NOTICE_TEXT = 'A poll you voted in ended';

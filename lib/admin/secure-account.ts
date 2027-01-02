@@ -54,7 +54,7 @@ export interface SecureAccountResult {
 }
 
 /** Keys of the summary lines, each with its count; zero counts are kept so the admin sees them. */
-export type SummaryKey = 'sessions' | 'apiKeys' | 'rmhCodeTokens' | 'webhooks' | 'calendar';
+type SummaryKey = 'sessions' | 'apiKeys' | 'rmhCodeTokens' | 'webhooks' | 'calendar';
 
 export interface SummaryLine {
   key: SummaryKey;

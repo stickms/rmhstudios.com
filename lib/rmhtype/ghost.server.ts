@@ -11,8 +11,8 @@ import { db } from '@/lib/db.server';
 import { MAX_GHOSTS_PER_MEMBER } from '@/lib/rmhtype/ghost';
 import type { RmhTypeGhost } from '@/lib/rmhtype/ghost.contract';
 
-export { UNKNOWN_PASSAGE_ID, saveGhostIfBest } from '@/lib/rmhtype/ghost-save.server';
-export type { GhostDb, GhostRunInput, GhostSaveOutcome } from '@/lib/rmhtype/ghost-save.server';
+export { saveGhostIfBest } from '@/lib/rmhtype/ghost-save.server';
+export type { GhostDb, GhostRunInput } from '@/lib/rmhtype/ghost-save.server';
 
 /** The caller's own ghost for a passage, or null. */
 export async function getGhost(userId: string, passageId: string): Promise<RmhTypeGhost | null> {

@@ -16,7 +16,7 @@
 export type PostKind = 'standard' | 'megathread' | 'ama';
 
 /** How a kind's comment tree is ordered. */
-export type CommentSort =
+type CommentSort =
   /** Oldest first — a conversation read top to bottom. */
   | 'chronological'
   /** Engagement-weighted with a recency decay; the default for a big thread. */

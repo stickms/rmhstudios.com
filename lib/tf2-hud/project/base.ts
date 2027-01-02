@@ -20,7 +20,7 @@ export interface BaseLoader {
 
 export const BASE_URL = '/tf2-hud/base';
 /** Base files synced from the game itself (`scripts/tf2-assets`); absent until a sync has run. */
-export const LIVE_BASE_URL = '/api/tf2-hud/base';
+const LIVE_BASE_URL = '/api/tf2-hud/base';
 
 const encodePath = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
 
@@ -34,7 +34,7 @@ function baseRoot(): Promise<string> {
   return root;
 }
 
-export const browserLoader: BaseLoader = {
+const browserLoader: BaseLoader = {
   async manifest() {
     const res = await fetchFile(`${await baseRoot()}/manifest.json`);
     if (!res.ok) throw new Error(`Base manifest failed (${res.status})`);

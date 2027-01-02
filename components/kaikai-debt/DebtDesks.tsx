@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Landmark, ShieldCheck } from 'lucide-react';
 
@@ -48,15 +47,14 @@ export function DebtDesks() {
               'Structures and issues every instrument written against this balance. Each line on the tab below is originated here, priced at the appraiser’s mark, and placed on the books the moment it clears.',
           })}
           name={
-            <Link
-              to="/rmh-capital/businesses"
-              hash="investment-banking"
+            <a
+              href="/rmh-capital/businesses#investment-banking"
               className="text-site-accent underline-offset-4 hover:underline"
             >
               {t('desks.issuer.name', {
                 defaultValue: 'RMH Capital — Debt Capital Markets',
               })}
-            </Link>
+            </a>
           }
         />
         <Desk

@@ -12,5 +12,3 @@ export const presencePrivacySchema = z.object({
   presenceVisibility: z.enum(PRESENCE_VISIBILITIES).optional(),
   presenceDetail: z.boolean().optional(),
 });
-
-export type PresencePrivacyInput = z.infer<typeof presencePrivacySchema>;

@@ -68,12 +68,6 @@ export const BRAND = {
   radius: 8,
 } as const;
 
-export type BrandTheme = keyof typeof BRAND.themes;
-export type BrandAccent = keyof typeof BRAND.accents;
-
-export const BRAND_ACCENTS = Object.keys(BRAND.accents) as BrandAccent[];
-export const BRAND_THEMES = Object.keys(BRAND.themes) as BrandTheme[];
-
 /** The brand as the AI designer reads it. */
 export function brandBrief(): string {
   const { light, dark } = BRAND.themes;

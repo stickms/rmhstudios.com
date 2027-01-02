@@ -175,7 +175,7 @@ export function contrast(a: string, b: string): number {
 export const clashInk = (bg: string) => (contrast(bg, DARK_INK) >= contrast(bg, LIGHT_INK) ? DARK_INK : LIGHT_INK);
 
 /** The darkest and lightest grey of a paper or fabric scan as it is built (the `duotone` in its recipe). */
-export const PAPER_LO = 0x8a;
+const PAPER_LO = 0x8a;
 /**
  * How a paper scan lies on a field: the blend and opacity that give the most visible grain while the words, measured
  * against both the darkest and the lightest grain, still read at 4.5:1 or better. Multiply darkens the field, screen

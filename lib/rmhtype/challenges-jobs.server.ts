@@ -11,7 +11,7 @@ import { expireChallenges, resultNoticesFor, type ChallengeDb } from '@/lib/rmht
 
 export const TYPE_CHALLENGE_EXPIRY_QUEUE = 'rmhtype.challenge-expiry';
 /** Hourly, at :17 past. */
-export const TYPE_CHALLENGE_EXPIRY_CRON = '17 * * * *';
+const TYPE_CHALLENGE_EXPIRY_CRON = '17 * * * *';
 
 /** One pass: expire and settle, then tell both sides of every race it settled. Best-effort on the notices. */
 export async function runChallengeExpiry(tx: ChallengeDb = db as unknown as ChallengeDb, now: Date = new Date()) {

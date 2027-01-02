@@ -30,7 +30,7 @@ import type { BridgeLike, HubLike, Scheduler } from '../transport/types';
 import type { Id, ReplayEvent, StartedMatch } from '../types';
 import { SpectateDirectory, SpectateFeed } from '../spectate';
 import { makeChk, verifyChk } from './canonical-hash';
-import { chunkEvents, PlayerLog, REPLAY_LIMITS, resultOf } from './log';
+import { chunkEvents, PlayerLog, resultOf } from './log';
 import { sendFeed, sendList, sendOpen } from './player-feed';
 import type { ReplayRecord, ReplayStore } from './store';
 import type { LogBatch, ReplayTap } from './tap';
@@ -377,5 +377,3 @@ export class ReplayService implements ReplayTap {
     this.feed.stop();
   }
 }
-
-export { REPLAY_LIMITS };

@@ -190,7 +190,7 @@ export function summarize(input: readonly MatchLine[]): Summary {
 }
 
 /** Streaks over lines sorted newest first. */
-export function streaks(newest: readonly MatchLine[]): {
+function streaks(newest: readonly MatchLine[]): {
   current: Summary['current'];
   longestWin: number;
   longestLoss: number;

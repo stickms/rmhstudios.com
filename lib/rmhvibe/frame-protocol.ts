@@ -13,13 +13,6 @@
 export const FRAME_URL = '/vibe-frame';
 export const FRAME_TAG = '__rmhvibeFrame';
 
-export type FrameToHost =
-  | {
-      [FRAME_TAG]: 'ready';
-    }
-  | {
-      [FRAME_TAG]: 'loaded';
-    };
 export type HostToFrame = {
   [FRAME_TAG]: 'html';
   html: string;

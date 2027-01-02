@@ -9,7 +9,7 @@
 import { powerWeight, type ImpactEvent, type ImpactProfile } from './impact';
 import { clamp01 } from '@/lib/core/math';
 
-export interface RingPlan {
+interface RingPlan {
   /** `ground`: flat shockwave at the victim's feet. `contact`: a ring facing the camera at the contact point. */
   kind: 'ground' | 'contact';
   size: number;
@@ -17,7 +17,7 @@ export interface RingPlan {
   color: string;
 }
 
-export interface FlashPlan {
+interface FlashPlan {
   size: number;
   life: number;
   color: string;
@@ -54,8 +54,8 @@ export interface PlanOptions {
 
 export const BLOCK_COLOR = '#bfe9ff';
 export const KO_COLOR = '#ffcc00';
-export const KO_SPARK_COLOR = '#fff2b0';
-export const DEFAULT_HIT_COLOR = '#ffcc00';
+const KO_SPARK_COLOR = '#fff2b0';
+const DEFAULT_HIT_COLOR = '#ffcc00';
 
 export function planImpactFx(e: ImpactEvent, prof: ImpactProfile, opts: PlanOptions): FxPlan {
   const w = powerWeight(e.power);

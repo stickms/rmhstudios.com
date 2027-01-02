@@ -4,10 +4,6 @@ import { httpUrl } from '@/lib/url-schema';
 import { MAX_PROFILE_LINKS } from '@/lib/profile-limits';
 import { FOLLOW_LIST_VISIBILITIES } from '@/lib/social/follow-list-privacy';
 
-export { MAX_PROFILE_LINKS };
-
-export const dmPrivacyValues = ['EVERYONE', 'FOLLOWERS', 'NONE'] as const;
-
 // A single link-in-bio entry. Labels are short; URLs must be http(s).
 export const profileLinkSchema = z.object({
   label: z.string().trim().min(1, 'Label cannot be empty').max(30, 'Label must be at most 30 characters'),

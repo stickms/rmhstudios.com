@@ -40,7 +40,7 @@ export interface RentSplitSearch {
   rooms?: string;
 }
 
-export const DEFAULT_STATE: RentSplitState = {
+const DEFAULT_STATE: RentSplitState = {
   rent: 2400,
   shared: 30,
   rooms: [

@@ -6,7 +6,7 @@
 
 import { db } from '@/lib/db.server';
 import { debitCoins, InsufficientFundsError } from '@/lib/economy/ledger.server';
-import { invalidateUserTier, type Tier } from '@/lib/entitlements';
+import { invalidateUserTier } from '@/lib/entitlements';
 
 export type GiftableTier = 'starter' | 'pro';
 
@@ -23,20 +23,6 @@ export const GIFT_TIER_LABELS: Record<GiftableTier, string> = {
 };
 
 export class GiftError extends Error {}
-
-/** Highest active gifted tier for a user (expiresAt in the future), or null. */
-export async function activeGiftTier(userId: string): Promise<Tier | null> {
-  const grants = await db.giftMembership.findMany({
-    where: { userId, expiresAt: { gt: new Date() } },
-    select: { tier: true },
-  });
-  let best: Tier | null = null;
-  for (const g of grants) {
-    if (g.tier === 'pro') return 'pro';
-    if (g.tier === 'starter') best = 'starter';
-  }
-  return best;
-}
 
 /**
  * Gift `months` of `tier` to `recipientId`, charging the gifter coins. Extends

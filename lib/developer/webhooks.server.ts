@@ -15,7 +15,7 @@ import type { WebhookDeliveryRow, WebhookEndpointRow } from '@/lib/developer/web
 import type { z } from 'zod';
 import type { createWebhookBody, deliveriesQuery, patchWebhookBody } from '@/lib/developer/webhooks-schema';
 
-export const DELIVERY_PAGE_SIZE = 25;
+const DELIVERY_PAGE_SIZE = 25;
 
 /** A failure the route turns into `{ error }` with this status. The text is ours, never a caught error's. */
 export interface Failure {

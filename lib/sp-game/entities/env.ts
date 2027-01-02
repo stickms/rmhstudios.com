@@ -16,7 +16,6 @@
  */
 
 import type { Entity } from '../../tf2-game/sim/entity';
-import { EF_NODRAW } from '../../tf2-game/sim/entity';
 import { angleVectors, vec3 } from '../../tf2-game/core/vec';
 import { emptyTrace } from '../../tf2-game/core/types';
 import { MASK_SOLID_BRUSHONLY } from '../../tf2-game/core/constants';
@@ -33,7 +32,7 @@ const color4 = (s: string, a = 255): [number, number, number, number] => {
 // ─── Sound ──────────────────────────────────────────────────────────────────
 
 /** SDK: CAmbientGeneric. */
-export class AmbientGeneric extends SpEntity {
+class AmbientGeneric extends SpEntity {
   playing = false;
   volume = 10;
   pitch = 100;
@@ -129,7 +128,7 @@ export class AmbientGeneric extends SpEntity {
 }
 
 /** SDK: env_soundscape — the closest enabled soundscape in range and in view of the player plays. */
-export class EnvSoundscape extends SpEntity {
+class EnvSoundscape extends SpEntity {
   disabled = false;
 
   override spawn(): void {
@@ -173,7 +172,7 @@ export class EnvSoundscape extends SpEntity {
 // ─── HUD ────────────────────────────────────────────────────────────────────
 
 /** SDK: CEnvFade (spawnflags 1 fade from, 2 modulate, 8 stay out). */
-export class EnvFade extends SpEntity {
+class EnvFade extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     if (input.toLowerCase() === 'fade') {
       const c = color4(this.kvString('rendercolor', '0 0 0'));
@@ -195,7 +194,7 @@ export class EnvFade extends SpEntity {
 }
 
 /** SDK: CPhysicsShake / env_shake (spawnflags 1 global, 4 in air, 8 physics, 16 ropes). */
-export class EnvShake extends SpEntity {
+class EnvShake extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     const lc = input.toLowerCase();
     if (lc === 'startshake' || lc === 'stopshake' || lc === 'amplitude' || lc === 'frequency') {
@@ -218,7 +217,7 @@ export class EnvShake extends SpEntity {
 }
 
 /** env_message: a titles.txt message name for the HUD. */
-export class EnvMessage extends SpEntity {
+class EnvMessage extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     if (input.toLowerCase() === 'showmessage') {
       this.sp.emit({
@@ -239,7 +238,7 @@ export class EnvMessage extends SpEntity {
 }
 
 /** SDK: CGameText. */
-export class GameText extends SpEntity {
+class GameText extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     const lc = input.toLowerCase();
     if (lc === 'display') {
@@ -268,7 +267,7 @@ export class GameText extends SpEntity {
 }
 
 /** env_hudhint. */
-export class EnvHudHint extends SpEntity {
+class EnvHudHint extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     switch (input.toLowerCase()) {
       case 'showhudhint':
@@ -292,7 +291,7 @@ export class EnvHudHint extends SpEntity {
 }
 
 /** env_zoom: changes the player's field of view. */
-export class EnvZoom extends SpEntity {
+class EnvZoom extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     const lc = input.toLowerCase();
     if (lc === 'zoom') {
@@ -316,7 +315,7 @@ export class EnvZoom extends SpEntity {
 }
 
 /** env_credits. */
-export class EnvCredits extends SpEntity {
+class EnvCredits extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     const lc = input.toLowerCase();
     if (lc === 'showlogo' || lc === 'rollcredits' || lc === 'rolloutrocredits') {
@@ -363,7 +362,7 @@ const OFF_INPUTS = new Set([
  * Renderable state only: on/off from inputs, plus whatever value-carrying
  * inputs set (colour, width, texture index, bloom scale…) in `extra`.
  */
-export class VisualToggle extends SpEntity {
+class VisualToggle extends SpEntity {
   override spawn(): void {
     super.spawn();
     const startOff =
@@ -464,7 +463,7 @@ export class VisualToggle extends SpEntity {
 }
 
 /** point_viewcontrol: takes the player's camera (spawnflags 4 freeze, 8 infinite hold, 32 non-solid player). */
-export class PointViewControl extends SpEntity {
+class PointViewControl extends SpEntity {
   active = false;
   private targetEnt: Entity | null = null;
 
@@ -542,7 +541,7 @@ export class PointViewControl extends SpEntity {
 }
 
 /** script_intro: the HL2 intro's blended camera (state for the renderer). */
-export class ScriptIntro extends SpEntity {
+class ScriptIntro extends SpEntity {
   override spawn(): void {
     super.spawn();
     this.extra = {
@@ -591,7 +590,7 @@ export class ScriptIntro extends SpEntity {
 // ─── Physics nudges ─────────────────────────────────────────────────────────
 
 /** SDK: CPhysExplosion — pushes physics objects in a radius (spawnflags 1 no damage). */
-export class EnvPhysExplosion extends SpEntity {
+class EnvPhysExplosion extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     if (input.toLowerCase() !== 'explode') return super.acceptInput(input, value, activator, caller);
     const mag = this.kvNumber('magnitude', 100);
@@ -625,7 +624,7 @@ export class EnvPhysExplosion extends SpEntity {
 }
 
 /** SDK: CPhysImpact — a single directional push along its angles. */
-export class EnvPhysImpact extends SpEntity {
+class EnvPhysImpact extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     if (input.toLowerCase() !== 'impact') return super.acceptInput(input, value, activator, caller);
     const dist = this.kvNumber('distance', 1024);
@@ -692,5 +691,3 @@ registerSp(
   'move_rope',
   'infodecal',
 );
-
-export { EF_NODRAW };

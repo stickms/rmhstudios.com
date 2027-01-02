@@ -17,7 +17,7 @@ export type Logger = {
 type Where = Record<string, unknown>;
 type Data = Record<string, unknown>;
 
-export interface MedSchoolRow {
+interface MedSchoolRow {
   id: string;
   slug: string;
   name: string;
@@ -29,14 +29,14 @@ export interface MedSchoolRow {
   active: boolean;
 }
 
-export interface MedSchoolAliasRow {
+interface MedSchoolAliasRow {
   id: string;
   schoolId: string;
   source: MedSource;
   sourceKey: string;
 }
 
-export interface MedCycleCountRow {
+interface MedCycleCountRow {
   id: string;
   schoolId: string;
   program: MedProgram;
@@ -51,7 +51,7 @@ export interface MedCycleCountRow {
   publishedContributors?: number | null;
 }
 
-export interface MedCycleEventRow {
+interface MedCycleEventRow {
   id: string;
   schoolId: string;
   cycleYear: number;
@@ -63,7 +63,7 @@ export interface MedCycleEventRow {
   inState: boolean | null;
 }
 
-export interface MedInterviewQuestionRow {
+interface MedInterviewQuestionRow {
   id: string;
   schoolId: string;
   text: string;
@@ -73,7 +73,7 @@ export interface MedInterviewQuestionRow {
   dedupeHash: string;
 }
 
-export interface MedInterviewProfileRow {
+interface MedInterviewProfileRow {
   id: string;
   schoolId: string;
   source: MedSource;
@@ -115,7 +115,7 @@ export interface MedSdnThreadRow {
   updatedAt: Date;
 }
 
-export interface MedSchoolStatsRow {
+interface MedSchoolStatsRow {
   id: string;
   schoolId: string;
   source: MedSource;
@@ -124,7 +124,7 @@ export interface MedSchoolStatsRow {
   cycleYear: number;
 }
 
-export interface MedAliasMissRow {
+interface MedAliasMissRow {
   id: string;
   source: MedSource;
   sourceKey: string;
@@ -135,7 +135,7 @@ export interface MedAliasMissRow {
   ignored: boolean;
 }
 
-export interface MedSourceRunRow {
+interface MedSourceRunRow {
   id: string;
   source: MedSource;
   job: string;
@@ -160,7 +160,7 @@ export interface MedAdmitMemberRow {
 }
 
 /** A server-only Admit person-pseudonym interview event (see `scrape/person-events.ts`). */
-export interface MedAdmitPersonEventRow {
+interface MedAdmitPersonEventRow {
   id: string;
   personHash: string;
   schoolId: string;
@@ -189,7 +189,7 @@ export interface MedAdmitForumThreadRow {
 }
 
 /** A stored forecast row as the job reads it back to skip an unchanged write. */
-export interface MedForecastRow {
+interface MedForecastRow {
   schoolId: string;
   program: MedProgram;
   cycleYear: number;
@@ -228,7 +228,7 @@ export interface MedSecondaryObservationRow {
 }
 
 /** When a school's page on one source was last read and what it gave. */
-export interface MedSecondaryCheckRow {
+interface MedSecondaryCheckRow {
   id: string;
   schoolId: string;
   source: 'ADMIT' | 'SDN' | 'SCHOOL';
@@ -238,7 +238,7 @@ export interface MedSecondaryCheckRow {
 }
 
 /** What a school's own admissions page said about rolling decisions (a curated import). */
-export interface MedSchoolAdmissionsPolicyRow {
+interface MedSchoolAdmissionsPolicyRow {
   id: string;
   schoolId: string;
   program: MedProgram;
@@ -268,7 +268,7 @@ export interface MedSchoolFactRow {
   checkedOn: Date;
 }
 
-export interface MedSecondaryTurnaroundRow {
+interface MedSecondaryTurnaroundRow {
   id: string;
   schoolId: string;
   program: MedProgram;

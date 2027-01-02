@@ -167,13 +167,13 @@ function insideOpenLayer(target: EventTarget | null, doc: Document): boolean {
  * Whether `~` may open Explore: not on a held key, an IME composition, Ctrl, Cmd or Alt, and not inside a dialog, menu,
  * listbox, combobox, `[aria-modal=true]` or `[popover]`, where the key belongs to that widget.
  */
-export function exploreOpenAllowed(event: KeyboardEvent, doc: Document): boolean {
+function exploreOpenAllowed(event: KeyboardEvent, doc: Document): boolean {
   if (event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return false;
   return !insideOpenLayer(event.target, doc);
 }
 
 /** Explore's modal is live on every site page but Explore's own, at any width; once open, `~` closes it. */
-export function exploreShortcutLive(): boolean {
+function exploreShortcutLive(): boolean {
   return exploreModalIsOpen() || exploreModalAvailable();
 }
 
@@ -183,7 +183,7 @@ export function exploreShortcutLive(): boolean {
  * press inside another dialog, menu or popover. The modal is itself a dialog, so the guard would refuse the press that
  * closes it.
  */
-export function runExploreShortcut(event: KeyboardEvent): void {
+function runExploreShortcut(event: KeyboardEvent): void {
   if (typeof document === 'undefined' || event.repeat) return;
   if (exploreModalIsOpen()) return requestExploreModal('close');
   if (exploreOpenAllowed(event, document)) requestExploreModal('open');
@@ -324,7 +324,7 @@ export function registerShortcuts(list: readonly Shortcut[]): () => void {
   return () => unregisterShortcuts(list.map((s) => s.id));
 }
 
-export function unregisterShortcuts(ids: readonly string[]): void {
+function unregisterShortcuts(ids: readonly string[]): void {
   let changed = false;
   for (const id of ids) {
     // The seeded site declarations are permanent — an unmounting component must

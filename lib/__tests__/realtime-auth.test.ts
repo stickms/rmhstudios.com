@@ -34,7 +34,6 @@ const CLIENTS = [
   'lib/tf2-game/net/client.ts',
   'features/balatro/engine/mp/hub-client.ts',
   'features/hearthworks/engine/net/hub-client-core.ts',
-  'features/casino/engine/table-client.ts',
   'features/altair/engine/multiplayer/socket.ts',
   'features/synapse-storm/engine/multiplayerClient.ts',
   'features/dream-rift/engine/net/connection.ts',

@@ -13,7 +13,7 @@ import type { PoliteHost } from './http';
 import { brief, closeStaleRuns, lastRealRunWithin } from './run-support';
 import type { Logger, MedDb } from './types';
 
-export const ADMIT_CURRICULUM_JOB = 'admit-curriculum';
+const ADMIT_CURRICULUM_JOB = 'admit-curriculum';
 /** The cron is weekly; a non-manual run inside this window of a real run is skipped (a restart or a duplicate trigger). */
 export const ADMIT_CURRICULUM_MIN_INTERVAL_MS = 6 * 86_400_000;
 /** Saturday 02:25 UTC: off-peak, after the 02:00 jobs of other tiers and well before the Admit interview walk. */
@@ -30,7 +30,7 @@ export interface AdmitCurriculumDeps {
   maxRuntimeMs?: number;
 }
 
-export type AdmitCurriculumOutcome = 'ran' | 'skipped-min-interval';
+type AdmitCurriculumOutcome = 'ran' | 'skipped-min-interval';
 
 export interface AdmitCurriculumSummary {
   runId: string;

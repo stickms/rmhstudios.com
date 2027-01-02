@@ -20,5 +20,3 @@ export const notifPrefsSchema = z.object({
   quietEnd: z.number().int().min(0).max(1439).nullable().optional(),
   tz: z.string().max(40).nullable().optional(),
 });
-
-export type NotifPrefsInput = z.infer<typeof notifPrefsSchema>;

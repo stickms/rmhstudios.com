@@ -55,7 +55,7 @@ export type { OaKind } from './net/budget.server';
 // ── the request layer ─────────────────────────────────────────────────────
 
 /** What each kind of request costs in credits, keyless (measured from `X-RateLimit-Credits-Used`). */
-export const KIND_PRICE: Record<OaKind, number> = { single: 0, autocomplete: 0, list: 1, group: 1, search: 10, batch: 1 };
+const KIND_PRICE: Record<OaKind, number> = { single: 0, autocomplete: 0, list: 1, group: 1, search: 10, batch: 1 };
 
 export interface OaGetOptions {
   lane: Lane;
@@ -282,7 +282,7 @@ export function toWorkSummary(raw: RawWork, maxAuthors = ROW_AUTHORS): WorkSumma
 }
 
 /** The site's kind for an OpenAlex work type (the table in `search/candidate.ts`). */
-export function openAlexKind(type: string | null): WorkKind {
+function openAlexKind(type: string | null): WorkKind {
   switch ((type ?? '').toLowerCase()) {
     case 'article':
     case 'review':
@@ -306,7 +306,7 @@ export function openAlexKind(type: string | null): WorkKind {
 }
 
 /** A work's other versions, from its locations: a submitted version is a preprint, a published one the record. */
-export function versionsOf(raw: RawWork): WorkVersion[] {
+function versionsOf(raw: RawWork): WorkVersion[] {
   const out: WorkVersion[] = [];
   const seen = new Set<string>();
   for (const loc of raw.locations ?? []) {
@@ -398,7 +398,7 @@ function withAffiliationRor(ref: InstitutionRef, affiliations: RawAuthor['affili
 }
 
 /** The bare ROR id from OpenAlex's `https://ror.org/05a28rw58`, or null. */
-export function rorIdOf(raw: string | null | undefined): string | null {
+function rorIdOf(raw: string | null | undefined): string | null {
   const m = raw ? /(?:ror\.org\/)?(0[a-z0-9]{6}\d{2})\/?$/i.exec(raw.trim()) : null;
   return m?.[1] ? m[1].toLowerCase() : null;
 }
@@ -428,7 +428,7 @@ function authorFields(topics: RawTopic[] | null | undefined): FieldRef[] {
     .map((f) => ({ id: f.id, name: f.name }));
 }
 
-export function toResearcherSummary(raw: RawAuthor): ResearcherSummary {
+function toResearcherSummary(raw: RawAuthor): ResearcherSummary {
   const inst = raw.last_known_institutions?.[0];
   return {
     id: shortId(raw.id) ?? '',
@@ -837,7 +837,7 @@ export function citationsFilter(workId: string, dir: 'cited-by' | 'references'):
   return dir === 'cited-by' ? `cites:${workId}` : `cited_by:${workId}`;
 }
 
-export function authorPath(address: string): string | null {
+function authorPath(address: string): string | null {
   const a = address.trim();
   if (/^A\d+$/i.test(a)) return `/authors/${a.toUpperCase()}`;
   const m = /^orcid:(\d{4}-\d{4}-\d{4}-\d{3}[\dX])$/i.exec(a);
@@ -957,7 +957,7 @@ export interface PulseData {
 }
 
 /** The filter the pulse reads: articles published since `since`. */
-export function pulseFilter(since: string): string {
+function pulseFilter(since: string): string {
   return `from_publication_date:${since},type:article,is_paratext:false`;
 }
 
@@ -1003,7 +1003,7 @@ export interface PdfCandidates {
  * free to copy: arXiv's default licence, for one, does not let another site store and serve its e-prints, and OpenAlex
  * reads no licence for most arXiv copies. A paper with no copy under one of these is linked to at its host instead.
  */
-export const REDISTRIBUTABLE_LICENCES: ReadonlySet<string> = new Set(['cc-by', 'cc-by-sa', 'cc-by-nd', 'cc0', 'public-domain']);
+const REDISTRIBUTABLE_LICENCES: ReadonlySet<string> = new Set(['cc-by', 'cc-by-sa', 'cc-by-nd', 'cc0', 'public-domain']);
 
 /** True when OpenAlex lists this copy as free under a licence in `REDISTRIBUTABLE_LICENCES`. */
 export function mayRedistribute(loc: RawLocation | null | undefined): boolean {
@@ -1032,7 +1032,7 @@ function arxivIdOf(raw: string | null | undefined): string | null {
 /**
  * `PMC5815332` from any spelling of a PMC id: OpenAlex gives a URL ending in the bare number, PubMed gives `PMC…`.
  */
-export function normalizePmcid(raw: string | null | undefined): string | null {
+function normalizePmcid(raw: string | null | undefined): string | null {
   const m = raw ? /(?:^|\/)(?:pmc)?(\d{1,10})\/?$/i.exec(raw.trim()) : null;
   return m?.[1] ? `PMC${m[1]}` : null;
 }

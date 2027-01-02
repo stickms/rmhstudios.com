@@ -35,7 +35,7 @@ export const MCAT_WEIGHTS = { latest: 0.8, earlier: 0.2 } as const;
 /** In percentile points: more than this above or below the class figure's rank is above or below; within it, near. */
 export const MCAT_PERCENTILE_MARGIN = 5;
 /** In hundredths of a grade point, so the comparison is integer arithmetic. */
-export const GPA_MARGIN = 10;
+const GPA_MARGIN = 10;
 
 const MCAT_KINDS: readonly ProfileKindId[] = ['MCAT_MEDIAN', 'MCAT_MEAN', 'MCAT_SCORE'];
 const GPA_KINDS: readonly ProfileKindId[] = ['GPA_MEDIAN', 'GPA_MEAN', 'GPA_SCORE'];
@@ -50,7 +50,7 @@ const STAT_OF: Partial<Record<ProfileKindId, MedBuildComparisonDto['stat']>> = {
 
 type Stat = MedClassProfileDto['stats'][number];
 
-export interface ClassFigure {
+interface ClassFigure {
   stat: Stat & { num: number };
   kind: ProfileKindId;
 }

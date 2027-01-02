@@ -313,11 +313,6 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'The RMH Elections sub-pages are a checked-in list (lib/elections/site.ts); the live data is fetched by the client, so the page frame renders with no database.',
   },
-  '/rmh-pmc/capabilities/$id': {
-    path: '/rmh-pmc/capabilities/special-operations',
-    fidelity: 'full',
-    why: 'The five umbrellas are checked-in data (components/rmh-pmc/capabilities.ts), so the real page renders with no database.',
-  },
   '/deeplink/$page': {
     path: '/deeplink/co-scientist',
     fidelity: 'full',
@@ -353,31 +348,6 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'The five editorial pages are checked-in copy and the live tariff constants, so the real page renders with no database.',
   },
-  '/rmh-capital/businesses/$id': {
-    path: '/rmh-capital/businesses/investment-banking',
-    fidelity: 'full',
-    why: 'The six businesses are checked-in data (components/rmh-capital/content/businesses.ts), so the real page renders with no database.',
-  },
-  '/rmh-capital/careers/apply/$track': {
-    path: '/rmh-capital/careers/apply/students',
-    fidelity: 'full',
-    why: 'The two application pages are checked-in copy and a form that sends nothing (components/rmh-capital/ApplyPage.tsx), so the real page renders with no database.',
-  },
-  '/rmh-capital/deals/$id': {
-    path: '/rmh-capital/deals/nvidiamd',
-    fidelity: 'full',
-    why: 'The transactions are checked-in data (components/rmh-capital/content/deals.ts).',
-  },
-  '/rmh-capital/insights/$slug': {
-    path: '/rmh-capital/insights/letter-to-partners-2026',
-    fidelity: 'full',
-    why: 'The letters and insights are checked-in data (components/rmh-capital/content/insights.ts).',
-  },
-  '/rmh-pmc/newsroom/$slug': {
-    path: '/rmh-pmc/newsroom/fouc-audit-no-such-statement',
-    fidelity: 'shell',
-    why: 'Not-found branch of a newsroom statement; a real one needs a seeded rmh-pmc blog post.',
-  },
   '/adaptive-intelligence/models/$model': {
     path: '/adaptive-intelligence/models/lif',
     fidelity: 'full',
@@ -387,11 +357,6 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     path: '/adaptive-intelligence/simulations/brunel-2000',
     fidelity: 'full',
     why: 'The five simulation studies are checked-in data (lib/adaptive-intelligence/simulations.ts), so the real page renders with no database.',
-  },
-  '/rmh-datacenter/facilities/$campus': {
-    path: '/rmh-datacenter/facilities/ash-01',
-    fidelity: 'full',
-    why: 'The six campuses are checked-in data (lib/datacenter/campuses.ts), so the real page renders with no database.',
   },
   '/news/stories/$slug': {
     path: '/news/stories/fouc-audit-no-such-story',

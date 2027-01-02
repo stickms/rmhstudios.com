@@ -51,13 +51,13 @@ function nearestWithPc(near: number, pc: number): number {
 }
 
 /** A pitch's name: letter and accidental, with its octave when the octave is meant. */
-export function pitchName(midi: number, withOctave: boolean): string {
+function pitchName(midi: number, withOctave: boolean): string {
   const m = Math.round(midi);
   return `${NAMES[pcOf(m)]}${withOctave ? Math.floor(m / 12) - 1 : ''}`;
 }
 
 /** A written note's name as the sheet spells it (flat for a flat), octave from its sounding pitch. */
-export function writtenName(n: SheetNote, sounding: number, withOctave: boolean): string {
+function writtenName(n: SheetNote, sounding: number, withOctave: boolean): string {
   const letter = NAMES[pcOf(n.written)];
   const mark = n.accidental > 0 ? '♯' : n.accidental < 0 ? '♭' : '';
   return `${letter}${mark}${withOctave ? Math.floor(Math.round(sounding) / 12) - 1 : ''}`;

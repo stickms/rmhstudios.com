@@ -16,7 +16,7 @@ import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
 import { OPEN, reporterTrustSelect, tallyReporters } from '@/lib/party/pack-moderation.server';
 
-export const SONG_REPORT_TYPE = 'music-song';
+const SONG_REPORT_TYPE = 'music-song';
 /** Distinct trusted open reporters that hide a song. */
 export const SONG_AUTOHIDE_REPORTS = 3;
 

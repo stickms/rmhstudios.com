@@ -116,12 +116,3 @@ export function getSahurConfig(timezone: string): SahurModeConfig | null {
     minutesRemaining: status.minutesRemaining,
   };
 }
-
-/**
- * Get all standard IANA timezones where Sahur is currently active.
- * Used by the background worker to broadcast activations.
- */
-export function getTimezonesInSahurWindow(): string[] {
-  const zones = Intl.supportedValuesOf('timeZone');
-  return zones.filter((tz) => isSahurActive(tz));
-}

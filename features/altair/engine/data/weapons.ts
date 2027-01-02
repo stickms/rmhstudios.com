@@ -14,7 +14,7 @@
 //     a projectile passes through before being consumed.
 // =============================================================================
 
-export type WeaponType =
+type WeaponType =
   | 'melee_sweep'
   | 'homing'
   | 'directional'

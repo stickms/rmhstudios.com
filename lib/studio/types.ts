@@ -21,9 +21,9 @@ export interface ProjectMeta {
 
 // ─── Track Types ────────────────────────────────────────────────────────────
 
-export type TrackType = 'audio' | 'midi' | 'automation';
+type TrackType = 'audio' | 'midi' | 'automation';
 
-export interface Send {
+interface Send {
   busId: string;
   level: number; // 0–1
 }
@@ -46,9 +46,9 @@ export interface Track {
 
 // ─── Clip Types ─────────────────────────────────────────────────────────────
 
-export type ClipType = 'audio' | 'midi' | 'automation' | 'pattern';
+type ClipType = 'audio' | 'midi' | 'automation' | 'pattern';
 
-export interface BaseClip {
+interface BaseClip {
   id: string;
   trackId: string;
   type: ClipType;
@@ -71,7 +71,7 @@ export interface MidiClipData extends BaseClip {
   notes: MidiNote[];
 }
 
-export interface AutomationClipData extends BaseClip {
+interface AutomationClipData extends BaseClip {
   type: 'automation';
   automationParam: string;
   breakpoints: AutomationPoint[];
@@ -94,7 +94,7 @@ export interface MidiNote {
   velocity: number; // 0–127
 }
 
-export interface AutomationPoint {
+interface AutomationPoint {
   beat: number;
   value: number; // 0–1 normalized
   curve: 'linear' | 'exponential' | 'step';
@@ -102,7 +102,7 @@ export interface AutomationPoint {
 
 // ─── Pattern Types ──────────────────────────────────────────────────────────
 
-export interface PatternTrack {
+interface PatternTrack {
   instrumentId: string;
   steps: PatternStep[];
 }
@@ -141,24 +141,13 @@ export interface PluginPreset {
   params: Record<string, number>;
 }
 
-export interface PluginInstance {
+interface PluginInstance {
   id: string;
   pluginId: string; // e.g., 'rmh-synth', 'studio-reverb'
   type: PluginType;
   params: Record<string, number>;
   preset: string | null;
   bypassed: boolean;
-}
-
-export interface PluginDescriptor {
-  id: string;
-  name: string;
-  type: PluginType;
-  category: string;
-  description: string;
-  defaultPreset: Record<string, number>;
-  params: PluginParam[];
-  presets: PluginPreset[];
 }
 
 // ─── Sample Types ───────────────────────────────────────────────────────────
@@ -184,7 +173,7 @@ export interface SamplePack {
   source: string;
 }
 
-export interface SamplePackEntry {
+interface SamplePackEntry {
   name: string;
   url: string;
   category: string;

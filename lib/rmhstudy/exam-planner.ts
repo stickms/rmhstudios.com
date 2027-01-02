@@ -29,7 +29,7 @@ export interface Topic {
   confidence: number;
 }
 
-export interface PlanDay {
+interface PlanDay {
   date: string;
   blocks: Array<{
     topicId: string | 'review';
@@ -55,7 +55,7 @@ function weekday(iso: string): number {
   return new Date(`${iso}T00:00:00Z`).getUTCDay();
 }
 
-export function needHours(t: Topic): number {
+function needHours(t: Topic): number {
   const c = Math.min(1, Math.max(0, t.confidence));
   return Math.max(0, t.hours) * (1 - 0.5 * c);
 }

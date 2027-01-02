@@ -67,7 +67,7 @@ export interface RagdollOptions {
 }
 
 /** Seconds per step. */
-export const RAGDOLL_STEP = 1 / 60;
+const RAGDOLL_STEP = 1 / 60;
 /** Steps at most per frame (a slow frame drops the rest). */
 const MAX_STEPS = 2;
 /** Constraint passes per step. */

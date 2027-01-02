@@ -33,7 +33,7 @@ const PF2E_SAVES = ['fortitude', 'reflex', 'will'] as const;
 const isPf2eSave = (v: string): v is (typeof PF2E_SAVES)[number] => (PF2E_SAVES as readonly string[]).includes(v);
 
 /** Kinds that read the caller's own character; `free` does not. */
-export const isSheetKind = (kind: PartyRollKind) => kind !== 'free';
+const isSheetKind = (kind: PartyRollKind) => kind !== 'free';
 /** Kinds that roll a d20 with a modifier (advantage and exhaustion apply to these in 5e). */
 export const isD20Kind = (kind: PartyRollKind) => !['damage', 'free'].includes(kind);
 

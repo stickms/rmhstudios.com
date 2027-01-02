@@ -35,8 +35,8 @@ export interface DownloadOptions {
   stallMs?: number;
 }
 
-export const RETRY_DELAYS_MS = [500, 2000, 5000];
-export const STALL_MS = 30_000;
+const RETRY_DELAYS_MS = [500, 2000, 5000];
+const STALL_MS = 30_000;
 
 /** Resolves after `ms`, or as soon as `signal` aborts. */
 function pause(ms: number, signal?: AbortSignal): Promise<void> {

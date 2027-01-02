@@ -8,7 +8,7 @@
  */
 import type { MedSource } from './types';
 
-export const SINGLE_KEY_SOURCES: readonly MedSource[] = ['CYCLETRACK', 'ADMIT'];
+const SINGLE_KEY_SOURCES: readonly MedSource[] = ['CYCLETRACK', 'ADMIT'];
 
 export type AliasPlan =
   | {

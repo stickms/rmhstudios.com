@@ -1,4 +1,4 @@
-export type RedactionKind = 'email' | 'phone' | 'url' | 'address' | 'name';
+type RedactionKind = 'email' | 'phone' | 'url' | 'address' | 'name';
 
 export interface RedactionResult {
   text: string;

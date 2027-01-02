@@ -33,7 +33,7 @@ export interface JamDeadlineMove {
 }
 
 /** Does this save move a deadline of a jam that has started? Pure. */
-export function movesDeadlineAfterStart(move: Pick<JamDeadlineMove, 'started' | 'changed'>): boolean {
+function movesDeadlineAfterStart(move: Pick<JamDeadlineMove, 'started' | 'changed'>): boolean {
   return move.started && (move.changed.includes('submitEndsAt') || move.changed.includes('ratingEndsAt'));
 }
 
@@ -41,7 +41,7 @@ export function movesDeadlineAfterStart(move: Pick<JamDeadlineMove, 'started' | 
  * Entrants and accepted teammates (distinct, not `adminId`, not banned, not waiting to be deleted), at most
  * {@link MAX_JAM_RECIPIENTS}. Blocks are not applied: the notice is about the member's own entry, not from a person.
  */
-export async function jamDeadlineRecipients(jamId: string, adminId: string): Promise<string[]> {
+async function jamDeadlineRecipients(jamId: string, adminId: string): Promise<string[]> {
   const [entrants, teammates] = await Promise.all([
     db.gameJamEntry.findMany({
       where: { jamId },

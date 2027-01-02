@@ -138,7 +138,7 @@ export function findTarget(q: TargetQuery): HudTarget | null {
 }
 
 /** A player's target ID, as the local team reads it. */
-export function playerTarget(p: TargetPlayer, localTeam: number, nameOf: (id: number) => string | undefined): HudTarget {
+function playerTarget(p: TargetPlayer, localTeam: number, nameOf: (id: number) => string | undefined): HudTarget {
   const r = p.record;
   const team = num(r, 'team');
   const enemy = localTeam >= 2 && team !== localTeam;

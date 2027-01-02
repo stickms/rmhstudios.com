@@ -6,7 +6,7 @@ export type LinkRisk = 'deny' | 'new' | 'ok';
 export const NEW_DOMAIN_MS = 72 * 3_600_000;
 
 /** Never warned about as "new" (a DENY rule still wins). */
-export const TRUSTED_DOMAINS = [
+const TRUSTED_DOMAINS = [
   'rmhstudios.com',
   'youtube.com',
   'youtu.be',

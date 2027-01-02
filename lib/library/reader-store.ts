@@ -72,7 +72,7 @@ export type Note = {
 };
 
 /** Everything we persist for one book, for one reader, on this device. */
-export type BookState = {
+type BookState = {
   slug: string;
   /** 1-based page last viewed. 0 = never opened (so we don't "resume" to page 0). */
   page: number;
@@ -135,7 +135,7 @@ function withTombstones(existing: MarkRecord[] | undefined, added: MarkRecord[])
   return [...(existing ?? []).filter((t) => !ids.has(t.id)), ...added];
 }
 
-export function emptyState(slug: string): BookState {
+function emptyState(slug: string): BookState {
   return {
     slug,
     page: 0,
@@ -146,7 +146,7 @@ export function emptyState(slug: string): BookState {
 }
 
 /** Read a book's saved state, or empty state if none / storage unavailable. */
-export async function loadBookState(slug: string): Promise<BookState> {
+async function loadBookState(slug: string): Promise<BookState> {
   try {
     const db = await getDB();
     const row = (await db.get(STORE, slug)) as BookState | undefined;
@@ -167,7 +167,7 @@ export async function loadBookState(slug: string): Promise<BookState> {
 }
 
 /** Persist a book's state (best-effort; swallows quota / private-mode failures). */
-export async function saveBookState(state: BookState): Promise<void> {
+async function saveBookState(state: BookState): Promise<void> {
   try {
     const db = await getDB();
     await db.put(STORE, {
@@ -188,7 +188,7 @@ export async function saveBookState(state: BookState): Promise<void> {
  * never lost to a reload. State is mirrored in a ref so the mutators stay stable and
  * always operate on the freshest value without stale-closure bugs.
  */
-export function useBookState(slug: string) {
+function useBookState(slug: string) {
   const [state, setState] = useState<BookState>(() => emptyState(slug));
   const [ready, setReady] = useState(false);
   const ref = useRef(state);

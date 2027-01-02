@@ -16,9 +16,6 @@ export const OG_FONT_MONO = 'Geist Mono';
 /** RMH Med Schools keeps its own face on its cards (`./med-card.server`), as its pages do (L8). */
 export const OG_FONT_DM_SANS = 'DM Sans';
 
-/** RMH Deeplink keeps its own display face on its cards (`./deeplink-card.server`), as its pages do (L8). */
-export const OG_FONT_IM_FELL = 'IM Fell English';
-
 /** Adaptive Intelligence keeps its own face on its cards (`./ai-card.server`), as its pages do (L8). */
 export const OG_FONT_INTER = 'Inter';
 
@@ -126,14 +123,6 @@ export function dmSansFontFaces(): CardFont[] {
     weight,
     style: 'normal' as const,
   }));
-}
-
-/** IM Fell English 400, roman and italic: the RMH Deeplink cards. */
-export function imFellFontFaces(): { name: string; data: Buffer; weight: 400; style: 'normal' | 'italic' }[] {
-  return [
-    { name: OG_FONT_IM_FELL, data: readFont('ImFellEnglish-400.ttf'), weight: 400, style: 'normal' },
-    { name: OG_FONT_IM_FELL, data: readFont('ImFellEnglish-400-italic.ttf'), weight: 400, style: 'italic' },
-  ];
 }
 
 /** Inter 400 and 600 (static instances of the vendored variable face): the Adaptive Intelligence cards. */

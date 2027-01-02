@@ -57,7 +57,7 @@ const deepseek = new OpenAI({ fetch: meteredAiFetch('versecraft'),
   maxRetries: 1,
 });
 
-export function isVersecraftAIConfigured(): boolean {
+function isVersecraftAIConfigured(): boolean {
   return Boolean(process.env.DEEPSEEK_API_KEY);
 }
 

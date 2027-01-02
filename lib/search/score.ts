@@ -15,7 +15,7 @@
  * Client-safe and pure — unit-tested in `lib/search/__tests__/score.test.ts`.
  */
 
-import { foldWords, initials, normalizeQuery, tokenize, trigramSet } from './normalize';
+import { foldWords, initials, tokenize, trigramSet } from './normalize';
 
 /** How a field matched, for debugging and for explaining a result in the UI. */
 export type MatchReason =
@@ -371,10 +371,3 @@ export function withRecency(score: number, date: Date | string | null | undefine
   return Math.min(1, score + boost);
 }
 
-/**
- * Convenience wrapper for callers holding a raw (un-normalised) query.
- * Prefer normalising once and reusing it across a whole result set.
- */
-export function scoreAgainst(rawQuery: string, fields: WeightedField[]): RecordScore {
-  return scoreRecord(normalizeQuery(rawQuery), fields);
-}

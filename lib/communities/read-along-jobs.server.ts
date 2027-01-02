@@ -25,12 +25,12 @@ import {
 } from '@/lib/communities/read-along.server';
 
 export const READ_ALONG_QUEUE = 'communities.read-along-parts';
-export const READ_ALONG_CRON = '*/5 * * * *';
+const READ_ALONG_CRON = '*/5 * * * *';
 /** A claim older than this with no post recorded was left by a run that died: the part goes back to unclaimed. */
-export const STALE_CLAIM_MS = 15 * 60_000;
+const STALE_CLAIM_MS = 15 * 60_000;
 /** Parts claimed per sweep, and readers notified per batch. */
 const BATCH = 50;
-export const NOTICE_BATCH = 200;
+const NOTICE_BATCH = 200;
 const NOTICE_CONCURRENCY = 8;
 
 /** Post every due part once; returns how many were posted. */
@@ -136,7 +136,7 @@ async function afterPosted(readAlongId: string, communityId: string, now: Date):
  * Tell the readers of every part that has opened and not been announced. The claim is a compare-and-set on
  * `notifiedAt`, so a part is announced by one run only; the claim is made after the post exists (`postId` set).
  */
-export async function notifyOpenedParts(now: Date = new Date()): Promise<number> {
+async function notifyOpenedParts(now: Date = new Date()): Promise<number> {
   const parts = await db.readAlongPart.findMany({
     where: { postedAt: { not: null }, postId: { not: null }, notifiedAt: null },
     orderBy: { postedAt: 'asc' },

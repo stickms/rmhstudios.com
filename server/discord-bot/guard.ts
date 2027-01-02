@@ -53,8 +53,8 @@ export function testMode(cfg: GuardConfig): boolean {
   return cfg.channels !== null;
 }
 
-export const TEST_PREFIX = '[test]';
-export const TEST_TRIGGER = '[test] trigger';
+const TEST_PREFIX = '[test]';
+const TEST_TRIGGER = '[test] trigger';
 
 /** Events that carry what a user said or did in a channel. */
 const CHANNEL_CONTENT_EVENTS = new Set([

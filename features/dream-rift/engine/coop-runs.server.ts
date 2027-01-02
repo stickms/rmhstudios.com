@@ -374,7 +374,7 @@ export function dreamRiftCoopErasureOps(userId: string, updates: readonly CoopEr
 // ─── Prune ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Rows deleted per statement by the nightly prune, and the most statements in one run. */
-export const COOP_PRUNE_BATCH = 1000;
+const COOP_PRUNE_BATCH = 1000;
 const MAX_BATCHES = 100;
 
 /**

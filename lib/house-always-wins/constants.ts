@@ -7,8 +7,8 @@ export const TILE_SIZE = 16;
 export const RENDER_SCALE = 3;
 
 // Viewport, in tiles. Rooms can be larger; the camera scrolls.
-export const CANVAS_TILES_X = 25;
-export const CANVAS_TILES_Y = 16;
+const CANVAS_TILES_X = 25;
+const CANVAS_TILES_Y = 16;
 export const CANVAS_W = CANVAS_TILES_X * TILE_SIZE; // 400
 export const CANVAS_H = CANVAS_TILES_Y * TILE_SIZE; // 256
 

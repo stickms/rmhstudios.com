@@ -234,8 +234,6 @@ export const PALETTE_BASELINE = {
   'app/routes/_site/library/index.tsx': 'book-spine radius',
   'components/party/PhoneControllerHost.tsx': 'not yet moved to tokens',
   'components/rideshare/RideChat.tsx': 'rounded-br-sm bubble tails',
-  'components/rmhcoins/PlinkoGame.tsx': 'the casino keeps its own scheme',
-  'features/casino/ui/RouletteTable.tsx': 'the casino keeps its own scheme',
   'components/kaikai-debt/stats/RhythmHeatmap.tsx': 'not yet moved to tokens',
   'components/studio/plugins/FaderControl.tsx': 'app tier: moves under FULLSCREEN_TIER_DIRS',
   'components/shared/ChatPanel.tsx': 'app-tier kit',

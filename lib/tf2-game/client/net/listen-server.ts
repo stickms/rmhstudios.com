@@ -47,7 +47,7 @@ export interface ListenHostOptions {
 }
 
 /** What the listen server lends the match it builds. */
-export interface ListenControls {
+interface ListenControls {
   /** host_timescale: pace the runner's ticks. */
   setTimescale(scale: number): void;
   /** The local player's id (the console's admin). */
@@ -62,7 +62,7 @@ export type ListenFactory = (
 ) => Promise<MatchHost>;
 
 /** Writes a match down for a migration (the worker supplies it; null when the match cannot be). */
-export type ListenCheckpointer = (host: MatchHost) => Promise<{
+type ListenCheckpointer = (host: MatchHost) => Promise<{
   data: ArrayBuffer;
   tick: number;
 } | null>;

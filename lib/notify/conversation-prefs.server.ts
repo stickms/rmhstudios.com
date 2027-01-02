@@ -40,7 +40,7 @@ export type ConversationScope = (typeof CONVERSATION_SCOPES)[number];
  * and lands in a `@db.VarChar(80)` primary key — an unbounded string would
  * either error at the database or let one user mint unbounded rows.
  */
-export const CONVERSATION_SCOPE_KEY = /^(?:dm|group|space|post|game-thread):[A-Za-z0-9_-]{1,60}$/;
+const CONVERSATION_SCOPE_KEY = /^(?:dm|group|space|post|game-thread):[A-Za-z0-9_-]{1,60}$/;
 
 export function isConversationScopeKey(value: string): boolean {
   return CONVERSATION_SCOPE_KEY.test(value);
@@ -76,7 +76,7 @@ export interface ConversationPrefView {
 export type ConversationMode = 'all' | 'mentions' | 'none';
 
 /** No row = the default: everything delivers, nothing pinned. */
-export const DEFAULT_CONVERSATION_PREF: ConversationPrefState = {
+const DEFAULT_CONVERSATION_PREF: ConversationPrefState = {
   muteUntil: null,
   mentionsOnly: false,
   pinned: false,

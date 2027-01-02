@@ -40,7 +40,7 @@ export interface Scored {
 const RRF_K = 60;
 
 /** Citations per year of age, the impact's raw measure. */
-export function ageAdjusted(row: Pick<WorkSummary, 'citedBy' | 'year'>, now: Date): number {
+function ageAdjusted(row: Pick<WorkSummary, 'citedBy' | 'year'>, now: Date): number {
   const age = Math.max(1, now.getUTCFullYear() - (row.year ?? now.getUTCFullYear()));
   return row.citedBy / Math.sqrt(age);
 }

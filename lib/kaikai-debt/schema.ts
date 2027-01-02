@@ -24,5 +24,3 @@ export type AddDebtInput = z.infer<typeof addDebtSchema>;
 export const askDebtSchema = z.object({
   question: z.string().trim().min(3).max(MAX_QUESTION_CHARS),
 });
-
-export type AskDebtInput = z.infer<typeof askDebtSchema>;

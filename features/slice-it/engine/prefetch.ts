@@ -80,21 +80,3 @@ export async function prefetchRun(songId: string, options: PrefetchOptions = {})
     inFlight.delete(songId);
   }
 }
-
-/** Whether a song's bytes are already in the browser's cache from a prefetch. */
-export function isPrefetched(songId: string): boolean {
-  return warmed.has(songId);
-}
-
-/**
- * Forget everything. Called when the player signs out or the game unmounts.
- *
- * The set is ids, not bytes, so this frees almost nothing — it exists so that a
- * song re-uploaded under the same id (or a chart edited between sessions) is
- * fetched again rather than assumed warm.
- */
-export function clearPrefetchCache(): void {
-  for (const controller of inFlight.values()) controller.abort();
-  inFlight.clear();
-  warmed.clear();
-}

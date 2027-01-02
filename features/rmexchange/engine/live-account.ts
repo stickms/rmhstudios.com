@@ -122,7 +122,7 @@ export const liveShortValue = (account: Account, tickers: Tickers): Dec | undefi
   live(account, tickers) ? money(risk(account, tickers).shortValue) : account.shortValue;
 export const liveMaintenance = (account: Account, tickers: Tickers): Dec | undefined =>
   live(account, tickers) ? money(risk(account, tickers).maintenance) : account.maintenance;
-export const liveMarginStatus = (account: Account, tickers: Tickers): MarginStatus | undefined =>
+const liveMarginStatus = (account: Account, tickers: Tickers): MarginStatus | undefined =>
   live(account, tickers) ? risk(account, tickers).status : account.marginStatus;
 
 /**

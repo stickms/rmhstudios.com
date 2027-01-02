@@ -6,12 +6,12 @@
 import { z } from 'zod';
 import { HIGHLIGHT_NOTE_MAX, READING_DOC_KINDS, shelfSchema } from '@/lib/reading/schema';
 
-export const READING_PAGE_MAX = 100;
-export const READING_PAGE_DEFAULT = 30;
+const READING_PAGE_MAX = 100;
+const READING_PAGE_DEFAULT = 30;
 const ID_MAX = 64;
 const SLUG_MAX = 200;
 /** A finish date may be a little ahead of the server clock (clock skew), not a day ahead. */
-export const FINISHED_AT_SKEW_MS = 5 * 60_000;
+const FINISHED_AT_SKEW_MS = 5 * 60_000;
 
 const blankIsAbsent = (v: unknown) => (v === '' || v === null ? undefined : v);
 

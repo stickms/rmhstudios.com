@@ -75,7 +75,7 @@ export function systemFor(spec: PromptSpec): string {
 /* The registry                                                               */
 /* -------------------------------------------------------------------------- */
 
-export const SUMMARIZE_THREAD: PromptSpec = {
+const SUMMARIZE_THREAD: PromptSpec = {
   id: 'summarize-thread',
   version: 1,
   task: 'summarize',
@@ -164,7 +164,7 @@ export const NL_SEARCH_QUERY: PromptSpec = {
   maxChars: 500,
 };
 
-export const OG_COPY: PromptSpec = {
+const OG_COPY: PromptSpec = {
   id: 'og-copy',
   version: 1,
   task: 'compose-assist',
@@ -178,7 +178,7 @@ export const OG_COPY: PromptSpec = {
   maxChars: 400,
 };
 
-export const RUN_COACH: PromptSpec = {
+const RUN_COACH: PromptSpec = {
   id: 'run-coach',
   version: 1,
   task: 'summarize',
@@ -750,7 +750,7 @@ export const MEDSCHOOLS_QA_ANSWER: PromptSpec = {
   forbid: ['As an AI', 'Here is', 'applicants'],
 };
 
-export const MEDSCHOOLS_INTERVIEW_FOLLOWUPS_ID = 'medschools-interview-followups';
+const MEDSCHOOLS_INTERVIEW_FOLLOWUPS_ID = 'medschools-interview-followups';
 
 /**
  * RMH Med Schools interview prep: follow-up questions an interviewer might ask. The user turn is

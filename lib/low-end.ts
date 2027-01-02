@@ -45,7 +45,7 @@ export const LOW_MEMORY_GB = 4;
 /** This many logical cores or fewer is low-end. */
 export const LOW_CORE_COUNT = 2;
 /** Connection types treated as an implicit Data Saver request. */
-export const SLOW_EFFECTIVE_TYPES = ['2g', 'slow-2g'] as const;
+const SLOW_EFFECTIVE_TYPES = ['2g', 'slow-2g'] as const;
 /**
  * `localStorage` key holding the time (ms since epoch) a software renderer was last found. A positive finding is trusted
  * for {@link SOFT_RENDER_TTL_MS}, so later page loads know about it before the globe chooses its backend.

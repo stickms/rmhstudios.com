@@ -27,7 +27,7 @@ import { marketsResponse } from '@/lib/exchange/contracts';
 
 export const EXCHANGE_ARCHIVE_QUEUE = 'exchange.archive';
 /** Hourly at :40 — after the firm feed's 15-minute delay and the last segment of the day has closed. */
-export const EXCHANGE_ARCHIVE_CRON = '40 * * * *';
+const EXCHANGE_ARCHIVE_CRON = '40 * * * *';
 /** Objects uploaded per run at most, so a long backlog is spread over runs instead of one long job. */
 const MAX_PER_RUN = 12;
 /** A day becomes archivable this long after it ends (firm stats are public 15 minutes late). */
@@ -37,7 +37,7 @@ const DAY_MS = 86_400_000;
 const DEPTH_LEVELS = 10;
 
 export type Dataset = 'trades' | 'bbo' | 'depth' | 'news' | 'firms';
-export const DATASETS: readonly Dataset[] = ['trades', 'bbo', 'depth', 'news', 'firms'];
+const DATASETS: readonly Dataset[] = ['trades', 'bbo', 'depth', 'news', 'firms'];
 const SEGMENTED: ReadonlySet<Dataset> = new Set(['bbo', 'depth']);
 
 export const HEADERS: Record<Dataset, string> = {
@@ -138,7 +138,7 @@ export function objectKey(dataset: Dataset, day: string): string {
   return `exchange/${dataset}/${day.slice(0, 4)}/${day.slice(5, 7)}/${day}.csv.gz`;
 }
 
-export function dayOf(ms: number): string {
+function dayOf(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
@@ -214,7 +214,7 @@ async function* firmPages(day: string): AsyncIterable<string[]> {
 }
 
 /** Newlines in a gzip (multi-member) stream; throws on a corrupt one, so a bad segment is never uploaded. */
-export async function countLines(gz: Buffer): Promise<number> {
+async function countLines(gz: Buffer): Promise<number> {
   let n = 0;
   for await (const chunk of Readable.from([gz]).pipe(createGunzip()) as AsyncIterable<Buffer>) {
     for (let i = chunk.indexOf(10); i !== -1; i = chunk.indexOf(10, i + 1)) n++;
@@ -223,7 +223,7 @@ export async function countLines(gz: Buffer): Promise<number> {
 }
 
 /** Finished segments of a recorded day, in order; null while one is still being written (`.part`). */
-export async function daySegments(dir: string, dataset: Dataset, day: string): Promise<string[] | null> {
+async function daySegments(dir: string, dataset: Dataset, day: string): Promise<string[] | null> {
   const d = path.join(dir, dataset, day);
   const names = await fs.readdir(d).catch(() => [] as string[]);
   if (names.some((n) => n.endsWith('.part'))) return null;

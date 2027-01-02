@@ -10,15 +10,15 @@
  * texel·2 raised to 2.2 recovers L, and albedo_linear × L encoded back to the screen is
  * (up to the sRGB-vs-2.2 curve) the same pixel — including the clamp at L = 4.
  */
-import { rgbExp32ToLinear, type BspFace, type BspFile } from '../formats/bsp';
+import { type BspFace, type BspFile } from '../formats/bsp';
 
 /** SDK OVERBRIGHT (materialsystem/imaterialsystem.h). */
-export const OVERBRIGHT = 2;
+const OVERBRIGHT = 2;
 /** mat_monitorgamma default. */
-export const LIGHTMAP_GAMMA = 2.2;
+const LIGHTMAP_GAMMA = 2.2;
 
 /** SDK lineartolightmap[4096]: index = round(L · 1024), L in 0..4. */
-export const LINEAR_TO_LIGHTMAP: Uint8Array = (() => {
+const LINEAR_TO_LIGHTMAP: Uint8Array = (() => {
   const t = new Uint8Array(4096);
   for (let i = 0; i < 4096; i++) {
     const f = Math.pow(i / 1024, 1 / LIGHTMAP_GAMMA);
@@ -54,8 +54,6 @@ export function decodeRgbe(src: Uint8Array, o: number, out: Float32Array | numbe
   out[k + 1] = src[o + 1] * s;
   out[k + 2] = src[o + 2] * s;
 }
-
-export { rgbExp32ToLinear };
 
 /**
  * HDR → LDR calibration. Maps compiled with both lighting passes keep their LDR
@@ -176,11 +174,11 @@ export function packRects(sizes: ArrayLike<number>, maxSize = 4096, pad = 1): Pa
 // --- the atlas -----------------------------------------------------------------------
 
 /** SURF_* flags read here. */
-export const SURF_SKY2D = 0x2;
-export const SURF_SKY = 0x4;
+const SURF_SKY2D = 0x2;
+const SURF_SKY = 0x4;
 export const SURF_NOLIGHT = 0x400;
-export const SURF_BUMPLIGHT = 0x800;
-export const SURF_NODRAW = 0x80;
+const SURF_BUMPLIGHT = 0x800;
+const SURF_NODRAW = 0x80;
 
 export interface LightmapAtlas {
   width: number;

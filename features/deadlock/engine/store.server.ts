@@ -15,7 +15,7 @@ export function trackerTimeZone(): string {
   return isValidZone(tz) ? tz : 'UTC';
 }
 
-export const LINE_SELECT = {
+const LINE_SELECT = {
   accountId: true,
   matchId: true,
   heroId: true,
@@ -40,7 +40,7 @@ export const LINE_SELECT = {
 
 type LineRow = Db.Payload<'deadlockPlayerMatch', { select: typeof LINE_SELECT }>;
 
-export function rowToLine(r: LineRow): MatchLine & { accountId: number } {
+function rowToLine(r: LineRow): MatchLine & { accountId: number } {
   return {
     accountId: r.accountId,
     matchId: Number(r.matchId),

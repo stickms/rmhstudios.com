@@ -47,7 +47,7 @@ export type GyroStatus =
   | 'active';
 
 /** Shared with `components/settings/TiltEffectsRow` — one motion consent. */
-export const MOTION_CONSENT_KEY = 'rmh-motion-ok';
+const MOTION_CONSENT_KEY = 'rmh-motion-ok';
 
 type OrientationCtor = typeof DeviceOrientationEvent & {
   requestPermission?: () => Promise<'granted' | 'denied' | 'default'>;
@@ -60,12 +60,12 @@ export function gyroPermissionGateExists(): boolean {
 }
 
 /** True where the event type exists at all (says nothing about real hardware). */
-export function gyroEventSupported(): boolean {
+function gyroEventSupported(): boolean {
   return typeof window !== 'undefined' && 'DeviceOrientationEvent' in window;
 }
 
 /** Whether motion was already granted site-wide in a previous session. */
-export function hasStoredMotionConsent(): boolean {
+function hasStoredMotionConsent(): boolean {
   try {
     return localStorage.getItem(MOTION_CONSENT_KEY) === '1';
   } catch {

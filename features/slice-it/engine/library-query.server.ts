@@ -34,13 +34,6 @@ import { artistDisplayName } from './artist';
  */
 const RANK_WEIGHTS = { TEXT: 3, FUZZY: 1, POPULARITY: 0.15 } as const;
 
-/**
- * Trigram threshold for the typo path. 0.25 is loose enough for one
- * transposition or a dropped vowel in a short title and tight enough that a
- * three-letter query does not return the library.
- */
-const FUZZY_THRESHOLD = 0.25;
-
 export interface SearchScope {
   /** Free text. Callers must not pass an empty string — see `searchSongIds`. */
   query: string;
@@ -140,12 +133,6 @@ export async function countSearchMatches(scope: SearchScope): Promise<number> {
   `);
   return Number(rows[0]?.count ?? 0);
 }
-
-/**
- * Exposed for the tests, which cannot run SQL: the threshold and the weights
- * are the parts of L14 worth pinning, and they are otherwise unreachable.
- */
-export const SEARCH_TUNING = { ...RANK_WEIGHTS, FUZZY_THRESHOLD } as const;
 
 /* ─── L15: artists ──────────────────────────────────────────────────────── */
 

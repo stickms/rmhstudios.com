@@ -12,10 +12,10 @@
  */
 import Stripe from 'stripe';
 
-export const STRIPE_UNCONFIGURED_KEY = 'sk_unconfigured';
+const STRIPE_UNCONFIGURED_KEY = 'sk_unconfigured';
 
 /** The key the process runs with, or the placeholder. */
-export function stripeSecretKey(): string {
+function stripeSecretKey(): string {
   return process.env.STRIPE_SECRET_KEY || STRIPE_UNCONFIGURED_KEY;
 }
 

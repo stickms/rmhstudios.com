@@ -29,7 +29,7 @@ import { MAX_SAVE_BYTES } from '@/lib/game-saves/registry';
 import { HOUSE_RULES, activeSlot, slotStorageName, type NgMeta, type Slot } from '@/lib/house-always-wins/ngplus';
 import { setHawSaveListener, useHouseAlwaysWinsStore, type HawSaveEvent } from '@/lib/store/houseAlwaysWinsStore';
 
-export const HOUSE_ALWAYS_WINS_GAME_ID = 'house-always-wins';
+const HOUSE_ALWAYS_WINS_GAME_ID = 'house-always-wins';
 
 /**
  * The three keys the run lives in, spelled out so the device registry sees them (`lib/device-data/registry.ts`). The
@@ -42,17 +42,17 @@ export const HAW_META_KEY = 'haw-meta-v1';
 export const HAW_STAMP_KEY = 'haw-save-v2::meta';
 
 /** The zustand `version` the store writes (`houseAlwaysWinsStore.ts`). A different one is not this build's save. */
-export const HAW_STORE_VERSION = 2;
+const HAW_STORE_VERSION = 2;
 
 /** On a room change the account copy is written at most this often; a save point always writes. */
-export const ROOM_SYNC_INTERVAL_MS = 2 * 60_000;
+const ROOM_SYNC_INTERVAL_MS = 2 * 60_000;
 
 /* ══════════════════════════════════════════════════════════════════════════
    The payload
    ══════════════════════════════════════════════════════════════════════════ */
 
 /** What the store persists for the run (data only; its functions are not stored). */
-export interface HawRunState {
+interface HawRunState {
   debt: number;
   chips: number;
   keys: number;
@@ -119,7 +119,7 @@ export function parseEnvelope(raw: unknown): HawEnvelope | null {
 }
 
 /** Validate the New Game+ record, or reject it. */
-export function parseMeta(raw: unknown): NgMeta | null {
+function parseMeta(raw: unknown): NgMeta | null {
   if (!isRecord(raw)) return null;
   const { cleared, slot, seed, rule, cycles } = raw;
   if (
@@ -210,7 +210,7 @@ export function hawFigures(save: HawSave): HawFigures {
 }
 
 /** The English summary, for the kit's `summarize` (a component passes its own translated builder instead). */
-export function summarizeHawSave(save: HawSave): SaveSummary {
+function summarizeHawSave(save: HawSave): SaveSummary {
   const f = hawFigures(save);
   const t = untranslated;
   return {

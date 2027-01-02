@@ -14,7 +14,7 @@ import { getOrCreateDailyPuzzle } from './generate.server';
 import { formatDateKey } from './seed';
 
 export const DAILY_PUZZLE_PREWARM_QUEUE = 'daily-puzzles.prewarm';
-export const DAILY_PUZZLE_PREWARM_CRON = '45 4 * * *';
+const DAILY_PUZZLE_PREWARM_CRON = '45 4 * * *';
 
 /** Ahead of the run, so the key is the New York day that starts within the hour. */
 const LOOKAHEAD_MS = 60 * 60 * 1000;
@@ -28,7 +28,7 @@ export function prewarmDateKey(at: number): string {
   return formatDateKey(new Date(y!, m! - 1, d!));
 }
 
-export async function prewarmDailyPuzzles(at: number = Date.now()): Promise<void> {
+async function prewarmDailyPuzzles(at: number = Date.now()): Promise<void> {
   const dateKey = prewarmDateKey(at);
   for (const mode of AI_PUZZLE_MODES) {
     // Never throws (falls back to a deterministic puzzle on a model failure).

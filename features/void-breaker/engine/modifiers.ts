@@ -55,10 +55,6 @@ export const MODIFIERS: ModifierDef[] = [
 
 const BY_ID = new Map(MODIFIERS.map(m => [m.id, m]));
 
-export function getModifier(id: ModifierId): ModifierDef | undefined {
-  return BY_ID.get(id);
-}
-
 export function isModifierId(v: unknown): v is ModifierId {
   return typeof v === 'string' && BY_ID.has(v as ModifierId);
 }

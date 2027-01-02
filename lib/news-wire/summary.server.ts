@@ -30,7 +30,7 @@ import { parseStoredSummary, toNewsSummary, type NewsSummary, type SummaryResult
 /** After a page yielded no text, how long before a reader's click tries it again. */
 const RETRY_EMPTY_AFTER_MS = 86_400_000;
 
-export function dailyCap(): number {
+function dailyCap(): number {
   const raw = Number(process.env.NEWS_SUMMARY_DAILY_CAP);
   return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 400;
 }

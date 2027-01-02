@@ -13,7 +13,7 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export const STREAM_TOKEN_TTL_SECONDS = 5 * 60;
+const STREAM_TOKEN_TTL_SECONDS = 5 * 60;
 
 function sign(secret: string, payloadB64: string): string {
   return createHmac('sha256', secret).update(payloadB64).digest('base64url');

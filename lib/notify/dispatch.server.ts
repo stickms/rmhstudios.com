@@ -44,7 +44,7 @@ import { getBlockedAuthorIds } from '@/lib/moderation.server';
  * the channel matrix: a user who turned push off has made a durable choice
  * about their devices, whereas quiet hours are a statement about the *hour*.
  */
-export type DispatchUrgency = 'normal' | 'critical';
+type DispatchUrgency = 'normal' | 'critical';
 
 export interface DispatchInput {
   userId: string;

@@ -43,7 +43,7 @@ export function vmActivityCandidates(base: string, w: VmWeaponTable | undefined)
 }
 
 /** The arms sequence for a base activity (SelectWeightedSequence over the first activity found). */
-export function resolveVmSequence(
+function resolveVmSequence(
   anim: Pick<Animator, 'set'>,
   base: string,
   w: VmWeaponTable | undefined,

@@ -26,15 +26,15 @@ import { OFFICE_NAME, type ChamberControl, type ElectionSnapshot, type Party } f
 export const CHAMBER_RESOLVER = 'election.chamber';
 export const RACE_RESOLVER = 'election.race';
 
-export type MarketParty = Extract<Party, 'DEM' | 'GOP'>;
+type MarketParty = Extract<Party, 'DEM' | 'GOP'>;
 
-export interface ChamberParams {
+interface ChamberParams {
   date: string;
   office: 'senate' | 'house';
   party: MarketParty;
 }
 
-export interface RaceParams {
+interface RaceParams {
   date: string;
   /** Short race key, e.g. "PA-G-S". */
   key: string;

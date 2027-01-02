@@ -17,7 +17,7 @@ export const CARD_IMAGE_ALT_MAX = 1000;
 /** Longest stored image address. */
 export const CARD_IMAGE_URL_MAX = 500;
 
-export type CardImageSide = 'front' | 'back';
+type CardImageSide = 'front' | 'back';
 
 /** One picture as a card carries it and the API returns it. */
 export interface CardImage {

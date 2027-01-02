@@ -38,7 +38,7 @@ import type { World } from '../world';
  * and never written over.
  */
 
-export const HEARTHWORKS_GAME_ID = 'hearthworks';
+const HEARTHWORKS_GAME_ID = 'hearthworks';
 
 /** At most one upload this often while playing. */
 export const UPLOAD_INTERVAL_MS = 5 * 60_000;
@@ -87,7 +87,7 @@ export interface AccountTransport {
   beacon(body: string): boolean;
 }
 
-export function browserTransport(): AccountTransport {
+function browserTransport(): AccountTransport {
   const params = { gameId: HEARTHWORKS_GAME_ID };
   const url = apiUrl(saveGameApi, { params });
   return {
@@ -134,12 +134,12 @@ export interface TownCopy {
 }
 
 /** The copy this device holds, with when it was written (`0` when unknown). */
-export interface LocalTown {
+interface LocalTown {
   world: World;
   savedAt: number;
 }
 
-export type ResolveResult =
+type ResolveResult =
   | {
       kind: 'resolved';
       /** The town to play; `null` when neither side has one. */
@@ -151,7 +151,7 @@ export type ResolveResult =
       cloud: TownCopy;
     };
 
-export type UploadResult =
+type UploadResult =
   | {
       kind: 'skipped';
       reason:
@@ -164,7 +164,7 @@ export type UploadResult =
   | { kind: 'failed' };
 
 /** A joined (shared) world is never uploaded: it carries other players. The stashed offline world is the member's. */
-export interface WorldOptions {
+interface WorldOptions {
   shared?: boolean;
 }
 

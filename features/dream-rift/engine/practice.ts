@@ -3,7 +3,7 @@ import { readJson, writeJson } from '@/lib/core/persist';
  * Spell practice bookkeeping (local storage only). A card becomes practicable
  * once a real run has met it; practice attempts never touch scores or boards.
  */
-export type PracticeBoss = 'mid' | 'boss';
+type PracticeBoss = 'mid' | 'boss';
 export interface PracticeTarget {
   stage: number;
   boss: PracticeBoss;

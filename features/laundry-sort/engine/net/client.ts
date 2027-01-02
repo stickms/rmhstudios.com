@@ -139,10 +139,6 @@ function registerHandlers(socket: Socket): void {
 
 // ─── Access ─────────────────────────────────────────────────────────────────
 
-export function getLaundrySocket(): Socket | null {
-  return client?.socket ?? null;
-}
-
 export function reconnectNow(): void {
   client?.reconnectNow();
 }

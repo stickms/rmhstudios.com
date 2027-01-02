@@ -53,7 +53,6 @@ import {
   excerptOf,
   trashExpiresAt,
   type ParentState,
-  type RestoreEligibility,
   type RestoreRefusal,
   type TrashItem,
   type TrashKind,
@@ -645,4 +644,3 @@ export async function softDeleteCommentAsAuthor(
   return exists ? 'already-deleted' : 'not-found';
 }
 
-export type { RestoreEligibility };

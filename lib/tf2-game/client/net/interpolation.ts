@@ -29,9 +29,9 @@ export const DEFAULT_INTERP = 2 * SNAPSHOT_INTERVAL;
 /** cl_extrapolate_amount (0.25 s). */
 export const MAX_EXTRAPOLATION = 0.25;
 /** A move faster than this between samples is a teleport (units per second; nothing legal goes 4000 u/s). */
-export const TELEPORT_SPEED = 4000;
+const TELEPORT_SPEED = 4000;
 /** …but never below this distance (respawn-scale jumps). */
-export const TELEPORT_MIN_DISTANCE = 192;
+const TELEPORT_MIN_DISTANCE = 192;
 /** Samples kept per entity. */
 const MAX_SAMPLES = 16;
 

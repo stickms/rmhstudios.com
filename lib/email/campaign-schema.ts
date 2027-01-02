@@ -14,13 +14,7 @@ import {
   MAX_SUBJECT,
 } from '@/lib/email/campaign-limits';
 
-export {
-  EMAIL_REWRITE_ACTIONS,
-  MAX_BODY,
-  MAX_EMAIL_IMAGES,
-  MAX_MANUAL_RECIPIENTS,
-  MAX_SUBJECT,
-} from '@/lib/email/campaign-limits';
+export { MAX_BODY, MAX_SUBJECT } from '@/lib/email/campaign-limits';
 export type { EmailRewriteAction } from '@/lib/email/campaign-limits';
 
 const isoDate = z.iso.date();
@@ -30,7 +24,7 @@ const isoDate = z.iso.date();
  * accounts without a routable address and (unless asked) banned accounts are
  * always left out, whatever the filters say.
  */
-export const audienceFiltersSchema = z
+const audienceFiltersSchema = z
   .object({
     /** Name, handle, username or email contains this. */
     search: z.string().trim().min(1).max(100),

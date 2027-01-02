@@ -376,19 +376,3 @@ export function getProgressPercentage(progress: ProgressData): number {
 
   return Math.round((chapterPct * chapterWeight + endingPct * endingWeight + routePct * routeWeight) * 100);
 }
-
-export function isEndingUnlocked(endingId: string, progress: ProgressData): boolean {
-  return progress.unlockedEndings.includes(endingId);
-}
-
-export function isChapterCompleted(chapterId: string, progress: ProgressData): boolean {
-  return progress.completedChapters.includes(chapterId);
-}
-
-export function isRouteCompleted(routeId: string, progress: ProgressData): boolean {
-  return progress.completedRoutes.includes(routeId);
-}
-
-export function getActNumber(chapterId: string): number {
-  return ALL_CHAPTERS.find((c) => c.id === chapterId)?.act ?? 0;
-}

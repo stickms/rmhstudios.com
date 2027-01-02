@@ -63,7 +63,7 @@ export interface PictureUse {
 }
 
 /** A shape that is painted: the operators from its first point to the one that paints it. */
-export interface ShapeUse {
+interface ShapeUse {
   scope: Scope;
   from: number;
   to: number;
@@ -73,7 +73,7 @@ export interface ShapeUse {
   clips: boolean;
 }
 
-export interface MarkedText {
+interface MarkedText {
   scope: Scope;
   /** The operator that gives the text inside other words to be read out or copied (`ActualText`). */
   at: number;
@@ -105,7 +105,7 @@ const matrixOf = (values: readonly number[]): Matrix => (values.length >= 6 ? (v
 const decoded = (stream: PDFStream): Uint8Array => (stream instanceof PDFRawStream ? decodePDFRawStream(stream).decode() : stream.getContents());
 
 /** The page's operators, its several streams joined as the format says to: a word never runs from one to the next. */
-export function contentBytes(page: PDFPageLeaf): Uint8Array {
+function contentBytes(page: PDFPageLeaf): Uint8Array {
   const contents = page.Contents();
   const streams = contents instanceof PDFArray ? contents.asArray().map((_, i) => contents.lookup(i)) : [contents];
   const parts = streams.filter((s): s is PDFStream => s instanceof PDFStream).map(decoded);

@@ -8,8 +8,8 @@ import { SANCTION_DURATIONS, SANCTION_KINDS, SANCTION_REASON_MAX, isDurationAllo
 import type { SanctionDuration, SanctionKind } from '@/lib/communities/bans';
 import { communityPath } from '@/lib/api/v1/communities-schema';
 
-export const MODERATION_PAGE_MAX = 50;
-export const MODERATION_PAGE_DEFAULT = 20;
+const MODERATION_PAGE_MAX = 50;
+const MODERATION_PAGE_DEFAULT = 20;
 /** Decisions and sanctions one key may make an hour, on top of the write class. */
 export const DECISIONS_PER_HOUR = 120;
 export const SANCTIONS_PER_HOUR = 30;

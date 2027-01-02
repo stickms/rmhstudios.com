@@ -146,7 +146,7 @@ export function applyLock(item: FeedItem, raw: any, viewerId: string | null): Fe
   };
 }
 
-export function rmharkInclude(viewerId: string | null) {
+function rmharkInclude(viewerId: string | null) {
   return {
     user: { select: userDisplaySelect },
     reactions: { select: { emoji: true, userId: true } },

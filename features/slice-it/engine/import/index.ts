@@ -28,7 +28,7 @@
 
 import type { Slice } from '../types';
 
-export type ImportSource = 'osu' | 'stepmania' | 'chart';
+type ImportSource = 'osu' | 'stepmania' | 'chart';
 
 export interface ImportedChart {
   source: ImportSource;
@@ -58,7 +58,7 @@ export class ImportError extends Error {}
  * The odd-column case (5K, 7K) puts the middle column on lane 0. Arbitrary, but
  * it has to be one of them and consistency beats cleverness.
  */
-export function foldLanes(column: number, keys: number): number {
+function foldLanes(column: number, keys: number): number {
   if (keys <= 1) return 0;
   return column < Math.ceil(keys / 2) ? 0 : 1;
 }
@@ -75,7 +75,7 @@ export function foldLanes(column: number, keys: number): number {
  * lost 340 notes" is something the uploader has to be told rather than
  * discover.
  */
-export function dedupeFolded(
+function dedupeFolded(
   notes: Slice[],
   minGapSeconds: number,
 ): { notes: Slice[]; dropped: number } {
@@ -120,7 +120,7 @@ function sectionLines(text: string, name: string): string[] {
 }
 
 /** Detect the format from the file's own content, never from its extension. */
-export function detectFormat(text: string): ImportSource | null {
+function detectFormat(text: string): ImportSource | null {
   if (/^\s*osu file format v\d+/m.test(text)) return 'osu';
   if (/^\s*#NOTES\s*:/m.test(text) || /^\s*#BPMS\s*:/m.test(text)) return 'stepmania';
   if (/^\s*\[Song\]/m.test(text) && /^\s*\[SyncTrack\]/m.test(text)) return 'chart';
@@ -137,7 +137,7 @@ export function detectFormat(text: string): ImportSource | null {
  * 512)`. Getting it wrong shifts every note by one lane, which reads as "the
  * import is bad" rather than "the constant is".
  */
-export function parseOsu(text: string): ImportedChart {
+function parseOsu(text: string): ImportedChart {
   const mode = Number(/^Mode:\s*(\d+)/m.exec(text)?.[1] ?? '0');
   // Mode 3 is mania. Taiko and catch have no column concept at all, and
   // standard's x/y are positions on a circle — importing either would produce
@@ -206,7 +206,7 @@ export function parseOsu(text: string): ImportedChart {
  * deciding which of five StepMania difficulties maps onto which of our four,
  * and that is a judgement the uploader should make one chart at a time.
  */
-export function parseStepMania(text: string): ImportedChart {
+function parseStepMania(text: string): ImportedChart {
   const bpms = parseBpms(text);
   if (bpms.length === 0) throw new ImportError('That file has no #BPMS, so notes cannot be timed.');
 
@@ -320,7 +320,7 @@ function parseBpms(text: string): BpmPoint[] {
  * with a mid-song BPM change is common and treating it as constant makes every
  * note after the change wrong by a growing amount.
  */
-export function beatToSeconds(beat: number, bpms: BpmPoint[]): number {
+function beatToSeconds(beat: number, bpms: BpmPoint[]): number {
   if (bpms.length === 0) return 0;
   let seconds = 0;
   let cursor = bpms[0].beat;
@@ -343,7 +343,7 @@ export function beatToSeconds(beat: number, bpms: BpmPoint[]): number {
  * thousandths of a BPM. Everything else in the file is guitar-specific and
  * ignored.
  */
-export function parseChart(text: string): ImportedChart {
+function parseChart(text: string): ImportedChart {
   const resolution = Number(/Resolution\s*=\s*(\d+)/.exec(text)?.[1] ?? '192');
   if (!Number.isFinite(resolution) || resolution <= 0) {
     throw new ImportError('That .chart file has no usable Resolution.');

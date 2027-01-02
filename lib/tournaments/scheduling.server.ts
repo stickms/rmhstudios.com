@@ -35,15 +35,13 @@ import {
 
 type TournamentMatch = Db.Row<'tournamentMatch'>;
 
-export { stampDeadline, stampTournamentDeadlines } from './deadline.server';
-
 type DbHandle = Db.Database;
 type Tx = Db.Tx;
 
 export const MATCH_SCHEDULE_QUEUE = 'tournament-match-schedule';
-export const MATCH_SCHEDULE_CRON = '* * * * *';
+const MATCH_SCHEDULE_CRON = '* * * * *';
 /** Matches one notice run claims per kind; the next minute's run takes the rest. */
-export const SCHEDULE_NOTICE_BATCH = 100;
+const SCHEDULE_NOTICE_BATCH = 100;
 
 const OPEN_STATES = ['READY', 'LIVE'] as const;
 

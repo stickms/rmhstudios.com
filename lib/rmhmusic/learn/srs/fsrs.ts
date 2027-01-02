@@ -29,13 +29,13 @@ export const GOOD: Rating = 3;
 export const EASY: Rating = 4;
 
 /** The review the learner wants to hit: the chance of recall on the day a card comes back. */
-export const DESIRED_RETENTION = 0.9;
+const DESIRED_RETENTION = 0.9;
 
-export const S_MIN = 0.001;
-export const S_MAX = 36_500;
+const S_MIN = 0.001;
+const S_MAX = 36_500;
 
 /** FSRS-6 default weights (w0–w3 initial stability, w4–w7 difficulty, … w20 the curve's decay). */
-export const WEIGHTS: readonly number[] = [
+const WEIGHTS: readonly number[] = [
   0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483,
   0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542,
 ];
@@ -110,7 +110,7 @@ function rawInitDifficulty(g: Rating): number {
 }
 
 /** Difficulty after a review (linear damping near 10, mean reversion toward "easy"). */
-export function nextDifficulty(d: number, g: Rating): number {
+function nextDifficulty(d: number, g: Rating): number {
   assertRating(g);
   const cur = clampOr(d, 1, 10, 5);
   const delta = -W[6] * (g - 3);
@@ -119,7 +119,7 @@ export function nextDifficulty(d: number, g: Rating): number {
 }
 
 /** Stability after a successful recall (hard, good or easy) at retrievability `r`. */
-export function nextRecallStability(d: number, s: number, r: number, g: Rating): number {
+function nextRecallStability(d: number, s: number, r: number, g: Rating): number {
   assertRating(g);
   const hardPenalty = g === HARD ? W[15] : 1;
   const easyBonus = g === EASY ? W[16] : 1;
@@ -130,7 +130,7 @@ export function nextRecallStability(d: number, s: number, r: number, g: Rating):
 }
 
 /** Stability after a lapse (again) at retrievability `r`: lower than before, never above it. */
-export function nextForgetStability(d: number, s: number, r: number): number {
+function nextForgetStability(d: number, s: number, r: number): number {
   const afterFail = clampOr(
     W[11] * Math.pow(d, -W[12]) * (Math.pow(s + 1, W[13]) - 1) * Math.exp((1 - r) * W[14]),
     S_MIN,
@@ -142,7 +142,7 @@ export function nextForgetStability(d: number, s: number, r: number): number {
 }
 
 /** Stability after a second review inside the same day (FSRS-6's short-term formula). */
-export function nextShortTermStability(s: number, g: Rating): number {
+function nextShortTermStability(s: number, g: Rating): number {
   assertRating(g);
   const sinc = Math.pow(s, -W[19]) * Math.exp(W[17] * (g - 3 + W[18]));
   const masked = g >= HARD ? Math.max(sinc, 1) : sinc;

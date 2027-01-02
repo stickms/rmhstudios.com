@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { MAX_THEME_CANDIDATES, MAX_THEME_MARKS, THEME_TEXT_MAX } from './jam-themes';
 
 /** A shortlist: bounds are re-checked by `validateCandidates` (it owns the member-facing reasons). */
-export const candidatesSchema = z.array(z.string().max(THEME_TEXT_MAX * 2)).max(MAX_THEME_CANDIDATES * 2);
+const candidatesSchema = z.array(z.string().max(THEME_TEXT_MAX * 2)).max(MAX_THEME_CANDIDATES * 2);
 
 export const setCandidatesSchema = z.object({
   candidates: candidatesSchema,

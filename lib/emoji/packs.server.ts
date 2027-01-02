@@ -382,25 +382,6 @@ export async function unsubscribe(userId: string, slug: string): Promise<void> {
   ]);
 }
 
-/** Reorder installed packs — this is what shortcode precedence follows. */
-export async function reorderSubscriptions(userId: string, packIds: string[]): Promise<void> {
-  const owned = await db.emojiPackSubscription.findMany({
-    where: { userId },
-    select: { packId: true },
-  });
-  const known = new Set(owned.map((s) => s.packId));
-  const ordered = packIds.filter((id) => known.has(id));
-
-  await db.$transaction(
-    ordered.map((packId, index) =>
-      db.emojiPackSubscription.update({
-        where: { packId_userId: { packId, userId } },
-        data: { position: index },
-      }),
-    ),
-  );
-}
-
 // ─── Moderation ──────────────────────────────────────────────────────────
 
 /** How many items the review queue shows per pack — enough to judge it at a glance. */

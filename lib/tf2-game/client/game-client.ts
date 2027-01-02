@@ -38,7 +38,7 @@ import { detectDevice, FrameGovernor, pixelRatioFor, planQuality, type DeviceInf
 export type LoadStage = 'connect' | 'map' | 'textures' | 'models' | 'sounds' | 'world';
 export const LOAD_STAGES: readonly LoadStage[] = ['connect', 'map', 'textures', 'models', 'sounds', 'world'];
 
-export interface StageProgress {
+interface StageProgress {
   state: 'pending' | 'active' | 'done' | 'skipped';
   done: number;
   total: number;
@@ -54,7 +54,7 @@ export interface LoadProgress {
 
 export type ClientPhase = 'loading' | 'running' | 'error' | 'ended';
 
-export type ClientErrorCode =
+type ClientErrorCode =
   | 'webgl'
   | 'map-missing'
   | 'map-failed'
@@ -93,7 +93,7 @@ export interface ClientStats {
   phases?: Record<string, number>;
 }
 
-export interface GameClientCallbacks {
+interface GameClientCallbacks {
   onProgress?(p: LoadProgress): void;
   onPhase?(phase: ClientPhase): void;
   onError?(e: ClientError): void;

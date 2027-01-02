@@ -26,8 +26,8 @@
 //             must also navigate (AC-I5)
 // A key press at 9 s (during preparation) keeps the overlay away for the next 4 s, leaves no
 // screenshot-library iframe, and a later takeover still appears (also at 8.3 s when the capture is done by 9 s);
-// outside    /games and /rmh-capital, pages outside the site shell that are listed as still sections: the overlay
-//            appears and a mouse move removes it
+// outside    /games, a page outside the site shell that is listed as a still section: the overlay appears and a
+//            mouse move removes it
 // pref absent: nothing in 12 s; /terms (static, no script): nothing; Globe motion Still: nothing; /mjify and
 // /canvas: nothing; /laundry-sort (a game outside the shell, not listed): nothing; no console error and no
 // securitypolicyviolation.
@@ -1860,7 +1860,7 @@ try {
   }
 
   // ── Pages outside the site shell that take part ───────────────────────────────────────────────────────────
-  for (const route of ['/games', '/rmh-capital']) {
+  for (const route of ['/games']) {
     // Exempt from the console-error assertion: these pages' own signed-out requests can log errors.
     const { context, page } = await newPage(browser, { ignoredConsole: [] });
     const t0 = Date.now();

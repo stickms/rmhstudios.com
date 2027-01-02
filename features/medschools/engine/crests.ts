@@ -5,7 +5,7 @@
  */
 import manifest from '../../../data/medschools/crests.json';
 
-export const CREST_DIR = '/images/medschools/crests';
+const CREST_DIR = '/images/medschools/crests';
 
 const known: ReadonlySet<string> = new Set(manifest.slugs);
 

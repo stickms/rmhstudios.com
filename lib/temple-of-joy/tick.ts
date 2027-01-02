@@ -14,13 +14,10 @@
 import type { Buff, GameState, Halo, HaloKind, Notice } from './types';
 import {
   computeGrossJps,
-  computeJps,
   computeRateModifiers,
   computeSinnerDrain,
-  computeSourceCost,
   computeStewardActive,
   computeBestPurchase,
-  computeTotalSources,
 } from './engine';
 import { HALO_INTERVAL_MAX, HALO_INTERVAL_MIN, HALO_LIFETIME, SERAPHIC_CHANCE } from './data/halos';
 import { advanceGarden } from './minigames/garden';
@@ -486,11 +483,3 @@ export const LEGACY_VIGIL: Record<
 export function isFervent(state: GameState, nowMs = Date.now()): boolean {
   return state.recentTouches.filter((t) => nowMs - t < 3_000).length >= 8;
 }
-
-/** How many sources exist at all, for the congregation halo. */
-export function congregationSize(state: GameState): number {
-  return computeTotalSources(state);
-}
-
-/** Re-exported so callers do not reach past the tick for the same number. */
-export { computeJps, computeSourceCost };

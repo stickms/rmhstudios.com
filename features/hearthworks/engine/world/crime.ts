@@ -23,7 +23,7 @@ export const HUSTLE_MARKUP = 1.6;
  * in proportion (there is no bulk discount: dumping a whole stock at once reaches the cap and calls the police).
  * Contraband is hotter per unit than legal goods.
  */
-export const HUSTLE_HEAT_DEAL = 2;
+const HUSTLE_HEAT_DEAL = 2;
 export const HUSTLE_HEAT_PER_UNIT = 4;
 export const HUSTLE_HEAT_PER_UNIT_CONTRABAND = 7;
 /** At this heat (and above) the police come. */
@@ -31,26 +31,26 @@ export const WANTED_HEAT = 40;
 /** Heat lost every HEAT_DECAY_TICKS (1 per 2.5 s: 44 → calm takes 72 s, a full 100 takes 4 minutes). */
 export const HEAT_DECAY_TICKS = 50;
 /** Heat for hitting an officer, and for killing one. */
-export const HIT_HEAT = 1;
+const HIT_HEAT = 1;
 export const KILL_HEAT = 20;
 /** Health returns 1 every REGEN_TICKS (2.5 hp/s), starting REGEN_DELAY ticks (3 s) after the last wound. */
-export const REGEN_DELAY = 60;
-export const REGEN_TICKS = 8;
+const REGEN_DELAY = 60;
+const REGEN_TICKS = 8;
 /** Time knocked out before waking at the meadow (3 s). */
 export const DOWNED_TICKS = 60;
-export const EQUIP_TICKS = 6;
+const EQUIP_TICKS = 6;
 /**
  * What an arrest and a knock-out cost, as a percentage of the money carried: a base plus a share for every point of
  * heat at the time (the hotter you were, the harder they come down), and never less than the floor (or all you have).
  * Cold (heat 40): 25 % / 18 %. Burning (heat 100): 40 % / 30 %.
  */
-export const ARREST_FINE_PCT = 15;
-export const ARREST_FINE_PCT_PER_HEAT = 0.25;
-export const DOWNED_FINE_PCT = 10;
-export const DOWNED_FINE_PCT_PER_HEAT = 0.2;
+const ARREST_FINE_PCT = 15;
+const ARREST_FINE_PCT_PER_HEAT = 0.25;
+const DOWNED_FINE_PCT = 10;
+const DOWNED_FINE_PCT_PER_HEAT = 0.2;
 export const FINE_FLOOR = 30;
 /** Having fired this recently counts as fighting back (10 s). */
-export const FIGHT_MEMORY_TICKS = 200;
+const FIGHT_MEMORY_TICKS = 200;
 
 /** The heat one hustle of `qty` units of `item` makes. */
 export function hustleHeat(item: ItemId, qty: number): number {
@@ -77,7 +77,7 @@ export function fightingBack(w: World, p: PlayerState): boolean {
   return p.arms.equipped !== null || (p.arms.lastShotTick >= 0 && w.tick - p.arms.lastShotTick <= FIGHT_MEMORY_TICKS);
 }
 
-export const addHeat = (p: PlayerState, n: number): void => {
+const addHeat = (p: PlayerState, n: number): void => {
   p.heat = Math.min(HEAT_MAX, Math.max(0, p.heat + n));
 };
 
@@ -231,7 +231,7 @@ export function applyCrimeCommand(w: World, p: PlayerState, cmd: CrimeCommand, e
 }
 
 /** A player's bullet found an officer. A kill drops a little cash — and a lot of heat. */
-export function damageOfficer(w: World, officerId: number, damage: number, byId: string, ev: WorldEvent[]): void {
+function damageOfficer(w: World, officerId: number, damage: number, byId: string, ev: WorldEvent[]): void {
   const o = w.officers.find((q) => q.id === officerId);
   if (!o) return;
   const by = w.players[byId];

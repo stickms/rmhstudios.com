@@ -153,8 +153,6 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'calc', category: 'numbers', keywords: ['calculator', 'scratchpad', 'expression', 'variables', 'math', 'percent'] },
 ];
 
-export type ToolSlug = (typeof TOOLS)[number]['slug'];
-
 export function toolBySlug(slug: string): ToolEntry | undefined {
   return TOOLS.find((tool) => tool.slug === slug);
 }

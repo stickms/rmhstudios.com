@@ -9,7 +9,7 @@ import type { PgBoss } from 'pg-boss';
 import { runDueScheduledMessages } from '@/lib/messages/scheduled.server';
 
 export const SEND_SCHEDULED_QUEUE = 'messages.send-scheduled';
-export const SEND_SCHEDULED_CRON = '* * * * *';
+const SEND_SCHEDULED_CRON = '* * * * *';
 
 export async function registerSendScheduledMessagesCron(boss: PgBoss): Promise<void> {
   await boss.createQueue(SEND_SCHEDULED_QUEUE);

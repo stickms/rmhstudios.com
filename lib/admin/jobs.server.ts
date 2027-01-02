@@ -78,7 +78,7 @@ function nextRun(
 }
 
 /** The newest failure time per queue, for the queues that have failures. */
-export async function newestFailures(names: string[]): Promise<Map<string, string>> {
+async function newestFailures(names: string[]): Promise<Map<string, string>> {
   if (names.length === 0) return new Map();
   const rows = await db.$queryRaw<
     {

@@ -56,8 +56,8 @@ export function heldChanged(a: WireInput, b: WireInput): boolean {
 
 // ── Snapshot ─────────────────────────────────────────────────────────
 // Per-fighter row: [seat, qx, qz, qyaw, state, hp, stam, alive, punch, punchFrame, stateFrame, hitFlash]
-export type FighterRow = number[];
-export type WireEvent = (string | number)[];
+type FighterRow = number[];
+type WireEvent = (string | number)[];
 
 export interface Snapshot {
   f: number; // host frame
@@ -114,7 +114,7 @@ function encodeEvent(e: GameEvent): WireEvent {
   }
 }
 
-export interface NetFighter {
+interface NetFighter {
   seat: number;
   x: number;
   z: number;

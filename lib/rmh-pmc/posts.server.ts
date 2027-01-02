@@ -1,17 +1,22 @@
 /**
- * The newsroom's reads, one function each for the React loaders (`./newsroom.ts`) and the endpoints the Rust pages ask
- * (`./api/`). Server-only.
+ * The newsroom's reads, for the endpoints the Rust pages ask (`./api/`): the blog posts whose `business` is `rmh-pmc`.
+ * Server-only.
  */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ReactMarkdown from 'react-markdown';
 import { getPostBySlug, getPostsByBusiness } from '@/lib/blog';
-import type { PmcPost, PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
-import type { PmcStatement } from '@/lib/rmh-pmc/posts.contract';
+import type { PmcPostSummary, PmcStatement } from '@/lib/rmh-pmc/posts.contract';
 import { articleSchema } from '@/lib/schema';
 import { ogCardPath } from '@/lib/seo';
 
 const BUSINESS = 'rmh-pmc';
+
+interface PmcPost extends PmcPostSummary {
+  content: string;
+  /** A newsroom-only release has no /blog/<slug> page, so the newsroom page is its canonical address. */
+  newsroomOnly: boolean;
+}
 
 export async function listPmcPosts(limit?: number): Promise<PmcPostSummary[]> {
   const rows = await getPostsByBusiness(BUSINESS, ['slug', 'title', 'date', 'description', 'image'], limit);
@@ -25,7 +30,7 @@ export async function listPmcPosts(limit?: number): Promise<PmcPostSummary[]> {
 }
 
 /** A live post of this newsroom; null for no such post and for another business's. */
-export async function findPmcPost(slug: string): Promise<PmcPost | null> {
+async function findPmcPost(slug: string): Promise<PmcPost | null> {
   let post: Awaited<ReturnType<typeof getPostBySlug>>;
   try {
     post = await getPostBySlug(slug, ['title', 'date', 'description', 'content', 'image', 'business', 'newsroomOnly'], {
@@ -41,13 +46,12 @@ export async function findPmcPost(slug: string): Promise<PmcPost | null> {
     date: post.date as string,
     description: (post.description as string) ?? '',
     content: post.content as string,
-    business: BUSINESS,
     newsroomOnly: post.newsroomOnly === true,
     ...(post.image ? { image: post.image as string } : {}),
   };
 }
 
-/** The post as its page shows it, with what its head says (`app/routes/rmh-pmc/newsroom/$slug.tsx`). */
+/** The post as its page shows it, with what its head says. */
 export async function pmcStatement(slug: string): Promise<PmcStatement | null> {
   const post = await findPmcPost(slug);
   if (!post) return null;

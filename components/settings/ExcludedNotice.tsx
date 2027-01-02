@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { PageLayout } from '@/components/feed/PageLayout';
 
 /**
- * What a self-excluded member sees in place of `/predictions` and `/wager/$id` (W8): a calm sentence and the way to
+ * What a self-excluded member sees in place of `/wager/$id` and the wagers (W8): a calm sentence and the way to
  * the setting, no hub. The route's loader decides it on the server, so it is in the HTML with scripting off.
  */
 export function ExcludedNotice({ until }: { until: string }) {
@@ -52,15 +52,5 @@ export function HiddenNote({ when }: { when: string }) {
     <p className="t-meta">
       {t('hidden-until', { defaultValue: 'Coin games are hidden from menus and search until {{date}}', date: when })}
     </p>
-  );
-}
-
-/** In place of a casino table's join code and link, for a self-excluded member. */
-export function ExcludedInvite() {
-  const { t } = useTranslation('exclusion-hides');
-  return (
-    <span className="text-micro text-site-text-muted sm:text-xs">
-      {t('invite-excluded', { defaultValue: 'You excluded yourself from staking' })}
-    </span>
   );
 }

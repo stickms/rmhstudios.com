@@ -28,15 +28,6 @@ function setFilters(f: LibraryFilters): LibraryFilters {
 
 const filterKey = (f: LibraryFilters) => [f.q ?? '', f.tag ?? '', f.status ?? '', f.field ?? 0, f.sort ?? '', f.limit ?? 0] as const;
 
-/** One page of the list; the first when `cursor` is left out. */
-export const libraryPageQueryOptions = (filters: LibraryFilters, cursor?: string) =>
-  contractQuery(
-    [...LIBRARY_KEY, 'page', ...filterKey(filters), cursor ?? ''],
-    libraryListApi,
-    { query: { ...setFilters(filters), ...(cursor ? { cursor } : {}) } },
-    { staleTime: 0 },
-  );
-
 /** The list as an infinite query: changing a filter or the sort starts again from the first page. */
 export const libraryInfiniteQueryOptions = (filters: LibraryFilters) =>
   infiniteQueryOptions({

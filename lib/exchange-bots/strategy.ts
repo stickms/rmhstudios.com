@@ -18,7 +18,6 @@ export const STRATEGY_KINDS = [
   'passive_lp',
   'vibes',
 ] as const;
-export type StrategyKind = (typeof STRATEGY_KINDS)[number];
 
 const TRADABLE = new Set(INSTRUMENTS.map((i) => i.symbol));
 const symbol = z.string().refine((s) => TRADABLE.has(s), 'Unknown symbol');
@@ -50,7 +49,7 @@ const risk = {
 
 const lookbackMin = int(2, 240);
 
-export const strategySchema = z.discriminatedUnion('kind', [
+const strategySchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('momentum'), ...risk, lookbackMin, thresholdPct: pct(0.05, 10) }).strict(),
   z.object({ kind: z.literal('mean_reversion'), ...risk, lookbackMin, zEntry: pct(0.5, 4) }).strict(),
   z.object({ kind: z.literal('breakout'), ...risk, lookbackMin, bufferPct: pct(0, 5) }).strict(),

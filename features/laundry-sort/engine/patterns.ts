@@ -304,11 +304,3 @@ export const PATTERNS: Record<GarmentKind, PatternTopology> = {
   towel: buildTopology('towel', SOURCES.towel),
   sock: buildTopology('sock', SOURCES.sock),
 };
-
-/** Total particles if one of every kind were in the air at once. */
-export const PARTICLES_PER_KIND: Record<GarmentKind, number> = {
-  shirt: PATTERNS.shirt.count,
-  pants: PATTERNS.pants.count,
-  towel: PATTERNS.towel.count,
-  sock: PATTERNS.sock.count,
-};

@@ -26,7 +26,7 @@ import { createKeyStatAccumulator, type KeyStatAggregate } from '@/lib/rmhtype/k
 /** The fastest a person can type, as the progress endpoint bounds it. */
 export const MAX_WPM = 250;
 
-export interface MissedKey {
+interface MissedKey {
   key: string;
   errors: number;
 }

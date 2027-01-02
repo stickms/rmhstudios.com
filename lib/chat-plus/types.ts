@@ -33,14 +33,6 @@ export function parseScopeKey(key: string): {
     : null;
 }
 
-/**
- * Message kinds. `text` is every message that existed before this feature;
- * everything else carries a readable fallback in `content` (so previews, search
- * and notifications never see an empty string) plus its structured `meta`.
- */
-export const MESSAGE_KINDS = ['text', 'system', 'tip', 'dice', 'coin', 'checklist', 'poll'] as const;
-export type MessageKind = (typeof MESSAGE_KINDS)[number];
-
 /** Kinds that render as a centred line rather than a bubble. */
 export function isLineKind(kind: string | null | undefined): boolean {
   return kind === 'system' || kind === 'tip';

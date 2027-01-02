@@ -40,11 +40,7 @@ vi.mock('../../../../server/socket-server/logger', () => ({
 }));
 
 import { handleRouletteDisconnect, initializeRoulette, registerRouletteHandlers } from '../roulette';
-import {
-  handleBlackjackDisconnect,
-  initializeBlackjackPublicTable,
-  registerBlackjackHandlers,
-} from '../blackjack';
+import { handleBlackjackDisconnect, initializeBlackjackPublicTable, registerBlackjackHandlers } from '../blackjack';
 
 type Handler = (payload?: unknown) => unknown;
 
@@ -240,7 +236,7 @@ describe('blackjack betting lifecycle', () => {
 });
 
 describe('coming back to a table and leaving one mid-round', () => {
-  it("returns a blackjack player who rejoins by invite code to their own seat, still able to bet", async () => {
+  it('returns a blackjack player who rejoins by invite code to their own seat, still able to bet', async () => {
     const io = makeIo();
     initializeBlackjackPublicTable(io.io);
     const a = makeSocket(io, 'bj-code-a', 'bj-code-user');

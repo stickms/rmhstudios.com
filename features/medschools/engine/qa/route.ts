@@ -13,9 +13,9 @@ export interface RouteResult {
   filters: { state: string | null; format: string | null };
 }
 
-export const INTENTS: readonly QaIntent[] = ['facts', 'compare', 'interviews', 'timing', 'my-chance', 'other'];
-export const INTERVIEW_FORMATS = ['MMI', 'traditional', 'panel', 'virtual', 'group'] as const;
-export const MAX_SCHOOLS = 3;
+const INTENTS: readonly QaIntent[] = ['facts', 'compare', 'interviews', 'timing', 'my-chance', 'other'];
+const INTERVIEW_FORMATS = ['MMI', 'traditional', 'panel', 'virtual', 'group'] as const;
+const MAX_SCHOOLS = 3;
 const MAX_NAME = 80;
 
 const OTHER: RouteResult = { intent: 'other', schools: [], cycle: null, filters: { state: null, format: null } };

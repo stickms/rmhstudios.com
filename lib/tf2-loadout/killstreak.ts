@@ -106,7 +106,7 @@ export const KILLSTREAKERS: readonly Killstreaker[] = [
 ];
 
 /** Kills in a streak at which the killstreaker shows (level 1), and grows (level 2). */
-export const STREAK_LEVELS = [5, 10] as const;
+const STREAK_LEVELS = [5, 10] as const;
 
 export const sheenById = (id: number | undefined): Sheen | undefined =>
   id === undefined ? undefined : SHEENS.find((s) => s.id === id);

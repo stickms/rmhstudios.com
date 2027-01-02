@@ -16,7 +16,7 @@ export interface User {
   bot?: boolean;
 }
 
-export interface MessageReference {
+interface MessageReference {
   message_id?: string;
   channel_id?: string;
   guild_id?: string;
@@ -38,7 +38,7 @@ export interface Message {
   webhook_id?: string;
 }
 
-export interface EmbedField {
+interface EmbedField {
   name: string;
   value: string;
   inline?: boolean;
@@ -59,7 +59,7 @@ export interface Embed {
 }
 
 /** Which mentions in `content` actually ping (Discord's allowed_mentions object). */
-export interface AllowedMentions {
+interface AllowedMentions {
   parse?: Array<'users' | 'roles' | 'everyone'>;
   users?: string[];
   roles?: string[];
@@ -73,7 +73,7 @@ export interface AllowedMentions {
  * @everyone, @here or a role they cannot ping themselves. `replied_user` is spelled out because
  * Discord turns it off once `allowed_mentions` is present.
  */
-export function noPings(): AllowedMentions {
+function noPings(): AllowedMentions {
   return {
     parse: [],
     replied_user: true,
@@ -81,7 +81,7 @@ export function noPings(): AllowedMentions {
 }
 
 /** A body with `noPings()` unless the caller chose its own allowed_mentions. */
-export function withSafeMentions<T extends { allowed_mentions?: AllowedMentions }>(b: T): T {
+function withSafeMentions<T extends { allowed_mentions?: AllowedMentions }>(b: T): T {
   return b.allowed_mentions ? b : { ...b, allowed_mentions: noPings() };
 }
 
@@ -119,7 +119,7 @@ export interface CommandDefinition {
 }
 
 /** Error from a REST call: `status` is the HTTP status, `code` Discord's JSON error code. */
-export interface DiscordError extends Error {
+interface DiscordError extends Error {
   status?: number;
   code?: number | string;
 }
@@ -394,7 +394,7 @@ export function discordCode(err: unknown): number | undefined {
   return typeof c === 'number' ? c : undefined;
 }
 
-export function discordStatus(err: unknown): number | undefined {
+function discordStatus(err: unknown): number | undefined {
   const s = (err as DiscordError | undefined)?.status;
   return typeof s === 'number' && s > 0 ? s : undefined;
 }

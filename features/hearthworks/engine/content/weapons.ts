@@ -9,7 +9,7 @@ import { z } from 'zod';
 export const WEAPON_IDS = ['pistol', 'revolver', 'smg', 'shotgun', 'rifle', 'marksman'] as const;
 export type WeaponId = (typeof WEAPON_IDS)[number];
 
-export const weaponSchema = z.object({
+const weaponSchema = z.object({
   name: z.string().min(1),
   /** What it is modelled on, for the armoury's flavour line. */
   inspiredBy: z.string().min(1),

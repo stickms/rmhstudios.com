@@ -5,9 +5,9 @@
 import { z } from 'zod';
 import { MAX_MEMBERS } from '@/lib/lists/constants';
 
-export const FEEDS_PAGE_MAX = 50;
-export const FEEDS_PAGE_DEFAULT = 20;
-export const FEED_KINDS = ['feed', 'list', 'search', 'alert'] as const;
+const FEEDS_PAGE_MAX = 50;
+const FEEDS_PAGE_DEFAULT = 20;
+const FEED_KINDS = ['feed', 'list', 'search', 'alert'] as const;
 /** The kinds that are timelines; a search and an alert are queries. */
 export const TIMELINE_KINDS: readonly string[] = ['feed', 'list'];
 
@@ -42,8 +42,6 @@ export const replaceMembersBody = z
       .max(MAX_MEMBERS, `A list holds at most ${MAX_MEMBERS} members.`),
   })
   .strict();
-
-export type MyFeedsQuery = z.infer<typeof myFeedsQuery>;
 
 /** `createdAt|id` keyset cursor for the feed list, newest first. */
 export function encodeFeedsCursor(c: { at: Date; id: string }): string {

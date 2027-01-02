@@ -20,7 +20,7 @@ import { MAX_REMINDER_AHEAD_MS, resolvePreset } from '@/lib/reminders/shared';
 import { CHECKLIST_ITEM_MAX, CHECKLIST_MAX_ITEMS, CHECKLIST_TITLE_MAX, type ChatKind } from '@/lib/chat-plus/types';
 import { TIP_MAX, TIP_MIN } from '@/lib/economy/tip-limits';
 
-export type CommandName = 'roll' | 'flip' | 'poll' | 'remind' | 'tip' | 'gif' | 'checklist' | 'gm';
+type CommandName = 'roll' | 'flip' | 'poll' | 'remind' | 'tip' | 'gif' | 'checklist' | 'gm';
 
 export interface ChatCommand {
   name: CommandName;
@@ -34,7 +34,7 @@ export interface ChatCommand {
   kinds: readonly ChatKind[];
 }
 
-export const CHAT_COMMANDS: readonly ChatCommand[] = [
+const CHAT_COMMANDS: readonly ChatCommand[] = [
   {
     name: 'roll',
     usage: '[N]d<M>',
@@ -164,8 +164,8 @@ export type Parsed<T> =
       error: string;
     };
 
-export const DICE_MAX_COUNT = 20;
-export const DICE_MAX_SIDES = 1000;
+const DICE_MAX_COUNT = 20;
+const DICE_MAX_SIDES = 1000;
 
 /** `2d6`, `d20`, `20` (= d20), empty (= d6). */
 export function parseDice(args: string): Parsed<{

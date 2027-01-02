@@ -40,10 +40,10 @@ import {
 } from '@/lib/profile/preview';
 
 /** How many posts the preview shows: the profile's first page is longer, and a preview is a glance. */
-export const PREVIEW_POST_LIMIT = 10;
+const PREVIEW_POST_LIMIT = 10;
 
 /** The viewer a reader is called with for an audience: no one, or a signed-in member with no relationship. */
-export function previewViewerId(audience: PreviewAudience): string | null {
+function previewViewerId(audience: PreviewAudience): string | null {
   return audience === 'stranger' ? PREVIEW_STRANGER_ID : null;
 }
 

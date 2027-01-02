@@ -167,7 +167,7 @@ const errorBody = (description: string): MessageBody => ({
   ],
 });
 
-export interface VibeRequest {
+interface VibeRequest {
   prompt: string;
   widget?: boolean;
   /** Set for Customize: the vibe to change (owner edits in place, anyone else remixes). */
@@ -175,7 +175,7 @@ export interface VibeRequest {
 }
 
 /** Run one build and report it in the deferred reply. Never throws for a failed build. */
-export async function runVibe(port: DiscordPort, i: Interaction, req: VibeRequest, deps: VibeDeps): Promise<void> {
+async function runVibe(port: DiscordPort, i: Interaction, req: VibeRequest, deps: VibeDeps): Promise<void> {
   const { id: discordId } = interactionUser(i);
   if (!req.prompt) {
     await respondEphemeral(port, i, 'Describe what you want to build.');

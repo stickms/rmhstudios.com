@@ -105,7 +105,7 @@ export interface AbilityPath {
   winRate: number;
 }
 
-export interface BuildItem {
+interface BuildItem {
   itemId: number;
   note: string | null;
 }

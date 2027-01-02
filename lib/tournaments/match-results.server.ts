@@ -37,7 +37,7 @@ type DbHandle = Db.Database;
 type Tx = Db.Tx;
 
 export const MATCH_CLAIM_QUEUE = 'tournament-match-claims';
-export const MATCH_CLAIM_CRON = '* * * * *';
+const MATCH_CLAIM_CRON = '* * * * *';
 /** Claims handled per job run; the rest wait for the next minute. */
 const JOB_BATCH = 100;
 /** At most this many claims are looked at per run, settled or not (bounds the `notIn` list). */

@@ -6,7 +6,7 @@
  * variables, `ans`, `sum`, a few functions and unit conversion (`5 ft in cm`).
  */
 
-export interface Value {
+interface Value {
   n: number;
   unit?: string;
   cur?: boolean;
@@ -371,7 +371,7 @@ class Parser {
   }
 }
 
-export function formatValue(v: Value): string {
+function formatValue(v: Value): string {
   if (!Number.isFinite(v.n)) return 'undefined';
   const abs = Math.abs(v.n);
   const digits = v.cur ? 2 : abs >= 1e15 || (abs > 0 && abs < 1e-6) ? 0 : 8;

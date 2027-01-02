@@ -18,8 +18,8 @@
  */
 
 /** SteamID64 of account id 0 (individual account, public universe). */
-export const STEAM64_BASE = 76561197960265728n;
-export const MAX_ACCOUNT_ID = 4294967295;
+const STEAM64_BASE = 76561197960265728n;
+const MAX_ACCOUNT_ID = 4294967295;
 /** Steam's own rule for a custom profile name: 2 to 32 letters, digits, `_` or `-`. */
 export const VANITY_RE = /^[A-Za-z0-9_-]{2,32}$/;
 const INVITE_ALPHABET = 'bcdfghjkmnpqrtvw';

@@ -6,7 +6,7 @@
 import { publishDueLogs } from '@/lib/blog/publication.server';
 import { createQueuedLogs } from '@/lib/blog/queued-logs.server';
 
-export const BLOG_PUBLISH_DUE_QUEUE = 'blog.publish-due';
+const BLOG_PUBLISH_DUE_QUEUE = 'blog.publish-due';
 
 /** Every minute, UTC. */
 const PUBLISH_CRON = '* * * * *';

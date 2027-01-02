@@ -25,7 +25,7 @@ export const INSTRUMENT_IDS = [
 export type InstrumentId = (typeof INSTRUMENT_IDS)[number];
 
 /** How many notes an instrument can sound at once, which decides what it may be asked to play. */
-export type Polyphony = 'chord' | 'double-stop' | 'mono';
+type Polyphony = 'chord' | 'double-stop' | 'mono';
 
 /** One credit paragraph per sample source (see `credits.ts`). */
 export type CreditId = 'salamander' | 'ella-gitauru' | 'vsco' | 'freepats-guitar' | 'freepats-ukulele' | 'vcsl-organ';

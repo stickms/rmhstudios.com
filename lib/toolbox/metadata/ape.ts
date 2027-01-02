@@ -86,7 +86,7 @@ function buildApe(items: readonly Item[]): Uint8Array {
   return concat([frame(0xa0000000), body, frame(0x80000000)]);
 }
 
-export function editApe(tag: ApeTag | null, edit: TagEdit): Uint8Array {
+function editApe(tag: ApeTag | null, edit: TagEdit): Uint8Array {
   const items = edit.strip ? [] : (tag?.items ?? []);
   const kept = items.filter((i) => !isText(i) && !(edit.pictures && isCover(i)));
   const grouped = new Map<string, { key: string; values: string[] }>();

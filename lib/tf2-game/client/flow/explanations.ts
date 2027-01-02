@@ -15,7 +15,7 @@ import { at, text, type Common, type Fill } from './fill';
 import type { FlowTarget } from './flow-scene';
 
 /** The contents of the popups that have none of their own, and the popups over the dashboard's side panels. */
-export const EXPLANATION_FILE = 'resource/ui/explanationpopup.res';
+const EXPLANATION_FILE = 'resource/ui/explanationpopup.res';
 export const GLOBAL_EXPLANATIONS_FILE = 'resource/ui/globalexplanations.res';
 export const EXPLANATION_FILES: readonly string[] = [EXPLANATION_FILE, GLOBAL_EXPLANATIONS_FILE];
 
@@ -24,7 +24,7 @@ const TAIL = 'materials/vgui/callout_tail';
 const popup = (source: SceneSource, file: string, name: string) => blockProps(source.readText(file) ?? '', source, name);
 
 /** The popups a "?" steps through, following `next_explanation` from the first. */
-export function explanationChain(source: SceneSource, file: string, first: string): string[] {
+function explanationChain(source: SceneSource, file: string, first: string): string[] {
   const out: string[] = [];
   for (let name = first; name && !out.includes(name); ) {
     const props = popup(source, file, name);

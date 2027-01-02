@@ -6,8 +6,8 @@ import type { SkinId } from './catalog';
  * colours, with the silhouette cues that tell the characters apart (hat, prop, build). The catalog's `source`
  * path replaces this with the real model once the asset channel can supply it.
  */
-export type HatKind = 'cap' | 'helmet' | 'hardhat' | 'wide' | 'mask' | 'visor' | 'hair';
-export type PropKind = 'briefcase' | 'crowbar' | 'wrench' | 'bag';
+type HatKind = 'cap' | 'helmet' | 'hardhat' | 'wide' | 'mask' | 'visor' | 'hair';
+type PropKind = 'briefcase' | 'crowbar' | 'wrench' | 'bag';
 
 export interface SkinLook {
   suit: PaletteKey;

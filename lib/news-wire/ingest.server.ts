@@ -24,7 +24,7 @@ export const NEWS_INGEST_QUEUE = 'news.ingest';
 const INGEST_CRON = '7,27,47 * * * *';
 
 /** How long a wire headline stays. Three weeks is long enough for "last week" and short enough to keep the table small. */
-export const RETENTION_DAYS = 21;
+const RETENTION_DAYS = 21;
 /** The newest items read from each feed per run. Feeds list newest first; older ones were read by an earlier run. */
 const ITEMS_PER_FEED = 30;
 /** Article pages fetched per run to find a picture for feeds that publish none (Al Jazeera, ESPN, TechCrunch…). */
@@ -80,7 +80,7 @@ const titleKey = (c: SourcedCandidate) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()}`;
 
-export interface IngestResult {
+interface IngestResult {
   feeds: number;
   seen: number;
   stored: number;
@@ -88,7 +88,7 @@ export interface IngestResult {
 }
 
 /** One ingest run. Exported for the worker and for a manual run (`pnpm exec tsx -e` from a shell). */
-export async function ingestNews(now = new Date()): Promise<IngestResult> {
+async function ingestNews(now = new Date()): Promise<IngestResult> {
   const oldest = now.getTime() - RETENTION_DAYS * 86_400_000;
   const batches = await mapLimit(NEWS_SOURCES, CONCURRENCY, readFeed);
   const all = batches.flat().filter((c) => c.publishedAt.getTime() >= oldest);
@@ -153,7 +153,7 @@ export async function ingestNews(now = new Date()): Promise<IngestResult> {
 }
 
 /** Delete wire rows published before `before`, except those in a story timeline or with a discussion post. */
-export async function pruneWire(before: Date): Promise<number> {
+async function pruneWire(before: Date): Promise<number> {
   const inStories = await db.newsStoryArticle.findMany({ select: { articleSlug: true } });
   const result = await db.newsArticle.deleteMany({
     where: {

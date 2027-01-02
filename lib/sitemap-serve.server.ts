@@ -34,7 +34,7 @@ import { buildCacheHeaders, ifNoneMatchMatches } from '@/lib/api/handler.server'
 const gunzipAsync = promisify(gunzip);
 
 /** Entries per slice: ~5k entries is ~1 MB of XML and ~6 ms of CPU. */
-export const SITEMAP_BATCH = 5_000;
+const SITEMAP_BATCH = 5_000;
 const TTL_MS = 10 * 60 * 1000;
 const MAX_ENTRIES_CACHED = 48;
 

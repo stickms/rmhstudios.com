@@ -116,7 +116,7 @@ export function normalizeCueText(raw: string): string {
 }
 
 /** One cue made safe, or null when it cannot be a cue (bad times, or no text left). Shared by browser and server. */
-export function normalizeCue(raw: unknown): SubtitleCue | null {
+function normalizeCue(raw: unknown): SubtitleCue | null {
   if (!raw || typeof raw !== 'object') return null;
   const { start, end, text } = raw as Record<string, unknown>;
   if (typeof start !== 'number' || typeof end !== 'number' || typeof text !== 'string') return null;

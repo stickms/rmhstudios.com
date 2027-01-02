@@ -26,7 +26,7 @@ import {
   type SprintLevelId,
 } from './levels';
 
-export type Accidental = -1 | 0 | 1;
+type Accidental = -1 | 0 | 1;
 
 export interface SprintNote {
   /** The natural the note is written on (MIDI). */
@@ -233,7 +233,7 @@ const samePrompt = (a: SprintPrompt, b: SprintPrompt): boolean =>
  * sounding the same pitches as on the piano (`promptMidis`). A treble prompt is the same page on
  * both instruments. The lowest bass note (E2) lands on the low card's E3, three ledger lines down.
  */
-export function forInstrument(p: SprintPrompt, instrument: Instrument, range?: VoiceRange): SprintPrompt {
+function forInstrument(p: SprintPrompt, instrument: Instrument, range?: VoiceRange): SprintPrompt {
   if (instrument === 'voice') return forVoice(p, resolveVoiceRange(range));
   if (instrument !== 'guitar' || p.clef !== 'bass') return p;
   return {
@@ -251,7 +251,7 @@ export function forInstrument(p: SprintPrompt, instrument: Instrument, range?: V
  * every note is written inside the range (one shift for the whole prompt when it fits, else note by
  * note). Letters and accidentals stay, so the same seed deals the same notes to every reader.
  */
-export function forVoice(p: SprintPrompt, range: VoiceRange): SprintPrompt {
+function forVoice(p: SprintPrompt, range: VoiceRange): SprintPrompt {
   const { clef, octaveClef } = voiceReading(range);
   const [lo, hi] = writtenRange(range);
   const fold = (m: number) => {

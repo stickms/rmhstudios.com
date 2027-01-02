@@ -11,7 +11,7 @@ import type { MultipleChoiceQuestion, TestCard } from '@/lib/study/practice-test
 export const QUIZ_COUNTS = [5, 10, 15] as const;
 export type QuizCount = (typeof QUIZ_COUNTS)[number];
 /** Most questions held in memory for one room. */
-export const MAX_QUIZ_QUESTIONS = 15;
+const MAX_QUIZ_QUESTIONS = 15;
 /** Time to answer one question. */
 export const QUESTION_MS = 20_000;
 /** How long the answer stays up before the next question. */

@@ -10,7 +10,7 @@
  * OnEndSequence when it ends, then m_iszNextScript begins.
  */
 
-import { copy, vec3, type Vec3 } from '../../tf2-game/core/vec';
+import { copy, type Vec3 } from '../../tf2-game/core/vec';
 import { BspEntity } from '../../tf2-game/formats/keyvalues';
 import type { Entity } from '../../tf2-game/sim/entity';
 import { registerSp, SpEntity } from '../entities/base';
@@ -21,7 +21,7 @@ const SCRIPT_EVENT_FIREEVENT = 1003;
 const SCRIPT_EVENT_FIRE_INPUT = 1100;
 
 /** Finds the actor a script names (targetname, then classname). */
-export function findActor(
+function findActor(
   world: SpEntity['sp'],
   name: string,
   caller: Entity | null,
@@ -40,7 +40,7 @@ const MOVETO_RUN = 2;
 const MOVETO_INSTANT = 4;
 const MOVETO_TURN = 5;
 
-export class ScriptedSequence extends SpEntity {
+class ScriptedSequence extends SpEntity {
   actor: SpActor | null = null;
   /** 'idle' (waiting at the mark), 'moving', 'playing', 'post', 'done'. */
   phase: 'none' | 'moving' | 'idle' | 'playing' | 'post' | 'done' = 'none';
@@ -207,7 +207,7 @@ export class ScriptedSequence extends SpEntity {
 }
 
 /** aiscripted_schedule: makes an actor walk/run to a goal entity (SDK: CAI_ScriptedSchedule). */
-export class AiScriptedSchedule extends SpEntity {
+class AiScriptedSchedule extends SpEntity {
   override acceptInput(input: string, value: string, activator: Entity | null, caller: Entity | null): boolean {
     const lc = input.toLowerCase();
     if (lc === 'startschedule') {
@@ -231,7 +231,7 @@ export class AiScriptedSchedule extends SpEntity {
 }
 
 /** ai_goal_actbusy: sends actors to busy hints (SDK: CAI_ActBusyGoal), reduced to walking there. */
-export class AiGoalActBusy extends SpEntity {
+class AiGoalActBusy extends SpEntity {
   private busy = new Set<SpActor>();
 
   private sendToHint(a: SpActor, hint: Entity | null, teleport: boolean): void {
@@ -297,7 +297,7 @@ export class AiGoalActBusy extends SpEntity {
 }
 
 /** ai_goal_actbusy_queue: actors standing at numbered queue nodes; MoveQueueUp lets the first one go. */
-export class AiGoalActBusyQueue extends SpEntity {
+class AiGoalActBusyQueue extends SpEntity {
   private queue: SpActor[] = [];
 
   private nodes(): Entity[] {
@@ -369,7 +369,7 @@ export class AiGoalActBusyQueue extends SpEntity {
  * the radius gets warnings (OnFirstWarning, OnSecondWarning, OnLastWarning),
  * then — when knock-out is enabled — OnKnockOut; otherwise the cop shoves.
  */
-export class AiGoalPolice extends SpEntity {
+class AiGoalPolice extends SpEntity {
   knockOut = false;
   private warnings = 0;
   private nextWarn = 0;
@@ -422,7 +422,7 @@ export class AiGoalPolice extends SpEntity {
 }
 
 /** ai_script_conditions: fires OnConditionsSatisfied when the player/actor conditions hold for RequiredTime. */
-export class AiScriptConditions extends SpEntity {
+class AiScriptConditions extends SpEntity {
   disabled = true;
   private since = -1;
 
@@ -473,7 +473,7 @@ export class AiScriptConditions extends SpEntity {
 }
 
 /** npc_maker / npc_template_maker (SDK: CNPCMaker / CTemplateNPCMaker). */
-export class NpcMaker extends SpEntity {
+class NpcMaker extends SpEntity {
   disabled = true;
   maxCount = 1;
   maxLive = 1;
@@ -590,5 +590,3 @@ registerSp(AiGoalPolice, 'ai_goal_police');
 registerSp(AiScriptConditions, 'ai_script_conditions');
 registerSp(NpcMaker, 'npc_maker', 'npc_template_maker');
 registerSp(SpEntity, 'info_node', 'info_node_air', 'info_node_hint', 'info_node_air_hint', 'info_node_link');
-
-export { vec3 };

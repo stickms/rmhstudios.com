@@ -12,7 +12,7 @@
 import type { ChamberControl, ElectionSnapshot, Office, Party, PollClosing, Race } from './types';
 import { OFFICE_NAME, PARTY_SHORT } from './types';
 
-export type ElectionEventKind = 'call' | 'flip' | 'lead-change' | 'polls-closed' | 'clinch' | 'news';
+type ElectionEventKind = 'call' | 'flip' | 'lead-change' | 'polls-closed' | 'clinch' | 'news';
 
 export interface ElectionEvent {
   id: string;
@@ -39,7 +39,7 @@ export interface ElectionEvent {
 }
 
 /** A lead change only means something once real votes are in; below this it is noise. */
-export const MIN_REPORTING_FOR_LEAD_CHANGE = 5;
+const MIN_REPORTING_FOR_LEAD_CHANGE = 5;
 
 const calledByWord = (r: Race): string =>
   r.calledBy.includes('ap') ? 'AP calls' : r.calledBy.some((c) => c.endsWith('-final')) ? 'Final count:' : 'Called:';

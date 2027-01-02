@@ -253,7 +253,7 @@ export const WIRE_D = {
 export type WireKind = keyof typeof WIRE_D;
 export type WireData<K extends WireKind> = z.infer<(typeof WIRE_D)[K]>;
 export const WIRE_KINDS = Object.keys(WIRE_D) as WireKind[];
-export const zWireKind = z.enum(WIRE_KINDS as [WireKind, ...WireKind[]]);
+const zWireKind = z.enum(WIRE_KINDS as [WireKind, ...WireKind[]]);
 
 export type WireDirection = 'M>H' | 'H>A' | 'H>T' | 'H>A|T' | 'P>H>T' | 'P>H>A' | 'P>H>T|A' | 'any';
 

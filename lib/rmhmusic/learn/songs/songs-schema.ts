@@ -21,7 +21,7 @@ const playNote = z.object({
   offMs: z.number().min(-ZERO_MS).max(ZERO_MS).nullable(),
 });
 
-export const songRunSchema = z.discriminatedUnion('mode', [
+const songRunSchema = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('wait'),
     wrong: z.array(z.number().int().min(0).max(MAX_WRONG)).max(MAX_NOTES).readonly(),

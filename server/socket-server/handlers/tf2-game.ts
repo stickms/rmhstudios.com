@@ -42,7 +42,7 @@ function fail(socket: Socket, code: Tf2ErrorCode, event?: string): void {
 }
 
 /** One page of one game's server browser (`BROWSE_CAP` rooms from `offset`), busiest first. Never an address. */
-export function listPublicTf2Rooms(offset = 0, game: RoomGame = 'tf2'): RoomsPayload {
+function listPublicTf2Rooms(offset = 0, game: RoomGame = 'tf2'): RoomsPayload {
   const all = listPublicP2pRooms(game).sort((a, b) => b.players - a.players || a.code.localeCompare(b.code));
   const start = Math.max(0, Math.min(offset, all.length));
   return {

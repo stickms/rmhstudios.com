@@ -15,9 +15,9 @@ import { readCString, viewOf } from '../../tf2-game/formats/binary';
 import { MDL_IDENT } from '../../tf2-game/formats/mdl-header';
 
 /** STUDIO_LOOPING (studio.h). */
-export const STUDIO_LOOPING = 0x0001;
+const STUDIO_LOOPING = 0x0001;
 
-export interface MdlEvent {
+interface MdlEvent {
   /** 0…1 of the sequence. */
   cycle: number;
   event: number;

@@ -46,7 +46,7 @@ const EMPTY: DeckDiff = {
   removed: [],
 };
 
-export type SkipReason = 'stale' | 'gone' | 'full';
+type SkipReason = 'stale' | 'gone' | 'full';
 
 export interface DeckUpdatesDetail {
   /** `ok`: diff is real. `needs-link`: a deck copied before origins were recorded. `unavailable`: the original is no longer shared. */

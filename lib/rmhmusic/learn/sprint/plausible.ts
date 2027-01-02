@@ -30,7 +30,7 @@ import type { PromptResult, RunSummary } from './scoring';
 export const CLOCK_SLACK_MS = 5_000;
 
 /** The fastest a right answer of each kind can humanly be (a bar: its first note). */
-export const MIN_ANSWER_MS: Readonly<Record<SprintKind, number>> = {
+const MIN_ANSWER_MS: Readonly<Record<SprintKind, number>> = {
   note: 250,
   accidental: 300,
   chord: 350,
@@ -42,22 +42,22 @@ export const MIN_ANSWER_MS: Readonly<Record<SprintKind, number>> = {
  * is not: a main-thread stall can deliver two queued note-ons a millisecond apart, and a microphone
  * hears notes on its 25 ms poll. A bar is too fast only when most of its gaps are implausible.
  */
-export const MIN_BAR_GAP_MS = 40;
+const MIN_BAR_GAP_MS = 40;
 
 /** Too-fast prompts that fail a run (fewer are tolerated: a glitch, a doubled key event). */
-export const TOO_FAST_LIMIT = 3;
+const TOO_FAST_LIMIT = 3;
 
 /** Right answers the evenness check needs before it says anything. */
-export const EVEN_MIN_RIGHT = 15;
+const EVEN_MIN_RIGHT = 15;
 
 /** The least coefficient of variation of `ms / par` a human run shows. */
-export const MIN_TIME_SPREAD = 0.05;
+const MIN_TIME_SPREAD = 0.05;
 
 /** A perfect run with a mean answer under this is looked at by a moderator. */
 export const REVIEW_AVG_MS = 450;
 
 /** A learner's ranked perfect runs within `REVIEW_WINDOW_DAYS` that ask for a look. */
-export const REVIEW_PERFECT_RUNS = 3;
+const REVIEW_PERFECT_RUNS = 3;
 export const REVIEW_WINDOW_DAYS = 7;
 
 export const UNRANKED_REASONS = ['no-start', 'clock', 'too-fast', 'too-even'] as const;
@@ -96,7 +96,7 @@ function isRight(r: PromptResult): r is PromptResult & {
 }
 
 /** Whether a right answer was faster than a human floor. */
-export function tooFastPrompt(r: PromptResult): boolean {
+function tooFastPrompt(r: PromptResult): boolean {
   if (!isRight(r)) return false;
   if (r.kind === 'bar') {
     const first = r.noteMs[0] ?? r.ms;
@@ -109,7 +109,7 @@ export function tooFastPrompt(r: PromptResult): boolean {
 }
 
 /** The coefficient of variation of the right answers' `ms / par`; null below `EVEN_MIN_RIGHT`. */
-export function timeSpread(results: readonly PromptResult[]): number | null {
+function timeSpread(results: readonly PromptResult[]): number | null {
   const ratios = results.filter(isRight).map((r) => r.ms / parMs(r.kind, r.kind === 'bar' ? BAR_NOTES : 1));
   if (ratios.length < EVEN_MIN_RIGHT) return null;
   const mean = ratios.reduce((a, b) => a + b, 0) / ratios.length;

@@ -1,9 +1,7 @@
-export type { CreateGridInput } from './connections-schema';
-
 export const MAX_MISTAKES = 4;
 export const MAX_GRIDS_PER_MEMBER = 20;
 /** Ratings only count once a grid has this many (so one 5-star can't top the list). */
-export const MIN_RATINGS_FOR_RANK = 3;
+const MIN_RATINGS_FOR_RANK = 3;
 /** A grid's own average rating is shown to its author once it has this many ratings. */
 export const MIN_RATINGS_FOR_AVERAGE = 3;
 

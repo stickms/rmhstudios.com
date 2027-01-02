@@ -111,10 +111,6 @@ export const UNITS: Record<UnitCategory, readonly UnitDef[]> = {
   ],
 };
 
-export function unitsOf(category: UnitCategory): readonly UnitDef[] {
-  return UNITS[category];
-}
-
 function toKelvin(value: number, id: string): number {
   return id === 'c' ? value + 273.15 : id === 'f' ? ((value - 32) * 5) / 9 + 273.15 : value;
 }
@@ -124,7 +120,7 @@ function fromKelvin(kelvin: number, id: string): number {
 }
 
 /** Round to 12 significant digits, which keeps the answer exact for any input a person types. */
-export function tidy(n: number): number {
+function tidy(n: number): number {
   return n === 0 || !Number.isFinite(n) ? n : Number(n.toPrecision(12));
 }
 

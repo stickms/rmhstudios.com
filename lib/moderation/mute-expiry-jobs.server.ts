@@ -6,10 +6,10 @@
 import type { PgBoss } from 'pg-boss';
 import { db } from '@/lib/db.server';
 
-export const MUTE_EXPIRY_BATCH = 1000;
+const MUTE_EXPIRY_BATCH = 1000;
 export const MUTE_EXPIRY_QUEUE = 'moderation.mutes.expire';
 /** Daily at 03:53 UTC. */
-export const MUTE_EXPIRY_CRON = '53 3 * * *';
+const MUTE_EXPIRY_CRON = '53 3 * * *';
 
 /** Delete mutes whose end has passed, `batch` rows at a time. Returns how many were removed. */
 export async function deleteExpiredMutes(now: Date = new Date(), batch: number = MUTE_EXPIRY_BATCH): Promise<number> {

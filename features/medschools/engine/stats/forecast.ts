@@ -26,18 +26,18 @@ export interface ForecastInput {
   history: HistoryCycle[];
   seed: number;
 }
-export interface BandPoint {
+interface BandPoint {
   day: number;
   p10: number;
   p50: number;
   p90: number;
 }
-export interface Quantiles {
+interface Quantiles {
   p10: number;
   p50: number;
   p90: number;
 }
-export interface ForecastBasis {
+interface ForecastBasis {
   cycleYear: number;
   source: MedSource;
   /** The weight the cycle had in the draws (0 when it could not give an implied total in FULL mode). */

@@ -15,7 +15,7 @@ export function gradeKey(grade: number): GradeKey | null {
   return Number.isInteger(grade) && grade >= 0 && grade < GRADE_KEYS.length ? (GRADE_KEYS[grade] ?? null) : null;
 }
 
-export const CARD_STATES = ['new', 'learning', 'review', 'suspended', 'leech'] as const;
+const CARD_STATES = ['new', 'learning', 'review', 'suspended', 'leech'] as const;
 export type CardState = (typeof CARD_STATES)[number];
 
 export interface CardStateInput {

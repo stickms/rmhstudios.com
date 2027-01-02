@@ -29,7 +29,7 @@ const EVENT_TYPES: readonly MedEventType[] = [
 ];
 const KNOWN_STATES = new Set(HOME_STATE_CODES);
 
-export interface SavedScope {
+interface SavedScope {
   /** A program set other than all four (all four is never stored: it is the default). */
   programs?: ProgramKey[];
   /** One to `MAX_STATES` known codes, sorted (pages only). */
@@ -135,4 +135,4 @@ export function clearScope(prev: SavedFilters, scope: Scope): SavedFilters {
 
 // The precedence rule lives in `prefs.ts` (the route loaders read it, so it must not pull this module, the mine
 // filter and the state table into the shared entry); re-exported here for the page code that already imports it.
-export { pickFilter, type FilterSource } from './prefs';
+export { pickFilter } from './prefs';

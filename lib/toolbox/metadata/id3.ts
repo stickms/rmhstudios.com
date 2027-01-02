@@ -7,9 +7,9 @@ import { concat, fromLatin1, fromUtf16, fromUtf8, isLatin1, joinValues, latin1, 
 import { GENRES } from './genres';
 import { MetadataError, type CustomTag, type FieldId, type Picture, type TagEdit, type Tags, type WriteOptions } from './types';
 
-export type Id3Version = 2 | 3 | 4;
+type Id3Version = 2 | 3 | 4;
 
-export interface Frame {
+interface Frame {
   id: string;
   data: Uint8Array;
   /** A frame that cannot be unpacked (encrypted). It is copied only into a tag of the same version. */
@@ -254,7 +254,7 @@ function pictureFrame(p: Picture, version: Id3Version): Frame {
 /* Fields. */
 
 /** "(17)Rock", "17", "(17)(18)" as names. */
-export function genreNames(value: string): string {
+function genreNames(value: string): string {
   const out: string[] = [];
   let rest = value.trim();
   for (let m = /^\((\d{1,3}|RX|CR)\)/.exec(rest); m; m = /^\((\d{1,3}|RX|CR)\)/.exec(rest)) {
@@ -372,7 +372,7 @@ function dateFrames(date: string, version: Id3Version): Frame[] {
 }
 
 /** `frames` with `edit` applied, in `version`. */
-export function editId3(frames: readonly Frame[], edit: TagEdit, version: Id3Version): Frame[] {
+function editId3(frames: readonly Frame[], edit: TagEdit, version: Id3Version): Frame[] {
   let out = edit.strip ? [] : [...frames];
   const drop = (test: (f: Frame) => boolean) => {
     out = out.filter((f) => !test(f));
@@ -498,7 +498,7 @@ function convertChapter(f: Frame, from: Id3Version, to: Id3Version): Frame {
 }
 
 /** `frames` rewritten for another version. Dates move between their 2.3 and 2.4 frames. */
-export function convertFrames(frames: readonly Frame[], from: Id3Version, to: Id3Version): Frame[] {
+function convertFrames(frames: readonly Frame[], from: Id3Version, to: Id3Version): Frame[] {
   if (from === to) return [...frames];
   const { date, originalDate, mood } = readId3({ version: from, frames: [...frames], size: 0 }).fields;
   const moved = new Set(['TDRC', 'TYER', 'TDAT', 'TIME', 'TRDA', 'TDOR', 'TORY', 'TMOO']);
@@ -524,7 +524,7 @@ function serializeFrames(frames: readonly Frame[], version: Id3Version): Uint8Ar
 /** Room left after the frames, so another editor can add a little without rewriting the file. */
 const PADDING = 1024;
 
-export function buildId3(frames: readonly Frame[], version: Id3Version): Uint8Array {
+function buildId3(frames: readonly Frame[], version: Id3Version): Uint8Array {
   if (!frames.length) return new Uint8Array(0);
   const body = serializeFrames(frames, version);
   const size = body.length + PADDING;

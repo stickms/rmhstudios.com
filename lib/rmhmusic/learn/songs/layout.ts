@@ -48,7 +48,7 @@ export const TAB_GAP = 8;
 export const NOW_Y = 17;
 export const MARK_Y = 10;
 /** The last system is justified only when its bars fill at least this much of the width. */
-export const JUSTIFY_LAST = 0.7;
+const JUSTIFY_LAST = 0.7;
 
 const EDGE = 4;
 const STEM = 3.5 * CARD_GAP;
@@ -63,7 +63,7 @@ const LEDGER_HALF = 11;
 const FLAG_W = 8;
 
 /** How much room a note of this many beats takes after its head (units). */
-export function noteWidth(beats: number): number {
+function noteWidth(beats: number): number {
   return 12 + 12 * beats;
 }
 

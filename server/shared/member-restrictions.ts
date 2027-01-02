@@ -12,9 +12,9 @@ import { isRestrictedIn, type RestrictionDb } from '../../lib/moderation/restric
 import { refusalBody } from '../../lib/errors/codes';
 
 /** The longest a chat line waits for the timeout read. */
-export const READ_TIMEOUT_MS = 1_500;
+const READ_TIMEOUT_MS = 1_500;
 /** After a failed read, how long this process lets lines through without asking again. */
-export const FAIL_OPEN_BACKOFF_MS = 5_000;
+const FAIL_OPEN_BACKOFF_MS = 5_000;
 
 let failOpenUntil = 0;
 

@@ -30,9 +30,9 @@ export interface FlowRow {
 }
 
 /** The decisions a school's outcome mix shows; a withdrawal is stored but is not an outcome. */
-export type FlowOutcomeType = 'ACCEPTANCE' | 'WAITLIST' | 'REJECTION';
+type FlowOutcomeType = 'ACCEPTANCE' | 'WAITLIST' | 'REJECTION';
 
-export interface FlowOutcome {
+interface FlowOutcome {
   eventType: FlowOutcomeType;
   /** Distinct people of the base whose latest decision here is this one. True count; the API applies `shownCount`. */
   people: number;
@@ -40,7 +40,7 @@ export interface FlowOutcome {
   pct: number;
 }
 
-export interface FlowEdge {
+interface FlowEdge {
   schoolId: string;
   /** Distinct people (of the base) who also have an interview there. True count; the API applies `shownCount`. */
   people: number;

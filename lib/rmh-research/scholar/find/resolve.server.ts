@@ -34,13 +34,13 @@ import type { ModelReading } from './model.server';
 import { parseRules, topicOf, wordsOutside, type RuleReading, type Span, type SpanKind, type Word } from './rules';
 import type { FilterKey, FilterSuggestion, FindReading, FindType, InstitutionCandidate, PersonCandidate, Understood, Unmatched } from './types';
 
-export interface Explicit {
+interface Explicit {
   institution?: string | undefined;
   author?: string | undefined;
   venue?: string | undefined;
 }
 
-export interface ResolvedEntity {
+interface ResolvedEntity {
   id: string;
   name: string;
   /** The reader's words, null when the page passed the id. */
@@ -351,7 +351,7 @@ async function slotsFromModel(model: ModelReading, ask: Ask): Promise<Slots> {
  * The most time one question may spend settling its names. Every lookup is a free autocomplete kept a day, but a slow
  * index would otherwise hold the whole answer; past this the question is searched by its words.
  */
-export const NAME_DEADLINE_MS = 2500;
+const NAME_DEADLINE_MS = 2500;
 
 /** A race against the deadline: the work's value, or null once the time is out. */
 export type Within = <T>(work: Promise<T>) => Promise<T | null>;

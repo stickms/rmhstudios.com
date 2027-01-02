@@ -63,7 +63,7 @@ export function ballotRows(ranking: readonly string[]): {
   }));
 }
 
-export interface RankedRound {
+interface RankedRound {
   /** Option id to first-preference count at the start of the round. */
   tally: Record<string, number>;
   /** The option eliminated at the end of the round; null on the deciding round. */
@@ -252,16 +252,9 @@ export function rankedAuthorNotice(winnerText: string | null): NoticePreview {
   return winnerText ? notice('poll-ranked-ended', { winner: winnerText }) : notice('poll-ranked-ended-no-votes', {});
 }
 
-/** {@link rankedVoterNoticeText} as a key and params. */
+/** The ended notice a voter gets, as a key and params. */
 export function rankedVoterNotice(winnerText: string | null): NoticePreview {
   return winnerText
     ? notice('poll-ranked-voter-ended-winner', { winner: winnerText })
     : notice('poll-ranked-voter-ended', {});
-}
-
-/** The end notice for a voter in a ranked poll. */
-export function rankedVoterNoticeText(winnerText: string | null): string {
-  return winnerText
-    ? `A ranked poll you voted in ended: ${winnerText} won the count`
-    : 'A ranked poll you voted in ended';
 }

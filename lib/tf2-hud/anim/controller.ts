@@ -61,7 +61,7 @@ const key = (panel: string, ch: Channel) => `${panel}|${ch}`;
 const isRgba = (v: AnimValue): v is Rgba => typeof v === 'object' && 'r' in v;
 const isDim = (v: AnimValue): v is DimValue => typeof v === 'object' && 'prefix' in v;
 
-export function sameValue(a: AnimValue | undefined, b: AnimValue | undefined): boolean {
+function sameValue(a: AnimValue | undefined, b: AnimValue | undefined): boolean {
   if (a === b) return true;
   if (a === undefined || b === undefined || typeof a !== typeof b) return false;
   if (typeof a !== 'object' || typeof b !== 'object') return false;

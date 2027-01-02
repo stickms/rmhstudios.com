@@ -16,11 +16,10 @@
  */
 
 export const REQUEST_DAILY_CAP = 20;
-export const REQUEST_COOLDOWN_DAYS = 30;
+const REQUEST_COOLDOWN_DAYS = 30;
 export const REQUEST_COOLDOWN_MS = REQUEST_COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
 export const REQUEST_CAP_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-export type RequestStatus = 'draft' | 'pending' | 'accepted' | 'declined';
 export type DmPrivacyValue = 'EVERYONE' | 'FOLLOWERS' | 'NONE';
 
 /** The columns of a request the rules read. */

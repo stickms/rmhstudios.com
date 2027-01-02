@@ -45,7 +45,7 @@ const ACTIONS: MediaSessionAction[] = [
 
 const SEEK_STEP_S = 10;
 
-export function hasMediaSession(): boolean {
+function hasMediaSession(): boolean {
   return typeof navigator !== 'undefined' && 'mediaSession' in navigator;
 }
 
@@ -96,13 +96,13 @@ export function setMediaHandlers(handlers: MediaHandlers): void {
   for (const action of ACTIONS) setHandler(action, map[action] ?? null);
 }
 
-export function setMediaPlaybackState(playing: boolean | null): void {
+function setMediaPlaybackState(playing: boolean | null): void {
   if (!hasMediaSession()) return;
   navigator.mediaSession.playbackState = playing === null ? 'none' : playing ? 'playing' : 'paused';
 }
 
 /** Push the scrubber state. Ignores non-finite durations (live streams). */
-export function setMediaPosition(position: number, duration: number, rate = 1): void {
+function setMediaPosition(position: number, duration: number, rate = 1): void {
   if (!hasMediaSession() || typeof navigator.mediaSession.setPositionState !== 'function') return;
   try {
     if (!Number.isFinite(duration) || duration <= 0) {

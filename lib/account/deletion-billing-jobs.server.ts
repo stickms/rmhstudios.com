@@ -7,15 +7,10 @@ import type { PgBoss } from 'pg-boss';
 import { syncBilling } from '@/lib/account/deletion-billing.server';
 import { BILLING_SYNC_QUEUE, type BillingSyncJob } from '@/lib/account/deletion-billing-queue.server';
 
-export {
-  BILLING_SYNC_QUEUE,
-  enqueueBillingSync,
-  billingSyncSendOptions,
-} from '@/lib/account/deletion-billing-queue.server';
-export type { BillingSyncJob } from '@/lib/account/deletion-billing-queue.server';
+export { BILLING_SYNC_QUEUE } from '@/lib/account/deletion-billing-queue.server';
 
 /** What the worker does with one job. A throw makes pg-boss retry it. */
-export async function handleBillingSyncJob(job: { data: BillingSyncJob }): Promise<void> {
+async function handleBillingSyncJob(job: { data: BillingSyncJob }): Promise<void> {
   await syncBilling(job.data.userId);
 }
 

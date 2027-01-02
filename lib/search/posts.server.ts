@@ -25,7 +25,7 @@ import type { LegacyPost, SearchHit } from './types';
 
 const CANDIDATE_POOL = 120;
 
-export interface PostSearchFilters {
+interface PostSearchFilters {
   authorId?: string | null;
   communityId?: string | null;
   before?: string;

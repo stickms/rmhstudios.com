@@ -48,7 +48,7 @@ export interface CityStats {
 }
 
 /** The one town event in progress: which, and how many town days it still has (1 = ends at the next day's close). */
-export interface ActiveCityEvent {
+interface ActiveCityEvent {
   id: CityEventId;
   /** The town day it began on. */
   since: number;

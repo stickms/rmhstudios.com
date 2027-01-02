@@ -33,7 +33,7 @@ import { catalogNames } from './catalog';
  * on screen, so waiting longer costs nothing visible: the results do not move
  * until something better arrives.
  */
-export const EXPAND_TIMEOUT_MS = 4_000;
+const EXPAND_TIMEOUT_MS = 4_000;
 const CACHE_TTL_MS = 6 * 60 * 60 * 1_000;
 const FAILURE_TTL_MS = 60_000;
 const EMPTY: QueryExpansion = { terms: [], correction: '' };

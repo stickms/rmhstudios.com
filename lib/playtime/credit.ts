@@ -14,7 +14,7 @@ export const HEARTBEAT_INTERVAL_S = 30;
 export const HEARTBEAT_MIN_GAP_S = 20;
 export const HEARTBEAT_MAX_CREDIT_S = 60;
 /** A user who has not touched the page for longer than this is not "playing". */
-export const IDLE_LIMIT_MS = 5 * 60_000;
+const IDLE_LIMIT_MS = 5 * 60_000;
 
 /** Seconds to credit for a beat arriving at `now`, given the last accepted beat. */
 export function creditSeconds(lastHeartbeatAt: Date | null, now: Date): number {

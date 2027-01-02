@@ -201,7 +201,7 @@ function deviceContext(): RumDevice {
  * ("did this navigation go well?") and because a second endpoint would mean a
  * second rate-limit bucket and a second schema to keep in step.
  */
-export interface RumSample {
+interface RumSample {
   name: Metric['name'] | 'BFCACHE';
   value: number;
   rating?: Metric['rating'];
@@ -257,10 +257,6 @@ function clip(value: unknown, max: number): string | undefined {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
   return trimmed ? trimmed.slice(0, max) : undefined;
-}
-
-export function sendRumSample(sample: RumSample, attribution: RumAttribution = {}): void {
-  send(sample, attribution);
 }
 
 function send(sample: RumSample, attribution: RumAttribution = {}): void {

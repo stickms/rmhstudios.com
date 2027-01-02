@@ -307,7 +307,7 @@ export async function getHeroDetail(filters: MetaFilters, heroId: number): Promi
 /*  Builds                                                             */
 /* ------------------------------------------------------------------ */
 
-export const BUILD_PAGE = 12;
+const BUILD_PAGE = 12;
 const SORT_PARAM: Record<BuildSort, string> = {
   weekly: 'weekly_favorites',
   favorites: 'favorites',

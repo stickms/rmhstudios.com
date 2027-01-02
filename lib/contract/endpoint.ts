@@ -55,13 +55,13 @@ export interface ContractTypes {
 }
 
 /** `'/api/a/$id/b/$slug'` → `'id' | 'slug'`. */
-export type PathParamNames<P extends string> = P extends `${string}$${infer Name}/${infer Rest}`
+type PathParamNames<P extends string> = P extends `${string}$${infer Name}/${infer Rest}`
   ? Name | PathParamNames<`/${Rest}`>
   : P extends `${string}$${infer Name}`
     ? Name
     : never;
 
-export type ParamsOf<P extends string> = [PathParamNames<P>] extends [never]
+type ParamsOf<P extends string> = [PathParamNames<P>] extends [never]
   ? undefined
   : { [K in PathParamNames<P>]: string };
 

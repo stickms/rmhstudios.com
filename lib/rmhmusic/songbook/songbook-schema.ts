@@ -6,8 +6,8 @@ import { z } from 'zod';
 import { scoreDocSchema } from '@/lib/rmhmusic/score/schema';
 
 export const INSTRUMENTS = ['guitar', 'bass', 'piano', 'voice', 'ukulele', 'other'] as const;
-export const SONG_SOURCES = ['editor', 'image', 'musicxml', 'audio'] as const;
-export const VISIBILITIES = ['private', 'public'] as const;
+const SONG_SOURCES = ['editor', 'image', 'musicxml', 'audio'] as const;
+const VISIBILITIES = ['private', 'public'] as const;
 
 const title = z.string().trim().min(1).max(120);
 const composer = z.string().trim().max(120);

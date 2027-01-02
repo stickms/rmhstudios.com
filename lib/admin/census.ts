@@ -49,7 +49,7 @@ export interface CensusTable {
   newestRowMethod: 'index' | 'scan' | null;
 }
 
-export type CensusProductKind = 'game' | 'app' | 'uncatalogued';
+type CensusProductKind = 'game' | 'app' | 'uncatalogued';
 
 export interface CensusProduct {
   id: string;
@@ -190,7 +190,7 @@ export function utcDayBefore(now: Date, days: number): Date {
 /* ------------------------------- quiet tables ------------------------------ */
 
 export type QuietVerdict = 'active' | 'quiet' | 'unknown';
-export type QuietBasis = 'newest-row' | 'autoanalyze' | 'counters' | 'snapshots';
+type QuietBasis = 'newest-row' | 'autoanalyze' | 'counters' | 'snapshots';
 
 export interface Quiet {
   verdict: QuietVerdict;

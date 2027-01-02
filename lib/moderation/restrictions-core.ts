@@ -54,7 +54,7 @@ export interface ActiveRestrictionRow {
 }
 
 /** The user's active rows, read through `db`. */
-export async function loadActiveRestrictionRows(
+async function loadActiveRestrictionRows(
   db: RestrictionDb,
   userId: string,
   now = new Date(),

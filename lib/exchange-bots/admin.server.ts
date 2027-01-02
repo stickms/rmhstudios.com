@@ -7,7 +7,7 @@ import { logAdminAction } from '@/lib/admin-audit.server';
 import { llmBudget, poolTraderCount, tradingDay, type TraderSettings } from './config';
 import { dbTraderRepo } from './repo.server';
 
-export interface TraderBotRow {
+interface TraderBotRow {
   botId: string;
   name: string | null;
   handle: string | null;
@@ -34,7 +34,7 @@ export interface TraderAdminData {
   traders: TraderBotRow[];
 }
 
-export const STARTING_EQUITY = 100_000;
+const STARTING_EQUITY = 100_000;
 
 export async function getTraderAdmin(now = Date.now()): Promise<TraderAdminData> {
   const day = tradingDay(now);

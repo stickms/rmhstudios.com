@@ -155,7 +155,3 @@ export function watchSession(socket: Socket): void {
 }
 
 // ─── Cleanup ─────────────────────────────────────────────────────
-
-export async function closePool(): Promise<void> {
-  await sessionAuth.close();
-}

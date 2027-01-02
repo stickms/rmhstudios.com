@@ -9,7 +9,7 @@ import { rollupEventCounts, type TouchedCell } from '../rollup-events';
 import type { MedDb } from '../types';
 
 /** More than this and the oldest cells are dropped (a roll-up that keeps failing means the database is down). */
-export const MAX_PENDING_CELLS = 1000;
+const MAX_PENDING_CELLS = 1000;
 
 export const cellKey = (c: TouchedCell): string => `${c.schoolId}|${c.program}|${c.cycleYear}|${c.date}`;
 

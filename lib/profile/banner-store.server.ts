@@ -20,7 +20,7 @@ import { deleteObject, getObject } from '@/lib/storage/s3.server';
 import { purgeFromCdn } from '@/lib/storage/cdn.server';
 import { userBannerFilename, userBannerKey } from '@/lib/storage/keys';
 
-export const USER_BANNER_SOURCE_PREFIX = 'user-banner-sources/';
+const USER_BANNER_SOURCE_PREFIX = 'user-banner-sources/';
 
 /** The storage key of the source kept for the rendition `filename`; null when no server secret is set. */
 export function bannerSourceKey(filename: string): string | null {

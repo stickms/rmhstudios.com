@@ -30,10 +30,10 @@ import { platformStep } from './platform';
 import { themeStep } from './theme';
 import type { PrepaintCtx } from './types';
 
-export type PrepaintStep = (ctx: PrepaintCtx) => void;
+type PrepaintStep = (ctx: PrepaintCtx) => void;
 
 /** The steps in run order. `discord: false` marks the ones the Discord Activity head never ran. */
-export const PREPAINT_STEPS: ReadonlyArray<{ name: string; run: PrepaintStep; discord: boolean }> =
+const PREPAINT_STEPS: ReadonlyArray<{ name: string; run: PrepaintStep; discord: boolean }> =
   [
     { name: 'platform', run: platformStep, discord: true },
     // Must precede every <img>.

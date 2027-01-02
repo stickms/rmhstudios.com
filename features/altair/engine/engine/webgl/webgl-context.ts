@@ -41,7 +41,7 @@ export function initWebGL(canvas: HTMLCanvasElement): WebGLRenderingContext {
 /**
  * Compile a shader from source.
  */
-export function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader {
+function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type);
   if (!shader) throw new Error('Failed to create shader');
   gl.shaderSource(shader, source);

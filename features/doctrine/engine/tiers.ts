@@ -64,10 +64,3 @@ export async function setUserTier(userId: string, newTier: TierId) {
     tierName: TIERS[newTier].name,
   };
 }
-
-/**
- * Get tier definition for display.
- */
-export function getTierDefinition(tier: TierId) {
-  return TIERS[tier];
-}

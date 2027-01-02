@@ -77,7 +77,7 @@ import {
   type QueueTicket,
 } from './hub/queue';
 
-export const BALATRO_QUEUE_C2S_EVENTS = [
+const BALATRO_QUEUE_C2S_EVENTS = [
   'balatro:queue:join',
   'balatro:queue:leave',
   'balatro:party:queue',
@@ -211,14 +211,14 @@ function announceBucket(queueMode: QueueMode, contentHash: string): void {
 /* ─── Find Game counts (A12) ─────────────────────────────────────────────── */
 
 /** Every client polls every 5 s while Find Game is open: one computation serves them all. */
-export const COUNTS_TTL_MS = 1_000;
+const COUNTS_TTL_MS = 1_000;
 let countsCache: {
   at: number;
   value: BalatroS2CPayload<'balatro:queue:counts'>;
 } | null = null;
 
 /** In Queue / In Game per casual mode (every mode, zeros included). */
-export function balatroQueueCounts(now: number = Date.now()): BalatroS2CPayload<'balatro:queue:counts'> {
+function balatroQueueCounts(now: number = Date.now()): BalatroS2CPayload<'balatro:queue:counts'> {
   if (countsCache && now - countsCache.at < COUNTS_TTL_MS && now >= countsCache.at) return countsCache.value;
   const queued = book.waitingByMode();
   const inGame = casualSeatsByMode();

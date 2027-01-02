@@ -15,7 +15,7 @@ export const BOARD_SIZE = 10;
 export const TODAY_BOARD_SIZE = 3;
 
 /** The Lights Out seed range (`lightsOutSchema.seed`): a date seed such as 20261122. */
-export const LIGHTS_OUT_SEED_MAX = 99_999_999;
+const LIGHTS_OUT_SEED_MAX = 99_999_999;
 
 /** A replay id (a cuid). Used for the opaque list cursor too: it is the id of the last row of the page. */
 export const replayIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);

@@ -218,7 +218,7 @@ export async function importSchoolPages(
 export const SCHOOL_PAGES_JOB = 'school-pages-import';
 
 /** A stable fingerprint of the file's content: a new version of the data imports again, the same one never does. */
-export function schoolPagesHash(raw: unknown): string {
+function schoolPagesHash(raw: unknown): string {
   // FNV-1a over the JSON text; collision resistance is not a security property here, only "did the file change".
   const text = JSON.stringify(raw);
   let h = 0x811c9dc5;

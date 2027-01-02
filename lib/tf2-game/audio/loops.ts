@@ -104,7 +104,7 @@ export class EntityLoopSounds {
 }
 
 /** Seconds a stop is remembered for (longer than any snapshot can lag behind a reliable packet). */
-export const LATE_START_MEMORY = 2;
+const LATE_START_MEMORY = 2;
 
 export class LateStartFilter {
   /** `entity|name` → the tick of the newest stop. */

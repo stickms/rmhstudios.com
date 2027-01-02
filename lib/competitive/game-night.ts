@@ -16,7 +16,7 @@ const MIN = 60_000;
 const DAY = 86_400_000;
 
 /** The latest start at or before `now` (may already be over). */
-export function lastStart(def: Pick<GameNightDef, 'weekday' | 'startMinute'>, now: Date): Date {
+function lastStart(def: Pick<GameNightDef, 'weekday' | 'startMinute'>, now: Date): Date {
   const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const back = (now.getUTCDay() - def.weekday + 7) % 7;
   let start = midnight - back * DAY + def.startMinute * MIN;

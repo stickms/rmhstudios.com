@@ -21,7 +21,7 @@ import {
 
 const OFFICES_ORDER: Office[] = ['president', 'senate', 'house', 'governor'];
 
-export interface RaceFact {
+interface RaceFact {
   label: string;
   leader: string | null;
   leaderParty: Party | null;
@@ -31,7 +31,7 @@ export interface RaceFact {
   flipped: boolean;
 }
 
-export interface ChamberFact {
+interface ChamberFact {
   office: Office;
   name: string;
   seats: Record<Party, number>;

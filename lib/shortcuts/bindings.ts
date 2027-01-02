@@ -34,7 +34,7 @@ export const DEFAULT_KEYBOARD_PREFS: KeyboardPrefs = Object.freeze({
   overrides: Object.freeze({}) as Record<string, string[]>,
 });
 
-export const SINGLE_KEY_MODES: readonly SingleKeyMode[] = ['on', 'off', 'alt'];
+const SINGLE_KEY_MODES: readonly SingleKeyMode[] = ['on', 'off', 'alt'];
 
 /** The most overrides one account may store (the site has far fewer shortcuts). */
 export const MAX_OVERRIDES = 64;
@@ -42,7 +42,7 @@ export const MAX_OVERRIDES = 64;
 export const MAX_SEQUENCE_STEPS = 2;
 
 /** Shortcuts whose handler takes one keystroke only (the palette toggles on it). */
-export const SINGLE_STEP_IDS: ReadonlySet<string> = new Set(['site.palette']);
+const SINGLE_STEP_IDS: ReadonlySet<string> = new Set(['site.palette']);
 
 /**
  * Keystrokes the browser or the OS owns. A page that swallows them breaks
@@ -78,7 +78,7 @@ export function isValidKeystroke(spec: unknown): spec is string {
   );
 }
 
-export function isValidSequence(keys: unknown): keys is string[] {
+function isValidSequence(keys: unknown): keys is string[] {
   return Array.isArray(keys) && keys.length >= 1 && keys.length <= MAX_SEQUENCE_STEPS && keys.every(isValidKeystroke);
 }
 
@@ -88,7 +88,7 @@ function canonical(spec: string): string {
   return `${mod ? 'mod+' : ''}${alt ? 'alt+' : ''}${shift ? 'shift+' : ''}${key}`;
 }
 
-export function isReserved(spec: string): boolean {
+function isReserved(spec: string): boolean {
   return RESERVED.includes(canonical(spec));
 }
 

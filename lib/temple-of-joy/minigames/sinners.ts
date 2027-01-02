@@ -14,23 +14,23 @@
 import type { Sinner } from '../types';
 
 /** Share of joy-per-second each fully-latched Sinner drinks. */
-export const SINNER_APPETITE = 0.05;
+const SINNER_APPETITE = 0.05;
 
 /** What a Sinner hands back, as a multiple of what it drank, before blessings. */
-export const SINNER_BASE_YIELD = 1.1;
+const SINNER_BASE_YIELD = 1.1;
 
 /** A penitent Sinner pays triple and does not count against your rate. */
-export const PENITENT_YIELD = 3;
-export const PENITENT_CHANCE = 0.04;
+const PENITENT_YIELD = 3;
+const PENITENT_CHANCE = 0.04;
 
 /** How many can feed at once, per Rapture stage. */
-export const SINNER_CAP = [0, 4, 8, 12];
+const SINNER_CAP = [0, 4, 8, 12];
 
 /** Seconds for a new one to arrive, per Rapture stage. Slower when calm. */
-export const SINNER_SPAWN_SECONDS = [Infinity, 120, 75, 45];
+const SINNER_SPAWN_SECONDS = [Infinity, 120, 75, 45];
 
 /** Seconds a Sinner takes to fully latch on. It drinks nothing until it has. */
-export const ARRIVAL_SECONDS = 15;
+const ARRIVAL_SECONDS = 15;
 
 export interface SinnerAdvance {
   sinners: Sinner[];

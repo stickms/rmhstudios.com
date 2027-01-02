@@ -35,7 +35,7 @@ import {
 } from './protocol';
 
 /** Credentials handed to the server on every (re)connection attempt. */
-export type AuthResolver = () => Promise<Record<string, unknown>> | Record<string, unknown>;
+type AuthResolver = () => Promise<Record<string, unknown>> | Record<string, unknown>;
 
 export interface RealtimeClientOptions {
   /** Used in log lines. */

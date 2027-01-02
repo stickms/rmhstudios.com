@@ -20,7 +20,7 @@ import type { Briefing, DeadlockAssets, MatchLine } from './types';
 
 const REWRITE_AFTER_MS = 60 * 60 * 1000;
 
-export interface MemberFacts {
+interface MemberFacts {
   name: string;
   matches: number;
   wins: number;
@@ -43,7 +43,7 @@ export interface MemberFacts {
   streetBrawl: { games: number; wins: number; losses: number; kills: number; deaths: number; assists: number } | null;
 }
 
-export interface BriefingFacts {
+interface BriefingFacts {
   day: string;
   lastMatchAt: number;
   matches: number;
@@ -62,7 +62,7 @@ const fmt = (n: number, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString()
 const kda = (m: MatchLine) => (m.kills + m.assists) / Math.max(1, m.deaths);
 
 /** The figures for one day. Pure apart from the asset lookup it is handed. */
-export function buildFacts(
+function buildFacts(
   day: string,
   lines: readonly Line[],
   names: ReadonlyMap<number, string>,
@@ -222,7 +222,7 @@ const SYSTEM = [
   'line at most, never mixed into the 6v6 record.',
 ].join(' ');
 
-export async function writeBriefingText(facts: BriefingFacts): Promise<string> {
+async function writeBriefingText(facts: BriefingFacts): Promise<string> {
   const text = await aiChat(SYSTEM, `Facts for ${facts.day}:\n${JSON.stringify(facts)}`, 900, 0.95);
   return cleanBriefing(text);
 }

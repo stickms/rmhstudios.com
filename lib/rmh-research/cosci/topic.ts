@@ -9,16 +9,15 @@
  */
 import type { TopicMatch, TopicMatches, TopicPickRef } from '../topics.contract';
 
-export const TOPIC_ID = /^T\d{1,6}$/;
-export const KEYWORD_SLUG = /^[a-z0-9-]{2,80}$/;
+const TOPIC_ID = /^T\d{1,6}$/;
+const KEYWORD_SLUG = /^[a-z0-9-]{2,80}$/;
 export const MAX_PICKS = 3;
-export const NEAREST_PER_KIND = 5;
+const NEAREST_PER_KIND = 5;
 /** A hint counts towards an exact match only when it is a name, not a description. */
-export const HINT_WORDS = 6;
+const HINT_WORDS = 6;
 export const TOPIC_PAGE_ROWS = 25;
-export const TOPIC_PAGES = 4;
 /** Below this many papers, an AND of two or more picks offers to drop one. */
-export const NARROW_BELOW = 5;
+const NARROW_BELOW = 5;
 
 /** NFKC, trimmed, one space between words: the query as asked. Null outside 2 to 120 characters. */
 export function normaliseQuery(q: string): { text: string; key: string } | null {
@@ -63,7 +62,7 @@ function idOf(kind: TopicMatch['kind'], url: string | null | undefined): string 
 }
 
 /** One autocomplete entry against the query: exact or near, and under which other name when it matched by one. */
-export function judge(kind: TopicMatch['kind'], raw: RawAutocomplete, query: readonly string[]): TopicMatch | null {
+function judge(kind: TopicMatch['kind'], raw: RawAutocomplete, query: readonly string[]): TopicMatch | null {
   const id = idOf(kind, raw.id);
   const name = (raw.display_name ?? '').trim();
   if (!id || !name) return null;

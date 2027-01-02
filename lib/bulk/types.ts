@@ -55,7 +55,7 @@ export const NOT_UNDOABLE_KINDS: readonly BulkKind[] = [
 export const REPEATED_RESTARTS_ERROR = 'Stopped after repeated restarts';
 
 /** Mirrors `BulkOperation.status` (`VarChar(12)`). */
-export const BULK_STATUSES = ['PENDING', 'RUNNING', 'DONE', 'CANCELLED', 'FAILED'] as const;
+const BULK_STATUSES = ['PENDING', 'RUNNING', 'DONE', 'CANCELLED', 'FAILED'] as const;
 export type BulkStatus = (typeof BULK_STATUSES)[number];
 
 /** A run in one of these states is finished; nothing will move it again. */
@@ -81,7 +81,7 @@ export const BULK_SAMPLE_SIZE = 10;
 export const MAX_OLDER_THAN_DAYS = 3650;
 
 /** Which filter fields each kind actually understands. */
-export const FILTER_SUPPORT: Record<BulkKind, readonly (keyof BulkFilter)[]> = {
+const FILTER_SUPPORT: Record<BulkKind, readonly (keyof BulkFilter)[]> = {
   'delete-posts': ['olderThanDays', 'before', 'maxLikes', 'onlyReplies', 'tag'],
   'delete-comments': ['olderThanDays', 'before', 'maxLikes', 'onlyReplies'],
   // A follow edge has a creation date and nothing else worth filtering on.
@@ -277,7 +277,7 @@ export function buildBookmarkWhere(userId: string, filter: BulkFilter, now: Date
 }
 
 /** The member's own likes on posts (they are the liker, never the post's author). Filters on when the like was given. */
-export function buildLikeWhere(userId: string, filter: BulkFilter, now: Date): WhereShape {
+function buildLikeWhere(userId: string, filter: BulkFilter, now: Date): WhereShape {
   const where: WhereShape = { userId };
   const before = createdBefore(filter, now);
   if (before) where.createdAt = { lt: before };
@@ -285,7 +285,7 @@ export function buildLikeWhere(userId: string, filter: BulkFilter, now: Date): W
 }
 
 /** The member's own reposts. Filters on when the repost was made. */
-export function buildRepostWhere(userId: string, filter: BulkFilter, now: Date): WhereShape {
+function buildRepostWhere(userId: string, filter: BulkFilter, now: Date): WhereShape {
   const where: WhereShape = { userId };
   const before = createdBefore(filter, now);
   if (before) where.createdAt = { lt: before };

@@ -22,7 +22,7 @@ import { stockholmNow, type Ymd } from './hours';
 
 export type ConstellationId = 'libra' | 'fornax' | 'aquarius' | 'norma';
 
-export interface Star {
+interface Star {
   /** Right ascension, hours. */
   ra: number;
   /** Declination, degrees. */

@@ -9,7 +9,7 @@
 import { parseKeyValues, type KvNode } from './keyvalues';
 import { normalizeGamePath } from './vpk';
 
-export interface VmtProxy {
+interface VmtProxy {
   /** Proxy name, lowercased (e.g. "animatedtexture"). */
   name: string;
   params: Record<string, string>;

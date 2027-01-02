@@ -6,7 +6,7 @@ export type RumRouteClass = 'core' | 'content' | 'interactive' | 'realtime';
 
 type RumThresholds = Record<RumRouteClass, Record<RumMetricName, number>>;
 
-export const RUM_THRESHOLDS: RumThresholds = thresholds;
+const RUM_THRESHOLDS: RumThresholds = thresholds;
 
 const CORE_EXACT = new Set(['/']);
 const CORE_PREFIXES = [

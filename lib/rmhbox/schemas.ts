@@ -12,7 +12,7 @@ import { z } from 'zod';
 
 // ─── Lobby Settings (partial — for create/update payloads) ───────
 
-export const LobbySettingsSchema = z.object({
+const LobbySettingsSchema = z.object({
   isPublic: z.boolean().optional(),
   maxPlayers: z.number().int().min(2).max(16).optional(),
   maxSpectators: z.number().int().min(0).max(50).optional(),
@@ -137,12 +137,6 @@ export const ConfirmGameSettingsSchema = z.object({
 
 export const ResetGameSettingsSchema = z.object({
   lobbyId: z.string(),
-});
-
-export const FetchLeaderboardSchema = z.object({
-  period: z.enum(['all-time', 'weekly', 'monthly']),
-  minigame: z.string().optional(),
-  limit: z.number().int().min(1).max(100).optional(),
 });
 
 /**

@@ -1,7 +1,7 @@
 import { db } from '@/lib/db.server';
 import { ACHIEVEMENTS, type AchievementCategory, type AchievementTier } from '@/lib/achievements/catalog';
 
-export interface AchievementView {
+interface AchievementView {
   id: string;
   name: string;
   description: string;

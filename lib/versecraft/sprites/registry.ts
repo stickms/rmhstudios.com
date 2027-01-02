@@ -17,7 +17,7 @@ import { asset } from '@/lib/storage/asset';
 const BASE = asset('/sprites/versecraft');
 
 export type Presentation = 'feminine' | 'masculine' | 'neutral';
-export type AgeBand = 'young' | 'adult' | 'mature';
+type AgeBand = 'young' | 'adult' | 'mature';
 
 export interface SpritePack {
   id: string;

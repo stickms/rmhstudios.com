@@ -57,8 +57,8 @@ export class ScheduledGiftError extends Error {
   }
 }
 
-export const sgiftPayRefId = (id: string) => `sgift-pay:${id}`;
-export const sgiftRefundRefId = (id: string) => `sgift-refund:${id}`;
+const sgiftPayRefId = (id: string) => `sgift-pay:${id}`;
+const sgiftRefundRefId = (id: string) => `sgift-refund:${id}`;
 
 // ── send ─────────────────────────────────────────────────────────────────────
 

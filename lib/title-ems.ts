@@ -1,5 +1,5 @@
 /** How wide a letter of the heading face is, in ems, near enough. As in web-rs's `crates/ui/src/layout.rs`. */
-export function em(letter: string): number {
+function em(letter: string): number {
   const code = letter.codePointAt(0)!;
   if (code >= 0x2e80) return 1.02;
   if (code >= 0x0400 && code < 0x0530) return 0.64;

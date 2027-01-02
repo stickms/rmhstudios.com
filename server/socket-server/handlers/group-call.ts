@@ -262,7 +262,7 @@ const byOrigin = new Map<string, string>();
  * How soon one person may ring (or ping) the same person again. Per pair rather
  * than per socket, so neither a second room nor a second tab resets it.
  */
-export const RING_COOLDOWN_MS = 30_000;
+const RING_COOLDOWN_MS = 30_000;
 /** `${from}>${to}` → when `from` last rang or pinged `to`. */
 const lastRung = new Map<string, number>();
 
@@ -2466,7 +2466,7 @@ export function evictOriginMember(io: Server, origin: OpenRoomOrigin, originId: 
 onPartyMemberRemoved((io, partyId, userId) => evictOriginMember(io, 'party', partyId, userId));
 
 /** How often community voice rooms and presence feeds re-check membership. */
-export const MEMBERSHIP_SWEEP_MS = 60_000;
+const MEMBERSHIP_SWEEP_MS = 60_000;
 const COMMUNITY_PRESENCE_PREFIX = 'gcall:origin:community:';
 
 /**

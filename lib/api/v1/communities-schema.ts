@@ -4,8 +4,8 @@
  */
 import { z } from 'zod';
 
-export const COMMUNITY_PAGE_MAX = 50;
-export const COMMUNITY_PAGE_DEFAULT = 20;
+const COMMUNITY_PAGE_MAX = 50;
+const COMMUNITY_PAGE_DEFAULT = 20;
 const ID_MAX = 64;
 
 export const communityPath = z.object({

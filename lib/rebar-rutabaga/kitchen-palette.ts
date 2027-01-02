@@ -4,7 +4,7 @@
  * properties on `.rp-p-kitchen`; every pair below is a text colour on the flat field it sits on, and
  * `__tests__/kitchen.max.test.tsx` holds each to 4.5:1.
  */
-export const K = {
+const K = {
   tomato: '#f04a2c',
   teal: '#10a197',
   lemon: '#ffe03a',
@@ -26,7 +26,7 @@ export const K = {
  * The darkest tone of each paper scan behind the text (the shade end of its duotone in images.recipes.json): text is
  * measured against the busiest part of the paper, which is its darkest for dark ink and its lightest for light ink.
  */
-export const PAPER = {
+const PAPER = {
   ledger: '#dcc9a0',
   lemon: '#efc92c',
   shrimp: '#f39bb4',

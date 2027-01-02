@@ -18,13 +18,6 @@ export const GAME_REPORT_TYPES = [
 ] as const;
 export type GameReportType = (typeof GAME_REPORT_TYPES)[number];
 
-/** The types a takedown stamps (`moderatedAt`) rather than deletes. */
-export const GAME_STAMPED_TYPES = ['game-review', 'game-guide', 'achievement-tip'] as const;
-
-export function isGameReportType(type: string): type is GameReportType {
-  return (GAME_REPORT_TYPES as readonly string[]).includes(type);
-}
-
 /** The `GameMetaError` message for a write to an item a moderator removed (the route answers `GAME_CONTENT_REMOVED_BY_MODERATOR`). */
 export const GAME_CONTENT_REMOVED = 'REMOVED_BY_MODERATOR';
 

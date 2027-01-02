@@ -62,7 +62,7 @@ export interface SoloReplayOptions {
   now?: () => number;
 }
 
-export const DEFAULT_SOLO_TIMEOUT_MS = 120_000;
+const DEFAULT_SOLO_TIMEOUT_MS = 120_000;
 const DEFAULT_CHUNK = 1500;
 /** Slack on the wall-clock bound: network latency to the server and timer granularity. */
 const WALL_SLACK_SECONDS = 10;
@@ -196,7 +196,7 @@ async function replayNow(rawLog: unknown, opts: SoloReplayOptions): Promise<Repl
 }
 
 /** Compare a claim with the replay. Returns the differences (empty = identical). */
-export function diffSoloClaim(claim: ClaimedSoloResult, replay: SoloResult): string[] {
+function diffSoloClaim(claim: ClaimedSoloResult, replay: SoloResult): string[] {
   const diffs: string[] = [];
   const want = (name: string, got: unknown, expected: unknown) => {
     if (got !== expected) diffs.push(`${name}: claimed ${String(got)}, replay ${String(expected)}`);

@@ -8,7 +8,7 @@
  * below before handing an Album to a route loader.
  */
 
-export type AlbumImageSlide = {
+type AlbumImageSlide = {
   type: 'image';
   /** Web-optimized image shown in the viewer (and the "optimized" download). */
   src: string;
@@ -22,7 +22,7 @@ export type AlbumImageSlide = {
   download: string;
 };
 
-export type AlbumVideoSlide = {
+type AlbumVideoSlide = {
   type: 'video';
   /** Video file played in the viewer. */
   src: string;

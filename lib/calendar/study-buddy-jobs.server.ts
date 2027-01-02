@@ -3,7 +3,7 @@ import { sweepStudyBuddy } from './study-buddy.server';
 
 export const STUDY_BUDDY_QUEUE = 'study-buddy.expire';
 /** Every two minutes: a "now" request is only worth waiting for ten. */
-export const STUDY_BUDDY_CRON = '*/2 * * * *';
+const STUDY_BUDDY_CRON = '*/2 * * * *';
 
 /** Registered from `server/jobs/index.ts`, alongside the other crons. */
 export async function registerStudyBuddyCron(boss: PgBoss): Promise<void> {

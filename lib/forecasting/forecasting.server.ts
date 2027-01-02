@@ -17,7 +17,7 @@ import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { COMMENT_PAGE_SIZE, decodeCommentCursor, encodeCommentCursor } from '@/lib/predictions/comment-cursor';
 
-export const MAX_SEASON_MARKETS = 30;
+const MAX_SEASON_MARKETS = 30;
 const RESOLVED = ['RESOLVED_YES', 'RESOLVED_NO'] as const;
 
 /**

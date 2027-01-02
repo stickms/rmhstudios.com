@@ -44,11 +44,11 @@ const STAFF_RANGE: Record<Clef, readonly [number, number]> = {
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 
-export function accidentalCardId(clef: Clef, midi: number, accidental: Alteration): string {
+function accidentalCardId(clef: Clef, midi: number, accidental: Alteration): string {
   return `${clef}:${midi}:${accidental > 0 ? 'sharp' : 'flat'}`;
 }
 
-export function keyCardId(key: KeyCardKey, clef: Clef, midi: number): string {
+function keyCardId(key: KeyCardKey, clef: Clef, midi: number): string {
   return `key:${key}:${clef}:${midi}`;
 }
 
@@ -100,10 +100,6 @@ export function spelledNameWords(card: Pick<Card, 'midi' | 'written'>, words: { 
 export function keyCardTonic(key: KeyCardKey): string {
   const tonic = parseNote(key);
   return tonic ? noteGlyphs(tonic) : key;
-}
-
-export function isKeyCardKey(v: unknown): v is KeyCardKey {
-  return typeof v === 'string' && (KEY_CARD_KEYS as readonly string[]).includes(v);
 }
 
 function majorKey(key: KeyCardKey): Key {

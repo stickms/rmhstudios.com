@@ -41,7 +41,7 @@ export type ListEditResult =
       list: TargetList;
     };
 
-export const otherList = (list: TargetList): TargetList => (list === 'allow' ? 'deny' : 'allow');
+const otherList = (list: TargetList): TargetList => (list === 'allow' ? 'deny' : 'allow');
 
 const unique = (ids: readonly string[]): string[] => [...new Set(ids)];
 

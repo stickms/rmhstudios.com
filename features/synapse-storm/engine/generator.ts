@@ -1283,7 +1283,7 @@ const CATEGORY_UNLOCK_ORDER: PuzzleCategory[] = [
   'powerup',
 ];
 
-export function getAvailableCategories(_difficulty: number): PuzzleCategory[] {
+function getAvailableCategories(_difficulty: number): PuzzleCategory[] {
   return [...CATEGORY_UNLOCK_ORDER];
 }
 

@@ -19,7 +19,7 @@ export interface GameMapEntry {
   mode: string;
 }
 
-export const HL2_MAPS: readonly GameMapEntry[] = [
+const HL2_MAPS: readonly GameMapEntry[] = [
   {
     name: 'd1_trainstation_01',
     title: 'Point Insertion: Arrival',
@@ -32,7 +32,7 @@ export const HL2_MAPS: readonly GameMapEntry[] = [
   },
 ];
 
-export const PORTAL_MAPS: readonly GameMapEntry[] = [
+const PORTAL_MAPS: readonly GameMapEntry[] = [
   {
     name: 'testchmb_a_00',
     title: 'Test Chambers 00–01',

@@ -15,7 +15,7 @@
 //     urgency and prevents infinite-kite strategies.
 // =============================================================================
 
-export interface BossAttack {
+interface BossAttack {
   id: string;
   name: string;
   cooldown: number;
@@ -24,7 +24,7 @@ export interface BossAttack {
   params: Record<string, number>;
 }
 
-export interface BossPhase {
+interface BossPhase {
   name: string;
   hpThreshold: number;
   attacks: BossAttack[];

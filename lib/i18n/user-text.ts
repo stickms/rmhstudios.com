@@ -83,7 +83,6 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   { file: 'components/study/CardRow.tsx', kind: 'block' },
   { file: 'components/reading/MakeCardDialog.tsx', kind: 'input' },
   { file: 'components/feed/ComposeModal.tsx', kind: 'block' },
-  { file: 'components/predictions/PredictionCard.tsx', kind: 'block' },
   { file: 'components/profile/GuestbookPanel.tsx', kind: 'block' },
   { file: 'components/announcements/AnnouncementDiscussion.tsx', kind: 'block' },
   { file: 'components/rmhladder/InterviewReports.tsx', kind: 'block' },
@@ -281,9 +280,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   // s15-04 workshop-reports
 
   // s15-05 prediction-comments
-  { file: 'components/forecasting/MarketPanel.tsx', kind: 'block' },
   // The season leaderboard names members.
-  { file: 'components/forecasting/ForecastingPanel.tsx', kind: 'inline' },
 
   // s15-06 member-text-reports
 
@@ -355,7 +352,6 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/kaikai-debt/stats/chart-kit.tsx': 'chart tooltip and description composed by the site from numbers',
   'components/profile/plus/TopFourModule.tsx':
     '`body` is a layout fragment of catalog entries (games and apps), written by the site',
-  'components/rmh-capital/ContactPage.tsx': 'staff-facing contact form on a company page',
   'components/rmhtube/ChatMediaEmbed.tsx': 'parses a message for media embeds and renders no text',
   'components/rmhtube/SettingsPanel.tsx': 'description is the site-written setting hint',
   'components/rmhtype/DailyPage.tsx': '`body` is a layout fragment of site-written daily-challenge copy',
@@ -405,9 +401,7 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/rmh-cars/ShowroomPage.tsx': 'page copy is written by the site',
   'components/rmh-cars/Turntable.tsx': 'page copy is written by the site',
   'components/rmh-cars/shared.tsx': 'page copy is written by the site',
-  'components/rmh-pmc/': 'page copy is written by the site',
   'components/deeplink/': 'page copy is written by the site',
-  'components/rmh-datacenter/': 'page copy is written by the site',
   'components/rmhtech/': 'page copy is written by the site',
   'components/elections/motion/': 'staged page copy written by the site',
   'components/elections/site/BallotPage.tsx': 'page copy is written by the site',
@@ -417,11 +411,8 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/rmhladder/front/': 'page copy is written by the site',
   'components/rmhladder/ui/': 'generic form and dialog primitives: the caller owns the text and its direction',
   'components/rmhfashion/site/': 'page copy is written by the site',
-  'components/rmh-capital/': 'page copy is written by the site',
   'components/optimization/': 'page copy is written by the site',
   // Not the whole folder (s15-05): MarketPanel (members' comments) and ForecastingPanel (leaderboard names) are listed above.
-  'components/forecasting/MarketExtras.tsx': 'market copy is written by the site',
-  'components/forecasting/SeasonAdminForm.tsx': 'staff-only season form',
   'components/wallet/': 'shop and goal copy is written by the site',
   'components/shop/': 'shop copy is written by the site',
   // `components/settings/` is not exempt as a whole: ProfilePreview renders other members' words and is listed above.

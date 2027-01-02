@@ -29,7 +29,7 @@ export type SavedReplyResult<T> =
 
 const NOT_FOUND = { ok: false, status: 404, ...refusalBody('SAVED_REPLY_NOT_FOUND') } as const;
 
-export function toSavedReplyRow(r: Row): SavedReplyRow {
+function toSavedReplyRow(r: Row): SavedReplyRow {
   return {
     id: r.id,
     title: r.title,

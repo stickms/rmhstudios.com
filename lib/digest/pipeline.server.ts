@@ -24,11 +24,11 @@ import { SITE_URL } from '@/lib/seo';
 import { sleep } from '@/lib/core/sleep';
 
 /** pg-boss queue + cron for the weekly digest. */
-export const WEEKLY_DIGEST_QUEUE = 'email.weekly-digest';
+const WEEKLY_DIGEST_QUEUE = 'email.weekly-digest';
 /** Mondays 14:00 UTC — mid-morning US, lunchtime EU. */
-export const WEEKLY_DIGEST_CRON = '0 14 * * 1';
+const WEEKLY_DIGEST_CRON = '0 14 * * 1';
 
-export interface DigestRunResult {
+interface DigestRunResult {
   eligible: number;
   sent: number;
   skipped: number;
@@ -51,7 +51,7 @@ function hash32(s: string): number {
  *
  * @param staggerMs delay between sends (default 150ms) to smooth provider load.
  */
-export async function runWeeklyDigest(staggerMs = 150): Promise<DigestRunResult> {
+async function runWeeklyDigest(staggerMs = 150): Promise<DigestRunResult> {
   const optedIn = await db.notificationPreference.findMany({
     where: { emailDigest: true },
     select: { userId: true },

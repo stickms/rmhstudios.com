@@ -10,14 +10,14 @@ import { finalizeDueChallenges } from '@/lib/communities/challenge.server';
 import { rebuildAllContributorScores } from '@/lib/communities/contributors.server';
 import { pruneModLog } from '@/lib/communities/modlog.server';
 
-export const CHALLENGE_FINALIZE_QUEUE = 'communities.challenge-finalize';
-export const CONTRIBUTORS_QUEUE = 'communities.contributors';
+const CHALLENGE_FINALIZE_QUEUE = 'communities.challenge-finalize';
+const CONTRIBUTORS_QUEUE = 'communities.contributors';
 export const MODLOG_PRUNE_QUEUE = 'communities.modlog-prune';
 
 /** Every five minutes: a winner is announced within one tick of the deadline. */
-export const CHALLENGE_FINALIZE_CRON = '*/5 * * * *';
+const CHALLENGE_FINALIZE_CRON = '*/5 * * * *';
 /** Daily at 05:10 UTC, in the quiet window. */
-export const CONTRIBUTORS_CRON = '10 5 * * *';
+const CONTRIBUTORS_CRON = '10 5 * * *';
 /** Monthly, on the 1st at 04:40 UTC: rows past the 365-day retention go in batches. */
 export const MODLOG_PRUNE_CRON = '40 4 1 * *';
 

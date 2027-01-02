@@ -15,7 +15,7 @@ import type { FailReason } from './load-machine';
 import type { Zone } from './types';
 
 export const CONCURRENCY = 4;
-export const RETRY_DELAYS_MS: readonly number[] = [400, 1200];
+const RETRY_DELAYS_MS: readonly number[] = [400, 1200];
 /**
  * How long one zone's request may take, response and body together (ms). Past it the request is
  * aborted and the zone fails as `network`, without a retry: a server that hangs once is likely to
@@ -49,7 +49,7 @@ export interface ZoneResult {
   failures: Map<string, FailReason>;
 }
 
-export function classifyFetchError(
+function classifyFetchError(
   err: unknown,
   ctx: {
     crossOrigin: boolean;
@@ -61,7 +61,7 @@ export function classifyFetchError(
 }
 
 /** One zone: its buffer, or why not. */
-export async function loadZone(
+async function loadZone(
   zone: Zone,
   url: string,
   deps: LoaderDeps,

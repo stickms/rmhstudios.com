@@ -48,7 +48,7 @@ export interface RecapRepo {
 }
 
 /** HTTP status of the Discord response (0 when posting is disabled); throws on transport errors. */
-export type RecapPoster = (channelId: string, embed: RecapEmbed) => Promise<number>;
+type RecapPoster = (channelId: string, embed: RecapEmbed) => Promise<number>;
 
 export interface RecapSettings {
   appId: string;
@@ -64,7 +64,7 @@ export function recapSettings(env: NodeJS.ProcessEnv = process.env): RecapSettin
   return { appId, siteUrl };
 }
 
-export const dbRecapRepo: RecapRepo = {
+const dbRecapRepo: RecapRepo = {
   async dueChannels(now) {
     const rows = await db.discordActivityChannel.findMany({
       where: {
@@ -100,7 +100,7 @@ export const dbRecapRepo: RecapRepo = {
 };
 
 /** POST the embed with the activity bot's token; resolves to the HTTP status. */
-export function discordPoster(token: string | undefined): RecapPoster {
+function discordPoster(token: string | undefined): RecapPoster {
   return async (channelId, embed) => {
     if (!token) return 0; // posting disabled (the Go worker's nil-session path)
     const res = await fetch(

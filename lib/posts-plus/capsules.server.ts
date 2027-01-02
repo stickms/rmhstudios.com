@@ -117,9 +117,9 @@ export async function publishDueScheduled(now: Date = new Date()): Promise<numbe
   return published;
 }
 
-export const SCHEDULED_PUBLISH_QUEUE = 'posts.publish-scheduled';
+const SCHEDULED_PUBLISH_QUEUE = 'posts.publish-scheduled';
 /** Every two minutes: a capsule opening a minute or two late is not noticeable. */
-export const SCHEDULED_PUBLISH_CRON = '*/2 * * * *';
+const SCHEDULED_PUBLISH_CRON = '*/2 * * * *';
 
 export async function registerScheduledPublishCron(boss: PgBoss): Promise<void> {
   await boss.createQueue(SCHEDULED_PUBLISH_QUEUE);

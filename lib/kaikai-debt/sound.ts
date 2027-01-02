@@ -65,7 +65,7 @@ export function isMuted(): boolean {
   return muted;
 }
 
-export function setMuted(next: boolean): void {
+function setMuted(next: boolean): void {
   load();
   if (muted === next) return;
   muted = next;

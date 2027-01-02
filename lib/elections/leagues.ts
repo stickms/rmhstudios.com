@@ -14,7 +14,7 @@ import type { Race } from './types';
 
 export const MAX_LEAGUES_PER_USER = 10;
 export const MAX_MEMBERS = 50;
-export const MAX_PICKS = 200;
+const MAX_PICKS = 200;
 
 export const leagueNameSchema = z
   .string()

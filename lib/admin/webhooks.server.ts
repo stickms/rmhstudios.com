@@ -35,7 +35,7 @@ import {
 } from '@/lib/admin/webhooks';
 
 /** The entity type of the owner's notice; `components/feed/notification-labels.ts` labels it. */
-export const WEBHOOK_ADMIN_DISABLED_ENTITY = 'webhook-admin-disabled';
+const WEBHOOK_ADMIN_DISABLED_ENTITY = 'webhook-admin-disabled';
 
 export interface WebhooksFilters {
   filter?: WebhookFilter | undefined;
@@ -212,7 +212,7 @@ class Refused extends Error {
 }
 
 /** What a cancelled delivery says. Ours, never the receiver's. */
-export const CANCELLED_BY_ADMIN = 'endpoint disabled by an admin';
+const CANCELLED_BY_ADMIN = 'endpoint disabled by an admin';
 
 /**
  * Turn an endpoint off for its owner with a reason they read. In one transaction: the admin disable is set

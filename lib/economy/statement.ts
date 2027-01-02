@@ -40,7 +40,7 @@ export interface TypeTotal {
   count: number;
 }
 
-export interface CategoryTotals {
+interface CategoryTotals {
   category: StatementCategory;
   inTotal: number;
   outTotal: number;
@@ -157,7 +157,7 @@ export interface StatementCsvRow {
   reference: string;
 }
 
-export const CSV_HEADER = ['date_utc', 'type', 'category', 'direction', 'amount', 'counterparty', 'note', 'reference'];
+const CSV_HEADER = ['date_utc', 'type', 'category', 'direction', 'amount', 'counterparty', 'note', 'reference'];
 
 /** Render rows as CSV. `amount` is signed: credits positive, debits negative. */
 export function toCsv(rows: readonly StatementCsvRow[]): string {

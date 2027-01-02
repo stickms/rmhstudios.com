@@ -44,7 +44,7 @@ export interface ExploreResult {
 }
 
 /** Why an account is suggested: who, among the accounts the viewer follows, already follows it. */
-export interface SuggestedMutuals {
+interface SuggestedMutuals {
   /** Display names of at most {@link MUTUAL_NAMES} of them, the most followed first. */
   names: string[];
   /** How many there are in all, the named ones included. */

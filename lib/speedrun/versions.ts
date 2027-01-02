@@ -35,7 +35,7 @@ export interface VersionBucket<T> {
  * which would hand the picker's default — the newest board — to an old version
  * the moment a game reaches its tenth revision.
  */
-export function compareVersions(a: string, b: string): number {
+function compareVersions(a: string, b: string): number {
   const split = (v: string): [string, number] => {
     const match = /^(.*?)(\d+)$/.exec(v);
     return match ? [match[1], Number(match[2])] : [v, Number.NaN];
@@ -62,7 +62,7 @@ export function versionsOf<
  * "all versions" view, which renders the buckets in sequence — each with its own
  * ranking — instead of one merged list.
  */
-export function bucketByVersion<
+function bucketByVersion<
   T extends {
     version: string;
   },
@@ -82,7 +82,7 @@ export function bucketByVersion<
 }
 
 /** `'all'` keeps everything; any other value filters to that one version. */
-export function filterVersion<
+function filterVersion<
   T extends {
     version: string;
   },
@@ -102,7 +102,7 @@ export function filterVersion<
  * UI (a runner needs to see their own run sitting in a queue) but they are not
  * given a position on the board.
  */
-export function rankEntries<
+function rankEntries<
   T extends {
     timeMs: number;
     score: number | null;

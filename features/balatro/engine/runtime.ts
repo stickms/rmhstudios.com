@@ -36,10 +36,10 @@ import { chooseSnapshot, isSavePath, type CloudSaves, type SaveFile } from './cl
 import { createGovernor } from './render-governor';
 import { extractEntry, readZip, writeZip } from './zip';
 
-export const ENGINE_BASE = '/balatro/engine/';
-export const PACK_BASE = '/api/balatro/pack/';
+const ENGINE_BASE = '/balatro/engine/';
+const PACK_BASE = '/api/balatro/pack/';
 export const GAME_DIR = '/Balatro';
-export const SAVE_ROOT = '/home/web_user/love';
+const SAVE_ROOT = '/home/web_user/love';
 export const SAVE_DIR = `${SAVE_ROOT}/Balatro`;
 
 /**
@@ -115,8 +115,6 @@ export interface PackInfo {
   sha256: string;
 }
 
-export const GAME_VERSION: string = pack.version;
-
 /** The MP pack's manifest entry; WS2 adds it to game-pack.json. */
 export const MP_PACK: PackInfo | null =
   (
@@ -130,7 +128,6 @@ export const MP_PACK: PackInfo | null =
  * art). Fetched only when a lobby picks such a ruleset, cached in IndexedDB like the others.
  */
 export type OptionalPackKind = 'release';
-export const OPTIONAL_PACK_KINDS: readonly OptionalPackKind[] = ['release'];
 
 export function optionalPackInfo(kind: OptionalPackKind): PackInfo | null {
   return (pack as Partial<Record<OptionalPackKind, PackInfo>>)[kind] ?? null;

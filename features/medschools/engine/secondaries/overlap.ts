@@ -16,7 +16,7 @@ export interface OverlapSchool {
   view: readonly ProgramView[];
 }
 
-export interface OverlapEntry {
+interface OverlapEntry {
   slug: string;
   schoolName: string;
   program: MedProgram;

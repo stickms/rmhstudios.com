@@ -11,7 +11,7 @@
 import { parseDateKey, zonedParts, zonedTime } from '../tz';
 import type { DayRollup, PresenceSession, StatusSession, TypingSession, VoiceSession, WatchMessage } from './types';
 
-export const HOURS_PER_DAY = 24;
+const HOURS_PER_DAY = 24;
 export const LATE_NIGHT_START = 0;
 export const LATE_NIGHT_END = 5;
 
@@ -94,7 +94,7 @@ export function scale(v: number, share: number): number {
 }
 
 /** Distribute a span's seconds over the local hours it covers, clipped to the day. */
-export function addHourlySpan(
+function addHourlySpan(
   buckets: number[],
   start: number,
   end: number,
@@ -121,7 +121,7 @@ function touch(d: DayRollup, t: number): void {
   if (d.lastSeenAt === null || t > d.lastSeenAt) d.lastSeenAt = t;
 }
 
-export function emptyRollup(discordId: string, dateKey: string, timeZone: string): DayRollup {
+function emptyRollup(discordId: string, dateKey: string, timeZone: string): DayRollup {
   return {
     discordId,
     dateKey,

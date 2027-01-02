@@ -79,7 +79,7 @@ export function navFor(name: string): { mesh: NavMesh; stats: NavGenStats; ms: n
   return n;
 }
 
-export const modeOf = (name: string): Tf2Mode => name.split('_')[0] as Tf2Mode;
+const modeOf = (name: string): Tf2Mode => name.split('_')[0] as Tf2Mode;
 
 /** A server world on the map with its game mode and nav mesh. */
 export function botWorld(name: string, seed = 11): GameWorld {

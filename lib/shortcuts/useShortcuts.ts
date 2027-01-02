@@ -14,17 +14,14 @@
  * still never fires a stale closure.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   SEQUENCE_TIMEOUT_MS,
   isTypingTarget,
   matchesKeystroke,
   registerShortcuts,
-  shortcutsForScope,
-  subscribeShortcuts,
   type Shortcut,
-  type ShortcutScope,
-} from '@/lib/shortcuts/registry';
+  } from '@/lib/shortcuts/registry';
 
 export interface UseShortcutsOptions {
   /** Turn the whole set off (a modal is open, the game is paused, …). */
@@ -112,18 +109,3 @@ export function useShortcuts(
   }, [signature, enabled]);
 }
 
-/**
- * Reactive read of everything pressable in `scope` — what a help sheet renders
- * from. Empty on the server and the first client render: the registry only
- * fills in as components mount, so rendering it into the SSR HTML would mean
- * shipping a list that is wrong by definition.
- */
-export function useShortcutList(scope: ShortcutScope): Shortcut[] {
-  const [list, setList] = useState<Shortcut[]>([]);
-  useEffect(() => {
-    const refresh = () => setList(shortcutsForScope(scope));
-    refresh();
-    return subscribeShortcuts(refresh);
-  }, [scope]);
-  return list;
-}

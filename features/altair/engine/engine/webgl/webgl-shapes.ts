@@ -45,7 +45,7 @@ const colorCache = new Map<string, [number, number, number, number]>();
  * Parse a CSS color string to [r, g, b, a] in 0–1 range.
  * Supports: #rgb, #rrggbb, #rrggbbaa, rgb(), rgba().
  */
-export function parseColor(color: string): [number, number, number, number] {
+function parseColor(color: string): [number, number, number, number] {
   const cached = colorCache.get(color);
   if (cached) return cached;
 

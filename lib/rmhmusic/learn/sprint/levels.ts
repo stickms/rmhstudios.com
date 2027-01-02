@@ -71,7 +71,7 @@ export const PAR_MS: Readonly<Record<SprintKind, number>> = {
 };
 
 /** A bar's par grows by this much for every note after the first. */
-export const BAR_NOTE_MS = 700;
+const BAR_NOTE_MS = 700;
 
 /** At this multiple of par a right answer scores 0 (linear in between). */
 export const ZERO_AT_PAR = 4;

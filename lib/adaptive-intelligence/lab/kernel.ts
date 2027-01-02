@@ -24,7 +24,7 @@ import { DT, IZH_TYPES, LIMITS, expectedSynapses, totalCells } from './types';
 import type { Composition, NeuronModel } from './types';
 
 /** Ring depth: the longest delay plus the longest jitter, in steps, plus the current slot. */
-export const RING = Math.round((LIMITS.delay + LIMITS.jitter) / DT) + 1;
+const RING = Math.round((LIMITS.delay + LIMITS.jitter) / DT) + 1;
 const GAUSS_N = 1 << 14;
 const LIF = { rest: -70, th: -50, reset: -60, tau: 20, ref: 2 };
 const RATE = { rest: -70, tau: 10, half: -60, slope: 3, max: 200 };
@@ -32,9 +32,9 @@ const RATE = { rest: -70, tau: 10, half: -60, slope: 3, max: 200 };
 const RATE_FLOOR = 1 / (1 + Math.exp(-(RATE.rest - RATE.half) / RATE.slope));
 const RATE_GAIN = 1 / (1 - RATE_FLOOR);
 /** Raster rows the recorder keeps, shared out among populations by size. */
-export const RASTER_ROWS = 360;
+const RASTER_ROWS = 360;
 
-export interface PopRuntime {
+interface PopRuntime {
   id: string;
   start: number;
   end: number;

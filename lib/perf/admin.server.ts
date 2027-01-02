@@ -19,7 +19,7 @@ import {
   redisScanJSON,
 } from '../redis.server';
 
-export type { DbDiagnostics, HubResult, PerfOverview, RedisPlaneReport } from './admin-types';
+export type { DbDiagnostics, PerfOverview } from './admin-types';
 
 /* ─── Overview ───────────────────────────────────────────────────────────── */
 

@@ -4,9 +4,9 @@
 // No engine import (keeps it unit-testable and avoids a circular dependency).
 
 export type WeaponId = 'pulse' | 'scatter' | 'railgun' | 'grenade' | 'arc';
-export type FireMode = 'single' | 'spread' | 'railgun' | 'lob' | 'arc';
+type FireMode = 'single' | 'spread' | 'railgun' | 'lob' | 'arc';
 
-export interface WeaponFire {
+interface WeaponFire {
   mode: FireMode;
   /** Base pellets per shot (extra multishot from PlayerStats stacks on top). */
   pellets?: number;

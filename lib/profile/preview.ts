@@ -124,7 +124,7 @@ export interface AudienceSettings {
   leaderboardHidden: boolean;
 }
 
-export const DESCRIBED_AUDIENCES = ['follower', 'mutual'] as const;
+const DESCRIBED_AUDIENCES = ['follower', 'mutual'] as const;
 /** A follower follows the owner; a mutual also has the owner following back. */
 export type DescribedAudience = (typeof DESCRIBED_AUDIENCES)[number];
 

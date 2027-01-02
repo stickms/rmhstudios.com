@@ -13,7 +13,7 @@ import { userChipSelect } from '@/lib/user-display';
 import { createNotification } from '@/lib/notifications.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { markRemoved } from '@/lib/communities/join-requests.server';
-import { activeWhere, activeSanction, asKind } from '@/lib/communities/sanction-read.server';
+import { activeWhere, asKind } from '@/lib/communities/sanction-read.server';
 import { recordMemberEvent } from '@/lib/communities/member-events.server';
 import { getRule } from '@/lib/communities/rules.server';
 import {
@@ -28,7 +28,7 @@ import {
 import { withVia, type ModVia } from '@/lib/communities/modlog';
 import type { CommunityRole } from '@/lib/communities/access.server';
 
-export { activeSanction, type ActiveSanction } from '@/lib/communities/sanction-read.server';
+export { activeSanction } from '@/lib/communities/sanction-read.server';
 
 export type SanctionResult =
   | {

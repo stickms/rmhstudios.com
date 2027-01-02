@@ -16,11 +16,11 @@ const PICK_CRON = '13 * * * *';
 
 const log = createLogger('news-wire');
 
-export type FeedPickResult =
+type FeedPickResult =
   | { picked: false; reason: 'off' | 'not-due' | 'no-candidate' | 'closed' }
   | { picked: true; slug: string; postId: string };
 
-export async function runFeedPick(now = new Date()): Promise<FeedPickResult> {
+async function runFeedPick(now = new Date()): Promise<FeedPickResult> {
   const policy = feedPickPolicy();
   if (policy.perDay <= 0) return { picked: false, reason: 'off' };
 

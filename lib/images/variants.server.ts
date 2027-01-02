@@ -44,7 +44,7 @@ export { CpuGateFullError };
 export { busyResponse } from '@/lib/images/cpu-gate.server';
 
 /** What a loader returns: the source bytes, or a response to relay to the caller. */
-export type VariantSource =
+type VariantSource =
   { bytes: Buffer } | { fail: { status: number; body: Record<string, unknown> } };
 
 export type VariantResult =

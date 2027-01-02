@@ -20,7 +20,7 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
 export const SLICE_TYPES = ['STANDARD', 'MOVING', 'LONG', 'SILENT', 'SPEED', 'BOMB', 'SWITCH'] as const;
 export type SliceType = (typeof SLICE_TYPES)[number];
 
-export const HIT_RESULTS = ['MARVELOUS', 'PERFECT', 'GREAT', 'GOOD', 'BAD', 'MISS', 'NONE'] as const;
+const HIT_RESULTS = ['MARVELOUS', 'PERFECT', 'GREAT', 'GOOD', 'BAD', 'MISS', 'NONE'] as const;
 export type HitResult = (typeof HIT_RESULTS)[number];
 
 /**
@@ -260,7 +260,7 @@ export const SPEED_BONUS_PER_X = 0.5;
  * `bpm` — speed scales with the chart's BPM, so beat spacing on screen stays
  * visually consistent across songs of different tempo (StepMania X-mod, IIDX).
  */
-export const SCROLL_MODES = ['constant', 'bpm'] as const;
+const SCROLL_MODES = ['constant', 'bpm'] as const;
 export type ScrollMode = (typeof SCROLL_MODES)[number];
 export const MIN_SCROLL_SPEED = 0.5;
 export const MAX_SCROLL_SPEED = 3.0;
@@ -305,7 +305,7 @@ export const LEAD_IN_SECONDS = BASE_APPROACH_SEC;
  * target for a persisted `invisible: true` from before this split existed —
  * see the `migrate` in `store.ts`.
  */
-export const VISIBILITY_MODES = ['fadeOut', 'fadeIn', 'flashlight', 'laneCover'] as const;
+const VISIBILITY_MODES = ['fadeOut', 'fadeIn', 'flashlight', 'laneCover'] as const;
 export type VisibilityMode = (typeof VISIBILITY_MODES)[number];
 
 /** Fraction of the approach a lane cover (V10) may hide, 0 = no cover. */
@@ -316,7 +316,6 @@ export const MAX_LANE_COVER = 0.85;
 /* ─── Multiplayer lobbies ────────────────────────────────────────────────── */
 
 export const MAX_LOBBY_PLAYERS = 8;
-export const MIN_VERSUS_PLAYERS = 2;
 export const LOBBY_CODE_LENGTH = 6;
 /** Countdown the server runs once every client reports its chart is loaded. */
 export const COUNTDOWN_SECONDS = 3;

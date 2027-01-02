@@ -2,7 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { isRustOnly } from '@/lib/rust-only/roots';
 import { VERTICALS } from '@/lib/verticals';
+import { rustPages } from '../../../../scripts/web-rs/rust-page-paths.mjs';
 import { IDLE_STILL_SECTIONS, IDLE_SUPPRESSED_PATHS } from '../../engine/constants';
 import { idleRouteAllowed } from '../routes';
 
@@ -84,12 +86,13 @@ function routeSegmentLists(): string[][] {
 describe('route lists name real routes', () => {
   const routes = routeSegmentLists();
   const exists = (p: string) => {
+    if (isRustOnly(p)) return rustPages().includes(p);
     const want = p.split('/').filter(Boolean);
     return routes.some((segs) => want.every((s, i) => segs[i] === s));
   };
   const listed = [...IDLE_STILL_SECTIONS, ...IDLE_SUPPRESSED_PATHS.filter((p) => p !== '/mjify')];
 
-  it.each(listed)('%s exists under app/routes', (p) => {
+  it.each(listed)('%s exists under app/routes, or in Rust alone', (p) => {
     expect(exists(p)).toBe(true);
   });
 

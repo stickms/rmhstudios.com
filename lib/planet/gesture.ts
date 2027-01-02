@@ -16,7 +16,7 @@
 export type DockGestureKind = 'pending' | 'pull' | 'swipe' | 'turn';
 
 /** Travel before the press is read, px. */
-export const DECIDE_PX = 10;
+const DECIDE_PX = 10;
 const AXIS_MARGIN = 1.2;
 
 /** What the first `DECIDE_PX` of travel make of a press. `dx`, `dy` from where it started (y grows downward). */
@@ -34,7 +34,7 @@ export function classifyDockGesture(dx: number, dy: number): DockGestureKind {
  * scroll deceleration (0.998 per ms), so `projected = d + v * r / (1 - r)` with `v` in px per ms. A flick at 1 px/ms
  * travels on about 500px; held still at release, the projection is the offset itself.
  */
-export function project(offset: number, velocity: number, rate = 0.998): number {
+function project(offset: number, velocity: number, rate = 0.998): number {
   return offset + (velocity * rate) / (1 - rate);
 }
 

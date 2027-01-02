@@ -31,7 +31,7 @@ import {
 import type { PactId, PlayerAction, RunUpgradeId, ShopItemId, Stance } from './types';
 import { submitRun, type Submission } from '@features/cursed-logic/net/runs';
 
-export type Screen = 'menu' | 'run' | 'tutorial';
+type Screen = 'menu' | 'run' | 'tutorial';
 /** idle: waiting for input · reveal: the two actions flip in turn · minigame · result: the clash's outcome shows. */
 export type Phase = 'idle' | 'reveal' | 'minigame' | 'result';
 

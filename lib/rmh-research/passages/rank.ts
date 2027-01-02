@@ -10,7 +10,7 @@ import type { Sentence } from './sentences';
 /** Above this many eligible sentences, sentences are ranked within each section (in chunks of at most this many). */
 export const CAP_ELIGIBLE = 1500;
 /** Sentences kept from each section or chunk before the final ranking across them. */
-export const PER_SECTION = 40;
+const PER_SECTION = 40;
 
 const DAMPING = 0.85;
 const NEIGHBOURS = 20;
@@ -117,7 +117,7 @@ function adjusted(s: Sentence, base: number, imrad: boolean, cuesApply: boolean)
   return v;
 }
 
-export function pickCount(eligible: number): number {
+function pickCount(eligible: number): number {
   return Math.min(10, Math.max(4, Math.round(Math.sqrt(eligible) / 2)));
 }
 

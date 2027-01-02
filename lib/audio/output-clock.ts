@@ -36,7 +36,7 @@
  * Pure: it is handed every reading, so it can be run against simulated hardware.
  */
 
-export interface OutputTimestamp {
+interface OutputTimestamp {
   contextTime: number;
   performanceTime: number;
 }

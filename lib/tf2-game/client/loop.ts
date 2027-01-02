@@ -36,7 +36,7 @@ export interface LoopHost {
 }
 
 /** The browser's frame source (rAF), clock and visibility. */
-export function browserLoopHost(): LoopHost {
+function browserLoopHost(): LoopHost {
   return {
     requestFrame: (cb) => requestAnimationFrame(cb),
     cancelFrame: (id) => cancelAnimationFrame(id),

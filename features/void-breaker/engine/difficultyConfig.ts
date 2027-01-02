@@ -4,7 +4,7 @@
  * All increase values are added once per wave beyond wave 1.
  */
 
-export interface DifficultyConfig {
+interface DifficultyConfig {
     /** Extra HP added to regular enemies per wave */
     hpIncrease: number;
     /** Extra damage added to enemy projectiles per wave */
@@ -21,7 +21,7 @@ export interface DifficultyConfig {
     bossAttackSpeedBonus: number;
 }
 
-export const difficultyPerStage: DifficultyConfig = {
+const difficultyPerStage: DifficultyConfig = {
     hpIncrease: 0.15,           // Regular enemy HP grows 0.15 per wave
     damageIncrease: 0.05,       // Damage per wave (applied as fractional stacking)
     spawnBudgetPerWave: 2,      // base budget = 3 + wave * 2 (already in game.ts)

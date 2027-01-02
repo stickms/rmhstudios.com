@@ -1,11 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, notFound } from '@tanstack/react-router';
 import { buildCanonical, buildMeta } from '@/lib/seo';
-import { useTranslation } from 'react-i18next';
-import { RMHCoinsPage } from '@/components/rmhcoins/RMHCoinsPage';
-import { PageLayout } from '@/components/feed/PageLayout';
-import { ExcludedNotice } from '@/components/settings/ExcludedNotice';
-import { fetchExclusionNotice } from '@/lib/economy/exclusion-page.functions';
 
+/**
+ * Only Rust draws this page (`lib/rust-only/roots.ts`). The route stays for the links to it, which are typed by the
+ * route tree, and for the shell's stylesheets, which Rust takes from the route.
+ */
 export const Route = createFileRoute('/_site/predictions')({
   head: () => ({
     meta: buildMeta({
@@ -16,17 +15,7 @@ export const Route = createFileRoute('/_site/predictions')({
     }),
     links: [buildCanonical('/predictions')],
   }),
-  // A self-excluded member gets the notice instead of the hub, decided here so it holds with scripting off.
-  loader: () => fetchExclusionNotice(),
-  component: PredictionsRoute,
+  loader: () => {
+    throw notFound();
+  },
 });
-
-function PredictionsRoute() {
-  const { t } = useTranslation('site');
-  const notice = Route.useLoaderData();
-  return (
-    <PageLayout title={t('predictions-title', { defaultValue: 'Predictions' })}>
-      {notice.excluded ? <ExcludedNotice until={notice.until} /> : <RMHCoinsPage />}
-    </PageLayout>
-  );
-}

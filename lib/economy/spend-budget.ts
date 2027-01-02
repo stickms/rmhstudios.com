@@ -19,7 +19,7 @@ export const MIN_SPEND_CAP = 100;
 export const MAX_SPEND_CAP = 10_000_000;
 
 /** The notice fires on the first spend that takes the month to this share of the cap. */
-export const NOTICE_PERCENT = 80;
+const NOTICE_PERCENT = 80;
 
 /**
  * The ledger types that count against the budget. `WAGER` has its own daily

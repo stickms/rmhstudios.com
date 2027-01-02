@@ -6,7 +6,7 @@
 
 // ---- Lobby Types ------------------------------------------------------------
 
-export type AltairLobbyState = 'WAITING' | 'CLASS_SELECT' | 'COUNTDOWN' | 'PLAYING' | 'RESULTS' | 'DISBANDED';
+type AltairLobbyState = 'WAITING' | 'CLASS_SELECT' | 'COUNTDOWN' | 'PLAYING' | 'RESULTS' | 'DISBANDED';
 
 export interface AltairLobbySettings {
   maxPlayers: 2 | 3 | 4;
@@ -15,14 +15,6 @@ export interface AltairLobbySettings {
   dropInAllowed: boolean;
   dropInWindow: 'first_5min' | 'first_10min' | 'anytime';
 }
-
-export const DEFAULT_LOBBY_SETTINGS: AltairLobbySettings = {
-  maxPlayers: 4,
-  visibility: 'private',
-  doubleTime: false,
-  dropInAllowed: true,
-  dropInWindow: 'first_10min',
-};
 
 // ---- Client State (received from server) ------------------------------------
 
@@ -71,14 +63,6 @@ export interface PublicLobbyInfo {
 }
 
 // ---- Game State Types -------------------------------------------------------
-
-export interface PlayerInputPacket {
-  seq: number;
-  tick: number;
-  dx: number; // -1 to 1
-  dy: number; // -1 to 1
-  timestamp: number;
-}
 
 /**
  * Wire format of a host snapshot (sent at 20 Hz through the hub, which only
@@ -144,7 +128,7 @@ export interface GameStateSnapshot {
 
 // ---- Game Events (from server) ----------------------------------------------
 
-export type GameEventType =
+type GameEventType =
   | 'player_downed'
   | 'player_revived'
   | 'player_dead'
@@ -166,7 +150,7 @@ export interface GameEvent {
 
 // ---- Ping System ------------------------------------------------------------
 
-export type PingType = 'general' | 'target' | 'boss' | 'help' | 'item' | 'danger';
+type PingType = 'general' | 'target' | 'boss' | 'help' | 'item' | 'danger';
 
 export interface PingData {
   playerId: string;
@@ -179,7 +163,7 @@ export interface PingData {
 
 // ---- Quick Chat -------------------------------------------------------------
 
-export const QUICK_CHAT_MESSAGES = [
+const QUICK_CHAT_MESSAGES = [
   'Nice!',
   'Help!',
   'Spread out!',
@@ -190,7 +174,7 @@ export const QUICK_CHAT_MESSAGES = [
   'GG!',
 ] as const;
 
-export type QuickChatMessage = (typeof QUICK_CHAT_MESSAGES)[number];
+type QuickChatMessage = (typeof QUICK_CHAT_MESSAGES)[number];
 
 export interface QuickChatData {
   playerId: string;
@@ -237,28 +221,3 @@ export interface GameResultsData {
 }
 
 // ---- Error Codes ------------------------------------------------------------
-
-export type AltairErrorCode =
-  | 'AUTH_REQUIRED'
-  | 'AUTH_FAILED'
-  | 'SESSION_EXPIRED'
-  | 'DUPLICATE_SESSION'
-  | 'LOBBY_NOT_FOUND'
-  | 'LOBBY_FULL'
-  | 'LOBBY_IN_GAME'
-  | 'NOT_HOST'
-  | 'NOT_IN_LOBBY'
-  | 'ALREADY_IN_LOBBY'
-  | 'INVALID_PAYLOAD'
-  | 'INTERNAL_ERROR'
-  | 'RATE_LIMITED'
-  | 'DROP_IN_CLOSED'
-  | 'NOT_READY'
-  | 'NEED_MORE_PLAYERS'
-  | 'WRONG_STATE';
-
-export interface AltairError {
-  code: AltairErrorCode;
-  message: string;
-  details?: Record<string, unknown>;
-}

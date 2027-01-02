@@ -28,7 +28,7 @@ import {
   type PreviousHandle,
 } from '@/lib/handles/history';
 
-export type HandleChangeFailure =
+type HandleChangeFailure =
   'invalid' | 'unchanged' | 'cooldown' | 'reclaim-blocked' | 'taken' | 'no-account';
 
 export type HandleChangeResult =

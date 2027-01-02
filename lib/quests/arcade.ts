@@ -24,7 +24,7 @@
  * `0–1` and tracks the best seen, like `score`/`clear`; `fullCombo` is
  * terminal, like `win`/`daily` — either the run was a full combo or it was not.
  */
-export type ArcadeMetric = 'score' | 'win' | 'plays' | 'clear' | 'daily' | 'accuracy' | 'fullCombo';
+type ArcadeMetric = 'score' | 'win' | 'plays' | 'clear' | 'daily' | 'accuracy' | 'fullCombo';
 
 export interface ArcadeChallengeDef {
   /** Game id — must match an `id` in the catalog (`lib/catalog`). */

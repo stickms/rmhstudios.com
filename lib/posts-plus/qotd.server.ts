@@ -37,7 +37,7 @@ const PROMPT_CACHE_MS = 60_000;
  * the day has none yet; for any other day it only reads (a past day nobody opened
  * stays on the built-in rotation, a future day shows only what an admin pinned).
  */
-export async function getPromptForDay(dayKey: string): Promise<QotdPromptView> {
+async function getPromptForDay(dayKey: string): Promise<QotdPromptView> {
   const existing = await db.qotdPrompt.findUnique({
     where: { dayKey },
     select: { text: true },
@@ -305,7 +305,7 @@ export async function listArchive(): Promise<QotdArchiveRow[]> {
 }
 
 /** Prompt text for one archived day (any valid day inside the archive window). */
-export async function getArchivedPrompt(dayKey: string): Promise<QotdPromptView | null> {
+async function getArchivedPrompt(dayKey: string): Promise<QotdPromptView | null> {
   if (!isValidDayKey(dayKey)) return null;
   const today = utcDayKey();
   if (dayKey > today) return null;

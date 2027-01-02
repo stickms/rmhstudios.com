@@ -9,7 +9,6 @@
 
 export const COMMUNITY_FILTERS = ['all', 'reports', 'quiet', 'growing', 'delisted'] as const;
 export type CommunityFilter = (typeof COMMUNITY_FILTERS)[number];
-export const DEFAULT_COMMUNITY_FILTER: CommunityFilter = 'all';
 
 /** Rows per page of the list. */
 export const COMMUNITIES_PAGE_SIZE = 50;
@@ -29,10 +28,6 @@ export const GROWING_FACTOR = 2;
 
 /** A report is open while it is waiting or being looked at. */
 export const OPEN_REPORT_STATUSES = ['PENDING', 'REVIEWING'] as const;
-
-export function isCommunityFilter(value: unknown): value is CommunityFilter {
-  return typeof value === 'string' && (COMMUNITY_FILTERS as readonly string[]).includes(value);
-}
 
 /** Joins doubled and at least 50: the "Growing fast" test. */
 export function isGrowingFast(joinsThisWeek: number, joinsPreviousWeek: number): boolean {
@@ -83,7 +78,7 @@ export interface AdminCommunityList {
   nextCursor: string | null;
 }
 
-export interface AdminCommunityModerator {
+interface AdminCommunityModerator {
   userId: string;
   name: string;
   handle: string | null;
@@ -91,7 +86,7 @@ export interface AdminCommunityModerator {
   lastActionAt: string | null;
 }
 
-export interface AdminCommunityLogEntry {
+interface AdminCommunityLogEntry {
   id: string;
   /** A code from `MOD_ACTIONS` (lib/communities/modlog.ts). */
   action: string;
@@ -101,7 +96,7 @@ export interface AdminCommunityLogEntry {
   createdAt: string;
 }
 
-export interface AdminCommunityReport {
+interface AdminCommunityReport {
   id: string;
   reason: string;
   entityId: string;

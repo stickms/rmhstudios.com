@@ -40,7 +40,7 @@ function env(name: string): string | undefined {
 }
 
 /** DeepSeek's fast model, as the API names it today. */
-export const DEEPSEEK_FLASH_DEFAULT = 'deepseek-flash';
+const DEEPSEEK_FLASH_DEFAULT = 'deepseek-flash';
 /** DeepSeek's larger model (RMHVibe's "DeepSeek Pro" choice only). */
 export const DEEPSEEK_PRO_MODEL = 'deepseek-v4-pro';
 

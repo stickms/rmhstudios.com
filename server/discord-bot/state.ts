@@ -25,7 +25,7 @@ export interface CachedChannel {
   overwrites: Array<{ id: string; type: number; allow: bigint; deny: bigint }>;
 }
 
-export interface CachedRole {
+interface CachedRole {
   id: string;
   permissions: bigint;
 }
@@ -167,7 +167,7 @@ export function toActivities(raw: unknown): Activity[] {
     }));
 }
 
-export function toPresence(p: Json): Presence | null {
+function toPresence(p: Json): Presence | null {
   const user = p.user as Json | undefined;
   if (!user?.id) return null;
   const cs = (p.client_status ?? {}) as Json;

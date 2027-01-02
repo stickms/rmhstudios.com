@@ -10,6 +10,3 @@ export const betSchema = z.object({
 export const purchaseSchema = z.object({
   item: z.enum(['profile-pet']),
 });
-
-export type BetInput = z.infer<typeof betSchema>;
-export type PurchaseInput = z.infer<typeof purchaseSchema>;

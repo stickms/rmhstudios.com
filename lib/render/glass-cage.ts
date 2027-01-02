@@ -28,7 +28,7 @@ export interface CagePaint {
 }
 
 export type CageTier = 'minor' | 'parallel' | 'major';
-export type InkTier = 'glass' | CageTier;
+type InkTier = 'glass' | CageTier;
 
 export interface InkTarget {
   material: THREE.ShaderMaterial;
@@ -155,7 +155,7 @@ export function readAlpha(cs: CSSStyleDeclaration, name: string, dflt: number): 
 
 /* ── Shaders ─────────────────────────────────────────────────────────────── */
 
-export const GLASS_VERTEX = /* glsl */ `
+const GLASS_VERTEX = /* glsl */ `
   attribute float aWave;
   varying vec3 vNormal;
   varying vec3 vView;
@@ -169,7 +169,7 @@ export const GLASS_VERTEX = /* glsl */ `
   }
 `;
 
-export const GLASS_FRAGMENT = /* glsl */ `
+const GLASS_FRAGMENT = /* glsl */ `
   uniform vec3 uInk;
   uniform vec3 uAccent;
   uniform float uAccentMix;
@@ -197,7 +197,7 @@ export const GLASS_FRAGMENT = /* glsl */ `
   }
 `;
 
-export const CAGE_VERTEX = /* glsl */ `
+const CAGE_VERTEX = /* glsl */ `
   attribute float aWave;
   varying float vWave;
   void main() {
@@ -206,7 +206,7 @@ export const CAGE_VERTEX = /* glsl */ `
   }
 `;
 
-export const CAGE_FRAGMENT = /* glsl */ `
+const CAGE_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform vec3 uCrest;
   uniform float uAlpha;

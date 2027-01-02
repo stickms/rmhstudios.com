@@ -187,7 +187,7 @@ export async function importMsarReports(
 export const MSAR_REPORTS_JOB = 'msar-reports-import';
 
 /** A stable fingerprint of the file's content: a new version of the data imports again, the same one never does. */
-export function msarReportsHash(raw: unknown): string {
+function msarReportsHash(raw: unknown): string {
   const text = JSON.stringify(raw);
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) {

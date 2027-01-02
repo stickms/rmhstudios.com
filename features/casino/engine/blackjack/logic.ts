@@ -61,14 +61,6 @@ export function isBusted(hand: Card[]): boolean {
   return handValue(hand).value > 21;
 }
 
-export function formatHandValue(hand: Card[]): string {
-  if (hand.length === 0) return '';
-  const { value, soft } = handValue(hand);
-  if (value > 21) return 'BUST';
-  if (isBlackjack(hand)) return 'BJ';
-  return soft ? `soft ${value}` : String(value);
-}
-
 /** Create a shuffled shoe of `deckCount` standard 52-card decks. */
 export function createShoe(deckCount = 6): Card[] {
   const suits: Suit[] = ['H', 'D', 'C', 'S'];

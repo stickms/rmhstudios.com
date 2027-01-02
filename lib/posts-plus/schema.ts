@@ -31,14 +31,10 @@ export const seriesCreateSchema = z.object({
 export const seriesUpdateSchema = seriesCreateSchema.partial();
 export const seriesAddPostSchema = z.object({ postId: z.string().min(1).max(64) });
 export const seriesReorderBody = z.object({ direction: z.enum(['up', 'down']) });
-export const seriesMoveSchema = z.object({
-  postId: z.string().min(1).max(64),
-  direction: z.enum(['up', 'down']),
-});
 
 /* ------------------------------ X8 · expiry ----------------------------- */
 
-export const postTtlSchema = z.enum(POST_TTLS);
+const postTtlSchema = z.enum(POST_TTLS);
 
 export const autoDeleteSchema = z.object({
   months: z.union([z.literal(3), z.literal(6), z.literal(12), z.literal(24)]).nullable(),

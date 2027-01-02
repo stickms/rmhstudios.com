@@ -9,7 +9,6 @@
 
 import path from 'path';
 import fs from 'fs';
-import { EC_MAX_ROUNDS } from '../constants';
 
 // ─── Types ───────────────────────────────────────────────────────
 
@@ -21,11 +20,6 @@ export interface MovieEntry {
   genre: string[];
   difficulty: 'easy' | 'medium' | 'hard';
   popularity: number;
-}
-
-export interface ECRoundData {
-  movie: MovieEntry;
-  producerUserId: string;
 }
 
 // ─── Singleton Caches ────────────────────────────────────────────
@@ -43,34 +37,6 @@ export function loadMovies(): MovieEntry[] {
   const raw = fs.readFileSync(filePath, 'utf-8');
   cachedMovies = JSON.parse(raw) as MovieEntry[];
   return cachedMovies;
-}
-
-/**
- * Select movies for a game, assigning each to a Producer in rotation.
- * Selects min(playerCount, EC_MAX_ROUNDS) movies, excludes used IDs.
- */
-export function selectMoviesForGame(
-  pool: MovieEntry[],
-  playerCount: number,
-  usedTitles: Set<string>,
-  producerOrder: string[],
-): ECRoundData[] {
-  const totalRounds = Math.min(playerCount, EC_MAX_ROUNDS);
-  const available = pool.filter((m) => !usedTitles.has(m.title));
-  const selection = available.length >= totalRounds ? available : pool;
-
-  // Fisher-Yates shuffle and pick
-  const shuffled = [...selection];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  const selected = shuffled.slice(0, totalRounds);
-
-  return selected.map((movie, i) => ({
-    movie,
-    producerUserId: producerOrder[i],
-  }));
 }
 
 /**

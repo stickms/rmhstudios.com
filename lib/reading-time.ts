@@ -9,8 +9,8 @@
  * separately at {@link CJK_CHARS_PER_MINUTE}.
  */
 
-export const WORDS_PER_MINUTE = 230;
-export const CJK_CHARS_PER_MINUTE = 400;
+const WORDS_PER_MINUTE = 230;
+const CJK_CHARS_PER_MINUTE = 400;
 
 const CJK = /[぀-ヿ㐀-鿿가-힯]/g;
 

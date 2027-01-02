@@ -9,7 +9,7 @@
  *   - void-breaker: extra starting max HP (`hp`)
  */
 
-export const HANDICAP_PARAM = 'handicap';
+const HANDICAP_PARAM = 'handicap';
 
 export interface HandicapHook {
   kind: 'hp';
@@ -24,9 +24,9 @@ export const HANDICAP_HOOKS: Readonly<Record<string, HandicapHook>> = {
 };
 
 /** Gaps under this are an even match. */
-export const HANDICAP_MIN_GAP = 100;
+const HANDICAP_MIN_GAP = 100;
 /** Elo points per extra step beyond the minimum gap. */
-export const HANDICAP_STEP = 150;
+const HANDICAP_STEP = 150;
 
 export interface Handicap {
   kind: HandicapHook['kind'];

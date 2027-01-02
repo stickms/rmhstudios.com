@@ -3,7 +3,7 @@
 import type { ItemId, OfficerKind, WeaponId } from '../content';
 import type { Mover } from '../nav/mover';
 
-export interface GunState {
+interface GunState {
   /** Rounds in the magazine. */
   mag: number;
   /** Spare rounds. */
@@ -83,7 +83,7 @@ export type CrimeCommand =
       playerId: string;
     };
 
-export type ShotSource =
+type ShotSource =
   | {
       kind: 'player';
       id: string;

@@ -21,7 +21,7 @@ export const MAX_REPLY_CHARS = 500;
  * political lean (legacy bots get theirs from `withPoliticalLean`); v3 the
  * name style (legacy bots get theirs from the refresh run's restyle pass).
  */
-export const PERSONA_VERSION = 3;
+const PERSONA_VERSION = 3;
 
 /**
  * DiceBear avatar styles that read as *people / characters*, never robots —
@@ -48,7 +48,7 @@ export const AVATAR_STYLES = [
  * subcultures, demographics — not just niche hobbyists, so the feed doesn't
  * read like one archetype with different paint. Keep this broad when extending.
  */
-export const THEME_SEEDS = [
+const THEME_SEEDS = [
   // — niche hobbyists —
   'indie game developer grinding on a passion project',
   'home barista obsessed with pour-over coffee',
@@ -138,7 +138,7 @@ export const THEME_SEEDS = [
  * Speaking styles. Each bot gets ONE so the feed has a believable mix of
  * formal, casual, and quirky voices — some even make occasional typos.
  */
-export const VOICE_STYLES = [
+const VOICE_STYLES = [
   {
     id: 'formal',
     label: 'measured and articulate',
@@ -282,12 +282,12 @@ export const VOICE_STYLES = [
   },
 ] as const;
 
-export type VoiceStyle = (typeof VOICE_STYLES)[number];
+type VoiceStyle = (typeof VOICE_STYLES)[number];
 
 /**
  * Temperament — the emotional baseline coloring everything they post.
  */
-export const TEMPERAMENTS = [
+const TEMPERAMENTS = [
   'optimistic and encouraging',
   'grumpy but lovable',
   'anxious and overthinking everything',
@@ -311,7 +311,7 @@ export const TEMPERAMENTS = [
 /**
  * Quirks — a small signature habit that recurs across posts.
  */
-export const QUIRKS = [
+const QUIRKS = [
   'always relates things back to their pet',
   'has a running bit about hating Mondays',
   'overuses one specific catchphrase',
@@ -361,7 +361,7 @@ export const POSTING_HABITS = [
   },
 ] as const;
 
-export type PostingHabit = (typeof POSTING_HABITS)[number];
+type PostingHabit = (typeof POSTING_HABITS)[number];
 
 /**
  * Post "shapes" — the genres of post a bot rotates through, so a single bot
@@ -636,13 +636,13 @@ export function randomItem<T>(arr: readonly T[]): T {
  * loose traits drifts. Only figures Jung himself described, and each written as
  * posting behaviour rather than mythology.
  */
-export interface Archetype {
+interface Archetype {
   id: string;
   label: string;
   rules: string;
 }
 
-export const ARCHETYPES: readonly Archetype[] = [
+const ARCHETYPES: readonly Archetype[] = [
   {
     id: 'sage',
     label: 'the Sage',
@@ -849,7 +849,7 @@ export function readTypingHabit(persona: string): TypingHabit | null {
 }
 
 /** The persona with a TYPING line, chosen from a hash of `seed` when it has none. */
-export function withTypingHabit(persona: string, seed: string): string {
+function withTypingHabit(persona: string, seed: string): string {
   if (persona === '' || readTypingHabit(persona)) return persona;
   // A different input than the political lean's hash, so the two axes are independent.
   const line = typingLine(pickTypingHabit(seedToUnit(`typing:${seed}`)));

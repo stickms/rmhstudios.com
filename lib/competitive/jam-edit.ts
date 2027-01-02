@@ -24,7 +24,7 @@ export const JAM_EDIT_FIELDS = [
 export type JamEditField = (typeof JAM_EDIT_FIELDS)[number];
 
 /** `free`: any valid value; `later`: only a later time than now (a deadline once the jam has started); `locked`. */
-export type EditMode = 'free' | 'later' | 'locked';
+type EditMode = 'free' | 'later' | 'locked';
 
 /** Why a field is locked, for the line beside it in the dialog (the dialog owns the translated copy). */
 export type LockReason = 'started' | 'voting-theme' | 'vote-opened' | 'no-vote' | 'ended';
@@ -101,7 +101,7 @@ export interface JamState extends EditableJam {
 }
 
 /** The columns an accepted edit writes (only the changed ones are present). */
-export interface JamEditData {
+interface JamEditData {
   title?: string;
   description?: string;
   theme?: string;
@@ -111,7 +111,7 @@ export interface JamEditData {
   themeVoteOpensAt?: Date;
 }
 
-export type EditCode = 'JAM_EDIT_LOCKED' | 'JAM_DATES_ORDER' | 'JAM_DEADLINE_SHORTER' | 'JAM_VOTE_OPENS_LATE';
+type EditCode = 'JAM_EDIT_LOCKED' | 'JAM_DATES_ORDER' | 'JAM_DEADLINE_SHORTER' | 'JAM_VOTE_OPENS_LATE';
 
 export type JamEditOutcome =
   | {

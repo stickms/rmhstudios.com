@@ -15,9 +15,7 @@ import type { BudgetLevel } from '../sources';
 export type Lane = 'free' | 'page' | 'enrich' | 'search' | 'job' | 'cosci';
 export const LANES: readonly Lane[] = ['free', 'page', 'enrich', 'search', 'job', 'cosci'];
 
-export const LANE_PRICE: Record<Lane, number> = { free: 0, page: 1, enrich: 1, search: 10, job: 1, cosci: 1 };
-
-export const FLOORS = {
+const FLOORS = {
   /** Lists run while remaining >= 5% of the limit. */
   page: 0.05,
   /** DOI, PMID, W and author batches run while remaining >= 10% … */
@@ -49,7 +47,7 @@ export const FLOORS = {
 } as const;
 
 /** Free job calls (r-index autocomplete counts) a day, a guard against an unpublished request cap. */
-export const JOB_FREE_CALLS_PER_DAY = 20_000;
+const JOB_FREE_CALLS_PER_DAY = 20_000;
 /** The keyless limit, assumed until a response names one. */
 export const DEFAULT_LIMIT = 1000;
 
@@ -226,9 +224,6 @@ export function readRateHeaders(h: Headers | Record<string, string>): RateHeader
     retryAfterSec: numberHeader(h, 'retry-after'),
   };
 }
-
-/** Lanes whose spending this UTC hour is capped (and so counted per hour). */
-export const HOURLY_LANES: readonly Lane[] = ['search', 'enrich'];
 
 export type OpenAlex429 =
   | 'daily_budget'

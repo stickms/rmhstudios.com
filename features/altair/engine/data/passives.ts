@@ -7,7 +7,7 @@
 // as of v1.3).
 // =============================================================================
 
-export interface PassiveLevelBonus {
+interface PassiveLevelBonus {
   level: number; // activates when passive reaches this level
   effectId: string; // engine handler identifier
   description: string;

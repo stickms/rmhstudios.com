@@ -25,13 +25,13 @@ export const EDIT_HISTORY_TTL_MS = 30 * 24 * 60 * 60_000;
 export const MAX_REVISIONS = 10;
 
 /** Rows deleted per statement by the nightly prune. */
-export const EDIT_PRUNE_BATCH = 1000;
+const EDIT_PRUNE_BATCH = 1000;
 /** Upper bound on batches in one run, so a bug cannot loop forever. */
 const MAX_BATCHES = 1000;
 
 export const EDIT_PRUNE_QUEUE = 'messages.edit-prune';
 /** Daily at 04:43 UTC. */
-export const EDIT_PRUNE_CRON = '43 4 * * *';
+const EDIT_PRUNE_CRON = '43 4 * * *';
 
 export interface PriorRevision {
   content: string;

@@ -16,7 +16,7 @@ const RED: Rgba = { r: 255, g: 0, b: 0, a: 255 };
 const TAN: Rgba = { r: 251, g: 235, b: 202, a: 255 };
 
 /** `ComputeSlotLayout`: `sizes` in virtual units, the result in pixels. */
-export function slotLayout(
+function slotLayout(
   count: number,
   marked: number,
   screen: { w: number; h: number },

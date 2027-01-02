@@ -28,10 +28,10 @@ export const UPPER_HOURS = 44; // ...but not older than this (else the streak is
 export const DEDUPE_HOURS = 20; // never send a second reminder inside this window
 export const BATCH_LIMIT = 500; // cap work per sweep
 
-export const REMINDER_ENTITY_TYPE = 'streak_reminder';
-export const REMINDER_LINK = '/progress?tab=today';
+const REMINDER_ENTITY_TYPE = 'streak_reminder';
+const REMINDER_LINK = '/progress?tab=today';
 /** Minute of the hour the default hourly sweep fires (off :00, clear of the other staggered crons). */
-export const STREAK_CRON_MINUTE = 23;
+const STREAK_CRON_MINUTE = 23;
 
 export interface Reminder {
   userId: string;

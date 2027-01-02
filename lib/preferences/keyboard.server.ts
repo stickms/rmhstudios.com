@@ -5,7 +5,7 @@ import { DEFAULT_KEYBOARD_PREFS, sanitizePrefs, type KeyboardPrefs } from '@/lib
 const KNOWN_IDS: ReadonlySet<string> = new Set(SITE_SHORTCUTS.map((s) => s.id));
 
 /** A stored row, normalised: unknown ids and malformed sequences are dropped. */
-export function parseKeyboardRow(
+function parseKeyboardRow(
   row: {
     singleKeys: string;
     overrides: unknown;

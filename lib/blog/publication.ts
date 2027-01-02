@@ -15,7 +15,7 @@ export function isLogStatus(value: unknown): value is LogStatus {
 }
 
 /** The businesses that have a newsroom of their own, where a Log can be published and nowhere else. */
-export const NEWSROOM_BUSINESSES: readonly string[] = ['rmh-pmc'];
+const NEWSROOM_BUSINESSES: readonly string[] = ['rmh-pmc'];
 
 /** The public address of a Log: its newsroom page when it is newsroom-only, the blog otherwise. */
 export function logPath(log: { slug: string; newsroomOnly?: boolean | null; business?: string | null }): string {
@@ -110,7 +110,7 @@ export function validateSchedule(publishAt: string | null | undefined, now: Date
   };
 }
 
-export interface StatusColumns {
+interface StatusColumns {
   status: LogStatus;
   publishAt: Date | null;
   publishedAt: Date | null;

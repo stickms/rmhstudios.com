@@ -15,7 +15,7 @@ import { fetchGameJson, gameAssetUrl } from '../../assets/urls';
 import type { GameId } from '../../assets/versions';
 
 /** `menu/index.json` (menu_ui.py): install paths -> published files. */
-export interface MenuChannelIndex {
+interface MenuChannelIndex {
   v: number;
   game: GameId;
   /** `files/<sha>.json`: `{ path: text }` of the menu's text files. */

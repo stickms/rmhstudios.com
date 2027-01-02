@@ -51,7 +51,7 @@ export interface RingStrip extends RingSummary {
   next: RingNeighbour | null;
 }
 
-export interface RingMemberView extends ResolvedUser {
+interface RingMemberView extends ResolvedUser {
   joinedAt: string;
 }
 

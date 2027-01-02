@@ -25,4 +25,3 @@ export const deletedQuery = z.object({
     z.coerce.number().int().min(1).max(TOMBSTONE_PAGE_MAX).default(TOMBSTONE_PAGE_DEFAULT),
   ),
 });
-export type DeletedQuery = z.infer<typeof deletedQuery>;

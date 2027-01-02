@@ -65,8 +65,8 @@ function dropArrayAfterUpload(this: BufferAttribute): void {
 }
 
 /** STATIC_PROP_* flags. */
-export const STATIC_PROP_USE_LIGHTING_ORIGIN = 0x2;
-export const STATIC_PROP_NO_DRAW = 0x4;
+const STATIC_PROP_USE_LIGHTING_ORIGIN = 0x2;
+const STATIC_PROP_NO_DRAW = 0x4;
 
 const PROP_VERT = /* glsl */ `
 attribute vec3 aCube0;

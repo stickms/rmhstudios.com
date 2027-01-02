@@ -55,7 +55,6 @@ import { CALLER_SECONDS, numberOrigin } from './project';
 import { killIconName, killInfoToken } from './kill-icons';
 import {
   emptyAmmo,
-  emptyBuilding,
   emptyConditions,
   emptyEngineer,
   emptyHudState,
@@ -104,7 +103,7 @@ export interface HudEntity {
   record: NetRecord;
 }
 
-export interface HudScoreSource {
+interface HudScoreSource {
   score: number;
   kills: number;
   deaths: number;
@@ -251,7 +250,7 @@ const MINI_CRIT_CONDS: readonly number[] = [TF_COND.OFFENSEBUFF, TF_COND.ENERGY_
 
 // ─── Local player ──────────────────────────────────────────────────────────
 
-export function adaptConditions(r: NetRecord, health: number, maxHealth: number): HudConditions {
+function adaptConditions(r: NetRecord, health: number, maxHealth: number): HudConditions {
   const c = emptyConditions();
   const has = (cond: number) => recordHasCond(r, cond);
   c.burning = has(TF_COND.BURNING) || has(TF_COND.BURNING_PYRO);
@@ -331,7 +330,7 @@ function adaptDisguise(src: HudSource, r: NetRecord): HudDisguise {
 }
 
 /** The weapon records by slot, with their item names. */
-export function adaptWeaponSlots(
+function adaptWeaponSlots(
   weapons: ReadonlyArray<{
     slot: number;
     record: NetRecord;
@@ -354,7 +353,7 @@ export function adaptWeaponSlots(
 }
 
 /** The ammo panel for the active weapon (CTFHudWeaponAmmo::OnThink). */
-export function adaptAmmo(player: NetRecord, weapon: NetRecord | null, cls: number): HudAmmo {
+function adaptAmmo(player: NetRecord, weapon: NetRecord | null, cls: number): HudAmmo {
   const a = emptyAmmo();
   if (!weapon) return a;
   const script = scriptOf(num(weapon, 'defindex', -1), cls);
@@ -396,7 +395,7 @@ function maxAmmoOf(player: NetRecord, weapon: NetRecord, cls: number, type: Ammo
 }
 
 /** Meters from the loadout's weapons and the player record (CHudMedicChargeMeter, CHudItemEffectMeter…). */
-export function adaptMeters(
+function adaptMeters(
   player: NetRecord,
   weapons: ReadonlyArray<{
     slot: number;
@@ -508,7 +507,7 @@ export function adaptEngineer(player: NetRecord, entities: ReadonlyArray<HudEnti
 }
 
 /** What the Spy's last sapper is on (CHudBuildingStatusContainer_Spy). */
-export function adaptSapper(entities: ReadonlyArray<HudEntity>, localId: number): HudSapper | null {
+function adaptSapper(entities: ReadonlyArray<HudEntity>, localId: number): HudSapper | null {
   for (const ent of entities) {
     if (ent.type !== 'sapper' || num(ent.record, 'owner', -1) !== localId) continue;
     const on = entities.find((e) => e.id === num(ent.record, 'target', -1));
@@ -531,7 +530,7 @@ export function adaptSapper(entities: ReadonlyArray<HudEntity>, localId: number)
   return null;
 }
 
-export function adaptLocalPlayer(src: HudSource): HudLocalPlayer | null {
+function adaptLocalPlayer(src: HudSource): HudLocalPlayer | null {
   const r = src.localPlayer;
   if (!r || src.localEntity < 0) return null;
   const cls = num(r, 'cls');
@@ -594,7 +593,7 @@ export function adaptLocalPlayer(src: HudSource): HudLocalPlayer | null {
 
 // ─── Match ─────────────────────────────────────────────────────────────────
 
-export function roundStateOf(state: number): HudRoundState {
+function roundStateOf(state: number): HudRoundState {
   switch (state) {
     case GR_STATE_PREGAME:
     case GR_STATE_STARTGAME:
@@ -623,7 +622,7 @@ const asMode = (s: string): HudMode => {
 };
 
 /** Seconds left on a team_round_timer record (DT_TeamRoundTimer: paused ? timeRemaining : endTime − curtime). */
-export function timerRemaining(r: NetRecord, curtime: number): number {
+function timerRemaining(r: NetRecord, curtime: number): number {
   return Math.max(0, bool(r, 'paused') ? num(r, 'timeRemaining') : num(r, 'endTime') - curtime);
 }
 
@@ -637,7 +636,7 @@ function carriedIcon(flag: NetRecord, localTeam: number): string {
 const OWN_FLAG_TYPES: ReadonlySet<number> = new Set([1, 2, 3, 4]);
 
 /** `roundStart`: everyone's score when the round began, for the win panel's points of this round. */
-export function adaptMatch(src: HudSource, roundStart?: ReadonlyMap<number, number>): HudMatch {
+function adaptMatch(src: HudSource, roundStart?: ReadonlyMap<number, number>): HudMatch {
   const m = emptyMatch();
   const rules = src.rules;
   m.map = src.map ?? '';
@@ -851,7 +850,7 @@ export function adaptMatch(src: HudSource, roundStart?: ReadonlyMap<number, numb
 
 // ─── Scoreboard ────────────────────────────────────────────────────────────
 
-export function adaptScoreboard(
+function adaptScoreboard(
   src: HudSource,
   dominated: ReadonlySet<number>,
   nemeses: ReadonlySet<number>,
@@ -977,7 +976,7 @@ export const VOICE_TOKENS: Readonly<Record<string, string>> = {
 };
 
 /** Display limits and lifetimes (hud_deathnotice_time 6, the chat's 10 s fade, CDamageAccountPanel's 1.5 s numbers). */
-export const HUD_LIMITS = {
+const HUD_LIMITS = {
   /** hudlayout.res `MaxDeathNotices`. */
   killfeedMax: 4,
   killfeedTime: 6,
@@ -1605,6 +1604,3 @@ function filterInPlace<T>(arr: T[], keep: (v: T) => boolean): void {
   for (let r = 0; r < arr.length; r++) if (keep(arr[r])) arr[w++] = arr[r];
   arr.length = w;
 }
-
-/** Re-exported for HUD components that need the empty pieces. */
-export { emptyBuilding };

@@ -46,7 +46,7 @@ export const PRESET_FILES: Readonly<Record<HudPresetId, readonly string[]>> = {
 };
 
 /** How much bigger the "bigger" presets make things. */
-export const SCALE = {
+const SCALE = {
   health: 1.35,
   ammo: 1.25,
   uber: 1.35,

@@ -32,7 +32,7 @@ function index(catalog: Catalog): CatalogIndex {
 
 let pending: Promise<CatalogIndex> | null = null;
 
-export function loadCatalog(): Promise<CatalogIndex> {
+function loadCatalog(): Promise<CatalogIndex> {
   pending ??= loadoutApi.catalog().then(index);
   // A failed load must not poison later attempts.
   pending.catch(() => {

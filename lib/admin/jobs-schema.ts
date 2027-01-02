@@ -6,7 +6,7 @@ export const queueNameSchema = z.string().regex(/^[a-z0-9._:-]{1,100}$/);
 export const jobIdSchema = z.string().uuid();
 
 /** `<created_on to the microsecond, UTC>_<job id>`: the last row of the previous page. */
-export const JOB_CURSOR = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z_[0-9a-f-]{36}$/;
+const JOB_CURSOR = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z_[0-9a-f-]{36}$/;
 
 export const listJobsQuerySchema = z.object({
   state: z.enum(JOB_LIST_STATES),

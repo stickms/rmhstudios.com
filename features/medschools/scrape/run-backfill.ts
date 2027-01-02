@@ -29,7 +29,7 @@ import { brief, pickWalkTargets } from './run-support';
 import { SOURCES } from './sources';
 import type { Logger, MedDb } from './types';
 
-export type BackfillStage = 'cycletrack' | 'done';
+type BackfillStage = 'cycletrack' | 'done';
 export interface BackfillCursor {
   stage: BackfillStage;
   index: number;

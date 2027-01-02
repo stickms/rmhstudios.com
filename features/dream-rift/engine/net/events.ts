@@ -106,7 +106,7 @@ export interface StartPayload {
 
 // ── Realtime relay payloads (carried inside C2S.RELAY / S2C.RELAY) ──
 
-export type RelayKind =
+type RelayKind =
   | 'p' // per-player ship state
   | 'death'
   | 'bomb'

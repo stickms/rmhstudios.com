@@ -16,7 +16,7 @@ import { ERROR_CODES, refusalBody, type ErrorCode } from '@/lib/errors/codes';
 import type { RefusalParams } from '@/lib/errors/codes';
 
 /** The newest chat messages a moderator is shown, and the longest line of each. */
-export const RIDE_PREVIEW_MESSAGES = 40;
+const RIDE_PREVIEW_MESSAGES = 40;
 
 export interface RideParties {
   riderId: string;

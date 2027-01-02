@@ -14,6 +14,8 @@ import {
   SITEMAP_CHUNK_SIZE,
 } from '@/lib/sitemap';
 import { games, apps } from '@/lib/catalog';
+import { isRustOnly } from '@/lib/rust-only/roots';
+import { rustPages } from '../../scripts/web-rs/rust-page-paths.mjs';
 
 /**
  * The sitemap, as a gate.
@@ -105,6 +107,9 @@ for (const file of ROUTE_FILES) {
   if (path === null) continue;
   BY_PATH.set(path, [...(BY_PATH.get(path) ?? []), file]);
 }
+// The sites only Rust draws have no route file (lib/rust-only/roots.ts): `/x/:id` there is `/x/$id` here.
+const RUST_PAGE = 'web-rs/crates/ui/src/pages/mod.rs';
+for (const page of rustPages().filter(isRustOnly)) BY_PATH.set(page.replaceAll(':', '$'), [RUST_PAGE]);
 
 const STATIC_LOCS = new Set(STATIC_ROUTES.map((r) => r.loc));
 
@@ -123,7 +128,7 @@ describe('every page route is classified', () => {
     expect(
       unclassified,
       'Add each to STATIC_ROUTES (indexable) or EXCLUDED_ROUTES / DYNAMIC_ROUTES ' +
-        '(with a reason) in lib/sitemap.ts.',
+        '(with a reason) in lib/sitemap/.',
     ).toEqual([]);
   });
 
@@ -135,7 +140,7 @@ describe('every page route is classified', () => {
         // `.ts` server routes that render raw HTML have no `.tsx` file.
         !SERVER_RENDERED_PAGES.has(path),
     );
-    expect(ghosts, 'These are listed in lib/sitemap.ts but have no route.').toEqual([]);
+    expect(ghosts, 'These are listed in lib/sitemap/ but have no route.').toEqual([]);
   });
 });
 
@@ -285,6 +290,7 @@ describe('every indexable page can be found and described', () => {
     for (const path of [...STATIC_LOCS, ...CATALOG_LOCS]) {
       const files = filesFor(path);
       if (files.length === 0) continue; // server-rendered page, checked separately
+      if (files[0] === RUST_PAGE) continue; // its `Page` has both, and CI opens it (docs/open-graph.md)
       const src = files.map(sourceFor).join('\n');
       // Helpers that supply BOTH on the route's behalf, so the route source
       // legitimately names neither: `gameRouteHead`/`appRouteHead` build them

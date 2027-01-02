@@ -58,41 +58,13 @@ export function conflictingBinds(keybinds: Keybinds, extra?: ExtraBinds): string
 /* ─── I9 — keyboard ghosting ─────────────────────────────────────────────── */
 
 /**
- * Whether a keyboard can report a given set of keys pressed together.
- *
- * There is no API for this. Ghosting is a property of the keyboard's wiring
- * matrix, so it can only be measured empirically: ask the player to hold the
- * bound keys at once and count what arrives.
- *
- * It matters because the failure mode is invisible and reads as a game bug —
- * a membrane keyboard silently drops the third simultaneous key, the player
- * sees a missed note they know they hit, and nothing on screen suggests the
- * hardware.
- */
-export interface GhostingResult {
-  /** Keys that never arrived while the others were held. */
-  missing: string[];
-  /** True when every requested key registered. */
-  ok: boolean;
-}
-
-export function evaluateGhosting(requested: string[], seen: Iterable<string>): GhostingResult {
-  const arrived = new Set(seen);
-  const missing = requested.filter((key) => !arrived.has(key));
-  return {
-    missing,
-    ok: missing.length === 0,
-  };
-}
-
-/**
  * Alternative bindings to suggest when a set ghosts.
  *
  * Modifier keys and the arrow cluster are wired on their own rows in almost
  * every matrix, which is exactly why they rarely ghost — so the suggestion is
  * "move one hand to a key that is electrically elsewhere", not "try again".
  */
-export const GHOST_SAFE_KEYS = [
+const GHOST_SAFE_KEYS = [
   'ShiftLeft',
   'ShiftRight',
   'ControlLeft',

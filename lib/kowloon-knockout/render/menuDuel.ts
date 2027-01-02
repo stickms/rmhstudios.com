@@ -10,7 +10,7 @@
 import type { PunchType } from '@/lib/kowloon-knockout/game/fighters/types';
 import { clamp01 } from '@/lib/core/math';
 
-export type DuelState = 'idle' | 'walking' | 'punching' | 'blocking' | 'hit' | 'knockedOut';
+type DuelState = 'idle' | 'walking' | 'punching' | 'blocking' | 'hit' | 'knockedOut';
 
 export interface DuelFrame {
   x: number;

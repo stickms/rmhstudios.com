@@ -56,7 +56,7 @@ export interface Best {
   heroId: number;
 }
 
-export interface Streak {
+interface Streak {
   won: boolean;
   count: number;
 }

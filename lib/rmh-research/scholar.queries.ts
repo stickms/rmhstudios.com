@@ -4,7 +4,6 @@
  */
 import { contractQuery } from '@/lib/route/route-query';
 import {
-  countApi,
   fieldFeedApi,
   pulseApi,
   registerApi,
@@ -113,37 +112,3 @@ export const workTimeQueryOptions = (id: string, enabled = true) =>
 export const noticesQueryOptions = (doi: string | null) =>
   contractQuery(['rr', 'notices', doi ?? ''], workNoticesApi, { query: { doi: doi ?? '' }, retries: 0 }, { staleTime: 60 * 60_000, enabled: !!doi });
 
-/** A search's filters without its page or order: what the composer's counts are asked for. */
-export interface CountInput {
-  q?: string | undefined;
-  field?: number | undefined;
-  from?: number | undefined;
-  to?: number | undefined;
-  oa?: '1' | undefined;
-  type?: ResearchSearch['type'];
-  source?: ResearchSearch['source'];
-}
-
-/**
- * How many works fall under some conditions. The server keeps each answer 24 hours and so does the browser: a count
- * read for "crispr in Medicine" is the same count tomorrow, and typing back to it costs nothing.
- */
-export const countQueryOptions = (f: CountInput) =>
-  contractQuery(
-    ['rr', 'count', f.q ?? '', f.field ?? 0, f.from ?? 0, f.to ?? 0, f.oa ?? '', f.type && f.type !== 'review' ? f.type : '', f.source ?? ''],
-    countApi,
-    {
-      query: {
-        ...(f.q ? { q: f.q } : {}),
-        ...(f.field ? { field: f.field } : {}),
-        ...(f.from ? { from: f.from } : {}),
-        ...(f.to ? { to: f.to } : {}),
-        ...(f.oa ? { oa: f.oa } : {}),
-        // The count has no review filter: a review search is counted as any type.
-        ...(f.type && f.type !== 'review' ? { type: f.type } : {}),
-        ...(f.source ? { source: f.source } : {}),
-      },
-      retries: 0,
-    },
-    { staleTime: 24 * 60 * 60_000 },
-  );

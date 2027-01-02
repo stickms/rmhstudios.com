@@ -143,7 +143,7 @@ const ISLANDS_BASE = '/islands/';
 const SESSION_TIMEOUT_MS = 800;
 
 /** The tags that load an island's code: its CSS, its static chunks' modulepreloads and its entry. */
-export function islandAssetTags(
+function islandAssetTags(
   id: string,
   manifest: Manifest | null,
   dev: boolean,

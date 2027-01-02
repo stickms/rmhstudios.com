@@ -296,7 +296,7 @@ export async function recipientCount(
 /* ── Queue ──────────────────────────────────────────────────────────────── */
 
 /** Queue the fan-out for an update that has just been committed. A queue that is down is logged, never thrown. */
-export async function enqueueUpdateFanout(updateId: string): Promise<void> {
+async function enqueueUpdateFanout(updateId: string): Promise<void> {
   try {
     const boss = await getBoss();
     if (!boss) throw new Error('queue unavailable');

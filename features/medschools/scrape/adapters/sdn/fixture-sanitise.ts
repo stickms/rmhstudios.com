@@ -155,7 +155,7 @@ function walkText(node: Node, fn: (t: TextNode) => void): void {
 const num = (re: RegExp, s: string): string[] => [...s.matchAll(re)].map((m) => m[1] ?? '');
 
 /** Collects every person-shaped value on a XenForo page before any rewriting happens. */
-export function collectFromXenforo(root: HTMLElement, c: Collected): void {
+function collectFromXenforo(root: HTMLElement, c: Collected): void {
   for (const el of root.querySelectorAll('[data-author]')) addHandle(c, el.getAttribute('data-author'));
   for (const el of root.querySelectorAll('[data-quote]')) addHandle(c, el.getAttribute('data-quote'));
   for (const el of root.querySelectorAll('[data-user-id]')) {
@@ -499,8 +499,6 @@ export function assertClean(name: string, output: string, c: Collected): void {
     throw new Error(`sanitise: ${name} has a member link that is not a placeholder`);
   if (/\/data\/avatars\//.test(output)) throw new Error(`sanitise: ${name} has an avatar path`);
 }
-
-export { AVATAR_PLACEHOLDER };
 
 const asciiJson = (v: unknown): string =>
   JSON.stringify(v)

@@ -25,7 +25,7 @@ import {
   saveChartApi,
   seedChartsApi,
 } from '@features/slice-it/engine/charts.contract';
-export class ChartApiError extends Error {
+class ChartApiError extends Error {
   constructor(
     message: string,
     readonly status: number,

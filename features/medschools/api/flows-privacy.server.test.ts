@@ -21,7 +21,7 @@ const ALLOWED = new Set([
   'features/medschools/scrape/person-events.ts',
   'features/medschools/scrape/types.ts',
   'features/medschools/scrape/test-support.ts',
-  'features/medschools/api/read.server.ts',
+  'features/medschools/api/read/flows.server.ts',
   'features/medschools/api/cohort.server.ts',
   'features/medschools/api/person-profiles-admin.server.ts',
 ]);
@@ -33,12 +33,12 @@ describe('interview flows privacy pins', () => {
     );
     expect(users.filter((f) => !ALLOWED.has(f))).toEqual([]);
     expect(users).toContain('features/medschools/scrape/person-events.ts');
-    expect(users).toContain('features/medschools/api/read.server.ts');
+    expect(users).toContain('features/medschools/api/read/flows.server.ts');
   });
 
   it('only the flows, cohort and admin loaders touch the person tables, and only to read', () => {
     const readers = [
-      'features/medschools/api/read.server.ts',
+      'features/medschools/api/read/flows.server.ts',
       'features/medschools/api/cohort.server.ts',
       'features/medschools/api/person-profiles-admin.server.ts',
     ];
@@ -60,7 +60,9 @@ describe('interview flows privacy pins', () => {
         /\bprofile:\s*p\.profile|medAdmitPersonProfile\.findMany\(\{\s*where:[^}]*\}\s*\)/,
       );
     }
-    expect(code('features/medschools/api/read.server.ts')).not.toMatch(/medAdmitPersonProfile/);
+    for (const f of ['features/medschools/api/read.server.ts', ...sources('features/medschools/api/read')]) {
+      expect(code(f), f).not.toMatch(/medAdmitPersonProfile/);
+    }
   });
 
   it('the cohort loader reads only gpa, mcat and program from a stored profile, never its body', () => {
@@ -72,7 +74,7 @@ describe('interview flows privacy pins', () => {
 
   it('no contract, query or UI module carries a person key', () => {
     for (const f of [
-      'features/medschools/medschools.contract.ts',
+      ...sources('features/medschools').filter((x) => x.endsWith('.contract.ts')),
       'features/medschools/medschools.queries.ts',
       ...sources('features/medschools/ui'),
     ]) {

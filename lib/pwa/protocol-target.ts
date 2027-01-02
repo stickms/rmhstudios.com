@@ -40,7 +40,7 @@
 import { apps, games } from '@/lib/catalog';
 
 /** The custom scheme, as `URL#protocol` reports it. Must start with `web+`. */
-export const PROTOCOL_SCHEME = 'web+rmh:';
+const PROTOCOL_SCHEME = 'web+rmh:';
 
 /** Where an unresolvable target lands. Always internal, never the input. */
 export const PROTOCOL_FALLBACK_PATH = '/';

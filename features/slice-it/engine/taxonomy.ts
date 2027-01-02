@@ -48,16 +48,10 @@ export const SONG_GENRES = [
   'other',
 ] as const;
 
-export type SongGenre = (typeof SONG_GENRES)[number];
-
-export function isSongGenre(value: unknown): value is SongGenre {
-  return typeof value === 'string' && (SONG_GENRES as readonly string[]).includes(value);
-}
-
 /** How many tags one song may carry. */
-export const MAX_TAGS_PER_SONG = 8;
+const MAX_TAGS_PER_SONG = 8;
 /** Longest a single tag may be. */
-export const MAX_TAG_LENGTH = 24;
+const MAX_TAG_LENGTH = 24;
 
 /**
  * Normalise one tag.
@@ -70,7 +64,7 @@ export const MAX_TAG_LENGTH = 24;
  *
  * Returns `null` for anything that normalises to nothing.
  */
-export function normaliseTag(raw: string): string | null {
+function normaliseTag(raw: string): string | null {
   const tag = raw
     .normalize('NFKD')
     // Strip combining marks, so "café" and "cafe" are one tag.
@@ -125,10 +119,4 @@ export function extractTimestamp(body: string, duration: number): number | null 
   const seconds = Number(match[1]) * 60 + Number(match[2]) + fraction;
   if (!Number.isFinite(seconds) || seconds < 0) return null;
   return seconds <= duration ? seconds : null;
-}
-
-/** Format seconds back into the convention, for rendering a marker's label. */
-export function formatTimestamp(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }

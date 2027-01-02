@@ -7,7 +7,7 @@
  * a token is `redeemLookupToken`, which `client.ts` calls to build the md_phd request. Nothing here is re-exported by
  * `index.ts` except the types.
  */
-import type { MedEventType, MedProgram, MedResidence, NormalizedEvent } from '../../../engine/types';
+import type { MedEventType, MedResidence, NormalizedEvent } from '../../../engine/types';
 
 declare const lookupTokenBrand: unique symbol;
 
@@ -59,7 +59,7 @@ export interface AdmitProfile {
 }
 
 /** One applicant of a school's cycle page: the MD-PhD flag and dated events, anonymous like a feed event. */
-export interface SchoolCycleMember {
+interface SchoolCycleMember {
   /** `md_phd` true is MD-PhD, anything else on a listed applicant is MD (the profile rule). */
   program: 'REG' | 'PHD';
   history: HistoryEvent[];
@@ -127,8 +127,6 @@ export interface NormalizedAdmitStats {
   clinicalHours: number | null;
   nonClinicalHours: number | null;
 }
-
-export type { MedProgram };
 
 const userIds = new WeakMap<object, string>();
 

@@ -17,24 +17,24 @@ import { BPM } from './machines/tap-beat';
  */
 
 /** Slowest tempo the lesson drops to. */
-export const FLOW_MIN_BPM = 64;
+const FLOW_MIN_BPM = 64;
 /**
  * Fastest tempo. Bounded by the lesson's tail wait: `MAX_TAIL_MS` (600 ms, machines/tap-beat.ts) must
  * stay under one beat so the run stops before the next click could sound, and
  * one beat at 96 BPM is 625 ms.
  */
-export const FLOW_MAX_BPM = 96;
+const FLOW_MAX_BPM = 96;
 /** One step up or down. */
-export const FLOW_STEP_BPM = 8;
+const FLOW_STEP_BPM = 8;
 /** A score at or above this speeds the next run up. */
-export const FLOW_UP_AT = 90;
+const FLOW_UP_AT = 90;
 /** A score below this slows the next run down. */
-export const FLOW_DOWN_BELOW = 60;
+const FLOW_DOWN_BELOW = 60;
 
 const KEY = 'rmh-music-tap-beat-bpm';
 
 /** The tempo for the run after one that scored `score` (0-100) at `bpm`. */
-export function nextTempo(bpm: number, score: number): number {
+function nextTempo(bpm: number, score: number): number {
   let next = bpm;
   if (score >= FLOW_UP_AT) next = bpm + FLOW_STEP_BPM;
   else if (score < FLOW_DOWN_BELOW) next = bpm - FLOW_STEP_BPM;

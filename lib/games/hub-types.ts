@@ -42,7 +42,7 @@ export type HubData = {
   workshop: WorkshopItem[];
 };
 
-export type ThreadPostView = {
+type ThreadPostView = {
   id: string;
   body: string;
   createdAt: string;

@@ -33,7 +33,7 @@ import type {
 } from './types';
 
 /** `offline`: the exchange answered 503 or its stream is down (it ships before the engine runs). */
-export type ExchangeStatus = 'loading' | 'live' | 'offline';
+type ExchangeStatus = 'loading' | 'live' | 'offline';
 
 export interface ExchangeState {
   status: ExchangeStatus;
@@ -66,7 +66,7 @@ export interface ExchangeState {
   loaded: Record<LoadedList, boolean>;
 }
 
-export type LoadedList = 'trades' | 'candles' | 'news' | 'orders' | 'fills' | 'account';
+type LoadedList = 'trades' | 'candles' | 'news' | 'orders' | 'fills' | 'account';
 
 const NOTHING_LOADED: Record<LoadedList, boolean> = {
   trades: false,

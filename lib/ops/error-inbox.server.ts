@@ -21,7 +21,7 @@ interface Pending {
 const buffer = new Map<string, Pending>();
 let timer: ReturnType<typeof setInterval> | null = null;
 
-export function fingerprintOf(message: string, stack: string | undefined): string {
+function fingerprintOf(message: string, stack: string | undefined): string {
   return createHash('sha1')
     .update(`${normalizeMessage(message)}\n${topFrameOf(stack)}`)
     .digest('hex');

@@ -32,7 +32,7 @@ export interface Building {
 }
 
 /** Where a customer is in their visit: walking to the stall, standing at it, or walking back to where they came from. */
-export type CustomerMode = 'arriving' | 'waiting' | 'leaving';
+type CustomerMode = 'arriving' | 'waiting' | 'leaving';
 
 /** A customer: a `Mover` (position, route, facing) plus what they came for. */
 export interface Npc extends Mover {
@@ -57,7 +57,7 @@ export interface Npc extends Mover {
 }
 
 /** A farmhand's day: resting at the cottage, walking to a job, doing it, walking back. */
-export type WorkerState = 'home' | 'toWork' | 'working' | 'toHome';
+type WorkerState = 'home' | 'toWork' | 'working' | 'toHome';
 
 export interface WorkerTask {
   kind: 'harvest' | 'plant';

@@ -369,7 +369,7 @@ void main() {
 `;
 
 /** TF2 team colours for untextured team materials (linear). */
-export const TEAM_FALLBACK_COLOR = {
+const TEAM_FALLBACK_COLOR = {
   red: new Color().setRGB(0.72, 0.23, 0.2, 'srgb'),
   blue: new Color().setRGB(0.36, 0.5, 0.62, 'srgb'),
 } as const;

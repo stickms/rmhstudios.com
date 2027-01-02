@@ -10,7 +10,7 @@ import { EMPTY_SNAPSHOT, snapshotOf, type AnimSnapshot } from './style';
 const TICK_MS = 33;
 const nowSeconds = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
 
-export class AnimRuntime {
+class AnimRuntime {
   private ctl: AnimController | null = null;
   private script: AnimScript = emptyScript();
   private listeners = new Set<() => void>();
